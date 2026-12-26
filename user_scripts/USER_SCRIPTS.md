@@ -73,7 +73,8 @@ sh user_scripts/launch_docs.sh --port 5000 --no-browser
 Turns every demo into a WAV file in `output/previews/`, in one go: it makes the
 General MIDI previews first, plays each through FluidSynth (installing it the
 first time), and evens out the loudness. Run it once, and again after the
-demos change.
+demos change. It says how many files are done, and Ctrl+C cancels it, leaving
+no part of a file.
 
 ```
 sh user_scripts/demos_to_wavs.sh

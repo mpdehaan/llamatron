@@ -15,7 +15,8 @@ use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_playback::error::PlaybackError;
-use llamatron_playback::offline::{render_song, RenderedSound};
+use llamatron_playback::export_progress::ExportProgress;
+use llamatron_playback::offline::{render_song, RenderedSound, SongToRender};
 use llamatron_synthesis::mixers::{MixerPlace, VOLUME};
 
 /// The seconds in a minute, and the quarter notes of a whole note, in which a tempo counts.
@@ -42,7 +43,11 @@ pub(super) struct PlayedScene {
 
 /// A song's sound as a person hears it, at its master's own Volume and through the guard that holds the output down.
 pub(super) fn play_as_heard(document: &Document, seed: i64) -> Result<RenderedSound, String> {
-    render_song(document, &realized(document, seed)?, seed).map_err(PlaybackError::into_message)
+    render_song(
+        &SongToRender::new(document, &realized(document, seed)?, seed),
+        &ExportProgress::default(),
+    )
+    .map_err(PlaybackError::into_message)
 }
 
 fn realized(document: &Document, seed: i64) -> Result<ExportedSong, String> {
@@ -166,8 +171,11 @@ impl Stems {
 
     /// The whole song's sound, before the guard.
     pub(super) fn mix(&self) -> Result<RenderedSound, String> {
-        let mut sound = render_song(&self.document, &self.grid, self.seed)
-            .map_err(PlaybackError::into_message)?;
+        let mut sound = render_song(
+            &SongToRender::new(&self.document, &self.grid, self.seed),
+            &ExportProgress::default(),
+        )
+        .map_err(PlaybackError::into_message)?;
         for sample in &mut sound.samples {
             *sample *= self.turned_down;
         }

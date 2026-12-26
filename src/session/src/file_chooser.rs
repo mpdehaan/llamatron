@@ -16,8 +16,7 @@ use llamatron_model::commands::pending_object::SharedPending;
 use llamatron_model::file::constants::file_format::SET_EXTENSIONS;
 use llamatron_model::file::exports::FolderExport;
 use llamatron_model::file::set_file::SavedCopy;
-use llamatron_strings::errors::{ERR_CANT_EXPORT_TITLE, ERR_CANT_IMPORT_TITLE, ERR_CANT_READ_MIDI};
-use llamatron_strings::messages::MSG_EXPORTED;
+use llamatron_strings::errors::{ERR_CANT_IMPORT_TITLE, ERR_CANT_READ_MIDI};
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 
@@ -111,21 +110,6 @@ impl SetSession {
         let existing = kind.existing(&self.document, Path::new(&folder)).filter(is_asked);
         let overwritten = existing.map(|file| file.display().to_string());
         FolderExport { key: kind.key(), folder, overwritten }
-    }
-
-    /// Write the current song's export of a kind, by its key, into a folder, a file there written over and not asked
-    /// about again in this session: what it said, or why it could not; none for a key of no kind.
-    pub fn write_export(&mut self, key: &str, folder: &str) -> Option<Result<String, Refused>> {
-        let kind = ExportKind::of_key(key)?;
-        let path = Path::new(folder);
-        self.overwritten_exports.extend(kind.existing(&self.document, path));
-        let words = [(fill::KIND, kind.word().into()), (fill::PATH, folder.into())];
-        let written = kind.write(&self.document, path).map(|_| named(MSG_EXPORTED, &words));
-        Some(
-            written.map_err(|problem| {
-                Refused::shown(ERR_CANT_EXPORT_TITLE, vec![problem.into_message()])
-            }),
-        )
     }
 
     /// Open the Import MIDI dialog on a MIDI file, its song named by the file's name without its extension, as the text

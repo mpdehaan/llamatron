@@ -56,6 +56,7 @@ pub const KIND: &str = "kind";
 pub const KINDS: &str = "kinds";
 pub const LABEL: &str = "label";
 pub const LAST: &str = "last";
+pub const LENGTH: &str = "length";
 pub const LONG: &str = "long";
 pub const LONGEST: &str = "longest";
 pub const LOW: &str = "low";

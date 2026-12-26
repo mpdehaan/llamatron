@@ -4,6 +4,7 @@
 //! Constants kept by hand, in the layout a generator first wrote them in.
 
 
+pub const MSG_CLI_WRITING: &str = "writing {target} output for song ({song}): {percent}%";
 pub const MSG_CLI_WROTE: &str = "wrote {target} output for song ({song}) to {path}";
 pub const ERR_CLI_UNKNOWN_KIND: &str = "unknown export ({kind}), expected one of: {kinds}";
 pub const ERR_CLI_NEEDS_A_SET: &str = "--to needs a set file to read";

@@ -9,6 +9,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use llamatron_backend::daemon::{render, OnBackendAnswer};
+use llamatron_backend::export_progress::ExportProgress;
 use llamatron_backend::protocol::answers::BackendAnswer;
 use llamatron_backend::protocol::offline::RenderRequest;
 use llamatron_core::data::Data;
@@ -105,7 +106,7 @@ fn rendered_keys(engine: &Transport, seconds: f64) -> Vec<f32> {
     let callback: OnBackendAnswer = Arc::new(move |answer: BackendAnswer| {
         given.lock().expect("the answers").push(answer);
     });
-    render(RATE, &callback, &inbox);
+    render(RATE, &callback, &inbox, &ExportProgress::default());
     let answers = answers.lock().expect("the answers");
     let rendered = answers.iter().find_map(|answer| match answer {
         BackendAnswer::Rendered(report) => Some(report.samples().to_vec()),

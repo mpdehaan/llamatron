@@ -297,6 +297,7 @@ mod tests {
     };
     use llamatron_model::fields::field_edits::FieldEdit;
     use llamatron_model::objects::pattern::STEP_SIZE;
+    use llamatron_playback::export_progress::ExportProgress;
 
     use super::{DialogPlace, DialogPress, SettingsDialog};
     use crate::open_dialog::OpenDialog;
@@ -311,7 +312,8 @@ mod tests {
         let mut session = SetSession::new(wizard_song(arena_rock(), SEED));
         let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join(WORKING_FOLDER);
         std::fs::create_dir_all(&folder).expect("the folder is made");
-        let file = ExportKind::GeneralMidi.write(&session.document, &folder);
+        let file =
+            ExportKind::GeneralMidi.write(&session.document, &folder, &ExportProgress::default());
         let file = file.expect("the song exports").display().to_string();
         assert!(session.take_dropped(file).is_none(), "a MIDI file asks for its import");
         session

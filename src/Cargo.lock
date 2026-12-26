@@ -2292,6 +2292,9 @@ dependencies = [
 name = "llamatron-ux-tauri"
 version = "0.1.0"
 dependencies = [
+ "libc",
+ "llamatron-core",
+ "llamatron-document",
  "llamatron-exporters",
  "llamatron-math",
  "llamatron-midi",

@@ -13,6 +13,7 @@ pub mod dialog_values;
 pub mod dragging;
 pub mod editing;
 pub mod error;
+pub mod exporting;
 pub mod file_chooser;
 mod heard_song;
 pub mod history;

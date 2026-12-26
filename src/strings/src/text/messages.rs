@@ -40,6 +40,11 @@ pub const MSG_STARTED_NEW: &str = "started a new set";
 pub const MSG_SAVED: &str = "saved {path}";
 pub const MSG_FILE_UNCHANGED: &str = "no changes to save: {path} is up to date";
 pub const MSG_EXPORTED: &str = "exported {kind} to {path}";
+pub const MSG_EXPORT_CANCELLED: &str = "export cancelled";
+/// The title of the dialog of an export under way, and the line over its bar: how much of its sound is made, and how
+/// much there is.
+pub const MSG_EXPORT_TITLE: &str = "Export {kind}";
+pub const MSG_EXPORTING: &str = "Exporting  {clock} / {length}";
 pub const MSG_OVERWRITE_EXPORT_TITLE: &str = "Overwrite the export?";
 pub const MSG_OVERWRITE_FILE_TITLE: &str = "Overwrite the file?";
 pub const MSG_FILE_IS_THERE: &str = "{path} is there already.";

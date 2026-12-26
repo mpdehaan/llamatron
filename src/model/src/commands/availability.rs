@@ -41,6 +41,7 @@ pub enum Fact {
     OnPickedSound,
     DialogAsks,
     PickerOpen,
+    CanCancel,
     NoticeOpen,
     OnDialogSettings,
     CanGoBack,

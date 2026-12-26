@@ -7,7 +7,8 @@
 use llamatron_document::Document;
 use llamatron_engine::realizer::TEST_SEED;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_playback::offline::{fluidsynth_installed, render_song};
+use llamatron_playback::export_progress::ExportProgress;
+use llamatron_playback::offline::{fluidsynth_installed, render_song, SongToRender};
 use llamatron_tests::read_set;
 use llamatron_tests::scenarios::rendered;
 /// The scenario's sets: a FluidSynth flute playing a tune into a plain submixer, the same into a submixer that darkens
@@ -28,7 +29,9 @@ fn exported(set: &str) -> (u32, Vec<f64>) {
 pub(crate) fn exported_set(setlist: &Setlist) -> (u32, Vec<f64>) {
     let grid = rendered(setlist);
     let document = Document::new(setlist.clone(), None);
-    let sound = render_song(&document, &grid, TEST_SEED).expect("the song plays offline");
+    let sound =
+        render_song(&SongToRender::new(&document, &grid, TEST_SEED), &ExportProgress::default())
+            .expect("the song plays offline");
     (sound.rate, sound.samples)
 }
 

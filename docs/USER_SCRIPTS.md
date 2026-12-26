@@ -93,6 +93,9 @@ file in `output/previews/` into a WAV file. The synth demos also use
 FluidSynth's sounds here. To hear them on the built-in synths, export them
 with `--to wav` ([Exporting](EXPORTING.md#command-line-export)).
 
+Each file's line says how many are done, such as `(12 of 48, 22%)`. `Ctrl+C`
+cancels it: the file being written is removed, and those already written stay.
+
 ```
 make demos-wav
 make demos-wav OPTIONS=output/previews/02_pachelbel_pachelbel_gm.mid

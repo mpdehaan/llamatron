@@ -83,6 +83,7 @@ mod tests {
 
     use super::*;
     use crate::engine::span::SPAN;
+    use crate::export_progress::ExportProgress;
     use crate::plugin_process::{PluginLoad, PluginProcess};
 
     const RATE: f64 = 48_000.0;
@@ -102,7 +103,7 @@ mod tests {
         let (state, role) = (PluginState::default(), PluginRole::Effect);
         let load = PluginLoad { bundle, class: None, role, rate: RATE, mode, state };
         let process = PluginProcess::start(&load).unwrap();
-        let answer = process.wait_for_answer(ANSWER_DEADLINE);
+        let answer = process.wait_for_answer(ANSWER_DEADLINE, &ExportProgress::default());
         assert!(matches!(answer, Some(PluginAnswer::Loaded { .. })), "{answer:?}");
         process
     }

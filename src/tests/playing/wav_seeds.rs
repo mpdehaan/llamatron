@@ -6,7 +6,8 @@
 
 use llamatron_document::Document;
 use llamatron_engine::realizer::TEST_SEED;
-use llamatron_playback::offline::render_song;
+use llamatron_playback::export_progress::ExportProgress;
+use llamatron_playback::offline::{render_song, SongToRender};
 use llamatron_tests::read_set;
 use llamatron_tests::scenarios::rendered;
 
@@ -18,8 +19,11 @@ fn a_wav_export_from_one_seed_plays_the_same_samples_and_from_another_seed_other
     let setlist = read_set(SCENARIO);
     let grid = rendered(&setlist);
     let document = Document::new(setlist, None);
-    let played =
-        |seed: i64| render_song(&document, &grid, seed).expect("the song plays offline").samples;
+    let played = |seed: i64| {
+        render_song(&SongToRender::new(&document, &grid, seed), &ExportProgress::default())
+            .expect("the song plays offline")
+            .samples
+    };
     let other_seed = TEST_SEED + 1;
     let first = played(TEST_SEED);
     assert!(first.iter().any(|sample| *sample != 0.0), "the synth is heard");

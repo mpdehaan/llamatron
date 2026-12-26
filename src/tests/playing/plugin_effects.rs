@@ -22,7 +22,8 @@ use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::plugin_effects::PluginEffectPlace;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
-use llamatron_playback::offline::render_song;
+use llamatron_playback::export_progress::ExportProgress;
+use llamatron_playback::offline::{render_song, SongToRender};
 use llamatron_playback::plugins::find_plugins_in;
 use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, MIX, PLUGIN_EFFECT};
 use llamatron_synthesis::effects::multitap;
@@ -105,7 +106,11 @@ fn song_through_submixer(blocks: Vec<Data>) -> Setlist {
 /// A song's WAV export's samples.
 fn exported(set: &Setlist) -> Vec<f64> {
     let document = Document::new(set.clone(), None);
-    let sound = render_song(&document, &rendered(set), TEST_SEED).expect("the song plays offline");
+    let sound = render_song(
+        &SongToRender::new(&document, &rendered(set), TEST_SEED),
+        &ExportProgress::default(),
+    )
+    .expect("the song plays offline");
     sound.samples
 }
 
@@ -133,7 +138,11 @@ fn a_plugin_effect_shapes_a_tracks_sound_in_the_wav_export_faster_than_real_time
     let set = song_through(vec![test_effect(NO_DELAY, HALF, None)], SUBMIXER);
     let document = Document::new(set.clone(), None);
     let began = Instant::now();
-    let sound = render_song(&document, &rendered(&set), TEST_SEED).expect("the song plays offline");
+    let sound = render_song(
+        &SongToRender::new(&document, &rendered(&set), TEST_SEED),
+        &ExportProgress::default(),
+    )
+    .expect("the song plays offline");
     let took = began.elapsed();
     assert!(is_half_as_loud(&sound.samples, &dry));
     let seconds = sound.samples.len() as f64 / STEREO / f64::from(sound.rate);

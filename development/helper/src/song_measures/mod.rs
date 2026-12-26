@@ -41,6 +41,8 @@ use llamatron_engine::realizer::SongRealizer;
 use llamatron_exporters::error::ExportError;
 use llamatron_exporters::wav;
 use llamatron_math::Rational;
+use llamatron_playback::export_progress::ExportProgress;
+use llamatron_playback::offline::SongToRender;
 use llamatron_song_writing::choices::WizardChoices;
 use llamatron_song_writing::genres::SUBGENRES;
 use llamatron_song_writing::subgenre::Subgenre;
@@ -109,7 +111,9 @@ pub(crate) fn generate_song_wav(arguments: &[String]) -> ExitCode {
         let document = Document::new(made_set(&WizardChoices::new(style, seed))?, None);
         let realizer = SongRealizer::new(document.setlist(), document.song(), Some(seed));
         let grid = realizer.render().map_err(|error| error.to_string())?;
-        wav::export(&document, &grid, seed, Path::new(file)).map_err(ExportError::into_message)?;
+        let song = SongToRender::new(&document, &grid, seed);
+        wav::export(&song, Path::new(file), &ExportProgress::default())
+            .map_err(ExportError::into_message)?;
         let said = [
             (fill::NAME, style.name.into()),
             (fill::NUMBER, seed.into()),

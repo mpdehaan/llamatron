@@ -129,6 +129,7 @@ use llamatron_playback::plugins::offer_installed_plugins;
 use llamatron_playback::realtime::keyboard::input_port_names;
 use llamatron_playback::realtime::sound_output::{choose_sound_output, connected_outputs};
 use llamatron_session::commands::dispatcher::KeyScope;
+use llamatron_session::exporting::ProgressDialog;
 use llamatron_session::input::key::Key;
 use llamatron_session::launch::LaunchOptions;
 use llamatron_session::navigation::focus::{FieldId, Focus};
@@ -254,6 +255,8 @@ struct UiDescribedRegions {
     legend: Option<UiLegendDescription>,
     subwindow: Option<UiSubwindowDescription>,
     status: Option<StatusMessage>,
+    /// An export's progress, as its dialog showed it.
+    export_progress: Option<ProgressDialog>,
     /// The set's revision the regions were described at.
     set_revision: u64,
 }
@@ -307,9 +310,19 @@ impl UiWindow {
         if self.session.go_on_quitting() {
             self.asked.push(UiEngineRequest::Quit);
         }
-        let requests = std::mem::take(&mut self.asked);
+        let requests = self.take_asked();
         #[cfg(test)]
         crate::testing::record::record_requests(&requests);
+        requests
+    }
+
+    /// What the engine is asked for since last taken; before it quits the program, an export under way is cancelled and
+    /// ends, so that no part of its file is left.
+    fn take_asked(&mut self) -> Vec<UiEngineRequest> {
+        let requests = std::mem::take(&mut self.asked);
+        if requests.contains(&UiEngineRequest::Quit) {
+            self.session.end_export();
+        }
         requests
     }
 
@@ -355,10 +368,10 @@ impl UiWindow {
         }
     }
 
-    /// A click on a region closes what is open over the page, else gives the region the keys.
+    /// A click on a region leaves what is open over the page, else gives the region the keys.
     fn click_region(&mut self, region: KeyRegion) {
         if self.has_subwindow() {
-            self.go_back();
+            self.leave_dialog();
         } else if region.is_in_sidebar() {
             self.session.navigation.click_sidebar(region);
         } else {
@@ -394,6 +407,7 @@ impl UiWindow {
         let taken = system_items_taken(&self.dispatcher());
         let described = &mut self.described;
         described.set_revision = self.session.document.revision();
+        described.export_progress = self.session.shown_progress();
         let (page, page_cursor) = changed_cursor_region(&mut described.page, &page, page_cursor);
         let (sidebar, sidebar_cursor) =
             changed_cursor_region(&mut described.sidebar, &sidebar, sidebar_cursor);
@@ -421,12 +435,13 @@ impl UiWindow {
         description
     }
 
-    /// Whether the set or the status changed between inputs since the window was last described, as where a plugin
-    /// picked loaded or was refused, so that the page asks for its description again.
+    /// Whether the set, the status or an export's progress changed between inputs since the window was last described, as
+    /// where a plugin picked loaded or was refused, so that the page asks for its description again.
     pub(crate) fn is_changed_since_described(&self) -> bool {
         let told = self.described.status.as_ref().map(|status| status.text.as_str());
         self.described.set_revision != self.session.document.revision()
             || told != Some(self.session.status().text.as_str())
+            || self.described.export_progress != self.session.shown_progress()
     }
 
     /// The pictures of the patterns Arrange's clips show that are other than when last described, on Arrange; none

@@ -14,7 +14,8 @@ use llamatron_model::file::constants::file_format::{
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
-use llamatron_playback::offline::{fluidsynth_installed, render_song};
+use llamatron_playback::export_progress::ExportProgress;
+use llamatron_playback::offline::{fluidsynth_installed, render_song, SongToRender};
 #[cfg(target_os = "macos")]
 use llamatron_playback::plugins::find_plugins_in;
 use llamatron_synthesis::constants::spec::{PLUGIN, VOLUME};
@@ -48,7 +49,11 @@ fn song_on(engine: &str, more: &[(&str, Data)], volume: i64) -> Setlist {
 /// The loudest sample of a song's WAV export.
 fn loudest(set: &Setlist) -> f64 {
     let document = Document::new(set.clone(), None);
-    let sound = render_song(&document, &rendered(set), TEST_SEED).expect("the song plays offline");
+    let sound = render_song(
+        &SongToRender::new(&document, &rendered(set), TEST_SEED),
+        &ExportProgress::default(),
+    )
+    .expect("the song plays offline");
     sound.samples.iter().map(|sample| sample.abs()).fold(0.0, f64::max)
 }
 

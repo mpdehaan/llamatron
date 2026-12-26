@@ -21,7 +21,8 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track::ACCENT;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_playback::constants::spec::SONG;
-use llamatron_playback::offline::render_song;
+use llamatron_playback::export_progress::ExportProgress;
+use llamatron_playback::offline::{render_song, SongToRender};
 use llamatron_playback::realtime::player::Sender;
 use llamatron_playback::realtime::timeline::{ClipTag, TimelineEvent};
 use llamatron_synthesis::constants::spec::{self, ENVELOPES, MATRIX, OSCILLATORS};
@@ -109,7 +110,11 @@ fn song_on(sound: &Data, kind: TrackType, pattern: Pattern) -> Setlist {
 /// What a WAV export of a set's song holds, its left and right samples in turn.
 fn exported(set: &Setlist) -> Vec<f32> {
     let document = Document::new(set.clone(), None);
-    let sound = render_song(&document, &rendered(set), TEST_SEED).expect("the song plays offline");
+    let sound = render_song(
+        &SongToRender::new(&document, &rendered(set), TEST_SEED),
+        &ExportProgress::default(),
+    )
+    .expect("the song plays offline");
     sound.samples.iter().map(|sample| *sample as f32).collect()
 }
 

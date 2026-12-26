@@ -234,6 +234,16 @@ impl UiDescriptionReader {
         self.read();
     }
 
+    /// One of the window's ticks and one frame of the screen, as its program and the page run them, and read what the
+    /// window then shows where the frame says that it changed.
+    pub fn tick_frame(&mut self) {
+        sleep(FRAME);
+        self.window.tick();
+        if self.window.frame().is_page_changed {
+            self.read();
+        }
+    }
+
     /// Press a key: a shortcut of an item of the menu bar that is not greyed chooses it, as the system does, and any
     /// other key goes to the page.
     pub fn press(&mut self, key: Key) -> Vec<UiEngineRequest> {
@@ -995,6 +1005,14 @@ impl UiDescriptionReader {
             UiSubwindowDescription::Open { title, .. } => Some(title),
             _ => None,
         }
+    }
+
+    /// The commands of the buttons under the dialog open, in order; none where no dialog is open.
+    pub fn subwindow_actions(&self) -> Vec<Command> {
+        let Some(UiSubwindowDescription::Open { buttons, .. }) = self.subwindow() else {
+            return Vec::new();
+        };
+        buttons.iter().map(|button| button.action).collect()
     }
 
     /// The details the dialog open holds, where it holds a page of fields.

@@ -11,6 +11,7 @@ pub mod keys;
 pub mod lights;
 pub mod looks;
 pub mod subwindows;
+pub mod terminal_export;
 #[cfg(any(test, feature = "testing"))]
 pub mod testing;
 pub mod window;

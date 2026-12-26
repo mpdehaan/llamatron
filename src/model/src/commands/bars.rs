@@ -131,6 +131,9 @@ pub static DIALOG_BUTTONS: Bar = Bar::new(&[&[Command::ChooseInDialog, Command::
 /// The buttons under a notice, a titled refusal included: OK, which closes it as ESC does (2860 B).
 pub static NOTICE_BUTTONS: Bar = Bar::new(&[&[Command::CloseNotice]]);
 
+/// The button under an export's progress: Cancel, which cancels it as ESC does.
+pub static PROGRESS_BUTTONS: Bar = Bar::new(&[&[Command::Cancel]]);
+
 /// The buttons under the set's page's Set tab, as the text UI's File page has them: New, Open and Save, as the top
 /// bar's, and Save As (the user, 2026-12-14).
 pub static SET_PAGE_BUTTONS: Bar =

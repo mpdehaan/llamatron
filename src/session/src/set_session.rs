@@ -3,9 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The set a person has open, as every front end holds it: the document, its playback, where the person is in it, a
 //! draft held over the set while one is open, the operation waiting on a prompt, the dialog open, the drag under way,
-//! the clipboard, the
-//! status message, the folder Open's chooser starts in, what the chooser waits to answer, the exports written over,
-//! quitting once saved, and the launch the command line asked for.
+//! the clipboard, the status message, the folder Open's chooser starts in, what the chooser waits to answer, the exports
+//! written over, the export under way, quitting once saved, and the launch the command line asked for.
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -16,6 +15,7 @@ use llamatron_playback::launches::Playback;
 
 use crate::clipboard::Clipboard;
 use crate::dragging::Drag;
+use crate::exporting::ExportUnderWay;
 use crate::file_chooser::FileChoice;
 use crate::keyboard::MidiKeyboard;
 use crate::launch::LaunchProgress;
@@ -54,6 +54,8 @@ pub struct SetSession {
     pub(crate) choosing: Option<FileChoice>,
     /// The exports written over while the program runs, which are not asked about again.
     pub(crate) overwritten_exports: BTreeSet<PathBuf>,
+    /// The export under way, or cancelled and not yet ended; none at any other time.
+    pub(crate) export: Option<ExportUnderWay>,
     pub(crate) is_quitting: bool,
     /// The launch the command line asked for, under way; none where it asked for none.
     pub(crate) launch: Option<LaunchProgress>,
@@ -79,6 +81,7 @@ impl SetSession {
             open_folder: None,
             choosing: None,
             overwritten_exports: BTreeSet::new(),
+            export: None,
             is_quitting: false,
             launch: None,
             keyboard: MidiKeyboard::default(),

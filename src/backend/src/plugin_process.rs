@@ -10,7 +10,7 @@ use std::io::{BufReader, BufWriter};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::mpsc;
+use std::sync::mpsc::{self, RecvTimeoutError};
 use std::time::{Duration, Instant};
 
 use llamatron_plugin_host::commands::{
@@ -19,6 +19,7 @@ use llamatron_plugin_host::commands::{
 use llamatron_plugin_host::error::PluginHostError;
 use llamatron_plugin_host::shared_block::SharedBlock;
 
+use crate::export_progress::ExportProgress;
 use crate::protocol::answers::{BackendError, BackendErrorKind};
 
 /// The program that runs one plugin, its name beside llamatron's own program.
@@ -30,6 +31,8 @@ const BLOCKS: &str = "llamatron-plugins";
 /// How long an ended process is given to leave before it is stopped, and how often that is looked at.
 const ENDING: Duration = Duration::from_secs(2);
 const ENDING_STEP: Duration = Duration::from_millis(10);
+/// How often an export waiting for an answer looks whether it was cancelled.
+const CANCEL_STEP: Duration = Duration::from_millis(50);
 
 /// The count of processes started by this program, which names each one's block.
 static STARTED: AtomicU64 = AtomicU64::new(0);
@@ -109,9 +112,21 @@ impl PluginProcess {
         self.answers.try_recv().ok()
     }
 
-    /// The next answer the process gives, waiting for it up to a deadline.
-    pub fn wait_for_answer(&self, deadline: Duration) -> Option<PluginAnswer> {
-        self.answers.recv_timeout(deadline).ok()
+    /// The next answer the process gives an export, waiting for it up to a deadline; none where the export is cancelled
+    /// first.
+    pub fn wait_for_answer(
+        &self,
+        deadline: Duration,
+        progress: &ExportProgress,
+    ) -> Option<PluginAnswer> {
+        let began = Instant::now();
+        while !progress.is_cancelled() && began.elapsed() < deadline {
+            match self.answers.recv_timeout(CANCEL_STEP) {
+                Err(RecvTimeoutError::Timeout) => {}
+                answered => return answered.ok(),
+            }
+        }
+        None
     }
 
     /// Whether the process has ended, told to or not.

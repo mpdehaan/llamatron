@@ -18,7 +18,8 @@ use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::objects::{scene, song};
 use llamatron_playback::constants::spec;
 use llamatron_playback::error::PlaybackError;
-use llamatron_playback::offline::render_song;
+use llamatron_playback::export_progress::ExportProgress;
+use llamatron_playback::offline::{render_song, SongToRender};
 use llamatron_strings::errors::ERR_WAV_NOTES_MISSING;
 use llamatron_synthesis::constants::spec::{
     ADSR, BASIC, ENVELOPES, OSCILLATORS, RELEASE, TYPE, VOICES,
@@ -96,7 +97,11 @@ fn a_wav_export_of_a_long_dense_song_sounds_to_its_end() {
     let timed = timed_track(&grid, track).expect("the track plays").expect("it has notes");
     assert!(timed.notes.len() > MANY_EVENTS, "{} starts and ends", timed.notes.len());
     let ends = song_seconds(&grid).expect("the song has a length");
-    let sound = render_song(&Document::new(set, None), &grid, TEST_SEED).expect("it exports");
+    let sound = render_song(
+        &SongToRender::new(&Document::new(set, None), &grid, TEST_SEED),
+        &ExportProgress::default(),
+    )
+    .expect("it exports");
     let start = loudness_from(&sound.samples, sound.rate, 0.0);
     let end = loudness_from(&sound.samples, sound.rate, ends - HEARD_SECONDS);
     assert!(start > 0.0, "the song sounds");
@@ -110,7 +115,11 @@ fn a_wav_export_that_would_miss_notes_is_refused_and_says_why() {
     let long_release = 2000;
     let set = dense_song(every_key_ringing(long_release));
     let grid = rendered(&set);
-    let refused = render_song(&Document::new(set, None), &grid, TEST_SEED).err();
+    let refused = render_song(
+        &SongToRender::new(&Document::new(set, None), &grid, TEST_SEED),
+        &ExportProgress::default(),
+    )
+    .err();
     let said = refused.map(PlaybackError::into_message).unwrap_or_default();
     let after_the_count = said.split_once(' ').map(|(_, rest)| rest);
     let expected = ERR_WAV_NOTES_MISSING[1].split_once(' ').map(|(_, rest)| rest);

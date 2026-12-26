@@ -14,6 +14,8 @@ use llamatron_engine::realizer::{draw_seed, SongRealizer};
 use llamatron_math::MersenneTwister;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::song::Song;
+use llamatron_playback::export_progress::ExportProgress;
+use llamatron_playback::offline::SongToRender;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 
@@ -27,8 +29,14 @@ use crate::wav;
 
 impl ExportKind {
     /// Write the current song's export of this kind into a folder, and the path a person is shown for it: its file, or
-    /// its files' pattern; refused where the song has nothing to export, or a file cannot be written.
-    pub fn write(self, document: &Document, folder: &Path) -> Result<PathBuf, ExportError> {
+    /// its files' pattern, a kind that plays the song saying how far it has got; refused where the song has nothing to
+    /// export, a file cannot be written, or a kind that plays the song is cancelled.
+    pub fn write(
+        self,
+        document: &Document,
+        folder: &Path,
+        progress: &ExportProgress,
+    ) -> Result<PathBuf, ExportError> {
         let song = document.song();
         refuse_empty(song)?;
         let seed = draw_seed(&mut MersenneTwister::unseeded());
@@ -45,7 +53,8 @@ impl ExportKind {
             ExportKind::Clips => clip_tree(&grid, &name)?,
             ExportKind::GeneralMidi => vec![song_file(&grid, &name, SongFileKind::GeneralMidi)?],
             ExportKind::Wav => {
-                wav::export(document, &grid, seed, &folder.join(self.file_name(&name)))?;
+                let played = SongToRender::new(document, &grid, seed);
+                wav::export(&played, &folder.join(self.file_name(&name)), progress)?;
                 Vec::new()
             }
         };

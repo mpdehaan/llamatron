@@ -2,13 +2,15 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The tour of every part the built-in synth offers, each chosen on a track's Instrument page as a person chooses it,
-//! with a stop showing its settings, each used there by the pointer and the keys; and pictures of the songs dropped down, Help's keys list and the Export dialog,
-//! and a stop on Arrange while the song plays. The parts are every kind's registry walked (the oscillator types,
+//! with a stop showing its settings, each used there by the pointer and the keys; and pictures of the songs dropped down,
+//! Help's keys list, the Export dialog and an export's progress, and a stop on Arrange while the song plays. The parts are every kind's registry walked (the oscillator types,
 //! envelopes, filters, amps, effects, modulators and drum machines), each chosen in the first picker that offers it on
 //! a track of a kind: the tests' melodic track, and a track of each kind the drums' `+` offers, added.
 
 use std::collections::BTreeSet;
+use std::time::{Duration, Instant};
 
+use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::command::Command;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::pages::track_half::TrackHalf;
@@ -19,15 +21,17 @@ use llamatron_synthesis::synth::sound::NOT_A_NAME;
 use llamatron_synthesis::synth::{amp, envelopes, filters, modulators, oscillators};
 use llamatron_ux::actions::hint;
 use llamatron_ux::description::details::{UiFieldControl, UiFieldDescription};
-use llamatron_ux::testing::constants::{ENGINE_FIELD, KIND_FIELD, PRESET_FIELD, TEST_TRACK};
+use llamatron_ux::testing::constants::{
+    ENGINE_FIELD, KIND_FIELD, PRESET_FIELD, TEST_TRACK, WINDOW_TESTS_FOLDER,
+};
 use llamatron_ux::testing::UiDescriptionReader;
-use llamatron_ux::window::input::UiClickCount;
+use llamatron_ux::window::input::{UiChosenAction, UiChosenPath, UiClickCount, UiUserInput};
 use serde_json::Value;
 
 use crate::constants::{DOWN, ENTER, RIGHT, UNDO};
 use crate::dialog_tabs::hold_the_cursors_row_whole;
 use crate::tour::UiTour;
-use crate::UiDoorStep;
+use crate::{from_crate, UiDoorStep, UiSubwindowShown};
 
 /// The keys that open Help on its keys list, close what is open and move right, by the web engine's names.
 const HELP_KEY: &str = "F1";
@@ -39,6 +43,9 @@ const PAST_THE_LAST: usize = 40;
 const SONGS_PICTURE: &str = "Songs dropdown";
 const KEYS_LIST_PICTURE: &str = "Help keys list";
 const EXPORT_PICTURE: &str = "Export dialog";
+/// The title of an export's progress, and the longest the page may take to follow it to its end.
+const PROGRESS: &str = "Export WAV";
+const LONGEST_EXPORT: Duration = Duration::from_secs(120);
 const PRESETS_PICTURE: &str = "Drum voice presets dropdown";
 const PLAYING_STOP: &str = "Arrange playing";
 /// The part with more groups of settings than its panel shows at the window's least size, and the end of its stop's name
@@ -347,6 +354,32 @@ fn the_top_bars_dropdown_and_dialogs_and_arrange_playing_show(tour: &mut UiTour)
     let _: Value = tour.ask(&UiDoorStep::Button { hint: hint(Command::Stop) });
 }
 
+/// An export under way shows its progress in a dialog, whole in its place and pictured, which the page follows with no
+/// key pressed until the export ends and the dialog closes.
+fn an_exports_progress_is_followed_to_its_end(tour: &mut UiTour) {
+    let folder = from_crate("..").join(WINDOW_TESTS_FOLDER);
+    std::fs::create_dir_all(&folder).expect("the export's folder is made");
+    let folder = folder.display().to_string();
+    tour.door_window(move |window| {
+        window.perform(UiUserInput::Action(UiChosenAction { action: ExportKind::Wav.command() }));
+        window.perform(UiUserInput::Chosen(UiChosenPath { path: Some(folder) }));
+    });
+    // The page describes the window again after a key, as it does after a folder is chosen.
+    tour.press(&[DOWN]);
+    let shown: Option<UiSubwindowShown> = tour.ask(&UiDoorStep::Subwindow);
+    let is_whole = shown
+        .as_ref()
+        .is_some_and(|shown| shown.title == PROGRESS && shown.is_in_place && shown.cut.is_empty());
+    tour.expect(is_whole, format!("an export's progress is not whole in its place: {shown:?}"));
+    tour.picture_named(PROGRESS);
+    let began = Instant::now();
+    let mut is_open = true;
+    while is_open && began.elapsed() < LONGEST_EXPORT {
+        is_open = tour.ask::<Option<UiSubwindowShown>>(&UiDoorStep::Subwindow).is_some();
+    }
+    tour.expect(!is_open, "an export's progress does not close as it ends");
+}
+
 /// On a drum voice's track, added: its presets dropped down under their headings, pictured, and closed by ESC;
 /// the track taken away again.
 fn a_drum_voices_presets_drop_down_under_headings(tour: &mut UiTour) {
@@ -363,6 +396,7 @@ fn a_drum_voices_presets_drop_down_under_headings(tour: &mut UiTour) {
 /// The whole tour of parts, dropdowns and dialogs.
 pub(crate) fn every_part_and_dialog_shows_at_a_stop_of_its_own(tour: &mut UiTour) {
     the_top_bars_dropdown_and_dialogs_and_arrange_playing_show(tour);
+    an_exports_progress_is_followed_to_its_end(tour);
     a_drum_voices_presets_drop_down_under_headings(tour);
     every_part_shows_its_settings(tour);
 }

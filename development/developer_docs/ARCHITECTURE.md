@@ -608,10 +608,19 @@ Any other problem is reported to playback.
 
 ### Rendering a WAV File
 
-For a WAV export, playback runs the renderer on its own thread. It sends the
-instruments and every note, timed from the song's start. The engine plays them
-through the same voices and safety guard and hands back the samples, which the
-exporters write as the WAV file.
+A WAV export runs on a thread of its own (`exporters/src/running_export.rs`),
+from a copy of the set, so that the window or the terminal that started it goes
+on. Playback sends the renderer the instruments and every note, timed from the
+song's start. The engine plays them through the same voices and safety guard
+and hands back the samples, which the exporters write as the WAV file.
+
+One object, `ExportProgress` (`backend/src/export_progress.rs`), is passed down
+with the song and says how much of its sound is made. The renderer updates it
+after each span of 128 frames and stops where the export was cancelled, as does
+the wait for a plugin to load. The WAV file is written beside its place and put
+in it only if the export was not cancelled first. The session shows the progress
+in a dialog, and its cancel runs the same silence as `Ctrl+T`; an export from a
+terminal goes through the same session.
 
 ## Code Rules
 

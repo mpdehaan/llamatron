@@ -31,7 +31,9 @@ use llamatron_synthesis::dsp::{
 use crate::constants::audio::STEREO;
 use crate::constants::wire::event;
 use crate::engine::plugin_slot::PluginSlot;
+use crate::engine::span::SPAN;
 use crate::engine::{AudioEngine, EngineEvent, MidiEvent};
+use crate::export_progress::ExportProgress;
 use crate::fluid::{Fluid, FluidError};
 use crate::instrument::patch::kit::Drums;
 use crate::instrument::patch::{Patch, VELOCITY_STEP};
@@ -218,13 +220,25 @@ pub(crate) fn statistics_of(player: &AudioStream) -> PlayStatistics {
     }
 }
 
-/// Render notes timed from zero into WAV files as playback asks, with no sound card, until told to close or
-/// playback's side of the channel goes.
-pub fn render(rate: f64, answers: &OnBackendAnswer, requests: &Receiver<RenderRequest>) -> i32 {
+/// Render notes timed from zero into WAV files as playback asks, with no sound card, saying how far it has got, until
+/// told to close, the export is cancelled, or playback's side of the channel goes.
+pub fn render(
+    rate: f64,
+    answers: &OnBackendAnswer,
+    requests: &Receiver<RenderRequest>,
+    progress: &ExportProgress,
+) -> i32 {
     log::info!("rendering at {rate} Hz");
-    let mut renderer =
-        OfflineRenderer { rate, engine: AudioEngine::offline(rate), hits: HitStore::default() };
+    let mut renderer = OfflineRenderer {
+        rate,
+        engine: AudioEngine::offline(rate),
+        hits: HitStore::default(),
+        progress: progress.clone(),
+    };
     while let Ok(request) = requests.recv() {
+        if progress.is_cancelled() {
+            return 0;
+        }
         match request {
             RenderRequest::Close => return 0,
             RenderRequest::PlaySeed(seed) => renderer.set_play_seed(seed),
@@ -240,11 +254,13 @@ pub fn render(rate: f64, answers: &OnBackendAnswer, requests: &Receiver<RenderRe
     0
 }
 
-/// The engine that renders offline, its drums' hits and its sample rate, taking playback's requests one by one.
+/// The engine that renders offline, its drums' hits, its sample rate and the export's progress, taking playback's
+/// requests one by one.
 struct OfflineRenderer {
     rate: f64,
     engine: AudioEngine,
     hits: HitStore,
+    progress: ExportProgress,
 }
 
 impl OfflineRenderer {
@@ -266,9 +282,12 @@ impl OfflineRenderer {
         self.engine.set_mixers(compiled_mixers(mixers, self.rate));
     }
 
-    /// Notes timed from zero, each a drum's hit rendered where it strikes one.
+    /// Notes timed from zero, each a drum's hit rendered where it strikes one, until the export is cancelled.
     fn schedule_notes(&mut self, notes: &[ScheduledNote]) {
         for note in notes {
+            if self.progress.is_cancelled() {
+                return;
+            }
             let hit = if note.kind == event::NOTE_ON {
                 let struck = DrumHitRequest {
                     instrument: note.instrument,
@@ -329,7 +348,7 @@ impl OfflineRenderer {
     /// Everything scheduled rendered, answering with the samples; the engine then starts afresh, from the same play's
     /// seed.
     fn render_samples(&mut self, seconds: f64) -> BackendAnswer {
-        let answer = render_seconds(&mut self.engine, seconds);
+        let answer = render_seconds(&mut self.engine, seconds, &self.progress);
         self.engine = AudioEngine::offline(self.rate);
         self.engine.set_play_seed(self.hits.seed);
         answer
@@ -338,11 +357,24 @@ impl OfflineRenderer {
 
 /// Render everything scheduled in an engine for some seconds, answering with the samples, left and right in turn,
 /// their loudest, the voices and faults the safety guard stopped, the instruments that failed, the notes no voice was
-/// left for, and whether it ended muting the output.
-fn render_seconds(engine: &mut AudioEngine, seconds: f64) -> BackendAnswer {
+/// left for, and whether it ended muting the output. It renders a span at a time, saying after each how much is
+/// rendered, and stops at the span an export was cancelled in, the samples after it left silent.
+fn render_seconds(
+    engine: &mut AudioEngine,
+    seconds: f64,
+    progress: &ExportProgress,
+) -> BackendAnswer {
     let frames = (seconds * engine.rate).ceil() as usize;
     let (mut left, mut right) = (vec![0.0; frames], vec![0.0; frames]);
-    engine.render(0, &mut left, &mut right);
+    let mut done = 0;
+    for (left, right) in left.chunks_mut(SPAN).zip(right.chunks_mut(SPAN)) {
+        if progress.is_cancelled() {
+            break;
+        }
+        engine.render(done as i64, left, right);
+        done += left.len();
+        progress.advance_to(Duration::from_secs_f64(done as f64 / engine.rate));
+    }
     let samples: Vec<f32> = left.into_iter().zip(right).flat_map(<[f32; STEREO]>::from).collect();
     let peak = samples.iter().fold(0.0_f32, |most, sample| most.max(sample.abs()));
     BackendAnswer::Rendered(RenderReport {

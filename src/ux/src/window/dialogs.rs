@@ -18,6 +18,7 @@ use crate::subwindows::dialog_tab_at;
 use crate::subwindows::help::UiHelpDialog;
 use crate::subwindows::keyswitch::keyswitch_subwindow;
 use crate::subwindows::keyswitch_map::keyswitch_map_subwindow;
+use crate::subwindows::progress::progress_subwindow;
 use crate::subwindows::settings_dialog::{cursor_target, settings_dialog_spot, settings_subwindow};
 use crate::subwindows::step_dialog::step_dialog_spot;
 use crate::window::input::UiPointerPress;
@@ -72,6 +73,7 @@ impl UiWindow {
             (Some(OpenDialog::Settings(dialog)), _) => {
                 Some(settings_subwindow(dialog, &self.session.document))
             }
+            (Some(OpenDialog::Progress(progress)), _) => Some(progress_subwindow(progress)),
             (None, Some(prompt)) => self.prompt_subwindow(prompt),
             (None, None) => None,
         };
@@ -124,11 +126,19 @@ impl UiWindow {
         }
     }
 
-    /// Open Help on a tab, over the page whose keys it lists; with any dialog shown, F1 or F3 pressed again, close it
+    /// Leave the dialog shown other than by its buttons or ESC, as the session takes it; a box left storing what it
+    /// contains answered so.
+    pub(crate) fn leave_dialog(&mut self) {
+        if let Some(reply) = self.session.leave_dialog() {
+            self.answer_prompt(reply);
+        }
+    }
+
+    /// Open Help on a tab, over the page whose keys it lists; with any dialog shown, F1 or F3 pressed again, leave it
     /// instead.
     pub(crate) fn open_or_close_help(&mut self, tab: TabName) {
         if self.has_subwindow() {
-            return self.go_back();
+            return self.leave_dialog();
         }
         self.help_lists = Some(UiHelpDialog::of(self));
         self.session.open_dialog(OpenDialog::Help(tab));

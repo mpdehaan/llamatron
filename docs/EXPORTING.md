@@ -19,8 +19,13 @@ closed. The message above the page then names the kind and the folder, such
 as `exported Live set to /Users/me/exports`. The kinds are named `Live set`,
 `stems`, `MIDI file`, `clips`, `General MIDI file` and `WAV file`. A song with
 no track or no scene is not exported, and a dialog titled Cannot export says
-why. llamatron does not answer keys or clicks while it exports, which for a
-WAV file takes a few seconds.
+why.
+
+A WAV file takes a few seconds or more. A dialog titled Export WAV shows how
+much of it is done, as a time, a gauge and a percentage. Press `ESC` or click
+Cancel to cancel the export: no file is written, and an earlier file of that
+name stays as it was. Cancelling also does what `Ctrl+T` does: it stops what
+plays and silences stuck notes.
 
 A song called `bar` in a set saved as `foo.yml` exports as:
 
@@ -92,6 +97,11 @@ kind after `--to`:
 | `--to KIND` | Exports every song of the set as that kind |
 | `--out FOLDER` | Writes the files into that folder, making it if needed |
 | `--replace` | Writes over an earlier export. Without it, llamatron stops before writing anything when a song's export is already there. |
+
+In a terminal, a WAV export shows how much of each song is done as a
+percentage, such as `writing wav output for song (tie): 39%`. `Ctrl+C` cancels
+it: the song being written leaves no file, stuck notes are silenced, and the
+songs already written stay.
 
 `--sound-output`, which chooses where llamatron plays for one run
 ([Starting llamatron](GETTING_STARTED.md#starting-llamatron)), is refused

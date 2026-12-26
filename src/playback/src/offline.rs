@@ -14,6 +14,7 @@ use llamatron_backend::constants::audio::STEREO;
 use llamatron_backend::constants::wire::event::{CONTROL, NOTE_OFF, NOTE_ON};
 use llamatron_backend::daemon::{render, OnBackendAnswer};
 use llamatron_backend::engine::MidiTarget;
+use llamatron_backend::export_progress::ExportProgress;
 use llamatron_backend::plugin_process::PluginProcess;
 use llamatron_backend::protocol::answers::{BackendAnswer, BackendError, RenderReport};
 use llamatron_backend::protocol::live::PortKind;
@@ -34,7 +35,7 @@ use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::setlist::uses::counted;
 use llamatron_model::objects::track::{self, Track};
 use llamatron_plugin_host::commands::{PluginAnswer, ProcessingMode};
-use llamatron_strings::{errors, fill, named};
+use llamatron_strings::{errors, fill, messages, named};
 use llamatron_synthesis::synth::note_details::NoteDetails;
 
 use crate::app_files::{app_file, running_program, APP_SOUNDFONT};
@@ -78,6 +79,21 @@ pub struct RenderedSound {
     pub samples: Vec<f64>,
 }
 
+/// What an export plays: a document's current song, that song played into clips, and the seed it was, which its sound
+/// also takes.
+#[derive(Clone, Copy)]
+pub struct SongToRender<'a> {
+    pub document: &'a Document,
+    pub grid: &'a ExportedSong,
+    pub seed: i64,
+}
+
+impl<'a> SongToRender<'a> {
+    pub fn new(document: &'a Document, grid: &'a ExportedSong, seed: i64) -> SongToRender<'a> {
+        SongToRender { document, grid, seed }
+    }
+}
+
 /// Where FluidSynth's program is: the Mac's own Homebrew's, else wherever PATH finds it.
 pub(crate) fn fluidsynth_path() -> Option<PathBuf> {
     if let Some(found) = HOMEBREW_FLUIDSYNTHS.iter().map(PathBuf::from).find(|path| path.is_file())
@@ -118,12 +134,16 @@ pub fn fluidsynth_installed() -> bool {
 }
 
 /// The current song played offline from the seed its grid was played into clips from: its FluidSynth tracks and its
-/// built-in tracks through its mixers, its tail ended gently.
+/// built-in tracks through its mixers, its tail ended gently. How far it has got is said as it goes, of the song with
+/// its longest tail; refused once it is cancelled.
 pub fn render_song(
-    document: &Document,
-    grid: &ExportedSong,
-    seed: i64,
+    song: &SongToRender<'_>,
+    progress: &ExportProgress,
 ) -> Result<RenderedSound, PlaybackError> {
+    let SongToRender { document, grid, seed } = *song;
+    let song_seconds = song_seconds(grid)?;
+    let seconds = song_seconds + TAIL_SECONDS;
+    progress.begin(Duration::from_secs_f64(seconds));
     let sounding: Vec<TrackId> =
         grid.columns.iter().filter(|column| !column.mute).map(|column| column.id).collect();
     let on_fluidsynth: Vec<TrackId> =
@@ -155,7 +175,7 @@ pub fn render_song(
         route.port == fluidsynth_port() || (is_plugin_route(route) && sounding.contains(track))
     });
     played.extend(routed_instruments(document, &routes));
-    let plugins = OfflinePlugins::new(document, grid, &routes, &sounding)?;
+    let plugins = OfflinePlugins::new(song, &routes, &sounding, progress)?;
     let library = fluidsynth_library().filter(|_| is_installed && !on_fluidsynth.is_empty());
     let fluid = match library {
         Some(library) => {
@@ -164,15 +184,14 @@ pub fn render_song(
         }
         None => None,
     };
-    let song_seconds = song_seconds(grid)?;
-    let song = OfflineSong {
+    let offline = OfflineSong {
         setup: EngineSetup::new(document, &played, seed, &plugins.playing_effects())?,
         built_in,
         fluid,
-        seconds: song_seconds + TAIL_SECONDS,
+        seconds,
         plugins,
     };
-    let mut samples = render_offline(&song)?;
+    let mut samples = render_offline(&offline, progress)?;
     end_tail_gently(&mut samples, SAMPLE_RATE, song_seconds);
     Ok(RenderedSound { rate: SAMPLE_RATE, samples })
 }
@@ -305,15 +324,16 @@ impl OfflinePlugin {
 impl OfflinePlugins {
     /// Each sounding plugin track's plugin and each plugin effect started offline and waited for, with the plugin
     /// tracks' MIDI, and the delay of each sounding track; a plugin not installed, or that does not load in its role,
-    /// adds no sound.
+    /// adds no sound, nor one still loading as the export is cancelled.
     fn new(
-        document: &Document,
-        grid: &ExportedSong,
+        song: &SongToRender<'_>,
         routes: &[(TrackId, TrackOutput)],
         sounding: &[TrackId],
+        progress: &ExportProgress,
     ) -> Result<OfflinePlugins, PlaybackError> {
-        let plugins = offline_synths(document, grid, routes)?;
-        let effects = offline_effects(document);
+        let document = song.document;
+        let plugins = offline_synths(song, routes, progress)?;
+        let effects = offline_effects(document, progress);
         let playing: Vec<PlayingEffect> =
             effects.iter().map(|(_, effect)| effect.clone()).collect();
         let delay_of = |track: &TrackId| {
@@ -352,13 +372,23 @@ impl OfflinePlugins {
     }
 }
 
+/// How late a plugin started offline plays, in seconds, once it has loaded; none where it did not load in time or in its
+/// role, or the export was cancelled first.
+fn loaded_delay(process: &PluginProcess, progress: &ExportProgress) -> Option<f64> {
+    match process.wait_for_answer(PLUGIN_LOAD_DEADLINE, progress) {
+        Some(PluginAnswer::Loaded { delay, .. }) => Some(f64::from(delay) / f64::from(SAMPLE_RATE)),
+        _ => None,
+    }
+}
+
 /// Each sounding plugin track's plugin started offline and waited for, with its tracks' MIDI and its delay; a plugin
 /// not installed, or that does not load as a synth, adds no sound.
 fn offline_synths(
-    document: &Document,
-    grid: &ExportedSong,
+    song: &SongToRender<'_>,
     routes: &[(TrackId, TrackOutput)],
+    progress: &ExportProgress,
 ) -> Result<Vec<OfflinePlugin>, PlaybackError> {
+    let document = song.document;
     let mut plugins = Vec::new();
     for plugin in song_plugins(document) {
         let port = plugin_port(plugin.slot);
@@ -375,15 +405,12 @@ fn offline_synths(
         else {
             continue;
         };
-        let Some(PluginAnswer::Loaded { delay, .. }) =
-            process.wait_for_answer(PLUGIN_LOAD_DEADLINE)
-        else {
+        let Some(delay) = loaded_delay(&process, progress) else {
             continue;
         };
-        let delay = f64::from(delay) / f64::from(SAMPLE_RATE);
         let mut midi = Vec::new();
         for (track, route) in tracks {
-            if let Some(timed) = timed_track(grid, *track)? {
+            if let Some(timed) = timed_track(song.grid, *track)? {
                 midi.push((*track, track_midi(route, &timed, MidiTarget::Plugin(plugin.slot))));
             }
         }
@@ -394,17 +421,16 @@ fn offline_synths(
 
 /// Each plugin effect of a document's current song, its process started offline from the state the set saves and
 /// waited for; one not installed, or that does not load as an effect, passes the sound as it comes.
-fn offline_effects(document: &Document) -> Vec<(PluginProcess, PlayingEffect)> {
+fn offline_effects(
+    document: &Document,
+    progress: &ExportProgress,
+) -> Vec<(PluginProcess, PlayingEffect)> {
     let rate = f64::from(SAMPLE_RATE);
     let start = |plugin: SongPlugin| {
         let process = start_song_plugin(document, &plugin, rate, ProcessingMode::Offline)?;
-        let Some(PluginAnswer::Loaded { delay, .. }) =
-            process.wait_for_answer(PLUGIN_LOAD_DEADLINE)
-        else {
-            return None;
-        };
+        let delay = loaded_delay(&process, progress)?;
         let block = process.block().to_path_buf();
-        let effect = PlayingEffect { key: plugin.key, block, delay: f64::from(delay) / rate };
+        let effect = PlayingEffect { key: plugin.key, block, delay };
         Some((process, effect))
     };
     song_effects(document).into_iter().filter_map(start).collect()
@@ -454,8 +480,12 @@ fn offline_requests(song: &OfflineSong) -> Vec<RenderRequest> {
 }
 
 /// Render the song through the backend's renderer, run here on this thread, as fast as it can: its samples, left and
-/// right in turn; refused if the renderer answers that anything failed, or that the sound is not the whole song.
-fn render_offline(song: &OfflineSong) -> Result<Vec<f64>, PlaybackError> {
+/// right in turn; refused if the export was cancelled, or the renderer answers that anything failed, or that the sound
+/// is not the whole song.
+fn render_offline(
+    song: &OfflineSong,
+    progress: &ExportProgress,
+) -> Result<Vec<f64>, PlaybackError> {
     let failed = |answer: &str| {
         PlaybackError::new(named(
             errors::ERR_SYNTH_DAEMON_RENDER_FAILED,
@@ -474,7 +504,10 @@ fn render_offline(song: &OfflineSong) -> Result<Vec<f64>, PlaybackError> {
             kept.push(answer);
         }
     });
-    render(SAMPLE_RATE as f64, &callback, &inbox);
+    render(SAMPLE_RATE as f64, &callback, &inbox, progress);
+    if progress.is_cancelled() {
+        return Err(PlaybackError::new(messages::MSG_EXPORT_CANCELLED.to_string()));
+    }
     let answers: Vec<BackendAnswer> =
         answers.lock().map(|mut held| std::mem::take(&mut *held)).unwrap_or_default();
     if let Some(failure) = answers.iter().find_map(failure_of) {

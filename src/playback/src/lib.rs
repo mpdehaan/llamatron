@@ -18,3 +18,6 @@ pub mod sound_spec;
 #[cfg(feature = "testing")]
 pub mod testing;
 pub mod unplayable_tracks;
+
+/// How far an export's sound has got, and its cancel, for the crates above, which do not use the backend.
+pub use llamatron_backend::export_progress;

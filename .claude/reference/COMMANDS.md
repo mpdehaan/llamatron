@@ -59,7 +59,8 @@ make -f Makefile.dev test-window     # the tests that need the real window, each
 make -f Makefile.dev measure-window  # the window's speed: 200 presses, llamatron's own work and key to frame painted; run only when asked
 ```
 
-The window's command line takes a set; an export with `--to KIND`, `--out FOLDER` and `--replace`; `--sound-output
+The window's command line takes a set; an export with `--to KIND`, `--out FOLDER` and `--replace` (a WAV export shows
+its percentage in a terminal, and Ctrl+C cancels it); `--sound-output
 NAME`; the listings `--list-audio-outputs` and `--list-midi-ports`; and the launch options `--autoplay`,
 `--autoplay-quit-when-finished`, `--max-seconds N`, `--launch-for-recording` and `--interactive`, as the text UI took
 them; `--launch-for-recording` opens without the boot and waits for a line on its standard input (or its end) before
@@ -75,7 +76,8 @@ install-blackhole`, `make serve-docs` and `make record`.
 
 ```
 sh user_scripts/demos_to_midi.sh [SET ...]       # every example, or the sets named, as one General MIDI file each in output/previews/ (--to gm)
-sh user_scripts/demos_to_wavs.sh [MIDI ...]      # those previews played through FluidSynth into WAV files beside them, made first where missing
+sh user_scripts/demos_to_wavs.sh [MIDI ...]      # those previews played through FluidSynth into WAV files beside them, made first where missing,
+                                                 #   saying how many are done; Ctrl+C cancels it, leaving no part of a file
 sh user_scripts/demos_to_live_sets.sh            # every example as a Live set beside it (--to ableton --replace)
 sh user_scripts/fetch_corpus.sh [COLLECTION ...] [--all]   # the public domain corpus into output/corpus/, with curl
                                                  #   and jq, asking before each category

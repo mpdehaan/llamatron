@@ -13,7 +13,7 @@ mod engine;
 mod error;
 mod file_chooser;
 mod menu_bar;
-mod platform;
+pub mod platform;
 pub mod session_thread;
 
 use llamatron_ux::description::menu_bar::MENU_BAR;

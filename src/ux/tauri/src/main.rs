@@ -7,10 +7,13 @@
 //! opens the stress table; prints a listing of the computer's sound outputs or MIDI output ports; or, with `--to`,
 //! exports the set without opening the window, a line for each song saying where it went.
 
+use std::io::{IsTerminal, Write};
 use std::process::ExitCode;
 
+use llamatron_ux::terminal_export::UiTerminal;
 use llamatron_ux::window::start_request::UiStartRequest;
 use llamatron_ux::window::UiWindow;
+use llamatron_ux_tauri::platform::{is_interrupted, note_interrupts};
 use llamatron_ux_tauri::session_thread::UiSessionThread;
 use llamatron_ux_tauri::{with_commands, with_window};
 
@@ -22,12 +25,21 @@ fn main() -> ExitCode {
         }
         UiStartRequest::StressTable => UiWindow::on_stress_table().map(open),
         UiStartRequest::Listing(listing) => {
-            print_lines(&listing.lines());
+            for line in listing.lines() {
+                println!("{line}");
+            }
             Ok(())
         }
         UiStartRequest::Export(export) => {
-            print_lines(&export.write()?);
-            Ok(())
+            if export.kind.is_played() {
+                note_interrupts();
+            }
+            // How far it has got goes to the terminal, never into a file the errors are sent to.
+            let mut errors = std::io::stderr();
+            let progress: Option<&mut dyn Write> =
+                if errors.is_terminal() { Some(&mut errors) } else { None };
+            let lines = &mut std::io::stdout();
+            UiTerminal::at_start(lines, progress, &is_interrupted).export(&export)
         }
     });
     match started {
@@ -36,13 +48,6 @@ fn main() -> ExitCode {
             eprintln!("{problem}");
             ExitCode::FAILURE
         }
-    }
-}
-
-/// Print the lines a listing or an export gives, one a line.
-fn print_lines(lines: &[String]) {
-    for line in lines {
-        println!("{line}");
     }
 }
 

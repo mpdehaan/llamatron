@@ -345,8 +345,8 @@ static DEFINITIONS: [(Command, CommandDefinition); 105] = [
     (
         Command::Cancel,
         everywhere(ActionTitle::CANCEL, None, &Navigate(Back))
-            .when(ShownWhen(Fact::PickerOpen))
-            .in_dialog_when(Fact::PickerOpen),
+            .when(ShownWhen(Fact::CanCancel))
+            .in_dialog_when(Fact::CanCancel),
     ),
     // A notice's OK, closing it as ESC does (2860 B).
     (

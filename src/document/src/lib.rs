@@ -307,6 +307,15 @@ impl Document {
         }
     }
 
+    /// The set as it is now in a document of its own, under the same file name, current song and global settings, for
+    /// what reads it while this one is edited; its undo history starts empty.
+    pub fn to_copy(&self) -> Document {
+        let mut copy = Document::new(self.setlist.clone(), self.path.clone());
+        copy.select_song(&self.current);
+        copy.copy_global_file_from(self);
+        copy
+    }
+
     /// The global settings every set is edited under.
     pub fn global(&self) -> &GlobalSettings {
         self.global.settings()

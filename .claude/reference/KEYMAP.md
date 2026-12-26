@@ -262,4 +262,6 @@ dragged from the sidebar onto Compare with is chosen.
 - The Keyswitch dialog: Up and Down move · `Space` or a digit flips a slot · `ENTER` or OK writes the slots · `ESC` or
   Cancel leaves the step as it was
 - Help: Left, Right, `Tab` and `Shift+Tab` change tab (Keyboard Navigation, About) · `ESC` or its X closes
-- Any dialog: a click outside it closes it as `ESC` does
+- An export's progress: `ESC` or Cancel cancels the export, leaves no file and silences stuck notes as `Ctrl+T` does ·
+  no other key acts on it, and a click outside it does nothing
+- Any other dialog: a click outside it closes it as `ESC` does

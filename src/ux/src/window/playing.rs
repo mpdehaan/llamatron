@@ -27,9 +27,9 @@ impl UiWindow {
         self.session.playback.is_playing()
     }
 
-    /// Plan what plays ahead between inputs, hearing the edits made meanwhile, and carry the launch on; what the session
-    /// says of them, and playback a bug ended, go to the status, and a sound output that went away to a dialog. What
-    /// the engine is asked for: quitting, where the launch has ended.
+    /// Plan what plays ahead between inputs, hearing the edits made meanwhile, follow an export under way, and continue
+    /// the launch; what the session says of them, and playback a bug ended, go to the status, and a sound output that
+    /// went away to a dialog. What the engine is asked for: quitting, where the launch has ended.
     pub fn tick(&mut self) -> Vec<UiEngineRequest> {
         self.forget_context();
         self.session.open_chosen_keyboard();
@@ -44,10 +44,13 @@ impl UiWindow {
         if let Some(said) = self.session.tick_playback() {
             self.session.tell(said);
         }
-        match self.session.tick_launch(Instant::now()) {
-            LaunchStep::GoOn => Vec::new(),
-            LaunchStep::Quit => vec![UiEngineRequest::Quit],
+        if let Some(ended) = self.session.tick_export() {
+            self.tell_saved(ended.into_status());
         }
+        if self.session.tick_launch(Instant::now()) == LaunchStep::Quit {
+            self.asked.push(UiEngineRequest::Quit);
+        }
+        self.take_asked()
     }
 
     /// Begin the launch the command line asks for, a recording opening without the boot, so that its take opens on

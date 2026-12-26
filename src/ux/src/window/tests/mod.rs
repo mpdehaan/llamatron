@@ -22,6 +22,7 @@ mod drum_pan;
 mod effect_slots;
 mod every_choice;
 mod every_drag;
+mod export_progress;
 mod export_questions;
 mod exporting;
 mod fades;

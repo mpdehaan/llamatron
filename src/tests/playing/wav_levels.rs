@@ -16,7 +16,8 @@ use llamatron_exporters::wav;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_playback::constants::spec::SONG;
-use llamatron_playback::offline::render_song;
+use llamatron_playback::export_progress::ExportProgress;
+use llamatron_playback::offline::{render_song, SongToRender};
 use llamatron_synthesis::constants::spec::{self, OSCILLATORS};
 use llamatron_synthesis::dsp::decibel_gain;
 use llamatron_synthesis::dsp::testing::decibels;
@@ -62,8 +63,10 @@ fn played_and_written(set: &Setlist, file: &str) -> (Vec<f64>, Vec<i16>) {
     let path = folder.join(file);
     let grid = rendered(set);
     let document = Document::new(set.clone(), None);
-    let played = render_song(&document, &grid, TEST_SEED).expect("the song plays offline").samples;
-    wav::export(&document, &grid, TEST_SEED, &path).expect("the export is written");
+    let song = SongToRender::new(&document, &grid, TEST_SEED);
+    let played =
+        render_song(&song, &ExportProgress::default()).expect("the song plays offline").samples;
+    wav::export(&song, &path, &ExportProgress::default()).expect("the export is written");
     let bytes = std::fs::read(&path).expect("the export is there");
     let pairs = bytes[HEADER_BYTES..].as_chunks().0;
     let written = pairs.iter().map(|pair| i16::from_le_bytes(*pair)).collect();
@@ -87,7 +90,12 @@ fn a_loud_song_plays_with_no_limiting() {
             song.copy_track(lead, &format!("layer {layer}")).expect("the lead's copy");
         }
         let document = Document::new(set.clone(), None);
-        render_song(&document, &rendered(&set), TEST_SEED).expect("the song plays offline").samples
+        render_song(
+            &SongToRender::new(&document, &rendered(&set), TEST_SEED),
+            &ExportProgress::default(),
+        )
+        .expect("the song plays offline")
+        .samples
     };
     let (loud, quiet) = (play(LOUDEST), play(LOUD));
     let (loudest, quiet_loudest) = (loudest_of(&loud), loudest_of(&quiet));

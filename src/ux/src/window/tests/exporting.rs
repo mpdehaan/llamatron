@@ -5,27 +5,26 @@
 //! receives the current song's export of that kind.
 
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Barrier};
-use std::thread;
+use std::time::{Duration, Instant};
 
 use llamatron_document::testing::fixtures;
 use llamatron_exporters::constants::export_kinds::ExportKind;
-use llamatron_exporters::error::ExportError;
 use llamatron_exporters::set_export::SetExport;
 use llamatron_model::commands::command::Command;
-use llamatron_session::input::key::Key;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::errors::{
     ERR_CANT_EXPORT_TITLE, ERR_NOTHING_TO_EXPORT, ERR_WAV_EXPORT_RUNNING,
 };
 
+use crate::terminal_export::UiTerminal;
 use crate::testing::constants::{
     AT_ONCE_FOLDERS, COMMAND_LINE_FOLDER, DIALOG_FOLDER, EXPORTS_FOLDER, FRESH_FOLDERS, SHORT_SET,
     WINDOW_TESTS_FOLDER,
 };
 use crate::testing::{test_window, UiDescriptionReader};
 use crate::window::input::{UiChosenPath, UiUserInput};
-use crate::window::tests::{choose, key};
+use crate::window::tests::choose;
+use crate::window::tests::export_progress::wait_until_part_is_made;
 use crate::window::UiWindow;
 
 /// The songs after the first of a set exported by the command line: one that can be exported, and one with no track.
@@ -35,6 +34,8 @@ const EMPTY_SONG_TEMPO: i64 = 120;
 /// The folders under the exports' that an export stopped by a later song would go to, by what stops it.
 const STOPPED_FOLDER: &str = "stopped by a file";
 const EMPTY_SONG_FOLDER: &str = "stopped by an empty song";
+/// The longest a test waits for an export to end.
+const LONGEST_EXPORT: Duration = Duration::from_secs(120);
 
 /// An empty folder of its own for one kind's export by one way of exporting.
 pub(super) fn empty_folder(way: &str, kind: ExportKind) -> PathBuf {
@@ -58,11 +59,36 @@ pub(super) fn files_in(folder: &Path) -> Vec<String> {
         .collect()
 }
 
-/// Choose a kind in the Export dialog, then a folder in the chooser.
-pub(super) fn export_into(reader: &mut UiDescriptionReader, kind: ExportKind, folder: &Path) {
+/// Choose a kind in the Export dialog, then a folder in the chooser, the export of a kind that takes time under way
+/// after.
+pub(super) fn begin_export(reader: &mut UiDescriptionReader, kind: ExportKind, folder: &Path) {
     reader.send(choose(Command::Export));
     assert!(reader.click_subwindow_row(kind.label()), "Export offers {kind:?}");
     reader.send(UiUserInput::Chosen(UiChosenPath { path: Some(folder.display().to_string()) }));
+}
+
+/// The window ticking until no export is under way, a cancelled one ended too.
+pub(super) fn end_export(reader: &mut UiDescriptionReader) {
+    let began = Instant::now();
+    while reader.window().session.has_export() {
+        assert!(began.elapsed() < LONGEST_EXPORT, "the export ends");
+        reader.tick_frame();
+    }
+}
+
+/// Export a kind into a folder, as a person does, waiting for its end.
+pub(super) fn export_into(reader: &mut UiDescriptionReader, kind: ExportKind, folder: &Path) {
+    begin_export(reader, kind, folder);
+    end_export(reader);
+}
+
+/// The lines a set's export prints in a terminal, or why it was refused.
+fn printed(export: &SetExport) -> Result<Vec<String>, String> {
+    let mut lines = Vec::new();
+    let mut terminal = UiTerminal { lines: &mut lines, progress: None, is_interrupted: &|| false };
+    terminal.export(export).map_err(|refused| refused.to_string())?;
+    let text = String::from_utf8(lines).map_err(|unreadable| unreadable.to_string())?;
+    Ok(text.lines().map(str::to_string).collect())
 }
 
 /// The window on a new set, whose song is one short clip on a built-in synth, so that its WAV export takes little time.
@@ -92,47 +118,24 @@ fn an_export_of_each_kind_writes_its_files_into_the_folder_chosen() {
 }
 
 /// A WAV export started while another runs in the same program is refused under the export's title, saying a WAV export
-/// is already running, and writes nothing, while the one running writes its file (1620 A). Two windows export at once,
-/// since one window takes one input at a time, and they export the tests' whole song, which takes seconds, so that the
-/// first is still running when the second starts.
+/// is already running, and writes nothing, while the one running writes its file (1620 A). Two windows export, since
+/// one window's own dialog of the export under way takes its inputs, and the one running exports the tests' whole song,
+/// which takes seconds, so that it still runs when the second starts.
 #[test]
 fn a_wav_export_started_while_another_runs_is_refused_and_the_one_running_writes_its_file() {
     let kind = ExportKind::Wav;
-    let place = ExportKind::ALL.iter().position(|each| *each == kind).expect("WAV is an export");
-    let at_once = Arc::new(Barrier::new(AT_ONCE_FOLDERS.len()));
-    let exports: Vec<_> = AT_ONCE_FOLDERS
-        .into_iter()
-        .map(|way| {
-            let mut window = test_window();
-            let folder = empty_folder(way, kind);
-            window.perform(choose(Command::Export));
-            for _ in 0..place {
-                window.perform(key(Key::Down));
-            }
-            window.perform(key(Key::Enter));
-            let at_once = Arc::clone(&at_once);
-            thread::spawn(move || {
-                at_once.wait();
-                let path = Some(folder.display().to_string());
-                window.perform(UiUserInput::Chosen(UiChosenPath { path }));
-                (window, folder)
-            })
-        })
-        .collect();
-    let mut refused = 0;
-    for export in exports {
-        let (window, folder) = export.join().expect("the window's export ends");
-        match window.session.notice() {
-            Some(notice) => {
-                assert_eq!(notice.title, ERR_CANT_EXPORT_TITLE);
-                assert_eq!(notice.message, [ERR_WAV_EXPORT_RUNNING]);
-                assert!(files_in(&folder).is_empty(), "the export refused writes nothing");
-                refused += 1;
-            }
-            None => assert!(!files_in(&folder).is_empty(), "the export running writes its file"),
-        }
-    }
-    assert_eq!(refused, 1, "the second export is refused, the first is not");
+    let [first_folder, second_folder] = AT_ONCE_FOLDERS.map(|way| empty_folder(way, kind));
+    let mut first = UiDescriptionReader::of(test_window());
+    begin_export(&mut first, kind, &first_folder);
+    wait_until_part_is_made(&mut first);
+    let mut second = short_song_reader();
+    export_into(&mut second, kind, &second_folder);
+    let notice = second.window().session.notice().expect("the second export is refused");
+    assert_eq!(notice.title, ERR_CANT_EXPORT_TITLE);
+    assert_eq!(notice.message, [ERR_WAV_EXPORT_RUNNING]);
+    assert!(files_in(&second_folder).is_empty(), "the export refused writes nothing");
+    end_export(&mut first);
+    assert!(!files_in(&first_folder).is_empty(), "the export running writes its file");
 }
 
 /// Two WAV exports of the same song, one after the other, sound apart, each export drawing a seed of its own for its
@@ -163,12 +166,12 @@ fn the_command_lines_export_writes_every_song_and_writes_over_an_earlier_one_onl
     let songs = window.session.document.setlist().song_names().len();
     let folder = empty_folder(COMMAND_LINE_FOLDER, kind);
     let export = SetExport { set, kind, folder: Some(folder.clone()), replace: false };
-    let lines = export.write().expect("the set exports");
+    let lines = printed(&export).expect("the set exports");
     assert_eq!(lines.len(), songs, "a line for each song");
     assert_eq!(files_in(&folder).len(), songs, "a file for each song");
-    assert!(export.write().is_err(), "an earlier export stops it");
+    assert!(printed(&export).is_err(), "an earlier export stops it");
     let replacing = SetExport { replace: true, ..export };
-    assert_eq!(replacing.write().map(|lines| lines.len()), Ok(songs), "--replace writes over it");
+    assert_eq!(printed(&replacing).map(|lines| lines.len()), Ok(songs), "--replace writes over it");
 }
 
 /// The command line's export of a set, one of whose songs cannot be exported, writes nothing of the songs before it:
@@ -182,19 +185,18 @@ fn the_command_lines_export_writes_nothing_where_a_later_song_stops_it() {
     document.change_set(|set| set.add_starting_song(LATER_SONG).expect("a song is added"));
     document.save(&set).expect("the set saves");
     let export = SetExport { set: set.clone(), kind, folder: Some(folder.clone()), replace: false };
-    let lines = export.write().expect("both songs export");
+    let lines = printed(&export).expect("both songs export");
     let of_first = |file: &String| lines[0].contains(file.as_str());
     let written = files_in(&folder);
     let first_file = written.iter().find(|file| of_first(file)).expect("the first song's file");
     std::fs::remove_file(folder.join(first_file)).expect("the first song's file is removed");
-    assert!(export.write().is_err(), "the later song's earlier export stops it");
+    assert!(printed(&export).is_err(), "the later song's earlier export stops it");
     assert!(!files_in(&folder).iter().any(of_first), "nothing is written before it stops");
 
     document.change_set(|set| set.add_song(EMPTY_SONG, EMPTY_SONG_TEMPO).expect("a song is added"));
     document.save(&set).expect("the set saves");
     let folder = empty_folder(EMPTY_SONG_FOLDER, kind);
     let export = SetExport { folder: Some(folder.clone()), ..export };
-    let refused = export.write().map_err(ExportError::into_message);
-    assert_eq!(refused, Err(ERR_NOTHING_TO_EXPORT.to_string()));
+    assert_eq!(printed(&export), Err(ERR_NOTHING_TO_EXPORT.to_string()));
     assert!(files_in(&folder).is_empty(), "nothing is written before it stops");
 }

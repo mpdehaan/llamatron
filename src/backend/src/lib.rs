@@ -9,6 +9,7 @@ pub mod built_in_event;
 pub mod constants;
 pub mod daemon;
 pub mod engine;
+pub mod export_progress;
 pub mod fluid;
 pub mod instant_place;
 pub mod instrument;

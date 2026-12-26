@@ -25,7 +25,8 @@ use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::objects::{scene, song};
 use llamatron_playback::constants::spec;
-use llamatron_playback::offline::render_song;
+use llamatron_playback::export_progress::ExportProgress;
+use llamatron_playback::offline::{render_song, SongToRender};
 use llamatron_strings::labels::MSG_DEFAULT_WORDS;
 use llamatron_synthesis::synth::oscillators::speech::{LineFit, SpeechCue};
 use llamatron_tests::scenarios::{first_clip, pattern_of, rendered, song_of_pattern, STEP_SIZE};
@@ -357,7 +358,9 @@ const OTHER_LINES: [&str; 1] = ["Lift off now"];
 fn exported(set: Setlist) -> Vec<f64> {
     let grid = rendered(&set);
     let document = Document::new(set, None);
-    render_song(&document, &grid, TEST_SEED).expect("the song exports").samples
+    render_song(&SongToRender::new(&document, &grid, TEST_SEED), &ExportProgress::default())
+        .expect("the song exports")
+        .samples
 }
 
 /// Through a WAV export, Speech says a pattern's Words: the countdown is heard, the same pattern with no Words is
@@ -395,7 +398,11 @@ fn a_wav_export_squeezes_its_first_line_into_a_bar_of_the_songs_tempo() {
     let song = set.song_mut(spec::SONG).expect("the song");
     song.set(&song::TEMPO, Some(Rational::whole(FAST_TEMPO))).expect("a fast tempo");
     let grid = rendered(&set);
-    let sound = render_song(&Document::new(set, None), &grid, TEST_SEED).expect("the song exports");
+    let sound = render_song(
+        &SongToRender::new(&Document::new(set, None), &grid, TEST_SEED),
+        &ExportProgress::default(),
+    )
+    .expect("the song exports");
     let bar_ends = ((FAST_BAR_SECONDS + DYING_AWAY_SECONDS) * f64::from(sound.rate)) as usize;
     let (in_the_bar, after) = sound.samples.split_at(sound.samples.len().min(bar_ends * STEREO));
     let (said, ringing) = (loudest_of(in_the_bar), loudest_of(after));

@@ -20,7 +20,8 @@ use llamatron_model::objects::instrument::{Instrument, COMPONENT_STATE};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_playback::engine_setup::{outside_sounds, routed_instruments};
-use llamatron_playback::offline::render_song;
+use llamatron_playback::export_progress::ExportProgress;
+use llamatron_playback::offline::{render_song, SongToRender};
 use llamatron_playback::plugins::find_plugins_in;
 use llamatron_playback::realtime::transport::routes;
 use llamatron_playback::sound_spec::PluginBlocks;
@@ -73,7 +74,11 @@ fn song_through_plugin(delay: u32, effects: Option<Vec<Data>>) -> Setlist {
 /// A song's WAV export's samples.
 fn exported(set: &Setlist) -> Vec<f64> {
     let document = Document::new(set.clone(), None);
-    let sound = render_song(&document, &rendered(set), TEST_SEED).expect("the song plays offline");
+    let sound = render_song(
+        &SongToRender::new(&document, &rendered(set), TEST_SEED),
+        &ExportProgress::default(),
+    )
+    .expect("the song plays offline");
     sound.samples
 }
 
@@ -130,7 +135,8 @@ fn a_plugin_track_is_heard_in_the_wav_export_in_time_whatever_its_delay() {
 fn a_song_with_a_plugin_track_is_not_exported_as_a_live_set() {
     let document = Document::new(plugin_song(NO_DELAY), None);
     let folder = test_folder();
-    let refused = ExportKind::LiveSet.write(&document, Path::new(&folder));
+    let refused =
+        ExportKind::LiveSet.write(&document, Path::new(&folder), &ExportProgress::default());
     let message = refused.expect_err("the Live set is refused").into_message();
     assert_eq!(message, errors::ERR_LIVE_SET_HAS_PLUGIN_TRACKS);
 }

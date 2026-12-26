@@ -280,12 +280,14 @@ impl UiWindow {
             Some(OpenDialog::Settings(settings)) => Some(settings),
             _ => None,
         };
+        let has_picker = self.session.picker().is_some();
         vec![
             (Fact::HelpOpen, matches!(dialog, Some(OpenDialog::Help(_)))),
             (Fact::SongsOpen, self.is_songs_dropdown_open()),
             (Fact::OnPickedSound, self.session.sound_under_cursor().is_some()),
             (Fact::DialogAsks, self.has_answer()),
-            (Fact::PickerOpen, self.session.picker().is_some()),
+            (Fact::PickerOpen, has_picker),
+            (Fact::CanCancel, has_picker || self.session.shown_progress().is_some()),
             (Fact::NoticeOpen, self.session.notice().is_some()),
             // The box of a field's text takes the keys as its own.
             (Fact::OnDialogSettings, settings.is_some_and(|settings| settings.typed().is_none())),

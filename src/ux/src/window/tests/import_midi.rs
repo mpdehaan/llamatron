@@ -12,6 +12,7 @@ use std::path::{Path, PathBuf};
 
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::command::Command;
+use llamatron_playback::export_progress::ExportProgress;
 use llamatron_session::input::key::Key;
 use llamatron_strings::errors::ERR_CANT_IMPORT_TITLE;
 use llamatron_strings::importing::{
@@ -49,7 +50,10 @@ fn midi_file(test: &str) -> PathBuf {
     let _ = std::fs::remove_dir_all(&folder);
     std::fs::create_dir_all(&folder).expect("the test's folder is made");
     let window = test_window();
-    ExportKind::GeneralMidi.write(&window.session.document, &folder).expect("the song exports")
+    let progress = ExportProgress::default();
+    ExportKind::GeneralMidi
+        .write(&window.session.document, &folder, &progress)
+        .expect("the song exports")
 }
 
 /// A path chosen in the system's chooser.

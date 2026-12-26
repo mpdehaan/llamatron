@@ -21,6 +21,7 @@ use llamatron_model::pages::chord_lists::ChordList;
 use crate::chord_dialog::home::ChordHome;
 use crate::chord_dialog::open::ChordDialog;
 use crate::commands::dispatcher::{place_round, BACK_ONE, ON_ONE};
+use crate::exporting::ProgressDialog;
 use crate::input::key::Key;
 use crate::keyswitch_dialog::{step_keyswitch_dialog, KeyswitchPicker};
 use crate::keyswitch_map::{KeyswitchMap, MapColumn};
@@ -32,7 +33,8 @@ use crate::settings_dialog::SettingsDialog;
 pub const HELP_TABS: [TabName; 2] = [HELP_KEYS, ABOUT];
 
 /// A dialog open of its own, over the prompt's: Help on a tab, a notice, a pattern's step dialog, the Chord dialog or
-/// the Keyswitch dialog, an instrument's Keyswitch Map, or a dialog of an object's settings, such as Import MIDI.
+/// the Keyswitch dialog, an instrument's Keyswitch Map, a dialog of an object's settings, such as Import MIDI, or how
+/// far an export has got.
 #[derive(Clone, Debug, PartialEq)]
 pub enum OpenDialog {
     Help(TabName),
@@ -41,6 +43,7 @@ pub enum OpenDialog {
     Keyswitch(KeyswitchPicker),
     KeyswitchMap(Box<KeyswitchMap>),
     Settings(Box<SettingsDialog>),
+    Progress(ProgressDialog),
 }
 
 /// An answer button of a dialog: YES (or OK) and NO (or Cancel).
@@ -116,14 +119,27 @@ impl SetSession {
         }
     }
 
-    /// ESC: close the topmost thing, one layer at a time: a drag under way, put back; the Chord dialog's fly-out, the
-    /// Keyswitch Map's note picker or name's box, a settings dialog's box, a dialog; a box of several lines left keeping
+    /// Leave the dialog shown other than by its buttons or ESC, as a click beside it and the key that opened it do: it
+    /// closes as ESC closes it, but for an export's progress, which stays, so that no export is cancelled by accident.
+    pub fn leave_dialog(&mut self) -> Option<Reply> {
+        if self.shown_progress().is_some() {
+            return None;
+        }
+        self.go_back()
+    }
+
+    /// ESC: close the topmost thing, one layer at a time: a drag under way, put back; an export under way, cancelled; the
+    /// Chord dialog's fly-out, the Keyswitch Map's note picker or name's box, a settings dialog's box, a dialog; a box of several lines left keeping
     /// what it holds, the reply that answers it handed back with the cursor staying on its field (3502 A); the prompt
     /// waiting, refused (a sound's trial on its picker stopped), a row picked up on the page, put back, then the page on
     /// top, never Arrange.
     pub fn go_back(&mut self) -> Option<Reply> {
         if self.is_dragging() {
             self.cancel_drag();
+            return None;
+        }
+        if self.shown_progress().is_some() {
+            self.cancel_export();
             return None;
         }
         if self.with_chord(|chord, session| chord.close_flyout(session)) == Some(true) {
@@ -159,7 +175,7 @@ impl SetSession {
 
     /// A key on the dialog shown: on Help, the keys that show another tab; on a pattern's step dialog, its own, ENTER
     /// answering YES; on a settings dialog, its own, an edit it refuses shown; on the prompt's, its picker's or its
-    /// answer buttons' (`press_on_prompt`); nothing on a notice.
+    /// answer buttons' (`press_on_prompt`); nothing on a notice or an export's progress.
     fn press_on_dialog(&mut self, key: Key) -> Option<Reply> {
         if let Some(OpenDialog::Settings(dialog)) = self.dialog.as_mut() {
             let pressed = dialog.press(key, self.document.scope())?;
@@ -177,7 +193,9 @@ impl SetSession {
             Some(OpenDialog::Chord(_)) => {
                 self.with_chord(|chord, session| chord.press(session, key)).flatten()?
             }
-            Some(OpenDialog::Notice(_) | OpenDialog::Settings(_)) => return None,
+            Some(OpenDialog::Notice(_) | OpenDialog::Settings(_) | OpenDialog::Progress(_)) => {
+                return None
+            }
         };
         self.answer_with(answer)
     }
@@ -218,10 +236,10 @@ impl SetSession {
     /// A click on the place of the dialog shown the view found under the pointer: a tab shown, a picker's row chosen, a
     /// slot flipped, a chord list's row or the fly-out's taken as the Chord dialog takes it, a Keyswitch Map's cell
     /// stood on or opened, its note picker's key taken, or a settings dialog's field clicked as a settings page's is; a
-    /// click elsewhere, none, closes the dialog as ESC does, as a click on the glass round it does (2559).
+    /// click elsewhere, none, leaves the dialog (`leave_dialog`), as a click on the glass round it does (2559).
     fn click_on_dialog(&mut self, spot: Option<DialogSpot>) -> Option<Reply> {
         let Some(spot) = spot else {
-            return self.go_back();
+            return self.leave_dialog();
         };
         if let (
             Some(OpenDialog::Settings(dialog)),

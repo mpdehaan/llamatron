@@ -7,6 +7,7 @@
 use std::path::Path;
 
 use llamatron_core::editing::refused::Refused;
+use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::file::exports::EXPORT_TO_FOLDER;
 use llamatron_model::file::set_file::{QUIT, SAVE, SAVE_COPY};
@@ -71,15 +72,16 @@ impl UiWindow {
         self.tell_saved(written);
     }
 
-    /// Write an export of a kind, by its key, into a folder.
+    /// Write an export of a kind, by its key, into a folder; one that takes time ends in a later tick, which says so.
     pub(in crate::window) fn write_export(&mut self, key: &str, folder: &str) {
-        if let Some(written) = self.session.write_export(key, folder) {
-            self.tell_saved(written);
+        let Some(kind) = ExportKind::of_key(key) else { return };
+        if let Some(ended) = self.session.write_export(kind, Path::new(folder)) {
+            self.tell_saved(ended.into_status());
         }
     }
 
     /// Say what a save or an export said in the status, or why it could not in a dialog.
-    fn tell_saved(&mut self, written: Result<String, Refused>) {
+    pub(in crate::window) fn tell_saved(&mut self, written: Result<String, Refused>) {
         match written {
             Ok(said) => self.session.tell(said),
             Err(failure) => self.session.show_refusal(failure),
