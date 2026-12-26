@@ -196,7 +196,7 @@ if [ -n "$changed" ]; then
     # The style checks, read from each file's syntax tree by llamatron-helper, then every example held to llamatron's
     # own recorded answers, in turn on one core beside the tests; a difference shows what differs and stops the check.
     # The architecture diagram is the push's (285 A).
-    style_checks='check_named_values check_import_groups check_retired_names check_lint_limits check_touched_functions check_unused_items check_object_privacy check_main_paths check_setting_keys check_type_names check_sound_outputs check_code_forms check_crate_lines check_error_types'
+    style_checks='check_named_values check_import_groups check_retired_names check_lint_limits check_touched_functions check_unused_items check_object_privacy check_main_paths check_setting_keys check_type_names check_sound_outputs check_code_forms check_crate_lines check_error_types check_notices'
     helper_steps() {
         # Every value with a meaning is named: no line of the program types a number or a name in place (CLAUDE.md).
         timed check_named_values "$helper" check-named-values --everything || true
@@ -235,6 +235,9 @@ if [ -n "$changed" ]; then
         # A function of the program that can fail returns its crate's error type, never a text, and no conversion of
         # an error is written the same in three or more places (.claude/core/CODE.md, "The code").
         timed check_error_types "$helper" check-error-types || true
+        # docs/CREDITS.md has the notices of everything the Mac app is built with, at the versions it is built with,
+        # as their licenses ask (CLAUDE.md, "Hard limits: licenses and names").
+        timed check_notices "$helper" generate-notices --check || true
         for step in $steps; do
             timed "$step" "$helper" "compare-$(echo "$step" | tr _ -)" || true
         done

@@ -36,6 +36,7 @@ use llamatron_plugin_host::commands::{PluginAnswer, ProcessingMode};
 use llamatron_strings::{errors, fill, named};
 use llamatron_synthesis::synth::note_details::NoteDetails;
 
+use crate::app_files::{app_file, running_program, APP_SOUNDFONT};
 use crate::constants::environment;
 use crate::engine_setup::{
     instrument_key, routed_instruments, start_controls, EngineSetup, RoutedInstrument,
@@ -88,17 +89,20 @@ pub(crate) fn fluidsynth_path() -> Option<PathBuf> {
     std::env::split_paths(&path).map(|folder| folder.join(program)).find(|path| path.is_file())
 }
 
-/// Where FluidSynth's SoundFont is: where LLAMATRON_SOUNDFONT says, else in the soundfonts folder of the home folder.
+/// Where FluidSynth's SoundFont is: where LLAMATRON_SOUNDFONT says, else inside the app llamatron runs from, else in the
+/// soundfonts folder of the home folder.
 pub(crate) fn soundfont_path() -> PathBuf {
-    chosen_soundfont(std::env::var_os(environment::LLAMATRON_SOUNDFONT), std::env::var_os(HOME))
+    let given = std::env::var_os(environment::LLAMATRON_SOUNDFONT);
+    chosen_soundfont(given, &running_program(), std::env::var_os(HOME))
 }
 
-/// The SoundFont a given one names, else the one in the soundfonts folder of a home folder.
-fn chosen_soundfont(given: Option<OsString>, home: Option<OsString>) -> PathBuf {
-    match given {
-        Some(given) => PathBuf::from(given),
-        None => home.map(PathBuf::from).unwrap_or_default().join(SOUNDFONT),
-    }
+/// The SoundFont a given one names, else the one of the app a program is in, else the one in the soundfonts folder of a
+/// home folder.
+fn chosen_soundfont(given: Option<OsString>, program: &Path, home: Option<OsString>) -> PathBuf {
+    given
+        .map(PathBuf::from)
+        .or_else(|| app_file(program, APP_SOUNDFONT))
+        .unwrap_or_else(|| home.map(PathBuf::from).unwrap_or_default().join(SOUNDFONT))
 }
 
 /// Whether FluidSynth's library and its SoundFont are both installed and FluidSynth is not turned off.
@@ -615,14 +619,20 @@ fn offline_notes(instrument: usize, timed: &TimedTrack) -> Vec<ScheduledNote> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::app_files::tests::program_of_app_with;
+    use crate::app_files::tests::test_names::WITH_SOUNDFONT;
 
     #[test]
-    fn the_soundfont_variable_names_the_soundfont_and_the_home_folder_holds_it_otherwise() {
+    fn the_soundfont_is_the_variables_then_the_apps_own_then_the_home_folders() {
         let given = "/usr/share/sounds/sf2/FluidR3_GM.sf2";
         let home = "/home/someone";
-        let chosen = chosen_soundfont(Some(given.into()), Some(home.into()));
+        let in_app = program_of_app_with(WITH_SOUNDFONT, &[APP_SOUNDFONT]);
+        let chosen = chosen_soundfont(Some(given.into()), &in_app, Some(home.into()));
         assert_eq!(chosen, PathBuf::from(given));
-        let otherwise = chosen_soundfont(None, Some(home.into()));
+        let own = chosen_soundfont(None, &in_app, Some(home.into()));
+        assert_eq!(Some(own), app_file(&in_app, APP_SOUNDFONT));
+        let in_no_app = Path::new("/usr/local/bin/llamatron");
+        let otherwise = chosen_soundfont(None, in_no_app, Some(home.into()));
         assert_eq!(otherwise, PathBuf::from(home).join(SOUNDFONT));
     }
 

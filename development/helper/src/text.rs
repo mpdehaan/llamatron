@@ -164,6 +164,23 @@ pub(crate) const MSG_GENERATE_BOOT_ART: &str =
 glass, drawn from a fixed seed as board.jpg, all that never changes, and over it board_live.svg, \
 the lights, the red display and the printed words; written to src/ux/tauri/web/art or the folder named.";
 
+pub(crate) const MSG_GENERATE_NOTICES_ARGUMENTS: &str = "[--check]";
+pub(crate) const MSG_GENERATE_NOTICES: &str =
+    "The notices of docs/CREDITS.md: the copyright lines and the license of every library, font and icon \
+built into the Mac app, from src/Cargo.lock and the page's packages, written between the page's two comments for \
+them; with --check, nothing is written, and it fails where they are out of date.";
+pub(crate) const MSG_NOTICES_WRITTEN: &str =
+    "docs/CREDITS.md has the notices of {count} libraries, fonts and icons";
+pub(crate) const ERR_NOTICES_LICENSE: &str =
+    "{name} is under ({text}), which generate-notices does not know: add \
+its license to development/helper/src/notices/licenses.rs";
+pub(crate) const ERR_NOTICES_TEXT: &str =
+    "{name} has no file of its license ({text}), and no other library has one";
+pub(crate) const ERR_NOTICES_MARKS: &str =
+    "docs/CREDITS.md does not have the two comments that the notices are written between";
+pub(crate) const ERR_NOTICES_OLD: &str =
+    "the notices in docs/CREDITS.md are out of date: run make -f Makefile.dev notices";
+
 pub(crate) const MSG_SHOW_HEADROOM_ARGUMENTS: &str = "[effects | oscillators] [all] [RATE]";
 pub(crate) const ERR_HEADROOM_WORD: &str = "show-headroom takes {arguments}, not {text}";
 pub(crate) const MSG_SHOW_HEADROOM: &str = "The built-in synths timed against the audio thread's block: the costliest \

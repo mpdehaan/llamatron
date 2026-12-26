@@ -43,6 +43,14 @@ sh build.sh [--yes]            # llamatron's window, its backend within it, buil
 make build-app                 # development/scripts/build_window.sh --app: the window packaged as a Mac app by Tauri's command-line tool,
                                #   llamatron-plugin-host beside the program in its Contents/MacOS folder,
                                #   copied to scratch/llamatron.app (never committed), apart from make build's program
+make -f Makefile.dev download [OPTIONS=--skip-window]   # development/scripts/build_download.sh: the Mac app to download, for Apple Silicon, into output/download/
+                               #   (never committed): llamatron.dmg (the app, the Applications link, examples and CREDITS.md) and the archives of
+                               #   FluidSynth's source; Finder opens the disk image's window for some seconds to arrange it, but not with --skip-window;
+                               #   needs cmake; GitHub's Release workflow (.github/workflows/release.yml) runs the same script
+development/scripts/make_app_parts.sh    # the app's FluidSynth library, built from its source, and its SoundFont, each a download at a fixed version and
+                               #   checksum, into scratch/app_parts/; does nothing where they are made and the script has not changed
+development/scripts/check_download.sh    # the disk image checked with no window and no sound: its contents, licenses, version, signature and libraries, and
+                               #   a demo exported as WAV by the app with its own FluidSynth; build_download.sh runs it last
 make run-app [OPTIONS=...]     # opens scratch/llamatron.app, passing OPTIONS (a set, --stress-table) and printing its words in the terminal
 make -f Makefile.dev test-page       # the page's tests, the built page run headless in Playwright's WebKit (fetched once into
                                      #   scratch/playwright-browsers), opening no window
@@ -95,7 +103,7 @@ development/scripts/commit.sh FILE... <<'MESSAGE'        # the way to commit all
 development/scripts/tree_stamp.sh                         # the stamp of the files the commit check reads, as they stand, for commit.sh
 development/scripts/checked_files.sh                      # the folders and files the commit check reads, named once for the scripts of the check, the commit and the landing: the code, the tools, the examples, .claude/core/CODE.md, the makefiles and build.sh
 development/scripts/check_repository.sh                   # the commit check's first step: every file's license header, the scripts' first
-                                                 #   line and names, no dot folder but .claude/, no program crate naming a tool's,
+                                                 #   line and names, no dot folder but .claude/ and .github/, no program crate naming a tool's,
                                                  #   every path the documents name, every chapter in the guide, every user script described
 development/scripts/asked_yes.sh                          # read with a dot by the scripts that install something: asks a yes or no question, or takes the yes from their --yes
 development/scripts/check_apple_tools.sh [--yes]      # whether a Mac's Apple command line tools have the frameworks llamatron links, offering to start Apple's installer where they are missing; setup.sh and build.sh run it first
@@ -208,6 +216,9 @@ llamatron-helper compare-records BEFORE AFTER    # two records held to each othe
 llamatron-helper generate-boot-art [FOLDER]      # the window's boot art, from a fixed seed: the circuit board (board.jpg), its lights,
                                                  #   display and words over it (board_live.svg), into src/ux/tauri/web/art or the folder
                                                  #   named
+llamatron-helper generate-notices [--check]      # make -f Makefile.dev notices: the copyright lines and licenses of every library, font and
+                                                 #   icon in the Mac app, into docs/CREDITS.md; the commit check runs --check, which
+                                                 #   fails where they are out of date, as after a dependency changes
 llamatron-helper show-headroom                   # the built-in synths timed against the audio thread's block, at 44.1 and 48 kHz:
                                                  #   every engine, filter, LFO shape, the Snail, the Mod Matrix and every effect alone,
                                                  #   then the worst combination, then every type of oscillators at its own Voices
@@ -242,6 +253,7 @@ the recorder sets it for a take of the set's own sound.
 
 ## The Version
 
+`development/scripts/program_version.sh` prints it, for the scripts that raise it or name a release by it.
 `src/model/src/file/version.rs` holds `PROGRAM_VERSION` (1.1 and a build number, such as `1.1.1`), shown by About and
 written into every set file. Versions are compared number by number, never as decimals. The build number is raised once per
 push by `make -f Makefile.dev push` (its `make -f Makefile.dev bump`, `development/scripts/bump_version.sh --before-push`) when Rust under `src/` changed; by hand

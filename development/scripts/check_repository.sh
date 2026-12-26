@@ -7,7 +7,7 @@
 #
 # - every tracked Rust, Python and shell file starts with llamatron's license header, below a #! line where it has one;
 #   every shell script starts with #!/bin/sh and is named with underscores; and no folder whose name starts with a dot
-#   is tracked but .claude/.
+#   is tracked but .claude/ and GitHub's .github/.
 # - no crate of the program names a development tool's crate, so that nothing of a tool is built into llamatron.
 # - every path a document names in backticks exists, so that a rename carries its documents with it; every chapter in
 #   docs/ is linked from a row of the guide's tables; and every user script says what it does and has its section in
@@ -40,7 +40,7 @@ git ls-files '*.rs' '*.py' '*.sh' | while read -r file; do [ ! -e "$file" ] || p
 ' >> "$problems"
 git ls-files '*.sh' | awk -F / '$NF ~ /-/ { print $0 ": a script must be named with underscores" }' >> "$problems"
 # A file deleted from the working tree, which its commit takes out, is no longer tracked.
-{ git ls-files; git ls-files --deleted; } | sort | uniq -u | awk -F / '{ for (i = 1; i < NF; i++) if ($i ~ /^\./ && $i != ".claude") { print $0 ": no folder starting with a dot but .claude/ is tracked"; break } }' >> "$problems"
+{ git ls-files; git ls-files --deleted; } | sort | uniq -u | awk -F / '{ for (i = 1; i < NF; i++) if ($i ~ /^\./ && $i != ".claude" && $i != ".github") { print $0 ": no folder starting with a dot but .claude/ and .github/ is tracked"; break } }' >> "$problems"
 
 # No crate of the program names a development tool's crate.
 tools=$(for manifest in development/*/Cargo.toml; do

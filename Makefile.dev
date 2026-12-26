@@ -27,7 +27,7 @@ HELPER := src/target/release/llamatron-helper
 STEPS := load layout migrate save edits pattern_edits render timeline player midi live import wav
 
 .PHONY: targets check-tools test test-release check land record-main compare compare-all helper diagrams \
-	diagram-commit dead-code loc clean-files prune-builds on-main bump bump-now push-main publish push
+	diagram-commit notices download dead-code loc clean-files prune-builds on-main bump bump-now push-main publish push
 
 targets:  ## list the targets of both makefiles
 	@grep -hE '^[a-z-]+:.*## ' Makefile Makefile.dev | sed 's/:.*## /\t/'
@@ -157,6 +157,12 @@ diagrams:  ## rewrite the architecture diagram from the code
 
 diagram-commit: diagrams  ## rewrite the architecture diagram, committing it where the code changed it
 	git diff --quiet -- development/developer_docs/ARCHITECTURE.md || git commit -q -m 'The architecture diagram follows the code.' -- development/developer_docs/ARCHITECTURE.md
+
+notices: helper  ## rewrite the notices in docs/CREDITS.md of the libraries, fonts and icons built into the Mac app
+	$(HELPER) generate-notices
+
+download:  ## build and check llamatron.dmg, the Mac app to download, into output/download/ (OPTIONS=--skip-window opens no window)
+	sh development/scripts/build_download.sh $(OPTIONS)
 
 dead-code: helper  ## list, by crate, the items nothing uses and those only tests reach, from rust-analyzer's code index
 	sh development/scripts/dead_code.sh

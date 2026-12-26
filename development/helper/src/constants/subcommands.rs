@@ -42,6 +42,7 @@ pub(crate) const COMPARE_SAVE: &str = "compare-save";
 pub(crate) const COMPARE_TIMELINE: &str = "compare-timeline";
 pub(crate) const COMPARE_WAV: &str = "compare-wav";
 pub(crate) const GENERATE_BOOT_ART: &str = "generate-boot-art";
+pub(crate) const GENERATE_NOTICES: &str = "generate-notices";
 pub(crate) const GENERATE_SONG_WAV: &str = "generate-song-wav";
 pub(crate) const OPEN_LANE: &str = "open-lane";
 pub(crate) const RECORD_SONGS: &str = "record-songs";

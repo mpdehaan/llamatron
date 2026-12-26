@@ -7,7 +7,8 @@
 //! place and each play's tag by a number. Closing ends the loop and waits a little for its thread.
 
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -31,6 +32,7 @@ use llamatron_core::data::Data;
 use llamatron_strings::{errors, fill, named};
 use llamatron_synthesis::dsp::PlaySeed;
 
+use crate::app_files::{app_file, running_program, APP_LIBRARY};
 use crate::constants::{environment, playback};
 use crate::engine_setup::{EngineSetup, RouteSound};
 use crate::error::PlaybackError;
@@ -102,14 +104,25 @@ pub fn sound_output_names() -> Vec<String> {
     }
 }
 
-/// FluidSynth's library: where LLAMATRON_FLUIDSYNTH_LIBRARY says, else beside the fluidsynth program, else in the system's
-/// folders, else by its bare name wherever the system's loader finds it (LD_LIBRARY_PATH on Linux, DYLD_LIBRARY_PATH on
-/// macOS, and the loader's own list), or None.
+/// FluidSynth's library: where LLAMATRON_FLUIDSYNTH_LIBRARY says, else inside the app llamatron runs from, else where the
+/// computer has it installed, or None.
 pub fn fluidsynth_library() -> Option<PathBuf> {
-    if let Ok(given) = std::env::var(environment::LLAMATRON_FLUIDSYNTH_LIBRARY) {
-        let given = PathBuf::from(given);
-        return given.is_file().then_some(given);
+    let given = std::env::var_os(environment::LLAMATRON_FLUIDSYNTH_LIBRARY);
+    chosen_library(given, &running_program())
+}
+
+/// The library a given one names and no other, else the one of the app a program is in, else the computer's.
+fn chosen_library(given: Option<OsString>, program: &Path) -> Option<PathBuf> {
+    match given {
+        Some(given) => Some(PathBuf::from(given)).filter(|library| library.is_file()),
+        None => app_file(program, APP_LIBRARY).or_else(installed_library),
     }
+}
+
+/// The library installed on the computer: beside the fluidsynth program, else in the system's folders, else by its bare
+/// name wherever the system's loader finds it (LD_LIBRARY_PATH on Linux, DYLD_LIBRARY_PATH on macOS, and the loader's
+/// own list), or None.
+fn installed_library() -> Option<PathBuf> {
     let mut folders: Vec<PathBuf> = Vec::new();
     if let Some(program) = fluidsynth_path() {
         if let Some(prefix) = program.parent().and_then(|folder| folder.parent()) {
@@ -587,7 +600,23 @@ mod tests {
     use llamatron_synthesis::synth::note_details::NoteDetails;
 
     use super::*;
+    use crate::app_files::tests::program_of_app_with;
+    use crate::app_files::tests::test_names::{ANOTHER, WITH_LIBRARY};
     use crate::realtime::transport::{built_in_route, opened_port};
+
+    /// The library is the one the variable names, and no other where that one is missing; without it, the app's own,
+    /// whatever the computer has installed.
+    #[test]
+    fn the_library_is_the_variables_or_else_the_apps_own() {
+        let in_app = program_of_app_with(WITH_LIBRARY, &[APP_LIBRARY]);
+        let own = app_file(&in_app, APP_LIBRARY);
+        assert!(own.is_some());
+        assert_eq!(chosen_library(None, &in_app), own);
+        let another_app = program_of_app_with(ANOTHER, &[APP_LIBRARY]);
+        let given = app_file(&another_app, APP_LIBRARY).expect("the other app's library");
+        assert_eq!(chosen_library(Some(given.clone().into()), &in_app), Some(given));
+        assert_eq!(chosen_library(Some("no/such/library.dylib".into()), &in_app), None);
+    }
 
     /// A failed start says the backend's own reason; a start with no answer says the general text.
     #[test]

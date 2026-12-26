@@ -19,7 +19,8 @@ main paths and tours, the helper's style checks and the comparisons. Clippy
 and the code index build into folders of their own beside it. The short
 steps run one after another on one core beside the long ones: rustfmt, the
 licenses, the unused dependencies and the page's checks while the build
-runs, then the style checks and the comparisons of the exports the changed
+runs, then the style checks, the check that `docs/CREDITS.md` has the notices
+of every library in the Mac app, and the comparisons of the exports the changed
 crates can affect. The tests, the window's walks and the code index run side
 by side meanwhile. Every run records each test's time in
 `src/target/nextest/default/junit.xml` (`development/scripts/nextest.toml`). The

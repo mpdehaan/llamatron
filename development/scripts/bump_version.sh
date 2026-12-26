@@ -25,12 +25,7 @@ PUSHED='origin/main'
 # How a diff marks the line that sets a new version.
 BUMPED_LINE='+pub const PROGRAM_VERSION: '
 
-# The version the file sets, such as 1.1.22, refusing a file that sets none.
-current=$(sed -n 's/^pub const PROGRAM_VERSION: &str = "\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)";$/\1/p' "$VERSION_FILE")
-if [ -z "$current" ]; then
-    echo "expected the version line in $VERSION_FILE" >&2
-    exit 1
-fi
+current=$(sh development/scripts/program_version.sh)
 
 # Write the version file anew from its template, its last number one higher and its build time now.
 bump() {

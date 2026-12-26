@@ -1,0 +1,18 @@
+{
+  "bundle": {
+    "macOS": {
+      "signingIdentity": "-",
+      "hardenedRuntime": false,
+      "frameworks": ["../../../scratch/app_parts/libfluidsynth.3.dylib"],
+      "files": {
+        "Resources/GeneralUser-GS.sf2": "../../../scratch/app_parts/GeneralUser-GS.sf2",
+        "Resources/CREDITS.md": "../../../docs/CREDITS.md",
+        "Resources/licenses/llamatron.txt": "../../../LICENSE",
+        "Resources/licenses/FluidSynth.txt": "../../../scratch/app_parts/fluidsynth/LICENSE",
+        "Resources/licenses/GCE-Math.txt": "../../../scratch/app_parts/gcem/LICENSE",
+        "Resources/licenses/GCE-Math-NOTICE.txt": "../../../scratch/app_parts/gcem/NOTICE.txt",
+        "Resources/licenses/GeneralUser-GS.txt": "../../../scratch/app_parts/GeneralUser-GS-LICENSE.txt"
+      }
+    }
+  }
+}

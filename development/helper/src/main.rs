@@ -12,6 +12,7 @@ mod edits;
 mod fresh;
 mod headroom;
 mod import;
+mod notices;
 mod open_lanes;
 mod pictures;
 mod players;

@@ -5,10 +5,10 @@
 //! the daemon's own audio callback, so that it and the built-in synths share one stream and one clock, sample for sample.
 //!
 //! The library is loaded at run time, from the path playback gives, never linked at build time, so that building the
-//! daemon never needs FluidSynth; without it, FluidSynth's tracks are silent as the song plays, and only the WAV export
-//! plays them, through the installed `fluidsynth` program. Each MIDI channel renders into a stereo pair of its own, which
-//! the engine adds to the submixer its instrument chose. The synth is made and its SoundFont loaded on the reader thread, then handed whole to the
-//! audio thread, the only thread that touches it afterwards, which is why FluidSynth's own locking is turned off.
+//! daemon never needs FluidSynth; without it, FluidSynth's tracks do not sound. The WAV export plays them through this
+//! same engine. Each MIDI channel renders into a stereo pair of its own, which the engine adds to the submixer its
+//! instrument chose. The synth is made and its SoundFont loaded on the reader thread, then handed whole to the audio
+//! thread, the only thread that touches it afterwards, which is why FluidSynth's own locking is turned off.
 
 #![expect(
     unsafe_code,

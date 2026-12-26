@@ -41,10 +41,11 @@ a song starts. It looks in this order:
 
 1. The file that `LLAMATRON_FLUIDSYNTH_LIBRARY` names, if it is set. Nothing
    else is tried.
-2. The `lib` folder beside the folder that holds the `fluidsynth` program.
-3. `/opt/homebrew/lib`, `/usr/local/lib`, `/usr/lib/x86_64-linux-gnu`,
+2. The copy inside the llamatron app, if the app has one.
+3. The `lib` folder beside the folder that the `fluidsynth` program is in.
+4. `/opt/homebrew/lib`, `/usr/local/lib`, `/usr/lib/x86_64-linux-gnu`,
    `/usr/lib/aarch64-linux-gnu`, `/usr/lib64` and `/usr/lib`.
-4. Wherever the system finds the library by its name. On Linux that includes
+5. Wherever the system finds the library by its name. On Linux that includes
    the folders in `LD_LIBRARY_PATH`, and on a Mac the folders in
    `DYLD_LIBRARY_PATH`.
 
@@ -52,7 +53,8 @@ Without the library or the SoundFont, tracks on FluidSynth cannot play, and
 a WAV export with such tracks fails. A dialog says how many tracks need
 FluidSynth when a set opens and when a WAV export fails.
 
-The SoundFont is `~/soundfonts/GeneralUser-GS.sf2` by default. Set
+The SoundFont is the one inside the llamatron app, if the app has one, and
+otherwise `~/soundfonts/GeneralUser-GS.sf2`. Set
 `LLAMATRON_SOUNDFONT` to use another, such as the one a Linux package installs:
 
 ```
