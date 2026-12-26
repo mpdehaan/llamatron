@@ -22,8 +22,8 @@ const THIRD: usize = 2;
 const EARLY_IN_THE_BAR: usize = 3;
 const PAST_THE_BAR: usize = 16;
 /// The tempo the first scene ramps to, and the bars it takes.
-const RAMP_END: &str = "240";
-const RAMP_BARS: &str = "4";
+const RAMP_END: i64 = 240;
+const RAMP_BARS: i64 = 4;
 /// A device the tests connect, and the Latencies they give it, none and that of a slow device, in milliseconds and in
 /// seconds.
 const DEVICE_NAME: &str = "a device";
@@ -66,8 +66,18 @@ fn the_last_of_two_scenes_played_before_a_bar_is_the_one_heard() {
 fn a_scene_played_over_a_tempo_ramp_starts_on_the_bar() {
     let ramped = || {
         let mut playing = playing_on_clock(|window| {
-            edit(window, &FIRST_SCENE, scene::TEMPO_IN.end.id(), FieldEdit::Type(RAMP_END));
-            edit(window, &FIRST_SCENE, scene::TEMPO_IN.over.id(), FieldEdit::Type(RAMP_BARS));
+            edit(
+                window,
+                &FIRST_SCENE,
+                scene::TEMPO_IN.end.id(),
+                FieldEdit::Type(&RAMP_END.to_string()),
+            );
+            edit(
+                window,
+                &FIRST_SCENE,
+                scene::TEMPO_IN.over.id(),
+                FieldEdit::Type(&RAMP_BARS.to_string()),
+            );
         });
         play_on(&mut playing, EARLY_IN_THE_BAR);
         playing

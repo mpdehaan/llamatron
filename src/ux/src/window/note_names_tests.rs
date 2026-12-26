@@ -50,7 +50,7 @@ const LISTEN_KEY: Key = Key::Character('l');
 /// The name of the kick's note, how the line under the Roll starts where the first step plays it, and its octave.
 const KICK_NAME: &str = "C1";
 const KICK_DESCRIBED: &str = "Step 1: C1";
-const KICK_OCTAVE: &str = "1";
+const KICK_OCTAVE: i64 = 1;
 /// Scales by their roots and kinds, each with its notes as its key signature writes them: a major scale of flats, one
 /// whose Cb is in the octave over that of the B it sounds as, one of sharps; scales of five and of six notes, which have
 /// the names of the scale of seven notes they are part of; the four scales with one note more than a mode of the major
@@ -81,7 +81,7 @@ pub(super) const SHARP_KEY: Key = Key::Character('.');
 /// The letters in an octave's order.
 const LETTERS: &str = "CDEFGAB";
 /// The highest octave a step is put in, and what the dialog says of the B there.
-const HIGHEST_OCTAVE: &str = "8";
+const HIGHEST_OCTAVE: i64 = 8;
 const B_REFUSED: &str = "B8 is outside the MIDI range: its number would be 131";
 
 /// The window on a set, its Set tab open.
@@ -130,15 +130,17 @@ fn cursor_line(reader: &UiDescriptionReader) -> Vec<&str> {
 }
 
 /// On the Grid, Down to the Octave row and the highest octave typed there, which the row then shows.
-fn type_highest_octave(reader: &mut UiDescriptionReader, octave: &str) {
+fn type_highest_octave(reader: &mut UiDescriptionReader, octave: i64) {
     press_down_until(reader, |reader| {
         cursor_line(reader).starts_with(&[MSG_OCTAVE_PATTERN_ROW_LABEL])
     });
-    for digit in octave.chars() {
+    let typed = octave.to_string();
+    for digit in typed.chars() {
         reader.press(Key::Character(digit));
     }
     let shown = cursor_line(reader);
-    assert!(shown.starts_with(&[MSG_OCTAVE_PATTERN_ROW_LABEL, octave]), "{octave} in {shown:?}");
+    let is_shown = shown.starts_with(&[MSG_OCTAVE_PATTERN_ROW_LABEL, typed.as_str()]);
+    assert!(is_shown, "{octave} in {shown:?}");
 }
 
 /// Listen on the pattern's page, and Space on Arrange, each open a dialog whose one line ends in why the note cannot
@@ -162,7 +164,8 @@ fn assert_play_refused(reader: &mut UiDescriptionReader, refusal: &str) {
 #[test]
 fn midi_note_36_of_a_drum_voice_has_one_name_on_the_roll_under_it_and_on_the_grid() {
     let mut reader = on_set_tab(read_set(DRUM_VOICES));
-    assert_eq!(reader.value(MSG_DEFAULT_DRUM_OCTAVE_LABEL), Some(KICK_OCTAVE));
+    let kick_octave = KICK_OCTAVE.to_string();
+    assert_eq!(reader.value(MSG_DEFAULT_DRUM_OCTAVE_LABEL), Some(kick_octave.as_str()));
     go_to_drawing(&mut reader, HIT_BEAT, MSG_WINDOW_ROLL_TAB);
     let sounded = Roll::of(reader.window().session.document.scope(), HIT_BEAT).pitch_of(0);
     assert_eq!(sounded, Some(GmDrum::KICK), "the first step sounds the kick's note");
@@ -172,7 +175,8 @@ fn midi_note_36_of_a_drum_voice_has_one_name_on_the_roll_under_it_and_on_the_gri
     assert!(text.lines().any(is_described), "{KICK_DESCRIBED} in {text}");
     go_to_drawing(&mut reader, HIT_BEAT, MSG_WINDOW_GRID_TAB);
     let text = reader.details_text();
-    let octave = [MSG_OCTAVE_PATTERN_ROW_LABEL, KICK_OCTAVE];
+    let kick_octave = KICK_OCTAVE.to_string();
+    let octave = [MSG_OCTAVE_PATTERN_ROW_LABEL, kick_octave.as_str()];
     assert!(text.lines().any(|line| words(line).starts_with(&octave)), "{octave:?} in {text}");
 }
 

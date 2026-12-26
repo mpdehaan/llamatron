@@ -27,7 +27,9 @@ const VELOCITY: u8 = 90;
 /// The velocity a key is let go at.
 const RELEASE_VELOCITY: u8 = 0;
 /// Channel's value after `]` from Any, as Channel steps.
-const STEPPED_CHANNEL: &str = "2";
+const STEPPED_CHANNEL: i64 = 2;
+/// The Audition velocity a person starts with.
+const AUDITION_VELOCITY: i64 = 100;
 /// The key that steps a value up.
 const STEP_UP: char = ']';
 
@@ -45,18 +47,19 @@ fn a_global_setting_stepped_leaves_the_set_unchanged_and_no_undo_takes_it_back()
     let mut reader = on_global_tab();
     assert!(reader.click(MSG_CHANNEL_LABEL, UiClickCount::Single), "the Global tab shows Channel");
     reader.press(Key::Character(STEP_UP));
-    assert_eq!(reader.value(MSG_CHANNEL_LABEL), Some(STEPPED_CHANNEL));
+    let stepped = STEPPED_CHANNEL.to_string();
+    assert_eq!(reader.value(MSG_CHANNEL_LABEL), Some(stepped.as_str()));
     assert!(!reader.window().session.document.is_dirty(), "the set has no unsaved changes");
     reader.send(UiUserInput::Action(UiChosenAction { action: Command::Undo }));
-    assert_eq!(reader.value(MSG_CHANNEL_LABEL), Some(STEPPED_CHANNEL), "Undo leaves Channel");
+    assert_eq!(reader.value(MSG_CHANNEL_LABEL), Some(stepped.as_str()), "Undo leaves Channel");
 }
 
 /// Bksp on Audition velocity, 100 at the start, shows (keyboard) (3556 A).
 #[test]
 fn bksp_on_audition_velocity_shows_the_keyboards_own_velocity() {
     let mut reader = on_global_tab();
-    let starting = "100";
-    assert_eq!(reader.value(MSG_AUDITION_VELOCITY_LABEL), Some(starting));
+    let starting = AUDITION_VELOCITY.to_string();
+    assert_eq!(reader.value(MSG_AUDITION_VELOCITY_LABEL), Some(starting.as_str()));
     assert!(reader.click(MSG_AUDITION_VELOCITY_LABEL, UiClickCount::Single));
     reader.press(Key::Backspace);
     assert_eq!(reader.value(MSG_AUDITION_VELOCITY_LABEL), Some(MSG_KEYBOARD_VELOCITY));

@@ -61,8 +61,8 @@ fn exported(drone_settings: &str, first_scene: &str) -> (u32, Vec<f64>) {
     exported_set(&scenario(drone_settings, first_scene))
 }
 
-/// Drone's settings as the scenario's oscillators line writes them, each a word and a value.
-fn written(pairs: &[(&str, &str)]) -> String {
+/// Drone's settings as the scenario's oscillators line writes them, each a word and its number.
+fn written(pairs: &[(&str, i64)]) -> String {
     pairs.iter().map(|(word, value)| format!(", {word}: {value}")).collect()
 }
 
@@ -83,10 +83,10 @@ fn a_note_held_through_a_patterns_passes_plays_as_one_long_note() {
 #[test]
 fn a_held_drone_moves_into_the_next_patterns_note_without_a_dip() {
     let still = written(&[
-        (drone::SWEEP, "0"),
-        (drone::PULSE_AMOUNT, "0"),
-        (drone::DRIFT, "0"),
-        (drone::ENV_AMOUNT, "0"),
+        (drone::SWEEP, 0),
+        (drone::PULSE_AMOUNT, 0),
+        (drone::DRIFT, 0),
+        (drone::ENV_AMOUNT, 0),
     ]);
     let (rate, samples) = exported(&still, TWO_PASSES);
     let left: Vec<f64> = samples.iter().step_by(STEREO).copied().collect();

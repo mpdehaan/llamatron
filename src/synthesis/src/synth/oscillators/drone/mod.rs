@@ -20,10 +20,13 @@ mod sound;
 mod swarm;
 pub(crate) mod text;
 
+use std::sync::OnceLock;
+
 use llamatron_core::editing::edited::SavedObjectAccess;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
+use llamatron_strings::shown;
 
 pub(crate) use self::edit_fade::{Drone, DroneState};
 use self::gauges::DroneGauge;
@@ -165,12 +168,20 @@ pub(crate) static ENV_LEAN: Setting<WholeKind> =
     declared::percent(constants::ENV_LEAN, text::MSG_ENV_LEAN, STARTING_ENV_LEAN);
 pub(crate) static SUB: Setting<WholeKind> =
     declared::percent(constants::SUB, text::MSG_SUB, STARTING_SUB);
-pub(crate) static SUB_OCTAVE: Setting<ChoiceKind<SubOctaves>> = Setting::new(
-    constants::SUB_OCTAVE,
-    text::MSG_SUB_OCTAVE,
-    ChoiceKind::named(text::MSG_SUB_OCTAVE_NAMES),
-)
-.defaulting_to(SubOctaves::One);
+pub(crate) static SUB_OCTAVE: Setting<ChoiceKind<SubOctaves>> =
+    Setting::new(constants::SUB_OCTAVE, text::MSG_SUB_OCTAVE, ChoiceKind::built(sub_octave_names))
+        .defaulting_to(SubOctaves::One);
+
+/// The sub's octaves under Osc 1, each shown by its octaves down, worked out once.
+fn sub_octave_names() -> &'static [(&'static str, &'static str)] {
+    const TWO_OCTAVES: i64 = 2;
+    static NAMES: OnceLock<[(&'static str, &'static str); 2]> = OnceLock::new();
+    NAMES.get_or_init(|| {
+        let shown =
+            |octaves: i64| -> &'static str { Box::leak(shown::octaves(octaves).into_boxed_str()) };
+        [(constants::OCTAVE_DOWN, shown(-1)), (constants::TWO_OCTAVES_DOWN, shown(-TWO_OCTAVES))]
+    })
+}
 pub(crate) static SPEED: Setting<WholeKind> =
     declared::gauge(constants::SPEED, text::MSG_SPEED, SPEED_TENTHS, Unit::TenthSeconds)
         .defaulting_to(STARTING_SPEED_TENTHS);

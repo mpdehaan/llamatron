@@ -18,6 +18,11 @@ use llamatron_strings::text::marks;
 
 use crate::pattern_page::{PatternPage, PatternView};
 
+/// The answer of a text a person types.
+fn typed_answer(text: &str) -> Answer {
+    Answer::Text(String::from(text))
+}
+
 /// A set's tune, as its page reads it.
 fn tune_page<'a>(document: &'a Document, view: &'a PatternView) -> PatternPage<'a> {
     PatternPage { document, name: test_names::TUNE, view, opened_track: None }
@@ -117,7 +122,7 @@ fn a_statements_part_is_asked_as_a_choice_or_in_a_box_and_answered_back() {
     };
     let held = 2;
     assert_eq!(text_box.first_text, held.to_string());
-    let not_a_number = Answer::Text(String::from("5x"));
+    let not_a_number = typed_answer("5x");
     assert!(typed.answered(&not_a_number).is_err());
 }
 

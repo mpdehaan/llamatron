@@ -7,14 +7,12 @@
 
 use std::cell::RefCell;
 
-use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::{MersenneTwister, Rational, Seed};
 use llamatron_model::objects::generators::arp::{
     ArpOrder, OctaveJump, OCTAVE_JUMP, OCTAVE_RANGE, OFFSETS, ORDER, STEP,
 };
 use llamatron_model::objects::generators::GeneratorSettings;
-use llamatron_model::schema::validation::time_length;
 use llamatron_model::values::scale::Scale;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::errors;
@@ -56,9 +54,7 @@ impl Arp {
         start_state: Option<GeneratorState>,
     ) -> Rendered<Arp> {
         let GeneratorContext { bar, seed, .. } = *place;
-        let written_step = settings.own(&STEP).map(|step| time_length(&Data::text(&step)));
-        let written_step = written_step.and_then(Result::ok);
-        let step = written_step.map_or(pattern_step, |step| step.to_whole_notes(bar));
+        let step = settings.own(&STEP).map_or(pattern_step, |step| step.to_whole_notes(bar));
         Ok(Arp {
             step,
             order: settings.get(&ORDER),

@@ -11,6 +11,8 @@ mod sound;
 mod tests;
 pub(crate) mod text;
 
+use std::sync::OnceLock;
+
 use llamatron_core::data::Data;
 use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
 use llamatron_core::editing::kinds::choice::ChoiceKind;
@@ -18,6 +20,7 @@ use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::listed_number::ListedNumberKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
+use llamatron_strings::shown;
 use llamatron_strings::synths::MSG_SECONDS_SHOWN;
 use llamatron_strings::template::{named, TemplateValue};
 use llamatron_strings::text::fill;
@@ -170,13 +173,26 @@ pub(crate) static PACE: Setting<ListedNumberKind> =
 pub(crate) static SHIMMER: Setting<WholeKind> =
     declared::percent(constants::SHIMMER, text::MSG_SHIMMER_LABEL, 0)
         .short(text::MSG_SHIMMER_SHOWN);
-pub(crate) static INTERVAL: Setting<ChoiceKind<ShimmerInterval>> = Setting::new(
-    constants::INTERVAL,
-    text::MSG_INTERVAL_LABEL,
-    ChoiceKind::named(text::MSG_INTERVAL_NAMES),
-)
-.defaulting_to(ShimmerInterval::OctaveUp)
-.short(text::MSG_INTERVAL_SHOWN);
+pub(crate) static INTERVAL: Setting<ChoiceKind<ShimmerInterval>> =
+    Setting::new(constants::INTERVAL, text::MSG_INTERVAL_LABEL, ChoiceKind::built(interval_names))
+        .defaulting_to(ShimmerInterval::OctaveUp)
+        .short(text::MSG_INTERVAL_SHOWN);
+
+/// The shimmer's intervals, each shown by its octaves up or down, the fifth by its name, worked out once.
+fn interval_names() -> &'static [(&'static str, &'static str)] {
+    const TWO_OCTAVES: i64 = 2;
+    static NAMES: OnceLock<[(&'static str, &'static str); 4]> = OnceLock::new();
+    NAMES.get_or_init(|| {
+        let shown =
+            |octaves: i64| -> &'static str { Box::leak(shown::octaves(octaves).into_boxed_str()) };
+        [
+            (constants::OCTAVE_UP, shown(1)),
+            (constants::TWO_OCTAVES_UP, shown(TWO_OCTAVES)),
+            (constants::FIFTH_UP, text::MSG_FIFTH_UP_SHOWN),
+            (constants::OCTAVE_DOWN, shown(-1)),
+        ]
+    })
+}
 pub(crate) static HOLD: Setting<FlagKind> =
     Setting::new(constants::HOLD, text::MSG_HOLD_LABEL, FlagKind).short(text::MSG_HOLD_SHOWN);
 pub(crate) static KILL: Setting<FlagKind> =

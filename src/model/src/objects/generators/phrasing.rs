@@ -11,6 +11,8 @@ use llamatron_core::editing::kinds::listed_number::ListedNumberKind;
 use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::word::ClosedSet;
+use llamatron_math::Rational;
+use llamatron_strings::shown;
 
 use crate::constants::tabs;
 use crate::file::constants::file_format::AccompanimentWords;
@@ -26,9 +28,6 @@ pub const MSG_LINE_LABEL: &str = "Line";
 pub const MSG_LINES_HEADING: &str = "Lines";
 pub const MSG_BREATH_LABEL: &str = "Breath";
 pub const MSG_RISE_AND_FALL_LABEL: &str = "Rise and fall";
-pub const MSG_N_1_BAR_NAME: &str = "1 bar";
-pub const MSG_N_2_BARS_NAME: &str = "2 bars";
-pub const MSG_N_4_BARS_NAME: &str = "4 bars";
 
 /// The bars a line may last, a two-bar line where the Phrasing names none.
 const TWO_BARS: i64 = 2;
@@ -82,12 +81,7 @@ impl ClosedSet for NoteJoin {
 
 /// The name a page shows a line's length by.
 fn line_shown(bars: i64) -> String {
-    match bars {
-        1 => MSG_N_1_BAR_NAME,
-        TWO_BARS => MSG_N_2_BARS_NAME,
-        _ => MSG_N_4_BARS_NAME,
-    }
-    .to_string()
+    shown::bars(Rational::whole(bars.into()))
 }
 
 /// How many bars a line lasts: one, two or four; two where left out.

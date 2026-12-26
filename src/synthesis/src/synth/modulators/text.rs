@@ -29,14 +29,9 @@ pub(crate) static MSG_SPEED_NAMES: &[(&str, &str)] = &[
 pub const MSG_RATE: &str = "LFO {number} rate";
 pub const MSG_RATIO: &str = "LFO {number} ratio";
 pub const MSG_KEY: &str = "LFO {number} key";
-/// The divisions of the beat a Tempo LFO's cycle lasts, as the file writes them, longest first: a note value, dotted
-/// (half as long again) or a triplet (two thirds as long), from sixteen bars down to a sixty-fourth.
+/// The divisions of the beat shorter than a bar a Tempo LFO's cycle lasts, as the file writes them, longest first: a
+/// note value, dotted (half as long again) or a triplet (two thirds as long), from a half note down to a sixty-fourth.
 pub(crate) static MSG_DIVISION_NAMES: &[(&str, &str)] = &[
-    ("16/1", "16 bars"),
-    ("8/1", "8 bars"),
-    ("4/1", "4 bars"),
-    ("2/1", "2 bars"),
-    ("1/1", "1 bar"),
     ("1/2", "1/2"),
     ("1/2d", "1/2 dotted"),
     ("1/2t", "1/2 triplet"),

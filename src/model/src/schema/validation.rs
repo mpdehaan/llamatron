@@ -19,6 +19,7 @@ use llamatron_strings::{errors, named, TemplateValue};
 use crate::file::constants::file_format;
 use crate::objects::ids::TrackId;
 use crate::objects::track_type::TrackType;
+use crate::values::time_length::BarsOrLength;
 use crate::values::time_signature::TimeSignature;
 
 /// What a check asks of the song or the set a value is read in.
@@ -83,10 +84,12 @@ pub(crate) fn is_written_length(value: &Data) -> bool {
     match value {
         Data::Whole(_) => true,
         Data::Text(text) => {
-            let (top, bottom) = text.split_once(characters::FRACTION_SLASH).unwrap_or((text, "1"));
-            !top.is_empty()
-                && !bottom.is_empty()
-                && top.chars().chain(bottom.chars()).all(|digit| digit.is_ascii_digit())
+            let is_whole =
+                |part: &str| !part.is_empty() && part.chars().all(|digit| digit.is_ascii_digit());
+            match text.split_once(characters::FRACTION_SLASH) {
+                Some((top, bottom)) => is_whole(top) && is_whole(bottom),
+                None => is_whole(text),
+            }
         }
         _ => false,
     }
@@ -127,51 +130,32 @@ pub(crate) fn time_signature(value: &Data) -> Result<TimeSignature, NearestValue
     Ok(TimeSignature::from_text(&value.as_written())?)
 }
 
-/// A time setting: a count of bars, written like `2 bars`, or a length.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum BarsOrLength {
-    Bars(i64),
-    Length(Rational),
-}
-
-impl BarsOrLength {
-    /// The time in whole notes, a count of bars at a bar's length.
-    pub fn to_whole_notes(self, bar: Rational) -> Rational {
-        match self {
-            BarsOrLength::Bars(count) => bar * Rational::whole(i128::from(count)),
-            BarsOrLength::Length(length) => length,
-        }
-    }
-}
-
-/// The count of bars a text like `2 bars` or `1 bar` says, or None.
+/// The count of bars a file saved before 1.1.24 writes in words, such as `2 bars` or `1 bar`, or None.
 pub(crate) fn bars_written(value: &Data) -> Option<i64> {
     let text = value.as_str()?;
-    if text == file_format::ONE_BAR_WRITTEN {
-        return Some(1);
-    }
     let words: Vec<&str> = text.split_whitespace().collect();
     let pattern_words = file_format::BARS_WRITTEN.split_whitespace().count();
     if words.len() != pattern_words || !words[0].chars().all(|digit| digit.is_ascii_digit()) {
         return None;
     }
     let count: i64 = words[0].parse().ok()?;
-    (named(file_format::BARS_WRITTEN, &[(fill::COUNT, words[0].into())]) == text && count > 0)
-        .then_some(count)
+    let unit = if count == 1 { file_format::BAR_WRITTEN } else { file_format::BARS_WRITTEN };
+    (named(unit, &[(fill::COUNT, words[0].into())]) == text && count > 0).then_some(count)
 }
 
-/// A time setting as bars or a positive length.
+/// A time setting as a file saves it: a whole number is a count of bars, a fraction a length in whole notes, either
+/// more than nothing.
 pub fn time_length(value: &Data) -> Result<BarsOrLength, NearestValueError> {
-    if let Some(count) = bars_written(value) {
-        return Ok(BarsOrLength::Bars(count));
-    }
     let refusal =
         || NearestValueError::new(named(errors::ERR_BAD_TIME, &[(fill::VALUE, value.into())]));
     let length = number(value).map_err(|_| refusal())?;
     if length <= Rational::ZERO {
         return Err(refusal());
     }
-    Ok(BarsOrLength::Length(length))
+    if !length.is_whole() {
+        return Ok(BarsOrLength::Length(length));
+    }
+    i64::try_from(length.numerator()).map(BarsOrLength::Bars).map_err(|_| refusal())
 }
 
 pub(crate) fn names_in(value: &Data) -> Option<Vec<&str>> {

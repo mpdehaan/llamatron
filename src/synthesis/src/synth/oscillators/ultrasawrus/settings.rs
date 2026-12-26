@@ -15,24 +15,6 @@ use crate::constants::{spec, tabs};
 use crate::registry::part_heading;
 use crate::synth::oscillators::{CompiledOscillators, OscillatorSettings};
 
-/// How many saws the main stack holds.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Saws {
-    Seven,
-    Nine,
-    Sixteen,
-    ThirtyTwo,
-    SixtyFour,
-}
-
-impl ClosedSet for Saws {
-    const ALL: &'static [Saws] =
-        &[Saws::Seven, Saws::Nine, Saws::Sixteen, Saws::ThirtyTwo, Saws::SixtyFour];
-    const WORDS: &'static [&'static str] =
-        &[spec::SEVEN, spec::NINE, spec::SIXTEEN, spec::THIRTY_TWO, spec::SIXTY_FOUR];
-    const ORDER: PickerOrder = PickerOrder::AsOffered;
-}
-
 /// How far the saws spread between the speakers.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Width {

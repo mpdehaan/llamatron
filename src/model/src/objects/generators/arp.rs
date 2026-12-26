@@ -25,6 +25,7 @@ use crate::objects::generators::{
     enabled_entry, restart_entry, GeneratorSettings, GeneratorSettingsContext,
 };
 use crate::schema::validation::check_time_length;
+use crate::values::time_length::BarsOrLength;
 
 /// The most octaves an arpeggio climbs.
 const MAX_OCTAVE_RANGE: i64 = 4;
@@ -94,8 +95,8 @@ const DEFAULT_OCTAVE_RANGE: i64 = 1;
 pub const MOST_OFFSET_STEPS: usize = 16;
 pub const MOST_OFFSET: i64 = 24;
 
-/// The step each note lasts, written as the file writes a length, such as 1/16; left out, the pattern's step.
-pub static STEP: Setting<CheckedKind<String>> =
+/// The step each note lasts, a length such as 1/16 or a count of bars; left out, the pattern's step.
+pub static STEP: Setting<CheckedKind<BarsOrLength>> =
     Setting::optional(generators::STEP, MSG_STEP_LABEL, CheckedKind::by(check_time_length));
 /// The order it plays a chord's notes in, each shown as the file writes it; up where left out.
 pub static ORDER: Setting<ChoiceKind<ArpOrder>> =
@@ -125,7 +126,7 @@ pub static OFFSETS: Setting<OptionalListKind<WholeKind>> = Setting::optional(
 
 /// The lengths a step is chosen from, the one the Arp holds among them.
 fn step_choices(arp: &GeneratorSettings, _: &GeneratorSettingsContext) -> Vec<LabeledChoice> {
-    time_choices(arp.own(&STEP).as_deref())
+    time_choices(arp.own(&STEP))
 }
 
 /// An Arp's settings in its file's order, its page showing all but Enabled under its notes' heading.

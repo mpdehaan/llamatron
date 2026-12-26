@@ -48,7 +48,7 @@ pub use pattern::{
 pub use scene::{FadeWords, SceneWords, SectionKindWords, VelocityWords};
 pub use set::{FileLayout, SetSectionWords, SetlistWords, SET_EXTENSIONS};
 pub use song::{
-    LiveResponsivenessWords, SongWords, TimeLengthWords, BARS_WRITTEN, ONE_BAR_WRITTEN,
-    TIME_CHOICES, TIME_SIGNATURE_CHOICES,
+    LiveResponsivenessWords, SongWords, TimeLengthWords, BARS_WRITTEN, BAR_WRITTEN, TIME_CHOICES,
+    TIME_SIGNATURE_CHOICES,
 };
 pub use track::{TrackTypeWords, TrackWords};

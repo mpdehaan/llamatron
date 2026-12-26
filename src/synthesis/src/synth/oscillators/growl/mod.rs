@@ -61,7 +61,8 @@ pub(crate) static OSC2_WAVE: Setting<ChoiceKind<GrowlWave>> = Setting::new(
 pub(crate) static OSC2_OCTAVE: Setting<ListedNumberKind> =
     declared::steps(constants::OSC2_OCTAVE, text::MSG_OSC2_OCTAVE, &FOOTAGES, shown::footage)
         .defaulting_to(NOTE_FOOTAGE);
-pub(crate) static DETUNE: Setting<WholeKind> =
+/// Its Detune, in hundredths of a semitone, reachable with its format by the window's tests, which show it.
+pub static DETUNE: Setting<WholeKind> =
     declared::hundredths(constants::DETUNE, text::MSG_DETUNE, MOST_DETUNE, text::MSG_DETUNE_SHOWN)
         .defaulting_to(STARTING_DETUNE);
 pub(crate) static FM: Setting<WholeKind> = declared::percent(constants::FM, text::MSG_FM, 0);

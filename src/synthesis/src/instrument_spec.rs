@@ -17,7 +17,7 @@ use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_midi::MAX_MIDI_NUMBER;
 use llamatron_strings::text::fill;
-use llamatron_strings::{errors, synths};
+use llamatron_strings::{errors, marks, synths};
 
 use crate::constants::spec;
 use crate::mixers::{FIRST_SUBMIXER, SUBMIXERS};
@@ -37,7 +37,7 @@ pub static PAN: Setting<WholeKind> =
         .defaulting_to(CENTER_PAN)
         .error_text(errors::ERR_BAD_PAN)
         .drawn(ControlKind::GAUGE)
-        .formatted_as(Format::filled(synths::MSG_SOUND_PERCENT_SHOWN, fill::NUMBER));
+        .formatted_as(Format::filled(marks::MSG_PERCENT_SHOWN, fill::PERCENT));
 /// The submixer a built-in synth or FluidSynth plays into, counted from 1.
 pub static MIXER: Setting<WholeKind> = Setting::new(
     spec::MIXER,

@@ -640,7 +640,7 @@ trials:
     filter: {type: ladder, cutoff: 900, resonance: 30, slope: 24, env_amount: 55, key_track: 33, drive: 10}
     amp: {type: transistor}
     effects:
-    - {effect: multitap, sync: false, tap1_ms: 120, feedback: 90, feedback_from: '1'}
+    - {effect: multitap, sync: false, tap1_ms: 120, feedback: 90, feedback_from: 1}
 - name: effect multitap low cut
   before:
     oscillators: {type: asheville}

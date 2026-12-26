@@ -3,8 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The texts Texture Space shows.
 
-use super::constants;
-
 pub(crate) const MSG_NAME_SHOWN: &str = "Texture Space";
 pub(crate) const MSG_DECAY_LABEL: &str = "FX {number} decay";
 pub(crate) const MSG_SYNC_LABEL: &str = "FX {number} sync";
@@ -47,9 +45,5 @@ pub(crate) static MSG_SWELL_DIVISION_NAMES: &[(i64, &str)] = &[
     (2, "1/8"),
     (1, "1/16"),
 ];
-pub(crate) static MSG_INTERVAL_NAMES: &[(&str, &str)] = &[
-    (constants::OCTAVE_UP, "+1 oct"),
-    (constants::TWO_OCTAVES_UP, "+2 oct"),
-    (constants::FIFTH_UP, "+5th"),
-    (constants::OCTAVE_DOWN, "-1 oct"),
-];
+/// The interval a fifth up is shown by, among the shimmer's shifts by octaves.
+pub(crate) const MSG_FIFTH_UP_SHOWN: &str = "+5th";

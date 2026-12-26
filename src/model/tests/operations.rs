@@ -443,9 +443,14 @@ fn preview_pattern_makes_a_preview_of_the_tracks_kind_once_and_opens_it() {
     }
 }
 
+/// The answer of a text a person types.
+fn typed_answer(text: &str) -> Answer {
+    Answer::Text(String::from(text))
+}
+
 #[test]
 fn entry_size_typed_that_is_no_length_is_refused() {
     let (mut set, target) = one_pattern().expect("a pattern");
-    let typed = vec![Answer::Text(String::from("3 bananas"))];
+    let typed = vec![typed_answer("3 bananas")];
     assert!(apply(&mut set, &ASK_ENTRY_SIZE, target, typed).is_err());
 }

@@ -8,6 +8,7 @@ use std::path::Path;
 
 use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_core::editing::tab_name::TabName;
+use llamatron_math::Rational;
 use llamatron_model::constants::tabs;
 use llamatron_model::objects::choices::time_lengths::LONGEST_BARS;
 use llamatron_model::objects::generators::chords::MSG_CHORDS_FROM_LABEL;
@@ -32,6 +33,7 @@ use llamatron_strings::labels::{
 };
 use llamatron_strings::marks::MSG_CONFIGURE_STEPS;
 use llamatron_strings::messages::MSG_PATTERN_FOR_CLIP_TITLE;
+use llamatron_strings::shown;
 use llamatron_strings::synths::{MSG_OSCILLATORS_TAB, MSG_PRESET_LABEL};
 use llamatron_strings::text::labels::MSG_EXISTING_PATTERN_CHOICE;
 use llamatron_strings::text::window::MSG_WINDOW_ADD_ROW;
@@ -575,11 +577,10 @@ fn a_shapes_over_steps_through_the_gate_lengths_then_each_bar_up_to_64_bars() {
         }
         rows.push(shown);
     }
-    let gates = [
-        "1/64 bar", "1/32 bar", "1/16 bar", "1/8 bar", "1/4 bar", "1/2 bar", "1 bar", "2 bars",
-        "4 bars",
-    ];
-    assert_eq!(rows.get(..gates.len()), Some(gates.map(str::to_string).as_slice()), "{rows:?}");
+    let gates = [(1, 64), (1, 32), (1, 16), (1, 8), (1, 4), (1, 2), (1, 1), (2, 1), (4, 1)];
+    let gates =
+        gates.map(|(numerator, denominator)| shown::bars(Rational::new(numerator, denominator)));
+    assert_eq!(rows.get(..gates.len()), Some(gates.as_slice()), "{rows:?}");
     // From the last gate length, 4 bars, on.
     let counts: Vec<i64> = rows[gates.len() - 1..]
         .iter()

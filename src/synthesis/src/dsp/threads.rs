@@ -65,7 +65,7 @@ mod tests {
         std::env::remove_var(BUILD_JOBS);
         let cores = std::thread::available_parallelism().map_or(1, usize::from);
         assert_eq!(thread_count(), cores, "the variable not set");
-        std::env::set_var(BUILD_JOBS, "0");
+        std::env::set_var(BUILD_JOBS, 0.to_string());
         assert_eq!(thread_count(), cores, "a number of jobs that is none");
         assert_eq!(map_on_threads(&ITEMS, |item| *item), ITEMS, "in the items' order");
     }

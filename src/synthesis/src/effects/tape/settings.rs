@@ -6,30 +6,13 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
-use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::settings::Settings;
-use llamatron_core::editing::word::ClosedSet;
 
 use super::{
     constants, text, ASPERITY, BUMP, DRIVE, DROPOUTS, FLUTTER, HISS, MIX, SPEED, STEREO, WEAR, WOW,
 };
 use crate::constants::tabs;
 use crate::registry::part_heading;
-
-/// How fast the tape runs, in inches a second.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum TapeSpeed {
-    Slow,
-    Middle,
-    Fast,
-}
-
-impl ClosedSet for TapeSpeed {
-    const ALL: &'static [TapeSpeed] = &[TapeSpeed::Slow, TapeSpeed::Middle, TapeSpeed::Fast];
-    const WORDS: &'static [&'static str] =
-        &[constants::IPS_7, constants::IPS_15, constants::IPS_30];
-    const ORDER: PickerOrder = PickerOrder::AsOffered;
-}
 
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct TapeEffect {

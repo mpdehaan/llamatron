@@ -502,10 +502,10 @@ mod tests {
     /// A moment half a bar into the scene, at the new set's 120 quarter notes a minute.
     const HALF_A_BAR: f64 = 1.0;
     /// The repeats the looping clip is given, so that its scene lasts four of its passes.
-    const REPEATS: &str = "4";
+    const REPEATS: i64 = 4;
     /// The ramp the scene is given: to 240 quarter notes a minute over its one bar.
-    const RAMP_END: &str = "240";
-    const RAMP_BARS: &str = "1";
+    const RAMP_END: i64 = 240;
+    const RAMP_BARS: i64 = 1;
 
     /// The new set's main track.
     fn main_track(document: &Document) -> TrackId {
@@ -531,7 +531,7 @@ mod tests {
         let track = main_track(&document);
         let clip = ClipRef { scene: SCENE, track };
         let edited = document.change_whole_set(|edited, _| {
-            clip.edit(edited, clip::REPEAT.id(), FieldEdit::Type(REPEATS))?;
+            clip.edit(edited, clip::REPEAT.id(), FieldEdit::Type(&REPEATS.to_string()))?;
             clip.edit(edited, clip::LOOP.id(), FieldEdit::Flip)
         });
         edited.expect("the clip takes the edits");
@@ -550,8 +550,8 @@ mod tests {
         let track = main_track(&document);
         let scene = SceneRef { index: SCENE };
         let edited = document.change_whole_set(|edited, _| {
-            scene.edit(edited, scene::TEMPO_IN.end.id(), FieldEdit::Type(RAMP_END))?;
-            scene.edit(edited, scene::TEMPO_IN.over.id(), FieldEdit::Type(RAMP_BARS))
+            scene.edit(edited, scene::TEMPO_IN.end.id(), FieldEdit::Type(&RAMP_END.to_string()))?;
+            scene.edit(edited, scene::TEMPO_IN.over.id(), FieldEdit::Type(&RAMP_BARS.to_string()))
         });
         edited.expect("the scene takes the ramp");
         let score = score_of(&document);

@@ -13,7 +13,6 @@
 use std::f64::consts::PI;
 
 use llamatron_core::editing::described::HasSettings;
-use llamatron_core::editing::word::ClosedSet as _;
 
 use super::bucket_brigade::{BucketBrigade, Design};
 use super::settings::{DelayMode, MultiTapEffect, TapSettings, TimeChange};
@@ -118,7 +117,7 @@ pub(crate) struct MultiTap {
 
 /// The tap the echoes feed back from, by its place from 0: the one its setting names, written as its number.
 fn feedback_tap(effect: &MultiTapEffect) -> usize {
-    effect.get(&FEEDBACK_FROM).index()
+    usize::try_from(effect.get(&FEEDBACK_FROM) - 1).unwrap_or_default()
 }
 
 /// A tap's time, level and whether it is on, from its settings; a synced tap's time is a division of the beat, any
@@ -513,10 +512,7 @@ mod tests {
         }
         pairs.extend(vec![
             (spec::FEEDBACK.into(), percent(feedback)),
-            (
-                crate::effects::multitap::constants::FEEDBACK_FROM.into(),
-                Data::text(&feedback_from.to_string()),
-            ),
+            (crate::effects::multitap::constants::FEEDBACK_FROM.into(), Data::whole(feedback_from)),
             (crate::effects::multitap::constants::TONE.into(), Data::whole(OPEN_TONE_HERTZ)),
             (crate::effects::multitap::constants::LOW_CUT.into(), Data::whole(LOWEST_CUT_HERTZ)),
             (crate::effects::multitap::constants::TIME_CHANGE.into(), change.into()),

@@ -39,7 +39,7 @@ pub(crate) const fn gauge(
 ) -> Setting<WholeKind> {
     Setting::new(name, label, WholeKind::between(lowest, highest))
         .drawn(ControlKind::Gauge(Gauge { growth: unit.growth(), strides: unit.strides() }))
-        .formatted_as(Format::filled(unit.template(), fill::NUMBER).divided_by(unit.divisor()))
+        .formatted_as(Format::filled(unit.template(), unit.field()).divided_by(unit.divisor()))
 }
 
 /// A share from none to all, in whole percent, drawn as a gauge stepping by fives.
@@ -68,7 +68,7 @@ pub(crate) const fn bounded(
 pub(crate) const fn signed_percent(name: &'static str, label: &'static str) -> Setting<WholeKind> {
     Setting::new(name, label, WholeKind::between(-FULL_PERCENT, FULL_PERCENT))
         .drawn(ControlKind::Gauge(Gauge::even(Strides::PERCENT)))
-        .formatted_as(Format::filled(synths::MSG_SIGNED_PERCENT_SHOWN, fill::NUMBER))
+        .formatted_as(Format::filled(synths::MSG_SIGNED_PERCENT_SHOWN, fill::PERCENT))
 }
 
 /// A time in milliseconds between its ends, drawn as a gauge stepping coarser as it grows.

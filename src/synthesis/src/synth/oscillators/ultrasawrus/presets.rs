@@ -27,7 +27,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                 spec::OSCILLATORS,
                 Map(&[
                     (spec::TYPE, Text(spec::ULTRASAWRUS)),
-                    (spec::SAWS, Text(spec::NINE)),
+                    (spec::SAWS, Whole(9)),
                     (spec::SPREAD, Whole(35)),
                     (spec::STEREO_WIDTH, Text(spec::HALF)),
                     (spec::OCTAVE_UP, Whole(20)),
@@ -60,7 +60,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                 spec::OSCILLATORS,
                 Map(&[
                     (spec::TYPE, Text(spec::ULTRASAWRUS)),
-                    (spec::SAWS, Text(spec::SIXTEEN)),
+                    (spec::SAWS, Whole(16)),
                     (spec::CHORUS, Text(spec::LIGHT)),
                 ]),
             ),
@@ -124,7 +124,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                 spec::OSCILLATORS,
                 Map(&[
                     (spec::TYPE, Text(spec::ULTRASAWRUS)),
-                    (spec::SAWS, Text(spec::SEVEN)),
+                    (spec::SAWS, Whole(7)),
                     (spec::SPREAD, Whole(25)),
                     (spec::STEREO_WIDTH, Text(spec::MONO)),
                     (spec::SUB, Whole(60)),

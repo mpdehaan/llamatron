@@ -6,16 +6,18 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::value_error::ValueError;
+use llamatron_math::Rational;
 use llamatron_model::objects::generators::constants::generators::TIMING;
 use llamatron_model::objects::generators::timing::{set_part_steps, TimingPart};
 use llamatron_model::objects::generators::GeneratorSettings;
+use llamatron_model::values::time_length::BarsOrLength;
 
 use crate::band::MemberType;
 use crate::drums::{DrumFeel, DrumTrack};
 use crate::writing::new_generator;
 
 /// The length of each step of a Timing row: an eighth, so that the one step of the row covers every eighth.
-const EIGHTH: &str = "1/8";
+const EIGHTH: (i128, i128) = (1, 8);
 /// How far the busy player and the show-off push ahead, and the melodic player and the one who leaves most out lay
 /// back, in percent of an eighth.
 const PUSHED: i64 = 6;
@@ -75,7 +77,8 @@ pub(crate) fn timing_for(lean: Lean) -> Result<GeneratorSettings, ValueError> {
     };
     let every_eighth = vec![true];
     set_part_steps(&mut timing, part, Some(every_eighth))?;
-    timing.set(part.settings().step, Some(EIGHTH.to_string()))?;
+    let eighth = BarsOrLength::Length(Rational::new(EIGHTH.0, EIGHTH.1));
+    timing.set(part.settings().step, Some(eighth))?;
     let percent = part.settings().percent.ok_or_else(ValueError::wrong_kind)?;
     timing.set(percent, Some(share))?;
     Ok(timing)

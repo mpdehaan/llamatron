@@ -9,7 +9,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use llamatron_core::data::Data;
 use llamatron_drawing::drawn::{Role, DOTS_ACROSS, DOTS_DOWN};
 use llamatron_drawing::pattern_grid::CELL_DOTS;
-use llamatron_model::file::constants::file_format::{Accidental, GateModifier, PatternRowWords};
+use llamatron_model::file::constants::file_format::{
+    Accidental, BassNote, ChordSymbol, GateModifier, PatternRowWords,
+};
 use llamatron_model::objects::pattern::notes::scale_run;
 use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::pattern::step_description::step_description;
@@ -81,12 +83,15 @@ const DEGREES: [i64; 2] = [3, 6];
 /// Bass, and a sharp chord over a Bass.
 static VOICINGS: [&[(&str, &str)]; 5] = [
     &[],
-    &[(PatternRowWords::CHORD, "3")],
-    &[(PatternRowWords::CHORD, "3"), (PatternRowWords::BASS, "5")],
-    &[(PatternRowWords::CHORD, "3"), (PatternRowWords::BASS, "#3")],
+    &[(PatternRowWords::CHORD, ChordSymbol::SCALE_TRIAD)],
+    &[(PatternRowWords::CHORD, ChordSymbol::SCALE_TRIAD), (PatternRowWords::BASS, BassNote::FIFTH)],
     &[
-        (PatternRowWords::CHORD, "3"),
-        (PatternRowWords::BASS, "5"),
+        (PatternRowWords::CHORD, ChordSymbol::SCALE_TRIAD),
+        (PatternRowWords::BASS, BassNote::SHARP_THIRD),
+    ],
+    &[
+        (PatternRowWords::CHORD, ChordSymbol::SCALE_TRIAD),
+        (PatternRowWords::BASS, BassNote::FIFTH),
         (PatternRowWords::ACCIDENTAL, Accidental::SHARP),
     ],
 ];
@@ -196,7 +201,7 @@ const LATER_STEP: usize = 2;
 /// where the first's is 1, and the notes then drawn and heard, each as the step it starts on, its steps and how many
 /// notes of the first step's chord or of the later step last so long.
 type UiOverlapCase = (Option<&'static str>, i64, &'static [((usize, usize), usize)]);
-const TRIAD: Option<&str> = Some("3");
+const TRIAD: Option<&str> = Some(ChordSymbol::SCALE_TRIAD);
 static OVERLAP_CASES: [UiOverlapCase; 4] = [
     (None, 2, &[((NOTE_STEP, 4), 1), ((LATER_STEP, 1), 1)]),
     (None, 1, &[((NOTE_STEP, 2), 1), ((LATER_STEP, 1), 1)]),

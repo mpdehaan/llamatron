@@ -8,12 +8,14 @@ use std::f64::consts::TAU;
 use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::edited::SavedObject;
 
-use super::settings::{CartChannel, Channel, PowerCartOscillators};
-use super::{CHANNEL, CHIP_TUNING, CONSOLE_TONE, DIRECTION, PACE, STEP, VOICE};
+use super::settings::{CartChannel, PowerCartOscillators};
+use super::{CHANNEL, CHIP_TUNING, CONSOLE_TONE, DIRECTION, FIRST_CHANNEL, PACE, STEP, VOICE};
 use crate::dsp::blep::pulse;
 use crate::dsp::flushed;
 use crate::pictures::{Picture, PictureInputs};
-use crate::synth::oscillators::chip::{nearest_clock, NoiseLength, SweepDirection, DUTY, NOISE};
+use crate::synth::oscillators::chip::{
+    duty_share, nearest_clock, NoiseLength, SweepDirection, DUTY, NOISE,
+};
 use crate::synth::oscillators::pictures::{drawn_pitch, sweep_picture};
 use crate::synth::oscillators::tables::{self, Tables};
 use crate::synth::oscillators::{
@@ -87,7 +89,7 @@ struct ChipSweep {
     pace: i64,
     direction: SweepDirection,
     step: i64,
-    channel: Channel,
+    channel: i64,
 }
 
 /// The coefficients of the console's output filters.
@@ -130,7 +132,7 @@ pub(crate) fn compiled(settings: &PowerCartOscillators, rate: f64) -> CompiledOs
                 NoiseLength::Long => LONG_TAP,
             },
         },
-        CartChannel::Pulse => CompiledCartChannel::Pulse { width: settings.get(&DUTY).share() },
+        CartChannel::Pulse => CompiledCartChannel::Pulse { width: duty_share(settings.get(&DUTY)) },
     };
     CompiledOscillators::PowerCart(Box::new(PowerCart {
         voice,
@@ -340,8 +342,8 @@ impl ChipSweep {
         let change = period >> self.step;
         match (self.direction, self.channel) {
             (SweepDirection::Down, _) => period + change,
-            (SweepDirection::Up, Channel::First) => period - change - 1,
-            (SweepDirection::Up, Channel::Second) => period - change,
+            (SweepDirection::Up, FIRST_CHANNEL) => period - change - 1,
+            (SweepDirection::Up, _) => period - change,
         }
     }
 }
@@ -439,7 +441,8 @@ mod tests {
     fn the_two_channels_sweep_up_to_different_periods() {
         let (period, step) = (400, 3);
         let sweep =
-            |channel: Channel| ChipSweep { pace: 1, direction: SweepDirection::Up, step, channel };
-        assert_eq!(sweep(Channel::First).target(period) + 1, sweep(Channel::Second).target(period));
+            |channel: i64| ChipSweep { pace: 1, direction: SweepDirection::Up, step, channel };
+        let second = FIRST_CHANNEL + 1;
+        assert_eq!(sweep(FIRST_CHANNEL).target(period) + 1, sweep(second).target(period));
     }
 }

@@ -52,8 +52,6 @@ pub(crate) const MSG_SEMITONES: &str = "{number:+} st";
 pub(crate) const MSG_CENTS: &str = "{number:+} ct";
 pub(crate) const MSG_SPREAD_CENTS: &str = "{number} ct";
 /// The choices, beside the words the file writes.
-pub(crate) static MSG_SUB_OCTAVE_NAMES: &[(&str, &str)] =
-    &[(constants::OCTAVE_DOWN, "-1 oct"), (constants::TWO_OCTAVES_DOWN, "-2 oct")];
 pub(crate) static MSG_ACCENT_NAMES: &[(&str, &str)] = &[
     (constants::NO_ACCENT, "None"),
     (constants::SECOND, "Every 2nd"),

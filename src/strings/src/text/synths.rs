@@ -78,13 +78,12 @@ pub const MSG_AUTO_CHANNEL_SHOWN: &str = "(auto)";
 /// A percussion FluidSynth instrument's channel, the drums'.
 pub const MSG_DRUM_CHANNEL_SHOWN: &str = "10 (drums)";
 pub const MSG_KEYSWITCH_LEAD_SHOWN: &str = "{milliseconds} ms";
-pub const MSG_SOUND_PERCENT_SHOWN: &str = "{number}%";
 /// A number of decibels, and to a tenth of one, a lift's sign shown by its format.
 pub const MSG_DB_SHOWN: &str = "{number} dB";
 pub const MSG_TENTHS_DB_SHOWN: &str = "{number:.1f} dB";
 /// The equalizers' frequency steps, a cut that is off, and their slopes, as their pickers show them.
 pub(crate) const MSG_STEP_OFF: &str = "Off";
-pub const MSG_SIGNED_PERCENT_SHOWN: &str = "{number:+}%";
+pub const MSG_SIGNED_PERCENT_SHOWN: &str = "{percent:+}%";
 /// A Mod Matrix amount as the range it moves its destination over, from what the source's lowest gives to its highest.
 pub const MSG_PERCENT_RANGE_SHOWN: &str = "{low} to {high}";
 pub const MSG_LFO_RATE_SHOWN: &str = "{percent}% ({hertz})";
@@ -97,10 +96,8 @@ pub const MSG_NUMBER_SHOWN: &str = "{number}";
 pub const MSG_MILLISECONDS_SHOWN: &str = "{number} ms";
 pub const MSG_MILLIMETERS_SHOWN: &str = "{number} mm";
 pub const MSG_SECONDS_SHOWN: &str = "{number} s";
-/// The marks along the foot of a picture over frequency.
-pub const MSG_HUNDRED_HERTZ_MARK: &str = "100";
-pub const MSG_THOUSAND_HERTZ_MARK: &str = "1k";
-pub const MSG_TEN_KILOHERTZ_MARK: &str = "10k";
+/// A mark along the foot of a picture over frequency at a kilohertz or more, in kilohertz: "10k".
+pub(crate) const MSG_KILOHERTZ_MARK: &str = "{number}k";
 /// The marks of the two speakers, at the ends of the line that shows where an instrument is between them.
 pub const MSG_LEFT_SPEAKER_MARK: &str = "L";
 pub const MSG_RIGHT_SPEAKER_MARK: &str = "R";
@@ -111,6 +108,8 @@ pub(crate) const MSG_STEP_KILOHERTZ_SHOWN: &str = "{number} kHz";
 pub(crate) const MSG_DECIBELS_SHOWN: &str = "{number} dB";
 pub(crate) const MSG_FOOTAGE_SHOWN: &str = "{number}'";
 pub(crate) const MSG_LOW_RANGE_SHOWN: &str = "LO";
+/// A shift by whole octaves, its sign shown: "+1 oct", "-2 oct".
+pub(crate) const MSG_OCTAVES_SHOWN: &str = "{number:+} oct";
 pub(crate) const MSG_SUB_OCTAVE_SHOWN: &str = "-{number} octave";
 pub(crate) const MSG_SUB_OCTAVES_SHOWN: &str = "-{number} octaves";
 pub const MSG_RATE_OFF_SHOWN: &str = "off";

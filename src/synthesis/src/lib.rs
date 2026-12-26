@@ -10,7 +10,9 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::control::{Growth, Strides};
 use llamatron_core::editing::setting::SettingId;
-use llamatron_strings::synths;
+use llamatron_math::Rational;
+use llamatron_strings::text::fill;
+use llamatron_strings::{marks, synths};
 
 pub(crate) use crate::synth::matrix::offered::MatrixOffers;
 
@@ -33,6 +35,8 @@ pub mod synth;
 pub(crate) enum PartConfig {
     Flag(bool),
     Whole(i64),
+    /// An exact number, such as a duty of 12.5 percent, saved as its number.
+    Exact(Rational),
     Text(&'static str),
     List(&'static [PartConfig]),
     Wholes(&'static [i64]),
@@ -45,6 +49,7 @@ impl PartConfig {
         match self {
             PartConfig::Flag(flag) => Data::Bool(flag),
             PartConfig::Whole(number) => Data::whole(number),
+            PartConfig::Exact(number) => Data::exact(number),
             PartConfig::Text(text) => Data::text(text),
             PartConfig::List(items) => {
                 Data::List(items.iter().copied().map(PartConfig::to_data).collect())
@@ -82,7 +87,19 @@ impl Unit {
             Unit::TenthCents => synths::MSG_TENTH_CENTS_SHOWN,
             Unit::TenthSeconds => synths::MSG_TENTH_SECONDS_SHOWN,
             Unit::Hertz => synths::MSG_HERTZ_SHOWN,
-            Unit::Percent => synths::MSG_SOUND_PERCENT_SHOWN,
+            Unit::Percent => marks::MSG_PERCENT_SHOWN,
+        }
+    }
+
+    /// The name of the field of its text that a number in the unit fills.
+    pub(crate) const fn field(self) -> &'static str {
+        match self {
+            Unit::Percent => fill::PERCENT,
+            Unit::Milliseconds
+            | Unit::TenthMilliseconds
+            | Unit::TenthCents
+            | Unit::TenthSeconds
+            | Unit::Hertz => fill::NUMBER,
         }
     }
 

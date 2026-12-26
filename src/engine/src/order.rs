@@ -198,7 +198,7 @@ mod tests {
     use test_names::KEY;
 
     const STEPS: usize = 4;
-    const SEED: &str = "7";
+    const SEED: u32 = 7;
     /// Two steps side by side in the order played.
     const PAIR: usize = 2;
 

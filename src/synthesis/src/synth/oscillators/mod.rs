@@ -42,7 +42,7 @@ pub(crate) mod tables;
 #[cfg(test)]
 pub(crate) mod testing;
 pub mod text;
-pub(crate) mod ultrasawrus;
+pub mod ultrasawrus;
 pub(crate) mod wave_tables;
 
 use std::ops::RangeInclusive;

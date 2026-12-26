@@ -34,7 +34,7 @@ use crate::window::UiWindow;
 const STEP_UP: Key = Key::Character(']');
 const SPACE: Key = Key::Character(' ');
 /// The repeats a test gives a clip, as typed and as the boxes it then shows.
-const REPEATS_TYPED: &str = "4";
+const REPEATS_TYPED: i64 = 4;
 const REPEATS: u32 = 4;
 /// A tune's degrees by the steps they start on, up and down and then up again.
 const TUNE: [(usize, i64); 4] = [(0, 1), (3, 5), (6, 3), (8, 8)];
@@ -268,7 +268,7 @@ fn a_clip_that_repeats_a_few_times_shows_a_box_for_each_pass_and_one_that_loops_
     flip_loop(&mut reader);
     assert!(reader.click(MSG_REPEAT_LABEL, UiClickCount::Single));
     reader.press(Key::Enter);
-    assert!(reader.type_in_box(REPEATS_TYPED), "ENTER opens the Repeat's box");
+    assert!(reader.type_in_box(&REPEATS_TYPED.to_string()), "ENTER opens the Repeat's box");
     reader.press(Key::Enter);
     reader.press(Key::Escape);
     assert_eq!(passes(&reader), Some((REPEATS, true)));

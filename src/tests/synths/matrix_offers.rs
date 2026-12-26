@@ -27,7 +27,7 @@ use llamatron_tests::sounds::{destination_word, list, moved, shown_rows, source_
 
 use crate::synths::testing::{differs, instrument, played, route, sound, text, typed, whole};
 use crate::synths::tried::{
-    companies, effect_rows, every_tried_setting, stored, tried_in, TriedRow, FULL_MIX,
+    effect_rows, effect_variants, every_tried_setting, stored, tried_in, TriedRow, FULL_MIX,
 };
 
 /// The routes' Amount, in percent, and the Rate of the LFO that moves each destination, fast enough to swing both ways
@@ -166,9 +166,10 @@ fn modulator_slots(kind: &'static str) -> Vec<Data> {
     slots
 }
 
-/// An effect's block at full Mix in each company it is tried in, then with each of its settings moved.
+/// An effect's block at full Mix in each combination of its choices it is tried in, then with each of its settings
+/// moved.
 fn effect_blocks(effect: &'static str) -> Vec<Data> {
-    let mut blocks = companies(effect, FULL_MIX);
+    let mut blocks = effect_variants(effect, FULL_MIX);
     for tried in effect_rows(effect) {
         blocks.extend(with_row_moved(&tried.editor, &tried.block, &tried.row));
     }

@@ -9,7 +9,7 @@ use std::ops::Range;
 use llamatron_math::Rational;
 use llamatron_model::objects::pattern::beat_steps::BeatSteps;
 use llamatron_model::objects::pattern::roll::Roll;
-use llamatron_strings::{fill, marks, named};
+use llamatron_strings::shown;
 
 use crate::clip_picture::{whole_pattern_boxes, PictureBox};
 use crate::drawn::{Dot, DotArea, Drawing, PlayHeadSpan, Primitive, Role, DOTS_ACROSS, DOTS_DOWN};
@@ -97,8 +97,7 @@ impl Overview {
     /// chord or a bar of it starts, as far as it fits before the next.
     pub fn lines(&self) -> Vec<Text> {
         let count = self.bar_starts.len();
-        let said = if count == 1 { marks::MSG_BAR_SHOWN } else { marks::MSG_BARS_SHOWN };
-        let bars = named(said, &[(fill::BARS, count.into())]);
+        let bars = shown::bars(Rational::whole(count as i128));
         let mut line = Text::plain(SPACE);
         line.append(&fit(&format!("{SPACE}{bars}"), self.label_width), Styles::PLAIN);
         for (step, name) in &self.chords {

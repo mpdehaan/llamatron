@@ -104,12 +104,12 @@ impl BassNote {
     pub(crate) const SHARP_SECOND: &'static str = "#2";
     pub(crate) const FLAT_THIRD: &'static str = "b3";
     pub(crate) const THIRD: &'static str = "3";
-    pub(crate) const SHARP_THIRD: &'static str = "#3";
+    pub const SHARP_THIRD: &'static str = "#3";
     pub(crate) const FLAT_FOURTH: &'static str = "b4";
     pub(crate) const FOURTH: &'static str = "4";
     pub(crate) const SHARP_FOURTH: &'static str = "#4";
     pub(crate) const FLAT_FIFTH: &'static str = "b5";
-    pub(crate) const FIFTH: &'static str = "5";
+    pub const FIFTH: &'static str = "5";
     pub(crate) const SHARP_FIFTH: &'static str = "#5";
     pub(crate) const FLAT_SIXTH: &'static str = "b6";
     pub(crate) const SIXTH: &'static str = "6";

@@ -71,8 +71,8 @@ pub(super) enum UiFluidsynthPresence {
 /// The rest of the test run as on a computer that has FluidSynth, or has not: any file stands for its library and its
 /// SoundFont, since nothing here plays through them.
 pub(super) fn use_computer_with(fluidsynth: UiFluidsynthPresence) {
-    let is_off = if fluidsynth == UiFluidsynthPresence::Missing { "1" } else { "0" };
-    std::env::set_var(NO_FLUIDSYNTH, is_off);
+    let is_off = u8::from(fluidsynth == UiFluidsynthPresence::Missing);
+    std::env::set_var(NO_FLUIDSYNTH, is_off.to_string());
     for place in FLUIDSYNTH_PLACES {
         std::env::set_var(place, TEST_SET);
     }

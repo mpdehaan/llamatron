@@ -149,7 +149,10 @@ fn a_low_glass_has_no_overview_where_the_roll_would_have_less_than_an_octave_of_
         reader.send(UiUserInput::Room(UiGlassRoom { lines, ..NARROW_ROOM }));
         let shown = roll(&reader);
         let words = shown.words_over(FIRST_STEPS);
-        assert!(words.starts_with("1 G"), "the first bar's number on {lines} lines: {words}");
+        assert!(
+            words.starts_with(&format!("{} G", 1)),
+            "the first bar's number on {lines} lines: {words}"
+        );
         let has_overview = shown.overview().is_some();
         heights[usize::from(has_overview)] += 1;
         let rows = shown.rows().len();

@@ -794,6 +794,7 @@ fn steady_spec(part: &llamatron_synthesis::Part) -> Data {
     use llamatron_synthesis::synth::oscillators::drone::{self, constants as drone_words};
     use llamatron_synthesis::synth::oscillators::growl::constants as growl_words;
     use llamatron_synthesis::synth::oscillators::guitar::constants as guitar_words;
+    use llamatron_synthesis::synth::oscillators::ultrasawrus;
     let mut spec = part_of_defaults(part);
     let editor = llamatron_synthesis::synth::sound::editor(OSCILLATORS, part.name);
     for name in editor.map(|editor| (editor.names)()).unwrap_or_default() {
@@ -801,7 +802,7 @@ fn steady_spec(part: &llamatron_synthesis::Part) -> Data {
             spec::TONE => spec::TONE_A.into(),
             spec::SPREAD | spec::SUB | spec::BREATH => Data::whole(0),
             spec::OSC2_ON | spec::OSC3_ON => false.into(),
-            spec::SAWS => spec::SEVEN.into(),
+            spec::SAWS => Data::whole(ultrasawrus::SAW_COUNTS[0]),
             spec::MODE => spec::NORMAL.into(),
             spec::DECAY => Data::whole(STEADY_MILLISECONDS),
             spec::BODY => Data::whole(FULL_PERCENT),

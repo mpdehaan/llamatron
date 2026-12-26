@@ -33,7 +33,7 @@ use crate::synths::testing::{
     differs, edit_turns, energy_of, held_through_edit, hertz_of, instrument, route, sound, text,
     typed, whole, EditPlayings, CHUNK, EDITED_AT, PITCH, RATE, VELOCITY,
 };
-use crate::synths::tried::{companies, effect_rows, stored, EffectRow, FULL_MIX};
+use crate::synths::tried::{effect_rows, effect_variants, stored, EffectRow, FULL_MIX};
 
 /// How many chunks are played before the edit, and in all.
 pub(super) const CHUNKS_BEFORE: usize = 40;
@@ -477,25 +477,26 @@ fn texture_space_size_edited_while_it_swells_glides_without_a_click() {
 /// about four fifths of it, a tail started again from silence almost none.
 pub(super) const LEAST_TAIL_SHARE: f64 = 0.5;
 
-/// Every effect, walked from its registry in every company it is tried in (an analog delay's bucket chain among them),
-/// edited while it still rings after a chord is let go goes on from its sound: with its Mix moved from all to nine
-/// tenths, its echoes or its tail ring on through the edit, about nine tenths as loud, never cut.
+/// Every effect, walked from its registry in each combination of its choices it is tried in (an analog delay's bucket
+/// chain among them), edited while it still rings after a chord is let go goes on from its sound: with its Mix moved
+/// from all to nine tenths, its echoes or its tail ring on through the edit, about nine tenths as loud, never cut.
 #[test]
 fn every_effect_edited_while_it_rings_rings_on() {
     let nine_tenths = 90;
     let edit = CHUNKS_BEFORE * CHUNK;
     for effect in effects::REGISTRY.iter().map(|entry| entry.name) {
-        let pairs = companies(effect, FULL_MIX).into_iter().zip(companies(effect, nine_tenths));
+        let pairs =
+            effect_variants(effect, FULL_MIX).into_iter().zip(effect_variants(effect, nine_tenths));
         for (all, less) in pairs {
-            let company = all.as_written();
+            let variant = all.as_written();
             let [before, after] = [all, less].map(|block| ending_at_once_through(vec![block]));
             let unedited = played_with(&before, None, Chord::LetGo);
             let edited = played_with(&before, Some(&after), Chord::LetGo);
             let (tail, edited_tail) = (energy_of(&unedited[edit..]), energy_of(&edited[edit..]));
-            assert!(tail > 0.0, "{effect} as {company} is heard after the chord is let go");
+            assert!(tail > 0.0, "{effect} as {variant} is heard after the chord is let go");
             assert!(
                 edited_tail >= LEAST_TAIL_SHARE * tail,
-                "{effect} as {company} rings on: {edited_tail} of {tail}"
+                "{effect} as {variant} rings on: {edited_tail} of {tail}"
             );
         }
     }

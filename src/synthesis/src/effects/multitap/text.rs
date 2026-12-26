@@ -39,8 +39,8 @@ pub(crate) static MSG_DELAY_MODE_NAMES: &[(&str, &str)] =
     &[(spec::ANALOG, "Analog"), (spec::DIGITAL, "Digital")];
 pub(crate) static MSG_TIME_CHANGE_NAMES: &[(&str, &str)] =
     &[(spec::FADE, "Fade"), (spec::GLIDE, "Glide")];
-pub(crate) static MSG_FEEDBACK_FROM_NAMES: &[(&str, &str)] =
-    &[("1", "Tap 1"), ("2", "Tap 2"), ("3", "Tap 3"), ("4", "Tap 4")];
+/// A tap, as Feedback from names it.
+pub(crate) const MSG_TAP_SHOWN: &str = "Tap {number}";
 /// The divisions of the beat a synced MultiTap tap may take, as written and as shown.
 pub(crate) static MSG_DELAY_DIVISION_NAMES: &[(&str, &str)] = &[
     ("1/32", "1/32"),

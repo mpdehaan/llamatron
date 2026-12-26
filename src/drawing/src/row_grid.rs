@@ -200,7 +200,7 @@ mod tests {
     use crate::drawn::DOTS_DOWN;
     use crate::pattern_grid::line_middle;
 
-    const VALUE: &str = "5";
+    const VALUE: i64 = 5;
     const STEPS_SHOWN: &str = "1-3 of 3";
     const CURSOR_STEP: usize = 1;
     const STEPS: usize = 3;
@@ -211,8 +211,9 @@ mod tests {
 
     fn grid() -> RowGrid {
         let (heading, label) = ("Offsets", "Note");
-        let shown = |step: usize| if step == CURSOR_STEP { VALUE } else { "" };
-        let cells = (0..STEPS).map(|step| (step, shown(step).to_string())).collect();
+        let shown =
+            |step: usize| if step == CURSOR_STEP { VALUE.to_string() } else { String::new() };
+        let cells = (0..STEPS).map(|step| (step, shown(step))).collect();
         RowGrid {
             lines: vec![
                 RowGridLine::Heading {
@@ -243,7 +244,7 @@ mod tests {
         let (left, cell) = (grid.cell_left(CURSOR_STEP), CELL_WIDTH as u32 * DOTS_ACROSS);
         let covered: String =
             drawing.lines[ROW_LINE as usize].chars().skip(left).take(CELL_WIDTH).collect();
-        assert_eq!(covered.trim(), VALUE);
+        assert_eq!(covered.trim(), VALUE.to_string());
         let [over, under] = [ROW_LINE - 1, ROW_LINE + 1].map(line_middle);
         assert_eq!(cursor.top, over, "from the rule over the cell");
         assert_eq!(cursor.top + cursor.height, under - DOTS_DOWN / 2, "to the gauge under it");

@@ -24,7 +24,7 @@ use llamatron_core::editing::kinds::listed_word::ListedWordKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::units::share;
-use llamatron_strings::{errors, fill, synths};
+use llamatron_strings::{errors, fill, marks, synths};
 
 use self::offered::{destination_named, source_named, MatrixOffers, OfferTable, SourceOffer};
 use self::settings::{MatrixRoute, Polarity};
@@ -70,14 +70,14 @@ pub static POLARITY: Setting<ChoiceKind<Polarity>> =
 /// How a route's Amount shows: in percent, with its sign but at none.
 static AMOUNT_ZONES: [Zone; 3] = [
     Zone::from(-MOST_AMOUNT, synths::MSG_SIGNED_PERCENT_SHOWN),
-    Zone::from(0, synths::MSG_SOUND_PERCENT_SHOWN),
+    Zone::from(0, marks::MSG_PERCENT_SHOWN),
     Zone::from(1, synths::MSG_SIGNED_PERCENT_SHOWN),
 ];
 /// How far the route moves its destination, either way, in percent; the tab shows the range it moves it over.
 pub static AMOUNT: Setting<WholeKind> =
     Setting::new(spec::AMOUNT, text::MSG_AMOUNT, WholeKind::between(-MOST_AMOUNT, MOST_AMOUNT))
         .drawn(ControlKind::Gauge(Gauge::even(Strides::ONES)))
-        .formatted_as(Format::zoned(&AMOUNT_ZONES, fill::NUMBER))
+        .formatted_as(Format::zoned(&AMOUNT_ZONES, fill::PERCENT))
         .short(text::MSG_SHORT_AMOUNT);
 
 /// The CC a route reads where a MIDI CC is first chosen: the one most often moving a filter's brightness.

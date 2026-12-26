@@ -133,7 +133,7 @@ mod tests {
         assert_eq!(quarters("4/1"), four_bars);
         assert_eq!(division_of("a quarter"), None);
         assert_eq!(ratio_of("3:2"), Some(Rational::new(DOTTED.0, DOTTED.1)));
-        let divisions = crate::synth::modulators::text::MSG_DIVISION_NAMES;
+        let divisions = crate::synth::modulators::division_names();
         assert!(divisions.iter().any(|(division, _)| *division == DEFAULT_DIVISION));
     }
 }

@@ -190,7 +190,7 @@ impl StepRowDrawing<'_> {
             HeldSteps::Bar(bar) => {
                 let strokes = &bar.strokes;
                 vec![
-                    self.row(StepLine::Own, |step| strokes[step].stroke.mark().to_string()),
+                    self.row(StepLine::Own, |step| strokes[step].stroke.mark()),
                     self.row(StepLine::Accent, |step| switch_text(strokes[step].is_accented)),
                 ]
             }

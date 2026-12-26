@@ -16,12 +16,14 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
+use llamatron_core::editing::kinds::listed_number::ListedNumberKind;
 use llamatron_core::editing::kinds::listed_rational::ListedRationalKind;
 use llamatron_core::editing::kinds::listed_word::ListedWordKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
+use llamatron_strings::{fill, named};
 
-pub(crate) use self::settings::{DelayMode, FeedbackTap, MultiTapEffect, TapSettings, TimeChange};
+pub(crate) use self::settings::{DelayMode, MultiTapEffect, TapSettings, TimeChange};
 pub(crate) use self::sound::*;
 use crate::constants::spec;
 use crate::effects::{mix, text as shared, CompiledEffect, EffectEntry};
@@ -38,8 +40,10 @@ pub(crate) const MIN_TAP_TONE: i64 = 500;
 pub(crate) const MAX_TAP_TONE: i64 = 18000;
 pub(crate) const MIN_TAP_LOW_CUT: i64 = 20;
 pub(crate) const MAX_TAP_LOW_CUT: i64 = 2000;
-/// The tap fed back from unless another is chosen, the last; and the shortest tap time in milliseconds.
-const LAST_TAP: FeedbackTap = FeedbackTap::Fourth;
+/// The taps' numbers, first to fourth, which Feedback from names a tap by; the tap fed back from unless another is
+/// chosen, the last; and the shortest tap time in milliseconds.
+const TAP_NUMBERS: [i64; TAP_COUNT] = [1, 2, 3, 4];
+const LAST_TAP: i64 = TAP_NUMBERS[TAP_COUNT - 1];
 const SHORTEST_TAP_MS: i64 = 1;
 /// Every tap starts switched on.
 const TAP_STARTS_ON: bool = true;
@@ -53,9 +57,14 @@ const ANALOG_TAP4_LEVEL: i64 = 35;
 const ANALOG_FEEDBACK_PERCENT: i64 = 40;
 const ANALOG_TONE_HERTZ: i64 = 3500;
 const ANALOG_LOW_CUT_HERTZ: i64 = 120;
-const ANALOG_FEEDBACK_FROM: FeedbackTap = FeedbackTap::Third;
+const ANALOG_FEEDBACK_FROM: i64 = 3;
 /// The Analog starting point's tap divisions, first to fourth, each a numerator and a denominator of a whole note.
 const ANALOG_DIVISIONS: [(i128, i128); 4] = [(3, 16), (1, 4), (3, 8), (1, 2)];
+
+/// A tap as Feedback from shows it, by its number.
+fn tap_shown(tap: i64) -> String {
+    named(text::MSG_TAP_SHOWN, &[(fill::NUMBER, tap.into())])
+}
 
 pub(crate) static MODE: Setting<ChoiceKind<DelayMode>> = Setting::new(
     spec::MODE,
@@ -127,10 +136,11 @@ pub(crate) static TAPS: [TapSettings; TAP_COUNT] = [
     ),
 ];
 
-pub(crate) static FEEDBACK_FROM: Setting<ChoiceKind<FeedbackTap>> = Setting::new(
+pub(crate) static FEEDBACK_FROM: Setting<ListedNumberKind> = declared::steps(
     constants::FEEDBACK_FROM,
     text::MSG_EFFECT_FEEDBACK_FROM_LABEL,
-    ChoiceKind::named(text::MSG_FEEDBACK_FROM_NAMES),
+    &TAP_NUMBERS,
+    tap_shown,
 )
 .defaulting_to(LAST_TAP)
 .short(text::MSG_EFFECT_FEEDBACK_FROM_SHOWN);

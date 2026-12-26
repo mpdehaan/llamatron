@@ -70,7 +70,7 @@ fn assert_no_chords(reader: &UiDescriptionReader, what: &str) {
     let shown = roll(reader);
     assert!(!shown.is_shaded(), "{what}: no row is shaded");
     let words = shown.words_over(steps_of(1));
-    assert_eq!(words.split(' ').next(), Some("1"), "{what}: the bar's number");
+    assert_eq!(words.split(' ').next(), Some(1.to_string().as_str()), "{what}: the bar's number");
     assert!(words.split(' ').all(|word| word.parse::<usize>().is_ok()), "{what}: alone in {words}");
 }
 

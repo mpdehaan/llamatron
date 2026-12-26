@@ -173,7 +173,7 @@ fn a_tied_note_of_a_drum_whose_hit_rings_out_is_drawn_one_step_long() {
 }
 
 /// The octave the set plays its drums in, as the roll's rows are labeled, and the octave's lowest note.
-const DRUM_OCTAVE_LABEL: &str = "1";
+const DRUM_OCTAVE: i64 = 1;
 const LOWEST_NOTE: &str = "C1";
 /// The note under it, and the note over the octave's highest.
 const UNDER_LOWEST: &str = "B0";
@@ -189,7 +189,7 @@ const DETAILS_TAB: &str = "Details";
 /// Whether a row's label names a note of the octave the drums are played in.
 fn is_in_drum_octave(label: &str) -> bool {
     label.trim_start_matches(|letter: char| !letter.is_ascii_digit() && letter != '-')
-        == DRUM_OCTAVE_LABEL
+        == DRUM_OCTAVE.to_string()
 }
 
 /// The line of a drawing that names a row's note first, with the note named.

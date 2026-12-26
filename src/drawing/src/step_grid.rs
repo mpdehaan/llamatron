@@ -328,14 +328,17 @@ mod tests {
     const STEP_LINE_ROLES: [Role; 4] =
         [Role::StepLine, Role::BeatLine, Role::GroupLine, Role::BarLine];
 
+    /// The value the cursor's cell shows.
+    const CURSOR_VALUE: i64 = 7;
+
     fn grid_with_cursor() -> StepGrid {
         let (first, last, steps) = (0, 4, 4);
         let cursor_step = CURSOR_STEP;
-        let value = "7";
         let cells = (0..steps)
             .map(|step| {
-                let shown = if step == cursor_step { value } else { "" };
-                vec![shown.to_string()]
+                let shown =
+                    if step == cursor_step { CURSOR_VALUE.to_string() } else { String::new() };
+                vec![shown]
             })
             .collect();
         let row = RowLines {
@@ -474,7 +477,7 @@ mod tests {
         let mut map = Map::default();
         let lines = grid.draw(&mut map);
         let drawn = map.cursor_text(&lines);
-        assert_eq!(drawn.trim(), "7", "{drawn}");
+        assert_eq!(drawn.trim(), CURSOR_VALUE.to_string(), "{drawn}");
     }
 
     #[test]

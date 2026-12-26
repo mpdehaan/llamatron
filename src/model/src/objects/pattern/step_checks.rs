@@ -385,7 +385,11 @@ mod tests {
             (PatternRowWords::GATE, Data::text("1/8"), false),
             (PatternRowWords::VELOCITY, Data::Whole(velocity), false),
             (PatternRowWords::CHORD, Data::Whole(seventh_chord), false),
-            (PatternRowWords::TENSION, Data::List(vec![Data::text("9")]), false),
+            (
+                PatternRowWords::TENSION,
+                Data::List(vec![Data::text(file_format::Tension::NINTH)]),
+                false,
+            ),
             (
                 PatternRowWords::KEYSWITCH,
                 Data::List(vec![Data::Whole(0), Data::Whole(second_keyswitch)]),
@@ -399,12 +403,13 @@ mod tests {
         for (row, value, drum) in &taken {
             assert!(check_step(row, value, *drum).is_ok(), "{row} {value:?}");
         }
+        let ninth = || Data::text(file_format::Tension::NINTH);
         let refused = [
             (PatternRowWords::DEGREE, Data::text(test_names::BANANA), false),
             (PatternRowWords::DEGREE, Data::Whole(third), true),
             (PatternRowWords::VELOCITY, Data::Whole(too_loud), false),
             (PatternRowWords::CHORD, Data::text("M"), true),
-            (PatternRowWords::TENSION, Data::List(vec![Data::text("9"), Data::text("9")]), false),
+            (PatternRowWords::TENSION, Data::List(vec![ninth(), ninth()]), false),
             (PatternRowWords::TIE, Data::Null, false),
             (PatternRowWords::AD_NOTE, Data::Whole(1), true),
             (PatternRowWords::STOP_C2, Data::text(test_names::ABOUT), false),

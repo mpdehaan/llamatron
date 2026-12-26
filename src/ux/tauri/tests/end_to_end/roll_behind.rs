@@ -26,10 +26,10 @@ const COMPARED: &str = "lift tune";
 const ROWS_DOWN: usize = 6;
 const NONE: &str = "(none)";
 /// The steps of the pattern as it opens, wider than the page, and a number of them narrower than it.
-const MANY_STEPS: &str = "128";
-const FEW_STEPS: &str = "8";
+const MANY_STEPS: i64 = 128;
+const FEW_STEPS: i64 = 8;
 /// The step after the one the pattern opens on.
-const SECOND_STEP: &str = "2";
+const SECOND_STEP: i64 = 2;
 /// The key that goes to the first step, and the steps from there to one that has no note of the tune on a chord's row.
 const HOME: &str = "Home";
 const STEPS_TO_A_CHORD: usize = 4;
@@ -136,7 +136,7 @@ fn the_overview_scrolls_the_steps(tour: &mut UiTour, size: &str) {
     let numbers = opened.step_numbers();
     drag(tour, end, end);
     let at_end = shown(tour).step_numbers();
-    let is_at_end = at_end.last().is_some_and(|last| last == MANY_STEPS);
+    let is_at_end = at_end.last().is_some_and(|last| *last == MANY_STEPS.to_string());
     tour.expect(is_at_end, format!("a press on the overview's end shows steps {at_end:?}"));
     tour.picture_named(&format!("roll at the overview's end{size}"));
     drag(tour, end, (end.0, 0));
@@ -145,7 +145,7 @@ fn the_overview_scrolls_the_steps(tour: &mut UiTour, size: &str) {
     drag(tour, end, end);
     tour.press(&[RIGHT]);
     let moved = shown(tour).step_numbers();
-    let is_back = moved.iter().any(|step| step == SECOND_STEP);
+    let is_back = moved.iter().any(|step| *step == SECOND_STEP.to_string());
     tour.expect(is_back, format!("a cursor key after a press shows steps {moved:?}"));
 }
 
@@ -165,13 +165,13 @@ fn the_bar_is_beside_a_roll_of_any_steps(tour: &mut UiTour, size: &str) {
 
 /// The Roll shows a number of steps, by its field and by the numbers over its steps, as many as fit in its room, and the
 /// bar is right beside it.
-fn the_bar_is_beside_a_roll_of(tour: &mut UiTour, count: &str) {
+fn the_bar_is_beside_a_roll_of(tour: &mut UiTour, count: i64) {
     let steps = value_of(tour, STEPS_FIELD).value;
-    tour.expect(steps.as_deref() == Some(count), format!("Steps shows {steps:?}, not {count}"));
+    tour.expect(steps == Some(count.to_string()), format!("Steps shows {steps:?}, not {count}"));
     let roll = shown(tour);
     let numbers = roll.step_numbers();
-    let [last, most] = [numbers.last().map_or("", String::as_str), count].map(str::parse::<usize>);
-    let is_shown = last.is_ok_and(|last| most.is_ok_and(|most| last <= most));
+    let last = numbers.last().map_or("", String::as_str).parse::<i64>();
+    let is_shown = last.is_ok_and(|last| last <= count);
     tour.expect(is_shown, format!("{count} steps end at {numbers:?}"));
     let is_beside = roll.bar.as_ref().is_some_and(|bar| bar.is_beside_rows);
     tour.expect(is_beside, format!("no bar beside a Roll of {count} steps: {:?}", roll.bar));

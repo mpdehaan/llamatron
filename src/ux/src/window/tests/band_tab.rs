@@ -47,7 +47,7 @@ const DRUMS: &str = "DRUMS";
 /// The kick's row at the strong level.
 const STRONG_KICK: &str = labels::MSG_WIZARD_STRONG_KICK_LABEL;
 /// An Energy only a song's peak reaches, as a person types it.
-const PEAK_ENERGY: &str = "10";
+const PEAK_ENERGY: i64 = 10;
 /// What is between a value from above and the name of what gives it.
 const FROM_ABOVE: &str = "(from ";
 /// What is between the two values of a line.
@@ -215,12 +215,13 @@ fn a_level_starts_at_the_energy_typed_for_it_until_bksp_gives_it_back() {
         (line(reader, starts), reader.remark(strong).map(str::to_string))
     };
     let (own, played) = seen(&reader);
-    assert_ne!(own, PEAK_ENERGY);
+    let peak = PEAK_ENERGY.to_string();
+    assert_ne!(own, peak);
     reader.press(Key::Enter);
-    assert!(reader.type_in_box(PEAK_ENERGY));
+    assert!(reader.type_in_box(&peak));
     reader.press(Key::Enter);
     let raised = seen(&reader);
-    assert_eq!(raised.0, PEAK_ENERGY);
+    assert_eq!(raised.0, peak);
     assert_ne!(raised.1, played, "other sections play the strong part");
     reader.press(Key::Backspace);
     assert_eq!(seen(&reader), (own, played));

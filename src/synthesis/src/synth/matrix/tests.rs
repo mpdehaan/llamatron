@@ -12,7 +12,8 @@ use crate::constants::spec;
 use crate::synth::oscillators;
 use crate::synth::sound::list_item::SoundListItem;
 use crate::synth::sound::{SynthSound, SynthSoundKind};
-use crate::synth::testing::source_word;
+use crate::synth::testing::{destination_word, source_word};
+use crate::FULL_PERCENT;
 
 /// A Unipolar route moves its destination from 0 to the amount, a Bipolar one from minus it to plus it: an LFO at its
 /// lowest moves a Unipolar route's pitch not at all.
@@ -39,6 +40,30 @@ fn a_unipolar_route_moves_from_nothing_to_its_amount() {
             .abs()
             < tolerance
     );
+}
+
+/// A setting's whole-number percentage moved by an LFO moves the value the sound uses smoothly between whole numbers,
+/// never snapped to them: a route of a single percent from an LFO to the Resonance moves it a part of a percent at each
+/// place of the LFO's swing between its ends, each place a little further than the one before.
+#[test]
+fn a_percentage_moved_by_an_lfo_moves_between_its_whole_numbers() {
+    let (one_percent, places) = (1, 8);
+    let slot = Data::Map(vec![
+        (spec::SOURCE.into(), source_word(Source::Lfo(0)).into()),
+        (spec::DESTINATION.into(), destination_word(Destination::Resonance).into()),
+        (spec::AMOUNT.into(), Data::whole(one_percent)),
+        (spec::POLARITY.into(), spec::UNIPOLAR.into()),
+    ]);
+    let route = ModMatrix::compiled(&[slot], offered::offered());
+    let mut sources = SourceValues::default();
+    let mut last_percent = 0.0;
+    for place in 1..places {
+        sources.lfos[0] = -1.0 + 2.0 * f64::from(place) / f64::from(places);
+        let percent = route.moved(&sources).resonance * FULL_PERCENT as f64;
+        assert!(percent > last_percent, "{percent}% after {last_percent}%");
+        assert!(percent.fract() > 0.0 && percent < one_percent as f64, "{percent}%");
+        last_percent = percent;
+    }
 }
 
 /// Each of a route's settings, through its row in a sound: a value it offers is written under its word and comes back,

@@ -15,7 +15,7 @@ use super::{noise, CHIP_VOICE, SWEEP_DIRECTION, SWEEP_PACE, SWEEP_STEP, WAVE_SHA
 use crate::dsp::steps::StepKernel;
 use crate::dsp::{OCTAVE, SEMITONES_AN_OCTAVE};
 use crate::pictures::{Picture, PictureInputs};
-use crate::synth::oscillators::chip::{nearest_clock, SweepDirection, DUTY, NOISE};
+use crate::synth::oscillators::chip::{duty_share, nearest_clock, SweepDirection, DUTY, NOISE};
 use crate::synth::oscillators::phases::{Paces, PhaseEdge, Phases};
 use crate::synth::oscillators::pictures::{drawn_pitch, sweep_picture};
 use crate::synth::oscillators::wave_tables::WaveTables;
@@ -42,7 +42,7 @@ pub(crate) fn compiled(settings: &PocketOscillators, rate: f64) -> CompiledOscil
     let channel = settings.get(&CHIP_VOICE);
     let cycle = |cycle: Vec<f64>| PocketVoice::Cycle(WaveTables::shared(cycle, rate));
     let voice = match channel {
-        ChipChannel::Pulse => cycle(tables::duty_cycle(settings.get(&DUTY).share())),
+        ChipChannel::Pulse => cycle(tables::duty_cycle(duty_share(settings.get(&DUTY)))),
         ChipChannel::Wave => cycle(tables::drawn_cycle(settings.get(&WAVE_SHAPE).word())),
         ChipChannel::Noise => PocketVoice::Noise {
             feedback: noise::feedback(settings.get(&NOISE)),

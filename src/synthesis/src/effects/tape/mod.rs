@@ -15,12 +15,14 @@ mod wear;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
-use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
+use llamatron_core::editing::kinds::listed_number::ListedNumberKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
+use llamatron_math::Rational;
+use llamatron_strings::{fill, named};
 
-pub(crate) use self::settings::{TapeEffect, TapeSpeed};
+pub(crate) use self::settings::TapeEffect;
 pub(crate) use self::side::TapeSample;
 pub(crate) use self::sound::*;
 use crate::effects::{mix, text as shared, CompiledEffect, EffectEntry};
@@ -34,13 +36,22 @@ const STARTING_ASPERITY: i64 = 25;
 pub(crate) static DRIVE: Setting<WholeKind> =
     declared::percent(constants::DRIVE, shared::MSG_DRIVE_LABEL, HALF)
         .short(shared::MSG_DRIVE_SHOWN);
-pub(crate) static SPEED: Setting<ChoiceKind<TapeSpeed>> = Setting::new(
+/// The speeds the tape may run at, in inches a second, slowest first, and the one it starts at.
+pub(crate) const SPEEDS: [Rational; 3] =
+    [Rational::from_lowest_terms(15, 2), Rational::whole(15), Rational::whole(30)];
+const STARTING_SPEED: Rational = Rational::whole(15);
+pub(crate) static SPEED: Setting<ListedNumberKind<Rational>> = Setting::new(
     constants::SPEED,
     shared::MSG_SPEED_LABEL,
-    ChoiceKind::named(text::MSG_SPEED_NAMES),
+    ListedNumberKind::shown_by(&SPEEDS, speed_shown),
 )
-.defaulting_to(TapeSpeed::Middle)
+.defaulting_to(STARTING_SPEED)
 .short(shared::MSG_SPEED_SHOWN);
+/// A speed as its picker shows it, in inches a second: "7.5 IPS".
+fn speed_shown(speed: Rational) -> String {
+    named(text::MSG_SPEED_SHOWN, &[(fill::NUMBER, speed.into())])
+}
+
 pub(crate) static BUMP: Setting<WholeKind> =
     declared::percent(constants::BUMP, text::MSG_BUMP_LABEL, HALF).short(text::MSG_BUMP_SHOWN);
 /// Whether a mono sound reaching the tape becomes stereo, its two tracks each with parts and noises of its own.

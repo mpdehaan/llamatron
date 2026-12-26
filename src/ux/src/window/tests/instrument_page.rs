@@ -13,6 +13,7 @@ use llamatron_document::Document;
 use llamatron_midi::drums::GmDrum;
 use llamatron_midi::NOTE_ON;
 use llamatron_model::commands::command::Command;
+use llamatron_model::fields::shown_numbers::shown_number;
 use llamatron_model::objects::instrument::previews::preview_key;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::pages::matrix_table::matrix_columns;
@@ -28,11 +29,13 @@ use llamatron_strings::labels::{
     MSG_FLUIDSYNTH_ENGINE, MSG_NAME_LABEL, MSG_OFF_ENGINE, MSG_OTHER_TRACK_ENGINE,
 };
 use llamatron_strings::messages::MSG_RESET_QUESTION;
+use llamatron_strings::shown::percent;
 use llamatron_strings::synths::{
     MSG_FILTER_TAB, MSG_MATRIX_TAB, MSG_MIDI_CC_CHOICE, MSG_OSCILLATORS_TAB, MSG_OUTPUT_TAB,
     MSG_PREVIEW_WORDS, MSG_PREVIEW_WORDS_LABEL,
 };
 use llamatron_strings::{fill, named};
+use llamatron_synthesis::synth::oscillators::growl;
 
 use crate::description::details::{UiFieldControl, UiFieldDescription, UiFieldTable};
 use crate::testing::constants::{
@@ -510,22 +513,14 @@ fn a_bracket_at_either_end_of_drones_voices_leaves_it_there_with_no_message() {
 }
 
 /// The oscillator type Growl, its toggle Duo, and each of its other fields with the value it starts at, as its
-/// Oscillators tab shows them.
+/// Oscillators tab shows them: its choices by name, its Detune in hundredths of a semitone, and its percentages.
 const GROWL_TYPE: &str = "Growl";
 const GROWL_DUO: &str = "Duo";
-const GROWL_STARTS: [(&str, &str); 11] = [
-    ("Wave 1", "Saw"),
-    ("Octave 1", "8'"),
-    ("Wave 2", "Saw"),
-    ("Octave 2", "8'"),
-    ("Detune", "+0.10 st"),
-    ("FM", "0%"),
-    ("Level 1", "70%"),
-    ("Level 2", "70%"),
-    ("Noise", "0%"),
-    ("Uneven", "30%"),
-    ("Drift", "15%"),
-];
+const GROWL_CHOICE_STARTS: [(&str, &str); 4] =
+    [("Wave 1", "Saw"), ("Octave 1", "8'"), ("Wave 2", "Saw"), ("Octave 2", "8'")];
+const GROWL_DETUNE: (&str, i64) = ("Detune", 10);
+const GROWL_PERCENT_STARTS: [(&str, i64); 6] =
+    [("FM", 0), ("Level 1", 70), ("Level 2", 70), ("Noise", 0), ("Uneven", 30), ("Drift", 15)];
 
 /// Growl chosen as an instrument's oscillator type shows its Oscillators tab with every field at its start.
 #[test]
@@ -533,17 +528,28 @@ fn growl_chosen_shows_its_oscillators_tab_at_its_defaults() {
     let mut reader = open_instrument_tab(MATRIX_TRACK, MSG_OSCILLATORS_TAB);
     assert!(reader.click(TYPE_FIELD, UiClickCount::Single), "the Oscillators tab shows its Type");
     assert!(reader.click_subwindow_row(GROWL_TYPE), "Type offers Growl");
-    for (label, starts) in GROWL_STARTS {
+    for (label, starts) in GROWL_CHOICE_STARTS {
         assert_eq!(reader.value(label), Some(starts), "{label}");
     }
+    let (detune, hundredths) = GROWL_DETUNE;
+    let detune_shown = shown_number(&growl::DETUNE.format(), hundredths);
+    assert_eq!(reader.value(detune), Some(detune_shown.as_str()), "{detune}");
+    assert_percents(&reader, &GROWL_PERCENT_STARTS, "Growl's");
     assert_eq!(reader.is_on(GROWL_DUO), Some(false), "Duo starts off");
 }
 
-/// The filter types Growl and Ladder, and the fields each starts at values of its own, as the Filter tab shows them.
-const GROWL_FILTER_STARTS: [(&str, &str); 3] =
-    [("Resonance", "50%"), ("Drive", "50%"), ("Uneven", "50%")];
+/// Each field shows its percentage, as the one formatter of percentages shows it.
+fn assert_percents(reader: &UiDescriptionReader, starts: &[(&str, i64)], owner: &str) {
+    for (label, starts) in starts {
+        assert_eq!(reader.value(label), Some(percent(*starts).as_str()), "{owner} {label}");
+    }
+}
+
+/// The filter types Growl and Ladder, and the fields each starts at values of its own, in percent, as the Filter tab
+/// shows them.
+const GROWL_FILTER_STARTS: [(&str, i64); 3] = [("Resonance", 50), ("Drive", 50), ("Uneven", 50)];
 const LADDER_TYPE: &str = "Ladder";
-const LADDER_STARTS: [(&str, &str); 2] = [("Resonance", "25%"), ("Drive", "0%")];
+const LADDER_STARTS: [(&str, i64); 2] = [("Resonance", 25), ("Drive", 0)];
 
 /// The Filter tab with a type chosen from Type's picker.
 fn filter_chosen(reader: &mut UiDescriptionReader, kind: &str) {
@@ -557,13 +563,9 @@ fn filter_chosen(reader: &mut UiDescriptionReader, kind: &str) {
 fn a_growl_filter_starts_at_half_resonance_drive_and_uneven_and_a_ladder_at_its_own() {
     let mut reader = open_instrument_tab(MATRIX_TRACK, MSG_FILTER_TAB);
     filter_chosen(&mut reader, GROWL_TYPE);
-    for (label, starts) in GROWL_FILTER_STARTS {
-        assert_eq!(reader.value(label), Some(starts), "Growl's {label}");
-    }
+    assert_percents(&reader, &GROWL_FILTER_STARTS, "Growl's");
     filter_chosen(&mut reader, LADDER_TYPE);
-    for (label, starts) in LADDER_STARTS {
-        assert_eq!(reader.value(label), Some(starts), "the Ladder's {label}");
-    }
+    assert_percents(&reader, &LADDER_STARTS, "the Ladder's");
 }
 
 /// A Growl filter at its starts, the set saved and opened again, shows the same Resonance, Drive and Uneven.
@@ -578,7 +580,5 @@ fn a_growl_filter_at_its_starts_reads_back_the_same_from_a_saved_set() {
         open_instrument_tab_of(UiDescriptionReader::of(opened), MATRIX_TRACK, MSG_FILTER_TAB);
     let kind = reader.value(TYPE_FIELD);
     assert!(kind.is_some_and(|kind| kind.starts_with(GROWL_TYPE)), "still a Growl: {kind:?}");
-    for (label, starts) in GROWL_FILTER_STARTS {
-        assert_eq!(reader.value(label), Some(starts), "Growl's {label}");
-    }
+    assert_percents(&reader, &GROWL_FILTER_STARTS, "Growl's");
 }

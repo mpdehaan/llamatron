@@ -63,10 +63,10 @@ const DRAWS_SET: &str =
 const COUNTING_DRAW: &str = "DD";
 const TO_THE_THIRD_COUNT: usize = 40;
 /// The bars the first scene fades in over, from silence.
-const FADE_BARS: &str = "8";
-const SILENCE: &str = "0";
+const FADE_BARS: i64 = 8;
+const SILENCE: i64 = 0;
 /// The tempo an edit sets, in quarter notes a minute, slower than the tests' song's.
-const SLOWER: &str = "100";
+const SLOWER: i64 = 100;
 /// The name of the scene an edit adds.
 const NEW_SCENE: &str = "new scene";
 /// The two controllers a value is told in, its coarse and its fine part.
@@ -98,8 +98,18 @@ fn a_fade_taken_away_while_it_sounds_leaves_the_track_at_full_gain() {
     let mut plain = playing_on_clock(|_| {});
     play_on(&mut plain, IN_THE_FIRST_BAR);
     let mut faded = playing_on_clock(|window| {
-        edit(window, &FIRST_SCENE, scene::FADE_IN.start.id(), FieldEdit::Type(SILENCE));
-        edit(window, &FIRST_SCENE, scene::FADE_IN.over.id(), FieldEdit::Type(FADE_BARS));
+        edit(
+            window,
+            &FIRST_SCENE,
+            scene::FADE_IN.start.id(),
+            FieldEdit::Type(&SILENCE.to_string()),
+        );
+        edit(
+            window,
+            &FIRST_SCENE,
+            scene::FADE_IN.over.id(),
+            FieldEdit::Type(&FADE_BARS.to_string()),
+        );
     });
     play_on(&mut faded, IN_THE_FIRST_BAR);
     assert_ne!(told(&faded, gain), told(&plain, gain), "the scene fades in");
@@ -115,7 +125,7 @@ fn a_fade_taken_away_while_it_sounds_leaves_the_track_at_full_gain() {
 fn a_tempo_changed_while_the_song_plays_is_told_to_its_sounds() {
     let tempo = [TEMPO_COARSE, TEMPO_FINE];
     let slow_down = |window: &mut UiWindow| {
-        edit(window, &SongRef, song::TEMPO.id(), FieldEdit::Type(SLOWER));
+        edit(window, &SongRef, song::TEMPO.id(), FieldEdit::Type(&SLOWER.to_string()));
     };
     let mut slow = playing_on_clock(slow_down);
     play_on(&mut slow, IN_THE_FIRST_BAR);

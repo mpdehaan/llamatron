@@ -42,8 +42,9 @@ use crate::objects::generators::{
     GeneratorSettingsContext, CHORDS_FROM, RESTART,
 };
 use crate::schema::validation::{
-    as_value_of, check_time_length, refused_unless, time_length, BarsOrLength, KnownNames,
+    as_value_of, check_time_length, refused_unless, time_length, KnownNames,
 };
+use crate::values::time_length::BarsOrLength;
 use crate::values::written_length::WrittenLength;
 
 /// The highest fret a capo or a hand position sits at.

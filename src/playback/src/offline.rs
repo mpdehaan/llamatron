@@ -59,7 +59,7 @@ const HOMEBREW_FLUIDSYNTHS: [&str; 2] =
 const SOUNDFONT: &str = "soundfonts/GeneralUser-GS.sf2";
 /// What turns FluidSynth off for a computer where it does not work.
 const DISABLED_VARIABLE: &str = "NO_FLUIDSYNTH";
-const SWITCHED_ON: &str = "1";
+const SWITCHED_ON: u8 = 1;
 /// The rate the song is rendered at.
 pub(crate) const SAMPLE_RATE: u32 = 44100;
 /// How long an export waits for a plugin to load before its tracks add no sound.
@@ -103,7 +103,8 @@ fn chosen_soundfont(given: Option<OsString>, home: Option<OsString>) -> PathBuf 
 
 /// Whether FluidSynth's library and its SoundFont are both installed and FluidSynth is not turned off.
 pub fn fluidsynth_installed() -> bool {
-    if std::env::var(DISABLED_VARIABLE).is_ok_and(|value| value == SWITCHED_ON) {
+    let switch = std::env::var(DISABLED_VARIABLE).ok().and_then(|value| value.parse::<u8>().ok());
+    if switch == Some(SWITCHED_ON) {
         return false;
     }
     fluidsynth_library().is_some() && soundfont_path().is_file()

@@ -398,12 +398,12 @@ mod tests {
     use llamatron_music_theory::constants::scales::ScaleTypeWords;
 
     use super::*;
-    use crate::file::constants::file_format::{Accidental, ChordSymbol};
+    use crate::file::constants::file_format::{Accidental, ChordSymbol, Tension};
 
     /// A quality, a tension, a scale, an inversion and three degrees the tests write.
     const QUALITY: &str = ChordSymbol::MINOR7;
-    const TENSION: &str = "9";
-    const OTHER_TENSION: &str = "11";
+    const TENSION: &str = Tension::NINTH;
+    const OTHER_TENSION: &str = Tension::ELEVENTH;
     const SCALE: &str = ScaleTypeWords::DORIAN;
     const INVERSION: i64 = 1;
     const SECOND: i64 = 2;

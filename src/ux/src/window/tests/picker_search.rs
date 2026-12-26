@@ -26,7 +26,7 @@ const TYPED_LETTERS: usize = 3;
 /// The most choices a list has that is not searched.
 const MOST_NOT_SEARCHED: usize = 9;
 /// The word the patterns a test adds are named from, which no other has, and their steps.
-const ADDED_PATTERN: &str = "7z";
+const ADDED_PATTERN: &str = "q-z";
 const ADDED_STEPS: i64 = 16;
 
 /// Type a text a key at a time.

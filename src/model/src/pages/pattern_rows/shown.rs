@@ -39,7 +39,7 @@ fn value_text(name: &str, held: Option<&Data>) -> String {
     match held {
         None if description.inherited => marks::MSG_INHERITED_CELL.to_string(),
         None if description.lowest.is_some() && !description.quiet => {
-            description.default.as_ref().map_or("0".to_string(), plain_text)
+            description.default.as_ref().map_or_else(|| 0.to_string(), plain_text)
         }
         None => marks::MSG_UNSET_MARK.to_string(),
         Some(held) => {

@@ -24,7 +24,7 @@ const SLOTS: [&str; 6] =
     [spec::OSCILLATORS, SoundWords::FILTER, spec::ENV1, spec::AMP, spec::LFOS, spec::EFFECTS];
 
 /// The list that a setting edited on a page of its own, such as an arpeggio, is tried at.
-const TRIED_LIST: [&str; 3] = ["0", "4", "7"];
+const TRIED_LIST: [i64; 3] = [0, 4, 7];
 
 /// A registered component, or a voice of a kit, which is no component of its own.
 pub struct TriedComponent {
@@ -127,7 +127,7 @@ fn starting_part(slot: &'static str, name: &'static str) -> Data {
 /// The values that a row's setting is tried at.
 fn values_of(row: &ResolvedRow) -> Vec<PlainValue> {
     if row.control == ControlKind::OwnEditor {
-        let chord = TRIED_LIST.map(str::to_string).to_vec();
+        let chord = TRIED_LIST.map(|place| place.to_string()).to_vec();
         return vec![PlainValue::Nothing, PlainValue::Names(chord)];
     }
     if let Some(choices) = &row.choices {

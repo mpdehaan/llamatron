@@ -7,7 +7,7 @@ use std::f64::consts::{PI, SQRT_2};
 
 use llamatron_core::editing::described::HasSettings;
 
-use super::settings::{ChorusAmount, Saws, UltrasawrusOscillators, Width};
+use super::settings::{ChorusAmount, UltrasawrusOscillators, Width};
 use super::stack::{
     even_cents, lanes, repeated_cents, stray, LaneState, Lanes, StereoWidth, LANES,
 };
@@ -23,9 +23,9 @@ use crate::synth::oscillators::{
     OscillatorSample, OscillatorState, MOST_STEP,
 };
 
+const SEVEN_SAWS: usize = 7;
 const NINE_SAWS: usize = 9;
 const SIXTEEN_SAWS: usize = 16;
-const THIRTY_TWO_SAWS: usize = 32;
 const SIXTY_FOUR_SAWS: usize = 64;
 /// The detuning of the outermost saws at Spread 5, in cents.
 const NINE_CENTS: f64 = 20.0;
@@ -175,23 +175,20 @@ pub(crate) fn compiled(settings: &UltrasawrusOscillators, rate: f64) -> Compiled
     CompiledOscillators::Ultrasawrus(Box::new(stack))
 }
 
-fn main_cents(saws: Saws) -> Vec<f64> {
-    match saws {
-        Saws::Seven => classic_cents(),
-        Saws::Nine => even_cents(NINE_SAWS, NINE_CENTS),
-        Saws::Sixteen => repeated_cents(SIXTEEN_SAWS, MANY_CENTS),
-        Saws::ThirtyTwo => repeated_cents(THIRTY_TWO_SAWS, MANY_CENTS),
-        Saws::SixtyFour => repeated_cents(SIXTY_FOUR_SAWS, MANY_CENTS),
+fn main_cents(saws: i64) -> Vec<f64> {
+    let count = usize::try_from(saws).unwrap_or(SIXTY_FOUR_SAWS);
+    match count {
+        SEVEN_SAWS => classic_cents(),
+        NINE_SAWS => even_cents(NINE_SAWS, NINE_CENTS),
+        _ => repeated_cents(count, MANY_CENTS),
     }
 }
 
 /// The outermost detuning of a main stack whose sets of eight stray from one another, in cents; seven and nine saws
 /// are one set and stray not at all.
-fn main_stray(saws: Saws) -> Option<f64> {
-    match saws {
-        Saws::Seven | Saws::Nine => None,
-        Saws::Sixteen | Saws::ThirtyTwo | Saws::SixtyFour => Some(MANY_CENTS),
-    }
+fn main_stray(saws: i64) -> Option<f64> {
+    let count = usize::try_from(saws).unwrap_or(SIXTY_FOUR_SAWS);
+    (count >= SIXTEEN_SAWS).then_some(MANY_CENTS)
 }
 
 impl Ultrasawrus {
@@ -415,7 +412,7 @@ mod tests {
         let (pitch, hertz, top_hertz) = (93.0, 1760, 12_000);
         let sound = played(
             &[
-                (spec::SAWS, spec::SEVEN.into()),
+                (spec::SAWS, Data::whole(super::super::SAW_COUNTS[0])),
                 (spec::SPREAD, Data::whole(0)),
                 (spec::STEREO_WIDTH, spec::MONO.into()),
                 (spec::DRIVE, Data::whole(FULL_PERCENT)),
@@ -430,8 +427,8 @@ mod tests {
     #[test]
     fn its_loudness_stays_level_however_many_saws_and_layers() {
         let mut levels = Vec::new();
-        for choice in [spec::SEVEN, spec::NINE, spec::SIXTEEN, spec::SIXTY_FOUR] {
-            let sound = played(&[(spec::SAWS, choice.into())], MIDDLE_PITCH);
+        for saws in super::super::SAW_COUNTS {
+            let sound = played(&[(spec::SAWS, Data::whole(saws))], MIDDLE_PITCH);
             levels.push(decibels(rms(&sound.left)));
         }
         for layer in [spec::OCTAVE_UP, spec::OCTAVE_DOWN, spec::SUB] {

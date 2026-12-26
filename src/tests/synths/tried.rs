@@ -1,14 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The sound each type of a voice's part is tried in, the settings of it tried, the company each sounds in, and the
-//! sound with one of them moved to a value, as the Instrument page stores it; and each effect's settings likewise, in
-//! the companies its settings of choices give it.
+//! The sound each type of a voice's part is tried in, the settings of it tried, the settings each needs to be heard,
+//! and the sound with one of them moved to a value, as the Instrument page stores it; and each effect's settings
+//! likewise, in the effect's block in each combination of its choices.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::edited::{RowIndex, SavedObjectAccess, VisibleRow};
 use llamatron_core::editing::plain::PlainValue;
-use llamatron_model::file::constants::yaml_words;
 use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_synthesis::constants::file_format::SoundWords;
@@ -26,9 +25,22 @@ use llamatron_tests::sounds::{list, modded_only, moved, shown_rows};
 use crate::synths::testing::{instrument, route, sound, text, typed, whole, with_sound};
 
 /// Drone's Tangle, up so that its oscillators bend each other, where Lean sets which is bent harder.
-const DRONE_TANGLE: &str = "80";
+const DRONE_TANGLE: i128 = 80;
 /// Drone's Voices past its first pair, where Tuning places the further pairs and Spread sets them about their pitches.
-const DRONE_SWARM_VOICES: &str = "4";
+const DRONE_SWARM_VOICES: i128 = 4;
+/// A chip's sweep and level paces that move, and the level a falling level starts at.
+const TRIED_SWEEP_PACE: i128 = 3;
+const TRIED_LEVEL_PACE: i128 = 3;
+const TRIED_START_LEVEL: i128 = 8;
+/// An attack long enough to curve, in milliseconds, and a sustain that holds into the release, in percent.
+const CURVED_ATTACK_MS: i128 = 200;
+const HELD_SUSTAIN_PERCENT: i128 = 80;
+/// The acid gate's accent threshold above every note's velocity, and its amp's decay, in milliseconds.
+const UNACCENTED_THRESHOLD: i128 = 127;
+const ACID_AMP_DECAY_MS: i128 = 300;
+/// The diode filter's FM, and Asheville's feedback, in percent.
+const DIODE_FILTER_FM_PERCENT: i128 = 80;
+const ASHEVILLE_FEEDBACK_PERCENT: i128 = 80;
 
 /// The sound each part is tried in, where the part does not replace it: a saw through a Ladder at a cutoff Env2
 /// moves, each envelope an ADSR held long enough to hear, and Env3 bending the pitch a little.
@@ -152,77 +164,88 @@ fn a_resonant_ladder() -> Data {
     ])
 }
 
-/// The settings a setting only sounds in company of, written first: the second oscillator Interval sets the pitch of,
-/// the voice of the chip a shape or a noise belongs to, a sweep or a level that moves, an attack long enough to curve, a
+/// The settings a setting needs to be heard, written first: the second oscillator Interval sets the pitch of, the
+/// voice of the chip a shape or a noise belongs to, a sweep or a level that moves, an attack long enough to curve, a
 /// sustain that holds into the release, a note soft enough not to accent, the gate's Lowpass mode or its ping, the
-/// Organ's percussion switched on, Asheville's sub for its Sub level, Drone's Tangle for its Lean
-/// and its further voices for its Tuning and Spread, Growl's triangle, the one wave Uneven bends, Speech's Toy chosen for its own settings,
-/// and the Guitar's Bass mode for its own settings, Fretless switched on for Mwah.
-fn company(part_type: &str, setting: &str) -> &'static [(&'static str, &'static str)] {
+/// Organ's percussion switched on, Asheville's sub for its Sub level, Drone's Tangle for its Lean and its further
+/// voices for its Tuning and Spread, Growl's triangle, the one wave Uneven bends, Speech's Toy chosen for its own
+/// settings, and the Guitar's Bass mode for its own settings, Fretless switched on for Mwah.
+fn settings_needed(part_type: &str, setting: &str) -> Vec<(&'static str, Data)> {
     match (part_type, setting) {
-        (spec::SID, spec::INTERVAL) => &[(spec::RING_ON, yaml_words::TRUE)],
-        (spec::POCKET, spec::WAVE_SHAPE) => &[(spec::CHIP_VOICE, spec::WAVE)],
-        (spec::POCKET, spec::NOISE) => &[(spec::CHIP_VOICE, spec::NOISE)],
+        (spec::SID, spec::INTERVAL) => vec![(spec::RING_ON, switched_on())],
+        (spec::POCKET, spec::WAVE_SHAPE) => vec![(spec::CHIP_VOICE, text(spec::WAVE))],
+        (spec::POCKET, spec::NOISE) => vec![(spec::CHIP_VOICE, text(spec::NOISE))],
         (spec::POCKET, spec::SWEEP_STEP) | (spec::POCKET, spec::SWEEP_DIRECTION) => {
-            &[(spec::SWEEP_PACE, "3")]
+            vec![(spec::SWEEP_PACE, whole(TRIED_SWEEP_PACE))]
         }
-        (spec::POWER_CART, spec::NOISE) => &[(spec::CHIP_VOICE, spec::NOISE)],
-        (spec::POWER_CART, spec::SWEEP_STEP | spec::SWEEP_DIRECTION) => &[(spec::SWEEP_PACE, "3")],
-        (spec::POWER_CART, spec::CHANNEL) => {
-            &[(spec::SWEEP_PACE, "3"), (spec::SWEEP_DIRECTION, file_format::ChipDirection::UP)]
+        (spec::POWER_CART, spec::NOISE) => vec![(spec::CHIP_VOICE, text(spec::NOISE))],
+        (spec::POWER_CART, spec::SWEEP_STEP | spec::SWEEP_DIRECTION) => {
+            vec![(spec::SWEEP_PACE, whole(TRIED_SWEEP_PACE))]
         }
-        (spec::CHIP_FALL, spec::LOOP) => &[(spec::LEVEL_PACE, "1")],
-        (spec::CHIP_STEPS, spec::LEVEL_DIRECTION) => {
-            &[(spec::START_LEVEL, "8"), (spec::LEVEL_PACE, "3")]
-        }
+        (spec::POWER_CART, spec::CHANNEL) => vec![
+            (spec::SWEEP_PACE, whole(TRIED_SWEEP_PACE)),
+            (spec::SWEEP_DIRECTION, text(file_format::ChipDirection::UP)),
+        ],
+        (spec::CHIP_FALL, spec::LOOP) => vec![(spec::LEVEL_PACE, whole(1))],
+        (spec::CHIP_STEPS, spec::LEVEL_DIRECTION) => vec![
+            (spec::START_LEVEL, whole(TRIED_START_LEVEL)),
+            (spec::LEVEL_PACE, whole(TRIED_LEVEL_PACE)),
+        ],
         (spec::ADSR, spec::ATTACK_CURVE)
         | (spec::AD, spec::ATTACK_CURVE)
-        | (spec::AR, spec::ATTACK_CURVE) => &[(spec::ATTACK, "200")],
-        (spec::ADSR, spec::RELEASE) => &[(spec::SUSTAIN, "80")],
-        (spec::ACID_GATE, spec::SOFT_ATTACK) => {
-            &[(part_values::CIRCUIT, part_values::MODDED), (spec::ACCENT_THRESHOLD, "127")]
+        | (spec::AR, spec::ATTACK_CURVE) => vec![(spec::ATTACK, whole(CURVED_ATTACK_MS))],
+        (spec::ADSR, spec::RELEASE) => vec![(spec::SUSTAIN, whole(HELD_SUSTAIN_PERCENT))],
+        (spec::ACID_GATE, spec::SOFT_ATTACK) => vec![
+            (part_values::CIRCUIT, text(part_values::MODDED)),
+            (spec::ACCENT_THRESHOLD, whole(UNACCENTED_THRESHOLD)),
+        ],
+        (spec::ACID_GATE, part_values::CIRCUIT) => {
+            vec![(spec::AMP_DECAY, whole(ACID_AMP_DECAY_MS))]
         }
-        (spec::ACID_GATE, part_values::CIRCUIT) => &[(spec::AMP_DECAY, "300")],
-        (spec::DIODE, part_values::CIRCUIT) => &[(spec::FILTER_FM, "80")],
+        (spec::DIODE, part_values::CIRCUIT) => {
+            vec![(spec::FILTER_FM, whole(DIODE_FILTER_FM_PERCENT))]
+        }
         (spec::ASHEVILLE, spec::OSC1_SHAPE)
         | (spec::ASHEVILLE, spec::OSC2_SHAPE)
-        | (spec::ASHEVILLE, spec::OSC3_SHAPE) => &[(spec::MODEL, spec::CONTINUOUS)],
-        (spec::ASHEVILLE, spec::FEEDBACK) => &[(spec::FEEDBACK_ON, yaml_words::TRUE)],
-        (spec::ASHEVILLE, spec::OSC1_RATE) => &[(spec::OSC1_SPEED, spec::MEDIUM)],
-        (spec::ASHEVILLE, spec::OSC2_RATE) => &[(spec::OSC2_SPEED, spec::MEDIUM)],
-        (spec::ASHEVILLE, spec::OSC3_RATE) => &[(spec::OSC3_SPEED, spec::MEDIUM)],
-        (spec::ASHEVILLE, spec::FEEDBACK_ON) => &[(spec::FEEDBACK, "80")],
-        (spec::ASHEVILLE, spec::OSC1_SUB_LEVEL) => &[(spec::OSC1_SUB, "1")],
-        (spec::ASHEVILLE, spec::OSC2_SUB_LEVEL) => &[(spec::OSC2_SUB, "1")],
-        (spec::ASHEVILLE, spec::OSC3_SUB_LEVEL) => &[(spec::OSC3_SUB, "1")],
-        (organ::NAME, organ::HARMONIC | organ::DECAY | organ::VOLUME) => {
-            &[(organ::PERCUSSION, organ::ON)]
+        | (spec::ASHEVILLE, spec::OSC3_SHAPE) => vec![(spec::MODEL, text(spec::CONTINUOUS))],
+        (spec::ASHEVILLE, spec::FEEDBACK) => vec![(spec::FEEDBACK_ON, switched_on())],
+        (spec::ASHEVILLE, spec::OSC1_RATE) => vec![(spec::OSC1_SPEED, text(spec::MEDIUM))],
+        (spec::ASHEVILLE, spec::OSC2_RATE) => vec![(spec::OSC2_SPEED, text(spec::MEDIUM))],
+        (spec::ASHEVILLE, spec::OSC3_RATE) => vec![(spec::OSC3_SPEED, text(spec::MEDIUM))],
+        (spec::ASHEVILLE, spec::FEEDBACK_ON) => {
+            vec![(spec::FEEDBACK, whole(ASHEVILLE_FEEDBACK_PERCENT))]
         }
-        (drone::NAME, drone::LEAN) => &[(drone::TANGLE, DRONE_TANGLE)],
-        (drone::NAME, drone::TUNING | drone::SPREAD) => &[(drone::VOICES, DRONE_SWARM_VOICES)],
-        (growl::NAME, growl::UNEVEN) => &[(growl::OSC1_WAVE, growl::TRIANGLE)],
-        (spec::SPEECH, spec::BUZZ | spec::SPEECH_GRAIN | spec::CLOCK) => &[(spec::MODE, spec::TOY)],
+        (spec::ASHEVILLE, spec::OSC1_SUB_LEVEL) => vec![(spec::OSC1_SUB, whole(1))],
+        (spec::ASHEVILLE, spec::OSC2_SUB_LEVEL) => vec![(spec::OSC2_SUB, whole(1))],
+        (spec::ASHEVILLE, spec::OSC3_SUB_LEVEL) => vec![(spec::OSC3_SUB, whole(1))],
+        (organ::NAME, organ::HARMONIC | organ::DECAY | organ::VOLUME) => {
+            vec![(organ::PERCUSSION, text(organ::ON))]
+        }
+        (drone::NAME, drone::LEAN) => vec![(drone::TANGLE, whole(DRONE_TANGLE))],
+        (drone::NAME, drone::TUNING | drone::SPREAD) => {
+            vec![(drone::VOICES, whole(DRONE_SWARM_VOICES))]
+        }
+        (growl::NAME, growl::UNEVEN) => vec![(growl::OSC1_WAVE, text(growl::TRIANGLE))],
+        (spec::SPEECH, spec::BUZZ | spec::SPEECH_GRAIN | spec::CLOCK) => {
+            vec![(spec::MODE, text(spec::TOY))]
+        }
         (
             guitar::NAME,
             guitar::BASS_PLAYED_WITH
             | guitar::BASS_STRINGS
             | guitar::FRETLESS
             | guitar::BASS_TUNING,
-        ) => &[(spec::MODE, guitar::BASS)],
+        ) => vec![(spec::MODE, text(guitar::BASS))],
         (guitar::NAME, guitar::MWAH) => {
-            &[(spec::MODE, guitar::BASS), (guitar::FRETLESS, yaml_words::TRUE)]
+            vec![(spec::MODE, text(guitar::BASS)), (guitar::FRETLESS, switched_on())]
         }
-        _ => &[],
+        _ => Vec::new(),
     }
 }
 
-/// A value as the trial writes it: a switch, a whole number where it reads as one, else text.
-fn written(value: &str) -> Data {
-    match value {
-        yaml_words::TRUE => Data::Bool(true),
-        yaml_words::FALSE => Data::Bool(false),
-        _ => value.parse::<i128>().map_or_else(|_| Data::text(value), Data::Whole),
-    }
+/// A setting switched on.
+fn switched_on() -> Data {
+    Data::Bool(true)
 }
 
 /// The settings of a type tried: each its object writes, but a list it holds, and each a row of its page shows in the
@@ -245,8 +268,8 @@ fn tried_settings(part: &str, part_type: &str) -> Vec<&'static str> {
     tried
 }
 
-/// A setting of one type of part as it is tried: the instrument in the company it sounds in, its part's data, the row
-/// its page shows for it and the part's object, which stores a value through the row.
+/// A setting of one type of part as it is tried: the instrument with the settings the setting needs to be heard, its
+/// part's data, the row its page shows for it and the part's object, which stores a value through the row.
 pub(crate) struct TriedRow {
     pub(crate) base: Instrument,
     part: &'static str,
@@ -256,8 +279,8 @@ pub(crate) struct TriedRow {
 }
 
 impl TriedRow {
-    /// A setting of a type of part, named by its part, type and setting, in the company it sounds in; an error naming
-    /// it where its page shows no row for it there, and None for a type no object edits.
+    /// A setting of a type of part, named by its part, type and setting, with the settings it needs to be heard; an
+    /// error naming it where its page shows no row for it there, and None for a type no object edits.
     pub(crate) fn of(
         part: &'static str,
         part_type: &str,
@@ -266,9 +289,9 @@ impl TriedRow {
         let editor = editor(part, part_type)?;
         let mut base = instrument(tried_in(part, part_type));
         let modded = modded_only(&editor, part_type, setting)
-            .then_some((part_values::CIRCUIT, part_values::MODDED));
-        for (name, value) in company(part_type, setting).iter().chain(&modded) {
-            base = with_sound(&base, &Sound::of(&base).with_part_value(part, name, written(value)));
+            .then(|| (part_values::CIRCUIT, text(part_values::MODDED)));
+        for (name, value) in settings_needed(part_type, setting).into_iter().chain(modded) {
+            base = with_sound(&base, &Sound::of(&base).with_part_value(part, name, value));
         }
         let held = Sound::of(&base).part(part);
         let rows = shown_rows(&editor, &held);
@@ -295,9 +318,9 @@ impl TriedRow {
 /// An effect's Mix at its fullest.
 pub(crate) const FULL_MIX: i128 = 100;
 
-/// An effect's block at a Mix in every company it is tried in: at its defaults, and at each choice of each of its
-/// settings of choices, as the page stores it (an analog delay's start in the Analog mode).
-pub(crate) fn companies(effect: &str, mix: i128) -> Vec<Data> {
+/// An effect's block at a Mix in each combination of its choices it is tried in: at its defaults, and at each choice of
+/// each of its settings of choices, as the page stores it (an analog delay's start in the Analog mode).
+pub(crate) fn effect_variants(effect: &str, mix: i128) -> Vec<Data> {
     let plain = sound(&[(spec::EFFECT, text(effect)), (spec::MIX, whole(mix))]);
     let Some(editor) = editor(spec::EFFECTS, effect) else {
         return vec![plain];
@@ -323,22 +346,22 @@ pub(crate) fn stored(
     Some(moved)
 }
 
-/// A setting of an effect as it is tried: the effect's object, its block at full Mix in the first company the setting
-/// shows in, and the setting's row there.
+/// A setting of an effect as it is tried: the effect's object, its block at full Mix in the first combination of its
+/// choices the setting shows in, and the setting's row there.
 pub(crate) struct EffectRow {
     pub(crate) editor: SavedObjectAccess,
     pub(crate) block: Data,
     pub(crate) row: VisibleRow,
 }
 
-/// Every setting an effect's page shows, each once, in the first of its companies it shows in; none for an effect no
-/// object edits.
+/// Every setting an effect's page shows, each once, in the first combination of the effect's choices it shows in; none
+/// for an effect no object edits.
 pub(crate) fn effect_rows(effect: &str) -> Vec<EffectRow> {
     let Some(editor) = editor(spec::EFFECTS, effect) else {
         return Vec::new();
     };
     let mut rows: Vec<EffectRow> = Vec::new();
-    for block in companies(effect, FULL_MIX) {
+    for block in effect_variants(effect, FULL_MIX) {
         for row in shown_rows(&editor, &block) {
             let Some(setting) = row.facts.setting else {
                 continue;

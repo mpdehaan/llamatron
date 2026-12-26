@@ -19,7 +19,7 @@ use llamatron_drawing::drawn::{DotArea, Primitive, Role};
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::addresses::addressed::AddressedObject as _;
 use llamatron_model::addresses::ClipRef;
-use llamatron_model::file::constants::file_format::PatternRowWords;
+use llamatron_model::file::constants::file_format::{ChordSymbol, PatternRowWords};
 use llamatron_model::objects::clip;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::pattern_groups::BlankPattern;
@@ -143,7 +143,7 @@ fn write_triads(pattern: &mut Pattern, triads: &[(usize, i64)]) -> Result<(), Re
 }
 
 /// The chord of three notes of the scale on a step's degree.
-const DIATONIC_TRIAD: &str = "3";
+const DIATONIC_TRIAD: &str = ChordSymbol::SCALE_TRIAD;
 
 /// The tests' set, its chords' track in the chorus playing its pattern's notes as they are written, two chords a bar.
 fn window_of_written_chords() -> UiWindow {
