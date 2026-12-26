@@ -14,7 +14,7 @@ use std::{fs, thread};
 use super::plan::Plan;
 use crate::constants::shell_command::{SCRATCH, SHELL};
 use crate::constants::test_plan::{
-    FILES_NOT_COMMITTED, LIST_WORKTREES, LOCK, MOVE_FORWARD, OWNER, REBASE, SEND_SIGNAL,
+    FILES_NOT_COMMITTED, LIST_PROCESSES, LIST_WORKTREES, LOCK, MOVE_FORWARD, OWNER, REBASE,
     TAKING_OVER,
 };
 use crate::constants::worktrees::{BRANCHES, MAIN_BRANCH};
@@ -166,7 +166,7 @@ fn has_taken(lock: &Path, own_name: &str) -> Result<bool, String> {
 fn killed_owner(lock: &Path) -> Option<String> {
     let owner = fs::read_to_string(lock.join(OWNER)).ok()?;
     let process = owner.split_whitespace().last()?;
-    let is_running = output_of(Command::new(SEND_SIGNAL).args(["-0", process])).is_ok();
+    let is_running = output_of(Command::new(LIST_PROCESSES).args(["-p", process])).is_ok();
     (!is_running).then(|| owner.trim().to_string())
 }
 

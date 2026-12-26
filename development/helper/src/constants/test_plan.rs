@@ -84,7 +84,7 @@ pub(crate) const SECONDS_FILE: &str = "seconds";
 pub(crate) const MAKE: &str = "make";
 pub(crate) const RUST_COMPILER: &str = "rustc";
 pub(crate) const DATE: &str = "date";
-pub(crate) const SEND_SIGNAL: &str = "kill";
+pub(crate) const LIST_PROCESSES: &str = "ps";
 
 /// The words of git's commands.
 pub(crate) const DIFF: &str = "diff";

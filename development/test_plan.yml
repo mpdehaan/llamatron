@@ -365,12 +365,6 @@ tests_sharing_threads:
 tests_run_by_hand:
   llamatron-ux:
     "description::tests::write_page_types": writes the page's generated types and measures
-    "window::tests::plugin_effects::a_built_in_track_through_the_installed_surge_xt_effects_is_heard_on_listen_and_as_the_song_plays": loads a plugin installed on this computer
-    "window::tests::plugin_tracks::the_installed_surge_xt_picked_on_the_plugin_field_loads_and_open_is_ready": loads a plugin installed on this computer
-  llamatron-plugin-host:
-    "the_installed_surge_xt_loads_as_a_synth_and_plays_a_note": loads a plugin installed on this computer
-    "the_installed_surge_xt_effects_is_answered_as_an_effect_and_loads_as_one": loads a plugin installed on this computer
-    "a_sound_played_through_the_installed_surge_xt_effects_is_heard": loads a plugin installed on this computer
   llamatron-ux-tauri:
     "details::a_key_pressed_while_the_page_slides_in_acts_at_once": opens the real window, whose frames it times (test_window)
     "menus::the_systems_cut_and_paste_act_on_the_filter_boxs_text": opens the real window and replaces the clipboard's text (test_window)
