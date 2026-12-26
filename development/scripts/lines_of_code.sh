@@ -8,15 +8,7 @@
 cd "$(dirname "$0")/../.." || exit 1
 PATH="$HOME/.cargo/bin:$PATH"
 
-# Asks a yes or no question, and answers no when nobody is at the keyboard to say.
-asked_yes() {
-    answer=''
-    if [ -t 0 ]; then
-        printf '%s [y/N] ' "$1"
-        read -r answer || answer=''
-    fi
-    [ "$answer" = 'y' ] || [ "$answer" = 'Y' ]
-}
+. development/scripts/asked_yes.sh
 
 if ! command -v tokei >/dev/null 2>&1; then
     if ! asked_yes 'tokei counts the lines and is not installed. Install it now with cargo install tokei?'; then

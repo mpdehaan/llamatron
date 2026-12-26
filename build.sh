@@ -7,7 +7,8 @@
 
 # Build llamatron, which ./llamatron.sh runs:
 #
-#     sh build.sh
+#     sh build.sh          # asks before installing anything
+#     sh build.sh --yes    # the yes given at once, as setup.sh gives it: installs what is missing
 #
 # It checks what building needs, Apple's command line tools on a Mac, ALSA's headers on Linux, and Rust, and offers to
 # install what is missing, installing nothing unless you say yes; then it builds llamatron's window, its backend within
@@ -16,33 +17,16 @@
 
 set -eu
 cd "$(dirname "$0")"
+. development/scripts/asked_yes.sh
+read_yes_flag "$@"
 
 RUSTUP_URL='https://sh.rustup.rs'
-
-# Asks a yes or no question, and answers no when nobody is at the keyboard to say.
-asked_yes() {
-    answer=''
-    if [ -t 0 ]; then
-        printf '%s [y/N] ' "$1"
-        read -r answer || answer=''
-    fi
-    [ "$answer" = 'y' ] || [ "$answer" = 'Y' ]
-}
 
 if [ -x "$HOME/.cargo/bin/cargo" ]; then
     PATH="$HOME/.cargo/bin:$PATH"
 fi
 
-if [ "$(uname -s)" = 'Darwin' ] && ! xcode-select -p >/dev/null 2>&1; then
-    echo "Building needs Apple's command line tools (a compiler and linker), which aren't installed."
-    if asked_yes "Install them now? A window from Apple asks you to confirm."; then
-        xcode-select --install || true
-        echo "When Apple's installer has finished, run this script again."
-    else
-        echo "Nothing was installed, and nothing was built."
-    fi
-    exit 1
-fi
+sh development/scripts/check_apple_tools.sh "$@"
 
 if [ "$(uname -s)" = 'Linux' ] && ! pkg-config --exists alsa 2>/dev/null; then
     echo "Building needs the ALSA sound library's headers and pkg-config, which weren't found."

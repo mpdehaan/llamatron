@@ -15,6 +15,8 @@
 
 set -eu
 cd "$(dirname "$0")/../.."
+. development/scripts/asked_yes.sh
+read_yes_flag "$@"
 
 # The tools, by crate.
 DENY='cargo-deny'
@@ -24,31 +26,6 @@ NEXTEST='cargo-nextest'
 if [ -x "$HOME/.cargo/bin/cargo" ]; then
     PATH="$HOME/.cargo/bin:$PATH"
 fi
-
-# The flag that gives the yes on the command line, so that nothing is asked.
-YES_FLAG='--yes'
-answer_given='no'
-for argument in "$@"; do
-    if [ "$argument" = "$YES_FLAG" ]; then
-        answer_given='yes'
-    else
-        echo "unknown option $argument; the one option is $YES_FLAG"
-        exit 1
-    fi
-done
-
-# Asks a yes or no question, and answers no when nobody is at the keyboard to say, unless the yes was given at once.
-asked_yes() {
-    if [ "$answer_given" = 'yes' ]; then
-        return 0
-    fi
-    answer=''
-    if [ -t 0 ]; then
-        printf '%s [y/N] ' "$1"
-        read -r answer || answer=''
-    fi
-    [ "$answer" = 'y' ] || [ "$answer" = 'Y' ]
-}
 
 git config blame.ignoreRevsFile .git-blame-ignore-revs
 

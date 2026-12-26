@@ -15,9 +15,10 @@ synths need nothing else.
 ## Requirements
 
 - git
-- Rust, which the setup offers to install
+- Rust, which the setup installs
 - Node.js, whose `npm` installs the packages the application's screen is
-  built from
+  built from, and which the setup installs with
+  [Homebrew](https://brew.sh)
 
 ## Installation
 
@@ -29,9 +30,11 @@ cd llamatron
 sh setup.sh
 ```
 
-The script checks for `make`, Rust and the screen's packages, and offers to
-install whichever is missing. It installs nothing without a yes. It then
-builds llamatron. See
+The script checks for Apple's command line tools on a Mac, `make`, Node.js,
+Rust and the screen's packages, and installs whichever is missing, asking
+nothing. Apple's own installer opens a window that asks you to confirm. When it
+has finished, run `sh setup.sh` again. The script then builds llamatron, and
+installs the tools that check a change to llamatron's code. See
 [Building llamatron](BUILDING_THE_BACKEND.md) if the build stops with a
 message.
 

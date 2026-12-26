@@ -7,8 +7,8 @@ options go in `OPTIONS=`, in any order, and a set in `SET=`.
 
 ### `setup.sh`
 
-Installs what llamatron needs and builds it, asking before each install. Run it
-once after cloning ([Installing](INSTALLING.md)).
+Installs what llamatron needs and builds it, asking nothing. Run it once after
+cloning ([Installing](INSTALLING.md)).
 
 ```
 sh setup.sh
@@ -112,8 +112,8 @@ make demos-live
 ### `make fetch-corpus`
 
 Downloads public domain scores and tunes into `output/corpus/`, asking before
-each category of collections. It needs `jq`, which `sh setup.sh` offers to
-install. [Credits](CREDITS.md) lists the collections.
+each category of collections. It needs `jq`, which `sh setup.sh` installs.
+[Credits](CREDITS.md) lists the collections.
 
 ```
 make fetch-corpus

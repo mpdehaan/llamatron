@@ -19,7 +19,7 @@
 #
 #     sh development/scripts/prune_builds.sh [--dry-run]
 #
-# It needs jq, which sh setup.sh offers to install.
+# It needs jq, which sh setup.sh installs.
 
 set -eu
 # Run from the top folder, the one above this script's folder's, wherever it is started from.
@@ -31,7 +31,7 @@ if [ "${1:-}" = '--dry-run' ]; then
     DRY_RUN='yes'
 fi
 if ! command -v jq >/dev/null 2>&1; then
-    echo 'prune: needs jq; run sh setup.sh, which offers to install it' >&2
+    echo 'prune: needs jq; run sh setup.sh, which installs it' >&2
     exit 1
 fi
 TAB="$(printf '\t')"

@@ -29,15 +29,15 @@ While working on an area, run only its tests, and the check once before committi
 ## The Top Folder
 
 ```
-sh setup.sh                    # once: make and jq offered through Homebrew where missing, then sh build.sh, then the commit check's tools offered
+sh setup.sh                    # once, asking nothing: Apple's command line tools checked (development/scripts/check_apple_tools.sh, which build.sh runs too), make, jq and Node.js installed through Homebrew where missing, then sh build.sh --yes, then the commit check's tools installed
 make                           # the Makefile's targets, those of playing llamatron, each with what it does
 make -f Makefile.dev           # every target, Makefile.dev's development targets with the Makefile's
-sh build.sh                    # llamatron's window, its backend within it, built into src/target/release/llamatron by
+sh build.sh [--yes]            # llamatron's window, its backend within it, built into src/target/release/llamatron by
                                #   development/scripts/build_window.sh (the page's type check and build, then llamatron-plugin-host, which runs each
                                #   plugin in a process of its own, beside it, then the program, failing where either is missing), the full optimized build,
                                #   its debug information in src/target/release/llamatron.dSYM beside the program, which is stripped of it,
                                #   with llamatron-helper, the development tool, whose subcommands that run the program refuse to when it is older than the code;
-                               #   it checks what building needs first (Apple's command line tools, ALSA's headers, Rust), offering to install it
+                               #   it checks what building needs first (Apple's command line tools, ALSA's headers, Rust), offering to install it, or with --yes installing it unasked
 ./llamatron.sh [SET]           # llamatron's window on a set, or a new set, playing to the computer's default output; never builds
 ./llamatron.sh --stress-table  # the window on the speed harness's table of 1,300 cells, every one of which changes on any key
 make build-app                 # development/scripts/build_window.sh --app: the window packaged as a Mac app by Tauri's command-line tool,
@@ -97,6 +97,8 @@ development/scripts/checked_files.sh                      # the folders and file
 development/scripts/check_repository.sh                   # the commit check's first step: every file's license header, the scripts' first
                                                  #   line and names, no dot folder but .claude/, no program crate naming a tool's,
                                                  #   every path the documents name, every chapter in the guide, every user script described
+development/scripts/asked_yes.sh                          # read with a dot by the scripts that install something: asks a yes or no question, or takes the yes from their --yes
+development/scripts/check_apple_tools.sh [--yes]      # whether a Mac's Apple command line tools have the frameworks llamatron links, offering to start Apple's installer where they are missing; setup.sh and build.sh run it first
 development/scripts/install_check_tools.sh [--yes]    # offers to install the check's own tools, each on a yes: cargo-deny and cargo-machete; --yes installs them unasked
 src/target/release/llamatron-helper check-named-values [--everything | FILE ...]   # the Rust lines a change adds, or every line or file's, that type a number or a name in place, or pass a call a sentence or a format's name, or define a constant only renaming another without a comment giving its own meaning, from each file's syntax tree; the commit check runs it over every line
 src/target/release/llamatron-helper check-import-groups [FILE ...]             # each module's use lines in three blocks, std's, other crates' and this crate's, each module's names on one use line, and no name taken through a parent module that only imports it; a crate's prelude holding only names more than a quarter of its files use, none imported by its own path; from each file's syntax tree; the commit check runs it

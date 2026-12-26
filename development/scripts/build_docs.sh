@@ -35,15 +35,7 @@ fi
 PATH="$BREW_PREFIX/bin:$PATH"
 export PATH
 
-# Asks a yes or no question, and answers no when nobody is at the keyboard to say.
-asked_yes() {
-    answer=''
-    if [ -t 0 ]; then
-        printf '%s [y/N] ' "$1"
-        read -r answer || answer=''
-    fi
-    [ "$answer" = 'y' ] || [ "$answer" = 'Y' ]
-}
+. development/scripts/asked_yes.sh
 
 node_major() {
     "$BREW_PREFIX/bin/node" -v 2>/dev/null | sed 's/^v\([0-9]*\).*/\1/'
