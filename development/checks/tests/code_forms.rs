@@ -2,7 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The check of the forms the code never writes reports exactly the lines of its sample that define a macro, name a
-//! function get_ or write unsafe, and passes the unsafe of a file that calls the operating system.
+//! function get_, write unsafe or write a number as text, and passes the unsafe of a file that calls the operating
+//! system.
 
 use std::path::Path;
 use std::process::ExitCode;
@@ -16,10 +17,13 @@ use crate::{marked_and_reported, read_with};
 const SAMPLE: &str = "tests/data/code_forms_sample.rs";
 const CALLS_THE_SYSTEM: &str = "../../src/backend/src/audio/clock.rs";
 
-/// A macro defined as an item or a statement, a getter named get_ on a type or a trait, and unsafe in a block, a
-/// function, an impl, a trait and a function's type are reported; a bare getter and a get_ method called pass.
+/// A macro defined as an item or a statement, a getter named get_ on a type or a trait, unsafe in a block, a function,
+/// an impl, a trait and a function's type, and a number written as text with or without a sign and a unit, in a
+/// constant, a list of numbers or a macro's tokens, are reported; a bare getter, a get_ method called, a doc comment,
+/// a text a call that presses keys or types gives, a whole number among a list's words, an ordinal, a class's
+/// identifier, a radix prefix and a chord's suffix pass.
 #[test]
-fn a_macro_a_get_getter_or_unsafe_outside_its_files_is_reported() {
+fn a_macro_a_get_getter_unsafe_outside_its_files_or_a_number_as_text_is_reported() {
     let (marked, reported) = marked_and_reported(run, SAMPLE, &[]);
     assert_eq!(reported, marked);
 }

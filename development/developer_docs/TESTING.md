@@ -119,9 +119,16 @@ check-sound-outputs` fails where a sound output device is chosen anywhere but
 card and MIDI ports are named outside the backend's files that open them.
 
 Some forms of Rust are never written. `llamatron-helper check-code-forms`
-fails where the code defines a macro of its own, names a function `get_`, or
+fails where the code defines a macro of its own, names a function `get_`,
 writes `unsafe` outside the files that call the operating system, the
-sampler or a hosted plugin. `development/scripts/check_repository.sh` fails where `CLAUDE.md`
+sampler or a hosted plugin, or writes a number as text, such as `"30%"`,
+`"100 Hz"` or `"7.5"`: a value is stored as its number and shown by its
+kind's one formatter. It reads as text what a person types (the text a call
+that presses keys or types is given), a whole number among the other words of
+a list (a saved rational among fractions, a name among names), an ordinal such
+as `2nd`, a class's hexadecimal identifier, a radix prefix, a chord's suffix,
+and the files that read or write numbers as text, which
+`development/checks/src/code_forms.rs` lists with the reason for each. `development/scripts/check_repository.sh` fails where `CLAUDE.md`
 reaches 4,000 words.
 
 Each crate uses only the crates its line in `.claude/core/CODE.md` names.

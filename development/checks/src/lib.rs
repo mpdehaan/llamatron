@@ -22,6 +22,7 @@ pub(crate) mod macro_arguments;
 pub mod main_paths;
 pub(crate) mod mentions;
 pub mod named_values;
+pub(crate) mod number_texts;
 pub mod object_privacy;
 pub(crate) mod parent_imports;
 pub mod preludes;
