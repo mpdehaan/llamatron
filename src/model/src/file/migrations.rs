@@ -23,7 +23,7 @@ use crate::kinds::length::LengthKind;
 use crate::objects::generators::{chords, shapes};
 use crate::objects::global::GlobalSettings;
 use crate::objects::scene;
-use crate::schema::validation::{bars_written, fraction_data, number};
+use crate::schema::validation::{bars_written, number};
 use crate::values::time_signature::TimeSignature;
 
 /// What reading a file moved: whether any migration changed its data.
@@ -171,7 +171,7 @@ fn in_bars(item: &mut Data, bar: Rational) {
     for over in LENGTHS_ONCE_IN_WHOLE_NOTES {
         let whole_notes = item.get(over.name()).and_then(|value| number(value).ok());
         if let Some(whole_notes) = whole_notes {
-            item.set(over.name(), fraction_data(whole_notes / bar));
+            item.set(over.name(), Data::fraction(whole_notes / bar));
         }
     }
     for over in LENGTHS_IN_BARS {

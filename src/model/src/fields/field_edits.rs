@@ -150,12 +150,12 @@ pub fn in_effect(row: &ResolvedRow) -> Option<i64> {
 
 /// A row of names with one name's switch flipped: the names then on, in the order offered; none where none is.
 fn switched(row: &ResolvedRow, name: &str) -> Edited {
-    let held = match &row.own {
-        PlainValue::Names(names) => names.clone(),
+    let on: Vec<String> = match &row.own {
+        PlainValue::List(names) => names.iter().filter_map(PlainValue::choice_text).collect(),
         _ => Vec::new(),
     };
     let offered = row.choices.iter().flatten().filter_map(|choice| choice.value.choice_text());
-    let is_on_after = |each: &String| (each == name) != held.contains(each);
+    let is_on_after = |each: &String| (each == name) != on.contains(each);
     let after: Vec<Data> = offered.filter(is_on_after).map(|each| Data::text(&each)).collect();
     Edited::Stores((!after.is_empty()).then_some(Data::List(after)))
 }

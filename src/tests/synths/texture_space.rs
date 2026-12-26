@@ -43,7 +43,7 @@ fn through(block: Data, routes: Vec<Data>) -> Instrument {
 
 /// The settings a setting is tried among, where alone it changes nothing: the Interval with Shimmer at full, and Sync
 /// with each Decay on its swell side.
-fn company(setting: &str) -> Vec<(&'static str, Data)> {
+fn settings_needed(setting: &str) -> Vec<(&'static str, Data)> {
     let full = 100;
     let (free_swell, synced_swell) = (-1000, -4);
     match setting {
@@ -66,14 +66,14 @@ fn every_texture_space_setting_changes_the_sound() {
             let Some(setting) = row.facts.setting else {
                 continue;
             };
-            let mut settings = company(setting);
+            let mut settings = settings_needed(setting);
             settings.push((space::SYNC, Data::Bool(synced)));
             let block = space_block(&settings);
             let playings: Vec<Vec<f32>> = moved(&row.facts)
                 .into_iter()
                 .filter_map(|value| (editor.store)(&block, &Data::Null, row.key, &value).ok())
                 .map(|mut changed| {
-                    // The object's data holds its settings; the block names the effect it holds.
+                    // The object's data contains its settings; the block names its effect.
                     changed.set(EFFECT, text(space::NAME));
                     played(&through(changed, Vec::new()))
                 })

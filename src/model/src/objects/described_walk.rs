@@ -85,7 +85,7 @@ fn other_value<O: Clone + 'static, C>(
             let at_highest = *played == PlainValue::Whole(*highest);
             let number = PlainValue::Whole(if at_highest { *lowest } else { *highest });
             let takes_number = row.value().store(&mut object.clone(), &number).is_ok();
-            let listed = PlainValue::Names(vec![highest.to_string()]);
+            let listed = PlainValue::List(vec![PlainValue::Whole(*highest)]);
             Some(if takes_number { number } else { listed })
         }
         (AllowedValues::Listed(choices), _) => last(choices),

@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A setting's value as a front end shows and edits it, whatever the setting's own type: a whole number, an exact
-//! number, yes or no, a text, a list of names, or nothing set. Each typed value an object's getter gives or its setter takes says how it becomes one.
+//! number, yes or no, a text, a list of plain values, or nothing set. Each typed value an object's getter gives or its setter takes says how it becomes one.
 
 use llamatron_math::rational::Rational;
 use llamatron_strings::text::fill;
@@ -18,7 +18,7 @@ pub enum PlainValue {
     Exact(Rational),
     Flag(bool),
     Text(String),
-    Names(Vec<String>),
+    List(Vec<PlainValue>),
     Nothing,
 }
 
@@ -40,7 +40,7 @@ impl PlainValue {
             Some(Data::Bool(flag)) => PlainValue::Flag(*flag),
             Some(Data::Text(text)) => PlainValue::Text(text.clone()),
             Some(Data::List(items)) => {
-                PlainValue::Names(items.iter().map(Data::as_written).collect())
+                PlainValue::List(items.iter().map(|item| PlainValue::of(Some(item))).collect())
             }
             Some(Data::Map(_)) => PlainValue::Nothing,
             Some(Data::Bytes(bytes)) => PlainValue::Text(Data::bytes_text(bytes)),
@@ -56,9 +56,9 @@ impl PlainValue {
             PlainValue::Exact(exact) => Some(Data::Float(exact.to_float())),
             PlainValue::Flag(flag) => Some(Data::Bool(flag)),
             PlainValue::Text(text) => Some(Data::text(&text)),
-            PlainValue::Names(names) => {
-                Some(Data::List(names.iter().map(|name| Data::text(name)).collect()))
-            }
+            PlainValue::List(items) => Some(Data::List(
+                items.into_iter().map(|item| item.into_data().unwrap_or(Data::Null)).collect(),
+            )),
         }
     }
 
@@ -182,12 +182,12 @@ impl AsPlain for Rational {
 
 impl AsPlain for Vec<String> {
     fn to_plain(&self) -> PlainValue {
-        PlainValue::Names(self.clone())
+        PlainValue::List(self.iter().map(String::to_plain).collect())
     }
 
     fn from_plain(plain: &PlainValue) -> Option<Vec<String>> {
         match plain {
-            PlainValue::Names(names) => Some(names.clone()),
+            PlainValue::List(items) => items.iter().map(String::from_plain).collect(),
             _ => None,
         }
     }

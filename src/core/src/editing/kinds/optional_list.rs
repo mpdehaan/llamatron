@@ -40,27 +40,18 @@ impl<K: ValueKind> OptionalListKind<K> {
         OptionalListKind { place, fewest, most }
     }
 
-    /// A place's value as a page shows it among the list's: its text, blank as nothing.
-    fn index_text(&self, value: &Option<K::Value>) -> String {
-        match value.as_ref().map(|value| self.place.to_plain(value)) {
-            None => String::new(),
-            Some(PlainValue::Flag(flag)) => flag.to_string(),
-            Some(PlainValue::Whole(whole)) => whole.to_string(),
-            Some(plain) => plain.choice_text().unwrap_or_default(),
-        }
+    /// A place's plain value, as the place's kind gives it; nothing where the place is blank.
+    fn place_plain(&self, value: &Option<K::Value>) -> PlainValue {
+        value.as_ref().map_or(PlainValue::Nothing, |value| self.place.to_plain(value))
     }
 
-    /// The value a place's text stands for, as the place's kind reads it, as text, a whole number or a flag; blank for
-    /// no text, None where the place's kind takes no such value.
-    fn index_value(&self, text: &str) -> Option<Option<K::Value>> {
-        if text.is_empty() {
-            return Some(None);
+    /// A place's value from its plain value, as the place's kind reads it; blank for nothing, None where the place's
+    /// kind takes no such value.
+    fn place_value(&self, plain: &PlainValue) -> Option<Option<K::Value>> {
+        match plain {
+            PlainValue::Nothing => Some(None),
+            other => self.place.value_of(other).map(Some),
         }
-        let readings = [PlainValue::Text(text.to_string())]
-            .into_iter()
-            .chain(text.parse().ok().map(PlainValue::Whole))
-            .chain(text.parse().ok().map(PlainValue::Flag));
-        readings.filter_map(|plain| self.place.value_of(&plain)).next().map(Some)
     }
 
     /// A place's value, blank where the data is null; where its kind refuses it, the nearest value it takes, or blank.
@@ -134,12 +125,12 @@ impl<K: ValueKind> ValueKind for OptionalListKind<K> {
     }
 
     fn to_plain(&self, value: &Vec<Option<K::Value>>) -> PlainValue {
-        PlainValue::Names(value.iter().map(|place| self.index_text(place)).collect())
+        PlainValue::List(value.iter().map(|place| self.place_plain(place)).collect())
     }
 
     fn value_of(&self, plain: &PlainValue) -> Option<Vec<Option<K::Value>>> {
-        let PlainValue::Names(places) = plain else { return None };
-        places.iter().map(|text| self.index_value(text)).collect()
+        let PlainValue::List(places) = plain else { return None };
+        places.iter().map(|place| self.place_value(place)).collect()
     }
 
     /// What each of its places offers.

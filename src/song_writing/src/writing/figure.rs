@@ -131,7 +131,7 @@ fn write_stroke(
         vec![(PatternRowWords::VELOCITY, Data::whole(stroke.velocity))];
     rows.extend(sound_rows(stroke.sound));
     if stroke.muted {
-        rows.push((PatternRowWords::GATE, Data::text(MUTED_GATE)));
+        rows.push((PatternRowWords::GATE, Data::fraction(MUTED_GATE)));
     }
     for (row, value) in rows {
         pattern.set_value(row, place, Some(value))?;

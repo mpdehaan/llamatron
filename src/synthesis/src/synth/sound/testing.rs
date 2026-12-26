@@ -127,8 +127,8 @@ fn starting_part(slot: &'static str, name: &'static str) -> Data {
 /// The values that a row's setting is tried at.
 fn values_of(row: &ResolvedRow) -> Vec<PlainValue> {
     if row.control == ControlKind::OwnEditor {
-        let chord = TRIED_LIST.map(|place| place.to_string()).to_vec();
-        return vec![PlainValue::Nothing, PlainValue::Names(chord)];
+        let chord = TRIED_LIST.map(PlainValue::Whole).to_vec();
+        return vec![PlainValue::Nothing, PlainValue::List(chord)];
     }
     if let Some(choices) = &row.choices {
         return choices.iter().map(|choice| choice.value.clone()).collect();

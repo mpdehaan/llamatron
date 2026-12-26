@@ -13,7 +13,7 @@ use llamatron_core::editing::setting::Wording;
 use llamatron_core::editing::value_error::{NearestValueError, ValueError};
 use llamatron_math::rational::Rational;
 
-use crate::schema::validation::{fraction_data, positive_length};
+use crate::schema::validation::positive_length;
 
 /// The unit a length setting is measured in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -59,7 +59,7 @@ impl ValueKind for LengthKind {
     }
 
     fn written(&self, value: &Rational) -> Data {
-        fraction_data(*value)
+        Data::fraction(*value)
     }
 
     /// The length as a page types or picks it, its digits the key of its choice.

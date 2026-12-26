@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A pattern: its settings, its rows, and the values a step's cell takes.
 
+use llamatron_math::Rational;
+
 pub struct PatternWords;
 
 impl PatternWords {
@@ -104,8 +106,18 @@ impl StepDirectionWords {
     pub(crate) const EITHERWAY: &'static str = "eitherway";
 }
 
-pub static GATE_LENGTH_CHOICES: &[&str] =
-    &["1/64", "1/32", "1/16", "1/8", "1/4", "1/2", "1", "2", "4"];
+/// The lengths a step's gate is stepped through, in whole notes.
+pub static GATE_LENGTH_CHOICES: &[Rational] = &[
+    Rational::from_lowest_terms(1, 64),
+    Rational::from_lowest_terms(1, 32),
+    Rational::from_lowest_terms(1, 16),
+    Rational::from_lowest_terms(1, 8),
+    Rational::from_lowest_terms(1, 4),
+    Rational::from_lowest_terms(1, 2),
+    Rational::whole(1),
+    Rational::whole(2),
+    Rational::whole(4),
+];
 
 pub struct GateModifier;
 

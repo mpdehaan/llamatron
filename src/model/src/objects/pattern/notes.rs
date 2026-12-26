@@ -89,7 +89,7 @@ fn set_note_length(
     step_size: Rational,
 ) -> EditResult {
     let written = (length != step_size).then(|| gate_lasting(length));
-    let gate = written.map(|(gate, _)| Data::text(&gate.to_string()));
+    let gate = written.map(|(gate, _)| Data::fraction(gate));
     let dot = written.and_then(|(_, dot)| dot).map(|dot| Data::text(dot.word()));
     set_step_value(pattern, PatternRowWords::GATE, step, gate)?;
     set_step_value(pattern, PatternRowWords::DOT, step, dot)
@@ -299,11 +299,12 @@ pub struct NoteSpan {
     pub step_size: Rational,
 }
 
+#[derive(Clone, Copy)]
 struct StepPlacement {
     step: usize,
     step_count: usize,
     step_size: Rational,
-    gate: Option<String>,
+    gate: Option<Rational>,
 }
 
 fn place_note(pattern: &mut Pattern, note: StepNote, placement: StepPlacement) -> EditResult {
@@ -318,7 +319,7 @@ fn place_note(pattern: &mut Pattern, note: StepNote, placement: StepPlacement) -
     pattern.clear_sound(step)?;
     set_step_value(pattern, PatternRowWords::DEGREE, step, Some(note.degree))?;
     set_step_value(pattern, PatternRowWords::OCTAVE, step, Some(Data::whole(note.octave)))?;
-    set_step_value(pattern, PatternRowWords::GATE, step, gate.map(|gate| Data::text(&gate)))?;
+    set_step_value(pattern, PatternRowWords::GATE, step, gate.map(Data::fraction))?;
     set_step_value(pattern, PatternRowWords::ACCIDENTAL, step, note.accidental.map(Data::text))?;
     for later in step + 1..(step + step_count).min(steps) {
         pattern.clear_sound(later)?;
@@ -370,7 +371,7 @@ pub fn draw_note(pattern: &mut Pattern, note: StepNote, span: &NoteSpan) -> Edit
     }
     cut_note_before(pattern, step, step_size)?;
     let placement = if length < step_size {
-        StepPlacement { step, step_count: 1, step_size, gate: Some(length.to_string()) }
+        StepPlacement { step, step_count: 1, step_size, gate: Some(length) }
     } else {
         let step_count = round_down_to_steps(length, step_size);
         StepPlacement { step, step_count, step_size, gate: None }

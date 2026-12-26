@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! How a note or a drum is struck: accented, plainly, softly, or muted short, as a guitarist's palm mutes a chug.
 
+use llamatron_math::Rational;
+
 /// How hard a stroke is, and whether it is muted short.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Touch {
@@ -20,7 +22,7 @@ const SOFT_VELOCITY: i64 = 80;
 const GHOST_VELOCITY: i64 = 40;
 const MUTED_VELOCITY: i64 = 90;
 /// How long a muted note sounds, as a pattern's Gate row writes it: a sixteenth, half an eighth.
-pub(crate) const MUTED_GATE: &str = "1/16";
+pub(crate) const MUTED_GATE: Rational = Rational::from_lowest_terms(1, 16);
 
 impl Touch {
     pub(crate) fn velocity(self) -> i64 {

@@ -18,6 +18,7 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_math::mersenne_twister::MersenneTwister;
+use llamatron_math::Rational;
 use llamatron_midi::drums::GmDrum;
 use llamatron_music_theory::constants::scales;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
@@ -60,7 +61,7 @@ const PREVIEW_ROOT: &str = "C";
 /// How long each word of a line said is given.
 const SPOKEN_STEP_SIZE: &str = "1/2";
 /// How long each chord's note lasts: a quarter.
-const QUARTER_GATE: &str = "1/4";
+const QUARTER_GATE: Rational = Rational::from_lowest_terms(1, 4);
 
 /// A chord's root, as a degree of the chromatic scale counted from 1, and its symbol.
 struct PreviewChord {
@@ -265,7 +266,7 @@ fn chords_preview() -> Data {
     data.set(PatternRowWords::DEGREE, chord_row(|chord| Data::Whole(chord.degree)));
     data.set(PatternRowWords::OCTAVE, chord_row(|chord| Data::Whole(chord.octave)));
     data.set(PatternRowWords::CHORD, chord_row(|chord| Data::text(chord.symbol)));
-    data.set(PatternRowWords::GATE, chord_row(|_| Data::text(QUARTER_GATE)));
+    data.set(PatternRowWords::GATE, chord_row(|_| Data::fraction(QUARTER_GATE)));
     data
 }
 

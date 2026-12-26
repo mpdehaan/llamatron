@@ -552,7 +552,7 @@ const BAND_STEP: f64 = 20.0;
 /// A band's edges, half a band either side of its center; and an octave's ratio.
 const HALF_BAND: f64 = 0.5;
 const OCTAVE: f64 = 2.0;
-/// A setting moved, with the settings it is heard in company of.
+/// A setting moved, with the settings it needs to be heard.
 type MovedSetting = (Vec<(&'static str, Data)>, (&'static str, Data));
 /// What a setting is heard in: the test's line of words, and a held [ɑ], where no consonant covers the vowel's top.
 const HELD_VOWEL: &str = "/AA/";

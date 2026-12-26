@@ -366,9 +366,8 @@ fn every_effects_mix_moved_while_it_rings_glides_without_a_click() {
     assert!(clicking.is_empty(), "{clicking:#?}");
 }
 
-/// A setting of a number of an effect as it is tried: the effect's block at full Mix, in the company of the first of
-/// its choices the setting shows with (an analog delay's Wow shows only in the Analog mode), the setting, its row and
-/// its range.
+/// A setting of a number of an effect as it is tried: the effect's block at full Mix, with the first of the choices
+/// the setting is shown with (an analog delay's Wow shows only in the Analog mode), the setting, its row and its range.
 struct EffectTrial {
     effect: &'static str,
     block: Data,

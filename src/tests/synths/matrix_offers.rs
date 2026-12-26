@@ -95,7 +95,7 @@ impl OfferingPlace {
     }
 
     /// The sounds a type is tried in here: the one its settings are tried in, then each with one of them moved, since
-    /// what a route moves may sound only in the company of another setting.
+    /// what a route moves may be heard only with another setting moved.
     fn sounds(self, kind: &'static str) -> Vec<Data> {
         match self {
             OfferingPlace::Part(part) => sounds_of_part(part, kind),

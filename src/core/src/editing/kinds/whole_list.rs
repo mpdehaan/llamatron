@@ -12,7 +12,7 @@ use crate::editing::allowed::KindValues;
 use crate::editing::control::ControlKind;
 use crate::editing::kind::ValueKind;
 use crate::editing::kinds::kind_error;
-use crate::editing::plain::PlainValue;
+use crate::editing::plain::{AsPlain, PlainValue};
 use crate::editing::setting::Wording;
 use crate::editing::value_error::NearestValueError;
 
@@ -94,14 +94,12 @@ impl ValueKind for WholeListKind {
     }
 
     fn to_plain(&self, value: &Vec<i64>) -> PlainValue {
-        PlainValue::Names(value.iter().map(i64::to_string).collect())
+        PlainValue::List(value.iter().copied().map(PlainValue::Whole).collect())
     }
 
     fn value_of(&self, plain: &PlainValue) -> Option<Vec<i64>> {
         match plain {
-            PlainValue::Names(numbers) => {
-                numbers.iter().map(|number| number.parse().ok()).collect()
-            }
+            PlainValue::List(numbers) => numbers.iter().map(i64::from_plain).collect(),
             _ => None,
         }
     }
@@ -157,6 +155,16 @@ mod tests {
         assert_eq!(KIND.taken(&WORDING, &listed(&within)).ok(), Some(within.to_vec()));
         assert!(KIND.taken(&WORDING, &listed(&[LOWEST, HIGHEST])).is_err(), "a list too short");
         assert!(KIND.taken(&WORDING, &Data::whole(LOWEST)).is_err(), "no list");
+    }
+
+    #[test]
+    fn a_lists_plain_value_is_its_numbers_and_stores_them_as_numbers() {
+        let numbers = vec![LOWEST, HIGHEST, LOWEST];
+        let plain = KIND.to_plain(&numbers);
+        let each = numbers.iter().copied().map(PlainValue::Whole).collect();
+        assert_eq!(plain, PlainValue::List(each));
+        assert_eq!(KIND.value_of(&plain), Some(numbers.clone()));
+        assert_eq!(plain.into_data(), Some(listed(&numbers)));
     }
 
     #[test]

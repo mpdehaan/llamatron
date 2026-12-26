@@ -43,14 +43,6 @@ pub(crate) fn refused(
     Err(NearestValueError::new(named(template, fields)))
 }
 
-/// An exact length as a file holds it: a whole number, or text like 3/16.
-pub(crate) fn fraction_data(value: Rational) -> Data {
-    if value.is_whole() {
-        return Data::Whole(value.numerator());
-    }
-    Data::Text(value.to_string())
-}
-
 /// A number written like 2 or 1/8, as an exact fraction; true and false refused.
 pub(crate) fn number(value: &Data) -> Result<Rational, NearestValueError> {
     if matches!(value, Data::Bool(_)) {
@@ -121,7 +113,7 @@ pub fn written_length(value: &Data, most: Rational) -> Result<Rational, NearestV
 pub(crate) fn length_up_to(value: &Data, longest: Rational) -> Result<Rational, NearestValueError> {
     written_length(value, longest).map_err(|refusal| {
         let too_long = positive_length(value).is_ok_and(|length| length > longest);
-        NearestValueError { nearest: too_long.then(|| fraction_data(longest)), ..refusal }
+        NearestValueError { nearest: too_long.then(|| Data::fraction(longest)), ..refusal }
     })
 }
 

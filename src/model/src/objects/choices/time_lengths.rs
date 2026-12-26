@@ -61,8 +61,7 @@ fn time_shown(time: BarsOrLength) -> String {
 /// The lengths in bars a span is chosen from: a pattern's gate lengths, as parts of a bar or whole bars, then each whole
 /// bar after them up to the longest (the user, 2026-12-14).
 fn bar_lengths() -> Vec<Rational> {
-    let gates: Vec<Rational> =
-        GATE_LENGTH_CHOICES.iter().filter_map(|gate| Rational::parse(gate).ok()).collect();
+    let gates = GATE_LENGTH_CHOICES.to_vec();
     let longest_gate = gates.iter().max().copied().unwrap_or(Rational::ZERO);
     let bars = (1..=LONGEST_BARS).map(|count| Rational::whole(count.into()));
     gates.into_iter().chain(bars.filter(|bars| *bars > longest_gate)).collect()
