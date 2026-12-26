@@ -22,9 +22,10 @@ use std::f64::consts::{LN_2, PI};
 
 use llamatron_math::constants::units::PAIR;
 
+use super::board::{PartialsNow, StopContacts, FINGERTIP_LOSS};
 use super::electric::{sinc, PickupPlaces};
 use super::strings::{StringPhysics, SCALE};
-use crate::dsp::{CENTS_A_SEMITONE, OCTAVE, SEMITONES_AN_OCTAVE, SQUARED};
+use crate::dsp::{CENTS_A_SEMITONE, SEMITONES_AN_OCTAVE, SQUARED};
 use crate::synth::oscillators::frequency_of;
 
 /// The most partials a string has, and the highest frequency one may have.
@@ -111,11 +112,6 @@ struct Touching {
     samples_left: Option<u32>,
 }
 
-/// The length of the string stopped at a fret.
-pub(crate) fn length_at(fret: i64) -> f64 {
-    SCALE * OCTAVE.powf(-fret as f64 / SEMITONES_AN_OCTAVE)
-}
-
 /// The wavenumber `k_n = n pi / L` of partial `n`, counted from 0, on a length.
 fn wavenumber(length: f64, n: usize) -> f64 {
     (n + 1) as f64 * PI / length
@@ -166,6 +162,8 @@ pub(crate) struct ModalString {
     frequency: [f64; MOST_PARTIALS],
     decay: [f64; MOST_PARTIALS],
     contacts: [Option<Touching>; MOST_CONTACTS],
+    /// What touches it in front of its stop: a fretless's fingertip and board, or the frets under a slap.
+    board: StopContacts,
     /// Semitones the pitch is moved from the fret's: a bend, a vibrato, the Mod Matrix.
     moved: f64,
     /// The pitch rise of the string's swing, as a share.
@@ -192,6 +190,7 @@ impl Default for ModalString {
             frequency: [0.0; MOST_PARTIALS],
             decay: [0.0; MOST_PARTIALS],
             contacts: [None; MOST_CONTACTS],
+            board: StopContacts::default(),
             moved: 0.0,
             sag: 1.0,
             pitch: 0.0,
@@ -231,14 +230,14 @@ impl ModalString {
     }
 
     /// The pitch its fret and its moves sound, in semitones.
-    fn sounded_pitch(&self) -> f64 {
+    pub(crate) fn sounded_pitch(&self) -> f64 {
         self.physics.open_pitch + self.fret as f64 + self.moved
     }
 
     /// The fret and length it is stopped at, and so how many partials it has.
     fn stop_at(&mut self, fret: i64) {
         self.fret = fret;
-        self.length = length_at(fret);
+        self.length = self.physics.length_at(fret);
         let first = frequency_of(self.sounded_pitch());
         let highest = HIGHEST_PARTIAL.min(HIGHEST_SHARE * self.rate);
         let b = self.physics.inharmonicity(self.length);
@@ -278,7 +277,10 @@ impl ModalString {
         self.pitch = pitch;
         let first = frequency_of(pitch) * self.sag * self.palm_rise();
         let b = self.physics.inharmonicity(self.length);
-        let is_fretted = self.fret > 0;
+        let is_stopped = self.fret > 0;
+        let is_fingered = is_stopped && self.board.has_fingertip();
+        let is_fretted = is_stopped && !is_fingered;
+        let fingertip = if is_fingered { FINGERTIP_LOSS } else { 0.0 };
         for n in 0..MOST_PARTIALS {
             if n >= self.count {
                 self.rotate_re[n] = 0.0;
@@ -289,7 +291,9 @@ impl ModalString {
             }
             let number = (n + 1) as f64;
             let frequency = number * first * ((1.0 + b * number * number) / (1.0 + b)).sqrt();
-            let decay = self.physics.natural_decay(frequency, is_fretted) + self.contact_decay(n);
+            let decay = self.physics.natural_decay(frequency, is_fretted)
+                + self.contact_decay(n)
+                + fingertip;
             let heard = self.pickups.weight(wavenumber(self.length, n));
             let omega = 2.0 * PI * frequency;
             let turn = (-decay / self.rate).exp();
@@ -301,6 +305,36 @@ impl ModalString {
             self.out_im[n] = (-heard * omega) as f32;
         }
         self.set_shape(&shape);
+        if self.board.is_touching() {
+            let count = self.count;
+            self.board.refresh(&PartialsNow {
+                length: self.length,
+                mass: self.physics.mass,
+                rate: self.rate,
+                frequency: &self.frequency[..count],
+                decay: &self.decay[..count],
+                heard: (&self.out_re[..count], &self.out_im[..count]),
+            });
+        }
+    }
+
+    /// Touch the string in front of its stop with a board, or with nothing.
+    pub(crate) fn set_board(&mut self, board: StopContacts) {
+        let was_touching = self.board.is_touching();
+        self.board = board;
+        if was_touching || board.is_touching() {
+            self.refresh();
+        }
+    }
+
+    /// The fingertip on a fretless string lifts its press, as its note is let go.
+    pub(crate) fn lift_fingertip(&mut self) {
+        self.board.lift();
+    }
+
+    /// The fingertip on a fretless string presses again, as a note slides on from the note before.
+    pub(crate) fn lower_fingertip(&mut self) {
+        self.board.lower();
     }
 
     /// Its shape now.
@@ -386,6 +420,7 @@ impl ModalString {
         if !self.is_sounding() {
             self.re = [0.0; MOST_PARTIALS];
             self.im = [0.0; MOST_PARTIALS];
+            self.board.rest();
         }
     }
 
@@ -420,6 +455,22 @@ impl ModalString {
             let contact =
                 1.0 / (1.0 + (self.frequency[n] / cutoff).powi(SQUARED)) * sinc(k * width / 2.0);
             shape.displacement[n] += triangle * contact;
+        }
+        self.set_shape(&shape);
+    }
+
+    /// A strike: a force over an instant at a place, of a width, setting the string moving at a speed in meters a
+    /// second, through the contact's low-pass, of order two, as a thumb slaps it.
+    pub(crate) fn strike(&mut self, pluck: &StringPluck) {
+        let StringPluck { place, height: speed, cutoff, width } = *pluck;
+        let mut shape = self.shape();
+        let l = self.length;
+        let place = place.clamp(width, l - width);
+        for n in 0..self.count {
+            let k = wavenumber(l, n);
+            let contact =
+                1.0 / (1.0 + (self.frequency[n] / cutoff).powi(SQUARED)) * sinc(k * width / 2.0);
+            shape.velocity[n] += speed * 2.0 * width / l * (k * place).sin() * contact;
         }
         self.set_shape(&shape);
     }
@@ -476,9 +527,22 @@ impl ModalString {
         self.set_shape(&new);
     }
 
-    /// The string's next sample: every partial turned by one sample, the pickups' sum of their velocities.
+    /// The string's next sample: every partial turned by one sample, then pushed by what touches it in front of its
+    /// stop, the pickups' sum of their velocities.
     #[inline]
     pub(crate) fn next(&mut self) -> f64 {
+        if !self.board.is_touching() {
+            return self.turn();
+        }
+        let before = self.re;
+        let free = self.turn();
+        let count = self.count;
+        free + self.board.push(&before[..count], &mut self.re[..count], &mut self.im[..count])
+    }
+
+    /// Every partial turned freely by one sample, the pickups' sum of their velocities.
+    #[inline]
+    fn turn(&mut self) -> f64 {
         let used = self.count.div_ceil(LANES) * LANES;
         let mut sum = [0.0f32; LANES];
         let (re, _) = self.re[..used].as_chunks_mut::<LANES>();
@@ -507,7 +571,7 @@ impl ModalString {
 #[cfg(test)]
 mod tests {
     use super::super::electric::{PickupSelection, PickupType};
-    use super::super::fingering::OpenTuning;
+    use super::super::fingering::{OpenTuning, MOST_STRINGS};
     use super::super::strings::{strung, GuitarBody, StringSet};
     use super::*;
 
@@ -524,7 +588,12 @@ mod tests {
     /// The open G string, picked near the bridge.
     fn plucked() -> ModalString {
         let physics = strung(StringSet::Regular, GuitarBody::Solid, OpenTuning::Standard)[G_STRING];
-        let pickups = PickupPlaces::new(PickupSelection::Neck, PickupType::SingleCoil, G_STRING);
+        let pickups = PickupPlaces::new(
+            PickupSelection::Neck,
+            PickupType::SingleCoil,
+            G_STRING,
+            MOST_STRINGS,
+        );
         let mut string = ModalString::new(physics, pickups, RATE);
         string.pluck(&PICKED);
         string

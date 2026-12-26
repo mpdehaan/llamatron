@@ -2,7 +2,9 @@
 
 Guitar is a clean electric guitar: six strings, each one vibrating on its own,
 picked, plucked with the fingers or tapped, and heard through the guitar's
-pickups and tone control. Every note is played on a string and a fret, as a
+pickups and tone control. In its Bass mode it is an electric bass of four or
+five strings, fretted or fretless (see [Bass mode](#bass-mode)). Every note is
+played on a string and a fret, as a
 guitarist would play it, so a note rings on, darkens and dies away as a real
 string does, and a new note on a string that still sounds stops the old one.
 
@@ -29,7 +31,7 @@ writes it.
 
 | Setting | What it does |
 | --- | --- |
-| Mode | What kind of guitar it is. Electric is the only mode. |
+| Mode | What kind of instrument it is: Electric, the guitar this table describes, or Bass, described under [Bass mode](#bass-mode). |
 | Played with | Plectrum, Fingers or Tapping. A plectrum gives a bright, sharp start; fingers a round, soft one; tapping drives the string onto its fret with no pick at all. |
 | Pick position | How far from the bridge the string is struck, from 20 to 200 mm. Near the bridge is thin and bright, near the neck full and round. |
 | Hardness | How hard the plectrum or the fingertip is. Harder is brighter. |
@@ -93,4 +95,32 @@ single coils, Bridge single coil, hard pick, Neck two coils, tone 70%, Hollow
 body, flat-wound, Middle single coil, fingers, Bridge two coils, tapped,
 Middle + bridge single coils, Neck two coils, tone 20%, Bridge two coils, deep
 mute, Bridge, light strings, Wide coil, heavy strings, and Neck single coil,
-fingers.
+fingers; and, in Bass mode, Round wound fingers, Round wound slow, Plectrum
+palm muted, Flat wound fingers, Fretless, Slap and 5-string fingers.
+
+## Bass mode
+
+Choose Mode Bass for an electric bass: wound strings on a long neck, heard
+through a split pickup, its low half under the lower strings. Every note
+stops at its written end, so a line of short notes grooves with rests that
+are silent. The settings it shares with the guitar (Pick position, Hardness,
+Palm mute depth, Let ring, Bend amount, Bend time, Tone and Position) work as
+above; these are its own:
+
+| Setting | What it does |
+| --- | --- |
+| Played with | Fingers, Plectrum, Slap or Muted thumb. Fingers are round; a plectrum has a sharper start; Slap strikes the lower strings with the thumb and pops the higher strings with a finger, both near the end of the neck, so that the strings buzz on the frets; Muted thumb is short and dark, the palm resting on the strings by the bridge, as deep as Palm mute depth. |
+| String set | Round wound or Flat wound. Flat wound strings are darker and their highs die sooner. |
+| Fretless | When on, the bass has no frets: the fingertip stops each string, a note slides into the note a glide runs into on the same string, unplucked, over about a sixteenth, and a note held past three tenths of a second gains a vibrato of about ten cents each way, five times a second. An open string sounds as on a fretted bass. |
+| Mwah | Shown with Fretless: how much each stopped string touches the fingerboard in front of the fingertip. At 0 the fingertip alone; at its start, 35%, a light rub after each pluck; higher, more of the fingerboard's buzz. |
+| Tuning | 4-string (E A D G), 4-string drop D (D A D G) or 5-string (B E A D G). The number of strings follows the tuning: a five-string bass plays its low B on its fifth string. |
+
+The bass plays from its lowest open string, E1 on a four-string bass, D1 with
+drop D and B0 on a five-string bass, to the twenty-second fret of its G
+string, F4. The ten keyswitches on MIDI notes 0 to 9 are the same as the
+guitar's.
+
+> [!TIP]
+> Write bass lines by hand, or turn on the track's
+> [Accompaniment](../../generators/ACCOMPANIMENT.md) in keys/band mode with a
+> bass style: the bass places every note on its own strings either way.

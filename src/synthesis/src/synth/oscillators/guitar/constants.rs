@@ -7,7 +7,7 @@
 pub const NAME: &str = "guitar";
 
 pub(crate) const PLAYED_WITH: &str = "guitar_played_with";
-pub(crate) const PICK_POSITION: &str = "guitar_pick_position";
+pub const PICK_POSITION: &str = "guitar_pick_position";
 pub const HARDNESS: &str = "guitar_hardness";
 pub(crate) const STRINGS: &str = "guitar_strings";
 pub const PALM_MUTE_DEPTH: &str = "guitar_palm_mute_depth";
@@ -20,16 +20,26 @@ pub const TONE: &str = "guitar_tone";
 pub(crate) const BODY: &str = "guitar_body";
 pub(crate) const TUNING: &str = "guitar_tuning";
 pub const POSITION: &str = "guitar_position";
+/// The Bass mode's own settings.
+pub const BASS_PLAYED_WITH: &str = "guitar_bass_played_with";
+pub const BASS_STRINGS: &str = "guitar_bass_strings";
+pub const BASS_TUNING: &str = "guitar_bass_tuning";
+pub const FRETLESS: &str = "guitar_fretless";
+pub const MWAH: &str = "guitar_mwah";
 
 /// The words of each choice.
-pub(crate) const ELECTRIC: &str = "electric";
-pub(crate) const PLECTRUM: &str = "plectrum";
-pub(crate) const FINGERS: &str = "fingers";
+pub const ELECTRIC: &str = "electric";
+pub const BASS: &str = "bass";
+pub const PLECTRUM: &str = "plectrum";
+pub const FINGERS: &str = "fingers";
 pub(crate) const TAPPING: &str = "tapping";
+pub const SLAP: &str = "slap";
+pub const MUTED_THUMB: &str = "muted_thumb";
 pub(crate) const LIGHT: &str = "light";
 pub(crate) const REGULAR: &str = "regular";
 pub(crate) const HEAVY: &str = "heavy";
-pub(crate) const FLAT_WOUND: &str = "flat_wound";
+pub const FLAT_WOUND: &str = "flat_wound";
+pub const ROUND_WOUND: &str = "round_wound";
 pub(crate) const NECK: &str = "neck";
 pub(crate) const NECK_MIDDLE: &str = "neck_middle";
 pub(crate) const MIDDLE: &str = "middle";
@@ -52,3 +62,7 @@ pub const DROP_D: &str = "drop_d";
 pub const OPEN_G: &str = "open_g";
 pub const OPEN_D: &str = "open_d";
 pub const DADGAD: &str = "dadgad";
+/// The bass's tunings' words.
+pub const FOUR_STRING: &str = "four_string";
+pub const FOUR_STRING_DROP_D: &str = "four_string_drop_d";
+pub const FIVE_STRING: &str = "five_string";

@@ -17,6 +17,7 @@ use llamatron_synthesis::constants::{file_format, spec};
 use llamatron_synthesis::synth::constants::part_values;
 use llamatron_synthesis::synth::oscillators::drone::constants as drone;
 use llamatron_synthesis::synth::oscillators::growl::constants as growl;
+use llamatron_synthesis::synth::oscillators::guitar::constants as guitar;
 use llamatron_synthesis::synth::oscillators::organ::constants as organ;
 use llamatron_synthesis::synth::oscillators::{plays, Polyphony, Suitability};
 use llamatron_synthesis::synth::sound::{editor, offered_types, VOICE_PARTS};
@@ -155,7 +156,8 @@ fn a_resonant_ladder() -> Data {
 /// the voice of the chip a shape or a noise belongs to, a sweep or a level that moves, an attack long enough to curve, a
 /// sustain that holds into the release, a note soft enough not to accent, the gate's Lowpass mode or its ping, the
 /// Organ's percussion switched on, Asheville's sub for its Sub level, Drone's Tangle for its Lean
-/// and its further voices for its Tuning and Spread, Growl's triangle, the one wave Uneven bends, and Speech's Toy chosen for its own settings.
+/// and its further voices for its Tuning and Spread, Growl's triangle, the one wave Uneven bends, Speech's Toy chosen for its own settings,
+/// and the Guitar's Bass mode for its own settings, Fretless switched on for Mwah.
 fn company(part_type: &str, setting: &str) -> &'static [(&'static str, &'static str)] {
     match (part_type, setting) {
         (spec::SID, spec::INTERVAL) => &[(spec::RING_ON, yaml_words::TRUE)],
@@ -200,6 +202,16 @@ fn company(part_type: &str, setting: &str) -> &'static [(&'static str, &'static 
         (drone::NAME, drone::TUNING | drone::SPREAD) => &[(drone::VOICES, DRONE_SWARM_VOICES)],
         (growl::NAME, growl::UNEVEN) => &[(growl::OSC1_WAVE, growl::TRIANGLE)],
         (spec::SPEECH, spec::BUZZ | spec::SPEECH_GRAIN | spec::CLOCK) => &[(spec::MODE, spec::TOY)],
+        (
+            guitar::NAME,
+            guitar::BASS_PLAYED_WITH
+            | guitar::BASS_STRINGS
+            | guitar::FRETLESS
+            | guitar::BASS_TUNING,
+        ) => &[(spec::MODE, guitar::BASS)],
+        (guitar::NAME, guitar::MWAH) => {
+            &[(spec::MODE, guitar::BASS), (guitar::FRETLESS, yaml_words::TRUE)]
+        }
         _ => &[],
     }
 }

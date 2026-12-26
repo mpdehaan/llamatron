@@ -16,8 +16,8 @@ use super::constants as words;
 use super::touches::needs_a_fret;
 use crate::synth::note_details::{LanePlace, NoteMarks, NoteToPlace};
 
-/// How many strings a guitar has.
-pub const GUITAR_STRINGS: usize = 6;
+/// The most strings a tuning has: a guitar's six.
+pub const MOST_STRINGS: usize = 6;
 /// The highest fret a note is played at.
 pub const HIGHEST_FRET: i64 = 22;
 /// How many frets past its position the hand reaches without moving.
@@ -25,14 +25,17 @@ pub const REACH: i64 = 4;
 /// The lowest fret a note that needs a fret is played at.
 const FIRST_FRET: i64 = 1;
 
-/// The open strings of each tuning, by MIDI number, lowest first.
-pub(crate) const STANDARD_STRINGS: [i64; GUITAR_STRINGS] = [40, 45, 50, 55, 59, 64];
-const DROP_D_STRINGS: [i64; GUITAR_STRINGS] = [38, 45, 50, 55, 59, 64];
-const OPEN_G_STRINGS: [i64; GUITAR_STRINGS] = [38, 43, 50, 55, 59, 62];
-const OPEN_D_STRINGS: [i64; GUITAR_STRINGS] = [38, 45, 50, 54, 57, 62];
-const DADGAD_STRINGS: [i64; GUITAR_STRINGS] = [38, 45, 50, 55, 57, 62];
+/// The open strings of each tuning, by MIDI number, lowest first: a guitar's six, a bass's four or five.
+pub(crate) const STANDARD_STRINGS: &[i64] = &[40, 45, 50, 55, 59, 64];
+const DROP_D_STRINGS: &[i64] = &[38, 45, 50, 55, 59, 64];
+const OPEN_G_STRINGS: &[i64] = &[38, 43, 50, 55, 59, 62];
+const OPEN_D_STRINGS: &[i64] = &[38, 45, 50, 54, 57, 62];
+const DADGAD_STRINGS: &[i64] = &[38, 45, 50, 55, 57, 62];
+const FOUR_STRINGS: &[i64] = &[28, 33, 38, 43];
+const FOUR_STRINGS_DROP_D: &[i64] = &[26, 33, 38, 43];
+const FIVE_STRINGS: &[i64] = &[23, 28, 33, 38, 43];
 
-/// The tuning of a guitar's open strings.
+/// The tuning of the open strings: a guitar's, or a bass's.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum OpenTuning {
     Standard,
@@ -40,6 +43,9 @@ pub enum OpenTuning {
     OpenG,
     OpenD,
     Dadgad,
+    FourString,
+    FourStringDropD,
+    FiveString,
 }
 
 impl ClosedSet for OpenTuning {
@@ -49,29 +55,48 @@ impl ClosedSet for OpenTuning {
         OpenTuning::OpenG,
         OpenTuning::OpenD,
         OpenTuning::Dadgad,
+        OpenTuning::FourString,
+        OpenTuning::FourStringDropD,
+        OpenTuning::FiveString,
     ];
-    const WORDS: &'static [&'static str] =
-        &[words::STANDARD, words::DROP_D, words::OPEN_G, words::OPEN_D, words::DADGAD];
+    const WORDS: &'static [&'static str] = &[
+        words::STANDARD,
+        words::DROP_D,
+        words::OPEN_G,
+        words::OPEN_D,
+        words::DADGAD,
+        words::FOUR_STRING,
+        words::FOUR_STRING_DROP_D,
+        words::FIVE_STRING,
+    ];
     const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 impl OpenTuning {
-    /// The open strings' notes, by MIDI number, lowest first.
-    pub const fn open_strings(self) -> [i64; GUITAR_STRINGS] {
+    /// The open strings' notes, by MIDI number, lowest first, one a string.
+    pub const fn open_strings(self) -> &'static [i64] {
         match self {
             OpenTuning::Standard => STANDARD_STRINGS,
             OpenTuning::DropD => DROP_D_STRINGS,
             OpenTuning::OpenG => OPEN_G_STRINGS,
             OpenTuning::OpenD => OPEN_D_STRINGS,
             OpenTuning::Dadgad => DADGAD_STRINGS,
+            OpenTuning::FourString => FOUR_STRINGS,
+            OpenTuning::FourStringDropD => FOUR_STRINGS_DROP_D,
+            OpenTuning::FiveString => FIVE_STRINGS,
         }
     }
 
-    /// The notes a guitar in the tuning plays, by MIDI number: from its lowest open string to its highest string's
+    /// How many strings it tunes.
+    pub const fn strings(self) -> usize {
+        self.open_strings().len()
+    }
+
+    /// The notes an instrument in the tuning plays, by MIDI number: from its lowest open string to its highest string's
     /// highest fret.
     pub const fn range(self) -> RangeInclusive<i64> {
         let open = self.open_strings();
-        open[0]..=open[GUITAR_STRINGS - 1] + HIGHEST_FRET
+        open[0]..=open[open.len() - 1] + HIGHEST_FRET
     }
 }
 
@@ -89,7 +114,7 @@ pub struct FrettingHand {
 /// that glides into it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 struct StringsInUse {
-    taken: [bool; GUITAR_STRINGS],
+    taken: [bool; MOST_STRINGS],
     slid: Option<LanePlace>,
 }
 
@@ -107,12 +132,17 @@ impl StringsInUse {
 
     /// The same with a place's string taken.
     fn take(&mut self, place: LanePlace) {
-        self.taken[place.lane().min(GUITAR_STRINGS - 1)] = true;
+        self.taken[place.lane().min(MOST_STRINGS - 1)] = true;
     }
 
     /// The same with every string free.
     fn freed(self) -> StringsInUse {
-        StringsInUse { taken: [false; GUITAR_STRINGS], ..self }
+        StringsInUse { taken: [false; MOST_STRINGS], ..self }
+    }
+
+    /// Whether a place is on the string the note before glides from, so that the note is reached by sliding.
+    fn is_slid_to(&self, place: Option<LanePlace>) -> bool {
+        self.slid.zip(place).is_some_and(|(slid, place)| slid.lane() == place.lane())
     }
 }
 
@@ -147,6 +177,7 @@ impl FrettingHand {
                 in_use.take(place);
             }
             notes[index].marks.style.place = place;
+            notes[index].marks.style.slid = in_use.is_slid_to(place);
         }
     }
 
@@ -164,14 +195,14 @@ impl FrettingHand {
     /// The place of a pitch at a lowest fret or above on a free string nearest the hand, the lower fret winning between
     /// two as near.
     fn nearest(&self, pitch: i64, in_use: &StringsInUse, lowest: i64) -> Option<LanePlace> {
-        let free = (0..GUITAR_STRINGS).filter(|string| !in_use.taken[*string]);
+        let free = (0..self.tuning.strings()).filter(|string| !in_use.taken[*string]);
         let places = free.filter_map(|string| self.on_string(string, pitch, lowest));
         places.min_by_key(|place| (self.distance(place.position()), place.position()))
     }
 
     /// The place of a pitch on a string, where the string reaches it at a lowest fret above the capo or higher.
     fn on_string(&self, string: usize, pitch: i64, lowest: i64) -> Option<LanePlace> {
-        let open = self.open_strings().get(string).copied()?;
+        let open = self.tuning.open_strings().get(string)? + self.capo;
         let fret = pitch - open;
         let reached = (lowest..=HIGHEST_FRET - self.capo).contains(&fret);
         reached.then_some(LanePlace::new(string, fret + self.capo))
@@ -184,8 +215,8 @@ impl FrettingHand {
     }
 
     /// The notes the strings sound with nothing fretted: the tuning's open strings raised by the capo, lowest first.
-    pub fn open_strings(&self) -> [i64; GUITAR_STRINGS] {
-        self.tuning.open_strings().map(|open| open + self.capo)
+    pub fn open_strings(&self) -> Vec<i64> {
+        self.tuning.open_strings().iter().map(|open| open + self.capo).collect()
     }
 
     /// The places of notes that sound together, alone, in the order given, each on a string of its own where the strings
@@ -316,6 +347,57 @@ mod tests {
     fn standard_tuning_plays_from_the_open_low_e_to_the_high_e_strings_highest_fret() {
         let (low_e, high_d) = (40, 86);
         assert_eq!(OpenTuning::Standard.range(), low_e..=high_d);
+    }
+
+    /// The hand of a bass tuning at Position 0.
+    fn bass_hand(tuning: OpenTuning) -> FrettingHand {
+        FrettingHand { tuning, capo: 0, position: 0 }
+    }
+
+    #[test]
+    fn a_five_string_bass_plays_its_low_b_on_the_b_string_and_a_four_string_cannot() {
+        let low_b = 23;
+        let five = bass_hand(OpenTuning::FiveString).places_of(&[low_b]);
+        assert_eq!(five, vec![Some(LanePlace::new(0, 0))]);
+        assert_eq!(bass_hand(OpenTuning::FourString).places_of(&[low_b]), vec![None]);
+    }
+
+    /// A bass's open strings: the low B, E, D of drop D, and its highest, G; how many strings a four-string and a
+    /// five-string bass have.
+    const BASS_LOW_B: i64 = 23;
+    const BASS_LOW_E: i64 = 28;
+    const BASS_LOW_D: i64 = 26;
+    const BASS_G: i64 = 43;
+    const FOUR: usize = 4;
+    const FIVE: usize = 5;
+
+    #[test]
+    fn each_bass_tuning_has_its_own_count_of_strings_and_range() {
+        let top = BASS_G + HIGHEST_FRET;
+        assert_eq!(OpenTuning::FourString.strings(), FOUR);
+        assert_eq!(OpenTuning::FourString.range(), BASS_LOW_E..=top);
+        assert_eq!(OpenTuning::FourStringDropD.range(), BASS_LOW_D..=top);
+        assert_eq!(OpenTuning::FiveString.strings(), FIVE);
+        assert_eq!(OpenTuning::FiveString.range(), BASS_LOW_B..=top);
+    }
+
+    #[test]
+    fn a_four_note_chord_on_a_four_string_bass_takes_all_four_strings() {
+        let open_strings = OpenTuning::FourString.open_strings();
+        let places = bass_hand(OpenTuning::FourString).places_of(open_strings);
+        let strings: Vec<usize> = places.iter().flatten().map(|place| place.lane()).collect();
+        assert_eq!(strings, (0..FOUR).collect::<Vec<usize>>());
+    }
+
+    #[test]
+    fn a_note_a_glide_runs_into_on_the_same_string_is_marked_slid() {
+        let (low_a, b, third_step) = (57, 59, 2);
+        let mut gliding = note(0, 1, low_a);
+        gliding.marks.glide = true;
+        let mut notes = vec![gliding, note(1, third_step, b)];
+        hand(0).place_notes(&mut notes);
+        assert!(!notes[0].marks.style.slid);
+        assert!(notes[1].marks.style.slid);
     }
 
     #[test]

@@ -132,8 +132,6 @@ pub const MSG_GUITAR_BAR_NOTE: &str =
 pub const MSG_GUITAR_CELL_NOTE: &str = "cell {number}: {stroke}";
 pub const MSG_GUITAR_CELL_ACCENTED_NOTE: &str = "cell {number}: {stroke}, accented";
 
-/// A guitar's strings, and how many the Accompaniment plays where it names none.
-pub const GUITAR_STRINGS: usize = 6;
 /// The most cells a guitar's bar holds.
 pub const MOST_BAR_CELLS: usize = 32;
 /// How long each stroke of the bar lasts where the Accompaniment names none.
@@ -281,8 +279,11 @@ pub static CELL: Setting<CheckedKind<WrittenLength>> =
     Setting::new(AccompanimentWords::CELL, MSG_BAR_LABEL, CheckedKind::by(check_time_length))
         .defaulting_to(eighth);
 /// The tuning its guitar's open strings are in; standard where left out.
-pub static TUNING: Setting<ChoiceKind<OpenTuning>> =
-    Setting::new(AccompanimentWords::TUNING, MSG_TUNING_LABEL, ChoiceKind::named(MSG_TUNING_NAMES));
+pub static TUNING: Setting<ChoiceKind<OpenTuning, NamedWords>> = Setting::new(
+    AccompanimentWords::TUNING,
+    MSG_TUNING_LABEL,
+    ChoiceKind::only_named(MSG_TUNING_NAMES),
+);
 /// Whether its guitar lets its strokes ring; not where left out.
 pub static LET_RING: Setting<FlagKind> =
     Setting::new(AccompanimentWords::LET_RING, MSG_LET_RING_LABEL, FlagKind)
@@ -306,7 +307,7 @@ pub static STRINGS: Setting<WholeKind> = whole(
     AccompanimentWords::STRINGS,
     MSG_STRINGS_LABEL,
     (MIN_GUITAR_STRINGS, MAX_GUITAR_STRINGS),
-    GUITAR_STRINGS as i64,
+    MAX_GUITAR_STRINGS,
 );
 /// Whether its guitar holds the chord's shape; yes where left out.
 pub static SHAPE: Setting<FlagKind> =

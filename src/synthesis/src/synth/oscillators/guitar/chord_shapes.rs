@@ -10,7 +10,7 @@ use std::collections::HashMap;
 use llamatron_midi::MAX_MIDI_NUMBER;
 use llamatron_music_theory::constants::units::{HALF_STEPS_PER_OCTAVE, PERFECT_FIFTH};
 
-use super::fingering::{FrettingHand, GUITAR_STRINGS};
+use super::fingering::FrettingHand;
 use crate::synth::note_details::LanePlace;
 
 /// How many frets a chord shape spans, from the hand's position (from the open strings at position 0).
@@ -51,8 +51,9 @@ impl FrettingHand {
         if let Some(found) = SHAPES.with(|shapes| shapes.borrow().get(&key).cloned()) {
             return found;
         }
-        let lowest = GUITAR_STRINGS - strings.min(GUITAR_STRINGS);
-        let open = &self.open_strings()[lowest..];
+        let all = self.open_strings();
+        let lowest = all.len() - strings.min(all.len());
+        let open = &all[lowest..];
         let shaped = match best_shape(open, self.position, classes, root) {
             None => Vec::new(),
             Some(frets) => open
@@ -150,7 +151,7 @@ fn missing_cost(missing: i64, root: i64) -> i64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::synth::oscillators::guitar::fingering::OpenTuning;
+    use crate::synth::oscillators::guitar::fingering::{OpenTuning, MOST_STRINGS};
 
     /// The pitch classes and roots of C major and D major.
     const C_MAJOR: [i64; 3] = [0, 4, 7];
@@ -171,7 +172,7 @@ mod tests {
 
     #[test]
     fn a_c_major_chord_at_position_0_is_the_open_c_shape_on_five_strings() {
-        let shape = hand(OpenTuning::Standard, 0, 0).shape_chord(GUITAR_STRINGS, &C_MAJOR, C);
+        let shape = hand(OpenTuning::Standard, 0, 0).shape_chord(MOST_STRINGS, &C_MAJOR, C);
         let places: Vec<(usize, i64)> =
             shape.iter().map(|note| (note.place.lane(), note.place.position())).collect();
         assert_eq!(places, OPEN_C_SHAPE);
@@ -182,7 +183,7 @@ mod tests {
     #[test]
     fn every_note_of_a_shape_is_on_a_string_of_its_own() {
         let shape =
-            hand(OpenTuning::OpenG, 0, THIRD_POSITION).shape_chord(GUITAR_STRINGS, &C_MAJOR, C);
+            hand(OpenTuning::OpenG, 0, THIRD_POSITION).shape_chord(MOST_STRINGS, &C_MAJOR, C);
         let mut strings: Vec<usize> = shape.iter().map(|note| note.place.lane()).collect();
         strings.dedup();
         assert_eq!(strings.len(), shape.len(), "{shape:?}");
@@ -190,8 +191,8 @@ mod tests {
 
     #[test]
     fn a_capo_counts_in_a_shapes_frets_and_raises_its_pitches() {
-        let open = hand(OpenTuning::Standard, 0, 0).shape_chord(GUITAR_STRINGS, &C_MAJOR, C);
-        let capoed = hand(OpenTuning::Standard, CAPO, 0).shape_chord(GUITAR_STRINGS, &D_MAJOR, D);
+        let open = hand(OpenTuning::Standard, 0, 0).shape_chord(MOST_STRINGS, &C_MAJOR, C);
+        let capoed = hand(OpenTuning::Standard, CAPO, 0).shape_chord(MOST_STRINGS, &D_MAJOR, D);
         assert_eq!(capoed.len(), open.len());
         for (open, capoed) in open.iter().zip(&capoed) {
             assert_eq!(capoed.place.lane(), open.place.lane());
@@ -203,7 +204,7 @@ mod tests {
     #[test]
     fn a_shape_on_fewer_strings_uses_the_highest() {
         let shape = hand(OpenTuning::Standard, 0, 0).shape_chord(FOUR_STRINGS, &C_MAJOR, C);
-        let lowest = GUITAR_STRINGS - FOUR_STRINGS;
+        let lowest = MOST_STRINGS - FOUR_STRINGS;
         assert!(shape.iter().all(|note| note.place.lane() >= lowest), "{shape:?}");
     }
 }

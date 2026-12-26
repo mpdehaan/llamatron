@@ -18,8 +18,8 @@ use llamatron_model::objects::choices::guitar::{
 };
 use llamatron_model::objects::choices::guitar_stroke::GuitarStroke;
 use llamatron_model::objects::generators::accompaniment::{
-    accents, bar, cell, APPROACH, CAPO, COLOR, DIRECTION, FADE, GUITAR_STRINGS, LET_RING,
-    LOOSE_TIMING, POSITION, SHAPE, SINGLE_NOTES, SPREAD, STRINGS, STROKES, TUNING, UPSTROKE,
+    accents, bar, cell, APPROACH, CAPO, COLOR, DIRECTION, FADE, LET_RING, LOOSE_TIMING, POSITION,
+    SHAPE, SINGLE_NOTES, SPREAD, STRINGS, STROKES, TUNING, UPSTROKE,
 };
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::values::scale::Scale;
@@ -169,7 +169,7 @@ impl Guitar {
         Ok(Guitar {
             shape: settings.get(&SHAPE),
             hand,
-            strings: (settings.get(&STRINGS) as usize).min(GUITAR_STRINGS),
+            strings: (settings.get(&STRINGS) as usize).min(hand.tuning.strings()),
             single_notes: settings.get(&SINGLE_NOTES),
             color: settings.get(&COLOR),
             approach: settings.get(&APPROACH),
@@ -322,7 +322,8 @@ impl Guitar {
     /// A single note as a power chord on the low strings: its root on the lowest string that can play it, the fifth and the
     /// octave above.
     fn power_chord(&self, note: &NoteSound) -> Rendered<Playable> {
-        let lowest = self.hand.open_strings()[GUITAR_STRINGS - self.strings] + self.hand.position;
+        let open = self.hand.open_strings();
+        let lowest = open[open.len() - self.strings.min(open.len())] + self.hand.position;
         let root = lowest + (note.midi - lowest).rem_euclid(HALF_STEPS_PER_OCTAVE);
         let mut notes = Vec::new();
         for above in POWER_CHORD {

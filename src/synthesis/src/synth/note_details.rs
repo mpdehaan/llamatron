@@ -107,12 +107,13 @@ impl Techniques {
     }
 }
 
-/// What a style marks a note with for the synth that reads it: where it is played, if the style chose, and its
-/// techniques.
+/// What a style marks a note with for the synth that reads it: where it is played, if the style chose, its
+/// techniques, and whether it is reached by sliding from the note before in its lane, which glides into it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct NoteStyle {
     pub place: Option<LanePlace>,
     pub techniques: Techniques,
+    pub slid: bool,
 }
 
 impl Default for NoteStyle {
@@ -123,13 +124,16 @@ impl Default for NoteStyle {
 
 impl NoteStyle {
     /// A note no style marks, as a constant where a default cannot be called.
-    pub const NONE: NoteStyle = NoteStyle { place: None, techniques: Techniques { bits: 0 } };
+    pub const NONE: NoteStyle =
+        NoteStyle { place: None, techniques: Techniques { bits: 0 }, slid: false };
 
-    /// This style with another's added: its place where it has one, and its techniques beside these.
+    /// This style with another's added: its place where it has one, its techniques beside these, and slid where
+    /// either is.
     pub fn with(self, added: NoteStyle) -> NoteStyle {
         NoteStyle {
             place: added.place.or(self.place),
             techniques: Techniques { bits: self.techniques.bits | added.techniques.bits },
+            slid: self.slid || added.slid,
         }
     }
 }

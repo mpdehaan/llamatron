@@ -7,8 +7,13 @@
 //!
 //! A plectrum is a narrow, stiff contact whose low-pass opens with Hardness and with velocity; a fingertip a wide, soft
 //! one. Before each pluck the pick rests on a sounding string for a few milliseconds, damping what it touches. A tap
-//! drives the string onto its fret from the clearance above it (the notes' section 3.4), with no pick.
+//! drives the string onto its fret from the clearance above it (the notes' section 3.4), with no pick. On a bass every
+//! pluck pulls the string as far again as its mode's table says. A slap is the thumb striking the lower half of the
+//! strings near the end of the neck, a pop a finger pulling one of the higher strings away and letting it snap back,
+//! both onto the frets, which a slapped string touches; a muted thumb is a wide, soft pluck with the palm resting on the
+//! strings. A fretless's fingertip and fingerboard touch every stopped string.
 
+use super::board::{BoardFeel, StopContacts};
 use super::modal::{HandContact, ModalString, StringPluck};
 use super::settings::PlayedWith;
 use super::text;
@@ -87,8 +92,30 @@ const TAP_DRIVE: f64 = 0.8;
 const TAP_VELOCITY_DRIVE: f64 = 1.2;
 const TAP_CUTOFF: f64 = 1_800.0;
 
+/// A thumb's width, in meters; a muted thumb's low-pass in hertz, its least and how much Hardness opens it.
+const THUMB_WIDTH: f64 = 0.020;
+const THUMB_CUTOFF: f64 = 500.0;
+const THUMB_HARDNESS_CUTOFF: f64 = 700.0;
+/// Where a slap and a pop strike, in meters from the bridge: near the end of a bass's neck.
+const SLAP_PLACE: f64 = 0.26;
+const POP_PLACE: f64 = 0.22;
+/// A slap's speed toward the frets in meters a second, its least and how much more at full velocity; its low-pass in
+/// hertz, its least and how much Hardness opens it.
+const SLAP_SPEED: f64 = 4.0;
+const SLAP_VELOCITY_SPEED: f64 = 8.0;
+const SLAP_CUTOFF: f64 = 4_000.0;
+const SLAP_HARDNESS_CUTOFF: f64 = 4_000.0;
+/// How far a pop pulls the string away from the frets, in meters, its least and how much more at full velocity; its
+/// width in meters, and its low-pass in hertz, its least and how much Hardness opens it.
+const POP_HEIGHT: f64 = 0.0025;
+const POP_VELOCITY_HEIGHT: f64 = 0.003;
+const POP_WIDTH: f64 = 0.008;
+const POP_CUTOFF: f64 = 5_000.0;
+const POP_HARDNESS_CUTOFF: f64 = 3_000.0;
+
 /// How the hands play: what plays the string, where and how hard, as the Guitar's settings set them, in meters and
-/// shares.
+/// shares; how far a pluck pulls, as a multiple of a guitar's; how many strings there are; and what touches a stopped
+/// string in front of the fingertip on a fretless, none where it is fretted.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct GuitarHands {
     pub(crate) played_with: PlayedWith,
@@ -96,18 +123,29 @@ pub(crate) struct GuitarHands {
     pub(crate) hardness: f64,
     pub(crate) palm_mute_depth: f64,
     pub(crate) rate: f64,
+    pub(crate) pull: f64,
+    pub(crate) strings: usize,
+    pub(crate) fretless: Option<Option<BoardFeel>>,
 }
 
 impl GuitarHands {
     /// Start a note on a string at its place's fret and its velocity, with its techniques: palm-muted, the picking
-    /// hand's edge resting on the string by the bridge for the whole note, where it has Palm mute.
+    /// hand's edge resting on the string by the bridge for the whole note, where it has Palm mute or is played with a
+    /// muted thumb.
     pub(crate) fn strike(&self, string: &mut ModalString, note: &PlacedNote) {
         let (fret, velocity) = (note.place.position(), note.velocity);
+        string.set_board(self.board_at(fret));
         match self.played_with {
             PlayedWith::Tapping => self.tap(string, fret, velocity),
-            PlayedWith::Plectrum | PlayedWith::Fingers => self.pick(string, fret, velocity),
+            PlayedWith::Slap if self.is_popped(note.place.lane()) => {
+                self.pick(string, fret, &self.pop_at(velocity));
+            }
+            PlayedWith::Slap => self.slap(string, fret, velocity),
+            PlayedWith::Plectrum | PlayedWith::Fingers | PlayedWith::MutedThumb => {
+                self.pick(string, fret, &self.pluck_at(velocity));
+            }
         }
-        if note.techniques.has(PALM_MUTE) {
+        if note.techniques.has(PALM_MUTE) || self.played_with == PlayedWith::MutedThumb {
             string.touch(HandContact::PalmMute(self.palm_mute_depth), None);
         }
     }
@@ -115,16 +153,54 @@ impl GuitarHands {
     /// Let a note go: the fretting finger lifts and its string falls silent.
     pub(crate) fn release(&self, string: &mut ModalString) {
         string.touch(HandContact::Lifted, None);
+        string.lift_fingertip();
     }
 
-    /// Pick a string: the pick rests on it for a moment where it sounds, the string is stopped at the fret, and the
-    /// pick pulls it and lets go.
-    fn pick(&self, string: &mut ModalString, fret: i64, velocity: f64) {
+    /// What touches a string stopped at a fret in front of its stop: a fretless's fingertip and fingerboard where it is
+    /// stopped, the frets under a slapped fretted string, else nothing.
+    fn board_at(&self, fret: i64) -> StopContacts {
+        match self.fretless {
+            Some(feel) if fret > 0 => StopContacts::fingerboard(feel),
+            Some(_) => StopContacts::default(),
+            None if self.played_with == PlayedWith::Slap => StopContacts::frets(),
+            None => StopContacts::default(),
+        }
+    }
+
+    /// Whether a slapping hand pops a string rather than slapping it: the higher half of the strings, where the octave
+    /// above a slapped note lies.
+    fn is_popped(&self, string: usize) -> bool {
+        string >= self.strings / 2
+    }
+
+    /// Pick a string: the pick or finger rests on it for a moment where it sounds, the string is stopped at the fret,
+    /// and the pluck pulls it and lets go.
+    fn pick(&self, string: &mut ModalString, fret: i64, pluck: &StringPluck) {
+        self.prepare(string, fret);
+        string.pluck(pluck);
+    }
+
+    /// Slap a string: the thumb strikes it toward the frets near the end of the neck.
+    fn slap(&self, string: &mut ModalString, fret: i64, velocity: f64) {
+        self.prepare(string, fret);
+        string.strike(&StringPluck {
+            place: SLAP_PLACE,
+            height: -(SLAP_SPEED + SLAP_VELOCITY_SPEED * velocity),
+            cutoff: SLAP_CUTOFF + SLAP_HARDNESS_CUTOFF * self.hardness,
+            width: THUMB_WIDTH,
+        });
+    }
+
+    /// Ready a string for a note: every contact taken away, the hand resting on it for a moment where it sounds, and
+    /// the string stopped at the fret.
+    fn prepare(&self, string: &mut ModalString, fret: i64) {
         string.untouch(|_| true);
         if string.is_sounding() {
             let (width, seconds) = match self.played_with {
-                PlayedWith::Fingers => (FINGER_WIDTH, FINGER_REST_SECONDS),
                 PlayedWith::Plectrum | PlayedWith::Tapping => (PICK_REST_WIDTH, PICK_REST_SECONDS),
+                PlayedWith::Fingers | PlayedWith::Slap | PlayedWith::MutedThumb => {
+                    (FINGER_WIDTH, FINGER_REST_SECONDS)
+                }
             };
             let rest = HandContact::Rest { place: self.pick_position, width };
             string.touch(rest, Some((seconds * self.rate) as u32));
@@ -132,27 +208,47 @@ impl GuitarHands {
         if string.fret() != fret {
             string.change_length(fret);
         }
-        string.pluck(&self.pluck_at(velocity));
     }
 
-    /// The pluck the pick or the fingertip makes at Pick position at a velocity: its pull, low-pass and width.
+    /// The pluck the pick, the fingertip or the thumb makes at Pick position at a velocity: its pull, low-pass and
+    /// width.
     fn pluck_at(&self, velocity: f64) -> StringPluck {
         let place = self.pick_position;
+        let finger_cutoff = |least: f64, opened: f64| {
+            (least + opened * self.hardness)
+                * (1.0 - FINGER_VELOCITY_SHARE + FINGER_VELOCITY_SHARE * velocity)
+        };
+        let finger_height = (FINGER_HEIGHT + FINGER_VELOCITY_HEIGHT * velocity) * self.pull;
         match self.played_with {
-            PlayedWith::Fingers => StringPluck {
+            PlayedWith::Fingers | PlayedWith::Slap => StringPluck {
                 place,
-                height: FINGER_HEIGHT + FINGER_VELOCITY_HEIGHT * velocity,
-                cutoff: (FINGER_CUTOFF + FINGER_HARDNESS_CUTOFF * self.hardness)
-                    * (1.0 - FINGER_VELOCITY_SHARE + FINGER_VELOCITY_SHARE * velocity),
+                height: finger_height,
+                cutoff: finger_cutoff(FINGER_CUTOFF, FINGER_HARDNESS_CUTOFF),
                 width: FINGER_WIDTH,
+            },
+            PlayedWith::MutedThumb => StringPluck {
+                place,
+                height: finger_height,
+                cutoff: finger_cutoff(THUMB_CUTOFF, THUMB_HARDNESS_CUTOFF),
+                width: THUMB_WIDTH,
             },
             PlayedWith::Plectrum | PlayedWith::Tapping => StringPluck {
                 place,
-                height: PICK_HEIGHT + PICK_VELOCITY_HEIGHT * velocity,
+                height: (PICK_HEIGHT + PICK_VELOCITY_HEIGHT * velocity) * self.pull,
                 cutoff: (PICK_CUTOFF + PICK_HARDNESS_CUTOFF * self.hardness)
                     * (1.0 - PICK_VELOCITY_SHARE + PICK_VELOCITY_SHARE * velocity),
                 width: PICK_WIDTH,
             },
+        }
+    }
+
+    /// The pluck a popping finger makes near the end of the neck at a velocity: pulled far and let snap back.
+    fn pop_at(&self, velocity: f64) -> StringPluck {
+        StringPluck {
+            place: POP_PLACE,
+            height: POP_HEIGHT + POP_VELOCITY_HEIGHT * velocity,
+            cutoff: POP_CUTOFF + POP_HARDNESS_CUTOFF * self.hardness,
+            width: POP_WIDTH,
         }
     }
 

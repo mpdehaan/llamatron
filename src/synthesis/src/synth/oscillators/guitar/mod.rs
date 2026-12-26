@@ -1,11 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Guitar: a clean electric guitar by modal synthesis, six strings each a voice of its own, played by a plectrum,
-//! fingers or tapping, heard through its pickups and their circuit. A note is played at the string and fret it is
-//! placed at before it is played: the place a style brings, else where the Guitar's fretting hand places it. A new
-//! instrument made with it starts with no filter and its Amp unhooked, since its strings decay by themselves.
+//! The Guitar: a clean electric guitar or an electric bass by modal synthesis, each string a voice of its own, played
+//! by a plectrum, fingers, tapping, a slapping thumb or a muted thumb, heard through its pickups and their circuit, a
+//! bass fretted or fretless. A note is played at the string and fret it is placed at before it is played: the place a
+//! style brings, else where the Guitar's fretting hand places it. A new instrument made with it starts with no filter
+//! and its Amp unhooked, since its strings decay by themselves.
 
+mod bass;
+mod board;
 pub mod chord_shapes;
 pub mod constants;
 mod electric;
@@ -22,7 +25,7 @@ use std::ops::RangeInclusive;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::edited::{SavedObject as _, SavedObjectAccess};
-use llamatron_core::editing::kinds::choice::ChoiceKind;
+use llamatron_core::editing::kinds::choice::{ChoiceKind, NamedWords};
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
@@ -70,12 +73,36 @@ const HIGHEST_NOTE: u8 = *STANDARD_RANGE.end() as u8;
 pub(crate) static MODE: Setting<ChoiceKind<GuitarMode>> =
     Setting::new(spec::MODE, synth_text::MSG_MODE, ChoiceKind::named(text::MSG_MODE_NAMES))
         .defaulting_to(GuitarMode::Electric);
-pub(crate) static PLAYED_WITH: Setting<ChoiceKind<PlayedWith>> = Setting::new(
+pub(crate) static PLAYED_WITH: Setting<ChoiceKind<PlayedWith, NamedWords>> = Setting::new(
     constants::PLAYED_WITH,
     text::MSG_PLAYED_WITH,
-    ChoiceKind::named(text::MSG_PLAYED_WITH_NAMES),
+    ChoiceKind::only_named(text::MSG_PLAYED_WITH_NAMES),
 )
 .defaulting_to(PlayedWith::Plectrum);
+pub(crate) static BASS_PLAYED_WITH: Setting<ChoiceKind<PlayedWith, NamedWords>> = Setting::new(
+    constants::BASS_PLAYED_WITH,
+    text::MSG_PLAYED_WITH,
+    ChoiceKind::only_named(text::MSG_BASS_PLAYED_WITH_NAMES),
+)
+.defaulting_to(PlayedWith::Fingers);
+pub(crate) static BASS_STRINGS: Setting<ChoiceKind<StringSet, NamedWords>> = Setting::new(
+    constants::BASS_STRINGS,
+    text::MSG_STRING_SET,
+    ChoiceKind::only_named(text::MSG_BASS_STRINGS_NAMES),
+)
+.defaulting_to(StringSet::RoundWound);
+pub(crate) static BASS_TUNING: Setting<ChoiceKind<OpenTuning, NamedWords>> = Setting::new(
+    constants::BASS_TUNING,
+    text::MSG_TUNING,
+    ChoiceKind::only_named(text::MSG_BASS_TUNING_NAMES),
+)
+.defaulting_to(OpenTuning::FourString);
+/// Whether the bass has no frets, its fingertips stopping the strings on the fingerboard.
+pub(crate) static FRETLESS: Setting<FlagKind> =
+    Setting::new(constants::FRETLESS, text::MSG_FRETLESS, FlagKind).defaulting_to(false);
+/// How much a fretless string touches the fingerboard in front of the fingertip: none is the fingertip alone.
+pub(crate) static MWAH: Setting<WholeKind> =
+    declared::percent(constants::MWAH, text::MSG_MWAH, board::GENTLE_MWAH);
 pub(crate) static PICK_POSITION: Setting<WholeKind> = declared::bounded(
     constants::PICK_POSITION,
     text::MSG_PICK_POSITION,
@@ -85,9 +112,12 @@ pub(crate) static PICK_POSITION: Setting<WholeKind> = declared::bounded(
 .defaulting_to(STARTING_PICK);
 pub(crate) static HARDNESS: Setting<WholeKind> =
     declared::percent(constants::HARDNESS, text::MSG_HARDNESS, STARTING_HARDNESS);
-pub(crate) static STRINGS: Setting<ChoiceKind<StringSet>> =
-    Setting::new(constants::STRINGS, text::MSG_STRINGS, ChoiceKind::named(text::MSG_STRINGS_NAMES))
-        .defaulting_to(StringSet::Regular);
+pub(crate) static STRINGS: Setting<ChoiceKind<StringSet, NamedWords>> = Setting::new(
+    constants::STRINGS,
+    text::MSG_STRINGS,
+    ChoiceKind::only_named(text::MSG_STRINGS_NAMES),
+)
+.defaulting_to(StringSet::Regular);
 pub(crate) static PALM_MUTE_DEPTH: Setting<WholeKind> = declared::percent(
     constants::PALM_MUTE_DEPTH,
     text::MSG_PALM_MUTE_DEPTH,
@@ -122,8 +152,8 @@ pub(crate) static TONE: Setting<WholeKind> =
 pub(crate) static BODY: Setting<ChoiceKind<GuitarBody>> =
     Setting::new(constants::BODY, text::MSG_BODY, ChoiceKind::named(text::MSG_BODY_NAMES))
         .defaulting_to(GuitarBody::Solid);
-pub(crate) static TUNING: Setting<ChoiceKind<OpenTuning>> =
-    Setting::new(constants::TUNING, text::MSG_TUNING, ChoiceKind::named(MSG_TUNING_NAMES))
+pub(crate) static TUNING: Setting<ChoiceKind<OpenTuning, NamedWords>> =
+    Setting::new(constants::TUNING, text::MSG_TUNING, ChoiceKind::only_named(MSG_TUNING_NAMES))
         .defaulting_to(OpenTuning::Standard);
 pub(crate) static POSITION: Setting<WholeKind> =
     Setting::new(constants::POSITION, text::MSG_POSITION, WholeKind::between(0, HIGHEST_POSITION))
@@ -149,7 +179,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     tuning: tuned::<settings::GuitarOscillators>,
     editor: SavedObjectAccess::of::<settings::GuitarOscillators>(),
     plays: Polyphony::Lanes(LaneLayout {
-        count: fingering::GUITAR_STRINGS as i64,
+        count: fingering::MOST_STRINGS as i64,
         place: place_notes,
     }),
     count: OscillatorCount::Several,
@@ -161,7 +191,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     part_config: Some(&PART_CONFIG),
     presets: presets::PRESETS,
     pictures: PicturePlan::Pictures(&[note(MovedBy::EveryBut(
-        const { &[MODE.id(), PALM_MUTE_DEPTH.id(), LET_RING.id(), BEND_AMOUNT.id(), BEND_TIME.id()] },
+        const { &[LET_RING.id(), BEND_AMOUNT.id(), BEND_TIME.id()] },
     ))]),
     gain_decibels: PIANO_LEVEL_DECIBELS,
     techniques: touches::TECHNIQUES,

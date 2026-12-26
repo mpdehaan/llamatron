@@ -58,7 +58,7 @@ fn guitar(settings: &[(&str, Data)]) -> Data {
 fn played_with(sound: &Data, techniques: Techniques) -> Vec<f32> {
     let guitar = instrument(sound.clone());
     let mut engine = engine_of(&guitar);
-    let style = NoteStyle { place: None, techniques };
+    let style = NoteStyle { techniques, ..NoteStyle::NONE };
     let marks = placed_marks(&guitar, PITCH, NoteMarks { style, ..NoteMarks::default() });
     engine.schedule(EngineEvent { details: marks.into(), ..struck(PITCH) });
     rendered(&mut engine, (PLAYED_SECONDS * RATE) as i64).0

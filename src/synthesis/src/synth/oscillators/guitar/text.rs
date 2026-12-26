@@ -23,6 +23,9 @@ pub(crate) const MSG_TONE: &str = "Tone";
 pub(crate) const MSG_BODY: &str = "Body";
 pub(crate) const MSG_TUNING: &str = "Tuning";
 pub(crate) const MSG_POSITION: &str = "Position";
+pub(crate) const MSG_STRING_SET: &str = "String set";
+pub(crate) const MSG_FRETLESS: &str = "Fretless";
+pub(crate) const MSG_MWAH: &str = "Mwah";
 /// The names of the Guitar's techniques, as its keyswitch slots show them.
 pub(crate) const MSG_PALM_MUTE: &str = "Palm mute";
 pub(crate) const MSG_LEGATO: &str = "Legato";
@@ -35,9 +38,23 @@ pub(crate) const MSG_TAP: &str = "Tap";
 pub(crate) const MSG_BAR_VIBRATO: &str = "Bar vibrato";
 pub(crate) const MSG_BAR_DIP: &str = "Bar dip";
 
-pub(crate) static MSG_MODE_NAMES: &[(&str, &str)] = &[(words::ELECTRIC, "Electric")];
+pub(crate) static MSG_MODE_NAMES: &[(&str, &str)] =
+    &[(words::BASS, "Bass"), (words::ELECTRIC, "Electric")];
 pub(crate) static MSG_PLAYED_WITH_NAMES: &[(&str, &str)] =
     &[(words::PLECTRUM, "Plectrum"), (words::FINGERS, "Fingers"), (words::TAPPING, "Tapping")];
+pub(crate) static MSG_BASS_PLAYED_WITH_NAMES: &[(&str, &str)] = &[
+    (words::FINGERS, "Fingers"),
+    (words::PLECTRUM, "Plectrum"),
+    (words::SLAP, "Slap"),
+    (words::MUTED_THUMB, "Muted thumb"),
+];
+pub(crate) static MSG_BASS_STRINGS_NAMES: &[(&str, &str)] =
+    &[(words::ROUND_WOUND, "Round wound"), (words::FLAT_WOUND, "Flat wound")];
+pub(crate) static MSG_BASS_TUNING_NAMES: &[(&str, &str)] = &[
+    (words::FOUR_STRING, "4-string (E A D G)"),
+    (words::FOUR_STRING_DROP_D, "4-string drop D (D A D G)"),
+    (words::FIVE_STRING, "5-string (B E A D G)"),
+];
 pub(crate) static MSG_STRINGS_NAMES: &[(&str, &str)] = &[
     (words::LIGHT, "Light"),
     (words::REGULAR, "Regular"),
@@ -89,3 +106,10 @@ pub(crate) const MSG_BRIDGE_DEEP_MUTE_PRESET: &str = "Bridge two coils, deep mut
 pub(crate) const MSG_BRIDGE_LIGHT_STRINGS_PRESET: &str = "Bridge, light strings";
 pub(crate) const MSG_WIDE_COIL_HEAVY_STRINGS_PRESET: &str = "Wide coil, heavy strings";
 pub(crate) const MSG_NECK_FINGERS_PRESET: &str = "Neck single coil, fingers";
+pub(crate) const MSG_ROUND_WOUND_FINGERS_PRESET: &str = "Round wound fingers";
+pub(crate) const MSG_ROUND_WOUND_SLOW_PRESET: &str = "Round wound slow";
+pub(crate) const MSG_PLECTRUM_PALM_MUTED_PRESET: &str = "Plectrum palm muted";
+pub(crate) const MSG_FLAT_WOUND_FINGERS_PRESET: &str = "Flat wound fingers";
+pub(crate) const MSG_FRETLESS_PRESET: &str = "Fretless";
+pub(crate) const MSG_SLAP_PRESET: &str = "Slap";
+pub(crate) const MSG_FIVE_STRING_FINGERS_PRESET: &str = "5-string fingers";

@@ -1,8 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Electric mode's output: where the chosen pickups sense each string, as a weight on each partial, and the
-//! pickups' circuit with its tone control, a third-order low-pass after the strings.
+//! The Electric mode and the pickups every mode is heard through: the Electric mode's table, where the chosen pickups
+//! sense each string, as a weight on each partial, and the pickups' circuit with its tone control, a third-order
+//! low-pass after the strings.
 //!
 //! A pickup senses the string's velocity under its magnet, `sin(k x)` at its place `x` from the bridge, averaged over its
 //! aperture (a `sinc` of its width), two coils side by side as the mean of two places (`cos(k d / 2)` about their middle),
@@ -14,13 +15,46 @@
 
 use std::f64::consts::PI;
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::constants::units::PAIR;
 
-use super::constants as words;
-use super::fingering::GUITAR_STRINGS;
+use super::settings::{GuitarOscillators, ModeTable};
+use super::strings::{strung, StringPhysics};
+use super::{constants as words, BODY, PICKUPS, PICKUP_TYPE, PLAYED_WITH, STRINGS, TONE, TUNING};
 use crate::dsp::flushed;
+
+/// The Electric mode: a six-string guitar of its Strings on its Body, heard through the pickups Pickups and Pickup
+/// type choose.
+pub(crate) static ELECTRIC_GUITAR: ModeTable = ModeTable {
+    played_with: &PLAYED_WITH,
+    can_be_fretless: false,
+    tuning: &TUNING,
+    pull: 1.0,
+    strung: guitar_strings,
+    pickups: chosen_pickups,
+    circuit: chosen_circuit,
+    own: const {
+        &[PLAYED_WITH.id(), STRINGS.id(), PICKUPS.id(), PICKUP_TYPE.id(), BODY.id(), TUNING.id()]
+    },
+};
+
+/// A guitar's strings, as its Strings, Body and Tuning set them.
+fn guitar_strings(guitar: &GuitarOscillators) -> Vec<StringPhysics> {
+    strung(guitar.get(&STRINGS), guitar.get(&BODY), guitar.get(&TUNING))
+}
+
+/// Where the chosen pickups sense one of a count of strings.
+fn chosen_pickups(guitar: &GuitarOscillators, string: usize, strings: usize) -> PickupPlaces {
+    PickupPlaces::new(guitar.get(&PICKUPS), guitar.get(&PICKUP_TYPE), string, strings)
+}
+
+/// The chosen pickups' circuit, with Tone, at a sample rate.
+fn chosen_circuit(guitar: &GuitarOscillators, rate: f64) -> PickupCircuit {
+    let tone = guitar.share_of(&TONE);
+    PickupCircuit::new(guitar.get(&PICKUP_TYPE), guitar.get(&PICKUPS), tone, rate)
+}
 
 /// Where the pickups sit, in meters from the bridge: the neck's, the middle's, and the bridge's under the low E and
 /// under the high E, slanted.
@@ -96,11 +130,11 @@ impl ClosedSet for PickupType {
 /// A pickup's parts: the coil's inductance in henries and its resistance in ohms, and the pots' resistance in ohms and
 /// the tone capacitor in farads usual with it.
 #[derive(Clone, Copy, Debug, PartialEq)]
-struct PickupParts {
-    inductance: f64,
-    resistance: f64,
-    pot: f64,
-    capacitor: f64,
+pub(crate) struct PickupParts {
+    pub(crate) inductance: f64,
+    pub(crate) resistance: f64,
+    pub(crate) pot: f64,
+    pub(crate) capacitor: f64,
 }
 
 /// The parts of a narrow single coil, a wide one, two coils, and two coils of which one is heard.
@@ -163,9 +197,21 @@ pub(crate) struct PickupPlaces {
 }
 
 impl PickupPlaces {
-    /// The places a selection senses a string at, the low E first, and their type.
-    pub(crate) fn new(selection: PickupSelection, kind: PickupType, string: usize) -> PickupPlaces {
-        let slant = string as f64 / (GUITAR_STRINGS - 1) as f64;
+    /// One pickup of a type sensing a string at a place, in meters from the bridge.
+    pub(crate) fn at(place: f64, kind: PickupType) -> PickupPlaces {
+        let mut placed = PickupPlaces { count: 1, kind: Some(kind), ..PickupPlaces::default() };
+        placed.places[0] = place;
+        placed
+    }
+
+    /// The places a selection senses one of a count of strings at, the lowest first, and their type.
+    pub(crate) fn new(
+        selection: PickupSelection,
+        kind: PickupType,
+        string: usize,
+        strings: usize,
+    ) -> PickupPlaces {
+        let slant = string as f64 / strings.saturating_sub(1).max(1) as f64;
         let bridge = BRIDGE_LOW + (BRIDGE_HIGH - BRIDGE_LOW) * slant;
         let places: &[f64] = match selection {
             PickupSelection::Neck => &[NECK],
@@ -254,11 +300,17 @@ impl PickupCircuit {
         tone: f64,
         rate: f64,
     ) -> PickupCircuit {
-        let PickupParts { mut inductance, mut resistance, pot, capacitor } = kind.parts();
-        if PickupPlaces::new(selection, kind, 0).is_joined() {
-            inductance /= 2.0;
-            resistance /= 2.0;
+        let mut parts = kind.parts();
+        if PickupPlaces::new(selection, kind, 0, 1).is_joined() {
+            parts.inductance /= 2.0;
+            parts.resistance /= 2.0;
         }
+        PickupCircuit::from_parts(parts, tone, rate)
+    }
+
+    /// The circuit of a pickup's parts, with Tone a share from 0 to 1, at a sample rate.
+    pub(crate) fn from_parts(parts: PickupParts, tone: f64, rate: f64) -> PickupCircuit {
+        let PickupParts { inductance, resistance, pot, capacitor } = parts;
         let tone_resistance = pot * (TAPER_BASE.powf(2.0 * tone) - 1.0) / TAPER_SPAN;
         let load = 1.0 / (1.0 / pot + 1.0 / AMPLIFIER_INPUT);
         let (lp, rp, c, g, ct) = (inductance, resistance, CABLE_AND_WINDING, 1.0 / load, capacitor);
@@ -308,6 +360,7 @@ impl PickupCircuit {
 
 #[cfg(test)]
 mod tests {
+    use super::super::fingering::MOST_STRINGS;
     use super::*;
 
     const RATE: f64 = 48_000.0;
@@ -339,8 +392,9 @@ mod tests {
                 (first_high..=last_high).map(|n| places.weight(wavenumber(n)).abs()).sum();
             highs / (last_high - first_high + 1) as f64 / places.weight(wavenumber(1)).abs()
         };
-        let neck = PickupPlaces::new(PickupSelection::Neck, PickupType::SingleCoil, 0);
-        let bridge = PickupPlaces::new(PickupSelection::Bridge, PickupType::SingleCoil, 0);
+        let (single, low_e) = (PickupType::SingleCoil, 0);
+        let neck = PickupPlaces::new(PickupSelection::Neck, single, low_e, MOST_STRINGS);
+        let bridge = PickupPlaces::new(PickupSelection::Bridge, single, low_e, MOST_STRINGS);
         assert!(
             brightness(bridge) > brightness(neck),
             "{} against {}",

@@ -181,14 +181,15 @@ pub struct OscillatorState {
     pub(crate) guitar: guitar::GuitarVoice,
 }
 
-/// A note as a type that plays in lanes plays it: at its place, with its techniques, its velocity from 0 to 1 and its
-/// pitch.
+/// A note as a type that plays in lanes plays it: at its place, with its techniques, its velocity from 0 to 1, its
+/// pitch, and whether it is reached by sliding from the note before in its lane.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct PlacedNote {
     pub place: LanePlace,
     pub techniques: Techniques,
     pub velocity: f64,
     pub pitch: f64,
+    pub slid: bool,
 }
 
 /// One of Basic's oscillators: its waveform, made every sample by voice/blep.rs, its detune in cents and its level.
@@ -902,7 +903,7 @@ impl CompiledOscillators {
     /// its lanes reaches.
     pub fn placed(&self, pitch: f64, style: NoteStyle, velocity: f64) -> Option<PlacedNote> {
         let place = style.place.filter(|_| matches!(self, CompiledOscillators::Guitar(_)))?;
-        Some(PlacedNote { place, techniques: style.techniques, velocity, pitch })
+        Some(PlacedNote { place, techniques: style.techniques, velocity, pitch, slid: style.slid })
     }
 
     /// The pitch that a percussion instrument's middle note plays, if it is not its own.

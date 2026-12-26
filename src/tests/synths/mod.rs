@@ -19,6 +19,7 @@ mod grain;
 mod growl;
 mod growl_oscillator;
 mod guitar;
+mod guitar_bass;
 mod guitar_keyswitches;
 mod held_keys;
 mod kits;
