@@ -8,15 +8,16 @@
 use std::ffi::OsStr;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, ExitCode};
+use std::process::ExitCode;
 
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 
-use crate::constants::shell_command::{FOLDER_OPTION, GIT, OPEN_LANES, SCRATCH, WORKTREES};
+use crate::constants::shell_command::{OPEN_LANES, SCRATCH, WORKTREES};
 use crate::constants::worktrees::{
     ADD, BRANCHES, BRANCH_IS_THERE, MAIN_BRANCH, NEW_BRANCH, QUIET, WORKTREE,
 };
+use crate::program_output::git;
 use crate::shell_command::is_in_copy;
 use crate::text::{
     MSG_LANE_CLOSED, MSG_LANE_NOT_A_NAME, MSG_LANE_OPEN, MSG_LANE_UNMADE, MSG_NO_LANES,
@@ -204,29 +205,15 @@ impl WorkLanes {
             arguments.extend([NEW_BRANCH.as_ref(), lane.as_ref(), place.as_os_str()]);
             arguments.push(MAIN_BRANCH.as_ref());
         }
-        self.run_git(&arguments)
+        git(&self.main, &arguments).map_err(LaneError::Unmade)?;
+        Ok(())
     }
 
     /// Whether the main checkout's repository has a branch, by its full name.
     fn has_branch(&self, branch: &str) -> bool {
         let mut arguments: Vec<&OsStr> = BRANCH_IS_THERE.iter().map(OsStr::new).collect();
         arguments.push(branch.as_ref());
-        self.run_git(&arguments).is_ok()
-    }
-
-    /// Run git in the main checkout; what git says, where it fails.
-    fn run_git(&self, arguments: &[&OsStr]) -> Result<(), LaneError> {
-        let ran = Command::new(GIT)
-            .arg(FOLDER_OPTION)
-            .arg(&self.main)
-            .args(arguments)
-            .output()
-            .map_err(LaneError::Unwritten)?;
-        if ran.status.success() {
-            return Ok(());
-        }
-        let said = String::from_utf8_lossy(&ran.stderr).trim().to_string();
-        Err(LaneError::Unmade(said))
+        git(&self.main, &arguments).is_ok()
     }
 
     fn worktrees(&self) -> PathBuf {

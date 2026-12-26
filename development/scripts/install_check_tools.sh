@@ -8,7 +8,7 @@
 #     sh development/scripts/install_check_tools.sh          # asks before installing each tool
 #     sh development/scripts/install_check_tools.sh --yes    # the yes given at once, for a batch run: installs every missing tool
 #
-# The commit check (development/scripts/check_before_commit.sh) checks every dependency's license with cargo-deny,
+# The commit check (development/test_plan.yml) checks every dependency's license with cargo-deny,
 # finds unused dependencies with cargo-machete and runs the tests side by side with cargo-nextest. Each goes in your
 # home folder through cargo, and this script asks before installing each. It also points git blame at
 # .git-blame-ignore-revs, so that a commit that only changed the layout is passed over.

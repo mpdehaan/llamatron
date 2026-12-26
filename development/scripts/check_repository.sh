@@ -13,6 +13,9 @@
 #   docs/ is linked from a row of the guide's tables; and every user script says what it does and has its section in
 #   docs/USER_SCRIPTS.md.
 # - CLAUDE.md stays under 4,000 words.
+# - the commands that build, test and lint are in development/test_plan.yml: no script of development/scripts/ and no
+#   target of Makefile.dev has one, but the release's build and the record of main's window, which build a tree of
+#   their own.
 #
 # It prints each problem on a line and fails where it prints any.
 
@@ -95,6 +98,11 @@ fi
 if ! grep -qE '`(src|development)/[A-Za-z0-9_./-]+\.(rs|sh|md)`' CLAUDE.md; then
     echo 'CLAUDE.md: names no path, so the paths check would check nothing' >> "$problems"
 fi
+
+# The commands that build, test and lint are in the test plan.
+grep -rnE '(cargo|\$\(CARGO\)) (clippy|nextest|test)|cargo (build)' Makefile.dev development/scripts \
+    | grep -vE '^development/scripts/(build_window|record_main)\.sh:' \
+    | sed 's/$/: a command that builds, tests or lints belongs in development\/test_plan.yml/' >> "$problems" || true
 
 # Every chapter in docs/ is linked from a row of the guide's tables.
 grep '^|' docs/GUIDE.md > "$problems.rows"

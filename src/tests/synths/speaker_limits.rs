@@ -4,7 +4,7 @@
 //! Every oscillator, filter and effect, each setting its page shows at each end of its range and at each of its
 //! choices, keeps to a speaker's limits as the engine plays it through the output guard: C1, C2 and C4 held two
 //! seconds each, then let go (QUALITY_RESEARCH.md, section 14). Run only with the integration tests
-//! (development/scripts/test_scope.sh), since it plays hours of sound.
+//! (development/test_plan.yml), since it plays hours of sound.
 
 use llamatron_backend::constants::wire::event::NOTE_OFF;
 use llamatron_backend::engine::{AudioEngine, EngineEvent};

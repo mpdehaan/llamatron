@@ -187,12 +187,12 @@ mod tests {
         "CARGO_BUILD_JOBS=5 make -f Makefile.dev land",
         "make -f Makefile.dev compare STEP=render",
         "make -f Makefile.dev compare-render",
-        "make -f Makefile.dev test-main-paths",
+        "make -f Makefile.dev test-page",
         "make build",
         "sh build.sh",
         "./build.sh > scratch/build.log 2>&1",
-        "development/scripts/check_before_commit.sh --everything",
-        "sh development/scripts/land.sh",
+        "src/target/commit-check/llamatron-helper run land --without-landing",
+        "src/target/commit-check/llamatron-helper run test_page",
         "src/target/release/llamatron-helper compare-render",
         "src/target/release/llamatron-helper record-window scratch/records/lane/branch",
         "time cargo build",
@@ -201,13 +201,14 @@ mod tests {
         "git log --oneline; cargo test",
     ];
     /// Commands that read, write or commit.
-    const OTHER_WORK: [&str; 15] = [
+    const OTHER_WORK: [&str; 16] = [
         "sh -c 'git log --oneline -5'",
         "sh -c \"grep -rn 'cargo build' development\"",
         "sh -n build.txt -c 'cargo build'",
         "git log --oneline -5",
         "grep -rn \"cargo build\" development",
-        "cat development/scripts/land.sh build.sh",
+        "cat development/scripts/dead_code.sh build.sh",
+        "src/target/commit-check/llamatron-helper explain land",
         "git add src/lib.rs",
         "make -f Makefile.dev",
         "cargo fmt --manifest-path src/Cargo.toml --all",

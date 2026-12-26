@@ -12,6 +12,26 @@ make -f Makefile.dev test                                  # the Rust's own test
 make -f Makefile.dev compare STEP=render                   # one comparison step
 ```
 
+`development/test_plan.yml` says what each of these runs: every step with its
+command, the stages that run it, the steps it waits for, the paths a change
+must touch for it to run, and how many seconds it may take.
+`llamatron-helper` runs the file. After a check, the helper is at
+`src/target/commit-check/llamatron-helper`:
+
+```
+llamatron-helper explain commit      # what the check would run for the files changed now, each command, and why a step is left out
+llamatron-helper explain land        # the same of a landing
+llamatron-helper run test_page       # one of the steps that are run by hand, by its name
+```
+
+A run saves each step's output, exit code and seconds in a folder of its own,
+`scratch/check_steps.*`. It fails where a step fails or takes longer than its
+`clock_seconds_limit`, where the tests step compiles a crate that the build
+should have compiled, where the file names a test that is not there, and where
+a test marked `#[ignore]` is missing from the file's `tests_run_by_hand`. Where
+the file differs from `main`'s, a run says so on its first line, and a landing
+prints the difference before it starts.
+
 `make -f Makefile.dev check` first runs the checks that take seconds. It then
 builds every crate and every test program once, with the tests' features and
 the window's test door, and that one build serves the tests, the window's
@@ -22,8 +42,8 @@ licenses, the unused dependencies and the page's checks while the build
 runs, then the style checks and the comparisons of the exports the changed
 crates can affect. The tests, the window's walks and the code index run side
 by side meanwhile. Every run records each test's time in
-`src/target/nextest/default/junit.xml` (`development/scripts/nextest.toml`). The
-same file lists, by hand, the tests that share their work among threads by
+`src/target/nextest/default/junit.xml`. The plan's `tests_sharing_threads`
+lists, by hand, the tests that share their work among threads by
 themselves: each takes the place of two tests and starts before the rest, so
 that no long test runs last by itself. A run with `CARGO_BUILD_JOBS` and
 `NEXTEST_TEST_THREADS` set to one number can use more than that many cores

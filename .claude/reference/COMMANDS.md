@@ -88,14 +88,12 @@ sh user_scripts/record.sh SET [options]          # a video of llamatron playing 
 ## Development Tools
 
 ```
-development/scripts/check_before_commit.sh [--everything]   # make -f Makefile.dev check, before committing code: first the steps that take seconds (the documents' paths), then the import groups, names of the retired program, rustfmt, cargo-deny, cargo-machete, clippy, the tests and the commit-check build side by side (src/target/commit-check/, as optimized as the release but quick to rebuild), then the comparisons of the exports on it; prints each step's time, slowest first, and the whole check's. On a branch other than main it runs the functional tests: the tests and comparisons of what changed since the branch left main (test_scope.sh). With --everything, and always on main, the integration tests: every test, the window's page walk and every tour, every comparison. It leaves a stamp of its level and of the files it checked, and fails where one of them changed while it ran; the architecture diagram is the push's; build.sh and the push build the release
-development/scripts/test_scope.sh < PATHS                # the functional tests' choice of tests, as a filter of cargo-nextest, for the changed paths read one a line: the tests of each crate changed and of every crate depending on one (nextest's rdeps()), the tests crate's folders by src/tests/folder_crates.txt, the page walk, the walk of every part at its extremes against a speaker's limits and the walk of every engine's every note left out; nothing where no test can be affected; refuses where the table and the tests crate's folders disagree
-development/scripts/land.sh                              # make -f Makefile.dev land, the only way code reaches main, one landing at a time (it takes the landing lock scratch/landing_lock, a second landing waiting up to two hours, or taking over the lock of one that was killed, and removes only its own lock): the branch rebased onto main, the integration tests on the result, main moved forward to it only if no other landing moved main since the rebase, and the release built on main; refuses on main, with code not committed, at a rebase conflict (resolved by hand and landed again), and where main moved during the tests (landed again)
-development/scripts/commit.sh FILE... <<'MESSAGE'        # the way to commit all but rule files, which go by git commit -F - -- FILE... <<'MESSAGE': the files named and no other, the message from the heredoc, committed in the copy of the repository the script lies in, whatever the shell's folder; the hook refuses any other form of the call; it refuses a file the commit check reads (checked_files.sh) where the check has not passed on it as it stands (the stamp it leaves): the functional tests' stamp on a branch other than main, the integration tests' on main
-development/scripts/tree_stamp.sh                         # the stamp of the files the commit check reads, as they stand, for commit.sh
-development/scripts/checked_files.sh                      # the folders and files the commit check reads, named once for the scripts of the check, the commit and the landing: the code, the tools, the examples, .claude/core/CODE.md, the makefiles and build.sh
+make -f Makefile.dev check                               # the check, before committing code: builds the helper as the check builds it, which runs the commit stage of development/test_plan.yml: first the steps that take seconds, then clippy, the build, and side by side the tests, the window's main paths, the helper's style checks and the comparisons of the exports; prints each step's time, slowest first, and the whole check's. On a branch other than main, the tests and comparisons of what changed since the branch left main; on main, a landing's steps: every test, the window's page walk and every tour, every comparison. It records that it passed, with the files it checked, and fails where one of them changed while it ran; the architecture diagram is the push's; build.sh and the push build the release
+make -f Makefile.dev land                                # the only way code reaches main, one landing at a time (it takes the landing lock scratch/landing_lock, a second landing waiting up to two hours, or taking over the lock of one that was killed, and removes only its own lock): the branch rebased onto main, the test plan's difference from main's printed, the land stage of development/test_plan.yml run on the result, main moved forward to it only if no other landing moved main since the rebase, and the release built on main; refuses on main, with code not committed, at a rebase conflict (resolved by hand and landed again), and where main moved during the check (landed again)
+development/scripts/commit.sh FILE... <<'MESSAGE'        # the way to commit all but rule files, which go by git commit -F - -- FILE... <<'MESSAGE': the files named and no other, the message from the heredoc, committed in the copy of the repository the script lies in, whatever the shell's folder; the hook refuses any other form of the call; it refuses a file the commit check reads (checked_files in development/test_plan.yml) where no check passed on the files as they are now (llamatron-helper passed): on main, only a landing's steps count
 development/scripts/check_repository.sh                   # the commit check's first step: every file's license header, the scripts' first
                                                  #   line and names, no dot folder but .claude/, no program crate naming a tool's,
+                                                 #   no command that builds, tests or lints outside development/test_plan.yml,
                                                  #   every path the documents name, every chapter in the guide, every user script described
 development/scripts/install_check_tools.sh [--yes]    # offers to install the check's own tools, each on a yes: cargo-deny and cargo-machete; --yes installs them unasked
 src/target/release/llamatron-helper check-named-values [--everything | FILE ...]   # the Rust lines a change adds, or every line or file's, that type a number or a name in place, or pass a call a sentence or a format's name, or define a constant only renaming another without a comment giving its own meaning, from each file's syntax tree; the commit check runs it over every line
@@ -137,10 +135,9 @@ development/scripts/publish_docs.sh                   # make -f Makefile.dev pub
                                                  #   and, through check_site_commit.sh, a website built from another commit
 sh development/scripts/check_site_commit.sh      # fails unless output/web_docs/ was built from the commit checked out; reads only
 make -f Makefile.dev push                        # the one way to push: on main, the version raised where the Rust changed, then sh build.sh, the architecture
-                                                 #   diagram committed where it changed, the release tests, every comparison (make -f Makefile.dev compare-all),
-                                                 #   make site, the list of dead code
-                                                 #   (make -f Makefile.dev dead-code, which the integration tests also run),
-                                                 #   main pushed, then make -f Makefile.dev publish
+                                                 #   diagram committed where it changed, the release tests, every comparison, make site, the
+                                                 #   list of dead code (make -f Makefile.dev dead-code, which a landing also runs), main
+                                                 #   pushed, then make -f Makefile.dev publish: the push stage of development/test_plan.yml
 development/scripts/clean.sh                     # make clean, which runs make -f Makefile.dev clean-files: the build folder, the tools'
                                                  #   caches and scratch folders, the examples' exports, the compiled files, .DS_Store and all of
                                                  #   scratch/ removed, its worktrees through git (3924 A); output/ kept; refused while a landing
@@ -158,7 +155,7 @@ sh development/scripts/record_main.sh            # make -f Makefile.dev record-m
 make -f Makefile.dev diagram-commit              # make -f Makefile.dev diagrams, committing the diagram where the code changed it; the push runs it
 sh development/scripts/make_diagrams.sh [--check]               # make -f Makefile.dev diagrams: the crates diagram in development/developer_docs/ARCHITECTURE.md from the code
 make -f Makefile.dev test                        # every crate's tests, in the quick build, run by cargo-nextest, each test in a process
-                                                 #   of its own; test-release the same in the release build, as the push runs them
+                                                 #   of its own
 ```
 
 `src/target/release/llamatron-helper` is the development tool, built by `make -f Makefile.dev helper` and `sh build.sh`.
@@ -191,6 +188,16 @@ llamatron-helper check-dead-code INDEX.scip ...  # what make -f Makefile.dev dea
                                                  #   fails where an item nothing uses is not listed apart and neither
                                                  #   development/checks/src/legacy_uses.txt nor development/checks/src/unused_exceptions.txt
                                                  #   lists it, or where a line of the exceptions keeps no such item
+llamatron-helper run STAGE|STEP                  # runs a stage of development/test_plan.yml, the file that says what each check runs and in
+                                                 #   what order: commit, land (--without-landing: its steps alone, with no rebase and main left
+                                                 #   as it is) or push; or a step run by hand, by its name: test, test_page, test_boot_frames,
+                                                 #   test_window, measure_window. Each step's output, exit code and seconds go into
+                                                 #   scratch/check_steps.*; the helper is the one the check builds,
+                                                 #   src/target/commit-check/llamatron-helper
+llamatron-helper explain STAGE                   # each step of a stage with the command it runs for the files changed now, or why it is
+                                                 #   left out; starts none
+llamatron-helper passed                          # by its exit code, whether a check passed on the files as they are now, for commit.sh
+llamatron-helper check-test-names                # the check's own step: each test the plan names is there, and each ignored test is listed
 llamatron-helper compare-all [--only TEXT]       # every compare- step in turn, stopping at the first that fails
 llamatron-helper record-window FOLDER            # the record of the window that proves a step changed nothing a person sees, made of
                                                  #   the code of the folder it runs in (the shell's, or the one -C names) into the folder

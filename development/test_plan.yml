@@ -1,0 +1,378 @@
+# llamatron: a music program
+# Copyright (C) 2026  Michael DeHaan
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# What it does: says what the check, a landing and the push run, with which command, in what order, and how long each
+# step may take. llamatron-helper runs it: `run STAGE` or `run STEP`, and `explain STAGE`, which prints each step of a
+# stage with its command, or why it is left out, and starts nothing. It is edited by hand, with the user's approval.
+#
+# A step:
+#   command                 the command, run by sh from the top folder; {features} and {profile} are filled from this
+#                           file, {helper} is llamatron-helper as the stage's profile builds it, {tests} the choice of
+#                           tests the changed files need, {time_each_test} what records each test's time, and
+#                           {nextest_config} the file written from tests_sharing_threads
+#   each                    one step for each item, named by its first word, which fills {each}; an item's paths are more
+#                           paths of only_when_changed
+#   stages                  the stages that run it; one of by_hand runs by its name
+#   after                   the steps that must pass first, of those the stage runs
+#   in_turn                 the steps with the same word run one at a time, each also where the one before it failed
+#   only_when_changed       it is left out where no file at or under these paths changed; with no such line it always runs
+#   or_when_missing         it runs also where another checked file changed and this file is missing
+#   clock_seconds_limit     a step that takes longer fails the run
+#   tests_that_must_pass    it fails where its output does not say that each of these tests passed; they also fill
+#                           {tests_that_must_pass}
+#   compiles_nothing        it fails where its output says that a crate was compiled
+#   shows_lines_with        the lines of its output with one of these words are shown once the run has passed
+#   runs_in_main_checkout   a landing runs it in the main checkout, once main has moved to the branch
+
+# The files the check reads: a commit of one of them needs a check that passed on all of them as they are.
+checked_files: &checked_files [src, development, examples, .claude/core/CODE.md, Makefile, Makefile.dev, build.sh]
+# The features the tests are built with, everywhere the same, so that no crate is compiled twice.
+features: llamatron-ux-tauri/end-to-end
+
+# A stage: its build's profile (src/Cargo.toml); whether only the files changed since the branch left main count as
+# changed, committed or not, or every checked file; the stage that main itself runs in its place; and whether its pass
+# lets development/scripts/commit.sh commit the files as they are.
+stages:
+  commit:   # make -f Makefile.dev check
+    profile: commit-check
+    changed_files: since_main
+    on_main: land
+    lets_commit: true
+  land:     # make -f Makefile.dev land; `run land --without-landing` runs its steps alone
+    profile: commit-check
+    changed_files: every
+    lets_commit: true
+  push:     # make -f Makefile.dev push
+    profile: release
+    changed_files: every
+  by_hand:  # llamatron-helper run STEP
+    profile: commit-check
+    changed_files: every
+
+steps:
+  repository:
+    command: sh development/scripts/check_repository.sh
+    stages: [commit, land]
+    clock_seconds_limit: 15
+  tools:
+    command: >-
+      { command -v cargo-deny && command -v cargo-machete && command -v cargo-nextest; } ||
+      { echo 'the check needs its tools: run sh development/scripts/install_check_tools.sh'; exit 1; }
+    stages: [commit, land]
+    after: [repository]
+    only_when_changed: *checked_files
+
+  # The window's page, which the window's program contains once it is compiled.
+  page_packages:
+    command: >-
+      npm --prefix src/ux/tauri/web ls --silent > /dev/null 2>&1 ||
+      npm --prefix src/ux/tauri/web ci --no-audit --no-fund --loglevel=error
+    stages: [commit, land]
+    after: [tools]
+    only_when_changed: &window [src/ux]
+    or_when_missing: &built_page src/ux/tauri/web/dist/index.html
+    clock_seconds_limit: 120
+  page_build:
+    command: make -f Makefile.dev page-for-tests
+    stages: [commit, land, by_hand]
+    after: [page_packages]
+    only_when_changed: *window
+    or_when_missing: *built_page
+    clock_seconds_limit: 20
+  page_browser:
+    command: make -f Makefile.dev page-browser
+    stages: [commit, land, by_hand]
+    after: [page_build]
+    only_when_changed: *window
+    clock_seconds_limit: 300
+  page_types:
+    command: npm --prefix src/ux/tauri/web run --silent check
+    stages: [commit, land]
+    after: [page_build]
+    in_turn: source
+    only_when_changed: *window
+    or_when_missing: *built_page
+    clock_seconds_limit: 30
+  page_lint:
+    command: npm --prefix src/ux/tauri/web run --silent lint
+    stages: [commit, land]
+    after: [page_build]
+    in_turn: source
+    only_when_changed: *window
+    or_when_missing: *built_page
+    clock_seconds_limit: 90
+  page_layout:
+    command: npm --prefix src/ux/tauri/web run --silent format-check
+    stages: [commit, land]
+    after: [page_build]
+    in_turn: source
+    only_when_changed: *window
+    or_when_missing: *built_page
+    clock_seconds_limit: 30
+
+  # The Rust's source, and one build of every crate and every test program, which every step after it uses.
+  rustfmt:
+    command: cargo fmt --manifest-path src/Cargo.toml --all --check
+    stages: [commit, land]
+    after: [tools, page_build]
+    in_turn: source
+    only_when_changed: *checked_files
+    clock_seconds_limit: 40
+  licenses:
+    command: cargo deny --manifest-path src/Cargo.toml --log-level error check licenses bans sources
+    stages: [commit, land]
+    after: [tools, page_build]
+    in_turn: source
+    only_when_changed: *checked_files
+    clock_seconds_limit: 20
+  unused_dependencies:
+    command: cargo machete src development
+    stages: [commit, land]
+    after: [tools, page_build]
+    in_turn: source
+    only_when_changed: *checked_files
+    clock_seconds_limit: 10
+  clippy:
+    command: >-
+      cargo clippy --manifest-path src/Cargo.toml --workspace --profile {profile} --all-targets --features {features}
+      --target-dir src/target/clippy --quiet -- -D warnings
+    stages: [commit, land]
+    after: [tools, page_build]
+    only_when_changed: *checked_files
+    clock_seconds_limit: 300
+  build:
+    command: >-
+      cargo build --manifest-path src/Cargo.toml --workspace --all-targets --profile {profile} --features {features}
+      --quiet
+    stages: [commit, land]
+    after: [tools, page_build]
+    only_when_changed: *checked_files
+    clock_seconds_limit: 400
+
+  test_names:
+    command: >-
+      cargo nextest list --manifest-path src/Cargo.toml --workspace --features {features} --cargo-profile {profile}
+      --cargo-quiet --message-format json | {helper} check-test-names
+    stages: [commit, land]
+    after: [build]
+    only_when_changed: *checked_files
+    clock_seconds_limit: 60
+  tests:
+    command: >-
+      env {time_each_test} cargo nextest run --manifest-path src/Cargo.toml --config-file {nextest_config} --workspace
+      --features {features} -E "({tests}) - binary_id(llamatron-ux-tauri::end_to_end)" --cargo-profile {profile}
+      --status-level fail --final-status-level fail --no-tests pass
+    stages: [commit, land]
+    after: [build]
+    only_when_changed: *checked_files
+    compiles_nothing: true
+  window_main_paths:
+    command: >-
+      cargo test --manifest-path src/Cargo.toml --workspace --features {features} --profile {profile} --test end_to_end
+      -- {tests_that_must_pass} --skip tour::the_boot_left_alone_draws_each_frame_within_its_budget
+    stages: [commit]
+    after: [build, page_browser]
+    only_when_changed: *window
+    tests_that_must_pass: &main_paths
+      - tour::every_kind_of_page_opens_by_each_way_in_and_is_left_for_arrange
+      - tour::every_region_of_the_window_is_reached_by_the_arrows_alone
+      - tour::a_patterns_drawings_the_top_bar_and_help_show_whole_at_every_size
+      - tour::a_patterns_page_takes_keys_and_clicks_on_its_drawings_and_in_its_dialogs
+    clock_seconds_limit: 120
+  window_tours:
+    command: &tours >-
+      cargo test --manifest-path src/Cargo.toml --workspace --features {features} --profile {profile} --test end_to_end
+      -- --skip tour::the_boot_left_alone_draws_each_frame_within_its_budget
+    stages: [land]
+    after: [build, page_browser]
+    only_when_changed: *window
+    tests_that_must_pass: *main_paths
+    clock_seconds_limit: 420
+  unused_code:
+    command: sh development/scripts/dead_code.sh {helper}
+    stages: [land, push]
+    after: [build, site]
+    only_when_changed: *checked_files
+    clock_seconds_limit: 420
+  style_checks:
+    command: "{helper} {each}"
+    each: [check-named-values --everything, check-import-groups, check-retired-names, check-lint-limits,
+           check-touched-functions, check-unused-items, check-object-privacy, check-main-paths, check-setting-keys,
+           check-type-names, check-sound-outputs, check-code-forms, check-crate-lines, check-error-types]
+    stages: [commit, land]
+    after: [build]
+    in_turn: helper
+    only_when_changed: *checked_files
+    clock_seconds_limit: 60
+  comparisons:
+    command: "{helper} compare-{each}"
+    each:
+      load: []
+      layout: []
+      migrate: []
+      save: []
+      edits: []
+      pattern-edits: []
+      render: [src/engine]
+      timeline: [src/engine, src/playback]
+      player: [src/engine, src/playback]
+      midi: [src/engine, src/exporters]
+      live: [src/engine, src/exporters]
+      import: [src/engine, src/importers]
+      wav: [src/engine, src/backend, src/exporters, src/playback]
+    stages: [commit, land, push]
+    after: [build, release_tests]
+    in_turn: helper
+    only_when_changed: [src/model, src/math, src/core, src/strings, src/midi, src/music_theory, src/synthesis,
+                        src/Cargo.toml, src/Cargo.lock, examples, development/helper, development/comparisons,
+                        development/scripts, development/test_plan.yml]
+    shows_lines_with: [sets differ, stops differ]
+    clock_seconds_limit: 90
+
+  # The release, which a landing builds on main and the push tests and sends. The push's steps run one after another.
+  main_alone:
+    command: >-
+      test "$(git rev-parse --abbrev-ref HEAD)" = main ||
+      { echo 'not pushed: only main is pushed and published'; exit 1; }
+    stages: [push]
+  version:
+    command: make -f Makefile.dev bump
+    stages: [push]
+    after: [main_alone]
+  release_build:
+    command: sh build.sh
+    stages: [land, push]
+    after: [version]
+    runs_in_main_checkout: true
+    clock_seconds_limit: 600
+  diagram:
+    command: make -f Makefile.dev diagram-commit
+    stages: [push]
+    after: [release_build]
+  release_tests:
+    command: >-
+      cargo nextest run --manifest-path src/Cargo.toml --config-file {nextest_config} --workspace --release
+      --cargo-quiet --status-level fail --final-status-level fail
+    stages: [push]
+    after: [diagram]
+  site:
+    command: make -f Makefile.dev site
+    stages: [push]
+    after: [comparisons]
+  send:
+    command: git push origin main
+    stages: [push]
+    after: [unused_code]
+  publish:
+    command: make -f Makefile.dev publish
+    stages: [push]
+    after: [send]
+  prune_builds:
+    command: make -f Makefile.dev prune-builds
+    stages: [push]
+    after: [publish]
+
+  # Run by a person or a lane by its name, never by a stage above: the makefile's targets of the same names. While
+  # working on one page, TOUR_PAGES=words before test_page walks whole only the pages whose names contain the words.
+  test:
+    command: cargo nextest run --manifest-path src/Cargo.toml --config-file {nextest_config} --workspace
+    stages: [by_hand]
+  test_page:
+    command: >-
+      cargo test --manifest-path src/Cargo.toml --workspace --features {features} --profile {profile} --test end_to_end
+    stages: [by_hand]
+    after: [page_build, page_browser]
+  tour_pictures:   # llamatron-helper record-window runs it, which gives it the folder of its pictures
+    command: *tours
+    stages: [by_hand]
+    after: [page_build, page_browser]
+    tests_that_must_pass: *main_paths
+  test_boot_frames:
+    command: >-
+      cargo test --manifest-path src/Cargo.toml --workspace --features {features} --profile {profile} --test end_to_end
+      {tests_that_must_pass} -- --exact --nocapture
+    stages: [by_hand]
+    after: [page_build, page_browser]
+    tests_that_must_pass: [tour::the_boot_left_alone_draws_each_frame_within_its_budget]
+  test_window:
+    command: >-
+      cargo test --manifest-path src/Cargo.toml --workspace --features {features} --profile {profile} --test end_to_end
+      -- --ignored --skip inside_the_budget --test-threads=1
+    stages: [by_hand]
+    after: [page_build]
+  measure_window:
+    command: >-
+      cargo test --manifest-path src/Cargo.toml --workspace --features {features} --profile {profile} --test end_to_end
+      -- --ignored --nocapture --test-threads=1 inside_the_budget
+    stages: [by_hand]
+    after: [page_build]
+
+# The tests that only some stages run, by the start of their names; every other test runs where a change needs it.
+test_groups:
+  # The walks of every page's fields, pickers and arrows, of every part at its extremes, which plays hours of sound, and
+  # of every note of every engine.
+  every_combination:
+    tests: ["window::tests::page_walk::", "synths::speaker_limits::", "synths::every_note::"]
+    stages: [land]
+
+# The tests that share their work among threads by themselves (src/synthesis/src/dsp/threads.rs), by their package: each
+# takes the places of several tests, and starts before the rest, so that no long test runs last by itself.
+tests_sharing_threads:
+  places: 2
+  tests:
+    llamatron-synthesis:
+      - synth::filters::ladder::sound::tests::a_ladder_solved_closely_sounds_the_same
+      - synth::filters::tests::every_filter_with_the_quick_curves_sounds_the_same
+    llamatron-tests:
+      - playing::every_set::every_set_opens_and_plays
+      - playing::loudness::every_engine_plays_as_loud_as_the_piano_and_every_effect_keeps_its_level
+      - synths::controls::every_control_tried_apart_changes_the_sound
+      - synths::controls::every_synth_control_changes_the_sound
+      - synths::drone_edits::every_setting_of_drone_edited_under_a_held_note_makes_no_step
+      - synths::drone_edits::pulses_and_accent_changed_in_the_middle_of_a_pulse_move_the_band_in_no_step
+      - synths::every_note::every_engine_plays_every_note_of_its_suggested_range_evenly_and_in_tune
+      - synths::live_edits::a_note_goes_on_at_its_pitch_as_its_chip_or_a_choice_of_it_changes
+      - synths::live_edits::every_effect_setting_edited_while_it_sounds_glides_without_a_click
+      - synths::mark_sources::accent_to_cutoff_opens_the_filter_on_the_accented_note_alone
+      - synths::matrix_offers::every_route_a_part_offers_is_heard
+      - synths::presets::every_preset_is_a_sound_of_its_type_in_tune_and_as_loud_as_its_first
+      - synths::random_keys::random_keys_play_the_same_in_spans_as_one_sample_at_a_time_and_never_click
+      - synths::smoothing::every_setting_edited_on_a_held_note_glides_without_a_click
+      - synths::speaker_limits::every_part_at_its_extremes_keeps_to_a_speakers_limits
+      - synths::struck_notes::a_note_struck_over_another_makes_no_click_on_any_oscillators
+      - synths::struck_notes::a_note_struck_over_another_makes_no_click_through_any_envelope_or_filter
+      - synths::struck_notes::what_a_struck_note_changes_in_the_mod_matrix_makes_no_click
+      - synths::sweeps::every_destination_swept_fast_moves_without_steps_or_clicks
+      - wizard::players_generators::every_part_of_every_made_song_plays_through_its_generators
+      - wizard::style_parts::every_part_of_every_style_changes_a_song
+      - wizard::traits::every_rhythm_a_style_marks_is_played_at_its_level
+      - wizard::traits::every_rhythm_set_by_hand_in_a_style_of_another_trait_is_played_there
+      - wizard::traits::every_trait_a_style_marks_is_played_in_its_songs
+    llamatron-ux:
+      - window::tests::page_walk::every_kind_of_drum_clips_page_is_walked
+      - window::tests::page_walk::every_kind_of_drum_tracks_page_is_walked
+      - window::tests::page_walk::every_kind_of_generator_page_is_walked
+      - window::tests::page_walk::every_kind_of_kit_clips_page_is_walked
+      - window::tests::page_walk::every_kind_of_kit_tracks_page_is_walked
+      - window::tests::page_walk::every_kind_of_melodic_clips_page_is_walked
+      - window::tests::page_walk::every_kind_of_melodic_tracks_page_is_walked
+      - window::tests::page_walk::every_kind_of_mixers_page_is_walked
+      - window::tests::page_walk::every_kind_of_scene_page_is_walked
+      - window::tests::page_walk::every_kind_of_set_page_is_walked
+
+# Every test marked #[ignore], by its package, with why no stage runs it.
+tests_run_by_hand:
+  llamatron-ux:
+    "description::tests::write_page_types": writes the page's generated types and measures
+    "window::tests::plugin_effects::a_built_in_track_through_the_installed_surge_xt_effects_is_heard_on_listen_and_as_the_song_plays": loads a plugin installed on this computer
+    "window::tests::plugin_tracks::the_installed_surge_xt_picked_on_the_plugin_field_loads_and_open_is_ready": loads a plugin installed on this computer
+  llamatron-plugin-host:
+    "the_installed_surge_xt_loads_as_a_synth_and_plays_a_note": loads a plugin installed on this computer
+    "the_installed_surge_xt_effects_is_answered_as_an_effect_and_loads_as_one": loads a plugin installed on this computer
+    "a_sound_played_through_the_installed_surge_xt_effects_is_heard": loads a plugin installed on this computer
+  llamatron-ux-tauri:
+    "details::a_key_pressed_while_the_page_slides_in_acts_at_once": opens the real window, whose frames it times (test_window)
+    "menus::the_systems_cut_and_paste_act_on_the_filter_boxs_text": opens the real window and replaces the clipboard's text (test_window)
+    "window::a_key_reaches_rust_and_its_answer_is_painted_inside_the_budget": opens the real window (measure_window)
+    "window::one_key_on_the_stress_table_repaints_every_cell_inside_the_budget": opens the real window (measure_window)

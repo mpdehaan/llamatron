@@ -16,8 +16,8 @@ use llamatron_ux::window::constants::{LIGHTS_ENTRY, PICTURES_VARIABLE, RECORD_VA
 use resvg::tiny_skia::Pixmap;
 
 use crate::constants::records::{
-    CARGO, DESCRIPTIONS, MAKE, PICTURES, ROUNDED_BY, TESTS_LOG, TOURS, TOURS_LOG, UNNAMED,
-    WINDOW_TESTS, WORKTREE, WORKTREES,
+    CARGO, DESCRIPTIONS, PICTURES, ROUNDED_BY, TESTS_LOG, TOURS, TOURS_LOG, UNNAMED, WINDOW_TESTS,
+    WORKTREE, WORKTREES,
 };
 use crate::text::{
     MSG_RECORDED, MSG_RECORD_DESCRIPTIONS_DIFFER, MSG_RECORD_DESCRIPTIONS_SAME, MSG_RECORD_EMPTY,
@@ -59,15 +59,16 @@ fn record(folder: &Path) -> std::io::Result<Option<PathBuf>> {
     for part in [DESCRIPTIONS, PICTURES] {
         fs::create_dir_all(folder.join(part))?;
     }
+    let helper = std::env::current_exe()?;
     let runs = [
         (
-            CARGO,
+            Path::new(CARGO),
             &WINDOW_TESTS[..],
             RECORD_VARIABLE,
             DESCRIPTIONS,
             TESTS_LOG,
         ),
-        (MAKE, &TOURS[..], PICTURES_VARIABLE, PICTURES, TOURS_LOG),
+        (&helper, &TOURS[..], PICTURES_VARIABLE, PICTURES, TOURS_LOG),
     ];
     for (program, arguments, variable, part, log) in runs {
         let log = folder.join(log);

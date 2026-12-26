@@ -266,6 +266,67 @@ pub(crate) const MSG_RUN_TIMES: &str =
 pub(crate) const ERR_NOT_TEST_TIMES: &str = "not a test's times: ";
 pub(crate) const ERR_NO_TEST_TIMES: &str = "no test times are recorded";
 
+pub(crate) const MSG_RUN_ARGUMENTS: &str = "STAGE|STEP [--without-landing]";
+pub(crate) const MSG_RUN: &str =
+    "Runs a stage of development/test_plan.yml: commit, the check; land, a landing on main, or with \
+--without-landing its steps alone; push, on main; or one of the steps it lists as run by hand, by its name.";
+pub(crate) const MSG_EXPLAIN_ARGUMENTS: &str = "STAGE";
+pub(crate) const MSG_EXPLAIN: &str =
+    "Says of each step of a stage of development/test_plan.yml which command it runs for the files changed now, or \
+why it is left out, and starts none.";
+pub(crate) const MSG_PASSED: &str =
+    "Says, by its exit code, whether a check passed on the files it reads as they are now, as the commit script asks.";
+pub(crate) const MSG_CHECK_TEST_NAMES: &str =
+    "Each test that development/test_plan.yml names is there, and each test marked #[ignore] is listed there as run by \
+hand, by the list of tests that cargo-nextest prints as JSON, read from the standard input.";
+/// What a run of the test plan says of itself and of a step, after the step's name.
+pub(crate) const MSG_PLAN_DIFFERS: &str = "the test plan differs from main: ";
+pub(crate) const MSG_RUNS: &str = ": runs: ";
+pub(crate) const MSG_LEFT_OUT: &str = ": left out: ";
+pub(crate) const MSG_NO_FILE_CHANGED: &str = "no file changed under ";
+pub(crate) const MSG_NO_TEST_NEEDED: &str = "no test uses what changed";
+pub(crate) const MSG_CHECK_TIMES: &str = "check times: ";
+pub(crate) const MSG_STEP_FAILED: &str = " failed: ";
+pub(crate) const MSG_STEP_EXIT_CODE: &str = "its exit code is ";
+pub(crate) const MSG_STEP_OVER_LIMIT: &str = "over its limit of ";
+pub(crate) const MSG_STEP_COMPILED: &str = "it compiled what the build should have: ";
+pub(crate) const MSG_STEP_TEST_NOT_PASSED: &str = "it does not say that this test passed: ";
+pub(crate) const MSG_STEP_NOT_RUN: &str = "it was not run, as one of these did not pass: ";
+/// What is wrong with a test the plan names, and with one it does not.
+pub(crate) const MSG_TEST_UNKNOWN: &str = "no test has this name: ";
+pub(crate) const MSG_TEST_NOT_IGNORED: &str =
+    "listed as run by hand, but no test marked #[ignore]: ";
+pub(crate) const MSG_TEST_IGNORED: &str = "marked #[ignore], but not listed as run by hand: ";
+/// What is wrong with the plan's file, after the place in it.
+pub(crate) const ERR_PLAN_KEY: &str = "no such key";
+pub(crate) const ERR_PLAN_VALUE: &str = "not a value it may have";
+pub(crate) const ERR_PLAN_MISSING: &str = "it must be given";
+pub(crate) const ERR_PLAN_NAME: &str = "no stage or step has this name: ";
+pub(crate) const ERR_PLAN_NOT_LIST: &str = "not a list of texts";
+pub(crate) const ERR_PLAN_NOT_MAP: &str = "not a mapping";
+/// What is wrong with the table of the tests crate's folders, before the name in it.
+pub(crate) const ERR_FOLDER_WITHOUT_CRATES: &str = "no line for the folder ";
+pub(crate) const ERR_FOLDER_CRATES: &str = "no such folder or crate: ";
+/// Why a run did not start or pass.
+pub(crate) const ERR_NO_SUCH_STAGE: &str = "no such stage or step run by hand; there are: ";
+pub(crate) const ERR_CHECKED_FILE_CHANGED: &str =
+    "a checked file changed while the check ran: run it again";
+pub(crate) const ERR_PROGRAM_FAILED: &str = " failed";
+/// What a landing says of the lock, before the name of the landing that has it, and why it stops.
+pub(crate) const MSG_LAND_WAITING: &str = "land: waiting for another landing to end: ";
+pub(crate) const MSG_LAND_LOCK_TAKEN_OVER: &str =
+    "land: a landing was killed, and its lock is taken over: ";
+pub(crate) const ERR_LAND_LOCKED: &str =
+    "land: another landing has not ended in the time a landing waits; land again once it ends: ";
+pub(crate) const ERR_LAND_ON_MAIN: &str = "land: run on the branch to land, not on main";
+pub(crate) const ERR_LAND_NOT_COMMITTED: &str =
+    "land: commit the code first: a landing checks what the branch has committed";
+pub(crate) const ERR_LAND_NO_MAIN: &str = "land: main is checked out in no folder";
+pub(crate) const ERR_LAND_CONFLICT: &str =
+    "land: the rebase onto main meets a conflict: resolve it by hand, then land again";
+pub(crate) const ERR_LAND_MAIN_MOVED: &str =
+    "land: main moved during the check, so what was checked is not what would land: land again";
+
 pub(crate) const MSG_COMPARE_RECORDED: &str =
     "{count} sets had llamatron's answers recorded as approved";
 pub(crate) const MSG_COMPARE_NOT_HELD: &str = "{path}: not held: {text}";

@@ -35,7 +35,7 @@ pub(crate) const PRINTERS: [&str; 2] = ["echo", "printf"];
 /// The commands a build, the check, a format and a fix are, which run in a call of their own.
 pub(crate) const ALONE: [&str; 12] = [
     "sh build.sh",
-    "check_before_commit.sh",
+    "llamatron-helper run",
     "cargo build",
     "cargo fmt",
     "cargo fix",
@@ -72,7 +72,7 @@ pub(crate) const FOLLOWERS: [&str; 3] = [";", "&&", "||"];
 pub(crate) const PIPE: &str = "|";
 /// The commands the check is, whose output is never piped (CHK1).
 pub(crate) const THE_CHECK: [&str; 3] = [
-    "check_before_commit.sh",
+    "llamatron-helper run",
     "make check",
     "make -f Makefile.dev check",
 ];

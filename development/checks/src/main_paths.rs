@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The check that the window's main paths are walked on every commit to the window: each walk's test stands in the
 //! tour's file, a test, never ignored; the walks read no filter (the tour's `TOUR_PAGES`, or any variable of the
-//! environment); the walks keep every one of their steps; and the commit check runs each test by its name and fails
-//! where one did not pass. Each step's paths come from what the window offers, walked by the tests themselves.
+//! environment); every one of the walks' steps is there; and the test plan names each test among those that must
+//! pass. Each step's paths come from what the window offers, walked by the tests themselves.
 //!
 //! It takes no arguments. It prints each thing missing, and fails where it prints any.
 
@@ -16,27 +16,24 @@ use syn::{Item, ItemFn};
 use crate::rust_names::{IGNORE, MAIN_PATHS_STEPS, MAIN_PATHS_TESTS, MAIN_PATHS_WALKS, TEST};
 use crate::{FAILED, REPORTED, UNPARSED, UNREADABLE};
 
-/// The tour's file holding the tests, the walks' file, the commit check's script, the development targets' file, and
-/// the target that walks the main paths alone.
+/// The tour's file, which contains the tests, the walks' file, and the test plan's file.
 const TOUR: &str = "src/ux/tauri/tests/end_to_end/tour.rs";
 const WALK: &str = "src/ux/tauri/tests/end_to_end/main_paths.rs";
-const CHECK_SCRIPT: &str = "development/scripts/check_before_commit.sh";
-const TARGETS: &str = "Makefile.dev";
-const TARGET: &str = "test-main-paths";
+const PLAN: &str = "development/test_plan.yml";
+/// A test of the tour's file as the test plan lists it, before its name.
+const LISTED: &str = "- tour::";
 /// What a filter reads: the tour's own variable, or any variable of the environment.
 const FILTERS: [&str; 2] = ["TOUR_PAGES", "env::var"];
 /// How often a step's name stands before its arguments where the walk keeps it: once defined, once called.
 const DEFINED_AND_CALLED: usize = 2;
-/// What follows a function's name where it is defined or called, and a target's name where the targets define it.
+/// What follows a function's name where it is defined or called.
 const CALL_MARK: char = '(';
-const TARGET_MARK: char = ':';
 /// What each problem says, after the file it is in and before the name it is about.
 const NO_TEST: &str = "no test";
 const IGNORED: &str = "is ignored or no test:";
 const NOT_WALKED: &str = "no test walks";
 const NO_WALK: &str = "no walk";
-const NOT_RUN: &str = "the commit check does not run";
-const NOT_NAMED: &str = "the target does not name";
+const NOT_NAMED: &str = "the plan does not name";
 const STEP_GONE: &str = "the step is gone:";
 const WAY_GONE: &str = "the way in is gone:";
 const FILTERED: &str = "a walk reads";
@@ -63,8 +60,7 @@ fn has_mark(function: &ItemFn, mark: &str) -> bool {
 struct Texts {
     tour: String,
     walk: String,
-    script: String,
-    targets: String,
+    plan: String,
 }
 
 /// What is missing of the main paths, from the files' texts.
@@ -73,16 +69,17 @@ fn problems(texts: &Texts) -> Result<Vec<String>, String> {
     let walk_tree = syn::parse_file(&texts.walk).map_err(|_| format!("{WALK} {UNPARSED}"))?;
     let walk = texts.walk.as_str();
     let calls = |name: &str| walk.matches(&format!("{name}{CALL_MARK}")).count();
-    let has_target = texts.targets.contains(&format!("{TARGET}{TARGET_MARK}"));
-    let is_run = texts.script.contains(TARGET);
-    let mut wrong = vec![(!is_run, CHECK_SCRIPT, NOT_RUN, TARGET)];
+    let is_listed = |name: &str| {
+        let listed = format!("{LISTED}{name}");
+        texts.plan.lines().any(|line| line.trim() == listed)
+    };
+    let mut wrong = Vec::new();
     for name in MAIN_PATHS_TESTS {
         let test = function(&tree, name);
         let is_ignored = test.is_some_and(|test| has_mark(test, IGNORE) || !has_mark(test, TEST));
-        let is_target_named = has_target && texts.targets.contains(name);
         wrong.push((test.is_none(), TOUR, NO_TEST, name));
         wrong.push((is_ignored, TOUR, IGNORED, name));
-        wrong.push((!is_target_named, TARGETS, NOT_NAMED, name));
+        wrong.push((!is_listed(name), PLAN, NOT_NAMED, name));
     }
     for name in MAIN_PATHS_WALKS {
         let is_walked = texts.tour.contains(&format!("{name}{CALL_MARK}"));
@@ -112,8 +109,7 @@ pub fn run(_: &[String], report: &mut Vec<String>) -> ExitCode {
         Ok(Texts {
             tour,
             walk: read(WALK)?,
-            script: read(CHECK_SCRIPT)?,
-            targets: read(TARGETS)?,
+            plan: read(PLAN)?,
         })
     });
     match texts.and_then(|texts| problems(&texts)) {
@@ -145,11 +141,9 @@ mod tests {
         Texts {
             tour: tour.collect(),
             walk: walks.concat() + &steps,
-            script: format!("make -f {TARGETS} {TARGET}"),
-            targets: format!(
-                "{TARGET}: x\n\tcargo test -- {}",
-                MAIN_PATHS_TESTS.join(" ")
-            ),
+            plan: MAIN_PATHS_TESTS
+                .map(|test| format!("  {LISTED}{test}\n"))
+                .concat(),
         }
     }
 
@@ -190,11 +184,7 @@ mod tests {
                 ..whole()
             },
             Texts {
-                script: String::new(),
-                ..whole()
-            },
-            Texts {
-                targets: whole().targets.replace(MAIN_PATHS_TESTS[0], ""),
+                plan: whole().plan.replace(MAIN_PATHS_TESTS[0], ""),
                 ..whole()
             },
         ];
@@ -204,7 +194,7 @@ mod tests {
                 "{}\n{}\n{}",
                 texts.tour,
                 texts.walk,
-                texts.targets
+                texts.plan
             );
         }
     }

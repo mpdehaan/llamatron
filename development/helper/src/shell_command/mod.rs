@@ -728,7 +728,7 @@ fn resolved(target: &str, folder: &Path) -> PathBuf {
 }
 
 /// The repository's top folder, two above this crate's.
-fn repository() -> PathBuf {
+pub(crate) fn repository() -> PathBuf {
     resolved("../..", Path::new(env!("CARGO_MANIFEST_DIR")))
 }
 
@@ -736,6 +736,7 @@ fn repository() -> PathBuf {
 pub(crate) mod testing {
     use super::*;
     use crate::constants::worktrees::MAIN_BRANCH;
+    use crate::program_output::git;
 
     /// A repository the test makes anew in the scratch folder, under a folder name of its own, its first branch main.
     pub(crate) fn test_repository(name: &str) -> PathBuf {
@@ -758,14 +759,7 @@ pub(crate) mod testing {
 
     /// Run git in a folder, the test failing where it fails; what it prints.
     pub(crate) fn run_git(folder: &Path, arguments: &[&str]) -> String {
-        let ran = Command::new(GIT)
-            .arg(FOLDER_OPTION)
-            .arg(folder)
-            .args(arguments)
-            .output()
-            .expect("git runs");
-        assert!(ran.status.success(), "git {arguments:?} succeeds");
-        String::from_utf8_lossy(&ran.stdout).trim().to_string()
+        git(folder, arguments).expect("git succeeds")
     }
 }
 
@@ -801,12 +795,12 @@ mod tests {
     const SED_ON_A_SCRATCH_FILE: &str = "sed -i '' 's/\"Old\"/\"New\"/' scratch/scripts/rename.py";
     const SAVED_SCRIPT: &str = "python3 scratch/scripts/rename.py --apply";
     const CHECK_SCRIPT_READ: &str =
-        "sed -n 1,9p development/scripts/check_before_commit.sh; git grep -n venv";
+        "sed -n 1,9p development/scripts/check_repository.sh; git grep -n venv";
     const READ_BESIDE_A_SEARCH: &str =
         "git grep -n -i display -- src; sed -n 1,40p src/core/src/editing/format.rs";
     const FOLLOWED_CLIPPY_ON_A_PATH: &str =
         "PATH=\"$HOME/.cargo/bin:$PATH\" cargo clippy -q > scratch/clippy.log; grep error x";
-    const FOLLOWED_CHECK_SCRIPT: &str = "development/scripts/check_before_commit.sh; echo done";
+    const FOLLOWED_CHECK_PROGRAM: &str = "src/target/commit-check/llamatron-helper run commit; ls";
 
     /// A worktree the test makes anew in the scratch folder's worktrees, under a folder name of its own, holding a file
     /// and a file of its own scratch folder, since an edit in place is judged only of a file that is there.
@@ -875,7 +869,7 @@ mod tests {
         let passed: Vec<&str> = [
             FOLLOWED_BUILD,
             FOLLOWED_CLIPPY_ON_A_PATH,
-            FOLLOWED_CHECK_SCRIPT,
+            FOLLOWED_CHECK_PROGRAM,
             PIPED_CHECK,
             REDIRECT_INTO_REPOSITORY,
             SED_ON_A_REPOSITORY_FILE,

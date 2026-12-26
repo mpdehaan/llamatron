@@ -26,8 +26,8 @@ use crate::MISUSED;
 const TEST_TIMES: &str = "scratch/test_times";
 const RECORD_END: &str = ".tsv";
 /// The variables the check sets: the day and time it started, and how many tests it runs side by side.
-const STARTED: &str = "LLAMATRON_CHECK_STARTED";
-const CORES: &str = "LLAMATRON_CHECK_CORES";
+pub(crate) const STARTED: &str = "LLAMATRON_CHECK_STARTED";
+pub(crate) const CORES: &str = "LLAMATRON_CHECK_CORES";
 /// The system's time program, with its options that write into a file a program's seconds by the clock, of the
 /// processor in the program, and of the processor in the system for it.
 const TIME: &str = "/usr/bin/time";
@@ -71,7 +71,7 @@ pub(crate) fn show_times(arguments: &[String]) -> ExitCode {
 }
 
 /// The exit code of what a subcommand did, or of its failure once the problem is said.
-fn exit_code(done: Result<ExitCode, String>) -> ExitCode {
+pub(crate) fn exit_code(done: Result<ExitCode, String>) -> ExitCode {
     done.unwrap_or_else(|problem| {
         eprintln!("{problem}");
         ExitCode::FAILURE
@@ -79,7 +79,7 @@ fn exit_code(done: Result<ExitCode, String>) -> ExitCode {
 }
 
 /// What says a problem after the name of the thing it is about.
-fn problem_at<P: Display>(place: impl Display) -> impl FnOnce(P) -> String {
+pub(crate) fn problem_at<P: Display>(place: impl Display) -> impl FnOnce(P) -> String {
     move |problem| format!("{place}: {problem}")
 }
 
