@@ -105,8 +105,7 @@ impl Subcommand {
         Subcommand::tool(name, "", description, run)
     }
 
-    /// A subcommand of the helper's own that runs on any build, since what it does uses none of the program's code, or
-    /// builds what it runs itself.
+    /// A subcommand of the helper's own that runs on any build: it uses none of the program, or builds it itself.
     const fn tool(
         name: &'static str,
         arguments: &'static str,

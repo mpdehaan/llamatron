@@ -233,16 +233,12 @@ llamatron-helper record-songs STYLE              # the notes, tempos and sounds 
                                                  #   development/comparisons/wizard_songs/, one file a style
 llamatron-helper show-song-changes STYLE         # make -f Makefile.dev style-changes NAME="arena rock": what changed in a style's sixty
                                                  #   songs since record-songs, and how the songs grow now; it fails on no change
-llamatron-helper show-times [DAYS]               # the test times recorded on the last DAYS days that have any, or on the last one: each test
-                                                 #   over one second of the processor with its least, middle and greatest seconds, of the
-                                                 #   processor and by the clock, and how many times the least the greatest is; then each run
-                                                 #   of the check with its cores and the sum of its tests' seconds
-llamatron-helper time-test PROGRAM [ARGUMENT ...]   # a test program run through the system's time program, its output and its exit code given
-                                                 #   back as they are, and a line added to scratch/test_times/YYYY-MM-DD.tsv in the main
-                                                 #   checkout: when the check started, the lane, the test program, the test, its clock and
-                                                 #   processor seconds and the check's cores; the check's tests step runs each test through
-                                                 #   it, saying its start and cores in LLAMATRON_CHECK_STARTED and LLAMATRON_CHECK_CORES;
-                                                 #   given --list, the program is run and nothing is recorded
+llamatron-helper show-times [DAYS]               # the test times of the last DAYS days recorded, or of the last one: each test over one
+                                                 #   second of the processor with its least, middle and greatest seconds, and each run of
+                                                 #   the check with the sum of its tests' seconds
+llamatron-helper time-test PROGRAM [ARGUMENT ...]   # a test program run, its output and exit code its own, and its times recorded in the main
+                                                 #   checkout's scratch/test_times/ (development/developer_docs/TESTING.md), as the check
+                                                 #   does for each test; given --list, nothing is recorded
 ```
 
 `LLAMATRON_AUDIO_DEVICE` names the audio output the built-in synths and FluidSynth play to, the computer's default otherwise;

@@ -210,7 +210,7 @@ fn without_worktree(line: &str) -> String {
 }
 
 /// The names of the files in a folder; none where it cannot be read.
-fn file_names(folder: &Path) -> BTreeSet<String> {
+pub(crate) fn file_names(folder: &Path) -> BTreeSet<String> {
     let Ok(entries) = fs::read_dir(folder) else {
         return BTreeSet::new();
     };

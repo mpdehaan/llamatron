@@ -29,19 +29,14 @@ that no long test runs last by itself. A run with `CARGO_BUILD_JOBS` and
 `NEXTEST_TEST_THREADS` set to one number can use more than that many cores
 while such tests run. A new test of that kind goes into the list.
 
-The check also records how long each test of its tests step takes, by the clock
-and of the processor: the processor's seconds say how much work a test does,
-however many others run beside it. The files are in the main checkout's
-`scratch/test_times/`, one for each day, and every lane's checks write into
-them. Each test is a line of seven fields parted by tabs: when the check
-started, the lane (`main` in the main checkout), the test program, the test,
-its clock seconds, its processor seconds (its own and the system's for it) and
-the check's cores, which are `NEXTEST_TEST_THREADS` or else all of the
-computer's. `llamatron-helper show-times 3` shows the last three days that have
-a file, and with no number the last one. It lists each test over one second of
-the processor, the one that took the most first, with its least, middle and
-greatest seconds and how many times the least the greatest is. Then it lists
-each run of the check with its cores and the sum of its tests' seconds.
+The check also records how long each of these tests takes, in a file a day in
+the main checkout's `scratch/test_times/`, which every lane's checks share. A
+test is a line of fields parted by tabs: when the check started, the lane
+(`main` in the main checkout), the test program, the test, its seconds by the
+clock and of the processor, and how many tests ran side by side.
+`llamatron-helper show-times 3` shows the last three days recorded, and with no
+number the last one: the least, middle and greatest seconds of each test over
+one second of the processor, and the sum of each run of the check.
 
 On a branch other
 than `main` the check runs the functional tests: the tests of every crate changed

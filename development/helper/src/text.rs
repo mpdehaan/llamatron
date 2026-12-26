@@ -249,33 +249,22 @@ pub(crate) const MSG_RECORD_DESCRIPTIONS_SAME: &str = "descriptions identical";
 
 pub(crate) const MSG_TIME_TEST_ARGUMENTS: &str = "PROGRAM [ARGUMENT ...]";
 pub(crate) const MSG_TIME_TEST: &str =
-    "Runs a test program, its output and its exit code given back as they are, and adds a line to the day's file in the \
-main checkout's scratch/test_times/ with the seconds the test took, by the clock and of the processor. The commit \
-check runs each test through it. A program asked for the list of its tests is run and nothing is recorded.";
+    "Runs a test program, its output and its exit code its own, and records the seconds the test took in the main \
+checkout's scratch/test_times/, as the check does for each test; given --list, it records nothing.";
 pub(crate) const MSG_SHOW_TIMES_ARGUMENTS: &str = "[DAYS]";
 pub(crate) const MSG_SHOW_TIMES: &str =
-    "The test times recorded on the last DAYS days that have any, or on the last one: each test over one second of the \
-processor with its least, middle and greatest seconds, of the processor and by the clock, and how many times the least \
-the greatest is; then each run of the commit check with its cores and the sum of its tests' seconds.";
-/// The table of the tests' times: the head over its columns, and a test's row, its first four numbers of the
-/// processor and the next four by the clock.
+    "The test times of the last DAYS days recorded, or of the last one: each test over one second of the processor, \
+its least, middle and greatest seconds and their ratio, and each run of the check with the sum of its tests' seconds.";
+/// The head of the table of the tests' times, and a test's row, its numbers of the processor and by the clock.
 pub(crate) const MSG_TEST_TIMES_COLUMNS: &str = "\
 processor seconds                     clock seconds
    least   middle  greatest   ratio      least   middle  greatest   ratio   test";
 pub(crate) const MSG_TEST_TIMES: &str = "\
-{:8.2f} {:8.2f}  {:8.2f}  {:6.1f}   {:8.2f} {:8.2f}  {:8.2f}  {:6.1f}   {name} {text}";
+{:8.2f} {:8.2f}  {:8.2f}  {:6.1f}   {:8.2f} {:8.2f}  {:8.2f}  {:6.1f}   {name}";
 pub(crate) const MSG_RUN_TIMES: &str =
-    "{start}, {name}, {count} cores: tests {total}, processor seconds {seconds:.1f}, \
-clock seconds {clock:.1f}";
-pub(crate) const ERR_TIME_TEST_ARGUMENTS: &str = "time-test takes a test program and its arguments";
-pub(crate) const ERR_SHOW_TIMES_ARGUMENTS: &str =
-    "show-times takes a number of days, 1 or more, or nothing";
-pub(crate) const ERR_TEST_TIMES_VARIABLE: &str =
-    "time-test needs {name}, which development/scripts/check_before_commit.sh sets";
-pub(crate) const ERR_TEST_TIMES_FILE: &str = "{file}: {problem}";
-pub(crate) const ERR_TEST_TIMES_UNMEASURED: &str = "{file} did not contain the test's times";
-pub(crate) const ERR_TEST_TIMES_LINE: &str = "{file}, line {number} is no record of a test's times";
-pub(crate) const ERR_NO_TEST_TIMES: &str = "no test times are recorded in {file}";
+    "{name}: tests {:.0f}, processor seconds {:.1f}, clock seconds {:.1f}";
+pub(crate) const ERR_NOT_TEST_TIMES: &str = "not a test's times: ";
+pub(crate) const ERR_NO_TEST_TIMES: &str = "no test times are recorded";
 
 pub(crate) const MSG_COMPARE_RECORDED: &str =
     "{count} sets had llamatron's answers recorded as approved";

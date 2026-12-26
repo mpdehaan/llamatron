@@ -122,6 +122,11 @@ impl WorkLanes {
         WorkLanes::new(main_checkout(Path::new(env!("CARGO_MANIFEST_DIR"))))
     }
 
+    /// The main checkout.
+    pub(crate) fn main(&self) -> &Path {
+        &self.main
+    }
+
     /// The lane whose worktree a folder lies in, a worktree standing in that one's own scratch folder counted to it;
     /// None in the main checkout and outside the repository.
     pub(crate) fn lane_of(&self, folder: &Path) -> Option<String> {
@@ -224,17 +229,12 @@ impl WorkLanes {
         Err(LaneError::Unmade(said))
     }
 
-    /// The main checkout's scratch folder, whose records every lane shares.
-    pub(crate) fn scratch(&self) -> PathBuf {
-        self.main.join(SCRATCH)
-    }
-
     fn worktrees(&self) -> PathBuf {
-        self.scratch().join(WORKTREES)
+        self.main.join(SCRATCH).join(WORKTREES)
     }
 
     fn record(&self) -> PathBuf {
-        self.scratch().join(OPEN_LANES)
+        self.main.join(SCRATCH).join(OPEN_LANES)
     }
 }
 
@@ -303,11 +303,6 @@ pub(crate) mod testing {
         /// A lane's worktree.
         pub(crate) fn worktree(&self, lane: &str) -> PathBuf {
             self.worktrees().join(lane)
-        }
-
-        /// The main checkout.
-        pub(crate) fn main(&self) -> &Path {
-            &self.main
         }
     }
 }
