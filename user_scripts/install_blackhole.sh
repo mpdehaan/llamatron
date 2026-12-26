@@ -49,15 +49,7 @@ native() {
     fi
 }
 
-# Asks a yes or no question, and answers no when nobody is at the keyboard to say.
-asked_yes() {
-    answer=''
-    if [ -t 0 ]; then
-        printf '%s [y/N] ' "$1"
-        read -r answer || answer=''
-    fi
-    [ "$answer" = 'y' ] || [ "$answer" = 'Y' ]
-}
+. "$(dirname "$0")/../development/scripts/asked_yes.sh"
 
 if [ -d "$BLACKHOLE_DRIVER" ]; then
     echo "BlackHole 2ch is installed: $BLACKHOLE_DRIVER"
@@ -79,7 +71,7 @@ else
         fi
     fi
     if asked_yes "Install BlackHole 2ch, an audio driver, with Homebrew? macOS asks for your password and the audio restarts."; then
-        native "$BREW" install --cask blackhole-2ch
+        native "$BREW" install --yes --cask blackhole-2ch
     else
         echo "BlackHole was not installed."
         exit 1

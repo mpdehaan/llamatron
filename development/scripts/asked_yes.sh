@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 # What it does: asks a yes or no question before a script installs something, or takes the yes from the command line. A
-# script reads it from the top folder with a dot, gives it its own arguments where it takes --yes, and then asks:
+# script reads it with a dot, gives it its own arguments where it takes --yes, and then asks:
 #
 #     . development/scripts/asked_yes.sh
 #     read_yes_flag "$@"

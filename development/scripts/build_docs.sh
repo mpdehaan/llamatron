@@ -47,7 +47,7 @@ if [ ! -x "$BREW_PREFIX/bin/node" ] || [ "$(node_major)" -lt "$NEEDED_NODE" ]; t
         exit 1
     fi
     if asked_yes "Node.js $NEEDED_NODE or later is needed to build the site. Install it with Homebrew now?"; then
-        "$BREW_PREFIX/bin/brew" install node
+        "$BREW_PREFIX/bin/brew" install --yes node
     else
         echo "Nothing was built. Install Node.js $NEEDED_NODE or later, then run this again." >&2
         exit 1
