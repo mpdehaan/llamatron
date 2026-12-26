@@ -123,9 +123,9 @@ Position) work as above; these are its own:
 | Mwah | Shown with Fretless: how much each stopped string touches the fingerboard in front of the fingertip. At 0 the fingertip alone; at its start, 35%, a light rub after each pluck; higher, more of the fingerboard's buzz. |
 | Tuning | 4-string (E A D G), 4-string drop D (D A D G) or 5-string (B E A D G). The number of strings follows the tuning: a five-string bass plays its low B on its fifth string. |
 
-The bass plays from its lowest open string, E1 on a four-string bass, D1 with
-drop D and B0 on a five-string bass, to the twenty-second fret of its G
-string, F4. The ten keyswitches on MIDI notes 0 to 9 are the guitar's, except
+The bass plays from its lowest open string, E0 on a four-string bass, D0 with
+drop D and B-1 on a five-string bass, to the twenty-second fret of its G
+string, F3. The ten keyswitches on MIDI notes 0 to 9 are the guitar's, except
 that the slots of Squeal and Bar dip are Slap and Pop on a bass: a note marked
 Slap is slapped with the thumb and a note marked Pop is popped with a finger,
 whatever Played with says. The Keyswitch Map names them so on a bass's

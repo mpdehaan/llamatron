@@ -19,7 +19,7 @@ pub(crate) const PICKUPS: &str = "guitar_pickups";
 pub(crate) const PICKUP_TYPE: &str = "guitar_pickup_type";
 pub const TONE: &str = "guitar_tone";
 pub(crate) const BODY: &str = "guitar_body";
-pub(crate) const TUNING: &str = "guitar_tuning";
+pub const TUNING: &str = "guitar_tuning";
 pub const POSITION: &str = "guitar_position";
 /// The Bass mode's own settings.
 pub const BASS_PLAYED_WITH: &str = "guitar_bass_played_with";

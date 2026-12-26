@@ -155,7 +155,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     plays: Polyphony::Voices(MAX_VOICES),
     count: OscillatorCount::Several,
     range: Suitability::Drum,
-    suggested_range: None,
+    suggested_range: |_| None,
     aliasing: Aliasing::Avoided,
     tracking: Tracking::Exact,
     glide: GlideSupport::Never,

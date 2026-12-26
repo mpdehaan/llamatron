@@ -249,7 +249,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     plays: Polyphony::OneVoice,
     count: OscillatorCount::One,
     range: Suitability::Speech,
-    suggested_range: None,
+    suggested_range: |_| None,
     aliasing: Aliasing::Avoided,
     tracking: Tracking::Exact,
     glide: GlideSupport::PitchGlide,

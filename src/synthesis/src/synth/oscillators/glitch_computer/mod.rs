@@ -68,7 +68,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     plays: Polyphony::Voices(MAX_VOICES),
     count: OscillatorCount::One,
     range: Suitability::Any,
-    suggested_range: Some(0..=127),
+    suggested_range: |_| Some(0..=127),
     // Its aliasing is the instrument's own sound (3863 A).
     aliasing: Aliasing::OwnSound,
     tracking: Tracking::Exact,

@@ -115,7 +115,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     plays: Polyphony::OneVoice,
     count: OscillatorCount::Several,
     range: Suitability::Any,
-    suggested_range: Some(0..=119),
+    suggested_range: |_| Some(0..=119),
     aliasing: Aliasing::Avoided,
     // Its tracking, sharp at the bottom and flat at the top, is the instrument's own sound (3648 A, 8008).
     tracking: Tracking::OwnSound,

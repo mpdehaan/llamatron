@@ -464,10 +464,10 @@ pub struct OscillatorEntry {
     pub plays: Polyphony,
     pub count: OscillatorCount,
     pub range: Suitability,
-    /// The notes the type is made for, by MIDI number, which its guide page gives as its suggested range; notes
-    /// outside it play as well. None for a drum's or a kit's, which play hits, and for Speech's, whose notes sound only
-    /// the words of a pattern.
-    pub suggested_range: Option<RangeInclusive<u8>>,
+    /// The notes a spec of the type is made for, by MIDI number, which its guide page gives as its suggested range,
+    /// such as the notes a Guitar's tuning reaches; notes outside it play as well. None for a drum's or a kit's, which
+    /// play hits, and for Speech's, whose notes sound only the words of a pattern.
+    pub suggested_range: fn(&Data) -> Option<RangeInclusive<u8>>,
     pub aliasing: Aliasing,
     pub tracking: Tracking,
     pub(crate) glide: GlideSupport,

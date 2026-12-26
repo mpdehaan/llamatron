@@ -65,10 +65,6 @@ const LONGEST_BEND: i64 = 500;
 const STARTING_BEND: i64 = 150;
 /// The highest fret the fretting hand's first finger is at.
 const HIGHEST_POSITION: i64 = 12;
-/// The guitar's lowest and highest notes in standard tuning, which a new Guitar starts with.
-const STANDARD_RANGE: RangeInclusive<i64> = OpenTuning::Standard.range();
-const LOWEST_NOTE: u8 = *STANDARD_RANGE.start() as u8;
-const HIGHEST_NOTE: u8 = *STANDARD_RANGE.end() as u8;
 
 pub(crate) static MODE: Setting<ChoiceKind<GuitarMode>> =
     Setting::new(spec::MODE, synth_text::MSG_MODE, ChoiceKind::named(text::MSG_MODE_NAMES))
@@ -188,7 +184,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     }),
     count: OscillatorCount::Several,
     range: Suitability::Chords,
-    suggested_range: Some(LOWEST_NOTE..=HIGHEST_NOTE),
+    suggested_range: suggested_range_of,
     aliasing: Aliasing::Avoided,
     tracking: Tracking::Exact,
     glide: GlideSupport::Never,
@@ -205,6 +201,12 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
 fn techniques_of(spec: &Data) -> Vec<&'static str> {
     let techniques = settings::GuitarOscillators::from_data(spec).table().techniques;
     techniques.iter().map(|technique| technique.label()).collect()
+}
+
+/// The notes a Guitar's spec is made for: those its mode's tuning reaches.
+fn suggested_range_of(spec: &Data) -> Option<RangeInclusive<u8>> {
+    let range = settings::GuitarOscillators::from_data(spec).tuning().range();
+    Some(*range.start() as u8..=*range.end() as u8)
 }
 
 /// How far the Guitar's sound is turned, in decibels, to play as loud as the General MIDI piano.

@@ -106,7 +106,7 @@ fn played_note(played: &Data, pitch: f64) -> Vec<f32> {
 
 /// What an engine's notes measure past the limits, each a line; none where it keeps to them all.
 fn failures(entry: &OscillatorEntry) -> Vec<String> {
-    let Some(range) = entry.suggested_range.clone() else {
+    let Some(range) = suggested_range(entry) else {
         return Vec::new();
     };
     let notes: Vec<NoteReading> = range.map(|pitch| NoteReading::of(entry.name, pitch)).collect();
@@ -121,6 +121,11 @@ fn failures(entry: &OscillatorEntry) -> Vec<String> {
     }
     failures.extend(outside_pitch_limits(&notes).into_iter().map(|line| format!("{name}: {line}")));
     failures
+}
+
+/// The suggested range of an engine's oscillators at their defaults.
+fn suggested_range(entry: &OscillatorEntry) -> Option<std::ops::RangeInclusive<u8>> {
+    (entry.suggested_range)(&typed(entry.name))
 }
 
 /// Whether an engine's middle tuning is held: where its tracking is not its own sound.
@@ -187,7 +192,7 @@ fn outside_pitch_limits(notes: &[NoteReading]) -> Vec<String> {
 #[test]
 fn every_engine_plays_every_note_of_its_suggested_range_evenly_and_in_tune() {
     let (entries, without): (Vec<&OscillatorEntry>, Vec<&OscillatorEntry>) =
-        oscillators::REGISTRY.iter().partition(|entry| entry.suggested_range.is_some());
+        oscillators::REGISTRY.iter().partition(|entry| suggested_range(entry).is_some());
     let without: Vec<&str> = without.iter().map(|entry| entry.name).collect();
     assert_eq!(without, WITHOUT_A_RANGE, "every other engine has a range to walk");
     let failures: Vec<String> =

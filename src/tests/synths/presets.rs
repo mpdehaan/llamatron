@@ -151,8 +151,8 @@ impl TypePreset {
         let oscillators = self.preset.sound().part(OSCILLATORS);
         let plays_noise =
             oscillators.pairs().iter().any(|(_, value)| value.as_str() == Some(spec::NOISE));
-        let is_type_tuned =
-            self.entry.tracking == Tracking::Exact && self.entry.suggested_range.is_some();
+        let is_type_tuned = self.entry.tracking == Tracking::Exact
+            && (self.entry.suggested_range)(&oscillators).is_some();
         is_type_tuned && !plays_noise
     }
 

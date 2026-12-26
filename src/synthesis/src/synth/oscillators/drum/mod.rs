@@ -34,7 +34,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     plays: Polyphony::Hits,
     count: OscillatorCount::None,
     range: Suitability::Drum,
-    suggested_range: None,
+    suggested_range: |_| None,
     aliasing: Aliasing::Avoided,
     tracking: Tracking::Exact,
     glide: GlideSupport::Never,

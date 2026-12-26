@@ -272,7 +272,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     plays: Polyphony::OneVoice,
     count: OscillatorCount::Several,
     range: Suitability::Any,
-    suggested_range: Some(29..=107),
+    suggested_range: |_| Some(29..=107),
     // The energy its notes carry under them is the instrument's own sound (8010 A).
     aliasing: Aliasing::OwnSound,
     tracking: Tracking::Exact,

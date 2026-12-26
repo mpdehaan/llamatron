@@ -105,7 +105,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     plays: Polyphony::Keys,
     count: OscillatorCount::Several,
     range: Suitability::Chords,
-    suggested_range: Some(0..=115),
+    suggested_range: |_| Some(0..=115),
     aliasing: Aliasing::Avoided,
     tracking: Tracking::Exact,
     glide: GlideSupport::Never,
