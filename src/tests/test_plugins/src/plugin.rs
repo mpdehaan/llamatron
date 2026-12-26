@@ -1,8 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The test plugins' VST3 plugin: a synth that plays a sine for each note, its sound late by the delay it reports, at a
-//! level its state stores, MIDI's channel volume moves and its window sets as it is asked for; or an effect that passes
+//! The test plugins' VST3 plugin: a synth that plays a sine for each note, writing down each note it receives, its sound
+//! late by the delay it reports, at a level its state stores, MIDI's channel volume moves and its window sets as it is
+//! asked for; or an effect that passes
 //! its input on at that level, late by the delay it reports, and silence while the host has its main input off; either
 //! one, given a level below silence, ends its process
 //! at its next span, as a plugin that crashes does. One
@@ -39,6 +40,7 @@ use vst3::Steinberg::{
 };
 use vst3::{uid, Class, ComPtr, ComRef, ComWrapper, Interface};
 
+use crate::received::{record_received, remember_bundle, ReceivedNote};
 use crate::{synth_state, LEVEL_CONTROLLER, STARTING_DELAY, STARTING_LEVEL, WINDOW_LEVEL};
 
 pub(crate) const SYNTH_NAME: &str = "Test Synth";
@@ -421,9 +423,11 @@ unsafe fn read_notes(
             if events.getEvent(index, &mut event) != kResultOk {
                 continue;
             }
-            let at = playing.played + i64::from(event.sampleOffset) + i64::from(playing.delay);
+            let received = playing.played + i64::from(event.sampleOffset);
+            let at = received + i64::from(playing.delay);
             if u32::from(event.r#type) == kNoteOnEvent {
                 let note = event.__field0.noteOn;
+                record_received(ReceivedNote { pitch: note.pitch, sample: received });
                 playing.voices.push(TestPluginNote {
                     pitch: note.pitch,
                     peak: note.velocity,
@@ -668,9 +672,9 @@ extern "C" fn bundleEntry(bundle: CFBundleRef) -> bool {
     if !bundle.is_null() {
         // SAFETY: the host passes the live bundle the library belongs to; it is borrowed, not released.
         let bundle = unsafe { CFBundle::wrap_under_get_rule(bundle) };
-        let is_effect =
-            bundle.path().is_some_and(|path| path.to_string_lossy().contains(EFFECT_NAME));
-        IS_EFFECT.store(is_effect, Ordering::Relaxed);
+        let path = bundle.path().unwrap_or_default();
+        IS_EFFECT.store(path.to_string_lossy().contains(EFFECT_NAME), Ordering::Relaxed);
+        remember_bundle(&path);
     }
     true
 }

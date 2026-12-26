@@ -2,9 +2,9 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Keyswitches as a person hears them: a pattern's Keyswitch row sends each slot's note from its instrument's Keyswitch
-//! Map for as long as the step's note is written, held on by a tie, early by the instrument's Keyswitch lead but never
-//! before the clip; none from a slot with no note or an instrument through FluidSynth; carried by the MIDI file and real
-//! time to a MIDI port, by the MIDI file of a plugin's track, and left out of the General MIDI file.
+//! Map for as long as the step's note is written, continued by a tie, early by the instrument's Keyswitch lead but never
+//! before the clip; none from a slot with no note or an instrument through FluidSynth; sent live to a MIDI port and to
+//! a plugin track, written in the MIDI file of either, and left out of the General MIDI file.
 
 use llamatron_core::data::Data;
 use llamatron_document::Document;
@@ -20,7 +20,7 @@ use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_playback::constants::spec;
-use llamatron_playback::realtime::timeline::{song_timeline, TrackOutput};
+use llamatron_playback::realtime::timeline::song_timeline;
 use llamatron_playback::realtime::transport::routes;
 use llamatron_test_plugins::TestPluginKind;
 use llamatron_tests::scenarios::{midi_device, pattern_of, rendered, song_of_pattern};
@@ -113,37 +113,37 @@ fn a_plugin_tracks_keyswitch_is_in_the_midi_file() {
     assert!(midi.contains(&SUSTAIN_NOTE), "{midi:?}");
 }
 
-/// A step with a keyswitch slot on a track of an external MIDI instrument sends the slot's note live, through the route
-/// the program gives the track.
+/// The device and channel the scenario's lead plays through: its MIDI port, on channel 1, counted from 0.
+const LEAD_PORT: &str = "a port";
+const LEAD_CHANNEL: i64 = 0;
+
+/// Real time sends an external MIDI instrument's keyswitch, marked as one, on its port and channel, through the route the
+/// program gives its track, before the note it changes at the same instant; and FluidSynth's track is sent none.
 #[test]
-fn an_external_midi_instruments_keyswitch_is_sent_live() {
+fn real_time_sends_an_external_midi_instrument_its_keyswitch_before_its_note() {
     let document = Document::new(read_set("playing/keyswitched.yml"), None);
     let grid = rendered(document.setlist());
-    let lead = exported_track_id(&grid, test_names::LEAD);
-    let events = song_timeline(&grid, &routes(&document)).expect("a timeline");
-    let sent = events
-        .iter()
-        .any(|event| event.tag.track == lead && event.switch && event.number == SUSTAIN_NOTE);
-    assert!(sent, "the sustain keyswitch is sent");
-}
-
-/// Real time sends a MIDI port the keyswitch, marked as one, before the note it changes at the same instant, and a route
-/// that takes none is sent none.
-#[test]
-fn real_time_sends_a_port_the_keyswitch_before_its_note() {
-    let grid = keyswitched();
-    let taking_keyswitches = midi_device();
-    let taking_none = TrackOutput { keyswitches: false, ..taking_keyswitches.clone() };
     let (lead, sampled) =
         (exported_track_id(&grid, test_names::LEAD), exported_track_id(&grid, test_names::SAMPLED));
-    let events = song_timeline(&grid, &[(lead, taking_keyswitches), (sampled, taking_none)])
-        .expect("a timeline");
+    let events = song_timeline(&grid, &routes(&document)).expect("a timeline");
     let lead: Vec<_> = events.iter().filter(|event| event.tag.track == lead).collect();
     let first_on = lead.iter().find(|event| event.value > 0).expect("a note on");
-    assert!(first_on.switch && first_on.number == SUSTAIN_NOTE);
+    assert!(first_on.switch && first_on.number == SUSTAIN_NOTE, "{first_on:?}");
+    assert_eq!((first_on.port.as_str(), first_on.channel), (LEAD_PORT, LEAD_CHANNEL));
     let sampled_switches =
         events.iter().filter(|event| event.tag.track == sampled && event.switch).count();
     assert_eq!(sampled_switches, 0);
+}
+
+/// A plugin track's keyswitch note is sent live before the note it changes at the same instant, its instrument deciding
+/// whatever route the track takes (4373 A).
+#[test]
+fn real_time_sends_a_plugin_track_its_keyswitch_before_its_note() {
+    let grid = rendered(&plugin_song());
+    let track = exported_track_id(&grid, test_names::LEAD);
+    let events = song_timeline(&grid, &[(track, midi_device())]).expect("a timeline");
+    let first_on = events.iter().find(|event| event.value > 0).expect("a note on");
+    assert!(first_on.switch && first_on.number == SUSTAIN_NOTE, "{first_on:?}");
 }
 
 /// The Ableton Live set holds each keyswitch note in its clip, beside the notes it changes.

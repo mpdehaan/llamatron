@@ -148,7 +148,7 @@ fn slid_values(from: &ControlPoint, to: &ControlPoint) -> Vec<(Rational, i64)> {
 }
 
 /// Whether the events have the keyswitch notes that choose how an instrument plays, or leave them out, as a file for
-/// General MIDI sounds, what a track sounds and every export of a built-in synth's track do.
+/// General MIDI sounds and every track of an instrument that does not read them do.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Keyswitches {
     Written,
@@ -156,10 +156,10 @@ pub enum Keyswitches {
 }
 
 impl Keyswitches {
-    /// What an export writes of the keyswitch notes of a track an instrument plays: every one where the instrument
-    /// reads them, none for any other or for a track with no instrument.
+    /// What is sent live and exported of the keyswitch notes of a track an instrument plays: every one where the
+    /// instrument reads them, none for any other or for a track with no instrument.
     pub fn from_instrument(instrument: Option<&Instrument>) -> Keyswitches {
-        match instrument.is_some_and(Instrument::exports_keyswitches) {
+        match instrument.is_some_and(Instrument::can_read_keyswitches) {
             true => Keyswitches::Written,
             false => Keyswitches::Unset,
         }
@@ -298,8 +298,8 @@ pub fn track_events(
 }
 
 /// What a track plays, read back in seconds from the song's start through the song's tempo map, as the WAV export renders
-/// a built-in instrument: each note's start and its end; the moments its clips start; and the moments every note of
-/// it is ended.
+/// it: each note's start and its end, its keyswitch notes among them where its instrument reads them, each before the
+/// note it changes at the same instant; the moments its clips start; and the moments every note of it is ended.
 pub struct TimedTrack {
     pub notes: Vec<TimedNote>,
     pub scene_starts: Vec<f64>,
@@ -338,8 +338,7 @@ pub fn timed_track(grid: &ExportedSong, track: TrackId) -> Rendered<Option<Timed
     };
     let starts = file_row_starts(grid)?;
     let tempo_map = TempoMap::of(&conductor_events(grid, &starts));
-    // What a track sounds leaves out its keyswitches, which sound nothing.
-    let mut events = track_events(grid, column, &starts, Keyswitches::Unset)?;
+    let mut events = track_events(grid, column, &starts, column.keyswitches)?;
     for (row, start) in grid.rows.iter().zip(&starts) {
         if let Some(clip) = row.clip_of(column.id) {
             events.extend(line_events(clip, ticks(*start))?);
@@ -365,7 +364,7 @@ pub fn timed_track(grid: &ExportedSong, track: TrackId) -> Rendered<Option<Timed
     for event in &events {
         let now = tempo_map.seconds(event.tick);
         match event.kind {
-            SongEventKind::NoteOn if event.value > 0 => {
+            SongEventKind::KeyswitchOn | SongEventKind::NoteOn if event.value > 0 => {
                 timed.notes.push(TimedNote {
                     seconds: now,
                     pitch: event.number,

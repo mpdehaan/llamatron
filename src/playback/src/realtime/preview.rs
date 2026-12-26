@@ -854,7 +854,6 @@ fn device_route(device: String, channel: Option<i128>) -> TrackOutput {
         channel: channel.map_or(1, |channel| channel as i64) - MIN_CHANNEL,
         program: None,
         pan: None,
-        keyswitches: true,
         sound: None,
         early: 0.0,
     }

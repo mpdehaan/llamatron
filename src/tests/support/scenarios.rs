@@ -109,14 +109,13 @@ pub fn list_generator(set: &mut Setlist, track: &str, kind: &str, settings: Gene
     set.check_references().expect("the song reads");
 }
 
-/// Where a track that plays a MIDI device sends its events, its keyswitches among them.
+/// Where a track that plays a MIDI device sends its events.
 pub fn midi_device() -> TrackOutput {
     TrackOutput {
         port: "a device".to_string(),
         channel: 0,
         program: None,
         pan: None,
-        keyswitches: true,
         sound: None,
         early: 0.0,
     }

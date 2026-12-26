@@ -285,7 +285,7 @@ fn a_fade_in_from_silence_sends_its_gain_before_the_first_note() {
     let set = faded(&[(DRONE_SCENE, fades)]);
     let grid = rendered(&set);
     let lead = exported_track_id(&grid, LEAD);
-    let route = TrackOutput { keyswitches: false, sound: Some(LEAD.to_string()), ..midi_device() };
+    let route = TrackOutput { sound: Some(LEAD.to_string()), ..midi_device() };
     let timeline = song_timeline(&grid, &[(lead, route)]).expect("the timeline");
     let note_on = i64::from(llamatron_midi::NOTE_ON);
     let first_note = timeline.iter().position(|event| event.kind == note_on).expect("a note");

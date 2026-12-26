@@ -1235,18 +1235,10 @@ pub(crate) fn built_in_place(port: &str, channel: i64) -> Option<usize> {
     Some(group * INSTRUMENTS_PER_PORT + usize::try_from(channel).ok()?)
 }
 
-/// The route a track takes through a MIDI device: the instrument's channel, keyswitches sent, early by its latency.
+/// The route a track takes through a MIDI device: the instrument's channel, early by its latency.
 fn device_route(held: &Instrument, device: String, early: f64) -> TrackOutput {
     let channel = held.get(&CHANNEL) - MIN_CHANNEL;
-    TrackOutput {
-        port: device,
-        channel,
-        program: None,
-        pan: None,
-        keyswitches: true,
-        sound: None,
-        early,
-    }
+    TrackOutput { port: device, channel, program: None, pan: None, sound: None, early }
 }
 
 /// The route a track takes through FluidSynth: the channel given it, its instrument's sound as the program unless that
@@ -1259,7 +1251,6 @@ pub(crate) fn fluidsynth_route(held: &Instrument, channel: u8, early: f64) -> Tr
         channel: i64::from(channel),
         program,
         pan: held.pan_control(),
-        keyswitches: false,
         sound: None,
         early,
     }
@@ -1273,7 +1264,6 @@ pub(crate) fn plugin_route(held: &Instrument, slot: usize) -> TrackOutput {
         channel: 0,
         program: None,
         pan: held.pan_control(),
-        keyswitches: false,
         sound: None,
         early: 0.0,
     }
@@ -1292,7 +1282,6 @@ pub(crate) fn built_in_route(name: &str, number: usize) -> TrackOutput {
         channel: (number % INSTRUMENTS_PER_PORT) as i64,
         program: None,
         pan: None,
-        keyswitches: false,
         sound: Some(name.to_string()),
         early: 0.0,
     }
@@ -1427,7 +1416,6 @@ mod tests {
             channel: 0,
             program: None,
             pan: None,
-            keyswitches: false,
             sound: None,
             early: 0.0,
         };
@@ -1484,7 +1472,6 @@ mod tests {
             channel: built_in.channel,
             program: None,
             pan: None,
-            keyswitches: false,
             sound: None,
             early: 0.0,
         };

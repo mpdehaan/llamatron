@@ -207,12 +207,15 @@ impl PlayableSong {
                 if column.mute {
                     continue;
                 }
-                let tag = ClipTag { scene: index, track: column.id, play: 0 };
                 // Each row's events are put in time order within the row, and the rows follow one another, so that a
                 // clip's events are in time order across every repeat of its scene.
-                let place =
-                    ScenePlace { start: Rational::ZERO, seconds: scene_start, clock: &clock };
-                let mut events = clip_timeline(clip, route, &tag, &place)?;
+                let place = ScenePlace {
+                    index,
+                    start: Rational::ZERO,
+                    seconds: scene_start,
+                    clock: &clock,
+                };
+                let mut events = clip_timeline(clip, column, route, &place)?;
                 events.sort_by_key(TimelineEvent::sort_key);
                 self.events.entry((index, column.id)).or_default().extend(events);
             }

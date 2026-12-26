@@ -12,11 +12,11 @@ use llamatron_backend::instant_place::InstantPlace;
 use llamatron_engine::clip::FinishedClip;
 use llamatron_engine::error::Rendered;
 use llamatron_engine::fades::gain_changes;
-use llamatron_engine::realizer::grid::ExportedSong;
+use llamatron_engine::realizer::grid::{ExportedSong, ExportedTrack};
 use llamatron_engine::row_clock::RowClock;
 use llamatron_engine::said_lines::line_notes;
 use llamatron_engine::song_events::{control_events, row_starts};
-use llamatron_engine::timing::{keyswitch_events, timed_events, NoteEvent};
+use llamatron_engine::timing::{timed_events, NoteEvent};
 use llamatron_math::constants::units::PAIR;
 use llamatron_math::Rational;
 use llamatron_midi::{control, PAN_CONTROL};
@@ -103,15 +103,14 @@ fn gain_value(gain: f64) -> i64 {
 const NO_VELOCITY: i64 = wire::NO_VELOCITY as i64;
 
 /// Where a track's events go: an output port's name, a MIDI channel from 0, the program to choose first, the pan CC's
-/// value to send first or None, whether keyswitch notes go this way, the built-in sound that plays the track or None for
-/// MIDI, and how many seconds earlier its events are sent, for a device slow to sound.
+/// value to send first or None, the built-in sound that plays the track or None for MIDI, and how many seconds earlier
+/// its events are sent, for a device slow to sound.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TrackOutput {
     pub port: String,
     pub channel: i64,
     pub program: Option<i64>,
     pub pan: Option<i64>,
-    pub keyswitches: bool,
     pub sound: Option<String>,
     pub early: f64,
 }
@@ -214,13 +213,13 @@ pub fn song_timeline(
             if column.mute {
                 continue;
             }
-            let tag = ClipTag { scene: place, track: column.id, play: 0 };
-            events.extend(clip_timeline(
-                clip,
-                route,
-                &tag,
-                &ScenePlace { start: starts[place], seconds: scene_seconds, clock: &clock },
-            )?);
+            let scene = ScenePlace {
+                index: place,
+                start: starts[place],
+                seconds: scene_seconds,
+                clock: &clock,
+            };
+            events.extend(clip_timeline(clip, column, route, &scene)?);
         }
         scene_seconds += clock.seconds_at_exact(row.length()?);
     }
@@ -228,23 +227,26 @@ pub fn song_timeline(
     Ok(events)
 }
 
-/// Where a clip's scene stands: its start in whole notes and in seconds, and the clock its row keeps.
+/// Where a clip's scene is: its place in the song from 0, its start in whole notes and in seconds, and its row's clock.
 pub(crate) struct ScenePlace<'a> {
+    pub(crate) index: usize,
     pub(crate) start: Rational,
     pub(crate) seconds: f64,
     pub(crate) clock: &'a RowClock,
 }
 
-/// One clip's notes and CC values as events, placed at its scene's start and timed by its row's clock, after its route's
-/// openings: the program change and a built-in instrument's SCENE_STARTED; and, on a built-in instrument or FluidSynth,
-/// the gain its fades set.
+/// One clip of a track as events, its first play's, placed at its scene's start and timed by its row's clock, after its
+/// route's openings: the program change and a built-in instrument's SCENE_STARTED; its keyswitch notes where the track's
+/// instrument reads them, before the notes they change at the same instant; its notes and CC values; and, on a
+/// built-in instrument or FluidSynth, the gain its fades set.
 pub(crate) fn clip_timeline(
     clip: &FinishedClip,
+    column: &ExportedTrack,
     route: &TrackOutput,
-    tag: &ClipTag,
     scene: &ScenePlace<'_>,
 ) -> Rendered<Vec<TimelineEvent>> {
-    let ScenePlace { start: scene_start, seconds: scene_seconds, clock } = *scene;
+    let ScenePlace { index, start: scene_start, seconds: scene_seconds, clock } = *scene;
+    let tag = ClipTag { scene: index, track: column.id, play: 0 };
     let sent_from = scene_seconds - route.early;
     let at = |time: Rational, kind: i64, number: i64, value: i64| TimelineEvent {
         whole: scene_start + time,
@@ -278,19 +280,15 @@ pub(crate) fn clip_timeline(
             events.extend(told.map(|told| at(start, CONTROL_CHANGE, told.number, told.value)));
         }
     }
-    // Keyswitches go to a plugin through a MIDI port, never to FluidSynth, which would sound each as a note, and come
-    // before the notes they change at the same instant.
-    if route.keyswitches {
-        for switch in keyswitch_events(clip, clip_length) {
-            events.push(TimelineEvent {
-                switch: true,
-                ..at(switch.start, NOTE_ON, switch.midi_number, switch.velocity)
-            });
-            events.push(TimelineEvent {
-                switch: true,
-                ..at(switch.end, NOTE_OFF, switch.midi_number, NO_VELOCITY)
-            });
-        }
+    for switch in column.keyswitches.events(clip, clip_length) {
+        events.push(TimelineEvent {
+            switch: true,
+            ..at(switch.start, NOTE_ON, switch.midi_number, switch.velocity)
+        });
+        events.push(TimelineEvent {
+            switch: true,
+            ..at(switch.end, NOTE_OFF, switch.midi_number, NO_VELOCITY)
+        });
     }
     let lines = heard_line_notes(clip, route, &notes);
     for note in notes.iter().chain(&lines) {

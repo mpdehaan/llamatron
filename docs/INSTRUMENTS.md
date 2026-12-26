@@ -240,8 +240,11 @@ A keyswitch starts with its step's note, or earlier by the Keyswitch lead, and
 lasts as long as the note is written. Transpose, scales and generators do not
 change it, and its velocity is always 100.
 
-Keyswitches are sent to MIDI ports. The MIDI and Ableton Live exports include
-those of tracks on a MIDI device or a VST3 plugin. They are not sent to
-FluidSynth, or included in General MIDI and WAV exports. A built-in synth's
-keyswitch slots choose its techniques, such as the Guitar's Palm mute, and no
-export includes their notes, which another instrument would read differently.
+Keyswitches go to tracks on a MIDI device, on the instrument's port and
+channel, and to tracks on a VST3 plugin, as the song plays and as Listen
+plays. The MIDI and Ableton Live exports include those of tracks on a MIDI
+device or a VST3 plugin, and the WAV export plays a plugin track's through its
+plugin. They are not sent to FluidSynth, or included in General MIDI exports.
+A built-in synth's keyswitch slots choose its techniques, such as the Guitar's
+Palm mute, and its keyswitch notes are neither sent anywhere nor exported,
+since another instrument would read them differently.

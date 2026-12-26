@@ -169,15 +169,20 @@ fn keys_in_live_set(grid: &ExportedSong) -> Vec<i64> {
     keys.filter_map(|element| element.get("Value")?.parse().ok()).collect()
 }
 
-/// A Guitar step marked Palm mute, whose keyswitch is MIDI note 0 in the Guitar's Keyswitch Map, writes no note 0 in
-/// the MIDI file, the stems, the clip files or the Live set, since only the Guitar reads it as Palm mute (4371).
+/// A Guitar step marked Palm mute, whose keyswitch is MIDI note 0 in the Guitar's Keyswitch Map, sends no keyswitch note
+/// live, whatever route the track takes, and writes no note 0 in the MIDI file, the stems, the clip files or the Live
+/// set, since only the Guitar reads it as Palm mute (4371, 4373 A).
 #[test]
-fn a_guitar_step_marked_palm_mute_exports_no_keyswitch_note() {
+fn a_guitar_step_marked_palm_mute_sends_and_exports_no_keyswitch_note() {
     let grid = rendered(&marked_song(&[PALM_MUTE as i64], &[]));
     let palm_mute = PALM_MUTE as i64;
     let clip = grid.rows[0].clip_of(exported_track_id(&grid, test_names::LEAD)).expect("a clip");
     let switches = keyswitch_events(clip, Rational::whole(1));
     assert!(switches.iter().any(|note| note.midi_number == palm_mute), "the clip has the note");
+    let track = exported_track_id(&grid, test_names::LEAD);
+    let timeline = song_timeline(&grid, &[(track, midi_device())]).expect("the timeline");
+    assert!(!timeline.is_empty(), "the step's note is sent");
+    assert!(timeline.iter().all(|event| !event.switch), "no keyswitch is sent live");
     let mut files = vec![song_file(&grid, SONG, SongFileKind::Plain).expect("the MIDI file")];
     files.extend(stems(&grid, SONG).expect("the stems"));
     files.extend(clip_tree(&grid, SONG).expect("the clip files"));

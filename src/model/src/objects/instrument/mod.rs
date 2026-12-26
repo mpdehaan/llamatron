@@ -444,10 +444,11 @@ impl Instrument {
         self.get(&SOUND_ENGINE) == SoundEngine::Fluidsynth
     }
 
-    /// Whether an export includes the keyswitch notes of a track it plays: an external MIDI instrument's and a plugin's,
-    /// whose keyswitches choose how it plays; never a built-in synth's, which reads a note's techniques from the note
-    /// itself, and whose keyswitch notes no other instrument reads the same way.
-    pub fn exports_keyswitches(&self) -> bool {
+    /// Whether it reads the keyswitch notes of a track it plays, so that they are sent to it live and included in
+    /// exports: an external MIDI instrument and a plugin do, whose keyswitches choose how it plays; a built-in synth
+    /// does not, which reads a note's techniques from the note itself, and whose keyswitch notes no other instrument
+    /// reads the same way; nor does FluidSynth, which would sound each as a note.
+    pub fn can_read_keyswitches(&self) -> bool {
         matches!(self.get(&SOUND_ENGINE), SoundEngine::Midi | SoundEngine::Plugin)
     }
 

@@ -11,9 +11,13 @@ mod bundles;
 mod constants;
 #[cfg(target_os = "macos")]
 mod plugin;
+#[cfg(target_os = "macos")]
+mod received;
 
 #[cfg(target_os = "macos")]
 pub use bundles::{make_bundle, test_folder, ModuleInfo, TestPluginKind};
+#[cfg(target_os = "macos")]
+pub use received::{received_notes, ReceivedNote};
 
 /// The test synth's delay before it was given a state, in samples.
 pub const STARTING_DELAY: u32 = 0;

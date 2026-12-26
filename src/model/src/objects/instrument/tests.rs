@@ -156,15 +156,15 @@ fn a_synth_whose_engine_declares_no_techniques_has_an_empty_keyswitch_map() {
     assert!(basic.keyswitch_notes().iter().all(Option::is_none));
 }
 
-/// An export includes the keyswitch notes of a track on an external MIDI instrument or a plugin, and of no track on
-/// any other engine, a built-in synth's above all (4371).
+/// The keyswitch notes of a track on an external MIDI instrument or a plugin are sent to it live and included in
+/// exports, and those of a track on any other engine, a built-in synth's above all, are neither (4371, 4373 A).
 #[test]
-fn only_an_external_midi_instrument_or_a_plugin_has_its_keyswitches_exported() {
+fn only_an_external_midi_instrument_or_a_plugin_reads_its_keyswitches() {
     for engine in SoundEngine::ALL {
         let mut instrument = Instrument::piano();
         instrument.set(&SOUND_ENGINE, Some(*engine)).expect("every engine is taken");
         let reads = matches!(engine, SoundEngine::Midi | SoundEngine::Plugin);
-        assert_eq!(instrument.exports_keyswitches(), reads, "{engine:?}");
+        assert_eq!(instrument.can_read_keyswitches(), reads, "{engine:?}");
     }
 }
 
