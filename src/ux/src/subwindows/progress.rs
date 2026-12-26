@@ -9,7 +9,7 @@ use llamatron_model::pages::page::PageGroup;
 use llamatron_session::exporting::ProgressDialog;
 use llamatron_session::navigation::focus::FieldId;
 use llamatron_strings::messages::MSG_EXPORT_TITLE;
-use llamatron_strings::{fill, marks, named};
+use llamatron_strings::shown;
 
 use crate::description::button_bar::enabled_buttons;
 use crate::description::details::{
@@ -25,14 +25,13 @@ use crate::window::targets::{UiTargetId, UiTargetRange};
 /// An export's progress: the dialog's title over the line of its times and the gauge of its percentage, and Cancel. A
 /// click beside it does not close it.
 pub fn progress_subwindow(progress: &ProgressDialog) -> UiSubwindowDescription {
-    let shown = |percent: i64| named(marks::MSG_PERCENT_SHOWN, &[(fill::PERCENT, percent.into())]);
     let gauge = UiFieldDescription::edited(
         UiTargetId(UiTargetRange::DialogFields.first()),
         String::new(),
-        percent_gauge(progress.percent(), shown),
+        percent_gauge(progress.percent()),
         UiFieldSubject::of(FieldId::Fixed(MSG_EXPORT_TITLE)),
     )
-    .with_value(shown(progress.percent()));
+    .with_value(shown::percent(progress.percent()));
     let look = UiDetailsDescription {
         opening: Some(remarks_grid(&[Remark::new(progress.line(), RemarkWeight::Main)])),
         groups: vec![UiColumnGroupDescription::new(vec![column_of(

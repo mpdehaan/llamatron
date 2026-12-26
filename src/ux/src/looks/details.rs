@@ -32,8 +32,8 @@ use llamatron_model::pages::page_tab::{
 };
 use llamatron_session::exporting::WHOLE_PERCENT;
 use llamatron_session::navigation::focus::{FieldId, Focus};
-use llamatron_strings::labels;
 use llamatron_strings::text::window::{MSG_WINDOW_ADD_ROW, MSG_WINDOW_NEW_SONG_ROW};
+use llamatron_strings::{labels, shown};
 
 use crate::description::button_bar::UiBarButton;
 use crate::description::details::{
@@ -777,8 +777,8 @@ fn gauge_of(row: &ResolvedRow) -> UiFieldControl {
 }
 
 /// A gauge of a share of a whole in percent, with room for its widest text.
-pub(crate) fn percent_gauge(percent: i64, shown: impl Fn(i64) -> String) -> UiFieldControl {
-    gauge_at(Growth::Even, percent, (0, WHOLE_PERCENT), cells(&shown(WHOLE_PERCENT)))
+pub(crate) fn percent_gauge(percent: i64) -> UiFieldControl {
+    gauge_at(Growth::Even, percent, (0, WHOLE_PERCENT), cells(&shown::percent(WHOLE_PERCENT)))
 }
 
 /// A gauge at a number of its range: its lit segments are those between where it fills from and the number, as far
