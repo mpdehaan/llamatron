@@ -58,6 +58,7 @@ The check counts what can be counted and says so when it fails: nesting, paramet
 
 **MUST**
 - Every setting MUST have a default, so that older files load, and is written only when it differs from it.
+- A saved value MUST be its number with no unit ("100", never "100 Hz"; "4", never "4 bars"), its unit belonging to its setting's declaration; a file exported in a format this project does not control is written as that format requires.
 - A structural change MUST move every shipped and test set in the same change, exports unchanged.
 - A text setting that can be turned off MUST write off as `false`, and an unset setting MUST be left out, or written `null` where a list needs a place.
 
