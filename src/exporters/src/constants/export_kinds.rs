@@ -33,25 +33,25 @@ enum Overwriting {
     Unasked,
 }
 
-/// How an export of a kind is made.
+/// What an export of a kind is made from.
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Making {
-    /// From the song's notes, at once.
-    Written,
-    /// By playing the song, which takes time: it shows how far it has got and can be cancelled.
-    Played,
+enum ExportSource {
+    /// The song's notes, written at once.
+    Notes,
+    /// The song's sound, which takes time to make: the export shows how far it has got and can be cancelled.
+    Sound,
 }
 
 /// A kind of export as the table stores it: its key, its command, the file it writes, by the song's name, or its files'
-/// pattern where it writes several, the word the status names it by, whether writing over one asks first, and how it is
-/// made.
+/// pattern where it writes several, the word the status names it by, whether writing over one asks first, and what it is
+/// made from.
 struct ExportRow {
     key: &'static str,
     command: Command,
     files: &'static str,
     word: &'static str,
     overwriting: Overwriting,
-    making: Making,
+    source: ExportSource,
 }
 
 impl ExportKind {
@@ -78,14 +78,14 @@ impl ExportKind {
 
     /// The table: each kind's row.
     const fn row(self) -> ExportRow {
-        let (key, command, files, word, overwriting, making) = match self {
+        let (key, command, files, word, overwriting, source) = match self {
             ExportKind::LiveSet => (
                 keys::LIVE_SET,
                 Command::ExportLiveSet,
                 name_templates::LIVE_SET_FILE,
                 ExportWord::LIVE_SET,
                 Overwriting::Asks,
-                Making::Written,
+                ExportSource::Notes,
             ),
             ExportKind::Stems => (
                 keys::STEMS,
@@ -93,7 +93,7 @@ impl ExportKind {
                 name_templates::MIDI_STEM_FILES,
                 ExportWord::STEMS,
                 Overwriting::Unasked,
-                Making::Written,
+                ExportSource::Notes,
             ),
             ExportKind::Multitrack => (
                 keys::MULTITRACK,
@@ -101,7 +101,7 @@ impl ExportKind {
                 name_templates::MIDI_SONG_FILE,
                 ExportWord::MULTITRACK,
                 Overwriting::Unasked,
-                Making::Written,
+                ExportSource::Notes,
             ),
             ExportKind::Clips => (
                 keys::CLIPS,
@@ -109,7 +109,7 @@ impl ExportKind {
                 name_templates::MIDI_CLIP_FILES,
                 ExportWord::CLIPS,
                 Overwriting::Unasked,
-                Making::Written,
+                ExportSource::Notes,
             ),
             ExportKind::GeneralMidi => (
                 keys::GENERAL_MIDI,
@@ -117,7 +117,7 @@ impl ExportKind {
                 name_templates::MIDI_GM_FILE,
                 ExportWord::GENERAL_MIDI,
                 Overwriting::Unasked,
-                Making::Written,
+                ExportSource::Notes,
             ),
             ExportKind::Wav => (
                 keys::WAV,
@@ -125,10 +125,10 @@ impl ExportKind {
                 name_templates::WAV_FILE,
                 ExportWord::WAV,
                 Overwriting::Unasked,
-                Making::Played,
+                ExportSource::Sound,
             ),
         };
-        ExportRow { key, command, files, word, overwriting, making }
+        ExportRow { key, command, files, word, overwriting, source }
     }
 
     /// The word the status names the kind by, after an export of it.
@@ -151,10 +151,10 @@ impl ExportKind {
         self.row().overwriting == Overwriting::Asks
     }
 
-    /// Whether the kind is made by playing the song, so that it takes time, shows how far it has got and can be
-    /// cancelled.
-    pub fn is_played(self) -> bool {
-        self.row().making == Making::Played
+    /// Whether the kind is a file of sound, made by playing the song, so that it takes time, shows how far it has got and
+    /// can be cancelled.
+    pub fn is_sound(self) -> bool {
+        self.row().source == ExportSource::Sound
     }
 
     /// The kind as the Export dialog names it: its command's text.

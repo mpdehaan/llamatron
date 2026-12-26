@@ -17,10 +17,10 @@ use llamatron_strings::messages::MSG_EXPORT_CANCELLED;
 
 use crate::error::UiError;
 
-/// How often the export under way is looked at.
-const LOOK: Duration = Duration::from_millis(50);
-/// What a terminal reads as: back to the line's start, the line erased.
-const LINE_ERASED: &str = "\r\x1b[2K";
+/// How often the terminal shows the progress of the export under way, and looks whether Ctrl+C was pressed.
+const PROGRESS_STEP: Duration = Duration::from_millis(50);
+/// What tells a terminal to go back to the line's start and erase the line.
+const ERASE_LINE: &str = "\r\x1b[2K";
 
 /// Where an export from a terminal writes: a line for each song; how far a song has got, none where that would fill a
 /// log; and whether Ctrl+C was pressed.
@@ -33,7 +33,7 @@ pub struct UiTerminal<'a> {
 impl<'a> UiTerminal<'a> {
     /// The terminal the program was started in, the run's MIDI sent to the computer's outputs, so that a cancel silences
     /// the notes stuck there.
-    pub fn at_start(
+    pub fn new(
         lines: &'a mut dyn Write,
         progress: Option<&'a mut dyn Write>,
         is_interrupted: &'a dyn Fn() -> bool,
@@ -45,7 +45,7 @@ impl<'a> UiTerminal<'a> {
     /// Write a text in place of the progress shown, where progress is shown.
     fn show_progress(&mut self, text: &str) -> Result<(), ExportError> {
         if let Some(progress) = self.progress.as_mut() {
-            write!(progress, "{LINE_ERASED}{text}")?;
+            write!(progress, "{ERASE_LINE}{text}")?;
             progress.flush()?;
         }
         Ok(())
@@ -98,7 +98,7 @@ impl<'a> UiTerminal<'a> {
             if shown.replace(progress.percent()) != Some(progress.percent()) {
                 self.show_progress(&line(progress.percent()))?;
             }
-            sleep(LOOK);
+            sleep(PROGRESS_STEP);
         }
     }
 }
@@ -111,7 +111,7 @@ mod tests {
     use llamatron_exporters::constants::export_kinds::ExportKind;
     use llamatron_exporters::set_export::SetExport;
 
-    use super::{UiTerminal, LINE_ERASED};
+    use super::{UiTerminal, ERASE_LINE};
     use crate::testing::constants::{
         EXPORTS_FOLDER, INTERRUPTED_FOLDER, TERMINAL_FOLDER, TEST_SET, WINDOW_TESTS_FOLDER,
     };
@@ -146,7 +146,7 @@ mod tests {
         let ended = terminal.export(&export).map_err(|refused| refused.to_string());
         let [lines, progress] = [lines, progress]
             .map(|written| String::from_utf8(written).expect("a terminal is sent text"));
-        let progress = progress.split(LINE_ERASED).skip(1).map(str::to_string).collect();
+        let progress = progress.split(ERASE_LINE).skip(1).map(str::to_string).collect();
         (UiShownExport { lines, progress, ended }, folder)
     }
 

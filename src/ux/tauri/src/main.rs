@@ -31,7 +31,7 @@ fn main() -> ExitCode {
             Ok(())
         }
         UiStartRequest::Export(export) => {
-            if export.kind.is_played() {
+            if export.kind.is_sound() {
                 note_interrupts();
             }
             // How far it has got goes to the terminal, never into a file the errors are sent to.
@@ -39,7 +39,7 @@ fn main() -> ExitCode {
             let progress: Option<&mut dyn Write> =
                 if errors.is_terminal() { Some(&mut errors) } else { None };
             let lines = &mut std::io::stdout();
-            UiTerminal::at_start(lines, progress, &is_interrupted).export(&export)
+            UiTerminal::new(lines, progress, &is_interrupted).export(&export)
         }
     });
     match started {
