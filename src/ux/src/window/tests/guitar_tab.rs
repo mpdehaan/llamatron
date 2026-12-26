@@ -11,7 +11,12 @@ use llamatron_model::objects::instrument::KEYSWITCHES;
 use llamatron_model::objects::pattern::keyswitches::note_text;
 use llamatron_session::input::key::Key;
 use llamatron_session::open_dialog::OpenDialog;
-use llamatron_strings::synths::{MSG_OSCILLATORS_TAB, MSG_PART_TYPE_LABEL, MSG_PRESET_LABEL};
+use llamatron_strings::shown::percent;
+use llamatron_strings::synths::{
+    MSG_CENTS_SHOWN, MSG_MILLIMETERS_SHOWN, MSG_MILLISECONDS_SHOWN, MSG_NUMBER_SHOWN,
+    MSG_OSCILLATORS_TAB, MSG_PART_TYPE_LABEL, MSG_PRESET_LABEL,
+};
+use llamatron_strings::{fill, named};
 use llamatron_synthesis::synth::oscillators::guitar::MSG_TUNING_NAMES;
 
 use crate::testing::constants::TEST_TRACK;
@@ -22,28 +27,31 @@ use crate::window::tests::presets::choose_in;
 /// The Guitar and another type, as Type's picker names them.
 const GUITAR: &str = "Guitar";
 const BASIC: &str = "Basic";
-/// The Guitar's settings with their starting values, as the tab shows them, column by column.
-const STARTING_VALUES: [(&str, &str); 13] = [
+/// The Guitar's choices with the ones they start on, as the tab shows them, column by column.
+const STARTING_CHOICES: [(&str, &str); 6] = [
     ("Mode", "Electric"),
     ("Played with", "Plectrum"),
-    ("Pick position", "90 mm"),
-    ("Hardness", "70%"),
     ("Strings", "Regular"),
-    ("Palm mute depth", "60%"),
-    ("Bend amount", "200 ct"),
-    ("Bend time", "150 ms"),
     ("Pickups", "Neck"),
     ("Pickup type", "Single coil"),
-    ("Tone", "100%"),
     ("Body", "Solid"),
-    ("Position", "0"),
 ];
 /// Tuning's label; it starts on the first tuning its picker names, standard tuning.
 const TUNING: &str = "Tuning";
-/// Pick position's label, the step `]` takes it to from its start, and its least, as the tab shows them.
+/// The Guitar's settings that are numbers, each with the number it starts at and the text its unit fills.
+const STARTING_NUMBERS: [(&str, i64, &str); 4] = [
+    ("Pick position", 90, MSG_MILLIMETERS_SHOWN),
+    ("Bend amount", 200, MSG_CENTS_SHOWN),
+    ("Bend time", 150, MSG_MILLISECONDS_SHOWN),
+    ("Position", 0, MSG_NUMBER_SHOWN),
+];
+/// The Guitar's percentages with the ones they start at.
+const STARTING_PERCENTS: [(&str, i64); 3] =
+    [("Hardness", 70), ("Palm mute depth", 60), ("Tone", 100)];
+/// Pick position's label, the millimeters `]` takes it to from its start, and its least.
 const PICK_POSITION: &str = "Pick position";
-const STEPPED_PICK: &str = "91 mm";
-const NEAREST_PICK: &str = "20 mm";
+const STEPPED_PICK: i64 = 91;
+const NEAREST_PICK: i64 = 20;
 /// Pickups' label, its six choices in order, and the one it starts on.
 const PICKUPS: &str = "Pickups";
 const PICKUP_CHOICES: [&str; 6] =
@@ -103,25 +111,38 @@ fn saves_a_map(reader: &UiDescriptionReader) -> bool {
 #[test]
 fn guitar_chosen_as_the_type_shows_its_settings_at_their_starting_values() {
     let reader = on_guitar();
-    for (label, value) in STARTING_VALUES {
+    for (label, value) in STARTING_CHOICES {
         assert_eq!(reader.value(label), Some(value), "{label}");
+    }
+    for (label, number, unit) in STARTING_NUMBERS {
+        assert_eq!(reader.value(label), Some(shown(unit, number).as_str()), "{label}");
+    }
+    for (label, number) in STARTING_PERCENTS {
+        assert_eq!(reader.value(label), Some(percent(number).as_str()), "{label}");
     }
     let (_, standard) = MSG_TUNING_NAMES[0];
     assert_eq!(reader.value(TUNING), Some(standard));
+}
+
+/// A number as the text its unit fills shows it.
+fn shown(unit: &str, number: i64) -> String {
+    named(unit, &[(fill::NUMBER, number.into())])
 }
 
 #[test]
 fn step_keys_move_pick_position_within_its_range_and_enter_opens_the_pickups_picker_on_its_choice()
 {
     let mut reader = on_guitar();
+    let millimeters = |number: i64| shown(MSG_MILLIMETERS_SHOWN, number);
     assert!(reader.move_to(PICK_POSITION), "the cursor reaches Pick position");
     reader.press(STEP_UP);
-    assert_eq!(reader.value(PICK_POSITION), Some(STEPPED_PICK));
-    while reader.value(PICK_POSITION) != Some(NEAREST_PICK) {
+    assert_eq!(reader.value(PICK_POSITION), Some(millimeters(STEPPED_PICK).as_str()));
+    while reader.value(PICK_POSITION) != Some(millimeters(NEAREST_PICK).as_str()) {
         reader.press(STEP_DOWN);
     }
     reader.press(STEP_DOWN);
-    assert_eq!(reader.value(PICK_POSITION), Some(NEAREST_PICK), "[ stops at its least");
+    let nearest = millimeters(NEAREST_PICK);
+    assert_eq!(reader.value(PICK_POSITION), Some(nearest.as_str()), "[ stops at its least");
     assert!(reader.move_to(PICKUPS), "the cursor reaches Pickups");
     reader.press(Key::Enter);
     assert_eq!(reader.subwindow_rows(), PICKUP_CHOICES);
