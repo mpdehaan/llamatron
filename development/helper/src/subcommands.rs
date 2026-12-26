@@ -27,6 +27,7 @@ use crate::song_measures::{
     show_song_measures,
 };
 use crate::sound_levels::show_set_levels;
+use crate::test_times::{show_times, time_test};
 use crate::text::{
     ERR_HEADROOM_WORD, MSG_CHECK_BOOL_PARAMETERS, MSG_CHECK_CODE_FORMS, MSG_CHECK_CRATE_LINES,
     MSG_CHECK_CRATE_LINES_ARGUMENTS, MSG_CHECK_DEAD_CODE, MSG_CHECK_DEAD_CODE_ARGUMENTS,
@@ -45,8 +46,9 @@ use crate::text::{
     MSG_SHOW_MEASURE_LIST, MSG_SHOW_PICTURES, MSG_SHOW_PICTURES_ARGUMENTS, MSG_SHOW_PICTURE_TIMES,
     MSG_SHOW_PICTURE_TIMES_ARGUMENTS, MSG_SHOW_SET_LEVELS, MSG_SHOW_SET_LEVELS_ARGUMENTS,
     MSG_SHOW_SONG_CHANGES, MSG_SHOW_SONG_LEVELS, MSG_SHOW_SONG_LEVELS_ARGUMENTS,
-    MSG_SHOW_SONG_MEASURES, MSG_SHOW_STEP, MSG_SHOW_STEP_ARGUMENTS, MSG_STYLES_ARGUMENTS,
-    MSG_STYLE_ARGUMENT,
+    MSG_SHOW_SONG_MEASURES, MSG_SHOW_STEP, MSG_SHOW_STEP_ARGUMENTS, MSG_SHOW_TIMES,
+    MSG_SHOW_TIMES_ARGUMENTS, MSG_STYLES_ARGUMENTS, MSG_STYLE_ARGUMENT, MSG_TIME_TEST,
+    MSG_TIME_TEST_ARGUMENTS,
 };
 use crate::{headroom, shell_command, show_step, stale_build, MISUSED};
 
@@ -103,7 +105,8 @@ impl Subcommand {
         Subcommand::tool(name, "", description, run)
     }
 
-    /// A subcommand of the helper's own that runs on any build, since it builds what it runs itself.
+    /// A subcommand of the helper's own that runs on any build, since what it does uses none of the program's code, or
+    /// builds what it runs itself.
     const fn tool(
         name: &'static str,
         arguments: &'static str,
@@ -431,6 +434,18 @@ pub(crate) static SUBCOMMANDS: &[Subcommand] = &[
         MSG_SHOW_STEP_ARGUMENTS,
         MSG_SHOW_STEP,
         show_step,
+    ),
+    Subcommand::tool(
+        subcommands::SHOW_TIMES,
+        MSG_SHOW_TIMES_ARGUMENTS,
+        MSG_SHOW_TIMES,
+        show_times,
+    ),
+    Subcommand::tool(
+        subcommands::TIME_TEST,
+        MSG_TIME_TEST_ARGUMENTS,
+        MSG_TIME_TEST,
+        time_test,
     ),
 ];
 

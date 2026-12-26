@@ -224,12 +224,17 @@ impl WorkLanes {
         Err(LaneError::Unmade(said))
     }
 
+    /// The main checkout's scratch folder, whose records every lane shares.
+    pub(crate) fn scratch(&self) -> PathBuf {
+        self.main.join(SCRATCH)
+    }
+
     fn worktrees(&self) -> PathBuf {
-        self.main.join(SCRATCH).join(WORKTREES)
+        self.scratch().join(WORKTREES)
     }
 
     fn record(&self) -> PathBuf {
-        self.main.join(SCRATCH).join(OPEN_LANES)
+        self.scratch().join(OPEN_LANES)
     }
 }
 

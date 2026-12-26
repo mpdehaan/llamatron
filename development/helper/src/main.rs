@@ -23,6 +23,7 @@ mod sound_levels;
 mod stale_build;
 mod steps;
 mod subcommands;
+mod test_times;
 mod text;
 mod workspace;
 

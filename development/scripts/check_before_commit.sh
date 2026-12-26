@@ -21,6 +21,7 @@ set -e
 cd "$(dirname "$0")/../.."
 . development/scripts/checked_files.sh
 check_started=$(date +%s)
+check_started_at=$(date '+%Y-%m-%d %H:%M:%S')
 # The lock file brought up to date with every Cargo.toml first: cargo rewrites src/Cargo.lock on its first build after
 # a change of a library's features, which would otherwise change a checked file while the check ran (3953 A).
 PATH="$HOME/.cargo/bin:$PATH" cargo metadata --manifest-path src/Cargo.toml --format-version 1 >/dev/null
@@ -141,14 +142,20 @@ if [ -n "$changed" ]; then
         --quiet || stop_at build
     # The tests: every one for the integration tests; for the functional tests, those of the crates the change reaches
     # and the tests crate's folders that use them, and none for scripts and documents. The window's tests through its
-    # test door are the main paths' and the tours' (below), never run twice.
+    # test door are the main paths' and the tours' (below), never run twice. Each test runs through the helper's
+    # time-test, which records how long it took in the main checkout's scratch/test_times/: cargo's name for the
+    # program that runs a target's programs is made of this computer's own target.
+    test_runner="CARGO_TARGET_$(rustc -vV | sed -n 's/^host: //p' | tr 'a-z.-' 'A-Z__')_RUNNER"
+    test_cores=${NEXTEST_TEST_THREADS:-$(getconf _NPROCESSORS_ONLN)}
     test_scope='all()'
     if [ "$level" = functional ]; then
         test_scope=$(printf '%s\n' "$changed" | sh development/scripts/test_scope.sh)
     fi
     tests=''
     if [ -n "$test_scope" ]; then
-        beside tests cargo nextest run --manifest-path src/Cargo.toml --config-file development/scripts/nextest.toml \
+        beside tests env "$test_runner=$(pwd)/$helper time-test" "LLAMATRON_CHECK_STARTED=$check_started_at" \
+            "LLAMATRON_CHECK_CORES=$test_cores" \
+            cargo nextest run --manifest-path src/Cargo.toml --config-file development/scripts/nextest.toml \
             --workspace $door \
             -E "($test_scope) - binary_id(llamatron-ux-tauri::end_to_end)" --cargo-profile commit-check --cargo-quiet \
             --status-level fail --final-status-level fail --no-tests pass

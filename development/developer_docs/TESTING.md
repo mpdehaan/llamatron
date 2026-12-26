@@ -27,8 +27,24 @@ same file lists, by hand, the tests that share their work among threads by
 themselves: each takes the place of two tests and starts before the rest, so
 that no long test runs last by itself. A run with `CARGO_BUILD_JOBS` and
 `NEXTEST_TEST_THREADS` set to one number can use more than that many cores
-while such tests run. A new test of that kind goes into the list. On a branch other
-than `main` it runs the functional tests: the tests of every crate changed
+while such tests run. A new test of that kind goes into the list.
+
+The check also records how long each test of its tests step takes, by the clock
+and of the processor: the processor's seconds say how much work a test does,
+however many others run beside it. The files are in the main checkout's
+`scratch/test_times/`, one for each day, and every lane's checks write into
+them. Each test is a line of seven fields parted by tabs: when the check
+started, the lane (`main` in the main checkout), the test program, the test,
+its clock seconds, its processor seconds (its own and the system's for it) and
+the check's cores, which are `NEXTEST_TEST_THREADS` or else all of the
+computer's. `llamatron-helper show-times 3` shows the last three days that have
+a file, and with no number the last one. It lists each test over one second of
+the processor, the one that took the most first, with its least, middle and
+greatest seconds and how many times the least the greatest is. Then it lists
+each run of the check with its cores and the sum of its tests' seconds.
+
+On a branch other
+than `main` the check runs the functional tests: the tests of every crate changed
 since the branch left `main` and of every crate that depends on one, chosen by
 nextest's `rdeps()` from the workspace's own dependencies. The tests crate runs
 by its folders: `src/tests/folder_crates.txt`

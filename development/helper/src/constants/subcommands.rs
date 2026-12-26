@@ -55,6 +55,8 @@ pub(crate) const SHOW_SONG_CHANGES: &str = "show-song-changes";
 pub(crate) const SHOW_SONG_LEVELS: &str = "show-song-levels";
 pub(crate) const SHOW_SONG_MEASURES: &str = "show-song-measures";
 pub(crate) const SHOW_STEP: &str = "show-step";
+pub(crate) const SHOW_TIMES: &str = "show-times";
+pub(crate) const TIME_TEST: &str = "time-test";
 
 /// The words that ask show-headroom for every effect's own cost, or every type of oscillators' cost.
 pub(crate) const EFFECTS_TABLE: &str = "effects";

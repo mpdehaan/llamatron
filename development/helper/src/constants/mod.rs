@@ -11,4 +11,5 @@ pub(crate) mod pictures;
 pub(crate) mod records;
 pub(crate) mod shell_command;
 pub(crate) mod subcommands;
+pub(crate) mod test_times;
 pub(crate) mod worktrees;
