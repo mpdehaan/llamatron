@@ -18,6 +18,7 @@ use super::board::{BoardFeel, StopContacts};
 use super::modal::{HandContact, ModalString, StringPluck};
 use super::settings::PlayedWith;
 use super::text;
+use crate::dsp::CENTS_A_SEMITONE;
 use crate::synth::note_details::Techniques;
 use crate::synth::oscillators::PlacedNote;
 
@@ -109,6 +110,57 @@ impl Bend {
     }
 }
 
+/// A fretting finger's vibrato: a small repeated bend above the note, never below it, how far in cents, how many
+/// times a second, and when it starts after the note does and how long it takes to come in, in seconds (the notes'
+/// 5.8: 4 to 7 times a second, 10 to 50 cents).
+const VIBRATO_CENTS: f64 = 30.0;
+const VIBRATO_RATE: f64 = 5.5;
+/// The vibrato bar's vibrato: the whole bridge tilted, below and above the note, how far each way in cents and how
+/// many times a second.
+const BAR_VIBRATO_CENTS: f64 = 25.0;
+const BAR_VIBRATO_RATE: f64 = 6.0;
+/// When either vibrato starts after the note does, and how long it takes to come in, in seconds.
+const VIBRATO_FROM: f64 = 0.15;
+const VIBRATO_RISE: f64 = 0.2;
+/// The vibrato bar's dip: how far the pitch falls, in semitones, when it starts after the note does and how long the
+/// fall and the return take together, in seconds.
+const BAR_DIP_SEMITONES: f64 = 1.0;
+const BAR_DIP_FROM: f64 = 0.05;
+const BAR_DIP_SECONDS: f64 = 0.25;
+
+/// The techniques of a note that move its pitch as it sounds: a fretting finger's vibrato, the vibrato bar's vibrato
+/// and the bar's dip and return.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(crate) struct PitchTechniques {
+    pub(crate) has_vibrato: bool,
+    pub(crate) has_bar_vibrato: bool,
+    pub(crate) has_bar_dip: bool,
+}
+
+impl PitchTechniques {
+    /// The semitones they move a note by a time after it starts, in seconds.
+    pub(crate) fn moved_at(self, seconds: f64) -> f64 {
+        let since = seconds - VIBRATO_FROM;
+        let coming_in = (since / VIBRATO_RISE).clamp(0.0, 1.0);
+        let turn = |rate: f64| 2.0 * std::f64::consts::PI * rate * since.max(0.0);
+        let mut moved = 0.0;
+        if self.has_vibrato {
+            let above = RAISED_MIDDLE - RAISED_SWING * turn(VIBRATO_RATE).cos();
+            moved += VIBRATO_CENTS / CENTS_A_SEMITONE * coming_in * above;
+        }
+        if self.has_bar_vibrato {
+            moved +=
+                BAR_VIBRATO_CENTS / CENTS_A_SEMITONE * coming_in * turn(BAR_VIBRATO_RATE).sin();
+        }
+        if self.has_bar_dip {
+            let along = ((seconds - BAR_DIP_FROM) / BAR_DIP_SECONDS).clamp(0.0, 1.0);
+            let down = RAISED_MIDDLE - RAISED_SWING * (2.0 * std::f64::consts::PI * along).cos();
+            moved -= BAR_DIP_SEMITONES * down;
+        }
+        moved
+    }
+}
+
 /// Whether a note's techniques keep it off an open string, as a bend, which only a fretted string can make.
 pub(crate) fn needs_a_fret(techniques: Techniques) -> bool {
     techniques.has(BEND)
@@ -186,7 +238,8 @@ pub(crate) struct GuitarHands {
 impl GuitarHands {
     /// Start a note on a string at its place's fret and its velocity, with its techniques: palm-muted, the picking
     /// hand's edge resting on the string by the bridge for the whole note, where it has Palm mute, every note is
-    /// palm-muted or it is played with a muted thumb.
+    /// palm-muted or it is played with a muted thumb; a dead note, the fretting hand lying along the string, every
+    /// partial damped within about 50 ms so that no pitch survives the pick's click and thump (the notes' 5.2).
     pub(crate) fn strike(&self, string: &mut ModalString, note: &PlacedNote) {
         let (fret, velocity) = (note.place.position(), note.velocity);
         let played_with = self.played_with_on(note);
@@ -204,6 +257,9 @@ impl GuitarHands {
         if self.is_palm_muted(note) {
             string.touch(HandContact::PalmMute(self.palm_mute_depth), None);
         }
+        if self.has(note, GuitarTechnique::DeadNote) {
+            string.touch(HandContact::Lifted, None);
+        }
     }
 
     /// Whether a note is palm-muted: marked Palm mute, every note palm-muted, or played with a muted thumb.
@@ -217,6 +273,15 @@ impl GuitarHands {
     fn has(&self, note: &PlacedNote, technique: GuitarTechnique) -> bool {
         let slot = self.techniques.iter().position(|own| *own == technique);
         slot.is_some_and(|slot| note.techniques.has(slot))
+    }
+
+    /// The techniques a note is marked with that move its pitch as it sounds.
+    pub(crate) fn pitch_techniques(&self, note: &PlacedNote) -> PitchTechniques {
+        PitchTechniques {
+            has_vibrato: self.has(note, GuitarTechnique::Vibrato),
+            has_bar_vibrato: self.has(note, GuitarTechnique::BarVibrato),
+            has_bar_dip: self.has(note, GuitarTechnique::BarDip),
+        }
     }
 
     /// What plays a note: a slapping hand where the note is marked Slap or Pop, else Played with.

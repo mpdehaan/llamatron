@@ -8,18 +8,12 @@
 use llamatron_backend::constants::wire::event::{NOTE_OFF, NOTE_ON};
 use llamatron_backend::engine::EngineEvent;
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::constants::units::PAIR;
 use llamatron_math::Rational;
-use llamatron_model::objects::instrument::named_keyswitch::{
-    NamedKeyswitch, NAME as KEYSWITCH_NAME,
-};
 use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_synthesis::constants::spec::{self, OSCILLATORS};
-use llamatron_synthesis::dsp::{
-    CENTS_A_SEMITONE, DECIBELS_A_DECADE, MAX_VELOCITY, SECONDS_A_MINUTE, SEMITONES_AN_OCTAVE,
-};
+use llamatron_synthesis::dsp::{DECIBELS_A_DECADE, MAX_VELOCITY, SECONDS_A_MINUTE};
 use llamatron_synthesis::synth::note_details::{
     LanePlace, NoteMarks, NoteStyle, NoteToPlace, Techniques,
 };
@@ -34,8 +28,8 @@ use llamatron_synthesis::synth::sound::editor;
 
 use crate::synths::edited_effects::tempo_at;
 use crate::synths::testing::{
-    energy_of, engine_of, instrument, largest_difference, placed_marks, rendered, sound, struck,
-    text, whole, LEAST_CHANGE, RATE,
+    cents, energy_of, engine_of, instrument, largest_difference, pitch_near, placed_marks,
+    rendered, slot_named, sound, struck, text, whole, LEAST_CHANGE, RATE,
 };
 
 /// E1, the open low E string of a four-string bass, and B0, the open low B of a five-string.
@@ -82,9 +76,6 @@ const STEADY_AT: [f64; 2] = [0.12, 0.22];
 const CREST_AT: f64 = 0.75;
 const TROUGH_AT: f64 = 0.65;
 const PITCH_WINDOW: f64 = 0.050;
-/// The band-pass's sharpness, and how many cycles of its frequency it is left to settle before it is read.
-const BAND_Q: f64 = 2.0;
-const SETTLING_CYCLES: usize = 2;
 /// How steady a note before its vibrato must be, and how far its vibrato swings crest to trough, in cents: the string's
 /// stretch after the pluck still dying down a little before the vibrato.
 const STEADY_CENTS: f64 = 6.0;
@@ -120,8 +111,6 @@ const QUARTER: i128 = 4;
 const HALF: i128 = 8;
 const REST_START: i128 = 4;
 const REST_END: i128 = 6;
-/// How far from a frequency's period its pitch is searched for, as a share of it.
-const SEARCHED_SHARE: f64 = 0.03;
 /// How hard each note is played, from 0 to 1: a medium touch, so that a hard pluck's stretch of the string does not
 /// raise its pitch.
 const PLAYED_VELOCITY: f64 = 0.6;
@@ -252,46 +241,6 @@ fn highs_of(samples: &[f32]) -> f64 {
 /// How much louder one energy is than another, in decibels.
 fn decibels(louder: f64, quieter: f64) -> f64 {
     DECIBELS_A_DECADE / 2.0 * (louder / quieter).log10()
-}
-
-/// The samples through a band-pass at a frequency (R. Bristow-Johnson's band-pass of constant peak), so that only the
-/// partial there is left.
-fn band_passed(samples: &[f32], hertz: f64) -> Vec<f32> {
-    let omega = std::f64::consts::TAU * hertz / RATE;
-    let alpha = omega.sin() / (2.0 * BAND_Q);
-    let scale = 1.0 + alpha;
-    let (b0, a1, a2) = (alpha / scale, -2.0 * omega.cos() / scale, (1.0 - alpha) / scale);
-    let (mut x1, mut x2, mut y1, mut y2) = (0.0, 0.0, 0.0, 0.0);
-    let mut out = Vec::with_capacity(samples.len());
-    for sample in samples {
-        let x = f64::from(*sample);
-        let y = b0 * x - b0 * x2 - a1 * y1 - a2 * y2;
-        (x2, x1, y2, y1) = (x1, x, y1, y);
-        out.push(y as f32);
-    }
-    out
-}
-
-/// The pitch of samples near a frequency, in hertz: the partial there alone, the lag within 3% of its period at
-/// which it best matches itself, between samples by the parabola through its neighbors.
-fn pitch_near(samples: &[f32], hertz: f64) -> f64 {
-    let samples = &band_passed(samples, hertz)[(RATE / hertz) as usize * SETTLING_CYCLES..];
-    let period = RATE / hertz;
-    let span = (period * SEARCHED_SHARE).ceil() as usize + 1;
-    let likeness = |lag: usize| -> f64 {
-        let pairs = samples.iter().zip(&samples[lag..]);
-        pairs.map(|(one, other)| f64::from(*one) * f64::from(*other)).sum()
-    };
-    let lags = (period as usize - span)..=(period as usize + span);
-    let best = lags.max_by(|one, other| likeness(*one).total_cmp(&likeness(*other))).unwrap_or(1);
-    let (before, at, after) = (likeness(best - 1), likeness(best), likeness(best + 1));
-    let shift = 0.5 * (before - after) / (before - 2.0 * at + after);
-    RATE / (best as f64 + shift)
-}
-
-/// How far one frequency is above another, in cents.
-fn cents(higher: f64, lower: f64) -> f64 {
-    CENTS_A_SEMITONE * SEMITONES_AN_OCTAVE * (higher / lower).log2()
 }
 
 /// The pitch of a playing in a window around a time, near a frequency.
@@ -526,14 +475,6 @@ fn the_palm_mute_keyswitch_darkens_a_bass_note_as_on_the_electric_guitar() {
         highs_of(window)
     };
     assert!(note(muted) < note(Techniques::default()), "a palm-muted note is darker");
-}
-
-/// The slot of a technique the bass's Keyswitch Map names.
-fn slot_named(played: &Instrument, name: &str) -> usize {
-    let is_named = |slot: &Option<NamedKeyswitch>| {
-        slot.as_ref().and_then(|keyswitch| keyswitch.own(&KEYSWITCH_NAME)).as_deref() == Some(name)
-    };
-    played.keyswitch_map().iter().position(is_named).unwrap_or_else(|| panic!("{name} has a slot"))
 }
 
 /// A note held for a half, marked with techniques, as a bass plays it.

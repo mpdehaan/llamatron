@@ -59,10 +59,14 @@ Squeal, Tap, Bar vibrato and Bar dip. A step can choose several at once.
 | --- | --- |
 | Palm mute | Starts as loud as an open note and turns dark at once, shorter and darker as Palm mute depth rises. |
 | Bend | Rises by Bend amount over Bend time and stays there. A bent note is never played on an open string. |
+| Vibrato | From about 0.15 s into the note, a fretting finger's vibrato: up to 30 cents above the note and back, five and a half times a second, never below it. |
+| Dead note | The fretting hand lies on the string: the pick's click and thump, and no pitch, gone within a tenth of a second. |
+| Bar vibrato | From about 0.15 s into the note, the vibrato bar's vibrato: 25 cents below and above the note, six times a second. |
+| Bar dip | The vibrato bar dips the note a half step and brings it back, over a quarter of a second from just after the pick. |
 
 > [!NOTE]
-> Legato, Vibrato, Dead note, Harmonic, Squeal, Tap, Bar vibrato and Bar dip
-> have their slots but do not change the sound yet.
+> Legato, Harmonic, Squeal and Tap have their slots but do not change the sound
+> yet.
 
 ## Where each note is played
 

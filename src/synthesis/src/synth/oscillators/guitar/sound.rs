@@ -16,7 +16,7 @@ use super::electric::{CircuitState, PickupCircuit, PickupPlaces};
 use super::modal::ModalString;
 use super::settings::GuitarOscillators;
 use super::strings::StringPhysics;
-use super::touches::{Bend, GuitarHands, BEND};
+use super::touches::{Bend, GuitarHands, PitchTechniques, BEND};
 use super::{
     ALWAYS_PALM_MUTE, BEND_AMOUNT, BEND_TIME, FRETLESS, HARDNESS, LET_RING, MWAH, PALM_MUTE_DEPTH,
     PICK_POSITION,
@@ -50,14 +50,15 @@ fn sixteenth_seconds(tempo: f64) -> f64 {
 }
 
 /// One voice's string: the string it plays, as it vibrates, the pickups' circuit's state, whether its note is bent,
-/// the semitones a slide into it starts from and the seconds it takes, whether it has been let go, and the samples
-/// until its pitch and contacts are worked out again.
+/// the techniques that move its pitch as it sounds, the semitones a slide into it starts from and the seconds it
+/// takes, whether it has been let go, and the samples until its pitch and contacts are worked out again.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct GuitarVoice {
     string: ModalString,
     string_index: Option<usize>,
     circuit: CircuitState,
     is_bent: bool,
+    pitch_techniques: PitchTechniques,
     slid_from: f64,
     slide_seconds: f64,
     is_released: bool,
@@ -145,6 +146,7 @@ impl GuitarSound {
             self.hands.strike(&mut voice.string, &note);
         }
         voice.is_bent = note.techniques.has(BEND);
+        voice.pitch_techniques = self.hands.pitch_techniques(&note);
         voice.is_released = false;
         voice.is_silent = false;
         voice.span_left = 0;
@@ -201,7 +203,8 @@ impl GuitarSound {
             voice.string.follow(SPAN);
             let fret = voice.string.fret();
             let bent = if voice.is_bent { self.bend.raised_at(note.seconds) } else { 0.0 };
-            let pitch = note.pitch + note.moves.pitch + bent + fretless;
+            let vibrato = voice.pitch_techniques.moved_at(note.seconds);
+            let pitch = note.pitch + note.moves.pitch + bent + fretless + vibrato;
             voice.string.move_pitch(self.moved(index, fret, pitch));
             voice.is_silent = !voice.string.is_sounding();
         }
