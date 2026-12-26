@@ -54,7 +54,7 @@ plays, so two WAV exports of a song never sound exactly alike.
 | Follow action, Launch together, Live response | Ignored |
 | An empty scene | Four beats of silence |
 | Time signature | Included |
-| Keyswitches | Included, except in General MIDI and WAV |
+| Keyswitches | Included for tracks on a MIDI device or a VST3 plugin, except in General MIDI and WAV. A built-in synth's tracks include none. |
 | [Tempo ramps](SCENES.md#tempo-ramps) | Included. In a Live set, they work in Arrangement View only. |
 | A track on a [plugin](INSTRUMENTS.md#plugin-instruments) | In WAV, its sound, through its effects and submixer, in time with the other tracks. In MIDI, its notes. A song with one cannot be exported as a Live set, muted or not: the export is refused with "Songs with VST plugins cannot be exported to Live Sets at this time". Change the track to another Engine to export the Live set. |
 | A [plugin effect](synths/EFFECTS.md#plugin-vst3) in an effect slot | In WAV, its sound, in its place among the effects, in time with the other tracks. A MIDI file and a Live set have the notes only, as with every effect. |

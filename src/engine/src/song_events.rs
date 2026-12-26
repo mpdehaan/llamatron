@@ -8,6 +8,7 @@
 use llamatron_math::Rational;
 use llamatron_midi::{control, midi_file, ENDING_CONTROLS};
 use llamatron_model::objects::ids::TrackId;
+use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_synthesis::synth::note_details::NoteDetails;
 
@@ -146,12 +147,31 @@ fn slid_values(from: &ControlPoint, to: &ControlPoint) -> Vec<(Rational, i64)> {
     values
 }
 
-/// Whether the events hold the keyswitches that choose a sample library's articulation, or leave them out, as a file
-/// for General MIDI sounds and what a track sounds do.
+/// Whether the events have the keyswitch notes that choose how an instrument plays, or leave them out, as a file for
+/// General MIDI sounds, what a track sounds and every export of a built-in synth's track do.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Keyswitches {
     Written,
     Unset,
+}
+
+impl Keyswitches {
+    /// What an export writes of the keyswitch notes of a track an instrument plays: every one where the instrument
+    /// reads them, none for any other or for a track with no instrument.
+    pub fn from_instrument(instrument: Option<&Instrument>) -> Keyswitches {
+        match instrument.is_some_and(Instrument::exports_keyswitches) {
+            true => Keyswitches::Written,
+            false => Keyswitches::Unset,
+        }
+    }
+
+    /// The keyswitch notes of a clip of a length these write, in time order.
+    pub fn events(self, clip: &FinishedClip, clip_length: Rational) -> Vec<NoteEvent> {
+        match self {
+            Keyswitches::Written => keyswitch_events(clip, clip_length),
+            Keyswitches::Unset => Vec::new(),
+        }
+    }
 }
 
 /// A note's start, of a kind, and its end, as events from a start tick, none for a note of no length. Both carry the
@@ -185,10 +205,7 @@ pub fn clip_events(
 ) -> Rendered<Vec<SongEvent>> {
     let (notes, clip_length) = timed_events(clip)?;
     let mut events = Vec::new();
-    let switches = match keyswitches {
-        Keyswitches::Written => keyswitch_events(clip, clip_length),
-        Keyswitches::Unset => Vec::new(),
-    };
+    let switches = keyswitches.events(clip, clip_length);
     let sounded = switches
         .iter()
         .map(|note| (note, SongEventKind::KeyswitchOn))

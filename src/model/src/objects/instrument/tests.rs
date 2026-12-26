@@ -113,6 +113,18 @@ fn a_synth_whose_engine_declares_no_techniques_has_an_empty_keyswitch_map() {
     assert!(basic.keyswitch_notes().iter().all(Option::is_none));
 }
 
+/// An export includes the keyswitch notes of a track on an external MIDI instrument or a plugin, and of no track on
+/// any other engine, a built-in synth's above all (4371).
+#[test]
+fn only_an_external_midi_instrument_or_a_plugin_has_its_keyswitches_exported() {
+    for engine in SoundEngine::ALL {
+        let mut instrument = Instrument::piano();
+        instrument.set(&SOUND_ENGINE, Some(*engine)).expect("every engine is taken");
+        let reads = matches!(engine, SoundEngine::Midi | SoundEngine::Plugin);
+        assert_eq!(instrument.exports_keyswitches(), reads, "{engine:?}");
+    }
+}
+
 /// The piano a MIDI input is tried on where FluidSynth is installed is FluidSynth's General MIDI piano (3640 A).
 #[test]
 fn the_piano_plays_fluidsynths_general_midi_piano() {

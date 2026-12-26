@@ -53,6 +53,7 @@ use crate::realizer::grid::{ExportedScene, ExportedSong, ExportedTrack};
 use crate::realizer::tempo::own_tempo;
 use crate::registers::{DrawAccess, DrawSlots};
 use crate::render_cache::{ClipCache, DrawCache, HocketParts, PatternCache};
+use crate::song_events::Keyswitches;
 use crate::sound::Playable;
 use crate::timing::{note_starts, NoteEvent, StrumPlan};
 use crate::tune_source::TuneSource;
@@ -297,6 +298,7 @@ impl<'a> SongRealizer<'a> {
                 drum: track.is_drum(),
                 gm_sound,
                 pan,
+                keyswitches: Keyswitches::from_instrument(instrument),
             });
         }
         let tempo = self.song_tempo().to_float();
