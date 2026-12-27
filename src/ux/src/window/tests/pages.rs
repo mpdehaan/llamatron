@@ -517,6 +517,27 @@ fn a_gauge_of_values_below_and_above_zero_marks_zero_and_lights_to_either_side_o
     assert!(to == MIDDLE_SEGMENT && from < to, "{from} to {to} lit below zero");
 }
 
+/// An envelope's Attack, a gauge that fills from its lowest time, lights no segment at 0 ms and one at least at 1 ms,
+/// however long its longest time is.
+#[test]
+fn a_gauge_of_times_lights_no_segment_at_its_lowest_and_one_at_least_at_a_millisecond() {
+    let mut reader = UiDescriptionReader::new();
+    assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
+    assert!(reader.click("Env 1 (amp)", UiClickCount::Single));
+    for milliseconds in [0, 1] {
+        assert!(reader.move_to("Attack"));
+        reader.press(Key::Enter);
+        assert!(reader.type_in_box(&milliseconds.to_string()), "ENTER opens the box of Attack");
+        reader.press(Key::Enter);
+        let control = reader.field("Attack").map(|field| &field.control);
+        let Some(UiFieldControl::Gauge { lit_from, lit_to, .. }) = control else {
+            panic!("Attack is a gauge, not {control:?}")
+        };
+        let is_any_lit = lit_from < lit_to;
+        assert_eq!(is_any_lit, milliseconds > 0, "{lit_from} to {lit_to} at {milliseconds} ms");
+    }
+}
+
 #[test]
 fn up_from_the_top_of_a_column_goes_to_the_field_standing_above_it_across_bands() {
     let mut reader = UiDescriptionReader::new();
