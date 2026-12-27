@@ -38,7 +38,7 @@ check-tools:  ## offer to install the commit check's own tools, each on a yes
 # The helper built as the check's own build builds it, with the same profile and features, so that nothing is compiled
 # twice: a test program asked for beside it gives it the features that the tests turn on.
 check-helper:
-	$(CARGO) build $(MANIFEST) --workspace --bin llamatron-helper --test time_test --profile commit-check \
+	$(CARGO) build $(MANIFEST) --workspace --bin llamatron-helper --test mersenne_twister --profile commit-check \
 		--features llamatron-ux-tauri/end-to-end --quiet
 
 test: check-helper  ## every crate's tests, in the quick build

@@ -490,8 +490,8 @@ tests_for_code:
                    "controls::", "drone::"]
   src/tests/test_plugins: *plugins
   examples: ["playing::", "reading::", "window::", "actions::", "comparing::"]
-  development: ["comparing::", "fresh::", "record_comparison::", "shell_command::", "test_plan::", its_tests, its_time,
-                timed_outside, accepted_findings, changed_lines, "chains::", code_forms, "code_lines::", crate_lines,
+  development: ["comparing::", "fresh::", "record_comparison::", "shell_command::", "test_plan::",
+                accepted_findings, changed_lines, "chains::", code_forms, "code_lines::", crate_lines,
                 dead_code, error_types, import_groups, "import_sorting::", lint_limits, main_paths, named_values,
                 object_privacy, "preludes::", rename_only, repeated_code, retired_names, setting_keys, sound_outputs,
                 touched_functions, type_names, unused_items]
