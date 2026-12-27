@@ -17,9 +17,8 @@ use crate::pages::own_editors::EditedSetting;
 /// A row of a page's tab: a setting, read and changed through the rows of the object it is of; a row of no setting, by
 /// its label and its text, such as what plays into a submixer; or a heading over the rows after it, up to the next
 /// heading, which shows only while one of them does; a button among the rows, by its command and the rows of the
-/// object it acts on, such as a plugin effect's Open in its effect block; the level of the sound that comes in on an
-/// audio input of the instrument's now, by which of its inputs it is, from 0, and the input's number on its interface;
-/// or a blank line over the rows after it, which shows only where one of them does.
+/// object it acts on, such as a plugin effect's Open in its effect block; or the level of the sound that comes in on an
+/// audio input of the instrument's now, by which of its inputs it is, from 0, and the input's number on its interface.
 #[derive(Clone, Debug)]
 pub enum PageRow {
     Setting { rows: SharedRows, setting: SettingId },
@@ -27,7 +26,6 @@ pub enum PageRow {
     Heading(String),
     Button { rows: SharedRows, command: Command },
     InputLevel { input: usize, number: i64 },
-    BlankLine,
 }
 
 impl PageRow {
@@ -50,22 +48,19 @@ pub struct PageField {
     pub row: PageRow,
 }
 
-/// A column of a tab: its heading, its rows, the blank lines above it, so that its rows are beside
-/// those under another column's heading, the fewest lines it takes, its heading's counted, so that a column whose rows
-/// come and go does not change its height, and whether it starts a new row of columns under the row before.
+/// A column of a tab: its heading, its rows, the fewest lines it takes, its heading's counted, so that a column whose
+/// rows come and go does not change its height, and whether it starts a new row of columns under the row before.
 #[derive(Clone, Debug)]
 pub struct PageColumn {
     pub heading: String,
     pub rows: Vec<PageRow>,
-    pub blank_lines_above: u32,
     pub fewest_lines: usize,
     pub is_row_start: bool,
 }
 
 impl PageColumn {
     pub fn new(heading: String, rows: Vec<PageRow>) -> PageColumn {
-        let (blank_lines_above, fewest_lines, is_row_start) = (0, 0, false);
-        PageColumn { heading, rows, blank_lines_above, fewest_lines, is_row_start }
+        PageColumn { heading, rows, fewest_lines: 0, is_row_start: false }
     }
 
     /// The column's rows as a group of a longer column's, under its heading.

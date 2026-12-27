@@ -32,7 +32,8 @@ impl HasLayout for TiltEqEffect {
     }
 
     fn layout() -> ObjectLayout<TiltEqEffect> {
-        ObjectLayout::column(tabs::FX, vec![ObjectSetting::of(&TILT), ObjectSetting::of(&PIVOT)])
+        let entries = vec![ObjectSetting::of(&TILT), ObjectSetting::of(&PIVOT)];
+        ObjectLayout::column(tabs::FX, entries).with_first(&[PIVOT.id()])
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

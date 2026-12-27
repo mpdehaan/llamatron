@@ -67,7 +67,7 @@ fn tile_titles(reader: &UiDescriptionReader) -> Vec<String> {
 }
 
 /// A choice made in a field's dropdown.
-fn choose_in(reader: &mut UiDescriptionReader, field: &str, choice: &str) {
+pub(super) fn choose_in(reader: &mut UiDescriptionReader, field: &str, choice: &str) {
     assert!(reader.click(field, UiClickCount::Single), "{field}'s dropdown opens");
     assert!(reader.click_subwindow_row(choice), "{choice} is offered");
 }

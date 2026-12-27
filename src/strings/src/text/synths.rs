@@ -85,10 +85,7 @@ pub(crate) const MSG_STEP_OFF: &str = "Off";
 pub const MSG_SIGNED_PERCENT_SHOWN: &str = "{percent:+}%";
 /// A Mod Matrix amount as the range it moves its destination over, from what the source's lowest gives to its highest.
 pub const MSG_PERCENT_RANGE_SHOWN: &str = "{low} to {high}";
-pub const MSG_LFO_RATE_SHOWN: &str = "{percent}% ({hertz})";
-/// An LFO+'s Fade in at 0, where its depth is there from the note's start.
-pub const MSG_TENTHS_HERTZ_SHOWN: &str = "{number:.1f} Hz";
-pub const MSG_KILOHERTZ_SHOWN: &str = "{number:.1f} kHz";
+pub(crate) const MSG_HERTZ_TO_PLACES_SHOWN: &str = "{number:.{places}f} Hz";
 pub const MSG_TENTH_MILLISECONDS_SHOWN: &str = "{number:.1f} ms";
 pub const MSG_TENTH_SECONDS_SHOWN: &str = "{number:.1f} s";
 pub const MSG_NUMBER_SHOWN: &str = "{number}";
@@ -102,7 +99,6 @@ pub(crate) const MSG_KILOHERTZ_MARK: &str = "{number}k";
 pub const MSG_LEFT_SPEAKER_MARK: &str = "L";
 pub const MSG_RIGHT_SPEAKER_MARK: &str = "R";
 pub const MSG_TENTH_CENTS_SHOWN: &str = "{number:+.1f} c";
-pub const MSG_SID_RATE_SHOWN: &str = "{number} ({milliseconds} ms)";
 pub const MSG_HERTZ_SHOWN: &str = "{number} Hz";
 pub(crate) const MSG_STEP_KILOHERTZ_SHOWN: &str = "{number} kHz";
 pub(crate) const MSG_DECIBELS_SHOWN: &str = "{number} dB";

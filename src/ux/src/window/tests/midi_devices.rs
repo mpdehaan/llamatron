@@ -18,6 +18,7 @@ use llamatron_playback::realtime::backend::{connect_test_ports, output_port_name
 use llamatron_playback::realtime::sound_devices::{connect_test_inputs, connected_inputs};
 use llamatron_playback::stand_in::{self, StandInInput, StandInSynth};
 use llamatron_session::input::key::Key;
+use llamatron_session::navigation::focus::Focus;
 use llamatron_strings::labels::MSG_MIDI_ENGINE;
 use llamatron_strings::midi_devices::{
     MSG_AUDIO_INPUT_LABEL, MSG_FIRST_INPUT_LABEL, MSG_GAIN_LABEL, MSG_INPUTS_LABEL, MSG_MEASURING,
@@ -28,7 +29,7 @@ use llamatron_strings::text::labels::MSG_NAME_LABEL;
 
 use super::choose;
 use super::effect_slots::{choose_effect, every_effect};
-use super::presets::choose_in;
+use super::part_tiles::choose_in;
 use super::set_page::saved_path;
 use super::silent_tracks::copy_song;
 use crate::description::details::UiFieldControl;
@@ -90,9 +91,15 @@ pub(super) fn open_midi_page(reader: &mut UiDescriptionReader, track: &str) {
     choose_in(reader, MSG_ENGINE_LABEL, MSG_MIDI_ENGINE);
 }
 
+/// The place of the page's field of a label, whichever column of the block it is in.
+fn place_of(reader: &UiDescriptionReader, label: &str) -> Focus {
+    let field = reader.field(label).and_then(|field| field.id().cloned());
+    Focus::Field(field.unwrap_or_else(|| panic!("{label} is on the page")))
+}
+
 /// A text or a number typed in a field of the block.
 pub(super) fn type_in(reader: &mut UiDescriptionReader, label: &str, value: impl Display) {
-    let place = reader.field_place(None, label);
+    let place = place_of(reader, label);
     assert!(reader.click_place(&place, UiClickCount::Double), "{label} is in the block");
     assert!(reader.type_in_box(&value.to_string()), "{label} is typed in a box");
     reader.press(Key::Enter);
@@ -131,7 +138,7 @@ fn shown(reader: &UiDescriptionReader, label: &str) -> String {
 
 /// The devices that Device lists on the page shown, the list closed again.
 fn listed_devices(reader: &mut UiDescriptionReader) -> Vec<String> {
-    let place = reader.field_place(None, MSG_DEVICE_LABEL);
+    let place = place_of(reader, MSG_DEVICE_LABEL);
     assert!(reader.click_place(&place, UiClickCount::Single));
     let listed = reader.subwindow_rows();
     reader.press(Key::Escape);
@@ -227,7 +234,7 @@ fn new_device_clears_the_block_and_changes_no_saved_device() {
     }
     choose_in(&mut reader, MSG_MIDI_DEVICE_LABEL, OTHER_PORT);
     assert!(!can_press(&reader, Command::SaveDevice), "it has no name");
-    assert!(reader.click_place(&reader.field_place(None, MSG_NAME_LABEL), UiClickCount::Double));
+    assert!(reader.click_place(&place_of(&reader, MSG_NAME_LABEL), UiClickCount::Double));
     assert_eq!(reader.box_text(), Some(""), "a name is typed from an empty text");
     reader.press(Key::Enter);
     assert!(!can_press(&reader, Command::SaveDevice), "an empty text is no name");
@@ -300,7 +307,7 @@ fn measure_latency_fills_in_how_long_after_its_notes_the_synth_is_heard() {
     assert!(measured >= quick, "{measured} ms, {}", status(&reader));
 
     plug_in_interface(Some(slow));
-    let latency = reader.field_place(None, MSG_LATENCY_LABEL);
+    let latency = place_of(&reader, MSG_LATENCY_LABEL);
     assert!(reader.click_place(&latency, UiClickCount::Single));
     reader.press(Key::Down);
     reader.press(Key::Enter);
@@ -359,7 +366,7 @@ fn each_input_chosen_has_a_bar_of_its_level() {
     assert_eq!(level_labels(&reader), ["Level 3", "Level 4"]);
     choose_in(&mut reader, MSG_INPUTS_LABEL, MSG_MONO);
     assert_eq!(level_labels(&reader), ["Level 3"]);
-    let gain = reader.field_place(None, MSG_GAIN_LABEL);
+    let gain = place_of(&reader, MSG_GAIN_LABEL);
     assert!(reader.click_place(&gain, UiClickCount::Single));
     reader.press(Key::Down);
     assert_ne!(reader.cursor_name().as_deref(), Some("Level 3"));

@@ -7,15 +7,15 @@ sweep.
 
 | Setting | What it does |
 | --- | --- |
-| On | Turns the modulator on or off. It is on by default. |
 | Type | LFO or Snail |
 | Shape | Sine, Triangle, Saw up, Saw down, Square, Sample & Hold or Smooth random |
-| Sync | Sets the rate in beats, from 16 bars to 1/64, with dotted and triplet times. It is off by default. A bar is four quarter notes. |
 | Speed | The range of the Rate, when Sync is off |
-| Rate | How fast it moves, shown as `74% (5.0 Hz)` |
-| Key | With Very High speed, sets the rate as a ratio to the note, from 1:4 to 8:1. 1:1 and 2:1 sound harmonic, and odd ratios sound metallic. |
-| Fade in | How long the LFO takes to reach its full depth after a note starts, up to 10 seconds |
 | Restart | When its cycle starts again |
+| Rate | How fast it moves, in Hz. A rate that you type sets the nearest one that the Speed has. |
+| Fade in | How long the LFO takes to reach its full depth after a note starts, up to 10 seconds |
+| Key | With Very High speed, sets the rate as a ratio to the note, from 1:4 to 8:1. 1:1 and 2:1 sound harmonic, and odd ratios sound metallic. |
+| Sync | Sets the rate in beats, from 16 bars to 1/64, with dotted and triplet times. It is off by default. A bar is four quarter notes. |
+| On | Turns the modulator on or off. It is on by default. |
 
 | Speed | Rate | Use it for |
 | --- | --- | --- |

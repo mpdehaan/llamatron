@@ -158,6 +158,7 @@ impl HasLayout for OrganOscillators {
                 (text::MSG_TONE_HEADING, tone),
             ],
         )
+        .with_first(&[VIBRATO.id()])
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

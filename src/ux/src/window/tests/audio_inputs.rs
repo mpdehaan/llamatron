@@ -44,7 +44,7 @@ use super::midi_devices::{
     delete_device, fresh_folder, open_midi_page, plug_in_interface, press_button, press_measure,
     start_window, type_in, wait_for_measurement, BASS_SYNTH, INTERFACE, PORT, REVERB,
 };
-use super::presets::choose_in;
+use super::part_tiles::choose_in;
 use crate::testing::UiDescriptionReader;
 use crate::window::engine_request::UiEngineRequest;
 use crate::window::input::UiUserInput;

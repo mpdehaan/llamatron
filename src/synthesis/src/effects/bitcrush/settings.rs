@@ -38,7 +38,7 @@ impl HasLayout for BitcrushEffect {
             ObjectSetting::of(&RATE),
             ObjectSetting::of(&MIX),
         ];
-        ObjectLayout::column(tabs::FX, entries)
+        ObjectLayout::column(tabs::FX, entries).with_first(&[RATE.id()]).with_last(&[DITHER.id()])
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

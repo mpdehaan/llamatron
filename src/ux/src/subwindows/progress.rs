@@ -18,7 +18,8 @@ use crate::description::details::{
 };
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::{UiSubwindowDescription, UiSubwindowStyle};
-use crate::looks::details::{column_of, percent_gauge};
+use crate::looks::details::column_of;
+use crate::looks::gauges::percent_gauge;
 use crate::looks::remarks::remarks_grid;
 use crate::window::targets::{UiTargetId, UiTargetRange};
 

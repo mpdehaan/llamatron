@@ -180,12 +180,6 @@
   --button-fill: color-mix(in srgb, white 21%, var(--glass-backlight));
   --header-fill: color-mix(in srgb, white 30%, var(--glass-backlight));
   --lit-fill: color-mix(in srgb, white 55%, var(--glass-backlight));
-  /* The chosen tile and its panel, the glass's light and dark changed about: their ground, lighter at its middle, and
-     what is drawn on it. */
-  --turned-ground: color-mix(in srgb, black 10%, var(--glass-ink));
-  --turned-light: color-mix(in srgb, var(--glass-backlight) 10%, var(--turned-ground));
-  --turned-ink: color-mix(in srgb, white 25%, var(--glass-backlight));
-  --turned-fill: radial-gradient(120% 90% at 50% 0, var(--turned-light), var(--turned-ground));
   /* Text and lines over what is filled dark; the ink's tints: a rule inside a box and the light one between its rows, a
      heading's ground, the strip at a box's side, a bar's part not filled, and the words of what does not apply. */
   --pale-ink: color-mix(in srgb, white 40%, var(--glass-backlight));
@@ -478,6 +472,8 @@
     --setting-line: round(calc(29px * var(--glass-scale)), 1px);
     --tiled-setting-line: var(--setting-line);
     --box-gap-down: round(calc(10px * var(--glass-scale)), 1px);
+    /* The values are a cell nearer to their labels than in a wider window. */
+    --label-value-gap: 2ch;
     --page-legend-size: calc(14px * var(--glass-scale));
     --page-legend-gap: calc(14px * var(--glass-scale));
     --arrange-margin: 3px;

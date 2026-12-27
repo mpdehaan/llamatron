@@ -47,8 +47,9 @@ kit on a drum kit track.
 ## Tiles
 
 Each part of the sound has a tile, with its name, its type and pictures of what
-it does. The settings of the tile chosen are in the dark panel under the tiles,
-beside its pictures drawn large.
+it does. The settings of the tile chosen are in the panel under the tiles,
+beside its pictures drawn large. The top bar of the panel is dark, and so is the
+bar of the tile that it belongs to.
 
 | Tile | What it controls |
 | --- | --- |

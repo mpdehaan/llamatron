@@ -194,15 +194,21 @@ fn shown_input(device: &MidiDevice, _: &()) -> String {
     }
 }
 
-/// A device's settings in its file's order, and the groups a track's page places them in: its name, its MIDI settings
-/// and its audio settings.
+/// A device's settings in its file's order, and the groups a track's page places them in: its name, its MIDI settings,
+/// its latency and its audio settings.
 pub(super) fn midi_device_layout() -> ObjectLayout<MidiDevice> {
     let channel = limited_prompt(messages::MSG_CHANNEL_PROMPT, MIN_CHANNEL, MAX_CHANNEL);
     let latency = limited_prompt(messages::MSG_LATENCY_PROMPT, MIN_LATENCY, MAX_LATENCY);
     let name = vec![NAME.id()];
-    let midi = vec![MIDI_DEVICE.id(), MIDI_CHANNEL.id(), LATENCY.id()];
+    let midi = vec![MIDI_DEVICE.id(), MIDI_CHANNEL.id()];
     let audio = vec![AUDIO_INPUT.id(), INPUTS.id(), FIRST_INPUT.id(), GAIN.id()];
-    let columns = [name, midi, audio].map(|settings| (ColumnHeading::OfPlace, settings)).to_vec();
+    let audio_heading = ColumnHeading::Own(midi_devices::MSG_AUDIO_HEADING.to_string());
+    let columns = vec![
+        (ColumnHeading::OfPlace, name),
+        (ColumnHeading::OfPlace, midi),
+        (ColumnHeading::OfPlace, vec![LATENCY.id()]),
+        (audio_heading, audio),
+    ];
     let tab =
         SettingsTab { column_groups: vec![columns], ..SettingsTab::new(tabs::MIDI, Vec::new()) };
     ObjectLayout::filed(vec![

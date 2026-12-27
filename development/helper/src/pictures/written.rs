@@ -264,8 +264,8 @@ impl InstrumentWriter<'_> {
                     .map_or("", |definition| definition.text);
                 Some(Data::map_of(vec![(keys::BUTTON, Data::text(title))]))
             }
-            // The level moves with the sound and a blank line says nothing.
-            PageRow::InputLevel { .. } | PageRow::BlankLine => None,
+            // The level moves with the sound.
+            PageRow::InputLevel { .. } => None,
         }
     }
 
@@ -284,7 +284,7 @@ impl InstrumentWriter<'_> {
         let is_on = (row.control == ControlKind::Toggle).then(|| Data::Bool(row.is_on()));
         Data::map_of(vec![
             (keys::LABEL, Data::text(label)),
-            (keys::VALUE, Data::text(&shown_row(row).text)),
+            (keys::VALUE, Data::text(&shown_row(row).text.whole())),
             (keys::IS_ON, is_on.unwrap_or(Data::Null)),
             (keys::IS_GAUGE, Data::Bool(row.gauge().is_some())),
             (keys::PLACE, place.map_or(Data::Null, whole)),

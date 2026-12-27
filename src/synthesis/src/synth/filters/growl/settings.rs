@@ -65,6 +65,7 @@ impl HasLayout for GrowlFilter {
             ObjectSetting::of(&Self::STARTS.drive),
             ObjectSetting::of(&UNEVEN),
         ])
+        .with_first(&[PEAK.id(), MODE.id()])
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

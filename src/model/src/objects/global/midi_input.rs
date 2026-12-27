@@ -66,7 +66,8 @@ pub static MIDI_INPUT_CHANNEL: Setting<WholeKind> = Setting::optional(
     synths::MSG_CHANNEL_LABEL,
     WholeKind::between(MIN_CHANNEL, MAX_CHANNEL),
 )
-.error_text(errors::ERR_BAD_MIDI_INPUT_CHANNEL);
+.error_text(errors::ERR_BAD_MIDI_INPUT_CHANNEL)
+.drawn(ControlKind::GAUGE);
 pub static MIDI_RECORDING: Setting<ChoiceKind<MidiRecording>> = Setting::new(
     GlobalWords::MIDI_RECORDING,
     labels::MSG_MIDI_RECORDING_LABEL,

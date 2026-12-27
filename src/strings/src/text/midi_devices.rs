@@ -4,6 +4,8 @@
 //! The texts of the computer's MIDI devices: the fields of one's settings, and what is said of a device that cannot be
 //! used.
 
+/// The heading over the settings of a device's audio input.
+pub const MSG_AUDIO_HEADING: &str = "Audio";
 /// The fields of a device's settings.
 pub const MSG_MIDI_DEVICE_LABEL: &str = "MIDI device";
 pub const MSG_MIDI_CHANNEL_LABEL: &str = "MIDI channel";

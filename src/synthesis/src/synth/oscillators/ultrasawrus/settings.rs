@@ -83,6 +83,7 @@ impl HasLayout for UltrasawrusOscillators {
             tabs::OSCILLATORS,
             vec![(text::MSG_SAWS_HEADING, saws), (text::MSG_LAYERS_HEADING, layers)],
         )
+        .with_first(&[SAWS.id(), WIDTH.id(), CHORUS.id()])
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

@@ -20,7 +20,7 @@ use crate::editing::kinds::whole_list::NumberList;
 use crate::editing::picker::{EmptyPicker, PickerOrder, PickerPage, PickerText, ResetChoice};
 use crate::editing::plain::PlainValue;
 use crate::editing::refused::Refused;
-use crate::editing::row::{CellLine, Readout};
+use crate::editing::row::{CellLine, HeardNumber, Readout};
 use crate::editing::setting::{Setting, SettingId};
 use crate::editing::settings::Settings;
 use crate::editing::settings_layout::{SavedSetting, SettingsLayout};
@@ -140,9 +140,12 @@ pub struct ObjectSetting<O, C = ()> {
     pub(crate) visibility: Visibility<O, C>,
     /// The line of cells the row is drawn in; None for a row drawn as a field of its own.
     pub(crate) line: Option<CellLine>,
-    /// The measure the format's second field shows, worked out from the object where it stands, such as the hertz of an
-    /// LFO's Rate.
+    /// The measure the format's second field shows, worked out from the object where it stands, such as the tempo a
+    /// scene's percent comes to.
     pub(crate) measured: Option<Readout<O, C>>,
+    /// What a person hears at each number of the range, which the page shows and takes typed in place of the number,
+    /// such as the hertz of an LFO's Rate; None where the number itself is shown.
+    pub(crate) heard_by: Option<HeardNumber<O, C>>,
     /// The title of the prompt or picker the row opens; None where it opens under its label.
     pub(crate) title: Option<String>,
     /// The title worked out from the object where it stands, such as a scale's Kind naming its root; None where fixed.
@@ -224,6 +227,7 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
             visibility: Visibility::Always,
             line: None,
             measured: None,
+            heard_by: None,
             title: None,
             title_by: None,
             list_title_by: None,
@@ -309,10 +313,16 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
         ObjectSetting { line: Some(line), ..self }
     }
 
-    /// The entry, its format's measure beside its value worked out from the object where it stands, such as the hertz an
-    /// LFO's Rate gives at its Speed, or the tempo a scene's percent comes to.
+    /// The entry, its format's measure beside its value worked out from the object where it stands, such as the tempo a
+    /// scene's percent comes to.
     pub fn measured(self, measure: Readout<O, C>) -> ObjectSetting<O, C> {
         ObjectSetting { measured: Some(measure), ..self }
+    }
+
+    /// The entry, a whole number shown and typed as what a person hears at it, as its format's readout writes it, such as
+    /// the hertz an LFO's Rate gives at its Speed. What is heard rises with the number.
+    pub fn heard_by(self, heard: HeardNumber<O, C>) -> ObjectSetting<O, C> {
+        ObjectSetting { heard_by: Some(heard), ..self }
     }
 
     /// The entry, its prompt or picker under a title of its own, such as an arpeggio's steps or a scene's Scale.
@@ -684,6 +694,34 @@ impl<O: HasSettings, C> ObjectLayout<O, C> {
         columns: Vec<(&'static str, Vec<SettingId>)>,
     ) -> ObjectLayout<O, C> {
         self.with_tab(SettingsTab::new(name, columns))
+    }
+
+    /// The layout with some settings first in the columns they are in, in the order given, such as dropdowns above the
+    /// gauges. The file's order does not change.
+    pub fn with_first(mut self, settings: &[SettingId]) -> ObjectLayout<O, C> {
+        self.arrange_columns(settings, |named, others| [named, others].concat());
+        self
+    }
+
+    /// The layout with some settings last in the columns they are in, in the order given, such as checkboxes under the
+    /// gauges. The file's order does not change.
+    pub fn with_last(mut self, settings: &[SettingId]) -> ObjectLayout<O, C> {
+        self.arrange_columns(settings, |named, others| [others, named].concat());
+        self
+    }
+
+    /// Places each column's settings again, given those of it that are named, in the order named, and its others, in
+    /// the order they had.
+    fn arrange_columns(
+        &mut self,
+        named: &[SettingId],
+        arranged: impl Fn(Vec<SettingId>, Vec<SettingId>) -> Vec<SettingId>,
+    ) {
+        for (_, column) in self.tabs.iter_mut().flat_map(SettingsTab::columns_mut) {
+            let of_column = named.iter().copied().filter(|id| column.contains(id)).collect();
+            let others = column.iter().copied().filter(|id| !named.contains(id)).collect();
+            *column = arranged(of_column, others);
+        }
     }
 
     /// The layout with the column under a heading of its own showing, in its place, the heading worked out from the

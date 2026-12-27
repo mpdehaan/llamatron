@@ -217,30 +217,25 @@ impl SoundTabs<'_> {
         }
     }
 
-    /// The two columns of a track's MIDI device: the device chosen and its name, then its MIDI settings, with the button
-    /// that measures its latency under them, then the track's own settings; and beside its MIDI settings those of its
-    /// audio input, with the level of each input under them.
+    /// The two columns of a track's MIDI device: the device chosen, and under it its MIDI settings, the track's own
+    /// before its latency and the button that measures it; and the device's name, and under it the settings of its audio
+    /// input and the level of each input.
     fn device_columns(&self, rows: &SharedRows) -> Vec<PageColumn> {
         let SoundOwner::Instrument(instrument) = &self.owner else { return Vec::new() };
         let device = DeviceRef { instrument: instrument.clone() }.shared();
         let placed = MidiDevice::settings_layout().tab_placements();
-        let groups = placed.into_iter().flat_map(|tab| PageTab::from_placed(tab, &device).columns);
-        let mut groups = groups.map(|column| column.rows);
-        let mut group = || groups.next().unwrap_or_default();
-        let (name, midi, audio) = (group(), group(), group());
+        let groups: Vec<_> =
+            placed.into_iter().flat_map(|tab| PageTab::from_placed(tab, &device).columns).collect();
+        let [name, midi, latency, audio] = groups.as_slice() else { return Vec::new() };
         let mut first = PageRow::settings(rows, &[DEVICE.id()]);
-        first.extend(name);
-        let blank_lines_above = u32::try_from(first.len()).unwrap_or_default();
-        first.push(PageRow::BlankLine);
-        first.extend(midi);
-        first.extend(PageRow::buttons(rows, &LATENCY_BUTTONS));
-        first.push(PageRow::BlankLine);
+        first.extend(midi.clone().into_rows_under_heading());
         first.extend(instrument_tab(rows, MIDI).columns.into_iter().flat_map(|own| own.rows));
-        let mut beside = vec![PageRow::BlankLine];
-        beside.extend(audio);
-        beside.extend(self.input_levels(instrument));
-        let audio = PageColumn { blank_lines_above, ..PageColumn::new(String::new(), beside) };
-        vec![PageColumn::new(String::new(), first), audio]
+        first.extend(latency.rows.iter().cloned());
+        first.extend(PageRow::buttons(rows, &LATENCY_BUTTONS));
+        let mut second = name.rows.clone();
+        second.extend(audio.clone().into_rows_under_heading());
+        second.extend(self.input_levels(instrument));
+        [first, second].map(|rows| PageColumn::new(String::new(), rows)).to_vec()
     }
 
     /// The level of each audio input that an instrument's MIDI device plays into.
@@ -323,26 +318,33 @@ impl SoundTabs<'_> {
             _ => Vec::new(),
         };
         let name = part_tabs::ENVELOPES.at(place);
-        let tab = self.part_tab(name, part_tiles::envelope(place), part);
+        let tab = self.part_tab(name, part_tiles::envelope(place), (part, &[]));
         with_last_rows(tab, self.sound_rows(&connection))
     }
 
-    /// The Filter tab: its type, its settings, and whether the notes share one filter.
+    /// The Filter tab: its type, whether the notes share one filter, and its type's settings.
     fn filter_tab(&self, room: OscillatorRoom) -> PageTab {
-        let tab = self.part_tab(part_tabs::FILTER, part_tiles::filter(room), SoundWords::FILTER);
-        with_last_rows(tab, self.sound_rows(&[FILTER_SHARING.id()]))
+        let place = part_tiles::filter(room);
+        self.part_tab(part_tabs::FILTER, place, (SoundWords::FILTER, &[FILTER_SHARING.id()]))
     }
 
     /// The Amp tab: its type and its settings.
     fn amp_tab(&self) -> PageTab {
-        self.part_tab(part_tabs::AMP, part_tiles::AMP, AMP)
+        self.part_tab(part_tabs::AMP, part_tiles::AMP, (AMP, &[]))
     }
 
-    /// The tab of a part of the voice: its type and its type's settings, its tile naming the type.
-    fn part_tab(&self, name: TabName, place: TilePlace, part: &'static str) -> PageTab {
+    /// The tab of a part of the voice: its type, the settings of the sound's own that go under it, and its type's
+    /// settings, its tile naming the type.
+    fn part_tab(
+        &self,
+        name: TabName,
+        place: TilePlace,
+        (part, under_type): (&'static str, &[SettingId]),
+    ) -> PageTab {
         let title = named_in(MSG_PART_HEADINGS, part);
         let voice = VoicePlace::Part(part);
-        let head = self.type_rows(part);
+        let mut head = self.type_rows(part);
+        head.extend(self.sound_rows(under_type));
         let tile = TabTile {
             detail: self.shown_value(&head),
             part: Some(voice.key()),
@@ -441,16 +443,14 @@ impl SoundTabs<'_> {
     fn shown_value(&self, rows: &[PageRow]) -> String {
         let Some(PageRow::Setting { rows, setting }) = rows.first() else { return String::new() };
         let facts = rows.row(self.scope, *setting);
-        facts.map(|facts| shown_row(&facts).text).unwrap_or_default()
+        facts.map(|facts| shown_row(&facts).text.whole()).unwrap_or_default()
     }
 
-    /// A mixer's tab: under one heading its Volume, a submixer's Mute, its Character and the Character's settings that
-    /// act on it, and what plays into it; then its effects' blocks.
+    /// A mixer's tab: under one heading its Character, its Volume, the Character's settings that act on it, a submixer's
+    /// Mute, and what plays into it; then its effects' blocks.
     fn mixer_tab(&self, mixer: MixerPlace) -> PageTab {
-        let mute = matches!(mixer, MixerPlace::Submixer(_)).then(|| MUTE.id());
-        let settings: Vec<SettingId> =
-            [Some(VOLUME.id()), mute, Some(CHARACTER.id())].into_iter().flatten().collect();
-        let mut rows = PageRow::settings(&mixer.shared(), &settings);
+        let own_rows = mixer.shared();
+        let mut rows = PageRow::settings(&own_rows, &[CHARACTER.id(), VOLUME.id()]);
         let held_open = amp::held_open(&self.sound.part_type(AMP));
         let is_held_open = |name: &str| held_open.iter().any(|setting| setting.name() == name);
         let part = VoicePartRef { owner: self.owner.clone(), place: VoicePlace::Part(AMP) };
@@ -462,6 +462,7 @@ impl SoundTabs<'_> {
             acting.map(|row| PageRow::Setting { rows: part_rows.clone(), setting: row.id }),
         );
         if let MixerPlace::Submixer(index) = mixer {
+            rows.extend(PageRow::settings(&own_rows, &[MUTE.id()]));
             let text = plays_text(self.scope, index + 1);
             rows.push(PageRow::Fixed { label: synths::MSG_PLAYS_LABEL, text });
         }

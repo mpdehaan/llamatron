@@ -8,6 +8,7 @@ pub mod bespoke;
 pub mod clip_pictures;
 pub mod details;
 pub mod drag;
+pub mod gauges;
 mod info_box;
 pub mod lists;
 pub mod measures;

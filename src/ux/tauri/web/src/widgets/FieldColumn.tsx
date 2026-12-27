@@ -15,6 +15,7 @@ import {
 } from '../generated/descriptions';
 import { dragMarks } from './dragMarks';
 import { ColumnHeading, FieldRow } from './FieldRow';
+import { gaugeTextCells } from './Gauge';
 import { InfoRow } from './InfoRow';
 
 /** A column of fields, in a box of its own or in none, as beside others in one box or over a pattern's drawing; and the
@@ -43,11 +44,11 @@ export function boxMarks(columns: UiColumnDescription[], drag: UiDragDescription
 
 /** A column with the marks of the drag under way, on its box or on its rows by what the drag moves. */
 function Column({ column, cursor, isBoxed, drag }: UiColumnShown) {
-  const { label_cells: label, value_cells: value, gauge_text_cells: gaugeText, pair } = column.measure;
+  const { label_cells: label, value_cells: value, gauge_text: gaugeText, pair } = column.measure;
   const cells = {
     '--label-cells': label,
     '--value-cells': value,
-    '--gauge-text-cells': gaugeText,
+    ...gaugeTextCells(gaugeText),
     '--blank-lines': column.blank_lines_above,
   };
   const pairCells = pair && { '--first-cells': pair.first_cells, '--second-cells': pair.second_cells };

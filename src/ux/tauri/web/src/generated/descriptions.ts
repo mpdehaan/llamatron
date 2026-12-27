@@ -168,24 +168,20 @@ export type UiPartPanel = { title: string, detail: string, groups: Array<UiPanel
 export type UiPanelGroup = { name: string, target: UiTargetId, first: UiTargetId, };
 export type UiColumnMeasure = { label_cells: number, value_cells: number, 
 /**
- * The widest text that any of its gauges can show beside it, none where it has no gauge.
+ * The room that the texts beside its gauges take.
  */
-gauge_text_cells: number, 
+gauge_text: UiGaugeTextCells, 
 /**
  * The widths of its lines of two fields, where it has such lines.
  */
 pair?: UiPairMeasure, };
+export type UiGaugeTextCells = { number: number, unit: number, };
 export type UiPairMeasure = { first_cells: number, second_cells: number, };
 export type UiFieldDescription = { target: UiTargetId, label: string, value_text: string, control: UiFieldControl, source_text: string | null, is_locked: boolean, 
 /**
  * The heading over the field, with a blank line above it, where the field is the first of a group of its column's.
  */
 heading_above?: string, 
-/**
- * Whether a blank line alone is over the field, where it is the first of a group with no heading; left out of the
- * description where none is.
- */
-is_blank_above?: boolean, 
 /**
  * The line directly under the field, where its setting declares one.
  */
@@ -200,9 +196,9 @@ second?: UiSecondPlace,
  */
 is_loading?: boolean, };
 export type UiSecondPlace = { field: UiFieldDescription | null, };
-export type UiFieldTable = { columns: Array<UiListHeading>, label_cells: number, rows: Array<UiFieldTableRow>, };
+export type UiFieldTable = { columns: Array<UiListHeading>, label_cells: number, gauge_text: UiGaugeTextCells, rows: Array<UiFieldTableRow>, };
 export type UiFieldTableRow = { label: string, cells: Array<UiFieldDescription | null>, remark: string | null, is_idle: boolean, };
-export type UiFieldControl = { "kind": "Gauge", lit_from: number, lit_to: number, zero_at: number | null, } | { "kind": "Stepped" } | { "kind": "Choice", } | { "kind": "Toggle", is_on: boolean, } | { "kind": "Typed" } | { "kind": "Prompted" } | { "kind": "OwnEditor" } | { "kind": "MultiPicker" } | { "kind": "Fixed" } | { "kind": "Level", input: number, } | { "kind": "Button", button: UiBarButton, } | { "kind": "TextArea" } & TextArea;
+export type UiFieldControl = { "kind": "Gauge", lit_from: number, lit_to: number, zero_at: number | null, number: string, unit: string, } | { "kind": "Stepped" } | { "kind": "Choice", } | { "kind": "Toggle", is_on: boolean, } | { "kind": "Typed" } | { "kind": "Prompted" } | { "kind": "OwnEditor" } | { "kind": "MultiPicker" } | { "kind": "Fixed" } | { "kind": "Level", input: number, } | { "kind": "Button", button: UiBarButton, } | { "kind": "TextArea" } & TextArea;
 export const UiFieldControlKinds = { Gauge: "Gauge", Stepped: "Stepped", Choice: "Choice", Toggle: "Toggle", Typed: "Typed", Prompted: "Prompted", OwnEditor: "OwnEditor", MultiPicker: "MultiPicker", Fixed: "Fixed", Level: "Level", Button: "Button", TextArea: "TextArea", } as const;
 export type TextArea = { rows: number, columns: number, };
 export type UiListDescription = { headings: Array<UiListHeading>, rows: Array<UiListRow>, shown_rows: number | null, cursor: UiTargetId | null, chosen: UiTargetId | null, };

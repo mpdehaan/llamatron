@@ -68,7 +68,7 @@ impl HasLayout for PocketOscillators {
         PocketOscillators { settings }
     }
 
-    /// One column: its Voice, Duty, Wave shape and Noise, its sweep's Pace, Direction and Step, then its Detune and
+    /// One column: its Voice, Duty, Wave shape and Noise, its sweep's Direction, Pace and Step, then its Detune and
     /// Fine.
     fn layout() -> ObjectLayout<PocketOscillators> {
         let mut entries = vec![
@@ -81,7 +81,8 @@ impl HasLayout for PocketOscillators {
             ObjectSetting::of(&SWEEP_STEP),
         ];
         entries.extend(detuning::entries());
-        oscillators_layout(entries)
+        let wave = [CHIP_VOICE.id(), DUTY.id(), WAVE_SHAPE.id(), NOISE.id()];
+        oscillators_layout(entries).with_first(&[&wave[..], &[SWEEP_DIRECTION.id()]].concat())
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

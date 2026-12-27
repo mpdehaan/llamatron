@@ -140,8 +140,7 @@ function onPanes(sheet: Sheet, part: DrawnPart, draw: (pane: Pane, area: Sheet, 
   for (const [place, pane] of panesOf(sheet, part.drawing.drawn, part.look).entries()) {
     const { picture } = pane;
     const room = isNamed(part, picture, place) ? underName(sheet, pane.area) : pane.area;
-    const isAmber = part.look.isLarge ? !isSurface(picture) : part.look.isOnDark && picture.points.length > 0;
-    const drawn = { picture, look: { ...part.look, isAmber }, side: part.side };
+    const drawn = { picture, look: part.look, side: part.side };
     sheet.within(soundArea(room, picture, part), (area) => {
       draw(pane, area, drawn);
     });

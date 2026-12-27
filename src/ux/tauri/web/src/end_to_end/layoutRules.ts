@@ -37,8 +37,8 @@ import { CELL_WIDTH_TOKEN, CENTERED_CELL_CLASS, SHAPES_CLASS, roleClass } from '
 import { shownGlass } from '../shell/shownGlass';
 import { TEXT_LINES } from '../widgets/FieldRow';
 import { FOLD_MARK } from '../widgets/MarkedText';
-import { PART_PANEL } from '../widgets/PartPanel';
-import { PART_TILE, TILE_CELL } from '../widgets/PartTiles';
+import { PANEL_HEAD, PART_PANEL } from '../widgets/PartPanel';
+import { IN_PANEL, PART_TILE, TILE_CELL, TILE_HEAD, TILE_LABEL } from '../widgets/PartTiles';
 import { HALF } from '../widgets/sheet';
 import {
   ACROSS_MARK,
@@ -145,7 +145,8 @@ const RULE = {
   ChevronArrowsInView: 56,
   BoxesHaveHeadings: 57,
   FoldMarksAsTallAsLetters: 58,
-  DarkTileOverItsPanel: 59,
+  DarkBarsNameThePanel: 59,
+  LinesBetweenTilesAlike: 60,
 } as const;
 type Rule = (typeof RULE)[keyof typeof RULE];
 /** The rules that have looked at nothing since the rules were last run. */
@@ -210,9 +211,8 @@ function all(region: HTMLElement, selector: string): HTMLElement[] {
 /** The columns of a settings page's groups: a header's, over a pattern's drawing, set its words as the text UI did. */
 const SETTINGS_ROWS = '.column-row:not(.header)';
 const SETTINGS_COLUMNS = `${SETTINGS_ROWS} .column`;
-/** The columns of the panel under a page's tiles, whose values end at the column's right edge, and every other. */
-const PANEL_COLUMNS = `.${PART_PANEL} ${SETTINGS_COLUMNS}`;
-const BOX_COLUMNS = `:not(.${PART_PANEL} *)`;
+/** The columns of settings that a tile shows. */
+const TILE_COLUMNS = '.tile-columns > .column';
 const HEADER_COLUMNS = '.column-row.header .column';
 /** The gap between a header and the drawing under it, in pixels: none, as the text UI drew them. */
 const HEADER_GAP = 0;
@@ -225,24 +225,22 @@ const SECOND_CELL = '.pair > .field-cell:nth-child(2)';
 /** The parts of a column's rows that share an edge: what they are, and which edge. */
 type AlignedParts = { selector: string; name: string; edge: 'left' | 'right' };
 const LABELS: AlignedParts = { selector: `.${FIELD} > .label`, name: 'labels', edge: 'left' };
-const VALUES: AlignedParts = { selector: `.${FIELD} > .value`, name: 'values', edge: 'left' };
-const GAUGE_NUMBERS = `.value > .${GAUGE} + *`;
+const VALUES: AlignedParts = { selector: `.${FIELD} > .value > :first-child`, name: 'values', edge: 'left' };
+const NUMBERS: AlignedParts = {
+  selector: '.value > .gauge-text > :first-child',
+  name: "gauges' numbers",
+  edge: 'right',
+};
+const UNITS: AlignedParts = { selector: '.value > .gauge-text > .unit', name: "gauges' units", edge: 'left' };
 const ALIGNED_PARTS: [columns: string, parts: AlignedParts[]][] = [
-  [
-    `${SETTINGS_COLUMNS}:not(.with-pairs)${BOX_COLUMNS}`,
-    [LABELS, VALUES, { selector: GAUGE_NUMBERS, name: "gauges' numbers", edge: 'left' }],
-  ],
-  [
-    `${PANEL_COLUMNS}:not(.with-pairs)`,
-    [LABELS, VALUES, { selector: GAUGE_NUMBERS, name: "gauges' numbers", edge: 'right' }],
-  ],
+  [`:is(${SETTINGS_COLUMNS}, ${TILE_COLUMNS}):not(.with-pairs)`, [LABELS, VALUES, NUMBERS, UNITS]],
   [`${SETTINGS_COLUMNS}.with-pairs`, [LABELS, VALUES, { selector: SECOND_CELL, name: 'second values', edge: 'left' }]],
   [HEADER_COLUMNS, [LABELS]],
 ];
 
 /** Rule 1: every label in a box of settings starts at one left edge, as every label of a header's column does; every
- * value starts at one left edge, as every gauge's number does, or ends at one right edge in the panel; and in a box with lines of two fields every second value
- * too. */
+ * value starts at one left edge; every gauge's number ends at one right edge, and its unit starts at one left edge; and
+ * in a box with lines of two fields every second value starts at one left edge. */
 function rowsAlign(glass: HTMLElement): string[] {
   return ALIGNED_PARTS.flatMap(([columns, parts]) =>
     all(glass, columns).flatMap((column, at) =>
@@ -1572,7 +1570,8 @@ export function brokenRules(): string[] {
     ...artworkClearOfText(glass),
     ...tabsDrawnAsTabs(),
     ...remarksOverLegend(glass),
-    ...darkTileOverItsPanel(glass),
+    ...darkBarsNameThePanel(glass),
+    ...linesBetweenTilesAlike(glass),
     ...legendInPlace(glass),
     ...acrossMarkBetweenGridAndLegend(glass),
     ...drawingsAsTallAsTheirLines(glass),
@@ -1749,17 +1748,36 @@ function remarksOverLegend(glass: HTMLElement): string[] {
     .map((remarks) => `49: the remark ${remarks.textContent} is not one line over the legend's line`);
 }
 
-/** Rule 59: one tile is dark where the panel under the tiles has its settings, and none on a page without that panel, as
- * where the chosen tile shows its settings itself. A light tile's words are in the ink of the glass. */
-function darkTileOverItsPanel(glass: HTMLElement): string[] {
-  const tiles = lookedAt(RULE.DarkTileOverItsPanel, all(glass, `.${PART_TILE}`));
-  if (tiles.length === 0) {
-    return [];
-  }
+/** The bars that name a page's parts: that of the panel under its tiles, and that of each tab in a tile. */
+const PART_BARS = `.${PANEL_HEAD}, .${TILE_CELL} > :is(.${TILE_HEAD}, .${TILE_LABEL})`;
+/** The tab in a tile whose settings the panel shows, while the cursor is not on it. */
+const NAMED_IN_PANEL = `.${IN_PANEL}:not(.${CURSOR})`;
+
+/** Rule 59: the bars that are dark are the panel's own and that of the tab whose settings it shows, amber while the cursor
+ * is on it; none is on a page without that panel, as where the chosen tile shows its settings itself. A light bar's words
+ * are in the ink of the glass. */
+function darkBarsNameThePanel(glass: HTMLElement): string[] {
   const ink = getComputedStyle(glass).color;
-  const dark = tiles.filter((tile) => getComputedStyle(tile).color !== ink).length;
-  const panels = all(glass, `.${PART_PANEL}`).length;
-  return dark === panels ? [] : [`59: ${dark} dark tiles over ${panels} panels of settings`];
+  return lookedAt(RULE.DarkBarsNameThePanel, all(glass, PART_BARS))
+    .filter((bar) => {
+      const isDark = getComputedStyle(bar).color !== ink;
+      return isDark !== (bar.matches(`.${PANEL_HEAD}`) || bar.closest(NAMED_IN_PANEL) !== null);
+    })
+    .map((bar) => `59: the bar ${bar.textContent} is dark or light where it is to be the other`);
+}
+
+/** What is drawn round a tile and outside it: its outline, how far this is from its edge, whether the tile is over those
+ * beside it, and anything of its own that its style adds. */
+function drawnRound(tile: HTMLElement): string {
+  const { outline, outlineOffset, boxShadow, zIndex } = getComputedStyle(tile);
+  const added = ['::before', '::after'].map((part) => getComputedStyle(tile, part).content);
+  return [outline, outlineOffset, boxShadow, zIndex, ...added].join(' ');
+}
+
+/** Rule 60: the lines and the gaps between a page's tiles are alike, whichever tile is chosen. */
+function linesBetweenTilesAlike(glass: HTMLElement): string[] {
+  const drawn = new Set(lookedAt(RULE.LinesBetweenTilesAlike, all(glass, `.${PART_TILE}`)).map(drawnRound));
+  return drawn.size <= 1 ? [] : [`60: the tiles have ${drawn.size} kinds of lines round them`];
 }
 
 /** Rule 36: a page's picture printed under the glass, where it is shown, covers no text of the page, so that it never

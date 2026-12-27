@@ -15,7 +15,7 @@ use llamatron_core::editing::typed::WholeRange;
 use llamatron_strings::{fill, messages, named};
 
 use crate::commands::bars::{Bar, CONFIRM_BUTTONS, DIALOG_BUTTONS, NOTICE_BUTTONS};
-use crate::fields::shown_numbers::numbered;
+use crate::fields::shown_numbers::typed_number;
 use crate::objects::naming::NAME_LIMIT;
 
 /// A dialog: its title, the lines under it, what it asks for, none for a question answered by its buttons alone, and
@@ -255,11 +255,11 @@ impl Dialog {
 }
 
 /// The title and first text of the box a setting's field is typed in: its prompt, else its label, and the object's own
-/// value, in the numbering its field shows, or the text that plays where the object leaves a text out.
+/// value, a number as its field shows it with no unit, or the text that plays where the object leaves a text out.
 pub fn field_prompt(row: &ResolvedRow) -> (String, String) {
     let title = row.title.clone().unwrap_or_else(|| row.label_with_number(row.label));
     let text = match &row.own {
-        PlainValue::Whole(held) => numbered(&row.format, *held).to_string(),
+        PlainValue::Whole(held) => typed_number(row, *held),
         PlainValue::Nothing => match &row.default {
             Some(PlainValue::Text(text)) => text.clone(),
             _ => String::new(),

@@ -20,8 +20,10 @@ import { PartDrawn } from './PartDrawing';
 import type { PicturesByPart } from './PartTiles';
 import { COLUMN_ROW, RUN_AREA } from './scrolling';
 
-/** The class of the panel, of the names of its groups of settings, and of a panel's room with nothing drawn in it. */
+/** The class of the panel, of its bar, of the names of its groups of settings, and of a panel's room with nothing drawn in
+ * it. */
 export const PART_PANEL = 'part-panel';
+export const PANEL_HEAD = 'panel-head';
 export const PANEL_GROUP = 'panel-group';
 export const PANEL_ROOM = 'panel-room';
 /** The mark on a group's name that the panel shows the group's first settings. */
@@ -90,7 +92,7 @@ function GroupNames({ details, groups }: { details: UiDetailsDescription; groups
 
 function PanelHead({ panel, details }: { panel: UiPartPanel; details: UiDetailsDescription }) {
   return (
-    <div class="panel-head">
+    <div class={PANEL_HEAD}>
       <span class="tile-title">{panel.title}</span>
       <span class="tile-detail">{panel.detail}</span>
       {panel.groups.length > 1 && <GroupNames details={details} groups={panel.groups} />}

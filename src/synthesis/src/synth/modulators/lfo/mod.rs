@@ -46,7 +46,7 @@ pub(crate) static DIVISION: Setting<ListedRationalKind> = Setting::new(
 )
 .defaulting_to(speed::DEFAULT_DIVISION)
 .short(synth_text::MSG_SHORT_RATE);
-/// The Rate, in percent across its Speed's span, shown with the hertz it gives there.
+/// The Rate, in percent across its Speed's span, shown and typed as the hertz it gives there.
 pub(crate) static RATE: Setting<WholeKind> =
     declared::lfo_rate(spec::RATE_PERCENT, shared::MSG_RATE).short(synth_text::MSG_SHORT_RATE);
 /// A Key LFO's rate as a ratio to the note's frequency.

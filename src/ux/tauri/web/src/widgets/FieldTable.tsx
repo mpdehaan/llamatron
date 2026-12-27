@@ -8,6 +8,7 @@ import { CURSOR } from '../classNames';
 import type { UiFieldTable, UiTargetId } from '../generated/descriptions';
 import { columnWidth } from './columnWidth';
 import { Value } from './FieldRow';
+import { gaugeTextCells } from './Gauge';
 
 /** The table's grid: the labels' measure, then each column's. */
 function tableColumns(table: UiFieldTable): string {
@@ -29,7 +30,10 @@ export function RowRemarks({ table, cursor }: { table: UiFieldTable; cursor: UiT
 
 export function FieldTable({ table, cursor }: { table: UiFieldTable; cursor: UiTargetId | null }) {
   return (
-    <div class="field-table box" style={{ '--table-columns': tableColumns(table) }}>
+    <div
+      class="field-table box"
+      style={{ '--table-columns': tableColumns(table), ...gaugeTextCells(table.gauge_text) }}
+    >
       <div class="table-row heading">
         <span class="cell" />
         {table.columns.map((column) => (

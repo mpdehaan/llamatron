@@ -172,6 +172,7 @@ impl HasLayout for MultiTapEffect {
             tabs::FX,
             vec![(text::MSG_DELAY_HEADING, entries), (text::MSG_TAPS_HEADING, taps)],
         )
+        .with_last(&[SYNC.id()])
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

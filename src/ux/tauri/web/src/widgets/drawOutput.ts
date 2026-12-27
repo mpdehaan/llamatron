@@ -58,7 +58,7 @@ export function drawOutputLevels(sheet: Sheet, drawn: DrawnOutput, reading: UiOu
   levels.forEach((top, at) => {
     if (shown(top)) {
       const bar = { x: at * band + BARS.gap, y: down(top), width, height: foot - down(top) };
-      sheet.box(bar, BARS.alpha, { isAmber: isLarge });
+      sheet.box(bar, BARS.alpha);
     }
   });
   peaks.forEach((top, at) => {

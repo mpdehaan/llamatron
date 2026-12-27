@@ -49,6 +49,7 @@ mod live_edits;
 mod looping;
 mod lost_outputs;
 mod midi_devices;
+mod modulator_panel;
 mod on_a_clock;
 mod output_spectrum;
 mod page_walk;

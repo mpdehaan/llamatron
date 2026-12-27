@@ -6,6 +6,8 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings as _};
+use llamatron_core::editing::facts::ResolvedRow;
+use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_model::addresses::addressed::{SettingRows as _, SharedRows};
 use llamatron_model::addresses::scope::{EditScope, ReadScope};
@@ -13,6 +15,7 @@ use llamatron_model::addresses::sound_addresses::{
     plays_a_kit, SoundItemRef, SoundRef, VoicePartRef, VoicePlace,
 };
 use llamatron_model::addresses::{DeviceRef, InstrumentRef, PresetRef, TrackRef};
+use llamatron_model::fields::shown_numbers::typed_number;
 use llamatron_model::file::constants::file_format::InstrumentWords;
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
 use llamatron_model::objects::global::GlobalSettings;
@@ -89,17 +92,61 @@ impl ShownInstrument {
     /// Each value that a row offers chosen in turn, as a person chooses it, and the page checked under it; none where the
     /// row is not there.
     fn check_every_choice(&mut self, rows: &SharedRows, setting: SettingId) -> Option<()> {
+        self.with_every_choice(rows, setting, ShownInstrument::check)
+    }
+
+    /// Each value that a row offers chosen in turn, as a person chooses it, and a check made under it; none where the row
+    /// is not there.
+    fn with_every_choice(
+        &mut self,
+        rows: &SharedRows,
+        setting: SettingId,
+        mut check: impl FnMut(&ShownInstrument, &str),
+    ) -> Option<()> {
         let facts = rows.row(self.scope()?, setting)?;
         for value in facts.choice_values().unwrap_or_default() {
-            let mut global = GlobalSettings::new();
-            let mut scope = EditScope::new(&mut self.set, &mut global, SONG.to_string());
-            let chosen = rows.write(&mut scope, setting, Some(Data::text(&value)));
             // An engine that is not installed, or that has no track to use, is refused.
-            if chosen.is_ok() {
-                self.check(&format!("{} {value}", facts.label));
+            if self.choose(rows, setting, &value) {
+                check(self, &format!("{} {value}", facts.label));
             }
         }
         Some(())
+    }
+
+    /// Chooses a value on a row; false where it is refused.
+    fn choose(&mut self, rows: &SharedRows, setting: SettingId, value: &str) -> bool {
+        let mut global = GlobalSettings::new();
+        let mut scope = EditScope::new(&mut self.set, &mut global, SONG.to_string());
+        rows.write(&mut scope, setting, Some(Data::text(value))).is_ok()
+    }
+
+    /// The rows of a part that show what a person hears at their number, such as an LFO's Rate in hertz.
+    fn heard_rows(&self, place: VoicePlace) -> Option<Vec<ResolvedRow>> {
+        let (rows, settings) = self.part_rows(place)?;
+        let scope = self.scope()?;
+        let facts = settings.into_iter().filter_map(|setting| rows.row(scope, setting));
+        let is_heard = |facts: &ResolvedRow| {
+            facts.range.is_some_and(|(lowest, _)| facts.heard_at(lowest).is_some())
+        };
+        Some(facts.filter(is_heard).collect())
+    }
+
+    /// Every number of a part's rows that show what a person hears is shown apart from the one before it, and typed as it
+    /// is shown it gives itself back; how many such rows there are.
+    fn check_heard_numbers(&self, place: VoicePlace, case: &str) -> usize {
+        let heard = self.heard_rows(place).unwrap_or_default();
+        for facts in &heard {
+            let Some((lowest, highest)) = facts.range else { continue };
+            let shown: Vec<_> = (lowest..=highest).map(|at| typed_number(facts, at)).collect();
+            let label = facts.label;
+            let is_apart = shown.iter().zip(shown.iter().skip(1)).all(|(one, next)| one != next);
+            assert!(is_apart, "{case}, {label}: {shown:?}");
+            for (number, text) in (lowest..=highest).zip(&shown) {
+                let typed = facts.typed(text);
+                assert_eq!(typed, Ok(PlainValue::Whole(number)), "{case}, {label}: {text}");
+            }
+        }
+        heard.len()
     }
 
     fn own_rows(&self) -> SharedRows {
@@ -151,8 +198,7 @@ impl ShownInstrument {
             PageRow::Fixed { .. }
             | PageRow::Heading(_)
             | PageRow::Button { .. }
-            | PageRow::InputLevel { .. }
-            | PageRow::BlankLine => None,
+            | PageRow::InputLevel { .. } => None,
         });
         self.visible(placed.collect())
     }
@@ -285,6 +331,35 @@ impl ShownInstrument {
 fn there_is_one_kit_so_that_its_page_has_no_row_for_its_type() {
     let kit = ShownInstrument::on(TrackType::Kit).expect("a kit track");
     assert_eq!(kit.kit_types(), Some(1));
+}
+
+/// The Rate of an LFO and of an oscillator that runs as one, in hertz at each Speed, and an envelope's times read from a
+/// chip's table, in milliseconds: each type of each part, under each of its choices.
+#[test]
+fn a_number_shown_as_what_is_heard_gives_its_own_step_back_when_it_is_typed() {
+    let mut shown = ShownInstrument::on(TrackType::Normal).expect("a track of the kind");
+    let sound = shown.sound_ref().expect("the sound").shared();
+    let modulator = shown.item_rows::<ModulatorSlot>(1).expect("Mod 1");
+    let type_of = |part| part_type_setting(part).expect("the part's Type");
+    for (place, types, setting) in [
+        (VoicePlace::Item { list: spec::LFOS, number: 1 }, &modulator, MODULATOR.id()),
+        (VoicePlace::Part(spec::OSCILLATORS), &sound, type_of(spec::OSCILLATORS)),
+        (VoicePlace::Part(spec::ENV1), &sound, type_of(spec::ENV1)),
+    ] {
+        let mut checked = 0;
+        let facts = types.row(shown.scope().expect("the set"), setting).expect("its Type");
+        for name in facts.choice_values().expect("its types") {
+            assert!(shown.choose(types, setting, &name), "{name}");
+            checked += shown.check_heard_numbers(place, &name);
+            let (rows, settings) = shown.part_rows(place).expect("the part's rows");
+            for of_part in settings {
+                shown.with_every_choice(&rows, of_part, |shown, case| {
+                    checked += shown.check_heard_numbers(place, case);
+                });
+            }
+        }
+        assert!(checked > 0, "{place:?} shows what is heard");
+    }
 }
 
 #[test]

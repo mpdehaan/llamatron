@@ -5,7 +5,8 @@
 // a box starting at one left edge, with where a value from above comes from; and at the right, in one place down the box,
 // the marks beside it: a value from above, a locked row, a value loading, a choice whose picker opens on it. A line of two fields has a
 // cell for each, its value and its picker's mark, the cursor's inverted, a longer second value cut with "…", and the
-// source once at the line's end. The first field of a group is drawn under the group's heading, where it has one, a blank line above it.
+// source once at the line's end. The first field of a group is drawn under the group's heading, a blank line above it.
+// The numbers beside a box's gauges end at one edge, and their units start at one beside it.
 // The level of an audio input is a row of segments like a gauge's, which the lights light.
 // Text of several lines is in a box of the glass's characters of its own size, scrolling inside it where it has more
 // lines than the box shows. Text a setting declares under its value is under it on as many lines as it takes. A button
@@ -44,7 +45,10 @@ export function Value({ field }: { field: UiFieldDescription }) {
       return (
         <>
           <Gauge target={field.target} from={control.lit_from} to={control.lit_to} zero={control.zero_at} />
-          <ValueText field={field} />
+          <span class="gauge-text" title={field.value_text}>
+            <span>{control.number}</span>
+            <span class="unit">{control.unit}</span>
+          </span>
         </>
       );
     case UiFieldControlKinds.Level:
@@ -149,17 +153,6 @@ function FieldValues({ field, cursor }: UiFieldShown) {
   );
 }
 
-/** Blank lines of a box, over a field apart from those before it. */
-function BlankLines({ count }: { count: number }) {
-  return (
-    <>
-      {Array.from({ length: count }, () => (
-        <div class="column-blank" />
-      ))}
-    </>
-  );
-}
-
 /** A heading, those beside it over a list whose rows show a gauge and a text beside their names, and the field a press
  * on the heading takes, where it takes one. */
 type UiHeadingShown = {
@@ -184,20 +177,18 @@ export function ColumnHeading({ heading, details, target }: UiHeadingShown) {
   );
 }
 
-/** The blank line above a group of a box's fields. */
-const LINES_ABOVE_GROUP = 1;
-
 /** A field, and where the page's cursor is. */
 type UiFieldShown = { field: UiFieldDescription; cursor: UiTargetId | null };
 
-/** What is over the first field of a group: its heading under a blank line, or a blank line alone; nothing over any
- * other field. */
+/** What is over the first field of a group: its heading under a blank line; nothing over any other field. */
 function LinesAbove({ field }: { field: UiFieldDescription }) {
   return (
-    <>
-      {(field.heading_above !== undefined || field.is_blank_above) && <BlankLines count={LINES_ABOVE_GROUP} />}
-      {field.heading_above !== undefined && <ColumnHeading heading={field.heading_above} />}
-    </>
+    field.heading_above !== undefined && (
+      <>
+        <div class="column-blank" />
+        <ColumnHeading heading={field.heading_above} />
+      </>
+    )
   );
 }
 

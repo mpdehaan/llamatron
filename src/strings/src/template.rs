@@ -188,6 +188,36 @@ pub fn named(template: &str, named: &[(&str, TemplateValue)]) -> String {
     fill(template, named, &[])
 }
 
+/// A template in two, the second starting after its first field of a name; all of it first where it has no such field.
+pub(crate) fn split_after<'a>(template: &'a str, name: &str) -> (&'a str, &'a str) {
+    let mut characters = template.chars().peekable();
+    while let Some(character) = characters.next() {
+        let is_field =
+            character == FIELD_OPENING && characters.next_if_eq(&FIELD_OPENING).is_none();
+        if is_field && FieldParts::new(&read_field(&mut characters)).name == name {
+            let after: usize = characters.map(char::len_utf8).sum();
+            return template.split_at(template.len() - after);
+        }
+    }
+    (template, "")
+}
+
+/// What is written between a field's braces: the name of its value, how the value is written, such as "r" for its
+/// repr, and the specification of its format.
+struct FieldParts<'a> {
+    name: &'a str,
+    conversion: &'a str,
+    spec: &'a str,
+}
+
+impl FieldParts<'_> {
+    fn new(field: &str) -> FieldParts<'_> {
+        let (head, spec) = field.split_once(SPEC_SEPARATOR).unwrap_or((field, ""));
+        let (name, conversion) = head.split_once(CONVERSION_MARK).unwrap_or((head, ""));
+        FieldParts { name, conversion, spec }
+    }
+}
+
 /// The text of one field up to its closing brace, nested braces of a width included.
 fn read_field(characters: &mut std::iter::Peekable<std::str::Chars<'_>>) -> String {
     let mut field = String::new();
@@ -229,8 +259,7 @@ fn filled_field(
     positional: &[TemplateValue],
     next_positional: &mut usize,
 ) -> String {
-    let (head, spec) = field.split_once(SPEC_SEPARATOR).unwrap_or((field, ""));
-    let (name, conversion) = head.split_once(CONVERSION_MARK).unwrap_or((head, ""));
+    let FieldParts { name, conversion, spec } = FieldParts::new(field);
     let Some(value) = field_value(name, named, positional, next_positional) else {
         return format!("{{{field}}}");
     };

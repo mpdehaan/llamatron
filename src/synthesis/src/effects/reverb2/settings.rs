@@ -113,7 +113,7 @@ impl HasLayout for Reverb2Effect {
             ObjectSetting::of(&HIGH_ROLLOFF).when(hall),
             ObjectSetting::of(&MIX),
         ];
-        ObjectLayout::column(tabs::FX, entries)
+        ObjectLayout::column(tabs::FX, entries).with_first(&[PROGRAM.id(), DIFFUSION.id()])
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

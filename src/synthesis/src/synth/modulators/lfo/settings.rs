@@ -47,14 +47,19 @@ impl LfoModulator {
         self.is_free_at_audio_rate() && self.get(&KEY)
     }
 
-    /// Whether its Rate's place holds its Rate: free and not following the key.
+    /// Whether it runs at its Rate: free and not following the key.
     fn runs_at_its_rate(&self) -> bool {
         self.is_free() && !self.follows_the_key()
     }
 
     /// The hertz it runs at free: its Rate across its Speed's span.
     pub(crate) fn hertz(&self) -> f64 {
-        speed::hertz(self.get(&SPEED).word(), self.get(&RATE) as f64)
+        self.hertz_at(self.get(&RATE))
+    }
+
+    /// The hertz a Rate, in percent, gives at its Speed.
+    fn hertz_at(&self, percent: i64) -> f64 {
+        speed::hertz(self.get(&SPEED).word(), percent as f64)
     }
 
     /// Its settings as its sound reads them.
@@ -90,19 +95,20 @@ impl HasLayout for LfoModulator {
             ObjectSetting::of(&SHAPE),
             ObjectSetting::of(&SYNC),
             ObjectSetting::of(&SPEED).when(LfoModulator::is_free),
-            // The Rate's place holds a length of the beat when synced, a ratio to the note when following the key,
-            // and a Rate across the Speed otherwise.
+            // It runs at a length of the beat when synced, at a ratio to the note when following the key, and at a Rate
+            // across the Speed otherwise.
             ObjectSetting::of(&DIVISION).when(|lfo: &LfoModulator| lfo.get(&SYNC)),
             ObjectSetting::of(&RATE)
-                .measured(|lfo: &LfoModulator, _| lfo.hertz())
+                .heard_by(|lfo: &LfoModulator, _, percent| lfo.hertz_at(percent))
                 .when(LfoModulator::runs_at_its_rate),
             ObjectSetting::of(&RATIO).when(LfoModulator::follows_the_key),
             ObjectSetting::of(&KEY).when(LfoModulator::is_free_at_audio_rate),
             ObjectSetting::of(&FADE_IN),
             ObjectSetting::of(&RESTART),
-            // The switch stands last, under the settings it turns on.
             ObjectSetting::of(&ON),
         ])
+        .with_first(&[SHAPE.id(), SPEED.id(), DIVISION.id(), RATIO.id(), RESTART.id()])
+        .with_last(&[KEY.id(), SYNC.id(), ON.id()])
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

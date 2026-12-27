@@ -30,15 +30,16 @@ use crate::window::targets::{UiTargetId, UiTargetRange};
 
 /// The lines a heading over a field takes: a blank one, and its own.
 pub(crate) const HEADING_ABOVE_LINES: u32 = 2;
-/// The line over the first field of a group with no heading.
-pub(crate) const BLANK_ABOVE_LINES: u32 = 1;
 
 /// One object's page: its group, whose color the top bar's stripe and the path's circle show; the fields above its tabs,
-/// each in a box of its own; its tabs; the top line of the panel under them, where they are tiles; and what the chosen tab contains: a drawing over the rest, such as a dialog's remarks above its fields; its column groups stacked top to bottom, the first of a tab's columns a list where it has one, such as a clip's patterns; a drawing in character cells, or sections that open and close, as the draws', and the rule closing their box under the last; on a page with more than one view, the switch between them; and
-/// the page's own buttons under its tab box, such as the song page's Save, with
-/// the one the keys' cursor is on while the keys are on them; the chosen tab's remarks at the page's foot; the marks at
-/// a pattern editor's upper right, each a button showing a setting of the set by its face; and the picture printed
-/// under the glass with the page's kind in words, where the page has one.
+/// each in a box of its own; its tabs; the top line of the panel under them, where they are tiles; and what the chosen
+/// tab contains: a drawing over the rest, such as a dialog's remarks above its fields; its column groups stacked top to
+/// bottom, the first of a tab's columns a list where it has one, such as a clip's patterns; a drawing in character
+/// cells, or sections that open and close, as the draws', and the rule closing their box under the last; on a page with
+/// more than one view, the switch between them; and the page's own buttons under its tab box, such as the song page's
+/// Save, with the one the keys' cursor is on while the keys are on them; the chosen tab's remarks at the page's foot;
+/// the marks at a pattern editor's upper right, each a button showing a setting of the set by its face; and the picture
+/// printed under the glass with the page's kind in words, where the page has one.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiDetailsDescription {
@@ -498,12 +499,28 @@ pub struct UiInfoText {
 pub struct UiColumnMeasure {
     pub label_cells: u32,
     pub value_cells: u32,
-    /// The widest text that any of its gauges can show beside it, none where it has no gauge.
-    pub gauge_text_cells: u32,
+    /// The room that the texts beside its gauges take.
+    pub gauge_text: UiGaugeTextCells,
     /// The widths of its lines of two fields, where it has such lines.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub pair: Option<UiPairMeasure>,
+}
+
+/// The widths in character cells of the widest number and of the widest unit that any gauge of a column or a table can
+/// show beside it, none where there is no gauge.
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, Default, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct UiGaugeTextCells {
+    pub number: u32,
+    pub unit: u32,
+}
+
+impl UiGaugeTextCells {
+    /// The wider of two numbers and of two units.
+    pub fn max(self, other: UiGaugeTextCells) -> UiGaugeTextCells {
+        UiGaugeTextCells { number: self.number.max(other.number), unit: self.unit.max(other.unit) }
+    }
 }
 
 /// The widths in character cells of the two values of a line of two fields, each with no source.
@@ -529,11 +546,6 @@ pub struct UiFieldDescription {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub heading_above: Option<String>,
-    /// Whether a blank line alone is over the field, where it is the first of a group with no heading; left out of the
-    /// description where none is.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    #[ts(as = "Option<bool>", optional)]
-    pub is_blank_above: bool,
     /// The line directly under the field, where its setting declares one.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -573,13 +585,9 @@ impl UiFieldDescription {
         self.lines_above() + 1 + u32::from(self.remark.is_some())
     }
 
-    /// The lines over the field: those of its heading, or a blank one, where it has either.
+    /// The lines over the field: those of its heading, where it has one.
     fn lines_above(&self) -> u32 {
-        match (&self.heading_above, self.is_blank_above) {
-            (Some(_), _) => HEADING_ABOVE_LINES,
-            (None, true) => BLANK_ABOVE_LINES,
-            (None, false) => 0,
-        }
+        self.heading_above.as_ref().map_or(0, |_| HEADING_ABOVE_LINES)
     }
 
     /// A field that only shows its text, changing nothing, by its identity.
@@ -620,7 +628,6 @@ impl UiFieldDescription {
             is_locked: false,
             remark: None,
             heading_above: None,
-            is_blank_above: false,
             second: None,
             is_loading: false,
             subject: None,
@@ -644,14 +651,16 @@ impl UiFieldDescription {
 #[serde(tag = "kind", deny_unknown_fields)]
 pub enum UiFieldControl {
     /// Its lit segments, from the first of them to the one after the last, none where the two are one; the segment its
-    /// mark at zero is drawn before, none where its range does not run either side of zero; and the cells of the widest
-    /// text it can show, which its column measures.
+    /// mark at zero is drawn before, none where its range does not run either side of zero; its number and the unit after
+    /// it, empty where it has none; and the cells of the widest of both it can show, which its column measures.
     Gauge {
         lit_from: u32,
         lit_to: u32,
         zero_at: Option<u32>,
+        number: String,
+        unit: String,
         #[serde(skip)]
-        widest_cells: u32,
+        widest: UiGaugeTextCells,
     },
     Stepped,
     /// One of a list, chosen in its picker; its choices none where they could not be read, never sent, as the picker
@@ -720,12 +729,13 @@ impl PartialEq for UiFieldSubject {
 }
 
 /// A table of fields, as the Mod Matrix's lanes: each column's heading over it, as wide in character cells as its widest
-/// value; its labels' width; and its rows.
+/// value; its labels' width; the room that the texts beside its gauges take; and its rows.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiFieldTable {
     pub columns: Vec<UiListHeading>,
     pub label_cells: u32,
+    pub gauge_text: UiGaugeTextCells,
     pub rows: Vec<UiFieldTableRow>,
 }
 

@@ -6,7 +6,6 @@
 //! where it comes from, and the page's name field above them where it has one. Every place is numbered in that order,
 //! tabs first.
 
-use std::cmp::Ordering;
 use std::sync::Arc;
 
 use llamatron_core::editing::allowed::LabeledChoice;
@@ -23,31 +22,30 @@ use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::bars::Bar;
 use llamatron_model::commands::command::Command;
 use llamatron_model::fields::picker::{FieldPicker, PickerChoice};
-use llamatron_model::fields::shown_numbers::whole_part;
-use llamatron_model::fields::shown_rows::{gauge_texts, shown_row, ShownValue};
+use llamatron_model::fields::shown_rows::{shown_row, ShownValue};
 use llamatron_model::pages::lists::songs_by_name;
 use llamatron_model::pages::page::PageGroup;
 use llamatron_model::pages::page_tab::{
     ItemDetail, PageBlock, PageColumn, PageField, PageList, PageRow, PageTab, PageTable,
     PageTableColumn, PageTableRow, TabHead, TabItem, TabItemId, TabItems, TabSwitch,
 };
-use llamatron_session::exporting::WHOLE_PERCENT;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_strings::text::window::{MSG_WINDOW_ADD_ROW, MSG_WINDOW_NEW_SONG_ROW};
-use llamatron_strings::{fill, labels, midi_devices, named, shown};
+use llamatron_strings::{fill, labels, midi_devices, named, ValueText};
 
 use crate::description::button_bar::UiBarButton;
 use crate::description::details::{
     UiColumnDescription, UiColumnFrame, UiColumnGroupDescription, UiColumnMeasure,
     UiDetailHeadings, UiDetailsDescription, UiFieldControl, UiFieldDescription, UiFieldSubject,
-    UiFieldTable, UiFieldTableRow, UiGroupStyle, UiInfoText, UiPairMeasure, UiPlacedButton,
-    UiSecondPlace, UiTabBoxMeasure, UiTabLabel, UiTabRow, UiTileSettings, BLANK_ABOVE_LINES,
+    UiFieldTable, UiFieldTableRow, UiGaugeTextCells, UiGroupStyle, UiInfoText, UiPairMeasure,
+    UiPlacedButton, UiSecondPlace, UiTabBoxMeasure, UiTabLabel, UiTabRow, UiTileSettings,
     HEADING_ABOVE_LINES,
 };
 use crate::description::list::{UiListDescription, UiListHeading, UiRowTint};
+use crate::looks::gauges::{gauge_at, gauge_cells, gauge_of, widest_gauge_text, UiGaugeText};
 use crate::looks::info_box::fit_info_box;
 use crate::looks::measures::{
-    GAUGE_CELLS, GAUGE_SEGMENTS, LEAST_BOX_CELLS, LEAST_INFO_CELLS, MARKS_CELLS, PAIR_MARK_CELLS,
+    GAUGE_CELLS, LEAST_BOX_CELLS, LEAST_INFO_CELLS, MARKS_CELLS, PAIR_MARK_CELLS,
     PAIR_SECOND_CELLS, PANEL_GAUGE_CELLS, PICKER_MARK_CELLS, TOGGLE_CELLS, VALUE_GAP_CELLS,
 };
 use crate::looks::part_panel::{panel_columns, panel_of, tile_columns};
@@ -289,14 +287,17 @@ fn items_column(
     shown: Option<&TabItem>,
     numbers: &mut UiDetailsNumbers,
 ) -> UiColumnDescription {
+    let shown_mark = PICKED_MARK.trim_end();
     let details = items.items.iter().filter_map(|item| item.detail.as_ref());
     let detail_cells = details.map(|detail| cells(&detail.text)).max();
+    let widest = UiGaugeTextCells { number: detail_cells.unwrap_or(0), unit: cells(shown_mark) };
     let mut field = |item: &TabItem| {
         let is_shown = shown.is_some_and(|shown| shown.id == item.id);
-        let mark = if is_shown { PICKED_MARK.trim_end() } else { "" };
+        let mark = if is_shown { shown_mark } else { "" };
         let control = match &item.detail {
-            Some(ItemDetail { number, range, .. }) => {
-                gauge_at(Growth::Even, *number, *range, detail_cells.unwrap_or(0))
+            Some(ItemDetail { number, range, text }) => {
+                let shown = ValueText { number: text.clone(), unit: mark.to_string() };
+                gauge_at(Growth::Even, *number, *range, UiGaugeText { shown, widest })
             }
             None => UiFieldControl::Fixed,
         };
@@ -377,29 +378,26 @@ pub(crate) fn header_group(lines: &[Vec<UiFieldDescription>]) -> UiColumnGroupDe
 }
 
 /// The cells a header's field's value takes at its widest: a choice's the widest of all it can show, a value from above
-/// that another field changes too.
-fn widest_header_value(field: &UiFieldDescription) -> u32 {
+/// that another field changes too, a gauge's with the room its column gives the texts beside its gauges.
+fn widest_header_value(field: &UiFieldDescription, gauge_text: UiGaugeTextCells) -> u32 {
     let choices = match &field.control {
         UiFieldControl::Choice { choices } => choices.as_ref(),
         _ => None,
     };
     let texts = choices.into_iter().flat_map(FieldPicker::shown_texts);
-    texts.map(|text| cells(&text)).max().unwrap_or(0).max(widest_value(field))
+    texts.map(|text| cells(&text)).max().unwrap_or(0).max(widest_value(field, gauge_text))
 }
 
 /// The room a header's column takes: the widest of its fields, its label then the widest value it can show, so that a
 /// column stays where it is whatever value is chosen.
 fn header_measure(fields: &[UiFieldDescription]) -> UiColumnMeasure {
+    let gauge_text = widest_gauge_text(fields);
+    let widest = |field| widest_header_value(field, gauge_text);
     let widths: Vec<(u32, u32)> =
-        fields.iter().map(|field| (cells(&field.label), widest_header_value(field))).collect();
+        fields.iter().map(|field| (cells(&field.label), widest(field))).collect();
     let label_cells = widths.iter().map(|(label, _)| *label).max().unwrap_or(0);
     let whole = widths.iter().map(|(label, value)| label + value).max().unwrap_or(0);
-    UiColumnMeasure {
-        label_cells,
-        value_cells: whole - label_cells,
-        gauge_text_cells: 0,
-        pair: None,
-    }
+    UiColumnMeasure { label_cells, value_cells: whole - label_cells, gauge_text, pair: None }
 }
 
 /// The cells a field's value takes as it shows now, with where a value from above comes from.
@@ -469,10 +467,10 @@ fn item_lines(items: &TabItems) -> u32 {
 }
 
 /// How many lines rows take for their objects as they are, as `row_fields` describes them, the line under a field and
-/// the heading or the blank line over it counted.
+/// the heading over it counted.
 fn row_lines(rows: &[PageRow], document: &Document) -> u32 {
     let count = |(row, facts): (&PageRow, Option<ResolvedRow>)| match (row, facts) {
-        (PageRow::Setting { .. }, None) | (PageRow::Heading(_) | PageRow::BlankLine, _) => 0,
+        (PageRow::Setting { .. }, None) | (PageRow::Heading(_), _) => 0,
         (_, Some(facts)) if facts.control == ControlKind::MultiPicker => switch_count(&facts),
         (_, Some(facts)) => 1 + usize::from(facts.remark.is_some()),
         _ => 1,
@@ -483,7 +481,6 @@ fn row_lines(rows: &[PageRow], document: &Document) -> u32 {
         let of_row = u32::try_from(count((row, facts))).unwrap_or(u32::MAX);
         match row {
             PageRow::Heading(_) => lines_above = HEADING_ABOVE_LINES,
-            PageRow::BlankLine => lines_above = BLANK_ABOVE_LINES,
             _ if of_row > 0 => lines += of_row + std::mem::take(&mut lines_above),
             _ => {}
         }
@@ -573,8 +570,7 @@ fn longest_label(rows: &[PageRow], document: &Document) -> u32 {
         PageRow::Fixed { .. }
         | PageRow::Heading(_)
         | PageRow::Button { .. }
-        | PageRow::InputLevel { .. }
-        | PageRow::BlankLine => None,
+        | PageRow::InputLevel { .. } => None,
     };
     rows.iter().zip(all_facts(rows, document)).filter_map(label).max().unwrap_or(0)
 }
@@ -614,8 +610,7 @@ fn align_first_boxes(
     }
 }
 
-/// The fields of rows, each that shows for its object as it is, in order, the first one after a heading or a blank line
-/// under it.
+/// The fields of rows, each that shows for its object as it is, in order, the first one after a heading under it.
 fn row_fields(
     rows: &[PageRow],
     document: &Document,
@@ -623,17 +618,13 @@ fn row_fields(
 ) -> Vec<UiFieldDescription> {
     let mut fields = Vec::new();
     let mut heading = None;
-    let mut is_blank_above = false;
     for (row, facts) in rows.iter().zip(shown_facts(rows, document)) {
-        match row {
-            PageRow::Heading(text) => heading = Some(text.clone()),
-            PageRow::BlankLine => is_blank_above = true,
-            _ => {}
+        if let PageRow::Heading(text) = row {
+            heading = Some(text.clone());
         }
         let mut shown = fields_of(row, facts, document, numbers);
         if let Some(first) = shown.first_mut() {
             first.heading_above = heading.take();
-            first.is_blank_above = std::mem::take(&mut is_blank_above);
         }
         fields.extend(shown);
     }
@@ -663,7 +654,7 @@ fn fields_of(
             let id = FieldId::Fixed(label);
             vec![UiFieldDescription::fixed(numbers.target(), id, label.to_string(), text.clone())]
         }
-        PageRow::Heading(_) | PageRow::BlankLine => Vec::new(),
+        PageRow::Heading(_) => Vec::new(),
         PageRow::Button { rows, command } => {
             vec![button_field(rows, *command, numbers.target())]
         }
@@ -771,21 +762,20 @@ pub(crate) fn field_of(row: &ResolvedRow, label: String, target: UiTargetId) -> 
     UiFieldDescription {
         target,
         label,
-        value_text: text,
-        control: control_of(row),
+        value_text: text.whole(),
+        control: control_of(row, text),
         source_text: source.and_then(InheritedFrom::source_text),
         is_locked: row.locked.is_some(),
         remark: row.remark.clone(),
         heading_above: None,
-        is_blank_above: false,
         second: None,
         is_loading: false,
         subject: None,
     }
 }
 
-/// How a row's field is changed, as its row draws it.
-fn control_of(row: &ResolvedRow) -> UiFieldControl {
+/// How a row's field, which shows a text, is changed, as its row draws it.
+fn control_of(row: &ResolvedRow, shown: ValueText) -> UiFieldControl {
     if row.locked.is_some() {
         return UiFieldControl::Fixed;
     }
@@ -794,7 +784,7 @@ fn control_of(row: &ResolvedRow) -> UiFieldControl {
         ControlKind::Prompted => UiFieldControl::Prompted,
         ControlKind::OwnEditor => UiFieldControl::OwnEditor,
         ControlKind::MultiPicker => UiFieldControl::MultiPicker,
-        _ if row.gauge().is_some() => gauge_of(row),
+        _ if row.gauge().is_some() => gauge_of(row, shown),
         ControlKind::TextArea(area) => UiFieldControl::TextArea(area),
         _ if row.choices.is_some() => {
             UiFieldControl::Choice { choices: Some(FieldPicker::of(row)) }
@@ -804,49 +794,10 @@ fn control_of(row: &ResolvedRow) -> UiFieldControl {
     }
 }
 
-/// A row's gauge: the number that plays, else what it shows while left out, with the cells of the widest text it can
-/// show.
-fn gauge_of(row: &ResolvedRow) -> UiFieldControl {
-    let growth = row.gauge().map_or(Growth::Even, |gauge| gauge.growth);
-    let (number, range) = row.choice_place().unwrap_or_else(|| gauge_number(row));
-    let texts = gauge_texts(row);
-    gauge_at(growth, number, range, texts.iter().map(|text| cells(text)).max().unwrap_or(0))
-}
-
-/// A gauge of a share of a whole in percent, with room for its widest text.
-pub(crate) fn percent_gauge(percent: i64) -> UiFieldControl {
-    gauge_at(Growth::Even, percent, (0, WHOLE_PERCENT), cells(&shown::percent(WHOLE_PERCENT)))
-}
-
-/// A gauge at a number of its range: its lit segments are those between where it fills from and the number, as far
-/// along as its growth puts it. It fills from zero, marked there, where its range runs either side of zero, else from
-/// its lowest; a number off that place lights one segment at least.
-fn gauge_at(growth: Growth, number: i64, range: (i64, i64), widest_cells: u32) -> UiFieldControl {
-    let segments_to = |at: i64| growth.share(at, range) * f64::from(GAUGE_SEGMENTS);
-    let zero_at = (range.0 < 0 && range.1 > 0)
-        .then(|| (segments_to(0).round() as u32).clamp(1, GAUGE_SEGMENTS - 1));
-    let origin = if zero_at.is_some() { 0 } else { range.0 };
-    let start = zero_at.unwrap_or(0);
-    let (lit_from, lit_to) = match number.cmp(&origin) {
-        Ordering::Less => ((segments_to(number).floor() as u32).min(start - 1), start),
-        Ordering::Equal => (start, start),
-        Ordering::Greater => (start, (segments_to(number).ceil() as u32).max(start + 1)),
-    };
-    UiFieldControl::Gauge { lit_from, lit_to, zero_at, widest_cells }
-}
-
-/// A gauge's number and its range: the number that plays, else what it shows while left out, else its lowest.
-fn gauge_number(row: &ResolvedRow) -> (i64, (i64, i64)) {
-    let (lowest, highest) = row.range.unwrap_or_default();
-    let unset = row.unset_value.as_ref().and_then(whole_part);
-    let number = whole_part(row.played()).or(unset).unwrap_or(lowest).clamp(lowest, highest);
-    (number, (lowest, highest))
-}
-
 /// The cells a field's value takes at its widest, of a line of one field: its value with its source, or any of its
 /// picker's choices; an area of text its own columns, whatever its lines contain; a switch its square with its source; a
-/// gauge its widest text and its segments.
-fn widest_value(field: &UiFieldDescription) -> u32 {
+/// gauge its segments, the room its column gives the texts beside its gauges, and its source.
+fn widest_value(field: &UiFieldDescription, gauge_text: UiGaugeTextCells) -> u32 {
     let shown = shown_value_cells(field);
     match &field.control {
         UiFieldControl::Choice { choices: Some(choices) } => {
@@ -855,23 +806,10 @@ fn widest_value(field: &UiFieldDescription) -> u32 {
         }
         UiFieldControl::TextArea(area) => area.columns,
         UiFieldControl::Toggle { .. } => shown.max(TOGGLE_CELLS + source_cells(field)),
-        UiFieldControl::Gauge { widest_cells, .. } => {
-            shown.max(*widest_cells) + GAUGE_CELLS + VALUE_GAP_CELLS
-        }
+        UiFieldControl::Gauge { .. } => gauge_cells(gauge_text) + source_cells(field),
         UiFieldControl::Level { .. } => GAUGE_CELLS,
         _ => shown,
     }
-}
-
-/// The cells of the widest text that any gauge of some fields can show, none where they have no gauge.
-fn widest_gauge_text(fields: &[UiFieldDescription]) -> u32 {
-    let texts = fields.iter().filter_map(|field| match field.control {
-        UiFieldControl::Gauge { widest_cells, .. } => {
-            Some(widest_cells.max(cells(&field.value_text)))
-        }
-        _ => None,
-    });
-    texts.max().unwrap_or(0)
 }
 
 /// The widths of a column's lines of two values: every first value as wide as the widest any of them can show, and the
@@ -886,24 +824,20 @@ fn pair_measure(fields: &[UiFieldDescription]) -> Option<UiPairMeasure> {
 fn column_measure(fields: &[UiFieldDescription], frame: UiColumnFrame) -> UiColumnMeasure {
     let label_cells = fields.iter().map(|field| cells(&field.label)).max().unwrap_or(0);
     let pair = pair_measure(fields);
+    let gauge_text = widest_gauge_text(fields.iter().flat_map(UiFieldDescription::on_line));
     let widest = |field: &UiFieldDescription| match (&field.second, pair) {
         (Some(_), Some(UiPairMeasure { first_cells, second_cells })) => {
             let source = field.source_text.as_deref().map_or(0, cells);
             first_cells + PAIR_MARK_CELLS + second_cells + PAIR_MARK_CELLS + source
         }
-        _ => widest_value(field),
+        _ => widest_value(field, gauge_text),
     };
     let least = match frame {
         UiColumnFrame::Unboxed => LEAST_BOX_CELLS.saturating_sub(label_cells),
         UiColumnFrame::Boxed | UiColumnFrame::Joined | UiColumnFrame::Items => 0,
     };
     let value_cells = fields.iter().map(widest).max().unwrap_or(0) + MARKS_CELLS;
-    UiColumnMeasure {
-        label_cells,
-        value_cells: value_cells.max(least),
-        gauge_text_cells: widest_gauge_text(fields),
-        pair,
-    }
+    UiColumnMeasure { label_cells, value_cells: value_cells.max(least), gauge_text, pair }
 }
 
 /// The cells the marks a field shows after its value take, with the gap before them: those of a value from above or of a
@@ -919,14 +853,14 @@ fn marks_cells(field: &UiFieldDescription) -> u32 {
 }
 
 /// The cells that a field's value takes at its widest in the panel under a page's tiles, whose gauges are narrower.
-fn widest_in_panel(field: &UiFieldDescription) -> u32 {
+fn widest_in_panel(field: &UiFieldDescription, gauge_text: UiGaugeTextCells) -> u32 {
     let narrower = match field.control {
         UiFieldControl::Gauge { .. } | UiFieldControl::Level { .. } => {
             GAUGE_CELLS - PANEL_GAUGE_CELLS
         }
         _ => 0,
     };
-    widest_value(field) - narrower
+    widest_value(field, gauge_text) - narrower
 }
 
 /// A column on a page of tiles, whose boxes leave room only for the marks that their fields show.
@@ -937,7 +871,9 @@ pub(super) fn tiled_column_of(
 ) -> UiColumnDescription {
     let mut column = column_of(heading, fields, frame);
     if column.measure.pair.is_none() {
-        let shown = column.fields.iter().map(|field| widest_in_panel(field) + marks_cells(field));
+        let gauge_text = column.measure.gauge_text;
+        let room = |field| widest_in_panel(field, gauge_text) + marks_cells(field);
+        let shown = column.fields.iter().map(room);
         column.measure.value_cells = shown.max().unwrap_or(0);
     }
     column
@@ -984,7 +920,7 @@ impl UiPlacedColumn {
         UiPlacedColumn {
             heading: column.heading.clone(),
             rows: column.rows.clone(),
-            blank_lines_above: column.blank_lines_above,
+            blank_lines_above: 0,
             frame,
             fewest_lines: u32::try_from(column.fewest_lines).unwrap_or(u32::MAX),
         }
@@ -1049,7 +985,7 @@ fn moves_box(field: &UiFieldDescription) -> bool {
 /// A table's fields, row by row, each cell under its full label, each column as wide as the widest value it can show.
 fn table_of(
     table: &PageTable,
-    widest_of: fn(&UiFieldDescription) -> u32,
+    widest_of: fn(&UiFieldDescription, UiGaugeTextCells) -> u32,
     document: &Document,
     numbers: &mut UiDetailsNumbers,
 ) -> UiFieldTable {
@@ -1065,14 +1001,16 @@ fn table_of(
     };
     let rows: Vec<UiFieldTableRow> = table.rows.iter().map(&mut row).collect();
     let label_cells = rows.iter().map(|row| cells(&row.label)).max().unwrap_or(0);
+    let gauge_text = widest_gauge_text(rows.iter().flat_map(|row| row.cells.iter().flatten()));
     let heading = |(at, column): (usize, &PageTableColumn)| {
-        let shown = rows.iter().filter_map(|row| row.cells.get(at)?.as_ref()).map(widest_of);
+        let shown = rows.iter().filter_map(|row| row.cells.get(at)?.as_ref());
+        let shown = shown.map(|field| widest_of(field, gauge_text));
         let widest = column.values.iter().map(|value| cells(value)).chain(shown).max();
         let width = cells(column.heading).max(widest.unwrap_or(0));
         UiListHeading::new(column.heading, width)
     };
     let columns = table.columns.iter().enumerate().map(heading).collect();
-    UiFieldTable { columns, label_cells, rows }
+    UiFieldTable { columns, label_cells, gauge_text, rows }
 }
 
 /// A table's cell: its setting's field under its full label; None for a cell of no setting.

@@ -54,6 +54,8 @@ impl HasLayout for TapeEffect {
             tabs::FX,
             vec![(text::MSG_MACHINE_HEADING, machine), (text::MSG_SERVICE_HEADING, service)],
         )
+        .with_first(&[SPEED.id()])
+        .with_last(&[STEREO.id()])
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

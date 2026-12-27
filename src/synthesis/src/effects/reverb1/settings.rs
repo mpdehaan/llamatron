@@ -99,7 +99,7 @@ impl HasLayout for Reverb1Effect {
             ObjectSetting::of(&DECAY_OPTIMUM).when(reverberating),
             ObjectSetting::of(&MIX),
         ];
-        ObjectLayout::column(tabs::FX, entries)
+        ObjectLayout::column(tabs::FX, entries).with_last(&[MODE_ENHANCE.id(), DECAY_OPTIMUM.id()])
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

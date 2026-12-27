@@ -25,7 +25,7 @@ pub(crate) struct ShelfBand {
 }
 
 impl ShelfBand {
-    /// The shelf's entries, in its column's order.
+    /// The shelf's entries, in its file's order.
     fn entries(self) -> Vec<ObjectSetting<ShelfEqEffect>> {
         vec![
             ObjectSetting::of(self.frequency),
@@ -63,6 +63,7 @@ impl HasLayout for ShelfEqEffect {
                 (text::MSG_HIGH_HEADING, HIGH_BAND.entries()),
             ],
         )
+        .with_last(&[LOW_BAND.gain.id(), HIGH_BAND.gain.id()])
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

@@ -17,7 +17,7 @@ Each oscillator has these settings:
 | Setting | Choices | What it does |
 | --- | --- | --- |
 | Speed | Audio, Low, Medium, High | Audio plays the note. The others run it as an LFO. |
-| Rate | 0 to 100% | How fast it runs, at Low, Medium or High |
+| Rate | In Hz, in the range of its Speed | How fast it runs, at Low, Medium or High |
 | Range | 32', 16', 8', 4', 2' | The octave. 8' plays the note as written. Osc 3 also has LO, four octaves lower. |
 | Wave | Sine, Triangle, Shark tooth, Saw, Square, Wide pulse, Narrow pulse | The waveform, with the Classic model. Osc 3 has Reverse saw in place of Shark tooth. |
 | Shape | 0 to 100% | With the Continuous model, sweeps from triangle to saw, square and narrow pulse |

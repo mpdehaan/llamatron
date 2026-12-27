@@ -43,11 +43,11 @@ impl HasLayout for KitVoiceSettings {
     }
 
     /// Its name first in its file, then its drum voice, its Level and Pan, and its note. Its tab shows two columns: its
-    /// name and its drum voice's Machine and Model and knobs, under the voice's name; then its Level, its Pan, its drum
-    /// voice's Choke and Overlap, and its note, under the mix's heading.
+    /// name and its drum voice's Machine and Model and knobs, under the voice's name; then its drum voice's Choke, its
+    /// note, its Level, its Pan and its drum voice's Overlap, under the mix's heading.
     fn layout() -> ObjectLayout<KitVoiceSettings> {
         let voice = drum_voice::entries();
-        let mix = [LEVEL.id(), PAN.id(), CHOKE.id(), OVERLAP.id(), NOTE.id()];
+        let mix = [CHOKE.id(), NOTE.id(), LEVEL.id(), PAN.id(), OVERLAP.id()];
         let sound = voice.iter().map(ObjectSetting::id).filter(|id| !mix.contains(id));
         let sound = std::iter::once(NAME.id()).chain(sound).collect();
         let mut entries = vec![ObjectSetting::of(&NAME).titled_by(rename_title)];

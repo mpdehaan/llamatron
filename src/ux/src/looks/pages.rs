@@ -116,7 +116,7 @@ mod tests {
             let generator = GeneratorAddress::Named { section: entry.section, name: name.clone() };
             let enabled = generator.row(document.scope(), ENABLED.id()).expect("an Enabled row");
             let shown = shown_row(&enabled);
-            assert_eq!(fields[1].value_text, shown.text, "{}", entry.name);
+            assert_eq!(fields[1].value_text, shown.text.whole(), "{}", entry.name);
             assert!(page.tabs.labels.is_empty(), "{}", entry.name);
         }
         let missing =

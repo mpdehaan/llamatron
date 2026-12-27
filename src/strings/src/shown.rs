@@ -9,23 +9,37 @@ use llamatron_math::Rational;
 use crate::spoken::as_words;
 use crate::template::{named, TemplateValue};
 use crate::text::{fill, labels, marks, messages, synths};
+use crate::value_text::ValueText;
 
 /// The hertz in a kilohertz, past which a frequency step is shown in kilohertz.
 const HERTZ_A_KILOHERTZ: i64 = 1000;
-/// The frequency below which a measured frequency is shown to a tenth of a hertz.
-const HERTZ_SHOWN_IN_TENTHS_BELOW: f64 = 10.0;
+/// The decimal places a measured frequency is shown to below each number of hertz; none from the last on.
+const HERTZ_PLACES: &[(f64, i64)] = &[(0.023, 4), (0.23, 3), (2.3, 2), (23.0, 1)];
+/// A frequency shown to the most decimal places, and the highest of an LFO's.
+const WIDEST_HERTZ: [f64; 2] = [0.01, 5000.0];
 
 /// A percentage, such as a velocity's or a share's, a whole number or an exact one: "80%", "12.5%".
 pub fn percent(percent: impl Into<TemplateValue>) -> String {
-    named(marks::MSG_PERCENT_SHOWN, &[(fill::PERCENT, percent.into())])
+    percent_text(percent).whole()
+}
+
+/// A percentage as its number and its unit.
+pub fn percent_text(percent: impl Into<TemplateValue>) -> ValueText {
+    let fields = [(fill::PERCENT, percent.into())];
+    ValueText::from_template(marks::MSG_PERCENT_SHOWN, fill::PERCENT, &fields)
 }
 
 /// A length in bars, its unit after it: "bar" for one bar or less, "bars" for more, such as "1/4 bar", "1 bar" and "2
 /// bars" (3326, the user); a file saves only the number.
 pub fn bars(length: Rational) -> String {
-    let unit =
+    bars_text(length).whole()
+}
+
+/// A length in bars as its number and its unit.
+pub fn bars_text(length: Rational) -> ValueText {
+    let template =
         if length <= Rational::whole(1) { marks::MSG_BAR_SHOWN } else { marks::MSG_BARS_SHOWN };
-    named(unit, &[(fill::BARS, length.to_string().into())])
+    ValueText::from_template(template, fill::BARS, &[(fill::BARS, length.to_string().into())])
 }
 
 /// Items as text for a message, separated by commas.
@@ -70,17 +84,18 @@ pub fn hertz(hertz: i64) -> String {
     named(synths::MSG_HERTZ_SHOWN, &[(fill::NUMBER, hertz.into())])
 }
 
-/// A frequency as a field shows it: to a tenth of a hertz below ten, in whole hertz below a kilohertz, else in
-/// kilohertz to a tenth.
-pub fn measured_hertz(hertz_measured: f64) -> String {
-    let kilohertz = HERTZ_A_KILOHERTZ as f64;
-    if hertz_measured < HERTZ_SHOWN_IN_TENTHS_BELOW {
-        named(synths::MSG_TENTHS_HERTZ_SHOWN, &[(fill::NUMBER, hertz_measured.into())])
-    } else if hertz_measured < kilohertz {
-        hertz(hertz_measured.round() as i64)
-    } else {
-        named(synths::MSG_KILOHERTZ_SHOWN, &[(fill::NUMBER, (hertz_measured / kilohertz).into())])
-    }
+/// A frequency as a field shows it, in hertz at any size, so that a number typed is always hertz, such as "5.0 Hz": with as
+/// many decimal places as tell it from one a twentieth higher, the least step of a Rate.
+pub fn measured_hertz(hertz: f64) -> ValueText {
+    let places = HERTZ_PLACES.iter().find(|(below, _)| hertz < *below);
+    let places = places.map_or(0, |(_, places)| *places);
+    let fields = [(fill::NUMBER, hertz.into()), (fill::PLACES, places.into())];
+    ValueText::from_template(synths::MSG_HERTZ_TO_PLACES_SHOWN, fill::NUMBER, &fields)
+}
+
+/// The texts of measured frequencies as wide as any of an LFO's, whatever its Speed.
+pub fn widest_hertz() -> impl Iterator<Item = ValueText> {
+    WIDEST_HERTZ.into_iter().map(measured_hertz)
 }
 
 /// A mark along the foot of a picture over frequency: hertz as its number under a kilohertz, else in kilohertz, such
