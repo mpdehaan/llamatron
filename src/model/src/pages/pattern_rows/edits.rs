@@ -165,8 +165,12 @@ impl RowQuestion {
     }
 
     /// The edit an answer to its prompt makes: the row's value or the statement's part chosen by its place, or the
-    /// text typed; refused where the text is no such number or length, or lies outside its bounds.
+    /// text typed; none where the answer is the one the prompt opened on, and refused where the text is no such number
+    /// or length, or lies outside its bounds.
     pub fn answered(&self, answer: &Answer) -> Result<RowEdit, Refused> {
+        if self.prompt().is_some_and(|prompt| prompt.is_opening_answer(answer)) {
+            return Ok(RowEdit::default());
+        }
         match (self, answer) {
             (RowQuestion::Statement(statement), Answer::Number(at)) => {
                 Ok(statement.chosen(usize::try_from(*at).unwrap_or_default()))

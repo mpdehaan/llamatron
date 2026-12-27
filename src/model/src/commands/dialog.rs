@@ -252,6 +252,19 @@ impl Dialog {
     pub fn input(&self) -> Option<&DialogInput> {
         self.inputs.first()
     }
+
+    /// Whether an answer is the one the dialog opened on: the row its cursor was first on, or the first text of its box.
+    pub fn is_opening_answer(&self, answer: &Answer) -> bool {
+        match self.input() {
+            Some(DialogInput::Choice(choice)) => {
+                choice.rows.get(choice.current).is_some_and(|row| row.answer == *answer)
+            }
+            Some(DialogInput::TextInput(input)) => {
+                input.check.answer(&input.first_text).as_ref() == Ok(answer)
+            }
+            Some(DialogInput::Field { .. }) | None => false,
+        }
+    }
 }
 
 /// The title and first text of the box a setting's field is typed in: its prompt, else its label, and the object's own

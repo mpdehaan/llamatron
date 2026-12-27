@@ -151,14 +151,16 @@ impl SetSession {
     }
 
     /// Step a hit of a kit in its lane up or down by one, as part of an owner's gesture, as a gauge is stepped: a step
-    /// back after a step gives the hit it was. A step that changes nothing is not one to step back from. The velocity
-    /// the hit then has is the one the page steps a hit at the Default velocity from next.
+    /// back after a step gives the number it was. A step that does not move the number is not one to step back from. The
+    /// velocity the hit then has is the one the page steps a hit at the Default velocity from next.
     pub fn step_hit(&mut self, owner: GestureOwner, place: &KitPlace, direction: i64) {
         let hit = place.hit(self.document.setlist());
         let first = self.gesture_of(&owner).and_then(|gesture| gesture.first_hit.clone());
         let first = first.unwrap_or_else(|| place.clone());
-        if place.stepped_hit(hit, direction) != hit {
-            let steps = self.steps_moved(&owner) + direction;
+        let next = place.stepped_hit(hit, direction);
+        if next != hit {
+            let is_moved = next != place.stepped_hit(hit, 0);
+            let steps = self.steps_moved(&owner) + if is_moved { direction } else { 0 };
             self.move_from_first(owner, steps, |session| {
                 if let Some(gesture) = &mut session.gesture {
                     gesture.first_hit = Some(first.clone());
