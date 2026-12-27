@@ -302,11 +302,20 @@ impl UiWindow {
         Some(PatternCursor { step, kit, ..shown.view.cursor() })
     }
 
-    /// The cell of the shown roll drawn at a character of its drawing, as the window lays it out.
-    pub(super) fn roll_spot(&self, shown: &UiShownPattern, cell: UiGridCell) -> Option<RollSpot> {
+    /// The cells of the shown roll by the characters of its drawing, as the window lays it out, the roll drawn once.
+    pub(super) fn roll_spots(
+        &self,
+        shown: &UiShownPattern,
+    ) -> impl Fn(UiGridCell) -> Option<RollSpot> {
         let room = drawing_room(self.room);
         let drawing = shown.drawing(&self.session.document, self.pattern_scroll());
-        drawing.roll_laid_out(room).roll_spot(room, cell.line as usize, cell.x())
+        let spots = drawing.roll_laid_out(room).roll_spots(room);
+        move |cell| spots(cell.line as usize, cell.x())
+    }
+
+    /// The cell of the shown roll drawn at a character of its drawing.
+    pub(super) fn roll_spot(&self, shown: &UiShownPattern, cell: UiGridCell) -> Option<RollSpot> {
+        self.roll_spots(shown)(cell)
     }
 
     /// The step the note under a pattern's cursor starts on; none where no note is there.

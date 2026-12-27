@@ -123,9 +123,8 @@ fn cell_where(window: &mut UiWindow, wanted: impl Fn(RollSpot) -> bool) -> UiGri
     let _ = drawing(window);
     let shown = shown_pattern(&window.session.document, window.session.navigation.trail().top())
         .expect("a pattern");
-    let found = drawn_cells(window)
-        .into_iter()
-        .find(|cell| window.roll_spot(&shown, *cell).is_some_and(&wanted));
+    let spots = window.roll_spots(&shown);
+    let found = drawn_cells(window).into_iter().find(|cell| spots(*cell).is_some_and(&wanted));
     found.expect("a cell drawn")
 }
 
@@ -149,9 +148,10 @@ fn spot_cell(window: &mut UiWindow, pitch: i64, step: usize, grip: RollGrip) -> 
 fn body_cells(window: &mut UiWindow) -> BTreeMap<(usize, i64), UiGridCell> {
     let _ = drawing(window);
     let shown = window.shown_pattern().expect("a pattern");
+    let spots = window.roll_spots(&shown);
     let mut cells = BTreeMap::new();
     for cell in drawn_cells(window) {
-        let spot = window.roll_spot(&shown, cell).filter(|spot| spot.grip == RollGrip::Body);
+        let spot = spots(cell).filter(|spot| spot.grip == RollGrip::Body);
         if let Some(spot) = spot {
             cells.entry((spot.step, spot.pitch)).or_insert(cell);
         }
@@ -704,8 +704,8 @@ fn a_note_dragged_from_just_past_its_right_edge_stretches_it() {
         spot_at.is_some_and(|at| at.step == spot.step && at.grip == RollGrip::RightEdge)
     };
     let on_line = drawn_cells(&window).into_iter().filter(|cell| cell.line == start.line);
-    let edge_cells: Vec<UiGridCell> =
-        on_line.filter(|cell| is_edge(window.roll_spot(&shown, *cell))).collect();
+    let spots = window.roll_spots(&shown);
+    let edge_cells: Vec<UiGridCell> = on_line.filter(|cell| is_edge(spots(*cell))).collect();
     let past = *edge_cells.last().expect("the note's drag area");
     assert_eq!(past.column + 1, next.column, "the drag area reaches into the next step's cell");
     let longer = spot_cell(&mut window, spot.pitch, spot.step + STEPS_DRAGGED, RollGrip::Body);
