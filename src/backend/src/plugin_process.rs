@@ -31,6 +31,10 @@ const BLOCKS: &str = "llamatron-plugins";
 const ENDING: Duration = Duration::from_secs(2);
 const ENDING_STEP: Duration = Duration::from_millis(10);
 
+/// How long an ended process's last answers are waited for where its pipe has not closed, as where a program that the
+/// plugin started still has it open.
+const LAST_ANSWERS: Duration = Duration::from_millis(100);
+
 /// The count of processes started by this program, which names each one's block.
 static STARTED: AtomicU64 = AtomicU64::new(0);
 
@@ -104,9 +108,14 @@ impl PluginProcess {
         Ok(command.write_to(&mut self.input)?)
     }
 
-    /// The next answer the process gave, where one has come, never waiting.
-    pub fn answer(&self) -> Option<PluginAnswer> {
-        self.answers.try_recv().ok()
+    /// The next answer the process gave, where one has come, never waiting while the process runs; once it has ended,
+    /// its last answers are waited for, as they may still be crossing the pipe.
+    pub fn answer(&mut self) -> Option<PluginAnswer> {
+        if self.has_ended() {
+            self.wait_for_answer(LAST_ANSWERS)
+        } else {
+            self.answers.try_recv().ok()
+        }
     }
 
     /// The next answer the process gives, waiting for it up to a deadline.

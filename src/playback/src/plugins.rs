@@ -446,6 +446,8 @@ impl PluginFollower {
         }
         let name = running.name.clone();
         let said = |text: &str| named(text, &[(fill::NAME, name.as_str().into())]);
+        // Asked before the answers are read, so that what an ended process said last, such as why it ended, is read.
+        let has_ended = running.process.has_ended();
         while let Some(answer) = running.process.answer() {
             match answer {
                 PluginAnswer::Loaded { delay, class } => {
@@ -478,7 +480,7 @@ impl PluginFollower {
                 PluginAnswer::WindowClosed => {}
             }
         }
-        if !running.process.has_ended() {
+        if !has_ended {
             return ProcessStatus::Running;
         }
         running.progress = PluginProgress::Stopped(running.progress.played_delay());
