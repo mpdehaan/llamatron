@@ -7,7 +7,7 @@
 
 use llamatron_model::commands::operation::{Operation, Target};
 use llamatron_model::objects::pattern::hit_edits::{
-    CLEAR_CHANCE, ERASE_HIT, FLIP_ACCENT, LOWER_HIT, PUT_HIT, RAISE_HIT,
+    KitPlace, CLEAR_CHANCE, ERASE_HIT, FLIP_ACCENT, PUT_HIT,
 };
 use llamatron_model::objects::pattern::kit_lanes::{KitLane, LANES};
 use llamatron_model::objects::pattern::kit_rows::voice_line;
@@ -28,16 +28,17 @@ use crate::pattern_page::{PatternPage, PatternShown, PatternView};
 
 /// What a key or a click does on a cell of a pattern's grid: a row's edit of the cursor's step; a note put of the entry
 /// size and heard once, or the note there taken away; the Chord dialog on the note under the cursor; an edit of the
-/// note or the hit under the cursor; a hit put on a kit's voice, whose hits the lanes then show, or the hit there taken
-/// away; a hit's number stepped, whose velocity a hit at the Default velocity is stepped from next; or the number in the
+/// note or the hit under the cursor; the note's length stepped; a hit put on a kit's voice, whose hits the lanes then
+/// show, or the hit there taken away; a hit's number in a lane stepped, up as a positive number; or the number in the
 /// lane under the cursor asked.
 pub enum CellAct {
     Row(StepRowPlace, Box<RowEdit>),
     PlaceNote,
     PickChord,
     Edit(&'static Operation, Target),
+    StepNoteLength(&'static Operation, Target),
     PutOrTakeHit(Target),
-    StepHit(&'static Operation, Target),
+    StepHit(KitPlace, i64),
     AskLaneNumber,
 }
 
@@ -241,12 +242,15 @@ impl Grid for RollCells<'_> {
     /// Space and ENTER put a note or take it away, `Bksp` takes it away; `[` shortens the note and `]` lengthens it,
     /// where the pattern's notes have lengths.
     fn act(&self, key: Key, _typed: &str) -> Option<CellAct> {
-        let edit = |operation| Some(CellAct::Edit(operation, Target::Note(self.0.note_place())));
+        let note = || Target::Note(self.0.note_place());
+        let step_length = |operation| {
+            self.roll().plays_lengths().then(|| CellAct::StepNoteLength(operation, note()))
+        };
         match key {
             Key::Space | Key::Enter => Some(CellAct::PlaceNote),
-            Key::Backspace => edit(&ERASE_NOTE),
-            Key::Character('[') if self.roll().plays_lengths() => edit(&SHORTEN_NOTE),
-            Key::Character(']') if self.roll().plays_lengths() => edit(&LENGTHEN_NOTE),
+            Key::Backspace => Some(CellAct::Edit(&ERASE_NOTE, note())),
+            Key::Character('[') => step_length(&SHORTEN_NOTE),
+            Key::Character(']') => step_length(&LENGTHEN_NOTE),
             _ => None,
         }
     }
@@ -314,8 +318,8 @@ impl Grid for KitCells<'_> {
         let hit = || Target::Hit(self.0.kit_place());
         let is_empty = self.0.hit().is_none();
         Some(match (self.0.view.kit().lane(), key) {
-            (_, Key::Character('[')) => CellAct::StepHit(&LOWER_HIT, hit()),
-            (_, Key::Character(']')) => CellAct::StepHit(&RAISE_HIT, hit()),
+            (_, Key::Character('[')) => CellAct::StepHit(self.0.kit_place(), -1),
+            (_, Key::Character(']')) => CellAct::StepHit(self.0.kit_place(), 1),
             (None, Key::Space | Key::Enter) => CellAct::PutOrTakeHit(hit()),
             (None, Key::Backspace) => CellAct::Edit(&ERASE_HIT, hit()),
             (Some(KitLane::Accent), Key::Space | Key::Enter) => CellAct::Edit(&FLIP_ACCENT, hit()),

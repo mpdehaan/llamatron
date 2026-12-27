@@ -52,9 +52,18 @@ by side meanwhile. Every run records each test's time in
 `src/target/nextest/default/junit.xml`. The plan's `tests_sharing_threads`
 lists, by hand, the tests that share their work among threads by
 themselves: each takes the place of two tests and starts before the rest, so
-that no long test runs last by itself. A run with `CARGO_BUILD_JOBS` and
-`NEXTEST_TEST_THREADS` set to one number can use more than that many cores
-while such tests run. A new test of that kind goes into the list.
+that no long test runs last by itself. A new test of that kind goes into the
+list.
+
+The check, the landing and the push work out how many cores to use from the
+computer they run on: every core up to 8, and on a larger computer all but 3,
+never fewer than 8. So a computer of 4 cores uses 4, one of 10 uses 8, and one
+of 20 uses 17. The helper sends that number to every program it starts, as
+cargo's build jobs in `CARGO_BUILD_JOBS` and as the tests that run side by side
+in `NEXTEST_TEST_THREADS`. A person who sets one of the two variables replaces
+its number. While tests that share their work among threads run, a run can use
+more cores than the number. The first build of the helper itself, which works
+the number out, uses every core.
 
 The check also records how long each of these tests takes, in a file a day in
 the main checkout's `scratch/test_times/`, which every lane's checks share. A
@@ -82,10 +91,8 @@ and never leaves one out, and `TESTS=all` runs what a landing runs. A new file
 or folder whose tests differ from those of the folder it is in gets a line, and
 a renamed test its new word.
 
-The walk of every oscillator, filter and effect
-at its settings' extremes, held to a speaker's limits, runs only in the
-integration tests, since it plays hours of sound. So does the walk of every
-engine's every note, each engine at its defaults playing each note of its
+The walk of every engine's every note runs only in the integration tests: each
+engine at its defaults playing each note of its
 suggested range a quarter second, held to the level between neighboring
 notes, its tuning, the energy folded back under a note and the pitch limits.
 The folded energy is read with the Filter slot empty, since a filter that
@@ -249,8 +256,8 @@ the seed is carried leaves every recorded WAV answer as it was.
 Each step is a subcommand of the helper, `llamatron-helper compare-STEP`
 (`compare-pattern-edits` for `pattern_edits`), which answers several sets at
 once, so a step takes a second or two. It takes as many threads as
-`CARGO_BUILD_JOBS` says, or one for each core where the variable is not set,
-and so do the tests that play much sound
+`CARGO_BUILD_JOBS` says, or one for each core that the check would use where
+the variable is not set, and so do the tests that play much sound
 (`src/synthesis/src/dsp/threads.rs`). The screens are held
 by the application's tests, not by a comparison. The answers are committed in
 `development/comparisons/answers/` and changed only by

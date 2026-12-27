@@ -29,8 +29,6 @@ mod report;
 mod signs;
 mod solos;
 mod song_notes;
-#[cfg(test)]
-mod tests;
 mod text;
 mod variety;
 

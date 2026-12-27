@@ -72,6 +72,9 @@ pub(crate) const NEXTEST_CONFIG: &str = "nextest_config";
 pub(crate) const ASKED_TESTS: &str = "TESTS";
 pub(crate) const EVERY_ASKED: &str = "all";
 
+/// The variable that says how many tests cargo-nextest runs side by side.
+pub(crate) const TEST_THREADS: &str = "NEXTEST_TEST_THREADS";
+
 /// The stage that a landing runs, and the stage whose steps run by their names.
 pub(crate) const LAND: &str = "land";
 pub(crate) const BY_HAND: &str = "by_hand";

@@ -1205,14 +1205,13 @@ pub(crate) fn instrument<'a>(document: &'a Document, key: &str) -> Option<&'a In
     document.setlist().instrument(key)
 }
 
-/// Whether a track plays through an instrument that has a MIDI device set up on this computer, plays through FluidSynth or
-/// a plugin, or is built in.
-pub(crate) fn has_a_device(document: &Document, track: TrackId) -> bool {
+/// Whether a track plays through an instrument that can make sound, a MIDI device it plays through having a MIDI port on
+/// this computer.
+fn has_a_device(document: &Document, track: TrackId) -> bool {
     document.song().track_instrument(track).is_some_and(|instrument| {
-        midi_device_of(document, instrument).is_some()
-            || instrument.uses_fluidsynth()
-            || instrument.is_built_in()
-            || instrument.played_plugin().is_some()
+        let lacks_a_port =
+            instrument.plays_midi_device() && midi_device_of(document, instrument).is_none();
+        instrument.can_make_sound() && !lacks_a_port
     })
 }
 

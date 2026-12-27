@@ -39,13 +39,6 @@ const REPEATING_LIST: [&str; 4] =
 const BETWEEN_ROW: usize = 1;
 const REPEATED_AGAIN_ROW: usize = 2;
 
-/// The rows of the page's list, the row that adds one left out.
-fn listed(reader: &UiDescriptionReader) -> Vec<String> {
-    let rows = reader.details().and_then(|page| page.list().cloned()).map(|list| list.rows);
-    let rows = rows.unwrap_or_default().into_iter().filter(|row| !row.is_new_item);
-    rows.map(|row| row.name().to_string()).collect()
-}
-
 /// Whether the row that adds to the page's list is gray.
 fn is_add_gray(reader: &UiDescriptionReader) -> bool {
     let rows = reader.details().and_then(UiDetailsDescription::list).map(|list| &list.rows);
@@ -69,7 +62,7 @@ fn on_clips_patterns() -> UiDescriptionReader {
 #[test]
 fn a_clips_add_row_and_ctrl_n_add_a_pattern_chosen_or_new() {
     let mut reader = on_clips_patterns();
-    let before = listed(&reader);
+    let before = reader.listed_rows();
     assert!(reader.click(MSG_WINDOW_ADD_ROW, UiClickCount::Single));
     assert_eq!(
         reader.subwindow_rows(),
@@ -79,14 +72,14 @@ fn a_clips_add_row_and_ctrl_n_add_a_pattern_chosen_or_new() {
     let offered = reader.subwindow_rows();
     let chosen = offered.first().expect("the track's kind has patterns").clone();
     assert!(reader.click_subwindow_row(&chosen));
-    assert_eq!(listed(&reader), [before.clone(), vec![chosen]].concat());
+    assert_eq!(reader.listed_rows(), [before.clone(), vec![chosen]].concat());
     undo(&mut reader);
-    assert_eq!(listed(&reader), before);
+    assert_eq!(reader.listed_rows(), before);
     reader.press(ADD_KEY);
     assert!(reader.click_subwindow_row(MSG_NEW_PATTERN_SOURCE_CHOICE));
     assert!(reader.type_in_box(NEW_PATTERN), "a new pattern is named in a box");
     reader.press(Key::Enter);
-    assert_eq!(listed(&reader).last().map(String::as_str), Some(NEW_PATTERN));
+    assert_eq!(reader.listed_rows().last().map(String::as_str), Some(NEW_PATTERN));
 }
 
 /// The places of the page's list's rows and their targets, the row that adds one left out, in the list's order.
@@ -99,9 +92,9 @@ fn row_places(reader: &UiDescriptionReader) -> Vec<(UiTargetId, Focus)> {
 /// own patterns taken out: each new name made in a box, a name already made chosen among the existing ones.
 fn on_clip_repeating_a_pattern() -> UiDescriptionReader {
     let mut reader = on_clips_patterns();
-    let own = listed(&reader);
+    let own = reader.listed_rows();
     for name in REPEATING_LIST {
-        let is_made = listed(&reader).iter().any(|each| each == name);
+        let is_made = reader.listed_rows().iter().any(|each| each == name);
         reader.press(ADD_KEY);
         if is_made {
             assert!(reader.click_subwindow_row(MSG_EXISTING_PATTERN_CHOICE));
@@ -116,7 +109,7 @@ fn on_clip_repeating_a_pattern() -> UiDescriptionReader {
         assert!(reader.click(name, UiClickCount::Single));
         reader.press(Key::Backspace);
     }
-    assert_eq!(listed(&reader), REPEATING_LIST);
+    assert_eq!(reader.listed_rows(), REPEATING_LIST);
     reader
 }
 
@@ -142,7 +135,7 @@ fn backspace_on_a_repeated_pattern_of_a_clip_takes_out_the_row_it_is_on() {
     let repeated = row_places(&reader)[REPEATED_AGAIN_ROW].1.clone();
     assert!(reader.click_place(&repeated, UiClickCount::Single));
     reader.press(Key::Backspace);
-    assert_eq!(listed(&reader), [REPEATED_PATTERN, BETWEEN_PATTERN, AFTER_PATTERN]);
+    assert_eq!(reader.listed_rows(), [REPEATED_PATTERN, BETWEEN_PATTERN, AFTER_PATTERN]);
 }
 
 /// The second row of a pattern a clip names twice, dragged up onto the row before it, takes its place, the cursor on
@@ -155,7 +148,7 @@ fn a_repeated_pattern_of_a_clip_dragged_moves_the_row_it_was_dragged_from() {
     let letting_go = reader.carry_place(from, onto).expect("both rows are shown");
     reader.send(letting_go);
     let moved_up = [REPEATED_PATTERN, REPEATED_PATTERN, BETWEEN_PATTERN, AFTER_PATTERN];
-    assert_eq!(listed(&reader), moved_up);
+    assert_eq!(reader.listed_rows(), moved_up);
     let moved = row_places(&reader)[BETWEEN_ROW].0;
     assert_eq!(reader.page().and_then(UiPageDescription::cursor), Some(moved), "the cursor on it");
 }
@@ -164,12 +157,12 @@ fn a_repeated_pattern_of_a_clip_dragged_moves_the_row_it_was_dragged_from() {
 #[test]
 fn backspace_takes_a_pattern_out_of_a_clip_but_never_its_last() {
     let mut reader = on_clips_patterns();
-    let before = listed(&reader);
+    let before = reader.listed_rows();
     for name in &before {
         assert!(reader.click(name, UiClickCount::Single));
         reader.press(Key::Backspace);
     }
-    assert_eq!(listed(&reader).len(), 1, "the clip keeps playing one pattern");
+    assert_eq!(reader.listed_rows().len(), 1, "the clip keeps playing one pattern");
     assert!(reader.status().is_some_and(|status| status.is_refusal), "the last is refused");
 }
 
@@ -182,12 +175,12 @@ fn more_generators_adds_by_ctrl_n_opens_by_enter_and_takes_out_by_backspace() {
     let mut reader = UiDescriptionReader::of(window);
     assert!(reader.click(TEST_TRACK, UiClickCount::Double));
     assert!(reader.click(MSG_USER_TAB, UiClickCount::Single));
-    let before = listed(&reader);
+    let before = reader.listed_rows();
     reader.press(ADD_KEY);
     let offered = reader.subwindow_rows();
     let chosen = offered.first().expect("the set has a generator").clone();
     assert!(reader.click_subwindow_row(&chosen));
-    let added = listed(&reader);
+    let added = reader.listed_rows();
     assert_eq!(added.len(), before.len() + 1);
     let row = added.last().expect("a row was added").clone();
     reader.press(Key::Enter);
@@ -196,7 +189,7 @@ fn more_generators_adds_by_ctrl_n_opens_by_enter_and_takes_out_by_backspace() {
     reader.press(Key::Escape);
     assert!(reader.click(&row, UiClickCount::Single));
     reader.press(Key::Backspace);
-    assert_eq!(listed(&reader), before);
+    assert_eq!(reader.listed_rows(), before);
 }
 
 /// On a track's, a scene's and a clip's More Generators of a set with no generators, "+ Add" is gray, and neither a

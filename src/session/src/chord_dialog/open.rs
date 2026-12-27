@@ -5,7 +5,7 @@
 //! each change, and its answer. The arrows move along a list and between lists, Tab goes to the next list, Space flips
 //! a tension and opens a Borrow scale row, ENTER opens a Borrow scale row and chooses on any other list, and in the
 //! fly-out the arrows move, Left closes it and ENTER borrows the type under its cursor. OK saves the chord, as one undo
-//! step, and Cancel puts it back.
+//! step, and Cancel, or OK with the chord it opened on, puts it back, with no undo step.
 
 use llamatron_document::Document;
 use llamatron_model::pages::chord_lists::ChordList;
@@ -110,16 +110,33 @@ impl ChordDialog {
         session.pause_gesture();
     }
 
-    /// The dialog answered, which ends its undo step: YES writes the choice; NO puts the chord back as it was, where it
-    /// followed a change.
+    /// The dialog answered, which ends its undo step: YES writes the choice; NO, and YES with the choice the dialog
+    /// opened on, put the chord back as it was, where it followed a change.
     pub fn answer(&self, session: &mut SetSession, answer: AnswerButton) {
         match answer {
-            AnswerButton::Yes => self.write(session, &self.picker.choice()),
-            AnswerButton::No if self.picker.has_shown_change() => {
-                self.write(session, self.picker.first());
+            AnswerButton::Yes if !self.picker.is_on_first() => {
+                self.write(session, &self.picker.choice());
             }
-            AnswerButton::No => {}
+            _ if self.picker.has_shown_change() => self.put_back(session),
+            _ => {}
         }
         session.end_gesture_of(&GestureOwner::ChordDialog);
+    }
+
+    /// Put the chord back as the dialog opened on it: written, so that it is heard as every note written is, then the
+    /// dialog's undo step taken back, which leaves the set as it was before it. Where an edit that is not the dialog's,
+    /// such as a plugin's load, ended a step of the dialog's, the chord is written back as a step after that edit.
+    fn put_back(&self, session: &mut SetSession) {
+        self.write(session, self.picker.first());
+        session.cancel_gesture_of(&GestureOwner::ChordDialog);
+        if !self.is_put_back(&session.document) {
+            self.write(session, self.picker.first());
+        }
+    }
+
+    /// Whether the set has the chord as the dialog opened on it; so too where the chord is no longer in the set.
+    fn is_put_back(&self, document: &Document) -> bool {
+        let now = self.home.picker(document, self.picker.list());
+        now.is_none_or(|now| now.first() == self.picker.first())
     }
 }

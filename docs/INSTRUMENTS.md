@@ -116,7 +116,9 @@ so is a plugin that cannot be loaded, as "Plugin cannot be loaded (Surge XT)".
 
 If you press Play while a plugin instrument or a
 [plugin effect](synths/EFFECTS.md#plugin-vst3) of the song is still loading,
-as after you open a set, the song starts once it has loaded. It starts without
+as after you open a set, the song starts once it has loaded. Until then the
+scene that will start shows on Arrange that it is
+[waiting to start](ARRANGE.md#lights). The song starts without
 a plugin that cannot be loaded, and without one that has not loaded after 30
 seconds. Stop ends the wait.
 

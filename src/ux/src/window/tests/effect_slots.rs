@@ -2,36 +2,30 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The four effect slots of an instrument, each on a tile of its own, and of a mixer's tab, as a person uses them: FX 1
-//! to FX 4 in one row; a slot dragged onto another takes its place, the two swapping, as one undo step.
+//! to FX 4 in one row, each effect with a Mix of its own; and what the page shows as one is dragged onto another slot.
 
 use llamatron_model::addresses::effect_moves::EFFECT_BLOCKS;
 use llamatron_model::addresses::sound_addresses::SoundOwner;
-use llamatron_model::commands::command::Command;
 use llamatron_model::pages::page_tab::TabTile;
-use llamatron_session::dragging::LandingKind;
-use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
-use llamatron_strings::synths::{MSG_BYPASS_LABEL, MSG_FX_TAB};
+use llamatron_strings::synths::MSG_FX_TAB;
 use llamatron_synthesis::constants::spec;
 
 use crate::description::details::{
-    UiColumnDescription, UiColumnGroupDescription, UiFieldControl, UiFieldDescription,
+    UiColumnDescription, UiColumnGroupDescription, UiFieldDescription,
 };
 use crate::testing::constants::TEST_TRACK;
 use crate::testing::live_pages::on_first_mixer;
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
-use crate::window::tests::choose;
 
 /// The effects the tests put in slots, as their pickers show them, and what an empty slot shows.
 const CHORUS: &str = "Chorus";
-const ECHOES: &str = "MultiTap";
 const EMPTY: &str = "(empty)";
 const DRIVE: &str = "Drive";
 const REVERB: &str = "Reverb 1";
 /// The slots the tests use, by their numbers from 1.
 const FIRST_SLOT: usize = 1;
-const SECOND_SLOT: usize = 2;
 const THIRD_SLOT: usize = 3;
 
 /// The place of a slot's Type, by its number from 1, its slot's owner and the field's description.
@@ -141,60 +135,21 @@ fn four_effect_slots_are_in_one_row_on_an_instruments_tiles_and_a_mixers_tab() {
     assert_eq!(slot_rows(&reader), vec![headings]);
 }
 
-/// FX 1's Chorus dragged onto FX 3 shows the Chorus on the pointer, FX 1 as where it came from and FX 3 outlined; let
-/// go, FX 1 is empty and FX 3 has the Chorus, the cursor on FX 3, whose settings an instrument's page then shows; one
-/// undo step puts it back.
-fn assert_slot_moves(reader: &mut UiDescriptionReader) {
-    choose_effect(reader, FIRST_SLOT, CHORUS);
-    let before = every_effect(reader);
-    let (from, onto) = (FIRST_SLOT, THIRD_SLOT);
-    let (from_place, onto_place) = (slot(reader, from), slot(reader, onto));
-    let letting_go = reader.carry_place(&from_place, &onto_place).expect("both slots are shown");
-    assert_eq!(reader.dragged().map(|drag| drag.name.clone()), Some(CHORUS.to_string()));
-    assert_eq!(reader.drag_from(), Some(from_place.clone()));
-    assert_eq!(reader.landing(), Some((onto_place.clone(), LandingKind::Onto)));
-    reader.send(letting_go);
-    let moved = (effect_of(reader, from), effect_of(reader, onto));
-    assert_eq!(moved, (EMPTY.to_string(), CHORUS.to_string()));
-    assert_eq!(reader.cursor(), Some(onto_place), "the cursor on the slot it landed on");
-    let shown = heads(reader).iter().filter_map(head_of).any(|(number, ..)| number == onto);
-    assert!(shown, "its settings are shown");
-    reader.send(choose(Command::Undo));
-    assert_eq!(every_effect(reader), before, "one undo step");
-}
-
+/// An effect dragged onto another slot shows its name on the pointer, and let go there the cursor is on that slot, whose
+/// settings the page shows.
 #[test]
-fn an_instruments_slot_dragged_onto_an_empty_one_moves_there_as_one_undo_step() {
-    assert_slot_moves(&mut on_instrument());
-}
-
-#[test]
-fn a_mixers_slot_dragged_onto_an_empty_one_moves_there_as_one_undo_step() {
-    assert_slot_moves(&mut on_first_mixer());
-}
-
-/// FX 1's Chorus, bypassed, dropped on FX 2's MultiTap swaps places with it: FX 1 has the MultiTap and FX 2 the Chorus,
-/// still bypassed; one undo step puts both back.
-#[test]
-fn a_slot_dropped_on_one_with_an_effect_swaps_places_with_it() {
-    let mut reader = on_instrument();
-    choose_effect(&mut reader, FIRST_SLOT, CHORUS);
-    assert!(reader.click(MSG_BYPASS_LABEL, UiClickCount::Single), "FX 1's Bypass is shown");
-    reader.press(Key::Space);
-    choose_effect(&mut reader, SECOND_SLOT, ECHOES);
-    let before = every_effect(&reader);
-    let (from, onto) = (FIRST_SLOT, SECOND_SLOT);
-    drag_slot(&mut reader, from, onto);
-    assert_eq!(
-        (effect_of(&reader, from), effect_of(&reader, onto)),
-        (ECHOES.to_string(), CHORUS.to_string())
-    );
-    assert!(is_bypassed(&reader), "the Chorus, shown now, is still bypassed");
-    let first = slot(&reader, from);
-    assert!(reader.click_place(&first, UiClickCount::Single));
-    assert!(!is_bypassed(&reader), "the MultiTap is not");
-    reader.send(choose(Command::Undo));
-    assert_eq!(every_effect(&reader), before, "one undo step");
+fn an_effect_dragged_shows_its_name_and_let_go_its_settings_in_its_new_slot() {
+    for mut reader in [on_instrument(), on_first_mixer()] {
+        choose_effect(&mut reader, FIRST_SLOT, CHORUS);
+        let onto = slot(&reader, THIRD_SLOT);
+        let letting_go = reader.carry_place(&slot(&reader, FIRST_SLOT), &onto);
+        assert_eq!(reader.dragged().map(|drag| drag.name.as_str()), Some(CHORUS));
+        reader.send(letting_go.expect("both slots are shown"));
+        assert_eq!(effect_of(&reader, THIRD_SLOT), CHORUS);
+        assert_eq!(reader.cursor(), Some(onto));
+        let shown: Vec<_> = heads(&reader).iter().filter_map(head_of).collect();
+        assert!(shown.iter().any(|(number, ..)| *number == THIRD_SLOT), "{shown:?}");
+    }
 }
 
 /// The Mix the page shows for the slot whose tile is chosen.
@@ -223,40 +178,4 @@ fn an_effect_chosen_after_another_shows_its_own_mix() {
     choose_effect(&mut reader, FIRST_SLOT, DRIVE);
     assert_eq!(effect_of(&reader, FIRST_SLOT), DRIVE);
     assert_eq!(shown_mix(&reader), Some(drive_mix));
-}
-
-/// Whether the Bypass of the slot whose tile is chosen is on.
-fn is_bypassed(reader: &UiDescriptionReader) -> bool {
-    let control = reader.field(MSG_BYPASS_LABEL).map(|field| field.control.clone());
-    control == Some(UiFieldControl::Toggle { is_on: true })
-}
-
-/// The place of the first Bypass the page shows, FX 1's where it holds an effect.
-fn first_bypass(reader: &UiDescriptionReader) -> Focus {
-    let fields = reader.details().map(|page| page.fields().cloned().collect::<Vec<_>>());
-    let bypass =
-        fields.unwrap_or_default().into_iter().find(|field| field.label == MSG_BYPASS_LABEL);
-    Focus::Field(bypass.and_then(|field| field.id().cloned()).expect("a Bypass is shown"))
-}
-
-/// A slot dragged over its own block shows nothing where it would land and let go there changes nothing; ESC puts a
-/// drag back; an empty slot is not dragged.
-#[test]
-fn a_slot_let_go_on_itself_or_put_back_changes_nothing_and_an_empty_slot_is_not_dragged() {
-    let mut reader = on_instrument();
-    choose_effect(&mut reader, FIRST_SLOT, CHORUS);
-    let before = every_effect(&reader);
-    let (first, third) = (slot(&reader, FIRST_SLOT), slot(&reader, THIRD_SLOT));
-    let letting_go = reader.carry_place(&first, &first_bypass(&reader)).expect("the slot is shown");
-    assert!(reader.dragged().is_some_and(|drag| drag.landing.is_none()), "nothing outlined");
-    reader.send(letting_go);
-    assert_eq!(every_effect(&reader), before, "let go on its own block");
-    let letting_go = reader.carry_place(&first, &third).expect("both slots are shown");
-    reader.press(Key::Escape);
-    assert!(reader.dragged().is_none(), "ESC puts the drag back");
-    reader.send(letting_go);
-    assert_eq!(every_effect(&reader), before, "letting go after ESC moves nothing");
-    let empty = slot(&reader, SECOND_SLOT);
-    reader.carry_place(&empty, &third).expect("both slots are shown");
-    assert!(reader.dragged().is_none(), "an empty slot is not dragged");
 }

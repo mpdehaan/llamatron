@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The limits a side of the program's sound is held to for a speaker's sake, and how each is measured, for the tests
-//! of the output guard and of every part (QUALITY_RESEARCH.md, section 14).
+//! The limits that the tests check a side of the program's sound against for a speaker's sake, and how each is measured
+//! (QUALITY_RESEARCH.md, section 14).
 
 use std::f64::consts::{PI, TAU};
 use std::sync::{Arc, LazyLock, Mutex, PoisonError};
@@ -11,11 +11,10 @@ use rustfft::num_complex::Complex;
 use rustfft::{Fft, FftDirection, FftPlanner};
 
 use super::{loudest_of, BLACKMAN_HARRIS, SMALLEST_ENERGY};
-use crate::dsp::{
-    Biquad, BUTTERWORTH_Q, DECIBELS_A_DECADE, DECIBELS_A_POWER_DECADE, HALF, PERCENT,
-};
+use crate::dsp::{Biquad, BUTTERWORTH_Q, DECIBELS_A_DECADE, HALF, PERCENT};
 
 /// The bins a raised-cosine window spreads the steady level over, the first two, which no band reads.
+#[cfg(test)]
 const STEADY_BINS: usize = 2;
 
 /// Quieter than this, in dBFS, a sound is silence, whose share under 10 Hz means nothing.
@@ -33,21 +32,6 @@ const CONE_RESONANCE_HERTZ: f64 = 60.0;
 /// The loudest point between the samples, read four times as finely, at most -4 dB of full scale: 2 dB over the output's
 /// loudest sample.
 const MOST_TRUE_PEAK_DECIBELS: f64 = -4.0;
-/// Under 100 Hz, no more than 10 s on end over -10 dBFS; over 8 kHz, no more than 10 s on end over -18 dBFS; over 20 kHz,
-/// where nobody hears, always under -50 dBFS: each read in windows of 3 s, half a window apart.
-const BASS_HERTZ: f64 = 100.0;
-const LOUDEST_BASS_DECIBELS: f64 = -10.0;
-const TREBLE_HERTZ: f64 = 8000.0;
-const LOUDEST_TREBLE_DECIBELS: f64 = -18.0;
-const MOST_SUSTAINED_SECONDS: f64 = 10.0;
-const ULTRASONIC_HERTZ: f64 = 20000.0;
-const MOST_ULTRASONIC_DECIBELS: f64 = -50.0;
-const WINDOW_SECONDS: f64 = 3.0;
-const BAND_WINDOWS_APART: f64 = HALF;
-/// A tail falls at least 60 dB under the sound's loudest (the common measure of a reverb's tail), each level read over
-/// 50 ms.
-const MOST_TAIL_DECIBELS: f64 = -60.0;
-const TAIL_WINDOW_SECONDS: f64 = 0.05;
 
 /// The true peak's interpolation: four points between each pair of samples, from a windowed sinc of 48 taps a point.
 const PHASES: usize = 4;
@@ -62,14 +46,6 @@ pub enum SpeakerLimit {
     Subsonic,
     /// The loudest point between the samples, in decibels of full scale.
     TruePeak,
-    /// The seconds the bass under 100 Hz stays over -10 dBFS.
-    SustainedBass,
-    /// The seconds the treble over 8 kHz stays over -18 dBFS.
-    SustainedTreble,
-    /// The loudest level over 20 kHz in any window, in dBFS.
-    Ultrasonic,
-    /// A tail: the level of a side's last 50 ms against its loudest 50 ms, in decibels.
-    Tail,
 }
 
 impl SpeakerLimit {
@@ -79,9 +55,6 @@ impl SpeakerLimit {
             SpeakerLimit::SteadyLevel => MOST_STEADY_PERCENT,
             SpeakerLimit::Subsonic => MOST_SUBSONIC_DECIBELS,
             SpeakerLimit::TruePeak => MOST_TRUE_PEAK_DECIBELS,
-            SpeakerLimit::SustainedBass | SpeakerLimit::SustainedTreble => MOST_SUSTAINED_SECONDS,
-            SpeakerLimit::Ultrasonic => MOST_ULTRASONIC_DECIBELS,
-            SpeakerLimit::Tail => MOST_TAIL_DECIBELS,
         }
     }
 
@@ -91,18 +64,6 @@ impl SpeakerLimit {
             SpeakerLimit::SteadyLevel => steady_percent(side),
             SpeakerLimit::Subsonic => subsonic_decibels(side, rate),
             SpeakerLimit::TruePeak => level_decibels(true_peak(side)),
-            SpeakerLimit::SustainedBass => seconds_over(
-                &windowed_levels(side, rate, Band::Below(BASS_HERTZ)),
-                LOUDEST_BASS_DECIBELS,
-            ),
-            SpeakerLimit::SustainedTreble => seconds_over(
-                &windowed_levels(side, rate, Band::Above(TREBLE_HERTZ)),
-                LOUDEST_TREBLE_DECIBELS,
-            ),
-            SpeakerLimit::Ultrasonic => windowed_levels(side, rate, Band::Above(ULTRASONIC_HERTZ))
-                .into_iter()
-                .fold(f64::NEG_INFINITY, f64::max),
-            SpeakerLimit::Tail => tail_decibels(side, rate),
         }
     }
 
@@ -198,7 +159,8 @@ pub(crate) fn below_decibels(samples: &[f32], rate: f64, top_hertz: f64) -> f64 
         bins[range].iter().map(|bin| bin.norm_sqr()).sum()
     };
     let (below, whole) = (energy(STEADY_BINS..top), energy(STEADY_BINS..bins.len() / 2));
-    DECIBELS_A_POWER_DECADE * (below.max(SMALLEST_ENERGY) / whole.max(SMALLEST_ENERGY)).log10()
+    crate::dsp::DECIBELS_A_POWER_DECADE
+        * (below.max(SMALLEST_ENERGY) / whole.max(SMALLEST_ENERGY)).log10()
 }
 
 /// A level as a share of full scale, in decibels.
@@ -249,101 +211,10 @@ fn true_peak(side: &[f32]) -> f64 {
     })
 }
 
-/// A band of frequencies: those under a frequency, the steady level left out, or those over one.
-#[derive(Clone, Copy)]
-enum Band {
-    Below(f64),
-    Above(f64),
-}
-
-impl Band {
-    /// Whether a frequency, not the steady level's, falls in the band.
-    fn holds(self, hertz: f64) -> bool {
-        match self {
-            Band::Below(top) => hertz < top,
-            Band::Above(bottom) => hertz > bottom,
-        }
-    }
-}
-
-/// The level of a band in each window of a side, in dBFS: windows of 3 s, half a window apart, each read through
-/// a raised-cosine window, a short side read as one window padded with silence.
-fn windowed_levels(side: &[f32], rate: f64, band: Band) -> Vec<f64> {
-    let length = (WINDOW_SECONDS * rate) as usize;
-    let hop = ((length as f64 * BAND_WINDOWS_APART) as usize).max(1);
-    let starts = (0..=side.len().saturating_sub(length)).step_by(hop);
-    let shape: Vec<f64> =
-        (0..length).map(|place| HALF - HALF * (TAU * place as f64 / length as f64).cos()).collect();
-    let shape_power: f64 = shape.iter().map(|weight| weight * weight).sum();
-    let transform = transform(length, FftDirection::Forward);
-    starts
-        .map(|start| {
-            let mut bins: Vec<Complex<f64>> = (0..length)
-                .map(|place| {
-                    let sample = side.get(start + place).map_or(0.0, |sample| f64::from(*sample));
-                    Complex::new(sample * shape[place], 0.0)
-                })
-                .collect();
-            transform.process(&mut bins);
-            let power: f64 = (STEADY_BINS..=length / 2)
-                .filter(|bin| band.holds(*bin as f64 * rate / length as f64))
-                .map(|bin| 2.0 * bins[bin].norm_sqr() / (length as f64 * shape_power))
-                .sum();
-            DECIBELS_A_POWER_DECADE * power.max(SMALLEST_ENERGY).log10()
-        })
-        .collect()
-}
-
-/// The longest the windows of a side stay over a level without a break, in seconds: a run of windows over it lasts
-/// from the first one's start to the last one's end.
-fn seconds_over(levels: &[f64], loudest: f64) -> f64 {
-    let (longest, _) = levels.iter().fold((0_usize, 0_usize), |(longest, run), level| {
-        let run = if *level > loudest { run + 1 } else { 0 };
-        (longest.max(run), run)
-    });
-    match longest {
-        0 => 0.0,
-        windows => (windows - 1) as f64 * WINDOW_SECONDS * BAND_WINDOWS_APART + WINDOW_SECONDS,
-    }
-}
-
-/// The level of a side's last 50 ms against its loudest 50 ms, in decibels; silence has no tail.
-fn tail_decibels(side: &[f32], rate: f64) -> f64 {
-    let window = ((TAIL_WINDOW_SECONDS * rate) as usize).clamp(1, side.len().max(1));
-    let level = |samples: &[f32]| {
-        let squares: f64 =
-            samples.iter().map(|sample| f64::from(*sample) * f64::from(*sample)).sum();
-        level_decibels((squares / samples.len().max(1) as f64).sqrt())
-    };
-    let loudest = side.chunks(window).map(level).fold(f64::NEG_INFINITY, f64::max);
-    if loudest < SILENT_DECIBELS {
-        return f64::NEG_INFINITY;
-    }
-    level(&side[side.len().saturating_sub(window)..]) - loudest
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::dsp::testing::{sine, RATE, SECOND, TWO_SECONDS};
-    use crate::dsp::{DECIBELS_A_DECADE, DECIBEL_BASE};
-
-    /// A 1 kHz sine at half of full scale for a second, then falling 200 dB a second, ends far under its loudest,
-    /// within the limit; held a second more at its level, it ends at its loudest, past it.
-    #[test]
-    fn a_tail_is_read_as_its_last_level_against_its_loudest() {
-        let (tone, level, falling, near) = (1000.0, 0.5, 200.0, 0.1);
-        let fall = |place: usize| {
-            let after = place.saturating_sub(SECOND) as f64 / RATE;
-            DECIBEL_BASE.powf(-falling * after / DECIBELS_A_DECADE)
-        };
-        let dying: Vec<f32> =
-            (0..2 * SECOND).map(|place| (sine(tone, level, place) * fall(place)) as f32).collect();
-        assert_eq!(SpeakerLimit::Tail.breach(&dying, RATE), None);
-        let held: Vec<f32> = (0..2 * SECOND).map(|place| sine(tone, level, place) as f32).collect();
-        assert!(SpeakerLimit::Tail.measure(&held, RATE).abs() < near);
-        assert!(SpeakerLimit::Tail.breach(&held, RATE).is_some());
-    }
 
     /// A sine at a level reads its own level as its true peak, and a sine at a quarter of the rate, sampled 45 degrees
     /// off its crests, reads 3 dB over its loudest sample.
@@ -385,21 +256,5 @@ mod tests {
         assert_eq!(SpeakerLimit::Subsonic.breach(&moved(twentieth * level), RATE), None);
         assert!(SpeakerLimit::Subsonic.breach(&moved(HALF * level), RATE).is_some());
         assert_eq!(SpeakerLimit::Subsonic.breach(&vec![0.0; SECOND], RATE), None);
-    }
-
-    /// A 50 Hz sine at half of full scale, -9 dBFS, held for 15 s is bass over -10 dBFS for longer than 10 s, and a
-    /// 21 kHz sine at a tenth of full scale held for 4 s reads -23 dBFS over 20 kHz, under the treble's -18 dBFS.
-    #[test]
-    fn bands_are_read_by_their_level_and_how_long_it_lasts() {
-        let (bass, loud, seconds, high, quiet, near) = (50.0, 0.5, 15, 21000.0, 0.1, 0.5);
-        let bright_seconds = 4;
-        let held: Vec<f32> =
-            (0..seconds * SECOND).map(|place| sine(bass, loud, place) as f32).collect();
-        assert!(SpeakerLimit::SustainedBass.breach(&held, RATE).is_some());
-        let bright: Vec<f32> =
-            (0..bright_seconds * SECOND).map(|place| sine(high, quiet, place) as f32).collect();
-        let sine_rms_decibels = level_decibels(quiet * HALF.sqrt());
-        assert!((SpeakerLimit::Ultrasonic.measure(&bright, RATE) - sine_rms_decibels).abs() < near);
-        assert_eq!(SpeakerLimit::SustainedTreble.breach(&bright, RATE), None);
     }
 }

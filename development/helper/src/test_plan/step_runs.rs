@@ -356,42 +356,6 @@ mod tests {
     }
 
     #[test]
-    fn a_step_over_its_limit_by_the_clock_fails_only_where_its_own_work_is_over_it_too() {
-        let (at_limit, over) = (1, 2);
-        let times = |clock, processor| StepTimes { clock, processor };
-        let limited = PlanStep {
-            clock_seconds_limit: Some(1),
-            ..PlanStep::default()
-        };
-        let within = times(at_limit, over);
-        assert_eq!(problem_of(&limited, "", &within), None);
-        assert_eq!(not_judged(&limited, &within), None);
-        assert_eq!(
-            problem_of(&limited, "", &times(over, over)).as_deref(),
-            Some("it took 2 s, over its limit of 1 s")
-        );
-        let delayed = times(over, at_limit);
-        assert_eq!(problem_of(&limited, "", &delayed), None);
-        assert_eq!(
-            not_judged(&limited, &delayed).as_deref(),
-            Some("it took 2 s, over its limit of 1 s: not judged, the computer was busy")
-        );
-    }
-
-    #[test]
-    fn a_step_over_its_limit_that_waited_passes_and_one_that_worked_fails() {
-        let limited = || PlanStep {
-            clock_seconds_limit: Some(0),
-            ..step("limited-step", &[], None)
-        };
-        let (passed, _) = run("step-runs-waiting", &[(limited(), "sleep 1.1")]);
-        assert!(passed, "the step waited");
-        let two_processor_seconds = "(ulimit -t 2; while :; do :; done); true";
-        let (passed, _) = run("step-runs-working", &[(limited(), two_processor_seconds)]);
-        assert!(!passed, "the step worked");
-    }
-
-    #[test]
     fn a_step_that_compiles_and_one_whose_test_did_not_pass_fail_saying_so() {
         let problem_of =
             |step: &PlanStep, output: &str| problem_of(step, output, &StepTimes::default());

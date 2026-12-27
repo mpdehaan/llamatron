@@ -56,12 +56,13 @@ impl KeyswitchSlots {
 }
 
 /// The Keyswitch dialog open on a step of a pattern: its title, the line naming the instrument, its slots, the slots
-/// picked, the slot the cursor is on, and the pattern and step it writes to.
+/// picked as it opened and now, the slot the cursor is on, and the pattern and step it writes to.
 #[derive(Clone, Debug, PartialEq)]
 pub struct KeyswitchPicker {
     title: String,
     instrument_text: String,
     slots: KeyswitchSlots,
+    first: Vec<usize>,
     picked: Vec<usize>,
     cursor: usize,
     pattern: String,
@@ -87,13 +88,13 @@ impl KeyswitchPicker {
         None
     }
 
-    /// The dialog answered: YES gives back the slots picked as written to its step; NO leaves the step as it was.
+    /// The dialog answered: YES gives back the slots picked as written to its step; NO, and YES with the slots the
+    /// dialog opened with, leave the step as it was.
     pub fn answer(&self, answer: AnswerButton) -> Option<StepWrite> {
-        (answer == AnswerButton::Yes).then(|| StepWrite {
-            name: self.pattern.clone(),
-            step: self.step,
-            rows: StepRows::from_slots(self.picked.clone()),
-        })
+        let rows = StepRows::from_slots(self.picked.clone());
+        let is_written =
+            answer == AnswerButton::Yes && rows != StepRows::from_slots(self.first.clone());
+        is_written.then(|| StepWrite { name: self.pattern.clone(), step: self.step, rows })
     }
 
     pub fn title(&self) -> &str {
@@ -154,13 +155,14 @@ pub fn step_keyswitch_dialog(
         .setlist()
         .pattern(pattern)
         .and_then(|held| value(held, PatternRowWords::KEYSWITCH, step).and_then(Data::as_list));
-    let picked = written.map_or(Vec::new(), |slots| {
+    let picked: Vec<usize> = written.map_or(Vec::new(), |slots| {
         slots.iter().filter_map(|slot| slot.as_whole().map(|slot| slot as usize)).collect()
     });
     KeyswitchPicker {
         title: named(messages::MSG_KEYSWITCH_DIALOG_TITLE, &[(fill::STEP, (step + 1).into())]),
         instrument_text,
         slots: KeyswitchSlots::new(&keyswitches),
+        first: picked.clone(),
         picked,
         cursor: 0,
         pattern: pattern.to_string(),

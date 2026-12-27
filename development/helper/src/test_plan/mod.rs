@@ -19,6 +19,7 @@ use std::{env, fs, io};
 
 use llamatron_math::Rational;
 use llamatron_model::file::data::loading::load;
+use llamatron_synthesis::dsp::threads::{cores_to_use, BUILD_JOBS};
 
 use self::needed_tests::{asked_words, has_asked_for_every};
 use self::plan::{Plan, PlanStep, Stage};
@@ -26,7 +27,9 @@ use self::selection::{choose, helper_of, write_nextest_config, StepChoice};
 use self::step_runs::StepRuns;
 use crate::constants::shell_command::{GIT, HOME, SCRATCH};
 use crate::constants::subcommands::{CHECK_TEST_NAMES, RUN};
-use crate::constants::test_plan::{ASKED_TESTS, BY_HAND, DIFF, LAND, LINE_COUNTS, MAKE};
+use crate::constants::test_plan::{
+    ASKED_TESTS, BY_HAND, DIFF, LAND, LINE_COUNTS, MAKE, TEST_THREADS,
+};
 use crate::constants::worktrees::{ADD, MAIN_BRANCH};
 use crate::program_output::{git, output_of};
 use crate::shell_command::repository;
@@ -107,13 +110,24 @@ pub(crate) fn check_test_names(_: &[String]) -> ExitCode {
 }
 
 /// Do something with the plan of the repository this program was built in, by its top folder, Rust's own tools first
-/// among the programs it starts; the exit code of what was done.
+/// among the programs it starts, each of which is told how many cores to use; the exit code of what was done.
 fn with_plan(work: impl FnOnce(&Path, &Plan) -> Result<ExitCode, String>) -> ExitCode {
     let own_path = env::var(PATH).unwrap_or_default();
     let home = env::var(HOME).unwrap_or_default();
     env::set_var(PATH, format!("{home}/.cargo/bin:{own_path}"));
+    set_cores_to_use();
     let top = repository();
     exit_code(Plan::from_repository(&top).and_then(|plan| work(&top, &plan)))
+}
+
+/// Set the variables that say how many jobs cargo builds with and how many tests run side by side, each where a person
+/// has not set it, for every program that this one starts.
+fn set_cores_to_use() {
+    for variable in [BUILD_JOBS, TEST_THREADS] {
+        if env::var_os(variable).is_none() {
+            env::set_var(variable, cores_to_use().to_string());
+        }
+    }
 }
 
 fn no_such_stage(plan: &Plan) -> String {

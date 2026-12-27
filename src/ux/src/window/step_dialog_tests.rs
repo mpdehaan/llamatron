@@ -1,314 +1,137 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The dialogs of a pattern's step, as a person opens and answers them on the wizard's song: H on the Roll opens the
-//! Chord dialog on the note under the cursor, the step following each change and heard with Audition notes on, OK
-//! keeping the chord as one undo step and
-//! ESC putting it back; a click flips a tension and opens a Borrow scale row's fly-out, which ESC closes alone, and one
-//! click on a fly-out's row borrows it; K opens the Keyswitch dialog, a click flipping a slot; a double click flips a
-//! tension once; and the Chord dialog keeps its size as its values change.
+//! The dialogs drawn as text, the Chord dialog, the Keyswitch dialog and the Keyswitch Map: the key that opens each, what
+//! a click on what each draws does, and what the view decides of how each looks.
 
-use llamatron_core::data::Data;
-use llamatron_drawing::chord_dialog::FLYOUT_TITLE_LINES;
-use llamatron_model::commands::action::DialogAnswer;
 use llamatron_model::commands::command::Command;
-use llamatron_model::file::constants::file_format::{PatternRowWords, CHORD_SYMBOLS};
-use llamatron_model::objects::pattern::notes::value;
-use llamatron_playback::realtime::preview::PreviewSource;
-use llamatron_playback::realtime::test_clock::TestClock;
-use llamatron_session::commands::host::CommandHost as _;
-use llamatron_session::history::HistoryDirection;
+use llamatron_model::file::constants::file_format::{ChordSymbol, PatternRowWords, Tension};
+use llamatron_music_theory::constants::scales::ScaleTypeWords;
 use llamatron_session::input::key::Key;
-use llamatron_strings::text::marks::{MSG_FIELD_TOGGLE_OFF, MSG_TOGGLE_ON};
-
-use super::pattern_edits_tests::press;
-use super::roll_keys_tests::{is_heard, on_roll, on_roll_auditioning, AUDITION_OFF, AUDITION_ON};
-use super::tests::{choose, settle, WAIT_STEP, WAIT_STEPS};
-use super::*;
-use crate::description::page::UiPageDescription;
-use crate::looks::bespoke::pattern::shown_pattern;
-use crate::window::input::{
-    UiClickCount, UiGridCell, UiPointerButton, UiPointerPress, UiUserInput,
+use llamatron_session::keyswitch_map::MapColumn::Note;
+use llamatron_session::keyswitch_map::MapPlace::Cell;
+use llamatron_session::testing::constants::{G_NOTE, LEGATO, MUTE};
+use llamatron_session::testing::reads::Read::{
+    DialogOpen, FlyoutOpen, Keyswitches, MapCursor, PickedNote, Slot, Step, TypedName, UndoSteps,
+    Unsaved,
 };
+use llamatron_session::testing::starts::CaseStart::{
+    self, ChordDialog, KeyswitchDialog, KeyswitchMap,
+};
+use llamatron_strings::text::labels::MSG_MAJOR_CHORD_SAID;
 
-/// The web engine's names of the keys the tests press.
-const DOWN_KEY: Key = Key::Down;
-const ENTER_KEY: Key = Key::Enter;
-const ESCAPE_KEY: Key = Key::Escape;
-/// The key that listens to the pattern.
-const LISTEN_KEY: Key = Key::Character('l');
-/// The key that opens the Keyswitch dialog.
-const KEYSWITCH_KEY: Key = Key::Character('k');
-/// Where the Quality list draws its second row, the first chord symbol's, on a step with none.
-const SECOND_QUALITY: UiGridCell = UiGridCell::new(2, 2);
+use crate::description::subwindow::UiSubwindowDescription;
+use crate::testing::constants::LONGEST_KEYSWITCH_NAME;
+use crate::testing::UiDescriptionReader;
+use crate::window::input::UiClickCount::{Double, Single};
+use crate::window::tests::cases::UiAct::{self, Click, Press, Type};
+use crate::window::tests::cases::{reader_after, run_in_window, UiCase};
+use crate::window::tests::choose;
 
-/// The keys this file presses, each by what it does here.
-const CHORD_KEY: Key = Key::Character('h');
-/// The text the fly-out's title begins with.
-const FLYOUT_TITLE: &str = "Scale: ";
-/// What a Borrow scale row whose fly-out is closed begins with.
-const CLOSED_CATEGORY: &str = "[ ";
+const CHORD: &str = PatternRowWords::CHORD;
+const TENSION: &str = PatternRowWords::TENSION;
+const SCALE: &str = PatternRowWords::CHORD_SCALE;
+const FLAT_NINTH: &str = Tension::FLAT_NINTH;
+const H: UiAct = Press(Key::Character('h'));
+const K: UiAct = Press(Key::Character('k'));
+const RENAME: UiAct = Press(Key::Character('n'));
+const DOWN: UiAct = Press(Key::Down);
+const RIGHT: UiAct = Press(Key::Right);
+const ENTER: UiAct = Press(Key::Enter);
+const LONGEST_NAME: UiAct = Type(LONGEST_KEYSWITCH_NAME);
+const COMMON_SCALES: UiAct = Click("[ Common", 0, Single);
+/// What a person does in a dialog that could change its size, the key that opens it first.
+const SIZE_CASES: &[(CaseStart, &[UiAct])] = &[
+    (ChordDialog, &[H, DOWN]),
+    (KeyswitchMap, &[K, ENTER]),
+    (KeyswitchMap, &[K, RENAME]),
+    (KeyswitchMap, &[K, RENAME, LONGEST_NAME, ENTER]),
+    (KeyswitchMap, &[K, RENAME, LONGEST_NAME, ENTER, RIGHT, ENTER]),
+];
 
-/// The open dialog's drawing's target and lines.
-fn dialog_drawing(window: &mut UiWindow) -> Option<(UiTargetId, Vec<String>)> {
-    let _ = window.description();
-    let UiSubwindowDescription::Open { look, .. } = &window.subwindow() else { return None };
-    let UiPageDescription::Details(details) = look.as_ref() else { return None };
-    let grid = details.grid.as_ref()?;
-    Some((grid.target?, grid.drawing.lines.clone()))
-}
+/// One case of what the keys choose in each dialog, the session's tests having the rest, and one of a click on each kind
+/// of thing it draws. The Keyswitch Map draws two "(none)" a slot, for its name and for its note.
+const CASES: &[UiCase] = &[
+    (ChordDialog, &[H, DOWN, ENTER], &[Step(CHORD, ChordSymbol::MAJOR), DialogOpen(false)]),
+    (
+        ChordDialog,
+        &[H, Click(MSG_MAJOR_CHORD_SAID, 0, Single)],
+        &[Step(CHORD, ChordSymbol::MAJOR), DialogOpen(true)],
+    ),
+    (ChordDialog, &[H, DOWN, Click(FLAT_NINTH, 0, Single)], &[Step(TENSION, FLAT_NINTH)]),
+    (ChordDialog, &[H, DOWN, Click(FLAT_NINTH, 0, Double)], &[Step(TENSION, FLAT_NINTH)]),
+    (ChordDialog, &[H, COMMON_SCALES], &[FlyoutOpen(true)]),
+    (
+        ChordDialog,
+        &[H, COMMON_SCALES, Click("Dorian", 0, Single)],
+        &[FlyoutOpen(false), Step(SCALE, ScaleTypeWords::DORIAN)],
+    ),
+    (KeyswitchDialog, &[K, Press(Key::Space), ENTER], &[Keyswitches(&[0])]),
+    (KeyswitchDialog, &[K, Click("□", 1, Single), ENTER], &[Keyswitches(&[1])]),
+    (ChordDialog, &[H, ENTER], &[DialogOpen(false), UndoSteps(0), Unsaved(false)]),
+    (KeyswitchDialog, &[K, ENTER], &[DialogOpen(false), UndoSteps(0), Unsaved(false)]),
+    (
+        KeyswitchMap,
+        &[K, RENAME, Type(LEGATO), ENTER, Click("(none)", 18, Single), DOWN, ENTER],
+        &[Slot(0, LEGATO), DialogOpen(false), UndoSteps(1)],
+    ),
+    (KeyswitchMap, &[K, Click("(none)", 7, Single)], &[MapCursor(Cell(3, Note))]),
+    (KeyswitchMap, &[K, Click("(none)", 5, Double)], &[PickedNote(Some(0))]),
+    (KeyswitchMap, &[K, Click("(none)", 4, Double), Type(MUTE)], &[TypedName(MUTE)]),
+];
 
-/// The line and column of the first character of a text in the open dialog's drawing, from a column on.
-fn found_in_dialog(window: &mut UiWindow, text: &str, from: usize) -> UiGridCell {
-    let (_, lines) = dialog_drawing(window).expect("a dialog");
-    let found = (0..).zip(&lines).find_map(|(line, drawn)| {
-        let tail: String = drawn.chars().skip(from).collect();
-        let column = tail.find(text).map(|at| from + tail[..at].chars().count())?;
-        Some(UiGridCell::new(line, u32::try_from(column).ok()?))
-    });
-    found.unwrap_or_else(|| panic!("the dialog draws {text:?}: {lines:#?}"))
-}
-
-/// A click on a character of the open dialog's drawing.
-fn click_in_dialog(window: &mut UiWindow, cell: UiGridCell) {
-    press_in_dialog(window, cell, UiClickCount::Single);
-}
-
-/// A double click on a character of the open dialog's drawing, as a person makes it: a click, then a second one.
-fn double_click_in_dialog(window: &mut UiWindow, cell: UiGridCell) {
-    press_in_dialog(window, cell, UiClickCount::Single);
-    press_in_dialog(window, cell, UiClickCount::Double);
-}
-
-/// A press of the main button, once or twice, on a character of the open dialog's drawing.
-fn press_in_dialog(window: &mut UiWindow, cell: UiGridCell, clicks: UiClickCount) {
-    let (target, _) = dialog_drawing(window).expect("a dialog");
-    let button = UiPointerButton::Main;
-    window.perform(UiUserInput::Pointer(UiPointerPress {
-        target,
-        button,
-        clicks,
-        cell: Some(cell),
-    }));
-}
-
-/// The name of the pattern shown and the step of the note under the Roll's cursor.
-fn roll_note(window: &UiWindow) -> (String, usize) {
-    let document = &window.session.document;
-    let shown =
-        shown_pattern(document, window.session.navigation.trail().top()).expect("a pattern's page");
-    let step = shown.page(document).note_place().covering.expect("a note under the cursor");
-    (shown.name, step)
-}
-
-/// What a step's row holds.
-fn row_at(window: &UiWindow, name: &str, row: &str, step: usize) -> Option<Data> {
-    let pattern = window.session.document.setlist().pattern(name)?;
-    value(pattern, row, step).cloned()
-}
-
-/// The chord symbol a step holds.
-fn chord_at(window: &UiWindow, name: &str, step: usize) -> Option<Data> {
-    row_at(window, name, PatternRowWords::CHORD, step)
+#[test]
+fn a_dialog_drawn_as_text_takes_its_keys_and_the_clicks_on_what_it_draws() {
+    run_in_window(CASES);
 }
 
 #[test]
-fn h_opens_the_chord_dialog_the_step_follows_each_change_and_esc_puts_it_back() {
-    let mut window = on_roll();
-    press(&mut window, &[CHORD_KEY]);
-    let (name, step) = roll_note(&window);
-    assert!(dialog_drawing(&mut window).is_some(), "H opens the Chord dialog");
-    let before = chord_at(&window, &name, step);
-    press(&mut window, &[DOWN_KEY]);
-    assert_eq!(
-        chord_at(&window, &name, step),
-        Some(Data::text(CHORD_SYMBOLS[0])),
-        "the step follows"
-    );
-    press(&mut window, &[DOWN_KEY]);
-    assert_eq!(chord_at(&window, &name, step), Some(Data::text(CHORD_SYMBOLS[1])));
-    press(&mut window, &[ESCAPE_KEY]);
-    assert!(dialog_drawing(&mut window).is_none(), "ESC closes the dialog");
-    assert_eq!(chord_at(&window, &name, step), before, "ESC puts the step's chord back");
-}
-
-/// A chord chosen in the Chord dialog writes the step's chord, which is heard once while Audition notes is on and
-/// written silently while it is off (3484 A).
-#[test]
-fn a_chord_chosen_in_the_chord_dialog_is_heard_once_only_with_audition_notes_on() {
-    let is_chosen_heard = |auditions: bool| {
-        let mut window = on_roll_auditioning(auditions);
-        press(&mut window, &[CHORD_KEY]);
-        assert_eq!(is_heard(&mut window), auditions, "the note H put");
-        let (name, step) = roll_note(&window);
-        press(&mut window, &[DOWN_KEY]);
-        assert_eq!(chord_at(&window, &name, step), Some(Data::text(CHORD_SYMBOLS[0])), "chosen");
-        is_heard(&mut window)
-    };
-    assert!(is_chosen_heard(AUDITION_ON), "heard with Audition notes on");
-    assert!(!is_chosen_heard(AUDITION_OFF), "silent with Audition notes off");
+fn a_click_on_a_key_of_the_note_picker_takes_its_note() {
+    let lines = reader_after(KeyswitchMap, &[K, ENTER, Click(" G ", 0, Single)]).dialog_lines();
+    assert!(lines[1].contains(G_NOTE), "{lines:#?}");
 }
 
 #[test]
-fn ok_keeps_the_chord_chosen_as_one_undo_step() {
-    let mut window = on_roll();
-    press(&mut window, &[CHORD_KEY]);
-    let (name, step) = roll_note(&window);
-    let before = window.session.document.setlist().clone();
-    press(&mut window, &[DOWN_KEY, DOWN_KEY]);
-    window.answer_dialog(DialogAnswer::Yes);
-    assert!(dialog_drawing(&mut window).is_none(), "OK closes the dialog");
-    assert_eq!(chord_at(&window, &name, step), Some(Data::text(CHORD_SYMBOLS[1])), "OK keeps it");
-    window.session.step_history(HistoryDirection::Undo);
-    assert_eq!(
-        *window.session.document.setlist(),
-        before,
-        "the dialog's changes are one undo step"
-    );
-    press(&mut window, &[CHORD_KEY, DOWN_KEY, ENTER_KEY]);
-    assert_eq!(chord_at(&window, &name, step), Some(Data::text(CHORD_SYMBOLS[0])), "ENTER chooses");
+fn the_keyswitch_map_button_opens_the_map_titled_by_its_instrument() {
+    let mut reader = reader_after(KeyswitchMap, &[]);
+    reader.send(choose(Command::KeyswitchMap));
+    assert_eq!(reader.subwindow_title(), Some("Keyswitch Map: main1"));
+}
+
+/// The lines of the dialog open, and the characters of its widest.
+fn size(reader: &UiDescriptionReader) -> (usize, Option<usize>) {
+    let lines = reader.dialog_lines();
+    (lines.len(), lines.iter().map(|line| line.chars().count()).max())
 }
 
 #[test]
-fn a_click_flips_a_tension_and_opens_a_borrow_scale_rows_flyout_which_esc_closes_alone() {
-    let mut window = on_roll();
-    press(&mut window, &[CHORD_KEY]);
-    let (name, step) = roll_note(&window);
-    click_in_dialog(&mut window, SECOND_QUALITY);
-    assert_eq!(
-        chord_at(&window, &name, step),
-        Some(Data::text(CHORD_SYMBOLS[0])),
-        "a click picks a quality"
-    );
-    let tension = found_in_dialog(&mut window, MSG_FIELD_TOGGLE_OFF, 0);
-    click_in_dialog(&mut window, tension);
-    let (_, lines) = dialog_drawing(&mut window).expect("the dialog stays open");
-    let line = &lines[tension.line as usize];
-    let flipped: String = line.chars().skip(tension.column as usize).take(1).collect();
-    assert_eq!(flipped, MSG_TOGGLE_ON, "a click on a tension flips it: {line:?}");
-    assert!(row_at(&window, &name, PatternRowWords::TENSION, step).is_some(), "the step follows");
-    let borrowed = found_in_dialog(&mut window, CLOSED_CATEGORY, 0);
-    click_in_dialog(&mut window, borrowed);
-    let (_, lines) = dialog_drawing(&mut window).expect("the dialog stays open");
-    assert!(
-        lines.iter().any(|line| line.contains(FLYOUT_TITLE)),
-        "a click opens the fly-out: {lines:#?}"
-    );
-    press(&mut window, &[ESCAPE_KEY]);
-    let (_, lines) = dialog_drawing(&mut window).expect("ESC closes the fly-out alone");
-    assert!(!lines.iter().any(|line| line.contains(FLYOUT_TITLE)), "the fly-out is closed");
-    press(&mut window, &[ESCAPE_KEY]);
-    assert!(dialog_drawing(&mut window).is_none());
-    assert_eq!(chord_at(&window, &name, step), None, "ESC puts the step back");
-}
-
-#[test]
-fn k_opens_the_keyswitch_dialog_a_click_flips_a_slot_and_ok_writes_it() {
-    let mut window = on_roll();
-    press(&mut window, &[KEYSWITCH_KEY]);
-    let (name, step) = roll_note(&window);
-    let slot = found_in_dialog(&mut window, MSG_FIELD_TOGGLE_OFF, 0);
-    click_in_dialog(&mut window, slot);
-    let (_, lines) = dialog_drawing(&mut window).expect("the dialog stays open");
-    assert!(lines[slot.line as usize].contains(MSG_TOGGLE_ON), "a click flips the slot");
-    press(&mut window, &[ESCAPE_KEY]);
-    assert_eq!(
-        row_at(&window, &name, PatternRowWords::KEYSWITCH, step),
-        None,
-        "ESC writes nothing"
-    );
-    press(&mut window, &[KEYSWITCH_KEY]);
-    click_in_dialog(&mut window, slot);
-    window.answer_dialog(DialogAnswer::Yes);
-    let written = row_at(&window, &name, PatternRowWords::KEYSWITCH, step);
-    assert_eq!(written, Some(Data::List(vec![Data::Whole(0)])), "OK writes the slot picked");
-}
-
-/// The row of the fly-out under its title, counted from its first scale type, that the test clicks.
-const FLYOUT_ROW_CLICKED: usize = 1;
-
-/// One click on a row of a Borrow scale row's fly-out borrows that row's scale type and closes the fly-out (2554).
-#[test]
-fn one_click_on_a_flyout_row_borrows_its_scale_type() {
-    let mut window = on_roll();
-    press(&mut window, &[CHORD_KEY]);
-    let (name, step) = roll_note(&window);
-    let borrowed = found_in_dialog(&mut window, CLOSED_CATEGORY, 0);
-    click_in_dialog(&mut window, borrowed);
-    let title = found_in_dialog(&mut window, FLYOUT_TITLE, 0);
-    let below = u32::try_from(FLYOUT_TITLE_LINES + FLYOUT_ROW_CLICKED).expect("a few lines");
-    let line = title.line + below;
-    click_in_dialog(&mut window, UiGridCell { line, ..title });
-    let (_, lines) = dialog_drawing(&mut window).expect("the dialog stays open");
-    assert!(!lines.iter().any(|line| line.contains(FLYOUT_TITLE)), "the fly-out closes");
-    let scale = row_at(&window, &name, PatternRowWords::CHORD_SCALE, step);
-    assert!(scale.is_some(), "the step borrows the scale type clicked");
-}
-
-/// The Chord dialog keeps its size as its values change: on a step with no chord, its drawing has as many lines, as
-/// wide, as once a quality is chosen and the keyboard shows the chord (2566).
-#[test]
-fn the_chord_dialog_keeps_its_size_as_its_values_change() {
-    let mut window = on_roll();
-    press(&mut window, &[CHORD_KEY]);
-    let size = |window: &mut UiWindow| {
-        let (_, lines) = dialog_drawing(window).expect("the dialog is open");
-        let widest = lines.iter().map(|line| line.chars().count()).max();
-        (lines.len(), widest)
-    };
-    let (name, step) = roll_note(&window);
-    assert_eq!(chord_at(&window, &name, step), None, "the step starts with no chord");
-    let before = size(&mut window);
-    click_in_dialog(&mut window, SECOND_QUALITY);
-    assert!(chord_at(&window, &name, step).is_some(), "a quality is chosen");
-    assert_eq!(size(&mut window), before, "the dialog keeps its size");
-}
-
-/// A double click on a tension of the Chord dialog flips it once, as one click does (2554).
-#[test]
-fn a_double_click_on_a_tension_flips_it_once() {
-    let mut window = on_roll();
-    press(&mut window, &[CHORD_KEY]);
-    click_in_dialog(&mut window, SECOND_QUALITY);
-    let tension = found_in_dialog(&mut window, MSG_FIELD_TOGGLE_OFF, 0);
-    double_click_in_dialog(&mut window, tension);
-    let (_, lines) = dialog_drawing(&mut window).expect("the dialog stays open");
-    let line = &lines[tension.line as usize];
-    let flipped: String = line.chars().skip(tension.column as usize).take(1).collect();
-    assert_eq!(flipped, MSG_TOGGLE_ON, "a double click flips the tension once: {line:?}");
-}
-
-/// While the pattern is listened to, opening the Chord dialog, changing the chord and OK leave the listening playing,
-/// and the listening takes the chord chosen once it has settled (2937).
-#[test]
-fn a_chord_chosen_while_listening_leaves_the_listening_playing() {
-    let mut window = on_roll();
-    let clock = TestClock::default();
-    window.session.playback.use_test_clock(&clock);
-    let (name, _) = {
-        press(&mut window, &[CHORD_KEY]);
-        press(&mut window, &[ESCAPE_KEY]);
-        roll_note(&window)
-    };
-    press(&mut window, &[LISTEN_KEY]);
-    let listening = |window: &UiWindow| {
-        matches!(
-            window.session.playback.preview().playing(),
-            Some(PreviewSource::Pattern(heard)) if heard.pattern == name
-        )
-    };
-    assert!(listening(&window), "L listens to the pattern");
-    press(&mut window, &[CHORD_KEY]);
-    assert!(listening(&window), "opening the Chord dialog leaves the listening playing");
-    press(&mut window, &[DOWN_KEY, DOWN_KEY]);
-    assert!(listening(&window), "changing the chord leaves the listening playing");
-    press(&mut window, &[ENTER_KEY]);
-    assert!(dialog_drawing(&mut window).is_none(), "ENTER chooses the chord");
-    settle(&mut window);
-    for _ in 0..WAIT_STEPS {
-        clock.advance(WAIT_STEP);
-        window.tick();
+fn a_dialog_stays_the_size_it_opened_at_whatever_is_chosen_typed_or_picked_in_it() {
+    for (start, acts) in SIZE_CASES {
+        let opened = size(&reader_after(*start, &acts[..1]));
+        assert_eq!(size(&reader_after(*start, acts)), opened, "{acts:?}");
     }
-    assert!(listening(&window), "the listening goes on with the chord chosen");
-    window.perform(choose(Command::Stop));
+}
+
+#[test]
+fn the_keyswitch_map_shows_an_empty_slot_as_none_and_the_keys_its_note_picker_takes() {
+    let lines = reader_after(KeyswitchMap, &[K]).dialog_lines();
+    let first_slot: Vec<&str> = lines[1].split_whitespace().collect();
+    assert_eq!(first_slot, ["0", "(none)", "(none)", "▾"]);
+    let picker = reader_after(KeyswitchMap, &[K, ENTER]).dialog_lines().join("\n");
+    for key in ["ESC  close", "←→  note", "↑↓  octave", "ENTER  choose"] {
+        assert!(picker.contains(key), "{key} in {picker}");
+    }
+}
+
+#[test]
+fn a_slots_name_is_typed_on_the_maps_last_line_which_is_blank() {
+    let reader = reader_after(KeyswitchMap, &[K, RENAME]);
+    let is_box_on_last_line = match reader.subwindow() {
+        Some(UiSubwindowDescription::Open { text_box: Some(text_box), .. }) => {
+            text_box.is_on_last_line
+        }
+        _ => false,
+    };
+    assert!(is_box_on_last_line);
+    assert_eq!(reader.dialog_lines().last().map(|line| line.trim()), Some(""));
 }

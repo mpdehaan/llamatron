@@ -932,17 +932,12 @@ impl Song {
 }
 
 impl Song {
-    /// Whether the song plays in real time: whether any of its tracks plays through an instrument that can sound, one
-    /// through FluidSynth or an outside MIDI device, or a built-in synth, whether or not the track has clips.
+    /// Whether the song plays in real time: whether any of its tracks plays through an instrument that can make
+    /// sound, whether or not the track has clips.
     pub fn plays_in_real_time(&self) -> bool {
-        self.tracks.iter().any(|track| {
-            self.instrument_of(track).is_some_and(|instrument| {
-                matches!(
-                    instrument.get(&SOUND_ENGINE),
-                    SoundEngine::Synth | SoundEngine::Fluidsynth
-                ) || instrument.plays_midi_device()
-            })
-        })
+        let can_make_sound =
+            |track| self.instrument_of(track).is_some_and(Instrument::can_make_sound);
+        self.tracks.iter().any(can_make_sound)
     }
 
     /// What a step with no velocity typed plays at on one of its tracks: the track's own Default velocity, else the

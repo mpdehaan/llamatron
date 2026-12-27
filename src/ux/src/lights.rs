@@ -221,7 +221,7 @@ impl<'s> UiPlayingNow<'s> {
         let transport = session.playback.transport();
         UiPlayingNow {
             session,
-            starting: transport.queued_to_start(),
+            starting: session.playback.queued_to_start(session.playing_document()),
             stopping: transport.queued_to_stop(),
             looping: transport.looping_clips(),
             scenes: transport.playing_scenes(),

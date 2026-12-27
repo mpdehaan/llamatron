@@ -1,0 +1,167 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! What the hook answers to a command, in one table: a row for each command it refuses, in its plain form, with the
+//! refusal, and a row for each allowed command nearest to one of those.
+
+use self::TypedIn::{ClosedLane, OpenLane, StoppedRebase, TopFolder};
+use super::testing::{run_git, test_repository};
+use super::*;
+use crate::constants::shell_command::PYTHON3;
+use crate::text::{
+    MSG_FOLDER_OUTSIDE_LANE, MSG_GIT_ADD, MSG_GIT_RESET, MSG_GIT_RM, MSG_LANE_NOT_OPEN, MSG_PGREP,
+    MSG_PYTHON_INLINE, MSG_WORKTREE_OUTSIDE,
+};
+use crate::work_lanes::testing::{test_lanes, LANES};
+
+/// Where a command is typed: the repository's top folder, the worktree of the open lane or of one that is not open, or
+/// a repository whose rebase is stopped at a conflict.
+#[derive(Clone, Copy)]
+enum TypedIn {
+    TopFolder,
+    OpenLane,
+    ClosedLane,
+    StoppedRebase,
+}
+
+/// A refusal's text, and what fills its place, where it has one.
+type Refusal = (&'static str, Option<(&'static str, &'static str)>);
+
+/// Each command, where it is typed, and the refusal it gets, or none where it passes.
+const ANSWERS: [(&str, TypedIn, Option<Refusal>); 28] = [
+    ("git add src/lib.rs", TopFolder, Some((MSG_GIT_ADD, None))),
+    ("git add src/lib.rs", StoppedRebase, None),
+    ("git rm src/lib.rs", TopFolder, Some((MSG_GIT_RM, None))),
+    ("git reset --hard", TopFolder, Some((MSG_GIT_RESET, None))),
+    ("git log --grep add", TopFolder, None),
+    (
+        "git commit -m text -- src/lib.rs",
+        TopFolder,
+        Some((MSG_COMMIT_FORM, None)),
+    ),
+    (
+        "git commit -F - -- CLAUDE.md <<'M'\nText.\nM",
+        TopFolder,
+        None,
+    ),
+    (
+        "development/scripts/commit.sh src/lib.rs < scratch/message.txt",
+        TopFolder,
+        Some((MSG_COMMIT_FORM, None)),
+    ),
+    (
+        "development/scripts/commit.sh src/lib.rs <<'M'\nText.\nM",
+        TopFolder,
+        None,
+    ),
+    (
+        "git worktree add ../elsewhere",
+        TopFolder,
+        Some((MSG_WORKTREE_OUTSIDE, Some((fill::PATH, "../elsewhere")))),
+    ),
+    (
+        "git worktree move scratch/worktrees/lane ../elsewhere",
+        TopFolder,
+        Some((MSG_WORKTREE_OUTSIDE, Some((fill::PATH, "../elsewhere")))),
+    ),
+    ("git worktree add scratch/worktrees/lane", TopFolder, None),
+    (
+        "sh build.sh; git status",
+        TopFolder,
+        Some((MSG_FOLLOWED, Some((fill::NAME, "sh build.sh")))),
+    ),
+    ("sh build.sh > scratch/build.log 2>&1", TopFolder, None),
+    (
+        "make -f Makefile.dev check | tail -5",
+        TopFolder,
+        Some((
+            MSG_FOLLOWED,
+            Some((fill::NAME, "make -f Makefile.dev check")),
+        )),
+    ),
+    (
+        "cargo build",
+        ClosedLane,
+        Some((MSG_LANE_NOT_OPEN, Some((fill::NAME, LANES[1])))),
+    ),
+    ("cd ..", OpenLane, Some((MSG_FOLDER_OUTSIDE_LANE, None))),
+    ("pgrep nextest", TopFolder, Some((MSG_PGREP, None))),
+    (
+        "python3 -c \"print(1)\"",
+        TopFolder,
+        Some((MSG_PYTHON_INLINE, None)),
+    ),
+    (
+        "perl -e \"unlink('README.md')\"",
+        TopFolder,
+        Some((MSG_INLINE_WRITES, None)),
+    ),
+    (
+        "python3 src/rename.py",
+        TopFolder,
+        Some((MSG_UNSAVED_SCRIPT, Some((fill::NAME, PYTHON3)))),
+    ),
+    ("python3 scratch/scripts/rename.py", TopFolder, None),
+    (
+        "echo text > scratch/notes.txt",
+        TopFolder,
+        Some((MSG_PRINTED_INTO, Some((fill::FILE, "scratch/notes.txt")))),
+    ),
+    (
+        "cat <<'EOF' > scratch/notes.txt\ntext\nEOF",
+        TopFolder,
+        Some((MSG_PRINTED_INTO, Some((fill::FILE, "scratch/notes.txt")))),
+    ),
+    (
+        "ls > src/written.rs",
+        TopFolder,
+        Some((MSG_WRITES_INTO, Some((fill::FILE, "src/written.rs")))),
+    ),
+    (
+        "ls | tee src/written.rs",
+        TopFolder,
+        Some((MSG_WRITES_INTO, Some((fill::FILE, "src/written.rs")))),
+    ),
+    ("ls > scratch/found.txt", TopFolder, None),
+    (
+        "sed -i '' 's/old/new/' README.md",
+        TopFolder,
+        Some((MSG_EDITS_IN_PLACE, None)),
+    ),
+];
+
+/// A repository made for the test whose git folder contains what a rebase stopped at a conflict leaves there.
+fn rebasing_repository() -> PathBuf {
+    let folder = test_repository("shell-command-rebasing");
+    let stopped = run_git(&folder, &[&GIT_PATH[..], &REBASE_FOLDERS[..1]].concat());
+    std::fs::create_dir_all(resolved(&stopped, &folder)).expect("the rebase's folder is made");
+    folder
+}
+
+#[test]
+fn each_forbidden_command_is_refused_with_its_reason_and_the_allowed_ones_nearest_to_it_pass() {
+    let [open, closed] = LANES;
+    let lanes = test_lanes("shell-command-lanes");
+    lanes.open(open).expect("the lane opens");
+    let rebasing = rebasing_repository();
+    for (command, typed_in, refused) in ANSWERS {
+        let (folder, lanes) = match typed_in {
+            TopFolder => (repository(), &WorkLanes::new(repository())),
+            OpenLane => (lanes.worktree(open), &lanes),
+            ClosedLane => (lanes.worktree(closed), &lanes),
+            StoppedRebase => (rebasing.clone(), &lanes),
+        };
+        let answers = [
+            refusal(command, &folder),
+            closed_lane(command, &folder, lanes),
+            left_open_lane(command, &folder, lanes),
+            misplaced_worktree(command, &folder, lanes),
+        ];
+        let expected = refused.map(|(text, filled)| {
+            let filled = filled.map(|(place, word)| (place, word.into()));
+            named(text, filled.as_slice())
+        });
+        let answers: Vec<String> = answers.into_iter().flatten().collect();
+        assert_eq!(answers, Vec::from_iter(expected), "{command}");
+    }
+}

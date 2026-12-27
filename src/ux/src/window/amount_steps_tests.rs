@@ -1,9 +1,12 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! `[` and `]` on the amount of a step in every drawing that has amounts, as a person undoes them: each time a step's
-//! amount was changed is one undo step.
+//! `[` and `]` on the amount of a step in every drawing that has amounts, and on the length of a note of the piano roll,
+//! as a person undoes them: each time an amount or a length was changed is one undo step.
 
+use llamatron_core::data::Data;
+use llamatron_drawing::drawn::Drawing;
+use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_session::input::key::Key;
 
 use crate::testing::constants::{INSERT_STEP_KEY, UNDO_KEY};
@@ -15,6 +18,7 @@ use crate::window::groove_editor_tests::on_new_groove;
 use crate::window::kit_keys_tests::on_kit;
 use crate::window::offsets_editor_tests::on_offsets;
 use crate::window::pattern_keys_tests::on_grid;
+use crate::window::roll_keys_tests::on_roll_of;
 
 /// The drawings with amounts, each by what a person calls it, with a reader whose cursor is on the first of two steps.
 const DRAWINGS: &[(&str, UiReaderOpening)] = &[
@@ -27,9 +31,14 @@ const DRAWINGS: &[(&str, UiReaderOpening)] = &[
     ("a kit's hits", on_two_hits),
     ("a kit's Velocity lane", || after_keys(on_two_hits(), &[Key::PageDown])),
 ];
-/// The key that steps an amount up, and how many presses of it a run of them is.
+/// The keys that step an amount up and down, and how many presses of one a run of them is.
 const STEP_UP: Key = Key::Character(']');
+const STEP_DOWN: Key = Key::Character('[');
 const PRESSES: usize = 5;
+/// The key that makes a note of the piano roll grab its pitch.
+const GRAB_KEY: Key = Key::Character('g');
+/// The degree of the notes on the piano roll.
+const DEGREE: i64 = 1;
 
 /// An editor with a step put in before the only one it has.
 fn with_a_second_step(reader: UiDescriptionReader) -> UiDescriptionReader {
@@ -42,15 +51,21 @@ fn on_two_hits() -> UiDescriptionReader {
     after_keys(reader, &[Key::Space, Key::Right, Key::Space, Key::Left])
 }
 
+/// A piano roll with the cursor on a note one step long, which another note on its row leaves room for the presses.
+fn on_two_notes() -> UiDescriptionReader {
+    let note = |step| (step, PatternRowWords::DEGREE, Data::whole(DEGREE));
+    UiDescriptionReader::of(on_roll_of(&[note(0), note(PRESSES + 1)]))
+}
+
 /// A page after some keys pressed on it.
 fn after_keys(mut reader: UiDescriptionReader, keys: &[Key]) -> UiDescriptionReader {
     press_all(&mut reader, keys);
     reader
 }
 
-/// The text of the page's drawings.
-fn drawn_text(reader: &UiDescriptionReader) -> Vec<String> {
-    reader.drawings().iter().flat_map(|drawing| drawing.lines.clone()).collect()
+/// The page's drawings as a person sees them now.
+fn drawn(reader: &UiDescriptionReader) -> Vec<Drawing> {
+    reader.drawings().into_iter().cloned().collect()
 }
 
 fn press_all(reader: &mut UiDescriptionReader, keys: &[Key]) {
@@ -72,19 +87,40 @@ fn ctrl_z_takes_back_each_time_a_steps_amount_was_changed_as_one_step() {
     ];
     for (drawing, open) in DRAWINGS {
         for (case, steps) in cases {
-            let mut reader = open();
-            reader.read();
-            let mut shown = vec![drawn_text(&reader)];
-            for keys in *steps {
-                press_all(&mut reader, keys);
-                let after = drawn_text(&reader);
-                assert_ne!(Some(&after), shown.last(), "{drawing}, {case}: `]` changes it");
-                shown.push(after);
-            }
-            for before in shown.iter().rev().skip(1) {
-                reader.press(UNDO_KEY);
-                assert_eq!(&drawn_text(&reader), before, "{drawing}, {case}: one Ctrl+Z a step");
-            }
+            assert_undone_step_by_step(&format!("{drawing}, {case}"), open(), steps);
         }
+    }
+}
+
+/// Every press of `[` and `]` on a note of the piano roll until the cursor leaves the note or another edit is made is
+/// part of one undo step.
+#[test]
+fn ctrl_z_takes_back_each_time_a_notes_length_was_changed_as_one_step() {
+    // What a person does, in rows of one undo step each, the cursor back on the note's first step after each row.
+    let cases: &[(&str, &[&[Key]])] = &[
+        ("five presses", &[&[STEP_UP; PRESSES]]),
+        ("longer and shorter", &[&[STEP_UP, STEP_UP, STEP_DOWN]]),
+        ("along the note", &[&[STEP_UP, STEP_UP, Key::Right, STEP_UP, Key::Left, STEP_UP]]),
+        ("a press, off the note and back, a press", &[&[STEP_UP, Key::Up, Key::Down], &[STEP_UP]]),
+        ("a press, another edit, a press", &[&[STEP_UP], &[GRAB_KEY], &[STEP_UP]]),
+    ];
+    for (case, steps) in cases {
+        assert_undone_step_by_step(case, on_two_notes(), steps);
+    }
+}
+
+/// Checks that each row of keys changes the page's drawing, and that each Ctrl+Z then takes one row back.
+fn assert_undone_step_by_step(case: &str, mut reader: UiDescriptionReader, steps: &[&[Key]]) {
+    reader.read();
+    let mut shown = vec![drawn(&reader)];
+    for keys in steps {
+        press_all(&mut reader, keys);
+        let after = drawn(&reader);
+        assert_ne!(Some(&after), shown.last(), "{case}: the keys change it");
+        shown.push(after);
+    }
+    for before in shown.iter().rev().skip(1) {
+        reader.press(UNDO_KEY);
+        assert_eq!(&drawn(&reader), before, "{case}: one Ctrl+Z a step");
     }
 }
