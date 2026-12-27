@@ -9,6 +9,7 @@ use std::time::{Duration, Instant};
 
 use llamatron_document::testing::test_names::NOWHERE;
 use llamatron_exporters::constants::export_kinds::ExportKind;
+use llamatron_math::Rational;
 use llamatron_model::commands::command::Command;
 use llamatron_playback::realtime::backend::connect_test_ports;
 use llamatron_session::input::key::Key;
@@ -45,7 +46,8 @@ const LONGEST_WAIT: Duration = Duration::from_secs(60);
 fn shown_progress(reader: &UiDescriptionReader) -> Option<(u32, u32)> {
     let gauge = reader.dialog_field("")?;
     let UiFieldControl::Gauge { lit_to, .. } = gauge.control else { return None };
-    Some((gauge.value_text.strip_suffix('%')?.parse().ok()?, lit_to))
+    let percent = Rational::parse_whole(gauge.value_text.strip_suffix('%')?).ok()?;
+    Some((percent, lit_to))
 }
 
 /// The window ticking until an export shows that a part of its sound is made.

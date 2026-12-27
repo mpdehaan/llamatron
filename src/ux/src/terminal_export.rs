@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use llamatron_exporters::error::ExportError;
 use llamatron_exporters::set_export::SetExport;
-use llamatron_playback::realtime::backend::choose_sound_output;
+use llamatron_playback::realtime::sound_output::choose_sound_output;
 use llamatron_session::exporting::EndedExport;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::messages::MSG_EXPORT_CANCELLED;
@@ -110,6 +110,7 @@ mod tests {
 
     use llamatron_exporters::constants::export_kinds::ExportKind;
     use llamatron_exporters::set_export::SetExport;
+    use llamatron_math::Rational;
 
     use super::{UiTerminal, ERASE_LINE};
     use crate::testing::constants::{
@@ -153,7 +154,8 @@ mod tests {
     /// The percentage a text of the progress ends with.
     fn percent(text: &str) -> u32 {
         let number = text.rsplit(' ').next().and_then(|word| word.strip_suffix('%'));
-        number.and_then(|number| number.parse().ok()).expect("a percentage at its end")
+        let percent = Rational::parse_whole(number.expect("a percent sign at its end"));
+        percent.expect("a percentage at its end")
     }
 
     /// The progress is a percentage written again and again on one line, rising, and erased at the end; then a line says
