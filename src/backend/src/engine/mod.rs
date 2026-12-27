@@ -13,6 +13,7 @@
 
 mod events;
 mod fading;
+mod late_endings;
 mod limiter;
 pub mod metering;
 mod mixing;

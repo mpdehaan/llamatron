@@ -9,8 +9,8 @@
 //!
 //! The backend writes a span into its slot and then counts it asked for; the process plays every span asked for in
 //! turn, writes its samples into the same slot and then counts it finished. A slot is used again only once its span
-//! is finished, so that neither side ever waits on the other to write: the audio callback never waits, and a span the
-//! process has not finished in time is silent.
+//! is finished, so that neither side ever waits on the other to write: the audio callback never waits, a span the
+//! process has not finished in time is silent, and one there is no slot for is not asked for.
 
 #![expect(
     unsafe_code,
@@ -25,7 +25,9 @@ use std::path::Path;
 use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use std::time::Duration;
 
-use llamatron_midi::{CHANNELS, CONTROLLER_NUMBERS, ENDING_CONTROLS, NOTE_NUMBERS};
+use llamatron_midi::{
+    CHANNELS, CONTROLLER_NUMBERS, ENDING_CONTROLS, NOTE_NUMBERS, SUSTAINING_PEDALS,
+};
 
 use crate::commands::ProcessingMode;
 use crate::constants::{DONE, MEMORY, PATH_WITH_ZERO, WAKE, WRONG_BLOCK_SIZE};
@@ -33,11 +35,18 @@ use crate::error::PluginHostError;
 
 /// The most samples a span may have; the backend's spans are shorter.
 pub const BLOCK_CAPACITY: usize = 1024;
-/// The most MIDI events one span may carry: as many as one track can send in it, so that none is left out, which
-/// MIDI's own numbers limit: every note number's note on and note off on every channel, a stop's controllers that end
-/// a channel's notes on every channel, and one change of every controller.
-pub const MOST_SPAN_EVENTS: usize =
+/// The most MIDI events one span has room for: as many as one track can send in it, with every ending of a note that
+/// earlier spans could not take, so that none is left out.
+pub const MOST_SPAN_EVENTS: usize = MOST_SENT_EVENTS + MOST_LATE_ENDINGS;
+/// The most MIDI events one track can send in a span, which MIDI's own numbers limit: every note number's note on and
+/// note off on every channel, a stop's controllers that end a channel's notes on every channel, and one change of every
+/// controller.
+pub const MOST_SENT_EVENTS: usize =
     CHANNELS * (NOTE_NUMBERS * MESSAGES_A_NOTE + ENDING_CONTROLS.len()) + CONTROLLER_NUMBERS;
+/// The most endings of notes sent late, each once: on every channel, every note number's note off, the controllers that
+/// end its notes, and each pedal let go.
+const MOST_LATE_ENDINGS: usize =
+    CHANNELS * (NOTE_NUMBERS + ENDING_CONTROLS.len() + SUSTAINING_PEDALS.len());
 /// A note's messages: its note on and its note off.
 const MESSAGES_A_NOTE: usize = 2;
 /// The spans that may be asked for and not yet finished.

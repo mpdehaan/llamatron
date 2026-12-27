@@ -14,6 +14,7 @@ use llamatron_plugin_host::shared_block::{
 };
 use llamatron_synthesis::dsp::{FIRST_TEMPO, MOST_FRAMES};
 
+use super::late_endings::cut_to_endings;
 use super::Rendering;
 
 /// How many plugins the engine plays at once, each in a slot of its own.
@@ -64,8 +65,8 @@ impl SpanCrossing {
     }
 
     /// Ask the plugin for a span, and read its sound back: live the span before's, offline the span's own, waited for;
-    /// silence where the plugin has not finished it.
-    pub(crate) fn cross(&mut self, request: SpanRequest, sound: SpanSound<'_>) {
+    /// silence where the plugin has not finished it. Whether the plugin took the span: one too far behind takes none.
+    pub(crate) fn cross(&mut self, request: SpanRequest, sound: SpanSound<'_>) -> bool {
         let SpanRequest { start, frames, tempo, rate, rendering } = request;
         let tempo = if tempo > 0.0 { tempo } else { FIRST_TEMPO };
         let timing = SpanTiming {
@@ -96,6 +97,7 @@ impl SpanCrossing {
                 right[..frames].fill(0.0);
             }
         }
+        asked.is_some()
     }
 }
 
@@ -128,10 +130,10 @@ impl PluginSlot {
         }
     }
 
-    /// Silence the plugin from the next span on: the MIDI gathered for it dropped, and all notes off and all sound off
-    /// sent on every channel at the span's start, as the emergency stop silences a MIDI device.
+    /// Silence the plugin from the next span on: the MIDI gathered for it dropped but what ends notes, and all notes off
+    /// and all sound off sent on every channel at the span's start, as the emergency stop silences a MIDI device.
     pub(crate) fn silence(&mut self) {
-        self.events.clear();
+        cut_to_endings(&mut self.events);
         for channel in 0..CHANNELS as u8 {
             for number in ENDING_CONTROLS {
                 self.take_event(0, [CONTROL_CHANGE | channel, number, 0]);
@@ -140,12 +142,16 @@ impl PluginSlot {
     }
 
     /// Ask the plugin for a span with the MIDI gathered for it, and read its sound back: live the span before's,
-    /// offline the span's own, waited for; silence where the plugin has not finished it.
+    /// offline the span's own, waited for; silence where the plugin has not finished it. What ends notes in a span the
+    /// plugin is too far behind to take is sent with the next.
     pub(crate) fn work_out(&mut self, request: SpanRequest) {
         let output = (&mut self.left[..], &mut self.right[..]);
         let sound = SpanSound { events: &self.events, input: (&[], &[]), output };
-        self.crossing.cross(request, sound);
-        self.events.clear();
+        if self.crossing.cross(request, sound) {
+            self.events.clear();
+        } else {
+            cut_to_endings(&mut self.events);
+        }
     }
 
     /// The two sides of the span read back.
@@ -157,8 +163,12 @@ impl PluginSlot {
 #[cfg(test)]
 #[cfg(target_os = "macos")]
 mod tests {
-    use llamatron_midi::{CHANNELS, CONTROLLER_NUMBERS, NOTE_NUMBERS, NOTE_OFF, NOTE_ON};
+    use llamatron_midi::{
+        ALL_NOTES_OFF, ALL_SOUND_OFF, CHANNELS, CONTROLLER_NUMBERS, DATA_TOP, NOTE_NUMBERS,
+        NOTE_OFF, NOTE_ON, SOSTENUTO_PEDAL, SUSTAIN_PEDAL,
+    };
     use llamatron_plugin_host::commands::{PluginAnswer, PluginRole, PluginState, ProcessingMode};
+    use llamatron_plugin_host::shared_block::MOST_SENT_EVENTS;
     use llamatron_test_plugins::{make_bundle, test_folder, ModuleInfo, TestPluginKind};
 
     use super::*;
@@ -228,6 +238,91 @@ mod tests {
     /// A message of the note's to the plugin's slot at a sample: its status and its velocity.
     fn send_message(engine: &mut AudioEngine, sample: i64, (status, second): (u8, u8)) {
         send_bytes(engine, sample, [status, PITCH, second]);
+    }
+
+    /// A slot that asks a plugin for spans, and the plugin's side of its block, which the test plays, in a folder by a
+    /// name.
+    fn slot_and_process(name: &str) -> (PluginSlot, SharedBlock) {
+        let folder = test_folder().join(name);
+        let block = SharedBlock::create(&folder, ProcessingMode::Realtime).unwrap();
+        (PluginSlot::new(block), SharedBlock::open(&folder).unwrap())
+    }
+
+    /// The slot asked for one live span.
+    fn ask_span(slot: &mut PluginSlot) {
+        let (tempo, rendering) = (FIRST_TEMPO, Rendering::Live);
+        slot.work_out(SpanRequest { start: 0, frames: SPAN, tempo, rate: RATE, rendering });
+    }
+
+    /// The process plays every span asked of it; the MIDI it received in them, in order.
+    fn play_every_span(process: &SharedBlock) -> Vec<SpanEvent> {
+        let mut received = Vec::new();
+        while let Some(span) = process.next_asked() {
+            received.extend_from_slice(process.play(span).0.events);
+            process.finish(span);
+        }
+        received
+    }
+
+    /// The slot asked for more spans than its process, which plays none, can be behind; the process has played the
+    /// ones it was asked for by the time a later span is.
+    fn ask_spans_until_late(slot: &mut PluginSlot) {
+        for _ in 0..SPANS {
+            ask_span(slot);
+        }
+    }
+
+    /// A MIDI message of the second channel.
+    fn message([kind, first, second]: [u8; MIDI_BYTES]) -> [u8; MIDI_BYTES] {
+        [kind | 1, first, second]
+    }
+
+    /// Whatever ends notes in a span the plugin is too far behind to take reaches it at the start of the first span it
+    /// takes again, once however often it was sent, and before that span's own notes.
+    #[test]
+    fn a_plugin_that_falls_behind_gets_each_ending_of_a_note_in_the_next_span_it_takes() {
+        let endings = [
+            [NOTE_OFF, PITCH, NO_VELOCITY],
+            [NOTE_ON, PITCH, NO_VELOCITY],
+            [CONTROL_CHANGE, ALL_NOTES_OFF, 0],
+            [CONTROL_CHANGE, ALL_SOUND_OFF, 0],
+            [CONTROL_CHANGE, SUSTAIN_PEDAL, 0],
+            [CONTROL_CHANGE, SOSTENUTO_PEDAL, 0],
+        ];
+        let later = NOTE_SAMPLE as usize % SPAN;
+        for ending in endings.map(message) {
+            let (mut slot, process) = slot_and_process(&format!("{ending:?}"));
+            ask_spans_until_late(&mut slot);
+            for _ in 0..SPANS {
+                slot.take_event(later, ending);
+                ask_span(&mut slot);
+            }
+            assert_eq!(play_every_span(&process), [], "{ending:?} is in no span it took");
+            let note = message([NOTE_ON, PITCH, VELOCITY]);
+            slot.take_event(later, note);
+            ask_span(&mut slot);
+            let (at_start, at_note) = (0, later as u32);
+            let expected = [(at_start, ending), (at_note, note)];
+            let expected = expected.map(|(offset, bytes)| SpanEvent { offset, bytes });
+            assert_eq!(play_every_span(&process), expected, "{ending:?}");
+        }
+    }
+
+    /// What starts notes in a span the plugin is too far behind to take, a note on or a pedal pressed, is not played
+    /// late.
+    #[test]
+    fn a_note_that_starts_while_a_plugin_is_behind_is_not_played_late() {
+        for start in
+            [[NOTE_ON, PITCH, VELOCITY], [CONTROL_CHANGE, SUSTAIN_PEDAL, DATA_TOP]].map(message)
+        {
+            let (mut slot, process) = slot_and_process(&format!("{start:?}"));
+            ask_spans_until_late(&mut slot);
+            slot.take_event(0, start);
+            ask_span(&mut slot);
+            play_every_span(&process);
+            ask_span(&mut slot);
+            assert_eq!(play_every_span(&process), [], "{start:?}");
+        }
     }
 
     /// The emergency stop ends a plugin's note that no note off will end: offline, the spans after the one it is sent
@@ -321,7 +416,7 @@ mod tests {
         let process = test_synth_process(offline, folder);
         let mut ended = engine_playing(&process, offline);
         let sent = send_every_note_on(&mut ended) + send_every_note_off(&mut ended);
-        assert_eq!(sent, MOST_SPAN_EVENTS, "the span is full");
+        assert_eq!(sent, MOST_SENT_EVENTS, "a track can send no more");
         let played = left_side(&mut ended, offline, 0);
         assert!(loudest(&played[..SPAN]) > 0.0, "the notes are heard");
         let unended_process = test_synth_process(offline, unended_folder);
