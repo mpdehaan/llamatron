@@ -5,11 +5,11 @@
 //! each note lasts, the order it plays a chord's notes in, how many octaves it climbs and when, and the offsets that
 //! move each note along the scale; and its layout, in its file's order.
 
-use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::control::ControlKind;
-use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::described::{ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::optional_list::OptionalListKind;
+use llamatron_core::editing::kinds::time::TimeKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::setting::Setting;
@@ -18,14 +18,10 @@ use llamatron_strings::{errors, marks};
 
 use crate::constants::tabs;
 use crate::file::constants::file_format::{StepDirectionWords, StrumDirectionWords};
-use crate::kinds::checked::CheckedKind;
-use crate::objects::choices::time_lengths::time_choices;
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::{
     enabled_entry, restart_entry, GeneratorSettings, GeneratorSettingsContext,
 };
-use crate::schema::validation::check_time_length;
-use crate::values::time_length::BarsOrLength;
 
 /// The most octaves an arpeggio climbs.
 const MAX_OCTAVE_RANGE: i64 = 4;
@@ -96,8 +92,7 @@ pub const MOST_OFFSET_STEPS: usize = 16;
 pub const MOST_OFFSET: i64 = 24;
 
 /// The step each note lasts, a length such as 1/16 or a count of bars; left out, the pattern's step.
-pub static STEP: Setting<CheckedKind<BarsOrLength>> =
-    Setting::optional(generators::STEP, MSG_STEP_LABEL, CheckedKind::by(check_time_length));
+pub static STEP: Setting<TimeKind> = Setting::optional(generators::STEP, MSG_STEP_LABEL, TimeKind);
 /// The order it plays a chord's notes in, each shown as the file writes it; up where left out.
 pub static ORDER: Setting<ChoiceKind<ArpOrder>> =
     Setting::new(generators::ORDER, MSG_ORDER_LABEL, ChoiceKind::named(&[]));
@@ -124,15 +119,10 @@ pub static OFFSETS: Setting<OptionalListKind<WholeKind>> = Setting::optional(
 .error_text(errors::ERR_BAD_VALUE)
 .drawn(ControlKind::OwnEditor);
 
-/// The lengths a step is chosen from, the one the Arp holds among them.
-fn step_choices(arp: &GeneratorSettings, _: &GeneratorSettingsContext) -> Vec<LabeledChoice> {
-    time_choices(arp.own(&STEP))
-}
-
 /// An Arp's settings in its file's order, its page showing all but Enabled under its notes' heading.
 pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext> {
     let notes = vec![
-        ObjectSetting::of(&STEP).offering(step_choices).none_labeled(marks::MSG_PATTERN_STEP_SHOWN),
+        ObjectSetting::of(&STEP).none_labeled(marks::MSG_PATTERN_STEP_SHOWN),
         ObjectSetting::of(&ORDER),
         ObjectSetting::of(&OCTAVE_RANGE),
         ObjectSetting::of(&OCTAVE_JUMP),

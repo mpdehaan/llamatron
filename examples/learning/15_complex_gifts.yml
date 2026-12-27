@@ -47,11 +47,11 @@ patterns:
     chord: [3, 3, 3, ~, 3, 3, 3, 3, 3, 3, 3, ~, 3, 3, 3, ~, 3, 3, 3, ~, 3, ~, 3, ~, 3, ~, 3, 3, 3, 3, 3, ~, 3, ~, 3, ~, 3, 3, 3, 3, 3, 3, 3, ~, 3, 3, 3, ~, 3, 3, 3, ~, 3, ~, 3, ~, 3, 3, 3, ~, 3, 3, 3, ~]
 
 generators:
-  - { name: octave_sparkle, kind: arp, step: 1/16, octave_range: 2 }
-  - { name: trill_in_thirds, kind: arp, step: 1/16, offsets: [0, 2] }
-  - { name: triad_up, kind: arp, step: 1/16 }
-  - { name: triad_wide, kind: arp, step: 1/16, order: up_down, octave_range: 2 }
-  - { name: shred_up, kind: arp, step: 1/32, offsets: [0, 2, 4, 7] }
+  - { name: octave_sparkle, kind: arp, step: 1/16, step_unit: whole_notes, octave_range: 2 }
+  - { name: trill_in_thirds, kind: arp, step: 1/16, step_unit: whole_notes, offsets: [0, 2] }
+  - { name: triad_up, kind: arp, step: 1/16, step_unit: whole_notes }
+  - { name: triad_wide, kind: arp, step: 1/16, step_unit: whole_notes, order: up_down, octave_range: 2 }
+  - { name: shred_up, kind: arp, step: 1/32, step_unit: whole_notes, offsets: [0, 2, 4, 7] }
 
 songs:
   - name: complex_gifts

@@ -20,6 +20,8 @@ pub(crate) static MSG_GLIDE_SHAPE_NAMES: &[(&str, &str)] = &[
 pub(crate) const MSG_GLIDE_PICTURE: &str = "Glide";
 pub(crate) const MSG_PITCH_FROM_NOTE: &str = "Pitch from the note's";
 pub(crate) const MSG_GLIDE_TIME: &str = "Glide {value}";
+/// A ratio to the note, its two numbers either side of a colon, such as 3:2.
+pub(crate) const MSG_RATIO_SHOWN: &str = "{numerator}:{denominator}";
 pub static MSG_PART_NAMES: &[(&str, &str)] = &[
     (OSCILLATORS, "Osc"),
     (file_format::SoundPart::ENV1, "Env 1"),

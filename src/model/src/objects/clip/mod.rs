@@ -82,7 +82,7 @@ impl ClipSlot {
 
     /// The clip as a file holds it, its patterns always a list, of one or more.
     pub fn to_data(&self) -> Data {
-        Data::map_of(layout().written(&self.settings))
+        Data::Map(layout().written(&self.settings))
     }
 
     /// A new clip playing one pattern once.

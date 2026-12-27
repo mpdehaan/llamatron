@@ -139,7 +139,7 @@ const CRATES: [(&str, Uses); 21] = [
     (
         UX,
         Uses::Crates(&[
-            SESSION, DRAWING, MODEL, CORE, STRINGS, ENGINE, DOCUMENT, PLAYBACK, EXPORTERS,
+            SESSION, DRAWING, MODEL, CORE, STRINGS, MATH, ENGINE, DOCUMENT, PLAYBACK, EXPORTERS,
         ]),
     ),
     (UX_TAURI, Uses::Crates(&[UX])),

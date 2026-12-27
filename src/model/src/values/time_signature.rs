@@ -9,7 +9,7 @@ use llamatron_core::editing::value_error::ValueError;
 use llamatron_math::constants::characters;
 use llamatron_math::Rational;
 use llamatron_strings::text::fill;
-use llamatron_strings::{errors, named};
+use llamatron_strings::{errors, named, TemplateValue};
 
 use crate::constants::problem_keys;
 use crate::file::constants::file_format;
@@ -32,7 +32,7 @@ fn parsed(text: &str) -> Option<(i64, i64)> {
     {
         return None;
     }
-    let (beats, unit) = (beats.parse().ok()?, unit.parse().ok()?);
+    let (beats, unit) = (Rational::parse_whole(beats).ok()?, Rational::parse_whole(unit).ok()?);
     ((MIN_BEATS..=MAX_BEATS).contains(&beats) && UNITS.contains(&unit)).then_some((beats, unit))
 }
 
@@ -50,17 +50,22 @@ impl TimeSignature {
 
     pub fn from_text(text: &str) -> Result<TimeSignature, ValueError> {
         let Some((beats, unit)) = parsed(text) else {
-            return Err(ValueError::new(named(
-                errors::ERR_BAD_TIME_SIGNATURE,
-                &[
-                    (fill::LOWEST, MIN_BEATS.into()),
-                    (fill::HIGHEST, MAX_BEATS.into()),
-                    (problem_keys::UNITS, UNITS_LISTED.into()),
-                    (file_format::StatementPart::VALUE, text.into()),
-                ],
-            )));
+            return Err(TimeSignature::refusal(text.into()));
         };
         Ok(TimeSignature { beats, unit })
+    }
+
+    /// The refusal of a value that is no time signature, naming the value.
+    pub(crate) fn refusal(value: TemplateValue) -> ValueError {
+        ValueError::new(named(
+            errors::ERR_BAD_TIME_SIGNATURE,
+            &[
+                (fill::LOWEST, MIN_BEATS.into()),
+                (fill::HIGHEST, MAX_BEATS.into()),
+                (problem_keys::UNITS, UNITS_LISTED.into()),
+                (file_format::StatementPart::VALUE, value),
+            ],
+        ))
     }
 
     pub fn beats(&self) -> i64 {

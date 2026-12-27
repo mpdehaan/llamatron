@@ -380,7 +380,7 @@ patterns:
 songs:
   - name: moonlight_feedback
     tempo: 90
-    time_signature: 9/8
+    time_signature: "9/8"
     scale: C# Major
     genre: Mashup
     subgenre: Rock

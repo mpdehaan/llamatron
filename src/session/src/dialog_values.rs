@@ -14,6 +14,7 @@ use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::text_limit::TextLimit;
+use llamatron_math::Rational;
 use llamatron_model::commands::dialog::{
     Answer, Choice, ChoiceRow, Dialog, DialogInput, TextInput,
 };
@@ -88,7 +89,7 @@ impl DialogValues {
         }
         match dialog.input()? {
             DialogInput::Choice(choice) => {
-                let chosen = self.own(&CHOICE).and_then(|row| row.parse().ok());
+                let chosen = self.own(&CHOICE).and_then(|row| Rational::parse_whole(&row).ok());
                 let row = choice.rows.get(chosen.unwrap_or(choice.current))?;
                 Some(Ok(row.answer.clone()))
             }
@@ -155,7 +156,7 @@ fn rows_asked(dialog: &Dialog) -> &[ChoiceRow] {
 
 /// The row of a dialog's choice of a key, its place.
 fn row_of<'d>(dialog: &'d Dialog, key: &str) -> Option<&'d ChoiceRow> {
-    rows_asked(dialog).get(key.parse::<usize>().ok()?)
+    rows_asked(dialog).get(Rational::parse_whole::<usize>(key).ok()?)
 }
 
 /// The rows of a dialog's choice, each keyed by its place, shown by its first cell under its heading.

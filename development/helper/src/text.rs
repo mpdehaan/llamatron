@@ -111,8 +111,9 @@ the turn going, once, while the program is older than the code; reads Claude Cod
 /// Why the end-of-turn hook keeps the turn going.
 pub(crate) const MSG_BUILD_OLDER: &str =
     "the built program is older than the code: run sh build.sh first";
-pub(crate) const MSG_INLINE_WRITES: &str = "an inline script writes files: save the script in \
-scratch/scripts/ and run it by its path";
+pub(crate) const MSG_INLINE_WRITES: &str =
+    "an inline script writes files: to change a file, use the \
+editing tool; a script in scratch/scripts/ may only read or measure";
 pub(crate) const MSG_GIT_ADD: &str =
     "git add stages files outside a rebase stopped mid-way: name each file to the commit script, which stages it";
 pub(crate) const MSG_COMMIT_FORM: &str = "a commit is a call that starts with \
@@ -122,10 +123,11 @@ pub(crate) const MSG_GIT_RM: &str =
     "git rm stages a removal: remove the file with rm on its exact path";
 pub(crate) const MSG_GIT_RESET: &str =
     "git reset changes what is staged or undoes work: leave staging to the commit script";
-pub(crate) const MSG_PYTHON_INLINE: &str = "python3 -c runs an inline script: save the script in \
-scratch/scripts/ and run it by its path";
+pub(crate) const MSG_PYTHON_INLINE: &str =
+    "python3 -c runs an inline script: to change a file, use the \
+editing tool; a script in scratch/scripts/ may only read or measure";
 pub(crate) const MSG_UNSAVED_SCRIPT: &str = "{name} runs a script from standard input or from outside \
-scratch/scripts/: save the script in scratch/scripts/, printing its plan first, and run it by its path";
+scratch/scripts/: to change a file, use the editing tool; a script in scratch/scripts/ may only read or measure";
 pub(crate) const MSG_PGREP: &str =
     "pgrep looks for a process by polling: wait for a background job \
 by its completion notice, or by its process id with kill -0";

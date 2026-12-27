@@ -446,7 +446,7 @@ enum Breadth {
 /// The first argument that is no word of the report's and no rate, which would have been passed over.
 pub(crate) fn unknown_argument(arguments: &[String]) -> Option<&String> {
     let words = [EFFECTS_TABLE, OSCILLATORS_TABLE, generators::ALL];
-    let is_known = |argument: &str| words.contains(&argument) || argument.parse::<f64>().is_ok();
+    let is_known = |argument: &str| words.contains(&argument) || Rational::parse(argument).is_ok();
     arguments.iter().find(|argument| !is_known(argument))
 }
 
@@ -460,7 +460,7 @@ pub(crate) fn report(arguments: &[String]) {
     };
     let asked: Vec<f64> = arguments
         .iter()
-        .filter_map(|argument| argument.parse().ok())
+        .filter_map(|argument| Rational::parse(argument).ok().map(|rate| rate.to_float()))
         .collect();
     let rates = if asked.is_empty() {
         RATES.to_vec()
@@ -714,12 +714,13 @@ mod tests {
                 .map(|word| word.to_string())
                 .collect::<Vec<_>>()
         };
-        let mistyped = "efects";
+        let (mistyped, rate) = ("efects", 48000);
+        let rate = rate.to_string();
         assert_eq!(
-            unknown_argument(&given(&[EFFECTS_TABLE, generators::ALL, "48000"])),
+            unknown_argument(&given(&[EFFECTS_TABLE, generators::ALL, &rate])),
             None
         );
-        let found = unknown_argument(&given(&["48000", mistyped])).cloned();
+        let found = unknown_argument(&given(&[&rate, mistyped])).cloned();
         assert_eq!(found.as_deref(), Some(mistyped));
     }
 }

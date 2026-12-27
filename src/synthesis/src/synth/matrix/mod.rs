@@ -24,6 +24,7 @@ use llamatron_core::editing::kinds::listed_word::ListedWordKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::units::share;
+use llamatron_math::Rational;
 use llamatron_strings::{errors, fill, marks, synths};
 
 use self::offered::{destination_named, source_named, MatrixOffers, OfferTable, SourceOffer};
@@ -413,7 +414,8 @@ pub(crate) const MOST_CONTROLS: usize = 8;
 
 /// The CC number a source names, such as 74 for `cc74`, or None for any other source.
 fn control_named(name: &str) -> Option<u8> {
-    name.strip_prefix(spec::CC)?.parse::<u8>().ok().filter(|number| *number <= HIGHEST_CONTROL)
+    let number = Rational::parse_whole::<u8>(name.strip_prefix(spec::CC)?).ok();
+    number.filter(|number| *number <= HIGHEST_CONTROL)
 }
 
 /// The CC numbers the matrix's routes read, as a source or a via, each once.

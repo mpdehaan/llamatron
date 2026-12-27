@@ -12,13 +12,14 @@ use crate::data::Data;
 use crate::editing::value_error::ValueError;
 
 /// A setting's value as a front end shows and edits it.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub enum PlainValue {
     Whole(i64),
     Exact(Rational),
     Flag(bool),
     Text(String),
     List(Vec<PlainValue>),
+    #[default]
     Nothing,
 }
 
@@ -27,6 +28,10 @@ pub const FINEST_NUMBER: i128 = 1_000_000;
 
 /// The keys a choice of no and of yes are told apart by among a picker's choices, which no word or number takes.
 const FLAG_KEYS: [&str; 2] = ["\u{0}no", "\u{0}yes"];
+
+/// What joins the keys of a list's items into the key of a choice of the list, such as a time's amount and unit, which
+/// no word or number has.
+const LIST_KEY_JOIN: &str = "\u{1f}";
 
 impl PlainValue {
     /// The plain value some of a set's data holds; nothing for no data, or data that is no one value.
@@ -37,6 +42,7 @@ impl PlainValue {
                 i64::try_from(*whole).map_or(PlainValue::Nothing, PlainValue::Whole)
             }
             Some(Data::Float(float)) => PlainValue::Exact(Rational::from_float(*float)),
+            Some(Data::Fraction(fraction)) => PlainValue::Exact(*fraction),
             Some(Data::Bool(flag)) => PlainValue::Flag(*flag),
             Some(Data::Text(text)) => PlainValue::Text(text.clone()),
             Some(Data::List(items)) => {
@@ -52,8 +58,7 @@ impl PlainValue {
         match self {
             PlainValue::Nothing => None,
             PlainValue::Whole(whole) => Some(Data::whole(whole)),
-            PlainValue::Exact(exact) if exact.is_whole() => Some(Data::Whole(exact.numerator())),
-            PlainValue::Exact(exact) => Some(Data::Float(exact.to_float())),
+            PlainValue::Exact(exact) => Some(Data::fraction(exact)),
             PlainValue::Flag(flag) => Some(Data::Bool(flag)),
             PlainValue::Text(text) => Some(Data::text(&text)),
             PlainValue::List(items) => Some(Data::List(
@@ -68,6 +73,10 @@ impl PlainValue {
         match self {
             PlainValue::Flag(flag) => Some(FLAG_KEYS[usize::from(*flag)].to_string()),
             PlainValue::Exact(exact) => Some(exact.to_string()),
+            PlainValue::List(items) => {
+                let keys: Option<Vec<String>> = items.iter().map(PlainValue::choice_key).collect();
+                Some(keys?.join(LIST_KEY_JOIN))
+            }
             _ => self.choice_text(),
         }
     }
@@ -120,7 +129,7 @@ impl AsPlain for i64 {
     }
 
     fn typed(text: &str) -> Result<i64, ValueError> {
-        text.trim().parse().map_err(|_| {
+        Rational::parse_whole(text).map_err(|_| {
             ValueError::new(named(errors::ERR_TYPED_NOT_AN_INTEGER, &[(fill::TEXT, text.into())]))
         })
     }

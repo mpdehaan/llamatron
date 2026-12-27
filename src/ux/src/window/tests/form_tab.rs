@@ -9,6 +9,7 @@ use std::ops::Range;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_math::Rational;
 use llamatron_model::commands::command::Command;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::ids::TrackId;
@@ -111,7 +112,10 @@ fn the_form_tab_lists_the_song_and_its_sections_with_their_bars_and_energy() {
     assert!(listed.iter().any(|(name, _)| name == NEXT_VERSE), "{listed:?}");
     for (name, beside) in &listed {
         let bars = beside.split_whitespace().next().unwrap_or_default();
-        assert!(bars.parse::<u32>().is_ok_and(|bars| bars > 0), "{name} shows its bars: {beside}");
+        assert!(
+            Rational::parse_whole::<u32>(bars).is_ok_and(|bars| bars > 0),
+            "{name} shows its bars: {beside}"
+        );
     }
     assert!(reader.field(MSG_WINDOW_ADD_ROW).is_some(), "the list ends in the row that adds");
     assert!(reader.field(labels::MSG_WIZARD_SONG_TYPE_LABEL).is_some(), "the song's own choices");

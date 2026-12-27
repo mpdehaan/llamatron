@@ -54,6 +54,7 @@ fn truthy(value: Option<&Data>) -> bool {
         None | Some(Data::Null) | Some(Data::Bool(false)) => false,
         Some(Data::Whole(whole)) => *whole != 0,
         Some(Data::Float(float)) => *float != 0.0,
+        Some(Data::Fraction(_)) => true,
         Some(Data::Text(text)) => !text.is_empty(),
         Some(Data::List(items)) => !items.is_empty(),
         Some(Data::Map(pairs)) => !pairs.is_empty(),
@@ -84,6 +85,7 @@ pub(crate) fn text(value: &Data) -> String {
         Data::Bool(flag) => if *flag { yaml_words::TRUE } else { yaml_words::FALSE }.into(),
         Data::Whole(whole) => whole.to_string(),
         Data::Float(float) => yaml_float(*float),
+        Data::Fraction(fraction) => fraction.to_string(),
         Data::Text(written) if reads_back_as_itself(written) => written.clone(),
         Data::Text(written) => json_text(written),
         Data::List(items) => {
@@ -183,8 +185,7 @@ fn patterns(listed: &[Data]) -> Vec<String> {
 /// A pattern's steps, then its settings and its rows in the order its data holds them, one to a line, then its voices.
 fn pattern_lines(pattern: &Data) -> Vec<String> {
     let steps = pattern.get(PatternWords::STEPS).cloned().unwrap_or(Data::Null);
-    // The steps are written as plain text, not as YAML.
-    let mut lines = vec![setting(PatternWords::STEPS, &as_written(&steps))];
+    let mut lines = vec![setting(PatternWords::STEPS, &text(&steps))];
     lines.extend(setting_lines(pattern, PATTERN_PARTS));
     let voices = pattern.get(PatternWords::VOICES).and_then(Data::as_list);
     if let Some(voices) = voices {
@@ -194,18 +195,6 @@ fn pattern_lines(pattern: &Data) -> Vec<String> {
         }
     }
     lines
-}
-
-/// A value as Python's str() writes it, for the one place the writer formats a value with no YAML: a pattern's steps.
-fn as_written(value: &Data) -> String {
-    match value {
-        Data::Null => "None".into(),
-        Data::Bool(flag) => if *flag { "True" } else { "False" }.into(),
-        Data::Whole(whole) => whole.to_string(),
-        Data::Float(float) => llamatron_math::number::shortest_float_text(*float),
-        Data::Text(written) => written.clone(),
-        other => text(other),
-    }
 }
 
 /// Each key of an object's data but those laid out apart, with its value, in the order the data holds them, leaving out

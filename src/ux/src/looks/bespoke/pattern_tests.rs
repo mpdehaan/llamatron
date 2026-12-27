@@ -6,7 +6,6 @@
 
 use std::collections::HashMap;
 
-use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_document::testing::fixtures;
@@ -14,6 +13,7 @@ use llamatron_document::testing::test_names::MADE_BY_THE_WIZARD;
 use llamatron_document::Document;
 use llamatron_drawing::drawn::{Drawing, LineKind, PlayHeadSpan, Primitive, Role, DOTS_ACROSS};
 use llamatron_drawing::SPACE;
+use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::pattern::{self, Pattern};
 use llamatron_model::objects::song::Song;
@@ -111,10 +111,12 @@ fn details_fields_change_the_pattern_its_size_and_its_name() {
     let name = document.setlist().names_of(SetSectionWords::PATTERNS).swap_remove(0);
     let mut reader = on_pattern(&name);
     assert!(reader.click(MSG_DETAILS_TAB, UiClickCount::Single));
-    let steps = reader.value(ActionTitle::SIZE).and_then(|text| text.parse::<usize>().ok());
+    let steps =
+        reader.value(ActionTitle::SIZE).and_then(|text| Rational::parse_whole::<usize>(text).ok());
     assert!(reader.move_to(ActionTitle::SIZE));
     reader.press(Key::Character(']'));
-    let grown = reader.value(ActionTitle::SIZE).and_then(|text| text.parse::<usize>().ok());
+    let grown =
+        reader.value(ActionTitle::SIZE).and_then(|text| Rational::parse_whole::<usize>(text).ok());
     assert_eq!(grown, steps.map(|steps| steps + 1));
     assert!(reader.move_to(MSG_DIRECTION_LABEL));
     let before = reader.value(MSG_DIRECTION_LABEL).map(str::to_string);
@@ -307,11 +309,10 @@ fn set_meter<O: HasSettings>(object: &mut O, signature: &str, grouping: Option<&
 fn on_patterns_edited(
     edit_song: impl Fn(&mut Song),
     edit_pattern: impl Fn(&mut Pattern),
-    step_size: &str,
+    step_size: Rational,
 ) -> (UiDescriptionReader, Vec<String>) {
     let mut setlist = wizard_song().setlist().clone();
     edit_song(setlist.song_mut(MADE_BY_THE_WIZARD).expect("the wizard's song"));
-    let step_size = pattern::STEP_SIZE.taken(&Data::text(step_size)).expect("a step size");
     let names = setlist.names_of(SetSectionWords::PATTERNS);
     for name in &names {
         let pattern = setlist.pattern_mut(name).expect("the set's pattern");
@@ -325,7 +326,7 @@ fn on_patterns_edited(
 
 /// The wizard's song with every pattern in a time signature at a step size, the window on its Patterns mode, and the
 /// patterns' names.
-fn on_patterns_in(signature: &str, step_size: &str) -> (UiDescriptionReader, Vec<String>) {
+fn on_patterns_in(signature: &str, step_size: Rational) -> (UiDescriptionReader, Vec<String>) {
     on_patterns_edited(|_| {}, |pattern| set_meter(pattern, signature, None), step_size)
 }
 
@@ -376,7 +377,7 @@ fn step_lines(reader: &UiDescriptionReader) -> Vec<(Option<usize>, Role)> {
     }
     texts.push(text);
     let numbered = edges.into_iter().zip(texts.into_iter().skip(1)).skip(1);
-    numbered.map(|(role, text)| (text.trim().parse().ok(), role)).collect()
+    numbered.map(|(role, text)| (Rational::parse_whole(&text).ok(), role)).collect()
 }
 
 /// The step numbers a tab of the open pattern shows, each with whether the line at its left, drawn as a shape, is a
@@ -387,8 +388,10 @@ fn step_numbers_and_bar_lines(reader: &UiDescriptionReader) -> Vec<(usize, bool)
 }
 
 /// A time signature, a step size, and how many steps a bar of the one lasts at the other.
-const BAR_CASES: [(&str, &str, usize); 3] =
-    [("4/4", "1/8", 8), ("3/4", "1/16", 12), ("3/4", "1/8", 6)];
+const BAR_CASES: [(&str, Rational, usize); 3] =
+    [("4/4", EIGHTHS, 8), ("3/4", SIXTEENTHS, 12), ("3/4", EIGHTHS, 6)];
+/// Steps of an eighth note.
+const EIGHTHS: Rational = Rational::from_lowest_terms(1, 8);
 
 /// The bar lines of a pattern's views it shows, each held to start every so many steps: how many of them stand after
 /// the first step.
@@ -420,7 +423,7 @@ struct UiMeterCase {
 }
 
 /// The step size the meters' lines are held at.
-const SIXTEENTHS: &str = "1/16";
+const SIXTEENTHS: Rational = Rational::from_lowest_terms(1, 16);
 
 const METER_CASES: [UiMeterCase; 5] = [
     UiMeterCase {

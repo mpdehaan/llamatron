@@ -221,6 +221,14 @@ impl Rational {
         Rational::from_trimmed(text.trim()).ok_or_else(|| NumberTextError(text.to_string()))
     }
 
+    /// Read a written whole number, such as 12 or -3, as `parse` reads a number, as the whole type asked for; refused
+    /// where the text writes no number, a number that is not whole, or one that type cannot store.
+    pub fn parse_whole<T: TryFrom<i128>>(text: &str) -> Result<T, NumberTextError> {
+        let number = Rational::parse(text)?;
+        let whole = number.is_whole().then(|| T::try_from(number.numerator()).ok()).flatten();
+        whole.ok_or_else(|| NumberTextError(text.to_string()))
+    }
+
     /// The number a trimmed text writes, None where it writes none or one with a part larger than a written number's.
     fn from_trimmed(trimmed: &str) -> Option<Rational> {
         let fits = |part: &i128| (-LARGEST_WRITTEN..=LARGEST_WRITTEN).contains(part);
@@ -395,6 +403,20 @@ mod tests {
         );
         let (five, sixteenths) = (5, 16);
         assert_eq!(Rational::new(five, sixteenths).to_string(), "5/16");
+    }
+
+    /// A whole number reads as the number it writes, as the whole type asked for, and a fraction, a word or one the
+    /// type cannot store is refused.
+    #[test]
+    fn a_whole_number_reads_from_its_text_and_any_other_is_refused() {
+        let (spaced, minus_twelve, byte_past) = (" -12 ", -12, 256);
+        assert_eq!(Rational::parse_whole::<i64>(spaced), Ok(minus_twelve));
+        assert!(Rational::parse_whole::<u8>(spaced).is_err(), "no byte is below zero");
+        assert!(Rational::parse_whole::<u8>(&byte_past.to_string()).is_err());
+        let refused_texts = ["5/16", "Twelve", "99999999999999999999"];
+        for refused in refused_texts {
+            assert!(Rational::parse_whole::<i64>(refused).is_err(), "{refused}");
+        }
     }
 
     #[test]

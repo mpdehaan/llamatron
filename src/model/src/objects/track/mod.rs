@@ -94,9 +94,9 @@ impl Track {
         let mut pairs = layout().written(&self.settings);
         let instrument = self.instrument.to_data();
         if instrument.as_map().is_some_and(|written| !written.is_empty()) {
-            pairs.push((TrackWords::INSTRUMENT, instrument));
+            pairs.push((Data::text(TrackWords::INSTRUMENT), instrument));
         }
-        with_id(self.id.to_data(), &Data::map_of(pairs))
+        with_id(self.id.to_data(), &Data::Map(pairs))
     }
 
     /// The track's id in its song.

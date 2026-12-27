@@ -130,7 +130,7 @@ fn a_tempo_lfo_follows_the_song_tempo() {
     let mut lfos = bank(&[
         (spec::SHAPE, spec::SAW_UP.into()),
         (spec::SYNC, true.into()),
-        (spec::DIVISION, quarter.into()),
+        (spec::DIVISION, Data::fraction(quarter)),
     ]);
     let cycles_in = |lfos: &mut LfoBank| {
         let before = lfos.lfos[0].as_ref().expect("an LFO").cycles;

@@ -9,6 +9,7 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::refused::Refused;
 use llamatron_document::Document;
+use llamatron_math::Rational;
 use llamatron_model::addresses::rows_address::RowsAddress;
 use llamatron_model::commands::action::PlaybackRequest;
 use llamatron_model::fields::picker::FieldPicker;
@@ -296,7 +297,7 @@ impl SetSession {
         let (_, cursor) = self.picker()?;
         let (instrument, row) = self.picked_sound_row()?;
         let key = FieldPicker::of(&row).keys.get(cursor)?.clone()?;
-        Some((instrument, key.parse().ok()?))
+        Some((instrument, Rational::parse_whole(&key).ok()?))
     }
 
     /// The instrument whose sound picker is open, with its sound's row; none where another picker or none is open.

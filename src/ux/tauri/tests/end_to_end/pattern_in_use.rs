@@ -7,6 +7,7 @@
 
 use std::collections::BTreeMap;
 
+use llamatron_math::Rational;
 use llamatron_midi::{NOTE_OFF, NOTE_ON};
 use llamatron_ux::description::arrange::UiArrangeDescription;
 use llamatron_ux::window::keyboard_keys::KeyMessage;
@@ -193,7 +194,7 @@ fn pressed(tour: &mut UiTour, key: &str) -> UiPatternOnPage {
 /// A note's name a number of octaves higher, as "G4" for "G3".
 fn octaves_above(note: &str, by: i64) -> String {
     let (name, octave) = note.split_at(note.len() - 1);
-    let octave: i64 = octave.parse().expect("a row's note ends in its octave");
+    let octave: i64 = Rational::parse_whole(octave).expect("a row's note ends in its octave");
     format!("{name}{}", octave + by)
 }
 

@@ -40,8 +40,8 @@ const QUARTER: (i128, i128) = (1, 4);
 const HALF: (i128, i128) = (1, 2);
 /// A groove that plays every second 1/8 step late.
 const SWING: &str = "8th swing 66";
-const LONG_GATE: &str = "1/2";
-const EIGHTH_GATE: &str = "1/8";
+const LONG_GATE: Rational = Rational::from_lowest_terms(1, 2);
+const EIGHTH_GATE: Rational = Rational::from_lowest_terms(1, 8);
 /// The scale's root, C, and the third above it.
 const ROOT: i64 = 1;
 const THIRD: i64 = 3;
@@ -92,7 +92,7 @@ fn two_long_roots() -> Pattern {
     let mut pattern = eighths(&[Some(ROOT), None, Some(ROOT), None, None, None, None, None]);
     let steps_with_notes = [0, 2];
     for step in steps_with_notes {
-        set_step(&mut pattern, PatternRowWords::GATE, step, Data::text(LONG_GATE));
+        set_step(&mut pattern, PatternRowWords::GATE, step, Data::fraction(LONG_GATE));
     }
     pattern
 }
@@ -213,7 +213,7 @@ fn a_strummed_chord_played_again_sounds_in_full() {
     let steps_with_chords = [0, 1];
     for step in steps_with_chords {
         set_step(&mut chords, PatternRowWords::CHORD, step, Data::whole(TRIAD));
-        set_step(&mut chords, PatternRowWords::GATE, step, Data::text(EIGHTH_GATE));
+        set_step(&mut chords, PatternRowWords::GATE, step, Data::fraction(EIGHTH_GATE));
     }
     let mut set = song_playing(chords);
     let mut downward = strum(SLOWEST_STRUM);
@@ -235,7 +235,7 @@ fn a_strummed_chord_played_again_sounds_in_full() {
 fn of_two_notes_of_a_pitch_starting_together_the_longer_sounds() {
     let mut set = song_playing(pattern_of(&[Some(ROOT), Some(THIRD)], &[]));
     let mut own = pattern_of(&[Some(ROOT), None], &[]);
-    set_step(&mut own, PatternRowWords::GATE, 0, Data::text(EIGHTH_GATE));
+    set_step(&mut own, PatternRowWords::GATE, 0, Data::fraction(EIGHTH_GATE));
     set.add_item(SetSectionWords::PATTERNS, test_names::KEYS, Item::Pattern(own))
         .expect("the keys' pattern");
     let song = set.song_mut(spec::SONG).expect("the song");

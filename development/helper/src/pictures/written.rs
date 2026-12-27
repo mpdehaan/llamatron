@@ -13,6 +13,7 @@ use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_drawing::part_picture_request::synth_parts;
+use llamatron_math::Rational;
 use llamatron_model::addresses::scope::ReadScope;
 use llamatron_model::addresses::TrackRef;
 use llamatron_model::fields::shown_numbers::whole_part;
@@ -360,5 +361,5 @@ fn axis_data(axis: &PictureAxis) -> Data {
 /// A number of a picture, to the few digits that a drawing can show.
 fn number(value: f64) -> Data {
     let written = format!("{value:.0$e}", WRITTEN_DIGITS - 1);
-    Data::Float(written.parse().unwrap_or(value))
+    Data::Float(Rational::parse(&written).map_or(value, |number| number.to_float()))
 }

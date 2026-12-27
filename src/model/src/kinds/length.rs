@@ -42,11 +42,10 @@ impl LengthKind {
 
 impl ValueKind for LengthKind {
     type Value = Rational;
-    /// A length as a file writes it.
-    type Default = &'static str;
+    type Default = Rational;
 
-    fn default_value(&self, default: &'static str) -> Rational {
-        Rational::parse(default).unwrap_or_else(|_| self.kind_default())
+    fn default_value(&self, default: Rational) -> Rational {
+        default
     }
 
     fn kind_default(&self) -> Rational {
@@ -62,16 +61,13 @@ impl ValueKind for LengthKind {
         Data::fraction(*value)
     }
 
-    /// The length as a page types or picks it, its digits the key of its choice.
+    /// The length as its saved number reads back: a whole number where it is whole, else the exact number.
     fn to_plain(&self, value: &Rational) -> PlainValue {
-        PlainValue::Text(value.to_string())
+        PlainValue::of(Some(&Data::fraction(*value)))
     }
 
     fn value_of(&self, plain: &PlainValue) -> Option<Rational> {
-        match plain {
-            PlainValue::Text(text) => Rational::parse(text).ok(),
-            other => Rational::from_plain(other),
-        }
+        Rational::from_plain(plain)
     }
 
     fn offered(&self) -> KindValues {

@@ -4,6 +4,8 @@
 //! The texts the multitap shows: its labels, the short labels its tab shows beside them, and the names of its
 //! choices.
 
+use llamatron_math::Rational;
+
 use crate::constants::spec;
 
 pub(crate) const MSG_DELAY_HEADING: &str = "DELAY";
@@ -41,21 +43,21 @@ pub(crate) static MSG_TIME_CHANGE_NAMES: &[(&str, &str)] =
     &[(spec::FADE, "Fade"), (spec::GLIDE, "Glide")];
 /// A tap, as Feedback from names it.
 pub(crate) const MSG_TAP_SHOWN: &str = "Tap {number}";
-/// The divisions of the beat a synced MultiTap tap may take, as written and as shown.
-pub(crate) static MSG_DELAY_DIVISION_NAMES: &[(&str, &str)] = &[
-    ("1/32", "1/32"),
-    ("1/16t", "1/16t"),
-    ("1/16", "1/16"),
-    ("1/16d", "1/16d"),
-    ("1/8t", "1/8t"),
-    ("1/8", "1/8"),
-    ("1/8d", "1/8d"),
-    ("1/4t", "1/4t"),
-    ("1/4", "1/4"),
-    ("1/4d", "1/4d"),
-    ("1/2", "1/2"),
-    ("1/2d", "1/2d"),
-    ("1/1", "1/1"),
+/// The divisions of the beat a synced MultiTap tap may take, each its length in whole notes beside its name.
+pub(crate) static MSG_DELAY_DIVISION_NAMES: &[(Rational, &str)] = &[
+    (Rational::from_lowest_terms(1, 32), "1/32"),
+    (Rational::from_lowest_terms(1, 24), "1/16t"),
+    (Rational::from_lowest_terms(1, 16), "1/16"),
+    (Rational::from_lowest_terms(3, 32), "1/16d"),
+    (Rational::from_lowest_terms(1, 12), "1/8t"),
+    (Rational::from_lowest_terms(1, 8), "1/8"),
+    (Rational::from_lowest_terms(3, 16), "1/8d"),
+    (Rational::from_lowest_terms(1, 6), "1/4t"),
+    (Rational::from_lowest_terms(1, 4), "1/4"),
+    (Rational::from_lowest_terms(3, 8), "1/4d"),
+    (Rational::from_lowest_terms(1, 2), "1/2"),
+    (Rational::from_lowest_terms(3, 4), "1/2d"),
+    (Rational::whole(1), "1/1"),
 ];
 /// The effect's name as the effect picker shows it.
 pub(crate) const MSG_NAME_SHOWN: &str = "MultiTap";

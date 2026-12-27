@@ -11,6 +11,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_drawing::clip_picture::{ClipPicture, PICTURE_ACROSS, PICTURE_DOWN};
+use llamatron_math::Rational;
 use llamatron_model::addresses::scope::ReadScope;
 use llamatron_model::constants::tabs;
 use llamatron_model::file::constants::file_format::PatternRowWords;
@@ -40,7 +41,7 @@ const REPEATS: u32 = 4;
 const TUNE: [(usize, i64); 4] = [(0, 1), (3, 5), (6, 3), (8, 8)];
 /// The step whose note lasts longer than the others, and its Gate, of four of the pattern's steps of 1/16.
 const LONG_STEP: usize = 8;
-const QUARTER: &str = "1/4";
+const QUARTER: Rational = Rational::from_lowest_terms(1, 4);
 
 /// A melody of one pitch, by the steps its notes start on, and the most of its picture's height one of them takes.
 const ONE_PITCH: [(usize, i64); 2] = [(0, 1), (6, 1)];
@@ -84,7 +85,7 @@ fn stands_as_pitched(boxes: &[UiSeenBox], pitches: &[i64]) -> bool {
 fn on_tune() -> UiWindow {
     let mut values: Vec<(usize, &'static str, Data)> =
         TUNE.map(|(step, degree)| (step, PatternRowWords::DEGREE, Data::whole(degree))).to_vec();
-    values.push((LONG_STEP, PatternRowWords::GATE, Data::text(QUARTER)));
+    values.push((LONG_STEP, PatternRowWords::GATE, Data::fraction(QUARTER)));
     on_roll_of(&values)
 }
 
@@ -131,7 +132,7 @@ fn two_notes_of_one_pitch_that_touch_show_as_two_with_a_gap_between_them() {
         .flat_map(|(step, degree)| {
             [
                 (*step, PatternRowWords::DEGREE, Data::whole(*degree)),
-                (*step, PatternRowWords::GATE, Data::text(QUARTER)),
+                (*step, PatternRowWords::GATE, Data::fraction(QUARTER)),
             ]
         })
         .collect();

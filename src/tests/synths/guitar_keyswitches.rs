@@ -268,7 +268,7 @@ fn keys_in_live_set(grid: &ExportedSong) -> Vec<i64> {
     let mut found = Vec::new();
     set.each(&mut found);
     let keys = found.iter().filter(|element| element.tag == "MidiKey");
-    keys.filter_map(|element| element.get("Value")?.parse().ok()).collect()
+    keys.filter_map(|element| Rational::parse_whole(element.get("Value")?).ok()).collect()
 }
 
 /// A Guitar step marked Palm mute, whose keyswitch is MIDI note 0 in the Guitar's Keyswitch Map, sends no keyswitch note

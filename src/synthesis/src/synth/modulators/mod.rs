@@ -44,7 +44,7 @@ use crate::synth::matrix::{
     WeightRoute, MATRIX_SLOTS,
 };
 use crate::synth::sound::PartType;
-use crate::synth::{speeds, text as synth_text};
+use crate::synth::text as synth_text;
 use crate::Part;
 
 /// Smoothstep's coefficients, 3x² - 2x³; and half a cycle, where the square falls.
@@ -118,18 +118,20 @@ pub(crate) fn shape_names() -> &'static [(&'static str, &'static str)] {
     NAMES.get_or_init(|| registry::offered(SHAPES))
 }
 
-/// Every division of the beat a Tempo LFO's cycle may last, longest first, with its name: the whole bars by their
-/// count of bars, then the parts of a bar by the names their table gives, worked out once.
-pub(crate) fn division_names() -> &'static [(&'static str, &'static str)] {
-    static NAMES: OnceLock<Vec<(&'static str, &'static str)>> = OnceLock::new();
-    NAMES.get_or_init(|| {
-        let bars = constants::BAR_DIVISIONS.iter().map(|word| {
-            let bars = speeds::division_of(word).unwrap_or(Rational::ZERO);
-            let name: &'static str = Box::leak(shown::bars(bars).into_boxed_str());
-            (*word, name)
-        });
-        bars.chain(text::MSG_DIVISION_NAMES.iter().copied()).collect()
+/// Every division of the beat a Tempo LFO's cycle may last, in whole notes, longest first: the whole bars, then the
+/// parts of a bar their table names, worked out once.
+pub(crate) fn divisions() -> &'static [Rational] {
+    static DIVISIONS: OnceLock<Vec<Rational>> = OnceLock::new();
+    DIVISIONS.get_or_init(|| {
+        let parts = text::MSG_DIVISION_NAMES.iter().map(|(division, _)| *division);
+        constants::BAR_DIVISIONS.into_iter().chain(parts).collect()
     })
+}
+
+/// A division of the beat as its picker shows it: a part of a bar by the name its table gives, else its count of bars.
+pub(crate) fn division_shown(division: Rational) -> String {
+    let named = text::MSG_DIVISION_NAMES.iter().find(|(part, _)| *part == division);
+    named.map_or_else(|| shown::bars(division), |(_, name)| (*name).to_string())
 }
 
 /// An instrument's four LFOs, None for one that is off, and what each gave the chunk now playing.
@@ -261,7 +263,7 @@ pub(crate) fn slot_layout<O: HasLayout>(entries: Vec<ObjectSetting<O>>) -> Objec
 pub(crate) fn slot_read(name: &str) -> Option<usize> {
     let rest = name.strip_prefix(spec::LFO)?;
     let number = rest.split(spec::KEY_JOINER).next()?;
-    number.parse::<usize>().ok()
+    Rational::parse_whole(number).ok()
 }
 
 /// Where a slot's Snail leaves its outputs for a chunk, empty with no Snail.

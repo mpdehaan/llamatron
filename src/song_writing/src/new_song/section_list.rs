@@ -7,6 +7,7 @@
 use llamatron_core::editing::listing::ListActionKind;
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::value_error::ValueError;
+use llamatron_math::Rational;
 use llamatron_model::commands::outcome::{FocusAfter, Outcome, Status};
 use llamatron_model::commands::pending_items::PendingItemEdit;
 use llamatron_model::pages::page_tab::TabItemId;
@@ -47,7 +48,7 @@ fn place_apart(form: &[ChosenSection], other: &[ChosenSection]) -> Option<usize>
 impl NewSong {
     /// The place of the section an item is; none for the song's own item, and for one of another tab.
     pub(super) fn section_place(&self, item: &TabItemId) -> Option<usize> {
-        let place = item.key.parse().ok().filter(|_| item.tab == FORM_TAB)?;
+        let place = Rational::parse_whole(&item.key).ok().filter(|_| item.tab == FORM_TAB)?;
         (place < self.charts.form().len()).then_some(place)
     }
 

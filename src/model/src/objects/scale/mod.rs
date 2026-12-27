@@ -60,7 +60,7 @@ impl NamedScale {
     }
 
     pub fn to_data(&self) -> Data {
-        Data::map_of(scale_layout().written(&self.settings))
+        Data::Map(scale_layout().written(&self.settings))
     }
 
     pub(crate) fn scale_type(&self) -> Option<ScaleType> {

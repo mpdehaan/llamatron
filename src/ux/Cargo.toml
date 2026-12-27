@@ -22,6 +22,7 @@ llamatron-document = { path = "../document" }
 llamatron-drawing = { path = "../drawing" }
 llamatron-engine = { path = "../engine" }
 llamatron-exporters = { path = "../exporters" }
+llamatron-math = { path = "../math" }
 llamatron-model = { path = "../model" }
 llamatron-playback = { path = "../playback" }
 llamatron-session = { path = "../session", features = ["typescript"] }
@@ -41,8 +42,6 @@ llamatron-synthesis = { path = "../synthesis" }
 llamatron-midi = { path = "../midi" }
 # The scales' names, one of which a test of the Roll's octaves gives the set.
 llamatron-music-theory = { path = "../music_theory" }
-# The lengths in bars whose text the tests of the Over compare a field with, shown by the formatter of bars.
-llamatron-math = { path = "../math" }
 # Unzips a Live set the tests export, which they read back.
 flate2 = "1"
 # Finds every demo, which the test of Save on a demo walks.

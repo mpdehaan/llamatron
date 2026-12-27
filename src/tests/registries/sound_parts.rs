@@ -9,6 +9,7 @@
 use std::collections::BTreeSet;
 
 use llamatron_core::data::Data;
+use llamatron_math::Rational;
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, ENVELOPES, OSCILLATORS};
@@ -27,10 +28,15 @@ fn spec_of(sound: Data) -> Data {
 /// How many envelope slots a sound has.
 const ENVELOPE_SLOTS: usize = 3;
 
+/// The place, counted from 0, of the envelope slot a part's number names, counted from 1.
+fn envelope_place(slot: &str) -> usize {
+    Rational::parse_whole::<usize>(slot).expect("an envelope slot's number") - 1
+}
+
 /// A spec's part's type, as the backend reads it.
 fn written_type(spec: &Data, part: &str) -> String {
     let found = if let Some(slot) = part.strip_prefix(test_names::ENV) {
-        let place: usize = slot.parse::<usize>().expect("an envelope slot's number") - 1;
+        let place = envelope_place(slot);
         spec.get(ENVELOPES)
             .and_then(Data::as_list)
             .and_then(|envelopes| envelopes.get(place))
@@ -61,7 +67,7 @@ fn registered(part: &str) -> BTreeSet<&'static str> {
 fn sound_with(part: &str, kind: &str) -> Data {
     let typed = |name: &str| settings(&[(spec::TYPE, Data::text(name))]);
     if let Some(slot) = part.strip_prefix(test_names::ENV) {
-        let place: usize = slot.parse::<usize>().expect("an envelope slot's number") - 1;
+        let place = envelope_place(slot);
         let slots = (0..ENVELOPE_SLOTS)
             .map(|number| typed(if number == place { kind } else { spec::ADSR }))
             .collect();

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The names in the tests' set, and the words on its Roll, that the tests of what a piano roll shows use.
 
+use llamatron_math::Rational;
 use llamatron_strings::marks::MSG_NONE_SHOWN;
 
 /// The tests' set's track of tunes, its bass's track, whose pattern of eight steps fits whole, and its scenes of a verse
@@ -41,7 +42,7 @@ pub(super) const OVERVIEW_WORDS: [&str; 10] =
 pub(super) const VERSE_OVERVIEW_WORDS: [&str; 10] =
     ["8", "bars", "G", "G", "F", "C", "G", "G", "F", "C"];
 /// The length of a chord struck in the middle of a bar that lasts to the bar's end.
-pub(super) const HALF_A_BAR: &str = "1/2";
+pub(super) const HALF_A_BAR: Rational = Rational::from_lowest_terms(1, 2);
 /// The folders the exports' tests write to.
 pub(super) const CHORDS_EXPORT_FOLDER: &str = "chords_from";
 pub(super) const COMPARED_EXPORT_FOLDER: &str = "compare_with";

@@ -5,7 +5,7 @@
 //! from CPython itself.
 
 use llamatron_math::constants::characters;
-use llamatron_math::{MersenneTwister, Seed};
+use llamatron_math::{MersenneTwister, Rational, Seed};
 
 /// Where a call's step stands among its arguments.
 /// What marks a text as a float already: a point, an exponent, or the n and i of nan and inf.
@@ -75,9 +75,11 @@ fn every_call_draws_what_the_reference_drew() {
         let arguments: Vec<f64> = arguments
             .split(',')
             .filter(|part| !part.is_empty())
-            .map(|part| part.parse().expect("a number"))
+            .map(|part| Rational::parse(part).expect("a number").to_float())
             .collect();
         let mut generator = match kind {
+            // A reference seed may be past the largest number the parser reads, such as 2 to the 100th, so it is
+            // read as the i128 it is.
             test_names::WHOLE => {
                 MersenneTwister::new(Seed::Whole(seed.parse().expect("a whole seed")))
             }

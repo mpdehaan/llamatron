@@ -50,6 +50,7 @@ objc2-app-kit = { version = "0.3", default-features = false, features = ["std", 
 
 [dev-dependencies]
 llamatron-exporters = { path = "../../exporters" }
+llamatron-math = { path = "../../math" }
 llamatron-midi = { path = "../../midi" }
 llamatron-model = { path = "../../model" }
 llamatron-session = { path = "../../session" }

@@ -9,6 +9,7 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::Document;
+use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::named_keyswitch::{NamedKeyswitch, NAME, NOTE};
@@ -77,7 +78,7 @@ impl KeyswitchPicker {
             Key::Enter => return Some(AnswerButton::Yes),
             _ => {
                 if let Some(slot) =
-                    key.character().and_then(|digit| digit.to_string().parse::<usize>().ok())
+                    key.character().and_then(|digit| Rational::parse_whole(&digit.to_string()).ok())
                 {
                     self.toggle_slot(slot);
                 }

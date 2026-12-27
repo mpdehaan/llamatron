@@ -5,6 +5,7 @@
 //! it is heard: the chart the song was written from beside every note the engine plays.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::kinds::time::TimeUnit;
 use llamatron_document::Document;
 use llamatron_engine::realizer::grid::{ExportedSong, ExportedTrack};
 use llamatron_engine::realizer::SongRealizer;
@@ -17,7 +18,6 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track::Track;
 use llamatron_model::values::note::semitones_above_c;
-use llamatron_model::values::time_length::BarsOrLength;
 use llamatron_song_writing::band::{Intensity, MemberStyle, RhythmPlayer, STATES};
 use llamatron_song_writing::band_choices::BandMember;
 use llamatron_song_writing::chart::{Chart, Section};
@@ -152,9 +152,10 @@ fn lean_of(track: &Track) -> Rational {
     let timing = track.built_in(TIMING);
     let amount = |part: TimingPart| {
         let (timing, settings) = (timing.as_ref()?, part.settings());
-        let BarsOrLength::Length(step) = timing.own(settings.step)? else {
-            return None;
-        };
+        let step = timing
+            .own(settings.step)
+            .filter(|step| step.unit() == TimeUnit::WholeNotes)?
+            .amount();
         let percent = timing.own(settings.percent?)?;
         Some(step.percent_of(Rational::whole(percent.into())))
     };

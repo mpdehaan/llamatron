@@ -10,6 +10,7 @@ use std::ops::Range;
 use llamatron_drawing::drawn::{DotArea, Drawing, Primitive, Role, DOTS_ACROSS, DOTS_DOWN};
 use llamatron_drawing::pattern_grid::{line_middle, CELL_WIDTH, EDGE_WIDTH};
 use llamatron_drawing::SPACE;
+use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::NOTE_LETTERS;
 use llamatron_strings::labels::MSG_STEP_HEADING;
 
@@ -55,7 +56,7 @@ impl<'a> UiRollShown<'a> {
         let starts = (1..line.len()).filter(is_start);
         let number = |at: usize| {
             let digits = line[at..].iter().take_while(|c| c.is_ascii_digit());
-            digits.collect::<String>().parse().ok()
+            Rational::parse_whole(&digits.collect::<String>()).ok()
         };
         starts.filter_map(|at| Some((number(at)?, at))).collect()
     }

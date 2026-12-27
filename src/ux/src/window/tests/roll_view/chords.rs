@@ -7,6 +7,7 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::testing::sets::read_set;
 use llamatron_document::Document;
+use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::generators::chords::MSG_CHORDS_FROM_LABEL;
 use llamatron_model::objects::scale::ROOT;
@@ -71,7 +72,10 @@ fn assert_no_chords(reader: &UiDescriptionReader, what: &str) {
     assert!(!shown.is_shaded(), "{what}: no row is shaded");
     let words = shown.words_over(steps_of(1));
     assert_eq!(words.split(' ').next(), Some(1.to_string().as_str()), "{what}: the bar's number");
-    assert!(words.split(' ').all(|word| word.parse::<usize>().is_ok()), "{what}: alone in {words}");
+    assert!(
+        words.split(' ').all(|word| Rational::parse_whole::<usize>(word).is_ok()),
+        "{what}: alone in {words}"
+    );
 }
 
 /// In each bar of a tune opened from its clip the rows of the chord that sounds there are shaded in every octave, and
@@ -155,7 +159,7 @@ fn a_chord_that_sounds_past_a_bar_line_is_named_there_and_the_next_where_it_is_s
     for (is_tied, words) in [(true, HEARD_OVER_THE_LINE), (false, SILENT_AT_THE_LINE)] {
         let mut window = window_with_triads(&LATE_AND_TIED);
         let tied = window.session.document.change_pattern(CHORDS_PATTERN, |pattern| {
-            let gate = is_tied.then(|| Data::text(HALF_A_BAR));
+            let gate = is_tied.then(|| Data::fraction(HALF_A_BAR));
             pattern.set_value(PatternRowWords::GATE, SECOND_HALF, gate)?;
             pattern.set_value(PatternRowWords::TIE, FIRST_HALF, Some(Data::Bool(is_tied)))?;
             Ok::<_, Refused>(())

@@ -226,3 +226,42 @@ fn lowest_to_highest(notes: &[NoteSound]) -> Vec<NoteSound> {
     kept.sort_by_key(|note| note.midi);
     kept
 }
+
+#[cfg(test)]
+mod tests {
+    use llamatron_core::editing::kinds::time::Time;
+    use llamatron_model::objects::generators::constants::generators::ARP;
+
+    use super::*;
+
+    /// A bar of 3/4 and of 5/4, in whole notes, and a sixteenth note.
+    const THREE_FOUR: (i128, i128) = (3, 4);
+    const FIVE_FOUR: (i128, i128) = (5, 4);
+    const SIXTEENTH: (i128, i128) = (1, 16);
+    /// The count of bars a step in bars lasts.
+    const TWO_BARS: i128 = 2;
+
+    /// The step an Arp set to a time plays in a meter whose bar lasts a length.
+    fn step_in(time: Time, bar: Rational) -> Rational {
+        let mut settings = GeneratorSettings::of_kind(ARP).expect("an Arp");
+        settings.set(&STEP, Some(time)).expect("the step");
+        let place = GeneratorContext { bar, beat: bar, seed: None };
+        Arp::of(&settings, Rational::ZERO, &place, None).expect("an Arp plays").step
+    }
+
+    /// A step of 2 bars plays two bars of the meter, two bars of 3/4 in 3/4, and after the meter changes to 5/4 two of
+    /// 5/4; a step of a sixteenth stays a sixteenth in either meter.
+    #[test]
+    fn a_step_in_bars_follows_the_meter_and_a_note_length_stays_as_it_is() {
+        let three_four = Rational::new(THREE_FOUR.0, THREE_FOUR.1);
+        let five_four = Rational::new(FIVE_FOUR.0, FIVE_FOUR.1);
+        let two_bars = Time::bars(TWO_BARS);
+        for bar in [three_four, five_four] {
+            assert_eq!(step_in(two_bars, bar), bar * Rational::whole(TWO_BARS));
+        }
+        let sixteenth = Time::whole_notes(SIXTEENTH.0, SIXTEENTH.1);
+        for bar in [three_four, five_four] {
+            assert_eq!(step_in(sixteenth, bar), sixteenth.amount());
+        }
+    }
+}

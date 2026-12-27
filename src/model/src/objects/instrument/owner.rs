@@ -5,6 +5,7 @@
 //! taken for.
 
 use llamatron_core::data::Data;
+use llamatron_math::Rational;
 
 use crate::objects::ids::TrackId;
 use crate::objects::setlist::Setlist;
@@ -27,7 +28,7 @@ impl<'k> InstrumentOwner<'k> {
     /// The track a key reaches the instrument of, or None for any other text.
     pub fn of_key(key: &'k str) -> Option<InstrumentOwner<'k>> {
         let (song, track) = key.strip_prefix(KEY_MARK)?.split_once(KEY_MARK)?;
-        let track = TrackId::from_data(&Data::Whole(track.parse().ok()?))?;
+        let track = TrackId::from_data(&Data::Whole(Rational::parse_whole(track).ok()?))?;
         Some(InstrumentOwner { song, track })
     }
 }

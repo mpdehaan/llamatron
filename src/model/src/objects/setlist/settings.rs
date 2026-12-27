@@ -17,6 +17,7 @@ use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::NearestValueError;
+use llamatron_math::Rational;
 use llamatron_strings::{errors, labels};
 
 use super::Setlist;
@@ -31,7 +32,7 @@ use crate::schema::validation::{accept_anything, as_value_of, refused_unless, Kn
 use crate::values::note::{self, MAX_OCTAVE, MIN_OCTAVE};
 
 /// The step size a set plays where it chooses none.
-pub const DEFAULT_STEP_SIZE: &str = "1/16";
+pub const DEFAULT_STEP_SIZE: Rational = Rational::from_lowest_terms(1, 16);
 
 /// The version of the program that wrote the file.
 pub static VERSION: Setting<CheckedKind<String>> = Setting::optional(

@@ -6,15 +6,23 @@
 //! The box shows it, the page shows it, and the set saved and opened again holds it. Every declared setting is typed
 //! into the same way in the walk of the pages.
 
+use std::path::Path;
+
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::testing::fixtures;
+use llamatron_document::Document;
 use llamatron_exporters::constants::export_kinds::ExportKind;
+use llamatron_math::Rational;
+use llamatron_model::objects::generators::arp::MSG_STEP_LABEL;
+use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::instrument::PREVIEW_WORDS;
 use llamatron_model::objects::naming::MAX_NAME_LENGTH;
 use llamatron_model::objects::pattern::WORDS;
 use llamatron_model::objects::song;
+use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
+use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::errors::ERR_CANT_SAVE_TITLE;
 use llamatron_strings::labels::{
@@ -22,14 +30,17 @@ use llamatron_strings::labels::{
     MSG_OVER_RAMP_PART, MSG_TEMPO_LABEL, MSG_TEMPO_RAMPS_TAB, MSG_WORDS_LABEL,
 };
 use llamatron_strings::messages::MSG_NEW_SONG_PROMPT;
+use llamatron_strings::shown;
 use llamatron_strings::text::window::MSG_WINDOW_NEW_SONG_ROW;
 
 use super::exporting::{empty_folder, export_into, files_in};
 use super::saving_as::save_as;
 use super::set_page::saved_path;
 use crate::testing::constants::{
-    INVISIBLE_TEXT, MARKED_TEXTS, TEST_SCENE, TEST_TRACK, VISIBLE_LINES, VISIBLE_TEXT,
+    ADDED_GENERATOR, INVISIBLE_TEXT, MARKED_TEXTS, TEST_SCENE, TEST_SET, TEST_TRACK, VISIBLE_LINES,
+    VISIBLE_TEXT,
 };
+use crate::testing::live_pages::with_every_generator;
 use crate::testing::{window_of, UiDescriptionReader};
 use crate::window::input::UiClickCount;
 use crate::window::keyboard_keys_tests::{on_speech, type_preview_words};
@@ -177,6 +188,14 @@ fn a_text_of_several_lines_is_shown_and_saved_as_typed() {
     }
 }
 
+/// The one number among the texts typed, which a field of numbers or lengths takes.
+const TAKEN_NUMBER: i64 = 12;
+
+/// Whether a text typed is the number a field of numbers or lengths takes.
+fn is_taken_number(text: &str) -> bool {
+    Rational::parse_whole(text) == Ok(TAKEN_NUMBER)
+}
+
 /// A field typed into with each text that is no value of its own, which is refused with a message, the value as it was.
 fn assert_refuses(reader: &mut UiDescriptionReader, label: &str, is_value: fn(&str) -> bool) {
     assert!(reader.move_to(label), "{label} is shown");
@@ -198,15 +217,18 @@ fn assert_refuses(reader: &mut UiDescriptionReader, label: &str, is_value: fn(&s
 fn a_text_that_is_no_number_is_refused_and_the_number_stays() {
     let mut reader = UiDescriptionReader::new();
     open_song_tab(&mut reader);
-    assert_refuses(&mut reader, MSG_TEMPO_LABEL, |text| text == "12");
+    assert_refuses(&mut reader, MSG_TEMPO_LABEL, is_taken_number);
     reader.press(Key::Enter);
     assert!(reader.type_in_box("9\u{0}6\u{200b}"));
-    assert_eq!(reader.box_text(), Some("96"));
+    let (ninety_six, nine) = (96, 9);
+    let digits_shown = ninety_six.to_string();
+    assert_eq!(reader.box_text(), Some(digits_shown.as_str()));
     reader.press(Key::Enter);
     let shown = reader.value(MSG_TEMPO_LABEL).map(str::to_string);
-    assert!(shown.is_some_and(|value| value.starts_with("96")), "the digits are the number");
+    let is_the_number = shown.is_some_and(|value| value.starts_with(&digits_shown));
+    assert!(is_the_number, "the digits are the number");
     reader.press(Key::Enter);
-    let digits = "9".repeat(TOO_MANY);
+    let digits = nine.to_string().repeat(TOO_MANY);
     assert!(reader.type_in_box(&digits));
     assert_eq!(reader.box_text().map(str::len), Some(LONGEST_LINE), "the box holds a line");
     reader.press(Key::Enter);
@@ -219,7 +241,7 @@ fn a_text_that_is_no_length_is_refused_and_the_length_stays() {
     let mut reader = UiDescriptionReader::new();
     assert!(reader.click(TEST_SCENE, UiClickCount::Double));
     assert!(reader.click(MSG_TEMPO_RAMPS_TAB, UiClickCount::Single));
-    assert_refuses(&mut reader, MSG_OVER_RAMP_PART, |text| text == "12");
+    assert_refuses(&mut reader, MSG_OVER_RAMP_PART, is_taken_number);
 }
 
 /// A length of many digits is taken as the nearest simpler one, and the song it is in is exported.
@@ -228,10 +250,10 @@ fn a_length_of_many_digits_is_taken_and_the_song_plays() {
     let mut reader = UiDescriptionReader::new();
     assert!(reader.click(TEST_SCENE, UiClickCount::Double));
     assert!(reader.click(MSG_TEMPO_RAMPS_TAB, UiClickCount::Single));
-    for (typed, shown) in [
-        ("0.333333333333333333333", "1/3 bar"),
-        ("4611686018427387904/9223372036854775807", "1/2 bar"),
-    ] {
+    let (three, many) = (3, 21);
+    let near_a_third = format!("0.{}", three.to_string().repeat(many));
+    let near_a_half = format!("{}/{}", i64::MAX / 2 + 1, i64::MAX);
+    for (typed, shown) in [(near_a_third.as_str(), "1/3 bar"), (near_a_half.as_str(), "1/2 bar")] {
         assert!(reader.move_to(MSG_OVER_RAMP_PART));
         reader.press(Key::Enter);
         assert!(reader.type_in_box(typed), "ENTER opens the Over's box");
@@ -242,6 +264,26 @@ fn a_length_of_many_digits_is_taken_and_the_song_plays() {
         export_into(&mut reader, kind, &folder);
         assert!(!files_in(&folder).is_empty(), "the song is exported with {typed}");
     }
+}
+
+/// A number typed as an Arp's Step is the time of the Step's list with that amount, 2 its 2 bars; a number the list
+/// does not offer is refused with a message, the Step as it was.
+#[test]
+fn a_time_typed_is_the_listed_time_of_its_number_and_any_other_is_refused() {
+    const LISTED: Rational = Rational::whole(2);
+    const UNLISTED: Rational = Rational::from_lowest_terms(3, 8);
+    let document = Document::open(Path::new(TEST_SET)).expect("the tests' set opens");
+    let mut window = UiWindow::new(SetSession::new(with_every_generator(document)));
+    let name = format!("{} {ADDED_GENERATOR}", generators::ARP);
+    assert!(window.open(PageAddress::Item { mode: SidebarMode::Generators, name }));
+    let mut reader = UiDescriptionReader::of(window);
+    let (listed, unlisted) = (LISTED.to_string(), UNLISTED.to_string());
+    assert!(reader.answer_field_with_text(MSG_STEP_LABEL, &listed), "the Arp has a Step");
+    let two_bars = shown::bars(LISTED);
+    assert_eq!(reader.value(MSG_STEP_LABEL), Some(two_bars.as_str()), "{listed} is the list's");
+    assert!(reader.answer_field_with_text(MSG_STEP_LABEL, &unlisted));
+    assert!(reader.status().is_some_and(|status| status.is_refusal), "{unlisted} is refused");
+    assert_eq!(reader.value(MSG_STEP_LABEL), Some(two_bars.as_str()), "the Step is as it was");
 }
 
 /// The Patterns list's filter finds a pattern by each text it is renamed to, as typed, characters that show nothing

@@ -7,6 +7,7 @@
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::text_limit::TextLimit;
+use llamatron_math::Rational;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named, names};
 
@@ -41,7 +42,8 @@ pub fn split_trailing_number(name: &str) -> Option<(String, String, i64)> {
         return None;
     }
     let prefix = &characters[..characters.len() - digits];
-    let number: i64 = characters[prefix.len()..].iter().collect::<String>().parse().ok()?;
+    let number =
+        Rational::parse_whole(&characters[prefix.len()..].iter().collect::<String>()).ok()?;
     // The base is as short as it can be, at least a letter: then the joint is every separator after it, or nothing where the
     // base ends in a character that is neither a digit nor a separator.
     for length in 1..=prefix.len() {
@@ -69,7 +71,7 @@ fn split_number_in_parentheses(name: &str) -> Option<(String, String, i64)> {
     if base.is_empty() || !is_number {
         return None;
     }
-    Some((base.to_string(), open.to_string(), digits.parse().ok()?))
+    Some((base.to_string(), open.to_string(), Rational::parse_whole(digits).ok()?))
 }
 
 /// Whether two names are one name, without regard to capitals.
@@ -307,7 +309,8 @@ mod tests {
             split_trailing_number("bass 2"),
             Some((file_format::PatternRowWords::BASS.into(), " ".into(), second))
         );
-        assert_eq!(split_trailing_number("12"), None);
+        let only_a_number = 12;
+        assert_eq!(split_trailing_number(&only_a_number.to_string()), None);
         assert_eq!(
             split_trailing_number("a1-2"),
             Some((test_names::A1.into(), "-".into(), second))
@@ -338,8 +341,10 @@ mod tests {
     #[test]
     fn a_name_of_only_a_number_or_a_separator_and_a_number_is_copied_whole() {
         let none: [&str; 0] = [];
-        assert_eq!(copy_name("12", &none), "12-2");
-        assert_eq!(copy_name("-3", &none), "-3-2");
+        let (twelve, minus_three, second) = (12, -3, 2);
+        for number in [twelve, minus_three] {
+            assert_eq!(copy_name(&number.to_string(), &none), format!("{number}-{second}"));
+        }
     }
 
     #[test]
@@ -359,9 +364,10 @@ mod tests {
         let long = test_names::LONG_WORD.repeat(most);
         let copied = copy_name(&long, &none);
         assert_eq!(copied.chars().count(), most);
-        assert!(copied.ends_with("-2"));
+        let (second, third) = (2, 3);
+        assert!(copied.ends_with(&format!("-{second}")));
         assert_eq!(copy_name(&copied, &none).chars().count(), most);
-        assert!(copy_name(&copied, &none).ends_with("-3"));
+        assert!(copy_name(&copied, &none).ends_with(&format!("-{third}")));
         let swing = CopyMark::Parentheses.copy_name(&long, &none);
         assert_eq!(swing.chars().count(), most);
         assert!(swing.ends_with(" (2)"));

@@ -14,6 +14,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
 use llamatron_drawing::drawn::{DotArea, Role};
+use llamatron_math::Rational;
 use llamatron_model::commands::dialog::DialogInput;
 use llamatron_model::file::constants::file_format::{
     Accidental, ChordSymbol, GateModifier, PatternRowWords,
@@ -66,6 +67,8 @@ const VOICED_ENTRY: usize = 2;
 /// Entry sizes of one step and of four, on a pattern with steps of 1/16.
 const SIXTEENTH: &str = "1/16";
 const QUARTER: &str = "1/4";
+/// A gate of a quarter note.
+const QUARTER_GATE: Rational = Rational::from_lowest_terms(1, 4);
 /// A step size of a half note.
 const HALF: &str = "1/2";
 const QUARTER_STEPS: usize = 4;
@@ -755,14 +758,14 @@ const ANOTHER_ROW: i64 = 2;
 
 /// The window on the Roll of a note of four steps on the first step, or of a chord, with a note of a degree starting
 /// inside it, where the first note's is 1, that lasts one step or its Gate.
-fn on_overlapping_notes(chord: Option<&str>, later: i64, later_gate: Option<&str>) -> UiWindow {
+fn on_overlapping_notes(chord: Option<&str>, later: i64, later_gate: Option<Rational>) -> UiWindow {
     let mut values: Vec<UiStepValue> = vec![
         (0, PatternRowWords::DEGREE, Data::whole(1)),
         (LATER_STEP, PatternRowWords::DEGREE, Data::whole(later)),
-        (0, PatternRowWords::GATE, Data::text(QUARTER)),
+        (0, PatternRowWords::GATE, Data::fraction(QUARTER_GATE)),
     ];
     values.extend(chord.map(|chord| (0, PatternRowWords::CHORD, Data::text(chord))));
-    values.extend(later_gate.map(|gate| (LATER_STEP, PatternRowWords::GATE, Data::text(gate))));
+    values.extend(later_gate.map(|gate| (LATER_STEP, PatternRowWords::GATE, Data::fraction(gate))));
     let mut window = on_roll_of(&values);
     window.perform(UiUserInput::Room(TALL_ROOM));
     window
@@ -1037,7 +1040,7 @@ fn a_note_drawn_inside_another_splits_it_ends_it_or_sounds_over_it() {
             UiHeldBy::Ties => (1..QUARTER_STEPS)
                 .map(|step| (step, PatternRowWords::TIE, Data::Bool(true)))
                 .collect(),
-            UiHeldBy::Gate => vec![(0, PatternRowWords::GATE, Data::text(QUARTER))],
+            UiHeldBy::Gate => vec![(0, PatternRowWords::GATE, Data::fraction(QUARTER_GATE))],
         });
         if has_note_between {
             values.extend(degree_values(STEP_BETWEEN, (ANOTHER_ROW, None)));
@@ -1063,7 +1066,7 @@ fn a_note_drawn_inside_another_splits_it_ends_it_or_sounds_over_it() {
 /// Split are then the note's under the cursor. Where the later note starts, the note is not split.
 #[test]
 fn a_note_is_taken_hold_of_where_it_sounds_on_under_a_later_one() {
-    let mut window = on_overlapping_notes(None, ANOTHER_ROW, Some(QUARTER));
+    let mut window = on_overlapping_notes(None, ANOTHER_ROW, Some(QUARTER_GATE));
     let name = roll_name(&window);
     let first = pitch_at(&window, 0).expect("the first note");
     let before = set(&window);
@@ -1099,7 +1102,7 @@ fn a_chords_hollow_bar_is_taken_hold_of_where_an_earlier_note_sounds_on() {
         (LATER_STEP, PatternRowWords::DEGREE, Data::whole(1)),
         (LATER_STEP, PatternRowWords::CHORD, Data::text(TRIAD)),
         (LATER_STEP, PatternRowWords::INVERSION, Data::whole(1)),
-        (0, PatternRowWords::GATE, Data::text(QUARTER)),
+        (0, PatternRowWords::GATE, Data::fraction(QUARTER_GATE)),
     ]);
     let root = pitch_at(&window, LATER_STEP).expect("the chord's root");
     let _ = spot_cell(&mut window, root, STEP_BETWEEN, RollGrip::RightEdge);
@@ -1423,14 +1426,19 @@ fn a_click_on_a_chords_row_moves_the_cursor_and_a_double_click_opens_the_chord_d
 
 #[test]
 fn a_double_click_on_a_gate_asks_its_length_in_a_box() {
+    const EIGHTH: Rational = Rational::from_lowest_terms(1, 8);
     let (mut window, name, step) = on_grid_note();
     let gate = PatternRowWords::GATE;
     click_step(&mut window, gate, step, UiClickCount::Single);
     click_step(&mut window, gate, step, UiClickCount::Double);
     assert!(is_box_open(&window), "two clicks ask the gate in a box");
-    let answered = "1/8";
+    let (answered, eighth) = ("1/8", EIGHTH);
     type_and_answer(&mut window, answered);
-    assert_eq!(held(&window, &name, gate, step), Some(Data::text(answered)));
+    assert_eq!(
+        held(&window, &name, gate, step),
+        Some(Data::fraction(eighth)),
+        "stored as its number"
+    );
 }
 
 /// A gate answered in its box longer than the longest gate takes the longest, with no refusal; one of none is refused.

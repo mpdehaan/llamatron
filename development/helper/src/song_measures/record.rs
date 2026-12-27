@@ -53,8 +53,8 @@ impl RecordedNote {
         Some(RecordedNote {
             start: Rational::parse(start).ok()?,
             length: Rational::parse(length).ok()?,
-            pitch: pitch.parse().ok()?,
-            velocity: velocity.parse().ok()?,
+            pitch: Rational::parse_whole(pitch).ok()?,
+            velocity: Rational::parse_whole(velocity).ok()?,
         })
     }
 }
@@ -181,8 +181,8 @@ impl RecordedSong {
     fn from_text(text: &str) -> Option<RecordedSong> {
         let (seed, tempo) = text.split_once(' ')?;
         Some(RecordedSong {
-            seed: seed.parse().ok()?,
-            tempo: tempo.parse().ok()?,
+            seed: Rational::parse_whole(seed).ok()?,
+            tempo: Rational::parse(tempo).ok()?.to_float(),
             sections: Vec::new(),
         })
     }
@@ -194,7 +194,7 @@ impl RecordedSection {
         let (bars, part) = text.split_once(' ')?;
         Some(RecordedSection {
             part: part.to_string(),
-            bars: bars.parse().ok()?,
+            bars: Rational::parse_whole(bars).ok()?,
             tracks: BTreeMap::new(),
         })
     }
@@ -210,7 +210,7 @@ impl RecordedTrack {
         let sound = if sound == NO_SOUND {
             None
         } else {
-            Some(sound.parse().ok()?)
+            Some(Rational::parse_whole(sound).ok()?)
         };
         let played: Option<Vec<RecordedBar>> = numbers
             .split_whitespace()

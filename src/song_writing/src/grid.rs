@@ -46,29 +46,22 @@ const BEATS_IN_A_BAR: usize = EIGHTHS_IN_A_BAR / EIGHTHS_IN_A_BEAT;
 const SHUFFLED_AND: usize = 2;
 /// The eighth a beat's "and" falls on, counted from 0: the second.
 const EIGHTHS_AND: usize = 1;
-/// How each grid's step is written as a length, such as a guitar's cell.
-const EIGHTH: &str = "1/8";
-const SIXTEENTH: &str = "1/16";
-const TRIPLET: &str = "1/12";
-
-/// What a grid's steps are: how many a beat holds, how a step's length is written, and the step a beat's "and" falls
-/// on, counted from 0.
+/// What a grid's steps are: how many a beat holds, and the step a beat's "and" falls on, counted from 0.
 struct GridSteps {
     in_a_beat: usize,
-    length: &'static str,
     and_step: usize,
 }
 
 impl RhythmGrid {
     fn grid_steps(self) -> GridSteps {
-        let (in_a_beat, length, and_step) = match self {
-            RhythmGrid::Eighths => (EIGHTHS_IN_A_BEAT, EIGHTH, EIGHTHS_AND),
+        let (in_a_beat, and_step) = match self {
+            RhythmGrid::Eighths => (EIGHTHS_IN_A_BEAT, EIGHTHS_AND),
             RhythmGrid::Sixteenths => {
-                (SIXTEENTHS_IN_A_BEAT, SIXTEENTH, SIXTEENTHS_IN_A_BEAT / EIGHTHS_IN_A_BEAT)
+                (SIXTEENTHS_IN_A_BEAT, SIXTEENTHS_IN_A_BEAT / EIGHTHS_IN_A_BEAT)
             }
-            RhythmGrid::Triplets => (TRIPLETS_IN_A_BEAT, TRIPLET, SHUFFLED_AND),
+            RhythmGrid::Triplets => (TRIPLETS_IN_A_BEAT, SHUFFLED_AND),
         };
-        GridSteps { in_a_beat, length, and_step }
+        GridSteps { in_a_beat, and_step }
     }
 
     pub(crate) fn steps_in_a_beat(self) -> usize {
@@ -82,11 +75,6 @@ impl RhythmGrid {
     /// A step's length in whole notes.
     pub(crate) fn step_size(self) -> Rational {
         Rational::new(1, self.steps_in_a_bar() as i128)
-    }
-
-    /// A step's length as a length is written, such as a guitar's cell.
-    pub(crate) fn step_length(self) -> &'static str {
-        self.grid_steps().length
     }
 
     /// The ticks of the tune a step lasts.

@@ -7,7 +7,7 @@
 use llamatron_core::data::Data;
 use llamatron_math::constants::characters;
 use llamatron_math::constants::characters::{DECIMAL_RADIX, HEX_RADIX};
-use llamatron_math::rational::is_grouped_digit;
+use llamatron_math::rational::{is_grouped_digit, Rational};
 use llamatron_strings::text::fill;
 use llamatron_strings::utils::pairs::put;
 use llamatron_strings::{errors, named};
@@ -136,7 +136,8 @@ impl Builder {
     }
 }
 
-/// A plain scalar's value by PyYAML's implicit resolvers, YAML 1.1's: null, a flag, a whole number, a float, or text.
+/// A plain scalar's value by PyYAML's implicit resolvers, YAML 1.1's: null, a flag, a whole number, a float; then a
+/// fraction such as 1/16, which llamatron reads as a number; or text.
 pub fn resolved(text: &str) -> Data {
     if matches!(text, "" | "~" | yaml_words::NULL | "Null" | "NULL") {
         return Data::Null;
@@ -150,7 +151,18 @@ pub fn resolved(text: &str) -> Data {
     if let Some(float) = float_of(text) {
         return Data::Float(float);
     }
+    if let Some(fraction) = fraction_of(text) {
+        return Data::fraction(fraction);
+    }
     Data::Text(text.to_string())
+}
+
+/// A fraction of whole numbers in digits, such as 1/16 or -3/8, its bottom not zero; None for any other text.
+fn fraction_of(text: &str) -> Option<Rational> {
+    let (top, bottom) = text.split_once(characters::FRACTION_SLASH)?;
+    let digits = |part: &str| all(part, |digit| digit.is_ascii_digit());
+    let top_digits = top.strip_prefix(characters::MINUS_SIGN).unwrap_or(top);
+    (digits(top_digits) && digits(bottom)).then(|| Rational::parse(text).ok()).flatten()
 }
 
 fn flag_of(text: &str) -> Option<bool> {

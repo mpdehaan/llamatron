@@ -80,8 +80,10 @@ fn one_two_three_is_three_words_each_stressed() {
 
 #[test]
 fn digits_are_read_one_at_a_time_as_their_words() {
-    assert_eq!(names_of("3 2 1"), names_of("three two one"));
-    assert_eq!(names_of("21"), names_of("two one"));
+    let (counted_down, twenty_one) = ([3, 2, 1], 21);
+    let spaced = counted_down.map(|digit: i64| digit.to_string()).join(" ");
+    assert_eq!(names_of(&spaced), names_of("three two one"));
+    assert_eq!(names_of(&twenty_one.to_string()), names_of("two one"));
 }
 
 #[test]
@@ -141,8 +143,9 @@ fn a_comma_pauses_within_a_line_and_not_at_its_end() {
 
 #[test]
 fn a_digit_is_said_as_plainly_as_its_word_in_small_letters() {
-    let (digit, word) = ("3", "three");
-    assert_eq!(Phrase::from_line(digit).expect(READ), Phrase::from_line(word).expect(READ));
+    let (digit, word) = (3, "three");
+    let said = Phrase::from_line(&digit.to_string()).expect(READ);
+    assert_eq!(said, Phrase::from_line(word).expect(READ));
 }
 
 #[test]

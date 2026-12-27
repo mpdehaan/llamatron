@@ -121,8 +121,8 @@ pub struct GeneratorSettings {
 
 /// A generator's settings as a file writes them, every name its kind lacks passed over; None for no kind of generator.
 pub(crate) fn known_settings(kind: &str, data: &Data) -> Option<Data> {
-    let names = (GeneratorEntry::of_kind(kind)?.layout)().names();
-    let is_known = |name: &Data| names.iter().any(|known| name.as_str() == Some(*known));
+    let layout = (GeneratorEntry::of_kind(kind)?.layout)();
+    let is_known = |name: &Data| name.as_str().is_some_and(|word| layout.saves_under(word));
     Some(match data {
         Data::Map(pairs) => {
             Data::Map(pairs.iter().filter(|(name, _)| is_known(name)).cloned().collect())
@@ -198,7 +198,7 @@ impl GeneratorSettings {
     /// written left out.
     pub fn to_data(&self) -> Data {
         let written = self.layout().map(|layout| layout.written(&self.settings));
-        Data::map_of(written.unwrap_or_default())
+        Data::Map(written.unwrap_or_default())
     }
 }
 
@@ -209,5 +209,53 @@ impl HasSettings for GeneratorSettings {
 
     fn settings_mut(&mut self) -> &mut Settings {
         &mut self.settings
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use llamatron_core::editing::kinds::time::{
+        constants as unit_words, Time, TimeKind, UNIT_SUFFIX,
+    };
+
+    use super::*;
+
+    /// A sixteenth note, in whole notes, and a count of bars.
+    const SIXTEENTH: (i128, i128) = (1, 16);
+    const TWO_BARS: i128 = 2;
+
+    /// Every time setting, each with the kind of generator it is a setting of: the Arp's Step, the Timing's four
+    /// steps and the Accompaniment's Bar.
+    fn time_settings() -> Vec<(&'static str, &'static Setting<TimeKind>)> {
+        vec![
+            (generators::ARP, &arp::STEP),
+            (generators::TIMING, &timing::RUSH_STEP),
+            (generators::TIMING, &timing::DRAG_STEP),
+            (generators::TIMING, &timing::SHORTEN_STEP),
+            (generators::TIMING, &timing::GLIDE_STEP),
+            (generators::ACCOMPANIMENT, &accompaniment::CELL),
+        ]
+    }
+
+    /// Each time setting saves 2 bars and a sixteenth as its amount under its own word and its unit under the word with
+    /// the unit's suffix, and reads each back as it was saved.
+    #[test]
+    fn a_time_setting_saves_its_amount_and_its_unit_and_reads_both_back() {
+        let times = [
+            (Time::bars(TWO_BARS), unit_words::BARS),
+            (Time::whole_notes(SIXTEENTH.0, SIXTEENTH.1), unit_words::WHOLE_NOTES),
+        ];
+        for (kind, setting) in time_settings() {
+            for (time, unit) in times {
+                let mut generator = GeneratorSettings::of_kind(kind).expect("a generator");
+                generator.set(setting, Some(time)).expect("the time");
+                let saved = generator.to_data();
+                let unit_word = format!("{}{UNIT_SUFFIX}", setting.name());
+                assert_eq!(saved.get(setting.name()), Some(&Data::fraction(time.amount())));
+                assert_eq!(saved.get(&unit_word), Some(&Data::text(unit)), "{unit_word}");
+                let read = GeneratorSettings::from_data(kind, &saved).expect("read back");
+                assert_eq!(read.get(setting), time, "{}", setting.name());
+            }
+        }
     }
 }

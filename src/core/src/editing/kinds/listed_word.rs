@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! One word of a list, such as a division of the beat or a scene's kind of section, the list's own code turning the
-//! word into what it carries.
+//! One word of a list, such as a scene's kind of section, the list's own code turning the word into what it means.
 
 use crate::data::Data;
 use crate::editing::allowed::{KindValues, LabeledChoice};
@@ -13,11 +12,10 @@ use crate::editing::plain::PlainValue;
 use crate::editing::setting::Wording;
 use crate::editing::value_error::NearestValueError;
 
-/// The words offered, in their order: each shown by the name beside it, in a table written out or one its owner builds
-/// once, or each shown as written.
+/// The words offered, in their order: each shown by the name beside it, in a table its owner builds once, or each shown
+/// as written.
 #[derive(Clone, Copy, Debug)]
 enum WordNaming {
-    Named(&'static [(&'static str, &'static str)]),
     Built(fn() -> &'static [(&'static str, &'static str)]),
     AsWritten(&'static [&'static str]),
 }
@@ -29,11 +27,6 @@ pub struct ListedWordKind {
 }
 
 impl ListedWordKind {
-    /// One of a table's words, each shown by the name beside it.
-    pub const fn named(table: &'static [(&'static str, &'static str)]) -> ListedWordKind {
-        ListedWordKind { words: WordNaming::Named(table) }
-    }
-
     /// One of the words of a table its owner builds once, such as from a registry, each shown by the name beside it.
     pub const fn built(table: fn() -> &'static [(&'static str, &'static str)]) -> ListedWordKind {
         ListedWordKind { words: WordNaming::Built(table) }
@@ -47,7 +40,6 @@ impl ListedWordKind {
     /// Each word with the name it is shown by.
     fn shown(&self) -> Vec<(&'static str, &'static str)> {
         match self.words {
-            WordNaming::Named(table) => table.to_vec(),
             WordNaming::Built(table) => table().to_vec(),
             WordNaming::AsWritten(words) => words.iter().map(|word| (*word, *word)).collect(),
         }

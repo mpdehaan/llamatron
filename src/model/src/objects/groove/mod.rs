@@ -21,7 +21,7 @@ use llamatron_strings::{errors, named};
 use crate::file::constants::file_format::GrooveWords;
 use crate::objects::groove::settings::groove_layout;
 pub use crate::objects::groove::settings::{
-    CELLS, CELL_LENGTH, CELL_LENGTHS, MAX_GROOVE_AMOUNT, MAX_GROOVE_CELLS, MIN_GROOVE_CELLS,
+    cell_lengths, CELLS, CELL_LENGTH, MAX_GROOVE_AMOUNT, MAX_GROOVE_CELLS, MIN_GROOVE_CELLS,
 };
 
 /// A groove: its cells, how long each is, and whether it is a factory groove, which cannot be changed.
@@ -66,7 +66,7 @@ impl Groove {
     }
 
     pub(crate) fn to_data(&self) -> Data {
-        Data::map_of(groove_layout().written(&self.settings))
+        Data::Map(groove_layout().written(&self.settings))
     }
 }
 

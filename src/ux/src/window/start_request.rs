@@ -13,6 +13,7 @@ use std::slice::Iter;
 
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_exporters::set_export::SetExport;
+use llamatron_math::Rational;
 use llamatron_playback::realtime::backend::output_port_names;
 use llamatron_playback::realtime::sound_output::{choose_sound_output, connected_outputs};
 use llamatron_session::launch::LaunchOptions;
@@ -214,8 +215,8 @@ fn value_after<'a>(words: &mut UiWords<'a>) -> Option<&'a String> {
 /// The seconds a value names, a number at or above zero; refused for anything else.
 fn seconds_in(value: Option<&String>) -> Result<f64, UiError> {
     let value = value.map_or("", String::as_str);
-    let seconds =
-        value.parse::<f64>().ok().filter(|seconds| seconds.is_finite() && *seconds >= 0.0);
+    let seconds = Rational::parse(value).ok().filter(|seconds| *seconds >= Rational::ZERO);
+    let seconds = seconds.map(|seconds| seconds.to_float());
     seconds
         .ok_or_else(|| UiError::new(named(ERR_CLI_NEEDS_SECONDS, &[(fill::VALUE, value.into())])))
 }
@@ -363,9 +364,10 @@ mod tests {
     /// was given.
     #[test]
     fn max_seconds_refuses_what_is_not_a_number_of_seconds() {
-        let below_zero = "-3";
+        let below_zero = -3;
+        let below_zero = below_zero.to_string();
         let not_a_number = "soon";
-        for given in [&[below_zero][..], &[not_a_number], &[]] {
+        for given in [&[below_zero.as_str()][..], &[not_a_number], &[]] {
             let mut line = vec![SET, MAX_SECONDS_OPTION];
             line.extend(given);
             let refused = UiStartRequest::read(&words(&line));

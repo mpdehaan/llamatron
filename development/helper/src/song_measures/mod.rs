@@ -40,6 +40,7 @@ use llamatron_document::Document;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_exporters::error::ExportError;
 use llamatron_exporters::wav;
+use llamatron_math::Rational;
 use llamatron_song_writing::choices::WizardChoices;
 use llamatron_song_writing::genres::SUBGENRES;
 use llamatron_song_writing::subgenre::Subgenre;
@@ -81,7 +82,7 @@ pub(crate) fn show_song_measures(arguments: &[String]) -> ExitCode {
 pub(crate) fn show_song_levels(arguments: &[String]) -> ExitCode {
     let Some((Ok(count), names)) = arguments
         .split_first()
-        .map(|(count, names)| (count.parse::<i64>(), names))
+        .map(|(count, names)| (Rational::parse_whole::<i64>(count), names))
     else {
         return refuse(MSG_NAME_COUNT_AND_STYLES);
     };
@@ -103,9 +104,8 @@ pub(crate) fn generate_song_wav(arguments: &[String]) -> ExitCode {
         return refuse(MSG_NAME_SONG_AND_FILE);
     };
     let written = style_named(name).and_then(|style| {
-        let seed: i64 = seed
-            .parse()
-            .map_err(|_| MSG_NAME_SONG_AND_FILE.to_string())?;
+        let seed: i64 =
+            Rational::parse_whole(seed).map_err(|_| MSG_NAME_SONG_AND_FILE.to_string())?;
         let document = Document::new(made_set(&WizardChoices::new(style, seed))?, None);
         let realizer = SongRealizer::new(document.setlist(), document.song(), Some(seed));
         let grid = realizer.render().map_err(|error| error.to_string())?;

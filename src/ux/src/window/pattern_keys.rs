@@ -272,7 +272,10 @@ impl UiWindow {
             return self.session.pick_chord(home, opens_on);
         }
         if let Some(prompt) = question.prompt() {
-            self.session.ask_on_page(PageQuestion::Row { at: at.clone(), question }, prompt);
+            self.session.ask_on_page(
+                PageQuestion::Row { at: at.clone(), question: Box::new(question) },
+                prompt,
+            );
         }
     }
 

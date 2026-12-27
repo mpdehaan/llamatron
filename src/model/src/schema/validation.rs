@@ -11,7 +11,6 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::value_error::NearestValueError;
-use llamatron_math::constants::characters;
 use llamatron_math::Rational;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named, TemplateValue};
@@ -19,7 +18,6 @@ use llamatron_strings::{errors, named, TemplateValue};
 use crate::file::constants::file_format;
 use crate::objects::ids::TrackId;
 use crate::objects::track_type::TrackType;
-use crate::values::time_length::BarsOrLength;
 use crate::values::time_signature::TimeSignature;
 
 /// What a check asks of the song or the set a value is read in.
@@ -43,7 +41,7 @@ pub(crate) fn refused(
     Err(NearestValueError::new(named(template, fields)))
 }
 
-/// A number written like 2 or 1/8, as an exact fraction; true and false refused.
+/// A number saved like 2, 1/8 or 0.25, as an exact fraction; true and false, text and anything else refused.
 pub(crate) fn number(value: &Data) -> Result<Rational, NearestValueError> {
     if matches!(value, Data::Bool(_)) {
         return Err(NearestValueError::new(named(
@@ -51,7 +49,7 @@ pub(crate) fn number(value: &Data) -> Result<Rational, NearestValueError> {
             &[(fill::VALUE, value.into())],
         )));
     }
-    Rational::parse(&value.as_written()).map_err(|_| {
+    value.as_rational().ok_or_else(|| {
         NearestValueError::new(named(
             errors::ERR_EXPECTED_NUMBER_LIKE,
             &[(fill::VALUE, value.into())],
@@ -71,20 +69,9 @@ pub(crate) fn positive_length(value: &Data) -> Result<Rational, NearestValueErro
     Ok(length)
 }
 
-/// Whether a value is a whole number, or text of a fraction of whole numbers.
+/// Whether a value is a whole number or a fraction, as a length is saved; a decimal is not.
 pub(crate) fn is_written_length(value: &Data) -> bool {
-    match value {
-        Data::Whole(_) => true,
-        Data::Text(text) => {
-            let is_whole =
-                |part: &str| !part.is_empty() && part.chars().all(|digit| digit.is_ascii_digit());
-            match text.split_once(characters::FRACTION_SLASH) {
-                Some((top, bottom)) => is_whole(top) && is_whole(bottom),
-                None => is_whole(text),
-            }
-        }
-        _ => false,
-    }
+    matches!(value, Data::Whole(_) | Data::Fraction(_))
 }
 
 /// A length written as a whole number or a fraction, more than nothing and at most most; decimals refused.
@@ -117,9 +104,10 @@ pub(crate) fn length_up_to(value: &Data, longest: Rational) -> Result<Rational, 
     })
 }
 
-/// A time signature written like 6/8.
+/// A time signature saved as its text, like '6/8': it is no number, so a fraction saved in its place is refused.
 pub(crate) fn time_signature(value: &Data) -> Result<TimeSignature, NearestValueError> {
-    Ok(TimeSignature::from_text(&value.as_written())?)
+    let text = value.as_str().ok_or_else(|| TimeSignature::refusal(value.into()))?;
+    Ok(TimeSignature::from_text(text)?)
 }
 
 /// The count of bars a file saved before 1.1.24 writes in words, such as `2 bars` or `1 bar`, or None.
@@ -130,24 +118,9 @@ pub(crate) fn bars_written(value: &Data) -> Option<i64> {
     if words.len() != pattern_words || !words[0].chars().all(|digit| digit.is_ascii_digit()) {
         return None;
     }
-    let count: i64 = words[0].parse().ok()?;
+    let count: i64 = Rational::parse_whole(words[0]).ok()?;
     let unit = if count == 1 { file_format::BAR_WRITTEN } else { file_format::BARS_WRITTEN };
     (named(unit, &[(fill::COUNT, words[0].into())]) == text && count > 0).then_some(count)
-}
-
-/// A time setting as a file saves it: a whole number is a count of bars, a fraction a length in whole notes, either
-/// more than nothing.
-pub fn time_length(value: &Data) -> Result<BarsOrLength, NearestValueError> {
-    let refusal =
-        || NearestValueError::new(named(errors::ERR_BAD_TIME, &[(fill::VALUE, value.into())]));
-    let length = number(value).map_err(|_| refusal())?;
-    if length <= Rational::ZERO {
-        return Err(refusal());
-    }
-    if !length.is_whole() {
-        return Ok(BarsOrLength::Length(length));
-    }
-    i64::try_from(length.numerator()).map(BarsOrLength::Bars).map_err(|_| refusal())
 }
 
 pub(crate) fn names_in(value: &Data) -> Option<Vec<&str>> {
@@ -229,14 +202,6 @@ pub(crate) fn check_number(
     _names: Option<&dyn KnownNames>,
 ) -> Result<(), NearestValueError> {
     number(value).map(drop)
-}
-
-/// A time setting, bars or a length, such as an Arp's step.
-pub(crate) fn check_time_length(
-    value: &Data,
-    _names: Option<&dyn KnownNames>,
-) -> Result<(), NearestValueError> {
-    time_length(value).map(drop)
 }
 
 /// Settings kept as their data, such as a clip's built-in generators' or a Musician's by section: a map.

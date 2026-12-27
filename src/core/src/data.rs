@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A set file's data as a safe YAML loader loads it: nothing, true or false, a whole number, a float, text, a list, or a
-//! mapping that keeps its keys in the order the file gives them; and a block of bytes, such as a plugin's saved state,
+//! A set file's data as a safe YAML loader loads it: nothing, true or false, a whole number, a float, a fraction such as
+//! 1/16, text, a list, or a mapping that keeps its keys in the order the file gives them; and a block of bytes, such as a plugin's saved state,
 //! shared by every copy of the set that has it and written in the file as base64 text; and how a value writes itself in
 //! a message. The model reads the YAML into it and writes it back out (its `file::data` module).
 
@@ -21,6 +21,8 @@ pub enum Data {
     Bool(bool),
     Whole(i128),
     Float(f64),
+    /// An exact number that is not whole, saved as its fraction, such as a length of 1/16.
+    Fraction(Rational),
     Text(String),
     List(Vec<Data>),
     Map(Vec<(Data, Data)>),
@@ -146,7 +148,18 @@ impl Data {
         if value.is_whole() {
             return Data::Whole(value.numerator());
         }
-        Data::Text(value.to_string())
+        Data::Fraction(value)
+    }
+
+    /// An exact number: a whole number or a fraction as itself, a float as the exact number it is; None for any other
+    /// value, text among them.
+    pub fn as_rational(&self) -> Option<Rational> {
+        match self {
+            Data::Whole(whole) => Some(Rational::whole(*whole)),
+            Data::Fraction(fraction) => Some(*fraction),
+            Data::Float(float) if float.is_finite() => Some(Rational::from_float(*float)),
+            _ => None,
+        }
     }
 
     /// A mapping of text keys to values, in the order given.
@@ -198,6 +211,7 @@ impl Data {
                 if *float > 0.0 { yaml_words::INF } else { "-inf" }.into()
             }
             Data::Float(float) => shortest_float_text(*float),
+            Data::Fraction(fraction) => fraction.to_string(),
             Data::Text(text) => llamatron_strings::template::single_quoted(text),
             Data::List(items) => format!(
                 "[{}]",

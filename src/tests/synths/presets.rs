@@ -272,9 +272,8 @@ fn strays(place: &str, data: &Data, rows: &[ResolvedRow]) -> Vec<String> {
             return None;
         }
         let row = rows.iter().find(|row| row.setting == Some(word));
-        let is_taken = row.is_some_and(|row| {
-            row.own.clone().into_data().as_ref() == Some(value) && takes_its_value(row)
-        });
+        let is_taken =
+            row.is_some_and(|row| row.own == PlainValue::of(Some(value)) && takes_its_value(row));
         (!is_taken).then(|| format!("{place}: {word} at {value:?}"))
     };
     data.pairs().iter().filter_map(stray).collect()

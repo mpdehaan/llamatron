@@ -7,6 +7,7 @@
 
 use std::collections::BTreeSet;
 
+use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::{PatternRowWords, DRAW_NAMES};
 use llamatron_model::objects::generators::accompaniment::MSG_BAR_LABEL;
 use llamatron_model::objects::generators::arp::MSG_OFFSETS_LABEL;
@@ -101,8 +102,10 @@ fn numbers_in(text: &str) -> Vec<u32> {
             (false, true) => words.last_mut().into_iter().for_each(|word| word.1.push(*character)),
         }
     }
-    let numbers: Vec<(u32, u32)> =
-        words.iter().filter_map(|(column, word)| Some((*column, word.parse().ok()?))).collect();
+    let numbers: Vec<(u32, u32)> = words
+        .iter()
+        .filter_map(|(column, word)| Some((*column, Rational::parse_whole(word).ok()?)))
+        .collect();
     let is_after = |one: &(u32, u32), next: &(u32, u32)| next.1 == one.1 + 1;
     if numbers.len() > 1 && numbers.is_sorted_by(is_after) {
         numbers.into_iter().map(|(column, _)| column).collect()

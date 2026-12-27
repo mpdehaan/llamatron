@@ -7,7 +7,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_core::editing::plain::PlainValue;
+use llamatron_core::editing::kinds::time::{Time, TimeUnit};
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::file::constants::file_format::StrokeWords;
 use llamatron_model::objects::generators::accompaniment::{
@@ -35,7 +35,7 @@ pub(super) fn guitar_accompaniment(
     accompaniment.set(&SHAPE, Some(true))?;
     accompaniment.set(&STROKES, Some(true))?;
     accompaniment.set(&BAR, Some(Data::List(strokes)))?;
-    accompaniment.store(CELL.id(), &PlainValue::Text(grid.step_length().to_string()))?;
+    accompaniment.set(&CELL, Some(Time::new(grid.step_size(), TimeUnit::WholeNotes)))?;
     accompaniment.set(&LET_RING, Some(rings))?;
     accompaniment.set(&SPREAD, Some(strum.spread))?;
     accompaniment.set(&LOOSE_TIMING, Some(strum.loose_timing))?;

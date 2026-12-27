@@ -10,6 +10,7 @@ use llamatron_core::editing::kind::ValueKind as _;
 use llamatron_core::editing::kinds::optional_list::OptionalListKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::kinds::whole_list::WholeListKind;
+use llamatron_core::editing::plain::{AsPlain as _, PlainValue};
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::word::ClosedSet as _;
@@ -22,6 +23,7 @@ use crate::addresses::scope::{EditScope, ReadScope};
 use crate::commands::command::Command;
 use crate::commands::dialog::Dialog;
 use crate::commands::operation::Operation;
+use crate::fields::shown_rows::shown_row;
 use crate::kinds::checked::CheckedDataKind;
 use crate::objects::choices::guitar_stroke::GuitarStroke;
 use crate::objects::generators::accompaniment::{
@@ -98,11 +100,12 @@ pub struct ReadyMade {
     pub operation: &'static Operation,
 }
 
-/// The setting saying how long a row's cells last, and the lengths Cell length steps it through, in order, as written.
+/// The setting saying how long a row's cells last, and the lengths Cell length steps it through, in order, each as the
+/// setting's plain value.
 #[derive(Clone, Copy)]
 pub struct CellLengths {
     pub setting: SettingId,
-    pub lengths: &'static [&'static str],
+    pub lengths: fn() -> Vec<PlainValue>,
 }
 
 /// What an editor edits a setting's value as: a row of switches, one a step, kept as its data, such as a Timing part's
@@ -133,11 +136,18 @@ pub enum HeldSteps {
     Progression(HeldProgression),
 }
 
-/// A row of numbers never blank, such as a groove's cells: the numbers, and the length each cell lasts as written.
+/// How long each cell of a row lasts: the value its setting stores, and the text its field shows for it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct CellLength {
+    pub value: PlainValue,
+    pub shown: String,
+}
+
+/// A row of numbers never blank, such as a groove's cells: the numbers, and the length each cell lasts.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct HeldAmounts {
     pub amounts: Vec<i64>,
-    pub cell: String,
+    pub cell: CellLength,
 }
 
 /// A draw's slots, each a number or blank, and the lowest and the highest number the draw takes.
@@ -147,11 +157,11 @@ pub struct HeldSlots {
     pub limits: (i64, i64),
 }
 
-/// A guitar's bar as an Accompaniment plays it: its cells' strokes, and the length each cell lasts as written.
+/// A guitar's bar as an Accompaniment plays it: its cells' strokes, and the length each cell lasts.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct HeldBar {
     pub strokes: Vec<HeldStroke>,
-    pub cell: String,
+    pub cell: CellLength,
 }
 
 /// A cell of a guitar's bar: the stroke played on it, and whether it is accented.
@@ -245,7 +255,7 @@ pub static OWN_EDITORS: [OwnEditor; 10] = [
         numbers_label: labels::MSG_STEP_NUMBER_ROW_LABEL,
         remarks: &[accompaniment::MSG_GUITAR_BAR_NOTE],
         counts: BAR_CELL_COUNTS,
-        cell: Some(CellLengths { setting: CELL.id(), lengths: &accompaniment::CELL_LENGTHS }),
+        cell: Some(CellLengths { setting: CELL.id(), lengths: accompaniment::cell_lengths }),
         ready_made: Some(ReadyMade { command: Command::ReadyMade, operation: &READY_BAR }),
     },
     OwnEditor {
@@ -266,7 +276,7 @@ pub static OWN_EDITORS: [OwnEditor; 10] = [
         numbers_label: labels::MSG_CELL_ROW_LABEL,
         remarks: &[messages::MSG_GROOVE_NOTE, messages::MSG_GROOVE_REPEATS_NOTE],
         counts: GROOVE_CELL_COUNTS,
-        cell: Some(CellLengths { setting: CELL_LENGTH.id(), lengths: groove::CELL_LENGTHS }),
+        cell: Some(CellLengths { setting: CELL_LENGTH.id(), lengths: groove::cell_lengths }),
         ready_made: None,
     },
     OwnEditor {
@@ -370,24 +380,25 @@ impl OwnEditor {
     /// The length a row's cells last after a person's edit of it: the next of its lengths after the one they last,
     /// after the last the first, the first where they last none of them; none, which the setting leaves out, where it
     /// is put back; none where the edit is no such edit or the cells last no length of their own.
-    fn edited_cell(&self, held: &HeldSteps, edit: StepRowEdit) -> Option<Option<Data>> {
-        let (lengths, cell) = (self.cell?.lengths, held.cell()?);
+    fn edited_cell(&self, held: &HeldSteps, edit: StepRowEdit) -> Option<Option<PlainValue>> {
+        let (lengths, played) = ((self.cell?.lengths)(), held.cell()?);
         Some(match edit {
             StepRowEdit::NextCellLength => {
-                let at = lengths.iter().position(|length| *length == cell);
+                let at = lengths.iter().position(|length| *length == played.value);
                 let next = at.map_or(0, |at| (at + 1) % lengths.len());
-                Some(Data::text(lengths.get(next)?))
+                Some(lengths.get(next)?.clone())
             }
             StepRowEdit::ClearCellLength => None,
             _ => return None,
         })
     }
 
-    /// How long the row's cells last as the setting saying it plays; nothing for a row of steps, none where there are
-    /// no such rows.
-    fn held_cell(&self, rows: &SharedRows, scope: ReadScope<'_>) -> Option<String> {
-        let Some(cell) = self.cell else { return Some(String::new()) };
-        Some(rows.row(scope, cell.setting)?.effective.choice_text().unwrap_or_default())
+    /// How long the row's cells last as the setting saying it shows it; nothing for a row of steps, none where there
+    /// are no such rows.
+    fn held_cell(&self, rows: &SharedRows, scope: ReadScope<'_>) -> Option<CellLength> {
+        let Some(cell) = self.cell else { return Some(CellLength::default()) };
+        let row = rows.row(scope, cell.setting)?;
+        Some(CellLength { shown: shown_row(&row).text, value: row.effective })
     }
 
     /// Why the row cannot be changed where the rows lock it, such as a factory groove's cells; none where it can.
@@ -397,8 +408,11 @@ impl OwnEditor {
 
     /// The remarks above the row saying what a step does, each naming the length the cells last where they have one.
     pub fn remarks(&self, held: &HeldSteps) -> Vec<String> {
-        let cell = held.cell().unwrap_or_default();
-        self.remarks.iter().map(|remark| named(remark, &[(fill::CELL, cell.into())])).collect()
+        let cell = held.cell().map(|cell| cell.shown.clone()).unwrap_or_default();
+        self.remarks
+            .iter()
+            .map(|remark| named(remark, &[(fill::CELL, cell.as_str().into())]))
+            .collect()
     }
 
     /// The line under the remark saying what the cursor's step plays: a bar's cell's stroke and whether it is
@@ -501,7 +515,7 @@ impl OwnEditor {
         let furthest = if is_below_zero { lowest.saturating_neg() } else { highest };
         let readings = [format!("{digits}{character}"), character.to_string()];
         let (digits, typed) = readings.into_iter().find_map(|digits| {
-            let typed = digits.parse::<i64>().ok().filter(|typed| *typed <= furthest)?;
+            let typed = i64::typed(&digits).ok().filter(|typed| *typed <= furthest)?;
             Some((digits, typed))
         })?;
         Some(match is_below_zero {
@@ -525,7 +539,7 @@ impl OwnEditor {
         }
         let Some(held) = self.held(rows, scope) else { return Ok(()) };
         if let (Some(cell), Some(length)) = (self.cell, self.edited_cell(&held, edit)) {
-            return rows.write(edited, cell.setting, length);
+            return rows.write(edited, cell.setting, length.and_then(PlainValue::into_data));
         }
         match self.edited(&held, edit) {
             Some(steps) => self.write(rows, edited, steps),
@@ -644,7 +658,7 @@ fn edited_strokes(
 /// How long a row's cells last as the setting saying it plays; none where there is no such row.
 /// An Accompaniment's bar as the rows hold it: its strokes and accents as their data writes them, the folk strum's
 /// where neither is written, with how long its cells last.
-fn held_bar(rows: &SharedRows, scope: ReadScope<'_>, cell: String) -> HeldBar {
+fn held_bar(rows: &SharedRows, scope: ReadScope<'_>, cell: CellLength) -> HeldBar {
     let (bar, accents) = (rows.data(scope, &BAR), rows.data(scope, &ACCENTS));
     let strokes = bar_of(bar.as_ref())
         .into_iter()
@@ -676,8 +690,8 @@ impl HeldSteps {
         }
     }
 
-    /// How long the row's cells last as written; none for a row of steps.
-    pub fn cell(&self) -> Option<&str> {
+    /// How long the row's cells last; none for a row of steps.
+    pub fn cell(&self) -> Option<&CellLength> {
         match self {
             HeldSteps::Bar(HeldBar { cell, .. }) | HeldSteps::Amounts(HeldAmounts { cell, .. }) => {
                 Some(cell)
@@ -866,7 +880,7 @@ mod tests {
         let strokes = strokes
             .iter()
             .map(|(stroke, is_accented)| HeldStroke { stroke: *stroke, is_accented: *is_accented });
-        HeldSteps::Bar(HeldBar { strokes: strokes.collect(), cell: String::new() })
+        HeldSteps::Bar(HeldBar { strokes: strokes.collect(), cell: CellLength::default() })
     }
 
     #[test]
@@ -915,7 +929,8 @@ mod tests {
         let editor = editor(BAR.id());
         let cell = "1/16";
         let strokes = vec![HeldStroke { stroke: GuitarStroke::Up, is_accented: true }];
-        let held = HeldSteps::Bar(HeldBar { strokes, cell: cell.to_string() });
+        let shown = CellLength { shown: cell.to_string(), ..CellLength::default() };
+        let held = HeldSteps::Bar(HeldBar { strokes, cell: shown });
         assert!(editor.remarks(&held).concat().contains(cell));
         let note = editor.step_note(&held, 0).expect("a note");
         assert!(note.contains(GuitarStroke::Up.shown_name()), "{note}");
@@ -928,12 +943,17 @@ mod tests {
         let on = |number: Option<i64>, before: &str, character: char| {
             offsets.typed(&HeldSteps::Numbers(vec![number]), 0, (before, character))
         };
-        let made = |text: &str| Some((text.to_string(), text.parse::<i64>().ok()));
+        let made = |number: i64| Some((number.to_string(), Some(number)));
         let [one, two, three, nine] = ['1', '2', '3', '9'];
-        assert_eq!(on(None, "", one), made("1"));
-        assert_eq!(on(None, "1", two), made("12"));
-        assert_eq!(on(None, "9", nine), made("9"), "99 is past the most");
-        assert_eq!(on(Some(-1), "", three), made("-3"), "the step's sign stays");
+        let (twelve, nine_alone, minus_three) = (12, 9, -3);
+        assert_eq!(on(None, "", one), made(1));
+        assert_eq!(on(None, &1.to_string(), two), made(twelve));
+        assert_eq!(
+            on(None, &nine_alone.to_string(), nine),
+            made(nine_alone),
+            "99 is past the most"
+        );
+        assert_eq!(on(Some(-1), "", three), made(minus_three), "the step's sign stays");
     }
 
     /// A draw's row of slots between the limits given, and what a character typed on a slot makes.
@@ -949,15 +969,21 @@ mod tests {
             slots.typed(&slot_row(&[number], (-most, most)), 0, (before, character))
         };
         let made = |text: &str, number: Option<i64>| Some((text.to_string(), number));
+        let made_number = |number: i64| made(&number.to_string(), Some(number));
+        let typed = |number: i64| number.to_string();
         let [one, two, three] = ['1', '2', '3'];
         let (seven, twelve, last_digit) = (7, 12, 3);
         assert_eq!(on(None, "", MINUS), made("-", None), "a blank slot stays blank");
-        assert_eq!(on(None, "-", one), made("-1", Some(-1)));
-        assert_eq!(on(Some(-1), "-1", two), made("-12", Some(-twelve)));
-        let begun_again = made("-3", Some(-last_digit));
-        assert_eq!(on(Some(-twelve), "-12", three), begun_again, "-123 is past the least");
-        assert_eq!(on(Some(seven), "7", MINUS), made("-7", Some(-seven)));
-        assert_eq!(on(Some(-seven), "-7", MINUS), made("7", Some(seven)));
+        assert_eq!(on(None, "-", one), made_number(-1));
+        assert_eq!(on(Some(-1), &typed(-1), two), made_number(-twelve));
+        let begun_again = made_number(-last_digit);
+        assert_eq!(
+            on(Some(-twelve), &typed(-twelve), three),
+            begun_again,
+            "-123 is past the least"
+        );
+        assert_eq!(on(Some(seven), &typed(seven), MINUS), made_number(-seven));
+        assert_eq!(on(Some(-seven), &typed(-seven), MINUS), made_number(seven));
         let typed_over = made("-", Some(-seven));
         assert_eq!(on(Some(-seven), "", MINUS), typed_over, "-12 typed over -7 makes -12");
         let turned_back = made("", Some(seven));

@@ -142,7 +142,7 @@ impl Draw {
     }
 
     pub(crate) fn to_data(&self) -> Data {
-        Data::map_of(draw_layout().written(&self.settings))
+        Data::Map(draw_layout().written(&self.settings))
     }
 
     /// The draw's slots, or the blank slots it starts with where it holds none.
@@ -613,7 +613,7 @@ impl Song {
         let mut pairs = layout().written(&self.settings);
         if let Some(draws) = self.draws.as_ref().filter(|draws| !draws.is_empty()) {
             pairs.push((
-                SetSectionWords::DRAWS,
+                Data::text(SetSectionWords::DRAWS),
                 Data::Map(
                     draws.iter().map(|(name, draw)| (Data::text(name), draw.to_data())).collect(),
                 ),
@@ -629,10 +629,10 @@ impl Song {
         ];
         for (key, items) in lists {
             if !items.is_empty() {
-                pairs.push((key, Data::List(items)));
+                pairs.push((Data::text(key), Data::List(items)));
             }
         }
-        Data::map_of(pairs)
+        Data::Map(pairs)
     }
 }
 

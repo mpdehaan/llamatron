@@ -5,6 +5,8 @@
 //! it, and the names of the choices beside the words the file writes, where several types share them; each type's own
 //! are in its folder.
 
+use llamatron_math::Rational;
+
 use crate::constants::spec;
 
 /// The LFO's picture.
@@ -29,26 +31,27 @@ pub(crate) static MSG_SPEED_NAMES: &[(&str, &str)] = &[
 pub const MSG_RATE: &str = "LFO {number} rate";
 pub const MSG_RATIO: &str = "LFO {number} ratio";
 pub const MSG_KEY: &str = "LFO {number} key";
-/// The divisions of the beat shorter than a bar a Tempo LFO's cycle lasts, as the file writes them, longest first: a
-/// note value, dotted (half as long again) or a triplet (two thirds as long), from a half note down to a sixty-fourth.
-pub(crate) static MSG_DIVISION_NAMES: &[(&str, &str)] = &[
-    ("1/2", "1/2"),
-    ("1/2d", "1/2 dotted"),
-    ("1/2t", "1/2 triplet"),
-    ("1/4", "1/4"),
-    ("1/4d", "1/4 dotted"),
-    ("1/4t", "1/4 triplet"),
-    ("1/8", "1/8"),
-    ("1/8d", "1/8 dotted"),
-    ("1/8t", "1/8 triplet"),
-    ("1/16", "1/16"),
-    ("1/16d", "1/16 dotted"),
-    ("1/16t", "1/16 triplet"),
-    ("1/32", "1/32"),
-    ("1/32d", "1/32 dotted"),
-    ("1/32t", "1/32 triplet"),
-    ("1/64", "1/64"),
-    ("1/64d", "1/64 dotted"),
-    ("1/64t", "1/64 triplet"),
+/// The divisions of the beat shorter than a bar a Tempo LFO's cycle lasts, each its length in whole notes beside its
+/// name, longest first: a note value, dotted (half as long again) or a triplet (two thirds as long), from a half note
+/// down to a sixty-fourth.
+pub(crate) static MSG_DIVISION_NAMES: &[(Rational, &str)] = &[
+    (Rational::from_lowest_terms(1, 2), "1/2"),
+    (Rational::from_lowest_terms(3, 4), "1/2 dotted"),
+    (Rational::from_lowest_terms(1, 3), "1/2 triplet"),
+    (Rational::from_lowest_terms(1, 4), "1/4"),
+    (Rational::from_lowest_terms(3, 8), "1/4 dotted"),
+    (Rational::from_lowest_terms(1, 6), "1/4 triplet"),
+    (Rational::from_lowest_terms(1, 8), "1/8"),
+    (Rational::from_lowest_terms(3, 16), "1/8 dotted"),
+    (Rational::from_lowest_terms(1, 12), "1/8 triplet"),
+    (Rational::from_lowest_terms(1, 16), "1/16"),
+    (Rational::from_lowest_terms(3, 32), "1/16 dotted"),
+    (Rational::from_lowest_terms(1, 24), "1/16 triplet"),
+    (Rational::from_lowest_terms(1, 32), "1/32"),
+    (Rational::from_lowest_terms(3, 64), "1/32 dotted"),
+    (Rational::from_lowest_terms(1, 48), "1/32 triplet"),
+    (Rational::from_lowest_terms(1, 64), "1/64"),
+    (Rational::from_lowest_terms(3, 128), "1/64 dotted"),
+    (Rational::from_lowest_terms(1, 96), "1/64 triplet"),
 ];
 pub(crate) const MSG_SLOW: &str = "LFO {number} slow";

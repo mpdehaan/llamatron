@@ -454,6 +454,7 @@ mod tests {
 
     use llamatron_core::data::Data;
     use llamatron_core::editing::edited::SavedObject;
+    use llamatron_math::Rational;
 
     use super::*;
     use crate::constants::spec;
@@ -466,7 +467,12 @@ mod tests {
     /// listen for echoes.
     const TAP_LEVELS: [f64; TAP_COUNT] = [0.7, 0.5, 0.35, 0.25];
     /// The taps' times, an eighth, a quarter, a dotted quarter and a half: 0.5, 1, 1.5 and 2 quarter notes.
-    const TAP_DIVISIONS: [&str; TAP_COUNT] = ["1/8", "1/4", "1/4d", "1/2"];
+    const TAP_DIVISIONS: [Rational; TAP_COUNT] = [
+        Rational::from_lowest_terms(1, 8),
+        Rational::from_lowest_terms(1, 4),
+        Rational::from_lowest_terms(3, 8),
+        Rational::from_lowest_terms(1, 2),
+    ];
     const TAP_QUARTERS: [f64; TAP_COUNT] = [0.5, 1.0, 1.5, 2.0];
     const OPEN_TONE_HERTZ: i64 = 18_000;
     const LOWEST_CUT_HERTZ: i64 = 20;
@@ -506,7 +512,7 @@ mod tests {
         let percent = |share: f64| Data::whole((share * PERCENT).round() as i64);
         let mut pairs: Vec<(Data, Data)> = Vec::new();
         for (place, (division, level, switch)) in keys.into_iter().enumerate() {
-            pairs.push((division.into(), TAP_DIVISIONS[place].into()));
+            pairs.push((division.into(), Data::fraction(TAP_DIVISIONS[place])));
             pairs.push((level.into(), percent(TAP_LEVELS[place])));
             pairs.push((switch.into(), on[place].into()));
         }
@@ -638,12 +644,13 @@ mod tests {
     /// its first echo at the tap's level times the Mix, under that gain.
     #[test]
     fn multitap_adds_its_echoes_under_the_whole_sound() {
+        const EIGHTH: Rational = Rational::from_lowest_terms(1, 8);
         let (mix_percent, level_percent) = (35, 70);
         let (mix, level) = (mix_percent as f64 / PERCENT, level_percent as f64 / PERCENT);
-        let eighth = "1/8";
+        let eighth = EIGHTH;
         let mut delay = compiled_effect(&[
             (spec::EFFECT, crate::effects::multitap::constants::NAME.into()),
-            (crate::effects::multitap::constants::TAP1_DIVISION, eighth.into()),
+            (crate::effects::multitap::constants::TAP1_DIVISION, Data::fraction(eighth)),
             (crate::effects::multitap::constants::TAP1_LEVEL, Data::whole(level_percent)),
             (crate::effects::multitap::constants::TAP2_ON, false.into()),
             (crate::effects::multitap::constants::TAP3_ON, false.into()),

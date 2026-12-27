@@ -584,7 +584,7 @@ fn a_shapes_over_steps_through_the_gate_lengths_then_each_bar_up_to_64_bars() {
     // From the last gate length, 4 bars, on.
     let counts: Vec<i64> = rows[gates.len() - 1..]
         .iter()
-        .map_while(|row| row.strip_suffix(" bars")?.parse().ok())
+        .map_while(|row| Rational::parse_whole(row.strip_suffix(" bars")?).ok())
         .collect();
     let steps = counts.iter().zip(counts.iter().skip(1)).all(|(count, next)| *next == count + 1);
     assert!(steps, "each bar after 4 bars, one at a time: {counts:?}");

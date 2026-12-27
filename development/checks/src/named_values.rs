@@ -37,10 +37,12 @@ use crate::{
     RUST_SUFFIX,
 };
 
-/// The numbers that need no name, in their plain sense.
-const PLAIN_NUMBERS: [&str; 4] = ["0", "1", "0.0", "1.0"];
+/// The numbers that need no name, in their plain sense, whole and with a point.
+const PLAIN_WHOLES: [u128; 2] = [0, 1];
+const PLAIN_FLOATS: [f64; 2] = [0.0, 1.0];
 /// The numbers written as they are where they multiply or divide: doubling and halving say all there is to say.
-const SCALING_NUMBERS: [&str; 3] = ["2", "2.0", "0.5"];
+const SCALING_WHOLES: [u128; 1] = [2];
+const SCALING_FLOATS: [f64; 2] = [2.0, 0.5];
 /// The separator between words of a name.
 const WORD_JOINER: char = '_';
 /// The macros whose first argument is a format, shown text the check passes over, and those whose format follows a
@@ -162,12 +164,12 @@ fn is_name(text: &str) -> bool {
 fn reported(literal: &Lit) -> Option<String> {
     match literal {
         Lit::Int(number) => {
-            let digits = number.base10_digits();
-            (!PLAIN_NUMBERS.contains(&digits)).then(|| digits.to_string())
+            let is_plain = is_listed(literal, &PLAIN_WHOLES, &PLAIN_FLOATS);
+            (!is_plain).then(|| number.base10_digits().to_string())
         }
         Lit::Float(number) => {
-            let digits = number.base10_digits();
-            (!PLAIN_NUMBERS.contains(&digits)).then(|| digits.to_string())
+            let is_plain = is_listed(literal, &PLAIN_WHOLES, &PLAIN_FLOATS);
+            (!is_plain).then(|| number.base10_digits().to_string())
         }
         Lit::Str(text) => {
             let value = text.value();
@@ -197,9 +199,19 @@ fn is_scaling_number(expression: &Expr) -> bool {
     let Expr::Lit(ExprLit { lit, .. }) = expression else {
         return false;
     };
-    match lit {
-        Lit::Int(number) => SCALING_NUMBERS.contains(&number.base10_digits()),
-        Lit::Float(number) => SCALING_NUMBERS.contains(&number.base10_digits()),
+    is_listed(lit, &SCALING_WHOLES, &SCALING_FLOATS)
+}
+
+/// Whether a literal is a number among those listed, a whole one among the wholes and one with a point among the
+/// floats, read as the number it writes.
+fn is_listed(literal: &Lit, wholes: &[u128], floats: &[f64]) -> bool {
+    match literal {
+        Lit::Int(number) => number
+            .base10_parse::<u128>()
+            .is_ok_and(|whole| wholes.contains(&whole)),
+        Lit::Float(number) => number
+            .base10_parse::<f64>()
+            .is_ok_and(|float| floats.contains(&float)),
         _ => false,
     }
 }

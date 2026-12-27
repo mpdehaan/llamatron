@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A length in whole notes, such as a pattern's step size: a whole number or a fraction, more than nothing and at most
-//! a longest, written as text; a page picks it from the lengths the kind offers, each twice the one before, from a
+//! a longest, saved as its number (`1/16`); a page picks it from the lengths the kind offers, each twice the one before, from a
 //! sixty-fourth up to the longest, with the triplet lengths among them (1514 A), and a file may hold any other.
 
 use llamatron_core::data::Data;
@@ -54,11 +54,10 @@ impl StepLengthKind {
 
 impl ValueKind for StepLengthKind {
     type Value = Rational;
-    /// A length as a file writes it, such as a sixteenth.
-    type Default = &'static str;
+    type Default = Rational;
 
-    fn default_value(&self, default: &'static str) -> Rational {
-        Rational::parse(default).unwrap_or_else(|_| self.kind_default())
+    fn default_value(&self, default: Rational) -> Rational {
+        default
     }
 
     fn kind_default(&self) -> Rational {
@@ -72,24 +71,21 @@ impl ValueKind for StepLengthKind {
     }
 
     fn written(&self, value: &Rational) -> Data {
-        Data::text(&value.to_string())
+        Data::fraction(*value)
     }
 
-    /// The length as a page types or picks it.
+    /// The length as its saved number reads back: a whole number where it is whole, else the exact number.
     fn to_plain(&self, value: &Rational) -> PlainValue {
-        PlainValue::Text(value.to_string())
+        PlainValue::of(Some(&Data::fraction(*value)))
     }
 
     fn value_of(&self, plain: &PlainValue) -> Option<Rational> {
-        match plain {
-            PlainValue::Text(text) => Rational::parse(text).ok(),
-            other => Rational::from_plain(other),
-        }
+        Rational::from_plain(plain)
     }
 
     fn offered(&self) -> KindValues {
         let choice =
-            |length: Rational| LabeledChoice::word(&length.to_string(), length.to_string());
+            |length: Rational| LabeledChoice::of(self.to_plain(&length), length.to_string());
         KindValues::Listed(self.lengths().into_iter().map(choice).collect())
     }
 

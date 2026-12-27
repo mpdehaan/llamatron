@@ -7,6 +7,7 @@
 use std::path::Path;
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::kinds::time::UNIT_SUFFIX;
 use llamatron_model::addresses::generator_address::GeneratorAddress;
 use llamatron_model::objects::generators::accompaniment::{
     ACCENTS, BAR, CELL, FADE, LET_RING, MSG_APPROACH_LABEL, MSG_BAR_LABEL, MSG_CAPO_LABEL,
@@ -309,7 +310,8 @@ fn a_preset_chosen_sets_its_bar_and_its_settings_and_one_undo_gives_them_back() 
 fn a_preset_that_is_its_bar_alone_changes_only_the_bar() {
     let mut reader = on_page();
     choose(&mut reader, MSG_GALLOP_BAR);
-    let bar = [BAR.name(), ACCENTS.name(), CELL.name()];
+    let cell_unit = format!("{}{UNIT_SUFFIX}", CELL.name());
+    let bar = [BAR.name(), ACCENTS.name(), CELL.name(), &cell_unit];
     let before = without(&saved(&reader), &bar);
     for name in PRESETS.iter().filter(|name| SETUPS.iter().all(|(each, _)| each != *name)) {
         choose(&mut reader, name);
@@ -370,10 +372,12 @@ fn a_preset_leaves_every_other_setting_as_it_is() {
     for label in LEFT_ALONE {
         change(&mut reader, label);
     }
+    let cell_unit = format!("{}{UNIT_SUFFIX}", CELL.name());
     let set = [
         BAR.name(),
         ACCENTS.name(),
         CELL.name(),
+        &cell_unit,
         TUNING.name(),
         POSITION.name(),
         STRINGS.name(),

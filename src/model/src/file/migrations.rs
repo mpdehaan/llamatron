@@ -44,7 +44,8 @@ pub(crate) fn version_numbers(text: &str) -> Option<(u64, u64, u64)> {
     {
         return None;
     }
-    Some((first.parse().ok()?, second.parse().ok()?, build.parse().ok()?))
+    let part = |digits: &str| Rational::parse_whole(digits).ok();
+    Some((part(first)?, part(second)?, part(build)?))
 }
 
 /// The version a file was saved by, if it says.
