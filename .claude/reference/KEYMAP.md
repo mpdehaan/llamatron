@@ -233,7 +233,8 @@ dragged from the sidebar onto Compare with is chosen.
   does, a row of choices opening a picker; a right click does what `Bksp` does; a click at a height of the Degree
   gauge puts the step's note at that degree, a drag up and down from it following the pointer.
 - **Kit**: `Space` or `ENTER` puts a hit at the Default velocity or takes it · `[`, `]` softer, harder (a hit at the
-  Default velocity from the velocity last stepped to) · `Bksp` erases · on the lanes: Accent `Space` or `ENTER` flips,
+  Default velocity from the velocity last stepped to), the steps one undo step until the cursor leaves the hit or
+  something else changes · `Bksp` erases · on the lanes: Accent `Space` or `ENTER` flips,
   putting an accented hit on a step with none; Velocity and Chance `Space` puts a hit on a step with none, `ENTER`
   asks the number (a velocity or a chance on a step with none putting a hit, `[` and `]` too); Chance `Bksp` clears · `H` Hear voice · `I` Instrument (the instrument's Instrument page). Mouse: a click does what `Space`
   does, a double click what `ENTER` does, a right click what `Bksp` does.

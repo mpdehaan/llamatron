@@ -376,6 +376,9 @@ solid box, and its Velocity lane shows `?`.
 A click does what `Space` does, a double click what `ENTER` does, and a right
 click what `Bksp` does.
 
+One `Ctrl+Z` takes back every step of `[` and `]` you took on a hit since the
+cursor came to it, on its drum or on a lane.
+
 ### Kit Lanes
 
 The lanes under the grid show the hits of one drum, the one marked with `❯`.

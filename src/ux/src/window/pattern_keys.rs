@@ -9,7 +9,7 @@
 //! `]` step its value, `Bksp` clears it, digits type a number (all of a number's digits one undo step), Space and ENTER
 //! flip a switch, step a choice or put a note, ENTER asks a number or a length in a box or a statement's part in a
 //! picker, and a drum's letters put its note. Each change is one step of the set's history, but `[` and `]` on the
-//! Degree gauge, which are one step until the cursor leaves the cell; a refusal is lit in the status.
+//! Degree gauge and on a kit's hit, which are one step until the cursor leaves the cell; a refusal is lit in the status.
 
 use llamatron_drawing::pattern::scroll::RollTop;
 use llamatron_drawing::pattern::PatternScroll;
@@ -20,6 +20,7 @@ use llamatron_model::objects::pattern::step_rows::{StepWrite, WRITE_STEP};
 use llamatron_model::objects::pattern::whole_pattern::WholePattern;
 use llamatron_model::pages::is_pattern_drawing;
 use llamatron_model::pages::pattern_rows::edits::{RowEdit, RowQuestion};
+use llamatron_model::pages::undo_grouping::UndoGrouping;
 use llamatron_session::chord_dialog::home::ChordHome;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
@@ -222,7 +223,7 @@ impl UiWindow {
         true
     }
 
-    /// What a key or a click does on the cell under the grid's cursor, as the session says, made as one undo step.
+    /// What a key or a click does on the cell under the grid's cursor, as the session says, in the undo step it belongs to.
     pub(crate) fn perform_cell_act(&mut self, shown: &UiShownPattern, act: CellAct) {
         match act {
             CellAct::Row(at, edit) => self.make_row_edit(&at, *edit),
@@ -236,7 +237,9 @@ impl UiWindow {
                 self.note_put_voice();
             }
             CellAct::StepHit(operation, target) => {
-                self.run_on_cell(operation, target);
+                self.change_cell(UndoGrouping::Steps, |window| {
+                    window.run_on_cell(operation, target);
+                });
                 self.keep_stepped_velocity();
             }
             CellAct::AskLaneNumber => self.ask_lane_number(shown),

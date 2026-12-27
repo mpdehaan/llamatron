@@ -12,6 +12,7 @@ use crate::window::arpeggio_editor_tests::on_arpeggio;
 use crate::window::chords_editor_tests::on_progression;
 use crate::window::draw_slots_tests::in_slots;
 use crate::window::groove_editor_tests::on_new_groove;
+use crate::window::kit_keys_tests::on_kit;
 use crate::window::offsets_editor_tests::on_offsets;
 use crate::window::pattern_keys_tests::on_grid;
 
@@ -23,14 +24,27 @@ const DRAWINGS: &[(&str, UiReaderOpening)] = &[
     ("a draw's slots", in_slots),
     ("a pattern's Degree", || UiDescriptionReader::of(on_grid().0)),
     ("a progression's Degree", || with_a_second_step(on_progression())),
+    ("a kit's hits", on_two_hits),
+    ("a kit's Velocity lane", || after_keys(on_two_hits(), &[Key::PageDown])),
 ];
 /// The key that steps an amount up, and how many presses of it a run of them is.
 const STEP_UP: Key = Key::Character(']');
 const PRESSES: usize = 5;
 
 /// An editor with a step put in before the only one it has.
-fn with_a_second_step(mut reader: UiDescriptionReader) -> UiDescriptionReader {
-    reader.press(INSERT_STEP_KEY);
+fn with_a_second_step(reader: UiDescriptionReader) -> UiDescriptionReader {
+    after_keys(reader, &[INSERT_STEP_KEY])
+}
+
+/// A kit's grid with a hit of one voice on each of its first two steps.
+fn on_two_hits() -> UiDescriptionReader {
+    let reader = UiDescriptionReader::of(on_kit());
+    after_keys(reader, &[Key::Space, Key::Right, Key::Space, Key::Left])
+}
+
+/// A page after some keys pressed on it.
+fn after_keys(mut reader: UiDescriptionReader, keys: &[Key]) -> UiDescriptionReader {
+    press_all(&mut reader, keys);
     reader
 }
 
