@@ -19,7 +19,7 @@ mod received;
 #[cfg(target_os = "macos")]
 pub use bundles::{make_bundle, make_intel_bundle, test_folder, ModuleInfo, TestPluginKind};
 #[cfg(target_os = "macos")]
-pub use loading_pause::pause_loading;
+pub use loading_pause::{pause_loading, resume_loading};
 #[cfg(target_os = "macos")]
 pub use received::{load_count, received_notes, ReceivedNote};
 

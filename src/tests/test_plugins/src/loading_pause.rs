@@ -19,6 +19,11 @@ pub fn pause_loading(folder: &Path) {
     fs::write(folder.join(LOADING_PAUSE), "").expect("a test folder can be written");
 }
 
+/// Let the test plugins of a folder whose loading was paused load.
+pub fn resume_loading(folder: &Path) {
+    fs::remove_file(folder.join(LOADING_PAUSE)).expect("the loading was paused");
+}
+
 /// Wait while a test has paused the loading of the plugins in a folder.
 pub(crate) fn wait_while_paused(folder: &Path) {
     while folder.join(LOADING_PAUSE).exists() {

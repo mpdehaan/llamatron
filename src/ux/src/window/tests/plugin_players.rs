@@ -24,9 +24,10 @@ use llamatron_playback::plugins::{find_plugins_in, offer_installed_plugins};
 use llamatron_strings::labels::{
     MSG_BUILT_IN_SYNTH_ENGINE, MSG_FLUIDSYNTH_ENGINE, MSG_MIDI_ENGINE, MSG_PLUGIN_ENGINE,
 };
+use llamatron_strings::marks::MSG_NONE_SHOWN;
 use llamatron_test_plugins::{make_bundle, pause_loading, test_folder, ModuleInfo, TestPluginKind};
 
-use super::effect_slots::choose_effect;
+use super::effect_slots::{choose_effect, slot_tiles};
 use super::plugin_effects::on_plugin_effect_in;
 use super::plugin_tracks::{
     find_test_plugins, find_test_plugins_in, flip_mute, on_plugin_engine_of_plugins_found, pick,
@@ -366,6 +367,34 @@ fn a_plugin_whose_track_song_or_set_goes_is_unloaded_and_its_memory_freed() {
         let effect = on_plugin_effect_in(SLOT);
         check_unloads(&format!("an effect, {what}"), effect, (TestPluginKind::Effect, change));
     }
+}
+
+/// The name in the middle of an FX slot's tile, by the slot's number from 1.
+fn name_on_tile(reader: &UiDescriptionReader, number: usize) -> Option<String> {
+    slot_tiles(reader).into_iter().nth(number - 1).and_then(|(_, tile)| tile.name)
+}
+
+/// The tile of an FX slot with Plugin (VST3) shows nothing in its middle until a plugin is picked there, then its name
+/// from the pick on; another picked while it loads shows the other's at once, and (none) picked then ends the load, the
+/// tile as it was, no process left.
+#[test]
+fn an_fx_slots_tile_shows_the_name_of_the_plugin_picked_there_from_the_pick_on() {
+    let folder = install_other_effect();
+    let mut reader = on_plugin_effect_in(SLOT);
+    assert_eq!(name_on_tile(&reader, SLOT), None, "no plugin is picked");
+    pause_loading(&folder);
+    let name = TestPluginKind::Effect.name();
+    pick(&mut reader, name);
+    assert_eq!(name_on_tile(&reader, SLOT).as_deref(), Some(name), "it loads");
+    let block = blocks(&reader).pop().expect("the pick loads");
+    pick(&mut reader, MSG_NONE_SHOWN);
+    assert_eq!(name_on_tile(&reader, SLOT), None, "the load is ended");
+    wait_until(&mut reader, "the pick ends", |_| !block.exists());
+    pick(&mut reader, name);
+    pick(&mut reader, OTHER_EFFECT);
+    assert_eq!(name_on_tile(&reader, SLOT).as_deref(), Some(OTHER_EFFECT), "the other loads");
+    wait_for_load(&mut reader);
+    assert_eq!(name_on_tile(&reader, SLOT).as_deref(), Some(OTHER_EFFECT), "it has loaded");
 }
 
 /// A plugin picked and still loading as another is picked there, and one picked that cannot be used there: neither

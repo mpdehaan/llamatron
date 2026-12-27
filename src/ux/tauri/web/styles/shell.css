@@ -820,7 +820,8 @@ body {
   font-size: var(--foot-button-size);
 }
 
-:is(.page-buttons, .above-tabs, .sidebar-foot, .subwindow, .tile-settings, .part-panel) .bar-button:hover:not(.greyed) {
+:is(.page-buttons, .above-tabs, .sidebar-foot, .subwindow, .tile-settings, .part-panel)
+  .bar-button:hover:not(.greyed, .loading) {
   background: var(--lit-fill);
   color: var(--glass-ink);
 }

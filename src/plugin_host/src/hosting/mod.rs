@@ -221,7 +221,7 @@ impl Host {
     /// Open the plugin's own window, or bring it in front where it is open; an answer only where it cannot open.
     fn open_window(&mut self, title: &str) -> Option<PluginAnswer> {
         if let Some(window) = &self.window {
-            window.show();
+            window.bring_to_front(self.main_thread);
             return None;
         }
         let controller = self.running.as_ref()?.plugin.controller()?;

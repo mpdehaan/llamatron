@@ -486,6 +486,27 @@
   padding: calc(var(--tile-padding) * 0.8) var(--tile-padding) calc(var(--tile-padding) / 3);
 }
 
+/* The name a tile shows in place of pictures, such as an effect slot's plugin's: in the tile's middle, on three lines
+   at most, broken between words, or inside one longer than the tile is wide. */
+.tile-pictures.named {
+  align-items: center;
+  justify-content: center;
+}
+
+.tile-name {
+  display: -webkit-box;
+  overflow: hidden;
+  max-width: 100%;
+  -webkit-box-orient: vertical;
+  font-family: var(--font-numbers);
+  font-size: var(--tile-name-size);
+  -webkit-line-clamp: 3;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  text-align: center;
+  text-wrap: balance;
+}
+
 .tile-cells.shared .tile-pictures {
   padding: calc(var(--tile-padding) / 2) var(--tile-padding);
 }
@@ -2054,20 +2075,39 @@
   }
 }
 
-/* The turning mark of a plugin loading, in a track's light and after the Plugin field's value: a ring with a quarter
-   open, turning smoothly and without end, an animated effect like the play head, never stepping between pictures, so
-   that it never flashes (3990 A). */
+/* The turning mark of a plugin loading, in a track's light and in the middle of its Open: a ring in the color of
+   the text there with a quarter open, turning smoothly and without end, an animated effect like the play head, never
+   stepping between pictures, so that it never flashes (3990 A). */
 .light[data-state='Loading'],
-.loading-mark {
+.bar-button.loading::after {
   display: inline-block;
   box-sizing: border-box;
   width: var(--light-size);
   height: var(--light-size);
-  border: var(--loading-ring) solid var(--green-lit);
+  border: var(--loading-ring) solid currentcolor;
   border-top-color: transparent;
   border-radius: 50%;
   background: none;
   animation: mark-turns var(--turn-time) linear infinite;
+}
+
+/* Open is as wide as with its word while the mark turns in its place. */
+.bar-button.loading {
+  position: relative;
+  cursor: default;
+}
+
+.bar-button.loading > .button-word {
+  visibility: hidden;
+}
+
+.bar-button.loading::after {
+  position: absolute;
+  width: var(--button-mark-size);
+  height: var(--button-mark-size);
+  inset: 0;
+  margin: auto;
+  content: '';
 }
 
 @keyframes mark-turns {

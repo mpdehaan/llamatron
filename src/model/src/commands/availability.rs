@@ -5,14 +5,16 @@
 //! reads, the part of the program whose commands a command is one of, and the rule each command declares.
 
 /// Whether a command can be used: it can; it is on already, shown lit and taking no key, such as Play while playing;
-/// it can, shown dim as a greyed one is because nothing waits for it, such as Save while nothing is unsaved; it is
-/// shown greyed; or it is no part of what is shown, and its button is not shown.
+/// it can, shown dim as a greyed one is because nothing waits for it, such as Save while nothing is unsaved; it cannot
+/// until what it acts on has loaded, a turning mark shown in place of its word, such as Open while a plugin loads; it
+/// is shown greyed; or it is no part of what is shown, and its button is not shown.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "typescript", derive(serde::Serialize, serde::Deserialize, ts_rs::TS))]
 pub enum Availability {
     Enabled,
     Active,
     Idle,
+    Loading,
     Disabled,
     Hidden,
 }
@@ -76,6 +78,7 @@ pub enum Fact {
     CanSaveDevice,
     HasAudioInput,
     PlaysPlugin,
+    PluginLoading,
     PluginLoaded,
     OnReset,
     OnPattern,

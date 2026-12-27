@@ -255,6 +255,7 @@ impl UiWindow {
     fn place_facts(&self, cursor: Option<&Focus>) -> Vec<(Fact, bool)> {
         vec![
             (Fact::PlaysPlugin, self.session.plays_plugin_at(cursor)),
+            (Fact::PluginLoading, self.session.is_plugin_loading_at(cursor)),
             (Fact::PluginLoaded, self.session.is_plugin_loaded_at(cursor)),
         ]
     }

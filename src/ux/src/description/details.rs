@@ -220,11 +220,23 @@ impl UiDetailsDescription {
         settings.flat_map(|shown| &shown.columns).flat_map(|column| &column.fields)
     }
 
-    /// Mark the fields of the chosen tab's columns and of the tiles that show their settings whose value is loading, as
-    /// a plugin picked on the Plugin field is, by whether each is.
-    pub fn mark_loading(&mut self, is_loading: impl Fn(&UiFieldDescription) -> bool) {
+    /// Show the name of each plugin that is loading, by the target of the Plugin field or the tile it loads for, as the
+    /// field's value, at the end of the head of a tile that shows its settings, and in the middle of any other tile.
+    pub fn show_loading(&mut self, loading: &[(UiTargetId, String)]) {
+        let name_at = |target: UiTargetId| {
+            loading.iter().find(|(each, _)| *each == target).map(|(_, name)| name.clone())
+        };
         for field in self.fields_mut() {
-            field.is_loading = is_loading(field);
+            if let Some(name) = name_at(field.target) {
+                field.value_text = name;
+            }
+        }
+        for tab in &mut self.tabs.labels {
+            match (&mut tab.tile, name_at(tab.target)) {
+                (Some(tile), Some(name)) if tile.has_settings => tile.detail = name,
+                (Some(tile), Some(name)) => tile.name = Some(name),
+                (None, _) | (_, None) => {}
+            }
         }
     }
 
@@ -554,11 +566,6 @@ pub struct UiFieldDescription {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub second: Option<UiSecondPlace>,
-    /// Whether its value is loading, the turning mark drawn after it, as a plugin picked is until it has loaded; left
-    /// out of the description while it is not.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    #[ts(as = "Option<bool>", optional)]
-    pub is_loading: bool,
     #[serde(skip)]
     pub subject: Option<UiFieldSubject>,
 }
@@ -629,7 +636,6 @@ impl UiFieldDescription {
             remark: None,
             heading_above: None,
             second: None,
-            is_loading: false,
             subject: None,
         }
     }

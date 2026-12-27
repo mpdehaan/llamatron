@@ -115,11 +115,20 @@ function TileSettings({
   );
 }
 
-/** What a part shows in its tile, or that nothing is chosen for it. */
+/** What a part shows in its tile, its name in place of pictures where it has one, or that nothing is chosen for it. */
 function CellPictures({ tiled: { tab, tile }, pictures, isShared, chosen, cursor }: CellShown) {
   const settings = tab.is_chosen ? chosen : tab.settings;
   if (tile.has_settings && settings) {
     return <TileSettings settings={settings} cursor={tab.is_chosen ? cursor : null} isChosen={tab.is_chosen} />;
+  }
+  if (tile.name !== null) {
+    return (
+      <div class="tile-pictures named">
+        <span class="tile-name" title={tile.name}>
+          {tile.name}
+        </span>
+      </div>
+    );
   }
   const drawing = tile.part === null ? undefined : pictures[tile.part];
   if (isEmpty(tile, drawing)) {

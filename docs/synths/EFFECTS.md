@@ -70,11 +70,13 @@ instrument's FX tiles, whatever its Engine, and a mixer's slots.
 | Open | Under the Plugin field, inside the slot. Opens the plugin's own window, titled with the track's or the mixer's name and the plugin's, such as "bass: Surge XT Effects". It can be pressed once the plugin has loaded. `Down` from the Plugin field goes to it, and `ENTER` or a click presses it. |
 | Mix | Starts at 100%, since most effect plugins have a mix of their own. 0% is the dry sound. |
 
-After you pick a plugin, a mark turns after the Plugin field's value while it
-loads, and the slot keeps its old effect until then. Once it has loaded, the
-slot plays through it; Undo takes the pick back. A synth picked here is refused
-on the status line, as "Effect requires an effect plugin (Surge XT is a synth)",
-and nothing changes. A plugin built only for Intel Macs needs Rosetta, as a
+After you pick a plugin, the Plugin field and the middle of the slot's FX tile
+show its name. While the plugin loads, a mark turns inside Open, and the slot
+plays through its old effect. You can pick another plugin meanwhile. Once the
+plugin has loaded, the slot plays through it and the plugin's own window opens;
+Undo takes the pick back. A synth picked here is refused on the status line, as
+"Effect requires an effect plugin (Surge XT is a synth)", and the Plugin field
+goes back to what it was. A plugin built only for Intel Macs needs Rosetta, as a
 [plugin instrument](../INSTRUMENTS.md#plugin-instruments) does. Changes made in
 the plugin's window are saved with the set, as for a plugin instrument, and Undo
 and Redo do not change them. A plugin effect's own delay is made up for

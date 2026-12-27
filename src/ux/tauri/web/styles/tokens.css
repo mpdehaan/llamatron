@@ -122,8 +122,9 @@
   --box-gap-down: round(calc(18px * var(--glass-scale)), 1px);
   /* A page that shows its tabs as tiles over a panel: how the two share the height left by the rest, the least height of
      a tile, a tile's and the panel's head, the room at their sides, the gap between the tiles and the panel, and the
-     size of the type that a value of the panel is in and the height of its row; and the type of the tiles, and of all of
-     such a page on a small glass. */
+     size of the type that a value of the panel is in and the height of its row; the type of a name in a tile's middle;
+     and the type of the tiles, and of all of such a page on a small glass. */
+  --tile-name-size: calc(18px * var(--glass-scale));
   --tiles-share: 645;
   --panel-share: 355;
   --tile-least-height: round(calc(92px * var(--glass-scale)), 1px);
@@ -232,8 +233,9 @@
   --muted-light-size: calc(14px * var(--glass-scale));
   --light-glow: 0 0 4px;
   --blink-time: 1s;
-  /* The turning mark of a plugin loading: its ring's width and the time of one smooth turn. */
+  /* The turning mark of a plugin loading: its ring's width, its size in a button, and the time of one smooth turn. */
   --loading-ring: calc(2px * var(--glass-scale));
+  --button-mark-size: calc(16px * var(--glass-scale));
   --turn-time: 1.2s;
   --blue-solo: #5aa8ff;
   /* Arrange's grid: each place a box with half the gap to the next round it. Its columns, a track's sharing the room
@@ -496,6 +498,7 @@
     --path-size: 16px;
     /* Tiles over a panel, closer on a small glass, their type a little smaller, no text of it under 14 pixels. */
     --tile-type: max(14px, calc(12px * var(--glass-scale)));
+    --tile-name-size: var(--tile-type);
     --tile-least-height: round(calc(68px * var(--glass-scale)), 1px);
     --tile-head: round(calc(20px * var(--glass-scale)), 1px);
     --tile-padding: calc(6px * var(--glass-scale));

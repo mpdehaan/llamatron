@@ -20,7 +20,8 @@ use llamatron_session::navigation::KeyRegion;
 use llamatron_strings::labels::{MSG_ACTIVE_SONG_LABEL, MSG_NAME_LABEL, MSG_PLUGIN_LABEL};
 use llamatron_strings::marks::MSG_NONE_SHOWN;
 use llamatron_test_plugins::{
-    load_count, make_bundle, received_notes, test_folder, ModuleInfo, TestPluginKind,
+    load_count, make_bundle, pause_loading, received_notes, resume_loading, test_folder,
+    ModuleInfo, TestPluginKind,
 };
 
 use super::effect_slots::{drag_slot, slot};
@@ -28,7 +29,7 @@ use super::plugin_effects::{
     on_plugin_effect_in, on_submixer_plugin_effect_of_plugins_found, open_availability,
 };
 use super::plugin_tracks::{
-    find_test_plugins_in, is_a_light_loading, is_field_loading, on_plugin_engine_of_plugins_found,
+    find_test_plugins_in, is_a_light_loading, is_open_loading, on_plugin_engine_of_plugins_found,
     open_button, pick, wait_for_load, wait_for_pitches,
 };
 use super::typed_texts::{answer_box, open_song_tab};
@@ -63,8 +64,8 @@ fn follow_frames(reader: &mut UiDescriptionReader) {
 }
 
 /// A plugin picked, on a track's instrument, on its effect and on a mixer's effect: with no key or click after the
-/// pick, the page shows the plugin once it has loaded, its mark no longer turning and Open enabled; and one that cannot
-/// be used there refused, the field as it was, each time it is picked.
+/// pick, the page shows the plugin's name and the turning mark in Open as it loads, and Open enabled once it has
+/// loaded; and one that cannot be used there refused, the field as it was, each time it is picked.
 #[test]
 fn the_page_shows_how_the_load_of_a_picked_plugin_ended_with_no_input_after_the_pick() {
     let folder = test_folder();
@@ -82,12 +83,14 @@ fn the_page_shows_how_the_load_of_a_picked_plugin_ended_with_no_input_after_the_
         for time in ["the first time", "the second time"] {
             pick(&mut reader, refused);
             follow_frames(&mut reader);
-            assert!(!is_field_loading(&reader), "{place}: {refused} is refused {time}");
+            assert!(!is_open_loading(&reader), "{place}: {refused} is refused {time}");
             assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(MSG_NONE_SHOWN), "{place}, {time}");
         }
         pick(&mut reader, used);
+        assert!(is_open_loading(&reader), "{place}: {used} loads");
+        assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(used), "{place}: {used} loads");
         follow_frames(&mut reader);
-        assert!(!is_field_loading(&reader), "{place}: {used} has loaded");
+        assert!(!is_open_loading(&reader), "{place}: {used} has loaded");
         assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(used), "{place}");
         let open = open_button(&reader).or_else(|| open_availability(&reader));
         assert_eq!(open, Some(Availability::Enabled), "{place}");
@@ -275,7 +278,7 @@ fn undo_of_a_plugin_effects_pick_unloads_it_and_redo_loads_it_again() {
     reader.send(choose(Command::Redo));
     reader.tick();
     reader.read();
-    assert!(is_field_loading(&reader), "Redo loads it again");
+    assert!(is_open_loading(&reader), "Redo loads it again");
     wait_for_load(&mut reader);
     let (at_the_pick, at_redo) = (1, 1);
     assert_eq!(load_count(&folder, TestPluginKind::Effect), at_the_pick + at_redo);
@@ -298,9 +301,12 @@ fn a_plugin_changed_to_another_is_unloaded_once_the_other_has_loaded() {
     reader.tick();
     reader.send(choose(Command::Play));
     wait_for_pitches(&mut reader, &folder, (0, MORE_NOTES));
+    pause_loading(&other_folder);
     pick(&mut reader, OTHER_SYNTH);
-    assert!(is_field_loading(&reader), "the other synth loads");
-    assert_eq!(open_button(&reader), Some(Availability::Enabled), "the first still plays");
+    let played = received_notes(&folder).len();
+    wait_for_pitches(&mut reader, &folder, (played, MORE_NOTES));
+    assert!(is_open_loading(&reader), "the first synth plays while the other loads");
+    resume_loading(&other_folder);
     wait_for_load(&mut reader);
     assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(OTHER_SYNTH));
     reader.tick();

@@ -625,7 +625,7 @@ static DEFINITIONS: [(Command, CommandDefinition); 109] = [
             CommandScope::Plugin,
             &Playback(OpenPlugin),
         )
-        .when(EnabledWhen(Fact::PluginLoaded)),
+        .when(Decided(open_plugin)),
     ),
     (
         Command::MeasureLatency,
@@ -967,6 +967,16 @@ fn keyswitch_map(context: &CommandContext) -> Availability {
         Availability::Enabled
     } else {
         Availability::Hidden
+    }
+}
+
+/// Open's availability on a plugin: loading while the plugin named there loads, also where another is still loaded; else
+/// enabled where one has loaded.
+fn open_plugin(context: &CommandContext) -> Availability {
+    if context.has(Fact::PluginLoading) {
+        Availability::Loading
+    } else {
+        Availability::enabled_if(context.has(Fact::PluginLoaded))
     }
 }
 

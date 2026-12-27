@@ -230,11 +230,12 @@ pub struct TilePlace {
 /// is, such as a filter's type; what the panel under the tiles says after this tab's own name, such as a modulator's
 /// type; where several tabs share the tile, how many are side by side on it, what this one is called there, such as a
 /// modulator's number, and what it says at the end of that line, such as a drum's Model; the key of the part whose
-/// pictures it shows, where it shows a part's, and how loud the part is, in percent of its loudest, which the pictures
-/// are as high as; whether nothing uses the part, as a modulator that no route of the Mod Matrix reads; whether the part
-/// has nothing chosen, as an envelope that is off; whether what the part is, is how many of its things are used, as the
-/// Mod Matrix's; a shorter title for a tile too narrow for its own; and whether the tile shows its tab's settings in
-/// place of pictures, as a sound made outside the built-in synth does, its tab then having no panel under the tiles.
+/// pictures it shows, where it shows a part's; the name shown in the middle in place of pictures, as that of the plugin
+/// an effect slot plays through; how loud the part is, in percent of its loudest, which the pictures are as high as;
+/// whether nothing uses the part, as a modulator that no route of the Mod Matrix reads; whether the part has nothing
+/// chosen, as an envelope that is off; whether what the part is, is how many of its things are used, as the Mod
+/// Matrix's; a shorter title for a tile too narrow for its own; and whether the tile shows its tab's settings in place
+/// of pictures, as a sound made outside the built-in synth does, its tab then having no panel under the tiles.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "typescript", derive(serde::Serialize, serde::Deserialize, ts_rs::TS))]
 pub struct TabTile {
@@ -246,6 +247,7 @@ pub struct TabTile {
     pub label: Option<String>,
     pub label_detail: Option<String>,
     pub part: Option<String>,
+    pub name: Option<String>,
     pub level_percent: u32,
     pub is_unused: bool,
     pub is_empty: bool,
@@ -269,6 +271,7 @@ impl TabTile {
             label: None,
             label_detail: None,
             part: None,
+            name: None,
             level_percent: FULL_PERCENT,
             is_unused: false,
             is_empty: false,

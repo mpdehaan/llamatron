@@ -36,7 +36,7 @@ fn head_of(field: &UiFieldDescription) -> Option<(usize, SoundOwner, Focus)> {
 }
 
 /// The tiles of an instrument's slots, FX 1 first, each with its place; none on a mixer's tab.
-fn slot_tiles(reader: &UiDescriptionReader) -> Vec<(Focus, TabTile)> {
+pub(super) fn slot_tiles(reader: &UiDescriptionReader) -> Vec<(Focus, TabTile)> {
     let labels = reader.details().map(|page| page.tabs.labels.clone()).unwrap_or_default();
     let slots = labels.into_iter().filter(|label| label.title.starts_with(MSG_FX_TAB));
     slots.filter_map(|label| Some((Focus::Tab(label.name?), label.tile?))).collect()

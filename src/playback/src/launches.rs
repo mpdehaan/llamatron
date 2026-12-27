@@ -98,9 +98,16 @@ impl Playback {
         self.plugins.loading()
     }
 
-    /// Whether the plugin of a place is loading.
-    pub fn is_plugin_loading(&self, place: PluginPlace) -> bool {
-        self.plugins.loading().iter().any(|plugin| plugin.place == place)
+    /// End the load of the plugin picked for a place, the place's own plugin playing on.
+    pub fn cancel_plugin_pick(&mut self, place: PluginPlace) {
+        self.plugins.cancel_pick(place);
+    }
+
+    /// The name of the plugin that is loading for a place, the one picked there where the place's own loads too.
+    pub fn loading_plugin(&self, place: PluginPlace) -> Option<String> {
+        let mut loading = self.plugins.loading();
+        loading.retain(|plugin| plugin.place == place);
+        loading.pop().map(|plugin| plugin.name)
     }
 
     /// Whether a plugin of a document's song is loading, or is still to start after a change of it.

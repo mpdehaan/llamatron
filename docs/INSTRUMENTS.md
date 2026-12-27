@@ -110,12 +110,14 @@ own window, with llamatron's effects and mixers after it.
 | --- | --- |
 | Plugin | Which VST3 synth plays. `ENTER` opens a picker of every plugin in `/Library/Audio/Plug-Ins/VST3` and `~/Library/Audio/Plug-Ins/VST3`, by its folder's name (`Surge XT.vst3` is Surge XT), in order by name; typing narrows it. A plugin known to be an effect is left out. A plugin the set names that this computer does not have shows as "Surge XT (not installed)", and the track is silent. |
 
-After you pick a plugin, a mark turns after the Plugin field's value, and in
-place of the track's light on Arrange, while the plugin loads. The track keeps
-its old instrument until then. Once it has loaded, the Plugin field shows its
-name and the track plays through it; Undo takes the pick back. A plugin that
-turns out to be an effect is refused on the status line, and nothing changes;
-so is a plugin that cannot be loaded, as "Plugin cannot be loaded (Surge XT)".
+After you pick a plugin, the Plugin field shows its name. While the plugin
+loads, a mark turns inside Open and in place of the track's light on Arrange,
+and the track plays through its old instrument. You can pick another plugin
+meanwhile. Once the plugin has loaded, the track plays through it and the
+plugin's own window opens; Undo takes the pick back. A plugin that turns out to
+be an effect is refused on the status line, and the Plugin field goes back to
+what it was; so is a plugin that cannot be loaded, as "Plugin cannot be loaded
+(Surge XT)".
 
 A plugin built only for Intel Macs also plays on a Mac with Apple Silicon. It
 needs Rosetta, Apple's program that runs Intel programs. Without Rosetta, the
@@ -133,7 +135,8 @@ Open, under the Plugin field in the Plugin tile, can be pressed once the plugin
 has loaded. `Down` from the Plugin field goes to it, and `ENTER` or a click
 presses it. It opens the plugin's own window, outside
 llamatron's window, titled with the track's name and the plugin's, such as
-"bass: Surge XT". Change the plugin's sound there. Closing the window leaves
+"bass: Surge XT". Change the plugin's sound there. While the window is open,
+Open brings it to the front. Closing the window leaves
 the plugin loaded and sounding, and Open opens it again at any time. Each
 change you make in the window is saved with the set: it makes the set unsaved,
 so quitting asks whether to save. Undo and Redo do not change the plugin's own

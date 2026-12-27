@@ -152,7 +152,7 @@ use crate::actions::{perform, perform_second_click};
 use crate::description::boot::{UiBootDescription, BOOT_TIMES, SHUTDOWN_TIMES};
 use crate::description::button_bar::{action_button, bar_buttons, UiBarButton};
 use crate::description::details::{
-    UiDetailsDescription, UiFieldControl, UiFieldDescription, UiFieldSubject,
+    UiDetailsDescription, UiFieldControl, UiFieldDescription, UiFieldSubject, UiTabLabel,
 };
 use crate::description::legend::UiLegendDescription;
 use crate::description::menu_bar::system_items_taken;
@@ -537,7 +537,7 @@ impl UiWindow {
                     .then(|| self.bar_action(KeyRegion::PageButtons))
                     .flatten(),
                 marks: self.mark_buttons(),
-                loading: self.loading_fields(details),
+                loading: self.loading_plugins(details),
                 foot_buttons: self.foot_availability(details),
                 field_buttons: self.field_buttons(details),
             },
@@ -548,17 +548,17 @@ impl UiWindow {
         }
     }
 
-    /// The fields of a details page's chosen tab, and of its tiles that show their settings, whose value is loading, as
-    /// the session says.
-    fn loading_fields(&self, details: &UiDetailsDescription) -> Vec<UiTargetId> {
-        let is_loading = |field: &&UiFieldDescription| {
-            let row = field.subject.as_ref().and_then(UiFieldSubject::row);
-            row.is_some_and(|(rows, setting)| {
-                self.session.is_field_loading(&rows.address(), setting)
-            })
+    /// The Plugin fields of a details page's chosen tab, and of its tiles that show their settings, and its tiles, whose
+    /// plugin is loading, each with the plugin's name, as the session says.
+    fn loading_plugins(&self, details: &UiDetailsDescription) -> Vec<(UiTargetId, String)> {
+        let on_field = |field: &UiFieldDescription| {
+            let (rows, setting) = field.subject.as_ref().and_then(UiFieldSubject::row)?;
+            Some((field.target, self.session.plugin_loading_on_field(&rows.address(), setting)?))
         };
-        let fields = details.column_fields().chain(details.tile_fields());
-        fields.filter(is_loading).map(|field| field.target).collect()
+        let on_tile =
+            |tab: &UiTabLabel| Some((tab.target, self.session.plugin_loading_on_tab(tab.name?)?));
+        let fields = details.column_fields().chain(details.tile_fields()).filter_map(on_field);
+        fields.chain(details.tabs.labels.iter().filter_map(on_tile)).collect()
     }
 
     /// The availability of each button among the fields of a details page, above its tabs, on its chosen tab and on its
@@ -1392,14 +1392,21 @@ impl UiWindow {
     }
 
     /// A field's picker opened under it, a setting's choices read as it opens, so that a list from outside the set,
-    /// such as the computer's MIDI inputs, is the one that stands now; the page's choices for any other field.
+    /// such as the computer's MIDI inputs, is the one that is there now; the page's choices for any other field. It opens
+    /// on the plugin that is loading for a Plugin field, as the field shows it.
     fn open_field_picker(&mut self, name: FieldId, choices: FieldPicker) {
         let subject = self.field_subject(&name);
-        let choices = subject
+        let loading = subject.as_ref().and_then(UiFieldSubject::row).and_then(|(rows, setting)| {
+            self.session.plugin_loading_on_field(&rows.address(), setting)
+        });
+        let mut choices = subject
             .as_ref()
             .and_then(|subject| self.field_row(subject))
             .filter(|row| row.choices.is_some())
             .map_or(choices, |row| FieldPicker::of(&row));
+        let place = loading
+            .and_then(|name| choices.keys.iter().position(|key| key.as_ref() == Some(&name)));
+        choices.current = place.unwrap_or(choices.current);
         let rows = subject.and_then(|subject| subject.rows);
         self.session.ask_in_dropdown(Dropdown::Field(name), rows, &choices);
     }
@@ -1526,15 +1533,15 @@ fn changed<T: Clone + PartialEq>(last: &mut Option<T>, now: T) -> Option<T> {
 }
 
 /// What the window adds to the page its look describes: a details page's own buttons, the one the keys' cursor is on,
-/// its marks, its fields whose value is loading, and the availability of each button at the foot of a tab's settings
-/// and of each among its fields; Arrange's corner's button and its play buttons' hint.
+/// its marks, its fields and tiles whose plugin is loading, with its name, and the availability of each button at the
+/// foot of a tab's settings and of each among its fields; Arrange's corner's button and its play buttons' hint.
 #[derive(Clone, PartialEq)]
 enum UiPageAdditions {
     Details {
         buttons: Vec<UiBarButton>,
         button_cursor: Option<Command>,
         marks: Vec<UiBarButton>,
-        loading: Vec<UiTargetId>,
+        loading: Vec<(UiTargetId, String)>,
         foot_buttons: Vec<(Command, Availability)>,
         field_buttons: Vec<(UiTargetId, Availability)>,
     },
@@ -1563,7 +1570,7 @@ impl UiPageAdditions {
                 details.buttons = buttons.clone();
                 details.button_cursor = *button_cursor;
                 details.marks = marks.clone();
-                details.mark_loading(|field| loading.contains(&field.target));
+                details.show_loading(loading);
                 let availability = |command| {
                     let found = foot_buttons.iter().find(|(each, _)| *each == command);
                     found.map_or(Availability::Disabled, |(_, availability)| *availability)

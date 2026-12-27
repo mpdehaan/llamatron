@@ -2,12 +2,13 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 // A bar of buttons, each an action: its icon, where it has one, the face a pattern editor's mark shows in its place (an
-// icon and a text after it, the MIDI port's), and its title beside it; what it does and its key
-// under the pointer; greyed where it does not apply, dim in the greyed ink where it is idle yet still pressed as any
-// other (Save while nothing is unsaved), lit where it is on already, ringed where the keys' cursor is on it; a gap
-// before each group. A press sends the action, after putting the cursor on the button where the button is a place of the
-// page; whether it does anything is Rust's to say. Each button's element is its
-// action's own (its key), so that a button the top bar hides leaves no other hidden once the bar's buttons change.
+// icon and a text after it, the MIDI port's), and its title beside it; what it does and its key under the pointer;
+// greyed where it does not apply, dim in the greyed ink where it is idle yet still pressed as any other (Save while
+// nothing is unsaved), with a turning mark in place of its word while what it acts on loads, lit where it is on
+// already, ringed where the keys' cursor is on it; a gap before each group. A press sends the action, after putting the
+// cursor on the button where the button is a place of the page; whether it does anything is Rust's to say. Each
+// button's element is its action's own (its key), so that a button the top bar hides leaves no other hidden once the
+// bar's buttons change.
 import { CURSOR } from '../classNames';
 import { AvailabilityValues, type Command, type UiBarButton, type UiTargetId } from '../generated/descriptions';
 import { ICON_DRAWINGS, Icon } from '../icons';
@@ -17,6 +18,7 @@ function buttonClass(button: UiBarButton, cursor: Command | null): string {
     greyed: button.availability === AvailabilityValues.Disabled,
     lit: button.availability === AvailabilityValues.Active,
     idle: button.availability === AvailabilityValues.Idle,
+    loading: button.availability === AvailabilityValues.Loading,
     'group-start': button.starts_group,
     [CURSOR]: button.action === cursor,
   };

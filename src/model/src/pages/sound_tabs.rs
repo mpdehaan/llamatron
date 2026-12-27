@@ -18,6 +18,7 @@ use llamatron_strings::{marks, named, shown, synths};
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec::{self, AMP, EFFECTS, LFOS, OSCILLATORS};
 pub use llamatron_synthesis::constants::tabs as part_tabs;
+use llamatron_synthesis::effects::plugin::PluginEffectSettings;
 use llamatron_synthesis::effects::{self, EFFECT_BLOCKS};
 use llamatron_synthesis::instrument_spec::MIXER;
 use llamatron_synthesis::mixers::{MixerPlace, CHARACTER, MUTE, VOLUME};
@@ -405,7 +406,9 @@ impl SoundTabs<'_> {
         let title = name.label();
         let item = self.effect_item(place + 1);
         let declared = EffectBlock::block();
+        let plugin = PluginEffectSettings::of_block(&self.sound.item(EFFECTS, item.number));
         let tile = TabTile {
+            name: plugin.and_then(|settings| settings.own(&PLUGIN_SETTING)),
             detail: self.shown_value(&PageRow::settings(&item.rows, declared.head())),
             part: Some(VoicePlace::Item { list: EFFECTS, number: item.number }.key()),
             is_empty: !item.is_chosen,
