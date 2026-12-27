@@ -19,6 +19,7 @@ How each check works, and which tests run at which level, is in `development/dev
 - A test MUST start from a test scenario built through the model's own operations, as a person's edits are; only a test of reading or writing a file MAY start from a file's data.
 - A new test MUST go to the model, the session or the window.
 - Claude MUST work out what a failing test protected before changing it.
+- A tool under `development/` MUST have a test only where a mistake in it would go unseen and let a fault into the program or lose work. Nothing MUST test how the tests themselves are run or timed.
 
 **MUST NOT**
 - A test MUST NOT be written to show that a removed thing, an old fault or an unlikely behavior is not there. A thing that moved is tested where it is now, never where it was.
