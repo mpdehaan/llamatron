@@ -7,8 +7,9 @@
 //! was after its set is saved and opened again.
 
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
+use llamatron_backend::audio::processor_time;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::Document;
@@ -122,15 +123,16 @@ fn is_same_sound(one: &[f64], other: &[f64]) -> bool {
 }
 
 /// A track's sound through the test effect at half its level, at full Mix, is heard at half the level it has without
-/// the effect, in the WAV export, faster than real time (acceptance tests 3, 6 and 10).
+/// the effect, in the WAV export, which takes less processor time, the plugin's process included, than the sound lasts
+/// (acceptance tests 3, 6 and 10).
 #[test]
 fn a_plugin_effect_shapes_a_tracks_sound_in_the_wav_export_faster_than_real_time() {
     let dry = exported(&song_through(Vec::new(), SUBMIXER));
     let set = song_through(vec![test_effect(NO_DELAY, HALF, None)], SUBMIXER);
     let document = Document::new(set.clone(), None);
-    let began = Instant::now();
+    let before = processor_time();
     let sound = render_song(&document, &rendered(&set), TEST_SEED).expect("the song plays offline");
-    let took = began.elapsed();
+    let took = processor_time() - before;
     assert!(is_half_as_loud(&sound.samples, &dry));
     let seconds = sound.samples.len() as f64 / STEREO / f64::from(sound.rate);
     assert!(took < Duration::from_secs_f64(seconds), "{took:?} for {seconds} s of sound");

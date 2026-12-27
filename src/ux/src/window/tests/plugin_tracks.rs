@@ -12,6 +12,7 @@ use std::time::{Duration, Instant};
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_document::testing::fixtures;
 use llamatron_document::testing::found::track_named;
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::availability::Availability;
@@ -22,7 +23,6 @@ use llamatron_model::file::constants::file_format::{
 use llamatron_model::objects::instrument::named_keyswitch::NamedKeyswitch;
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_model::objects::instrument::COMPONENT_STATE;
-use llamatron_model::objects::track_type::TRACK_TYPE;
 use llamatron_playback::plugins::{find_plugins_in, offer_installed_plugins};
 use llamatron_playback::realtime::keys::KeyEngine;
 use llamatron_session::input::key::Key;
@@ -38,8 +38,8 @@ use llamatron_test_plugins::{
 };
 
 use crate::lights::UiLightState;
-use crate::testing::constants::{ENGINE_FIELD, KEYSWITCH_NAME, TEST_SCENE, TEST_TRACK};
-use crate::testing::{test_window, UiDescriptionReader};
+use crate::testing::constants::{ENGINE_FIELD, KEYSWITCH_NAME, TEST_TRACK};
+use crate::testing::{window_on, UiDescriptionReader};
 use crate::window::input::UiClickCount;
 use crate::window::keyboard_keys_tests::{pressed, released};
 use crate::window::tests::choose;
@@ -51,6 +51,8 @@ const UNDO_KEY: Key = Key::Control('z');
 /// How long a test plugin may take to load, and how often the window is ticked meanwhile.
 const LOAD_DEADLINE: Duration = Duration::from_secs(10);
 const TICK: Duration = Duration::from_millis(5);
+/// How long the notes of a song of a few seconds may take to reach a plugin, on a computer busy with other work.
+const RECEIVED_DEADLINE: Duration = Duration::from_secs(60);
 /// How long each Listen of a plugin track is heard, several of its notes, and the longest its sound may take to end
 /// at Stop.
 const LISTENED: Duration = Duration::from_millis(1500);
@@ -77,13 +79,12 @@ fn on_plugin_engine() -> UiDescriptionReader {
 
 /// The Instrument page of the tests' track with Plugin chosen in its Engine field, among the plugins found already.
 fn on_plugin_engine_of_plugins_found() -> UiDescriptionReader {
-    on_plugin_engine_in(UiDescriptionReader::new())
+    on_plugin_engine_of(UiDescriptionReader::new(), TEST_TRACK)
 }
 
-/// The Instrument page of the tests' track in a window with Plugin chosen in its Engine field, among the plugins found
-/// already.
-fn on_plugin_engine_in(mut reader: UiDescriptionReader) -> UiDescriptionReader {
-    assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
+/// The Instrument page of a window's track with Plugin chosen in its Engine field, among the plugins found already.
+fn on_plugin_engine_of(mut reader: UiDescriptionReader, track: &str) -> UiDescriptionReader {
+    assert!(reader.open_instrument(track), "the track's Instrument page opens");
     assert!(reader.click(ENGINE_FIELD, UiClickCount::Single), "the Engine's picker opens");
     assert!(reader.click_subwindow_row(MSG_PLUGIN_ENGINE), "Plugin is offered");
     reader
@@ -384,81 +385,83 @@ fn a_midi_key_on_a_plugin_track_is_heard_through_its_one_plugin() {
     assert!(is_key_heard_through_plugin(&mut reader), "while the song plays");
 }
 
-/// The note of the first slot of the tests' track's Keyswitch Map, C0.
+/// The note of the first slot of the new set's track's Keyswitch Map, C0.
 const KEYSWITCH_NOTE: i64 = 24;
 
-/// The tests' set with its first slot named in the tests' track's Keyswitch Map, and asked for on every step of every
-/// pattern of the track's kind.
+/// A window on a new set, whose song is one short clip, with the first slot named in its first track's Keyswitch Map and
+/// asked for on every step of the clip's pattern.
 fn keyswitched_window() -> UiWindow {
-    let mut window = test_window();
-    let document = &mut window.session.document;
-    let track = track_named(document.song(), TEST_TRACK).expect("the tests' track");
-    let kind = document.song().track_type(track);
+    let mut document = fixtures::empty_set();
+    let track = document.song().track_ids()[0];
     let key = InstrumentOwner { song: document.current_song_name(), track }.key();
     let mut slots = vec![NamedKeyswitch::default(); KEYSWITCH_SLOT_COUNT as usize];
     slots[0] = NamedKeyswitch::new(KEYSWITCH_NAME, KEYSWITCH_NOTE).expect("a keyswitch");
     let first_slot = Data::List(vec![Data::whole(0)]);
     document.change_set(|set| {
         set.change_instrument(&key, |held| held.set_keyswitch_map(slots)).expect("the map");
-        for name in set.names_of(SetSectionWords::PATTERNS) {
-            let Some(pattern) = set.pattern_mut(&name).filter(|held| held.get(&TRACK_TYPE) == kind)
-            else {
-                continue;
-            };
-            for step in 0..pattern.step_count() as usize {
-                let asked =
-                    pattern.set_value(PatternRowWords::KEYSWITCH, step, Some(first_slot.clone()));
-                asked.expect("the step asks for the slot");
-            }
+        let name = set.names_of(SetSectionWords::PATTERNS).swap_remove(0);
+        let pattern = set.pattern_mut(&name).expect("the clip's pattern");
+        for step in 0..pattern.step_count() as usize {
+            let asked =
+                pattern.set_value(PatternRowWords::KEYSWITCH, step, Some(first_slot.clone()));
+            asked.expect("the step asks for the slot");
         }
     });
-    window
+    window_on(document)
 }
 
-/// The notes the test synth received after some it had received already, the window ticked as between inputs until it
-/// receives a note that is not the keyswitch.
-fn received_after(reader: &mut UiDescriptionReader, folder: &Path, before: usize) -> Vec<i64> {
+/// The pitches of the notes the test synth has received after the first of them, in the order it received them.
+fn pitches_after(folder: &Path, first: usize) -> Vec<i64> {
+    received_notes(folder).iter().skip(first).map(|note| i64::from(note.pitch)).collect()
+}
+
+/// The pitches the test synth receives after the first of them, the window ticked as between inputs until it has
+/// received this many more.
+fn wait_for_pitches(
+    reader: &mut UiDescriptionReader,
+    folder: &Path,
+    (first, count): (usize, usize),
+) -> Vec<i64> {
     let began = Instant::now();
-    let pitches =
-        || received_notes(folder).iter().skip(before).map(|note| i64::from(note.pitch)).collect();
-    let mut received: Vec<i64> = pitches();
-    while !received.iter().any(|pitch| *pitch != KEYSWITCH_NOTE) && began.elapsed() < LISTENED {
+    loop {
+        let received = pitches_after(folder, first);
+        if received.len() >= count {
+            return received;
+        }
+        let waited = began.elapsed();
+        assert!(waited < RECEIVED_DEADLINE, "{count} notes were not received: {received:?}");
         std::thread::sleep(TICK);
         reader.tick();
-        received = pitches();
     }
-    received
 }
 
-/// A plugin track's keyswitch note reaches its plugin before the notes it changes, as the song plays, as Listen plays the
-/// track's clip and in the WAV export, which plays the plugin offline (4373 A).
+/// A plugin track's keyswitch note reaches its plugin before the notes it changes: in the WAV export, which plays the
+/// plugin offline and has sent it every note when it ends, as the song plays to its end, which sends the same notes, and
+/// as Listen plays the track's clip (4373 A).
 #[test]
 fn a_plugin_track_sends_its_plugin_its_keyswitch_before_its_notes() {
     let folder = test_folder();
     find_test_plugins_in(folder.clone());
-    let mut reader = on_plugin_engine_in(UiDescriptionReader::of(keyswitched_window()));
+    let reader = UiDescriptionReader::of(keyswitched_window());
+    let (track, scene) = (reader.track_names().swap_remove(0), reader.scene_names().swap_remove(0));
+    let mut reader = on_plugin_engine_of(reader, &track);
     pick(&mut reader, TestPluginKind::Synth.name());
     wait_for_load(&mut reader);
-    reader.send(choose(Command::Play));
-    let played = received_after(&mut reader, &folder, 0);
-    reader.send(choose(Command::Stop));
-    assert_eq!(played.first(), Some(&KEYSWITCH_NOTE), "the song plays it first: {played:?}");
-    assert!(played.iter().any(|pitch| *pitch != KEYSWITCH_NOTE), "and its notes: {played:?}");
-    let before = received_notes(&folder).len();
-    reader.press(Key::Escape);
-    assert!(reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double), "the clip opens");
-    reader.click_button(KeyRegion::PageButtons, Command::Listen);
-    let listened = received_after(&mut reader, &folder, before);
-    reader.click_button(KeyRegion::PageButtons, Command::Stop);
-    assert_eq!(listened.first(), Some(&KEYSWITCH_NOTE), "Listen plays it first: {listened:?}");
-    let before = received_notes(&folder).len();
+    // The window gives a loaded plugin to the song's engine as it ticks, long before a person can press Play.
+    reader.tick();
     export_into(&mut reader, ExportKind::Wav, &empty_folder(KEYSWITCH_FOLDER, ExportKind::Wav));
-    let exported = received_after(&mut reader, &folder, before);
-    assert_eq!(
-        exported.first(),
-        Some(&KEYSWITCH_NOTE),
-        "the WAV export plays it first: {exported:?}"
-    );
+    let exported = pitches_after(&folder, 0);
+    assert_eq!(exported.first(), Some(&KEYSWITCH_NOTE), "the WAV export: {exported:?}");
+    assert!(exported.iter().any(|pitch| *pitch != KEYSWITCH_NOTE), "and its notes: {exported:?}");
+    let song = exported.len();
+    reader.send(choose(Command::Play));
+    let played = wait_for_pitches(&mut reader, &folder, (song, song));
+    assert_eq!(played, exported, "the song plays the same notes in the same order");
+    reader.press(Key::Escape);
+    assert!(reader.click_cell(&track, &scene, UiClickCount::Double), "the clip opens");
+    reader.click_button(KeyRegion::PageButtons, Command::Listen);
+    let listened = wait_for_pitches(&mut reader, &folder, (song + song, song));
+    assert_eq!(listened[..song], exported, "Listen plays them so too");
 }
 
 /// The folder under the exports' that the WAV export of a plugin track's keyswitch goes to.

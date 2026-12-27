@@ -1,10 +1,12 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The making of a test plugin's bundle: the test plugins' library copied into `NAME.vst3/Contents/MacOS/NAME`, with its
-//! Info.plist and, where asked, its moduleinfo.json.
+//! The making of a test plugin's bundle: a link to the test plugins' library at `NAME.vst3/Contents/MacOS/NAME`, with its
+//! Info.plist and, where asked, its moduleinfo.json. Every bundle links to the one library that cargo built, since macOS
+//! takes much longer over the first load of a new file than over all the rest of a plugin's start.
 
 use std::fs;
+use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 
 use crate::constants::{
@@ -68,8 +70,8 @@ pub fn make_bundle(folder: &Path, kind: TestPluginKind, info: ModuleInfo) -> Pat
     let bundle = folder.join(format!("{name}.{BUNDLE_EXTENSION}"));
     let contents = bundle.join("Contents");
     fs::create_dir_all(contents.join("MacOS")).expect("a test folder can be written");
-    fs::copy(library(), contents.join("MacOS").join(name))
-        .expect("the test plugins' library can be copied");
+    symlink(library(), contents.join("MacOS").join(name))
+        .expect("the test plugins' library can be linked");
     fs::write(contents.join("Info.plist"), PLIST.replace("{name}", name))
         .expect("a test folder can be written");
     if info == ModuleInfo::Written {
