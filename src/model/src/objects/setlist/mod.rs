@@ -404,10 +404,17 @@ impl Setlist {
         self.add_item(SetSectionWords::SONGS, name, Item::Song(Box::new(song)))
     }
 
-    /// Checks every setting that names another item, as reading the set does, after a change that may name one the set
-    /// no longer holds; the refusal where one does.
+    /// Checks that each song's clips are on tracks and play patterns there are, as reading the set does, after a change
+    /// that may name one there is not; the refusal where one does. Any other name the set lacks, such as a scale's,
+    /// reading leaves out and never refuses.
     pub fn check_references(&self) -> Result<(), SongFileError> {
-        Setlist::from_data(&self.to_data()).map(|_| ())
+        for (name, item) in self.items(SetSectionWords::SONGS) {
+            let Item::Song(song) = item else { continue };
+            song.check_references(self).map_err(|problem| {
+                SongFileError::at(&item_place(SetSectionWords::SONGS, name), problem)
+            })?;
+        }
+        Ok(())
     }
 
     /// Gives the clips chosen of a song patterns of their own, and names the copies made: every other clip of the song

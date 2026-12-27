@@ -63,12 +63,21 @@ use crate::objects::song::draw_settings::{
 use crate::objects::song::genres::{GENRES, MASHUP, MASHUP_SUFFIX, SUBGENRES};
 use crate::objects::track::{self, Track};
 use crate::objects::track_type::{TrackType, TRACK_TYPE};
-use crate::schema::validation::KnownNames;
+use crate::schema::validation::{refused_unless, KnownNames};
 
 /// The names a song's settings may name: the set's, and the song's own tracks once read.
 pub(crate) struct SongKnownNames<'a> {
     pub(crate) set: &'a dyn KnownNames,
     pub(crate) tracks: Vec<TrackId>,
+}
+
+impl SongKnownNames<'_> {
+    /// Refused where the song has no track of an id a clip is on.
+    fn check_track(&self, track: TrackId) -> Result<(), NearestValueError> {
+        refused_unless(self.has_track(track), errors::ERR_NO_SUCH_TRACK, || {
+            vec![(fill::TRACK, (&track.to_data()).into())]
+        })
+    }
 }
 
 impl KnownNames for SongKnownNames<'_> {
@@ -499,15 +508,23 @@ impl Song {
         };
         let scene_id = SceneId::from_data(scene).ok_or_else(refused)?;
         let track_id = TrackId::from_data(track).ok_or_else(refused)?;
-        if !names.has_track(track_id) {
-            let words = [(fill::TRACK, track.into())];
-            return Err(NearestValueError::new(named(errors::ERR_NO_SUCH_TRACK, &words)));
-        }
+        names.check_track(track_id)?;
         let Some(held) = self.scenes.iter_mut().find(|each| each.id() == scene_id) else {
             let words = [(fill::SCENE, scene.into())];
             return Err(NearestValueError::new(named(errors::ERR_NO_SUCH_SCENE, &words)));
         };
         held.replace_or_add_clip(track_id, ClipSlot::from_data(clip, names, track_id)?);
+        Ok(())
+    }
+
+    /// Refused where a clip is on a track the song lacks, or where its patterns are not all in the set and of one kind,
+    /// as reading the song refuses it.
+    pub(crate) fn check_references(&self, set: &dyn KnownNames) -> Result<(), NearestValueError> {
+        let names = SongKnownNames { set, tracks: self.track_ids() };
+        for (track, clip) in self.scenes.iter().flat_map(Scene::clip_slots) {
+            names.check_track(*track)?;
+            clip.check_patterns(&names)?;
+        }
         Ok(())
     }
 
