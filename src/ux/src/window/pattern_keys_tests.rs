@@ -442,6 +442,33 @@ fn a_number_is_typed_digit_by_digit_or_answered_in_its_box() {
     assert_eq!(whole_at(&window, &name, PatternRowWords::VELOCITY, step), Some(ANSWERED));
 }
 
+/// OK in the box of a row of numbers and in the picker of a row that the pattern does not use, on what each opened on,
+/// leaves the set as it was, so that the next undo takes back the edit made before.
+#[test]
+fn ok_with_nothing_changed_in_a_rows_box_or_picker_leaves_the_last_edit_to_undo() {
+    let (mut window, _) = on_grid();
+    open_every_section(&mut window);
+    press(&mut window, &[Key::Backspace]);
+    let before = set(&window);
+    press(&mut window, &[FIRST_DEGREE]);
+    let edited = set(&window);
+    assert_ne!(edited, before, "a note is put");
+    let rows: &[(&str, &[Key])] = &[
+        (PatternRowWords::VELOCITY, &[ENTER_KEY]),
+        (PatternRowWords::MUTE_C1, &[ENTER_KEY, DOWN_KEY, UP_KEY]),
+    ];
+    for &(row, keys) in rows {
+        walk_to(&mut window, row);
+        press(&mut window, keys);
+        assert!(window.session.prompt().is_some(), "{row} is asked");
+        press(&mut window, &[ENTER_KEY]);
+        assert!(window.session.prompt().is_none(), "{row} is answered");
+        assert_eq!(set(&window), edited, "{row}");
+    }
+    window.session.step_history(HistoryDirection::Undo);
+    assert_eq!(set(&window), before, "one undo takes back the note");
+}
+
 /// A number typed over one it begins with, 100 over 10, passes through the number that was there; it is one undo step of
 /// its own, and leaves the step before it.
 #[test]
