@@ -47,7 +47,7 @@ use crate::objects::generators::registry::listed_generators;
 use crate::objects::generators::shapes::{shape_entries, shape_settings};
 use crate::objects::groove::choice::GrooveChoice;
 use crate::objects::ids::SceneId;
-use crate::objects::naming::comment_name_refused;
+use crate::objects::naming::{comment_name_refused, rename_prompt};
 use crate::objects::row_choices::{groove_or_off_choices, scale_choices};
 use crate::objects::setlist::Setlist;
 use crate::objects::song::{self, Song};
@@ -317,7 +317,7 @@ impl<'a> HasLayout<SceneContext<'a>> for Scene {
         let mut entries = vec![
             ObjectSetting::of(&NAME)
                 .refusing(|_, _, name| comment_name_refused(name))
-                .titled(messages::MSG_RENAME_SCENE_PROMPT.to_string()),
+                .titled_by(rename_title),
             ObjectSetting::of(&SECTION).none_labeled(marks::MSG_NONE_SHOWN),
             ObjectSetting::of(&REPEAT),
         ];
@@ -392,6 +392,12 @@ fn grooves(_scene: &Scene, around: &SceneContext<'_>) -> Vec<LabeledChoice> {
 /// The song's groove, which a scene plays where it chooses none.
 fn song_groove(_scene: &Scene, around: &SceneContext<'_>) -> PlainValue {
     PlainValue::Text(around.song.get(&song::GROOVE))
+}
+
+/// The title of the box that the scene is renamed in, by the name it is shown by among the song's scenes.
+fn rename_title(scene: &Scene, around: &SceneContext<'_>) -> String {
+    let shown_name = around.song.scene_index(scene.id()).map(|at| around.song.scene_name(at));
+    rename_prompt(messages::MSG_RENAME_SCENE_PROMPT, &shown_name.unwrap_or_default())
 }
 
 /// The song's scale, else no scale.

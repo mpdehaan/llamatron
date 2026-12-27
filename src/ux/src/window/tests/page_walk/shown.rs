@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What the tab shown shows: something, a value for every setting, every text with its own words in it, each place once,
-//! and never a row of one tab.
+//! What the tab shown shows: something, a value for every setting, every text and every title of what a setting opens
+//! with its own words in it, each place once, and never a row of one tab.
 
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_strings::synths::MSG_PRESET_LABEL;
@@ -25,7 +25,15 @@ fn places(reader: &UiDescriptionReader) -> Vec<Focus> {
     places.into_iter().map(|(_, place)| place).collect()
 }
 
-/// What is wrong with what the tab shown shows.
+/// The titles of the prompt or picker that each setting of the tab shown opens.
+fn dialog_titles(reader: &UiDescriptionReader) -> Vec<String> {
+    let fields = reader.details().into_iter().flat_map(|page| page.fields());
+    let subjects = fields.filter_map(|field| field.subject.as_ref());
+    let rows = subjects.filter_map(|subject| reader.window().field_row(subject));
+    rows.flat_map(|row| [row.title, row.list_title]).flatten().collect()
+}
+
+/// What is wrong with what the tab shown shows, and with the titles of what it opens.
 pub(super) fn faults(reader: &UiDescriptionReader) -> Vec<String> {
     let places = places(reader);
     let mut faults = Vec::new();
@@ -43,8 +51,9 @@ pub(super) fn faults(reader: &UiDescriptionReader) -> Vec<String> {
     let fields = reader.details().into_iter().flat_map(|page| page.fields());
     let blank = fields.filter(|field| is_blank_setting(field));
     faults.extend(blank.map(|field| format!("{} shows no value", field.label)));
-    let text = reader.details_text();
-    let unfilled = text.lines().filter(|line| line.contains(FIELD_OPENING));
+    let (text, titles) = (reader.details_text(), dialog_titles(reader));
+    let words = text.lines().chain(titles.iter().map(String::as_str));
+    let unfilled = words.filter(|line| line.contains(FIELD_OPENING));
     faults.extend(unfilled.map(|line| format!("the words of {line:?} are not all filled in")));
     faults
 }

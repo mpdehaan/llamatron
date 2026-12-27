@@ -26,7 +26,7 @@ use crate::commands::dialog::{Answer, Check, Dialog};
 use crate::commands::operation::{Change, Operation, Request, Target};
 use crate::commands::outcome::{FocusAfter, Outcome};
 use crate::file::constants::file_format::SetSectionWords;
-use crate::objects::naming::{check_name, name_order, new_name, same_name};
+use crate::objects::naming::{check_name, name_order, new_name, rename_prompt, same_name};
 use crate::objects::pattern::{Pattern, GROUP};
 use crate::objects::setlist::uses::{clips_playing, counted};
 use crate::objects::setlist::{self, Item, Setlist};
@@ -302,8 +302,7 @@ fn put_in_group(
 /// The group's new name asked, its own first.
 fn rename_group_box(_: ReadScope<'_>, target: &Target) -> Result<Option<Dialog>, Refused> {
     let Target::Group(group) = target else { return Ok(None) };
-    let title = named(MSG_RENAME_GROUP_PROMPT, &[(fill::NAME, group.as_str().into())]);
-    Ok(name_box(title, group.clone()))
+    Ok(name_box(rename_prompt(MSG_RENAME_GROUP_PROMPT, group), group.clone()))
 }
 
 /// Whether to delete the group and every pattern in it, a second line warning of how many clips play them where any

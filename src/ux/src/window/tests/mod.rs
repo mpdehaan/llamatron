@@ -66,6 +66,7 @@ mod plugin_tracks;
 mod presets;
 mod program_keys;
 mod ramp_lengths;
+mod rename_titles;
 mod replacing_files;
 pub(super) mod roll_and_sound;
 mod roll_view;

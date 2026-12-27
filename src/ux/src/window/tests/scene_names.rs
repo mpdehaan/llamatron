@@ -17,7 +17,7 @@ const LOOP_KEY: Key = Key::Character('l');
 /// plays twice, so that the second's place is not its number among the plays.
 const PLAYED_TWICE: usize = 1;
 const PLAYED_ONCE: usize = 2;
-const PLAYED_ONCE_NAME: &str = "scene-3";
+pub(super) const PLAYED_ONCE_NAME: &str = "scene-3";
 /// How many times each of the song's first scenes plays, by its place from zero.
 const PLAYS: [(usize, i64); 3] = [(0, 1), (PLAYED_TWICE, 2), (PLAYED_ONCE, 1)];
 /// The files' names of the two plays of the scene played twice, a space written as an underscore.
@@ -26,7 +26,7 @@ const EACH_PLAY_IN_FILES: [&str; 2] = ["-scene-2_1", "-scene-2_2"];
 const FOURTH_PLAY_IN_FILES: &str = "s_004-scene-3";
 
 /// The window on the wizard's song, two of its scenes without a name, the first of them played twice.
-fn window_with_unnamed_scenes() -> UiWindow {
+pub(super) fn window_with_unnamed_scenes() -> UiWindow {
     let mut document = fixtures::wizard_song(fixtures::arena_rock(), WIZARD_SEED);
     let song = document.current_song_name().to_string();
     document.change_set(|set| {

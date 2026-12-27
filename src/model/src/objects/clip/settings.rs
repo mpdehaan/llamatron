@@ -40,6 +40,7 @@ use crate::objects::choices::step_direction::{StepDirection, STEP_DIRECTION_NAME
 use crate::objects::generators::registry::listed_generators;
 use crate::objects::generators::shapes::shape_entries;
 use crate::objects::ids::TrackId;
+use crate::objects::naming::rename_prompt;
 use crate::objects::pattern::DIRECTION as PATTERN_DIRECTION;
 use crate::objects::row_choices::{plain_choices, scale_choices};
 use crate::objects::scene::{self, draws_without_values, no_draws, resettable_draws};
@@ -178,7 +179,7 @@ impl<'a> HasLayout<ClipContext<'a>> for ClipSlot {
         let mut entries = vec![
             ObjectSetting::of(&NAME)
                 .inherited_from(InheritedFrom::FirstPattern, first_pattern)
-                .titled(messages::MSG_RENAME_CLIP_PROMPT.to_string())
+                .titled_by(rename_title)
                 .resetting(ResetChoice::labeled(PATTERNS_NAME)),
             ObjectSetting::through(&PATTERNS, ClipSlot::set_patterns),
             ObjectSetting::of(&GENERATORS).shown_by(generators_shown),
@@ -327,6 +328,11 @@ fn scales(_clip: &ClipSlot, around: &ClipContext<'_>) -> Vec<LabeledChoice> {
 /// The song's tracks but the clip's own, in the song's order.
 fn other_tracks(_clip: &ClipSlot, around: &ClipContext<'_>) -> Vec<LabeledChoice> {
     around.song.track_choices(|track| track.id() != around.track)
+}
+
+/// The title of the box that the clip is renamed in, by the name it is shown by.
+fn rename_title(clip: &ClipSlot, _around: &ClipContext<'_>) -> String {
+    rename_prompt(messages::MSG_RENAME_CLIP_PROMPT, &clip.display_name())
 }
 
 fn first_pattern(clip: &ClipSlot, _around: &ClipContext<'_>) -> PlainValue {

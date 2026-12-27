@@ -24,7 +24,7 @@ use crate::commands::pending_items::{PendingItem, PendingItemEdit};
 use crate::file::constants::file_format::SetSectionWords;
 use crate::objects::generators::registry::section_label;
 use crate::objects::ids::{SceneId, TrackId};
-use crate::objects::naming::check_name;
+use crate::objects::naming::{check_name, rename_prompt};
 use crate::objects::setlist::uses::{uses_counted, uses_of};
 use crate::objects::setlist::{Setlist, UsedItemDeletion};
 use crate::objects::song::clipboard::take_out;
@@ -253,7 +253,7 @@ pub fn rename_title(item: &ListedItem, name: &str) -> String {
         ListedItem::Scene(_) => messages::MSG_RENAME_SCENE_PROMPT.to_string(),
         ListedItem::Pending(_) => return name.to_string(),
     };
-    named(&title, &[(fill::NAME, name.into())])
+    rename_prompt(&title, name)
 }
 
 /// The title renaming an item of a section and the words for one, each to be filled with its name: a scale's, a

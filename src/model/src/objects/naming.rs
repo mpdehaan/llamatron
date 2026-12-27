@@ -131,6 +131,12 @@ pub fn display_name<S: AsRef<str>>(names: &[S], at: usize) -> String {
     named(names::MSG_DISPLAY_NAME, &[(fill::NAME, name.into()), (fill::NUMBER, place.into())])
 }
 
+/// The title of the box that renames a thing: its prompt filled with the name that a person sees the thing by, such as
+/// "Rename scale (minor)".
+pub(crate) fn rename_prompt(prompt: &str, shown_name: &str) -> String {
+    named(prompt, &[(fill::NAME, shown_name.into())])
+}
+
 /// How a copy's name is told apart from the name it copies: the number the name ends in counted up, after what joins
 /// it to the name, as main1 to main2, bass 2 to bass 3 and verse-2 to verse-3, or a hyphen and a number counted from 2
 /// after a name ending in no number, as verse-2; or a number in parentheses counted from 2, as 8th swing 58 (2), for a
