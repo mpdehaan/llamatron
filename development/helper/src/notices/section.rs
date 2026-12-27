@@ -12,7 +12,7 @@ use super::NoticesError;
 
 /// The marks around a part of the page that is shown as it is written.
 const CODE_FENCE: &str = "```";
-const HEADING: &str = "### ";
+const HEADING: &str = "#### ";
 /// The heading of a license's further wordings, of which each is in full, and of a library's own notice.
 const OTHER_WORDING: &str = ", as worded by ";
 const OWN_NOTICE: &str = "The notice of ";
@@ -252,7 +252,7 @@ mod tests {
             written.contains(TERMS) && written.contains(&own_terms),
             "{written}"
         );
-        assert!(written.contains("### MIT, as worded by two"), "{written}");
+        assert!(written.contains("#### MIT, as worded by two"), "{written}");
     }
 
     #[test]
@@ -276,7 +276,19 @@ mod tests {
         let packages = [package(ONE, MIT, &[], &[&file, notice])];
         let written = section(&packages).expect("the section is written");
         assert!(
-            written.contains("### The notice of one") && written.contains(notice),
+            written.contains("#### The notice of one") && written.contains(notice),
+            "{written}"
+        );
+    }
+
+    #[test]
+    fn a_heading_inside_a_notice_is_shown_as_it_is_written_and_is_no_heading_of_the_page() {
+        let file = mit_file("Copyright 2019 One", TERMS);
+        let notice = "# Fonts\n\nThe fonts come from elsewhere.";
+        let packages = [package(ONE, MIT, &[], &[&file, notice])];
+        let written = section(&packages).expect("the section is written");
+        assert!(
+            written.contains(&format!("{CODE_FENCE}\n{notice}\n{CODE_FENCE}\n")),
             "{written}"
         );
     }

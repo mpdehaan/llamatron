@@ -39,7 +39,7 @@ left](screenshots/arrange.png)
 
 | Page | What it covers |
 | --- | --- |
-| [Credits](CREDITS.md) | The open source work and the public domain music llamatron has benefitted from, with links and licenses, and how to download the corpus. |
+| [Credits](CREDITS.md) | The open source work and the public domain music llamatron has benefitted from, with links and licenses. |
 
 ## Demo Songs
 

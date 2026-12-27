@@ -7,8 +7,8 @@ has it too, with the licenses of FluidSynth and GeneralUser GS: Control-click
 llamatron, choose Show Package Contents, and open `Contents/Resources/licenses`.
 
 llamatron has benefited from the open source projects and public domain music
-below. [Notices](#notices), at the end, has the copyright lines and the license
-of each library, font and icon built into it.
+below. [Notices](#notices), at the end, has the notices and the full licenses of
+what is built into it.
 
 ## Code we've read
 
@@ -40,79 +40,10 @@ code, a comment above each algorithm names the work it follows and its license.
 | [Festival](https://github.com/festvox/festival) | the Centre for Speech Technology Research, University of Edinburgh | its own permissive license | Speech's lengths of its sounds: Klatt's duration rules, and each sound's inherent and shortest length (`src/synthesis/src/synth/oscillators/speech/lengths.rs` and `src/synthesis/src/synth/oscillators/speech/sounds.rs`) |
 | [eSpeak NG](https://github.com/espeak-ng/espeak-ng) | the eSpeak NG contributors, after Jonathan Duddington's eSpeak | GPL-3.0-or-later | Speech's breath under the voice: noise through a one-pole and halved in the second half of each pitch period (`src/synthesis/src/synth/oscillators/speech/toy.rs`); the Computer mode's cascade order, the parallel branch's alternating signs and the noise's one-pole (`src/synthesis/src/synth/oscillators/speech/computer.rs`); how each consonant bends the vowels beside it, its `Vowelin` and `Vowelout` lines and `AdjustFormants`'s moves (`src/synthesis/src/synth/oscillators/speech/constants/sounds.rs`, `sounds.rs`, `frames.rs`); its English vowels' amplitudes by stress (`frames.rs`); the voice's top, F6 to F8 fixed in the cascade (`computer.rs`); the Robot 1 voice's formants, from its UniversalRobot voice variant (`constants/voices.rs`) |
 | [Ardour](https://github.com/Ardour/ardour) | Paul Davis, Robin Gareus and the Ardour contributors | GPL-2.0-or-later | How a VST3 plugin is hosted: its bundle opened and its factory read, a synth told from an effect by its "Instrument" sub-category, the order its sound engine and controls are made, connected, set up and started, its saved state's two blocks, the host's own objects it calls, its controllers through its MIDI mapping, and its own window (`src/plugin_host/src/found.rs`, `src/plugin_host/src/hosting/`) |
-| [rust-vst3-host](https://github.com/HelgeSverre/rust-vst3-host) | Helge Sverre | MIT | Two ideas, no code: a plugin's slow commands sent over a pipe apart from its sound (`src/plugin_host/src/commands.rs`), and a plugin's moduleinfo.json read once its comments and trailing commas are taken out (`src/plugin_host/src/found.rs`) |
 | [Pink Trombone](https://dood.al/pinktrombone/), as the [Faust libraries](https://github.com/grame-cncm/faustlibraries)' `pinktrombone.lib` holds it | Neil Thapen | MIT | The Computer mode's LF glottal pulse from Rd (`src/synthesis/src/synth/oscillators/speech/glottal.rs`) |
 
-Speech also follows these papers: D. H. Klatt, "Software for a
-cascade/parallel formant synthesizer", JASA 67(3), 1980, for each speech
-sound's formants, levels and resonators; H. Fujisaki and K. Hirose, "Analysis
-of voice fundamental frequency contours for declarative sentences of
-Japanese", 1984, for the Spoken pitch of a line; and G. Fant, *Acoustic
-Theory of Speech Production*, 1960, for the formants of the weak vowel; and C. F.
-Sacia and C. J. Beck, "The power of fundamental speech sounds", *Bell System
-Technical Journal* 5(3), 1926, for how loud each sound stands against the
-others.
-
-Guitar follows these papers: J. Bensa, S. Bilbao, R. Kronland-Martinet and J.
-O. Smith, "The simulation of piano string vibration: from physical models to
-finite difference schemes and digital waveguides", *JASA* 114(2), 2003, for the
-stiff, damped string's equation that each string's partials are worked out
-from; N. H. Fletcher and T. D. Rossing, *The Physics of Musical Instruments*,
-1998, for a stiff string's partials; C. Valette, "The mechanics of vibrating
-strings", in *Mechanics of Musical Instruments*, 1995, for how fast each
-partial dies away; A. Paté, J.-L. Le Carrou and B. Fabre, "Predicting the
-decay time of solid body electric guitar tones", *JASA* 135(5), 2014, for that
-loss law's form and constants; T. Jungmann, "Theoretical and practical studies
-on the behaviour of electric guitar pickups", thesis, Helsinki University of
-Technology, 1994, and R. Paiva, J. Pakarinen and V. Välimäki, "Acoustics and
-modeling of pickups", *Journal of the Audio Engineering Society* 60(10), 2012,
-for the pickups' circuit and how a pickup hears a string. Its Bass mode also
-follows M. van Walstijn, J. Bridges and S. Mehes, "A real-time synthesis
-oriented tanpura model", *Proceedings of the International Conference on
-Digital Audio Effects (DAFx-16)*, 2016, for the fretless's fingertip and
-fingerboard and the frets under a slapped string, as patches acting on the
-string's partials; and C. Issanchou, V. Acary, F. Pérignon, C. Touzé and
-J.-L. Le Carrou, "Nonsmooth contact dynamics for the numerical simulation of
-collisions in musical string instruments", *JASA* 143(5), 2018, for a bass
-string's measured mass, tension and loss.
-
-The CMU Pronouncing Dictionary is built into the program under this notice:
-
-```
-Copyright (C) 1993-2015 Carnegie Mellon University. All rights reserved.
-
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions
-are met:
-
-1. Redistributions of source code must retain the above copyright
-   notice, this list of conditions and the following disclaimer.
-   The contents of this file are deemed to be source code.
-
-2. Redistributions in binary form must reproduce the above copyright
-   notice, this list of conditions and the following disclaimer in
-   the documentation and/or other materials provided with the
-   distribution.
-
-This work was supported in part by funding from the Defense Advanced
-Research Projects Agency, the Office of Naval Research and the National
-Science Foundation of the United States of America, and by member
-companies of the Carnegie Mellon Sphinx Speech Consortium. We acknowledge
-the contributions of many volunteers to the expansion and improvement of
-this dictionary.
-
-THIS SOFTWARE IS PROVIDED BY CARNEGIE MELLON UNIVERSITY ``AS IS'' AND
-ANY EXPRESSED OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
-THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
-PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL CARNEGIE MELLON UNIVERSITY
-NOR ITS EMPLOYEES BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
-SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
-LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
-DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
-THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
-(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
-OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-```
+[The CMU Pronouncing Dictionary's notice](#the-cmu-pronouncing-dictionary) is at
+the end of this page.
 
 The application's code is compiled with these libraries:
 
@@ -192,10 +123,12 @@ of Fonticons, Inc.
 
 ## Research Consulted
 
-These projects were read to check how sounds behave and to choose designs.
-Those whose algorithms are used are in the table above.
+These projects and papers were read to check how sounds behave and to choose
+designs. The projects whose algorithms are used are in the table at the top of
+this page. The papers whose equations or measurements are used are here, each
+with what was taken from it.
 
-| Project | License | What was read |
+| Work | License | What was read |
 | --- | --- | --- |
 | [Mutable Instruments eurorack](https://github.com/pichenettes/eurorack) | MIT (the STM32 modules), GPL-3.0-or-later (Edges, Grids, Branches) | Oscillators, filters, envelopes and effects across Plaits, Braids, Rings, Elements, Clouds, Beads, Warps, Tides, Stages and Peaks |
 | [VCV Fundamental](https://github.com/VCVRack/Fundamental) | GPL-3.0-or-later | The VCO's minBLEP and sync, the VCF's oversampling, the wavetable VCO, the ADSR |
@@ -214,6 +147,19 @@ Those whose algorithms are used are in the table above.
 | [libsidplayfp](https://github.com/libsidplayfp/libsidplayfp) | GPL-2.0-or-later | The SID chip's waveforms, envelopes and filter |
 | [Calf Studio Gear](https://github.com/calf-studio-gear/calf) | LGPL-2.1-or-later | Its organ's voices, for how it starts a key; it models no key click |
 | [diy-eurorack](https://github.com/erica-synths/diy-eurorack) | CC-BY-SA-3.0 | Its third oscillator module's schematic, revision 3.0, for the facts of Growl's oscillators: the ramp and its latch, the triangle's rectifier and the pulses' comparator |
+| [rust-vst3-host](https://github.com/HelgeSverre/rust-vst3-host), by Helge Sverre | MIT | Two ideas, no code: a plugin's slow commands sent over a pipe apart from its sound (`src/plugin_host/src/commands.rs`), and a plugin's moduleinfo.json read once its comments and trailing commas are taken out (`src/plugin_host/src/found.rs`) |
+| D. H. Klatt, "Software for a cascade/parallel formant synthesizer", *JASA* 67(3), 1980 | a paper | Speech: each speech sound's formants, levels and resonators (`src/synthesis/src/synth/oscillators/speech/sounds.rs` and `src/synthesis/src/synth/oscillators/speech/computer.rs`) |
+| H. Fujisaki and K. Hirose, "Analysis of voice fundamental frequency contours for declarative sentences of Japanese", 1984 | a paper | Speech: the Spoken pitch of a line (`src/synthesis/src/synth/oscillators/speech/intonation.rs`) |
+| G. Fant, *Acoustic Theory of Speech Production*, 1960 | a book | Speech: the formants of the weak vowel (`src/synthesis/src/synth/oscillators/speech/sounds.rs`) |
+| C. F. Sacia and C. J. Beck, "The power of fundamental speech sounds", *Bell System Technical Journal* 5(3), 1926 | a paper | Speech: how loud each sound is against the others (`src/synthesis/src/synth/oscillators/speech/constants/sounds.rs`) |
+| J. Bensa, S. Bilbao, R. Kronland-Martinet and J. O. Smith, "The simulation of piano string vibration: from physical models to finite difference schemes and digital waveguides", *JASA* 114(2), 2003 | a paper | Guitar: the stiff, damped string's equation that each string's partials are worked out from (`src/synthesis/src/synth/oscillators/guitar/modal.rs`) |
+| N. H. Fletcher and T. D. Rossing, *The Physics of Musical Instruments*, 1998 | a book | Guitar: a stiff string's partials (`src/synthesis/src/synth/oscillators/guitar/strings.rs`) |
+| C. Valette, "The mechanics of vibrating strings", in *Mechanics of Musical Instruments*, 1995 | a chapter of a book | Guitar: how fast each partial dies away (`src/synthesis/src/synth/oscillators/guitar/strings.rs`) |
+| A. Paté, J.-L. Le Carrou and B. Fabre, "Predicting the decay time of solid body electric guitar tones", *JASA* 135(5), 2014 | a paper | Guitar: the form and constants of Valette's law of how fast each partial dies away (`src/synthesis/src/synth/oscillators/guitar/strings.rs`) |
+| T. Jungmann, "Theoretical and practical studies on the behaviour of electric guitar pickups", Helsinki University of Technology, 1994 | a thesis | Guitar: the pickups' circuit and how a pickup hears a string (`src/synthesis/src/synth/oscillators/guitar/electric.rs`) |
+| R. Paiva, J. Pakarinen and V. Välimäki, "Acoustics and modeling of pickups", *Journal of the Audio Engineering Society* 60(10), 2012 | a paper | Guitar: the pickups' circuit and how a pickup hears a string (`src/synthesis/src/synth/oscillators/guitar/electric.rs`) |
+| M. van Walstijn, J. Bridges and S. Mehes, "A real-time synthesis oriented tanpura model", *Proceedings of the International Conference on Digital Audio Effects (DAFx-16)*, 2016 | a paper | Guitar's Bass mode: the fretless's fingertip and fingerboard and the frets under a slapped string, as patches acting on the string's partials (`src/synthesis/src/synth/oscillators/guitar/board.rs`) |
+| C. Issanchou, V. Acary, F. Pérignon, C. Touzé and J.-L. Le Carrou, "Nonsmooth contact dynamics for the numerical simulation of collisions in musical string instruments", *JASA* 143(5), 2018 | a paper | Guitar's Bass mode: a bass string's measured mass, tension and loss (`src/synthesis/src/synth/oscillators/guitar/strings.rs`) |
 
 ## Public Domain Music
 
@@ -241,6 +187,54 @@ Ableton and Ableton Live are trademarks of Ableton AG. Monomachine is a
 trademark of Elektron Music Machines MAV AB. Cirklon is a trademark of
 Sequentix. GarageBand is a trademark of Apple Inc. VST is a registered
 trademark of Steinberg Media Technologies GmbH.
+
+[The VST3 interfaces' notice](#the-vst3-interfaces) is at the end of this page.
+
+## Notices
+
+These are the notices and the full licenses of what is built into llamatron.
+
+### The CMU Pronouncing Dictionary
+
+Speech's dictionary is built into the program under this notice:
+
+```
+Copyright (C) 1993-2015 Carnegie Mellon University. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+   The contents of this file are deemed to be source code.
+
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in
+   the documentation and/or other materials provided with the
+   distribution.
+
+This work was supported in part by funding from the Defense Advanced
+Research Projects Agency, the Office of Naval Research and the National
+Science Foundation of the United States of America, and by member
+companies of the Carnegie Mellon Sphinx Speech Consortium. We acknowledge
+the contributions of many volunteers to the expansion and improvement of
+this dictionary.
+
+THIS SOFTWARE IS PROVIDED BY CARNEGIE MELLON UNIVERSITY ``AS IS'' AND
+ANY EXPRESSED OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL CARNEGIE MELLON UNIVERSITY
+NOR ITS EMPLOYEES BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+### The VST3 interfaces
 
 The VST3 interfaces llamatron's plugin hosting calls, through the vst3
 library's definitions generated from Steinberg's headers, are under this
@@ -270,7 +264,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Notices
+### Libraries, fonts and icons
 
 These are the libraries, fonts and icons that the Mac app is built from, with
 their copyright lines and licenses. The source of each is at its address, and
@@ -280,7 +274,7 @@ llamatron uses it under the one it is listed under.
 
 <!-- What follows is written by make -f Makefile.dev notices, never edited by hand. -->
 
-### Apache-2.0
+#### Apache-2.0
 
 ```
 cpal 0.18.2, Apache-2.0, https://github.com/RustAudio/cpal
@@ -470,7 +464,7 @@ Apache License
    END OF TERMS AND CONDITIONS
 ```
 
-### ISC
+#### ISC
 
 ```
 libloading 0.8.9, ISC, https://github.com/nagisa/rust_libloading/
@@ -490,7 +484,7 @@ NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE US
 THIS SOFTWARE.
 ```
 
-### MIT
+#### MIT
 
 ```
 adler2 2.0.1, 0BSD OR MIT OR Apache-2.0, https://github.com/oyvindln/adler2
@@ -958,7 +952,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT, as worded by dom_query
+#### MIT, as worded by dom_query
 
 ```
 dom_query 0.30.0, MIT, https://github.com/niklak/dom_query
@@ -991,7 +985,7 @@ derived from the "nipper" project (https://github.com/importcjj/nipper),
 developed by Chen Jiaju, licensed under the MIT License and the Apache License 2.0 (dual licensed).
 ```
 
-### MIT, as worded by dpi
+#### MIT, as worded by dpi
 
 ```
 dpi 0.1.2, Apache-2.0 AND MIT, https://github.com/rust-windowing/winit
@@ -1049,7 +1043,7 @@ have been licensed under extremely permissive terms.
 ------------------------------------------------------------------------------
 ```
 
-### MPL-2.0
+#### MPL-2.0
 
 ```
 cssparser 0.38.0, MPL-2.0, https://github.com/servo/rust-cssparser
@@ -1436,7 +1430,7 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
   defined by the Mozilla Public License, v. 2.0.
 ```
 
-### OFL-1.1
+#### OFL-1.1
 
 ```
 Inter, OFL-1.1, https://github.com/rsms/inter
@@ -1544,7 +1538,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 ```
 
-### Unicode-3.0
+#### Unicode-3.0
 
 ```
 icu_collections 2.4.0, Unicode-3.0, https://github.com/unicode-org/icu4x
@@ -1616,7 +1610,7 @@ Portions of ICU4X may have been adapted from ICU4C and/or ICU4J.
 ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation and others.
 ```
 
-### Unicode-3.0, as worded by unicode-ident
+#### Unicode-3.0, as worded by unicode-ident
 
 ```
 unicode-ident 1.0.27, (MIT OR Apache-2.0) AND Unicode-3.0, https://github.com/dtolnay/unicode-ident
@@ -1664,7 +1658,7 @@ dealings in these Data Files or Software without prior written
 authorization of the copyright holder.
 ```
 
-### Zlib
+#### Zlib
 
 ```
 foldhash 0.1.5, Zlib, https://github.com/orlp/foldhash
@@ -1695,7 +1689,7 @@ the following restrictions:
 3. This notice may not be removed or altered from any source distribution.
 ```
 
-### The notice of aho-corasick
+#### The notice of aho-corasick
 
 ```
 aho-corasick 1.1.5, Unlicense OR MIT, https://github.com/BurntSushi/aho-corasick
@@ -1712,7 +1706,7 @@ This project is dual-licensed under the Unlicense and MIT licenses.
 You may use this code under the terms of either license.
 ```
 
-### The notice of chrono
+#### The notice of chrono
 
 ```
 chrono 0.4.46, MIT OR Apache-2.0, https://github.com/chronotope/chrono
@@ -1960,7 +1954,7 @@ limitations under the License.
 ~~~~
 ```
 
-### The notice of core-graphics
+#### The notice of core-graphics
 
 ```
 core-graphics 0.25.0, MIT OR Apache-2.0, https://github.com/servo/core-foundation-rs
@@ -1975,7 +1969,7 @@ option. All files in the project carrying such notice may not be
 copied, modified, or distributed except according to those terms.
 ```
 
-### The notice of crossbeam-channel
+#### The notice of crossbeam-channel
 
 ```
 crossbeam-channel 0.5.17, MIT OR Apache-2.0, https://github.com/crossbeam-rs/crossbeam
@@ -2577,7 +2571,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-### The notice of siphasher
+#### The notice of siphasher
 
 ```
 siphasher 1.0.5, MIT OR Apache-2.0, https://github.com/jedisct1/rust-siphash
@@ -2593,7 +2587,7 @@ http://www.apache.org/licenses/LICENSE-2.0> or the MIT license
 option.
 ```
 
-### The notice of typenum
+#### The notice of typenum
 
 ```
 typenum 1.20.1, MIT OR Apache-2.0, https://github.com/paholg/typenum
@@ -2603,7 +2597,7 @@ typenum 1.20.1, MIT OR Apache-2.0, https://github.com/paholg/typenum
 MIT OR Apache-2.0
 ```
 
-### The notice of utf8_iter
+#### The notice of utf8_iter
 
 ```
 utf8_iter 1.1.0, Apache-2.0 OR MIT, https://github.com/hsivonen/utf8_iter
@@ -2654,7 +2648,7 @@ licensed under the Apache License, Version 2.0 <LICENSE-APACHE> or
 <LICENSE-MIT> or <http://opensource.org/licenses/MIT>, at your option.
 ```
 
-### The notice of utf_types
+#### The notice of utf_types
 
 ```
 utf_types 1.0.0, Apache-2.0 OR MIT, https://github.com/hsivonen/utf_types
@@ -2683,7 +2677,7 @@ Test code is dedicated to the Public Domain when so designated (see
 the individual files for PD/CC0-dedicated sections).
 ```
 
-### The notice of @fortawesome/fontawesome-common-types
+#### The notice of @fortawesome/fontawesome-common-types
 
 ```
 @fortawesome/fontawesome-common-types 7.3.1, MIT, https://fontawesome.com
