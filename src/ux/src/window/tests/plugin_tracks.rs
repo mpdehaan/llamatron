@@ -33,8 +33,8 @@ use llamatron_strings::marks::MSG_NONE_SHOWN;
 use llamatron_strings::messages::{MSG_PLUGIN_IS_AN_EFFECT, MSG_PLUGIN_NOT_LOADED};
 use llamatron_strings::{fill, named};
 use llamatron_test_plugins::{
-    make_bundle, received_notes, synth_state, test_folder, ModuleInfo, TestPluginKind,
-    STARTING_DELAY, WINDOW_LEVEL,
+    has_sounding_note, make_bundle, received_pitches, synth_state, test_folder, ModuleInfo,
+    TestPluginKind, STARTING_DELAY, WINDOW_LEVEL,
 };
 
 use crate::lights::UiLightState;
@@ -419,8 +419,7 @@ fn keyswitched_window() -> UiWindow {
 /// receives a note that is not the keyswitch.
 fn received_after(reader: &mut UiDescriptionReader, folder: &Path, before: usize) -> Vec<i64> {
     let began = Instant::now();
-    let pitches =
-        || received_notes(folder).iter().skip(before).map(|note| i64::from(note.pitch)).collect();
+    let pitches = || received_pitches(folder).into_iter().skip(before).map(i64::from).collect();
     let mut received: Vec<i64> = pitches();
     while !received.iter().any(|pitch| *pitch != KEYSWITCH_NOTE) && began.elapsed() < LISTENED {
         std::thread::sleep(TICK);
@@ -428,6 +427,21 @@ fn received_after(reader: &mut UiDescriptionReader, folder: &Path, before: usize
         received = pitches();
     }
     received
+}
+
+/// The longest a plugin may take to receive the ends of its notes after a Stop.
+const STOP_DEADLINE: Duration = Duration::from_secs(10);
+
+/// How many notes the test synth has received once a Stop has ended each note it plays, the window ticked as between
+/// inputs until then.
+fn received_count_after_stop(reader: &mut UiDescriptionReader, folder: &Path) -> usize {
+    let began = Instant::now();
+    while has_sounding_note(folder) {
+        assert!(began.elapsed() < STOP_DEADLINE, "Stop ends each note the plugin plays");
+        std::thread::sleep(TICK);
+        reader.tick();
+    }
+    received_pitches(folder).len()
 }
 
 /// A plugin track's keyswitch note reaches its plugin before the notes it changes, as the song plays, as Listen plays the
@@ -444,14 +458,14 @@ fn a_plugin_track_sends_its_plugin_its_keyswitch_before_its_notes() {
     reader.send(choose(Command::Stop));
     assert_eq!(played.first(), Some(&KEYSWITCH_NOTE), "the song plays it first: {played:?}");
     assert!(played.iter().any(|pitch| *pitch != KEYSWITCH_NOTE), "and its notes: {played:?}");
-    let before = received_notes(&folder).len();
+    let before = received_count_after_stop(&mut reader, &folder);
     reader.press(Key::Escape);
     assert!(reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double), "the clip opens");
     reader.click_button(KeyRegion::PageButtons, Command::Listen);
     let listened = received_after(&mut reader, &folder, before);
     reader.click_button(KeyRegion::PageButtons, Command::Stop);
     assert_eq!(listened.first(), Some(&KEYSWITCH_NOTE), "Listen plays it first: {listened:?}");
-    let before = received_notes(&folder).len();
+    let before = received_count_after_stop(&mut reader, &folder);
     export_into(&mut reader, ExportKind::Wav, &empty_folder(KEYSWITCH_FOLDER, ExportKind::Wav));
     let exported = received_after(&mut reader, &folder, before);
     assert_eq!(

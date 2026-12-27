@@ -17,3 +17,6 @@ pub(crate) const TEST_PATH_MARK: &str = "::";
 pub(crate) const FOLDER_MARK: &str = "/";
 /// The file, in a bundle's folder, of the notes the test synth has received.
 pub(crate) const RECEIVED_NOTES: &str = "received notes.txt";
+/// The words that a line of that file starts with: of a note's start, and of its end.
+pub(crate) const NOTE_START: &str = "start";
+pub(crate) const NOTE_END: &str = "end";
