@@ -29,6 +29,8 @@ pub const VALUE_GAP_CELLS: u32 = 1;
 /// a longer one cut with "…".
 pub const PAIR_MARK_CELLS: u32 = 3;
 pub const PAIR_SECOND_CELLS: u32 = 20;
+/// Beside the word of a button that is after a value: the gap before the button, and its room at both sides of the word.
+pub const BUTTON_EDGE_CELLS: u32 = 5;
 
 /// The text UI's header over a pattern's drawing: its indent from the drawing's left, and the gap between its columns.
 pub const HEADER_INDENT_CELLS: u32 = 2;

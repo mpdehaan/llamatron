@@ -52,8 +52,8 @@ const PATH_SEPARATOR: &str = "::";
 /// The files of the program's settings and of the devices, in one folder.
 const SETTINGS_FILE: &str = "settings.yml";
 const DEVICES_FILE: &str = "devices.yml";
-/// How long a test waits for a measurement to end, many times longer than it takes.
-const LONGEST_MEASUREMENT: Duration = Duration::from_secs(60);
+/// How long a test waits for a measurement to end or for a picture to arrive, many times longer than either takes.
+const LONGEST_WAIT: Duration = Duration::from_secs(60);
 
 /// The running test's own folder for the files of the program's settings and devices, empty, on a computer with two MIDI
 /// ports and an interface.
@@ -232,7 +232,7 @@ pub(super) fn wait_for_measurement(reader: &mut UiDescriptionReader) {
     assert_eq!(status(reader), MSG_MEASURING);
     let started = Instant::now();
     while status(reader) == MSG_MEASURING {
-        assert!(started.elapsed() < LONGEST_MEASUREMENT, "the measurement ends");
+        assert!(started.elapsed() < LONGEST_WAIT, "the measurement ends");
         reader.tick_frame();
     }
 }
@@ -305,8 +305,8 @@ fn measure_cannot_be_pressed_without_an_audio_input() {
     assert!(reader.click_subwindow_row(INTERFACE.0), "the list of Audio input is open");
 }
 
-/// With an audio input the track's page has the four effect slots, one of which takes an effect; with none it has no
-/// slot.
+/// With an audio input the track's page has the four effect slots, one of which takes an effect and shows its picture;
+/// with none it has no slot.
 #[test]
 fn a_device_with_an_audio_input_has_effect_slots_on_its_tracks_page() {
     let mut reader = start(&fresh_folder());
@@ -321,6 +321,17 @@ fn a_device_with_an_audio_input_has_effect_slots_on_its_tracks_page() {
     let first = 1;
     choose_effect(&mut reader, first, REVERB);
     assert_eq!(every_effect(&reader).first().map(String::as_str), Some(REVERB));
+    wait_for_a_picture(&mut reader);
+}
+
+/// The window's ticks until a part of the instrument shows a picture. The page never comes to rest here, since the synth
+/// is heard while nothing plays.
+fn wait_for_a_picture(reader: &mut UiDescriptionReader) {
+    let started = Instant::now();
+    while reader.part_pictures().values().all(|shown| shown.pictures().is_empty()) {
+        assert!(started.elapsed() < LONGEST_WAIT, "the effect shows its picture");
+        reader.tick_frame();
+    }
 }
 
 /// A device that one track plays through is refused to another, naming the track, and the other track's Device is as it

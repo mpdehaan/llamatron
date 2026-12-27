@@ -47,6 +47,8 @@ mod main_paths;
 #[cfg(test)]
 mod menus;
 #[cfg(test)]
+mod midi_device;
+#[cfg(test)]
 mod page_buttons;
 #[cfg(test)]
 mod pattern_in_use;

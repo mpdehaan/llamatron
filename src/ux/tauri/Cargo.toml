@@ -51,7 +51,7 @@ objc2-app-kit = { version = "0.3", default-features = false, features = ["std", 
 
 [dev-dependencies]
 llamatron-core = { path = "../../core" }
-llamatron-document = { path = "../../document" }
+llamatron-document = { path = "../../document", features = ["testing"] }
 llamatron-exporters = { path = "../../exporters" }
 llamatron-math = { path = "../../math" }
 llamatron-midi = { path = "../../midi" }

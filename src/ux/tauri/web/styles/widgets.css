@@ -224,8 +224,10 @@
   max-width: calc(270px * var(--glass-scale));
 }
 
+/* A button among them, as wide as its word. */
 .above-tabs > .column:not(.box) {
   flex: none;
+  width: max-content;
 }
 
 .above-tabs > .page-buttons {
@@ -1597,19 +1599,33 @@
   margin-left: var(--value-gap);
 }
 
+/* Each cell has room for its widest value and its mark, and what is left of the mark's room is the gap after it. */
 .pair > .field-cell {
   justify-self: start;
   align-self: stretch;
-  max-width: calc(100% - var(--glass-cell));
+  max-width: calc(100% - var(--pair-mark-width) + var(--glass-cell) + var(--picker-mark-size));
 }
 
-/* A button in the second place takes the room after the first, whatever its title's width. */
-.pair > .button-bar {
-  grid-column: 2 / -1;
+/* A button in the second place is right after the first value, whose gauge's text has the room of the widest, so that the
+   button stays where it is as the value changes. */
+.field .value.pair:has(> .button-bar) {
+  display: flex;
+  gap: calc(2 * var(--value-gap));
+}
+
+.pair:has(> .button-bar) > .field-cell {
+  flex: none;
+  max-width: none;
+}
+
+.pair .gauge + * {
+  min-width: calc(var(--gauge-text-cells) * var(--glass-cell));
 }
 
 .pair .cell-text {
   display: flex;
+  align-items: center;
+  gap: var(--value-gap);
   min-width: 0;
 }
 
@@ -2592,7 +2608,7 @@
 .section-heading.cursor .cell,
 .track-half.cursor,
 .character-grid .role-Cursor,
-:is(.page-buttons, .sidebar-foot, .subwindow, .tile-settings) .bar-button.cursor,
+:is(.page-buttons, .above-tabs, .sidebar-foot, .subwindow, .tile-settings) .bar-button.cursor,
 .page-legend-keys,
 .status.refusal {
   background: var(--glass-ink);

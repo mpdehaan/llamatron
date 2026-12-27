@@ -46,8 +46,9 @@ use crate::description::details::{
 use crate::description::list::{UiListDescription, UiListHeading, UiRowTint};
 use crate::looks::info_box::fit_info_box;
 use crate::looks::measures::{
-    GAUGE_CELLS, GAUGE_SEGMENTS, LEAST_BOX_CELLS, LEAST_INFO_CELLS, MARKS_CELLS, PAIR_MARK_CELLS,
-    PAIR_SECOND_CELLS, PANEL_GAUGE_CELLS, PICKER_MARK_CELLS, TOGGLE_CELLS, VALUE_GAP_CELLS,
+    BUTTON_EDGE_CELLS, GAUGE_CELLS, GAUGE_SEGMENTS, LEAST_BOX_CELLS, LEAST_INFO_CELLS, MARKS_CELLS,
+    PAIR_MARK_CELLS, PAIR_SECOND_CELLS, PANEL_GAUGE_CELLS, PICKER_MARK_CELLS, TOGGLE_CELLS,
+    VALUE_GAP_CELLS,
 };
 use crate::looks::part_panel::{panel_columns, panel_of};
 use crate::window::targets::{UiTargetId, UiTargetRange};
@@ -859,11 +860,20 @@ fn widest_gauge_text(fields: &[UiFieldDescription]) -> u32 {
     texts.max().unwrap_or(0)
 }
 
-/// The widths of a column's lines of two fields: every first value as wide as the widest any of them can show, and the
-/// second's room; None for a column with no such line.
+/// The widths of a column's lines of two values: every first value as wide as the widest any of them can show, and the
+/// second's room; None for a column with no such line. A button after a value has no part in them, being right after it.
 fn pair_measure(fields: &[UiFieldDescription]) -> Option<UiPairMeasure> {
-    let firsts = fields.iter().filter_map(|field| Some(field.second.as_ref()?.first_cells));
+    let of_values = fields.iter().filter(|field| button_beside(field).is_none());
+    let firsts = of_values.filter_map(|field| Some(field.second.as_ref()?.first_cells));
     Some(UiPairMeasure { first_cells: firsts.max()?, second_cells: PAIR_SECOND_CELLS })
+}
+
+/// The button in the second place of a field's line, where it has one there.
+fn button_beside(field: &UiFieldDescription) -> Option<&UiBarButton> {
+    match &field.second.as_ref()?.field.as_deref()?.control {
+        UiFieldControl::Button { button } => Some(button),
+        _ => None,
+    }
 }
 
 /// A column's widths by its fields: its longest label, and the widest line of values any of them can show, with the
@@ -871,12 +881,17 @@ fn pair_measure(fields: &[UiFieldDescription]) -> Option<UiPairMeasure> {
 fn column_measure(fields: &[UiFieldDescription], frame: UiColumnFrame) -> UiColumnMeasure {
     let label_cells = fields.iter().map(|field| cells(&field.label)).max().unwrap_or(0);
     let pair = pair_measure(fields);
-    let widest = |field: &UiFieldDescription| match (&field.second, pair) {
-        (Some(_), Some(UiPairMeasure { first_cells, second_cells })) => {
-            let source = field.source_text.as_deref().map_or(0, cells);
-            first_cells + PAIR_MARK_CELLS + second_cells + PAIR_MARK_CELLS + source
+    let widest = |field: &UiFieldDescription| {
+        if let Some(button) = button_beside(field) {
+            return widest_value(field) + BUTTON_EDGE_CELLS + cells(&button.title);
         }
-        _ => widest_value(field),
+        match (&field.second, pair) {
+            (Some(_), Some(UiPairMeasure { first_cells, second_cells })) => {
+                let source = field.source_text.as_deref().map_or(0, cells);
+                first_cells + PAIR_MARK_CELLS + second_cells + PAIR_MARK_CELLS + source
+            }
+            _ => widest_value(field),
+        }
     };
     let least = match frame {
         UiColumnFrame::Unboxed => LEAST_BOX_CELLS.saturating_sub(label_cells),

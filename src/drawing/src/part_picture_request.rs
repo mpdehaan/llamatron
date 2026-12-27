@@ -52,14 +52,16 @@ pub struct MadePartPictures {
 
 impl PartPictureRequest {
     /// The requests of every part of an instrument that has pictures, by the instrument's key: a built-in synth's parts,
-    /// or the effects of one that plays sampled sounds; none for any other engine.
+    /// or the effects of any other that plays into a submixer; none for one that does not.
     pub fn every(scope: ReadScope<'_>, instrument: &str) -> Vec<PartPictureRequest> {
-        let Some(held) = scope.setlist().instrument(instrument) else { return Vec::new() };
-        let sound = Sound::of(held);
-        let parts = match held.get(&SOUND_ENGINE) {
+        let Some(played) = scope.setlist().instrument(instrument) else { return Vec::new() };
+        let sound = Sound::of(played);
+        let parts = match played.get(&SOUND_ENGINE) {
             SoundEngine::Synth => synth_parts(sound.synth()),
-            SoundEngine::Fluidsynth | SoundEngine::Plugin => effect_parts(sound.synth()),
-            SoundEngine::Off | SoundEngine::Midi | SoundEngine::OtherTrack => Vec::new(),
+            _ if played.plays_into_a_submixer(scope.global().midi_devices()) => {
+                effect_parts(sound.synth())
+            }
+            _ => Vec::new(),
         };
         let at = DrawnAt { rate: PICTURE_RATE, tempo: scope.song().get(&TEMPO).to_float() };
         let of_part = |(part, drawn): (VoicePlace, DrawnPart)| {

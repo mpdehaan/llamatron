@@ -6,7 +6,7 @@
 
 use serde_json::Value;
 
-use crate::constants::{DOWN, ENTER, PICTURES_WINDOW, UP};
+use crate::constants::{DOWN, ENTER, ESCAPE, PICTURES_WINDOW, UP};
 use crate::tour::UiTour;
 use crate::{from_crate, least_window, UiDoorStep, UiSubwindowShown};
 
@@ -15,10 +15,9 @@ const TUNE: &str = "../../../examples/midi/entertainer.mid";
 /// The dialog's title, and its field of choices under Song name.
 const DIALOG: &str = "Import MIDI file";
 const LONGEST: &str = "Longest pattern";
-const ESCAPE: &str = "Escape";
 
 /// The rows of the subwindow that takes the keys, which is the one titled so.
-fn expect_open(tour: &mut UiTour, title: &str, after: &str) -> Vec<String> {
+pub(crate) fn expect_open(tour: &mut UiTour, title: &str, after: &str) -> Vec<String> {
     let shown: Option<UiSubwindowShown> = tour.ask(&UiDoorStep::Subwindow);
     let is_whole = shown
         .as_ref()

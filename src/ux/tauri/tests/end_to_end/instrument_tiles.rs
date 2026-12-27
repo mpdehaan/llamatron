@@ -44,7 +44,7 @@ const LARGEST_TYPE: &str = " largest type";
 const TO_THE_SETTINGS: [&str; 5] = [DOWN; 5];
 
 /// Waits until every picture of the page's parts has arrived and is painted.
-fn wait_for_pictures(tour: &mut UiTour) {
+pub(crate) fn wait_for_pictures(tour: &mut UiTour) {
     let is_waiting = |tour: &UiTour| tour.door_window(|window| window.is_waiting_for_pictures());
     let arrived = (0..MOST_ANSWERS).any(|_| {
         let _: Value = tour.ask(&UiDoorStep::Cursor);
