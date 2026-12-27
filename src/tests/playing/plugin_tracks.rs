@@ -111,7 +111,7 @@ fn a_plugin_tracks_output_plays_into_the_submixer_it_chose() {
     let routed = |instrument: &mut Instrument| instrument.set(&MIXER, Some(chosen));
     set.change_instrument(&key, routed).expect("Mixer 3 is taken");
     let document = Document::new(set, None);
-    let plugins = PluginBlocks { song: document.current_song_name(), playing: &[] };
+    let plugins = PluginBlocks { song: document.song().id(), playing: &[] };
     let routed = routed_instruments(&document, &routes(&document));
     let submixers = outside_sounds(&routed, plugins).submixers;
     assert!(submixers.contains(&chosen), "{submixers:?}");

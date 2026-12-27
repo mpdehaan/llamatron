@@ -43,8 +43,7 @@ use crate::engine_setup::{
 };
 use crate::error::PlaybackError;
 use crate::plugins::{
-    song_effects, song_plugins, start_plugin, start_song_plugin, track_effects_delay,
-    PlayingEffect, SongPlugin,
+    song_effects, song_plugins, start_song_plugin, track_effects_delay, PlayingEffect, SongPlugin,
 };
 use crate::realtime::backend::{fluidsynth_library, FLUIDSYNTH_GAIN};
 use crate::realtime::timeline::{
@@ -360,14 +359,11 @@ fn offline_synths(
         let port = plugin_port(plugin.slot);
         let tracks: Vec<&(TrackId, TrackOutput)> =
             routes.iter().filter(|(_, route)| route.port == port).collect();
-        let Some(instrument) =
-            tracks.first().and_then(|(track, _)| instrument_of(document, *track))
-        else {
+        if tracks.is_empty() {
             continue;
-        };
-        let chosen = (plugin.name.as_str(), plugin.role);
-        let Some(process) =
-            start_plugin(instrument, chosen, f64::from(SAMPLE_RATE), ProcessingMode::Offline)
+        }
+        let rate = f64::from(SAMPLE_RATE);
+        let Some(process) = start_song_plugin(document, &plugin, rate, ProcessingMode::Offline)
         else {
             continue;
         };
@@ -400,7 +396,7 @@ fn offline_effects(document: &Document) -> Vec<(PluginProcess, PlayingEffect)> {
             return None;
         };
         let block = process.block().to_path_buf();
-        let effect = PlayingEffect { key: plugin.key, block, delay: f64::from(delay) / rate };
+        let effect = PlayingEffect { place: plugin.place, block, delay: f64::from(delay) / rate };
         Some((process, effect))
     };
     song_effects(document).into_iter().filter_map(start).collect()

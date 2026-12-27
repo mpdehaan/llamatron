@@ -52,7 +52,7 @@ use crate::objects::fluidsynth_tracks::fluidsynth_limit_text;
 use crate::objects::fracturing::{CopiedClip, FracturePlan, FracturedClips, PatternCopies};
 use crate::objects::generators::known_settings;
 use crate::objects::generators::registry::GENERATOR_REGISTRY;
-use crate::objects::ids::{SceneId, TrackId};
+use crate::objects::ids::{SceneId, SongId, TrackId};
 use crate::objects::instrument::{Instrument, SOUND_ENGINE, TRACK};
 use crate::objects::naming::{display_name, name_order, new_track_name};
 use crate::objects::rename::Rename;
@@ -217,13 +217,24 @@ pub struct NewTrack<'n> {
     pub kind: TrackType,
 }
 
-/// A song's settings, its draws by name, and its tracks and scenes in order, each with its hidden id.
-#[derive(Clone, Debug, PartialEq)]
+/// A song's settings, its draws by name, and its tracks and scenes in order, each with its hidden id; and its own id
+/// while the program runs.
+#[derive(Clone, Debug)]
 pub struct Song {
+    id: SongId,
     settings: Settings,
     draws: Option<Vec<(String, Draw)>>,
     tracks: Vec<Track>,
     scenes: Vec<Scene>,
+}
+
+/// Two songs are the same where a file writes them alike, whatever their ids.
+impl PartialEq for Song {
+    fn eq(&self, other: &Song) -> bool {
+        let Song { id: _, settings, draws, tracks, scenes } = self;
+        (settings, draws, tracks, scenes)
+            == (&other.settings, &other.draws, &other.tracks, &other.scenes)
+    }
 }
 
 /// The song's layout, wherever it stands: its settings in the file's order.
@@ -294,7 +305,22 @@ impl Song {
 
     /// A new song of no tracks and no scenes, its settings left out.
     fn empty() -> Song {
-        Song { settings: Settings::default(), draws: None, tracks: Vec::new(), scenes: Vec::new() }
+        Song::from_settings(Settings::default())
+    }
+
+    /// A new song of these settings and no draws, tracks or scenes.
+    fn from_settings(settings: Settings) -> Song {
+        Song { id: SongId::new(), settings, draws: None, tracks: Vec::new(), scenes: Vec::new() }
+    }
+
+    /// Its id, which stays the same through a rename and in every undo step.
+    pub fn id(&self) -> SongId {
+        self.id
+    }
+
+    /// The song under an id of its own, as a copy of it is.
+    pub(crate) fn with_new_id(&self) -> Song {
+        Song { id: SongId::new(), ..self.clone() }
     }
 
     /// A new song of no tracks and no scenes, at a tempo; refused for a tempo a song does not take.
@@ -433,7 +459,7 @@ impl Song {
         let scenes = items_from_data(listed(&data, SetSectionWords::SCENES), |scene| {
             Scene::from_data(scene, &names)
         })?;
-        let mut song = Song { settings, draws, tracks, scenes };
+        let mut song = Song { id: SongId::new(), settings, draws, tracks, scenes };
         for clip in listed(&data, FileLayout::CLIPS) {
             song.read_clip(clip, &names)?;
         }

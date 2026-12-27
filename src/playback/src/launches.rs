@@ -20,11 +20,12 @@ use llamatron_model::objects::instrument::owner::{instrument_label, InstrumentOw
 use llamatron_model::objects::instrument::previews::preview_instrument;
 use llamatron_model::objects::pattern::notes::note_span;
 use llamatron_model::objects::plugin_effects::track_plugin_effects;
+use llamatron_model::objects::plugin_places::PluginPlace;
 use llamatron_model::objects::song::TEMPO;
 use llamatron_strings::{fill, messages, named};
 
 use crate::error::PlaybackError;
-use crate::plugins::{PluginFollower, PluginNews, PluginPlace};
+use crate::plugins::{PluginFollower, PluginNews};
 use crate::realtime::keys::{KeyDown, KeyEngine, KeyInstrument, KeyWords, Keys, SoundingKey};
 use crate::realtime::output_meter::OutputMeter;
 use crate::realtime::player::{ClipLaunch, PlayPlace};
@@ -63,26 +64,27 @@ impl Playback {
         std::mem::take(&mut self.plugin_news)
     }
 
-    /// Load a plugin in a role for a place, by its key, in place of its own, the set not changed until it loads in
-    /// that role; what the status line says where it cannot start.
-    pub fn pick_plugin(&mut self, place: &PluginPlace, name: &str) -> Option<String> {
+    /// Load a plugin for a place, in the place's role, in place of its own, the set not changed until it loads in that
+    /// role; what the status line says where it cannot start.
+    pub fn pick_plugin(&mut self, place: PluginPlace, name: &str) -> Option<String> {
         self.plugins.pick(place, name)
     }
 
-    /// Whether the plugin of a track's instrument, by the track's key, is loading.
-    pub fn is_plugin_loading(&self, key: &str) -> bool {
-        self.plugins.is_loading(key)
+    /// Whether the plugin of a place is loading.
+    pub fn is_plugin_loading(&self, place: PluginPlace) -> bool {
+        self.plugins.is_loading(place)
     }
 
-    /// Whether the plugin of a track's instrument, by the track's key, has loaded and plays.
-    pub fn is_plugin_loaded(&self, key: &str) -> bool {
-        self.plugins.is_loaded(key)
+    /// Whether the plugin of a place has loaded and plays.
+    pub fn is_plugin_loaded(&self, place: PluginPlace) -> bool {
+        self.plugins.is_loaded(place)
     }
 
-    /// Open the own window of the plugin of a track's instrument, by the track's key, titled; whether one runs to open.
-    pub fn open_plugin_window(&mut self, key: &str, title: &str) -> bool {
-        self.plugins.open_window(key, title)
+    /// Open the own window of the plugin of a place, titled; whether one runs to open.
+    pub fn open_plugin_window(&mut self, place: PluginPlace, title: &str) -> bool {
+        self.plugins.open_window(place, title)
     }
+
     /// The keys of a MIDI keyboard that are down, for a test of what they sound now.
     #[cfg(feature = "testing")]
     pub fn keys(&self) -> &Keys {

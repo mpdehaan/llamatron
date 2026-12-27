@@ -49,11 +49,11 @@ use crate::objects::generators::registry::{GeneratorEntry, GENERATOR_REGISTRY};
 use crate::objects::generators::GeneratorSettings;
 use crate::objects::groove::factory::is_factory_groove;
 use crate::objects::groove::Groove;
-use crate::objects::ids::TrackId;
+use crate::objects::ids::{SongId, TrackId};
 use crate::objects::instrument::owner::InstrumentOwner;
 use crate::objects::instrument::previews::preview_scale_instrument;
 use crate::objects::instrument::{Instrument, InstrumentContext};
-use crate::objects::named_list::{copy_named, sort_named};
+use crate::objects::named_list::sort_named;
 use crate::objects::naming::is_taken;
 use crate::objects::pattern::{self, Pattern};
 use crate::objects::rename::{rename_named, step_kind, Rename};
@@ -82,6 +82,16 @@ impl Item {
             Item::Generator(settings) => settings.to_data(),
             Item::Groove(groove) => groove.to_data(),
             Item::Song(song) => song.to_data(),
+        }
+    }
+
+    /// A copy of the item to add beside it, a song's under an id of its own.
+    fn to_copy(&self) -> Item {
+        match self {
+            Item::Song(song) => Item::Song(Box::new(song.with_new_id())),
+            Item::Scale(_) | Item::Pattern(_) | Item::Generator(_) | Item::Groove(_) => {
+                self.clone()
+            }
         }
     }
 }
@@ -458,7 +468,8 @@ impl Setlist {
     /// copies in the Generators page's order, where the set keeps one.
     pub fn copy_item(&mut self, section: &str, name: &str, new: &str) -> Result<(), ValueError> {
         if let Some(items) = self.section_items_mut(section) {
-            copy_named(items, name, new);
+            let copy = lookup(items, name).map(Item::to_copy);
+            items.extend(copy.map(|copy| (new.to_string(), copy)));
         }
         let Some(kind) = step_kind(section) else {
             return Ok(());
@@ -622,6 +633,12 @@ impl KnownNames for Setlist {
 impl Setlist {
     pub fn song_names(&self) -> Vec<&str> {
         self.names_in(SetSectionWords::SONGS)
+    }
+
+    /// The name of a song now, by its id; none where the set has no such song.
+    pub fn song_name_of(&self, id: SongId) -> Option<&str> {
+        let is_the_song = |name: &&str| self.song(name).is_some_and(|song| song.id() == id);
+        self.song_names().into_iter().find(is_the_song)
     }
 
     pub fn song(&self, name: &str) -> Option<&Song> {

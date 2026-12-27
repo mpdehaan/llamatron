@@ -86,7 +86,7 @@ fn typed_names() -> Vec<(String, String)> {
 }
 
 /// A text typed into the box open, which shows what it holds of it, and ENTER.
-fn answer_box(reader: &mut UiDescriptionReader, typed: &str, shown: &str) {
+pub(super) fn answer_box(reader: &mut UiDescriptionReader, typed: &str, shown: &str) {
     assert!(reader.type_in_box(typed), "a box is open for {typed:?}");
     assert_eq!(reader.box_text(), Some(shown), "the box shows {typed:?}");
     reader.press(Key::Enter);
@@ -104,7 +104,7 @@ fn saved_and_opened(reader: &mut UiDescriptionReader, name: &str) -> UiDescripti
 }
 
 /// The page of the current song, by Arrange's gear.
-fn open_song_tab(reader: &mut UiDescriptionReader) {
+pub(super) fn open_song_tab(reader: &mut UiDescriptionReader) {
     assert!(reader.click_place(&Focus::Corner, UiClickCount::Single), "Arrange shows its gear");
 }
 

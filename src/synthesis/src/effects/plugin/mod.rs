@@ -20,11 +20,21 @@ use llamatron_strings::labels;
 pub use self::settings::PluginEffectSettings;
 pub(crate) use self::sound::PluginEffect;
 use crate::constants::spec;
-use crate::effects::{mix, CompiledEffect, EffectEntry};
+use crate::effects::{mix, CompiledEffect, EffectEntry, EFFECT_BLOCKS};
 use crate::pictures::PicturePlan;
 use crate::{MatrixOffers, FULL_PERCENT};
 
+/// The lowest id of a plugin effect.
+const FIRST_ID: i64 = 1;
+
 pub(crate) static MIX: Setting<WholeKind> = mix(FULL_PERCENT);
+/// The id of the plugin effect, which no other effect block of its sound has and which moves with it to another slot,
+/// so that its plugin's process is found by it wherever it is.
+pub static PLUGIN_ID: Setting<WholeKind> = Setting::optional(
+    spec::PLUGIN_ID,
+    labels::MSG_PLUGIN_LABEL,
+    WholeKind::between(FIRST_ID, EFFECT_BLOCKS as i64),
+);
 /// The folder of the block the plugin's spans cross through, which playback gives the sound it sends the backend for a
 /// plugin that has loaded; none in the set.
 pub static PLUGIN_BLOCK: Setting<TypedTextKind> =

@@ -1,0 +1,170 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! When a plugin is loaded and when it is unloaded, as a person's edits change what the song plays: loaded once as it
+//! is picked and playing on as its song is renamed or its FX slot changes, and unloaded once no track or slot of the
+//! song has it.
+
+use std::path::Path;
+
+use llamatron_model::commands::availability::Availability;
+use llamatron_model::commands::command::Command;
+use llamatron_playback::plugins::{find_plugins_in, offer_installed_plugins};
+use llamatron_session::input::key::Key;
+use llamatron_strings::labels::{MSG_ACTIVE_SONG_LABEL, MSG_NAME_LABEL, MSG_PLUGIN_LABEL};
+use llamatron_test_plugins::{
+    load_count, make_bundle, received_notes, test_folder, ModuleInfo, TestPluginKind,
+};
+
+use super::effect_slots::{drag_slot, slot};
+use super::plugin_effects::{on_plugin_effect_in, open_availability};
+use super::plugin_tracks::{
+    find_test_plugins_in, is_field_loading, on_plugin_engine_of_plugins_found, open_button, pick,
+    wait_for_load, wait_for_pitches,
+};
+use super::typed_texts::{answer_box, open_song_tab};
+use crate::testing::constants::UNDO_KEY;
+use crate::testing::UiDescriptionReader;
+use crate::window::input::UiClickCount;
+use crate::window::tests::choose;
+
+/// The song's name after the tests rename it.
+const NEW_NAME: &str = "Another Name";
+/// The FX slots the tests move a plugin effect between, each with no effect on the tests' track before.
+const FROM_SLOT: usize = 2;
+const ONTO_SLOT: usize = 3;
+/// How many more notes show that a synth plays on.
+const MORE_NOTES: usize = 3;
+/// The name of a second synth installed, its bundle's, and the folder it is in beside the first one's.
+const OTHER_SYNTH: &str = "Other Synth";
+const OTHER_SYNTH_BUNDLE: &str = "Other Synth.vst3";
+const OTHER_FOLDER: &str = "other synth";
+
+/// The song renamed on its page, which Arrange's gear opens.
+fn rename_song(reader: &mut UiDescriptionReader) {
+    reader.press(Key::Escape);
+    open_song_tab(reader);
+    assert!(reader.move_to(MSG_NAME_LABEL));
+    reader.press(Key::Enter);
+    answer_box(reader, NEW_NAME, NEW_NAME);
+}
+
+/// The edit just done, then Undo, then Redo, each followed by what must be true after it, the window ticked between.
+fn check_through_undo_and_redo(
+    reader: &mut UiDescriptionReader,
+    check: impl Fn(&mut UiDescriptionReader, &str),
+) {
+    let steps = [("the edit", None), ("Undo", Some(Command::Undo)), ("Redo", Some(Command::Redo))];
+    for (step, command) in steps {
+        if let Some(command) = command {
+            reader.send(choose(command));
+        }
+        reader.tick();
+        reader.read();
+        check(reader, step);
+    }
+}
+
+/// Check that the song plays and the test synth of a folder, loaded once, receives more notes.
+fn check_synth_plays_on(reader: &mut UiDescriptionReader, folder: &Path, step: &str) {
+    assert!(reader.window().session.playback.is_song_playing(), "the song plays on after {step}");
+    let received = received_notes(folder).len();
+    wait_for_pitches(reader, folder, (received, MORE_NOTES));
+    assert_eq!(load_count(folder, TestPluginKind::Synth), 1, "loaded once, {step}");
+}
+
+/// A plugin track plays on, its plugin loaded once, as the song that plays is renamed, and at Undo and Redo of that.
+#[test]
+fn a_plugin_synth_plays_on_as_its_song_is_renamed() {
+    let folder = test_folder();
+    find_test_plugins_in(folder.clone());
+    let mut reader = on_plugin_engine_of_plugins_found();
+    pick(&mut reader, TestPluginKind::Synth.name());
+    wait_for_load(&mut reader);
+    reader.tick();
+    reader.send(choose(Command::Play));
+    wait_for_pitches(&mut reader, &folder, (0, MORE_NOTES));
+    let old_name = reader.window().session.document.current_song_name().to_string();
+    rename_song(&mut reader);
+    check_through_undo_and_redo(&mut reader, |reader, step| {
+        let name = if step == "Undo" { old_name.as_str() } else { NEW_NAME };
+        assert_eq!(reader.value(MSG_ACTIVE_SONG_LABEL), Some(name), "the song's name, {step}");
+        check_synth_plays_on(reader, &folder, step);
+    });
+}
+
+/// A window with the test effect of a folder loaded in an FX slot of the tests' track, among the plugins found already.
+fn on_loaded_effect() -> UiDescriptionReader {
+    let mut reader = on_plugin_effect_in(FROM_SLOT);
+    pick(&mut reader, TestPluginKind::Effect.name());
+    wait_for_load(&mut reader);
+    reader
+}
+
+/// A plugin effect dragged onto another FX slot of its track stays loaded there, and so at Undo and Redo of that, and
+/// as its song is renamed after: Open can be pressed at once, and the plugin was loaded once.
+#[test]
+fn a_plugin_effect_stays_loaded_as_it_moves_to_another_slot_and_its_song_is_renamed() {
+    let folder = test_folder();
+    find_test_plugins_in(folder.clone());
+    let mut reader = on_loaded_effect();
+    drag_slot(&mut reader, FROM_SLOT, ONTO_SLOT);
+    check_through_undo_and_redo(&mut reader, |reader, step| {
+        let tile = slot(reader, if step == "Undo" { FROM_SLOT } else { ONTO_SLOT });
+        assert!(reader.click_place(&tile, UiClickCount::Single), "the slot is shown");
+        assert_eq!(open_availability(reader), Some(Availability::Enabled), "Open, {step}");
+        assert_eq!(load_count(&folder, TestPluginKind::Effect), 1, "loaded once, {step}");
+    });
+    rename_song(&mut reader);
+    check_through_undo_and_redo(&mut reader, |_, step| {
+        let count = load_count(&folder, TestPluginKind::Effect);
+        assert_eq!(count, 1, "loaded once, the song renamed, {step}");
+    });
+}
+
+/// Undo of a plugin effect's pick unloads it, its window no longer to be opened; Redo loads it again.
+#[test]
+fn undo_of_a_plugin_effects_pick_unloads_it_and_redo_loads_it_again() {
+    let folder = test_folder();
+    find_test_plugins_in(folder.clone());
+    let mut reader = on_loaded_effect();
+    reader.press(UNDO_KEY);
+    reader.tick();
+    reader.read();
+    assert_eq!(open_availability(&reader), Some(Availability::Disabled), "the plugin is unloaded");
+    reader.send(choose(Command::Redo));
+    reader.tick();
+    reader.read();
+    assert!(is_field_loading(&reader), "Redo loads it again");
+    wait_for_load(&mut reader);
+    let (at_the_pick, at_redo) = (1, 1);
+    assert_eq!(load_count(&folder, TestPluginKind::Effect), at_the_pick + at_redo);
+}
+
+/// Another synth picked on a plugin track that plays: the first one plays until the other has loaded, then is unloaded,
+/// the notes going to the other alone.
+#[test]
+fn a_plugin_changed_to_another_is_unloaded_once_the_other_has_loaded() {
+    let folder = test_folder();
+    find_test_plugins_in(folder.clone());
+    let other_folder = folder.join(OTHER_FOLDER);
+    let made = make_bundle(&other_folder, TestPluginKind::Synth, ModuleInfo::Written);
+    std::fs::rename(made, other_folder.join(OTHER_SYNTH_BUNDLE)).expect("the bundle is renamed");
+    find_plugins_in(vec![folder.clone(), other_folder.clone()]);
+    offer_installed_plugins();
+    let mut reader = on_plugin_engine_of_plugins_found();
+    pick(&mut reader, TestPluginKind::Synth.name());
+    wait_for_load(&mut reader);
+    reader.tick();
+    reader.send(choose(Command::Play));
+    wait_for_pitches(&mut reader, &folder, (0, MORE_NOTES));
+    pick(&mut reader, OTHER_SYNTH);
+    assert!(is_field_loading(&reader), "the other synth loads");
+    assert_eq!(open_button(&reader), Some(Availability::Enabled), "the first still plays");
+    wait_for_load(&mut reader);
+    assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(OTHER_SYNTH));
+    reader.tick();
+    let received = received_notes(&folder).len();
+    wait_for_pitches(&mut reader, &other_folder, (0, MORE_NOTES));
+    assert_eq!(received_notes(&folder).len(), received, "the first synth receives no more notes");
+}

@@ -2,13 +2,12 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The plugin effects of a song: each effect block whose effect is Plugin (VST3), of its tracks' own instruments and
-//! of its mixers, by its place, with the key its plugin's process is found by, and the changes a loaded plugin and its
-//! saved state make to it.
+//! of its mixers, by the block it is in, and the changes a loaded plugin and its saved state make to it.
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::value_error::ValueError;
-use llamatron_synthesis::constants::spec::{EFFECTS, MASTER};
-use llamatron_synthesis::effects::plugin::PluginEffectSettings;
+use llamatron_synthesis::constants::spec::EFFECTS;
+use llamatron_synthesis::effects::plugin::{PluginEffectSettings, PLUGIN_ID};
 use llamatron_synthesis::effects::EFFECT_BLOCKS;
 use llamatron_synthesis::instrument_spec::MIXER;
 use llamatron_synthesis::mixers::{MixerPlace, FIRST_SUBMIXER};
@@ -18,10 +17,8 @@ use crate::addresses::rows_address::RowsAddress;
 use crate::addresses::sound_addresses::{SoundOwner, VoicePlace};
 use crate::objects::ids::TrackId;
 use crate::objects::instrument::owner::InstrumentOwner;
+use crate::objects::plugin_places::{EffectOwner, PluginPlace};
 use crate::objects::setlist::Setlist;
-
-/// A character no name typed or read from a file has, which parts a key.
-const KEY_MARK: char = '\u{3}';
 
 /// One effect block of a song's sound, by whose sound it is (an instrument by its key, or one of the song's mixers)
 /// and its number, counted from 1.
@@ -47,14 +44,11 @@ impl PluginEffectPlace {
         }
     }
 
-    /// The key its plugin's process is found by, on a song: its owner's and its number.
-    pub fn key(&self, song: &str) -> String {
-        let owner = match &self.owner {
-            SoundOwner::Instrument(key) => key.clone(),
-            SoundOwner::Mixer(MixerPlace::Master) => format!("{song}{KEY_MARK}{MASTER}"),
-            SoundOwner::Mixer(MixerPlace::Submixer(index)) => format!("{song}{KEY_MARK}{index}"),
-        };
-        format!("{owner}{KEY_MARK}{}", self.number)
+    /// The plugin's place its block is now in a set, on a song; none where it has no plugin effect.
+    pub fn plugin_place(&self, setlist: &Setlist, song: &str) -> Option<PluginPlace> {
+        let id = self.settings(setlist, song)?.own(&PLUGIN_ID)?;
+        let owner = EffectOwner::from_sound_owner(&self.owner)?;
+        Some(PluginPlace::Effect { song: setlist.song(song)?.id(), owner, id })
     }
 
     /// Its block's plugin effect settings in a set, on a song, where its effect is Plugin (VST3).
@@ -128,11 +122,6 @@ pub fn track_plugin_effects(
         }
     };
     song_plugin_effects(setlist, song).into_iter().filter(is_on_way).collect()
-}
-
-/// The plugin effect of a song whose process a key finds; none where no plugin effect has that key.
-pub fn plugin_effect_of_key(setlist: &Setlist, song: &str, key: &str) -> Option<PluginEffectPlace> {
-    song_plugin_effects(setlist, song).into_iter().find(|place| place.key(song) == key)
 }
 
 /// Every plugin effect of a song, a plugin chosen or not: its tracks' own instruments' first, in the tracks' order,

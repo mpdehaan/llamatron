@@ -77,8 +77,8 @@ pub struct SynthSound {
 
 impl SynthSound {
     /// The sound some data holds, a kit listing fewer voices than its slots filled with each missing slot's starting
-    /// voice, a Mod Matrix route naming what it moves by an older word given the word stored now, and one that names
-    /// what no part of the sound has left out.
+    /// voice, a Mod Matrix route naming what it moves by an older word given the word stored now, one that names what no
+    /// part of the sound has left out, and each plugin effect with an id of its own.
     pub fn from_data(data: &Data) -> SynthSound {
         let names = <SynthSound as HasLayout<SoundContext>>::names();
         let mut sound = SynthSound { settings: Settings::read(data, names.into_iter()) };
@@ -91,7 +91,7 @@ impl SynthSound {
         }
         sound.rename_moves();
         sound.drop_unoffered_routes();
-        sound.share_plugin_states();
+        sound.prepare_plugin_effects();
         sound
     }
 
@@ -369,9 +369,9 @@ impl SynthSound {
         blocks.iter().any(|block| PluginEffectSettings::of_block(block).is_some())
     }
 
-    /// Each plugin effect's saved state, as a file's base64 text gives it, read once into one block each, which every
-    /// copy of the set then shares (3957 A); nothing where it has no plugin effect.
-    fn share_plugin_states(&mut self) {
+    /// Each plugin effect with an id of its own, and its saved state, as a file's base64 text gives it, read once into
+    /// one block each, which every copy of the set then shares (3957 A); nothing where it has no plugin effect.
+    fn prepare_plugin_effects(&mut self) {
         if !self.has_plugin_effect() {
             return;
         }
@@ -380,7 +380,9 @@ impl SynthSound {
             Some(effect) => effect.into_shared_state().into_block(block),
             None => block.clone(),
         };
-        self.set_items(spec::EFFECTS, blocks.iter().map(shared).collect());
+        let mut blocks: Vec<Data> = blocks.iter().map(shared).collect();
+        PluginEffectSettings::give_ids(&mut blocks);
+        self.set_items(spec::EFFECTS, blocks);
     }
 
     /// Replaces the items of one of its lists, those after the last that holds anything left out.

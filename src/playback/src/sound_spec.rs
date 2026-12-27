@@ -11,16 +11,17 @@ use llamatron_core::editing::edited::SavedObject as _;
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_engine::realizer::COMPARISON_SEED;
 use llamatron_model::addresses::sound_addresses::SoundOwner;
+use llamatron_model::objects::ids::SongId;
 use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_model::objects::plugin_effects::PluginEffectPlace;
+use llamatron_model::objects::plugin_places::{EffectOwner, PluginPlace};
 use llamatron_model::objects::setlist::shown::drums_from;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_synthesis::constants::spec::{EFFECTS, OSCILLATORS};
 use llamatron_synthesis::dsp::PlaySeed;
 use llamatron_synthesis::effects;
-use llamatron_synthesis::effects::plugin::PluginEffectSettings;
+use llamatron_synthesis::effects::plugin::{PluginEffectSettings, PLUGIN_ID};
 use llamatron_synthesis::instrument_spec::InstrumentSpec;
 use llamatron_synthesis::mixers::MixerPlace;
 use llamatron_synthesis::song_mixers::{put_mixer, OutsideSounds, SongMixers};
@@ -53,10 +54,10 @@ impl SetGiven {
     }
 }
 
-/// The loaded plugin effects of a song that effect blocks cross through, each by its place's key.
+/// The loaded plugin effects of a song that effect blocks cross through, each by its place.
 #[derive(Clone, Copy)]
 pub struct PluginBlocks<'a> {
-    pub song: &'a str,
+    pub song: SongId,
     pub playing: &'a [PlayingEffect],
 }
 
@@ -64,14 +65,19 @@ impl PluginBlocks<'_> {
     /// An owner's effect blocks as they play: each plugin effect's as the backend plays it (`PluginEffectSettings::played`),
     /// with the folder of its block where its plugin has loaded; every other as it is.
     pub fn placed(&self, owner: &SoundOwner, blocks: Vec<Data>) -> Vec<Data> {
-        let place = |(index, block): (usize, Data)| {
+        let song = self.song;
+        let owner = EffectOwner::from_sound_owner(owner);
+        let loaded = |id: i64| {
+            let place = PluginPlace::Effect { song, owner: owner?, id };
+            self.playing.iter().find(|playing| playing.place == place)
+        };
+        let played = |block: Data| {
             let Some(settings) = PluginEffectSettings::of_block(&block) else { return block };
-            let key = PluginEffectPlace { owner: owner.clone(), number: index + 1 }.key(self.song);
-            let loaded = self.playing.iter().find(|playing| playing.key == key);
+            let loaded = settings.own(&PLUGIN_ID).and_then(loaded);
             settings
                 .played(&block, loaded.map(|loaded| loaded.block.to_string_lossy().into_owned()))
         };
-        blocks.into_iter().enumerate().map(place).collect()
+        blocks.into_iter().map(played).collect()
     }
 }
 

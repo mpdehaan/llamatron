@@ -64,7 +64,7 @@ pub(super) fn find_test_plugins() {
 }
 
 /// The test synth and the test effect made in a folder and found as the computer's plugins, beside any other there.
-fn find_test_plugins_in(folder: std::path::PathBuf) {
+pub(super) fn find_test_plugins_in(folder: std::path::PathBuf) {
     make_bundle(&folder, TestPluginKind::Synth, ModuleInfo::Written);
     make_bundle(&folder, TestPluginKind::Effect, ModuleInfo::Absent);
     find_plugins_in(vec![folder]);
@@ -78,7 +78,7 @@ fn on_plugin_engine() -> UiDescriptionReader {
 }
 
 /// The Instrument page of the tests' track with Plugin chosen in its Engine field, among the plugins found already.
-fn on_plugin_engine_of_plugins_found() -> UiDescriptionReader {
+pub(super) fn on_plugin_engine_of_plugins_found() -> UiDescriptionReader {
     on_plugin_engine_of(UiDescriptionReader::new(), TEST_TRACK)
 }
 
@@ -417,7 +417,7 @@ fn pitches_after(folder: &Path, first: usize) -> Vec<i64> {
 
 /// The pitches the test synth receives after the first of them, the window ticked as between inputs until it has
 /// received this many more.
-fn wait_for_pitches(
+pub(super) fn wait_for_pitches(
     reader: &mut UiDescriptionReader,
     folder: &Path,
     (first, count): (usize, usize),

@@ -179,8 +179,8 @@ impl UiWindow {
         let done = match (&edit.id, edit.row(), change) {
             (FieldId::Setting { .. }, Some((rows, setting)), _) => {
                 let edited = |scope: &mut EditScope<'_>| rows.edit(scope, setting, change);
-                match self.session.plugin_field_key(&rows.address(), setting) {
-                    Some(key) => self.session.edit_plugin_field(&key, edited),
+                match self.session.plugin_field_place(&rows.address(), setting) {
+                    Some(place) => self.session.edit_plugin_field(place, edited),
                     None => self.session.edit(|scope, _| edited(scope)),
                 }
             }

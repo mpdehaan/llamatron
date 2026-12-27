@@ -73,10 +73,16 @@ fn every_effect(reader: &UiDescriptionReader) -> Vec<String> {
 }
 
 /// The place a slot is dragged from and onto, its tile or its Type, by its number from 1.
-fn slot(reader: &UiDescriptionReader, number: usize) -> Focus {
+pub(super) fn slot(reader: &UiDescriptionReader, number: usize) -> Focus {
     let tile = slot_tiles(reader).into_iter().nth(number - 1).map(|(place, _)| place);
     let head = || heads(reader).get(number - 1).and_then(head_of).map(|(_, _, place)| place);
     tile.or_else(head).expect("the slot is shown")
+}
+
+/// A slot dragged onto another and let go there, each by its number from 1.
+pub(super) fn drag_slot(reader: &mut UiDescriptionReader, from: usize, onto: usize) {
+    let letting_go = reader.carry_place(&slot(reader, from), &slot(reader, onto));
+    reader.send(letting_go.expect("both slots are shown"));
 }
 
 /// A slot's effect chosen in its picker, by its name as the picker shows it.
@@ -178,8 +184,7 @@ fn a_slot_dropped_on_one_with_an_effect_swaps_places_with_it() {
     choose_effect(&mut reader, SECOND_SLOT, ECHOES);
     let before = every_effect(&reader);
     let (from, onto) = (FIRST_SLOT, SECOND_SLOT);
-    let letting_go = reader.carry_place(&slot(&reader, from), &slot(&reader, onto));
-    reader.send(letting_go.expect("both slots are shown"));
+    drag_slot(&mut reader, from, onto);
     assert_eq!(
         (effect_of(&reader, from), effect_of(&reader, onto)),
         (ECHOES.to_string(), CHORUS.to_string())

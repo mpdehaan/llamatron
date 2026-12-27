@@ -11,6 +11,7 @@ use llamatron_core::editing::setting::SettingId;
 use super::block::{EffectBlock, BYPASS};
 use super::settings::{GLIDE, GLIDES, GLIDE_SHAPE, VOLUME};
 use super::*;
+use crate::effects::plugin::PLUGIN_ID;
 use crate::synth::matrix::offered::OfferPlace;
 
 /// A sound of a type of oscillators and nothing else.
@@ -214,6 +215,38 @@ fn two_effect_blocks_swapped_take_their_effects_and_routes_with_them() {
     assert_eq!(moved.get(&crate::synth::matrix::DESTINATION), speed(third));
     sound.swap_effect_blocks(third, first);
     assert_eq!(sound.to_data(), SynthSound::from_data(&data).to_data(), "swapped back");
+}
+
+/// An effect block of an effect, with an id saved in it where one is given.
+fn block_with_id(effect: &str, id: Option<i64>) -> Data {
+    let id = id.map(|id| (spec::PLUGIN_ID, Data::Whole(id.into())));
+    let pairs = [(spec::EFFECT, Data::text(effect))].into_iter().chain(id);
+    Data::map_of(pairs.collect())
+}
+
+/// Each plugin effect of a sound has an id of its own however its blocks were saved: with none, with one, with one that
+/// another plugin effect before it has, or beside another effect's block where an id was left; an id that is its own
+/// stays as it is, and no other effect is given one.
+#[test]
+fn each_plugin_effect_of_a_sound_has_an_id_of_its_own() {
+    let plugin = |id| block_with_id(spec::PLUGIN_EFFECT, id);
+    let rotary = |id| block_with_id(spec::ROTARY, id);
+    let every_id: Vec<Option<i64>> = (1..=effects::EFFECT_BLOCKS as i64).map(Some).collect();
+    let (first, second, last) = (every_id[0], every_id[1], every_id[every_id.len() - 1]);
+    let cases = [
+        (vec![plugin(None), plugin(None)], vec![first, second]),
+        (vec![plugin(second), plugin(None)], vec![second, first]),
+        (vec![plugin(second), plugin(second)], vec![second, first]),
+        (vec![plugin(None), rotary(first)], vec![second, None]),
+        (vec![rotary(None), plugin(last)], vec![None, last]),
+    ];
+    for (blocks, expected) in cases {
+        let sound = SynthSound::from_data(&Data::map_of(vec![(spec::EFFECTS, Data::List(blocks))]));
+        let blocks = sound.items(spec::EFFECTS);
+        let effects = blocks.iter().map(PluginEffectSettings::of_block);
+        let ids: Vec<Option<i64>> = effects.map(|effect| effect?.own(&PLUGIN_ID)).collect();
+        assert_eq!(ids, expected, "{blocks:?}");
+    }
 }
 
 /// A sound of each type of oscillators plays the Voices its starting config gives: its own, else its family's.

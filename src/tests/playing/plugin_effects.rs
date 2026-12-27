@@ -4,19 +4,27 @@
 //! The WAV export of a song whose sound passes through a plugin effect, the test effect in place of one installed: the
 //! track is heard through it in its FX slot's place among built-in effects, at its slot's Mix, through a submixer's
 //! slot for every track sent there, in time with the song whatever delay it reports, faster than real time, and as it
-//! was after its set is saved and opened again.
+//! was after its set is saved and opened again; and which process each plugin effect of a set plays through as the set
+//! is edited.
 
+use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use llamatron_backend::audio::processor_time;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::refused::Refused;
 use llamatron_document::Document;
 use llamatron_engine::realizer::TEST_SEED;
+use llamatron_model::addresses::effect_moves::MOVE_EFFECT_BLOCK;
+use llamatron_model::addresses::listed_item::ListedItem;
+use llamatron_model::addresses::scope::EditScope;
 use llamatron_model::addresses::sound_addresses::SoundOwner;
+use llamatron_model::commands::dialog::Answer;
+use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::file::constants::file_format::{
-    FileLayout, InstrumentWords, SoundEngineWords,
+    FileLayout, InstrumentWords, SetSectionWords, SoundEngineWords,
 };
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_model::objects::instrument::Instrument;
@@ -24,7 +32,7 @@ use llamatron_model::objects::plugin_effects::PluginEffectPlace;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_playback::offline::render_song;
-use llamatron_playback::plugins::find_plugins_in;
+use llamatron_playback::plugins::{find_plugins_in, PluginFollower};
 use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, MIX, PLUGIN_EFFECT};
 use llamatron_synthesis::dsp::testing::loudest_of;
 use llamatron_synthesis::effects::multitap;
@@ -202,11 +210,126 @@ fn a_plugin_effect_saved_and_opened_again_sounds_as_it_did() {
     );
 }
 
-/// The saved state of the plugin effect in the first FX slot of the first track's instrument of a set's song.
-fn saved_state(set: &Setlist) -> Option<Arc<[u8]>> {
+/// An FX slot of the first track's instrument of a set's song, by its number from 1, with the song's name.
+fn slot(set: &Setlist, number: usize) -> Option<(PluginEffectPlace, String)> {
     let song = set.song_names()[0].to_string();
     let track = set.song(&song)?.track_ids()[0];
     let owner = SoundOwner::Instrument(InstrumentOwner { song: &song, track }.key());
-    let place = PluginEffectPlace { owner, number: 1 };
+    Some((PluginEffectPlace { owner, number }, song))
+}
+
+/// The saved state of the plugin effect in the first FX slot of the first track's instrument of a set's song.
+fn saved_state(set: &Setlist) -> Option<Arc<[u8]>> {
+    let (place, song) = slot(set, 1)?;
     place.settings(set, &song)?.own(&COMPONENT_STATE)
+}
+
+/// The rate the test effects load at, in samples a second, how long they may take, and how often their answers are read
+/// meanwhile.
+const LOAD_RATE: f64 = 44100.0;
+const LOAD_DEADLINE: Duration = Duration::from_secs(10);
+const TICK: Duration = Duration::from_millis(5);
+/// The FX slots of the first track that the test of moved plugin effects uses.
+const FIRST_SLOT: usize = 1;
+const SECOND_SLOT: usize = 2;
+const THIRD_SLOT: usize = 3;
+const SLOTS: [usize; 3] = [FIRST_SLOT, SECOND_SLOT, THIRD_SLOT];
+/// The song's name after a test renames it.
+const NEW_NAME: &str = "another name";
+
+/// The folder of the block of the plugin that plays in each of the tests' FX slots; none in a slot of no plugin.
+type SlotBlocks = [Option<PathBuf>; SLOTS.len()];
+/// An edit of a document, Undo or Redo, and what plays in the slots after it.
+type Step = (fn(&mut Document), SlotBlocks);
+
+/// The blocks that play now in the tests' FX slots.
+fn playing_blocks(follower: &mut PluginFollower, document: &Document) -> SlotBlocks {
+    follower.follow(document);
+    let playing = follower.playing_effects();
+    SLOTS.map(|number| {
+        let set = document.setlist();
+        let (block, song) = slot(set, number)?;
+        let place = block.plugin_place(set, &song)?;
+        playing.iter().find(|effect| effect.place == place).map(|effect| effect.block.clone())
+    })
+}
+
+/// A document edited as one undo step.
+fn edit(document: &mut Document, change: impl FnOnce(&mut EditScope<'_>) -> Result<(), Refused>) {
+    document.change_whole_set(|scope, _| change(scope)).expect("the edit is taken");
+    assert!(document.record_edit(), "one undo step");
+}
+
+/// The plugin effect of an FX slot of the first track moved onto another slot, as a person drags it there.
+fn move_slot(document: &mut Document, from: usize, onto: usize) {
+    let (PluginEffectPlace { owner, number }, _) =
+        slot(document.setlist(), from).expect("the slot");
+    let answers = vec![Answer::Number(onto as i64)];
+    let request = Request { target: Target::EffectBlock { owner, number }, answers };
+    let random = &mut document.random().clone();
+    edit(document, |scope| MOVE_EFFECT_BLOCK.apply(scope, &request, random).map(drop));
+}
+
+/// The current song renamed.
+fn rename_song(document: &mut Document) {
+    let name = document.current_song_name().to_string();
+    let song = ListedItem::Named { section: SetSectionWords::SONGS, name };
+    edit(document, |scope| song.rename(scope, NEW_NAME));
+}
+
+/// The playing blocks once this many plugin effects have loaded.
+fn loaded_blocks(follower: &mut PluginFollower, document: &Document, count: usize) -> SlotBlocks {
+    let began = Instant::now();
+    loop {
+        let playing = playing_blocks(follower, document);
+        if playing.iter().flatten().count() == count {
+            return playing;
+        }
+        assert!(began.elapsed() < LOAD_DEADLINE, "the plugin effects load");
+        std::thread::sleep(TICK);
+    }
+}
+
+/// Two plugin effects of the same plugin on one track each play on through the process they loaded in as they trade
+/// slots, as one moves to an empty slot and as their song is renamed, and through every Undo and Redo of those.
+#[test]
+fn each_plugin_effect_plays_on_in_its_own_process_as_it_moves_and_its_song_is_renamed() {
+    let blocks = vec![test_effect(NO_DELAY, HALF, None), test_effect(NO_DELAY, WHOLE, None)];
+    let count = blocks.len();
+    let mut document = Document::new(song_through(blocks, SUBMIXER), None);
+    let mut follower = PluginFollower::new(LOAD_RATE);
+    let [first, second, none] = loaded_blocks(&mut follower, &document, count);
+    let undo: fn(&mut Document) = |document| drop(document.undo());
+    let redo: fn(&mut Document) = |document| drop(document.redo());
+    let begun = [first.clone(), second.clone(), none.clone()];
+    let traded = [second.clone(), first.clone(), none.clone()];
+    let moved = [none, first, second];
+    let steps: Vec<Step> = vec![
+        (|document| move_slot(document, FIRST_SLOT, SECOND_SLOT), traded.clone()),
+        (|document| move_slot(document, FIRST_SLOT, THIRD_SLOT), moved.clone()),
+        (rename_song, moved.clone()),
+        (undo, moved.clone()),
+        (undo, traded.clone()),
+        (undo, begun),
+        (redo, traded),
+        (redo, moved.clone()),
+        (redo, moved),
+    ];
+    for (number, (step, expected)) in steps.into_iter().enumerate() {
+        step(&mut document);
+        assert_eq!(playing_blocks(&mut follower, &document), expected, "step {number}");
+    }
+}
+
+/// A copy of a song has plugins of its own, so that a change in the window of one is not heard in the other.
+#[test]
+fn a_copy_of_a_song_plays_through_plugins_of_its_own() {
+    let mut set = song_through(vec![test_effect(NO_DELAY, HALF, None)], SUBMIXER);
+    let (block, song) = slot(&set, 1).expect("the slot");
+    set.copy_item(SetSectionWords::SONGS, &song, NEW_NAME).expect("the song is copied");
+    let track = set.song(NEW_NAME).expect("the copy").track_ids()[0];
+    let owner = SoundOwner::Instrument(InstrumentOwner { song: NEW_NAME, track }.key());
+    let copied = PluginEffectPlace { owner, number: 1 }.plugin_place(&set, NEW_NAME);
+    assert!(copied.is_some(), "the copy has the plugin effect");
+    assert_ne!(copied, block.plugin_place(&set, &song));
 }

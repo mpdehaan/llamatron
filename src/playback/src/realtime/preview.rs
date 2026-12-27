@@ -41,6 +41,7 @@ use llamatron_model::objects::instrument::{Instrument, CHANNEL};
 use llamatron_model::objects::naming::unique_name;
 use llamatron_model::objects::pattern::notes::{scale_run, scales_of_pattern};
 use llamatron_model::objects::pattern::{Pattern, DIRECTION};
+use llamatron_model::objects::plugin_places::PluginPlace;
 use llamatron_model::objects::scale::NamedScale;
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::song::{NewTrack, Song, LIVE_RESPONSIVENESS};
@@ -820,7 +821,8 @@ fn run_pattern(numbers: &[i64], step_size: Rational) -> Data {
 /// so that the song's own tracks keep theirs, or its device and channel.
 fn instrument_route(copy: &Document, name: &str, track: TrackId) -> TrackOutput {
     let held = instrument(copy, name);
-    let plugin = song_plugins(copy).into_iter().find(|plugin| plugin.key == name);
+    let place = PluginPlace::from_instrument_key(copy.setlist(), name);
+    let plugin = song_plugins(copy).into_iter().find(|plugin| Some(plugin.place) == place);
     if let (Some(plugin), Some(held)) = (plugin, held) {
         return plugin_route(held, plugin.slot);
     }

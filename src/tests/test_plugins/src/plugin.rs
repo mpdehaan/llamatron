@@ -40,7 +40,8 @@ use vst3::Steinberg::{
 };
 use vst3::{uid, Class, ComPtr, ComRef, ComWrapper, Interface};
 
-use crate::received::{record_received, remember_bundle, ReceivedNote};
+use crate::bundles::TestPluginKind;
+use crate::received::{record_loaded, record_received, remember_bundle, ReceivedNote};
 use crate::{synth_state, LEVEL_CONTROLLER, STARTING_DELAY, STARTING_LEVEL, WINDOW_LEVEL};
 
 pub(crate) const SYNTH_NAME: &str = "Test Synth";
@@ -141,6 +142,10 @@ impl TestPlugin {
 
 impl IPluginBaseTrait for TestPlugin {
     unsafe fn initialize(&self, _context: *mut FUnknown) -> tresult {
+        record_loaded(match self.is_effect {
+            true => TestPluginKind::Effect,
+            false => TestPluginKind::Synth,
+        });
         kResultOk
     }
 
