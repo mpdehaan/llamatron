@@ -8,8 +8,9 @@ use llamatron_model::objects::pattern::note_edits::{DragShape, NoteDrag, NotePla
 use llamatron_model::objects::pattern::notes::NoteMove;
 use llamatron_model::objects::pattern::roll_notes::RollNote;
 use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::pages::pattern_cursor::PatternCursor;
 
-use crate::pattern_page::PatternPage;
+use crate::pattern_page::{PatternPage, PatternShown};
 
 /// A note of the piano roll dragged by the pointer, by the step it starts on: by its body, so that it starts on another
 /// step at another pitch, by its right edge, so that it ends on another step, or from an empty cell, which draws it from
@@ -38,6 +39,19 @@ impl PatternPage<'_> {
             covering,
             note: roll.drawn_note(roll.pattern, step, pitch),
         }
+    }
+
+    /// The cell that the steps of `[` and `]` are made on: on a note of the piano roll, whichever of its steps the
+    /// cursor is on, the one it starts on; else the cursor's own.
+    pub fn stepped_cell(&self) -> PatternCursor {
+        let cursor = self.view.cursor();
+        if self.shown() != PatternShown::PianoRoll {
+            return cursor;
+        }
+        self.note_place().note_under_cursor.map_or(cursor, |step| {
+            let pitch = self.roll().pitch_of(step);
+            PatternCursor { step, pitch, ..cursor }
+        })
     }
 }
 

@@ -9,7 +9,8 @@
 //! `]` step its value, `Bksp` clears it, digits type a number (all of a number's digits one undo step), Space and ENTER
 //! flip a switch, step a choice or put a note, ENTER asks a number or a length in a box or a statement's part in a
 //! picker, and a drum's letters put its note. Each change is one step of the set's history, but `[` and `]` on the
-//! Degree gauge and on a kit's hit, which are one step until the cursor leaves the cell; a refusal is lit in the status.
+//! Degree gauge, on a kit's hit and on a note of the roll, which are one step until the cursor leaves the cell or the
+//! note; a refusal is lit in the status.
 
 use llamatron_drawing::pattern::scroll::RollTop;
 use llamatron_drawing::pattern::PatternScroll;
@@ -231,6 +232,11 @@ impl UiWindow {
             CellAct::PickChord => self.pick_chord_on_roll(),
             CellAct::Edit(operation, target) => {
                 self.run_on_cell(operation, target);
+            }
+            CellAct::StepNoteLength(operation, target) => {
+                self.change_cell(UndoGrouping::Steps, |window| {
+                    window.run_on_cell(operation, target);
+                });
             }
             CellAct::PutOrTakeHit(target) => {
                 self.run_on_cell(&PUT_OR_TAKE_HIT, target);

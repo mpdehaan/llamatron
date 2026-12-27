@@ -5,8 +5,8 @@
 //! roll's cell is the session's): a note put of the entry size where the cursor is, `[` and `]` shorten and lengthen
 //! it by a step, X splits it at the cursor, the period steps it sharp or flat, the cursor following it, G grabs it, E
 //! asks the entry size, H opens the Chord dialog on the note under the cursor and K the Keyswitch dialog. Each change
-//! is the model's operation, one step of the set's history, a note whose pitch it wrote heard as its outcome says; a
-//! refusal is shown as every refusal is.
+//! is the model's operation, one step of the set's history, all of a note's `[` and `]` until the cursor leaves it one
+//! step, a note whose pitch it wrote heard as its outcome says; a refusal is shown as every refusal is.
 
 use llamatron_core::editing::refused::Refused;
 use llamatron_model::commands::operation::{Operation, Target};

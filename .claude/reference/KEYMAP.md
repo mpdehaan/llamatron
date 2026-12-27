@@ -215,12 +215,12 @@ dragged from the sidebar onto Compare with is chosen.
   it on the play head's step (the first step once Listen has stopped) and Right scrolls the view to it, the view then
   following the play head again while Listen plays
 - **Roll**: arrows move · `Space` or `ENTER` puts a note of the entry size, heard once (while Listen plays, from its
-  next time round), or takes the note away · `Bksp` erases · `[`, `]` shorten, lengthen the note by a step · `X`
-  Split · `.` sharp/flat · `G` Grab · `E` Entry size · `H` Chord dialog (a note put first where there is none) · `K`
-  Keyswitch dialog. Mouse: a click on an empty cell puts a note, a drag from it draws one as long as the drag; a
-  double click on a note opens its Chord dialog; a right click erases; a note dragged moves or stretches. On a drum
-  voice pattern no `H`; where its drum's hit rings out on its own, no `[`, `]`, `X`, `E`, drawing by a drag or
-  stretching, each note one step long.
+  next time round), or takes the note away · `Bksp` erases · `[`, `]` shorten, lengthen the note by a step, the
+  steps one undo step until the cursor leaves the note or something else changes · `X` Split · `.` sharp/flat · `G`
+  Grab · `E` Entry size · `H` Chord dialog (a note put first where there is none) · `K` Keyswitch dialog. Mouse:
+  a click on an empty cell puts a note, a drag from it draws one as long as the drag; a double click on a note opens
+  its Chord dialog; a right click erases; a note dragged moves or stretches. On a drum voice pattern no `H`; where its
+  drum's hit rings out on its own, no `[`, `]`, `X`, `E`, drawing by a drag or stretching, each note one step long.
 - **Grid**: `I` Insert step · `D` Remove step (never the last step; on a drum's Note row `D` types its note, and Remove
   step is the button's alone) ·
   on a heading, `Space` or `ENTER` open/close · by row: digits type a number; `[`, `]` step; `Bksp` clears; Degree:

@@ -229,6 +229,9 @@ The choice lasts while the set is open and is not saved in it.
 | Drag a note | Moves it to another step or pitch |
 | Drag a note's right edge | Makes it, or its whole chord, longer or shorter a step at a time, as `[` and `]` do |
 
+One `Ctrl+Z` takes back every step of `[` and `]` you took on a note since the
+cursor came to it.
+
 ### Drawing
 
 A held note is one unbroken bar. A note shorter than a step fills part of the

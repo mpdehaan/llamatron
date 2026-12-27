@@ -6,7 +6,7 @@
 
 use llamatron_model::pages::undo_grouping::UndoGrouping;
 use llamatron_session::navigation::focus::Focus;
-use llamatron_session::navigation::gesture::{GestureOwner, TypedDigits};
+use llamatron_session::navigation::gesture::{GestureOwner, PlaceOnPage, TypedDigits};
 use llamatron_session::navigation::KeyRegion;
 
 use crate::window::UiWindow;
@@ -42,7 +42,19 @@ impl UiWindow {
 
     /// Whose the gesture of the steps of `[` and `]` on a place of the page is.
     pub(crate) fn steps_owner(&self, focus: Focus) -> GestureOwner {
-        GestureOwner::Steps(self.session.navigation.trail().top().place_at(focus))
+        GestureOwner::Steps(self.gesture_place(focus))
+    }
+
+    /// A place of the page as a gesture is made on it, a note of the piano roll being one place on all of its steps.
+    fn gesture_place(&self, focus: Focus) -> PlaceOnPage {
+        let shown = self.shown_pattern().filter(|_| focus == Focus::GridCell);
+        let place = self.session.navigation.trail().top().place_at(focus);
+        match shown {
+            Some(shown) => {
+                place.with_pattern_cell(shown.page(&self.session.document).stepped_cell())
+            }
+            None => place,
+        }
     }
 
     /// Change the cell under the cursor of a pattern's drawing or of a setting's own editor, in the undo step that the
@@ -63,15 +75,15 @@ impl UiWindow {
         }
     }
 
-    /// End the gesture going on where the cursor has left the place it is made on: for another place, cell, page or
+    /// End the gesture going on where the cursor has left the place it is made on: for another place, cell, note, page or
     /// region.
     pub(crate) fn end_gesture_left(&mut self) {
         let Some(place) = self.session.gesture_owner().and_then(GestureOwner::place) else {
             return;
         };
-        let navigation = &self.session.navigation;
-        let cursor = self.page_cursor_place().map(|focus| navigation.trail().top().place_at(focus));
-        if navigation.region() != KeyRegion::Page || cursor.as_ref() != Some(place) {
+        let cursor = self.page_cursor_place().map(|focus| self.gesture_place(focus));
+        let is_on_page = self.session.navigation.region() == KeyRegion::Page;
+        if !is_on_page || cursor.as_ref() != Some(place) {
             self.session.end_gesture();
         }
     }

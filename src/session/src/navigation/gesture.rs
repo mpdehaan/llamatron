@@ -41,6 +41,13 @@ pub struct PlaceOnPage {
     pub(crate) editor_cell: StepPlace,
 }
 
+impl PlaceOnPage {
+    /// The same place with another cell of the pattern's drawing.
+    pub fn with_pattern_cell(self, pattern_cell: PatternCursor) -> PlaceOnPage {
+        PlaceOnPage { pattern_cell, ..self }
+    }
+}
+
 /// Whether an edit made now is part of the gesture going on.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum GesturePhase {
