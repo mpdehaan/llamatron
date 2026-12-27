@@ -145,10 +145,9 @@ pub const ERR_FACTORY_GROOVE_NAME: &str = "a groove cannot be called ({name}), w
 pub const ERR_GROOVE_NOT_NAME_OR_FALSE: &str = "groove must be the name of a groove or false, got {value!r}";
 pub const ERR_NO_SUCH_GROOVE: &str = "no groove called ({name})";
 pub const ERR_INSTRUMENT_EXPECTED_SETTINGS: &str = "expected instrument settings, got {data!r}";
-pub const ERR_DEVICE_NOT_TEXT: &str = "device must be the name of a MIDI output port, got {value!r}";
+pub const ERR_DEVICE_NOT_TEXT: &str = "device must be the name of a MIDI device, got {value!r}";
 pub const ERR_PLUGIN_NOT_TEXT: &str = "plugin must be the name of a VST3 plugin, got {value!r}";
 pub const ERR_PLUGIN_CLASS_NOT_TEXT: &str = "plugin_class must be 32 hexadecimal digits, got {value!r}";
-pub const ERR_BAD_CHANNEL: &str = "channel must be an integer from {lowest} to {highest}, got {value!r}";
 pub const ERR_BAD_DEFAULT_VELOCITY: &str = "default_velocity must be an integer from {lowest} to {highest}, got {value!r}";
 pub const ERR_BAD_ACCENT: &str = "accent must be an integer from {lowest} to {highest}, got {value!r}";
 pub const ERR_BAD_KEYSWITCH_LEAD: &str = "keyswitch_lead must be an integer from {lowest} to {highest}, got {value!r}";
@@ -263,7 +262,12 @@ pub static ERR_TRACKS_NOT_EXPORTED: &[&str] = &[
     "{count} track cannot be exported: FluidSynth is not installed",
     "{count} tracks cannot be exported: FluidSynth is not installed",
 ];
-/// How many tracks of a set cannot play without FluidSynth, or through a device that is not connected, one and more.
+/// How many tracks of a set cannot play without FluidSynth, or through a device that is not set up or not connected, one
+/// and more.
+pub static ERR_TRACKS_NEED_SETUP: &[&str] = &[
+    "{count} track cannot play: MIDI device ({{device}}) is not set up",
+    "{count} tracks cannot play: MIDI device ({{device}}) is not set up",
+];
 pub static ERR_TRACKS_NEED_FLUIDSYNTH: &[&str] = &[
     "{count} track cannot play: FluidSynth is not installed",
     "{count} tracks cannot play: FluidSynth is not installed",
@@ -274,6 +278,9 @@ pub static ERR_TRACKS_NEED_DEVICE: &[&str] = &[
 ];
 pub const ERR_WAV_EXPORT_RUNNING: &str = "a WAV export is already running";
 pub const ERR_WAV_SILENCED: &str = "the output was silenced because the mix was far too loud, so no file was written";
+/// Why a song recorded in real time was not written.
+pub const ERR_WAV_SOUND_LOST: &str = "Sound was lost in all {count} recordings, so no file was written";
+pub const ERR_WAV_OUTPUT_LOST: &str = "The sound output has gone, so no file was written";
 /// How many notes a WAV export would leave out, one and more.
 pub static ERR_WAV_NOTES_MISSING: &[&str] = &[
     "{count} note would be missing from the WAV file, because too many notes sound at once, so no file was written",

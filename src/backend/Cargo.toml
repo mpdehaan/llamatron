@@ -15,7 +15,7 @@ name = "llamatron_backend"
 path = "src/lib.rs"
 
 [features]
-# What the tests of the synths read of a voice as it plays, which the tests' crate uses too.
+# What the tests of the synths read of a voice as it plays, and what a test does to the sound inputs it connects.
 testing = []
 
 [dependencies]

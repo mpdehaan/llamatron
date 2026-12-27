@@ -5,8 +5,6 @@
 //! keys are heard on, whether they write into the pattern editor, whether a note written sounds, and how loud its keys
 //! sound; each declared once, with the computer's inputs the Device field offers.
 
-use std::sync::OnceLock;
-
 use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{HasSettings as _, ObjectSetting};
@@ -15,7 +13,6 @@ use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::picker::PickerOrder;
-use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_midi::{MAX_CHANNEL, MAX_VELOCITY, MIN_CHANNEL, MIN_VELOCITY};
@@ -23,6 +20,7 @@ use llamatron_strings::{errors, labels, marks, synths};
 
 use super::GlobalSettings;
 use crate::file::constants::file_format::{GlobalWords, MidiRecordingWords};
+use crate::objects::computer_devices::{port_choices, shown_port, MIDI_INPUTS};
 
 /// Whether a MIDI keyboard's keys write into the pattern editor: not at all; at the cursor, moving it on; at the
 /// cursor, moving it on and adding a step past the pattern's last; or at the cursor alone.
@@ -99,37 +97,14 @@ pub static AUDITION_VELOCITY: Setting<WholeKind> = Setting::optional(
 /// The Audition velocity the global settings start with, before anyone changes them (3556 A).
 pub(super) const STARTING_AUDITION_VELOCITY: i64 = 100;
 
-/// What lists the computer's MIDI inputs, given once by the program's start; none is listed until then, as in every
-/// test, so that no page depends on the computer.
-static INPUT_LISTER: OnceLock<fn() -> Vec<String>> = OnceLock::new();
-
-/// List the computer's MIDI inputs with `lister` from now on, wherever the Device field offers them; the first given
-/// stands.
-pub fn list_midi_inputs_with(lister: fn() -> Vec<String>) {
-    let _ = INPUT_LISTER.set(lister);
-}
-
-/// The computer's MIDI inputs by their names, as they stand now.
-fn midi_inputs() -> Vec<String> {
-    INPUT_LISTER.get().map_or_else(Vec::new, |lister| lister())
-}
-
 /// The Device field's choices: none, then each of the computer's inputs.
 fn input_choices(_: &GlobalSettings, _: &()) -> Vec<LabeledChoice> {
-    let none = LabeledChoice::of(PlainValue::Nothing, marks::MSG_NONE_SHOWN.to_string());
-    let inputs = midi_inputs()
-        .into_iter()
-        .map(|name| LabeledChoice::of(PlainValue::Text(name.clone()), name));
-    std::iter::once(none).chain(inputs).collect()
+    port_choices(Some(marks::MSG_NONE_SHOWN), MIDI_INPUTS.connected())
 }
 
-/// The Device field's value: the input's name; "(not connected)" for one the computer lacks; "(none)" left out.
+/// The Device field's value: "(none)" left out.
 fn shown_input(global: &GlobalSettings, _: &()) -> String {
-    match global.own(&MIDI_INPUT) {
-        None => marks::MSG_NONE_SHOWN.to_string(),
-        Some(name) if !midi_inputs().contains(&name) => labels::MSG_NOT_CONNECTED.to_string(),
-        Some(name) => name,
-    }
+    shown_port(marks::MSG_NONE_SHOWN, &MIDI_INPUTS.connected(), global.own(&MIDI_INPUT))
 }
 
 /// The MIDI Input group's rows, in its column's order.

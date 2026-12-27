@@ -37,6 +37,19 @@ pub fn listed<T: AsRef<str>>(items: &[T]) -> String {
         .join(messages::MSG_LIST_JOIN)
 }
 
+/// Names separated by commas, at most so many of them, the rest counted: "bass, kick, ... (3 more)".
+pub fn first_names(names: &[String], most: usize) -> String {
+    let rest = names.len().saturating_sub(most);
+    let first = listed(&names[..names.len() - rest]);
+    match rest {
+        0 => first,
+        _ => {
+            let fills = [(fill::NAMES, first.as_str().into()), (fill::COUNT, rest.into())];
+            named(synths::MSG_NAMES_AND_MORE, &fills)
+        }
+    }
+}
+
 /// Items as words of a sentence, separated by commas, the last joined by "and".
 pub fn joined_in_sentence<T: AsRef<str>>(items: &[T]) -> String {
     match items.split_last() {

@@ -274,12 +274,6 @@ impl FluidBlock {
         self.frames
     }
 
-    /// One MIDI channel's two sides in the block, counted from 0.
-    pub(crate) fn channel(&self, channel: usize) -> (&[f32], &[f32]) {
-        let left = STEREO * channel;
-        (&self.dry[left][..self.frames], &self.dry[left + 1][..self.frames])
-    }
-
     /// One MIDI channel's two sides in the block, counted from 0, to shape in place.
     pub(crate) fn channel_mut(&mut self, channel: usize) -> (&mut [f32], &mut [f32]) {
         let frames = self.frames;

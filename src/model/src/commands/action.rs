@@ -93,13 +93,15 @@ pub enum PlaybackRequest {
     OpenPlugin,
 }
 
-/// A dialog opened over the page: Help on a tab, the picker of the set's songs, or the Keyswitch Map of the
-/// instrument shown.
+/// A dialog opened over the page: Help on a tab, the picker of the set's songs, the Keyswitch Map of the
+/// instrument shown, or the settings of a new MIDI device or of the one that instrument plays through.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Modal {
     Help(TabName),
     Songs,
     KeyswitchMap,
+    NewDevice,
+    EditDevice,
 }
 
 /// An edit of what the cursor is on whose operation depends on where it stands, until the cursor's place is the
@@ -120,10 +122,13 @@ pub enum EditRequest {
     DropRow,
 }
 
-/// An answer to the dialog open: YES, NO, or the row under its cursor chosen.
+/// An answer to the dialog open: YES, NO, the thing it edits deleted or its latency measured, or the row under its cursor
+/// chosen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DialogAnswer {
     Yes,
+    Delete,
+    Measure,
     No,
     Choose,
 }

@@ -11,6 +11,7 @@
 // among the fields, such as a plugin effect's Open, is drawn as every button of a bar is, ringed where the cursor is.
 import { CURSOR } from '../classNames';
 import {
+  type UiBarButton,
   type UiDetailHeadings,
   type UiDragDescription,
   type UiFieldControl,
@@ -96,9 +97,19 @@ function PickerMark({ field }: { field: UiFieldDescription }) {
   return field.control.kind === UiFieldControlKinds.Choice && <span class="picker-mark" />;
 }
 
+/** A button among a column's fields, by its target, with the cursor on it or not. */
+function FieldButton({ button, target, isCursor }: { button: UiBarButton; target: UiTargetId; isCursor: boolean }) {
+  return (
+    <ButtonBar buttons={[button]} cursor={isCursor ? button.action : null} targets={{ [button.action]: target }} />
+  );
+}
+
 /** One field of a line of two: its value, cut where it is longer than its cell, its whole then under the pointer, and
- * its picker's mark. */
+ * its picker's mark; or its button. */
 function PairCell({ field, cursor }: { field: UiFieldDescription; cursor: UiTargetId | null }) {
+  if (field.control.kind === UiFieldControlKinds.Button) {
+    return <FieldButton button={field.control.button} target={field.target} isCursor={field.target === cursor} />;
+  }
   return (
     <span class={field.target === cursor ? `field-cell ${CURSOR}` : 'field-cell'} data-target={field.target}>
       <span class="cell-text">
@@ -179,9 +190,7 @@ type UiFieldShown = { field: UiFieldDescription; cursor: UiTargetId | null };
 export function FieldRow({ field, cursor, drag = null }: UiFieldShown & { drag?: UiDragDescription | null }) {
   const isCursor = field.target === cursor;
   if (field.control.kind === UiFieldControlKinds.Button) {
-    const { button } = field.control;
-    const ringed = isCursor ? button.action : null;
-    return <ButtonBar buttons={[button]} cursor={ringed} targets={{ [button.action]: field.target }} />;
+    return <FieldButton button={field.control.button} target={field.target} isCursor={isCursor} />;
   }
   const isPair = field.second !== undefined;
   const marks = [!isPair && isCursor && CURSOR, ...dragMarks(field.target, drag)].filter(Boolean);

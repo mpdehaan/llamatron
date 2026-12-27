@@ -113,8 +113,11 @@ sound to the computer's sound output and the MIDI to its ports. Anything else
 that plays, such as a test pressing Listen or the walk pressing Space, plays
 through the same audio callback on a clock of its own. Its sound is thrown
 away, its MIDI and FluidSynth ports only record what they are sent, and it
-lists no MIDI ports and no sound outputs but the ones that a test connects, so
-no screen depends on the computer. The walk counts a key that starts something
+lists no MIDI ports, no sound outputs and no audio inputs but the ones that a
+test connects, so no screen depends on the computer. No test opens an audio
+input of the computer: a test connects an interface and a hardware synth plugged
+into it (`src/backend/src/input/testing.rs`), which plays the notes that its MIDI
+port is sent. The walk counts a key that starts something
 playing as a key that acts. `llamatron-helper check-sound-outputs` fails where a
 sound output device is chosen anywhere but in
 `src/playback/src/realtime/sound_output.rs`, or where the libraries that open

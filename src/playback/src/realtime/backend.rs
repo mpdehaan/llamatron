@@ -6,7 +6,7 @@
 //! FluidSynth. Its requests are handed across a channel as the backend's typed requests; each port is named by its
 //! place and each play's tag by a number. Closing ends the loop and waits a little for its thread.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -17,10 +17,10 @@ use llamatron_backend::daemon::sending::serve;
 use llamatron_backend::daemon::BackendAnswers;
 use llamatron_backend::engine::metering::OutputReading;
 use llamatron_backend::fluid::loadable_library;
-use llamatron_backend::protocol::answers::{BackendAnswer, LoadReport};
+use llamatron_backend::protocol::answers::{BackendAnswer, InputProblem, LoadReport};
 use llamatron_backend::protocol::live::{
-    LiveRequest, MeteredChannel, OpenedPort, PlayedOutput, PortKind, PortSound, SendTiming,
-    SenderSetup,
+    LiveRequest, MeteredChannel, OpenedPort, PlayedOutput, PortKind, PortSound, RecordingSetup,
+    SendTiming, SenderSetup,
 };
 #[cfg(feature = "testing")]
 use llamatron_backend::protocol::offline::RenderRequest;
@@ -36,6 +36,8 @@ use crate::constants::{environment, playback};
 use crate::engine_setup::{EngineSetup, RouteSound};
 use crate::error::PlaybackError;
 use crate::offline::{fluidsynth_path, soundfont_path, SAMPLE_RATE};
+use crate::realtime::device_routes::input_port;
+use crate::realtime::heard_inputs::HeardInput;
 use crate::realtime::player::Sender;
 #[cfg(feature = "testing")]
 use crate::realtime::sent_events::SentEvents;
@@ -150,6 +152,10 @@ pub struct BackendSender {
     /// The port and channel whose output is told, none where nothing shows one, and what was last told of it.
     metered: Option<(String, i64)>,
     output: Arc<Mutex<Option<OutputReading>>>,
+    /// How many seconds later than its events say each port is sent them, by the port's place; none is on time.
+    delays: HashMap<usize, f64>,
+    /// What is wrong with the audio inputs that has not been told, the oldest first.
+    input_problems: Arc<Mutex<VecDeque<InputProblem>>>,
     /// The clock a test runs the timeline on in place of the time since the sender started.
     #[cfg(feature = "testing")]
     test_clock: Option<TestClock>,
@@ -200,6 +206,13 @@ fn store_output(stored: &Mutex<Option<OutputReading>>, reading: Option<OutputRea
     }
 }
 
+/// Store why a sound input is not heard, after those that no one has taken yet.
+fn store_input_problem(stored: &Mutex<VecDeque<InputProblem>>, problem: InputProblem) {
+    if let Ok(mut stored) = stored.lock() {
+        stored.push_back(problem);
+    }
+}
+
 impl BackendSender {
     /// Start the sender on the ports and take this moment as the timeline's zero; why it could not start where it can't.
     pub fn start(ports: &[OpenedPort]) -> Result<BackendSender, PlaybackError> {
@@ -241,6 +254,8 @@ impl BackendSender {
             load: Arc::new(SynthLoad::default()),
             metered: None,
             output: Arc::default(),
+            delays: HashMap::new(),
+            input_problems: Arc::default(),
             #[cfg(feature = "testing")]
             test_clock: None,
             #[cfg(feature = "testing")]
@@ -253,11 +268,15 @@ impl BackendSender {
         // The sender's later messages are read here: its load reports and its readings of the output are stored, and the rest, its
         // answer as it closes among them, passed over.
         let (load, output) = (sender.load.clone(), sender.output.clone());
+        let problems = sender.input_problems.clone();
         std::thread::spawn(move || {
             while let Ok(answer) = answered.recv() {
                 match answer {
                     BackendAnswer::Load(report) => load.take(&report),
                     BackendAnswer::Output(reading) => store_output(&output, Some(*reading)),
+                    BackendAnswer::Input(problem) => {
+                        store_input_problem(&problems, problem);
+                    }
                     _ => {}
                 }
             }
@@ -276,12 +295,18 @@ impl BackendSender {
         }
     }
 
+    /// How many times some sound was lost since it opened, by the sound card or an audio input, as last reported.
+    pub(crate) fn dropouts(&self) -> u64 {
+        self.load.latest().map_or(0, |(_, dropouts)| dropouts)
+    }
+
     /// The sound output it was opened on; none where it sends to MIDI devices alone.
     pub(crate) fn sound_output(&self) -> Option<&FoundOutput> {
         self.sound_output.as_ref()
     }
 
-    /// Have the spectrum and the newest note of what a port's channel plays told from now on, or none; sent only where it changes.
+    /// Have the spectrum and the newest note of what a port's channel plays told from now on, or none; sent only where it
+    /// changes.
     pub(crate) fn meter(&mut self, metered: Option<(&str, i64)>) {
         let current = self.metered.as_ref().map(|(port, channel)| (port.as_str(), *channel));
         if current == metered {
@@ -435,6 +460,26 @@ impl BackendSender {
         self.send(LiveRequest::Plugin { slot, block });
     }
 
+    /// Play an audio input in a slot from now on, or nothing. What is sent to the slot's port, its fades, is sent for the
+    /// moment the MIDI device is heard, later than its notes are sent by its latency.
+    pub(crate) fn play_input(&mut self, slot: usize, heard: Option<&HeardInput>) {
+        if let Some(place) = self.places.get(&input_port(slot)) {
+            self.delays.insert(*place, heard.map_or(0.0, |heard| heard.latency));
+        }
+        let input = heard.map(|heard| heard.input.clone());
+        self.send(LiveRequest::Input { slot, input });
+    }
+
+    /// What is wrong with an audio input that has not been told.
+    pub(crate) fn take_input_problem(&self) -> Option<InputProblem> {
+        self.input_problems.lock().ok()?.pop_front()
+    }
+
+    /// Record what is played, or one audio input, from a moment of the timeline on, or nothing.
+    pub(crate) fn record(&mut self, setup: Option<RecordingSetup>) {
+        self.send(LiveRequest::Record(setup));
+    }
+
     /// Stop some tags as a stop of everything stops, every other tag going on: their notes ended, their events
     /// forgotten, and all notes off and all sound off on every channel used where no other tag's note sounds.
     pub(crate) fn stop_tags(&mut self, stopped: &[ClipTag]) {
@@ -504,8 +549,9 @@ impl Sender for BackendSender {
             let Some(port) = self.places.get(&event.port).copied() else {
                 continue;
             };
+            let delay = self.delays.get(&port).copied().unwrap_or_default();
             sent.push(TimedEvent {
-                seconds: event.seconds,
+                seconds: event.seconds + delay,
                 tag: self.tag_number(&event.tag),
                 port,
                 channel: event.channel as u8,
@@ -575,7 +621,7 @@ mod tests {
     use super::*;
     use crate::app_files::tests::program_of_app_with;
     use crate::app_files::tests::test_names::{ANOTHER, WITH_LIBRARY};
-    use crate::realtime::sound_output::connected_outputs;
+    use crate::realtime::sound_devices::connected_outputs;
     use crate::realtime::transport::{built_in_route, opened_port};
 
     /// The library is the one the variable names, and no other where that one is missing; without it, the app's own,

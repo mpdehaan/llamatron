@@ -130,8 +130,8 @@ pub enum PreviewKind {
 /// drum track, else what its sound plays; none where the set holds no such instrument.
 pub fn preview_kind(setlist: &Setlist, key: &str) -> Option<PreviewKind> {
     let instrument = setlist.instrument(key)?;
-    let context = setlist.instrument_context(key)?;
-    Some(match context.song.track_type(context.track) {
+    let (song, track) = setlist.instrument_track(key)?;
+    Some(match song.track_type(track) {
         TrackType::Kit => PreviewKind::Kit,
         TrackType::Drum => PreviewKind::Drum,
         TrackType::Normal => Sound::of(instrument).preview_kind(instrument),

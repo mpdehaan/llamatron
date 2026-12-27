@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The daemon's edge with the sound card and the computer: the output stream and its callback (player.rs), the clock notes
-//! are timed on (clock.rs).
+//! The daemon's edge with the sound card and the computer.
 
 pub(crate) mod clock;
+pub mod devices;
 pub mod player;

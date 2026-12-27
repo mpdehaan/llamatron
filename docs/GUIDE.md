@@ -208,6 +208,7 @@ llamatron's built-in synthesizers.
 | Page | What it covers |
 | --- | --- |
 | [MIDI Output](MIDI_OUTPUT.md) | Playing a synthesizer or Ableton Live from a Mac, and what to do when nothing sounds. |
+| [Hardware Synths](HARDWARE_SYNTHS.md) | Setting up a hardware synth as a device, and playing it through effects and into WAV exports with an audio input. |
 | [MIDI Input](MIDI_INPUT.md) | Step recording into patterns from a MIDI keyboard, and trying instruments from its keys. |
 | [Playing Live](PLAYING_LIVE.md) | Launching scenes and clips, and editing as a song plays. |
 

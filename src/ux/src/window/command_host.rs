@@ -135,6 +135,8 @@ impl CommandHost for UiWindow {
             Modal::Help(tab) => self.open_or_close_help(tab),
             Modal::Songs => self.session.ask_song(),
             Modal::KeyswitchMap => self.session.open_keyswitch_map(),
+            Modal::NewDevice => self.session.open_new_device(),
+            Modal::EditDevice => self.session.open_shown_device(),
         }
     }
 

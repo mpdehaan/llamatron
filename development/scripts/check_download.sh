@@ -68,6 +68,8 @@ done
 version=$(sh development/scripts/program_version.sh)
 app_version=$(plutil -extract CFBundleShortVersionString raw "$contents/Info.plist")
 [ "$app_version" = "$version" ] || fail "the app's version is $app_version, not $version"
+plutil -extract NSMicrophoneUsageDescription raw "$contents/Info.plist" >/dev/null ||
+    fail 'the app does not say why it asks for the sound inputs'
 
 codesign --verify --deep --strict "$CHECK/llamatron.app" || fail "the app's signature is not valid"
 for code in "$contents"/MacOS/* "$contents"/Frameworks/*; do

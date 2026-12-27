@@ -5,6 +5,7 @@
 //! wizard writes.
 
 use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
+use llamatron_model::objects::midi_devices::MidiDevice;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::constants::genres::{ARENA_ROCK, ROCK};
 use llamatron_song_writing::choices::WizardChoices;
@@ -33,6 +34,19 @@ const WIZARD_SEED: i64 = 1;
 /// A set as the program opens one: a song of a main track playing a pattern of the root on each beat, in C major.
 pub fn empty_set() -> Document {
     Document::new_set().expect("a new set")
+}
+
+/// A MIDI device added to those that a document's sets are played through.
+pub fn add_midi_device(document: &mut Document, device: MidiDevice) {
+    let added =
+        document.change_whole_set(|edited, _| edited.global.midi_devices_mut().save(None, device));
+    added.expect("the device is saved");
+}
+
+/// A MIDI device of its MIDI port's name added to those that a document's sets are played through.
+pub fn add_device_of_port(document: &mut Document, port: &str) {
+    let device = MidiDevice::new(port, Some(port.to_string())).expect("the device's settings");
+    add_midi_device(document, device);
 }
 
 /// A document whose random edits, and the tunes of a new song of the wizard, are the same in every run.

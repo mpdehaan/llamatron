@@ -89,6 +89,10 @@ impl ActionTitle {
     pub const SONG_SETTINGS: &'static str = "Song settings";
     pub const KEYSWITCH_MAP: &'static str = "Keyswitch map";
     pub const OPEN_PLUGIN: &'static str = "Open";
+    pub const NEW_DEVICE: &'static str = "New…";
+    pub const EDIT_DEVICE: &'static str = "Edit…";
+    pub const SAVE: &'static str = "Save";
+    pub const MEASURE: &'static str = "Measure";
     pub const RESET_PART: &'static str = "Reset part";
     pub const NEXT_TAB: &'static str = "Next tab";
     pub const SCROLL: &'static str = "Scroll";

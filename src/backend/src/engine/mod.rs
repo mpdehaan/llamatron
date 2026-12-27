@@ -18,6 +18,7 @@ pub mod metering;
 mod mixing;
 mod plugin_effect;
 pub mod plugin_slot;
+pub mod recording;
 pub(crate) mod safety;
 mod schedule;
 pub(crate) mod span;
@@ -40,8 +41,11 @@ use span::{WorkedSpan, SPAN};
 pub use self::events::{Bin, EngineEvent, MidiEvent, MidiTarget, Trash};
 use self::plugin_effect::PluginEffectSlot;
 use self::plugin_slot::{PluginSlot, MOST_PLUGINS};
+use self::recording::RecordingTap;
 use crate::constants::wire;
 use crate::fluid::{Fluid, FluidBlock, FLUID_CHANNELS};
+use crate::input::slot::{HeardTime, InputSlot};
+use crate::input::MOST_INPUTS;
 use crate::instrument::patch::{Chunk, Patch};
 use crate::mixers::Mixers;
 
@@ -78,10 +82,15 @@ pub struct AudioEngine {
     fluid_block: FluidBlock,
     /// The plugins played, by their slots.
     plugins: Vec<Option<Box<PluginSlot>>>,
-    /// The gain fades set on each built-in instrument, by its number, on each FluidSynth channel and on each plugin.
+    /// The sound inputs played, by their slots, and the moment a sample is heard at, which they are read by.
+    inputs: Vec<Option<Box<InputSlot>>>,
+    heard: HeardTime,
+    /// The gain fades set on each built-in instrument, by its number, on each FluidSynth channel, on each plugin and on
+    /// each sound input.
     instrument_gains: Vec<FadeGain>,
     fluid_gains: Vec<FadeGain>,
     plugin_gains: Vec<FadeGain>,
+    input_gains: Vec<FadeGain>,
     /// The song's tempo as the built-in instruments were last told it, which the plugins are told too.
     tempo: f64,
     order: u64,
@@ -109,6 +118,8 @@ pub struct AudioEngine {
     worked: WorkedSpan,
     /// The copy made of one output for the meter that shows it, while one does.
     tap: Option<Box<OutputTap>>,
+    /// The copy made of what is recorded, while something is.
+    recording: Option<Box<RecordingTap>>,
 }
 
 /// What an engine renders for: a sound card, in time, its instruments shared among the helper threads by how heavy the
@@ -149,9 +160,12 @@ impl AudioEngine {
             midi: BinaryHeap::with_capacity(MOST_EVENTS),
             fluid_block: FluidBlock::new(llamatron_synthesis::dsp::MOST_FRAMES),
             plugins: (0..MOST_PLUGINS).map(|_| None).collect(),
+            inputs: (0..MOST_INPUTS).map(|_| None).collect(),
+            heard: HeardTime::default(),
             instrument_gains: (0..MOST_INSTRUMENTS).map(|_| FadeGain::new(rate)).collect(),
             fluid_gains: (0..FLUID_CHANNELS).map(|_| FadeGain::new(rate)).collect(),
             plugin_gains: (0..MOST_PLUGINS).map(|_| FadeGain::new(rate)).collect(),
+            input_gains: (0..MOST_INPUTS).map(|_| FadeGain::new(rate)).collect(),
             tempo: llamatron_synthesis::dsp::FIRST_TEMPO,
             order: 0,
             next_voice: 0,
@@ -167,6 +181,7 @@ impl AudioEngine {
             chunk: Chunk::default(),
             worked: WorkedSpan::new(SPAN),
             tap: None,
+            recording: None,
         }
     }
 

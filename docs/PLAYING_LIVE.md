@@ -38,7 +38,9 @@ until something else is launched.
 
 A track whose instrument is off is silent, and the song keeps its shape. If a
 MIDI device is not connected, a dialog names it. Choose another on the
-track's [Instrument page](INSTRUMENTS.md#midi).
+track's [Instrument page](INSTRUMENTS.md#midi). An
+[audio input](HARDWARE_SYNTHS.md) that is not connected does not stop the
+song.
 
 ## Playback Lights
 

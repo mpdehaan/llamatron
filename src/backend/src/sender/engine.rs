@@ -24,6 +24,7 @@ use llamatron_synthesis::synth::note_details::NoteDetails;
 
 use crate::audio::clock;
 use crate::constants::wire::NO_VELOCITY;
+use crate::engine::recording::RecordingTap;
 use crate::instant_place::InstantPlace;
 use crate::protocol::live::SendTiming;
 use crate::sender::outputs::PortOutput;
@@ -152,6 +153,14 @@ impl SenderLoop {
     /// Take a reading of the clock as the timeline's zero.
     pub(crate) fn start(&mut self, at: f64) {
         self.started = Some(at);
+    }
+
+    /// Record what a tap is on from a moment on the timeline on, or nothing.
+    pub(crate) fn record(&self, start: f64, tap: Option<Box<RecordingTap>>) {
+        let at = self.started.unwrap_or_else(clock::now) + start;
+        if let Some(shared) = self.outputs.iter().find_map(PortOutput::shared) {
+            shared.record(at, tap);
+        }
     }
 
     pub(crate) fn is_started(&self) -> bool {

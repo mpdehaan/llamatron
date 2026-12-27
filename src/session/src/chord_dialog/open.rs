@@ -113,7 +113,7 @@ impl ChordDialog {
             AnswerButton::No if self.picker.has_shown_change() => {
                 self.home.write(session, self.picker.first(), self.start);
             }
-            AnswerButton::No => {}
+            AnswerButton::No | AnswerButton::Delete | AnswerButton::Measure => {}
         }
     }
 }

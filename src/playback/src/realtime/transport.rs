@@ -9,9 +9,11 @@
 use llamatron_backend::constants::wire::INSTRUMENTS_PER_PORT;
 use llamatron_backend::engine::metering::OutputReading;
 use llamatron_backend::engine::plugin_slot::LIVE_DELAY_SAMPLES;
+use llamatron_backend::engine::recording::{RecordedSource, Recording};
+use llamatron_backend::protocol::answers::InputProblem;
 #[cfg(feature = "testing")]
 use llamatron_backend::protocol::live::PlayedOutput;
-use llamatron_backend::protocol::live::{OpenedPort, PortKind};
+use llamatron_backend::protocol::live::{OpenedPort, PortKind, RecordingSetup};
 #[cfg(feature = "testing")]
 use llamatron_backend::protocol::offline::RenderRequest;
 #[cfg(feature = "testing")]
@@ -23,11 +25,11 @@ use llamatron_document::Document;
 use llamatron_engine::error::Rendered;
 use llamatron_engine::pattern_plays::PlayingPlace;
 use llamatron_math::rational::Rational;
-use llamatron_midi::{DRUM_CHANNEL, MELODIC_CHANNELS, MIN_CHANNEL};
+use llamatron_midi::{DRUM_CHANNEL, MELODIC_CHANNELS};
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_model::objects::instrument::settings::MIN_GM_SOUND;
-use llamatron_model::objects::instrument::{Instrument, CHANNEL, GM_SOUND, LATENCY};
+use llamatron_model::objects::instrument::{Instrument, GM_SOUND};
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::music::SetMusic;
 use llamatron_model::objects::song::endless_scenes::loop_error_lines;
@@ -36,11 +38,13 @@ use llamatron_model::objects::track::{self, Track};
 use llamatron_strings::{errors, fill, marks, messages, named};
 #[cfg(feature = "testing")]
 use llamatron_synthesis::dsp::PlaySeed;
-use llamatron_synthesis::dsp::{MILLISECONDS_A_SECOND, PERCENT};
+use llamatron_synthesis::dsp::PERCENT;
 use llamatron_synthesis::synth::note_details::NoteDetails;
 
 use crate::clock::clock;
-use crate::constants::ports::{BUILT_IN_PORT_PREFIX, FLUIDSYNTH_PORT_PREFIX, PLUGIN_PORT_PREFIX};
+use crate::constants::ports::{
+    BUILT_IN_PORT_PREFIX, FLUIDSYNTH_PORT_PREFIX, INPUT_PORT_PREFIX, PLUGIN_PORT_PREFIX,
+};
 use crate::engine_setup::{
     routed_instrument, routed_instruments, start_controls, EngineSetup, RoutedInstrument,
 };
@@ -48,6 +52,8 @@ use crate::error::{cannot_play, PlaybackError};
 use crate::offline::{fluidsynth_installed, SAMPLE_RATE};
 use crate::plugins::{song_plugins, track_effects_delay, PlayingEffect, PlayingPlugin};
 use crate::realtime::backend::{output_port_names, BackendSender};
+use crate::realtime::device_routes::{device_route, midi_device_of, port_of};
+use crate::realtime::heard_inputs::HeardInput;
 use crate::realtime::play_seeds::PlaySeeds;
 use crate::realtime::player::{ClipLaunch, PlayPlace, PlayableSongUpdate, Player, Sender};
 use crate::realtime::relay::{
@@ -58,12 +64,14 @@ use crate::realtime::sound_output::find_sound_output;
 #[cfg(feature = "testing")]
 use crate::realtime::test_clock::TestClock;
 use crate::realtime::timeline::{
-    tempo_controls, ClipTag, ControlValue, TimelineEvent, TrackOutput, CONTROL_CHANGE,
-    PROGRAM_CHANGE,
+    tempo_controls, ClipTag, ControlValue, TimelineEvent, TrackOutput, PROGRAM_CHANGE,
 };
 
 /// How far ahead of now a launch from silence starts, so that its first window reaches the sender before it is due.
 const LAUNCH_LEAD_SECONDS: f64 = 0.003;
+
+/// How far ahead of now a recording starts, so that the engine is told before its first sample is played.
+const RECORDING_LEAD_SECONDS: f64 = 0.1;
 
 /// The program's side of real-time playback: the sender while open, the player while something has played, and the
 /// seed the song's random parts are drawn from while it plays.
@@ -82,6 +90,9 @@ pub struct Transport {
     /// The plugins this transport's sender plays, as last given, and as last sent to the sender.
     plugins: Vec<PlayingPlugin>,
     sent_plugins: Vec<PlayingPlugin>,
+    /// The audio inputs this transport's sender plays, as last given, and as last sent to the sender.
+    inputs: Vec<HeardInput>,
+    sent_inputs: Vec<HeardInput>,
     /// The plugin effects the sounds this transport's sender plays cross through, as last given.
     effects: Vec<PlayingEffect>,
     /// Whether a plugin that plays reported a new delay, or a plugin effect loaded, ended or changed its delay, since
@@ -531,13 +542,42 @@ impl Transport {
         Some((player, RelayingSender { own, relay: self.relay.as_mut() }))
     }
 
+    /// Record the whole mix as it is heard from now on: the moment the recording starts, on the sender's clock; refused
+    /// where no sender runs.
+    pub(crate) fn record_mix(&mut self, recording: &Recording) -> Result<f64, PlaybackError> {
+        let sender = self.sender.as_mut().ok_or_else(sender_gone)?;
+        let start = sender.now() + RECORDING_LEAD_SECONDS;
+        sender.record(Some(RecordingSetup {
+            source: RecordedSource::Mix,
+            start,
+            recording: recording.clone(),
+        }));
+        Ok(start)
+    }
+
+    /// When what plays started, or will start, on the sender's clock; none while nothing plays.
+    pub(crate) fn play_start(&self) -> Option<f64> {
+        self.player.as_ref()?.first_start()
+    }
+
+    /// How many times some sound was lost since its sender opened, as last reported; none of what a test plays through
+    /// no sound card.
+    pub(crate) fn dropouts(&self) -> u64 {
+        self.sender.as_ref().map_or(0, BackendSender::dropouts)
+    }
+
+    /// Whether the sound output its sender plays through has gone, or the sender has stopped or was never opened.
+    pub(crate) fn has_lost_output(&self) -> bool {
+        self.sender.as_ref().is_none_or(|sender| sender.has_lost_output() || !sender.is_running())
+    }
+
     /// Meter what the first of the routes that is asked for plays, while the sender runs; nothing where none is.
     pub(crate) fn meter(&mut self, is_metered: impl Fn(TrackId, &TrackOutput) -> bool) {
         let routes = self.following.iter().flat_map(|following| &following.routes);
         let mut found = routes.filter(|(track, route)| is_metered(*track, route));
-        let place = found.next().map(|(_, route)| (route.port.as_str(), route.channel));
+        let place = found.next().and_then(|(_, route)| route.place_in_mix());
         if let Some(sender) = self.sender.as_mut() {
-            sender.meter(place);
+            sender.meter(place.as_ref().map(|(port, channel)| (port.as_str(), *channel)));
         }
     }
 
@@ -549,7 +589,8 @@ impl Transport {
     /// Whether the sender is open on every port the routes play through, so that an edit through them can be heard
     /// without launching again.
     pub(crate) fn is_open_for(&self, routes: &[(TrackId, TrackOutput)]) -> bool {
-        routes.iter().all(|(_, route)| self.ports.iter().any(|port| port.name == route.port))
+        let is_open = |name: &String| self.ports.iter().any(|port| port.name == *name);
+        routes.iter().all(|(_, route)| route.ports().iter().all(is_open))
     }
 
     /// Whether a running sender is open on a port, by its name, for a test of what a device is sent.
@@ -737,11 +778,8 @@ impl Transport {
             sender.close();
         }
         self.player = None;
-        let connected = output_port_names();
-        let is_there =
-            |port: &OpenedPort| port.kind != PortKind::Midi || connected.contains(&port.name);
         let mut wanted: Vec<OpenedPort> =
-            self.ports.iter().filter(|port| is_there(port)).cloned().collect();
+            self.ports.iter().filter(|port| is_connected(port)).cloned().collect();
         for port in ports {
             if !wanted.contains(&port) {
                 wanted.push(port);
@@ -755,6 +793,9 @@ impl Transport {
         self.sent_plugins.clear();
         let plugins = std::mem::take(&mut self.plugins);
         self.play_plugins(&plugins);
+        self.sent_inputs.clear();
+        let inputs = std::mem::take(&mut self.inputs);
+        self.play_inputs(inputs);
         Ok(())
     }
 
@@ -803,9 +844,9 @@ impl Transport {
         self.delayed(document, routes)
     }
 
-    /// A document's song's routes, each track's early by the delay of the plugin it plays through, where it plays
-    /// through one that has loaded (`early_on`), and of each plugin effect that plays on its way out, so that every
-    /// track is heard in time with the others.
+    /// A document's song's routes, each track's early by the latency of the MIDI device it plays through, by the delay of
+    /// the plugin it plays through, where it plays through one that has loaded (`early_on`), and, where it is heard in the
+    /// mix, by that of each plugin effect that plays on its way out, so that every track is heard in time with the others.
     fn delayed(
         &self,
         document: &Document,
@@ -813,11 +854,12 @@ impl Transport {
     ) -> Vec<(TrackId, TrackOutput)> {
         let span = LIVE_DELAY_SAMPLES as f64 / self.sample_rate();
         for (track, route) in &mut routes {
-            let effects = track_effects_delay(document, *track, (&self.effects, span));
-            let early = self.early_on(&route.port).unwrap_or_default() + effects;
-            if early > 0.0 {
-                route.early = early;
-            }
+            let effects = match route.place_in_mix() {
+                Some(_) => track_effects_delay(document, *track, (&self.effects, span)),
+                None => 0.0,
+            };
+            let plugin = self.early_on(&route.port).unwrap_or_default();
+            route.early = route.latency + plugin + effects;
         }
         routes
     }
@@ -877,6 +919,34 @@ impl Transport {
         self.sent_plugins = plugins.to_vec();
     }
 
+    /// Play these audio inputs from now on, each in its slot, sending the sender each change; given none, no input is
+    /// open.
+    pub(crate) fn play_inputs(&mut self, inputs: Vec<HeardInput>) {
+        self.inputs = inputs;
+        let Some(sender) = self.sender.as_mut() else {
+            self.sent_inputs.clear();
+            return;
+        };
+        let is_heard = |slot: usize| self.inputs.iter().any(|input| input.slot == slot);
+        for gone in self.sent_inputs.iter().filter(|sent| !is_heard(sent.slot)) {
+            sender.play_input(gone.slot, None);
+        }
+        for input in self.inputs.iter().filter(|input| !self.sent_inputs.contains(input)) {
+            sender.play_input(input.slot, Some(input));
+        }
+        self.sent_inputs = self.inputs.clone();
+    }
+
+    /// What is wrong with an audio input that has not been told: an interface that has gone is opened again once it is
+    /// connected again.
+    pub(crate) fn take_input_problem(&mut self) -> Option<InputProblem> {
+        let problem = self.sender.as_ref()?.take_input_problem()?;
+        if let InputProblem::Lost(interface) = &problem {
+            self.sent_inputs.retain(|sent| sent.input.device.name != *interface);
+        }
+        Some(problem)
+    }
+
     /// Stop what plays where it is another song than the document's current one, since nothing on screen could show or
     /// stop it any more; whether it was.
     fn stop_another_song(&mut self, document: &Document) -> bool {
@@ -888,18 +958,13 @@ impl Transport {
     }
 
     /// Make the engine ready to sound a MIDI keyboard's keys on the document's song without starting it (3962 A), as
-    /// `ready_for_keys` does, through each track's route but those to a MIDI device not connected now.
+    /// `ready_for_keys` does, through each track's route.
     pub(crate) fn ready_song_for_keys(
         &mut self,
         document: &Document,
         tempo: f64,
     ) -> Result<(), PlaybackError> {
-        let connected = output_port_names();
-        let is_there = |port: &str| {
-            opened_port(port).kind != PortKind::Midi || connected.iter().any(|name| name == port)
-        };
-        let mut routes = self.routes_now(document);
-        routes.retain(|(_, route)| is_there(&route.port));
+        let routes = self.routes_now(document);
         let routed = |(track, route): &(TrackId, TrackOutput)| {
             Some((*track, routed_instrument(document, *track, route)?))
         };
@@ -909,9 +974,9 @@ impl Transport {
     }
 
     /// Make the engine ready to sound a MIDI keyboard's keys through tracks' routes, each with its instrument, without
-    /// playing anything: open on their ports, each instrument's sound given, and every built-in one told that playback
-    /// starts once after the engine opens or a play stops, with a play's seed drawn afresh, then told each new tempo.
-    /// Nothing changes while a play runs, whose own setup applies.
+    /// playing anything: open on their ports that are connected, each instrument's sound given, and every built-in one
+    /// told that playback starts once after the engine opens or a play stops, with a play's seed drawn afresh, then told
+    /// each new tempo. Nothing changes while a play runs, whose own setup applies.
     pub(crate) fn ready_for_keys(
         &mut self,
         document: &Document,
@@ -923,7 +988,7 @@ impl Transport {
         }
         let routes: Vec<(TrackId, TrackOutput)> =
             played.iter().map(|(track, routed)| (*track, routed.route.clone())).collect();
-        self.open_ports(ports_of(&routes))?;
+        self.open_ports(ports_of(&routes).into_iter().filter(is_connected).collect())?;
         let seed = match (self.keys_tempo, self.seed) {
             (Some(_), Some(seed)) => seed,
             _ => self.seeds.draw(),
@@ -964,18 +1029,8 @@ impl Transport {
         let built_in = routes.filter(|(_, route)| route.sound.is_some());
         let told: Vec<TimelineEvent> = built_in
             .flat_map(|(track, route)| {
-                controls.iter().map(|control| TimelineEvent {
-                    whole: Rational::ZERO,
-                    seconds: 0.0,
-                    port: route.port.clone(),
-                    channel: route.channel,
-                    kind: CONTROL_CHANGE,
-                    number: control.number,
-                    value: control.value,
-                    tag: ClipTag::from_keys(*track),
-                    switch: false,
-                    details: NoteDetails::default(),
-                })
+                let place = (route.port.clone(), route.channel);
+                TimelineEvent::from_controls(controls, &place, &ClipTag::from_keys(*track), 0.0)
             })
             .collect();
         self.send_now(told);
@@ -1073,13 +1128,15 @@ impl Transport {
         relayed.requests.into_iter().map(on_clock).collect()
     }
 
-    /// How early the song's events on a port and channel are sent: as early as the route of the track that plays
-    /// there; not at all where no track does.
+    /// How early another engine's events on a port and channel are sent: as early as the route of the track that plays
+    /// there, but for the latency of a MIDI device, which nothing listened to on its own is lined up with; not at all
+    /// where no track plays there.
     fn early_of(&self, relayed: &RelayedRoute) -> f64 {
         let routes = self.following.as_ref().map_or(&[][..], |following| &following.routes);
         let is_route =
             |route: &&TrackOutput| route.port == relayed.port && route.channel == relayed.channel;
-        routes.iter().map(|(_, route)| route).find(is_route).map_or(0.0, |route| route.early)
+        let played = routes.iter().map(|(_, route)| route).find(is_route);
+        played.map_or(0.0, |route| route.early - route.latency)
     }
 
     /// What the sender was given, as the offline renderer plays it, for a test of how the keys sound: what the engine
@@ -1100,14 +1157,15 @@ impl Transport {
 
 /// The ports some routes play through, each once, in order by name.
 fn ports_of(routes: &[(TrackId, TrackOutput)]) -> Vec<OpenedPort> {
-    let mut ports: Vec<OpenedPort> = Vec::new();
-    for (_, route) in routes {
-        if !ports.iter().any(|port| port.name == route.port) {
-            ports.push(opened_port(&route.port));
-        }
-    }
-    ports.sort_by(|a, b| a.name.cmp(&b.name));
-    ports
+    let mut names: Vec<String> = routes.iter().flat_map(|(_, route)| route.ports()).collect();
+    names.sort();
+    names.dedup();
+    names.iter().map(|name| opened_port(name)).collect()
+}
+
+/// Whether a port can be opened now: one inside llamatron, or a MIDI device's that is connected.
+fn is_connected(port: &OpenedPort) -> bool {
+    port.kind != PortKind::Midi || output_port_names().contains(&port.name)
 }
 
 /// Why a launch found no sender.
@@ -1128,6 +1186,10 @@ pub(crate) fn opened_port(name: &str) -> OpenedPort {
         let slot = Rational::parse_whole(slot).unwrap_or(0);
         return OpenedPort { name: name.to_string(), kind: PortKind::Plugin { slot } };
     }
+    if let Some(slot) = name.strip_prefix(INPUT_PORT_PREFIX) {
+        let slot = Rational::parse_whole(slot).unwrap_or(0);
+        return OpenedPort { name: name.to_string(), kind: PortKind::Input { slot } };
+    }
     OpenedPort { name: name.to_string(), kind: PortKind::Midi }
 }
 
@@ -1141,15 +1203,11 @@ pub(crate) fn instrument<'a>(document: &'a Document, key: &str) -> Option<&'a In
     document.setlist().instrument(key)
 }
 
-/// The device an instrument plays through, where it has one.
-pub(crate) fn device_of(instrument: &Instrument) -> Option<String> {
-    instrument.played_device().filter(|device| !device.is_empty())
-}
-
-/// Whether a track plays through an instrument that has a device, plays through FluidSynth or is built in.
+/// Whether a track plays through an instrument that has a MIDI device set up on this computer, plays through FluidSynth or
+/// a plugin, or is built in.
 pub(crate) fn has_a_device(document: &Document, track: TrackId) -> bool {
     document.song().track_instrument(track).is_some_and(|instrument| {
-        device_of(instrument).is_some()
+        midi_device_of(document, instrument).is_some()
             || instrument.uses_fluidsynth()
             || instrument.is_built_in()
             || instrument.played_plugin().is_some()
@@ -1161,10 +1219,9 @@ fn missing_devices(document: &Document) -> Vec<(String, String)> {
     let connected = output_port_names();
     let mut missing = Vec::new();
     for (track, instrument) in document.setlist().sounding_instruments() {
-        if let Some(device) = device_of(instrument) {
-            if !connected.contains(&device) {
-                missing.push((document.song().track_name(track), device));
-            }
+        let port = port_of(document, instrument).filter(|port| !connected.contains(port));
+        if let Some(port) = port {
+            missing.push((document.song().track_name(track), port));
         }
     }
     missing
@@ -1187,10 +1244,10 @@ fn routes_after(
         playing.iter().find(|(each, _)| *each == track).and_then(|(_, route)| number(route))
     };
     let song = document.song();
-    let mut midi: Vec<(TrackId, &Instrument)> = Vec::new();
+    let mut routes: Vec<(TrackId, TrackOutput)> = Vec::new();
+    let mut sampled: Vec<(TrackId, &Instrument)> = Vec::new();
     let mut built_in: Vec<(TrackId, String)> = Vec::new();
     let plugins = song_plugins(document);
-    let mut plugin_routes: Vec<(TrackId, TrackOutput)> = Vec::new();
     for track in song.track_ids() {
         let Some(owner) = song.instrument_owner(track) else {
             continue;
@@ -1202,30 +1259,28 @@ fn routes_after(
         if held.is_built_in() {
             built_in.push((track, key));
         } else if let Some(plugin) = plugins.iter().find(|plugin| plugin.key == key) {
-            plugin_routes.push((track, plugin_route(held, plugin.slot)));
-        } else if held.uses_fluidsynth() || device_of(held).is_some() {
-            midi.push((track, held));
+            routes.push((track, plugin_route(held, plugin.slot)));
+        } else if held.uses_fluidsynth() {
+            sampled.push((track, held));
+        } else if let Some(device) = midi_device_of(document, held) {
+            routes.push((track, device_route(document, device)));
         }
     }
     let is_drum = |track: TrackId| song.track(track).is_some_and(|held| held.is_drum());
     let is_muted = |track: TrackId| song.track(track).is_some_and(|held| held.get(&track::MUTE));
-    let melodic: Vec<(TrackId, Option<usize>)> = midi
+    let melodic: Vec<(TrackId, Option<usize>)> = sampled
         .iter()
-        .filter(|(track, held)| held.uses_fluidsynth() && !is_drum(*track))
+        .filter(|(track, _)| !is_drum(*track))
         .map(|(track, _)| (*track, number_playing(*track, melodic_number)))
         .filter(|(track, number)| number.is_some() || !is_muted(*track))
         .collect();
     let melodic = numbered(&melodic);
-    let mut routes = plugin_routes;
-    for (track, held) in midi.iter().copied() {
-        let early = held.get(&LATENCY) as f64 / MILLISECONDS_A_SECOND;
-        if !held.uses_fluidsynth() {
-            routes.push((track, device_route(held, device_of(held).unwrap_or_default(), early)));
-        } else if is_drum(track) {
-            routes.push((track, fluidsynth_route(held, DRUM_CHANNEL, early)));
+    for (track, held) in sampled {
+        if is_drum(track) {
+            routes.push((track, fluidsynth_route(held, DRUM_CHANNEL)));
         } else if let Some((_, number)) = melodic.iter().find(|(each, _)| *each == track) {
             let channel = MELODIC_CHANNELS[number % MELODIC_CHANNELS.len()];
-            routes.push((track, fluidsynth_route(held, channel, early)));
+            routes.push((track, fluidsynth_route(held, channel)));
         }
     }
     let numbers: Vec<(TrackId, Option<usize>)> = built_in
@@ -1267,38 +1322,19 @@ pub(crate) fn built_in_place(port: &str, channel: i64) -> Option<usize> {
     Some(group * INSTRUMENTS_PER_PORT + usize::try_from(channel).ok()?)
 }
 
-/// The route a track takes through a MIDI device: the instrument's channel, early by its latency.
-fn device_route(held: &Instrument, device: String, early: f64) -> TrackOutput {
-    let channel = held.get(&CHANNEL) - MIN_CHANNEL;
-    TrackOutput { port: device, channel, program: None, pan: None, sound: None, early }
-}
-
 /// The route a track takes through FluidSynth: the channel given it, its instrument's sound as the program unless that
 /// is the drums' channel, and its pan.
-pub(crate) fn fluidsynth_route(held: &Instrument, channel: u8, early: f64) -> TrackOutput {
+pub(crate) fn fluidsynth_route(held: &Instrument, channel: u8) -> TrackOutput {
     let sound = held.own(&GM_SOUND).filter(|_| channel != DRUM_CHANNEL);
     let program = sound.map(|sound| sound - MIN_GM_SOUND);
-    TrackOutput {
-        port: fluidsynth_port(),
-        channel: i64::from(channel),
-        program,
-        pan: held.pan_control(),
-        sound: None,
-        early,
-    }
+    let route = TrackOutput::new(fluidsynth_port(), i64::from(channel));
+    TrackOutput { program, pan: held.pan_control(), ..route }
 }
 
 /// The route a track takes through a plugin: its slot's port, its pan, early by nothing until the plugin's delay is
 /// known (`PluginRoutes::delay_routes`).
 pub(crate) fn plugin_route(held: &Instrument, slot: usize) -> TrackOutput {
-    TrackOutput {
-        port: plugin_port(slot),
-        channel: 0,
-        program: None,
-        pan: held.pan_control(),
-        sound: None,
-        early: 0.0,
-    }
+    TrackOutput { pan: held.pan_control(), ..TrackOutput::new(plugin_port(slot), 0) }
 }
 
 /// The port of a plugin's slot.
@@ -1309,14 +1345,9 @@ pub(crate) fn plugin_port(slot: usize) -> String {
 /// The route a track on a built-in instrument plays through, the number-th synth the play uses: a channel of a built-in
 /// port, carrying the instrument's name so that the backend compiles its sound.
 pub(crate) fn built_in_route(name: &str, number: usize) -> TrackOutput {
-    TrackOutput {
-        port: format!("{BUILT_IN_PORT_PREFIX} {}", number / INSTRUMENTS_PER_PORT),
-        channel: (number % INSTRUMENTS_PER_PORT) as i64,
-        program: None,
-        pan: None,
-        sound: Some(name.to_string()),
-        early: 0.0,
-    }
+    let port = format!("{BUILT_IN_PORT_PREFIX} {}", number / INSTRUMENTS_PER_PORT);
+    let channel = (number % INSTRUMENTS_PER_PORT) as i64;
+    TrackOutput { sound: Some(name.to_string()), ..TrackOutput::new(port, channel) }
 }
 
 /// The port and channel pairs the set's instruments use on the devices connected now, each once.
@@ -1324,15 +1355,12 @@ fn channels_in_use(document: &Document) -> Vec<(String, i64)> {
     let connected = output_port_names();
     let mut pairs: Vec<(String, i64)> = Vec::new();
     for (_, instrument) in document.setlist().sounding_instruments() {
-        let Some(device) = device_of(instrument) else {
-            continue;
-        };
-        if !connected.contains(&device) {
-            continue;
-        }
-        let channel = instrument.get(&CHANNEL) - MIN_CHANNEL;
-        if !pairs.contains(&(device.clone(), channel)) {
-            pairs.push((device, channel));
+        let device = midi_device_of(document, instrument);
+        let route = device.map(|device| device_route(document, device));
+        let Some(TrackOutput { port, channel, .. }) = route else { continue };
+        let pair = (port, channel);
+        if connected.contains(&pair.0) && !pairs.contains(&pair) {
+            pairs.push(pair);
         }
     }
     pairs.sort();
@@ -1443,14 +1471,7 @@ mod tests {
         let plugin = PlayingPlugin { slot, block: std::path::PathBuf::new(), delay };
         let mut song = Transport { plugins: vec![plugin], ..Transport::default() };
         let track = TrackId::first_free(std::iter::empty());
-        let route = TrackOutput {
-            port: plugin_port(slot),
-            channel: 0,
-            program: None,
-            pan: None,
-            sound: None,
-            early: 0.0,
-        };
+        let route = TrackOutput::new(plugin_port(slot), 0);
         let routes = song.delayed(&document, vec![(track, route.clone())]);
         let early = routes[0].1.early;
         assert!(early > delay, "by its delay and a live span: {early}");
@@ -1499,14 +1520,7 @@ mod tests {
         let track = TrackId::first_free(std::iter::empty());
         let first_synth = 0;
         let built_in = built_in_route(LEAD, first_synth);
-        let fluid = TrackOutput {
-            port: fluidsynth_port(),
-            channel: built_in.channel,
-            program: None,
-            pan: None,
-            sound: None,
-            early: 0.0,
-        };
+        let fluid = TrackOutput::new(fluidsynth_port(), built_in.channel);
         let transport =
             Transport { ports: vec![opened_port(&built_in.port)], ..Transport::default() };
         assert!(transport.is_open_for(&[(track, built_in)]));

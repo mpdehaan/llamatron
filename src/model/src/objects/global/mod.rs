@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The global settings: what applies to every set the program opens and no set's file contains, namely where the sound
 //! comes out, what a MIDI keyboard plugged into the computer does and how large the window's type is; their layout on
-//! the Global tab, what they start as, and their file's text.
+//! the Global tab, what they start as, and their file's text; and beside them the computer's MIDI devices.
 
 pub mod audio_output;
 pub mod midi_input;
@@ -24,12 +24,15 @@ use self::type_size::type_size_entry;
 use crate::constants::tabs;
 use crate::file::data::loading::load;
 use crate::file::writing::dump_settings;
+use crate::objects::midi_devices::MidiDevices;
 use crate::objects::setlist::SongFileError;
 
-/// The global settings, as the program holds them and as their file stores them.
+/// The global settings, as the program has them and as their file saves them, and the computer's MIDI devices, which a
+/// file of their own saves.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GlobalSettings {
     settings: Settings,
+    midi_devices: MidiDevices,
 }
 
 impl GlobalSettings {
@@ -45,8 +48,7 @@ impl GlobalSettings {
     /// The global settings a file's text holds, each value read as its setting takes it, one that cannot be used taking
     /// the nearest value its setting allows or playing its default; refused where the text is not settings.
     pub fn read_text(text: &str) -> Result<GlobalSettings, SongFileError> {
-        let data = load(text).map_err(|problem| SongFileError::plain(problem.0))?;
-        GlobalSettings::from_data(&data)
+        GlobalSettings::from_data(&load(text)?)
     }
 
     /// The global settings some data holds, as `read_text` reads them; an empty file's none holding no setting.
@@ -66,6 +68,21 @@ impl GlobalSettings {
     /// The text of their file.
     pub fn to_text(&self) -> String {
         dump_settings(&self.to_data())
+    }
+
+    /// The computer's MIDI devices.
+    pub fn midi_devices(&self) -> &MidiDevices {
+        &self.midi_devices
+    }
+
+    /// The computer's MIDI devices, to change.
+    pub fn midi_devices_mut(&mut self) -> &mut MidiDevices {
+        &mut self.midi_devices
+    }
+
+    /// The global settings beside other MIDI devices, as the devices' file lists them.
+    pub fn with_midi_devices(self, midi_devices: MidiDevices) -> GlobalSettings {
+        GlobalSettings { midi_devices, ..self }
     }
 }
 
@@ -87,7 +104,7 @@ impl HasSettings for GlobalSettings {
 
 impl HasLayout for GlobalSettings {
     fn of(settings: Settings) -> GlobalSettings {
-        GlobalSettings { settings }
+        GlobalSettings { settings, midi_devices: MidiDevices::default() }
     }
 
     /// The global settings in their file's order, and the Global tab: the Audio Output group above the MIDI Input group.

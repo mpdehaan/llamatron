@@ -102,8 +102,8 @@ fn choose(song: &mut Song, track: &str, engine: SoundEngine) -> Result<(), Strin
 /// another engine plays the instrument.
 #[test]
 fn an_engines_own_settings_stay_while_another_engine_plays() {
-    let port = "a port";
-    let midi = Instrument::through_port(port, 1).expect("a channel MIDI has");
+    let device = "Bass synth";
+    let midi = Instrument::through_midi_device(device);
     let sampled = Instrument::general_midi(Some(1)).expect("the piano");
     let mut song = song_of(&[(LEAD, sampled.clone()), (BASS, sampled), (PIANO, midi)]);
     for engine in [SoundEngine::Synth, SoundEngine::Midi] {
@@ -111,7 +111,7 @@ fn an_engines_own_settings_stay_while_another_engine_plays() {
     }
     let (lead, bass, piano) = (id(&song, LEAD), id(&song, BASS), id(&song, PIANO));
     let played = song.track_instrument(piano).expect("the piano's instrument");
-    assert_eq!(played.played_device().as_deref(), Some(port));
+    assert_eq!(played.played_device().as_deref(), Some(device));
     assert!(choose(&mut song, PIANO, SoundEngine::OtherTrack).is_ok());
     assert_eq!(song.instrument_owner(piano), Some(lead), "the first that may be used");
     let to_bass = song.change_instrument(piano, |instrument| instrument.set(&TRACK, Some(bass)));

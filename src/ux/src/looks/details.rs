@@ -21,6 +21,7 @@ use llamatron_drawing::PICKED_MARK;
 use llamatron_model::addresses::addressed::SharedRows;
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::bars::Bar;
+use llamatron_model::commands::command::Command;
 use llamatron_model::fields::picker::{FieldPicker, PickerChoice};
 use llamatron_model::fields::shown_numbers::whole_part;
 use llamatron_model::fields::shown_rows::{gauge_texts, shown_row, ShownValue};
@@ -140,15 +141,21 @@ pub fn describe_sourced_page(
     Some(described)
 }
 
-/// The fields above a page's tabs, each in a box of its own.
+/// The fields above a page's tabs, each in a box of its own, but a button, which is in none.
 fn boxes_above_tabs(
     tab: &PageTab,
     document: &Document,
     numbers: &mut UiDetailsNumbers,
 ) -> Vec<UiColumnDescription> {
     let fields = row_fields(&tab.above_tabs, document, numbers);
-    let boxed = |field| tiled_column_of(None, vec![field], UiColumnFrame::Boxed);
-    fields.into_iter().map(boxed).collect()
+    let placed = |field: UiFieldDescription| {
+        let frame = match field.control {
+            UiFieldControl::Button { .. } => UiColumnFrame::Unboxed,
+            _ => UiColumnFrame::Boxed,
+        };
+        tiled_column_of(None, vec![field], frame)
+    };
+    fields.into_iter().map(placed).collect()
 }
 
 /// A tab's list put first in the first group of its columns, at a place among the page's groups, or in a group of its
@@ -643,13 +650,21 @@ fn fields_of(
         }
         PageRow::Heading(_) => Vec::new(),
         PageRow::Button { rows, command } => {
-            let id = FieldId::Button { rows: rows.address(), command: *command };
-            let control =
-                UiFieldControl::Button { button: UiBarButton::of(*command, Availability::Enabled) };
-            let subject = UiFieldSubject::of(id);
-            vec![UiFieldDescription::edited(numbers.target(), String::new(), control, subject)]
+            vec![button_field(rows, *command, Availability::Enabled, numbers.target())]
         }
     }
+}
+
+/// A button among a column's fields: a command on the object of some rows.
+pub(crate) fn button_field(
+    rows: &SharedRows,
+    command: Command,
+    availability: Availability,
+    target: UiTargetId,
+) -> UiFieldDescription {
+    let subject = UiFieldSubject::of(FieldId::Button { rows: rows.address(), command });
+    let control = UiFieldControl::Button { button: UiBarButton::of(command, availability) };
+    UiFieldDescription::edited(target, String::new(), control, subject)
 }
 
 /// The field of a setting of rows by its facts, under the label its column shows.
@@ -675,10 +690,18 @@ fn second_place(
     let facts = rows.row(document.scope(), setting).filter(|facts| facts.is_visible);
     let field = facts.map(|facts| {
         let field = setting_field((rows, setting), &facts, numbers);
-        Box::new(UiFieldDescription { source_text: None, ..field })
+        UiFieldDescription { source_text: None, ..field }
     });
+    Some(second_beside(first, field))
+}
+
+/// The second place of a line, its field, where it shows one, beside the first's, whose widest choice it is after.
+pub(crate) fn second_beside(
+    first: &ResolvedRow,
+    field: Option<UiFieldDescription>,
+) -> UiSecondPlace {
     let names = first.choices.iter().flatten().map(|choice| cells(&choice.label));
-    Some(UiSecondPlace { field, first_cells: names.max().unwrap_or(0) })
+    UiSecondPlace { field: field.map(Box::new), first_cells: names.max().unwrap_or(0) }
 }
 
 /// A row of several names a switch each: a switch under each name it offers that can be taken, on where the object

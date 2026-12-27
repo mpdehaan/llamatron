@@ -30,7 +30,7 @@ use llamatron_math::rational::Rational;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::window::ActionTitle;
 use llamatron_strings::utils::pairs::lookup;
-use llamatron_strings::{errors, messages, named, names};
+use llamatron_strings::{errors, messages, midi_devices, named, names};
 use llamatron_synthesis::mixers::{MixerChannel, MixerPlace};
 use llamatron_synthesis::song_mixers;
 
@@ -53,7 +53,8 @@ use crate::objects::fracturing::{CopiedClip, FracturePlan, FracturedClips, Patte
 use crate::objects::generators::known_settings;
 use crate::objects::generators::registry::GENERATOR_REGISTRY;
 use crate::objects::ids::{SceneId, TrackId};
-use crate::objects::instrument::{Instrument, SOUND_ENGINE, TRACK};
+use crate::objects::instrument::{Instrument, DEVICE, SOUND_ENGINE, TRACK};
+use crate::objects::midi_devices::MidiDevices;
 use crate::objects::naming::{display_name, name_order, new_track_name};
 use crate::objects::rename::Rename;
 use crate::objects::scene::{self, Scene};
@@ -338,10 +339,15 @@ impl Song {
     }
 
     /// Puts a track at a place in the file's order, as a paste of a track cut puts it back: under its own id while no
-    /// track has it, else the lowest id no track has; its id.
+    /// track has it, else the lowest id no track has; its id. A track whose MIDI device another track plays through uses
+    /// that track's instrument, since one track plays a device.
     pub fn insert_track(&mut self, place: usize, track: Track) -> TrackId {
         let taken = self.tracks.iter().any(|each| each.id() == track.id());
-        let track = if taken { track.with_new_id(self.free_track_id()) } else { track };
+        let mut track = if taken { track.with_new_id(self.free_track_id()) } else { track };
+        let device = track.own_instrument().played_device();
+        if let Some(user) = device.and_then(|device| self.track_on_midi_device(&device, None)) {
+            track.set_instrument(Instrument::through_track(user));
+        }
         let id = track.id();
         self.tracks.insert(place.min(self.tracks.len()), track);
         id
@@ -941,21 +947,46 @@ impl Song {
         song_mixers::put_mixer(self, place, mixer);
     }
 
-    /// The tracks whose instruments play into a submixer, counted from 1: the built-in synths that chose it, in the
-    /// song's order.
-    pub fn tracks_in_submixer(&self, submixer: i64) -> Vec<TrackId> {
+    /// The tracks whose instruments play into a submixer, counted from 1, in the song's order, those that play through
+    /// one of the computer's MIDI devices as the device says.
+    pub fn tracks_in_submixer(&self, submixer: i64, devices: &MidiDevices) -> Vec<TrackId> {
         self.sounding_instruments()
             .into_iter()
-            .filter(|(_, instrument)| instrument.plays_into(submixer))
+            .filter(|(_, instrument)| instrument.plays_into(submixer, devices))
             .map(|(id, _)| id)
             .collect()
     }
 
+    /// The first track that plays through a MIDI device, by the device's name, but for one track, where it is given.
+    pub(crate) fn track_on_midi_device(
+        &self,
+        device: &str,
+        except: Option<TrackId>,
+    ) -> Option<TrackId> {
+        let plays_it = |track: &&Track| {
+            Some(track.id()) != except
+                && track.own_instrument().played_device().as_deref() == Some(device)
+        };
+        self.tracks.iter().find(plays_it).map(Track::id)
+    }
+
+    /// Every track that names a MIDI device names it by its new name, whatever engine plays the track now.
+    pub(crate) fn rename_midi_device(&mut self, name: &str, new_name: &str) {
+        for track in &mut self.tracks {
+            let instrument = track.instrument_mut();
+            if instrument.own(&DEVICE).as_deref() == Some(name) {
+                instrument.put(&DEVICE, Some(new_name.to_string()));
+            }
+        }
+    }
+
     /// Changes a track's own instrument, by the track's name, through its own setters, then brings what a newly chosen
     /// Engine brings (see `Instrument::start_engine`) and fits its sound to the track. Refused, and the instrument left as
-    /// it was, where a setter refuses, where FluidSynth has no channel for a track newly played through it, or where Use
+    /// it was, where a setter refuses, where FluidSynth has no channel for a track newly played through it, where the
+    /// MIDI device newly chosen is one that another track plays through, or where Use
     /// from other track is newly chosen while another track uses this one's instrument or no track may be used. Use from
-    /// other track newly chosen keeps its track to use while that may still be used, and else takes the first that may. Nothing
+    /// other track newly chosen uses its former track while that may still be used, and else takes the first that may; MIDI
+    /// newly chosen leaves out its former device where another track plays through that. Nothing
     /// where the song has no such track.
     pub fn change_instrument(
         &mut self,
@@ -966,9 +997,18 @@ impl Song {
             return Ok(());
         };
         let before = held.own_instrument().get(&SOUND_ENGINE);
+        let device_before = held.own_instrument().own(&DEVICE);
         let mut instrument = held.own_instrument().clone();
         change(&mut instrument)?;
         let engine = instrument.get(&SOUND_ENGINE);
+        if let Some(user) = self.other_user_of_device(track, &instrument) {
+            if instrument.own(&DEVICE) != device_before {
+                return Err(user);
+            }
+            if engine != before {
+                instrument.unset(&DEVICE);
+            }
+        }
         if engine != before {
             self.refuse_engine(track, engine)?;
             instrument.start_engine(held.get(&TRACK_TYPE))?;
@@ -986,6 +1026,14 @@ impl Song {
             changed.set_instrument(instrument);
         }
         Ok(())
+    }
+
+    /// Why a track may not newly play through the MIDI device that its instrument would play through: another track
+    /// plays through it, which is named; none where it may.
+    fn other_user_of_device(&self, track: TrackId, instrument: &Instrument) -> Option<ValueError> {
+        let user = self.track_on_midi_device(&instrument.played_device()?, Some(track))?;
+        let fills = [(fill::NAME, self.track_name(user).into())];
+        Some(ValueError::new(named(midi_devices::ERR_DEVICE_USED_BY_TRACK, &fills)))
     }
 
     /// Why a track's instrument may not newly take an engine, where it may not.

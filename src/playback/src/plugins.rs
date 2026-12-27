@@ -360,6 +360,11 @@ impl PluginFollower {
             .any(|running| running.key == key && running.progress == PluginProgress::Loading)
     }
 
+    /// Whether any plugin is loading.
+    pub(crate) fn has_loading(&self) -> bool {
+        self.running.iter().any(|running| running.progress == PluginProgress::Loading)
+    }
+
     /// Whether the plugin of a track's instrument, by the track's key, has loaded and plays.
     pub fn is_loaded(&self, key: &str) -> bool {
         self.running.iter().any(|running| running.key == key && running.is_loaded())

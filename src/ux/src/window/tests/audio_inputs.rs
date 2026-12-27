@@ -1,0 +1,351 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! A hardware synth heard through an audio input, as a person hears it: while the song is stopped, through its track's
+//! effects, in time with the built-in tracks, and in the WAV export, which records the song in real time; and what
+//! happens where the interface is unplugged or some of the sound is lost.
+
+use std::path::Path;
+use std::time::{Duration, Instant};
+
+use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_document::Document;
+use llamatron_exporters::constants::export_kinds::ExportKind;
+use llamatron_midi::{CONTROL_CHANGE, ENDING_CONTROLS, KIND_MASK, NOTE_ON};
+use llamatron_model::commands::command::Command;
+use llamatron_model::objects::instrument::owner::InstrumentOwner;
+use llamatron_model::objects::instrument::PAN;
+use llamatron_model::objects::track_type::TrackType;
+use llamatron_playback::realtime::sound_devices::{connect_test_inputs, connected_inputs};
+use llamatron_playback::stand_in;
+use llamatron_session::input::key::Key;
+use llamatron_session::set_session::SetSession;
+use llamatron_strings::errors::ERR_CANT_EXPORT_TITLE;
+use llamatron_strings::midi_devices::{
+    ERR_INPUT_TITLE, MSG_AUDIO_INPUT_LABEL, MSG_MIDI_DEVICE_LABEL,
+};
+use llamatron_strings::text::labels::MSG_NAME_LABEL;
+use llamatron_synthesis::constants::spec::{self, OSCILLATORS};
+use llamatron_tests::scenarios::{pattern_of, song_of_pattern};
+use llamatron_tests::sounds::{built_in, settings};
+
+use super::choose;
+use super::effect_slots::choose_effect;
+use super::export_progress::{shown_progress, wait_until_part_is_made};
+use super::exporting::{begin_export, empty_folder, end_export, files_in};
+use super::midi_devices::{
+    choose_in_dialog, click_beside_device, fresh_folder, open_midi_page, plug_in_interface,
+    start_window, type_in_dialog, wait_for_measurement, BASS_SYNTH, INTERFACE, PORT, REVERB,
+};
+use crate::testing::UiDescriptionReader;
+use crate::window::engine_request::UiEngineRequest;
+use crate::window::input::UiUserInput;
+use crate::window::keyboard_keys_tests::{pressed, released, G};
+use crate::window::UiWindow;
+
+/// The track beside the built-in one, which the tests play the hardware synth on.
+const HARDWARE: &str = "bass part";
+/// The Pan that plays on both sides alike.
+const CENTER: i64 = 50;
+/// How long after its note the synth is heard, in milliseconds.
+const SYNTH_MILLISECONDS: i64 = 12;
+/// The most the two tracks may be apart to be heard together, in seconds.
+const TOGETHER_SECONDS: f64 = 0.005;
+/// A track has started once it is louder than this share of its loudest.
+const STARTED: f64 = 0.2;
+/// The two sides of a sound, left and right.
+const STEREO: usize = 2;
+/// The bytes of a WAV file before its samples, and where among them its sample rate is.
+const HEADER_BYTES: usize = 44;
+const RATE_BYTES: std::ops::Range<usize> = 24..28;
+const HIGHEST_SAMPLE: f64 = 32_767.0;
+/// How long the song's one bar lasts, and the moment in it, after its one note, at which only an effect still sounds.
+const SONG_SECONDS: f64 = 2.0;
+const LONG_AFTER_NOTE: f64 = 1.5;
+/// The least that is heard of a sound, as a share of full scale.
+const HEARD: f64 = 0.001;
+/// How long a test waits for what it waits for, many times longer than it takes.
+const LONGEST_WAIT: Duration = Duration::from_secs(60);
+/// How many recordings are made at most.
+const MOST_RECORDINGS: usize = 3;
+
+/// The tests' song with no built-in track, the hardware synth's in the center.
+fn hardware_song() -> Document {
+    song(None, CENTER)
+}
+
+/// The tests' song, a note at the start of its one bar on a built-in synth, or with no built-in track; and the same
+/// note on a hardware synth's track; the two at the Pans given.
+fn song(built_in_pan: Option<i64>, hardware_pan: i64) -> Document {
+    let oscillators = settings(&[(spec::TYPE, Data::text(spec::BASIC))]);
+    let sound = built_in(settings(&[(OSCILLATORS, oscillators)]));
+    let bar = pattern_of(&[Some(1), None, None, None], &[]);
+    let mut set = song_of_pattern(bar, TrackType::Normal, sound);
+    let name = set.song_names()[0].to_string();
+    let song = set.song_mut(&name).expect("the song");
+    let lead = song.track_ids()[0];
+    let hardware = song.copy_track(lead, HARDWARE).expect("the lead's copy");
+    if built_in_pan.is_none() {
+        song.remove_track(lead);
+    }
+    let pans = [(hardware, Some(hardware_pan)), (lead, built_in_pan)];
+    for (track, pan) in pans.into_iter().filter(|(_, pan)| pan.is_some()) {
+        let key = InstrumentOwner { song: &name, track }.key();
+        set.change_instrument(&key, |held| held.set(&PAN, pan)).expect("a pan");
+    }
+    Document::new(set, None)
+}
+
+/// The window on a song whose hardware track plays through a synth set up as a person sets it up: on the first port,
+/// into the interface's first input, its latency measured.
+fn reader_with_synth(document: Document) -> UiDescriptionReader {
+    let folder = fresh_folder();
+    plug_in_interface(Some(SYNTH_MILLISECONDS));
+    let mut reader = start_window(UiWindow::new(SetSession::new(document)), &folder);
+    open_midi_page(&mut reader, HARDWARE);
+    click_beside_device(&mut reader, Command::NewDevice);
+    type_in_dialog(&mut reader, MSG_NAME_LABEL, BASS_SYNTH);
+    choose_in_dialog(&mut reader, MSG_MIDI_DEVICE_LABEL, PORT);
+    choose_in_dialog(&mut reader, MSG_AUDIO_INPUT_LABEL, INTERFACE.0);
+    assert!(reader.click_dialog_field_button(Command::MeasureLatency));
+    wait_for_measurement(&mut reader);
+    reader.send(choose(Command::Yes));
+    assert!(!reader.is_subwindow_open(), "{:?}", reader.status());
+    reader
+}
+
+/// The interface's id, as the computer gives it.
+fn interface_id() -> String {
+    connected_inputs().first().expect("the interface").id.clone()
+}
+
+/// The window ticking until something is so of it.
+fn wait_until(
+    reader: &mut UiDescriptionReader,
+    what: &str,
+    is_so: impl Fn(&mut UiDescriptionReader) -> bool,
+) {
+    let began = Instant::now();
+    while !is_so(reader) {
+        assert!(began.elapsed() < LONGEST_WAIT, "{what}: {:?}", reader.status());
+        reader.tick_frame();
+    }
+}
+
+/// A WAV file read back: its rate, and its frames, left and right, as shares of full scale.
+struct UiWrittenSound {
+    rate: f64,
+    frames: Vec<[f64; STEREO]>,
+}
+
+impl UiWrittenSound {
+    /// The one file in a folder.
+    fn read(folder: &Path) -> UiWrittenSound {
+        let files = files_in(folder);
+        assert_eq!(files.len(), 1, "one file is written: {files:?}");
+        let bytes = std::fs::read(folder.join(&files[0])).expect("the file reads");
+        let rate = bytes[RATE_BYTES].try_into().expect("four bytes");
+        let samples: Vec<f64> = bytes[HEADER_BYTES..]
+            .as_chunks()
+            .0
+            .iter()
+            .map(|pair| f64::from(i16::from_le_bytes(*pair)) / HIGHEST_SAMPLE)
+            .collect();
+        let frames = samples.as_chunks().0.to_vec();
+        UiWrittenSound { rate: f64::from(u32::from_le_bytes(rate)), frames }
+    }
+
+    /// The seconds after its start at which a side starts to sound.
+    fn start_of(&self, side: usize) -> f64 {
+        let loudest = self.frames.iter().map(|frame| frame[side].abs()).fold(0.0, f64::max);
+        assert!(loudest > HEARD, "side {side} is heard");
+        let is_started = |frame: &[f64; STEREO]| frame[side].abs() > loudest * STARTED;
+        let first = self.frames.iter().position(is_started).expect("the side sounds");
+        first as f64 / self.rate
+    }
+
+    /// The loudest sample from a moment on, in seconds.
+    fn peak_after(&self, seconds: f64) -> f64 {
+        let late = self.frames.iter().skip((seconds * self.rate) as usize).flatten();
+        late.fold(0.0, |most, sample| most.max(sample.abs()))
+    }
+}
+
+/// A song with a synth on an audio input is recorded once in real time, the dialog naming the synth; the file has the
+/// built-in track and the synth, each on its side, starting together at the song's start.
+#[test]
+fn a_song_with_an_audio_input_is_recorded_in_time_with_its_built_in_tracks() {
+    let (left, right) = (0, 100);
+    let mut reader = reader_with_synth(song(Some(left), right));
+    let folder = empty_folder("recorded in time", ExportKind::Wav);
+    let began = Instant::now();
+    begin_export(&mut reader, ExportKind::Wav, &folder);
+    let line = &reader.dialog_lines()[0];
+    assert!(line.starts_with(&format!("Recording {BASS_SYNTH} ")), "{line}");
+    end_export(&mut reader);
+    assert!(!reader.is_subwindow_open(), "{:?}", reader.subwindow_rows());
+    assert!(began.elapsed().as_secs_f64() > SONG_SECONDS, "it plays in real time");
+    let sound = UiWrittenSound::read(&folder);
+    let starts = [sound.start_of(0), sound.start_of(1)];
+    assert!((starts[0] - starts[1]).abs() < TOGETHER_SECONDS, "they start at {starts:?}");
+    assert!(starts[1] < TOGETHER_SECONDS * 2.0, "at the song's start: {starts:?}");
+}
+
+/// A mono input plays in the center, and an effect in the track's first slot is heard on it in the export: after the
+/// note has ended the synth is silent without the effect, and heard with it.
+#[test]
+fn a_mono_input_plays_in_the_center_and_its_tracks_effects_are_in_the_export() {
+    let mut reader = reader_with_synth(hardware_song());
+    let export = |reader: &mut UiDescriptionReader, way: &str| {
+        let folder = empty_folder(way, ExportKind::Wav);
+        begin_export(reader, ExportKind::Wav, &folder);
+        end_export(reader);
+        UiWrittenSound::read(&folder)
+    };
+    let dry = export(&mut reader, "recorded dry");
+    assert!(dry.start_of(0) < TOGETHER_SECONDS * 2.0);
+    let widest = dry.frames.iter().map(|[left, right]| (left - right).abs()).fold(0.0, f64::max);
+    assert!(widest < HEARD, "both sides are the same: {widest}");
+    assert!(dry.peak_after(LONG_AFTER_NOTE) < HEARD);
+    let first = 1;
+    choose_effect(&mut reader, first, REVERB);
+    let wet = export(&mut reader, "recorded with an effect");
+    assert!(wet.peak_after(LONG_AFTER_NOTE) > HEARD, "the reverb rings on");
+}
+
+/// While nothing plays, a synth that a MIDI keyboard's key sounds is heard through its track, and is silent again once
+/// the key is let go.
+#[test]
+fn a_synth_is_heard_while_the_song_is_stopped() {
+    let mut reader = reader_with_synth(hardware_song());
+    let is_sounding = |reader: &mut UiDescriptionReader| {
+        reader.frame().output.is_some_and(|output| output.is_sounding)
+    };
+    reader.take_midi_key(pressed(G));
+    wait_until(&mut reader, "the synth is heard", is_sounding);
+    assert!(!reader.window().is_playing());
+    let id = interface_id();
+    assert_eq!(stand_in::open_streams(&id), 1, "it is heard once");
+    reader.take_midi_key(released(G));
+    wait_until(&mut reader, "the synth is silent", |reader| !is_sounding(reader));
+}
+
+/// How many notes the synth's port has been sent.
+fn notes_sent() -> usize {
+    let sent = stand_in::sent_messages();
+    sent.iter().filter(|(port, _, data)| port == PORT && data[0] & KIND_MASK == NOTE_ON).count()
+}
+
+/// The interface unplugged, as the computer and an open stream on it tell of it.
+fn unplug_interface() {
+    let id = interface_id();
+    connect_test_inputs(&[]);
+    stand_in::unplug(&id);
+}
+
+/// With the interface unplugged while the song plays, a dialog says what is missing, notes are still sent to the synth,
+/// and the WAV export is refused with no file.
+#[test]
+fn an_interface_unplugged_is_told_and_midi_is_still_sent() {
+    let mut reader = reader_with_synth(hardware_song());
+    reader.send(choose(Command::Play));
+    let id = interface_id();
+    wait_until(&mut reader, "the input is open", |_| stand_in::open_streams(&id) > 0);
+    unplug_interface();
+    wait_until(&mut reader, "a dialog opens", |reader| reader.is_subwindow_open());
+    assert_eq!(reader.subwindow_title(), Some(ERR_INPUT_TITLE));
+    let missing = format!("Audio input is not connected: {}", INTERFACE.0);
+    assert_eq!(reader.subwindow_rows(), [format!("{missing}. MIDI is still sent.")]);
+    reader.press(Key::Enter);
+    reader.send(choose(Command::Stop));
+    let sent = notes_sent();
+    reader.send(choose(Command::Play));
+    wait_until(&mut reader, "a note is sent", |_| notes_sent() > sent);
+    reader.send(choose(Command::Stop));
+
+    let folder = empty_folder("interface unplugged", ExportKind::Wav);
+    begin_export(&mut reader, ExportKind::Wav, &folder);
+    end_export(&mut reader);
+    assert_eq!(reader.subwindow_title(), Some(ERR_CANT_EXPORT_TITLE));
+    assert_eq!(reader.subwindow_rows(), [missing]);
+    assert!(files_in(&folder).is_empty());
+}
+
+/// Wait until a recording has the input open and its song under way, then lose some of the input's sound.
+fn lose_some_sound(reader: &mut UiDescriptionReader) {
+    wait_until_part_is_made(reader);
+    stand_in::drop_out(&interface_id());
+}
+
+/// A recording that loses some of its sound starts again from the song's start, and the file is written.
+#[test]
+fn a_recording_that_loses_sound_starts_again() {
+    let mut reader = reader_with_synth(hardware_song());
+    let folder = empty_folder("recorded again", ExportKind::Wav);
+    begin_export(&mut reader, ExportKind::Wav, &folder);
+    wait_until_part_is_made(&mut reader);
+    let sent = notes_sent();
+    lose_some_sound(&mut reader);
+    wait_until(&mut reader, "the note is played again", |_| notes_sent() > sent);
+    end_export(&mut reader);
+    assert!(UiWrittenSound::read(&folder).start_of(0) < TOGETHER_SECONDS * 2.0);
+}
+
+/// Where each recording loses some of its sound, the export says so and writes no file.
+#[test]
+fn a_recording_that_loses_sound_each_time_writes_no_file() {
+    let mut reader = reader_with_synth(hardware_song());
+    let folder = empty_folder("sound lost", ExportKind::Wav);
+    begin_export(&mut reader, ExportKind::Wav, &folder);
+    for _ in 1..=MOST_RECORDINGS {
+        lose_some_sound(&mut reader);
+        wait_until(&mut reader, "the recording is left", |reader| {
+            shown_progress(reader).is_none_or(|(percent, _)| percent == 0)
+        });
+    }
+    assert_eq!(reader.subwindow_title(), Some(ERR_CANT_EXPORT_TITLE));
+    let said =
+        format!("Sound was lost in all {MOST_RECORDINGS} recordings, so no file was written");
+    assert_eq!(reader.subwindow_rows(), [said]);
+    assert!(files_in(&folder).is_empty());
+}
+
+/// Cancel, closing the window and an interface unplugged each end a recording with no file, every note of the synth
+/// silenced after its last.
+#[test]
+fn a_recording_that_is_ended_leaves_no_file_and_no_note() {
+    type UiRecordingEnd = fn(&mut UiDescriptionReader);
+    let ends: &[(&str, UiRecordingEnd)] = &[
+        ("recording cancelled", |reader| {
+            reader.send(choose(Command::Cancel));
+        }),
+        ("recording unplugged", |_| unplug_interface()),
+        ("recording closed", |reader| {
+            reader.send(UiUserInput::Closing);
+            // The question about unsaved changes, its first answer to quit without saving.
+            assert_eq!(reader.press(Key::Enter), [UiEngineRequest::Quit]);
+        }),
+    ];
+    for (way, end) in ends {
+        let mut reader = reader_with_synth(hardware_song());
+        let folder = empty_folder(way, ExportKind::Wav);
+        begin_export(&mut reader, ExportKind::Wav, &folder);
+        wait_until_part_is_made(&mut reader);
+        end(&mut reader);
+        end_export(&mut reader);
+        assert!(files_in(&folder).is_empty(), "{way}: {:?}", files_in(&folder));
+        let sent = stand_in::sent_messages();
+        let last_of = |is_one: &dyn Fn(&[u8]) -> bool| {
+            sent.iter()
+                .filter(|(port, _, data)| port == PORT && is_one(data))
+                .map(|(_, at, _)| *at)
+                .fold(f64::MIN, f64::max)
+        };
+        let last_note = last_of(&|data| data[0] & KIND_MASK == NOTE_ON);
+        let last_silence = last_of(&|data| {
+            data[0] & KIND_MASK == CONTROL_CHANGE && ENDING_CONTROLS.contains(&data[1])
+        });
+        assert!(last_silence > last_note, "{way}: silenced at {last_silence} after {last_note}");
+    }
+}

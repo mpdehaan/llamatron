@@ -11,6 +11,7 @@
 
 use crate::audio::player::AudioStream;
 
+mod input_streams;
 pub mod sending;
 mod spectrum_reporter;
 
@@ -30,6 +31,7 @@ use llamatron_synthesis::dsp::{
 
 use crate::constants::audio::STEREO;
 use crate::constants::wire::event;
+use crate::daemon::input_streams::{input_dropouts, take_problem, WatchedInputs};
 use crate::engine::plugin_slot::PluginSlot;
 use crate::engine::span::SPAN;
 use crate::engine::{AudioEngine, EngineEvent, MidiEvent};
@@ -162,9 +164,10 @@ pub(crate) fn fluid_failure(problem: &FluidError) -> BackendError {
 
 /// Report the load every half second: the share of the time the callback was busy, its longest chunk against its budget,
 /// what the window shows of dropouts, how often the safety guard has muted the output, and whether the output has gone;
-/// until the sender closes, which lets go of its end of the channel.
-pub(crate) fn start_reporter(
+/// and, once, what is wrong with a sound input; until the sender closes, which lets go of its end of the channel.
+fn start_reporter(
     player: &AudioStream,
+    inputs: WatchedInputs,
     answers: OnBackendAnswer,
     closed: Receiver<()>,
 ) -> std::thread::JoinHandle<()> {
@@ -189,12 +192,16 @@ pub(crate) fn start_reporter(
                 load,
                 peak,
                 voices: statistics.voices.load(Ordering::Relaxed),
-                dropouts: statistics.stream_errors.load(Ordering::Relaxed),
+                dropouts: statistics.stream_errors.load(Ordering::Relaxed)
+                    + input_dropouts(&inputs),
                 late_notes: statistics.late.load(Ordering::Relaxed),
                 mutes: statistics.mutes.load(Ordering::Relaxed),
                 has_lost_output: statistics.has_lost_output(output.as_ref()),
             };
             tell(&answers, BackendAnswer::Load(report));
+            if let Some(problem) = take_problem(&inputs) {
+                tell(&answers, BackendAnswer::Input(problem));
+            }
         }
     })
 }

@@ -7,8 +7,11 @@
 
 pub mod backend;
 pub(crate) mod clip_notes;
+pub(crate) mod device_routes;
+pub mod heard_inputs;
 pub mod keyboard;
 pub mod keys;
+pub(crate) mod latency_measurement;
 pub(crate) mod output_meter;
 pub(crate) mod play_seeds;
 pub mod player;
@@ -17,6 +20,7 @@ pub(crate) mod relay;
 pub mod score;
 #[cfg(feature = "testing")]
 pub(crate) mod sent_events;
+pub mod sound_devices;
 pub mod sound_output;
 #[cfg(feature = "testing")]
 pub mod test_clock;

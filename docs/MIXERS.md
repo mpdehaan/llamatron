@@ -28,5 +28,6 @@ change as it is made. The mixer stays open.
 | FX 1 to FX 4 | Four effect slots in one row, as an instrument has. A slot dragged onto another swaps places with it. A slot can play a VST3 effect, with Open under its Plugin field: every track sent to the mixer is heard through it. See [Effects](synths/EFFECTS.md) and [Plugin (VST3)](synths/EFFECTS.md#plugin-vst3). |
 
 Each song has its own mixers. Nothing in a mixer moves with the Mod Matrix. MIDI
-instruments play on their own devices and are not mixed. FluidSynth plays dry,
+instruments play on their own devices and are not mixed, except a device with an
+[audio input](HARDWARE_SYNTHS.md). FluidSynth plays dry,
 with no reverb or chorus of its own, into its mixer as a built-in synth does.

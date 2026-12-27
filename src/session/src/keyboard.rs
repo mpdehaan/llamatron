@@ -94,9 +94,11 @@ impl SetSession {
     /// velocity where it is set (3556 A), whatever Recording is and whatever chord the keys held make (MIDI-1.10, 1.11,
     /// 1.16); a key let go ending, wherever it was pressed. A key that cannot sound, such as where no sound can play,
     /// says nothing, so that playing never stops for it; one heard through another sound output than the one chosen, and
-    /// one not heard since the device chosen lacks the outputs chosen, say so on the status line.
+    /// one not heard since the device chosen lacks the outputs chosen, say so on the status line. No key pressed sounds
+    /// while an export records the song.
     fn sound_key(&mut self, key: KeyMessage) {
         match key.motion {
+            KeyMotion::Pressed if self.is_recording_song() => {}
             KeyMotion::Pressed => {
                 let Some(instrument) = self.keys_instrument() else { return };
                 let velocity = self.document.global().sounded_velocity(key.velocity);

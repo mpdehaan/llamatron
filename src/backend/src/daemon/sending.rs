@@ -21,6 +21,7 @@ use llamatron_synthesis::dsp::{PlaySeed, MILLISECONDS_A_SECOND};
 
 use crate::audio::player::{AudioCommand, AudioStream};
 use crate::constants::wire::INSTRUMENTS_PER_PORT;
+use crate::daemon::input_streams::InputStreams;
 use crate::daemon::spectrum_reporter::SpectrumReporter;
 use crate::daemon::{
     compiled_mixers, compiled_patch, fluid_failure, loaded_fluid, start_reporter, statistics_of,
@@ -28,17 +29,18 @@ use crate::daemon::{
 };
 use crate::engine::metering::MeteredOutput;
 use crate::engine::plugin_slot::PluginSlot;
+use crate::engine::recording::RecordingTap;
 use crate::engine::span::SPAN;
 use crate::engine::MidiTarget;
 use crate::mixers::OutsideSound;
 use crate::protocol::answers::{BackendAnswer, BackendError, ClosingReport};
 use crate::protocol::live::{
-    LiveRequest, MeteredChannel, OpenedPort, PortKind, PortSound, SendTiming, SenderSetup,
-    SoundOutput,
+    LiveRequest, MeteredChannel, OpenedPort, PlayedInput, PortKind, PortSound, SendTiming,
+    SenderSetup, SoundOutput,
 };
 use crate::protocol::FluidSetup;
 use crate::sender::engine::{SenderLoop, TimedEvent};
-use crate::sender::outputs::{PortOutput, Shared};
+use crate::sender::outputs::{PortOutput, RecordedPort, Shared};
 use crate::sender::{self, SenderCommand};
 
 /// What opening made: the player, where a port needs sound, and the sender's engine.
@@ -120,8 +122,11 @@ impl OutputMaker {
             (PortKind::Plugin { slot }, Some(shared), _) => {
                 Ok(PortOutput::Outside { target: MidiTarget::Plugin(slot), shared: shared.clone() })
             }
+            (PortKind::Input { slot }, Some(shared), _) => {
+                Ok(PortOutput::Outside { target: MidiTarget::Input(slot), shared: shared.clone() })
+            }
             (_, _, SoundOutput::Silent) => {
-                Ok(PortOutput::Recording { sent: Vec::new(), scheduled: self.scheduled })
+                Ok(PortOutput::Recording(RecordedPort::new(&port.name, self.scheduled)))
             }
             (PortKind::FluidSynth, Some(shared), _) => {
                 Ok(PortOutput::Outside { target: MidiTarget::FluidSynth, shared: shared.clone() })
@@ -208,8 +213,10 @@ pub fn serve(answers: &OnBackendAnswer, requests: &Receiver<LiveRequest>) -> i32
     tell(answers, BackendAnswer::Ready { rate: opened.rate, delay: opened.delay });
     let OpenResult { mut player, hits, engine, rate, delay } = opened;
     let (reporting, closed_inbox) = mpsc::channel();
-    let reporter =
-        player.as_ref().map(|player| start_reporter(player, answers.clone(), closed_inbox));
+    let inputs = InputStreams::default();
+    let reporter = player
+        .as_ref()
+        .map(|player| start_reporter(player, inputs.watched(), answers.clone(), closed_inbox));
     let (commands, inbox) = mpsc::channel();
     let thread = std::thread::spawn(move || sender::run(engine, &inbox, delay));
     let mut sender = SenderSession {
@@ -219,8 +226,10 @@ pub fn serve(answers: &OnBackendAnswer, requests: &Receiver<LiveRequest>) -> i32
         rate,
         answers,
         spectrum: None,
+        inputs,
     };
     let closed = take_until_closed(requests, &commands, &mut sender);
+    drop(sender);
     drop(commands);
     let _ = thread.join();
     drop(reporting);
@@ -256,7 +265,7 @@ fn take_until_closed(
 }
 
 /// What the daemon's reader has of an open sender: its ports, its player, the drums' hits, the sample rate, where its
-/// answers go, and the thread that tells the spectrum of an output, while one is metered.
+/// answers go, the thread that tells the spectrum of an output, while one is metered, and the sound inputs open.
 struct SenderSession<'a> {
     ports: &'a [OpenedPort],
     player: &'a mut Option<AudioStream>,
@@ -264,6 +273,7 @@ struct SenderSession<'a> {
     rate: f64,
     answers: &'a OnBackendAnswer,
     spectrum: Option<SpectrumReporter>,
+    inputs: InputStreams,
 }
 
 /// Act on one request from playback to an open sender, handing its thread what it is to do.
@@ -301,6 +311,15 @@ fn take(
         LiveRequest::Plugin { slot, block } => {
             set_plugin(slot, block.as_deref(), sender);
             return;
+        }
+        LiveRequest::Input { slot, input } => {
+            set_input(slot, input.as_ref(), sender);
+            return;
+        }
+        LiveRequest::Record(setup) => {
+            let start = setup.as_ref().map_or(0.0, |setup| setup.start);
+            let tap = setup.map(|setup| RecordingTap::start(setup.source, setup.recording));
+            SenderCommand::Record { start, tap }
         }
         LiveRequest::Open(_) | LiveRequest::Close => {
             log::warn!("a sender request out of its place: an open after opening, or a close");
@@ -352,6 +371,7 @@ fn set_metered(metered: Option<MeteredChannel>, sender: &mut SenderSession<'_>) 
                 Some(MeteredOutput::Outside(OutsideSound::FluidChannel(channel)))
             }
             PortKind::Plugin { slot } => Some(MeteredOutput::Outside(OutsideSound::Plugin(slot))),
+            PortKind::Input { slot } => Some(MeteredOutput::Outside(OutsideSound::Input(slot))),
             PortKind::Midi => None,
         });
     let started =
@@ -382,6 +402,16 @@ fn set_plugin(slot: usize, block: Option<&Path>, sender: &mut SenderSession<'_>)
     });
     let plugin = opened.map(|block| Box::new(PluginSlot::new(block)));
     player.send(AudioCommand::Plugin { slot, plugin });
+}
+
+/// Play a sound input in a slot, or nothing, telling playback where it cannot be opened, its track silent.
+fn set_input(slot: usize, input: Option<&PlayedInput>, sender: &mut SenderSession<'_>) {
+    let Some(player) = sender.player.as_mut() else {
+        return;
+    };
+    if let Some(problem) = sender.inputs.play(slot, input, player) {
+        tell(sender.answers, BackendAnswer::Input(problem));
+    }
 }
 
 /// Give built-in ports' channels their sounds, compiled here and handed to the player.

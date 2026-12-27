@@ -43,7 +43,7 @@ const LONGEST_WAIT: Duration = Duration::from_secs(60);
 
 /// The percentage the dialog open shows beside its gauge, and how many of the gauge's segments are lit; none where no
 /// progress is shown.
-fn shown_progress(reader: &UiDescriptionReader) -> Option<(u32, u32)> {
+pub(super) fn shown_progress(reader: &UiDescriptionReader) -> Option<(u32, u32)> {
     let gauge = reader.dialog_field("")?;
     let UiFieldControl::Gauge { lit_to, .. } = gauge.control else { return None };
     let percent = Rational::parse_whole(gauge.value_text.strip_suffix('%')?).ok()?;

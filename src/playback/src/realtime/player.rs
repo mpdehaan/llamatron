@@ -24,10 +24,11 @@ use llamatron_model::objects::ids::TrackId;
 use llamatron_synthesis::synth::note_details::NoteDetails;
 
 use crate::engine_setup::start_controls;
+use crate::offline::TAIL_SECONDS;
 use crate::realtime::clip_notes::{self, NoteId};
 use crate::realtime::score::{PlayableSong, Replay, SceneProgress};
 use crate::realtime::timeline::{
-    ClipTag, ControlValue, TimelineEvent, CONTROL_CHANGE, NOTE_OFF, PLAY_STOPPED,
+    gain_controls, ClipTag, ControlValue, TimelineEvent, NOTE_OFF, PLAY_STOPPED,
 };
 
 /// How far ahead moments are turned into queued events, and how far ahead each play's events are handed to the sender.
@@ -271,25 +272,39 @@ impl Player {
 
     /// Tell every built-in instrument of the score's routes some controllers of the timeline's at a moment.
     fn tell_built_ins(&mut self, sender: &mut dyn Sender, controls: &[ControlValue], at: f64) {
-        let mut told = Vec::new();
         let routes = self.score.routes().iter().filter(|(_, route)| route.sound.is_some());
-        for (track, route) in routes {
-            told.extend(controls.iter().map(|control| TimelineEvent {
-                whole: Rational::ZERO,
-                seconds: at,
-                port: route.port.clone(),
-                channel: route.channel,
-                kind: CONTROL_CHANGE,
-                number: control.number,
-                value: control.value,
-                tag: ClipTag { scene: FIRST_SCENE, track: *track, play: 0 },
-                switch: false,
-                details: NoteDetails::default(),
-            }));
-        }
+        let told: Vec<TimelineEvent> = routes
+            .flat_map(|(track, route)| {
+                let place = (route.port.clone(), route.channel);
+                let tag = ClipTag { scene: FIRST_SCENE, track: *track, play: 0 };
+                TimelineEvent::from_controls(controls, &place, &tag, at)
+            })
+            .collect();
         if !told.is_empty() {
             sender.add(told);
         }
+    }
+
+    /// Return each audio input to its full level once what a synth still sounds after the song has died away, where the
+    /// song's last fades left it turned down, so that the synth is heard while nothing plays.
+    fn return_inputs_to_full(&mut self, sender: &mut dyn Sender, at: f64) {
+        let full = gain_controls(1.0);
+        let told: Vec<TimelineEvent> = self
+            .audio_inputs()
+            .flat_map(|(track, place)| {
+                let tag = ClipTag::after_song(track);
+                TimelineEvent::from_controls(&full, &place, &tag, at + TAIL_SECONDS)
+            })
+            .collect();
+        if !told.is_empty() {
+            sender.add(told);
+        }
+    }
+
+    /// Each track heard through an audio input, with the port and channel of the input.
+    fn audio_inputs(&self) -> impl Iterator<Item = (TrackId, (String, i64))> + '_ {
+        let routes = self.score.routes().iter().filter(|(_, route)| route.input.is_some());
+        routes.filter_map(|(track, route)| Some((*track, route.place_in_mix()?)))
     }
 
     /// Playback starting from silence with a scene at a moment, told to the built-in instruments once.
@@ -299,6 +314,9 @@ impl Player {
         }
         if let Some(tempo) = self.score.tempo_at(scene, 0.0) {
             self.running = true;
+            for (track, _) in self.audio_inputs() {
+                sender.forget(&ClipTag::after_song(track), 0.0);
+            }
             self.tell_built_ins(sender, &start_controls(tempo), at);
         }
     }
@@ -308,6 +326,7 @@ impl Player {
         if self.running {
             self.running = false;
             self.tell_built_ins(sender, &[ControlValue::new(PLAY_STOPPED)], at);
+            self.return_inputs_to_full(sender, at);
         }
     }
 
@@ -355,6 +374,13 @@ impl Player {
         self.plan(moment);
         self.tick(sender, now);
         at
+    }
+
+    /// When the earliest of what plays or is still to come starts; none where nothing plays.
+    pub(crate) fn first_start(&self) -> Option<f64> {
+        let playing = self.plays.iter().map(|play| play.start);
+        let coming = self.moments.iter().map(|moment| moment.time);
+        playing.chain(coming).reduce(f64::min)
     }
 
     /// Cut what a track plays now, leaving the other tracks alone.

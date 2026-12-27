@@ -14,6 +14,7 @@ pub mod launches;
 pub mod offline;
 pub mod plugins;
 pub mod realtime;
+pub mod song_recording;
 pub mod sound_spec;
 #[cfg(feature = "testing")]
 pub mod testing;
@@ -21,3 +22,6 @@ pub mod unplayable_tracks;
 
 /// How far an export's sound has got, and its cancel, for the crates above, which do not use the backend.
 pub use llamatron_backend::export_progress;
+/// The sound inputs and the hardware synths that a test connects, for the crates above, which do not use the backend.
+#[cfg(feature = "testing")]
+pub use llamatron_backend::input::testing as stand_in;

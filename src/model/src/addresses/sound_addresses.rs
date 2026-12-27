@@ -250,8 +250,8 @@ impl SoundRef {
     pub fn of(scope: ReadScope<'_>, instrument: &str) -> Option<SoundRef> {
         let setlist = scope.setlist();
         setlist.instrument(instrument)?;
-        let around = setlist.instrument_context(instrument);
-        let track = around.map_or(TrackType::Normal, |around| around.song.track_type(around.track));
+        let owner = setlist.instrument_track(instrument);
+        let track = owner.map_or(TrackType::Normal, |(song, track)| song.track_type(track));
         Some(SoundRef { instrument: instrument.to_string(), track })
     }
 

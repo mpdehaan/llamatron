@@ -19,6 +19,7 @@ use llamatron_model::objects::instrument::listened_instrument::{
 };
 use llamatron_model::objects::instrument::owner::{instrument_label, InstrumentOwner};
 use llamatron_model::objects::instrument::previews::preview_instrument;
+use llamatron_model::objects::midi_devices::MidiDevice;
 use llamatron_model::objects::pattern::notes::note_span;
 use llamatron_model::objects::plugin_effects::track_plugin_effects;
 use llamatron_model::objects::song::TEMPO;
@@ -26,7 +27,12 @@ use llamatron_strings::{fill, messages, named};
 
 use crate::error::PlaybackError;
 use crate::plugins::{PluginFollower, PluginNews, PluginPlace};
+use crate::realtime::device_routes::midi_device_of;
+use crate::realtime::heard_inputs::{
+    has_heard_inputs, heard_inputs, input_problem_text, InterfaceList,
+};
 use crate::realtime::keys::{KeyDown, KeyEngine, KeyInstrument, KeyWords, Keys, SoundingKey};
+use crate::realtime::latency_measurement::LatencyMeasurement;
 use crate::realtime::output_meter::OutputMeter;
 use crate::realtime::player::{ClipLaunch, PlayPlace};
 use crate::realtime::preview::{PatternPreview, PatternToHear, PreviewSource};
@@ -50,6 +56,12 @@ pub struct Playback {
     plugins: PluginFollower,
     /// What the plugins said since last asked that the session acts on: a pick loaded, a plugin's new state.
     plugin_news: Vec<PluginNews>,
+    /// The sound inputs connected, which the song's MIDI devices are heard through.
+    interfaces: InterfaceList,
+    /// The revision of the set the song's engine was last made ready at to be heard while nothing plays.
+    readied: Option<u64>,
+    /// The measurement of a MIDI device's latency, while one is under way.
+    measurement: Option<LatencyMeasurement>,
 }
 
 /// A Listen whose notes go into the song's engine: the key of the instrument it plays, and the revision of the set the
@@ -74,6 +86,11 @@ impl Playback {
     /// Whether the plugin of a track's instrument, by the track's key, is loading.
     pub fn is_plugin_loading(&self, key: &str) -> bool {
         self.plugins.is_loading(key)
+    }
+
+    /// Whether any plugin of the song's is loading.
+    pub(crate) fn has_plugin_loading(&self) -> bool {
+        self.plugins.has_loading()
     }
 
     /// Whether the plugin of a track's instrument, by the track's key, has loaded and plays.
@@ -172,6 +189,11 @@ impl Playback {
         }
         let route = self.preview.ready_for_key(document, played, tempo)?;
         Ok((KeyEngine::Listen, listen_track, route))
+    }
+
+    /// The song's transport, for the recording of the song.
+    pub(crate) fn transport_mut(&mut self) -> &mut Transport {
+        &mut self.transport
     }
 
     /// The transport whose engine a key's note goes into.
@@ -313,6 +335,12 @@ impl Playback {
     /// Whether a key of a MIDI keyboard is down, or was so lately that its sound may still be on its way.
     pub fn is_key_playing(&self) -> bool {
         self.keys.is_playing()
+    }
+
+    /// Whether an audio input may be heard at any moment, or lost: the document's current song plays through one, or a
+    /// latency is measured.
+    pub fn is_following_inputs(&self, document: &Document) -> bool {
+        self.measurement.is_some() || has_heard_inputs(document)
     }
 
     /// Whether a Listen plays: a pattern, an instrument, a scale or a sound in the preview, or one clip looping, which
@@ -630,8 +658,9 @@ impl Playback {
         self.keys.restart_words();
     }
 
-    /// Stop everything playing: the song, a clip and the pattern preview.
+    /// Stop everything playing: the song, a clip, the pattern preview and the notes a latency is measured with.
     pub fn stop(&mut self) {
+        self.stop_measurement();
         self.stop_listen();
         self.transport.stop_all();
     }
@@ -642,12 +671,19 @@ impl Playback {
         if !choose_saved_output(chosen) {
             return false;
         }
+        self.close();
+        self.plugins.use_output_rate();
+        true
+    }
+
+    /// Stop everything playing and close both engines, with the sound output, the audio inputs and the MIDI devices they
+    /// have open, until something plays again or `tick` is called.
+    pub fn close(&mut self) {
         self.stop();
         self.keys.release_all();
         self.transport.close_sender();
         self.preview.transport_mut().close_sender();
-        self.plugins.use_output_rate();
-        true
+        self.readied = None;
     }
 
     /// Why no sound output can be opened now, the device chosen lacking the outputs chosen; none where one can.
@@ -671,6 +707,7 @@ impl Playback {
     /// The emergency stop: everything stopped, every key of a MIDI keyboard let go, every channel the instruments use
     /// silenced, and every output the safety guard has muted sounding again; what to say of it.
     pub fn silence(&mut self, document: &Document) -> String {
+        self.stop_measurement();
         self.preview.silence();
         self.keys.release_all();
         self.transport.silence_everything(document)
@@ -694,6 +731,7 @@ impl Playback {
     /// guard has muted or of an edit that cannot be heard, if anything.
     pub fn tick(&mut self, document: &Document) -> Option<String> {
         self.follow_plugins(document);
+        let input_message = self.follow_inputs(document);
         let song_message = self.transport.tick(document);
         let preview_message = self.preview.tick(document);
         let listen_message = self.follow_listen(document);
@@ -702,7 +740,9 @@ impl Playback {
         self.follow_metered(document);
         let muted_message =
             self.take_newly_muted().then(|| messages::MSG_OUTPUT_SILENCED.to_string());
-        muted_message.or(song_message).or(preview_message).or(listen_message)
+        let messages =
+            [muted_message, song_message, preview_message, listen_message, input_message];
+        messages.into_iter().flatten().next()
     }
 
     /// Match the plugins' processes to the document's current song, their news set aside for the session, and give the
@@ -715,6 +755,69 @@ impl Playback {
         self.plugin_news.extend(news);
         self.transport.play_plugins(&self.plugins.playing());
         self.transport.play_effects(&self.plugins.playing_effects());
+    }
+
+    /// Hear the audio inputs of the MIDI devices that the document's current song plays through, whether it plays or not:
+    /// while it does not, the song's engine, the only one that plays them, is made ready as for a key, and again after
+    /// each edit, so that a synth played by hand is heard through its track's effects. What the status line says where it
+    /// cannot be, once an edit. None is heard while a latency is measured, which has the inputs to itself.
+    fn follow_inputs(&mut self, document: &Document) -> Option<String> {
+        if self.measurement.is_some() {
+            return None;
+        }
+        if !has_heard_inputs(document) {
+            self.transport.play_inputs(Vec::new());
+            return None;
+        }
+        let (connected, was_looked_at) = self.interfaces.look();
+        let listened = self.listen_on_song.as_ref().filter(|_| self.preview.is_playing());
+        let listened = listened.map(|listening| listening.instrument.as_str());
+        let inputs = heard_inputs(document, connected, listened);
+        let is_heard = !inputs.is_empty();
+        self.transport.play_inputs(inputs);
+        let is_changed = self.readied != Some(document.revision());
+        let is_stopped = was_looked_at && !self.transport.is_running();
+        if !is_heard || self.transport.is_playing() || !(is_changed || is_stopped) {
+            return None;
+        }
+        self.readied = Some(document.revision());
+        let refusal = self.ready_song_engine(document).err().map(PlaybackError::into_message);
+        refusal.filter(|_| is_changed)
+    }
+
+    /// What is wrong with an audio input that has not been told, in the words a person is told.
+    pub fn take_input_problem(&mut self) -> Option<String> {
+        let problem = self.transport.take_input_problem()?;
+        self.interfaces.forget();
+        Some(input_problem_text(problem))
+    }
+
+    /// Measure the latency of a MIDI device, set up or not yet: everything stopped, short notes played on it alone, and its
+    /// audio input listened to; refused where either is not connected.
+    pub fn measure_latency(&mut self, device: &MidiDevice) -> Result<(), PlaybackError> {
+        self.close();
+        self.measurement = Some(LatencyMeasurement::start(device)?);
+        Ok(())
+    }
+
+    /// The device whose latency is being measured, as it is measured; none while none is.
+    pub fn measured_device(&self) -> Option<&MidiDevice> {
+        self.measurement.as_ref().map(LatencyMeasurement::device)
+    }
+
+    /// The latency measured, in whole milliseconds, once it is known, or why it is not; the song's audio inputs are heard
+    /// again after it.
+    pub fn take_measured_latency(&mut self) -> Option<Result<i64, PlaybackError>> {
+        let measured = self.measurement.as_ref()?.take_result()?;
+        self.stop_measurement();
+        Some(measured)
+    }
+
+    /// End the measurement under way, where one is, its latency not wanted any more.
+    pub fn stop_measurement(&mut self) {
+        if self.measurement.take().is_some() {
+            self.readied = None;
+        }
     }
 
     /// Show an instrument's output, by its key, from now on, or of none: measured only while it is
@@ -743,23 +846,28 @@ impl Playback {
     }
 
     /// Whether the safety guard has muted an output since last asked: the song's or the preview's.
-    fn take_newly_muted(&self) -> bool {
+    pub(crate) fn take_newly_muted(&self) -> bool {
         let muted = [self.transport.take_newly_muted(), self.preview.take_newly_muted()];
         muted.contains(&true)
     }
 }
 
 /// Whether only the song's engine, which alone plays every plugin, plays an instrument whole, by its key: where it plays
-/// through a plugin synth, or a plugin is chosen on a plugin effect on its track's way out, its instrument's own FX, its
-/// submixer's or the master's (4056 A, 4271).
+/// through a plugin synth, or a MIDI device heard through an audio input, or a plugin is chosen on a plugin effect on its
+/// track's way out, its instrument's own FX, its submixer's or the master's (4056 A, 4271).
 fn is_played_on_song(document: &Document, key: &str) -> bool {
-    if instrument(document, key).is_some_and(|held| held.played_plugin().is_some()) {
+    let played = instrument(document, key);
+    if played.is_some_and(|held| held.played_plugin().is_some()) {
         return true;
     }
     let (setlist, song) = (document.setlist(), document.current_song_name());
     let Some(owner) = InstrumentOwner::of_key(key).filter(|owner| owner.song == song) else {
         return false;
     };
+    let device = played.and_then(|held| midi_device_of(document, held));
+    if device.is_some_and(MidiDevice::has_audio_input) {
+        return true;
+    }
     let effects = track_plugin_effects(setlist, song, owner.track);
     effects.iter().any(|effect| effect.plugin(setlist, song).is_some())
 }

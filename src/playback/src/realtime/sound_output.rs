@@ -7,13 +7,13 @@
 
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use llamatron_backend::audio::player::{output_devices, OutputDevice};
 use llamatron_backend::protocol::live::{PlayedDevice, PlayedOutput, SoundOutput};
-use llamatron_model::objects::global::audio_output::{ChosenOutput, ConnectedOutput};
-use llamatron_model::objects::naming::display_name;
+use llamatron_model::objects::computer_devices::ConnectedSoundDevice;
+use llamatron_model::objects::global::audio_output::ChosenOutput;
 use llamatron_strings::{errors, fill, messages, named};
 
 use crate::error::PlaybackError;
+use crate::realtime::sound_devices::connected_outputs;
 
 /// Where the run's sound goes: whether it reaches the computer's outputs, the device that the program's start names for
 /// this run, and the output that the global settings choose.
@@ -68,51 +68,6 @@ pub(crate) fn is_silent() -> bool {
     run_output().is_silent
 }
 
-/// The computer's sound outputs, as they are now, those that share a name numbered in the system's order.
-pub fn connected_outputs() -> Vec<ConnectedOutput> {
-    let devices = connected_devices();
-    let own_names: Vec<String> = devices.iter().map(|device| device.name.clone()).collect();
-    let connected = devices.into_iter().enumerate().map(|(at, device)| ConnectedOutput {
-        id: device.id,
-        name: display_name(&own_names, at),
-        own_name: device.name,
-        outputs: device.channels,
-        is_default: device.is_default,
-    });
-    connected.collect()
-}
-
-/// The computer's sound output devices, as they are now; while the sound is silent those a test connected, so that no
-/// test's screen depends on the computer.
-fn connected_devices() -> Vec<OutputDevice> {
-    if is_silent() {
-        #[cfg(feature = "testing")]
-        return TEST_OUTPUTS.lock().map(|outputs| outputs.clone()).unwrap_or_default();
-        #[cfg(not(feature = "testing"))]
-        return Vec::new();
-    }
-    output_devices()
-}
-
-/// The sound outputs a test connected, which are listed in place of the computer's.
-#[cfg(feature = "testing")]
-static TEST_OUTPUTS: Mutex<Vec<OutputDevice>> = Mutex::new(Vec::new());
-
-/// Connect these sound outputs alone for the rest of a test's run, each by its name and how many outputs it has, the
-/// first the computer's default: what is played through them is heard by no one.
-#[cfg(feature = "testing")]
-pub fn connect_test_outputs(outputs: &[(&str, usize)]) {
-    let connected = outputs.iter().enumerate().map(|(place, (name, outputs))| OutputDevice {
-        id: place.to_string(),
-        name: name.to_string(),
-        channels: *outputs,
-        is_default: place == 0,
-    });
-    if let Ok(mut test_outputs) = TEST_OUTPUTS.lock() {
-        *test_outputs = connected.collect();
-    }
-}
-
 /// Where a sender opened on an output sends its sound: nowhere in a silent run.
 pub(crate) fn to_sound_output(played: PlayedOutput) -> SoundOutput {
     match is_silent() {
@@ -139,7 +94,7 @@ pub(crate) fn find_sound_output() -> Result<FoundOutput, PlaybackError> {
 /// outputs no one chose.
 fn find_output(
     chosen: &ChosenOutput,
-    connected: &[ConnectedOutput],
+    connected: &[ConnectedSoundDevice],
 ) -> Result<FoundOutput, PlaybackError> {
     match (chosen.device_among(connected), &chosen.device) {
         (Some(device), _) if !device.has_pair(chosen.pair) => {
@@ -169,6 +124,7 @@ fn find_output(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::realtime::sound_devices::connect_test_outputs;
 
     const SPEAKERS: (&str, usize) = ("Speakers", 2);
     const HEADPHONES: (&str, usize) = ("Headphones", 2);

@@ -12,7 +12,7 @@ use llamatron_core::editing::listing::NamedObject;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_strings::text::fill;
-use llamatron_strings::{marks, named, synths};
+use llamatron_strings::{marks, named, shown, synths};
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec::{self, AMP, EFFECTS, LFOS, OSCILLATORS};
 pub use llamatron_synthesis::constants::tabs as part_tabs;
@@ -38,13 +38,15 @@ use crate::addresses::sound_addresses::{
     kit_of, plays_a_kit, SoundItemRef, SoundOwner, SoundRef, VoicePartRef, VoicePlace,
 };
 use crate::addresses::{InstrumentRef, PresetRef};
-use crate::commands::bars::{Bar, PLUGIN_BUTTONS};
+use crate::commands::bars::{Bar, MIDI_DEVICE_BUTTONS, PLUGIN_BUTTONS};
 use crate::constants::tabs::{ENGINE, PLUGIN, VOICE};
 use crate::fields::shown_rows::shown_row;
 use crate::objects::choices::sound_engine::SoundEngine;
 use crate::objects::instrument::preset_choice::{PRESET, TYPE};
 use crate::objects::instrument::sound::Sound;
-use crate::objects::instrument::{Instrument, GM_SOUND, PLUGIN as PLUGIN_SETTING, SOUND_ENGINE};
+use crate::objects::instrument::{
+    Instrument, DEVICE, GM_SOUND, PLUGIN as PLUGIN_SETTING, SOUND_ENGINE,
+};
 use crate::objects::setlist::shown::named_in;
 use crate::pages::matrix_table::{connected_routes, matrix_table};
 use crate::pages::page_tab::{PageBlock, PageColumn, PageRow, PageTab, TabTile, TilePlace};
@@ -69,16 +71,22 @@ const SAMPLED_SOURCE: OutsideSource =
 const PLUGIN_SOURCE: OutsideSource =
     OutsideSource { tab: PLUGIN, named_by: PLUGIN_SETTING.id(), buttons: Some(&PLUGIN_BUTTONS) };
 
-/// An instrument's tabs by its key, its Engine, and a built-in synth's Type and Preset, above them all: each part of a
-/// built-in synth's sound, a kit's drums in place of its oscillators and envelopes; the voice and the effects of one that
-/// plays sampled sounds; and what any other engine adds, on one tab with no tile. None where the set has no such
-/// instrument.
+/// A hardware synth heard through an audio input, named by its MIDI device.
+const MIDI_DEVICE_SOURCE: OutsideSource =
+    OutsideSource { tab: ENGINE, named_by: DEVICE.id(), buttons: None };
+
+/// An instrument's tabs by its key, with its Engine above them all, then a built-in synth's Type and Preset, or the MIDI
+/// device with New and Edit: each part of a built-in synth's sound, a kit's drums in place of its oscillators and
+/// envelopes; the voice and the effects of one that
+/// plays sampled sounds, a plugin or a MIDI device with an audio input; and what any other engine adds, on one tab with
+/// no tile. None where the set has no such instrument.
 pub(crate) fn instrument_tabs(scope: ReadScope<'_>, instrument: &str) -> Option<Vec<PageTab>> {
     let sound_ref = SoundRef::of(scope, instrument)?;
     let owner = sound_ref.owner();
     let sound = owner.sound_in(scope)?;
     let shown = SoundTabs { scope, owner, sound, sound_ref: Some(sound_ref) };
-    let engine = scope.setlist().instrument(instrument)?.get(&SOUND_ENGINE);
+    let own = scope.setlist().instrument(instrument)?;
+    let engine = own.get(&SOUND_ENGINE);
     let rows: SharedRows = InstrumentRef { name: instrument.to_string() }.shared();
     let mut above_tabs = PageRow::settings(&rows, &[SOUND_ENGINE.id()]);
     let tabs = match engine {
@@ -89,9 +97,15 @@ pub(crate) fn instrument_tabs(scope: ReadScope<'_>, instrument: &str) -> Option<
         }
         SoundEngine::Fluidsynth => shown.sampled_tabs(&rows, &SAMPLED_SOURCE),
         SoundEngine::Plugin => shown.sampled_tabs(&rows, &PLUGIN_SOURCE),
-        SoundEngine::Off | SoundEngine::Midi | SoundEngine::OtherTrack => {
-            vec![engine_tab(&rows, engine)]
+        SoundEngine::Midi => {
+            above_tabs.extend(PageRow::settings(&rows, &[DEVICE.id()]));
+            above_tabs.extend(PageRow::buttons(&rows, &MIDI_DEVICE_BUTTONS));
+            match own.plays_into_a_submixer(scope.global().midi_devices()) {
+                true => shown.sampled_tabs(&rows, &MIDI_DEVICE_SOURCE),
+                false => vec![engine_tab(&rows, engine)],
+            }
         }
+        SoundEngine::Off | SoundEngine::OtherTrack => vec![engine_tab(&rows, engine)],
     };
     let under = |tab: PageTab| PageTab { above_tabs: above_tabs.clone(), ..tab };
     Some(tabs.into_iter().map(under).collect())
@@ -323,9 +337,10 @@ impl SoundTabs<'_> {
         let is_plugin_effect = item.list == EFFECTS
             && self.sound.synth().list_item::<EffectBlock>(item.number).get(&EFFECT)
                 == spec::PLUGIN_EFFECT;
-        let commands = is_plugin_effect.then(|| PLUGIN_BUTTONS.commands()).into_iter().flatten();
-        let button = |command| PageRow::Button { rows: item.rows.clone(), command };
-        commands.map(button).collect()
+        match is_plugin_effect {
+            true => PageRow::buttons(&item.rows, &PLUGIN_BUTTONS),
+            false => Vec::new(),
+        }
     }
 
     /// The Output tab: the submixer the instrument plays into, where it is between left and right, and its sound's
@@ -524,18 +539,10 @@ fn instrument_tab(rows: &SharedRows, name: TabName) -> PageTab {
 /// counted.
 fn plays_text(scope: ReadScope<'_>, submixer: usize) -> String {
     let song = scope.song();
-    let ids = song.tracks_in_submixer(submixer as i64);
+    let ids = song.tracks_in_submixer(submixer as i64, scope.global().midi_devices());
     let tracks: Vec<String> = ids.into_iter().map(|track| song.track_name(track)).collect();
-    let named_tracks = tracks[..tracks.len().min(PLAYS_NAMED)].join(synths::MSG_PLAYS_SEPARATOR);
-    match tracks.len() {
-        0 => marks::MSG_NONE_SHOWN.to_string(),
-        count if count <= PLAYS_NAMED => named_tracks,
-        count => named(
-            synths::MSG_PLAYS_MORE,
-            &[
-                (fill::NAMES, named_tracks.as_str().into()),
-                (fill::COUNT, (count - PLAYS_NAMED).into()),
-            ],
-        ),
+    match tracks.is_empty() {
+        true => marks::MSG_NONE_SHOWN.to_string(),
+        false => shown::first_names(&tracks, PLAYS_NAMED),
     }
 }

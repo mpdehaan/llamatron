@@ -239,12 +239,13 @@ impl UiDetailsDescription {
         }
     }
 
-    /// Every field of the chosen tab's columns and of the tiles that show their settings, to be marked.
+    /// Every field above the tabs, of the chosen tab's columns and of the tiles that show their settings, to be marked.
     fn fields_mut(&mut self) -> impl Iterator<Item = &mut UiFieldDescription> {
         let columns = self.groups.iter_mut().flat_map(|group| &mut group.columns);
         let settings = self.tabs.labels.iter_mut().filter_map(|tab| tab.settings.as_mut());
         let tiles = settings.flat_map(|shown| &mut shown.columns);
-        columns.chain(tiles).flat_map(|column| &mut column.fields)
+        let every_column = self.above_tabs.iter_mut().chain(columns).chain(tiles);
+        every_column.flat_map(|column| &mut column.fields)
     }
 
     /// Every button at the foot of a tab's settings, the chosen tab's and those the tiles show.

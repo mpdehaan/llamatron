@@ -31,7 +31,7 @@ use crate::commands::action::TargetKind::{
     ArrangeHeader, Arranged, ArrangedClips, ArrangedTrack, Exports, GroupHeading, ListRow,
     NewScene, NewTrack, PartUnderCursor, Pending, SetFile, ShownInstrument, Song,
 };
-use crate::commands::action::{CommandAction, EditRequest};
+use crate::commands::action::{CommandAction, DialogAnswer, EditRequest};
 use crate::commands::availability::AvailabilityRule::{
     Decided, EnabledWhen, NotYet, OfferedWhen, ShownWhen,
 };
@@ -103,6 +103,8 @@ pub enum Command {
     SongSettings,
     KeyswitchMap,
     OpenPlugin,
+    NewDevice,
+    EditDevice,
     ResetPart,
     SwitchTab,
     Scroll,
@@ -137,6 +139,8 @@ pub enum Command {
     SaveAs,
     NewSet,
     Yes,
+    DeleteEdited,
+    MeasureLatency,
     No,
     Add,
     AddGroup,
@@ -265,7 +269,7 @@ const fn on_values(text: &'static str, takes: Fact) -> CommandDefinition {
 
 /// The one table of every command's definition, in the order a key is matched: by scope, and within one where two
 /// commands share a key, the one listed first (Toggle and Play both Space: on a switch, Toggle).
-static DEFINITIONS: [(Command, CommandDefinition); 105] = [
+static DEFINITIONS: [(Command, CommandDefinition); 109] = [
     (
         Command::About,
         everywhere(MSG_ABOUT_TITLE, None, &OpenModal(Help(ABOUT))).in_dialog_when(Fact::HelpOpen),
@@ -328,6 +332,18 @@ static DEFINITIONS: [(Command, CommandDefinition); 105] = [
         everywhere(MSG_YES_BUTTON, None, &Answer(Yes))
             .when(ShownWhen(Fact::DialogAsks))
             .in_dialog_when(Fact::DialogAsks),
+    ),
+    (
+        Command::DeleteEdited,
+        everywhere(ActionTitle::DELETE, None, &Answer(DialogAnswer::Delete))
+            .when(ShownWhen(Fact::DialogDeletes))
+            .in_dialog_when(Fact::DialogDeletes),
+    ),
+    (
+        Command::MeasureLatency,
+        everywhere(ActionTitle::MEASURE, None, &Answer(DialogAnswer::Measure))
+            .when(ShownWhen(Fact::DialogMeasures))
+            .in_dialog_when(Fact::DialogMeasures),
     ),
     (
         Command::No,
@@ -621,6 +637,26 @@ static DEFINITIONS: [(Command, CommandDefinition); 105] = [
             &Playback(OpenPlugin),
         )
         .when(EnabledWhen(Fact::PluginLoaded)),
+    ),
+    (
+        Command::NewDevice,
+        CommandDefinition::new(
+            ActionTitle::NEW_DEVICE,
+            None,
+            InstrumentPage,
+            &OpenModal(Modal::NewDevice),
+        )
+        .when(EnabledWhen(Fact::PlaysMidi)),
+    ),
+    (
+        Command::EditDevice,
+        CommandDefinition::new(
+            ActionTitle::EDIT_DEVICE,
+            None,
+            InstrumentPage,
+            &OpenModal(Modal::EditDevice),
+        )
+        .when(EnabledWhen(Fact::PlaysMidiDevice)),
     ),
     (
         Command::ResetPart,

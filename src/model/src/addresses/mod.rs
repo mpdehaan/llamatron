@@ -313,7 +313,9 @@ impl AddressedObject for InstrumentRef {
     ) -> Option<(Cow<'a, Instrument>, InstrumentContext<'a>)> {
         let setlist = scope.setlist();
         let instrument = setlist.instrument(&self.name)?;
-        Some((Cow::Borrowed(instrument), setlist.instrument_context(&self.name)?))
+        let (song, track) = setlist.instrument_track(&self.name)?;
+        let devices = scope.global().midi_devices();
+        Some((Cow::Borrowed(instrument), InstrumentContext { song, track, devices }))
     }
 
     /// The instrument changes through its song's checks.
@@ -338,8 +340,8 @@ impl AddressedObject for PresetRef {
     fn object<'a>(&'a self, scope: ReadScope<'a>) -> Option<(Cow<'a, PresetChoice>, SoundContext)> {
         let setlist = scope.setlist();
         let instrument = setlist.instrument(&self.instrument).filter(|each| each.is_built_in())?;
-        let around = setlist.instrument_context(&self.instrument)?;
-        let track_takes = around.song.track_type(around.track).takes();
+        let (song, track) = setlist.instrument_track(&self.instrument)?;
+        let track_takes = song.track_type(track).takes();
         let choice = PresetChoice::from_sound(&Sound::of(instrument));
         Some((Cow::Owned(choice), SoundContext { track_takes }))
     }

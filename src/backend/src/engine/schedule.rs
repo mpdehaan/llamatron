@@ -9,8 +9,10 @@ use llamatron_synthesis::dsp::PlaySeed;
 
 use super::metering::OutputTap;
 use super::plugin_slot::PluginSlot;
+use super::recording::RecordingTap;
 use super::{AudioEngine, EngineEvent, MidiEvent, MidiTarget, Trash};
 use crate::fluid::Fluid;
+use crate::input::slot::{HeardTime, InputSlot};
 use crate::instrument::patch::Patch;
 use crate::mixers::Mixers;
 
@@ -72,6 +74,28 @@ impl AudioEngine {
             self.throw_away(Trash::Plugin(old));
         }
         self.forget_midi(MidiTarget::Plugin(slot), i64::MIN);
+    }
+
+    /// Put a sound input in a slot, or empty the slot; what was there before thrown away.
+    pub(crate) fn set_input(&mut self, slot: usize, input: Option<Box<InputSlot>>) {
+        let Some(place) = self.inputs.get_mut(slot) else {
+            return;
+        };
+        if let Some(old) = std::mem::replace(place, input) {
+            self.throw_away(Trash::Input(old));
+        }
+    }
+
+    /// Take the moment a sample is heard at, which the sound inputs are read by.
+    pub(crate) fn set_heard_time(&mut self, heard: HeardTime) {
+        self.heard = heard;
+    }
+
+    /// Record what a tap is on from now on, or nothing; the recording before it ended.
+    pub(crate) fn set_recording(&mut self, tap: Option<Box<RecordingTap>>) {
+        if let Some(old) = std::mem::replace(&mut self.recording, tap) {
+            self.throw_away(Trash::Recording(old));
+        }
     }
 
     /// Schedule a MIDI message for FluidSynth or a plugin at an exact sample.

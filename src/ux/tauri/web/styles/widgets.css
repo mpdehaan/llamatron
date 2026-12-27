@@ -224,6 +224,10 @@
   max-width: calc(270px * var(--glass-scale));
 }
 
+.above-tabs > .column:not(.box) {
+  flex: none;
+}
+
 .above-tabs > .page-buttons {
   flex: none;
   margin: 0 0 0 auto;
@@ -1597,6 +1601,11 @@
   justify-self: start;
   align-self: stretch;
   max-width: calc(100% - var(--glass-cell));
+}
+
+/* A button in the second place takes the room after the first, whatever its title's width. */
+.pair > .button-bar {
+  grid-column: 2 / -1;
 }
 
 .pair .cell-text {

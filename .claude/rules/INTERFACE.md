@@ -70,6 +70,7 @@ The conventions every page, dialog and message follows. What one page does is in
 - A dialog of the first four kinds MUST ask one thing, titled as its question, its answers buttons, ENTER answering and ESC refusing, and change nothing until answered.
 - The Onscreen Keyboard MUST be titled "Onscreen Keyboard", ask nothing, play notes on the page's track while it is open, and close by ESC or its ✕.
 - A progress dialog shows how far an export has got, with Cancel.
+- A settings dialog edits one named thing saved outside the set, its settings grouped under headings, with Save and Cancel.
 - No dialog opens over another.
 - The window MUST save or export only when asked, ask before saving and before quitting with unsaved changes, and never change a file by opening it.
 

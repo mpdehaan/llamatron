@@ -78,5 +78,6 @@ fn each_fluidsynth_channel_plays_into_the_submixer_its_tracks_instrument_chose()
     let (third, first) = (3, FIRST_SUBMIXER);
     assert_eq!(submixers[channel_of(CHOSEN)], third);
     assert_eq!(submixers[channel_of(LEFT_ALONE)], first);
-    assert_eq!(song.tracks_in_submixer(third), [track_id(song, CHOSEN)], "Plays lists it");
+    let listed = song.tracks_in_submixer(third, document.global().midi_devices());
+    assert_eq!(listed, [track_id(song, CHOSEN)], "Plays lists it");
 }

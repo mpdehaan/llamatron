@@ -99,9 +99,8 @@ fn a_file_written_over_stays_whole_until_the_new_one_takes_its_place() {
     let settings = saved_path(GLOBAL_SETTINGS);
     // An earlier run of the test may have left it.
     let _ = std::fs::remove_file(&settings);
-    let global = GlobalFile::open(&settings).expect("the global settings open");
     let mut window = short_song_reader().into_window();
-    window.session.document.use_global_file(global);
+    window.session.document.use_global_file(GlobalFile::open(&settings));
     let mut reader = UiDescriptionReader::of(window);
     reader.send(choose(Command::SetSettings));
     assert!(reader.click(MSG_CHANNEL_LABEL, UiClickCount::Single), "the page shows Channel");

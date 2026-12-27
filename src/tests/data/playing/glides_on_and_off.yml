@@ -18,8 +18,8 @@ songs:
     scale: C Major
 
     tracks:
-      - { id: 1, name: lead, instrument: { sound_engine: midi, device: a synthesizer, channel: 1, glides: true } }
-      - { id: 2, name: bass, instrument: { sound_engine: midi, device: a synthesizer, channel: 2 } }
+      - { id: 1, name: lead, instrument: { sound_engine: midi, device: Lead synth, glides: true } }
+      - { id: 2, name: bass, instrument: { sound_engine: midi, device: Bass synth } }
 
     scenes:
       - { id: 1, name: first }

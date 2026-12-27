@@ -54,8 +54,6 @@ const PAIR: usize = 2;
 /// The slowest strum's milliseconds from one string to the next, and a step shorter than the strum of a triad.
 const SLOWEST_STRUM: i64 = 60;
 const SHORT_STEP: (i128, i128) = (1, 32);
-/// The channel the song's MIDI instruments play on.
-const CHANNEL: i64 = 1;
 
 /// A note as it sounds: its pitch, when it starts and when it is ended.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
@@ -71,7 +69,7 @@ fn length(parts: (i128, i128)) -> Rational {
 
 /// A song playing a pattern once on the lead, on a MIDI instrument.
 fn song_playing(pattern: Pattern) -> Setlist {
-    let instrument = Instrument::through_port(test_names::LEAD, CHANNEL).expect("an instrument");
+    let instrument = Instrument::through_midi_device(test_names::LEAD);
     song_of_pattern(pattern, TrackType::Normal, instrument)
 }
 
@@ -240,7 +238,7 @@ fn of_two_notes_of_a_pitch_starting_together_the_longer_sounds() {
         .expect("the keys' pattern");
     let song = set.song_mut(spec::SONG).expect("the song");
     let lead = track_id(song, test_names::LEAD);
-    let instrument = Instrument::through_port(test_names::KEYS, CHANNEL).expect("an instrument");
+    let instrument = Instrument::through_midi_device(test_names::KEYS);
     let keys = NewTrack { name: test_names::KEYS, place: None, kind: TrackType::Normal };
     song.add_track(&keys, instrument);
     let keys = track_id(song, test_names::KEYS);

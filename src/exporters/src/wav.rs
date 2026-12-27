@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The WAV export: the current song played offline by playback, written as one 16-bit stereo file and normalized, its
-//! loudest sample 3 dB below full scale, as the demos' WAV files are; one at a time in a
+//! The WAV export: the current song played offline by playback, or recorded by it as it is heard, written as one 16-bit
+//! stereo file and normalized, its loudest sample 3 dB below full scale, as the demos' WAV files are; one at a time in a
 //! process.
 
 use std::path::Path;
@@ -10,6 +10,8 @@ use std::sync::{Mutex, TryLockError};
 
 use llamatron_playback::export_progress::ExportProgress;
 use llamatron_playback::offline::{render_song, SongToRender};
+use llamatron_playback::realtime::heard_inputs::has_heard_inputs;
+use llamatron_playback::song_recording::record_song;
 use llamatron_strings::errors::ERR_WAV_EXPORT_RUNNING;
 use llamatron_strings::messages::MSG_EXPORT_CANCELLED;
 use llamatron_synthesis::dsp::whole_sample;
@@ -27,8 +29,9 @@ const PARTIAL_EXTENSION: &str = "wav.part";
 /// (1618), so a second export is refused while one runs (1620 A).
 static RUNNING_EXPORT: Mutex<()> = Mutex::new(());
 
-/// Write a song's WAV file at a path: its FluidSynth tracks and its built-in tracks, mixed and normalized, how far it
-/// has got said as it goes; refused while another WAV export runs, and, with no file written, once it is cancelled.
+/// Write a song's WAV file at a path: its tracks mixed and normalized, recorded in real time where a synth is heard
+/// through an audio input, how far it has got said as it goes; refused while another WAV export runs, and, with no file
+/// written, once it is cancelled.
 pub fn export(
     song: &SongToRender<'_>,
     path: &Path,
@@ -42,7 +45,10 @@ pub fn export(
             return Err(ExportError::new(ERR_WAV_EXPORT_RUNNING.to_string()))
         }
     };
-    let sound = render_song(song, progress)?;
+    let sound = match has_heard_inputs(song.document) {
+        true => record_song(song, progress)?,
+        false => render_song(song, progress)?,
+    };
     let partial = path.with_extension(PARTIAL_EXTENSION);
     let bytes = wav_bytes(sound.rate, &sound.samples);
     std::fs::write(&partial, bytes).map_err(|error| ExportError::of_file(&partial, &error))?;

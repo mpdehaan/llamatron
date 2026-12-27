@@ -20,7 +20,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::mersenne_twister::MersenneTwister;
-use llamatron_model::addresses::scope::{EditScope, ReadScope};
+use llamatron_model::addresses::scope::{EditScope, ReadScope, RenamedDevice};
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::layout::as_file_layout;
 use llamatron_model::file::migrations::Conversion;
@@ -64,11 +64,13 @@ fn next_revision() -> u64 {
     NEXT.fetch_add(1, Ordering::Relaxed)
 }
 
-/// A copy of the set, of the global settings beside it and of the song it stands on, which a change is made on.
+/// A copy of the set, of the global settings beside it and of its current song, which a change is made on, and the MIDI
+/// device that the change renamed, where it renamed one.
 struct SetCopy {
     setlist: Setlist,
     global: GlobalSettings,
     song: String,
+    renamed_device: Option<RenamedDevice>,
 }
 
 /// A change made on a copy of a set, drawing from a random source: what the change answers, and the copy changed, its
@@ -80,6 +82,7 @@ fn change_copy<T, E>(
 ) -> Result<(T, SetCopy), E> {
     let mut scope = EditScope::new(&mut copy.setlist, &mut copy.global, copy.song);
     let answered = change(&mut scope, random)?;
+    copy.renamed_device = scope.renamed_device().cloned();
     copy.song = scope.song;
     Ok((answered, copy))
 }
@@ -279,12 +282,16 @@ impl Document {
     /// Changes the set on the current song, the change drawing from the random source edits draw from, the current song
     /// following its own rename or deletion; made whole on a copy of the set or not at all, so that a refusal partway
     /// through changes nothing and is given back, and a change that leaves the set and its current song as they were
-    /// leaves its unsaved changes as they were (3090 A). What the change answers is given back.
+    /// leaves its unsaved changes as they were (3090 A). A MIDI device renamed has its new name in every undo step too,
+    /// since the devices have no undo. What the change answers is given back.
     pub fn change_whole_set<T, E>(
         &mut self,
         change: impl FnOnce(&mut EditScope<'_>, &mut MersenneTwister) -> Result<T, E>,
     ) -> Result<T, E> {
         let (answered, changed) = change_copy(self.copy(), change, &mut self.random)?;
+        if let Some(renamed) = &changed.renamed_device {
+            self.history.copies_mut().for_each(|step| renamed.rename_in(&mut step.set));
+        }
         if changed.setlist != self.setlist || changed.song != self.current {
             self.setlist = changed.setlist;
             self.current = changed.song;
@@ -304,16 +311,26 @@ impl Document {
             setlist: self.setlist.clone(),
             global: self.global.settings().clone(),
             song: self.current.clone(),
+            renamed_device: None,
         }
     }
 
     /// The set as it is now in a document of its own, under the same file name, current song and global settings, for
     /// what reads it while this one is edited; its undo history starts empty.
     pub fn to_copy(&self) -> Document {
-        let mut copy = Document::new(self.setlist.clone(), self.path.clone());
-        copy.select_song(&self.current);
-        copy.copy_global_file_from(self);
-        copy
+        self.copy_place_to(Document::new(self.setlist.clone(), self.path.clone()))
+    }
+
+    /// Another set in a document of its own, with no file, on this one's current song and under its global settings.
+    pub fn copy_with_set(&self, setlist: Setlist) -> Document {
+        self.copy_place_to(Document::new(setlist, None))
+    }
+
+    /// Another document, on this one's current song and under its global settings.
+    fn copy_place_to(&self, mut other: Document) -> Document {
+        other.select_song(&self.current);
+        other.copy_global_file_from(self);
+        other
     }
 
     /// The global settings every set is edited under.

@@ -10,9 +10,10 @@ use std::ops::Range;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::commands::action::DialogAnswer;
+use llamatron_model::commands::command::Command;
 use llamatron_model::commands::dialog::{ChoiceTab, Dialog};
 use llamatron_model::commands::operation::{Request, Target};
-use llamatron_model::commands::pending_object::ANSWER_PENDING;
+use llamatron_model::commands::pending_object::{ANSWER_PENDING, DELETE_PENDING};
 use llamatron_model::constants::tabs::{ABOUT, HELP_KEYS};
 use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::objects::pattern::step_rows::WRITE_STEP;
@@ -46,17 +47,40 @@ pub enum OpenDialog {
     Progress(ProgressDialog),
 }
 
-/// An answer button of a dialog: YES (or OK) and NO (or Cancel).
+/// A button of a dialog: YES (or OK), Delete, which deletes what the dialog edits, Measure, which measures its latency and
+/// leaves the dialog open, and NO (or Cancel).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AnswerButton {
     Yes,
+    Delete,
+    Measure,
     No,
+}
+
+impl AnswerButton {
+    const ALL: [AnswerButton; 4] =
+        [AnswerButton::Yes, AnswerButton::Delete, AnswerButton::Measure, AnswerButton::No];
+
+    /// The command it runs.
+    pub fn command(self) -> Command {
+        match self {
+            AnswerButton::Yes => Command::Yes,
+            AnswerButton::Delete => Command::DeleteEdited,
+            AnswerButton::Measure => Command::MeasureLatency,
+            AnswerButton::No => Command::No,
+        }
+    }
+
+    /// The answer button of a command; none for a command that answers no dialog.
+    pub(crate) fn from_command(command: Command) -> Option<AnswerButton> {
+        AnswerButton::ALL.into_iter().find(|button| button.command() == command)
+    }
 }
 
 /// A place of the dialog shown under the pointer, as the view found it: a tab of its row of tabs, a row of a picker, a
 /// row of a list of the Chord dialog or of its fly-out, a slot of the Keyswitch dialog, a slot's cell of the Keyswitch
 /// Map clicked once or twice, a key of its note picker by its pitch class, a settings dialog's field by its setting
-/// clicked once or twice, or elsewhere on a drawn dialog's drawing.
+/// clicked once or twice, or the button beside one, or elsewhere on a drawn dialog's drawing.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum DialogSpot {
     Tab(usize),
@@ -69,6 +93,7 @@ pub enum DialogSpot {
     NoteKey(i64),
     Field(SettingId),
     OpenField(SettingId),
+    FieldButton(AnswerButton),
     Drawing,
 }
 
@@ -241,13 +266,8 @@ impl SetSession {
         let Some(spot) = spot else {
             return self.leave_dialog();
         };
-        if let (
-            Some(OpenDialog::Settings(dialog)),
-            DialogSpot::Field(setting) | DialogSpot::OpenField(setting),
-        ) = (self.dialog.as_mut(), spot)
-        {
-            let is_opening = matches!(spot, DialogSpot::OpenField(_));
-            let pressed = dialog.click_field(setting, is_opening, self.document.scope())?;
+        if let Some(OpenDialog::Settings(dialog)) = self.dialog.as_mut() {
+            let pressed = dialog.click(spot, self.document.scope())?;
             return self.follow_dialog_press(&pressed);
         }
         match (self.dialog.as_mut(), spot) {
@@ -282,11 +302,13 @@ impl SetSession {
         None
     }
 
-    /// An answer given the dialog shown by its button or its key: YES or NO, or a picker's row under its cursor chosen;
-    /// a sound's trial on the picker stopped.
+    /// An answer given the dialog shown by its button or its key: YES, Delete or NO, or a picker's row under its cursor
+    /// chosen; a sound's trial on the picker stopped.
     pub fn answer_dialog(&mut self, answer: DialogAnswer) -> Option<Reply> {
         let reply = match answer {
             DialogAnswer::Yes => self.answer_with(AnswerButton::Yes),
+            DialogAnswer::Delete => self.answer_with(AnswerButton::Delete),
+            DialogAnswer::Measure => self.answer_with(AnswerButton::Measure),
             DialogAnswer::No => self.answer_with(AnswerButton::No),
             DialogAnswer::Choose if self.dialog.is_none() => self.press_on_prompt(Key::Enter),
             DialogAnswer::Choose => None,
@@ -296,17 +318,11 @@ impl SetSession {
 
     /// The dialog shown answered with a button, which closes it: the Chord dialog keeps its chord or puts it back; YES
     /// on the Keyswitch dialog writes its slots to its step, OK on the Keyswitch Map its slots to its instrument, a
-    /// settings dialog's first button changes the set as its object says; on the prompt's question or box YES is the
+    /// settings dialog's own as `answer_settings` says; on the prompt's question or box YES is the
     /// reply and NO refuses it; a picker takes no such answer.
     pub(crate) fn answer_with(&mut self, button: AnswerButton) -> Option<Reply> {
         match self.dialog.take() {
-            Some(OpenDialog::Settings(dialog)) if button == AnswerButton::Yes => {
-                let request = Request::new(Target::Pending(dialog.object().clone()));
-                let answered = Some(OpenDialog::Settings(dialog));
-                let outcome = self.run_answering(&ANSWER_PENDING, request, answered)?;
-                return Some(Reply::Applied(Box::new(outcome)));
-            }
-            Some(OpenDialog::Settings(_)) => {}
+            Some(OpenDialog::Settings(dialog)) => return self.answer_settings(dialog, button),
             Some(OpenDialog::Chord(chord)) => chord.answer(self, button),
             Some(OpenDialog::Keyswitch(picker)) => {
                 if let Some(write) = picker.answer(button) {
@@ -324,6 +340,33 @@ impl SetSession {
             None => self.close_prompt(),
         }
         None
+    }
+
+    /// A settings dialog answered with a button: its first changes the set as its object says, Delete deletes what the
+    /// object edits, Measure measures its latency with the dialog open, and the last changes nothing. An answer that is
+    /// refused on the status line leaves the dialog open, as it was filled in.
+    fn answer_settings(
+        &mut self,
+        dialog: Box<SettingsDialog>,
+        button: AnswerButton,
+    ) -> Option<Reply> {
+        let operation = match button {
+            AnswerButton::Yes => &ANSWER_PENDING,
+            AnswerButton::Delete => &DELETE_PENDING,
+            AnswerButton::Measure => {
+                self.dialog = Some(OpenDialog::Settings(dialog));
+                self.measure_shown_device();
+                return None;
+            }
+            AnswerButton::No => return None,
+        };
+        let request = Request::new(Target::Pending(dialog.object().clone()));
+        let answered = Some(OpenDialog::Settings(dialog));
+        let outcome = self.run_answering(operation, request, answered.clone());
+        if outcome.is_none() && self.dialog.is_none() && self.prompt.is_none() {
+            self.dialog = answered;
+        }
+        Some(Reply::Applied(Box::new(outcome?)))
     }
 
     /// Something done to the Chord dialog open with the session it writes its chord to; none where it is not open.

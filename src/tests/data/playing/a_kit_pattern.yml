@@ -16,7 +16,7 @@ songs:
     tempo: 120
 
     tracks:
-      - { id: 1, name: kit, track_type: kit, accent: 10, instrument: { sound_engine: midi, device: a port } }
+      - { id: 1, name: kit, track_type: kit, accent: 10, instrument: { sound_engine: midi, device: Drum machine } }
 
     scenes:
       - { id: 1, name: one }

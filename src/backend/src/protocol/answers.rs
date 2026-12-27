@@ -16,11 +16,22 @@ pub enum BackendAnswer {
     },
     Failed(BackendError),
     Load(LoadReport),
+    /// What is wrong with a sound input it was asked to play, told once.
+    Input(InputProblem),
     /// The spectrum and the newest note of the output asked to be metered, each time they change.
     Output(Box<OutputReading>),
     Closed(ClosingReport),
     SoundFontReady,
     Rendered(RenderReport),
+}
+
+/// What is wrong with a sound input: it could not be opened, and why; its device, by its name, has gone since; or it brings
+/// complete silence, as one that the system does not allow the program does, in the words a person is told.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum InputProblem {
+    NotOpened(String),
+    Lost(String),
+    Silent(String),
 }
 
 /// Why the backend could not do what it was asked: what failed and what it said.
@@ -44,8 +55,8 @@ pub enum BackendErrorKind {
 }
 
 /// The audio callback's load over the last half second: the share of the time it was busy, its longest chunk against
-/// its budget, the voices sounding, the sound card's dropouts, the notes that came late, how often the safety guard has
-/// muted the output since the stream started, and whether the output has gone.
+/// its budget, the voices sounding, the dropouts of the sound card and of the sound inputs, the notes that came late,
+/// how often the safety guard has muted the output since the stream started, and whether the output has gone.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct LoadReport {
     pub load: f64,

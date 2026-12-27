@@ -210,14 +210,14 @@ flowchart TD
 | strings | `src/strings/` | Every message llamatron shows or raises, in `src/strings/src/text/`, a module for each way a message is used; `template`, which fills a message's blanks by name; and `utils`, the few lookups no other crate owns. | `characters`, `shown`, `spoken`, `template`, `text`, `utils` |
 | core | `src/core/` | What several layers of llamatron must share and no layer below them can hold, kept small: the data of a set's file, which the model reads and writes and each part of a sound reads and writes itself from, and how an object describes what can be edited of it, which the model's objects give and the window draws. | `data`, `editing`, `units` |
 | synthesis | `src/synthesis/` | Every built-in synth and effect part in one subtree a part: its description, its object declaring its settings, each with its kind on the instrument page, its default, its label and its limits, its layout, its texts, and its sound. | `constants`, `drums`, `dsp`, `effects`, `instrument_spec`, `mixers`, `song_mixers`, `synth` |
-| backend | `src/backend/` | llamatron's backend: the built-in synths, FluidSynth, the MIDI sender, the MIDI input reader and the sound card, which llamatron runs on threads of its own. | `audio`, `constants`, `daemon`, `engine`, `fluid`, `instrument`, `key_message`, `midi_input`, `mixers`, `protocol`, `sender` |
+| backend | `src/backend/` | llamatron's backend: the built-in synths, FluidSynth, the MIDI sender, the MIDI input reader, the audio inputs and the sound card, which llamatron runs on threads of its own. | `audio`, `constants`, `daemon`, `engine`, `fluid`, `input`, `instrument`, `key_message`, `midi_input`, `mixers`, `protocol`, `sender` |
 | model | `src/model/` | llamatron's model: everything that exists and every operation on it, the set's objects, their settings and layouts, the pages, lists, bars, commands, prompts and addresses. | `addresses`, `commands`, `constants`, `fields`, `file`, `fundamentals`, `kinds`, `objects`, `pages`, `schema`, `values` |
 | drawing | `src/drawing/` | llamatron's drawings in character cells, for what no standard widget shows, such as a pattern's steps and a groove's cells: lines of styled cells, with the styles and helpers for fitting text they are drawn with, and the one description of a drawing every front end shows. | `chord_dialog`, `clip_picture`, `constants`, `drawn`, `geometry`, `keyboard`, `map`, `pattern`, `pattern_grid`, `roll_grid`, `row_grid`, `scale_keyboard`, `step_grid`, `step_row`, `style`, `text`, `theme`, `vertical_gauge`, `viewport` |
 | engine | `src/engine/` | llamatron's engine: realizes a song into timed notes, and answers what follows from a realized song (its timing, lengths, a scene's notes). | `clip`, `error`, `fades`, `generators`, `groove`, `order`, `pattern_plays`, `positions`, `realizer`, `registers`, `row_clock`, `shapes`, `song_events`, `sound`, `timing`, `units` |
 | importers | `src/importers/` | llamatron's importers: files in, a MIDI file made into a song of a set, with the patterns, scales and instruments it needs. | `constants`, `import`, `import_choices`, `import_dialog`, `reading`, `voices`, `writing` |
 | song-writing | `src/song_writing/` | The song wizard: one song made from a few choices and a subgenre's presets. | `band`, `band_choices`, `chart`, `choices`, `chorus_methods`, `chorus_tune`, `contrast`, `drums`, `energy`, `entries`, `form`, `genres`, `grid`, `harmony`, `last_chorus`, `loudness`, `own_chords`, `pre_chorus_tune`, `returns`, `riff`, `shares`, `solo`, `song_type`, `subgenre`, `touch`, `traits`, `verse_tune`, `writing` |
 | document | `src/document/` | llamatron's open set, the document: the set being edited, with its file, its current song, its undo history, what its random edits draw from and the global settings it is edited under, through which every change of the set passes. | `global_file`, `history`, `saving`, `testing`, `whole_pattern` |
-| playback | `src/playback/` | llamatron's playback: the open set turned into sound, read from the document and never changing it, in real time through the transport, the player and the pattern preview, or offline through the renderer of the WAV export. | `clock`, `constants`, `launches`, `offline`, `realtime`, `sound_spec`, `testing` |
+| playback | `src/playback/` | llamatron's playback: the open set turned into sound, read from the document and never changing it, in real time through the transport, the player and the pattern preview, offline through the renderer of the WAV export, or recorded as it plays, for a song with audio inputs. | `clock`, `constants`, `launches`, `offline`, `realtime`, `song_recording`, `sound_spec`, `testing` |
 | exporters | `src/exporters/` | llamatron's exporters: a rendered song written as MIDI files, a file per clip, the whole song, a file per track and a General MIDI file, as an Ableton Live set, and as a WAV file of the song played offline; each kind written into a folder. | `constants`, `live`, `midi`, `set_export`, `wav`, `writing`, `xml` |
 | session | `src/session/` | llamatron's session, shared by every front end: the open set with its playback, where the person is in it, and what a page shows worked out from the set. | `chord_dialog`, `clipboard`, `commands`, `constants`, `dialog_values`, `dragging`, `editing`, `file_chooser`, `history`, `input`, `keyboard`, `keyswitch_dialog`, `keyswitch_map`, `launch`, `navigation`, `open_dialog`, `own_editor`, `pattern_page`, `playing`, `program_start`, `prompts`, `set_session`, `settings_dialog`, `status` |
 | ux | `src/ux/` | The window's behavior and the descriptions of what it draws, with no display engine. | `actions`, `description`, `keys`, `lights`, `looks`, `subwindows`, `testing`, `window` |
@@ -381,7 +381,14 @@ and the session (`src/session/src/history.rs`) sends an undo to the history of
 what is shown. The document also holds the global settings,
 which every set is edited under, with their file, `~/.llamatron/settings.yml`
 (`src/document/src/global_file.rs`): a change to them is saved at once and is
-no undo step, and the session hands them on to each set it opens.
+no undo step, and the session hands them on to each set it opens. With them it
+has the computer's MIDI devices (`src/model/src/objects/midi_devices/`), saved
+in a file of their own, `~/.llamatron/devices.yml`: a set names a device by its
+name alone, so renaming one renames it in the open set and in every undo step.
+A file that cannot be read is left as it is, and the devices cannot then be
+changed. A device's settings are declared once, in
+`src/model/src/objects/midi_devices/settings.rs`, which its dialog is drawn
+from.
 
 ### Look
 
@@ -466,6 +473,7 @@ and sends it requests through a channel:
 | to the sender | `Forget`, `StopTag`, `StopAll` | Take back or stop a play's events, or everything |
 | to the sender | `Silence` | Stop every sound at once, as `Ctrl+T` does |
 | to the sender | `Sounds`, `Mixers` | Each built-in instrument's sound, and the song's mixers |
+| to the sender | `Record` | Whether to record the whole mix, or one audio input before its effects, and from when |
 | to the renderer | `Instrument` | An instrument's number and every setting of its sound |
 | to the renderer | `Notes` | Notes, each with a time, a kind, an instrument, a pitch and a velocity. The kinds are start, end, every note ending, a clip starting, and taking notes back. |
 | to the renderer | `Render` | Render what was sent, handing back the samples |
@@ -530,6 +538,33 @@ the last span is worked out past the chunk's end, and the delay is one span
 longer. The audio thread starts the note on the sample where its time falls.
 MIDI to other devices has the same delay, so both are heard together.
 
+### Audio Inputs
+
+A MIDI device with an audio input is mixed as a FluidSynth track is. Its sound
+arrives in a callback of its own (`src/backend/src/input/stream.rs`), at the
+interface's own sample rate, and crosses to the audio thread in a queue made
+before, each chunk with the moment it was captured. The input callback does
+not allocate memory or wait on a lock.
+
+For each span, the audio thread reads the sound captured a fixed time before the
+span is heard (`src/backend/src/input/slot.rs`), so a synth's delay never
+changes. An input on the interface that also plays is on the same clock, and is
+read frame by frame. An input on another interface is on a clock of its own,
+which is never quite the rate it names: a delay-locked loop measures the
+difference and steers the place read from, and the sound is resampled there
+(`src/backend/src/input/resampler.rs`). The same resampling plays a 44.1 kHz
+input into a 48 kHz output, and the other way round. Sound that is lost on the way
+is counted as a dropout.
+
+A note to such a device is sent early by the device's Latency, the whole time
+from the note to its sound in the mix, so the synth is heard with the built-in
+tracks. A note from a MIDI keyboard is sent at once.
+
+Measure (`src/playback/src/realtime/latency_measurement.rs`) plays five notes on
+the device alone, records its input before the effects, and takes the middle one
+of the delays it finds. The time that the input waits is part of each delay, so
+it is not added again.
+
 ### The Backend's Folders
 
 | Folder | What it contains |
@@ -538,6 +573,7 @@ MIDI to other devices has the same delay, so both are heard together.
 | `src/backend/src/daemon/` | The two ways of running, live and offline, and the drum hits rendered as notes arrive |
 | `src/backend/src/sender/` | The real-time sender, and on macOS its use of CoreMIDI |
 | `src/backend/src/audio/` | The sound card's stream and callback, and the clock |
+| `src/backend/src/input/` | The audio inputs' streams, and their sound lined up with the engine's clock |
 | `src/backend/src/engine/` | Notes and MIDI at exact samples, the mix, and the safety guard |
 | `src/backend/src/instrument/` | The patch that plays an instrument's parts together |
 | `src/backend/src/mixers/` | The submixers and the master |
@@ -621,6 +657,14 @@ the wait for a plugin to load. The WAV file is written beside its place and put
 in it only if the export was not cancelled first. The session shows the progress
 in a dialog, and its cancel runs the same silence as `Ctrl+T`; an export from a
 terminal goes through the same session.
+
+A song that plays a device with an audio input cannot be rendered. It is
+recorded instead (`src/playback/src/song_recording.rs`): the exporter's thread
+opens a sender of its own, the program's own being closed first, waits until the
+output has been quiet for a second, or ten seconds at most, and plays the song
+in real time while the mix is recorded. A dropout ends that recording and starts
+another, three at most, and the export then fails with no file. An audio input or
+an output that goes away also ends it with no file.
 
 ## Code Rules
 

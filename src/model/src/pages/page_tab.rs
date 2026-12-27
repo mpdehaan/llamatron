@@ -32,6 +32,11 @@ impl PageRow {
         let row = |setting: &SettingId| PageRow::Setting { rows: rows.clone(), setting: *setting };
         settings.iter().map(row).collect()
     }
+
+    /// The buttons of a bar as rows, each acting on the object of some rows.
+    pub fn buttons(rows: &SharedRows, bar: &Bar) -> Vec<PageRow> {
+        bar.commands().map(|command| PageRow::Button { rows: rows.clone(), command }).collect()
+    }
 }
 
 /// A field of a line of fields: its row, under the label the line gives it where it gives one, else the row's own.

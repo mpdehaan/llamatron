@@ -63,7 +63,7 @@ fn effect_of(reader: &UiDescriptionReader, number: usize) -> String {
 }
 
 /// The effect every slot shows, on its tile or in its Type, FX 1 first.
-fn every_effect(reader: &UiDescriptionReader) -> Vec<String> {
+pub(super) fn every_effect(reader: &UiDescriptionReader) -> Vec<String> {
     let on_tiles: Vec<String> =
         slot_tiles(reader).into_iter().map(|(_, tile)| tile.detail).collect();
     match on_tiles.is_empty() {

@@ -74,7 +74,7 @@ songs:
         - {source: lfo1, via: none, destination: pitch, amount: 20}
         - {source: lfo2, via: none, destination: cutoff, amount: 20}
   - {id: 7, name: sampled, instrument: {sound_engine: fluidsynth, gm_sound: 34}}
-  - {id: 8, name: midi, instrument: {sound_engine: midi, channel: 3}}
+  - {id: 8, name: midi, instrument: {sound_engine: midi}}
   - {id: 9, name: other track, instrument: {sound_engine: other_track, track: 1}}
   - {id: 10, name: nothing}
   scenes:

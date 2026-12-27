@@ -12,6 +12,7 @@ use llamatron_document::global_file::GlobalFile;
 use llamatron_document::{Document, LoadedDocument};
 use llamatron_playback::unplayable_tracks::unplayable_tracks;
 use llamatron_strings::errors::ERR_CANT_PLAY_TITLE;
+use llamatron_strings::traits::MSG_CLAUSE_JOIN;
 
 use crate::error::SessionError;
 use crate::set_session::SetSession;
@@ -26,9 +27,8 @@ pub(crate) fn terminal_folder() -> Option<PathBuf> {
 }
 
 impl SetSession {
-    /// Edit every set under the global settings of the person running the program, as their home folder's settings
-    /// file holds them; where that file cannot be read, under the settings' start, which are then never saved over it,
-    /// the reason told on the status line.
+    /// Edit every set under the global settings and with the MIDI devices of the person running the program, as the files
+    /// of their home folder save them.
     pub fn use_home_global_settings(&mut self) {
         match GlobalFile::at_home() {
             Ok(file) => self.use_global_file(file),
@@ -36,10 +36,15 @@ impl SetSession {
         }
     }
 
-    /// Edit every set under the global settings of a file from now on, and play through the sound output they choose.
+    /// Edit every set under the global settings and with the MIDI devices of a file from now on, and play through the
+    /// sound output they choose; why any of the two could not be read is told on the status line.
     pub fn use_global_file(&mut self, file: GlobalFile) {
+        let refusals = file.refusals().join(MSG_CLAUSE_JOIN);
         self.document.use_global_file(file);
         self.follow_sound_output();
+        if !refusals.is_empty() {
+            self.tell(refusals);
+        }
     }
 
     /// Say in a dialog how many tracks of the set just opened cannot play, and why; nothing where each can (3693).

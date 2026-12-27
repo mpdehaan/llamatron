@@ -208,12 +208,17 @@ function PageButtons({ details }: { details: UiDetailsDescription }) {
   );
 }
 
-/** The fields above the tabs, each in its box, and the page's buttons at their right. */
+/** The fields above the tabs, each in its box, a button among them in none, and the page's buttons at their right. */
 function AboveTabs({ details }: { details: UiDetailsDescription }) {
   return (
     <div class={ABOVE_TABS}>
       {details.above_tabs.map((column) => (
-        <ShownColumn column={column} cursor={cursorIn(column, details.cursor)} isBoxed drag={null} />
+        <ShownColumn
+          column={column}
+          cursor={cursorIn(column, details.cursor)}
+          isBoxed={column.frame === UiColumnFrameValues.Boxed}
+          drag={null}
+        />
       ))}
       <PageButtons details={details} />
     </div>

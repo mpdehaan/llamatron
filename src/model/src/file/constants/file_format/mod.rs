@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The set file's names, and the global settings' file's: its sections, each object's settings, and the values a setting
+//! The set file's names, and those of the program's own files: its sections, each object's settings, and the values a setting
 //! takes, each a constant every crate reads from here.
 
 mod chords;
@@ -10,6 +10,7 @@ mod draws;
 mod generators;
 mod global;
 mod instrument;
+mod midi_device;
 mod named;
 mod pattern;
 mod scene;
@@ -40,6 +41,7 @@ pub use global::{GlobalWords, MidiRecordingWords};
 pub use instrument::{
     InstrumentWords, KeyswitchWords, SoundEngineWords, KEYSWITCH_SLOTS, KEYSWITCH_SLOT_COUNT,
 };
+pub use midi_device::{InputWidthWords, MidiDeviceWords};
 pub use named::{GrooveWords, ScaleWords};
 pub use pattern::{
     Accidental, GateModifier, PatternRowWords, PatternWords, StepDirectionWords, ACCIDENTALS,

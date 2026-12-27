@@ -10,9 +10,9 @@ use std::path::{Path, PathBuf};
 use llamatron_document::global_file::GlobalFile;
 use llamatron_midi::NOTE_ON;
 use llamatron_model::commands::command::Command;
-use llamatron_model::objects::global::audio_output::list_audio_outputs_with;
+use llamatron_model::objects::computer_devices::AUDIO_OUTPUTS;
 use llamatron_playback::realtime::keyboard::KeyMessage;
-use llamatron_playback::realtime::sound_output::{connect_test_outputs, connected_outputs};
+use llamatron_playback::realtime::sound_devices::{connect_test_outputs, connected_outputs};
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_strings::errors::ERR_CANT_PLAY_TITLE;
@@ -59,7 +59,7 @@ const PRESSED_KEY: [u8; 3] = [NOTE_ON, 60, 90];
 /// The global settings' file of a test, none there yet, with these sound outputs connected.
 fn fresh_settings(name: &str) -> PathBuf {
     connect_test_outputs(&[SPEAKERS, INTERFACE]);
-    list_audio_outputs_with(connected_outputs);
+    AUDIO_OUTPUTS.list_with(connected_outputs);
     let file = saved_path(name);
     // An earlier run of the test may have left it.
     let _ = std::fs::remove_file(&file);
@@ -69,7 +69,7 @@ fn fresh_settings(name: &str) -> PathBuf {
 /// The window as the program starts it under the global settings of a file.
 fn start(settings: &Path) -> UiDescriptionReader {
     let mut window = test_window();
-    window.session.use_global_file(GlobalFile::open(settings).expect("the global settings open"));
+    window.session.use_global_file(GlobalFile::open(settings));
     UiDescriptionReader::of(window)
 }
 

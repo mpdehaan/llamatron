@@ -55,7 +55,7 @@ fn fresh_path(name: &str) -> PathBuf {
 /// A new set edited under the global settings of a file.
 fn set_under(path: &Path) -> Document {
     let mut document = Document::new_set().expect("a new set");
-    document.use_global_file(GlobalFile::open(path).expect("the global settings open"));
+    document.use_global_file(GlobalFile::open(path));
     document
 }
 

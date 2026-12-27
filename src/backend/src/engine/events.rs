@@ -12,7 +12,9 @@ use llamatron_synthesis::synth::note_details::NoteDetails;
 
 use super::metering::OutputTap;
 use super::plugin_slot::PluginSlot;
+use super::recording::RecordingTap;
 use crate::fluid::Fluid;
+use crate::input::slot::InputSlot;
 use crate::instant_place::InstantPlace;
 use crate::instrument::patch::Patch;
 use crate::mixers::Mixers;
@@ -25,16 +27,20 @@ pub enum Trash {
     Mixers(Box<Mixers>),
     Tap(Box<OutputTap>),
     Plugin(Box<PluginSlot>),
+    Input(Box<InputSlot>),
+    Recording(Box<RecordingTap>),
 }
 
-/// What plays a MIDI message the engine is sent: FluidSynth, or the plugin in a slot, counted from 0.
+/// What plays a MIDI message the engine is sent: FluidSynth, the plugin in a slot, or the sound input in one, which takes
+/// a fade's gain alone; each slot counted from 0.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MidiTarget {
     FluidSynth,
     Plugin(usize),
+    Input(usize),
 }
 
-/// A MIDI message for FluidSynth or a plugin at its sample.
+/// A MIDI message for FluidSynth, a plugin or a sound input at its sample.
 pub struct MidiEvent {
     pub(crate) sample: i64,
     pub(crate) order: u64,

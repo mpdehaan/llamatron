@@ -56,10 +56,10 @@ pub const MSG_MIXER_TAB: &str = "Mixer {number}";
 pub const MSG_MASTER_TAB: &str = "Master";
 /// A mixer's Amp type, which colors everything that plays through it.
 pub const MSG_CHARACTER_LABEL: &str = "Character";
-/// The instruments a submixer plays, by their tracks' names, cut short with the count of the rest.
+/// The instruments a submixer plays, by their tracks' names.
 pub const MSG_PLAYS_LABEL: &str = "Plays";
-pub const MSG_PLAYS_MORE: &str = "{names}, ... ({count} more)";
-pub const MSG_PLAYS_SEPARATOR: &str = ", ";
+/// The first of a list of names, cut short with the count of the rest.
+pub const MSG_NAMES_AND_MORE: &str = "{names}, ... ({count} more)";
 /// An effect block's switch that lets its sound flow on untouched.
 pub const MSG_BYPASS_LABEL: &str = "Bypass";
 pub const MSG_GLIDE_TIME_LABEL: &str = "Glide time";

@@ -34,6 +34,7 @@ impl UiWindow {
             || self.is_waiting_for_pictures()
             || has_sound
             || self.session.playback.is_key_playing()
+            || self.session.playback.is_following_inputs(&self.session.document)
             || self.session.has_export();
         let is_page_changed = is_scrolled || has_pictures || self.is_changed_since_described();
         let sounding = sounding.flatten();

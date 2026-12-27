@@ -256,6 +256,9 @@ dragged from the sidebar onto Compare with is chosen.
 - A notice, such as a titled refusal: `ENTER` or OK closes it · `ESC` closes it
 - The Import MIDI dialog: Up and Down pick a setting, changed by a settings page's keys and clicks · `Ctrl+Z` puts the
   last setting changed there back, and `Ctrl+Y` changes it again, but not while the box of the song's name is open
+- The dialog of a MIDI device (New… and Edit… beside Device on the page of a track whose Engine is MIDI): its fields as
+  the Import MIDI dialog's, `Ctrl+Z` and `Ctrl+Y` included · Measure, beside Latency, plays the device and fills Latency
+  in · Save, Delete, Cancel or `ESC`
 - The Chord dialog: arrows move along a list and between lists · `Tab` the next list · `Space` flips a tension or
   opens a Borrow scale row · `ENTER` opens a Borrow scale row, else chooses · in the fly-out, arrows move, Left or `ESC`
   close it, `ENTER` borrows · OK keeps the chord, Cancel or `ESC` puts it back

@@ -45,8 +45,9 @@ pub const MSG_EXPORT_CANCELLED: &str = "export cancelled";
 /// sound is made, and how much there is.
 pub const MSG_EXPORT_TITLE: &str = "Export {kind}";
 pub const MSG_EXPORT_LINE: &str = "{action}  {clock} / {length}";
-/// What an export that plays the song in the program does.
+/// What an export that plays the song in the program does, and one that records MIDI devices, by their names.
 pub const MSG_EXPORTING: &str = "Exporting";
+pub const MSG_RECORDING_DEVICES: &str = "Recording {names}";
 pub const MSG_OVERWRITE_EXPORT_TITLE: &str = "Overwrite the export?";
 pub const MSG_OVERWRITE_FILE_TITLE: &str = "Overwrite the file?";
 pub const MSG_FILE_IS_THERE: &str = "{path} is there already.";

@@ -227,6 +227,8 @@ impl UiWindow {
                 (Fact::OnTrack, self.cursor_track().is_some()),
                 (Fact::OnInstrumentPage, self.session.is_on_instrument_page()),
                 (Fact::HasOwnSound, self.session.has_own_sound()),
+                (Fact::PlaysMidi, self.session.is_on_midi_instrument()),
+                (Fact::PlaysMidiDevice, self.session.is_on_midi_device()),
                 (Fact::SaysWords, self.session.has_preview_words()),
                 (Fact::OnPending, self.has_pending()),
                 (Fact::OnReset, self.reset_under_cursor().is_some()),
@@ -286,6 +288,14 @@ impl UiWindow {
             (Fact::SongsOpen, self.is_songs_dropdown_open()),
             (Fact::OnPickedSound, self.session.sound_under_cursor().is_some()),
             (Fact::DialogAsks, self.has_answer()),
+            (
+                Fact::DialogDeletes,
+                settings.is_some_and(|settings| settings.object().can_be_deleted()),
+            ),
+            (
+                Fact::DialogMeasures,
+                settings.is_some_and(|settings| settings.object().can_be_measured()),
+            ),
             (Fact::PickerOpen, has_picker),
             (Fact::CanCancel, has_picker || self.session.shown_progress().is_some()),
             (Fact::NoticeOpen, self.session.notice().is_some()),

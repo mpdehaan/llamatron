@@ -120,14 +120,17 @@ use llamatron_model::commands::bars::{
 use llamatron_model::commands::command::Command;
 use llamatron_model::constants::tabs;
 use llamatron_model::fields::picker::FieldPicker;
-use llamatron_model::objects::global::audio_output::list_audio_outputs_with;
-use llamatron_model::objects::global::midi_input::list_midi_inputs_with;
+use llamatron_model::objects::computer_devices::{
+    AUDIO_INPUTS, AUDIO_OUTPUTS, MIDI_INPUTS, MIDI_OUTPUTS,
+};
 use llamatron_model::objects::setlist::song_choice::TURN_TO_SONG;
 use llamatron_model::pages::lists::{songs_by_name, ListRowId};
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_playback::plugins::offer_installed_plugins;
+use llamatron_playback::realtime::backend::output_port_names;
 use llamatron_playback::realtime::keyboard::input_port_names;
-use llamatron_playback::realtime::sound_output::{choose_sound_output, connected_outputs};
+use llamatron_playback::realtime::sound_devices::{connected_inputs, connected_outputs};
+use llamatron_playback::realtime::sound_output::choose_sound_output;
 use llamatron_session::commands::dispatcher::KeyScope;
 use llamatron_session::exporting::ProgressDialog;
 use llamatron_session::input::key::Key;
@@ -257,6 +260,8 @@ struct UiDescribedRegions {
     status: Option<StatusMessage>,
     /// An export's progress, as its dialog showed it.
     export_progress: Option<ProgressDialog>,
+    /// Whether a notice was open.
+    has_notice: bool,
     /// The set's revision the regions were described at.
     set_revision: u64,
 }
@@ -407,7 +412,8 @@ impl UiWindow {
         let taken = system_items_taken(&self.dispatcher());
         let described = &mut self.described;
         described.set_revision = self.session.document.revision();
-        described.export_progress = self.session.shown_progress();
+        described.export_progress = self.session.shown_progress().cloned();
+        described.has_notice = self.session.notice().is_some();
         let (page, page_cursor) = changed_cursor_region(&mut described.page, &page, page_cursor);
         let (sidebar, sidebar_cursor) =
             changed_cursor_region(&mut described.sidebar, &sidebar, sidebar_cursor);
@@ -435,13 +441,15 @@ impl UiWindow {
         description
     }
 
-    /// Whether the set, the status or an export's progress changed between inputs since the window was last described, as
-    /// where a plugin picked loaded or was refused, so that the page asks for its description again.
+    /// Whether the set, the status or an export's progress changed between inputs since the window was last described, or
+    /// a notice opened, as where a plugin picked loaded or was refused or an audio input was unplugged, so that the page
+    /// asks for its description again.
     pub(crate) fn is_changed_since_described(&self) -> bool {
         let told = self.described.status.as_ref().map(|status| status.text.as_str());
         self.described.set_revision != self.session.document.revision()
             || told != Some(self.session.status().text.as_str())
-            || self.described.export_progress != self.session.shown_progress()
+            || self.described.export_progress.as_ref() != self.session.shown_progress()
+            || self.described.has_notice != self.session.notice().is_some()
     }
 
     /// The pictures of the patterns Arrange's clips show that are other than when last described, on Arrange; none
@@ -540,8 +548,8 @@ impl UiWindow {
         fields.filter(is_loading).map(|field| field.target).collect()
     }
 
-    /// The availability of each button among the fields of a details page's chosen tab, and of its tiles that show
-    /// their settings, by its field: its command's where it is.
+    /// The availability of each button among the fields of a details page, above its tabs, on its chosen tab and on its
+    /// tiles that show their settings, by its field: its command's where it is.
     fn field_buttons(&self, details: &UiDetailsDescription) -> Vec<(UiTargetId, Availability)> {
         let availability = |field: &UiFieldDescription| match (&field.control, field.id()) {
             (UiFieldControl::Button { button }, Some(place)) => {
@@ -549,8 +557,8 @@ impl UiWindow {
             }
             _ => None,
         };
-        let fields = details.column_fields().chain(details.tile_fields());
-        fields.filter_map(availability).collect()
+        let on_tabs = details.column_fields().chain(details.tile_fields());
+        details.fields_above_tabs().chain(on_tabs).filter_map(availability).collect()
     }
 
     /// The availability of each button at the foot of a tab's settings where the person is, one the command's table
@@ -1465,8 +1473,10 @@ impl UiWindow {
         window.session.use_home_global_settings();
         window.session.start_open_in_terminal_folder();
         window.begin_launch(launch)?;
-        list_midi_inputs_with(input_port_names);
-        list_audio_outputs_with(connected_outputs);
+        MIDI_INPUTS.list_with(input_port_names);
+        MIDI_OUTPUTS.list_with(output_port_names);
+        AUDIO_OUTPUTS.list_with(connected_outputs);
+        AUDIO_INPUTS.list_with(connected_inputs);
         offer_installed_plugins();
         Ok(window)
     }

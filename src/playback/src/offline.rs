@@ -66,10 +66,10 @@ const SWITCHED_ON: u8 = 1;
 /// The rate the song is rendered at.
 pub(crate) const SAMPLE_RATE: u32 = 44100;
 /// How long an export waits for a plugin to load before its tracks add no sound.
-const PLUGIN_LOAD_DEADLINE: Duration = Duration::from_secs(30);
+pub(crate) const PLUGIN_LOAD_DEADLINE: Duration = Duration::from_secs(30);
 /// The longest the sound rings on after the song's end, its level fading to nothing over that time, so that a tail
 /// never ends in a click; it is cut sooner, right after the last sample still heard.
-const TAIL_SECONDS: f64 = 10.0;
+pub(crate) const TAIL_SECONDS: f64 = 10.0;
 /// Quieter than this, a 16-bit file's last step below a half, a sample of the tail is no longer heard.
 const HEARD_LEVEL: f64 = 1.0 / 65536.0;
 

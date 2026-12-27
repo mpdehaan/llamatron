@@ -4,8 +4,6 @@
 //! Where llamatron's sound comes out, as the global settings store it: the computer's sound output device, and the pair of
 //! its outputs that plays; each declared once, with the computer's devices that the fields offer.
 
-use std::sync::OnceLock;
-
 use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::described::{HasSettings as _, ObjectSetting};
 use llamatron_core::editing::kinds::text::TypedTextKind;
@@ -13,15 +11,14 @@ use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::value_error::ValueError;
-use llamatron_math::constants::units::PAIR;
 use llamatron_strings::{errors, fill, labels, named, synths};
 
 use super::GlobalSettings;
 use crate::file::constants::file_format::GlobalWords;
-
-/// The first pair of a device's outputs, its outputs 1 and 2, and the highest pair that can be chosen, counted from 1.
-const FIRST_PAIR: i64 = 1;
-const HIGHEST_PAIR: i64 = 128;
+use crate::objects::computer_devices::{
+    pair_label, shown_sound_device, sound_device_choices, ConnectedSoundDevice, AUDIO_OUTPUTS,
+    FIRST_PAIR, HIGHEST_PAIR,
+};
 
 /// The sound output device that plays, by its name; the computer's default where it is left out.
 pub static AUDIO_OUTPUT: Setting<TypedTextKind> =
@@ -35,29 +32,6 @@ pub static AUDIO_OUTPUT_PAIR: Setting<WholeKind> = Setting::new(
 )
 .defaulting_to(FIRST_PAIR)
 .error_text(errors::ERR_BAD_AUDIO_OUTPUT_PAIR);
-
-/// A sound output device of the computer: the system's id of it; the name it is shown and chosen by, which has its number
-/// where others share its own name; its own name; how many outputs it has; and whether it is the computer's default.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ConnectedOutput {
-    pub id: String,
-    pub name: String,
-    pub own_name: String,
-    pub outputs: usize,
-    pub is_default: bool,
-}
-
-impl ConnectedOutput {
-    /// How many pairs of outputs it has; a device with one output has one pair, whose left it plays.
-    fn pairs(&self) -> i64 {
-        i64::try_from(self.outputs / PAIR).unwrap_or(HIGHEST_PAIR).clamp(FIRST_PAIR, HIGHEST_PAIR)
-    }
-
-    /// Whether it has a pair of outputs, counted from 1.
-    pub fn has_pair(&self, pair: i64) -> bool {
-        (FIRST_PAIR..=self.pairs()).contains(&pair)
-    }
-}
 
 /// The sound output a person chose: a device by its name, the computer's default where none is named; and the pair of its
 /// outputs, counted from 1.
@@ -73,81 +47,46 @@ impl ChosenOutput {
         ChosenOutput { device, pair: FIRST_PAIR }
     }
 
-    /// Its device among those connected: the first whose own name it is, else the one shown by that name, such as the
-    /// second of two; none where it is not connected.
+    /// Its device among those connected, by its name, or the computer's default; none where it is not connected.
     pub fn device_among<'a>(
         &self,
-        connected: &'a [ConnectedOutput],
-    ) -> Option<&'a ConnectedOutput> {
-        let Some(name) = &self.device else {
-            return connected.iter().find(|output| output.is_default);
-        };
-        let own_named = connected.iter().find(|output| output.own_name == *name);
-        own_named.or_else(|| connected.iter().find(|output| output.name == *name))
+        connected: &'a [ConnectedSoundDevice],
+    ) -> Option<&'a ConnectedSoundDevice> {
+        match &self.device {
+            Some(name) => ConnectedSoundDevice::of_name(name, connected),
+            None => connected.iter().find(|output| output.is_default),
+        }
     }
 
     /// Its pair of outputs as a page names it on a device, such as "3 & 4"; a device with one output names it alone.
-    pub fn pair_label(&self, device: Option<&ConnectedOutput>) -> String {
-        let last = self.pair * PAIR as i64;
-        if device.is_some_and(|device| device.outputs == 1) && self.pair == FIRST_PAIR {
+    pub fn pair_label(&self, device: Option<&ConnectedSoundDevice>) -> String {
+        if device.is_some_and(|device| device.channels == 1) && self.pair == FIRST_PAIR {
             return FIRST_PAIR.to_string();
         }
-        named(
-            labels::MSG_OUTPUT_PAIR,
-            &[(fill::FIRST, (last - 1).into()), (fill::OTHER, last.into())],
-        )
+        pair_label(self.pair)
     }
 }
 
-/// What lists the computer's sound output devices, given once by the program's start; none is listed until then, as in
-/// every test, so that no page depends on the computer.
-static OUTPUT_LISTER: OnceLock<fn() -> Vec<ConnectedOutput>> = OnceLock::new();
-
-/// List the computer's sound output devices with `lister` from now on, wherever the Audio Output fields offer them; the
-/// first given is used.
-pub fn list_audio_outputs_with(lister: fn() -> Vec<ConnectedOutput>) {
-    let _ = OUTPUT_LISTER.set(lister);
-}
-
-/// The computer's sound output devices, as they are now.
-fn audio_outputs() -> Vec<ConnectedOutput> {
-    OUTPUT_LISTER.get().map_or_else(Vec::new, |lister| lister())
-}
-
-/// The Device field's choices: the computer's default, then each of its devices by name, ignoring case. The device
-/// chosen has the name it was chosen by as its value, so that the picker opens on it.
+/// The Device field's choices: the computer's default, then each of its devices.
 fn device_choices(global: &GlobalSettings, _: &()) -> Vec<LabeledChoice> {
-    let default =
-        LabeledChoice::of(PlainValue::Nothing, labels::MSG_SYSTEM_DEFAULT_OUTPUT.to_string());
-    let mut connected = audio_outputs();
-    let chosen = global.audio_output();
-    let chosen_id = chosen.device_among(&connected).map(|output| output.id.clone());
-    connected.sort_by_key(|output| output.name.to_lowercase());
-    let devices = connected.into_iter().map(|output| {
-        let chosen_by = chosen.device.as_ref().filter(|_| chosen_id.as_ref() == Some(&output.id));
-        LabeledChoice::word(chosen_by.unwrap_or(&output.name), output.name.clone())
-    });
-    std::iter::once(default).chain(devices).collect()
+    let chosen = global.own(&AUDIO_OUTPUT);
+    let connected = AUDIO_OUTPUTS.connected();
+    sound_device_choices(labels::MSG_SYSTEM_DEFAULT_OUTPUT, connected, chosen.as_deref())
 }
 
-/// The Device field's value: the name the device is shown by; "(not connected)" for one the computer lacks; "System
-/// default" left out.
+/// The Device field's value: "System default" left out.
 fn shown_device(global: &GlobalSettings, _: &()) -> String {
-    let chosen = global.audio_output();
-    if chosen.device.is_none() {
-        return labels::MSG_SYSTEM_DEFAULT_OUTPUT.to_string();
-    }
-    let connected = audio_outputs();
-    let device = chosen.device_among(&connected);
-    device.map_or(labels::MSG_NOT_CONNECTED, |output| &output.name).to_string()
+    let chosen = global.own(&AUDIO_OUTPUT);
+    let connected = AUDIO_OUTPUTS.connected();
+    shown_sound_device(labels::MSG_SYSTEM_DEFAULT_OUTPUT, &connected, chosen.as_deref())
 }
 
 /// The Outputs field's choices: each pair of outputs of the device chosen; the first pair where it is not connected.
 fn pair_choices(global: &GlobalSettings, _: &()) -> Vec<LabeledChoice> {
-    let connected = audio_outputs();
+    let connected = AUDIO_OUTPUTS.connected();
     let chosen = global.audio_output();
     let device = chosen.device_among(&connected);
-    let pairs = FIRST_PAIR..=device.map_or(FIRST_PAIR, ConnectedOutput::pairs);
+    let pairs = FIRST_PAIR..=device.map_or(FIRST_PAIR, ConnectedSoundDevice::pairs);
     let choice = |pair| {
         let output = ChosenOutput { pair, ..chosen.clone() };
         LabeledChoice::of(PlainValue::Whole(pair), output.pair_label(device))
@@ -157,7 +96,7 @@ fn pair_choices(global: &GlobalSettings, _: &()) -> Vec<LabeledChoice> {
 
 /// The Outputs field's value: the pair of outputs, "(not connected)" after a pair that the device chosen does not have.
 fn shown_pair(global: &GlobalSettings, _: &()) -> String {
-    let connected = audio_outputs();
+    let connected = AUDIO_OUTPUTS.connected();
     let chosen = global.audio_output();
     let device = chosen.device_among(&connected);
     let label = chosen.pair_label(device);
@@ -197,6 +136,8 @@ impl GlobalSettings {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_math::constants::units::PAIR;
+
     use super::*;
 
     const SPEAKERS: &str = "Speakers";
@@ -209,28 +150,28 @@ mod tests {
     const ABSENT_PAIR: (i64, &str) = (4, "7 & 8 (not connected)");
 
     /// A device that is not the default, by the name it is shown by and its own, with so many outputs.
-    fn output_named(name: &str, own_name: &str, outputs: usize) -> ConnectedOutput {
-        ConnectedOutput {
+    fn output_named(name: &str, own_name: &str, outputs: usize) -> ConnectedSoundDevice {
+        ConnectedSoundDevice {
             id: name.to_string(),
             name: name.to_string(),
             own_name: own_name.to_string(),
-            outputs,
+            channels: outputs,
             is_default: false,
         }
     }
 
     /// The computer's outputs as these tests list them: its speakers, the default, and an interface.
-    fn stand_in_outputs() -> Vec<ConnectedOutput> {
+    fn stand_in_outputs() -> Vec<ConnectedSoundDevice> {
         let speakers = output_named(SPEAKERS, SPEAKERS, PAIR);
         vec![
-            ConnectedOutput { is_default: true, ..speakers },
+            ConnectedSoundDevice { is_default: true, ..speakers },
             output_named(INTERFACE, INTERFACE, INTERFACE_OUTPUTS),
         ]
     }
 
     /// Global settings with a device chosen, by its name, the computer's outputs listed.
     fn with_device(device: Option<&str>) -> GlobalSettings {
-        list_audio_outputs_with(stand_in_outputs);
+        AUDIO_OUTPUTS.list_with(stand_in_outputs);
         let mut global = GlobalSettings::new();
         global.choose_audio_device(device.map(str::to_string)).expect("a device's name");
         global
@@ -258,7 +199,7 @@ mod tests {
     fn a_device_is_chosen_by_its_number_or_its_own_name() {
         let (first, second) = ("Interface (1)", "Interface (2)");
         let both = [output_named(first, INTERFACE, PAIR), output_named(second, INTERFACE, PAIR)];
-        let found = |name: &str, connected: &[ConnectedOutput]| {
+        let found = |name: &str, connected: &[ConnectedSoundDevice]| {
             let chosen = ChosenOutput::first_pair_of(Some(name.to_string()));
             chosen.device_among(connected).map(|output| output.id.clone())
         };

@@ -511,6 +511,13 @@ impl UiDescriptionReader {
         placed.map(|placed| &placed.button).find(|button| button.action == command)
     }
 
+    /// The place of a command's button among the fields; none where the page shows no such button.
+    pub fn field_button(&self, command: Command) -> Option<FieldId> {
+        let is_its =
+            |id: &&FieldId| matches!(id, FieldId::Button { command: each, .. } if *each == command);
+        self.tab_fields_first().filter_map(UiFieldDescription::id).find(is_its).cloned()
+    }
+
     /// Click a button among the fields as the page sends it, its place first and then its action; false where the
     /// page shows no such button.
     pub fn click_field_button(&mut self, id: &FieldId) -> bool {
@@ -844,6 +851,12 @@ impl UiDescriptionReader {
         self.field(label).map(|field| field.value_text.as_str())
     }
 
+    /// The text of the value of a field above the tabs, which a field of the tab may share its label with.
+    pub fn value_above_tabs(&self, label: &str) -> Option<&str> {
+        let mut above = self.details()?.fields_above_tabs();
+        above.find(|field| field.label == label).map(|field| field.value_text.as_str())
+    }
+
     /// The second field of the line with a label, where the line has two.
     pub fn second_field(&self, label: &str) -> Option<&UiFieldDescription> {
         self.field(label)?.second.as_ref()?.field.as_deref()
@@ -1057,6 +1070,28 @@ impl UiDescriptionReader {
     pub fn click_dialog_field(&mut self, label: &str, clicks: UiClickCount) -> bool {
         let target = self.dialog_field(label).map(|field| field.target);
         self.click_target(target, clicks)
+    }
+
+    /// The button of a command beside a field of the settings dialog open, and its target; none where it has none.
+    pub fn dialog_field_button(&self, command: Command) -> Option<(UiTargetId, &UiBarButton)> {
+        self.subwindow_details()?.fields().find_map(|field| match &field.control {
+            UiFieldControl::Button { button } if button.action == command => {
+                Some((field.target, button))
+            }
+            _ => None,
+        })
+    }
+
+    /// Click the button of a command beside a field of the settings dialog open as the page sends it, its place first and
+    /// then its action; false where the dialog has no such button.
+    pub fn click_dialog_field_button(&mut self, command: Command) -> bool {
+        let target = self.dialog_field_button(command).map(|(target, _)| target);
+        if !self.click_target(target, UiClickCount::Single) {
+            return false;
+        }
+        self.window.perform(UiUserInput::Action(UiChosenAction { action: command }));
+        self.read();
+        true
     }
 
     /// The status's text, whether it is a refusal, and the page's buttons.

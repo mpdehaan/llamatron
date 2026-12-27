@@ -17,7 +17,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
+use cpal::traits::{DeviceTrait, StreamTrait};
 use llamatron_math::constants::units;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
@@ -26,12 +26,15 @@ use llamatron_synthesis::dsp::{whole_sample, PlaySeed, MOST_FRAMES};
 use llamatron_synthesis::synth::note_details::NoteDetails;
 
 use crate::audio::clock;
+use crate::audio::devices::{device_id, device_name, SoundDirection};
 use crate::constants::audio::STEREO;
 use crate::engine::metering::OutputTap;
 use crate::engine::plugin_slot::PluginSlot;
+use crate::engine::recording::RecordingTap;
 use crate::engine::span::SPAN;
 use crate::engine::{AudioEngine, EngineEvent, MidiEvent, MidiTarget, Trash};
 use crate::fluid::Fluid;
+use crate::input::slot::{HeardTime, InputSlot};
 use crate::instrument::patch::Patch;
 use crate::mixers::Mixers;
 use crate::protocol::answers::BackendErrorKind;
@@ -52,9 +55,8 @@ const HOUSEKEEPING: Duration = Duration::from_millis(50);
 /// The callback's time is counted in a histogram of these steps, for the 99th percentile.
 const HISTOGRAM_STEP_NS: u64 = 10_000;
 const HISTOGRAM_BINS: usize = 1000;
-/// A silent stream's rate, and its latency in seconds: its chunk is heard by no one, so as soon as it is filled.
-const SILENT_RATE: f64 = 48_000.0;
-const SILENT_LATENCY: f64 = 0.0;
+/// A silent stream's rate.
+pub(crate) const SILENT_RATE: f64 = 48_000.0;
 
 /// What the reader thread asks of the callback.
 pub enum AudioCommand {
@@ -87,6 +89,16 @@ pub enum AudioCommand {
     Plugin {
         slot: usize,
         plugin: Option<Box<PluginSlot>>,
+    },
+    /// A sound input put in a slot, opened off the audio thread, or the slot emptied.
+    Input {
+        slot: usize,
+        input: Option<Box<InputSlot>>,
+    },
+    /// What a tap is on recorded from a moment on, in place of the recording before; or nothing.
+    Record {
+        when: f64,
+        tap: Option<Box<RecordingTap>>,
     },
     Midi {
         when: f64,
@@ -359,7 +371,8 @@ fn start_silent_clock(
         let pace = block as f64 / rate;
         let mut next = clock::now();
         while running.load(Ordering::Relaxed) {
-            callback.fill(&mut out, SILENT_LATENCY, |sample| sample);
+            // A chunk is timed by the pace, never by the moment a busy computer woke this thread at.
+            callback.fill(&mut out, next - clock::now(), |sample| sample);
             next += pace;
             let wait = next - clock::now();
             if wait > 0.0 {
@@ -396,16 +409,6 @@ fn start_housekeeper(
     })
 }
 
-/// The system's id of an output device, which no other device has; none where the device has gone.
-fn output_id(device: &cpal::Device) -> Option<String> {
-    device.id().ok().map(|id| id.to_string())
-}
-
-/// An output device's name, as the system names it, such as "Multi-Output Device".
-fn output_name(device: &cpal::Device) -> Option<String> {
-    device.description().ok().map(|description| description.name().to_string())
-}
-
 /// The text that says no output was found: none by the name asked for, or no default output.
 fn no_device_text(device_name: Option<&str>) -> String {
     match device_name {
@@ -414,37 +417,9 @@ fn no_device_text(device_name: Option<&str>) -> String {
     }
 }
 
-/// A sound output device a stream can be opened on: the system's id of it, its name, which another may share, how many
-/// outputs it has, and whether it is the computer's default.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct OutputDevice {
-    pub id: String,
-    pub name: String,
-    pub channels: usize,
-    pub is_default: bool,
-}
-
-/// The sound output devices a stream can be opened on, as `AudioStream::start` finds them by id: those whose settings can
-/// be read, in the system's order.
-pub fn output_devices() -> Vec<OutputDevice> {
-    let host = cpal::default_host();
-    let Ok(devices) = host.output_devices() else {
-        return Vec::new();
-    };
-    let default = host.default_output_device().and_then(|device| output_id(&device));
-    let listed = |device: cpal::Device| {
-        let config = device.default_output_config().ok()?;
-        let (id, name) = (output_id(&device)?, output_name(&device)?);
-        let is_default = default.as_ref() == Some(&id);
-        Some(OutputDevice { id, name, channels: usize::from(config.channels()), is_default })
-    };
-    devices.filter_map(listed).collect()
-}
-
 /// Whether the computer lists an output's device.
 fn is_listed(output: &PlayedOutput) -> bool {
-    let is_there = |played: &PlayedDevice| output_devices().iter().any(|each| each.id == played.id);
-    output.device.as_ref().is_none_or(is_there)
+    output.device.as_ref().is_none_or(|played| SoundDirection::Output.is_listed(&played.id))
 }
 
 /// The sample rate a stream opened on a sound output plays at, without opening it: its device's, or the silent output's;
@@ -470,20 +445,18 @@ struct AudioDevice {
 impl AudioDevice {
     /// The output's device, by its id or the computer's default where none is given, set to play chunks of a block.
     fn find(output: &PlayedOutput, block: usize) -> Result<AudioDevice, StreamStartError> {
-        let host = cpal::default_host();
         let device = match &output.device {
-            Some(played) => host
-                .output_devices()
-                .map_err(|problem| StreamStartError::Settings(problem.to_string()))?
-                .find(|device| output_id(device).as_ref() == Some(&played.id)),
-            None => host.default_output_device(),
+            Some(played) => SoundDirection::Output
+                .device_of_id(&played.id)
+                .map_err(|problem| StreamStartError::Settings(problem.to_string()))?,
+            None => SoundDirection::Output.default_device(),
         }
         .ok_or_else(|| {
             let name = output.device.as_ref().map(|played| played.name.as_str());
             StreamStartError::NoDevice(no_device_text(name))
         })?;
-        let supported = device
-            .default_output_config()
+        let supported = SoundDirection::Output
+            .config(&device)
             .map_err(|problem| StreamStartError::Settings(problem.to_string()))?;
         let format = supported.sample_format();
         let mut config: cpal::StreamConfig = supported.into();
@@ -493,8 +466,8 @@ impl AudioDevice {
 
     /// The output as a stream is opened on it, its device by the id and the name that the system gives it now.
     fn opened_output(&self) -> PlayedOutput {
-        let device = output_id(&self.device)
-            .map(|id| PlayedDevice { id, name: output_name(&self.device).unwrap_or_default() });
+        let device = device_id(&self.device)
+            .map(|id| PlayedDevice { id, name: device_name(&self.device).unwrap_or_default() });
         PlayedOutput { device, pair: self.pair }
     }
 
@@ -636,6 +609,8 @@ impl Callback {
         let dac = began + latency;
         let outcome = panic::catch_unwind(AssertUnwindSafe(|| {
             self.take_commands(dac);
+            let heard = HeardTime { sample: self.played, at: dac, ahead: self.delay };
+            self.engine.set_heard_time(heard);
             let mut done = 0;
             while done < frames {
                 let piece = MOST_FRAMES.min(frames - done);
@@ -704,6 +679,13 @@ impl Callback {
             AudioCommand::Fluid(fluid) => self.engine.set_fluid(fluid),
             AudioCommand::Tap(tap) => self.engine.set_tap(tap),
             AudioCommand::Plugin { slot, plugin } => self.engine.set_plugin(slot, plugin),
+            AudioCommand::Input { slot, input } => self.engine.set_input(slot, input),
+            AudioCommand::Record { when, mut tap } => {
+                if let Some(tap) = tap.as_mut() {
+                    tap.start_at(sample_of(when, self.played, self.delay));
+                }
+                self.engine.set_recording(tap);
+            }
             AudioCommand::Midi { when, target, status, first, second } => {
                 let sample = sample_of(when, self.played, self.delay);
                 self.engine.schedule_midi(MidiEvent {
@@ -816,6 +798,9 @@ mod tests {
         assert_eq!(heard_on(1, 0), [left]);
     }
 
+    /// How long after its callback a chunk of these tests is heard, in seconds: at once.
+    const LATENCY: f64 = 0.0;
+
     /// A callback taking its commands from a queue, its notes held back by nothing before its first chunk.
     fn callback_taking(inbox: rtrb::Consumer<AudioCommand>) -> Callback {
         let (_orders, order_inbox) = rtrb::RingBuffer::new(1);
@@ -840,7 +825,7 @@ mod tests {
         let more_for = |frames: usize| {
             let (_commands, inbox) = rtrb::RingBuffer::new(1);
             let mut callback = callback_taking(inbox);
-            callback.fill(&mut vec![0.0; frames * STEREO], SILENT_LATENCY, |sample| sample);
+            callback.fill(&mut vec![0.0; frames * STEREO], LATENCY, |sample| sample);
             wait_for_first_chunk(&callback.statistics).expect("the first chunk has come")
         };
         let (part, one_span_more) = (SPAN - 1, SPAN as f64 / SILENT_RATE);
@@ -861,11 +846,11 @@ mod tests {
                 callback.engine.guard.fault();
             }
             for _ in 0..times {
-                callback.fill(&mut out, SILENT_LATENCY, |sample| sample);
+                callback.fill(&mut out, LATENCY, |sample| sample);
                 assert_eq!(callback.statistics.mutes.load(Ordering::Relaxed), time);
             }
             commands.push(AudioCommand::Silence).expect("room for the command");
-            callback.fill(&mut out, SILENT_LATENCY, |sample| sample);
+            callback.fill(&mut out, LATENCY, |sample| sample);
             assert!(!callback.engine.guard.is_muted(), "the output sounds again");
         }
     }

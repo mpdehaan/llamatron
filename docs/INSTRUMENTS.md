@@ -47,25 +47,27 @@ track that uses it.
 
 Only the settings are shared. On a built-in synth, each track has its own
 voices, filter and effects, so one track's notes do not cut off another's. On
-FluidSynth, each track has its own channel. On MIDI, the tracks use the same
-device and channel.
+FluidSynth, each track has its own channel. On MIDI, the tracks play the same
+device.
 
 ### MIDI
 
 | Setting | What it does |
 | --- | --- |
-| Device | The MIDI port to send to. `Bksp` sets none. |
-| Channel | The MIDI channel, from 1 to 16. |
+| Device | The synthesizer or DAW to play, one of the devices that you have set up. `Bksp` sets none. New… sets one up, and Edit… changes the one chosen: its MIDI port and channel, its latency and its audio input ([Hardware Synths](HARDWARE_SYNTHS.md)). |
 | Keyswitch lead | How many milliseconds before its note a keyswitch is sent, from 0 to 500. The default is 0. |
-| Latency | How many milliseconds early notes are sent, from 0 to 500, for a device that is slow to sound. The default is 0. |
 | Glide | Plays the track's glide steps, running each glided note on into the next so that a synthesizer with portamento slides. It is off by default, and the glide steps are then ignored. |
 
 When you play while nothing plays, the music starts after the largest Latency
-of the song's instruments, so that the first notes on the slowest device are
+of the song's devices, so that the first notes on the slowest device are
 in time with the rest.
 
-If the port is not connected, a dialog says how many tracks need it when the
-set opens. The set remembers the port and uses it when it is connected again.
+A device with an audio input has four effect slots and an [Output](#output)
+too, and one track at a time plays a device: give a second track
+[Use from other track](#use-from-other-track).
+
+If the device's port is not connected, a dialog says how many tracks need it
+when the set opens. It is used again when it is connected.
 
 ### FluidSynth Instruments
 
@@ -240,7 +242,7 @@ A keyswitch starts with its step's note, or earlier by the Keyswitch lead, and
 lasts as long as the note is written. Transpose, scales and generators do not
 change it, and its velocity is always 100.
 
-Keyswitches go to tracks on a MIDI device, on the instrument's port and
+Keyswitches go to tracks on a MIDI device, on the device's port and
 channel, and to tracks on a VST3 plugin, as the song plays and as Listen
 plays. The MIDI and Ableton Live exports include those of tracks on a MIDI
 device or a VST3 plugin, and the WAV export plays a plugin track's through its

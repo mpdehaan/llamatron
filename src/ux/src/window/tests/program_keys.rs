@@ -150,8 +150,7 @@ fn the_type_size_is_the_same_the_next_time_the_program_starts() {
     let _ = std::fs::remove_file(&file);
     let start = || {
         let mut window = test_window();
-        let global = GlobalFile::open(&file).expect("the global settings open");
-        window.session.document.use_global_file(global);
+        window.session.document.use_global_file(GlobalFile::open(&file));
         UiDescriptionReader::of(window)
     };
     let type_size =

@@ -17,6 +17,7 @@ use std::time::Duration;
 use engine::{SenderLoop, TimedEvent};
 
 use crate::audio::clock;
+use crate::engine::recording::RecordingTap;
 use crate::protocol::answers::{ClosingReport, PortRecording};
 
 /// How long before an event is due the immediate loop stops sleeping and spins, and how long it sleeps at a time until then.
@@ -36,6 +37,11 @@ pub enum SenderCommand {
     /// Everything stopped but the notes of the tags kept.
     StopAll(Vec<u32>),
     Silence(Vec<(usize, u8)>),
+    /// What a tap is on recorded from a moment on the timeline on, or nothing.
+    Record {
+        start: f64,
+        tap: Option<Box<RecordingTap>>,
+    },
     Close(Vec<String>, Sender<ClosingReport>),
 }
 
@@ -119,6 +125,7 @@ pub fn run(mut engine: SenderLoop, commands: &Receiver<SenderCommand>, delay: f6
             SenderCommand::StopTag(tag) => engine.stop_tag(tag),
             SenderCommand::StopAll(kept) => engine.stop_all(&kept),
             SenderCommand::Silence(channels) => engine.silence(&channels),
+            SenderCommand::Record { start, tap } => engine.record(start, tap),
             SenderCommand::Close(ports, answer) => {
                 engine.close();
                 let _ = answer.send(closing_report(&engine, started, ports));
@@ -132,7 +139,7 @@ pub fn run(mut engine: SenderLoop, commands: &Receiver<SenderCommand>, delay: f6
 mod tests {
     use llamatron_midi::{CONTROL_CHANGE, ENDING_CONTROLS, NOTE_OFF, NOTE_ON};
     use llamatron_synthesis::synth::note_details::NoteDetails;
-    use outputs::PortOutput;
+    use outputs::{PortOutput, RecordedPort};
 
     use super::*;
     use crate::protocol::live::SendTiming;
@@ -150,7 +157,8 @@ mod tests {
     /// An engine with one port, which records, on an output that works its sound out a delay ahead.
     fn engine(timing: SendTiming, delay: f64) -> SenderLoop {
         let scheduled = timing != SendTiming::Immediate;
-        SenderLoop::new(vec![PortOutput::Recording { sent: Vec::new(), scheduled }], timing, delay)
+        let port = RecordedPort::new("a MIDI port", scheduled);
+        SenderLoop::new(vec![PortOutput::Recording(port)], timing, delay)
     }
 
     /// An output that works its sound out long before it is heard is handed each event before that, so that no note is

@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! An instrument of a set: its settings, reached through their declarations (`instrument.get(&PAN)`,
-//! `instrument.set(&CHANNEL, value)`), its preview pattern, and what its settings come to for whoever plays it, its pan,
+//! `instrument.set(&DEVICE, value)`), its preview pattern, and what its settings come to for whoever plays it, its pan,
 //! its keyswitches and what it plays through.
 
 pub mod gm_sounds;
@@ -49,11 +49,11 @@ use crate::objects::instrument::named_keyswitch::{NamedKeyswitch, NOTE};
 use crate::objects::instrument::previews::{spoken_preview, starting_preview, PreviewKind};
 use crate::objects::instrument::settings::{instrument_layout, STARTING_GM_SOUND};
 pub use crate::objects::instrument::settings::{
-    InstrumentContext, CHANNEL, COMPONENT_STATE, CONTROLLER_STATE, DEVICE, GLIDES, GM_SOUND,
-    KEYSWITCHES, KEYSWITCH_LEAD, LATENCY, PLUGIN, PLUGIN_CLASS, PREVIEW_WORDS, SOUND, SOUND_ENGINE,
-    TRACK,
+    InstrumentContext, COMPONENT_STATE, CONTROLLER_STATE, DEVICE, GLIDES, GM_SOUND, KEYSWITCHES,
+    KEYSWITCH_LEAD, PLUGIN, PLUGIN_CLASS, PREVIEW_WORDS, SOUND, SOUND_ENGINE, TRACK,
 };
 use crate::objects::instrument::sound::Sound;
+use crate::objects::midi_devices::MidiDevices;
 use crate::objects::pattern::Pattern;
 use crate::objects::scale::NamedScale;
 use crate::objects::setlist::shown::{drum_key, named_in};
@@ -199,13 +199,12 @@ impl Instrument {
         Ok(instrument)
     }
 
-    /// An instrument that plays out of a MIDI output port on a channel, as a recording's tracks play into a DAW; refused
-    /// for a channel MIDI does not have.
-    pub fn through_port(port: &str, channel: i64) -> Result<Instrument, ValueError> {
+    /// An instrument that plays through one of the computer's MIDI devices, by the device's name, as a test's track does.
+    #[cfg(any(test, feature = "testing"))]
+    pub fn through_midi_device(device: &str) -> Instrument {
         let mut instrument = Instrument::playing_on(SoundEngine::Midi);
-        instrument.set(&DEVICE, Some(port.to_string()))?;
-        instrument.set(&CHANNEL, Some(channel))?;
-        Ok(instrument)
+        instrument.put(&DEVICE, Some(device.to_string()));
+        instrument
     }
 
     /// An instrument that plays through another track's, as the drums of a split kit play through the kick's.
@@ -300,12 +299,16 @@ impl Instrument {
 
 /// What the instrument's settings come to for whoever plays it.
 impl Instrument {
-    /// Whether it plays into one of the song's submixers: through FluidSynth, the built-in synth or a plugin.
-    fn plays_into_a_submixer(&self) -> bool {
-        matches!(
-            self.get(&SOUND_ENGINE),
-            SoundEngine::Fluidsynth | SoundEngine::Synth | SoundEngine::Plugin
-        )
+    /// Whether it plays into one of the song's submixers: through FluidSynth, the built-in synth, a plugin, or one of the
+    /// computer's MIDI devices that has an audio input.
+    pub fn plays_into_a_submixer(&self, devices: &MidiDevices) -> bool {
+        match self.get(&SOUND_ENGINE) {
+            SoundEngine::Fluidsynth | SoundEngine::Synth | SoundEngine::Plugin => true,
+            SoundEngine::Midi => {
+                self.own(&DEVICE).is_some_and(|device| devices.has_audio_input(&device))
+            }
+            SoundEngine::Off | SoundEngine::OtherTrack => false,
+        }
     }
 
     /// The VST3 synth it plays through, by its name, where its engine is Plugin and a plugin is chosen.
@@ -316,9 +319,9 @@ impl Instrument {
         self.own(&PLUGIN)
     }
 
-    /// Whether it plays into a submixer, counted from 1: a built-in synth or FluidSynth that chose it.
-    pub(crate) fn plays_into(&self, submixer: i64) -> bool {
-        self.plays_into_a_submixer() && self.get(&MIXER) == submixer
+    /// Whether it plays into a submixer, counted from 1.
+    pub(crate) fn plays_into(&self, submixer: i64, devices: &MidiDevices) -> bool {
+        self.plays_into_a_submixer(devices) && self.get(&MIXER) == submixer
     }
 
     /// Whether the glides of its track's steps play: a built-in synth's Glide, or a MIDI instrument's own, each off

@@ -102,14 +102,16 @@ impl OutputPicture {
 }
 
 /// The drawings of an instrument's parts that need no picture made, by the instrument's key, each with its part's: a
-/// built-in synth's figures, its routes and its output, the output of one that plays sampled sounds, and none for any
-/// other engine.
+/// built-in synth's figures, its routes and its output, the output of any other that plays into a submixer, and none for
+/// one that does not.
 pub fn ready_drawings(scope: ReadScope<'_>, instrument: &str) -> Vec<(String, PartDrawing)> {
-    let Some(played) = scope.setlist().instrument(instrument) else { return Vec::new() };
+    let played = scope.setlist().instrument(instrument);
+    let is_heard =
+        |played: &&Instrument| played.plays_into_a_submixer(scope.global().midi_devices());
+    let Some(played) = played.filter(is_heard) else { return Vec::new() };
     let mut drawings = match played.get(&SOUND_ENGINE) {
         SoundEngine::Synth => synth_drawings(&Sound::of(played)),
-        SoundEngine::Fluidsynth | SoundEngine::Plugin => Vec::new(),
-        SoundEngine::Off | SoundEngine::Midi | SoundEngine::OtherTrack => return Vec::new(),
+        _ => Vec::new(),
     };
     let output = PartDrawing::Output(OutputPicture::new(played));
     drawings.push((OUTPUT_PART.to_string(), output));

@@ -25,17 +25,17 @@ pub(super) fn made_up_routes(
         .iter()
         .enumerate()
         .map(|(place, track)| {
+            let port = format!("port{}", place % MADE_UP_PORTS);
+            let channel = (place % CHANNELS) as i64;
             let route = llamatron_playback::realtime::timeline::TrackOutput {
-                port: format!("port{}", place % MADE_UP_PORTS),
-                channel: (place % CHANNELS) as i64,
                 program: (place % PROGRAM_EVERY == 1).then_some(place as i64),
-                pan: None,
                 sound: (place % SYNTH_EVERY == 0).then(|| commands::SYNTH.to_string()),
                 early: if place % LATENCY_EVERY == 0 {
                     MADE_UP_LATENCY
                 } else {
                     0.0
                 },
+                ..llamatron_playback::realtime::timeline::TrackOutput::new(port, channel)
             };
             (*track, route)
         })
