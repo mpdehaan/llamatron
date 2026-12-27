@@ -18,7 +18,7 @@
 #   in_turn                 the steps with the same word run one at a time, each also where the one before it failed
 #   only_when_changed       it is left out where no file at or under these paths changed; with no such line it always runs
 #   or_when_missing         it runs also where another checked file changed and this file is missing
-#   clock_seconds_limit     a step that takes longer fails the run
+#   clock_seconds_limit     a step that takes longer fails the run, where its processor seconds are over the limit too
 #   tests_that_must_pass    it fails where its output does not say that each of these tests passed; they also fill
 #                           {tests_that_must_pass}
 #   compiles_nothing        it fails where its output says that a crate was compiled

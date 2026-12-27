@@ -77,9 +77,11 @@ pub(crate) const LOCK: &str = "landing_lock";
 pub(crate) const OWNER: &str = "owner";
 pub(crate) const TAKING_OVER: &str = "landing_lock_taking_over";
 
-/// The endings of the files that save a step's exit code and its seconds, beside its output.
+/// The endings of the files that save a step's exit code and its seconds, beside its output, and of the one that the
+/// system's time program writes while the step runs.
 pub(crate) const CODE_FILE: &str = "code";
 pub(crate) const SECONDS_FILE: &str = "seconds";
+pub(crate) const TIMES_FILE: &str = "times";
 
 pub(crate) const MAKE: &str = "make";
 pub(crate) const RUST_COMPILER: &str = "rustc";

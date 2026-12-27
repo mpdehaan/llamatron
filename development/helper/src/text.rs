@@ -289,6 +289,7 @@ pub(crate) const MSG_CHECK_TIMES: &str = "check times: ";
 pub(crate) const MSG_STEP_FAILED: &str = " failed: ";
 pub(crate) const MSG_STEP_EXIT_CODE: &str = "its exit code is ";
 pub(crate) const MSG_STEP_OVER_LIMIT: &str = "over its limit of ";
+pub(crate) const MSG_STEP_NOT_JUDGED: &str = ": not judged, the computer was busy";
 pub(crate) const MSG_STEP_COMPILED: &str = "it compiled what the build should have: ";
 pub(crate) const MSG_STEP_TEST_NOT_PASSED: &str = "it does not say that this test passed: ";
 pub(crate) const MSG_STEP_NOT_RUN: &str = "it was not run, as one of these did not pass: ";

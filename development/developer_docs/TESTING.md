@@ -25,10 +25,12 @@ llamatron-helper run test_page       # one of the steps that are run by hand, by
 ```
 
 A run saves each step's output, exit code and seconds in a folder of its own,
-`scratch/check_steps.*`. It fails where a step fails or takes longer than its
-`clock_seconds_limit`, where the tests step compiles a crate that the build
-should have compiled, where the file names a test that is not there, and where
-a test marked `#[ignore]` is missing from the file's `tests_run_by_hand`. Where
+`scratch/check_steps.*`. It fails where a step fails, where a step is over its
+`clock_seconds_limit` both by the clock and in processor seconds, where the
+tests step compiles a crate that the build should have compiled, where the file
+names a test that is not there, and where a test marked `#[ignore]` is missing
+from the file's `tests_run_by_hand`. A step over its limit by the clock alone
+waited for other programs: the run says that it was not judged and goes on. Where
 the file differs from `main`'s, a run says so on its first line, and a landing
 prints the difference before it starts.
 

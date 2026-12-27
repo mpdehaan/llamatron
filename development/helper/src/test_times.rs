@@ -30,8 +30,8 @@ pub(crate) const STARTED: &str = "LLAMATRON_CHECK_STARTED";
 pub(crate) const CORES: &str = "LLAMATRON_CHECK_CORES";
 /// The system's time program, with its options that write into a file a program's seconds by the clock, of the
 /// processor in the program, and of the processor in the system for it.
-const TIME: &str = "/usr/bin/time";
-const TIMES_INTO: [&str; 2] = ["-p", "-o"];
+pub(crate) const TIME: &str = "/usr/bin/time";
+pub(crate) const TIMES_INTO: [&str; 2] = ["-p", "-o"];
 /// The processor seconds a test is shown above; the shortest time measured, which a ratio takes for none; and where a
 /// spread's greatest time is.
 const SHOWN_ABOVE: f64 = 1.0;
@@ -118,7 +118,7 @@ fn run_test(program: &str, given: &[String]) -> Result<ExitCode, String> {
 }
 
 /// The clock and processor seconds that end what the time program wrote into a file, which is then removed.
-fn take_times(file: &Path) -> Result<(f64, f64), String> {
+pub(crate) fn take_times(file: &Path) -> Result<(f64, f64), String> {
     let written = fs::read_to_string(file).map_err(problem_at(file.display()))?;
     fs::remove_file(file).map_err(problem_at(file.display()))?;
     let words = written.split_whitespace();

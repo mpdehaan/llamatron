@@ -13,10 +13,11 @@ use std::{io, thread};
 
 use super::plan::PlanStep;
 use crate::constants::shell_command::SHELL;
-use crate::constants::test_plan::{CODE_FILE, SECONDS_FILE};
+use crate::constants::test_plan::{CODE_FILE, SECONDS_FILE, TIMES_FILE};
+use crate::test_times::{problem_at, take_times, TIME, TIMES_INTO};
 use crate::text::{
-    MSG_CHECK_TIMES, MSG_STEP_COMPILED, MSG_STEP_EXIT_CODE, MSG_STEP_FAILED, MSG_STEP_NOT_RUN,
-    MSG_STEP_OVER_LIMIT, MSG_STEP_TEST_NOT_PASSED,
+    MSG_CHECK_TIMES, MSG_STEP_COMPILED, MSG_STEP_EXIT_CODE, MSG_STEP_FAILED, MSG_STEP_NOT_JUDGED,
+    MSG_STEP_NOT_RUN, MSG_STEP_OVER_LIMIT, MSG_STEP_TEST_NOT_PASSED,
 };
 
 /// How often a step is asked whether it has ended.
@@ -32,11 +33,18 @@ pub(super) struct StepRuns<'run> {
     pub(super) shows_output: bool,
 }
 
+/// The whole seconds a step took by the clock, and of the processors in the programs it ran.
+#[derive(Default)]
+struct StepTimes {
+    clock: u64,
+    processor: u64,
+}
+
 /// A step that ended, or that never started: how long it took, what it printed, and why it failed, where it did.
 struct Ended {
     name: String,
     group: String,
-    seconds: u64,
+    times: StepTimes,
     output: String,
     problem: Option<String>,
 }
@@ -54,7 +62,7 @@ impl StepRuns<'_> {
         }
         let mut times: Vec<(u64, &str)> = ended
             .iter()
-            .map(|step| (step.seconds, step.name.as_str()))
+            .map(|step| (step.times.clock, step.name.as_str()))
             .collect();
         times.sort_by_key(|(seconds, _)| std::cmp::Reverse(*seconds));
         let times: Vec<String> = times
@@ -66,7 +74,8 @@ impl StepRuns<'_> {
         Ok(has_passed)
     }
 
-    /// Show a failed step's output, or, once all passed, the lines of a step's output that the plan asks to see.
+    /// Show a failed step's output, that a step's limit was not judged, or, once all passed, the lines of a step's
+    /// output that the plan asks to see.
     fn report(&self, ended: &Ended, steps: &[(&PlanStep, String)], has_passed: bool) {
         if let Some(problem) = &ended.problem {
             println!("{}{MSG_STEP_FAILED}{problem}", ended.name);
@@ -74,10 +83,13 @@ impl StepRuns<'_> {
                 print!("{}", ended.output);
             }
         }
-        let step = steps.iter().find(|(step, _)| step.name == ended.name);
-        let words = step
-            .map(|(step, _)| &step.shows_lines_with[..])
-            .unwrap_or_default();
+        let Some((step, _)) = steps.iter().find(|(step, _)| step.name == ended.name) else {
+            return;
+        };
+        if let Some(said) = not_judged(step, &ended.times) {
+            println!("{}: {said}", ended.name);
+        }
+        let words = &step.shows_lines_with;
         if has_passed && !words.is_empty() {
             let is_shown = |line: &&str| words.iter().any(|word| line.contains(word));
             let lines: Vec<&str> = ended.output.lines().filter(is_shown).collect();
@@ -119,38 +131,48 @@ impl StepRuns<'_> {
     fn run_step(&self, step: &PlanStep, command: &str) -> Ended {
         let started = Instant::now();
         let file = self.folder.join(&step.name);
-        let code = self.run_command(command, &file);
-        let seconds = started.elapsed().as_secs();
+        let measured = file.with_extension(TIMES_FILE);
+        let code = self.run_command(command, &file, &measured);
+        let clock = started.elapsed().as_secs();
+        let processor = processor_seconds(&measured);
         let output = fs::read(&file).map(|bytes| String::from_utf8_lossy(&bytes).into_owned());
         let output = output.unwrap_or_else(|problem| problem.to_string());
         let shown_code = code
             .as_ref()
             .map_or_else(ToString::to_string, ToString::to_string);
-        for (end, value) in [(CODE_FILE, shown_code), (SECONDS_FILE, seconds.to_string())] {
+        for (end, value) in [(CODE_FILE, shown_code), (SECONDS_FILE, clock.to_string())] {
             // The numbers are saved for reading later; the run goes by the ones it has.
             let _ = fs::write(file.with_extension(end), format!("{value}\n"));
         }
+        let (processor, unmeasured) = match processor {
+            Ok(processor) => (processor, None),
+            Err(problem) => (0, Some(problem)),
+        };
+        let times = StepTimes { clock, processor };
         let problem = match code {
-            Ok(0) => problem_of(step, &output, seconds),
+            Ok(0) => unmeasured.or_else(|| problem_of(step, &output, &times)),
             Ok(code) => Some(format!("{MSG_STEP_EXIT_CODE}{code}")),
             Err(problem) => Some(problem.to_string()),
         };
         Ended {
             name: step.name.clone(),
             group: step.group.clone(),
-            seconds,
+            times,
             output,
             problem,
         }
     }
 
-    /// Run a command with its output into a file, shown as it is written where the run shows it; its exit code, and 1
-    /// for one that a signal ended.
-    fn run_command(&self, command: &str, file: &Path) -> io::Result<i32> {
+    /// Run a command with its output into a file, shown as it is written where the run shows it, and its times into
+    /// another; its exit code, and 1 for one that a signal ended.
+    fn run_command(&self, command: &str, file: &Path, measured: &Path) -> io::Result<i32> {
         let output = File::create(file)?;
         let mut shown = File::open(file)?;
-        let mut run = Command::new(SHELL);
-        run.args(["-c", command]).current_dir(self.works_in);
+        let mut run = Command::new(TIME);
+        run.args(TIMES_INTO)
+            .arg(measured)
+            .args([SHELL, "-c", command])
+            .current_dir(self.works_in);
         let mut child = run.stdout(output.try_clone()?).stderr(output).spawn()?;
         loop {
             let ended = child.try_wait()?;
@@ -163,6 +185,14 @@ impl StepRuns<'_> {
             thread::sleep(ASKED_EVERY);
         }
     }
+}
+
+/// The whole seconds of the processors that a file of measured times ends with; the file is then removed.
+fn processor_seconds(measured: &Path) -> Result<u64, String> {
+    let (_, processor) = take_times(measured)?;
+    let processor =
+        Duration::try_from_secs_f64(processor).map_err(problem_at(measured.display()))?;
+    Ok(processor.as_secs())
 }
 
 /// Whether a step may start: every step of the run it waits for has passed, and no step in turn with it runs.
@@ -192,15 +222,15 @@ fn not_run(step: &PlanStep) -> Ended {
     Ended {
         name: step.name.clone(),
         group: step.group.clone(),
-        seconds: 0,
+        times: StepTimes::default(),
         output: String::new(),
         problem,
     }
 }
 
 /// What the plan asks of a step that its command's exit code does not say: every test it names passed, nothing
-/// compiled, and its end within its limit.
-fn problem_of(step: &PlanStep, output: &str, seconds: u64) -> Option<String> {
+/// compiled, and its end within its limit, by the clock or by the work it did.
+fn problem_of(step: &PlanStep, output: &str, times: &StepTimes) -> Option<String> {
     let has_passed = |test: &&String| {
         output
             .lines()
@@ -219,13 +249,24 @@ fn problem_of(step: &PlanStep, output: &str, seconds: u64) -> Option<String> {
     if let Some(line) = compiled.filter(|_| step.compiles_nothing) {
         return Some(format!("{MSG_STEP_COMPILED}{}", line.trim()));
     }
-    let limit = step
-        .clock_seconds_limit
-        .and_then(|limit| u64::try_from(limit).ok());
-    let passed_limit = limit.filter(|limit| seconds > *limit)?;
-    Some(format!(
-        "it took {seconds} s, {MSG_STEP_OVER_LIMIT}{passed_limit} s"
-    ))
+    let limit = passed_limit(step, times).filter(|limit| times.processor > *limit)?;
+    Some(over_limit(times, limit))
+}
+
+/// What to say of a step that passed its limit by the clock while its own work did not.
+fn not_judged(step: &PlanStep, times: &StepTimes) -> Option<String> {
+    let limit = passed_limit(step, times).filter(|limit| times.processor <= *limit)?;
+    Some(format!("{}{MSG_STEP_NOT_JUDGED}", over_limit(times, limit)))
+}
+
+/// The limit of a step that took longer by the clock.
+fn passed_limit(step: &PlanStep, times: &StepTimes) -> Option<u64> {
+    let limit = u64::try_from(step.clock_seconds_limit?).ok()?;
+    (times.clock > limit).then_some(limit)
+}
+
+fn over_limit(times: &StepTimes, limit: u64) -> String {
+    format!("it took {} s, {MSG_STEP_OVER_LIMIT}{limit} s", times.clock)
 }
 
 #[cfg(test)]
@@ -315,25 +356,53 @@ mod tests {
     }
 
     #[test]
-    fn a_step_over_its_limit_one_that_compiles_and_one_whose_test_did_not_pass_fail_saying_so() {
-        let (limit, too_long) = (1, 2);
+    fn a_step_over_its_limit_by_the_clock_fails_only_where_its_own_work_is_over_it_too() {
+        let (at_limit, over) = (1, 2);
+        let times = |clock, processor| StepTimes { clock, processor };
         let limited = PlanStep {
-            clock_seconds_limit: Some(limit),
+            clock_seconds_limit: Some(1),
             ..PlanStep::default()
         };
-        assert_eq!(problem_of(&limited, "", 1), None);
+        let within = times(at_limit, over);
+        assert_eq!(problem_of(&limited, "", &within), None);
+        assert_eq!(not_judged(&limited, &within), None);
         assert_eq!(
-            problem_of(&limited, "", too_long).as_deref(),
+            problem_of(&limited, "", &times(over, over)).as_deref(),
             Some("it took 2 s, over its limit of 1 s")
         );
+        let delayed = times(over, at_limit);
+        assert_eq!(problem_of(&limited, "", &delayed), None);
+        assert_eq!(
+            not_judged(&limited, &delayed).as_deref(),
+            Some("it took 2 s, over its limit of 1 s: not judged, the computer was busy")
+        );
+    }
+
+    #[test]
+    fn a_step_over_its_limit_that_waited_passes_and_one_that_worked_fails() {
+        let limited = || PlanStep {
+            clock_seconds_limit: Some(0),
+            ..step("limited-step", &[], None)
+        };
+        let (passed, _) = run("step-runs-waiting", &[(limited(), "sleep 1.1")]);
+        assert!(passed, "the step waited");
+        let two_processor_seconds = "(ulimit -t 2; while :; do :; done); true";
+        let (passed, _) = run("step-runs-working", &[(limited(), two_processor_seconds)]);
+        assert!(!passed, "the step worked");
+    }
+
+    #[test]
+    fn a_step_that_compiles_and_one_whose_test_did_not_pass_fail_saying_so() {
+        let problem_of =
+            |step: &PlanStep, output: &str| problem_of(step, output, &StepTimes::default());
         let built = PlanStep {
             compiles_nothing: true,
             ..PlanStep::default()
         };
         let compiled = "   Compiling llamatron-math v0.1.0\n    Finished\n";
-        assert_eq!(problem_of(&built, "    Finished\n", 0), None);
-        assert_eq!(problem_of(&PlanStep::default(), compiled, 0), None);
-        let problem = problem_of(&built, compiled, 0);
+        assert_eq!(problem_of(&built, "    Finished\n"), None);
+        assert_eq!(problem_of(&PlanStep::default(), compiled), None);
+        let problem = problem_of(&built, compiled);
         assert_eq!(
             problem.as_deref(),
             Some("it compiled what the build should have: Compiling llamatron-math v0.1.0")
@@ -342,8 +411,8 @@ mod tests {
             tests_that_must_pass: vec!["tour::a".to_string()],
             ..PlanStep::default()
         };
-        assert_eq!(problem_of(&tour, "test tour::a ... ok\n", 0), None);
-        let problem = problem_of(&tour, "test tour::a_second ... ok\n", 0);
+        assert_eq!(problem_of(&tour, "test tour::a ... ok\n"), None);
+        let problem = problem_of(&tour, "test tour::a_second ... ok\n");
         assert_eq!(
             problem.as_deref(),
             Some("it does not say that this test passed: tour::a")
