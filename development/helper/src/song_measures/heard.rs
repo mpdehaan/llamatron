@@ -12,6 +12,7 @@ use llamatron_music_theory::tune::TuneNote;
 use llamatron_song_writing::band::PlayerRole;
 use llamatron_song_writing::chart::SectionKind;
 use llamatron_song_writing::drums::DrumTrack;
+use llamatron_song_writing::song_type::SongType;
 use llamatron_song_writing::subgenre::TICKS_IN_A_BAR;
 
 use crate::sound_levels::drums::DrumHits;
@@ -28,6 +29,8 @@ const SECONDS_A_MINUTE: f64 = 60.0;
 pub(super) const BEATS_A_BAR: usize = 4;
 /// A strong bar is every other one, from a section's first.
 pub(super) const STRONG_BARS: usize = 2;
+/// How many times the time a strum takes fits in a bar.
+const STRUMS_IN_A_BAR: i128 = 32;
 /// The half steps of an octave.
 pub(super) const OCTAVE: i64 = 12;
 
@@ -65,6 +68,11 @@ impl SongNote {
     /// Where in its bar the note was written, in ticks.
     pub(super) fn place(&self) -> usize {
         self.tick() % TICKS_IN_A_BAR
+    }
+
+    /// How long the note sounds, in beats.
+    pub(super) fn beats(&self) -> f64 {
+        (self.end - self.start).to_float() * BEATS_A_BAR as f64
     }
 
     /// How far after its tick the note sounds, in bars; less than 0 where it is early.
@@ -133,12 +141,12 @@ impl HeardClip {
         self.is_player() || self.is_drum()
     }
 
-    /// The clip's notes by the tick they start on, those struck together as one.
+    /// The clip's notes by the tick they start on, those struck together as one, a strummed chord too.
     pub(super) fn strikes(&self) -> Vec<(usize, Vec<&SongNote>)> {
         let mut strikes: Vec<(usize, Vec<&SongNote>)> = Vec::new();
         for note in &self.notes {
             match strikes.last_mut() {
-                Some((tick, struck)) if *tick == note.tick() => struck.push(note),
+                Some((_, struck)) if note.start - struck[0].start < strum() => struck.push(note),
                 _ => strikes.push((note.tick(), vec![note])),
             }
         }
@@ -153,6 +161,11 @@ impl HeardClip {
             .map(|note| (note.place(), note.end_tick() - note.tick(), note.pitch))
             .collect()
     }
+}
+
+/// The time in bars that the notes of one strum all start within: that of a thirty-second note.
+fn strum() -> Rational {
+    Rational::new(1, STRUMS_IN_A_BAR)
 }
 
 /// The notes of one bar, each its place, its length in ticks and its pitch, in order.
@@ -207,6 +220,12 @@ impl HeardSection {
     /// The notes a role plays in the section, none where it is silent.
     pub(super) fn played_by(&self, role: TrackRole) -> &[SongNote] {
         self.clip_of(role).map_or(&[], |clip| &clip.notes)
+    }
+
+    /// The clips that sound in the section, in the song's order of tracks, the muted chords left out.
+    pub(super) fn sounding_clips(&self) -> impl Iterator<Item = &HeardClip> {
+        let sounds = |clip: &&HeardClip| clip.role != TrackRole::Guide && !clip.notes.is_empty();
+        self.clips.iter().filter(sounds)
     }
 
     /// The names of the tracks that sound in the section, the muted chords left out.
@@ -309,11 +328,21 @@ impl HeardSection {
     }
 }
 
+/// What the wizard chose for a whole song beside its tempo: its key with its scale, the key its last chorus rises to
+/// where it does, and its type.
+#[derive(Clone, Debug)]
+pub(super) struct SongPlan {
+    pub(super) key: String,
+    pub(super) raised_key: Option<&'static str>,
+    pub(super) song_type: SongType,
+}
+
 /// A song made by the wizard from a seed.
 #[derive(Clone, Debug)]
 pub(super) struct HeardSong {
     pub(super) seed: i64,
     pub(super) tempo: f64,
+    pub(super) plan: SongPlan,
     /// The song's hook as its chart wrote it.
     pub(super) hook: Vec<TuneNote>,
     pub(super) sections: Vec<HeardSection>,

@@ -20,11 +20,10 @@ use llamatron_playback::realtime::timeline::song_timeline;
 use llamatron_synthesis::constants::spec::{OSCILLATORS, TYPE};
 use llamatron_synthesis::synth::note_details::LanePlace;
 use llamatron_synthesis::synth::oscillators::guitar::constants::NAME;
+use llamatron_tests::exported_sound::exported_set;
 use llamatron_tests::scenarios::{midi_device, pattern_of, rendered, song_of_pattern};
 use llamatron_tests::sounds::{built_in, settings};
 use llamatron_tests::{exported_track_id, test_names, track_id};
-
-use crate::playing::fluidsynth_wav::exported_set;
 
 /// A two-bar tune of quarter notes by scale degree, climbing past the open position and back.
 const TUNE: [i64; 8] = [1, 3, 5, 8, 10, 8, 6, 4];

@@ -24,11 +24,10 @@ use llamatron_synthesis::synth::oscillators::guitar::constants::{
     BASS, BASS_TUNING, FIVE_STRING, NAME,
 };
 use llamatron_tests::accompaniments::keys_band;
+use llamatron_tests::exported_sound::exported_set;
 use llamatron_tests::scenarios::{midi_device, pattern_of, rendered, song_of_pattern};
 use llamatron_tests::sounds::{built_in, settings};
 use llamatron_tests::{exported_track_id, test_names, track_id};
-
-use crate::playing::fluidsynth_wav::exported_set;
 
 /// A bass line by scale degree in C major, in the octave a bass is written in: root, fifth, octave and back.
 const LINE: [i64; 8] = [1, 5, 8, 5, 4, 1, 5, 1];

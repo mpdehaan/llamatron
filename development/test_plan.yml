@@ -495,12 +495,13 @@ tests_for_code:
                    "controls::", "drone::"]
   src/tests/test_plugins: *plugins
   examples: ["playing::", "reading::", "window::", "actions::", "comparing::"]
-  development: ["comparing::", "fresh::", "headroom::", "work_lanes::", "pictures::", "record_comparison::",
-                "shell_command::", "song_measures::", "sound_levels::", "test_plan::", "test_times::", its_tests, its_time,
-                timed_outside, folder_c, compare_window_records, show_song_changes, accepted_findings, changed_lines,
-                "chains::", code_forms, "code_lines::", crate_lines, dead_code, error_types, import_groups,
-                "import_sorting::", lint_limits, main_paths, named_values, object_privacy, "preludes::", rename_only,
-                repeated_code, retired_names, setting_keys, sound_outputs, touched_functions, type_names, unused_items]
+  development: ["comparing::", "fresh::", "headroom::", "work_lanes::", "pictures::", "mockup_picture::",
+                "record_comparison::", "shell_command::", "song_measures::", "sound_levels::", "synth_presets::",
+                "test_plan::", "test_times::", its_tests, its_time, timed_outside, folder_c, compare_window_records,
+                show_song_changes, accepted_findings, changed_lines, "chains::", code_forms, "code_lines::", crate_lines,
+                dead_code, error_types, import_groups, "import_sorting::", lint_limits, main_paths, named_values,
+                object_privacy, "preludes::", rename_only, repeated_code, retired_names, setting_keys, sound_outputs,
+                touched_functions, type_names, unused_items]
   development/comparisons: [show_song_changes, compare_window_records, "comparing::", "song_measures::", "every_set::",
                             "fixtures::"]
   .claude/core/CODE.md: [crate_lines]

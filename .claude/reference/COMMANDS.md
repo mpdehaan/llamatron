@@ -167,9 +167,10 @@ cannot be entered, or a `-C` with none after it, is refused. The scripts of `dev
 folder of the copy of the repository they lie in, found from their own path, so that a worktree's own script, called
 by its full path from any folder, works on that worktree.
 A subcommand is named for its kind: `check-` checks or tests, `compare-` compares an output with its answers, or two
-states of the code, or things of one kind with each other, `count-` counts what the code contains, `generate-` writes a
-file, `record-` records what the code does for a later comparison, `show-` measures or reports, `sort-` puts the lines of
-a file in order. It does only its own work; the scripts above are run directly.
+states of the code, or things of one kind with each other, `count-` counts what the code contains, `draw-` draws a
+picture of a drawing named, `generate-` writes a file, `record-` records what the code does for a later comparison,
+`show-` measures or reports, `sort-` puts the lines of a file in order. It does only its own work; the scripts above are
+run directly.
 
 ```
 llamatron-helper compare-STEP [--only TEXT] [--record-approved-export-change] [--print FILE]
@@ -216,6 +217,12 @@ llamatron-helper compare-window-records BEFORE AFTER
                                                  #   rounding of them, with where on each (the few of something playing differ between two
                                                  #   records of one commit); fails only where descriptions or requests differ or a folder
                                                  #   contains no record
+llamatron-helper compare-synth-presets SYNTH     # each preset of a type of the built-in synth, by the word a set file writes (organ): how
+                                                 #   loud it is, and the other preset it sounds most like, with how different that one is of
+                                                 #   color and of shape, both in decibels; each is played offline as a set exports it, all
+                                                 #   the same tune and chord, or for a kit the same groove
+llamatron-helper draw-mockup-picture FILE.svg    # a mockup as a picture beside it, FILE.png, two pixels to a point, in the fonts of the
+                                                 #   window's page, drawn by the check's own web engine with no window
 llamatron-helper generate-boot-art [FOLDER]      # the window's boot art, from a fixed seed: the circuit board (board.jpg), its lights,
                                                  #   display and words over it (board_live.svg), into src/ux/tauri/web/art or the folder
                                                  #   named
@@ -243,6 +250,14 @@ llamatron-helper show-wizard-song-measures [STYLE ...]
                                                  #   beside the number to reach
 llamatron-helper show-wizard-measure-list        # make -f Makefile.dev measures: every measure by subject, what it counts and the number
                                                  #   to reach
+llamatron-helper show-wizard-song-notes SUBGENRE SEED
+                                                 # the song that the song wizard makes of a subgenre from a seed, as notes to read: its key,
+                                                 #   tempo and type, then section by section its chords and, a line a track, each note by the
+                                                 #   beat it is written on and its name
+llamatron-helper show-wizard-subgenre-averages SUBGENRE
+                                                 # what sixty songs of a subgenre have on average: their tempo, how many are in each key and
+                                                 #   of each form, and in each kind of section how often each track plays there and what:
+                                                 #   strikes a bar, velocity, pitch and length
 llamatron-helper record-songs STYLE              # the notes, tempos and sounds of a style's sixty songs as they are now, written to
                                                  #   development/comparisons/wizard_songs/, one file a style
 llamatron-helper show-song-changes STYLE         # make -f Makefile.dev style-changes NAME="arena rock": what changed in a style's sixty

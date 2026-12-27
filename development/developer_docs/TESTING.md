@@ -282,6 +282,14 @@ The measures judge songs and stop nothing. They are entries of the groups in
 sentence, the number to reach and the function that counts it. A new measure
 is one entry there, and a new style is measured with no change.
 
+Two commands show the songs themselves.
+`llamatron-helper show-wizard-song-notes "slow blues" 3` writes the song of seed
+3 as notes to read, section by section and a line a track, each note by the beat
+it is written on and its name.
+`llamatron-helper show-wizard-subgenre-averages "slow blues"` gives the averages
+of the sixty songs: their tempo, how many are in each key and of each form, and
+in each kind of section how often each track plays there and what.
+
 `make -f Makefile.dev style-changes NAME="arena rock"` says what changed in a
 style's sixty songs since they were recorded: how many songs changed, at which
 tempos and in which sections, and for each track how many songs, sounds and

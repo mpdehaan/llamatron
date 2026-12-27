@@ -17,10 +17,10 @@ use llamatron_synthesis::dsp::testing::loudness::integrated_loudness;
 use llamatron_synthesis::dsp::{CENTS_A_SEMITONE, DECIBELS_A_DECADE, SEMITONES_AN_OCTAVE};
 use llamatron_synthesis::synth::oscillators::drone::constants as drone;
 use llamatron_synthesis::synth::oscillators::frequency_of;
+use llamatron_tests::exported_sound::exported_set;
 use llamatron_tests::sounds::settings;
 use llamatron_tests::{set_text, with_replaced};
 
-use crate::playing::fluidsynth_wav::exported_set;
 use crate::synths::testing::{
     differs, energy_of_bin, engine_of, held_for, instrument, mono, rendered, sound, squared,
     struck, text, whole, HELD_SECONDS, PITCH, RATE,

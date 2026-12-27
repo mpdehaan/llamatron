@@ -30,6 +30,7 @@ llamatron-document = { path = "../../src/document" }
 llamatron-backend = { path = "../../src/backend" }
 llamatron-music-theory = { path = "../../src/music_theory" }
 llamatron-song-writing = { path = "../../src/song_writing" }
+llamatron-tests = { path = "../../src/tests" }
 llamatron-checks = { path = "../checks" }
 llamatron-ux = { path = "../../src/ux" }
 serde_json = "1"

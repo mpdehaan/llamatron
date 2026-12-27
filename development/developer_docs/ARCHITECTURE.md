@@ -82,6 +82,7 @@ flowchart TD
     math["math"]
     midi["midi"]
     music_theory["music-theory"]
+    plugin_host["plugin-host"]
     strings["strings"]
     core["core"]
     synthesis["synthesis"]
@@ -95,6 +96,7 @@ flowchart TD
     playback["playback"]
     exporters["exporters"]
     session["session"]
+    tests_test_plugins["test-plugins"]
     ux["ux"]
     helper["helper"]
     ux_tauri["ux-tauri"]
@@ -111,6 +113,7 @@ flowchart TD
     helper --> model
     helper --> music_theory
     helper --> playback
+    helper --> song_writing
     helper --> strings
     helper --> synthesis
     helper --> ux
@@ -119,6 +122,7 @@ flowchart TD
     ux --> drawing
     ux --> engine
     ux --> exporters
+    ux --> math
     ux --> model
     ux --> playback
     ux --> session
@@ -130,6 +134,7 @@ flowchart TD
     session --> math
     session --> model
     session --> playback
+    session --> song_writing
     session --> strings
     exporters --> document
     exporters --> engine
@@ -147,6 +152,7 @@ flowchart TD
     playback --> midi
     playback --> model
     playback --> music_theory
+    playback --> plugin_host
     playback --> strings
     playback --> synthesis
     document --> core
@@ -179,6 +185,7 @@ flowchart TD
     drawing --> model
     drawing --> music_theory
     drawing --> strings
+    drawing --> synthesis
     model --> core
     model --> math
     model --> midi
@@ -188,6 +195,7 @@ flowchart TD
     backend --> core
     backend --> math
     backend --> midi
+    backend --> plugin_host
     backend --> strings
     backend --> synthesis
     synthesis --> core
@@ -198,31 +206,34 @@ flowchart TD
     core --> math
     core --> strings
     strings --> math
+    plugin_host --> midi
     music_theory --> math
 ```
 
 | Crate | Folder | What it holds | Modules |
 | --- | --- | --- | --- |
-| checks | `development/checks/` | What the commit check's readers of the Rust source share: the walk of the source's files, and the lines a change adds. | `chains`, `code_forms`, `crate_lines`, `dead_code`, `import_groups`, `lint_limits`, `main_paths`, `named_values`, `object_privacy`, `preludes`, `rename_only`, `retired_names`, `setting_keys`, `sound_outputs`, `touched_functions`, `type_names`, `unused_items` |
+| checks | `development/checks/` | What the commit check's readers of the Rust source share: the walk of the source's files, and what they ask of an item. | `bool_parameters`, `chains`, `code_forms`, `code_lines`, `crate_lines`, `dead_code`, `duplicate_functions`, `error_types`, `import_groups`, `import_sorting`, `lint_limits`, `main_paths`, `named_values`, `object_privacy`, `preludes`, `rename_only`, `repeated_chains`, `repeated_closures`, `repeated_matches`, `retired_names`, `setting_keys`, `sound_outputs`, `touched_functions`, `type_names`, `unused_items` |
 | math | `src/math/` | llamatron's exact arithmetic and random sources, the bottom layer every other crate stands on: rationals for lengths and times, mixed numbers, and the random numbers the generators draw. | `constants`, `mersenne_twister`, `number`, `rational` |
 | midi | `src/midi/` | MIDI's numbers. | `control`, `drums`, `midi_file` |
 | music-theory | `src/music_theory/` | What the music theory notes state as rules a program runs: chords as Roman numerals in a key, and the pull of a change from one chord to the next; and how long a length lasts at a tempo. | `constants`, `hook_measures`, `numeral`, `tempo`, `tune` |
+| plugin-host | `src/plugin_host/` | The parts of hosting a VST3 plugin that the backend shares with the program `llamatron-plugin-host`, which runs one plugin in a process of its own: the commands and answers they send each other, the memory a span crosses through, and the finding of the plugins installed. | `commands`, `constants`, `error`, `found`, `shared_block` |
 | strings | `src/strings/` | Every message llamatron shows or raises, in `src/strings/src/text/`, a module for each way a message is used; `template`, which fills a message's blanks by name; and `utils`, the few lookups no other crate owns. | `characters`, `shown`, `spoken`, `template`, `text`, `utils` |
 | core | `src/core/` | What several layers of llamatron must share and no layer below them can hold, kept small: the data of a set's file, which the model reads and writes and each part of a sound reads and writes itself from, and how an object describes what can be edited of it, which the model's objects give and the window draws. | `data`, `editing`, `units` |
-| synthesis | `src/synthesis/` | Every built-in synth and effect part in one subtree a part: its description, its object declaring its settings, each with its kind on the instrument page, its default, its label and its limits, its layout, its texts, and its sound. | `constants`, `drums`, `dsp`, `effects`, `instrument_spec`, `mixers`, `song_mixers`, `synth` |
-| backend | `src/backend/` | llamatron's backend: the built-in synths, FluidSynth, the MIDI sender, the MIDI input reader and the sound card, which llamatron runs on threads of its own. | `audio`, `constants`, `daemon`, `engine`, `fluid`, `instrument`, `key_message`, `midi_input`, `mixers`, `protocol`, `sender` |
+| synthesis | `src/synthesis/` | Every built-in synth and effect part in one subtree a part: its description, its object declaring its settings, each with its kind on the instrument page, its default, its label and its limits, its layout, its texts, and its sound. | `constants`, `drums`, `dsp`, `effects`, `instrument_spec`, `mixers`, `pictures`, `plugins`, `song_mixers`, `synth` |
+| backend | `src/backend/` | llamatron's backend: the built-in synths, FluidSynth, the plugins' processes, the MIDI sender, the MIDI input reader and the sound card, which llamatron runs on threads of its own. | `audio`, `built_in_event`, `constants`, `daemon`, `engine`, `fluid`, `instant_place`, `instrument`, `key_message`, `midi_input`, `mixers`, `plugin_process`, `protocol`, `sender`, `waiting` |
 | model | `src/model/` | llamatron's model: everything that exists and every operation on it, the set's objects, their settings and layouts, the pages, lists, bars, commands, prompts and addresses. | `addresses`, `commands`, `constants`, `fields`, `file`, `fundamentals`, `kinds`, `objects`, `pages`, `schema`, `values` |
-| drawing | `src/drawing/` | llamatron's drawings in character cells, for what no standard widget shows, such as a pattern's steps and a groove's cells: lines of styled cells, with the styles and helpers for fitting text they are drawn with, and the one description of a drawing every front end shows. | `chord_dialog`, `clip_picture`, `constants`, `drawn`, `geometry`, `keyboard`, `map`, `pattern`, `pattern_grid`, `roll_grid`, `row_grid`, `scale_keyboard`, `step_grid`, `step_row`, `style`, `text`, `theme`, `vertical_gauge`, `viewport` |
-| engine | `src/engine/` | llamatron's engine: realizes a song into timed notes, and answers what follows from a realized song (its timing, lengths, a scene's notes). | `clip`, `error`, `fades`, `generators`, `groove`, `order`, `pattern_plays`, `positions`, `realizer`, `registers`, `row_clock`, `shapes`, `song_events`, `sound`, `timing`, `units` |
+| drawing | `src/drawing/` | llamatron's drawings in character cells, for what no standard widget shows, such as a pattern's steps and a groove's cells: lines of styled cells, with the styles and helpers for fitting text they are drawn with, and the one description of a drawing every front end shows. | `chord_dialog`, `clip_picture`, `constants`, `drawn`, `geometry`, `keyboard`, `map`, `part_drawing`, `part_picture`, `part_picture_request`, `pattern`, `pattern_grid`, `roll_grid`, `route_flows`, `row_grid`, `scale_keyboard`, `step_grid`, `step_row`, `style`, `text`, `theme`, `vertical_gauge`, `viewport` |
+| engine | `src/engine/` | llamatron's engine: realizes a song into timed notes, and answers what follows from a realized song (its timing, lengths, a scene's notes). | `clip`, `error`, `fades`, `generators`, `groove`, `order`, `pattern_plays`, `positions`, `realizer`, `registers`, `row_clock`, `said_lines`, `shapes`, `song_events`, `sound`, `timing`, `units` |
 | importers | `src/importers/` | llamatron's importers: files in, a MIDI file made into a song of a set, with the patterns, scales and instruments it needs. | `constants`, `import`, `import_choices`, `import_dialog`, `reading`, `voices`, `writing` |
-| song-writing | `src/song_writing/` | The song wizard: one song made from a few choices and a subgenre's presets. | `band`, `band_choices`, `chart`, `choices`, `chorus_methods`, `chorus_tune`, `contrast`, `drums`, `energy`, `entries`, `form`, `genres`, `grid`, `harmony`, `last_chorus`, `loudness`, `own_chords`, `pre_chorus_tune`, `returns`, `riff`, `shares`, `solo`, `song_type`, `subgenre`, `touch`, `traits`, `verse_tune`, `writing` |
-| document | `src/document/` | llamatron's open set, the document: the set being edited, with its file, its current song, its undo history, what its random edits draw from and the global settings it is edited under, through which every change of the set passes. | `global_file`, `history`, `saving`, `testing`, `whole_pattern` |
-| playback | `src/playback/` | llamatron's playback: the open set turned into sound, read from the document and never changing it, in real time through the transport, the player and the pattern preview, or offline through the renderer of the WAV export. | `clock`, `constants`, `launches`, `offline`, `realtime`, `sound_spec`, `testing` |
-| exporters | `src/exporters/` | llamatron's exporters: a rendered song written as MIDI files, a file per clip, the whole song, a file per track and a General MIDI file, as an Ableton Live set, and as a WAV file of the song played offline; each kind written into a folder. | `constants`, `live`, `midi`, `set_export`, `wav`, `writing`, `xml` |
-| session | `src/session/` | llamatron's session, shared by every front end: the open set with its playback, where the person is in it, and what a page shows worked out from the set. | `chord_dialog`, `clipboard`, `commands`, `constants`, `dialog_values`, `dragging`, `editing`, `file_chooser`, `history`, `input`, `keyboard`, `keyswitch_dialog`, `keyswitch_map`, `launch`, `navigation`, `open_dialog`, `own_editor`, `pattern_page`, `playing`, `program_start`, `prompts`, `set_session`, `settings_dialog`, `status` |
-| ux | `src/ux/` | The window's behavior and the descriptions of what it draws, with no display engine. | `actions`, `description`, `keys`, `lights`, `looks`, `subwindows`, `testing`, `window` |
-| helper | `development/helper/` | llamatron-helper: llamatron's development tool, a subcommand for each check, comparison, generated file, measurement and chore of the work, listed when it is run with no arguments; each answers --help. | `circuit_board`, `comparing`, `constants`, `digests`, `edits`, `fresh`, `headroom`, `import`, `players`, `records`, `renders`, `shell_command`, `stale_build`, `steps`, `subcommands`, `text`, `workspace` |
-| ux-tauri | `src/ux/tauri/` | The program with the window, the only code that names Tauri: the session thread that owns the window, the three calls the page makes, what only the engine does (the menu bar, the system's chooser, a file dropped, the system's About), and, built with the feature `end-to-end`, the test door. | `commands`, `constants`, `end_to_end`, `engine`, `file_chooser`, `menu_bar`, `platform`, `session_thread` |
+| song-writing | `src/song_writing/` | The song wizard: one song made from a few choices and a subgenre's presets. | `band`, `band_choices`, `chart`, `choices`, `chorus_methods`, `chorus_tune`, `contrast`, `drums`, `energy`, `entries`, `form`, `genres`, `grid`, `harmony`, `last_chorus`, `loudness`, `new_song`, `own_chords`, `pre_chorus_tune`, `returns`, `riff`, `section_tune`, `shares`, `solo`, `song_type`, `subgenre`, `testing`, `touch`, `traits`, `verse_tune`, `writing` |
+| document | `src/document/` | llamatron's open set, the document: the set being edited, with its file, its current song, its undo history, what its random edits draw from and the global settings it is edited under, through which every change of the set passes. | `error`, `file_replacing`, `global_file`, `history`, `saving`, `testing`, `whole_pattern` |
+| playback | `src/playback/` | llamatron's playback: the open set turned into sound, read from the document and never changing it, in real time through the transport, the player and the pattern preview, or offline through the renderer of the WAV export. | `chords_under`, `clock`, `constants`, `engine_setup`, `error`, `launches`, `offline`, `plugins`, `realtime`, `sound_spec`, `testing`, `unplayable_tracks` |
+| exporters | `src/exporters/` | llamatron's exporters: a rendered song written as MIDI files, a file per clip, the whole song, a file per track and a General MIDI file, as an Ableton Live set, and as a WAV file of the song played offline; each kind written into a folder. | `constants`, `error`, `file_names`, `live`, `midi`, `set_export`, `wav`, `writing`, `xml` |
+| session | `src/session/` | llamatron's session, shared by every front end: the open set with its playback, where the person is in it, and what a page shows worked out from the set. | `carried_row`, `chord_dialog`, `clipboard`, `commands`, `constants`, `dialog_values`, `dragging`, `editing`, `error`, `file_chooser`, `heard_song`, `history`, `input`, `keyboard`, `keyswitch_dialog`, `keyswitch_map`, `launch`, `movable_rows`, `navigation`, `open_dialog`, `own_editor`, `page_closing`, `pattern_page`, `picker_search`, `playing`, `plugin_load`, `program_start`, `prompts`, `set_session`, `settings_dialog`, `status` |
+| test-plugins | `src/tests/test_plugins/` | A test synth and a test effect as VST3 plugins, and the making of their bundles in a test's folder, so that no test of plugin hosting depends on what a computer has installed. | `bundles`, `constants`, `plugin`, `received` |
+| ux | `src/ux/` | The window's behavior and the descriptions of what it draws, with no display engine. | `actions`, `description`, `error`, `keys`, `lights`, `looks`, `subwindows`, `testing`, `window` |
+| helper | `development/helper/` | llamatron-helper: llamatron's development tool, a subcommand for each check, comparison, generated file, measurement and chore of the work, listed when it is run with no arguments; each answers --help. | `circuit_board`, `comparing`, `constants`, `digests`, `edits`, `fresh`, `headroom`, `import`, `mockup_picture`, `pictures`, `players`, `program_output`, `record_comparison`, `records`, `renders`, `shell_command`, `song_measures`, `sound_levels`, `stale_build`, `steps`, `subcommands`, `synth_presets`, `test_plan`, `test_times`, `text`, `work_lanes`, `workspace` |
+| ux-tauri | `src/ux/tauri/` | The program with the window, the only code that names Tauri: the session thread that owns the window, the three calls the page makes, what only the engine does (the menu bar, the system's chooser, a file dropped, the system's About), and, built with the feature `end-to-end`, the test door. | `commands`, `constants`, `end_to_end`, `engine`, `error`, `file_chooser`, `menu_bar`, `platform`, `session_thread` |
 <!-- end of the generated diagram -->
 
 ### The Set

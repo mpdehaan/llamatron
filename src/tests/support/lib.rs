@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What the tests share: where the sets are and a set read from its file, the small set every setting is written into,
-//! and the built-in sounds made as data.
+//! the built-in sounds made as data, and a set's sound as its export plays it.
 
 use std::path::{Path, PathBuf};
 
@@ -16,6 +16,7 @@ use llamatron_model::objects::song::Song;
 use crate::test_names::SETS_FOLDER;
 
 pub mod accompaniments;
+pub mod exported_sound;
 pub mod scenarios;
 pub mod sets;
 pub mod small_set;

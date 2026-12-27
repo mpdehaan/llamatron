@@ -4,12 +4,10 @@
 //! The WAV export plays a FluidSynth track as playing the song does: through the submixer its instrument chose and the
 //! effects on its own FX tab, so that a darkening effect in either makes the exported file darker.
 
-use llamatron_document::Document;
-use llamatron_engine::realizer::TEST_SEED;
-use llamatron_model::objects::setlist::Setlist;
-use llamatron_playback::offline::{fluidsynth_installed, render_song};
+use llamatron_playback::offline::fluidsynth_installed;
+use llamatron_tests::exported_sound::exported_set;
 use llamatron_tests::read_set;
-use llamatron_tests::scenarios::rendered;
+
 /// The scenario's sets: a FluidSynth flute playing a tune into a plain submixer, the same into a submixer that darkens
 /// it, and the same with a darkening effect on its own FX tab.
 const PLAIN: &str = "playing/fluidsynth_wav_plain.yml";
@@ -21,15 +19,6 @@ const DARKER_BY: f64 = 0.9;
 /// A set's song played offline as the WAV export plays it: its rate, and its samples from -1 to 1, two to a frame.
 fn exported(set: &str) -> (u32, Vec<f64>) {
     exported_set(&read_set(set))
-}
-
-/// A set's song played offline as the WAV export plays it, before the export writes it: its rate, and its samples
-/// from -1 to 1, two to a frame.
-pub(crate) fn exported_set(setlist: &Setlist) -> (u32, Vec<f64>) {
-    let grid = rendered(setlist);
-    let document = Document::new(setlist.clone(), None);
-    let sound = render_song(&document, &grid, TEST_SEED).expect("the song plays offline");
-    (sound.rate, sound.samples)
 }
 
 /// How bright a sound is: the power of its changes from one sample to the next, as a share of its own power.
