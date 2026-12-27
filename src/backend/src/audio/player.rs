@@ -32,10 +32,9 @@ use crate::engine::metering::OutputTap;
 use crate::engine::plugin_slot::PluginSlot;
 use crate::engine::recording::RecordingTap;
 use crate::engine::span::SPAN;
-use crate::engine::{AudioEngine, EngineEvent, MidiEvent, MidiTarget, Trash};
+use crate::engine::{AudioEngine, EngineEvent, InstrumentChange, MidiEvent, MidiTarget, Trash};
 use crate::fluid::Fluid;
 use crate::input::slot::{HeardTime, InputSlot};
-use crate::instrument::patch::Patch;
 use crate::mixers::Mixers;
 use crate::protocol::answers::BackendErrorKind;
 use crate::protocol::live::{PlayedDevice, PlayedOutput, SoundOutput};
@@ -74,10 +73,8 @@ pub enum AudioCommand {
         first: usize,
         last: usize,
     },
-    Instrument {
-        number: usize,
-        patch: Box<Patch>,
-    },
+    /// Instruments given their sounds, or ended, all before the next span.
+    Instruments(Vec<InstrumentChange>),
     /// The seed of a new play's sound, for the instruments and mixers that come after it.
     PlaySeed(PlaySeed),
     /// The song's mixers, compiled off the audio thread.
@@ -673,7 +670,7 @@ impl Callback {
                 let sample = sample_of(when, self.played, self.delay);
                 self.engine.forget(first, last, sample);
             }
-            AudioCommand::Instrument { number, patch } => self.engine.set_instrument(number, patch),
+            AudioCommand::Instruments(changes) => self.engine.change_instruments(changes),
             AudioCommand::PlaySeed(seed) => self.engine.set_play_seed(seed),
             AudioCommand::Mixers(mixers) => self.engine.set_mixers(mixers),
             AudioCommand::Fluid(fluid) => self.engine.set_fluid(fluid),
@@ -728,6 +725,7 @@ mod tests {
     use llamatron_math::constants::units::PAIR;
 
     use super::*;
+    use crate::instrument::patch::Patch;
     use crate::waiting::wait_for;
 
     /// An output asked for by a name no device has is named in the reason; with no name asked for, the reason says
@@ -878,7 +876,8 @@ mod tests {
             AudioStream::start(block, &SoundOutput::Silent).expect("a silent stream starts");
         let sound = llamatron_core::data::Data::Map(Vec::new());
         let patch = Box::new(Patch::compiled(&sound, stream.rate));
-        stream.send(AudioCommand::Instrument { number: 0, patch });
+        let change = InstrumentChange { number: 0, patch: Some(patch) };
+        stream.send(AudioCommand::Instruments(vec![change]));
         let note_on = crate::constants::wire::event::NOTE_ON;
         let when = clock::now();
         stream.send(AudioCommand::Note {

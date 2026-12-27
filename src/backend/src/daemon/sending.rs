@@ -31,7 +31,7 @@ use crate::engine::metering::MeteredOutput;
 use crate::engine::plugin_slot::PluginSlot;
 use crate::engine::recording::RecordingTap;
 use crate::engine::span::SPAN;
-use crate::engine::MidiTarget;
+use crate::engine::{InstrumentChange, MidiTarget};
 use crate::mixers::OutsideSound;
 use crate::protocol::answers::{BackendAnswer, BackendError, ClosingReport};
 use crate::protocol::live::{
@@ -414,23 +414,25 @@ fn set_input(slot: usize, input: Option<&PlayedInput>, sender: &mut SenderSessio
     }
 }
 
-/// Give built-in ports' channels their sounds, compiled here and handed to the player.
+/// Give built-in ports' channels their sounds, compiled here, and end those with none, all handed to the player at once.
 fn set_sounds(sounds: &[PortSound], sender: &mut SenderSession<'_>) {
     let SenderSession { ports, player, hits, rate, .. } = sender;
     let Some(player) = player.as_mut() else {
         return;
     };
+    let mut changes = Vec::with_capacity(sounds.len());
     for sound in sounds {
         let Some(first) = ports.get(sound.port).and_then(OpenedPort::first_instrument) else {
             continue;
         };
         let number = first + sound.channel;
-        let patch = compiled_patch(&sound.sound, *rate);
-        if let Ok(mut hits) = hits.lock() {
-            hits.set_instrument(number, &patch);
+        let patch = sound.sound.as_ref().map(|sound| compiled_patch(sound, *rate));
+        if let (Some(patch), Ok(mut hits)) = (&patch, hits.lock()) {
+            hits.set_instrument(number, patch);
         }
-        player.send(AudioCommand::Instrument { number, patch });
+        changes.push(InstrumentChange { number, patch });
     }
+    player.send(AudioCommand::Instruments(changes));
 }
 
 #[cfg(test)]

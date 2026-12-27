@@ -366,7 +366,7 @@ fn is_key_heard_through_plugin(reader: &mut UiDescriptionReader) -> bool {
 const MUTE_KEY: Key = Key::Character('m');
 
 /// The tests' track's Mute turned on or off by its key on Arrange, back on its Instrument page after.
-fn flip_mute(reader: &mut UiDescriptionReader) {
+pub(super) fn flip_mute(reader: &mut UiDescriptionReader) {
     reader.press(Key::Escape);
     let header = reader.track_header(TEST_TRACK).expect("Arrange shows the tests' track");
     assert!(reader.click_place(&header, UiClickCount::Single), "the track's header is chosen");

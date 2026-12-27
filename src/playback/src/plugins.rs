@@ -402,6 +402,13 @@ impl PluginFollower {
         })
     }
 
+    /// The folder of the block of each plugin that runs, a pick that has not loaded among them, for a test of what
+    /// plays and of what is unloaded.
+    #[cfg(feature = "testing")]
+    pub(crate) fn blocks(&self) -> Vec<PathBuf> {
+        self.running.iter().map(|running| running.process.block().to_path_buf()).collect()
+    }
+
     /// Whether the plugin of a place has loaded and plays.
     pub fn is_loaded(&self, place: PluginPlace) -> bool {
         self.running.iter().any(|running| running.place == place && running.is_loaded())

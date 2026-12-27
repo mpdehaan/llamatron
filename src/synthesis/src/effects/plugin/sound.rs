@@ -26,6 +26,11 @@ impl PluginEffect {
         PluginEffect { outside, dry_left: room(), dry_right: room(), right: room() }
     }
 
+    /// Whether it has an outside effect to play through, as once its plugin has loaded.
+    pub(crate) fn has_outside_effect(&self) -> bool {
+        self.outside.is_some()
+    }
+
     /// Shape both sides of a chunk in place, blended with what came in by the Mix.
     pub(crate) fn play(&mut self, left: &mut [f32], right: &mut [f32], mix: &mut TwoPoleSmoother) {
         let frames = left.len().min(right.len()).min(MOST_FRAMES);

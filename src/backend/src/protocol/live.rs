@@ -166,10 +166,11 @@ impl OpenedPort {
     }
 }
 
-/// A built-in instrument's sound: its port's place among the opened ports, its channel and its sound's settings.
+/// A built-in instrument's sound: its port's place among the opened ports, its channel and its sound's settings; none
+/// where the song no longer plays it, so that it ends.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PortSound {
     pub port: usize,
     pub channel: usize,
-    pub sound: Data,
+    pub sound: Option<Data>,
 }

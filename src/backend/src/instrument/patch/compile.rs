@@ -40,6 +40,7 @@ use llamatron_synthesis::synth::struck::{StruckShare, StruckValue};
 use llamatron_synthesis::synth::{amp, oscillators};
 
 use crate::instrument::patch::drum::Drum;
+use crate::instrument::patch::ending::PatchEnding;
 use crate::instrument::patch::kit::Drums;
 use crate::instrument::patch::modular::PartsVoice;
 use crate::instrument::patch::note_modulators::NewestNote;
@@ -270,6 +271,7 @@ impl Patch {
             spent: Vec::with_capacity(MOST_VOICES_AN_INSTRUMENT),
             worked: BlockOutcome::Silent,
             work_seconds: 0.0,
+            ending: PatchEnding::default(),
             played: None,
             modulated: 0,
             chunk: Chunk::default(),

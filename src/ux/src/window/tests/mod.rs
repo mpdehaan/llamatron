@@ -67,6 +67,8 @@ mod plugin_effects;
 #[cfg(target_os = "macos")]
 mod plugin_loads;
 #[cfg(target_os = "macos")]
+mod plugin_players;
+#[cfg(target_os = "macos")]
 mod plugin_tracks;
 mod presets;
 mod program_keys;

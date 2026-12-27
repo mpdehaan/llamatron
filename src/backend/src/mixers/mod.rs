@@ -93,6 +93,12 @@ impl SideLevels {
         self.right.carry(&from.right);
     }
 
+    /// Head to silence on both sides.
+    pub(crate) fn turn_off(&mut self) {
+        self.left.aim(0.0);
+        self.right.aim(0.0);
+    }
+
     /// The level of the left side and of the right as they are now.
     pub(crate) fn current(&self) -> (f32, f32) {
         (self.left.current(), self.right.current())

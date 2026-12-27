@@ -351,8 +351,9 @@ impl Transport {
         }
     }
 
-    /// Hear an edit to the document made while its song plays, and plan ahead; what the status line says of an edit that
-    /// cannot be heard, if anything. Another song made current stops what plays.
+    /// Hear an edit to the document made while its song plays, or a plugin effect that came or went while it does not,
+    /// and plan ahead; what the status line says of an edit that cannot be heard, if anything. Another song made current
+    /// stops what plays.
     pub fn tick(&mut self, document: &Document) -> Option<String> {
         let mut said = None;
         if self.is_playing() && self.following.is_some() {
@@ -360,9 +361,24 @@ impl Transport {
                 return None;
             }
             said = self.hear_edit(document);
+        } else if self.is_delay_changed && self.is_running() && self.following.is_some() {
+            said = self.follow_effects(document).err().map(PlaybackError::into_message);
         }
         self.plan_ahead();
         said
+    }
+
+    /// Give the sound engine the song's sounds as they are now that a plugin effect loaded, ended or changed its delay
+    /// while nothing plays, so that no instrument there still plays a plugin that was unloaded, whose memory is freed
+    /// only then; refused where a sound or the mixers cannot be compiled.
+    fn follow_effects(&mut self, document: &Document) -> Result<(), PlaybackError> {
+        self.is_delay_changed = false;
+        let routes = self.routes_now(document);
+        self.set_up_sender(document, &routes)?;
+        if let Some(following) = self.following.as_mut() {
+            following.routes = routes;
+        }
+        Ok(())
     }
 
     /// Hear an edit made while the song plays: an edit of sounds alone at once, its sounds sent without the song

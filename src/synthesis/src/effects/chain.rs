@@ -263,6 +263,11 @@ impl EffectChain {
     pub fn is_holding(&self) -> bool {
         self.left.iter().any(Effect::is_holding)
     }
+
+    /// Whether any effect is played outside llamatron, as a plugin that has loaded is.
+    pub fn has_outside_effect(&self) -> bool {
+        self.left.iter().any(Effect::is_played_outside)
+    }
 }
 
 #[cfg(test)]

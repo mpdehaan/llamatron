@@ -137,7 +137,8 @@ pub struct BackendSender {
     closed: Arc<AtomicBool>,
     places: HashMap<String, usize>,
     tags: HashMap<ClipTag, u32>,
-    sounds: HashMap<(String, i64), Data>,
+    /// The sound each built-in port's channel plays, as last sent, with the play's seed it was sent under.
+    sounds: HashMap<(String, i64), (Option<PlaySeed>, Data)>,
     /// The mixers last sent, so that only a change is sent again.
     mixers: Option<Data>,
     /// The play's seed last sent, which the sounds and mixers sent since are seeded with.
@@ -372,7 +373,6 @@ impl BackendSender {
             return;
         }
         self.play_seed = Some(seed);
-        self.sounds.clear();
         self.mixers = None;
         self.send(LiveRequest::PlaySeed(seed));
     }
@@ -386,7 +386,7 @@ impl BackendSender {
     /// The sound a built-in port's channel was given last, for a test of what plays; none where it was given none.
     #[cfg(feature = "testing")]
     pub fn sent_sound(&self, port: &str, channel: i64) -> Option<&Data> {
-        self.sounds.get(&(port.to_string(), channel))
+        self.sounds.get(&(port.to_string(), channel)).map(|(_, sound)| sound)
     }
 
     /// The events it was given to send and has not been told to forget, for a test of what is heard.
@@ -402,32 +402,47 @@ impl BackendSender {
         let (Some(seed), Some(mixers)) = (self.play_seed, self.mixers.clone()) else {
             return Vec::new();
         };
-        let sounds = self.sounds.iter().map(|(place, sound)| (place.clone(), sound.clone()));
+        let sounds = self.sounds.iter().map(|(place, (_, sound))| (place.clone(), sound.clone()));
         let setup = EngineSetup { seed, sounds: sounds.collect(), mixers };
         let mut requests = setup.into_requests();
         requests.push(RenderRequest::Notes(self.sent_events.to_scheduled_notes()));
         requests
     }
 
-    /// Give the built-in ports' channels their sounds, sending only what changed.
+    /// Give the built-in ports' channels their sounds, sending only what changed, a channel given none here ended.
     fn set_sounds(&mut self, sounds: &[RouteSound]) {
+        let is_unplayed =
+            |place: &&(String, i64)| sounds.iter().all(|(played, _)| played != *place);
+        let unplayed: Vec<(String, i64)> =
+            self.sounds.keys().filter(is_unplayed).cloned().collect();
         let mut changed = Vec::new();
-        for ((port, channel), spec) in sounds {
-            let Some(place) = self.places.get(port) else {
+        for place in unplayed {
+            self.sounds.remove(&place);
+            changed.extend(self.port_sound(&place, None));
+        }
+        for (place, spec) in sounds {
+            let sent = (self.play_seed, spec.clone());
+            if self.sounds.get(place) == Some(&sent) {
                 continue;
-            };
-            if self.sounds.get(&(port.clone(), *channel)) != Some(spec) {
-                self.sounds.insert((port.clone(), *channel), spec.clone());
-                changed.push(PortSound {
-                    port: *place,
-                    channel: usize::try_from(*channel).unwrap_or(0),
-                    sound: spec.clone(),
-                });
+            }
+            if let Some(sound) = self.port_sound(place, Some(spec.clone())) {
+                self.sounds.insert(place.clone(), sent);
+                changed.push(sound);
             }
         }
         if !changed.is_empty() {
             self.send(LiveRequest::Sounds(changed));
         }
+    }
+
+    /// A sound for a built-in port's channel, or none, as the sound engine takes it; nothing where the port is not open.
+    fn port_sound(
+        &self,
+        (port, channel): &(String, i64),
+        sound: Option<Data>,
+    ) -> Option<PortSound> {
+        let port = *self.places.get(port)?;
+        Some(PortSound { port, channel: usize::try_from(*channel).unwrap_or(0), sound })
     }
 
     /// Give the song's mixers their settings, sending them only where they changed.

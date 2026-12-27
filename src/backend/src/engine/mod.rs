@@ -39,7 +39,7 @@ use metering::OutputTap;
 use safety::OutputGuard;
 use span::{WorkedSpan, SPAN};
 
-pub use self::events::{Bin, EngineEvent, MidiEvent, MidiTarget, Trash};
+pub use self::events::{Bin, EngineEvent, InstrumentChange, MidiEvent, MidiTarget, Trash};
 use self::plugin_effect::PluginEffectSlot;
 use self::plugin_slot::{PluginSlot, MOST_PLUGINS};
 use self::recording::RecordingTap;

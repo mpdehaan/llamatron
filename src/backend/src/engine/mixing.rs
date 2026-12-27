@@ -9,7 +9,6 @@ use super::fading::FadeGain;
 use super::metering::{MeteredOutput, OutputTap};
 use super::plugin_slot::SpanRequest;
 use super::recording::RecordedSource;
-use super::voices::is_busy;
 use super::{
     AudioEngine, MidiEvent, MidiTarget, Rendering, Trash, FEWEST_SHARED, SHARED_FOR_SECONDS,
     SHARED_FROM_SHARE,
@@ -47,6 +46,7 @@ impl AudioEngine {
         self.render_outside(start, frames);
         self.mixers.clear(frames);
         self.mix_instruments(frames);
+        self.throw_away_ended();
         self.mix_fluid();
         self.mix_plugins(frames);
         self.mix_inputs(start, frames);
@@ -155,7 +155,7 @@ impl AudioEngine {
             self.begin(event);
         }
         self.choose_told_instrument();
-        let busy = self.instruments.iter().flatten().filter(|patch| is_busy(patch)).count();
+        let busy = self.instruments.iter().flatten().filter(|patch| patch.is_busy()).count();
         let shares = self.shares || self.rendering == Rendering::Offline;
         if shares && busy >= FEWEST_SHARED && self.workers.helpers() > 0 {
             self.work_out_shared(start, frames);
@@ -195,7 +195,7 @@ impl AudioEngine {
             let Some(mut patch) = self.instruments[number].take() else {
                 continue;
             };
-            if !is_busy(&patch) {
+            if !patch.is_busy() {
                 self.workers.work_out_one(&mut patch, start, frames);
                 self.instruments[number] = Some(patch);
                 continue;

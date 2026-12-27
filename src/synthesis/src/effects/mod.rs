@@ -381,9 +381,14 @@ impl Effect {
         match &self.kind {
             CompiledEffect::TextureSpace(space) => space.is_holding(),
             // A plugin's tail is its own, which the host is not told; it plays on as long as its instrument does.
-            CompiledEffect::Plugin(_) => true,
+            CompiledEffect::Plugin(plugin) => plugin.has_outside_effect(),
             _ => false,
         }
+    }
+
+    /// Whether it is played outside llamatron, as a plugin that has loaded is.
+    pub(crate) fn is_played_outside(&self) -> bool {
+        matches!(&self.kind, CompiledEffect::Plugin(plugin) if plugin.has_outside_effect())
     }
 
     /// Go on from the sound of another effect of the same kind, an edit's new settings in place of its own: its Mix,

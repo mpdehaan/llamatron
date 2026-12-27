@@ -208,7 +208,7 @@ impl SharedBlock {
     pub fn ask(&self, input: &SpanInput<'_>) -> Option<u64> {
         let layout = self.layout();
         let span = layout.asked.load(Ordering::Acquire) + 1;
-        if span > layout.finished.load(Ordering::Acquire) + SLOTS as u64 {
+        if span > self.last_finished() + SLOTS as u64 {
             return None;
         }
         let SpanInput { frames, timing, events, sound } = *input;
@@ -230,9 +230,14 @@ impl SharedBlock {
         Some(span)
     }
 
+    /// The span the process finished last, which is how many it has played; 0 before the first.
+    pub fn last_finished(&self) -> u64 {
+        self.layout().finished.load(Ordering::Acquire)
+    }
+
     /// The backend: a span's samples, where the process has finished it.
     pub fn finished(&self, span: u64) -> Option<(&[f32], &[f32])> {
-        if self.layout().finished.load(Ordering::Acquire) < span {
+        if self.last_finished() < span {
             return None;
         }
         let slot = self.slot(span);
@@ -246,7 +251,7 @@ impl SharedBlock {
 
     /// The backend, exporting: wait until a span is finished, up to a deadline.
     pub fn wait_for(&self, span: u64, deadline: Duration) -> Result<(), PluginHostError> {
-        while self.layout().finished.load(Ordering::Acquire) < span {
+        while self.last_finished() < span {
             if !wait_readable(&self.done, deadline) {
                 return Err(PluginHostError::Late);
             }
@@ -258,7 +263,7 @@ impl SharedBlock {
     /// The process: wait to be woken, then the next span asked for and not yet played, if any.
     pub fn next_asked(&self) -> Option<u64> {
         let layout = self.layout();
-        let next = layout.finished.load(Ordering::Acquire) + 1;
+        let next = self.last_finished() + 1;
         if layout.asked.load(Ordering::Acquire) >= next {
             return Some(next);
         }

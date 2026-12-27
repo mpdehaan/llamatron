@@ -16,6 +16,7 @@
 
 pub(crate) mod compile;
 pub(crate) mod drum;
+mod ending;
 pub(crate) mod kit;
 pub(crate) mod modular;
 mod note_modulators;
@@ -54,6 +55,7 @@ use llamatron_synthesis::synth::struck::{NoteSources, StruckShare, StruckValue};
 
 use crate::engine::metering::OutputTap;
 use crate::engine::safety::is_runaway;
+use crate::instrument::patch::ending::PatchEnding;
 use crate::instrument::patch::kit::{Drums, StereoGains};
 use crate::instrument::patch::modular::{PartsVoice, SharedFilterMove};
 use crate::instrument::patch::note_modulators::{NewestNote, NoteModulators, NoteSample};
@@ -143,6 +145,8 @@ pub struct Patch {
     /// What the instrument's last block came to, and how long it took, in seconds.
     pub(crate) worked: BlockOutcome,
     pub(crate) work_seconds: f64,
+    /// How it comes to silence once the song no longer plays it.
+    ending: PatchEnding,
     /// How far into the chunk being worked out its voices have played, none until the chunk is readied; and how far its
     /// LFOs and Snails have moved on through it.
     played: Option<usize>,
@@ -847,14 +851,20 @@ impl Patch {
             }
             None => self.effects.apply_mono(left),
         }
-        // A chunk a voice played, one a shared filter rang through or one an effect holds its sound through, starts the
-        // effects' tail afresh; a chunk of their tail alone counts it down.
-        if self.used || self.is_shared_filter_ringing() || self.effects.is_holding() {
+        // A chunk a voice played, one a shared filter rang through or one an effect holds its sound through, while the
+        // song plays the instrument, starts the effects' tail afresh; a chunk of their tail alone counts it down.
+        let holds = self.effects.is_holding() && self.ending == PatchEnding::Played;
+        if self.used || self.is_shared_filter_ringing() || holds {
             let chorus_tail = self.right.as_ref().map_or(0, |right| right.tail_samples());
             self.tail_left = self.effects.tail_samples() + chorus_tail;
         } else {
             self.tail_left = self.tail_left.saturating_sub(frames);
         }
+    }
+
+    /// Whether it has work this block: a voice sounding, or its effects still ringing.
+    pub(crate) fn is_busy(&self) -> bool {
+        !self.playing.is_empty() || self.rings()
     }
 
     /// Whether the shared filter or the effects are still sounding after the last voice ended, and so must still run.
@@ -883,6 +893,11 @@ impl Patch {
         self.play_up_to(&mut playing, Chunk { start, frames }, frames);
         self.playing = playing;
         self.played = None;
+        if let PatchEnding::FadesOut(last) = self.ending {
+            self.fade_out(last, frames);
+            self.worked = BlockOutcome::Sounded;
+            return;
+        }
         // An instrument with no voice playing still runs while its effects ring, so that a delay's echoes are heard.
         self.worked = if !self.used && !self.rings() {
             BlockOutcome::Silent

@@ -19,10 +19,17 @@ use crate::instant_place::InstantPlace;
 use crate::instrument::patch::Patch;
 use crate::mixers::Mixers;
 
+/// A numbered instrument given a sound from now on, or ended, with no sound, where the song no longer plays it.
+pub struct InstrumentChange {
+    pub(crate) number: usize,
+    pub(crate) patch: Option<Box<Patch>>,
+}
+
 /// What the engine lets go of, for the housekeeper to free off the audio thread; nothing reads it, it is only dropped.
 pub enum Trash {
     Hit(HitSamples),
     Patch(Box<Patch>),
+    InstrumentChanges(Vec<InstrumentChange>),
     Fluid(Box<Fluid>),
     Mixers(Box<Mixers>),
     Tap(Box<OutputTap>),

@@ -7,10 +7,11 @@ use std::collections::BinaryHeap;
 
 use llamatron_synthesis::dsp::PlaySeed;
 
+use super::fading::FadeGain;
 use super::metering::OutputTap;
 use super::plugin_slot::PluginSlot;
 use super::recording::RecordingTap;
-use super::{AudioEngine, EngineEvent, MidiEvent, MidiTarget, Trash};
+use super::{AudioEngine, EngineEvent, InstrumentChange, MidiEvent, MidiTarget, Trash};
 use crate::fluid::Fluid;
 use crate::input::slot::{HeardTime, InputSlot};
 use crate::instrument::patch::Patch;
@@ -20,6 +21,35 @@ impl AudioEngine {
     /// Take a new play's seed, which every instrument and the mixers put in place after it are seeded with.
     pub fn set_play_seed(&mut self, seed: PlaySeed) {
         self.play_seed = seed;
+    }
+
+    /// Make some instruments' changes together, before the next span, so that no two of them play one plugin.
+    pub(crate) fn change_instruments(&mut self, mut changes: Vec<InstrumentChange>) {
+        for change in &mut changes {
+            match change.patch.take() {
+                Some(patch) => self.set_instrument(change.number, patch),
+                None => self.end_instrument(change.number),
+            }
+        }
+        self.throw_away(Trash::InstrumentChanges(changes));
+    }
+
+    /// End an instrument that the song no longer plays: it is thrown away once it is silent.
+    fn end_instrument(&mut self, number: usize) {
+        if let Some(patch) = self.instruments.get_mut(number).and_then(Option::as_mut) {
+            patch.end();
+        }
+    }
+
+    /// Throw away each ended instrument that has come to silence, its number's fade back at full for the next there.
+    pub(super) fn throw_away_ended(&mut self) {
+        for number in 0..self.instruments.len() {
+            let ended = self.instruments[number].take_if(|patch| patch.has_ended());
+            if let Some(ended) = ended {
+                self.instrument_gains[number] = FadeGain::new(self.rate);
+                self.throw_away(Trash::Patch(ended));
+            }
+        }
     }
 
     /// Put an instrument in place, its old self thrown away; its sounding notes play on with the new one.

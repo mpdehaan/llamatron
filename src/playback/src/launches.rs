@@ -7,6 +7,8 @@
 //! `Playback` has the song's transport and the pattern preview, each with an engine of its own, and the keys that are
 //! down, whose notes go into the engine that plays their instrument now; it reads the open set and never changes it.
 
+#[cfg(feature = "testing")]
+use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use llamatron_backend::engine::metering::OutputReading;
@@ -26,6 +28,8 @@ use llamatron_model::objects::pattern::notes::note_span;
 use llamatron_model::objects::plugin_effects::track_plugin_effects;
 use llamatron_model::objects::plugin_places::PluginPlace;
 use llamatron_model::objects::song::TEMPO;
+#[cfg(feature = "testing")]
+use llamatron_plugin_host::shared_block::SharedBlock;
 use llamatron_strings::{fill, messages, named};
 
 use crate::error::PlaybackError;
@@ -117,6 +121,18 @@ impl Playback {
     /// Open the own window of the plugin of a place, titled; whether one runs to open.
     pub fn open_plugin_window(&mut self, place: PluginPlace, title: &str) -> bool {
         self.plugins.open_window(place, title)
+    }
+
+    /// The folder of the block of each plugin that runs, for a test of what is unloaded.
+    #[cfg(feature = "testing")]
+    pub fn plugin_blocks(&self) -> Vec<PathBuf> {
+        self.plugins.blocks()
+    }
+
+    /// How many spans the plugin of a block's folder has played, for a test of how many instruments play it.
+    #[cfg(feature = "testing")]
+    pub fn played_spans(block: &Path) -> u64 {
+        SharedBlock::open(block).map_or(0, |block| block.last_finished())
     }
 
     /// The keys of a MIDI keyboard that are down, for a test of what they sound now.
