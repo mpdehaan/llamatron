@@ -204,14 +204,15 @@ fn share_at_once(one: &[f64], other: &[f64]) -> Option<f64> {
     (grown > LEAST_CHANGED).then(|| steps.fold(0.0, f64::max) / grown)
 }
 
-/// The most a pair's second note changes at once over the moments it is tried at.
+/// The most a pair's second note changes at once over the moments it is tried at, the first note alone, which is the same
+/// at every moment, played once.
 fn most_at_once(made: &Data, over: StruckOver, pair: StruckPair) -> f64 {
+    let alone = pair.against.is_none().then(|| played(made, over, pair.first, None));
     let moments = (0..MOMENTS).map(|moment| FIRST_STRIKE + moment * MOMENTS_APART);
     let shares = moments.filter_map(|sample| {
-        let playing = |velocity: Option<f64>| {
-            played(made, over, pair.first, velocity.map(|velocity| (sample, velocity)))
-        };
-        share_at_once(&playing(Some(pair.second)), &playing(pair.against))
+        let playing = |velocity: f64| played(made, over, pair.first, Some((sample, velocity)));
+        let compared = pair.against.map(playing).or_else(|| alone.clone())?;
+        share_at_once(&playing(pair.second), &compared)
     });
     shares.fold(0.0, f64::max)
 }
