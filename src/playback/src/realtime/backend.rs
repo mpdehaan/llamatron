@@ -13,15 +13,14 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use llamatron_backend::audio::player::output_names;
 use llamatron_backend::daemon::sending::serve;
 use llamatron_backend::daemon::BackendAnswers;
 use llamatron_backend::engine::metering::OutputReading;
 use llamatron_backend::fluid::loadable_library;
 use llamatron_backend::protocol::answers::{BackendAnswer, LoadReport};
 use llamatron_backend::protocol::live::{
-    LiveRequest, MeteredChannel, OpenedPort, PortKind, PortSound, SendTiming, SenderSetup,
-    SoundOutput,
+    LiveRequest, MeteredChannel, OpenedPort, PlayedOutput, PortKind, PortSound, SendTiming,
+    SenderSetup,
 };
 #[cfg(feature = "testing")]
 use llamatron_backend::protocol::offline::RenderRequest;
@@ -40,6 +39,7 @@ use crate::offline::{fluidsynth_path, soundfont_path, SAMPLE_RATE};
 use crate::realtime::player::Sender;
 #[cfg(feature = "testing")]
 use crate::realtime::sent_events::SentEvents;
+use crate::realtime::sound_output::{find_sound_output, is_silent, to_sound_output, FoundOutput};
 #[cfg(feature = "testing")]
 use crate::realtime::test_clock::TestClock;
 use crate::realtime::timeline::{ClipTag, TimelineEvent};
@@ -67,12 +67,12 @@ pub const FLUIDSYNTH_GAIN: f64 = 0.8;
 /// test's screen depends on the computer.
 #[cfg(target_os = "macos")]
 pub fn output_port_names() -> Vec<String> {
-    match sound_output() {
-        SoundOutput::Device(_) => destination_names(),
+    match is_silent() {
+        false => destination_names(),
         #[cfg(feature = "testing")]
-        SoundOutput::Silent => TEST_PORTS.lock().map(|ports| ports.clone()).unwrap_or_default(),
+        true => TEST_PORTS.lock().map(|ports| ports.clone()).unwrap_or_default(),
         #[cfg(not(feature = "testing"))]
-        SoundOutput::Silent => Vec::new(),
+        true => Vec::new(),
     }
 }
 
@@ -93,15 +93,6 @@ pub fn connect_test_ports(names: &[&str]) {
 #[cfg(not(target_os = "macos"))]
 pub fn output_port_names() -> Vec<String> {
     Vec::new()
-}
-
-/// The computer's sound outputs by their names, as the sound output chosen at the start finds them; none while the
-/// sound is silent, as with the MIDI output ports.
-pub fn sound_output_names() -> Vec<String> {
-    match sound_output() {
-        SoundOutput::Device(_) => output_names(),
-        SoundOutput::Silent => Vec::new(),
-    }
 }
 
 /// FluidSynth's library: where LLAMATRON_FLUIDSYNTH_LIBRARY says, else inside the app llamatron runs from, else where the
@@ -150,6 +141,8 @@ pub struct BackendSender {
     /// The play's seed last sent, which the sounds and mixers sent since are seeded with.
     play_seed: Option<PlaySeed>,
     started: Instant,
+    /// The sound output it was opened on; none where it sends to MIDI devices alone.
+    sound_output: Option<FoundOutput>,
     /// The sound card's sample rate.
     rate: f64,
     /// The synths' latest load report, stored by the thread that reads the sender's messages.
@@ -185,7 +178,6 @@ impl SynthLoad {
         self.reported.store(true, Ordering::Relaxed);
         self.mutes.store(report.mutes, Ordering::Relaxed);
         if report.has_lost_output {
-            leave_missing_output();
             self.has_lost_output.store(true, Ordering::Release);
         }
     }
@@ -211,6 +203,8 @@ fn store_output(stored: &Mutex<Option<OutputReading>>, reading: Option<OutputRea
 impl BackendSender {
     /// Start the sender on the ports and take this moment as the timeline's zero; why it could not start where it can't.
     pub fn start(ports: &[OpenedPort]) -> Result<BackendSender, PlaybackError> {
+        let sounds_here = ports.iter().any(|port| port.kind != PortKind::Midi);
+        let found = sounds_here.then(find_sound_output).transpose()?;
         let (to_sender, inbox) = mpsc::channel::<LiveRequest>();
         let BackendAnswers { callback, receiver: answered } = BackendAnswers::default();
         let closed = Arc::new(AtomicBool::new(false));
@@ -221,7 +215,8 @@ impl BackendSender {
                 std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| serve(&callback, &inbox)));
             ended.store(true, Ordering::SeqCst);
         })?;
-        let _ = to_sender.send(LiveRequest::Open(Self::setup(ports)));
+        let played = found.as_ref().map(|found| found.played.clone()).unwrap_or_default();
+        let _ = to_sender.send(LiveRequest::Open(Self::setup(ports, played)));
         let answer = answered.recv_timeout(OPEN_TIMEOUT).ok();
         let rate = match answer {
             Some(BackendAnswer::Ready { rate, .. }) => Some(rate),
@@ -241,6 +236,7 @@ impl BackendSender {
             mixers: None,
             play_seed: None,
             started: Instant::now(),
+            sound_output: found,
             rate: rate.unwrap_or(f64::from(SAMPLE_RATE)),
             load: Arc::new(SynthLoad::default()),
             metered: None,
@@ -274,10 +270,15 @@ impl BackendSender {
     /// The synths' latest load: the share of the time the audio callback was busy and the dropouts so far, or None before
     /// the first report; none while the sound is silent, so that no test's screen depends on the computer.
     pub fn synth_load(&self) -> Option<(f64, u64)> {
-        match sound_output() {
-            SoundOutput::Device(_) => self.load.latest(),
-            SoundOutput::Silent => None,
+        match is_silent() {
+            false => self.load.latest(),
+            true => None,
         }
+    }
+
+    /// The sound output it was opened on; none where it sends to MIDI devices alone.
+    pub(crate) fn sound_output(&self) -> Option<&FoundOutput> {
+        self.sound_output.as_ref()
     }
 
     /// Have the spectrum and the newest note of what a port's channel plays told from now on, or none; sent only where it changes.
@@ -461,9 +462,9 @@ impl BackendSender {
         }
     }
 
-    /// What the sender is opened with: the ports with their kinds, the driver, the run's sound output, and FluidSynth's
+    /// What the sender is opened with: the ports with their kinds, the driver, the sound output found, and FluidSynth's
     /// library, SoundFont and gain where its port is among them.
-    fn setup(ports: &[OpenedPort]) -> SenderSetup {
+    fn setup(ports: &[OpenedPort], played: PlayedOutput) -> SenderSetup {
         let plays_fluidsynth = ports.iter().any(|port| port.kind == PortKind::FluidSynth);
         let fluid = fluidsynth_library().filter(|_| plays_fluidsynth).map(|library| FluidSetup {
             library: library.display().to_string(),
@@ -473,7 +474,7 @@ impl BackendSender {
         SenderSetup {
             ports: ports.to_vec(),
             driver: SendTiming::Timestamped,
-            output: sound_output(),
+            output: to_sound_output(played),
             fluid,
         }
     }
@@ -563,34 +564,6 @@ fn start_refusal(answer: Option<&BackendAnswer>) -> PlaybackError {
     })
 }
 
-/// Where the run's sound goes, chosen by the program's own start; a run that never chooses, every test and tool among
-/// them, is silent.
-static SOUND_OUTPUT: Mutex<SoundOutput> = Mutex::new(SoundOutput::Silent);
-
-/// Send the run's sound and MIDI to the computer's outputs for the rest of the run: the sound to the output named, else
-/// the default one. The one place a sound output device is chosen, which only a program's own start calls, so that tests
-/// and tools play silently.
-pub fn choose_sound_output(name: Option<String>) {
-    if let Ok(mut output) = SOUND_OUTPUT.lock() {
-        *output = SoundOutput::Device(name);
-    }
-}
-
-/// Where the run's sound goes: silent until the program's start chooses a device.
-pub(crate) fn sound_output() -> SoundOutput {
-    SOUND_OUTPUT.lock().map_or(SoundOutput::Silent, |output| output.clone())
-}
-
-/// Send the run's sound to the computer's default output from now on where the output named at the start is among the
-/// computer's no more.
-fn leave_missing_output() {
-    if let Ok(mut output) = SOUND_OUTPUT.lock() {
-        if let SoundOutput::Device(name) = &mut *output {
-            *name = name.take().filter(|name| output_names().contains(name));
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use llamatron_backend::protocol::answers::{BackendError, BackendErrorKind};
@@ -602,6 +575,7 @@ mod tests {
     use super::*;
     use crate::app_files::tests::program_of_app_with;
     use crate::app_files::tests::test_names::{ANOTHER, WITH_LIBRARY};
+    use crate::realtime::sound_output::connected_outputs;
     use crate::realtime::transport::{built_in_route, opened_port};
 
     /// The library is the one the variable names, and no other where that one is missing; without it, the app's own,
@@ -636,9 +610,9 @@ mod tests {
         let ports = [opened_port(&built_in), opened_port(test_names::NOWHERE)];
         let mut sender = BackendSender::start(&ports).expect("the sender starts silently");
         assert!(sender.is_running());
-        assert_eq!(sound_output(), SoundOutput::Silent);
+        assert!(is_silent());
         assert!(output_port_names().is_empty());
-        assert!(sound_output_names().is_empty());
+        assert!(connected_outputs().is_empty());
         let tag = ClipTag { scene: 0, track: TrackId::first_free(std::iter::empty()), play: 1 };
         let (soon, pitch, velocity, closing_milliseconds) = (0.5, 60, 100, 200);
         let event = TimelineEvent {

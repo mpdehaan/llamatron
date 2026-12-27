@@ -303,6 +303,15 @@ plays its track's instrument now, Listen's while Listen plays it on its own
 engine, else the song's, and Listen's for a key on no track; the keys that are
 down are listed in `src/playback/src/realtime/keys.rs`.
 
+Where the sound comes out is decided in one file,
+`src/playback/src/realtime/sound_output.rs`: the device that `--sound-output`
+names, else the one that the global settings choose, else the computer's
+default, which also plays while the chosen device is not connected. A connected
+device without the chosen outputs is refused, and nothing plays. A sender
+looks the output up as it starts, and once more at the next play while the
+chosen one is missing. Another output chosen closes the song's sender and
+Listen's.
+
 The score's notes then go to the sound engine, the backend (`src/backend/`),
 which sends each event at its moment on threads of its own, so drawing a page
 never makes a note late. The same backend plays the built-in synths and

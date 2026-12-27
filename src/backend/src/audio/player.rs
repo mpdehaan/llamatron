@@ -35,7 +35,7 @@ use crate::fluid::Fluid;
 use crate::instrument::patch::Patch;
 use crate::mixers::Mixers;
 use crate::protocol::answers::BackendErrorKind;
-use crate::protocol::live::SoundOutput;
+use crate::protocol::live::{PlayedOutput, SoundOutput};
 
 /// The percentile of callback times reported, the 99th, out of a hundred; and how long the player idles between looks
 /// while nothing plays, in milliseconds.
@@ -218,13 +218,14 @@ impl Statistics {
         }
     }
 
-    /// Whether the output the stream was opened on has gone, by its name: the stream has ended, or the system has moved
-    /// it to another output since last asked and lists its own no more. A stream moved since the system's default was
-    /// changed plays on there.
-    pub(crate) fn has_lost_output(&self, name: Option<&str>) -> bool {
+    /// Whether the output the stream was opened on, by its device's name, has gone: the stream has ended, or the system
+    /// has moved it to another device since last asked and either lists its own no more, or it played a pair of outputs
+    /// after the first, which the other device may not have. A stream on the first pair moved since the system's default
+    /// was changed plays on there.
+    pub(crate) fn has_lost_output(&self, opened: Option<&PlayedOutput>) -> bool {
         self.has_ended.load(Ordering::Relaxed)
             || self.was_moved.swap(false, Ordering::Relaxed)
-                && name.is_some_and(|name| !output_names().iter().any(|output| output == name))
+                && opened.is_some_and(|opened| opened.pair > 0 || !is_listed(opened))
     }
 
     fn took(&self, nanoseconds: u64) {
@@ -260,8 +261,8 @@ pub(crate) struct AudioStream {
     pub(crate) commands: Commands,
     orders: rtrb::Producer<AudioCommand>,
     pub(crate) statistics: Arc<Statistics>,
-    /// The name of the output the stream was opened on; none for a silent one.
-    pub(crate) output_name: Option<String>,
+    /// The output the stream was opened on, its device by its name; none for a silent one.
+    pub(crate) output: Option<PlayedOutput>,
     pub(crate) rate: f64,
     pub(crate) block: usize,
     pub(crate) delay: f64,
@@ -276,13 +277,13 @@ impl AudioStream {
         output: &SoundOutput,
     ) -> Result<AudioStream, StreamStartError> {
         let device = match output {
-            SoundOutput::Device(name) => Some(AudioDevice::find(name.as_deref(), block)?),
+            SoundOutput::Device(output) => Some(AudioDevice::find(output, block)?),
             SoundOutput::Silent => None,
         };
         let (rate, channels) = device
             .as_ref()
             .map_or((SILENT_RATE, STEREO), |device| (device.rate(), device.channels()));
-        let output_name = device.as_ref().and_then(|device| output_name(&device.device));
+        let output = device.as_ref().map(AudioDevice::opened_output);
         let (commands, inbox) = rtrb::RingBuffer::new(COMMANDS);
         let (orders, order_inbox) = rtrb::RingBuffer::new(ORDERS);
         let (bin, trash) = rtrb::RingBuffer::new(TRASH);
@@ -297,6 +298,7 @@ impl AudioStream {
             left: vec![0.0; MOST_FRAMES],
             right: vec![0.0; MOST_FRAMES],
             channels,
+            first_channel: output.as_ref().map_or(0, |output| output.pair * STEREO),
         };
         let running = Arc::new(AtomicBool::new(true));
         let mut threads = Vec::new();
@@ -315,7 +317,7 @@ impl AudioStream {
             commands: Arc::new(Mutex::new(commands)),
             orders,
             statistics,
-            output_name,
+            output,
             rate,
             block,
             delay,
@@ -407,39 +409,62 @@ fn no_device_text(device_name: Option<&str>) -> String {
     }
 }
 
-/// The names of the sound outputs a stream can be opened on, as `AudioStream::start` finds them by name: the outputs whose
-/// settings can be read, in the system's order.
-pub fn output_names() -> Vec<String> {
-    let Ok(devices) = cpal::default_host().output_devices() else {
-        return Vec::new();
-    };
-    devices
-        .filter(|device| device.default_output_config().is_ok())
-        .filter_map(|device| output_name(&device))
-        .collect()
+/// A sound output device a stream can be opened on: its name, how many outputs it has, and whether it is the computer's
+/// default.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OutputDevice {
+    pub name: String,
+    pub channels: usize,
+    pub is_default: bool,
 }
 
-/// The sample rate a stream opened on a sound output plays at, without opening it: a device's, by its name or the
-/// default output's, or the silent output's; none where the device cannot be found.
+/// The sound output devices a stream can be opened on, as `AudioStream::start` finds them by name: those whose settings
+/// can be read, in the system's order.
+pub fn output_devices() -> Vec<OutputDevice> {
+    let host = cpal::default_host();
+    let Ok(devices) = host.output_devices() else {
+        return Vec::new();
+    };
+    let default = host.default_output_device().and_then(|device| output_name(&device));
+    let listed = |device: cpal::Device| {
+        let config = device.default_output_config().ok()?;
+        let name = output_name(&device)?;
+        let is_default = default.as_ref() == Some(&name);
+        Some(OutputDevice { name, channels: usize::from(config.channels()), is_default })
+    };
+    devices.filter_map(listed).collect()
+}
+
+/// Whether the computer lists an output's device by its name.
+fn is_listed(output: &PlayedOutput) -> bool {
+    let is_there = |name: &String| output_devices().iter().any(|device| device.name == *name);
+    output.device.as_ref().is_none_or(is_there)
+}
+
+/// The sample rate a stream opened on a sound output plays at, without opening it: its device's, or the silent output's;
+/// none where the device cannot be found.
 pub fn output_rate(output: &SoundOutput) -> Option<f64> {
     match output {
-        SoundOutput::Device(name) => {
-            AudioDevice::find(name.as_deref(), SPAN).ok().map(|device| device.rate())
+        SoundOutput::Device(output) => {
+            AudioDevice::find(output, SPAN).ok().map(|device| device.rate())
         }
         SoundOutput::Silent => Some(SILENT_RATE),
     }
 }
 
-/// The sound output a stream is opened on: the device, its stream's settings, and its sample format.
+/// The sound output a stream is opened on: the device, the pair of its outputs that plays, its stream's settings, and its
+/// sample format.
 struct AudioDevice {
     device: cpal::Device,
+    pair: usize,
     config: cpal::StreamConfig,
     format: cpal::SampleFormat,
 }
 
 impl AudioDevice {
-    /// The output by its name, or the computer's default where none is named, set to play chunks of a block.
-    fn find(name: Option<&str>, block: usize) -> Result<AudioDevice, StreamStartError> {
+    /// The output's device, by its name or the computer's default where none is named, set to play chunks of a block.
+    fn find(output: &PlayedOutput, block: usize) -> Result<AudioDevice, StreamStartError> {
+        let name = output.device.as_deref();
         let host = cpal::default_host();
         let device = match name {
             Some(name) => host
@@ -455,7 +480,12 @@ impl AudioDevice {
         let format = supported.sample_format();
         let mut config: cpal::StreamConfig = supported.into();
         config.buffer_size = cpal::BufferSize::Fixed(block as u32);
-        Ok(AudioDevice { device, config, format })
+        Ok(AudioDevice { device, pair: output.pair, config, format })
+    }
+
+    /// The output as a stream is opened on it, its device by the name it has now.
+    fn opened_output(&self) -> PlayedOutput {
+        PlayedOutput { device: output_name(&self.device), pair: self.pair }
     }
 
     fn rate(&self) -> f64 {
@@ -483,7 +513,7 @@ fn open_stream(
     mut callback: Callback,
     statistics: Arc<Statistics>,
 ) -> Result<cpal::Stream, StreamStartError> {
-    let AudioDevice { device, config, format } = output;
+    let AudioDevice { device, config, format, .. } = output;
     let config = *config;
     let on_error = move |problem: cpal::Error| {
         statistics.take_error(problem.kind());
@@ -546,19 +576,21 @@ struct Callback {
     delay: f64,
     left: Vec<f32>,
     right: Vec<f32>,
+    /// How many outputs the device has; and the output that plays the left, counted from 0, the next playing the right.
     channels: usize,
+    first_channel: usize,
 }
 
 impl Callback {
-    /// Write the piece just rendered into the device's frames, one sample a channel: left and right go to the first
-    /// two channels, a mono device takes the left, and any further channel stays silent.
+    /// Write the piece just rendered into the device's frames, one sample a channel: left and right go to the pair
+    /// of outputs chosen, a device with one output takes the left, and any other output stays silent.
     #[inline]
     fn interleave<T: Copy>(&self, frames: &mut [T], convert: &impl Fn(f32) -> T) {
         for (place, frame) in frames.chunks_exact_mut(self.channels.max(1)).enumerate() {
             for (channel, slot) in frame.iter_mut().enumerate() {
-                let sample = match channel {
-                    0 => self.left[place],
-                    1 => self.right[place],
+                let sample = match channel.checked_sub(self.first_channel) {
+                    Some(0) => self.left[place],
+                    Some(1) => self.right[place],
                     _ => 0.0,
                 };
                 *slot = convert(sample);
@@ -744,10 +776,32 @@ mod tests {
         for kind in losing {
             let statistics = Statistics::new();
             statistics.take_error(cpal::ErrorKind::Xrun);
-            assert!(!statistics.has_lost_output(Some("made-up output")));
+            let opened = PlayedOutput { device: Some("made-up output".to_string()), pair: 0 };
+            assert!(!statistics.has_lost_output(Some(&opened)));
             statistics.take_error(kind);
-            assert!(statistics.has_lost_output(Some("made-up output")), "{kind:?}");
+            assert!(statistics.has_lost_output(Some(&opened)), "{kind:?}");
         }
+    }
+
+    /// Left and right are heard on the pair of outputs chosen, every other output silent; a device with one output plays
+    /// the left.
+    #[test]
+    fn the_sound_comes_out_of_the_pair_of_outputs_chosen() {
+        let (left, right, silent, four_outputs) = (0.25, -0.5, 0.0, 4);
+        let heard_on = |channels: usize, pair: usize| {
+            let (_commands, inbox) = rtrb::RingBuffer::new(1);
+            let mut callback = callback_taking(inbox);
+            callback.channels = channels;
+            callback.first_channel = pair * STEREO;
+            callback.left[0] = left;
+            callback.right[0] = right;
+            let mut frame = vec![1.0; channels];
+            callback.interleave(&mut frame, &|sample| sample);
+            frame
+        };
+        assert_eq!(heard_on(four_outputs, 0), [left, right, silent, silent]);
+        assert_eq!(heard_on(four_outputs, 1), [silent, silent, left, right]);
+        assert_eq!(heard_on(1, 0), [left]);
     }
 
     /// A callback taking its commands from a queue, its notes held back by nothing before its first chunk.
@@ -763,6 +817,7 @@ mod tests {
             left: vec![0.0; MOST_FRAMES],
             right: vec![0.0; MOST_FRAMES],
             channels: STEREO,
+            first_channel: 0,
         }
     }
 

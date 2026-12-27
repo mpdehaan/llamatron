@@ -552,8 +552,7 @@ impl PatternPreview {
         Ok(route)
     }
 
-    /// Listen's transport, for a test of what its engine was sent.
-    #[cfg(feature = "testing")]
+    /// Listen's transport, for what its engine plays through.
     pub(crate) fn transport(&self) -> &Transport {
         &self.transport
     }

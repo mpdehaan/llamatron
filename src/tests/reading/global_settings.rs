@@ -17,6 +17,9 @@ use llamatron_model::file::constants::file_format::{GlobalWords, SetlistWords};
 use llamatron_model::file::data::loading::load;
 use llamatron_model::file::layout::as_file_layout;
 use llamatron_model::file::writing::dump_file_layout;
+use llamatron_model::objects::global::audio_output::{
+    ChosenOutput, AUDIO_OUTPUT, AUDIO_OUTPUT_PAIR,
+};
 use llamatron_model::objects::global::midi_input::{
     MidiRecording, AUDITION_NOTES, AUDITION_VELOCITY, CHORDS_ENABLED, MIDI_INPUT,
     MIDI_INPUT_CHANNEL, MIDI_RECORDING,
@@ -30,6 +33,9 @@ const SONG: &str = "a song";
 /// The input a keyboard plays through, by its name, and the channel it is heard on, from 1.
 const INPUT: &str = "a keyboard";
 const CHANNEL: i64 = 3;
+/// A sound output device, by its name, and its second pair of outputs.
+const SOUND_DEVICE: &str = "an audio interface";
+const OUTPUT_PAIR: i64 = 2;
 /// The Audition velocity the global settings start with (3556 A).
 const STARTING_VELOCITY: i64 = 100;
 /// A version that wrote sets holding the MIDI Input settings.
@@ -71,6 +77,24 @@ fn a_global_setting_changed_in_one_run_is_read_in_the_next_and_leaves_the_set_un
     assert!(first_run.undo().is_none(), "the change is no undo step");
     let next_run = set_under(&path);
     assert_eq!(next_run.global().own(&MIDI_INPUT_CHANNEL), Some(CHANNEL));
+}
+
+/// The sound output chosen reads back from the global settings' file, and is in no set saved under them; a file without
+/// it opens on the computer's default device and its first pair of outputs.
+#[test]
+fn the_sound_output_chosen_is_saved_in_the_global_settings_and_never_in_a_set() {
+    let path = fresh_path("sound_output.yml");
+    let mut document = set_under(&path);
+    assert_eq!(document.global().audio_output(), ChosenOutput::first_pair_of(None));
+    let chosen = ChosenOutput { device: Some(SOUND_DEVICE.to_string()), pair: OUTPUT_PAIR };
+    let changed = document.change_whole_set(|scope, _| {
+        scope.global.set(&AUDIO_OUTPUT, chosen.device.clone())?;
+        scope.global.set(&AUDIO_OUTPUT_PAIR, Some(chosen.pair))
+    });
+    changed.expect("a sound output");
+    document.save_global_settings().expect("the global settings saved");
+    assert_eq!(set_under(&path).global().audio_output(), chosen);
+    assert!(!document.file_text().contains(SOUND_DEVICE), "the set does not name it");
 }
 
 #[test]

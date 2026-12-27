@@ -38,7 +38,7 @@ sh build.sh [--yes]            # llamatron's window, its backend within it, buil
                                #   its debug information in src/target/release/llamatron.dSYM beside the program, which is stripped of it,
                                #   with llamatron-helper, the development tool, whose subcommands that run the program refuse to when it is older than the code;
                                #   it checks what building needs first (Apple's command line tools, ALSA's headers, Rust), offering to install it, or with --yes installing it unasked
-./llamatron.sh [SET]           # llamatron's window on a set, or a new set, playing to the computer's default output; never builds
+./llamatron.sh [SET]           # llamatron's window on a set, or a new set, playing to the output the global settings choose; never builds
 ./llamatron.sh --stress-table  # the window on the speed harness's table of 1,300 cells, every one of which changes on any key
 make build-app                 # development/scripts/build_window.sh --app: the window packaged as a Mac app by Tauri's command-line tool,
                                #   llamatron-plugin-host beside the program in its Contents/MacOS folder,

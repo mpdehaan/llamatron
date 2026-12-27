@@ -12,6 +12,7 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
 use llamatron_document::Document;
 use llamatron_engine::pattern_plays::PlayingPlace;
+use llamatron_model::objects::global::audio_output::ChosenOutput;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::listened_instrument::{
     instrument_key, scale_instrument, ListenInstrument,
@@ -30,6 +31,7 @@ use crate::realtime::output_meter::OutputMeter;
 use crate::realtime::player::{ClipLaunch, PlayPlace};
 use crate::realtime::preview::{PatternPreview, PatternToHear, PreviewSource};
 use crate::realtime::relay::RelayedRoute;
+use crate::realtime::sound_output::{choose_saved_output, find_sound_output};
 #[cfg(feature = "testing")]
 use crate::realtime::test_clock::TestClock;
 use crate::realtime::timeline::{TrackOutput, NOTE_ON};
@@ -632,6 +634,38 @@ impl Playback {
     pub fn stop(&mut self) {
         self.stop_listen();
         self.transport.stop_all();
+    }
+
+    /// Play through the sound output that the global settings choose from now on: where that is another than before, what
+    /// plays stops, and the next play opens the new one, the plugins loaded at its rate. Whether it is another.
+    pub fn play_through_output(&mut self, chosen: ChosenOutput) -> bool {
+        if !choose_saved_output(chosen) {
+            return false;
+        }
+        self.stop();
+        self.keys.release_all();
+        self.transport.close_sender();
+        self.preview.transport_mut().close_sender();
+        self.plugins.use_output_rate();
+        true
+    }
+
+    /// Why no sound output can be opened now, the device chosen lacking the outputs chosen; none where one can.
+    pub fn output_refusal(&self) -> Option<String> {
+        find_sound_output().err().map(PlaybackError::into_message)
+    }
+
+    /// What to say while something plays through another sound output than the one chosen, which is not connected; none
+    /// where the one chosen plays.
+    pub fn missing_output_text(&self) -> Option<&str> {
+        let engines = [
+            (&self.transport, self.keys.is_down_on(KeyEngine::Song)),
+            (self.preview.transport(), self.keys.is_down_on(KeyEngine::Listen)),
+        ];
+        let mut heard = engines
+            .into_iter()
+            .filter(|(engine, has_key_down)| *has_key_down || engine.is_playing());
+        heard.find_map(|(engine, _)| engine.missing_output_text())
     }
 
     /// The emergency stop: everything stopped, every key of a MIDI keyboard let go, every channel the instruments use

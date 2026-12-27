@@ -8,15 +8,14 @@ use std::sync::mpsc::Sender;
 
 pub use llamatron_backend::key_message::{KeyMessage, KeyMotion};
 use llamatron_backend::midi_input::{input_names, MidiInputReader};
-use llamatron_backend::protocol::live::SoundOutput;
 
-use crate::realtime::backend::sound_output;
+use crate::realtime::sound_output::is_silent;
 
 /// The computer's MIDI inputs by their names; none while the sound is silent.
 pub fn input_port_names() -> Vec<String> {
-    match sound_output() {
-        SoundOutput::Device(_) => input_names(),
-        SoundOutput::Silent => Vec::new(),
+    match is_silent() {
+        false => input_names(),
+        true => Vec::new(),
     }
 }
 
@@ -31,10 +30,10 @@ impl KeyboardInput {
     /// the computer has no such input or it cannot be opened, it is noted as asked for and reads nothing, so that it is
     /// not asked for again until another is chosen.
     pub fn open(name: &str, keys: Sender<KeyMessage>) -> KeyboardInput {
-        let reader = match sound_output() {
+        let reader = match is_silent() {
             // An input that cannot be opened reads as not connected where its field shows it.
-            SoundOutput::Device(_) => MidiInputReader::open(name, keys).ok(),
-            SoundOutput::Silent => None,
+            false => MidiInputReader::open(name, keys).ok(),
+            true => None,
         };
         KeyboardInput { name: name.to_string(), _reader: reader }
     }

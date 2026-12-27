@@ -158,6 +158,8 @@ pub const ERR_NO_OTHER_INSTRUMENT: &str = "no other track has an instrument of i
 pub const ERR_FLUIDSYNTH_LIMIT_TITLE: &str = "FluidSynth Limit Reached";
 pub const ERR_FLUIDSYNTH_TRACKS_FULL: &str = "FluidSynth can be used on at most {most} melodic tracks";
 pub const ERR_REAL_TIME_NOT_TRUE_OR_FALSE: &str = "real_time must be true or false, got {value!r}";
+pub const ERR_AUDIO_OUTPUT_NOT_TEXT: &str = "audio_output must be the name of a sound output, got {value!r}";
+pub const ERR_BAD_AUDIO_OUTPUT_PAIR: &str = "audio_output_pair must be an integer from {lowest} to {highest}, got {value!r}";
 pub const ERR_MIDI_INPUT_NOT_TEXT: &str = "midi_input must be the name of a MIDI input, got {value!r}";
 pub const ERR_BAD_MIDI_INPUT_CHANNEL: &str = "midi_input_channel must be an integer from {lowest} to {highest}, got {value!r}";
 pub const ERR_BAD_MIDI_RECORDING: &str = "midi_recording must be one of: {choices}, got {value!r}";
@@ -251,6 +253,8 @@ pub const ERR_SENDER_DID_NOT_START: &str = "real-time playback could not start: 
 pub const ERR_SENDER_COULD_NOT_START: &str = "real-time playback could not start: {problem}";
 pub const ERR_NO_OUTPUT_CALLED: &str = "no sound output device called ({name})";
 pub const ERR_NO_DEFAULT_OUTPUT: &str = "no sound output device";
+/// Why nothing plays where the audio output chosen does not have the outputs chosen.
+pub const ERR_OUTPUT_PAIR_MISSING: &str = "Outputs {name} are not connected: {device}. Choose others in the global settings.";
 pub const ERR_PLAYBACK_ENDED: &str = "Playback ended unexpectedly, which is a bug. Playing again starts it afresh.";
 pub const ERR_OUTPUT_LOST_TITLE: &str = "The sound output has gone";
 pub const ERR_OUTPUT_LOST: &str = "Playing again opens the output the system uses now.";

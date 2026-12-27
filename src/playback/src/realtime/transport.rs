@@ -9,6 +9,8 @@
 use llamatron_backend::constants::wire::INSTRUMENTS_PER_PORT;
 use llamatron_backend::engine::metering::OutputReading;
 use llamatron_backend::engine::plugin_slot::LIVE_DELAY_SAMPLES;
+#[cfg(feature = "testing")]
+use llamatron_backend::protocol::live::PlayedOutput;
 use llamatron_backend::protocol::live::{OpenedPort, PortKind};
 #[cfg(feature = "testing")]
 use llamatron_backend::protocol::offline::RenderRequest;
@@ -52,6 +54,7 @@ use crate::realtime::relay::{
     Relay, RelayedRequest, RelayedRequests, RelayedRoute, RelayingSender,
 };
 use crate::realtime::score::{PlayableSong, SceneProgress};
+use crate::realtime::sound_output::find_sound_output;
 #[cfg(feature = "testing")]
 use crate::realtime::test_clock::TestClock;
 use crate::realtime::timeline::{
@@ -294,10 +297,37 @@ impl Transport {
         } else {
             return None;
         };
+        self.close_sender();
+        ended
+    }
+
+    /// Let the player and the sender go, so that the next play opens a sender afresh.
+    pub(crate) fn close_sender(&mut self) {
         self.sender = None;
         self.player = None;
         self.following = None;
-        ended
+    }
+
+    /// What to say of the sound output its sender was opened on, where that is not the one chosen; none otherwise, and
+    /// while it sends to MIDI devices alone.
+    pub(crate) fn missing_output_text(&self) -> Option<&str> {
+        self.sender.as_ref()?.sound_output()?.missing_text.as_deref()
+    }
+
+    /// Whether nothing plays through its sender, which was opened while the sound output chosen was not connected, and
+    /// another output would be opened now, such as the one chosen connected again.
+    fn has_output_to_return_to(&self) -> bool {
+        self.missing_output_text().is_some()
+            && !self.is_playing()
+            && self.sender.as_ref().and_then(BackendSender::sound_output)
+                != find_sound_output().ok().as_ref()
+    }
+
+    /// The device its sender plays through, by its name, and the pair of its outputs from 0, for a test of where the
+    /// sound goes; none while no sender is open.
+    #[cfg(feature = "testing")]
+    pub fn played_output(&self) -> Option<&PlayedOutput> {
+        self.sender.as_ref()?.sound_output().map(|found| &found.played)
     }
 
     /// Lose the sound output as an unplugged one is lost, for a test of what a person is told.
@@ -694,11 +724,13 @@ impl Transport {
         Some(question(player, sender.now()))
     }
 
-    /// Have a sender running that is open on ports: the one there is where it is open on them all, else one started
-    /// afresh on them and on those it was open on, but the devices no longer connected, what played ended.
+    /// Have a sender running that is open on ports: the one there is where it is open on them all, and has no sound
+    /// output to return to, else one started afresh on them and on those it was open on, but the devices no longer
+    /// connected, what played ended.
     fn open_ports(&mut self, ports: Vec<OpenedPort>) -> Result<(), PlaybackError> {
         let is_running = self.sender.as_ref().is_some_and(BackendSender::is_running);
-        if is_running && ports.iter().all(|port| self.ports.contains(port)) {
+        let is_open_on_all = is_running && ports.iter().all(|port| self.ports.contains(port));
+        if is_open_on_all && !self.has_output_to_return_to() {
             return Ok(());
         }
         if let Some(mut sender) = self.sender.take() {

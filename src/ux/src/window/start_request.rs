@@ -13,9 +13,8 @@ use std::slice::Iter;
 
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_exporters::set_export::SetExport;
-use llamatron_playback::realtime::backend::{
-    choose_sound_output, output_port_names, sound_output_names,
-};
+use llamatron_playback::realtime::backend::output_port_names;
+use llamatron_playback::realtime::sound_output::{choose_sound_output, connected_outputs};
 use llamatron_session::launch::LaunchOptions;
 use llamatron_strings::messages::MSG_LIST_JOIN;
 use llamatron_strings::named;
@@ -36,7 +35,7 @@ use crate::window::constants::{
 type UiWords<'a> = Peekable<Iter<'a, String>>;
 
 /// What the command line asks for: the window on the set named, else on a new set, its sound sent to the output named,
-/// else the default one, with the launch asked for; the stress table; a listing; or an export of the set.
+/// else the one the global settings choose, with the launch asked for; the stress table; a listing; or an export of the set.
 #[derive(Clone, Debug, PartialEq)]
 pub enum UiStartRequest {
     Set { set: Option<PathBuf>, sound_output: Option<String>, launch: LaunchOptions },
@@ -75,7 +74,9 @@ impl UiListing {
     pub fn lines(self) -> Vec<String> {
         choose_sound_output(None);
         match self {
-            UiListing::AudioOutputs => sound_output_names(),
+            UiListing::AudioOutputs => {
+                connected_outputs().into_iter().map(|output| output.name).collect()
+            }
             UiListing::MidiPorts => output_port_names(),
         }
     }

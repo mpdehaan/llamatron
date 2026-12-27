@@ -31,9 +31,15 @@ impl SetSession {
     /// the reason told on the status line.
     pub fn use_home_global_settings(&mut self) {
         match GlobalFile::at_home() {
-            Ok(file) => self.document.use_global_file(file),
+            Ok(file) => self.use_global_file(file),
             Err(error) => self.tell(error.into_message()),
         }
+    }
+
+    /// Edit every set under the global settings of a file from now on, and play through the sound output they choose.
+    pub fn use_global_file(&mut self, file: GlobalFile) {
+        self.document.use_global_file(file);
+        self.follow_sound_output();
     }
 
     /// Say in a dialog how many tracks of the set just opened cannot play, and why; nothing where each can (3693).

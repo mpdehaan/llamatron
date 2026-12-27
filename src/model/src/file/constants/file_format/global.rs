@@ -6,6 +6,8 @@
 pub struct GlobalWords;
 
 impl GlobalWords {
+    pub const AUDIO_OUTPUT: &'static str = "audio_output";
+    pub const AUDIO_OUTPUT_PAIR: &'static str = "audio_output_pair";
     pub const MIDI_INPUT: &'static str = "midi_input";
     pub const MIDI_INPUT_CHANNEL: &'static str = "midi_input_channel";
     pub const MIDI_RECORDING: &'static str = "midi_recording";

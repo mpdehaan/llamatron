@@ -93,7 +93,7 @@ kind after `--to`:
 | `--out FOLDER` | Writes the files into that folder, making it if needed |
 | `--replace` | Writes over an earlier export. Without it, llamatron stops before writing anything when a song's export is already there. |
 
-`--sound-output`, which chooses where llamatron plays
+`--sound-output`, which chooses where llamatron plays for one run
 ([Starting llamatron](GETTING_STARTED.md#starting-llamatron)), is refused
 beside `--to`.
 

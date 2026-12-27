@@ -36,7 +36,7 @@ use llamatron_strings::{fill, messages, named};
 use llamatron_synthesis::plugins::{list_plugins_with, PluginListers};
 
 use crate::offline::SAMPLE_RATE;
-use crate::realtime::backend::sound_output;
+use crate::realtime::sound_output::{find_sound_output, to_sound_output};
 
 /// The finder of the plugins, made the first time they are asked for: of the computer's VST3 folders, or of the folders
 /// a test gives.
@@ -313,6 +313,11 @@ impl PluginFollower {
         PluginFollower { running: Vec::new(), rate, revision: 0 }
     }
 
+    /// Load plugins at the rate that the sound output chosen now plays, as `use_rate` does.
+    pub(crate) fn use_output_rate(&mut self) {
+        self.use_rate(output_rate());
+    }
+
     /// Load plugins at the rate the sound card plays from now on: where it is another rate, every plugin is ended and
     /// started again at this one from the state the set saves.
     pub fn use_rate(&mut self, rate: f64) {
@@ -570,7 +575,9 @@ impl Default for PluginFollower {
 /// The rate the sound output chosen plays at, the silent one's included, so that a plugin loads at the rate of the
 /// engine that plays it: the export's where the output cannot be found.
 fn output_rate() -> f64 {
-    player::output_rate(&sound_output()).unwrap_or(f64::from(SAMPLE_RATE))
+    let found = find_sound_output().ok();
+    let rate = found.and_then(|found| player::output_rate(&to_sound_output(found.played)));
+    rate.unwrap_or(f64::from(SAMPLE_RATE))
 }
 
 /// A plugin that plays: the slot it plays in, the folder of the block its spans cross through, and its delay in

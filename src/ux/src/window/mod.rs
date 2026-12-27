@@ -120,13 +120,14 @@ use llamatron_model::commands::bars::{
 use llamatron_model::commands::command::Command;
 use llamatron_model::constants::tabs;
 use llamatron_model::fields::picker::FieldPicker;
+use llamatron_model::objects::global::audio_output::list_audio_outputs_with;
 use llamatron_model::objects::global::midi_input::list_midi_inputs_with;
 use llamatron_model::objects::setlist::song_choice::TURN_TO_SONG;
 use llamatron_model::pages::lists::{songs_by_name, ListRowId};
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_playback::plugins::offer_installed_plugins;
-use llamatron_playback::realtime::backend::choose_sound_output;
 use llamatron_playback::realtime::keyboard::input_port_names;
+use llamatron_playback::realtime::sound_output::{choose_sound_output, connected_outputs};
 use llamatron_session::commands::dispatcher::KeyScope;
 use llamatron_session::input::key::Key;
 use llamatron_session::launch::LaunchOptions;
@@ -1435,7 +1436,7 @@ impl UiWindow {
 impl UiWindow {
     /// The window as the program starts it, on the set named, else a new set, under the global settings of the home
     /// folder's settings file, the run's sound sent to the sound output
-    /// named, else the computer's default output, Open's chooser starting in the folder the program was started in
+    /// named, else the one those settings choose, Open's chooser starting in the folder the program was started in
     /// from a terminal, and the launch asked for begun, a recording opening without the boot; refused where the set
     /// does not open or the launch is refused.
     pub fn at_start(
@@ -1450,6 +1451,7 @@ impl UiWindow {
         window.session.start_open_in_terminal_folder();
         window.begin_launch(launch)?;
         list_midi_inputs_with(input_port_names);
+        list_audio_outputs_with(connected_outputs);
         offer_installed_plugins();
         Ok(window)
     }

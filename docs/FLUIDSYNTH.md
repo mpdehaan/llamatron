@@ -28,7 +28,8 @@ Set the Engine field on a track's Instrument page to Sampled
 (FluidSynth), and choose a GM sound on the Voice tile.
 [Instruments](INSTRUMENTS.md) describes both settings.
 
-FluidSynth plays to the computer's default audio output.
+FluidSynth plays through the same output as everything else. See
+[Audio Output](MODEL.md#audio-output) to change it.
 
 On Linux, install FluidSynth and a General MIDI SoundFont with the
 distribution's package manager, such as `fluidsynth` and `fluid-soundfont-gm`

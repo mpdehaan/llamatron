@@ -76,6 +76,7 @@ shown.
 | Object | Where to find it | Page |
 | --- | --- | --- |
 | Sets and songs | The gear and the song's name at the top | [Model](MODEL.md) |
+| Where the sound comes out | The gear at the top, on the Global tab | [Audio Output](MODEL.md#audio-output) |
 | The arrangement | Arrange, the page llamatron opens on | [Arrange](ARRANGE.md) |
 | Patterns | The sidebar's first mode, `Ctrl+P` | [Patterns](PATTERNS.md) |
 | Scenes | A scene's name on Arrange | [Scenes](SCENES.md) |

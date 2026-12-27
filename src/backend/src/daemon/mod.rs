@@ -167,7 +167,7 @@ pub(crate) fn start_reporter(
     closed: Receiver<()>,
 ) -> std::thread::JoinHandle<()> {
     let statistics = player.statistics.clone();
-    let output_name = player.output_name.clone();
+    let output = player.output.clone();
     let budget = player.block as f64 / player.rate;
     std::thread::spawn(move || {
         let mut last_busy = statistics.busy_ns.load(Ordering::Relaxed);
@@ -190,7 +190,7 @@ pub(crate) fn start_reporter(
                 dropouts: statistics.stream_errors.load(Ordering::Relaxed),
                 late_notes: statistics.late.load(Ordering::Relaxed),
                 mutes: statistics.mutes.load(Ordering::Relaxed),
-                has_lost_output: statistics.has_lost_output(output_name.as_deref()),
+                has_lost_output: statistics.has_lost_output(output.as_ref()),
             };
             tell(&answers, BackendAnswer::Load(report));
         }

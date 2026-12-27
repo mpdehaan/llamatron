@@ -17,6 +17,7 @@ pub(crate) mod relay;
 pub mod score;
 #[cfg(feature = "testing")]
 pub(crate) mod sent_events;
+pub mod sound_output;
 #[cfg(feature = "testing")]
 pub mod test_clock;
 pub mod timeline;

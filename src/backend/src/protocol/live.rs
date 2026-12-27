@@ -63,13 +63,20 @@ pub struct SenderSetup {
     pub fluid: Option<FluidSetup>,
 }
 
-/// Where the sender's sound goes: a sound output device, by its name or the computer's default where none is named; or
-/// nowhere, the stream played on a clock of its own and its MIDI and FluidSynth ports only recording, as tests and tools
-/// play.
+/// Where the sender's sound goes: a sound output device; or nowhere, the stream played on a clock of its own and its
+/// MIDI and FluidSynth ports only recording, as tests and tools play.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SoundOutput {
-    Device(Option<String>),
+    Device(PlayedOutput),
     Silent,
+}
+
+/// A sound output device by its name, the computer's default where none is named; and the pair of its outputs that
+/// plays, counted from 0, such as 1 for its outputs 3 and 4.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct PlayedOutput {
+    pub device: Option<String>,
+    pub pair: usize,
 }
 
 /// How the sender hands MIDI to its ports: each event stamped with its time ahead of it, or sent at its moment.

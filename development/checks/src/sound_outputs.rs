@@ -17,7 +17,7 @@ use crate::{every_rust_file, exit_code, read_trees, rust_names, BUILT, RUST_SUFF
 
 /// The one file that chooses a device, and the files that open the sound card and MIDI ports by their libraries, a MIDI
 /// input among them.
-const CHOOSES_A_DEVICE: &str = "src/playback/src/realtime/backend.rs";
+const CHOOSES_A_DEVICE: &str = "src/playback/src/realtime/sound_output.rs";
 const OPEN_OUTPUTS: [&str; 5] = [
     "src/backend/src/audio/player.rs",
     "src/backend/src/daemon/sending.rs",

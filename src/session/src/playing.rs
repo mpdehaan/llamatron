@@ -55,13 +55,39 @@ impl SetSession {
         self.tell(MSG_STOPPED.to_string());
     }
 
-    /// What starting to play says in the status, a refusal shown as every refusal is.
+    /// What starting to play says in the status, a refusal shown as every refusal is; where what plays is heard through
+    /// another sound output than the one chosen, that is said in its place.
     pub fn say_started(&mut self, started: Started) {
         match started {
+            Some(Ok(_)) if self.playback.missing_output_text().is_some() => {
+                self.say_missing_output();
+            }
             Some(Ok(said)) if said.is_empty() => {}
             Some(Ok(said)) => self.tell(said),
             Some(Err(refusal)) => self.show_refusal(refusal),
             None => {}
+        }
+    }
+
+    /// Say in the status that what plays is heard through another sound output than the one chosen, where it is.
+    pub(crate) fn say_missing_output(&mut self) {
+        if let Some(text) = self.playback.missing_output_text().map(str::to_string) {
+            self.tell(text);
+        }
+    }
+
+    /// Say in the status why no sound output can be opened, where the device chosen lacks the outputs chosen.
+    pub(crate) fn say_output_refusal(&mut self) {
+        if let Some(text) = self.playback.output_refusal() {
+            self.tell(text);
+        }
+    }
+
+    /// Play through the sound output that the global settings choose from now on, what plays stopped where that is
+    /// another than before.
+    pub(crate) fn follow_sound_output(&mut self) {
+        if self.playback.play_through_output(self.document.global().audio_output()) {
+            self.stop_heard_song();
         }
     }
 
