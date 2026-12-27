@@ -7,21 +7,18 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 use std::process::Command;
-use std::{env, fs, thread};
+use std::{env, fs};
 
 use super::needed_tests::{asked_words, is_under, named_with, needed_by, EVERY_TEST};
 use super::plan::{placeholder, ChangedFiles, Plan, PlanStep, Stage};
 use super::NEXTEST_CONFIG;
 use crate::constants::shell_command::SCRATCH;
 use crate::constants::subcommands::TIME_TEST;
-use crate::constants::test_plan::{self as keys, DATE, DIFF, RUST_COMPILER};
+use crate::constants::test_plan::{self as keys, DATE, DIFF, RUST_COMPILER, TEST_THREADS};
 use crate::constants::worktrees::MAIN_BRANCH;
 use crate::program_output::{git, output_of};
 use crate::test_times::{problem_at, CORES, STARTED};
 use crate::text::{MSG_NO_FILE_CHANGED, MSG_NO_TEST_NEEDED};
-
-/// The variable that says how many tests cargo-nextest runs side by side.
-const TEST_THREADS: &str = "NEXTEST_TEST_THREADS";
 
 /// A step, and its command as it runs or why it is left out.
 pub(super) struct StepChoice<'plan> {
@@ -151,12 +148,7 @@ fn test_timer(stage: &Stage, top: &Path) -> Result<String, String> {
         .unwrap_or_default();
     let target = target.to_uppercase().replace(['-', '.'], "_");
     let started = output_of(Command::new(DATE).arg("+%Y-%m-%d %H:%M:%S"))?;
-    let every_core = || {
-        thread::available_parallelism()
-            .map_or(1, usize::from)
-            .to_string()
-    };
-    let cores = env::var(TEST_THREADS).unwrap_or_else(|_| every_core());
+    let cores = env::var(TEST_THREADS).map_err(problem_at(TEST_THREADS))?;
     let runner = format!("{}/{} {TIME_TEST}", top.display(), helper_of(stage));
     Ok(format!(
         "'CARGO_TARGET_{target}_RUNNER={runner}' '{STARTED}={started}' {CORES}={cores}"

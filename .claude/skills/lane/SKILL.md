@@ -38,7 +38,7 @@ A *lane* is one agent at a time working in its own git worktree, `scratch/worktr
 - A run MUST work only in its worktree, and reread the rule files.
 - At its start, before any other work, a run MUST bring its branch up to date with `main`: it runs `git rebase main` on its branch, which moves the branch to `main`'s newest commit and puts the branch's own commits back after it. Where the last run left uncommitted changes in the worktree, the run MUST first finish and commit them, as `scratch/reviews/{lane}_left.md` says, and bring the branch up to date right after that commit.
 - A run MUST take its work from the brief, the queue, the designs and its messages with the coordinator, and work its items in order.
-- A run MUST build and test on 15 cores (`CARGO_BUILD_JOBS`, `NEXTEST_TEST_THREADS`).
+- The check works out how many cores to use from the computer it runs on: every core up to 8, and on a larger computer all but 3, never fewer than 8. It passes that number to its jobs in `CARGO_BUILD_JOBS` and `NEXTEST_TEST_THREADS`. A run MUST NOT choose a number of its own.
 - A run MUST prove each step changed nothing a person sees but what it requires, by every export comparison byte for byte and by its record of the window (`llamatron-helper record-window`) compared with a fresh one of `main` (`compare-records`), stored only as `scratch/records/{lane}/main` and `scratch/records/{lane}/branch`, written over on every run.
 - A run MUST name its worktree in every command, and MUST commit by calling its own worktree's `development/scripts/commit.sh` by its full path; the folder its shell happens to be in does not matter.
 - A feature's commits stay on its lane's branch until the whole feature is built and a test of what a person sees or hears passes. Then the run lands them onto `main` with `make -f Makefile.dev land`, which rebases the branch onto `main` and tests it there with the integration tests, so that the feature is tested on `main` with everything that reached it since.
@@ -58,8 +58,8 @@ A *lane* is one agent at a time working in its own git worktree, `scratch/worktr
 
 ```
 You are the work lane {lane} of the llamatron repository ({repository root}), run {N}. Work only in your worktree
-scratch/worktrees/{lane} (branch {lane}); rebase it onto main first. Build and test on 15 cores
-(CARGO_BUILD_JOBS, NEXTEST_TEST_THREADS). Reread CLAUDE.md, every file it
+scratch/worktrees/{lane} (branch {lane}); rebase it onto main first. The check works
+out how many cores to use. Do not choose a number yourself. Reread CLAUDE.md, every file it
 loads, .claude/rules/SYNTHS.md, .claude/rules/DOCS.md and .claude/skills/lane/SKILL.md: every rule applies to you,
 above all "A run" in the skill.
 
