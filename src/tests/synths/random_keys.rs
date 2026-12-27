@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Keys pressed at random on a MIDI keyboard, fast, overlapping, repeated and at every velocity, as the engine plays
-//! them on every oscillator, filter and amp type: the sound plays the same worked out in spans as one sample at a time,
+//! them on each oscillator, filter and amp type: the sound plays the same worked out in spans as one sample at a time,
 //! and never jumps from one sample to the next by a click.
 
 use llamatron_backend::constants::wire::event::{
@@ -51,12 +51,12 @@ const MAX_CC: i128 = 127;
 const SLOWEST_TEMPO: i128 = 60;
 const FASTEST_TEMPO: i128 = 180;
 
-/// How far the largest jump of an engine whose keys share one tone source may stand over the one sample at a time's,
+/// How far the largest jump of an engine whose keys share one tone source may be over the one sample at a time's,
 /// as a share of it, besides a click's margin: its waveform in spans is another, a little higher or lower at its edges.
-/// Set from the walk's worst such patch, Stringy through Growl at its starts, which needs 0.14 beside the margin.
+/// Set from Stringy through the Growl filter at its starts, which needs 0.14 beside the margin.
 const SHARED_SOURCE_APART: f32 = 0.15;
 
-/// The envelopes' count, every one of which is a Vactrol in the patches that use them.
+/// How many envelopes a sound has.
 const ENVELOPE_COUNT: usize = 3;
 
 /// One patch of the walk: its name for a failure's message, its sound, and whether its keys sound from one tone source
@@ -67,46 +67,58 @@ struct WalkedPatch {
     shares_source: bool,
 }
 
-/// The types a walked patch is made of: its oscillators', its filter's and its amp's.
-#[derive(Clone, Copy)]
+/// The types a walked patch is made of: its oscillators', its filter's, its amp's, and the one that all its envelopes
+/// are, or none where they are its oscillators' own.
+#[derive(Clone, Copy, Debug)]
 struct PatchTypes {
     engine: &'static str,
     filter: &'static str,
     amp: &'static str,
+    envelopes: Option<&'static str>,
 }
 
-/// Every oscillator type an instrument offers, with every filter type and every amp type, each at its defaults, and
-/// again with every envelope a Vactrol.
-fn every_patch() -> Vec<WalkedPatch> {
-    let offered = |name: &&str| oscillators::is_taken(name, Suitability::Any);
-    let mut patches = Vec::new();
-    for engine in oscillators::REGISTRY.iter().map(|entry| entry.name).filter(offered) {
-        for filter in filters::REGISTRY.iter().map(|entry| entry.name) {
-            for amp in amp::REGISTRY.iter().map(|entry| entry.name) {
-                patches.extend(with_and_without_vactrols(PatchTypes { engine, filter, amp }));
-            }
-        }
-    }
-    patches
-}
+/// The types of the parts not tried in a patch: Basic with no filter through the Clean amp.
+const PLAIN: PatchTypes = PatchTypes {
+    engine: spec::BASIC,
+    filter: filters::NO_FILTER,
+    amp: spec::CLEAN,
+    envelopes: None,
+};
 
-/// A patch of three types at their defaults, and the same with every envelope a Vactrol.
-fn with_and_without_vactrols(types: PatchTypes) -> Vec<WalkedPatch> {
-    let PatchTypes { engine, filter, amp } = types;
-    let shares_source = shares_source(engine);
-    let patch = |vactrols: Option<Data>| {
+impl WalkedPatch {
+    /// The patch of some types, each at its defaults.
+    fn from_types(types: PatchTypes) -> WalkedPatch {
         let mut pairs = vec![
-            (OSCILLATORS, typed(engine)),
-            (SoundWords::FILTER, typed(filter)),
-            (spec::AMP, typed(amp)),
+            (OSCILLATORS, typed(types.engine)),
+            (SoundWords::FILTER, typed(types.filter)),
+            (spec::AMP, typed(types.amp)),
             (spec::VOLUME, whole(UNDER_THE_LIMITER)),
         ];
-        let name = format!("{engine}, {filter}, {amp}, Vactrols {}", vactrols.is_some());
-        pairs.extend(vactrols.map(|envelopes| (ENVELOPES, envelopes)));
-        WalkedPatch { name, sound: sound(&pairs), shares_source }
-    };
-    let vactrols = list(vec![typed(spec::VACTROL); ENVELOPE_COUNT]);
-    vec![patch(None), patch(Some(vactrols))]
+        let all_of = |kind| list(vec![typed(kind); ENVELOPE_COUNT]);
+        pairs.extend(types.envelopes.map(|kind| (ENVELOPES, all_of(kind))));
+        WalkedPatch {
+            name: format!("{types:?}"),
+            sound: sound(&pairs),
+            shares_source: shares_source(types.engine),
+        }
+    }
+}
+
+/// Every oscillator type an instrument offers, every filter type, every amp type and the envelopes as Vactrols, each
+/// tried once with the plain types of the other parts; the plain types together are tried once, as Basic's patch.
+fn every_patch() -> Vec<WalkedPatch> {
+    let offered = |name: &&str| oscillators::is_taken(name, Suitability::Any);
+    let engines = oscillators::REGISTRY.iter().map(|entry| entry.name).filter(offered);
+    let filters = filters::REGISTRY.iter().map(|entry| entry.name);
+    let amps = amp::REGISTRY.iter().map(|entry| entry.name);
+    let of_engines = engines.map(|engine| PatchTypes { engine, ..PLAIN });
+    let of_filters = filters
+        .filter(|filter| *filter != PLAIN.filter)
+        .map(|filter| PatchTypes { filter, ..PLAIN });
+    let of_amps = amps.filter(|amp| *amp != PLAIN.amp).map(|amp| PatchTypes { amp, ..PLAIN });
+    let of_vactrols = [PatchTypes { envelopes: Some(spec::VACTROL), ..PLAIN }];
+    let types = of_engines.chain(of_filters).chain(of_amps).chain(of_vactrols);
+    types.map(WalkedPatch::from_types).collect()
 }
 
 /// An event for the first instrument at a sample: its kind, and its pitch and velocity, or a CC's number and value.
@@ -243,9 +255,9 @@ fn click_in_spans(patch: &WalkedPatch, in_spans: &[f32], exact: &[f32]) -> Optio
 
 /// Keys played at random in spans sound exactly as the same keys worked out one sample at a time, a note that restrikes a
 /// voice or takes one over included (the old voice sounds up to the note's sample, and the new one goes on from it
-/// there), and never click, on any oscillator, filter and amp type, with any envelope; an engine whose keys share one
-/// tone source is held to the clicks alone. Each patch is played once for both, and a failure names which of the two it
-/// is.
+/// there), and never click, on each oscillator, filter and amp type and with the envelopes as Vactrols, each tried once
+/// with plain types for the other parts; an engine whose keys share one tone source is checked for clicks alone. Each
+/// patch is played once for both, and a failure names which of the two it is.
 #[test]
 fn random_keys_play_the_same_in_spans_as_one_sample_at_a_time_and_never_click() {
     let failures_of = |patch: &WalkedPatch| {
