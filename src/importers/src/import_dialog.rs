@@ -22,6 +22,7 @@ use llamatron_model::objects::naming::unique_name;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::pages::page::Caption;
 use llamatron_model::pages::page_tab::PageTab;
+use llamatron_model::pages::tab_builder::TabBuilder;
 use llamatron_strings::named;
 use llamatron_strings::text::window::ActionTitle;
 use llamatron_strings::text::{fill, importing};
@@ -151,8 +152,8 @@ impl PendingObject for ImportDialog {
         AnswerTitles { accept: importing::MSG_IMPORT_BUTTON, refuse: ActionTitle::CANCEL }
     }
 
-    fn tabs(&self, rows_of: PartRows<'_>, _scope: ReadScope<'_>) -> Vec<PageTab> {
-        PageTab::all_placed::<ImportChoices, ()>(&rows_of(CHOICES))
+    fn add_tabs(&self, tabs: &mut TabBuilder, rows_of: PartRows<'_>, _scope: ReadScope<'_>) {
+        tabs.add_built(PageTab::all_placed::<ImportChoices, ()>(&rows_of(CHOICES)));
     }
 
     fn row(&self, field: PendingField, _scope: ReadScope<'_>) -> Option<ResolvedRow> {

@@ -26,7 +26,8 @@ use llamatron_model::commands::pending_object::{PartRows, PendingObject, SharedP
 use llamatron_model::fields::field_edits::{object_row, store_value};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::pages::page::Caption;
-use llamatron_model::pages::page_tab::{PageTab, TabItemId};
+use llamatron_model::pages::page_tab::TabItemId;
+use llamatron_model::pages::tab_builder::TabBuilder;
 use llamatron_strings::text::fill;
 use llamatron_strings::{labels, messages, named};
 
@@ -38,7 +39,7 @@ use crate::make_song;
 use crate::new_song::name::{SongName, SongNameContext, NAME};
 use crate::new_song::parts::SongPart;
 use crate::new_song::song_charts::SongCharts;
-use crate::new_song::tabs::song_tabs;
+use crate::new_song::tabs::add_song_tabs;
 
 /// Stores a setting of a section of the form, or of a player in it.
 fn store_in_section(
@@ -126,8 +127,8 @@ impl PendingObject for NewSong {
         Caption::new(labels::MSG_WIZARD_CAPTION, self.song_name(scope.setlist()))
     }
 
-    fn tabs(&self, rows_of: PartRows<'_>, scope: ReadScope<'_>) -> Vec<PageTab> {
-        song_tabs(self.charts.chosen(), &self.song_name(scope.setlist()), rows_of)
+    fn add_tabs(&self, tabs: &mut TabBuilder, rows_of: PartRows<'_>, scope: ReadScope<'_>) {
+        add_song_tabs(tabs, self.charts.chosen(), || self.song_name(scope.setlist()), rows_of);
     }
 
     fn row(&self, field: PendingField, scope: ReadScope<'_>) -> Option<ResolvedRow> {

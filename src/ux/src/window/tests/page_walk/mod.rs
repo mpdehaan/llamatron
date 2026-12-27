@@ -9,6 +9,7 @@
 mod arrows;
 mod gauges;
 mod list_orders;
+mod one_tab;
 mod part_types;
 mod shown;
 
@@ -115,6 +116,7 @@ fn tab_faults(reader: &mut UiDescriptionReader, met: &mut BTreeSet<String>) -> V
 fn page_faults(reader: &mut UiDescriptionReader, met: &mut BTreeSet<String>) -> Vec<String> {
     let steps = reader.window().session.document.undo_step_count();
     let mut faults = pattern_tab_faults(reader);
+    faults.extend(one_tab::faults(reader));
     let titles = reader.tab_titles();
     for title in titles.iter().map(Some).chain(titles.is_empty().then_some(None)) {
         let is_shown = title.is_none_or(|title| reader.click(title, UiClickCount::Single));

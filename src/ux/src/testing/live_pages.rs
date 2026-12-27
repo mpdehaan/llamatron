@@ -15,8 +15,9 @@ use llamatron_model::objects::generators::chords::MSG_MODE_LABEL;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
 use llamatron_model::pages::own_editors::OwnEditor;
+use llamatron_model::pages::page::Page;
+use llamatron_model::pages::page_object::PageObject;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
-use llamatron_model::pages::sound_tabs::mixer_tabs;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::page_address::PageAddress;
@@ -64,8 +65,10 @@ pub fn live_addresses(document: &Document) -> Vec<PageAddress> {
     let draw = |name: &&str| PageAddress::Item { mode: SidebarMode::Draws, name: name.to_string() };
     addresses.extend(DRAW_NAMES.iter().map(draw));
     // The Mixers page shows every mixer, a tab each, whichever mixer's row opens it.
-    let mixers = mixer_tabs(document.scope()).into_iter().next().map(|tab| tab.name.label());
-    addresses.extend(mixers.map(|name| PageAddress::Item { mode: SidebarMode::Mixers, name }));
+    let mixers = PageObject::Mixers;
+    let first = Page::of(&mixers).shown_tab(&mixers, document.scope(), None);
+    let mixer = |tab: TabName| PageAddress::Item { mode: SidebarMode::Mixers, name: tab.label() };
+    addresses.extend(first.map(mixer));
     let generator = |(name, _)| PageAddress::Item { mode: SidebarMode::Generators, name };
     addresses.extend(document.setlist().generators_in_order().into_iter().map(generator));
     let patterns = document.setlist().names_of(SetSectionWords::PATTERNS);

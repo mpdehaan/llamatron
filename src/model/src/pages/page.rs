@@ -22,7 +22,8 @@ use crate::objects::song::Song;
 use crate::pages::artwork::PageArtwork;
 use crate::pages::page_object::PageObject;
 use crate::pages::page_tab::{PageField, PageList, PageListKind, PageTab, TabHead};
-use crate::pages::sound_tabs::mixer_tabs;
+use crate::pages::sound_tabs::add_mixer_tabs;
+use crate::pages::tab_builder::{TabBuilder, WantedTabs};
 use crate::pages::{
     CLIP_PAGE, DRAW_PAGE, GENERATOR_PAGE, GROOVE_PAGE, INSTRUMENT_PAGE, MIXERS_PAGE, PATTERN_PAGE,
     PENDING_PAGE, SCALE_PAGE, SCENE_PAGE, SET_PAGE, SONG_ARTWORK, TRACK_PAGE,
@@ -97,12 +98,14 @@ impl PageTabs {
         self.groups.iter().position(|group| group.contains(&name))
     }
 
-    /// Each tab marked where it starts a group: where it stands in a group other than the tab before it.
-    fn mark_group_starts(&self, tabs: &mut [PageTab]) {
+    /// Each tab built marked where it starts a group: where it is in a group other than the tab added before it.
+    fn mark_group_starts(&self, tabs: &mut TabBuilder) {
         let mut group_before = None;
-        for tab in tabs {
-            let group = self.group(tab.name).or(group_before);
-            tab.is_group_start = group.is_some() && group != group_before;
+        for name in tabs.names().to_vec() {
+            let group = self.group(name).or(group_before);
+            if let Some(tab) = tabs.tab_mut(name) {
+                tab.is_group_start = group.is_some() && group != group_before;
+            }
             group_before = group;
         }
     }
@@ -146,33 +149,57 @@ impl Page {
         self.artwork.as_ref()
     }
 
-    /// The page's tabs for an object as it is now, in order, its name above the first tab that is not a drawing of it where
-    /// the page shows it there; each tab has the picture of its source, else the page's.
+    /// The page's tabs for an object as it is now, in order.
     pub fn tabs(&self, object: &PageObject, scope: ReadScope<'_>) -> Vec<PageTab> {
         #[cfg(any(test, feature = "testing"))]
         TIMES_TABS_BUILT.set(TIMES_TABS_BUILT.get() + 1);
-        let sources = self.tabs.sources;
+        self.built_tabs(object, scope, WantedTabs::Every)
+    }
+
+    /// The page's tab of a name for an object as it is now, its first where none is named; none where the page has no
+    /// such tab.
+    pub fn tab(
+        &self,
+        object: &PageObject,
+        scope: ReadScope<'_>,
+        name: Option<TabName>,
+    ) -> Option<PageTab> {
+        let wanted = name.map_or(WantedTabs::First, WantedTabs::Named);
+        self.built_tabs(object, scope, wanted).into_iter().next()
+    }
+
+    /// The tabs wanted of the page's for an object as it is now, in order, its name above the first tab that is not a
+    /// drawing of it where the page shows it there; each tab has the picture of its source, else the page's.
+    fn built_tabs(
+        &self,
+        object: &PageObject,
+        scope: ReadScope<'_>,
+        wanted: WantedTabs,
+    ) -> Vec<PageTab> {
         let later = self.tabs.names_placed_later();
-        let mut tabs = Vec::new();
+        let mut tabs = TabBuilder::new(wanted);
         let mut first_shown = None;
-        for source in sources {
+        for source in self.tabs.sources {
             if source.joins(&mut tabs, object, scope) {
                 continue;
             }
             if first_shown.is_none() && !matches!(source, TabSource::Drawings(_)) {
-                first_shown = Some(tabs.len());
+                first_shown = Some(tabs.names().len());
             }
             let artwork = source.artwork().or_else(|| self.artwork.clone());
-            let carrying = |tab: PageTab| PageTab { artwork: artwork.clone(), ..tab };
-            tabs.extend(source.tabs(object, scope, &later).into_iter().map(carrying));
+            tabs.change_added(
+                |tabs| source.add_tabs(tabs, TabOwner { object, scope, later: &later }),
+                |tab| tab.artwork.clone_from(&artwork),
+            );
         }
-        let first_shown = first_shown.and_then(|place| tabs.get_mut(place));
+        let first_shown = first_shown.and_then(|place| tabs.names().get(place).copied());
+        let first_shown = first_shown.and_then(|name| tabs.tab_mut(name));
         if let (PageHead::Name, Some(first)) = (self.head, first_shown) {
             first.head = object.own_name(scope).map(TabHead::Name);
         }
         self.tabs.mark_group_starts(&mut tabs);
-        self.tabs.give_buttons(&mut tabs);
-        tabs
+        self.tabs.give_buttons(tabs.tabs_mut());
+        tabs.into_tabs()
     }
 
     /// The name of the tab the page shows for an object as it is now: the one chosen, where the page has it, else its
@@ -196,7 +223,9 @@ impl Page {
         scope: ReadScope<'p>,
     ) -> impl Iterator<Item = TabName> + 'p {
         let later = self.tabs.names_placed_later();
-        self.tabs.sources.iter().flat_map(move |source| source.tab_names(object, scope, &later))
+        let names =
+            move |source: &TabSource| source.tab_names(TabOwner { object, scope, later: &later });
+        self.tabs.sources.iter().flat_map(names)
     }
 }
 
@@ -331,6 +360,15 @@ pub struct OwnTab {
     pub name: TabName,
 }
 
+/// The object whose tabs a source of its page gives, in the set as it is now, with the names of the object's own tabs that
+/// another source of the page places.
+#[derive(Clone, Copy)]
+struct TabOwner<'a> {
+    object: &'a PageObject,
+    scope: ReadScope<'a>,
+    later: &'a [TabName],
+}
+
 impl TabSource {
     /// The name of the own tab the source places on its own; none for another source.
     fn own_tab_name(&self) -> Option<TabName> {
@@ -339,7 +377,7 @@ impl TabSource {
     }
 
     /// Whether the source is a list that joins a tab of its name among the tabs given so far, which it then does.
-    fn joins(&self, tabs: &mut [PageTab], object: &PageObject, scope: ReadScope<'_>) -> bool {
+    fn joins(&self, tabs: &mut TabBuilder, object: &PageObject, scope: ReadScope<'_>) -> bool {
         let TabSource::List(list) = self else { return false };
         list.joins(tabs, object, scope)
     }
@@ -350,55 +388,58 @@ impl TabSource {
         matches!(self, TabSource::CurrentSong).then_some(SONG_ARTWORK)
     }
 
-    /// The names of the tabs the source gives for an object as it is now, a drawing's without the fields over it.
-    fn tab_names(
-        &self,
-        object: &PageObject,
-        scope: ReadScope<'_>,
-        later: &[TabName],
-    ) -> Vec<TabName> {
-        match self {
-            TabSource::Drawings(drawings) => (drawings.names)(object, scope).to_vec(),
-            _ => self.tabs(object, scope, later).into_iter().map(|tab| tab.name).collect(),
-        }
+    /// The names of the tabs the source gives for an object as it is now.
+    fn tab_names(&self, owner: TabOwner<'_>) -> Vec<TabName> {
+        let mut tabs = TabBuilder::new(WantedTabs::NamesAlone);
+        self.add_tabs(&mut tabs, owner);
+        tabs.names().to_vec()
     }
 
-    /// The tabs the source gives for an object as it is now, those placed on settings on the rows of the settings' own
-    /// object, without the own tabs of the names that another source of the page places.
-    fn tabs(&self, object: &PageObject, scope: ReadScope<'_>, later: &[TabName]) -> Vec<PageTab> {
+    /// Adds the tabs the source gives for an object as it is now, those placed on settings on the rows of the settings'
+    /// own object, without the own tabs of the names that another source of the page places.
+    fn add_tabs(&self, tabs: &mut TabBuilder, owner: TabOwner<'_>) {
+        let TabOwner { object, scope, later } = owner;
         let own = |placed: fn(&SharedRows) -> Vec<PageTab>| {
             object.rows().map_or_else(Vec::new, |rows| placed(&rows))
         };
         match self {
             TabSource::Own(placed) => {
-                own(*placed).into_iter().filter(|tab| !later.contains(&tab.name)).collect()
+                let mut placed = own(*placed);
+                placed.retain(|tab| !later.contains(&tab.name));
+                tabs.add_built(placed);
             }
             TabSource::OwnTab(own_tab) => {
-                own(own_tab.placed).into_iter().filter(|tab| tab.name == own_tab.name).collect()
+                let mut placed = own(own_tab.placed);
+                placed.retain(|tab| tab.name == own_tab.name);
+                tabs.add_built(placed);
             }
-            TabSource::Mixers => mixer_tabs(scope),
-            TabSource::Instrument => object.instrument_tabs(scope),
-            TabSource::Pending => match object {
-                PageObject::Pending(pending) => pending.page_tabs(scope),
-                _ => Vec::new(),
-            },
-            TabSource::Global => PageTab::all_placed::<GlobalSettings, ()>(&GlobalRef.shared()),
+            TabSource::Mixers => add_mixer_tabs(tabs, scope),
+            TabSource::Instrument => object.add_instrument_tabs(tabs, scope),
+            TabSource::Pending => {
+                if let PageObject::Pending(pending) = object {
+                    pending.add_page_tabs(tabs, scope);
+                }
+            }
+            TabSource::Global => {
+                tabs.add_built(PageTab::all_placed::<GlobalSettings, ()>(&GlobalRef.shared()));
+            }
             TabSource::CurrentSong => {
-                let mut tabs = PageTab::all_placed::<Song, SongContext<'_>>(&SongRef.shared());
-                if let Some(first) = tabs.first_mut() {
+                let mut placed = PageTab::all_placed::<Song, SongContext<'_>>(&SongRef.shared());
+                if let Some(first) = placed.first_mut() {
                     first.head = Some(TabHead::CurrentSong(scope.song_name().to_string()));
                 }
-                tabs
+                tabs.add_built(placed);
             }
             TabSource::Generators => {
                 let tab = |generator: GeneratorAddress| generator.tab(scope);
-                object.generators(scope).into_iter().filter_map(tab).collect()
+                tabs.add_built(object.generators(scope).into_iter().filter_map(tab).collect());
             }
-            TabSource::List(list) => vec![list.tab(object, scope)],
+            TabSource::List(list) => tabs.add(list.name, || list.tab(object, scope)),
             TabSource::Drawings(drawings) => {
-                let lines = (drawings.lines)(object, scope);
-                let tab = |name: &TabName| PageTab { lines: lines.clone(), ..PageTab::new(*name) };
-                (drawings.names)(object, scope).iter().map(tab).collect()
+                for name in (drawings.names)(object, scope) {
+                    let lines = || (drawings.lines)(object, scope);
+                    tabs.add(*name, || PageTab { lines: lines(), ..PageTab::new(*name) });
+                }
             }
         }
     }
@@ -434,10 +475,12 @@ impl TabList {
         PageList { kind, heading, rows, can_add, is_scrolled }
     }
 
-    /// Whether the list joins a tab of its name among the tabs given so far, as its list, which it then does.
-    fn joins(&self, tabs: &mut [PageTab], object: &PageObject, scope: ReadScope<'_>) -> bool {
-        let Some(tab) = tabs.iter_mut().find(|tab| tab.name == self.name) else { return false };
-        tab.list = Some(self.list(object, scope));
-        true
+    /// Whether the list joins a tab of its name among the tabs given so far, as its list, which it then does where that
+    /// tab is built.
+    fn joins(&self, tabs: &mut TabBuilder, object: &PageObject, scope: ReadScope<'_>) -> bool {
+        if let Some(tab) = tabs.tab_mut(self.name) {
+            tab.list = Some(self.list(object, scope));
+        }
+        tabs.names().contains(&self.name)
     }
 }

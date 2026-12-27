@@ -15,6 +15,7 @@ use llamatron_model::commands::pending_object::SharedPending;
 use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::pages::page_tab::PageRow;
+use llamatron_model::pages::tab_builder::WantedTabs;
 
 use crate::input::key::Key;
 use crate::open_dialog::{AnswerButton, OpenDialog};
@@ -78,8 +79,9 @@ fn dialog_fields(object: &SharedPending, scope: ReadScope<'_>) -> Vec<DialogFiel
         }
         PageRow::Fixed { .. } | PageRow::Heading(_) | PageRow::Button { .. } => None,
     };
-    let columns = object.page_tabs(scope).into_iter().take(1).flat_map(|tab| tab.columns);
-    columns.flat_map(|column| column.rows).filter_map(field).collect()
+    let first = object.page_tabs(WantedTabs::First, scope).pop();
+    let columns = first.map(|tab| tab.columns).unwrap_or_default();
+    columns.into_iter().flat_map(|column| column.rows).filter_map(field).collect()
 }
 
 impl SettingsDialog {

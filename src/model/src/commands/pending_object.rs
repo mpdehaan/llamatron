@@ -30,6 +30,7 @@ use crate::commands::pending_items::PendingItemEdit;
 use crate::pages::own_editors::EditedSetting;
 use crate::pages::page::Caption;
 use crate::pages::page_tab::{PageRow, PageTab, PlacedRow, TabItemId};
+use crate::pages::tab_builder::{TabBuilder, WantedTabs};
 
 /// Whether a remark is one of the dialog's main lines, or a detail drawn dim, as the text UI drew what a dialog only
 /// mentions beside its main lines.
@@ -106,9 +107,9 @@ pub trait PendingObject: Any + Debug + Send + Sync {
     /// The caption of its page, which titles its dialog.
     fn caption(&self, scope: ReadScope<'_>) -> Caption;
 
-    /// The tabs of its page, the first of which its dialog shows, each row read and changed through the rows given for
-    /// a part of the object.
-    fn tabs(&self, rows_of: PartRows<'_>, scope: ReadScope<'_>) -> Vec<PageTab>;
+    /// Adds the tabs of its page, the first of which its dialog shows, each row read and changed through the rows given
+    /// for a part of the object.
+    fn add_tabs(&self, tabs: &mut TabBuilder, rows_of: PartRows<'_>, scope: ReadScope<'_>);
 
     /// The facts of a field's row; None where the object has no such part or setting.
     fn row(&self, field: PendingField, scope: ReadScope<'_>) -> Option<ResolvedRow>;
@@ -224,10 +225,17 @@ impl SharedPending {
         Ok(SharedPending(Arc::from(copy)))
     }
 
-    /// The object's tabs, each of its rows reading and changing the object as it stands.
-    pub fn page_tabs(&self, scope: ReadScope<'_>) -> Vec<PageTab> {
+    /// Adds the object's tabs, each of its rows reading and changing the object as it is now.
+    pub(crate) fn add_page_tabs(&self, tabs: &mut TabBuilder, scope: ReadScope<'_>) {
         let rows_of = |part| PendingRows { object: self.clone(), part }.shared();
-        self.tabs(&rows_of, scope)
+        self.add_tabs(tabs, &rows_of, scope);
+    }
+
+    /// The tabs wanted of the object's.
+    pub fn page_tabs(&self, wanted: WantedTabs, scope: ReadScope<'_>) -> Vec<PageTab> {
+        let mut tabs = TabBuilder::new(wanted);
+        self.add_page_tabs(&mut tabs, scope);
+        tabs.into_tabs()
     }
 
     /// What differs in another copy of the object: an item of a list, else the first field, as its tabs place
@@ -265,7 +273,7 @@ impl SharedPending {
 
     /// Every field of the object's tabs, in order.
     fn placed_fields(&self, scope: ReadScope<'_>) -> Vec<PlacedField> {
-        let tabs = self.page_tabs(scope);
+        let tabs = self.page_tabs(WantedTabs::Every, scope);
         let rows = tabs.iter().flat_map(|tab| tab.placed_rows().map(move |row| (tab.name, row)));
         rows.flat_map(|(tab, row)| self.fields_of_row(tab, &row, scope)).collect()
     }

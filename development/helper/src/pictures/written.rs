@@ -22,6 +22,7 @@ use llamatron_model::objects::choices::sound_engine::SOUND_ENGINE_NAMES;
 use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_model::objects::instrument::SOUND_ENGINE;
 use llamatron_model::objects::setlist::shown::named_in;
+use llamatron_model::pages::page::Page;
 use llamatron_model::pages::page_object::PageObject;
 use llamatron_model::pages::page_tab::{PageColumn, PageRow, PageTab};
 use llamatron_model::pages::part_tiles::{MATRIX_PART, OUTPUT_PART};
@@ -131,7 +132,7 @@ pub(super) fn instrument_data(
         drawn,
         at,
     };
-    let shown_tabs = object.instrument_tabs(scope);
+    let shown_tabs = Page::of(&object).tabs(&object, scope);
     let above_tiles = shown_tabs.first().map(|tab| writer.part_above_tiles(tab));
     let parts = above_tiles
         .into_iter()

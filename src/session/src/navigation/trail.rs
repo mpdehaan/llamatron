@@ -225,8 +225,7 @@ impl PageVisit {
     /// such tab.
     fn page_tab(&self, scope: ReadScope<'_>, name: Option<TabName>) -> Option<PageTab> {
         let object = self.address.page_object(scope)?;
-        let tabs = Page::of(&object).tabs(&object, scope);
-        tabs.into_iter().find(|tab| name.is_none_or(|name| tab.name == name))
+        Page::of(&object).tab(&object, scope, name)
     }
 
     /// The effect block a drag from a place of the page moves, by its owner and its number from 1: the one whose FX field
