@@ -123,7 +123,7 @@ const fn line(role: LineRole, ending: Ending) -> StructureLine {
 }
 
 /// A structure of a chorus's four lines.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PhraseStructure {
     Aaba,
     Aaaa,

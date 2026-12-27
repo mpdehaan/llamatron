@@ -10,7 +10,7 @@ use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_ACTION_HINT};
 use llamatron_strings::{fill, named};
 
 use super::*;
-use crate::testing::live_pages::live_addresses;
+use crate::testing::live_pages::address_of_each_kind;
 use crate::testing::{click_sidebar_row, UiDescriptionReader};
 
 /// The regions of buttons under the page and under the sidebar's list.
@@ -39,23 +39,6 @@ fn on_page_with_keys(address: &PageAddress, region: KeyRegion) -> UiDescriptionR
     reader.send(UiUserInput::Region(UiRegionClick { region }));
     assert_eq!(reader.window().page_address(), address);
     reader
-}
-
-/// The first page of each kind the tests' set has: the set's, a scene's, each side of a track's, a clip's and a listed
-/// item's in each of the sidebar's modes.
-fn each_kind_of_page() -> Vec<PageAddress> {
-    let is_same_kind = |one: &PageAddress, other: &PageAddress| match (one, other) {
-        (PageAddress::Track { half, .. }, PageAddress::Track { half: other, .. }) => half == other,
-        (PageAddress::Item { mode, .. }, PageAddress::Item { mode: other, .. }) => mode == other,
-        _ => std::mem::discriminant(one) == std::mem::discriminant(other),
-    };
-    let mut kinds: Vec<PageAddress> = Vec::new();
-    for address in live_addresses(&test_window().session.document) {
-        if !kinds.iter().any(|kind| is_same_kind(kind, &address)) {
-            kinds.push(address);
-        }
-    }
-    kinds
 }
 
 /// What a button says under the pointer.
@@ -99,7 +82,7 @@ fn delete_names_backspace_under_the_list_with_the_keys_there_and_never_under_a_p
 #[test]
 fn a_key_a_button_names_does_what_a_click_on_the_button_does_on_every_kind_of_page() {
     let mut pressed = 0;
-    for address in each_kind_of_page() {
+    for address in address_of_each_kind(&test_window().session.document) {
         for (region, keys_region) in button_and_key_regions() {
             let shown = on_page_with_keys(&address, keys_region);
             for button in shown.buttons(region).into_iter().filter(|button| names_own_key(button)) {

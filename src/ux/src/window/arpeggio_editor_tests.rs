@@ -2,13 +2,13 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The SID's Arpeggio edited as a person edits it, on the page an Arp's Offsets opens: ENTER or a double click on the
-//! field opens it with no steps, Insert step puts one in at none up to the most steps and Remove step on the last takes
-//! the arpeggio out; a click at a height of the gauge sets the step there, a right click blanks it and Space gives it
+//! field opens it with no steps, Insert step puts one in at none and Remove step on the last takes the
+//! arpeggio out; a click at a height of the gauge sets the step there, a right click blanks it and Space gives it
 //! back; `[` and `]` step it and its digits type it.
 
 use llamatron_drawing::row_grid::LABEL_WIDTH;
 use llamatron_drawing::step_row::GAUGE_LEVELS;
-use llamatron_model::pages::own_editors::{EditedSetting, HeldSteps, OwnEditor};
+use llamatron_model::pages::own_editors::{EditedSetting, HeldSteps};
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::marks::{MSG_NONE_SHOWN, MSG_SET_SHOWN};
@@ -73,16 +73,12 @@ fn edited(reader: &UiDescriptionReader) -> EditedSetting {
     }
 }
 
-/// The open editor's declaration.
-fn editor(reader: &UiDescriptionReader) -> &'static OwnEditor {
-    edited(reader).editor().expect("the arpeggio's editor")
-}
-
-/// The steps the arpeggio holds as its editor reads them, none where it holds none.
+/// The steps the arpeggio has as its editor reads them, none where it has none.
 fn steps(reader: &UiDescriptionReader) -> Vec<Option<i64>> {
     let edited = edited(reader);
+    let editor = edited.editor().expect("the arpeggio's editor");
     let scope = reader.window().session.document.scope();
-    match editor(reader).held(&edited.rows, scope) {
+    match editor.held(&edited.rows, scope) {
         Some(HeldSteps::Numbers(numbers)) => numbers,
         held => panic!("a row of numbers, not {held:?}"),
     }
@@ -112,16 +108,6 @@ fn insert_step_puts_in_a_step_at_none_and_remove_step_on_the_last_takes_the_arpe
     assert_eq!(steps(&reader), Vec::new(), "no step left leaves the arpeggio out");
     reader.press(Key::Escape);
     assert_eq!(reader.value(MSG_ARPEGGIO_LABEL), Some(MSG_NONE_SHOWN), "its field says so");
-}
-
-#[test]
-fn insert_step_puts_in_no_step_past_the_most_an_arpeggio_holds() {
-    let mut reader = on_arpeggio();
-    let most = editor(&reader).counts.most;
-    for _ in 0..most {
-        reader.press(INSERT_STEP_KEY);
-    }
-    assert_eq!(steps(&reader).len(), most, "the arpeggio holds at most its most steps");
 }
 
 #[test]

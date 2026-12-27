@@ -63,7 +63,7 @@ pub fn tracks_needed(chart: &Chart) -> Vec<DrumTrack> {
 }
 
 /// The drum tracks a drummer's states strike, with the kick, the crash and the toms always, in the tracks' order.
-pub(crate) fn tracks_struck(drums: &DrumStyle) -> Vec<DrumTrack> {
+fn tracks_struck(drums: &DrumStyle) -> Vec<DrumTrack> {
     let always = [DrumTrack::Kick, DrumTrack::Crash, DrumTrack::Toms];
     DRUM_TRACKS
         .iter()

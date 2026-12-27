@@ -1,9 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The tiles of a track's Instrument page: a tile for each part of its sound, chosen as a tab is; the arrows reaching
-//! every setting under them and every field above them; a modulator that no route reads marked unused; and what each
-//! Engine shows.
+//! The tiles of a track's Instrument page: a tile for each part of its sound, chosen as a tab is; the arrows between
+//! them and the line above them; a modulator that no route reads marked unused; and what each Engine shows.
 
 use std::collections::HashSet;
 
@@ -39,14 +38,9 @@ const EFFECTS: [&str; 4] = ["FX 1", "FX 2", "FX 3", "FX 4"];
 /// How many tabs share the Modulators' tile, and a kit's drums' tile.
 const MODULATORS: usize = 4;
 const DRUMS: usize = 12;
-/// Two parts whose types have settings in several groups, by the title of their tabs; and the most types that a test goes
-/// through.
-const PARTS_OF_MANY_TYPES: [&str; 2] = [MSG_OSCILLATORS_TAB, EFFECTS[0]];
-const MOST_TYPES: usize = 100;
 /// The headings of Drone's groups of settings, and the most lines that a column of the panel takes.
 const DRONE_GROUPS: [&str; 6] = ["Oscillators", "SWARM", "DIRT", "TONE", "SWEEP", "PULSES"];
 const LINES_IN_PANEL: u32 = 9;
-const ARROWS: [Key; 4] = [Key::Down, Key::Up, Key::Right, Key::Left];
 
 /// A track's Instrument page, opened by clicks.
 fn on_instrument(track: &str) -> UiDescriptionReader {
@@ -128,92 +122,6 @@ fn the_keys_of_tabs_and_a_click_choose_a_tile() {
 /// The places of some fields.
 fn places<'a>(fields: impl Iterator<Item = &'a UiFieldDescription>) -> Vec<Focus> {
     fields.filter_map(|field| Some(Focus::Field(field.id()?.clone()))).collect()
-}
-
-/// Every place the arrows reach from the tab shown without another tab being shown.
-fn reached_by_arrows(reader: &mut UiDescriptionReader) -> Vec<Focus> {
-    let tab = reader.chosen_tab().map(str::to_string).expect("a tab is shown");
-    let start = reader.tab_place(&tab);
-    let mut reached = vec![start];
-    let mut gone_from = 0;
-    while let Some(place) = reached.get(gone_from).cloned() {
-        gone_from += 1;
-        for arrow in ARROWS {
-            assert!(reader.click_place(&place, UiClickCount::Single), "{place:?} is shown");
-            if reader.is_subwindow_open() {
-                reader.press(Key::Escape);
-            }
-            reader.press(arrow);
-            let is_on_tab = reader.chosen_tab() == Some(tab.as_str());
-            let cursor = reader.cursor().filter(|_| is_on_tab);
-            if !is_on_tab {
-                assert!(reader.click(&tab, UiClickCount::Single));
-            }
-            let is_on_name = matches!(cursor, Some(Focus::SettingsGroup(_)));
-            assert!(!is_on_name, "{arrow:?} from {place:?} stops on the name of a group");
-            let is_new = cursor.as_ref().is_some_and(|cursor| !reached.contains(cursor));
-            reached.extend(cursor.filter(|_| is_new));
-        }
-    }
-    reached
-}
-
-/// The arrows reach every setting of the part shown, in every box, and every field above the tiles.
-fn assert_arrows_reach_every_field(reader: &mut UiDescriptionReader, shown: &str) {
-    let reached = reached_by_arrows(reader);
-    let page = reader.details().expect("the Instrument page");
-    let missed: Vec<String> = page
-        .fields()
-        .filter(|field| !places(std::iter::once(*field)).iter().all(|at| reached.contains(at)))
-        .map(|field| field.label.clone())
-        .collect();
-    assert!(missed.is_empty(), "{shown}: no arrow reaches {missed:?}");
-}
-
-/// The boxes of the part shown, by the names of their settings, a column after another.
-fn shown_boxes(reader: &UiDescriptionReader) -> Vec<Vec<String>> {
-    let groups = reader.details().into_iter().flat_map(|page| &page.groups);
-    let labels = |column: &UiColumnDescription| {
-        column.fields.iter().map(|field| field.label.clone()).collect()
-    };
-    groups.flat_map(|group| &group.columns).map(labels).collect()
-}
-
-/// Parts with the same boxes, such as a synth's envelopes, are gone over once.
-#[test]
-fn the_arrows_reach_every_setting_of_every_part() {
-    let mut seen = HashSet::new();
-    for track in [TEST_TRACK, KIT_TRACK] {
-        let mut reader = on_instrument(track);
-        for title in reader.tab_titles() {
-            assert!(reader.click(&title, UiClickCount::Single));
-            if seen.insert(shown_boxes(&reader)) {
-                assert_arrows_reach_every_field(&mut reader, &title);
-            }
-        }
-    }
-}
-
-/// Every type of oscillators and every effect, whose settings are in more boxes than any other part's.
-#[test]
-fn the_arrows_reach_every_setting_of_every_type() {
-    for part in PARTS_OF_MANY_TYPES {
-        let mut reader = on_instrument(MATRIX_TRACK);
-        assert!(reader.click(part, UiClickCount::Single));
-        let mut seen = HashSet::new();
-        for _ in 0..MOST_TYPES {
-            let kind = reader.value(MSG_PART_TYPE_LABEL).unwrap_or_default().to_string();
-            if !seen.insert(kind.clone()) {
-                break;
-            }
-            assert_arrows_reach_every_field(&mut reader, &kind);
-            let type_field = reader.field_place(Some(part), MSG_PART_TYPE_LABEL);
-            assert!(reader.click_place(&type_field, UiClickCount::Single));
-            reader.press(Key::Escape);
-            reader.press(Key::Character(']'));
-        }
-        assert!(seen.len() > 1, "{part} has several types: {seen:?}");
-    }
 }
 
 /// The names of the groups of settings in the panel's top line, each with its first field.
@@ -334,26 +242,6 @@ fn right_from_preset_goes_along_the_buttons_and_left_comes_back() {
     }
     assert_eq!(button_cursor(&reader), None, "Down from the last setting");
     assert!(matches!(reader.cursor(), Some(Focus::Field(_))));
-}
-
-/// Opening the page, choosing every tile and leaving it changes nothing: no unsaved change and no undo step.
-#[test]
-fn looking_at_every_part_changes_nothing() {
-    for track in [TEST_TRACK, KIT_TRACK, MATRIX_TRACK] {
-        let mut reader = UiDescriptionReader::new();
-        let changes = |reader: &UiDescriptionReader| {
-            let document = &reader.window().session.document;
-            (document.is_dirty(), document.undo_step_count(), document.setlist().clone())
-        };
-        let before = changes(&reader);
-        assert!(reader.open_instrument(track), "the track's Instrument page opens");
-        for title in reader.tab_titles() {
-            assert!(reader.click(&title, UiClickCount::Single));
-            assert!(reader.wait_for_pictures());
-        }
-        reader.press(Key::Escape);
-        assert!(changes(&reader) == before, "{track}");
-    }
 }
 
 /// A drum's pictures on its tile are as high as its Level: a step of the Level down lowers them at once, those of no

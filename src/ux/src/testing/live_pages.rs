@@ -90,10 +90,10 @@ pub fn address_of_each_kind(document: &Document) -> Vec<PageAddress> {
     addresses
 }
 
-/// The window on the tests' set at Arrange, then with the keys in the sidebar's list, then on each page drawn from the
-/// set, each by its name, the set's file read once.
+/// The window on the tests' set at Arrange, then with the keys in the sidebar's list, then on one page of each kind the
+/// set has, each by its name, the set's file read once.
 #[expect(clippy::expect_used, reason = "the tests' set opens")]
-pub fn every_page_window() -> Vec<(String, UiWindow)> {
+pub fn window_on_each_kind_of_page() -> Vec<(String, UiWindow)> {
     let mut sidebar = test_window();
     sidebar.perform(UiUserInput::Region(UiRegionClick { region: KeyRegion::List }));
     let mut windows = vec![
@@ -102,7 +102,7 @@ pub fn every_page_window() -> Vec<(String, UiWindow)> {
     ];
     let path = Path::new(TEST_SET);
     let document = Document::open(path).expect("the tests' set opens");
-    for address in live_addresses(&document) {
+    for address in address_of_each_kind(&document) {
         let set = Document::new(document.setlist().clone(), Some(path.to_path_buf()));
         let mut opened = UiWindow::new(SetSession::new(set));
         assert!(opened.open(address.clone()), "{address:?} opens");

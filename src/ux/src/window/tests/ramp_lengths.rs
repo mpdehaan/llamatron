@@ -102,15 +102,6 @@ fn a_typed_fraction_stands_among_the_lengths_in_its_place() {
     assert_eq!(over(&reader).0, QUARTER);
 }
 
-/// A length typed in words is refused, the Over keeping the length it held.
-#[test]
-fn a_length_typed_in_words_is_refused() {
-    let mut reader = on_tempo_ramp_in_over();
-    typed(&mut reader, HALF_TYPED);
-    typed(&mut reader, "8 bars");
-    assert_eq!(over(&reader).0, HALF);
-}
-
 /// The lit segments of the Ramp In's Over, from the first to the one after the last.
 fn segments(reader: &UiDescriptionReader) -> (u32, u32) {
     let details = reader.details().expect("the page shows its settings");

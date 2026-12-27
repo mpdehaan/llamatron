@@ -10,7 +10,7 @@ use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::labels;
 
 /// A type of song.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SongType {
     /// A verse and a chorus with chords of their own; the hook in the chorus, most often its first line.
     ContrastingVerseAndChorus,

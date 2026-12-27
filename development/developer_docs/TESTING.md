@@ -143,11 +143,10 @@ so that no page decides by a part's name.
 
 Every test and tool plays silently. Only the program's own start sends the
 sound to the computer's sound output and the MIDI to its ports. Anything else
-that plays, such as a test pressing Listen or the walk pressing Space, plays
+that plays, such as a test pressing Listen, plays
 through the same audio callback on a clock of its own. Its sound is thrown
 away, its MIDI and FluidSynth ports only record what they are sent, and it
-lists no MIDI ports, so no screen depends on the computer. The walk counts a
-key that starts something playing as a key that acts. `llamatron-helper
+lists no MIDI ports, so no screen depends on the computer. `llamatron-helper
 check-sound-outputs` fails where a sound output device is chosen anywhere but
 `choose_sound_output` in `src/playback/src/realtime/backend.rs`, or where the libraries that open the sound
 card and MIDI ports are named outside the backend's files that open them.
@@ -230,7 +229,7 @@ Each step is a subcommand of the helper, `llamatron-helper compare-STEP`
 (`compare-pattern-edits` for `pattern_edits`), which answers several sets at
 once, so a step takes a second or two. It takes as many threads as
 `CARGO_BUILD_JOBS` says, or one for each core where the variable is not set,
-and so do the page walk and the tests that play much sound
+and so do the tests that play much sound
 (`src/synthesis/src/dsp/threads.rs`). The screens are held
 by the application's tests, not by a comparison. The answers are committed in
 `development/comparisons/answers/` and changed only by
@@ -313,13 +312,9 @@ and the frequency under 200 Hz it is strongest at. A cone moves the further for
 the same power the lower the sound, so its travel is each frequency's power over
 its square, below 100 Hz. `style-levels` prints the same of a style's songs.
 
-Three files in `src/tests/wizard/` ask every style the same questions, of
+Two files in `src/tests/wizard/` ask every style the same questions, of
 the sixty songs and of sixty more of each type of song the style lists:
 
-- `style_parts.rs`: does each part of the style change a song? Each part is
-  said otherwise, and the songs are made again until one differs. It also asks
-  sixty songs in a form of a person's own that has every kind of section, for
-  what a style says of a kind its own forms leave out.
 - `players_generators.rs`: does every part of a song play through its
   generator?
 - `traits.rs`: is every rhythm the style marks played at its level, and every
@@ -336,7 +331,11 @@ cured until the line is taken out.
 
 The application's tests press keys and make clicks as a person does, and read
 what the page then shows. The tests in `src/ux/` do this through one
-shared reader of the page's description. The end-to-end tests
+shared reader of the page's description. The page walk
+(`src/ux/src/window/tests/page_walk/`) opens every kind of page and reads
+each of its tabs once, and `src/ux/src/window/tests/every_control.rs` uses one gauge, one
+number, one choice, one switch, one text and one box of lines in every way a
+person can. The end-to-end tests
 (`src/ux/tauri/tests/end_to_end/`) run the real page in a headless web engine:
 the main paths a person takes, walked by four tests side by side, and the
 tours, which stop on every page, tab and dialog and check the layout rules at

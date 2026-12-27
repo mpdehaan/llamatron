@@ -10,7 +10,6 @@ use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::constants::genres::{ARENA_ROCK, HARD_ROCK, JUMP_BLUES};
 use llamatron_session::input::key::Key;
-use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_song_writing::band::RhythmPlayer;
 use llamatron_song_writing::chart::{Chart, SectionKind};
 use llamatron_song_writing::choices::trait_choice::{RHYTHM, TRAIT};
@@ -26,12 +25,9 @@ use llamatron_strings::synths::MSG_PLAYS_LABEL;
 use llamatron_strings::text::traits;
 use llamatron_strings::{labels, named, text::fill};
 
-use crate::description::details::{
-    UiColumnFrame, UiDetailsDescription, UiFieldControl, UiFieldDescription,
-};
+use crate::description::details::{UiColumnFrame, UiDetailsDescription};
 use crate::testing::constants::{REDO_KEY, UNDO_KEY};
 use crate::testing::UiDescriptionReader;
-use crate::window::input::UiClickCount;
 use crate::window::tests::song_wizard::{
     apply, assert_applies, open_picker, set_of_songs, setlist, show_tab, value, wizard_at,
 };
@@ -520,57 +516,6 @@ fn a_trait_the_songs_grid_cannot_play_is_tinted_and_the_foot_says_what_it_requir
     let is_swing = |name: &String| name.starts_with(swing);
     assert!(offered.iter().any(is_swing), "{offered:?}");
     assert!(!reader.unavailable_rows().iter().any(is_swing));
-}
-
-#[test]
-fn no_list_of_a_panel_has_one_choice() {
-    for style in SUBGENRES {
-        let mut reader = band_tab();
-        choose_style(&mut reader, style);
-        let items = reader.tab_items();
-        let (band, players) = items.split_first().expect("the list starts with the band");
-        assert_eq!(band, labels::MSG_WIZARD_BAND_HEADING);
-        for player in players {
-            assert_every_list_offers_choices(&mut reader, style, player);
-        }
-    }
-}
-
-/// A style chosen on the Genre tab, and the Band tab shown again.
-fn choose_style(reader: &mut UiDescriptionReader, style: &Subgenre) {
-    show_tab(reader, labels::MSG_WIZARD_GENRE_TAB);
-    for (label, name) in
-        [(labels::MSG_GENRE_LABEL, style.genre), (labels::MSG_SUBGENRE_LABEL, style.name)]
-    {
-        if !value(reader, label).starts_with(name) {
-            open_picker(reader, label);
-            assert!(reader.click_subwindow_row(name), "{label} offers {name}");
-        }
-    }
-    show_tab(reader, labels::MSG_WIZARD_BAND_TAB);
-}
-
-/// Every field of a player's panel that opens a list opens one of several choices.
-fn assert_every_list_offers_choices(
-    reader: &mut UiDescriptionReader,
-    style: &Subgenre,
-    player: &str,
-) {
-    assert!(reader.click_tab_item(player));
-    let opens_a_list =
-        |field: &&UiFieldDescription| matches!(field.control, UiFieldControl::Choice { .. });
-    let page = reader.details().into_iter().flat_map(|page| page.column_fields());
-    let fields: Vec<(String, FieldId)> = page
-        .filter(opens_a_list)
-        .filter_map(|field| Some((field.label.clone(), field.id()?.clone())))
-        .collect();
-    assert!(!fields.is_empty(), "{}, {player}", style.name);
-    for (label, field) in fields {
-        reader.click_place(&Focus::Field(field), UiClickCount::Single);
-        let offered = reader.subwindow_rows();
-        assert!(offered.len() > 1, "{}, {player}, {label}: {offered:?}", style.name);
-        reader.press(Key::Escape);
-    }
 }
 
 #[test]

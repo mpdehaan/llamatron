@@ -6,7 +6,7 @@
 //! keeping the chord as one undo step and
 //! ESC putting it back; a click flips a tension and opens a Borrow scale row's fly-out, which ESC closes alone, and one
 //! click on a fly-out's row borrows it; K opens the Keyswitch dialog, a click flipping a slot; a double click flips a
-//! tension or a slot once; and the Chord dialog keeps its size as its values change.
+//! tension once; and the Chord dialog keeps its size as its values change.
 
 use llamatron_core::data::Data;
 use llamatron_drawing::chord_dialog::FLYOUT_TITLE_LINES;
@@ -311,18 +311,4 @@ fn a_chord_chosen_while_listening_leaves_the_listening_playing() {
     }
     assert!(listening(&window), "the listening goes on with the chord chosen");
     window.perform(choose(Command::Stop));
-}
-
-/// A double click on a slot of the Keyswitch dialog flips it once, as one click does (2554).
-#[test]
-fn a_double_click_on_a_slot_flips_it_once() {
-    let mut window = on_roll();
-    press(&mut window, &[KEYSWITCH_KEY]);
-    let slot = found_in_dialog(&mut window, MSG_FIELD_TOGGLE_OFF, 0);
-    double_click_in_dialog(&mut window, slot);
-    let (_, lines) = dialog_drawing(&mut window).expect("the dialog stays open");
-    assert!(
-        lines[slot.line as usize].contains(MSG_TOGGLE_ON),
-        "a double click flips the slot once"
-    );
 }

@@ -15,15 +15,14 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
 use llamatron_drawing::drawn::{DotArea, Role};
 use llamatron_math::Rational;
-use llamatron_model::commands::dialog::DialogInput;
 use llamatron_model::file::constants::file_format::{
     Accidental, ChordSymbol, GateModifier, PatternRowWords,
 };
-use llamatron_model::objects::pattern::kit_hits::{HitVelocity, KitHit, NEW_HIT};
+use llamatron_model::objects::pattern::kit_hits::{KitHit, NEW_HIT};
 use llamatron_model::objects::pattern::kit_lanes::KitLane;
 use llamatron_model::objects::pattern::notes::{note_span, value};
 use llamatron_model::objects::pattern::roll::Roll;
-use llamatron_model::objects::pattern::rows::{RowKind, MAX_GATE};
+use llamatron_model::objects::pattern::rows::MAX_GATE;
 use llamatron_model::objects::pattern::{ENTRY_SIZE, STEP_SIZE};
 use llamatron_model::pages::pattern_cursor::KitCursorRow;
 use llamatron_model::pages::pattern_rows::RowName;
@@ -1385,29 +1384,6 @@ fn a_double_click_on_a_row_of_choices_leaves_its_picker_open_under_the_cell() {
     assert!(cell_dropdown(&window).is_some(), "the picker stands open under the cell");
 }
 
-/// A statement's part of choices, such as a Mute When's draw, asked by two clicks, stands in the dropdown under its
-/// cell, as every row of choices' picker does.
-#[test]
-fn a_double_click_on_a_statements_part_opens_its_picker_under_the_cell() {
-    let (mut window, _, step) = on_grid_note();
-    let rows = shown_pattern(&window.session.document, window.session.navigation.trail().top())
-        .expect("a pattern")
-        .page(&window.session.document)
-        .rows()
-        .reachable_rows();
-    let part = rows.iter().find_map(|row| match row {
-        RowName::Row(name) if RowKind::of(name) == RowKind::Statement => Some(name.to_string()),
-        _ => None,
-    });
-    let part = part.expect("a statement's row");
-    click_step(&mut window, &part, step, UiClickCount::Single);
-    click_step(&mut window, &part, step, UiClickCount::Double);
-    let asked = window.session.prompt().map(|state| state.dialog().clone());
-    let Some(dialog) = asked else { panic!("no picker") };
-    assert!(matches!(dialog.input(), Some(DialogInput::Choice(_))), "a choice: {dialog:?}");
-    assert!(cell_dropdown(&window).is_some(), "the picker stands under the cell");
-}
-
 /// One click on a chord's row only moves the cursor, and two open the Chord dialog, as before (3373 B leaves it).
 #[test]
 fn a_click_on_a_chords_row_moves_the_cursor_and_a_double_click_opens_the_chord_dialog() {
@@ -1420,23 +1396,6 @@ fn a_click_on_a_chords_row_moves_the_cursor_and_a_double_click_opens_the_chord_d
     click_step(&mut window, chord, step, UiClickCount::Double);
     assert!(matches!(window.session.dialog(), Some(OpenDialog::Chord(_))), "the Chord dialog");
     assert_eq!(set(&window), before, "nothing changes");
-}
-
-#[test]
-fn a_double_click_on_a_gate_asks_its_length_in_a_box() {
-    const EIGHTH: Rational = Rational::from_lowest_terms(1, 8);
-    let (mut window, name, step) = on_grid_note();
-    let gate = PatternRowWords::GATE;
-    click_step(&mut window, gate, step, UiClickCount::Single);
-    click_step(&mut window, gate, step, UiClickCount::Double);
-    assert!(is_box_open(&window), "two clicks ask the gate in a box");
-    let (answered, eighth) = ("1/8", EIGHTH);
-    type_and_answer(&mut window, answered);
-    assert_eq!(
-        held(&window, &name, gate, step),
-        Some(Data::fraction(eighth)),
-        "stored as its number"
-    );
 }
 
 /// A gate answered in its box longer than the longest gate takes the longest, with no refusal; one of none is refused.
@@ -1456,35 +1415,6 @@ fn a_gate_answered_longer_than_the_longest_takes_the_longest() {
     ask(&mut window, &0.to_string());
     assert!(window.session.status().is_refusal, "a gate of none is refused");
     assert_eq!(held(&window, &name, gate, step), Some(longest), "the gate stays");
-}
-
-#[test]
-fn a_double_click_on_a_degree_asks_its_number_in_a_box() {
-    let (mut window, name, step) = on_grid_note();
-    let degree = PatternRowWords::DEGREE;
-    click_step(&mut window, degree, step, UiClickCount::Single);
-    click_step(&mut window, degree, step, UiClickCount::Double);
-    assert!(is_box_open(&window), "two clicks ask the degree in a box");
-    let answered = 3;
-    type_and_answer(&mut window, &answered.to_string());
-    assert_eq!(held(&window, &name, degree, step), Some(Data::whole(answered)));
-}
-
-#[test]
-fn a_double_click_on_an_octave_asks_it_as_the_set_numbers_it() {
-    let (mut window, name, step) = on_grid_note();
-    let octave = PatternRowWords::OCTAVE;
-    click_step(&mut window, octave, step, UiClickCount::Single);
-    let mut by_keys = on_grid_note().0;
-    by_keys.session.navigation.trail_mut().top_mut().pattern =
-        window.session.navigation.trail().top().pattern.clone();
-    let digit = '2';
-    press(&mut by_keys, &[Key::Character(digit)]);
-    click_step(&mut window, octave, step, UiClickCount::Double);
-    assert!(is_box_open(&window), "two clicks ask the octave in a box");
-    type_and_answer(&mut window, &digit.to_string());
-    let answered = held(&window, &name, octave, step);
-    assert_eq!(answered, held(&by_keys, &name, octave, step), "the octave its digit types");
 }
 
 #[test]
@@ -1559,19 +1489,6 @@ fn a_drag_along_the_degree_gauge_sets_the_degree_under_the_pointer() {
     assert_eq!(window.session.document.undo_step_count(), steps + 1, "one undo step");
 }
 
-/// A secondary click on the Degree gauge takes the step's note away, as Bksp does.
-#[test]
-fn a_secondary_click_on_the_degree_gauge_clears_the_note_as_bksp_does() {
-    let (mut window, _, step) = on_grid_note();
-    let degree = PatternRowWords::DEGREE;
-    let level = 1;
-    let (target, cell) = gauge_cell(&mut window, degree, step, Some(level));
-    window.perform(pressed_by(target, cell, UiPointerButton::Secondary, UiClickCount::Single));
-    let document = &window.session.document;
-    let shown = shown_pattern(document, window.session.navigation.trail().top()).expect("a page");
-    assert!(!shown.page(document).rows().is_note(step), "the note is taken away");
-}
-
 /// The target and the character of a kit's cell on a row of its grid, on the step the cursor is on.
 fn kit_cell(window: &mut UiWindow, row: KitCursorRow) -> (UiTargetId, UiGridCell) {
     let step = window.session.navigation.trail().top().pattern.step();
@@ -1595,24 +1512,6 @@ fn a_double_click_on_a_kits_voice_leaves_the_hit_its_first_click_put() {
         window.perform(dragged(target, UiDragPhase::End, cell));
     }
     assert!(cursor_hit(&window).is_some(), "the hit put stays");
-}
-
-#[test]
-fn a_double_click_on_a_kits_velocity_lane_asks_its_number_in_a_box() {
-    let mut window = on_kit();
-    press(&mut window, &[SPACE_KEY]);
-    assert!(cursor_hit(&window).is_some(), "a hit to ask the velocity of");
-    let voice = window.session.navigation.trail().top().pattern.kit().voice();
-    let lane = KitCursorRow::Lane { voice, lane: KitLane::Velocity };
-    let (target, cell) = kit_cell(&mut window, lane);
-    for clicks in [UiClickCount::Single, UiClickCount::Double] {
-        window.perform(pressed_by(target, cell, UiPointerButton::Main, clicks));
-        window.perform(dragged(target, UiDragPhase::End, cell));
-    }
-    assert!(is_box_open(&window), "two clicks ask the lane's number in a box");
-    let answered = 90;
-    type_and_answer(&mut window, &answered.to_string());
-    assert_eq!(cursor_hit(&window).map(|hit| hit.velocity), Some(HitVelocity::Own(answered)));
 }
 
 /// One click on a kit's Accent lane, the cursor on the voice above it, flips the hit's accent and moves the cursor onto

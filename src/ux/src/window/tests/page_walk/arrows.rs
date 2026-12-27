@@ -1,253 +1,85 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The arrows from every field of a tab: Up and Down a field of the next line of its own column where there is one,
-//! from a line's one field the first of a line of two; Left and Right the other field of its own line that way, else
-//! the nearest field on the same line of another column, where a column that way has one there (an effect's choice standing
-//! above its settings' heading reaches the next effect's choice), else a field of the column beside in its band, boxes
-//! one under another counting as one place and only a box's own columns beside each other in it, a row
-//! of the band's list left of its first column where it has one, as a clip's patterns, or the field itself past the
-//! band's first or last column; into the names of a tab's items, always the item shown. No place stands for two targets.
+//! The arrows on the tab shown: held down from where the tab opens, they reach every place of it, and after each the
+//! page the window answers keys from is the page as it is now.
 
-use std::collections::VecDeque;
-
-use llamatron_drawing::PICKED_MARK;
 use llamatron_session::input::key::Key;
-use llamatron_session::navigation::focus::{FieldId, Focus};
-use llamatron_session::navigation::page_address::PageAddress;
+use llamatron_session::navigation::focus::Focus;
+use llamatron_session::navigation::trail::PageVisit;
+use llamatron_session::navigation::KeyRegion;
 
-use super::UiPageWalk;
-use crate::description::details::{
-    UiColumnDescription, UiColumnGroupDescription, UiFieldDescription,
-};
-use crate::description::page::UiPageDescription;
-use crate::window::input::UiClickCount;
+use crate::testing::held_stroke;
+use crate::testing::live_pages::details;
+use crate::window::input::UiUserInput;
+use crate::window::UiWindow;
 
-/// The keys pressed from every field.
-const ARROWS: [Key; 4] = [Key::Left, Key::Right, Key::Down, Key::Up];
+/// The arrows, in the order they are pressed from each place; the place the last leads to is the first gone on from.
+const ARROWS: [Key; 4] = [Key::Left, Key::Up, Key::Right, Key::Down];
 
-/// An arrow pressed from a field.
-type UiArrowMove = (Focus, Key);
-
-/// The groups of fields of the page shown; none on a page of no fields.
-fn groups(walk: &UiPageWalk) -> Vec<UiColumnGroupDescription> {
-    match &*walk.window.describe_page() {
-        UiPageDescription::Details(page) => page.groups.clone(),
-        _ => Vec::new(),
-    }
-}
-
-/// Every arrow from every field of the groups shown.
-fn moves(groups: &[UiColumnGroupDescription]) -> Vec<UiArrowMove> {
-    let columns = groups.iter().flat_map(|group| &group.columns);
-    let fields = columns.flat_map(|column| &column.fields).flat_map(UiFieldDescription::on_line);
-    let fields = fields.filter_map(field_place);
-    fields.flat_map(|from| ARROWS.map(|key| (from.clone(), key))).collect()
-}
-
-/// The place of a field.
-fn field_place(field: &UiFieldDescription) -> Option<Focus> {
-    field.id().cloned().map(Focus::Field)
-}
-
-/// The places an arrow from a field may land on, as the groups shown place the field; none where they show no such
-/// field.
-fn landings(groups: &[UiColumnGroupDescription], (from, key): &UiArrowMove) -> Vec<Focus> {
-    let landings =
-        groups.iter().find_map(|group| group_landings(group, from, *key)).unwrap_or_default();
-    let is_entering = !is_in_items(from) && landings.iter().any(is_in_items);
-    match item_shown(groups).filter(|_| is_entering) {
-        Some(shown) => vec![shown],
-        None => landings,
-    }
-}
-
-/// Whether a place is the name of one of a tab's items.
-fn is_item(place: &Focus) -> bool {
-    matches!(place, Focus::Field(FieldId::Item(_)))
-}
-
-/// Whether a place is in the list of a tab's items: the name of one, or the row that adds one.
-fn is_in_items(place: &Focus) -> bool {
-    is_item(place) || is_adding_row(place)
-}
-
-/// Whether a place is the row that adds an item, which a click presses.
-fn is_adding_row(place: &Focus) -> bool {
-    matches!(place, Focus::Field(FieldId::NewItem))
-}
-
-/// The name of the tab's item shown, the one marked; none on a tab that lists no items.
-fn item_shown(groups: &[UiColumnGroupDescription]) -> Option<Focus> {
-    let fields = groups.iter().flat_map(|group| &group.columns).flat_map(|column| &column.fields);
-    let is_marked =
-        |field: &&UiFieldDescription| field.value_text.ends_with(PICKED_MARK.trim_end());
-    let mut names = fields.filter(is_marked).filter_map(field_place);
-    names.find(is_item)
-}
-
-/// A column where its group shows it: the place of its box in the group and of itself in the box.
-#[derive(Clone, Copy)]
-struct UiBoxedColumn<'a> {
-    column: &'a UiColumnDescription,
-    place: (usize, usize),
-}
-
-impl UiBoxedColumn<'_> {
-    /// The places of every row's first field.
-    fn places(&self) -> impl Iterator<Item = Focus> + '_ {
-        self.column.fields.iter().filter_map(field_place)
-    }
-
-    /// The place of the field on a line of the group.
-    fn place_on(&self, line: u32) -> Option<Focus> {
-        let row = (0..self.column.fields.len()).find(|row| self.column.line_of(*row) == line)?;
-        field_place(self.column.fields.get(row)?)
-    }
-
-    /// Whether Left or Right goes from another column to it.
-    fn is_toward(&self, from: &UiBoxedColumn<'_>, key: Key) -> bool {
-        match key {
-            Key::Left => self.place < from.place,
-            _ => self.place > from.place,
-        }
-    }
-}
-
-/// The columns of a group where the group shows them.
-fn placed_columns(group: &UiColumnGroupDescription) -> Vec<UiBoxedColumn<'_>> {
-    let mut placed = Vec::new();
-    for (box_at, columns) in group.boxes().into_iter().enumerate() {
-        for (at, column) in columns.into_iter().enumerate() {
-            placed.push(UiBoxedColumn { column, place: (box_at, at) });
-        }
-    }
-    placed
-}
-
-/// The places an arrow from a field of a group may land on; none where the group does not have the field.
-fn group_landings(group: &UiColumnGroupDescription, from: &Focus, key: Key) -> Option<Vec<Focus>> {
-    let columns = placed_columns(group);
-    let (own, row) = columns.iter().find_map(|own| {
-        let rows = 0..own.column.fields.len();
-        let row = rows.into_iter().find(|row| line_places(own.column, *row).contains(from))?;
-        Some((own, row))
-    })?;
-    if let Some(landing) = other_on_line(own.column, row, (from, key)) {
-        return Some(vec![landing]);
-    }
-    Some(match key {
-        Key::Left | Key::Right => {
-            across_landings(group, &columns, (own, row), key).unwrap_or_else(|| vec![from.clone()])
-        }
-        Key::Down => next_line_landings(own.column, row, Some(row + 1), from),
-        _ => next_line_landings(own.column, row, row.checked_sub(1), from),
-    })
-}
-
-/// The places Left or Right from a row of a column may land on: the nearest on its line, else any of the column beside
-/// it, else a row of the group's list left of them all; none where nothing is that way.
-fn across_landings(
-    group: &UiColumnGroupDescription,
-    columns: &[UiBoxedColumn<'_>],
-    (own, row): (&UiBoxedColumn<'_>, usize),
-    key: Key,
-) -> Option<Vec<Focus>> {
-    let mut toward: Vec<_> = columns.iter().filter(|each| each.is_toward(own, key)).collect();
-    toward.sort_by_key(|each| each.place);
-    if key == Key::Left {
-        toward.reverse();
-    }
-    let line = own.column.line_of(row);
-    if let Some(landing) = toward.iter().find_map(|each| each.place_on(line)) {
-        return Some(vec![landing]);
-    }
-    let Some(nearest) = toward.first() else {
-        let list = group.list.as_ref().filter(|_| key == Key::Left)?;
-        return Some(list.places().into_iter().map(|(_, row)| row).collect());
+/// The places of the tab shown that the arrows go to: all but the names of the other tabs, the name of a group of
+/// settings, which a click chooses, the heading of a section of a drawing, which the drawing's own cursor goes over, and
+/// a place only a drag lands on.
+fn places_to_reach(window: &UiWindow) -> Vec<Focus> {
+    let tab_shown = details(window).and_then(|page| page.chosen_tab().and_then(|tab| tab.name));
+    let is_reached = |place: &Focus| match place {
+        Focus::Tab(name) => Some(*name) == tab_shown,
+        Focus::SettingsGroup(_) | Focus::Section(_) => false,
+        _ => !place.is_drop_only(),
     };
-    Some(nearest.places().collect())
+    let places = window.describe_page().places().into_iter().map(|(_, place)| place);
+    places.filter(is_reached).collect()
 }
 
-/// The places of a line of a column, one or two; none past its last.
-fn line_places(column: &UiColumnDescription, row: usize) -> Vec<Focus> {
-    let fields = column.fields.get(row).into_iter().flat_map(UiFieldDescription::on_line);
-    fields.filter_map(field_place).collect()
+/// Where the person is on the page shown.
+fn visit(window: &UiWindow) -> PageVisit {
+    window.session.navigation.trail().top().clone()
 }
 
-/// The other field of a line that Left or Right reaches; none where the line has none that way.
-fn other_on_line(
-    column: &UiColumnDescription,
-    row: usize,
-    (from, key): (&Focus, Key),
-) -> Option<Focus> {
-    let places = line_places(column, row);
-    let at = places.iter().position(|place| place == from)?;
-    let to = match key {
-        Key::Left => at.checked_sub(1)?,
-        Key::Right => at + 1,
-        _ => return None,
-    };
-    places.get(to).cloned()
+/// Put the page shown back as a visit of it was, the keys on the page.
+fn return_to(window: &mut UiWindow, visit: PageVisit) {
+    window.session.navigation.give_keys(KeyRegion::Page);
+    *window.session.navigation.trail_mut().top_mut() = visit;
 }
 
-/// The field of the line above or below an arrow reaches: the one at the same place in its line, else the line's first;
-/// none where the column has no such line.
-fn next_line_landings(
-    column: &UiColumnDescription,
-    row: usize,
-    to: Option<usize>,
-    from: &Focus,
-) -> Vec<Focus> {
-    let at = line_places(column, row).iter().position(|place| place == from).unwrap_or(0);
-    let places = to.map(|to| line_places(column, to)).unwrap_or_default();
-    places.get(at).or_else(|| places.first()).cloned().into_iter().collect()
-}
-
-/// Every arrow from every field of the tab, each made once, read from the page as it shows when made, since the cursor
-/// on a kit's voice's name shows that voice's settings beside.
-pub(super) fn walk(walk: &mut UiPageWalk, _: &PageAddress) {
-    repeated_place_problems(walk);
-    let mut shown = groups(walk);
-    let mut pending: VecDeque<UiArrowMove> = moves(&shown).into();
-    let mut made: Vec<UiArrowMove> = Vec::new();
-    while let Some(arrow) = pending.pop_front() {
-        if made.contains(&arrow) {
-            continue;
-        }
-        made.push(arrow.clone());
-        let (from, key) = &arrow;
-        let is_shown = match is_adding_row(from) {
-            true => walk.stand_on(from),
-            false => walk.click_place(from, UiClickCount::Single),
-        };
-        // A click on a choice field opens its picker too, which ESC closes, the cursor staying on the field.
-        walk.close_subwindow();
-        let now = groups(walk);
-        if now != shown {
-            pending.extend(moves(&now));
-            shown = now;
-        }
-        let to = landings(&shown, &arrow);
-        // An arrow from a field with none below or above it leaves the fields, which the tours hold.
-        if to.is_empty() {
-            continue;
-        }
-        walk.hold(*key);
-        let landed = walk.cursor();
-        if !is_shown || !landed.as_ref().is_some_and(|landed| to.contains(landed)) {
-            walk.problem(&format!("{key:?} from {from:?} lands on {landed:?}, not {to:?}"));
-        }
+/// An arrow held down until the cursor is on another place or goes no further, as through the lines of a drawing.
+fn hold(window: &mut UiWindow, arrow: Key) {
+    let from = visit(window);
+    let mut before = None;
+    while before.as_ref() != Some(&visit(window)) && visit(window).cursor == from.cursor {
+        before = Some(visit(window));
+        window.perform(UiUserInput::Key(held_stroke(arrow)));
     }
 }
 
-/// A place the tab stands for more than once, which no cursor can tell apart.
-fn repeated_place_problems(walk: &mut UiPageWalk) {
-    let places: Vec<Focus> =
-        walk.window.describe_page().places().into_iter().map(|(_, place)| place).collect();
-    for (at, place) in places.iter().enumerate() {
-        if places[..at].contains(place) {
-            walk.problem(&format!("{place:?} stands for more than one target"));
+/// What is wrong with the arrows on the tab shown, the cursor then back where it was. From each place reached the four
+/// arrows are pressed in turn, the last place reached first, until no place is left to reach.
+pub(super) fn faults(window: &mut UiWindow) -> Vec<String> {
+    let mut unreached = places_to_reach(window);
+    let start = visit(window);
+    unreached.retain(|place| start.cursor.as_ref() != Some(place));
+    let mut reached = vec![start.clone()];
+    let mut faults = Vec::new();
+    while let Some(from) = reached.pop().filter(|_| !unreached.is_empty()) {
+        for arrow in ARROWS {
+            return_to(window, from.clone());
+            hold(window, arrow);
+            let shown = window.describe_page();
+            if *shown != window.build_placed_page(&window.shown_visit()) {
+                let place = &from.cursor;
+                faults.push(format!("{arrow:?} from {place:?} leaves the page as it was before"));
+            }
+            let cursor = shown.cursor_place();
+            if let Some(Focus::SettingsGroup(name)) = &cursor {
+                faults.push(format!("{arrow:?} from {:?} stops on the name {name:?}", from.cursor));
+            }
+            if let Some(at) = unreached.iter().position(|place| Some(place) == cursor.as_ref()) {
+                unreached.swap_remove(at);
+                reached.push(visit(window));
+            }
         }
     }
+    return_to(window, start);
+    faults.extend(unreached.into_iter().map(|place| format!("no arrow reaches {place:?}")));
+    faults
 }

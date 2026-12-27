@@ -1,0 +1,50 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! What the tab shown shows: something, a value for every setting, every text with its own words in it, each place once,
+//! and never a row of one tab.
+
+use llamatron_session::navigation::focus::{FieldId, Focus};
+use llamatron_strings::synths::MSG_PRESET_LABEL;
+use llamatron_strings::template::FIELD_OPENING;
+
+use crate::description::details::{UiFieldControl, UiFieldDescription};
+use crate::testing::UiDescriptionReader;
+
+/// Whether a field is a setting's that shows no value: a switch's mark says its value, and an instrument's Preset is
+/// blank where its sound is no preset's.
+fn is_blank_setting(field: &UiFieldDescription) -> bool {
+    let is_setting = matches!(field.id(), Some(FieldId::Setting { .. }));
+    let is_switch = matches!(field.control, UiFieldControl::Toggle { .. });
+    is_setting && !is_switch && field.label != MSG_PRESET_LABEL && field.value_text.is_empty()
+}
+
+/// Every place of the page shown that a click or the cursor goes to.
+fn places(reader: &UiDescriptionReader) -> Vec<Focus> {
+    let places = reader.page().map(|page| page.places()).unwrap_or_default();
+    places.into_iter().map(|(_, place)| place).collect()
+}
+
+/// What is wrong with what the tab shown shows.
+pub(super) fn faults(reader: &UiDescriptionReader) -> Vec<String> {
+    let places = places(reader);
+    let mut faults = Vec::new();
+    if places.iter().all(|place| matches!(place, Focus::Tab(_))) {
+        faults.push("the tab shows nothing".to_string());
+    }
+    for (at, place) in places.iter().enumerate() {
+        if places[..at].contains(place) {
+            faults.push(format!("{place:?} is the place of more than one thing"));
+        }
+    }
+    if reader.tab_titles().len() == 1 {
+        faults.push("the page shows a row of one tab".to_string());
+    }
+    let fields = reader.details().into_iter().flat_map(|page| page.fields());
+    let blank = fields.filter(|field| is_blank_setting(field));
+    faults.extend(blank.map(|field| format!("{} shows no value", field.label)));
+    let text = reader.details_text();
+    let unfilled = text.lines().filter(|line| line.contains(FIELD_OPENING));
+    faults.extend(unfilled.map(|line| format!("the words of {line:?} are not all filled in")));
+    faults
+}

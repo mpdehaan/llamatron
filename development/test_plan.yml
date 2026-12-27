@@ -345,7 +345,6 @@ tests_sharing_threads:
       - synths::struck_notes::what_a_struck_note_changes_in_the_mod_matrix_makes_no_click
       - synths::sweeps::every_destination_swept_fast_moves_without_steps_or_clicks
       - wizard::players_generators::every_part_of_every_made_song_plays_through_its_generators
-      - wizard::style_parts::every_part_of_every_style_changes_a_song
       - wizard::traits::every_rhythm_a_style_marks_is_played_at_its_level
       - wizard::traits::every_rhythm_set_by_hand_in_a_style_of_another_trait_is_played_there
       - wizard::traits::every_trait_a_style_marks_is_played_in_its_songs

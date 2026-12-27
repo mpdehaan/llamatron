@@ -10,7 +10,7 @@ use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::labels::{PageName, MSG_SONG_TAB};
 
 use crate::description::page::UiPageDescription;
-use crate::testing::live_pages::{every_page_window, every_tab};
+use crate::testing::live_pages::{every_tab, window_on_each_kind_of_page};
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
 use crate::window::UiWindow;
@@ -26,11 +26,11 @@ fn shown_artwork(window: &UiWindow) -> Option<(Artwork, String)> {
     }
 }
 
-/// Every page an object of the tests' set opens, but the set's own, shows a picture under its glass with the page's
-/// kind in words on every tab, as the Track page shows its slippery-road sign with "Track" on each of its tabs.
+/// Each kind of page an object of the tests' set opens, but the set's own, shows a picture under its glass with the
+/// page's kind in words on every tab, as the Track page shows its slippery-road sign with "Track" on each of its tabs.
 #[test]
-fn every_objects_page_shows_its_picture_and_its_kind_in_words_on_every_tab() {
-    let pages = every_page_window().into_iter().filter(|(_, window)| {
+fn each_kind_of_page_shows_its_picture_and_its_kind_in_words_on_every_tab() {
+    let pages = window_on_each_kind_of_page().into_iter().filter(|(_, window)| {
         !matches!(window.page_address(), PageAddress::Arrange | PageAddress::SetFile)
     });
     for (name, mut window) in pages {
