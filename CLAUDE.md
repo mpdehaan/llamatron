@@ -122,6 +122,7 @@ This section comes before every rule but the section above.
   6. the number of lines it adds to `src/` and removes from it, not counting tests;
   7. one different design for the same request, and why it was not chosen.
 - Claude MUST write a design in the main conversation. An agent MAY write one only when the user asks, and Claude MUST bring it to the user unchanged.
+- Where a design or an implementation plan by Fable leaves a gap in knowledge, so that Opus does not know how to implement something, Opus MUST ask Fable to update the plan with the answers.
 - Claude MUST show a design in the reply and have the user's yes before writing code; a fix of lines inside existing functions needs no design.
 - An agent that reviews, audits or scans MUST NOT write or change the repository's code, tests or documents, except its report in `scratch/reviews/`. It MAY compile the program, run tests or the check, and run an experiment in `scratch/` to check a claim. Claude MUST check an agent's main claims before giving them to the user as facts.
 - Claude MUST build each agreed item as agreed, never a simpler stand-in. Where a part cannot be built, the report names it as a numbered gap. A fault found outside the item and not fixed in the same change MUST also be a numbered gap.
