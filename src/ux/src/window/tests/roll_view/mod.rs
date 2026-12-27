@@ -130,14 +130,17 @@ fn exported(reader: &mut UiDescriptionReader, test: &str) -> Vec<Vec<u8>> {
     names.iter().map(|name| std::fs::read(folder.join(name)).expect("a file")).collect()
 }
 
-/// The pattern's notes replaced by triads, each on a step and a degree of its scale.
-fn write_triads(pattern: &mut Pattern, triads: &[(usize, i64)]) -> Result<(), Refused> {
+/// A chord written in a pattern: its step, the degree of the scale it is on, and its symbol.
+type UiWrittenChord = (usize, i64, &'static str);
+
+/// The pattern's notes replaced by chords.
+fn write_chords(pattern: &mut Pattern, chords: &[UiWrittenChord]) -> Result<(), Refused> {
     for step in 0..pattern.step_count() as usize {
         pattern.clear_sound(step)?;
     }
-    for (step, degree) in triads {
+    for (step, degree, symbol) in chords {
         pattern.set_value(PatternRowWords::DEGREE, *step, Some(Data::whole(*degree)))?;
-        pattern.set_value(PatternRowWords::CHORD, *step, Some(Data::text(DIATONIC_TRIAD)))?;
+        pattern.set_value(PatternRowWords::CHORD, *step, Some(Data::text(symbol)))?;
     }
     Ok(())
 }
@@ -153,6 +156,13 @@ fn window_of_written_chords() -> UiWindow {
 /// The tests' set, its chords' track in the chorus playing its pattern's notes as they are written, triads each on a
 /// step and a degree of the scale.
 fn window_with_triads(triads: &[(usize, i64)]) -> UiWindow {
+    let chord = |(step, degree): &(usize, i64)| (*step, *degree, DIATONIC_TRIAD);
+    window_with_chords(&triads.iter().map(chord).collect::<Vec<_>>())
+}
+
+/// The tests' set, its chords' track in the chorus playing its pattern's notes as they are written, chords in place of
+/// them.
+fn window_with_chords(chords: &[UiWrittenChord]) -> UiWindow {
     let mut window = test_window();
     let document = &mut window.session.document;
     let track = track_named(document.song(), TEST_TRACK).expect("the chords' track");
@@ -162,7 +172,7 @@ fn window_with_triads(triads: &[(usize, i64)]) -> UiWindow {
         Ok::<_, Refused>(())
     });
     written.expect("the clip's generator is taken out");
-    let written = document.change_pattern(CHORDS_PATTERN, |pattern| write_triads(pattern, triads));
+    let written = document.change_pattern(CHORDS_PATTERN, |pattern| write_chords(pattern, chords));
     written.expect("the chords are written");
     document.record_edit();
     window

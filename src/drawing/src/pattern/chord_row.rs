@@ -12,12 +12,13 @@ use llamatron_strings::labels;
 
 use crate::pattern_grid::{heading_label, StepColumns, StepSpan};
 use crate::text::{cell_width, Text};
-use crate::{fit, Styles, LABEL_GAP, SPACE};
+use crate::{Styles, ELLIPSIS, LABEL_GAP, SPACE};
 
-/// A chord as the row shows it: its name, and its notes' names where its name is not only those.
+/// A chord as the row shows it: its name, its root's name, and its notes' names where its name is not only those.
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct ChordShown {
     name: String,
+    root: String,
     notes: Option<String>,
 }
 
@@ -124,7 +125,7 @@ impl ChordRow {
 /// A chord as the scale of a roll's rows spells it.
 fn shown(roll: &Roll<'_>, chord: &SoundingChord) -> ChordShown {
     let notes = chord.is_named().then(|| roll.chord_note_names(chord));
-    ChordShown { name: roll.chord_name(chord), notes }
+    ChordShown { name: roll.chord_name(chord), root: roll.chord_root_name(chord), notes }
 }
 
 impl ChordShown {
@@ -133,15 +134,41 @@ impl ChordShown {
         cell_width(&self.name) + NAME_MARGIN
     }
 
-    /// The name from a column to before another, cut short where it does not fit, and the notes after it where they fit.
+    /// The column the name starts at after a bar's number whose cell ends before a column: a gap from the cell where the
+    /// name then fits before another column, else right after the cell.
+    fn start_after_number(&self, cell_end: usize, end: usize) -> usize {
+        let after_gap = cell_end + LABEL_GAP;
+        if after_gap + self.name_width() <= end {
+            after_gap
+        } else {
+            cell_end
+        }
+    }
+
+    /// The name where it fits a number of columns, else its root alone with the mark of a text cut short, so that no part
+    /// of the name reads as another chord's, else that mark alone.
+    fn fitting_name(&self, room: usize) -> String {
+        if self.name_width() <= room {
+            return self.name.clone();
+        }
+        let cut = format!("{}{ELLIPSIS}", self.root);
+        if cell_width(&cut) <= room {
+            cut
+        } else {
+            ELLIPSIS.to_string()
+        }
+    }
+
+    /// The name from a column to before another, cut short where it does not fit, and the notes after it where they fit;
+    /// nothing where the columns are the same.
     fn words(&self, start: usize, end: usize) -> Vec<ChordRowWord> {
-        let width = self.name_width().min(end - start);
-        let name = ChordRowWord {
-            column: start,
-            text: fit(&self.name, width),
-            width,
-            style: Styles::CHORD_NAME,
-        };
+        let room = end.saturating_sub(start);
+        if room == 0 {
+            return Vec::new();
+        }
+        let text = self.fitting_name(room);
+        let width = (cell_width(&text) + NAME_MARGIN).min(room);
+        let name = ChordRowWord { column: start, text, width, style: Styles::CHORD_NAME };
         let after_name = start + width + LABEL_GAP;
         let notes = self.notes.iter().map(|notes| ChordRowWord {
             column: after_name,
@@ -156,8 +183,7 @@ impl ChordShown {
 
 impl ChordRowPlace {
     /// The words shown from the cell of the place's step to before a column: the bar's number in the middle of the cell, as
-    /// the step's number under it is, and the chord after it; the chord alone where its name does not fit beside the
-    /// number.
+    /// the step's number under it is, and the chord after it.
     fn words(&self, cell: usize, end: usize, cell_width: usize) -> Vec<ChordRowWord> {
         let number = self.bar.iter().map(|bar| ChordRowWord {
             column: cell,
@@ -166,11 +192,10 @@ impl ChordRowPlace {
             style: Styles::OVER_STEPS,
         });
         let Some(chord) = &self.chord else { return number.collect() };
-        let beside = cell + cell_width + LABEL_GAP;
-        if self.bar.is_some() && beside + chord.name_width() <= end {
-            number.chain(chord.words(beside, end)).collect()
-        } else {
-            chord.words(cell + PLACE_GAP, end)
-        }
+        let start = match self.bar {
+            Some(_) => chord.start_after_number(cell + cell_width, end),
+            None => cell + PLACE_GAP,
+        };
+        number.chain(chord.words(start, end)).collect()
     }
 }

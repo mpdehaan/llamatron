@@ -47,6 +47,16 @@ const STEPS_BEFORE_A_STAB: usize = 2;
 const LATE_AND_TIED: [(usize, i64); 2] = [(2, 1), (SECOND_HALF, 4)];
 const HEARD_OVER_THE_LINE: &str = "2 C C E G G G B D C C E G";
 const SILENT_AT_THE_LINE: &str = "2 G G B D C C E G";
+/// Chords by their degree and their symbol, and the words over the first two steps of the second bar where each sounds
+/// there alone.
+const NAMES_TWO_STEPS_WIDE: [(i64, &str, &str); 4] = [
+    (1, ChordSymbol::MAJOR7, "2 GM7"),
+    (1, ChordSymbol::ADD9, "2 Gadd9"),
+    (6, ChordSymbol::MINOR_ADD9, "2 E…"),
+    (7, ChordSymbol::HALF_DIMINISHED7, "2 F#…"),
+];
+/// The chord after them, on the chords' pattern's second step, two of the tune's steps in.
+const CHORD_TWO_STEPS_IN: UiWrittenChord = (1, 4, DIATONIC_TRIAD);
 /// The track and the scene the chords of the chorus are from, and those of its bass, as Chords from shows them.
 const CHORDS_OF_CHORUS: &str = "chords (chorus)";
 const BASS_OF_CHORUS: &str = "bass (chorus)";
@@ -111,6 +121,19 @@ fn over_the_steps_are_each_bars_number_and_its_chords_name_and_notes() {
     reader.send(UiUserInput::Room(WIDE_ROOM));
     assert_eq!(roll(&reader).words_over(1..HALF_BAR + 1), "1 G G B D");
     assert_eq!(roll(&reader).words_over(HALF_BAR + 1..BAR + 1), "C C E G");
+}
+
+/// Where a chord starts with its bar and the next is two steps after it, the bar's number is there and the chord's name
+/// after it; a name with no room is its root and the mark of a text cut short, which no other chord is named.
+#[test]
+fn a_bars_number_is_there_beside_a_chord_two_steps_wide_whose_name_is_cut_after_its_root() {
+    for (degree, symbol, words) in NAMES_TWO_STEPS_WIDE {
+        let chords = [(FIRST_HALF, degree, symbol), CHORD_TWO_STEPS_IN];
+        let mut reader = on_clips_roll(window_with_chords(&chords), TUNES, CHORUS);
+        reader.send(UiUserInput::Room(WIDE_ROOM));
+        let bar = steps_of(SECOND_BAR).start;
+        assert_eq!(roll(&reader).words_over(bar..bar + PAIR), words, "{symbol} on {degree}");
+    }
 }
 
 /// The line over the steps' numbers is named Bar, as theirs is named Step, and each bar's number is over the middle of

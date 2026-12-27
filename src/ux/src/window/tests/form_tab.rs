@@ -70,7 +70,7 @@ fn listed(reader: &UiDescriptionReader) -> Vec<(String, String)> {
 }
 
 /// The segments of the gauge a field shows that are lit.
-fn lit_segments(reader: &UiDescriptionReader, name: &str) -> Range<u32> {
+pub(super) fn lit_segments(reader: &UiDescriptionReader, name: &str) -> Range<u32> {
     match reader.field(name).map(|field| &field.control) {
         Some(UiFieldControl::Gauge { lit_from, lit_to, .. }) => *lit_from..*lit_to,
         control => panic!("{name} shows no gauge: {control:?}"),

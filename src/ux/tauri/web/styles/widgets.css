@@ -612,7 +612,8 @@
   height: calc(0.3 * var(--setting-line));
 }
 
-.tile-settings .bar-button {
+/* The buttons in a tile and in the panel under the tiles, one height for both. */
+:is(.tile-settings, .part-panel) .bar-button {
   height: round(calc(1.25 * var(--panel-line)), 1px);
   font-size: var(--panel-type);
 }

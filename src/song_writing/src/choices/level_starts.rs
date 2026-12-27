@@ -4,6 +4,7 @@
 //! The Energy each state of a player or of the drummer starts at, as a person chooses it: a row a state, the
 //! subgenre's where it is left out.
 
+use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting, SettingsTab};
 use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_core::editing::kinds::whole::WholeKind;
@@ -23,7 +24,7 @@ const MAIN: usize = 1;
 const STRONG: usize = 2;
 const PEAK: usize = 3;
 
-/// The Energy a state starts at, quiet to peak.
+/// The Energy a state starts at, quiet to peak, each a gauge.
 static STARTS: [Setting<WholeKind>; STATE_COUNT] = [
     start(ChoiceWord::QUIET_START, labels::MSG_WIZARD_QUIET_START_LABEL),
     start(ChoiceWord::MAIN_START, labels::MSG_WIZARD_MAIN_START_LABEL),
@@ -33,6 +34,7 @@ static STARTS: [Setting<WholeKind>; STATE_COUNT] = [
 
 const fn start(key: &'static str, label: &'static str) -> Setting<WholeKind> {
     Setting::optional(key, label, WholeKind::between(LEAST_ENERGY, MOST_ENERGY))
+        .drawn(ControlKind::GAUGE)
 }
 
 /// A player's choices on the Band tab: its own above the column of the Energy its states start at.
