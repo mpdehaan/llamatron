@@ -37,8 +37,12 @@ impl UiWindow {
     /// Make a step of `[` or `]` on a place of the page, as part of the one undo step of those made there until the cursor
     /// leaves it.
     pub(crate) fn change_by_steps(&mut self, focus: Focus, change: impl FnOnce(&mut UiWindow)) {
-        let place = self.session.navigation.trail().top().place_at(focus);
-        self.change_in_gesture(GestureOwner::Steps(place), change);
+        self.change_in_gesture(self.steps_owner(focus), change);
+    }
+
+    /// Whose the gesture of the steps of `[` and `]` on a place of the page is.
+    pub(crate) fn steps_owner(&self, focus: Focus) -> GestureOwner {
+        GestureOwner::Steps(self.session.navigation.trail().top().place_at(focus))
     }
 
     /// Change the cell under the cursor of a pattern's drawing or of a setting's own editor, in the undo step that the

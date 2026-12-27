@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The gestures a person makes of many inputs that are one undo step: whose the one going on is, and what the digits
-//! typed on a page and a drag along a gauge store of theirs from one input to the next.
+//! The gestures a person makes of many inputs that are one undo step: whose the one going on is, how far it has moved a
+//! gauge, and what the digits typed on a page store from one input to the next.
 
 use llamatron_model::pages::own_editors::{StepPlace, MINUS};
 use llamatron_model::pages::pattern_cursor::PatternCursor;
@@ -50,11 +50,13 @@ pub(crate) enum GesturePhase {
     Paused,
 }
 
-/// The gesture going on: whose it is, and whether an edit made now is part of it.
+/// The gesture going on: whose it is, whether an edit made now is part of it, and the steps of `[` and `]` it has moved a
+/// gauge from where the gauge was as it began, up as a positive number.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct OpenGesture {
     pub(crate) owner: GestureOwner,
     pub(crate) phase: GesturePhase,
+    pub(crate) gauge_steps: i64,
 }
 
 /// The digits typed into a field, or on a row of a pattern's steps, so far.
@@ -88,35 +90,5 @@ impl TypedDigits {
     /// The place they are typed on.
     pub(crate) fn place(&self) -> &Focus {
         &self.place
-    }
-}
-
-/// A drag along a gauge as it began: where the pointer was along the gauge, and the steps of `[` and `]` it has moved
-/// the gauge so far.
-#[derive(Clone, Copy, PartialEq)]
-pub struct DragStart {
-    pointer: f64,
-    moved: i64,
-}
-
-impl DragStart {
-    /// A drag beginning with the pointer at a place along the gauge.
-    pub fn new(pointer: f64) -> DragStart {
-        DragStart { pointer, moved: 0 }
-    }
-
-    /// Where the pointer was along the gauge as the drag began.
-    pub fn pointer(&self) -> f64 {
-        self.pointer
-    }
-
-    /// The steps the drag has moved the gauge so far.
-    pub fn moved(&self) -> i64 {
-        self.moved
-    }
-
-    /// The same drag, having moved the gauge some steps in all.
-    pub fn with_moved(self, moved: i64) -> DragStart {
-        DragStart { moved, ..self }
     }
 }

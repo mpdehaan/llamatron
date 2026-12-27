@@ -44,6 +44,8 @@ pub struct Document {
     dirty: bool,
     /// Whether the set had unsaved changes as the last gesture began.
     was_dirty_before_gesture: bool,
+    /// The global settings as the last gesture began.
+    global_before_gesture: GlobalSettings,
     current: String,
     history: History<Snapshot>,
     /// The set as it was opened or last saved, to tell whether it has unsaved changes.
@@ -97,6 +99,7 @@ impl Document {
             path,
             dirty: false,
             was_dirty_before_gesture: false,
+            global_before_gesture: GlobalSettings::default(),
             current,
             history,
             clean,
@@ -377,6 +380,7 @@ impl Document {
         self.end_gesture();
         self.history.begin_gesture();
         self.was_dirty_before_gesture = self.dirty;
+        self.global_before_gesture = self.global.settings().clone();
     }
 
     /// End the gesture going on, where one is: its edits are one undo step, or none where they leave the set as it was
@@ -388,13 +392,15 @@ impl Document {
         }
     }
 
-    /// Put the set back as it was before the gesture going on, which continues; nothing where none goes on.
+    /// Put the set and the global settings back as they were before the gesture going on, which continues; nothing where
+    /// none goes on.
     pub fn revert_gesture(&mut self) {
         if self.history.is_in_gesture() {
             let before = self.history.current().clone();
             self.setlist = before.set;
             self.current = before.song;
             self.dirty = self.was_dirty_before_gesture;
+            *self.global.settings_mut() = self.global_before_gesture.clone();
             self.revision = next_revision();
         }
     }
@@ -495,6 +501,7 @@ mod tests {
     use llamatron_core::editing::described::HasSettings as _;
     use llamatron_model::addresses::addressed::AddressedObject as _;
     use llamatron_model::addresses::TrackRef;
+    use llamatron_model::objects::global::midi_input::AUDITION_VELOCITY;
     use llamatron_model::objects::instrument::owner::InstrumentOwner;
     use llamatron_model::objects::instrument::{Instrument, PLUGIN};
     use llamatron_model::objects::track::MUTE;
@@ -520,6 +527,20 @@ mod tests {
         assert_eq!(track.stored_value(document.scope(), MUTE.id()), Some(Data::Bool(true)));
         assert!(document.undo().is_some());
         assert_eq!(track.stored_value(document.scope(), MUTE.id()), None);
+    }
+
+    /// A gesture put back to where it began leaves the global settings as they were, too.
+    #[test]
+    fn a_gesture_put_back_leaves_the_global_settings_as_they_were() {
+        let mut document = Document::new_set().expect("a new set");
+        let before = document.global().clone();
+        document.begin_gesture();
+        let changed =
+            document.change_whole_set(|edited, _| edited.global.set(&AUDITION_VELOCITY, None));
+        assert!(changed.is_ok(), "the keyboard's own velocity is taken");
+        assert_ne!(document.global(), &before);
+        document.revert_gesture();
+        assert_eq!(document.global(), &before);
     }
 
     /// What a change in every step saves on the first track's instrument.

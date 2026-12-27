@@ -3,9 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Every kind of page opened, on the tests' set and on each fixture, each with a named generator of every kind, and each
 //! of its tabs clicked: every tab of a kind of page not met before shows as it must, the arrows reach every place of it,
-//! and looking at it edits nothing. A test a kind of object, which nextest runs side by side.
+//! `[` and `]` step each of its gauges there and back, and looking at it edits nothing. A test a kind of object, which
+//! nextest runs side by side.
 
 mod arrows;
+mod gauges;
 mod list_orders;
 mod part_types;
 mod shown;
@@ -100,9 +102,10 @@ fn signature(reader: &UiDescriptionReader) -> String {
     format!("{:?} {:?} {fields:?} {drawn:?}", reader.tab_titles(), reader.chosen_tab())
 }
 
-/// What is wrong with the tab shown.
-fn tab_faults(reader: &mut UiDescriptionReader) -> Vec<String> {
+/// What is wrong with the tab shown, each gauge tried only where no tab met before shows it.
+fn tab_faults(reader: &mut UiDescriptionReader, met: &mut BTreeSet<String>) -> Vec<String> {
     let mut faults = shown::faults(reader);
+    faults.extend(gauges::faults(reader, met));
     faults.extend(reader.change_window(arrows::faults));
     faults
 }
@@ -117,7 +120,7 @@ fn page_faults(reader: &mut UiDescriptionReader, met: &mut BTreeSet<String>) -> 
         let is_shown = title.is_none_or(|title| reader.click(title, UiClickCount::Single));
         assert!(is_shown, "a click shows the tab {title:?}");
         if met.insert(signature(reader)) {
-            let of_tab = tab_faults(reader);
+            let of_tab = tab_faults(reader, met);
             faults.extend(of_tab.into_iter().map(|fault| format!("on {title:?}, {fault}")));
         }
     }

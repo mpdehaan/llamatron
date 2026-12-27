@@ -18,9 +18,10 @@ use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::pages::lists::songs_by_name;
 use llamatron_session::commands::dispatcher::KeyScope;
+use llamatron_session::editing::GaugeField;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
-use llamatron_session::navigation::gesture::{DragStart, GestureOwner, TypedDigits};
+use llamatron_session::navigation::gesture::{GestureOwner, TypedDigits};
 
 use crate::description::details::{UiFieldControl, UiFieldDescription, UiFieldSubject};
 use crate::description::page::UiPageDescription;
@@ -82,7 +83,7 @@ impl UiWindow {
             UiFieldInput::Clear => self.change_field(&edit, FieldEdit::Clear),
             UiFieldInput::Flip => self.change_field(&edit, FieldEdit::Flip),
             UiFieldInput::Digit(digit) => self.type_digit(&edit, digit),
-            UiFieldInput::Drag(step) => self.drag_gauge(&field, &edit, step),
+            UiFieldInput::Drag(step) => self.drag_gauge(&edit, step),
         }
     }
 
@@ -219,15 +220,26 @@ impl UiWindow {
         }
     }
 
-    /// A step through a field's values: a step of its own to undo, or, on a setting whose steps join, part of the one
-    /// step that those made until the cursor leaves the field make.
+    /// A step through a field's values: a step of its own to undo, or, on a gauge or a setting whose steps join, part of
+    /// the one step that those made until the cursor leaves the field make.
     fn step_field(&mut self, edit: &UiFieldSubject, by: i64) {
+        let place = Focus::Field(edit.id.clone());
         let step = |window: &mut UiWindow| window.change_field(edit, FieldEdit::Step(by));
-        if self.field_row(edit).is_some_and(|row| row.has_joined_steps()) {
-            self.change_by_steps(Focus::Field(edit.id.clone()), step);
+        if let Some(gauge) = self.gauge_of(edit) {
+            let owner = self.steps_owner(place);
+            self.session.step_gauge(owner, &gauge, by);
+        } else if self.field_row(edit).is_some_and(|row| row.joins_steps) {
+            self.change_by_steps(place, step);
         } else {
             step(self);
         }
+    }
+
+    /// The gauge a field is drawn as; none for any other field.
+    fn gauge_of<'a>(&self, edit: &'a UiFieldSubject) -> Option<GaugeField<'a>> {
+        self.field_row(edit)?.gauge()?;
+        let (rows, setting) = edit.row()?;
+        Some(GaugeField { rows, setting })
     }
 
     /// A digit typed into a number field: it ends the number typed so far on that field, else starts a new one, and the
@@ -244,30 +256,21 @@ impl UiWindow {
 
     /// A step of a drag along a gauge: the value it had as the drag began, stepped as `[` and `]` step it to where the
     /// pointer is, so that the same spot always gives the same value; part of the press's one undo step.
-    fn drag_gauge(&mut self, field: &UiFieldDescription, edit: &UiFieldSubject, step: UiDragStep) {
-        if !matches!(field.control, UiFieldControl::Gauge { .. }) {
-            return;
-        }
+    fn drag_gauge(&mut self, edit: &UiFieldSubject, step: UiDragStep) {
+        let Some(gauge) = self.gauge_of(edit) else { return };
         let start = self.drag_start(&step);
-        let moved = steps_dragged(&start, &step);
-        if moved != start.moved() {
-            self.change_in_gesture(GestureOwner::Press, |window| {
-                window.session.revert_gesture();
-                window.change_field(edit, FieldEdit::Step(moved));
-            });
-        }
+        self.session.move_gauge(GestureOwner::Press, &gauge, steps_dragged(start, &step));
         let is_over = step.phase == UiDragPhase::End;
-        let visit = self.session.navigation.trail_mut().top_mut();
-        visit.drag = (!is_over).then(|| start.with_moved(moved));
+        self.session.navigation.trail_mut().top_mut().drag_start = (!is_over).then_some(start);
     }
 
-    /// The drag along a gauge that a step of a drag is of: the one going on, else one that begins now, as where another
-    /// edit has ended the press's undo step.
-    fn drag_start(&self, step: &UiDragStep) -> DragStart {
+    /// Where the pointer was along the gauge as the drag that a step is of began: the drag going on, else one that begins
+    /// now, as where another edit has ended the press's undo step.
+    fn drag_start(&self, step: &UiDragStep) -> f64 {
         let is_going_on = step.phase != UiDragPhase::Start
             && self.session.gesture_owner() == Some(&GestureOwner::Press);
-        let drag = self.session.navigation.trail().top().drag.filter(|_| is_going_on);
-        drag.unwrap_or_else(|| DragStart::new(step.fraction))
+        let start = self.session.navigation.trail().top().drag_start;
+        start.filter(|_| is_going_on).unwrap_or(step.fraction)
     }
 
     /// Open the box a field's value is typed in, titled as its prompt and holding its value: the object's own value
@@ -312,9 +315,9 @@ impl UiWindow {
 }
 
 /// The steps of `[` and `]` a drag along a gauge has moved it where a step of the drag has the pointer: one for each share
-/// of the gauge's width the pointer is from where the drag began (`DRAG_STEPS_ACROSS`), a tenth as many with Shift
+/// of the gauge's width the pointer is from where the drag started (`DRAG_STEPS_ACROSS`), a tenth as many with Shift
 /// pressed.
-fn steps_dragged(start: &DragStart, step: &UiDragStep) -> i64 {
+fn steps_dragged(start: f64, step: &UiDragStep) -> i64 {
     let pace = if step.modifiers.shift { DRAG_STEPS_ACROSS / FINE_DRAG } else { DRAG_STEPS_ACROSS };
-    ((step.fraction - start.pointer()) * pace).trunc() as i64
+    ((step.fraction - start) * pace).trunc() as i64
 }

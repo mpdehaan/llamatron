@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Every Engine of a track's instrument and every type of each kind of part of its sound (its oscillators, a filter, a
-//! modulator, an effect), each chosen in its dropdown: the tabs it brings show as they must, and the arrows reach every
-//! place of them.
+//! modulator, an effect), each chosen in its dropdown: the tabs it brings show as they must, the arrows reach every place
+//! of them, and `[` and `]` step each of their gauges there and back.
 
 use std::collections::BTreeSet;
 
@@ -78,9 +78,10 @@ pub(super) fn visit_every_part(visit: UiTabVisit<'_>) {
 
 #[test]
 fn every_engine_and_every_type_of_part_shows_its_settings() {
-    let mut faults = Vec::new();
+    let (mut met, mut faults) = (BTreeSet::new(), Vec::new());
     visit_every_part(&mut |reader, place| {
-        faults.extend(tab_faults(reader).into_iter().map(|fault| format!("{place}: {fault}")));
+        let of_tab = tab_faults(reader, &mut met);
+        faults.extend(of_tab.into_iter().map(|fault| format!("{place}: {fault}")));
     });
     assert!(faults.is_empty(), "{faults:#?}");
 }

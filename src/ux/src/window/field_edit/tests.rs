@@ -601,6 +601,40 @@ fn ctrl_z_takes_back_each_time_a_gauge_was_changed_as_one_step() {
     }
 }
 
+/// Numbers typed into gauges: a Cutoff on a step below where its steps get longer, one between two of its steps, and a
+/// Resonance nearer to its highest and to its lowest than a step.
+const BELOW_LONGER_STEPS: i64 = 1950;
+const BETWEEN_STEPS: i64 = 1937;
+const NEAR_HIGHEST: i64 = 98;
+const NEAR_LOWEST: i64 = 2;
+
+/// `]` and then `[` on a gauge shows the value it had, and so does `[` and then `]`: where its steps get longer, from a
+/// value between two steps, and beside either end.
+#[test]
+fn a_step_of_a_gauge_and_one_back_show_the_value_it_had() {
+    let cases = [
+        (CUTOFF, BELOW_LONGER_STEPS),
+        (CUTOFF, BETWEEN_STEPS),
+        (RESONANCE, NEAR_HIGHEST),
+        (RESONANCE, NEAR_LOWEST),
+    ];
+    for (label, typed) in cases {
+        let mut reader = on_cutoff();
+        assert!(reader.move_to(label));
+        reader.press(ENTER);
+        assert!(reader.type_in_box(&typed.to_string()), "ENTER opens the box of {label}");
+        reader.press(ENTER);
+        let had = shown_value(&reader, label);
+        assert!(had.starts_with(&typed.to_string()), "{label} shows {had}");
+        for (there, back) in [(STEP_UP, STEP_DOWN), (STEP_DOWN, STEP_UP)] {
+            reader.press(there);
+            assert_ne!(shown_value(&reader, label), had, "{there:?} moves {label}");
+            reader.press(back);
+            assert_eq!(shown_value(&reader, label), had, "{there:?} and then {back:?} on {label}");
+        }
+    }
+}
+
 /// A gauge dragged away and back to where the drag began has the value it had, also where its steps are longer at higher
 /// values, as Cutoff's are, and leaves no undo step and nothing unsaved.
 #[test]

@@ -84,7 +84,8 @@ impl Growth {
 }
 
 /// How far a step moves a number: by `longest`, except below each bound, where it moves by the stride beside that bound,
-/// the first bound the number is under deciding.
+/// the first bound that the numbers the step passes are under deciding. Each bound is a multiple of the strides on both
+/// sides of it, so that a step back from a multiple goes to the multiple the step before came from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Strides {
     pub bounds: &'static [(i64, i64)],
@@ -108,9 +109,11 @@ impl Strides {
         longest: 500,
     };
 
-    /// The stride a number moves by: the stride beside the first bound it is under, else the longest.
-    pub fn stride_at(self, number: i64) -> i64 {
-        let found = self.bounds.iter().find(|(below, _)| number < *below);
+    /// The stride a number moves by, up or down: the stride beside the first bound that the numbers next to it that way
+    /// are under, else the longest.
+    fn stride_from(self, number: i64, direction: i64) -> i64 {
+        let passed = if direction > 0 { number } else { number - 1 };
+        let found = self.bounds.iter().find(|(below, _)| passed < *below);
         found.map_or(self.longest, |(_, stride)| *stride)
     }
 
@@ -132,7 +135,7 @@ impl Strides {
     /// A number moved one step up, by 1, or down, by -1, onto its stride's multiples: a multiple moves by the whole
     /// stride, and a number between two goes to the next one that way, such as 37 to 40 up or to 35 down by fives.
     fn after_one_step(self, number: i64, direction: i64) -> i64 {
-        let stride = self.stride_at(number);
+        let stride = self.stride_from(number, direction);
         let below = number.div_euclid(stride) * stride;
         if number == below || direction > 0 {
             below + direction * stride
@@ -193,12 +196,27 @@ mod tests {
         assert_eq!(Strides::TIME.stepped(long, DOWN, time_range), long_before);
     }
 
+    /// Steps down from the top of a range visit the numbers that steps up from its bottom do, also where the steps get
+    /// longer.
+    #[test]
+    fn a_step_down_goes_back_to_the_number_a_step_up_came_from() {
+        for strides in [Strides::PERCENT, Strides::TIME, Strides::TENTH_SECONDS, Strides::HERTZ] {
+            let range = (0, 20_000);
+            let mut number = range.0;
+            while number < range.1 {
+                let above = strides.stepped(number, UP, range);
+                assert_eq!(strides.stepped(above, DOWN, range), number, "{strides:?} from {above}");
+                number = above;
+            }
+        }
+    }
+
     /// Several steps at once go where as many steps one after another go, each by the stride where the number then is.
     #[test]
     fn several_steps_move_a_number_as_far_as_one_step_after_another() {
         let hertz_range = (20, 20_000);
         let (from, five_up, after_up) = (1800, 5, 2100);
-        let (long, three_down, after_down) = (2100, -3, 1850);
+        let (long, three_down, after_down) = (2100, -3, 1900);
         assert_eq!(Strides::HERTZ.stepped(from, five_up, hertz_range), after_up);
         assert_eq!(Strides::HERTZ.stepped(long, three_down, hertz_range), after_down);
     }

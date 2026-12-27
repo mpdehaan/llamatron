@@ -5,13 +5,22 @@
 //! undo step each, or one for all of a gesture's.
 
 use llamatron_core::editing::refused::Refused;
+use llamatron_core::editing::setting::SettingId;
 use llamatron_math::mersenne_twister::MersenneTwister;
+use llamatron_model::addresses::addressed::SharedRows;
 use llamatron_model::addresses::scope::EditScope;
 use llamatron_model::commands::pending_object::SharedPending;
+use llamatron_model::fields::field_edits::{edited, Edited, FieldEdit};
 
 use crate::history::shown_steps;
 use crate::navigation::gesture::{GestureOwner, GesturePhase, OpenGesture, TypedDigits};
 use crate::set_session::SetSession;
+
+/// A field drawn as a gauge: the rows it is read and changed through, and its setting.
+pub struct GaugeField<'a> {
+    pub rows: &'a SharedRows,
+    pub setting: SettingId,
+}
 
 impl SetSession {
     /// Make an edit of the set as one undo step, or as part of the one of the gesture that makes it, whole or not at all:
@@ -69,7 +78,7 @@ impl SetSession {
             Some(steps) => steps.begin_gesture(),
             None => self.document.begin_gesture(),
         }
-        self.gesture = Some(OpenGesture { owner, phase: GesturePhase::Paused });
+        self.gesture = Some(OpenGesture { owner, phase: GesturePhase::Paused, gauge_steps: 0 });
     }
 
     /// The edits made from now until `pause_gesture` are part of an owner's gesture, begun now unless it is the one going
@@ -116,6 +125,42 @@ impl SetSession {
         if self.gesture_owner() == Some(owner) {
             self.end_gesture();
         }
+    }
+
+    /// Step a gauge up or down by one, as part of an owner's gesture: a step back after a step gives the value it had, also
+    /// a value between two steps. A step out from either end of the gauge changes nothing, and is not one to step back
+    /// from.
+    pub fn step_gauge(&mut self, owner: GestureOwner, gauge: &GaugeField<'_>, direction: i64) {
+        let Some(row) = gauge.rows.row(self.document.scope(), gauge.setting) else { return };
+        if edited(&row, FieldEdit::Step(direction)) != Edited::Keeps {
+            let steps = self.gauge_steps(&owner) + direction;
+            self.move_gauge(owner, gauge, steps);
+        }
+    }
+
+    /// Move a gauge, as part of an owner's gesture, to where so many steps of `[` or `]` take it from the value it had as
+    /// the gesture began; a refusal shown.
+    pub fn move_gauge(&mut self, owner: GestureOwner, gauge: &GaugeField<'_>, steps: i64) {
+        if steps == self.gauge_steps(&owner) {
+            return;
+        }
+        self.resume_gesture(owner);
+        self.revert_gesture();
+        let step = FieldEdit::Step(steps);
+        let done = self.edit(|scope, _| gauge.rows.edit(scope, gauge.setting, step));
+        if let Some(gesture) = &mut self.gesture {
+            gesture.gauge_steps = steps;
+        }
+        self.pause_gesture();
+        if let Err(refusal) = done {
+            self.show_refusal(refusal);
+        }
+    }
+
+    /// The steps an owner's gesture has moved its gauge; none where the gesture going on is not the owner's.
+    fn gauge_steps(&self, owner: &GestureOwner) -> i64 {
+        let is_going_on = self.gesture_owner() == Some(owner);
+        self.gesture.as_ref().filter(|_| is_going_on).map_or(0, |gesture| gesture.gauge_steps)
     }
 
     /// Note the digits typed on a place of the page; whose gesture the change they make is part of: the one going on
