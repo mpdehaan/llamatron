@@ -10,7 +10,7 @@ pub mod settings;
 mod tests;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout};
+use llamatron_core::editing::described::{HasLayout, HasSettings};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::{NearestValueError, ValueError};
 use llamatron_strings::text::fill;
@@ -43,11 +43,6 @@ pub struct ClipSlot {
     settings: Settings,
 }
 
-/// The clip's layout, wherever it stands: its settings in the file's order.
-fn layout<'a>() -> ObjectLayout<ClipSlot, ClipContext<'a>> {
-    <ClipSlot as HasLayout<ClipContext<'a>>>::layout()
-}
-
 impl ClipSlot {
     /// A clip read from its data in the set its names are looked up in, on its track: every setting taken by its
     /// declaration, a name the set lacks left out, a grab of its own track left out, and a morph that cannot play left
@@ -64,7 +59,7 @@ impl ClipSlot {
             )));
         }
         let data = built_ins_passed_over(data, ClipSlotWords::BUILT_IN);
-        let mut settings = layout().settings_of(&data);
+        let mut settings = ClipSlot::settings_layout().settings_of(&data);
         leave_out_unnamed(&mut settings, &GENERATORS, names);
         for named in [&MORPH_TO, &SCALE] {
             leave_out_unnamed(&mut settings, named, names);
@@ -85,7 +80,7 @@ impl ClipSlot {
 
     /// The clip as a file holds it, its patterns always a list, of one or more.
     pub fn to_data(&self) -> Data {
-        Data::Map(layout().written(&self.settings))
+        Data::Map(ClipSlot::settings_layout().written(&self.settings))
     }
 
     /// A new clip playing one pattern once.

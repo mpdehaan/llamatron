@@ -190,7 +190,7 @@ impl Pattern {
                 ],
             )));
         };
-        let settings = pattern_layout().settings_of(data);
+        let settings = Pattern::settings_layout().settings_of(data);
         let kind = settings.get(&TRACK_TYPE);
         let drum = kind.is_drum();
         let hits = if kind == TrackType::Kit {
@@ -316,7 +316,7 @@ impl Pattern {
     /// Its steps, its settings and its rows, leaving out rows with nothing in them.
     pub fn to_data(&self) -> Data {
         let mut pairs = vec![(Data::text(PatternWords::STEPS), Data::Whole(self.steps))];
-        pairs.extend(pattern_layout().written(&self.settings));
+        pairs.extend(Pattern::settings_layout().written(&self.settings));
         for (row, values) in PATTERN_ROWS.iter().zip(&self.rows) {
             if let Some(values) = values.as_ref().filter(|values| holds_something(row, values)) {
                 pairs.push((Data::text(row), Data::List(written_row(row, values))));

@@ -141,7 +141,7 @@ impl Draw {
                 &[(fill::DATA, data.into())],
             )));
         }
-        let mut draw = Draw { settings: draw_layout().settings_of(data) };
+        let mut draw = Draw { settings: Draw::settings_layout().settings_of(data) };
         if draw.get(&LOWEST) > draw.get(&HIGHEST) {
             draw.unset(&LOWEST);
             draw.unset(&HIGHEST);
@@ -151,7 +151,7 @@ impl Draw {
     }
 
     pub(crate) fn to_data(&self) -> Data {
-        Data::Map(draw_layout().written(&self.settings))
+        Data::Map(Draw::settings_layout().written(&self.settings))
     }
 
     /// The draw's slots, or the blank slots it starts with where it holds none.
@@ -179,7 +179,7 @@ impl Draw {
 
     /// Whether the draw writes no setting, every one left at what it plays when left out.
     pub fn is_empty(&self) -> bool {
-        draw_layout().written(&self.settings).is_empty()
+        Draw::settings_layout().written(&self.settings).is_empty()
     }
 
     /// Holds every slot's value within the draw's values, or refuses values out of order.
@@ -244,11 +244,6 @@ impl PartialEq for Song {
         (settings, draws, tracks, scenes)
             == (&other.settings, &other.draws, &other.tracks, &other.scenes)
     }
-}
-
-/// The song's layout, wherever it stands: its settings in the file's order.
-fn layout<'a>() -> ObjectLayout<Song, SongContext<'a>> {
-    <Song as HasLayout<SongContext<'a>>>::layout()
 }
 
 /// A text matching one of some choices without regard to capitals or the spaces around it, as the choice writes it.
@@ -456,7 +451,7 @@ impl Song {
             )));
         }
         let names = SongKnownNames { set, tracks: track_ids_in(&data) };
-        let mut settings = layout().settings_of(&data);
+        let mut settings = Song::settings_layout().settings_of(&data);
         leave_out_unnamed(&mut settings, &SCALE, &names);
         leave_out_unnamed(&mut settings, &GROOVE, &names);
         leave_out_unnamed(&mut settings, &PREVIEW_INSTRUMENT, &names);
@@ -653,7 +648,7 @@ impl Song {
     /// The settings the file writes, in the file's order, then its draws, tracks, scenes and clips, each where it has
     /// any.
     pub(crate) fn to_data(&self) -> Data {
-        let mut pairs = layout().written(&self.settings);
+        let mut pairs = Song::settings_layout().written(&self.settings);
         if let Some(draws) = self.draws.as_ref().filter(|draws| !draws.is_empty()) {
             pairs.push((
                 Data::text(SetSectionWords::DRAWS),

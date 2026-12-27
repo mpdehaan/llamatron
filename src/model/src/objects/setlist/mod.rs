@@ -172,7 +172,7 @@ pub fn generator_sections() -> impl Iterator<Item = &'static str> {
 
 /// The set's settings read from a file's data, its Generators page's order keeping only the steps it can name.
 fn settings_read(data: &Data) -> Result<Settings, ValueError> {
-    let mut set = Setlist::of(Setlist::layout().settings_of(data));
+    let mut set = Setlist::of(Setlist::settings_layout().settings_of(data));
     let order = sensible_generator_order(set.own(&GENERATOR_ORDER).as_ref());
     set.set(&GENERATOR_ORDER, order)?;
     Ok(set.settings)
@@ -571,7 +571,7 @@ impl Setlist {
 
     /// The set's data as the objects write it: its settings, then each section the file had.
     pub fn to_data(&self) -> Data {
-        let mut pairs = Setlist::layout().written(&self.settings);
+        let mut pairs = Setlist::settings_layout().written(&self.settings);
         for section in &self.sections {
             if let Some(items) = section.items.as_ref().filter(|items| !items.is_empty()) {
                 pairs.push((

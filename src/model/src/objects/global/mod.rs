@@ -50,12 +50,12 @@ impl GlobalSettings {
         if !matches!(data, Data::Map(_)) {
             return Err(SongFileError::plain(errors::ERR_NOT_GLOBAL_SETTINGS.to_string()));
         }
-        Ok(GlobalSettings::of(GlobalSettings::layout().settings_of(&data)))
+        Ok(GlobalSettings::of(GlobalSettings::settings_layout().settings_of(&data)))
     }
 
     /// Their data: each setting written as its data writes it, in the file's order.
     pub fn to_data(&self) -> Data {
-        Data::Map(GlobalSettings::layout().written(&self.settings))
+        Data::Map(GlobalSettings::settings_layout().written(&self.settings))
     }
 
     /// The text of their file.

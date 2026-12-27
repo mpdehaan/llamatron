@@ -527,7 +527,8 @@ fn engine_tab(rows: &SharedRows, engine: SoundEngine) -> PageTab {
 
 /// The instrument's tab of a name, of an instrument's rows, its settings as its layout places them.
 fn instrument_tab(rows: &SharedRows, name: TabName) -> PageTab {
-    let placed = Instrument::layout().tab_placements().into_iter().find(|tab| tab.name == name);
+    let placed = Instrument::settings_layout().tab_placements();
+    let placed = placed.into_iter().find(|tab| tab.name == name);
     placed.map_or_else(|| PageTab::new(name), |placed| PageTab::from_placed(placed, rows))
 }
 

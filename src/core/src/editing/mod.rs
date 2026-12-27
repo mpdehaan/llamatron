@@ -27,6 +27,7 @@ pub mod refused;
 pub mod row;
 pub mod setting;
 pub mod settings;
+pub mod settings_layout;
 pub(crate) mod tab;
 pub mod tab_name;
 pub mod text_limit;
