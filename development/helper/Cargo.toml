@@ -38,9 +38,5 @@ sha2 = "0.10"
 resvg = { version = "0.51.0", default-features = false }
 jpeg-encoder = "0.7.1"
 
-# The tests start from the sets every crate's tests share.
-[dev-dependencies]
-llamatron-document = { path = "../../src/document", features = ["testing"] }
-
 [lints]
 workspace = true

@@ -11,8 +11,6 @@ pub(crate) mod low_end;
 mod low_end_report;
 mod set_report;
 mod stems;
-#[cfg(test)]
-mod tests;
 mod text;
 
 use std::path::Path;

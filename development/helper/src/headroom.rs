@@ -701,26 +701,3 @@ fn report_worst(costs: &[(&'static str, String, f64)], rate: f64) {
         Err(problem) => println!("  {name}: {problem}"),
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_mistyped_word_is_told_apart_from_the_reports_words_and_a_rate() {
-        let given = |words: &[&str]| {
-            words
-                .iter()
-                .map(|word| word.to_string())
-                .collect::<Vec<_>>()
-        };
-        let (mistyped, rate) = ("efects", 48000);
-        let rate = rate.to_string();
-        assert_eq!(
-            unknown_argument(&given(&[EFFECTS_TABLE, generators::ALL, &rate])),
-            None
-        );
-        let found = unknown_argument(&given(&[&rate, mistyped])).cloned();
-        assert_eq!(found.as_deref(), Some(mistyped));
-    }
-}

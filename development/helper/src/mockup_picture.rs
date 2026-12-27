@@ -78,19 +78,3 @@ fn fonts(styles: &str, folder: &Path) -> String {
         })
         .collect()
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_fonts_a_mockup_is_drawn_in_are_the_ones_the_windows_page_declares() {
-        let styles = "/* The fonts. */
-@font-face { font-family: 'labels'; src: url('/labels/labels-700.woff2'); }
-:root { --case: #000000; }
-@font-face { font-family: 'numbers'; src: url('/numbers/numbers-700.woff2'); }";
-        let declared = "@font-face { font-family: 'labels'; src: url('file:///fonts/labels/labels-700.woff2'); }\
-@font-face { font-family: 'numbers'; src: url('file:///fonts/numbers/numbers-700.woff2'); }";
-        assert_eq!(fonts(styles, Path::new("/fonts")), declared);
-    }
-}

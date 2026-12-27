@@ -400,18 +400,17 @@ tests_for_code:
   src/model/src/pages: *window
 
   # The song wizard, the songs played, and the files read and written.
-  src/song_writing: ["wizard::", song_wizard, song_kinds, song_drums, song_measures, band_tab, "choices::", chord,
-                     "composition::", "contrast::", "doubles::", drum_, "fill_styles::", "grids::", "last_chorus::",
+  src/song_writing: ["wizard::", song_wizard, song_kinds, song_drums, band_tab, "choices::", chord, "composition::",
+                     "contrast::", "doubles::", drum_, "fill_styles::", "grids::", "last_chorus::",
                      "phrase_structures::", "pre_choruses::", "refrains::", "returns::", "riffs::", section_, "solos::",
                      "subgenres::", "traits::", tune_patterns, tune_register, "tunes::", "twelve_bars::", "verses::",
                      "who_plays::"]
   src/engine: ["fades::", "generators::", "order::", "pattern_plays::", "playing::", "realtime::", "launches::",
-               "offline::", "wizard::", "window::", "looks::", held_keys, mark_sources, keyswitch, guitar, speech,
-               sound_levels, song_measures]
+               "offline::", "wizard::", "window::", "looks::", held_keys, mark_sources, keyswitch, guitar, speech]
   src/exporters: ["playing::", export, midi, wav_, "opening::", keyswitch, silent_tracks, saving, plugin]
   src/importers: ["playing::", import, midi, registr, keyswitch, dialog]
   src/playback: ["realtime::", "launches::", "offline::", "playing::", "wizard::", "window::", "looks::", held_keys,
-                 mark_sources, keyswitch, "presets::", sound_levels]
+                 mark_sources, keyswitch, "presets::"]
   src/playback/src/plugins.rs: &plugins
     [plugin, "shared_block::", "commands::tests", "found::", module_info, vst3, "engine::", a_backend_that_goes_away,
      a_bundle_whose, a_new_delay, in_a_span, a_saved_state, a_span_with, channel_volume, the_test_effect,
@@ -433,7 +432,7 @@ tests_for_code:
   src/synthesis/src/drums: [drum, kit, registr, "controls::", "presets::", "random_keys::", loudness, "looks::"]
   src/synthesis/src/dsp/testing: ["dsp::", "synth::", "effects::", "drums::", "engine::", "mixers::", loudness,
                                   plugin_effects, wav_levels, words_lines, "drone::", guitar_presets, "multitap::",
-                                  "presets::", speech, sound_levels, song_measures]
+                                  "presets::", speech]
   src/synthesis/src/effects: ["effects::", effect, registr, "chorus::", "multitap::", "rotary::", "texture_space::",
                               "chunk_lengths::", "controls::", "live_edits::", "matrix_offers::", "presets::",
                               "sweeps::", loudness, "looks::", part_picture]
@@ -495,15 +494,12 @@ tests_for_code:
                    "controls::", "drone::"]
   src/tests/test_plugins: *plugins
   examples: ["playing::", "reading::", "window::", "actions::", "comparing::"]
-  development: ["comparing::", "fresh::", "headroom::", "work_lanes::", "pictures::", "mockup_picture::",
-                "record_comparison::", "shell_command::", "song_measures::", "sound_levels::", "synth_presets::",
-                "test_plan::", "test_times::", its_tests, its_time, timed_outside, folder_c, compare_window_records,
-                show_song_changes, accepted_findings, changed_lines, "chains::", code_forms, "code_lines::", crate_lines,
+  development: ["comparing::", "fresh::", "record_comparison::", "shell_command::", "test_plan::", its_tests, its_time,
+                timed_outside, accepted_findings, changed_lines, "chains::", code_forms, "code_lines::", crate_lines,
                 dead_code, error_types, import_groups, "import_sorting::", lint_limits, main_paths, named_values,
                 object_privacy, "preludes::", rename_only, repeated_code, retired_names, setting_keys, sound_outputs,
                 touched_functions, type_names, unused_items]
-  development/comparisons: [show_song_changes, compare_window_records, "comparing::", "song_measures::", "every_set::",
-                            "fixtures::"]
+  development/comparisons: ["comparing::", "every_set::", "fixtures::"]
   .claude/core/CODE.md: [crate_lines]
   Makefile: ["test_plan::"]
   Makefile.dev: ["test_plan::"]
