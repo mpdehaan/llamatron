@@ -27,6 +27,7 @@ use llamatron_model::objects::{scene, song};
 use llamatron_playback::constants::spec;
 use llamatron_playback::offline::render_song;
 use llamatron_strings::labels::MSG_DEFAULT_WORDS;
+use llamatron_synthesis::dsp::testing::loudest_of;
 use llamatron_synthesis::synth::oscillators::speech::{LineFit, SpeechCue};
 use llamatron_tests::scenarios::{first_clip, pattern_of, rendered, song_of_pattern, STEP_SIZE};
 use llamatron_tests::sounds::speech;
@@ -380,11 +381,6 @@ const FAST_BAR_SECONDS: f64 = 1.0;
 const DYING_AWAY_SECONDS: f64 = 0.25;
 /// The most of its loudest sample a line that has ended may still sound.
 const MOST_RINGING: f64 = 0.01;
-
-/// The loudest sample of a sound.
-fn loudest_of(samples: &[f64]) -> f64 {
-    samples.iter().fold(0.0, |most, sample| most.max(sample.abs()))
-}
 
 /// A line too long for its bar at the song's start is squeezed into the bar as long as the song's own tempo makes it,
 /// in a WAV export as in playing the song: the instrument is told the tempo before the line starts.

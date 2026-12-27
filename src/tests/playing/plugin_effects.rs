@@ -25,6 +25,7 @@ use llamatron_model::objects::track_type::TrackType;
 use llamatron_playback::offline::render_song;
 use llamatron_playback::plugins::find_plugins_in;
 use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, MIX, PLUGIN_EFFECT};
+use llamatron_synthesis::dsp::testing::loudest_of;
 use llamatron_synthesis::effects::multitap;
 use llamatron_synthesis::effects::plugin::PluginEffectSettings;
 use llamatron_synthesis::instrument_spec::MIXER;
@@ -109,11 +110,6 @@ fn exported(set: &Setlist) -> Vec<f64> {
     sound.samples
 }
 
-/// The loudest sample of a WAV export.
-fn peak(samples: &[f64]) -> f64 {
-    samples.iter().map(|sample| sample.abs()).fold(0.0, f64::max)
-}
-
 /// The place of the first sample heard in a WAV export.
 fn first_heard(samples: &[f64]) -> usize {
     samples.iter().position(|sample| sample.abs() > HEARD).expect("the track is heard")
@@ -142,7 +138,7 @@ fn a_plugin_effect_shapes_a_tracks_sound_in_the_wav_export_faster_than_real_time
 
 /// Whether a sound's loudest sample is half the loudest of another's.
 fn is_half_as_loud(sound: &[f64], other: &[f64]) -> bool {
-    let ratio = peak(sound) / peak(other);
+    let ratio = loudest_of(sound) / loudest_of(other);
     (ratio - f64::from(HALF)).abs() < LEVEL_TOLERANCE
 }
 

@@ -45,6 +45,11 @@ pub fn rms(samples: &[f32]) -> f64 {
     (squares.sum::<f64>() / samples.len() as f64).sqrt()
 }
 
+/// The loudest sample of a sound, as a share of full scale.
+pub fn loudest_of(samples: &[f64]) -> f64 {
+    samples.iter().fold(0.0, |most, sample| most.max(sample.abs()))
+}
+
 pub fn decibels(amplitude: f64) -> f64 {
     super::DECIBELS_A_DECADE * amplitude.log10()
 }
