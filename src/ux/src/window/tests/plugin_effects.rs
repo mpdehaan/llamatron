@@ -71,6 +71,11 @@ pub(super) fn on_plugin_effect_in(number: usize) -> UiDescriptionReader {
 /// The first submixer's page with Plugin (VST3) chosen in its first FX slot, the test plugins found.
 fn on_submixer_plugin_effect() -> UiDescriptionReader {
     find_test_plugins();
+    on_submixer_plugin_effect_of_plugins_found()
+}
+
+/// The first submixer's page with Plugin (VST3) chosen in its first FX slot, among the plugins found already.
+pub(super) fn on_submixer_plugin_effect_of_plugins_found() -> UiDescriptionReader {
     let mut reader = on_first_mixer();
     choose_effect(&mut reader, SLOT, MSG_PLUGIN_ENGINE);
     reader

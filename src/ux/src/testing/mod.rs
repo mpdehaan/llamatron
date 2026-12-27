@@ -244,13 +244,15 @@ impl UiDescriptionReader {
     }
 
     /// One of the window's ticks and one frame of the screen, as its program and the page run them, and read what the
-    /// window then shows where the frame says that it changed.
-    pub fn tick_frame(&mut self) {
+    /// window then shows where the frame says that it changed; whether the page asks for another frame.
+    pub fn tick_frame(&mut self) -> bool {
         sleep(FRAME);
         self.window.tick();
-        if self.window.frame().is_page_changed {
+        let report = self.window.frame();
+        if report.is_page_changed {
             self.read();
         }
+        report.is_moving
     }
 
     /// Press a key: a shortcut of an item of the menu bar that is not greyed chooses it, as the system does, and any

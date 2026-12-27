@@ -125,7 +125,7 @@ use llamatron_model::objects::computer_devices::{
 use llamatron_model::objects::setlist::song_choice::TURN_TO_SONG;
 use llamatron_model::pages::lists::{songs_by_name, ListRowId};
 use llamatron_model::pages::sidebar_modes::SidebarMode;
-use llamatron_playback::plugins::offer_installed_plugins;
+use llamatron_playback::plugins::{offer_installed_plugins, LoadingPlugin};
 use llamatron_playback::realtime::backend::output_port_names;
 use llamatron_playback::realtime::keyboard::input_port_names;
 use llamatron_playback::realtime::sound_devices::{connected_inputs, connected_outputs};
@@ -264,6 +264,8 @@ struct UiDescribedRegions {
     export_progress: Option<ProgressDialog>,
     /// Whether a notice was open.
     has_notice: bool,
+    /// The plugins that were loading.
+    loading_plugins: Vec<LoadingPlugin>,
     /// The set's revision the regions were described at.
     set_revision: u64,
 }
@@ -419,6 +421,7 @@ impl UiWindow {
         described.set_revision = self.session.document.revision();
         described.export_progress = self.session.shown_progress().cloned();
         described.has_notice = self.session.notice().is_some();
+        described.loading_plugins = self.session.playback.loading_plugins();
         let (page, page_cursor) = changed_cursor_region(&mut described.page, &page, page_cursor);
         let (sidebar, sidebar_cursor) =
             changed_cursor_region(&mut described.sidebar, &sidebar, sidebar_cursor);
@@ -450,15 +453,16 @@ impl UiWindow {
         description
     }
 
-    /// Whether the set, the status or an export's progress changed between inputs since the window was last described, or
-    /// a notice opened, as where a plugin picked loaded or was refused or an audio input was unplugged, so that the page
-    /// asks for its description again.
+    /// Whether the set, the status, an export's progress or which plugins are loading changed between inputs since the
+    /// window was last described, or a notice opened, as where a plugin loaded or was refused or an audio input was
+    /// unplugged, so that the page asks for its description again.
     pub(crate) fn is_changed_since_described(&self) -> bool {
         let told = self.described.status.as_ref().map(|status| status.text.as_str());
         self.described.set_revision != self.session.document.revision()
             || told != Some(self.session.status().text.as_str())
             || self.described.export_progress.as_ref() != self.session.shown_progress()
             || self.described.has_notice != self.session.notice().is_some()
+            || self.described.loading_plugins != self.session.playback.loading_plugins()
     }
 
     /// The pictures of the patterns Arrange's clips show that are other than when last described, on Arrange; none

@@ -29,7 +29,7 @@ use llamatron_model::objects::song::TEMPO;
 use llamatron_strings::{fill, messages, named};
 
 use crate::error::PlaybackError;
-use crate::plugins::{PluginFollower, PluginNews};
+use crate::plugins::{LoadingPlugin, PluginFollower, PluginNews};
 use crate::realtime::device_routes::midi_device_of;
 use crate::realtime::heard_inputs::{
     has_heard_inputs, heard_inputs, input_problem_text, InterfaceList,
@@ -89,9 +89,19 @@ impl Playback {
         self.plugins.pick(place, name)
     }
 
+    /// The plugins that are loading now.
+    pub fn loading_plugins(&self) -> Vec<LoadingPlugin> {
+        self.plugins.loading()
+    }
+
     /// Whether the plugin of a place is loading.
     pub fn is_plugin_loading(&self, place: PluginPlace) -> bool {
-        self.plugins.is_loading(place)
+        self.plugins.loading().iter().any(|plugin| plugin.place == place)
+    }
+
+    /// Whether a plugin of a document's song is loading, or is still to start after a change of it.
+    pub fn is_waiting_for_plugins(&self, document: &Document) -> bool {
+        self.plugins.is_waiting(document)
     }
 
     /// Whether a plugin that the song plays is loading, so that the song waits for it to start.

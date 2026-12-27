@@ -115,6 +115,13 @@ pub struct SongPlugin {
     pub slot: usize,
 }
 
+/// A plugin that is loading: its place, and its name.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LoadingPlugin {
+    pub place: PluginPlace,
+    pub name: String,
+}
+
 /// The role in which a place plays its plugin.
 fn role_of(place: PluginPlace) -> PluginRole {
     match place {
@@ -321,13 +328,20 @@ impl PluginFollower {
 
     /// Start a plugin's process for a place, in the place's role, in place of its plugin, its answer waited on,
     /// without changing the set: once it loads in that role the news says so (3951 A); what the status line says
-    /// where it cannot start.
+    /// where it cannot start. It replaces another picked there that has not loaded yet; the same one picked again
+    /// goes on loading.
     pub fn pick(&mut self, place: PluginPlace, name: &str) -> Option<String> {
+        let is_loading_it = |running: &FollowedPlugin| {
+            running.is_pick_for(place) && running.name == name && !running.has_stopped()
+        };
+        if self.running.iter().any(is_loading_it) {
+            return None;
+        }
+        self.cancel_pick(place);
         let process = match self.start_picked(place, name) {
             Ok(process) => process,
             Err(error) => return Some(error.message(name)),
         };
-        self.running.retain(|running| !(running.place == place && running.is_picked));
         // A picked plugin plays in no slot until the song gives it one.
         let slot = MOST_PLUGINS;
         self.running.push(FollowedPlugin {
@@ -354,11 +368,29 @@ impl PluginFollower {
         Ok(PluginProcess::start(&load)?)
     }
 
-    /// Whether the plugin of a place is loading: picked or started, not yet loaded.
-    pub fn is_loading(&self, place: PluginPlace) -> bool {
-        self.running
-            .iter()
-            .any(|running| running.place == place && running.progress == PluginProgress::Loading)
+    /// End the process of the plugin picked for a place that has not loaded yet; nothing where none loads for a pick.
+    pub fn cancel_pick(&mut self, place: PluginPlace) {
+        self.running.retain(|running| !running.is_pick_for(place));
+    }
+
+    /// The plugins that are loading, picked or started and not yet loaded, a place's pick after the plugin that the set
+    /// names there.
+    pub fn loading(&self) -> Vec<LoadingPlugin> {
+        let is_loading = |running: &&FollowedPlugin| running.progress == PluginProgress::Loading;
+        let plugins = self.running.iter().filter(is_loading);
+        let mut loading: Vec<&FollowedPlugin> = plugins.collect();
+        loading.sort_by_key(|running| running.is_picked);
+        loading
+            .into_iter()
+            .map(|running| LoadingPlugin { place: running.place, name: running.name.clone() })
+            .collect()
+    }
+
+    /// Whether a plugin is loading, or a change of the document not followed yet may start one.
+    pub fn is_waiting(&self, document: &Document) -> bool {
+        let has_plugins =
+            || !song_plugins(document).is_empty() || !song_effects(document).is_empty();
+        !self.loading().is_empty() || (document.revision() != self.revision && has_plugins())
     }
 
     /// Whether a plugin that the song plays is loading at a moment, so that the song waits for it to start: not one that
@@ -553,6 +585,11 @@ impl PluginFollower {
 }
 
 impl FollowedPlugin {
+    /// Whether it was picked for a place and has not loaded yet.
+    fn is_pick_for(&self, place: PluginPlace) -> bool {
+        self.is_picked && self.place == place
+    }
+
     /// Whether its plugin has loaded, for a place the set names, and plays.
     fn is_loaded(&self) -> bool {
         !self.is_picked && matches!(self.progress, PluginProgress::Loaded(_))
