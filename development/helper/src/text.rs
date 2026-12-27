@@ -134,25 +134,23 @@ by its completion notice, or by its process id with kill -0";
 pub(crate) const MSG_PRINTED_INTO: &str =
     "echo, printf or a heredoc writes {file}: write a file with the editing tool";
 
-pub(crate) const MSG_FOLDER_OUTSIDE_LANES: &str = "cd moves out of every open lane's worktree while a lane is \
-open: the coordinator does not change the session's folder while a run is being worked on, and names paths outside \
-it in full instead";
+pub(crate) const MSG_FOLDER_OUTSIDE_LANE: &str = "cd moves out of the open lane's worktree: the coordinator \
+does not change the session's folder while a run is being worked on, and names paths outside it in full instead";
 pub(crate) const MSG_LANE_NOT_OPEN: &str =
     "{name} is not open for work on code, so its run hands back to the coordinator";
 
 pub(crate) const MSG_LANE_ARGUMENTS: &str = "LANE";
 pub(crate) const MSG_OPEN_LANE_HELP: &str = "Opens a work lane for work on code, named as its folder in \
 scratch/worktrees/, making its worktree there (branch LANE, from main, or the branch LANE where it is there \
-already) where it has none; refuses it where three are open, naming them. The open lanes are recorded in the main checkout's \
-scratch/open_lanes/.";
+already) where it has none; refuses it where another is open, naming that one. The open lane is recorded in the main \
+checkout's scratch/open_lane.";
 pub(crate) const MSG_CLOSE_LANE_HELP: &str =
     "Closes a work lane, whose builds, tests, checks, comparisons and \
 landings the hook before every shell command then refuses.";
-pub(crate) const MSG_LANE_OPEN: &str = "{name} is open; open lanes: {names}";
-pub(crate) const MSG_LANE_CLOSED: &str = "{name} is closed; open lanes: {names}";
-pub(crate) const MSG_NO_LANES: &str = "none";
-pub(crate) const MSG_TOO_MANY_LANES: &str =
-    "{name} is not opened: at most {count} lanes are open, and {names} are; close one first";
+pub(crate) const MSG_LANE_OPEN: &str = "{name} is open";
+pub(crate) const MSG_LANE_CLOSED: &str = "{name} is closed";
+pub(crate) const MSG_OTHER_LANE_OPEN: &str =
+    "{name} is not opened: {other} is open; close it first";
 pub(crate) const MSG_LANE_NOT_A_NAME: &str =
     "{name} is not opened: a lane is named as one folder in scratch/worktrees/";
 pub(crate) const MSG_LANE_UNMADE: &str =
@@ -270,7 +268,8 @@ pub(crate) const ERR_NOT_DAYS: &str = "not a number of days: ";
 pub(crate) const MSG_RUN_ARGUMENTS: &str = "STAGE|STEP [--without-landing]";
 pub(crate) const MSG_RUN: &str =
     "Runs a stage of development/test_plan.yml: commit, the check; land, a landing on main, or with \
---without-landing its steps alone; push, on main; or one of the steps it lists as run by hand, by its name.";
+--without-landing its steps alone; push, on main; or one of the steps it lists as run by hand, by its name. The words \
+of the variable TESTS add to the check the tests whose names contain one of them; TESTS=all runs every test.";
 pub(crate) const MSG_EXPLAIN_ARGUMENTS: &str = "STAGE";
 pub(crate) const MSG_EXPLAIN: &str =
     "Says of each step of a stage of development/test_plan.yml which command it runs for the files changed now, or \
@@ -278,8 +277,9 @@ why it is left out, and starts none.";
 pub(crate) const MSG_PASSED: &str =
     "Says, by its exit code, whether a check passed on the files it reads as they are now, as the commit script asks.";
 pub(crate) const MSG_CHECK_TEST_NAMES: &str =
-    "Each test that development/test_plan.yml names is there, and each test marked #[ignore] is listed there as run by \
-hand, by the list of tests that cargo-nextest prints as JSON, read from the standard input.";
+    "Each test, each word of tests' names and each file or folder that development/test_plan.yml names is there, each \
+test marked #[ignore] is listed there as run by hand, and each word of the variable TESTS is in a test's name, by the \
+list of tests that cargo-nextest prints as JSON, read from the standard input.";
 /// What a run of the test plan says of itself and of a step, after the step's name.
 pub(crate) const MSG_PLAN_DIFFERS: &str = "the test plan differs from main: ";
 pub(crate) const MSG_RUNS: &str = ": runs: ";
@@ -294,8 +294,11 @@ pub(crate) const MSG_STEP_NOT_JUDGED: &str = ": not judged, the computer was bus
 pub(crate) const MSG_STEP_COMPILED: &str = "it compiled what the build should have: ";
 pub(crate) const MSG_STEP_TEST_NOT_PASSED: &str = "it does not say that this test passed: ";
 pub(crate) const MSG_STEP_NOT_RUN: &str = "it was not run, as one of these did not pass: ";
-/// What is wrong with a test the plan names, and with one it does not.
+/// What is wrong with a test, a word of tests' names or a file the plan names, and with a test it does not.
 pub(crate) const MSG_TEST_UNKNOWN: &str = "no test has this name: ";
+pub(crate) const MSG_WORD_UNKNOWN: &str = "no test's name contains this: ";
+pub(crate) const MSG_CODE_MISSING: &str =
+    "tests are named for a file or folder that is not there: ";
 pub(crate) const MSG_TEST_NOT_IGNORED: &str =
     "listed as run by hand, but no test marked #[ignore]: ";
 pub(crate) const MSG_TEST_IGNORED: &str = "marked #[ignore], but not listed as run by hand: ";
@@ -306,20 +309,15 @@ pub(crate) const ERR_PLAN_MISSING: &str = "it must be given";
 pub(crate) const ERR_PLAN_NAME: &str = "no stage or step has this name: ";
 pub(crate) const ERR_PLAN_NOT_LIST: &str = "not a list of texts";
 pub(crate) const ERR_PLAN_NOT_MAP: &str = "not a mapping";
-/// What is wrong with the table of the tests crate's folders, before the name in it.
-pub(crate) const ERR_FOLDER_WITHOUT_CRATES: &str = "no line for the folder ";
-pub(crate) const ERR_FOLDER_CRATES: &str = "no such folder or crate: ";
 /// Why a run did not start or pass.
 pub(crate) const ERR_NO_SUCH_STAGE: &str = "no such stage or step run by hand; there are: ";
 pub(crate) const ERR_CHECKED_FILE_CHANGED: &str =
     "a checked file changed while the check ran: run it again";
 pub(crate) const ERR_PROGRAM_FAILED: &str = " failed";
 /// What a landing says of the lock, before the name of the landing that has it, and why it stops.
-pub(crate) const MSG_LAND_WAITING: &str = "land: waiting for another landing to end: ";
 pub(crate) const MSG_LAND_LOCK_TAKEN_OVER: &str =
     "land: a landing was killed, and its lock is taken over: ";
-pub(crate) const ERR_LAND_LOCKED: &str =
-    "land: another landing has not ended in the time a landing waits; land again once it ends: ";
+pub(crate) const ERR_LAND_LOCKED: &str = "land: a landing runs already; land once it has ended: ";
 pub(crate) const ERR_LAND_ON_MAIN: &str = "land: run on the branch to land, not on main";
 pub(crate) const ERR_LAND_NOT_COMMITTED: &str =
     "land: commit the code first: a landing checks what the branch has committed";

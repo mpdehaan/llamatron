@@ -9,8 +9,8 @@ use std::path::Path;
 use std::process::Command;
 use std::{env, fs, thread};
 
+use super::needed_tests::{asked_words, is_under, named_with, needed_by, EVERY_TEST};
 use super::plan::{placeholder, ChangedFiles, Plan, PlanStep, Stage};
-use super::test_scope::{is_under, TestScope, EVERY_TEST};
 use super::NEXTEST_CONFIG;
 use crate::constants::shell_command::SCRATCH;
 use crate::constants::subcommands::TIME_TEST;
@@ -37,7 +37,7 @@ pub(super) fn choose<'plan>(
     top: &Path,
 ) -> Result<Vec<StepChoice<'plan>>, String> {
     let changed = changed_files(plan, stage, top)?;
-    let tests = tests_needed(plan, stage, &changed, top)?;
+    let tests = tests_to_run(plan, stage, &changed, &asked_words());
     let words = [
         (keys::FEATURES, plan.features.clone()),
         (keys::PROFILE, stage.profile.clone()),
@@ -113,17 +113,17 @@ fn why_left_out(step: &PlanStep, changed: &[String], top: &Path) -> Option<Strin
     Some(format!("{MSG_NO_FILE_CHANGED}{}", paths.join(", ")))
 }
 
-/// The tests a stage runs for the files changed, as a filter of cargo-nextest, without the groups that other stages
-/// alone run; none where no test can be affected.
-fn tests_needed(
+/// The tests a stage runs, as a filter of cargo-nextest: those the files changed need, without the groups that other
+/// stages alone run, and each whose name contains a word asked for; none where there is no such test.
+fn tests_to_run(
     plan: &Plan,
     stage: &Stage,
     changed: &[String],
-    top: &Path,
-) -> Result<Option<String>, String> {
+    asked: &[String],
+) -> Option<String> {
     let needed = match stage.changed_files {
         ChangedFiles::Every => Some(EVERY_TEST.to_string()),
-        ChangedFiles::SinceMain => TestScope::from_repository(top)?.filter(changed),
+        ChangedFiles::SinceMain => needed_by(changed, &plan.tests_for_code),
     };
     let others = plan
         .test_groups
@@ -133,10 +133,12 @@ fn tests_needed(
         .flat_map(|group| &group.tests)
         .map(|start| format!("test(/^{start}/)"))
         .collect();
-    Ok(needed.map(|needed| match left_out.is_empty() {
+    let needed = needed.map(|needed| match left_out.is_empty() {
         true => needed,
-        false => format!("({needed}) - ({})", left_out.join(" | ")),
-    }))
+        false => format!("(({needed}) - ({}))", left_out.join(" | ")),
+    });
+    let filters: Vec<String> = needed.into_iter().chain(named_with(asked)).collect();
+    (!filters.is_empty()).then(|| filters.join(" | "))
 }
 
 /// The variables under which every test runs through the helper's time-test, which records how long it took: cargo's
@@ -178,7 +180,59 @@ pub(super) fn write_nextest_config(plan: &Plan, top: &Path) -> Result<(), String
 
 #[cfg(test)]
 mod tests {
+    use super::super::testing::plan;
     use super::*;
+
+    #[test]
+    fn a_change_runs_the_tests_of_the_nearest_line_of_each_file_and_those_asked_for() {
+        let plan = plan();
+        let check = plan
+            .stages
+            .iter()
+            .find(|stage| stage.changed_files == ChangedFiles::SinceMain)
+            .expect("the plan has the check of a branch");
+        for (changed, asked, runs) in [
+            (
+                "src/low.rs",
+                "",
+                Some("((test(~notes)) - (test(/^walk::/)))"),
+            ),
+            (
+                "src/high/a.rs",
+                "",
+                Some("((test(~tour::) | test(~walk)) - (test(/^walk::/)))"),
+            ),
+            (
+                "src/low.rs src/high/a.rs",
+                "",
+                Some("((test(~notes) | test(~tour::) | test(~walk)) - (test(/^walk::/)))"),
+            ),
+            ("src/high/text.md", "", None),
+            ("", "", None),
+            ("build.sh", "", Some("((all()) - (test(/^walk::/)))")),
+            (
+                "src/low.rs build.sh",
+                "",
+                Some("((all()) - (test(/^walk::/)))"),
+            ),
+            (
+                "src/low.rs",
+                "walk undo",
+                Some("((test(~notes)) - (test(/^walk::/))) | test(~undo) | test(~walk)"),
+            ),
+            (
+                "src/high/text.md",
+                "walk undo",
+                Some("test(~undo) | test(~walk)"),
+            ),
+        ] {
+            let words = |text: &str| -> Vec<String> {
+                text.split_whitespace().map(str::to_string).collect()
+            };
+            let filter = tests_to_run(&plan, check, &words(changed), &words(asked));
+            assert_eq!(filter.as_deref(), runs, "{changed}, TESTS={asked}");
+        }
+    }
 
     fn step(or_when_missing: Option<&str>) -> PlanStep {
         PlanStep {

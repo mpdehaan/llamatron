@@ -13,7 +13,8 @@ pub(crate) const STEPS: &str = "steps";
 pub(crate) const TEST_GROUPS: &str = "test_groups";
 pub(crate) const SHARING_THREADS: &str = "tests_sharing_threads";
 pub(crate) const RUN_BY_HAND: &str = "tests_run_by_hand";
-pub(crate) const PLAN: [&str; 7] = [
+pub(crate) const TESTS_FOR_CODE: &str = "tests_for_code";
+pub(crate) const PLAN: [&str; 8] = [
     CHECKED_FILES,
     FEATURES,
     STAGES,
@@ -21,6 +22,7 @@ pub(crate) const PLAN: [&str; 7] = [
     TEST_GROUPS,
     SHARING_THREADS,
     RUN_BY_HAND,
+    TESTS_FOR_CODE,
 ];
 
 pub(crate) const PLACES: &str = "places";
@@ -66,16 +68,18 @@ pub(crate) const HELPER: &str = "helper";
 pub(crate) const TIME_EACH_TEST: &str = "time_each_test";
 pub(crate) const NEXTEST_CONFIG: &str = "nextest_config";
 
+/// The variable in which a person asks for tests by words of their names, and the word that asks for every test.
+pub(crate) const ASKED_TESTS: &str = "TESTS";
+pub(crate) const EVERY_ASKED: &str = "all";
+
 /// The stage that a landing runs, and the stage whose steps run by their names.
 pub(crate) const LAND: &str = "land";
 pub(crate) const BY_HAND: &str = "by_hand";
 
-/// The landing's lock, a folder in the main checkout's scratch folder; the file in it that names the landing that has
-/// it, by its branch and its process; and the folder beside it that lets one landing at a time ask whether that process
-/// still runs.
+/// The landing's lock, a folder in the main checkout's scratch folder, and the file in it that names the landing that
+/// has it, by its branch and its process.
 pub(crate) const LOCK: &str = "landing_lock";
 pub(crate) const OWNER: &str = "owner";
-pub(crate) const TAKING_OVER: &str = "landing_lock_taking_over";
 
 /// The endings of the files that save a step's exit code and its seconds, beside its output, and of the one that the
 /// system's time program writes while the step runs.
@@ -96,21 +100,6 @@ pub(crate) const FILES_NOT_COMMITTED: [&str; 3] = ["status", "--porcelain", "--"
 pub(crate) const LIST_WORKTREES: [&str; 3] = [WORKTREE, "list", "--porcelain"];
 /// How many of the numbers on a line of `git diff --numstat` count lines: those added and those removed.
 pub(crate) const LINE_COUNTS: usize = 2;
-
-/// cargo's description of the workspace, and the names in it that the choice of tests reads.
-pub(crate) const WORKSPACE_DESCRIPTION: [&str; 6] = [
-    "metadata",
-    "--manifest-path",
-    "src/Cargo.toml",
-    "--no-deps",
-    "--format-version",
-    "1",
-];
-pub(crate) const PACKAGES: &str = "packages";
-pub(crate) const PACKAGE_NAME: &str = "name";
-pub(crate) const PACKAGE_MANIFEST: &str = "manifest_path";
-pub(crate) const DEPENDENCIES: &str = "dependencies";
-pub(crate) const DEPENDENCY_PATH: &str = "path";
 
 /// The names in cargo-nextest's list of a test program's tests.
 pub(crate) const LISTED_TESTS: &str = "testcases";

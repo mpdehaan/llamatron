@@ -58,7 +58,7 @@ This section comes before every rule but the section above.
 ## The rules
 
 **MUST**
-- A rule file is `CLAUDE.md`, `development/test_plan.yml` or any file under `.claude/`, except `COMMANDS.md` and `KEYMAP.md` in `.claude/reference/`. Claude MUST show the user the exact wording of a change to a rule file, and write it only after the user's yes to that wording. `COMMANDS.md` and `KEYMAP.md` MUST change in the same commit as the scripts and keys they describe.
+- A rule file is `CLAUDE.md`, `development/test_plan.yml` or any file under `.claude/`, except `COMMANDS.md` and `KEYMAP.md` in `.claude/reference/`. The `tests_for_code` section of `development/test_plan.yml` MAY change with the code it names; the hand-back lists each change. Claude MUST show the user the exact wording of a change to a rule file, and write it only after the user's yes to that wording. `COMMANDS.md` and `KEYMAP.md` MUST change in the same commit as the scripts and keys they describe.
 - Where something the user asks for would break a rule, Claude MUST stop and ask the user whether to set the rule aside for that one request or for the rest of the session, and MUST NOT decide this itself.
 - Claude MUST bring to the user, with the measured cost, two rules that disagree, or a rule that makes code break a point of "Architecture".
 - Claude MUST propose a correction of how it works as wording for the rule file of its subject.

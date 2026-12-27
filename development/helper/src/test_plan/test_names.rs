@@ -1,16 +1,20 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The check of the names of tests in the test plan against the tests there are, as cargo-nextest lists them: each
-//! name is a test's, and the tests marked #[ignore] are those listed as run by hand.
+//! The check of the names in the test plan against the tests there are, as cargo-nextest lists them, and the files there
+//! are: each name is a test's, each word is part of one, the tests marked #[ignore] are those listed as run by hand, and
+//! each line of tests_for_code names a file or folder.
 
 use std::collections::BTreeSet;
+use std::path::Path;
 
 use llamatron_core::data::Data;
 
 use super::plan::Plan;
 use crate::constants::test_plan::{LISTED_AS_IGNORED, LISTED_TESTS};
-use crate::text::{MSG_TEST_IGNORED, MSG_TEST_NOT_IGNORED, MSG_TEST_UNKNOWN};
+use crate::text::{
+    MSG_CODE_MISSING, MSG_TEST_IGNORED, MSG_TEST_NOT_IGNORED, MSG_TEST_UNKNOWN, MSG_WORD_UNKNOWN,
+};
 
 /// A test as cargo-nextest lists it: its package with its name, as the plan names one, and whether it is marked
 /// #[ignore].
@@ -19,8 +23,9 @@ struct ListedTest {
     is_ignored: bool,
 }
 
-/// What is wrong with the names of the plan, by the list of tests cargo-nextest gives as JSON.
-pub(super) fn problems(plan: &Plan, list: &Data) -> Vec<String> {
+/// What is wrong with the names of the plan, by the list of tests cargo-nextest gives as JSON and the files under the
+/// top folder.
+pub(super) fn problems(plan: &Plan, top: &Path, list: &Data) -> Vec<String> {
     let tests = listed_tests(list);
     let every: BTreeSet<_> = tests.iter().map(|test| &test.named).collect();
     let mut ignored = every.clone();
@@ -40,7 +45,26 @@ pub(super) fn problems(plan: &Plan, list: &Data) -> Vec<String> {
     for (_, name) in ignored.difference(&by_hand) {
         problems.insert(format!("{MSG_TEST_IGNORED}{name}"));
     }
+    for line in &plan.tests_for_code {
+        if !top.join(&line.path).exists() {
+            problems.insert(format!("{MSG_CODE_MISSING}{}", line.path));
+        }
+        for word in unknown_words(&line.words, list) {
+            problems.insert(format!("{}: {MSG_WORD_UNKNOWN}{word}", line.path));
+        }
+    }
     problems.into_iter().collect()
+}
+
+/// The words, of some, that no test's name contains.
+pub(super) fn unknown_words<'word>(words: &'word [String], list: &Data) -> Vec<&'word str> {
+    let tests = listed_tests(list);
+    let is_in_none = |word: &&String| !tests.iter().any(|test| test.named.1.contains(*word));
+    words
+        .iter()
+        .filter(is_in_none)
+        .map(String::as_str)
+        .collect()
 }
 
 /// The names in the plan that no test has, and the starts of names that no test's name has.
@@ -83,13 +107,20 @@ fn listed_tests(list: &Data) -> Vec<ListedTest> {
 
 #[cfg(test)]
 mod tests {
+    use std::fs;
+
     use llamatron_model::file::data::loading::load;
 
-    use super::super::testing::plan;
+    use super::super::testing::{plan, test_folder};
     use super::*;
 
-    /// What is wrong with the tests' own plan, where a crate has some tests, each with whether it is ignored.
-    fn problems_with(tests: &[(&str, bool)]) -> Vec<String> {
+    /// What is wrong with the tests' own plan, where a crate has some tests, each with whether it is ignored, and the
+    /// top folder has some folders.
+    fn problems_with(top: &str, folders: &[&str], tests: &[(&str, bool)]) -> Vec<String> {
+        let top = test_folder(top);
+        for folder in folders {
+            fs::create_dir_all(top.join(folder)).expect("the folder is made");
+        }
         let tests: Vec<String> = tests
             .iter()
             .map(|(name, is_ignored)| format!(r#""{name}": {{"ignored": {is_ignored}}}"#))
@@ -99,21 +130,22 @@ mod tests {
             tests.join(", ")
         );
         let list = format!(r#"{{"rust-suites": {{"program": {program}}}}}"#);
-        problems(&plan(), &load(&list).expect("the list is read"))
+        problems(&plan(), &top, &load(&list).expect("the list is read"))
     }
 
     #[test]
-    fn a_name_of_no_test_and_an_ignored_test_that_is_not_listed_are_named() {
+    fn a_name_of_no_test_or_file_a_word_of_no_test_and_an_ignored_test_not_listed_are_named() {
         let every = [
             ("walk::pages", false),
             ("notes::every", false),
             ("tour::arrange", false),
             ("window::real", true),
         ];
-        assert_eq!(problems_with(&every), Vec::<String>::new());
+        let found = problems_with("test-names-right", &["src/high/text.md"], &every);
+        assert_eq!(found, Vec::<String>::new());
         let others = [
             ("walks", false),
-            ("notes::every_one", false),
+            ("note::every_one", false),
             ("tour::arrange", true),
             ("window::real", false),
         ];
@@ -122,8 +154,11 @@ mod tests {
             format!("{MSG_TEST_UNKNOWN}notes::every"),
             format!("{MSG_TEST_NOT_IGNORED}window::real"),
             format!("{MSG_TEST_IGNORED}tour::arrange"),
+            format!("src: {MSG_WORD_UNKNOWN}notes"),
+            format!("{MSG_CODE_MISSING}src/high/text.md"),
         ];
-        let found: BTreeSet<String> = problems_with(&others).into_iter().collect();
+        let found = problems_with("test-names-wrong", &["src/high"], &others);
+        let found: BTreeSet<String> = found.into_iter().collect();
         assert_eq!(found, BTreeSet::from(expected));
     }
 }

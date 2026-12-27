@@ -18,9 +18,9 @@ use crate::constants::lane_work::{
     COMMAND_OPTION, ENDS_GROUP, LANE_WORK, LEADING_WORDS, LINE_JOIN, SHELLS, VALUE_OPTION,
 };
 use crate::constants::shell_command::{INTERPRETERS, OPTION_START, WORD_AND_NEXT};
-use crate::open_lanes::WorkLanes;
 use crate::subcommands::Subcommand;
 use crate::text::MSG_LANE_NOT_OPEN;
+use crate::work_lanes::WorkLanes;
 
 /// A program that builds, tests, checks, compares or lands: always, or where one of its arguments says so.
 pub(crate) struct LaneWork {
@@ -166,7 +166,7 @@ mod tests {
     use super::*;
     use crate::constants::lane_work::PYTHON_ENDING;
     use crate::constants::shell_command::SHELL;
-    use crate::open_lanes::testing::{test_lanes, LANES};
+    use crate::work_lanes::testing::{test_lanes, LANES};
 
     /// Commands that build, test, check, compare or land, each as a run types it.
     const WORK: [&str; 29] = [
@@ -255,7 +255,7 @@ mod tests {
     #[test]
     fn work_from_a_lane_that_is_not_open_is_refused_and_from_an_open_one_passes() {
         let lanes = test_lanes("lane-work-open");
-        let [open, closed, ..] = LANES;
+        let [open, closed] = LANES;
         lanes.open(open).expect("the lane opens");
         for command in WORK {
             let from = |lane: &str| closed_lane(command, &lanes.worktree(lane), &lanes);
@@ -317,7 +317,7 @@ mod tests {
     #[test]
     fn a_script_in_scratch_that_starts_such_work_is_refused_from_a_lane_that_is_not_open() {
         let lanes = test_lanes("lane-work-scripts");
-        let [open, closed, ..] = LANES;
+        let [open, closed] = LANES;
         lanes.open(open).expect("the lane opens");
         let passed = BTreeSet::from([None]);
         for script in &WORK_SCRIPTS {
@@ -335,7 +335,7 @@ mod tests {
     #[test]
     fn work_belongs_to_the_lane_of_the_folder_it_runs_in() {
         let lanes = test_lanes("lane-work-folders");
-        let [open, closed, ..] = LANES;
+        let [open, closed] = LANES;
         lanes.open(open).expect("the lane opens");
         let inside = lanes.worktree(open).join("scratch/worktrees/before");
         assert_eq!(closed_lane(WORK[0], &inside, &lanes), None);

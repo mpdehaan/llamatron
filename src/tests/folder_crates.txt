@@ -1,8 +1,0 @@
-# Each folder of the tests crate, then the crates its tests use, its shared support's among them, which llamatron-helper
-# reads: a folder's tests run before a commit where one of its crates, or a crate one of them depends on, changed. Every
-# folder of src/tests/main.rs has its line, and the check refuses where one has none.
-playing llamatron-core llamatron-document llamatron-engine llamatron-exporters llamatron-importers llamatron-math llamatron-midi llamatron-model llamatron-music-theory llamatron-playback llamatron-synthesis
-reading llamatron-core llamatron-document llamatron-engine llamatron-math llamatron-midi llamatron-model llamatron-playback llamatron-strings llamatron-synthesis
-registries llamatron-core llamatron-document llamatron-importers llamatron-math llamatron-model llamatron-playback llamatron-song-writing llamatron-synthesis
-synths llamatron-backend llamatron-core llamatron-document llamatron-math llamatron-midi llamatron-model llamatron-playback llamatron-strings llamatron-synthesis
-wizard llamatron-core llamatron-document llamatron-engine llamatron-math llamatron-model llamatron-music-theory llamatron-playback llamatron-song-writing llamatron-strings llamatron-synthesis

@@ -12,7 +12,6 @@ mod edits;
 mod fresh;
 mod headroom;
 mod import;
-mod open_lanes;
 mod pictures;
 mod players;
 mod program_output;
@@ -27,6 +26,7 @@ mod subcommands;
 mod test_plan;
 mod test_times;
 mod text;
+mod work_lanes;
 mod workspace;
 
 use std::process::ExitCode;

@@ -86,7 +86,7 @@ test-window: check-helper  ## the tests that need the real window, each opening 
 measure-window: check-helper  ## the window's speed: 200 presses on a clip's page and on the stress table, their numbers printed
 	$(CHECK_HELPER) run measure_window
 
-check: check-helper  ## the commit check: lints, the tests of what changed and the comparisons of the exports
+check: check-helper  ## the commit check: lints, the tests that what changed needs and the comparisons of the exports; TESTS='gauge undo' adds tests by words of their names, TESTS=all runs every test
 	$(CHECK_HELPER) run commit
 
 land: check-helper  ## the only way onto main, one landing at a time: the branch rebased onto main, every test and comparison, main moved to it, the release built

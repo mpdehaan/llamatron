@@ -8,8 +8,9 @@
 #
 # A step:
 #   command                 the command, run by sh from the top folder; {features} and {profile} are filled from this
-#                           file, {helper} is llamatron-helper as the stage's profile builds it, {tests} the choice of
-#                           tests the changed files need, {time_each_test} what records each test's time, and
+#                           file, {helper} is llamatron-helper as the stage's profile builds it, {tests} the tests
+#                           that tests_for_code names for the changed files and those that TESTS= asks for, or every
+#                           test for a file that no line covers, {time_each_test} what records each test's time, and
 #                           {nextest_config} the file written from tests_sharing_threads
 #   each                    one step for each item, named by its first word, which fills {each}; an item's paths are more
 #                           paths of only_when_changed
@@ -369,3 +370,140 @@ tests_run_by_hand:
     "menus::the_systems_cut_and_paste_act_on_the_filter_boxs_text": opens the real window and replaces the clipboard's text (test_window)
     "window::a_key_reaches_rust_and_its_answer_is_painted_inside_the_budget": opens the real window (measure_window)
     "window::one_key_on_the_stress_table_repaints_every_cell_inside_the_budget": opens the real window (measure_window)
+
+# Which tests a change needs before a commit; a merge runs every test.
+tests_for_code:
+  # The window, the session, the open set and what they show.
+  src/ux: &window
+    ["window::", "actions::", "description::", "keys::tests", "looks::", "subwindows::", a_button_pressed,
+     systems_chooser, regions_it_changed, input_cues, panic_inside, the_first_description, the_lights_give, "editing::",
+     "keyboard::", "launch::", "navigation::", dialog, "pattern_page::", program_start, "prompts::", "pages::",
+     "operations::", "drawn::", part_picture, "_grid::", route_flows, step_row, vertical_gauge, viewport, "text::",
+     "template::", "pairs::", registr, no_page_of, "global_file::", "saving::", in_every_step, through_an_address,
+     "reading::", "realtime::"]
+  src/ux/tauri: [a_button_pressed, systems_chooser, regions_it_changed, input_cues, panic_inside,
+                 the_first_description, the_lights_give, the_page_types]
+  src/session: *window
+  src/document: *window
+  src/drawing: *window
+  src/strings: *window
+
+  # The set's objects and their settings.
+  src/core/src/editing: ["tests::", copy_names, defaults_left_out, fluidsynth_limit, generator, instrument, refusals,
+                         "operations::", pattern_, scale_names, set_items, yaml_scalars, "playing::", "reading::",
+                         registr, "wizard::", "controls::", "presets::"]
+  src/model: ["tests::", copy_names, defaults_left_out, fluidsynth_limit, generator, instrument, refusals,
+              "operations::", pattern_, scale_names, set_items, yaml_scalars, "playing::", "reading::", registr,
+              "wizard::"]
+  src/model/src/addresses: *window
+  src/model/src/commands: *window
+  src/model/src/pages: *window
+
+  # The song wizard, the songs played, and the files read and written.
+  src/song_writing: ["wizard::", song_wizard, song_kinds, song_drums, song_measures, band_tab, "choices::", chord,
+                     "composition::", "contrast::", "doubles::", drum_, "fill_styles::", "grids::", "last_chorus::",
+                     "phrase_structures::", "pre_choruses::", "refrains::", "returns::", "riffs::", section_, "solos::",
+                     "subgenres::", "traits::", tune_patterns, tune_register, "tunes::", "twelve_bars::", "verses::",
+                     "who_plays::"]
+  src/engine: ["fades::", "generators::", "order::", "pattern_plays::", "playing::", "realtime::", "launches::",
+               "offline::", "wizard::", "window::", "looks::", held_keys, mark_sources, keyswitch, guitar, speech,
+               sound_levels, song_measures]
+  src/exporters: ["playing::", export, midi, wav_, "opening::", keyswitch, silent_tracks, saving, plugin]
+  src/importers: ["playing::", import, midi, registr, keyswitch, dialog]
+  src/playback: ["realtime::", "launches::", "offline::", "playing::", "wizard::", "window::", "looks::", held_keys,
+                 mark_sources, keyswitch, "presets::", sound_levels]
+  src/playback/src/plugins.rs: &plugins
+    [plugin, "shared_block::", "commands::tests", "found::", module_info, vst3, "engine::", a_backend_that_goes_away,
+     a_bundle_whose, a_new_delay, in_a_span, a_saved_state, a_span_with, channel_volume, the_test_effect,
+     the_test_synth, keyswitch, silenced]
+  src/playback/src/sound_spec.rs: ["synths::", "playing::", "realtime::", "offline::", "window::"]
+  src/plugin_host: *plugins
+
+  # What makes the sound.
+  src/backend: ["audio::", "daemon::", "engine::", instant_place, "instrument::", key_message, "mixers::", "sender::",
+                "realtime::", "launches::", "offline::", "playing::", "synths::", "window::"]
+  src/backend/src/audio: &sending ["audio::", "daemon::", "engine::", instant_place, key_message, "sender::",
+                                   "realtime::", "launches::", "offline::", held_keys, plugin, fluidsynth, silenced,
+                                   wav_, midi]
+  src/backend/src/daemon: *sending
+  src/backend/src/fluid: *sending
+  src/backend/src/plugin_process.rs: *plugins
+  src/backend/src/protocol: *sending
+  src/backend/src/sender: *sending
+  src/synthesis/src/drums: [drum, kit, registr, "controls::", "presets::", "random_keys::", loudness, "looks::"]
+  src/synthesis/src/dsp/testing: ["dsp::", "synth::", "effects::", "drums::", "engine::", "mixers::", loudness,
+                                  plugin_effects, wav_levels, words_lines, "drone::", guitar_presets, "multitap::",
+                                  "presets::", speech, sound_levels, song_measures]
+  src/synthesis/src/effects: ["effects::", effect, registr, "chorus::", "multitap::", "rotary::", "texture_space::",
+                              "chunk_lengths::", "controls::", "live_edits::", "matrix_offers::", "presets::",
+                              "sweeps::", loudness, "looks::", part_picture]
+  src/synthesis/src/pictures: [picture, drawn, "looks::", "window::"]
+  src/synthesis/src/synth: ["synth::", "synths::", registr, loudness, no_page_of, words_lines, "looks::", "window::"]
+  src/synthesis/src/synth/amp: ["amp::", "synth::sound::", a_gate_struck, registr, "controls::", "matrix_offers::",
+                                "presets::", "random_keys::", "smoothing::", loudness, "looks::"]
+  src/synthesis/src/synth/envelopes: [envelope, "synth::sound::", vactrol, acid_gate, a_gate_struck, registr, "amp::",
+                                      "controls::", "matrix_offers::", "presets::", "random_keys::", "smoothing::",
+                                      loudness, "looks::"]
+  src/synthesis/src/synth/filters: [filter, "synth::sound::", "growl::", registr, "controls::", "live_edits::",
+                                    "matrix_offers::", "presets::", "random_keys::", "smoothing::", "sweeps::",
+                                    loudness, "looks::"]
+  src/synthesis/src/synth/matrix: [matrix, "synth::sound::", route, registr, "mark_sources::", "controls::",
+                                   "live_edits::", "presets::", "smoothing::", "sweeps::", "looks::"]
+  src/synthesis/src/synth/modulators: ["modulators::", "synth::sound::", lfo, snail, registr, "controls::",
+                                       "live_edits::", "matrix_offers::", "presets::", "sweeps::", "looks::"]
+  src/synthesis/src/synth/oscillators: ["oscillators::", "synth::sound::", registr, "asheville::", "drone::",
+                                        "drone_motion::", glitch, grain, growl, guitar, kit, organ, "sid::", speech,
+                                        stringy, "chunk_lengths::", "controls::", "held_keys::", "live_edits::",
+                                        "mark_sources::", "matrix_offers::", "presets::", "random_keys::", "seeds::",
+                                        "smoothing::", "struck_notes::", "sweeps::", loudness, words_lines, "looks::"]
+  src/synthesis/src/synth/oscillators/drone: [drone, registr, "synth::sound::", "chunk_lengths::", "controls::",
+                                              "live_edits::", "matrix_offers::", "presets::", "random_keys::",
+                                              "seeds::", "smoothing::", "struck_notes::", "sweeps::", loudness,
+                                              "looks::"]
+  src/synthesis/tests: [no_page_of]
+
+  # The tests' own files, the sets they read, and the tools.
+  src/tests/playing: ["playing::"]
+  src/tests/reading: ["reading::"]
+  src/tests/registries: [registr]
+  src/tests/synths: ["synths::"]
+  src/tests/synths/controls.rs: ["controls::"]
+  src/tests/synths/drone.rs: ["drone::", "drone_edits::", "drone_motion::"]
+  src/tests/synths/drone_edits.rs: ["drone_edits::", "drone_motion::", "edited_effects::", "live_edits::", "multitap::"]
+  src/tests/synths/edited_effects.rs: ["edited_effects::", guitar, "multitap::"]
+  src/tests/synths/effect_slots.rs: ["effect_slots::", "edited_effects::"]
+  src/tests/synths/every_note.rs: ["every_note::"]
+  src/tests/synths/growl_oscillator.rs: ["growl_oscillator::"]
+  src/tests/synths/guitar.rs: ["guitar::"]
+  src/tests/synths/guitar_bass.rs: ["guitar_bass::"]
+  src/tests/synths/guitar_keyswitches.rs: ["guitar_keyswitches::"]
+  src/tests/synths/held_keys.rs: ["held_keys::"]
+  src/tests/synths/kits.rs: ["kits::"]
+  src/tests/synths/live_edits.rs: ["live_edits::", "edited_effects::", "multitap::"]
+  src/tests/synths/matrix_offers.rs: ["matrix_offers::"]
+  src/tests/synths/presets.rs: ["presets::"]
+  src/tests/synths/random_keys.rs: ["random_keys::"]
+  src/tests/synths/seeds.rs: ["seeds::"]
+  src/tests/synths/smoothing.rs: ["smoothing::"]
+  src/tests/synths/speaker_limits.rs: ["speaker_limits::"]
+  src/tests/synths/speech.rs: ["speech::"]
+  src/tests/synths/struck_notes.rs: ["struck_notes::"]
+  src/tests/synths/sweeps.rs: ["sweeps::"]
+  src/tests/synths/texture_space.rs: ["texture_space::"]
+  src/tests/wizard: ["wizard::"]
+  src/tests/data: ["playing::", "reading::", "window::", "actions::", "realtime::", "offline::", held_keys,
+                   "controls::", "drone::"]
+  src/tests/test_plugins: *plugins
+  examples: ["playing::", "reading::", "window::", "actions::", "comparing::"]
+  development: ["comparing::", "fresh::", "headroom::", "work_lanes::", "pictures::", "records::", "shell_command::",
+                "song_measures::", "sound_levels::", "test_plan::", "test_times::", its_tests, its_time, timed_outside,
+                folder_c, compare_records, show_song_changes, accepted_findings, changed_lines, "chains::", code_forms,
+                crate_lines, dead_code, error_types, import_groups, lint_limits, main_paths, named_values,
+                object_privacy, "preludes::", rename_only, repeated_code, retired_names, setting_keys, sound_outputs,
+                touched_functions, type_names, unused_items]
+  development/comparisons: [show_song_changes, compare_records, "comparing::", "song_measures::", "every_set::",
+                            "fixtures::"]
+  .claude/core/CODE.md: [crate_lines]
+  Makefile: ["test_plan::"]
+  Makefile.dev: ["test_plan::"]
+  build.sh: ["test_plan::"]

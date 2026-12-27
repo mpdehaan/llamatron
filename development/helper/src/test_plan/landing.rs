@@ -1,41 +1,32 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The landing of a branch onto main, the only way code reaches main, one at a time however many work lanes there are:
-//! the branch rebased onto main and checked as it then is, and main moved forward to it where no other landing moved
-//! main meanwhile. A landing has the lock, a folder that only one can make, from before its rebase until it ends.
+//! The landing of a branch onto main, the only way code reaches main: the branch rebased onto main and checked as it
+//! then is, and main moved forward to it where main did not move meanwhile. A landing has the lock, a folder that only
+//! one can make, from before its rebase until it ends.
 
+use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::process::{self, Child, Command, Stdio};
-use std::time::Duration;
-use std::{fs, thread};
 
 use super::plan::Plan;
 use crate::constants::shell_command::{SCRATCH, SHELL};
 use crate::constants::test_plan::{
     FILES_NOT_COMMITTED, LIST_PROCESSES, LIST_WORKTREES, LOCK, MOVE_FORWARD, OWNER, REBASE,
-    TAKING_OVER,
 };
 use crate::constants::worktrees::{BRANCHES, MAIN_BRANCH};
 use crate::program_output::{git, output_of};
 use crate::test_times::problem_at;
 use crate::text::{
     ERR_LAND_CONFLICT, ERR_LAND_LOCKED, ERR_LAND_MAIN_MOVED, ERR_LAND_NOT_COMMITTED,
-    ERR_LAND_NO_MAIN, ERR_LAND_ON_MAIN, MSG_LAND_LOCK_TAKEN_OVER, MSG_LAND_WAITING,
+    ERR_LAND_NO_MAIN, ERR_LAND_ON_MAIN, MSG_LAND_LOCK_TAKEN_OVER,
 };
 
 /// What removes a landing's own lock once the landing has ended, however it ended: a shell that waits for the end of
 /// its input, which the landing's process has open, and that goes on where a signal ends the landing.
 const REMOVE_AT_END: &str = r#"trap '' HUP INT TERM; cat > /dev/null
 if [ "$(cat "$1/owner")" = "$2" ]; then rm -f "$1/owner"; rmdir "$1"; fi"#;
-
-/// How long a landing waits for another to end, and how often it asks.
-#[derive(Clone, Copy)]
-pub(super) struct Patience {
-    pub(super) limit: Duration,
-    pub(super) step: Duration,
-}
 
 /// A branch landed on main: the folder main is checked out in, and what its check gave back. The lock is the landing's
 /// until this goes.
@@ -50,7 +41,6 @@ pub(super) struct Landed<T> {
 pub(super) fn land<T>(
     top: &Path,
     plan: &Plan,
-    patience: Patience,
     check: impl FnOnce() -> Result<T, String>,
 ) -> Result<Landed<T>, String> {
     let branch = git(top, &["rev-parse", "--abbrev-ref", "HEAD"])?;
@@ -63,7 +53,7 @@ pub(super) fn land<T>(
         return Err(ERR_LAND_NOT_COMMITTED.to_string());
     }
     let main_checkout = main_checkout(top)?;
-    let lock = LandingLock::take(&main_checkout.join(SCRATCH), &branch, patience)?;
+    let lock = LandingLock::take(&main_checkout.join(SCRATCH), &branch)?;
     let main_commit = || git(top, &["rev-parse", MAIN_BRANCH]);
     let main_before = main_commit()?;
     if let Err(problem) = git(top, &[REBASE, &main_before]) {
@@ -102,23 +92,13 @@ struct LandingLock {
 }
 
 impl LandingLock {
-    /// Take the lock, once the landing that has it ends, or at once where that one was killed; an error where it does
-    /// not end within the time the landing waits.
-    fn take(scratch: &Path, branch: &str, patience: Patience) -> Result<LandingLock, String> {
+    /// Take the lock; an error where a landing that still runs has it.
+    fn take(scratch: &Path, branch: &str) -> Result<LandingLock, String> {
         let lock = scratch.join(LOCK);
         let own_name = format!("{branch} {}", process::id());
         fs::create_dir_all(scratch).map_err(problem_at(scratch.display()))?;
-        let mut waited = Duration::ZERO;
-        while !has_taken(&lock, &own_name)? {
-            let other = fs::read_to_string(lock.join(OWNER)).unwrap_or_default();
-            let other = other.trim();
-            if waited >= patience.limit {
-                return Err(format!("{ERR_LAND_LOCKED}{other}"));
-            }
-            println!("{MSG_LAND_WAITING}{other}");
-            thread::sleep(patience.step);
-            waited += patience.step;
-        }
+        make_or_take_over(&lock)?;
+        fs::write(lock.join(OWNER), &own_name).map_err(problem_at(lock.display()))?;
         let mut remover = Command::new(SHELL);
         remover
             .args(["-c", REMOVE_AT_END, SHELL])
@@ -140,34 +120,27 @@ impl Drop for LandingLock {
     }
 }
 
-/// Whether the lock is now this landing's, made new or taken over, its name written in it.
-fn has_taken(lock: &Path, own_name: &str) -> Result<bool, String> {
-    let write_name = || fs::write(lock.join(OWNER), own_name).map_err(problem_at(lock.display()));
+/// Make the lock's folder, or leave it as it is where the landing that has it was killed; an error where that one still
+/// runs, or has not written its name yet.
+fn make_or_take_over(lock: &Path) -> Result<(), String> {
     match fs::create_dir(lock) {
-        Ok(()) => return write_name().map(|()| true),
         Err(problem) if problem.kind() == ErrorKind::AlreadyExists => {}
-        Err(problem) => return Err(problem_at(lock.display())(problem)),
+        made => return made.map_err(problem_at(lock.display())),
     }
-    let asking = lock.with_file_name(TAKING_OVER);
-    if fs::create_dir(&asking).is_err() {
-        return Ok(false);
+    let owner = fs::read_to_string(lock.join(OWNER)).unwrap_or_default();
+    let owner = owner.trim();
+    if !was_killed(owner) {
+        return Err(format!("{ERR_LAND_LOCKED}{owner}"));
     }
-    let killed = killed_owner(lock);
-    let written = killed.as_ref().map_or(Ok(()), |killed| {
-        println!("{MSG_LAND_LOCK_TAKEN_OVER}{killed}");
-        write_name()
-    });
-    fs::remove_dir(&asking).map_err(problem_at(asking.display()))?;
-    written.map(|()| killed.is_some())
+    println!("{MSG_LAND_LOCK_TAKEN_OVER}{owner}");
+    Ok(())
 }
 
-/// The name of the landing that has the lock, where its process no longer runs; none where it runs, or has not
-/// written its name yet.
-fn killed_owner(lock: &Path) -> Option<String> {
-    let owner = fs::read_to_string(lock.join(OWNER)).ok()?;
-    let process = owner.split_whitespace().last()?;
-    let is_running = output_of(Command::new(LIST_PROCESSES).args(["-p", process])).is_ok();
-    (!is_running).then(|| owner.trim().to_string())
+/// Whether the process that ends the name of a landing no longer runs.
+fn was_killed(owner: &str) -> bool {
+    owner.split_whitespace().last().is_some_and(|process| {
+        output_of(Command::new(LIST_PROCESSES).args(["-p", process])).is_err()
+    })
 }
 
 #[cfg(test)]
@@ -178,10 +151,6 @@ mod tests {
     use crate::shell_command::testing::{commit_once, run_git, test_repository};
     use crate::workspace::PROGRAM_SOURCE;
 
-    const AT_ONCE: Patience = Patience {
-        limit: Duration::ZERO,
-        step: Duration::ZERO,
-    };
     /// The branch the tests land, and the file it adds.
     const BRANCH: &str = "a-lane";
     const ADDED: &str = "src/added.txt";
@@ -211,7 +180,7 @@ mod tests {
 
     /// The error of a landing whose check does what is given.
     fn refused(worktree: &Path, check: impl FnOnce() -> Result<(), String>) -> String {
-        let landed = land(worktree, &plan(), AT_ONCE, check);
+        let landed = land(worktree, &plan(), check);
         landed.err().unwrap_or_default()
     }
 
@@ -225,7 +194,7 @@ mod tests {
             assert!(main.join(SCRATCH).join(LOCK).join(OWNER).exists());
             Ok(())
         };
-        let landed = land(&worktree, &plan(), AT_ONCE, check).expect("the branch lands");
+        let landed = land(&worktree, &plan(), check).expect("the branch lands");
         assert_eq!(commit_of(&main), commit_of(&worktree));
         drop(landed);
         assert!(!main.join(SCRATCH).join(LOCK).exists());
@@ -269,14 +238,9 @@ mod tests {
     }
 
     #[test]
-    fn a_landing_waits_while_another_runs_then_gives_up_naming_it_and_leaves_its_lock() {
-        let scratch = locked_by("landing-lock-waits", process::id());
-        let (limit, step) = (20, 10);
-        let patience = Patience {
-            limit: Duration::from_millis(limit),
-            step: Duration::from_millis(step),
-        };
-        let refused = LandingLock::take(&scratch, BRANCH, patience).err();
+    fn a_landing_is_refused_while_another_runs_naming_it_and_leaves_its_lock() {
+        let scratch = locked_by("landing-lock-refused", process::id());
+        let refused = LandingLock::take(&scratch, BRANCH).err();
         let named = format!("{ERR_LAND_LOCKED}lane2 {}", process::id());
         assert_eq!(refused, Some(named));
         assert!(scratch.join(LOCK).join(OWNER).exists());
@@ -292,7 +256,7 @@ mod tests {
             .expect("it starts");
         ended.wait().expect("the program ends");
         let scratch = locked_by("landing-lock-killed", ended.id());
-        let lock = LandingLock::take(&scratch, BRANCH, AT_ONCE).expect("it is taken over");
+        let lock = LandingLock::take(&scratch, BRANCH).expect("it is taken over");
         let owner = fs::read_to_string(scratch.join(LOCK).join(OWNER)).expect("it is named");
         assert_eq!(owner, format!("{BRANCH} {}", process::id()));
         drop(lock);
@@ -303,6 +267,6 @@ mod tests {
     fn a_lock_not_named_yet_is_not_taken_over() {
         let scratch = test_folder("landing-lock-unnamed");
         fs::create_dir_all(scratch.join(LOCK)).expect("the lock is made");
-        assert!(LandingLock::take(&scratch, BRANCH, AT_ONCE).is_err());
+        assert!(LandingLock::take(&scratch, BRANCH).is_err());
     }
 }

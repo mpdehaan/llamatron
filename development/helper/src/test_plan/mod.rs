@@ -3,37 +3,37 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The subcommands that run development/test_plan.yml: a stage of it (the check, a landing, the push) or one of its
 //! steps by hand; what a stage would run; whether a check passed on the files as they are now, which the commit script
-//! asks; and the check of the tests the file names.
+//! asks; and the check of the tests and the code the file names.
 
 mod landing;
+mod needed_tests;
 mod plan;
 mod selection;
 mod step_runs;
 mod test_names;
-mod test_scope;
 
 use std::path::Path;
 use std::process::{self, Command, ExitCode};
-use std::time::{Duration, SystemTime};
+use std::time::SystemTime;
 use std::{env, fs, io};
 
 use llamatron_math::Rational;
 use llamatron_model::file::data::loading::load;
 
-use self::landing::Patience;
+use self::needed_tests::{asked_words, has_asked_for_every};
 use self::plan::{Plan, PlanStep, Stage};
 use self::selection::{choose, helper_of, write_nextest_config, StepChoice};
 use self::step_runs::StepRuns;
 use crate::constants::shell_command::{GIT, HOME, SCRATCH};
 use crate::constants::subcommands::{CHECK_TEST_NAMES, RUN};
-use crate::constants::test_plan::{BY_HAND, DIFF, LAND, LINE_COUNTS, MAKE};
+use crate::constants::test_plan::{ASKED_TESTS, BY_HAND, DIFF, LAND, LINE_COUNTS, MAKE};
 use crate::constants::worktrees::{ADD, MAIN_BRANCH};
 use crate::program_output::{git, output_of};
 use crate::shell_command::repository;
 use crate::test_times::{exit_code, problem_at};
 use crate::text::{
     ERR_CHECKED_FILE_CHANGED, ERR_NO_SUCH_STAGE, ERR_PROGRAM_FAILED, MSG_LEFT_OUT,
-    MSG_PLAN_DIFFERS, MSG_RUNS,
+    MSG_PLAN_DIFFERS, MSG_RUNS, MSG_WORD_UNKNOWN,
 };
 use crate::MISUSED;
 
@@ -45,11 +45,6 @@ const WITHOUT_LANDING: &str = "--without-landing";
 const NEXTEST_CONFIG: &str = "scratch/nextest.toml";
 const PASSED: &str = "scratch/check_passed_stamp";
 const RUN_FOLDER: &str = "check_steps.";
-/// A landing waits two hours for another to end, and asks every half minute.
-const LANDINGS_PATIENCE: Patience = Patience {
-    limit: Duration::from_secs(7200),
-    step: Duration::from_secs(30),
-};
 /// Where programs are looked for.
 const PATH: &str = "PATH";
 
@@ -74,7 +69,7 @@ pub(crate) fn explain(arguments: &[String]) -> ExitCode {
         return ExitCode::from(MISUSED);
     };
     with_plan(|top, plan| {
-        let stage = stage_here(plan, name, top)?;
+        let stage = stage_here(plan, name, top, &asked_words())?;
         for StepChoice { step, command } in choose(plan, stage, plan.steps_of(&stage.name), top)? {
             let (does, what) = match command {
                 Ok(command) => (MSG_RUNS, command),
@@ -92,16 +87,22 @@ pub(crate) fn passed(_: &[String]) -> ExitCode {
     with_plan(|top, plan| has_passed(plan, top).map(ended))
 }
 
-/// Check the tests the plan names against the list cargo-nextest gives, as JSON, on the standard input.
+/// Check the tests the plan names, and the words of tests a person asks for, against the list cargo-nextest gives, as
+/// JSON, on the standard input, and the files and folders the plan names tests for against those there are.
 pub(crate) fn check_test_names(_: &[String]) -> ExitCode {
-    with_plan(|_, plan| {
+    with_plan(|top, plan| {
         let list = io::read_to_string(io::stdin()).map_err(problem_at(CHECK_TEST_NAMES))?;
         let list = load(&list).map_err(|problem| problem.0)?;
-        let problems = test_names::problems(plan, &list);
+        let problems = test_names::problems(plan, top, &list);
         for problem in &problems {
             println!("{PLAN_FILE}: {problem}");
         }
-        Ok(ended(problems.is_empty()))
+        let words = asked_words();
+        let unknown = test_names::unknown_words(&words, &list);
+        for word in &unknown {
+            println!("{ASKED_TESTS}: {MSG_WORD_UNKNOWN}{word}");
+        }
+        Ok(ended(problems.is_empty() && unknown.is_empty()))
     })
 }
 
@@ -126,14 +127,25 @@ fn no_such_stage(plan: &Plan) -> String {
     format!("{ERR_NO_SUCH_STAGE}{}", names.join(", "))
 }
 
-/// The stage of a name, or the one main runs in its place where main is checked out.
-fn stage_here<'plan>(plan: &'plan Plan, name: &str, top: &Path) -> Result<&'plan Stage, String> {
-    let named = |name: &str| plan.stage(name).ok_or_else(|| no_such_stage(plan));
-    let stage = named(name)?;
+/// The stage of a name, or the one main runs in its place where main is checked out or the words of the tests a person
+/// asks for ask for every test.
+fn stage_here<'plan>(
+    plan: &'plan Plan,
+    name: &str,
+    top: &Path,
+    asked: &[String],
+) -> Result<&'plan Stage, String> {
+    let stage = stage_named(plan, name)?;
     match &stage.on_main {
-        Some(on_main) if is_on_main(top)? => named(on_main),
+        Some(on_main) if has_asked_for_every(asked) || is_on_main(top)? => {
+            stage_named(plan, on_main)
+        }
         _ => Ok(stage),
     }
+}
+
+fn stage_named<'plan>(plan: &'plan Plan, name: &str) -> Result<&'plan Stage, String> {
+    plan.stage(name).ok_or_else(|| no_such_stage(plan))
 }
 
 fn is_on_main(top: &Path) -> Result<bool, String> {
@@ -143,7 +155,7 @@ fn is_on_main(top: &Path) -> Result<bool, String> {
 /// Run the steps of a stage where they are; for a landing's stage, those that come before main moves.
 fn run_stage(top: &Path, plan: &Plan, name: &str) -> Result<ExitCode, String> {
     say_plan_difference(top)?;
-    let stage = stage_here(plan, name, top)?;
+    let stage = stage_here(plan, name, top, &asked_words())?;
     let files_before = files_stamp(plan, top)?;
     let runs_here = |step: &&PlanStep| stage.name != LAND || !step.runs_in_main_checkout;
     let steps = plan.steps_of(&stage.name).into_iter().filter(runs_here);
@@ -162,7 +174,7 @@ fn run_stage(top: &Path, plan: &Plan, name: &str) -> Result<ExitCode, String> {
 /// Run a step by hand, after those it waits for.
 fn run_by_hand(top: &Path, plan: &Plan, steps: Vec<&PlanStep>) -> Result<ExitCode, String> {
     say_plan_difference(top)?;
-    let stage = stage_here(plan, BY_HAND, top)?;
+    let stage = stage_named(plan, BY_HAND)?;
     let commands = commands(plan, stage, steps, top)?;
     steps_in(top, stage).run(&commands).map(ended)
 }
@@ -179,13 +191,13 @@ fn land(top: &Path, plan: &Plan) -> Result<ExitCode, String> {
         build.args(["-f", "Makefile.dev", "check-helper"]);
         run_shown(build.current_dir(top))?;
         let plan = Plan::from_repository(top)?;
-        let helper = helper_of(stage_here(&plan, LAND, top)?);
+        let helper = helper_of(stage_named(&plan, LAND)?);
         run_shown(Command::new(top.join(helper)).args([RUN, LAND, WITHOUT_LANDING]))?;
         Ok(plan)
     };
-    let landed = landing::land(top, plan, LANDINGS_PATIENCE, check)?;
+    let landed = landing::land(top, plan, check)?;
     let (plan, main) = (&landed.checked, &landed.main_checkout);
-    let stage = stage_here(plan, LAND, main)?;
+    let stage = stage_named(plan, LAND)?;
     let mut steps = plan.steps_of(LAND);
     steps.retain(|step| step.runs_in_main_checkout);
     let commands = commands(plan, stage, steps, main)?;
@@ -313,6 +325,10 @@ tests_sharing_threads:
   tests: {llamatron-tests: ["notes::every"]}
 tests_run_by_hand:
   llamatron-tests: {"window::real": it opens the window}
+tests_for_code:
+  src: [notes]
+  src/high: ["tour::", walk]
+  src/high/text.md: []
 "#;
 
     pub(super) fn plan() -> Plan {
@@ -334,6 +350,7 @@ tests_run_by_hand:
 mod tests {
     use super::testing::plan;
     use super::*;
+    use crate::constants::test_plan::EVERY_ASKED;
     use crate::constants::worktrees::BRANCHES;
     use crate::shell_command::testing::{commit_once, run_git, test_repository};
     use crate::workspace::PROGRAM_SOURCE;
@@ -378,15 +395,21 @@ mod tests {
     }
 
     #[test]
-    fn main_runs_the_stage_that_takes_the_place_of_a_branchs_check() {
+    fn main_and_a_check_asked_for_every_test_run_the_stage_that_takes_the_place_of_a_branchs_check()
+    {
         let top = test_repository("test-plan-on-main");
         commit_once(&top);
         let plan = plan();
-        let name = |stage: &str| stage_here(&plan, stage, &top).map(|stage| stage.name.as_str());
-        assert_eq!(name(BRANCH_CHECK), Ok(LAND));
+        let name = |stage: &str, asked: &str| {
+            let asked: Vec<String> = asked.split(' ').map(str::to_string).collect();
+            let stage = stage_here(&plan, stage, &top, &asked)?;
+            Ok::<_, String>(stage.name.as_str())
+        };
+        assert_eq!(name(BRANCH_CHECK, "gauge undo"), Ok(LAND));
         switch_to(&top, "a-lane");
-        assert_eq!(name(BRANCH_CHECK), Ok(BRANCH_CHECK));
-        let unknown = name("no-stage").err().unwrap_or_default();
+        assert_eq!(name(BRANCH_CHECK, "gauge undo"), Ok(BRANCH_CHECK));
+        assert_eq!(name(BRANCH_CHECK, EVERY_ASKED), Ok(LAND));
+        let unknown = name("no-stage", EVERY_ASKED).err().unwrap_or_default();
         assert!(
             unknown.ends_with("branch-check, land, release-check, build-page, one-tour, by-itself"),
             "{unknown}"

@@ -6,7 +6,9 @@ How llamatron is checked: what to run, and how each check works. The
 ## Running the Checks
 
 ```
-make -f Makefile.dev check                                 # before a commit: the functional tests of what changed since the branch left main
+make -f Makefile.dev check                                 # before a commit: the functional tests that what changed since the branch left main needs
+make -f Makefile.dev check TESTS='gauge undo'              # the same, and each test whose name contains gauge or undo
+make -f Makefile.dev check TESTS=all                       # every test and comparison that a landing runs, without landing
 make -f Makefile.dev land                                  # the only way onto main, one landing at a time: the rebase, the integration tests, the fast-forward and the release build
 make -f Makefile.dev test                                  # the Rust's own tests
 make -f Makefile.dev compare STEP=render                   # one comparison step
@@ -28,8 +30,10 @@ A run saves each step's output, exit code and seconds in a folder of its own,
 `scratch/check_steps.*`. It fails where a step fails, where a step is over its
 `clock_seconds_limit` both by the clock and in processor seconds, where the
 tests step compiles a crate that the build should have compiled, where the file
-names a test that is not there, and where a test marked `#[ignore]` is missing
-from the file's `tests_run_by_hand`. A step over its limit by the clock alone
+names a test that is not there, where a line of its `tests_for_code` names a file
+or folder that is not there or a word that no test's name contains, where
+`TESTS=` gives such a word, and where a test marked `#[ignore]` is missing from
+the file's `tests_run_by_hand`. A step over its limit by the clock alone
 waited for other programs: the run says that it was not judged and goes on. Where
 the file differs from `main`'s, a run says so on its first line, and a landing
 prints the difference before it starts.
@@ -60,13 +64,19 @@ clock and of the processor, and how many tests ran side by side.
 number the last one: the least, middle and greatest seconds of each test over
 one second of the processor, and the sum of each run of the check.
 
-On a branch other
-than `main` the check runs the functional tests: the tests of every crate changed
-since the branch left `main` and of every crate that depends on one, chosen by
-nextest's `rdeps()` from the workspace's own dependencies. The tests crate runs
-by its folders: `src/tests/folder_crates.txt`
-names the crates each folder uses, and a folder runs where one of them, or a
-crate it depends on, changed. The walk of every oscillator, filter and effect
+On a branch other than `main` the check runs the functional tests: those that the
+files changed since the branch left `main` need. The plan's `tests_for_code`
+says which they are. Each line names a file or folder and parts of the names of
+its tests: `src/tests/wizard: ["wizard::"]` runs each test whose name contains
+`wizard::` where a file in that folder changed. A file takes the nearest line
+above it, the one with the longest path, and no other. A file that no line
+covers, such as `src/Cargo.lock` or a file of `src/math`, runs every functional
+test. `TESTS='gauge undo'` adds the tests whose names contain one of those words
+and never leaves one out, and `TESTS=all` runs what a landing runs. A new file
+or folder whose tests differ from those of the folder it is in gets a line, and
+a renamed test its new word.
+
+The walk of every oscillator, filter and effect
 at its settings' extremes, held to a speaker's limits, runs only in the
 integration tests, since it plays hours of sound. So does the walk of every
 engine's every note, each engine at its defaults playing each note of its
@@ -79,11 +89,10 @@ walks its main paths and leaves the page walk and the tours to the integration
 tests. A change to the application also checks the page's TypeScript as the Rust is checked: its types
 with TypeScript, its lint with ESLint and typescript-eslint
 (`src/ux/tauri/web/eslint.config.js`), and its layout with Prettier.
-`make -f Makefile.dev land` lands one branch at a time: a second landing waits
-for the first to end, for two hours at most, and takes its place at once
-where the first was killed. It rebases the branch onto `main`, then runs
-the integration tests on the result: every test, the page
-walk, every tour and main path, and every comparison. It then moves `main`
+`make -f Makefile.dev land` lands one branch at a time: it is refused while
+another landing runs, and goes on where that one was killed. It rebases the
+branch onto `main`, then runs the integration tests on the result: every test,
+the page walk, every tour and main path, and every comparison. It then moves `main`
 forward to the branch and builds the release. If `main` moved while the tests
 ran, it stops without landing and says so, and the landing is run again. On
 `main` itself the check runs the integration tests too. One test is run only
@@ -97,12 +106,13 @@ passed. It fails where a file it reads changed while it ran.
 `make -f Makefile.dev push` runs every check, whatever changed, before any
 push, with the architecture diagram.
 
-Claude's work on code runs in work lanes, each a git worktree in
-`scratch/worktrees/`, and at most three are open at once, so that their
-builds and tests do not slow each other down. `llamatron-helper open-lane LANE`
-opens one, making its worktree at `scratch/worktrees/LANE` where it has none,
-and `llamatron-helper close-lane LANE` closes it. The open lanes are
-recorded in the main checkout's `scratch/open_lanes/`. The hook that reads
+Claude's work on code runs in a work lane, a git worktree in
+`scratch/worktrees/`, and one lane is open at a time.
+`llamatron-helper open-lane LANE` opens it, making its worktree at
+`scratch/worktrees/LANE` where it has none, and is refused while another lane
+is open. `llamatron-helper close-lane LANE` closes it and leaves its worktree
+and its branch as they are. The open lane's name is in the main checkout's
+`scratch/open_lane`. The hook that reads
 each of Claude's shell commands before it runs
 (`llamatron-helper check-shell-command`) refuses a build, a test, a check, a
 comparison or a landing started from the worktree of a lane that is not open,

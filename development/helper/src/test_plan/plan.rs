@@ -32,6 +32,15 @@ pub(super) struct Plan {
     pub(super) places: i64,
     /// The tests that no stage runs, each its package and its name.
     pub(super) run_by_hand: Vec<(String, String)>,
+    /// Which tests a change of the code needs, a line a file or folder.
+    pub(super) tests_for_code: Vec<CodeTests>,
+}
+
+/// The tests that a change of a file, or of what a folder contains, needs: by its path from the top folder, those whose
+/// names contain one of the words.
+pub(super) struct CodeTests {
+    pub(super) path: String,
+    pub(super) words: Vec<String>,
 }
 
 pub(super) struct Stage {
@@ -116,6 +125,12 @@ impl Plan {
             sharing_threads: sharing.package_tests(keys::TESTS)?,
             places: sharing.whole(keys::PLACES)?.unwrap_or(1),
             run_by_hand: file.package_tests(keys::RUN_BY_HAND)?,
+            tests_for_code: file.read_each(keys::TESTS_FOR_CODE, |path, words| {
+                Ok(CodeTests {
+                    path: path.to_string(),
+                    words: texts(path, words)?,
+                })
+            })?,
         };
         plan.refuse_unknown_names()?;
         Ok(plan)

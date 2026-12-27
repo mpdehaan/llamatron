@@ -19,7 +19,6 @@ use llamatron_strings::text::fill;
 use crate::circuit_board::generate_boot_art;
 use crate::comparing::compare;
 use crate::constants::{commands, subcommands};
-use crate::open_lanes::{close_lane, open_lane};
 use crate::pictures::{show_picture_times, show_pictures};
 use crate::records::{compare_records, record_window};
 use crate::song_measures::{
@@ -52,6 +51,7 @@ use crate::text::{
     MSG_SHOW_STEP_ARGUMENTS, MSG_SHOW_TIMES, MSG_SHOW_TIMES_ARGUMENTS, MSG_STYLES_ARGUMENTS,
     MSG_STYLE_ARGUMENT, MSG_TIME_TEST, MSG_TIME_TEST_ARGUMENTS,
 };
+use crate::work_lanes::{close_lane, open_lane};
 use crate::{headroom, shell_command, show_step, stale_build, MISUSED};
 
 /// A code reader's run: the arguments given, and the report it adds a line to for each finding.
