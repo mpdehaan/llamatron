@@ -10,8 +10,12 @@
 //! The loss law: C. Valette, "The mechanics of vibrating strings" (1995), in the form and with the constants of A.
 //! Pate, J.-L. Le Carrou and B. Fabre, "Predicting the decay time of solid body electric guitar tones", J. Acoust.
 //! Soc. Am. 135(5), 2014, eqs. (9) to (12): air friction, visco- and thermo-elastic loss, and a constant dislocation
-//! loss (Q = 5500, fitted on a plain G string). The wound string's term, the end's loss at a fret and the body's
-//! coupling loss are starting values tuned by ear (4152).
+//! loss (Q = 5500, fitted on a plain G string). The wound string's term is a starting value tuned by ear (4152).
+//!
+//! The loss at a string's end, at a fret and in the body, takes the same each second from every partial, since an end
+//! that gives a little takes its share each time a wave reaches it, whatever the partial (Fletcher and Rossing, as
+//! above; J. Woodhouse, "On the synthesis of guitar plucks", Acta Acustica united with Acustica 90, 2004). How large it
+//! is, at a fret and in each body, is still a starting value.
 //!
 //! A bass's wound strings (the notes' FRETLESS_BASS.md, section 1): the mass of a round-wound string from its outer
 //! diameter at 6,550 kg/m^3, measured on a bass's highest string by C. Issanchou, V. Acary, F. Pérignon, C. Touzé and
@@ -54,7 +58,7 @@ const DISLOCATION_Q: f64 = 5500.0;
 const ROUND_WOUND_LOSS: f64 = 4.0e-4;
 const FLAT_WOUND_LOSS: f64 = 2.5e-3;
 const FLAT_ELASTIC_FACTOR: f64 = 4.0;
-/// The loss at the end a fret makes, which an open string's nut does not have.
+/// The loss at the end a fret makes, which an open string's nut does not have, as an inverse Q of the first partial.
 const FRETTED_END_LOSS: f64 = 3.0e-4;
 /// Newtons in a pound of force, and meters in an inch.
 const POUND_FORCE: f64 = 4.448;
@@ -67,7 +71,7 @@ const GAUGED: usize = STANDARD_STRINGS.len();
 const DIAMETER_POWER: i32 = 4;
 const SECOND_MOMENT_DIVISOR: f64 = 64.0;
 const AREA_DIVISOR: f64 = 4.0;
-/// The share of a body's loss, as an inverse Q, a solid, a semi-hollow and a hollow body take.
+/// The loss in a solid, a semi-hollow and a hollow body, as an inverse Q of the first partial.
 const SOLID_LOSS: f64 = 1.0e-4;
 const SEMI_HOLLOW_LOSS: f64 = 4.0e-4;
 const HOLLOW_LOSS: f64 = 1.0e-3;
@@ -119,7 +123,7 @@ impl ClosedSet for GuitarBody {
 }
 
 impl GuitarBody {
-    /// The share of a partial's energy the body takes each cycle, as an inverse Q.
+    /// The loss in the body, as an inverse Q of the first partial.
     fn loss(self) -> f64 {
         match self {
             GuitarBody::Solid => SOLID_LOSS,
@@ -302,8 +306,9 @@ impl StringPhysics {
     }
 
     /// The decay rate of a partial at a frequency, in nepers a second (its amplitude falls as `e^(-rate t)`): `pi f /
-    /// Q` by Valette's law, the fret's end loss added on a fretted string.
-    pub(crate) fn natural_decay(&self, frequency: f64, is_fretted: bool) -> f64 {
+    /// Q` by Valette's law, and the loss in the body and, on a fretted string, at the fret, the same for every partial
+    /// of a string whose first partial is at `first`.
+    pub(crate) fn natural_decay(&self, frequency: f64, first: f64, is_fretted: bool) -> f64 {
         let wave_speed_squared = self.tension / self.mass;
         let resistance = 2.0 * PI * AIR_VISCOSITY
             + 2.0
@@ -321,8 +326,61 @@ impl StringPhysics {
             * frequency
             / (self.tension * wave_speed_squared);
         let end = if is_fretted { FRETTED_END_LOSS } else { 0.0 };
-        let inverse_q =
-            friction + elastic + 1.0 / DISLOCATION_Q + self.wound_loss + end + self.body_loss;
-        PI * frequency * inverse_q
+        PI * frequency * (friction + elastic + 1.0 / DISLOCATION_Q + self.wound_loss)
+            + PI * first * (end + self.body_loss)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const G_STRING: usize = 3;
+    /// The open G string's first partial and a high partial, in hertz.
+    const FIRST: f64 = 196.0;
+    const HIGH: f64 = 5_000.0;
+    /// How near a decay is to the one written, in nepers a second.
+    const NEAR: f64 = 0.001;
+
+    /// The G string of the regular set: the body it is on, and whether it is stopped at a fret.
+    #[derive(Clone, Copy, Debug)]
+    struct StoppedString {
+        body: GuitarBody,
+        is_fretted: bool,
+    }
+
+    const OPEN: StoppedString = StoppedString { body: GuitarBody::Solid, is_fretted: false };
+    const FRETTED: StoppedString = StoppedString { is_fretted: true, ..OPEN };
+    const ON_HOLLOW: StoppedString = StoppedString { body: GuitarBody::Hollow, ..OPEN };
+
+    /// How fast the first partial falls, open and fretted, and how much more than an open string's on a solid body
+    /// every partial falls, at a fret and on a hollow body, in nepers a second.
+    const FIRST_PARTIAL_DECAYS: [(StoppedString, f64); 2] = [(OPEN, 0.3597), (FRETTED, 0.5445)];
+    const TAKEN: [(StoppedString, f64); 2] = [(FRETTED, 0.1847), (ON_HOLLOW, 0.5542)];
+
+    impl StoppedString {
+        /// The decay of its partial at a frequency, in nepers a second.
+        fn decay(self, frequency: f64) -> f64 {
+            let strings = strung(StringSet::Regular, self.body, OpenTuning::Standard);
+            strings[G_STRING].natural_decay(frequency, FIRST, self.is_fretted)
+        }
+    }
+
+    #[test]
+    fn a_strings_first_partial_falls_faster_at_a_fret_than_open() {
+        for (string, decay) in FIRST_PARTIAL_DECAYS {
+            let read = string.decay(FIRST);
+            assert!((read - decay).abs() < NEAR, "{string:?}: {read} nepers a second");
+        }
+    }
+
+    #[test]
+    fn a_fret_and_a_body_take_the_same_each_second_from_every_partial() {
+        for (string, taken) in TAKEN {
+            for frequency in [FIRST, HIGH] {
+                let read = string.decay(frequency) - OPEN.decay(frequency);
+                assert!((read - taken).abs() < NEAR, "{string:?}, {frequency} Hz: {read} more");
+            }
+        }
     }
 }

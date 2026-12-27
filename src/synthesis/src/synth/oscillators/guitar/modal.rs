@@ -326,7 +326,7 @@ impl ModalString {
             }
             let number = (n + 1) as f64;
             let frequency = number * first * ((1.0 + b * number * number) / (1.0 + b)).sqrt();
-            let decay = self.physics.natural_decay(frequency, is_fretted)
+            let decay = self.physics.natural_decay(frequency, first, is_fretted)
                 + self.contact_decay(n)
                 + fingertip;
             let heard = self.pickups.weight(wavenumber(self.length, n));

@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Guitar's strings, each sounding one note at a time, as a person plays them: two notes only one string reaches,
-//! struck together, sound one of them; a note that ends falls silent soon after; and a note on a string that still
-//! sounds cuts the note before off.
+//! struck together, sound one of them; a note that ends falls silent soon after; a note on a string that still sounds
+//! cuts the note before off; and a fretted string stays as bright as an open one while it rings.
 
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_synthesis::constants::spec::{self, OSCILLATORS};
@@ -12,9 +12,10 @@ use llamatron_synthesis::synth::oscillators::frequency_of;
 use llamatron_synthesis::synth::oscillators::guitar::constants::NAME;
 
 use crate::synths::guitar_lines::{
-    between, decibels, line_note, placed_line, played_line, SIXTEENTH,
+    between, decibels, line_note, placed_line, played_line, played_line_with, LineTouch,
+    LINE_TEMPO, SIXTEENTH,
 };
-use crate::synths::testing::{energy_of, energy_of_bin, instrument, sound, text};
+use crate::synths::testing::{energy_of, energy_of_bin, instrument, power_at, sound, text};
 
 /// F1, F#1 and G#1, the low E string's first, second and fourth frets, which no other string reaches.
 const LOW_F: f64 = 41.0;
@@ -43,6 +44,37 @@ const FALLEN_DECIBELS: f64 = 30.0;
 /// How long after a note on its string starts the note before is read, in seconds, and how far it must have fallen.
 const CUT_AFTER: f64 = 0.1;
 const CUT_DECIBELS: f64 = 20.0;
+/// How hard a note whose partials are read is picked, from 0 to 1, how long it lasts, in sixteenths, and when each
+/// partial is read, in seconds, over windows of PARTIAL_WINDOW: one second apart.
+const BRIGHT_TOUCH: LineTouch = LineTouch { velocity: 0.8, tempo: LINE_TEMPO };
+const BRIGHT_ENDS: i128 = 12;
+const PARTIAL_FROM: f64 = 0.1;
+const PARTIAL_TO: f64 = 1.1;
+const PARTIAL_WINDOW: f64 = 0.1;
+/// How far apart the frequencies are that a partial is looked for at, in hertz.
+const LOOKED_APART: f64 = 1.0;
+/// A2, the G string at its second fret, with its frequency, in hertz, and E3, the open high E string.
+const FRETTED_A: f64 = 57.0;
+const FRETTED_A_HERTZ: f64 = 220.0;
+const OPEN_E: f64 = 64.0;
+/// A frequency in the band that makes a string sound bright, in hertz.
+const BRIGHT_HERTZ: f64 = 3300.0;
+
+/// A partial of a note as it rings: the note's pitch, the frequency the partial is nearest to, in hertz, and how far it
+/// falls in a second at the least and at the most, in decibels.
+struct RingingPartial {
+    pitch: f64,
+    near: f64,
+    least_fall: f64,
+    most_fall: f64,
+}
+
+/// The bright partial of a fretted and of an open string, and the first partial of the fretted one.
+const RINGING_PARTIALS: [RingingPartial; 3] = [
+    RingingPartial { pitch: FRETTED_A, near: BRIGHT_HERTZ, least_fall: 22.0, most_fall: 32.0 },
+    RingingPartial { pitch: OPEN_E, near: BRIGHT_HERTZ, least_fall: 22.0, most_fall: 30.0 },
+    RingingPartial { pitch: FRETTED_A, near: FRETTED_A_HERTZ, least_fall: 4.5, most_fall: 5.7 },
+];
 
 /// A Guitar at its defaults.
 fn electric() -> Instrument {
@@ -54,6 +86,18 @@ fn energy_at(playing: &[f32], (from, to): (f64, f64), pitch: f64) -> f64 {
     let wide: Vec<f64> =
         between(playing, from, to).iter().map(|sample| f64::from(*sample)).collect();
     energy_of_bin(&wide, frequency_of(pitch))
+}
+
+/// The power of the partial nearest a frequency, of a note whose partials are some hertz apart, in the window from a
+/// time, in seconds: the strongest frequency within half that distance, since a string's stiffness and its swing move
+/// its partials.
+fn partial_power(playing: &[f32], near: f64, partials_apart: f64, from: f64) -> f64 {
+    let window = between(playing, from, from + PARTIAL_WINDOW);
+    let looked_at = (partials_apart / LOOKED_APART) as usize;
+    let lowest = near - partials_apart / 2.0;
+    (0..=looked_at)
+        .map(|step| power_at(window, lowest + step as f64 * LOOKED_APART))
+        .fold(0.0, f64::max)
 }
 
 #[test]
@@ -99,4 +143,19 @@ fn a_note_on_a_string_that_still_sounds_cuts_the_note_before_off() {
     let after = energy_at(&playing, (cut_from, cut_from + CUT_WINDOW), LOW_F);
     let cut = decibels(before, after);
     assert!(cut >= CUT_DECIBELS, "the note before falls only {cut} dB");
+}
+
+#[test]
+fn a_fretted_string_rings_as_bright_as_an_open_one() {
+    let guitar = electric();
+    for RingingPartial { pitch, near, least_fall, most_fall } in RINGING_PARTIALS {
+        let line = [line_note(pitch, 0, BRIGHT_ENDS)];
+        let playing = played_line_with(&guitar, &line, PLAYED_SECONDS, BRIGHT_TOUCH);
+        let power = |from: f64| partial_power(&playing, near, frequency_of(pitch), from);
+        let fall = decibels(power(PARTIAL_FROM), power(PARTIAL_TO));
+        assert!(
+            (least_fall..=most_fall).contains(&fall),
+            "pitch {pitch}: its partial near {near} Hz falls {fall} dB in a second"
+        );
+    }
 }
