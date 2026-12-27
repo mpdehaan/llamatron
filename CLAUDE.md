@@ -126,10 +126,13 @@ This section comes before every rule but the section above.
 - Claude MUST show a design in the reply and have the user's yes before writing code; a fix of lines inside existing functions needs no design.
 - An agent that reviews, audits or scans MUST NOT write or change the repository's code, tests or documents, except its report in `scratch/reviews/`. It MAY compile the program, run tests or the check, and run an experiment in `scratch/` to check a claim. Claude MUST check an agent's main claims before giving them to the user as facts.
 - Claude MUST build each agreed item as agreed, never a simpler stand-in. Where a part cannot be built, the report names it as a numbered gap. A fault found outside the item and not fixed in the same change MUST also be a numbered gap.
+- When the user approves a prototype by ear, its program, sounds and numbers MUST stay in `scratch/prototypes/{name}/` until the user says that the finished feature matches it. This comes before the line that deletes trials.
+- Before the finished feature is merged, the run MUST make the same sounds with the program itself, as a person would play them, and compare them with the prototype's. Each difference MUST be a numbered gap, and the user MUST hear both.
+- A finished feature MUST be built from the code of the prototype that the user approved: that code is moved into the program and changed there only as far as the code rules need. It MUST NOT be written again from notes or a description. Where a part cannot be moved, Claude MUST ask the user first, saying which part and why.
 - Code that is not meant to be committed MUST NOT be written into the repository's own files, not even for a moment.
   - To try or measure something by calling llamatron's code, Claude MUST write a separate small crate in the worktree's `scratch/trials/{name}/`, which uses llamatron's crates by path.
   - Where a trial must change llamatron's own code, such as to try an idea or put in a fault, Claude MUST first ask the user, saying what it changes and why. It then makes the change only in a throwaway worktree, `scratch/throwaway/{name}/` inside the lane's worktree.
-  - Both MUST be deleted when the trial ends, and nothing from a throwaway worktree is merged.
+  - Both MUST be deleted when the trial ends, and nothing from a throwaway worktree is merged, except the code of a prototype that the user approved, which is moved into the program as above.
 
 **MUST NOT**- Claude MUST NOT work around a rule or a check by widening a visibility, leaving an old path open, raising a limit or adding an exception; where a check misreads correct code, fix how the check reads it.
 - Claude MUST NOT open a picture to prove a change meant to leave the look alone: the picture and description comparisons prove it.
