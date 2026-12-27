@@ -3,14 +3,13 @@
 # Copyright (C) 2026  Michael DeHaan
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-# What it does: builds what a person downloads to install llamatron on an Apple Silicon Mac, into output/download/,
-# which git ignores, and checks it, opening no window:
+# What it does: builds what a person downloads to install llamatron on an Apple Silicon Mac, the disk image
+# output/download/llamatron.dmg, which git ignores, and checks it, opening no window
 #
-# - llamatron.dmg, the disk image whose window shows the app, an arrow to the Applications folder it is dragged to, and
-#   below them the demos and the credits. The app contains FluidSynth and its SoundFont
-#   (development/scripts/make_app_parts.sh), so that it plays General MIDI sounds with nothing else installed. It has an
-#   ad hoc signature, which names nobody, so that macOS asks a person to allow it once in Privacy & Security.
-# - the archives of the source of the FluidSynth library inside the app, for the release.
+# The disk image's window shows the app, an arrow to the Applications folder it is dragged to, and below them the demos
+# and the credits. The app contains FluidSynth and its SoundFont (development/scripts/make_app_parts.sh), so that it
+# plays General MIDI sounds with nothing else installed. It has an ad hoc signature, which names nobody, so that macOS
+# asks a person to allow it once in Privacy & Security.
 #
 # The disk image is made by the script that Tauri's command-line tool writes for its own disk images, since Tauri has no
 # setting for more files in one. The app built is also at scratch/llamatron.app, as make build-app's is.
@@ -71,5 +70,4 @@ bash "$MAKE_DISK_IMAGE" --skip-jenkins --volname llamatron --volicon src/ux/taur
     --add-file .DS_Store "$WINDOW/arrangement.ds_store" 0 0 \
     "$DOWNLOAD/llamatron.dmg" "$DISK"
 rm -rf "$DISK"
-cp scratch/app_parts/sources/* "$DOWNLOAD/"
 sh development/scripts/check_download.sh

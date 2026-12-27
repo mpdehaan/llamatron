@@ -12,6 +12,7 @@
 # - every path a document names in backticks exists, so that a rename carries its documents with it; every chapter in
 #   docs/ is linked from a row of the guide's tables; and every user script says what it does and has its section in
 #   docs/USER_SCRIPTS.md.
+# - docs/CREDITS.md names the version of FluidSynth that the llamatron app contains, and links that version's source.
 # - CLAUDE.md stays under 4,000 words.
 # - the commands that build, test and lint are in development/test_plan.yml: no script of development/scripts/ and no
 #   target of Makefile.dev has one, but the release's build, the build for Intel of the program that runs plugins, which
@@ -123,6 +124,16 @@ for script in user_scripts/*.sh; do
         grep -qF "### \`make $target\`" docs/USER_SCRIPTS.md || echo "docs/USER_SCRIPTS.md: no section for make $target" >> "$problems"
     fi
 done
+
+# The credits name the version of FluidSynth that the app contains, and link its source.
+app_parts='development/scripts/make_app_parts.sh'
+fluidsynth_version=$(sed -n "s/^FLUIDSYNTH_VERSION='\(.*\)'\$/\1/p" "$app_parts")
+fluidsynth_source="https://github.com/FluidSynth/fluidsynth/tree/v$fluidsynth_version"
+if [ -z "$fluidsynth_version" ]; then
+    echo "$app_parts: sets no FLUIDSYNTH_VERSION, so docs/CREDITS.md cannot be checked against it" >> "$problems"
+elif ! grep -qF "version $fluidsynth_version ([source code]($fluidsynth_source))" docs/CREDITS.md; then
+    echo "docs/CREDITS.md: must name FluidSynth's version $fluidsynth_version, which $app_parts builds, and link $fluidsynth_source" >> "$problems"
+fi
 
 if [ -s "$problems" ]; then
     cat "$problems"

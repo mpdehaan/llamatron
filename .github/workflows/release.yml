@@ -2,10 +2,10 @@
 # Copyright (C) 2026  Michael DeHaan
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-# What it does: builds llamatron for Apple Silicon Macs and makes a GitHub release of it, with the disk image to install
-# it from, which also has the demos, and the source of the FluidSynth library inside the app. It starts when a tag of
-# llamatron's version is pushed, such as v1.1.24, or from its button on GitHub's Actions page, which makes the tag
-# itself.
+# What it does: builds llamatron for Apple Silicon Macs and makes a draft of a GitHub release of it, with the disk image
+# to install it from, which also has the demos. The draft is not public until it is published by hand on GitHub, after
+# its download has been tried. The workflow starts when a tag of llamatron's version is pushed, such as v1.1.24, or
+# from its button on GitHub's Actions page, where no tag exists yet: GitHub makes it when the draft is published.
 #
 # development/scripts/build_download.sh does all the building and checking, here as on a person's own Mac. The build has
 # no permission to write to the repository; only the second job, which runs nothing it downloaded, can make the release.
@@ -62,7 +62,7 @@ jobs:
         with:
           name: download
           path: download
-      - name: Make the release
+      - name: Make the draft of the release
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.build.outputs.version }}
@@ -71,8 +71,7 @@ jobs:
             opened, macOS refuses it: allow it in System Settings, under Privacy & Security, with Open Anyway.
 
             The demos are in the disk image's `examples` folder, to drag to a folder of your own, and `CREDITS.md`
-            lists the work of others that llamatron contains. The other files here are the source of the FluidSynth
-            library inside the app.
+            lists the work of others that llamatron contains.
         run: |
-          gh release create "v$VERSION" download/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "llamatron $VERSION" --notes "$NOTES"
+          gh release create "v$VERSION" download/llamatron.dmg --draft --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "llamatron $VERSION" --notes "$NOTES"

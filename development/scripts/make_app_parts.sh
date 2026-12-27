@@ -9,14 +9,14 @@
 #
 # Each part comes from its own project at one fixed version, and a download whose SHA-256 checksum is not the one
 # written here is refused. FluidSynth is built with nothing that llamatron does not call (its sound card and MIDI
-# drivers, its file formats, its shell), so that the library needs only the libraries every Mac has. The archives of its
-# source stay in scratch/app_parts/sources/, since a release of llamatron offers them beside the app, as FluidSynth's
-# license asks. Where the library is newer than this script, everything is made already, and nothing is done.
+# drivers, its file formats, its shell), so that the library needs only the libraries every Mac has. Where the library
+# is newer than this script, everything is made already, and nothing is done.
 
 set -eu
 # Run from the top folder, the one above this script's folder's, wherever it is started from.
 cd "$(dirname "$0")/../.."
 
+# docs/CREDITS.md names this version and links its source, which development/scripts/check_repository.sh checks.
 FLUIDSYNTH_VERSION='2.6.4'
 FLUIDSYNTH_URL="https://github.com/FluidSynth/fluidsynth/archive/refs/tags/v$FLUIDSYNTH_VERSION.tar.gz"
 FLUIDSYNTH_SHA256='ee31ce876b17ab2d0e65f8f53269e99994e9b0621bf870dfdd1d2da750a10f9f'
@@ -61,9 +61,9 @@ unpack() {
 }
 
 rm -rf "$PARTS"
-mkdir -p "$PARTS/sources"
-fluidsynth_source="$PARTS/sources/fluidsynth-$FLUIDSYNTH_VERSION.tar.gz"
-gcem_source="$PARTS/sources/gcem-$GCEM_COMMIT.zip"
+mkdir -p "$PARTS"
+fluidsynth_source="$PARTS/fluidsynth.tar.gz"
+gcem_source="$PARTS/gcem.zip"
 download "$FLUIDSYNTH_URL" "$FLUIDSYNTH_SHA256" "$fluidsynth_source"
 download "$GCEM_URL" "$GCEM_SHA256" "$gcem_source"
 download "$GENERALUSER_URL/GeneralUser-GS.sf2" "$SOUNDFONT_SHA256" "$PARTS/GeneralUser-GS.sf2"

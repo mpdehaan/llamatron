@@ -49,9 +49,9 @@ make build-app                 # development/scripts/build_window.sh --app: the 
                                #   llamatron-plugin-host, and on a Mac with Apple Silicon its build for Intel, beside the program in its Contents/MacOS folder,
                                #   copied to scratch/llamatron.app (never committed), apart from make build's program
 make -f Makefile.dev download  # development/scripts/build_download.sh: the Mac app to download, for Apple Silicon, into output/download/
-                               #   (never committed): llamatron.dmg (the app, the Applications link, examples and CREDITS.md) and the archives of
-                               #   FluidSynth's source; opens no window: the arrangement of the disk image's window is saved in src/ux/tauri/disk_image/;
-                               #   needs cmake; GitHub's Release workflow (.github/workflows/release.yml) runs the same script
+                               #   (never committed): llamatron.dmg (the app, the Applications link, examples and CREDITS.md); opens no window:
+                               #   the arrangement of the disk image's window is saved in src/ux/tauri/disk_image/; needs cmake; GitHub's Release
+                               #   workflow (.github/workflows/release.yml) runs the same script and makes a draft of a release, published by hand
 development/scripts/make_app_parts.sh    # the app's FluidSynth library, built from its source, and its SoundFont, each a download at a fixed version and
                                #   checksum, into scratch/app_parts/; does nothing where they are made and the script has not changed
 development/scripts/check_download.sh    # the disk image checked with no window and no sound: its contents, window's arrangement, licenses, version, signature and libraries, and
@@ -109,7 +109,8 @@ development/scripts/commit.sh FILE... <<'MESSAGE'        # the way to commit all
 development/scripts/check_repository.sh                   # the commit check's first step: every file's license header, the scripts' first
                                                  #   line and names, no dot folder but .claude/ and .github/, no program crate naming a tool's,
                                                  #   no command that builds, tests or lints outside development/test_plan.yml,
-                                                 #   every path the documents name, every chapter in the guide, every user script described
+                                                 #   every path the documents name, every chapter in the guide, every user script described,
+                                                 #   the credits naming and linking the version of FluidSynth that the app contains
 development/scripts/asked_yes.sh                          # read with a dot by the scripts that install something: asks a yes or no question, or takes the yes from their --yes
 development/scripts/check_apple_tools.sh [--yes]      # whether a Mac's Apple command line tools have the frameworks llamatron links, offering to start Apple's installer where they are missing; setup.sh and build.sh run it first
 development/scripts/install_check_tools.sh [--yes]    # offers to install the tools the check and the landing run, each on a yes: cargo-deny, cargo-machete and cargo-nextest with cargo, clippy, rustfmt and rust-analyzer with rustup; --yes installs them unasked

@@ -86,7 +86,7 @@ llamatron plays General MIDI sounds through the following, which are sometimes i
 
 | Work | Author | License | What llamatron uses |
 | --- | --- | --- | --- |
-| [FluidSynth](https://github.com/FluidSynth/fluidsynth) | Peter Hanappe and others | LGPL-2.1-or-later | The sampler that plays General MIDI sounds, in playback and in the WAV export: its library, loaded while the program runs (`src/backend/src/fluid/mod.rs`) |
+| [FluidSynth](https://github.com/FluidSynth/fluidsynth) | Peter Hanappe and others | LGPL-2.1-or-later | Plays the General MIDI sounds. The llamatron app includes version 2.6.4 ([source code](https://github.com/FluidSynth/fluidsynth/tree/v2.6.4)). |
 | [GCE-Math](https://github.com/kthohr/gcem) | Keith O'Hara | Apache-2.0 | The mathematics FluidSynth's tables are calculated with, compiled into the packaged app's FluidSynth |
 | [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS) | S. Christian Collins | the GeneralUser GS license, version 2.0 | The SoundFont that FluidSynth plays, inside the packaged app or downloaded by `make install-fluidsynth` (`user_scripts/install_fluidsynth.sh`) |
 
