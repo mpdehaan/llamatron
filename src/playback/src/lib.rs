@@ -7,6 +7,8 @@
 pub mod chords_under;
 pub mod clock;
 pub mod constants;
+#[cfg(test)]
+mod deleted_scenes_tests;
 pub mod engine_setup;
 pub mod error;
 pub mod launches;

@@ -311,17 +311,34 @@ impl Transport {
     }
 
     /// Hear an edit to the document made while its song plays, and plan ahead; what the status line says of an edit that
-    /// cannot be heard, if anything. Another song made current stops what plays.
+    /// cannot be heard, if anything. Another song made current stops what plays, and a scene deleted what it plays.
     pub fn tick(&mut self, document: &Document) -> Option<String> {
         let mut said = None;
         if self.is_playing() && self.following.is_some() {
             if self.stop_another_song(document) {
                 return None;
             }
+            self.stop_deleted_scenes(document);
             said = self.hear_edit(document);
         }
         self.plan_ahead();
         said
+    }
+
+    /// Stop what the scenes deleted since the score was made play, before the edit has settled and also where the song
+    /// cannot be rendered as it is now.
+    fn stop_deleted_scenes(&mut self, document: &Document) {
+        let Some(following) = &self.following else { return };
+        let (old_scenes, new_scenes) = (&following.scenes, scene_ids(document.song()));
+        let is_deleted = |old: &usize| scene_after_edit(*old, old_scenes, &new_scenes).is_none();
+        let deleted: Vec<usize> = (0..old_scenes.len()).filter(is_deleted).collect();
+        if deleted.is_empty() {
+            return;
+        }
+        if let Some((player, mut sender)) = self.player_and_sender() {
+            let now = sender.own.now();
+            player.stop_scenes(&mut sender, now, &deleted);
+        }
     }
 
     /// Hear an edit made while the song plays: an edit of sounds alone at once, its sounds sent without the song

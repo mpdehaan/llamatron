@@ -365,6 +365,18 @@ impl Player {
         }
     }
 
+    /// Stop now what some scenes play and forget what is still to come of them, leaving every other scene's clips alone.
+    pub(crate) fn stop_scenes(&mut self, sender: &mut dyn Sender, now: f64, scenes: &[usize]) {
+        let mut out = TurnOutput { sender, now };
+        for place in 0..self.plays.len() {
+            let play = &self.plays[place];
+            if play.end > now && scenes.contains(&play.scene) {
+                self.cut(&mut out, PlayEnd { place, at: now }, None);
+            }
+        }
+        self.moments.retain(|moment| !scenes.contains(&moment.scene));
+    }
+
     /// Stop every clip and forget every moment to come.
     pub fn stop_all(&mut self, sender: &mut dyn Sender) {
         sender.stop_all();
@@ -448,8 +460,8 @@ impl Player {
         }
     }
 
-    /// Take a score rendered afresh after an edit, and change what plays to it from the moment the song's Live response
-    /// says, keeping its place in the music.
+    /// Take a score rendered afresh after an edit, stop at once what a scene that has gone plays, and change what else
+    /// plays to the score from the moment the song's Live response says, at the same place in the music.
     pub fn update_score(
         &mut self,
         sender: &mut dyn Sender,
@@ -458,6 +470,9 @@ impl Player {
     ) {
         let PlayableSongUpdate { score, responsiveness, scene_map, track_map } = update;
         let bar = self.next_bar(now);
+        let is_gone = |scene: &usize| scene_map(*scene).is_none();
+        let gone: Vec<usize> = (0..self.score.scene_count()).filter(is_gone).collect();
+        self.stop_scenes(sender, now, &gone);
         let old = std::mem::replace(&mut self.score, score);
         let hearing = EditHandover { old: &old, responsiveness, now, bar };
         let mut out = TurnOutput { sender, now };

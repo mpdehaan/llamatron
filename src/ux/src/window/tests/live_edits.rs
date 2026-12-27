@@ -2,7 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! An edit made while the song plays, as a person hears it: an edit of an instrument's sound at once, at the window's
-//! next tick, the song not rendered again; an edit of the music once the set has stayed unchanged for the settle.
+//! next tick, the song not rendered again; a playing scene taken out of the song at the next tick too; any other edit
+//! of the music once the set has stayed unchanged for the settle.
 
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -29,12 +30,12 @@ use llamatron_strings::messages::MSG_LIVE_EDIT_NOT_HEARD;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 
-use crate::testing::constants::TEST_TRACK;
+use crate::testing::constants::{COPY_KEY, TEST_SCENE, TEST_TRACK, UNDO_KEY};
 use crate::testing::{key_stroke, test_window, window_of, UiDescriptionReader};
 use crate::window::input::{UiClickCount, UiUserInput};
 use crate::window::keyboard_keys_tests::{on_filter_gauge, step_up};
 use crate::window::tests::on_a_clock::{
-    edit, play_on, playing_on_clock, start_on_clock, FIRST, FIRST_SCENE, SECOND,
+    edit, play_on, playing_on_clock, start_on_clock, CLOCK_STEP, FIRST, FIRST_SCENE, SECOND,
 };
 use crate::window::tests::{choose, settle, without_its_scales};
 use crate::window::UiWindow;
@@ -67,8 +68,9 @@ const FADE_BARS: i64 = 8;
 const SILENCE: i64 = 0;
 /// The tempo an edit sets, in quarter notes a minute, slower than the tests' song's.
 const SLOWER: i64 = 100;
-/// The name of the scene an edit adds.
+/// The name of the scene an edit adds, and the key that pastes a scene copied.
 const NEW_SCENE: &str = "new scene";
+const PASTE_KEY: Key = Key::Character('v');
 /// The two controllers a value is told in, its coarse and its fine part.
 const PARTS: usize = 2;
 
@@ -179,6 +181,34 @@ fn a_launch_right_after_an_edit_knows_the_scene_that_plays() {
     let answer = session.playback.play_clip(&session.document, launched, track);
     answer.expect("the clip is launched");
     assert_eq!(window.session.playback.transport().playing_scenes(), [SECOND]);
+}
+
+/// A scene pasted and played with Space stops at the window's next tick once Ctrl+Z takes it out of the song again,
+/// nothing of it still to come.
+#[test]
+fn a_playing_scene_taken_out_of_the_song_by_undo_stops_at_the_next_tick() {
+    let mut window = test_window();
+    let clock = TestClock::default();
+    window.session.playback.use_test_clock(&clock);
+    let mut reader = UiDescriptionReader::of(window);
+    let header = reader.scene_header(TEST_SCENE).expect("Arrange shows the scene");
+    assert!(reader.click_place(&header, UiClickCount::Single));
+    for key in [COPY_KEY, PASTE_KEY, Key::Enter, Key::Space] {
+        reader.press(key);
+    }
+    clock.advance(CLOCK_STEP);
+    reader.tick();
+    let sounds_to_come = |reader: &UiDescriptionReader| {
+        let sent = reader.window().session.playback.transport().sent_events();
+        sent.iter().any(|event| event.seconds > clock.seconds())
+    };
+    let playing = reader.window().session.playback.transport().playing_scenes();
+    assert_eq!(playing, [SECOND], "the scene pasted after the first plays");
+    assert!(sounds_to_come(&reader), "with notes to come");
+    reader.press(UNDO_KEY);
+    reader.tick();
+    assert!(!sounds_to_come(&reader), "nothing of it is to come");
+    assert!(!reader.window().is_playing(), "it has stopped");
 }
 
 /// The window's ticks after the set has stayed unchanged for the settle.

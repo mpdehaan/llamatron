@@ -407,7 +407,7 @@ tests_for_code:
   src/exporters: ["playing::", export, midi, wav_, "opening::", keyswitch, silent_tracks, saving, plugin]
   src/importers: ["playing::", import, midi, registr, keyswitch, dialog]
   src/playback: ["realtime::", "launches::", "offline::", "playing::", "wizard::", "window::", "looks::", held_keys,
-                 mark_sources, keyswitch, "presets::"]
+                 mark_sources, keyswitch, "presets::", "deleted_scenes_tests::"]
   src/playback/src/plugins.rs: &plugins
     [plugin, "shared_block::", "commands::tests", "found::", module_info, vst3, "engine::", a_backend_that_goes_away,
      a_bundle_whose, a_new_delay, in_a_span, a_saved_state, a_span_with, channel_volume, the_test_effect,

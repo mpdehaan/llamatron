@@ -21,7 +21,7 @@ pub(super) const FIRST: usize = 0;
 pub(super) const SECOND: usize = 1;
 pub(super) const FIRST_SCENE: SceneRef = SceneRef { index: FIRST };
 /// How far the clock moves between two ticks.
-const CLOCK_STEP: Duration = Duration::from_millis(100);
+pub(super) const CLOCK_STEP: Duration = Duration::from_millis(100);
 
 /// The tests' set changed as given, its song played on a clock moved on by hand.
 pub(super) fn playing_on_clock(change: impl FnOnce(&mut UiWindow)) -> (UiWindow, TestClock) {
