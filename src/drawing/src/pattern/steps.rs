@@ -19,7 +19,7 @@ use crate::map::Map;
 use crate::pattern::header::{places_line, steps_shown_text};
 use crate::pattern::PatternDrawing;
 use crate::pattern_grid::{LabelKind, PatternGridWidths, RowLines, RuledLineKind, StepSpan};
-use crate::step_grid::{StepGrid, StepGridPart, GAUGE_RULE_LINES};
+use crate::step_grid::{StepGrid, StepGridPart};
 use crate::text::{cell_width, Text};
 use crate::vertical_gauge::{GaugeFill, VerticalGauge};
 use crate::LABEL_GAP;
@@ -68,15 +68,13 @@ fn tension_text(held: Option<&Data>) -> String {
 }
 
 impl StepsGrid<'_> {
-    /// A row's lines of labels: the Degree gauge's names from the top, then the line of the rule under the gauge, over
-    /// the Degree row's label; else its one label.
+    /// A row's lines of labels: the Degree gauge's names from the top, over the Degree row's label; else its one label.
     pub fn labels(&self, row: &RowName) -> Vec<String> {
         let label = self.rows.label(row);
         if *row != RowName::Row(PatternRowWords::DEGREE) || !self.rows.has_gauge() {
             return vec![label];
         }
         let mut lines: Vec<String> = self.rows.degree_names().into_iter().rev().collect();
-        lines.extend(vec![String::new(); GAUGE_RULE_LINES]);
         lines.push(label);
         lines
     }
@@ -119,7 +117,7 @@ impl StepsGrid<'_> {
             return vec![String::new()];
         };
         if *name == PatternRowWords::DEGREE && self.rows.has_gauge() {
-            let mut lines = vec![String::new(); self.rows.gauge_rows() + GAUGE_RULE_LINES];
+            let mut lines = vec![String::new(); self.rows.gauge_rows()];
             lines.push(self.cell_text(name, step));
             return lines;
         }
@@ -316,7 +314,7 @@ impl PatternDrawing<'_> {
             groups.last_mut().unwrap_or(&mut above).extend(closing);
             None
         } else {
-            Some(grid.with_parts(closing).drawing(&[], &mut Map::default()))
+            Some(grid.with_parts(closing).closing_drawing())
         };
         let above = grid.with_parts(above).drawing(&header, &mut Map::default());
         let shown = rows.shown_sections();

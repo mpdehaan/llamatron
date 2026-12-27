@@ -13,7 +13,9 @@ use llamatron_ux::description::arrange::UiArrangeDescription;
 use llamatron_ux::window::keyboard_keys::KeyMessage;
 use serde::Deserialize;
 
-use crate::constants::{ARRANGE_KEY, ENTER, ESCAPE, JUMP, LEFT, RIGHT, SINGLE_CLICK};
+use crate::constants::{
+    ARRANGE_KEY, ENTER, ESCAPE, JUMP, LARGER_TYPE, LEFT, RIGHT, SINGLE_CLICK, SMALLER_TYPE,
+};
 use crate::details::UiFieldBoxes;
 use crate::tour::{UiTour, STEPS_TAB};
 use crate::wizard_steps::LEAST_SIZE;
@@ -42,13 +44,14 @@ const COMPARE_FIELD: &str = "Compare with";
 const STEPPED_VALUES: usize = 4;
 /// The heading of the line of the steps' numbers.
 pub(crate) const STEP_HEADING: &str = "Step ";
-/// How many lines the first row is under the steps' numbers, and what is between a row's name and what is after it.
-const LINES_TO_FIRST_ROW: usize = 2;
+/// What is between a row's name and what is after it.
 const NAME_GAP: &str = "  ";
 /// A kit's pattern of the tests' set, the tab that draws its voices, and the first of the lanes under them.
 const KIT_PATTERN: &str = "busy beat";
 const KIT_TAB: &str = "Kit";
 const FIRST_LANE: &str = "Velocity";
+/// How many times the type is made larger at the least size for a kit's voices to need scrolling.
+const STEPS_TO_SCROLL_A_KIT: usize = 3;
 /// The word after the number of bars on the whole pattern drawn small over the Roll.
 const OVERVIEW_BARS: &str = " bars ";
 /// The tab of a pattern's page that draws the piano roll.
@@ -119,13 +122,13 @@ impl UiPatternOnPage {
         names.filter(|name| name.starts_with(char::is_alphabetic)).filter(ends_in_octave).collect()
     }
 
-    /// The names of the rows on screen that a bar scrolls, from the top: the Roll's notes, or a kit's voices, which start
-    /// under the rule under the steps' numbers.
+    /// The names of the rows on screen that a bar scrolls, from the top, under the steps' numbers: the Roll's notes, or a
+    /// kit's voices, which end over its lanes.
     fn rows(&self) -> Vec<&str> {
         let numbers = self.lines.iter().position(|line| line.trim().starts_with(STEP_HEADING));
-        let under = numbers.map_or(self.lines.len(), |line| line + LINES_TO_FIRST_ROW);
+        let under = numbers.map_or(self.lines.len(), |line| line + 1);
         let names = self.lines.iter().skip(under).map(|line| row_name(line));
-        names.take_while(|name| !name.is_empty()).collect()
+        names.take_while(|name| !name.is_empty() && *name != FIRST_LANE).collect()
     }
 
     /// The name of the row the cursor is on; none where that row is off screen.
@@ -226,8 +229,9 @@ fn a_patterns_page_is_used_as_a_person_uses_it(tour: &mut UiTour, size: &str) {
     a_kits_voices_scroll_as_the_rolls_rows_do(tour, size);
 }
 
-/// A kit's bar is beside its voices at either size, as long as all of them where the window has room for them; where it
-/// has not, the wheel and the bar scroll them. PgDn goes to the first lane, and PgUp back to the highest voice.
+/// A kit's bar is beside its voices at either size, as long as all of them, for which the window has the room; in a
+/// larger type at the least size it has not, and the wheel and the bar scroll them. PgDn goes to the first lane, and
+/// PgUp back to the highest voice.
 fn a_kits_voices_scroll_as_the_rolls_rows_do(tour: &mut UiTour, size: &str) {
     tour.click_row(KIT_PATTERN);
     tour.click(KIT_TAB);
@@ -235,13 +239,14 @@ fn a_kits_voices_scroll_as_the_rolls_rows_do(tour: &mut UiTour, size: &str) {
     let is_beside = opened.bar.as_ref().is_some_and(|bar| bar.is_beside_rows);
     tour.expect(is_beside, format!("the Kit's bar is not beside its voices: {:?}", opened.bar));
     tour.picture_named(&format!("kit with its bar{size}"));
+    let (from, to) = opened.block();
+    let is_whole = from.abs() < ALMOST_A_ROW && (TRACK_END - to).abs() < ALMOST_A_ROW;
+    tour.expect(is_whole, format!("the block of all voices is {from} to {to}"));
     if size == LEAST_SIZE {
-        the_wheel_scrolls_the_rows(tour, &format!("kit scrolled by the wheel{size}"));
-        the_bar_scrolls_the_rows(tour, &format!("kit scrolled by its bar{size}"));
-    } else {
-        let (from, to) = opened.block();
-        let is_whole = from.abs() < ALMOST_A_ROW && (TRACK_END - to).abs() < ALMOST_A_ROW;
-        tour.expect(is_whole, format!("the block of all voices is {from} to {to}"));
+        tour.press(&[LARGER_TYPE; STEPS_TO_SCROLL_A_KIT]);
+        the_wheel_scrolls_the_rows(tour, "kit scrolled by the wheel larger type");
+        the_bar_scrolls_the_rows(tour, "kit scrolled by its bar larger type");
+        tour.press(&[SMALLER_TYPE; STEPS_TO_SCROLL_A_KIT]);
     }
     let lanes = pressed(tour, PAGE_DOWN).cursor_row();
     tour.expect(lanes.as_deref() == Some(FIRST_LANE), format!("PgDn goes to {lanes:?}"));

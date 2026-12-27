@@ -579,6 +579,7 @@ pub const MSG_DIRECTION_SHORT_LABEL: &str = "Direction";
 pub const MSG_ENTRY_SHORT_LABEL: &str = "Entry";
 pub const MSG_ROLL_ROW_LABEL: &str = "{note:<4} {degree}";
 pub const MSG_STEP_HEADING: &str = " Step";
+pub const MSG_BAR_HEADING: &str = " Bar";
 pub const MSG_CC_ROW_LABEL: &str = "{label} ({number})";
 /// Each tab of the pattern editor's Munge dialog, by its title.
 pub struct MungeTabLabel;

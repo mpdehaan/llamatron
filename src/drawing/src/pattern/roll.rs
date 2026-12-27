@@ -24,16 +24,16 @@ use crate::pattern::overview::{Overview, OVERVIEW_LINES};
 use crate::pattern::scroll::{scroll_top_pitch, visible_pitches, PitchSpan, RollTop};
 use crate::pattern::PatternDrawing;
 use crate::pattern_grid::{
-    CellEdge, CellKind, LabelKind, PatternGridWidths, RollCell, RollRow, RuledLineKind,
-    StepColumns, StepSpan, CELL_DOTS,
+    CellEdge, CellKind, LabelKind, PatternGridWidths, RollCell, RollRow, StepColumns, StepSpan,
+    CELL_DOTS,
 };
 use crate::roll_grid::{RollGrid, RollPart, RollSpot};
 use crate::text::Text;
 use crate::{fit, Styles, SPACE};
 
 /// The lines of the piano roll's body besides its pitch rows and its overview: the line of the steps on screen, the
-/// rules, the bars and chords and the step numbers around them, and the line describing the cursor's step.
-const LINES_AROUND_ROWS: usize = 7;
+/// frame's top, the bars and chords, the step numbers, and the line describing the cursor's step under a blank one.
+const LINES_AROUND_ROWS: usize = 6;
 /// The line the overview starts on, under the line of the steps on screen.
 const OVERVIEW_TOP: usize = 1;
 /// The lines between a grid and the line under it that describes the cursor's step.
@@ -178,7 +178,7 @@ impl<'a> PatternDrawing<'a> {
     }
 
     /// The cells of the piano roll a window draws in the room it has, the roll drawn once: the cell at a line and a dot
-    /// across of its drawing; none where no cell is drawn there, such as a label or a rule.
+    /// across of its drawing; none where no cell is drawn there, such as on a label.
     pub fn roll_spots(&self, body: Size) -> impl Fn(usize, u32) -> Option<RollSpot> {
         let drawn = self.roll_drawn(&self.roll(), body);
         move |line, x| drawn.grid.cell_at(line.checked_sub(drawn.height_above())?, x)
@@ -269,14 +269,9 @@ impl<'a> PatternDrawing<'a> {
         let overview =
             has_overview(roll, height).then(|| Overview::new(roll, &beats, first..last, columns));
         let window = VisibleSteps { first, last, beats: beats.clone(), cursor_pitch: pitch };
-        let mut parts = vec![
-            RollPart::Rule(RuledLineKind::Top),
-            RollPart::Chords(ChordRow::new(roll, span)),
-            RollPart::StepNumbers,
-            RollPart::Rule(RuledLineKind::Heading),
-        ];
+        let mut parts =
+            vec![RollPart::Top, RollPart::Chords(ChordRow::new(roll, span)), RollPart::StepNumbers];
         parts.extend(pitches.iter().map(|each| self.pitch_row(roll, *each, &window)));
-        parts.push(RollPart::Rule(RuledLineKind::Bottom));
         let keyswitched = (first..last).filter(|step| roll.switches_keys(*step)).collect();
         let row_count = rows.len();
         let grid =

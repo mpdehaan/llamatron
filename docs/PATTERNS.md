@@ -157,13 +157,13 @@ as `Step 1: G1 in G Major, gate 1/8`, and the chord that sounds there, such as
 
 When you open a melody or a bass line from its clip, the Roll shows the chords
 that play with it. In each bar, the rows of the chord's notes are shaded, in
-every octave, so you can see which notes belong to the chord. The line over the
-steps gives each bar its number, the chord's name and, where there is room, its
-notes, such as `2  Eb  Eb G Bb`. Where the chord changes inside a bar, the
-shading and the name change on that step. Where nothing sounds as a bar starts
-and its first chord comes in a little later, as in an off-beat rhythm, the name
-is at the start of the bar, and the shading changes where the chord is played.
-A chord's note that is not in the scale has a row of its own.
+every octave, so you can see which notes belong to the chord. The line Bar, over
+the line Step, gives each bar its number, the chord's name and, where there is
+room, its notes, such as `2  Eb  Eb G Bb`. Where the chord changes inside a bar,
+the shading and the name change on that step. Where nothing sounds as a bar
+starts and its first chord comes in a little later, as in an off-beat rhythm,
+the name is at the start of the bar, and the shading changes where the chord is
+played. A chord's note that is not in the scale has a row of its own.
 
 Chords from chooses the track whose chords are shown, by its name and the clip's
 scene, such as `chords (chorus)`. It starts on the first track of the scene that
@@ -172,7 +172,7 @@ plays chords, whether they are written in its pattern or made by its
 `(none)` first. The choice changes only what you see, not what plays, and is
 not saved in the set.
 
-Chords from starts on `(none)`, and the line over the steps has bar numbers
+Chords from starts on `(none)`, and the line Bar over the steps has bar numbers
 alone, where:
 
 - no clip plays the pattern;

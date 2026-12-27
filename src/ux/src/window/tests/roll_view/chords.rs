@@ -7,12 +7,14 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::testing::sets::read_set;
 use llamatron_document::Document;
+use llamatron_drawing::drawn::DOTS_ACROSS;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::generators::chords::MSG_CHORDS_FROM_LABEL;
 use llamatron_model::objects::scale::ROOT;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::set_session::SetSession;
+use llamatron_strings::labels::{MSG_BAR_HEADING, MSG_STEP_HEADING};
 use llamatron_strings::marks::MSG_NONE_SHOWN;
 
 use super::constants::{
@@ -25,6 +27,10 @@ use crate::window::drum_roll_tests::HIT_BEAT;
 /// The steps of 1/16 in a bar of four beats, and in half of one.
 const BAR: usize = 16;
 const HALF_BAR: usize = 8;
+/// The bars of the chorus's tune.
+const CHORUS_BARS: usize = 8;
+/// The dots across half a character, by which a number of one digit and one of two in cells of the same width differ.
+const HALF_A_CHARACTER: u32 = DOTS_ACROSS / 2;
 /// The chords of the tests' chorus, a bar each, by their notes, and the words over each of its bars.
 const CHORUS_CHORDS: [&[&str]; 4] =
     [&["G", "B", "D"], &["Eb", "G", "Bb"], &["F", "A", "C"], &["G", "B", "D"]];
@@ -105,6 +111,27 @@ fn over_the_steps_are_each_bars_number_and_its_chords_name_and_notes() {
     reader.send(UiUserInput::Room(WIDE_ROOM));
     assert_eq!(roll(&reader).words_over(1..HALF_BAR + 1), "1 G G B D");
     assert_eq!(roll(&reader).words_over(HALF_BAR + 1..BAR + 1), "C C E G");
+}
+
+/// The line over the steps' numbers is named Bar, as theirs is named Step, and each bar's number is over the middle of
+/// its first step's, in a narrow window and in a wide one.
+#[test]
+fn each_bars_number_is_over_the_number_of_its_first_step() {
+    let mut reader = on_clips_roll(test_window(), TUNES, CHORUS);
+    let narrow = UiGlassRoom { columns: WIDE_ROOM.columns / PAIR as u16, ..WIDE_ROOM };
+    for room in [narrow, WIDE_ROOM] {
+        reader.send(UiUserInput::Room(room));
+        let shown = roll(&reader);
+        let is_on_screen = |bar: &usize| shown.step_middle(steps_of(*bar).start).is_some();
+        assert_eq!(shown.headings(), (MSG_BAR_HEADING.trim(), MSG_STEP_HEADING.trim()));
+        let bars = shown.bars();
+        let numbers: Vec<usize> = bars.iter().map(|(bar, _)| *bar).collect();
+        assert_eq!(numbers, (1..=CHORUS_BARS).filter(is_on_screen).collect::<Vec<_>>());
+        for (bar, middle) in bars {
+            let step = shown.step_middle(steps_of(bar).start).expect("the bar's first step");
+            assert!(middle.abs_diff(step) <= HALF_A_CHARACTER, "bar {bar}: {middle} over {step}");
+        }
+    }
 }
 
 /// The chords' names and notes over the steps are spelled as the scale's rows are: in F Major the chord on its fourth
