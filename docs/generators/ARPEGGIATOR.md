@@ -47,14 +47,16 @@ back.
 | Left, Right, `Home`, `End` | Move along the steps |
 | `[`, `]` | Step the number down or up |
 | Digits | Type the number |
+| `-` | Makes the number negative, or positive again. Type it first for a new negative number. |
+| `ENTER` | Asks for the number in a box |
 | `Bksp` | Blanks the step, which is then silent |
-| `Space` or `ENTER` | Switches the step between blank and 0 |
 | `I` | Inserts a step. With no offsets, it adds the first. |
 | `D` | Removes a step. Removing the last step leaves no offsets. |
 
 | Mouse | What it does |
 | --- | --- |
 | Click on a gauge | Sets the step to that height |
+| Double click | Asks for the number in a box |
 | Drag up or down | Sets the step to where the pointer is |
 | Right click | Blanks the step |
 

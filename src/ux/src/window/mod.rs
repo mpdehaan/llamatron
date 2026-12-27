@@ -81,6 +81,8 @@ mod musician_sections_tests;
 #[cfg(test)]
 mod note_names_tests;
 #[cfg(test)]
+mod number_rows_tests;
+#[cfg(test)]
 mod offsets_editor_tests;
 #[cfg(test)]
 mod own_editor_tests;

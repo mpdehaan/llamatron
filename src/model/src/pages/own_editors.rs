@@ -13,6 +13,8 @@ use llamatron_core::editing::kinds::whole_list::WholeListKind;
 use llamatron_core::editing::plain::{AsPlain as _, PlainValue};
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::{Setting, SettingId};
+use llamatron_core::editing::text_limit::TextLimit;
+use llamatron_core::editing::typed::WholeRange;
 use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_strings::text::fill;
 use llamatron_strings::{labels, messages, named, synths};
@@ -21,7 +23,7 @@ use llamatron_synthesis::synth::oscillators::sid;
 use crate::addresses::addressed::SharedRows;
 use crate::addresses::scope::{EditScope, ReadScope};
 use crate::commands::command::Command;
-use crate::commands::dialog::Dialog;
+use crate::commands::dialog::{Answer, Check, Dialog};
 use crate::commands::operation::Operation;
 use crate::fields::shown_rows::shown_row;
 use crate::kinds::checked::CheckedDataKind;
@@ -45,7 +47,7 @@ use crate::objects::groove::{self, CELLS, CELL_LENGTH, MAX_GROOVE_CELLS, MIN_GRO
 use crate::objects::song::draw_settings::{
     slot_values_setting, HIGHEST, LOWEST, MAX_DRAW_SLOTS, MIN_DRAW_SLOTS, SLOTS,
 };
-use crate::pages::pattern_rows::edits::choice_prompt;
+use crate::pages::pattern_rows::edits::{choice_prompt, number_title};
 use crate::pages::pattern_rows::PatternRows;
 use crate::pages::undo_grouping::UndoGrouping;
 
@@ -53,7 +55,7 @@ use crate::pages::undo_grouping::UndoGrouping;
 const NEW_SWITCH_STEPS: usize = 4;
 /// A step put into a row of switches: off.
 const NEW_SWITCH: bool = false;
-/// A step put into a row of numbers, and the number a blank step plays from where it is switched on or stepped: none.
+/// A step put into a row of numbers, and the number a blank step is stepped from: none.
 const NEW_NUMBER: i64 = 0;
 /// The sign typed before a number below zero.
 pub const MINUS: char = '-';
@@ -179,10 +181,10 @@ pub struct StepCounts {
     pub most: usize,
 }
 
-/// A person's edit of a row of steps, each on a step's line: a switch flipped, or a number switched between blank and
-/// none; a number set, blank by none; a number stepped by an amount; a chord's part set to its choice at a place among
-/// its choices, none first; a step put in before a step, or a step taken out; and of the length its cells last, made
-/// the next it may be, after the last the first, or put back to what it plays left out.
+/// A person's edit of a row of steps, each on a step's line: a switch or a cell's accent flipped; a number set, blank by
+/// none; a number stepped by an amount; a chord's part set to its choice at a place among its choices, none first; a
+/// step put in before a step, or a step taken out; and of the length its cells last, made the next it may be, after the
+/// last the first, or put back to what it plays left out.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum StepRowEdit {
     Flip(StepPlace),
@@ -493,7 +495,7 @@ impl OwnEditor {
     /// characters that the next one joins, and the step's number, none where it stays blank. On a row that takes
     /// numbers below zero a minus typed first makes the number, and the digits typed after it, negative; one typed
     /// after other characters turns the sign. A digit joins those before it where they still make a number the row
-    /// takes, else it starts a new one, its sign the step's.
+    /// takes, else it starts a new one, above zero whatever the step's number is, or below it after a minus.
     pub fn typed(
         &self,
         held: &HeldSteps,
@@ -503,11 +505,10 @@ impl OwnEditor {
         let (lowest, highest) = self.limits(held)?;
         let number = held.number(step)?;
         let digits = before.trim_start_matches(MINUS);
-        let is_below_zero = before.starts_with(MINUS) || number.is_some_and(i64::is_negative);
+        let is_below_zero = before.starts_with(MINUS);
         if character == MINUS {
-            let is_turned_back = is_below_zero && !before.is_empty();
             let size = number.map(i64::saturating_abs);
-            let made = match is_turned_back {
+            let made = match is_below_zero {
                 true => (digits.to_string(), size),
                 false => (format!("{MINUS}{digits}"), size.map(i64::saturating_neg)),
             };
@@ -523,6 +524,42 @@ impl OwnEditor {
             true => (format!("{MINUS}{digits}"), Some(-typed)),
             false => (digits, Some(typed)),
         })
+    }
+
+    /// The box a step's number is asked in, as a pattern's row of numbers asks its own: titled with the row's label and
+    /// limits, the step's number in it, nothing where the step is blank; none for a step of a row of no numbers or past
+    /// the row's end.
+    pub fn number_dialog(&self, held: &HeldSteps, step: usize) -> Option<Dialog> {
+        let number = held.number(step)?.map_or_else(String::new, |number| number.to_string());
+        let title = number_title(self.label.trim(), self.limits(held)?);
+        Some(Dialog::text_input(title, number, Check::Text(TextLimit::ONE_LINE)))
+    }
+
+    /// The edit that an answer to what a step asked makes: a part's choice by its place, or a number typed, one past
+    /// the row's limits taking the nearer; none where the box is answered as it opened, and refused where the text is
+    /// no number.
+    pub fn answered(
+        &self,
+        held: &HeldSteps,
+        place: StepPlace,
+        answer: &Answer,
+    ) -> Result<Option<StepRowEdit>, Refused> {
+        match answer {
+            Answer::Number(choice) => {
+                let choice = usize::try_from(*choice).ok();
+                Ok(choice.map(|choice| StepRowEdit::Choose(place, choice)))
+            }
+            Answer::Text(text) => {
+                let asked = self.number_dialog(held, place.step).zip(self.limits(held));
+                let Some((dialog, (lowest, highest))) = asked else { return Ok(None) };
+                if dialog.is_opening_answer(answer) {
+                    return Ok(None);
+                }
+                let number = WholeRange { lowest, highest }.whole(text)?;
+                Ok(Some(StepRowEdit::Set(place, Some(number))))
+            }
+            _ => Ok(None),
+        }
     }
 
     /// A person's edit of the row stored in the setting of the rows, an edit of its cells' length in the setting that
@@ -592,8 +629,7 @@ impl OwnEditor {
     }
 }
 
-/// A number that can be blank with an edit made: switched between blank and none, set, or stepped, within the row's
-/// limits; none for any other edit.
+/// A number that can be blank with an edit made: set or stepped within the row's limits; none for any other edit.
 fn edited_number(
     number: Option<i64>,
     (lowest, highest): (i64, i64),
@@ -601,7 +637,6 @@ fn edited_number(
 ) -> Option<Option<i64>> {
     let limited = |number: i64| number.clamp(lowest, highest);
     match edit {
-        StepRowEdit::Flip(_) => Some(number.xor(Some(limited(NEW_NUMBER)))),
         StepRowEdit::Set(_, set) => Some(set.map(limited)),
         StepRowEdit::Step(_, by) => {
             Some(Some(limited(number.unwrap_or(NEW_NUMBER).saturating_add(by))))
@@ -886,7 +921,7 @@ mod tests {
     }
 
     #[test]
-    fn an_offset_is_set_stepped_and_switched_silent_within_its_limits() {
+    fn an_offset_is_set_and_stepped_within_its_limits() {
         let offsets = editor(OFFSETS.id());
         let (step, set, by) = (0, 3, 2);
         let before = HeldSteps::Numbers(vec![None]);
@@ -899,17 +934,8 @@ mod tests {
             offsets.edited(&before, StepRowEdit::Step(StepPlace::from_step(step), by)),
             numbers(&[Some(by)])
         );
-        assert_eq!(
-            offsets.edited(&before, StepRowEdit::Flip(StepPlace::from_step(step))),
-            numbers(&[Some(NEW_NUMBER)])
-        );
         let past = StepRowEdit::Set(StepPlace::from_step(step), Some(arp::MOST_OFFSET + 1));
         assert_eq!(offsets.edited(&before, past), numbers(&[Some(arp::MOST_OFFSET)]), "held");
-        let silent = HeldSteps::Numbers(vec![Some(set)]);
-        assert_eq!(
-            offsets.edited(&silent, StepRowEdit::Flip(StepPlace::from_step(step))),
-            numbers(&[None])
-        );
     }
 
     #[test]
@@ -985,14 +1011,14 @@ mod tests {
     }
 
     #[test]
-    fn digits_typed_on_an_offset_make_one_number_while_it_fits_keeping_its_sign() {
+    fn digits_typed_on_an_offset_make_one_number_while_it_fits_above_zero_without_a_minus() {
         let offsets = editor(OFFSETS.id());
         let on = |number: Option<i64>, before: &str, character: char| {
             offsets.typed(&HeldSteps::Numbers(vec![number]), 0, (before, character))
         };
         let made = |number: i64| Some((number.to_string(), Some(number)));
         let [one, two, three, nine] = ['1', '2', '3', '9'];
-        let (twelve, nine_alone, minus_three) = (12, 9, -3);
+        let (twelve, nine_alone, three_alone) = (12, 9, 3);
         assert_eq!(on(None, "", one), made(1));
         assert_eq!(on(None, &1.to_string(), two), made(twelve));
         assert_eq!(
@@ -1000,7 +1026,7 @@ mod tests {
             made(nine_alone),
             "99 is past the most"
         );
-        assert_eq!(on(Some(-1), "", three), made(minus_three), "the step's sign stays");
+        assert_eq!(on(Some(-1), "", three), made(three_alone), "the number typed, not -3");
     }
 
     /// A draw's row of slots between the limits given, and what a character typed on a slot makes.
@@ -1051,7 +1077,6 @@ mod tests {
         assert_eq!(edited(&one, StepRowEdit::Set(first, Some(past))), Some(row(&[Some(most)])));
         assert_eq!(edited(&one, StepRowEdit::Set(first, None)), Some(row(&[None])));
         let nearest_none = Some(row(&[Some(least)]));
-        assert_eq!(edited(&blank, StepRowEdit::Flip(first)), nearest_none);
         assert_eq!(edited(&blank, StepRowEdit::Step(first, 1)), nearest_none);
     }
 }

@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A page's question of a step waiting on its answer before its edit is made: a pattern's row's, which the model asks,
-//! a kit lane's number, and the choice of a chord's part on a setting's own editor, whose lines take a pattern's rows'
-//! keys.
+//! a kit lane's number, and the number or the choice of a step on a setting's own editor, whose lines take a pattern's
+//! rows' keys.
 
 use llamatron_core::editing::text_limit::TextLimit;
 use llamatron_model::commands::dialog::{Check, Dialog};
@@ -13,12 +13,12 @@ use llamatron_model::pages::pattern_rows::edits::RowQuestion;
 use crate::pattern_page::PatternPage;
 
 /// A question of a page of steps waiting on its prompt: a row of a pattern's step's, the number in the lane under a
-/// kit's cursor, or a chord's part of a setting's own editor chosen among its choices, by its place.
+/// kit's cursor, or a step of a setting's own editor, its number or a chord's part among its choices, by its place.
 #[derive(Clone, Debug, PartialEq)]
 pub enum PageQuestion {
     Row { at: StepRowPlace, question: Box<RowQuestion> },
     Lane,
-    Part(StepPlace),
+    EditorStep(StepPlace),
 }
 
 /// Where a row of a pattern's step stands: the pattern by name, the step, counted from 0, and the row by its word.

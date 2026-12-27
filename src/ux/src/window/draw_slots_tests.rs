@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A draw's slots as a person edits them, on the draw's page under its settings: Down from the last setting goes into
 //! them and Up comes back; a click anywhere over a slot puts the cursor in it; digits and a minus type its number, one
-//! undo step, `[` and `]` step it, Space and ENTER switch it between empty and 0, and `Bksp` and a right click empty it;
+//! undo step, `[` and `]` step it, a double click asks it in a box, and `Bksp` and a right click empty it;
 //! Insert step and Remove step change the count that the Slots setting shows, and the setting the row; and a number
 //! stays between Value Min and Value Max.
 
@@ -83,11 +83,20 @@ fn drawn_lines(reader: &UiDescriptionReader) -> Vec<String> {
 
 /// A press on a slot, by its number from 1, on a line of the row's drawing.
 fn click_slot(reader: &mut UiDescriptionReader, number: usize, line: u32, button: UiPointerButton) {
+    press_slot(reader, (number, line), (button, UiClickCount::Single));
+}
+
+/// A press of a button on a slot, by its number from 1, on a line of the row's drawing, the first click or the second.
+fn press_slot(
+    reader: &mut UiDescriptionReader,
+    (number, line): (usize, u32),
+    (button, clicks): (UiPointerButton, UiClickCount),
+) {
     let numbers = &drawn_lines(reader)[NUMBERS_LINE as usize];
     let at = numbers.find(&format!(" {number} ")).expect("the slot's number");
     let column = numbers[..=at].chars().count() as u32;
     let target = reader.details().and_then(|page| page.grid.as_ref()?.target).expect("a target");
-    let (clicks, cell) = (UiClickCount::Single, Some(UiGridCell::new(line, column)));
+    let cell = Some(UiGridCell::new(line, column));
     reader.send(UiUserInput::Pointer(UiPointerPress { target, button, clicks, cell }));
 }
 
@@ -154,8 +163,35 @@ fn digits_and_a_minus_type_a_number_as_one_undo_step() {
     assert_eq!(first_slots(&reader), [Some(seven), Some(five), None], "a move ends the number");
 }
 
+/// Two clicks on a slot ask its number in a box titled with the draw's limits, empty where the slot is.
 #[test]
-fn brackets_step_a_slot_space_and_enter_switch_it_and_bksp_empties_it() {
+fn a_double_click_on_a_slot_asks_its_number_in_a_box() {
+    let mut reader = on_empty_draw();
+    let (third, twelve, nine) = (3, 12, 9);
+    let ask = |reader: &mut UiDescriptionReader| {
+        for clicks in [UiClickCount::Single, UiClickCount::Double] {
+            press_slot(reader, (third, VALUES_LINE), (UiPointerButton::Main, clicks));
+        }
+    };
+    ask(&mut reader);
+    assert_eq!(reader.box_text(), Some(""), "an empty slot has no number");
+    let title = reader.subwindow_title().unwrap_or_default();
+    let limits = [MSG_DRAW_VALUE_MIN_LABEL, MSG_DRAW_VALUE_MAX_LABEL];
+    for limit in limits.map(|label| reader.value(label).expect("the limit is shown")) {
+        assert!(title.contains(limit), "{title} names {limit}");
+    }
+    assert!(reader.type_in_box(&twelve.to_string()));
+    reader.press(Key::Enter);
+    assert_eq!(slots(&reader)[third - 1], Some(twelve));
+    ask(&mut reader);
+    assert_eq!(reader.box_text(), Some(twelve.to_string().as_str()));
+    assert!(reader.type_in_box(&nine.to_string()));
+    reader.press(Key::Escape);
+    assert_eq!(slots(&reader)[third - 1], Some(twelve), "ESC changes nothing");
+}
+
+#[test]
+fn brackets_step_a_slot_and_bksp_empties_it() {
     let mut reader = in_slots();
     assert_eq!(slots(&reader)[0], None, "an empty slot is not 0");
     reader.press(STEP_UP_KEY);
@@ -165,12 +201,6 @@ fn brackets_step_a_slot_space_and_enter_switch_it_and_bksp_empties_it() {
     assert_eq!(slots(&reader)[0], Some(-1));
     reader.press(Key::Backspace);
     assert_eq!(slots(&reader)[0], None);
-    for key in [Key::Space, Key::Enter] {
-        reader.press(key);
-        assert_eq!(slots(&reader)[0], Some(0), "{key:?} puts 0 in");
-        reader.press(key);
-        assert_eq!(slots(&reader)[0], None, "{key:?} takes it out");
-    }
 }
 
 #[test]

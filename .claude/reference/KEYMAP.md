@@ -166,13 +166,12 @@ under a draw's settings, where Down from Conditions redraw and a click on a slot
 - `I` Insert step · `D` Remove step (never fewer than the row's fewest)
 - The steps of `[` and `]` through an offset, a slot, a groove's amount or a chord's Degree are one undo step until the
   cursor leaves the cell or something else changes
-- Switches: `Space` or `ENTER` flips · offsets: digits type a number, `-` turns its sign, `[` and `]` step it, `Space`
-  or `ENTER` switches it silent, `Bksp` clears · a bar: `[` and `]` step a cell's stroke, `Space` or `ENTER` accents
-  it, `S` Cell length (after the last the first), `R` Ready-made bar (a picker of the ready-made bars, the one chosen
-  written whole)
-- A draw's slots: as offsets, `Space` or `ENTER` switching a slot between empty and the number nearest 0 its Value Min
-  and Value Max allow, and Insert step putting in an empty one
-- A groove's cells: `[` and `]` step the amount, digits type it, `-` turns its sign · `S` Cell length, after the
+- Switches: `Space` or `ENTER` flips · offsets: digits type a number, positive unless `-` is typed first, `-` after them
+  turns its sign, `[` and `]` step it, `ENTER` or a double click asks it in a box, `Bksp` clears · a bar: `[` and `]`
+  step a cell's stroke, `Space` or `ENTER` accents it, `S` Cell length (after the last the first), `R` Ready-made bar (a
+  picker of the ready-made bars, the one chosen written whole)
+- A draw's slots: as offsets, Insert step putting in an empty one
+- A groove's cells: `[`, `]`, digits, `-` and `ENTER` as on offsets · `S` Cell length, after the
   longest the shortest · `Bksp` puts the cell length back · a factory groove takes no edit
 - A Chords generator's progression (`ENTER` on Chords): Up and Down move between its lines (Degree, `#/b`, Quality,
   Tens., Scale, Inv.) · `[` and `]` step the part (the accidental and the inversion round, the rest stopping) ·

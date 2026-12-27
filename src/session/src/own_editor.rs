@@ -7,7 +7,7 @@
 
 use llamatron_core::editing::refused::Refused;
 use llamatron_document::Document;
-use llamatron_model::commands::dialog::Dialog;
+use llamatron_model::commands::dialog::{Answer, Dialog};
 use llamatron_model::objects::generators::progression::ChordPart;
 use llamatron_model::objects::pattern::rows::RowKind;
 use llamatron_model::pages::chord_lists::ChordList;
@@ -40,24 +40,24 @@ pub struct EditorPage<'a> {
 }
 
 /// What a key or a press does on an editor's place: an edit, with the undo step it belongs to; a progression's chord
-/// asked in the Chord dialog, opened on the list of the cursor's part; or a chord's part asked among its choices in the
-/// list under its cell, by its place.
+/// asked in the Chord dialog, opened on the list of the cursor's part; or a step asked by its place, a chord's part
+/// among its choices in the list under its cell, or a number in a box.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum EditorAct {
     Edit { edit: StepRowEdit, grouping: UndoGrouping },
     Choose { home: ChordHome, opens_on: ChordList },
-    Pick { place: StepPlace, dialog: Dialog },
+    Ask { place: StepPlace, dialog: Dialog },
 }
 
 /// An editor's row with its cursor on a place, its lines taking the keys and clicks a pattern's row of their kind
-/// takes: a switch row's; a number row's with Space and ENTER switching a step between blank and none, such as a
-/// draw's slots; a number row's never blank, whose `Bksp` puts its cells' length back; a guitar's bar, a switch row's
-/// whose Space and ENTER accent a cell and whose `[` and `]` step its stroke; or a progression, each line its chord
-/// part's row of a pattern's.
+/// takes: a switch row's; a number row's, such as a draw's slots; a number row's never blank, whose `Bksp` puts its
+/// cells' length back; a guitar's bar, a switch row's whose Space and ENTER accent a cell and whose `[` and `]` step its
+/// stroke; or a progression, each line its chord part's row of a pattern's. A locked row asks no number.
 struct EditorCells<'a> {
     edited: &'a EditedSetting,
     editor: &'a OwnEditor,
     held: HeldSteps,
+    lock: Option<&'static str>,
     place: StepPlace,
 }
 
@@ -83,7 +83,7 @@ impl EditorCells<'_> {
                     ChordHome::Progression { edited: self.edited.clone(), chord: place.step };
                 match part_kind(ChordPart::on_line(place.line)?) {
                     RowKind::Chord(opens_on) => Some(EditorAct::Choose { home, opens_on }),
-                    _ => Some(EditorAct::Pick { place, dialog: self.held.choice_dialog(place)? }),
+                    _ => Some(EditorAct::Ask { place, dialog: self.held.choice_dialog(place)? }),
                 }
             }
             (HeldSteps::Progression(_), Some(RowAct::Digit)) => {
@@ -93,10 +93,9 @@ impl EditorCells<'_> {
             (HeldSteps::Switches(_) | HeldSteps::Bar(_), Some(RowAct::Toggle)) => {
                 plain(StepRowEdit::Flip(place))
             }
-            (HeldSteps::Numbers(_) | HeldSteps::Slots(_), _)
-                if matches!(key, Key::Space | Key::Enter) =>
-            {
-                plain(StepRowEdit::Flip(place))
+            (_, Some(RowAct::Ask)) if self.lock.is_none() => {
+                let dialog = self.editor.number_dialog(&self.held, place.step)?;
+                Some(EditorAct::Ask { place, dialog })
             }
             (_, Some(RowAct::Less)) => stepped(-1),
             (_, Some(RowAct::More)) => stepped(1),
@@ -160,15 +159,16 @@ impl Grid for EditorCells<'_> {
         StepPlace { step: place.step, line: place.line }
     }
 
-    /// Space and ENTER flip a switch or a cell's accent, or switch a number between blank and none; `[` and `]` step a
-    /// number, a cell's stroke or a chord's part, a digit types a number and `Bksp` blanks it; ENTER on a chord's
-    /// quality, tensions or scale asks them in the Chord dialog.
+    /// Space and ENTER flip a switch or a cell's accent; ENTER asks a number in a box; `[` and `]` step a number, a
+    /// cell's stroke or a chord's part, a digit types a number and `Bksp` blanks it; ENTER on a chord's quality,
+    /// tensions or scale asks them in the Chord dialog.
     fn act(&self, key: Key, typed: &str) -> Option<EditorAct> {
         self.edit_of(row_act(self.kind(), IS_DRUM, key), key, typed)
     }
 
     /// A click on a place, wherever the cursor stood, does what it does on a pattern's row of the same kind: it flips a
-    /// switch or a cell's accent, and opens a chord's accidental's or inversion's choices in the list under the cell.
+    /// switch or a cell's accent, and opens a chord's accidental's or inversion's choices in the list under the cell; two
+    /// clicks ask a number in a box.
     fn click(&self, click: CellClick) -> Option<EditorAct> {
         self.edit_of(row_click_act(self.kind(), IS_DRUM, click), Key::Escape, "")
     }
@@ -198,7 +198,13 @@ impl EditorPage<'_> {
     fn cells(&self) -> Option<EditorCells<'_>> {
         let editor = self.edited.editor()?;
         let held = editor.held(&self.edited.rows, self.document.scope())?;
-        Some(EditorCells { edited: self.edited, editor, held, place: self.place })
+        Some(EditorCells {
+            edited: self.edited,
+            editor,
+            held,
+            lock: self.lock(),
+            place: self.place,
+        })
     }
 
     /// The row's steps as the setting holds them; none where the set holds no such setting.
@@ -233,9 +239,11 @@ impl EditorPage<'_> {
     }
 
     /// A press of the pointer on a place, at the level of its gauge where it stands on one: the cursor put there, and
-    /// what the press does there as the row's grid says.
+    /// what the press does there as the row's grid says. The first of two clicks on a gauge sets its level; the second
+    /// asks the number, as on a row with no gauge.
     pub fn press(&self, place: StepPlace, level: Option<i64>, press: PointerPress) -> EditorPress {
         let pressed = EditorPage { place, ..*self };
+        let level = level.filter(|_| press != PointerPress::DoubleClick);
         let act = pressed.cells().and_then(|cells| cells.press(press, level));
         EditorPress { place, act }
     }
@@ -243,6 +251,13 @@ impl EditorPage<'_> {
     /// A drag along a gauge on the cursor's step: its number set to the level the pointer stands at.
     pub fn drag_to(&self, level: i64) -> Option<StepRowEdit> {
         self.cells()?.level_edit(level)
+    }
+
+    /// The edit that an answer to what the cursor's step asked makes; none where the answer changes nothing, and refused
+    /// where it is no number.
+    pub fn answered(&self, answer: &Answer) -> Result<Option<StepRowEdit>, Refused> {
+        let Some(cells) = self.cells() else { return Ok(None) };
+        cells.editor.answered(&cells.held, self.place, answer)
     }
 
     /// Insert step and Remove step on the cursor's step, where the row's count lets them; none where it does not.

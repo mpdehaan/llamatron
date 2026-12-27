@@ -37,9 +37,9 @@ Down from Conditions redraw to go to them, or click one.
 | --- | --- |
 | Left, Right, `Home`, `End` | Move along the slots |
 | Digits | Type the slot's number |
-| `-` | Makes the number negative, or positive again |
+| `-` | Makes the number negative, or positive again. Type it first for a new negative number. |
 | `[`, `]` | Step the number down or up |
-| `Space`, `ENTER` | Switch the slot between empty and 0, or the number nearest 0 that Value Min and Value Max allow |
+| `ENTER` | Asks for the number in a box. A double click does also. |
 | `Bksp` | Empties the slot. A right click does also. |
 | `I` | Inserts an empty slot, up to 64 slots |
 | `D` | Removes a slot, down to 1 |

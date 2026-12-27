@@ -56,6 +56,8 @@ is, and shows the cells' numbers over their amounts.
 | Left, Right, `Home`, `End` | Move along the cells |
 | `[`, `]` | Step the cell's amount down or up |
 | Digits | Type the amount |
+| `-` | Makes the amount negative, or positive again. Type it first for a new negative amount. |
+| `ENTER` | Asks for the amount in a box. A double click does also. |
 | `I` | Inserts a cell with no amount, up to 32 cells |
 | `D` | Removes a cell, down to 1 |
 | `S` | Cell length: makes the cells the next length of 1/32, 1/16, 1/8 and 1/4, after the last the first |
