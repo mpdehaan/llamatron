@@ -36,10 +36,13 @@ pub static AUDIO_OUTPUT_PAIR: Setting<WholeKind> = Setting::new(
 .defaulting_to(FIRST_PAIR)
 .error_text(errors::ERR_BAD_AUDIO_OUTPUT_PAIR);
 
-/// A sound output device of the computer: its name, how many outputs it has, and whether it is the computer's default.
+/// A sound output device of the computer: the system's id of it; the name it is shown and chosen by, which has its number
+/// where others share its own name; its own name; how many outputs it has; and whether it is the computer's default.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ConnectedOutput {
+    pub id: String,
     pub name: String,
+    pub own_name: String,
     pub outputs: usize,
     pub is_default: bool,
 }
@@ -70,15 +73,17 @@ impl ChosenOutput {
         ChosenOutput { device, pair: FIRST_PAIR }
     }
 
-    /// Its device among those connected; none where it is not connected.
+    /// Its device among those connected: the first whose own name it is, else the one shown by that name, such as the
+    /// second of two; none where it is not connected.
     pub fn device_among<'a>(
         &self,
         connected: &'a [ConnectedOutput],
     ) -> Option<&'a ConnectedOutput> {
-        connected.iter().find(|output| match &self.device {
-            Some(name) => output.name == *name,
-            None => output.is_default,
-        })
+        let Some(name) = &self.device else {
+            return connected.iter().find(|output| output.is_default);
+        };
+        let own_named = connected.iter().find(|output| output.own_name == *name);
+        own_named.or_else(|| connected.iter().find(|output| output.name == *name))
     }
 
     /// Its pair of outputs as a page names it on a device, such as "3 & 4"; a device with one output names it alone.
@@ -109,25 +114,32 @@ fn audio_outputs() -> Vec<ConnectedOutput> {
     OUTPUT_LISTER.get().map_or_else(Vec::new, |lister| lister())
 }
 
-/// The Device field's choices: the computer's default, then each of its devices by name, ignoring case.
-fn device_choices(_: &GlobalSettings, _: &()) -> Vec<LabeledChoice> {
+/// The Device field's choices: the computer's default, then each of its devices by name, ignoring case. The device
+/// chosen has the name it was chosen by as its value, so that the picker opens on it.
+fn device_choices(global: &GlobalSettings, _: &()) -> Vec<LabeledChoice> {
     let default =
         LabeledChoice::of(PlainValue::Nothing, labels::MSG_SYSTEM_DEFAULT_OUTPUT.to_string());
-    let mut names: Vec<String> = audio_outputs().into_iter().map(|output| output.name).collect();
-    names.sort_by_key(|name| name.to_lowercase());
-    let devices = names.into_iter().map(|name| LabeledChoice::word(&name, name.clone()));
+    let mut connected = audio_outputs();
+    let chosen = global.audio_output();
+    let chosen_id = chosen.device_among(&connected).map(|output| output.id.clone());
+    connected.sort_by_key(|output| output.name.to_lowercase());
+    let devices = connected.into_iter().map(|output| {
+        let chosen_by = chosen.device.as_ref().filter(|_| chosen_id.as_ref() == Some(&output.id));
+        LabeledChoice::word(chosen_by.unwrap_or(&output.name), output.name.clone())
+    });
     std::iter::once(default).chain(devices).collect()
 }
 
-/// The Device field's value: the device's name; "(not connected)" for one the computer lacks; "System default" left out.
+/// The Device field's value: the name the device is shown by; "(not connected)" for one the computer lacks; "System
+/// default" left out.
 fn shown_device(global: &GlobalSettings, _: &()) -> String {
     let chosen = global.audio_output();
-    let is_connected = chosen.device_among(&audio_outputs()).is_some();
-    match chosen.device {
-        None => labels::MSG_SYSTEM_DEFAULT_OUTPUT.to_string(),
-        Some(_) if !is_connected => labels::MSG_NOT_CONNECTED.to_string(),
-        Some(name) => name,
+    if chosen.device.is_none() {
+        return labels::MSG_SYSTEM_DEFAULT_OUTPUT.to_string();
     }
+    let connected = audio_outputs();
+    let device = chosen.device_among(&connected);
+    device.map_or(labels::MSG_NOT_CONNECTED, |output| &output.name).to_string()
 }
 
 /// The Outputs field's choices: each pair of outputs of the device chosen; the first pair where it is not connected.
@@ -196,16 +208,24 @@ mod tests {
     const INTERFACE_PAIRS: [&str; 3] = ["1 & 2", "3 & 4", "5 & 6"];
     const ABSENT_PAIR: (i64, &str) = (4, "7 & 8 (not connected)");
 
+    /// A device that is not the default, by the name it is shown by and its own, with so many outputs.
+    fn output_named(name: &str, own_name: &str, outputs: usize) -> ConnectedOutput {
+        ConnectedOutput {
+            id: name.to_string(),
+            name: name.to_string(),
+            own_name: own_name.to_string(),
+            outputs,
+            is_default: false,
+        }
+    }
+
     /// The computer's outputs as these tests list them: its speakers, the default, and an interface.
     fn stand_in_outputs() -> Vec<ConnectedOutput> {
-        let speakers =
-            ConnectedOutput { name: SPEAKERS.to_string(), outputs: PAIR, is_default: true };
-        let interface = ConnectedOutput {
-            name: INTERFACE.to_string(),
-            outputs: INTERFACE_OUTPUTS,
-            is_default: false,
-        };
-        vec![speakers, interface]
+        let speakers = output_named(SPEAKERS, SPEAKERS, PAIR);
+        vec![
+            ConnectedOutput { is_default: true, ..speakers },
+            output_named(INTERFACE, INTERFACE, INTERFACE_OUTPUTS),
+        ]
     }
 
     /// Global settings with a device chosen, by its name, the computer's outputs listed.
@@ -230,6 +250,24 @@ mod tests {
         assert_eq!(shown_device(&with_device(Some(INTERFACE)), &()), INTERFACE);
         let missing = with_device(Some(UNPLUGGED));
         assert_eq!(shown_device(&missing, &()), labels::MSG_NOT_CONNECTED);
+    }
+
+    /// Of two devices that share a name, each is chosen by its number and the first also by the name alone; a number that
+    /// none has now is not connected; and a device whose own name ends in a number is chosen by that name.
+    #[test]
+    fn a_device_is_chosen_by_its_number_or_its_own_name() {
+        let (first, second) = ("Interface (1)", "Interface (2)");
+        let both = [output_named(first, INTERFACE, PAIR), output_named(second, INTERFACE, PAIR)];
+        let found = |name: &str, connected: &[ConnectedOutput]| {
+            let chosen = ChosenOutput::first_pair_of(Some(name.to_string()));
+            chosen.device_among(connected).map(|output| output.id.clone())
+        };
+        assert_eq!(found(first, &both).as_deref(), Some(first));
+        assert_eq!(found(second, &both).as_deref(), Some(second));
+        assert_eq!(found(INTERFACE, &both).as_deref(), Some(first));
+        assert_eq!(found(second, &stand_in_outputs()), None, "one interface is left");
+        let numbered_itself = [output_named(second, second, PAIR)];
+        assert_eq!(found(second, &numbered_itself).as_deref(), Some(second));
     }
 
     /// Outputs offers each pair of the device chosen, the default's where none is, and starts at the first.
@@ -269,8 +307,7 @@ mod tests {
     /// A device with one output has one pair, named by that output; an odd output after the last pair is not offered.
     #[test]
     fn a_device_with_one_output_names_it_alone() {
-        let device =
-            |outputs| ConnectedOutput { name: INTERFACE.to_string(), outputs, is_default: false };
+        let device = |outputs| output_named(INTERFACE, INTERFACE, outputs);
         let chosen = ChosenOutput::first_pair_of(Some(INTERFACE.to_string()));
         let (one, three) = (device(1), device(PAIR + 1));
         assert_eq!(chosen.pair_label(Some(&one)), FIRST_PAIR.to_string());

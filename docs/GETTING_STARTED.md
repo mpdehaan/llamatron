@@ -23,7 +23,9 @@ through another output for one run only, name it as llamatron starts:
 ```
 
 `--list-audio-outputs` prints each sound output's name on a line of its own
-and quits without opening llamatron.
+and quits without opening llamatron. Give `--sound-output` the name as it is
+printed, with its number where two outputs have the same name, such as
+`"USB Audio (2)"`.
 [MIDI Output](MIDI_OUTPUT.md#llamatron-setup) lists the MIDI ports, and
 [Exporting](EXPORTING.md#command-line-export) exports from the command line.
 

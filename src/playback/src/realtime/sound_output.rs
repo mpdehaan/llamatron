@@ -7,9 +7,10 @@
 
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use llamatron_backend::audio::player::output_devices;
-use llamatron_backend::protocol::live::{PlayedOutput, SoundOutput};
+use llamatron_backend::audio::player::{output_devices, OutputDevice};
+use llamatron_backend::protocol::live::{PlayedDevice, PlayedOutput, SoundOutput};
 use llamatron_model::objects::global::audio_output::{ChosenOutput, ConnectedOutput};
+use llamatron_model::objects::naming::display_name;
 use llamatron_strings::{errors, fill, messages, named};
 
 use crate::error::PlaybackError;
@@ -67,34 +68,44 @@ pub(crate) fn is_silent() -> bool {
     run_output().is_silent
 }
 
-/// The computer's sound outputs, as they are now; while the sound is silent those a test connected, so that no test's
-/// screen depends on the computer.
+/// The computer's sound outputs, as they are now, those that share a name numbered in the system's order.
 pub fn connected_outputs() -> Vec<ConnectedOutput> {
+    let devices = connected_devices();
+    let own_names: Vec<String> = devices.iter().map(|device| device.name.clone()).collect();
+    let connected = devices.into_iter().enumerate().map(|(at, device)| ConnectedOutput {
+        id: device.id,
+        name: display_name(&own_names, at),
+        own_name: device.name,
+        outputs: device.channels,
+        is_default: device.is_default,
+    });
+    connected.collect()
+}
+
+/// The computer's sound output devices, as they are now; while the sound is silent those a test connected, so that no
+/// test's screen depends on the computer.
+fn connected_devices() -> Vec<OutputDevice> {
     if is_silent() {
         #[cfg(feature = "testing")]
         return TEST_OUTPUTS.lock().map(|outputs| outputs.clone()).unwrap_or_default();
         #[cfg(not(feature = "testing"))]
         return Vec::new();
     }
-    let devices = output_devices().into_iter().map(|device| ConnectedOutput {
-        name: device.name,
-        outputs: device.channels,
-        is_default: device.is_default,
-    });
-    devices.collect()
+    output_devices()
 }
 
 /// The sound outputs a test connected, which are listed in place of the computer's.
 #[cfg(feature = "testing")]
-static TEST_OUTPUTS: Mutex<Vec<ConnectedOutput>> = Mutex::new(Vec::new());
+static TEST_OUTPUTS: Mutex<Vec<OutputDevice>> = Mutex::new(Vec::new());
 
 /// Connect these sound outputs alone for the rest of a test's run, each by its name and how many outputs it has, the
 /// first the computer's default: what is played through them is heard by no one.
 #[cfg(feature = "testing")]
 pub fn connect_test_outputs(outputs: &[(&str, usize)]) {
-    let connected = outputs.iter().enumerate().map(|(place, (name, outputs))| ConnectedOutput {
+    let connected = outputs.iter().enumerate().map(|(place, (name, outputs))| OutputDevice {
+        id: place.to_string(),
         name: name.to_string(),
-        outputs: *outputs,
+        channels: *outputs,
         is_default: place == 0,
     });
     if let Ok(mut test_outputs) = TEST_OUTPUTS.lock() {
@@ -143,9 +154,13 @@ fn find_output(
             let missing_text = Some(named(messages::MSG_AUDIO_OUTPUT_MISSING, &words));
             Ok(FoundOutput { played: PlayedOutput::default(), missing_text })
         }
-        (_, device) => {
+        (found, named) => {
             let pair = usize::try_from(chosen.pair - 1).unwrap_or_default();
-            let played = PlayedOutput { device: device.clone(), pair };
+            // The computer's default is opened as the default, so that the stream follows a change of it.
+            let device = found
+                .filter(|_| named.is_some())
+                .map(|device| PlayedDevice { id: device.id.clone(), name: device.name.clone() });
+            let played = PlayedOutput { device, pair };
             Ok(FoundOutput { played, missing_text: None })
         }
     }
@@ -164,7 +179,23 @@ mod tests {
 
     /// The device that a play opens now, by its name; none for the computer's default.
     fn played_device() -> Option<String> {
-        find_sound_output().expect("an output plays").played.device
+        let played = find_sound_output().expect("an output plays").played;
+        played.device.map(|device| device.name)
+    }
+
+    /// Two devices of one name are listed with their numbers in the system's order, a device whose name no other has by
+    /// its name alone; and the number named at the start plays that device.
+    #[test]
+    fn devices_that_share_a_name_are_numbered_and_played_by_their_numbers() {
+        connect_test_outputs(&[SPEAKERS, INTERFACE, HEADPHONES, INTERFACE]);
+        let connected = connected_outputs();
+        let names: Vec<&str> = connected.iter().map(|output| output.name.as_str()).collect();
+        assert_eq!(names, [SPEAKERS.0, "Interface (1)", HEADPHONES.0, "Interface (2)"]);
+        for output in &connected {
+            run_output().named_at_start = Some(output.name.clone());
+            let played = find_sound_output().expect("an output plays").played.device;
+            assert_eq!(played.map(|device| device.id).as_ref(), Some(&output.id));
+        }
     }
 
     /// The device named at the start plays in place of the global settings' choice, which a change of it leaves unheard;

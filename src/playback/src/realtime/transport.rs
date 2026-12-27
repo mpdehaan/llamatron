@@ -323,7 +323,7 @@ impl Transport {
                 != find_sound_output().ok().as_ref()
     }
 
-    /// The device its sender plays through, by its name, and the pair of its outputs from 0, for a test of where the
+    /// The device its sender plays through and the pair of its outputs from 0, for a test of where the
     /// sound goes; none while no sender is open.
     #[cfg(feature = "testing")]
     pub fn played_output(&self) -> Option<&PlayedOutput> {

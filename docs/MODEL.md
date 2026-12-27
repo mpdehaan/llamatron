@@ -44,6 +44,10 @@ While the chosen device is not connected, llamatron plays through the system
 default, and the message above the page says so. The choice stays saved: plug the
 device back in, and the next Play comes out of it.
 
+Two connected devices with the same name are listed with a number, such as
+`USB Audio (1)` and `USB Audio (2)`. The numbers can swap when you unplug one of
+them, so check **Device** after you plug it back in.
+
 > [!NOTE]
 > Where the device is connected but does not have the chosen outputs, nothing
 > plays, so that the sound never comes out of the wrong ones. A message names the

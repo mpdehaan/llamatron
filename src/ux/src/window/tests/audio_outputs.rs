@@ -34,6 +34,13 @@ const SPEAKERS: (&str, usize) = ("Speakers", 2);
 const INTERFACE: (&str, usize) = ("Interface", 4);
 /// The interface with its first two outputs alone.
 const INTERFACE_WITH_TWO: (&str, usize) = ("Interface", 2);
+/// Another device, which can be connected twice; the two as Device lists them; and what the status says while the second
+/// is not connected.
+const USB_AUDIO: (&str, usize) = ("USB Audio", 2);
+const FIRST_USB_AUDIO: &str = "USB Audio (1)";
+const SECOND_USB_AUDIO: &str = "USB Audio (2)";
+const SECOND_USB_AUDIO_MISSING_TOLD: &str =
+    "Audio output is not connected: USB Audio (2). Playing through the system default.";
 /// The first and the second pair of a device's outputs, as Outputs shows them, and the second as a sender counts it.
 const FIRST_PAIR: &str = "1 & 2";
 const SECOND_PAIR: &str = "3 & 4";
@@ -73,11 +80,16 @@ fn show_global_tab(reader: &mut UiDescriptionReader) {
     }
 }
 
-/// Choose a row of the picker that a field of the Global tab opens.
-fn choose_on_global_tab(reader: &mut UiDescriptionReader, label: &str, row: &str) {
+/// Open the picker of a field of the Global tab.
+fn open_picker(reader: &mut UiDescriptionReader, label: &str) {
     show_global_tab(reader);
     let place = reader.field_place(Some(MSG_AUDIO_OUTPUT_HEADING), label);
     assert!(reader.click_place(&place, UiClickCount::Double), "{label} opens its picker");
+}
+
+/// Choose a row of the picker that a field of the Global tab opens.
+fn choose_on_global_tab(reader: &mut UiDescriptionReader, label: &str, row: &str) {
+    open_picker(reader, label);
     assert!(reader.click_subwindow_row(row), "{label} offers {row}: {:?}", reader.subwindow_rows());
 }
 
@@ -87,12 +99,21 @@ fn shown(reader: &mut UiDescriptionReader, label: &str) -> String {
     reader.value(label).expect("the Global tab shows the field").to_string()
 }
 
-/// Play the song: the device it comes out of, none the computer's default, and the pair of its outputs from 0.
+/// Play the song: the name of the device it comes out of, none the computer's default, and the pair of its outputs from
+/// 0.
 fn play(reader: &mut UiDescriptionReader) -> (Option<String>, usize) {
     reader.send(choose(Command::Play));
     assert!(reader.window().is_playing(), "the song plays");
     let played = reader.window().session.playback.transport().played_output();
-    played.map(|played| (played.device.clone(), played.pair)).expect("a sound output plays")
+    let played = played.expect("a sound output plays");
+    (played.device.as_ref().map(|device| device.name.clone()), played.pair)
+}
+
+/// The place, among the outputs a test connected, of the device that the song playing comes out of.
+fn played_place(reader: &mut UiDescriptionReader) -> Option<usize> {
+    let played = reader.window().session.playback.transport().played_output()?;
+    let device = played.device.as_ref()?;
+    connected_outputs().iter().position(|output| output.id == device.id)
 }
 
 fn status(reader: &UiDescriptionReader) -> Option<&str> {
@@ -127,6 +148,54 @@ fn the_output_chosen_on_the_global_tab_plays_next_and_at_the_next_start() {
     assert_eq!(shown(&mut next, MSG_DEVICE_LABEL), INTERFACE.0);
     assert_eq!(shown(&mut next, MSG_OUTPUTS_LABEL), SECOND_PAIR);
     assert_eq!(play(&mut next), on_interface(SECOND_PAIR_PLACE));
+}
+
+/// Two devices of one name are listed with their numbers, and the second, once chosen, is the one that the next Play comes
+/// out of, also after a restart; while it is unplugged it is not connected, though the first still is.
+#[test]
+fn two_devices_of_one_name_are_numbered_and_the_second_can_be_chosen() {
+    let settings = fresh_settings("audio_output_same_name.yml");
+    connect_test_outputs(&[SPEAKERS, USB_AUDIO, USB_AUDIO]);
+    let second = 2;
+    let mut reader = start(&settings);
+    open_picker(&mut reader, MSG_DEVICE_LABEL);
+    let listed = [MSG_SYSTEM_DEFAULT_OUTPUT, SPEAKERS.0, FIRST_USB_AUDIO, SECOND_USB_AUDIO];
+    assert_eq!(reader.subwindow_rows(), listed);
+    assert!(reader.click_subwindow_row(SECOND_USB_AUDIO), "the second is chosen");
+    assert_eq!(shown(&mut reader, MSG_DEVICE_LABEL), SECOND_USB_AUDIO);
+    assert_eq!(play(&mut reader), (Some(SECOND_USB_AUDIO.to_string()), 0));
+    assert_eq!(played_place(&mut reader), Some(second));
+
+    let mut next = start(&settings);
+    assert_eq!(shown(&mut next, MSG_DEVICE_LABEL), SECOND_USB_AUDIO);
+    play(&mut next);
+    assert_eq!(played_place(&mut next), Some(second));
+
+    connect_test_outputs(&[SPEAKERS, USB_AUDIO]);
+    let mut unplugged = start(&settings);
+    assert_eq!(shown(&mut unplugged, MSG_DEVICE_LABEL), MSG_NOT_CONNECTED);
+    assert_eq!(play(&mut unplugged), (None, 0));
+    assert_eq!(status(&unplugged), Some(SECOND_USB_AUDIO_MISSING_TOLD));
+}
+
+/// A device chosen while it was the only one of its name still plays once another of the name is connected after it:
+/// Device shows it with its number, and its picker opens on it.
+#[test]
+fn a_device_chosen_before_another_of_its_name_was_connected_still_plays() {
+    let settings = fresh_settings("audio_output_second_connected.yml");
+    connect_test_outputs(&[SPEAKERS, USB_AUDIO]);
+    let first = 1;
+    let mut reader = start(&settings);
+    choose_on_global_tab(&mut reader, MSG_DEVICE_LABEL, USB_AUDIO.0);
+    assert_eq!(shown(&mut reader, MSG_DEVICE_LABEL), USB_AUDIO.0);
+
+    connect_test_outputs(&[SPEAKERS, USB_AUDIO, USB_AUDIO]);
+    let mut next = start(&settings);
+    assert_eq!(shown(&mut next, MSG_DEVICE_LABEL), FIRST_USB_AUDIO);
+    play(&mut next);
+    assert_eq!(played_place(&mut next), Some(first));
+    open_picker(&mut next, MSG_DEVICE_LABEL);
+    assert_eq!(next.list_cursor().as_deref(), Some(FIRST_USB_AUDIO));
 }
 
 /// With the device chosen unplugged, the program starts, Device shows it as not connected, and Play is heard through the

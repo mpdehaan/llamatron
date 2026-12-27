@@ -71,12 +71,20 @@ pub enum SoundOutput {
     Silent,
 }
 
-/// A sound output device by its name, the computer's default where none is named; and the pair of its outputs that
-/// plays, counted from 0, such as 1 for its outputs 3 and 4.
+/// A sound output device, the computer's default where none is given; and the pair of its outputs that plays, counted
+/// from 0, such as 1 for its outputs 3 and 4.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct PlayedOutput {
-    pub device: Option<String>,
+    pub device: Option<PlayedDevice>,
     pub pair: usize,
+}
+
+/// A sound output device to play through: the system's id of it, which no other device has, and the name a message gives
+/// it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PlayedDevice {
+    pub id: String,
+    pub name: String,
 }
 
 /// How the sender hands MIDI to its ports: each event stamped with its time ahead of it, or sent at its moment.

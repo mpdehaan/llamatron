@@ -35,7 +35,7 @@ use crate::fluid::Fluid;
 use crate::instrument::patch::Patch;
 use crate::mixers::Mixers;
 use crate::protocol::answers::BackendErrorKind;
-use crate::protocol::live::{PlayedOutput, SoundOutput};
+use crate::protocol::live::{PlayedDevice, PlayedOutput, SoundOutput};
 
 /// The percentile of callback times reported, the 99th, out of a hundred; and how long the player idles between looks
 /// while nothing plays, in milliseconds.
@@ -218,7 +218,7 @@ impl Statistics {
         }
     }
 
-    /// Whether the output the stream was opened on, by its device's name, has gone: the stream has ended, or the system
+    /// Whether the output the stream was opened on, by its device's id, has gone: the stream has ended, or the system
     /// has moved it to another device since last asked and either lists its own no more, or it played a pair of outputs
     /// after the first, which the other device may not have. A stream on the first pair moved since the system's default
     /// was changed plays on there.
@@ -261,7 +261,7 @@ pub(crate) struct AudioStream {
     pub(crate) commands: Commands,
     orders: rtrb::Producer<AudioCommand>,
     pub(crate) statistics: Arc<Statistics>,
-    /// The output the stream was opened on, its device by its name; none for a silent one.
+    /// The output the stream was opened on, its device by its id; none for a silent one.
     pub(crate) output: Option<PlayedOutput>,
     pub(crate) rate: f64,
     pub(crate) block: usize,
@@ -396,6 +396,11 @@ fn start_housekeeper(
     })
 }
 
+/// The system's id of an output device, which no other device has; none where the device has gone.
+fn output_id(device: &cpal::Device) -> Option<String> {
+    device.id().ok().map(|id| id.to_string())
+}
+
 /// An output device's name, as the system names it, such as "Multi-Output Device".
 fn output_name(device: &cpal::Device) -> Option<String> {
     device.description().ok().map(|description| description.name().to_string())
@@ -409,35 +414,36 @@ fn no_device_text(device_name: Option<&str>) -> String {
     }
 }
 
-/// A sound output device a stream can be opened on: its name, how many outputs it has, and whether it is the computer's
-/// default.
+/// A sound output device a stream can be opened on: the system's id of it, its name, which another may share, how many
+/// outputs it has, and whether it is the computer's default.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OutputDevice {
+    pub id: String,
     pub name: String,
     pub channels: usize,
     pub is_default: bool,
 }
 
-/// The sound output devices a stream can be opened on, as `AudioStream::start` finds them by name: those whose settings
-/// can be read, in the system's order.
+/// The sound output devices a stream can be opened on, as `AudioStream::start` finds them by id: those whose settings can
+/// be read, in the system's order.
 pub fn output_devices() -> Vec<OutputDevice> {
     let host = cpal::default_host();
     let Ok(devices) = host.output_devices() else {
         return Vec::new();
     };
-    let default = host.default_output_device().and_then(|device| output_name(&device));
+    let default = host.default_output_device().and_then(|device| output_id(&device));
     let listed = |device: cpal::Device| {
         let config = device.default_output_config().ok()?;
-        let name = output_name(&device)?;
-        let is_default = default.as_ref() == Some(&name);
-        Some(OutputDevice { name, channels: usize::from(config.channels()), is_default })
+        let (id, name) = (output_id(&device)?, output_name(&device)?);
+        let is_default = default.as_ref() == Some(&id);
+        Some(OutputDevice { id, name, channels: usize::from(config.channels()), is_default })
     };
     devices.filter_map(listed).collect()
 }
 
-/// Whether the computer lists an output's device by its name.
+/// Whether the computer lists an output's device.
 fn is_listed(output: &PlayedOutput) -> bool {
-    let is_there = |name: &String| output_devices().iter().any(|device| device.name == *name);
+    let is_there = |played: &PlayedDevice| output_devices().iter().any(|each| each.id == played.id);
     output.device.as_ref().is_none_or(is_there)
 }
 
@@ -462,18 +468,20 @@ struct AudioDevice {
 }
 
 impl AudioDevice {
-    /// The output's device, by its name or the computer's default where none is named, set to play chunks of a block.
+    /// The output's device, by its id or the computer's default where none is given, set to play chunks of a block.
     fn find(output: &PlayedOutput, block: usize) -> Result<AudioDevice, StreamStartError> {
-        let name = output.device.as_deref();
         let host = cpal::default_host();
-        let device = match name {
-            Some(name) => host
+        let device = match &output.device {
+            Some(played) => host
                 .output_devices()
                 .map_err(|problem| StreamStartError::Settings(problem.to_string()))?
-                .find(|device| output_name(device).as_deref() == Some(name)),
+                .find(|device| output_id(device).as_ref() == Some(&played.id)),
             None => host.default_output_device(),
         }
-        .ok_or_else(|| StreamStartError::NoDevice(no_device_text(name)))?;
+        .ok_or_else(|| {
+            let name = output.device.as_ref().map(|played| played.name.as_str());
+            StreamStartError::NoDevice(no_device_text(name))
+        })?;
         let supported = device
             .default_output_config()
             .map_err(|problem| StreamStartError::Settings(problem.to_string()))?;
@@ -483,9 +491,11 @@ impl AudioDevice {
         Ok(AudioDevice { device, pair: output.pair, config, format })
     }
 
-    /// The output as a stream is opened on it, its device by the name it has now.
+    /// The output as a stream is opened on it, its device by the id and the name that the system gives it now.
     fn opened_output(&self) -> PlayedOutput {
-        PlayedOutput { device: output_name(&self.device), pair: self.pair }
+        let device = output_id(&self.device)
+            .map(|id| PlayedDevice { id, name: output_name(&self.device).unwrap_or_default() });
+        PlayedOutput { device, pair: self.pair }
     }
 
     fn rate(&self) -> f64 {
@@ -776,7 +786,9 @@ mod tests {
         for kind in losing {
             let statistics = Statistics::new();
             statistics.take_error(cpal::ErrorKind::Xrun);
-            let opened = PlayedOutput { device: Some("made-up output".to_string()), pair: 0 };
+            let name = "made-up output".to_string();
+            let device = PlayedDevice { id: name.clone(), name };
+            let opened = PlayedOutput { device: Some(device), pair: 0 };
             assert!(!statistics.has_lost_output(Some(&opened)));
             statistics.take_error(kind);
             assert!(statistics.has_lost_output(Some(&opened)), "{kind:?}");

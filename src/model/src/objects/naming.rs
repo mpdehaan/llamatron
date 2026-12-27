@@ -114,8 +114,8 @@ pub(crate) fn comment_name_refused(name: &PlainValue) -> Option<Refused> {
     check_name(&typed, &taken).err()
 }
 
-/// The name a track or a scene is shown and chosen by, of the names of its kind in order: its own name, or, where another
-/// shares it, its name and its place among those sharing it in that order, counted from 1, as foo (2). It is not the
+/// The name a thing that may share its name, such as a track, is shown and chosen by, of the names of its kind in order:
+/// its own name, or, where another shares it, its name and its place among those sharing it in that order, counted from 1, as foo (2). It is not the
 /// thing's hidden id.
 pub fn display_name<S: AsRef<str>>(names: &[S], at: usize) -> String {
     let Some(name) = names.get(at).map(AsRef::as_ref) else {
