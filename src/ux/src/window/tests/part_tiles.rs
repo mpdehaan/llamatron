@@ -8,6 +8,7 @@
 use std::collections::HashSet;
 
 use llamatron_document::Document;
+use llamatron_math::Rational;
 use llamatron_model::commands::command::Command;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::pages::page_tab::TabTile;
@@ -364,7 +365,9 @@ fn a_drums_pictures_are_as_high_as_its_level() {
         tiles(reader).iter().map(|tile| tile.level_percent).collect()
     };
     let shown = |reader: &UiDescriptionReader| {
-        reader.value(MSG_LEVEL).and_then(|text| text.trim_end_matches('%').trim().parse().ok())
+        reader
+            .value(MSG_LEVEL)
+            .and_then(|text| Rational::parse_whole(text.trim_end_matches('%')).ok())
     };
     let before = levels(&reader);
     assert_eq!(shown(&reader), Some(before[0]));

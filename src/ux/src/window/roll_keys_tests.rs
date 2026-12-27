@@ -11,6 +11,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
 use llamatron_document::Document;
+use llamatron_math::Rational;
 use llamatron_midi::{NOTE_OFF, NOTE_ON};
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::{Operation, Target};
@@ -338,7 +339,8 @@ fn roll_view(window: &mut UiWindow) -> (Vec<String>, String) {
             .next()
             .and_then(|note| note.chars().next())
             .is_some_and(|letter| NOTE_LETTERS.contains(letter.to_ascii_uppercase()));
-        let is_pitch = is_note && parts.next().is_some_and(|degree| degree.parse::<u8>().is_ok());
+        let is_pitch = is_note
+            && parts.next().is_some_and(|degree| Rational::parse_whole::<u8>(degree).is_ok());
         is_pitch.then(|| words.trim().to_string())
     };
     let cursor = cursor_line(&grid.drawing).and_then(|line| grid.drawing.lines.get(line as usize));

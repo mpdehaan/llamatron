@@ -8,6 +8,7 @@ use std::collections::BTreeSet;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_math::Rational;
 use llamatron_model::addresses::scope::ReadScope;
 use llamatron_model::commands::operation::Target;
 use llamatron_model::file::constants::file_format::{PatternRowWords, SetSectionWords};
@@ -54,7 +55,8 @@ fn shown(set: &Setlist) -> Option<(Vec<String>, Vec<String>)> {
     let cells = [PatternRowWords::DEGREE, PatternRowWords::OCTAVE]
         .map(|row| pattern.shown_value(row, STEP))
         .to_vec();
-    let counts = listed.cells.into_iter().skip_while(|cell| cell.parse::<usize>().is_err());
+    let counts =
+        listed.cells.into_iter().skip_while(|cell| Rational::parse_whole::<usize>(cell).is_err());
     Some((counts.collect(), cells))
 }
 

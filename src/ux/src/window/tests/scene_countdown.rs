@@ -6,6 +6,8 @@
 
 use core::time::Duration;
 
+use llamatron_math::Rational;
+
 use super::*;
 use crate::description::arrange::UiSceneHeader;
 
@@ -22,7 +24,8 @@ const SECONDS_TO_SPARE: i64 = 4;
 /// The seconds a time such as 1:05 says.
 fn seconds(text: &str) -> i64 {
     let (minutes, seconds) = text.split_once(':').expect("a time in minutes and seconds");
-    let [minutes, seconds] = [minutes, seconds].map(|part| part.parse::<i64>().expect("a number"));
+    let [minutes, seconds] =
+        [minutes, seconds].map(|part| Rational::parse_whole::<i64>(part).expect("a number"));
     minutes * SECONDS_IN_MINUTE + seconds
 }
 

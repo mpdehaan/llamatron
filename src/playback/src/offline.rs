@@ -24,6 +24,7 @@ use llamatron_document::saving::HOME;
 use llamatron_document::Document;
 use llamatron_engine::realizer::grid::ExportedSong;
 use llamatron_engine::song_events::{song_seconds, timed_track, TimedTrack};
+use llamatron_math::Rational;
 use llamatron_midi::{
     ALL_NOTES_OFF, CHANNEL_MASK, CONTROL_CHANGE, NOTE_OFF as NOTE_OFF_STATUS,
     NOTE_ON as NOTE_ON_STATUS, PAN_CONTROL, PROGRAM_CHANGE,
@@ -103,7 +104,9 @@ fn chosen_soundfont(given: Option<OsString>, home: Option<OsString>) -> PathBuf 
 
 /// Whether FluidSynth's library and its SoundFont are both installed and FluidSynth is not turned off.
 pub fn fluidsynth_installed() -> bool {
-    let switch = std::env::var(DISABLED_VARIABLE).ok().and_then(|value| value.parse::<u8>().ok());
+    let switch = std::env::var(DISABLED_VARIABLE)
+        .ok()
+        .and_then(|value| Rational::parse_whole::<u8>(&value).ok());
     if switch == Some(SWITCHED_ON) {
         return false;
     }

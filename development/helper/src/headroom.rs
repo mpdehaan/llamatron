@@ -714,12 +714,13 @@ mod tests {
                 .map(|word| word.to_string())
                 .collect::<Vec<_>>()
         };
-        let mistyped = "efects";
+        let (mistyped, rate) = ("efects", 48000);
+        let rate = rate.to_string();
         assert_eq!(
-            unknown_argument(&given(&[EFFECTS_TABLE, generators::ALL, "48000"])),
+            unknown_argument(&given(&[EFFECTS_TABLE, generators::ALL, &rate])),
             None
         );
-        let found = unknown_argument(&given(&["48000", mistyped])).cloned();
+        let found = unknown_argument(&given(&[&rate, mistyped])).cloned();
         assert_eq!(found.as_deref(), Some(mistyped));
     }
 }

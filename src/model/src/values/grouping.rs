@@ -154,8 +154,10 @@ mod tests {
         };
         assert_eq!(texts("7/8"), ["2+2+3", "2+3+2", "3+2+2"]);
         assert_eq!(texts("4/4"), ["2+2"]);
-        assert_eq!(texts("3/4"), ["3"]);
-        assert!(texts("1/4").is_empty());
+        let (three, one, quarter) = (3, 1, 4);
+        assert_eq!(texts("3/4"), [three.to_string()]);
+        let one_quarter = TimeSignature::new(one, quarter).expect("a time signature");
+        assert!(Grouping::every_split(one_quarter).is_empty());
         assert!(Grouping::every_split(signature("11/8"))
             .iter()
             .all(|split| split.fits(signature("11/8"))));

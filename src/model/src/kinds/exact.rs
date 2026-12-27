@@ -101,9 +101,9 @@ mod tests {
     fn a_typed_fraction_or_decimal_is_taken_and_one_past_the_limits_takes_the_nearest_limit() {
         let (top, bottom) = (175, 2);
         let fraction = Rational::new(top, bottom);
-        let decimal = "87.5";
+        let decimal = fraction.to_float().to_string();
         assert_eq!(PERCENT.typed(&fraction.to_string()), Ok(fraction));
-        assert_eq!(PERCENT.typed(decimal), Ok(fraction));
+        assert_eq!(PERCENT.typed(&decimal), Ok(fraction));
         assert_eq!(PERCENT.typed(&(HIGHEST + 1).to_string()), Ok(Rational::whole(HIGHEST.into())));
         let word = "fast";
         assert!(PERCENT.typed(word).is_err());

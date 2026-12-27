@@ -6,6 +6,7 @@
 //! text and no children closed as ` />`, and the characters escaped as ElementTree escapes them.
 
 use llamatron_math::constants::characters::HEX_RADIX;
+use llamatron_math::Rational;
 use llamatron_strings::text::fill;
 use llamatron_strings::utils::pairs::{lookup, put};
 use llamatron_strings::{characters, errors, named};
@@ -192,7 +193,9 @@ fn unescaped(text: &str) -> String {
                     .and_then(char::from_u32)
             }
             number if number.starts_with(DECIMAL_REFERENCE) => {
-                number[DECIMAL_REFERENCE.len()..].parse().ok().and_then(char::from_u32)
+                Rational::parse_whole(&number[DECIMAL_REFERENCE.len()..])
+                    .ok()
+                    .and_then(char::from_u32)
             }
             _ => None,
         };

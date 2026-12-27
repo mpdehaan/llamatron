@@ -10,6 +10,7 @@ use llamatron_core::editing::word::ClosedSet;
 use llamatron_document::history::History;
 use llamatron_document::testing::fixtures::arena_rock;
 use llamatron_document::Document;
+use llamatron_math::Rational;
 use llamatron_model::commands::command::Command;
 use llamatron_model::file::constants::file_format::{SectionKindWords, SetSectionWords};
 use llamatron_model::objects::choices::musician::GivingWay;
@@ -311,7 +312,7 @@ fn a_stepped_tempo_is_the_songs_own_until_bksp_gives_it_back_to_the_subgenre() {
     let given = value(&reader, tempo);
     assert_eq!(source(&reader, tempo), None, "the subgenre's value is shown alone");
     raise_tempo(&mut reader);
-    let raised = given.parse::<i64>().expect("the tempo is a number") + 1;
+    let raised = Rational::parse_whole::<i64>(&given).expect("the tempo is a number") + 1;
     assert_eq!((value(&reader, tempo), source(&reader, tempo)), (raised.to_string(), None));
     raise_tempo(&mut reader);
     reader.press(Key::Backspace);

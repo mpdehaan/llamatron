@@ -18,6 +18,7 @@ use super::{data_text, described, PatternRows};
 use crate::commands::dialog::{Answer, Check, ChoiceRow, Dialog};
 use crate::file::constants::file_format::{PatternRowWords, CHORD_SYMBOLS, GATE_LENGTH_CHOICES};
 use crate::fundamentals::scale_types::SCALE_TYPES_IN_ORDER;
+use crate::objects::pattern::chord_tones::chord_symbol_data;
 use crate::objects::pattern::keyswitches::slot_of_row;
 use crate::objects::pattern::notes::value;
 use crate::objects::pattern::rows::{plain_data, row_label, Plain, RowKind, MAX_GATE, MIN_DEGREE};
@@ -640,9 +641,9 @@ fn nudge_chord(row: &str, list: ChordList, held: Option<&Data>, offset: i64) -> 
 fn chord_options(row: &str, list: ChordList) -> Vec<Option<Data>> {
     let mut options = vec![None];
     match list {
-        ChordList::Quality => options.extend(CHORD_SYMBOLS.iter().map(|symbol| {
-            Some(symbol.parse::<i128>().map_or_else(|_| Data::text(symbol), Data::Whole))
-        })),
+        ChordList::Quality => {
+            options.extend(CHORD_SYMBOLS.iter().map(|symbol| Some(chord_symbol_data(symbol))));
+        }
         ChordList::Tension => options.extend(
             described(row)
                 .choices
@@ -675,7 +676,7 @@ struct TypedNumber {
 
 fn typed_number(typed: &str, digit: &str, lowest: i64, highest: i64) -> TypedNumber {
     for text in [format!("{typed}{digit}"), digit.to_string()] {
-        if let Ok(number) = text.parse::<i64>() {
+        if let Ok(number) = Rational::parse_whole::<i64>(&text) {
             if (lowest..=highest).contains(&number) {
                 let continues = !typed.is_empty() && text != digit;
                 return TypedNumber { number: Some(number), text, continues };

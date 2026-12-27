@@ -163,7 +163,7 @@ pub fn live_set(grid: &ExportedSong, template: &[u8]) -> Rendered<Vec<u8>> {
         return lacking(live_xml::LIVE_SET);
     };
     let mut next_shared_id: i64 = value_at(live_set, live_xml::NEXT_POINTEE_ID)
-        .and_then(|value| value.parse().ok())
+        .and_then(|value| Rational::parse_whole(value).ok())
         .unwrap_or(0);
     let starts = file_row_starts(grid)?;
     set_tempo(grid, live_set, &starts)?;
@@ -346,7 +346,7 @@ fn controllers_of(track: &Element) -> Vec<Controller> {
 
 /// The CC lane an item of a track's MIDI controllers stands for, its CC's number read from the item's tag.
 fn controller_of(item: &Element) -> Option<Controller> {
-    let tagged = item.tag.split(TAG_SEPARATOR).nth(1)?.parse::<i64>().ok()?;
+    let tagged = Rational::parse_whole::<i64>(item.tag.split(TAG_SEPARATOR).nth(1)?).ok()?;
     let target = item.get(live_xml::ID)?.to_string();
     Some(Controller { number: tagged - FIRST_CC_TARGET, target })
 }
@@ -462,7 +462,7 @@ fn color_of(track: &Element) -> String {
 /// The first track id past every one the template uses.
 fn first_free_id(tracks: &[Element]) -> i64 {
     let ids = tracks.iter().filter_map(|track| track.get(live_xml::ID));
-    ids.filter_map(|id| id.parse::<i64>().ok()).max().unwrap_or(0) + 1
+    ids.filter_map(|id| Rational::parse_whole::<i64>(id).ok()).max().unwrap_or(0) + 1
 }
 
 /// A track's names: the one it shows, the song's track's name or a numbered one for a track with no name, and the

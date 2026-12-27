@@ -943,12 +943,17 @@ mod tests {
         let on = |number: Option<i64>, before: &str, character: char| {
             offsets.typed(&HeldSteps::Numbers(vec![number]), 0, (before, character))
         };
-        let made = |text: &str| Some((text.to_string(), i64::typed(text).ok()));
+        let made = |number: i64| Some((number.to_string(), Some(number)));
         let [one, two, three, nine] = ['1', '2', '3', '9'];
-        assert_eq!(on(None, "", one), made("1"));
-        assert_eq!(on(None, "1", two), made("12"));
-        assert_eq!(on(None, "9", nine), made("9"), "99 is past the most");
-        assert_eq!(on(Some(-1), "", three), made("-3"), "the step's sign stays");
+        let (twelve, nine_alone, minus_three) = (12, 9, -3);
+        assert_eq!(on(None, "", one), made(1));
+        assert_eq!(on(None, &1.to_string(), two), made(twelve));
+        assert_eq!(
+            on(None, &nine_alone.to_string(), nine),
+            made(nine_alone),
+            "99 is past the most"
+        );
+        assert_eq!(on(Some(-1), "", three), made(minus_three), "the step's sign stays");
     }
 
     /// A draw's row of slots between the limits given, and what a character typed on a slot makes.
@@ -964,15 +969,21 @@ mod tests {
             slots.typed(&slot_row(&[number], (-most, most)), 0, (before, character))
         };
         let made = |text: &str, number: Option<i64>| Some((text.to_string(), number));
+        let made_number = |number: i64| made(&number.to_string(), Some(number));
+        let typed = |number: i64| number.to_string();
         let [one, two, three] = ['1', '2', '3'];
         let (seven, twelve, last_digit) = (7, 12, 3);
         assert_eq!(on(None, "", MINUS), made("-", None), "a blank slot stays blank");
-        assert_eq!(on(None, "-", one), made("-1", Some(-1)));
-        assert_eq!(on(Some(-1), "-1", two), made("-12", Some(-twelve)));
-        let begun_again = made("-3", Some(-last_digit));
-        assert_eq!(on(Some(-twelve), "-12", three), begun_again, "-123 is past the least");
-        assert_eq!(on(Some(seven), "7", MINUS), made("-7", Some(-seven)));
-        assert_eq!(on(Some(-seven), "-7", MINUS), made("7", Some(seven)));
+        assert_eq!(on(None, "-", one), made_number(-1));
+        assert_eq!(on(Some(-1), &typed(-1), two), made_number(-twelve));
+        let begun_again = made_number(-last_digit);
+        assert_eq!(
+            on(Some(-twelve), &typed(-twelve), three),
+            begun_again,
+            "-123 is past the least"
+        );
+        assert_eq!(on(Some(seven), &typed(seven), MINUS), made_number(-seven));
+        assert_eq!(on(Some(-seven), &typed(-seven), MINUS), made_number(seven));
         let typed_over = made("-", Some(-seven));
         assert_eq!(on(Some(-seven), "", MINUS), typed_over, "-12 typed over -7 makes -12");
         let turned_back = made("", Some(seven));

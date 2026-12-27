@@ -7,13 +7,15 @@
 use std::panic::resume_unwind;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+use llamatron_math::Rational;
+
 /// The variable that says how many jobs cargo builds with, which a work lane sets to its share of the computer's cores.
 const BUILD_JOBS: &str = "CARGO_BUILD_JOBS";
 
 /// How many threads a test or a tool shares its items among: as many as cargo builds with where its variable is set,
 /// else one for each core of the computer.
 pub fn thread_count() -> usize {
-    let jobs = std::env::var(BUILD_JOBS).ok().and_then(|jobs| jobs.parse().ok());
+    let jobs = std::env::var(BUILD_JOBS).ok().and_then(|jobs| Rational::parse_whole(&jobs).ok());
     jobs.filter(|jobs| *jobs > 0)
         .unwrap_or_else(|| std::thread::available_parallelism().map_or(1, usize::from))
 }

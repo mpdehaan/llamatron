@@ -160,7 +160,7 @@ fn the_live_set_holds_keyswitches_in_its_clips() {
     let keys: Vec<i64> = found
         .iter()
         .filter(|element| element.tag == "MidiKey")
-        .filter_map(|element| element.get("Value")?.parse().ok())
+        .filter_map(|element| Rational::parse_whole(element.get("Value")?).ok())
         .collect();
     assert!(keys.contains(&SUSTAIN_NOTE) && keys.contains(&STACCATO_NOTE), "{keys:?}");
 }

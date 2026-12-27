@@ -11,6 +11,7 @@ use llamatron_document::testing::sets::read_set;
 use llamatron_document::testing::test_names::TUNE;
 use llamatron_document::Document;
 use llamatron_drawing::SPACE;
+use llamatron_math::Rational;
 use llamatron_midi::drums::GmDrum;
 use llamatron_model::commands::command::Command;
 use llamatron_model::file::constants::file_format::{SetSectionWords, SongWords};
@@ -191,7 +192,7 @@ fn roll_rows(reader: &UiDescriptionReader) -> Vec<String> {
 fn name_and_octave(note: &str) -> (&str, i64) {
     let is_octave = |letter: char| letter == '-' || letter.is_ascii_digit();
     let (name, octave) = note.split_at(note.find(is_octave).expect("an octave"));
-    (name, octave.parse().expect("its number"))
+    (name, Rational::parse_whole(octave).expect("its number"))
 }
 
 /// The place of a shown note's letter in its octave.

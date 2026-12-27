@@ -1086,14 +1086,14 @@ fn sender_gone() -> PlaybackError {
 /// A port as the daemon opens it, its kind told by its name.
 pub(crate) fn opened_port(name: &str) -> OpenedPort {
     if let Some(group) = name.strip_prefix(BUILT_IN_PORT_PREFIX) {
-        let group = group.trim().parse().unwrap_or(0);
+        let group = Rational::parse_whole(group).unwrap_or(0);
         return OpenedPort { name: name.to_string(), kind: PortKind::BuiltIn { group } };
     }
     if name.starts_with(FLUIDSYNTH_PORT_PREFIX) {
         return OpenedPort { name: name.to_string(), kind: PortKind::FluidSynth };
     }
     if let Some(slot) = name.strip_prefix(PLUGIN_PORT_PREFIX) {
-        let slot = slot.trim().parse().unwrap_or(0);
+        let slot = Rational::parse_whole(slot).unwrap_or(0);
         return OpenedPort { name: name.to_string(), kind: PortKind::Plugin { slot } };
     }
     OpenedPort { name: name.to_string(), kind: PortKind::Midi }

@@ -5,6 +5,7 @@
 //! the scene, the lines between octaves over them, another pattern compared, the whole pattern drawn small, by which the
 //! steps scroll, and the bar of the rows beside the Roll whatever its number of steps.
 
+use llamatron_math::Rational;
 use serde_json::Value;
 
 use crate::arrange::UiDragShown;
@@ -170,7 +171,7 @@ fn the_bar_is_beside_a_roll_of(tour: &mut UiTour, count: i64) {
     tour.expect(steps == Some(count.to_string()), format!("Steps shows {steps:?}, not {count}"));
     let roll = shown(tour);
     let numbers = roll.step_numbers();
-    let last = numbers.last().map_or("", String::as_str).parse::<i64>();
+    let last = Rational::parse_whole::<i64>(numbers.last().map_or("", String::as_str));
     let is_shown = last.is_ok_and(|last| last <= count);
     tour.expect(is_shown, format!("{count} steps end at {numbers:?}"));
     let is_beside = roll.bar.as_ref().is_some_and(|bar| bar.is_beside_rows);

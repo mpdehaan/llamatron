@@ -11,7 +11,7 @@ use llamatron_model::file::constants::file_format::{PatternRowWords, CHORD_SYMBO
 use llamatron_model::fundamentals::chord_text::{ChordInWords, ChordScale};
 use llamatron_model::objects::choices::note_doubling::NoteDoubling;
 use llamatron_model::objects::choices::written_chord::chord_said;
-use llamatron_model::objects::pattern::chord_tones::value_text;
+use llamatron_model::objects::pattern::chord_tones::{chord_symbol_data, value_text};
 use llamatron_model::objects::pattern::notes::{pattern_chord_scale, value};
 use llamatron_model::objects::pattern::rows::INVERSIONS;
 use llamatron_model::objects::pattern::step_rows::StepRows;
@@ -25,8 +25,7 @@ impl ChordChoice {
     /// The choice as written to a step's chord rows, each with its part of the choice.
     pub fn step_rows(&self) -> StepRows {
         let quality = self.quality.as_ref();
-        let symbol = quality
-            .map(|symbol| symbol.parse::<i128>().map_or_else(|_| Data::text(symbol), Data::Whole));
+        let symbol = quality.map(|symbol| chord_symbol_data(symbol));
         let tensions = quality.and(self.tensions.as_ref()).map(|tensions| {
             Data::List(tensions.iter().map(|tension| Data::text(tension)).collect())
         });

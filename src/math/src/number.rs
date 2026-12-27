@@ -298,4 +298,14 @@ mod tests {
         assert_eq!(quarter().to_string(), "1/4");
         assert_eq!(Number::Float(QUARTER_FLOAT).to_string(), "0.25");
     }
+
+    /// A float is written as Python's str writes it: past the plain range with its exponent, else with a point.
+    #[test]
+    fn a_float_is_written_shortest_with_its_exponent_or_a_point() {
+        let (huge, tiny, tenth, whole) = (1e16, 1.5e-05, 0.1, 3.0);
+        assert_eq!(shortest_float_text(huge), "1e+16");
+        assert_eq!(shortest_float_text(tiny), "1.5e-05");
+        assert_eq!(shortest_float_text(tenth), "0.1");
+        assert_eq!(shortest_float_text(whole), "3.0");
+    }
 }

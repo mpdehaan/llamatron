@@ -8,6 +8,7 @@ use std::borrow::Cow;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::word::ClosedSet as _;
+use llamatron_math::Rational;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::utils::pairs::lookup;
 
@@ -78,6 +79,12 @@ pub fn value_text(pattern: &Pattern, row: &str, step: usize) -> Option<String> {
         Data::Whole(whole) => Some(whole.to_string()),
         _ => None,
     }
+}
+
+/// A chord's symbol as a step stores it: a whole number where the symbol is one, such as the 7 of a scale's seventh
+/// chord, else its text.
+pub fn chord_symbol_data(symbol: &str) -> Data {
+    Rational::parse_whole(symbol).map_or_else(|_| Data::text(symbol), Data::Whole)
 }
 
 /// The scale a step's notes are of: the scale type its Scale row borrows, on the root of the clip's scale, else the

@@ -111,10 +111,12 @@ fn details_fields_change_the_pattern_its_size_and_its_name() {
     let name = document.setlist().names_of(SetSectionWords::PATTERNS).swap_remove(0);
     let mut reader = on_pattern(&name);
     assert!(reader.click(MSG_DETAILS_TAB, UiClickCount::Single));
-    let steps = reader.value(ActionTitle::SIZE).and_then(|text| text.parse::<usize>().ok());
+    let steps =
+        reader.value(ActionTitle::SIZE).and_then(|text| Rational::parse_whole::<usize>(text).ok());
     assert!(reader.move_to(ActionTitle::SIZE));
     reader.press(Key::Character(']'));
-    let grown = reader.value(ActionTitle::SIZE).and_then(|text| text.parse::<usize>().ok());
+    let grown =
+        reader.value(ActionTitle::SIZE).and_then(|text| Rational::parse_whole::<usize>(text).ok());
     assert_eq!(grown, steps.map(|steps| steps + 1));
     assert!(reader.move_to(MSG_DIRECTION_LABEL));
     let before = reader.value(MSG_DIRECTION_LABEL).map(str::to_string);
@@ -375,7 +377,7 @@ fn step_lines(reader: &UiDescriptionReader) -> Vec<(Option<usize>, Role)> {
     }
     texts.push(text);
     let numbered = edges.into_iter().zip(texts.into_iter().skip(1)).skip(1);
-    numbered.map(|(role, text)| (text.trim().parse().ok(), role)).collect()
+    numbered.map(|(role, text)| (Rational::parse_whole(&text).ok(), role)).collect()
 }
 
 /// The step numbers a tab of the open pattern shows, each with whether the line at its left, drawn as a shape, is a

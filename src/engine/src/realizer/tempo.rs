@@ -34,7 +34,7 @@ pub fn tempo_in(scene: &Scene, song: &Song) -> Rational {
 
 /// A number rounded to some decimal places, as Python's round(number, places) rounds a float.
 fn rounded(value: f64, places: usize) -> f64 {
-    format!("{value:.places$}").parse().unwrap_or(value)
+    Rational::parse(&format!("{value:.places$}")).map_or(value, |rounded| rounded.to_float())
 }
 
 /// A scene's tempo ramp one way, its ends tempos or None where blank and its length in its kind's unit, or None where it

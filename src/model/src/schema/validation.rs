@@ -118,7 +118,7 @@ pub(crate) fn bars_written(value: &Data) -> Option<i64> {
     if words.len() != pattern_words || !words[0].chars().all(|digit| digit.is_ascii_digit()) {
         return None;
     }
-    let count: i64 = words[0].parse().ok()?;
+    let count: i64 = Rational::parse_whole(words[0]).ok()?;
     let unit = if count == 1 { file_format::BAR_WRITTEN } else { file_format::BARS_WRITTEN };
     (named(unit, &[(fill::COUNT, words[0].into())]) == text && count > 0).then_some(count)
 }

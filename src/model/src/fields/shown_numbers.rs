@@ -138,7 +138,7 @@ pub fn numbered(format: &Format, held: i64) -> i64 {
 /// A typed text as the object stores it: a whole number typed in the field's numbering in the object's, any other text
 /// as typed.
 pub fn held_text(format: &Format, text: &str) -> String {
-    match (format.numbering(), text.parse::<i64>()) {
+    match (format.numbering(), Rational::parse_whole::<i64>(text)) {
         (Numbering::Octave, Ok(number)) => held_number(format, number).to_string(),
         _ => text.to_string(),
     }

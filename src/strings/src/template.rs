@@ -217,7 +217,7 @@ fn field_value(
         *next_positional += 1;
         return value;
     }
-    if let Ok(place) = name.parse::<usize>() {
+    if let Ok(place) = Rational::parse_whole::<usize>(name) {
         return positional.get(place).cloned();
     }
     lookup(named, &name).cloned()
@@ -262,12 +262,12 @@ fn formatted(value: &TemplateValue, spec: &str) -> String {
     }
     let digits = digits_from(&characters[place..]);
     place += digits.len();
-    let width: usize = digits.parse().unwrap_or(0);
+    let width: usize = Rational::parse_whole(&digits).unwrap_or(0);
     let mut precision = None;
     if place < characters.len() && characters[place] == PRECISION_MARK {
         let places = digits_from(&characters[place + 1..]);
         place += 1 + places.len();
-        precision = places.parse::<usize>().ok();
+        precision = Rational::parse_whole::<usize>(&places).ok();
     }
     let kind = characters.get(place).copied();
     let body = unsigned_text(value, kind, precision);
@@ -437,14 +437,9 @@ mod tests {
         );
     }
 
-    /// A float and a text are written as Python's str and repr write them.
+    /// A text is written as Python's repr writes it.
     #[test]
-    fn floats_and_texts_read_as_they_are_written() {
-        let (huge, tiny, tenth, whole) = (1e16, 1.5e-05, 0.1, 3.0);
-        assert_eq!(shortest_float(huge), "1e+16");
-        assert_eq!(shortest_float(tiny), "1.5e-05");
-        assert_eq!(shortest_float(tenth), "0.1");
-        assert_eq!(shortest_float(whole), "3.0");
+    fn a_text_reads_as_it_is_written() {
         assert_eq!(single_quoted("it's"), "\"it's\"");
     }
 }

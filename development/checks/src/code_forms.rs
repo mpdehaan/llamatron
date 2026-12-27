@@ -42,37 +42,19 @@ const CALLS_THE_SYSTEM: [&str; 11] = [
     "src/tests/test_plugins/src/plugin.rs",
 ];
 /// The files that read or write numbers as text, the only ones that write a number as text outside what a person
-/// types, and the reason each does: the set file's readers and writers of numbers, the readers of what a person types
-/// and of the program's start options, the writers of formats this project does not control (the Live set, the
-/// circuit board's picture), the named-values check's own number tokens, and the chord-name table, whose names are
-/// degrees of the scale (4452).
-const WRITES_NUMBER_TEXT: [&str; 24] = [
-    // The number tokens the named-values check passes, as syn writes them.
-    "development/checks/src/named_values.rs",
+/// types, and the reason each does: math's one parser and printer of numbers, the set file's reader and writer, the
+/// reader of what a person types, the writers of formats this project does not control (the Live set, the circuit
+/// board's picture), and the chord-name table, whose names are degrees of the scale (4452).
+const WRITES_NUMBER_TEXT: [&str; 13] = [
     // Python's way of writing a number, and of reading a rational.
     "src/math/src/number.rs",
     "src/math/src/rational.rs",
-    // The shortest text of a float a template fills in.
-    "src/strings/src/template.rs",
     // The set file's own reader and writer of YAML.
     "src/model/src/file/data/loading.rs",
     "src/model/src/file/data/written.rs",
     "src/model/src/file/writing.rs",
-    // A typed decimal, a typed grouping, a typed value of each kind, a list's typed places, and typed texts refused.
-    "src/ux/src/window/tests/typed_texts.rs",
-    "src/model/src/kinds/exact.rs",
-    "src/model/src/values/grouping.rs",
+    // A typed value of each kind.
     "src/core/src/editing/typed.rs",
-    "src/core/src/editing/kinds/optional_list.rs",
-    // The digits a one-row editor has typed so far.
-    "src/model/src/pages/own_editors.rs",
-    // A name's trailing number, as a copy's name counts on.
-    "src/model/src/objects/naming.rs",
-    // The digits Speech says as words.
-    "src/synthesis/src/synth/oscillators/speech/tests.rs",
-    // The program's start options and the helper's arguments, as a person types them.
-    "src/ux/src/window/start_request.rs",
-    "development/helper/src/headroom.rs",
     // The Live set's XML.
     "src/exporters/src/live.rs",
     "src/exporters/src/constants/live_xml.rs",

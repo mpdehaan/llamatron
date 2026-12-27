@@ -263,7 +263,7 @@ pub(crate) fn slot_layout<O: HasLayout>(entries: Vec<ObjectSetting<O>>) -> Objec
 pub(crate) fn slot_read(name: &str) -> Option<usize> {
     let rest = name.strip_prefix(spec::LFO)?;
     let number = rest.split(spec::KEY_JOINER).next()?;
-    number.parse::<usize>().ok()
+    Rational::parse_whole(number).ok()
 }
 
 /// Where a slot's Snail leaves its outputs for a chunk, empty with no Snail.
