@@ -54,13 +54,15 @@ pub enum KeyEngine {
 }
 
 /// A key that is down: the key struck, the note it sounds, the piece of Words that note says, its marks (its place, on
-/// an instrument that plays in lanes), and the engine, track and route the note went to.
+/// an instrument that plays in lanes), the seconds its note starts after the key and so ends after it, and the engine,
+/// track and route the note went to.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct KeyDown {
     pub(crate) key: u8,
     pub(crate) sent: SoundingKey,
     pub(crate) words_line: Option<SaidLine>,
     pub(crate) marks: NoteMarks,
+    pub(crate) waits: f64,
     pub(crate) engine: KeyEngine,
     pub(crate) track: TrackId,
     pub(crate) route: TrackOutput,
@@ -87,6 +89,12 @@ impl KeyDown {
     pub(crate) fn note_off(&self) -> TimelineEvent {
         self.note(NOTE_OFF, NO_VELOCITY)
     }
+}
+
+/// How long a live note of some marks waits on an instrument, in seconds, so that the hand that plays it can land on its
+/// string and rest there first: none on an instrument no hand plays, and for a note no hand rests before.
+pub(crate) fn hand_wait(instrument: &Instrument, marks: &NoteMarks) -> f64 {
+    instrument.note_placer().map_or(0.0, |placer| placer.lands_before(&marks.style))
 }
 
 /// The instrument a key plays, with the kind of track it plays on, which say the note each key plays on it.

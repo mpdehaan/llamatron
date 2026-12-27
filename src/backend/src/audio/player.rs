@@ -649,6 +649,7 @@ impl Callback {
                     pitch,
                     velocity,
                     hit,
+                    lands_before: 0,
                     details,
                 });
             }

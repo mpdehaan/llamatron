@@ -48,7 +48,7 @@ use crate::constants::spec;
 use crate::pictures::{MovedBy, PicturePlan};
 use crate::synth::matrix::offered::DestinationOffer;
 use crate::synth::matrix::Destination;
-use crate::synth::note_details::NoteToPlace;
+use crate::synth::note_details::{NoteStyle, NoteToPlace};
 use crate::synth::sound::settings::DISCONNECT_AMP;
 use crate::synth::text as synth_text;
 use crate::{declared, MatrixOffers, Part, PartConfig};
@@ -202,6 +202,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     plays: Polyphony::Lanes(LaneLayout {
         count: fingering::MOST_STRINGS as i64,
         place: place_notes,
+        lands_before,
     }),
     count: OscillatorCount::Several,
     range: Suitability::Chords,
@@ -231,9 +232,16 @@ fn suggested_range_of(spec: &Data) -> Option<RangeInclusive<u8>> {
 }
 
 /// How far the Guitar's sound is turned, in decibels, to play as loud as the General MIDI piano.
-const PIANO_LEVEL_DECIBELS: f64 = -3.1;
+const PIANO_LEVEL_DECIBELS: f64 = -5.7;
 
 /// Every note of a list that has no place yet placed by the fretting hand a spec's Fingering column sets.
 fn place_notes(spec: &Data, notes: &mut [NoteToPlace]) {
     settings::GuitarOscillators::from_data(spec).fretting_hand().place_notes(notes);
+}
+
+/// How long before a note of a style the hand that a spec plays with lands on its string, in seconds; none for a note
+/// no hand rests before.
+fn lands_before(spec: &Data, style: &NoteStyle) -> f64 {
+    let rest = settings::GuitarOscillators::from_data(spec).hands().rest_of(style);
+    rest.map_or(0.0, |rest| rest.seconds)
 }

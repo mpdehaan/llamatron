@@ -341,19 +341,24 @@ pub enum Polyphony {
 
 /// How a type that plays in lanes plays, as a guitar plays on its strings: a voice in each of so many lanes, each note
 /// placed in one before it is played by the type's own placing, a note in a lane another voice sounds taking that voice
-/// over.
+/// over; and how long before each note the hand that plays it lands on its lane.
 #[derive(Clone, Copy, Debug)]
 pub struct LaneLayout {
     pub count: i64,
     pub(crate) place: PlaceNotes,
+    pub(crate) lands_before: LandsBefore,
 }
 
 /// How a type that plays in lanes places notes, by its spec: every note of a list that has no place yet, in time order.
 pub(crate) type PlaceNotes = fn(&Data, &mut [NoteToPlace]);
+/// How long before a note of a style a type's hand lands, in seconds, by its spec.
+pub(crate) type LandsBefore = fn(&Data, &NoteStyle) -> f64;
 
 impl PartialEq for LaneLayout {
     fn eq(&self, other: &LaneLayout) -> bool {
-        self.count == other.count && std::ptr::fn_addr_eq(self.place, other.place)
+        self.count == other.count
+            && std::ptr::fn_addr_eq(self.place, other.place)
+            && std::ptr::fn_addr_eq(self.lands_before, other.lands_before)
     }
 }
 
@@ -379,6 +384,12 @@ impl NotePlacer {
     /// its lanes reaches stays with no place, and is silent.
     pub fn place(&self, notes: &mut [NoteToPlace]) {
         (self.lanes.place)(&self.spec, notes);
+    }
+
+    /// How long before a note of a style the hand that plays it lands on its lane, in seconds; none where no hand
+    /// lands before it.
+    pub fn lands_before(&self, style: &NoteStyle) -> f64 {
+        (self.lanes.lands_before)(&self.spec, style)
     }
 }
 
@@ -877,6 +888,22 @@ impl CompiledOscillators {
         }
         if let CompiledOscillators::Guitar(guitar) = self {
             guitar.strike(state);
+        }
+    }
+
+    /// How long before a note of a style the hand that plays it lands on what it plays, in seconds: none on a type that
+    /// no hand plays, and for a note that no hand touches first.
+    pub fn lands_before(&self, style: &NoteStyle) -> f64 {
+        match self {
+            CompiledOscillators::Guitar(guitar) => guitar.lands_before(style),
+            _ => 0.0,
+        }
+    }
+
+    /// Land the hand that plays a note of a style, so many samples before the note, on what a voice sounds.
+    pub fn land(&self, state: &mut OscillatorState, style: &NoteStyle, samples: u32) {
+        if let CompiledOscillators::Guitar(guitar) = self {
+            guitar.land(state, style, samples);
         }
     }
 

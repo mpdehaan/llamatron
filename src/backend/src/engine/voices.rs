@@ -6,7 +6,6 @@
 use std::collections::BinaryHeap;
 
 use llamatron_synthesis::dsp::MAX_VELOCITY;
-use llamatron_synthesis::synth::note_details::LanePlace;
 use llamatron_synthesis::synth::oscillators::organ::KeysDown;
 
 use super::{
@@ -26,13 +25,10 @@ impl AudioEngine {
     /// sample on, never before it, whatever the chunk's size.
     pub(super) fn begin(&mut self, event: EngineEvent) {
         let instrument = event.instrument;
-        let Some(patch) = self.instruments.get_mut(instrument).and_then(Option::as_mut) else {
+        if self.play_up_to(instrument, event.sample).is_none() {
             self.throw_away_hit(event.hit);
             return;
-        };
-        let mut playing = std::mem::take(&mut patch.playing);
-        patch.play_up_to(&mut playing, self.chunk, self.chunk.place_of(event.sample));
-        patch.playing = playing;
+        }
         match event.kind {
             NOTE_ON => self.note_on(event),
             // A speech synth's line ends once it is said whole, whatever its notes do, and the end of a note saying a
@@ -46,6 +42,32 @@ impl AudioEngine {
             FADE_FINE => self.instrument_gains[instrument].set_fine(event.velocity),
             _ => self.tell_instrument(&event),
         }
+    }
+
+    /// Land the hand that plays a note on the voice that sounds the note's lane, where one does, at the sample it lands
+    /// at or at the chunk's start where that is past, for the samples left until the note, which then has no landing to
+    /// come; nothing where none are left.
+    pub(super) fn land(&mut self, event: &mut EngineEvent, start: i64) {
+        let moment = event.due().max(start);
+        event.lands_before = 0;
+        let style = event.details.marks.style;
+        let left = u32::try_from(event.sample - moment).unwrap_or(0);
+        let Some(place) = style.place.filter(|_| left > 0) else { return };
+        let Some(patch) = self.play_up_to(event.instrument, moment) else { return };
+        let mut playing = std::mem::take(&mut patch.playing);
+        if let Some(voice) = playing.iter_mut().find(|voice| voice.is_in_lane(place.lane())) {
+            patch.land(voice, &style, left);
+        }
+        patch.playing = playing;
+    }
+
+    /// An instrument with its voices and modulation played up to a sample; none where its place has none.
+    fn play_up_to(&mut self, instrument: usize, sample: i64) -> Option<&mut Patch> {
+        let patch = self.instruments.get_mut(instrument).and_then(Option::as_mut)?;
+        let mut playing = std::mem::take(&mut patch.playing);
+        patch.play_up_to(&mut playing, self.chunk, self.chunk.place_of(sample));
+        patch.playing = playing;
+        Some(patch)
     }
 
     /// Whether an instrument in its place says lines of Words.
@@ -424,9 +446,7 @@ fn take_over_lane(
     mut voice: Voice,
     lane: usize,
 ) -> Option<Voice> {
-    let is_in_lane =
-        |old: &Voice| old.cut_at.is_none() && old.place().map(LanePlace::lane) == Some(lane);
-    let Some(place) = playing.iter().position(is_in_lane) else {
+    let Some(place) = playing.iter().position(|old| old.is_in_lane(lane)) else {
         return Some(voice);
     };
     patch.restrike(&mut voice, &playing[place]);

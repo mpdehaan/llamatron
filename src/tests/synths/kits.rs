@@ -120,6 +120,7 @@ fn heard_in_play(sound: &Data, notes: &[(f64, i64)], seed: PlaySeed) -> KitStere
             pitch,
             velocity: VELOCITY,
             hit: hits.hit(&struck, RATE),
+            lands_before: 0,
             details: NoteDetails::default(),
         });
     }

@@ -287,6 +287,7 @@ impl OfflineRenderer {
                 pitch: note.pitch,
                 velocity: note.velocity,
                 hit,
+                lands_before: 0,
                 details: note.details,
             });
         }

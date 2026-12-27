@@ -131,6 +131,7 @@ fn event(sample: i128, kind: i64, pitch: f64, velocity: f64) -> EngineEvent {
         pitch,
         velocity,
         hit: None,
+        lands_before: 0,
         details: NoteDetails::default(),
     }
 }

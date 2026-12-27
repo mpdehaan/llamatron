@@ -84,15 +84,24 @@ pub struct EngineEvent {
     pub pitch: f64,
     pub velocity: f64,
     pub hit: Option<HitSamples>,
+    /// How many samples before its sample the hand that plays a note lands on its string, of which the engine tells
+    /// the instrument first: none once it has, and for every event with no such hand.
+    pub lands_before: u32,
     /// What a note carries beside its pitch and velocity, the pitch of one that says a line of Words the one the line
     /// starts at; nothing for an event that is no note's.
     pub details: NoteDetails,
 }
 
 impl EngineEvent {
-    /// What it is ordered by: its sample, its place among those of one sample, then the order they came in.
+    /// The sample the engine takes it at: its own, or the one its hand lands at while the instrument is still to be told
+    /// of that.
+    pub(crate) fn due(&self) -> i64 {
+        self.sample - i64::from(self.lands_before)
+    }
+
+    /// What it is ordered by: the sample it is due at, its place among those of one sample, then the order they came in.
     fn key(&self) -> (i64, InstantPlace, u64) {
-        (self.sample, InstantPlace::from_engine_kind(self.kind), self.order)
+        (self.due(), InstantPlace::from_engine_kind(self.kind), self.order)
     }
 }
 

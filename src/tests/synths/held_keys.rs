@@ -19,11 +19,12 @@ use llamatron_document::testing::test_names::LEAD;
 use llamatron_document::Document;
 use llamatron_engine::realizer::TEST_SEED;
 use llamatron_math::Rational;
+use llamatron_midi::{NOTE_OFF, NOTE_ON};
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::instrument::listened_instrument::ListenInstrument;
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
-use llamatron_model::objects::instrument::PREVIEW_WORDS;
+use llamatron_model::objects::instrument::{Instrument, PREVIEW_WORDS};
 use llamatron_model::objects::scene;
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::song::settings::DEFAULT_TEMPO;
@@ -39,11 +40,15 @@ use llamatron_synthesis::dsp::{FIRST_TEMPO, SECONDS_A_MINUTE, SEMITONES_AN_OCTAV
 use llamatron_synthesis::synth::oscillators::frequency_of;
 use llamatron_synthesis::synth::oscillators::guitar::constants as guitar_words;
 use llamatron_synthesis::synth::oscillators::speech::SpeechCue;
+use llamatron_tests::exported_sound::exported_set;
 use llamatron_tests::scenarios::{pattern_of, song_of_pattern};
 use llamatron_tests::sounds::{built_in, list, speech};
 use llamatron_tests::test_names::{AFTER, TUNE};
 use llamatron_tests::track_id;
 
+use super::guitar_plucks::{
+    preset_named, BASS_MUTED_THUMB, BASS_SLAPPED, FINGERSTYLE, PICKED, TAPPED,
+};
 use super::testing::{energy_of, energy_of_bin, power_at, route, sound, typed, RATE};
 
 /// The key struck, middle C, and the C over it; how long a key is held, longer than any step, and how long it rings
@@ -126,10 +131,119 @@ fn energy_before(samples: &[f32], seconds: f64) -> f64 {
 #[test]
 fn a_key_played_on_a_guitar_track_sounds() {
     let guitar = built_in(sound(&[(sound_words::OSCILLATORS, typed(guitar_words::NAME))]));
-    let set = song_of_pattern(pattern_of(&REST_BAR, &[]), TrackType::Normal, guitar);
-    let document = Document::new(set, None);
-    let samples = held_on_lead(&document, SoundingKey { note: NOTE, velocity: HARD });
+    let samples = held_on_lead(&guitar_set(guitar), SoundingKey { note: NOTE, velocity: HARD });
     assert!(energy_before(&samples, MEASURED_SECONDS) > 0.0, "the key is heard");
+}
+
+/// A set whose lead is a Guitar, its one pattern a bar of rests.
+fn guitar_set(guitar: Instrument) -> Document {
+    Document::new(song_of_pattern(pattern_of(&REST_BAR, &[]), TrackType::Normal, guitar), None)
+}
+
+/// The events of the keys' notes sent to the engine the keys sound in: each one's kind and the second it is due at.
+fn sent_notes(playback: &Playback) -> Vec<(u8, f64)> {
+    let sent = playback.key_transport(KeyEngine::Song).sent_events();
+    let notes = sent.iter().map(|event| (event.kind as u8, event.seconds));
+    notes.filter(|(kind, _)| [NOTE_ON, NOTE_OFF].contains(kind)).collect()
+}
+
+/// Assert that the keys' notes were sent in an order, each due at its second.
+fn assert_sent(playback: &Playback, expected: &[(u8, f64)], what: &str) {
+    let sent = sent_notes(playback);
+    let kinds = |notes: &[(u8, f64)]| -> Vec<u8> { notes.iter().map(|(kind, _)| *kind).collect() };
+    assert_eq!(kinds(&sent), kinds(expected), "{what}");
+    let nearly = 1e-9;
+    for ((_, sent), (_, expected)) in sent.iter().zip(expected) {
+        assert!((sent - expected).abs() < nearly, "{what}: at {sent} s, not {expected} s");
+    }
+}
+
+/// How long a key is down before it is let go or pressed again, long enough for its string to sound; and a moment
+/// shorter than any hand's rest.
+const DOWN: Duration = Duration::from_millis(500);
+const A_MOMENT: Duration = Duration::from_millis(4);
+
+/// A key's note on a Guitar starts the time its hand rests on the string after the key, 8 ms for a pick and 10 ms for a
+/// fingertip, on a silent string and on one that sounds alike, and ends as long after the key comes up; a tapped and a
+/// slapped note start at the key.
+#[test]
+fn a_key_on_a_guitar_starts_and_ends_its_note_a_hands_rest_after_the_key() {
+    let (low_bass, high_bass) = (28, 45);
+    let hands = [
+        (PICKED, NOTE, 0.008),
+        (FINGERSTYLE, NOTE, 0.010),
+        (TAPPED, NOTE, 0.0),
+        (BASS_MUTED_THUMB, low_bass, 0.010),
+        (BASS_SLAPPED, low_bass, 0.0),
+        // A slapping hand pops the higher strings.
+        (BASS_SLAPPED, high_bass, 0.010),
+    ];
+    for (preset, note, rest) in hands {
+        let document = guitar_set(preset_named(preset));
+        let clock = TestClock::default();
+        let mut playback = playback_on(&clock);
+        let struck = SoundingKey { note, velocity: HARD };
+        let mut expected = Vec::new();
+        for _ in ["a silent string", "a string that sounds"] {
+            playback.press_key(&document, &lead_synth(&document), struck).expect("it sounds");
+            expected.push((NOTE_ON, clock.seconds() + rest));
+            clock.advance(DOWN);
+            playback.release_key(note);
+            expected.push((NOTE_OFF, clock.seconds() + rest));
+        }
+        assert_sent(&playback, &expected, &format!("{preset}, key {note}"));
+    }
+}
+
+/// A key let go before its string is let go sounds its note for as long as the key was down, and ends it.
+#[test]
+fn a_key_let_go_within_its_hands_rest_sounds_its_note_and_ends_it() {
+    let document = guitar_set(preset_named(PICKED));
+    let clock = TestClock::default();
+    let mut playback = playback_on(&clock);
+    let struck = SoundingKey { note: NOTE, velocity: HARD };
+    playback.press_key(&document, &lead_synth(&document), struck).expect("it sounds");
+    clock.advance(A_MOMENT);
+    playback.release_key(NOTE);
+    let rest = 0.008;
+    let expected = [(NOTE_ON, rest), (NOTE_OFF, A_MOMENT.as_secs_f64() + rest)];
+    assert_sent(&playback, &expected, "a key let go at once");
+    let samples = rendered_keys(playback.key_transport(KeyEngine::Song), RINGING_SECONDS);
+    let (heard, after) =
+        (energy_before(&samples, MEASURED_SECONDS), energy_before(&samples, RINGING_SECONDS));
+    let died_away = 1e-6;
+    assert!(heard > 0.0, "the note is heard");
+    assert!(after < heard * died_away, "the note has ended: {after} against {heard}");
+}
+
+/// A launched clip's notes on a Guitar that is picked are due when a tapped Guitar's are, whose hand never rests, and
+/// the first of them is heard within a millisecond of its time, in the clip and in the WAV export.
+#[test]
+fn a_clips_notes_and_an_exports_first_note_on_a_guitar_sound_on_their_time() {
+    let set_on = |preset: &str| {
+        let (root, fifth) = (1, 5);
+        let tune = pattern_of(&[Some(root), Some(root), Some(fifth), Some(fifth)], &[]);
+        song_of_pattern(tune, TrackType::Normal, preset_named(preset))
+    };
+    let launched = |preset: &str| {
+        let document = Document::new(set_on(preset), None);
+        let lead = track_named(document.song(), LEAD).expect("the lead");
+        let mut playback = playback_on(&TestClock::default());
+        playback.play_clip(&document, 0, lead).expect("the clip plays");
+        playback.tick(&document);
+        playback
+    };
+    let picked = launched(PICKED);
+    let notes = sent_notes(&picked);
+    assert_eq!(notes, sent_notes(&launched(TAPPED)));
+    let first = notes.first().expect("the clip has notes").1;
+    let samples = rendered_keys(picked.key_transport(KeyEngine::Song), HELD_SECONDS);
+    let heard = samples.iter().position(|sample| *sample != 0.0).expect("the clip is heard");
+    let millisecond = 0.001;
+    assert!(((heard / CHANNELS) as f64 / RATE - first).abs() < millisecond);
+    let (rate, exported) = exported_set(&set_on(PICKED));
+    let heard = exported.iter().position(|sample| *sample != 0.0).expect("the export is heard");
+    assert!(((heard / CHANNELS) as f64) / f64::from(rate) < millisecond);
 }
 
 /// A key held sounds until the moment it is let go, however long that is, and the sound dies away once it is let go.

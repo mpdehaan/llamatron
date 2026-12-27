@@ -110,6 +110,7 @@ fn after_the_note(
         pitch,
         velocity,
         hit: None,
+        lands_before: 0,
         details: NoteDetails::default(),
     };
     let (note_ends, raised_at) = (0.2, 0.5);

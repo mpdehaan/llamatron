@@ -22,6 +22,7 @@ mod guitar;
 mod guitar_bass;
 mod guitar_keyswitches;
 mod guitar_lines;
+mod guitar_plucks;
 mod guitar_presets;
 mod guitar_strings;
 mod guitar_techniques;

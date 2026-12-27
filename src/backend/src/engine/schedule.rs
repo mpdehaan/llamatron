@@ -10,6 +10,7 @@ use llamatron_synthesis::dsp::PlaySeed;
 use super::metering::OutputTap;
 use super::plugin_slot::PluginSlot;
 use super::{AudioEngine, EngineEvent, MidiEvent, MidiTarget, Trash};
+use crate::constants::wire::event::NOTE_ON;
 use crate::fluid::Fluid;
 use crate::instrument::patch::Patch;
 use crate::mixers::Mixers;
@@ -91,6 +92,14 @@ impl AudioEngine {
         self.midi.retain(|event| event.target != target || event.sample < sample);
     }
 
+    /// How many samples before a note the hand that plays it lands, as its instrument says; none for any other event,
+    /// and where the note's place has no instrument.
+    fn lands_before(&self, event: &EngineEvent) -> u32 {
+        let instrument = self.instruments.get(event.instrument).and_then(Option::as_ref);
+        let instrument = instrument.filter(|_| event.kind == NOTE_ON);
+        instrument.map_or(0, |patch| patch.lands_before(&event.details.marks.style))
+    }
+
     /// Schedule an event at an exact sample.
     pub fn schedule(&mut self, mut event: EngineEvent) {
         if !self.rendering.has_room_after(self.events.len()) {
@@ -100,6 +109,7 @@ impl AudioEngine {
         }
         self.order += 1;
         event.order = self.order;
+        event.lands_before = self.lands_before(&event);
         self.events.push(event);
     }
 

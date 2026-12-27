@@ -297,6 +297,7 @@ fn voice_events(instrument: usize, voice: usize, note_samples: i64) -> Vec<Engin
         for (sample, kind) in [(start, NOTE_ON), (start + note_samples - 1, NOTE_OFF)] {
             let note = |words_line: Option<SaidLine>| EngineEvent {
                 sample,
+                lands_before: 0,
                 order: 0,
                 kind,
                 instrument,

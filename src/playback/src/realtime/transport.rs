@@ -969,14 +969,19 @@ impl Transport {
     }
 
     /// Send events at once, each at the sender's now; nothing while no sender runs.
-    pub(crate) fn send_now(&mut self, mut events: Vec<TimelineEvent>) {
+    pub(crate) fn send_now(&mut self, events: Vec<TimelineEvent>) {
+        self.send_after(0.0, events);
+    }
+
+    /// Send events so many seconds after the sender's now; nothing while no sender runs.
+    pub(crate) fn send_after(&mut self, seconds: f64, mut events: Vec<TimelineEvent>) {
         let Some(sender) = self.sender.as_mut() else { return };
         if events.is_empty() {
             return;
         }
-        let now = sender.now();
+        let due = sender.now() + seconds;
         for event in &mut events {
-            event.seconds = now;
+            event.seconds = due;
         }
         Sender::add(sender, events);
     }

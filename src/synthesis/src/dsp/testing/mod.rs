@@ -50,6 +50,19 @@ pub fn loudest_of(samples: &[f64]) -> f64 {
     samples.iter().fold(0.0, |most, sample| most.max(sample.abs()))
 }
 
+/// The samples of a corner, three in a row.
+const CORNER: usize = 3;
+
+/// The sharpest corner of a sound: the largest change of its slope from one sample to the next, which a click makes far
+/// larger than any wave without a jump.
+pub fn sharpest_corner<Sample: Copy + Into<f64>>(samples: &[Sample]) -> f64 {
+    let corner = |three: &[Sample]| {
+        let [before, at, after] = [three[0], three[1], three[CORNER - 1]].map(Into::into);
+        (before - 2.0 * at + after).abs()
+    };
+    samples.windows(CORNER).map(corner).fold(0.0, f64::max)
+}
+
 pub fn decibels(amplitude: f64) -> f64 {
     super::DECIBELS_A_DECADE * amplitude.log10()
 }

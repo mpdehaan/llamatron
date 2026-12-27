@@ -84,6 +84,7 @@ pub(super) fn played_on_both_sides(
         pitch,
         velocity,
         hit: None,
+        lands_before: 0,
         details: NoteDetails::default(),
     };
     let tenths = TEMPO * TEMPO_TENTHS;

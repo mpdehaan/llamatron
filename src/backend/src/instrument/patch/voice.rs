@@ -123,6 +123,11 @@ impl Voice {
         self.marks.style.place
     }
 
+    /// Whether it sounds a lane of an engine that plays in lanes, not cut.
+    pub(crate) fn is_in_lane(&self, lane: usize) -> bool {
+        self.cut_at.is_none() && self.place().map(LanePlace::lane) == Some(lane)
+    }
+
     /// The note as its envelopes hear it struck, at a sample rate.
     pub(super) fn struck_note(&self, rate: f64) -> StruckNote {
         let seconds = self.start as f64 / rate;

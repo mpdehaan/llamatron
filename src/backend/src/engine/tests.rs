@@ -11,10 +11,10 @@ use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{
     EFFECT, EFFECTS, ENVELOPES, LFOS, MASTER, OSCILLATORS, VOLUME,
 };
-use llamatron_synthesis::dsp::testing::{RATE, TENTH_SECOND};
+use llamatron_synthesis::dsp::testing::{sharpest_corner, RATE, TENTH_SECOND};
 use llamatron_synthesis::dsp::{MAX_VELOCITY, MIDDLE_C, SEMITONES_AN_OCTAVE};
 use llamatron_synthesis::synth::note_details::{NoteDetails, NoteMarks};
-use llamatron_synthesis::synth::oscillators::{placed_together, NotePlacer};
+use llamatron_synthesis::synth::oscillators::{self, placed_together, NotePlacer};
 use llamatron_synthesis::FULL_PERCENT;
 
 use super::metering::MeteredOutput;
@@ -120,6 +120,7 @@ fn note(sample: i64, kind: i64, pitch: f64) -> EngineEvent {
         pitch,
         velocity,
         hit: None,
+        lands_before: 0,
         details: NoteDetails::default(),
     }
 }
@@ -391,6 +392,119 @@ fn a_note_begins_on_its_exact_sample() {
     // The guard's high pass lets nothing through before the note, and the note sounds from its sample.
     assert!(mix[..begins as usize].iter().all(|sample| *sample == 0.0));
     assert!(mix[settled as usize..].iter().any(|sample| *sample != 0.0));
+}
+
+/// How long before a picked note the pick lands, in samples and in chunks: 8 ms.
+const PICK_LANDS_BEFORE: u32 = 384;
+const PICK_LANDS_CHUNKS: usize = 3;
+/// A note of a Guitar's low E string, A2 at its fifth fret; and the chunk the string is picked again at, how many are
+/// played, and a chunk after the pick has landed and before the note.
+const LOW_A: f64 = 45.0;
+const AGAIN_AT: usize = 188;
+const CHUNKS_PLAYED: usize = 260;
+const ON_THE_STRING: usize = 186;
+
+/// A Guitar's oscillators at their defaults, picked.
+fn guitar() -> Data {
+    Data::Map(vec![(spec::TYPE.into(), oscillators::guitar::constants::NAME.into())])
+}
+
+/// An engine that plays a Guitar.
+fn guitar_engine() -> AudioEngine {
+    let mut engine = AudioEngine::new(RATE, None);
+    let spec = Data::Map(vec![(OSCILLATORS.into(), guitar())]);
+    engine.set_instrument(0, Box::new(Patch::compiled(&spec, RATE)));
+    engine
+}
+
+/// The note the string is picked again for.
+fn note_again() -> EngineEvent {
+    placed_note(&guitar(), (AGAIN_AT * CHUNK) as i64, LOW_A)
+}
+
+/// What an edit does to the second note of a string: sends it, or takes back every note still to come.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum EditStep {
+    Send,
+    TakeBack,
+}
+
+/// What a string picked at the start plays, the note that picks it again sent and taken back at some chunks.
+fn picked_with(steps: &[(usize, EditStep)]) -> Vec<f32> {
+    let mut engine = guitar_engine();
+    engine.schedule(placed_note(&guitar(), 0, LOW_A));
+    let mut heard = Vec::new();
+    for chunk in 0..CHUNKS_PLAYED {
+        for (_, step) in steps.iter().filter(|(at, _)| *at == chunk) {
+            match step {
+                EditStep::Send => engine.schedule(note_again()),
+                EditStep::TakeBack => engine.forget(0, 0, (chunk * CHUNK) as i64),
+            }
+        }
+        heard.extend(rendered_channel(&mut engine, chunk..chunk + 1, OutputChannel::Left));
+    }
+    heard
+}
+
+#[test]
+fn a_note_is_taken_as_its_hand_lands_and_again_at_its_own_sample() {
+    let note_on = |sample: i64, lands_before: u32| EngineEvent {
+        lands_before,
+        ..note(sample, NOTE_ON, LOW_A)
+    };
+    let (sooner, later) = (1_000, 1_200);
+    let mut events = BinaryHeap::from([note_on(sooner, 0), note_on(later, PICK_LANDS_BEFORE)]);
+    let mut landed = events.pop().expect("an event");
+    assert_eq!(landed.sample, later, "the hand of the later note lands before the sooner note");
+    landed.lands_before = 0;
+    events.push(landed);
+    let left = std::iter::from_fn(|| events.pop()).map(|event| event.sample);
+    assert_eq!(left.collect::<Vec<i64>>(), [sooner, later]);
+}
+
+#[test]
+fn a_note_taken_back_after_its_hand_has_landed_leaves_nothing_to_come() {
+    let mut engine = guitar_engine();
+    engine.schedule(note_again());
+    let to_come = |engine: &AudioEngine| engine.events.peek().map(|event| event.lands_before);
+    rendered_channel(&mut engine, 0..AGAIN_AT - PICK_LANDS_CHUNKS, OutputChannel::Left);
+    assert_eq!(to_come(&engine), Some(PICK_LANDS_BEFORE), "the hand has not landed");
+    rendered_channel(&mut engine, AGAIN_AT - PICK_LANDS_CHUNKS..ON_THE_STRING, OutputChannel::Left);
+    assert_eq!(to_come(&engine), Some(0), "the hand has landed and the note is to come");
+    engine.forget(0, 0, (ON_THE_STRING * CHUNK) as i64);
+    assert_eq!(to_come(&engine), None);
+}
+
+#[test]
+fn a_note_taken_back_before_its_hand_lands_leaves_the_note_before_it_as_it_was() {
+    let before_it_lands = AGAIN_AT - PICK_LANDS_CHUNKS - 1;
+    let taken_back = [(0, EditStep::Send), (before_it_lands, EditStep::TakeBack)];
+    assert_eq!(picked_with(&taken_back), picked_with(&[]));
+}
+
+#[test]
+fn a_note_taken_back_after_its_hand_has_landed_damps_the_note_before_without_a_click() {
+    let taken_back = [(0, EditStep::Send), (ON_THE_STRING, EditStep::TakeBack)];
+    let (playing, alone) = (picked_with(&taken_back), picked_with(&[]));
+    let note = AGAIN_AT * CHUNK;
+    let landing = note - PICK_LANDS_BEFORE as usize;
+    assert!(energy(&playing[note..]) < energy(&alone[note..]), "the hand has damped the string");
+    // 2 dB over the sharpest corner in the 20 ms before the landing.
+    let (before, sharper) = (960, 1.26);
+    let own = sharpest_corner(&playing[landing - before..landing]);
+    let after = sharpest_corner(&playing[landing..]);
+    assert!(after <= own * sharper, "a corner of {after} against {own}");
+}
+
+#[test]
+fn a_note_sent_again_after_its_hand_has_landed_leaves_one_rest_on_its_string() {
+    let (sent, taken_back) = ((0, EditStep::Send), (ON_THE_STRING, EditStep::TakeBack));
+    let again = picked_with(&[sent, taken_back, (ON_THE_STRING, EditStep::Send)]);
+    let once = picked_with(&[sent]);
+    let still_on = ON_THE_STRING * CHUNK..AGAIN_AT * CHUNK;
+    let apart = energy(&again[still_on.clone()]) / energy(&once[still_on]);
+    let a_tenth_of_a_decibel = 0.023;
+    assert!((apart - 1.0).abs() < a_tenth_of_a_decibel, "{apart} times as loud");
 }
 
 #[test]

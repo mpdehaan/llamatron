@@ -56,6 +56,18 @@ const SIXTY_DECIBELS: f64 = 6.908;
 /// How strongly a resting pick or fingertip damps, and how much of a wave it returns.
 const REST_STRENGTH: f64 = 3.0e4;
 const REST_RETURN: f64 = 0.5;
+
+/// How a hand rests on a string before it plucks it: the width it touches, in meters, and how long it rests, in
+/// seconds.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct HandRest {
+    pub(crate) width: f64,
+    pub(crate) seconds: f64,
+}
+
+/// A pick's rest and a fingertip's.
+pub(crate) const PICK_REST: HandRest = HandRest { width: 0.003, seconds: 0.008 };
+pub(crate) const FINGERTIP_REST: HandRest = HandRest { width: 0.010, seconds: 0.010 };
 /// How long a lifted finger takes to silence the string, in seconds to 60 dB, and how much of a wave it returns.
 const LIFTED_SECONDS: f64 = 0.05;
 const LIFTED_RETURN: f64 = 0.2;
@@ -214,6 +226,11 @@ impl ModalString {
         self.refresh();
     }
 
+    /// The sample rate it was made at.
+    pub(crate) fn rate(&self) -> f64 {
+        self.rate
+    }
+
     /// The fret it is stopped at.
     pub(crate) fn fret(&self) -> i64 {
         self.fret
@@ -232,6 +249,19 @@ impl ModalString {
             let (re, im) = (f64::from(self.re[n]).abs(), f64::from(self.im[n]).abs());
             re * (self.decay[n] + omega) + im * omega > f64::from(SILENT)
         })
+    }
+
+    /// The energy of its motion, which the pickups hear: the sum over its partials of the square of each one's greatest
+    /// speed, the same wherever in its cycle a partial is.
+    #[cfg(test)]
+    pub(crate) fn energy(&self) -> f64 {
+        (0..self.count)
+            .map(|n| {
+                let omega = 2.0 * PI * self.frequency[n];
+                let (re, im) = (f64::from(self.re[n]), f64::from(self.im[n]));
+                (re * re + im * im) * omega * omega
+            })
+            .sum()
     }
 
     /// The pitch its fret and its moves sound, in semitones.
@@ -384,7 +414,7 @@ impl ModalString {
     }
 
     /// Take away every contact a test picks.
-    pub(crate) fn untouch(&mut self, picks: fn(&HandContact) -> bool) {
+    pub(crate) fn untouch(&mut self, picks: impl Fn(&HandContact) -> bool) {
         for place in &mut self.contacts {
             if place.is_some_and(|touching| picks(&touching.contact)) {
                 *place = None;
@@ -579,6 +609,7 @@ mod tests {
     use super::super::fingering::{OpenTuning, MOST_STRINGS};
     use super::super::strings::{strung, GuitarBody, StringSet};
     use super::*;
+    use crate::dsp::testing::sharpest_corner;
 
     const RATE: f64 = 48_000.0;
     const G_STRING: usize = 3;
@@ -633,6 +664,26 @@ mod tests {
     fn a_finger_lifted_from_a_ringing_string_makes_no_click() {
         let share = largest_step_across(|string| string.touch(HandContact::Lifted, None));
         assert!(share <= 1.0, "the step across the lift is {share} of the largest before it");
+    }
+
+    #[test]
+    fn a_hand_put_on_a_ringing_string_and_taken_off_makes_no_click() {
+        for (rest, moment) in [PICK_REST, FINGERTIP_REST]
+            .into_iter()
+            .flat_map(|rest| (0..MOMENTS).map(move |moment| (rest, moment)))
+        {
+            let mut string = plucked();
+            let landed = RUNG + moment * MOMENTS_APART;
+            let mut samples: Vec<f64> = (0..landed).map(|_| string.next()).collect();
+            let own = sharpest_corner(&samples[landed - READ_BEFORE..]);
+            let contact = HandContact::Rest { place: PICKED.place, width: rest.width };
+            string.touch(contact, None);
+            samples.extend((0..(rest.seconds * RATE) as usize).map(|_| string.next()));
+            string.untouch(|_| true);
+            samples.extend((0..READ_BEFORE).map(|_| string.next()));
+            let sharpest = sharpest_corner(&samples[landed - 1..]);
+            assert!(sharpest <= own, "{rest:?} at {landed}: {sharpest} against {own}");
+        }
     }
 
     #[test]

@@ -129,15 +129,21 @@ impl AudioEngine {
         }
     }
 
-    /// The built-in instruments' work for the chunk, each event due in it begun on its sample, shared among the helper
-    /// threads when the work is heavy.
+    /// The built-in instruments' work for the chunk, each event due in it begun on its sample, a note whose hand lands
+    /// before it taken twice, at the landing and at its own sample; shared among the helper threads when the work is
+    /// heavy.
     pub(super) fn work_out_built_in(&mut self, start: i64, frames: usize) {
         let end = start + frames as i64;
         self.chunk = Chunk { start, frames };
-        while self.events.peek().is_some_and(|event| event.sample < end) {
+        while self.events.peek().is_some_and(|event| event.due() < end) {
             let Some(mut event) = self.events.pop() else {
                 break;
             };
+            if event.lands_before > 0 {
+                self.land(&mut event, start);
+                self.events.push(event);
+                continue;
+            }
             if event.sample < start {
                 if event.kind == NOTE_ON {
                     self.counts.late += 1;

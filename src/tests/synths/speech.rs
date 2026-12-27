@@ -191,6 +191,7 @@ fn said_under_a_melody(melody: Melody, pitch_glide: i128) -> Vec<f32> {
         pitch,
         velocity: VELOCITY * MAX_VELOCITY,
         hit: None,
+        lands_before: 0,
         details: NoteDetails { words_line, ..NoteDetails::default() },
     };
     let line = SaidLine { line: 0, length: bar, fit: LineFit::Squeezed };
@@ -680,6 +681,7 @@ fn said_pieces(note_trigger: bool, lines: &[&str], pieces: &[NotePiece]) -> Vec<
             pitch: PITCH,
             velocity: VELOCITY * MAX_VELOCITY,
             hit: None,
+            lands_before: 0,
             details: NoteDetails { words_line, ..NoteDetails::default() },
         });
     }

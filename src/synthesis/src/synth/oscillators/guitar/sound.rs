@@ -12,24 +12,17 @@ use std::f64::consts::PI;
 
 use llamatron_core::editing::described::HasSettings;
 
-use super::board::BoardFeel;
 use super::electric::{CircuitState, PickupCircuit, PickupPlaces};
 use super::modal::ModalString;
 use super::settings::GuitarOscillators;
 use super::strings::StringPhysics;
-use super::touches::{
-    harmonic_semitones, Bend, GuitarHands, PitchTechniques, TechniqueSlots, BEND,
-};
-use super::{
-    ALWAYS_PALM_MUTE, BEND_AMOUNT, BEND_TIME, FRETLESS, HARDNESS, LET_RING, MWAH, PALM_MUTE_DEPTH,
-    PICK_POSITION,
-};
+use super::touches::{harmonic_semitones, Bend, GuitarHands, PitchTechniques, BEND};
+use super::{BEND_AMOUNT, BEND_TIME, LET_RING};
 use crate::dsp::{CENTS_A_SEMITONE, SECONDS_A_MINUTE};
+use crate::synth::note_details::{LanePlace, NoteStyle};
 use crate::synth::oscillators::{OscillatorSample, OscillatorState, SampledNote};
-use crate::FULL_PERCENT;
 
-/// Millimeters in a meter, and milliseconds in a second.
-const MILLIMETERS: f64 = 1_000.0;
+/// Milliseconds in a second.
 const MILLISECONDS: f64 = 1_000.0;
 /// How many samples the string goes on between workings-out of its pitch and its contacts.
 const SPAN: u32 = 64;
@@ -90,27 +83,15 @@ impl GuitarSound {
         let strings = (table.strung)(settings);
         let count = strings.len();
         let pickups = (0..count).map(|string| (table.pickups)(settings, string, count)).collect();
-        let is_fretless = table.can_be_fretless && settings.get(&FRETLESS);
-        let mwah = settings.get(&MWAH) as f64 / FULL_PERCENT as f64;
+        let hands = settings.hands();
         GuitarSound {
-            hands: GuitarHands {
-                played_with: settings.get(table.played_with),
-                pick_position: settings.get(&PICK_POSITION) as f64 / MILLIMETERS,
-                hardness: settings.share_of(&HARDNESS),
-                palm_mute_depth: settings.share_of(&PALM_MUTE_DEPTH),
-                rate,
-                pull: table.pull,
-                strings: count,
-                fretless: is_fretless.then(|| BoardFeel::from_mwah(mwah)),
-                techniques: TechniqueSlots::new(table.techniques),
-                always_palm_mute: settings.get(&ALWAYS_PALM_MUTE),
-            },
+            hands,
             bend: Bend {
                 semitones: settings.get(&BEND_AMOUNT) as f64 / CENTS_A_SEMITONE,
                 seconds: settings.get(&BEND_TIME) as f64 / MILLISECONDS,
             },
             let_ring: settings.get(&LET_RING),
-            is_fretless,
+            is_fretless: hands.fretless.is_some(),
             strings,
             pickups,
             circuit: (table.circuit)(settings, rate),
@@ -123,6 +104,31 @@ impl GuitarSound {
         pitch - (self.strings[string].open_pitch + fret as f64)
     }
 
+    /// The string a place is on, counted from 0: its lane's, or the last where the Guitar has fewer; none where it has
+    /// no strings.
+    fn string_at(&self, place: LanePlace) -> Option<usize> {
+        let last = self.strings.len().checked_sub(1)?;
+        Some(place.lane().min(last))
+    }
+
+    /// How long before a note of a style the hand that plays it lands on its string, in seconds: none for a note no
+    /// hand rests before.
+    pub(crate) fn lands_before(&self, style: &NoteStyle) -> f64 {
+        self.hands.rest_of(style).map_or(0.0, |rest| rest.seconds)
+    }
+
+    /// Land the hand that plays a note of a style, so many samples before the note, on the string a voice plays, where
+    /// it is the note's.
+    pub(crate) fn land(&self, state: &mut OscillatorState, style: &NoteStyle, samples: u32) {
+        let voice = &mut state.guitar;
+        let string = style.place.and_then(|place| self.string_at(place));
+        if string.is_some() && voice.string_index == string {
+            // The string counts a contact off a span at a time: a span more than the note is away, so that the hand
+            // rests until the pluck takes it off.
+            self.hands.land(&mut voice.string, style, samples + SPAN);
+        }
+    }
+
     /// Strike a voice's note on its string: the string set up first where the voice has none yet; a note slid into on
     /// a sounding string reached by the finger sliding from the note before, unplucked; a harmonic's string stopped
     /// below its pitch by its partial's semitones.
@@ -130,10 +136,9 @@ impl GuitarSound {
         let Some(note) = state.placed else {
             return;
         };
-        let Some(last) = self.strings.len().checked_sub(1) else {
+        let Some(index) = self.string_at(note.place) else {
             return;
         };
-        let index = note.place.lane().min(last);
         let voice = &mut state.guitar;
         if voice.string_index != Some(index) {
             voice.string = ModalString::new(self.strings[index], self.pickups[index], self.rate);
@@ -241,5 +246,117 @@ impl GuitarSound {
         voice.span_left -= 1;
         let out = self.circuit.process(&mut voice.circuit, voice.string.next() * OUTPUT_SCALE);
         OscillatorSample::ending((out, voice.is_silent))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use llamatron_core::data::Data;
+    use llamatron_core::editing::edited::SavedObject as _;
+
+    use super::*;
+    use crate::constants::spec::OSCILLATORS;
+    use crate::dsp::testing::{HALF_SECOND, RATE};
+    use crate::dsp::{DECIBELS_A_POWER_DECADE, FIRST_TEMPO};
+    use crate::synth::note_details::{NoteMarks, Techniques};
+    use crate::synth::oscillators::guitar::constants::NAME;
+    use crate::synth::oscillators::guitar::{text, GuitarTechnique, TechniqueSlots};
+    use crate::synth::oscillators::{placed_together, presets, PlacedNote};
+
+    /// How hard the old note is played, from 0 to 1.
+    const TOUCH: f64 = 0.6;
+
+    /// One hand that lands on a sounding string: the preset it plays, whether the note it lands for is popped, the
+    /// note's pitch, and how much it damps the string by the time it lets go, at the least, in decibels.
+    #[derive(Clone, Copy, Debug)]
+    struct RestingHand {
+        preset: &'static str,
+        technique: Option<GuitarTechnique>,
+        pitch: f64,
+        least_damped: f64,
+    }
+
+    /// The hand that lands for a preset's plain note.
+    const fn plain(preset: &'static str, pitch: f64, least_damped: f64) -> RestingHand {
+        RestingHand { preset, technique: None, pitch, least_damped }
+    }
+
+    /// The hand that lands for a bass's popped note.
+    const fn popped(pitch: f64, least_damped: f64) -> RestingHand {
+        let preset = text::MSG_ROUND_WOUND_FINGERSTYLE_PRESET;
+        RestingHand { preset, technique: Some(GuitarTechnique::Pop), pitch, least_damped }
+    }
+
+    /// Every hand that rests on a string before it plucks it, low and high.
+    const RESTING_HANDS: [RestingHand; 14] = [
+        plain(text::MSG_NECK_SINGLE_COIL_PRESET, 45.0, 3.0),
+        plain(text::MSG_NECK_SINGLE_COIL_PRESET, 57.0, 4.0),
+        plain(text::MSG_NECK_SINGLE_COIL_PRESET, 72.0, 9.0),
+        plain(text::MSG_NECK_FINGERSTYLE_PRESET, 45.0, 9.0),
+        plain(text::MSG_NECK_FINGERSTYLE_PRESET, 57.0, 16.0),
+        plain(text::MSG_NECK_FINGERSTYLE_PRESET, 72.0, 37.0),
+        plain(text::MSG_PLECTRUM_PRESET, 28.0, 1.0),
+        plain(text::MSG_PLECTRUM_PRESET, 40.0, 2.0),
+        plain(text::MSG_ROUND_WOUND_FINGERSTYLE_PRESET, 28.0, 3.0),
+        plain(text::MSG_ROUND_WOUND_FINGERSTYLE_PRESET, 40.0, 6.0),
+        plain(text::MSG_MUTED_THUMB_PRESET, 28.0, 3.0),
+        plain(text::MSG_MUTED_THUMB_PRESET, 40.0, 6.0),
+        popped(28.0, 3.0),
+        popped(40.0, 6.0),
+    ];
+
+    impl RestingHand {
+        /// The settings of its preset's oscillators.
+        fn oscillators(self) -> Data {
+            let preset = presets(NAME).iter().find(|preset| preset.name() == self.preset);
+            preset.expect("the preset").to_data().get(OSCILLATORS).expect("its oscillators").clone()
+        }
+
+        /// The style of the note it lands for, placed by the Guitar's own placing.
+        fn style(self, guitar: &GuitarOscillators, spec: &Data) -> NoteStyle {
+            let slots = TechniqueSlots::new(guitar.table().techniques);
+            let techniques = self.technique.map_or(Techniques::default(), |own| slots.marking(own));
+            let style = NoteStyle { techniques, ..NoteStyle::NONE };
+            let marks = NoteMarks { style, ..NoteMarks::default() };
+            placed_together(spec, &[(self.pitch, marks)])[0].style
+        }
+
+        /// How much less its string moves after the hand has rested on it than with no hand, in decibels, the note
+        /// before played for half a second.
+        fn damped(self) -> f64 {
+            let spec = self.oscillators();
+            let guitar = GuitarOscillators::from_data(&spec);
+            let sound = GuitarSound::compiled(&guitar, RATE);
+            let style = self.style(&guitar, &spec);
+            let play = |state: &mut OscillatorState, samples: usize| {
+                for _ in 0..samples {
+                    sound.sample(state, SampledNote::unmoved(self.pitch));
+                }
+            };
+            let old_note = PlacedNote {
+                place: style.place.expect("the note has a string"),
+                velocity: TOUCH,
+                pitch: self.pitch,
+                tempo: FIRST_TEMPO,
+                ..PlacedNote::default()
+            };
+            let mut free = OscillatorState { placed: Some(old_note), ..OscillatorState::default() };
+            sound.strike(&mut free);
+            play(&mut free, HALF_SECOND);
+            let mut rested = free;
+            let rests = (sound.lands_before(&style) * RATE).round() as u32;
+            sound.land(&mut rested, &style, rests);
+            play(&mut free, rests as usize);
+            play(&mut rested, rests as usize);
+            let energy = |state: &OscillatorState| state.guitar.string.energy();
+            DECIBELS_A_POWER_DECADE * (energy(&free) / energy(&rested)).log10()
+        }
+    }
+
+    #[test]
+    fn a_hand_that_rests_on_a_sounding_string_damps_it_by_the_time_it_lets_go() {
+        let damped = RESTING_HANDS.map(|hand| (hand, hand.damped()));
+        let is_damped = |(hand, by): &(RestingHand, f64)| *by >= hand.least_damped;
+        assert!(damped.iter().all(is_damped), "{damped:#?}");
     }
 }

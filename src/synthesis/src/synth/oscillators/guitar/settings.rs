@@ -13,10 +13,11 @@ use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
 
+use super::board::BoardFeel;
 use super::electric::{PickupCircuit, PickupPlaces};
 use super::fingering::{FrettingHand, OpenTuning};
 use super::strings::StringPhysics;
-use super::touches::{GuitarTechnique, TechniqueSlots};
+use super::touches::{GuitarHands, GuitarTechnique, TechniqueSlots};
 use super::{
     bass, constants as words, electric, text, ALWAYS_PALM_MUTE, BASS_PLAYED_WITH, BASS_STRINGS,
     BASS_TUNING, BEND_AMOUNT, BEND_TIME, BODY, FRETLESS, HARDNESS, LET_RING, MODE, MWAH,
@@ -27,6 +28,9 @@ use crate::constants::tabs;
 use crate::registry::part_heading;
 use crate::synth::oscillators::{CompiledOscillators, OscillatorSettings};
 use crate::FULL_PERCENT;
+
+/// Millimeters in a meter.
+const MILLIMETERS: f64 = 1_000.0;
 
 /// What the Guitar is: an electric guitar, or an electric bass.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -131,6 +135,24 @@ impl GuitarOscillators {
             capo: 0,
             position: self.get(&POSITION),
             techniques: TechniqueSlots::new(self.table().techniques),
+        }
+    }
+
+    /// The hands that play its strings, as its mode's settings set them.
+    pub(crate) fn hands(&self) -> GuitarHands {
+        let table = self.table();
+        let is_fretless = table.can_be_fretless && self.get(&FRETLESS);
+        let mwah = self.get(&MWAH) as f64 / FULL_PERCENT as f64;
+        GuitarHands {
+            played_with: self.get(table.played_with),
+            pick_position: self.get(&PICK_POSITION) as f64 / MILLIMETERS,
+            hardness: self.share_of(&HARDNESS),
+            palm_mute_depth: self.share_of(&PALM_MUTE_DEPTH),
+            pull: table.pull,
+            strings: (table.strung)(self).len(),
+            fretless: is_fretless.then(|| BoardFeel::from_mwah(mwah)),
+            techniques: TechniqueSlots::new(table.techniques),
+            always_palm_mute: self.get(&ALWAYS_PALM_MUTE),
         }
     }
 }

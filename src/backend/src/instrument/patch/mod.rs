@@ -45,6 +45,7 @@ use llamatron_synthesis::synth::matrix::{DestinationSums, KnobRoute, SourceValue
 use llamatron_synthesis::synth::modulators::controls::ControlBank;
 use llamatron_synthesis::synth::modulators::snail::WEIGHTED_COUNT;
 use llamatron_synthesis::synth::modulators::{LfoBank, LFO_COUNT};
+use llamatron_synthesis::synth::note_details::NoteStyle;
 use llamatron_synthesis::synth::oscillators::source::{SourceSpan, SOURCE_SPAN};
 use llamatron_synthesis::synth::oscillators::{
     self, OscillatorModulation, SampledNote, BAND_SPAN, OWN_OSCILLATORS,
@@ -336,6 +337,17 @@ impl Patch {
         modular.oscillator.begin(&mut voice.oscillator, voice.pitch, words_line);
         modular.oscillator.free_run(&mut voice.oscillator, voice.random, voice.start as f64 / rate);
         modular.oscillator.begin_among(&mut voice.oscillator, voice.keys_down);
+    }
+
+    /// How many samples before a note of a style the hand that plays it lands, as its oscillators say.
+    pub(crate) fn lands_before(&self, style: &NoteStyle) -> u32 {
+        (self.sound.modular().oscillator.lands_before(style) * self.rate).round() as u32
+    }
+
+    /// Land the hand that plays a note of a style, so many samples before the note, on what a voice's oscillators
+    /// sound; nothing else of the voice changes.
+    pub(crate) fn land(&self, voice: &mut Voice, style: &NoteStyle, samples: u32) {
+        self.sound.modular().oscillator.land(&mut voice.oscillator, style, samples);
     }
 
     /// Strike what a drum's hit and a note of the oscillators strike alike: the LFOs each note restarts, the voice's

@@ -28,7 +28,9 @@ use llamatron_strings::{fill, messages, named};
 
 use crate::error::PlaybackError;
 use crate::plugins::{PluginFollower, PluginNews};
-use crate::realtime::keys::{KeyDown, KeyEngine, KeyInstrument, KeyWords, Keys, SoundingKey};
+use crate::realtime::keys::{
+    hand_wait, KeyDown, KeyEngine, KeyInstrument, KeyWords, Keys, SoundingKey,
+};
 use crate::realtime::output_meter::OutputMeter;
 use crate::realtime::player::{ClipLaunch, PlayPlace};
 use crate::realtime::preview::{PatternPreview, PatternToHear, PreviewSource};
@@ -145,9 +147,10 @@ impl Playback {
         let words_line = self.keys.next_words_line(listened, words);
         let sent = SoundingKey { note, velocity: key.velocity };
         let marks = self.keys.placed_marks(&played.instrument, track, note);
-        let down = KeyDown { key: key.note, sent, words_line, marks, engine, track, route };
+        let waits = hand_wait(&played.instrument, &marks);
+        let down = KeyDown { key: key.note, sent, words_line, marks, waits, engine, track, route };
         let struck = down.note(NOTE_ON, i64::from(key.velocity));
-        self.key_transport_mut(engine).send_now(vec![struck]);
+        self.key_transport_mut(engine).send_after(waits, vec![struck]);
         self.keys.press(down, listened, document.revision());
         Ok(())
     }
@@ -279,7 +282,7 @@ impl Playback {
     /// Let a key of a MIDI keyboard go, where it is down, ending its note in the engine it went into.
     pub fn release_key(&mut self, note: u8) {
         if let Some(down) = self.keys.release(note) {
-            self.key_transport_mut(down.engine).send_now(vec![down.note_off()]);
+            self.key_transport_mut(down.engine).send_after(down.waits, vec![down.note_off()]);
         }
     }
 

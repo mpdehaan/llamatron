@@ -72,6 +72,7 @@ fn event(block: usize, kind: i64) -> EngineEvent {
         pitch: HIGH_NOTE,
         velocity: VELOCITY,
         hit: None,
+        lands_before: 0,
         details: NoteDetails::default(),
     }
 }

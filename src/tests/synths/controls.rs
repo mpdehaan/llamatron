@@ -107,6 +107,7 @@ fn slid(instrument: &Instrument, first: f64, second: f64) -> Vec<f32> {
         pitch,
         velocity: VELOCITY * MAX_VELOCITY,
         hit: None,
+        lands_before: 0,
         details: NoteDetails::default(),
     };
     engine.schedule(note(0, llamatron_backend::constants::wire::event::NOTE_ON, first));
@@ -491,6 +492,7 @@ fn every_engine_slides_a_glided_step_without_striking_it_again() {
             pitch,
             velocity: VELOCITY * MAX_VELOCITY,
             hit: None,
+            lands_before: 0,
             details: NoteDetails::default(),
         };
         engine.schedule(note(0, llamatron_backend::constants::wire::event::NOTE_ON, first));

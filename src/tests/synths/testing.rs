@@ -249,6 +249,7 @@ pub(crate) fn struck(pitch: f64) -> EngineEvent {
         pitch,
         velocity: VELOCITY * MAX_VELOCITY,
         hit: None,
+        lands_before: 0,
         details: NoteDetails::default(),
     }
 }

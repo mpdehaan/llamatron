@@ -473,6 +473,7 @@ tests_for_code:
   src/tests/synths/guitar.rs: ["guitar::"]
   src/tests/synths/guitar_bass.rs: ["guitar_bass::"]
   src/tests/synths/guitar_keyswitches.rs: ["guitar_keyswitches::"]
+  src/tests/synths/guitar_plucks.rs: ["guitar_plucks::", "held_keys::"]
   src/tests/synths/held_keys.rs: ["held_keys::"]
   src/tests/synths/kits.rs: ["kits::"]
   src/tests/synths/live_edits.rs: ["live_edits::", "edited_effects::", "multitap::"]

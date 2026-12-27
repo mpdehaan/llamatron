@@ -6,22 +6,22 @@
 //! a change of length) or a move of its pitch.
 //!
 //! A plectrum is a narrow, stiff contact whose low-pass opens with Hardness and with velocity; a fingertip a wide, soft
-//! one. Before each pluck the pick rests on a sounding string for a few milliseconds, damping what it touches. A tap
-//! drives the string onto its fret from the clearance above it (the notes' section 3.4), with no pick. On a bass every
-//! pluck pulls the string as far again as its mode's table says. A slap is the thumb striking the lower half of the
-//! strings near the end of the neck, a pop a finger pulling one of the higher strings away and letting it snap back,
-//! both onto the frets, which a slapped string touches; a muted thumb is a wide, soft pluck with the palm resting on the
-//! strings. A note marked Slap or Pop on a bass is slapped or popped whatever Played with says, and a note marked Tap
-//! is tapped. A note marked Legato on a sounding string is slurred to its fret, unpicked: a hammer-on up the neck, a
-//! pull-off down it. A harmonic, natural or pinched, is a light touch over a node after the pick. A fretless's
-//! fingertip and fingerboard touch every stopped string.
+//! one. Either lands on a string that sounds a few milliseconds before its note and rests there, damping what it
+//! touches, until the pluck lets the string go. A tap drives the string onto its fret from the clearance above it (the
+//! notes' section 3.4), with no pick. On a bass every pluck pulls the string as far again as its mode's table says. A
+//! slap is the thumb striking the lower half of the strings near the end of the neck, a pop a finger pulling one of the
+//! higher strings away and letting it snap back, both onto the frets, which a slapped string touches; a muted thumb is a
+//! wide, soft pluck with the palm resting on the strings. A note marked Slap or Pop on a bass is slapped or popped
+//! whatever Played with says, and a note marked Tap is tapped. A note marked Legato on a sounding string is slurred to
+//! its fret, unpicked: a hammer-on up the neck, a pull-off down it. A harmonic, natural or pinched, is a light touch
+//! over a node after the pick. A fretless's fingertip and fingerboard touch every stopped string.
 
 use super::board::{BoardFeel, StopContacts};
-use super::modal::{HandContact, ModalString, StringPluck};
+use super::modal::{HandContact, HandRest, ModalString, StringPluck, FINGERTIP_REST, PICK_REST};
 use super::settings::PlayedWith;
 use super::{text, LONGEST_BEND, MOST_BEND_CENTS, SHORTEST_BEND};
 use crate::dsp::{CENTS_A_SEMITONE, MILLISECONDS_A_SECOND};
-use crate::synth::note_details::Techniques;
+use crate::synth::note_details::{LanePlace, NoteStyle, Techniques};
 use crate::synth::oscillators::{type_move, PlacedNote, TIME_OCTAVES};
 
 /// A way of playing a note that a step's keyswitch slot chooses.
@@ -234,14 +234,8 @@ impl PitchTechniques {
     }
 }
 
-/// A plectrum's width and a fingertip's, in meters.
+/// A plectrum's width, in meters.
 const PICK_WIDTH: f64 = 0.002;
-const FINGER_WIDTH: f64 = 0.010;
-/// The width a resting pick and a resting fingertip touch.
-const PICK_REST_WIDTH: f64 = 0.003;
-/// How long a pick and a fingertip rest on the string before they let go, in seconds.
-const PICK_REST_SECONDS: f64 = 0.008;
-const FINGER_REST_SECONDS: f64 = 0.020;
 /// A plectrum's low-pass in hertz: its least, and how much Hardness opens it; how much of it velocity sets.
 const PICK_CUTOFF: f64 = 3_000.0;
 const PICK_HARDNESS_CUTOFF: f64 = 6_000.0;
@@ -302,7 +296,6 @@ pub(crate) struct GuitarHands {
     pub(crate) pick_position: f64,
     pub(crate) hardness: f64,
     pub(crate) palm_mute_depth: f64,
-    pub(crate) rate: f64,
     pub(crate) pull: f64,
     pub(crate) strings: usize,
     pub(crate) fretless: Option<Option<BoardFeel>>,
@@ -324,12 +317,12 @@ impl GuitarHands {
         harmonic: Option<usize>,
     ) {
         let (fret, velocity) = (note.place.position(), note.velocity);
-        let played_with = self.played_with_on(note);
+        let played_with = self.played_with_on(note.techniques);
         string.set_board(self.board_at(fret, played_with));
         match played_with {
             _ if self.is_slurred(note, string) => self.slur(string, fret, velocity),
             PlayedWith::Tapping => self.tap(string, fret, velocity),
-            PlayedWith::Slap if self.is_popped(note) => {
+            PlayedWith::Slap if self.is_popped(note.place, note.techniques) => {
                 self.pop(string, fret, velocity);
             }
             PlayedWith::Slap => self.slap(string, fret, velocity),
@@ -340,14 +333,46 @@ impl GuitarHands {
         if self.is_palm_muted(note) {
             string.touch(HandContact::PalmMute(self.palm_mute_depth), None);
         }
-        if self.has(note, GuitarTechnique::DeadNote) {
+        if self.has(note.techniques, GuitarTechnique::DeadNote) {
             string.touch(HandContact::Lifted, None);
         }
         if let Some(partial) = harmonic {
-            let node =
-                HandContact::Rest { place: string.length() / partial as f64, width: FINGER_WIDTH };
-            string.touch(node, Some((HARMONIC_TOUCH_SECONDS * self.rate) as u32));
+            let place = string.length() / partial as f64;
+            let node = HandContact::Rest { place, width: FINGERTIP_REST.width };
+            string.touch(node, Some((HARMONIC_TOUCH_SECONDS * string.rate()) as u32));
         }
+    }
+
+    /// How the hand that plays a note of a style rests on its string before it lets the string go: a pick, or a
+    /// fingertip, a muted thumb or a popping finger; none for a tapping finger or a slapping thumb, which strike, for a
+    /// note slurred or slid into, which no hand plucks, and for a note with no place.
+    pub(crate) fn rest_of(&self, style: &NoteStyle) -> Option<HandRest> {
+        let place = style.place?;
+        if style.slid || self.has(style.techniques, GuitarTechnique::Legato) {
+            return None;
+        }
+        match self.played_with_on(style.techniques) {
+            PlayedWith::Plectrum => Some(PICK_REST),
+            PlayedWith::Fingers | PlayedWith::MutedThumb => Some(FINGERTIP_REST),
+            PlayedWith::Slap => self.is_popped(place, style.techniques).then_some(FINGERTIP_REST),
+            PlayedWith::Tapping => None,
+        }
+    }
+
+    /// Land the hand that plays a note of a style on its string where it sounds, to rest there for so many samples: at
+    /// the place the note is plucked at, and in place of the same hand's rest where it has landed for the note before.
+    pub(crate) fn land(&self, string: &mut ModalString, style: &NoteStyle, samples: u32) {
+        let Some(HandRest { width, .. }) = self.rest_of(style) else { return };
+        if samples == 0 || !string.is_sounding() {
+            return;
+        }
+        let place = match self.played_with_on(style.techniques) {
+            PlayedWith::Slap => POP_PLACE,
+            _ => self.pick_position,
+        };
+        let rest = HandContact::Rest { place, width };
+        string.untouch(|contact| *contact == rest);
+        string.touch(rest, Some(samples));
     }
 
     /// The partial of its stopped string a note sounds as a harmonic, where it is one: marked Harmonic and placed
@@ -356,16 +381,17 @@ impl GuitarHands {
     /// open string's and its place's fret.
     pub(crate) fn harmonic(&self, note: &PlacedNote, stopped_pitch: i64) -> Option<usize> {
         let above = note.pitch.round() as i64 - stopped_pitch;
-        if self.has(note, GuitarTechnique::Harmonic) {
+        if self.has(note.techniques, GuitarTechnique::Harmonic) {
             return harmonic_partial(above);
         }
-        let is_pinched = self.has(note, GuitarTechnique::Squeal) && above == squeal_semitones();
+        let is_pinched =
+            self.has(note.techniques, GuitarTechnique::Squeal) && above == squeal_semitones();
         is_pinched.then_some(SQUEAL_PARTIAL)
     }
 
     /// Whether a note is slurred from the note before on its string, not picked: marked Legato, its string sounding.
     fn is_slurred(&self, note: &PlacedNote, string: &ModalString) -> bool {
-        self.has(note, GuitarTechnique::Legato) && string.is_sounding()
+        self.has(note.techniques, GuitarTechnique::Legato) && string.is_sounding()
     }
 
     /// Slur a sounding string to a fret: a hammer-on, the fretting finger coming down on a higher fret, the string
@@ -383,7 +409,7 @@ impl GuitarHands {
                 place: left_length,
                 height: (PULL_OFF_HEIGHT + PULL_OFF_VELOCITY_HEIGHT * velocity) * self.pull,
                 cutoff: FINGER_CUTOFF + FINGER_HARDNESS_CUTOFF * self.hardness,
-                width: FINGER_WIDTH,
+                width: FINGERTIP_REST.width,
             });
         }
     }
@@ -395,26 +421,26 @@ impl GuitarHands {
             || self.played_with == PlayedWith::MutedThumb
     }
 
-    /// Whether a note is marked with a technique of its mode.
-    fn has(&self, note: &PlacedNote, technique: GuitarTechnique) -> bool {
-        self.techniques.has(note.techniques, technique)
+    /// Whether a note's techniques mark it with a technique of its mode.
+    fn has(&self, marked: Techniques, technique: GuitarTechnique) -> bool {
+        self.techniques.has(marked, technique)
     }
 
     /// The techniques a note is marked with that move its pitch as it sounds.
     pub(crate) fn pitch_techniques(&self, note: &PlacedNote) -> PitchTechniques {
         PitchTechniques {
-            has_vibrato: self.has(note, GuitarTechnique::Vibrato),
-            has_bar_vibrato: self.has(note, GuitarTechnique::BarVibrato),
-            has_bar_dip: self.has(note, GuitarTechnique::BarDip),
+            has_vibrato: self.has(note.techniques, GuitarTechnique::Vibrato),
+            has_bar_vibrato: self.has(note.techniques, GuitarTechnique::BarVibrato),
+            has_bar_dip: self.has(note.techniques, GuitarTechnique::BarDip),
         }
     }
 
-    /// What plays a note: a slapping hand where the note is marked Slap or Pop, a tapping finger where it is marked
-    /// Tap, else Played with.
-    fn played_with_on(&self, note: &PlacedNote) -> PlayedWith {
-        if self.has(note, GuitarTechnique::Slap) || self.has(note, GuitarTechnique::Pop) {
+    /// What plays a note of some techniques: a slapping hand where they are Slap or Pop, a tapping finger where they
+    /// are Tap, else Played with.
+    fn played_with_on(&self, marked: Techniques) -> PlayedWith {
+        if self.has(marked, GuitarTechnique::Slap) || self.has(marked, GuitarTechnique::Pop) {
             PlayedWith::Slap
-        } else if self.has(note, GuitarTechnique::Tap) {
+        } else if self.has(marked, GuitarTechnique::Tap) {
             PlayedWith::Tapping
         } else {
             self.played_with
@@ -440,29 +466,28 @@ impl GuitarHands {
 
     /// Whether a slapping hand pops a note's string rather than slapping it: where the note is marked Pop; where it is
     /// marked Slap, never; else on the higher half of the strings, where the octave above a slapped note lies.
-    fn is_popped(&self, note: &PlacedNote) -> bool {
-        if self.has(note, GuitarTechnique::Pop) {
+    fn is_popped(&self, place: LanePlace, marked: Techniques) -> bool {
+        if self.has(marked, GuitarTechnique::Pop) {
             return true;
         }
-        !self.has(note, GuitarTechnique::Slap) && note.place.lane() >= self.strings / 2
+        !self.has(marked, GuitarTechnique::Slap) && place.lane() >= self.strings / 2
     }
 
-    /// Pick a string: the pick or finger rests on it for a moment where it sounds, the string is stopped at the fret,
-    /// and the pluck pulls it and lets go.
+    /// Pick a string: the pick or finger that rested on it lets it go, stopped at the fret, as the pluck pulled it.
     fn pick(&self, string: &mut ModalString, fret: i64, pluck: &StringPluck) {
-        self.prepare(string, fret, self.played_with);
+        self.prepare(string, fret);
         string.pluck(pluck);
     }
 
     /// Pop a string: a slapping hand's finger pulls it away from the frets and lets it snap back.
     fn pop(&self, string: &mut ModalString, fret: i64, velocity: f64) {
-        self.prepare(string, fret, PlayedWith::Slap);
+        self.prepare(string, fret);
         string.pluck(&self.pop_at(velocity));
     }
 
     /// Slap a string: the thumb strikes it toward the frets near the end of the neck.
     fn slap(&self, string: &mut ModalString, fret: i64, velocity: f64) {
-        self.prepare(string, fret, PlayedWith::Slap);
+        self.prepare(string, fret);
         string.strike(&StringPluck {
             place: SLAP_PLACE,
             height: -(SLAP_SPEED + SLAP_VELOCITY_SPEED * velocity),
@@ -471,20 +496,10 @@ impl GuitarHands {
         });
     }
 
-    /// Ready a string for a note: every contact taken away, the hand resting on it for a moment where it sounds, and
-    /// the string stopped at the fret.
-    fn prepare(&self, string: &mut ModalString, fret: i64, played_with: PlayedWith) {
+    /// Ready a string for a note: every contact taken away, the plucking hand's rest with them, and the string stopped
+    /// at the fret.
+    fn prepare(&self, string: &mut ModalString, fret: i64) {
         string.untouch(|_| true);
-        if string.is_sounding() {
-            let (width, seconds) = match played_with {
-                PlayedWith::Plectrum | PlayedWith::Tapping => (PICK_REST_WIDTH, PICK_REST_SECONDS),
-                PlayedWith::Fingers | PlayedWith::Slap | PlayedWith::MutedThumb => {
-                    (FINGER_WIDTH, FINGER_REST_SECONDS)
-                }
-            };
-            let rest = HandContact::Rest { place: self.pick_position, width };
-            string.touch(rest, Some((seconds * self.rate) as u32));
-        }
         if string.fret() != fret {
             string.change_length(fret);
         }
@@ -504,7 +519,7 @@ impl GuitarHands {
                 place,
                 height: finger_height,
                 cutoff: finger_cutoff(FINGER_CUTOFF, FINGER_HARDNESS_CUTOFF),
-                width: FINGER_WIDTH,
+                width: FINGERTIP_REST.width,
             },
             PlayedWith::MutedThumb => StringPluck {
                 place,
@@ -541,5 +556,72 @@ impl GuitarHands {
         let clearance = CLEARANCE + CLEARANCE_A_FRET * fret as f64;
         let height = clearance * (TAP_DRIVE + TAP_VELOCITY_DRIVE * velocity);
         string.drive_end(height, TAP_CUTOFF * (1.0 + velocity));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::RefCell;
+
+    use llamatron_core::data::Data;
+    use llamatron_core::editing::edited::SavedObject as _;
+
+    use super::super::electric::{PickupPlaces, PickupSelection, PickupType};
+    use super::super::fingering::{OpenTuning, MOST_STRINGS};
+    use super::super::settings::GuitarOscillators;
+    use super::super::strings::{strung, GuitarBody, StringSet};
+    use super::*;
+    use crate::dsp::testing::RATE;
+
+    const LOW_E: usize = 0;
+    /// How hard the string is picked, from 0 to 1, and how long before the note the hand lands, in samples.
+    const TOUCH: f64 = 0.6;
+    const LANDS_BEFORE: u32 = 384;
+
+    /// A plain note on the open low E string.
+    fn plain() -> NoteStyle {
+        NoteStyle { place: Some(LanePlace::new(0, 0)), ..NoteStyle::NONE }
+    }
+
+    /// The Guitar's hands at its defaults, and the open low E string they have picked.
+    fn hands_and_string() -> (GuitarHands, ModalString) {
+        let hands = GuitarOscillators::from_data(&Data::Map(Vec::new())).hands();
+        let physics = strung(StringSet::Regular, GuitarBody::Solid, OpenTuning::Standard)[LOW_E];
+        let (selection, kind) = (PickupSelection::Neck, PickupType::SingleCoil);
+        let pickups = PickupPlaces::new(selection, kind, LOW_E, MOST_STRINGS);
+        let mut string = ModalString::new(physics, pickups, RATE);
+        hands.pick(&mut string, 0, &hands.pluck_at(TOUCH));
+        (hands, string)
+    }
+
+    /// What touches a string.
+    fn contacts_of(mut string: ModalString) -> Vec<HandContact> {
+        let touching = RefCell::new(Vec::new());
+        string.untouch(|contact| {
+            touching.borrow_mut().push(*contact);
+            false
+        });
+        touching.into_inner()
+    }
+
+    #[test]
+    fn a_hand_that_lands_again_for_one_note_rests_once() {
+        let (hands, mut string) = hands_and_string();
+        let rest = HandContact::Rest { place: hands.pick_position, width: PICK_REST.width };
+        for samples in [LANDS_BEFORE, LANDS_BEFORE / 2] {
+            hands.land(&mut string, &plain(), samples);
+            assert_eq!(contacts_of(string), [rest]);
+        }
+    }
+
+    #[test]
+    fn a_hand_that_lands_leaves_a_harmonics_finger_on_the_string() {
+        let (hands, mut string) = hands_and_string();
+        let place = string.length() / 2.0;
+        let finger = HandContact::Rest { place, width: FINGERTIP_REST.width };
+        string.touch(finger, None);
+        hands.land(&mut string, &plain(), LANDS_BEFORE);
+        let rest = HandContact::Rest { place: hands.pick_position, width: PICK_REST.width };
+        assert_eq!(contacts_of(string), [finger, rest]);
     }
 }

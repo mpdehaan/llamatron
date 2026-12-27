@@ -39,6 +39,7 @@ fn played_as(number: usize, seed: PlaySeed) -> Vec<f32> {
         pitch: PITCH,
         velocity: VELOCITY * MAX_VELOCITY,
         hit: None,
+        lands_before: 0,
         details: NoteDetails::default(),
     });
     let (mut left, mut right) = (vec![0.0; CHUNK * CHUNKS], vec![0.0; CHUNK * CHUNKS]);
