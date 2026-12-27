@@ -24,7 +24,7 @@ name = "tests"
 path = "main.rs"
 
 [dependencies]
-# The synthesis crate's testing feature gives the speaker's limits the walk of every part is held to.
+# The synthesis crate's testing feature gives the limits and the readings that the synths' tests check a sound with.
 llamatron-synthesis = { path = "../synthesis", features = ["testing"] }
 llamatron-midi = { path = "../midi" }
 llamatron-math = { path = "../math" }

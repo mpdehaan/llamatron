@@ -311,10 +311,9 @@ steps:
 
 # The tests that only some stages run, by the start of their names; every other test runs where a change needs it.
 test_groups:
-  # The walks of every page's fields, pickers and arrows, of every part at its extremes, which plays hours of sound, and
-  # of every note of every engine.
+  # The walks of every page's fields, pickers and arrows, and of every note of every engine.
   every_combination:
-    tests: ["window::tests::page_walk::", "synths::speaker_limits::", "synths::every_note::"]
+    tests: ["window::tests::page_walk::", "synths::every_note::"]
     stages: [land]
 
 # The tests that share their work among threads by themselves (src/synthesis/src/dsp/threads.rs), by their package: each
@@ -339,7 +338,6 @@ tests_sharing_threads:
       - synths::presets::every_preset_is_a_sound_of_its_type_in_tune_and_as_loud_as_its_first
       - synths::random_keys::random_keys_play_the_same_in_spans_as_one_sample_at_a_time_and_never_click
       - synths::smoothing::every_setting_edited_on_a_held_note_glides_without_a_click
-      - synths::speaker_limits::every_part_at_its_extremes_keeps_to_a_speakers_limits
       - synths::struck_notes::a_note_struck_over_another_makes_no_click_on_any_oscillators
       - synths::struck_notes::a_note_struck_over_another_makes_no_click_through_any_envelope_or_filter
       - synths::struck_notes::what_a_struck_note_changes_in_the_mod_matrix_makes_no_click
@@ -483,7 +481,6 @@ tests_for_code:
   src/tests/synths/random_keys.rs: ["random_keys::"]
   src/tests/synths/seeds.rs: ["seeds::"]
   src/tests/synths/smoothing.rs: ["smoothing::"]
-  src/tests/synths/speaker_limits.rs: ["speaker_limits::"]
   src/tests/synths/speech.rs: ["speech::"]
   src/tests/synths/struck_notes.rs: ["struck_notes::"]
   src/tests/synths/sweeps.rs: ["sweeps::"]

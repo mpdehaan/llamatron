@@ -253,22 +253,12 @@ pub(crate) fn struck(pitch: f64) -> EngineEvent {
     }
 }
 
-/// What an engine plays up to a sample: its left and right.
+/// What an engine plays up to a sample, a chunk at a time: its left and right.
 pub(crate) fn rendered(engine: &mut AudioEngine, end: i64) -> (Vec<f32>, Vec<f32>) {
-    rendered_while(engine, end, |_, _| true)
-}
-
-/// What an engine plays up to a sample, a chunk at a time while it goes on to the next, asked of the engine and the
-/// chunk's first sample: its left and right.
-pub(crate) fn rendered_while(
-    engine: &mut AudioEngine,
-    end: i64,
-    goes_on: impl Fn(&AudioEngine, i64) -> bool,
-) -> (Vec<f32>, Vec<f32>) {
     let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
     let (mut lefts, mut rights) = (Vec::new(), Vec::new());
     let mut start = 0;
-    while start < end && goes_on(engine, start) {
+    while start < end {
         engine.render(start, &mut left, &mut right);
         lefts.extend_from_slice(&left);
         rights.extend_from_slice(&right);

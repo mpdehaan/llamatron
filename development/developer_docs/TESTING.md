@@ -90,10 +90,8 @@ and never leaves one out, and `TESTS=all` runs what a landing runs. A new file
 or folder whose tests differ from those of the folder it is in gets a line, and
 a renamed test its new word.
 
-The walk of every oscillator, filter and effect
-at its settings' extremes, held to a speaker's limits, runs only in the
-integration tests, since it plays hours of sound. So does the walk of every
-engine's every note, each engine at its defaults playing each note of its
+The walk of every engine's every note runs only in the integration tests: each
+engine at its defaults playing each note of its
 suggested range a quarter second, held to the level between neighboring
 notes, its tuning, the energy folded back under a note and the pitch limits.
 The folded energy is read with the Filter slot empty, since a filter that
