@@ -72,7 +72,9 @@ mod tests {
     use std::time::Duration;
 
     use llamatron_core::data::Data;
-    use llamatron_plugin_host::commands::{PluginAnswer, PluginRole, PluginState, ProcessingMode};
+    use llamatron_plugin_host::commands::{
+        PluginAnswer, PluginCommand, PluginRole, PluginState, ProcessingMode,
+    };
     use llamatron_synthesis::constants::spec;
     use llamatron_synthesis::effects::chain::{ChainInput, EffectChain};
     use llamatron_synthesis::effects::plugin::shape_plugin_effects_with;
@@ -189,9 +191,12 @@ mod tests {
     #[test]
     fn a_plugin_effect_whose_process_ended_is_silent() {
         let live = ProcessingMode::Realtime;
-        let process = test_effect_process(live, "effect ended");
+        let mut process = test_effect_process(live, "effect ended");
         let mut chain = chain_through(&process, FULL_PERCENT);
-        drop(process);
+        process.send(&PluginCommand::End).unwrap();
+        while !process.has_ended() {
+            std::thread::sleep(SPAN_WAIT);
+        }
         let heard = played(&mut chain, live);
         assert!(heard.iter().all(|sample| *sample == 0.0), "{:?}", &heard[..SHOWN]);
     }

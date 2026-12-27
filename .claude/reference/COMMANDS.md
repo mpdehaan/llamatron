@@ -34,14 +34,19 @@ make                           # the Makefile's targets, those of playing llamat
 make -f Makefile.dev           # every target, Makefile.dev's development targets with the Makefile's
 sh build.sh [--yes]            # llamatron's window, its backend within it, built into src/target/release/llamatron by
                                #   development/scripts/build_window.sh (the page's type check and build, then llamatron-plugin-host, which runs each
-                               #   plugin in a process of its own, beside it, then the program, failing where either is missing), the full optimized build,
+                               #   plugin in a process of its own, beside it, on a Mac with Apple Silicon the same program built for Intel, then the program,
+                               #   failing where one is missing), the full optimized build,
                                #   its debug information in src/target/release/llamatron.dSYM beside the program, which is stripped of it,
                                #   with llamatron-helper, the development tool, whose subcommands that run the program refuse to when it is older than the code;
-                               #   it checks what building needs first (Apple's command line tools, ALSA's headers, Rust), offering to install it, or with --yes installing it unasked
+                               #   it checks what building needs first (Apple's command line tools, ALSA's headers, Rust, and on a Mac with Apple Silicon Rust's support for Intel Macs),
+                               #   offering to install it, or with --yes installing it unasked
+development/scripts/build_intel_plugin_host.sh PROFILE [PACKAGE...]  # on a Mac with Apple Silicon, llamatron-plugin-host built for Intel, which runs the plugins built for
+                               #   Intel alone, as src/target/PROFILE/llamatron-plugin-host-intel, with the packages named built for Intel too; nothing on another computer;
+                               #   build_window.sh runs it, and the check, with the test plugins
 ./llamatron.sh [SET]           # llamatron's window on a set, or a new set, playing to the output the global settings choose; never builds
 ./llamatron.sh --stress-table  # the window on the speed harness's table of 1,300 cells, every one of which changes on any key
 make build-app                 # development/scripts/build_window.sh --app: the window packaged as a Mac app by Tauri's command-line tool,
-                               #   llamatron-plugin-host beside the program in its Contents/MacOS folder,
+                               #   llamatron-plugin-host, and on a Mac with Apple Silicon its build for Intel, beside the program in its Contents/MacOS folder,
                                #   copied to scratch/llamatron.app (never committed), apart from make build's program
 make -f Makefile.dev download  # development/scripts/build_download.sh: the Mac app to download, for Apple Silicon, into output/download/
                                #   (never committed): llamatron.dmg (the app, the Applications link, examples and CREDITS.md) and the archives of

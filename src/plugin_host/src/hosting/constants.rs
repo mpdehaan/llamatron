@@ -9,9 +9,8 @@ pub(crate) const BUNDLE_EXIT: &str = "bundleExit";
 pub(crate) const GET_PLUGIN_FACTORY: &str = "GetPluginFactory";
 /// What separates a class's sub-categories in its factory's info.
 pub(crate) const SUB_CATEGORY_SEPARATOR: char = '|';
-/// The yes-or-no answers macOS's calls are given: a bundle's path names a folder; an event waited for is taken off the
-/// queue; a window's drawing is not put off; a window is not released when closed, since its owner releases it.
-pub(crate) const BUNDLE_IS_FOLDER: bool = true;
+/// The yes-or-no answers macOS's calls are given: an event waited for is taken off the queue; a window's drawing is not
+/// put off; a window is not released when closed, since its owner releases it.
 pub(crate) const TAKES_EVENT: bool = true;
 pub(crate) const PUTS_OFF_DRAWING: bool = false;
 pub(crate) const RELEASED_WHEN_CLOSED: bool = false;

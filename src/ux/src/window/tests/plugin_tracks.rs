@@ -327,6 +327,27 @@ fn listen_on_a_plugin_track_plays_its_notes_every_time_its_window_changes_it() {
     }
 }
 
+/// A synth built for Intel alone is picked, opened and played as any other: its name shows once it has loaded, a change
+/// made as Open asks for its window is saved in the set, and Play sends it the song's notes.
+#[cfg(target_arch = "aarch64")]
+#[test]
+fn a_synth_built_for_intel_loads_opens_and_plays_as_any_other() {
+    let folder = test_folder();
+    llamatron_test_plugins::make_intel_bundle(&folder, TestPluginKind::Synth, ModuleInfo::Written);
+    find_plugins_in(vec![folder.clone()]);
+    offer_installed_plugins();
+    let mut reader = on_plugin_engine_of_plugins_found();
+    let name = TestPluginKind::Synth.name();
+    pick(&mut reader, name);
+    wait_for_load(&mut reader);
+    assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(name));
+    click_open(&mut reader);
+    wait_for_state(&mut reader, &synth_state(STARTING_DELAY, WINDOW_LEVEL));
+    reader.send(choose(Command::Play));
+    let several = 3;
+    wait_for_pitches(&mut reader, &folder, (0, several));
+}
+
 /// The key a MIDI keyboard plays on a plugin track, middle C, and how long it is down.
 const KEY: u8 = 60;
 const KEY_DOWN: Duration = Duration::from_millis(500);

@@ -10,12 +10,16 @@ mod bundles;
 #[cfg(target_os = "macos")]
 mod constants;
 #[cfg(target_os = "macos")]
+mod loading_pause;
+#[cfg(target_os = "macos")]
 mod plugin;
 #[cfg(target_os = "macos")]
 mod received;
 
 #[cfg(target_os = "macos")]
-pub use bundles::{make_bundle, test_folder, ModuleInfo, TestPluginKind};
+pub use bundles::{make_bundle, make_intel_bundle, test_folder, ModuleInfo, TestPluginKind};
+#[cfg(target_os = "macos")]
+pub use loading_pause::pause_loading;
 #[cfg(target_os = "macos")]
 pub use received::{load_count, received_notes, ReceivedNote};
 

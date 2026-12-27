@@ -11,7 +11,8 @@
 # - The disk image has the saved arrangement of its window and the window's picture, and the arrangement has a place for
 #   each thing a person sees in the window.
 # - Everything in the app is signed ad hoc, without the hardened runtime, under which macOS would refuse to load
-#   FluidSynth and plugins into it; is built for Apple Silicon; and needs no library that a Mac does not have.
+#   FluidSynth and plugins into it; is built for Apple Silicon, but the program that runs plugins built for Intel, which
+#   is built for Intel; and needs no library that a Mac does not have.
 # - The app, copied out of the disk image, exports the demo of Pachelbel's Canon, copied out of it too, as a WAV file
 #   with sound in it. It runs with an empty home folder and no program in reach but the system's, and the FluidSynth
 #   library it loads must be its own, also on a computer that has FluidSynth installed.
@@ -71,6 +72,8 @@ app_version=$(plutil -extract CFBundleShortVersionString raw "$contents/Info.pli
 plutil -extract NSMicrophoneUsageDescription raw "$contents/Info.plist" >/dev/null ||
     fail 'the app does not say why it asks for the sound inputs'
 
+INTEL_PROGRAM="$contents/MacOS/llamatron-plugin-host-intel"
+[ -x "$INTEL_PROGRAM" ] || fail 'the app does not have the program that runs plugins built for Intel'
 codesign --verify --deep --strict "$CHECK/llamatron.app" || fail "the app's signature is not valid"
 for code in "$contents"/MacOS/* "$contents"/Frameworks/*; do
     flags=$(codesign --display --verbose "$code" 2>&1 | sed -n 's/.* flags=\([^ ]*\) .*/\1/p')
@@ -79,7 +82,11 @@ for code in "$contents"/MacOS/* "$contents"/Frameworks/*; do
         *adhoc*) ;;
         *) fail "$code has no ad hoc signature ($flags)" ;;
     esac
-    [ "$(lipo -archs "$code")" = 'arm64' ] || fail "$code is not built for Apple Silicon alone"
+    case "$code" in
+        "$INTEL_PROGRAM") processor='x86_64' ;;
+        *) processor='arm64' ;;
+    esac
+    [ "$(lipo -archs "$code")" = "$processor" ] || fail "$code is not built for $processor alone"
     # The first line names the file, and a library's second line is its own name.
     needed=$(otool -L "$code" | sed 1d | awk '{ print $1 }' | grep -v "^/usr/lib/\|^/System/\|/$(basename "$code")\$" || true)
     [ -z "$needed" ] || fail "$code needs $needed, which a Mac may not have"

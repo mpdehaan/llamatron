@@ -172,6 +172,25 @@ fn an_effect_picked_on_a_plugin_effect_loads_as_one_undo_step_and_open_is_ready(
     assert_eq!(reader.window().session.document.undo_step_count(), steps + 1, "one undo step");
 }
 
+/// An effect built for Intel alone loads as any other: the field shows it, Open can be pressed, and the track is heard
+/// through it.
+#[cfg(target_arch = "aarch64")]
+#[test]
+fn an_effect_built_for_intel_loads_and_its_track_is_heard_through_it() {
+    let folder = test_folder();
+    llamatron_test_plugins::make_intel_bundle(&folder, TestPluginKind::Effect, ModuleInfo::Written);
+    find_plugins_in(vec![folder]);
+    offer_installed_plugins();
+    let mut reader = on_plugin_effect_of_plugins_found();
+    let name = TestPluginKind::Effect.name();
+    pick(&mut reader, name);
+    wait_for_load(&mut reader);
+    assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(name));
+    assert_eq!(open_availability(&reader), Some(Availability::Enabled));
+    reader.send(choose(Command::Play));
+    assert!(!loudest_bands_for(&mut reader, HEARD_AFTER).is_empty(), "the track is heard");
+}
+
 /// The Mix the slot of the Plugin field shows, as it is now; none where the page shows none.
 fn slot_mix(reader: &UiDescriptionReader) -> Option<String> {
     plugin_column(reader).into_iter().find(is_mix).map(|field| field.value_text)

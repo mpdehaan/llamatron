@@ -20,6 +20,7 @@ installs nothing without a yes.
 | Apple's command line tools | Mac | Offers to start Apple's installer, `xcode-select --install`. Where the tools are out of date or incomplete, says how to replace them. |
 | The ALSA headers and pkg-config | Linux | Names the packages to install, such as `libasound2-dev` and `pkg-config`. |
 | Rust | Mac and Linux | Offers to install it with rustup, the Rust project's own installer. |
+| Rust's support for Intel Macs | Mac with Apple Silicon | Offers to install it with rustup. It runs the plugins built for Intel. |
 | Node.js, and the packages of the application's screen | Mac and Linux | Says to run `sh setup.sh`, which installs both. |
 
 rustup puts Rust in `~/.cargo` and `~/.rustup`, and needs no password. To

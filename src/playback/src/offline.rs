@@ -396,7 +396,7 @@ fn offline_synths(
             continue;
         }
         let rate = f64::from(SAMPLE_RATE);
-        let Some(process) = start_song_plugin(document, &plugin, rate, ProcessingMode::Offline)
+        let Ok(process) = start_song_plugin(document, &plugin, rate, ProcessingMode::Offline)
         else {
             continue;
         };
@@ -422,7 +422,7 @@ fn offline_effects(
 ) -> Vec<(PluginProcess, PlayingEffect)> {
     let rate = f64::from(SAMPLE_RATE);
     let start = |plugin: SongPlugin| {
-        let process = start_song_plugin(document, &plugin, rate, ProcessingMode::Offline)?;
+        let process = start_song_plugin(document, &plugin, rate, ProcessingMode::Offline).ok()?;
         let delay = loaded_delay(&process, progress)?;
         let block = process.block().to_path_buf();
         let effect = PlayingEffect { place: plugin.place, block, delay };

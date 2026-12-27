@@ -14,6 +14,7 @@ use std::time::{Duration, Instant};
 use llamatron_backend::audio::player;
 use llamatron_backend::engine::plugin_slot::MOST_PLUGINS;
 use llamatron_backend::plugin_process::{PluginLoad, PluginProcess};
+use llamatron_backend::protocol::answers::{BackendError, BackendErrorKind};
 use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::kinds::bytes::BytesKind;
 use llamatron_core::editing::setting::Setting;
@@ -153,20 +154,55 @@ pub fn song_effects(document: &Document) -> Vec<SongPlugin> {
     chosen.collect()
 }
 
+/// Why a plugin's process was not started: the plugin is not installed, or its place has gone; it is built for Intel
+/// and the Mac has no Rosetta; or its process cannot start.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PluginStartError {
+    NotInstalled,
+    RequiresRosetta,
+    NotStarted,
+}
+
+impl PluginStartError {
+    /// What the status line says of a plugin, by its name, that was not started.
+    fn message(self, name: &str) -> String {
+        let text = match self {
+            PluginStartError::RequiresRosetta => messages::MSG_PLUGIN_REQUIRES_ROSETTA,
+            PluginStartError::NotInstalled | PluginStartError::NotStarted => {
+                messages::MSG_PLUGIN_NOT_LOADED
+            }
+        };
+        named(text, &[(fill::NAME, name.into())])
+    }
+}
+
+impl From<BackendError> for PluginStartError {
+    /// Why the backend started no process for a plugin installed.
+    fn from(error: BackendError) -> PluginStartError {
+        match error.kind {
+            BackendErrorKind::PluginRequiresRosetta => PluginStartError::RequiresRosetta,
+            _ => PluginStartError::NotStarted,
+        }
+    }
+}
+
 /// A song's plugin's process started in its role, in a mode at a rate, from the class and the state the document saves
-/// for its place; none where the place has gone, the plugin is not installed, or its process cannot start.
+/// for its place; why it was not started where it cannot be.
 pub fn start_song_plugin(
     document: &Document,
     plugin: &SongPlugin,
     rate: f64,
     mode: ProcessingMode,
-) -> Option<PluginProcess> {
+) -> Result<PluginProcess, PluginStartError> {
     let (place, setlist) = (plugin.place, document.setlist());
     let chosen = (plugin.name.as_str(), role_of(place));
+    let gone = PluginStartError::NotInstalled;
     match place {
-        PluginPlace::Synth { .. } => start_plugin(place.instrument(setlist)?, chosen, rate, mode),
+        PluginPlace::Synth { .. } => {
+            start_plugin(place.instrument(setlist).ok_or(gone)?, chosen, rate, mode)
+        }
         PluginPlace::Effect { .. } => {
-            start_plugin(&place.effect_settings(setlist)?, chosen, rate, mode)
+            start_plugin(&place.effect_settings(setlist).ok_or(gone)?, chosen, rate, mode)
         }
     }
 }
@@ -180,17 +216,17 @@ pub fn saved_state(place: &impl HasSettings) -> PluginState {
 }
 
 /// A plugin's process started for a plugin's place in a role, by the plugin's name, in a mode at a rate, from the
-/// class and the state the set saves; none where the plugin is not installed or its process cannot start.
+/// class and the state the set saves; why it was not started where it cannot be.
 fn start_plugin(
     place: &impl HasSettings,
     (name, role): (&str, PluginRole),
     rate: f64,
     mode: ProcessingMode,
-) -> Option<PluginProcess> {
-    let bundle = bundle_of(name)?;
+) -> Result<PluginProcess, PluginStartError> {
+    let bundle = bundle_of(name).ok_or(PluginStartError::NotInstalled)?;
     let class = place.own(&PLUGIN_CLASS).as_deref().and_then(class_from_text);
     let state = saved_state(place);
-    PluginProcess::start(&PluginLoad { bundle, class, role, rate, mode, state }).ok()
+    Ok(PluginProcess::start(&PluginLoad { bundle, class, role, rate, mode, state })?)
 }
 
 /// What the plugins' processes have to say after a change: a plugin's new state for the set to save, or what the
@@ -254,9 +290,11 @@ enum ProcessStatus {
 }
 
 /// The processes of the current song's plugins, matched to the set after every change, at the rate the sound card
-/// plays; a plugin whose process stopped by itself is started again only after the set changes.
+/// plays; a plugin whose process stopped by itself, or cannot start, is started again only after the set changes.
 pub struct PluginFollower {
     running: Vec<FollowedPlugin>,
+    /// The places whose plugin, by its name, cannot start.
+    not_started: Vec<(PluginPlace, String)>,
     rate: f64,
     revision: u64,
 }
@@ -264,7 +302,7 @@ pub struct PluginFollower {
 impl PluginFollower {
     /// The follower of no plugins, which loads plugins at a rate.
     pub fn new(rate: f64) -> PluginFollower {
-        PluginFollower { running: Vec::new(), rate, revision: 0 }
+        PluginFollower { running: Vec::new(), not_started: Vec::new(), rate, revision: 0 }
     }
 
     /// Load plugins at the rate that the sound output chosen now plays, as `use_rate` does.
@@ -285,11 +323,10 @@ impl PluginFollower {
     /// without changing the set: once it loads in that role the news says so (3951 A); what the status line says
     /// where it cannot start.
     pub fn pick(&mut self, place: PluginPlace, name: &str) -> Option<String> {
-        let failed = || named(messages::MSG_PLUGIN_NOT_LOADED, &[(fill::NAME, name.into())]);
-        let Some(bundle) = bundle_of(name) else { return Some(failed()) };
-        let (rate, mode, state) = (self.rate, ProcessingMode::Realtime, PluginState::default());
-        let load = PluginLoad { bundle, class: None, role: role_of(place), rate, mode, state };
-        let Ok(process) = PluginProcess::start(&load) else { return Some(failed()) };
+        let process = match self.start_picked(place, name) {
+            Ok(process) => process,
+            Err(error) => return Some(error.message(name)),
+        };
         self.running.retain(|running| !(running.place == place && running.is_picked));
         // A picked plugin plays in no slot until the song gives it one.
         let slot = MOST_PLUGINS;
@@ -303,6 +340,18 @@ impl PluginFollower {
             is_picked: true,
         });
         None
+    }
+
+    /// The process of a plugin picked for a place started in the place's role, from no saved state.
+    fn start_picked(
+        &self,
+        place: PluginPlace,
+        name: &str,
+    ) -> Result<PluginProcess, PluginStartError> {
+        let bundle = bundle_of(name).ok_or(PluginStartError::NotInstalled)?;
+        let (rate, mode, state) = (self.rate, ProcessingMode::Realtime, PluginState::default());
+        let load = PluginLoad { bundle, class: None, role: role_of(place), rate, mode, state };
+        Ok(PluginProcess::start(&load)?)
     }
 
     /// Whether the plugin of a place is loading: picked or started, not yet loaded.
@@ -340,6 +389,7 @@ impl PluginFollower {
         if document.revision() != self.revision {
             self.revision = document.revision();
             self.running.retain(|running| !running.has_stopped());
+            self.not_started.clear();
         }
         let mut wanted = song_plugins(document);
         wanted.extend(song_effects(document));
@@ -350,10 +400,10 @@ impl PluginFollower {
                     .any(|plugin| plugin.place == running.place && plugin.name == running.name)
         };
         self.running.retain(is_wanted);
-        for plugin in wanted {
-            self.start_wanted(document, plugin);
-        }
         let mut news = Vec::new();
+        for plugin in wanted {
+            news.extend(self.start_wanted(document, plugin).map(PluginNews::Said));
+        }
         let mut index = 0;
         while index < self.running.len() {
             match self.read_answers(index, document, &mut news) {
@@ -371,22 +421,35 @@ impl PluginFollower {
         news
     }
 
-    /// Start a plugin the song plays where none runs for it and none stopped by itself since the set last changed; one
-    /// that runs moves to the slot the song gives it.
-    fn start_wanted(&mut self, document: &Document, plugin: SongPlugin) {
+    /// Start a plugin the song plays where none runs for it and none stopped by itself or could not start since the set
+    /// last changed; one that runs moves to the slot the song gives it. What the status line says of one that cannot
+    /// start; nothing of one that is not installed, whose field says so.
+    fn start_wanted(&mut self, document: &Document, plugin: SongPlugin) -> Option<String> {
         let found = self.running.iter_mut().find(|running| {
             running.place == plugin.place && running.name == plugin.name && !running.is_picked
         });
         if let Some(running) = found {
             running.slot = plugin.slot;
-            return;
+            return None;
         }
-        let Some(process) =
-            start_song_plugin(document, &plugin, self.rate, ProcessingMode::Realtime)
-        else {
-            return;
-        };
+        if self
+            .not_started
+            .iter()
+            .any(|(place, name)| (*place, name) == (plugin.place, &plugin.name))
+        {
+            return None;
+        }
+        let started = start_song_plugin(document, &plugin, self.rate, ProcessingMode::Realtime);
         let SongPlugin { place, name, slot } = plugin;
+        let process = match started {
+            Ok(process) => process,
+            Err(PluginStartError::NotInstalled) => return None,
+            Err(error) => {
+                let said = error.message(&name);
+                self.not_started.push((place, name));
+                return Some(said);
+            }
+        };
         self.running.push(FollowedPlugin {
             place,
             name,
@@ -396,6 +459,7 @@ impl PluginFollower {
             progress: PluginProgress::Loading,
             is_picked: false,
         });
+        None
     }
 
     /// Read every answer a running plugin gave since last asked, and whether it has ended; nothing of one that stopped
@@ -556,4 +620,24 @@ pub struct PlayingPlugin {
     pub slot: usize,
     pub block: PathBuf,
     pub delay: f64,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A plugin built for Intel on a Mac without Rosetta says that it requires Rosetta, and any other plugin whose
+    /// process cannot start that it cannot be loaded.
+    #[test]
+    fn a_plugin_whose_process_cannot_start_says_why() {
+        let name = "Test Synth";
+        let cases = [
+            (BackendErrorKind::PluginRequiresRosetta, "Test Synth requires Rosetta"),
+            (BackendErrorKind::Plugin, "Plugin cannot be loaded (Test Synth)"),
+        ];
+        for (kind, said) in cases {
+            let error = BackendError { kind, reason: String::new() };
+            assert_eq!(PluginStartError::from(error).message(name), said);
+        }
+    }
 }

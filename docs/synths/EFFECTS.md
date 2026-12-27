@@ -74,9 +74,10 @@ After you pick a plugin, a mark turns after the Plugin field's value while it
 loads, and the slot keeps its old effect until then. Once it has loaded, the
 slot plays through it; Undo takes the pick back. A synth picked here is refused
 on the status line, as "Effect requires an effect plugin (Surge XT is a synth)",
-and nothing changes. Changes made in the plugin's window are saved with the set,
-as for a [plugin instrument](../INSTRUMENTS.md#plugin-instruments), and Undo and
-Redo do not change them. A plugin effect's own delay is made up for
+and nothing changes. A plugin built only for Intel Macs needs Rosetta, as a
+[plugin instrument](../INSTRUMENTS.md#plugin-instruments) does. Changes made in
+the plugin's window are saved with the set, as for a plugin instrument, and Undo
+and Redo do not change them. A plugin effect's own delay is made up for
 automatically, so every track plays in time with the others, live, while
 Listen plays and in a WAV export. If the plugin stops working, what passes
 through it falls silent and the status line says so, as "Plugin stopped (Surge

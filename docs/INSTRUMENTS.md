@@ -114,6 +114,10 @@ name and the track plays through it; Undo takes the pick back. A plugin that
 turns out to be an effect is refused on the status line, and nothing changes;
 so is a plugin that cannot be loaded, as "Plugin cannot be loaded (Surge XT)".
 
+A plugin built only for Intel Macs also plays on a Mac with Apple Silicon. It
+needs Rosetta, Apple's program that runs Intel programs. Without Rosetta, the
+status line says so, as "Surge XT requires Rosetta", and nothing changes.
+
 If you press Play while a plugin instrument or a
 [plugin effect](synths/EFFECTS.md#plugin-vst3) of the song is still loading,
 as after you open a set, the song starts once it has loaded. Until then the

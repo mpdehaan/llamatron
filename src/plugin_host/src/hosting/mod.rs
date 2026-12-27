@@ -11,13 +11,15 @@ mod plugin;
 mod processing;
 mod window;
 
+use std::fs;
 use std::io::{self, Write};
-use std::process::ExitCode;
+use std::process::{self, ExitCode};
 use std::sync::mpsc::{self, Sender, TryRecvError};
 use std::sync::Arc;
 use std::thread::{self, JoinHandle};
 
 use llamatron_plugin_host::commands::{LoadRequest, PluginAnswer, PluginCommand, PluginState};
+use llamatron_plugin_host::constants::ENDING_DEADLINE;
 use llamatron_plugin_host::error::PluginHostError;
 use llamatron_plugin_host::shared_block::SharedBlock;
 use objc2::MainThreadMarker;
@@ -27,6 +29,9 @@ use self::module::PluginModule;
 use self::plugin::{HostedPlugin, ProcessingSetup};
 use self::processing::SpanPlayer;
 use self::window::{pump_events, start_application, PluginWindow};
+
+/// What the program ends with where its plugin did not let it end in time.
+const ENDED_LATE: i32 = 1;
 
 /// Why a plugin could not be hosted.
 #[derive(Debug, thiserror::Error)]
@@ -245,15 +250,30 @@ pub(crate) fn run() -> ExitCode {
     ExitCode::SUCCESS
 }
 
-/// Send each command read from the standard input on to the main loop, then the end of them.
+/// Send each command read from the standard input on to the main loop. Once they end, as when the backend has gone, the
+/// block's folder is removed and the main loop is told, and the process ends even where the plugin does not let the
+/// main loop go on.
+#[expect(
+    clippy::exit,
+    reason = "a plugin that does not return leaves no other way out of its process"
+)]
 fn read_commands(news: &Sender<HostNews>) {
     let mut input = io::stdin().lock();
+    let mut block = None;
     while let Ok(command) = PluginCommand::read_from(&mut input) {
+        if let PluginCommand::Load(request) = &command {
+            block = Some(request.block.clone());
+        }
         if news.send(HostNews::Command(command)).is_err() {
             return;
         }
     }
+    if let Some(block) = block {
+        let _ = fs::remove_dir_all(block);
+    }
     let _ = news.send(HostNews::CommandsEnded);
+    thread::sleep(ENDING_DEADLINE);
+    process::exit(ENDED_LATE);
 }
 
 /// Send an answer to the backend; a backend that has gone hears nothing.

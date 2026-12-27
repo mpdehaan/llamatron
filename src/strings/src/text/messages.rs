@@ -161,10 +161,11 @@ pub const MSG_STARTS_AT_NEXT_BAR: &str = "{what} starts at the next bar";
 pub const MSG_STOPPED: &str = "stopped";
 pub const MSG_LIVE_EDIT_NOT_HEARD: &str = "the edit cannot be heard while playing: {problem}";
 /// What the status line says of a plugin picked or played: an effect where a synth is wanted, one that cannot be
-/// loaded, and one whose process stopped by itself (3990 A).
+/// loaded, one built for Intel on a Mac without Rosetta, and one whose process stopped by itself (3990 A).
 pub const MSG_PLUGIN_IS_AN_EFFECT: &str = "Instrument requires a synth plugin ({name} is an effect)";
 pub const MSG_PLUGIN_IS_A_SYNTH: &str = "Effect requires an effect plugin ({name} is a synth)";
 pub const MSG_PLUGIN_NOT_LOADED: &str = "Plugin cannot be loaded ({name})";
+pub const MSG_PLUGIN_REQUIRES_ROSETTA: &str = "{name} requires Rosetta";
 pub const MSG_PLUGIN_STOPPED: &str = "Plugin stopped ({name} on {track})";
 /// The title of a plugin's own window: its track's name and the plugin's.
 pub const MSG_PLUGIN_WINDOW_TITLE: &str = "{track}: {name}";

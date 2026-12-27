@@ -29,6 +29,8 @@ use llamatron_strings::errors;
 use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, MIX, PLUGIN};
 use llamatron_synthesis::effects::multitap;
 use llamatron_synthesis::instrument_spec::MIXER;
+#[cfg(target_arch = "aarch64")]
+use llamatron_test_plugins::make_intel_bundle;
 use llamatron_test_plugins::{
     make_bundle, synth_state, test_folder, ModuleInfo, TestPluginKind, STARTING_LEVEL,
 };
@@ -128,6 +130,23 @@ fn a_plugin_tracks_output_plays_into_the_submixer_it_chose() {
 fn a_plugin_track_is_heard_in_the_wav_export_in_time_whatever_its_delay() {
     let in_time = first_heard(&plugin_song(NO_DELAY));
     assert_eq!(first_heard(&plugin_song(DELAY)), in_time, "the delay is made up for");
+}
+
+/// The WAV export of a song through a plugin built for Intel alone sounds as that of the same plugin built for Apple
+/// Silicon: every note, the plugin's state and its delay cross between the two programs, whose processors differ.
+#[cfg(target_arch = "aarch64")]
+#[test]
+fn a_plugin_built_for_intel_is_heard_in_the_wav_export_as_one_built_for_apple_silicon() {
+    let set = plugin_song(DELAY);
+    let expected = exported(&set);
+    let folder = test_folder();
+    make_intel_bundle(&folder, TestPluginKind::Synth, ModuleInfo::Written);
+    find_plugins_in(vec![folder]);
+    let heard = exported(&set);
+    assert_eq!(heard.len(), expected.len());
+    let is_alike = |(one, other): (&f64, &f64)| (one - other).abs() < HEARD;
+    assert!(heard.iter().zip(&expected).all(is_alike), "the two exports sound alike");
+    assert!(heard.iter().any(|sample| sample.abs() > HEARD), "the track is heard");
 }
 
 /// The Live set export of a song with a plugin track is refused, saying why.

@@ -17,21 +17,22 @@ use llamatron_plugin_host::commands::{
 };
 use llamatron_plugin_host::shared_block::{SharedBlock, SpanEvent, SpanInput, SpanTiming};
 use llamatron_test_plugins::{
-    make_bundle, synth_state, test_folder, ModuleInfo, TestPluginKind, LEVEL_CONTROLLER,
-    STARTING_DELAY, STARTING_LEVEL,
+    make_bundle, pause_loading, synth_state, test_folder, ModuleInfo, TestPluginKind,
+    LEVEL_CONTROLLER, STARTING_DELAY, STARTING_LEVEL,
 };
 
 const SAMPLE_RATE: f64 = 44_100.0;
 const FRAMES: usize = 128;
 const DEADLINE: Duration = Duration::from_secs(5);
 
-/// A plugin's process started as the backend starts one, and the block it plays from.
+/// A plugin's process started as the backend starts one, and the block it plays from, with its folder.
 #[cfg(test)]
 struct TestHost {
     process: Child,
     input: BufWriter<ChildStdin>,
     output: BufReader<ChildStdout>,
     block: SharedBlock,
+    block_folder: PathBuf,
 }
 
 #[cfg(test)]
@@ -56,8 +57,16 @@ impl TestHost {
     fn load_bundle(
         folder: &Path,
         bundle: &Path,
-        (role, mode): (PluginRole, ProcessingMode),
+        played: (PluginRole, ProcessingMode),
     ) -> (TestHost, PluginAnswer) {
+        let mut host = TestHost::start(folder, bundle, played);
+        let answer = host.answer();
+        (host, answer)
+    }
+
+    /// Start the program, a block made for it in a test's folder, and ask it to load a plugin's bundle in a role and a
+    /// mode, its answer not waited for.
+    fn start(folder: &Path, bundle: &Path, (role, mode): (PluginRole, ProcessingMode)) -> TestHost {
         let block = "block";
         let block_folder = folder.join(block);
         let block = SharedBlock::create(&block_folder, mode).unwrap();
@@ -68,10 +77,10 @@ impl TestHost {
             .unwrap();
         let input = BufWriter::new(process.stdin.take().unwrap());
         let output = BufReader::new(process.stdout.take().unwrap());
-        let mut host = TestHost { process, input, output, block };
-        host.send(&PluginCommand::Load(load_request(bundle, &block_folder, (role, mode))));
-        let answer = host.answer();
-        (host, answer)
+        let request = load_request(bundle, &block_folder, (role, mode));
+        let mut host = TestHost { process, input, output, block, block_folder };
+        host.send(&PluginCommand::Load(request));
+        host
     }
 
     fn send(&mut self, command: &PluginCommand) {
@@ -247,6 +256,20 @@ fn a_backend_that_goes_away_ends_the_plugins_process() {
     let TestHost { mut process, input, .. } = host;
     drop(input);
     assert!(process.wait().unwrap().success());
+}
+
+/// A plugin that never finishes loading does not leave its process running, nor the block, once the backend has gone.
+#[test]
+fn a_backend_that_goes_away_ends_the_process_of_a_plugin_still_loading() {
+    let folder = test_folder();
+    let bundle = make_bundle(&folder, TestPluginKind::Synth, ModuleInfo::Absent);
+    pause_loading(&folder);
+    let as_synth = (PluginRole::Synth, ProcessingMode::Realtime);
+    let mut host = TestHost::start(&folder, &bundle, as_synth);
+    assert!(host.block_folder.exists());
+    drop(host.input);
+    assert!(!host.process.wait().unwrap().success(), "it ended before the plugin had loaded");
+    assert!(!host.block_folder.exists(), "the block is removed");
 }
 
 /// The test synth shows no window, but edits its level as it is asked for one, as a person would in a window.

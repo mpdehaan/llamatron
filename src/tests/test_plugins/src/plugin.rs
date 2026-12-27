@@ -41,6 +41,7 @@ use vst3::Steinberg::{
 use vst3::{uid, Class, ComPtr, ComRef, ComWrapper, Interface};
 
 use crate::bundles::TestPluginKind;
+use crate::loading_pause::wait_while_paused;
 use crate::received::{record_loaded, record_received, remember_bundle, ReceivedNote};
 use crate::{synth_state, LEVEL_CONTROLLER, STARTING_DELAY, STARTING_LEVEL, WINDOW_LEVEL};
 
@@ -680,6 +681,7 @@ extern "C" fn bundleEntry(bundle: CFBundleRef) -> bool {
         let path = bundle.path().unwrap_or_default();
         IS_EFFECT.store(path.to_string_lossy().contains(EFFECT_NAME), Ordering::Relaxed);
         remember_bundle(&path);
+        path.parent().into_iter().for_each(wait_while_paused);
     }
     true
 }

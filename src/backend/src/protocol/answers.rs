@@ -42,7 +42,7 @@ pub struct BackendError {
 }
 
 /// What failed: the sound output (no such device, its settings, its stream, too slow to start), a MIDI port, or
-/// FluidSynth, or a plugin's process.
+/// FluidSynth, a plugin's process, or its program built for Intel, which macOS runs only with Rosetta.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BackendErrorKind {
     NoDevice,
@@ -52,6 +52,7 @@ pub enum BackendErrorKind {
     Port,
     FluidSynth,
     Plugin,
+    PluginRequiresRosetta,
 }
 
 /// The audio callback's load over the last half second: the share of the time it was busy, its longest chunk against
