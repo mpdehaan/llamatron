@@ -179,6 +179,12 @@ impl ChordPicker {
         }
     }
 
+    /// Whether the chord picked now is the one the lists showed as the dialog opened.
+    pub fn is_on_first(&self) -> bool {
+        let opened = ChordPicker::new(self.offer.clone(), self.first.clone(), self.list);
+        self.choice() == opened.choice()
+    }
+
     /// The chord picked, where it changed since last asked, for the page under the dialog to follow.
     pub fn shown_change(&mut self) -> Option<ChordChoice> {
         let now = self.choice();

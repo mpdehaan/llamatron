@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What a pattern's step has after what a person does in its Chord dialog or its Keyswitch dialog, and a progression's
 //! chord after its Chord dialog: the choice as one step of undo once answered OK, and what it had once left by ESC or
-//! Cancel, the set and its undo steps as they were.
+//! Cancel, or by OK with the choice it opened on, the set and its undo steps as they were.
 
 use llamatron_model::commands::action::DialogAnswer;
 use llamatron_model::file::constants::file_format::{ChordSymbol, PatternRowWords, Tension};
@@ -23,6 +23,7 @@ const CHORD: &str = PatternRowWords::CHORD;
 const TENSION: &str = PatternRowWords::TENSION;
 const SCALE: &str = PatternRowWords::CHORD_SCALE;
 const DOWN: Act = Press(Key::Down);
+const UP: Act = Press(Key::Up);
 const ESC: Act = Press(Key::Escape);
 const OK: Act = Answer(DialogAnswer::Yes);
 const CANCEL: Act = Answer(DialogAnswer::No);
@@ -44,6 +45,11 @@ const CHORD_DIALOG: &[Case] = &[
     (&[DOWN, ESC, Redo], &[Scenes(WITH_SCENE_REDONE)]),
     (&[DOWN, AddScene, DOWN, ESC], &[Step(CHORD, ""), Scenes(WITH_SCENE_REDONE)]),
     (&[DOWN, DOWN, OK], &[Step(CHORD, ChordSymbol::MINOR), DialogOpen(false), UndoSteps(1)]),
+    (&[OK], &[Step(CHORD, ""), DialogOpen(false), UndoSteps(0), Unsaved(false)]),
+    (&[OK, Redo], &[Scenes(WITH_SCENE_REDONE)]),
+    (&[DOWN, UP, OK], &[Step(CHORD, ""), DialogOpen(false), UndoSteps(0), Unsaved(false)]),
+    (&[DOWN, UP, OK, Redo], &[Scenes(WITH_SCENE_REDONE)]),
+    (&[DOWN, AddScene, UP, OK], &[Step(CHORD, ""), DialogOpen(false), Scenes(WITH_SCENE_REDONE)]),
     (&[DOWN, Press(Key::Enter)], &[Step(CHORD, ChordSymbol::MAJOR), DialogOpen(false)]),
     (&[MAJOR], &[Step(CHORD, ChordSymbol::MAJOR)]),
     (&[MAJOR, FLAT_NINE], &[Step(TENSION, Tension::FLAT_NINTH)]),
@@ -61,13 +67,20 @@ const PROGRESSION_CHORD_DIALOG: &[Case] = &[
     (&[DOWN, ESC], &[Quality(""), DialogOpen(false), UndoSteps(0), Unsaved(false)]),
     (&[DOWN, CANCEL], &[Quality(""), DialogOpen(false), UndoSteps(0), Unsaved(false)]),
     (&[DOWN, ESC, Redo], &[Scenes(WITH_SCENE_REDONE)]),
+    (&[OK], &[Quality(""), DialogOpen(false), UndoSteps(0), Unsaved(false)]),
+    (&[OK, Redo], &[Scenes(WITH_SCENE_REDONE)]),
+    (&[DOWN, UP, OK], &[Quality(""), DialogOpen(false), UndoSteps(0), Unsaved(false)]),
+    (&[DOWN, UP, OK, Redo], &[Scenes(WITH_SCENE_REDONE)]),
 ];
 
 /// The Keyswitch dialog, open on a step with no keyswitch.
 const KEYSWITCH_DIALOG: &[Case] = &[
     (&[SLOT, OK], &[Keyswitches(&[0]), DialogOpen(false), UndoSteps(1)]),
     (&[SLOT, ESC], &[Keyswitches(&[]), DialogOpen(false)]),
-    (&[SLOT, SLOT, OK], &[Keyswitches(&[]), DialogOpen(false)]),
+    (&[OK], &[Keyswitches(&[]), DialogOpen(false), UndoSteps(0), Unsaved(false)]),
+    (&[OK, Redo], &[Scenes(WITH_SCENE_REDONE)]),
+    (&[SLOT, SLOT, OK], &[Keyswitches(&[]), DialogOpen(false), UndoSteps(0), Unsaved(false)]),
+    (&[SLOT, SLOT, OK, Redo], &[Scenes(WITH_SCENE_REDONE)]),
 ];
 
 #[test]

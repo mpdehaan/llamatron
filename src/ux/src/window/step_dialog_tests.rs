@@ -13,6 +13,7 @@ use llamatron_session::keyswitch_map::MapPlace::Cell;
 use llamatron_session::testing::constants::{G_NOTE, LEGATO, MUTE};
 use llamatron_session::testing::reads::Read::{
     DialogOpen, FlyoutOpen, Keyswitches, MapCursor, PickedNote, Slot, Step, TypedName, UndoSteps,
+    Unsaved,
 };
 use llamatron_session::testing::starts::CaseStart::{
     self, ChordDialog, KeyswitchDialog, KeyswitchMap,
@@ -67,6 +68,8 @@ const CASES: &[UiCase] = &[
     ),
     (KeyswitchDialog, &[K, Press(Key::Space), ENTER], &[Keyswitches(&[0])]),
     (KeyswitchDialog, &[K, Click("□", 1, Single), ENTER], &[Keyswitches(&[1])]),
+    (ChordDialog, &[H, ENTER], &[DialogOpen(false), UndoSteps(0), Unsaved(false)]),
+    (KeyswitchDialog, &[K, ENTER], &[DialogOpen(false), UndoSteps(0), Unsaved(false)]),
     (
         KeyswitchMap,
         &[K, RENAME, Type(LEGATO), ENTER, Click("(none)", 18, Single), DOWN, ENTER],
