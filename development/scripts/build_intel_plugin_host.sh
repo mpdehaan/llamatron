@@ -9,8 +9,8 @@
 #     sh development/scripts/build_intel_plugin_host.sh PROFILE [PACKAGE...]
 #
 # The program goes beside llamatron's own in the folder of a cargo profile, as src/target/release/llamatron-plugin-host-intel
-# for the profile release. The packages named are built for Intel too, such as the test plugins, which the tests load.
-# It needs Rust's support for Intel Macs, which sh build.sh installs.
+# for the profile release, with an ad hoc signature, which names nobody. The packages named are built for Intel too, such
+# as the test plugins, which the tests load. It needs Rust's support for Intel Macs, which sh build.sh installs.
 
 set -eu
 # Run from the top folder, the one above this script's folder's, wherever it is started from.
@@ -44,3 +44,5 @@ fi
 cargo build --manifest-path src/Cargo.toml --target "$INTEL" --profile "$profile" --quiet $packages
 mkdir -p "src/target/$folder"
 ln -f "src/target/$INTEL/$folder/$PROGRAM" "src/target/$folder/$PROGRAM-intel"
+# The linker signs only programs for Apple Silicon, and macOS signs no app that has an unsigned program inside it.
+codesign --force --sign - "src/target/$folder/$PROGRAM-intel"
