@@ -1,0 +1,18 @@
+{
+  "title": "llamatron",
+  "background": "src/ux/tauri/disk_image/background.png",
+  "icon-size": 128,
+  "window": {
+    "position": { "x": 10, "y": 340 },
+    "size": { "width": 660, "height": 500 }
+  },
+  "contents": [
+    { "type": "position", "path": "llamatron.app", "x": 180, "y": 150 },
+    { "type": "position", "path": "Applications", "x": 480, "y": 150 },
+    { "type": "position", "path": "examples", "x": 180, "y": 340 },
+    { "type": "position", "path": "CREDITS.md", "x": 480, "y": 340 },
+    { "type": "position", "path": ".background.png", "x": 770, "y": 100 },
+    { "type": "position", "path": ".DS_Store", "x": 770, "y": 100 },
+    { "type": "position", "path": ".VolumeIcon.icns", "x": 770, "y": 100 }
+  ]
+}

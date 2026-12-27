@@ -43,13 +43,13 @@ sh build.sh [--yes]            # llamatron's window, its backend within it, buil
 make build-app                 # development/scripts/build_window.sh --app: the window packaged as a Mac app by Tauri's command-line tool,
                                #   llamatron-plugin-host beside the program in its Contents/MacOS folder,
                                #   copied to scratch/llamatron.app (never committed), apart from make build's program
-make -f Makefile.dev download [OPTIONS=--skip-window]   # development/scripts/build_download.sh: the Mac app to download, for Apple Silicon, into output/download/
+make -f Makefile.dev download  # development/scripts/build_download.sh: the Mac app to download, for Apple Silicon, into output/download/
                                #   (never committed): llamatron.dmg (the app, the Applications link, examples and CREDITS.md) and the archives of
-                               #   FluidSynth's source; Finder opens the disk image's window for some seconds to arrange it, but not with --skip-window;
+                               #   FluidSynth's source; opens no window: the arrangement of the disk image's window is saved in src/ux/tauri/disk_image/;
                                #   needs cmake; GitHub's Release workflow (.github/workflows/release.yml) runs the same script
 development/scripts/make_app_parts.sh    # the app's FluidSynth library, built from its source, and its SoundFont, each a download at a fixed version and
                                #   checksum, into scratch/app_parts/; does nothing where they are made and the script has not changed
-development/scripts/check_download.sh    # the disk image checked with no window and no sound: its contents, licenses, version, signature and libraries, and
+development/scripts/check_download.sh    # the disk image checked with no window and no sound: its contents, window's arrangement, licenses, version, signature and libraries, and
                                #   a demo exported as WAV by the app with its own FluidSynth; build_download.sh runs it last
 make run-app [OPTIONS=...]     # opens scratch/llamatron.app, passing OPTIONS (a set, --stress-table) and printing its words in the terminal
 make -f Makefile.dev test-page       # the page's tests, the built page run headless in Playwright's WebKit (fetched once into

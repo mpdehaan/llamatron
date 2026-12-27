@@ -8,6 +8,8 @@
 #
 # - The disk image has the app, a link to the Applications folder, the demos and the credits; and the app has llamatron's
 #   version, the same credits and the license of each part, as their licenses ask.
+# - The disk image has the saved arrangement of its window and the window's picture, and the arrangement has a place for
+#   each thing a person sees in the window.
 # - Everything in the app is signed ad hoc, without the hardened runtime, under which macOS would refuse to load
 #   FluidSynth and plugins into it; is built for Apple Silicon; and needs no library that a Mac does not have.
 # - The app, copied out of the disk image, exports the demo of Pachelbel's Canon, copied out of it too, as a WAV file
@@ -23,10 +25,16 @@ CHECK='scratch/download_check'
 DEMO='examples/learning/02_pachelbel.yml'
 LICENSES='llamatron FluidSynth GCE-Math GCE-Math-NOTICE GeneralUser-GS'
 APP_LIBRARY='llamatron.app/Contents/Frameworks/libfluidsynth'
+WINDOW='src/ux/tauri/disk_image'
 
 fail() {
     echo "check download: $1" >&2
     exit 1
+}
+
+# Standard input as hexadecimal digits on one line.
+to_hex() {
+    xxd -p | tr -d '\n'
 }
 
 rm -rf "$CHECK"
@@ -36,6 +44,19 @@ hdiutil attach -quiet -readonly -nobrowse -noautoopen -mountpoint "$CHECK/disk" 
 trap 'hdiutil detach -quiet "$CHECK/disk"' EXIT
 [ "$(readlink "$CHECK/disk/Applications")" = '/Applications' ] || fail 'the disk image has no link to Applications'
 cmp -s docs/CREDITS.md "$CHECK/disk/CREDITS.md" || fail 'the disk image does not have the credits'
+cmp -s "$WINDOW/arrangement.ds_store" "$CHECK/disk/.DS_Store" || fail 'the disk image does not have the arrangement'
+cmp -s "$WINDOW/background.png" "$CHECK/disk/.background.png" || fail "the disk image does not have the window's picture"
+# In the arrangement an icon's place is the length of its name in four bytes, the name in UTF-16, and Ilocblob.
+arrangement=$(to_hex < "$CHECK/disk/.DS_Store")
+for shown in "$CHECK/disk"/*; do
+    name=$(basename "$shown")
+    name_in_hex=$(printf '%s' "$name" | iconv -t UTF-16BE | to_hex)
+    place=$(printf '%08x' "${#name}")$name_in_hex$(printf 'Ilocblob' | to_hex)
+    case "$arrangement" in
+        *"$place"*) ;;
+        *) fail "the arrangement has no place for $name: build_download.sh says how to make it again" ;;
+    esac
+done
 ditto "$CHECK/disk/llamatron.app" "$CHECK/llamatron.app"
 ditto "$CHECK/disk/examples" "$CHECK/examples"
 contents="$CHECK/llamatron.app/Contents"
