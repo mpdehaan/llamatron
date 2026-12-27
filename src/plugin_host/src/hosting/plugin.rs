@@ -16,7 +16,6 @@
 )]
 
 use std::ffi::c_void;
-use std::sync::mpsc::Sender;
 
 use llamatron_plugin_host::commands::{ClassId, PluginRole, PluginState, ProcessingMode};
 use llamatron_plugin_host::shared_block::BLOCK_CAPACITY;
@@ -30,7 +29,7 @@ use vst3::{ComPtr, ComWrapper, Interface};
 
 use super::host_interfaces::{ComponentHandler, HostApplication, MemoryStream};
 use super::module::PluginModule;
-use super::{HostNews, HostingError};
+use super::HostingError;
 
 /// VST3's yes and no as bytes.
 const ON: u8 = 1;
@@ -62,7 +61,7 @@ impl HostedPlugin {
     pub(crate) fn create(
         module: &PluginModule,
         wanted: Option<ClassId>,
-        news: Sender<HostNews>,
+        handler: ComponentHandler,
         setup: ProcessingSetup,
     ) -> Result<HostedPlugin, HostingError> {
         let fitting: Vec<ClassId> = module
@@ -85,7 +84,6 @@ impl HostedPlugin {
         if unsafe { component.initialize(as_unknown(&host)) } != kResultOk {
             return Err(HostingError::NotMade);
         }
-        let handler = ComWrapper::new(ComponentHandler::new(news));
         let mut plugin = HostedPlugin {
             class,
             processor: component.cast().ok_or(HostingError::NotMade)?,
@@ -94,7 +92,7 @@ impl HostedPlugin {
             connection: None,
             component,
             host,
-            _handler: handler,
+            _handler: ComWrapper::new(handler),
         };
         plugin.add_controller(module)?;
         plugin.give_controller_the_state();

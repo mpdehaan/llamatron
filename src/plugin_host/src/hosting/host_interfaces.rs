@@ -16,7 +16,7 @@
 use std::collections::BTreeMap;
 use std::ffi::{c_char, c_void, CStr, CString};
 use std::sync::mpsc::Sender;
-use std::sync::{Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use llamatron_plugin_host::commands::ClassId;
 use vst3::Steinberg::Vst::{
@@ -31,6 +31,7 @@ use vst3::Steinberg::{
 };
 use vst3::{Class, ComWrapper, Interface};
 
+use super::edited_parameters::EditedParameters;
 use super::HostNews;
 use crate::hosting::constants::{HOST_NAME, MOST_NOTE_EVENTS, MOST_PARAMETER_QUEUES, MOST_POINTS};
 
@@ -96,9 +97,11 @@ impl IHostApplicationTrait for HostApplication {
     }
 }
 
-/// The component handler: what the plugin's controls tell the host, sent on to the process's main loop.
+/// The component handler: what the plugin's controls tell the host, sent on to the process's main loop, and the values
+/// they set, on their way to the plugin's sound engine.
 pub(crate) struct ComponentHandler {
     news: Mutex<Sender<HostNews>>,
+    edits: Arc<EditedParameters>,
 }
 
 impl Class for ComponentHandler {
@@ -106,8 +109,8 @@ impl Class for ComponentHandler {
 }
 
 impl ComponentHandler {
-    pub(crate) fn new(news: Sender<HostNews>) -> ComponentHandler {
-        ComponentHandler { news: Mutex::new(news) }
+    pub(crate) fn new(news: Sender<HostNews>, edits: Arc<EditedParameters>) -> ComponentHandler {
+        ComponentHandler { news: Mutex::new(news), edits }
     }
 
     fn send(&self, news: HostNews) {
@@ -120,7 +123,8 @@ impl IComponentHandlerTrait for ComponentHandler {
         kResultOk
     }
 
-    unsafe fn performEdit(&self, _id: ParamID, _value: ParamValue) -> tresult {
+    unsafe fn performEdit(&self, id: ParamID, value: ParamValue) -> tresult {
+        self.edits.edit(id, value);
         kResultOk
     }
 

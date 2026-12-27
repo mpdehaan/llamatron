@@ -22,8 +22,12 @@ pub(crate) const HOST_NAME: &str = "llamatron";
 /// every note that all notes off ends.
 pub(crate) const MOST_NOTE_EVENTS: usize = llamatron_plugin_host::shared_block::MOST_SPAN_EVENTS
     + llamatron_midi::CHANNELS * llamatron_midi::NOTE_NUMBERS;
-pub(crate) const MOST_PARAMETER_QUEUES: usize = 64;
+pub(crate) const MOST_PARAMETER_QUEUES: usize = MOST_EDITS_A_SPAN + 64;
 pub(crate) const MOST_POINTS: usize = 64;
+/// The most parameters edited in the plugin's window whose values one span passes on, and the most parameters that may
+/// be edited there while it is loaded.
+pub(crate) const MOST_EDITS_A_SPAN: usize = 64;
+pub(crate) const MOST_EDITED_PARAMETERS: usize = 8192;
 /// MIDI's channels, and the controllers a plugin may map: MIDI's 128, then VST3's channel pressure and pitch bend.
 pub(crate) const MIDI_CHANNELS: i16 = llamatron_midi::CHANNELS as i16;
 pub(crate) const MAPPED_CONTROLLERS: usize = 130;

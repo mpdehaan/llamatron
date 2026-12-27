@@ -5,6 +5,7 @@
 //! the backend asks for on a thread of its own, and answers.
 
 mod constants;
+mod edited_parameters;
 mod host_interfaces;
 mod module;
 mod plugin;
@@ -26,6 +27,8 @@ use llamatron_plugin_host::shared_block::SharedBlock;
 use objc2::MainThreadMarker;
 use vst3::Steinberg::Vst::BusDirections_;
 
+use self::edited_parameters::EditedParameters;
+use self::host_interfaces::ComponentHandler;
 use self::module::PluginModule;
 use self::plugin::{HostedPlugin, ProcessingSetup};
 use self::processing::SpanPlayer;
@@ -61,10 +64,11 @@ pub(crate) enum HostNews {
     Edited,
 }
 
-/// A plugin loaded and playing: its player's thread, the block it plays from, the plugin and its bundle, ended in
-/// that order.
+/// A plugin loaded and playing: its player's thread, the edits in its window that the player tells it of, the block it
+/// plays from, the plugin and its bundle, ended in that order.
 struct RunningPlugin {
     player: Option<JoinHandle<()>>,
+    edits: Arc<EditedParameters>,
     block: Arc<SharedBlock>,
     plugin: HostedPlugin,
     _module: PluginModule,
@@ -79,7 +83,9 @@ impl RunningPlugin {
             mode: request.mode,
             role: request.role,
         };
-        let plugin = HostedPlugin::create(&module, request.class, news, setup)?;
+        let edits = Arc::new(EditedParameters::new());
+        let handler = ComponentHandler::new(news, Arc::clone(&edits));
+        let plugin = HostedPlugin::create(&module, request.class, handler, setup)?;
         let block = Arc::new(SharedBlock::open(&request.block)?);
         let buses = (
             plugin.bus_channels(BusDirections_::kInput),
@@ -91,9 +97,21 @@ impl RunningPlugin {
             &buses,
             (request.sample_rate, request.mode),
         );
-        let played = Arc::clone(&block);
-        let player = thread::spawn(move || play_every_span_asked(&played, &mut player));
-        Ok(RunningPlugin { player: Some(player), block, plugin, _module: module })
+        let (played, told) = (Arc::clone(&block), Arc::clone(&edits));
+        let player = thread::spawn(move || play_every_span_asked(&played, &told, &mut player));
+        Ok(RunningPlugin { player: Some(player), edits, block, plugin, _module: module })
+    }
+
+    /// The plugin's saved state, every edit in its window told to its sound engine first, whose state it is.
+    fn state(&self) -> PluginState {
+        self.edits.wait_until_told(|| self.block.wake());
+        self.plugin.state()
+    }
+
+    /// Give the plugin back its saved state, no edit made before it told after it.
+    fn restore(&self, state: &PluginState) {
+        self.edits.wait_until_told(|| self.block.wake());
+        self.plugin.restore(state);
     }
 
     /// The plugin's delay in samples as it reports it now, stored in the block too.
@@ -113,14 +131,17 @@ impl Drop for RunningPlugin {
     }
 }
 
-/// Play each span the block asks for, in turn, until it is ended, on a thread the system runs as audio.
-fn play_every_span_asked(block: &SharedBlock, player: &mut SpanPlayer) {
+/// Play each span the block asks for, in turn, until it is ended, on a thread the system runs as audio, telling the
+/// plugin of the edits in its window with each, and between them where that is asked.
+fn play_every_span_asked(block: &SharedBlock, edits: &EditedParameters, player: &mut SpanPlayer) {
     run_as_audio();
     while !block.is_ended() {
         if let Some(span) = block.next_asked() {
             let (input, left, right) = block.play(span);
-            player.play(&input, left, right);
+            player.play(&input, edits, (left, right));
             block.finish(span);
+        } else if edits.take_telling_asked() {
+            player.tell_edits(edits);
         }
     }
 }
@@ -149,11 +170,11 @@ impl Host {
             HostNews::Command(PluginCommand::End) | HostNews::CommandsEnded => return Next::End,
             HostNews::Command(PluginCommand::OpenWindow { title }) => self.open_window(&title),
             HostNews::Command(PluginCommand::SaveState) => {
-                self.running.as_ref().map(|running| PluginAnswer::State(running.plugin.state()))
+                self.running.as_ref().map(|running| PluginAnswer::State(running.state()))
             }
             HostNews::Command(PluginCommand::RestoreState(state)) => {
                 if let Some(running) = &self.running {
-                    running.plugin.restore(&state);
+                    running.restore(&state);
                 }
                 None
             }
@@ -174,7 +195,7 @@ impl Host {
         match RunningPlugin::start(request, self.news.clone()) {
             Ok(started) => {
                 if request.state != PluginState::default() {
-                    started.plugin.restore(&request.state);
+                    started.restore(&request.state);
                 }
                 let (class, delay) = (started.plugin.class(), started.update_delay());
                 let loaded = PluginAnswer::Loaded { class, delay };

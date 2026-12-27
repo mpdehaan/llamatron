@@ -18,7 +18,7 @@ use llamatron_plugin_host::commands::{
 use llamatron_plugin_host::shared_block::{SharedBlock, SpanEvent, SpanInput, SpanTiming, SLOTS};
 use llamatron_test_plugins::{
     make_bundle, pause_loading, synth_state, test_folder, ModuleInfo, TestPluginKind,
-    LEVEL_CONTROLLER, STARTING_DELAY, STARTING_LEVEL,
+    LEVEL_CONTROLLER, STARTING_DELAY, STARTING_LEVEL, WINDOW_LEVEL,
 };
 
 const SAMPLE_RATE: f64 = 44_100.0;
@@ -270,6 +270,38 @@ fn a_backend_that_goes_away_ends_the_process_of_a_plugin_still_loading() {
     drop(host.input);
     assert!(!host.process.wait().unwrap().success(), "it ended before the plugin had loaded");
     assert!(!host.block_folder.exists(), "the block is removed");
+}
+
+/// The test effect, its knob turned in its window, which its sound learns of from the host alone.
+#[cfg(test)]
+fn effect_with_its_knob_turned() -> TestHost {
+    let (role, mode) = (PluginRole::Effect, ProcessingMode::Realtime);
+    let (mut host, _) = TestHost::load_in(TestPluginKind::Effect, role, mode);
+    host.send(&PluginCommand::OpenWindow { title: String::from("bass: Test Effect") });
+    assert_eq!(host.answer(), PluginAnswer::WindowClosed);
+    assert_eq!(host.answer(), PluginAnswer::Edited);
+    host
+}
+
+#[test]
+fn a_knob_turned_in_a_plugins_window_is_heard_from_the_next_span_on() {
+    let mut host = effect_with_its_knob_turned();
+    let level_in = 0.5;
+    let near = 1e-6;
+    let side = vec![level_in; FRAMES];
+    let sound = host.play_sound(&[], (&side, &side));
+    assert!((peak(&sound) - level_in * WINDOW_LEVEL).abs() < near, "{}", peak(&sound));
+    host.end();
+}
+
+#[test]
+fn a_knob_turned_in_a_plugins_window_while_nothing_plays_is_in_its_saved_state() {
+    let mut host = effect_with_its_knob_turned();
+    host.send(&PluginCommand::SaveState);
+    let component = synth_state(STARTING_DELAY, WINDOW_LEVEL);
+    let turned = PluginState { component, controller: Vec::new() };
+    assert_eq!(host.answer(), PluginAnswer::State(turned));
+    host.end();
 }
 
 /// The test synth shows no window, but edits its level as it is asked for one, as a person would in a window.

@@ -4,7 +4,7 @@
 //! One span played through the plugin: the span's MIDI as VST3 note events at their samples, its controllers, pitch
 //! bend and channel pressure as changes of the parameters the plugin's MIDI mapping names, its timing as the process
 //! context, the span's sound going in given to an effect's main input, and the plugin's main output written into the
-//! shared block's two channels.
+//! shared block's two channels. The values a person set in the plugin's window go in with the span too.
 //!
 //! Controllers reach a VST3 plugin only through its MIDI mapping, read once on the main thread, as Ardour's
 //! `VST3PI::setup_midi_mapping` and its process (`libs/ardour/vst3_plugin.cc`, GPL-2.0-or-later) do.
@@ -34,8 +34,11 @@ use vst3::Steinberg::Vst::{
 };
 use vst3::{ComPtr, ComWrapper};
 
+use super::edited_parameters::EditedParameters;
 use super::host_interfaces::{EventList, ParameterChanges};
-use crate::hosting::constants::{MAPPED_CONTROLLERS, MIDI_CHANNELS, PITCH_BEND_TOP, SEVEN_BITS};
+use crate::hosting::constants::{
+    MAPPED_CONTROLLERS, MIDI_CHANNELS, MOST_EDITS_A_SPAN, PITCH_BEND_TOP, SEVEN_BITS,
+};
 
 /// A note's ID where the host gives none.
 const NO_NOTE_ID: i32 = -1;
@@ -165,10 +168,14 @@ impl SpanPlayer {
         self.output_pointers.first().is_some_and(|main| main.len() == 1)
     }
 
-    /// Play one span: its events in, the main output's two channels out.
-    pub(crate) fn play(&mut self, input: &SpanInput<'_>, left: &mut [f32], right: &mut [f32]) {
-        self.events.clear();
-        self.changes.clear();
+    /// Play one span: the edits in the plugin's window and its events in, the main output's two channels out.
+    pub(crate) fn play(
+        &mut self,
+        input: &SpanInput<'_>,
+        edits: &EditedParameters,
+        (left, right): (&mut [f32], &mut [f32]),
+    ) {
+        let told = self.start_changes(edits);
         for event in input.events {
             self.add_event(event);
         }
@@ -177,16 +184,61 @@ impl SpanPlayer {
         self.point_main_output(left, right);
         let mut context = self.context(input);
         let mut data = ProcessData {
-            processMode: match self.mode {
-                ProcessingMode::Realtime => ProcessModes_::kRealtime as i32,
-                ProcessingMode::Offline => ProcessModes_::kOffline as i32,
-            },
-            symbolicSampleSize: SymbolicSampleSizes_::kSample32 as i32,
             numSamples: frames as i32,
             numInputs: self.input_buses.len() as i32,
             numOutputs: self.output_buses.len() as i32,
             inputs: self.input_buses.as_mut_ptr(),
             outputs: self.output_buses.as_mut_ptr(),
+            processContext: &mut context,
+            ..self.changes_alone()
+        };
+        // SAFETY: the processor is live and processing; every pointer in data points at buffers, lists and a context
+        // that live through the call, each channel having room for the span's frames.
+        let result = unsafe { self.processor.process(&mut data) };
+        edits.finish(told);
+        if result != kResultOk {
+            left.fill(0.0);
+            right.fill(0.0);
+        } else if self.is_main_output_mono() {
+            right.copy_from_slice(left);
+        }
+        self.played += frames as i64;
+    }
+
+    /// Tell the plugin of every edit in its window between two spans, by VST3's call that has parameter changes and no
+    /// samples.
+    pub(crate) fn tell_edits(&mut self, edits: &EditedParameters) {
+        while edits.is_waiting() {
+            let told = self.start_changes(edits);
+            let mut data = self.changes_alone();
+            // SAFETY: the processor is live and processing; the lists in data live through the call, and it has no
+            // buses, no samples and no context.
+            unsafe { self.processor.process(&mut data) };
+            edits.finish(told);
+        }
+    }
+
+    /// Start a span with no events and the edits in the plugin's window as its changes, at its first sample; how many
+    /// edits the plugin has been told of once it has played them.
+    fn start_changes(&self, edits: &EditedParameters) -> u64 {
+        self.events.clear();
+        self.changes.clear();
+        edits.take(MOST_EDITS_A_SPAN, |id, value| self.changes.add(id, 0, value))
+    }
+
+    /// What the plugin is given to process where it is given its parameter changes and events alone.
+    fn changes_alone(&self) -> ProcessData {
+        ProcessData {
+            processMode: match self.mode {
+                ProcessingMode::Realtime => ProcessModes_::kRealtime as i32,
+                ProcessingMode::Offline => ProcessModes_::kOffline as i32,
+            },
+            symbolicSampleSize: SymbolicSampleSizes_::kSample32 as i32,
+            numSamples: 0,
+            numInputs: 0,
+            numOutputs: 0,
+            inputs: std::ptr::null_mut(),
+            outputs: std::ptr::null_mut(),
             inputParameterChanges: self
                 .changes
                 .as_com_ref::<IParameterChanges>()
@@ -197,18 +249,8 @@ impl SpanPlayer {
                 .as_com_ref::<IEventList>()
                 .map_or(std::ptr::null_mut(), |events| events.as_ptr()),
             outputEvents: std::ptr::null_mut(),
-            processContext: &mut context,
-        };
-        // SAFETY: the processor is live and processing; every pointer in data points at buffers, lists and a context
-        // that live through the call, each channel having room for the span's frames.
-        let result = unsafe { self.processor.process(&mut data) };
-        if result != kResultOk {
-            left.fill(0.0);
-            right.fill(0.0);
-        } else if self.is_main_output_mono() {
-            right.copy_from_slice(left);
+            processContext: std::ptr::null_mut(),
         }
-        self.played += frames as i64;
     }
 
     /// The span's place in the song, as VST3's process context.

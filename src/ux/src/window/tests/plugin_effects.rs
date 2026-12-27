@@ -32,7 +32,7 @@ use llamatron_strings::{fill, named};
 use llamatron_synthesis::plugins::COMPONENT_STATE;
 use llamatron_test_plugins::{
     make_bundle, synth_state, test_folder, ModuleInfo, TestPluginKind, CRASHING_LEVEL,
-    STARTING_DELAY,
+    STARTING_DELAY, WINDOW_LEVEL,
 };
 
 use super::effect_slots::{choose_effect, is_mix};
@@ -241,6 +241,8 @@ fn a_change_in_a_plugin_effects_window_is_saved_as_no_undo_step_and_marks_the_se
         reader.tick();
         reader.read();
     }
+    let turned = synth_state(STARTING_DELAY, WINDOW_LEVEL);
+    assert_eq!(reader_state(&reader), Some(turned), "the knob is saved as it was turned");
     assert_eq!(reader.window().session.document.undo_step_count(), steps, "no undo step");
     assert!(reader.window().session.document.is_dirty(), "the set has unsaved changes");
 }

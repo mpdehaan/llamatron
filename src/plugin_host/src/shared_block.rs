@@ -316,6 +316,11 @@ impl SharedBlock {
     /// Tell the process's player to end, waking it.
     pub fn end(&self) {
         self.layout().ended.store(ENDED, Ordering::Release);
+        self.wake();
+    }
+
+    /// Wake the process's player where it waits for a span.
+    pub fn wake(&self) {
         signal(&self.wake);
     }
 

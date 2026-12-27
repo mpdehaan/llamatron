@@ -52,6 +52,8 @@ const SYNTH_SUB_CATEGORIES: &str = "Instrument|Synth";
 const EFFECT_SUB_CATEGORIES: &str = "Fx";
 const SYNTH_CLASS: TUID = uid(0x4C4C4D54, 0x52544553, 0x5453594E, 0x54480001);
 const EFFECT_CLASS: TUID = uid(0x4C4C4D54, 0x52544553, 0x54454646, 0x45430001);
+/// The level that the window's knob passes on its way to the level it stops at.
+const PASSED_LEVEL: f32 = 0.75;
 /// The level's parameter, and the bytes of the state.
 const LEVEL: ParamID = 0;
 const STATE_BYTES: usize = 8;
@@ -543,18 +545,23 @@ impl IEditControllerTrait for TestPlugin {
         kResultOk
     }
 
-    /// No window is shown; asked for one, the level is edited as a person turning its knob there would edit it, and the
-    /// host told of the edit, so that a test follows a change in a plugin's own window without opening one.
+    /// No window is shown; asked for one, the level is edited as a person turning its knob there would edit it, through
+    /// another level on its way, and the host told of the edit, so that a test follows a change in a plugin's own window
+    /// without opening one. The synth's sound takes the level at once; the effect's learns it from the host alone.
     unsafe fn createView(&self, _name: FIDString) -> *mut IPlugView {
         let mut playing = self.playing();
-        playing.level = WINDOW_LEVEL;
+        if !self.is_effect {
+            playing.level = WINDOW_LEVEL;
+        }
         let handler = playing.handler.clone();
         drop(playing);
         if let Some(handler) = handler {
             // SAFETY: the handler is live while the host has set it.
             unsafe {
                 handler.beginEdit(LEVEL);
-                handler.performEdit(LEVEL, f64::from(WINDOW_LEVEL));
+                for level in [PASSED_LEVEL, WINDOW_LEVEL] {
+                    handler.performEdit(LEVEL, f64::from(level));
+                }
                 handler.endEdit(LEVEL);
             }
         }
