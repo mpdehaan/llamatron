@@ -81,11 +81,9 @@ impl KitPlace {
     }
 
     /// The hit there after so many steps of `]` in the lane, of `[` where negative, limited to the lane's range, one at
-    /// the Default velocity stepped from the place's velocity; as it is after none, and where the lane steps no hit.
+    /// the Default velocity, or put on a step with none, stepped from the place's velocity, which is its own where the
+    /// steps come back to it; none where the lane steps no hit.
     pub fn stepped_hit(&self, hit: Option<KitHit>, steps: i64) -> Option<KitHit> {
-        if steps == 0 {
-            return hit;
-        }
         let edited = self.lane.edited_hit(hit)?;
         let (lowest, highest) = self.lane.range();
         let number = self.lane.number(edited).unwrap_or(self.velocity);
