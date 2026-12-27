@@ -166,8 +166,10 @@ given; the shell's folder where none is named. A `-C` repeated names each folder
 cannot be entered, or a `-C` with none after it, is refused. The scripts of `development/scripts/` that are run, not read by another, each run from the top
 folder of the copy of the repository they lie in, found from their own path, so that a worktree's own script, called
 by its full path from any folder, works on that worktree.
-A subcommand is named for its kind: `check-` checks or tests, `compare-` holds an output to its answers, `generate-`
-writes a file, `record-` records what the code does for a later comparison, `show-` measures or reports. It holds only what it does itself; the scripts above are run directly.
+A subcommand is named for its kind: `check-` checks or tests, `compare-` compares an output with its answers, or two
+states of the code, or things of one kind with each other, `count-` counts what the code contains, `generate-` writes a
+file, `record-` records what the code does for a later comparison, `show-` measures or reports, `sort-` puts the lines of
+a file in order. It does only its own work; the scripts above are run directly.
 
 ```
 llamatron-helper compare-STEP [--only TEXT] [--record-approved-export-change] [--print FILE]
@@ -206,10 +208,14 @@ llamatron-helper record-window FOLDER            # the record of the window that
                                                  #   of each look the tours stop at, once a tour (pictures/), built as the check builds; main is recorded
                                                  #   once a commit by make -f Makefile.dev record-main, and a run records its own
                                                  #   into scratch/records/ with the check's helper, never committed
-llamatron-helper compare-records BEFORE AFTER    # two records held to each other: descriptions and requests byte for byte, the
-                                                 #   lights apart; pictures by their colors, but for the web engine's own rounding of them,
-                                                 #   listed where they differ (the few of something playing differ between two records of one
-                                                 #   commit); fails only where descriptions differ or a folder holds no record
+llamatron-helper compare-window-records BEFORE AFTER
+                                                 # what differs between two records of the window: the tests whose descriptions or requests
+                                                 #   differ, or whose lights alone do; how many tests are left out because they differ only in
+                                                 #   when a picture of a sound's part arrived; each value that differs, by its path, with how
+                                                 #   many tests differ there; and the pictures, by their colors but for the web engine's own
+                                                 #   rounding of them, with where on each (the few of something playing differ between two
+                                                 #   records of one commit); fails only where descriptions or requests differ or a folder
+                                                 #   contains no record
 llamatron-helper generate-boot-art [FOLDER]      # the window's boot art, from a fixed seed: the circuit board (board.jpg), its lights,
                                                  #   display and words over it (board_live.svg), into src/ux/tauri/web/art or the folder
                                                  #   named
@@ -231,10 +237,11 @@ llamatron-helper show-picture-times [SET]        # how many milliseconds each pi
                                                  #   of every preset and of the set's tracks; a formula may take 5, a measured one 15,
                                                  #   and one over 30 lags; in the release build
 llamatron-helper show-step STEP SET              # what one comparison step makes of a set, as the comparisons read it
-llamatron-helper show-song-measures [STYLE ...]  # make -f Makefile.dev style NAME="slow blues", or styles for all: what sixty songs of the
+llamatron-helper show-wizard-song-measures [STYLE ...]
+                                                 # make -f Makefile.dev style NAME="slow blues", or styles for all: what sixty songs of the
                                                  #   song wizard come to, of each style named or of every style, each measure's number
                                                  #   beside the number to reach
-llamatron-helper show-measure-list               # make -f Makefile.dev measures: every measure by subject, what it counts and the number
+llamatron-helper show-wizard-measure-list        # make -f Makefile.dev measures: every measure by subject, what it counts and the number
                                                  #   to reach
 llamatron-helper record-songs STYLE              # the notes, tempos and sounds of a style's sixty songs as they are now, written to
                                                  #   development/comparisons/wizard_songs/, one file a style
@@ -243,6 +250,18 @@ llamatron-helper show-song-changes STYLE         # make -f Makefile.dev style-ch
 llamatron-helper show-times [DAYS]               # the test times of the last DAYS days recorded, or of the last one: each test over one
                                                  #   second of the processor with its least, middle and greatest seconds, and each run of
                                                  #   the check with the sum of its tests' seconds
+llamatron-helper compare-test-times TEST ...     # the processor seconds of each test whose name contains a TEST, before the change in the
+                                                 #   folder it runs in and since: the middle of the last five times that the check recorded
+                                                 #   before main came to the commit the change starts from, the middle of the last five since,
+                                                 #   and how many times the first the second is; make -f Makefile.dev check TESTS='TEST'
+                                                 #   records a run
+llamatron-helper count-code-lines BEFORE AFTER   # the lines of code of each crate at two commits and how far they moved, program and tests
+                                                 #   apart, and of all crates together: Rust, TypeScript and style sheets, without blank
+                                                 #   lines, comments and generated files; the tests' lines are those of the files and the
+                                                 #   items that only tests build
+llamatron-helper sort-rust-imports FILE ...      # puts the files' imports in the order check-import-groups asks for, the names of one module
+                                                 #   in one line, and writes each file as rustfmt does; prints each file it changes, and
+                                                 #   refuses one with a comment among its imports, which stays as it is
 llamatron-helper time-test PROGRAM [ARGUMENT ...]   # a test program run, its output and exit code its own, and its times recorded in the main
                                                  #   checkout's scratch/test_times/ (development/developer_docs/TESTING.md), as the check
                                                  #   does for each test; given --list, nothing is recorded

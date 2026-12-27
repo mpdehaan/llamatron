@@ -243,6 +243,8 @@ pub struct UiWindow {
     foot_buttons_cache: UiDescriptionCache<UiFootShown, Vec<UiBarButton>>,
     press: Option<UiPress>,
     first_click: Option<UiClickedPlace>,
+    #[cfg(test)]
+    record: crate::testing::record::UiWindowRecord,
 }
 
 /// What the window last described of each region, so that a region the same as then is left out: the page and the
@@ -295,6 +297,8 @@ impl UiWindow {
             foot_buttons_cache: UiDescriptionCache::default(),
             press: None,
             first_click: None,
+            #[cfg(test)]
+            record: crate::testing::record::UiWindowRecord::default(),
         }
     }
 
@@ -421,7 +425,11 @@ impl UiWindow {
             drag,
         };
         #[cfg(test)]
-        crate::testing::record::record_description(&description, &self.lights());
+        {
+            let lights = self.lights();
+            let pictures = self.part_pictures.requested_entries();
+            self.record.write_description(&description, pictures, &lights);
+        }
         description
     }
 

@@ -67,6 +67,7 @@ mod crate_lines;
 mod dead_code;
 mod error_types;
 mod import_groups;
+mod import_sorting;
 mod lint_limits;
 mod named_values;
 mod object_privacy;

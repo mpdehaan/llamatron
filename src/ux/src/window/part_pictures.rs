@@ -178,6 +178,16 @@ impl UiPartPictures {
         made.chain(instrument.ready.iter().cloned()).collect()
     }
 
+    /// Each entry of pictures that the instrument described asks for, with its pictures where they are made, for the
+    /// record of the window.
+    #[cfg(test)]
+    pub(super) fn requested_entries(
+        &self,
+    ) -> impl Iterator<Item = (&PartPictureRequest, Option<&MadePartPictures>)> {
+        let requests = self.instrument.iter().flat_map(|instrument| &instrument.requests);
+        requests.map(|request| (request, self.made.iter().find(|made| made.answers(request))))
+    }
+
     /// How many entries of pictures were made, for a test that none is made without need.
     #[cfg(test)]
     pub(super) fn made_count(&self) -> usize {

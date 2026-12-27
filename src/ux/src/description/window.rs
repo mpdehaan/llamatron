@@ -49,7 +49,7 @@ impl UiScroll {
 /// window turns on, and the description after PgUp or PgDn alone the way what is shown scrolls. The drag under way
 /// comes whole every time. The pictures of the patterns Arrange's clips show and of the parts of the
 /// instrument shown come once each, and again only as each changes.
-#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[derive(Serialize, TS, Clone, Debug, Default, PartialEq)]
 pub struct UiWindowDescription {
     /// A number in the page's JSON, which `ts-rs` would otherwise type as a `bigint`.
     #[ts(type = "number")]

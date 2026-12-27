@@ -213,7 +213,7 @@ mod tests {
         "make -f Makefile.dev",
         "cargo fmt --manifest-path src/Cargo.toml --all",
         "src/target/release/llamatron-helper check-stale-build",
-        "src/target/release/llamatron-helper compare-records scratch/a scratch/b",
+        "src/target/release/llamatron-helper compare-window-records scratch/a scratch/b",
         "src/target/release/llamatron-helper close-lane lane",
         "development/scripts/commit.sh src/lib.rs <<'M'\ncargo build\nM",
         "cat <<'EOF'\ncargo build\nEOF",

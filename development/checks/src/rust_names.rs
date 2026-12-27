@@ -69,12 +69,16 @@ pub(crate) const MAIN_PATHS_STEPS: [&str; 8] = [
     "sidebar_rows",
 ];
 pub(crate) const GIT: &str = "git";
+/// git's subcommand that lists the lines of files.
+pub(crate) const GREP: &str = "grep";
 pub(crate) const LIB_FILE: &str = "lib.rs";
 /// The macro that defines a macro.
 pub(crate) const MACRO_RULES: &str = "macro_rules";
 /// The method that converts an error by hand, the type a fallible result is written with, and the texts.
 pub(crate) const MAP_ERR: &str = "map_err";
 pub(crate) const RESULT: &str = "Result";
+/// The program that writes a Rust file in the project's form.
+pub(crate) const RUSTFMT: &str = "rustfmt";
 pub(crate) const STRING: &str = "String";
 pub(crate) const STR: &str = "str";
 pub(crate) const MAIN: &str = "main";

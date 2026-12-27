@@ -12,14 +12,16 @@ use std::process::{Command, ExitCode};
 use std::{env, fs, process};
 
 use llamatron_math::Rational;
-use llamatron_strings::template;
 use llamatron_strings::text::fill;
+use llamatron_strings::{named, template};
 
-use crate::constants::worktrees::MAIN_BRANCH;
+use crate::constants::worktrees::{MAIN_BRANCH, MOVES_OF_MAIN};
+use crate::program_output::git;
 use crate::records::file_names;
 use crate::text::{
-    ERR_NOT_DAYS, ERR_NOT_TEST_TIMES, ERR_NO_TEST_TIMES, MSG_RUN_TIMES, MSG_TEST_TIMES,
-    MSG_TEST_TIMES_COLUMNS,
+    ERR_NOT_DAYS, ERR_NOT_TEST_TIMES, ERR_NO_MOVE_OF_MAIN, ERR_NO_TEST_TIMES, MSG_COMPARED_TIMES,
+    MSG_COMPARED_TIMES_COLUMNS, MSG_RUN_TIMES, MSG_TEST_TIMES, MSG_TEST_TIMES_COLUMNS,
+    MSG_TIMED_AFTER, MSG_TIMED_BEFORE,
 };
 use crate::work_lanes::WorkLanes;
 use crate::MISUSED;
@@ -35,10 +37,13 @@ pub(crate) const CORES: &str = "LLAMATRON_CHECK_CORES";
 pub(crate) const TIME: &str = "/usr/bin/time";
 pub(crate) const TIMES_INTO: [&str; 2] = ["-p", "-o"];
 /// The processor seconds a test is shown above; the shortest time measured, which a ratio takes for none; and where a
-/// spread's greatest time is.
+/// spread's middle and greatest times are.
 const SHOWN_ABOVE: f64 = 1.0;
 const SHORTEST: f64 = 0.01;
+const MIDDLE: usize = 1;
 const GREATEST: usize = 2;
+/// The last runs of a test that a comparison reads on each side of a change.
+const RUNS_COMPARED: usize = 5;
 
 /// One test's times: the run of the check, the test program with the test, and its seconds.
 struct TestTime {
@@ -72,6 +77,78 @@ pub(crate) fn show_times(arguments: &[String]) -> ExitCode {
         println!("{}", shown_times(times).join("\n"));
         ExitCode::SUCCESS
     }))
+}
+
+/// Show the processor seconds of each test whose name contains one of the words given, as the check recorded them
+/// before the code here left main and since.
+pub(crate) fn compare_test_times(words: &[String]) -> ExitCode {
+    if words.is_empty() {
+        return ExitCode::from(MISUSED);
+    }
+    let left_main = moment_left_main(Path::new("."));
+    let compared = left_main.and_then(|moment| {
+        let times = recorded_times(&records(), usize::MAX)?;
+        compared_times(times, words, &moment)
+    });
+    exit_code(compared.map(|lines| {
+        println!("{}", lines.join("\n"));
+        ExitCode::SUCCESS
+    }))
+}
+
+/// When main came to the commit that the code in a folder started from, by git's record of where main was.
+fn moment_left_main(folder: &Path) -> Result<String, String> {
+    let start = git(folder, &["merge-base", "HEAD", MAIN_BRANCH])?;
+    let moves = git(folder, &MOVES_OF_MAIN)?;
+    let mut moves = moves.lines().filter_map(|line| line.split_once(' '));
+    let came = moves.find_map(|(commit, moment)| (commit == start).then_some(moment));
+    let moment = came.and_then(|moment| moment.split(['{', '}']).nth(1));
+    Ok(moment
+        .ok_or_else(|| problem_at(start)(ERR_NO_MOVE_OF_MAIN))?
+        .to_string())
+}
+
+/// The middle of the seconds of each test's last runs on either side of a moment, a line a test, then a line for each
+/// that has runs on one side alone.
+fn compared_times(
+    mut times: Vec<TestTime>,
+    words: &[String],
+    moment: &str,
+) -> Result<Vec<String>, String> {
+    times.retain(|time| words.iter().any(|word| time.test.contains(word)));
+    if times.is_empty() {
+        return Err(problem_at(words.join(" "))(ERR_NO_TEST_TIMES));
+    }
+    times.sort_by(|one, other| other.run.cmp(&one.run));
+    let mut tests: BTreeMap<String, (Vec<f64>, Vec<f64>)> = BTreeMap::new();
+    for time in times {
+        let is_before = time.run.as_str() < moment;
+        let (before, after) = tests.entry(time.test).or_default();
+        let seconds = if is_before { before } else { after };
+        if seconds.len() < RUNS_COMPARED {
+            seconds.push(time.processor);
+        }
+    }
+    let mut lines = vec![MSG_COMPARED_TIMES_COLUMNS.to_string()];
+    let mut one_side = Vec::new();
+    for (test, (before, after)) in tests {
+        if before.is_empty() || after.is_empty() {
+            let side = if after.is_empty() {
+                MSG_TIMED_BEFORE
+            } else {
+                MSG_TIMED_AFTER
+            };
+            one_side.push(named(side, &[(fill::NAME, test.into())]));
+            continue;
+        }
+        let runs = [&before, &after].map(|seconds| seconds.len() as f64);
+        let [before, after] = [before, after].map(|seconds| spread(seconds)[MIDDLE]);
+        let change = after.max(SHORTEST) / before.max(SHORTEST);
+        let numbers = [&[before, after, change], &runs[..]].concat();
+        lines.push(filled(MSG_COMPARED_TIMES, &test, &numbers));
+    }
+    lines.extend(one_side);
+    Ok(lines)
 }
 
 /// The exit code of what a subcommand did, or of its failure once the problem is said.
@@ -263,6 +340,21 @@ mod tests {
         assert_eq!(shown_times(times)[1..].join("\n"), SHOWN);
         let unread = recorded_times(&folder, days + 1).err().unwrap_or_default();
         assert!(unread.ends_with("23.tsv: not a test's times: 2026-12-23 09:00:00\tlane"));
+    }
+
+    #[test]
+    fn a_named_tests_seconds_before_a_moment_and_since_are_compared_and_one_with_one_side_is_said()
+    {
+        let lines = RECORD.lines().skip(1);
+        let mut times: Vec<TestTime> = lines.filter_map(read_line).collect();
+        let word = "every";
+        let words = [word.to_string()];
+        let compared = compared_times(std::mem::take(&mut times), &words, "2026-12-26 08:00:00");
+        let compared = compared.expect("two tests are recorded");
+        let shown = "   30.00    24.00     0.8   2 and 1 runs   playing every_set
+only since the change: synths every_note";
+        assert_eq!(compared[1..].join("\n"), shown);
+        assert!(compared_times(times, &words, "").is_err());
     }
 
     #[test]

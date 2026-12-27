@@ -11,12 +11,14 @@ pub mod bool_parameters;
 pub mod chains;
 pub(crate) mod changed_lines;
 pub mod code_forms;
+pub mod code_lines;
 pub(crate) mod code_text;
 pub mod crate_lines;
 pub mod dead_code;
 pub mod duplicate_functions;
 pub mod error_types;
 pub mod import_groups;
+pub mod import_sorting;
 pub mod lint_limits;
 pub(crate) mod macro_arguments;
 pub mod main_paths;
@@ -60,8 +62,9 @@ pub const REPORTED: u8 = 1;
 /// The exit code of a check that failed to run.
 pub(crate) const FAILED: u8 = 2;
 /// The folders and the file endings that hold only tests: a crate's `tests/` folder, the tests' own crate, the
-/// helpers of a crate's tests, a file of tests beside the code it tests, and a file of helpers its tests share.
-const TEST_FOLDERS: [&str; 2] = ["/tests/", "/testing/"];
+/// helpers of a crate's tests, the tests of the whole window, a file of tests beside the code it tests, and a file of
+/// helpers its tests share.
+const TEST_FOLDERS: [&str; 3] = ["/tests/", "/testing/", "/end_to_end/"];
 const TEST_FILE_ENDINGS: [&str; 2] = ["tests.rs", "/testing.rs"];
 
 /// Whether a file holds only tests or what only tests use.

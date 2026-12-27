@@ -37,7 +37,7 @@ struct PicturePlace {
 }
 
 /// An entry of the pictures of a part of an instrument, asked for.
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct PartPictureRequest {
     place: PicturePlace,
     request: PictureRequest,

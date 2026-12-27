@@ -7,10 +7,10 @@
 use std::process::ExitCode;
 
 use llamatron_checks::{
-    bool_parameters, code_forms, crate_lines, dead_code, duplicate_functions, error_types,
-    import_groups, lint_limits, main_paths, named_values, object_privacy, repeated_chains,
-    repeated_closures, repeated_matches, retired_names, setting_keys, sound_outputs,
-    touched_functions, type_names, unused_items,
+    bool_parameters, code_forms, code_lines, crate_lines, dead_code, duplicate_functions,
+    error_types, import_groups, import_sorting, lint_limits, main_paths, named_values,
+    object_privacy, repeated_chains, repeated_closures, repeated_matches, retired_names,
+    setting_keys, sound_outputs, touched_functions, type_names, unused_items,
 };
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_strings::named;
@@ -20,14 +20,15 @@ use crate::circuit_board::generate_boot_art;
 use crate::comparing::compare;
 use crate::constants::{commands, subcommands};
 use crate::pictures::{show_picture_times, show_pictures};
-use crate::records::{compare_records, record_window};
+use crate::record_comparison::compare_window_records;
+use crate::records::record_window;
 use crate::song_measures::{
-    generate_song_wav, record_songs, show_measure_list, show_song_changes, show_song_levels,
-    show_song_measures,
+    generate_song_wav, record_songs, show_song_changes, show_song_levels, show_wizard_measure_list,
+    show_wizard_song_measures,
 };
 use crate::sound_levels::show_set_levels;
 use crate::test_plan::{check_test_names, explain, passed, run};
-use crate::test_times::{show_times, time_test};
+use crate::test_times::{compare_test_times, show_times, time_test};
 use crate::text::{
     ERR_HEADROOM_WORD, MSG_CHECK_BOOL_PARAMETERS, MSG_CHECK_CODE_FORMS, MSG_CHECK_CRATE_LINES,
     MSG_CHECK_CRATE_LINES_ARGUMENTS, MSG_CHECK_DEAD_CODE, MSG_CHECK_DEAD_CODE_ARGUMENTS,
@@ -38,17 +39,19 @@ use crate::text::{
     MSG_CHECK_RETIRED_NAMES, MSG_CHECK_SETTING_KEYS, MSG_CHECK_SHELL_COMMAND,
     MSG_CHECK_SOUND_OUTPUTS, MSG_CHECK_STALE_BUILD, MSG_CHECK_TEST_NAMES,
     MSG_CHECK_TOUCHED_FUNCTIONS, MSG_CHECK_TYPE_NAMES, MSG_CHECK_UNUSED_ITEMS, MSG_CLOSE_LANE_HELP,
-    MSG_COMPARE_ALL, MSG_COMPARE_ALL_ARGUMENTS, MSG_COMPARE_ARGUMENTS, MSG_COMPARE_RECORDS,
-    MSG_COMPARE_RECORDS_ARGUMENTS, MSG_COMPARE_STEP, MSG_EXPLAIN, MSG_EXPLAIN_ARGUMENTS,
-    MSG_FILES_ARGUMENTS, MSG_GENERATE_BOOT_ART, MSG_GENERATE_BOOT_ART_ARGUMENTS,
-    MSG_GENERATE_SONG_WAV, MSG_GENERATE_SONG_WAV_ARGUMENTS, MSG_LANE_ARGUMENTS, MSG_NO_ARGUMENTS,
-    MSG_OPEN_LANE_HELP, MSG_PASSED, MSG_RECORD_SONGS, MSG_RECORD_WINDOW,
-    MSG_RECORD_WINDOW_ARGUMENTS, MSG_RUN, MSG_RUN_ARGUMENTS, MSG_SHOW_HEADROOM,
-    MSG_SHOW_HEADROOM_ARGUMENTS, MSG_SHOW_MEASURE_LIST, MSG_SHOW_PICTURES,
-    MSG_SHOW_PICTURES_ARGUMENTS, MSG_SHOW_PICTURE_TIMES, MSG_SHOW_PICTURE_TIMES_ARGUMENTS,
-    MSG_SHOW_SET_LEVELS, MSG_SHOW_SET_LEVELS_ARGUMENTS, MSG_SHOW_SONG_CHANGES,
-    MSG_SHOW_SONG_LEVELS, MSG_SHOW_SONG_LEVELS_ARGUMENTS, MSG_SHOW_SONG_MEASURES, MSG_SHOW_STEP,
-    MSG_SHOW_STEP_ARGUMENTS, MSG_SHOW_TIMES, MSG_SHOW_TIMES_ARGUMENTS, MSG_STYLES_ARGUMENTS,
+    MSG_COMPARE_ALL, MSG_COMPARE_ALL_ARGUMENTS, MSG_COMPARE_ARGUMENTS, MSG_COMPARE_STEP,
+    MSG_COMPARE_TEST_TIMES, MSG_COMPARE_TEST_TIMES_ARGUMENTS, MSG_COMPARE_WINDOW_RECORDS,
+    MSG_COMPARE_WINDOW_RECORDS_ARGUMENTS, MSG_COUNT_CODE_LINES, MSG_COUNT_CODE_LINES_ARGUMENTS,
+    MSG_EXPLAIN, MSG_EXPLAIN_ARGUMENTS, MSG_FILES_ARGUMENTS, MSG_GENERATE_BOOT_ART,
+    MSG_GENERATE_BOOT_ART_ARGUMENTS, MSG_GENERATE_SONG_WAV, MSG_GENERATE_SONG_WAV_ARGUMENTS,
+    MSG_LANE_ARGUMENTS, MSG_NO_ARGUMENTS, MSG_OPEN_LANE_HELP, MSG_PASSED, MSG_RECORD_SONGS,
+    MSG_RECORD_WINDOW, MSG_RECORD_WINDOW_ARGUMENTS, MSG_RUN, MSG_RUN_ARGUMENTS, MSG_SHOW_HEADROOM,
+    MSG_SHOW_HEADROOM_ARGUMENTS, MSG_SHOW_PICTURES, MSG_SHOW_PICTURES_ARGUMENTS,
+    MSG_SHOW_PICTURE_TIMES, MSG_SHOW_PICTURE_TIMES_ARGUMENTS, MSG_SHOW_SET_LEVELS,
+    MSG_SHOW_SET_LEVELS_ARGUMENTS, MSG_SHOW_SONG_CHANGES, MSG_SHOW_SONG_LEVELS,
+    MSG_SHOW_SONG_LEVELS_ARGUMENTS, MSG_SHOW_STEP, MSG_SHOW_STEP_ARGUMENTS, MSG_SHOW_TIMES,
+    MSG_SHOW_TIMES_ARGUMENTS, MSG_SHOW_WIZARD_MEASURE_LIST, MSG_SHOW_WIZARD_SONG_MEASURES,
+    MSG_SORT_RUST_IMPORTS, MSG_SORT_RUST_IMPORTS_ARGUMENTS, MSG_STYLES_ARGUMENTS,
     MSG_STYLE_ARGUMENT, MSG_TIME_TEST, MSG_TIME_TEST_ARGUMENTS,
 };
 use crate::work_lanes::{close_lane, open_lane};
@@ -353,10 +356,28 @@ pub(crate) static SUBCOMMANDS: &[Subcommand] = &[
         compare_all,
     ),
     Subcommand::tool(
-        subcommands::COMPARE_RECORDS,
-        MSG_COMPARE_RECORDS_ARGUMENTS,
-        MSG_COMPARE_RECORDS,
-        compare_records,
+        subcommands::COMPARE_WINDOW_RECORDS,
+        MSG_COMPARE_WINDOW_RECORDS_ARGUMENTS,
+        MSG_COMPARE_WINDOW_RECORDS,
+        compare_window_records,
+    ),
+    Subcommand::tool(
+        subcommands::COMPARE_TEST_TIMES,
+        MSG_COMPARE_TEST_TIMES_ARGUMENTS,
+        MSG_COMPARE_TEST_TIMES,
+        compare_test_times,
+    ),
+    Subcommand::reader(
+        subcommands::COUNT_CODE_LINES,
+        MSG_COUNT_CODE_LINES_ARGUMENTS,
+        MSG_COUNT_CODE_LINES,
+        code_lines::run,
+    ),
+    Subcommand::reader(
+        subcommands::SORT_RUST_IMPORTS,
+        MSG_SORT_RUST_IMPORTS_ARGUMENTS,
+        MSG_SORT_RUST_IMPORTS,
+        import_sorting::run,
     ),
     Subcommand::tool(
         subcommands::EXPLAIN,
@@ -397,10 +418,10 @@ pub(crate) static SUBCOMMANDS: &[Subcommand] = &[
         show_headroom,
     ),
     Subcommand::program(
-        subcommands::SHOW_MEASURE_LIST,
+        subcommands::SHOW_WIZARD_MEASURE_LIST,
         "",
-        MSG_SHOW_MEASURE_LIST,
-        show_measure_list,
+        MSG_SHOW_WIZARD_MEASURE_LIST,
+        show_wizard_measure_list,
     ),
     Subcommand::program(
         subcommands::SHOW_PICTURES,
@@ -439,10 +460,10 @@ pub(crate) static SUBCOMMANDS: &[Subcommand] = &[
         show_song_changes,
     ),
     Subcommand::program(
-        subcommands::SHOW_SONG_MEASURES,
+        subcommands::SHOW_WIZARD_SONG_MEASURES,
         MSG_STYLES_ARGUMENTS,
-        MSG_SHOW_SONG_MEASURES,
-        show_song_measures,
+        MSG_SHOW_WIZARD_SONG_MEASURES,
+        show_wizard_song_measures,
     ),
     Subcommand::program(
         subcommands::SHOW_STEP,

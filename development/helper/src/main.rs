@@ -15,6 +15,7 @@ mod import;
 mod pictures;
 mod players;
 mod program_output;
+mod record_comparison;
 mod records;
 mod renders;
 mod shell_command;

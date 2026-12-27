@@ -14,6 +14,7 @@ pub(crate) mod responses;
 pub mod text;
 
 use std::cell::Cell;
+use std::fmt;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::control::Growth;
@@ -88,6 +89,13 @@ pub struct HeadedPicture {
     pub picture: Picture,
 }
 
+/// By its heading alone: the address of the function that draws it is another in every run of the program.
+impl fmt::Debug for PictureEntry {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(self.heading)
+    }
+}
+
 impl PictureEntry {
     /// The entry's pictures of a component's data: one, a sound's and its harmonics', a tail's two, or none where it has
     /// nothing to draw, as the movement of a filter that nothing moves.
@@ -155,7 +163,7 @@ impl MovedBy {
 
 /// What every picture of a sound is worked out at: the sample rate it plays at and the song's tempo, in quarter notes a
 /// minute.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub struct DrawnAt {
     pub rate: f64,
     pub tempo: f64,

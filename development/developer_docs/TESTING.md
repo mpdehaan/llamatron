@@ -63,6 +63,11 @@ clock and of the processor, and how many tests ran side by side.
 `llamatron-helper show-times 3` shows the last three days recorded, and with no
 number the last one: the least, middle and greatest seconds of each test over
 one second of the processor, and the sum of each run of the check.
+`llamatron-helper compare-test-times page_walk` compares the seconds of each test
+whose name contains `page_walk` before and after the change in the folder it runs
+in: the middle of its last five times recorded before `main` came to the commit
+the change starts from, and the middle of the last five since. Both come from
+runs of the check, so that a test's neighbors slow it as much in both.
 
 On a branch other than `main` the check runs the functional tests: those that the
 files changed since the branch left `main` need. The plan's `tests_for_code`
@@ -368,12 +373,24 @@ every subcommand of the helper answers, so that a lane records its worktree
 from any folder
 (`scratch/worktrees/LANE/src/target/commit-check/llamatron-helper -C scratch/worktrees/LANE record-window FOLDER`).
 `make -f Makefile.dev record-main` records main's newest
-commit once, into `scratch/records/main_<commit>`, in the worktree kept at
-main. `llamatron-helper compare-records BEFORE AFTER` holds two records to each
-other, so that a change meant to leave what a person sees alone can be shown
-to do so. It passes over the web engine's own rounding of a color, one step of
-255 up in one run and down in the next. A picture of something playing, such as
-Arrange while a song plays, differs from one record to the next.
+commit once, into `scratch/records/main_<commit>`, in a worktree that is always
+at main. `llamatron-helper compare-window-records BEFORE AFTER`
+prints what differs between two records, so that a change meant to change
+nothing a person sees can be shown to do so: each test that differs, each value
+that differs by its path in the description (`described.page.tabs[].label`) with
+how many tests differ there, and each picture with where on it. It passes over
+the web engine's own rounding of a color, one step of 255 up in one run and down
+in the next. A picture of something playing, such as Arrange while a song plays,
+differs from one record to the next.
+
+The pictures of an instrument's parts are drawn by a thread and arrive in an
+earlier description in one run and in a later one in the next. The record writes
+each on a line of its own, `part_picture`, under a name for what it is made from
+(its part, and a digest of the part's data), and the names of those asked for
+after each description, on a line `part_picture_names`. Pictures of one name are
+compared with each other, whenever they arrived, and a picture that a test ended
+before is passed over. A test that differs only in when such pictures arrived is
+not listed: one line says how many such tests there are.
 
 ## Screenshots
 

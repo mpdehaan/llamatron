@@ -39,7 +39,11 @@ pub(crate) const TOURS: [&str; 2] = [RUN, "tour_pictures"];
 pub(crate) const ROUNDED_BY: u8 = 1;
 /// The file of the threads with no name, whose entries interleave from run to run.
 pub(crate) const UNNAMED: &str = "unnamed.jsonl";
-/// What a path in a description holds when the code ran in a worktree, up to the worktree's own name, and what the
+/// What a path in a description contains when the code ran in a worktree, up to the worktree's own name, and what the
 /// comparison reads in its place, so that records of two worktrees compare.
 pub(crate) const WORKTREES: &str = "scratch/worktrees/";
 pub(crate) const WORKTREE: &str = "WORKTREE";
+/// The path under which the comparison lists the number of a test's entries, and the most characters it prints of a
+/// value.
+pub(crate) const ENTRIES: &str = "entries";
+pub(crate) const SHOWN_LENGTH: usize = 90;

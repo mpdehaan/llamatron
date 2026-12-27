@@ -63,7 +63,7 @@ use self::text::{
 const SONGS: i64 = 60;
 
 /// Prints the measures of each style named, or of every style.
-pub(crate) fn show_song_measures(arguments: &[String]) -> ExitCode {
+pub(crate) fn show_wizard_song_measures(arguments: &[String]) -> ExitCode {
     let styles = match styles_named(arguments) {
         Ok(styles) => styles,
         Err(problem) => return refuse(&problem),
@@ -121,7 +121,7 @@ pub(crate) fn generate_song_wav(arguments: &[String]) -> ExitCode {
 }
 
 /// Prints every measure by subject, what it counts and the number to reach.
-pub(crate) fn show_measure_list(_: &[String]) -> ExitCode {
+pub(crate) fn show_wizard_measure_list(_: &[String]) -> ExitCode {
     println!("{}", measure_list());
     ExitCode::SUCCESS
 }

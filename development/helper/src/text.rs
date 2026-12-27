@@ -90,6 +90,14 @@ files named, or else every Rust file of src/ and development/.";
 pub(crate) const MSG_CHECK_UNUSED_ITEMS: &str =
     "Every public item that nothing names; the files named, or else every \
 Rust file.";
+pub(crate) const MSG_COUNT_CODE_LINES_ARGUMENTS: &str = "BEFORE AFTER";
+pub(crate) const MSG_COUNT_CODE_LINES: &str =
+    "The lines of code of each crate at two commits and how far they moved, program and tests apart, and of all crates \
+together: Rust, TypeScript and style sheets, without blank lines, comments and generated files.";
+pub(crate) const MSG_SORT_RUST_IMPORTS_ARGUMENTS: &str = "FILE ...";
+pub(crate) const MSG_SORT_RUST_IMPORTS: &str =
+    "Puts the imports of the files named in the order check-import-groups asks for, the names of one module in one \
+line, and writes each file as rustfmt does; prints each file it changes.";
 pub(crate) const MSG_CHECK_SHELL_COMMAND: &str =
     "Claude Code's hook before every shell command: refuses a build, the \
 check or a format followed by ;, && or ||, the check piped, a commit in any form but a call that starts with the \
@@ -203,10 +211,10 @@ that fails.";
 
 pub(crate) const MSG_STYLES_ARGUMENTS: &str = "[STYLE ...]";
 pub(crate) const MSG_STYLE_ARGUMENT: &str = "STYLE";
-pub(crate) const MSG_SHOW_SONG_MEASURES: &str =
+pub(crate) const MSG_SHOW_WIZARD_SONG_MEASURES: &str =
     "What sixty songs of the song wizard come to, of each style named \
 or of every style: each measure's number beside the number to reach.";
-pub(crate) const MSG_SHOW_MEASURE_LIST: &str =
+pub(crate) const MSG_SHOW_WIZARD_MEASURE_LIST: &str =
     "Every measure of the song wizard's songs, by subject: what it \
 counts, in one sentence, and the number to reach.";
 pub(crate) const MSG_RECORD_SONGS: &str =
@@ -228,12 +236,14 @@ pub(crate) const MSG_RECORD_WINDOW: &str =
 folder named, made anew: in descriptions/, each window test's descriptions, lights and engine requests in order, one \
 file a test; in pictures/, the picture of each look the tours stop at, once a tour, one folder \
 a tour; never committed.";
-pub(crate) const MSG_COMPARE_RECORDS_ARGUMENTS: &str = "BEFORE AFTER";
-pub(crate) const MSG_COMPARE_RECORDS: &str =
-    "Two records of record-window held to each other: each test's descriptions and \
-engine requests byte for byte, its lights apart, since they follow playback in real time; each look's picture by its \
-colors, but for the web engine's own rounding of them, listed where it differs, as two records of one commit differ in \
-the few pictures of something playing. It fails only where descriptions differ.";
+pub(crate) const MSG_COMPARE_WINDOW_RECORDS_ARGUMENTS: &str = "BEFORE AFTER";
+pub(crate) const MSG_COMPARE_WINDOW_RECORDS: &str =
+    "What differs between two records of record-window: each test whose descriptions or engine requests differ, and one \
+whose lights alone do, since they follow playback in real time; how many tests are left out because they differ only in \
+when a picture of a sound's part arrived; each value that differs, by its path, with how many tests differ there and \
+the first of them; and each look's picture, by its colors but for the web engine's own rounding of them, with where on \
+it. Two records of one commit differ in the few pictures of something playing. It fails only where descriptions or \
+requests differ.";
 pub(crate) const MSG_RECORD_FAILED: &str = "the tests failed: {file}";
 pub(crate) const MSG_RECORD_EMPTY: &str = "no record of the window: {file}";
 pub(crate) const MSG_RECORDED: &str = "recorded: {count} tests, {total} pictures";
@@ -241,7 +251,18 @@ pub(crate) const MSG_RECORD_DESCRIPTIONS_DIFFER: &str = "descriptions differ: {n
 pub(crate) const MSG_RECORD_LIGHTS_DIFFER: &str = "lights alone differ: {name}";
 pub(crate) const MSG_RECORD_ONLY_BEFORE: &str = "only before: {name}";
 pub(crate) const MSG_RECORD_ONLY_AFTER: &str = "only after: {name}";
-pub(crate) const MSG_RECORD_PICTURE_DIFFERS: &str = "picture differs: {name}";
+pub(crate) const MSG_RECORD_PICTURE_TIMES: &str =
+    "left out, differing only in when a picture of a sound's part arrived: {count} tests";
+pub(crate) const MSG_RECORD_PLACES: &str =
+    "where descriptions and requests differ, each with its tests and the first of them:";
+pub(crate) const MSG_RECORD_PLACE: &str =
+    "{count}  {path}  {name}\n      before {before}\n      after  {after}";
+pub(crate) const MSG_RECORD_PICTURE_DIFFERS: &str = "picture differs: {name}: {text}";
+pub(crate) const MSG_PICTURE_ONLY_BEFORE: &str = "only before";
+pub(crate) const MSG_PICTURE_ONLY_AFTER: &str = "only after";
+pub(crate) const MSG_PICTURE_OF_ANOTHER_SIZE: &str = "another size";
+pub(crate) const MSG_PICTURE_PIXELS: &str =
+    "{count} pixels, from {left} to {last} across and {start} to {end} down, by {most} at most";
 pub(crate) const MSG_RECORD_SIZES: &str = "descriptions: {count} tests; pictures: {total}";
 pub(crate) const MSG_RECORD_DESCRIPTIONS_SAME: &str = "descriptions identical";
 
@@ -264,6 +285,22 @@ pub(crate) const MSG_RUN_TIMES: &str =
 pub(crate) const ERR_NOT_TEST_TIMES: &str = "not a test's times: ";
 pub(crate) const ERR_NO_TEST_TIMES: &str = "no test times are recorded";
 pub(crate) const ERR_NOT_DAYS: &str = "not a number of days: ";
+
+pub(crate) const MSG_COMPARE_TEST_TIMES_ARGUMENTS: &str = "TEST ...";
+pub(crate) const MSG_COMPARE_TEST_TIMES: &str =
+    "The processor seconds of each test whose name contains a TEST, before the change in the folder it runs in and \
+since: the middle of the last five times the check recorded before main came to the commit the change starts from, the \
+middle of the last five since, and how many times the first the second is. make -f Makefile.dev check TESTS='TEST' \
+records a run.";
+/// The head of the comparison of tests' times, a test's row, and a test that has times on one side alone.
+pub(crate) const MSG_COMPARED_TIMES_COLUMNS: &str = "\
+processor seconds
+  before    after   ratio   runs           test";
+pub(crate) const MSG_COMPARED_TIMES: &str =
+    "{:8.2f} {:8.2f}  {:6.1f}   {:.0f} and {:.0f} runs   {name}";
+pub(crate) const MSG_TIMED_BEFORE: &str = "only before the change: {name}";
+pub(crate) const MSG_TIMED_AFTER: &str = "only since the change: {name}";
+pub(crate) const ERR_NO_MOVE_OF_MAIN: &str = "git has no record of when main came to this commit";
 
 pub(crate) const MSG_RUN_ARGUMENTS: &str = "STAGE|STEP [--without-landing]";
 pub(crate) const MSG_RUN: &str =
