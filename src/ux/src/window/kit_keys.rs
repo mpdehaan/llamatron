@@ -2,18 +2,15 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A kit's grid's commands, on a kit pattern's Kit tab (what a key does on a
-//! cell is the session's): the velocity a hit is stepped to kept for stepping a hit at the Default velocity, a lane's
-//! number asked in a box and
-//! typed into its hit. H plays the cursor's voice and I opens the instrument that plays the pattern on its Instrument
-//! side, both the pattern page's actions. Each change is the model's operation, one step of the set's history; a
-//! refusal is shown as every refusal is.
+//! cell is the session's): a lane's number asked in a box and typed into its hit. H plays the cursor's voice and I opens
+//! the instrument that plays the pattern on its Instrument side, both the pattern page's actions. Each change is the
+//! model's operation, one step of the set's history; a refusal is shown as every refusal is.
 
 use llamatron_model::commands::dialog::Answer;
 use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::constants::tabs;
 use llamatron_model::objects::instrument::previews::is_preview;
 use llamatron_model::objects::pattern::hit_edits::TYPE_HIT_NUMBER;
-use llamatron_model::objects::pattern::kit_hits::HitVelocity;
 use llamatron_model::pages::sound_tabs::part_tabs::DRUMS;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::navigation::page_address::PageAddress;
@@ -24,15 +21,6 @@ use crate::looks::bespoke::pattern::UiShownPattern;
 use crate::window::UiWindow;
 
 impl UiWindow {
-    /// The velocity of the hit under the cursor, just stepped, is the one a hit at the Default velocity steps from next.
-    pub(crate) fn keep_stepped_velocity(&mut self) {
-        let Some(shown) = self.shown_pattern() else { return };
-        let velocity = shown.page(&self.session.document).hit().map(|hit| hit.velocity);
-        if let Some(HitVelocity::Own(velocity)) = velocity {
-            self.session.navigation.trail_mut().top_mut().pattern.keep_velocity(velocity);
-        }
-    }
-
     /// A hit just put on the kit's voice under the cursor: that voice's hits shown in the lanes from now on; nothing
     /// where the hit there was taken away.
     pub(crate) fn note_put_voice(&mut self) {

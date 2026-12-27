@@ -4,6 +4,7 @@
 //! The gestures a person makes of many inputs that are one undo step: whose the one going on is, how far it has moved a
 //! gauge, and what the digits typed on a page store from one input to the next.
 
+use llamatron_model::objects::pattern::hit_edits::KitPlace;
 use llamatron_model::pages::own_editors::{StepPlace, MINUS};
 use llamatron_model::pages::pattern_cursor::PatternCursor;
 
@@ -57,13 +58,21 @@ pub(crate) enum GesturePhase {
     Paused,
 }
 
-/// The gesture going on: whose it is, whether an edit made now is part of it, and the steps of `[` and `]` it has moved a
-/// gauge from where the gauge was as it began, up as a positive number.
+/// The gesture going on: whose it is, whether an edit made now is part of it, the steps of `[` and `]` it has moved a
+/// gauge or a hit from where that was as it began, up as a positive number, and the hit it steps as it was first named.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct OpenGesture {
     pub(crate) owner: GestureOwner,
     pub(crate) phase: GesturePhase,
-    pub(crate) gauge_steps: i64,
+    pub(crate) steps: i64,
+    pub(crate) first_hit: Option<KitPlace>,
+}
+
+impl OpenGesture {
+    /// An owner's gesture as it begins, no change made yet.
+    pub(crate) fn from_owner(owner: GestureOwner) -> OpenGesture {
+        OpenGesture { owner, phase: GesturePhase::Paused, steps: 0, first_hit: None }
+    }
 }
 
 /// The digits typed into a field, or on a row of a pattern's steps, so far.

@@ -19,7 +19,7 @@ use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::file::constants::file_format::{PatternRowWords, PatternWords, CHORD_SYMBOLS};
 use llamatron_model::objects::global::GlobalSettings;
 use llamatron_model::objects::pattern::hit_edits::{
-    KitPlace, FLIP_ACCENT, LOWER_HIT, PUT_HIT, PUT_OR_TAKE_HIT, RAISE_HIT, TYPE_HIT_NUMBER,
+    KitPlace, FLIP_ACCENT, PUT_HIT, PUT_OR_TAKE_HIT, TYPE_HIT_NUMBER,
 };
 use llamatron_model::objects::pattern::kit_hits::{HitVelocity, KitHit, NEW_HIT};
 use llamatron_model::objects::pattern::kit_lanes::KitLane;
@@ -90,15 +90,19 @@ fn note_at(step: usize, note_under_cursor: Option<usize>) -> Target {
 }
 
 /// A kit's grid's cursor on the test's voice on the first step, stepping a lane.
+fn kit_place(lane: KitLane) -> KitPlace {
+    KitPlace { name: PATTERN.to_string(), sound: SOUND, step: FIRST_STEP, lane, velocity: VELOCITY }
+}
+
 fn hit_at(lane: KitLane) -> Target {
-    let place = KitPlace {
-        name: PATTERN.to_string(),
-        sound: SOUND,
-        step: FIRST_STEP,
-        lane,
-        velocity: VELOCITY,
-    };
-    Target::Hit(place)
+    Target::Hit(kit_place(lane))
+}
+
+/// The hit of the test's voice on the first step stepped once in a lane, up or down.
+fn step_first_hit(set: &mut Setlist, lane: KitLane, direction: i64) -> Result<(), Refused> {
+    let mut global = GlobalSettings::new();
+    let mut scope = EditScope::new(set, &mut global, SONG.to_string());
+    kit_place(lane).step_hit(&mut scope, direction)
 }
 
 /// Whether the first step of the test's pattern sounds.
@@ -145,7 +149,7 @@ fn a_hit_is_put_at_the_default_velocity_stepped_from_the_places_and_accented() {
     let mut set = one_pattern(TrackType::Kit, STEPS).expect("a kit pattern");
     apply(&mut set, &PUT_OR_TAKE_HIT, hit_at(KitLane::Velocity), Vec::new()).expect(PUT);
     assert_eq!(first_hit(&set), Some(NEW_HIT), "a hit at the Default velocity");
-    apply(&mut set, &RAISE_HIT, hit_at(KitLane::Velocity), Vec::new()).expect(PUT);
+    step_first_hit(&mut set, KitLane::Velocity, 1).expect(PUT);
     let raised = first_hit(&set).map(|hit| hit.velocity);
     let is_higher = matches!(raised, Some(HitVelocity::Own(velocity)) if velocity > VELOCITY);
     assert!(is_higher, "a velocity of its own, above the place's: {raised:?}");
@@ -171,7 +175,7 @@ fn put_hit_puts_a_hit_only_where_none_is() {
 #[test]
 fn an_accent_or_a_chance_set_on_a_step_with_no_hit_puts_one() {
     let mut set = one_pattern(TrackType::Kit, STEPS).expect("a kit pattern");
-    apply(&mut set, &RAISE_HIT, hit_at(KitLane::Accent), Vec::new()).expect(PUT);
+    step_first_hit(&mut set, KitLane::Accent, 1).expect(PUT);
     assert_eq!(first_hit(&set), None, "the Accent lane stepped puts no hit");
     apply(&mut set, &FLIP_ACCENT, hit_at(KitLane::Accent), Vec::new()).expect(PUT);
     assert_eq!(first_hit(&set), Some(KitHit { accent: true, ..NEW_HIT }));
@@ -181,7 +185,7 @@ fn an_accent_or_a_chance_set_on_a_step_with_no_hit_puts_one() {
     apply(&mut set, &TYPE_HIT_NUMBER, hit_at(KitLane::Chance), typed).expect(PUT);
     assert_eq!(first_hit(&set), Some(KitHit { chance: Some(chance), ..NEW_HIT }));
     let mut set = one_pattern(TrackType::Kit, STEPS).expect("a kit pattern");
-    apply(&mut set, &RAISE_HIT, hit_at(KitLane::Chance), Vec::new()).expect(PUT);
+    step_first_hit(&mut set, KitLane::Chance, 1).expect(PUT);
     assert_eq!(first_hit(&set), Some(NEW_HIT), "a chance stepped up from always is always");
 }
 
@@ -190,7 +194,7 @@ fn an_accent_or_a_chance_set_on_a_step_with_no_hit_puts_one() {
 #[test]
 fn a_velocity_stepped_or_typed_on_a_step_with_no_hit_puts_one_with_that_velocity() {
     let mut set = one_pattern(TrackType::Kit, STEPS).expect("a kit pattern");
-    apply(&mut set, &LOWER_HIT, hit_at(KitLane::Velocity), Vec::new()).expect(PUT);
+    step_first_hit(&mut set, KitLane::Velocity, -1).expect(PUT);
     let stepped = KitLane::Velocity.with_number(NEW_HIT, VELOCITY - KitLane::Velocity.stride());
     assert_eq!(first_hit(&set), Some(stepped));
     let mut set = one_pattern(TrackType::Kit, STEPS).expect("a kit pattern");

@@ -8,7 +8,7 @@ use llamatron_document::testing::fixtures;
 use llamatron_drawing::drawn::{Primitive, Role};
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::{Operation, Target};
-use llamatron_model::objects::pattern::hit_edits::{ERASE_HIT, PUT_OR_TAKE_HIT, RAISE_HIT};
+use llamatron_model::objects::pattern::hit_edits::{ERASE_HIT, PUT_OR_TAKE_HIT};
 use llamatron_model::objects::pattern::kit_hits::{HitVelocity, KitHit, NEW_HIT};
 use llamatron_model::objects::pattern::kit_lanes::{KitLane, LANES};
 use llamatron_model::objects::track_type::TrackType;
@@ -35,12 +35,14 @@ const DOWN_KEY: Key = Key::Down;
 const UP_KEY: Key = Key::Up;
 /// The most voices a kit of the tests holds, past which a walk down its voices gives up.
 const MOST_VOICES: usize = 128;
+/// How far below the highest velocity a hit is that one step of `]` takes to it.
+const LESS_THAN_A_STEP: i64 = 2;
 const SPACE_KEY: Key = Key::Space;
 const BACKSPACE_KEY: Key = Key::Backspace;
 
-/// Each edit of a kit's voices, by its key, in an order that leaves a hit to act on.
-const KIT_KEYS: [(Key, &Operation); 3] =
-    [(SPACE_KEY, &PUT_OR_TAKE_HIT), (Key::Character(']'), &RAISE_HIT), (BACKSPACE_KEY, &ERASE_HIT)];
+/// Each operation on a kit's voices, by its key, in an order that leaves a hit to act on.
+const KIT_KEYS: [(Key, &Operation); 2] =
+    [(SPACE_KEY, &PUT_OR_TAKE_HIT), (BACKSPACE_KEY, &ERASE_HIT)];
 
 /// The window on a new set, a blank pattern made by ENTER on its kit track's first cell and opened on its Kit tab, the
 /// cursor put in its grid by Down from the tab.
@@ -132,6 +134,25 @@ fn a_velocity_stepped_on_a_step_with_no_hit_puts_one() {
         matches!(velocity, Some(HitVelocity::Own(_))),
         "a hit of its own velocity: {velocity:?}"
     );
+}
+
+/// `[` after a `]` that stopped at the highest velocity gives the hit the velocity it had, as on a gauge.
+#[test]
+fn a_velocity_stepped_to_the_highest_and_back_is_the_one_the_hit_had() {
+    let mut window = on_kit();
+    press(&mut window, &[SPACE_KEY]);
+    while window.session.navigation.trail().top().pattern.kit().lane().is_none() {
+        press(&mut window, &[DOWN_KEY]);
+    }
+    let (_, highest) = KitLane::Velocity.range();
+    let first = highest - LESS_THAN_A_STEP;
+    press(&mut window, &[Key::Enter]);
+    type_and_answer(&mut window, &first.to_string());
+    for (key, velocity) in [(Key::Character(']'), highest), (Key::Character('['), first)] {
+        press(&mut window, &[key]);
+        let shown = hit(&window).map(|hit| hit.velocity);
+        assert_eq!(shown, Some(HitVelocity::Own(velocity)), "after {key:?}");
+    }
 }
 
 /// The kit's voices and its lanes are one column for the arrows (1492 A): Down from the bottom voice reaches the first

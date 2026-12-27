@@ -4,6 +4,8 @@
 //! A kit pattern's view: a grid of hits, a row a voice, over the lanes of the voice a hit was last put on.
 
 pub mod edits;
+#[cfg(test)]
+mod hit_steps_tests;
 
 use llamatron_model::objects::pattern::kit_hits::KitHit;
 use llamatron_model::objects::pattern::kit_rows::{kit_rows, KitRow};
@@ -38,9 +40,7 @@ impl PatternPage<'_> {
 
     /// The hit of the voice and the step under the cursor.
     pub fn hit(&self) -> Option<KitHit> {
-        let pattern = self.document.setlist().pattern(self.name)?;
-        let sound = self.kit_row().sound;
-        pattern.hits().at(sound, self.cursor_step())
+        self.kit_place().hit(self.document.setlist())
     }
 
     /// The velocity H plays the cursor's voice at: its hit's own; the Default velocity of the track that plays the

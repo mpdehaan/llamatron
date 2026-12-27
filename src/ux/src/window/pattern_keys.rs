@@ -242,11 +242,8 @@ impl UiWindow {
                 self.run_on_cell(&PUT_OR_TAKE_HIT, target);
                 self.note_put_voice();
             }
-            CellAct::StepHit(operation, target) => {
-                self.change_cell(UndoGrouping::Steps, |window| {
-                    window.run_on_cell(operation, target);
-                });
-                self.keep_stepped_velocity();
+            CellAct::StepHit(place, direction) => {
+                self.session.step_hit(self.steps_owner(Focus::GridCell), &place, direction);
             }
             CellAct::AskLaneNumber => self.ask_lane_number(shown),
         }

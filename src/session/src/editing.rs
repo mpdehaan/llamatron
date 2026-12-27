@@ -11,6 +11,8 @@ use llamatron_model::addresses::addressed::SharedRows;
 use llamatron_model::addresses::scope::EditScope;
 use llamatron_model::commands::pending_object::SharedPending;
 use llamatron_model::fields::field_edits::{edited, Edited, FieldEdit};
+use llamatron_model::objects::pattern::hit_edits::KitPlace;
+use llamatron_model::objects::pattern::kit_hits::HitVelocity;
 
 use crate::history::shown_steps;
 use crate::navigation::gesture::{GestureOwner, GesturePhase, OpenGesture, TypedDigits};
@@ -78,7 +80,7 @@ impl SetSession {
             Some(steps) => steps.begin_gesture(),
             None => self.document.begin_gesture(),
         }
-        self.gesture = Some(OpenGesture { owner, phase: GesturePhase::Paused, gauge_steps: 0 });
+        self.gesture = Some(OpenGesture::from_owner(owner));
     }
 
     /// The edits made from now until `pause_gesture` are part of an owner's gesture, begun now unless it is the one going
@@ -142,23 +144,57 @@ impl SetSession {
     pub fn step_gauge(&mut self, owner: GestureOwner, gauge: &GaugeField<'_>, direction: i64) {
         let Some(row) = gauge.rows.row(self.document.scope(), gauge.setting) else { return };
         if edited(&row, FieldEdit::Step(direction)) != Edited::Keeps {
-            let steps = self.gauge_steps(&owner) + direction;
+            let steps = self.steps_moved(&owner) + direction;
             self.move_gauge(owner, gauge, steps);
         }
+    }
+
+    /// Step a hit of a kit in its lane up or down by one, as part of an owner's gesture, as a gauge is stepped: a step
+    /// back after a step gives the hit it was. A step that changes nothing is not one to step back from. The velocity
+    /// the hit then has is the one the page steps a hit at the Default velocity from next.
+    pub fn step_hit(&mut self, owner: GestureOwner, place: &KitPlace, direction: i64) {
+        let hit = place.hit(self.document.setlist());
+        let first = self.gesture_of(&owner).and_then(|gesture| gesture.first_hit.clone());
+        let first = first.unwrap_or_else(|| place.clone());
+        if place.stepped_hit(hit, direction) != hit {
+            let steps = self.steps_moved(&owner) + direction;
+            self.move_from_first(owner, steps, |session| {
+                if let Some(gesture) = &mut session.gesture {
+                    gesture.first_hit = Some(first.clone());
+                }
+                session.edit(|scope, _| first.step_hit(scope, steps))
+            });
+        }
+        let stepped = place.hit(self.document.setlist()).map(|hit| hit.velocity);
+        let velocity = stepped.unwrap_or(HitVelocity::Default).or_default(first.velocity);
+        self.navigation.trail_mut().top_mut().pattern.keep_velocity(velocity);
     }
 
     /// Move a gauge, as part of an owner's gesture, to where so many steps of `[` or `]` take it from the value it had as
     /// the gesture began; a refusal shown.
     pub fn move_gauge(&mut self, owner: GestureOwner, gauge: &GaugeField<'_>, steps: i64) {
-        if steps == self.gauge_steps(&owner) {
+        if steps == self.steps_moved(&owner) {
             return;
         }
+        let step = FieldEdit::Step(steps);
+        self.move_from_first(owner, steps, |session| {
+            session.edit(|scope, _| gauge.rows.edit(scope, gauge.setting, step))
+        });
+    }
+
+    /// Make a change of so many steps of `[` or `]`, as part of an owner's gesture, to what is shown as it was when the
+    /// gesture began, in place of the steps the gesture made before; a refusal shown.
+    fn move_from_first(
+        &mut self,
+        owner: GestureOwner,
+        steps: i64,
+        change: impl FnOnce(&mut SetSession) -> Result<(), Refused>,
+    ) {
         self.resume_gesture(owner);
         self.revert_gesture();
-        let step = FieldEdit::Step(steps);
-        let done = self.edit(|scope, _| gauge.rows.edit(scope, gauge.setting, step));
+        let done = change(self);
         if let Some(gesture) = &mut self.gesture {
-            gesture.gauge_steps = steps;
+            gesture.steps = steps;
         }
         self.pause_gesture();
         if let Err(refusal) = done {
@@ -166,10 +202,14 @@ impl SetSession {
         }
     }
 
-    /// The steps an owner's gesture has moved its gauge; none where the gesture going on is not the owner's.
-    fn gauge_steps(&self, owner: &GestureOwner) -> i64 {
-        let is_going_on = self.gesture_owner() == Some(owner);
-        self.gesture.as_ref().filter(|_| is_going_on).map_or(0, |gesture| gesture.gauge_steps)
+    /// The steps an owner's gesture has moved what it steps; none where the gesture going on is not the owner's.
+    fn steps_moved(&self, owner: &GestureOwner) -> i64 {
+        self.gesture_of(owner).map_or(0, |gesture| gesture.steps)
+    }
+
+    /// The gesture going on, where it is an owner's.
+    fn gesture_of(&self, owner: &GestureOwner) -> Option<&OpenGesture> {
+        self.gesture.as_ref().filter(|_| self.gesture_owner() == Some(owner))
     }
 
     /// Note the digits typed on a place of the page; whose gesture the change they make is part of: the one going on
