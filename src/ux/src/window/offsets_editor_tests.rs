@@ -1,10 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! An Arp's offsets editor as a person uses it: ENTER on Offsets opens it with no steps, Insert step puts one in at
-//! none, and Remove step on the last takes the offsets out; a click at a height of the gauge sets the step there, a drag
-//! up and down sets it where the pointer stands, past the top holding there, as one undo step; a right click blanks it
-//! and Space switches it back to none; `[` and `]` step it and digits type it, a number's digits one undo step.
+//! An Arp's offsets editor as a person uses it: ENTER on Offsets opens it with no steps, and a drag up and down a step's
+//! gauge sets the step where the pointer is, as one undo step.
 
 use std::path::Path;
 
@@ -21,14 +19,10 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::set_session::SetSession;
 
-use crate::testing::constants::{
-    ADDED_GENERATOR, INSERT_STEP_KEY, REMOVE_STEP_KEY, TEST_SET, UNDO_KEY,
-};
+use crate::testing::constants::{ADDED_GENERATOR, INSERT_STEP_KEY, TEST_SET, UNDO_KEY};
 use crate::testing::live_pages::with_every_generator;
 use crate::testing::UiDescriptionReader;
-use crate::window::input::{
-    UiClickCount, UiGridCell, UiPointerButton, UiPointerPress, UiUserInput,
-};
+use crate::window::input::UiGridCell;
 use crate::window::UiWindow;
 
 /// The line of the editor's drawing the gauge's zero line stands on, under the remark, a blank line, the top rule,
@@ -74,35 +68,6 @@ fn at_level(level: i64) -> UiGridCell {
     UiGridCell::new(line, FIRST_STEP_COLUMN)
 }
 
-/// A press of a button on the gauge's first step at a level.
-fn press_at(reader: &mut UiDescriptionReader, level: i64, button: UiPointerButton) {
-    let target = reader.details().and_then(|page| page.grid.as_ref()?.target).expect("a target");
-    let (clicks, cell) = (UiClickCount::Single, Some(at_level(level)));
-    reader.send(UiUserInput::Pointer(UiPointerPress { target, button, clicks, cell }));
-}
-
-#[test]
-fn insert_step_puts_in_a_step_at_none_and_remove_step_on_the_last_takes_the_offsets_out() {
-    let mut reader = on_offsets();
-    assert_eq!(offsets(&reader), Some(vec![Some(0)]));
-    reader.press(REMOVE_STEP_KEY);
-    assert_eq!(offsets(&reader), None, "no step left leaves the offsets out");
-}
-
-#[test]
-fn a_click_at_a_height_sets_the_step_there_a_right_click_blanks_it_and_space_gives_it_back() {
-    let mut reader = on_offsets();
-    let level = 3;
-    press_at(&mut reader, level, UiPointerButton::Main);
-    assert_eq!(offsets(&reader), Some(vec![Some(level)]));
-    press_at(&mut reader, -level, UiPointerButton::Main);
-    assert_eq!(offsets(&reader), Some(vec![Some(-level)]), "below the zero line");
-    press_at(&mut reader, level, UiPointerButton::Secondary);
-    assert_eq!(offsets(&reader), Some(vec![None]), "a right click blanks it, silent");
-    reader.press(Key::Space);
-    assert_eq!(offsets(&reader), Some(vec![Some(0)]));
-}
-
 #[test]
 fn a_drag_up_and_down_sets_the_step_where_the_pointer_stands_as_one_undo_step() {
     let mut reader = on_offsets();
@@ -114,20 +79,4 @@ fn a_drag_up_and_down_sets_the_step_where_the_pointer_stands_as_one_undo_step() 
     let past_the_top = at_level(GAUGE_LEVELS + up);
     assert!(reader.drag_in_drawing(at_level(start), &[past_the_top]));
     assert_eq!(offsets(&reader), Some(vec![Some(GAUGE_LEVELS)]), "past the top holds at the top");
-}
-
-#[test]
-fn brackets_step_the_number_and_its_digits_type_it_as_one_undo_step() {
-    let mut reader = on_offsets();
-    reader.press(Key::Character(']'));
-    reader.press(Key::Character(']'));
-    reader.press(Key::Character('['));
-    assert_eq!(offsets(&reader), Some(vec![Some(1)]));
-    let typed = 12;
-    for digit in typed.to_string().chars() {
-        reader.press(Key::Character(digit));
-    }
-    assert_eq!(offsets(&reader), Some(vec![Some(typed)]));
-    reader.press(UNDO_KEY);
-    assert_eq!(offsets(&reader), Some(vec![Some(1)]), "the number's digits are one undo step");
 }

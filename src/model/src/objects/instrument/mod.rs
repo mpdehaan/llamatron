@@ -102,7 +102,7 @@ impl Instrument {
             Some(scale) => Some(NamedScale::from_data(scale)?),
             None => None,
         };
-        let settings = instrument_layout().settings_of(data);
+        let settings = Instrument::settings_layout().settings_of(data);
         let mut instrument = Instrument { settings, preview, preview_scale };
         // The file's base64 text read once into one block each, which every copy of the set then shares (3957 A).
         for state in [&COMPONENT_STATE, &CONTROLLER_STATE] {
@@ -119,7 +119,7 @@ impl Instrument {
 
     /// The instrument of a track whose file says nothing of one: its Engine is Off.
     pub fn off() -> Instrument {
-        Instrument::of(instrument_layout().settings_of(&Data::map_of(Vec::new())))
+        Instrument::of(Instrument::settings_layout().settings_of(&Data::map_of(Vec::new())))
     }
 
     /// An instrument that plays on an engine, its other settings left out.
@@ -269,7 +269,7 @@ impl Instrument {
 
     /// The settings the file writes, and last the preview pattern and its scale, if it has them.
     pub fn to_data(&self) -> Data {
-        let mut pairs = instrument_layout().written(&self.settings);
+        let mut pairs = Instrument::settings_layout().written(&self.settings);
         if let Some(preview) = &self.preview {
             pairs.push((Data::text(InstrumentWords::PREVIEW), preview.to_data()));
         }

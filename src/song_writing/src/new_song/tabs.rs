@@ -14,6 +14,7 @@ use llamatron_model::fields::shown_numbers::clock_from_rational;
 use llamatron_model::pages::page_tab::{
     PageColumn, PageRow, PageTab, TabItem, TabItemId, TabItems,
 };
+use llamatron_model::pages::tab_builder::TabBuilder;
 use llamatron_model::values::scale::ScaleType;
 use llamatron_strings::shown::listed;
 use llamatron_strings::text::fill;
@@ -27,7 +28,7 @@ use crate::choices::drummer::DrummerChoices;
 use crate::choices::member::MemberChoices;
 use crate::choices::trait_choice::TRAIT;
 use crate::choices::{WizardChoices, WizardChoicesContext};
-use crate::constants::tabs::{APPLY_TAB, BAND_TAB, COMPOSITION_TAB, GENRE_TAB};
+use crate::constants::tabs::{APPLY_TAB, BAND_TAB, COMPOSITION_TAB, FORM_TAB, GENRE_TAB};
 use crate::constants::wizard::SongPartWord;
 use crate::new_song::form_tab::form_tab;
 use crate::new_song::parts::SongPart;
@@ -40,21 +41,25 @@ const SECONDS_A_MINUTE: i128 = 60;
 /// The button under the Apply tab, which adds the song to the set.
 static ANSWER_BUTTONS: [&Bar; 1] = [&APPLY_BUTTONS];
 
-/// Every tab of a song as its chart says it is now, under its name, each row reached through the rows of its part.
-pub(super) fn song_tabs(chart: &Chart, name: &str, rows_of: PartRows<'_>) -> Vec<PageTab> {
-    let choices = SongPart::Choices;
-    let genre = placed_tab::<WizardChoices, WizardChoicesContext<'_>>(GENRE_TAB, choices, rows_of);
+/// Adds every tab of a song as its chart says it is now, under its name, each row reached through the rows of its part.
+pub(super) fn add_song_tabs(
+    tabs: &mut TabBuilder,
+    chart: &Chart,
+    name: impl FnOnce() -> String,
+    rows_of: PartRows<'_>,
+) {
+    let genre = placed_tab::<WizardChoices, WizardChoicesContext<'_>>;
     let without_buttons = |tab: PageTab| PageTab { buttons: &[], ..tab };
-    vec![
-        without_buttons(genre),
-        form_tab(chart, rows_of),
-        without_buttons(band_tab(chart, rows_of)),
-        without_buttons(columns_tab(COMPOSITION_TAB, tune_columns(chart, rows_of))),
-        PageTab {
-            buttons: &ANSWER_BUTTONS,
-            ..columns_tab(APPLY_TAB, summary_columns(chart, name))
-        },
-    ]
+    tabs.add(GENRE_TAB, || without_buttons(genre(GENRE_TAB, SongPart::Choices, rows_of)));
+    tabs.add(FORM_TAB, || form_tab(chart, rows_of));
+    tabs.add(BAND_TAB, || without_buttons(band_tab(chart, rows_of)));
+    tabs.add(COMPOSITION_TAB, || {
+        without_buttons(columns_tab(COMPOSITION_TAB, tune_columns(chart, rows_of)))
+    });
+    tabs.add(APPLY_TAB, || PageTab {
+        buttons: &ANSWER_BUTTONS,
+        ..columns_tab(APPLY_TAB, summary_columns(chart, &name()))
+    });
 }
 
 /// A tab of a part of the song, as the part's type places it.

@@ -35,7 +35,7 @@ pub(crate) const PRINTERS: [&str; 2] = ["echo", "printf"];
 /// The commands a build, the check, a format and a fix are, which run in a call of their own.
 pub(crate) const ALONE: [&str; 12] = [
     "sh build.sh",
-    "check_before_commit.sh",
+    "llamatron-helper run",
     "cargo build",
     "cargo fmt",
     "cargo fix",
@@ -72,7 +72,7 @@ pub(crate) const FOLLOWERS: [&str; 3] = [";", "&&", "||"];
 pub(crate) const PIPE: &str = "|";
 /// The commands the check is, whose output is never piped (CHK1).
 pub(crate) const THE_CHECK: [&str; 3] = [
-    "check_before_commit.sh",
+    "llamatron-helper run",
     "make check",
     "make -f Makefile.dev check",
 ];
@@ -132,8 +132,8 @@ pub(crate) const ESCAPE: char = '\\';
 pub(crate) const SCRATCH: &str = "scratch";
 /// The scratch folder's folder of worktrees: each is a copy of the repository, written only outside its own scratch.
 pub(crate) const WORKTREES: &str = "worktrees";
-/// The main checkout's scratch folder's folder that holds a file for each open lane.
-pub(crate) const OPEN_LANES: &str = "open_lanes";
+/// The file in the main checkout's scratch folder that names the open lane.
+pub(crate) const OPEN_LANE_FILE: &str = "open_lane";
 /// The command that changes the folder the commands after it run in.
 pub(crate) const CHANGE_FOLDER: &str = "cd";
 /// The start of a path in the home folder, and the variable that names it.

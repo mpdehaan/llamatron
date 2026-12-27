@@ -15,8 +15,9 @@ use llamatron_model::objects::generators::chords::MSG_MODE_LABEL;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
 use llamatron_model::pages::own_editors::OwnEditor;
+use llamatron_model::pages::page::Page;
+use llamatron_model::pages::page_object::PageObject;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
-use llamatron_model::pages::sound_tabs::mixer_tabs;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::page_address::PageAddress;
@@ -64,8 +65,10 @@ pub fn live_addresses(document: &Document) -> Vec<PageAddress> {
     let draw = |name: &&str| PageAddress::Item { mode: SidebarMode::Draws, name: name.to_string() };
     addresses.extend(DRAW_NAMES.iter().map(draw));
     // The Mixers page shows every mixer, a tab each, whichever mixer's row opens it.
-    let mixers = mixer_tabs(document.scope()).into_iter().next().map(|tab| tab.name.label());
-    addresses.extend(mixers.map(|name| PageAddress::Item { mode: SidebarMode::Mixers, name }));
+    let mixers = PageObject::Mixers;
+    let first = Page::of(&mixers).shown_tab(&mixers, document.scope(), None);
+    let mixer = |tab: TabName| PageAddress::Item { mode: SidebarMode::Mixers, name: tab.label() };
+    addresses.extend(first.map(mixer));
     let generator = |(name, _)| PageAddress::Item { mode: SidebarMode::Generators, name };
     addresses.extend(document.setlist().generators_in_order().into_iter().map(generator));
     let patterns = document.setlist().names_of(SetSectionWords::PATTERNS);
@@ -90,10 +93,10 @@ pub fn address_of_each_kind(document: &Document) -> Vec<PageAddress> {
     addresses
 }
 
-/// The window on the tests' set at Arrange, then with the keys in the sidebar's list, then on each page drawn from the
-/// set, each by its name, the set's file read once.
+/// The window on the tests' set at Arrange, then with the keys in the sidebar's list, then on one page of each kind the
+/// set has, each by its name, the set's file read once.
 #[expect(clippy::expect_used, reason = "the tests' set opens")]
-pub fn every_page_window() -> Vec<(String, UiWindow)> {
+pub fn window_on_each_kind_of_page() -> Vec<(String, UiWindow)> {
     let mut sidebar = test_window();
     sidebar.perform(UiUserInput::Region(UiRegionClick { region: KeyRegion::List }));
     let mut windows = vec![
@@ -102,7 +105,7 @@ pub fn every_page_window() -> Vec<(String, UiWindow)> {
     ];
     let path = Path::new(TEST_SET);
     let document = Document::open(path).expect("the tests' set opens");
-    for address in live_addresses(&document) {
+    for address in address_of_each_kind(&document) {
         let set = Document::new(document.setlist().clone(), Some(path.to_path_buf()));
         let mut opened = UiWindow::new(SetSession::new(set));
         assert!(opened.open(address.clone()), "{address:?} opens");

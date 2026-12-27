@@ -18,8 +18,8 @@ use crate::constants::shell_command::{GIT, OPTION_START};
 use crate::constants::worktrees::{
     GIT_VALUE_OPTIONS, OPTIONS_END, PLACING, PLACING_VALUE_OPTIONS, WORKTREE,
 };
-use crate::open_lanes::WorkLanes;
 use crate::text::MSG_WORKTREE_OUTSIDE;
+use crate::work_lanes::WorkLanes;
 
 /// Why a command run from a folder places a worktree outside the main checkout's scratch/worktrees/; None where none
 /// of its commands places one, or each places it in a folder inside them.
@@ -73,7 +73,7 @@ fn plain_words(arguments: &[String]) -> Vec<&str> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::open_lanes::testing::test_lanes;
+    use crate::work_lanes::testing::test_lanes;
 
     /// The hook's answer to a command run from the test's main checkout.
     fn answer(lanes: &WorkLanes, command: &str) -> Option<String> {

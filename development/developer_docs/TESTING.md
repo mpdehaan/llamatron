@@ -6,11 +6,37 @@ How llamatron is checked: what to run, and how each check works. The
 ## Running the Checks
 
 ```
-make -f Makefile.dev check                                 # before a commit: the functional tests of what changed since the branch left main
+make -f Makefile.dev check                                 # before a commit: the functional tests that what changed since the branch left main needs
+make -f Makefile.dev check TESTS='gauge undo'              # the same, and each test whose name contains gauge or undo
+make -f Makefile.dev check TESTS=all                       # every test and comparison that a landing runs, without landing
 make -f Makefile.dev land                                  # the only way onto main, one landing at a time: the rebase, the integration tests, the fast-forward and the release build
 make -f Makefile.dev test                                  # the Rust's own tests
 make -f Makefile.dev compare STEP=render                   # one comparison step
 ```
+
+`development/test_plan.yml` says what each of these runs: every step with its
+command, the stages that run it, the steps it waits for, the paths a change
+must touch for it to run, and how many seconds it may take.
+`llamatron-helper` runs the file. After a check, the helper is at
+`src/target/commit-check/llamatron-helper`:
+
+```
+llamatron-helper explain commit      # what the check would run for the files changed now, each command, and why a step is left out
+llamatron-helper explain land        # the same of a landing
+llamatron-helper run test_page       # one of the steps that are run by hand, by its name
+```
+
+A run saves each step's output, exit code and seconds in a folder of its own,
+`scratch/check_steps.*`. It fails where a step fails, where a step is over its
+`clock_seconds_limit` both by the clock and in processor seconds, where the
+tests step compiles a crate that the build should have compiled, where the file
+names a test that is not there, where a line of its `tests_for_code` names a file
+or folder that is not there or a word that no test's name contains, where
+`TESTS=` gives such a word, and where a test marked `#[ignore]` is missing from
+the file's `tests_run_by_hand`. A step over its limit by the clock alone
+waited for other programs: the run says that it was not judged and goes on. Where
+the file differs from `main`'s, a run says so on its first line, and a landing
+prints the difference before it starts.
 
 `make -f Makefile.dev check` first runs the checks that take seconds. It then
 builds every crate and every test program once, with the tests' features and
@@ -23,17 +49,40 @@ runs, then the style checks, the check that `docs/CREDITS.md` has the notices
 of every library in the Mac app, and the comparisons of the exports the changed
 crates can affect. The tests, the window's walks and the code index run side
 by side meanwhile. Every run records each test's time in
-`src/target/nextest/default/junit.xml` (`development/scripts/nextest.toml`). The
-same file lists, by hand, the tests that share their work among threads by
-themselves: each runs alone, before the rest, so that a run with
-`CARGO_BUILD_JOBS` and `NEXTEST_TEST_THREADS` set to one number stays within
-that many cores. A new test of that kind goes into the list. On a branch other
-than `main` it runs the functional tests: the tests of every crate changed
-since the branch left `main` and of every crate that depends on one, chosen by
-nextest's `rdeps()` from the workspace's own dependencies. The tests crate runs
-by its folders: `src/tests/folder_crates.txt`
-names the crates each folder uses, and a folder runs where one of them, or a
-crate it depends on, changed. The walk of every oscillator, filter and effect
+`src/target/nextest/default/junit.xml`. The plan's `tests_sharing_threads`
+lists, by hand, the tests that share their work among threads by
+themselves: each takes the place of two tests and starts before the rest, so
+that no long test runs last by itself. A run with `CARGO_BUILD_JOBS` and
+`NEXTEST_TEST_THREADS` set to one number can use more than that many cores
+while such tests run. A new test of that kind goes into the list.
+
+The check also records how long each of these tests takes, in a file a day in
+the main checkout's `scratch/test_times/`, which every lane's checks share. A
+test is a line of fields parted by tabs: when the check started, the lane
+(`main` in the main checkout), the test program, the test, its seconds by the
+clock and of the processor, and how many tests ran side by side.
+`llamatron-helper show-times 3` shows the last three days recorded, and with no
+number the last one: the least, middle and greatest seconds of each test over
+one second of the processor, and the sum of each run of the check.
+`llamatron-helper compare-test-times page_walk` compares the seconds of each test
+whose name contains `page_walk` before and after the change in the folder it runs
+in: the middle of its last five times recorded before `main` came to the commit
+the change starts from, and the middle of the last five since. Both come from
+runs of the check, so that a test's neighbors slow it as much in both.
+
+On a branch other than `main` the check runs the functional tests: those that the
+files changed since the branch left `main` need. The plan's `tests_for_code`
+says which they are. Each line names a file or folder and parts of the names of
+its tests: `src/tests/wizard: ["wizard::"]` runs each test whose name contains
+`wizard::` where a file in that folder changed. A file takes the nearest line
+above it, the one with the longest path, and no other. A file that no line
+covers, such as `src/Cargo.lock` or a file of `src/math`, runs every functional
+test. `TESTS='gauge undo'` adds the tests whose names contain one of those words
+and never leaves one out, and `TESTS=all` runs what a landing runs. A new file
+or folder whose tests differ from those of the folder it is in gets a line, and
+a renamed test its new word.
+
+The walk of every oscillator, filter and effect
 at its settings' extremes, held to a speaker's limits, runs only in the
 integration tests, since it plays hours of sound. So does the walk of every
 engine's every note, each engine at its defaults playing each note of its
@@ -46,11 +95,10 @@ walks its main paths and leaves the page walk and the tours to the integration
 tests. A change to the application also checks the page's TypeScript as the Rust is checked: its types
 with TypeScript, its lint with ESLint and typescript-eslint
 (`src/ux/tauri/web/eslint.config.js`), and its layout with Prettier.
-`make -f Makefile.dev land` lands one branch at a time: a second landing waits
-for the first to end, for two hours at most, and takes its place at once
-where the first was killed. It rebases the branch onto `main`, then runs
-the integration tests on the result: every test, the page
-walk, every tour and main path, and every comparison. It then moves `main`
+`make -f Makefile.dev land` lands one branch at a time: it is refused while
+another landing runs, and goes on where that one was killed. It rebases the
+branch onto `main`, then runs the integration tests on the result: every test,
+the page walk, every tour and main path, and every comparison. It then moves `main`
 forward to the branch and builds the release. If `main` moved while the tests
 ran, it stops without landing and says so, and the landing is run again. On
 `main` itself the check runs the integration tests too. One test is run only
@@ -64,12 +112,13 @@ passed. It fails where a file it reads changed while it ran.
 `make -f Makefile.dev push` runs every check, whatever changed, before any
 push, with the architecture diagram.
 
-Claude's work on code runs in work lanes, each a git worktree in
-`scratch/worktrees/`, and at most three are open at once, so that their
-builds and tests do not slow each other down. `llamatron-helper open-lane LANE`
-opens one, making its worktree at `scratch/worktrees/LANE` where it has none,
-and `llamatron-helper close-lane LANE` closes it. The open lanes are
-recorded in the main checkout's `scratch/open_lanes/`. The hook that reads
+Claude's work on code runs in a work lane, a git worktree in
+`scratch/worktrees/`, and one lane is open at a time.
+`llamatron-helper open-lane LANE` opens it, making its worktree at
+`scratch/worktrees/LANE` where it has none, and is refused while another lane
+is open. `llamatron-helper close-lane LANE` closes it and leaves its worktree
+and its branch as they are. The open lane's name is in the main checkout's
+`scratch/open_lane`. The hook that reads
 each of Claude's shell commands before it runs
 (`llamatron-helper check-shell-command`) refuses a build, a test, a check, a
 comparison or a landing started from the worktree of a lane that is not open,
@@ -110,15 +159,14 @@ so that no page decides by a part's name.
 
 Every test and tool plays silently. Only the program's own start sends the
 sound to the computer's sound output and the MIDI to its ports. Anything else
-that plays, such as a test pressing Listen or the walk pressing Space, plays
+that plays, such as a test pressing Listen, plays
 through the same audio callback on a clock of its own. Its sound is thrown
 away, its MIDI and FluidSynth ports only record what they are sent, and it
 lists no MIDI ports, no sound outputs and no audio inputs but the ones that a
 test connects, so no screen depends on the computer. No test opens an audio
 input of the computer: a test connects an interface and a hardware synth plugged
 into it (`src/backend/src/input/testing.rs`), which plays the notes that its MIDI
-port is sent. The walk counts a key that starts something
-playing as a key that acts. `llamatron-helper check-sound-outputs` fails where a
+port is sent. `llamatron-helper check-sound-outputs` fails where a
 sound output device is chosen anywhere but in
 `src/playback/src/realtime/sound_output.rs`, or where the libraries that open
 the sound card and MIDI ports are named outside the backend's files that open
@@ -202,7 +250,7 @@ Each step is a subcommand of the helper, `llamatron-helper compare-STEP`
 (`compare-pattern-edits` for `pattern_edits`), which answers several sets at
 once, so a step takes a second or two. It takes as many threads as
 `CARGO_BUILD_JOBS` says, or one for each core where the variable is not set,
-and so do the page walk and the tests that play much sound
+and so do the tests that play much sound
 (`src/synthesis/src/dsp/threads.rs`). The screens are held
 by the application's tests, not by a comparison. The answers are committed in
 `development/comparisons/answers/` and changed only by
@@ -239,6 +287,14 @@ The measures judge songs and stop nothing. They are entries of the groups in
 `development/helper/src/song_measures/registry.rs`, each a name, its
 sentence, the number to reach and the function that counts it. A new measure
 is one entry there, and a new style is measured with no change.
+
+Two commands show the songs themselves.
+`llamatron-helper show-wizard-song-notes "slow blues" 3` writes the song of seed
+3 as notes to read, section by section and a line a track, each note by the beat
+it is written on and its name.
+`llamatron-helper show-wizard-subgenre-averages "slow blues"` gives the averages
+of the sixty songs: their tempo, how many are in each key and of each form, and
+in each kind of section how often each track plays there and what.
 
 `make -f Makefile.dev style-changes NAME="arena rock"` says what changed in a
 style's sixty songs since they were recorded: how many songs changed, at which
@@ -285,13 +341,9 @@ and the frequency under 200 Hz it is strongest at. A cone moves the further for
 the same power the lower the sound, so its travel is each frequency's power over
 its square, below 100 Hz. `style-levels` prints the same of a style's songs.
 
-Three files in `src/tests/wizard/` ask every style the same questions, of
+Two files in `src/tests/wizard/` ask every style the same questions, of
 the sixty songs and of sixty more of each type of song the style lists:
 
-- `style_parts.rs`: does each part of the style change a song? Each part is
-  said otherwise, and the songs are made again until one differs. It also asks
-  sixty songs in a form of a person's own that has every kind of section, for
-  what a style says of a kind its own forms leave out.
 - `players_generators.rs`: does every part of a song play through its
   generator?
 - `traits.rs`: is every rhythm the style marks played at its level, and every
@@ -308,7 +360,11 @@ cured until the line is taken out.
 
 The application's tests press keys and make clicks as a person does, and read
 what the page then shows. The tests in `src/ux/` do this through one
-shared reader of the page's description. The end-to-end tests
+shared reader of the page's description. The page walk
+(`src/ux/src/window/tests/page_walk/`) opens every kind of page and reads
+each of its tabs once, and `src/ux/src/window/tests/every_control.rs` uses one gauge, one
+number, one choice, one switch, one text and one box of lines in every way a
+person can. The end-to-end tests
 (`src/ux/tauri/tests/end_to_end/`) run the real page in a headless web engine:
 the main paths a person takes, walked by four tests side by side, and the
 tours, which stop on every page, tab and dialog and check the layout rules at
@@ -331,12 +387,24 @@ every subcommand of the helper answers, so that a lane records its worktree
 from any folder
 (`scratch/worktrees/LANE/src/target/commit-check/llamatron-helper -C scratch/worktrees/LANE record-window FOLDER`).
 `make -f Makefile.dev record-main` records main's newest
-commit once, into `scratch/records/main_<commit>`, in the worktree kept at
-main. `llamatron-helper compare-records BEFORE AFTER` holds two records to each
-other, so that a change meant to leave what a person sees alone can be shown
-to do so. It passes over the web engine's own rounding of a color, one step of
-255 up in one run and down in the next. A picture of something playing, such as
-Arrange while a song plays, differs from one record to the next.
+commit once, into `scratch/records/main_<commit>`, in a worktree that is always
+at main. `llamatron-helper compare-window-records BEFORE AFTER`
+prints what differs between two records, so that a change meant to change
+nothing a person sees can be shown to do so: each test that differs, each value
+that differs by its path in the description (`described.page.tabs[].label`) with
+how many tests differ there, and each picture with where on it. It passes over
+the web engine's own rounding of a color, one step of 255 up in one run and down
+in the next. A picture of something playing, such as Arrange while a song plays,
+differs from one record to the next.
+
+The pictures of an instrument's parts are drawn by a thread and arrive in an
+earlier description in one run and in a later one in the next. The record writes
+each on a line of its own, `part_picture`, under a name for what it is made from
+(its part, and a digest of the part's data), and the names of those asked for
+after each description, on a line `part_picture_names`. Pictures of one name are
+compared with each other, whenever they arrived, and a picture that a test ended
+before is passed over. A test that differs only in when such pictures arrived is
+not listed: one line says how many such tests there are.
 
 ## Screenshots
 

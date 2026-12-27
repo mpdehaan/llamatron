@@ -68,11 +68,4 @@ mod tests {
         assert_eq!(NUMBERED.at(place).label(), "Mixer 3");
         assert_eq!(OTHER.label(), "Master");
     }
-
-    /// Tabs of one name at two places are two tabs.
-    #[test]
-    fn tabs_of_one_name_at_two_places_differ() {
-        let (first, second) = (NUMBERED.at(0), NUMBERED.at(1));
-        assert_ne!(first, second);
-    }
 }

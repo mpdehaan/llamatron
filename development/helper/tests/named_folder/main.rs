@@ -11,10 +11,10 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
 use self::constants::{
-    AFTER, BEFORE, COMPARED, COMPARED_ELSEWHERE, COMPARE_RECORDS, DESCRIBED, DESCRIPTIONS, FAILED,
-    FOLDER_OPTION, HELPER, MISSING, MISUSED, PICTURED, PICTURES, RECORDED, RECORDED_ELSEWHERE,
-    RECORD_WINDOW, REFUSED, SHOW_SONG_CHANGES, SONGS_ELSEWHERE, STYLE, STYLE_RECORD, TESTS_FOLDER,
-    TESTS_LOG, TEST_FILE, TOP, TOUR_PICTURE,
+    AFTER, BEFORE, COMPARED, COMPARED_ELSEWHERE, COMPARE_WINDOW_RECORDS, DESCRIBED, DESCRIPTIONS,
+    FAILED, FOLDER_OPTION, HELPER, MISSING, MISUSED, PICTURED, PICTURES, RECORDED,
+    RECORDED_ELSEWHERE, RECORD_WINDOW, REFUSED, SHOW_SONG_CHANGES, SONGS_ELSEWHERE, STYLE,
+    STYLE_RECORD, TESTS_FOLDER, TESTS_LOG, TEST_FILE, TOP, TOUR_PICTURE,
 };
 
 /// A folder of the scratch folder made anew for one test.
@@ -51,7 +51,7 @@ fn write_record(record: &Path) {
 }
 
 #[test]
-fn compare_records_reads_records_named_from_the_folder_c_names_or_from_the_shells_folder() {
+fn compare_window_records_reads_records_named_from_the_folder_c_names_or_from_the_shells_folder() {
     let records = test_folder(COMPARED);
     let elsewhere = test_folder(COMPARED_ELSEWHERE);
     for record in [BEFORE, AFTER] {
@@ -60,15 +60,15 @@ fn compare_records_reads_records_named_from_the_folder_c_names_or_from_the_shell
     let named = records.display().to_string();
     let compared = run_helper(
         &elsewhere,
-        &[FOLDER_OPTION, &named, COMPARE_RECORDS, BEFORE, AFTER],
+        &[FOLDER_OPTION, &named, COMPARE_WINDOW_RECORDS, BEFORE, AFTER],
     );
     assert!(compared.status.success(), "{compared:?}");
-    let in_the_shells_folder = run_helper(&records, &[COMPARE_RECORDS, BEFORE, AFTER]);
+    let in_the_shells_folder = run_helper(&records, &[COMPARE_WINDOW_RECORDS, BEFORE, AFTER]);
     assert!(
         in_the_shells_folder.status.success(),
         "{in_the_shells_folder:?}"
     );
-    let not_named = run_helper(&elsewhere, &[COMPARE_RECORDS, BEFORE, AFTER]);
+    let not_named = run_helper(&elsewhere, &[COMPARE_WINDOW_RECORDS, BEFORE, AFTER]);
     assert_eq!(not_named.status.code(), Some(FAILED), "{not_named:?}");
 }
 
@@ -110,7 +110,13 @@ fn a_folder_c_cannot_enter_and_a_c_with_no_folder_are_refused_naming_what_is_wro
     let missing = elsewhere.join(MISSING).display().to_string();
     let refused = run_helper(
         &elsewhere,
-        &[FOLDER_OPTION, &missing, COMPARE_RECORDS, BEFORE, AFTER],
+        &[
+            FOLDER_OPTION,
+            &missing,
+            COMPARE_WINDOW_RECORDS,
+            BEFORE,
+            AFTER,
+        ],
     );
     assert_eq!(refused.status.code(), Some(MISUSED));
     assert!(String::from_utf8_lossy(&refused.stderr).contains(&missing));

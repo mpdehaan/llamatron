@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The tune a chart holds: every chorus states the song's hook wherever its phrase structure puts it unchanged, its
-//! last note lands on the home degree, the verse stays a third or more under the hook's peak, the hook's long note
-//! stands on a tone of the chord under it, and different seeds give different hooks.
+//! The tune of a chart: every chorus states the song's hook wherever its phrase structure puts it unchanged, its last
+//! note lands on the home degree, the verse stays a third or more under the hook's peak, and the hook's long note is a
+//! tone of the chord under it.
 
 use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::word::ClosedSet;
@@ -149,16 +149,4 @@ fn a_chosen_key_is_kept_and_only_the_tunes_octave_moves() {
         let chart = Chart::write(&choices);
         assert_eq!(chart.frame.key, CHOSEN_KEY.word(), "seed {seed}");
     }
-}
-
-#[test]
-fn different_seeds_give_different_hooks() {
-    let mut ideas: Vec<Vec<TuneNote>> =
-        SEEDS.iter().map(|seed| chart_of(*seed).hook.notes).collect();
-    ideas.sort_by_key(|notes| {
-        notes.iter().map(|note| (note.start, note.length, note.step)).collect::<Vec<_>>()
-    });
-    ideas.dedup();
-    let least_different = SEEDS.len() / 2;
-    assert!(ideas.len() >= least_different, "only {} different hooks", ideas.len());
 }

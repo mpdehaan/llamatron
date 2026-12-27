@@ -7,6 +7,36 @@ pub(super) const MSG_STYLE: &str = "{name} ({kind}), {count} songs";
 pub(super) const MSG_NO_SUCH_STYLE: &str =
     "There is no style called {name}. The styles are {choices}.";
 pub(super) const MSG_NOT_MADE: &str = "{name}, song {number}: {problem}";
+pub(super) const MSG_KEY_AND_SCALE: &str = "{key} {scale}";
+/// What a song written as notes says.
+pub(super) const MSG_NAME_STYLE_AND_SEED: &str = "Name a style and a seed.";
+pub(super) const MSG_NOTES_SONG: &str =
+    "{name}, song {number}: {key}{text}, {tempo} beats a minute, {kind}";
+pub(super) const MSG_NOTES_KEY_RISES: &str = ", rising to {key} in the last chorus";
+pub(super) const MSG_NOTES_MARKS: &str =
+    "A line a track: its notes' mean velocity and mean length in beats, then its bars, each note \
+the beat it is written on and its name; ' a note under a fifth of a beat, ! and , one at least 15 \
+louder or softer than the mean, - a silent bar, = the bar before again.";
+pub(super) const MSG_NOTES_SECTION: &str =
+    "{part} {number}, {bars} bars, Energy {value}: {progression}";
+pub(super) const MSG_NOTES_TRACK: &str = "  {name:10}{velocity:4.0f}{value:6.2f}  {notes}";
+/// What the averages of a style's songs say.
+pub(super) const MSG_AVERAGES_TEMPO: &str =
+    "tempo: {lowest:.0f} to {highest:.0f} beats a minute, mean {middle:.0f}";
+pub(super) const MSG_AVERAGES_KEYS: &str = "\nkeys, songs in each:";
+pub(super) const MSG_AVERAGES_COUNT: &str = "{count:4}  {text}";
+pub(super) const MSG_AVERAGES_RISING: &str =
+    "songs whose last chorus rises to another key: {count}";
+pub(super) const MSG_AVERAGES_FORMS: &str = "\nforms, songs of each:";
+pub(super) const MSG_AVERAGES_FORM: &str = "{kind}: {text}";
+pub(super) const MSG_AVERAGES_PLAYERS: &str =
+    "\nplayers, by kind of section: the share of its sections each plays in, and there its strikes \
+a bar,\ntheir velocity, their pitch (lowest to highest) and their length in beats:";
+pub(super) const MSG_AVERAGES_SECTIONS: &str = "{part}, {count} sections, mean Energy {value:.1f}";
+pub(super) const MSG_AVERAGES_DRUM: &str =
+    "  {name:10}{value:>5}{amount:6.1f} a bar  velocity{velocity:4.0f}";
+pub(super) const MSG_AVERAGES_PITCHES: &str =
+    "{text}  {middle:4} ({lowest} to {highest}), {value:.2f} beats";
 /// What the report of changes says.
 pub(super) const MSG_RECORD_LINE: &str = "line {number} of the record cannot be read: {text}";
 pub(super) const MSG_RECORD_FILE: &str = "{file}: {problem}";

@@ -52,7 +52,7 @@ use crate::objects::fluidsynth_tracks::fluidsynth_limit_text;
 use crate::objects::fracturing::{CopiedClip, FracturePlan, FracturedClips, PatternCopies};
 use crate::objects::generators::known_settings;
 use crate::objects::generators::registry::GENERATOR_REGISTRY;
-use crate::objects::ids::{SceneId, TrackId};
+use crate::objects::ids::{SceneId, SongId, TrackId};
 use crate::objects::instrument::{Instrument, DEVICE, SOUND_ENGINE, TRACK};
 use crate::objects::midi_devices::MidiDevices;
 use crate::objects::naming::{display_name, name_order, new_track_name};
@@ -64,12 +64,21 @@ use crate::objects::song::draw_settings::{
 use crate::objects::song::genres::{GENRES, MASHUP, MASHUP_SUFFIX, SUBGENRES};
 use crate::objects::track::{self, Track};
 use crate::objects::track_type::{TrackType, TRACK_TYPE};
-use crate::schema::validation::KnownNames;
+use crate::schema::validation::{refused_unless, KnownNames};
 
 /// The names a song's settings may name: the set's, and the song's own tracks once read.
 pub(crate) struct SongKnownNames<'a> {
     pub(crate) set: &'a dyn KnownNames,
     pub(crate) tracks: Vec<TrackId>,
+}
+
+impl SongKnownNames<'_> {
+    /// Refused where the song has no track of an id a clip is on.
+    fn check_track(&self, track: TrackId) -> Result<(), NearestValueError> {
+        refused_unless(self.has_track(track), errors::ERR_NO_SUCH_TRACK, || {
+            vec![(fill::TRACK, (&track.to_data()).into())]
+        })
+    }
 }
 
 impl KnownNames for SongKnownNames<'_> {
@@ -133,7 +142,7 @@ impl Draw {
                 &[(fill::DATA, data.into())],
             )));
         }
-        let mut draw = Draw { settings: draw_layout().settings_of(data) };
+        let mut draw = Draw { settings: Draw::settings_layout().settings_of(data) };
         if draw.get(&LOWEST) > draw.get(&HIGHEST) {
             draw.unset(&LOWEST);
             draw.unset(&HIGHEST);
@@ -143,7 +152,7 @@ impl Draw {
     }
 
     pub(crate) fn to_data(&self) -> Data {
-        Data::Map(draw_layout().written(&self.settings))
+        Data::Map(Draw::settings_layout().written(&self.settings))
     }
 
     /// The draw's slots, or the blank slots it starts with where it holds none.
@@ -171,7 +180,7 @@ impl Draw {
 
     /// Whether the draw writes no setting, every one left at what it plays when left out.
     pub fn is_empty(&self) -> bool {
-        draw_layout().written(&self.settings).is_empty()
+        Draw::settings_layout().written(&self.settings).is_empty()
     }
 
     /// Holds every slot's value within the draw's values, or refuses values out of order.
@@ -218,18 +227,24 @@ pub struct NewTrack<'n> {
     pub kind: TrackType,
 }
 
-/// A song's settings, its draws by name, and its tracks and scenes in order, each with its hidden id.
-#[derive(Clone, Debug, PartialEq)]
+/// A song's settings, its draws by name, and its tracks and scenes in order, each with its hidden id; and its own id
+/// while the program runs.
+#[derive(Clone, Debug)]
 pub struct Song {
+    id: SongId,
     settings: Settings,
     draws: Option<Vec<(String, Draw)>>,
     tracks: Vec<Track>,
     scenes: Vec<Scene>,
 }
 
-/// The song's layout, wherever it stands: its settings in the file's order.
-fn layout<'a>() -> ObjectLayout<Song, SongContext<'a>> {
-    <Song as HasLayout<SongContext<'a>>>::layout()
+/// Two songs are the same where a file writes them alike, whatever their ids.
+impl PartialEq for Song {
+    fn eq(&self, other: &Song) -> bool {
+        let Song { id: _, settings, draws, tracks, scenes } = self;
+        (settings, draws, tracks, scenes)
+            == (&other.settings, &other.draws, &other.tracks, &other.scenes)
+    }
 }
 
 /// A text matching one of some choices without regard to capitals or the spaces around it, as the choice writes it.
@@ -295,7 +310,22 @@ impl Song {
 
     /// A new song of no tracks and no scenes, its settings left out.
     fn empty() -> Song {
-        Song { settings: Settings::default(), draws: None, tracks: Vec::new(), scenes: Vec::new() }
+        Song::from_settings(Settings::default())
+    }
+
+    /// A new song of these settings and no draws, tracks or scenes.
+    fn from_settings(settings: Settings) -> Song {
+        Song { id: SongId::new(), settings, draws: None, tracks: Vec::new(), scenes: Vec::new() }
+    }
+
+    /// Its id, which stays the same through a rename and in every undo step.
+    pub fn id(&self) -> SongId {
+        self.id
+    }
+
+    /// The song under an id of its own, as a copy of it is.
+    pub(crate) fn with_new_id(&self) -> Song {
+        Song { id: SongId::new(), ..self.clone() }
     }
 
     /// A new song of no tracks and no scenes, at a tempo; refused for a tempo a song does not take.
@@ -427,7 +457,7 @@ impl Song {
             )));
         }
         let names = SongKnownNames { set, tracks: track_ids_in(&data) };
-        let mut settings = layout().settings_of(&data);
+        let mut settings = Song::settings_layout().settings_of(&data);
         leave_out_unnamed(&mut settings, &SCALE, &names);
         leave_out_unnamed(&mut settings, &GROOVE, &names);
         leave_out_unnamed(&mut settings, &PREVIEW_INSTRUMENT, &names);
@@ -439,7 +469,7 @@ impl Song {
         let scenes = items_from_data(listed(&data, SetSectionWords::SCENES), |scene| {
             Scene::from_data(scene, &names)
         })?;
-        let mut song = Song { settings, draws, tracks, scenes };
+        let mut song = Song { id: SongId::new(), settings, draws, tracks, scenes };
         for clip in listed(&data, FileLayout::CLIPS) {
             song.read_clip(clip, &names)?;
         }
@@ -479,15 +509,23 @@ impl Song {
         };
         let scene_id = SceneId::from_data(scene).ok_or_else(refused)?;
         let track_id = TrackId::from_data(track).ok_or_else(refused)?;
-        if !names.has_track(track_id) {
-            let words = [(fill::TRACK, track.into())];
-            return Err(NearestValueError::new(named(errors::ERR_NO_SUCH_TRACK, &words)));
-        }
+        names.check_track(track_id)?;
         let Some(held) = self.scenes.iter_mut().find(|each| each.id() == scene_id) else {
             let words = [(fill::SCENE, scene.into())];
             return Err(NearestValueError::new(named(errors::ERR_NO_SUCH_SCENE, &words)));
         };
         held.replace_or_add_clip(track_id, ClipSlot::from_data(clip, names, track_id)?);
+        Ok(())
+    }
+
+    /// Refused where a clip is on a track the song lacks, or where its patterns are not all in the set and of one kind,
+    /// as reading the song refuses it.
+    pub(crate) fn check_references(&self, set: &dyn KnownNames) -> Result<(), NearestValueError> {
+        let names = SongKnownNames { set, tracks: self.track_ids() };
+        for (track, clip) in self.scenes.iter().flat_map(Scene::clip_slots) {
+            names.check_track(*track)?;
+            clip.check_patterns(&names)?;
+        }
         Ok(())
     }
 
@@ -616,7 +654,7 @@ impl Song {
     /// The settings the file writes, in the file's order, then its draws, tracks, scenes and clips, each where it has
     /// any.
     pub(crate) fn to_data(&self) -> Data {
-        let mut pairs = layout().written(&self.settings);
+        let mut pairs = Song::settings_layout().written(&self.settings);
         if let Some(draws) = self.draws.as_ref().filter(|draws| !draws.is_empty()) {
             pairs.push((
                 Data::text(SetSectionWords::DRAWS),

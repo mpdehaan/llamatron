@@ -1,10 +1,10 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A setting's own editor as a person uses it, on a Timing's Rush steps: ENTER or a double click on the field opens it
-//! and ESC goes back to the field; the arrows move along the steps, stopping at either end; Space and ENTER flip a
-//! step, as one undo step; a click moves the cursor and a click on the cursor's step flips it; Insert step and Remove
-//! step put a step in and take one out, Remove step greyed at the fewest.
+//! A setting's own editor as a person uses it, on a Timing's Rush steps: ENTER on the field opens it and ESC goes back
+//! to the field; the arrows move along the steps, stopping at either end; Space and ENTER flip a step, as one undo
+//! step; a click moves the cursor and a click on the cursor's step flips it; Insert step and Remove step put a step in
+//! and take one out, Remove step greyed at the fewest.
 
 use std::path::Path;
 
@@ -45,20 +45,14 @@ fn timing_name() -> String {
     format!("{} {ADDED_GENERATOR}", generators::TIMING)
 }
 
-/// A reader on the page of a Timing generator, with every kind of generator added to the tests' set.
-fn on_timing_page() -> UiDescriptionReader {
+/// A reader on the editor of the Timing's Rush steps, opened by ENTER on the field.
+fn on_rush_steps() -> UiDescriptionReader {
     let document = Document::open(Path::new(TEST_SET)).expect("the tests' set opens");
     let mut window = UiWindow::new(SetSession::new(with_every_generator(document)));
     let address = PageAddress::Item { mode: SidebarMode::Generators, name: timing_name() };
     assert!(window.open(address), "the Timing generator's page opens");
     let mut reader = UiDescriptionReader::of(window);
     reader.read();
-    reader
-}
-
-/// A reader on the editor of the Timing's Rush steps, opened by ENTER on the field.
-fn on_rush_steps() -> UiDescriptionReader {
-    let mut reader = on_timing_page();
     assert!(reader.move_to(MSG_RUSH_STEPS_LABEL), "the cursor reaches Rush steps");
     reader.press(Key::Enter);
     assert!(is_on_editor(&reader), "ENTER opens the editor");
@@ -113,15 +107,6 @@ fn enter_on_a_steps_field_opens_its_editor_and_esc_goes_back_to_the_field() {
     reader.press(Key::Escape);
     assert!(!is_on_editor(&reader), "ESC closes the editor");
     assert_eq!(reader.cursor_name().as_deref(), Some(MSG_RUSH_STEPS_LABEL), "back on the field");
-}
-
-#[test]
-fn a_double_click_on_a_steps_field_opens_its_editor() {
-    let mut reader = on_timing_page();
-    assert!(reader.move_to(MSG_RUSH_STEPS_LABEL), "the cursor reaches Rush steps");
-    let place = reader.cursor().expect("the field");
-    assert!(reader.click_place(&place, UiClickCount::Double));
-    assert!(is_on_editor(&reader), "a double click opens the editor");
 }
 
 #[test]

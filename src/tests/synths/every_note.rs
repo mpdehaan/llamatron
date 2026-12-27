@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Every engine at its defaults plays every note of its suggested range evenly and in tune: each note a quarter second,
 //! held to the largest level jump between neighboring notes, its middle tuning, the energy folded back under it and
-//! the pitch limits. Run only with the integration tests (development/scripts/test_scope.sh), since it plays every note
+//! the pitch limits. Run only by a landing and the push (development/test_plan.yml), since it plays every note
 //! of every engine.
 
 use llamatron_backend::instrument::patch::voice::{NoteStart, Voice};

@@ -24,7 +24,7 @@ use llamatron_strings::text::window::MSG_WINDOW_ARRANGE_CAPTION;
 
 use crate::carried_row::CarriedRow;
 use crate::navigation::focus::{FieldId, Focus};
-use crate::navigation::gesture::{DragStart, FieldSteps, TypedDigits};
+use crate::navigation::gesture::{PlaceOnPage, TypedDigits};
 use crate::navigation::page_address::PageAddress;
 use crate::pattern_page::PatternView;
 
@@ -47,9 +47,8 @@ pub struct VisitId(usize);
 /// One page open, its opening's id, the cursor's place on it, none until the page first puts it somewhere, the name
 /// of the tab it shows, none for its first, on a pattern's page the view it shows with its cursors and sections open,
 /// the item chosen on each of its tabs that lists items, on a setting's own editor the place its cursor is on, the
-/// digits being typed into a field, the steps going on through a field's values or the drag along a gauge, where one is,
-/// the row of its list picked up,
-/// where one is, and the clip that opened the page, where a clip did.
+/// digits being typed into a field, or where along a gauge the pointer was as a drag of it began, where one is, the row
+/// of its list picked up, where one is, and the clip that opened the page, where a clip did.
 #[derive(Clone, PartialEq)]
 pub struct PageVisit {
     pub id: VisitId,
@@ -60,8 +59,7 @@ pub struct PageVisit {
     chosen_items: Vec<TabItemId>,
     pub editor_place: StepPlace,
     pub typed: Option<TypedDigits>,
-    pub steps: Option<FieldSteps>,
-    pub drag: Option<DragStart>,
+    pub drag_start: Option<f64>,
     pub carried_row: Option<CarriedRow>,
     pub opened_clip: Option<ClipId>,
 }
@@ -78,10 +76,20 @@ impl PageVisit {
             chosen_items: Vec::new(),
             editor_place: StepPlace::from_step(0),
             typed: None,
-            steps: None,
-            drag: None,
+            drag_start: None,
             carried_row: None,
             opened_clip: None,
+        }
+    }
+
+    /// A place of the page as a gesture is made on it: the place, with the cells that the cursors of the page's drawings
+    /// are on now.
+    pub fn place_at(&self, focus: Focus) -> PlaceOnPage {
+        PlaceOnPage {
+            visit: self.id,
+            focus,
+            pattern_cell: self.pattern.cursor(),
+            editor_cell: self.editor_place,
         }
     }
 
@@ -217,8 +225,7 @@ impl PageVisit {
     /// such tab.
     fn page_tab(&self, scope: ReadScope<'_>, name: Option<TabName>) -> Option<PageTab> {
         let object = self.address.page_object(scope)?;
-        let tabs = Page::of(&object).tabs(&object, scope);
-        tabs.into_iter().find(|tab| name.is_none_or(|name| tab.name == name))
+        Page::of(&object).tab(&object, scope, name)
     }
 
     /// The effect block a drag from a place of the page moves, by its owner and its number from 1: the one whose FX field

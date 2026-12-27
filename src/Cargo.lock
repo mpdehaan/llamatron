@@ -2099,6 +2099,7 @@ dependencies = [
  "llamatron-song-writing",
  "llamatron-strings",
  "llamatron-synthesis",
+ "llamatron-tests",
  "llamatron-ux",
  "resvg",
  "serde_json",

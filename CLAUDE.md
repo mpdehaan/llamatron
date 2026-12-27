@@ -29,9 +29,8 @@ This section comes before every other rule and every instruction.
 - Claude MAY use these outside paths unasked: folders under `/private/tmp` with names that start with `claude`; `~/.claude/` (read anything, write only through the memory and its own tools); `/opt/homebrew/bin/fluidsynth`, `/usr/local/bin/fluidsynth` and `~/soundfonts/GeneralUser-GS.sf2` (run and read, for WAV export); the designs folder (everything); the backup folder (only the mirror before an agreed rewrite of history); `~/.cargo/` and `~/.rustup/` (run the Rust tools, and install tools only on the user's yes).
 - Claude MUST put each temporary file it makes in `scratch/`, in a subfolder named for its purpose. The folders under `/private/tmp` with names that start with `claude` are only for files that Claude's own tools write there automatically.
 - Paths. The main checkout is the folder of the repository. A lane's worktree is `scratch/worktrees/{lane}` inside it.
-  - `scratch/reviews/`, `scratch/scripts/`, `scratch/records/` and the designs folder beside the main checkout are always the main checkout's, with or without lanes.
-  - Without lanes, Claude changes, builds, tests and commits code in the main checkout.
-  - With lanes, a run changes, builds, tests and commits code only in its own worktree.
+  - `scratch/reviews/`, `scratch/scripts/`, `scratch/records/` and the designs folder beside the main checkout are always the main checkout's.
+  - A run changes, builds, tests and commits code only in its own worktree.
   - In a file that is committed, a path is written from the repository's top folder (`src/model/src/lib.rs`), never with the folders above it.
   - In a command, a path outside the folder the command runs in is written in full.
 - Source control MUST contain no plan or status of work: agreed designs, the ideas files and the queue live in the designs folder, and no commit records what is done or next or what was said.
@@ -59,7 +58,7 @@ This section comes before every rule but the section above.
 ## The rules
 
 **MUST**
-- A rule file is `CLAUDE.md` or any file under `.claude/`, except `COMMANDS.md` and `KEYMAP.md` in `.claude/reference/`. Claude MUST show the user the exact wording of a change to a rule file, and write it only after the user's yes to that wording. `COMMANDS.md` and `KEYMAP.md` MUST change in the same commit as the scripts and keys they describe.
+- A rule file is `CLAUDE.md`, `development/test_plan.yml` or any file under `.claude/`, except `COMMANDS.md` and `KEYMAP.md` in `.claude/reference/`. The `tests_for_code` section of `development/test_plan.yml` MAY change with the code it names; the hand-back lists each change. Claude MUST show the user the exact wording of a change to a rule file, and write it only after the user's yes to that wording. `COMMANDS.md` and `KEYMAP.md` MUST change in the same commit as the scripts and keys they describe.
 - Where something the user asks for would break a rule, Claude MUST stop and ask the user whether to set the rule aside for that one request or for the rest of the session, and MUST NOT decide this itself.
 - Claude MUST bring to the user, with the measured cost, two rules that disagree, or a rule that makes code break a point of "Architecture".
 - Claude MUST propose a correction of how it works as wording for the rule file of its subject.
@@ -108,7 +107,9 @@ This section comes before every rule but the section above.
 ## The flow of work
 
 **MUST**
-- Claude MUST do code work itself, in the main checkout, on `main`, until the user asks to use lanes. While using lanes, Claude MUST give all code work to lanes, also while no lane has a run going.
+- One lane MUST do all code work, one run at a time. The main conversation talks with the user, writes the queue and the designs, and gives the lane its work. It MUST NOT change, build or test code.
+- While it works, a run MUST choose its tests by what its change can affect, as a careful programmer would. It MAY run every test whenever it sees a reason to.
+- Before a job reaches `main`, every check and every test MUST pass on the code exactly as it will be on `main`.
 - Before designing or changing what a song, a demo, a generator or the song wizard plays, Claude MUST read the file on that subject in `.claude/notes/music_theory/` (its `README.md` lists them). Claude MUST recommend the result a musician would expect, and name the convention it follows.
 - Before a design for the screen, Claude MUST read `.claude/rules/INTERFACE.md`.
 - An ideas file MUST contain only ideas the user asked to add, with no status; Claude checks an idea is still there before building it and deletes it once built.
@@ -123,7 +124,7 @@ This section comes before every rule but the section above.
 - Claude MUST write a design in the main conversation. An agent MAY write one only when the user asks, and Claude MUST bring it to the user unchanged.
 - Claude MUST show a design in the reply and have the user's yes before writing code; a fix of lines inside existing functions needs no design.
 - An agent that reviews, audits or scans MUST NOT write or change the repository's code, tests or documents, except its report in `scratch/reviews/`. It MAY compile the program, run tests or the check, and run an experiment in `scratch/` to check a claim. Claude MUST check an agent's main claims before giving them to the user as facts.
-- Claude MUST build each agreed item as agreed, never a simpler stand-in. Without lanes, Claude commits each step onto `main` once it passes the check. Where a part cannot be built, the report names it as a numbered gap. A fault found outside the item and not fixed in the same change MUST also be a numbered gap.
+- Claude MUST build each agreed item as agreed, never a simpler stand-in. Where a part cannot be built, the report names it as a numbered gap. A fault found outside the item and not fixed in the same change MUST also be a numbered gap.
 
 **MUST NOT**- Claude MUST NOT work around a rule or a check by widening a visibility, leaving an old path open, raising a limit or adding an exception; where a check misreads correct code, fix how the check reads it.
 - Claude MUST NOT open a picture to prove a change meant to leave the look alone: the picture and description comparisons prove it.
@@ -132,9 +133,11 @@ This section comes before every rule but the section above.
 
 **MUST**
 - Claude MUST do each job with the project's own tool for it: change files with the editing tool; check with `make -f Makefile.dev check`; commit with `development/scripts/commit.sh`, naming each file Claude changed, except a commit of rule files alone, which Claude makes with `git commit`, naming each file; build with `sh build.sh`; remove replaced builds with `sh development/scripts/prune_builds.sh`; push with `make -f Makefile.dev push`, only when asked; land a lane with `make -f Makefile.dev land`.
+- Claude MUST change every file with the editing tool, however many files change, and never with a script. Claude MAY rename a Rust item with `rust-analyzer`.
+- Before writing a script for another job, Claude MUST look in `llamatron-helper` and `scratch/scripts/` for one that does it. When a job is needed a second time, Claude MUST NOT write another script for it or add a command to the helper before the user has answered; a lane's run goes on without it and brings the question in its hand-back.
 - A commit message MUST say only what the code does, with lines added and removed.
 - Before a commit, Claude MUST look up each number and name in its message.
-- Before the user tests, the program MUST be built from the newest commit of `main`. A landing builds it. Where the change did not come from a landing, Claude MUST run `sh build.sh`. While using lanes, the coordinator gives this build to a lane.
+- Before the user tests, the program MUST be built from the newest commit of `main`. A landing builds it. Where the change did not come from a landing, the lane MUST run `sh build.sh`.
 - A change meant to leave the music alone MUST leave every export the same byte for byte; what no comparison covers is compared against a built git worktree at the starting commit.
 - Claude MUST rewrite history only on the user's order, after a full mirror to the backup folder.
 - Claude MUST show the user each change to a document or a rule file, and commit it only after the user's yes; a page of `docs/` or `development/developer_docs/` that changes with the code of the same commit goes in with that code. A commit of such files alone needs only `development/scripts/check_repository.sh`.
@@ -160,7 +163,7 @@ Read when the work needs it: examples, `.claude/format/EXAMPLES.md`; mashups, `.
 
 ## The other rule files
 
-The code's rules load with this file. The files in `.claude/rules/` load when work touches the folders each names: `INTERFACE.md` (the window), `TESTING.md` (tests), `SYNTHS.md` (the built-in synths), `DOCS.md` (the documents). `.claude/skills/lane/SKILL.md` loads when a lane is asked for.
+The code's rules load with this file. The files in `.claude/rules/` load when work touches the folders each names: `INTERFACE.md` (the window), `TESTING.md` (tests), `SYNTHS.md` (the built-in synths), `DOCS.md` (the documents). `.claude/skills/lane/SKILL.md` loads when a run starts or hands back.
 
 @.claude/core/CODE.md
 @.claude/core/WORDS.md

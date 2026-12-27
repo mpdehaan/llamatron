@@ -35,11 +35,14 @@ pub trait SavedObject<C = ()>: HasSettings {
 /// An object that lists its settings is edited through that one list.
 impl<O: HasLayout<C>, C> SavedObject<C> for O {
     fn from_data_over(data: &Data, starts: &Data) -> O {
-        O::layout().read(data, starts)
+        let layout = O::settings_layout();
+        O::of(layout.settings_of(data).over(layout.settings_of(starts)))
     }
 
+    /// Its heading, then its settings in the file's order.
     fn to_data(&self) -> Data {
-        O::layout().data_of(self)
+        let heading = O::heading().into_iter().map(|(word, value)| (Data::text(word), value));
+        Data::Map(heading.chain(O::settings_layout().written(self.settings())).collect())
     }
 
     fn tabs(&self) -> Vec<Tab<O, C>> {

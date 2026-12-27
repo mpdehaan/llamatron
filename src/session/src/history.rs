@@ -59,12 +59,11 @@ impl SetSession {
         self.pending_steps().is_none_or(|steps| direction.has_step(steps))
     }
 
-    /// Step the history of what is shown back or forward; nothing where it has no such step. A number being typed and
-    /// steps through a field's values end.
+    /// Step the history of what is shown back or forward; nothing where it has no such step. The gesture going on ends,
+    /// and a number being typed.
     pub fn step_history(&mut self, direction: HistoryDirection) {
-        let visit = self.navigation.trail_mut().top_mut();
-        visit.typed = None;
-        visit.steps = None;
+        self.end_gesture();
+        self.navigation.trail_mut().top_mut().typed = None;
         if self.pending_steps().is_some() {
             self.step_pending(direction);
         } else {

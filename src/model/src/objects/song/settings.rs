@@ -126,7 +126,7 @@ impl HasSettings for Song {
 impl<'a> HasLayout<SongContext<'a>> for Song {
     /// A song of these settings and no draws, tracks or scenes, as a song's settings alone are worked out on.
     fn of(settings: Settings) -> Song {
-        Song { settings, draws: None, tracks: Vec::new(), scenes: Vec::new() }
+        Song::from_settings(settings)
     }
 
     /// The song's settings in the file's order, and its page's Song tab: under its name what describes it, its

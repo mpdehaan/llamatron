@@ -61,9 +61,11 @@ is, and shows the cells' numbers over their amounts.
 | `S` | Cell length: makes the cells the next length of 1/32, 1/16, 1/8 and 1/4, after the last the first |
 | `Bksp` | Puts the cells back to a sixteenth note long |
 
-Each edit is one undo step. A factory groove's page says that factory grooves
-are immutable and copies can be edited, and takes no edit. The Copy button
-under a groove's page, or `Ctrl+C` there, copies the groove.
+Each edit is one undo step, and one `Ctrl+Z` takes back every step of `[` and
+`]` you took on a cell since the cursor came to it. A factory groove's page
+says that factory grooves are immutable and copies can be edited, and takes no
+edit. The Copy button under a groove's page, or `Ctrl+C` there, copies the
+groove.
 
 The row repeats from the start of each scene. A pattern's step size and
 direction do not change it. A note keeps its length when it moves, unless the

@@ -16,7 +16,7 @@ use llamatron_strings::labels::{
 use llamatron_strings::text::window::{MSG_WINDOW_GRID_TAB, MSG_WINDOW_ROLL_TAB};
 
 use crate::description::details::{UiColumnDescription, UiColumnMeasure};
-use crate::testing::constants::{TEST_SCENE, TEST_TRACK};
+use crate::testing::constants::TEST_SCENE;
 use crate::testing::{field_named, test_window, UiDescriptionReader};
 use crate::window::input::UiClickCount;
 
@@ -68,15 +68,6 @@ fn a_scenes_fades_tab_follows_velocity_ramps_with_a_fade_in_and_out_and_its_rema
     assert_eq!(column_labels(&reader, MSG_FADE_IN_HEADING), SCENE_PARTS);
     assert_eq!(column_labels(&reader, MSG_FADE_OUT_HEADING), SCENE_PARTS);
     assert!(reader.details_text().contains(MSG_FADES_REMARK), "{}", reader.details_text());
-}
-
-/// A scene's Velocity Ramps tab, beside Fades, shows no remark: only a tab that declares remarks shows them.
-#[test]
-fn a_scenes_velocity_ramps_tab_shows_no_remark() {
-    let mut reader = UiDescriptionReader::new();
-    assert!(reader.click(TEST_SCENE, UiClickCount::Double));
-    assert!(reader.click(MSG_VELOCITY_RAMPS_TAB, UiClickCount::Single));
-    assert!(!reader.details_text().contains(MSG_FADES_REMARK), "{}", reader.details_text());
 }
 
 /// A melodic pattern's page shows Fades last, after the tabs it is drawn on and its Details, each fade with its Apply
@@ -150,12 +141,4 @@ fn a_fades_column_keeps_its_width_as_its_over_steps_through_every_length() {
         shown.len() > LONGEST_BARS as usize,
         "the Over stepped through every length: {shown:?}"
     );
-}
-
-/// A clip's page has no Fades tab: fades are a scene's and a pattern's (4280 B).
-#[test]
-fn a_clips_page_has_no_fades_tab() {
-    let mut reader = UiDescriptionReader::new();
-    assert!(reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double));
-    assert!(!reader.tab_titles().iter().any(|title| title == MSG_FADES_TAB));
 }

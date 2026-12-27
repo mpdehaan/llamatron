@@ -256,9 +256,8 @@ mod tests {
     }
 
     #[test]
-    fn the_frame_and_the_lines_between_cells_are_lines_and_no_text_draws_them() {
+    fn the_frame_and_the_lines_between_cells_are_lines() {
         let drawing = grid().drawing(WIDTH);
-        assert!(!drawing.has_box_character(), "{:?}", drawing.lines);
         let frame = drawing.lines_of(Role::GridFrame);
         let (top_rule, bottom_rule, sides_and_rules) = (1, 4, 2);
         let (top, bottom) = (line_middle(top_rule), line_middle(bottom_rule));

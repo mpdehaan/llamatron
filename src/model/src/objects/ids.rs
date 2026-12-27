@@ -2,7 +2,10 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The hidden ids a song gives its tracks and its scenes, by which everything refers to one, its name being only a comment,
-//! and a clip by the two; a new one takes the lowest id of its kind that none of the song's has.
+//! and a clip by the two; a new one takes the lowest id of its kind that none of the song's has. And the id a song has
+//! while the program runs.
+
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::kind::TakesEveryValue;
@@ -24,6 +27,18 @@ pub struct TrackId(i64);
 /// A scene's id in its song, which never changes while the scene stands.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct SceneId(i64);
+
+/// A song's id while the program runs, which its undo steps have too, whatever its name; no file has it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SongId(u64);
+
+impl SongId {
+    /// An id that no song read or made before it has.
+    pub(crate) fn new() -> SongId {
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        SongId(NEXT.fetch_add(1, Ordering::Relaxed))
+    }
+}
 
 /// A clip of a song, by the scene and the track it stands in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

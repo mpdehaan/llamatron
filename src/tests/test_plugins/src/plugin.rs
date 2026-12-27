@@ -40,7 +40,8 @@ use vst3::Steinberg::{
 };
 use vst3::{uid, Class, ComPtr, ComRef, ComWrapper, Interface};
 
-use crate::received::{record_received, remember_bundle, ReceivedEvent, ReceivedNote};
+use crate::bundles::TestPluginKind;
+use crate::received::{record_loaded, record_received, remember_bundle, ReceivedNote};
 use crate::{synth_state, LEVEL_CONTROLLER, STARTING_DELAY, STARTING_LEVEL, WINDOW_LEVEL};
 
 pub(crate) const SYNTH_NAME: &str = "Test Synth";
@@ -141,6 +142,10 @@ impl TestPlugin {
 
 impl IPluginBaseTrait for TestPlugin {
     unsafe fn initialize(&self, _context: *mut FUnknown) -> tresult {
+        record_loaded(match self.is_effect {
+            true => TestPluginKind::Effect,
+            false => TestPluginKind::Synth,
+        });
         kResultOk
     }
 
@@ -423,10 +428,11 @@ unsafe fn read_notes(
             if events.getEvent(index, &mut event) != kResultOk {
                 continue;
             }
-            let at = playing.played + i64::from(event.sampleOffset) + i64::from(playing.delay);
+            let received = playing.played + i64::from(event.sampleOffset);
+            let at = received + i64::from(playing.delay);
             if u32::from(event.r#type) == kNoteOnEvent {
                 let note = event.__field0.noteOn;
-                record_received(ReceivedNote { event: ReceivedEvent::Start, pitch: note.pitch });
+                record_received(ReceivedNote { pitch: note.pitch, sample: received });
                 playing.voices.push(TestPluginNote {
                     pitch: note.pitch,
                     peak: note.velocity,
@@ -435,7 +441,6 @@ unsafe fn read_notes(
                 });
             } else if u32::from(event.r#type) == kNoteOffEvent {
                 let pitch = event.__field0.noteOff.pitch;
-                record_received(ReceivedNote { event: ReceivedEvent::End, pitch });
                 for voice in playing
                     .voices
                     .iter_mut()

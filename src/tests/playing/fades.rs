@@ -18,10 +18,10 @@ use llamatron_playback::realtime::timeline::{
     song_timeline, ClipTag, TimelineEvent, TrackOutput, CONTROL_CHANGE, FADE_COARSE, FADE_FINE,
 };
 use llamatron_playback::realtime::transport::routes;
+use llamatron_tests::exported_sound::exported_set;
 use llamatron_tests::scenarios::{midi_device, rendered};
 use llamatron_tests::{exported_track_id, set_text, test_names, track_id, with_replaced};
 
-use super::fluidsynth_wav::exported_set;
 use super::midi_file;
 
 /// The scenario's set, and the lines the tests write fades into: the first scene's, which holds the drone, the

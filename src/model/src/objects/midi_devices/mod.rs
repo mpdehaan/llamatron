@@ -46,11 +46,11 @@ impl MidiDevice {
             let refusal = named(midi_devices::ERR_NOT_A_DEVICE, &[(fill::DATA, data.into())]);
             return Err(SongFileError::plain(refusal));
         }
-        Ok(MidiDevice::of(midi_device_layout().settings_of(data)))
+        Ok(MidiDevice::of(MidiDevice::settings_layout().settings_of(data)))
     }
 
     fn to_data(&self) -> Data {
-        Data::Map(midi_device_layout().written(&self.settings))
+        Data::Map(MidiDevice::settings_layout().written(&self.settings))
     }
 
     /// Whether its sound comes back into llamatron, through an audio input.

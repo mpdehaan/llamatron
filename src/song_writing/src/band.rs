@@ -222,7 +222,7 @@ impl MemberStyle {
     }
 
     /// Whether an Accompaniment plays any of the player's parts: a guitar's strokes, or a Style.
-    pub fn has_accompaniment(&self) -> bool {
+    pub(crate) fn has_accompaniment(&self) -> bool {
         self.part.iter().any(|rhythm| rhythm.strokes().is_some() || rhythm.style().is_some())
     }
 

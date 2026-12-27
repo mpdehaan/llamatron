@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The names of the files and folders the test plugins' bundles are made from, and of the file beside them that the
-//! test synth writes.
+//! The names of the files and folders the test plugins' bundles are made from, and of the files beside them that the
+//! test plugins write.
 
 /// The start of the test plugins' library's name as cargo writes it.
 pub(crate) const LIBRARY_START: &str = "libllamatron_test_plugins";
@@ -17,6 +17,5 @@ pub(crate) const TEST_PATH_MARK: &str = "::";
 pub(crate) const FOLDER_MARK: &str = "/";
 /// The file, in a bundle's folder, of the notes the test synth has received.
 pub(crate) const RECEIVED_NOTES: &str = "received notes.txt";
-/// The words that a line of that file starts with: of a note's start, and of its end.
-pub(crate) const NOTE_START: &str = "start";
-pub(crate) const NOTE_END: &str = "end";
+/// The file, in a bundle's folder, of the names of the test plugins loaded, a line each time.
+pub(crate) const LOADED_PLUGINS: &str = "loaded plugins.txt";

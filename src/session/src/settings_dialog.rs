@@ -17,6 +17,7 @@ use llamatron_model::commands::pending_object::SharedPending;
 use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::pages::page_tab::PageRow;
+use llamatron_model::pages::tab_builder::WantedTabs;
 
 use crate::input::key::Key;
 use crate::open_dialog::{AnswerButton, DialogSpot, OpenDialog};
@@ -134,7 +135,7 @@ pub struct DialogGroup {
 /// The lines of the first tab of an object, in its order, as they are now: those above its columns, then each column's,
 /// under the column's heading where the tab has more than one.
 fn dialog_groups(object: &SharedPending, scope: ReadScope<'_>) -> Vec<DialogGroup> {
-    let Some(tab) = object.page_tabs(scope).into_iter().next() else { return Vec::new() };
+    let Some(tab) = object.page_tabs(WantedTabs::First, scope).pop() else { return Vec::new() };
     let lines = |rows: &[PageRow]| {
         rows.iter().filter_map(|row| DialogLine::new(row, object, scope)).collect()
     };

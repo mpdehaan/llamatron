@@ -47,7 +47,7 @@ fn a_saved_set_keeps_its_songs_mixers() {
 fn a_songs_mixers_reach_the_engine_as_its_file_holds_them() {
     let setlist = read_set(MIXERS_SET);
     let song = setlist.song(SONG).expect("the song");
-    let plugins = PluginBlocks { song: SONG, playing: &[] };
+    let plugins = PluginBlocks { song: song.id(), playing: &[] };
     let sent = mixers_spec(song, &OutsideSounds::default(), plugins).expect("the mixers are sent");
     let mixers = SongMixers::from_data(&sent);
     let submixer = |index: usize| mixers.mixer(MixerPlace::Submixer(index));
@@ -73,7 +73,7 @@ fn each_fluidsynth_channel_plays_into_the_submixer_its_tracks_instrument_chose()
         let (_, route) = routes.iter().find(|(id, _)| *id == track).expect("the track's route");
         usize::try_from(route.channel).expect("a channel")
     };
-    let plugins = PluginBlocks { song: document.current_song_name(), playing: &[] };
+    let plugins = PluginBlocks { song: song.id(), playing: &[] };
     let submixers = outside_sounds(&routed_instruments(&document, &routes), plugins).submixers;
     let (third, first) = (3, FIRST_SUBMIXER);
     assert_eq!(submixers[channel_of(CHOSEN)], third);

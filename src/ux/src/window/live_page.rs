@@ -76,10 +76,6 @@ fn move_of(
     if !matches!(input, UiPageInput::Key(key) if digit_of(*key).is_some()) {
         visit.typed = None;
     }
-    // Any input but a step ends the steps through a field's values.
-    if !matches!(input, UiPageInput::Key(Key::Character('[' | ']'))) {
-        visit.steps = None;
-    }
     match input {
         UiPageInput::Key(key) => press(details, visit, current.as_ref(), *key),
         UiPageInput::Click(place @ Focus::Tab(name), _) => {

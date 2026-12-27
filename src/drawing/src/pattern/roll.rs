@@ -177,11 +177,11 @@ impl<'a> PatternDrawing<'a> {
         PageImage { drawing, map: map.below(above) }
     }
 
-    /// The cell of the piano roll a window draws at a line and a dot across of its drawing, in the room it has; none
-    /// where no cell is drawn there, such as a label or a rule.
-    pub fn roll_spot(&self, body: Size, line: usize, x: u32) -> Option<RollSpot> {
+    /// The cells of the piano roll a window draws in the room it has, the roll drawn once: the cell at a line and a dot
+    /// across of its drawing; none where no cell is drawn there, such as a label or a rule.
+    pub fn roll_spots(&self, body: Size) -> impl Fn(usize, u32) -> Option<RollSpot> {
         let drawn = self.roll_drawn(&self.roll(), body);
-        drawn.grid.cell_at(line.checked_sub(drawn.height_above())?, x)
+        move |line, x| drawn.grid.cell_at(line.checked_sub(drawn.height_above())?, x)
     }
 
     /// The step of the whole pattern drawn small at a line and a dot across of the roll's drawing; none off it.

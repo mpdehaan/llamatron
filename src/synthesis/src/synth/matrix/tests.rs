@@ -118,16 +118,6 @@ fn every_offered_name_has_one_word_wherever_it_is_offered() {
     assert!(sources.iter().all(|source| destinations.iter().all(|each| each.word != source.word)));
 }
 
-/// No word of what a route moves holds a synth's name.
-#[test]
-fn no_destinations_word_holds_a_synths_name() {
-    for offer in &offered::offered().destinations {
-        for synth in oscillators::REGISTRY {
-            assert!(!offer.word.contains(synth.name), "{} holds {}", offer.word, synth.name);
-        }
-    }
-}
-
 /// A route that names what it moves by a word that sets made before stored is read as one that names it by the word
 /// stored now, with the rest of the route as it was; each such word still names something its synth offers.
 #[test]

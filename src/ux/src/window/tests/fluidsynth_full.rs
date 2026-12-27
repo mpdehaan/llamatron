@@ -27,16 +27,15 @@ const MUTED: bool = true;
 const HEARD: bool = false;
 
 /// The window on the tests' set, its song given melodic tracks until it has one more than FluidSynth has channels:
-/// every melodic track but the last of those plays through FluidSynth and is heard; the last, returned with the first,
-/// is heard on no engine; any further melodic track is muted.
-pub(in crate::window) struct UiFluidsynthFull {
-    pub(in crate::window) window: UiWindow,
-    pub(in crate::window) first: TrackId,
-    pub(in crate::window) more: TrackId,
+/// every melodic track but the last of those plays through FluidSynth and is heard; the last is heard on no engine; any
+/// further melodic track is muted.
+pub(super) struct UiFluidsynthFull {
+    pub(super) window: UiWindow,
+    pub(super) more: TrackId,
 }
 
 impl UiFluidsynthFull {
-    pub(in crate::window) fn new() -> Option<UiFluidsynthFull> {
+    pub(super) fn new() -> Option<UiFluidsynthFull> {
         let mut window = test_window();
         while melodic_tracks(&window).len() <= MOST_FLUIDSYNTH_TRACKS {
             let target = Target::NewTrack { after: None, is_drums: false };
@@ -45,7 +44,7 @@ impl UiFluidsynthFull {
         let tracks = melodic_tracks(&window);
         let (full, rest) = tracks.split_at(MOST_FLUIDSYNTH_TRACKS);
         let more = *rest.first()?;
-        let mut full_song = UiFluidsynthFull { window, first: *full.first()?, more };
+        let mut full_song = UiFluidsynthFull { window, more };
         for track in &tracks {
             full_song.store_mute(*track, MUTED).ok()?;
         }
@@ -59,11 +58,7 @@ impl UiFluidsynthFull {
     }
 
     /// A track's instrument given an engine, as its Engine field stores a choice; refused as the field refuses it.
-    pub(in crate::window) fn give_engine(
-        &mut self,
-        track: TrackId,
-        engine: SoundEngine,
-    ) -> Result<(), Refused> {
+    fn give_engine(&mut self, track: TrackId, engine: SoundEngine) -> Result<(), Refused> {
         let change = |scope: &mut EditScope<'_>| {
             let owner = InstrumentOwner { song: &scope.song, track };
             let instrument = InstrumentRef { name: owner.key() };

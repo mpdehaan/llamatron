@@ -8,7 +8,6 @@ pub const BEAT: &str = "beat";
 pub const C_MAJOR: &str = "c_major";
 pub const DAWN: &str = "dawn";
 pub const EMPTY_SET: &str = "empty_set";
-pub const FILLS: &str = "fills";
 pub const HOOK: &str = "hook";
 pub const KICK: &str = "kick";
 pub const LEAD: &str = "lead";

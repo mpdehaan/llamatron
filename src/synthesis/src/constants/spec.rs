@@ -173,6 +173,8 @@ pub const PLUGIN: &str = "plugin";
 pub const PLUGIN_CLASS: &str = "plugin_class";
 pub const COMPONENT_STATE: &str = "component_state";
 pub const CONTROLLER_STATE: &str = "controller_state";
+/// A plugin effect's id among the effect blocks of its sound.
+pub(crate) const PLUGIN_ID: &str = "plugin_id";
 /// The folder of the block a plugin effect's spans cross through, which only the sound sent to the backend has.
 pub const PLUGIN_BLOCK: &str = "plugin_block";
 /// The plugin effect's name as an effect block writes it.

@@ -2,20 +2,20 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A setting's own editor by keys and by the mouse: the arrows, Home and End move its cursor along the row and up and
-//! down its lines, stopping at either end, from where the keys go on as from a page's edge; the keys of the row's kind edit the cursor's step, a
-//! number's digits joining one undo step; a click on a gauge's level sets the step there, and a drag up and down sets
-//! it where the pointer stands, one undo step; a click on the step the cursor is on flips a switch, a right click does
-//! what `Bksp` does; ENTER or a double click on a progression's chord's quality, tensions or scale opens the Chord
-//! dialog on the chord; Insert step and Remove step put in and take out the cursor's step. The session says what each
-//! does (session/own_editor.rs); each change is one undo step, and a refusal is lit in the status.
+//! down its lines, stopping at either end, from where the keys go on as from a page's edge; the keys of the row's kind
+//! edit the cursor's step, a number's digits one undo step, and the steps of `[` and `]` through an amount one until the
+//! cursor leaves the cell; a click on a gauge's level sets the step there, and a drag up and down sets it where the
+//! pointer is, one undo step; a click on the step the cursor is on flips a switch, a right click does what `Bksp` does;
+//! ENTER or a double click on a progression's chord's quality, tensions or scale opens the Chord dialog on the chord;
+//! Insert step and Remove step put in and take out the cursor's step. The session says what each does
+//! (session/own_editor.rs); any other change is one undo step, and a refusal is lit in the status.
 
-use llamatron_document::history::GestureStart;
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::pages::own_editors::{EditedSetting, StepPlace, StepRowEdit};
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
-use llamatron_session::navigation::gesture::TypedDigits;
+use llamatron_session::navigation::gesture::GestureOwner;
 use llamatron_session::navigation::grid::PointerPress;
 use llamatron_session::own_editor::{EditorAct, EditorPage};
 use llamatron_session::pattern_page::questions::PageQuestion;
@@ -91,23 +91,22 @@ impl UiWindow {
         let found = press.cell.and_then(|cell| place_on_cell(&page, self.room, cell));
         let Some((place, level)) = found else { return false };
         let pressed = page.press(place, level, pointer_press(press));
-        let gesture = self.session.document.gesture_start();
         let visit = self.session.navigation.trail_mut().top_mut();
         visit.editor_place = pressed.place;
         visit.cursor = Some(Focus::GridCell);
         visit.typed = None;
         if let Some(act) = pressed.act {
-            self.make_own_act(&edited, act);
+            self.change_in_gesture(GestureOwner::Press, |window| window.make_own_act(&edited, act));
         }
         if pointer_press(press) == PointerPress::Click && level.is_some() {
-            self.begin_press(UiPressOrigin::GaugeStep(gesture));
+            self.begin_press(UiPressOrigin::GaugeStep);
         }
         true
     }
 
     /// A step of a drag begun on a step of a setting's own editor: on a gauge, the step's number set to the level the
-    /// pointer stands at, past the top or the bottom holding there, joined to the press's one undo step.
-    pub(crate) fn drag_on_own_editor(&mut self, gesture: GestureStart, step: &UiDragStep) {
+    /// pointer is at, limited to the top and the bottom, as part of the press's one undo step.
+    pub(crate) fn drag_on_own_editor(&mut self, step: &UiDragStep) {
         let Some(edited) = self.own_editor() else { return };
         let visit = self.session.navigation.trail().top();
         let page = EditorPage {
@@ -122,8 +121,7 @@ impl UiWindow {
         else {
             return;
         };
-        self.session.document.continue_gesture(gesture);
-        self.edit_own(&edited, edit);
+        self.change_in_gesture(GestureOwner::Press, |window| window.edit_own(&edited, edit));
     }
 
     /// Insert step or Remove step on the cursor's step of a setting's own editor, where its row lets it; false where
@@ -177,26 +175,17 @@ impl UiWindow {
     }
 
     /// A key's or a press's act on a setting's own editor: the Chord dialog opened on a progression's chord; a chord's
-    /// part asked among its choices in the list under its cell; or the digits it types noted, the later digits of a
-    /// number joining its first's undo step, and the edit made.
+    /// part asked among its choices in the list under its cell; or the edit made, in the undo step it belongs to.
     fn make_own_act(&mut self, edited: &EditedSetting, act: EditorAct) {
-        let (edit, typed) = match act {
-            EditorAct::Choose { home, opens_on } => return self.session.pick_chord(home, opens_on),
+        match act {
+            EditorAct::Choose { home, opens_on } => self.session.pick_chord(home, opens_on),
             EditorAct::Pick { place, dialog } => {
-                return self.session.ask_on_page(PageQuestion::Part(place), dialog)
+                self.session.ask_on_page(PageQuestion::Part(place), dialog);
             }
-            EditorAct::Edit { edit, typed } => (edit, typed),
-        };
-        let now = self.session.document.gesture_start();
-        let visit = self.session.navigation.trail_mut().top_mut();
-        let before = visit.typed.take().filter(|typed| typed.text_on(&Focus::GridCell).is_some());
-        if let Some(text) = typed {
-            let continues = before.filter(|before| before.is_continued_by(&text));
-            let start = continues.map_or(now, |before| before.start());
-            visit.typed = Some(TypedDigits::on(Focus::GridCell, text, start));
-            self.session.document.continue_gesture(start);
+            EditorAct::Edit { edit, grouping } => {
+                self.change_cell(grouping, |window| window.edit_own(edited, edit));
+            }
         }
-        self.edit_own(edited, edit);
     }
 
     /// The choice made in the list under a chord's part's cell on the setting's own editor on top, written as one undo

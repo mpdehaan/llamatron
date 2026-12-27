@@ -43,7 +43,7 @@ use crate::testing::constants::{
     ADD_KEY, COPY_ITEM_KEY, COPY_KEY, GROOVES_MODE_KEY, JUMP_KEY, KIT_TRACK, MATRIX_TRACK,
     MOVE_KEY, TEST_SCENE, TEST_TRACK,
 };
-use crate::testing::live_pages::every_page_window;
+use crate::testing::live_pages::window_on_each_kind_of_page;
 use crate::testing::{test_window, UiDescriptionReader};
 use crate::window::arrange_clipboard::UiEdit;
 use crate::window::glass::UiGlassColor;
@@ -54,20 +54,18 @@ use crate::window::UiWindow;
 const RENAME_KEY: Key = Key::Character('n');
 const SETTINGS_KEY: Key = Key::Control('f');
 
-/// The window on every page of the tests' set, then again with something playing and with the keys list open over it.
-fn every_window() -> impl Iterator<Item = (String, UiWindow)> {
-    let pages = every_page_window().into_iter().zip(every_page_window()).zip(every_page_window());
-    pages.flat_map(|(((name, window), (_, mut playing)), (_, mut listing))| {
-        perform(&mut playing, Command::Play, None);
-        if let Some(keys_list) = listing.dispatcher().command_for(Key::F1) {
-            perform(&mut listing, keys_list, None);
+/// The window on one page of each kind, then with something playing on it, then with the keys list open over it, as
+/// `check` meets each, by its name.
+fn on_each_kind_of_page(mut check: impl FnMut(&str, &mut UiWindow)) {
+    for (name, mut window) in window_on_each_kind_of_page() {
+        check(&name, &mut window);
+        perform(&mut window, Command::Play, None);
+        check(&format!("{name}, playing"), &mut window);
+        if let Some(keys_list) = window.dispatcher().command_for(Key::F1) {
+            perform(&mut window, keys_list, None);
         }
-        [
-            (format!("{name}, playing"), playing),
-            (format!("{name}, keys list open"), listing),
-            (name, window),
-        ]
-    })
+        check(&format!("{name}, keys list open"), &mut window);
+    }
 }
 
 /// Every bar of buttons.
@@ -137,14 +135,14 @@ fn no_two_actions_share_a_name_and_every_one_has_a_title() {
 
 #[test]
 fn no_two_actions_that_a_key_reaches_at_once_share_the_key() {
-    for (name, window) in every_window() {
+    on_each_kind_of_page(|name, window| {
         let mut taken = HashSet::new();
         let dispatcher = window.dispatcher();
         let taking = dispatcher.taking_keys();
         for key in taking.into_iter().flat_map(|command| dispatcher.keys(command)) {
             assert!(taken.insert(*key), "{name}: two actions take {key:?}");
         }
-    }
+    });
 }
 
 #[test]
@@ -166,15 +164,14 @@ fn a_bar_never_shows_the_actions_of_two_pages() {
     }
 }
 
-/// F1's keys list lists every key that acts where the person is, each once and in its column, on every page, with
+/// F1's keys list lists every key that acts where the person is, each once and in its column, on each kind of page, with
 /// something playing and with the keys list itself open: the window's own under GLOBAL, the page's under THIS SCREEN
-/// with ESC, Space and ENTER for what they do there, GLOBAL's keys and THIS SCREEN's each split evenly between two
-/// columns (3105).
+/// with ESC, Space and ENTER for what they do there (3105).
 #[test]
 fn the_keys_list_lists_every_key_once_in_its_column() {
     let mut is_esc_listed = false;
-    for (name, window) in every_window() {
-        let list = keys_list(&window);
+    on_each_kind_of_page(|name, window| {
+        let list = keys_list(window);
         let enter = Key::Enter.shown().unwrap_or_default();
         let enters =
             list.rows.iter().flat_map(|row| &row.cells).filter(|cell| **cell == enter).count();
@@ -217,45 +214,34 @@ fn the_keys_list_lists_every_key_once_in_its_column() {
         if window.key_scope() == KeyScope::Page {
             assert!(is_enter_listed, "{name}: ENTER is not listed");
         }
-    }
+    });
     assert!(is_esc_listed, "ESC is listed for what it does on a screen");
 }
 
-/// F1's keys list on every page lists GLOBAL's keys and THIS SCREEN's each in the order of their titles, ignoring case,
-/// down its first column and on down its second (3099).
+/// F1's keys list lists GLOBAL's keys and THIS SCREEN's each in the order of their titles, ignoring case, down its first
+/// column and on down its second (3099), split evenly between the two, the first with the one more where they are odd
+/// (3105).
 #[test]
-fn the_keys_list_sorts_each_headings_keys_by_title_ignoring_case() {
-    for (name, window) in every_window() {
-        let columns = listed_titles(&keys_list(&window));
+fn the_keys_list_sorts_each_headings_keys_by_title_and_splits_them_evenly_between_two_columns() {
+    on_each_kind_of_page(|name, window| {
+        let columns = listed_titles(&keys_list(window));
         for heading in columns.chunks(COLUMNS_A_HEADING) {
             let titles = heading.concat();
             let mut sorted = titles.clone();
             sorted.sort_by_key(|title| title.to_lowercase());
             assert_eq!(titles, sorted, "{name}: a heading's keys are out of order");
-        }
-    }
-}
-
-/// F1's keys list on every page splits GLOBAL's keys and THIS SCREEN's each evenly between two columns, the first
-/// holding the one more where they are odd (3105).
-#[test]
-fn the_keys_list_splits_each_headings_keys_evenly_between_two_columns() {
-    for (name, window) in every_window() {
-        let columns = listed_titles(&keys_list(&window));
-        for heading in columns.chunks(COLUMNS_A_HEADING) {
             let [first, second] = heading else { panic!("{name}: a heading has two columns") };
             let difference = first.len().checked_sub(second.len());
             assert!(matches!(difference, Some(0 | 1)), "{name}: a heading's columns are uneven");
         }
-    }
+    });
 }
 
 /// F1's keys list draws a line at the left of each of its four columns of keys, on each key's keys, and none between a
 /// key's keys and its title (3105).
 #[test]
 fn the_keys_list_draws_a_line_at_the_left_of_each_column() {
-    let (_, window) = every_window().next().expect("a window to open the keys list over");
-    let list = keys_list(&window);
+    let list = keys_list(&test_window());
     let ruled: Vec<bool> = list.headings.iter().map(|heading| heading.is_ruled).collect();
     let expected: Vec<bool> =
         (0..KEY_COLUMNS * CELLS_A_KEY).map(|cell| cell % CELLS_A_KEY == 0).collect();
@@ -800,7 +786,7 @@ fn cut_copy_paste_and_delete_are_the_systems_taken_only_where_they_act_on_an_ite
     let system =
         [SystemMenuItem::Cut, SystemMenuItem::Copy, SystemMenuItem::Paste, SystemMenuItem::Delete];
     assert_eq!(edit.system_items(), system);
-    for (name, mut window) in every_window() {
+    on_each_kind_of_page(|name, window| {
         let taken = window.description().system_items_taken;
         let is_listed = |id: &Command| match id {
             Command::Copy => window.can_copy() || window.can_edit_on_page(UiEdit::Copy),
@@ -810,7 +796,7 @@ fn cut_copy_paste_and_delete_are_the_systems_taken_only_where_they_act_on_an_ite
             _ => false,
         };
         assert!(taken.iter().all(is_listed), "{name}: {taken:?}");
-    }
+    });
 }
 
 /// ENTER is listed once, titled by what it does where the cursor is (1508 A): Open on a track's header, Add clip on an

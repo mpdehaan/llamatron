@@ -44,7 +44,9 @@ Down from Conditions redraw to go to them, or click one.
 | `I` | Inserts an empty slot, up to 64 slots |
 | `D` | Removes a slot, down to 1 |
 
-A number stays between Value Min and Value Max. Each edit is one undo step.
+A number stays between Value Min and Value Max. Each edit is one undo step, and
+one `Ctrl+Z` takes back every step of `[` and `]` you took on a slot since the
+cursor came to it.
 
 ## How a Draw Moves
 

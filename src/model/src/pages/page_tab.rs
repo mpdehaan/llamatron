@@ -384,7 +384,7 @@ impl PageTab {
 
     /// The tabs of the rows of an object of a type, each placed as the type's layout places it.
     pub fn all_placed<O: HasLayout<C>, C>(rows: &SharedRows) -> Vec<PageTab> {
-        let placed = O::layout().tab_placements();
+        let placed = O::settings_layout().tab_placements();
         placed.into_iter().map(|tab| PageTab::from_placed(tab, rows)).collect()
     }
 

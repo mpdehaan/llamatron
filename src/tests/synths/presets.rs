@@ -13,9 +13,6 @@ use llamatron_core::editing::edited::SavedObject as _;
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_math::constants::units::PAIR;
-use llamatron_model::objects::instrument::owner::InstrumentOwner;
-use llamatron_model::objects::setlist::Setlist;
-use llamatron_playback::constants::spec::SONG;
 use llamatron_synthesis::constants::spec::{self, EFFECTS, KIT_VOICES, LFOS, MATRIX, OSCILLATORS};
 use llamatron_synthesis::dsp::testing::decibels;
 use llamatron_synthesis::dsp::testing::loudness::integrated_loudness;
@@ -29,11 +26,9 @@ use llamatron_synthesis::synth::presets::SoundPreset;
 use llamatron_synthesis::synth::sound::block::EffectBlock;
 use llamatron_synthesis::synth::sound::modulator_slot::ModulatorSlot;
 use llamatron_synthesis::synth::sound::{editor, SoundContext, SynthSound, VOICE_PARTS};
+use llamatron_tests::exported_sound::exported_preset;
 use llamatron_tests::sounds::shown_rows;
-use llamatron_tests::test_names::SYNTH;
-use llamatron_tests::track_id;
 
-use crate::playing::loudness::{engine_set_text, exported_synth};
 use crate::synths::testing::{held_for, instrument, RATE};
 
 /// The most a preset's level may stand from the first's, in decibels: twice or half its amplitude.
@@ -305,19 +300,6 @@ fn list_problems(entry: &OscillatorEntry) -> Vec<String> {
         problems.push(format!("{}: {} presets", entry.name, entry.presets.len()));
     }
     problems
-}
-
-/// A preset of a type loaded on the synth's track of the loudness match, exported: its rate, and the scenes the synth
-/// plays, left and right in turn.
-pub(crate) fn exported_preset(entry: &OscillatorEntry, preset: &SoundPreset) -> (f64, Vec<f64>) {
-    let mut set = Setlist::read_text(&engine_set_text(entry)).expect("the set is valid");
-    let track = track_id(set.song(SONG).expect("the set's song"), SYNTH);
-    let loaded = set.change_instrument(&InstrumentOwner { song: SONG, track }.key(), |held| {
-        held.load_preset(preset);
-        Ok(())
-    });
-    loaded.expect("the preset loads");
-    exported_synth(&set)
 }
 
 /// How far a preset's level stands from the first's: by its loudness or, as a sound that dies away before its notes end

@@ -47,6 +47,7 @@ use crate::objects::song::draw_settings::{
 };
 use crate::pages::pattern_rows::edits::choice_prompt;
 use crate::pages::pattern_rows::PatternRows;
+use crate::pages::undo_grouping::UndoGrouping;
 
 /// How many steps a row of switches has where its setting holds none, every one off.
 const NEW_SWITCH_STEPS: usize = 4;
@@ -690,6 +691,22 @@ impl HeldSteps {
         }
     }
 
+    /// The undo step that a step of `[` or `]` on a line of the row belongs to: on a line of amounts, a row's numbers or
+    /// a progression's degrees, the one of the steps made on the cell; else one of its own.
+    pub fn step_grouping(&self, line: usize) -> UndoGrouping {
+        match self {
+            HeldSteps::Numbers(_) | HeldSteps::Slots(_) | HeldSteps::Amounts(_) => {
+                UndoGrouping::Steps
+            }
+            HeldSteps::Progression(_) if ChordPart::on_line(line) == Some(ChordPart::Degree) => {
+                UndoGrouping::Steps
+            }
+            HeldSteps::Progression(_) | HeldSteps::Switches(_) | HeldSteps::Bar(_) => {
+                UndoGrouping::Single
+            }
+        }
+    }
+
     /// How long the row's cells last; none for a row of steps.
     pub fn cell(&self) -> Option<&CellLength> {
         match self {
@@ -793,6 +810,36 @@ mod tests {
 
     fn switch_row(switches: &[bool]) -> HeldSteps {
         HeldSteps::Switches(switches.to_vec())
+    }
+
+    /// The steps of `[` and `]` through an amount are one undo step until the cursor leaves it; each through a choice is
+    /// one of its own.
+    #[test]
+    fn the_steps_through_an_amount_are_one_undo_step_and_through_a_choice_one_each() {
+        let cell = CellLength::default;
+        let only_line = 0;
+        let rows = [
+            (HeldSteps::Numbers(Vec::new()), UndoGrouping::Steps),
+            (
+                HeldSteps::Slots(HeldSlots { values: Vec::new(), limits: (0, 0) }),
+                UndoGrouping::Steps,
+            ),
+            (
+                HeldSteps::Amounts(HeldAmounts { amounts: Vec::new(), cell: cell() }),
+                UndoGrouping::Steps,
+            ),
+            (HeldSteps::Bar(HeldBar { strokes: Vec::new(), cell: cell() }), UndoGrouping::Single),
+        ];
+        for (row, grouping) in rows {
+            assert_eq!(row.step_grouping(only_line), grouping, "{row:?}");
+        }
+        let progression =
+            HeldSteps::Progression(HeldProgression { chords: Vec::new(), scale: None });
+        for (line, part) in ChordPart::ALL.into_iter().enumerate() {
+            let is_amount = part == ChordPart::Degree;
+            let grouping = if is_amount { UndoGrouping::Steps } else { UndoGrouping::Single };
+            assert_eq!(progression.step_grouping(line), grouping, "{part:?}");
+        }
     }
 
     #[test]

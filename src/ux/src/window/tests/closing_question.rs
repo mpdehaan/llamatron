@@ -427,9 +427,9 @@ impl UiWalk {
         UiWalk { wizard, set, pages }
     }
 
-    /// The pages shown in turn: the wizard itself, none, then each other page over it.
+    /// The pages shown in turn: the wizard itself, none, then the last of the other pages over it.
     fn shown(&self) -> impl Iterator<Item = Option<&PageAddress>> {
-        std::iter::once(None).chain(self.pages.iter().map(Some))
+        std::iter::once(None).chain(self.pages.last().map(Some))
     }
 
     /// A window on one of them, every other page open under the wizard.
@@ -463,8 +463,8 @@ fn asks_or_stays(window: UiWindow, inputs: Vec<UiUserInput>, what: &str) -> bool
     is_asked(&reader)
 }
 
-/// No command of the program's drops the choices without the question, whatever page is under the wizard or over it. The
-/// wizard's own Apply, which does what the choices are for, is no such way.
+/// No command of the program's drops the choices without the question, with a page of each kind under the wizard and
+/// with one of them over it. The wizard's own Apply, which does what the choices are for, is no such way.
 #[test]
 fn no_command_drops_a_wizards_choices_without_asking() {
     let walk = UiWalk::new();

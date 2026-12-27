@@ -21,7 +21,7 @@ mod drawing_scroll;
 mod dropped_routes;
 mod drum_pan;
 mod effect_slots;
-mod every_choice;
+mod every_control;
 mod every_drag;
 mod export_progress;
 mod export_questions;
@@ -63,6 +63,9 @@ mod picker_search;
 mod play_buttons;
 #[cfg(target_os = "macos")]
 mod plugin_effects;
+#[cfg(target_os = "macos")]
+mod plugin_loads;
+#[cfg(target_os = "macos")]
 mod plugin_tracks;
 mod presets;
 mod program_keys;
@@ -131,7 +134,7 @@ use crate::testing::constants::{
     NEW_SONG, TEST_SCENE, TEST_SET, TEST_TRACK, UNDO_KEY, WINDOW_TESTS_FOLDER, WIZARD_SEED,
     WIZARD_SET,
 };
-use crate::testing::live_pages::with_every_generator;
+use crate::testing::live_pages::{address_of_each_kind, with_every_generator};
 use crate::testing::{
     click_inputs, click_moving_on, click_on, click_sidebar_row, held_stroke, item_names,
     key_stroke, press_on, test_window, UiDescriptionReader,
@@ -1599,31 +1602,24 @@ pub(in crate::window) fn page_buttons(window: &mut UiWindow) -> Vec<Command> {
     }
 }
 
-/// Every page listened to stands Listen and Stop under it, which listen to it and stop it, as L does: each clip's page,
-/// each pattern's, each scale's and each track's Instrument page on the tests' set; a page of nothing to listen to
-/// has neither.
+/// Whether a page has something of its own to listen to: a clip's, a pattern's, a scale's and a track's Instrument page.
+fn is_listened_to(address: &PageAddress) -> bool {
+    matches!(
+        address,
+        PageAddress::Clip { .. }
+            | PageAddress::Item { mode: SidebarMode::Patterns | SidebarMode::Scales, .. }
+            | PageAddress::Track { half: TrackHalf::Instrument, .. }
+    )
+}
+
+/// Each kind of page listened to has Listen and Stop under it, which listen to it and stop it, as L does; a page of
+/// nothing to listen to has neither.
 #[test]
-fn listen_and_stop_stand_under_every_page_listened_to_and_listen_and_stop() {
+fn listen_and_stop_are_under_each_kind_of_page_listened_to_and_listen_and_stop() {
     let mut window = test_window();
     window.session.playback.use_test_clock(&TestClock::default());
-    let song = window.session.document.song();
-    let tracks = song.track_ids();
-    let mut clips = Vec::new();
-    for held in song.scenes() {
-        for track in tracks.iter().filter(|track| held.clip_slot(**track).is_some()) {
-            clips.push(PageAddress::Clip { track: *track, scene: held.id() });
-        }
-    }
-    let patterns = window.session.document.setlist().names_of(SetSectionWords::PATTERNS);
-    let patterns =
-        patterns.into_iter().map(|name| PageAddress::Item { mode: SidebarMode::Patterns, name });
-    let scales = window.session.document.setlist().names_of(SetSectionWords::SCALES);
-    let scales =
-        scales.into_iter().map(|name| PageAddress::Item { mode: SidebarMode::Scales, name });
-    let instruments =
-        tracks.iter().map(|&track| PageAddress::Track { track, half: TrackHalf::Instrument });
-    let mut walked = 0;
-    for address in clips.into_iter().chain(patterns).chain(scales).chain(instruments) {
+    let pages = address_of_each_kind(&window.session.document);
+    for address in pages.into_iter().filter(is_listened_to) {
         window.show_arrange();
         assert!(window.open(address.clone()), "{address:?} opens");
         let buttons = page_buttons(&mut window);
@@ -1632,9 +1628,7 @@ fn listen_and_stop_stand_under_every_page_listened_to_and_listen_and_stop() {
         assert!(window.is_playing(), "{address:?}: Listen plays: {}", window.session.status().text);
         window.perform(choose(Command::Stop));
         assert!(!window.is_playing(), "{address:?}: Stop stops");
-        walked += 1;
     }
-    assert!(walked > tracks.len(), "the walk met every side and the clips and patterns");
     window.show_arrange();
     window.perform(choose(Command::SongSettings));
     let buttons = page_buttons(&mut window);

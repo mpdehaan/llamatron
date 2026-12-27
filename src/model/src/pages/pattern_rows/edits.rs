@@ -25,6 +25,7 @@ use crate::objects::pattern::rows::{plain_data, row_label, Plain, RowKind, MAX_G
 use crate::objects::pattern::step_rows::StepRows;
 use crate::objects::setlist::shown::shown_octave;
 use crate::pages::chord_lists::ChordList;
+use crate::pages::undo_grouping::UndoGrouping;
 use crate::schema::validation::number;
 use crate::values::note::MAX_OCTAVE;
 
@@ -62,13 +63,12 @@ impl RowInput<'_> {
     }
 }
 
-/// What an act does to the cursor's step: what is written to its rows, the digits typed so far and whether they
-/// continue the last undo step, a refusal, or a question asked first.
+/// What an act does to the cursor's step: what is written to its rows, the undo step it belongs to, a refusal, or a
+/// question asked first.
 #[derive(Default)]
 pub struct RowEdit {
     pub rows: StepRows,
-    pub typed: Option<String>,
-    pub continues: bool,
+    pub grouping: UndoGrouping,
     pub refusal: Option<Refused>,
     pub question: Option<RowQuestion>,
 }
@@ -513,14 +513,14 @@ impl PatternRows<'_> {
         }
     }
 
-    /// A step's Degree a step down or up from the one shown, stopping at the first and the last, refused there in a
-    /// scale's words; the first put on a step with no note.
+    /// A step's Degree a step down or up its gauge from the one shown, stopping at the first and the last, refused there
+    /// in a scale's words; the first put on a step with no note.
     fn nudge_degree(&self, step: usize, offset: i64) -> RowEdit {
         let last = self.degree_limit() as i64;
         let moved = self.shown_degree(step).map_or(MIN_DEGREE, |degree| degree + offset);
-        let mut edit = self.put_degree(step, moved.clamp(MIN_DEGREE, last));
-        edit.refusal = self.scale().and_then(|scale| past_scale_refusal(moved, last, scale));
-        edit
+        let refusal = self.scale().and_then(|scale| past_scale_refusal(moved, last, scale));
+        let edit = self.put_degree(step, moved.clamp(MIN_DEGREE, last));
+        RowEdit { grouping: UndoGrouping::Steps, refusal, ..edit }
     }
 
     fn next_gate(&self, gate: Option<&Data>, offset: i64) -> Rational {
@@ -660,28 +660,23 @@ fn chord_options(row: &str, list: ChordList) -> Vec<Option<Data>> {
 
 fn write_typed(digits: TypedNumber, write: impl FnOnce(i64) -> RowEdit) -> RowEdit {
     let Some(number) = digits.number else {
-        return RowEdit { typed: Some(String::new()), ..RowEdit::default() };
+        return RowEdit { grouping: UndoGrouping::Digits(String::new()), ..RowEdit::default() };
     };
-    let mut edit = write(number);
-    edit.typed = Some(digits.text);
-    edit.continues = digits.continues;
-    edit
+    RowEdit { grouping: UndoGrouping::Digits(digits.text), ..write(number) }
 }
 
 struct TypedNumber {
     number: Option<i64>,
     text: String,
-    continues: bool,
 }
 
 fn typed_number(typed: &str, digit: &str, lowest: i64, highest: i64) -> TypedNumber {
     for text in [format!("{typed}{digit}"), digit.to_string()] {
         if let Ok(number) = Rational::parse_whole::<i64>(&text) {
             if (lowest..=highest).contains(&number) {
-                let continues = !typed.is_empty() && text != digit;
-                return TypedNumber { number: Some(number), text, continues };
+                return TypedNumber { number: Some(number), text };
             }
         }
     }
-    TypedNumber { number: None, text: String::new(), continues: false }
+    TypedNumber { number: None, text: String::new() }
 }

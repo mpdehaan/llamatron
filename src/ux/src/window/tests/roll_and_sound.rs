@@ -116,12 +116,13 @@ pub(in crate::window) fn drawn(window: &UiWindow) -> UiCoveringNotes {
     let roll = Roll::of(window.session.document.scope(), &shown.name);
     let scale = roll.scale().expect("the pattern plays in one scale");
     let root = scale_run(roll.setlist, scale)[0].rem_euclid(OCTAVE_HALF_STEPS);
+    let spots = window.roll_spots(&shown);
     let mut notes = UiCoveringNotes::new();
     for area in [Role::Note, Role::ChordNote].map(|role| box_areas(&grid.drawing, role)).concat() {
         let spot_at = |x: u32| {
             let (column, dot) = (x / DOTS_ACROSS, x % DOTS_ACROSS);
             let cell = UiGridCell { line: area.top / DOTS_DOWN, column, dot };
-            window.roll_spot(&shown, cell).expect("a cell under the note's box")
+            spots(cell).expect("a cell under the note's box")
         };
         let (first, last) = (spot_at(area.left + CELL_DOTS / 2), spot_at(area.left + area.width));
         let steps = last.step + 1 - first.step;

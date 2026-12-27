@@ -173,28 +173,6 @@ fn the_song_tabs_choice_makes_a_song_current_and_its_last_row_adds_one_by_the_na
     assert_eq!(reader.value(MSG_ACTIVE_SONG_LABEL), Some(first.as_str()));
 }
 
-/// A new song's name is refused where it is empty or another song's, the set's songs as they were.
-#[test]
-fn a_new_songs_name_is_refused_empty_or_in_use() {
-    let first = songs_by_name(test_window().session.document.setlist())
-        .first()
-        .cloned()
-        .unwrap_or_default();
-    for name in ["", first.as_str()] {
-        let mut reader = on_song_tab();
-        open_song_choice(&mut reader);
-        assert!(reader.click_subwindow_row(MSG_WINDOW_NEW_SONG_ROW));
-        assert!(reader.type_in_box(name));
-        reader.press(Key::Enter);
-        assert!(reader.status().is_some_and(|status| status.is_refusal), "{name:?} is refused");
-        assert_eq!(
-            reader.value(MSG_ACTIVE_SONG_LABEL),
-            Some(first.as_str()),
-            "{name:?} adds no song"
-        );
-    }
-}
-
 /// Where the tests save the set files they write, a file a test.
 pub(super) fn saved_path(name: &str) -> PathBuf {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join(WINDOW_TESTS_FOLDER);

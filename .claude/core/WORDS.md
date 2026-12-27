@@ -49,7 +49,6 @@ Claude MUST write the word this table gives:
 **Words for the work.**
 - **The main checkout:** the repository's own folder.
 - **A worktree:** a second copy of the repository, at `scratch/worktrees/{name}`.
-- **A lane:** one worktree with its branch, where code work is done apart from `main`. The lanes are `lane`, `lane2` and `lane3`.
+- **A lane:** one worktree with its branch, where code work is done apart from `main`. At most one lane is open at a time.
 - **A run:** one agent's work in one lane, from its start to its hand-back. A lane has at most one run at a time.
 - **The coordinator:** the main conversation, which starts runs and talks with the user.
-- **Using lanes:** the time from the user asking for lanes until the user says to stop. Code work goes to lanes the whole time, also while no run is going.

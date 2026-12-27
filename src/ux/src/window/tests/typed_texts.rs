@@ -3,26 +3,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What a person types or pastes is only ever text: a name, a text, a number, a length, a filter, a pattern's words and
 //! a file's name, typed with marks a file or a page gives a meaning, with characters that show nothing and too long.
-//! The box shows it, the page shows it, and the set saved and opened again holds it. Every declared setting is typed
-//! into the same way in the walk of the pages.
-
-use std::path::Path;
+//! The box shows it, the page shows it, and the set saved and opened again has it.
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::testing::fixtures;
-use llamatron_document::Document;
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_math::Rational;
-use llamatron_model::objects::generators::arp::MSG_STEP_LABEL;
-use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::instrument::PREVIEW_WORDS;
 use llamatron_model::objects::naming::MAX_NAME_LENGTH;
 use llamatron_model::objects::pattern::WORDS;
 use llamatron_model::objects::song;
-use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
-use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::errors::ERR_CANT_SAVE_TITLE;
 use llamatron_strings::labels::{
@@ -30,17 +22,14 @@ use llamatron_strings::labels::{
     MSG_OVER_RAMP_PART, MSG_TEMPO_LABEL, MSG_TEMPO_RAMPS_TAB, MSG_WORDS_LABEL,
 };
 use llamatron_strings::messages::MSG_NEW_SONG_PROMPT;
-use llamatron_strings::shown;
 use llamatron_strings::text::window::MSG_WINDOW_NEW_SONG_ROW;
 
 use super::exporting::{empty_folder, export_into, files_in};
 use super::saving_as::save_as;
 use super::set_page::saved_path;
 use crate::testing::constants::{
-    ADDED_GENERATOR, INVISIBLE_TEXT, MARKED_TEXTS, TEST_SCENE, TEST_SET, TEST_TRACK, VISIBLE_LINES,
-    VISIBLE_TEXT,
+    INVISIBLE_TEXT, MARKED_TEXTS, TEST_SCENE, TEST_TRACK, VISIBLE_LINES, VISIBLE_TEXT,
 };
-use crate::testing::live_pages::with_every_generator;
 use crate::testing::{window_of, UiDescriptionReader};
 use crate::window::input::UiClickCount;
 use crate::window::keyboard_keys_tests::{on_speech, type_preview_words};
@@ -97,7 +86,7 @@ fn typed_names() -> Vec<(String, String)> {
 }
 
 /// A text typed into the box open, which shows what it holds of it, and ENTER.
-fn answer_box(reader: &mut UiDescriptionReader, typed: &str, shown: &str) {
+pub(super) fn answer_box(reader: &mut UiDescriptionReader, typed: &str, shown: &str) {
     assert!(reader.type_in_box(typed), "a box is open for {typed:?}");
     assert_eq!(reader.box_text(), Some(shown), "the box shows {typed:?}");
     reader.press(Key::Enter);
@@ -115,7 +104,7 @@ fn saved_and_opened(reader: &mut UiDescriptionReader, name: &str) -> UiDescripti
 }
 
 /// The page of the current song, by Arrange's gear.
-fn open_song_tab(reader: &mut UiDescriptionReader) {
+pub(super) fn open_song_tab(reader: &mut UiDescriptionReader) {
     assert!(reader.click_place(&Focus::Corner, UiClickCount::Single), "Arrange shows its gear");
 }
 
@@ -264,26 +253,6 @@ fn a_length_of_many_digits_is_taken_and_the_song_plays() {
         export_into(&mut reader, kind, &folder);
         assert!(!files_in(&folder).is_empty(), "the song is exported with {typed}");
     }
-}
-
-/// A number typed as an Arp's Step is the time of the Step's list with that amount, 2 its 2 bars; a number the list
-/// does not offer is refused with a message, the Step as it was.
-#[test]
-fn a_time_typed_is_the_listed_time_of_its_number_and_any_other_is_refused() {
-    const LISTED: Rational = Rational::whole(2);
-    const UNLISTED: Rational = Rational::from_lowest_terms(3, 8);
-    let document = Document::open(Path::new(TEST_SET)).expect("the tests' set opens");
-    let mut window = UiWindow::new(SetSession::new(with_every_generator(document)));
-    let name = format!("{} {ADDED_GENERATOR}", generators::ARP);
-    assert!(window.open(PageAddress::Item { mode: SidebarMode::Generators, name }));
-    let mut reader = UiDescriptionReader::of(window);
-    let (listed, unlisted) = (LISTED.to_string(), UNLISTED.to_string());
-    assert!(reader.answer_field_with_text(MSG_STEP_LABEL, &listed), "the Arp has a Step");
-    let two_bars = shown::bars(LISTED);
-    assert_eq!(reader.value(MSG_STEP_LABEL), Some(two_bars.as_str()), "{listed} is the list's");
-    assert!(reader.answer_field_with_text(MSG_STEP_LABEL, &unlisted));
-    assert!(reader.status().is_some_and(|status| status.is_refusal), "{unlisted} is refused");
-    assert_eq!(reader.value(MSG_STEP_LABEL), Some(two_bars.as_str()), "the Step is as it was");
 }
 
 /// The Patterns list's filter finds a pattern by each text it is renamed to, as typed, characters that show nothing

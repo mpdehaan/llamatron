@@ -10,8 +10,6 @@ pub mod live_pages;
 #[cfg(test)]
 pub(crate) mod record;
 pub mod roll;
-#[cfg(test)]
-mod tests;
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -27,7 +25,6 @@ use llamatron_drawing::drawn::{DotArea, Drawing, Primitive, Role, DOTS_DOWN};
 use llamatron_drawing::part_drawing::PartDrawing;
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
-use llamatron_model::commands::dialog::Answer;
 use llamatron_model::pages::lists::{ListGroupKind, ListRowId};
 use llamatron_model::pages::page::Caption;
 use llamatron_model::pages::track_half::TrackHalf;
@@ -101,6 +98,9 @@ pub fn window_of(set: &Path) -> UiWindow {
 pub fn window_on(document: Document) -> UiWindow {
     UiWindow::new(SetSession::new(with_fixed_random(document)))
 }
+
+/// What opens a page for a test's case, giving a reader of it with the cursor where the case begins.
+pub type UiReaderOpening = fn() -> UiDescriptionReader;
 
 /// A window, and what it shows: the last description of each region.
 pub struct UiDescriptionReader {
@@ -208,6 +208,15 @@ impl UiDescriptionReader {
     /// The window read, for what the set then holds.
     pub fn window(&self) -> &UiWindow {
         &self.window
+    }
+
+    /// Do something to the window that no key or click does, such as putting the cursor back where it was, and read what
+    /// it then shows.
+    #[cfg(test)]
+    pub(crate) fn change_window<T>(&mut self, change: impl FnOnce(&mut UiWindow) -> T) -> T {
+        let changed = change(&mut self.window);
+        self.read();
+        changed
     }
 
     /// The window itself, as the reader leaves it.
@@ -653,17 +662,6 @@ impl UiDescriptionReader {
         true
     }
 
-    /// A text given as a field's answer under the label shown, as the page sends a text typed for a field; false where
-    /// no field has that label.
-    pub fn answer_field_with_text(&mut self, label: &str, text: &str) -> bool {
-        let Some(id) = self.field(label).and_then(|field| field.id().cloned()) else {
-            return false;
-        };
-        self.window.answer_field(&id, Answer::Text(text.to_string()));
-        self.read();
-        true
-    }
-
     /// Whether the box of the dialog open is an area of several lines.
     pub fn is_box_area(&self) -> bool {
         matches!(
@@ -813,12 +811,6 @@ impl UiDescriptionReader {
         let grid = self.details().and_then(|details| details.grid.as_ref());
         let primitives = grid.into_iter().flat_map(|grid| &grid.drawing.primitives);
         primitives.filter(|primitive| primitive.role() == role).collect()
-    }
-
-    /// The runs of the details page's drawing's text playing a role.
-    pub fn drawn_runs(&self, role: Role) -> usize {
-        let grid = self.details().and_then(|details| details.grid.as_ref());
-        grid.map_or(0, |grid| grid.drawing.runs_of(role).count())
     }
 
     /// Every field of the details page shown, those of the chosen tab first: the order in which one is looked for by its
@@ -1355,6 +1347,17 @@ pub fn field_named(
         cells.find(|field| field.label == label)
     };
     in_columns.or_else(in_table)?.id().cloned()
+}
+
+/// The names of a field's choices, in its dropdown's order; none for a field that is no choice.
+#[cfg(test)]
+pub(crate) fn choices_of(field: &UiFieldDescription) -> Vec<String> {
+    match &field.control {
+        UiFieldControl::Choice { choices: Some(shown) } => {
+            shown.choices.iter().map(|choice| choice.name.clone()).collect()
+        }
+        _ => Vec::new(),
+    }
 }
 
 /// A press of the main button on a target, once or twice.

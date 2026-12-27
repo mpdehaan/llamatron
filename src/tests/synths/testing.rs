@@ -350,13 +350,17 @@ pub(crate) fn hertz_of(samples: &[f64]) -> f64 {
 
 /// The energy of samples at one frequency, read by one bin of a Fourier transform.
 pub(crate) fn energy_of_bin(samples: &[f64], hertz: f64) -> f64 {
-    let turn = std::f64::consts::TAU * hertz / RATE;
-    let (real, imaginary) =
-        samples.iter().enumerate().fold((0.0, 0.0), |(real, imaginary), (place, sample)| {
-            let angle = turn * place as f64;
-            (real + sample * angle.cos(), imaginary + sample * angle.sin())
-        });
-    squared(real) + squared(imaginary)
+    goertzel_energy(samples.iter().copied(), hertz)
+}
+
+/// The energy of samples at one frequency, by Goertzel's recursion, one multiplication and two sums a sample.
+fn goertzel_energy(samples: impl Iterator<Item = f64>, hertz: f64) -> f64 {
+    let coefficient = 2.0 * (std::f64::consts::TAU * hertz / RATE).cos();
+    let (mut last, mut before) = (0.0, 0.0);
+    for sample in samples {
+        (last, before) = (sample + coefficient * last - before, last);
+    }
+    squared(last) + squared(before) - coefficient * last * before
 }
 
 /// A value squared.
@@ -496,18 +500,14 @@ impl EditTurns {
 /// The Hann window's half height.
 const HANN_HALF: f64 = 0.5;
 
-/// The power of one frequency in a window of samples, Hann-weighted, by Goertzel's recursion.
+/// The power of one frequency in a window of samples, Hann-weighted.
 pub(crate) fn power_at(samples: &[f32], hertz: f64) -> f64 {
     let length = samples.len() as f64;
-    let coefficient = 2.0 * (std::f64::consts::TAU * hertz / RATE).cos();
-    let (mut last, mut before) = (0.0, 0.0);
-    for (at, value) in samples.iter().enumerate() {
+    let weighted = |(at, value): (usize, &f32)| {
         let hann = HANN_HALF - HANN_HALF * (std::f64::consts::TAU * at as f64 / length).cos();
-        let next = f64::from(*value) * hann + coefficient * last - before;
-        before = last;
-        last = next;
-    }
-    (last * last + before * before - coefficient * last * before) / (length * length)
+        f64::from(*value) * hann
+    };
+    goertzel_energy(samples.iter().enumerate().map(weighted), hertz) / squared(length)
 }
 
 /// How far apart two playings are: the energy of their difference as a share of the louder's, none between two silences.

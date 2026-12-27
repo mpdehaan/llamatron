@@ -25,11 +25,11 @@ use llamatron_synthesis::synth::oscillators::guitar::constants::{
     BEND_AMOUNT, BEND_TIME, NAME, PALM_MUTE_DEPTH,
 };
 use llamatron_synthesis::synth::oscillators::guitar::{BEND, PALM_MUTE};
+use llamatron_tests::exported_sound::exported_set;
 use llamatron_tests::scenarios::{midi_device, pattern_of, rendered, song_of_pattern};
 use llamatron_tests::sounds::{built_in, settings};
 use llamatron_tests::{exported_track_id, test_names};
 
-use crate::playing::fluidsynth_wav::exported_set;
 use crate::synths::guitar_lines::decibels;
 use crate::synths::testing::{energy_of_bin, slot_named, RATE};
 

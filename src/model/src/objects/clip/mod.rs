@@ -10,7 +10,7 @@ pub mod settings;
 mod tests;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout};
+use llamatron_core::editing::described::{HasLayout, HasSettings};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::{NearestValueError, ValueError};
 use llamatron_strings::text::fill;
@@ -23,7 +23,7 @@ pub use self::settings::{
     VELOCITY, VELOCITY_IN, VELOCITY_OUT,
 };
 use crate::file::constants::file_format::{ClipSlotWords, SetSectionWords};
-use crate::kinds::checked::{is_listed, leave_out_listed, leave_out_unnamed};
+use crate::kinds::checked::{is_listed, is_taken_in, leave_out_listed, leave_out_unnamed};
 use crate::objects::built_ins::{built_in_of, with_built_in};
 use crate::objects::choices::morph_style::MorphStyle;
 use crate::objects::generators::registry::GENERATOR_REGISTRY;
@@ -32,7 +32,7 @@ use crate::objects::ids::TrackId;
 use crate::objects::rename::{step_kind, Rename};
 use crate::objects::song::built_ins_passed_over;
 use crate::objects::track::Track;
-use crate::schema::validation::KnownNames;
+use crate::schema::validation::{refused_unless, KnownNames};
 
 /// The fewest repeats a morph needs: its first pass all the clip's own pattern and its last all the target.
 pub const MIN_MORPH_REPEAT: i64 = 2;
@@ -43,15 +43,10 @@ pub struct ClipSlot {
     settings: Settings,
 }
 
-/// The clip's layout, wherever it stands: its settings in the file's order.
-fn layout<'a>() -> ObjectLayout<ClipSlot, ClipContext<'a>> {
-    <ClipSlot as HasLayout<ClipContext<'a>>>::layout()
-}
-
 impl ClipSlot {
     /// A clip read from its data in the set its names are looked up in, on its track: every setting taken by its
     /// declaration, a name the set lacks left out, a grab of its own track left out, and a morph that cannot play left
-    /// out; refused where it plays no pattern.
+    /// out; refused where its patterns are.
     pub(crate) fn from_data(
         data: &Data,
         names: &dyn KnownNames,
@@ -64,25 +59,28 @@ impl ClipSlot {
             )));
         }
         let data = built_ins_passed_over(data, ClipSlotWords::BUILT_IN);
-        let mut settings = layout().settings_of(&data);
-        leave_out_unnamed(&mut settings, &PATTERNS, names);
+        let mut settings = ClipSlot::settings_layout().settings_of(&data);
         leave_out_unnamed(&mut settings, &GENERATORS, names);
         for named in [&MORPH_TO, &SCALE] {
             leave_out_unnamed(&mut settings, named, names);
         }
         leave_out_unnamed(&mut settings, &GRAB_TRACK, names);
         let mut clip = ClipSlot { settings };
+        clip.check_patterns(names)?;
         clip.forget_grab(track);
-        if !clip.has_patterns() {
-            return Err(NearestValueError::new(errors::ERR_NEEDS_PATTERN.to_string()));
-        }
         clip.leave_out_unplayable_morph();
         Ok(clip)
     }
 
+    /// Refused where the clip plays no pattern, or where its patterns are not all in the set and of one kind.
+    pub(crate) fn check_patterns(&self, names: &dyn KnownNames) -> Result<(), NearestValueError> {
+        let plays = is_taken_in(&self.settings, &PATTERNS, names);
+        refused_unless(plays, errors::ERR_NEEDS_PATTERN, Vec::new)
+    }
+
     /// The clip as a file holds it, its patterns always a list, of one or more.
     pub fn to_data(&self) -> Data {
-        Data::Map(layout().written(&self.settings))
+        Data::Map(ClipSlot::settings_layout().written(&self.settings))
     }
 
     /// A new clip playing one pattern once.

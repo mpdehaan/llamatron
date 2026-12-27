@@ -2,7 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Plugin (VST3)'s settings as an object: the plugin's place, its Plugin field offering the plugins that may be
-//! effects, and its block's Mix shown; the plugin's class and saved state, and its block's folder, in its data alone.
+//! effects, and its block's Mix shown; its id, the plugin's class and saved state, and its block's folder, in its data
+//! alone.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{
@@ -13,7 +14,7 @@ use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_strings::marks;
 
-use super::{MIX, PLUGIN_BLOCK};
+use super::{FIRST_ID, MIX, PLUGIN_BLOCK, PLUGIN_ID};
 use crate::constants::{spec, tabs};
 use crate::plugins::{
     self, effect_choices, shown_effect, COMPONENT_STATE, CONTROLLER_STATE, PLUGIN, PLUGIN_CLASS,
@@ -28,6 +29,27 @@ pub struct PluginEffectSettings {
 }
 
 impl PluginEffectSettings {
+    /// Give each plugin effect among a sound's blocks an id that no other block has: the one it has, unless a plugin
+    /// effect before it has the same, else the lowest free, those that a block's other effect left there not free.
+    pub(crate) fn give_ids(blocks: &mut [Data]) {
+        let (mut taken, mut lacking) = (Vec::new(), Vec::new());
+        for (place, block) in blocks.iter().enumerate() {
+            let Some(effect) = PluginEffectSettings::of_block(block) else { continue };
+            match effect.own(&PLUGIN_ID).filter(|id| !taken.contains(id)) {
+                Some(id) => taken.push(id),
+                None => lacking.push((place, effect)),
+            }
+        }
+        taken.extend(blocks.iter().filter_map(|block| PLUGIN_ID.held_in(block)));
+        for (place, mut effect) in lacking {
+            let free = (FIRST_ID..).find(|id| !taken.contains(id));
+            taken.extend(free);
+            // A sound has no more effect blocks than ids, so the lowest free is one the setting takes.
+            let _ = effect.set(&PLUGIN_ID, free);
+            blocks[place] = effect.into_block(&blocks[place]);
+        }
+    }
+
     /// The settings with each block of its saved state stored as one shared block, as a file's base64 text read once
     /// gives it (3957 A).
     pub(crate) fn into_shared_state(mut self) -> PluginEffectSettings {
@@ -57,12 +79,13 @@ impl PluginEffectSettings {
         self.set(&MIX, None)
     }
 
-    /// The block as the backend plays it: its Effect, Bypass and Mix, and the folder of the block its loaded plugin's
-    /// spans cross through, where it has loaded; neither the plugin's class nor its saved state, which only its process
-    /// reads.
+    /// The block as the backend plays it: its Effect, Bypass, Mix and id, and the folder of the block its loaded
+    /// plugin's spans cross through, where it has loaded; neither the plugin's class nor its saved state, which only
+    /// its process reads.
     pub fn played(&self, block: &Data, folder: Option<String>) -> Data {
         let mut played = PluginEffectSettings::from_data(&Data::Null);
-        // A Mix this block has is one its setting takes.
+        // The id and the Mix this block has are ones their settings take.
+        let _ = played.set(&PLUGIN_ID, self.own(&PLUGIN_ID));
         let _ = played.set(&MIX, self.own(&MIX));
         played.put(&PLUGIN_BLOCK, folder);
         played.into_block(block)
@@ -90,6 +113,7 @@ impl HasLayout for PluginEffectSettings {
                 .offering(effect_choices)
                 .shown_by(shown_effect)
                 .none_labeled(marks::MSG_NONE_SHOWN),
+            ObjectSetting::of(&PLUGIN_ID),
             ObjectSetting::of(&PLUGIN_CLASS),
             ObjectSetting::of(&COMPONENT_STATE),
             ObjectSetting::of(&CONTROLLER_STATE),

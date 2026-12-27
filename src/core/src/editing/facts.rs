@@ -61,7 +61,7 @@ pub struct ResolvedRow {
     pub unavailable: Vec<PlainValue>,
     /// Whether Bksp puts the setting back to what it plays when left out.
     pub can_clear: bool,
-    /// Whether `[` and `]` pressed one after another on the row are one undo step.
+    /// Whether the row's setting declares that `[` and `]` pressed one after another are one undo step.
     pub joins_steps: bool,
     /// The measure the format's second field shows, where the row has one.
     pub measured: Option<f64>,

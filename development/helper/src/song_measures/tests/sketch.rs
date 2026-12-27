@@ -13,13 +13,15 @@ use llamatron_model::objects::song::constants::genres::ROCK;
 use llamatron_music_theory::numeral::{KeyScale, I};
 use llamatron_music_theory::tune::{midi_of, TuneNote};
 use llamatron_song_writing::chart::SectionKind;
+use llamatron_song_writing::song_type::SongType;
 use llamatron_song_writing::subgenre::TICKS_IN_A_BAR;
 
 use super::constants::{
     CHORDS, HOOK, LATE, LEVEL, LIMITED, LOUD, OVER, PLAYER, ROLES, SOUND, STATES, STYLE,
 };
 use crate::song_measures::heard::{
-    ClipSound, DeclaredStates, HeardClip, HeardSection, HeardSong, SongNote, StyleSongs, TrackRole,
+    ClipSound, DeclaredStates, HeardClip, HeardSection, HeardSong, SongNote, SongPlan, StyleSongs,
+    TrackRole,
 };
 use crate::sound_levels::levels::{BandLevels, SceneLevels};
 use crate::sound_levels::limiter_use::LimiterUse;
@@ -42,8 +44,9 @@ const BEFORE_LENGTH: char = '+';
 const BEFORE_COUNT: char = 'x';
 const BEFORE_PITCH: char = '=';
 const BEFORE_VELOCITY: char = '@';
-/// What a sketch leaves unsaid: how loud a note is, a song's tempo and a section's level.
+/// What a sketch leaves unsaid: how loud a note is, a song's key, its tempo and a section's level.
 const PLAIN_VELOCITY: i64 = 100;
+const PLAIN_KEY: &str = "C major";
 const PLAIN_TEMPO: f64 = 120.0;
 const PLAIN_LEVEL: i64 = 5;
 
@@ -224,6 +227,11 @@ fn sketched_song(text: &str) -> (HeardSong, Option<Vec<i64>>) {
     let song = HeardSong {
         seed: 1,
         tempo: PLAIN_TEMPO,
+        plan: SongPlan {
+            key: PLAIN_KEY.to_string(),
+            raised_key: None,
+            song_type: SongType::VerseAndRefrain,
+        },
         hook,
         sections,
         low_end: None,

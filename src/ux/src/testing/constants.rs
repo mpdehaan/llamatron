@@ -158,9 +158,10 @@ pub const MARKED_TEXTS: [&str; 13] = [
 pub const INVISIBLE_TEXT: &str = "a\0b\nc\u{200b}d\u{202e}e";
 pub const VISIBLE_TEXT: &str = "abcde";
 pub const VISIBLE_LINES: &str = "ab\ncde";
-/// How a record's line of a description and of the engine's requests start, the file of a thread with no name, and
-/// the record's kind of file (`llamatron-helper record-window`).
+/// How a record's line of a description, of the names of the pictures an instrument's parts ask for and of the engine's
+/// requests start, the file of a thread with no name, and the record's kind of file (`llamatron-helper record-window`).
 pub const DESCRIPTION_ENTRY: &str = "described";
+pub const PICTURE_NAMES_ENTRY: &str = "part_picture_names";
 pub const REQUESTS_ENTRY: &str = "asked";
 pub const UNNAMED: &str = "unnamed";
 pub const RECORD_EXTENSION: &str = "jsonl";

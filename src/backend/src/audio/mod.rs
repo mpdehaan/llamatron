@@ -6,3 +6,6 @@
 pub(crate) mod clock;
 pub mod devices;
 pub mod player;
+
+#[cfg(feature = "testing")]
+pub use clock::processor_time;

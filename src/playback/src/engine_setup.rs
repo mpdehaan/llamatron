@@ -84,7 +84,7 @@ impl EngineSetup {
         seed: i64,
         effects: &[PlayingEffect],
     ) -> Result<EngineSetup, ValueError> {
-        let plugins = PluginBlocks { song: document.current_song_name(), playing: effects };
+        let plugins = PluginBlocks { song: document.song().id(), playing: effects };
         let mut sounds: Vec<RouteSound> = Vec::new();
         for RoutedInstrument { route, instrument, key } in played {
             let place = (route.port.clone(), route.channel);

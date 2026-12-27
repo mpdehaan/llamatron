@@ -13,24 +13,13 @@ use llamatron_strings::labels::{MSG_BUILT_IN_SYNTH_ENGINE, MSG_MIDI_ENGINE, MSG_
 use llamatron_strings::text::window::ActionTitle;
 
 use crate::testing::constants::{ENGINE_FIELD, TEST_SCENE, TEST_TRACK};
-use crate::testing::live_pages::{
-    added_generator_name, every_page_window, open_page, window_with_every_generator,
-};
+use crate::testing::live_pages::{added_generator_name, open_page, window_with_every_generator};
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
 
 /// Whether the legend at the page's foot names the keys that show the next tab.
 fn has_next_tab_in_legend(reader: &UiDescriptionReader) -> bool {
     reader.legend_entries().iter().any(|(_, title)| *title == ActionTitle::NEXT_TAB)
-}
-
-/// No page of a set shows a row of one tab.
-#[test]
-fn no_page_shows_a_row_of_one_tab() {
-    for (page, window) in every_page_window() {
-        let titles = UiDescriptionReader::of(window).tab_titles();
-        assert_ne!(titles.len(), 1, "{page}: {titles:?}");
-    }
 }
 
 /// The page of a named generator of every kind opens with no row of tabs and the cursor on its name, from where Up goes

@@ -93,6 +93,8 @@ async function use(used: Used): Promise<string[]> {
   if (shown.at(-1) === shown.at(-1 - 1)) {
     problems.push(`the pointer on ${used.label} changes nothing: ${shown.join(' / ')}`);
   }
+  // Each press of the pointer is an undo step, and so are the steps of a gauge by the keys, together.
+  const undoSteps = [...shown];
   for (const key of used.isGauge ? STEPS : []) {
     pressKey(key);
     await lastAnswer;
@@ -101,7 +103,8 @@ async function use(used: Used): Promise<string[]> {
       problems.push(`${key} on ${used.label} changes nothing: ${shown.join(' / ')}`);
     }
   }
-  const changes = shown.filter((value, at) => at > 0 && value !== shown[at - 1]).length;
+  undoSteps.push(shownOf(used));
+  const changes = undoSteps.filter((value, at) => at > 0 && value !== undoSteps[at - 1]).length;
   for (let change = 0; change < changes; change += 1) {
     pressKey(UNDO);
     await lastAnswer;

@@ -21,6 +21,7 @@ pub(crate) mod named_list;
 pub mod naming;
 pub mod pattern;
 pub mod plugin_effects;
+pub mod plugin_places;
 pub(crate) mod rename;
 pub(crate) mod row_choices;
 pub mod scale;

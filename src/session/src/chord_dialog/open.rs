@@ -4,33 +4,31 @@
 //! The Chord dialog open on its chord: its picker, the keys and clicks that change its choice, the chord following
 //! each change, and its answer. The arrows move along a list and between lists, Tab goes to the next list, Space flips
 //! a tension and opens a Borrow scale row, ENTER opens a Borrow scale row and chooses on any other list, and in the
-//! fly-out the arrows move, Left closes it and ENTER borrows the type under its cursor. OK keeps the chord, as one undo
+//! fly-out the arrows move, Left closes it and ENTER borrows the type under its cursor. OK saves the chord, as one undo
 //! step, and Cancel puts it back.
 
-use llamatron_document::history::GestureStart;
 use llamatron_document::Document;
 use llamatron_model::pages::chord_lists::ChordList;
 
 use crate::chord_dialog::home::ChordHome;
-use crate::chord_dialog::ChordPicker;
+use crate::chord_dialog::{ChordChoice, ChordPicker};
 use crate::input::key::Key;
+use crate::navigation::gesture::GestureOwner;
 use crate::open_dialog::AnswerButton;
 use crate::set_session::SetSession;
 
-/// The Chord dialog open on a step of a pattern or a chord of a progression, with where its changes began in the set's
-/// undo history.
+/// The Chord dialog open on a step of a pattern or a chord of a progression.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ChordDialog {
     picker: ChordPicker,
     home: ChordHome,
-    start: GestureStart,
 }
 
 impl ChordDialog {
     /// The dialog on a chord, its cursor on a list; none where the set holds no such chord.
     pub fn of(document: &Document, home: ChordHome, opens_on: ChordList) -> Option<ChordDialog> {
         let picker = home.picker(document, opens_on)?;
-        Some(ChordDialog { picker, home, start: document.gesture_start() })
+        Some(ChordDialog { picker, home })
     }
 
     /// The dialog's lists, cursor and choice.
@@ -101,19 +99,27 @@ impl ChordDialog {
     /// The chord follows a change of the choice, every change joining the dialog's one undo step.
     fn follow(&mut self, session: &mut SetSession) {
         if let Some(now) = self.picker.shown_change() {
-            self.home.write(session, &now, self.start);
+            self.write(session, &now);
         }
     }
 
-    /// The dialog answered: YES keeps the choice, written as the one undo step of its changes; NO puts the chord back
-    /// as it was, where it followed a change.
+    /// Write a choice to the chord, as part of the dialog's one undo step.
+    fn write(&self, session: &mut SetSession, choice: &ChordChoice) {
+        session.resume_gesture(GestureOwner::ChordDialog);
+        self.home.write(session, choice);
+        session.pause_gesture();
+    }
+
+    /// The dialog answered, which ends its undo step: YES writes the choice; NO puts the chord back as it was, where it
+    /// followed a change.
     pub fn answer(&self, session: &mut SetSession, answer: AnswerButton) {
         match answer {
-            AnswerButton::Yes => self.home.write(session, &self.picker.choice(), self.start),
+            AnswerButton::Yes => self.write(session, &self.picker.choice()),
             AnswerButton::No if self.picker.has_shown_change() => {
-                self.home.write(session, self.picker.first(), self.start);
+                self.write(session, self.picker.first());
             }
             AnswerButton::No | AnswerButton::Delete | AnswerButton::Measure => {}
         }
+        session.end_gesture_of(&GestureOwner::ChordDialog);
     }
 }

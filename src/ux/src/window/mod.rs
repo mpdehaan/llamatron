@@ -16,6 +16,7 @@ pub mod dragging;
 pub mod engine_request;
 pub mod field_arrows;
 pub mod field_edit;
+mod gestures;
 pub mod glass;
 mod home;
 pub mod input;
@@ -47,6 +48,8 @@ pub mod targets;
 #[cfg(any(test, feature = "testing"))]
 pub mod testing;
 
+#[cfg(test)]
+mod amount_steps_tests;
 #[cfg(test)]
 mod arpeggio_editor_tests;
 #[cfg(test)]
@@ -136,6 +139,7 @@ use llamatron_session::exporting::ProgressDialog;
 use llamatron_session::input::key::Key;
 use llamatron_session::launch::LaunchOptions;
 use llamatron_session::navigation::focus::{FieldId, Focus};
+use llamatron_session::navigation::gesture::GestureOwner;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::navigation::sidebar::SidebarShown;
 use llamatron_session::navigation::trail::{VisitId, ARRANGE_PLACE};
@@ -244,6 +248,8 @@ pub struct UiWindow {
     foot_buttons_cache: UiDescriptionCache<UiFootShown, Vec<UiBarButton>>,
     press: Option<UiPress>,
     first_click: Option<UiClickedPlace>,
+    #[cfg(test)]
+    record: crate::testing::record::UiWindowRecord,
 }
 
 /// What the window last described of each region, so that a region the same as then is left out: the page and the
@@ -300,6 +306,8 @@ impl UiWindow {
             foot_buttons_cache: UiDescriptionCache::default(),
             press: None,
             first_click: None,
+            #[cfg(test)]
+            record: crate::testing::record::UiWindowRecord::default(),
         }
     }
 
@@ -309,6 +317,7 @@ impl UiWindow {
     pub fn perform(&mut self, input: UiUserInput) -> Vec<UiEngineRequest> {
         self.forget_context();
         self.perform_input(input);
+        self.end_gesture_left();
         // A pattern's page closed forgets its scroll, so that it opens again scrolled as a page newly opened.
         let trail = self.session.navigation.trail();
         self.pattern_scrolls.retain(|(visit, _)| trail.pages().any(|open| open.id == *visit));
@@ -437,7 +446,11 @@ impl UiWindow {
             drag,
         };
         #[cfg(test)]
-        crate::testing::record::record_description(&description, &self.lights());
+        {
+            let lights = self.lights();
+            let pictures = self.part_pictures.requested_entries();
+            self.record.write_description(&description, pictures, &lights);
+        }
         description
     }
 
@@ -1105,6 +1118,8 @@ impl UiWindow {
             }
             return;
         }
+        // What the press changes on the page, dragged or not, is one undo step, made as it is let go.
+        self.session.begin_gesture(GestureOwner::Press);
         if self.click_on_pattern(press) || self.click_on_own_editor(press) {
             self.session.navigation.give_keys(KeyRegion::Page);
             return;

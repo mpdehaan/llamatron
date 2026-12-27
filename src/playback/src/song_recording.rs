@@ -15,9 +15,7 @@ use llamatron_strings::{errors, fill, messages, midi_devices, named, shown};
 
 use crate::error::PlaybackError;
 use crate::launches::Playback;
-use crate::offline::{
-    end_tail_gently, RenderedSound, SongToRender, PLUGIN_LOAD_DEADLINE, TAIL_SECONDS,
-};
+use crate::offline::{end_tail_gently, RenderedSound, SongToRender, TAIL_SECONDS};
 use crate::realtime::heard_inputs::{heard_device_names, input_problem_text};
 use crate::realtime::transport::Transport;
 use crate::unplayable_tracks::missing_inputs;
@@ -89,11 +87,8 @@ impl<'a> SongRecorder<'a> {
     /// Wait until the plugins have loaded and old notes have died away, then record the song and its tail; none where
     /// some of the sound was lost.
     fn record(&mut self) -> Result<Option<RenderedSound>, PlaybackError> {
-        let started = Instant::now();
         self.play_until(|playback| {
-            let is_waiting = playback.has_plugin_loading();
-            playback.transport().is_running()
-                && (!is_waiting || started.elapsed() > PLUGIN_LOAD_DEADLINE)
+            playback.transport().is_running() && !playback.is_song_loading()
         })?;
         let recording = Recording::default();
         let recorded_from = self.playback.transport_mut().record_mix(&recording)?;

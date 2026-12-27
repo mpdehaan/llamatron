@@ -62,11 +62,11 @@ impl Groove {
         if let Err(NearestValueError { error: refusal, nearest: None }) = CELLS.taken(cells) {
             return Err(NearestValueError::without_nearest(refusal));
         }
-        Ok(Groove { settings: groove_layout().settings_of(data), is_factory: false })
+        Ok(Groove { settings: Groove::settings_layout().settings_of(data), is_factory: false })
     }
 
     pub(crate) fn to_data(&self) -> Data {
-        Data::Map(groove_layout().written(&self.settings))
+        Data::Map(Groove::settings_layout().written(&self.settings))
     }
 }
 

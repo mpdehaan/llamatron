@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The main paths a person takes through the window, each done as a person does it and held by what then shows,
 //! walked whole on every run by four tests side by side (tour.rs): no filter narrows them, and the commit check runs
-//! them on every change to the window and fails where one did not run (`development/scripts/check_before_commit.sh`,
-//! the helper's `check-main-paths`). Their paths come from what the window offers: Arrange's first track, scene and
+//! them on every change to the window and fails where one did not run (`development/test_plan.yml`, the helper's
+//! `check-main-paths`). Their paths come from what the window offers: Arrange's first track, scene and
 //! clip, each opened by a double-click, by ENTER and by J where J applies there, a clip's pattern by J from the clip's
 //! page, a step of its Grid edited by keys and undone; a scene inserted and deleted, a clip copied, pasted and deleted,
 //! by Arrange's keys; the first row of every sidebar mode, opened the same three ways; a track's number field stepped,

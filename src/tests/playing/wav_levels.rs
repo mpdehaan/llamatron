@@ -20,7 +20,7 @@ use llamatron_playback::export_progress::ExportProgress;
 use llamatron_playback::offline::{render_song, SongToRender};
 use llamatron_synthesis::constants::spec::{self, OSCILLATORS};
 use llamatron_synthesis::dsp::decibel_gain;
-use llamatron_synthesis::dsp::testing::decibels;
+use llamatron_synthesis::dsp::testing::{decibels, loudest_of};
 use llamatron_tests::scenarios::{pattern_of, rendered, song_of_pattern};
 use llamatron_tests::sounds::{built_in, settings};
 use llamatron_tests::{test_names, track_id};
@@ -71,11 +71,6 @@ fn played_and_written(set: &Setlist, file: &str) -> (Vec<f64>, Vec<i16>) {
     let pairs = bytes[HEADER_BYTES..].as_chunks().0;
     let written = pairs.iter().map(|pair| i16::from_le_bytes(*pair)).collect();
     (played, written)
-}
-
-/// The loudest sample of a sound.
-fn loudest_of(samples: &[f64]) -> f64 {
-    samples.iter().fold(0.0, |most, sample| most.max(sample.abs()))
 }
 
 /// A song whose mix peaks a decibel under full scale before the output's headroom, as the loudest demos do, plays as

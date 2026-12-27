@@ -8,11 +8,11 @@
 //! go, the session drops it there; called off, the drag is put back. A note of the piano roll moves or stretches with
 //! the pointer; any other drag, such as along a gauge, goes to the page.
 
-use llamatron_document::history::GestureStart;
 use llamatron_model::addresses::sound_addresses::SoundOwner;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::dragging::{Carried, DragPlace};
 use llamatron_session::navigation::focus::{FieldId, Focus};
+use llamatron_session::navigation::gesture::GestureOwner;
 use llamatron_session::navigation::page_address::PageAddress;
 
 use crate::window::input::{UiClickCount, UiDragPhase, UiDragStep, UiPointerPress};
@@ -28,8 +28,7 @@ pub struct UiPress {
 
 /// What a press was on: a place of the page, the FX field or the tile of an effect block, a row of the sidebar's list by
 /// its mode and name, a note of the piano roll, the whole pattern drawn small over the roll, by how many steps after the
-/// first on screen, or a gauge's step, of a setting's own editor or of a pattern's Degree gauge, by where the press's
-/// undo step began.
+/// first on screen, or a gauge's step, of a setting's own editor or of a pattern's Degree gauge.
 #[derive(Clone, Debug, PartialEq)]
 pub enum UiPressOrigin {
     Page(Focus),
@@ -37,7 +36,7 @@ pub enum UiPressOrigin {
     Sidebar { place: Focus, mode: SidebarMode, name: String },
     RollNote(Box<UiRollPress>),
     Overview { offset: usize },
-    GaugeStep(GestureStart),
+    GaugeStep,
 }
 
 impl UiPressOrigin {
@@ -76,7 +75,7 @@ impl UiPressOrigin {
             UiPressOrigin::Page(_)
             | UiPressOrigin::RollNote(_)
             | UiPressOrigin::Overview { .. }
-            | UiPressOrigin::GaugeStep(_) => None,
+            | UiPressOrigin::GaugeStep => None,
         }
     }
 }
@@ -130,15 +129,17 @@ impl UiWindow {
         self.press = Some(UiPress { origin, has_moved: false });
     }
 
-    /// A step of a drag: a press on something a drag carries goes to the session's drag; a note of the piano roll moves
-    /// or stretches with the pointer, where it is let go standing; a drag of anything else goes to the page; unmoved and
-    /// let go, it is a click let go; called off, nothing. What a drag carries has moved only once the pointer leaves the
+    /// A step of a drag: a press on something that can be dragged goes to the session's drag; a note of the piano roll
+    /// moves or stretches with the pointer, staying where it is let go; a drag of anything else goes to the page; unmoved
+    /// and let go, it is a click let go; called off, nothing. What is dragged has moved only once the pointer leaves the
     /// target it was pressed on, so that a click whose pointer moves a little on its row, as a hand clicking quickly
-    /// moves it, is still a click. A step with no press before it, such as the letting go of a second click, only frees
-    /// the rows of the piano roll, as the end of every press does once its last step is made.
+    /// moves it, is still a click. A step with no press before it, such as the letting go of a second click, only ends
+    /// the press's undo step and frees the rows of the piano roll, as the end of every press does once its last step is
+    /// made.
     pub(crate) fn drag(&mut self, step: &UiDragStep) {
         self.make_drag_step(step);
         if step.phase.ends_press() {
+            self.session.end_gesture_of(&GestureOwner::Press);
             self.session.navigation.free_roll_rows();
         }
     }
@@ -160,16 +161,14 @@ impl UiWindow {
         let is_dragged = has_moved && step.phase != UiDragPhase::Cancel;
         match (&origin, carried) {
             (UiPressOrigin::RollNote(press), _) if is_dragged => self.drag_roll_note(press, step),
-            (UiPressOrigin::GaugeStep(gesture), _) if is_dragged => {
-                self.drag_on_gauge(*gesture, step);
-            }
+            (UiPressOrigin::GaugeStep, _) if is_dragged => self.drag_on_gauge(step),
             (UiPressOrigin::Overview { offset }, _) if is_dragged => {
                 self.drag_on_overview(*offset, step);
             }
             (
                 UiPressOrigin::RollNote(_)
                 | UiPressOrigin::Overview { .. }
-                | UiPressOrigin::GaugeStep(_),
+                | UiPressOrigin::GaugeStep,
                 _,
             ) => {}
             _ if step.phase == UiDragPhase::End && !has_moved => self.let_go(origin),
@@ -216,10 +215,10 @@ impl UiWindow {
 
     /// A step of a drag begun on a gauge's step: along a setting's own editor's gauge where one is on top, else along a
     /// pattern's Degree gauge.
-    fn drag_on_gauge(&mut self, gesture: GestureStart, step: &UiDragStep) {
+    fn drag_on_gauge(&mut self, step: &UiDragStep) {
         match self.own_editor() {
-            Some(_) => self.drag_on_own_editor(gesture, step),
-            None => self.drag_on_degree_gauge(gesture, step),
+            Some(_) => self.drag_on_own_editor(step),
+            None => self.drag_on_degree_gauge(step),
         }
     }
 

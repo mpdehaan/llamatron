@@ -18,7 +18,7 @@ pub(crate) const MISUSED: i32 = 2;
 pub(crate) const FAILED: i32 = 1;
 /// The subcommands tried.
 pub(crate) const RECORD_WINDOW: &str = "record-window";
-pub(crate) const COMPARE_RECORDS: &str = "compare-records";
+pub(crate) const COMPARE_WINDOW_RECORDS: &str = "compare-window-records";
 pub(crate) const SHOW_SONG_CHANGES: &str = "show-song-changes";
 /// What a record of the window contains: a test's descriptions, a tour's picture, and the log of its run of the tests.
 pub(crate) const DESCRIPTIONS: &str = "descriptions";

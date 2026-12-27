@@ -4,11 +4,13 @@
 //! The window's own words a code reads, which no person sees.
 
 /// The variables naming the folders a record of the window is written into (`llamatron-helper record-window`): one
-/// file of descriptions a window test, and a picture of every stop of the tours; and how a record's line of the lights
-/// starts, the lights following playback in real time.
+/// file of descriptions a window test, and a picture of every stop of the tours; and how the lines start of what comes
+/// at another moment in each run: the lights, which follow playback in real time, and a picture of a sound's part, which
+/// a thread draws, with the name of what it is made from after the word.
 pub const RECORD_VARIABLE: &str = "LLAMATRON_RECORD";
 pub const PICTURES_VARIABLE: &str = "LLAMATRON_PICTURES";
 pub const LIGHTS_ENTRY: &str = "lights";
+pub const PART_PICTURE_ENTRY: &str = "part_picture";
 /// The option of the window's command line that opens it on the stress table.
 pub const STRESS_TABLE_OPTION: &str = "--stress-table";
 /// The options of the command line that export the set without opening the window: the kind, the folder, and writing

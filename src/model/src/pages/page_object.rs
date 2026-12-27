@@ -23,8 +23,8 @@ use crate::objects::instrument::owner::InstrumentOwner;
 use crate::objects::pattern::notes::shown_pattern_name;
 use crate::objects::song::draw_settings::slot_values_setting;
 use crate::pages::own_editors::EditedSetting;
-use crate::pages::page_tab::PageTab;
-use crate::pages::sound_tabs::instrument_tabs;
+use crate::pages::sound_tabs::add_instrument_tabs;
+use crate::pages::tab_builder::TabBuilder;
 
 /// The object a page shows: a track, a scene or a clip; the instrument of a track, by the track; a generator, a scale, a
 /// pattern or a groove, by the name the set holds it under; a draw; the current song's mixers; the set; or an object a
@@ -172,10 +172,11 @@ impl PageObject {
         Some(InstrumentOwner { song: scope.song_name(), track: track.id }.key())
     }
 
-    /// The tabs of the instrument it is; none for any other object, or an instrument the set does not have.
-    pub fn instrument_tabs(&self, scope: ReadScope<'_>) -> Vec<PageTab> {
-        let key = self.instrument_key(scope);
-        key.and_then(|key| instrument_tabs(scope, &key)).unwrap_or_default()
+    /// Adds the tabs of the instrument it is; none for any other object, or an instrument the set does not have.
+    pub(crate) fn add_instrument_tabs(&self, tabs: &mut TabBuilder, scope: ReadScope<'_>) {
+        if let Some(key) = self.instrument_key(scope) {
+            add_instrument_tabs(tabs, scope, &key);
+        }
     }
 
     /// The generators it holds itself, each with a tab of its own: those built into a track or a clip, of the kinds its

@@ -13,7 +13,7 @@ use crate::synth::filters::CompiledFilter;
 
 /// An entry of a part's pictures asked for: the component's name, the entry, the part's data without the settings that
 /// do not move the entry, and what the rest of the sound and the song give it.
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct PictureRequest {
     component: &'static str,
     entry: PictureEntry,

@@ -11,7 +11,7 @@ use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_document::testing::fixtures;
 use llamatron_document::testing::test_names::MADE_BY_THE_WIZARD;
 use llamatron_document::Document;
-use llamatron_drawing::drawn::{Drawing, LineKind, PlayHeadSpan, Primitive, Role, DOTS_ACROSS};
+use llamatron_drawing::drawn::{Drawing, PlayHeadSpan, Primitive, Role, DOTS_ACROSS};
 use llamatron_drawing::SPACE;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::SetSectionWords;
@@ -624,20 +624,4 @@ fn every_view_of_a_pattern_draws_a_bar_line_where_each_bar_of_its_time_signature
             names.iter().map(|name| later_bar_lines(&mut reader, name, steps_a_bar)).sum();
         assert!(later_bars > 0, "no pattern at {signature} in {step_size} shows a second bar");
     }
-}
-
-/// The kind of lines the drawing of the open pattern's tab draws.
-fn drawn_line_kind(reader: &UiDescriptionReader) -> Option<LineKind> {
-    reader.details()?.grid.as_ref().map(|grid| grid.drawing.line_kind)
-}
-
-/// The Roll draws its rows as rows notes stand on as bars, taller than lines of text, so that a note reads as a bar
-/// (3316 A); the Grid draws lines of text.
-#[test]
-fn the_roll_draws_rows_notes_stand_on_and_the_grid_lines_of_text() {
-    let mut reader = on_pattern(&melodic_pattern(&wizard_song()));
-    assert!(reader.click(MSG_WINDOW_ROLL_TAB, UiClickCount::Single));
-    assert_eq!(drawn_line_kind(&reader), Some(LineKind::NoteRow));
-    assert!(reader.click(MSG_WINDOW_GRID_TAB, UiClickCount::Single));
-    assert_eq!(drawn_line_kind(&reader), Some(LineKind::Text));
 }

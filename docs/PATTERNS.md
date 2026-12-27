@@ -340,6 +340,8 @@ click clears the value, as `Bksp` does.
 
 A click at a height of the Degree gauge puts the step's note at that degree.
 Dragging up and down from the click changes the degree as the pointer moves.
+One `Ctrl+Z` takes back a whole drag, or every step of `[` and `]` you took on
+a degree since the cursor came to it.
 
 ## Kit Grid
 
@@ -373,6 +375,9 @@ solid box, and its Velocity lane shows `?`.
 
 A click does what `Space` does, a double click what `ENTER` does, and a right
 click what `Bksp` does.
+
+One `Ctrl+Z` takes back every step of `[` and `]` you took on a hit since the
+cursor came to it, on its drum or on a lane.
 
 ### Kit Lanes
 

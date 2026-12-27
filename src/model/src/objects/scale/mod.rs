@@ -48,7 +48,7 @@ impl NamedScale {
         if let Some(refused) = refused.or_else(|| KIND.taken(written(ScaleWords::TYPE)).err()) {
             return Err(NearestValueError::without_nearest(refused.error));
         }
-        Ok(NamedScale { settings: scale_layout().settings_of(data) })
+        Ok(NamedScale { settings: NamedScale::settings_layout().settings_of(data) })
     }
 
     /// A scale of a root note's name and a scale type's name, as the scale's settings check them.
@@ -60,7 +60,7 @@ impl NamedScale {
     }
 
     pub fn to_data(&self) -> Data {
-        Data::Map(scale_layout().written(&self.settings))
+        Data::Map(NamedScale::settings_layout().written(&self.settings))
     }
 
     pub(crate) fn scale_type(&self) -> Option<ScaleType> {

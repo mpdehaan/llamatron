@@ -91,7 +91,6 @@ mod tests {
     use llamatron_model::objects::generators::constants::generators;
     use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
     use llamatron_model::objects::generators::ENABLED;
-    use llamatron_model::pages::page::PageGroup;
     use llamatron_model::pages::sidebar_modes::SidebarMode;
     use llamatron_session::navigation::page_address::PageAddress;
     use llamatron_strings::labels;
@@ -119,7 +118,6 @@ mod tests {
             let shown = shown_row(&enabled);
             assert_eq!(fields[1].value_text, shown.text, "{}", entry.name);
             assert!(page.tabs.labels.is_empty(), "{}", entry.name);
-            assert_eq!(page.color, PageGroup::Generators);
         }
         let missing =
             PageAddress::Item { mode: SidebarMode::Generators, name: generators::ARPS.into() };

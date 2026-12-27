@@ -8,8 +8,8 @@
 //! on the steps and an octave up and down on the roll, the view moving with the cursor. On a row of the steps each key does what the row's kind does with it: `[` and
 //! `]` step its value, `Bksp` clears it, digits type a number (all of a number's digits one undo step), Space and ENTER
 //! flip a switch, step a choice or put a note, ENTER asks a number or a length in a box or a statement's part in a
-//! picker, and a drum's letters put its note. Each change is one step of the set's history; a refusal is lit in the
-//! status.
+//! picker, and a drum's letters put its note. Each change is one step of the set's history, but `[` and `]` on the
+//! Degree gauge and on a kit's hit, which are one step until the cursor leaves the cell; a refusal is lit in the status.
 
 use llamatron_drawing::pattern::scroll::RollTop;
 use llamatron_drawing::pattern::PatternScroll;
@@ -20,10 +20,10 @@ use llamatron_model::objects::pattern::step_rows::{StepWrite, WRITE_STEP};
 use llamatron_model::objects::pattern::whole_pattern::WholePattern;
 use llamatron_model::pages::is_pattern_drawing;
 use llamatron_model::pages::pattern_rows::edits::{RowEdit, RowQuestion};
+use llamatron_model::pages::undo_grouping::UndoGrouping;
 use llamatron_session::chord_dialog::home::ChordHome;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
-use llamatron_session::navigation::gesture::TypedDigits;
 use llamatron_session::navigation::grid::GridMove;
 use llamatron_session::navigation::KeyRegion;
 use llamatron_session::pattern_page::grids::CellAct;
@@ -223,7 +223,7 @@ impl UiWindow {
         true
     }
 
-    /// What a key or a click does on the cell under the grid's cursor, as the session says, made as one undo step.
+    /// What a key or a click does on the cell under the grid's cursor, as the session says, in the undo step it belongs to.
     pub(crate) fn perform_cell_act(&mut self, shown: &UiShownPattern, act: CellAct) {
         match act {
             CellAct::Row(at, edit) => self.make_row_edit(&at, *edit),
@@ -237,30 +237,28 @@ impl UiWindow {
                 self.note_put_voice();
             }
             CellAct::StepHit(operation, target) => {
-                self.run_on_cell(operation, target);
+                self.change_cell(UndoGrouping::Steps, |window| {
+                    window.run_on_cell(operation, target);
+                });
                 self.keep_stepped_velocity();
             }
             CellAct::AskLaneNumber => self.ask_lane_number(shown),
         }
     }
 
-    /// Make a row's edit of a step: the digits typed so far noted, a question asked first, else the change made as one
-    /// undo step (a number's later digits joining its first's), and then a refusal lit in the status.
+    /// Make a row's edit of a step: a question asked first, else the change made, in the undo step it belongs to, and then
+    /// a refusal lit in the status.
     pub(crate) fn make_row_edit(&mut self, at: &StepRowPlace, edit: RowEdit) {
-        let now = self.session.document.gesture_start();
-        let visit = self.session.navigation.trail_mut().top_mut();
-        let before = visit.typed.take().filter(|_| edit.continues);
-        let start = before.map_or(now, |before| before.start());
-        visit.typed = edit.typed.clone().map(|text| TypedDigits::on(Focus::GridCell, text, start));
-        if let Some(question) = edit.question {
-            return self.ask_on_row(at, question);
-        }
-        if edit.rows.changes() {
-            self.session.document.continue_gesture(start);
-            let write = StepWrite { name: at.name.clone(), step: at.step, rows: edit.rows };
-            self.run_on_cell(&WRITE_STEP, Target::Step(write));
-        }
-        if let Some(refusal) = edit.refusal {
+        let RowEdit { rows, grouping, refusal, question } = edit;
+        self.change_cell(grouping, |window| {
+            if let Some(question) = question {
+                window.ask_on_row(at, question);
+            } else if rows.changes() {
+                let write = StepWrite { name: at.name.clone(), step: at.step, rows };
+                window.run_on_cell(&WRITE_STEP, Target::Step(write));
+            }
+        });
+        if let Some(refusal) = refusal {
             self.session.show_refusal(refusal);
         }
     }

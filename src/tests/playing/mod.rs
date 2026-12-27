@@ -40,6 +40,8 @@ mod plugin_tracks;
 mod ramp_lengths;
 mod repeated_notes;
 mod shared_names;
+#[cfg(target_os = "macos")]
+mod song_starts;
 mod step_size;
 mod wav_levels;
 mod wav_seeds;

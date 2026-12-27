@@ -516,10 +516,9 @@ mod tests {
     }
 
     #[test]
-    fn the_rolls_text_draws_no_box_character_its_rules_being_lines() {
+    fn the_rolls_frame_is_lines_around_it_and_under_its_step_numbers() {
         let grid = roll_of(cells_with_note(CellKind::Note, CELL_DOTS));
         let drawing = shapes_of(&grid);
-        assert!(!drawing.has_box_character(), "no line of text draws a rule: {:?}", drawing.lines);
         let frame = drawing.lines_of(Role::GridFrame);
         let (top, bottom) = (line_middle(0), line_middle(grid.parts.len() as u32 - 1));
         let sides: Vec<(u32, u32)> = frame
@@ -718,7 +717,7 @@ mod tests {
     }
 
     /// The cursor on a note is a frame around its own cell, however long the note, over the glass left clear a dot wide
-    /// just inside it; nothing of the cell is drawn inverted.
+    /// just inside it.
     #[test]
     fn the_cursor_on_a_long_note_frames_its_own_cell_with_a_dot_of_glass_inside() {
         let grid = roll_of(cells_with_note(CellKind::Note, CELL_DOTS));
@@ -741,7 +740,6 @@ mod tests {
         assert!(gap.iter().all(|area| inside(area) && area.width.min(area.height) == 1));
         let dots: u32 = gap.iter().map(|area| area.width * area.height).sum();
         assert_eq!(dots, 2 * (cursor.width + cursor.height) - gap.len() as u32, "once around it");
-        assert_eq!(drawing.runs_of(Role::Cursor).count(), 0);
     }
 
     #[test]

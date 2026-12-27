@@ -20,6 +20,8 @@ pub mod registry;
 pub mod shapes;
 pub mod timing;
 
+use std::rc::Rc;
+
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::control::ControlKind;
@@ -29,6 +31,7 @@ use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::settings::Settings;
+use llamatron_core::editing::settings_layout::SettingsLayout;
 use llamatron_core::editing::value_error::{NearestValueError, ValueError};
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, labels, marks, named};
@@ -119,9 +122,15 @@ pub struct GeneratorSettings {
     settings: Settings,
 }
 
+/// How the data of a generator of a kind saves its settings and where its page places them; None for no kind of
+/// generator.
+fn settings_layout(kind: &str) -> Option<Rc<SettingsLayout>> {
+    Some(SettingsLayout::of(GeneratorEntry::of_kind(kind)?.layout))
+}
+
 /// A generator's settings as a file writes them, every name its kind lacks passed over; None for no kind of generator.
 pub(crate) fn known_settings(kind: &str, data: &Data) -> Option<Data> {
-    let layout = (GeneratorEntry::of_kind(kind)?.layout)();
+    let layout = settings_layout(kind)?;
     let is_known = |name: &Data| name.as_str().is_some_and(|word| layout.saves_under(word));
     Some(match data {
         Data::Map(pairs) => {
@@ -162,10 +171,8 @@ impl GeneratorSettings {
     /// A generator of a kind from data its holder has read already, such as a built-in generator's, read through its
     /// kind's layout; a Chords's lowest and highest octaves both left out where they cross.
     pub(crate) fn of_checked(kind: &'static str, data: &Data) -> GeneratorSettings {
-        let mut read = GeneratorSettings { kind, settings: Settings::default() };
-        if let Some(layout) = read.layout() {
-            read.settings = layout.settings_of(data);
-        }
+        let settings = settings_layout(kind).map(|layout| layout.settings_of(data));
+        let mut read = GeneratorSettings { kind, settings: settings.unwrap_or_default() };
         if kind == generators::CHORDS {
             chords::leave_out_crossed_voicing(&mut read);
         }
@@ -197,7 +204,7 @@ impl GeneratorSettings {
     /// The settings as the file writes them, in its kind's file order, each written at the value it plays with nothing
     /// written left out.
     pub fn to_data(&self) -> Data {
-        let written = self.layout().map(|layout| layout.written(&self.settings));
+        let written = settings_layout(self.kind).map(|layout| layout.written(&self.settings));
         Data::Map(written.unwrap_or_default())
     }
 }

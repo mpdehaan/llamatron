@@ -26,10 +26,11 @@ use llamatron_engine::error::Rendered;
 use llamatron_engine::pattern_plays::PlayingPlace;
 use llamatron_math::rational::Rational;
 use llamatron_midi::{DRUM_CHANNEL, MELODIC_CHANNELS};
-use llamatron_model::objects::ids::{SceneId, TrackId};
+use llamatron_model::objects::ids::{SceneId, SongId, TrackId};
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_model::objects::instrument::settings::MIN_GM_SOUND;
 use llamatron_model::objects::instrument::{Instrument, GM_SOUND};
+use llamatron_model::objects::plugin_places::PluginPlace;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::music::SetMusic;
 use llamatron_model::objects::song::endless_scenes::loop_error_lines;
@@ -80,7 +81,8 @@ pub struct Transport {
     sender: Option<BackendSender>,
     ports: Vec<OpenedPort>,
     player: Option<Player>,
-    song_name: String,
+    /// The song its player last started; none before one plays.
+    song: Option<SongId>,
     previewing: bool,
     seed: Option<i64>,
     /// What each new play's seed is drawn from.
@@ -823,7 +825,7 @@ impl Transport {
         }
         self.set_up_sender(document, &routes)?;
         let now = self.sender.as_ref().map(BackendSender::now).ok_or_else(sender_gone)?;
-        self.song_name = document.current_song_name().to_string();
+        self.song = Some(document.song().id());
         self.following = Some(ScoreInputs {
             revision: document.revision(),
             music: document.setlist().music(),
@@ -948,9 +950,9 @@ impl Transport {
     }
 
     /// Stop what plays where it is another song than the document's current one, since nothing on screen could show or
-    /// stop it any more; whether it was.
+    /// stop it any more; whether it was. The current song renamed is the same song, and plays on.
     fn stop_another_song(&mut self, document: &Document) -> bool {
-        let is_another = self.is_playing() && document.current_song_name() != self.song_name;
+        let is_another = self.is_playing() && self.song != Some(document.song().id());
         if is_another {
             self.stop_all();
         }
@@ -1255,10 +1257,11 @@ fn routes_after(
         let Some(held) = song.track(owner).map(Track::own_instrument) else {
             continue;
         };
-        let key = InstrumentOwner { song: document.current_song_name(), track: owner }.key();
+        let place = PluginPlace::Synth { song: song.id(), track: owner };
         if held.is_built_in() {
+            let key = InstrumentOwner { song: document.current_song_name(), track: owner }.key();
             built_in.push((track, key));
-        } else if let Some(plugin) = plugins.iter().find(|plugin| plugin.key == key) {
+        } else if let Some(plugin) = plugins.iter().find(|plugin| plugin.place == place) {
             routes.push((track, plugin_route(held, plugin.slot)));
         } else if held.uses_fluidsynth() {
             sampled.push((track, held));

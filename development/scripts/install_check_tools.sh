@@ -8,7 +8,7 @@
 #     sh development/scripts/install_check_tools.sh          # asks before installing each tool
 #     sh development/scripts/install_check_tools.sh --yes    # the yes given at once, for a batch run: installs every missing tool
 #
-# The commit check (development/scripts/check_before_commit.sh) checks every dependency's license with cargo-deny,
+# The commit check (development/test_plan.yml) checks every dependency's license with cargo-deny,
 # finds unused dependencies with cargo-machete and runs the tests side by side with cargo-nextest, which cargo installs.
 # It lints with clippy, checks the layout with rustfmt, and in a landing finds dead code with rust-analyzer: three parts
 # of Rust itself that build.sh's small installation of Rust leaves out, which rustup adds. Each goes in your home

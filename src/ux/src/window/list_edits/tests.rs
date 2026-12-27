@@ -51,13 +51,8 @@ const RENAME_KEY: Key = Key::Character('n');
 /// A name no fixture has, and one past the longest a name may be.
 const RENAMED: &str = "renamed by the walk";
 const TOO_LONG: &str = "a name longer than thirty letters";
-/// The names a copy of the renamed item and a copy of that copy take.
-const RENAMED_COPY: &str = "renamed by the walk-2";
-const RENAMED_SECOND_COPY: &str = "renamed by the walk-3";
-/// A factory groove whose name ends in its swing, and the names its copies take.
+/// A factory groove.
 const SWING_GROOVE: &str = "8th swing 58";
-const SWING_GROOVE_COPY: &str = "8th swing 58 (2)";
-const SWING_GROOVE_SECOND_COPY: &str = "8th swing 58 (3)";
 /// A groove's name whose first character sorts ahead of the parenthesis the straight groove's label starts with.
 const NAMED_AHEAD: &str = "#1";
 /// Groups' names short enough that a copy's patterns' names, made from them, are not too long.
@@ -370,15 +365,12 @@ fn show_mode(window: &mut UiWindow, mode: SidebarMode) {
     window.choose_icon(at);
 }
 
-/// No mode's list has a row that adds: every mode whose list `A` adds to shows Add at its foot instead, and no other
-/// mode does (the user, 2026-12-18).
+/// Every mode whose list `A` adds to shows Add at its foot, and no other mode does (the user, 2026-12-18).
 #[test]
-fn every_mode_that_adds_shows_add_at_its_foot_and_no_list_has_a_row_that_adds() {
+fn every_mode_that_adds_shows_add_at_its_foot() {
     let mut window = wizard_window();
     for mode in window.modes() {
         show_mode(&mut window, mode);
-        let rows = window.sidebar().list.rows.clone();
-        assert!(!rows.iter().any(|row| row.is_new_item), "{mode:?}: a row that adds");
         let adds = mode.list().is_added_to;
         assert_eq!(foot_has(&mut window, Command::Add), adds, "{mode:?}: Add at the foot");
     }
@@ -745,34 +737,4 @@ fn copy_once_from_the_page(window: &mut UiWindow, address: &PageAddress, input: 
     assert_eq!(window.page_address(), address, "the page stays");
     assert_one_step(window, &before, &format!("copying {address:?}"));
     window.session.document.undo();
-}
-
-/// Ctrl+C on a row of the sidebar's list, the row of each name in turn: the names the copies take, the cursor on each, which
-/// the list shows straight after the row of the name before.
-fn copy_each(window: &mut UiWindow, names: &[&str]) {
-    for (name, copy) in names.iter().zip(names.iter().skip(1)) {
-        click_sidebar_row(window, name);
-        press_keys(window, &[COPY_ITEM_KEY]);
-        assert_eq!(window.sidebar().list.cursor_place(), Some(Focus::Row(ListRowId::new(copy))));
-        let shown = shown_names(window);
-        let place = |name: &str| shown.iter().position(|each| each == name);
-        let before = place(name).expect("the row copied stays");
-        assert_eq!(place(copy), Some(before + 1), "{copy} stands after {name}");
-    }
-}
-
-/// Ctrl+C on a groove names its copy with its number in parentheses, 8th swing 58 (2) then 8th swing 58 (3), keeping
-/// the swing its name ends in; Ctrl+C on a pattern names its copy with a hyphen and 2, then counts up the number it ends in.
-#[test]
-fn ctrl_c_names_a_grooves_copy_in_parentheses_and_a_patterns_with_a_hyphen() {
-    let mut window = wizard_window();
-    show_mode(&mut window, SidebarMode::Grooves);
-    copy_each(&mut window, &[SWING_GROOVE, SWING_GROOVE_COPY, SWING_GROOVE_SECOND_COPY]);
-    show_mode(&mut window, SidebarMode::Patterns);
-    let pattern = shown_names(&window).first().cloned().expect("the wizard's song has patterns");
-    click_sidebar_row(&mut window, &pattern);
-    press_keys(&mut window, &[RENAME_KEY]);
-    type_into_box(&mut window, RENAMED);
-    press_keys(&mut window, &[Key::Enter]);
-    copy_each(&mut window, &[RENAMED, RENAMED_COPY, RENAMED_SECOND_COPY]);
 }

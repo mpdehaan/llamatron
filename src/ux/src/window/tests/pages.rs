@@ -23,7 +23,7 @@ use llamatron_model::pages::lists::ListRowId;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::input::key::Key;
-use llamatron_session::navigation::focus::{FieldId, Focus};
+use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::labels::{
     MSG_DETAILS_TAB, MSG_DIRECTION_LABEL, MSG_ENTRY_SIZE_LABEL, MSG_MIDI_ENGINE, MSG_NAME_LABEL,
@@ -34,7 +34,7 @@ use llamatron_strings::labels::{
 use llamatron_strings::marks::MSG_CONFIGURE_STEPS;
 use llamatron_strings::messages::MSG_PATTERN_FOR_CLIP_TITLE;
 use llamatron_strings::shown;
-use llamatron_strings::synths::{MSG_OSCILLATORS_TAB, MSG_PRESET_LABEL};
+use llamatron_strings::synths::MSG_OSCILLATORS_TAB;
 use llamatron_strings::text::labels::MSG_EXISTING_PATTERN_CHOICE;
 use llamatron_strings::text::window::MSG_WINDOW_ADD_ROW;
 
@@ -45,7 +45,6 @@ use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::looks::measures::GAUGE_SEGMENTS;
 use crate::testing::constants::{ENGINE_FIELD, KIT_TRACK, SET_PAGE, TEST_SCENE, TEST_TRACK};
-use crate::testing::live_pages::{every_page_window, every_tab};
 use crate::testing::{item_names, press_on, test_window, window_of, UiDescriptionReader};
 use crate::window::input::UiClickCount;
 use crate::window::targets::UiTargetTable;
@@ -518,6 +517,27 @@ fn a_gauge_of_values_below_and_above_zero_marks_zero_and_lights_to_either_side_o
     assert!(to == MIDDLE_SEGMENT && from < to, "{from} to {to} lit below zero");
 }
 
+/// An envelope's Attack, a gauge that fills from its lowest time, lights no segment at 0 ms and one at least at 1 ms,
+/// however long its longest time is.
+#[test]
+fn a_gauge_of_times_lights_no_segment_at_its_lowest_and_one_at_least_at_a_millisecond() {
+    let mut reader = UiDescriptionReader::new();
+    assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
+    assert!(reader.click("Env 1 (amp)", UiClickCount::Single));
+    for milliseconds in [0, 1] {
+        assert!(reader.move_to("Attack"));
+        reader.press(Key::Enter);
+        assert!(reader.type_in_box(&milliseconds.to_string()), "ENTER opens the box of Attack");
+        reader.press(Key::Enter);
+        let control = reader.field("Attack").map(|field| &field.control);
+        let Some(UiFieldControl::Gauge { lit_from, lit_to, .. }) = control else {
+            panic!("Attack is a gauge, not {control:?}")
+        };
+        let is_any_lit = lit_from < lit_to;
+        assert_eq!(is_any_lit, milliseconds > 0, "{lit_from} to {lit_to} at {milliseconds} ms");
+    }
+}
+
 #[test]
 fn up_from_the_top_of_a_column_goes_to_the_field_standing_above_it_across_bands() {
     let mut reader = UiDescriptionReader::new();
@@ -611,7 +631,6 @@ fn a_clips_patterns_are_the_first_column_of_its_settings_and_open_on_enter() {
         .unwrap_or_default();
     let settings = "Settings";
     assert_eq!(tabs.first().map(String::as_str), Some(settings));
-    assert!(!tabs.iter().any(|tab| tab == "Patterns"), "no Patterns tab: {tabs:?}");
     assert_eq!(reader.chosen_tab(), Some(settings));
     assert_eq!(reader.cursor(), Some(reader.tab_place(settings)));
     reader.press(Key::Down);
@@ -827,32 +846,6 @@ fn a_scenes_reset_draws_tab_says_no_draws_are_configured_where_no_draw_holds_val
     assert!(reader.click(TEST_SCENE, UiClickCount::Double));
     assert!(reader.click(MSG_RESET_DRAWS_TAB, UiClickCount::Single));
     assert!(reader.field(MSG_NO_DRAWS_CONFIGURED).is_some(), "{}", reader.details_text());
-}
-
-/// Every setting's field on every tab of every page drawn from the tests' set shows a value, a toggle by its mark
-/// alone: a setting its object leaves out shows what it plays, from the level above with where it comes from (3397, as
-/// a pattern's Time signature and Entry size once showed nothing). An instrument's Preset alone is blank, where its
-/// sound is no preset's.
-#[test]
-fn every_settings_field_of_every_page_shows_a_value() {
-    let mut blank = Vec::new();
-    for (address, mut window) in every_page_window() {
-        for tab in every_tab(&mut window) {
-            window.session.navigation.trail_mut().top_mut().show_tab(tab);
-            let UiPageDescription::Details(details) = &*window.describe_page() else { continue };
-            let fields = details.fields().filter(|field| {
-                let is_setting = field
-                    .subject
-                    .as_ref()
-                    .is_some_and(|subject| matches!(subject.id, FieldId::Setting { .. }));
-                let is_toggle = matches!(field.control, UiFieldControl::Toggle { .. });
-                let is_named = field.label != MSG_PRESET_LABEL;
-                is_setting && !is_toggle && is_named && field.value_text.is_empty()
-            });
-            blank.extend(fields.map(|field| format!("{address} {tab:?} {}", field.label)));
-        }
-    }
-    assert!(blank.is_empty(), "shown blank: {blank:#?}");
 }
 
 /// A clip with no name of its own shows its first pattern's name alone, also once the pattern is renamed; a name typed

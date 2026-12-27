@@ -10,7 +10,7 @@ pub mod solo;
 mod tests;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout};
+use llamatron_core::editing::described::{HasLayout, HasSettings};
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
@@ -41,11 +41,6 @@ pub struct Track {
     instrument: Instrument,
 }
 
-/// The track's layout, wherever it stands: its settings in the file's order.
-fn layout<'a>() -> ObjectLayout<Track, TrackContext<'a>> {
-    <Track as HasLayout<TrackContext<'a>>>::layout()
-}
-
 impl Track {
     /// A track read from its data in the set its names are looked up in: its id, every setting taken by its
     /// declaration, a groove or generator the set lacks left out, and both octaves where they cross; then its
@@ -65,7 +60,8 @@ impl Track {
             None | Some(Data::Null) => Instrument::off(),
             Some(held) => Instrument::from_data(held)?,
         };
-        let mut settings = layout().settings_of(&built_ins_passed_over(data, TrackWords::BUILT_IN));
+        let known = built_ins_passed_over(data, TrackWords::BUILT_IN);
+        let mut settings = Track::settings_layout().settings_of(&known);
         leave_out_unnamed(&mut settings, &GROOVE, names);
         leave_out_unnamed(&mut settings, &GENERATORS, names);
         let mut track = Track { id, settings, instrument };
@@ -91,7 +87,7 @@ impl Track {
     /// The id, the settings the file writes, and the instrument last, unless it writes nothing: it is off with nothing
     /// else set.
     pub(crate) fn to_data(&self) -> Data {
-        let mut pairs = layout().written(&self.settings);
+        let mut pairs = Track::settings_layout().written(&self.settings);
         let instrument = self.instrument.to_data();
         if instrument.as_map().is_some_and(|written| !written.is_empty()) {
             pairs.push((Data::text(TrackWords::INSTRUMENT), instrument));

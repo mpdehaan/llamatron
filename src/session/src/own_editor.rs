@@ -15,6 +15,7 @@ use llamatron_model::pages::own_editors::{
     EditedSetting, HeldSteps, OwnEditor, StepPlace, StepRowEdit, MINUS,
 };
 use llamatron_model::pages::pattern_rows::edits::RowAct;
+use llamatron_model::pages::undo_grouping::UndoGrouping;
 
 use crate::chord_dialog::home::ChordHome;
 use crate::input::key::Key;
@@ -38,12 +39,12 @@ pub struct EditorPage<'a> {
     pub place: StepPlace,
 }
 
-/// What a key or a press does on an editor's place: an edit, with the digits typed on the step so far where it types
-/// one; a progression's chord asked in the Chord dialog, opened on the list of the cursor's part; or a chord's part
-/// asked among its choices in the list under its cell, by its place.
+/// What a key or a press does on an editor's place: an edit, with the undo step it belongs to; a progression's chord
+/// asked in the Chord dialog, opened on the list of the cursor's part; or a chord's part asked among its choices in the
+/// list under its cell, by its place.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum EditorAct {
-    Edit { edit: StepRowEdit, typed: Option<String> },
+    Edit { edit: StepRowEdit, grouping: UndoGrouping },
     Choose { home: ChordHome, opens_on: ChordList },
     Pick { place: StepPlace, dialog: Dialog },
 }
@@ -70,7 +71,12 @@ impl EditorCells<'_> {
     /// What a key's act on the row makes on the cursor's place, with the digits typed so far.
     fn edit_of(&self, act: Option<RowAct>, key: Key, typed: &str) -> Option<EditorAct> {
         let place = self.cursor();
-        let plain = |edit: StepRowEdit| Some(EditorAct::Edit { edit, typed: None });
+        let plain =
+            |edit: StepRowEdit| Some(EditorAct::Edit { edit, grouping: UndoGrouping::Single });
+        let stepped = |by: i64| {
+            let grouping = self.held.step_grouping(place.line);
+            Some(EditorAct::Edit { edit: StepRowEdit::Step(place, by), grouping })
+        };
         match (&self.held, act) {
             (HeldSteps::Progression(_), Some(RowAct::Choose)) => {
                 let home =
@@ -92,8 +98,8 @@ impl EditorCells<'_> {
             {
                 plain(StepRowEdit::Flip(place))
             }
-            (_, Some(RowAct::Less)) => plain(StepRowEdit::Step(place, -1)),
-            (_, Some(RowAct::More)) => plain(StepRowEdit::Step(place, 1)),
+            (_, Some(RowAct::Less)) => stepped(-1),
+            (_, Some(RowAct::More)) => stepped(1),
             (
                 HeldSteps::Numbers(_) | HeldSteps::Slots(_) | HeldSteps::Progression(_),
                 Some(RowAct::Clear),
@@ -103,7 +109,7 @@ impl EditorCells<'_> {
                 let typing = (typed, key.character()?);
                 let (text, number) = self.editor.typed(&self.held, place.step, typing)?;
                 let edit = StepRowEdit::Set(place, number);
-                Some(EditorAct::Edit { edit, typed: Some(text) })
+                Some(EditorAct::Edit { edit, grouping: UndoGrouping::Digits(text) })
             }
             _ => None,
         }
@@ -169,7 +175,7 @@ impl Grid for EditorCells<'_> {
 
     /// A press or a drag at a level of a gauge sets the step's number to the level (2572 A).
     fn level_act(&self, level: i64) -> Option<EditorAct> {
-        Some(EditorAct::Edit { edit: self.level_edit(level)?, typed: None })
+        Some(EditorAct::Edit { edit: self.level_edit(level)?, grouping: UndoGrouping::Single })
     }
 }
 

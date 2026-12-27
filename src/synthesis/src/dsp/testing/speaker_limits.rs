@@ -5,11 +5,12 @@
 //! of the output guard and of every part (QUALITY_RESEARCH.md, section 14).
 
 use std::f64::consts::{PI, TAU};
+use std::sync::{Arc, LazyLock, Mutex, PoisonError};
 
 use rustfft::num_complex::Complex;
-use rustfft::FftPlanner;
+use rustfft::{Fft, FftDirection, FftPlanner};
 
-use super::{BLACKMAN_HARRIS, SMALLEST_ENERGY};
+use super::{loudest_of, BLACKMAN_HARRIS, SMALLEST_ENERGY};
 use crate::dsp::{
     Biquad, BUTTERWORTH_Q, DECIBELS_A_DECADE, DECIBELS_A_POWER_DECADE, HALF, PERCENT,
 };
@@ -149,15 +150,22 @@ fn cone_travel(side: &[f64], rate: f64) -> f64 {
     side.iter().fold(0.0, |most: f64, sample| most.max(cone.process(*sample).abs()))
 }
 
+/// The planner of every Fourier transform the limits are read with, which caches each that it plans.
+static PLANNER: LazyLock<Mutex<FftPlanner<f64>>> = LazyLock::new(|| Mutex::new(FftPlanner::new()));
+
+/// The Fourier transform of a length in a direction, planned the first time and shared from then on.
+fn transform(length: usize, direction: FftDirection) -> Arc<dyn Fft<f64>> {
+    PLANNER.lock().unwrap_or_else(PoisonError::into_inner).plan_fft(length, direction)
+}
+
 /// A side with every frequency under one taken out and the timing of the others left alone, which no filter that runs as
 /// the sound plays does: read with a second of silence after it, so that its end does not run into its start.
 fn without_below(side: &[f64], rate: f64, bottom_hertz: f64) -> Vec<f64> {
     let length = (side.len() + rate as usize).next_power_of_two();
-    let mut planner = FftPlanner::new();
     let mut bins: Vec<Complex<f64>> = (0..length)
         .map(|place| Complex::new(side.get(place).copied().unwrap_or_default(), 0.0))
         .collect();
-    planner.plan_fft_forward(length).process(&mut bins);
+    transform(length, FftDirection::Forward).process(&mut bins);
     let is_below =
         |bin: usize| (bin.min(length - bin) as f64) * rate / (length as f64) < bottom_hertz;
     for (bin, value) in bins.iter_mut().enumerate() {
@@ -165,7 +173,7 @@ fn without_below(side: &[f64], rate: f64, bottom_hertz: f64) -> Vec<f64> {
             *value = Complex::default();
         }
     }
-    planner.plan_fft_inverse(length).process(&mut bins);
+    transform(length, FftDirection::Inverse).process(&mut bins);
     bins[..side.len()].iter().map(|value| value.re / length as f64).collect()
 }
 
@@ -184,7 +192,7 @@ pub(crate) fn below_decibels(samples: &[f32], rate: f64, top_hertz: f64) -> f64 
             Complex::new(f64::from(*sample) * window, 0.0)
         })
         .collect();
-    FftPlanner::new().plan_fft_forward(bins.len()).process(&mut bins);
+    transform(bins.len(), FftDirection::Forward).process(&mut bins);
     let top = (top_hertz * length / rate) as usize;
     let energy = |range: std::ops::Range<usize>| -> f64 {
         bins[range].iter().map(|bin| bin.norm_sqr()).sum()
@@ -219,17 +227,23 @@ fn interpolator() -> Vec<Vec<f64>> {
         .collect()
 }
 
-/// The loudest point of a side read four times as finely as its samples, as a share of full scale.
+/// The loudest point of a side read four times as finely as its samples, as a share of full scale. A point is at most
+/// the loudest sample it is read from times the sum of its taps without their signs, so that points are worked out only
+/// where that is over the loudest point found so far.
 fn true_peak(side: &[f32]) -> f64 {
+    let side: Vec<f64> = side.iter().map(|sample| f64::from(*sample)).collect();
+    let block_peaks: Vec<f64> = side.chunks(TAPS_A_PHASE).map(loudest_of).collect();
     let phases = interpolator();
-    let sample_peak = side.iter().fold(0.0_f64, |most, sample| most.max(f64::from(sample.abs())));
-    (TAPS_A_PHASE..side.len()).fold(sample_peak, |most, place| {
+    let tap_sums = phases.iter().map(|taps| taps.iter().map(|tap| tap.abs()).sum::<f64>());
+    let largest_sum = tap_sums.fold(0.0, f64::max);
+    (TAPS_A_PHASE..side.len()).fold(loudest_of(&block_peaks), |most, place| {
+        let block = place / TAPS_A_PHASE;
+        if loudest_of(&block_peaks[block - 1..=block]) * largest_sum <= most {
+            return most;
+        }
+        let read = &side[place + 1 - TAPS_A_PHASE..=place];
         phases.iter().fold(most, |most, taps| {
-            let point: f64 = taps
-                .iter()
-                .enumerate()
-                .map(|(step, tap)| f64::from(side[place - step]) * tap)
-                .sum();
+            let point: f64 = taps.iter().zip(read.iter().rev()).map(|(tap, each)| each * tap).sum();
             most.max(point.abs())
         })
     })
@@ -261,8 +275,7 @@ fn windowed_levels(side: &[f32], rate: f64, band: Band) -> Vec<f64> {
     let shape: Vec<f64> =
         (0..length).map(|place| HALF - HALF * (TAU * place as f64 / length as f64).cos()).collect();
     let shape_power: f64 = shape.iter().map(|weight| weight * weight).sum();
-    let mut planner = FftPlanner::new();
-    let transform = planner.plan_fft_forward(length);
+    let transform = transform(length, FftDirection::Forward);
     starts
         .map(|start| {
             let mut bins: Vec<Complex<f64>> = (0..length)

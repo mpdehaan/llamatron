@@ -27,11 +27,10 @@ use llamatron_synthesis::synth::oscillators::guitar::fingering::OpenTuning;
 use llamatron_synthesis::synth::oscillators::guitar::{
     squeal_semitones, GuitarTechnique, TechniqueSlots, PALM_MUTE,
 };
+use llamatron_tests::exported_sound::exported_set;
 use llamatron_tests::scenarios::{midi_device, pattern_of, rendered, song_of_pattern};
 use llamatron_tests::sounds::{built_in, settings};
 use llamatron_tests::{exported_track_id, test_names, track_id};
-
-use crate::playing::fluidsynth_wav::exported_set;
 
 /// The steps of the bar, each a C major triad.
 const STEPS: usize = 4;

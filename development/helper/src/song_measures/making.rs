@@ -31,9 +31,10 @@ use llamatron_strings::text::fill;
 
 use super::constants::{DRUMMER, SONG_NAME};
 use super::heard::{
-    ClipSound, DeclaredStates, HeardClip, HeardSection, HeardSong, SongNote, StyleSongs, TrackRole,
+    ClipSound, DeclaredStates, HeardClip, HeardSection, HeardSong, SongNote, SongPlan, StyleSongs,
+    TrackRole,
 };
-use super::text::MSG_NOT_MADE;
+use super::text::{MSG_KEY_AND_SCALE, MSG_NOT_MADE};
 use crate::sound_levels::levels::SongLevels;
 
 /// Whether a song's notes are read alone, or its sound too, for which it is played offline.
@@ -49,22 +50,30 @@ pub(super) fn songs_of(
     count: i64,
     listening: Listening,
 ) -> Result<StyleSongs, String> {
-    let made = |seed: i64| {
-        song(style, seed, listening).map_err(|problem| {
-            let song = [
-                (fill::NAME, style.name.into()),
-                (fill::NUMBER, seed.into()),
-                (fill::PROBLEM, problem.as_str().into()),
-            ];
-            named(MSG_NOT_MADE, &song)
-        })
-    };
-    let songs: Result<Vec<HeardSong>, String> = (1..=count).map(made).collect();
+    let songs: Result<Vec<HeardSong>, String> = (1..=count)
+        .map(|seed| song_of(style, seed, listening))
+        .collect();
     Ok(StyleSongs {
         genre: style.genre,
         name: style.name,
         states: states_of(style),
         songs: songs?,
+    })
+}
+
+/// The song a style makes from a seed; or why it was not made, with the song's name.
+pub(super) fn song_of(
+    style: &'static Subgenre,
+    seed: i64,
+    listening: Listening,
+) -> Result<HeardSong, String> {
+    song(style, seed, listening).map_err(|problem| {
+        let song = [
+            (fill::NAME, style.name.into()),
+            (fill::NUMBER, seed.into()),
+            (fill::PROBLEM, problem.as_str().into()),
+        ];
+        named(MSG_NOT_MADE, &song)
     })
 }
 
@@ -119,9 +128,19 @@ fn song(style: &'static Subgenre, seed: i64, listening: Listening) -> Result<Hea
         low_end = Some(levels.low_end);
         limiter = Some(levels.limiter);
     }
+    let frame = &made.chart.frame;
+    let key = [
+        (fill::KEY, frame.key.into()),
+        (fill::SCALE, frame.scale_kind().into()),
+    ];
     Ok(HeardSong {
         seed,
-        tempo: made.chart.frame.tempo as f64,
+        tempo: frame.tempo as f64,
+        plan: SongPlan {
+            key: named(MSG_KEY_AND_SCALE, &key),
+            raised_key: frame.raised_key,
+            song_type: made.chart.song_type,
+        },
         hook: made.chart.hook.notes,
         sections,
         low_end,

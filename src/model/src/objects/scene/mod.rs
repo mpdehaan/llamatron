@@ -10,7 +10,7 @@ pub mod settings;
 mod tests;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{HasLayout, HasSettings as _, ObjectLayout};
+use llamatron_core::editing::described::{HasLayout as _, HasSettings as _};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::{NearestValueError, ValueError};
 use llamatron_strings::utils::pairs::{lookup, lookup_mut, put};
@@ -38,11 +38,6 @@ pub struct Scene {
     clip_slots: Vec<(TrackId, ClipSlot)>,
 }
 
-/// The scene's layout, wherever it stands: its keys in the file's order.
-fn layout<'a>() -> ObjectLayout<Scene, SceneContext<'a>> {
-    <Scene as HasLayout<SceneContext<'a>>>::layout()
-}
-
 impl Scene {
     /// A scene of no clips read from its data in the set its names are looked up in: its id, then every setting taken by
     /// its key, a scale, groove or generator the set lacks left out.
@@ -54,7 +49,7 @@ impl Scene {
             return Err(NearestValueError::new(errors::ERR_SCENE_EXPECTED_SETTINGS.to_string()));
         }
         let id = item_id(data, SceneId::from_data)?;
-        let mut settings = layout().settings_of(data);
+        let mut settings = Scene::settings_layout().settings_of(data);
         leave_out_unnamed(&mut settings, &SCALE, names);
         leave_out_unnamed(&mut settings, &GROOVE, names);
         leave_out_unnamed(&mut settings, &GENERATORS, names);
@@ -82,7 +77,7 @@ impl Scene {
 
     /// The settings the file writes, in the file's order.
     fn settings_data(&self) -> Vec<(Data, Data)> {
-        layout().written(&self.settings)
+        Scene::settings_layout().written(&self.settings)
     }
 
     /// The scene's clips as a file writes them, each its scene's id, its track's id and its settings.

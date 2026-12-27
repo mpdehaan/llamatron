@@ -50,3 +50,9 @@ pub const PAN_CONTROL: u8 = 10;
 pub const ALL_NOTES_OFF: u8 = 123;
 pub const ALL_SOUND_OFF: u8 = 120;
 pub const ENDING_CONTROLS: [u8; 2] = [ALL_NOTES_OFF, ALL_SOUND_OFF];
+/// The controllers of the pedals under which a channel's notes sound on once their keys are let go, and the lowest
+/// value of a pedal that is down.
+pub const SUSTAIN_PEDAL: u8 = 64;
+pub const SOSTENUTO_PEDAL: u8 = 66;
+pub const SUSTAINING_PEDALS: [u8; 2] = [SUSTAIN_PEDAL, SOSTENUTO_PEDAL];
+pub const PEDAL_DOWN: u8 = 64;

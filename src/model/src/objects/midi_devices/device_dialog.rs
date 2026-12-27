@@ -26,6 +26,7 @@ use crate::objects::midi_devices::MidiDevice;
 use crate::objects::naming::new_name;
 use crate::pages::page::Caption;
 use crate::pages::page_tab::PageTab;
+use crate::pages::tab_builder::TabBuilder;
 
 /// The dialog's one part, the device.
 const DEVICE_PART: PendingPart = PendingPart { kind: MidiDeviceWords::DEVICES, place: 0 };
@@ -87,8 +88,8 @@ impl PendingObject for DeviceDialog {
         AnswerTitles { accept: ActionTitle::SAVE, refuse: ActionTitle::CANCEL }
     }
 
-    fn tabs(&self, rows_of: PartRows<'_>, _scope: ReadScope<'_>) -> Vec<PageTab> {
-        PageTab::all_placed::<MidiDevice, ()>(&rows_of(DEVICE_PART))
+    fn add_tabs(&self, tabs: &mut TabBuilder, rows_of: PartRows<'_>, _scope: ReadScope<'_>) {
+        tabs.add_built(PageTab::all_placed::<MidiDevice, ()>(&rows_of(DEVICE_PART)));
     }
 
     fn row(&self, field: PendingField, _scope: ReadScope<'_>) -> Option<ResolvedRow> {

@@ -1,19 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A list of items by name, as a set's sections, a song's tracks and a scene's clips hold them: copying one and sorting them
-//! by name.
+//! The sorting of a list of items by name, such as a section of a set.
 
 use crate::objects::naming::name_order;
-
-/// Adds a copy of an item at the end of its list under a new name, where the list holds the item.
-pub(crate) fn copy_named<T: Clone>(items: &mut Vec<(String, T)>, name: &str, new: &str) {
-    let Some(place) = items.iter().position(|(each, _)| each == name) else {
-        return;
-    };
-    let copy = items[place].1.clone();
-    items.push((new.to_string(), copy));
-}
 
 /// Sorts a list by name, ignoring capitals and reading a number a name ends in as a number.
 pub(crate) fn sort_named<T>(items: &mut [(String, T)]) {

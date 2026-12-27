@@ -34,6 +34,10 @@ const ENDING_STEP: Duration = Duration::from_millis(10);
 /// How often an export waiting for an answer looks whether it was cancelled.
 const CANCEL_STEP: Duration = Duration::from_millis(50);
 
+/// How long an ended process's last answers are waited for where its pipe has not closed, as where a program that the
+/// plugin started still has it open.
+const LAST_ANSWERS: Duration = Duration::from_millis(100);
+
 /// The count of processes started by this program, which names each one's block.
 static STARTED: AtomicU64 = AtomicU64::new(0);
 
@@ -107,9 +111,14 @@ impl PluginProcess {
         Ok(command.write_to(&mut self.input)?)
     }
 
-    /// The next answer the process gave, where one has come, never waiting.
-    pub fn answer(&self) -> Option<PluginAnswer> {
-        self.answers.try_recv().ok()
+    /// The next answer the process gave, where one has come, never waiting while the process runs; once it has ended,
+    /// its last answers are waited for, as they may still be crossing the pipe.
+    pub fn answer(&mut self) -> Option<PluginAnswer> {
+        if self.has_ended() {
+            self.wait_for_answer(LAST_ANSWERS, &ExportProgress::default())
+        } else {
+            self.answers.try_recv().ok()
+        }
     }
 
     /// The next answer the process gives an export, waiting for it up to a deadline; none where the export is cancelled

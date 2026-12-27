@@ -1,27 +1,75 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The gestures going on on a page that make one undo step of many inputs: digits typed into a field, steps through a
-//! field's values, and a drag along a gauge.
+//! The gestures a person makes of many inputs that are one undo step: whose the one going on is, how far it has moved a
+//! gauge, and what the digits typed on a page store from one input to the next.
 
-use llamatron_document::history::GestureStart;
-use llamatron_model::pages::own_editors::MINUS;
+use llamatron_model::pages::own_editors::{StepPlace, MINUS};
+use llamatron_model::pages::pattern_cursor::PatternCursor;
 
 use crate::navigation::focus::Focus;
+use crate::navigation::trail::VisitId;
 
-/// The digits typed into a field, or on a row of a pattern's steps, so far, and where the gesture of typing them began,
-/// so that the number's digits are one step.
+/// What a gesture is made of, by which its next change is told from any other edit: the steps of `[` and `]` through the
+/// values of a place of a page, a field or a cell of a drawing; the digits of a number typed on such a place; a press of
+/// the pointer until it is let go; or the changes of the Chord dialog until it closes.
+#[derive(Clone, Debug, PartialEq)]
+pub enum GestureOwner {
+    Steps(PlaceOnPage),
+    Digits(PlaceOnPage),
+    Press,
+    ChordDialog,
+}
+
+impl GestureOwner {
+    /// The place the cursor must stay on for the gesture to continue; none for one that ends otherwise.
+    pub fn place(&self) -> Option<&PlaceOnPage> {
+        match self {
+            GestureOwner::Steps(place) | GestureOwner::Digits(place) => Some(place),
+            GestureOwner::Press | GestureOwner::ChordDialog => None,
+        }
+    }
+}
+
+/// A place of one opening of a page, and the cells that the cursors of the page's drawings are on: a pattern's, and that
+/// of a setting's own editor.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PlaceOnPage {
+    pub(crate) visit: VisitId,
+    pub(crate) focus: Focus,
+    pub(crate) pattern_cell: PatternCursor,
+    pub(crate) editor_cell: StepPlace,
+}
+
+/// Whether an edit made now is part of the gesture going on.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum GesturePhase {
+    /// The gesture's owner makes a change: the edit is part of it.
+    Changing,
+    /// The gesture waits for its owner's next change: any edit ends it.
+    Paused,
+}
+
+/// The gesture going on: whose it is, whether an edit made now is part of it, and the steps of `[` and `]` it has moved a
+/// gauge from where the gauge was as it began, up as a positive number.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct OpenGesture {
+    pub(crate) owner: GestureOwner,
+    pub(crate) phase: GesturePhase,
+    pub(crate) gauge_steps: i64,
+}
+
+/// The digits typed into a field, or on a row of a pattern's steps, so far.
 #[derive(Clone, PartialEq)]
 pub struct TypedDigits {
     place: Focus,
     text: String,
-    start: GestureStart,
 }
 
 impl TypedDigits {
-    /// The digits typed on a place so far, from where their gesture began.
-    pub fn on(place: Focus, text: String, start: GestureStart) -> TypedDigits {
-        TypedDigits { place, text, start }
+    /// The digits typed on a place so far.
+    pub fn on(place: Focus, text: String) -> TypedDigits {
+        TypedDigits { place, text }
     }
 
     /// The digits typed so far on a place; none where they were typed elsewhere.
@@ -29,95 +77,18 @@ impl TypedDigits {
         (self.place == *place).then_some(self.text.as_str())
     }
 
-    /// The digits typed so far with one more typed on a place: the same gesture where they were typed there, else a
-    /// new one, begun where a gesture would begin now.
-    pub fn with_digit(
-        typed: Option<TypedDigits>,
-        place: Focus,
-        digit: char,
-        now: GestureStart,
-    ) -> TypedDigits {
-        match typed {
-            Some(mut typed) if typed.place == place => {
-                typed.text.push(digit);
-                typed
-            }
-            _ => TypedDigits { place, text: digit.to_string(), start: now },
-        }
+    /// Whether these are the number typed before continued on its place: a digit after it, or its sign turned; not where
+    /// a digit that does not fit begins another number.
+    pub(crate) fn is_continuing(&self, before: &TypedDigits) -> bool {
+        let digits = before.text.trim_start_matches(MINUS);
+        self.place == before.place
+            && !before.text.is_empty()
+            && self.text != before.text
+            && self.text.trim_start_matches(MINUS).starts_with(digits)
     }
 
-    /// The digits typed so far.
-    pub fn text(&self) -> &str {
-        &self.text
-    }
-
-    /// Whether what is typed on the same place now is the number typed so far continued: a digit after it, or its sign
-    /// turned; not where a digit that does not fit begins another number.
-    pub fn is_continued_by(&self, text: &str) -> bool {
-        text.trim_start_matches(MINUS).starts_with(self.text.trim_start_matches(MINUS))
-    }
-
-    /// Where the gesture of typing them began.
-    pub fn start(&self) -> GestureStart {
-        self.start
-    }
-}
-
-/// The steps of `[` and `]` through a field's values, one after another: the field, and where their gesture began.
-#[derive(Clone, PartialEq)]
-pub struct FieldSteps {
-    place: Focus,
-    start: GestureStart,
-}
-
-impl FieldSteps {
-    /// The steps so far with one more on a place: the same gesture where they were made there, else a new one, begun
-    /// where a gesture would begin now.
-    pub fn with_step(steps: Option<FieldSteps>, place: Focus, now: GestureStart) -> FieldSteps {
-        match steps {
-            Some(steps) if steps.place == place => steps,
-            _ => FieldSteps { place, start: now },
-        }
-    }
-
-    /// Where the gesture of making them began.
-    pub fn start(&self) -> GestureStart {
-        self.start
-    }
-}
-
-/// A drag along a gauge as it began: where the pointer was along the gauge, the steps of `[` and `]` it has moved the
-/// gauge so far, and where its gesture began, so that the drag is one step.
-#[derive(Clone, Copy, PartialEq)]
-pub struct DragStart {
-    pointer: f64,
-    moved: i64,
-    start: GestureStart,
-}
-
-impl DragStart {
-    /// A drag beginning with the pointer at a place along the gauge, where a gesture begins now.
-    pub fn new(pointer: f64, start: GestureStart) -> DragStart {
-        DragStart { pointer, moved: 0, start }
-    }
-
-    /// Where the pointer was along the gauge as the drag began.
-    pub fn pointer(&self) -> f64 {
-        self.pointer
-    }
-
-    /// The steps the drag has moved the gauge so far.
-    pub fn moved(&self) -> i64 {
-        self.moved
-    }
-
-    /// Where the drag's gesture began.
-    pub fn start(&self) -> GestureStart {
-        self.start
-    }
-
-    /// The same drag, having moved the gauge some steps in all.
-    pub fn with_moved(self, moved: i64) -> DragStart {
-        DragStart { moved, ..self }
+    /// The place they are typed on.
+    pub(crate) fn place(&self) -> &Focus {
+        &self.place
     }
 }

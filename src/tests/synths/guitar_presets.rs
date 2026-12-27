@@ -10,8 +10,7 @@ use llamatron_synthesis::dsp::threads::map_on_threads;
 use llamatron_synthesis::synth::oscillators::guitar::constants::NAME;
 use llamatron_synthesis::synth::oscillators::{self, OscillatorEntry};
 use llamatron_synthesis::synth::presets::SoundPreset;
-
-use crate::synths::presets::exported_preset;
+use llamatron_tests::exported_sound::exported_preset;
 
 /// How far a preset may play from the first of its mode, in decibels of integrated loudness.
 const MOST_APART_DECIBELS: f64 = 1.0;

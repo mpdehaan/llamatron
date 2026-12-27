@@ -118,9 +118,10 @@ tabs, a scale's, a draw's and a mixer's page, a pattern's Details tab.
 - Up and Down pick a field; Left and Right move along a line, then to the column beside it
 - `Tab` and `Shift+Tab` Next tab: the tab after and before, round past either end, on every page of more than one tab
 - `PgDn` and `PgUp` Scroll: the page down and up by what its area shows, on every page while the keys are on it
-- `[` and `]` step a value (adjust); the presets of an Accompaniment's guitar stepped through one after another are one
-  undo step · digits type a number · `ENTER` types or opens a choice's picker · `Space` or
-  `ENTER` flips a toggle · `Bksp` gives the setting back to its default or to the level above (clear)
+- `[` and `]` step a value (adjust); the steps of a gauge, and those through the presets of an instrument or of an
+  Accompaniment's guitar, are one undo step until the cursor leaves the field or something else changes · digits type a
+  number · `ENTER` types or opens a choice's picker · `Space` or `ENTER` flips a toggle · `Bksp` gives the setting back
+  to its default or to the level above (clear)
 - `N` Rename, on a page that shows a name: the box that names what the page shows, wherever its cursor is
 - A click puts the cursor on a field; a click on a field of choices opens its picker; a right click does what `Bksp`
   does; a gauge drags, Shift moving it a tenth as far; a click on the square after a generator's tab's name switches the
@@ -163,6 +164,8 @@ under a draw's settings, where Down from Conditions redraw and a click on a slot
 
 - Left and Right, `Home` and `End` move along the row, the cells shown scrolling sideways to keep the cursor's in view
 - `I` Insert step · `D` Remove step (never fewer than the row's fewest)
+- The steps of `[` and `]` through an offset, a slot, a groove's amount or a chord's Degree are one undo step until the
+  cursor leaves the cell or something else changes
 - Switches: `Space` or `ENTER` flips · offsets: digits type a number, `-` turns its sign, `[` and `]` step it, `Space`
   or `ENTER` switches it silent, `Bksp` clears · a bar: `[` and `]` step a cell's stroke, `Space` or `ENTER` accents
   it, `S` Cell length (after the last the first), `R` Ready-made bar (a picker of the ready-made bars, the one chosen
@@ -221,7 +224,8 @@ dragged from the sidebar onto Compare with is chosen.
 - **Grid**: `I` Insert step · `D` Remove step (never the last step; on a drum's Note row `D` types its note, and Remove
   step is the button's alone) ·
   on a heading, `Space` or `ENTER` open/close · by row: digits type a number; `[`, `]` step; `Bksp` clears; Degree:
-  `Space` puts or takes a note, `ENTER` asks the number; a drum's Note: `A` to `G` type the note, `Space` or `ENTER` on
+  `Space` puts or takes a note, `ENTER` asks the number, and the steps of `[` and `]` are one undo step until the
+  cursor leaves the cell or something else changes; a drum's Note: `A` to `G` type the note, `Space` or `ENTER` on
   an empty step a C; Octave: `ENTER` asks; a toggle or a
   keyswitch slot: `Space` or `ENTER` flips; a row of choices: `Space` or `ENTER` steps on, and on Inversion a digit chooses (`0` none); Chord and a condition:
   `Space` steps on, `ENTER` chooses (the Chord dialog); Gate and a number: `ENTER` asks. Mouse: a click moves the
@@ -229,7 +233,8 @@ dragged from the sidebar onto Compare with is chosen.
   does, a row of choices opening a picker; a right click does what `Bksp` does; a click at a height of the Degree
   gauge puts the step's note at that degree, a drag up and down from it following the pointer.
 - **Kit**: `Space` or `ENTER` puts a hit at the Default velocity or takes it · `[`, `]` softer, harder (a hit at the
-  Default velocity from the velocity last stepped to) · `Bksp` erases · on the lanes: Accent `Space` or `ENTER` flips,
+  Default velocity from the velocity last stepped to), the steps one undo step until the cursor leaves the hit or
+  something else changes · `Bksp` erases · on the lanes: Accent `Space` or `ENTER` flips,
   putting an accented hit on a step with none; Velocity and Chance `Space` puts a hit on a step with none, `ENTER`
   asks the number (a velocity or a chance on a step with none putting a hit, `[` and `]` too); Chance `Bksp` clears · `H` Hear voice · `I` Instrument (the instrument's Instrument page). Mouse: a click does what `Space`
   does, a double click what `ENTER` does, a right click what `Bksp` does.

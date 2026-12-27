@@ -19,6 +19,7 @@ use crate::exporting::ExportUnderWay;
 use crate::file_chooser::FileChoice;
 use crate::keyboard::MidiKeyboard;
 use crate::launch::LaunchProgress;
+use crate::navigation::gesture::OpenGesture;
 use crate::navigation::Navigation;
 use crate::open_dialog::OpenDialog;
 use crate::pattern_page::roll_behind::RollBehindFrom;
@@ -42,6 +43,8 @@ pub struct SetSession {
     pub(crate) dialog: Option<OpenDialog>,
     /// The drag under way, where one is.
     pub(crate) drag: Option<Drag>,
+    /// The gesture whose changes are one undo step, from its first change until it ends; none before one.
+    pub(crate) gesture: Option<OpenGesture>,
     /// The set being edited, kept behind a draft that every page edits and plays meanwhile, as the pattern editor does
     /// on a tune the song wizard has made and not yet put in a song.
     behind_draft: Option<Document>,
@@ -76,6 +79,7 @@ impl SetSession {
             status: StatusMessage::default(),
             dialog: None,
             drag: None,
+            gesture: None,
             behind_draft: None,
             heard_song: None,
             open_folder: None,

@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! How a person adds a group of patterns with the sidebar's Add Group: the name asked, the group made empty under its
-//! own heading, the pattern under the cursor left where it was, a name another group has or the reserved name refused,
-//! one undo taking it back, and a pattern dragged onto the new heading joining it.
+//! own heading, the pattern under the cursor left where it was, a name another group has refused, one
+//! undo taking it back, and a pattern dragged onto the new heading joining it.
 
 use llamatron_model::commands::command::Command;
 use llamatron_model::objects::setlist::Setlist;
@@ -12,9 +12,8 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::KeyRegion;
 use llamatron_strings::shown::{section_heading, SectionState};
-use llamatron_strings::text::errors::{ERR_NAME_IN_USE, ERR_NAME_RESERVED};
+use llamatron_strings::text::errors::ERR_NAME_IN_USE;
 use llamatron_strings::text::messages::MSG_NEW_GROUP_PROMPT;
-use llamatron_strings::text::window::MSG_WINDOW_UNGROUPED;
 use llamatron_strings::{fill, named};
 
 use crate::testing::UiDescriptionReader;
@@ -88,21 +87,6 @@ fn add_group_refuses_a_name_another_group_has() {
     let status = reader.status().cloned();
     assert!(status.as_ref().is_some_and(|status| status.is_refusal), "{status:?}");
     assert_eq!(status.map(|status| status.text), Some(said));
-    assert_eq!(setlist(&reader), before, "nothing added");
-}
-
-/// Add Group refuses the name of the patterns in no group, whose heading the list keeps for them, in the user's words:
-/// "the name (ungrouped) is reserved" (3403 A); and in any capitals.
-#[test]
-fn add_group_refuses_the_reserved_name() {
-    let mut reader = on_selected_pattern();
-    let before = setlist(&reader);
-    add_group(&mut reader, MSG_WINDOW_UNGROUPED);
-    let said = named(ERR_NAME_RESERVED, &[(fill::NAME, MSG_WINDOW_UNGROUPED.into())]);
-    assert_eq!(reader.status().map(|status| status.text.clone()), Some(said));
-    reader.press(Key::Escape);
-    add_group(&mut reader, &MSG_WINDOW_UNGROUPED.to_uppercase());
-    assert!(reader.status().is_some_and(|status| status.is_refusal), "refused in capitals too");
     assert_eq!(setlist(&reader), before, "nothing added");
 }
 

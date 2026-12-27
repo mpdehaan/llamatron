@@ -50,7 +50,7 @@ fn shown_number(number: usize) -> String {
 }
 
 /// A reader on a new groove's page, added from the Grooves mode's list, which gives the keys to the page.
-fn on_new_groove() -> UiDescriptionReader {
+pub(super) fn on_new_groove() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
     reader.press(GROOVES_MODE_KEY);
     reader.press(ADD_KEY);

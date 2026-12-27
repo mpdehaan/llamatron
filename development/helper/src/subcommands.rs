@@ -7,10 +7,10 @@
 use std::process::ExitCode;
 
 use llamatron_checks::{
-    bool_parameters, code_forms, crate_lines, dead_code, duplicate_functions, error_types,
-    import_groups, lint_limits, main_paths, named_values, object_privacy, repeated_chains,
-    repeated_closures, repeated_matches, retired_names, setting_keys, sound_outputs,
-    touched_functions, type_names, unused_items,
+    bool_parameters, code_forms, code_lines, crate_lines, dead_code, duplicate_functions,
+    error_types, import_groups, import_sorting, lint_limits, main_paths, named_values,
+    object_privacy, repeated_chains, repeated_closures, repeated_matches, retired_names,
+    setting_keys, sound_outputs, touched_functions, type_names, unused_items,
 };
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_strings::named;
@@ -19,15 +19,19 @@ use llamatron_strings::text::fill;
 use crate::circuit_board::generate_boot_art;
 use crate::comparing::compare;
 use crate::constants::{commands, subcommands};
+use crate::mockup_picture::draw_mockup_picture;
 use crate::notices::generate_notices;
-use crate::open_lanes::{close_lane, open_lane};
 use crate::pictures::{show_picture_times, show_pictures};
-use crate::records::{compare_records, record_window};
+use crate::record_comparison::compare_window_records;
+use crate::records::record_window;
 use crate::song_measures::{
-    generate_song_wav, record_songs, show_measure_list, show_song_changes, show_song_levels,
-    show_song_measures,
+    generate_song_wav, record_songs, show_song_changes, show_song_levels, show_wizard_measure_list,
+    show_wizard_song_measures, show_wizard_song_notes, show_wizard_subgenre_averages,
 };
 use crate::sound_levels::show_set_levels;
+use crate::synth_presets::compare_synth_presets;
+use crate::test_plan::{check_test_names, explain, passed, run};
+use crate::test_times::{compare_test_times, show_times, time_test};
 use crate::text::{
     ERR_HEADROOM_WORD, MSG_CHECK_BOOL_PARAMETERS, MSG_CHECK_CODE_FORMS, MSG_CHECK_CRATE_LINES,
     MSG_CHECK_CRATE_LINES_ARGUMENTS, MSG_CHECK_DEAD_CODE, MSG_CHECK_DEAD_CODE_ARGUMENTS,
@@ -36,19 +40,29 @@ use crate::text::{
     MSG_CHECK_NAMED_VALUES, MSG_CHECK_NAMED_VALUES_ARGUMENTS, MSG_CHECK_OBJECT_PRIVACY,
     MSG_CHECK_REPEATED_CHAINS, MSG_CHECK_REPEATED_CLOSURES, MSG_CHECK_REPEATED_MATCHES,
     MSG_CHECK_RETIRED_NAMES, MSG_CHECK_SETTING_KEYS, MSG_CHECK_SHELL_COMMAND,
-    MSG_CHECK_SOUND_OUTPUTS, MSG_CHECK_STALE_BUILD, MSG_CHECK_TOUCHED_FUNCTIONS,
-    MSG_CHECK_TYPE_NAMES, MSG_CHECK_UNUSED_ITEMS, MSG_CLOSE_LANE_HELP, MSG_COMPARE_ALL,
-    MSG_COMPARE_ALL_ARGUMENTS, MSG_COMPARE_ARGUMENTS, MSG_COMPARE_RECORDS,
-    MSG_COMPARE_RECORDS_ARGUMENTS, MSG_COMPARE_STEP, MSG_FILES_ARGUMENTS, MSG_GENERATE_BOOT_ART,
-    MSG_GENERATE_BOOT_ART_ARGUMENTS, MSG_GENERATE_NOTICES, MSG_GENERATE_NOTICES_ARGUMENTS,
-    MSG_GENERATE_SONG_WAV, MSG_GENERATE_SONG_WAV_ARGUMENTS, MSG_LANE_ARGUMENTS, MSG_NO_ARGUMENTS,
-    MSG_OPEN_LANE_HELP, MSG_RECORD_SONGS, MSG_RECORD_WINDOW, MSG_RECORD_WINDOW_ARGUMENTS,
-    MSG_SHOW_HEADROOM, MSG_SHOW_HEADROOM_ARGUMENTS, MSG_SHOW_MEASURE_LIST, MSG_SHOW_PICTURES,
+    MSG_CHECK_SOUND_OUTPUTS, MSG_CHECK_STALE_BUILD, MSG_CHECK_TEST_NAMES,
+    MSG_CHECK_TOUCHED_FUNCTIONS, MSG_CHECK_TYPE_NAMES, MSG_CHECK_UNUSED_ITEMS, MSG_CLOSE_LANE_HELP,
+    MSG_COMPARE_ALL, MSG_COMPARE_ALL_ARGUMENTS, MSG_COMPARE_ARGUMENTS, MSG_COMPARE_STEP,
+    MSG_COMPARE_SYNTH_PRESETS, MSG_COMPARE_SYNTH_PRESETS_ARGUMENTS, MSG_COMPARE_TEST_TIMES,
+    MSG_COMPARE_TEST_TIMES_ARGUMENTS, MSG_COMPARE_WINDOW_RECORDS,
+    MSG_COMPARE_WINDOW_RECORDS_ARGUMENTS, MSG_COUNT_CODE_LINES, MSG_COUNT_CODE_LINES_ARGUMENTS,
+    MSG_DRAW_MOCKUP_PICTURE, MSG_DRAW_MOCKUP_PICTURE_ARGUMENTS, MSG_EXPLAIN, MSG_EXPLAIN_ARGUMENTS,
+    MSG_FILES_ARGUMENTS, MSG_GENERATE_BOOT_ART, MSG_GENERATE_BOOT_ART_ARGUMENTS,
+    MSG_GENERATE_NOTICES, MSG_GENERATE_NOTICES_ARGUMENTS, MSG_GENERATE_SONG_WAV,
+    MSG_GENERATE_SONG_WAV_ARGUMENTS, MSG_LANE_ARGUMENTS, MSG_NO_ARGUMENTS, MSG_OPEN_LANE_HELP,
+    MSG_PASSED, MSG_RECORD_SONGS, MSG_RECORD_WINDOW, MSG_RECORD_WINDOW_ARGUMENTS, MSG_RUN,
+    MSG_RUN_ARGUMENTS, MSG_SHOW_HEADROOM, MSG_SHOW_HEADROOM_ARGUMENTS, MSG_SHOW_PICTURES,
     MSG_SHOW_PICTURES_ARGUMENTS, MSG_SHOW_PICTURE_TIMES, MSG_SHOW_PICTURE_TIMES_ARGUMENTS,
     MSG_SHOW_SET_LEVELS, MSG_SHOW_SET_LEVELS_ARGUMENTS, MSG_SHOW_SONG_CHANGES,
-    MSG_SHOW_SONG_LEVELS, MSG_SHOW_SONG_LEVELS_ARGUMENTS, MSG_SHOW_SONG_MEASURES, MSG_SHOW_STEP,
-    MSG_SHOW_STEP_ARGUMENTS, MSG_STYLES_ARGUMENTS, MSG_STYLE_ARGUMENT,
+    MSG_SHOW_SONG_LEVELS, MSG_SHOW_SONG_LEVELS_ARGUMENTS, MSG_SHOW_STEP, MSG_SHOW_STEP_ARGUMENTS,
+    MSG_SHOW_TIMES, MSG_SHOW_TIMES_ARGUMENTS, MSG_SHOW_WIZARD_MEASURE_LIST,
+    MSG_SHOW_WIZARD_SONG_MEASURES, MSG_SHOW_WIZARD_SONG_NOTES,
+    MSG_SHOW_WIZARD_SONG_NOTES_ARGUMENTS, MSG_SHOW_WIZARD_SUBGENRE_AVERAGES,
+    MSG_SHOW_WIZARD_SUBGENRE_AVERAGES_ARGUMENTS, MSG_SORT_RUST_IMPORTS,
+    MSG_SORT_RUST_IMPORTS_ARGUMENTS, MSG_STYLES_ARGUMENTS, MSG_STYLE_ARGUMENT, MSG_TIME_TEST,
+    MSG_TIME_TEST_ARGUMENTS,
 };
+use crate::work_lanes::{close_lane, open_lane};
 use crate::{headroom, shell_command, show_step, stale_build, MISUSED};
 
 /// A code reader's run: the arguments given, and the report it adds a line to for each finding.
@@ -104,7 +118,7 @@ impl Subcommand {
         Subcommand::tool(name, "", description, run)
     }
 
-    /// A subcommand of the helper's own that runs on any build, since it builds what it runs itself.
+    /// A subcommand of the helper's own that runs on any build: it uses none of the program, or builds it itself.
     const fn tool(
         name: &'static str,
         arguments: &'static str,
@@ -300,6 +314,12 @@ pub(crate) static SUBCOMMANDS: &[Subcommand] = &[
         MSG_CHECK_STALE_BUILD,
         stale_build::run,
     ),
+    Subcommand::tool(
+        subcommands::CHECK_TEST_NAMES,
+        "",
+        MSG_CHECK_TEST_NAMES,
+        check_test_names,
+    ),
     Subcommand::reader(
         subcommands::CHECK_TOUCHED_FUNCTIONS,
         MSG_FILES_ARGUMENTS,
@@ -344,10 +364,46 @@ pub(crate) static SUBCOMMANDS: &[Subcommand] = &[
         compare_all,
     ),
     Subcommand::tool(
-        subcommands::COMPARE_RECORDS,
-        MSG_COMPARE_RECORDS_ARGUMENTS,
-        MSG_COMPARE_RECORDS,
-        compare_records,
+        subcommands::COMPARE_WINDOW_RECORDS,
+        MSG_COMPARE_WINDOW_RECORDS_ARGUMENTS,
+        MSG_COMPARE_WINDOW_RECORDS,
+        compare_window_records,
+    ),
+    Subcommand::program(
+        subcommands::COMPARE_SYNTH_PRESETS,
+        MSG_COMPARE_SYNTH_PRESETS_ARGUMENTS,
+        MSG_COMPARE_SYNTH_PRESETS,
+        compare_synth_presets,
+    ),
+    Subcommand::tool(
+        subcommands::COMPARE_TEST_TIMES,
+        MSG_COMPARE_TEST_TIMES_ARGUMENTS,
+        MSG_COMPARE_TEST_TIMES,
+        compare_test_times,
+    ),
+    Subcommand::reader(
+        subcommands::COUNT_CODE_LINES,
+        MSG_COUNT_CODE_LINES_ARGUMENTS,
+        MSG_COUNT_CODE_LINES,
+        code_lines::run,
+    ),
+    Subcommand::reader(
+        subcommands::SORT_RUST_IMPORTS,
+        MSG_SORT_RUST_IMPORTS_ARGUMENTS,
+        MSG_SORT_RUST_IMPORTS,
+        import_sorting::run,
+    ),
+    Subcommand::tool(
+        subcommands::DRAW_MOCKUP_PICTURE,
+        MSG_DRAW_MOCKUP_PICTURE_ARGUMENTS,
+        MSG_DRAW_MOCKUP_PICTURE,
+        draw_mockup_picture,
+    ),
+    Subcommand::tool(
+        subcommands::EXPLAIN,
+        MSG_EXPLAIN_ARGUMENTS,
+        MSG_EXPLAIN,
+        explain,
     ),
     Subcommand::program(
         subcommands::GENERATE_BOOT_ART,
@@ -373,12 +429,14 @@ pub(crate) static SUBCOMMANDS: &[Subcommand] = &[
         MSG_OPEN_LANE_HELP,
         open_lane,
     ),
+    Subcommand::tool(subcommands::PASSED, "", MSG_PASSED, passed),
     Subcommand::tool(
         subcommands::RECORD_WINDOW,
         MSG_RECORD_WINDOW_ARGUMENTS,
         MSG_RECORD_WINDOW,
         record_window,
     ),
+    Subcommand::program(subcommands::RUN, MSG_RUN_ARGUMENTS, MSG_RUN, run),
     Subcommand::program(
         subcommands::SHOW_HEADROOM,
         MSG_SHOW_HEADROOM_ARGUMENTS,
@@ -386,10 +444,10 @@ pub(crate) static SUBCOMMANDS: &[Subcommand] = &[
         show_headroom,
     ),
     Subcommand::program(
-        subcommands::SHOW_MEASURE_LIST,
+        subcommands::SHOW_WIZARD_MEASURE_LIST,
         "",
-        MSG_SHOW_MEASURE_LIST,
-        show_measure_list,
+        MSG_SHOW_WIZARD_MEASURE_LIST,
+        show_wizard_measure_list,
     ),
     Subcommand::program(
         subcommands::SHOW_PICTURES,
@@ -428,16 +486,40 @@ pub(crate) static SUBCOMMANDS: &[Subcommand] = &[
         show_song_changes,
     ),
     Subcommand::program(
-        subcommands::SHOW_SONG_MEASURES,
+        subcommands::SHOW_WIZARD_SONG_MEASURES,
         MSG_STYLES_ARGUMENTS,
-        MSG_SHOW_SONG_MEASURES,
-        show_song_measures,
+        MSG_SHOW_WIZARD_SONG_MEASURES,
+        show_wizard_song_measures,
+    ),
+    Subcommand::program(
+        subcommands::SHOW_WIZARD_SONG_NOTES,
+        MSG_SHOW_WIZARD_SONG_NOTES_ARGUMENTS,
+        MSG_SHOW_WIZARD_SONG_NOTES,
+        show_wizard_song_notes,
+    ),
+    Subcommand::program(
+        subcommands::SHOW_WIZARD_SUBGENRE_AVERAGES,
+        MSG_SHOW_WIZARD_SUBGENRE_AVERAGES_ARGUMENTS,
+        MSG_SHOW_WIZARD_SUBGENRE_AVERAGES,
+        show_wizard_subgenre_averages,
     ),
     Subcommand::program(
         subcommands::SHOW_STEP,
         MSG_SHOW_STEP_ARGUMENTS,
         MSG_SHOW_STEP,
         show_step,
+    ),
+    Subcommand::tool(
+        subcommands::SHOW_TIMES,
+        MSG_SHOW_TIMES_ARGUMENTS,
+        MSG_SHOW_TIMES,
+        show_times,
+    ),
+    Subcommand::tool(
+        subcommands::TIME_TEST,
+        MSG_TIME_TEST_ARGUMENTS,
+        MSG_TIME_TEST,
+        time_test,
     ),
 ];
 

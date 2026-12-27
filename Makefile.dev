@@ -23,11 +23,11 @@ export SCCACHE_CACHE_SIZE := 10G
 endif
 
 HELPER := src/target/release/llamatron-helper
-# Every comparison with the recorded answers, in the order the push runs them.
-STEPS := load layout migrate save edits pattern_edits render timeline player midi live import wav
+# The helper as the check builds it, which runs the test plan, development/test_plan.yml.
+CHECK_HELPER := src/target/commit-check/llamatron-helper
 
-.PHONY: targets check-tools test test-release check land record-main compare compare-all helper diagrams \
-	diagram-commit notices download dead-code loc clean-files prune-builds on-main bump bump-now push-main publish push
+.PHONY: targets check-tools test check check-helper land record-main compare helper diagrams diagram-commit notices \
+	download dead-code loc clean-files prune-builds bump bump-now publish push
 
 targets:  ## list the targets of both makefiles
 	@grep -hE '^[a-z-]+:.*## ' Makefile Makefile.dev | sed 's/:.*## /\t/'
@@ -35,23 +35,16 @@ targets:  ## list the targets of both makefiles
 check-tools:  ## offer to install the commit check's own tools, each on a yes
 	sh development/scripts/install_check_tools.sh
 
-# Every crate's tests, run by cargo-nextest as the commit check runs them, each test in a process of its own: a process
-# exports one WAV at a time, so that tests that export WAV refuse each other in one.
-EVERY_TEST := $(CARGO) nextest run $(MANIFEST) --config-file development/scripts/nextest.toml --workspace
+# The helper built as the check's own build builds it, with the same profile and features, so that nothing is compiled
+# twice: a test program asked for beside it gives it the features that the tests turn on.
+check-helper:
+	$(CARGO) build $(MANIFEST) --workspace --bin llamatron-helper --test time_test --profile commit-check \
+		--features llamatron-ux-tauri/end-to-end --quiet
 
-test:  ## every crate's tests, in the quick build
-	$(EVERY_TEST)
+test: check-helper  ## every crate's tests, in the quick build
+	$(CHECK_HELPER) run test
 
-test-release:  ## every crate's tests, in the release build the push holds
-	$(EVERY_TEST) --release --cargo-quiet --status-level fail --final-status-level fail
-
-# The page's tests through its test door: those of the page, run headless in Playwright's WebKit, which opens no
-# window; and, ignored by the rest, those that open the real window, one at a time, run only when a person asks. Built
-# with the whole workspace's features, as the commit check builds every crate, so that the check's one build serves
-# them and nothing is compiled twice.
-WINDOW_TESTS := $(CARGO) test $(MANIFEST) --workspace --features llamatron-ux-tauri/end-to-end \
-	--profile commit-check --test end_to_end
-.PHONY: test-page test-main-paths test-boot-frames page-for-tests test-window measure-window
+.PHONY: test-page test-boot-frames page-for-tests page-browser test-window measure-window
 
 # The page built with the tests' door, into dist/, which the program embeds when it compiles: made again only where a
 # file of the page is newer than its mark, so that a test target run beside the check's build of the program, which
@@ -66,30 +59,13 @@ $(PAGE_FOR_TESTS): $(PAGE_SOURCES)
 	npm --prefix $(PAGE) run --silent build-for-tests
 	touch $@
 
-test-page: page-for-tests page-browser  ## the page's tests, headless in Playwright's WebKit (fetched once into scratch/), opening no window
-	$(WINDOW_TESTS)
-
-# The window's main paths, which the commit check walks on every change to the window, and with WINDOW_FILTER= given
-# empty, as the integration tests give it, the tours beside them, side by side; the check fails where any did not pass,
-# or where one of the main paths' tests did not run. The boot's frames are timed alone, by test-boot-frames, never beside
-# them.
-MAIN_PATHS := tour::every_kind_of_page_opens_by_each_way_in_and_is_left_for_arrange \
-	tour::every_region_of_the_window_is_reached_by_the_arrows_alone \
-	tour::a_patterns_drawings_the_top_bar_and_help_show_whole_at_every_size \
-	tour::a_patterns_page_takes_keys_and_clicks_on_its_drawings_and_in_its_dialogs
-WINDOW_FILTER := $(MAIN_PATHS)
-BOOT_FRAMES := tour::the_boot_left_alone_draws_each_frame_within_its_budget
-test-main-paths: page-for-tests page-browser  ## the window's main paths, every way a person opens, moves between and leaves pages; its tours too with WINDOW_FILTER=
-	$(WINDOW_TESTS) -- $(WINDOW_FILTER) --skip $(BOOT_FRAMES) | tee scratch/main_paths.log
-	for path in $(MAIN_PATHS); do grep -q "test $$path ... ok" scratch/main_paths.log || exit 1; done
-	grep -q "test result: ok" scratch/main_paths.log
+test-page: check-helper  ## the page's tests, headless in Playwright's WebKit (fetched once into scratch/), opening no window
+	$(CHECK_HELPER) run test_page
 
 # The boot left alone, each of its frames within its budget of the page's own time between frames, which anything
-# running beside it lengthens: run by hand, alone, never by the check, the landing or the push; the target fails where
-# the test did not pass or did not run.
-test-boot-frames: page-for-tests page-browser  ## the boot's frames timed, alone; run by hand, never part of the check
-	$(WINDOW_TESTS) $(BOOT_FRAMES) -- --exact --nocapture | tee scratch/boot_frames.log
-	grep -q "test $(BOOT_FRAMES) ... ok" scratch/boot_frames.log
+# running beside it lengthens.
+test-boot-frames: check-helper  ## the boot's frames timed, alone; run by hand, never part of the check
+	$(CHECK_HELPER) run test_boot_frames
 
 # The headless WebKit the page's tests run in, fetched and marked once, and again only where the page's lock file names
 # another Playwright.
@@ -104,17 +80,17 @@ $(PAGE_BROWSER): $(PAGE)/package-lock.json
 		plutil -replace LSUIElement -bool YES "$$plist"; done
 	touch $@
 
-test-window: page-for-tests  ## the tests that need the real window, each opening it; run only by a person
-	$(WINDOW_TESTS) -- --ignored --skip inside_the_budget --test-threads=1
+test-window: check-helper  ## the tests that need the real window, each opening it; run only by a person
+	$(CHECK_HELPER) run test_window
 
-measure-window: page-for-tests  ## the window's speed: 200 presses on a clip's page and on the stress table, their numbers printed
-	$(WINDOW_TESTS) -- --ignored --nocapture --test-threads=1 inside_the_budget
+measure-window: check-helper  ## the window's speed: 200 presses on a clip's page and on the stress table, their numbers printed
+	$(CHECK_HELPER) run measure_window
 
-check:  ## the commit check: lints, the tests of what changed and the comparisons of the exports
-	development/scripts/check_before_commit.sh
+check: check-helper  ## the commit check: lints, the tests that what changed needs and the comparisons of the exports; TESTS='gauge undo' adds tests by words of their names, TESTS=all runs every test
+	$(CHECK_HELPER) run commit
 
-land:  ## the only way onto main, one landing at a time: the branch rebased onto main, every test and comparison, main moved to it, the release built
-	development/scripts/land.sh
+land: check-helper  ## the only way onto main, one landing at a time: the branch rebased onto main, every test and comparison, main moved to it, the release built
+	$(CHECK_HELPER) run land
 
 record-main:  ## the record of the window of main's newest commit, made once a commit into scratch/records/main_<commit>
 	sh development/scripts/record_main.sh
@@ -125,17 +101,15 @@ compare: helper  ## one comparison with the recorded answers, STEP= such as rend
 compare-%: helper
 	$(HELPER) compare-$(subst _,-,$*) > /dev/null
 
-compare-all: $(addprefix compare-,$(STEPS))  ## every comparison, as the push runs them
-
 # The song wizard's songs, sixty of a style, made from seeds and measured. NAME= names the style, such as
 # NAME="slow blues".
 .PHONY: style styles style-changes style-levels set-levels measures
 
 style: helper  ## the measures of sixty songs of the song wizard in one style, NAME= such as "slow blues"
-	$(HELPER) show-song-measures "$(NAME)"
+	$(HELPER) show-wizard-song-measures "$(NAME)"
 
 styles: helper  ## the measures of sixty songs of every style of the song wizard
-	$(HELPER) show-song-measures
+	$(HELPER) show-wizard-song-measures
 
 style-changes: helper  ## what changed in a style's sixty songs since they were recorded, NAME= the style
 	$(HELPER) show-song-changes "$(NAME)"
@@ -147,7 +121,7 @@ set-levels: helper  ## how far each drum stands over the band and how much bass 
 	$(HELPER) show-set-levels $(SETS)
 
 measures: helper  ## every measure of the song wizard's songs, what it counts and the number to reach
-	$(HELPER) show-measure-list
+	$(HELPER) show-wizard-measure-list
 
 helper:  ## build llamatron-helper, the development tool; run with no arguments it lists its subcommands
 	$(CARGO) build $(MANIFEST) --release --quiet -p llamatron-helper
@@ -173,9 +147,6 @@ loc:  ## list the lines of Rust in each crate, counted by tokei (offered for ins
 clean-files:  ## the build folder, the tools' caches, the examples' exports, the compiled files and the scratch folder with its worktrees, removed (make clean)
 	sh development/scripts/clean.sh
 
-on-main:
-	@test "$$(git rev-parse --abbrev-ref HEAD)" = main || { echo 'not pushed: only main is pushed and published' >&2; exit 1; }
-
 bump:  ## raise the version where the program's Rust changed since the last push, committing it
 	sh development/scripts/bump_version.sh --before-push
 	git diff --quiet -- src/model/src/file/version.rs || git commit -q -m 'The version is raised for the push.' -- src/model/src/file/version.rs
@@ -183,13 +154,11 @@ bump:  ## raise the version where the program's Rust changed since the last push
 bump-now:  ## raise the version's build number by hand, with today's date and the time now
 	sh development/scripts/bump_version.sh
 
-push-main:
-	git push origin main
-
 publish:  ## publish the built website to the gh-pages branch, once main is pushed
 	development/scripts/publish_docs.sh
 
 prune-builds:  ## remove the builds in src/target/ that a newer build of the same thing replaced, keeping the newest
 	sh development/scripts/prune_builds.sh
 
-push: on-main bump build diagram-commit test-release compare-all site dead-code push-main publish prune-builds  ## check everything, push main, publish the website
+push: helper  ## check everything, push main, publish the website
+	$(HELPER) run push

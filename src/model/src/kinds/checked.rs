@@ -149,7 +149,21 @@ impl ValueKind for CheckedDataKind {
     }
 }
 
-/// The settings with a checked setting left out where a name it holds is none the set it is read in has, for a check
+/// Whether a checked setting's value is one its check takes in a set, for a check that looks a name up there, such as a
+/// clip's patterns.
+pub(crate) fn is_taken_in<V>(
+    settings: &Settings,
+    key: &Setting<CheckedKind<V>>,
+    set: &dyn KnownNames,
+) -> bool
+where
+    V: AsPlain + Clone + PartialEq + Default + 'static,
+{
+    let value = key.kind().written(&settings.get(key));
+    (key.kind().check)(&value, Some(set)).is_ok()
+}
+
+/// The settings with a checked setting left out where a name it has is none the set it is read in has, for a check
 /// that looks a name up there, such as a scene's scale.
 pub(crate) fn leave_out_unnamed<V>(
     settings: &mut Settings,
@@ -158,8 +172,7 @@ pub(crate) fn leave_out_unnamed<V>(
 ) where
     V: AsPlain + Clone + PartialEq + Default + 'static,
 {
-    let value = key.kind().written(&settings.get(key));
-    if (key.kind().check)(&value, Some(set)).is_err() {
+    if !is_taken_in(settings, key, set) {
         settings.unset(key);
     }
 }

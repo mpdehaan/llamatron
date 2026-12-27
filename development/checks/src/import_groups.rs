@@ -41,14 +41,14 @@ const PAIR: usize = 2;
 
 /// The three blocks of `use` lines, in their order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-enum Block {
+pub(crate) enum Block {
     Standard,
     OtherCrates,
     OwnCrate,
 }
 
 /// The block a `use` line belongs to, by the first name of its path.
-fn block_of(tree: &UseTree) -> Block {
+pub(crate) fn block_of(tree: &UseTree) -> Block {
     let first = match tree {
         UseTree::Path(path) => path.ident.to_string(),
         UseTree::Name(name) => name.ident.to_string(),
@@ -66,7 +66,7 @@ fn block_of(tree: &UseTree) -> Block {
 
 /// Who may use what a `use` line names, which two lines of one module may differ in.
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum UseVisibility {
+pub(crate) enum UseVisibility {
     Private,
     Public,
     Restricted,
@@ -95,8 +95,8 @@ fn module_of(tree: &UseTree) -> Option<String> {
     Some(names.join(PATH_JOINT))
 }
 
-/// The module a `use` line is held to one line of, with who may use its names; nothing for a line under an attribute.
-fn held_module(used: &ItemUse) -> Option<(UseVisibility, String)> {
+/// The module whose names a `use` line has in one line, with who may use them; nothing for a line under an attribute.
+pub(crate) fn held_module(used: &ItemUse) -> Option<(UseVisibility, String)> {
     if !used.attrs.is_empty() {
         return None;
     }
@@ -113,27 +113,29 @@ struct UseLine {
     last: usize,
 }
 
-/// The runs of `use` lines among a module's items, each run the `use` items that follow one another with no other item
-/// between them, in their order.
-fn use_runs(items: &[Item]) -> Vec<Vec<UseLine>> {
-    let mut runs: Vec<Vec<UseLine>> = vec![Vec::new()];
-    for item in items {
-        let Item::Use(used) = item else {
-            runs.push(Vec::new());
-            continue;
-        };
+impl UseLine {
+    fn new(used: &ItemUse) -> UseLine {
         let start: Span = used
             .attrs
             .first()
             .map_or(used.span(), |attribute| attribute.span());
-        let line = UseLine {
+        UseLine {
             block: block_of(&used.tree),
             module: held_module(used),
             first: start.start().line,
             last: used.span().end().line,
-        };
-        if let Some(run) = runs.last_mut() {
-            run.push(line);
+        }
+    }
+}
+
+/// The runs of `use` lines among a module's items, each run the `use` items that follow one another with no other item
+/// between them, in their order.
+pub(crate) fn use_items(items: &[Item]) -> Vec<Vec<&ItemUse>> {
+    let mut runs: Vec<Vec<&ItemUse>> = vec![Vec::new()];
+    for item in items {
+        match (item, runs.last_mut()) {
+            (Item::Use(used), Some(run)) => run.push(used),
+            _ => runs.push(Vec::new()),
         }
     }
     runs.retain(|run| !run.is_empty());
@@ -142,8 +144,9 @@ fn use_runs(items: &[Item]) -> Vec<Vec<UseLine>> {
 
 /// Each place in a module, and the modules inside it, where its `use` lines break the blocks, by line.
 fn breaks_in(items: &[Item], found: &mut Vec<(usize, &'static str)>) {
-    for run in use_runs(items) {
-        breaks_in_run(&run, found);
+    for run in use_items(items) {
+        let lines: Vec<UseLine> = run.into_iter().map(UseLine::new).collect();
+        breaks_in_run(&lines, found);
     }
     for item in items {
         if let Item::Mod(module) = item {

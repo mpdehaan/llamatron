@@ -6,6 +6,7 @@
 //! that context; a synth part names none.
 
 use std::ops::RangeInclusive;
+use std::rc::Rc;
 
 use crate::data::Data;
 use crate::editing::allowed::{AllowedValues, KindValues, LabeledChoice};
@@ -22,11 +23,12 @@ use crate::editing::refused::Refused;
 use crate::editing::row::{CellLine, Readout};
 use crate::editing::setting::{Setting, SettingId};
 use crate::editing::settings::Settings;
+use crate::editing::settings_layout::{SavedSetting, SettingsLayout};
 use crate::editing::tab::Tab;
 use crate::editing::tab_name::TabName;
 use crate::editing::text_limit::TextLimit;
 use crate::editing::value::ValueAccess;
-use crate::editing::value_error::{NearestValueError, ValueError};
+use crate::editing::value_error::ValueError;
 use crate::editing::visibility::{LockRule, UnsetText, Visibility};
 use crate::editing::word::DescribedSet;
 
@@ -88,6 +90,11 @@ pub trait HasLayout<C = ()>: HasSettings {
     /// Its settings in its file's order, and where its page places them.
     fn layout() -> ObjectLayout<Self, C>;
 
+    /// How its data saves its settings and where its page places them, the same wherever the object is.
+    fn settings_layout() -> Rc<SettingsLayout> {
+        SettingsLayout::of(Self::layout)
+    }
+
     /// What its data starts with that is no setting, such as a part's type.
     fn heading() -> Vec<(&'static str, Data)> {
         Vec::new()
@@ -95,15 +102,13 @@ pub trait HasLayout<C = ()>: HasSettings {
 
     /// Its settings' words in the file, in its file's order.
     fn names() -> Vec<&'static str> {
-        Self::layout().names()
+        Self::settings_layout().names()
     }
 }
 
 type MakeValueAccess<O> = Box<dyn Fn() -> ValueAccess<O>>;
 /// What a kind offers, worked out only for the row a page asks for, since a list of choices may be long.
 type OfferedValues = Box<dyn Fn() -> KindValues>;
-type WriteSetting = Box<dyn Fn(&Settings) -> Option<Data>>;
-type CheckData = Box<dyn Fn(&Data) -> Result<(), NearestValueError>>;
 /// Why a value cannot be stored where the object stands; None where it can.
 type Refusal<O, C> = fn(&O, &C, &PlainValue) -> Option<Refused>;
 /// The choices offered around the value an object stores, nothing where it stores none.
@@ -115,7 +120,8 @@ pub(crate) type ObjectSettingColumn<O, C> = (&'static str, Vec<ObjectSetting<O, 
 /// stands. A page reads it as one of its rows.
 pub struct ObjectSetting<O, C = ()> {
     id: SettingId,
-    name: &'static str,
+    /// How the object's data saves it.
+    saved: SavedSetting,
     /// Its full label, filled with `number` where the row is one item's of several, such as "Osc 1 Wave".
     pub(crate) label: &'static str,
     /// The label worked out from the object where it stands, for an object whose one setting stands on rows of several
@@ -131,8 +137,6 @@ pub struct ObjectSetting<O, C = ()> {
     /// How a page shows the value where it is a whole number.
     pub(crate) format: Format,
     value: MakeValueAccess<O>,
-    written: WriteSetting,
-    taken: CheckData,
     pub(crate) visibility: Visibility<O, C>,
     /// The line of cells the row is drawn in; None for a row drawn as a field of its own.
     pub(crate) line: Option<CellLine>,
@@ -193,8 +197,6 @@ pub struct ObjectSetting<O, C = ()> {
     /// The section of the set, by its file word, whose items the setting names, so that an item dragged onto the
     /// object sets it, such as a scene's scale; None for a setting that names no item.
     items: Option<&'static str>,
-    /// What follows the setting's word in each word the object's data saves its value under, its kind's.
-    saved_suffixes: &'static [&'static str],
 }
 
 impl<O: HasSettings, C> ObjectSetting<O, C> {
@@ -209,7 +211,7 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
     ) -> ObjectSetting<O, C> {
         ObjectSetting {
             id: setting.id(),
-            name: setting.name(),
+            saved: SavedSetting::of(setting),
             label: setting.label(),
             label_by: None,
             short_label: setting.short_label(),
@@ -219,8 +221,6 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
             control: setting.control(),
             format: setting.format(),
             value: Box::new(move || key_value(setting, set.clone())),
-            written: Box::new(move |settings| written_value(settings, setting)),
-            taken: Box::new(move |data| setting.taken(data).map(|_| ())),
             visibility: Visibility::Always,
             line: None,
             measured: None,
@@ -249,7 +249,6 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
                 .unset_value()
                 .map(|unset_value| setting.kind().to_plain(&unset_value)),
             items: None,
-            saved_suffixes: setting.kind().saved_suffixes(),
         }
     }
 
@@ -498,33 +497,7 @@ impl<O, C> ObjectSetting<O, C> {
 
     /// The setting's file key, by which a write finds it, since rows of several items can share one label.
     pub fn file_key(&self) -> &'static str {
-        self.name
-    }
-
-    /// Each word the object's data saves the setting's value under, in order.
-    fn saved_words(&self) -> impl Iterator<Item = String> + '_ {
-        self.saved_suffixes.iter().map(|suffix| format!("{}{suffix}", self.name))
-    }
-
-    /// The value as the store holds it, from an object's data: the data under the setting's word, or, for a value saved
-    /// under several words, the list of their data in order; None where the data leaves the setting out.
-    fn gathered(&self, data: &Data) -> Option<Data> {
-        let value = data.get(self.name).filter(|value| !value.is_null())?;
-        if self.saved_suffixes.len() == 1 {
-            return Some(value.clone());
-        }
-        let part = |word: String| data.get(&word).cloned().unwrap_or(Data::Null);
-        Some(Data::List(self.saved_words().map(part).collect()))
-    }
-
-    /// The pairs of word and data an object's data saves a value the store holds under: the value under the setting's
-    /// word, or each of a list's items under its own word.
-    fn saved(&self, stored: Data) -> Vec<(Data, Data)> {
-        if self.saved_suffixes.len() == 1 {
-            return vec![(Data::text(self.name), stored)];
-        }
-        let words = self.saved_words().map(Data::Text);
-        words.zip(stored.items().iter().cloned()).collect()
+        self.saved.name()
     }
 
     /// How a page draws the setting's field.
@@ -624,14 +597,6 @@ fn typed_value<K: ValueKind>(
         return Ok(None);
     }
     setting.kind().value_of(plain).map(Some).ok_or_else(ValueError::wrong_kind)
-}
-
-/// A setting's value as the data writes it, where the object holds one the setting takes; left out where it is what plays
-/// with the setting left out, unless the setting is optional and plays nothing of its own when left out.
-fn written_value<K: ValueKind>(settings: &Settings, setting: &Setting<K>) -> Option<Data> {
-    let held = settings.held(setting.name())?;
-    let own = setting.taken(held).ok()?;
-    (setting.is_optional() || own != settings.default_value(setting)).then(|| held.clone())
 }
 
 /// A column a tab places: what it is under, and the settings it shows, top to bottom.
@@ -739,49 +704,10 @@ impl<O: HasSettings, C> ObjectLayout<O, C> {
         self
     }
 
-    /// The object's settings read from its data, each as its words in the data save it; a value its setting does not
-    /// take takes the setting's nearest value, such as a number past its range its range's end, or is left out to play
-    /// its start.
-    pub fn settings_of(&self, data: &Data) -> Settings {
-        let mut taken = Vec::new();
-        for entry in self.filed_entries() {
-            let Some(value) = entry.gathered(data) else {
-                continue;
-            };
-            let used = match (entry.taken)(&value) {
-                Ok(()) => Some(value),
-                Err(refused) => refused.nearest,
-            };
-            taken.extend(used.map(|used| (entry.name, used)));
-        }
-        Settings::read(&Data::map_of(taken), self.filed_entries().map(|entry| entry.name))
-    }
-
-    /// Whether the object's data saves one of its settings under a word, such as a time setting's unit under its word
-    /// with the unit's suffix.
-    pub fn saves_under(&self, word: &str) -> bool {
-        self.filed_entries().any(|entry| entry.saved_words().any(|saved| saved == word))
-    }
-
-    /// Each entry that reads and writes its setting in the file: the first of the entries sharing its word, such as the
-    /// places of one list.
-    fn filed_entries(&self) -> impl Iterator<Item = &ObjectSetting<O, C>> {
-        let first = |(at, entry): &(usize, &ObjectSetting<O, C>)| {
-            self.entries[..*at].iter().all(|earlier| earlier.name != entry.name)
-        };
-        self.entries.iter().enumerate().filter(first).map(|(_, entry)| entry)
-    }
-
-    /// The object's settings as its data saves them, each under its words, in the file's order: each set to other than
-    /// its start, an optional one whenever set.
-    pub fn written(&self, settings: &Settings) -> Vec<(Data, Data)> {
-        let written = |entry: &ObjectSetting<O, C>| Some(entry.saved((entry.written)(settings)?));
-        self.filed_entries().filter_map(written).flatten().collect()
-    }
-
-    /// Its settings' words in the file, in its file's order.
-    pub fn names(&self) -> Vec<&'static str> {
-        self.filed_entries().map(|entry| entry.name).collect()
+    /// How the object's data saves its settings and the tabs its page places them on, with none of what depends on the
+    /// object or on where it is.
+    pub(crate) fn into_settings_layout(self) -> SettingsLayout {
+        SettingsLayout::new(self.entries.into_iter().map(|entry| entry.saved), self.tabs)
     }
 
     /// Each tab's name, and its columns of the settings it shows.
@@ -859,20 +785,6 @@ fn take_placed<O, C>(
         found.and_then(Option::take)
     };
     ids.iter().filter_map(&mut take).collect()
-}
-
-impl<O: HasLayout<C>, C> ObjectLayout<O, C> {
-    /// The object read from its data, standing on the values other data gives, such as its engine's part config's; nothing
-    /// for none.
-    pub(crate) fn read(&self, data: &Data, starts: &Data) -> O {
-        O::of(self.settings_of(data).over(self.settings_of(starts)))
-    }
-
-    /// The object's data: its heading, then its settings in the file's order.
-    pub(crate) fn data_of(&self, object: &O) -> Data {
-        let heading = O::heading().into_iter().map(|(word, value)| (Data::text(word), value));
-        Data::Map(heading.chain(self.written(object.settings())).collect())
-    }
 }
 
 #[cfg(test)]

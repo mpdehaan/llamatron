@@ -9,7 +9,6 @@
 //! a drag draws a note as long as the drag, a whole drag one undo step. The wheel and the roll's scroll bar move the rows
 //! on screen, and a click or a drag on the whole pattern drawn small over the roll the steps, the cursor staying.
 
-use llamatron_document::history::GestureStart;
 use llamatron_drawing::pattern::steps::StepsLine;
 use llamatron_drawing::roll_grid::{RollGrip, RollSpot};
 use llamatron_model::commands::operation::Target;
@@ -19,6 +18,7 @@ use llamatron_model::objects::pattern::roll_notes::RollNote;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::pages::is_pattern_drawing;
 use llamatron_model::pages::pattern_cursor::PatternCursor;
+use llamatron_session::navigation::gesture::GestureOwner;
 use llamatron_session::navigation::grid::PointerPress;
 use llamatron_session::pattern_page::roll_edits::RollDrag;
 use llamatron_session::pattern_page::{PatternPage, PatternShown};
@@ -44,19 +44,12 @@ enum UiNoteDragKind {
     Draw { pitch: i64 },
 }
 
-/// What a drag of the roll starts from: the pattern as it stood, and where the set's undo steps stood.
-#[derive(Clone, Debug, PartialEq)]
-struct UiDragStart {
-    before: Pattern,
-    gesture: GestureStart,
-}
-
-/// A note of the piano roll pressed with the main button: its pattern's name, what a drag of it starts from, the step
-/// it starts on, what a drag does to it, and how many steps after its start the pressed cell is.
+/// A note of the piano roll pressed with the main button: its pattern's name, the pattern as it was before a drag of it,
+/// the step it starts on, what a drag does to it, and how many steps after its start the pressed cell is.
 #[derive(Clone, Debug, PartialEq)]
 pub struct UiRollPress {
     name: String,
-    from: UiDragStart,
+    before: Pattern,
     start: usize,
     kind: UiNoteDragKind,
     offset: usize,
@@ -112,7 +105,6 @@ impl UiWindow {
         let stretched =
             spot.filter(|_| !is_secondary).and_then(|spot| self.note_edge(&shown, spot));
         let page = shown.page(&self.session.document);
-        let gesture = self.session.document.gesture_start();
         let pressed = page.press(at, pointer_press(press), level);
         let place = PatternPage { view: &pressed.view, ..page }.focus();
         let visit = self.session.navigation.trail_mut().top_mut();
@@ -120,16 +112,18 @@ impl UiWindow {
         visit.cursor = Some(place);
         visit.typed = None;
         let shown = UiShownPattern { view: pressed.view, ..shown };
-        // The edge of a chord's other note, whose row the chord's own note is not on, takes hold of the chord.
+        // The edge of a chord's other note, whose row the chord's own note is not on, grips the chord.
         let is_empty = self.pressed_note(&shown).is_none();
         let is_put = is_empty && stretched.is_none();
-        let before_put = is_put.then(|| self.drag_start(&shown.name)).flatten();
+        let before_put = is_put.then(|| self.pattern_named(&shown.name)).flatten();
         if let Some(act) = pressed.act.filter(|_| !is_empty || is_put) {
-            self.perform_cell_act(&shown, act);
+            self.change_in_gesture(GestureOwner::Press, |window| {
+                window.perform_cell_act(&shown, act);
+            });
         }
         let is_click = pointer_press(press) == PointerPress::Click;
         if is_click && level.is_some() {
-            self.begin_press(UiPressOrigin::GaugeStep(gesture));
+            self.begin_press(UiPressOrigin::GaugeStep);
         }
         if let (true, Some(spot)) = (is_click, spot) {
             match stretched {
@@ -195,9 +189,9 @@ impl UiWindow {
         is_edge.then(|| note.first_step())
     }
 
-    /// A step of a drag begun on the Degree gauge: the cursor's step's note put at the degree the pointer stands at,
-    /// past the gauge's top or bottom holding there, joined to the press's one undo step.
-    pub(crate) fn drag_on_degree_gauge(&mut self, gesture: GestureStart, step: &UiDragStep) {
+    /// A step of a drag begun on the Degree gauge: the cursor's step's note put at the degree the pointer is at, limited
+    /// to the gauge's top and bottom, as part of the press's one undo step.
+    pub(crate) fn drag_on_degree_gauge(&mut self, step: &UiDragStep) {
         let Some(shown) = self.shown_pattern() else { return };
         let Some(cell) = step.cell else { return };
         let width = drawing_room(self.room).width;
@@ -207,8 +201,7 @@ impl UiWindow {
         };
         let page = shown.page(&self.session.document);
         let Some(act) = level.and_then(|level| page.drag_to(level)) else { return };
-        self.session.document.continue_gesture(gesture);
-        self.perform_cell_act(&shown, act);
+        self.change_in_gesture(GestureOwner::Press, |window| window.perform_cell_act(&shown, act));
     }
 
     /// The place of the cursor on the cell of the grid the page shows drawn at a character of a target, with the level
@@ -302,11 +295,20 @@ impl UiWindow {
         Some(PatternCursor { step, kit, ..shown.view.cursor() })
     }
 
-    /// The cell of the shown roll drawn at a character of its drawing, as the window lays it out.
-    pub(super) fn roll_spot(&self, shown: &UiShownPattern, cell: UiGridCell) -> Option<RollSpot> {
+    /// The cells of the shown roll by the characters of its drawing, as the window lays it out, the roll drawn once.
+    pub(super) fn roll_spots(
+        &self,
+        shown: &UiShownPattern,
+    ) -> impl Fn(UiGridCell) -> Option<RollSpot> {
         let room = drawing_room(self.room);
         let drawing = shown.drawing(&self.session.document, self.pattern_scroll());
-        drawing.roll_laid_out(room).roll_spot(room, cell.line as usize, cell.x())
+        let spots = drawing.roll_laid_out(room).roll_spots(room);
+        move |cell| spots(cell.line as usize, cell.x())
+    }
+
+    /// The cell of the shown roll drawn at a character of its drawing.
+    pub(super) fn roll_spot(&self, shown: &UiShownPattern, cell: UiGridCell) -> Option<RollSpot> {
+        self.roll_spots(shown)(cell)
     }
 
     /// The step the note under a pattern's cursor starts on; none where no note is there.
@@ -314,41 +316,39 @@ impl UiWindow {
         shown.page(&self.session.document).note_place().note_under_cursor
     }
 
-    /// What a drag of a pattern's roll begun now starts from; none where the set holds no such pattern.
-    fn drag_start(&self, name: &str) -> Option<UiDragStart> {
-        let document = &self.session.document;
-        let before = document.setlist().pattern(name)?.clone();
-        Some(UiDragStart { before, gesture: document.gesture_start() })
+    /// A copy of the set's pattern of a name, as it is now; none where the set has no such pattern.
+    fn pattern_named(&self, name: &str) -> Option<Pattern> {
+        self.session.document.setlist().pattern(name).cloned()
     }
 
     /// A press on the right edge of the note that starts on a step begins: a drag of it ends the note on another step.
     fn begin_stretch(&mut self, name: &str, start: usize) {
-        let Some(from) = self.drag_start(name) else { return };
+        let Some(before) = self.pattern_named(name) else { return };
         let kind = UiNoteDragKind::Stretch;
-        let press = UiRollPress { name: name.to_string(), from, start, kind, offset: 0 };
+        let press = UiRollPress { name: name.to_string(), before, start, kind, offset: 0 };
         self.begin_press(UiPressOrigin::RollNote(Box::new(press)));
     }
 
     /// A press on the body of the note under the roll's cursor begins, a drag of it moving the note, or, where the press
-    /// put the note, a drag drawing it from the pattern as it stood before; nothing where no note is there.
-    fn begin_roll_press(&mut self, name: &str, spot: RollSpot, before_put: Option<UiDragStart>) {
+    /// put the note, a drag drawing it from the pattern as it was before; nothing where no note is there.
+    fn begin_roll_press(&mut self, name: &str, spot: RollSpot, before_put: Option<Pattern>) {
         let Some(shown) = self.shown_pattern() else { return };
         let Some(start) = self.pressed_note(&shown) else { return };
-        let Some(now) = self.drag_start(name) else { return };
+        let Some(now) = self.pattern_named(name) else { return };
         let roll = shown.page(&self.session.document).roll();
-        let (kind, from) = match before_put {
+        let (kind, before) = match before_put {
             Some(before) if roll.plays_lengths() => {
                 (UiNoteDragKind::Draw { pitch: spot.pitch }, before)
             }
             _ => (UiNoteDragKind::Move, now),
         };
         let offset = spot.step - start;
-        let press = UiRollPress { name: name.to_string(), from, start, kind, offset };
+        let press = UiRollPress { name: name.to_string(), before, start, kind, offset };
         self.begin_press(UiPressOrigin::RollNote(Box::new(press)));
     }
 
     /// A step of a drag of a note of the roll: the note moved or stretched to the cell under the pointer, or past the
-    /// steps drawn to the step next beyond them, from the pattern as it stood when pressed, joined to the drag's undo
+    /// steps drawn to the step next beyond them, from the pattern as it was when pressed, as part of the press's undo
     /// step; a moved note takes the cursor with it, and a stretched or drawn note's step nearest the pointer takes it, so
     /// that the roll scrolls along with the drag.
     pub(crate) fn drag_roll_note(&mut self, press: &UiRollPress, step: &UiDragStep) {
@@ -358,9 +358,11 @@ impl UiWindow {
             return;
         };
         let drag = press.drag_to(spot);
-        let note_drag = drag.to_note_drag(&shown.page(&self.session.document), &press.from.before);
-        self.session.document.continue_gesture(press.from.gesture);
-        if !self.run_on_cell(&DRAG_NOTE, Target::NoteDrag(Box::new(note_drag))) {
+        let note_drag = drag.to_note_drag(&shown.page(&self.session.document), &press.before);
+        let is_changed = self.change_in_gesture(GestureOwner::Press, |window| {
+            window.run_on_cell(&DRAG_NOTE, Target::NoteDrag(Box::new(note_drag)))
+        });
+        if !is_changed {
             return;
         }
         let (step, pitch) = match drag {

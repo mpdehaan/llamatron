@@ -17,8 +17,6 @@ const BEFORE_CURE: &str = " | ";
 /// The checks whose faults the table holds.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum StyleCheck {
-    /// A part of a style that, whatever it says, changes no song.
-    PartHeard,
     /// A part of a song that does not play through its generator.
     PlayedThroughGenerators,
     /// A trait of the catalog that a style marks and none of its songs plays, or that no style marks.
@@ -28,12 +26,8 @@ pub(super) enum StyleCheck {
 }
 
 impl StyleCheck {
-    const ALL: [StyleCheck; 4] = [
-        StyleCheck::PartHeard,
-        StyleCheck::PlayedThroughGenerators,
-        StyleCheck::TraitPlayed,
-        StyleCheck::RhythmPlayed,
-    ];
+    const ALL: [StyleCheck; 3] =
+        [StyleCheck::PlayedThroughGenerators, StyleCheck::TraitPlayed, StyleCheck::RhythmPlayed];
 
     /// The check a line of the table names.
     fn from_word(word: &str) -> Option<StyleCheck> {

@@ -4,6 +4,7 @@
 //! Measures the songs the song wizard makes: sixty songs of a style, made from seeds as Apply makes them, and what
 //! the plan of the wizard counts in them, each count beside the number to reach.
 
+mod averages;
 mod band;
 mod bass_report;
 mod changes;
@@ -27,6 +28,7 @@ mod registry;
 mod report;
 mod signs;
 mod solos;
+mod song_notes;
 #[cfg(test)]
 mod tests;
 mod text;
@@ -49,23 +51,25 @@ use llamatron_song_writing::subgenre::Subgenre;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 
+use self::averages::style_averages;
 use self::changes::SongChanges;
 use self::constants::RECORD_EXTENSION;
 use self::growth::GROWTH;
 use self::level_report::level_report;
-use self::making::{made_set, songs_of, Listening};
+use self::making::{made_set, song_of, songs_of, Listening};
 use self::record::SongRecord;
 use self::report::{group_rows, measure_list, style_report};
+use self::song_notes::song_notes;
 use self::text::{
-    MSG_NAME_COUNT_AND_STYLES, MSG_NAME_ONE_STYLE, MSG_NAME_SONG_AND_FILE, MSG_NO_SUCH_STYLE,
-    MSG_RECORD_FILE, MSG_SONGS_RECORDED, MSG_SONG_WRITTEN,
+    MSG_NAME_COUNT_AND_STYLES, MSG_NAME_ONE_STYLE, MSG_NAME_SONG_AND_FILE, MSG_NAME_STYLE_AND_SEED,
+    MSG_NO_SUCH_STYLE, MSG_RECORD_FILE, MSG_SONGS_RECORDED, MSG_SONG_WRITTEN,
 };
 
 /// How many songs of a style are made, from seeds 1 on.
 const SONGS: i64 = 60;
 
 /// Prints the measures of each style named, or of every style.
-pub(crate) fn show_song_measures(arguments: &[String]) -> ExitCode {
+pub(crate) fn show_wizard_song_measures(arguments: &[String]) -> ExitCode {
     let styles = match styles_named(arguments) {
         Ok(styles) => styles,
         Err(problem) => return refuse(&problem),
@@ -124,8 +128,27 @@ pub(crate) fn generate_song_wav(arguments: &[String]) -> ExitCode {
     print_or_refuse(written)
 }
 
+/// Prints one song of a style as notes to read.
+pub(crate) fn show_wizard_song_notes(arguments: &[String]) -> ExitCode {
+    let [name, seed] = arguments else {
+        return refuse(MSG_NAME_STYLE_AND_SEED);
+    };
+    let notes = style_named(name).and_then(|style| {
+        let seed = Rational::parse_whole(seed).map_err(|_| MSG_NAME_STYLE_AND_SEED.to_string())?;
+        let song = song_of(style, seed, Listening::Notes)?;
+        Ok(song_notes(style.name, &song))
+    });
+    print_or_refuse(notes)
+}
+
+/// Prints the averages of the songs of the style named.
+pub(crate) fn show_wizard_subgenre_averages(arguments: &[String]) -> ExitCode {
+    let songs = only_style(arguments).and_then(|style| songs_of(style, SONGS, Listening::Notes));
+    print_or_refuse(songs.map(|songs| style_averages(&songs)))
+}
+
 /// Prints every measure by subject, what it counts and the number to reach.
-pub(crate) fn show_measure_list(_: &[String]) -> ExitCode {
+pub(crate) fn show_wizard_measure_list(_: &[String]) -> ExitCode {
     println!("{}", measure_list());
     ExitCode::SUCCESS
 }

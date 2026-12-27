@@ -61,7 +61,7 @@ fn on_plugin_effect_of_plugins_found() -> UiDescriptionReader {
 
 /// The tests' track's Instrument page with Plugin (VST3) chosen in an FX slot, by its number, among the plugins found
 /// already.
-fn on_plugin_effect_in(number: usize) -> UiDescriptionReader {
+pub(super) fn on_plugin_effect_in(number: usize) -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
     assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
     choose_effect(&mut reader, number, MSG_PLUGIN_ENGINE);
@@ -98,7 +98,7 @@ fn open_under_plugin(reader: &UiDescriptionReader) -> Option<(FieldId, Availabil
 }
 
 /// The availability of Open in the slot.
-fn open_availability(reader: &UiDescriptionReader) -> Option<Availability> {
+pub(super) fn open_availability(reader: &UiDescriptionReader) -> Option<Availability> {
     open_under_plugin(reader).map(|(_, availability)| availability)
 }
 
@@ -326,10 +326,11 @@ fn sent_early_through_effect(delay: u32) -> f64 {
 /// loaded.
 fn wait_for_effect_load(reader: &mut UiDescriptionReader) {
     let document = &reader.window().session.document;
-    let place = slot_place(document, EMPTY_SLOT).expect("the tests' set has the tests' track");
-    let key = place.key(document.current_song_name());
+    let slot = slot_place(document, EMPTY_SLOT).expect("the tests' set has the tests' track");
+    let place = slot.plugin_place(document.setlist(), document.current_song_name());
+    let place = place.expect("the slot has a plugin effect");
     let began = std::time::Instant::now();
-    while !reader.window().session.playback.is_plugin_loaded(&key) {
+    while !reader.window().session.playback.is_plugin_loaded(place) {
         assert!(began.elapsed() < STATE_DEADLINE, "the plugin effect loads");
         std::thread::sleep(TICK);
         reader.tick();

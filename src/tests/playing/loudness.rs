@@ -7,61 +7,27 @@
 
 use std::f64::consts::TAU;
 
-use llamatron_core::editing::word::ClosedSet;
-use llamatron_math::constants::units::PAIR;
 use llamatron_model::file::constants::file_format::InstrumentWords;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::track_type::TrackType;
 use llamatron_playback::offline::fluidsynth_installed;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::dsp::testing::loudness::integrated_loudness;
 use llamatron_synthesis::dsp::threads::map_on_threads;
 use llamatron_synthesis::effects;
-use llamatron_synthesis::synth::oscillators::{self, OscillatorEntry, Suitability};
+use llamatron_synthesis::synth::oscillators::{self, OscillatorEntry};
 use llamatron_synthesis::synth::sound::settings::FULL_VOLUME;
+use llamatron_tests::exported_sound::{engine_set_text, exported_halves, ENGINES, PIANO_SCENES};
 use llamatron_tests::{set_text, with_replaced};
 
-use crate::playing::fluidsynth_wav::exported_set;
-
-/// The sets: the piano's tune and chord then a Basic's, and a saw's chord then the same through Drive; what the test
-/// writes over in them; each scene's seconds; and how far apart two loudnesses may be, in LU.
-const ENGINES: &str = "playing/loudness_match.yml";
+/// The set of a saw's chord then the same through Drive; what the test writes over in it; and how far apart two
+/// loudnesses may be, in LU.
 const EFFECTS: &str = "playing/loudness_effects.yml";
-const ENGINE_TYPE: &str = "type: basic";
-const TRACK_TYPE: &str = "track_type: normal";
-/// The piano's track, and the same muted, so that an engine plays alone where it stands in the set.
-const PIANO: &str = "name: piano,";
-const PIANO_MUTED: &str = "name: piano, mute: true,";
+const EFFECT: &str = "effect: drive";
+const MOST_APART: f64 = 1.0;
 /// The piano's sound, after which the test writes its Volume.
 const PIANO_SOUND: &str = "gm_sound: 0";
-/// The synth's clips, on its track 2 in the scenes 3 and 4, and the same clips playing the groove.
-const SYNTH_TUNE: &str = "[3, 2, { patterns: [tune] }]";
-const SYNTH_CHORD: &str = "[4, 2, { patterns: [chord] }]";
-const SYNTH_GROOVES: (&str, &str) =
-    ("[3, 2, { patterns: [groove] }]", "[4, 2, { patterns: [groove] }]");
-const EFFECT: &str = "effect: drive";
-const SCENE_SECONDS: f64 = 4.0;
-/// How many scenes the piano plays before an engine plays as many, and a saw before it plays through an effect.
-const PIANO_SCENES: usize = 2;
+/// How many scenes a saw plays before it plays through an effect.
 const DRY_SCENES: usize = 1;
-const MOST_APART: f64 = 1.0;
-const STEREO: usize = 2;
-
-/// A set exported: its rate, its first scenes, and as many scenes after them.
-fn exported_halves(setlist: &Setlist, scenes: usize) -> (f64, [Vec<f64>; PAIR]) {
-    let (rate, mut samples) = exported_set(setlist);
-    let rate = f64::from(rate);
-    let half = (SCENE_SECONDS * rate) as usize * STEREO * scenes;
-    samples.truncate(half * 2);
-    let after = samples.split_off(half);
-    (rate, [samples, after])
-}
-
-/// What the synth of an engine's set plays, exported: its rate and its scenes, left and right in turn.
-pub(crate) fn exported_synth(setlist: &Setlist) -> (f64, Vec<f64>) {
-    let (rate, [_, synth]) = exported_halves(setlist, PIANO_SCENES);
-    (rate, synth)
-}
 
 /// A set's text exported: the loudness of its first scenes and of the scenes after them, in LUFS, a scene count each.
 fn loudness_before_and_after(text: &str, scenes: usize) -> (f64, f64) {
@@ -77,23 +43,6 @@ fn piano_loudness() -> f64 {
     let full = format!("{PIANO_SOUND}, {sound}: {{ {}: {FULL_VOLUME} }}", spec::VOLUME);
     let text = with_replaced(set_text(ENGINES), &[(PIANO_SOUND, &full)]);
     loudness_before_and_after(&text, PIANO_SCENES).0
-}
-
-/// The set's text with its piano muted and its synth an engine at its defaults, on a track that takes it: the tune
-/// and the chord, a kit its groove, after as many scenes of silence.
-pub(crate) fn engine_set_text(entry: &OscillatorEntry) -> String {
-    let kind = TrackType::ALL.iter().find(|kind| oscillators::is_taken(entry.name, kind.takes()));
-    let (tune, chord) =
-        if entry.range == Suitability::Kit { SYNTH_GROOVES } else { (SYNTH_TUNE, SYNTH_CHORD) };
-    let kind = kind.expect("a track takes every type").word();
-    let replacements = [
-        (PIANO, PIANO_MUTED),
-        (ENGINE_TYPE, &format!("type: {}", entry.name)),
-        (TRACK_TYPE, &format!("track_type: {kind}")),
-        (SYNTH_TUNE, tune),
-        (SYNTH_CHORD, chord),
-    ];
-    with_replaced(set_text(ENGINES), &replacements)
 }
 
 /// How loud an engine at its defaults plays the tune and the chord, in LUFS: a kit its groove.

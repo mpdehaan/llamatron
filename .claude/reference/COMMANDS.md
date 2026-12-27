@@ -98,14 +98,12 @@ sh user_scripts/record.sh SET [options]          # a video of llamatron playing 
 ## Development Tools
 
 ```
-development/scripts/check_before_commit.sh [--everything]   # make -f Makefile.dev check, before committing code: first the steps that take seconds (the documents' paths), then the import groups, names of the retired program, rustfmt, cargo-deny, cargo-machete, clippy, the tests and the commit-check build side by side (src/target/commit-check/, as optimized as the release but quick to rebuild), then the comparisons of the exports on it; prints each step's time, slowest first, and the whole check's. On a branch other than main it runs the functional tests: the tests and comparisons of what changed since the branch left main (test_scope.sh). With --everything, and always on main, the integration tests: every test, the window's page walk and every tour, every comparison. It leaves a stamp of its level and of the files it checked, and fails where one of them changed while it ran; the architecture diagram is the push's; build.sh and the push build the release
-development/scripts/test_scope.sh < PATHS                # the functional tests' choice of tests, as a filter of cargo-nextest, for the changed paths read one a line: the tests of each crate changed and of every crate depending on one (nextest's rdeps()), the tests crate's folders by src/tests/folder_crates.txt, the page walk, the walk of every part at its extremes against a speaker's limits and the walk of every engine's every note left out; nothing where no test can be affected; refuses where the table and the tests crate's folders disagree
-development/scripts/land.sh                              # make -f Makefile.dev land, the only way code reaches main, one landing at a time (it takes the landing lock scratch/landing_lock, a second landing waiting up to two hours, or taking over the lock of one that was killed, and removes only its own lock): the branch rebased onto main, the integration tests on the result, main moved forward to it only if no other landing moved main since the rebase, and the release built on main; refuses on main, with code not committed, at a rebase conflict (resolved by hand and landed again), and where main moved during the tests (landed again)
-development/scripts/commit.sh FILE... <<'MESSAGE'        # the way to commit all but rule files, which go by git commit -F - -- FILE... <<'MESSAGE': the files named and no other, the message from the heredoc, committed in the copy of the repository the script lies in, whatever the shell's folder; the hook refuses any other form of the call; it refuses a file the commit check reads (checked_files.sh) where the check has not passed on it as it stands (the stamp it leaves): the functional tests' stamp on a branch other than main, the integration tests' on main
-development/scripts/tree_stamp.sh                         # the stamp of the files the commit check reads, as they stand, for commit.sh
-development/scripts/checked_files.sh                      # the folders and files the commit check reads, named once for the scripts of the check, the commit and the landing: the code, the tools, the examples, .claude/core/CODE.md, the makefiles and build.sh
+make -f Makefile.dev check [TESTS='WORD ...' | TESTS=all]   # the check, before committing code: builds the helper as the check builds it, which runs the commit stage of development/test_plan.yml: first the steps that take seconds, then clippy, the build, and side by side the tests, the window's main paths, the helper's style checks and the comparisons of the exports; prints each step's time, slowest first, and the whole check's. On a branch other than main, the comparisons of what changed since the branch left main and the tests that it needs: for each changed file, those that the nearest line of tests_for_code in development/test_plan.yml names, or every test but the walks reserved for a landing where no line covers the file; TESTS='gauge undo' adds each test whose name contains one of the words. With TESTS=all, and on main, a landing's steps: every test, the window's page walk and every tour, every comparison. It records that it passed, with the files it checked, and fails where one of them changed while it ran; the architecture diagram is the push's; build.sh and the push build the release
+make -f Makefile.dev land                                # the only way code reaches main, one landing at a time (it takes the landing lock scratch/landing_lock, is refused while another landing holds it, takes over the lock of one that was killed, and removes only its own lock): the branch rebased onto main, the test plan's difference from main's printed, the land stage of development/test_plan.yml run on the result, main moved forward to it only if no other landing moved main since the rebase, and the release built on main; refuses on main, with code not committed, at a rebase conflict (resolved by hand and landed again), and where main moved during the check (landed again)
+development/scripts/commit.sh FILE... <<'MESSAGE'        # the way to commit all but rule files, which go by git commit -F - -- FILE... <<'MESSAGE': the files named and no other, the message from the heredoc, committed in the copy of the repository the script lies in, whatever the shell's folder; the hook refuses any other form of the call; it refuses a file the commit check reads (checked_files in development/test_plan.yml) where no check passed on the files as they are now (llamatron-helper passed): on main, only a landing's steps count
 development/scripts/check_repository.sh                   # the commit check's first step: every file's license header, the scripts' first
                                                  #   line and names, no dot folder but .claude/ and .github/, no program crate naming a tool's,
+                                                 #   no command that builds, tests or lints outside development/test_plan.yml,
                                                  #   every path the documents name, every chapter in the guide, every user script described
 development/scripts/asked_yes.sh                          # read with a dot by the scripts that install something: asks a yes or no question, or takes the yes from their --yes
 development/scripts/check_apple_tools.sh [--yes]      # whether a Mac's Apple command line tools have the frameworks llamatron links, offering to start Apple's installer where they are missing; setup.sh and build.sh run it first
@@ -128,9 +126,9 @@ src/target/release/llamatron-helper check-repeated-matches [FILE ...]           
 src/target/release/llamatron-helper check-repeated-chains [FILE ...]            # each run of two or more calls in a chain: of the program's own methods, by their names, in three or more places, and of any others, by their text, in five or more; a declaration's calls, and a run of standard methods with a closure or a step of a walk over a data structure, left out
 src/target/release/llamatron-helper check-repeated-closures [FILE ...]          # each closure of eight tokens or more written the same in three or more places
 src/target/release/llamatron-helper check-bool-parameters [FILE ...]            # each parameter of type bool of a function, but for a method that stores the value it is given and the implementation of a trait the program does not define
-src/target/release/llamatron-helper check-shell-command   # before every shell command Claude runs, from .claude/settings.json's hook, the command handed as JSON on standard input: refuses a build, check, format or fix followed by ;, && or ||, the check piped, a commit in any form but a call that starts with development/scripts/commit.sh or with the full path of a worktree's own in the repository's scratch/worktrees/ (scratch/worktrees/{lane}/development/scripts/commit.sh from its top folder), or with git commit -F - -- for rule files alone, each file's path typed out and nothing joined to it, git add, git rm, git reset, python3 -c and pgrep wherever they stand, on any line of the command, a heredoc's body read as text (one table of forbidden commands; git add passes while a rebase stands stopped in the repository it works in), echo, printf or a heredoc writing into any file, the scratch folder's included, a write into the repository from the shell, an edit in place of its files, an inline script that writes files, an interpreter (python, python3, .venv/bin/python, perl) running a script from standard input (a heredoc, a pipe, -, /dev/stdin) or from anywhere but a scratch/scripts/ of the main checkout or of a worktree in scratch/worktrees/ (--version and -V pass), a build, a test, a check, a comparison or a landing started from the worktree of a lane that is not open, while a lane is open, a cd to a folder outside every open lane's worktree, and a git worktree add or git worktree move whose new folder is outside the main checkout's scratch/worktrees/ (from the folder the command runs in, after any cd or -C); runs on any build
-src/target/release/llamatron-helper open-lane LANE        # opens a work lane, named as its folder in scratch/worktrees/, for work on code, making its worktree at scratch/worktrees/LANE where it has none (on the branch LANE where it is there already, else on a new branch LANE from main), so that no worktree is made by hand: at most three are open, a fourth is refused with the names of the three before its worktree is made, a name that is not one folder's is refused, and one that is open already stays open; recorded in the main checkout's scratch/open_lanes/; runs on any build
-src/target/release/llamatron-helper close-lane LANE       # closes a work lane, whose builds, tests, checks, comparisons and landings the hook then refuses
+src/target/release/llamatron-helper check-shell-command   # before every shell command Claude runs, from .claude/settings.json's hook, the command handed as JSON on standard input: refuses a build, check, format or fix followed by ;, && or ||, the check piped, a commit in any form but a call that starts with development/scripts/commit.sh or with the full path of a worktree's own in the repository's scratch/worktrees/ (scratch/worktrees/{lane}/development/scripts/commit.sh from its top folder), or with git commit -F - -- for rule files alone, each file's path typed out and nothing joined to it, git add, git rm, git reset, python3 -c and pgrep wherever they stand, on any line of the command, a heredoc's body read as text (one table of forbidden commands; git add passes while a rebase stands stopped in the repository it works in), echo, printf or a heredoc writing into any file, the scratch folder's included, a write into the repository from the shell, an edit in place of its files, an inline script that writes files, an interpreter (python, python3, .venv/bin/python, perl) running a script from standard input (a heredoc, a pipe, -, /dev/stdin) or from anywhere but a scratch/scripts/ of the main checkout or of a worktree in scratch/worktrees/ (--version and -V pass), a build, a test, a check, a comparison or a landing started from the worktree of a lane that is not open, while a lane is open, a cd to a folder outside its worktree, and a git worktree add or git worktree move whose new folder is outside the main checkout's scratch/worktrees/ (from the folder the command runs in, after any cd or -C); runs on any build
+src/target/release/llamatron-helper open-lane LANE        # opens the work lane, named as its folder in scratch/worktrees/, for work on code, making its worktree at scratch/worktrees/LANE where it has none (on the branch LANE where it is there already, else on a new branch LANE from main), so that no worktree is made by hand: one lane is open at a time, a second is refused with the name of the open one before its worktree is made, a name that is not one folder's is refused, and one that is open already stays open; its name is saved in the main checkout's scratch/open_lane; runs on any build
+src/target/release/llamatron-helper close-lane LANE       # closes the work lane, whose builds, tests, checks, comparisons and landings the hook then refuses, and leaves its worktree and branch as they are
 src/target/release/llamatron-helper check-stale-build     # as Claude's turn would end, from .claude/settings.json's Stop hook: keeps the turn going, once, while a file of code changed after the last whole build (src/target/release/built_at); runs on any build
 make -f Makefile.dev dead-code                   # development/scripts/dead_code.sh after make -f Makefile.dev helper: rust-analyzer's code
                                                  #   index of the whole workspace, development/helper and development/checks with it, made
@@ -149,10 +147,9 @@ development/scripts/publish_docs.sh                   # make -f Makefile.dev pub
                                                  #   and, through check_site_commit.sh, a website built from another commit
 sh development/scripts/check_site_commit.sh      # fails unless output/web_docs/ was built from the commit checked out; reads only
 make -f Makefile.dev push                        # the one way to push: on main, the version raised where the Rust changed, then sh build.sh, the architecture
-                                                 #   diagram committed where it changed, the release tests, every comparison (make -f Makefile.dev compare-all),
-                                                 #   make site, the list of dead code
-                                                 #   (make -f Makefile.dev dead-code, which the integration tests also run),
-                                                 #   main pushed, then make -f Makefile.dev publish
+                                                 #   diagram committed where it changed, the release tests, every comparison, make site, the
+                                                 #   list of dead code (make -f Makefile.dev dead-code, which a landing also runs), main
+                                                 #   pushed, then make -f Makefile.dev publish: the push stage of development/test_plan.yml
 development/scripts/clean.sh                     # make clean, which runs make -f Makefile.dev clean-files: the build folder, the tools'
                                                  #   caches and scratch folders, the examples' exports, the compiled files, .DS_Store and all of
                                                  #   scratch/ removed, its worktrees through git (3924 A); output/ kept; refused while a landing
@@ -170,7 +167,7 @@ sh development/scripts/record_main.sh            # make -f Makefile.dev record-m
 make -f Makefile.dev diagram-commit              # make -f Makefile.dev diagrams, committing the diagram where the code changed it; the push runs it
 sh development/scripts/make_diagrams.sh [--check]               # make -f Makefile.dev diagrams: the crates diagram in development/developer_docs/ARCHITECTURE.md from the code
 make -f Makefile.dev test                        # every crate's tests, in the quick build, run by cargo-nextest, each test in a process
-                                                 #   of its own; test-release the same in the release build, as the push runs them
+                                                 #   of its own
 ```
 
 `src/target/release/llamatron-helper` is the development tool, built by `make -f Makefile.dev helper` and `sh build.sh`.
@@ -181,8 +178,11 @@ given; the shell's folder where none is named. A `-C` repeated names each folder
 cannot be entered, or a `-C` with none after it, is refused. The scripts of `development/scripts/` that are run, not read by another, each run from the top
 folder of the copy of the repository they lie in, found from their own path, so that a worktree's own script, called
 by its full path from any folder, works on that worktree.
-A subcommand is named for its kind: `check-` checks or tests, `compare-` holds an output to its answers, `generate-`
-writes a file, `record-` records what the code does for a later comparison, `show-` measures or reports. It holds only what it does itself; the scripts above are run directly.
+A subcommand is named for its kind: `check-` checks or tests, `compare-` compares an output with its answers, or two
+states of the code, or things of one kind with each other, `count-` counts what the code contains, `draw-` draws a
+picture of a drawing named, `generate-` writes a file, `record-` records what the code does for a later comparison,
+`show-` measures or reports, `sort-` puts the lines of a file in order. It does only its own work; the scripts above are
+run directly.
 
 ```
 llamatron-helper compare-STEP [--only TEXT] [--record-approved-export-change] [--print FILE]
@@ -203,6 +203,16 @@ llamatron-helper check-dead-code INDEX.scip ...  # what make -f Makefile.dev dea
                                                  #   fails where an item nothing uses is not listed apart and neither
                                                  #   development/checks/src/legacy_uses.txt nor development/checks/src/unused_exceptions.txt
                                                  #   lists it, or where a line of the exceptions keeps no such item
+llamatron-helper run STAGE|STEP                  # runs a stage of development/test_plan.yml, the file that says what each check runs and in
+                                                 #   what order: commit, land (--without-landing: its steps alone, with no rebase and main left
+                                                 #   as it is) or push; or a step run by hand, by its name: test, test_page, test_boot_frames,
+                                                 #   test_window, measure_window. Each step's output, exit code and seconds go into
+                                                 #   scratch/check_steps.*; the helper is the one the check builds,
+                                                 #   src/target/commit-check/llamatron-helper
+llamatron-helper explain STAGE                   # each step of a stage with the command it runs for the files changed now, or why it is
+                                                 #   left out; starts none
+llamatron-helper passed                          # by its exit code, whether a check passed on the files as they are now, for commit.sh
+llamatron-helper check-test-names                # the check's own step: each test the plan names is there, and each ignored test is listed
 llamatron-helper compare-all [--only TEXT]       # every compare- step in turn, stopping at the first that fails
 llamatron-helper record-window FOLDER            # the record of the window that proves a step changed nothing a person sees, made of
                                                  #   the code of the folder it runs in (the shell's, or the one -C names) into the folder
@@ -211,10 +221,20 @@ llamatron-helper record-window FOLDER            # the record of the window that
                                                  #   of each look the tours stop at, once a tour (pictures/), built as the check builds; main is recorded
                                                  #   once a commit by make -f Makefile.dev record-main, and a run records its own
                                                  #   into scratch/records/ with the check's helper, never committed
-llamatron-helper compare-records BEFORE AFTER    # two records held to each other: descriptions and requests byte for byte, the
-                                                 #   lights apart; pictures by their colors, but for the web engine's own rounding of them,
-                                                 #   listed where they differ (the few of something playing differ between two records of one
-                                                 #   commit); fails only where descriptions differ or a folder holds no record
+llamatron-helper compare-window-records BEFORE AFTER
+                                                 # what differs between two records of the window: the tests whose descriptions or requests
+                                                 #   differ, or whose lights alone do; how many tests are left out because they differ only in
+                                                 #   when a picture of a sound's part arrived; each value that differs, by its path, with how
+                                                 #   many tests differ there; and the pictures, by their colors but for the web engine's own
+                                                 #   rounding of them, with where on each (the few of something playing differ between two
+                                                 #   records of one commit); fails only where descriptions or requests differ or a folder
+                                                 #   contains no record
+llamatron-helper compare-synth-presets SYNTH     # each preset of a type of the built-in synth, by the word a set file writes (organ): how
+                                                 #   loud it is, and the other preset it sounds most like, with how different that one is of
+                                                 #   color and of shape, both in decibels; each is played offline as a set exports it, all
+                                                 #   the same tune and chord, or for a kit the same groove
+llamatron-helper draw-mockup-picture FILE.svg    # a mockup as a picture beside it, FILE.png, two pixels to a point, in the fonts of the
+                                                 #   window's page, drawn by the check's own web engine with no window
 llamatron-helper generate-boot-art [FOLDER]      # the window's boot art, from a fixed seed: the circuit board (board.jpg), its lights,
                                                  #   display and words over it (board_live.svg), into src/ux/tauri/web/art or the folder
                                                  #   named
@@ -239,15 +259,42 @@ llamatron-helper show-picture-times [SET]        # how many milliseconds each pi
                                                  #   of every preset and of the set's tracks; a formula may take 5, a measured one 15,
                                                  #   and one over 30 lags; in the release build
 llamatron-helper show-step STEP SET              # what one comparison step makes of a set, as the comparisons read it
-llamatron-helper show-song-measures [STYLE ...]  # make -f Makefile.dev style NAME="slow blues", or styles for all: what sixty songs of the
+llamatron-helper show-wizard-song-measures [STYLE ...]
+                                                 # make -f Makefile.dev style NAME="slow blues", or styles for all: what sixty songs of the
                                                  #   song wizard come to, of each style named or of every style, each measure's number
                                                  #   beside the number to reach
-llamatron-helper show-measure-list               # make -f Makefile.dev measures: every measure by subject, what it counts and the number
+llamatron-helper show-wizard-measure-list        # make -f Makefile.dev measures: every measure by subject, what it counts and the number
                                                  #   to reach
+llamatron-helper show-wizard-song-notes SUBGENRE SEED
+                                                 # the song that the song wizard makes of a subgenre from a seed, as notes to read: its key,
+                                                 #   tempo and type, then section by section its chords and, a line a track, each note by the
+                                                 #   beat it is written on and its name
+llamatron-helper show-wizard-subgenre-averages SUBGENRE
+                                                 # what sixty songs of a subgenre have on average: their tempo, how many are in each key and
+                                                 #   of each form, and in each kind of section how often each track plays there and what:
+                                                 #   strikes a bar, velocity, pitch and length
 llamatron-helper record-songs STYLE              # the notes, tempos and sounds of a style's sixty songs as they are now, written to
                                                  #   development/comparisons/wizard_songs/, one file a style
 llamatron-helper show-song-changes STYLE         # make -f Makefile.dev style-changes NAME="arena rock": what changed in a style's sixty
                                                  #   songs since record-songs, and how the songs grow now; it fails on no change
+llamatron-helper show-times [DAYS]               # the test times of the last DAYS days recorded, or of the last one: each test over one
+                                                 #   second of the processor with its least, middle and greatest seconds, and each run of
+                                                 #   the check with the sum of its tests' seconds
+llamatron-helper compare-test-times TEST ...     # the processor seconds of each test whose name contains a TEST, before the change in the
+                                                 #   folder it runs in and since: the middle of the last five times that the check recorded
+                                                 #   before main came to the commit the change starts from, the middle of the last five since,
+                                                 #   and how many times the first the second is; make -f Makefile.dev check TESTS='TEST'
+                                                 #   records a run
+llamatron-helper count-code-lines BEFORE AFTER   # the lines of code of each crate at two commits and how far they moved, program and tests
+                                                 #   apart, and of all crates together: Rust, TypeScript and style sheets, without blank
+                                                 #   lines, comments and generated files; the tests' lines are those of the files and the
+                                                 #   items that only tests build
+llamatron-helper sort-rust-imports FILE ...      # puts the files' imports in the order check-import-groups asks for, the names of one module
+                                                 #   in one line, and writes each file as rustfmt does; prints each file it changes, and
+                                                 #   refuses one with a comment among its imports, which stays as it is
+llamatron-helper time-test PROGRAM [ARGUMENT ...]   # a test program run, its output and exit code its own, and its times recorded in the main
+                                                 #   checkout's scratch/test_times/ (development/developer_docs/TESTING.md), as the check
+                                                 #   does for each test; given --list, nothing is recorded
 ```
 
 `LLAMATRON_AUDIO_DEVICE` names the audio output the built-in synths and FluidSynth play to, the computer's default otherwise;

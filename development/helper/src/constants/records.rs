@@ -4,6 +4,8 @@
 //! The names a record of the window is made under: its folders and logs, the commands that run the tests it records,
 //! and what its comparison leaves aside.
 
+use crate::constants::subcommands::RUN;
+
 /// A record's folders of descriptions and of pictures, and the logs of its two runs.
 pub(crate) const DESCRIPTIONS: &str = "descriptions";
 pub(crate) const PICTURES: &str = "pictures";
@@ -30,15 +32,18 @@ pub(crate) const WINDOW_TESTS: [&str; 16] = [
     "--final-status-level",
     "fail",
 ];
-/// The tours beside the main paths, as the integration tests run them.
-pub(crate) const MAKE: &str = "make";
-pub(crate) const TOURS: [&str; 4] = ["-f", "Makefile.dev", "test-main-paths", "WINDOW_FILTER="];
+/// The step of the test plan that runs the tours beside the main paths.
+pub(crate) const TOURS: [&str; 2] = [RUN, "tour_pictures"];
 /// How far apart the web engine draws one color from run to run, in steps of a pixel's red, green and blue: it rounds a
 /// tinted area's colors up in one run and down in the next.
 pub(crate) const ROUNDED_BY: u8 = 1;
 /// The file of the threads with no name, whose entries interleave from run to run.
 pub(crate) const UNNAMED: &str = "unnamed.jsonl";
-/// What a path in a description holds when the code ran in a worktree, up to the worktree's own name, and what the
+/// What a path in a description contains when the code ran in a worktree, up to the worktree's own name, and what the
 /// comparison reads in its place, so that records of two worktrees compare.
 pub(crate) const WORKTREES: &str = "scratch/worktrees/";
 pub(crate) const WORKTREE: &str = "WORKTREE";
+/// The path under which the comparison lists the number of a test's entries, and the most characters it prints of a
+/// value.
+pub(crate) const ENTRIES: &str = "entries";
+pub(crate) const SHOWN_LENGTH: usize = 90;

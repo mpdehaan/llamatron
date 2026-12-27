@@ -45,8 +45,8 @@ use crate::engine_setup::{
 };
 use crate::error::PlaybackError;
 use crate::plugins::{
-    song_effects, song_plugins, start_plugin, start_song_plugin, track_effects_delay,
-    PlayingEffect, SongPlugin,
+    song_effects, song_plugins, start_song_plugin, track_effects_delay, PlayingEffect, SongPlugin,
+    PLUGIN_LOAD_DEADLINE,
 };
 use crate::realtime::backend::{fluidsynth_library, FLUIDSYNTH_GAIN};
 use crate::realtime::timeline::{
@@ -65,8 +65,6 @@ const DISABLED_VARIABLE: &str = "NO_FLUIDSYNTH";
 const SWITCHED_ON: u8 = 1;
 /// The rate the song is rendered at.
 pub(crate) const SAMPLE_RATE: u32 = 44100;
-/// How long an export waits for a plugin to load before its tracks add no sound.
-pub(crate) const PLUGIN_LOAD_DEADLINE: Duration = Duration::from_secs(30);
 /// The longest the sound rings on after the song's end, its level fading to nothing over that time, so that a tail
 /// never ends in a click; it is cut sooner, right after the last sample still heard.
 pub(crate) const TAIL_SECONDS: f64 = 10.0;
@@ -394,14 +392,11 @@ fn offline_synths(
         let port = plugin_port(plugin.slot);
         let tracks: Vec<&(TrackId, TrackOutput)> =
             routes.iter().filter(|(_, route)| route.port == port).collect();
-        let Some(instrument) =
-            tracks.first().and_then(|(track, _)| instrument_of(document, *track))
-        else {
+        if tracks.is_empty() {
             continue;
-        };
-        let chosen = (plugin.name.as_str(), plugin.role);
-        let Some(process) =
-            start_plugin(instrument, chosen, f64::from(SAMPLE_RATE), ProcessingMode::Offline)
+        }
+        let rate = f64::from(SAMPLE_RATE);
+        let Some(process) = start_song_plugin(document, &plugin, rate, ProcessingMode::Offline)
         else {
             continue;
         };
@@ -430,7 +425,7 @@ fn offline_effects(
         let process = start_song_plugin(document, &plugin, rate, ProcessingMode::Offline)?;
         let delay = loaded_delay(&process, progress)?;
         let block = process.block().to_path_buf();
-        let effect = PlayingEffect { key: plugin.key, block, delay };
+        let effect = PlayingEffect { place: plugin.place, block, delay };
         Some((process, effect))
     };
     song_effects(document).into_iter().filter_map(start).collect()
