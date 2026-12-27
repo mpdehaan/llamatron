@@ -664,13 +664,6 @@ fn a_clips_patterns_are_the_first_column_of_its_settings_and_open_on_enter() {
 /// The key that opens what the cursor stands on, J.
 const JUMP: Key = Key::Character('j');
 
-/// The patterns a clip's page lists, by their names.
-fn listed_patterns(reader: &UiDescriptionReader) -> Vec<String> {
-    let rows = reader.details().and_then(|page| page.list().cloned()).map(|list| list.rows);
-    let rows = rows.unwrap_or_default().into_iter().filter(|row| !row.is_new_item);
-    rows.map(|row| row.name().to_string()).collect()
-}
-
 /// The page J opens from a clip on Arrange, by its place; ESC from it must go back to Arrange with its cursor on the
 /// clip.
 fn jump_from_clip(reader: &mut UiDescriptionReader, place: &Focus) -> PageAddress {
@@ -700,7 +693,7 @@ fn j_on_a_clip_of_one_pattern_opens_the_pattern_and_escape_comes_back_on_the_cli
             continue;
         }
         assert!(reader.click_place(&place, UiClickCount::Double), "{place:?}");
-        let patterns = listed_patterns(&reader);
+        let patterns = reader.listed_rows();
         reader.press(Key::Escape);
         let [only] = patterns.as_slice() else {
             continue;
@@ -726,7 +719,7 @@ fn j_on_a_clip_of_several_patterns_opens_the_clip_and_escape_comes_back_on_the_c
     assert!(reader.click_subwindow_row(MSG_EXISTING_PATTERN_CHOICE));
     let added = reader.subwindow_rows().into_iter().next().expect("the track's kind has patterns");
     assert!(reader.click_subwindow_row(&added));
-    assert!(listed_patterns(&reader).len() > 1, "{added} is added to the clip");
+    assert!(reader.listed_rows().len() > 1, "{added} is added to the clip");
     reader.press(Key::Escape);
     let place = reader.cell(TEST_TRACK, TEST_SCENE).expect("the clip stands on Arrange");
     assert_eq!(jump_from_clip(&mut reader, &place), clip);
@@ -743,7 +736,7 @@ fn escape_from_a_clips_pattern_comes_back_to_the_clip_on_the_patterns_row() {
     reader.press(Key::Down);
     reader.press(Key::Down);
     let on_row = reader.cursor();
-    let pattern = listed_patterns(&reader).first().cloned().expect("the clip plays a pattern");
+    let pattern = reader.listed_rows().first().cloned().expect("the clip plays a pattern");
     assert_eq!(on_row, Some(Focus::Row(ListRowId::new(&pattern))));
     reader.press(Key::Enter);
     assert_eq!(*reader.window().page_address(), PageAddress::pattern(&pattern));

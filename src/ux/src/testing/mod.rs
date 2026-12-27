@@ -731,6 +731,13 @@ impl UiDescriptionReader {
         }
     }
 
+    /// The rows of the page's list by name, the one that adds a row left out.
+    pub fn listed_rows(&self) -> Vec<String> {
+        let rows = self.details().and_then(UiDetailsDescription::list).map(|list| &list.rows);
+        let rows = rows.into_iter().flatten().filter(|row| !row.is_new_item);
+        rows.map(|row| row.name().to_string()).collect()
+    }
+
     /// The commands of the buttons under the details page shown, in order; none where it has none.
     pub fn page_buttons(&self) -> Vec<Command> {
         self.buttons(KeyRegion::PageButtons).into_iter().map(|button| button.action).collect()
@@ -1008,6 +1015,25 @@ impl UiDescriptionReader {
         let Some(details) = self.subwindow_details() else { return Vec::new() };
         let grids = details.opening.iter().chain(&details.grid);
         grids.flat_map(|grid| grid.drawing.lines.iter().cloned()).collect()
+    }
+
+    /// Click the drawing of the dialog open where it draws a text, by the text's place from 0 among those it draws alike,
+    /// once, or twice as a person does, a click then a second one; false where it draws no such text.
+    pub fn click_in_dialog(&mut self, text: &str, place: usize, clicks: UiClickCount) -> bool {
+        let grid = self.subwindow_details().and_then(|details| details.grid.as_ref());
+        let target = grid.and_then(|grid| grid.target);
+        let lines = grid.map(|grid| grid.drawing.lines.clone()).unwrap_or_default();
+        let mut places = (0..).zip(&lines).flat_map(|(line, drawn)| {
+            let columns = drawn.match_indices(text).map(|(at, _)| drawn[..at].chars().count());
+            columns.map(move |column| UiGridCell::new(line, column as u32)).collect::<Vec<_>>()
+        });
+        let cell = places.nth(place);
+        let (Some(target), Some(_)) = (target, cell) else { return false };
+        for input in click_inputs(target, clicks) {
+            let UiUserInput::Pointer(press) = input else { continue };
+            self.send(UiUserInput::Pointer(UiPointerPress { cell, ..press }));
+        }
+        true
     }
 
     /// The lines the dialog open draws dim round its fields, each whole.

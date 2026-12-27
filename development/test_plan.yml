@@ -380,7 +380,7 @@ tests_for_code:
      "keyboard::", "launch::", "navigation::", dialog, "pattern_page::", program_start, "prompts::", "pages::",
      "operations::", "drawn::", part_picture, "_grid::", route_flows, step_row, vertical_gauge, viewport, "text::",
      "template::", "pairs::", registr, no_page_of, "global_file::", "saving::", in_every_step, through_an_address,
-     "reading::", "realtime::"]
+     "reading::", "realtime::", "dragging_tests::", "keyswitch_map_tests::"]
   src/ux/tauri: [a_button_pressed, systems_chooser, regions_it_changed, input_cues, panic_inside,
                  the_first_description, the_lights_give, the_page_types]
   src/session: *window

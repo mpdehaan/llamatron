@@ -13,6 +13,7 @@ How each check works, and which tests run at which level, is in `development/dev
 **MUST**
 - Tests MUST describe ideal behavior and proper error handling. They MUST NOT test that things are not an old way that was changed or removed.
 - A test MUST check something the program must go on doing for a person, and be named for that behavior. A rule with many cases (what an edit stores, where a note ends, which choices a list offers) MUST be tested with every case in the crate that decides it, and through the window with one case, which shows that a key or a click reaches it.
+- The cases of one rule MUST be one table, a row a case, with the expected value written in the row; a test MUST reach its start through the one table of starts.
 - A test MUST be written from a sentence of the agreed design or of the user, before the code. A test that compares the program's result with the same code's own result (a picture with the function that draws it) MUST NOT be the only test of that result.
 - A behavior every component of a kind has MUST be one test that walks the kind's registry, placed with the kind; a test of one component MUST sit with that component.
 - A test MUST start from a test scenario built through the model's own operations, as a person's edits are; only a test of reading or writing a file MAY start from a file's data.

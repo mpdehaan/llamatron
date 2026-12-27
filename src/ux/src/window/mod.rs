@@ -57,8 +57,6 @@ mod arrange_edits_tests;
 #[cfg(test)]
 mod chords_editor_tests;
 #[cfg(test)]
-mod clip_patterns_dragging_tests;
-#[cfg(test)]
 mod cursor_lines_tests;
 #[cfg(test)]
 mod dragging_tests;
@@ -96,8 +94,6 @@ mod pattern_keys_tests;
 mod play_head_tests;
 #[cfg(test)]
 mod roll_keys_tests;
-#[cfg(test)]
-mod sidebar_group_dragging_tests;
 #[cfg(test)]
 mod statement_division_tests;
 #[cfg(test)]

@@ -11,6 +11,8 @@ pub mod commands;
 mod constants;
 pub mod dialog_values;
 pub mod dragging;
+#[cfg(test)]
+mod dragging_tests;
 pub mod editing;
 pub mod error;
 pub mod file_chooser;
@@ -20,6 +22,8 @@ pub mod input;
 pub mod keyboard;
 pub mod keyswitch_dialog;
 pub mod keyswitch_map;
+#[cfg(test)]
+mod keyswitch_map_tests;
 pub mod launch;
 mod movable_rows;
 pub mod navigation;
@@ -35,3 +39,7 @@ pub mod prompts;
 pub mod set_session;
 pub mod settings_dialog;
 pub mod status;
+#[cfg(test)]
+mod step_dialog_tests;
+#[cfg(any(test, feature = "testing"))]
+pub mod testing;

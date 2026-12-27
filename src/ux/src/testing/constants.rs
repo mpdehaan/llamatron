@@ -153,6 +153,14 @@ pub const PICTURE_NAMES_ENTRY: &str = "part_picture_names";
 pub const REQUESTS_ENTRY: &str = "asked";
 pub const UNNAMED: &str = "unnamed";
 pub const RECORD_EXTENSION: &str = "jsonl";
+/// What the dialogs of a step and the Keyswitch Map draw where the tests click: the first row of scales to borrow, a
+/// scale of its fly-out and the first G of the note picker's keyboard; the map's title for the instrument of the
+/// tests' set; and a name as long as a slot's can be.
+pub const COMMON_SCALES_ROW: &str = "[ Common";
+pub const DORIAN_ROW: &str = "Dorian";
+pub const G_KEY: &str = " G ";
+pub const KEYSWITCH_MAP_TITLE: &str = "Keyswitch Map: main1";
+pub const LONGEST_KEYSWITCH_NAME: &str = "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmm";
 /// A new song's name, which the tests' set has no song of.
 pub const NEW_SONG: &str = "b side";
 /// The file a new set is saved to, named without its suffix, which Save adds.
@@ -162,8 +170,7 @@ pub const DIM_SAVE_FILE: &str = "saved_while_dim";
 /// The tests' set's track that plays a kit, the voice of it the tests choose, by its number from 1, and the name they
 /// rename it to.
 pub const KIT_TRACK: &str = "drums";
-/// What the status says where a drum kit's pattern is put on a melodic track, and a melodic pattern on a drum voice's.
-pub const KIT_ON_MELODIC_REFUSED: &str = "drum kit patterns cannot be applied to melodic tracks";
+/// What the status says where a melodic pattern is put on a drum voice's track.
 pub const MELODIC_ON_DRUM_VOICE_REFUSED: &str =
     "melodic patterns cannot be applied to drum voice tracks";
 pub const CHOSEN_VOICE: usize = 3;

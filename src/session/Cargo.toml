@@ -16,6 +16,8 @@ doctest = false
 # The session's own small types a front end's page names, written and read by serde and declared to the page by
 # ts-rs; only the window turns it on (2228 A).
 typescript = ["dep:serde", "dep:ts-rs", "llamatron-model/typescript"]
+# The kind of case that tests a rule of the session, its runner and the table of starts, which the window's tests run too.
+testing = ["llamatron-model/testing", "llamatron-document/testing", "llamatron-playback/testing"]
 
 [dependencies]
 serde = { version = "1", features = ["derive"], optional = true }
@@ -33,6 +35,7 @@ llamatron-song-writing = { path = "../song_writing" }
 [dev-dependencies]
 llamatron-model = { path = "../model", features = ["testing"] }
 llamatron-document = { path = "../document", features = ["testing"] }
+llamatron-playback = { path = "../playback", features = ["testing"] }
 
 [lints]
 workspace = true
