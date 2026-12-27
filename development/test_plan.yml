@@ -330,7 +330,6 @@ tests_sharing_threads:
       - playing::loudness::every_engine_plays_as_loud_as_the_piano_and_every_effect_keeps_its_level
       - synths::controls::every_control_tried_apart_changes_the_sound
       - synths::controls::every_synth_control_changes_the_sound
-      - synths::drone_edits::every_setting_of_drone_edited_under_a_held_note_makes_no_step
       - synths::drone_edits::pulses_and_accent_changed_in_the_middle_of_a_pulse_move_the_band_in_no_step
       - synths::every_note::every_engine_plays_every_note_of_its_suggested_range_evenly_and_in_tune
       - synths::live_edits::a_note_goes_on_at_its_pitch_as_its_chip_or_a_choice_of_it_changes

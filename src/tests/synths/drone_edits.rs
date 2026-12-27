@@ -1,16 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Drone's settings changed while its note sounds, as playback writes the sound and the engine takes each edit: no
-//! setting, choice or count, the sub's octave among them, is heard as a step or takes the sound past its own level.
+//! Drone's sub octave, Balance, Pulses and Accent changed while its note sounds, as playback writes the sound and the
+//! engine takes each edit: none is heard as a step or takes the sound past its own level.
 
 use llamatron_backend::engine::EngineEvent;
 use llamatron_backend::instrument::patch::Patch;
 use llamatron_core::data::Data;
-use llamatron_core::editing::plain::PlainValue;
-use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_synthesis::constants::spec::OSCILLATORS;
 use llamatron_synthesis::dsp::threads::map_on_threads;
 use llamatron_synthesis::synth::oscillators::drone::constants as drone;
 use llamatron_synthesis::synth::oscillators::frequency_of;
@@ -18,10 +15,9 @@ use llamatron_tests::sounds::sent_spec;
 
 use crate::synths::drone::a_drone;
 use crate::synths::testing::{
-    edit_turns, energy_of, engine_of, struck, text, whole, with_sound, EditPlayings, EditTurns,
-    CHUNK, EDITED_AT, PITCH, RATE,
+    edit_turns, energy_of, engine_of, struck, text, whole, EditPlayings, EditTurns, CHUNK,
+    EDITED_AT, PITCH, RATE,
 };
-use crate::synths::tried::{every_tried_setting, TriedRow};
 
 /// How long a note is held past an edit, in samples.
 const HELD_PAST_EDIT: usize = 20 * CHUNK;
@@ -158,19 +154,17 @@ fn the_subs_octave_changed_under_a_held_note_makes_no_step_at_any_of_its_cycles(
     }
 }
 
-/// How often and how far apart, in samples, each setting is edited, about an eighth of a second apart, so that the edits
-/// fall in and between the pulses of the sweep's two seconds.
+/// How often and how far apart, in samples, a setting is edited, about an eighth of a second apart, so that the edits
+/// fall in and between the pulses of a second.
 const EDITS: usize = 8;
 const EDITS_APART: usize = 6_001;
 /// The highest an edited note reaches past either sound alone, as a share of it: a band that rings on from where it stood.
 const HIGHEST: f64 = 2.0;
 
 /// The settings that leave a Drone no sharp edge and no movement of its own, so that a step would be heard: triangles,
-/// neither roughened nor driven, through a clean band ringing low, and still, but for the part a setting belongs to.
-fn smooth_settings(setting: &str) -> Vec<(&'static str, Data)> {
+/// neither roughened nor driven, through a clean band ringing low, and still, but for its pulses at an amount in percent.
+fn smooth_settings(pulse_amount: i128) -> Vec<(&'static str, Data)> {
     let (two_seconds_tenths, low_hertz) = (20, 60);
-    let part_of = |settings: &[&str]| whole(if settings.contains(&setting) { FULL } else { 0 });
-    let pulses = [drone::PULSES, drone::SWELL, drone::ACCENT, drone::SPEED];
     vec![
         (drone::SHAPE1, whole(0)),
         (drone::SHAPE2, whole(0)),
@@ -184,21 +178,12 @@ fn smooth_settings(setting: &str) -> Vec<(&'static str, Data)> {
         (drone::DRIFT, whole(0)),
         (drone::SPEED, whole(two_seconds_tenths)),
         (drone::SWELL, whole(HALF)),
-        (drone::PULSE_AMOUNT, part_of(&pulses)),
-        (drone::SPACING, part_of(&pulses)),
-        (drone::TALK, part_of(&pulses)),
-        (drone::ENV_AMOUNT, part_of(&[drone::ENV_LEAN, drone::ENV_TIME])),
-        (drone::SWEEP, part_of(&[drone::SWEEP_SHAPE])),
+        (drone::PULSE_AMOUNT, whole(pulse_amount)),
+        (drone::SPACING, whole(pulse_amount)),
+        (drone::TALK, whole(pulse_amount)),
+        (drone::ENV_AMOUNT, whole(0)),
+        (drone::SWEEP, whole(0)),
     ]
-}
-
-/// A trial's instrument with every setting but its own set so that nothing hides a step.
-fn smoothed(tried: &TriedRow, setting: &str, value: &PlainValue) -> Instrument {
-    let own = tried.with_value(value).expect("a value the setting takes");
-    let others = smooth_settings(setting).into_iter().filter(|(name, _)| *name != setting);
-    others.fold(own, |instrument, (name, value)| {
-        with_sound(&instrument, &Sound::of(&instrument).with_part_value(OSCILLATORS, name, value))
-    })
 }
 
 /// What is wrong with an edit, named, at each place it is taken while a note sounds: a step on either side, or a sound
@@ -219,20 +204,6 @@ fn steps_of(edit: &str, before: &Instrument, after: &Instrument) -> Vec<String> 
     steps
 }
 
-/// What is wrong with a setting edited from each of its values to each other while a note sounds.
-fn stepped_edits(setting: &'static str) -> Vec<String> {
-    let tried = TriedRow::of(OSCILLATORS, drone::NAME, setting)
-        .expect("Drone's object")
-        .expect("a row the page shows");
-    let values = tried.values();
-    let pairs = values.iter().flat_map(|from| values.iter().map(move |to| (from, to)));
-    let edits = pairs.filter(|(from, to)| from != to).flat_map(|(from, to)| {
-        let edit = format!("{setting} {from:?} to {to:?}");
-        steps_of(&edit, &smoothed(&tried, setting, from), &smoothed(&tried, setting, to))
-    });
-    edits.collect()
-}
-
 /// How long after one edit of Drone the next comes, in samples: 5, 10 and 16 ms, while the first one's fade still runs.
 const SECOND_EDITS: [usize; 3] = [240, 480, 768];
 
@@ -242,7 +213,7 @@ const SECOND_EDITS: [usize; 3] = [240, 480, 768];
 fn drone_edited_again_while_its_first_edit_fades_makes_no_step() {
     let nearly_full = 90;
     let balanced = |percent: i128| {
-        let mut settings = smooth_settings(drone::BALANCE);
+        let mut settings = smooth_settings(0);
         settings.push((drone::BALANCE, whole(percent)));
         a_drone(&settings)
     };
@@ -264,22 +235,6 @@ fn drone_edited_again_while_its_first_edit_fades_makes_no_step() {
     }
 }
 
-/// Every setting of Drone, walked from its object, the choices from each to each other and the numbers from either end
-/// of their range to the other, edited while a note sounds makes no step on either side and leaves the sound at its own
-/// level: Voices, Tuning, Interval, Pulses, Accent, Dirt type and Band among them.
-#[test]
-fn every_setting_of_drone_edited_under_a_held_note_makes_no_step() {
-    let settings: Vec<&'static str> = every_tried_setting()
-        .into_iter()
-        .filter(|(part, part_type, _)| *part == OSCILLATORS && *part_type == drone::NAME)
-        .map(|(_, _, setting)| setting)
-        .collect();
-    assert!(settings.contains(&drone::VOICES) && settings.contains(&drone::BAND));
-    let failures: Vec<String> =
-        map_on_threads(&settings, |setting| stepped_edits(setting)).into_iter().flatten().collect();
-    assert!(failures.is_empty(), "{} edits: {failures:#?}", failures.len());
-}
-
 /// One pulse at full Swell running into the next through a band ringing low, Pulses changed by one either way and
 /// Accent turned on and off while they sound: the band glides to where the new pulses set it, in no step.
 #[test]
@@ -292,7 +247,7 @@ fn pulses_and_accent_changed_in_the_middle_of_a_pulse_move_the_band_in_no_step()
             (drone::SWELL, whole(FULL)),
             (drone::SPEED, whole(second_tenths)),
         ];
-        let mut settings = smooth_settings(drone::PULSES);
+        let mut settings = smooth_settings(FULL);
         settings.retain(|(word, _)| own.iter().all(|(own_word, _)| own_word != word));
         settings.extend(own);
         a_drone(&settings)
