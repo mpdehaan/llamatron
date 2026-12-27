@@ -182,9 +182,9 @@
   container: tiled-page / inline-size;
 }
 
-/* The lines of a page with a line above its tabs, as tall as the glass, scrolling as a whole where that is too short for
-   the tiles at their least height and a few lines of settings; its edges in the glass's own margins, so that it cuts no
-   outline. */
+/* The lines of a page of tiles or with a line above its tabs, as tall as the glass, scrolling as a whole where that is
+   too short for the tiles at their least height and a few lines of settings; its edges in the glass's own margins, so
+   that it cuts no outline. */
 .whole-page {
   display: flex;
   flex: 1;
@@ -271,6 +271,11 @@
   outline: var(--box-outline);
   background: var(--box-fill);
   box-shadow: var(--box-shadow);
+}
+
+/* The room of their outline, which the page's scrolled area cuts, where no line is above them. */
+.part-tiles:first-child {
+  margin-top: var(--box-line);
 }
 
 .part-tile {
@@ -1352,12 +1357,11 @@
   gap: calc(var(--glass-column-gap) / 2);
 }
 
-[data-set-closer] > :is(.column, .column-run, .column-box) {
+[data-set-closer] > :is(.column, .column-run) {
   --box-paddings: 2ch;
 }
 
 [data-set-closer] > .column,
-[data-set-closer] > .column-box > .column,
 [data-set-closer] > .column-run > .column:not(.items) {
   --label-value-gap: 2ch;
   flex: 0 1 auto;
@@ -1383,8 +1387,7 @@
 
 /* A box of settings: as wide as its longest label and the widest value its rows can show, so that nothing in it moves
    as they change, and no wider than the glass, where its row is set closer and a value still longer takes more lines;
-   its heading over its rows, each row as tall as the next with a light rule between them. A column lower than the one
-   beside it takes the room of so many rows over it. */
+   its heading over its rows, each row as tall as the next with a light rule between them. */
 .column {
   flex: none;
   box-sizing: border-box;
@@ -1394,26 +1397,6 @@
       var(--box-outlines)
   );
   width: var(--column-width);
-  margin-top: calc(var(--blank-lines) * var(--setting-line));
-}
-
-/* A box of several columns, an effect block's or a Modulators slot's: its columns side by side, a rule between them. */
-.column-box {
-  display: flex;
-  flex: none;
-  box-sizing: border-box;
-  max-width: 100%;
-}
-
-.column-box > .column {
-  --box-outlines: 0px;
-  margin-top: 0;
-  padding-top: calc(var(--blank-lines) * var(--setting-line));
-}
-
-.column-box > .column + .column {
-  --box-outlines: var(--hairline);
-  border-left: var(--box-rule);
 }
 
 .column-heading {

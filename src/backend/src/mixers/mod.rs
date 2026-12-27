@@ -203,6 +203,15 @@ impl Mixers {
         right.copy_from_slice(&master.right[..frames]);
     }
 
+    /// The two sides of what a mixer sent out in the chunk last finished, after its Character, its effects and its Volume.
+    pub(crate) fn sides(&self, place: MixerPlace, frames: usize) -> (&[f32], &[f32]) {
+        let mixer = match place {
+            MixerPlace::Submixer(index) => &self.submixers[index.min(SUBMIXERS - 1)],
+            MixerPlace::Master => &self.master,
+        };
+        (&mixer.left[..frames], &mixer.right[..frames])
+    }
+
     /// Hear the plugin effects so many spans later than they are given a sound, live, from now on.
     pub(crate) fn set_plugin_reserve(&mut self, spans: usize) {
         for mixer in self.every_mut() {

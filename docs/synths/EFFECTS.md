@@ -16,9 +16,8 @@ FluidSynth instruments have the same effect slots and Bypass.
 
 ## Moving Effects
 
-On an instrument's page each slot is a tile, FX 1 to FX 4, and its Type chooses
-the effect. On a mixer's page each slot is a box headed by its number. Drag a
-slot, by its tile or by its box's heading or Type, onto another slot to move
+On an instrument's page and on a mixer's, each slot is a tile, FX 1 to FX 4,
+and its Type chooses the effect. Drag a slot's tile onto another slot to move
 its effect there, with all its settings and its Bypass. The two slots swap
 places, so an effect dropped on a slot that has one trades places with it. Mod
 Matrix routes to the moved effect go with it. While the music plays, the
@@ -62,7 +61,7 @@ See [MultiTap](effects/MULTITAP.md).
 
 Plays the slot through a VST3 effect installed on the computer, in the slot's
 place in the chain, macOS only. It is offered in every effect slot: an
-instrument's FX tiles, whatever its Engine, and a mixer's slots.
+instrument's FX tiles, whatever its Engine, and a mixer's.
 
 | Setting | What it does |
 | --- | --- |

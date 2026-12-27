@@ -1186,8 +1186,8 @@ function chevronArrowsInView(): string[] {
   });
 }
 
-/** The columns of a row of a page's boxes that are in a box: alone in one, or beside others in one. */
-const BOXED_COLUMNS = ':is(.column.box, .column-box > .column)';
+/** The columns of a row of a page's boxes that are in a box. */
+const BOXED_COLUMNS = '.column.box';
 
 /** Rule 57: every column of a page's boxes has a heading, but the box at the top of the page, alone in the first row,
  * with what names the page's thing and the rows under it. */

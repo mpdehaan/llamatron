@@ -440,18 +440,6 @@ impl UiColumnGroupDescription {
         UiColumnGroupDescription { list: None, columns, style: UiGroupStyle::Columns }
     }
 
-    /// The group's boxes from the left, each its columns from the left; a column in no box is a box of one.
-    pub fn boxes(&self) -> Vec<Vec<&UiColumnDescription>> {
-        let mut boxes: Vec<Vec<&UiColumnDescription>> = Vec::new();
-        for column in &self.columns {
-            match (column.frame, boxes.last_mut()) {
-                (UiColumnFrame::Joined, Some(columns)) => columns.push(column),
-                _ => boxes.push(vec![column]),
-            }
-        }
-        boxes
-    }
-
     /// The lines of a header's fields, top to bottom: the field each column has on each line.
     pub fn header_lines(&self) -> Vec<Vec<UiFieldDescription>> {
         let tallest = self.columns.iter().map(UiColumnDescription::lines).max().unwrap_or(0);
@@ -472,9 +460,8 @@ pub struct UiDetailHeadings {
 
 /// A column of fields under its heading, none over the box at the top of a tab and over a pattern's drawing, with its
 /// measure; the tab's info text under its fields, where the tab has one, which may be all there is in the box at its top;
-/// the field a press on its heading takes, where a drag of that field moves the whole box; blank lines at its top, so
-/// that its heading is beside a heading lower in the column before it, or a field over a pattern's drawing is on its own
-/// line; and the box it is in, where it is in one.
+/// blank lines at its top, so that a field over a pattern's drawing is on its own line; and the box it is in, where it is
+/// in one.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiColumnDescription {
@@ -488,9 +475,6 @@ pub struct UiColumnDescription {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub info: Option<UiInfoText>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
-    pub heading_target: Option<UiTargetId>,
     pub blank_lines_above: u32,
     pub frame: UiColumnFrame,
 }
@@ -768,13 +752,11 @@ impl UiFieldTable {
     }
 }
 
-/// The box a column stands in: none; none, its rows the names of a tab's items, so that the column after it, the chosen
-/// item's, is never shown without it; one of its own, as an effect block's; or the box of the column before it, as one
-/// more column of the same effect.
+/// The box a column is in: none; none, its rows the names of a tab's items, so that the column after it, the chosen
+/// item's, is never shown without it; or one of its own, as a field's above the tabs.
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UiColumnFrame {
     Unboxed,
     Items,
     Boxed,
-    Joined,
 }

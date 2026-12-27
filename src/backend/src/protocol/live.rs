@@ -9,6 +9,7 @@ use std::sync::Arc;
 
 use llamatron_core::data::Data;
 use llamatron_synthesis::dsp::PlaySeed;
+use llamatron_synthesis::mixers::MixerPlace;
 
 use crate::audio::output_buffer::OutputBuffer;
 use crate::constants::audio::STEREO;
@@ -41,8 +42,8 @@ pub enum LiveRequest {
     PlaySeed(PlaySeed),
     Sounds(Vec<PortSound>),
     Mixers(Data),
-    /// Tell the spectrum of what a port's channel plays, in place of the one told before; or of none.
-    Meter(Option<MeteredChannel>),
+    /// Tell the spectrum of a sound, in place of the one told before; or of none.
+    Meter(Option<MeteredSound>),
     /// Play a plugin's slot through the block of the plugin's process in a folder, or play nothing in it.
     Plugin {
         slot: usize,
@@ -90,11 +91,12 @@ impl PlayedInput {
     }
 }
 
-/// A channel whose output is metered: its port's place among the opened ports, and its number from 0.
+/// A sound that is metered: what a channel plays, by its port's place among the opened ports and its number from 0, or
+/// what one of the song's mixers sends out.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct MeteredChannel {
-    pub port: usize,
-    pub channel: usize,
+pub enum MeteredSound {
+    Channel { port: usize, channel: usize },
+    Mixer(MixerPlace),
 }
 
 /// What the sender opens on: its ports, how it hands MIDI to its ports, where its sound goes, in chunks of what size, and

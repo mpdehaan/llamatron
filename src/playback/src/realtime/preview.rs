@@ -50,6 +50,7 @@ use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::{errors, fill, named, names};
 use llamatron_synthesis::constants::file_format::KitVoiceWords;
+use llamatron_synthesis::mixers::MixerPlace;
 
 use crate::engine_setup::RoutedInstrument;
 use crate::error::PlaybackError;
@@ -331,7 +332,12 @@ impl PatternPreview {
         self.transport.meter(|_, _| is_metered);
     }
 
-    /// The spectrum and the newest note of the instrument metered; none where none is, or before the first is told.
+    /// Meter what a mixer of the song sends out of what the preview plays.
+    pub(crate) fn meter_mixer(&mut self, mixer: MixerPlace) {
+        self.transport.meter_mixer(mixer);
+    }
+
+    /// The spectrum and the newest note of what is metered; none where nothing is, or before the first is told.
     pub(crate) fn output(&self) -> Option<OutputReading> {
         self.transport.output()
     }

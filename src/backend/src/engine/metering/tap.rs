@@ -1,9 +1,11 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The copy the audio callback makes of one instrument's output, its newest note and its audio input's peaks, into queues made before: it
-//! waits for nothing and asks for no memory, and where a queue is full what does not fit is left out.
+//! The copy the audio callback makes of one output, an instrument's with its newest note and its audio input's peaks or
+//! a mixer's, into queues made before: it waits for nothing and asks for no memory, and where a queue is full what does
+//! not fit is left out.
 
+use llamatron_synthesis::mixers::MixerPlace;
 use llamatron_synthesis::pictures::movement::NoteOnPictures;
 
 use crate::constants::audio::STEREO;
@@ -17,12 +19,13 @@ const QUEUED_NOTES: usize = 128;
 /// How many spans' peaks of an audio input the queue takes: many times what comes between two looks.
 const QUEUED_PEAKS: usize = 512;
 
-/// The output a meter reads: a built-in instrument's, by its number, or an outside sound's (a FluidSynth channel or a
-/// plugin).
+/// The output a meter reads: a built-in instrument's, by its number, an outside sound's (a FluidSynth channel, a plugin
+/// or an audio input), or what one of the song's mixers sends out.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum MeteredOutput {
     Instrument(usize),
     Outside(OutsideSound),
+    Mixer(MixerPlace),
 }
 
 /// The callback's ends of the queues, the output it copies, and whether it last told that a note sounds.
@@ -54,6 +57,14 @@ impl OutputTap {
     /// Whether it copies an output.
     pub(crate) fn is_on(&self, output: MeteredOutput) -> bool {
         self.output == output
+    }
+
+    /// The mixer it copies what is sent out of; none where it is on another output.
+    pub(crate) fn mixer(&self) -> Option<MixerPlace> {
+        match self.output {
+            MeteredOutput::Mixer(mixer) => Some(mixer),
+            MeteredOutput::Instrument(_) | MeteredOutput::Outside(_) => None,
+        }
     }
 
     /// Copy a block's two sides, each at its gain.

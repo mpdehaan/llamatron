@@ -20,7 +20,7 @@ use llamatron_backend::engine::metering::OutputReading;
 use llamatron_backend::fluid::loadable_library;
 use llamatron_backend::protocol::answers::{BackendAnswer, InputProblem, LoadReport};
 use llamatron_backend::protocol::live::{
-    LiveRequest, MeteredChannel, OpenedPort, PlayedOutput, PortKind, PortSound, RecordingSetup,
+    LiveRequest, MeteredSound, OpenedPort, PlayedOutput, PortKind, PortSound, RecordingSetup,
     SendTiming, SenderSetup,
 };
 #[cfg(feature = "testing")]
@@ -155,8 +155,8 @@ pub struct BackendSender {
     rate: f64,
     /// The synths' latest load report, stored by the thread that reads the sender's messages.
     load: Arc<SynthLoad>,
-    /// The port and channel whose output is told, none where nothing shows one, and what was last told of it.
-    metered: Option<(String, i64)>,
+    /// The sound whose output is told, none where nothing shows one, and what was last told of it.
+    metered: Option<MeteredSound>,
     output: Arc<Mutex<Option<OutputReading>>>,
     /// How many seconds later than its events say each port is sent them, by the port's place; none is on time.
     delays: HashMap<usize, f64>,
@@ -318,20 +318,20 @@ impl BackendSender {
         &self.buffer
     }
 
-    /// Have the spectrum and the newest note of what a port's channel plays told from now on, or none; sent only where it
-    /// changes.
-    pub(crate) fn meter(&mut self, metered: Option<(&str, i64)>) {
-        let current = self.metered.as_ref().map(|(port, channel)| (port.as_str(), *channel));
-        if current == metered {
+    /// What a port's channel plays, as it is metered; none where the port is not open.
+    pub(crate) fn metered_channel(&self, port: &str, channel: i64) -> Option<MeteredSound> {
+        let port = *self.places.get(port)?;
+        Some(MeteredSound::Channel { port, channel: usize::try_from(channel).ok()? })
+    }
+
+    /// Have the spectrum and the newest note of a sound told from now on, or none; sent only where it changes.
+    pub(crate) fn meter(&mut self, metered: Option<MeteredSound>) {
+        if self.metered == metered {
             return;
         }
-        self.metered = metered.map(|(port, channel)| (port.to_string(), channel));
+        self.metered = metered;
         store_output(&self.output, None);
-        let channel = metered.and_then(|(port, channel)| {
-            let port = *self.places.get(port)?;
-            Some(MeteredChannel { port, channel: usize::try_from(channel).ok()? })
-        });
-        self.send(LiveRequest::Meter(channel));
+        self.send(LiveRequest::Meter(metered));
     }
 
     /// What was last told of the output that is metered; none before the first.

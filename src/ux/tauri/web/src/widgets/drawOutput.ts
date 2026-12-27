@@ -1,10 +1,10 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// An instrument's output drawn on a sheet: over the marks of the frequencies the level of each band as a bar with a mark
-// at the highest it reached, while the instrument sounds; after it a pale outline of what it last played, and nothing
-// before it has played; and under them where the instrument is between the speakers.
-import type { OutputPicture, UiOutputReading } from '../generated/descriptions';
+// The output of an instrument or a mixer drawn on a sheet: over the marks of the frequencies the level of each band as a
+// bar with a mark at the highest it reached, while it sounds; after it a pale outline of what it last played, and nothing
+// before it has played; and under them where an instrument is between the speakers.
+import type { OutputPicture, SpeakersPicture, UiOutputReading } from '../generated/descriptions';
 import { HALF, TWICE, type Place, type Sheet } from './sheet';
 
 /** The output to draw, large or on its tile, and the parts the drawing's width and height are counted in. */
@@ -20,11 +20,12 @@ const FOOT_LINE = { alpha: 0.5, width: 0.8 };
 const BARS = { alpha: 0.85, gap: 1 };
 const PEAK = { alpha: 1, height: 2 };
 const OUTLINE = { alpha: 0.4, width: 1.3 };
-const footOf = (sheet: Sheet, isLarge: boolean) =>
-  sheet.height - sheet.textSize * (SPEAKERS_ROOM + (isLarge ? MARKS_ROOM : 0));
+const footOf = (sheet: Sheet, { output, isLarge }: DrawnOutput) =>
+  sheet.height - sheet.textSize * ((output.between_speakers ? SPEAKERS_ROOM : 0) + (isLarge ? MARKS_ROOM : 0));
 
-export function drawOutput(sheet: Sheet, { output, isLarge, side }: DrawnOutput): void {
-  const foot = footOf(sheet, isLarge);
+export function drawOutput(sheet: Sheet, drawn: DrawnOutput): void {
+  const { output, isLarge, side } = drawn;
+  const foot = footOf(sheet, drawn);
   const end = sheet.textSize * HALF;
   for (const { across, text } of output.marks) {
     const x = (across / side) * sheet.width;
@@ -34,17 +35,23 @@ export function drawOutput(sheet: Sheet, { output, isLarge, side }: DrawnOutput)
     }
   }
   sheet.hair([0, foot], [sheet.width, foot], FOOT_LINE.alpha, FOOT_LINE.width);
-  const line = sheet.height - end;
-  sheet.text(output.left, [0, line], { alpha: SPEAKERS.alpha });
-  sheet.text(output.right, [sheet.width, line], { alpha: SPEAKERS.alpha, align: 'right' });
+  if (output.between_speakers) {
+    drawSpeakers(sheet, output.between_speakers, side);
+  }
+}
+
+function drawSpeakers(sheet: Sheet, { pan, left, right }: SpeakersPicture, side: number): void {
+  const line = sheet.height - sheet.textSize * HALF;
+  sheet.text(left, [0, line], { alpha: SPEAKERS.alpha });
+  sheet.text(right, [sheet.width, line], { alpha: SPEAKERS.alpha, align: 'right' });
   const [from, to] = [sheet.textSize * SPEAKERS.beside, sheet.width - sheet.textSize * SPEAKERS.beside];
   sheet.hair([from, line], [to, line], SPEAKERS.line, SPEAKERS.width);
-  sheet.dot([from + (output.pan / side) * (to - from), line], SPEAKERS.point);
+  sheet.dot([from + (pan / side) * (to - from), line], SPEAKERS.point);
 }
 
 export function drawOutputLevels(sheet: Sheet, drawn: DrawnOutput, reading: UiOutputReading): void {
-  const { isLarge, side } = drawn;
-  const foot = footOf(sheet, isLarge);
+  const { side } = drawn;
+  const foot = footOf(sheet, drawn);
   const { levels, peaks, is_sounding: isSounding } = reading;
   const band = sheet.width / levels.length;
   const down = (place: number) => (place / side) * foot;

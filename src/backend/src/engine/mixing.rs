@@ -18,7 +18,7 @@ use crate::constants::wire::event::NOTE_ON;
 use crate::instrument::patch::{BlockOutcome, Chunk};
 use crate::mixers::{Mixers, OutsideSound};
 
-/// The gains an outside sound's sides are copied at, their levels being set already.
+/// The gains an outside sound's sides and a mixer's are copied at, their levels being set already.
 const UNTURNED: (f32, f32) = (1.0, 1.0);
 
 impl AudioEngine {
@@ -51,11 +51,20 @@ impl AudioEngine {
         self.mix_plugins(frames);
         self.mix_inputs(start, frames);
         self.mixers.finish(&mut self.worked.left, &mut self.worked.right);
+        self.tap_mixer(frames);
         self.counts.voices = self.voice_count() as u64;
         self.counts.failures = self.workers.failures();
         self.guard.guard(&mut self.worked.left, &mut self.worked.right);
         if let Some(recording) = self.recording.as_mut() {
             recording.copy(RecordedSource::Mix, start, (&self.worked.left, &self.worked.right));
+        }
+    }
+
+    /// Copy what a mixer sent out in the chunk just finished, while the meter is on a mixer.
+    fn tap_mixer(&mut self, frames: usize) {
+        let Some(tap) = self.tap.as_mut() else { return };
+        if let Some(mixer) = tap.mixer() {
+            tap.copy(self.mixers.sides(mixer, frames), UNTURNED);
         }
     }
 

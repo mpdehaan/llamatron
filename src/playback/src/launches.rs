@@ -16,6 +16,7 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
 use llamatron_document::Document;
 use llamatron_engine::pattern_plays::PlayingPlace;
+use llamatron_model::addresses::sound_addresses::SoundOwner;
 use llamatron_model::objects::global::audio_output::ChosenOutput;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::listened_instrument::{
@@ -31,6 +32,7 @@ use llamatron_model::objects::song::TEMPO;
 #[cfg(feature = "testing")]
 use llamatron_plugin_host::shared_block::SharedBlock;
 use llamatron_strings::{fill, messages, named};
+use llamatron_synthesis::mixers::MUTE;
 
 use crate::error::PlaybackError;
 use crate::plugins::{LoadingPlugin, PluginFollower, PluginNews};
@@ -890,13 +892,17 @@ impl Playback {
         }
     }
 
-    /// Show an instrument's output, by its key, from now on, or of none: measured only while it is
-    /// asked for, wherever the instrument plays.
-    pub fn show_output_of(&mut self, instrument: Option<&str>) {
-        self.meter.show(instrument);
+    /// Show the output of an instrument or a mixer of the open set from now on, or none: measured only while it is asked
+    /// for, wherever it plays. A mixer that is muted sends nothing out and shows nothing.
+    pub fn show_output_of(&mut self, document: &Document, owner: Option<&SoundOwner>) {
+        let is_muted = |owner: &SoundOwner| match owner {
+            SoundOwner::Mixer(place) => document.song().mixer(*place).get(&MUTE),
+            SoundOwner::Instrument(_) => false,
+        };
+        self.meter.show(owner.filter(|owner| !is_muted(owner)));
     }
 
-    /// The spectrum of the output shown, the louder of what the song's engine and Listen's play through the instrument,
+    /// The spectrum of the output shown, the louder of what the song's engine and Listen's play through its owner,
     /// with the newest note of both; or, where it has not sounded since it was shown, the spectrum of what it last
     /// played. None where it has played nothing.
     pub fn output_reading(&mut self) -> Option<OutputReading> {
@@ -904,10 +910,17 @@ impl Playback {
         self.meter.read(outputs)
     }
 
-    /// Have the output shown measured wherever its instrument plays now.
+    /// Have the output shown measured wherever its owner plays now.
     fn follow_metered(&mut self, document: &Document) {
-        let shown = self.meter.shown().map(str::to_string);
-        let shown = shown.as_deref();
+        let shown = match self.meter.shown() {
+            Some(SoundOwner::Mixer(mixer)) => {
+                self.transport.meter_mixer(*mixer);
+                self.preview.meter_mixer(*mixer);
+                return;
+            }
+            Some(SoundOwner::Instrument(key)) => Some(key.as_str()),
+            None => None,
+        };
         let (setlist, song) = (document.setlist(), document.current_song_name());
         self.transport.meter(|track, _| {
             shown.is_some() && instrument_key(setlist, song, track).as_deref() == shown

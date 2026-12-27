@@ -28,13 +28,14 @@ use llamatron_strings::marks::MSG_NONE_SHOWN;
 use llamatron_test_plugins::{make_bundle, pause_loading, test_folder, ModuleInfo, TestPluginKind};
 
 use super::effect_slots::{choose_effect, slot_tiles};
+use super::mixer_pages::on_master;
 use super::plugin_effects::on_plugin_effect_in;
 use super::plugin_tracks::{
     find_test_plugins, find_test_plugins_in, flip_mute, on_plugin_engine_of_plugins_found, pick,
     wait_for_load,
 };
 use crate::testing::constants::{ENGINE_FIELD, TEST_TRACK};
-use crate::testing::live_pages::{click_tab, on_first_mixer};
+use crate::testing::live_pages::on_first_mixer;
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
 use crate::window::tests::choose;
@@ -53,10 +54,9 @@ const COUNTED: Duration = Duration::from_millis(800);
 /// How long what a test waits for may take, and how often the window is ticked meanwhile.
 const DEADLINE: Duration = Duration::from_secs(10);
 const TICK: Duration = Duration::from_millis(5);
-/// The effects a slot is changed to, as their picker shows them, and the last tab of the Mixers page.
+/// The effects a slot is changed to, as their picker shows them.
 const CHORUS: &str = "Chorus";
 const EMPTY: &str = "(empty)";
-const MASTER_TAB: &str = "Master";
 /// A second effect installed: its name, by whose last words the test plugins' library knows itself for the effect; its
 /// bundle's; and the folder it is in beside the first one's.
 const OTHER_EFFECT: &str = "Other Test Effect";
@@ -278,13 +278,6 @@ fn install_other_effect() -> PathBuf {
     folder
 }
 
-/// The Mixers page on the master.
-fn on_master() -> UiDescriptionReader {
-    let mut reader = on_first_mixer();
-    reader.change_window(|window| click_tab(window, MASTER_TAB));
-    reader
-}
-
 /// A mixer's page with Plugin (VST3) chosen in the slot.
 fn with_plugin_effect(mut reader: UiDescriptionReader) -> UiDescriptionReader {
     choose_effect(&mut reader, SLOT, MSG_PLUGIN_ENGINE);
@@ -374,15 +367,23 @@ fn name_on_tile(reader: &UiDescriptionReader, number: usize) -> Option<String> {
     slot_tiles(reader).into_iter().nth(number - 1).and_then(|(_, tile)| tile.name)
 }
 
-/// The tile of an FX slot with Plugin (VST3) shows nothing in its middle until a plugin is picked there, then its name
-/// from the pick on; another picked while it loads shows the other's at once, and (none) picked then ends the load, the
-/// tile as it was, no process left.
+/// The tile of an FX slot with Plugin (VST3), on a track and on a mixer, shows nothing in its middle until a plugin is
+/// picked there, then its name from the pick on; another picked while it loads shows the other's at once, and (none)
+/// picked then ends the load, the tile as it was, no process left.
 #[test]
 fn an_fx_slots_tile_shows_the_name_of_the_plugin_picked_there_from_the_pick_on() {
-    let folder = install_other_effect();
-    let mut reader = on_plugin_effect_in(SLOT);
+    let places: &[UiOpenPage] =
+        &[|| on_plugin_effect_in(SLOT), || with_plugin_effect(on_first_mixer())];
+    for open_page in places {
+        let folder = install_other_effect();
+        check_name_on_tile(open_page(), &folder);
+    }
+}
+
+/// Check the name on the slot's tile through picks that load from a folder, their loading paused.
+fn check_name_on_tile(mut reader: UiDescriptionReader, folder: &std::path::Path) {
     assert_eq!(name_on_tile(&reader, SLOT), None, "no plugin is picked");
-    pause_loading(&folder);
+    pause_loading(folder);
     let name = TestPluginKind::Effect.name();
     pick(&mut reader, name);
     assert_eq!(name_on_tile(&reader, SLOT).as_deref(), Some(name), "it loads");

@@ -16,11 +16,12 @@ use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_document::Document;
 use llamatron_model::addresses::TrackRef;
 use llamatron_model::file::data::json::json_laid_out;
+use llamatron_model::objects::ids::TrackId;
+use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::song::settings::TEMPO;
 use llamatron_model::objects::song::NewTrack;
 use llamatron_model::objects::track_type::TrackType;
-use llamatron_model::pages::page_object::PageObject;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_synthesis::pictures::DrawnAt;
@@ -116,16 +117,19 @@ fn add_preset_track(document: &mut Document, kind: &str, preset: &SoundPreset) -
 /// The instruments of the tracks of a document's current song, each with its track's name.
 fn track_instruments(document: &Document) -> Vec<(String, Instrument)> {
     let (scope, song) = (document.scope(), document.song());
-    let of_track = |track: TrackRef| {
-        let key = PageObject::Instrument(track).instrument_key(scope)?;
+    let of_track = |track: TrackId| {
+        let owner = InstrumentOwner {
+            song: scope.song_name(),
+            track,
+        };
         Some((
-            song.track_name(track.id),
-            scope.setlist().instrument(&key)?.clone(),
+            song.track_name(track),
+            scope.setlist().instrument(&owner.key())?.clone(),
         ))
     };
     song.tracks()
         .iter()
-        .filter_map(|track| of_track(TrackRef { id: track.id() }))
+        .filter_map(|track| of_track(track.id()))
         .collect()
 }
 

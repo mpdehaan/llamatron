@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A tab of a page as every front end shows it: its rows above its columns, its columns, its blocks beside them and its
-//! table under them, each row carrying the rows it is read and changed through.
+//! A tab of a page as every front end shows it: its rows above its columns, its columns and its
+//! table under them, each row with the rows it is read and changed through.
 
 use llamatron_core::editing::described::{HasLayout, SettingsTab};
 use llamatron_core::editing::setting::SettingId;
@@ -83,27 +83,6 @@ pub struct PlacedRow<'t> {
 impl PlacedRow<'_> {
     fn new(row: &PageRow) -> PlacedRow<'_> {
         PlacedRow { item: None, row }
-    }
-}
-
-/// A block of a tab, as its object declares it: a column under the block's heading, of the rows that choose what the
-/// block contains, the first column of the chosen thing and the rows at the block's foot; and the chosen thing's
-/// further columns, in the same box beside it.
-#[derive(Clone, Debug)]
-pub struct PageBlock {
-    pub first: PageColumn,
-    pub further: Vec<PageColumn>,
-}
-
-impl PageBlock {
-    /// The block's columns, side by side.
-    pub fn into_columns(self) -> Vec<PageColumn> {
-        std::iter::once(self.first).chain(self.further).collect()
-    }
-
-    /// The block's rows where they are placed, from the top.
-    fn placed_rows(&self) -> impl Iterator<Item = PlacedRow<'_>> {
-        self.first.placed_rows().chain(self.further.iter().flat_map(PageColumn::placed_rows))
     }
 }
 
@@ -295,7 +274,7 @@ pub struct TabSwitch {
 /// lines of fields side by side above everything else, as over a pattern's drawing, its rows above its columns, the
 /// sentence under them that tells a person what the tab is for, where it has one, its list of items, whose chosen item's
 /// columns are first among its columns, its columns in rows, the rows that its first column can have as the object's
-/// settings change, whose labels it has room for, where it names them, its blocks side by side under them, its table
+/// settings change, whose labels it has room for, where it names them, its table
 /// under them, its list in their place, its remarks under everything, the bar of buttons of its own at the foot of its
 /// settings, where it has one, as a plugin's Open, the bars of buttons under the page, its mark where it has one,
 /// whether it starts a group of tabs, as a page's first tab always does, and the picture printed under the glass while
@@ -313,7 +292,6 @@ pub struct PageTab {
     pub items: Option<TabItems>,
     pub columns: Vec<PageColumn>,
     pub first_rows: Vec<PageRow>,
-    pub blocks: Vec<PageBlock>,
     pub table: Option<PageTable>,
     pub list: Option<PageList>,
     pub remarks: &'static [&'static str],
@@ -350,7 +328,6 @@ impl PageTab {
             items: None,
             columns: Vec::new(),
             first_rows: Vec::new(),
-            blocks: Vec::new(),
             table: None,
             list: None,
             remarks: &[],
@@ -380,7 +357,6 @@ impl PageTab {
             .chain(&self.top)
             .map(PlacedRow::new)
             .chain(self.columns.iter().flat_map(PageColumn::placed_rows))
-            .chain(self.blocks.iter().flat_map(PageBlock::placed_rows))
             .chain(self.table.iter().flat_map(PageTable::placed_rows))
     }
 

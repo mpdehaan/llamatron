@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The details look worked out from the open set each time it is described: the model's tabs of a page, the chosen
-//! tab's rows above its columns, its columns and blocks of fields and its table, each value as the session shows it with
+//! tab's rows above its columns, its columns of fields and its table, each value as the session shows it with
 //! where it comes from, and the page's name field above them where it has one. Every place is numbered in that order,
 //! tabs first.
 
@@ -26,10 +26,10 @@ use llamatron_model::fields::shown_rows::{shown_row, ShownValue};
 use llamatron_model::pages::lists::songs_by_name;
 use llamatron_model::pages::page::PageGroup;
 use llamatron_model::pages::page_tab::{
-    ItemDetail, PageBlock, PageColumn, PageField, PageList, PageRow, PageTab, PageTable,
-    PageTableColumn, PageTableRow, TabHead, TabItem, TabItemId, TabItems, TabSwitch,
+    ItemDetail, PageColumn, PageField, PageList, PageRow, PageTab, PageTable, PageTableColumn,
+    PageTableRow, TabHead, TabItem, TabItemId, TabItems, TabSwitch,
 };
-use llamatron_session::navigation::focus::{FieldId, Focus};
+use llamatron_session::navigation::focus::FieldId;
 use llamatron_strings::text::window::{MSG_WINDOW_ADD_ROW, MSG_WINDOW_NEW_SONG_ROW};
 use llamatron_strings::{fill, labels, midi_devices, named, ValueText};
 
@@ -219,8 +219,8 @@ fn group_of(tab: &PageTab, columns: Vec<UiColumnDescription>) -> UiColumnGroupDe
 
 impl UiSourcedPage {
     /// The groups of columns of one of its tabs while the item chosen there shows, its places numbered on: the names of
-    /// its items, the item's columns and its own, then each row of its blocks, a column that shows nothing left out, and
-    /// no group where none shows, as on the Mod Matrix's tab, where an empty group would stand above its table.
+    /// its items, the item's columns and its own, a column that shows nothing left out, and no group where none shows,
+    /// as on the Mod Matrix's tab, where an empty group would be above its table.
     fn column_groups(
         &self,
         tab: &PageTab,
@@ -235,7 +235,7 @@ impl UiSourcedPage {
             placed_groups = vec![placed_groups.into_iter().flatten().collect()];
         }
         for placed in placed_groups {
-            let described = |column: UiPlacedColumn| column.described(document, numbers);
+            let described = |column: &PageColumn| described_column(column, document, numbers);
             let columns: Vec<_> = placed.into_iter().filter_map(described).collect();
             if !columns.is_empty() {
                 groups.push(group_of(tab, columns));
@@ -436,13 +436,14 @@ fn lines_showing(tab: &PageTab, item: Option<&TabItem>, document: &Document) -> 
         let fields = head_fields(head, document, &mut UiDetailsNumbers::default());
         fields.iter().map(UiFieldDescription::lines).sum()
     });
-    let lines_of = |column: &UiPlacedColumn| match row_lines(&column.rows, document) {
-        0 => 0,
-        fields => column.blank_lines_above + HEADING_LINES + fields,
+    let lines_of = |column: &&PageColumn| {
+        let fewest = u32::try_from(column.fewest_lines).unwrap_or(u32::MAX);
+        match row_lines(&column.rows, document) {
+            0 => fewest,
+            fields => fewest.max(HEADING_LINES + fields),
+        }
     };
-    let group_lines = |group: Vec<UiPlacedColumn>| {
-        group.iter().map(|column| column.fewest_lines.max(lines_of(column))).max().unwrap_or(0)
-    };
+    let group_lines = |group: Vec<&PageColumn>| group.iter().map(lines_of).max().unwrap_or(0);
     let mut columns: Vec<u32> = placed_groups(tab, item).into_iter().map(group_lines).collect();
     let list = tab.list.as_ref().map_or(0, |list| list_of(list, 0).lines());
     let items = tab.items.as_ref().map_or(0, item_lines);
@@ -833,7 +834,7 @@ fn column_measure(fields: &[UiFieldDescription], frame: UiColumnFrame) -> UiColu
     };
     let least = match frame {
         UiColumnFrame::Unboxed => LEAST_BOX_CELLS.saturating_sub(label_cells),
-        UiColumnFrame::Boxed | UiColumnFrame::Joined | UiColumnFrame::Items => 0,
+        UiColumnFrame::Boxed | UiColumnFrame::Items => 0,
     };
     let value_cells = fields.iter().map(widest).max().unwrap_or(0) + MARKS_CELLS;
     UiColumnMeasure { label_cells, value_cells: value_cells.max(least), gauge_text, pair }
@@ -891,7 +892,6 @@ pub(crate) fn column_of(
         measure: column_measure(&fields, frame),
         fields,
         info: None,
-        heading_target: None,
         blank_lines_above: 0,
         frame,
     }
@@ -903,82 +903,28 @@ const TABLE_HEADING_LINES: usize = 1;
 /// The lines the heading of a box takes.
 pub(super) const HEADING_LINES: u32 = 1;
 
-/// A column of a tab as the window places it: its heading, its rows, the blank lines above it so that its heading is
-/// beside one lower in the column before it, the box it is in, and the fewest lines it takes.
-struct UiPlacedColumn {
-    heading: String,
-    rows: Vec<PageRow>,
-    blank_lines_above: u32,
-    frame: UiColumnFrame,
-    fewest_lines: u32,
+/// A column of a tab with its fields that show; None where none shows.
+fn described_column(
+    column: &PageColumn,
+    document: &Document,
+    numbers: &mut UiDetailsNumbers,
+) -> Option<UiColumnDescription> {
+    let fields = row_fields(&column.rows, document, numbers);
+    let has_fields = !fields.is_empty();
+    has_fields.then(|| column_of(Some(&column.heading), fields, UiColumnFrame::Unboxed))
 }
 
-impl UiPlacedColumn {
-    /// A column of a tab's own, standing in a frame.
-    fn new(column: &PageColumn, frame: UiColumnFrame) -> UiPlacedColumn {
-        UiPlacedColumn {
-            heading: column.heading.clone(),
-            rows: column.rows.clone(),
-            blank_lines_above: 0,
-            frame,
-            fewest_lines: u32::try_from(column.fewest_lines).unwrap_or(u32::MAX),
-        }
-    }
-
-    /// The column with its fields that show; None where none shows.
-    fn described(
-        self,
-        document: &Document,
-        numbers: &mut UiDetailsNumbers,
-    ) -> Option<UiColumnDescription> {
-        let fields = row_fields(&self.rows, document, numbers);
-        let first = fields.first().filter(|first| moves_box(first));
-        let heading_target = first.map(|first| first.target);
-        (!fields.is_empty()).then(|| UiColumnDescription {
-            heading_target,
-            blank_lines_above: self.blank_lines_above,
-            ..column_of(Some(&self.heading), fields, self.frame)
-        })
-    }
-}
-
-/// A tab's groups of columns as the window places them while an item shows, one above another: the item's columns and
-/// the tab's own where it has any, a new group at each column that starts a row, then its blocks side by side where it
-/// has any.
-fn placed_groups(tab: &PageTab, item: Option<&TabItem>) -> Vec<Vec<UiPlacedColumn>> {
-    let mut groups: Vec<Vec<UiPlacedColumn>> = Vec::new();
+/// A tab's groups of columns while an item shows, one above another: the item's columns and the tab's own where it has
+/// any, a new group at each column that starts a row.
+fn placed_groups<'t>(tab: &'t PageTab, item: Option<&'t TabItem>) -> Vec<Vec<&'t PageColumn>> {
+    let mut groups: Vec<Vec<&PageColumn>> = Vec::new();
     for column in item.into_iter().flat_map(|item| &item.columns).chain(&tab.columns) {
-        let placed = UiPlacedColumn::new(column, UiColumnFrame::Unboxed);
         match groups.last_mut() {
-            Some(group) if !column.is_row_start => group.push(placed),
-            _ => groups.push(vec![placed]),
+            Some(group) if !column.is_row_start => group.push(column),
+            _ => groups.push(vec![column]),
         }
     }
-    let blocks: Vec<UiPlacedColumn> = tab.blocks.iter().flat_map(placed_block).collect();
-    groups.extend((!blocks.is_empty()).then_some(blocks));
     groups
-}
-
-/// A block as every block is placed, in one box: its first column, and each further one joined beside it, lowered so
-/// that its heading is in line with the one over a group of the first's rows, where one is.
-fn placed_block(block: &PageBlock) -> Vec<UiPlacedColumn> {
-    let is_heading = |row: &PageRow| matches!(row, PageRow::Heading(_));
-    let rows_before = block.first.rows.iter().position(is_heading);
-    let rows_before = rows_before.and_then(|rows| u32::try_from(rows).ok());
-    // Under the block's heading and those rows, the heading of the group is the last of its lines.
-    let lowered = rows_before.map_or(0, |rows| HEADING_LINES + rows + HEADING_ABOVE_LINES - 1);
-    let joined = |column: &PageColumn| UiPlacedColumn {
-        blank_lines_above: lowered,
-        ..UiPlacedColumn::new(column, UiColumnFrame::Joined)
-    };
-    let first = UiPlacedColumn::new(&block.first, UiColumnFrame::Boxed);
-    std::iter::once(first).chain(block.further.iter().map(joined)).collect()
-}
-
-/// Whether a drag of a field moves the box it is in, as that of an FX slot's Type does.
-fn moves_box(field: &UiFieldDescription) -> bool {
-    let place = field.id().cloned().map(Focus::Field);
-    place.is_some_and(|place| place.effect_block_head_of().is_some())
 }
 
 /// A table's fields, row by row, each cell under its full label, each column as wide as the widest value it can show.

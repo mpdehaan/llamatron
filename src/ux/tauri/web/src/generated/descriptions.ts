@@ -93,7 +93,8 @@ export const FigureShadeValues = { Clear: "Clear", Light: "Light", Middle: "Midd
 export type RouteFlows = { sources: Array<FlowEnd>, destinations: Array<FlowEnd>, flows: Array<RouteFlow>, is_named_on_tile: boolean, };
 export type FlowEnd = { name: string, short_name: string, middle: number, };
 export type RouteFlow = { slot: number, via: string | null, from: number, to: number, thickness: number, };
-export type OutputPicture = { marks: Array<PartPictureMark>, pan: number, left: string, right: string, };
+export type OutputPicture = { marks: Array<PartPictureMark>, between_speakers?: SpeakersPicture, };
+export type SpeakersPicture = { pan: number, left: string, right: string, };
 export type PartPicture = { heading: string, kind: PartPictureKind, is_on_tile: boolean, is_in_panel: boolean, base: number | null, levels: Array<number>, marks: Array<PartPictureMark>, curves: Array<PartCurve>, points: Array<PartPicturePoint>, caption: string | null, time_share: number, };
 export type PartPictureKind = "Curves" | "Surface" | "Bands" | "Echoes" | "Outline" | "Path";
 export const PartPictureKindValues = { Curves: "Curves", Surface: "Surface", Bands: "Bands", Echoes: "Echoes", Outline: "Outline", Path: "Path", } as const;
@@ -159,11 +160,11 @@ export type UiColumnDescription = { heading: string | null,
 /**
  * The headings beside its own, where it lists a tab's items with a gauge and a text each.
  */
-detail_headings?: UiDetailHeadings, measure: UiColumnMeasure, fields: Array<UiFieldDescription>, info?: UiInfoText, heading_target?: UiTargetId, blank_lines_above: number, frame: UiColumnFrame, };
+detail_headings?: UiDetailHeadings, measure: UiColumnMeasure, fields: Array<UiFieldDescription>, info?: UiInfoText, blank_lines_above: number, frame: UiColumnFrame, };
 export type UiInfoText = { text: string, spanned_boxes: number, };
 export type UiDetailHeadings = { gauge: string, text: string, };
-export type UiColumnFrame = "Unboxed" | "Items" | "Boxed" | "Joined";
-export const UiColumnFrameValues = { Unboxed: "Unboxed", Items: "Items", Boxed: "Boxed", Joined: "Joined", } as const;
+export type UiColumnFrame = "Unboxed" | "Items" | "Boxed";
+export const UiColumnFrameValues = { Unboxed: "Unboxed", Items: "Items", Boxed: "Boxed", } as const;
 export type UiPartPanel = { title: string, detail: string, groups: Array<UiPanelGroup>, };
 export type UiPanelGroup = { name: string, target: UiTargetId, first: UiTargetId, };
 export type UiColumnMeasure = { label_cells: number, value_cells: number, 

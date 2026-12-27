@@ -18,11 +18,9 @@ use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::addresses::effect_moves::EFFECT_BLOCKS;
 use llamatron_model::addresses::rows_address::RowsAddress;
 use llamatron_model::addresses::scope::EditScope;
-use llamatron_model::addresses::sound_addresses::SoundOwner;
 use llamatron_model::constants::tabs;
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
 use llamatron_model::objects::ids::TrackId;
-use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_model::objects::instrument::{SavedPluginState, PLUGIN, SOUND_ENGINE};
 use llamatron_model::objects::plugin_effects::PluginEffectPlace;
 use llamatron_model::objects::plugin_places::PluginPlace;
@@ -59,17 +57,17 @@ impl SetSession {
         self.playback.loading_plugin(self.plugin_field_place(rows, setting)?)
     }
 
-    /// The name of the plugin that is loading for a tab of the instrument whose page is shown: its Plugin tab, or that
-    /// of an effect slot; none for any other tab.
+    /// The name of the plugin that is loading for a tab of the instrument or the mixer whose page is shown: an
+    /// instrument's Plugin tab, or that of an effect slot; none for any other tab.
     pub fn plugin_loading_on_tab(&self, tab: TabName) -> Option<String> {
-        let track = self.instrument_page_track()?;
         if tab == tabs::PLUGIN {
-            let song = self.document.song().id();
+            let (song, track) = (self.document.song().id(), self.instrument_page_track()?);
             return self.playback.loading_plugin(PluginPlace::Synth { song, track });
         }
         let slot = (0..EFFECT_BLOCKS).find(|slot| FX.at(*slot) == tab)?;
         let song = self.document.current_song_name();
-        let owner = SoundOwner::Instrument(InstrumentOwner { song, track }.key());
+        let scope = self.document.scope();
+        let owner = self.navigation.trail().top().address.page_object(scope)?.sound_owner(scope)?;
         let effect = PluginEffectPlace { owner, number: slot + 1 };
         self.playback.loading_plugin(effect.plugin_place(self.document.setlist(), song)?)
     }

@@ -166,7 +166,7 @@ fn line_fill(line: Option<CellLine>) -> Option<(&'static str, TemplateValue)> {
 }
 
 /// Whose sound a voice part is of: an instrument, by its key, or one of the current song's mixers.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum SoundOwner {
     Instrument(String),
     Mixer(MixerPlace),
@@ -183,11 +183,11 @@ impl SoundOwner {
         }
     }
 
-    /// What a person sees the owner called: an instrument its track's name, a mixer its tab's.
+    /// What a person sees the owner called: an instrument its track's name, a mixer its own.
     pub fn label(&self, setlist: &Setlist) -> String {
         match self {
             SoundOwner::Instrument(key) => instrument_label(setlist, key),
-            SoundOwner::Mixer(place) => place.tab().label(),
+            SoundOwner::Mixer(place) => place.label(),
         }
     }
 

@@ -33,8 +33,9 @@ use llamatron_strings::text::window::{
     MSG_WINDOW_CLIP_CAPTION, MSG_WINDOW_CLIP_NAME, MSG_WINDOW_DRAW_CAPTION,
     MSG_WINDOW_DRUM_KIT_PATTERN_CAPTION, MSG_WINDOW_GENERATOR_CAPTION,
     MSG_WINDOW_GLOBAL_FILE_SETTINGS_CAPTION, MSG_WINDOW_GROOVE_CAPTION,
-    MSG_WINDOW_INSTRUMENT_CAPTION, MSG_WINDOW_KIT_VOICES, MSG_WINDOW_PATTERN_CAPTION,
-    MSG_WINDOW_SCALE_CAPTION, MSG_WINDOW_SCENE_CAPTION, MSG_WINDOW_TRACK_CAPTION,
+    MSG_WINDOW_INSTRUMENT_CAPTION, MSG_WINDOW_KIT_VOICES, MSG_WINDOW_MIXER_CAPTION,
+    MSG_WINDOW_PATTERN_CAPTION, MSG_WINDOW_SCALE_CAPTION, MSG_WINDOW_SCENE_CAPTION,
+    MSG_WINDOW_TRACK_CAPTION,
 };
 use llamatron_strings::{fill, labels, named};
 
@@ -88,7 +89,7 @@ pub static TRACK_PAGE: Page = Page::new(
 );
 
 /// A track's Instrument page: the tabs of the instrument it plays, a built-in synth's presets after its settings, then
-/// its parts in two groups; the effects stand in the group of the tab before them, a synth's Amp or a player's Voice,
+/// its parts in two groups; the effects are in the group of the tab before them, a synth's Amp or a player's Voice,
 /// which starts no group.
 pub static INSTRUMENT_PAGE: Page = Page::new(
     PageStripe {
@@ -96,7 +97,7 @@ pub static INSTRUMENT_PAGE: Page = Page::new(
         caption: PageCaption::Named(MSG_WINDOW_INSTRUMENT_CAPTION),
     },
     PageHead::Nothing,
-    PageTabs::new(&[TabSource::Instrument]),
+    PageTabs::new(&[TabSource::Sound]),
     Some(PageArtwork::new(Artwork::Chip, PageName::INSTRUMENT)),
 );
 
@@ -176,11 +177,11 @@ pub static GROOVE_PAGE: Page = Page::new(
     Some(PageArtwork::new(Artwork::RecordPlayer, PageName::GROOVE)),
 );
 
-/// The current song's mixers', which each row of the sidebar's Mixers opens on its mixer's tab: a tab a mixer.
-pub static MIXERS_PAGE: Page = Page::new(
-    PageStripe { group: PageGroup::Mixers, caption: PageCaption::Text(labels::Crumb::MIXERS) },
+/// A mixer's, which its row of the sidebar's Mixers opens: its effects and its Output.
+pub static MIXER_PAGE: Page = Page::new(
+    PageStripe { group: PageGroup::Mixers, caption: PageCaption::Named(MSG_WINDOW_MIXER_CAPTION) },
     PageHead::Nothing,
-    PageTabs::new(&[TabSource::Mixers]),
+    PageTabs::new(&[TabSource::Sound]),
     Some(PageArtwork::new(Artwork::SpeakerWaves, PageName::MIXERS)),
 );
 

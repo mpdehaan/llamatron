@@ -50,9 +50,8 @@ pub const MSG_TUNED_FROM_LABEL: &str = "Drum tuning note";
 pub const MSG_SAID_LINES_LABEL: &str = "Words";
 /// The instrument's submixer, shown by its number.
 pub const MSG_MIXER_LABEL: &str = "Mixer No.";
-/// The mixers page's tabs: a submixer by its number, and the master mixer.
-pub const MSG_MIXER_TAB: &str = "Mixer {number}";
-pub const MSG_MASTER_TAB: &str = "Master";
+/// A submixer's name, by its number.
+pub const MSG_SUBMIXER_NAME: &str = "Mixer {number}";
 /// A mixer's Amp type, which colors everything that plays through it.
 pub const MSG_CHARACTER_LABEL: &str = "Character";
 /// The instruments a submixer plays, by their tracks' names.
@@ -70,7 +69,6 @@ pub const MSG_LFO_LABEL: &str = "Mod {number}";
 /// the rest of the choice's name, " / Slow X".
 pub const MSG_MATRIX_CHOICE_WITH_TYPE: &str = "{name} ({kind})";
 pub const MSG_SLOT_HEADING: &str = "Slot {number}";
-pub const MSG_OUTPUT_HEADING: &str = "Output";
 pub const MSG_LFO_TYPE_LABEL: &str = "LFO {number} type";
 pub const MSG_GM_SOUND_SHOWN: &str = "{number} {name}";
 pub const MSG_AUTO_CHANNEL_SHOWN: &str = "(auto)";

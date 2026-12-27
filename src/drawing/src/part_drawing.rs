@@ -1,12 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What the tile of a part of an instrument shows, one way for each kind of part: its pictures, a figure made from its
-//! settings, the Mod Matrix's routes, or the instrument's output; and those of an instrument that need no picture made
-//! and so are described at once.
+//! What the tile of a part of an instrument or a mixer shows, one way for each kind of part: its pictures, a figure made
+//! from its settings, the Mod Matrix's routes, or its output; and those that need no picture made and so are described
+//! at once.
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::addresses::scope::ReadScope;
+use llamatron_model::addresses::sound_addresses::SoundOwner;
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
 use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_model::objects::instrument::{Instrument, PAN, SOUND_ENGINE};
@@ -51,11 +52,19 @@ pub enum FigureShade {
     Dark,
 }
 
-/// The instrument's output: the marks under the frequencies it plays, which arrive apart as they change many times a
-/// second; and where it is between the speakers, from the left, with the speakers' marks.
+/// The output of an instrument or a mixer: the marks under the frequencies it plays, which arrive apart as they change
+/// many times a second; and where an instrument is between the speakers.
 #[derive(Serialize, TS, Clone, Debug, PartialEq, Eq)]
 pub struct OutputPicture {
     pub marks: Vec<PartPictureMark>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub between_speakers: Option<SpeakersPicture>,
+}
+
+/// Where an instrument is between the speakers, from the left, with the speakers' marks.
+#[derive(Serialize, TS, Clone, Debug, PartialEq, Eq)]
+pub struct SpeakersPicture {
     pub pan: u16,
     pub left: &'static str,
     pub right: &'static str,
@@ -90,10 +99,15 @@ impl PartFigure {
 }
 
 impl OutputPicture {
-    fn new(instrument: &Instrument) -> OutputPicture {
+    fn new(between_speakers: Option<SpeakersPicture>) -> OutputPicture {
+        OutputPicture { marks: marks_of(&FREQUENCY), between_speakers }
+    }
+}
+
+impl SpeakersPicture {
+    fn new(instrument: &Instrument) -> SpeakersPicture {
         let share = instrument.get(&PAN) as f64 / RIGHTMOST_PAN as f64;
-        OutputPicture {
-            marks: marks_of(&FREQUENCY),
+        SpeakersPicture {
             pan: (share * f64::from(PART_PICTURE_SIDE)).round() as u16,
             left: MSG_LEFT_SPEAKER_MARK,
             right: MSG_RIGHT_SPEAKER_MARK,
@@ -101,19 +115,25 @@ impl OutputPicture {
     }
 }
 
-/// The drawings of an instrument's parts that need no picture made, by the instrument's key, each with its part's: a
-/// built-in synth's figures, its routes and its output, the output of any other that plays into a submixer, and none for
-/// one that does not.
-pub fn ready_drawings(scope: ReadScope<'_>, instrument: &str) -> Vec<(String, PartDrawing)> {
-    let played = scope.setlist().instrument(instrument);
-    let is_heard =
-        |played: &&Instrument| played.plays_into_a_submixer(scope.global().midi_devices());
-    let Some(played) = played.filter(is_heard) else { return Vec::new() };
-    let mut drawings = match played.get(&SOUND_ENGINE) {
-        SoundEngine::Synth => synth_drawings(&Sound::of(played)),
-        _ => Vec::new(),
+/// The drawings of the parts of an instrument or a mixer that need no picture made, each with its part's: a built-in
+/// synth's figures, its routes and its output, the output of a mixer and of any other instrument that plays into one,
+/// and none for one that does not.
+pub fn ready_drawings(scope: ReadScope<'_>, owner: &SoundOwner) -> Vec<(String, PartDrawing)> {
+    let (mut drawings, between_speakers) = match owner {
+        SoundOwner::Mixer(_) => (Vec::new(), None),
+        SoundOwner::Instrument(key) => {
+            let played = scope.setlist().instrument(key);
+            let is_heard =
+                |played: &&Instrument| played.plays_into_a_submixer(scope.global().midi_devices());
+            let Some(played) = played.filter(is_heard) else { return Vec::new() };
+            let drawings = match played.get(&SOUND_ENGINE) {
+                SoundEngine::Synth => synth_drawings(&Sound::of(played)),
+                _ => Vec::new(),
+            };
+            (drawings, Some(SpeakersPicture::new(played)))
+        }
     };
-    let output = PartDrawing::Output(OutputPicture::new(played));
+    let output = PartDrawing::Output(OutputPicture::new(between_speakers));
     drawings.push((OUTPUT_PART.to_string(), output));
     drawings
 }

@@ -12,7 +12,6 @@ pub mod gauges;
 mod info_box;
 pub mod lists;
 pub mod measures;
-pub mod mixers_page;
 pub mod own_editor;
 pub mod pages;
 pub mod part_panel;

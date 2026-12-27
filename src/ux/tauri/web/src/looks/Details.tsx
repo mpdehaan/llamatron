@@ -7,8 +7,7 @@
 // down inside it, plain text arrows at its right where it holds more (answer 1126), holding what the chosen tab holds:
 // a drawing over the rest, such as a dialog's remarks above its fields; its column groups top to bottom from the left,
 // a group's list first among its columns, such as a clip's patterns before its ORDER, with the marks of the drag under
-// way, an effect block's or a Modulators
-// slot's columns in a box of their own, a table of fields such as the Mod Matrix's, as tall as the longest of the tabs
+// way, a table of fields such as the Mod Matrix's, as tall as the longest of the tabs
 // with the same buttons; two blank lines under them a drawing as the terminal draws
 // it, as a scale's keyboard, or directly under a header of fields, as a pattern's piano roll; and under the drawing, sections that open and close, as a
 // pattern's steps', and over them the one line of the moment playing; a blank line under the tab box, the page's own buttons,
@@ -35,7 +34,7 @@ import { PageArtwork } from '../widgets/Artwork';
 import { ButtonBar } from '../widgets/ButtonBar';
 import { Drawing } from '../widgets/Drawing';
 import { ColumnRow } from '../widgets/ColumnRow';
-import { boxMarks, cursorIn, ShownColumn, targetsOf } from '../widgets/FieldColumn';
+import { cursorIn, ShownColumn, targetsOf } from '../widgets/FieldColumn';
 import { FieldTable, RowRemarks } from '../widgets/FieldTable';
 import { GlassTable } from '../widgets/GlassTable';
 import { GlassTabs } from '../widgets/GlassTabs';
@@ -47,51 +46,40 @@ import { RowsBar } from '../widgets/RowsBar';
 import { ScrollFrame } from '../widgets/ScrollFrame';
 import { Sections } from '../widgets/Sections';
 import { useGlassRoom } from '../widgets/room';
-import { AREA_END, COLUMN_BOX, WHOLE_PAGE, TAB_FRAME } from '../widgets/scrolling';
+import { AREA_END, WHOLE_PAGE, TAB_FRAME } from '../widgets/scrolling';
 
-/** The classes of a box of one column or more. */
-const OUTLINED_BOX = `${COLUMN_BOX} box`;
-
-/** Columns side by side, in one box or in none. */
-type UiColumnRun = { isBoxed: boolean; columns: UiColumnDescription[] };
-
-/** A group's columns in the runs that are side by side: each unboxed column alone, but the names of a tab's items with
- * the column after them, the chosen item's; and each boxed column with the columns joined to its box after it, so that a
- * box is shown or hidden whole. */
-function columnRuns(columns: UiColumnDescription[]): UiColumnRun[] {
-  const runs: UiColumnRun[] = [];
+/** A group's columns in the runs that are side by side: each column alone, but the names of a tab's items with the
+ * column after them, the chosen item's. */
+function columnRuns(columns: UiColumnDescription[]): UiColumnDescription[][] {
+  const runs: UiColumnDescription[][] = [];
   for (const column of columns) {
     const last = runs.at(-1);
-    const isAfterItems = last?.columns.at(-1)?.frame === UiColumnFrameValues.Items;
-    if (last && (isAfterItems || column.frame === UiColumnFrameValues.Joined)) {
-      last.columns.push(column);
+    if (last?.at(-1)?.frame === UiColumnFrameValues.Items) {
+      last.push(column);
     } else {
-      runs.push({ isBoxed: column.frame === UiColumnFrameValues.Boxed, columns: [column] });
+      runs.push([column]);
     }
   }
   return runs;
 }
 
-/** A run's columns, in their box where they have one, the marks of a drag that touches the run on the box or in it. */
+/** A run's columns, each with the marks of a drag that touches it. */
 function ColumnsOfRun({ run, details, isInBoxes, drag }: UiRunShown) {
-  const columns = run.columns.map((column) => (
+  const columns = run.map((column) => (
     <ShownColumn
       column={column}
       cursor={cursorIn(column, details.cursor)}
-      isBoxed={!run.isBoxed && isInBoxes}
-      drag={run.isBoxed ? null : dragOf(targetsOf([column]), drag)}
+      isBoxed={isInBoxes}
+      drag={dragOf(targetsOf([column]), drag)}
     />
   ));
-  if (run.isBoxed) {
-    return <div class={[OUTLINED_BOX, ...boxMarks(run.columns, drag)].join(' ')}>{columns}</div>;
-  }
   return columns.length > 1 ? <div class="column-run">{columns}</div> : <>{columns}</>;
 }
 
 /** A run of columns, the page's details, whether the columns of its group are boxes of settings, and the drag under
  * way. */
 type UiRunShown = {
-  run: UiColumnRun;
+  run: UiColumnDescription[];
   details: UiDetailsDescription;
   isInBoxes: boolean;
   drag: UiDragDescription | null;
@@ -250,9 +238,14 @@ function PageTabs({ details, ...shown }: Required<Pick<DetailsShown, 'details' |
 
 const NO_PICTURES: PicturesByPart = {};
 
-/** A page's lines from its top: one with a line above its tabs scrolls as a whole where the glass is too short for it. */
+/** Whether a page scrolls as a whole where the glass is too short for it: one of tiles, or with a line above its tabs. */
+function isScrolledWhole(details: UiDetailsDescription): boolean {
+  return details.above_tabs.length > 0 || hasTiles(details.tabs);
+}
+
+/** A page's lines from its top, with the line above its tabs where it has one. */
 function PageLines({ details, children }: { details: UiDetailsDescription; children: ComponentChildren }) {
-  if (details.above_tabs.length === 0) {
+  if (!isScrolledWhole(details)) {
     return <>{children}</>;
   }
   return (
@@ -262,7 +255,7 @@ function PageLines({ details, children }: { details: UiDetailsDescription; child
       cursor={details.button_cursor === null ? details.cursor : null}
       end={AREA_END.Anywhere}
     >
-      <AboveTabs details={details} />
+      {details.above_tabs.length > 0 && <AboveTabs details={details} />}
       {children}
     </ScrollFrame>
   );

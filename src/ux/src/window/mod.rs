@@ -488,25 +488,25 @@ impl UiWindow {
         changed.map(|(name, picture)| (name.clone(), picture.clone())).collect()
     }
 
-    /// Whether a picture of the instrument whose page is shown is still being made.
+    /// Whether a picture of the instrument or the mixer whose page is shown is still being made.
     pub fn is_waiting_for_pictures(&self) -> bool {
         self.part_pictures.is_waiting()
     }
 
-    /// What the parts of the instrument whose page is shown show that is other than when last described; none on any
-    /// other page, where no picture is made and no output measured.
+    /// What the parts of the instrument or the mixer whose page is shown show that is other than when last described;
+    /// none on any other page, where no picture is made and no output measured.
     fn changed_part_pictures(&mut self) -> UiPicturesByPart {
         let document = &self.session.document;
         let object = self.session.navigation.trail().top().address.page_object(document.scope());
-        let instrument = object.and_then(|object| object.instrument_key(document.scope()));
-        let changed = match instrument {
-            Some(name) => self.part_pictures.describe_changed(document, &name),
+        let owner = object.and_then(|object| object.sound_owner(document.scope()));
+        let changed = match owner {
+            Some(owner) => self.part_pictures.describe_changed(document, owner),
             None => {
                 self.part_pictures.leave();
                 UiPicturesByPart::new()
             }
         };
-        self.session.playback.show_output_of(self.part_pictures.output_instrument());
+        self.session.playback.show_output_of(document, self.part_pictures.output_owner());
         changed
     }
 

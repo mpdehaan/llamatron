@@ -8,14 +8,16 @@ use std::time::{Duration, Instant};
 
 use llamatron_document::testing::test_names::NOWHERE;
 use llamatron_exporters::constants::export_kinds::ExportKind;
+use llamatron_model::addresses::effect_moves::EFFECT_BLOCKS;
 use llamatron_model::commands::command::Command;
 use llamatron_playback::realtime::backend::connect_test_ports;
 use llamatron_session::input::key::Key;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::errors::{ERR_CANT_EXPORT_TITLE, ERR_WAV_SILENCED};
+use llamatron_strings::labels::MSG_MASTER_LABEL;
 use llamatron_strings::messages::MSG_OUTPUT_SILENCED;
-use llamatron_strings::synths::{MSG_MASTER_TAB, MSG_PART_TYPE_LABEL};
 
+use super::effect_slots::choose_effect;
 use super::exporting::{empty_folder, export_into, files_in, short_song_reader};
 use super::silent_tracks::{assert_told, set_playing_through};
 use crate::testing::constants::SILENCED_FOLDER;
@@ -26,10 +28,9 @@ use crate::window::keyboard_keys_tests::{pressed, G};
 use crate::window::tests::choose;
 use crate::window::UiWindow;
 
-/// The effect that makes a mix far too loud in every slot of a mixer, its slots from the last to the first, so that the
-/// first gain the page shows is the low shelf's of the effect chosen last; and the gain's label.
+/// The effect that makes a mix far too loud in every slot of a mixer, and the label of its low shelf's gain, the first it
+/// shows.
 const SHELVES: &str = "Shelf EQ";
-const SLOTS_FROM_LAST: [&str; 4] = ["FX 4", "FX 3", "FX 2", "FX 1"];
 const GAIN: &str = "Gain";
 /// The key that steps a gain up, and how often it is pressed to reach the most.
 const STEP_UP: Key = Key::Character(']');
@@ -47,7 +48,7 @@ fn far_too_loud() -> UiDescriptionReader {
     let mut reader = short_song_reader();
     open_first_mixer(&mut reader);
     lift_lows(&mut reader);
-    assert!(reader.click(MSG_MASTER_TAB, UiClickCount::Single), "the master's page opens");
+    assert!(reader.click(MSG_MASTER_LABEL, UiClickCount::Single), "the master's page opens");
     lift_lows(&mut reader);
     reader
 }
@@ -62,11 +63,9 @@ fn on_first_tracks_instrument(mut reader: UiDescriptionReader) -> UiDescriptionR
 
 /// Lift the lows of the mixer shown as far as its slots can.
 fn lift_lows(reader: &mut UiDescriptionReader) {
-    for slot in SLOTS_FROM_LAST {
-        let kind = reader.field_place(Some(slot), MSG_PART_TYPE_LABEL);
-        assert!(reader.click_place(&kind, UiClickCount::Single), "{slot} is shown");
-        assert!(reader.click_subwindow_row(SHELVES), "{slot} offers {SHELVES}");
-        assert!(reader.click(GAIN, UiClickCount::Single), "{slot} shows its {GAIN}");
+    for slot in 1..=EFFECT_BLOCKS {
+        choose_effect(reader, slot, SHELVES);
+        assert!(reader.click(GAIN, UiClickCount::Single), "slot {slot} shows its {GAIN}");
         for _ in 0..STEPS_TO_MOST {
             reader.press(STEP_UP);
         }

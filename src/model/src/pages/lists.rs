@@ -8,7 +8,6 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::icon::Icon;
 use llamatron_core::editing::listing::ListActionKind;
-use llamatron_core::editing::tab_name::TabName;
 use llamatron_music_theory::tempo::seconds_at;
 use llamatron_strings::text::labels::ColumnHeadings;
 use llamatron_strings::text::window::MSG_WINDOW_UNGROUPED;
@@ -269,13 +268,8 @@ fn named_row(name: String) -> ListedRow {
     ListedRow::new(name.clone(), vec![name])
 }
 
-/// The tab of the mixer the Mixers list names by a row's name.
-pub fn mixer_tab_named(name: &str) -> Option<TabName> {
-    MixerPlace::every().into_iter().map(MixerPlace::tab).find(|tab| tab.label() == name)
-}
-
 fn mixer_rows(_: ReadScope<'_>) -> Vec<ListedRow> {
-    MixerPlace::every().into_iter().map(|mixer| named_row(mixer.tab().label())).collect()
+    MixerPlace::every().into_iter().map(|mixer| named_row(mixer.label())).collect()
 }
 
 fn draw_rows(_: ReadScope<'_>) -> Vec<ListedRow> {

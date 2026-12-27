@@ -34,7 +34,7 @@ use crate::engine::{InstrumentChange, MidiTarget};
 use crate::mixers::OutsideSound;
 use crate::protocol::answers::{BackendAnswer, BackendError, ClosingReport};
 use crate::protocol::live::{
-    LiveRequest, MeteredChannel, OpenedPort, PlayedInput, PortKind, PortSound, SendTiming,
+    LiveRequest, MeteredSound, OpenedPort, PlayedInput, PortKind, PortSound, SendTiming,
     SenderSetup, SoundOutput,
 };
 use crate::protocol::FluidSetup;
@@ -302,8 +302,8 @@ fn take(
             set_play_seed(seed, sender);
             return;
         }
-        LiveRequest::Meter(channel) => {
-            set_metered(channel, sender);
+        LiveRequest::Meter(sound) => {
+            set_metered(sound, sender);
             return;
         }
         LiveRequest::Plugin { slot, block } => {
@@ -357,21 +357,26 @@ fn set_play_seed(seed: PlaySeed, sender: &mut SenderSession<'_>) {
     }
 }
 
-/// Meter what a port's channel plays, or nothing: a MIDI port's sound is made elsewhere and has no spectrum here.
-fn set_metered(metered: Option<MeteredChannel>, sender: &mut SenderSession<'_>) {
+/// The output of a port's channel; none for a MIDI port's, whose sound is made elsewhere and has no spectrum here.
+fn channel_output(port: &OpenedPort, channel: usize) -> Option<MeteredOutput> {
+    match port.kind {
+        PortKind::BuiltIn { group } => {
+            Some(MeteredOutput::Instrument(group * INSTRUMENTS_PER_PORT + channel))
+        }
+        PortKind::FluidSynth => Some(MeteredOutput::Outside(OutsideSound::FluidChannel(channel))),
+        PortKind::Plugin { slot } => Some(MeteredOutput::Outside(OutsideSound::Plugin(slot))),
+        PortKind::Input { slot } => Some(MeteredOutput::Outside(OutsideSound::Input(slot))),
+        PortKind::Midi => None,
+    }
+}
+
+/// Meter a sound, or nothing.
+fn set_metered(metered: Option<MeteredSound>, sender: &mut SenderSession<'_>) {
     let Some(player) = sender.player.as_mut() else { return };
-    let output =
-        metered.and_then(|MeteredChannel { port, channel }| match sender.ports.get(port)?.kind {
-            PortKind::BuiltIn { group } => {
-                Some(MeteredOutput::Instrument(group * INSTRUMENTS_PER_PORT + channel))
-            }
-            PortKind::FluidSynth => {
-                Some(MeteredOutput::Outside(OutsideSound::FluidChannel(channel)))
-            }
-            PortKind::Plugin { slot } => Some(MeteredOutput::Outside(OutsideSound::Plugin(slot))),
-            PortKind::Input { slot } => Some(MeteredOutput::Outside(OutsideSound::Input(slot))),
-            PortKind::Midi => None,
-        });
+    let output = metered.and_then(|sound| match sound {
+        MeteredSound::Channel { port, channel } => channel_output(sender.ports.get(port)?, channel),
+        MeteredSound::Mixer(mixer) => Some(MeteredOutput::Mixer(mixer)),
+    });
     let started =
         output.map(|output| SpectrumReporter::start(output, sender.rate, sender.answers.clone()));
     let (reporter, tap) = started.unzip();

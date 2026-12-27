@@ -1,16 +1,15 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The pictures that an instrument's parts ask for, each with the part it is of, so that one made before is found again
-//! and a part whose pictures are not made yet is told from the others.
+//! The pictures that the parts of an instrument or a mixer ask for, each with the part it is of, so that one made
+//! before is found again and a part whose pictures are not made yet is told from the others.
 
 use std::collections::BTreeMap;
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::addresses::scope::ReadScope;
-use llamatron_model::addresses::sound_addresses::VoicePlace;
+use llamatron_model::addresses::sound_addresses::{SoundOwner, VoicePlace};
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
-use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_model::objects::instrument::SOUND_ENGINE;
 use llamatron_model::objects::song::settings::TEMPO;
 use llamatron_synthesis::constants::spec::{EFFECTS, LFOS, OSCILLATORS};
@@ -27,11 +26,11 @@ use crate::part_picture::{PartPicture, PartPictureMoment};
 /// The sample rate that pictures are worked out at, in hertz.
 const PICTURE_RATE: f64 = 48_000.0;
 
-/// Which pictures a request is for: an instrument, by its key, a part of its sound, and the heading of an entry of the
+/// Which pictures a request is for: an instrument or a mixer, a part of its sound, and the heading of an entry of the
 /// part's pictures.
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct PicturePlace {
-    instrument: String,
+    owner: SoundOwner,
     part: VoicePlace,
     heading: &'static str,
 }
@@ -51,23 +50,15 @@ pub struct MadePartPictures {
 }
 
 impl PartPictureRequest {
-    /// The requests of every part of an instrument that has pictures, by the instrument's key: a built-in synth's parts,
-    /// or the effects of any other that plays into a submixer; none for one that does not.
-    pub fn every(scope: ReadScope<'_>, instrument: &str) -> Vec<PartPictureRequest> {
-        let Some(played) = scope.setlist().instrument(instrument) else { return Vec::new() };
-        let sound = Sound::of(played);
-        let parts = match played.get(&SOUND_ENGINE) {
-            SoundEngine::Synth => synth_parts(sound.synth()),
-            _ if played.plays_into_a_submixer(scope.global().midi_devices()) => {
-                effect_parts(sound.synth())
-            }
-            _ => Vec::new(),
-        };
+    /// The requests of every part of an instrument or a mixer that has pictures: a built-in synth's parts, or the effects
+    /// of a mixer and of any other instrument that plays into one; none for one that does not.
+    pub fn every(scope: ReadScope<'_>, owner: &SoundOwner) -> Vec<PartPictureRequest> {
+        let parts = drawn_parts(scope, owner).unwrap_or_default();
         let at = DrawnAt { rate: PICTURE_RATE, tempo: scope.song().get(&TEMPO).to_float() };
         let of_part = |(part, drawn): (VoicePlace, DrawnPart)| {
             PictureRequest::every(&drawn, at).into_iter().map(move |request| {
                 let heading = request.heading();
-                let place = PicturePlace { instrument: instrument.to_string(), part, heading };
+                let place = PicturePlace { owner: owner.clone(), part, heading };
                 PartPictureRequest { place, request }
             })
         };
@@ -153,6 +144,20 @@ fn sounding_place(part: VoicePlace) -> Option<SoundingPlace> {
         Some(ENV1_PLACE) => None,
         Some(place) => Some(SoundingPlace::Envelope(place)),
         None => Some(SoundingPlace::Voice),
+    }
+}
+
+/// The parts of an instrument or a mixer as they are drawn; none where the set does not have it, or where it plays into
+/// no mixer.
+fn drawn_parts(scope: ReadScope<'_>, owner: &SoundOwner) -> Option<Vec<(VoicePlace, DrawnPart)>> {
+    let sound = owner.sound_in(scope)?;
+    let SoundOwner::Instrument(key) = owner else { return Some(effect_parts(sound.synth())) };
+    let played = scope.setlist().instrument(key)?;
+    match played.get(&SOUND_ENGINE) {
+        SoundEngine::Synth => Some(synth_parts(sound.synth())),
+        _ => played
+            .plays_into_a_submixer(scope.global().midi_devices())
+            .then(|| effect_parts(sound.synth())),
     }
 }
 

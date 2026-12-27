@@ -147,6 +147,8 @@ impl ActionTitle {
 
 /// The words before a groove's name in its page's part of the path.
 pub const MSG_WINDOW_GROOVE_CAPTION: &str = "GROOVE:";
+/// The words before a mixer's name in its page's part of the path.
+pub const MSG_WINDOW_MIXER_CAPTION: &str = "MIXER:";
 /// The words before a scale's name in its page's part of the path.
 pub const MSG_WINDOW_SCALE_CAPTION: &str = "SCALE:";
 /// A column of the sidebar's row under its cursor, as the status shows it: its heading in the text UI's list, then

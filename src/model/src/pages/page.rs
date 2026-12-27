@@ -22,10 +22,10 @@ use crate::objects::song::Song;
 use crate::pages::artwork::PageArtwork;
 use crate::pages::page_object::PageObject;
 use crate::pages::page_tab::{PageField, PageList, PageListKind, PageTab, TabHead};
-use crate::pages::sound_tabs::add_mixer_tabs;
+use crate::pages::sound_tabs::add_sound_tabs;
 use crate::pages::tab_builder::{TabBuilder, WantedTabs};
 use crate::pages::{
-    CLIP_PAGE, DRAW_PAGE, GENERATOR_PAGE, GROOVE_PAGE, INSTRUMENT_PAGE, MIXERS_PAGE, PATTERN_PAGE,
+    CLIP_PAGE, DRAW_PAGE, GENERATOR_PAGE, GROOVE_PAGE, INSTRUMENT_PAGE, MIXER_PAGE, PATTERN_PAGE,
     PENDING_PAGE, SCALE_PAGE, SCENE_PAGE, SET_PAGE, SONG_ARTWORK, TRACK_PAGE,
 };
 
@@ -133,7 +133,7 @@ impl Page {
             PageObject::Draw(_) => &DRAW_PAGE,
             PageObject::Pattern(_) => &PATTERN_PAGE,
             PageObject::Groove(_) => &GROOVE_PAGE,
-            PageObject::Mixers => &MIXERS_PAGE,
+            PageObject::Mixer(_) => &MIXER_PAGE,
             PageObject::Set => &SET_PAGE,
             PageObject::Pending(_) => &PENDING_PAGE,
         }
@@ -326,18 +326,17 @@ pub enum PageHead {
 
 /// Where some of a page's tabs come from: the object's own tabs of its rows, as its type's layout places them, but
 /// those another source of the page places on their own; one of those tabs, where its source stands; the global
-/// settings' tabs; the current song's tabs, the choice of the current song above the first; a tab for each generator the object holds
-/// itself; a list of the object's, on a tab of its own or joining an earlier one; the tabs a front end draws
-/// the object on, as it stands; a tab for each of the current song's mixers; or the tabs of the instrument the object
-/// is, its settings and each part of its sound, a kit's first voice chosen; or the tabs a pending object places itself.
+/// settings' tabs; the current song's tabs, the choice of the current song above the first; the tabs of the parts of the
+/// sound that the object is, an instrument's or a mixer's; a tab for each generator built into the object; a list of the
+/// object's, on a tab of its own or joining an earlier one; the tabs a front end draws the object on, as it is now; or
+/// the tabs a pending object places itself.
 #[derive(Clone, Copy)]
 pub enum TabSource {
     Own(fn(&SharedRows) -> Vec<PageTab>),
     OwnTab(OwnTab),
     Global,
     CurrentSong,
-    Mixers,
-    Instrument,
+    Sound,
     Generators,
     List(TabList),
     Drawings(TabDrawings),
@@ -413,8 +412,11 @@ impl TabSource {
                 placed.retain(|tab| tab.name == own_tab.name);
                 tabs.add_built(placed);
             }
-            TabSource::Mixers => add_mixer_tabs(tabs, scope),
-            TabSource::Instrument => object.add_instrument_tabs(tabs, scope),
+            TabSource::Sound => {
+                if let Some(owner) = object.sound_owner(scope) {
+                    add_sound_tabs(tabs, scope, owner);
+                }
+            }
             TabSource::Pending => {
                 if let PageObject::Pending(pending) = object {
                     pending.add_page_tabs(tabs, scope);

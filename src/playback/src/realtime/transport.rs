@@ -12,7 +12,7 @@ use llamatron_backend::engine::recording::{RecordedSource, Recording};
 use llamatron_backend::protocol::answers::InputProblem;
 #[cfg(feature = "testing")]
 use llamatron_backend::protocol::live::PlayedOutput;
-use llamatron_backend::protocol::live::{OpenedPort, PortKind, RecordingSetup};
+use llamatron_backend::protocol::live::{MeteredSound, OpenedPort, PortKind, RecordingSetup};
 #[cfg(feature = "testing")]
 use llamatron_backend::protocol::offline::RenderRequest;
 #[cfg(feature = "testing")]
@@ -40,6 +40,7 @@ use llamatron_strings::{errors, fill, marks, messages, named};
 #[cfg(feature = "testing")]
 use llamatron_synthesis::dsp::PlaySeed;
 use llamatron_synthesis::dsp::PERCENT;
+use llamatron_synthesis::mixers::MixerPlace;
 use llamatron_synthesis::synth::note_details::NoteDetails;
 
 use crate::clock::clock;
@@ -631,7 +632,15 @@ impl Transport {
         let mut found = routes.filter(|(track, route)| is_metered(*track, route));
         let place = found.next().and_then(|(_, route)| route.place_in_mix());
         if let Some(sender) = self.sender.as_mut() {
-            sender.meter(place.as_ref().map(|(port, channel)| (port.as_str(), *channel)));
+            let sound = place.and_then(|(port, channel)| sender.metered_channel(&port, channel));
+            sender.meter(sound);
+        }
+    }
+
+    /// Meter what a mixer of the song sends out, while the sender runs.
+    pub(crate) fn meter_mixer(&mut self, mixer: MixerPlace) {
+        if let Some(sender) = self.sender.as_mut() {
+            sender.meter(Some(MeteredSound::Mixer(mixer)));
         }
     }
 

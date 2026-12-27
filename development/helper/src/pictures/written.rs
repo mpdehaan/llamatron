@@ -19,6 +19,7 @@ use llamatron_model::addresses::TrackRef;
 use llamatron_model::fields::shown_numbers::whole_part;
 use llamatron_model::fields::shown_rows::shown_row;
 use llamatron_model::objects::choices::sound_engine::SOUND_ENGINE_NAMES;
+use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_model::objects::instrument::SOUND_ENGINE;
 use llamatron_model::objects::setlist::shown::named_in;
@@ -116,7 +117,12 @@ pub(super) fn instrument_data(
     at: DrawnAt,
 ) -> Option<Data> {
     let object = PageObject::Instrument(track);
-    let instrument = scope.setlist().instrument(&object.instrument_key(scope)?)?;
+    let song = scope.song_name();
+    let owner = InstrumentOwner {
+        song,
+        track: track.id,
+    };
+    let instrument = scope.setlist().instrument(&owner.key())?;
     let engine = instrument.get(&SOUND_ENGINE);
     let sound = Sound::of(instrument).synth().clone();
     let kind = instrument

@@ -110,12 +110,6 @@ impl PageName {
     pub const QUIT: &'static str = "Quit";
 }
 
-pub struct Crumb;
-
-impl Crumb {
-    pub const MIXERS: &'static str = "MIXERS";
-}
-
 pub struct ColumnHeadings;
 
 impl ColumnHeadings {

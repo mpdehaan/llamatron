@@ -61,7 +61,7 @@ impl PageAddress {
     }
 
     /// The object the page shows; none for Arrange and the stress table, which show no one object, and where the set
-    /// holds no generator of the page's name or the song no such scene.
+    /// has no generator of the page's name or the song no such mixer or scene.
     pub fn page_object(&self, scope: ReadScope<'_>) -> Option<PageObject> {
         let item = |mode: &SidebarMode, name: &str| {
             let name = name.to_string();
@@ -70,7 +70,7 @@ impl PageAddress {
                 SidebarMode::Scales => PageObject::Scale(ScaleRef { name }),
                 SidebarMode::Draws => PageObject::Draw(DrawRef { name }),
                 SidebarMode::Grooves => PageObject::Groove(GrooveRef { name }),
-                SidebarMode::Mixers => PageObject::Mixers,
+                SidebarMode::Mixers => return PageObject::mixer(&name),
                 SidebarMode::Generators => return PageObject::generator(scope, &name),
             })
         };

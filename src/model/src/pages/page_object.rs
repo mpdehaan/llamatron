@@ -3,8 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The object a page shows: a track, a scene or a clip, with the generators it lists and builds in; the instrument a
 //! track plays; a generator, a
-//! scale, a pattern or a groove the set names; one of the current song's draws; the current song's mixers; or the set
-//! itself. Whether the set holds it, and how its rows, its names and the generators it holds itself are found.
+//! scale, a pattern or a groove the set names; one of the current song's draws or mixers; or the set
+//! itself. Whether the set has it, and how its rows, its names and the generators built into it are found.
+
+use llamatron_synthesis::mixers::MixerPlace;
 
 use crate::addresses::addressed::{AddressedObject as _, SettingRows as _, SharedRows};
 use crate::addresses::generator_address::GeneratorAddress;
@@ -23,11 +25,9 @@ use crate::objects::instrument::owner::InstrumentOwner;
 use crate::objects::pattern::notes::shown_pattern_name;
 use crate::objects::song::draw_settings::slot_values_setting;
 use crate::pages::own_editors::EditedSetting;
-use crate::pages::sound_tabs::add_instrument_tabs;
-use crate::pages::tab_builder::TabBuilder;
 
 /// The object a page shows: a track, a scene or a clip; the instrument of a track, by the track; a generator, a scale, a
-/// pattern or a groove, by the name the set holds it under; a draw; the current song's mixers; the set; or an object a
+/// pattern or a groove, by its name in the set; a draw; one of the current song's mixers; the set; or an object a
 /// person fills in before it changes the set.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PageObject {
@@ -38,7 +38,7 @@ pub enum PageObject {
     Draw(DrawRef),
     Pattern(PatternRef),
     Groove(GrooveRef),
-    Mixers,
+    Mixer(MixerPlace),
     Set,
     Pending(SharedPending),
 }
@@ -48,6 +48,11 @@ impl PageObject {
     pub fn generator(scope: ReadScope<'_>, name: &str) -> Option<PageObject> {
         let section = kind_of(scope.setlist(), name)?.section;
         Some(PageObject::Generator(GeneratorAddress::Named { section, name: name.to_string() }))
+    }
+
+    /// The current song's mixer that the sidebar lists under a name; None for a name of no mixer.
+    pub fn mixer(name: &str) -> Option<PageObject> {
+        MixerPlace::from_label(name).map(PageObject::Mixer)
     }
 
     /// The object whose page shows the rows at an address: a named generator's own, a built-in generator's holder's, a
@@ -68,14 +73,15 @@ impl PageObject {
         })
     }
 
-    /// The object whose page shows a sound: the current song's mixers, or the instrument of the track of the current
-    /// song that holds it; none for an instrument no such track holds, such as a preview's.
+    /// The object whose page shows a sound: the current song's mixer, or the instrument of the track of the current
+    /// song that has it; none for an instrument no such track has, such as a preview's.
     fn sounding(scope: ReadScope<'_>, owner: &SoundOwner) -> Option<PageObject> {
-        let SoundOwner::Instrument(key) = owner else {
-            return Some(PageObject::Mixers);
+        let key = match owner {
+            SoundOwner::Mixer(place) => return Some(PageObject::Mixer(*place)),
+            SoundOwner::Instrument(key) => key,
         };
-        let held = InstrumentOwner::of_key(key).filter(|held| held.song == scope.song_name())?;
-        Some(PageObject::Instrument(TrackRef { id: held.track }))
+        let of_song = InstrumentOwner::of_key(key).filter(|of| of.song == scope.song_name())?;
+        Some(PageObject::Instrument(TrackRef { id: of_song.track }))
     }
 
     /// Whether the set holds it, as its page needs it to.
@@ -88,11 +94,11 @@ impl PageObject {
             PageObject::Draw(draw) => DRAW_NAMES.contains(&draw.name.as_str()),
             PageObject::Pattern(pattern) => scope.setlist().pattern(&pattern.name).is_some(),
             PageObject::Groove(groove) => groove.exists(scope),
-            PageObject::Mixers | PageObject::Set | PageObject::Pending(_) => true,
+            PageObject::Mixer(_) | PageObject::Set | PageObject::Pending(_) => true,
         }
     }
 
-    /// The rows of its own settings; none for an instrument and the mixers, whose pages show their sounds' tabs alone,
+    /// The rows of its own settings; none for an instrument and a mixer, whose pages show their sounds' tabs alone,
     /// and a pending object, whose tabs place the rows of its parts.
     pub fn rows(&self) -> Option<SharedRows> {
         match self {
@@ -103,7 +109,7 @@ impl PageObject {
             PageObject::Pattern(pattern) => Some(pattern.shared()),
             PageObject::Groove(groove) => Some(groove.shared()),
             PageObject::Set => Some(SetRef.shared()),
-            PageObject::Instrument(_) | PageObject::Mixers | PageObject::Pending(_) => None,
+            PageObject::Instrument(_) | PageObject::Mixer(_) | PageObject::Pending(_) => None,
         }
     }
 
@@ -121,9 +127,9 @@ impl PageObject {
         }
     }
 
-    /// Its own name, which its page renames: a holder's as its song holds it, a generator's, a scale's or a pattern's as
-    /// the set names it; None for an instrument, whose page shows no name of its own, a draw, which keeps its name, a
-    /// groove and the mixers, whose pages rename nothing, and the set, which names itself by its file.
+    /// Its own name, which its page renames: a holder's as its song names it, a generator's, a scale's or a pattern's as
+    /// the set names it; None for an instrument, whose page shows no name of its own, a draw, a groove and a mixer,
+    /// whose pages rename nothing, and the set, which names itself by its file.
     pub fn own_name(&self, scope: ReadScope<'_>) -> Option<String> {
         match self {
             PageObject::Holder(holder) => Some(holder.own_name(scope.song())),
@@ -134,15 +140,15 @@ impl PageObject {
             PageObject::Instrument(_)
             | PageObject::Draw(_)
             | PageObject::Groove(_)
-            | PageObject::Mixers
+            | PageObject::Mixer(_)
             | PageObject::Set
             | PageObject::Pending(_) => None,
         }
     }
 
     /// The name it is shown by: a track's, also for its instrument, or a scene's as Arrange shows it, a pattern's or a
-    /// groove's as the sidebar shows it, any other named thing's own; None for a clip, the mixers and the set, which
-    /// have none.
+    /// groove's as the sidebar shows it, a mixer's, any other named thing's own; None for a clip and the set, which have
+    /// none.
     pub fn shown_name(&self, scope: ReadScope<'_>) -> Option<String> {
         match self {
             PageObject::Holder(GeneratorOwner::Track(track)) | PageObject::Instrument(track) => {
@@ -159,23 +165,22 @@ impl PageObject {
                 Some(name.clone())
             }
             PageObject::Groove(GrooveRef { name }) => Some(groove_label(name).to_string()),
+            PageObject::Mixer(place) => Some(place.label()),
             PageObject::Holder(GeneratorOwner::Clip(_))
-            | PageObject::Mixers
             | PageObject::Set
             | PageObject::Pending(_) => None,
         }
     }
 
-    /// The key of the instrument it is; none for any other object.
-    pub fn instrument_key(&self, scope: ReadScope<'_>) -> Option<String> {
-        let PageObject::Instrument(track) = self else { return None };
-        Some(InstrumentOwner { song: scope.song_name(), track: track.id }.key())
-    }
-
-    /// Adds the tabs of the instrument it is; none for any other object, or an instrument the set does not have.
-    pub(crate) fn add_instrument_tabs(&self, tabs: &mut TabBuilder, scope: ReadScope<'_>) {
-        if let Some(key) = self.instrument_key(scope) {
-            add_instrument_tabs(tabs, scope, &key);
+    /// Whose sound its page shows: the instrument it is, or the mixer; none for any other object.
+    pub fn sound_owner(&self, scope: ReadScope<'_>) -> Option<SoundOwner> {
+        match self {
+            PageObject::Instrument(track) => {
+                let owner = InstrumentOwner { song: scope.song_name(), track: track.id };
+                Some(SoundOwner::Instrument(owner.key()))
+            }
+            PageObject::Mixer(place) => Some(SoundOwner::Mixer(*place)),
+            _ => None,
         }
     }
 
@@ -194,7 +199,7 @@ impl PageObject {
             | PageObject::Draw(_)
             | PageObject::Pattern(_)
             | PageObject::Groove(_)
-            | PageObject::Mixers
+            | PageObject::Mixer(_)
             | PageObject::Set
             | PageObject::Pending(_) => Vec::new(),
         }
