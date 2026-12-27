@@ -25,6 +25,7 @@ A *lane* is one agent at a time working in its own git worktree, `scratch/worktr
 - The coordinator MUST report to the user in plain words: what landed and what it does, how it was proven, the decisions, rules broken, the answer to each question the user asked, and the open questions for the user.
 - When the user asks a question, the coordinator MUST answer it before starting or continuing any other work. The coordinator MUST start the next run while work remains that no open question for the user blocks, also while the user is away, and afterwards give the user all its open questions in one reply.
 - The coordinator MUST send a bug to the lane at once, for its next stopping point.
+- A brief MUST name the folders a run may change, and MUST NOT add work the user did not approve. A run on tests MUST NOT change the program's code. Before a landing, the coordinator MUST compare the list of changed files with what the user approved.
 
 **MUST NOT**
 - The coordinator MUST NOT run two runs in one worktree.
