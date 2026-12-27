@@ -278,31 +278,66 @@ fn down_from_the_plugin_tile_reaches_the_field_and_open_which_enter_presses() {
     assert_eq!(reader.cursor(), Some(reader.field_place(None, MSG_PLUGIN_LABEL)));
 }
 
+/// The test synth picked on the tests' track, its own window asked for, which set its level; and then the level it
+/// starts at saved in the set and in every step of its undo history, so that a window asked for again shows.
+fn picked_with_starting_level() -> UiDescriptionReader {
+    let mut reader = on_plugin_engine_of_plugins_found();
+    pick(&mut reader, TestPluginKind::Synth.name());
+    wait_for_state(&mut reader, &synth_state(STARTING_DELAY, WINDOW_LEVEL));
+    let state = SavedPluginState {
+        plugin: TestPluginKind::Synth.name().to_string(),
+        component: Arc::from(synth_state(STARTING_DELAY, STARTING_LEVEL)),
+        controller: Arc::from([]),
+    };
+    reader.change_window(|window| {
+        let document = &mut window.session.document;
+        let track = track_named(document.song(), TEST_TRACK).expect("the tests' track");
+        let place = PluginPlace::Synth { song: document.song().id(), track };
+        document.change_in_every_step(|setlist| place.save_plugin_state(setlist, &state));
+    });
+    reader
+}
+
+/// Check that the test synth, once it has loaded and played some notes of the song, was not asked for its window: its
+/// level is the one it starts at.
+fn check_plays_with_no_window(reader: &mut UiDescriptionReader, folder: &Path, what: &str) {
+    let received = received_notes(folder).len();
+    reader.send(choose(Command::Play));
+    let notes_after_loading = 8;
+    wait_for_pitches(reader, folder, (received, notes_after_loading));
+    let own_level = synth_state(STARTING_DELAY, STARTING_LEVEL);
+    assert_eq!(component_state(reader), Some(own_level), "{what}: no window was asked for");
+    reader.send(choose(Command::Stop));
+}
+
 /// A synth picked opens its own window once it has loaded, with no press of Open, as the test synth's level set as its
 /// window is asked for shows; loaded with its set, it opens none, its level as it was saved (4978 A).
 #[test]
 fn a_synth_picked_opens_its_window_once_loaded_and_one_loaded_with_its_set_does_not() {
     let folder = test_folder();
     find_test_plugins_in(folder.clone());
-    let mut reader = on_plugin_engine_of_plugins_found();
-    pick(&mut reader, TestPluginKind::Synth.name());
-    wait_for_state(&mut reader, &synth_state(STARTING_DELAY, WINDOW_LEVEL));
-    let own_level = synth_state(STARTING_DELAY, STARTING_LEVEL);
-    let mut document = reader.into_window().session.document;
-    let track = track_named(document.song(), TEST_TRACK).expect("the set has the tests' track");
-    let place = PluginPlace::Synth { song: document.song().id(), track };
-    let state = SavedPluginState {
-        plugin: TestPluginKind::Synth.name().to_string(),
-        component: Arc::from(own_level.as_slice()),
-        controller: Arc::from([]),
-    };
-    document.change_set(|setlist| place.save_plugin_state(setlist, &state));
+    let document = picked_with_starting_level().into_window().session.document;
     let opened = Document::new(document.setlist().clone(), None);
     let mut reader = UiDescriptionReader::of(window_on(opened));
-    reader.send(choose(Command::Play));
-    let notes_after_loading = 8;
-    wait_for_pitches(&mut reader, &folder, (0, notes_after_loading));
-    assert_eq!(component_state(&reader), Some(own_level), "no window was asked for");
+    check_plays_with_no_window(&mut reader, &folder, "loaded with its set");
+}
+
+/// A synth that Redo of its pick, or Undo of (none) picked in its place, loads again opens no window (4978 A).
+#[test]
+fn a_synth_that_undo_or_redo_loads_again_opens_no_window() {
+    let folder = test_folder();
+    find_test_plugins_in(folder.clone());
+    let mut reader = picked_with_starting_level();
+    reader.press(UNDO_KEY);
+    assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(MSG_NONE_SHOWN), "the pick is taken back");
+    reader.tick();
+    reader.send(choose(Command::Redo));
+    check_plays_with_no_window(&mut reader, &folder, "Redo");
+    pick(&mut reader, MSG_NONE_SHOWN);
+    assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(MSG_NONE_SHOWN), "the plugin is taken off");
+    reader.tick();
+    reader.press(UNDO_KEY);
+    check_plays_with_no_window(&mut reader, &folder, "Undo");
 }
 
 /// A change in the plugin's own window, here the test synth's level, set as its window is asked for, is saved with its

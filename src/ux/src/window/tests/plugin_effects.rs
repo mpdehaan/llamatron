@@ -221,28 +221,24 @@ fn an_effect_picked_where_the_mix_was_turned_down_loads_at_full_mix() {
     assert_eq!(slot_mix(&reader), full);
 }
 
-/// Open on a loaded plugin effect asks for its window, where the test effect's level is set as a person turning its
-/// knob would; that change is saved in the set as no undo step, the set then having unsaved changes (acceptance test
-/// 5, 3955 A).
+/// A plugin effect picked opens its own window once it has loaded, with no press of Open (4978 A), where the test
+/// effect's level is set as a person turning its knob would; that change is saved in the set as no undo step, the set
+/// then having unsaved changes (acceptance test 5, 3955 A).
 #[test]
-fn a_change_in_a_plugin_effects_window_is_saved_as_no_undo_step_and_marks_the_set_unsaved() {
+fn an_effect_picked_opens_its_window_where_a_change_is_saved_as_no_undo_step() {
     find_test_plugins();
     let mut reader = on_plugin_effect_of_plugins_found();
     pick(&mut reader, TestPluginKind::Effect.name());
     wait_for_load(&mut reader);
     let steps = reader.window().session.document.undo_step_count();
-    let before = reader_state(&reader);
-    let (open, _) = open_under_plugin(&reader).expect("Open is under the Plugin field");
-    assert!(reader.click_field_button(&open), "Open is pressed");
+    let turned = synth_state(STARTING_DELAY, WINDOW_LEVEL);
     let began = std::time::Instant::now();
-    while reader_state(&reader) == before {
-        assert!(began.elapsed() < STATE_DEADLINE, "the plugin's state was not saved");
+    while reader_state(&reader).as_ref() != Some(&turned) {
+        assert!(began.elapsed() < STATE_DEADLINE, "the knob was not saved as it was turned");
         std::thread::sleep(TICK);
         reader.tick();
         reader.read();
     }
-    let turned = synth_state(STARTING_DELAY, WINDOW_LEVEL);
-    assert_eq!(reader_state(&reader), Some(turned), "the knob is saved as it was turned");
     assert_eq!(reader.window().session.document.undo_step_count(), steps, "no undo step");
     assert!(reader.window().session.document.is_dirty(), "the set has unsaved changes");
 }
