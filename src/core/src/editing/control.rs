@@ -114,21 +114,31 @@ impl Strides {
         found.map_or(self.longest, |(_, stride)| *stride)
     }
 
-    /// A number moved some steps of its stride and held to its lowest and highest: it lands on the stride's multiples,
-    /// one between them going to the next multiple in the direction moved, such as 37 to 40 up or to 35 down by fives,
-    /// and a multiple moving by whole strides; a step that would pass either end stops there, and one from an end
-    /// outward leaves the number where it is.
+    /// A number moved some steps, up or down, each by the stride where the steps before it have put the number, within
+    /// its lowest and highest: a step that would pass either end stops there, and one from an end outward leaves the
+    /// number where it is.
     pub fn stepped(self, from: i64, offset: i64, (lowest, highest): (i64, i64)) -> i64 {
-        let stride = self.stride_at(from);
-        let below = from.div_euclid(stride) * stride;
-        let moved = if from == below || offset == 0 {
-            from + offset * stride
-        } else if offset > 0 {
-            below + offset * stride
+        let mut number = from;
+        for _ in 0..offset.abs() {
+            let next = self.after_one_step(number, offset.signum()).clamp(lowest, highest);
+            if next == number {
+                break;
+            }
+            number = next;
+        }
+        number
+    }
+
+    /// A number moved one step up, by 1, or down, by -1, onto its stride's multiples: a multiple moves by the whole
+    /// stride, and a number between two goes to the next one that way, such as 37 to 40 up or to 35 down by fives.
+    fn after_one_step(self, number: i64, direction: i64) -> i64 {
+        let stride = self.stride_at(number);
+        let below = number.div_euclid(stride) * stride;
+        if number == below || direction > 0 {
+            below + direction * stride
         } else {
-            below + (offset + 1) * stride
-        };
-        moved.clamp(lowest, highest)
+            below
+        }
     }
 }
 
@@ -181,5 +191,15 @@ mod tests {
         assert_eq!(Strides::TIME.stepped(short, UP, time_range), short_after);
         assert_eq!(Strides::TIME.stepped(middle, UP, time_range), middle_after);
         assert_eq!(Strides::TIME.stepped(long, DOWN, time_range), long_before);
+    }
+
+    /// Several steps at once go where as many steps one after another go, each by the stride where the number then is.
+    #[test]
+    fn several_steps_move_a_number_as_far_as_one_step_after_another() {
+        let hertz_range = (20, 20_000);
+        let (from, five_up, after_up) = (1800, 5, 2100);
+        let (long, three_down, after_down) = (2100, -3, 1850);
+        assert_eq!(Strides::HERTZ.stepped(from, five_up, hertz_range), after_up);
+        assert_eq!(Strides::HERTZ.stepped(long, three_down, hertz_range), after_down);
     }
 }

@@ -4,6 +4,7 @@
 //! The window's changes made as part of a gesture, all of whose changes are one undo step, and the gesture ended as the
 //! cursor leaves the place it is made on.
 
+use llamatron_model::pages::undo_grouping::UndoGrouping;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::gesture::{GestureOwner, TypedDigits};
 use llamatron_session::navigation::KeyRegion;
@@ -33,32 +34,40 @@ impl UiWindow {
         self.change_in_gesture(owner, change);
     }
 
-    /// Change the cell under the cursor of a pattern's drawing or of a setting's own editor, by the digits typed on it
-    /// so far where a key types some; any other change ends the number being typed.
+    /// Make a step of `[` or `]` on a place of the page, as part of the one undo step of those made there until the cursor
+    /// leaves it.
+    pub(crate) fn change_by_steps(&mut self, focus: Focus, change: impl FnOnce(&mut UiWindow)) {
+        let place = self.session.navigation.trail().top().place_at(focus);
+        self.change_in_gesture(GestureOwner::Steps(place), change);
+    }
+
+    /// Change the cell under the cursor of a pattern's drawing or of a setting's own editor, in the undo step that the
+    /// change belongs to; any change but a digit typed ends the number being typed.
     pub(crate) fn change_cell(
         &mut self,
-        typed: Option<String>,
+        grouping: UndoGrouping,
         change: impl FnOnce(&mut UiWindow),
     ) {
-        match typed {
-            Some(text) => self.change_by_digits(TypedDigits::on(Focus::GridCell, text), change),
-            None => {
-                self.session.navigation.trail_mut().top_mut().typed = None;
-                change(self);
-            }
+        if let UndoGrouping::Digits(text) = grouping {
+            return self.change_by_digits(TypedDigits::on(Focus::GridCell, text), change);
+        }
+        self.session.navigation.trail_mut().top_mut().typed = None;
+        if grouping == UndoGrouping::Steps {
+            self.change_by_steps(Focus::GridCell, change);
+        } else {
+            change(self);
         }
     }
 
-    /// End the gesture going on where the cursor has left the place it is made on: for another place, page or region.
+    /// End the gesture going on where the cursor has left the place it is made on: for another place, cell, page or
+    /// region.
     pub(crate) fn end_gesture_left(&mut self) {
         let Some(place) = self.session.gesture_owner().and_then(GestureOwner::place) else {
             return;
         };
         let navigation = &self.session.navigation;
-        let is_there = navigation.region() == KeyRegion::Page
-            && navigation.trail().top().id == place.visit
-            && self.page_cursor_place().as_ref() == Some(&place.focus);
-        if !is_there {
+        let cursor = self.page_cursor_place().map(|focus| navigation.trail().top().place_at(focus));
+        if navigation.region() != KeyRegion::Page || cursor.as_ref() != Some(place) {
             self.session.end_gesture();
         }
     }

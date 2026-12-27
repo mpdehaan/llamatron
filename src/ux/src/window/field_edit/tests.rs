@@ -19,6 +19,7 @@ use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::fields::shown_numbers::{numbered, whole_part};
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::generators::chords::EVERY;
+use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::shapes::SWELL;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::naming::MAX_NAME_LENGTH;
@@ -30,8 +31,8 @@ use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::text::labels::{
     MSG_ACCENT_LABEL, MSG_DEFAULT_WORDS, MSG_DESCRIPTION_LABEL, MSG_DETAILS_TAB,
-    MSG_LOWEST_OCTAVE_LABEL, MSG_PROTECTED_LABEL, MSG_SPEECH_HEADING, MSG_WORDS_LABEL,
-    MSG_WORDS_REMARK,
+    MSG_LOWEST_OCTAVE_LABEL, MSG_OVER_SHAPE_PART, MSG_PROTECTED_LABEL, MSG_SPEECH_HEADING,
+    MSG_WORDS_LABEL, MSG_WORDS_REMARK,
 };
 use llamatron_strings::text::marks::MSG_NONE_SHOWN;
 use llamatron_strings::text::synths::{MSG_FILTER_TAB, MSG_OSCILLATORS_TAB};
@@ -40,9 +41,11 @@ use super::*;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::testing::constants::{REDO_KEY, TEST_TRACK, UNDO_KEY, WINDOW_TESTS_FOLDER};
 use crate::testing::live_pages::{
-    every_tab, live_addresses, reader_on_progression, with_every_generator,
+    every_tab, live_addresses, reader_on_generator, reader_on_progression, with_every_generator,
 };
-use crate::testing::{click_on, gauge_drag_inputs, key_stroke, press_keys, UiDescriptionReader};
+use crate::testing::{
+    click_on, gauge_drag_inputs, key_stroke, press_keys, UiDescriptionReader, UiReaderOpening,
+};
 use crate::window::input::{
     UiChosenAction, UiChosenPath, UiClickCount, UiModifiers, UiTextEntry, UiUserInput,
 };
@@ -860,9 +863,14 @@ fn a_patterns_words_cleared_in_their_box_are_none_until_bksp_gives_the_line_back
 /// Two gauges of the Filter tab of the tests' track's instrument, one beside the other.
 const CUTOFF: &str = "Cutoff";
 const RESONANCE: &str = "Resonance";
-/// A drag up along a gauge, and one up and back to where it began, as shares of its width.
+/// The places of a pointer dragged along a gauge, as shares of its width: up; away and back to where it began, part of
+/// the width, all of it from the low end and all of it from the high end; and to the middle, straight and from past it.
 const DRAG_UP: [f64; 4] = [0.2, 0.4, 0.6, 0.6];
 const DRAG_AWAY_AND_BACK: [f64; 4] = [0.2, 0.6, 0.2, 0.2];
+const DRAG_ACROSS_AND_BACK: [f64; 4] = [0.0, 1.0, 0.0, 0.0];
+const DRAG_BACK_AND_ACROSS: [f64; 4] = [1.0, 0.0, 1.0, 1.0];
+const DRAG_TO_THE_MIDDLE: [f64; 3] = [0.0, 0.5, 0.5];
+const DRAG_BACK_TO_THE_MIDDLE: [f64; 4] = [0.0, 1.0, 0.5, 0.5];
 /// The presses of `]` that light more of Resonance's bar, and those of a run of them on any other field.
 const LIGHTING_STEPS: usize = 4;
 const PRESSES: usize = 3;
@@ -956,16 +964,44 @@ fn ctrl_z_takes_back_each_time_a_gauge_was_changed_as_one_step() {
     }
 }
 
-/// A gauge dragged away and back to where it was, then let go, leaves no undo step and nothing unsaved.
+/// A gauge dragged away and back to where the drag began has the value it had, also where its steps are longer at higher
+/// values, as Cutoff's are, and leaves no undo step and nothing unsaved.
 #[test]
 fn a_gauge_dragged_back_to_where_it_was_leaves_no_undo_step_and_nothing_unsaved() {
-    let mut reader = UiDescriptionReader::of(on_a_track_page());
-    let before = shown_value(&reader, MSG_ACCENT_LABEL);
-    assert!(reader.drag(MSG_ACCENT_LABEL, &DRAG_AWAY_AND_BACK));
-    assert_eq!(shown_value(&reader, MSG_ACCENT_LABEL), before, "Accent is where it was");
-    let document = &reader.window().session.document;
-    assert_eq!(document.undo_step_count(), 0, "no undo step");
-    assert!(!document.is_dirty(), "nothing is unsaved");
+    let on_track = || UiDescriptionReader::of(on_a_track_page());
+    let cases: &[(&str, UiReaderOpening, &str, &[f64])] = &[
+        ("Accent up", on_track, MSG_ACCENT_LABEL, &DRAG_AWAY_AND_BACK),
+        ("Cutoff up across the width", on_cutoff, CUTOFF, &DRAG_ACROSS_AND_BACK),
+        ("Cutoff down across the width", on_cutoff, CUTOFF, &DRAG_BACK_AND_ACROSS),
+    ];
+    for (case, open, label, places) in cases {
+        let mut reader = open();
+        let before = shown_value(&reader, label);
+        assert!(reader.drag(label, places));
+        assert_eq!(shown_value(&reader, label), before, "{case}: the value it had");
+        let document = &reader.window().session.document;
+        assert_eq!(document.undo_step_count(), 0, "{case}: no undo step");
+        assert!(!document.is_dirty(), "{case}: nothing is unsaved");
+    }
+}
+
+/// While a gauge is dragged, the same spot gives the same value, whether the pointer comes to it straight or from further
+/// along the gauge: on Cutoff, whose steps are longer at higher values, and on a shape's Over, whose last bar length the
+/// longer drag goes past.
+#[test]
+fn a_spot_along_a_dragged_gauge_gives_the_same_value_from_either_side() {
+    let on_shape = || reader_on_generator(generators::SHAPES);
+    let cases: &[(UiReaderOpening, &str)] = &[(on_cutoff, CUTOFF), (on_shape, MSG_OVER_SHAPE_PART)];
+    for (open, label) in cases {
+        let let_go_at_the_spot = |places: &[f64]| {
+            let mut reader = open();
+            assert!(reader.drag(label, places), "the page shows {label}");
+            shown_value(&reader, label)
+        };
+        let straight = let_go_at_the_spot(&DRAG_TO_THE_MIDDLE);
+        assert_eq!(let_go_at_the_spot(&DRAG_BACK_TO_THE_MIDDLE), straight, "{label}");
+        assert_ne!(straight, shown_value(&open(), label), "the drag moves {label}");
+    }
 }
 
 /// While a gauge is stepped or dragged, before it is let go or left, each change is in its value, in its bar and in the

@@ -23,6 +23,7 @@ pub mod row_sections;
 pub mod sidebar_modes;
 pub mod sound_tabs;
 pub mod track_half;
+pub mod undo_grouping;
 
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::tab_name::TabName;

@@ -58,6 +58,7 @@ back.
 | Drag up or down | Sets the step to where the pointer is |
 | Right click | Blanks the step |
 
-Each edit is one undo step.
+Each edit is one undo step, and one `Ctrl+Z` takes back every step of `[` and
+`]` you took on a step since the cursor came to it.
 
 With no scale, offsets move by semitones.

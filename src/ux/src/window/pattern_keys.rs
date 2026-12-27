@@ -8,8 +8,8 @@
 //! on the steps and an octave up and down on the roll, the view moving with the cursor. On a row of the steps each key does what the row's kind does with it: `[` and
 //! `]` step its value, `Bksp` clears it, digits type a number (all of a number's digits one undo step), Space and ENTER
 //! flip a switch, step a choice or put a note, ENTER asks a number or a length in a box or a statement's part in a
-//! picker, and a drum's letters put its note. Each change is one step of the set's history; a refusal is lit in the
-//! status.
+//! picker, and a drum's letters put its note. Each change is one step of the set's history, but `[` and `]` on the
+//! Degree gauge, which are one step until the cursor leaves the cell; a refusal is lit in the status.
 
 use llamatron_drawing::pattern::scroll::RollTop;
 use llamatron_drawing::pattern::PatternScroll;
@@ -243,11 +243,11 @@ impl UiWindow {
         }
     }
 
-    /// Make a row's edit of a step: a question asked first, else the change made as one undo step, a number's digits
-    /// making one, and then a refusal lit in the status.
+    /// Make a row's edit of a step: a question asked first, else the change made, in the undo step it belongs to, and then
+    /// a refusal lit in the status.
     pub(crate) fn make_row_edit(&mut self, at: &StepRowPlace, edit: RowEdit) {
-        let RowEdit { rows, typed, refusal, question } = edit;
-        self.change_cell(typed, |window| {
+        let RowEdit { rows, grouping, refusal, question } = edit;
+        self.change_cell(grouping, |window| {
             if let Some(question) = question {
                 window.ask_on_row(at, question);
             } else if rows.changes() {

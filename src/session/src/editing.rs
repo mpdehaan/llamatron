@@ -10,9 +10,7 @@ use llamatron_model::addresses::scope::EditScope;
 use llamatron_model::commands::pending_object::SharedPending;
 
 use crate::history::shown_steps;
-use crate::navigation::gesture::{
-    GestureOwner, GesturePhase, OpenGesture, PlaceOnPage, TypedDigits,
-};
+use crate::navigation::gesture::{GestureOwner, GesturePhase, OpenGesture, TypedDigits};
 use crate::set_session::SetSession;
 
 impl SetSession {
@@ -94,6 +92,15 @@ impl SetSession {
         }
     }
 
+    /// Put what is shown back as it was before the gesture going on, which continues, for its next change to be made from
+    /// there.
+    pub fn revert_gesture(&mut self) {
+        match shown_steps(&mut self.dialog, &mut self.navigation) {
+            Some(steps) => steps.revert_gesture(),
+            None => self.document.revert_gesture(),
+        }
+    }
+
     /// End the gesture going on, where one is, its changes one undo step of what is shown.
     pub fn end_gesture(&mut self) {
         self.gesture = None;
@@ -116,9 +123,8 @@ impl SetSession {
     pub fn note_digits(&mut self, typed: TypedDigits) -> GestureOwner {
         let visit = self.navigation.trail_mut().top_mut();
         let is_continuing = visit.typed.as_ref().is_some_and(|before| typed.is_continuing(before));
-        let place = PlaceOnPage { visit: visit.id, focus: typed.place().clone() };
+        let owner = GestureOwner::Digits(visit.place_at(typed.place().clone()));
         visit.typed = Some(typed);
-        let owner = GestureOwner::Digits(place);
         if !is_continuing {
             self.begin_gesture(owner.clone());
         }
@@ -251,6 +257,20 @@ mod tests {
         let after_edit = session.document.setlist().clone();
         change_in_gesture(&mut session);
         assert_eq!(undo_every_step(&mut session), [after_edit, before_edit, first]);
+    }
+
+    /// A gesture put back to where it began, as a drag back to its first place, leaves the set as it was before it, with
+    /// no undo step and nothing unsaved.
+    #[test]
+    fn a_gesture_put_back_to_where_it_began_leaves_the_set_as_it_was() {
+        let mut session = SetSession::new(empty_set());
+        let first = session.document.setlist().clone();
+        change_in_gesture(&mut session);
+        session.revert_gesture();
+        session.end_gesture();
+        assert_eq!(session.document.setlist(), &first);
+        assert_eq!(session.document.undo_step_count(), 0, "no undo step");
+        assert!(!session.document.is_dirty(), "nothing is unsaved");
     }
 
     /// Undo in a gesture takes back its edits, and Redo makes them again.

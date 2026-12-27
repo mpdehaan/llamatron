@@ -121,6 +121,14 @@ impl<T> History<T> {
         }
     }
 
+    /// Put the thing back as it was before the gesture going on, which continues.
+    pub fn revert_gesture(&mut self) {
+        let before = self.gesture.as_mut().and_then(|gesture| gesture.before.take());
+        if let Some(before) = before {
+            self.current = before;
+        }
+    }
+
     /// Whether a gesture is going on.
     pub fn is_in_gesture(&self) -> bool {
         self.gesture.is_some()

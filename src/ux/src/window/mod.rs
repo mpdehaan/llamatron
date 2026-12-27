@@ -49,6 +49,8 @@ pub mod targets;
 pub mod testing;
 
 #[cfg(test)]
+mod amount_steps_tests;
+#[cfg(test)]
 mod arpeggio_editor_tests;
 #[cfg(test)]
 mod arrange_edits_tests;

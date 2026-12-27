@@ -2,10 +2,10 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A draw's slots as a person edits them, on the draw's page under its settings: Down from the last setting goes into
-//! them and Up comes back; a click anywhere over a slot puts the cursor in it; digits and a minus type its number, `[`
-//! and `]` step it, Space and ENTER switch it between empty and 0, and `Bksp` and a right click empty it, each one undo
-//! step; Insert step and Remove step change the count that the Slots setting shows, and the setting the row; and a
-//! number stays between Value Min and Value Max.
+//! them and Up comes back; a click anywhere over a slot puts the cursor in it; digits and a minus type its number, one
+//! undo step, `[` and `]` step it, Space and ENTER switch it between empty and 0, and `Bksp` and a right click empty it;
+//! Insert step and Remove step change the count that the Slots setting shows, and the setting the row; and a number
+//! stays between Value Min and Value Max.
 
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::input::key::Key;
@@ -52,7 +52,7 @@ fn on_empty_draw() -> UiDescriptionReader {
 }
 
 /// A reader in the slots, reached by Down from the last setting.
-fn in_slots() -> UiDescriptionReader {
+pub(super) fn in_slots() -> UiDescriptionReader {
     let mut reader = on_empty_draw();
     assert!(reader.move_to(MSG_DRAW_CONDITIONS_REDRAW_LABEL), "the last setting is reached");
     reader.press(Key::Down);

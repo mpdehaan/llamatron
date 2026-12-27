@@ -135,7 +135,8 @@ give its command, as its key does.
   something, such as a velocity, is drawn as a gauge with its value beside it,
   and can also be dragged with the mouse. Where the values run below and above
   zero, a line on the gauge marks zero. One `Ctrl+Z` takes back every step you
-  took on a gauge since the cursor came to it.
+  took on a gauge since the cursor came to it, and on the amount of a step,
+  such as a note's Degree, an Arp's offset, a groove's cell or a draw's slot.
 - `Space` turns a toggle on or off. On Arrange and a scene's page it plays
   the song or stops it.
 - `N` renames what a page shows, such as a track on its page, or the row under
@@ -163,7 +164,8 @@ give its command, as its key does.
   page's own are the keys that change its values: `[` and `]`, `Bksp`, and in
   a pattern's drawing `Space` and `ENTER`.
 - `Ctrl+Z` undoes, and `Ctrl+Y` redoes. On a Mac, `Cmd+Z` and `Shift+Cmd+Z`
-  do the same. One undo takes back a whole drag of a gauge.
+  do the same. One undo takes back a whole drag of a gauge. A gauge dragged
+  back to where the drag began has the value it had, with nothing to undo.
 - `Ctrl+T` stops every sound at once.
 - `Ctrl++` and `Ctrl+-` make the type larger and smaller. The program starts
   with the size you last chose.

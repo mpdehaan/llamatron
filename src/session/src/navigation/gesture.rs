@@ -4,14 +4,15 @@
 //! The gestures a person makes of many inputs that are one undo step: whose the one going on is, and what the digits
 //! typed on a page and a drag along a gauge store of theirs from one input to the next.
 
-use llamatron_model::pages::own_editors::MINUS;
+use llamatron_model::pages::own_editors::{StepPlace, MINUS};
+use llamatron_model::pages::pattern_cursor::PatternCursor;
 
 use crate::navigation::focus::Focus;
 use crate::navigation::trail::VisitId;
 
 /// What a gesture is made of, by which its next change is told from any other edit: the steps of `[` and `]` through the
-/// values of a page's field, the digits of a number typed on a place of a page, a press of the pointer until it is let
-/// go, or the changes of the Chord dialog until it closes.
+/// values of a place of a page, a field or a cell of a drawing; the digits of a number typed on such a place; a press of
+/// the pointer until it is let go; or the changes of the Chord dialog until it closes.
 #[derive(Clone, Debug, PartialEq)]
 pub enum GestureOwner {
     Steps(PlaceOnPage),
@@ -30,11 +31,14 @@ impl GestureOwner {
     }
 }
 
-/// A place of one opening of a page.
+/// A place of one opening of a page, and the cells that the cursors of the page's drawings are on: a pattern's, and that
+/// of a setting's own editor.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PlaceOnPage {
-    pub visit: VisitId,
-    pub focus: Focus,
+    pub(crate) visit: VisitId,
+    pub(crate) focus: Focus,
+    pub(crate) pattern_cell: PatternCursor,
+    pub(crate) editor_cell: StepPlace,
 }
 
 /// Whether an edit made now is part of the gesture going on.

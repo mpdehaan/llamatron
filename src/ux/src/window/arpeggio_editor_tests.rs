@@ -55,7 +55,7 @@ fn is_on_editor(reader: &UiDescriptionReader) -> bool {
 }
 
 /// A reader on the Arpeggio's editor, opened by ENTER on the field, with one step put in.
-fn on_arpeggio() -> UiDescriptionReader {
+pub(super) fn on_arpeggio() -> UiDescriptionReader {
     let mut reader = on_arpeggio_field();
     assert!(reader.move_to(MSG_ARPEGGIO_LABEL), "the cursor reaches Arpeggio");
     reader.press(Key::Enter);

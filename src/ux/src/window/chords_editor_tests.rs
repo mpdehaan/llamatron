@@ -2,9 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A Chords generator's progression editor as a person uses it: ENTER on Chords opens it on the first degree, a line
-//! for each part of the chords; `[` and `]` step the cursor's part and digits type a degree or an inversion, each one
-//! undo step; Down
-//! moves to the next part; `Bksp` clears a part; a click on an accidental or an inversion opens its choices in the list
+//! for each part of the chords; `[` and `]` step the cursor's part and digits type a degree or an inversion, one undo
+//! step; Down moves to the next part; `Bksp` clears a part; a click on an accidental or an inversion opens its choices in the list
 //! under the cell; Insert step puts in a chord; ENTER on a quality opens the Chord dialog
 //! on the chord, which the chord follows and ESC puts back; Pick progression offers the named progressions in a tab for
 //! each group and writes the one chosen.
@@ -56,7 +55,7 @@ const SECOND_INVERSION_KEY: Key = Key::Character('2');
 const NO_INVERSION_KEY: Key = Key::Character('0');
 
 /// A reader on the editor of a Chords' progression, its Mode made Progression and ENTER pressed on its Chords.
-fn on_progression() -> UiDescriptionReader {
+pub(super) fn on_progression() -> UiDescriptionReader {
     let document = Document::open(Path::new(TEST_SET)).expect("the tests' set opens");
     let mut reader = reader_on_progression(document);
     assert!(reader.move_to(chords::MSG_LABEL), "Progression shows Chords");

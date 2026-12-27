@@ -102,6 +102,9 @@ pub fn window_on(document: Document) -> UiWindow {
     UiWindow::new(SetSession::new(with_fixed_random(document)))
 }
 
+/// What opens a page for a test's case, giving a reader of it with the cursor where the case begins.
+pub type UiReaderOpening = fn() -> UiDescriptionReader;
+
 /// A window, and what it shows: the last description of each region.
 pub struct UiDescriptionReader {
     window: UiWindow,

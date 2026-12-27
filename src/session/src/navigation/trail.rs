@@ -24,7 +24,7 @@ use llamatron_strings::text::window::MSG_WINDOW_ARRANGE_CAPTION;
 
 use crate::carried_row::CarriedRow;
 use crate::navigation::focus::{FieldId, Focus};
-use crate::navigation::gesture::{DragStart, TypedDigits};
+use crate::navigation::gesture::{DragStart, PlaceOnPage, TypedDigits};
 use crate::navigation::page_address::PageAddress;
 use crate::pattern_page::PatternView;
 
@@ -79,6 +79,17 @@ impl PageVisit {
             drag: None,
             carried_row: None,
             opened_clip: None,
+        }
+    }
+
+    /// A place of the page as a gesture is made on it: the place, with the cells that the cursors of the page's drawings
+    /// are on now.
+    pub fn place_at(&self, focus: Focus) -> PlaceOnPage {
+        PlaceOnPage {
+            visit: self.id,
+            focus,
+            pattern_cell: self.pattern.cursor(),
+            editor_cell: self.editor_place,
         }
     }
 

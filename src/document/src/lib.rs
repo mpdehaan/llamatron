@@ -388,6 +388,17 @@ impl Document {
         }
     }
 
+    /// Put the set back as it was before the gesture going on, which continues; nothing where none goes on.
+    pub fn revert_gesture(&mut self) {
+        if self.history.is_in_gesture() {
+            let before = self.history.current().clone();
+            self.setlist = before.set;
+            self.current = before.song;
+            self.dirty = self.was_dirty_before_gesture;
+            self.revision = next_revision();
+        }
+    }
+
     /// Whether a gesture is going on.
     pub fn is_in_gesture(&self) -> bool {
         self.history.is_in_gesture()

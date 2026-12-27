@@ -164,6 +164,8 @@ under a draw's settings, where Down from Conditions redraw and a click on a slot
 
 - Left and Right, `Home` and `End` move along the row, the cells shown scrolling sideways to keep the cursor's in view
 - `I` Insert step · `D` Remove step (never fewer than the row's fewest)
+- The steps of `[` and `]` through an offset, a slot, a groove's amount or a chord's Degree are one undo step until the
+  cursor leaves the cell or something else changes
 - Switches: `Space` or `ENTER` flips · offsets: digits type a number, `-` turns its sign, `[` and `]` step it, `Space`
   or `ENTER` switches it silent, `Bksp` clears · a bar: `[` and `]` step a cell's stroke, `Space` or `ENTER` accents
   it, `S` Cell length (after the last the first), `R` Ready-made bar (a picker of the ready-made bars, the one chosen
@@ -222,7 +224,8 @@ dragged from the sidebar onto Compare with is chosen.
 - **Grid**: `I` Insert step · `D` Remove step (never the last step; on a drum's Note row `D` types its note, and Remove
   step is the button's alone) ·
   on a heading, `Space` or `ENTER` open/close · by row: digits type a number; `[`, `]` step; `Bksp` clears; Degree:
-  `Space` puts or takes a note, `ENTER` asks the number; a drum's Note: `A` to `G` type the note, `Space` or `ENTER` on
+  `Space` puts or takes a note, `ENTER` asks the number, and the steps of `[` and `]` are one undo step until the
+  cursor leaves the cell or something else changes; a drum's Note: `A` to `G` type the note, `Space` or `ENTER` on
   an empty step a C; Octave: `ENTER` asks; a toggle or a
   keyswitch slot: `Space` or `ENTER` flips; a row of choices: `Space` or `ENTER` steps on, and on Inversion a digit chooses (`0` none); Chord and a condition:
   `Space` steps on, `ENTER` chooses (the Chord dialog); Gate and a number: `ENTER` asks. Mouse: a click moves the

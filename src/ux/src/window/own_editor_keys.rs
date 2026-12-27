@@ -2,12 +2,13 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A setting's own editor by keys and by the mouse: the arrows, Home and End move its cursor along the row and up and
-//! down its lines, stopping at either end, from where the keys go on as from a page's edge; the keys of the row's kind edit the cursor's step, a
-//! number's digits joining one undo step; a click on a gauge's level sets the step there, and a drag up and down sets
-//! it where the pointer is, one undo step; a click on the step the cursor is on flips a switch, a right click does
-//! what `Bksp` does; ENTER or a double click on a progression's chord's quality, tensions or scale opens the Chord
-//! dialog on the chord; Insert step and Remove step put in and take out the cursor's step. The session says what each
-//! does (session/own_editor.rs); each change is one undo step, and a refusal is lit in the status.
+//! down its lines, stopping at either end, from where the keys go on as from a page's edge; the keys of the row's kind
+//! edit the cursor's step, a number's digits one undo step, and the steps of `[` and `]` through an amount one until the
+//! cursor leaves the cell; a click on a gauge's level sets the step there, and a drag up and down sets it where the
+//! pointer is, one undo step; a click on the step the cursor is on flips a switch, a right click does what `Bksp` does;
+//! ENTER or a double click on a progression's chord's quality, tensions or scale opens the Chord dialog on the chord;
+//! Insert step and Remove step put in and take out the cursor's step. The session says what each does
+//! (session/own_editor.rs); any other change is one undo step, and a refusal is lit in the status.
 
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::{Request, Target};
@@ -174,17 +175,17 @@ impl UiWindow {
     }
 
     /// A key's or a press's act on a setting's own editor: the Chord dialog opened on a progression's chord; a chord's
-    /// part asked among its choices in the list under its cell; or the digits it types noted, the later digits of a
-    /// number joining its first's undo step, and the edit made.
+    /// part asked among its choices in the list under its cell; or the edit made, in the undo step it belongs to.
     fn make_own_act(&mut self, edited: &EditedSetting, act: EditorAct) {
-        let (edit, typed) = match act {
-            EditorAct::Choose { home, opens_on } => return self.session.pick_chord(home, opens_on),
+        match act {
+            EditorAct::Choose { home, opens_on } => self.session.pick_chord(home, opens_on),
             EditorAct::Pick { place, dialog } => {
-                return self.session.ask_on_page(PageQuestion::Part(place), dialog)
+                self.session.ask_on_page(PageQuestion::Part(place), dialog);
             }
-            EditorAct::Edit { edit, typed } => (edit, typed),
-        };
-        self.change_cell(typed, |window| window.edit_own(edited, edit));
+            EditorAct::Edit { edit, grouping } => {
+                self.change_cell(grouping, |window| window.edit_own(edited, edit));
+            }
+        }
     }
 
     /// The choice made in the list under a chord's part's cell on the setting's own editor on top, written as one undo
