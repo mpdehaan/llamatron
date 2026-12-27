@@ -265,6 +265,7 @@ pub(crate) const MSG_RUN_TIMES: &str =
     "{name}: tests {:.0f}, processor seconds {:.1f}, clock seconds {:.1f}";
 pub(crate) const ERR_NOT_TEST_TIMES: &str = "not a test's times: ";
 pub(crate) const ERR_NO_TEST_TIMES: &str = "no test times are recorded";
+pub(crate) const ERR_NOT_DAYS: &str = "not a number of days: ";
 
 pub(crate) const MSG_RUN_ARGUMENTS: &str = "STAGE|STEP [--without-landing]";
 pub(crate) const MSG_RUN: &str =

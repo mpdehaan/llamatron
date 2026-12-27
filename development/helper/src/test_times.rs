@@ -11,6 +11,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
 use std::{env, fs, process};
 
+use llamatron_math::Rational;
 use llamatron_strings::template;
 use llamatron_strings::text::fill;
 
@@ -18,7 +19,8 @@ use crate::constants::worktrees::MAIN_BRANCH;
 use crate::open_lanes::WorkLanes;
 use crate::records::file_names;
 use crate::text::{
-    ERR_NOT_TEST_TIMES, ERR_NO_TEST_TIMES, MSG_RUN_TIMES, MSG_TEST_TIMES, MSG_TEST_TIMES_COLUMNS,
+    ERR_NOT_DAYS, ERR_NOT_TEST_TIMES, ERR_NO_TEST_TIMES, MSG_RUN_TIMES, MSG_TEST_TIMES,
+    MSG_TEST_TIMES_COLUMNS,
 };
 use crate::MISUSED;
 
@@ -62,7 +64,9 @@ pub(crate) fn time_test(arguments: &[String]) -> ExitCode {
 /// Show the times of the last days recorded, as many as the argument says, or of the last one.
 pub(crate) fn show_times(arguments: &[String]) -> ExitCode {
     let days = arguments.first();
-    let days = days.map_or(Ok(1), |days| days.parse().map_err(problem_at(days)));
+    let days = days.map_or(Ok(1), |days| {
+        Rational::parse_whole(days).map_err(|_| format!("{ERR_NOT_DAYS}{days}"))
+    });
     let times = days.and_then(|days| recorded_times(&records(), days));
     exit_code(times.map(|times| {
         println!("{}", shown_times(times).join("\n"));
@@ -122,11 +126,17 @@ pub(crate) fn take_times(file: &Path) -> Result<(f64, f64), String> {
     let written = fs::read_to_string(file).map_err(problem_at(file.display()))?;
     fs::remove_file(file).map_err(problem_at(file.display()))?;
     let words = written.split_whitespace();
-    let numbers: Vec<f64> = words.filter_map(|word| word.parse().ok()).collect();
+    let numbers: Vec<f64> = words.filter_map(seconds_in).collect();
     match numbers[..] {
         [.., clock, own, system] => Ok((clock, own + system)),
         _ => Err(problem_at(TIME)(written)),
     }
+}
+
+/// The seconds a text writes; none where it writes no number.
+fn seconds_in(text: &str) -> Option<f64> {
+    let seconds = Rational::parse(text).ok()?;
+    Some(seconds.to_float())
 }
 
 /// A test program's name: its file's, without the digest cargo ends it with.
@@ -171,8 +181,8 @@ fn read_line(line: &str) -> Option<TestTime> {
     Some(TestTime {
         run: format!("{started}, {lane}, {cores} cores"),
         test: format!("{program} {test}"),
-        processor: processor.parse().ok()?,
-        clock: clock.parse().ok()?,
+        processor: seconds_in(processor)?,
+        clock: seconds_in(clock)?,
     })
 }
 

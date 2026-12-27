@@ -17,6 +17,7 @@ use std::process::{self, Command, ExitCode};
 use std::time::{Duration, SystemTime};
 use std::{env, fs, io};
 
+use llamatron_math::Rational;
 use llamatron_model::file::data::loading::load;
 
 use self::landing::Patience;
@@ -241,7 +242,9 @@ fn ended(has_passed: bool) -> ExitCode {
 fn say_plan_difference(top: &Path) -> Result<(), String> {
     let changed = git(top, &[DIFF, "--numstat", MAIN_BRANCH, "--", PLAN_FILE])?;
     let counts = changed.split_whitespace().take(LINE_COUNTS);
-    let lines: u32 = counts.filter_map(|count| count.parse::<u32>().ok()).sum();
+    let lines: u32 = counts
+        .filter_map(|count| Rational::parse_whole::<u32>(count).ok())
+        .sum();
     if lines > 0 {
         println!("{MSG_PLAN_DIFFERS}{lines} lines changed");
     }
