@@ -160,6 +160,14 @@ with what was taken from it.
 | R. Paiva, J. Pakarinen and V. Välimäki, "Acoustics and modeling of pickups", *Journal of the Audio Engineering Society* 60(10), 2012 | a paper | Guitar: the pickups' circuit and how a pickup hears a string (`src/synthesis/src/synth/oscillators/guitar/electric.rs`) |
 | M. van Walstijn, J. Bridges and S. Mehes, "A real-time synthesis oriented tanpura model", *Proceedings of the International Conference on Digital Audio Effects (DAFx-16)*, 2016 | a paper | Guitar's Bass mode: the fretless's fingertip and fingerboard and the frets under a slapped string, as patches acting on the string's partials (`src/synthesis/src/synth/oscillators/guitar/board.rs`) |
 | C. Issanchou, V. Acary, F. Pérignon, C. Touzé and J.-L. Le Carrou, "Nonsmooth contact dynamics for the numerical simulation of collisions in musical string instruments", *JASA* 143(5), 2018 | a paper | Guitar's Bass mode: a bass string's measured mass, tension and loss (`src/synthesis/src/synth/oscillators/guitar/strings.rs`) |
+| G. Fant, "The LF-model revisited", *STL-QPSR* 36(2-3), 1995 | a paper | Speech: the shape of the glottal pulse, worked out from the one number Rd (`src/synthesis/src/synth/oscillators/speech/glottal.rs`) |
+| A. Jongman, R. Wayland and S. Wong, "Acoustic characteristics of English fricatives", *JASA* 108(3), 2000 | a paper | Speech: where each fricative's hiss peaks, and how loud it is under the vowel after it (`src/synthesis/src/synth/oscillators/speech/constants/sounds.rs`) |
+| V. Välimäki, J. Pekonen and J. Nam, "Perceptually informed synthesis of bandlimited classical waveforms using integrated polynomial interpolation", *JASA*, 2012 | a paper | The B-spline polyBLEP that smooths a wave's jumps (`src/synthesis/src/dsp/blep.rs`) |
+| Esqueda, Välimäki and Bilbao, "Rounding corners with BLAMP", DAFx 2016 | a paper | The polyBLAMP that smooths a wave's corners (`src/synthesis/src/dsp/blep.rs`) |
+| Andrew Simper, "Linear Trap Integrated SVF", Cytomic, 2013 | a technical paper | The state-variable filter (`src/synthesis/src/dsp/svf.rs`) and the shelving equalizer (`src/synthesis/src/effects/shelf_eq/sound.rs`) |
+| Vadim Zavalishin, *The Art of VA Filter Design*, 2018 | a book | The state-variable filter (`src/synthesis/src/dsp/svf.rs`) and the solving of Growl's filter (`src/synthesis/src/synth/filters/growl/sound.rs`) |
+| Parker, Zavalishin and Le Bivic, "Reducing the aliasing of nonlinear waveshaping using continuous-time convolution", DAFx 2016 | a paper | The antiderivative anti-aliasing of the saturation curves (`src/synthesis/src/dsp/saturation.rs`), Drive (`src/synthesis/src/effects/drive/sound.rs`), and Drone's, Growl's and Glitch1's distortion |
+| Bilbao, Esqueda, Parker and Välimäki, "Antiderivative antialiasing for memoryless nonlinearities", *IEEE Signal Processing Letters*, 2017 | a paper | The same anti-aliasing in Drive (`src/synthesis/src/effects/drive/sound.rs`) |
 
 ## Public Domain Music
 
