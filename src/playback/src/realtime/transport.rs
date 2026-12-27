@@ -35,6 +35,7 @@ use llamatron_model::objects::setlist::music::SetMusic;
 use llamatron_model::objects::song::endless_scenes::loop_error_lines;
 use llamatron_model::objects::song::{self, Song};
 use llamatron_model::objects::track::{self, Track};
+use llamatron_strings::utils::pairs::lookup;
 use llamatron_strings::{errors, fill, marks, messages, named};
 #[cfg(feature = "testing")]
 use llamatron_synthesis::dsp::PlaySeed;
@@ -64,7 +65,8 @@ use crate::realtime::sound_output::find_sound_output;
 #[cfg(feature = "testing")]
 use crate::realtime::test_clock::TestClock;
 use crate::realtime::timeline::{
-    tempo_controls, ClipTag, ControlValue, TimelineEvent, TrackOutput, PROGRAM_CHANGE,
+    built_in_places, tempo_controls, ClipTag, ControlValue, TimelineEvent, TrackOutput,
+    PROGRAM_CHANGE,
 };
 
 /// How far ahead of now a launch from silence starts, so that its first window reaches the sender before it is due.
@@ -1090,12 +1092,11 @@ impl Transport {
 
     /// Tell every built-in instrument the engine plays some controllers at once, tagged as the keys' events are.
     fn tell_built_ins_now(&mut self, controls: &[ControlValue]) {
-        let routes = self.following.iter().flat_map(|following| &following.routes);
-        let built_in = routes.filter(|(_, route)| route.sound.is_some());
-        let told: Vec<TimelineEvent> = built_in
-            .flat_map(|(track, route)| {
-                let place = (route.port.clone(), route.channel);
-                TimelineEvent::from_controls(controls, &place, &ClipTag::from_keys(*track), 0.0)
+        let routes = self.following.as_ref().map_or(&[][..], |following| &following.routes);
+        let told: Vec<TimelineEvent> = built_in_places(routes)
+            .into_iter()
+            .flat_map(|(track, place)| {
+                TimelineEvent::from_controls(controls, &place, &ClipTag::from_keys(track), 0.0)
             })
             .collect();
         self.send_now(told);
@@ -1291,81 +1292,117 @@ fn missing_devices(document: &Document) -> Vec<(String, String)> {
     missing
 }
 
-/// Each track's route, for the tracks whose instrument has a device or is built in. A track through FluidSynth takes the channel the General MIDI export gives it and its
-/// instrument's sound as the program; each track on a built-in instrument has a channel of the built-in ports and so a
-/// synth of its own, whose settings another track may share.
+/// Each track's route, for the tracks whose instrument has a device or is built in: the route of the instrument that it
+/// plays, its own or another track's, so that the tracks of one instrument play on it together.
 pub fn routes(document: &Document) -> Vec<(TrackId, TrackOutput)> {
     routes_after(document, &[])
 }
 
-/// Each track's route, as `routes` gives them, a track among those that play staying on the channel it plays through,
-/// one muted since then too, so that none is heard through another's sound until what plays is played anew.
+/// Each track's route, as `routes` gives them, an instrument among those that play staying on the channel it plays
+/// through, one whose tracks were muted since then too, so that none is heard through another's sound until what plays
+/// is played anew.
 fn routes_after(
     document: &Document,
     playing: &[(TrackId, TrackOutput)],
 ) -> Vec<(TrackId, TrackOutput)> {
-    let number_playing = |track: TrackId, number: fn(&TrackOutput) -> Option<usize>| {
-        playing.iter().find(|(each, _)| *each == track).and_then(|(_, route)| number(route))
-    };
     let song = document.song();
-    let mut routes: Vec<(TrackId, TrackOutput)> = Vec::new();
-    let mut sampled: Vec<(TrackId, &Instrument)> = Vec::new();
-    let mut built_in: Vec<(TrackId, String)> = Vec::new();
+    let owners = played_instruments(song);
+    let channels = InstrumentChannels::of(song, &owners, playing);
     let plugins = song_plugins(document);
-    for track in song.track_ids() {
-        let Some(owner) = song.instrument_owner(track) else {
-            continue;
-        };
-        let Some(held) = song.track(owner).map(Track::own_instrument) else {
-            continue;
-        };
-        let place = PluginPlace::Synth { song: song.id(), track: owner };
-        if held.is_built_in() {
-            let key = InstrumentOwner { song: document.current_song_name(), track: owner }.key();
-            built_in.push((track, key));
+    let route_of = |(owner, held): &(TrackId, &Instrument)| {
+        let place = PluginPlace::Synth { song: song.id(), track: *owner };
+        let route = if held.is_built_in() {
+            let key = InstrumentOwner { song: document.current_song_name(), track: *owner }.key();
+            built_in_route(&key, *lookup(&channels.built_in, owner)?)
         } else if let Some(plugin) = plugins.iter().find(|plugin| plugin.place == place) {
-            routes.push((track, plugin_route(held, plugin.slot)));
+            plugin_route(held, plugin.slot)
         } else if held.uses_fluidsynth() {
-            sampled.push((track, held));
-        } else if let Some(route) = device_route(document, held) {
-            routes.push((track, route));
-        }
-    }
-    let is_drum = |track: TrackId| song.track(track).is_some_and(|held| held.is_drum());
-    let is_muted = |track: TrackId| song.track(track).is_some_and(|held| held.get(&track::MUTE));
-    let melodic: Vec<(TrackId, Option<usize>)> = sampled
-        .iter()
-        .filter(|(track, _)| !is_drum(*track))
-        .map(|(track, _)| (*track, number_playing(*track, melodic_number)))
-        .filter(|(track, number)| number.is_some() || !is_muted(*track))
-        .collect();
-    let melodic = numbered(&melodic);
-    for (track, held) in sampled {
-        if is_drum(track) {
-            routes.push((track, fluidsynth_route(held, DRUM_CHANNEL)));
-        } else if let Some((_, number)) = melodic.iter().find(|(each, _)| *each == track) {
-            let channel = MELODIC_CHANNELS[number % MELODIC_CHANNELS.len()];
-            routes.push((track, fluidsynth_route(held, channel)));
-        }
-    }
-    let numbers: Vec<(TrackId, Option<usize>)> = built_in
-        .iter()
-        .map(|(track, _)| (*track, number_playing(*track, built_in_number)))
-        .collect();
-    for ((track, number), (_, name)) in numbered(&numbers).into_iter().zip(built_in) {
-        routes.push((track, built_in_route(&name, number)));
-    }
-    routes
+            fluidsynth_route(held, channels.fluidsynth_channel(song, *owner)?)
+        } else {
+            device_route(document, held)?
+        };
+        Some((*owner, TrackOutput { owner: Some(*owner), ..route }))
+    };
+    let routes: Vec<(TrackId, TrackOutput)> = owners.iter().filter_map(route_of).collect();
+    let of_track = |track: TrackId| {
+        let route = lookup(&routes, &song.instrument_owner(track)?)?;
+        Some((track, route.clone()))
+    };
+    song.track_ids().into_iter().filter_map(of_track).collect()
 }
 
-/// Each track with its number: the one it has, else the first that no track has, in the tracks' order.
-fn numbered(tracks: &[(TrackId, Option<usize>)]) -> Vec<(TrackId, usize)> {
-    let is_taken = |number: &usize| tracks.iter().any(|(_, taken)| *taken == Some(*number));
+/// Each instrument that a song's tracks play, once, with the track it belongs to, in the order of the tracks that play
+/// them.
+fn played_instruments(song: &Song) -> Vec<(TrackId, &Instrument)> {
+    let mut owners: Vec<(TrackId, &Instrument)> = Vec::new();
+    for owner in song.track_ids().into_iter().filter_map(|track| song.instrument_owner(track)) {
+        if lookup(&owners, &owner).is_none() {
+            owners.extend(song.track(owner).map(|held| (owner, held.own_instrument())));
+        }
+    }
+    owners
+}
+
+/// The numbers of a song's instruments, by the track each belongs to: of a built-in one, which of the built-in synths it
+/// is, and of one of FluidSynth's melodic ones with a track that is not muted, which melodic channel it plays on.
+struct InstrumentChannels {
+    built_in: Vec<(TrackId, usize)>,
+    melodic: Vec<(TrackId, usize)>,
+}
+
+impl InstrumentChannels {
+    /// The numbers of some instruments of a song, each one that plays now with the number it has.
+    fn of(
+        song: &Song,
+        owners: &[(TrackId, &Instrument)],
+        playing: &[(TrackId, TrackOutput)],
+    ) -> InstrumentChannels {
+        let number_playing = |owner: TrackId, number: fn(&TrackOutput) -> Option<usize>| {
+            let mut routes = playing.iter().map(|(_, route)| route);
+            routes.find(|route| route.owner == Some(owner)).and_then(number)
+        };
+        let is_heard = |owner: TrackId| {
+            let plays = |track: &Track| song.instrument_owner(track.id()) == Some(owner);
+            song.tracks().iter().any(|track| !track.get(&track::MUTE) && plays(track))
+        };
+        let built_in: Vec<(TrackId, Option<usize>)> = owners
+            .iter()
+            .filter(|(_, held)| held.is_built_in())
+            .map(|(owner, _)| (*owner, number_playing(*owner, built_in_number)))
+            .collect();
+        let melodic: Vec<(TrackId, Option<usize>)> = owners
+            .iter()
+            .filter(|(owner, held)| held.uses_fluidsynth() && !is_drum(song, *owner))
+            .map(|(owner, _)| (*owner, number_playing(*owner, melodic_number)))
+            .filter(|(owner, number)| number.is_some() || is_heard(*owner))
+            .collect();
+        InstrumentChannels { built_in: numbered(&built_in), melodic: numbered(&melodic) }
+    }
+
+    /// FluidSynth's channel of a track's own instrument: the drums' for a drum track, else its melodic one; none where
+    /// every track of it is muted.
+    fn fluidsynth_channel(&self, song: &Song, owner: TrackId) -> Option<u8> {
+        if is_drum(song, owner) {
+            return Some(DRUM_CHANNEL);
+        }
+        let number = lookup(&self.melodic, &owner)?;
+        Some(MELODIC_CHANNELS[number % MELODIC_CHANNELS.len()])
+    }
+}
+
+/// Whether a track of a song is a drum track.
+fn is_drum(song: &Song, track: TrackId) -> bool {
+    song.track(track).is_some_and(Track::is_drum)
+}
+
+/// Each instrument with its number: the one it has, else the first that none has, in the instruments' order.
+fn numbered(owners: &[(TrackId, Option<usize>)]) -> Vec<(TrackId, usize)> {
+    let is_taken = |number: &usize| owners.iter().any(|(_, taken)| *taken == Some(*number));
     let mut free = (0..).filter(|number| !is_taken(number));
-    let number_of = |(track, number): &(TrackId, Option<usize>)| {
-        Some((*track, number.or_else(|| free.next())?))
+    let number_of = |(owner, number): &(TrackId, Option<usize>)| {
+        Some((*owner, number.or_else(|| free.next())?))
     };
-    tracks.iter().filter_map(number_of).collect()
+    owners.iter().filter_map(number_of).collect()
 }
 
 /// Which melodic channel of FluidSynth's, counted from 0, a route plays through; none for another route.
@@ -1492,37 +1529,40 @@ mod tests {
     fn a_fluidsynth_track_muted_while_it_plays_moves_no_track_to_another_channel() {
         let set = read_set("playing/as_many_melodic_tracks_as_fluidsynth_plays.yml");
         let mut document = Document::new(set, None);
-        let first = TrackRef { id: routes(&document)[0].0 };
+        // No other track uses the second track's instrument, as one does the first's.
+        let second = TrackRef { id: routes(&document)[1].0 };
         let turn_mute = |document: &mut Document| {
             let turned = document
-                .change_whole_set(|scope, _| first.edit(scope, track::MUTE.id(), FieldEdit::Flip));
+                .change_whole_set(|scope, _| second.edit(scope, track::MUTE.id(), FieldEdit::Flip));
             turned.expect("the track takes it");
         };
         let playing = routes(&document);
         turn_mute(&mut document);
         assert_ne!(routes(&document), playing, "a play from silence passes over the muted track");
         assert_eq!(routes_after(&document, &playing), playing);
-        let without_first = routes(&document);
+        let without_second = routes(&document);
         turn_mute(&mut document);
-        let after = routes_after(&document, &without_first);
-        assert!(without_first.iter().all(|route| after.contains(route)), "{after:?}");
+        let after = routes_after(&document, &without_second);
+        assert!(without_second.iter().all(|route| after.contains(route)), "{after:?}");
     }
 
-    /// A track that uses another track's settings plays a synth of its own with them, so that neither track's notes cut
-    /// the other's, as in the WAV export.
+    /// A track that uses another track's instrument plays the one synth that the other track plays, as in the WAV export,
+    /// and a third track plays one of its own.
     #[test]
-    fn tracks_that_share_settings_play_synths_of_their_own() {
+    fn a_track_that_uses_another_tracks_instrument_plays_the_same_synth() {
         let set = read_set("playing/a_synth_used_by_two_tracks.yml");
         let document = Document::new(set, None);
         let routes = routes(&document);
+        let [(_, owners), (_, users), (_, others)] = &routes[..] else {
+            panic!("expected three routes: {routes:?}");
+        };
+        assert_eq!(owners, users);
+        assert_ne!((&owners.port, owners.channel), (&others.port, others.channel));
         let played = routed_instruments(&document, &routes);
         let setup = EngineSetup::new(&document, &played, TEST_SEED, &[]);
         let sounds = setup.expect("the set's sounds are valid").sounds;
-        let [(owners_place, owners_sound), (users_place, users_sound), (_, _)] = &sounds[..] else {
-            panic!("expected three synths, got {}", sounds.len());
-        };
-        assert_ne!(owners_place, users_place);
-        assert_eq!(owners_sound, users_sound);
+        let synths = 2;
+        assert_eq!(sounds.len(), synths);
     }
 
     /// A note of Listen's on a plugin track goes into the song's engine early by its route's delays, the plugin's and

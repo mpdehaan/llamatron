@@ -33,7 +33,7 @@ others, so it can be changed back.
 | Sampled (FluidSynth) | General MIDI sounds, through [FluidSynth](FLUIDSYNTH.md) |
 | Synth | One of the [built-in synths](SYNTHS.md), with a tile for each part of its sound |
 | Plugin (VST3) | A VST3 synth installed on the computer, macOS only (see [Plugin Instruments](#plugin-instruments)) |
-| Use from other track | Another track's instrument settings |
+| Use from other track | Another track's instrument |
 
 By default, a new melodic track uses Synth with the Basic oscillators. A new
 drum track uses Synth with MechaDrum, the drum machine, set to a kick drum on a
@@ -41,14 +41,17 @@ drum voice track and to a kit on a drum kit track.
 
 ### Use From Other Track
 
-Several tracks can share one set of instrument settings. Choose the other
-track with the Track field. A change to that track's instrument changes every
-track that uses it.
+Several tracks can play one instrument. Choose the other track with the Track
+field. A change to that track's instrument changes every track that uses it.
 
-Only the settings are shared. On a built-in synth, each track has its own
-voices, filter and effects, so one track's notes do not cut off another's. On
-FluidSynth, each track has its own channel. On MIDI, the tracks play the same
-device.
+The tracks only send their notes to that instrument, and it plays them
+together, whether it is a built-in synth, FluidSynth, a plugin or a MIDI
+device. A plugin is loaded once, however many tracks use it. On a synth that
+plays one note at a time, a new note from either track cuts off the other's.
+Where two tracks play the same note, it ends when the last one lets go.
+
+Mute, Solo, Transpose and Velocity are each track's own. A fade on one track
+fades the whole instrument, the notes of the other tracks included.
 
 ### MIDI
 

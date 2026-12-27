@@ -28,7 +28,7 @@ use crate::offline::TAIL_SECONDS;
 use crate::realtime::clip_notes::{self, NoteId};
 use crate::realtime::score::{PlayableSong, Replay, SceneProgress};
 use crate::realtime::timeline::{
-    gain_controls, ClipTag, ControlValue, TimelineEvent, NOTE_OFF, PLAY_STOPPED,
+    built_in_places, gain_controls, ClipTag, ControlValue, TimelineEvent, NOTE_OFF, PLAY_STOPPED,
 };
 
 /// How far ahead moments are turned into queued events, and how far ahead each play's events are handed to the sender.
@@ -272,11 +272,10 @@ impl Player {
 
     /// Tell every built-in instrument of the score's routes some controllers of the timeline's at a moment.
     fn tell_built_ins(&mut self, sender: &mut dyn Sender, controls: &[ControlValue], at: f64) {
-        let routes = self.score.routes().iter().filter(|(_, route)| route.sound.is_some());
-        let told: Vec<TimelineEvent> = routes
-            .flat_map(|(track, route)| {
-                let place = (route.port.clone(), route.channel);
-                let tag = ClipTag { scene: FIRST_SCENE, track: *track, play: 0 };
+        let told: Vec<TimelineEvent> = built_in_places(self.score.routes())
+            .into_iter()
+            .flat_map(|(track, place)| {
+                let tag = ClipTag { scene: FIRST_SCENE, track, play: 0 };
                 TimelineEvent::from_controls(controls, &place, &tag, at)
             })
             .collect();

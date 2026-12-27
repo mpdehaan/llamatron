@@ -11,7 +11,6 @@ use llamatron_backend::constants::wire::{self, VALUE_PART};
 use llamatron_backend::instant_place::InstantPlace;
 use llamatron_engine::clip::FinishedClip;
 use llamatron_engine::error::Rendered;
-use llamatron_engine::fades::gain_changes;
 use llamatron_engine::realizer::grid::{ExportedSong, ExportedTrack};
 use llamatron_engine::row_clock::RowClock;
 use llamatron_engine::said_lines::line_notes;
@@ -28,6 +27,7 @@ use llamatron_synthesis::synth::note_details::NoteDetails;
 use crate::constants::ports::PLUGIN_PORT_PREFIX;
 use crate::realtime::device_routes::input_port;
 use crate::realtime::transport::fluidsynth_port;
+use crate::shared_instrument::{instrument_gains, GainChange};
 
 /// The kinds of event, as the status byte without its channel, in the numbers the timeline reckons in; a program
 /// change only FluidSynth's routes send, at the start of each clip.
@@ -105,8 +105,9 @@ const NO_VELOCITY: i64 = wire::NO_VELOCITY as i64;
 
 /// Where a track's events go: an output port's name, a MIDI channel from 0, the program to choose first, the pan CC's
 /// value to send first or None, the built-in sound that plays the track or None for MIDI, how many seconds after a note
-/// is sent the MIDI device it goes to is heard, the slot that the device's audio input is heard in or None, and how many
-/// seconds earlier its events are sent, for all that makes them heard later.
+/// is sent the MIDI device it goes to is heard, the slot that the device's audio input is heard in or None, how many
+/// seconds earlier its events are sent, for all that makes them heard later, and the track of the song whose instrument
+/// it plays, itself or another, or None outside a song.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TrackOutput {
     pub port: String,
@@ -117,6 +118,7 @@ pub struct TrackOutput {
     pub latency: f64,
     pub input: Option<usize>,
     pub early: f64,
+    pub owner: Option<TrackId>,
 }
 
 impl TrackOutput {
@@ -131,6 +133,7 @@ impl TrackOutput {
             latency: 0.0,
             input: None,
             early: 0.0,
+            owner: None,
         }
     }
 
@@ -149,6 +152,18 @@ impl TrackOutput {
     pub(crate) fn ports(&self) -> Vec<String> {
         std::iter::once(self.port.clone()).chain(self.input.map(input_port)).collect()
     }
+}
+
+/// The port and channel of each built-in instrument that some routes play, once, with a track that plays it.
+pub(crate) fn built_in_places(routes: &[(TrackId, TrackOutput)]) -> Vec<(TrackId, (String, i64))> {
+    let mut places: Vec<(TrackId, (String, i64))> = Vec::new();
+    for (track, route) in routes.iter().filter(|(_, route)| route.sound.is_some()) {
+        let place = (route.port.clone(), route.channel);
+        if !places.iter().any(|(_, listed)| *listed == place) {
+            places.push((*track, place));
+        }
+    }
+    places
 }
 
 /// Whether a port, by its name, is a plugin's slot.
@@ -277,6 +292,7 @@ pub fn song_timeline(
                 start: starts[place],
                 seconds: scene_seconds,
                 clock: &clock,
+                gains: &instrument_gains(grid, row, routes, column.id)?,
             };
             events.extend(clip_timeline(clip, column, route, &scene)?);
         }
@@ -286,12 +302,14 @@ pub fn song_timeline(
     Ok(events)
 }
 
-/// Where a clip's scene is: its place in the song from 0, its start in whole notes and in seconds, and its row's clock.
+/// Where a clip's scene is: its place in the song from 0, its start in whole notes and in seconds, and its row's clock;
+/// and the gain that the fades of its row set on the clip's instrument.
 pub(crate) struct ScenePlace<'a> {
     pub(crate) index: usize,
     pub(crate) start: Rational,
     pub(crate) seconds: f64,
     pub(crate) clock: &'a RowClock,
+    pub(crate) gains: &'a [GainChange<Rational>],
 }
 
 /// One clip of a track as events, its first play's, placed at its scene's start and timed by its row's clock, after its
@@ -304,7 +322,7 @@ pub(crate) fn clip_timeline(
     route: &TrackOutput,
     scene: &ScenePlace<'_>,
 ) -> Rendered<Vec<TimelineEvent>> {
-    let ScenePlace { index, start: scene_start, seconds: scene_seconds, clock } = *scene;
+    let ScenePlace { index, start: scene_start, seconds: scene_seconds, clock, gains } = *scene;
     let tag = ClipTag { scene: index, track: column.id, play: 0 };
     let sent_from = scene_seconds - route.early;
     let at = |time: Rational, kind: i64, number: i64, value: i64| TimelineEvent {
@@ -367,15 +385,14 @@ pub(crate) fn clip_timeline(
         events.push(at(time, CONTROL_CHANGE, number, value));
     }
     if let Some(place) = route.place_in_mix() {
-        events.extend(fade_events(clip, clip_length, &place, at));
+        events.extend(fade_events(gains, &place, at));
     }
     Ok(events)
 }
 
-/// The gain a clip's fades set as events on a port's channel, each made at its time by the clip's own `at`.
+/// The gain that fades set as events on a port's channel, each made at its time by the clip's own `at`.
 fn fade_events(
-    clip: &FinishedClip,
-    clip_length: Rational,
+    gains: &[GainChange<Rational>],
     place: &(String, i64),
     at: impl Fn(Rational, i64, i64, i64) -> TimelineEvent,
 ) -> Vec<TimelineEvent> {
@@ -384,7 +401,7 @@ fn fade_events(
         channel: place.1,
         ..at(time, CONTROL_CHANGE, number, value)
     };
-    fade_controls(clip, clip_length).into_iter().map(event).collect()
+    fade_controls(gains).into_iter().map(event).collect()
 }
 
 /// The notes a clip's passes say their lines of Words on, which only a speech synth says: heard by a built-in
@@ -400,11 +417,11 @@ fn heard_line_notes(
     line_notes(clip, notes)
 }
 
-/// The gain a clip's fades set, from its start, as the two controllers of each change: time, number and value.
-fn fade_controls(clip: &FinishedClip, clip_length: Rational) -> Vec<(Rational, i64, i64)> {
+/// The gain that fades set, as the two controllers of each change: time, number and value.
+fn fade_controls(gains: &[GainChange<Rational>]) -> Vec<(Rational, i64, i64)> {
     let mut controls = Vec::new();
-    for (time, gain) in gain_changes(&clip.fades, clip_length) {
-        controls.extend(gain_controls(gain).map(|told| (time, told.number, told.value)));
+    for (time, gain) in gains {
+        controls.extend(gain_controls(*gain).map(|told| (*time, told.number, told.value)));
     }
     controls
 }

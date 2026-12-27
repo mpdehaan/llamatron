@@ -137,7 +137,7 @@ fn first_heard(samples: &[f64]) -> usize {
 }
 
 /// Whether two exports are the same within the rounding of a sample.
-fn is_same_sound(one: &[f64], other: &[f64]) -> bool {
+pub(super) fn is_same_sound(one: &[f64], other: &[f64]) -> bool {
     let is_near = |(sample, other): (&f64, &f64)| (sample - other).abs() < SAMPLE_TOLERANCE;
     one.len() == other.len() && one.iter().zip(other).all(is_near)
 }

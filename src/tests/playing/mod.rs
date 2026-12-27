@@ -45,6 +45,8 @@ mod shared_names;
 #[cfg(target_os = "macos")]
 mod song_starts;
 mod step_size;
+#[cfg(target_os = "macos")]
+mod use_from_other_track;
 mod wav_levels;
 mod wav_seeds;
 mod words_lines;

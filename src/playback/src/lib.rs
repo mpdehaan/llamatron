@@ -14,6 +14,7 @@ pub mod launches;
 pub mod offline;
 pub mod plugins;
 pub mod realtime;
+mod shared_instrument;
 pub mod song_recording;
 mod song_start;
 pub mod sound_spec;
