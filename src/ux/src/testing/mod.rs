@@ -27,6 +27,7 @@ use llamatron_drawing::drawn::{DotArea, Drawing, Primitive, Role, DOTS_DOWN};
 use llamatron_drawing::part_drawing::PartDrawing;
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
+use llamatron_model::commands::dialog::Answer;
 use llamatron_model::pages::lists::{ListGroupKind, ListRowId};
 use llamatron_model::pages::page::Caption;
 use llamatron_model::pages::track_half::TrackHalf;
@@ -632,6 +633,17 @@ impl UiDescriptionReader {
             return false;
         };
         self.send(input);
+        true
+    }
+
+    /// A text given as a field's answer under the label shown, as the page sends a text typed for a field; false where
+    /// no field has that label.
+    pub fn answer_field_with_text(&mut self, label: &str, text: &str) -> bool {
+        let Some(id) = self.field(label).and_then(|field| field.id().cloned()) else {
+            return false;
+        };
+        self.window.answer_field(&id, Answer::Text(text.to_string()));
+        self.read();
         true
     }
 

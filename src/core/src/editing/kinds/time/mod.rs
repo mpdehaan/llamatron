@@ -144,12 +144,12 @@ impl AsPlain for Time {
         is_time(time).then_some(time)
     }
 
-    /// A time typed as a number: a whole number is a count of bars, any other a length of whole notes, such as 3/8.
+    /// A time typed as a number, matched against the plain times a page offers by its amount: 2 is the list's 2 bars,
+    /// 1/16 its sixteenth; a number the list does not offer is refused.
     fn typed(text: &str) -> Result<Time, ValueError> {
         let amount = Rational::typed(text)?;
-        let unit = if amount.is_whole() { TimeUnit::Bars } else { TimeUnit::WholeNotes };
-        let time = Time::new(amount, unit);
-        is_time(time).then_some(time).ok_or_else(|| refusal(&Data::text(text)).error)
+        let offered = PLAIN_TIMES.iter().find(|time| time.amount == amount);
+        offered.copied().ok_or_else(|| refusal(&Data::text(text)).error)
     }
 }
 
@@ -265,6 +265,22 @@ mod tests {
         assert_eq!(TimeKind.taken(&WORDING, &unit_left_out), Ok(SIXTEENTH));
         let nothing = Data::List(vec![Data::whole(0), Data::text(constants::BARS)]);
         assert!(TimeKind.taken(&WORDING, &nothing).is_err());
+    }
+
+    /// A typed number is the time the list offers with that amount, each of the list's times read back from its
+    /// number (2 as 2 bars, 1/16 as a sixteenth), and a number the list does not offer, nothing or a word is refused.
+    #[test]
+    fn a_typed_time_is_the_offered_time_of_its_amount_and_any_other_is_refused() {
+        const THREE: Rational = Rational::whole(3);
+        for time in PLAIN_TIMES {
+            assert_eq!(Time::typed(&time.amount().to_string()), Ok(time), "{}", time.shown());
+        }
+        let unoffered = [THREE_EIGHTHS.amount(), THREE, Rational::ZERO, -Rational::whole(1)];
+        let word = "Two";
+        let refused = unoffered.map(|amount| amount.to_string());
+        for text in refused.iter().map(String::as_str).chain([word]) {
+            assert!(Time::typed(text).is_err(), "{text}");
+        }
     }
 
     /// Two bars last two bars of the meter they play in: in 3/4, three halves of a whole note; a sixteenth stays a
