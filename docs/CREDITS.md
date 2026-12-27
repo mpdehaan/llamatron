@@ -4,12 +4,11 @@ llamatron is Copyright (C) 2026 Michael DeHaan, released under the GNU General
 Public License, version 3 or later. It has benefited from the open source
 projects and public domain music below.
 
-## Code llamatron Uses
+## Code we've read
 
-The built-in synths follow these open source projects, whose licenses are
-compatible with llamatron's. The implementations are llamatron's own. In the
-code, a comment above each algorithm names the work it follows and its
-license.
+The built-in synths and effects have learned significantly or in part from many open source projects, whose licenses are
+compatible with llamatron's. The implementations are llamatron's own and are frequently modified. In the
+code, a comment above each algorithm names the work it follows and its license.
 
 | Work | Author | License | What llamatron uses |
 | --- | --- | --- | --- |
@@ -146,16 +145,14 @@ The application's code is compiled with these libraries:
 | [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) | the JetBrains Mono Project Authors | OFL-1.1 | The type of the application's numbers, as Inter, with its license (`src/ux/tauri/web/fonts/numbers/`) |
 | [VT323](https://github.com/phoikoi/VT323) | the VT323 Project Authors (Peter Hull) | OFL-1.1 | The pixel type of the application's display, as Inter, with its license (`src/ux/tauri/web/fonts/glass/`) |
 
-llamatron plays General MIDI sounds through these, which are installed
-separately ([Installing](INSTALLING.md)) and are not part of the program:
+llamatron plays General MIDI sounds through the following, which are sometimes installed separately ([Installing](INSTALLING.md)) and are then not always part of the program depending on build parameters:
 
 | Work | Author | License | What llamatron uses |
 | --- | --- | --- | --- |
 | [FluidSynth](https://github.com/FluidSynth/fluidsynth) | Peter Hanappe and others | LGPL-2.1-or-later | The sampler that plays General MIDI sounds: its library loaded while the program runs (`src/backend/src/fluid/mod.rs`), and its program for the WAV export |
 | [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS) | S. Christian Collins | the GeneralUser GS license, version 2.0 | The SoundFont that FluidSynth plays, downloaded by `make install-fluidsynth` (`user_scripts/install_fluidsynth.sh`) |
 
-The application's page is built, and llamatron is checked and its website
-made, with these tools, none of which is part of the program:
+Other tools used include:
 
 | Work | Author | License | What llamatron uses |
 | --- | --- | --- | --- |
@@ -212,7 +209,7 @@ Those whose algorithms are used are in the table above.
 
 ## Public Domain Music
 
-The song wizard's music theory was measured from these collections of public
+The song wizard's music theory logic was partly measured from these collections of public
 domain scores and traditional tunes. Only the measurements are in llamatron.
 The collections are not included with it. Some demos, such as the mashups, play
 classical and traditional pieces from them.
@@ -229,18 +226,6 @@ classical and traditional pieces from them.
 | [Vivaldi's Opus 6](https://github.com/craigsapp/vivaldi-op6) | Craig Stuart Sapp | public domain music, the encoding its editor's | Concertos | `vivaldi-op6` |
 | [Public Domain Song Anthology](https://doi.org/10.18130/V3/C4RD06) | David Berger and Chuck Israels, University of Virginia | CC0 | Lead sheets of songs out of copyright | `song-anthology` |
 | [The Session's tunes](https://github.com/adactio/TheSession-data) | The Session | published openly for reuse; the tunes are traditional | Traditional dance tunes | `thesession` |
-
-### Downloading the Corpus
-
-Download the collections for study into `output/corpus/`. From the project
-folder:
-
-```
-make fetch-corpus                # asks collection by collection, with each one's size and terms
-make fetch-corpus OPTIONS="joplin thesession"   # only the named collections
-```
-
-Use the folder names in the table above. See [User Scripts](USER_SCRIPTS.md).
 
 ## Trademarks
 
