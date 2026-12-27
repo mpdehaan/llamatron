@@ -11,7 +11,7 @@ use crate::keyswitch_map::MapColumn::{Name, Note};
 use crate::keyswitch_map::MapPlace::{Button, Cell};
 use crate::open_dialog::AnswerButton;
 use crate::open_dialog::DialogSpot::{MapCell, NoteKey, OpenMapCell};
-use crate::testing::constants::{C_SHARP_NOTE, G_NOTE, LEGATO, MUTE};
+use crate::testing::constants::{G_NOTE, LEGATO, MUTE};
 use crate::testing::reads::Read::{DialogOpen, MapCursor, PickedNote, Slot, TypedName, UndoSteps};
 use crate::testing::starts::CaseStart;
 use crate::testing::Act::{self, Answer, Click, Press, Type};
@@ -38,7 +38,7 @@ const CASES: &[Case] = &[
     (&[ENTER], &[PickedNote(Some(0))]),
     (&[ENTER, RIGHT], &[PickedNote(Some(1))]),
     (&[ENTER, RIGHT, Press(Key::Up)], &[PickedNote(Some(13))]),
-    (&[ENTER, RIGHT, ENTER, OK], &[Slot(0, C_SHARP_NOTE), UndoSteps(1)]),
+    (&[ENTER, RIGHT, ENTER, OK], &[Slot(0, "C#-2 (1)"), UndoSteps(1)]),
     (&[ENTER, RIGHT, ESC], &[PickedNote(None), DialogOpen(true)]),
     (&[ENTER, RIGHT, ESC, OK], &[Slot(0, ""), DialogOpen(false)]),
     (&[ENTER, Click(NoteKey(7))], &[PickedNote(None)]),

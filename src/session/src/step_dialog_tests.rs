@@ -10,7 +10,7 @@ use llamatron_model::pages::chord_lists::ChordList;
 
 use crate::input::key::Key;
 use crate::open_dialog::DialogSpot::{ChordRow, FlyoutRow, Slot};
-use crate::testing::constants::{MAJOR_SCALE, MINOR_SCALE, NINTHS, NOTE_HEARD, TUNE};
+use crate::testing::constants::{MAJOR_SCALE, MINOR_SCALE, NOTE_HEARD, TUNE};
 use crate::testing::reads::Read::{DialogOpen, FlyoutOpen, Heard, Keyswitches, Step, UndoSteps};
 use crate::testing::starts::CaseStart;
 use crate::testing::Act::{self, Answer, Click, Listen, Press};
@@ -38,7 +38,7 @@ const CHORD_DIALOG: &[Case] = &[
     (&[DOWN, Press(Key::Enter)], &[Step(CHORD, ChordSymbol::MAJOR), DialogOpen(false)]),
     (&[MAJOR], &[Step(CHORD, ChordSymbol::MAJOR)]),
     (&[MAJOR, FLAT_NINE], &[Step(TENSION, Tension::FLAT_NINTH)]),
-    (&[MAJOR, FLAT_NINE, Click(ChordRow(ChordList::Tension, 1))], &[Step(TENSION, NINTHS)]),
+    (&[MAJOR, FLAT_NINE, Click(ChordRow(ChordList::Tension, 1))], &[Step(TENSION, "b9 9")]),
     (&[MAJOR, FLAT_NINE, FLAT_NINE], &[Step(TENSION, "")]),
     (&[COMMON_SCALES], &[FlyoutOpen(true), Step(SCALE, MINOR_SCALE)]),
     (&[COMMON_SCALES, ESC], &[FlyoutOpen(false), DialogOpen(true), Step(SCALE, "")]),

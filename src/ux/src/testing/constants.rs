@@ -153,13 +153,7 @@ pub const PICTURE_NAMES_ENTRY: &str = "part_picture_names";
 pub const REQUESTS_ENTRY: &str = "asked";
 pub const UNNAMED: &str = "unnamed";
 pub const RECORD_EXTENSION: &str = "jsonl";
-/// What the dialogs of a step and the Keyswitch Map draw where the tests click: the first row of scales to borrow, a
-/// scale of its fly-out and the first G of the note picker's keyboard; the map's title for the instrument of the
-/// tests' set; and a name as long as a slot's can be.
-pub const COMMON_SCALES_ROW: &str = "[ Common";
-pub const DORIAN_ROW: &str = "Dorian";
-pub const G_KEY: &str = " G ";
-pub const KEYSWITCH_MAP_TITLE: &str = "Keyswitch Map: main1";
+/// A name as long as a slot's of the Keyswitch Map can be.
 pub const LONGEST_KEYSWITCH_NAME: &str = "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmm";
 /// A new song's name, which the tests' set has no song of.
 pub const NEW_SONG: &str = "b side";

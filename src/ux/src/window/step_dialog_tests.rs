@@ -20,9 +20,7 @@ use llamatron_session::testing::starts::CaseStart::{
 use llamatron_strings::text::labels::MSG_MAJOR_CHORD_SAID;
 
 use crate::description::subwindow::UiSubwindowDescription;
-use crate::testing::constants::{
-    COMMON_SCALES_ROW, DORIAN_ROW, G_KEY, KEYSWITCH_MAP_TITLE, LONGEST_KEYSWITCH_NAME,
-};
+use crate::testing::constants::LONGEST_KEYSWITCH_NAME;
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount::{Double, Single};
 use crate::window::tests::cases::UiAct::{self, Click, Press, Type};
@@ -40,7 +38,7 @@ const DOWN: UiAct = Press(Key::Down);
 const RIGHT: UiAct = Press(Key::Right);
 const ENTER: UiAct = Press(Key::Enter);
 const LONGEST_NAME: UiAct = Type(LONGEST_KEYSWITCH_NAME);
-const COMMON_SCALES: UiAct = Click(COMMON_SCALES_ROW, 0, Single);
+const COMMON_SCALES: UiAct = Click("[ Common", 0, Single);
 /// What a person does in a dialog that could change its size, the key that opens it first.
 const SIZE_CASES: &[(CaseStart, &[UiAct])] = &[
     (ChordDialog, &[H, DOWN]),
@@ -64,7 +62,7 @@ const CASES: &[UiCase] = &[
     (ChordDialog, &[H, COMMON_SCALES], &[FlyoutOpen(true)]),
     (
         ChordDialog,
-        &[H, COMMON_SCALES, Click(DORIAN_ROW, 0, Single)],
+        &[H, COMMON_SCALES, Click("Dorian", 0, Single)],
         &[FlyoutOpen(false), Step(SCALE, ScaleTypeWords::DORIAN)],
     ),
     (KeyswitchDialog, &[K, Press(Key::Space), ENTER], &[Keyswitches(&[0])]),
@@ -86,7 +84,7 @@ fn a_dialog_drawn_as_text_takes_its_keys_and_the_clicks_on_what_it_draws() {
 
 #[test]
 fn a_click_on_a_key_of_the_note_picker_takes_its_note() {
-    let lines = reader_after(KeyswitchMap, &[K, ENTER, Click(G_KEY, 0, Single)]).dialog_lines();
+    let lines = reader_after(KeyswitchMap, &[K, ENTER, Click(" G ", 0, Single)]).dialog_lines();
     assert!(lines[1].contains(G_NOTE), "{lines:#?}");
 }
 
@@ -94,7 +92,7 @@ fn a_click_on_a_key_of_the_note_picker_takes_its_note() {
 fn the_keyswitch_map_button_opens_the_map_titled_by_its_instrument() {
     let mut reader = reader_after(KeyswitchMap, &[]);
     reader.send(choose(Command::KeyswitchMap));
-    assert_eq!(reader.subwindow_title(), Some(KEYSWITCH_MAP_TITLE));
+    assert_eq!(reader.subwindow_title(), Some("Keyswitch Map: main1"));
 }
 
 /// The lines of the dialog open, and the characters of its widest.

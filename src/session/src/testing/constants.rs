@@ -23,19 +23,15 @@ pub(super) const EFFECTS: &str = "effects";
 pub(super) const EFFECT: &str = "effect";
 pub const CHORUS: &str = "chorus";
 pub const MULTITAP: &str = "multitap";
-/// What the status says where a drag is refused.
+/// What the status says where a pattern dragged is refused.
 pub const KIT_REFUSED: &str = "drum kit patterns cannot be applied to melodic tracks";
 pub const MELODIC_REFUSED: &str = "melodic patterns cannot be applied to drum kit tracks";
-pub const GROOVE_REFUSED: &str = "nothing here takes a groove";
-pub const SCALE_REFUSED: &str = "nothing here takes a scale";
 /// A single note, where what is heard is no pattern.
 pub const NOTE_HEARD: &str = "a note";
-/// The first two scales of the Common row of the scales to borrow, and the first two tensions together.
+/// The first two scales of the Common row of the scales to borrow.
 pub const MINOR_SCALE: &str = "minor";
 pub const MAJOR_SCALE: &str = "major";
-pub const NINTHS: &str = "b9 9";
-/// The names typed for keyswitches, and two of the notes picked, as a slot shows them.
+/// The names typed for keyswitches, and a note picked, as a slot shows it.
 pub const LEGATO: &str = "legato";
 pub const MUTE: &str = "mute";
-pub const C_SHARP_NOTE: &str = "C#-2 (1)";
 pub const G_NOTE: &str = "G-2 (7)";

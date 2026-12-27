@@ -9,8 +9,8 @@ use llamatron_strings::messages::MSG_PASTE_TRACK_AMONG_ITS_KIND;
 
 use crate::input::key::Key;
 use crate::testing::constants::{
-    BASS, BEAT, CHORUS, DRUM_GROUP, GROOVE_REFUSED, KIT_REFUSED, LEAD, MAIN, MELODIC_REFUSED,
-    MULTITAP, NEW_MAIN, SCALE_REFUSED, SECOND_MAIN, SOLO, TUNE,
+    BASS, BEAT, CHORUS, DRUM_GROUP, KIT_REFUSED, LEAD, MAIN, MELODIC_REFUSED, MULTITAP, NEW_MAIN,
+    SECOND_MAIN, SOLO, TUNE,
 };
 use crate::testing::places::Place::{
     AddRow, AddScene, Cell, Effect, Group, Item, NewScene, NewSceneAndTrack, NewTrack, Row, Scene,
@@ -109,7 +109,7 @@ const SIDEBAR_ITEMS: &[Case] = &[
     ),
     (
         &[Drag(Item(Grooves, "groove-1"), Cell(1, 1)), LetGo],
-        &[LandsOn(Cell(1, 1), Refused), Status(GROOVE_REFUSED)],
+        &[LandsOn(Cell(1, 1), Refused), Status("nothing here takes a groove")],
     ),
     (
         &[Drag(Item(Scales, "scale-1"), Cell(1, 1)), LetGo],
@@ -117,7 +117,7 @@ const SIDEBAR_ITEMS: &[Case] = &[
     ),
     (
         &[Drag(Item(Scales, "scale-1"), Track(1)), LetGo],
-        &[LandsOn(Track(1), Refused), Status(SCALE_REFUSED)],
+        &[LandsOn(Track(1), Refused), Status("nothing here takes a scale")],
     ),
 ];
 

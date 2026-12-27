@@ -112,8 +112,8 @@ const TEXT_MACROS: [&str; 7] = [
     rust_names::WRITE,
     rust_names::WRITELN,
 ];
-/// The places whose formats are no text a person sees: the tests, and the helper's printouts of what a step made.
-const UNSEEN_PLACES: [&str; 3] = ["/tests/", "/tests.rs", "development/helper/"];
+/// The helper's folder, whose printouts of what a step made are no text a person sees in the program.
+const HELPER_FOLDER: &str = "development/helper/";
 /// The methods whose text is a bug's report, as a panic's is: what a value always holds, when it does not.
 const BUG_REPORTS: [&str; 2] = [rust_names::EXPECT, rust_names::EXPECT_ERR];
 /// The fewest letters in a row that make a word in a format, past its fields.
@@ -500,11 +500,12 @@ fn is_worded(text: &str) -> bool {
 /// Every literal a file types in place, each with its line and its literals joined, or why the file cannot be read.
 fn typed_in_place(path: &str) -> Result<BTreeMap<usize, Vec<String>>, String> {
     let tree = read_tree(path)?;
+    let in_tests = is_test_file(path);
     let mut finder = LiteralFinder {
         found: Vec::new(),
-        reads_formats: !UNSEEN_PLACES.iter().any(|place| path.contains(place)),
+        reads_formats: !in_tests && !path.contains(HELPER_FOLDER),
         defining: false,
-        in_tests: is_test_file(path),
+        in_tests,
     };
     finder.visit_file(&tree);
     let mut by_line: BTreeMap<usize, Vec<String>> = BTreeMap::new();
