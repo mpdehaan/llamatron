@@ -15,7 +15,7 @@ use llamatron_playback::clock::clock;
 use llamatron_playback::export_progress::ExportProgress;
 use llamatron_strings::errors::ERR_CANT_EXPORT_TITLE;
 use llamatron_strings::messages::{
-    MSG_EXPORTED, MSG_EXPORTING, MSG_EXPORT_CANCELLED, MSG_EXPORT_TITLE,
+    MSG_EXPORTED, MSG_EXPORTING, MSG_EXPORT_CANCELLED, MSG_EXPORT_LINE, MSG_EXPORT_TITLE,
 };
 use llamatron_strings::{fill, named};
 
@@ -77,14 +77,18 @@ impl ProgressDialog {
         named(MSG_EXPORT_TITLE, &[(fill::KIND, self.kind.label().into())])
     }
 
-    /// The line over the bar: how much of the sound is made, and how much there is.
+    /// The line over the bar: what the export does, how much of the sound is made, and how much there is.
     pub fn line(&self) -> String {
         let shown = |seconds: Option<u64>| clock(seconds.map(|seconds| seconds as f64));
         let length = shown(self.length);
         // As wide as the length, so that the line does not move as the time grows a digit.
         let done = format!("{:>width$}", shown(Some(self.done)), width = length.len());
-        let words = [(fill::CLOCK, done.as_str().into()), (fill::LENGTH, length.as_str().into())];
-        named(MSG_EXPORTING, &words)
+        let words = [
+            (fill::ACTION, MSG_EXPORTING.into()),
+            (fill::CLOCK, done.as_str().into()),
+            (fill::LENGTH, length.as_str().into()),
+        ];
+        named(MSG_EXPORT_LINE, &words)
     }
 
     /// The share of the sound that is made, in percent.
