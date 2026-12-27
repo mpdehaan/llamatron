@@ -99,7 +99,6 @@ pub(super) struct UiPageWalk {
     pub(super) inputs: usize,
     pub(super) problems: Vec<String>,
     pub(super) at: String,
-    undone: u64,
 }
 
 impl UiPageWalk {
@@ -107,7 +106,7 @@ impl UiPageWalk {
     fn new(set: usize) -> UiPageWalk {
         let (name, document) = walked_set(set);
         let window = UiWindow::new(SetSession::new(document));
-        UiPageWalk { window, inputs: 0, problems: Vec::new(), at: name.to_string(), undone: 0 }
+        UiPageWalk { window, inputs: 0, problems: Vec::new(), at: name.to_string() }
     }
 
     /// Send an input, the window described after it as the program describes it after each, then check that the page the
@@ -187,8 +186,8 @@ impl UiPageWalk {
         self.window.describe_page().cursor_place()
     }
 
-    /// The steps made so far of what the page shown changes, which undo never lowers: of the object a person fills in
-    /// there, and of the set but on that object's own page.
+    /// The steps there are to undo of what the page shown changes: of the object a person fills in there, and of the set
+    /// but on that object's own page.
     pub(super) fn steps(&self) -> u64 {
         let set = self.window.session.document.undo_step_count();
         match (self.window.page_address(), self.window.session.navigation.trail().top().steps()) {
@@ -208,7 +207,7 @@ impl UiPageWalk {
         let document = &self.window.session.document;
         let (set, global) = (document.setlist().clone(), document.global().clone());
         let filled_in = self.filled_in().cloned();
-        UiChange { what, steps: self.steps(), undone: self.undone, set, global, filled_in }
+        UiChange { what, steps: self.steps(), set, global, filled_in }
     }
 
     /// The steps a change made since it began and left standing, changes begun within it taken back: its undo steps,
@@ -218,17 +217,16 @@ impl UiPageWalk {
         self.undo_steps(change) + u64::from(is_global_changed)
     }
 
-    /// The undo steps a change made since it began and left standing.
+    /// The undo steps a change made since it began, but those taken back.
     fn undo_steps(&self, change: &UiChange) -> u64 {
-        (self.steps() - change.steps) - (self.undone - change.undone)
+        self.steps() - change.steps
     }
 
-    /// Undo every step a change made, each by its key, and set the global settings back as they stood, which no undo
+    /// Undo every step a change made, each by its key, and set the global settings back as they were, which no undo
     /// does; the set, and the object a person fills in on the page, must then be as they were before it.
     pub(super) fn take_back(&mut self, change: UiChange) {
         for _ in 0..self.undo_steps(&change) {
             self.press(UNDO_KEY);
-            self.undone += 1;
         }
         let UiChange { what, set, global, filled_in, .. } = change;
         let restored = self.window.session.edit(|scope, _| {
@@ -303,12 +301,11 @@ impl UiPageWalk {
 /// The most ESC a walk presses to close what is open over the page.
 const MOST_CLOSES: usize = 4;
 
-/// A change the walk makes: what it is, the steps made and taken back before it, and the set, the global settings and
-/// the object a person fills in on the page as they stood.
+/// A change the walk makes: what it is, the steps there were to undo before it, and the set, the global settings and the
+/// object a person fills in on the page as they were.
 pub(super) struct UiChange {
     what: String,
     steps: u64,
-    undone: u64,
     set: Setlist,
     global: GlobalSettings,
     filled_in: Option<SharedPending>,

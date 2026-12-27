@@ -16,6 +16,7 @@ pub mod dragging;
 pub mod engine_request;
 pub mod field_arrows;
 pub mod field_edit;
+mod gestures;
 pub mod glass;
 mod home;
 pub mod input;
@@ -131,6 +132,7 @@ use llamatron_session::commands::dispatcher::KeyScope;
 use llamatron_session::input::key::Key;
 use llamatron_session::launch::LaunchOptions;
 use llamatron_session::navigation::focus::{FieldId, Focus};
+use llamatron_session::navigation::gesture::GestureOwner;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::navigation::sidebar::SidebarShown;
 use llamatron_session::navigation::trail::{VisitId, ARRANGE_PLACE};
@@ -300,6 +302,7 @@ impl UiWindow {
     pub fn perform(&mut self, input: UiUserInput) -> Vec<UiEngineRequest> {
         self.forget_context();
         self.perform_input(input);
+        self.end_gesture_left();
         // A pattern's page closed forgets its scroll, so that it opens again scrolled as a page newly opened.
         let trail = self.session.navigation.trail();
         self.pattern_scrolls.retain(|(visit, _)| trail.pages().any(|open| open.id == *visit));
@@ -1081,6 +1084,8 @@ impl UiWindow {
             }
             return;
         }
+        // What the press changes on the page, dragged or not, is one undo step, made as it is let go.
+        self.session.begin_gesture(GestureOwner::Press);
         if self.click_on_pattern(press) || self.click_on_own_editor(press) {
             self.session.navigation.give_keys(KeyRegion::Page);
             return;

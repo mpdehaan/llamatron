@@ -5,8 +5,8 @@
 //! step a number by its strides or a choice in its picker's order, `Bksp` gives the setting back to what it plays when
 //! left out, digits type a number (all of a number's digits one undo step), a gauge is dragged (one drag one undo step,
 //! Shift moving it a tenth as far), a switch flips, a choice is picked, and a text is typed in a box, the page's name
-//! renaming what the page shows. Each action is one step of the set's history; a refusal is lit in the status and the
-//! value kept.
+//! renaming what the page shows. Each action is one step of the set's history, but `[` and `]` on a gauge, which are
+//! one step until the cursor leaves it; a refusal is lit in the status and the value stays.
 
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::tab_name::TabName;
@@ -20,7 +20,7 @@ use llamatron_model::pages::lists::songs_by_name;
 use llamatron_session::commands::dispatcher::KeyScope;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
-use llamatron_session::navigation::gesture::{DragStart, FieldSteps, TypedDigits};
+use llamatron_session::navigation::gesture::{DragStart, GestureOwner, PlaceOnPage, TypedDigits};
 
 use crate::description::details::{UiFieldControl, UiFieldDescription, UiFieldSubject};
 use crate::description::page::UiPageDescription;
@@ -220,54 +220,51 @@ impl UiWindow {
     }
 
     /// A step through a field's values: a step of its own to undo, or, on a setting whose steps join, part of the one
-    /// step that those pressed one after another make.
+    /// step that those made until the cursor leaves the field make.
     fn step_field(&mut self, edit: &UiFieldSubject, by: i64) {
-        if self.field_row(edit).is_some_and(|row| row.joins_steps) {
-            let gesture = self.session.gesture_start();
-            let visit = self.session.navigation.trail_mut().top_mut();
-            let place = Focus::Field(edit.id.clone());
-            let steps = FieldSteps::with_step(visit.steps.take(), place, gesture);
-            let start = steps.start();
-            visit.steps = Some(steps);
-            self.session.continue_gesture(start);
+        let step = |window: &mut UiWindow| window.change_field(edit, FieldEdit::Step(by));
+        if !self.field_row(edit).is_some_and(|row| row.has_joined_steps()) {
+            return step(self);
         }
-        self.change_field(edit, FieldEdit::Step(by));
+        let visit = self.session.navigation.trail().top().id;
+        let place = PlaceOnPage { visit, focus: Focus::Field(edit.id.clone()) };
+        self.change_in_gesture(GestureOwner::Steps(place), step);
     }
 
     /// A digit typed into a number field: it ends the number typed so far on that field, else starts a new one, and the
     /// number is stored as typed.
     fn type_digit(&mut self, edit: &UiFieldSubject, digit: char) {
-        let gesture = self.session.gesture_start();
-        let visit = self.session.navigation.trail_mut().top_mut();
         let place = Focus::Field(edit.id.clone());
-        let typed = TypedDigits::with_digit(visit.typed.take(), place, digit, gesture);
-        self.session.continue_gesture(typed.start());
-        let text = typed.text().to_string();
-        self.session.navigation.trail_mut().top_mut().typed = Some(typed);
-        self.change_field(edit, FieldEdit::Type(&text));
+        let visit = self.session.navigation.trail().top();
+        let before = visit.typed.as_ref().and_then(|typed| typed.text_on(&place));
+        let text = format!("{}{digit}", before.unwrap_or_default());
+        self.change_by_digits(TypedDigits::on(place, text.clone()), |window| {
+            window.change_field(edit, FieldEdit::Type(&text));
+        });
     }
 
     /// A step of a drag along a gauge: from the value it had where the drag began, the gauge moves the steps `[` and
     /// `]` take, one for each share of its width the pointer has gone (`DRAG_STEPS_ACROSS`), a tenth as many with
-    /// Shift pressed; every step after the first joins the drag's one undo step.
+    /// Shift pressed, all of them part of the press's one undo step.
     fn drag_gauge(&mut self, field: &UiFieldDescription, edit: &UiFieldSubject, step: UiDragStep) {
         if !matches!(field.control, UiFieldControl::Gauge { .. }) {
             return;
         }
-        let gesture = self.session.gesture_start();
         let visit = self.session.navigation.trail_mut().top_mut();
         let start = match visit.drag.filter(|_| step.phase != UiDragPhase::Start) {
             Some(start) => start,
-            None => DragStart::new(step.fraction, gesture),
+            None => DragStart::new(step.fraction),
         };
         let pace =
             if step.modifiers.shift { DRAG_STEPS_ACROSS / FINE_DRAG } else { DRAG_STEPS_ACROSS };
         let moved = ((step.fraction - start.pointer()) * pace).trunc() as i64;
         visit.drag = (step.phase != UiDragPhase::End).then_some(start.with_moved(moved));
-        for _ in 0..(moved - start.moved()).abs() {
-            self.session.continue_gesture(start.start());
-            self.change_field(edit, FieldEdit::Step((moved - start.moved()).signum()));
-        }
+        let by = moved - start.moved();
+        self.change_in_gesture(GestureOwner::Press, |window| {
+            for _ in 0..by.abs() {
+                window.change_field(edit, FieldEdit::Step(by.signum()));
+            }
+        });
     }
 
     /// Open the box a field's value is typed in, titled as its prompt and holding its value: the object's own value

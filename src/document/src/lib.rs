@@ -36,12 +36,14 @@ use llamatron_strings::{errors, messages, named};
 use crate::error::DocumentError;
 use crate::file_replacing::replace_file;
 use crate::global_file::GlobalFile;
-use crate::history::{renamed_items, GestureStart, History, Renames, Snapshot};
+use crate::history::{renamed_items, History, Renames, Snapshot};
 
 pub struct Document {
     setlist: Setlist,
     path: Option<PathBuf>,
     dirty: bool,
+    /// Whether the set had unsaved changes as the last gesture began.
+    was_dirty_before_gesture: bool,
     current: String,
     history: History<Snapshot>,
     /// The set as it was opened or last saved, to tell whether it has unsaved changes.
@@ -94,6 +96,7 @@ impl Document {
             setlist,
             path,
             dirty: false,
+            was_dirty_before_gesture: false,
             current,
             history,
             clean,
@@ -122,8 +125,10 @@ impl Document {
         Ok(())
     }
 
-    /// The set as it stands is what the file at a path holds, and that file is its own from now on.
+    /// The set as it is now is what the file at a path contains, and that file is its own from now on; a gesture going on
+    /// ends.
     fn set_saved_at(&mut self, path: &Path) {
+        self.end_gesture();
         self.path = Some(path.to_path_buf());
         self.dirty = false;
         self.clean = self.setlist.clone();
@@ -214,6 +219,7 @@ impl Document {
     /// Turn to a song of the set, which is no edit: the next undo takes back the edit before it alone.
     pub fn select_song(&mut self, name: &str) {
         if self.setlist.song(name).is_some() {
+            self.end_gesture();
             self.current = name.to_string();
             self.history.current_mut().song = name.to_string();
             self.revision = next_revision();
@@ -263,6 +269,7 @@ impl Document {
             change(&mut step.set);
         }
         self.dirty = true;
+        self.was_dirty_before_gesture = true;
         self.revision = next_revision();
     }
 
@@ -345,28 +352,50 @@ impl Document {
         Snapshot { set: self.setlist.clone(), song: self.current.clone() }
     }
 
+    /// Record an edit made as one undo step; whether it made one. In a gesture, which records its own step as it ends,
+    /// only whether the set has unsaved changes is worked out again.
     pub fn record_edit(&mut self) -> bool {
-        let continues = self.history.is_continuing();
-        let recorded = self.history.record(self.snapshot(), PartialEq::eq);
-        if continues {
-            // The set may be back to what its file holds.
-            self.dirty = self.setlist != self.clean;
+        if self.history.is_in_gesture() {
+            self.dirty = self.is_dirty_in_gesture();
+            return false;
         }
-        recorded
+        self.history.record(self.snapshot(), PartialEq::eq)
     }
 
-    /// The mark of a gesture, such as digits typed or a drag, starting now.
-    pub fn gesture_start(&self) -> GestureStart {
-        self.history.gesture_start()
+    /// Whether the set has unsaved changes in a gesture: where the gesture has it back as it began, those it had then;
+    /// else where it is not as its file has it.
+    fn is_dirty_in_gesture(&self) -> bool {
+        if self.setlist == self.history.current().set {
+            self.was_dirty_before_gesture
+        } else {
+            self.setlist != self.clean
+        }
     }
 
-    /// Join the next edit to the gesture's one undo step, once the gesture has made one.
-    pub fn continue_gesture(&mut self, start: GestureStart) {
-        self.history.continue_gesture(start);
+    /// Begin a gesture, such as digits typed or a drag, whose edits are one undo step, recorded once as it ends.
+    pub fn begin_gesture(&mut self) {
+        self.end_gesture();
+        self.history.begin_gesture();
+        self.was_dirty_before_gesture = self.dirty;
+    }
+
+    /// End the gesture going on, where one is: its edits are one undo step, or none where they leave the set as it was
+    /// before them.
+    pub fn end_gesture(&mut self) {
+        if self.history.is_in_gesture() {
+            self.history.record(self.snapshot(), PartialEq::eq);
+            self.history.end_gesture(PartialEq::eq);
+        }
+    }
+
+    /// Whether a gesture is going on.
+    pub fn is_in_gesture(&self) -> bool {
+        self.history.is_in_gesture()
     }
 
     /// Go back a step; the items it renamed, none where there is no step.
     pub fn undo(&mut self) -> Option<Renames> {
+        self.end_gesture();
         let leaving = self.snapshot();
         let arriving = self.history.undo()?.clone();
         Some(self.restore(&leaving, arriving))
@@ -374,6 +403,7 @@ impl Document {
 
     /// Go forward again a step undone; the items it renamed, none where there is no such step.
     pub fn redo(&mut self) -> Option<Renames> {
+        self.end_gesture();
         let leaving = self.snapshot();
         let arriving = self.history.redo()?.clone();
         Some(self.restore(&leaving, arriving))

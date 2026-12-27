@@ -23,7 +23,6 @@ use llamatron_model::pages::pattern_rows::edits::{RowEdit, RowQuestion};
 use llamatron_session::chord_dialog::home::ChordHome;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
-use llamatron_session::navigation::gesture::TypedDigits;
 use llamatron_session::navigation::grid::GridMove;
 use llamatron_session::navigation::KeyRegion;
 use llamatron_session::pattern_page::grids::CellAct;
@@ -244,23 +243,19 @@ impl UiWindow {
         }
     }
 
-    /// Make a row's edit of a step: the digits typed so far noted, a question asked first, else the change made as one
-    /// undo step (a number's later digits joining its first's), and then a refusal lit in the status.
+    /// Make a row's edit of a step: a question asked first, else the change made as one undo step, a number's digits
+    /// making one, and then a refusal lit in the status.
     pub(crate) fn make_row_edit(&mut self, at: &StepRowPlace, edit: RowEdit) {
-        let now = self.session.document.gesture_start();
-        let visit = self.session.navigation.trail_mut().top_mut();
-        let before = visit.typed.take().filter(|_| edit.continues);
-        let start = before.map_or(now, |before| before.start());
-        visit.typed = edit.typed.clone().map(|text| TypedDigits::on(Focus::GridCell, text, start));
-        if let Some(question) = edit.question {
-            return self.ask_on_row(at, question);
-        }
-        if edit.rows.changes() {
-            self.session.document.continue_gesture(start);
-            let write = StepWrite { name: at.name.clone(), step: at.step, rows: edit.rows };
-            self.run_on_cell(&WRITE_STEP, Target::Step(write));
-        }
-        if let Some(refusal) = edit.refusal {
+        let RowEdit { rows, typed, refusal, question } = edit;
+        self.change_cell(typed, |window| {
+            if let Some(question) = question {
+                window.ask_on_row(at, question);
+            } else if rows.changes() {
+                let write = StepWrite { name: at.name.clone(), step: at.step, rows };
+                window.run_on_cell(&WRITE_STEP, Target::Step(write));
+            }
+        });
+        if let Some(refusal) = refusal {
             self.session.show_refusal(refusal);
         }
     }

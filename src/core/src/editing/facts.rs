@@ -61,8 +61,8 @@ pub struct ResolvedRow {
     pub unavailable: Vec<PlainValue>,
     /// Whether Bksp puts the setting back to what it plays when left out.
     pub can_clear: bool,
-    /// Whether `[` and `]` pressed one after another on the row are one undo step.
-    pub joins_steps: bool,
+    /// Whether the row's setting declares that `[` and `]` pressed one after another are one undo step.
+    joins_steps: bool,
     /// The measure the format's second field shows, where the row has one.
     pub measured: Option<f64>,
     /// The title of the prompt or picker the row opens.
@@ -244,6 +244,12 @@ impl ResolvedRow {
         let key = self.played().choice_key()?;
         let place = keys.iter().position(|each| *each == key)?;
         Some((place as i64, (0, keys.len() as i64 - 1)))
+    }
+
+    /// Whether `[` and `]` pressed one after another on the row are one undo step: on a gauge, and where its setting
+    /// declares it.
+    pub fn has_joined_steps(&self) -> bool {
+        self.joins_steps || self.gauge().is_some()
     }
 
     /// The gauge the row's number is drawn as: the one its setting declares, else, for a percentage over a range,

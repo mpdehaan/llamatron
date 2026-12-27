@@ -2,12 +2,15 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use std::path::Path;
+
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_document::testing::fixtures::{self, FIXTURES};
+use llamatron_document::Document;
 use llamatron_model::addresses::addressed::{AddressedObject as _, SharedRows};
 use llamatron_model::addresses::TrackRef;
 use llamatron_model::commands::command::Command;
@@ -26,19 +29,23 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::text::labels::{
-    MSG_DEFAULT_WORDS, MSG_DESCRIPTION_LABEL, MSG_DETAILS_TAB, MSG_PROTECTED_LABEL,
-    MSG_SPEECH_HEADING, MSG_WORDS_LABEL, MSG_WORDS_REMARK,
+    MSG_ACCENT_LABEL, MSG_DEFAULT_WORDS, MSG_DESCRIPTION_LABEL, MSG_DETAILS_TAB,
+    MSG_LOWEST_OCTAVE_LABEL, MSG_PROTECTED_LABEL, MSG_SPEECH_HEADING, MSG_WORDS_LABEL,
+    MSG_WORDS_REMARK,
 };
 use llamatron_strings::text::marks::MSG_NONE_SHOWN;
+use llamatron_strings::text::synths::{MSG_FILTER_TAB, MSG_OSCILLATORS_TAB};
 
 use super::*;
 use crate::description::subwindow::UiSubwindowDescription;
-use crate::testing::constants::{REDO_KEY, UNDO_KEY};
+use crate::testing::constants::{REDO_KEY, TEST_TRACK, UNDO_KEY, WINDOW_TESTS_FOLDER};
 use crate::testing::live_pages::{
     every_tab, live_addresses, reader_on_progression, with_every_generator,
 };
 use crate::testing::{click_on, gauge_drag_inputs, key_stroke, press_keys, UiDescriptionReader};
-use crate::window::input::{UiChosenAction, UiClickCount, UiModifiers, UiTextEntry, UiUserInput};
+use crate::window::input::{
+    UiChosenAction, UiChosenPath, UiClickCount, UiModifiers, UiTextEntry, UiUserInput,
+};
 use crate::window::targets::{UiTargetId, UiTargetTable};
 
 /// The keys this file presses, each by what it does here.
@@ -848,4 +855,214 @@ fn a_patterns_words_cleared_in_their_box_are_none_until_bksp_gives_the_line_back
     assert_eq!(reader.value(MSG_WORDS_LABEL), Some(MSG_NONE_SHOWN));
     reader.press(Key::Backspace);
     assert_eq!(reader.value(MSG_WORDS_LABEL), Some(MSG_DEFAULT_WORDS));
+}
+
+/// Two gauges of the Filter tab of the tests' track's instrument, one beside the other.
+const CUTOFF: &str = "Cutoff";
+const RESONANCE: &str = "Resonance";
+/// A drag up along a gauge, and one up and back to where it began, as shares of its width.
+const DRAG_UP: [f64; 4] = [0.2, 0.4, 0.6, 0.6];
+const DRAG_AWAY_AND_BACK: [f64; 4] = [0.2, 0.6, 0.2, 0.2];
+/// The presses of `]` that light more of Resonance's bar, and those of a run of them on any other field.
+const LIGHTING_STEPS: usize = 4;
+const PRESSES: usize = 3;
+/// The key that resets the tab the cursor is on.
+const RESET_PART_KEY: Key = Key::Character('r');
+/// The key that saves the set, and the file its test saves to.
+const SAVE_KEY: Key = Key::Control('s');
+const STEPPED_SET: &str = "saved_on_a_gauge.yml";
+
+/// What a person does on the Filter tab.
+#[derive(Clone, Copy)]
+enum UiGaugeAct {
+    /// `]` pressed a number of times, one after another.
+    PressUp(usize),
+    /// The cursor's gauge dragged up and let go.
+    DragUp,
+    /// The cursor moved by the arrows to a field.
+    MoveTo(&'static str),
+    /// Another tab shown by a click on it.
+    ShowTab(&'static str),
+}
+
+/// The Filter tab of the tests' track's Instrument page, the cursor on Cutoff.
+fn on_cutoff() -> UiDescriptionReader {
+    let mut reader = UiDescriptionReader::new();
+    assert!(reader.open_instrument(TEST_TRACK));
+    assert!(reader.click(MSG_FILTER_TAB, UiClickCount::Single));
+    assert!(reader.move_to(CUTOFF));
+    reader
+}
+
+/// A field's value as the page shows it.
+fn shown_value(reader: &UiDescriptionReader, label: &str) -> String {
+    reader.value(label).expect("the page shows the field").to_string()
+}
+
+fn perform_on_filter(reader: &mut UiDescriptionReader, act: UiGaugeAct) {
+    match act {
+        UiGaugeAct::PressUp(count) => (0..count).for_each(|_| {
+            reader.press(STEP_UP);
+        }),
+        UiGaugeAct::DragUp => assert!(reader.drag(CUTOFF, &DRAG_UP)),
+        UiGaugeAct::MoveTo(label) => assert!(reader.move_to(label)),
+        UiGaugeAct::ShowTab(tab) => assert!(reader.click(tab, UiClickCount::Single)),
+    }
+}
+
+/// Each time Cutoff is changed, by presses of `]` one after another or by one drag, is one undo step, whether the cursor
+/// then leaves it or not: one Ctrl+Z gives back the value from before the first press or from before the drag.
+#[test]
+fn ctrl_z_takes_back_each_time_a_gauge_was_changed_as_one_step() {
+    use UiGaugeAct::{DragUp, MoveTo, PressUp, ShowTab};
+    // What a person does, in rows of one undo step each.
+    let cases: &[(&str, &[&[UiGaugeAct]])] = &[
+        ("presses, then the cursor on Resonance", &[&[PressUp(PRESSES), MoveTo(RESONANCE)]]),
+        ("presses, the cursor still on Cutoff", &[&[PressUp(PRESSES)]]),
+        ("a drag", &[&[DragUp]]),
+        (
+            "a press, Resonance and back, and a press",
+            &[&[PressUp(1), MoveTo(RESONANCE), MoveTo(CUTOFF)], &[PressUp(1)]],
+        ),
+        (
+            "presses, another tab and back, and presses",
+            &[
+                &[
+                    PressUp(PRESSES),
+                    ShowTab(MSG_OSCILLATORS_TAB),
+                    ShowTab(MSG_FILTER_TAB),
+                    MoveTo(CUTOFF),
+                ],
+                &[PressUp(PRESSES)],
+            ],
+        ),
+        ("a drag, then presses", &[&[DragUp], &[PressUp(PRESSES)]]),
+    ];
+    for (case, steps) in cases {
+        let mut reader = on_cutoff();
+        let mut values = vec![shown_value(&reader, CUTOFF)];
+        for acts in *steps {
+            acts.iter().for_each(|act| perform_on_filter(&mut reader, *act));
+            values.push(shown_value(&reader, CUTOFF));
+        }
+        let mut undone = values.clone();
+        undone.dedup();
+        assert_eq!(undone.len(), steps.len() + 1, "{case}: each step changes Cutoff");
+        for before in values.iter().rev().skip(1) {
+            reader.press(UNDO_KEY);
+            assert_eq!(&shown_value(&reader, CUTOFF), before, "{case}: one Ctrl+Z a step");
+        }
+        assert_eq!(reader.window().session.document.undo_step_count(), 0, "{case}: no other step");
+    }
+}
+
+/// A gauge dragged away and back to where it was, then let go, leaves no undo step and nothing unsaved.
+#[test]
+fn a_gauge_dragged_back_to_where_it_was_leaves_no_undo_step_and_nothing_unsaved() {
+    let mut reader = UiDescriptionReader::of(on_a_track_page());
+    let before = shown_value(&reader, MSG_ACCENT_LABEL);
+    assert!(reader.drag(MSG_ACCENT_LABEL, &DRAG_AWAY_AND_BACK));
+    assert_eq!(shown_value(&reader, MSG_ACCENT_LABEL), before, "Accent is where it was");
+    let document = &reader.window().session.document;
+    assert_eq!(document.undo_step_count(), 0, "no undo step");
+    assert!(!document.is_dirty(), "nothing is unsaved");
+}
+
+/// While a gauge is stepped or dragged, before it is let go or left, each change is in its value, in its bar and in the
+/// set that plays at once.
+#[test]
+fn a_gauge_shows_and_plays_each_change_while_it_is_stepped_or_dragged() {
+    let on_resonance = || {
+        let mut reader = on_cutoff();
+        assert!(reader.move_to(RESONANCE));
+        reader
+    };
+    let target = on_resonance().field(RESONANCE).expect("the page shows Resonance").target;
+    let drag = gauge_drag_inputs(target, &DRAG_UP, UiModifiers::default());
+    let is_move = |input: &UiUserInput| matches!(input, UiUserInput::Drag(step) if step.phase == UiDragPhase::Move);
+    let first_move = drag.iter().position(is_move).expect("the pointer moves");
+    let moves = drag.iter().filter(|input| is_move(input)).cloned().collect();
+    // What begins each, then the inputs that each change the gauge.
+    let cases = [
+        ("stepped by keys", Vec::new(), vec![key(STEP_UP); LIGHTING_STEPS]),
+        ("dragged by the pointer", drag[..first_move].to_vec(), moves),
+    ];
+    let bar =
+        |reader: &UiDescriptionReader| reader.field(RESONANCE).map(|field| field.control.clone());
+    let set = |reader: &UiDescriptionReader| reader.window().session.document.setlist().clone();
+    for (case, beginning, changes) in cases {
+        let mut reader = on_resonance();
+        for input in beginning {
+            reader.send(input);
+        }
+        let first_bar = bar(&reader);
+        for change in changes {
+            let (value, playing) = (shown_value(&reader, RESONANCE), set(&reader));
+            reader.send(change);
+            assert_ne!(shown_value(&reader, RESONANCE), value, "{case}: the value follows");
+            assert_ne!(set(&reader), playing, "{case}: the set that plays follows");
+        }
+        assert_ne!(bar(&reader), first_bar, "{case}: the bar follows");
+    }
+}
+
+/// Another change made while the cursor stays on the gauge, as the tab reset by R, is an undo step of its own, between
+/// the presses before it and those after it.
+#[test]
+fn a_change_made_with_the_cursor_on_a_gauge_is_an_undo_step_of_its_own() {
+    let mut reader = on_cutoff();
+    let mut values = vec![shown_value(&reader, CUTOFF)];
+    perform_on_filter(&mut reader, UiGaugeAct::PressUp(PRESSES));
+    values.push(shown_value(&reader, CUTOFF));
+    reader.press(RESET_PART_KEY);
+    reader.press(ENTER);
+    assert_eq!(reader.cursor_name().as_deref(), Some(CUTOFF), "the cursor is still on Cutoff");
+    values.push(shown_value(&reader, CUTOFF));
+    perform_on_filter(&mut reader, UiGaugeAct::PressUp(PRESSES));
+    for before in values.iter().rev() {
+        assert_ne!(&shown_value(&reader, CUTOFF), before, "each step changes Cutoff");
+        reader.press(UNDO_KEY);
+        assert_eq!(&shown_value(&reader, CUTOFF), before);
+    }
+}
+
+/// Ctrl+S with the cursor still on the gauge just stepped saves the value shown, and the presses after it are an undo
+/// step of their own.
+#[test]
+fn saving_with_the_cursor_on_a_gauge_saves_the_value_shown() {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join(WINDOW_TESTS_FOLDER);
+    std::fs::create_dir_all(&folder).expect("the tests' folder is made");
+    let file = folder.join(STEPPED_SET);
+    let mut reader = on_cutoff();
+    reader.send(UiUserInput::Action(UiChosenAction { action: Command::SaveAs }));
+    reader.send(UiUserInput::Chosen(UiChosenPath { path: Some(file.display().to_string()) }));
+    perform_on_filter(&mut reader, UiGaugeAct::PressUp(PRESSES));
+    let saved = shown_value(&reader, CUTOFF);
+    reader.press(SAVE_KEY);
+    let document = &reader.window().session.document;
+    assert!(!document.is_dirty(), "the set is saved");
+    let read = Document::open(&file).expect("the saved set opens");
+    assert_eq!(read.file_text(), document.file_text(), "the file has the value shown");
+    perform_on_filter(&mut reader, UiGaugeAct::PressUp(PRESSES));
+    assert_ne!(shown_value(&reader, CUTOFF), saved);
+    reader.press(UNDO_KEY);
+    assert_eq!(shown_value(&reader, CUTOFF), saved, "the presses after the save are one step");
+}
+
+/// On a number that is not a gauge, a track's Lowest octave, each press of `]` is an undo step of its own.
+#[test]
+fn each_press_on_a_number_that_is_no_gauge_is_an_undo_step_of_its_own() {
+    let (window, _) = on_track_page();
+    let mut reader = UiDescriptionReader::of(window);
+    assert!(reader.move_to(MSG_LOWEST_OCTAVE_LABEL));
+    let mut values = Vec::new();
+    for _ in 0..PRESSES {
+        values.push(shown_value(&reader, MSG_LOWEST_OCTAVE_LABEL));
+        reader.press(STEP_UP);
+        assert_ne!(Some(&shown_value(&reader, MSG_LOWEST_OCTAVE_LABEL)), values.last());
+    }
+    for before in values.iter().rev() {
+        reader.press(UNDO_KEY);
+        assert_eq!(&shown_value(&reader, MSG_LOWEST_OCTAVE_LABEL), before);
+    }
 }

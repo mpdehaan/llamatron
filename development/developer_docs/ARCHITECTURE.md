@@ -365,11 +365,12 @@ sends each key and click to the session. The application's program
 
 The document (the `document` crate, `src/document/`) holds the set, the file it
 came from, the current song and whether there are unsaved changes; every
-change to the set passes through it. Undo and redo keep the set as each edit
-left it (`src/document/src/history.rs`). An object filled in before it changes
-the set has a history of the same type, which its page or its dialog holds,
-and the session (`src/session/src/history.rs`) sends an undo to the history of
-what is shown. The document also holds the global settings,
+change to the set passes through it. Undo and redo store the set as each edit
+left it (`src/document/src/history.rs`); the changes of a gesture, such as a
+drag or the steps of a gauge, are recorded once, as it ends. An object filled
+in before it changes the set has a history of the same type, which its page or
+its dialog stores, and the session (`src/session/src/history.rs`) sends an undo
+to the history of what is shown. The document also stores the global settings,
 which every set is edited under, with their file, `~/.llamatron/settings.yml`
 (`src/document/src/global_file.rs`): a change to them is saved at once and is
 no undo step, and the session hands them on to each set it opens.

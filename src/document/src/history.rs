@@ -19,20 +19,21 @@ pub(crate) struct Snapshot {
     pub(crate) song: String,
 }
 
-/// Where a gesture began in a history, so that every change it makes joins one step.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct GestureStart(u64);
+/// A gesture going on, such as a drag, whose changes are one step made as it ends.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Gesture<T> {
+    /// The thing as it was before the gesture's first change; none until it makes one.
+    before: Option<T>,
+}
 
-/// A thing a person changes as it stands, with the steps back to how it stood before and forward again: the open set,
-/// or an object a person fills in before it changes the set.
+/// A thing a person changes, as it is now, with the steps back to how it was before and forward again: the open set, or
+/// an object a person fills in before it changes the set.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct History<T> {
     current: T,
-    undo: VecDeque<T>,
+    pub(crate) undo: VecDeque<T>,
     redo: Vec<T>,
-    /// The steps made so far, which an undo never lowers.
-    pub(crate) steps_made: u64,
-    continues_last_step: bool,
+    gesture: Option<Gesture<T>>,
 }
 
 const SETLIST_SECTIONS: [&str; 12] = [
@@ -51,105 +52,103 @@ const SETLIST_SECTIONS: [&str; 12] = [
 ];
 
 impl<T> History<T> {
-    /// The history of a thing as it now stands, with no step yet.
+    /// The history of a thing as it is now, with no step yet.
     pub fn new(current: T) -> History<T> {
-        History {
-            current,
-            undo: VecDeque::new(),
-            redo: Vec::new(),
-            steps_made: 0,
-            continues_last_step: false,
-        }
+        History { current, undo: VecDeque::new(), redo: Vec::new(), gesture: None }
     }
 
-    /// The thing as it now stands.
+    /// The thing as it is now.
     pub fn current(&self) -> &T {
         &self.current
     }
 
-    /// The thing as it now stands, for what is changed of it with no step, such as the song a person looks at.
+    /// The thing as it is now, for what is changed of it with no step, such as the song a person looks at.
     pub(crate) fn current_mut(&mut self) -> &mut T {
         &mut self.current
     }
 
-    /// Every copy the history holds: the thing as it now stands, and as each step back and forward again makes it.
+    /// Every copy the history contains: the thing as it is now, as it was before the gesture going on, and as each step
+    /// back and forward again makes it.
     pub(crate) fn copies_mut(&mut self) -> impl Iterator<Item = &mut T> {
-        std::iter::once(&mut self.current).chain(&mut self.undo).chain(&mut self.redo)
+        let before = self.gesture.as_mut().and_then(|gesture| gesture.before.as_mut());
+        std::iter::once(&mut self.current).chain(before).chain(&mut self.undo).chain(&mut self.redo)
     }
 
-    /// Record the thing as a change left it: a step, or part of the last step where the change continues that; whether
-    /// it changed anything. A change to the same, as the caller compares, makes no step, and a step continued back to
-    /// where it began is no step any more.
+    /// Record the thing as a change left it: a step, or part of the step the gesture going on makes as it ends; whether
+    /// it changed anything. A change to the same, as the caller compares, makes no step.
     pub fn record(&mut self, changed: T, is_same: impl Fn(&T, &T) -> bool) -> bool {
-        let continues = std::mem::take(&mut self.continues_last_step);
         let before = std::mem::replace(&mut self.current, changed);
         if is_same(&before, &self.current) {
             return false;
         }
-        match self.undo.back().filter(|_| continues) {
-            Some(start) if is_same(start, &self.current) => {
-                self.undo.pop_back();
-                self.steps_made -= 1;
-                return false;
+        match &mut self.gesture {
+            Some(gesture) => {
+                gesture.before.get_or_insert(before);
             }
-            Some(_) => {}
             None => self.add_step(before),
         }
-        self.redo.clear();
         true
     }
 
-    /// Forget every step, the thing left as it stands.
+    /// Forget every step and the gesture going on, the thing left as it is.
     pub fn start_over(&mut self) {
         self.undo.clear();
         self.redo.clear();
-        self.continues_last_step = false;
+        self.gesture = None;
     }
 
-    /// Add a step back to how the thing stood, the oldest step dropped where there are too many.
+    /// Add a step back to how the thing was, after which there is none forward, the oldest step dropped where there are
+    /// too many.
     fn add_step(&mut self, before: T) {
         if self.undo.len() == HISTORY_DEPTH {
             self.undo.pop_front();
         }
         self.undo.push_back(before);
-        self.steps_made += 1;
+        self.redo.clear();
     }
 
-    /// Whether the next change joins the last step.
-    pub(crate) fn is_continuing(&self) -> bool {
-        self.continues_last_step
+    /// Begin a gesture: every change recorded until it ends is part of one step.
+    pub fn begin_gesture(&mut self) {
+        self.gesture = Some(Gesture { before: None });
     }
 
-    /// The mark of a gesture, such as digits typed or a drag, starting now.
-    pub fn gesture_start(&self) -> GestureStart {
-        GestureStart(self.steps_made)
-    }
-
-    /// Join the next change to a gesture's one step, once the gesture has made one.
-    pub fn continue_gesture(&mut self, start: GestureStart) {
-        if self.steps_made > start.0 {
-            self.continues_last_step = true;
+    /// End the gesture going on, where one is: its changes are one step, or none where the thing is, as the caller
+    /// compares, as it was before them.
+    pub fn end_gesture(&mut self, is_same: impl Fn(&T, &T) -> bool) {
+        let before = self.gesture.take().and_then(|gesture| gesture.before);
+        if let Some(before) = before.filter(|before| !is_same(before, &self.current)) {
+            self.add_step(before);
         }
     }
 
-    /// Whether there is a step to go back.
+    /// Whether a gesture is going on.
+    pub fn is_in_gesture(&self) -> bool {
+        self.gesture.is_some()
+    }
+
+    /// Whether the gesture going on has made a change, whose step is made as it ends.
+    pub(crate) fn has_changed_in_gesture(&self) -> bool {
+        self.gesture.as_ref().is_some_and(|gesture| gesture.before.is_some())
+    }
+
+    /// Whether there is a step to go back, the one of the gesture going on included.
     pub fn can_undo(&self) -> bool {
-        !self.undo.is_empty()
+        !self.undo.is_empty() || self.has_changed_in_gesture()
     }
 
     /// Whether there is a step to go forward again.
     pub fn can_redo(&self) -> bool {
-        !self.redo.is_empty()
+        !self.redo.is_empty() && !self.has_changed_in_gesture()
     }
 
-    /// Go back a step; the thing as it then stands, none where there is no step.
+    /// Go back a step; the thing as it then is, none where there is no step.
     pub fn undo(&mut self) -> Option<&T> {
         let before = self.undo.pop_back()?;
         self.redo.push(std::mem::replace(&mut self.current, before));
         Some(&self.current)
     }
 
-    /// Go forward again a step undone; the thing as it then stands, none where there is no such step.
+    /// Go forward again a step undone; the thing as it then is, none where there is no such step.
     pub fn redo(&mut self) -> Option<&T> {
         let after = self.redo.pop()?;
         self.undo.push_back(std::mem::replace(&mut self.current, after));

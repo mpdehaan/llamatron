@@ -62,13 +62,12 @@ impl RowInput<'_> {
     }
 }
 
-/// What an act does to the cursor's step: what is written to its rows, the digits typed so far and whether they
-/// continue the last undo step, a refusal, or a question asked first.
+/// What an act does to the cursor's step: what is written to its rows, the digits typed so far, a refusal, or a question
+/// asked first.
 #[derive(Default)]
 pub struct RowEdit {
     pub rows: StepRows,
     pub typed: Option<String>,
-    pub continues: bool,
     pub refusal: Option<Refused>,
     pub question: Option<RowQuestion>,
 }
@@ -664,24 +663,21 @@ fn write_typed(digits: TypedNumber, write: impl FnOnce(i64) -> RowEdit) -> RowEd
     };
     let mut edit = write(number);
     edit.typed = Some(digits.text);
-    edit.continues = digits.continues;
     edit
 }
 
 struct TypedNumber {
     number: Option<i64>,
     text: String,
-    continues: bool,
 }
 
 fn typed_number(typed: &str, digit: &str, lowest: i64, highest: i64) -> TypedNumber {
     for text in [format!("{typed}{digit}"), digit.to_string()] {
         if let Ok(number) = Rational::parse_whole::<i64>(&text) {
             if (lowest..=highest).contains(&number) {
-                let continues = !typed.is_empty() && text != digit;
-                return TypedNumber { number: Some(number), text, continues };
+                return TypedNumber { number: Some(number), text };
             }
         }
     }
-    TypedNumber { number: None, text: String::new(), continues: false }
+    TypedNumber { number: None, text: String::new() }
 }
