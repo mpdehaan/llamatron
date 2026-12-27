@@ -83,9 +83,10 @@ impl EffectChain {
         self.stereo_from.is_some_and(|from| place >= from) && !self.left[place].is_stereo()
     }
 
-    /// Whether any effect is heard, or fading.
+    /// Whether any effect is heard, fading, or passes the sound by later than it came.
     pub fn has_effects(&self) -> bool {
         !self.fades.iter().all(BypassFade::is_silent)
+            || self.left.iter().any(|effect| effect.delay() > 0)
     }
 
     pub fn is_stereo(&self) -> bool {
@@ -94,10 +95,7 @@ impl EffectChain {
 
     pub fn apply_mono(&mut self, buffer: &mut [f32]) {
         for &place in self.playing.places() {
-            let fade = &mut self.fades[place];
-            if !fade.is_silent() {
-                fade::play_mono(&mut self.left[place], fade, buffer);
-            }
+            fade::play_mono(&mut self.left[place], &mut self.fades[place], buffer);
         }
         self.end_wait();
     }
@@ -110,9 +108,6 @@ impl EffectChain {
                 right.copy_from_slice(left);
             }
             let (effect, fade) = (&mut self.left[place], &mut self.fades[place]);
-            if fade.is_silent() {
-                continue;
-            }
             if position < stereo_from {
                 fade::play_mono(effect, fade, left);
             } else if effect.is_stereo() {

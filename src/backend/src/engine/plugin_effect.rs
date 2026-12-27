@@ -61,6 +61,10 @@ impl OutsideEffect for PluginEffectSlot {
         self.played += frames as i64;
     }
 
+    fn delay(&self) -> usize {
+        self.crossing.delay()
+    }
+
     fn set_tempo(&mut self, tempo: f64) {
         self.tempo = tempo;
     }
@@ -82,7 +86,7 @@ mod tests {
     use llamatron_synthesis::synth::note_details::NoteDetails;
     use llamatron_synthesis::FULL_PERCENT;
     use llamatron_test_plugins::{
-        make_bundle, test_folder, ModuleInfo, TestPluginKind, STARTING_LEVEL,
+        make_bundle, synth_state, test_folder, ModuleInfo, TestPluginKind, STARTING_LEVEL,
     };
 
     use super::*;
@@ -96,6 +100,8 @@ mod tests {
     const RATE: f64 = 48_000.0;
     const SPANS: usize = 8;
     const LEVEL_IN: f32 = 0.5;
+    /// The delay that the test effect reports where it is to be late, in samples.
+    const DELAY: usize = 200;
     const NEAR: f32 = 1e-6;
     /// The most of its level that a sound may fall by from one sample to the next as it fades within one span.
     const MOST_STEP: f32 = 0.03;
@@ -109,9 +115,21 @@ mod tests {
 
     /// The test effect's process, loaded as an effect in a mode from its own folder, by a name.
     fn test_effect_process(mode: ProcessingMode, name: &str) -> PluginProcess {
+        effect_process_from(PluginState::default(), mode, name)
+    }
+
+    /// The test effect's live process, which reports DELAY, by a name.
+    fn late_effect_process(name: &str) -> PluginProcess {
+        let component = synth_state(DELAY as u32, STARTING_LEVEL);
+        let state = PluginState { component, ..PluginState::default() };
+        effect_process_from(state, ProcessingMode::Realtime, name)
+    }
+
+    /// The test effect's process, loaded from a state in a mode from its own folder, by a name.
+    fn effect_process_from(state: PluginState, mode: ProcessingMode, name: &str) -> PluginProcess {
         let folder = test_folder().join(name);
         let bundle = make_bundle(&folder, TestPluginKind::Effect, ModuleInfo::Absent);
-        let (state, role) = (PluginState::default(), PluginRole::Effect);
+        let role = PluginRole::Effect;
         let load = PluginLoad { bundle, class: None, role, rate: RATE, mode, state };
         let process = PluginProcess::start(&load).unwrap();
         let answer = process.wait_for_answer(ANSWER_DEADLINE, &ExportProgress::default());
@@ -121,14 +139,29 @@ mod tests {
 
     /// A chain of one Plugin (VST3) block crossing through a process's block, at a Mix.
     fn chain_through(process: &PluginProcess, mix: i64) -> EffectChain {
+        chain_of(effect_block(process, mix))
+    }
+
+    /// A chain of one effect block.
+    fn chain_of(block: Data) -> EffectChain {
         shape_plugin_effects_with(PluginEffectSlot::opened);
-        let block = Data::text(&process.block().to_string_lossy());
-        let spec = Data::map_of(vec![
+        EffectChain::compiled(&[block], ChainInput::Stereo, RATE)
+    }
+
+    /// A Plugin (VST3) block crossing through a process's block, at a Mix.
+    fn effect_block(process: &PluginProcess, mix: i64) -> Data {
+        Data::map_of(vec![
             (spec::EFFECT, Data::text(spec::PLUGIN_EFFECT)),
             (spec::MIX, Data::whole(mix)),
-            (spec::PLUGIN_BLOCK, block),
-        ]);
-        EffectChain::compiled(&[spec], ChainInput::Stereo, RATE)
+            (spec::PLUGIN_BLOCK, Data::text(&process.block().to_string_lossy())),
+        ])
+    }
+
+    /// The same block, bypassed.
+    fn bypassed_block(process: &PluginProcess) -> Data {
+        let mut block = effect_block(process, FULL_PERCENT);
+        block.set(spec::BYPASS, Data::Bool(true));
+        block
     }
 
     /// The left side of a steady level played through a chain span by span: live, each span given time to be finished
@@ -170,6 +203,45 @@ mod tests {
         assert!(heard[..SPAN].iter().all(|sample| *sample == 0.0), "the first span is silent");
         let expected = LEVEL_IN * STARTING_LEVEL;
         assert!((heard[SPAN] - expected).abs() < NEAR, "{}", heard[SPAN]);
+    }
+
+    /// Live, a plugin effect that reports a delay is as late bypassed, or at a Mix under 100%, as it is heard whole: the
+    /// dry sound comes with the plugin's, whose own delay and one span it waits for.
+    #[test]
+    fn a_plugin_effects_dry_sound_is_as_late_live_as_the_plugins() {
+        let (half, wet) = (FULL_PERCENT / 2, LEVEL_IN * STARTING_LEVEL);
+        for (mix, level) in [(FULL_PERCENT, wet), (half, (LEVEL_IN + wet) / 2.0), (0, LEVEL_IN)] {
+            let what = format!("Mix {mix}");
+            check_late(&what, &mut chain_through(&late_effect_process(&what), mix), level);
+        }
+        let what = "bypassed";
+        check_late(what, &mut chain_of(bypassed_block(&late_effect_process(what))), LEVEL_IN);
+    }
+
+    /// Check that a steady level comes out of a chain with the test effect's delay and one span more, at a level.
+    fn check_late(what: &str, chain: &mut EffectChain, level: f32) {
+        let heard = played(chain, ProcessingMode::Realtime);
+        let first = heard.iter().position(|sample| *sample != 0.0);
+        assert_eq!(first, Some(DELAY + SPAN), "{what}");
+        let near = heard[DELAY + SPAN..].iter().all(|sample| (sample - level).abs() < NEAR);
+        assert!(near, "{what}: not {level} but {:?}", &heard[DELAY + SPAN..][..SHOWN]);
+    }
+
+    /// A plugin effect's Bypass turned off fades from the dry sound to the plugin's once that is heard, with no gap
+    /// between them.
+    #[test]
+    fn a_plugin_effect_no_longer_bypassed_comes_in_with_no_gap() {
+        let live = ProcessingMode::Realtime;
+        let process = late_effect_process("bypass turned off");
+        let mut bypassed = chain_of(bypassed_block(&process));
+        played(&mut bypassed, live);
+        let mut on = chain_through(&process, FULL_PERCENT);
+        on.carry(&mut bypassed);
+        let heard = played(&mut on, live);
+        let wet = LEVEL_IN * STARTING_LEVEL;
+        let quietest = heard.iter().copied().fold(LEVEL_IN, f32::min);
+        assert!(quietest > wet - NEAR, "never quieter than the plugin's: {quietest}");
+        assert!(heard.last().is_some_and(|last| (last - wet).abs() < NEAR), "{:?}", heard.last());
     }
 
     /// An instrument the song no longer plays, a note of it still sounding through a plugin effect, asks the plugin for

@@ -391,6 +391,40 @@ impl Effect {
         matches!(&self.kind, CompiledEffect::Plugin(plugin) if plugin.has_outside_effect())
     }
 
+    /// How many samples later than it is given a sound it is heard, whether it plays or is passed by.
+    pub(crate) fn delay(&self) -> usize {
+        match &self.kind {
+            CompiledEffect::Plugin(plugin) => plugin.delay(),
+            _ => 0,
+        }
+    }
+
+    /// Whether what it was given since it was last passed by is not heard yet.
+    pub(crate) fn is_catching_up(&self) -> bool {
+        matches!(&self.kind, CompiledEffect::Plugin(plugin) if plugin.is_catching_up())
+    }
+
+    /// Pass a chunk of both sides by, as late as it would play it.
+    pub(crate) fn pass_by(&mut self, left: &mut [f32], right: &mut [f32]) {
+        if let CompiledEffect::Plugin(plugin) = &mut self.kind {
+            plugin.pass_by(left, right);
+        }
+    }
+
+    /// Pass a mono chunk by, as late as it would play it.
+    pub(crate) fn pass_mono_by(&mut self, buffer: &mut [f32]) {
+        if let CompiledEffect::Plugin(plugin) = &mut self.kind {
+            plugin.pass_mono_by(buffer);
+        }
+    }
+
+    /// Make both sides of what came in with the last chunk as late as what it made of them.
+    pub(crate) fn delay_dry(&self, left: &mut [f32], right: &mut [f32]) {
+        if let CompiledEffect::Plugin(plugin) = &self.kind {
+            plugin.copy_dry(left, right);
+        }
+    }
+
     /// Go on from the sound of another effect of the same kind, an edit's new settings in place of its own: its Mix,
     /// gliding from where the other's stood to its own, its motion,
     /// its delay lines and tails and its filters' states, so that its echoes and tail ring on through the edit; the other
@@ -418,6 +452,7 @@ impl Effect {
             (CompiledEffect::Tape(tape), CompiledEffect::Tape(old)) => tape.carry(old),
             (CompiledEffect::WowFlutter(tape), CompiledEffect::WowFlutter(old)) => tape.carry(old),
             (CompiledEffect::Drive(drive), CompiledEffect::Drive(old)) => drive.carry(old),
+            (CompiledEffect::Plugin(plugin), CompiledEffect::Plugin(old)) => plugin.carry(old),
             _ => {}
         }
     }
@@ -498,8 +533,7 @@ impl Effect {
             CompiledEffect::Tape(tape) => tape.reset(),
             CompiledEffect::TextureSpace(space) => space.reset(),
             CompiledEffect::WowFlutter(tape) => tape.reset(),
-            // A plugin's state is its own process's.
-            CompiledEffect::Plugin(_) => {}
+            CompiledEffect::Plugin(plugin) => plugin.reset(),
         }
     }
 

@@ -106,6 +106,8 @@ struct BlockLayout {
     ended: AtomicU32,
     /// Whether the process plays for an export: OFFLINE_BLOCK, else REALTIME_BLOCK.
     mode: AtomicU32,
+    /// The plugin's own delay in samples, as it last reported it.
+    plugin_delay: AtomicU32,
     slots: [Slot; SLOTS],
 }
 
@@ -161,6 +163,16 @@ impl SharedBlock {
             OFFLINE_BLOCK => ProcessingMode::Offline,
             _ => ProcessingMode::Realtime,
         }
+    }
+
+    /// The plugin's own delay in samples; none before it has loaded.
+    pub fn plugin_delay(&self) -> usize {
+        self.layout().plugin_delay.load(Ordering::Acquire) as usize
+    }
+
+    /// The process: store the delay its plugin reports, in samples.
+    pub fn set_plugin_delay(&self, delay: u32) {
+        self.layout().plugin_delay.store(delay, Ordering::Release);
     }
 
     /// Open the block a backend made in a folder.

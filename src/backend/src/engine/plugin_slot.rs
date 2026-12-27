@@ -64,6 +64,16 @@ impl SpanCrossing {
         }
     }
 
+    /// How many samples later than the span it is asked for a sound is read back: the plugin's own delay, and live the
+    /// more that reading the span before adds.
+    pub(crate) fn delay(&self) -> usize {
+        let crossed = match self.rendering() {
+            Rendering::Live => LIVE_DELAY_SAMPLES,
+            Rendering::Offline => 0,
+        };
+        self.block.plugin_delay() + crossed
+    }
+
     /// Ask the plugin for a span, and read its sound back: live the span before's, offline the span's own, waited for;
     /// silence where the plugin has not finished it. Whether the plugin took the span: one too far behind takes none.
     pub(crate) fn cross(&mut self, request: SpanRequest, sound: SpanSound<'_>) -> bool {

@@ -34,7 +34,7 @@ use llamatron_model::objects::track_type::TrackType;
 use llamatron_playback::export_progress::ExportProgress;
 use llamatron_playback::offline::{render_song, SongToRender};
 use llamatron_playback::plugins::{find_plugins_in, PluginFollower};
-use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, MIX, PLUGIN_EFFECT};
+use llamatron_synthesis::constants::spec::{BYPASS, EFFECT, EFFECTS, MIX, PLUGIN_EFFECT};
 use llamatron_synthesis::dsp::testing::loudest_of;
 use llamatron_synthesis::effects::multitap;
 use llamatron_synthesis::effects::plugin::PluginEffectSettings;
@@ -54,8 +54,9 @@ const NO_DELAY: u32 = 0;
 /// The test effect's level: what it passes is this share of what reaches it.
 const HALF: f32 = 0.5;
 const WHOLE: f32 = 1.0;
-/// Mix in percent: all wet, and all dry.
+/// Mix in percent: all wet, half of each, and all dry.
 const FULL_MIX: i64 = 100;
+const HALF_MIX: i64 = 50;
 const NO_MIX: i64 = 0;
 /// Louder than this, a sample is heard.
 const HEARD: f64 = 1e-3;
@@ -199,6 +200,22 @@ fn a_plugin_effects_delay_is_made_up_for_in_the_wav_export() {
     assert_eq!(first_heard(&exported(&late_slot)), in_time, "a track's FX slot");
     let late_submixer = song_through_submixer(vec![test_effect(DELAY, WHOLE, None)]);
     assert_eq!(first_heard(&exported(&late_submixer)), in_time, "a submixer's FX slot");
+}
+
+/// A plugin effect that reports a delay, bypassed or at a Mix under 100%, does not move the track in the WAV export: at
+/// the test effect's whole level the track sounds as with no effect, on a track's FX slot and on a submixer's.
+#[test]
+fn a_bypassed_or_mixed_plugin_effect_leaves_the_track_in_time_in_the_wav_export() {
+    let dry = exported(&song_through(Vec::new(), SUBMIXER));
+    let mut bypassed = test_effect(DELAY, WHOLE, None);
+    bypassed.set(BYPASS, Data::Bool(true));
+    let mixed = [NO_MIX, HALF_MIX].map(|mix| test_effect(DELAY, WHOLE, Some(mix)));
+    for effect in mixed.into_iter().chain([bypassed]) {
+        let on_track = exported(&song_through(vec![effect.clone()], SUBMIXER));
+        assert!(is_same_sound(&dry, &on_track), "on a track: {effect:?}");
+        let on_submixer = exported(&song_through_submixer(vec![effect.clone()]));
+        assert!(is_same_sound(&dry, &on_submixer), "on a submixer: {effect:?}");
+    }
 }
 
 /// A set with a plugin effect saved and opened again plays as it did, its plugin's saved state included, read into one

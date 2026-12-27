@@ -5,6 +5,7 @@
 //! which the backend makes from the folder of the block the plugin's spans cross through; its block's Mix starts at
 //! 100%, since most plugins blend their own sound.
 
+mod dry_delay;
 mod settings;
 mod sound;
 
@@ -54,6 +55,9 @@ pub(crate) const ENTRY: EffectEntry = EffectEntry {
 /// What shapes a span of sound outside this crate, in place, both sides at once: a plugin effect's process.
 pub trait OutsideEffect: Send {
     fn shape(&mut self, left: &mut [f32], right: &mut [f32]);
+
+    /// How many samples later than it is given a sound it gives it back shaped, as it is now.
+    fn delay(&self) -> usize;
 
     /// The song's tempo now, in quarter notes a minute, which the plugin is told with each span.
     fn set_tempo(&mut self, tempo: f64);

@@ -94,6 +94,13 @@ impl RunningPlugin {
         let player = thread::spawn(move || play_every_span_asked(&played, &mut player));
         Ok(RunningPlugin { player: Some(player), block, plugin, _module: module })
     }
+
+    /// The plugin's delay in samples as it reports it now, stored in the block too.
+    fn update_delay(&self) -> u32 {
+        let delay = self.plugin.delay();
+        self.block.set_plugin_delay(delay);
+        delay
+    }
 }
 
 impl Drop for RunningPlugin {
@@ -151,7 +158,7 @@ impl Host {
             HostNews::DelayChanged => self
                 .running
                 .as_ref()
-                .map(|running| PluginAnswer::DelayChanged { delay: running.plugin.delay() }),
+                .map(|running| PluginAnswer::DelayChanged { delay: running.update_delay() }),
             HostNews::Edited => Some(PluginAnswer::Edited),
         };
         if let Some(answer) = answer {
@@ -167,10 +174,8 @@ impl Host {
                 if request.state != PluginState::default() {
                     started.plugin.restore(&request.state);
                 }
-                let loaded = PluginAnswer::Loaded {
-                    class: started.plugin.class(),
-                    delay: started.plugin.delay(),
-                };
+                let (class, delay) = (started.plugin.class(), started.update_delay());
+                let loaded = PluginAnswer::Loaded { class, delay };
                 self.running = Some(started);
                 send(&mut self.output, &loaded);
                 Next::Continue
