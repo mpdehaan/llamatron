@@ -6,6 +6,7 @@
 //! has it, and waited for by Play.
 
 use std::path::Path;
+use std::time::{Duration, Instant};
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::Document;
@@ -28,6 +29,8 @@ use super::plugin_tracks::{
     open_button, pick, wait_for_load, wait_for_pitches,
 };
 use super::typed_texts::{answer_box, open_song_tab};
+use crate::description::page::UiPageDescription;
+use crate::lights::UiLightState;
 use crate::testing::constants::{TEST_TRACK, UNDO_KEY};
 use crate::testing::{window_on, UiDescriptionReader};
 use crate::window::input::UiClickCount;
@@ -40,6 +43,9 @@ const FROM_SLOT: usize = 2;
 const ONTO_SLOT: usize = 3;
 /// How many more notes show that a synth plays on.
 const MORE_NOTES: usize = 3;
+/// How long a song may take to start once its plugins load, and how often the window shows a frame meanwhile.
+const START_DEADLINE: Duration = Duration::from_secs(10);
+const TICK: Duration = Duration::from_millis(5);
 /// The name of a second synth installed, its bundle's, and the folder it is in beside the first one's.
 const OTHER_SYNTH: &str = "Other Synth";
 const OTHER_SYNTH_BUNDLE: &str = "Other Synth.vst3";
@@ -98,13 +104,49 @@ fn a_plugin_synth_plays_on_as_its_song_is_renamed() {
     });
 }
 
-/// The set whose tests' track plays through the test synth, among the plugins found already, open as a set that has just
-/// opened, so that the plugin is still to load.
+/// A window's set as a set that has just opened, so that its plugins are still to load.
+fn opened_again(reader: UiDescriptionReader) -> Document {
+    Document::new(reader.into_window().session.document.setlist().clone(), None)
+}
+
+/// The set whose tests' track plays through the test synth, among the plugins found already, as it has just opened.
 fn set_with_synth() -> Document {
     let mut picked = on_plugin_engine_of_plugins_found();
     pick(&mut picked, TestPluginKind::Synth.name());
     wait_for_load(&mut picked);
-    Document::new(picked.into_window().session.document.setlist().clone(), None)
+    opened_again(picked)
+}
+
+/// What the light of Arrange's first scene shows in the next frame.
+fn first_scene_light(reader: &mut UiDescriptionReader) -> Option<UiLightState> {
+    let Some(UiPageDescription::Arrange(arrange)) = reader.page() else { return None };
+    let light = arrange.scenes.first()?.header.light;
+    let report = reader.frame();
+    report.lights.iter().find(|reading| reading.light == light).map(|reading| reading.state)
+}
+
+/// Play pressed while a plugin loads, a synth or an effect alone: the scene that will start shows that it waits to
+/// start, from the press until it plays or until Stop ends the wait (4810 A).
+#[test]
+fn the_scene_that_will_start_shows_that_it_waits_while_a_plugin_loads() {
+    find_test_plugins_in(test_folder());
+    let sets = [("a synth", set_with_synth()), ("an effect", opened_again(on_loaded_effect()))];
+    for (loading, document) in sets {
+        let mut reader = UiDescriptionReader::of(window_on(document));
+        assert_eq!(first_scene_light(&mut reader), Some(UiLightState::Stopped), "{loading}");
+        reader.send(choose(Command::Play));
+        let waiting = Some(UiLightState::QueuedToStart);
+        assert_eq!(first_scene_light(&mut reader), waiting, "{loading}: Play is pressed");
+        reader.send(choose(Command::Stop));
+        assert_eq!(first_scene_light(&mut reader), Some(UiLightState::Stopped), "{loading}: Stop");
+        reader.send(choose(Command::Play));
+        let began = Instant::now();
+        while first_scene_light(&mut reader) == waiting && began.elapsed() < START_DEADLINE {
+            std::thread::sleep(TICK);
+        }
+        let playing = Some(UiLightState::Playing);
+        assert_eq!(first_scene_light(&mut reader), playing, "{loading}: the scene has started");
+    }
 }
 
 /// Play pressed on a song whose one instrument is a plugin synth, the Engine of every other track Off: the plugin plays

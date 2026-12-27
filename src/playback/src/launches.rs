@@ -320,6 +320,15 @@ impl Playback {
         self.transport.is_playing() || self.waiting.is_some()
     }
 
+    /// The scenes and clips of a document's current song queued to start, for their lights: those whose start waits for
+    /// the song's plugins to load, else those that the song's transport is to start.
+    pub fn queued_to_start(&self, document: &Document) -> Vec<PlayPlace> {
+        match &self.waiting {
+            Some(waiting) => waiting.places(document),
+            None => self.transport.queued_to_start(),
+        }
+    }
+
     /// Whether a key of a MIDI keyboard is down, or was so lately that its sound may still be on its way.
     pub fn is_key_playing(&self) -> bool {
         self.keys.is_playing()
