@@ -54,6 +54,13 @@ pub(super) fn plugin_song(delay: u32) -> Setlist {
 /// A song whose one track plays the tune through the test synth from a state with a delay, its instrument's sound
 /// with these effects where it is given some.
 fn song_through_plugin(delay: u32, effects: Option<Vec<Data>>) -> Setlist {
+    let instrument = test_synth(delay, effects);
+    song_of_pattern(pattern_of(&TUNE.map(Some), &[]), TrackType::Normal, instrument)
+}
+
+/// An instrument that plays the test synth, found as an installed plugin, from a state with a delay, its sound with
+/// these effects where it is given some.
+pub(super) fn test_synth(delay: u32, effects: Option<Vec<Data>>) -> Instrument {
     let folder = test_folder();
     make_bundle(&folder, TestPluginKind::Synth, ModuleInfo::Written);
     find_plugins_in(vec![folder]);
@@ -70,7 +77,7 @@ fn song_through_plugin(delay: u32, effects: Option<Vec<Data>>) -> Setlist {
     instrument
         .set(&COMPONENT_STATE, Some(synth_state(delay, STARTING_LEVEL).into()))
         .expect("a state is bytes");
-    song_of_pattern(pattern_of(&TUNE.map(Some), &[]), TrackType::Normal, instrument)
+    instrument
 }
 
 /// A song's WAV export's samples.

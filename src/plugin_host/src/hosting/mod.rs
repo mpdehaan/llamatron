@@ -18,6 +18,7 @@ use std::sync::mpsc::{self, Sender, TryRecvError};
 use std::sync::Arc;
 use std::thread::{self, JoinHandle};
 
+use llamatron_audio_thread::run_as_audio;
 use llamatron_plugin_host::commands::{LoadRequest, PluginAnswer, PluginCommand, PluginState};
 use llamatron_plugin_host::constants::ENDING_DEADLINE;
 use llamatron_plugin_host::error::PluginHostError;
@@ -112,8 +113,9 @@ impl Drop for RunningPlugin {
     }
 }
 
-/// Play each span the block asks for, in turn, until it is ended.
+/// Play each span the block asks for, in turn, until it is ended, on a thread the system runs as audio.
 fn play_every_span_asked(block: &SharedBlock, player: &mut SpanPlayer) {
+    run_as_audio();
     while !block.is_ended() {
         if let Some(span) = block.next_asked() {
             let (input, left, right) = block.play(span);

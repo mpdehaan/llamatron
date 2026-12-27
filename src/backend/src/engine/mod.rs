@@ -41,7 +41,7 @@ use span::{WorkedSpan, SPAN};
 
 pub use self::events::{Bin, EngineEvent, InstrumentChange, MidiEvent, MidiTarget, Trash};
 use self::plugin_effect::PluginEffectSlot;
-use self::plugin_slot::{PluginSlot, MOST_PLUGINS};
+use self::plugin_slot::{PluginSlot, MOST_PLUGINS, SHORTEST_RESERVE};
 use self::recording::RecordingTap;
 use crate::constants::wire;
 use crate::fluid::{Fluid, FluidBlock, FLUID_CHANNELS};
@@ -92,6 +92,8 @@ pub struct AudioEngine {
     fluid_gains: Vec<FadeGain>,
     plugin_gains: Vec<FadeGain>,
     input_gains: Vec<FadeGain>,
+    /// How many spans later than it is asked for a plugin's sound is heard live.
+    plugin_reserve: usize,
     /// The song's tempo as the built-in instruments were last told it, which the plugins are told too.
     tempo: f64,
     order: u64,
@@ -167,6 +169,7 @@ impl AudioEngine {
             fluid_gains: (0..FLUID_CHANNELS).map(|_| FadeGain::new(rate)).collect(),
             plugin_gains: (0..MOST_PLUGINS).map(|_| FadeGain::new(rate)).collect(),
             input_gains: (0..MOST_INPUTS).map(|_| FadeGain::new(rate)).collect(),
+            plugin_reserve: SHORTEST_RESERVE,
             tempo: llamatron_synthesis::dsp::FIRST_TEMPO,
             order: 0,
             next_voice: 0,

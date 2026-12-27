@@ -26,7 +26,8 @@ use llamatron_synthesis::dsp::{whole_sample, PlaySeed, MOST_FRAMES};
 use llamatron_synthesis::synth::note_details::NoteDetails;
 
 use crate::audio::clock;
-use crate::audio::devices::{device_id, device_name, SoundDirection};
+use crate::audio::devices::{device_id, device_name, with_buffer, SoundDirection};
+use crate::audio::output_buffer::OutputBuffer;
 use crate::constants::audio::STEREO;
 use crate::engine::metering::OutputTap;
 use crate::engine::plugin_slot::PluginSlot;
@@ -273,20 +274,21 @@ pub(crate) struct AudioStream {
     /// The output the stream was opened on, its device by its id; none for a silent one.
     pub(crate) output: Option<PlayedOutput>,
     pub(crate) rate: f64,
-    pub(crate) block: usize,
+    pub(crate) buffer: Arc<OutputBuffer>,
     pub(crate) delay: f64,
     running: Arc<AtomicBool>,
     threads: Vec<std::thread::JoinHandle<()>>,
 }
 
 impl AudioStream {
-    /// Open the stream on a sound output and wait for its first chunk, which tells the delay.
+    /// Open the stream on a sound output, in chunks of a buffer's size or the nearest its device can do, and wait for its
+    /// first chunk, which tells the delay.
     pub(crate) fn start(
-        block: usize,
         output: &SoundOutput,
+        buffer: &Arc<OutputBuffer>,
     ) -> Result<AudioStream, StreamStartError> {
         let device = match output {
-            SoundOutput::Device(output) => Some(AudioDevice::find(output, block)?),
+            SoundOutput::Device(output) => Some(AudioDevice::find(output)?),
             SoundOutput::Silent => None,
         };
         let (rate, channels) = device
@@ -302,8 +304,9 @@ impl AudioStream {
             inbox,
             order_inbox,
             statistics: statistics.clone(),
+            buffer: buffer.clone(),
             played: 0,
-            delay: block as f64 / rate,
+            delay: 0.0,
             left: vec![0.0; MOST_FRAMES],
             right: vec![0.0; MOST_FRAMES],
             channels,
@@ -314,7 +317,7 @@ impl AudioStream {
         let stream = match device {
             Some(device) => Some(open_stream(&device, callback, statistics.clone())?),
             None => {
-                threads.push(start_silent_clock(callback, block, rate, running.clone()));
+                threads.push(start_silent_clock(callback, buffer.size(), rate, running.clone()));
                 None
             }
         };
@@ -328,7 +331,7 @@ impl AudioStream {
             statistics,
             output,
             rate,
-            block,
+            buffer: buffer.clone(),
             delay,
             running,
             threads,
@@ -423,25 +426,21 @@ fn is_listed(output: &PlayedOutput) -> bool {
 /// none where the device cannot be found.
 pub fn output_rate(output: &SoundOutput) -> Option<f64> {
     match output {
-        SoundOutput::Device(output) => {
-            AudioDevice::find(output, SPAN).ok().map(|device| device.rate())
-        }
+        SoundOutput::Device(output) => AudioDevice::find(output).ok().map(|device| device.rate()),
         SoundOutput::Silent => Some(SILENT_RATE),
     }
 }
 
-/// The sound output a stream is opened on: the device, the pair of its outputs that plays, its stream's settings, and its
-/// sample format.
+/// The sound output a stream is opened on: the device, the pair of its outputs that plays, and what the device can do.
 struct AudioDevice {
     device: cpal::Device,
     pair: usize,
-    config: cpal::StreamConfig,
-    format: cpal::SampleFormat,
+    supported: cpal::SupportedStreamConfig,
 }
 
 impl AudioDevice {
-    /// The output's device, by its id or the computer's default where none is given, set to play chunks of a block.
-    fn find(output: &PlayedOutput, block: usize) -> Result<AudioDevice, StreamStartError> {
+    /// The output's device, by its id or the computer's default where none is given.
+    fn find(output: &PlayedOutput) -> Result<AudioDevice, StreamStartError> {
         let device = match &output.device {
             Some(played) => SoundDirection::Output
                 .device_of_id(&played.id)
@@ -455,10 +454,7 @@ impl AudioDevice {
         let supported = SoundDirection::Output
             .config(&device)
             .map_err(|problem| StreamStartError::Settings(problem.to_string()))?;
-        let format = supported.sample_format();
-        let mut config: cpal::StreamConfig = supported.into();
-        config.buffer_size = cpal::BufferSize::Fixed(block as u32);
-        Ok(AudioDevice { device, pair: output.pair, config, format })
+        Ok(AudioDevice { device, pair: output.pair, supported })
     }
 
     /// The output as a stream is opened on it, its device by the id and the name that the system gives it now.
@@ -469,11 +465,11 @@ impl AudioDevice {
     }
 
     fn rate(&self) -> f64 {
-        f64::from(self.config.sample_rate)
+        f64::from(self.supported.sample_rate())
     }
 
     fn channels(&self) -> usize {
-        usize::from(self.config.channels)
+        usize::from(self.supported.channels())
     }
 }
 
@@ -493,13 +489,13 @@ fn open_stream(
     mut callback: Callback,
     statistics: Arc<Statistics>,
 ) -> Result<cpal::Stream, StreamStartError> {
-    let AudioDevice { device, config, format, .. } = output;
-    let config = *config;
+    let AudioDevice { device, supported, .. } = output;
+    let config = with_buffer(supported, callback.buffer.size());
     let on_error = move |problem: cpal::Error| {
         statistics.take_error(problem.kind());
         log::warn!("sound output stream: {problem}");
     };
-    let stream = match format {
+    let stream = match supported.sample_format() {
         cpal::SampleFormat::F32 => device.build_output_stream(
             config,
             move |out: &mut [f32], info: &cpal::OutputCallbackInfo| {
@@ -552,6 +548,7 @@ struct Callback {
     inbox: rtrb::Consumer<AudioCommand>,
     order_inbox: rtrb::Consumer<AudioCommand>,
     statistics: Arc<Statistics>,
+    buffer: Arc<OutputBuffer>,
     played: i64,
     delay: f64,
     left: Vec<f32>,
@@ -596,10 +593,13 @@ impl Callback {
     fn fill<T: Copy>(&mut self, out: &mut [T], latency: f64, convert: impl Fn(f32) -> T) {
         let began = clock::now();
         let frames = out.len() / self.channels.max(1);
+        self.buffer.take_chunk(frames);
+        self.engine.set_plugin_reserve(self.buffer.reserve());
         if !self.statistics.started.load(Ordering::Relaxed) {
-            // The delay every note is held back by is fixed now: the stream's latency, one chunk, and what is worked out
-            // ahead of a chunk.
-            self.delay += latency + most_ahead(frames) as f64 / self.engine.rate;
+            // Every note is delayed alike, from now to the stream's end: by the stream's latency, one chunk, and what is
+            // worked out ahead of a chunk.
+            let samples = frames.max(self.buffer.size()) + most_ahead(frames);
+            self.delay = latency + samples as f64 / self.engine.rate;
             self.statistics.delay_bits.store(self.delay.to_bits(), Ordering::Release);
             self.statistics.started.store(true, Ordering::Release);
         }
@@ -722,11 +722,27 @@ impl Callback {
 
 #[cfg(test)]
 mod tests {
-    use llamatron_math::constants::units::PAIR;
+    #[cfg(target_os = "macos")]
+    use llamatron_plugin_host::commands::{PluginState, ProcessingMode};
+    #[cfg(target_os = "macos")]
+    use llamatron_plugin_host::shared_block::SharedBlock;
+    #[cfg(target_os = "macos")]
+    use llamatron_test_plugins::TestPluginKind;
 
     use super::*;
     use crate::instrument::patch::Patch;
+    #[cfg(target_os = "macos")]
+    use crate::loaded_test_plugin::loaded_test_plugin;
     use crate::waiting::wait_for;
+
+    /// The note a test plugin plays, as MIDI, and how long it may take to finish what it was asked for.
+    #[cfg(target_os = "macos")]
+    const NOTE: [u8; 3] = [llamatron_midi::NOTE_ON, 69, 100];
+    #[cfg(target_os = "macos")]
+    const FINISHED_WITHIN: Duration = Duration::from_secs(10);
+    /// Quieter than this share of the note's loudest sample, a span is silent.
+    #[cfg(target_os = "macos")]
+    const SILENT_SHARE: f32 = 0.1;
 
     /// An output asked for by a name no device has is named in the reason; with no name asked for, the reason says
     /// there is no output at all. Nothing is opened.
@@ -799,7 +815,7 @@ mod tests {
     /// How long after its callback a chunk of these tests is heard, in seconds: at once.
     const LATENCY: f64 = 0.0;
 
-    /// A callback taking its commands from a queue, its notes held back by nothing before its first chunk.
+    /// A callback taking its commands from a queue, on a sound card asked for one span at once.
     fn callback_taking(inbox: rtrb::Consumer<AudioCommand>) -> Callback {
         let (_orders, order_inbox) = rtrb::RingBuffer::new(1);
         Callback {
@@ -807,6 +823,7 @@ mod tests {
             inbox,
             order_inbox,
             statistics: Arc::new(Statistics::new()),
+            buffer: Arc::new(OutputBuffer::new(SPAN)),
             played: 0,
             delay: 0.0,
             left: vec![0.0; MOST_FRAMES],
@@ -816,19 +833,23 @@ mod tests {
         }
     }
 
-    /// A note is held back by a span more on a sound card whose chunks are not whole spans, where a span is worked out
-    /// past the chunk's end before a note on time for it has come, and by nothing more where they are.
+    /// A note waits for the longer of the size chosen and the chunk the sound card asks for, and for a span more on a
+    /// sound card whose chunks are not whole spans, where a span is worked out past the chunk's end before a note on time
+    /// for it has come.
     #[test]
-    fn a_note_waits_a_span_more_where_a_chunk_is_not_whole_spans() {
-        let more_for = |frames: usize| {
+    fn a_note_waits_a_chunk_and_a_span_more_where_a_chunk_is_not_whole_spans() {
+        let samples_waited = |frames: usize| {
             let (_commands, inbox) = rtrb::RingBuffer::new(1);
             let mut callback = callback_taking(inbox);
             callback.fill(&mut vec![0.0; frames * STEREO], LATENCY, |sample| sample);
-            wait_for_first_chunk(&callback.statistics).expect("the first chunk has come")
+            let delay =
+                wait_for_first_chunk(&callback.statistics).expect("the first chunk has come");
+            (delay * SILENT_RATE).round() as usize
         };
-        let (part, one_span_more) = (SPAN - 1, SPAN as f64 / SILENT_RATE);
-        assert_eq!([more_for(part), more_for(SPAN + part)], [one_span_more; PAIR]);
-        assert_eq!([more_for(SPAN), more_for(SPAN * PAIR)], [0.0; PAIR]);
+        let cases = [(127, 256), (128, 128), (255, 383), (256, 256), (512, 512)];
+        for (chunk, waited) in cases {
+            assert_eq!(samples_waited(chunk), waited, "a chunk of {chunk}");
+        }
     }
 
     /// An output that the safety guard mutes, that is silenced and so sounds again, and that is muted again is counted as
@@ -853,14 +874,85 @@ mod tests {
         }
     }
 
+    /// How many chunks of each length the test of a plugin's gaps plays.
+    #[cfg(target_os = "macos")]
+    const CHUNKS: usize = 12;
+
+    /// A Buffer chosen, the lengths of the chunks asked for one after another, and the spans that are silent before the
+    /// note and after it began.
+    #[cfg(target_os = "macos")]
+    const SILENT_SPANS: [(usize, &[usize], (usize, usize)); 9] = [
+        (128, &[128], (1, 0)),
+        (256, &[256], (2, 0)),
+        (512, &[512], (4, 0)),
+        (1024, &[1024], (8, 0)),
+        (256, &[128], (2, 0)),
+        (256, &[441], (4, 0)),
+        (256, &[512], (4, 0)),
+        (128, &[128, 512, 128], (1, 2)),
+        (256, &[256, 512], (2, 1)),
+    ];
+
+    /// The spans of a plugin synth's note heard in chunks of some lengths, by the Buffer chosen: how many are silent
+    /// before the note, and how many after it began, but for the first span of a gap, where the mix's own filters still
+    /// ring. The plugin has finished every span asked for in a chunk by the next.
+    #[cfg(target_os = "macos")]
+    fn silent_spans(size: usize, lengths: &[usize]) -> (usize, usize) {
+        let live = ProcessingMode::Realtime;
+        let name = format!("{size} {lengths:?}");
+        let state = PluginState::default();
+        let process = loaded_test_plugin(TestPluginKind::Synth, state, live, &name);
+        let open = || SharedBlock::open(process.block()).expect("the block opens");
+        let block = open();
+        let (_commands, inbox) = rtrb::RingBuffer::new(1);
+        let mut callback = callback_taking(inbox);
+        callback.buffer = Arc::new(OutputBuffer::new(size));
+        let slot = 0;
+        callback.engine.set_plugin(slot, Some(Box::new(PluginSlot::new(open()))));
+        let (target, [status, first, second]) = (MidiTarget::Plugin(slot), NOTE);
+        let note = MidiEvent { sample: 0, order: 0, target, status, first, second };
+        callback.engine.schedule_midi(note);
+        let mut heard = Vec::new();
+        for length in lengths.iter().flat_map(|length| [*length; CHUNKS]) {
+            let mut chunk = vec![0.0_f32; length * STEREO];
+            callback.fill(&mut chunk, LATENCY, |sample| sample);
+            heard.extend(chunk);
+            let asked = (heard.len() / STEREO).div_ceil(SPAN) as u64;
+            block.wait_for(asked, FINISHED_WITHIN).expect("the plugin finishes the spans");
+        }
+        let loudest =
+            |samples: &[f32]| samples.iter().fold(0.0_f32, |most, one| most.max(one.abs()));
+        let silence = loudest(&heard) * SILENT_SHARE;
+        let (whole_spans, _) = heard.as_chunks::<{ SPAN * STEREO }>();
+        let mut spans = whole_spans.iter().map(|span| loudest(span) < silence);
+        let before = spans.by_ref().take_while(|is_silent| *is_silent).count();
+        (before, spans.filter(|is_silent| *is_silent).count())
+    }
+
+    /// A plugin plays with no gap in chunks of every size that Buffer offers, and of others, each note heard as many
+    /// spans later as the longest of them has. Where the sound card comes to ask for longer chunks than Buffer's while it
+    /// plays, there is one gap, as long as the plugin waits longer from then on, and none after it.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn a_plugin_plays_with_no_gap_in_chunks_of_every_length() {
+        for (size, lengths, silent) in SILENT_SPANS {
+            assert_eq!(silent_spans(size, lengths), silent, "Buffer {size}, chunks of {lengths:?}");
+        }
+    }
+
+    /// A silent stream in chunks of one span, started.
+    fn silent_stream() -> AudioStream {
+        let buffer = Arc::new(OutputBuffer::new(SPAN));
+        AudioStream::start(&SoundOutput::Silent, &buffer).expect("a silent stream starts")
+    }
+
     /// A stream dropped, as a play whose MIDI port then does not open drops it, leaves no thread running.
     #[test]
     fn a_stream_dropped_ends_its_threads() {
-        let (block, chunks_after) = (128, 20);
-        let stream =
-            AudioStream::start(block, &SoundOutput::Silent).expect("a silent stream starts");
+        let chunks_after = 20;
+        let stream = silent_stream();
         let statistics = stream.statistics.clone();
-        let pace = Duration::from_secs_f64(block as f64 / stream.rate);
+        let pace = Duration::from_secs_f64(SPAN as f64 / stream.rate);
         drop(stream);
         let stopped = statistics.chunks.load(Ordering::Relaxed);
         std::thread::sleep(pace * chunks_after);
@@ -871,9 +963,8 @@ mod tests {
     /// device; it stops, its threads ended, when told.
     #[test]
     fn a_silent_stream_plays_a_note_and_stops() {
-        let (block, pitch, velocity, chunks_heard, chunks_after) = (128, 60.0, 100.0, 20, 4);
-        let mut stream =
-            AudioStream::start(block, &SoundOutput::Silent).expect("a silent stream starts");
+        let (pitch, velocity, chunks_heard, chunks_after) = (60.0, 100.0, 20, 4);
+        let mut stream = silent_stream();
         let sound = llamatron_core::data::Data::Map(Vec::new());
         let patch = Box::new(Patch::compiled(&sound, stream.rate));
         let change = InstrumentChange { number: 0, patch: Some(patch) };
@@ -895,7 +986,7 @@ mod tests {
         let last_heard = chunks_played() + chunks_heard;
         wait_for("the note's chunks", || (chunks_played() >= last_heard).then_some(()));
         assert!(is_sounding());
-        let pace = Duration::from_secs_f64(block as f64 / stream.rate);
+        let pace = Duration::from_secs_f64(SPAN as f64 / stream.rate);
         stream.stop();
         assert!(stream.threads.is_empty());
         let stopped = stream.statistics.chunks.load(Ordering::Relaxed);

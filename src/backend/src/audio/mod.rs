@@ -5,6 +5,7 @@
 
 pub(crate) mod clock;
 pub mod devices;
+pub mod output_buffer;
 pub mod player;
 
 #[cfg(feature = "testing")]

@@ -30,7 +30,6 @@ use crate::daemon::{
 use crate::engine::metering::MeteredOutput;
 use crate::engine::plugin_slot::PluginSlot;
 use crate::engine::recording::RecordingTap;
-use crate::engine::span::SPAN;
 use crate::engine::{InstrumentChange, MidiTarget};
 use crate::mixers::OutsideSound;
 use crate::protocol::answers::{BackendAnswer, BackendError, ClosingReport};
@@ -64,9 +63,8 @@ fn open(setup: &SenderSetup) -> Result<OpenResult, BackendError> {
     let wants_sound = setup.ports.iter().any(|port| port.kind != PortKind::Midi);
     let hits = Arc::new(Mutex::new(HitStore::default()));
     let mut player = if wants_sound {
-        let started = AudioStream::start(SPAN, &setup.output).map_err(|problem| BackendError {
-            kind: problem.failure_kind(),
-            reason: problem.to_string(),
+        let started = AudioStream::start(&setup.output, &setup.buffer).map_err(|problem| {
+            BackendError { kind: problem.failure_kind(), reason: problem.to_string() }
         })?;
         Some(started)
     } else {
@@ -440,7 +438,9 @@ mod tests {
     use llamatron_synthesis::synth::note_details::NoteDetails;
 
     use super::*;
+    use crate::audio::output_buffer::OutputBuffer;
     use crate::daemon::BackendAnswers;
+    use crate::engine::span::SPAN;
     use crate::protocol::answers::PortRecording;
     use crate::waiting::wait_for;
 
@@ -472,6 +472,7 @@ mod tests {
             ports,
             driver: SendTiming::Timestamped,
             output: SoundOutput::Silent,
+            buffer: Arc::new(OutputBuffer::new(SPAN)),
             fluid: Some(fluid),
         };
         let (requests, inbox) = mpsc::channel();

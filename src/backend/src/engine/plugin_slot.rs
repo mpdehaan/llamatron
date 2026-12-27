@@ -2,8 +2,9 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A plugin's place in the engine: each span, the MIDI due in it is written to the memory shared with the plugin's
-//! process and the process is woken; live, the sound read back is the span before's, never waited for, so that the
-//! audio callback waits for nothing and asks for no memory; offline, the span itself, waited for.
+//! process and the process is woken; live, the sound read back is that of a span asked for before, one or more by how
+//! many the sound card's chunks are long, never waited for, so that the audio callback waits for nothing and asks for no
+//! memory; offline, the span itself, waited for.
 
 use std::time::Duration;
 
@@ -15,13 +16,16 @@ use llamatron_plugin_host::shared_block::{
 use llamatron_synthesis::dsp::{FIRST_TEMPO, MOST_FRAMES};
 
 use super::late_endings::cut_to_endings;
+use super::span::SPAN;
 use super::Rendering;
 
 /// How many plugins the engine plays at once, each in a slot of its own.
 pub const MOST_PLUGINS: usize = 32;
-/// How many samples later than its MIDI a plugin's sound is heard live, beside the plugin's own delay: one span, since
+/// How many spans later than it is asked for a plugin's sound is heard live until its engine says otherwise: one, since
 /// the span read back is the one before (3981).
-pub const LIVE_DELAY_SAMPLES: usize = super::span::SPAN;
+pub(crate) const SHORTEST_RESERVE: usize = 1;
+/// How many spans more than its sound waits a plugin may be behind before it is asked for no more.
+const MOST_BEHIND: usize = 3;
 /// How long an export waits for a plugin to finish a span before the span is silent.
 const OFFLINE_DEADLINE: Duration = Duration::from_secs(10);
 const SECONDS_A_MINUTE: f64 = 60.0;
@@ -41,6 +45,9 @@ pub struct PluginSlot {
 pub(crate) struct SpanCrossing {
     block: SharedBlock,
     quarter_notes: f64,
+    /// How many spans later than it is asked for a span is read back live, and the last span read back.
+    reserve: usize,
+    last_read: u64,
 }
 
 /// What a span gives a plugin and takes back: its MIDI, the sound going in (none for a synth), and the room for the
@@ -53,7 +60,12 @@ pub(crate) struct SpanSound<'a> {
 
 impl SpanCrossing {
     pub(crate) fn new(block: SharedBlock) -> SpanCrossing {
-        SpanCrossing { block, quarter_notes: 0.0 }
+        SpanCrossing { block, quarter_notes: 0.0, reserve: SHORTEST_RESERVE, last_read: 0 }
+    }
+
+    /// Read each span back so many spans later than it is asked for, live, from now on.
+    pub(crate) fn set_reserve(&mut self, spans: usize) {
+        self.reserve = spans;
     }
 
     /// Whether the plugin's process plays for the sound card or an export.
@@ -65,17 +77,18 @@ impl SpanCrossing {
     }
 
     /// How many samples later than the span it is asked for a sound is read back: the plugin's own delay, and live the
-    /// more that reading the span before adds.
+    /// more that reading an earlier span adds.
     pub(crate) fn delay(&self) -> usize {
         let crossed = match self.rendering() {
-            Rendering::Live => LIVE_DELAY_SAMPLES,
+            Rendering::Live => self.reserve * SPAN,
             Rendering::Offline => 0,
         };
         self.block.plugin_delay() + crossed
     }
 
-    /// Ask the plugin for a span, and read its sound back: live the span before's, offline the span's own, waited for;
-    /// silence where the plugin has not finished it. Whether the plugin took the span: one too far behind takes none.
+    /// Ask the plugin for a span, and read its sound back: live that of the span asked for its reserve before, offline
+    /// the span's own, waited for; silence where the plugin has not finished it, or where it was read back already, as
+    /// after the reserve grew. Whether the plugin took the span: one too far behind takes none.
     pub(crate) fn cross(&mut self, request: SpanRequest, sound: SpanSound<'_>) -> bool {
         let SpanRequest { start, frames, tempo, rate, rendering } = request;
         let tempo = if tempo > 0.0 { tempo } else { FIRST_TEMPO };
@@ -87,18 +100,19 @@ impl SpanCrossing {
         };
         self.quarter_notes += frames as f64 / rate * tempo / SECONDS_A_MINUTE;
         let input = SpanInput { frames, timing, events: sound.events, sound: sound.input };
-        let asked = self.block.ask(&input);
+        let asked = self.block.ask(&input, self.reserve + MOST_BEHIND);
         let heard = match rendering {
-            Rendering::Live => asked.map(|span| span - 1),
+            Rendering::Live => asked.map(|span| span.saturating_sub(self.reserve as u64)),
             Rendering::Offline => {
                 asked.filter(|span| self.block.wait_for(*span, OFFLINE_DEADLINE).is_ok())
             }
         };
-        let heard = heard.filter(|span| *span > 0);
-        let finished = heard.and_then(|span| self.block.finished(span));
+        let heard = heard.filter(|span| *span > self.last_read);
+        let finished = heard.and_then(|span| Some((span, self.block.finished(span)?)));
         let (left, right) = sound.output;
-        match finished.filter(|(read, _)| read.len() == frames) {
-            Some((read_left, read_right)) => {
+        match finished.filter(|(_, (read, _))| read.len() == frames) {
+            Some((span, (read_left, read_right))) => {
+                self.last_read = span;
                 left[..frames].copy_from_slice(read_left);
                 right[..frames].copy_from_slice(read_right);
             }
@@ -133,6 +147,11 @@ impl PluginSlot {
         }
     }
 
+    /// Hear each span so many spans later than it is asked for, live, from now on.
+    pub(crate) fn set_reserve(&mut self, spans: usize) {
+        self.crossing.set_reserve(spans);
+    }
+
     /// Gather a MIDI message for the next span at its sample within it; one past the span's room is left out.
     pub(crate) fn take_event(&mut self, offset: usize, bytes: [u8; MIDI_BYTES]) {
         if self.events.len() < MOST_SPAN_EVENTS {
@@ -151,8 +170,8 @@ impl PluginSlot {
         }
     }
 
-    /// Ask the plugin for a span with the MIDI gathered for it, and read its sound back: live the span before's,
-    /// offline the span's own, waited for; silence where the plugin has not finished it. What ends notes in a span the
+    /// Ask the plugin for a span with the MIDI gathered for it, and read its sound back: live an earlier span's, offline
+    /// the span's own, waited for; silence where the plugin has not finished it. What ends notes in a span the
     /// plugin is too far behind to take is sent with the next.
     pub(crate) fn work_out(&mut self, request: SpanRequest) {
         let output = (&mut self.left[..], &mut self.right[..]);
@@ -177,17 +196,15 @@ mod tests {
         ALL_NOTES_OFF, ALL_SOUND_OFF, CHANNELS, CONTROLLER_NUMBERS, DATA_TOP, NOTE_NUMBERS,
         NOTE_OFF, NOTE_ON, SOSTENUTO_PEDAL, SUSTAIN_PEDAL,
     };
-    use llamatron_plugin_host::commands::{PluginAnswer, PluginRole, PluginState, ProcessingMode};
+    use llamatron_plugin_host::commands::{PluginState, ProcessingMode};
     use llamatron_plugin_host::shared_block::MOST_SENT_EVENTS;
-    use llamatron_test_plugins::{make_bundle, test_folder, ModuleInfo, TestPluginKind};
+    use llamatron_test_plugins::{test_folder, TestPluginKind};
 
     use super::*;
-    use crate::engine::span::SPAN;
     use crate::engine::{AudioEngine, MidiEvent, MidiTarget};
-    use crate::export_progress::ExportProgress;
-    use crate::plugin_process::{PluginLoad, PluginProcess};
+    use crate::loaded_test_plugin::{loaded_test_plugin, RATE};
+    use crate::plugin_process::PluginProcess;
 
-    const RATE: f64 = 48_000.0;
     const SLOT: usize = 3;
     const SPANS: usize = 16;
     const NOTE_SAMPLE: i64 = 5 * SPAN as i64 + 17;
@@ -203,7 +220,6 @@ mod tests {
     const ENDED_SHARE: f32 = 0.01;
     const PITCH: u8 = 69;
     const VELOCITY: u8 = 100;
-    const ANSWER_DEADLINE: Duration = Duration::from_secs(10);
     /// How long a live test gives the plugin's process to finish each span before the next is asked for.
     const SPAN_WAIT: Duration = Duration::from_millis(20);
 
@@ -218,15 +234,7 @@ mod tests {
 
     /// The test synth's process, loaded in a mode from its own folder, by a name.
     fn test_synth_process(mode: ProcessingMode, name: &str) -> PluginProcess {
-        let folder = test_folder().join(name);
-        let bundle = make_bundle(&folder, TestPluginKind::Synth, ModuleInfo::Absent);
-        let state = PluginState::default();
-        let role = PluginRole::Synth;
-        let load = PluginLoad { bundle, class: None, role, rate: RATE, mode, state };
-        let process = PluginProcess::start(&load).unwrap();
-        let answer = process.wait_for_answer(ANSWER_DEADLINE, &ExportProgress::default());
-        assert!(matches!(answer, Some(PluginAnswer::Loaded { .. })), "{answer:?}");
-        process
+        loaded_test_plugin(TestPluginKind::Synth, PluginState::default(), mode, name)
     }
 
     /// An engine of a mode's kind given a plugin's process in a slot of its own, as an engine that starts playing a

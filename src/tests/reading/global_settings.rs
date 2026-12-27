@@ -18,7 +18,7 @@ use llamatron_model::file::data::loading::load;
 use llamatron_model::file::layout::as_file_layout;
 use llamatron_model::file::writing::dump_file_layout;
 use llamatron_model::objects::global::audio_output::{
-    ChosenOutput, AUDIO_OUTPUT, AUDIO_OUTPUT_PAIR,
+    ChosenOutput, AUDIO_OUTPUT, AUDIO_OUTPUT_BUFFER, AUDIO_OUTPUT_PAIR,
 };
 use llamatron_model::objects::global::midi_input::{
     MidiRecording, AUDITION_NOTES, AUDITION_VELOCITY, CHORDS_ENABLED, MIDI_INPUT,
@@ -33,9 +33,10 @@ const SONG: &str = "a song";
 /// The input a keyboard plays through, by its name, and the channel it is heard on, from 1.
 const INPUT: &str = "a keyboard";
 const CHANNEL: i64 = 3;
-/// A sound output device, by its name, and its second pair of outputs.
+/// A sound output device, by its name, its second pair of outputs, and a buffer that is not the default.
 const SOUND_DEVICE: &str = "an audio interface";
 const OUTPUT_PAIR: i64 = 2;
+const OUTPUT_BUFFER: i64 = 512;
 /// The Audition velocity the global settings start with (3556 A).
 const STARTING_VELOCITY: i64 = 100;
 /// A version that wrote sets holding the MIDI Input settings.
@@ -86,10 +87,12 @@ fn the_sound_output_chosen_is_saved_in_the_global_settings_and_never_in_a_set() 
     let path = fresh_path("sound_output.yml");
     let mut document = set_under(&path);
     assert_eq!(document.global().audio_output(), ChosenOutput::first_pair_of(None));
-    let chosen = ChosenOutput { device: Some(SOUND_DEVICE.to_string()), pair: OUTPUT_PAIR };
+    let device = Some(SOUND_DEVICE.to_string());
+    let chosen = ChosenOutput { device, pair: OUTPUT_PAIR, buffer: OUTPUT_BUFFER };
     let changed = document.change_whole_set(|scope, _| {
         scope.global.set(&AUDIO_OUTPUT, chosen.device.clone())?;
-        scope.global.set(&AUDIO_OUTPUT_PAIR, Some(chosen.pair))
+        scope.global.set(&AUDIO_OUTPUT_PAIR, Some(chosen.pair))?;
+        scope.global.set(&AUDIO_OUTPUT_BUFFER, Some(chosen.buffer))
     });
     changed.expect("a sound output");
     document.save_global_settings().expect("the global settings saved");

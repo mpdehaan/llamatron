@@ -793,6 +793,11 @@ impl Patch {
         self.sounding.filter(|_| self.tells_note)
     }
 
+    /// Hear its plugin effects so many spans later than they are given a sound, live, from now on.
+    pub(crate) fn set_plugin_reserve(&mut self, spans: usize) {
+        self.effects.set_plugin_reserve(spans);
+    }
+
     /// The song's tempo now, in quarter notes a minute, which its LFOs and its effects that follow the tempo take.
     pub(crate) fn set_tempo(&mut self, tempo: f64) {
         self.tempo = Some(tempo);

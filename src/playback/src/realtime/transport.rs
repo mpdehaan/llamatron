@@ -8,7 +8,6 @@
 
 use llamatron_backend::constants::wire::INSTRUMENTS_PER_PORT;
 use llamatron_backend::engine::metering::OutputReading;
-use llamatron_backend::engine::plugin_slot::LIVE_DELAY_SAMPLES;
 use llamatron_backend::engine::recording::{RecordedSource, Recording};
 use llamatron_backend::protocol::answers::InputProblem;
 #[cfg(feature = "testing")]
@@ -101,6 +100,9 @@ pub struct Transport {
     /// what plays last followed the set, so that the notes not yet sent move to it, and the sounds are sent again, at
     /// once (3.6 of the design).
     is_delay_changed: bool,
+    /// How many samples later than its MIDI or the sound it is given a plugin is heard, beside its own delay, as the
+    /// events are timed now.
+    plugin_delay: usize,
     /// The tempo the built-in instruments were last told while the engine was ready for a MIDI keyboard's keys with no
     /// play; none after the engine opened or a play stopped, so that they are told that playback starts before the next
     /// key.
@@ -351,11 +353,21 @@ impl Transport {
         }
     }
 
+    /// Have the sound card ask for a chunk of so many samples once, as where another program changes how many it asks for,
+    /// for a test of what stays in time.
+    #[cfg(feature = "testing")]
+    pub fn ask_for_chunk(&self, frames: usize) {
+        if let Some(sender) = &self.sender {
+            sender.buffer().take_chunk(frames);
+        }
+    }
+
     /// Hear an edit to the document made while its song plays, or a plugin effect that came or went while it does not,
     /// and plan ahead; what the status line says of an edit that cannot be heard, if anything. Another song made current
     /// stops what plays.
     pub fn tick(&mut self, document: &Document) -> Option<String> {
         let mut said = None;
+        self.follow_plugin_delay();
         if self.is_playing() && self.following.is_some() {
             if self.stop_another_song(document) {
                 return None;
@@ -366,6 +378,28 @@ impl Transport {
         }
         self.plan_ahead();
         said
+    }
+
+    /// Time events from now on by how long the sender makes plugins wait now, which is longer once the sound card asks
+    /// for longer chunks; what plays through a plugin follows it.
+    fn follow_plugin_delay(&mut self) {
+        let delay = self.sender_plugin_delay();
+        let has_plugins = !(self.plugins.is_empty() && self.effects.is_empty());
+        self.is_delay_changed |= has_plugins && delay != self.plugin_delay;
+        self.plugin_delay = delay;
+    }
+
+    /// Make plugins wait no longer than the sound card needs now, as a play starts, and time its events by that.
+    fn start_plugin_delay(&mut self) {
+        if let Some(sender) = &self.sender {
+            sender.buffer().shorten_plugin_delay();
+        }
+        self.plugin_delay = self.sender_plugin_delay();
+    }
+
+    /// How many samples the sender makes plugins wait now, or as it last did where none runs.
+    fn sender_plugin_delay(&self) -> usize {
+        self.sender.as_ref().map_or(self.plugin_delay, |sender| sender.buffer().plugin_delay())
     }
 
     /// Give the sound engine the song's sounds as they are now that a plugin effect loaded, ended or changed its delay
@@ -824,7 +858,6 @@ impl Transport {
         document: &Document,
         routes: Vec<(TrackId, TrackOutput)>,
     ) -> Result<f64, PlaybackError> {
-        let routes = self.delayed(document, routes);
         self.stop_another_song(document);
         let playing = self.is_playing();
         let seed = match self.seed {
@@ -833,6 +866,13 @@ impl Transport {
         };
         self.seed = Some(seed);
         self.open_ports(ports_of(&routes))?;
+        // The sender alone knows its sample rate and how long plugins wait, so the routes are timed once it is open.
+        if playing {
+            self.follow_plugin_delay();
+        } else {
+            self.start_plugin_delay();
+        }
+        let routes = self.delayed(document, routes);
         let score = self.render(document, &routes)?;
         if self.is_playing() {
             self.follows_revision(document.revision());
@@ -870,10 +910,12 @@ impl Transport {
         document: &Document,
         mut routes: Vec<(TrackId, TrackOutput)>,
     ) -> Vec<(TrackId, TrackOutput)> {
-        let span = LIVE_DELAY_SAMPLES as f64 / self.sample_rate();
         for (track, route) in &mut routes {
             let effects = match route.place_in_mix() {
-                Some(_) => track_effects_delay(document, *track, (&self.effects, span)),
+                Some(_) => {
+                    let wait = self.plugin_delay_seconds();
+                    track_effects_delay(document, *track, (&self.effects, wait))
+                }
                 None => 0.0,
             };
             let plugin = self.early_on(&route.port).unwrap_or_default();
@@ -883,10 +925,15 @@ impl Transport {
     }
 
     /// How early, in seconds, the events on a port are sent where the port is a plugin's that has loaded: by the
-    /// plugin's delay and the one span a live plugin's sound comes later (3933 A, 3982); none on any other port.
+    /// plugin's delay and how much later a live plugin's sound comes (3933 A, 3982); none on any other port.
     fn early_on(&self, port: &str) -> Option<f64> {
         let plugin = self.plugins.iter().find(|plugin| plugin_port(plugin.slot) == port)?;
-        Some(plugin.delay + LIVE_DELAY_SAMPLES as f64 / self.sample_rate())
+        Some(plugin.delay + self.plugin_delay_seconds())
+    }
+
+    /// How much later than its MIDI or the sound it is given a plugin is heard, beside its own delay, in seconds.
+    fn plugin_delay_seconds(&self) -> f64 {
+        self.plugin_delay as f64 / self.sample_rate()
     }
 
     /// The sample rate its sender plays at, or the program's own before one runs.
@@ -1479,19 +1526,19 @@ mod tests {
     }
 
     /// A note of Listen's on a plugin track goes into the song's engine early by its route's delays, the plugin's and
-    /// the one span a live plugin's sound comes later, as the song's own notes through it are, and a forget of Listen's
+    /// how much later a live plugin's sound comes, as the song's own notes through it are, and a forget of Listen's
     /// notes after a time by as much, so that Listen through a plugin is heard on time (3933 A, 4271).
     #[test]
     fn listens_notes_into_a_plugin_are_sent_early_by_its_routes_delays_as_the_songs_are() {
         let document = Document::new(read_set("pages/listening.yml"), None);
-        let (delay, slot) = (0.01, 0);
+        let (delay, slot, plugin_delay) = (0.01, 0, 128);
         let plugin = PlayingPlugin { slot, block: std::path::PathBuf::new(), delay };
-        let mut song = Transport { plugins: vec![plugin], ..Transport::default() };
+        let mut song = Transport { plugins: vec![plugin], plugin_delay, ..Transport::default() };
         let track = TrackId::first_free(std::iter::empty());
         let route = TrackOutput::new(plugin_port(slot), 0);
         let routes = song.delayed(&document, vec![(track, route.clone())]);
         let early = routes[0].1.early;
-        assert!(early > delay, "by its delay and a live span: {early}");
+        assert!(early > delay, "by its delay and the time a live plugin waits: {early}");
         song.following = Some(ScoreInputs {
             revision: document.revision(),
             music: document.setlist().music(),

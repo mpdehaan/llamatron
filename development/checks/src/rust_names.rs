@@ -172,6 +172,7 @@ pub(crate) const ENGINE: &str = "engine";
 pub(crate) const IMPORTERS: &str = "importers";
 pub(crate) const EXPORTERS: &str = "exporters";
 pub(crate) const SONG_WRITING: &str = "song_writing";
+pub(crate) const AUDIO_THREAD: &str = "audio_thread";
 pub(crate) const PLUGIN_HOST: &str = "plugin_host";
 pub(crate) const BACKEND: &str = "backend";
 pub(crate) const DRAWING: &str = "drawing";

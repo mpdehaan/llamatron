@@ -7,6 +7,7 @@
 
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
+use llamatron_backend::audio::output_buffer::OutputBuffer;
 use llamatron_backend::protocol::live::{PlayedDevice, PlayedOutput, SoundOutput};
 use llamatron_model::objects::computer_devices::ConnectedSoundDevice;
 use llamatron_model::objects::global::audio_output::ChosenOutput;
@@ -24,11 +25,14 @@ struct RunOutput {
 }
 
 impl RunOutput {
-    /// The output the run plays through where it is connected: the first pair of the device named at the start, else the
-    /// global settings' choice.
+    /// The output the run plays through where it is connected: the first pair of the device named at the start, with the
+    /// global settings' buffer, else the global settings' choice.
     fn chosen(&self) -> ChosenOutput {
         match &self.named_at_start {
-            Some(device) => ChosenOutput::first_pair_of(Some(device.clone())),
+            Some(device) => ChosenOutput {
+                buffer: self.saved.buffer,
+                ..ChosenOutput::first_pair_of(Some(device.clone()))
+            },
             None => self.saved.clone(),
         }
     }
@@ -87,6 +91,11 @@ pub struct FoundOutput {
 pub(crate) fn find_sound_output() -> Result<FoundOutput, PlaybackError> {
     let chosen = run_output().chosen();
     find_output(&chosen, &connected_outputs())
+}
+
+/// The buffer of the size that the global settings choose, for a sender that is started now.
+pub(crate) fn new_output_buffer() -> OutputBuffer {
+    OutputBuffer::new(usize::try_from(run_output().saved.buffer).unwrap_or_default())
 }
 
 /// The output that plays for the one chosen, among those connected: the one chosen, else the computer's default where

@@ -537,6 +537,13 @@ impl Effect {
         }
     }
 
+    /// Hear a plugin effect so many spans later than it is given a sound, live, from now on.
+    pub(crate) fn set_plugin_reserve(&mut self, spans: usize) {
+        if let CompiledEffect::Plugin(plugin) = &mut self.kind {
+            plugin.set_reserve(spans);
+        }
+    }
+
     /// The song's tempo now, in quarter notes a minute, which a synced delay's taps and a synced swell follow.
     pub(crate) fn set_tempo(&mut self, tempo: f64) {
         match &mut self.kind {

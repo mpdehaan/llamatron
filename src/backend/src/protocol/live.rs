@@ -5,10 +5,12 @@
 //! events back, silencing, a play's seed, the built-in instruments' sounds and the song's mixers, and closing.
 
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use llamatron_core::data::Data;
 use llamatron_synthesis::dsp::PlaySeed;
 
+use crate::audio::output_buffer::OutputBuffer;
 use crate::constants::audio::STEREO;
 use crate::constants::wire::INSTRUMENTS_PER_PORT;
 use crate::engine::recording::{RecordedSource, Recording};
@@ -95,13 +97,14 @@ pub struct MeteredChannel {
     pub channel: usize,
 }
 
-/// What the sender opens on: its ports, how it hands MIDI to its ports, where its sound goes, and FluidSynth where a
-/// port plays through it.
+/// What the sender opens on: its ports, how it hands MIDI to its ports, where its sound goes, in chunks of what size, and
+/// FluidSynth where a port plays through it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SenderSetup {
     pub ports: Vec<OpenedPort>,
     pub driver: SendTiming,
     pub output: SoundOutput,
+    pub buffer: Arc<OutputBuffer>,
     pub fluid: Option<FluidSetup>,
 }
 

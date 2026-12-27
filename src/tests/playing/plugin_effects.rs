@@ -94,6 +94,12 @@ fn echoes() -> Data {
 
 /// A song whose one track plays the tune on a built-in instrument into a submixer, through these effect blocks.
 pub(super) fn song_through(blocks: Vec<Data>, submixer: i64) -> Setlist {
+    let instrument = built_in_through(blocks, submixer);
+    song_of_pattern(pattern_of(&TUNE.map(Some), &[]), TrackType::Normal, instrument)
+}
+
+/// A built-in instrument that plays into a submixer through these effect blocks.
+pub(super) fn built_in_through(blocks: Vec<Data>, submixer: i64) -> Instrument {
     let made = settings(&[
         (FileLayout::NAME, Data::text(test_names::TRIED)),
         (InstrumentWords::SOUND_ENGINE, Data::text(SoundEngineWords::BUILT_IN)),
@@ -101,7 +107,7 @@ pub(super) fn song_through(blocks: Vec<Data>, submixer: i64) -> Setlist {
     ]);
     let mut instrument = Instrument::from_data(&made).expect("the instrument is valid");
     instrument.set(&MIXER, Some(submixer)).expect("a submixer");
-    song_of_pattern(pattern_of(&TUNE.map(Some), &[]), TrackType::Normal, instrument)
+    instrument
 }
 
 /// A song whose one track plays the tune into the submixer whose effect blocks are these.

@@ -98,6 +98,12 @@ impl PluginEffect {
         right.copy_from_slice(dry_right);
     }
 
+    pub(crate) fn set_reserve(&mut self, spans: usize) {
+        if let Some(outside) = self.outside.as_mut() {
+            outside.set_reserve(spans);
+        }
+    }
+
     pub(crate) fn set_tempo(&mut self, tempo: f64) {
         if let Some(outside) = self.outside.as_mut() {
             outside.set_tempo(tempo);

@@ -59,6 +59,9 @@ pub trait OutsideEffect: Send {
     /// How many samples later than it is given a sound it gives it back shaped, as it is now.
     fn delay(&self) -> usize;
 
+    /// Give each span back so many spans later than it is given, live, from now on.
+    fn set_reserve(&mut self, spans: usize);
+
     /// The song's tempo now, in quarter notes a minute, which the plugin is told with each span.
     fn set_tempo(&mut self, tempo: f64);
 }

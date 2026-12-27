@@ -58,6 +58,7 @@ impl AudioEngine {
             return;
         };
         patch.seed_unit(number, self.play_seed);
+        patch.set_plugin_reserve(self.plugin_reserve);
         if let Some(old) = slot.as_mut() {
             patch.carry_memory(old);
             // The sounding notes play on with the new instrument, as many as it has room for, the audio thread making and
@@ -76,6 +77,7 @@ impl AudioEngine {
     /// Put the song's mixers in place, the old ones thrown away, their effects going on from the old ones'.
     pub(crate) fn set_mixers(&mut self, mut mixers: Box<Mixers>) {
         mixers.seed(self.play_seed);
+        mixers.set_plugin_reserve(self.plugin_reserve);
         mixers.carry(&mut self.mixers);
         let old = std::mem::replace(&mut self.mixers, mixers);
         self.throw_away(Trash::Mixers(old));
@@ -95,11 +97,30 @@ impl AudioEngine {
         }
     }
 
+    /// Hear every plugin, a synth's or an effect's, so many spans later than it is asked for its sound, live, from now
+    /// on, with those put in place later.
+    pub(crate) fn set_plugin_reserve(&mut self, spans: usize) {
+        if spans == self.plugin_reserve {
+            return;
+        }
+        self.plugin_reserve = spans;
+        for patch in self.instruments.iter_mut().flatten() {
+            patch.set_plugin_reserve(spans);
+        }
+        self.mixers.set_plugin_reserve(spans);
+        for plugin in self.plugins.iter_mut().flatten() {
+            plugin.set_reserve(spans);
+        }
+    }
+
     /// Put a plugin in a slot, or empty the slot; what was there before thrown away, its MIDI still to play with it.
-    pub(crate) fn set_plugin(&mut self, slot: usize, plugin: Option<Box<PluginSlot>>) {
+    pub(crate) fn set_plugin(&mut self, slot: usize, mut plugin: Option<Box<PluginSlot>>) {
         let Some(place) = self.plugins.get_mut(slot) else {
             return;
         };
+        if let Some(plugin) = plugin.as_mut() {
+            plugin.set_reserve(self.plugin_reserve);
+        }
         if let Some(old) = std::mem::replace(place, plugin) {
             self.throw_away(Trash::Plugin(old));
         }

@@ -11,14 +11,15 @@ use llamatron_document::global_file::GlobalFile;
 use llamatron_midi::NOTE_ON;
 use llamatron_model::commands::command::Command;
 use llamatron_model::objects::computer_devices::AUDIO_OUTPUTS;
+use llamatron_model::objects::global::audio_output::BUFFER_SIZES;
 use llamatron_playback::realtime::keyboard::KeyMessage;
 use llamatron_playback::realtime::sound_devices::{connect_test_outputs, connected_outputs};
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_strings::errors::ERR_CANT_PLAY_TITLE;
 use llamatron_strings::labels::{
-    MSG_AUDIO_OUTPUT_HEADING, MSG_GLOBAL_TAB, MSG_NOT_CONNECTED, MSG_OUTPUTS_LABEL,
-    MSG_SYSTEM_DEFAULT_OUTPUT,
+    MSG_AUDIO_OUTPUT_HEADING, MSG_BUFFER_LABEL, MSG_GLOBAL_TAB, MSG_NOT_CONNECTED,
+    MSG_OUTPUTS_LABEL, MSG_SYSTEM_DEFAULT_OUTPUT,
 };
 use llamatron_strings::synths::MSG_DEVICE_LABEL;
 
@@ -148,6 +149,22 @@ fn the_output_chosen_on_the_global_tab_plays_next_and_at_the_next_start() {
     assert_eq!(shown(&mut next, MSG_DEVICE_LABEL), INTERFACE.0);
     assert_eq!(shown(&mut next, MSG_OUTPUTS_LABEL), SECOND_PAIR);
     assert_eq!(play(&mut next), on_interface(SECOND_PAIR_PLACE));
+}
+
+/// Buffer starts at 256; another size chosen stops the song and leaves the output as it was, the next Play plays, and
+/// the next start has it chosen.
+#[test]
+fn the_buffer_chosen_on_the_global_tab_stops_the_song_and_is_there_at_the_next_start() {
+    let settings = fresh_settings("audio_output_buffer.yml");
+    let [_, starting, _, largest] = BUFFER_SIZES.map(|size| size.to_string());
+    let mut reader = start(&settings);
+    assert_eq!(shown(&mut reader, MSG_BUFFER_LABEL), starting);
+    assert_eq!(play(&mut reader), (None, 0));
+    choose_on_global_tab(&mut reader, MSG_BUFFER_LABEL, &largest);
+    assert!(!reader.window().is_playing(), "the song stops");
+    assert_eq!(play(&mut reader), (None, 0));
+    let mut next = start(&settings);
+    assert_eq!(shown(&mut next, MSG_BUFFER_LABEL), largest);
 }
 
 /// Two devices of one name are listed with their numbers, and the second, once chosen, is the one that the next Play comes

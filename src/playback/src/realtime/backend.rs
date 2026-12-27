@@ -13,6 +13,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use llamatron_backend::audio::output_buffer::OutputBuffer;
 use llamatron_backend::daemon::sending::serve;
 use llamatron_backend::daemon::BackendAnswers;
 use llamatron_backend::engine::metering::OutputReading;
@@ -41,7 +42,9 @@ use crate::realtime::heard_inputs::HeardInput;
 use crate::realtime::player::Sender;
 #[cfg(feature = "testing")]
 use crate::realtime::sent_events::SentEvents;
-use crate::realtime::sound_output::{find_sound_output, is_silent, to_sound_output, FoundOutput};
+use crate::realtime::sound_output::{
+    find_sound_output, is_silent, new_output_buffer, to_sound_output, FoundOutput,
+};
 #[cfg(feature = "testing")]
 use crate::realtime::test_clock::TestClock;
 use crate::realtime::timeline::{ClipTag, TimelineEvent};
@@ -146,6 +149,8 @@ pub struct BackendSender {
     started: Instant,
     /// The sound output it was opened on; none where it sends to MIDI devices alone.
     sound_output: Option<FoundOutput>,
+    /// How many samples the sound card is asked to take at once, and how long that makes plugins wait.
+    buffer: Arc<OutputBuffer>,
     /// The sound card's sample rate.
     rate: f64,
     /// The synths' latest load report, stored by the thread that reads the sender's messages.
@@ -230,7 +235,8 @@ impl BackendSender {
             ended.store(true, Ordering::SeqCst);
         })?;
         let played = found.as_ref().map(|found| found.played.clone()).unwrap_or_default();
-        let _ = to_sender.send(LiveRequest::Open(Self::setup(ports, played)));
+        let buffer = Arc::new(new_output_buffer());
+        let _ = to_sender.send(LiveRequest::Open(Self::setup(ports, played, buffer.clone())));
         let answer = answered.recv_timeout(OPEN_TIMEOUT).ok();
         let rate = match answer {
             Some(BackendAnswer::Ready { rate, .. }) => Some(rate),
@@ -251,6 +257,7 @@ impl BackendSender {
             play_seed: None,
             started: Instant::now(),
             sound_output: found,
+            buffer,
             rate: rate.unwrap_or(f64::from(SAMPLE_RATE)),
             load: Arc::new(SynthLoad::default()),
             metered: None,
@@ -304,6 +311,11 @@ impl BackendSender {
     /// The sound output it was opened on; none where it sends to MIDI devices alone.
     pub(crate) fn sound_output(&self) -> Option<&FoundOutput> {
         self.sound_output.as_ref()
+    }
+
+    /// The buffer of the sound card it plays through.
+    pub(crate) fn buffer(&self) -> &OutputBuffer {
+        &self.buffer
     }
 
     /// Have the spectrum and the newest note of what a port's channel plays told from now on, or none; sent only where it
@@ -524,7 +536,7 @@ impl BackendSender {
 
     /// What the sender is opened with: the ports with their kinds, the driver, the sound output found, and FluidSynth's
     /// library, SoundFont and gain where its port is among them.
-    fn setup(ports: &[OpenedPort], played: PlayedOutput) -> SenderSetup {
+    fn setup(ports: &[OpenedPort], played: PlayedOutput, buffer: Arc<OutputBuffer>) -> SenderSetup {
         let plays_fluidsynth = ports.iter().any(|port| port.kind == PortKind::FluidSynth);
         let fluid = fluidsynth_library().filter(|_| plays_fluidsynth).map(|library| FluidSetup {
             library: library.display().to_string(),
@@ -535,6 +547,7 @@ impl BackendSender {
             ports: ports.to_vec(),
             driver: SendTiming::Timestamped,
             output: to_sound_output(played),
+            buffer,
             fluid,
         }
     }

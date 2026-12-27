@@ -235,6 +235,13 @@ impl EffectChain {
         }
     }
 
+    /// Hear its plugin effects so many spans later than they are given a sound, live, from now on.
+    pub fn set_plugin_reserve(&mut self, spans: usize) {
+        for effect in self.left.iter_mut().chain(self.right.iter_mut()) {
+            effect.set_plugin_reserve(spans);
+        }
+    }
+
     pub fn set_tempo(&mut self, tempo: f64) {
         for effect in self.left.iter_mut().chain(self.right.iter_mut()) {
             effect.set_tempo(tempo);

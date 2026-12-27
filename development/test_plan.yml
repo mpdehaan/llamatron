@@ -424,6 +424,7 @@ tests_for_code:
      channel_volume, the_test_effect, the_test_synth, keyswitch, silenced]
   src/playback/src/sound_spec.rs: ["synths::", "playing::", "realtime::", "offline::", "window::"]
   src/plugin_host: *plugins
+  src/audio_thread: [a_thread_that_asks, plugin, "engine::"]
 
   # What makes the sound.
   src/backend: ["audio::", "daemon::", "engine::", instant_place, "instrument::", key_message, "mixers::", "sender::",

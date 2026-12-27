@@ -87,6 +87,25 @@ impl SoundDirection {
     }
 }
 
+/// The settings of a stream that a device brings or takes so many samples at once on, or as near to that many as it can.
+pub(crate) fn with_buffer(
+    supported: &cpal::SupportedStreamConfig,
+    size: usize,
+) -> cpal::StreamConfig {
+    let mut config = supported.config();
+    let size = nearest_buffer(*supported.buffer_size(), size as u32);
+    config.buffer_size = cpal::BufferSize::Fixed(size);
+    config
+}
+
+/// The buffer size nearest to one that a device can do; that size where it does not say what it can do.
+fn nearest_buffer(supported: cpal::SupportedBufferSize, size: u32) -> u32 {
+    match supported {
+        cpal::SupportedBufferSize::Range { min, max } => size.min(max).max(min),
+        cpal::SupportedBufferSize::Unknown => size,
+    }
+}
+
 /// The system's id of a device, which no other device has; none where the device has gone.
 pub(crate) fn device_id(device: &cpal::Device) -> Option<String> {
     device.id().ok().map(|id| id.to_string())
@@ -95,4 +114,21 @@ pub(crate) fn device_id(device: &cpal::Device) -> Option<String> {
 /// A device's name, as the system names it, such as "Multi-Output Device".
 pub(crate) fn device_name(device: &cpal::Device) -> Option<String> {
     device.description().ok().map(|description| description.name().to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A device asked for more or fewer samples at once than it can do is asked for the nearest it can.
+    #[test]
+    fn a_device_is_asked_for_the_nearest_buffer_it_can_do() {
+        let cases = [((15, 4096), 256, 256), ((512, 512), 128, 512), ((512, 512), 1024, 512)];
+        for ((min, max), chosen, asked) in cases {
+            let supported = cpal::SupportedBufferSize::Range { min, max };
+            assert_eq!(nearest_buffer(supported, chosen), asked, "{chosen} of {supported:?}");
+        }
+        let chosen = 128;
+        assert_eq!(nearest_buffer(cpal::SupportedBufferSize::Unknown, chosen), chosen);
+    }
 }

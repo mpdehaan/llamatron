@@ -527,12 +527,14 @@ pub const MSG_REAL_TIME_LABEL: &str = "Real time";
 pub const MSG_GENERATOR_ORDER_LABEL: &str = "Generator order";
 pub const MSG_EMPTY_PATTERN_GROUPS_LABEL: &str = "Empty pattern groups";
 /// The Global tab's group of where the sound comes out: the device, "System default" where none is chosen, and the pair
-/// of its outputs, such as 3 & 4, with what follows a pair that the device does not have.
+/// of its outputs, such as 3 & 4, with what follows a pair that the device does not have; and how many samples it takes
+/// at once.
 pub const MSG_AUDIO_OUTPUT_HEADING: &str = "Audio Output";
 pub const MSG_SYSTEM_DEFAULT_OUTPUT: &str = "System default";
 pub const MSG_OUTPUTS_LABEL: &str = "Outputs";
 pub const MSG_OUTPUT_PAIR: &str = "{first} & {other}";
 pub const MSG_OUTPUTS_NOT_CONNECTED: &str = "{name} (not connected)";
+pub const MSG_BUFFER_LABEL: &str = "Buffer";
 /// The Global tab's group of what a MIDI keyboard plugged into the computer does: the input it is, the channel it is
 /// heard on, whether its keys write into a pattern, whether written notes sound, and how loud its keys sound.
 pub const MSG_MIDI_INPUT_HEADING: &str = "MIDI Input";

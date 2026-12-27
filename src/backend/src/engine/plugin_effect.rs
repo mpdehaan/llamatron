@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A plugin effect's place in an effect chain: each chunk the chain plays through it crosses to the plugin's process
-//! whole, as a span of its own, and the sound read back takes its place; live the span before's, one span later and
+//! whole, as a span of its own, and the sound read back takes its place; live an earlier span's, one or more later and
 //! never waited for, offline the chunk's own, waited for; silent where the plugin has not finished it.
 
 use std::path::Path;
@@ -65,6 +65,10 @@ impl OutsideEffect for PluginEffectSlot {
         self.crossing.delay()
     }
 
+    fn set_reserve(&mut self, spans: usize) {
+        self.crossing.set_reserve(spans);
+    }
+
     fn set_tempo(&mut self, tempo: f64) {
         self.tempo = tempo;
     }
@@ -76,28 +80,23 @@ mod tests {
     use std::time::Duration;
 
     use llamatron_core::data::Data;
-    use llamatron_plugin_host::commands::{
-        PluginAnswer, PluginCommand, PluginRole, PluginState, ProcessingMode,
-    };
+    use llamatron_plugin_host::commands::{PluginCommand, PluginState, ProcessingMode};
     use llamatron_synthesis::constants::spec;
     use llamatron_synthesis::dsp::{MAX_VELOCITY, MIDDLE_C};
     use llamatron_synthesis::effects::chain::{ChainInput, EffectChain};
     use llamatron_synthesis::effects::plugin::shape_plugin_effects_with;
     use llamatron_synthesis::synth::note_details::NoteDetails;
     use llamatron_synthesis::FULL_PERCENT;
-    use llamatron_test_plugins::{
-        make_bundle, synth_state, test_folder, ModuleInfo, TestPluginKind, STARTING_LEVEL,
-    };
+    use llamatron_test_plugins::{synth_state, test_folder, TestPluginKind, STARTING_LEVEL};
 
     use super::*;
     use crate::constants::wire::event::NOTE_ON;
     use crate::engine::span::SPAN;
     use crate::engine::{AudioEngine, EngineEvent, InstrumentChange};
-    use crate::export_progress::ExportProgress;
     use crate::instrument::patch::Patch;
-    use crate::plugin_process::{PluginLoad, PluginProcess};
+    use crate::loaded_test_plugin::{loaded_test_plugin, RATE};
+    use crate::plugin_process::PluginProcess;
 
-    const RATE: f64 = 48_000.0;
     const SPANS: usize = 8;
     const LEVEL_IN: f32 = 0.5;
     /// The delay that the test effect reports where it is to be late, in samples.
@@ -109,7 +108,6 @@ mod tests {
     const MOST_LEFT: f32 = 0.2;
     /// How many samples a failed test prints of what was heard.
     const SHOWN: usize = 4;
-    const ANSWER_DEADLINE: Duration = Duration::from_secs(10);
     /// How long a live test gives the plugin's process to finish each span before the next is asked for.
     const SPAN_WAIT: Duration = Duration::from_millis(20);
 
@@ -127,14 +125,7 @@ mod tests {
 
     /// The test effect's process, loaded from a state in a mode from its own folder, by a name.
     fn effect_process_from(state: PluginState, mode: ProcessingMode, name: &str) -> PluginProcess {
-        let folder = test_folder().join(name);
-        let bundle = make_bundle(&folder, TestPluginKind::Effect, ModuleInfo::Absent);
-        let role = PluginRole::Effect;
-        let load = PluginLoad { bundle, class: None, role, rate: RATE, mode, state };
-        let process = PluginProcess::start(&load).unwrap();
-        let answer = process.wait_for_answer(ANSWER_DEADLINE, &ExportProgress::default());
-        assert!(matches!(answer, Some(PluginAnswer::Loaded { .. })), "{answer:?}");
-        process
+        loaded_test_plugin(TestPluginKind::Effect, state, mode, name)
     }
 
     /// A chain of one Plugin (VST3) block crossing through a process's block, at a Mix.
@@ -193,16 +184,21 @@ mod tests {
         );
     }
 
-    /// Live, a plugin effect's sound comes one span later, since the chain reads the span the plugin finished before
-    /// and never waits for it: the first span is silent, the next shaped.
+    /// Live, a plugin effect's sound comes as many spans later as its reserve, since the chain reads a span the plugin
+    /// finished before and never waits for one: silent until then, and shaped from there.
     #[test]
-    fn a_plugin_effects_sound_comes_one_span_later_live() {
+    fn a_plugin_effects_sound_comes_its_reserve_later_live() {
         let live = ProcessingMode::Realtime;
-        let process = test_effect_process(live, "effect live");
-        let heard = played(&mut chain_through(&process, FULL_PERCENT), live);
-        assert!(heard[..SPAN].iter().all(|sample| *sample == 0.0), "the first span is silent");
         let expected = LEVEL_IN * STARTING_LEVEL;
-        assert!((heard[SPAN] - expected).abs() < NEAR, "{}", heard[SPAN]);
+        let cases = [(1, 128), (2, 256), (4, 512)];
+        for (reserve, late) in cases {
+            let process = test_effect_process(live, &format!("effect live {reserve}"));
+            let mut chain = chain_through(&process, FULL_PERCENT);
+            chain.set_plugin_reserve(reserve);
+            let heard = played(&mut chain, live);
+            assert!(heard[..late].iter().all(|sample| *sample == 0.0), "{late} silent samples");
+            assert!((heard[late] - expected).abs() < NEAR, "{reserve}: {}", heard[late]);
+        }
     }
 
     /// Live, a plugin effect that reports a delay is as late bypassed, or at a Mix under 100%, as it is heard whole: the

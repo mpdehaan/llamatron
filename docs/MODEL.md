@@ -39,6 +39,13 @@ headphones:
 | --- | --- |
 | Device | The sound output that plays. By default it is `System default`, the output that the computer's own sound settings choose. A saved device that is not connected now reads `(not connected)`. |
 | Outputs | Which two of the device's outputs play, such as `1 & 2` or `3 & 4`. By default they are `1 & 2`, and choosing another Device goes back to them. Saved outputs that the device does not have now read `(not connected)`. |
+| Buffer | How many samples the device takes at once: `128`, `256`, `512` or `1024`. By default it is `256`. Changing it stops a song that is playing. |
+
+A larger **Buffer** gives synths and plugins more time to work out their sound.
+Choose one if you hear clicks or gaps. Keys that you play by hand then sound
+later, most of all through plugins, but the tracks of a song stay in time with
+each other. If the device cannot do the size you choose, it does the nearest one
+that it can.
 
 While the chosen device is not connected, llamatron plays through the system
 default, and the message above the page says so. The choice stays saved: plug the

@@ -1983,6 +1983,13 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "47d9d19d1d6efa0109d2f65ff4c85cddd50bd572e5a00127ab10987290bcefae"
 
 [[package]]
+name = "llamatron-audio-thread"
+version = "0.1.0"
+dependencies = [
+ "libc",
+]
+
+[[package]]
 name = "llamatron-backend"
 version = "0.1.0"
 dependencies = [
@@ -1991,6 +1998,7 @@ dependencies = [
  "cpal",
  "libc",
  "libloading 0.8.9",
+ "llamatron-audio-thread",
  "llamatron-core",
  "llamatron-math",
  "llamatron-midi",
@@ -2175,6 +2183,7 @@ version = "0.1.0"
 dependencies = [
  "core-foundation",
  "libc",
+ "llamatron-audio-thread",
  "llamatron-midi",
  "llamatron-test-plugins",
  "objc2",

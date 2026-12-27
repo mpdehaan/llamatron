@@ -20,9 +20,10 @@ use std::process::ExitCode;
 use toml_edit::{DocumentMut, Item};
 
 use crate::rust_names::{
-    BACKEND, BELOW, CORE, DEPENDENCIES, DOCUMENT, DRAWING, ENGINE, EXPORTERS, IMPORTERS, MANIFEST,
-    MATH, MEMBERS, MIDI, MODEL, MUSIC_THEORY, NAME, PACKAGE, PATH, PLAYBACK, PLUGIN_HOST, SESSION,
-    SONG_WRITING, SRC, STRINGS, SYNTHESIS, TARGET, TESTS, TEST_PLUGINS, UX, UX_TAURI, WORKSPACE,
+    AUDIO_THREAD, BACKEND, BELOW, CORE, DEPENDENCIES, DOCUMENT, DRAWING, ENGINE, EXPORTERS,
+    IMPORTERS, MANIFEST, MATH, MEMBERS, MIDI, MODEL, MUSIC_THEORY, NAME, PACKAGE, PATH, PLAYBACK,
+    PLUGIN_HOST, SESSION, SONG_WRITING, SRC, STRINGS, SYNTHESIS, TARGET, TESTS, TEST_PLUGINS, UX,
+    UX_TAURI, WORKSPACE,
 };
 use crate::{FAILED, REPORTED, UNREADABLE};
 
@@ -34,7 +35,7 @@ enum Uses {
 }
 
 /// The crates each crate may use, every crate below a named one written out, as its line in CODE.md says.
-const CRATES: [(&str, Uses); 21] = [
+const CRATES: [(&str, Uses); 22] = [
     (MATH, Uses::Crates(&[])),
     (STRINGS, Uses::Crates(&[MATH])),
     (MIDI, Uses::Crates(&[])),
@@ -84,12 +85,14 @@ const CRATES: [(&str, Uses); 21] = [
         SONG_WRITING,
         Uses::Crates(&[MODEL, CORE, SYNTHESIS, MUSIC_THEORY, MIDI, MATH, STRINGS]),
     ),
-    (PLUGIN_HOST, Uses::Crates(&[MIDI])),
+    (AUDIO_THREAD, Uses::Crates(&[])),
+    (PLUGIN_HOST, Uses::Crates(&[MIDI, AUDIO_THREAD])),
     (
         BACKEND,
         Uses::Crates(&[
             SYNTHESIS,
             PLUGIN_HOST,
+            AUDIO_THREAD,
             CORE,
             MATH,
             MIDI,
@@ -112,6 +115,7 @@ const CRATES: [(&str, Uses); 21] = [
             ENGINE,
             BACKEND,
             PLUGIN_HOST,
+            AUDIO_THREAD,
             MODEL,
             CORE,
             SYNTHESIS,

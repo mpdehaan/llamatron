@@ -1,11 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Where llamatron's sound comes out, as the global settings store it: the computer's sound output device, and the pair of
-//! its outputs that plays; each declared once, with the computer's devices that the fields offer.
+//! Where llamatron's sound comes out, as the global settings store it: the computer's sound output device, the pair of
+//! its outputs that plays, and how many samples it takes at once; each declared once, with the computer's devices that
+//! the fields offer.
 
 use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::described::{HasSettings as _, ObjectSetting};
+use llamatron_core::editing::kinds::listed_number::ListedNumberKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::plain::PlainValue;
@@ -32,19 +34,38 @@ pub static AUDIO_OUTPUT_PAIR: Setting<WholeKind> = Setting::new(
 )
 .defaulting_to(FIRST_PAIR)
 .error_text(errors::ERR_BAD_AUDIO_OUTPUT_PAIR);
+/// The sizes that Buffer offers, in samples, smallest first, and the one it starts at.
+pub const BUFFER_SIZES: [i64; 4] = [128, 256, 512, 1024];
+const STARTING_BUFFER_SIZE: i64 = 256;
+/// How many samples the sound output takes at once: more leave plugins and synths more time to work them out, and are
+/// heard later.
+pub static AUDIO_OUTPUT_BUFFER: Setting<ListedNumberKind> = Setting::new(
+    GlobalWords::AUDIO_OUTPUT_BUFFER,
+    labels::MSG_BUFFER_LABEL,
+    ListedNumberKind::shown_by(&BUFFER_SIZES, buffer_text),
+)
+.defaulting_to(STARTING_BUFFER_SIZE)
+.error_text(errors::ERR_BAD_AUDIO_OUTPUT_BUFFER);
 
-/// The sound output a person chose: a device by its name, the computer's default where none is named; and the pair of its
-/// outputs, counted from 1.
+/// A buffer's size as its field shows it.
+fn buffer_text(samples: i64) -> String {
+    samples.to_string()
+}
+
+/// The sound output a person chose: a device by its name, the computer's default where none is named; the pair of its
+/// outputs, counted from 1; and how many samples it takes at once.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ChosenOutput {
     pub device: Option<String>,
     pub pair: i64,
+    pub buffer: i64,
 }
 
 impl ChosenOutput {
-    /// A device's first pair of outputs, by the device's name; the computer's default device where none is named.
+    /// A device's first pair of outputs, by the device's name, with the starting buffer; the computer's default device
+    /// where none is named.
     pub const fn first_pair_of(device: Option<String>) -> ChosenOutput {
-        ChosenOutput { device, pair: FIRST_PAIR }
+        ChosenOutput { device, pair: FIRST_PAIR, buffer: STARTING_BUFFER_SIZE }
     }
 
     /// Its device among those connected, by its name, or the computer's default; none where it is not connected.
@@ -115,13 +136,18 @@ pub(super) fn audio_output_entries() -> Vec<ObjectSetting<GlobalSettings, ()>> {
             .offering(device_choices)
             .shown_by(shown_device),
         ObjectSetting::of(&AUDIO_OUTPUT_PAIR).offering(pair_choices).shown_by(shown_pair),
+        ObjectSetting::of(&AUDIO_OUTPUT_BUFFER),
     ]
 }
 
 impl GlobalSettings {
     /// The sound output chosen.
     pub fn audio_output(&self) -> ChosenOutput {
-        ChosenOutput { device: self.own(&AUDIO_OUTPUT), pair: self.get(&AUDIO_OUTPUT_PAIR) }
+        ChosenOutput {
+            device: self.own(&AUDIO_OUTPUT),
+            pair: self.get(&AUDIO_OUTPUT_PAIR),
+            buffer: self.get(&AUDIO_OUTPUT_BUFFER),
+        }
     }
 
     /// Choose the sound output device, by its name, or the computer's default; another device plays its first pair of
@@ -221,6 +247,19 @@ mod tests {
         assert_eq!(labels_of(pair_choices(&on_default, &())), INTERFACE_PAIRS[..1]);
         let missing = with_device(Some(UNPLUGGED));
         assert_eq!(labels_of(pair_choices(&missing, &())), INTERFACE_PAIRS[..1]);
+    }
+
+    /// Buffer offers four sizes, starts at 256, and refuses any other.
+    #[test]
+    fn buffer_offers_its_sizes_and_refuses_any_other() {
+        let (starting, offered, refused) = (256, [128, 256, 512, 1024], 300);
+        let mut global = GlobalSettings::new();
+        assert_eq!(global.audio_output().buffer, starting);
+        for size in offered {
+            global.set(&AUDIO_OUTPUT_BUFFER, Some(size)).expect("a size offered");
+            assert_eq!(global.audio_output().buffer, size);
+        }
+        assert!(global.set(&AUDIO_OUTPUT_BUFFER, Some(refused)).is_err());
     }
 
     /// A pair that the device chosen does not have shows as not connected, and stays chosen.

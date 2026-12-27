@@ -173,7 +173,7 @@ fn start_reporter(
 ) -> std::thread::JoinHandle<()> {
     let statistics = player.statistics.clone();
     let output = player.output.clone();
-    let budget = player.block as f64 / player.rate;
+    let (buffer, rate) = (player.buffer.clone(), player.rate);
     std::thread::spawn(move || {
         let mut last_busy = statistics.busy_ns.load(Ordering::Relaxed);
         let mut last_time = crate::audio::clock::now();
@@ -185,7 +185,7 @@ fn start_reporter(
                 / (now - last_time).max(SHORTEST_LOOK_SECONDS);
             let peak = statistics.window_longest_ns.swap(0, Ordering::Relaxed) as f64
                 / NANOSECONDS_A_SECOND
-                / budget;
+                / (buffer.chunk() as f64 / rate);
             last_busy = busy;
             last_time = now;
             let report = LoadReport {
@@ -212,14 +212,14 @@ pub(crate) fn statistics_of(player: &AudioStream) -> PlayStatistics {
     let count = |counter: &std::sync::atomic::AtomicU64| counter.load(Ordering::Relaxed);
     PlayStatistics {
         rate: player.rate,
-        block: player.block,
+        block: player.buffer.chunk(),
         delay_ms: player.delay * MILLISECONDS_A_SECOND,
         chunks: count(&statistics.chunks),
         underflows: count(&statistics.stream_errors),
         late_notes: count(&statistics.late),
         longest_callback_ms: count(&statistics.longest_ns) as f64 / NANOSECONDS_A_MILLISECOND,
         p99_callback_ms: statistics.p99_ms(),
-        budget_ms: player.block as f64 / player.rate * MILLISECONDS_A_SECOND,
+        budget_ms: player.buffer.chunk() as f64 / player.rate * MILLISECONDS_A_SECOND,
         failures: count(&statistics.failures),
         runaways: count(&statistics.runaways),
         faults: count(&statistics.faults),

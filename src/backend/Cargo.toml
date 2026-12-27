@@ -22,6 +22,7 @@ testing = []
 llamatron-core = { path = "../core" }
 llamatron-synthesis = { path = "../synthesis" }
 llamatron-midi = { path = "../midi" }
+llamatron-audio-thread = { path = "../audio_thread" }
 llamatron-plugin-host = { path = "../plugin_host" }
 llamatron-strings = { path = "../strings" }
 cpal = "0.18"

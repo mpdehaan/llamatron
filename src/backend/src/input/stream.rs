@@ -17,10 +17,9 @@ use super::slot::{InputClock, InputRates, InputSlot};
 use super::testing::StandInStream;
 use super::{captured_queue, CapturedWriter, InputState};
 use crate::audio::clock;
-use crate::audio::devices::{device_id, SoundDirection};
+use crate::audio::devices::{device_id, with_buffer, SoundDirection};
 use crate::audio::player::AudioStream;
 use crate::constants::audio::STEREO;
-use crate::engine::span::SPAN;
 use crate::protocol::live::PlayedInput;
 
 /// Why an input could not be opened, in the words a person is told.
@@ -97,7 +96,8 @@ impl InputStream {
         let (stream, captured, clock) = match &player.output {
             Some(output) => {
                 let output = output.device.as_ref().map(|device| device.id.as_str());
-                open_device(input, output, writer).map_err(|problem| problem.told_of(input))?
+                open_device(input, (output, player.buffer.size()), writer)
+                    .map_err(|problem| problem.told_of(input))?
             }
             None => open_silent(input, writer),
         };
@@ -124,11 +124,11 @@ impl InputStream {
     }
 }
 
-/// The stream of a computer's input, its rate, and whether it runs on the clock of the output's device, by the
-/// output's id.
+/// The stream of a computer's input, bringing as many samples at once as the output is asked to take, its rate, and
+/// whether it runs on the clock of the output's device, by the output's id.
 fn open_device(
     input: &PlayedInput,
-    output: Option<&str>,
+    (output, buffer): (Option<&str>, usize),
     writer: CapturedWriter,
 ) -> Result<(OpenStream, f64, InputClock), InputOpenError> {
     let direction = SoundDirection::Input;
@@ -139,8 +139,7 @@ fn open_device(
         return Err(InputOpenError::LacksInputs(channels));
     }
     let format = supported.sample_format();
-    let mut config: cpal::StreamConfig = supported.into();
-    config.buffer_size = cpal::BufferSize::Fixed(SPAN as u32);
+    let config = with_buffer(&supported, buffer);
     let taken = TakenChannels { all: channels, first: input.first, count: input.count };
     let stream = match format {
         cpal::SampleFormat::F32 => build(&device, config, (taken, writer), |sample: f32| sample),

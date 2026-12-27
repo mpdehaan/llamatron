@@ -15,7 +15,7 @@ use llamatron_midi::{CONTROL_CHANGE, NOTE_OFF, NOTE_ON};
 use llamatron_plugin_host::commands::{
     LoadRequest, PluginAnswer, PluginCommand, PluginRole, PluginState, ProcessingMode,
 };
-use llamatron_plugin_host::shared_block::{SharedBlock, SpanEvent, SpanInput, SpanTiming};
+use llamatron_plugin_host::shared_block::{SharedBlock, SpanEvent, SpanInput, SpanTiming, SLOTS};
 use llamatron_test_plugins::{
     make_bundle, pause_loading, synth_state, test_folder, ModuleInfo, TestPluginKind,
     LEVEL_CONTROLLER, STARTING_DELAY, STARTING_LEVEL,
@@ -99,7 +99,7 @@ impl TestHost {
     /// Play one span with some events and a sound going in, waiting for it as an export does; its left channel.
     fn play_sound(&mut self, events: &[SpanEvent], sound: (&[f32], &[f32])) -> Vec<f32> {
         let input = SpanInput { frames: FRAMES, timing: SpanTiming::default(), events, sound };
-        let span = self.block.ask(&input).expect("a slot is free");
+        let span = self.block.ask(&input, SLOTS).expect("a slot is free");
         self.block.wait_for(span, DEADLINE).unwrap();
         self.block.finished(span).unwrap().0.to_vec()
     }

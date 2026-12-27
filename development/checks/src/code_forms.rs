@@ -29,8 +29,8 @@ use crate::{every_rust_file, exit_code, read_trees, rust_names, BUILT, RUST_SUFF
 /// The files that call the operating system's, the sampler's or a hosted plugin's functions, and the memory shared
 /// with a plugin's process, the only ones that write `unsafe` (3986 A).
 const CALLS_THE_SYSTEM: [&str; 11] = [
+    "src/audio_thread/src/lib.rs",
     "src/backend/src/audio/clock.rs",
-    "src/backend/src/engine/workers.rs",
     "src/backend/src/fluid/mod.rs",
     "src/ux/tauri/src/platform.rs",
     "src/plugin_host/src/hosting/module.rs",

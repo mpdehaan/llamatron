@@ -49,8 +49,9 @@ const MOST_LATE_ENDINGS: usize =
     CHANNELS * (NOTE_NUMBERS + ENDING_CONTROLS.len() + SUSTAINING_PEDALS.len());
 /// A note's messages: its note on and its note off.
 const MESSAGES_A_NOTE: usize = 2;
-/// The spans that may be asked for and not yet finished.
-const SLOTS: usize = 4;
+/// The spans the block has room for: those that may be asked for and not yet finished, and those finished that may still
+/// be read.
+pub const SLOTS: usize = 64;
 /// The most bytes of a MIDI message a span carries.
 pub const MIDI_BYTES: usize = 3;
 /// Who may open the pipes: their owner alone.
@@ -216,11 +217,12 @@ impl SharedBlock {
 
     /// The backend: ask for the next span after the last asked for, whichever engine asked (spans counted from 1), its
     /// events and timing written into its slot first, and wake the process; the span asked for. None where the process
-    /// is so far behind that every slot is still in use, and the span is dropped.
-    pub fn ask(&self, input: &SpanInput<'_>) -> Option<u64> {
+    /// is so far behind that as many spans as may be are not finished, at most the block's slots, and the span is
+    /// dropped.
+    pub fn ask(&self, input: &SpanInput<'_>, most_unfinished: usize) -> Option<u64> {
         let layout = self.layout();
         let span = layout.asked.load(Ordering::Acquire) + 1;
-        if span > self.last_finished() + SLOTS as u64 {
+        if span > self.last_finished() + most_unfinished.min(SLOTS) as u64 {
             return None;
         }
         let SpanInput { frames, timing, events, sound } = *input;
@@ -411,7 +413,7 @@ mod tests {
         let first = 1;
         let sound = (left_in.as_slice(), right_in.as_slice());
         let asked = SpanInput { frames, timing, events: &[note], sound };
-        assert_eq!(backend.ask(&asked), Some(first));
+        assert_eq!(backend.ask(&asked, SLOTS), Some(first));
         let span = process.next_asked().unwrap();
         let (input, left, right) = process.play(span);
         assert_eq!((input.frames, input.timing, input.events), (frames, timing, &[note][..]));
@@ -426,16 +428,17 @@ mod tests {
     }
 
     #[test]
-    fn a_span_is_dropped_while_every_slot_is_in_use() {
+    fn a_span_is_dropped_while_as_many_as_may_be_are_not_finished() {
         let name = "full";
         let folder = folder(name);
         let backend = SharedBlock::create(&folder, ProcessingMode::Realtime).unwrap();
         let sound: (&[f32], &[f32]) = (&[], &[]);
         let input = SpanInput { frames: 1, timing: SpanTiming::default(), events: &[], sound };
-        for span in 1..=SLOTS as u64 {
-            assert_eq!(backend.ask(&input), Some(span));
+        let few = 4;
+        for most in [few, SLOTS] {
+            while backend.ask(&input, most).is_some() {}
+            assert_eq!(backend.layout().asked.load(Ordering::Acquire), most as u64);
         }
-        assert_eq!(backend.ask(&input), None);
     }
 
     #[test]

@@ -5,8 +5,8 @@
 //! start of the stream, whatever the length of the chunks the sound card or a file asks for, so that what moves once a
 //! span (an effect's knob, a bend, the limiter's look ahead) moves alike in every chunk.
 
-/// How many samples a span holds: about three thousandths of a second. The sound card is asked for chunks as long, so
-/// that a chunk is one span and none is worked out ahead.
+/// How many samples a span has: about three thousandths of a second. The sound card is asked for chunks of whole spans,
+/// so that none is worked out ahead.
 pub(crate) const SPAN: usize = 128;
 
 /// The span worked out last: its first sample, where one has been worked out, and its two channels.

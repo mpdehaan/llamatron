@@ -203,6 +203,16 @@ impl Mixers {
         right.copy_from_slice(&master.right[..frames]);
     }
 
+    /// Hear the plugin effects so many spans later than they are given a sound, live, from now on.
+    pub(crate) fn set_plugin_reserve(&mut self, spans: usize) {
+        for mixer in self.every_mut() {
+            mixer.set_plugin_reserve(spans);
+        }
+        for chain in &mut self.outside_effects {
+            chain.set_plugin_reserve(spans);
+        }
+    }
+
     pub(crate) fn set_tempo(&mut self, tempo: f64) {
         for mixer in self.every_mut() {
             mixer.set_tempo(tempo);
