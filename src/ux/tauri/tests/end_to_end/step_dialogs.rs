@@ -144,7 +144,8 @@ pub(crate) fn the_chord_dialog_keeps_its_height_down_every_list(tour: &mut UiTou
     walk_down_every_chord_list(tour, &["a large window"]);
 }
 
-/// H, then Down down each list of the Chord dialog, its height measured at every row; ESC and Undo after.
+/// H, then Down down each list of the Chord dialog, its height measured at every row; ESC after, which puts
+/// the chord back.
 fn walk_down_every_chord_list(tour: &mut UiTour, sized_by: &[&str]) {
     tour.press(&[CHORD_KEY]);
     let Some(opened) = tour.ask::<Option<UiSubwindowShown>>(&UiDoorStep::Subwindow) else {
@@ -166,7 +167,7 @@ fn walk_down_every_chord_list(tour: &mut UiTour, sized_by: &[&str]) {
         }
         tour.press(&[TAB]);
     }
-    tour.press(&[ESCAPE_KEY, UNDO]);
+    tour.press(&[ESCAPE_KEY]);
 }
 
 /// Whether the cursor is on the Quality list's second row.
