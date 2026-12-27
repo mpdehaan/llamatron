@@ -54,5 +54,4 @@ pub static ERR_TRACKS_NEED_AUDIO_INPUT: &[&str] = &[
 /// Why a device cannot be saved, chosen or deleted.
 pub const ERR_NO_MIDI_DEVICE: &str = "Device requires a MIDI device";
 pub const ERR_DEVICE_USED_BY_TRACK: &str = "Device already in use: track ({name})";
-pub const ERR_DEVICE_IN_USE: &str = "Devices in use cannot be deleted: track ({name})";
 pub const ERR_DEVICES_NOT_READ: &str = "Devices cannot be changed, {path} is not readable: {problem}";

@@ -970,12 +970,12 @@ impl Song {
         self.tracks.iter().find(plays_it).map(Track::id)
     }
 
-    /// Every track that names a MIDI device names it by its new name, whatever engine plays the track now.
-    pub(crate) fn rename_midi_device(&mut self, name: &str, new_name: &str) {
+    /// Every track that names a MIDI device names another in its place, or none, whatever engine plays the track now.
+    pub(crate) fn replace_midi_device(&mut self, name: &str, replacement: Option<&str>) {
         for track in &mut self.tracks {
             let instrument = track.instrument_mut();
             if instrument.own(&DEVICE).as_deref() == Some(name) {
-                instrument.put(&DEVICE, Some(new_name.to_string()));
+                instrument.put(&DEVICE, replacement.map(str::to_string));
             }
         }
     }

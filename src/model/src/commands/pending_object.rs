@@ -133,7 +133,7 @@ pub trait PendingObject: Any + Debug + Send + Sync {
         false
     }
 
-    /// What the object edits deleted, with the outcome to show; refused, and nothing changed, where it is in use.
+    /// What the object edits deleted, with the outcome to show; refused, and nothing changed, where it cannot be deleted.
     fn delete(&self, _edited: &mut EditScope<'_>) -> Result<Outcome, Refused> {
         Ok(Outcome::default())
     }

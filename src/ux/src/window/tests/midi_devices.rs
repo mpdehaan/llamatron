@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use llamatron_document::global_file::GlobalFile;
+use llamatron_document::Document;
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
 use llamatron_model::objects::computer_devices::{AUDIO_INPUTS, MIDI_OUTPUTS};
@@ -30,8 +31,11 @@ use super::choose;
 use super::effect_slots::{choose_effect, every_effect};
 use super::presets::choose_in;
 use super::set_page::saved_path;
-use crate::testing::constants::{KIT_TRACK, MATRIX_TRACK, TEST_TRACK, UNDO_KEY};
-use crate::testing::{test_window, UiDescriptionReader};
+use super::silent_tracks::copy_song;
+use crate::testing::constants::{
+    KIT_TRACK, MATRIX_TRACK, NEW_SONG, TEST_SET, TEST_TRACK, UNDO_KEY,
+};
+use crate::testing::{test_window, window_on, UiDescriptionReader};
 use crate::window::input::UiClickCount;
 use crate::window::UiWindow;
 
@@ -371,17 +375,50 @@ fn a_device_renamed_is_renamed_in_the_open_set() {
     assert_eq!(listed_devices(&mut reader), [NONE, BASS_SYNTH, renamed]);
 }
 
-/// Delete takes a device out of the list and leaves its track with none.
+/// Another of the set's songs chosen in the songs' dropdown, by its name.
+fn choose_song(reader: &mut UiDescriptionReader, name: &str) {
+    reader.send(choose(Command::Songs));
+    assert!(reader.click_subwindow_row(name), "the dropdown lists {name}");
+}
+
+/// Delete takes a device out of the list and leaves every track that uses it, in each of the set's songs, with none, a
+/// track on another device as it was. Undo gives the tracks their device's name back, not set up until New makes it
+/// again.
 #[test]
-fn delete_takes_a_device_out_of_the_list() {
-    let mut reader = start(&fresh_folder());
+fn delete_takes_a_device_out_of_the_list_and_off_every_track() {
+    let folder = fresh_folder();
+    let mut document = Document::open(Path::new(TEST_SET)).expect("the tests' set opens");
+    let first_song = document.current_song_name().to_string();
+    copy_song(&mut document);
+    let mut reader = start_window(window_on(document), &folder);
     open_midi_page(&mut reader, TEST_TRACK);
     make_device(&mut reader, BASS_SYNTH);
+    open_midi_page(&mut reader, MATRIX_TRACK);
+    make_device(&mut reader, LEAD_SYNTH);
+    choose_song(&mut reader, NEW_SONG);
+    open_midi_page(&mut reader, TEST_TRACK);
+    choose_in(&mut reader, MSG_DEVICE_LABEL, BASS_SYNTH);
+    assert_eq!(shown_device(&reader).as_deref(), Some(BASS_SYNTH));
+
     click_beside_device(&mut reader, Command::EditDevice);
     reader.send(choose(Command::DeleteEdited));
-    assert!(!reader.is_subwindow_open());
+    assert!(!reader.is_subwindow_open(), "{}", status(&reader));
     assert_eq!(shown_device(&reader).as_deref(), Some(NONE));
-    assert_eq!(listed_devices(&mut reader), [NONE]);
+    assert_eq!(listed_devices(&mut reader), [NONE, LEAD_SYNTH]);
+    choose_song(&mut reader, &first_song);
+    open_midi_page(&mut reader, TEST_TRACK);
+    assert_eq!(shown_device(&reader).as_deref(), Some(NONE), "the other song's track too");
+    open_midi_page(&mut reader, MATRIX_TRACK);
+    assert_eq!(shown_device(&reader).as_deref(), Some(LEAD_SYNTH));
+
+    reader.press(UNDO_KEY);
+    open_midi_page(&mut reader, TEST_TRACK);
+    assert_eq!(shown_device(&reader).as_deref(), Some(NOT_SET_UP));
+    click_beside_device(&mut reader, Command::NewDevice);
+    assert_eq!(dialog_value(&reader, MSG_NAME_LABEL), BASS_SYNTH);
+    choose_in_dialog(&mut reader, MSG_MIDI_DEVICE_LABEL, PORT);
+    reader.send(choose(Command::Yes));
+    assert_eq!(shown_device(&reader).as_deref(), Some(BASS_SYNTH));
 }
 
 /// On a computer where a set's device is not set up, Device says so, and the song still plays its other tracks.

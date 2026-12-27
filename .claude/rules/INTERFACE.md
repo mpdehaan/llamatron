@@ -66,7 +66,7 @@ The conventions every page, dialog and message follows. What one page does is in
 ## Dialogs
 
 **MUST**
-- A dialog MUST be one of these kinds: a YES or NO question, a choice among rows, a text to type, a field, a progress dialog, or the Onscreen Keyboard.
+- A dialog MUST be one of these kinds: a YES or NO question, a choice among rows, a text to type, a field, a settings dialog, a progress dialog, or the Onscreen Keyboard.
 - A dialog of the first four kinds MUST ask one thing, titled as its question, its answers buttons, ENTER answering and ESC refusing, and change nothing until answered.
 - The Onscreen Keyboard MUST be titled "Onscreen Keyboard", ask nothing, play notes on the page's track while it is open, and close by ESC or its ✕.
 - A progress dialog shows how far an export has got, with Cancel.

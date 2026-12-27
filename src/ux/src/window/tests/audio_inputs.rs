@@ -10,12 +10,16 @@ use std::time::{Duration, Instant};
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::word::ClosedSet;
+use llamatron_document::testing::test_names;
 use llamatron_document::Document;
 use llamatron_exporters::constants::export_kinds::ExportKind;
-use llamatron_midi::{CONTROL_CHANGE, ENDING_CONTROLS, KIND_MASK, NOTE_ON};
+use llamatron_midi::{CONTROL_CHANGE, ENDING_CONTROLS, KIND_MASK, NOTE_OFF, NOTE_ON};
 use llamatron_model::commands::command::Command;
+use llamatron_model::file::constants::file_format::LiveResponsivenessWords;
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_model::objects::instrument::PAN;
+use llamatron_model::objects::song::LIVE_RESPONSIVENESS;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_playback::realtime::sound_devices::{connect_test_inputs, connected_inputs};
 use llamatron_playback::stand_in;
@@ -25,7 +29,8 @@ use llamatron_strings::errors::ERR_CANT_EXPORT_TITLE;
 use llamatron_strings::midi_devices::{
     ERR_INPUT_TITLE, MSG_AUDIO_INPUT_LABEL, MSG_MIDI_DEVICE_LABEL,
 };
-use llamatron_strings::text::labels::MSG_NAME_LABEL;
+use llamatron_strings::synths::MSG_ENGINE_LABEL;
+use llamatron_strings::text::labels::{MSG_NAME_LABEL, MSG_OTHER_TRACK_ENGINE};
 use llamatron_synthesis::constants::spec::{self, OSCILLATORS};
 use llamatron_tests::scenarios::{pattern_of, song_of_pattern};
 use llamatron_tests::sounds::{built_in, settings};
@@ -38,6 +43,7 @@ use super::midi_devices::{
     choose_in_dialog, click_beside_device, fresh_folder, open_midi_page, plug_in_interface,
     start_window, type_in_dialog, wait_for_measurement, BASS_SYNTH, INTERFACE, PORT, REVERB,
 };
+use super::presets::choose_in;
 use crate::testing::UiDescriptionReader;
 use crate::window::engine_request::UiEngineRequest;
 use crate::window::input::UiUserInput;
@@ -78,10 +84,14 @@ fn hardware_song() -> Document {
 /// The tests' song, a note at the start of its one bar on a built-in synth, or with no built-in track; and the same
 /// note on a hardware synth's track; the two at the Pans given.
 fn song(built_in_pan: Option<i64>, hardware_pan: i64) -> Document {
+    song_of_beats(&[Some(1), None, None, None], built_in_pan, hardware_pan)
+}
+
+/// The tests' song with bars of its own, by the degree of each of their beats, none for a rest.
+fn song_of_beats(beats: &[Option<i64>], built_in_pan: Option<i64>, hardware_pan: i64) -> Document {
     let oscillators = settings(&[(spec::TYPE, Data::text(spec::BASIC))]);
     let sound = built_in(settings(&[(OSCILLATORS, oscillators)]));
-    let bar = pattern_of(&[Some(1), None, None, None], &[]);
-    let mut set = song_of_pattern(bar, TrackType::Normal, sound);
+    let mut set = song_of_pattern(pattern_of(beats, &[]), TrackType::Normal, sound);
     let name = set.song_names()[0].to_string();
     let song = set.song_mut(&name).expect("the song");
     let lead = song.track_ids()[0];
@@ -235,6 +245,55 @@ fn a_synth_is_heard_while_the_song_is_stopped() {
 fn notes_sent() -> usize {
     let sent = stand_in::sent_messages();
     sent.iter().filter(|(port, _, data)| port == PORT && data[0] & KIND_MASK == NOTE_ON).count()
+}
+
+/// A device deleted while two tracks play it, one of them through the other's instrument, is sent no more notes and has
+/// none left down, from the moment the song's Live response says: before the second beat of the next bar, or at once, well
+/// before the next bar.
+#[test]
+fn a_device_deleted_while_its_tracks_play_ends_their_notes() {
+    let (bars, beats_a_bar, tracks) = (3, 4, 2);
+    let beats = vec![Some(1); bars * beats_a_bar];
+    let beat_seconds = SONG_SECONDS / beats_a_bar as f64;
+    for (response, last_moment) in [
+        (LiveResponsivenessWords::NEXT_BAR, SONG_SECONDS + beat_seconds),
+        (LiveResponsivenessWords::ASAP, SONG_SECONDS - beat_seconds),
+    ] {
+        let mut document = song_of_beats(&beats, Some(CENTER), CENTER);
+        let name = document.current_song_name().to_string();
+        document.change_set(|set| {
+            let song = set.song_mut(&name).expect("the song");
+            let chosen = ClosedSet::from_word(response);
+            song.set(&LIVE_RESPONSIVENESS, chosen).expect("a Live response");
+        });
+        let mut reader = reader_with_synth(document);
+        reader.send(choose(Command::BackToArrange));
+        assert!(reader.open_instrument(test_names::LEAD));
+        choose_in(&mut reader, MSG_ENGINE_LABEL, MSG_OTHER_TRACK_ENGINE);
+        open_midi_page(&mut reader, HARDWARE);
+        let before = stand_in::sent_messages().len();
+        let sent = notes_sent();
+        reader.send(choose(Command::Play));
+        wait_until(&mut reader, "both tracks play", |_| notes_sent() >= sent + tracks);
+        click_beside_device(&mut reader, Command::EditDevice);
+        reader.send(choose(Command::DeleteEdited));
+        let deleted = Instant::now();
+        wait_until(&mut reader, "the second bar has passed", |_| {
+            deleted.elapsed().as_secs_f64() > SONG_SECONDS * 2.0
+        });
+
+        let played = stand_in::sent_messages().split_off(before);
+        let moments = |kind: u8| -> Vec<f64> {
+            let is_kind = |data: &[u8]| data[0] & KIND_MASK == kind;
+            let of_kind = played.iter().filter(|(port, _, data)| port == PORT && is_kind(data));
+            of_kind.map(|(_, at, _)| *at).collect()
+        };
+        let (starts, ends) = (moments(NOTE_ON), moments(NOTE_OFF));
+        assert_eq!(ends.len(), starts.len(), "{response:?}: each note ends");
+        let first = starts.iter().copied().fold(f64::MAX, f64::min);
+        let last_end = ends.iter().copied().fold(f64::MIN, f64::max) - first;
+        assert!(last_end < last_moment, "{response}: {starts:?} end at {ends:?}");
+    }
 }
 
 /// The interface unplugged, as the computer and an open stream on it tell of it.

@@ -9,8 +9,8 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::SettingId;
+use llamatron_strings::midi_devices;
 use llamatron_strings::text::window::ActionTitle;
-use llamatron_strings::{fill, midi_devices, named};
 
 use crate::addresses::pending_rows::{PendingField, PendingPart};
 use crate::addresses::scope::{EditScope, ReadScope, RenamedDevice};
@@ -66,15 +66,11 @@ impl DeviceDialog {
         &self.device
     }
 
-    /// The instrument plays through a device by its name, or through none.
-    fn choose_device(
-        &self,
-        edited: &mut EditScope<'_>,
-        name: Option<String>,
-    ) -> Result<(), Refused> {
+    /// The instrument plays through a device by its name.
+    fn choose_device(&self, edited: &mut EditScope<'_>, name: String) -> Result<(), Refused> {
         let chosen = edited
             .setlist
-            .change_instrument(&self.instrument, |instrument| instrument.set(&DEVICE, name));
+            .change_instrument(&self.instrument, |instrument| instrument.set(&DEVICE, Some(name)));
         Ok(chosen?)
     }
 }
@@ -114,7 +110,7 @@ impl PendingObject for DeviceDialog {
         let new_name = self.device.get(&NAME);
         edited.global.midi_devices_mut().save(self.replaced.as_deref(), self.device.clone())?;
         match &self.replaced {
-            None => self.choose_device(edited, Some(new_name))?,
+            None => self.choose_device(edited, new_name)?,
             Some(name) if *name != new_name => {
                 edited.rename_midi_device(RenamedDevice { name: name.clone(), new_name });
             }
@@ -127,16 +123,11 @@ impl PendingObject for DeviceDialog {
         self.replaced.is_some()
     }
 
-    /// The device taken out of the computer's, the instrument left with none; refused where another track plays through
-    /// it, which is named.
+    /// The device taken out of the computer's, every track of the set that names it left with none.
     fn delete(&self, edited: &mut EditScope<'_>) -> Result<Outcome, Refused> {
         let Some(name) = &self.replaced else { return Ok(Outcome::default()) };
-        if let Some(track) = edited.setlist.track_on_midi_device(name, &self.instrument) {
-            let fills = [(fill::NAME, track.into())];
-            return Err(Refused::said(named(midi_devices::ERR_DEVICE_IN_USE, &fills)));
-        }
         edited.global.midi_devices_mut().delete(name)?;
-        self.choose_device(edited, None)?;
+        edited.setlist.replace_midi_device(name, None);
         Ok(Outcome::default())
     }
 

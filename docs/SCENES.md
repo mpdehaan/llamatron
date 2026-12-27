@@ -131,8 +131,9 @@ fade and a pattern's multiply: 50% and 50% play at 25%. See
 [Fades](PATTERNS.md#fades) on a pattern.
 
 Fades are heard in live playback, Listen and the WAV export. They do not apply
-to external MIDI instruments, nor to MIDI and Ableton Live set exports, as the
-line under the tab's settings says.
+to MIDI and Ableton Live set exports, nor to
+[MIDI devices](HARDWARE_SYNTHS.md) without an audio input, as the line under the
+tab's settings says.
 
 ![A scene's Fades tab](screenshots/scene_fades.png)
 

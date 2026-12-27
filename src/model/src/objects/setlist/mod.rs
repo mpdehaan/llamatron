@@ -684,24 +684,12 @@ impl Setlist {
         Some((self.song(owner.song)?, owner.track))
     }
 
-    /// The first track of any song that plays through a MIDI device, by the device's name, other than the one whose
-    /// instrument has a key: the track's name.
-    pub(crate) fn track_on_midi_device(&self, device: &str, except: &str) -> Option<String> {
-        let excepted = InstrumentOwner::of_key(except);
-        let user = |name: &str| {
-            let song = self.song(name)?;
-            let own = excepted.filter(|owner| owner.song == name).map(|owner| owner.track);
-            song.track_on_midi_device(device, own).map(|track| song.track_name(track))
-        };
-        self.song_names().into_iter().find_map(user)
-    }
-
-    /// Every track that names a MIDI device names it by its new name.
-    pub(crate) fn rename_midi_device(&mut self, name: &str, new_name: &str) {
+    /// Every track of every song that names a MIDI device names another in its place, or none.
+    pub(crate) fn replace_midi_device(&mut self, name: &str, replacement: Option<&str>) {
         let songs: Vec<String> = self.song_names().into_iter().map(str::to_string).collect();
         for song in songs {
             if let Some(song) = self.song_mut(&song) {
-                song.rename_midi_device(name, new_name);
+                song.replace_midi_device(name, replacement);
             }
         }
     }

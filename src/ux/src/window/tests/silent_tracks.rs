@@ -134,7 +134,7 @@ fn set_of_silent_tracks() -> Document {
 }
 
 /// The current song copied, so that the set has two songs of the same tracks.
-fn copy_song(document: &mut Document) {
+pub(super) fn copy_song(document: &mut Document) {
     let name = document.current_song_name().to_string();
     document.change_set(|set| {
         let copy = ListActionRequest::Copy { name: &name, new: NEW_SONG };

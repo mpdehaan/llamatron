@@ -413,8 +413,8 @@ back.
 
 A pattern's fade multiplies with its scene's
 [Fades](SCENES.md#fades), which also say where fades are heard. The line
-under the tab's settings says that fades do not apply to external MIDI and MIDI
-exports.
+under the tab's settings says that fades do not apply to MIDI exports or to MIDI
+devices without an audio input.
 
 ## Listen
 

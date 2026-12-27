@@ -74,7 +74,7 @@ pub struct RenamedDevice {
 impl RenamedDevice {
     /// Every track of a set that names the device names it by its new name.
     pub fn rename_in(&self, setlist: &mut Setlist) {
-        setlist.rename_midi_device(&self.name, &self.new_name);
+        setlist.replace_midi_device(&self.name, Some(&self.new_name));
     }
 }
 

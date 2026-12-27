@@ -28,6 +28,13 @@ audio input that it is plugged into. Every set can then use it by its name.
 The device is now in the Device list of every track, in every set. **Edit…**
 opens the device of the track again, to change or delete it.
 
+**Delete**, in that dialog, takes the device out of the list and sets Device to
+`(none)` on every track of the open set that uses it, in all of the set's songs.
+A song that is playing continues without those tracks, from the moment that its
+[Live response](PLAYING_LIVE.md#live-editing) says. Undo gives the tracks their
+Device back, but not the device itself: it reads `Bass synth (not set up)` until
+you click **New…** and set it up again under the same name.
+
 > [!NOTE]
 > The first time an audio input is used, macOS asks whether llamatron may use
 > the microphone. This includes every audio input. If you said no, turn it on
