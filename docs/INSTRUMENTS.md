@@ -112,6 +112,12 @@ name and the track plays through it; Undo takes the pick back. A plugin that
 turns out to be an effect is refused on the status line, and nothing changes;
 so is a plugin that cannot be loaded, as "Plugin cannot be loaded (Surge XT)".
 
+If you press Play while a plugin instrument or a
+[plugin effect](synths/EFFECTS.md#plugin-vst3) of the song is still loading,
+as after you open a set, the song starts once it has loaded. It starts without
+a plugin that cannot be loaded, and without one that has not loaded after 30
+seconds. Stop ends the wait.
+
 Open, under the Plugin field in the Plugin tile, can be pressed once the plugin
 has loaded. `Down` from the Plugin field goes to it, and `ENTER` or a click
 presses it. It opens the plugin's own window, outside

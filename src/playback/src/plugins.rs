@@ -9,6 +9,7 @@
 
 use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::time::{Duration, Instant};
 
 use llamatron_backend::audio::player;
 use llamatron_backend::engine::plugin_slot::MOST_PLUGINS;
@@ -36,6 +37,9 @@ use llamatron_synthesis::plugins::{list_plugins_with, PluginListers};
 
 use crate::offline::SAMPLE_RATE;
 use crate::realtime::backend::sound_output;
+
+/// How long a song's start and an export wait for a plugin to load before they go on without it.
+pub(crate) const PLUGIN_LOAD_DEADLINE: Duration = Duration::from_secs(30);
 
 /// The finder of the plugins, made the first time they are asked for: of the computer's VST3 folders, or of the folders
 /// a test gives.
@@ -208,13 +212,14 @@ pub enum PluginNews {
     Said(String),
 }
 
-/// One plugin's process: its place, its name, the slot a synth plays in, how far it has come, and whether it was
-/// started for a pick the set does not name yet.
+/// One plugin's process: its place, its name, the slot a synth plays in, when it was started, how far it has come, and
+/// whether it was started for a pick the set does not name yet.
 struct FollowedPlugin {
     place: PluginPlace,
     name: String,
     slot: usize,
     process: PluginProcess,
+    started: Instant,
     progress: PluginProgress,
     is_picked: bool,
 }
@@ -240,11 +245,11 @@ impl PluginProgress {
     }
 }
 
-/// Whether a plugin's process runs on after its answers are read, has ended and is let go, or has stopped by itself
-/// and is not deleted until the set changes, with what the status line says.
+/// Whether a plugin's process runs on after its answers are read, was of a pick that cannot be used and is let go, or
+/// has stopped and is not deleted until the set changes, with what the status line says.
 enum ProcessStatus {
     Running,
-    Ended(Option<String>),
+    Refused(String),
     Stopped(String),
 }
 
@@ -288,6 +293,7 @@ impl PluginFollower {
             name: name.to_string(),
             slot,
             process,
+            started: Instant::now(),
             progress: PluginProgress::Loading,
             is_picked: true,
         });
@@ -299,6 +305,15 @@ impl PluginFollower {
         self.running
             .iter()
             .any(|running| running.place == place && running.progress == PluginProgress::Loading)
+    }
+
+    /// Whether a plugin that the song plays is loading at a moment, so that the song waits for it to start: not one that
+    /// has not answered by `PLUGIN_LOAD_DEADLINE`, nor one picked, whose place plays what it had until then.
+    pub fn is_song_loading(&self, now: Instant) -> bool {
+        self.running.iter().any(|running| {
+            let is_late = now.saturating_duration_since(running.started) >= PLUGIN_LOAD_DEADLINE;
+            running.progress == PluginProgress::Loading && !running.is_picked && !is_late
+        })
     }
 
     /// Whether the plugin of a place has loaded and plays.
@@ -338,8 +353,8 @@ impl PluginFollower {
         while index < self.running.len() {
             match self.read_answers(index, document, &mut news) {
                 ProcessStatus::Running => index += 1,
-                ProcessStatus::Ended(said) => {
-                    news.extend(said.map(PluginNews::Said));
+                ProcessStatus::Refused(said) => {
+                    news.push(PluginNews::Said(said));
                     self.running.remove(index);
                 }
                 ProcessStatus::Stopped(said) => {
@@ -372,6 +387,7 @@ impl PluginFollower {
             name,
             slot,
             process,
+            started: Instant::now(),
             progress: PluginProgress::Loading,
             is_picked: false,
         });
@@ -406,13 +422,13 @@ impl PluginFollower {
                     running.progress = PluginProgress::Loaded(delay);
                 }
                 PluginAnswer::IsEffect => {
-                    return ProcessStatus::Ended(Some(said(messages::MSG_PLUGIN_IS_AN_EFFECT)));
+                    return running.stop_loading(said(messages::MSG_PLUGIN_IS_AN_EFFECT));
                 }
                 PluginAnswer::IsSynth => {
-                    return ProcessStatus::Ended(Some(said(messages::MSG_PLUGIN_IS_A_SYNTH)));
+                    return running.stop_loading(said(messages::MSG_PLUGIN_IS_A_SYNTH));
                 }
                 PluginAnswer::Failed { .. } => {
-                    return ProcessStatus::Ended(Some(said(messages::MSG_PLUGIN_NOT_LOADED)));
+                    return running.stop_loading(said(messages::MSG_PLUGIN_NOT_LOADED));
                 }
                 PluginAnswer::State(state) => {
                     let (place, name) = (running.place, running.name.clone());
@@ -473,9 +489,19 @@ impl FollowedPlugin {
         !self.is_picked && matches!(self.progress, PluginProgress::Loaded(_))
     }
 
-    /// Whether its process stopped by itself.
+    /// Whether its process stopped by itself, or cannot play its place's plugin.
     fn has_stopped(&self) -> bool {
         matches!(self.progress, PluginProgress::Stopped(_))
+    }
+
+    /// Stop its loading, since its plugin cannot be used in its place, with what the status line says: a pick is let go,
+    /// and a plugin the set names is tried again only after the set changes.
+    fn stop_loading(&mut self, said: String) -> ProcessStatus {
+        if self.is_picked {
+            return ProcessStatus::Refused(said);
+        }
+        self.progress = PluginProgress::Stopped(None);
+        ProcessStatus::Stopped(said)
     }
 }
 

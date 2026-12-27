@@ -2,15 +2,17 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! When a plugin is loaded and when it is unloaded, as a person's edits change what the song plays: loaded once as it
-//! is picked and playing on as its song is renamed or its FX slot changes, and unloaded once no track or slot of the
-//! song has it.
+//! is picked and playing on as its song is renamed or its FX slot changes, unloaded once no track or slot of the song
+//! has it, and waited for by Play.
 
 use std::path::Path;
 
+use llamatron_document::Document;
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
 use llamatron_playback::plugins::{find_plugins_in, offer_installed_plugins};
 use llamatron_session::input::key::Key;
+use llamatron_session::navigation::KeyRegion;
 use llamatron_strings::labels::{MSG_ACTIVE_SONG_LABEL, MSG_NAME_LABEL, MSG_PLUGIN_LABEL};
 use llamatron_test_plugins::{
     load_count, make_bundle, received_notes, test_folder, ModuleInfo, TestPluginKind,
@@ -19,12 +21,12 @@ use llamatron_test_plugins::{
 use super::effect_slots::{drag_slot, slot};
 use super::plugin_effects::{on_plugin_effect_in, open_availability};
 use super::plugin_tracks::{
-    find_test_plugins_in, is_field_loading, on_plugin_engine_of_plugins_found, open_button, pick,
-    wait_for_load, wait_for_pitches,
+    find_test_plugins_in, is_a_light_loading, is_field_loading, on_plugin_engine_of_plugins_found,
+    open_button, pick, wait_for_load, wait_for_pitches,
 };
 use super::typed_texts::{answer_box, open_song_tab};
 use crate::testing::constants::UNDO_KEY;
-use crate::testing::UiDescriptionReader;
+use crate::testing::{window_on, UiDescriptionReader};
 use crate::window::input::UiClickCount;
 use crate::window::tests::choose;
 
@@ -91,6 +93,28 @@ fn a_plugin_synth_plays_on_as_its_song_is_renamed() {
         assert_eq!(reader.value(MSG_ACTIVE_SONG_LABEL), Some(name), "the song's name, {step}");
         check_synth_plays_on(reader, &folder, step);
     });
+}
+
+/// Play pressed as a set with a plugin track has just opened: Play is lit and the track's light shows the turning mark
+/// while the plugin loads, and the plugin then plays the song from its first notes.
+#[test]
+fn play_waits_for_a_plugin_that_loads_and_then_the_song_starts_with_it() {
+    let folder = test_folder();
+    find_test_plugins_in(folder.clone());
+    let mut picked = on_plugin_engine_of_plugins_found();
+    pick(&mut picked, TestPluginKind::Synth.name());
+    wait_for_load(&mut picked);
+    let set = picked.into_window().session.document.setlist().clone();
+    let mut reader = UiDescriptionReader::of(window_on(Document::new(set, None)));
+    reader.send(choose(Command::Play));
+    let play = reader.button(KeyRegion::TopBar, Command::Play).map(|button| button.availability);
+    assert_eq!(play, Some(Availability::Active), "Play is lit");
+    assert!(is_a_light_loading(&mut reader), "the track's light shows the turning mark");
+    assert!(received_notes(&folder).is_empty(), "nothing plays yet");
+    wait_for_pitches(&mut reader, &folder, (0, MORE_NOTES));
+    assert!(!is_a_light_loading(&mut reader), "the plugin has loaded");
+    let (as_picked, as_opened) = (1, 1);
+    assert_eq!(load_count(&folder, TestPluginKind::Synth), as_picked + as_opened);
 }
 
 /// A window with the test effect of a folder loaded in an FX slot of the tests' track, among the plugins found already.

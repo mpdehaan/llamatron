@@ -134,7 +134,7 @@ pub(super) fn is_field_loading(reader: &UiDescriptionReader) -> bool {
 }
 
 /// Whether a light of Arrange's shows the turning mark.
-fn is_a_light_loading(reader: &mut UiDescriptionReader) -> bool {
+pub(super) fn is_a_light_loading(reader: &mut UiDescriptionReader) -> bool {
     reader.frame().lights.iter().any(|light| light.state == UiLightState::Loading)
 }
 

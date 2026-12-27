@@ -13,6 +13,7 @@ pub mod launches;
 pub mod offline;
 pub mod plugins;
 pub mod realtime;
+mod song_start;
 pub mod sound_spec;
 #[cfg(feature = "testing")]
 pub mod testing;

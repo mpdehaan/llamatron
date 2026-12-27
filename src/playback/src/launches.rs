@@ -7,6 +7,8 @@
 //! `Playback` has the song's transport and the pattern preview, each with an engine of its own, and the keys that are
 //! down, whose notes go into the engine that plays their instrument now; it reads the open set and never changes it.
 
+use std::time::Instant;
+
 use llamatron_backend::engine::metering::OutputReading;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
@@ -35,6 +37,7 @@ use crate::realtime::relay::RelayedRoute;
 use crate::realtime::test_clock::TestClock;
 use crate::realtime::timeline::{TrackOutput, NOTE_ON};
 use crate::realtime::transport::{instrument, PlaybackEnd, Transport};
+use crate::song_start::{SongStart, WaitingStart};
 
 /// The open set's playback: the song's transport, the pattern preview, which plays beside it, and the keys of a MIDI
 /// keyboard that are down.
@@ -47,6 +50,8 @@ pub struct Playback {
     listen_on_song: Option<ListenOnSong>,
     meter: OutputMeter,
     plugins: PluginFollower,
+    /// The start of the song that waits for its plugins to load, while one does.
+    waiting: Option<WaitingStart>,
     /// What the plugins said since last asked that the session acts on: a pick loaded, a plugin's new state.
     plugin_news: Vec<PluginNews>,
 }
@@ -305,9 +310,14 @@ impl Playback {
         self.preview.use_test_clock(clock);
     }
 
-    /// Whether anything plays: the song, a clip or the pattern preview.
+    /// Whether anything plays: the song, a clip or the pattern preview, or the song waits for its plugins to start.
     pub fn is_playing(&self) -> bool {
-        self.transport.is_playing() || self.preview.is_playing()
+        self.is_song_started() || self.preview.is_playing()
+    }
+
+    /// Whether the song, a scene or a clip of it plays, or waits for its plugins to start.
+    fn is_song_started(&self) -> bool {
+        self.transport.is_playing() || self.waiting.is_some()
     }
 
     /// Whether a key of a MIDI keyboard is down, or was so lately that its sound may still be on its way.
@@ -321,14 +331,17 @@ impl Playback {
         self.preview.playing().is_some_and(PreviewSource::is_listen) || self.is_clip_looping()
     }
 
-    /// Whether the song, a scene or a clip of it plays, but a clip listened to.
+    /// Whether the song, a scene or a clip of it plays, but a clip listened to, or waits for its plugins to start.
     pub fn is_song_playing(&self) -> bool {
-        self.transport.is_playing() && !self.is_clip_looping()
+        self.is_song_started() && !self.is_clip_looping()
     }
 
-    /// Whether one clip loops on its own.
+    /// Whether one clip loops on its own, or waits for its plugins to.
     fn is_clip_looping(&self) -> bool {
-        matches!(self.transport.looping_clips().as_slice(), [_])
+        match &self.waiting {
+            Some(waiting) => waiting.start().is_clip_loop(),
+            None => matches!(self.transport.looping_clips().as_slice(), [_]),
+        }
     }
 
     /// Where a pattern plays now: in the pattern's Listen, else in a playing clip that plays it.
@@ -337,34 +350,45 @@ impl Playback {
         place.or_else(|| self.transport.playing_place(pattern))
     }
 
-    /// Start something playing: refused where nothing can play or it does not start; else every preview stopped and
-    /// `play` run, which says whether it waits for the next bar, answered with what to say: that `what` starts at the
-    /// next bar, or `message`.
-    fn play_through(
+    /// Start the song: refused where nothing can play or it does not start; else every preview stopped and the song
+    /// started, or, where a plugin of it is loading and nothing of it plays yet, once its plugins have loaded; answered
+    /// with what to say: that `what` starts at the next bar, or `message`.
+    fn start_song(
         &mut self,
         document: &Document,
-        said: (&str, &str),
-        play: impl FnOnce(&mut Transport) -> Result<bool, PlaybackError>,
+        start: SongStart,
+        (what, message): (&str, &str),
     ) -> Result<String, Refused> {
         if let Some(refusal) = self.transport.refusal(document) {
             return Err(refusal);
         }
         self.stop_every_preview();
-        let (what, message) = said;
-        match play(&mut self.transport)? {
+        self.follow_plugins(document);
+        self.waiting = None;
+        if !self.transport.is_playing() && self.plugins.is_song_loading(Instant::now()) {
+            self.waiting = Some(WaitingStart::new(document, start));
+            return Ok(message.to_string());
+        }
+        match start.play(&mut self.transport, document)? {
             true => Ok(named(messages::MSG_STARTS_AT_NEXT_BAR, &[(fill::WHAT, what.into())])),
             false => Ok(message.to_string()),
         }
     }
 
-    /// Start the clips of a launch, answered with what to say as `play_through` answers.
-    fn play_launch(
-        &mut self,
-        document: &Document,
-        launch: ClipLaunch,
-        said: (&str, &str),
-    ) -> Result<String, Refused> {
-        self.play_through(document, said, |transport| transport.play_clips(document, launch))
+    /// Start the song where its start waits and no plugin of it is loading any more; the start dropped where another
+    /// song is the current one; what the status line says where it does not start.
+    fn start_waiting_song(&mut self, document: &Document) -> Option<String> {
+        let is_loading = self.plugins.is_song_loading(Instant::now());
+        let is_over =
+            |waiting: &mut WaitingStart| !is_loading || !waiting.is_of_current_song(document);
+        let start = self.waiting.take_if(is_over)?.into_start(document)?;
+        start.play(&mut self.transport, document).err().map(PlaybackError::into_message)
+    }
+
+    /// Stop the song, or its start that waits for its plugins.
+    fn stop_song(&mut self) {
+        self.waiting = None;
+        self.transport.stop_all();
     }
 
     /// Play the current song from a scene, by its place.
@@ -375,9 +399,7 @@ impl Playback {
     ) -> Result<String, Refused> {
         let scene = document.song().scene_name(index);
         let message = Playback::playing_from(document, index);
-        self.play_through(document, (&scene, &message), |transport| {
-            transport.play_scene(document, index)
-        })
+        self.start_song(document, SongStart::Scene(index), (&scene, &message))
     }
 
     /// What playing from a scene, by its place, says once it starts at once.
@@ -396,7 +418,7 @@ impl Playback {
         let clip = Playback::clip_on_track(document, index, track);
         let message = named(messages::MSG_PLAYING_CLIP, &[(fill::CLIP, clip.as_str().into())]);
         let launch = ClipLaunch { scene: index, tracks: vec![track], forever: false };
-        self.play_launch(document, launch, (&clip, &message))
+        self.start_song(document, SongStart::Clips(launch), (&clip, &message))
     }
 
     /// Loop a scene's clip on a track on its own, to listen to it, after stopping whatever plays; a front end asks
@@ -415,7 +437,7 @@ impl Playback {
         let message = named(messages::MSG_LISTENING, &words);
         let launch = ClipLaunch { scene: index, tracks: vec![track], forever: true };
         self.stop();
-        self.play_launch(document, launch, (&clip, &message))
+        self.start_song(document, SongStart::Clips(launch), (&clip, &message))
     }
 
     /// Loop clips of a scene, each on its track, again and again until stopped, after stopping whatever plays, so that
@@ -428,7 +450,7 @@ impl Playback {
     ) -> Result<String, Refused> {
         self.stop();
         let message = named(messages::MSG_LOOPING, &[(fill::WHAT, what.into())]);
-        self.play_launch(document, launch, (what, &message))
+        self.start_song(document, SongStart::Clips(launch), (what, &message))
     }
 
     /// Loop the song from its first scene, again each time it ends, until stopped (LOOP-1.1).
@@ -436,7 +458,7 @@ impl Playback {
         self.stop();
         let what = document.current_song_name().to_string();
         let message = named(messages::MSG_LOOPING, &[(fill::WHAT, what.as_str().into())]);
-        self.play_through(document, (&what, &message), |transport| transport.loop_song(document))
+        self.start_song(document, SongStart::Loop, (&what, &message))
     }
 
     /// What loops now, as the clock names it (LOOP-1.3): the song where it loops, else the pattern a Listen loops, else
@@ -484,7 +506,7 @@ impl Playback {
         if let Some(refusal) = PatternPreview::refusal(document, listened) {
             return Err(refusal);
         }
-        self.transport.stop_all();
+        self.stop_song();
         let key = listened.instrument(document);
         self.listen(document, key.key(), |preview| preview.play_pattern(document, listened))?;
         Ok(match self.preview.scale() {
@@ -547,7 +569,7 @@ impl Playback {
         {
             return Err(refusal);
         }
-        self.transport.stop_all();
+        self.stop_song();
         self.listen(document, key, |preview| preview.play_scale(document, scale, &instrument))?;
         Ok(named(messages::MSG_LISTENING_TO_PATTERN, &[(fill::NAME, scale.into())]))
     }
@@ -562,7 +584,7 @@ impl Playback {
         if let Some(refusal) = PatternPreview::instrument_refusal(document, instrument) {
             return Err(refusal);
         }
-        self.transport.stop_all();
+        self.stop_song();
         self.listen(document, Some(instrument), |preview| {
             preview.play_instrument(document, instrument)
         })?;
@@ -582,7 +604,7 @@ impl Playback {
         if let Some(refusal) = PatternPreview::instrument_refusal(document, instrument) {
             return Err(refusal);
         }
-        self.transport.stop_all();
+        self.stop_song();
         let track = InstrumentOwner::of_key(instrument).map(|owner| owner.track);
         let velocity = document.song().default_velocity_of(track);
         let drum = (drum, velocity);
@@ -602,7 +624,7 @@ impl Playback {
         if let Some(refusal) = PatternPreview::instrument_refusal(document, instrument) {
             return Err(refusal);
         }
-        self.transport.stop_all();
+        self.stop_song();
         Ok(self.listen(document, Some(instrument), |preview| {
             preview.play_sound(document, instrument, sound)
         })?)
@@ -620,8 +642,9 @@ impl Playback {
         if self.preview.playing().is_some() {
             self.stop_listen();
         }
-        if self.transport.is_previewing() {
-            self.transport.stop_all();
+        let waits_to_loop = self.waiting.as_ref().is_some_and(|waiting| waiting.start().is_loop());
+        if self.transport.is_previewing() || waits_to_loop {
+            self.stop_song();
         }
     }
 
@@ -633,7 +656,7 @@ impl Playback {
     /// Stop everything playing: the song, a clip and the pattern preview.
     pub fn stop(&mut self) {
         self.stop_listen();
-        self.transport.stop_all();
+        self.stop_song();
     }
 
     /// The emergency stop: everything stopped, every key of a MIDI keyboard let go, every channel the instruments use
@@ -641,6 +664,7 @@ impl Playback {
     pub fn silence(&mut self, document: &Document) -> String {
         self.preview.silence();
         self.keys.release_all();
+        self.waiting = None;
         self.transport.silence_everything(document)
     }
 
@@ -657,12 +681,14 @@ impl Playback {
         self.preview.lose_output();
     }
 
-    /// Plan what plays and what the preview plays ahead, hearing the edits made meanwhile, and make the engine the MIDI
-    /// keyboard's keys sound in ready for the set as edited and the song's tempo; what to say of an output the safety
-    /// guard has muted or of an edit that cannot be heard, if anything.
+    /// Plan what plays and what the preview plays ahead, hearing the edits made meanwhile, start a song that waited for
+    /// its plugins, and make the engine the MIDI keyboard's keys sound in ready for the set as edited and the song's
+    /// tempo; what to say of an output the safety guard has muted, of a song that does not start or of an edit that
+    /// cannot be heard, if anything.
     pub fn tick(&mut self, document: &Document) -> Option<String> {
         self.follow_plugins(document);
-        let song_message = self.transport.tick(document);
+        let start_message = self.start_waiting_song(document);
+        let song_message = start_message.or(self.transport.tick(document));
         let preview_message = self.preview.tick(document);
         let listen_message = self.follow_listen(document);
         self.send_listen_on();

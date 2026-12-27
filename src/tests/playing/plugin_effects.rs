@@ -69,7 +69,7 @@ const SUBMIXER_PLACE: MixerPlace = MixerPlace::Submixer(1);
 
 /// An effect block of the test effect, found as an installed plugin, from a state of a delay and a level, at a Mix
 /// where one is given.
-fn test_effect(delay: u32, level: f32, mix: Option<i64>) -> Data {
+pub(super) fn test_effect(delay: u32, level: f32, mix: Option<i64>) -> Data {
     let folder = test_folder();
     make_bundle(&folder, TestPluginKind::Effect, ModuleInfo::Absent);
     find_plugins_in(vec![folder]);
@@ -91,7 +91,7 @@ fn echoes() -> Data {
 }
 
 /// A song whose one track plays the tune on a built-in instrument into a submixer, through these effect blocks.
-fn song_through(blocks: Vec<Data>, submixer: i64) -> Setlist {
+pub(super) fn song_through(blocks: Vec<Data>, submixer: i64) -> Setlist {
     let made = settings(&[
         (FileLayout::NAME, Data::text(test_names::TRIED)),
         (InstrumentWords::SOUND_ENGINE, Data::text(SoundEngineWords::BUILT_IN)),

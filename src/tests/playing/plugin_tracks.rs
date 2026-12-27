@@ -44,7 +44,7 @@ const HEARD: f64 = 1e-3;
 
 /// A song whose one track plays the tune through the test synth, found as an installed plugin, which starts from a
 /// state with a delay.
-fn plugin_song(delay: u32) -> Setlist {
+pub(super) fn plugin_song(delay: u32) -> Setlist {
     song_through_plugin(delay, None)
 }
 

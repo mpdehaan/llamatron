@@ -7,7 +7,6 @@
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
 
 use llamatron_backend::built_in_event::BuiltInEvent;
 use llamatron_backend::constants::audio::STEREO;
@@ -44,6 +43,7 @@ use crate::engine_setup::{
 use crate::error::PlaybackError;
 use crate::plugins::{
     song_effects, song_plugins, start_song_plugin, track_effects_delay, PlayingEffect, SongPlugin,
+    PLUGIN_LOAD_DEADLINE,
 };
 use crate::realtime::backend::{fluidsynth_library, FLUIDSYNTH_GAIN};
 use crate::realtime::timeline::{
@@ -62,8 +62,6 @@ const DISABLED_VARIABLE: &str = "NO_FLUIDSYNTH";
 const SWITCHED_ON: u8 = 1;
 /// The rate the song is rendered at.
 pub(crate) const SAMPLE_RATE: u32 = 44100;
-/// How long an export waits for a plugin to load before its tracks add no sound.
-const PLUGIN_LOAD_DEADLINE: Duration = Duration::from_secs(30);
 /// The longest the sound rings on after the song's end, its level fading to nothing over that time, so that a tail
 /// never ends in a click; it is cut sooner, right after the last sample still heard.
 const TAIL_SECONDS: f64 = 10.0;
