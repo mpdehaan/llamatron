@@ -6,7 +6,7 @@
 use super::text;
 use crate::constants::file_format::{LfoWords, SoundWords};
 use crate::constants::spec;
-use crate::synth::presets::{SoundPreset, NO_PART};
+use crate::synth::presets::SoundPreset;
 use crate::PartConfig::{Flag, List, Map, Text, Whole};
 
 pub(crate) static PRESETS: &[SoundPreset] = &[
@@ -33,7 +33,6 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                         (spec::SUSTAIN, Whole(30)),
                         (spec::RELEASE, Whole(300)),
                     ]),
-                    NO_PART,
                 ]),
             ),
             (
@@ -83,7 +82,6 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                         (spec::SUSTAIN, Whole(20)),
                         (spec::RELEASE, Whole(150)),
                     ]),
-                    NO_PART,
                 ]),
             ),
             (
@@ -132,7 +130,6 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                         (spec::SUSTAIN, Whole(20)),
                         (spec::RELEASE, Whole(150)),
                     ]),
-                    NO_PART,
                 ]),
             ),
             (
@@ -178,7 +175,6 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                         (spec::SUSTAIN, Whole(20)),
                         (spec::RELEASE, Whole(150)),
                     ]),
-                    NO_PART,
                 ]),
             ),
             (
@@ -249,7 +245,6 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                         (spec::SUSTAIN, Whole(30)),
                         (spec::RELEASE, Whole(200)),
                     ]),
-                    NO_PART,
                 ]),
             ),
             (
@@ -294,7 +289,6 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                         (spec::SUSTAIN, Whole(0)),
                         (spec::RELEASE, Whole(180)),
                     ]),
-                    NO_PART,
                 ]),
             ),
             (

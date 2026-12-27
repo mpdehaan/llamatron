@@ -6,7 +6,7 @@
 use super::text;
 use crate::constants::file_format::{LfoWords, SoundWords};
 use crate::constants::spec;
-use crate::synth::presets::{SoundPreset, CLEAN_AMP, NO_FILTER, NO_PART};
+use crate::synth::presets::{SoundPreset, CLEAN_AMP, NO_FILTER};
 use crate::PartConfig::{Flag, List, Map, Text, Whole};
 
 pub(crate) static PRESETS: &[SoundPreset] = &[
@@ -22,7 +22,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (spec::OSCILLATORS, List(&[Map(&[(spec::WAVEFORM, Text(spec::SAW))])])),
                 ]),
             ),
-            (spec::ENVELOPES, List(&[Map(&[(spec::TYPE, Text(spec::ADSR))]), NO_PART, NO_PART])),
+            (spec::ENVELOPES, List(&[Map(&[(spec::TYPE, Text(spec::ADSR))])])),
             NO_FILTER,
             CLEAN_AMP,
         ]),
@@ -39,7 +39,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (spec::OSCILLATORS, List(&[Map(&[(spec::WAVEFORM, Text(spec::SQUARE))])])),
                 ]),
             ),
-            (spec::ENVELOPES, List(&[Map(&[(spec::TYPE, Text(spec::ADSR))]), NO_PART, NO_PART])),
+            (spec::ENVELOPES, List(&[Map(&[(spec::TYPE, Text(spec::ADSR))])])),
             NO_FILTER,
             CLEAN_AMP,
         ]),
@@ -56,7 +56,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (spec::OSCILLATORS, List(&[Map(&[(spec::WAVEFORM, Text(spec::TRIANGLE))])])),
                 ]),
             ),
-            (spec::ENVELOPES, List(&[Map(&[(spec::TYPE, Text(spec::ADSR))]), NO_PART, NO_PART])),
+            (spec::ENVELOPES, List(&[Map(&[(spec::TYPE, Text(spec::ADSR))])])),
             NO_FILTER,
             CLEAN_AMP,
         ]),
@@ -73,7 +73,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (spec::OSCILLATORS, List(&[Map(&[(spec::WAVEFORM, Text(spec::SINE))])])),
                 ]),
             ),
-            (spec::ENVELOPES, List(&[Map(&[(spec::TYPE, Text(spec::ADSR))]), NO_PART, NO_PART])),
+            (spec::ENVELOPES, List(&[Map(&[(spec::TYPE, Text(spec::ADSR))])])),
             NO_FILTER,
             CLEAN_AMP,
         ]),
@@ -90,7 +90,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (spec::OSCILLATORS, List(&[Map(&[(spec::WAVEFORM, Text(spec::PULSE))])])),
                 ]),
             ),
-            (spec::ENVELOPES, List(&[Map(&[(spec::TYPE, Text(spec::ADSR))]), NO_PART, NO_PART])),
+            (spec::ENVELOPES, List(&[Map(&[(spec::TYPE, Text(spec::ADSR))])])),
             NO_FILTER,
             CLEAN_AMP,
             (
@@ -141,7 +141,6 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                         (spec::DECAY, Whole(250)),
                         (spec::SUSTAIN, Whole(20)),
                     ]),
-                    NO_PART,
                 ]),
             ),
             (
@@ -180,7 +179,6 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                         (spec::SUSTAIN, Whole(50)),
                         (spec::RELEASE, Whole(800)),
                     ]),
-                    NO_PART,
                 ]),
             ),
             (
@@ -208,17 +206,13 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
             ),
             (
                 spec::ENVELOPES,
-                List(&[
-                    Map(&[
-                        (spec::TYPE, Text(spec::ADSR)),
-                        (spec::ATTACK, Whole(1)),
-                        (spec::DECAY, Whole(160)),
-                        (spec::SUSTAIN, Whole(60)),
-                        (spec::RELEASE, Whole(50)),
-                    ]),
-                    NO_PART,
-                    NO_PART,
-                ]),
+                List(&[Map(&[
+                    (spec::TYPE, Text(spec::ADSR)),
+                    (spec::ATTACK, Whole(1)),
+                    (spec::DECAY, Whole(160)),
+                    (spec::SUSTAIN, Whole(60)),
+                    (spec::RELEASE, Whole(50)),
+                ])]),
             ),
             NO_FILTER,
             CLEAN_AMP,

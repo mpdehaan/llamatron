@@ -28,7 +28,7 @@ use llamatron_synthesis::synth::oscillators::kit::{Kit, KitVoiceSettings};
 use llamatron_synthesis::synth::oscillators::{self, Polyphony};
 use llamatron_synthesis::synth::sound::block::{EffectBlock, EFFECT};
 use llamatron_synthesis::synth::sound::list_item::SoundListItem;
-use llamatron_synthesis::synth::sound::modulator_slot::{ModulatorSlot, MODULATOR};
+use llamatron_synthesis::synth::sound::modulator_slot::ModulatorSlot;
 use llamatron_synthesis::synth::sound::{self, SoundContext, SynthSound, VOICE_PARTS};
 use llamatron_synthesis::synth::text::MSG_PART_NAMES;
 
@@ -91,13 +91,13 @@ impl VoicePlace {
         }
     }
 
-    /// The type the sound holds in this place: a Modulators slot's, an LFO unless set; an effect block's, its Effect;
-    /// another list's item has one kind.
+    /// The type the sound has in this place: a Modulators slot's modulator; an effect block's, its Effect; another list's
+    /// item has one kind.
     fn kind(self, sound: &Sound) -> String {
         match self {
             VoicePlace::Part(part) => sound.part_type(part),
             VoicePlace::Item { list: LFOS, number } => {
-                sound.synth().list_item::<ModulatorSlot>(number).get(&MODULATOR)
+                sound.synth().list_item::<ModulatorSlot>(number).kind()
             }
             VoicePlace::Item { list: EFFECTS, number } => {
                 sound.synth().list_item::<EffectBlock>(number).get(&EFFECT)

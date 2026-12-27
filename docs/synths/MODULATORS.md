@@ -5,6 +5,10 @@ sweep. The Modulators tile has four modulators, and each can be an LFO or a
 [Snail](#snail), which moves slowly and never repeats. Choose what they move
 in the [Mod Matrix](MOD_MATRIX.md).
 
+A modulator is (none) until you choose its Type or the Mod Matrix uses it. A
+slot that reads one makes it an LFO. Set a modulator to (none) and the slots
+that read it are emptied.
+
 ![Mod 1 of an instrument](../screenshots/instrument_modulators.png)
 
 ## LFO

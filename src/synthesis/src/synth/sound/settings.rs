@@ -128,11 +128,11 @@ pub(super) static PARTS: [&Setting<SoundPartKind>; 7] =
     [&OSCILLATORS, &ENVELOPES, &FILTER, &AMP, &LFOS, &EFFECTS, &MATRIX];
 
 /// One of the connections it may switch off, as its page shows it: on while the connection is, the way round from how
-/// the sound holds it, and off where a part's type switches it off unless it is switched on by hand.
+/// the sound stores it, and off where a part's type switches it off unless it is switched on by hand.
 fn connection(setting: &'static Setting<FlagKind>) -> ValueAccess<SynthSound> {
     ValueAccess::of(
         move |sound: &SynthSound| sound.own(setting).map(|off| !off),
-        move |sound: &mut SynthSound, on: Option<bool>| sound.set(setting, on.map(|on| !on)),
+        move |sound: &mut SynthSound, on: Option<bool>| sound.switch_connection(setting, on),
         move |sound: &SynthSound| !sound.connection_off(setting),
     )
 }

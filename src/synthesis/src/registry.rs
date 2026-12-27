@@ -116,14 +116,6 @@ pub(crate) fn entry<Kind: Registered>(
     entries.iter().find(|entry| entry.name() == name)
 }
 
-/// The description of the part a registry holds under a name, where one is registered and has one.
-pub(crate) fn part<Kind: Registered>(
-    entries: &'static [Kind],
-    name: &str,
-) -> Option<&'static Part> {
-    entry(entries, name).and_then(Registered::part)
-}
-
 pub(crate) fn offered<Kind: Registered>(
     entries: &'static [Kind],
 ) -> Vec<(&'static str, &'static str)> {

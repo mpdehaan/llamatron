@@ -6,7 +6,7 @@
 use super::{constants, text};
 use crate::constants::spec;
 use crate::effects::rotary;
-use crate::synth::presets::{SoundPreset, CLEAN_AMP, NO_ENVELOPES, NO_FILTER};
+use crate::synth::presets::{SoundPreset, CLEAN_AMP, NO_FILTER};
 use crate::PartConfig::{List, Map, Text, Whole};
 
 pub(crate) static PRESETS: &[SoundPreset] = &[
@@ -30,7 +30,6 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (constants::DRAWBARS[8], Whole(0)),
                 ]),
             ),
-            NO_ENVELOPES,
             NO_FILTER,
             CLEAN_AMP,
             (spec::EFFECTS, List(&[Map(&[(spec::EFFECT, Text(spec::ROTARY))])])),
@@ -56,7 +55,6 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (constants::DRAWBARS[8], Whole(0)),
                 ]),
             ),
-            NO_ENVELOPES,
             NO_FILTER,
             CLEAN_AMP,
             (
@@ -88,7 +86,6 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (constants::DRAWBARS[8], Whole(0)),
                 ]),
             ),
-            NO_ENVELOPES,
             NO_FILTER,
             CLEAN_AMP,
         ]),
@@ -113,7 +110,6 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (constants::DRAWBARS[8], Whole(8)),
                 ]),
             ),
-            NO_ENVELOPES,
             NO_FILTER,
             CLEAN_AMP,
         ]),
@@ -139,7 +135,6 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (constants::PERCUSSION, Text(constants::ON)),
                 ]),
             ),
-            NO_ENVELOPES,
             NO_FILTER,
             CLEAN_AMP,
         ]),
@@ -165,7 +160,6 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (constants::KEY_CLICK, Whole(10)),
                 ]),
             ),
-            NO_ENVELOPES,
             NO_FILTER,
             CLEAN_AMP,
         ]),

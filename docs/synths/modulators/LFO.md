@@ -8,7 +8,7 @@ sweep.
 | Setting | What it does |
 | --- | --- |
 | On | Turns the modulator on or off. It is on by default. |
-| Type | LFO or Snail |
+| Type | (none), LFO or Snail |
 | Shape | Sine, Triangle, Saw up, Saw down, Square, Sample & Hold or Smooth random |
 | Sync | Sets the rate in beats, from 16 bars to 1/64, with dotted and triplet times. It is off by default. A bar is four quarter notes. |
 | Speed | The range of the Rate, when Sync is off |

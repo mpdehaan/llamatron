@@ -20,7 +20,7 @@ use llamatron_synthesis::synth::matrix::{Destination, Source, DESTINATION, SOURC
 use llamatron_synthesis::synth::note_details::Techniques;
 use llamatron_synthesis::synth::oscillators::drone::constants as drone;
 use llamatron_synthesis::synth::oscillators::growl::constants as growl;
-use llamatron_synthesis::synth::oscillators::{self, OscillatorCount, Suitability};
+use llamatron_synthesis::synth::oscillators::{self, OscillatorCount};
 use llamatron_synthesis::synth::sound::list_item::SoundListItem as _;
 use llamatron_synthesis::synth::sound::{editor, offered_types, ENVELOPE_PARTS};
 use llamatron_synthesis::{effects, synth::modulators};
@@ -90,7 +90,7 @@ impl OfferingPlace {
     /// Every type a person may choose in the place.
     fn types(self) -> Vec<&'static str> {
         let types = match self {
-            OfferingPlace::Part(part) => offered_types(part, Suitability::Any),
+            OfferingPlace::Part(part) => offered_types(part),
             OfferingPlace::Slot => modulators::offered(),
             OfferingPlace::Block => effects::offered(),
         };
@@ -157,11 +157,11 @@ fn sounds_of_part(part: &'static str, kind: &'static str) -> Vec<Data> {
     sounds
 }
 
-/// A Modulators slot of a type, on, then with each of its settings moved.
+/// A Modulators slot of a type, on, then with each of its settings moved; the slot alone where it has no modulator.
 fn modulator_slots(kind: &'static str) -> Vec<Data> {
     let mut slot = typed(kind);
+    let Some(editor) = editor(LFOS, kind) else { return vec![slot] };
     slot.set(spec::ON, Data::Bool(true));
-    let editor = editor(LFOS, kind).expect("a modulator's page");
     let mut slots = vec![slot.clone()];
     for row in shown_rows(&editor, &slot) {
         slots.extend(with_row_moved(&editor, &slot, &row));
@@ -309,7 +309,7 @@ const TUNING_NAMES: [&str; 3] = ["Pitch", "Detune", "Fine"];
 const PAIR: usize = 2;
 
 /// The names a picker of a sound's route offers, the route as given.
-fn picked(sound: &Data, route: &Data, end: SettingId) -> Vec<String> {
+pub(super) fn picked(sound: &Data, route: &Data, end: SettingId) -> Vec<String> {
     let sound = Sound::of(&instrument(sound.clone()));
     let row = MatrixRoute::row(end).expect("a route's Source, Via and Moves");
     let choices =

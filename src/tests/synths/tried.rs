@@ -18,7 +18,7 @@ use llamatron_synthesis::synth::oscillators::drone::constants as drone;
 use llamatron_synthesis::synth::oscillators::growl::constants as growl;
 use llamatron_synthesis::synth::oscillators::guitar::constants as guitar;
 use llamatron_synthesis::synth::oscillators::organ::constants as organ;
-use llamatron_synthesis::synth::oscillators::{plays, Polyphony, Suitability};
+use llamatron_synthesis::synth::oscillators::{plays, Polyphony};
 use llamatron_synthesis::synth::sound::{editor, offered_types, VOICE_PARTS};
 use llamatron_tests::sounds::{list, modded_only, moved, shown_rows};
 
@@ -68,9 +68,7 @@ pub(crate) fn every_tried_setting() -> Vec<(&'static str, &'static str, &'static
     VOICE_PARTS
         .iter()
         .flat_map(|part| {
-            offered_types(part, Suitability::Any)
-                .into_iter()
-                .map(move |(part_type, _)| (*part, part_type))
+            offered_types(part).into_iter().map(move |(part_type, _)| (*part, part_type))
         })
         .flat_map(|(part, part_type)| {
             tried_settings(part, part_type)

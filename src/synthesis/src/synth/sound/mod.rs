@@ -20,6 +20,7 @@ pub mod settings;
 pub mod testing;
 #[cfg(test)]
 mod tests;
+mod uses;
 
 use std::sync::OnceLock;
 
@@ -30,11 +31,12 @@ use llamatron_core::editing::kind::ValueKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::settings::Settings;
+use llamatron_core::editing::value_error::ValueError;
 
 use self::block::EFFECT;
 pub use self::kind::{SoundPartKind, SynthSoundKind};
 use self::list_item::SoundListItem;
-use self::part_types::{is_offered, offered_in, part_type_entries};
+use self::part_types::{is_offered, part_type_entries};
 pub use self::part_types::{offered_types, part_type_setting, sorted_by_name, NOT_A_NAME};
 pub(crate) use self::part_types::{order_by_name, PartType};
 use self::settings::{
@@ -149,17 +151,33 @@ impl SynthSound {
         PARTS.iter().copied().find(|part| part.name() == word)
     }
 
-    /// A part as the sound holds it: its own, else its part config's.
+    /// A part as the sound has it: its own, else what it is left out.
     pub fn part(&self, part: &str) -> Data {
+        self.own_part(part).unwrap_or_else(|| self.part_left_out(part))
+    }
+
+    /// What a part is where the sound leaves it out: its part config's, or none for an envelope that nothing uses.
+    fn part_left_out(&self, part: &str) -> Data {
+        if self.is_unused_envelope(part) {
+            return Data::map_of(vec![(spec::TYPE, Data::text(envelopes::OFF))]);
+        }
+        self.part_config_part(part)
+    }
+
+    /// A part as the sound has it where something uses it: its own, else its part config's.
+    fn part_where_used(&self, part: &str) -> Data {
         self.own_part(part).unwrap_or_else(|| self.part_config_part(part))
     }
 
-    /// A part as the sound itself holds it; None where it leaves the part out.
+    /// Whether a part is an envelope that nothing in the sound uses.
+    fn is_unused_envelope(&self, part: &str) -> bool {
+        ENVELOPE_PARTS.contains(&part) && !self.uses_envelope(part)
+    }
+
+    /// A part as the sound itself has it; None where it leaves the part out.
     fn own_part(&self, part: &str) -> Option<Data> {
-        match ENVELOPE_PARTS.iter().position(|each| *each == part) {
-            Some(place) => {
-                self.own(&ENVELOPES).and_then(|list| list.as_list()?.get(place).cloned())
-            }
+        match envelope_place(part) {
+            Some(place) => own_item(self.own(&ENVELOPES).as_ref()?.as_list()?, place),
             None => SynthSound::part_setting(part).and_then(|setting| self.own(setting)),
         }
     }
@@ -179,16 +197,40 @@ impl SynthSound {
         part_config
     }
 
-    /// Replaces a part whole.
+    /// Replaces a part whole, every other part staying as it was.
     pub fn set_part(&mut self, part: &str, value: Data) {
-        if ENVELOPE_PARTS.contains(&part) {
-            let envelopes = ENVELOPE_PARTS
-                .iter()
-                .map(|each| if *each == part { value.clone() } else { self.part(each) })
-                .collect();
-            self.put(&ENVELOPES, Some(Data::List(envelopes)));
+        if let Some(place) = envelope_place(part) {
+            self.set_envelope(place, value);
         } else if let Some(setting) = SynthSound::part_setting(part) {
             self.put(setting, Some(value));
+        }
+    }
+
+    /// Leaves a part out, so that the sound has its part config's where something uses it.
+    fn leave_part_out(&mut self, part: &str) {
+        if let Some(place) = envelope_place(part) {
+            self.set_envelope(place, Data::Map(Vec::new()));
+        } else if let Some(setting) = SynthSound::part_setting(part) {
+            self.unset(setting);
+        }
+    }
+
+    /// Replaces the envelope in a place of the sound's list of them, an empty one leaving it out; the list is left out
+    /// where it then has no envelope.
+    fn set_envelope(&mut self, place: usize, envelope: Data) {
+        let own = self.own(&ENVELOPES);
+        let mut envelopes =
+            own.as_ref().and_then(Data::as_list).map(<[Data]>::to_vec).unwrap_or_default();
+        envelopes.resize(envelopes.len().max(place + 1), Data::Map(Vec::new()));
+        envelopes[place] = envelope;
+        let envelopes = without_empty_end(envelopes);
+        self.put(&ENVELOPES, (!envelopes.is_empty()).then_some(Data::List(envelopes)));
+    }
+
+    /// Puts a part that the sound has of its own back as its type starts; one that it leaves out starts already.
+    pub fn reset_part(&mut self, part: &str) {
+        if self.own_part(part).is_some() {
+            self.set_part(part, self.starting_part(part, &self.part_type(part)));
         }
     }
 
@@ -208,19 +250,21 @@ impl SynthSound {
         let offered = part_config
             .get(spec::TYPE)
             .and_then(Data::as_str)
-            .filter(|kind| is_offered(self, part, kind));
-        let first = || offered_in(self, part).into_iter().next().map(|(kind, _)| kind);
+            .filter(|kind| is_offered(part, kind));
+        let first = || Some(sorted_by_name(offered_types(part)).first()?.0);
         offered.or_else(first).unwrap_or_default().to_string()
     }
 
-    /// Whether a part plays as it starts, so that starting it again leaves what it plays as it is.
+    /// Whether a part plays as it does left out: it is left out, or it is as its part config starts it, but for an
+    /// envelope that nothing uses, which left out is none.
     pub(super) fn is_part_as_it_starts(&self, part: &str) -> bool {
+        let Some(own) = self.own_part(part) else { return true };
         let kind = self.starting_type(part);
-        kind.is_empty() || self.part(part) == self.starting_part(part, &kind)
+        kind.is_empty() || !self.is_unused_envelope(part) && own == self.starting_part(part, &kind)
     }
 
     /// Starts a part again on the type its engine starts it on, leaving it out where it then plays as left out; the
-    /// oscillators stay written, since their type gives the sound the part config it stands on, and a part its engine
+    /// oscillators stay written, since their type gives the sound the part config it starts from, and a part its engine
     /// starts on no type stays as it is.
     pub(super) fn start_part_again(&mut self, part: &str) {
         let kind = self.starting_type(part);
@@ -228,33 +272,16 @@ impl SynthSound {
             return;
         }
         self.set_part_type(part, &kind);
-        if ENVELOPE_PARTS.contains(&part) {
-            let as_part_config =
-                ENVELOPE_PARTS.iter().all(|each| self.part(each) == self.part_config_part(each));
-            if as_part_config {
-                self.unset(&ENVELOPES);
-            }
-        } else if let Some(setting) =
-            SynthSound::part_setting(part).filter(|_| part != spec::OSCILLATORS)
-        {
-            if self.part(part) == self.part_config_part(part) {
-                self.unset(setting);
-            }
+        let is_as_part_config = self.part(part) == self.part_config_part(part);
+        if is_as_part_config && part != spec::OSCILLATORS {
+            self.leave_part_out(part);
         }
     }
 
-    /// The parts of its voice whose types their pickers offer.
-    fn parts_offered(&self) -> Vec<&'static str> {
-        let offered = |part: &&str| is_offered(self, part, &self.part_type(part));
-        VOICE_PARTS.into_iter().filter(offered).collect()
-    }
-
     /// Swaps a part for a type, started again; a new type of oscillators plays its own Voices, a connection switched on
-    /// by hand that the new type switches off is taken out, so that the type switches it off, and a part whose type the
-    /// new one takes off its picker, as a synth's oscillators take Env 1's off, starts again on its own starting type;
-    /// and the Mod Matrix routes that name what the sound no longer has leave it.
+    /// by hand that the new type switches off is taken out, so that the type switches it off; and the Mod Matrix routes
+    /// that name what the sound no longer has leave it.
     pub fn set_part_type(&mut self, part: &str, kind: &str) {
-        let offered = self.parts_offered();
         self.set_part(part, self.starting_part(part, kind));
         if part == spec::OSCILLATORS {
             self.unset(&VOICES);
@@ -262,11 +289,6 @@ impl SynthSound {
         for connection in [&DISCONNECT_FILTER, &DISCONNECT_AMP] {
             if self.own(connection) == Some(false) && self.part_unhooks(part, connection) {
                 self.unset(connection);
-            }
-        }
-        for other in offered.into_iter().filter(|other| *other != part) {
-            if !is_offered(self, other, &self.part_type(other)) {
-                self.set_part_type(other, &self.starting_type(other));
             }
         }
         self.drop_unoffered_routes();
@@ -321,10 +343,12 @@ impl SynthSound {
             == oscillators::GlideSupport::PitchGlide
     }
 
-    /// Whether Env 2 reaches a filter it may be switched off from: it is on, and the filter does not take it apart.
+    /// Whether Env 2 reaches a filter it may be switched off from: it has a type, or would where the filter used it, and
+    /// the filter does not take it apart.
     pub(crate) fn reaches_filter(&self) -> bool {
         let filter_unhooks = self.part_unhooks(SoundWords::FILTER, &DISCONNECT_FILTER);
-        self.part_type(spec::ENV2) != spec::NONE && !filter_unhooks
+        let env2 = self.part_where_used(spec::ENV2);
+        envelopes::ENVELOPE_TYPE.value_in(&env2) != envelopes::OFF && !filter_unhooks
     }
 
     /// The row of one of its own settings or of a part's type, for its page.
@@ -340,10 +364,26 @@ impl SynthSound {
         self.own(connection).unwrap_or_else(unhooked)
     }
 
-    /// Whether a part's type switches a connection off.
+    /// Switches one of the voice's connections on or off by hand, or, given nothing, as its parts' types have it. One that
+    /// was on by hand and that a type switches off is stored as off, by which its envelope stays as it is.
+    pub(super) fn switch_connection(
+        &mut self,
+        connection: &Setting<FlagKind>,
+        on: Option<bool>,
+    ) -> Result<(), ValueError> {
+        let was_on_by_hand = self.own(connection) == Some(false);
+        self.set(connection, on.map(|on| !on))?;
+        if was_on_by_hand && self.connection_off(connection) {
+            return self.set(connection, Some(true));
+        }
+        Ok(())
+    }
+
+    /// Whether a part's type switches a connection off, a part left out by the type its part config gives it, since
+    /// whether an envelope is used follows from the connections.
     pub(crate) fn part_unhooks(&self, part: &str, connection: &Setting<FlagKind>) -> bool {
         let unhooks = |described: &Part| described.unhooks.contains(&connection.id());
-        component(part, &self.part_type(part))
+        component_in(part, &self.part_where_used(part))
             .and_then(|component| component.part())
             .is_some_and(unhooks)
     }
@@ -354,11 +394,57 @@ impl SynthSound {
         items.as_list().map(<[Data]>::to_vec).unwrap_or_default()
     }
 
-    /// An item of one of its lists, by its number from 1, as the sound holds it: an empty mapping for one it does not
-    /// hold.
+    /// An item of one of its lists, by its number from 1, as the sound has it: its own, else what it is left out.
     pub fn item(&self, list: &str, number: usize) -> Data {
-        let held = number.checked_sub(1).and_then(|place| self.items(list).get(place).cloned());
-        held.unwrap_or_else(|| Data::Map(Vec::new()))
+        self.own_item(list, number).unwrap_or_else(|| self.item_left_out(list, number))
+    }
+
+    /// What an item of one of its lists is where the sound leaves it out: an empty mapping, or the starting modulator in
+    /// a Modulators slot that a Mod Matrix route reads.
+    fn item_left_out(&self, list: &str, number: usize) -> Data {
+        match self.uses_item(list, number) {
+            true => starting_item(list),
+            false => Data::Map(Vec::new()),
+        }
+    }
+
+    /// The sound with each envelope and modulator that it writes as none left out, where one left out is none as well:
+    /// the same sound, written as it is where no one chose none.
+    pub fn with_none_left_out(&self) -> SynthSound {
+        let mut sound = self.clone();
+        for part in ENVELOPE_PARTS {
+            if is_none(part, &self.part(part)) && is_none(part, &self.part_left_out(part)) {
+                sound.leave_part_out(part);
+            }
+        }
+        let mut modulators = self.items(LFOS);
+        for (item, number) in modulators.iter_mut().zip(1..) {
+            if is_none(LFOS, item) && is_none(LFOS, &self.item_left_out(LFOS, number)) {
+                *item = Data::Map(Vec::new());
+            }
+        }
+        if modulators.iter().all(is_left_out) {
+            sound.leave_part_out(LFOS);
+        } else {
+            sound.set_items(LFOS, modulators);
+        }
+        sound
+    }
+
+    /// An item of one of its lists as the sound has it where something uses it: its own, else the one its slot starts
+    /// on.
+    fn item_where_used(&self, list: &str, number: usize) -> Data {
+        self.own_item(list, number).unwrap_or_else(|| starting_item(list))
+    }
+
+    /// An item of one of its lists as the sound itself has it; None where it leaves the item out.
+    fn own_item(&self, list: &str, number: usize) -> Option<Data> {
+        own_item(&self.items(list), number.checked_sub(1)?)
+    }
+
+    /// Whether something in the sound uses an item of one of its lists: a Modulators slot's, a route that reads it.
+    fn uses_item(&self, list: &str, number: usize) -> bool {
+        list == LFOS && self.uses_modulator(number)
     }
 
     /// Whether one of its effect blocks is a plugin effect, whose saved state a set read from a file stores in shared
@@ -384,12 +470,9 @@ impl SynthSound {
         self.set_items(spec::EFFECTS, blocks);
     }
 
-    /// Replaces the items of one of its lists, those after the last that holds anything left out.
-    fn set_items(&mut self, list: &str, mut items: Vec<Data>) {
-        while items.last().is_some_and(|item| item.as_map().is_none_or(<[_]>::is_empty)) {
-            items.pop();
-        }
-        self.set_part(list, Data::List(items));
+    /// Replaces the items of one of its lists, the empty ones after the last that has a setting left out.
+    fn set_items(&mut self, list: &str, items: Vec<Data>) {
+        self.set_part(list, Data::List(without_empty_end(items)));
     }
 
     /// The object of an item of one of its lists, such as its second effect block, by its number from 1: an empty one
@@ -441,6 +524,39 @@ impl HasLayout<SoundContext> for SynthSound {
     }
 }
 
+/// The place from 0 of an envelope in a sound's list of them, by its part's word; None for a word that names no
+/// envelope.
+fn envelope_place(part: &str) -> Option<usize> {
+    ENVELOPE_PARTS.iter().position(|each| *each == part)
+}
+
+/// Whether an envelope or an item of a list is left out: it has no settings at all.
+pub fn is_left_out(item: &Data) -> bool {
+    item.as_map().is_none_or(<[_]>::is_empty)
+}
+
+/// The item in a place from 0 of a list; None where the list leaves it out.
+fn own_item(items: &[Data], place: usize) -> Option<Data> {
+    items.get(place).filter(|item| !is_left_out(item)).cloned()
+}
+
+/// A list's items up to the last that is not left out.
+fn without_empty_end(mut items: Vec<Data>) -> Vec<Data> {
+    while items.last().is_some_and(is_left_out) {
+        items.pop();
+    }
+    items
+}
+
+/// What a slot of one of a sound's lists starts on where something uses it: an LFO in a Modulators slot, nothing in any
+/// other.
+fn starting_item(list: &str) -> Data {
+    match list {
+        LFOS => Data::map_of(vec![(spec::TYPE, Data::text(spec::LFO))]),
+        _ => Data::Map(Vec::new()),
+    }
+}
+
 /// Every component a slot of the sound may hold, from the slot's kind's registry; none for a word that names no slot.
 pub(crate) fn components(slot: &str) -> Box<dyn Iterator<Item = &'static dyn Registered>> {
     fn of<Kind: Registered>(
@@ -464,18 +580,23 @@ pub(crate) fn component(slot: &str, kind: &str) -> Option<&'static dyn Registere
     components(slot).find(|component| component.name() == kind)
 }
 
-/// The component a slot of the sound holds, by its part's data: of the type the data names, else the one its kind plays
+/// The component a slot of the sound has, by its part's data: of the type the data names, else the one its kind plays
 /// where it names none.
 fn component_in(slot: &str, part: &Data) -> Option<&'static dyn Registered> {
     let kind = match slot {
         spec::OSCILLATORS => oscillators::OSCILLATORS_TYPE.value_in(part),
         SoundWords::FILTER => filters::FILTER_TYPE.value_in(part),
         spec::AMP => amp::AMP_TYPE.value_in(part),
-        LFOS => modulators::MODULATOR_TYPE.value_in(part),
+        LFOS => modulators::slot_type(part),
         spec::EFFECTS => EFFECT.value_in(part),
         _ => envelopes::ENVELOPE_TYPE.value_in(part),
     };
     component(slot, &kind)
+}
+
+/// Whether a slot of the sound has no component, by its part's data: it is of the type that is none.
+fn is_none(slot: &str, part: &Data) -> bool {
+    component_in(slot, part).is_some_and(|component| component.part().is_none())
 }
 
 /// The editor of the object of a type a slot of the sound holds, for the page and for how the sound plays it; None

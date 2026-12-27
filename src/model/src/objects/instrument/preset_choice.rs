@@ -34,10 +34,11 @@ pub struct PresetChoice {
 }
 
 impl PresetChoice {
-    /// The synth that a sound plays, and which of the synth's presets the sound is.
+    /// The synth that a sound plays, and which of the synth's presets the sound is, an envelope or a modulator written as
+    /// none the same as one left out that is none.
     pub fn from_sound(sound: &Sound) -> PresetChoice {
         let synth = sound.part_type(spec::OSCILLATORS);
-        let data = sound.synth().to_data();
+        let data = sound.synth().with_none_left_out().to_data();
         let same =
             oscillators::presets(&synth).iter().find(|preset| preset.sound().to_data() == data);
         let mut choice = PresetChoice::of(Settings::default());

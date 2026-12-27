@@ -9,7 +9,7 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_synthesis::constants::spec::OSCILLATORS;
 use llamatron_synthesis::synth::oscillators;
 use llamatron_synthesis::synth::oscillators::speech::{self, SpeechCue};
-use llamatron_synthesis::synth::sound::SynthSound;
+use llamatron_synthesis::synth::sound::{self, SynthSound};
 
 use crate::objects::instrument::previews::PreviewKind;
 use crate::objects::instrument::{Instrument, SOUND};
@@ -108,7 +108,7 @@ impl Sound {
 
     /// The sound with a part as its type starts.
     pub fn with_part_reset(&self, part: &str) -> Data {
-        self.with_part(part, self.synth.starting_part(part, &self.part_type(part)))
+        self.changed(|sound| sound.reset_part(part))
     }
 
     /// The sound with an item of one of its lists as its type starts, by its number from 1 and the key of its type.
@@ -132,9 +132,12 @@ impl Sound {
     }
 
     /// The sound with an item of one of its lists replaced whole, by its number from 1, the list grown with empty
-    /// items to reach it.
+    /// items to reach it; as it is for an empty item past the list's end, which is left out already.
     pub fn with_item(&self, list: &str, number: usize, item: Data) -> Data {
         let mut items = self.synth.items(list);
+        if items.len() < number && sound::is_left_out(&item) {
+            return self.synth.to_data();
+        }
         while items.len() < number {
             items.push(Data::Map(Vec::new()));
         }

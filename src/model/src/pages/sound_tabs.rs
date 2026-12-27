@@ -56,6 +56,15 @@ use crate::pages::tab_builder::TabBuilder;
 /// How many of a submixer's instruments its Plays names before it counts the rest.
 const PLAYS_NAMED: usize = 3;
 
+/// The tab of a part of a voice: its name, the place of its tile, the part's word, and the rows at its top, the part's
+/// type first.
+struct VoicePartTab {
+    name: TabName,
+    tile: TilePlace,
+    part: &'static str,
+    head: Vec<PageRow>,
+}
+
 /// What makes the sound of an engine whose sound is made outside the built-in synth, as its Instrument page shows it:
 /// the tab and tile of it, the setting that names it, and the buttons at the foot of its settings, where it has any.
 struct OutsideSource {
@@ -244,40 +253,56 @@ impl SoundTabs<'_> {
         }
     }
 
-    /// The tab of an envelope, by its place among the voice's: its type, its type's settings, and where it is wired.
+    /// The tab of an envelope, by its place among the voice's: its type, where it is wired, and its type's settings, so
+    /// that a switch of its wiring stays in its place whatever the type's settings are.
     fn envelope_tab(&self, place: usize, part: &'static str) -> PageTab {
         let connection = match part {
             spec::ENV1 => vec![DISCONNECT_AMP.id()],
             spec::ENV2 => vec![DISCONNECT_FILTER.id()],
             _ => Vec::new(),
         };
-        let name = part_tabs::ENVELOPES.at(place);
-        let tab = self.part_tab(name, part_tiles::envelope(place), part);
-        with_last_rows(tab, self.sound_rows(&connection))
+        let mut head = self.type_rows(part);
+        head.extend(self.sound_rows(&connection));
+        self.part_tab(VoicePartTab {
+            name: part_tabs::ENVELOPES.at(place),
+            tile: part_tiles::envelope(place),
+            part,
+            head,
+        })
     }
 
     /// The Filter tab: its type, its settings, and whether the notes share one filter.
     fn filter_tab(&self, room: OscillatorRoom) -> PageTab {
-        let tab = self.part_tab(part_tabs::FILTER, part_tiles::filter(room), SoundWords::FILTER);
+        let tab = self.part_tab(VoicePartTab {
+            name: part_tabs::FILTER,
+            tile: part_tiles::filter(room),
+            part: SoundWords::FILTER,
+            head: self.type_rows(SoundWords::FILTER),
+        });
         with_last_rows(tab, self.sound_rows(&[FILTER_SHARING.id()]))
     }
 
     /// The Amp tab: its type and its settings.
     fn amp_tab(&self) -> PageTab {
-        self.part_tab(part_tabs::AMP, part_tiles::AMP, AMP)
+        self.part_tab(VoicePartTab {
+            name: part_tabs::AMP,
+            tile: part_tiles::AMP,
+            part: AMP,
+            head: self.type_rows(AMP),
+        })
     }
 
-    /// The tab of a part of the voice: its type and its type's settings, its tile naming the type.
-    fn part_tab(&self, name: TabName, place: TilePlace, part: &'static str) -> PageTab {
+    /// The tab of a part of the voice: the rows at its top and its type's settings, its tile naming the type.
+    fn part_tab(&self, tab: VoicePartTab) -> PageTab {
+        let VoicePartTab { name, tile, part, head } = tab;
         let title = named_in(MSG_PART_HEADINGS, part);
         let voice = VoicePlace::Part(part);
-        let head = self.type_rows(part);
         let tile = TabTile {
             detail: self.shown_value(&head),
             part: Some(voice.key()),
             is_empty: self.sound.synth().part_type(part) == spec::NONE,
             short_title: named_in(MSG_PART_NAMES, part).to_uppercase(),
-            ..TabTile::new(place, &title)
+            ..TabTile::new(tile, &title)
         };
         let columns = self.part_boxes(&title, head, voice);
         PageTab { title: Some(title), tile: Some(tile), columns, ..PageTab::new(name) }

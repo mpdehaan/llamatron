@@ -10,44 +10,40 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_strings::utils::pairs::lookup;
 use llamatron_strings::{fill, named, synths};
 
-use super::offered::{destination_names, source_names, OfferTable};
+use super::offered::{destination_names, source_names, OfferPlace, OfferTable};
 use super::settings::MatrixRoute;
 use super::{control_named, control_word, DEFAULT_CONTROL, DESTINATION, SOURCE, SOURCES_ONLY, VIA};
 use crate::constants::spec;
-use crate::registry;
-use crate::synth::sound::modulator_slot::{ModulatorSlot, MODULATOR};
+use crate::synth::modulators;
 use crate::synth::sound::{order_by_name, SynthSound, ENVELOPE_PARTS};
-use crate::synth::{envelopes, modulators};
 
 /// Where a route stands in its sound.
 pub struct RouteContext {
     /// What the sound's parts offer a route, as their settings stand.
     offers: OfferTable,
-    /// Each Modulators slot's type, by its name.
-    slot_types: Vec<String>,
-    /// Each envelope's type, by its name, where it has one.
+    /// Each Modulators slot's type, by its name, where it has one, one left out as it starts.
+    slot_types: Vec<Option<&'static str>>,
+    /// Each envelope's type, by its name, where it has one, one left out as it starts.
     envelope_types: Vec<(&'static str, Option<&'static str>)>,
 }
 
 /// A slot or an envelope a matrix name reads, and the name of the type it holds.
-struct SlotType<'a> {
+struct SlotType {
     slot: String,
-    kind: &'a str,
+    kind: &'static str,
 }
 
 impl RouteContext {
-    /// Where a route of a sound stands.
+    /// What is around a route of a sound.
     pub(crate) fn of(sound: &SynthSound) -> RouteContext {
-        let slot_type = |number| {
-            let held = sound.list_item::<ModulatorSlot>(number).get(&MODULATOR);
-            let shown = registry::part(modulators::REGISTRY, &held).map(|part| part.shown_name);
-            shown.map_or(held, str::to_string)
+        let slot_type = |number| sound.offered_type_name(spec::LFOS, OfferPlace::Slot(number));
+        let envelope_type = |(part, number): (&'static str, usize)| {
+            (part, sound.offered_type_name(part, OfferPlace::Envelope(number)))
         };
-        let envelope_type = |part: &'static str| (part, envelope_type(sound, part));
         RouteContext {
             offers: sound.offers_as_set(),
             slot_types: (1..=modulators::LFO_COUNT).map(slot_type).collect(),
-            envelope_types: ENVELOPE_PARTS.into_iter().map(envelope_type).collect(),
+            envelope_types: ENVELOPE_PARTS.into_iter().zip(1..).map(envelope_type).collect(),
         }
     }
 
@@ -74,12 +70,12 @@ impl RouteContext {
         LabeledChoice::word(word, self.picker_name(word, name)).with_short(name.to_string())
     }
 
-    /// The slot or envelope a matrix name reads, and its type's name, where it reads one that holds a type.
-    fn type_read(&self, name: &str) -> Option<SlotType<'_>> {
+    /// The slot or envelope a matrix name reads, and its type's name, where it reads one that has a type.
+    fn type_read(&self, name: &str) -> Option<SlotType> {
         if let Some(number) = modulators::slot_read(name) {
-            let held = self.slot_types.get(number.checked_sub(1)?)?;
+            let kind = (*self.slot_types.get(number.checked_sub(1)?)?)?;
             let slot = named(synths::MSG_LFO_LABEL, &[(fill::NUMBER, number.into())]);
-            return Some(SlotType { slot, kind: held.as_str() });
+            return Some(SlotType { slot, kind });
         }
         let (part, held) = self.envelope_types.iter().find(|(part, _)| *part == name)?;
         let slot = lookup(source_names(), part)?.to_string();
@@ -123,13 +119,6 @@ pub(super) fn destinations(route: &MatrixRoute, around: &RouteContext) -> Vec<La
 fn by_name(mut choices: Vec<LabeledChoice>) -> Vec<LabeledChoice> {
     choices.sort_by_key(|choice| order_by_name(&choice.label));
     choices
-}
-
-/// The name of the type of an envelope a sound holds, where it holds one that has a name.
-fn envelope_type(sound: &SynthSound, part: &str) -> Option<&'static str> {
-    let held = sound.part_type(part);
-    let entry = envelopes::REGISTRY.iter().find(|entry| entry.name == held)?;
-    entry.part.map(|part| part.shown_name)
 }
 
 #[cfg(test)]

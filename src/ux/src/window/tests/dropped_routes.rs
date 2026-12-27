@@ -125,7 +125,7 @@ fn with_route(oscillators: &str, route: (&str, &str)) -> UiDescriptionReader {
 }
 
 /// A route from Env 2 to the filter's Cutoff stays when Env 2 changes from an AR to an ADSR, and leaves when Env 2 is
-/// off.
+/// (none).
 #[test]
 fn an_envelopes_route_stays_through_another_type_and_leaves_with_the_envelope() {
     let mut reader = open_instrument_tab(MATRIX_TRACK, MSG_MATRIX_TAB);
@@ -134,7 +134,7 @@ fn an_envelopes_route_stays_through_another_type_and_leaves_with_the_envelope() 
     choose_route(&mut reader, FIRST_LANE, ("Env 2 (AR)", CUTOFF));
     choose_type(&mut reader, ENV_2, "ADSR");
     assert_eq!(routes(&mut reader), [shown("Env 2", CUTOFF)]);
-    choose_type(&mut reader, ENV_2, "(off)");
+    choose_type(&mut reader, ENV_2, NOTHING);
     assert_eq!(routes(&mut reader), NO_ROUTES);
 }
 
@@ -325,7 +325,7 @@ fn a_routes_pickers_offer_only_what_the_instruments_parts_have() {
     let drawbar = "Osc / 16'".to_string();
     let is_env_2 = |name: &String| name.starts_with("Env 2");
     let mut reader = with_route(ORGAN, (MOD_1_CHOICE, CUTOFF));
-    choose_type(&mut reader, ENV_2, "ADSR");
+    choose_type(&mut reader, ENV_2, "AR");
     let moves = offered(&mut reader, MOVES_COLUMN);
     assert!(moves.contains(&drawbar) && moves.contains(&CUTOFF.to_string()), "{moves:?}");
     for column in [SOURCE_COLUMN, VIA_COLUMN] {
@@ -333,7 +333,7 @@ fn a_routes_pickers_offer_only_what_the_instruments_parts_have() {
     }
     choose_type(&mut reader, MSG_OSCILLATORS_TAB, DRONE);
     choose_type(&mut reader, MSG_FILTER_TAB, NOTHING);
-    choose_type(&mut reader, ENV_2, "(off)");
+    choose_type(&mut reader, ENV_2, NOTHING);
     let moves = offered(&mut reader, MOVES_COLUMN);
     assert!(!moves.contains(&drawbar) && !moves.contains(&CUTOFF.to_string()), "{moves:?}");
     for column in [SOURCE_COLUMN, VIA_COLUMN] {

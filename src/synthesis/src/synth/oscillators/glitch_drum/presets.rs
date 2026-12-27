@@ -5,7 +5,7 @@
 
 use super::text;
 use crate::constants::spec;
-use crate::synth::presets::{SoundPreset, CLEAN_AMP, NO_ENVELOPES, NO_FILTER};
+use crate::synth::presets::{SoundPreset, CLEAN_AMP, NO_FILTER};
 use crate::PartConfig::{Map, Text, Whole};
 
 pub(crate) static PRESETS: &[SoundPreset] = &[
@@ -13,7 +13,6 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
         text::MSG_KICK_PRESET,
         Map(&[
             (spec::OSCILLATORS, Map(&[(spec::TYPE, Text(spec::GLITCH_DRUM))])),
-            NO_ENVELOPES,
             NO_FILTER,
             CLEAN_AMP,
         ]),
@@ -31,7 +30,6 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (spec::DECAY, Whole(500)),
                 ]),
             ),
-            NO_ENVELOPES,
             NO_FILTER,
             CLEAN_AMP,
         ]),
@@ -48,7 +46,6 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (spec::HARMONICS, Whole(60)),
                 ]),
             ),
-            NO_ENVELOPES,
             NO_FILTER,
             CLEAN_AMP,
         ]),
@@ -64,7 +61,6 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (spec::SPREAD, Whole(40)),
                 ]),
             ),
-            NO_ENVELOPES,
             NO_FILTER,
             CLEAN_AMP,
         ]),
@@ -81,7 +77,6 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (spec::SPREAD, Whole(80)),
                 ]),
             ),
-            NO_ENVELOPES,
             NO_FILTER,
             CLEAN_AMP,
         ]),
@@ -99,7 +94,6 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (spec::DECAY, Whole(250)),
                 ]),
             ),
-            NO_ENVELOPES,
             NO_FILTER,
             CLEAN_AMP,
         ]),
@@ -118,7 +112,6 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (spec::BODY, Whole(10)),
                 ]),
             ),
-            NO_ENVELOPES,
             NO_FILTER,
             CLEAN_AMP,
         ]),

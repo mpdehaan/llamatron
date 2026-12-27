@@ -2,7 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The tabs of a track's Instrument page: each setting that an instrument and its sound show is on one of them, once,
-//! and nothing else is, whatever its Engine and the type of each of its parts.
+//! and nothing else is, whatever its Engine and the type of each of its parts; and what the tabs of the envelopes and
+//! the modulators show as the Mod Matrix reads them.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings as _};
@@ -13,6 +14,8 @@ use llamatron_model::addresses::sound_addresses::{
     plays_a_kit, SoundItemRef, SoundRef, VoicePartRef, VoicePlace,
 };
 use llamatron_model::addresses::{InstrumentRef, PresetRef, TrackRef};
+use llamatron_model::fields::field_edits::FieldEdit;
+use llamatron_model::fields::shown_rows::shown_row;
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
 use llamatron_model::objects::global::GlobalSettings;
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
@@ -27,11 +30,12 @@ use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::pages::page::Page;
 use llamatron_model::pages::page_object::PageObject;
 use llamatron_model::pages::page_tab::PageRow;
+use llamatron_strings::text::marks::MSG_NONE_SHOWN;
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::effects::{self, EFFECT_BLOCKS};
 use llamatron_synthesis::synth::matrix::settings::MatrixRoute;
-use llamatron_synthesis::synth::matrix::MATRIX_SLOTS;
+use llamatron_synthesis::synth::matrix::{MATRIX_SLOTS, SOURCE};
 use llamatron_synthesis::synth::modulators::LFO_COUNT;
 use llamatron_synthesis::synth::sound::block::{EffectBlock, BYPASS, EFFECT};
 use llamatron_synthesis::synth::sound::list_item::SoundListItem;
@@ -45,6 +49,12 @@ use crate::operations::{one_song_set, GLOBAL, SONG};
 
 /// How many drums a kit has.
 const KIT_DRUMS: usize = 12;
+/// The lane of the Mod Matrix, and the modulators, that the tests set beside the first of each.
+const SECOND_LANE: usize = 2;
+const SECOND_MODULATOR: usize = 2;
+const THIRD_MODULATOR: usize = 3;
+/// How many times a test presses a switch.
+const PRESSES: usize = 4;
 /// The words of a sound's parts, whose rows are the parts' own.
 const PARTS: [&str; 7] = [
     spec::OSCILLATORS,
@@ -98,6 +108,77 @@ impl ShownInstrument {
             }
         }
         Some(())
+    }
+
+    /// A choice of a row chosen by its name, as a person chooses it; none where the row does not list it.
+    fn choose(&mut self, rows: &SharedRows, setting: SettingId, name: &str) -> Option<()> {
+        let choices = rows.row(self.scope()?, setting)?.choices?;
+        let choice = choices.into_iter().find(|choice| choice.label == name)?;
+        let mut global = GlobalSettings::new();
+        let mut scope = EditScope::new(&mut self.set, &mut global, SONG.to_string());
+        let key = choice.value.choice_key();
+        rows.edit(&mut scope, setting, FieldEdit::Choose(key.as_deref())).ok()
+    }
+
+    /// A switch pressed, as a person presses it.
+    fn flip(&mut self, rows: &SharedRows, setting: SettingId) -> Option<()> {
+        let mut global = GlobalSettings::new();
+        let mut scope = EditScope::new(&mut self.set, &mut global, SONG.to_string());
+        rows.edit(&mut scope, setting, FieldEdit::Flip).ok()
+    }
+
+    /// The first preset that Preset lists chosen, by its rows; the preset's name.
+    fn load_first_preset(&mut self, rows: &SharedRows) -> Option<String> {
+        let choices = rows.row(self.scope()?, PRESET.id())?.choices?;
+        let first = choices.into_iter().next()?.label;
+        self.choose(rows, PRESET.id(), &first)?;
+        Some(first)
+    }
+
+    /// What reads in a lane of the Mod Matrix, chosen by its name.
+    fn choose_source(&mut self, lane: usize, name: &str) -> Option<()> {
+        let rows = self.item_rows::<MatrixRoute>(lane)?;
+        self.choose(&rows, SOURCE.id(), name)
+    }
+
+    /// A modulator's Type, chosen by its name.
+    fn choose_modulator(&mut self, number: usize, name: &str) -> Option<()> {
+        let rows = self.item_rows::<ModulatorSlot>(number)?;
+        self.choose(&rows, MODULATOR.id(), name)
+    }
+
+    /// What a row shows.
+    fn shown(&self, rows: &SharedRows, setting: SettingId) -> Option<String> {
+        rows.row(self.scope()?, setting).map(|facts| shown_row(&facts).text)
+    }
+
+    /// The Type that each envelope shows.
+    fn envelopes(&self) -> Option<Vec<String>> {
+        let rows = self.sound_ref()?.shared();
+        let types = ENVELOPE_PARTS.into_iter().filter_map(part_type_setting);
+        types.map(|setting| self.shown(&rows, setting)).collect()
+    }
+
+    /// The Type that each modulator shows.
+    fn modulators(&self) -> Option<Vec<String>> {
+        let shown = |number| self.shown(&self.item_rows::<ModulatorSlot>(number)?, MODULATOR.id());
+        (1..=LFO_COUNT).map(shown).collect()
+    }
+
+    /// What each lane of the Mod Matrix reads, those that read nothing left out.
+    fn sources(&self) -> Option<Vec<String>> {
+        let lanes = 1..=usize::try_from(MATRIX_SLOTS).ok()?;
+        let shown = |lane| self.shown(&self.item_rows::<MatrixRoute>(lane)?, SOURCE.id());
+        let shown: Option<Vec<String>> = lanes.map(shown).collect();
+        Some(shown?.into_iter().filter(|source| source != MSG_NONE_SHOWN).collect())
+    }
+
+    /// Whether the tab of a modulator is drawn pale, as one that no route reads is.
+    fn is_pale(&self, number: usize) -> Option<bool> {
+        let part = VoicePlace::Item { list: spec::LFOS, number }.key();
+        let tabs = Page::of(&self.page).tabs(&self.page, self.scope()?);
+        let mut tiles = tabs.into_iter().filter_map(|tab| tab.tile);
+        tiles.find(|tile| tile.part.as_ref() == Some(&part)).map(|tile| tile.is_unused)
     }
 
     fn own_rows(&self) -> SharedRows {
@@ -272,6 +353,111 @@ impl ShownInstrument {
 fn there_is_one_kit_so_that_its_page_has_no_row_for_its_type() {
     let kit = ShownInstrument::on(TrackType::Kit).expect("a kit track");
     assert_eq!(kit.kit_types(), Some(1));
+}
+
+/// A new Basic's Env 3 and modulators are none, and the Mod Matrix lists them all the same: a lane that reads one makes
+/// it an ADSR or an LFO, and a lane that no longer does makes it none again.
+#[test]
+fn an_envelope_and_a_modulator_start_when_a_lane_reads_them_and_go_when_it_does_not() {
+    let (none, adsr, lfo) = (MSG_NONE_SHOWN, "ADSR", "LFO");
+    let mut shown = ShownInstrument::on(TrackType::Normal).expect("a melodic track");
+    assert_eq!(shown.envelopes().expect("the envelopes"), [adsr, adsr, none]);
+    assert_eq!(shown.modulators().expect("the modulators"), [none; LFO_COUNT]);
+    shown.choose_source(1, "Env 3 (ADSR)").expect("Source lists Env 3");
+    shown.choose_source(SECOND_LANE, "Mod 2 (LFO)").expect("Source lists Mod 2");
+    assert_eq!(shown.envelopes().expect("the envelopes"), [adsr, adsr, adsr]);
+    assert_eq!(shown.modulators().expect("the modulators"), [none, lfo, none, none]);
+    shown.choose_source(1, none).expect("Source lists (none)");
+    shown.choose_source(SECOND_LANE, none).expect("Source lists (none)");
+    assert_eq!(shown.envelopes().expect("the envelopes"), [adsr, adsr, none]);
+    assert_eq!(shown.modulators().expect("the modulators"), [none; LFO_COUNT]);
+}
+
+/// A modulator's Type offers none, an LFO and a Snail. One chosen where no lane reads it is that type, drawn pale; and
+/// none chosen where a lane reads it empties the lane and no other.
+#[test]
+fn a_modulator_is_the_type_chosen_and_the_lanes_that_read_it_go_with_it() {
+    let (none, lfo, snail) = (MSG_NONE_SHOWN, "LFO", "Snail");
+    let mut shown = ShownInstrument::on(TrackType::Normal).expect("a melodic track");
+    let rows = shown.item_rows::<ModulatorSlot>(1).expect("Mod 1");
+    let row = rows.row(shown.scope().expect("the set"), MODULATOR.id()).expect("its Type");
+    let offered: Vec<String> =
+        row.choices.expect("a list").into_iter().map(|choice| choice.label).collect();
+    assert_eq!(offered, [none, lfo, snail]);
+    shown.choose_modulator(THIRD_MODULATOR, snail).expect("Type lists Snail");
+    shown.choose_source(1, "Mod 1 (LFO)").expect("Source lists Mod 1");
+    shown.choose_source(SECOND_LANE, "Mod 2 (LFO)").expect("Source lists Mod 2");
+    shown.choose_modulator(SECOND_MODULATOR, none).expect("Type lists (none)");
+    assert_eq!(shown.modulators().expect("the modulators"), [lfo, none, snail, none]);
+    assert_eq!(shown.sources().expect("the lanes"), ["Mod 1"]);
+    assert_eq!(shown.is_pale(THIRD_MODULATOR), Some(true));
+}
+
+/// To Amp and To Filter switched off by hand change nothing else on the page, the set saved and loaded too; switched on
+/// again, the sound is written as it was and Preset names its preset.
+#[test]
+fn a_connection_switched_off_leaves_its_envelope_and_every_row_as_they_are() {
+    for connection in [settings::DISCONNECT_AMP.id(), settings::DISCONNECT_FILTER.id()] {
+        let mut shown = ShownInstrument::on(TrackType::Normal).expect("a melodic track");
+        let preset = PresetRef { instrument: shown.key.clone() }.shared();
+        let first = shown.load_first_preset(&preset).expect("Preset lists one");
+        let sound = shown.sound_ref().expect("the sound").shared();
+        let is_on = |shown: &ShownInstrument| {
+            sound.row(shown.scope()?, connection).map(|facts| facts.is_on())
+        };
+        let written = |shown: &ShownInstrument| Some(shown.sound()?.synth().to_data());
+        let (rows, envelopes, start) = (shown.on_page(), shown.envelopes(), written(&shown));
+        assert_eq!(is_on(&shown), Some(true), "{connection:?}");
+        shown.flip(&sound, connection).expect("a switch");
+        shown.set = Setlist::from_data(&shown.set.to_data()).expect("the set reads back");
+        assert_eq!(is_on(&shown), Some(false), "{connection:?}");
+        assert_eq!(shown.on_page(), rows, "{connection:?} off");
+        assert_eq!(shown.envelopes(), envelopes, "{connection:?} off");
+        shown.flip(&sound, connection).expect("a switch");
+        assert_eq!(is_on(&shown), Some(true), "{connection:?}");
+        assert_eq!(written(&shown), start, "{connection:?} on again");
+        assert_eq!(shown.shown(&preset, PRESET.id()), Some(first), "{connection:?} on again");
+    }
+}
+
+/// To Amp of a Guitar, which is off, switched on and off again leaves Env 1 with the type that it had while it was on.
+#[test]
+fn a_connection_that_a_type_has_off_switched_on_and_off_leaves_its_envelope_as_it_is() {
+    let mut shown = ShownInstrument::on(TrackType::Normal).expect("a melodic track");
+    let preset = PresetRef { instrument: shown.key.clone() }.shared();
+    shown.choose(&preset, TYPE.id(), "Guitar").expect("Type lists the Guitar");
+    let sound = shown.sound_ref().expect("the sound").shared();
+    let off = [MSG_NONE_SHOWN; ENVELOPE_PARTS.len()];
+    let on = ["ADSR", MSG_NONE_SHOWN, MSG_NONE_SHOWN];
+    assert_eq!(shown.envelopes().expect("the envelopes"), off);
+    for times in 1..=PRESSES {
+        shown.flip(&sound, settings::DISCONNECT_AMP.id()).expect("a switch");
+        assert_eq!(shown.envelopes().expect("the envelopes"), on, "pressed {times} times");
+    }
+}
+
+/// Preset names the preset loaded while an envelope or a modulator that nothing uses is written as none, and is blank
+/// while it has a type.
+#[test]
+fn a_preset_is_named_with_none_written_for_what_nothing_uses() {
+    let mut shown = ShownInstrument::on(TrackType::Normal).expect("a melodic track");
+    let preset = PresetRef { instrument: shown.key.clone() }.shared();
+    let first = shown.load_first_preset(&preset).expect("Preset lists one");
+    let sound = shown.sound_ref().expect("the sound").shared();
+    let envelope = part_type_setting(spec::ENV3).expect("Env 3's Type");
+    let modulator = shown.item_rows::<ModulatorSlot>(SECOND_MODULATOR).expect("Mod 2");
+    let trials = [
+        (&sound, envelope, "AR", spec::ENVELOPES),
+        (&modulator, MODULATOR.id(), "Snail", spec::LFOS),
+    ];
+    for (rows, setting, other, part) in trials {
+        shown.choose(rows, setting, other).expect("Type lists it");
+        assert_eq!(shown.shown(&preset, PRESET.id()).as_deref(), Some(""), "{other}");
+        shown.choose(rows, setting, MSG_NONE_SHOWN).expect("Type lists (none)");
+        assert_eq!(shown.shown(&preset, PRESET.id()), Some(first.clone()), "{part}");
+        let written = shown.sound().expect("the sound").synth().to_data();
+        assert!(written.get(part).is_some(), "{part}: none is written");
+    }
 }
 
 #[test]

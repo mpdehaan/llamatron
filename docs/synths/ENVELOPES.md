@@ -18,7 +18,7 @@ a falling tom or a laser.
 
 | Setting | What it does |
 | --- | --- |
-| To Amp, under Env 1 | Connects Env 1 to the amp. It is on by default, except on Organ, Stringy and Glitch1 (Voice). When To Amp is off, or Env 1's Type is (off), each note plays at full level while its key is held and stops when the key is released. A 3 ms fade at the start and the end of each note keeps it from clicking. |
+| To Amp, under Env 1 | Connects Env 1 to the amp. It is on by default, except on Organ, Stringy and Glitch1 (Voice). When To Amp is off, or Env 1's Type is (none), each note plays at full level while its key is held and stops when the key is released. A 3 ms fade at the start and the end of each note keeps it from clicking. |
 | To Filter, under Env 2 | Connects Env 2 to the filter. It is on by default. |
 
 Choose a kind of envelope with Type. Any synth can use any of them.
@@ -75,11 +75,12 @@ alive.
 
 See [Vactrol](envelopes/VACTROL.md).
 
-## Off
+## (none)
 
-Env 2 and Env 3 can be Off. With Env 2 off and the filter set to (none), the
-oscillator is heard as it is.
+An envelope that nothing uses is (none): Env 1 on a synth that starts with To
+Amp off, Env 2 when there is no filter, and Env 3 until the Mod Matrix uses it.
+It becomes an ADSR when something uses it. An envelope stays as it is when you
+change its settings, or when you turn off To Amp or To Filter.
 
-Env 1 can be Off only on a drum, which shapes each hit with its own envelope.
-A drum's Env 1 is Off by default. On any other synth Env 1 ends each note, so
-it always has a type.
+Any envelope can also be set to (none). A drum's envelopes are (none) by
+default, since it shapes each hit itself.

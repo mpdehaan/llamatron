@@ -28,7 +28,7 @@ use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_math::Rational;
-use llamatron_strings::shown;
+use llamatron_strings::{marks, shown};
 
 use self::controls::ControlBank;
 use self::lfo::LfoModulator;
@@ -43,7 +43,7 @@ use crate::synth::matrix::{
     BankRoute, BankSource, ModMatrix, RateRoute, RouteSource, SlotReading, SourceValues,
     WeightRoute, MATRIX_SLOTS,
 };
-use crate::synth::sound::PartType;
+use crate::synth::sound::{is_left_out, PartType};
 use crate::synth::text as synth_text;
 use crate::Part;
 
@@ -169,17 +169,22 @@ pub(crate) static ON: Setting<FlagKind> = Setting::new(spec::ON, text::MSG_ON, F
     .defaulting_to(true)
     .short(synth_text::MSG_SHORT_ON);
 
-/// Which type a Modulators slot holds, each building its type's object.
+/// The type of a Modulators slot with no modulator, which moves nothing.
+pub(crate) const OFF: &str = spec::NONE;
+
+/// Which type a Modulators slot has, each but none building its type's object.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum ModulatorType {
+    Off,
     Lfo,
     Snail,
 }
 
 impl ModulatorType {
-    /// Whether a slot of this type, as its data holds it, is on.
+    /// Whether a slot of this type, by its data, is on; never for one with no modulator.
     fn is_on(self, slot: &Data) -> bool {
         match self {
+            ModulatorType::Off => false,
             ModulatorType::Lfo => switched_on::<LfoModulator>(slot),
             ModulatorType::Snail => switched_on::<SnailModulator>(slot),
         }
@@ -191,25 +196,27 @@ fn switched_on<O: HasLayout>(slot: &Data) -> bool {
     O::from_data(slot).get(&ON)
 }
 
-/// One type a Modulators slot may hold: its description, which type it is, its editor, and how it is drawn.
+/// One type a Modulators slot may have, or none: its name, its description, which type it is, its editor, and how it is
+/// drawn; none has no description and no editor.
 pub struct ModulatorEntry {
-    pub part: &'static Part,
+    pub name: &'static str,
+    pub part: Option<&'static Part>,
     pub(crate) kind: ModulatorType,
-    pub(crate) editor: SavedObjectAccess,
+    pub(crate) editor: Option<SavedObjectAccess>,
     pub(crate) pictures: PicturePlan,
 }
 
 impl Registered for ModulatorEntry {
     fn name(&self) -> &'static str {
-        self.part.name
+        self.name
     }
 
     fn part(&self) -> Option<&'static Part> {
-        Some(self.part)
+        self.part
     }
 
     fn shown_name(&self) -> &'static str {
-        self.part.shown_name
+        self.part.map_or(marks::MSG_NONE_SHOWN, |part| part.shown_name)
     }
 
     fn picture_plan(&self) -> Option<PicturePlan> {
@@ -217,22 +224,31 @@ impl Registered for ModulatorEntry {
     }
 
     fn editor(&self) -> Option<SavedObjectAccess> {
-        Some(self.editor)
+        self.editor
     }
 }
 
-/// Every type a Modulators slot may hold, the one list of them, in the order its picker offers them.
+/// Every type a Modulators slot may have, the one list of them, none first.
 pub static REGISTRY: &[ModulatorEntry] = &[
     ModulatorEntry {
-        part: &lfo::LFO,
+        name: OFF,
+        part: None,
+        kind: ModulatorType::Off,
+        editor: None,
+        pictures: PicturePlan::Nothing(text::MSG_NO_MODULATOR_DRAWN),
+    },
+    ModulatorEntry {
+        name: lfo::LFO.name,
+        part: Some(&lfo::LFO),
         kind: ModulatorType::Lfo,
-        editor: SavedObjectAccess::of::<LfoModulator>(),
+        editor: Some(SavedObjectAccess::of::<LfoModulator>()),
         pictures: lfo::PICTURES,
     },
     ModulatorEntry {
-        part: &snail::SNAIL,
+        name: snail::SNAIL.name,
+        part: Some(&snail::SNAIL),
         kind: ModulatorType::Snail,
-        editor: SavedObjectAccess::of::<SnailModulator>(),
+        editor: Some(SavedObjectAccess::of::<SnailModulator>()),
         pictures: snail::PICTURES,
     },
 ];
@@ -242,14 +258,21 @@ pub fn offered() -> Vec<(&'static str, &'static str)> {
     registry::offered(REGISTRY)
 }
 
-/// A Modulators slot's type, an LFO where its data names none.
-pub(crate) static MODULATOR_TYPE: PartType = PartType::playing(spec::LFO);
+/// The type of a Modulators slot that has settings, an LFO where its data names none.
+static MODULATOR_TYPE: PartType = PartType::playing(spec::LFO);
 
-/// Whether a slot, as its data holds it, is on: its type's On switch, as set or as it starts; never for a type no
-/// registry holds.
+/// The type of a Modulators slot by its data: none for an empty slot, an LFO for settings with no type.
+pub(crate) fn slot_type(slot: &Data) -> String {
+    if is_left_out(slot) {
+        return OFF.to_string();
+    }
+    MODULATOR_TYPE.value_in(slot)
+}
+
+/// Whether a slot is on, by its data: its type's On switch, as set or as it starts; never for an empty slot or a type
+/// that is not registered.
 pub(crate) fn is_on(slot: &Data) -> bool {
-    registry::entry(REGISTRY, &MODULATOR_TYPE.value_in(slot))
-        .is_some_and(|entry| entry.kind.is_on(slot))
+    registry::entry(REGISTRY, &slot_type(slot)).is_some_and(|entry| entry.kind.is_on(slot))
 }
 
 /// A slot type's page: one tab, its settings in one column, which the page shows under the type in its slot's column
@@ -307,15 +330,9 @@ impl Lfo {
     }
 }
 
-/// The modulator type a slot's spec names, by its registry's name; None for an empty slot.
-fn slot_type(spec: &Data) -> Option<String> {
-    (!spec.is_null()).then(|| MODULATOR_TYPE.value_in(spec))
-}
-
 /// A slot's LFO, if its spec names one.
 fn lfo_of(spec: &Data, rate: f64) -> Option<Lfo> {
-    slot_type(spec).filter(|named| *named != spec::SNAIL)?;
-    Some(Lfo::of(LfoModulator::from_data(spec).compiled(), rate))
+    (slot_type(spec) == spec::LFO).then(|| Lfo::of(LfoModulator::from_data(spec).compiled(), rate))
 }
 
 /// The sample-and-hold's values, from -1 to 1, drawn from an instrument's number.
@@ -333,7 +350,9 @@ fn snail_seed(instrument: u64, place: usize) -> u64 {
 
 /// A slot's Snail where its spec names one, seeded by an instrument's number.
 fn snail_of(spec: &Data, instrument: u64, place: usize) -> Option<Snail> {
-    slot_type(spec).filter(|named| *named == spec::SNAIL)?;
+    if slot_type(spec) != spec::SNAIL {
+        return None;
+    }
     let settings = SnailModulator::from_data(spec).compiled();
     Some(Snail::seeded(snail_seed(instrument, place), settings.weightings, settings.trips))
 }

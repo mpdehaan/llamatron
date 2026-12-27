@@ -7,7 +7,7 @@ use llamatron_midi::drums::GmDrum;
 
 use super::{knobs, level, machine, note, pan, text, CHOKED, STARTING_VOICES};
 use crate::constants::spec;
-use crate::synth::presets::{SoundPreset, CLEAN_AMP, NO_ENVELOPES, NO_FILTER};
+use crate::synth::presets::{SoundPreset, CLEAN_AMP, NO_FILTER};
 use crate::PartConfig::{List, Map, Text, Whole};
 
 pub(crate) static PRESETS: &[SoundPreset] = &[
@@ -18,7 +18,6 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                 spec::OSCILLATORS,
                 Map(&[(spec::TYPE, Text(spec::KIT)), (spec::KIT_VOICES, List(&STARTING_VOICES))]),
             ),
-            NO_ENVELOPES,
             NO_FILTER,
             CLEAN_AMP,
         ]),
@@ -95,7 +94,6 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     ),
                 ]),
             ),
-            NO_ENVELOPES,
             NO_FILTER,
             CLEAN_AMP,
         ]),
@@ -198,7 +196,6 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     ),
                 ]),
             ),
-            NO_ENVELOPES,
             NO_FILTER,
             CLEAN_AMP,
         ]),
@@ -289,7 +286,6 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     ),
                 ]),
             ),
-            NO_ENVELOPES,
             NO_FILTER,
             CLEAN_AMP,
         ]),
@@ -381,7 +377,6 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     ),
                 ]),
             ),
-            NO_ENVELOPES,
             NO_FILTER,
             CLEAN_AMP,
         ]),
@@ -465,7 +460,6 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     ),
                 ]),
             ),
-            NO_ENVELOPES,
             NO_FILTER,
             CLEAN_AMP,
         ]),
@@ -561,7 +555,6 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     ),
                 ]),
             ),
-            NO_ENVELOPES,
             NO_FILTER,
             CLEAN_AMP,
         ]),
@@ -665,7 +658,6 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     ),
                 ]),
             ),
-            NO_ENVELOPES,
             NO_FILTER,
             CLEAN_AMP,
         ]),

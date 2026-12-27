@@ -11,12 +11,9 @@ use crate::constants::spec;
 use crate::synth::sound::SynthSound;
 use crate::PartConfig;
 
-/// A part that is not there, and the settings of a sound many presets hold: no envelopes, no filter and a clean Amp.
-pub(crate) const NO_PART: PartConfig =
-    PartConfig::Map(&[(spec::TYPE, PartConfig::Text(spec::NONE))]);
-pub(crate) const NO_ENVELOPES: (&str, PartConfig) =
-    (spec::ENVELOPES, PartConfig::List(&[NO_PART, NO_PART, NO_PART]));
-pub(crate) const NO_FILTER: (&str, PartConfig) = (SoundWords::FILTER, NO_PART);
+/// The settings of a sound that many presets have: no filter and a clean Amp.
+pub(crate) const NO_FILTER: (&str, PartConfig) =
+    (SoundWords::FILTER, PartConfig::Map(&[(spec::TYPE, PartConfig::Text(spec::NONE))]));
 pub(crate) const CLEAN_AMP: (&str, PartConfig) =
     (spec::AMP, PartConfig::Map(&[(spec::TYPE, PartConfig::Text(spec::CLEAN))]));
 

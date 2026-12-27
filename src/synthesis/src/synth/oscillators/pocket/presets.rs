@@ -6,7 +6,7 @@
 use super::text;
 use crate::constants::spec;
 use crate::synth::oscillators::chip::DUTIES;
-use crate::synth::presets::{SoundPreset, CLEAN_AMP, NO_FILTER, NO_PART};
+use crate::synth::presets::{SoundPreset, CLEAN_AMP, NO_FILTER};
 use crate::PartConfig::{Exact, List, Map, Text, Whole};
 
 pub(crate) static PRESETS: &[SoundPreset] = &[
@@ -16,10 +16,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
             (spec::VOLUME, Whole(57)),
             (spec::VOICES, Whole(1)),
             (spec::OSCILLATORS, Map(&[(spec::TYPE, Text(spec::POCKET))])),
-            (
-                spec::ENVELOPES,
-                List(&[Map(&[(spec::TYPE, Text(spec::CHIP_STEPS))]), NO_PART, NO_PART]),
-            ),
+            (spec::ENVELOPES, List(&[Map(&[(spec::TYPE, Text(spec::CHIP_STEPS))])])),
             NO_FILTER,
             CLEAN_AMP,
         ]),
@@ -33,10 +30,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                 spec::OSCILLATORS,
                 Map(&[(spec::TYPE, Text(spec::POCKET)), (spec::DUTY, Exact(DUTIES[2]))]),
             ),
-            (
-                spec::ENVELOPES,
-                List(&[Map(&[(spec::TYPE, Text(spec::CHIP_STEPS))]), NO_PART, NO_PART]),
-            ),
+            (spec::ENVELOPES, List(&[Map(&[(spec::TYPE, Text(spec::CHIP_STEPS))])])),
             NO_FILTER,
             CLEAN_AMP,
         ]),
@@ -50,10 +44,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                 spec::OSCILLATORS,
                 Map(&[(spec::TYPE, Text(spec::POCKET)), (spec::DUTY, Exact(DUTIES[0]))]),
             ),
-            (
-                spec::ENVELOPES,
-                List(&[Map(&[(spec::TYPE, Text(spec::CHIP_STEPS))]), NO_PART, NO_PART]),
-            ),
+            (spec::ENVELOPES, List(&[Map(&[(spec::TYPE, Text(spec::CHIP_STEPS))])])),
             NO_FILTER,
             CLEAN_AMP,
         ]),
@@ -65,11 +56,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
             (spec::OSCILLATORS, Map(&[(spec::TYPE, Text(spec::POCKET))])),
             (
                 spec::ENVELOPES,
-                List(&[
-                    Map(&[(spec::TYPE, Text(spec::CHIP_STEPS)), (spec::LEVEL_PACE, Whole(2))]),
-                    NO_PART,
-                    NO_PART,
-                ]),
+                List(&[Map(&[(spec::TYPE, Text(spec::CHIP_STEPS)), (spec::LEVEL_PACE, Whole(2))])]),
             ),
             NO_FILTER,
             CLEAN_AMP,
@@ -84,10 +71,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                 spec::OSCILLATORS,
                 Map(&[(spec::TYPE, Text(spec::POCKET)), (spec::CHIP_VOICE, Text(spec::WAVE))]),
             ),
-            (
-                spec::ENVELOPES,
-                List(&[Map(&[(spec::TYPE, Text(spec::CHIP_STEPS))]), NO_PART, NO_PART]),
-            ),
+            (spec::ENVELOPES, List(&[Map(&[(spec::TYPE, Text(spec::CHIP_STEPS))])])),
             NO_FILTER,
             CLEAN_AMP,
         ]),
@@ -105,10 +89,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (spec::WAVE_SHAPE, Text(spec::SINE)),
                 ]),
             ),
-            (
-                spec::ENVELOPES,
-                List(&[Map(&[(spec::TYPE, Text(spec::CHIP_STEPS))]), NO_PART, NO_PART]),
-            ),
+            (spec::ENVELOPES, List(&[Map(&[(spec::TYPE, Text(spec::CHIP_STEPS))])])),
             NO_FILTER,
             CLEAN_AMP,
         ]),
@@ -124,11 +105,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
             ),
             (
                 spec::ENVELOPES,
-                List(&[
-                    Map(&[(spec::TYPE, Text(spec::CHIP_STEPS)), (spec::LEVEL_PACE, Whole(1))]),
-                    NO_PART,
-                    NO_PART,
-                ]),
+                List(&[Map(&[(spec::TYPE, Text(spec::CHIP_STEPS)), (spec::LEVEL_PACE, Whole(1))])]),
             ),
             NO_FILTER,
             CLEAN_AMP,
@@ -144,11 +121,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
             ),
             (
                 spec::ENVELOPES,
-                List(&[
-                    Map(&[(spec::TYPE, Text(spec::CHIP_STEPS)), (spec::LEVEL_PACE, Whole(2))]),
-                    NO_PART,
-                    NO_PART,
-                ]),
+                List(&[Map(&[(spec::TYPE, Text(spec::CHIP_STEPS)), (spec::LEVEL_PACE, Whole(2))])]),
             ),
             NO_FILTER,
             CLEAN_AMP,

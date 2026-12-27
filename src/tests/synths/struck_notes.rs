@@ -15,7 +15,7 @@ use llamatron_synthesis::dsp::threads::map_on_threads;
 use llamatron_synthesis::synth::matrix::Source;
 use llamatron_synthesis::synth::note_details::{NoteDetails, NoteMarks};
 use llamatron_synthesis::synth::oscillators::speech::{LineFit, SaidLine};
-use llamatron_synthesis::synth::oscillators::{Suitability, REGISTRY};
+use llamatron_synthesis::synth::oscillators::REGISTRY;
 use llamatron_synthesis::synth::sound::offered_types;
 use llamatron_tests::sounds::{list, source_word};
 
@@ -254,8 +254,8 @@ fn a_note_struck_over_another_makes_no_click_on_any_oscillators() {
 /// Nor through any type of envelope or of filter.
 #[test]
 fn a_note_struck_over_another_makes_no_click_through_any_envelope_or_filter() {
-    let envelopes = offered_types(spec::ENV1, Suitability::Any);
-    let filters = offered_types(SoundWords::FILTER, Suitability::Any);
+    let envelopes = offered_types(spec::ENV1);
+    let filters = offered_types(SoundWords::FILTER);
     let mut trials: Vec<StruckTrial> = Vec::new();
     for (envelope, _) in envelopes {
         trials.extend(over_each(|plain| StruckTrial { envelope, ..plain }));

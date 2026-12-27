@@ -8,9 +8,12 @@ use std::collections::BTreeMap;
 
 use llamatron_core::data::Data;
 use llamatron_drawing::part_drawing::PartDrawing;
+use llamatron_model::commands::command::Command;
 use llamatron_session::input::key::Key;
+use llamatron_session::navigation::focus::Focus;
 use llamatron_strings::synths::{
     MSG_AMP_TAB, MSG_FILTER_TAB, MSG_OSCILLATORS_TAB, MSG_PART_TYPE_LABEL, MSG_PRESET_LABEL,
+    MSG_TO_AMP_LABEL, MSG_TO_FILTER_LABEL,
 };
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec;
@@ -18,6 +21,7 @@ use llamatron_synthesis::constants::spec;
 use crate::testing::constants::{TEST_TRACK, UNDO_KEY};
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
+use crate::window::tests::choose;
 use crate::window::tests::dropped_routes::{choose_effect, choose_route, choose_type, routes};
 use crate::window::tests::instrument_page::open_instrument_tab;
 use crate::window::tests::presets::{choose_in, own_sound};
@@ -137,6 +141,37 @@ fn type_above_the_tiles_replaces_every_part() {
     assert_ne!(reader.value(MSG_PRESET_LABEL), Some(""), "a preset is loaded");
     reader.press(UNDO_KEY);
     assert_eq!(own_sound(&reader), before, "one undo");
+}
+
+/// To Amp and To Filter are the row under Type, on a synth that starts with them on and on one that starts with them off
+/// or with no filter, and are there after each click on them; a second click on the same place puts the switch back.
+#[test]
+fn a_second_click_on_the_same_place_puts_an_envelopes_connection_back() {
+    let cases = [
+        ("Basic", None, ENV_1, MSG_TO_AMP_LABEL, true),
+        ("Basic", None, ENV_2, MSG_TO_FILTER_LABEL, true),
+        ("Guitar", None, ENV_1, MSG_TO_AMP_LABEL, false),
+        ("Guitar", Some("Ladder"), ENV_2, MSG_TO_FILTER_LABEL, true),
+    ];
+    for (synth, filter, envelope, switch, is_on) in cases {
+        let mut reader = open_instrument_tab(TEST_TRACK, MSG_OSCILLATORS_TAB);
+        choose_in(&mut reader, MSG_PART_TYPE_LABEL, synth);
+        if let Some(filter) = filter {
+            choose_type(&mut reader, MSG_FILTER_TAB, filter);
+        }
+        assert!(reader.click(envelope, UiClickCount::Single), "the page shows {envelope}");
+        let id = reader.field(switch).and_then(|field| field.id().cloned());
+        let place = Focus::Field(id.expect("the box shows the switch"));
+        for expected in [is_on, !is_on, is_on, !is_on] {
+            let rows = [MSG_PART_TYPE_LABEL, switch];
+            let labels = reader.tab_fields_first().map(|field| field.label.as_str());
+            assert!(labels.take(rows.len()).eq(rows), "{switch} is under Type on {synth}");
+            assert_eq!(reader.is_on(switch), Some(expected), "{switch} of {synth}");
+            // The page follows a click on a switch's square with Toggle.
+            assert!(reader.click_place(&place, UiClickCount::Single));
+            reader.send(choose(Command::Toggle));
+        }
+    }
 }
 
 /// The type of each other part, chosen in that part's own box, changes that part alone.

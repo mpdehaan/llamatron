@@ -35,12 +35,20 @@ pub(crate) fn places() -> Vec<(&'static str, OfferPlace)> {
 }
 
 impl SynthSound {
-    /// What stands in a place of the sound, as its data.
+    /// What is in a place of the sound as its data, an envelope or a modulator left out as it starts, which it is once a
+    /// route reads it.
     fn placed(&self, slot: &str, at: OfferPlace) -> Data {
         match at {
-            OfferPlace::Slot(number) | OfferPlace::Block(number) => self.item(slot, number),
-            OfferPlace::Envelope(_) | OfferPlace::Whole => self.part(slot),
+            OfferPlace::Slot(number) | OfferPlace::Block(number) => {
+                self.item_where_used(slot, number)
+            }
+            OfferPlace::Envelope(_) | OfferPlace::Whole => self.part_where_used(slot),
         }
+    }
+
+    /// The name of the type in a place of the sound, as a route is offered it; None for a place with no component.
+    pub(crate) fn offered_type_name(&self, slot: &str, at: OfferPlace) -> Option<&'static str> {
+        component_in(slot, &self.placed(slot, at))?.part().map(|part| part.shown_name)
     }
 
     /// Whether the sound has a place: every sound has each but an envelope's, which a kit has not.

@@ -6,7 +6,7 @@
 use super::{constants, text};
 use crate::constants::spec;
 use crate::effects::chorus;
-use crate::synth::presets::{SoundPreset, CLEAN_AMP, NO_ENVELOPES, NO_FILTER};
+use crate::synth::presets::{SoundPreset, CLEAN_AMP, NO_FILTER};
 use crate::PartConfig::{List, Map, Text, Whole};
 
 pub(crate) static PRESETS: &[SoundPreset] = &[
@@ -16,7 +16,6 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
             (spec::VOLUME, Whole(81)),
             (spec::VOICES, Whole(8)),
             (spec::OSCILLATORS, Map(&[(spec::TYPE, Text(constants::NAME))])),
-            NO_ENVELOPES,
             NO_FILTER,
             CLEAN_AMP,
             (spec::EFFECTS, List(&[Map(&[(spec::EFFECT, Text(chorus::constants::NAME))])])),
@@ -36,7 +35,6 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (constants::CELLO, Whole(0)),
                 ]),
             ),
-            NO_ENVELOPES,
             NO_FILTER,
             CLEAN_AMP,
             (spec::EFFECTS, List(&[Map(&[(spec::EFFECT, Text(chorus::constants::NAME))])])),
@@ -57,7 +55,6 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (constants::BASS, Whole(80)),
                 ]),
             ),
-            NO_ENVELOPES,
             NO_FILTER,
             CLEAN_AMP,
             (spec::EFFECTS, List(&[Map(&[(spec::EFFECT, Text(chorus::constants::NAME))])])),
@@ -81,7 +78,6 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (constants::SUSTAIN, Whole(300)),
                 ]),
             ),
-            NO_ENVELOPES,
             NO_FILTER,
             CLEAN_AMP,
             (spec::EFFECTS, List(&[Map(&[(spec::EFFECT, Text(chorus::constants::NAME))])])),
@@ -100,7 +96,6 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (constants::TRUMPET, Whole(40)),
                 ]),
             ),
-            NO_ENVELOPES,
             NO_FILTER,
             CLEAN_AMP,
             (spec::EFFECTS, List(&[Map(&[(spec::EFFECT, Text(chorus::constants::NAME))])])),
@@ -119,7 +114,6 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (constants::SUSTAIN, Whole(2500)),
                 ]),
             ),
-            NO_ENVELOPES,
             NO_FILTER,
             CLEAN_AMP,
             (spec::EFFECTS, List(&[Map(&[(spec::EFFECT, Text(chorus::constants::NAME))])])),

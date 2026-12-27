@@ -5,7 +5,7 @@
 
 use super::{constants, text};
 use crate::constants::spec;
-use crate::synth::presets::{SoundPreset, CLEAN_AMP, NO_FILTER, NO_PART};
+use crate::synth::presets::{SoundPreset, CLEAN_AMP, NO_FILTER};
 use crate::PartConfig::{List, Map, Text, Whole};
 
 pub(crate) static PRESETS: &[SoundPreset] = &[
@@ -15,7 +15,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
             (spec::VOLUME, Whole(78)),
             (spec::VOICES, Whole(1)),
             (spec::OSCILLATORS, Map(&[(spec::TYPE, Text(constants::NAME))])),
-            (spec::ENVELOPES, List(&[Map(&[(spec::TYPE, Text(spec::ADSR))]), NO_PART, NO_PART])),
+            (spec::ENVELOPES, List(&[Map(&[(spec::TYPE, Text(spec::ADSR))])])),
             NO_FILTER,
             CLEAN_AMP,
         ]),
@@ -36,7 +36,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (constants::HOWL, Whole(0)),
                 ]),
             ),
-            (spec::ENVELOPES, List(&[Map(&[(spec::TYPE, Text(spec::ADSR))]), NO_PART, NO_PART])),
+            (spec::ENVELOPES, List(&[Map(&[(spec::TYPE, Text(spec::ADSR))])])),
             NO_FILTER,
             CLEAN_AMP,
         ]),
@@ -63,7 +63,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (constants::SUB, Whole(20)),
                 ]),
             ),
-            (spec::ENVELOPES, List(&[Map(&[(spec::TYPE, Text(spec::ADSR))]), NO_PART, NO_PART])),
+            (spec::ENVELOPES, List(&[Map(&[(spec::TYPE, Text(spec::ADSR))])])),
             NO_FILTER,
             CLEAN_AMP,
         ]),
@@ -85,7 +85,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (constants::DETUNE, Whole(4)),
                 ]),
             ),
-            (spec::ENVELOPES, List(&[Map(&[(spec::TYPE, Text(spec::ADSR))]), NO_PART, NO_PART])),
+            (spec::ENVELOPES, List(&[Map(&[(spec::TYPE, Text(spec::ADSR))])])),
             NO_FILTER,
             CLEAN_AMP,
         ]),
@@ -112,7 +112,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (constants::SHAPE2, Whole(33)),
                 ]),
             ),
-            (spec::ENVELOPES, List(&[Map(&[(spec::TYPE, Text(spec::ADSR))]), NO_PART, NO_PART])),
+            (spec::ENVELOPES, List(&[Map(&[(spec::TYPE, Text(spec::ADSR))])])),
             NO_FILTER,
             CLEAN_AMP,
         ]),
@@ -141,7 +141,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (constants::SWEEP, Whole(0)),
                 ]),
             ),
-            (spec::ENVELOPES, List(&[Map(&[(spec::TYPE, Text(spec::ADSR))]), NO_PART, NO_PART])),
+            (spec::ENVELOPES, List(&[Map(&[(spec::TYPE, Text(spec::ADSR))])])),
             NO_FILTER,
             CLEAN_AMP,
         ]),
@@ -165,7 +165,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (constants::RESO, Whole(70)),
                 ]),
             ),
-            (spec::ENVELOPES, List(&[Map(&[(spec::TYPE, Text(spec::ADSR))]), NO_PART, NO_PART])),
+            (spec::ENVELOPES, List(&[Map(&[(spec::TYPE, Text(spec::ADSR))])])),
             NO_FILTER,
             CLEAN_AMP,
         ]),
@@ -187,7 +187,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (constants::DIRT, Whole(35)),
                 ]),
             ),
-            (spec::ENVELOPES, List(&[Map(&[(spec::TYPE, Text(spec::ADSR))]), NO_PART, NO_PART])),
+            (spec::ENVELOPES, List(&[Map(&[(spec::TYPE, Text(spec::ADSR))])])),
             NO_FILTER,
             CLEAN_AMP,
         ]),

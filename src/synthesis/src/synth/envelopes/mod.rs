@@ -204,7 +204,7 @@ pub(crate) fn chip_release(level: f64, state: &mut EnvelopeState, note: NoteTime
     out
 }
 
-/// The envelope type that is no envelope, which Env2 and Env3 may hold.
+/// The envelope type that is no envelope.
 pub const OFF: &str = spec::NONE;
 
 /// An envelope's type, the ADSR where its data names none.
@@ -302,7 +302,7 @@ impl Registered for EnvelopeEntry {
     }
 
     fn shown_name(&self) -> &'static str {
-        self.part.map_or(text::MSG_OFF_NAME, |part| part.shown_name)
+        self.part.map_or(marks::MSG_NONE_SHOWN, |part| part.shown_name)
     }
 
     fn picture_plan(&self) -> Option<PicturePlan> {
@@ -381,8 +381,7 @@ pub static REGISTRY: &[EnvelopeEntry] = &[
     },
 ];
 
-/// Every envelope type a slot offers, each its name and its name on the picker, Off among them, which Env 1 may be only
-/// behind a drum's oscillators.
+/// Every envelope type a slot offers, each its name and its name on the picker, no envelope among them.
 pub fn offered() -> Vec<(&'static str, &'static str)> {
     registry::offered(REGISTRY)
 }

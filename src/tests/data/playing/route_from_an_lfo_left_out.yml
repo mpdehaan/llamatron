@@ -1,0 +1,26 @@
+# llamatron: a set whose synth has vibrato from its second LFO, which the set does not describe. It plays one note.
+scales:
+  - { name: c_major, root: C, type: major }
+
+patterns:
+  - { name: tune, steps: 4, step_size: 1/4, degree: [1, ~, ~, ~], gate: [4, ~, ~, ~] }
+
+songs:
+  - name: song
+    tempo: 120
+    scale: c_major
+
+    tracks:
+      - id: 1
+        name: lead
+        instrument:
+          sound_engine: built_in
+          sound:
+            oscillators: { type: basic }
+            matrix: [{ source: lfo2, via: none, destination: pitch, amount: 30 }]
+
+    scenes:
+      - { id: 1, name: one }
+
+    clips:
+      - [1, 1, { patterns: [tune] }]

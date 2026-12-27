@@ -2,33 +2,40 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Every preset of every type of oscillators, walked from the registry: its name its type's own, every word of its
-//! sound a setting at a value it takes, no Source and Destination in two routes; and, played as a set exports it, heard,
-//! under the output's ceiling, in tune where it has a pitch, and about as loud as the first of its type.
+//! sound a setting at a value it takes, no Source and Destination in two routes, no envelope or modulator that nothing
+//! uses; and, played as a set exports it, heard, under the output's ceiling, in tune where it has a pitch, and about as
+//! loud as the first of its type.
 
 use std::collections::BTreeSet;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::HasLayout;
+use llamatron_core::editing::described::{HasLayout, HasSettings as _};
 use llamatron_core::editing::edited::SavedObject as _;
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_math::constants::units::PAIR;
+use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec::{self, EFFECTS, KIT_VOICES, LFOS, MATRIX, OSCILLATORS};
 use llamatron_synthesis::dsp::testing::decibels;
 use llamatron_synthesis::dsp::testing::loudness::integrated_loudness;
 use llamatron_synthesis::dsp::testing::speaker_limits::SpeakerLimit;
 use llamatron_synthesis::dsp::threads::map_on_threads;
+use llamatron_synthesis::synth::matrix::settings::MatrixRoute;
+use llamatron_synthesis::synth::matrix::{SOURCE, VIA};
+use llamatron_synthesis::synth::modulators::LFO_COUNT;
 use llamatron_synthesis::synth::oscillators::kit::KitVoiceSettings;
 use llamatron_synthesis::synth::oscillators::{
     self, frequency_of, OscillatorEntry, Suitability, Tracking,
 };
 use llamatron_synthesis::synth::presets::SoundPreset;
 use llamatron_synthesis::synth::sound::block::EffectBlock;
+use llamatron_synthesis::synth::sound::list_item::SoundListItem as _;
 use llamatron_synthesis::synth::sound::modulator_slot::ModulatorSlot;
 use llamatron_synthesis::synth::sound::{editor, SoundContext, SynthSound, VOICE_PARTS};
 use llamatron_tests::exported_sound::exported_preset;
 use llamatron_tests::sounds::shown_rows;
 
+use crate::synths::matrix_offers::picked;
 use crate::synths::testing::{held_for, instrument, RATE};
 
 /// The most a preset's level may stand from the first's, in decibels: twice or half its amplitude.
@@ -85,6 +92,8 @@ impl TypePreset {
     fn play(&self) -> PlayedPreset {
         let mut failures = self.stray_words();
         failures.extend(self.route_problems());
+        failures.extend(self.unused_parts());
+        failures.extend(self.missing_env_3());
         let (rate, samples) = self.exported();
         for side in 0..PAIR {
             let side: Vec<f32> =
@@ -139,6 +148,47 @@ impl TypePreset {
             problems.push("a route names what the sound has not".to_string());
         }
         problems
+    }
+
+    /// Each envelope and modulator that has a type though nothing uses it: Env 1 opens no Amp, Env 2 moves no filter, and
+    /// no route reads it.
+    fn unused_parts(&self) -> Vec<String> {
+        let sound = self.preset.sound();
+        let around = SoundContext { track_takes: Suitability::Any };
+        let rows = listed_rows(&sound, &around);
+        let is_connected = |to: &str| rows.iter().any(|row| row.setting == Some(to) && row.is_on());
+        let has_filter = sound.part_type(SoundWords::FILTER) != spec::NONE;
+        let routes: Vec<MatrixRoute> =
+            sound.items(MATRIX).iter().map(MatrixRoute::of_item).collect();
+        let is_read = |envelope: &str| {
+            routes
+                .iter()
+                .any(|route| [route.get(&SOURCE), route.get(&VIA)].contains(&envelope.into()))
+        };
+        let envelopes = [
+            (spec::ENV1, is_connected(spec::DISCONNECT_AMP)),
+            (spec::ENV2, has_filter && is_connected(spec::DISCONNECT_FILTER)),
+            (spec::ENV3, false),
+        ];
+        let envelopes = envelopes.into_iter().filter(|(envelope, is_connected)| {
+            let is_none = sound.part_type(envelope) == spec::NONE;
+            !is_none && !is_connected && !is_read(envelope)
+        });
+        let modulators = (1..=LFO_COUNT).filter(|number| {
+            let is_none = sound.list_item::<ModulatorSlot>(*number).kind() == spec::NONE;
+            !is_none && !routes.iter().any(|route| route.reads_modulator(*number))
+        });
+        let envelopes = envelopes.map(|(envelope, _)| format!("nothing uses {envelope}"));
+        envelopes.chain(modulators.map(|number| format!("nothing uses Mod {number}"))).collect()
+    }
+
+    /// Env 3 not listed for a route of the Mod Matrix to read, on a type that starts it as an envelope: a drum shapes
+    /// each hit itself, and starts with none.
+    fn missing_env_3(&self) -> Option<String> {
+        let unrouted = Data::map_of(Vec::new());
+        let sources = picked(&self.preset.to_data(), &unrouted, SOURCE.id());
+        let is_listed = sources.iter().any(|name| name.starts_with("Env 3"));
+        (!self.entry.range.is_drum() && !is_listed).then(|| "Env 3 is not listed".to_string())
     }
 
     /// Whether the preset plays its notes' pitches: its type is tuned, and its oscillators play no noise.

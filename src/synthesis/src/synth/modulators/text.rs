@@ -11,6 +11,8 @@ use crate::constants::spec;
 
 /// The LFO's picture.
 pub(crate) const MSG_CYCLES_PICTURE: &str = "Movement";
+/// Why a slot with no modulator has no picture.
+pub(crate) const MSG_NO_MODULATOR_DRAWN: &str = "With no modulator the slot moves nothing.";
 pub(crate) const MSG_ON: &str = "LFO {number} on";
 pub(crate) const MSG_SINE: &str = "Sine";
 pub(crate) const MSG_TRIANGLE: &str = "Triangle";

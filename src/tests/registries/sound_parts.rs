@@ -14,7 +14,6 @@ use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, ENVELOPES, OSCILLATORS};
 use llamatron_synthesis::effects;
-use llamatron_synthesis::synth::oscillators::Suitability;
 use llamatron_synthesis::synth::sound::{offered_types, VOICE_PARTS};
 use llamatron_synthesis::synth::{amp, envelopes, filters, oscillators};
 use llamatron_tests::sounds::{built_in, list, sent_spec, settings};
@@ -85,7 +84,7 @@ fn registry_of(part: &str) -> &str {
     }
 }
 
-/// Every type the page offers for each part is written as a type that part's registry holds, and every registered
+/// Every type the page offers for each part is written as a type that part's registry contains, and every registered
 /// type is written for some choice the page offers in a part that registry serves.
 #[test]
 fn every_part_type_offered_is_registered_and_every_registered_type_is_offered() {
@@ -93,7 +92,7 @@ fn every_part_type_offered_is_registered_and_every_registered_type_is_offered() 
         std::collections::BTreeMap::new();
     for part in VOICE_PARTS {
         let registry = registered(part);
-        for (kind, _) in offered_types(part, Suitability::Any) {
+        for (kind, _) in offered_types(part) {
             let name = written_type(&spec_of(sound_with(part, kind)), part);
             assert!(
                 registry.contains(name.as_str()),

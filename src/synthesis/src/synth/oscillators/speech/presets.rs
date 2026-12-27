@@ -5,7 +5,7 @@
 
 use super::text;
 use crate::constants::spec;
-use crate::synth::presets::{SoundPreset, CLEAN_AMP, NO_FILTER, NO_PART};
+use crate::synth::presets::{SoundPreset, CLEAN_AMP, NO_FILTER};
 use crate::PartConfig::{List, Map, Text, Whole};
 
 pub(crate) static PRESETS: &[SoundPreset] = &[
@@ -15,7 +15,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
             (spec::VOLUME, Whole(150)),
             (spec::VOICES, Whole(1)),
             (spec::OSCILLATORS, Map(&[(spec::TYPE, Text(spec::SPEECH))])),
-            (spec::ENVELOPES, List(&[Map(&[(spec::TYPE, Text(spec::ADSR))]), NO_PART, NO_PART])),
+            (spec::ENVELOPES, List(&[Map(&[(spec::TYPE, Text(spec::ADSR))])])),
             NO_FILTER,
             CLEAN_AMP,
         ]),
@@ -29,7 +29,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                 spec::OSCILLATORS,
                 Map(&[(spec::TYPE, Text(spec::SPEECH)), (spec::MODE, Text(spec::TOY))]),
             ),
-            (spec::ENVELOPES, List(&[Map(&[(spec::TYPE, Text(spec::ADSR))]), NO_PART, NO_PART])),
+            (spec::ENVELOPES, List(&[Map(&[(spec::TYPE, Text(spec::ADSR))])])),
             NO_FILTER,
             CLEAN_AMP,
         ]),
@@ -43,7 +43,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                 spec::OSCILLATORS,
                 Map(&[(spec::TYPE, Text(spec::SPEECH)), (spec::SPEECH_VOICE, Text(spec::ROBOT_1))]),
             ),
-            (spec::ENVELOPES, List(&[Map(&[(spec::TYPE, Text(spec::ADSR))]), NO_PART, NO_PART])),
+            (spec::ENVELOPES, List(&[Map(&[(spec::TYPE, Text(spec::ADSR))])])),
             NO_FILTER,
             CLEAN_AMP,
         ]),
@@ -57,7 +57,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                 spec::OSCILLATORS,
                 Map(&[(spec::TYPE, Text(spec::SPEECH)), (spec::SPEECH_PITCH, Text(spec::SPOKEN))]),
             ),
-            (spec::ENVELOPES, List(&[Map(&[(spec::TYPE, Text(spec::ADSR))]), NO_PART, NO_PART])),
+            (spec::ENVELOPES, List(&[Map(&[(spec::TYPE, Text(spec::ADSR))])])),
             NO_FILTER,
             CLEAN_AMP,
         ]),
@@ -68,7 +68,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
             (spec::VOLUME, Whole(134)),
             (spec::VOICES, Whole(1)),
             (spec::OSCILLATORS, Map(&[(spec::TYPE, Text(spec::SPEECH)), (spec::SIZE, Whole(-7))])),
-            (spec::ENVELOPES, List(&[Map(&[(spec::TYPE, Text(spec::ADSR))]), NO_PART, NO_PART])),
+            (spec::ENVELOPES, List(&[Map(&[(spec::TYPE, Text(spec::ADSR))])])),
             NO_FILTER,
             CLEAN_AMP,
         ]),

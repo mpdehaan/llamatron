@@ -137,7 +137,7 @@ fn sweeps() -> Vec<DestinationSweep> {
 fn sweeps_of(word: &str, moves: Destination) -> Vec<DestinationSweep> {
     match moves {
         Destination::Rate(slot) | Destination::Weight(slot, _) if slot == SWEPT_SLOT => {
-            let kinds = modulators::REGISTRY.iter().map(|entry| entry.part.name);
+            let kinds = modulators::REGISTRY.iter().filter_map(|entry| Some(entry.part?.name));
             let in_slot = |kind| {
                 let name = format!("{word} in a {kind} slot");
                 DestinationSweep::of(name, spec::BASIC, word, vec![typed(kind)])

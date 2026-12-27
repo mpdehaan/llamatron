@@ -5,7 +5,6 @@
 //! Modulators slots something hears; the effect blocks that play; and each Mod Matrix route as its object reads it.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::edited::SavedObject;
 
 use super::settings::{DISCONNECT_AMP, DISCONNECT_FILTER};
@@ -14,11 +13,10 @@ use crate::constants::file_format::SoundWords;
 use crate::constants::spec;
 use crate::effects;
 use crate::synth::matrix::settings::MatrixRoute;
-use crate::synth::matrix::{SOURCE, VIA};
 use crate::synth::modulators::{self, LFO_COUNT};
 
 impl SynthSound {
-    /// The sound as the engine plays it: its own settings as it holds them, its two connections as they stand, each
+    /// The sound as the engine plays it: its own settings as it has them, its two connections as they are, each
     /// part of a voice whole, the Modulators slots something hears, the effect blocks that play and each Mod Matrix
     /// route as its object reads it.
     pub fn played(&self) -> Data {
@@ -33,7 +31,7 @@ impl SynthSound {
         played.set(spec::ENVELOPES, Data::List(envelopes.collect()));
         let routes: Vec<MatrixRoute> =
             self.items(spec::MATRIX).iter().map(MatrixRoute::from_data).collect();
-        played.set(spec::LFOS, self.heard_modulators(&routes));
+        played.set(spec::LFOS, self.heard_modulators());
         let blocks = effects::playing_blocks(&self.items(spec::EFFECTS));
         played.set(spec::EFFECTS, Data::List(blocks));
         played.set(spec::MATRIX, Data::List(routes.iter().map(MatrixRoute::to_data).collect()));
@@ -50,18 +48,16 @@ impl SynthSound {
         typed_settings(&kind, played.unwrap_or_default())
     }
 
-    /// Each Modulators slot in its place as it plays: its type, an LFO where it names none, then each of its type's
-    /// settings it holds; nothing in a slot of a type no registry holds, that is off, or that no Mod Matrix route reads,
-    /// so that the engine works out only what something hears.
-    fn heard_modulators(&self, routes: &[MatrixRoute]) -> Data {
-        let ends = routes.iter().flat_map(|route| [route.get(&SOURCE), route.get(&VIA)]);
-        let read: Vec<usize> = ends.filter_map(|end| modulators::slot_read(&end)).collect();
+    /// Each Modulators slot in its place as it plays: its type, then each of its type's settings it has; nothing in a
+    /// slot that is empty, that is off, or that no Mod Matrix route reads, so that the engine works out only what
+    /// something hears.
+    fn heard_modulators(&self) -> Data {
         let slot = |number: usize| {
-            let held = self.item(spec::LFOS, number);
-            let kind = modulators::MODULATOR_TYPE.value_in(&held);
+            let item = self.item(spec::LFOS, number);
+            let kind = modulators::slot_type(&item);
             let editor = super::editor(spec::LFOS, &kind)?;
-            let slot = typed_settings(&kind, editor.effective(&held, &Data::Null));
-            (read.contains(&number) && modulators::is_on(&slot)).then_some(slot)
+            let slot = typed_settings(&kind, editor.effective(&item, &Data::Null));
+            (self.uses_modulator(number) && modulators::is_on(&slot)).then_some(slot)
         };
         Data::List((1..=LFO_COUNT).map(|number| slot(number).unwrap_or(Data::Null)).collect())
     }

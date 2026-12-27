@@ -7,7 +7,7 @@ use super::text;
 use crate::constants::file_format::SoundWords;
 use crate::constants::spec;
 use crate::synth::constants::part_values;
-use crate::synth::presets::{SoundPreset, CLEAN_AMP, NO_PART};
+use crate::synth::presets::{SoundPreset, CLEAN_AMP};
 use crate::PartConfig::{Flag, List, Map, Text, Whole};
 
 pub(crate) static PRESETS: &[SoundPreset] = &[
@@ -33,7 +33,6 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                         (spec::SUSTAIN, Whole(0)),
                         (spec::RELEASE, Whole(400)),
                     ]),
-                    NO_PART,
                 ]),
             ),
             (
@@ -96,7 +95,6 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                         (spec::SUSTAIN, Whole(0)),
                         (spec::RELEASE, Whole(400)),
                     ]),
-                    NO_PART,
                 ]),
             ),
             (
@@ -163,7 +161,6 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                         (spec::SUSTAIN, Whole(0)),
                         (spec::RELEASE, Whole(600)),
                     ]),
-                    NO_PART,
                 ]),
             ),
             (
@@ -229,7 +226,6 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                         (spec::SUSTAIN, Whole(0)),
                         (spec::RELEASE, Whole(800)),
                     ]),
-                    NO_PART,
                 ]),
             ),
             (
@@ -302,7 +298,6 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                         (spec::SUSTAIN, Whole(0)),
                         (spec::RELEASE, Whole(600)),
                     ]),
-                    NO_PART,
                 ]),
             ),
             (

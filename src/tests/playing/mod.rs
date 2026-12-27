@@ -39,6 +39,7 @@ mod plugin_effects;
 mod plugin_tracks;
 mod ramp_lengths;
 mod repeated_notes;
+mod route_from_an_lfo_left_out;
 mod shared_names;
 #[cfg(target_os = "macos")]
 mod song_starts;
