@@ -132,14 +132,11 @@ impl ArrangeItem {
 
 impl Song {
     /// Why a scene or a track cannot be deleted, as the dialog saying so words it: a scene that is the song's last,
-    /// or a scene or a track with clips while the song plays; none where it can be, and for any other item.
+    /// or a track with clips while the song plays; none where it can be, and for any other item.
     pub fn deletion_refusal(&self, item: &ListedItem, is_playing: bool) -> Option<&'static str> {
         match item {
-            ListedItem::Scene(_) if self.scenes().len() <= 1 => Some(errors::ERR_LAST_SCENE_SHOWN),
-            ListedItem::Scene(id) => {
-                let scene = self.scene_index(*id).and_then(|index| self.scene(index));
-                let has_clips = scene.is_some_and(|scene| !scene.clip_slots().is_empty());
-                (has_clips && is_playing).then_some(errors::ERR_SCENE_PLAYING_SHOWN)
+            ListedItem::Scene(_) => {
+                (self.scenes().len() <= 1).then_some(errors::ERR_LAST_SCENE_SHOWN)
             }
             ListedItem::Track(id) => (self.track_clip_count(*id) > 0 && is_playing)
                 .then_some(errors::ERR_TRACK_PLAYING_SHOWN),

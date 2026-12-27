@@ -386,7 +386,7 @@ fn pending_question(item: &PendingItem) -> Result<Option<(String, Vec<String>)>,
 }
 
 /// Refused, under the title of a deletion refused, where a scene or a track cannot go now: the song's last scene, or a
-/// scene or a track with clips while the song plays.
+/// track with clips while the song plays.
 pub(crate) fn check_deletable(
     song: &Song,
     item: &ListedItem,

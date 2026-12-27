@@ -31,7 +31,7 @@ use llamatron_model::objects::song::clip_patterns::{
     DropPlace, DropTrack, ADD_CLIP, ADD_TO_CLIP, DROP_PATTERN, INSERT_CLIP_PATTERN,
     MOVE_CLIP_PATTERN, REMOVE_CLIP_PATTERN,
 };
-use llamatron_model::objects::song::clipboard::ArrangePlace;
+use llamatron_model::objects::song::clipboard::{ArrangePlace, CUT};
 use llamatron_model::objects::song::ADD_TRACK;
 use llamatron_model::objects::track::solo::SOLO_TRACK;
 use llamatron_model::objects::track::SOLO;
@@ -271,6 +271,29 @@ fn clip_of_two_patterns() -> Option<(Setlist, ArrangePlace)> {
         vec![Answer::Word(MSG_EXISTING_PATTERN_CHOICE), Answer::Name(SECOND_RIFF.to_string())];
     apply(&mut set, &ADD_TO_CLIP, arranged(cell), existing).ok()?;
     Some((set, cell))
+}
+
+/// What a song that plays refuses to have deleted, by Delete and by Cut alike: its last scene and a track with clips,
+/// never a scene with clips that is not its last.
+#[test]
+fn while_the_song_plays_a_scene_can_be_deleted_but_not_its_last_nor_a_track_with_clips() {
+    let (one_scene, _) = clip_of_two_patterns().expect("a song with a clip");
+    let mut two_scenes = one_scene.clone();
+    add_scene(&mut two_scenes).expect("a second scene");
+    let (scene, track) = first_cell(&one_scene).expect("the first cell");
+    let (scene, track) = (ArrangePlace::Scene(scene), ArrangePlace::Track(track));
+    let cases = [
+        ("a scene with clips", &two_scenes, scene, true),
+        ("the last scene", &one_scene, scene, false),
+        ("a track with clips", &two_scenes, track, false),
+    ];
+    for (case, set, place, is_deleted) in cases {
+        let target = || Target::Arranged { place, is_playing: true };
+        let is_asked = first_prompt(set, &DELETE, target()).is_ok();
+        assert_eq!(is_asked, is_deleted, "{case}: Delete");
+        let is_cut = apply(&mut set.clone(), &CUT, target(), Vec::new()).is_ok();
+        assert_eq!(is_cut, is_deleted, "{case}: Cut");
+    }
 }
 
 /// The first row of the list a target shows.

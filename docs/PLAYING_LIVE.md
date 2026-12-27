@@ -64,6 +64,7 @@ repeat, or at once.
 An edit does not change random choices already made. A scene or clip that is
 launched again, or a clip that loops, makes new ones.
 
-A track or scene with clips cannot be deleted while the song plays.
+A track with clips cannot be deleted while the song plays. A scene deleted
+while it plays stops at once.
 
 Nothing done while playing changes an export.
