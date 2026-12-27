@@ -12,12 +12,13 @@ pub mod starts;
 use llamatron_model::commands::action::DialogAnswer;
 
 use crate::dragging::{DragPlace, LandingKind};
+use crate::history::HistoryDirection;
 use crate::input::key::Key;
 use crate::open_dialog::DialogSpot;
 use crate::set_session::SetSession;
 use crate::testing::places::Place;
 use crate::testing::reads::{Found, Read};
-use crate::testing::starts::CaseStart;
+use crate::testing::starts::{add_scene, CaseStart};
 
 /// The key that picks up a row of a list.
 const MOVE_KEY: Key = Key::Character('m');
@@ -42,7 +43,8 @@ impl DropResult {
 }
 
 /// One thing a person does: what the page shows listened to, a thing dragged from its place over another, let go there,
-/// a key pressed, a text typed in the open box, a place of the open dialog clicked, or the dialog answered.
+/// a key pressed, a text typed in the open box, a place of the open dialog clicked, the dialog answered, or an edit
+/// undone made again; and an edit of the set that an open dialog does not make, as a plugin's load does: a scene added.
 #[derive(Clone, Copy, Debug)]
 pub enum Act {
     Listen,
@@ -52,6 +54,8 @@ pub enum Act {
     Type(&'static str),
     Click(DialogSpot),
     Answer(DialogAnswer),
+    Redo,
+    AddScene,
 }
 
 /// One case of a rule: what a person does, and what the person then reads.
@@ -83,6 +87,8 @@ impl CaseRun {
             Act::Type(text) => session.type_in_dialog(text),
             Act::Click(spot) => drop(session.click_in_dialog(Some(spot))),
             Act::Answer(answer) => drop(session.answer_dialog(answer)),
+            Act::Redo => session.step_history(HistoryDirection::Redo),
+            Act::AddScene => drop(add_scene(session)),
         }
     }
 

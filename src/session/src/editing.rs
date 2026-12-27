@@ -127,6 +127,15 @@ impl SetSession {
         }
     }
 
+    /// Take back the gesture going on where it is an owner's, and end it: what is shown is as it was before the gesture,
+    /// which makes no undo step.
+    pub fn cancel_gesture_of(&mut self, owner: &GestureOwner) {
+        if self.gesture_owner() == Some(owner) {
+            self.revert_gesture();
+            self.end_gesture();
+        }
+    }
+
     /// Step a gauge up or down by one, as part of an owner's gesture: a step back after a step gives the value it had, also
     /// a value between two steps. A step out from either end of the gauge changes nothing, and is not one to step back
     /// from.
