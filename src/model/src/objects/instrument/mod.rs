@@ -316,6 +316,14 @@ impl Instrument {
         self.own(&PLUGIN)
     }
 
+    /// Whether it can make sound: whether it plays through a built-in synth, FluidSynth, a MIDI device or a plugin synth.
+    pub fn can_make_sound(&self) -> bool {
+        self.is_built_in()
+            || self.uses_fluidsynth()
+            || self.played_device().is_some()
+            || self.played_plugin().is_some()
+    }
+
     /// Whether it plays into a submixer, counted from 1: a built-in synth or FluidSynth that chose it.
     pub(crate) fn plays_into(&self, submixer: i64) -> bool {
         self.plays_into_a_submixer() && self.get(&MIXER) == submixer

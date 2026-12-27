@@ -122,6 +122,41 @@ fn an_engines_own_settings_stay_while_another_engine_plays() {
     assert_eq!(song.instrument_owner(piano), Some(bass));
 }
 
+/// An instrument on an engine with nothing chosen for it.
+fn on_engine(engine: SoundEngine) -> Instrument {
+    let mut instrument = Instrument::off();
+    instrument.set(&SOUND_ENGINE, Some(engine)).expect("every engine is taken");
+    instrument
+}
+
+/// An instrument that plays through a plugin synth.
+fn on_plugin() -> Instrument {
+    let (name, class) = ("Test Synth", "0123456789ABCDEF0123456789ABCDEF");
+    let mut instrument = Instrument::off();
+    instrument.use_plugin(name, class).expect("the plugin is taken");
+    instrument
+}
+
+/// A song plays where a track of it plays through an instrument that can make sound: a built-in synth, FluidSynth, a
+/// MIDI device or a plugin synth (4811 A).
+#[test]
+fn a_song_plays_through_every_engine_that_can_make_sound() {
+    let device = Instrument::through_port("a port", 1).expect("a channel MIDI has");
+    let cases = [
+        ("Off", Instrument::off(), false),
+        ("the built-in synth", on_engine(SoundEngine::Synth), true),
+        ("FluidSynth", on_engine(SoundEngine::Fluidsynth), true),
+        ("MIDI with no device", on_engine(SoundEngine::Midi), false),
+        ("MIDI with a device", device, true),
+        ("Plugin with no plugin", on_engine(SoundEngine::Plugin), false),
+        ("Plugin with a plugin synth", on_plugin(), true),
+    ];
+    for (case, instrument, plays) in cases {
+        let song = song_of(&[(LEAD, Instrument::off()), (BASS, instrument)]);
+        assert_eq!(song.plays_in_real_time(), plays, "{case}");
+    }
+}
+
 /// Use from other track is refused where no other track has an instrument of its own, and where another track uses
 /// this one's; the instrument is left as it was.
 #[test]

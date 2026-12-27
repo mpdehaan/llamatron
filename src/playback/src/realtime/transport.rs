@@ -1116,13 +1116,11 @@ pub(crate) fn device_of(instrument: &Instrument) -> Option<String> {
     instrument.played_device().filter(|device| !device.is_empty())
 }
 
-/// Whether a track plays through an instrument that has a device, plays through FluidSynth or is built in.
-pub(crate) fn has_a_device(document: &Document, track: TrackId) -> bool {
+/// Whether a track plays through an instrument that can make sound, a MIDI device it plays through having a name.
+fn has_a_device(document: &Document, track: TrackId) -> bool {
     document.song().track_instrument(track).is_some_and(|instrument| {
-        device_of(instrument).is_some()
-            || instrument.uses_fluidsynth()
-            || instrument.is_built_in()
-            || instrument.played_plugin().is_some()
+        instrument.can_make_sound()
+            && instrument.played_device().is_none_or(|device| !device.is_empty())
     })
 }
 
