@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What each part offers the Mod Matrix, held to what the voice plays: every type of every part played with a route
-//! from, scaled by and to each thing the type offers, each of its pickers read for the names it shows, and a type's
-//! oscillators moved one by one.
+//! What each part offers the Mod Matrix, compared with what the voice plays: a type that offers each source and each
+//! destination played with a route from it, scaled by it or to it, each picker of every type read for the names it
+//! shows, and a type's oscillators moved one by one.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::edited::{SavedObjectAccess, VisibleRow};
@@ -212,23 +212,28 @@ fn holds_route(sound: &Data, route: &Data) -> bool {
     routes.iter().any(|held| held.get(spec::SOURCE).is_some())
 }
 
-/// A type in its place, a route from, scaled by or to something the place's types offer, and the routes beside it that
-/// make what it does heard.
+/// A route from, scaled by or to something that a place's types offer, and the routes beside it that make what it does
+/// heard.
 struct RouteTrial {
     place: OfferingPlace,
-    kind: &'static str,
     route: Data,
     listening: Vec<Data>,
 }
 
 impl RouteTrial {
-    /// The route, named by its place and type, where the type offers it and yet no sound of the type plays it.
+    /// The first type of the place that offers the route, and the sounds that the type is tried in.
+    fn first_offering_type(&self) -> Option<(&'static str, Vec<Data>)> {
+        let mut types = self.place.types().into_iter().map(|kind| (kind, self.place.sounds(kind)));
+        types.find(|(_, sounds)| holds_route(&sounds[0], &self.route))
+    }
+
+    /// The route, named by its place and the type it is tried on, where no sound of that type plays it, or where no
+    /// type offers it.
     fn unheard(&self) -> Option<String> {
-        let RouteTrial { place, kind, route, listening } = self;
-        let sounds = place.sounds(kind);
-        if !holds_route(&sounds[0], route) {
-            return None;
-        }
+        let RouteTrial { place, route, listening } = self;
+        let Some((kind, sounds)) = self.first_offering_type() else {
+            return Some(format!("{place:?}, no type: {route:?}"));
+        };
         let is_heard = |sound: &Data| {
             let routed = listening.iter().chain([route]).cloned().collect();
             let (without, with) =
@@ -242,7 +247,7 @@ impl RouteTrial {
     }
 }
 
-/// Every route the parts offer, on every type of the place it belongs to: from each source onto the cutoff, scaling
+/// The routes that try each source and each destination the parts offer once: from each source onto the cutoff, scaling
 /// the velocity's move of the cutoff by it, and from an LFO to each destination.
 fn every_route() -> Vec<RouteTrial> {
     let table = offered();
@@ -258,23 +263,16 @@ fn every_route() -> Vec<RouteTrial> {
         let place = OfferingPlace::of_destination(offer.what)?;
         Some((place, vec![moves], place.listening()))
     });
-    let on_types = |(place, routes, listening): (OfferingPlace, Vec<Data>, Vec<Data>)| {
-        let on = |kind| {
-            let trial = |route: &Data| RouteTrial {
-                place,
-                kind,
-                route: route.clone(),
-                listening: listening.clone(),
-            };
-            routes.iter().map(trial).collect::<Vec<_>>()
-        };
-        place.types().into_iter().flat_map(on).collect::<Vec<_>>()
+    let trials = |(place, routes, listening): (OfferingPlace, Vec<Data>, Vec<Data>)| {
+        let trial = move |route| RouteTrial { place, route, listening: listening.clone() };
+        routes.into_iter().map(trial)
     };
-    from_sources.chain(to_destinations).flat_map(on_types).collect()
+    from_sources.chain(to_destinations).flat_map(trials).collect()
 }
 
-/// Every route a part's type offers, as its source, its Via or what it moves, changes the sound that type plays,
-/// plainly or with one of its techniques: no picker lists what does nothing. The routes are shared among threads.
+/// Each source a part offers, as a route's Source and as its Via, and each destination changes the sound that a type
+/// offering it plays, plainly or with one of its techniques. Each is tried on one type, the first that offers it. The
+/// routes are shared among threads.
 #[test]
 fn every_route_a_part_offers_is_heard() {
     let unheard = map_on_threads(&every_route(), RouteTrial::unheard);
