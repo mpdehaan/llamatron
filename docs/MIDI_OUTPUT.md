@@ -23,14 +23,13 @@ The bus is named `IAC Driver Bus 1`. Add more with `+`.
 1. On Arrange, press `ENTER` on the lower half of a track's header to open
    its Instrument page.
 2. Set **Engine** to MIDI.
-3. Click **New…**, beside Device, and type a **Name** for the synthesizer or
-   the DAW's track.
-4. Set **MIDI device** to the synthesizer's port, or to `IAC Driver Bus 1` for
+3. Set **MIDI device** to the synthesizer's port, or to `IAC Driver Bus 1` for
    a DAW.
-5. Set **MIDI channel** to the channel the synthesizer or the DAW's track
+4. Set **MIDI channel** to the channel the synthesizer or the DAW's track
    listens on.
-6. Click **Save**. The track now plays the device, and every track of every set
-   can choose it in its **Device** list.
+5. Click **Listen**, at the top of the page, to hear the synthesizer play.
+6. Type a **Name** for the synthesizer or the DAW's track, and click **Save**.
+   Every track of every set can now choose it in its **Device** list.
 7. On Arrange, put the cursor on the top left corner and press `Space`. The
    track's light is green while it plays.
 
@@ -56,7 +55,7 @@ own and quits without opening llamatron.
 
 | What happens | What to do |
 | --- | --- |
-| llamatron says a device is not connected. | The port's name has changed, or it is unplugged. Click Edit… beside Device, and choose the MIDI device again. |
+| llamatron says a device is not connected. | The port's name has changed, or it is unplugged. Choose the MIDI device again on the track's Instrument page, and click Save. |
 | Live's lights blink but nothing sounds. | Set the track's Monitor switch to In. |
 | Notes are late or uneven. | Lower the buffer size in Live's Audio preferences. |
 | Notes hang. | Press `Ctrl+T` in llamatron. |

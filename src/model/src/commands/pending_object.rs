@@ -15,7 +15,6 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refused::Refused;
-use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_strings::text::window::ActionTitle;
@@ -24,7 +23,6 @@ use crate::addresses::addressed::{SettingRows as _, SharedRows};
 use crate::addresses::pending_rows::{PendingField, PendingPart, PendingRows};
 use crate::addresses::rows_address::RowsAddress;
 use crate::addresses::scope::{EditScope, ReadScope};
-use crate::commands::command::Command;
 use crate::commands::dialog::Dialog;
 use crate::commands::operation::{store_field, Change, Operation, Target};
 use crate::commands::outcome::Outcome;
@@ -128,26 +126,6 @@ pub trait PendingObject: Any + Debug + Send + Sync {
     /// The set changed as the object says, with the outcome to show; refused, and nothing changed, where the set
     /// refuses it.
     fn answer(&self, edited: &mut EditScope<'_>) -> Result<Outcome, Refused>;
-
-    /// Whether the object edits something that its dialog can delete.
-    fn can_be_deleted(&self) -> bool {
-        false
-    }
-
-    /// What the object edits deleted, with the outcome to show; refused, and nothing changed, where it cannot be deleted.
-    fn delete(&self, _edited: &mut EditScope<'_>) -> Result<Outcome, Refused> {
-        Ok(Outcome::default())
-    }
-
-    /// The command of the button beside a setting's field in the object's dialog, where it has one.
-    fn command_beside(&self, _setting: SettingId) -> Option<Command> {
-        None
-    }
-
-    /// Whether the object edits something whose latency can be measured, as it is now.
-    fn can_be_measured(&self) -> bool {
-        false
-    }
 
     /// A copy of the object.
     fn clone_box(&self) -> Box<dyn PendingObject>;
@@ -355,15 +333,6 @@ pub static ANSWER_PENDING: Operation = Operation::immediate(
     }),
 )
 .closing_pages();
-
-/// Delete what the object pending edits.
-pub static DELETE_PENDING: Operation = Operation::immediate(
-    ActionTitle::DELETE,
-    Change::Edit(|edited, request, _| match &request.target {
-        Target::Pending(object) => object.delete(edited),
-        _ => Ok(Outcome::default()),
-    }),
-);
 
 /// Name what an object pending makes (`SharedPending::name_setting`): the setting asked as its field asks it, and
 /// stored as its field stores it.

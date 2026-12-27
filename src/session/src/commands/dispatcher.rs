@@ -247,6 +247,9 @@ impl CommandDispatcher {
             CommandAction::Playback(PlaybackRequest::OpenPlugin) => {
                 host.session().open_plugin_window();
             }
+            CommandAction::Playback(PlaybackRequest::MeasureLatency) => {
+                host.session().measure_shown_latency();
+            }
             CommandAction::Playback(PlaybackRequest::Play) => {
                 let started = host.session().play();
                 host.session().say_started(started);

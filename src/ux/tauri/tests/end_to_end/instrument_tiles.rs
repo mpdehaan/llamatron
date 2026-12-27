@@ -7,7 +7,7 @@
 
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_ux::lights::UiOutputReading;
-use llamatron_ux::testing::constants::{KIT_TRACK, MATRIX_TRACK, TYPE_FIELD};
+use llamatron_ux::testing::constants::{ENGINE_FIELD, KIT_TRACK, MATRIX_TRACK, TYPE_FIELD};
 use llamatron_ux::window::UiWindow;
 use serde_json::Value;
 
@@ -16,6 +16,7 @@ use crate::constants::{
     DOWN, ENTER, ESCAPE, LARGER_TYPE, LISTEN, MOST_ANSWERS, SMALLER_TYPE,
     STEPS_TO_THE_LARGEST_TYPE, UNDO,
 };
+use crate::midi_device::stop_at_each_size;
 use crate::tour::UiTour;
 use crate::wizard_steps::{check_and_picture, LEAST_SIZE};
 use crate::UiDoorStep;
@@ -26,13 +27,18 @@ const SYNTH: &str = "Oh3";
 const PRESET_FIELD: &str = "Preset";
 const PRESET: &str = "Saw bass";
 /// Two effect slots with the effects the tour puts there, and an empty one.
-const CHORUS: (&str, &str) = ("FX 1", "Chorus");
+pub(crate) const FIRST_EFFECT: &str = "FX 1";
+const CHORUS: (&str, &str) = (FIRST_EFFECT, "Chorus");
 const ECHOES: (&str, &str) = ("FX 2", "MultiTap");
 const EMPTY: &str = "FX 4";
 /// The parts drawn in ways of their own, each chosen on its tile: a reverb's tail, echoes, a Snail's paths, and the
 /// oscillators of a type with more groups of settings than the panel has the room for.
-const DRAWN_THEIR_OWN_WAY: [(&str, &str); 4] =
-    [("FX 1", "Reverb 1"), ("FX 2", "MultiTap"), ("Mod 1", "Snail"), ("Oscillators", "Drone")];
+const DRAWN_THEIR_OWN_WAY: [(&str, &str); 4] = [
+    (FIRST_EFFECT, "Reverb 1"),
+    ("FX 2", "MultiTap"),
+    ("Mod 1", "Snail"),
+    ("Oscillators", "Drone"),
+];
 /// The tiles whose pictures move while the instrument sounds.
 const MOVING: [&str; 4] = ["Filter", "Env 2 (filter)", "Mod Matrix", "Output"];
 /// The most answers of the page a tour waits for until an instrument has rung out and been silent for a moment.
@@ -40,6 +46,8 @@ const MOST_ANSWERS_TO_SILENCE: usize = 1000;
 const DRAGGED: &str = "effect dragged";
 /// The end of the name of a picture at the least size in the largest type.
 const LARGEST_TYPE: &str = " largest type";
+/// The engines whose block shows their settings on any computer, by the names their picker shows.
+const ENGINES_WITH_A_BLOCK: [&str; 2] = ["Sampled (FluidSynth)", "Plugin (VST3)"];
 /// The keys from a tile to the last of its settings that its first lines show, which the page scrolls to.
 const TO_THE_SETTINGS: [&str; 5] = [DOWN; 5];
 
@@ -200,6 +208,25 @@ fn drag_an_effect(tour: &mut UiTour) {
     tour.press(&[UNDO]);
     expect_effect(tour, CHORUS);
     tour.press(&[UNDO, UNDO]);
+}
+
+/// The pages of the engines that show their settings in their own block, each first with the cursor in the block, then
+/// with its first effect chosen, whose settings are in the panel, at both sizes.
+pub(crate) fn an_engines_block_of_settings_is_shown_beside_a_chosen_effect(tour: &mut UiTour) {
+    let (track, _) = crate::first_track_tabs();
+    tour.open_track_page(&track, TrackHalf::Instrument);
+    for engine in ENGINES_WITH_A_BLOCK {
+        tour.click(ENGINE_FIELD);
+        tour.click(engine);
+        let block = tour.stop().tabs.swap_remove(0);
+        tour.click(&block);
+        tour.press(&[DOWN]);
+        wait_for_pictures(tour);
+        stop_at_each_size(tour, engine);
+        tour.click(FIRST_EFFECT);
+        wait_for_pictures(tour);
+        stop_at_each_size(tour, &format!("{engine} with its first effect chosen"));
+    }
 }
 
 /// The tiles of a synth and of a kit, at both sizes.

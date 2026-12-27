@@ -11,7 +11,6 @@ use llamatron_core::editing::setting::SettingId;
 use llamatron_document::history::History;
 use llamatron_model::addresses::addressed::SharedRows;
 use llamatron_model::addresses::scope::ReadScope;
-use llamatron_model::commands::bars::{Bar, CONFIRM_BUTTONS, EDIT_BUTTONS};
 use llamatron_model::commands::dialog::field_prompt;
 use llamatron_model::commands::pending_object::SharedPending;
 use llamatron_model::fields::field_edits::FieldEdit;
@@ -31,7 +30,7 @@ const STEP_UP: Key = Key::Character(']');
 const DOWNWARD: i64 = -1;
 const UPWARD: i64 = 1;
 
-/// Where a settings dialog's cursor is: on a field, by its setting, or on a button, beside a field or under them all.
+/// Where a settings dialog's cursor is: on a field, by its setting, or on an answer button under the fields.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DialogPlace {
     Field(SettingId),
@@ -73,92 +72,23 @@ pub struct SettingsDialog {
     typed: Option<String>,
 }
 
-/// A thing on a line of a settings dialog that its cursor can be on: a field, or a button and whether it can be pressed.
-#[derive(Clone)]
-pub enum DialogItem {
-    Field(Box<DialogField>),
-    Button { button: AnswerButton, is_locked: bool },
-}
-
-impl DialogItem {
-    /// Where the cursor is on it.
-    pub fn place(&self) -> DialogPlace {
-        match self {
-            DialogItem::Field(field) => DialogPlace::Field(field.setting),
-            DialogItem::Button { button, .. } => DialogPlace::Button(*button),
-        }
-    }
-
-    /// The field it is; none for a button.
-    fn into_field(self) -> Option<DialogField> {
-        match self {
-            DialogItem::Field(field) => Some(*field),
-            DialogItem::Button { .. } => None,
-        }
-    }
-}
-
-/// A line of a settings dialog: its field, and the field or the button beside it where there is one.
-pub struct DialogLine {
-    pub field: Box<DialogField>,
-    pub second: Option<DialogItem>,
-}
-
-impl DialogLine {
-    /// The line of a row of an object as it is now; none for a row of no setting.
-    fn new(row: &PageRow, object: &SharedPending, scope: ReadScope<'_>) -> Option<DialogLine> {
+/// The fields of the first tab of an object, in its order, as they are now.
+fn dialog_fields(object: &SharedPending, scope: ReadScope<'_>) -> Vec<DialogField> {
+    let field = |row: PageRow| {
         let PageRow::Setting { rows, setting } = row else { return None };
-        let field = |setting: SettingId| {
-            let row = rows.row(scope, setting)?;
-            Some(Box::new(DialogField { rows: rows.clone(), setting, row }))
-        };
-        let first = field(*setting)?;
-        let button = object.command_beside(*setting).and_then(AnswerButton::from_command);
-        let button = button
-            .map(|button| DialogItem::Button { button, is_locked: !object.can_be_measured() });
-        let second = first.row.second_field.and_then(field).map(DialogItem::Field).or(button);
-        Some(DialogLine { field: first, second })
-    }
-
-    /// What is on it from the left.
-    fn into_items(self) -> impl Iterator<Item = DialogItem> {
-        std::iter::once(DialogItem::Field(self.field)).chain(self.second)
-    }
-}
-
-/// The lines of a settings dialog that are together: under a heading where the object groups its settings.
-pub struct DialogGroup {
-    pub heading: Option<String>,
-    pub lines: Vec<DialogLine>,
-}
-
-/// The lines of the first tab of an object, in its order, as they are now: those above its columns, then each column's,
-/// under the column's heading where the tab has more than one.
-fn dialog_groups(object: &SharedPending, scope: ReadScope<'_>) -> Vec<DialogGroup> {
-    let Some(tab) = object.page_tabs(WantedTabs::First, scope).pop() else { return Vec::new() };
-    let lines = |rows: &[PageRow]| {
-        rows.iter().filter_map(|row| DialogLine::new(row, object, scope)).collect()
+        let row = rows.row(scope, setting)?;
+        Some(DialogField { rows, setting, row })
     };
-    let has_headings = tab.columns.len() > 1;
-    let above = DialogGroup { heading: None, lines: lines(&tab.top) };
-    let columns = tab.columns.iter().map(|column| DialogGroup {
-        heading: has_headings.then(|| column.heading.clone()),
-        lines: lines(&column.rows),
-    });
-    std::iter::once(above).chain(columns).collect()
-}
-
-/// What is on every line of an object's dialog, in order.
-fn dialog_items(object: &SharedPending, scope: ReadScope<'_>) -> Vec<DialogItem> {
-    let lines = dialog_groups(object, scope).into_iter().flat_map(|group| group.lines);
-    lines.flat_map(DialogLine::into_items).collect()
+    let tabs = object.page_tabs(WantedTabs::First, scope);
+    let rows = tabs.into_iter().flat_map(|tab| tab.columns).flat_map(|column| column.rows);
+    rows.filter_map(field).collect()
 }
 
 impl SettingsDialog {
     /// The dialog of an object, its cursor on its first field.
     pub fn new(object: SharedPending, scope: ReadScope<'_>) -> SettingsDialog {
-        let first = dialog_items(&object, scope).first().map(DialogItem::place);
-        let place = first.unwrap_or(DialogPlace::Button(AnswerButton::Yes));
+        let first = dialog_fields(&object, scope).first().map(|field| field.setting);
+        let place = first.map_or(DialogPlace::Button(AnswerButton::Yes), DialogPlace::Field);
         SettingsDialog { steps: History::new(object), place, typed: None }
     }
 
@@ -167,28 +97,9 @@ impl SettingsDialog {
         self.steps.current()
     }
 
-    /// Its groups of lines in order, as the object is now.
-    pub fn groups(&self, scope: ReadScope<'_>) -> Vec<DialogGroup> {
-        dialog_groups(self.object(), scope)
-    }
-
-    /// What is on its lines in order, as the object is now.
-    pub fn items(&self, scope: ReadScope<'_>) -> Vec<DialogItem> {
-        dialog_items(self.object(), scope)
-    }
-
     /// Its fields in order, as the object is now.
     pub fn fields(&self, scope: ReadScope<'_>) -> Vec<DialogField> {
-        self.items(scope).into_iter().filter_map(DialogItem::into_field).collect()
-    }
-
-    /// The bar of its answer buttons: with the one that deletes what the object edits where it can be deleted.
-    pub fn answer_bar(&self) -> Bar {
-        if self.object().can_be_deleted() {
-            EDIT_BUTTONS
-        } else {
-            CONFIRM_BUTTONS
-        }
+        dialog_fields(self.object(), scope)
     }
 
     /// Put the cursor on a field, as where an undo changed it.
@@ -223,12 +134,12 @@ impl SettingsDialog {
         }
         let edit = match (self.place, key) {
             (DialogPlace::Button(button), Key::Enter) => return Some(DialogPress::Answer(button)),
-            (DialogPlace::Button(button), Key::Left) => {
-                self.place = DialogPlace::Button(self.answer_beside(button, DOWNWARD));
+            (DialogPlace::Button(_), Key::Left) => {
+                self.place = DialogPlace::Button(AnswerButton::Yes);
                 return None;
             }
-            (DialogPlace::Button(button), Key::Right) => {
-                self.place = DialogPlace::Button(self.answer_beside(button, UPWARD));
+            (DialogPlace::Button(_), Key::Right) => {
+                self.place = DialogPlace::Button(AnswerButton::No);
                 return None;
             }
             (_, Key::Up) => {
@@ -249,23 +160,13 @@ impl SettingsDialog {
         Some(DialogPress::Edit(edit))
     }
 
-    /// The answer button a step to the left or the right of one; the same at either end.
-    fn answer_beside(&self, button: AnswerButton, by: i64) -> AnswerButton {
-        let answers: Vec<AnswerButton> =
-            self.answer_bar().commands().filter_map(AnswerButton::from_command).collect();
-        let at = answers.iter().position(|each| *each == button);
-        let moved = at.and_then(|at| at.checked_add_signed(isize::try_from(by).ok()?));
-        moved.and_then(|at| answers.get(at)).copied().unwrap_or(button)
-    }
-
-    /// The cursor moved up or down over the fields and the buttons beside them that can be pressed, from the last onto the
-    /// first answer button and back; it stops at either end.
+    /// The cursor moved a field up or down, from the last field onto the first answer button and back; it stops at
+    /// either end.
     fn move_cursor(&mut self, by: i64, scope: ReadScope<'_>) {
-        let is_free =
-            |item: &DialogItem| !matches!(item, DialogItem::Button { is_locked: true, .. });
-        let items = self.items(scope).into_iter().filter(is_free);
-        let places: Vec<DialogPlace> = items.map(|item| item.place()).collect();
-        // An answer button is after the last line.
+        let fields = self.fields(scope);
+        let places: Vec<DialogPlace> =
+            fields.iter().map(|field| DialogPlace::Field(field.setting)).collect();
+        // An answer button is after the last field.
         let at = places.iter().position(|each| *each == self.place).unwrap_or(places.len());
         let moved = isize::try_from(by).ok().and_then(|by| at.checked_add_signed(by));
         self.place = match moved.map(|moved| (moved, places.get(moved))) {
@@ -313,16 +214,11 @@ impl SettingsDialog {
         self.typed.take().is_some()
     }
 
-    /// A click on a place of the dialog: on a field as `click_field` says; on the button beside one, whose command comes
-    /// with the click, the cursor put there; nothing elsewhere.
+    /// A click on a place of the dialog: on a field as `click_field` says; nothing elsewhere.
     pub(crate) fn click(&mut self, spot: DialogSpot, scope: ReadScope<'_>) -> Option<DialogPress> {
         match spot {
             DialogSpot::Field(setting) => self.click_field(setting, scope),
             DialogSpot::OpenField(setting) => self.double_click_field(setting, scope),
-            DialogSpot::FieldButton(button) if self.typed.is_none() => {
-                self.place = DialogPlace::Button(button);
-                None
-            }
             _ => None,
         }
     }
@@ -374,17 +270,6 @@ impl SetSession {
     fn dialog_under_keys(&self) -> Option<(&SettingsDialog, DialogField)> {
         let Some(OpenDialog::Settings(dialog)) = &self.dialog else { return None };
         dialog.field(self.document.scope()).map(|field| (dialog.as_ref(), field))
-    }
-
-    /// A value stored in a field of the settings dialog shown, wherever its cursor is, as the text typed for it.
-    pub(crate) fn fill_dialog_field(&mut self, setting: SettingId, text: &str) {
-        let Some(OpenDialog::Settings(dialog)) = &self.dialog else { return };
-        let fields = dialog.fields(self.document.scope());
-        let Some(field) = fields.into_iter().find(|field| field.setting == setting) else { return };
-        let filled = self.edit(|edited, _| field.rows.edit(edited, setting, FieldEdit::Type(text)));
-        if let Err(refusal) = filled {
-            self.show_refusal(refusal);
-        }
     }
 
     /// An edit of the field under the settings dialog's cursor, a refusal shown and nothing changed.

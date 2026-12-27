@@ -46,7 +46,7 @@ pub fn unplayable_tracks(document: &Document) -> Vec<String> {
     let interfaces = connected_inputs();
     let not_heard = instruments
         .iter()
-        .filter_map(|held| missing_input(midi_device_of(document, held)?, &interfaces));
+        .filter_map(|held| missing_input(&*midi_device_of(document, held)?, &interfaces));
     lines.extend(device_lines(not_heard, midi_devices::ERR_TRACKS_NEED_AUDIO_INPUT));
     lines
 }
@@ -66,7 +66,7 @@ pub fn missing_inputs(document: &Document) -> Vec<String> {
         .into_iter()
         .filter_map(|track| {
             let device = midi_device_of(document, song.track_instrument(track)?)?;
-            missing_input(device, &connected)
+            missing_input(&device, &connected)
         })
         .collect();
     let line = |interface: String| {

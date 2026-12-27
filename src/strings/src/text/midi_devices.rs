@@ -1,16 +1,10 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The texts of the computer's MIDI devices: the dialog that edits one, its fields, and what is said of a device that
-//! cannot be used.
+//! The texts of the computer's MIDI devices: the fields of one's settings, and what is said of a device that cannot be
+//! used.
 
-/// The dialog's titles, for a new device and for one that is there already.
-pub const MSG_NEW_DEVICE_TITLE: &str = "New device";
-pub const MSG_EDIT_DEVICE_TITLE: &str = "Edit device";
-/// The dialog's groups of settings.
-pub const MSG_MIDI_HEADING: &str = "MIDI";
-pub const MSG_AUDIO_HEADING: &str = "AUDIO";
-/// The dialog's fields.
+/// The fields of a device's settings.
 pub const MSG_MIDI_DEVICE_LABEL: &str = "MIDI device";
 pub const MSG_MIDI_CHANNEL_LABEL: &str = "MIDI channel";
 pub const MSG_AUDIO_INPUT_LABEL: &str = "Audio input";
@@ -20,8 +14,10 @@ pub const MSG_GAIN_LABEL: &str = "Gain";
 /// How many inputs a device plays into.
 pub const MSG_MONO: &str = "Mono";
 pub const MSG_STEREO: &str = "Stereo";
-/// What a new device is called until a person names it.
-pub const MSG_NEW_DEVICE_NAME: &str = "device";
+/// The live level of one of the inputs a device plays into, by the input's number.
+pub const MSG_INPUT_LEVEL_LABEL: &str = "Level {number}";
+/// Whether to take a device out of this computer's.
+pub const MSG_DELETE_DEVICE_QUESTION: &str = "Delete global settings for {name}?";
 /// A track's Device where this computer has no device of that name.
 pub const MSG_NOT_SET_UP: &str = "{name} (not set up)";
 
@@ -39,7 +35,7 @@ pub const ERR_INPUT_TITLE: &str = "Audio input not heard";
 pub const ERR_INPUT_LOST: &str = "Audio input is not connected: {device}. MIDI is still sent.";
 pub const ERR_INPUT_NOT_CONNECTED: &str = "Audio input is not connected: {device}";
 pub const ERR_MIDI_NOT_CONNECTED: &str = "MIDI device is not connected: {device}";
-/// What Measure says while its notes play, and where none of them is heard.
+/// What Measure Latency says while its notes play, and where none of them is heard.
 pub const MSG_MEASURING: &str = "Measuring latency";
 pub const MSG_NOTHING_HEARD: &str = "No sound at the audio input";
 pub const ERR_INPUT_LACKS_CHANNELS: &str = "Maximum audio input exceeded on {device} (maximum {count})";
@@ -51,7 +47,8 @@ pub static ERR_TRACKS_NEED_AUDIO_INPUT: &[&str] = &[
     "{count} track cannot be heard: audio input ({{device}}) is not connected",
     "{count} tracks cannot be heard: audio input ({{device}}) is not connected",
 ];
-/// Why a device cannot be saved, chosen or deleted.
+/// Why a device's latency cannot be measured.
 pub const ERR_NO_MIDI_DEVICE: &str = "Device requires a MIDI device";
+/// Why a device cannot be saved, chosen or deleted.
 pub const ERR_DEVICE_USED_BY_TRACK: &str = "Device already in use: track ({name})";
 pub const ERR_DEVICES_NOT_READ: &str = "Devices cannot be changed, {path} is not readable: {problem}";

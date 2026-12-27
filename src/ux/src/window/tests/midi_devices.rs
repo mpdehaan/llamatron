@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The computer's MIDI devices as a person sets them up from a track's Instrument page: New and Edit beside Device open
-//! a dialog, whose Save adds or changes a device that every set can choose, and whose Delete takes it away; what the page
-//! shows of a device with an audio input and of one that is not set up.
+//! The computer's MIDI devices as a person sets them up in the MIDI block of a track's Instrument page: its fields, which
+//! play as they are set, Device, which loads what a device saves, and New Device, Save and Delete at the block's foot;
+//! what the page shows of a device with an audio input and of one that is not set up.
 
 use std::fmt::Display;
 use std::path::{Path, PathBuf};
@@ -20,9 +20,8 @@ use llamatron_playback::stand_in::{self, StandInInput, StandInSynth};
 use llamatron_session::input::key::Key;
 use llamatron_strings::labels::MSG_MIDI_ENGINE;
 use llamatron_strings::midi_devices::{
-    MSG_AUDIO_INPUT_LABEL, MSG_EDIT_DEVICE_TITLE, MSG_FIRST_INPUT_LABEL, MSG_GAIN_LABEL,
-    MSG_INPUTS_LABEL, MSG_MEASURING, MSG_MIDI_CHANNEL_LABEL, MSG_MIDI_DEVICE_LABEL,
-    MSG_NEW_DEVICE_TITLE, MSG_NOTHING_HEARD,
+    MSG_AUDIO_INPUT_LABEL, MSG_FIRST_INPUT_LABEL, MSG_GAIN_LABEL, MSG_INPUTS_LABEL, MSG_MEASURING,
+    MSG_MIDI_CHANNEL_LABEL, MSG_MIDI_DEVICE_LABEL, MSG_MONO, MSG_NOTHING_HEARD, MSG_STEREO,
 };
 use llamatron_strings::synths::{MSG_DEVICE_LABEL, MSG_ENGINE_LABEL, MSG_LATENCY_LABEL};
 use llamatron_strings::text::labels::MSG_NAME_LABEL;
@@ -32,6 +31,7 @@ use super::effect_slots::{choose_effect, every_effect};
 use super::presets::choose_in;
 use super::set_page::saved_path;
 use super::silent_tracks::copy_song;
+use crate::description::details::UiFieldControl;
 use crate::testing::constants::{
     KIT_TRACK, MATRIX_TRACK, NEW_SONG, TEST_SET, TEST_TRACK, UNDO_KEY,
 };
@@ -47,9 +47,6 @@ const OTHER_PORT: &str = "USB MIDI Port 2";
 pub(super) const INTERFACE: (&str, usize) = ("Interface", 4);
 const NONE: &str = "(none)";
 const NOT_SET_UP: &str = "Bass synth (not set up)";
-/// The answers under the dialog of a new device, and under that of one that is there already.
-const NEW_ANSWERS: [Command; 2] = [Command::Yes, Command::No];
-const EDIT_ANSWERS: [Command; 3] = [Command::Yes, Command::DeleteEdited, Command::No];
 pub(super) const REVERB: &str = "Reverb 1";
 /// What is between the parts of a test's path, the last of which is its name.
 const PATH_SEPARATOR: &str = "::";
@@ -93,45 +90,49 @@ pub(super) fn open_midi_page(reader: &mut UiDescriptionReader, track: &str) {
     choose_in(reader, MSG_ENGINE_LABEL, MSG_MIDI_ENGINE);
 }
 
-/// A choice made in the list of a field of the dialog.
-pub(super) fn choose_in_dialog(reader: &mut UiDescriptionReader, label: &str, choice: &str) {
-    assert!(reader.click_dialog_field(label, UiClickCount::Double), "{label} is in the dialog");
-    assert!(reader.click_subwindow_row(choice), "{label} lists {choice}");
-}
-
-/// A text or a number typed in a field of the dialog.
-pub(super) fn type_in_dialog(reader: &mut UiDescriptionReader, label: &str, value: impl Display) {
-    assert!(reader.click_dialog_field(label, UiClickCount::Double), "{label} is in the dialog");
+/// A text or a number typed in a field of the block.
+pub(super) fn type_in(reader: &mut UiDescriptionReader, label: &str, value: impl Display) {
+    let place = reader.field_place(None, label);
+    assert!(reader.click_place(&place, UiClickCount::Double), "{label} is in the block");
     assert!(reader.type_in_box(&value.to_string()), "{label} is typed in a box");
     reader.press(Key::Enter);
 }
 
-fn dialog_value(reader: &UiDescriptionReader, label: &str) -> String {
-    reader.dialog_field(label).expect("the dialog has the field").value_text.clone()
+/// A button at the block's foot pressed.
+pub(super) fn press_button(reader: &mut UiDescriptionReader, command: Command) {
+    assert!(reader.click_tab_button(command), "{command:?} is at the block's foot");
 }
 
-/// A button beside Device clicked.
-pub(super) fn click_beside_device(reader: &mut UiDescriptionReader, command: Command) {
-    let button = reader.field_button(command).expect("the button is beside Device");
-    assert!(reader.click_field_button(&button));
+fn can_press(reader: &UiDescriptionReader, command: Command) -> bool {
+    let button = reader.tab_button(command).expect("the button is at the block's foot");
+    button.availability == Availability::Enabled
 }
 
-/// A device made by New on the page shown, by its name, on the first port.
-fn make_device(reader: &mut UiDescriptionReader, name: &str) {
-    click_beside_device(reader, Command::NewDevice);
-    type_in_dialog(reader, MSG_NAME_LABEL, name);
-    choose_in_dialog(reader, MSG_MIDI_DEVICE_LABEL, PORT);
+/// Delete pressed and its question answered with YES.
+pub(super) fn delete_device(reader: &mut UiDescriptionReader) {
+    press_button(reader, Command::DeleteDevice);
     reader.send(choose(Command::Yes));
-    assert!(!reader.is_subwindow_open(), "{:?}", reader.status());
+    assert!(!reader.is_subwindow_open(), "{}", status(reader));
 }
 
-fn shown_device(reader: &UiDescriptionReader) -> Option<String> {
-    reader.value_above_tabs(MSG_DEVICE_LABEL).map(str::to_string)
+/// A device of a name on the first port, set up and saved on the page shown.
+fn save_device(reader: &mut UiDescriptionReader, name: &str) {
+    press_button(reader, Command::NewDevice);
+    type_in(reader, MSG_NAME_LABEL, name);
+    choose_in(reader, MSG_MIDI_DEVICE_LABEL, PORT);
+    press_button(reader, Command::SaveDevice);
+    assert_eq!(shown(reader, MSG_DEVICE_LABEL), name, "{}", status(reader));
+}
+
+/// The value that a field of the block shows.
+fn shown(reader: &UiDescriptionReader, label: &str) -> String {
+    reader.value(label).map(str::to_string).unwrap_or_else(|| panic!("{label} is in the block"))
 }
 
 /// The devices that Device lists on the page shown, the list closed again.
 fn listed_devices(reader: &mut UiDescriptionReader) -> Vec<String> {
-    assert!(reader.click(MSG_DEVICE_LABEL, UiClickCount::Single));
+    let place = reader.field_place(None, MSG_DEVICE_LABEL);
+    assert!(reader.click_place(&place, UiClickCount::Single));
     let listed = reader.subwindow_rows();
     reader.press(Key::Escape);
     listed
@@ -141,65 +142,101 @@ fn status(reader: &UiDescriptionReader) -> String {
     reader.status().map(|status| status.text.clone()).unwrap_or_default()
 }
 
-/// On a track with Engine MIDI, New opens the dialog; Save adds the device to every set's Device list, there also at the
-/// program's next start, and selects it.
+/// Every setting of the block, set by its field, with no Device chosen, then named and saved: the device is in every
+/// set's Device list, there also at the program's next start with what was set, and the track plays it.
 #[test]
-fn new_adds_a_device_to_every_sets_list_and_selects_it() {
+fn settings_chosen_before_a_device_are_saved_under_the_name_typed() {
+    let (channel, latency, gain) = (3, 12, -6);
     let folder = fresh_folder();
     let mut reader = start(&folder);
     open_midi_page(&mut reader, TEST_TRACK);
-    click_beside_device(&mut reader, Command::NewDevice);
-    assert_eq!(reader.subwindow_title(), Some(MSG_NEW_DEVICE_TITLE));
-    assert_eq!(reader.subwindow_actions(), NEW_ANSWERS);
-    reader.send(choose(Command::No));
-    assert_eq!(listed_devices(&mut reader), [NONE], "Cancel adds none");
-    make_device(&mut reader, BASS_SYNTH);
-    assert_eq!(shown_device(&reader).as_deref(), Some(BASS_SYNTH), "it is selected");
+    choose_in(&mut reader, MSG_MIDI_DEVICE_LABEL, OTHER_PORT);
+    type_in(&mut reader, MSG_MIDI_CHANNEL_LABEL, channel);
+    type_in(&mut reader, MSG_LATENCY_LABEL, latency);
+    choose_in(&mut reader, MSG_AUDIO_INPUT_LABEL, INTERFACE.0);
+    choose_in(&mut reader, MSG_INPUTS_LABEL, MSG_STEREO);
+    choose_in(&mut reader, MSG_FIRST_INPUT_LABEL, "3 & 4");
+    type_in(&mut reader, MSG_GAIN_LABEL, gain);
+    assert_eq!(shown(&reader, MSG_DEVICE_LABEL), NONE);
+    assert!(!can_press(&reader, Command::SaveDevice), "it has no name");
+    type_in(&mut reader, MSG_NAME_LABEL, BASS_SYNTH);
+    assert_eq!(listed_devices(&mut reader), [NONE], "nothing is saved yet");
+    press_button(&mut reader, Command::SaveDevice);
+    assert_eq!(shown(&reader, MSG_DEVICE_LABEL), BASS_SYNTH, "{}", status(&reader));
+    assert!(!can_press(&reader, Command::SaveDevice), "nothing is changed");
 
     let mut next = start(&folder);
     open_midi_page(&mut next, KIT_TRACK);
-    assert_eq!(shown_device(&next).as_deref(), Some(NONE));
     assert_eq!(listed_devices(&mut next), [NONE, BASS_SYNTH]);
-}
-
-/// Each setting of the dialog is there again when Edit opens it, in its group.
-#[test]
-fn edit_shows_what_was_saved_with_midi_and_audio_apart() {
-    let (channel, latency, gain) = (3, 12, -6);
-    let mut reader = start(&fresh_folder());
-    open_midi_page(&mut reader, TEST_TRACK);
-    make_device(&mut reader, BASS_SYNTH);
-    click_beside_device(&mut reader, Command::EditDevice);
-    assert_eq!(reader.subwindow_title(), Some(MSG_EDIT_DEVICE_TITLE));
-    assert_eq!(reader.subwindow_actions(), EDIT_ANSWERS);
-    assert_eq!(dialog_value(&reader, MSG_AUDIO_INPUT_LABEL), NONE);
-    choose_in_dialog(&mut reader, MSG_MIDI_DEVICE_LABEL, OTHER_PORT);
-    type_in_dialog(&mut reader, MSG_MIDI_CHANNEL_LABEL, channel);
-    type_in_dialog(&mut reader, MSG_LATENCY_LABEL, latency);
-    choose_in_dialog(&mut reader, MSG_AUDIO_INPUT_LABEL, INTERFACE.0);
-    choose_in_dialog(&mut reader, MSG_INPUTS_LABEL, "Stereo");
-    choose_in_dialog(&mut reader, MSG_FIRST_INPUT_LABEL, "3 & 4");
-    type_in_dialog(&mut reader, MSG_GAIN_LABEL, gain);
-    reader.send(choose(Command::Yes));
-    click_beside_device(&mut reader, Command::EditDevice);
-    let shown = [
+    choose_in(&mut next, MSG_DEVICE_LABEL, BASS_SYNTH);
+    let expected = [
         (MSG_NAME_LABEL, BASS_SYNTH.to_string()),
         (MSG_MIDI_DEVICE_LABEL, OTHER_PORT.to_string()),
         (MSG_MIDI_CHANNEL_LABEL, channel.to_string()),
         (MSG_LATENCY_LABEL, format!("{latency} ms")),
         (MSG_AUDIO_INPUT_LABEL, INTERFACE.0.to_string()),
-        (MSG_INPUTS_LABEL, "Stereo".to_string()),
+        (MSG_INPUTS_LABEL, MSG_STEREO.to_string()),
         (MSG_FIRST_INPUT_LABEL, "3 & 4".to_string()),
         (MSG_GAIN_LABEL, format!("{gain} dB")),
     ];
-    for (label, value) in shown {
-        assert_eq!(dialog_value(&reader, label), value, "{label}");
+    for (label, value) in expected {
+        assert_eq!(shown(&next, label), value, "{label}");
     }
-    let heading = |label: &str| {
-        reader.dialog_field(label).expect("the dialog has the field").heading_above.clone()
-    };
-    assert_eq!(heading(MSG_MIDI_DEVICE_LABEL).as_deref(), Some("MIDI"));
-    assert_eq!(heading(MSG_AUDIO_INPUT_LABEL).as_deref(), Some("AUDIO"));
+}
+
+/// A field changed is a change of the track, which Device chosen again drops; Undo brings it back.
+#[test]
+fn choosing_the_device_again_drops_the_changes_and_undo_brings_them_back() {
+    let changed = 7;
+    let mut reader = start(&fresh_folder());
+    open_midi_page(&mut reader, TEST_TRACK);
+    save_device(&mut reader, BASS_SYNTH);
+    let saved = shown_latency(&reader);
+    type_in(&mut reader, MSG_LATENCY_LABEL, changed);
+    assert_eq!(shown_latency(&reader), changed);
+    assert!(can_press(&reader, Command::SaveDevice));
+    choose_in(&mut reader, MSG_DEVICE_LABEL, BASS_SYNTH);
+    assert_eq!(shown_latency(&reader), saved);
+    assert!(!can_press(&reader, Command::SaveDevice));
+    reader.press(UNDO_KEY);
+    assert_eq!(shown_latency(&reader), changed);
+}
+
+/// New Device clears the block in one undo step: Save cannot be pressed until a name is typed, and the device that was
+/// chosen stays as it was, in the list and in the file.
+#[test]
+fn new_device_clears_the_block_and_changes_no_saved_device() {
+    let folder = fresh_folder();
+    let file = folder.join(DEVICES_FILE);
+    let mut reader = start(&folder);
+    open_midi_page(&mut reader, TEST_TRACK);
+    save_device(&mut reader, BASS_SYNTH);
+    let saved = std::fs::read_to_string(&file).expect("the file of devices");
+    choose_in(&mut reader, MSG_AUDIO_INPUT_LABEL, INTERFACE.0);
+    let quieter = -6;
+    type_in(&mut reader, MSG_GAIN_LABEL, quieter);
+    press_button(&mut reader, Command::NewDevice);
+    let cleared = [
+        (MSG_DEVICE_LABEL, NONE),
+        (MSG_NAME_LABEL, NONE),
+        (MSG_MIDI_DEVICE_LABEL, NONE),
+        (MSG_AUDIO_INPUT_LABEL, NONE),
+    ];
+    for (label, value) in cleared {
+        assert_eq!(shown(&reader, label), value, "{label}");
+    }
+    choose_in(&mut reader, MSG_MIDI_DEVICE_LABEL, OTHER_PORT);
+    assert!(!can_press(&reader, Command::SaveDevice), "it has no name");
+    assert!(reader.click_place(&reader.field_place(None, MSG_NAME_LABEL), UiClickCount::Double));
+    assert_eq!(reader.box_text(), Some(""), "a name is typed from an empty text");
+    reader.press(Key::Enter);
+    assert!(!can_press(&reader, Command::SaveDevice), "an empty text is no name");
+    assert_eq!(listed_devices(&mut reader), [NONE, BASS_SYNTH]);
+    assert_eq!(std::fs::read_to_string(&file).expect("the file of devices"), saved);
+    reader.press(UNDO_KEY);
+    reader.press(UNDO_KEY);
+    assert_eq!(shown(&reader, MSG_DEVICE_LABEL), BASS_SYNTH, "one step cleared the block");
+    assert_eq!(shown(&reader, MSG_GAIN_LABEL), format!("{quieter} dB"));
 }
 
 /// The rate the interface plugged in runs at.
@@ -224,11 +261,10 @@ pub(super) fn plug_in_interface(synth_milliseconds: Option<i64>) {
     stand_in::connect(vec![interface]);
 }
 
-/// Whether the dialog's Measure can be pressed.
-fn can_measure(reader: &UiDescriptionReader) -> bool {
-    let measure = reader.dialog_field_button(Command::MeasureLatency);
-    let (_, button) = measure.expect("Measure is in the dialog");
-    button.availability == Availability::Enabled
+/// Measure Latency clicked where it is among the block's fields.
+pub(super) fn press_measure(reader: &mut UiDescriptionReader) {
+    let measure = reader.field_button(Command::MeasureLatency).expect("the button is in the block");
+    assert!(reader.click_field_button(&measure));
 }
 
 /// The window's ticks until its status says something else than that it measures.
@@ -241,72 +277,92 @@ pub(super) fn wait_for_measurement(reader: &mut UiDescriptionReader) {
     }
 }
 
-/// The latency the dialog shows, in milliseconds.
+/// The latency the block shows, in milliseconds.
 fn shown_latency(reader: &UiDescriptionReader) -> i64 {
-    let shown = dialog_value(reader, MSG_LATENCY_LABEL);
+    let shown = shown(reader, MSG_LATENCY_LABEL);
     let milliseconds = shown.strip_suffix(" ms").and_then(|number| number.parse().ok());
     milliseconds.expect("Latency shows milliseconds")
 }
 
-/// Measure, clicked or reached by the keys, plays short notes on the synth and fills in Latency with how long after them
-/// the synth is heard: as much longer as the synth itself takes longer.
+/// Measure Latency, clicked or reached by the keys, plays short notes on the synth and fills in Latency with how long
+/// after them the synth is heard: as much longer as the synth itself takes longer.
 #[test]
-fn measure_fills_in_how_long_after_its_notes_the_synth_is_heard() {
+fn measure_latency_fills_in_how_long_after_its_notes_the_synth_is_heard() {
     let (quick, slow, rounding) = (12, 42, 1);
     let mut reader = start(&fresh_folder());
     plug_in_interface(Some(quick));
     open_midi_page(&mut reader, TEST_TRACK);
-    click_beside_device(&mut reader, Command::NewDevice);
-    choose_in_dialog(&mut reader, MSG_MIDI_DEVICE_LABEL, PORT);
-    choose_in_dialog(&mut reader, MSG_AUDIO_INPUT_LABEL, INTERFACE.0);
-    assert!(can_measure(&reader));
-    assert!(reader.click_dialog_field_button(Command::MeasureLatency));
+    choose_in(&mut reader, MSG_MIDI_DEVICE_LABEL, PORT);
+    choose_in(&mut reader, MSG_AUDIO_INPUT_LABEL, INTERFACE.0);
+    press_measure(&mut reader);
     wait_for_measurement(&mut reader);
     let measured = shown_latency(&reader);
     assert!(measured >= quick, "{measured} ms, {}", status(&reader));
 
     plug_in_interface(Some(slow));
-    assert!(reader.click_dialog_field(MSG_LATENCY_LABEL, UiClickCount::Single));
+    let latency = reader.field_place(None, MSG_LATENCY_LABEL);
+    assert!(reader.click_place(&latency, UiClickCount::Single));
     reader.press(Key::Down);
     reader.press(Key::Enter);
     wait_for_measurement(&mut reader);
     let longer = shown_latency(&reader) - measured;
     assert!((longer - (slow - quick)).abs() <= rounding, "{longer} ms longer");
-    reader.send(choose(Command::Yes));
-    assert!(!reader.is_subwindow_open(), "the dialog is saved as any other");
+    type_in(&mut reader, MSG_NAME_LABEL, BASS_SYNTH);
+    press_button(&mut reader, Command::SaveDevice);
+    assert_eq!(shown_latency(&reader), measured + longer, "it is saved as any other setting");
 }
 
-/// Where Measure hears nothing, it says so and Latency stays as it was.
+/// Where Measure Latency hears nothing, it says so and Latency stays as it was.
 #[test]
-fn measure_that_hears_nothing_says_so_and_changes_nothing() {
+fn measure_latency_that_hears_nothing_says_so_and_changes_nothing() {
     let mut reader = start(&fresh_folder());
     plug_in_interface(None);
     open_midi_page(&mut reader, TEST_TRACK);
-    click_beside_device(&mut reader, Command::NewDevice);
-    choose_in_dialog(&mut reader, MSG_MIDI_DEVICE_LABEL, PORT);
-    choose_in_dialog(&mut reader, MSG_AUDIO_INPUT_LABEL, INTERFACE.0);
+    choose_in(&mut reader, MSG_MIDI_DEVICE_LABEL, PORT);
+    choose_in(&mut reader, MSG_AUDIO_INPUT_LABEL, INTERFACE.0);
     let typed = 7;
-    type_in_dialog(&mut reader, MSG_LATENCY_LABEL, typed);
-    assert!(reader.click_dialog_field_button(Command::MeasureLatency));
+    type_in(&mut reader, MSG_LATENCY_LABEL, typed);
+    press_measure(&mut reader);
     wait_for_measurement(&mut reader);
     assert_eq!(status(&reader), MSG_NOTHING_HEARD);
     assert_eq!(shown_latency(&reader), typed);
 }
 
-/// With Audio input None, Measure cannot be pressed, and the keys pass it by.
+/// With Audio input None, Measure Latency cannot be pressed.
 #[test]
-fn measure_cannot_be_pressed_without_an_audio_input() {
+fn measure_latency_requires_an_audio_input() {
     let mut reader = start(&fresh_folder());
     open_midi_page(&mut reader, TEST_TRACK);
-    click_beside_device(&mut reader, Command::NewDevice);
-    choose_in_dialog(&mut reader, MSG_MIDI_DEVICE_LABEL, PORT);
-    assert!(!can_measure(&reader));
-    reader.click_dialog_field_button(Command::MeasureLatency);
+    choose_in(&mut reader, MSG_MIDI_DEVICE_LABEL, PORT);
+    assert_eq!(shown(&reader, MSG_AUDIO_INPUT_LABEL), NONE);
+    press_measure(&mut reader);
     assert_ne!(status(&reader), MSG_MEASURING);
-    assert!(reader.click_dialog_field(MSG_LATENCY_LABEL, UiClickCount::Single));
+}
+
+/// The labels of the bars that show the levels of the audio inputs.
+fn level_labels(reader: &UiDescriptionReader) -> Vec<String> {
+    let fields = reader.tab_fields_first();
+    let levels = fields.filter(|field| matches!(field.control, UiFieldControl::Level { .. }));
+    levels.map(|field| field.label.clone()).collect()
+}
+
+/// A bar shows the level of each input chosen, by its number: one for Mono, two for Stereo, and none without an audio
+/// input. The keys pass them by.
+#[test]
+fn each_input_chosen_has_a_bar_of_its_level() {
+    let mut reader = start(&fresh_folder());
+    open_midi_page(&mut reader, TEST_TRACK);
+    assert_eq!(level_labels(&reader), Vec::<String>::new());
+    choose_in(&mut reader, MSG_AUDIO_INPUT_LABEL, INTERFACE.0);
+    choose_in(&mut reader, MSG_INPUTS_LABEL, MSG_STEREO);
+    choose_in(&mut reader, MSG_FIRST_INPUT_LABEL, "3 & 4");
+    assert_eq!(level_labels(&reader), ["Level 3", "Level 4"]);
+    choose_in(&mut reader, MSG_INPUTS_LABEL, MSG_MONO);
+    assert_eq!(level_labels(&reader), ["Level 3"]);
+    let gain = reader.field_place(None, MSG_GAIN_LABEL);
+    assert!(reader.click_place(&gain, UiClickCount::Single));
     reader.press(Key::Down);
-    reader.press(Key::Enter);
-    assert!(reader.click_subwindow_row(INTERFACE.0), "the list of Audio input is open");
+    assert_ne!(reader.cursor_name().as_deref(), Some("Level 3"));
 }
 
 /// With an audio input the track's page has the four effect slots, one of which takes an effect and shows its picture;
@@ -315,11 +371,9 @@ fn measure_cannot_be_pressed_without_an_audio_input() {
 fn a_device_with_an_audio_input_has_effect_slots_on_its_tracks_page() {
     let mut reader = start(&fresh_folder());
     open_midi_page(&mut reader, TEST_TRACK);
-    make_device(&mut reader, BASS_SYNTH);
+    save_device(&mut reader, BASS_SYNTH);
     assert!(every_effect(&reader).is_empty(), "no effects without an audio input");
-    click_beside_device(&mut reader, Command::EditDevice);
-    choose_in_dialog(&mut reader, MSG_AUDIO_INPUT_LABEL, INTERFACE.0);
-    reader.send(choose(Command::Yes));
+    choose_in(&mut reader, MSG_AUDIO_INPUT_LABEL, INTERFACE.0);
     let slots = 4;
     assert_eq!(every_effect(&reader).len(), slots);
     let first = 1;
@@ -344,35 +398,39 @@ fn wait_for_a_picture(reader: &mut UiDescriptionReader) {
 fn a_device_that_another_track_uses_is_refused_naming_that_track() {
     let mut reader = start(&fresh_folder());
     open_midi_page(&mut reader, TEST_TRACK);
-    make_device(&mut reader, BASS_SYNTH);
+    save_device(&mut reader, BASS_SYNTH);
     open_midi_page(&mut reader, MATRIX_TRACK);
     choose_in(&mut reader, MSG_DEVICE_LABEL, BASS_SYNTH);
     assert_eq!(status(&reader), format!("Device already in use: track ({TEST_TRACK})"));
-    assert_eq!(shown_device(&reader).as_deref(), Some(NONE));
+    assert_eq!(shown(&reader, MSG_DEVICE_LABEL), NONE);
 }
 
-/// A device renamed is renamed in the open set, also in what an undo brings back, and a rename to a name in use is
-/// refused with the dialog still open.
+/// Save with a changed Name renames the device, in the list, in the file and in what an undo brings back; the name of
+/// another device is refused, and the Name typed is still there to be corrected.
 #[test]
-fn a_device_renamed_is_renamed_in_the_open_set() {
-    let mut reader = start(&fresh_folder());
+fn saving_a_changed_name_renames_the_device() {
+    let folder = fresh_folder();
+    let mut reader = start(&folder);
     open_midi_page(&mut reader, TEST_TRACK);
-    make_device(&mut reader, BASS_SYNTH);
+    save_device(&mut reader, BASS_SYNTH);
     open_midi_page(&mut reader, MATRIX_TRACK);
-    make_device(&mut reader, LEAD_SYNTH);
-    click_beside_device(&mut reader, Command::EditDevice);
-    type_in_dialog(&mut reader, MSG_NAME_LABEL, BASS_SYNTH);
-    reader.send(choose(Command::Yes));
+    save_device(&mut reader, LEAD_SYNTH);
+    type_in(&mut reader, MSG_NAME_LABEL, BASS_SYNTH);
+    press_button(&mut reader, Command::SaveDevice);
     assert_eq!(status(&reader), format!("the name ({BASS_SYNTH}) is already in use"));
-    assert_eq!(reader.subwindow_title(), Some(MSG_EDIT_DEVICE_TITLE), "to be corrected");
+    assert_eq!(shown(&reader, MSG_NAME_LABEL), BASS_SYNTH);
+    assert_eq!(shown(&reader, MSG_DEVICE_LABEL), LEAD_SYNTH);
     let renamed = "Second synth";
-    type_in_dialog(&mut reader, MSG_NAME_LABEL, renamed);
-    reader.send(choose(Command::Yes));
-    assert_eq!(shown_device(&reader).as_deref(), Some(renamed));
+    type_in(&mut reader, MSG_NAME_LABEL, renamed);
+    press_button(&mut reader, Command::SaveDevice);
+    assert_eq!(shown(&reader, MSG_DEVICE_LABEL), renamed);
     choose_in(&mut reader, MSG_DEVICE_LABEL, NONE);
     reader.press(UNDO_KEY);
-    assert_eq!(shown_device(&reader).as_deref(), Some(renamed), "undone to the new name");
+    assert_eq!(shown(&reader, MSG_DEVICE_LABEL), renamed, "undone to the new name");
     assert_eq!(listed_devices(&mut reader), [NONE, BASS_SYNTH, renamed]);
+    let mut next = start(&folder);
+    open_midi_page(&mut next, TEST_TRACK);
+    assert_eq!(listed_devices(&mut next), [NONE, BASS_SYNTH, renamed]);
 }
 
 /// Another of the set's songs chosen in the songs' dropdown, by its name.
@@ -381,9 +439,36 @@ fn choose_song(reader: &mut UiDescriptionReader, name: &str) {
     assert!(reader.click_subwindow_row(name), "the dropdown lists {name}");
 }
 
-/// Delete takes a device out of the list and leaves every track that uses it, in each of the set's songs, with none, a
-/// track on another device as it was. Undo gives the tracks their device's name back, not set up until New makes it
-/// again.
+/// Delete asks first, by the device's saved name, and changes nothing where the answer is NO or ESC.
+#[test]
+fn delete_asks_and_changes_nothing_when_refused() {
+    let mut reader = start(&fresh_folder());
+    open_midi_page(&mut reader, TEST_TRACK);
+    assert!(!can_press(&reader, Command::DeleteDevice), "no device is chosen");
+    save_device(&mut reader, BASS_SYNTH);
+    type_in(&mut reader, MSG_NAME_LABEL, LEAD_SYNTH);
+    let answers: &[fn(&mut UiDescriptionReader)] = &[
+        |reader| {
+            reader.send(choose(Command::No));
+        },
+        |reader| {
+            reader.press(Key::Escape);
+        },
+    ];
+    for refuse in answers {
+        press_button(&mut reader, Command::DeleteDevice);
+        assert_eq!(reader.subwindow_title(), Some("Delete global settings for Bass synth?"));
+        refuse(&mut reader);
+        assert!(!reader.is_subwindow_open());
+        assert_eq!(shown(&reader, MSG_DEVICE_LABEL), BASS_SYNTH);
+        assert_eq!(shown(&reader, MSG_NAME_LABEL), LEAD_SYNTH);
+        assert_eq!(listed_devices(&mut reader), [NONE, BASS_SYNTH]);
+    }
+}
+
+/// Delete answered with YES takes a device out of the list and leaves every track that uses it, in each of the set's
+/// songs, with none, a track on another device as it was. Undo gives the tracks their device's name back, not set up
+/// until its settings are saved again.
 #[test]
 fn delete_takes_a_device_out_of_the_list_and_off_every_track() {
     let folder = fresh_folder();
@@ -392,33 +477,30 @@ fn delete_takes_a_device_out_of_the_list_and_off_every_track() {
     copy_song(&mut document);
     let mut reader = start_window(window_on(document), &folder);
     open_midi_page(&mut reader, TEST_TRACK);
-    make_device(&mut reader, BASS_SYNTH);
+    save_device(&mut reader, BASS_SYNTH);
     open_midi_page(&mut reader, MATRIX_TRACK);
-    make_device(&mut reader, LEAD_SYNTH);
+    save_device(&mut reader, LEAD_SYNTH);
     choose_song(&mut reader, NEW_SONG);
     open_midi_page(&mut reader, TEST_TRACK);
     choose_in(&mut reader, MSG_DEVICE_LABEL, BASS_SYNTH);
-    assert_eq!(shown_device(&reader).as_deref(), Some(BASS_SYNTH));
 
-    click_beside_device(&mut reader, Command::EditDevice);
-    reader.send(choose(Command::DeleteEdited));
-    assert!(!reader.is_subwindow_open(), "{}", status(&reader));
-    assert_eq!(shown_device(&reader).as_deref(), Some(NONE));
+    delete_device(&mut reader);
+    assert_eq!(shown(&reader, MSG_DEVICE_LABEL), NONE);
+    assert_eq!(shown(&reader, MSG_MIDI_DEVICE_LABEL), NONE, "the device's settings are gone");
     assert_eq!(listed_devices(&mut reader), [NONE, LEAD_SYNTH]);
     choose_song(&mut reader, &first_song);
     open_midi_page(&mut reader, TEST_TRACK);
-    assert_eq!(shown_device(&reader).as_deref(), Some(NONE), "the other song's track too");
+    assert_eq!(shown(&reader, MSG_DEVICE_LABEL), NONE, "the other song's track too");
     open_midi_page(&mut reader, MATRIX_TRACK);
-    assert_eq!(shown_device(&reader).as_deref(), Some(LEAD_SYNTH));
+    assert_eq!(shown(&reader, MSG_DEVICE_LABEL), LEAD_SYNTH);
 
     reader.press(UNDO_KEY);
     open_midi_page(&mut reader, TEST_TRACK);
-    assert_eq!(shown_device(&reader).as_deref(), Some(NOT_SET_UP));
-    click_beside_device(&mut reader, Command::NewDevice);
-    assert_eq!(dialog_value(&reader, MSG_NAME_LABEL), BASS_SYNTH);
-    choose_in_dialog(&mut reader, MSG_MIDI_DEVICE_LABEL, PORT);
-    reader.send(choose(Command::Yes));
-    assert_eq!(shown_device(&reader).as_deref(), Some(BASS_SYNTH));
+    assert_eq!(shown(&reader, MSG_DEVICE_LABEL), NOT_SET_UP);
+    assert_eq!(shown(&reader, MSG_NAME_LABEL), BASS_SYNTH);
+    choose_in(&mut reader, MSG_MIDI_DEVICE_LABEL, PORT);
+    press_button(&mut reader, Command::SaveDevice);
+    assert_eq!(shown(&reader, MSG_DEVICE_LABEL), BASS_SYNTH);
 }
 
 /// On a computer where a set's device is not set up, Device says so, and the song still plays its other tracks.
@@ -426,14 +508,14 @@ fn delete_takes_a_device_out_of_the_list_and_off_every_track() {
 fn a_device_that_is_not_set_up_is_shown_so_and_the_other_tracks_play() {
     let mut reader = start(&fresh_folder());
     open_midi_page(&mut reader, TEST_TRACK);
-    make_device(&mut reader, BASS_SYNTH);
+    save_device(&mut reader, BASS_SYNTH);
     let mut reader = start_window(reader.into_window(), &fresh_folder());
-    assert_eq!(shown_device(&reader).as_deref(), Some(NOT_SET_UP));
+    assert_eq!(shown(&reader, MSG_DEVICE_LABEL), NOT_SET_UP);
     reader.send(choose(Command::Play));
     assert!(reader.window().is_playing(), "{:?}", reader.status());
 }
 
-/// A file of devices that cannot be read stays as it is: the program starts, says so, and changes no device.
+/// A file of devices that cannot be read stays as it is: the program starts, says so, and saves no device.
 #[test]
 fn a_file_of_devices_that_cannot_be_read_is_not_written_over() {
     let folder = fresh_folder();
@@ -443,7 +525,9 @@ fn a_file_of_devices_that_cannot_be_read_is_not_written_over() {
     let mut reader = start(&folder);
     assert!(status(&reader).contains(DEVICES_FILE), "{}", status(&reader));
     open_midi_page(&mut reader, TEST_TRACK);
-    click_beside_device(&mut reader, Command::NewDevice);
-    assert_ne!(reader.subwindow_title(), Some(MSG_NEW_DEVICE_TITLE));
+    type_in(&mut reader, MSG_NAME_LABEL, BASS_SYNTH);
+    press_button(&mut reader, Command::SaveDevice);
+    assert!(status(&reader).contains(DEVICES_FILE), "{}", status(&reader));
+    assert_eq!(shown(&reader, MSG_DEVICE_LABEL), NONE);
     assert_eq!(std::fs::read_to_string(&file).expect("the file"), unreadable);
 }

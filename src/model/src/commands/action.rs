@@ -82,7 +82,8 @@ pub enum Move {
 }
 
 /// A request of what plays: the song played by where the person is, what the page shows listened to, everything
-/// stopped, everything silenced, or the own window opened of the plugin the Instrument page shown plays.
+/// stopped, everything silenced, the own window opened of the plugin the Instrument page shown plays, or the latency
+/// measured of the MIDI device it plays through.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PlaybackRequest {
     Play,
@@ -91,17 +92,16 @@ pub enum PlaybackRequest {
     Stop,
     Silence,
     OpenPlugin,
+    MeasureLatency,
 }
 
-/// A dialog opened over the page: Help on a tab, the picker of the set's songs, the Keyswitch Map of the
-/// instrument shown, or the settings of a new MIDI device or of the one that instrument plays through.
+/// A dialog opened over the page: Help on a tab, the picker of the set's songs, or the Keyswitch Map of the
+/// instrument shown.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Modal {
     Help(TabName),
     Songs,
     KeyswitchMap,
-    NewDevice,
-    EditDevice,
 }
 
 /// An edit of what the cursor is on whose operation depends on where it stands, until the cursor's place is the
@@ -122,13 +122,10 @@ pub enum EditRequest {
     DropRow,
 }
 
-/// An answer to the dialog open: YES, NO, the thing it edits deleted or its latency measured, or the row under its cursor
-/// chosen.
+/// An answer to the dialog open: YES, NO, or the row under its cursor chosen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DialogAnswer {
     Yes,
-    Delete,
-    Measure,
     No,
     Choose,
 }

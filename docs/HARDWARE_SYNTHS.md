@@ -5,8 +5,8 @@ into llamatron through an audio input. The synth then goes through the track's
 effects and its submixer, in time with the built-in synths, and is part of a
 WAV export.
 
-Describe each synth once, as a device: its MIDI port and channel, and the
-audio input that it is plugged into. Every set can then use it by its name.
+Save each synth once, as a device: its MIDI port and channel, and the audio
+input that it is plugged into. Every set can then use it by its name.
 
 ## Setting Up a Synth
 
@@ -15,25 +15,41 @@ audio input that it is plugged into. Every set can then use it by its name.
 2. On Arrange, press `ENTER` on the lower half of a track's header to open its
    Instrument page.
 3. Set **Engine** to MIDI.
-4. Click **New…**, beside Device.
-5. Give the synth a **Name**, such as `Bass synth`.
-6. Under **MIDI**, choose the **MIDI device** and the **MIDI channel** that the
-   synth listens on.
-7. Under **AUDIO**, choose the **Audio input**, the interface that the synth is
-   plugged into. Set **Inputs** to Mono or Stereo, and the input beside it to
-   the one, or the two, that the synth uses.
-8. Click **Measure** to set the **Latency**.
-9. Click **Save**. The track now plays the synth.
+4. In the MIDI block, choose the **MIDI device** and the **MIDI channel** that
+   the synth listens on. The track plays the synth from now on.
+5. Choose the **Audio input**, the interface that the synth is plugged into. Set
+   **Inputs** to Mono or Stereo, and **Input** to the one, or the two, that the
+   synth uses.
+6. Click **Listen**, at the top of the page. The synth plays a short pattern,
+   and the **Level** bars under Gain show its sound arriving.
+7. Click **Measure Latency** to set the **Latency**.
+8. Give the synth a **Name**, such as `Bass synth`, and click **Save**.
 
-The device is now in the Device list of every track, in every set. **Edit…**
-opens the device of the track again, to change or delete it.
+The device is now in the Device list of every track, in every set. To use it on
+another track, choose it there under **Device**.
 
-**Delete**, in that dialog, takes the device out of the list and sets Device to
-`(none)` on every track of the open set that uses it, in all of the set's songs.
-A song that is playing continues without those tracks, from the moment that its
-[Live response](PLAYING_LIVE.md#live-editing) says. Undo gives the tracks their
-Device back, but not the device itself: it reads `Bass synth (not set up)` until
-you click **New…** and set it up again under the same name.
+## Changing a Device
+
+A setting that you change is heard at once, on this track only, and is saved
+with the song. The other tracks play the device as it was last saved.
+
+| To | Do this |
+| --- | --- |
+| Give every track the change | Click **Save**. It can be clicked only while something is changed. |
+| Drop your changes | Choose the device again under **Device**. |
+| Rename the device | Change its **Name** and click **Save**. |
+| Set up another synth | Click **New Device**. It clears the block, and changes no saved device. |
+| Delete the device | Click **Delete** and answer YES. Device is then `(none)` on every track of the open set that used it, in all of its songs. |
+
+A name that another device has is refused.
+
+A set that is not open while you rename or delete a device still has the old
+name, and shows it as `Bass synth (not set up)`. Choose the device again there.
+
+When you delete a device, a song that is playing continues without its tracks,
+from the moment that its [Live response](PLAYING_LIVE.md#live-editing) says. Undo
+gives the tracks their Device back, but not the device itself: it is not set up
+until you fill in its settings and click **Save**.
 
 > [!NOTE]
 > The first time an audio input is used, macOS asks whether llamatron may use
@@ -45,29 +61,35 @@ you click **New…** and set it up again under the same name.
 
 | Setting | What it does |
 | --- | --- |
-| Name | What the device is called in the Device list. Renaming a device changes the name in the open set too. Another set that uses the old name shows it as not set up: choose the device again there. |
-| MIDI device | The MIDI port that notes are sent to. A device requires one. |
+| Device | The device that the track plays, one of those that you have saved. Choosing one loads its settings. With `(none)`, the track plays the settings that the block shows. |
+| Name | What the device is called in the Device list. Save requires one. |
+| MIDI device | The MIDI port that notes are sent to. |
 | MIDI channel | The MIDI channel, from 1 to 16. |
 | Latency | How many milliseconds early notes are sent, from 0 to 500, so that the synth is heard in time. The default is 0. |
 | Audio input | The interface that the synth is plugged into. It can be another interface than the one that llamatron plays through. With `(none)`, only MIDI is sent, and you hear the synth outside llamatron. |
-| Inputs | Mono for a synth on one input, which plays in the center, or Stereo for a synth on two. The field beside it chooses the input, such as `3`, or the two inputs, such as `1 & 2`. |
+| Inputs | Mono for a synth on one input, which plays in the center, or Stereo for a synth on two. |
+| Input | The input that the synth is plugged into, such as `3`, or the two inputs, such as `1 & 2`. |
 | Gain | How much louder or quieter the synth plays, from -24 dB to +24 dB. The default is 0 dB. |
+| Level | A bar for each input, by its number, which shows how loud the synth arrives, Gain included. |
+
+Keyswitch lead and Glide, in the same block, belong to the track and are not
+saved with the device ([Instruments](INSTRUMENTS.md#midi)).
 
 Several synths can share one interface, each on its own inputs.
 
 ## Measuring the Latency
 
 A hardware synth sounds a little after its note is sent, and its sound takes a
-little longer to come back through the interface. **Measure** plays five short
-notes on the synth, times how late they arrive, and fills in Latency.
+little longer to come back through the interface. **Measure Latency** plays five
+short notes on the synth, times how late they arrive, and fills in Latency.
 
 Turn the synth up, and choose a sound that starts at once, before you measure.
 A slow attack measures as latency. Measure again after you change the interface
-that the synth is plugged into, or the one that llamatron plays through. A song that is playing stops. If nothing is
-heard, a message says `No sound at the audio input`, and Latency does not
-change.
+that the synth is plugged into, or the one that llamatron plays through. A song
+that is playing stops. If nothing is heard, a message says
+`No sound at the audio input`, and Latency does not change.
 
-Measure requires an audio input. Without one, set Latency by ear, by playing
+Measure Latency requires an audio input. Without one, set Latency by ear, by playing
 the synth with a built-in drum track.
 
 ## Playing
@@ -75,7 +97,7 @@ the synth with a built-in drum track.
 With an audio input, the track's Instrument page has four effect slots and an
 Output tile, as a [FluidSynth](FLUIDSYNTH.md) track has. The effects can be
 built-in ones or VST3 plugins ([Effects](synths/EFFECTS.md)). Without one, the
-page shows the MIDI settings only.
+page shows the MIDI block only.
 
 The synth is heard whenever the open song uses it, even while nothing plays, so
 you can play its own keys and turn its knobs and hear them through the track's
@@ -112,14 +134,14 @@ dialog says so. Closing other programs helps.
 
 | What happens | What to do |
 | --- | --- |
-| Device reads `Bass synth (not set up)`. | This computer has no device of that name. Click **New…** to set it up, or choose another Device. The other tracks still play. |
+| Device reads `Bass synth (not set up)`. | This computer has no device of that name. Choose its MIDI device and its other settings and click **Save** to set it up, or choose another Device. The other tracks still play. |
 | A dialog says that an audio input is not connected. | Plug the interface in. MIDI is still sent to the synth, and WAV export is refused until the input is back. |
-| A dialog says that a MIDI device is not connected. | Plug it in, or choose another with **Edit…**. |
+| A dialog says that a MIDI device is not connected. | Plug it in, or choose another **MIDI device** and click **Save**. |
 | A message says that a device is already in use, naming a track. | Choose **Use from other track** on this track, or another Device. |
 | The synth is not heard, and its MIDI light blinks. | Check the Input number, the synth's volume, and that llamatron may use the microphone. |
 | The synth is heard twice. | Turn off the interface's own path from its inputs to its outputs. |
-| The synth is late or early. | Click **Measure** again. |
+| The synth is late or early. | Click **Measure Latency** again. |
 
 Devices are saved in `~/.llamatron/devices.yml`, on this computer. A set saves
-only the device's name, so on another computer, set up a device of the same name
-there.
+the device's name and the settings that you changed without Save, so on another
+computer, set up a device of the same name there.

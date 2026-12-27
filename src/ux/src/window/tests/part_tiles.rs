@@ -15,13 +15,12 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::labels::{
-    MSG_FLUIDSYNTH_ENGINE, MSG_MIDI_ENGINE, MSG_OFF_ENGINE, MSG_OTHER_TRACK_ENGINE,
-    MSG_PLUGIN_ENGINE,
+    MSG_FLUIDSYNTH_ENGINE, MSG_FLUIDSYNTH_ENGINE_HEADING, MSG_MIDI_ENGINE, MSG_OFF_ENGINE,
+    MSG_OTHER_TRACK_ENGINE, MSG_PLUGIN_ENGINE, MSG_PLUGIN_LABEL,
 };
 use llamatron_strings::synths::{
     MSG_AMP_TAB, MSG_CHANNEL_LABEL, MSG_FILTER_TAB, MSG_GM_SOUND_LABEL, MSG_LFOS_TAB,
-    MSG_MATRIX_TAB, MSG_OSCILLATORS_TAB, MSG_OUTPUT_TAB, MSG_PART_TYPE_LABEL, MSG_VOICE_TAB,
-    MSG_VOLUME_LABEL,
+    MSG_MATRIX_TAB, MSG_OSCILLATORS_TAB, MSG_OUTPUT_TAB, MSG_PART_TYPE_LABEL, MSG_VOLUME_LABEL,
 };
 use llamatron_synthesis::constants::systems::HOSTS_PLUGINS;
 use llamatron_synthesis::synth::oscillators::kit::text::MSG_LEVEL;
@@ -303,15 +302,15 @@ fn tile_settings(reader: &UiDescriptionReader, title: &str) -> Vec<String> {
     columns.flat_map(|column| &column.fields).map(|field| field.label.clone()).collect()
 }
 
-/// A sampled sound's VOICE tile shows its GM sound and Channel inside it, and nothing is under the tiles while it is
-/// chosen; FX 1 chosen shows its settings under the tiles, the VOICE tile still showing its own.
+/// A sampled sound's FLUIDSYNTH tile shows its GM sound and Channel inside it, and nothing is under the tiles while it
+/// is chosen; FX 1 chosen shows its settings under the tiles, the FLUIDSYNTH tile still showing its own.
 #[test]
-fn a_sampled_sounds_voice_tile_shows_its_settings_and_nothing_is_under_the_tiles() {
+fn a_sampled_sounds_own_tile_shows_its_settings_and_nothing_is_under_the_tiles() {
     let mut reader = on_instrument(TEST_TRACK);
     choose_in(&mut reader, ENGINE_FIELD, MSG_FLUIDSYNTH_ENGINE);
-    assert_eq!(reader.chosen_tab(), Some(MSG_VOICE_TAB));
+    assert_eq!(reader.chosen_tab(), Some(MSG_FLUIDSYNTH_ENGINE_HEADING));
     let chosen = reader.details().and_then(|page| page.chosen_tab()?.tile.clone());
-    assert!(chosen.is_some_and(|tile| tile.has_settings), "the VOICE tile shows its settings");
+    assert!(chosen.is_some_and(|tile| tile.has_settings), "its own tile shows its settings");
     assert!(
         reader.details().is_some_and(|page| page.panel.is_none()),
         "nothing is under the tiles"
@@ -325,7 +324,8 @@ fn a_sampled_sounds_voice_tile_shows_its_settings_and_nothing_is_under_the_tiles
         reader.details().is_some_and(|page| page.panel.is_some()),
         "FX 1's settings are under the tiles"
     );
-    assert_eq!(tile_settings(&reader, MSG_VOICE_TAB), [MSG_GM_SOUND_LABEL, MSG_CHANNEL_LABEL]);
+    let shown = tile_settings(&reader, MSG_FLUIDSYNTH_ENGINE_HEADING);
+    assert_eq!(shown, [MSG_GM_SOUND_LABEL, MSG_CHANNEL_LABEL]);
 }
 
 /// The engines the Engine field offers whose sound is made outside the built-in synth: FluidSynth, and a plugin where
@@ -363,14 +363,26 @@ fn an_outside_sounds_output_tile_shows_its_volume_which_steps_and_reads_back() {
     }
 }
 
-/// Sampled sounds show their Voice, the effects and Output; every other Engine shows its settings with no tile.
+/// The main tile of sampled sounds, of a plugin and of a MIDI device is titled with the engine's name; the effects and
+/// Output are after it, where the instrument is heard through llamatron. The other two engines show no tile.
 #[test]
 fn each_engine_shows_the_parts_it_has() {
     let mut reader = on_instrument(TEST_TRACK);
-    choose_in(&mut reader, ENGINE_FIELD, MSG_FLUIDSYNTH_ENGINE);
-    let of_sampled = [vec![MSG_VOICE_TAB], EFFECTS.to_vec(), vec![MSG_OUTPUT_TAB]].concat();
-    assert_eq!(tile_titles(&reader), in_capitals(&of_sampled));
-    for engine in [MSG_MIDI_ENGINE, MSG_OTHER_TRACK_ENGINE, MSG_OFF_ENGINE] {
+    let titles = [
+        (MSG_FLUIDSYNTH_ENGINE, MSG_FLUIDSYNTH_ENGINE_HEADING),
+        (MSG_PLUGIN_ENGINE, MSG_PLUGIN_LABEL),
+    ];
+    for (engine, title) in titles {
+        if !outside_engines().contains(&engine) {
+            continue;
+        }
+        choose_in(&mut reader, ENGINE_FIELD, engine);
+        let expected = [vec![title], EFFECTS.to_vec(), vec![MSG_OUTPUT_TAB]].concat();
+        assert_eq!(tile_titles(&reader), in_capitals(&expected));
+    }
+    choose_in(&mut reader, ENGINE_FIELD, MSG_MIDI_ENGINE);
+    assert_eq!(tile_titles(&reader), [MSG_MIDI_ENGINE], "it has no audio input");
+    for engine in [MSG_OTHER_TRACK_ENGINE, MSG_OFF_ENGINE] {
         choose_in(&mut reader, ENGINE_FIELD, engine);
         assert_eq!(tile_titles(&reader), Vec::<String>::new(), "{engine}");
         assert_eq!(reader.value(ENGINE_FIELD), Some(engine));

@@ -500,7 +500,7 @@
     --path-size: 16px;
     /* Tiles over a panel, closer on a small glass, their type a little smaller, no text of it under 14 pixels. */
     --tile-type: max(14px, calc(12px * var(--glass-scale)));
-    --tile-least-height: round(calc(76px * var(--glass-scale)), 1px);
+    --tile-least-height: round(calc(68px * var(--glass-scale)), 1px);
     --tile-head: round(calc(20px * var(--glass-scale)), 1px);
     --tile-padding: calc(6px * var(--glass-scale));
     --panel-gap: round(calc(8px * var(--glass-scale)), 1px);

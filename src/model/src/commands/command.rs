@@ -31,7 +31,7 @@ use crate::commands::action::TargetKind::{
     ArrangeHeader, Arranged, ArrangedClips, ArrangedTrack, Exports, GroupHeading, ListRow,
     NewScene, NewTrack, PartUnderCursor, Pending, SetFile, ShownInstrument, Song,
 };
-use crate::commands::action::{CommandAction, DialogAnswer, EditRequest};
+use crate::commands::action::{CommandAction, EditRequest, PlaybackRequest};
 use crate::commands::availability::AvailabilityRule::{
     Decided, EnabledWhen, NotYet, OfferedWhen, ShownWhen,
 };
@@ -53,6 +53,7 @@ use crate::file::exports::EXPORT;
 use crate::file::set_file::{NEW_SET, QUIT, SAVE};
 use crate::objects::global::midi_marks::{CYCLE_MIDI_RECORDING, TOGGLE_AUDITION_NOTES};
 use crate::objects::instrument::previews::{ASK_PREVIEW_WORDS, OPEN_PREVIEW};
+use crate::objects::midi_devices::operations::{DELETE_DEVICE, SAVE_DEVICE, START_DEVICE};
 use crate::objects::scene::new_scene::INSERT_SCENE;
 use crate::objects::setlist::pattern_groups::{ADD_GROUP, DELETE_GROUP, RENAME_GROUP};
 use crate::objects::song::clip_patterns::ADD_CLIP;
@@ -103,8 +104,10 @@ pub enum Command {
     SongSettings,
     KeyswitchMap,
     OpenPlugin,
+    MeasureLatency,
     NewDevice,
-    EditDevice,
+    SaveDevice,
+    DeleteDevice,
     ResetPart,
     SwitchTab,
     Scroll,
@@ -139,8 +142,6 @@ pub enum Command {
     SaveAs,
     NewSet,
     Yes,
-    DeleteEdited,
-    MeasureLatency,
     No,
     Add,
     AddGroup,
@@ -332,18 +333,6 @@ static DEFINITIONS: [(Command, CommandDefinition); 109] = [
         everywhere(MSG_YES_BUTTON, None, &Answer(Yes))
             .when(ShownWhen(Fact::DialogAsks))
             .in_dialog_when(Fact::DialogAsks),
-    ),
-    (
-        Command::DeleteEdited,
-        everywhere(ActionTitle::DELETE, None, &Answer(DialogAnswer::Delete))
-            .when(ShownWhen(Fact::DialogDeletes))
-            .in_dialog_when(Fact::DialogDeletes),
-    ),
-    (
-        Command::MeasureLatency,
-        everywhere(ActionTitle::MEASURE, None, &Answer(DialogAnswer::Measure))
-            .when(ShownWhen(Fact::DialogMeasures))
-            .in_dialog_when(Fact::DialogMeasures),
     ),
     (
         Command::No,
@@ -639,22 +628,42 @@ static DEFINITIONS: [(Command, CommandDefinition); 109] = [
         .when(EnabledWhen(Fact::PluginLoaded)),
     ),
     (
+        Command::MeasureLatency,
+        CommandDefinition::new(
+            ActionTitle::MEASURE_LATENCY,
+            None,
+            InstrumentPage,
+            &Playback(PlaybackRequest::MeasureLatency),
+        )
+        .when(EnabledWhen(Fact::HasAudioInput)),
+    ),
+    (
         Command::NewDevice,
         CommandDefinition::new(
             ActionTitle::NEW_DEVICE,
             None,
             InstrumentPage,
-            &OpenModal(Modal::NewDevice),
+            &Operation(&START_DEVICE, ShownInstrument),
         )
         .when(EnabledWhen(Fact::PlaysMidi)),
     ),
     (
-        Command::EditDevice,
+        Command::SaveDevice,
         CommandDefinition::new(
-            ActionTitle::EDIT_DEVICE,
+            ActionTitle::SAVE,
             None,
             InstrumentPage,
-            &OpenModal(Modal::EditDevice),
+            &Operation(&SAVE_DEVICE, ShownInstrument),
+        )
+        .when(EnabledWhen(Fact::CanSaveDevice)),
+    ),
+    (
+        Command::DeleteDevice,
+        CommandDefinition::new(
+            ActionTitle::DELETE,
+            None,
+            InstrumentPage,
+            &Operation(&DELETE_DEVICE, ShownInstrument),
         )
         .when(EnabledWhen(Fact::PlaysMidiDevice)),
     ),

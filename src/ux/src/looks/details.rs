@@ -34,23 +34,23 @@ use llamatron_model::pages::page_tab::{
 use llamatron_session::exporting::WHOLE_PERCENT;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_strings::text::window::{MSG_WINDOW_ADD_ROW, MSG_WINDOW_NEW_SONG_ROW};
-use llamatron_strings::{labels, shown};
+use llamatron_strings::{fill, labels, midi_devices, named, shown};
 
 use crate::description::button_bar::UiBarButton;
 use crate::description::details::{
     UiColumnDescription, UiColumnFrame, UiColumnGroupDescription, UiColumnMeasure,
     UiDetailHeadings, UiDetailsDescription, UiFieldControl, UiFieldDescription, UiFieldSubject,
     UiFieldTable, UiFieldTableRow, UiGroupStyle, UiInfoText, UiPairMeasure, UiPlacedButton,
-    UiSecondPlace, UiTabBoxMeasure, UiTabLabel, UiTabRow, UiTileSettings, HEADING_ABOVE_LINES,
+    UiSecondPlace, UiTabBoxMeasure, UiTabLabel, UiTabRow, UiTileSettings, BLANK_ABOVE_LINES,
+    HEADING_ABOVE_LINES,
 };
 use crate::description::list::{UiListDescription, UiListHeading, UiRowTint};
 use crate::looks::info_box::fit_info_box;
 use crate::looks::measures::{
-    BUTTON_EDGE_CELLS, GAUGE_CELLS, GAUGE_SEGMENTS, LEAST_BOX_CELLS, LEAST_INFO_CELLS, MARKS_CELLS,
-    PAIR_MARK_CELLS, PAIR_SECOND_CELLS, PANEL_GAUGE_CELLS, PICKER_MARK_CELLS, TOGGLE_CELLS,
-    VALUE_GAP_CELLS,
+    GAUGE_CELLS, GAUGE_SEGMENTS, LEAST_BOX_CELLS, LEAST_INFO_CELLS, MARKS_CELLS, PAIR_MARK_CELLS,
+    PAIR_SECOND_CELLS, PANEL_GAUGE_CELLS, PICKER_MARK_CELLS, TOGGLE_CELLS, VALUE_GAP_CELLS,
 };
-use crate::looks::part_panel::{panel_columns, panel_of};
+use crate::looks::part_panel::{panel_columns, panel_of, tile_columns};
 use crate::window::targets::{UiTargetId, UiTargetRange};
 
 /// The set's songs by name, each stored by its name, the current one current, and last the row that adds a song,
@@ -209,10 +209,14 @@ fn groups_above_columns(
     header.into_iter().chain(top).collect()
 }
 
-/// A group of a tab's columns: under a page's tiles, as the panel places them.
+/// A group of a tab's columns: in a tile that shows its settings, as the tile places them; under a page's tiles, as the
+/// panel places them.
 fn group_of(tab: &PageTab, columns: Vec<UiColumnDescription>) -> UiColumnGroupDescription {
-    let placed = if tab.tile.is_some() { panel_columns(columns) } else { columns };
-    UiColumnGroupDescription::new(placed)
+    UiColumnGroupDescription::new(match &tab.tile {
+        Some(tile) if tile.has_settings => tile_columns(columns),
+        Some(_) => panel_columns(columns),
+        None => columns,
+    })
 }
 
 impl UiSourcedPage {
@@ -465,22 +469,23 @@ fn item_lines(items: &TabItems) -> u32 {
 }
 
 /// How many lines rows take for their objects as they are, as `row_fields` describes them, the line under a field and
-/// the heading over it counted.
+/// the heading or the blank line over it counted.
 fn row_lines(rows: &[PageRow], document: &Document) -> u32 {
     let count = |(row, facts): (&PageRow, Option<ResolvedRow>)| match (row, facts) {
-        (PageRow::Setting { .. }, None) | (PageRow::Heading(_), _) => 0,
+        (PageRow::Setting { .. }, None) | (PageRow::Heading(_) | PageRow::BlankLine, _) => 0,
         (_, Some(facts)) if facts.control == ControlKind::MultiPicker => switch_count(&facts),
         (_, Some(facts)) => 1 + usize::from(facts.remark.is_some()),
         _ => 1,
     };
     let mut lines = 0;
-    let mut heading_lines = 0;
+    let mut lines_above = 0;
     for (row, facts) in rows.iter().zip(shown_facts(rows, document)) {
         let of_row = u32::try_from(count((row, facts))).unwrap_or(u32::MAX);
-        if matches!(row, PageRow::Heading(_)) {
-            heading_lines = HEADING_ABOVE_LINES;
-        } else if of_row > 0 {
-            lines += of_row + std::mem::take(&mut heading_lines);
+        match row {
+            PageRow::Heading(_) => lines_above = HEADING_ABOVE_LINES,
+            PageRow::BlankLine => lines_above = BLANK_ABOVE_LINES,
+            _ if of_row > 0 => lines += of_row + std::mem::take(&mut lines_above),
+            _ => {}
         }
     }
     lines
@@ -565,7 +570,11 @@ fn head_fields(
 fn longest_label(rows: &[PageRow], document: &Document) -> u32 {
     let label = |(row, facts): (&PageRow, Option<ResolvedRow>)| match row {
         PageRow::Setting { rows, .. } => Some(cells(&rows.labels(&facts?).shown)),
-        PageRow::Fixed { .. } | PageRow::Heading(_) | PageRow::Button { .. } => None,
+        PageRow::Fixed { .. }
+        | PageRow::Heading(_)
+        | PageRow::Button { .. }
+        | PageRow::InputLevel { .. }
+        | PageRow::BlankLine => None,
     };
     rows.iter().zip(all_facts(rows, document)).filter_map(label).max().unwrap_or(0)
 }
@@ -605,7 +614,8 @@ fn align_first_boxes(
     }
 }
 
-/// The fields of rows, each that shows for its object as it is, in order, the first one after a heading under it.
+/// The fields of rows, each that shows for its object as it is, in order, the first one after a heading or a blank line
+/// under it.
 fn row_fields(
     rows: &[PageRow],
     document: &Document,
@@ -613,13 +623,17 @@ fn row_fields(
 ) -> Vec<UiFieldDescription> {
     let mut fields = Vec::new();
     let mut heading = None;
+    let mut is_blank_above = false;
     for (row, facts) in rows.iter().zip(shown_facts(rows, document)) {
-        if let PageRow::Heading(text) = row {
-            heading = Some(text.clone());
+        match row {
+            PageRow::Heading(text) => heading = Some(text.clone()),
+            PageRow::BlankLine => is_blank_above = true,
+            _ => {}
         }
         let mut shown = fields_of(row, facts, document, numbers);
         if let Some(first) = shown.first_mut() {
             first.heading_above = heading.take();
+            first.is_blank_above = std::mem::take(&mut is_blank_above);
         }
         fields.extend(shown);
     }
@@ -628,7 +642,7 @@ fn row_fields(
 
 /// The fields of a row by its facts where it shows: a setting's under the label its column shows, or a switch under
 /// each name it offers; a row of no setting by its text; a button by its command, enabled until the window gives it its
-/// availability where it is.
+/// availability where it is; an audio input's level.
 fn fields_of(
     row: &PageRow,
     facts: Option<ResolvedRow>,
@@ -649,23 +663,29 @@ fn fields_of(
             let id = FieldId::Fixed(label);
             vec![UiFieldDescription::fixed(numbers.target(), id, label.to_string(), text.clone())]
         }
-        PageRow::Heading(_) => Vec::new(),
+        PageRow::Heading(_) | PageRow::BlankLine => Vec::new(),
         PageRow::Button { rows, command } => {
-            vec![button_field(rows, *command, Availability::Enabled, numbers.target())]
+            vec![button_field(rows, *command, numbers.target())]
+        }
+        PageRow::InputLevel { input, number } => {
+            vec![input_level_field(*input, *number, numbers.target())]
         }
     }
 }
 
 /// A button among a column's fields: a command on the object of some rows.
-pub(crate) fn button_field(
-    rows: &SharedRows,
-    command: Command,
-    availability: Availability,
-    target: UiTargetId,
-) -> UiFieldDescription {
+fn button_field(rows: &SharedRows, command: Command, target: UiTargetId) -> UiFieldDescription {
     let subject = UiFieldSubject::of(FieldId::Button { rows: rows.address(), command });
-    let control = UiFieldControl::Button { button: UiBarButton::of(command, availability) };
+    let button = UiBarButton::of(command, Availability::Enabled);
+    let control = UiFieldControl::Button { button };
     UiFieldDescription::edited(target, String::new(), control, subject)
+}
+
+/// The level of one of an instrument's audio inputs, labeled with the input's number, where no cursor goes.
+fn input_level_field(input: usize, number: i64, target: UiTargetId) -> UiFieldDescription {
+    let label = named(midi_devices::MSG_INPUT_LEVEL_LABEL, &[(fill::NUMBER, number.into())]);
+    let input = u32::try_from(input).unwrap_or_default();
+    UiFieldDescription::shown_only(target, label, UiFieldControl::Level { input })
 }
 
 /// The field of a setting of rows by its facts, under the label its column shows.
@@ -693,16 +713,8 @@ fn second_place(
         let field = setting_field((rows, setting), &facts, numbers);
         UiFieldDescription { source_text: None, ..field }
     });
-    Some(second_beside(first, field))
-}
-
-/// The second place of a line, its field, where it shows one, beside the first's, whose widest choice it is after.
-pub(crate) fn second_beside(
-    first: &ResolvedRow,
-    field: Option<UiFieldDescription>,
-) -> UiSecondPlace {
     let names = first.choices.iter().flatten().map(|choice| cells(&choice.label));
-    UiSecondPlace { field: field.map(Box::new), first_cells: names.max().unwrap_or(0) }
+    Some(UiSecondPlace { field: field.map(Box::new), first_cells: names.max().unwrap_or(0) })
 }
 
 /// A row of several names a switch each: a switch under each name it offers that can be taken, on where the object
@@ -765,6 +777,7 @@ pub(crate) fn field_of(row: &ResolvedRow, label: String, target: UiTargetId) -> 
         is_locked: row.locked.is_some(),
         remark: row.remark.clone(),
         heading_above: None,
+        is_blank_above: false,
         second: None,
         is_loading: false,
         subject: None,
@@ -845,6 +858,7 @@ fn widest_value(field: &UiFieldDescription) -> u32 {
         UiFieldControl::Gauge { widest_cells, .. } => {
             shown.max(*widest_cells) + GAUGE_CELLS + VALUE_GAP_CELLS
         }
+        UiFieldControl::Level { .. } => GAUGE_CELLS,
         _ => shown,
     }
 }
@@ -861,19 +875,10 @@ fn widest_gauge_text(fields: &[UiFieldDescription]) -> u32 {
 }
 
 /// The widths of a column's lines of two values: every first value as wide as the widest any of them can show, and the
-/// second's room; None for a column with no such line. A button after a value has no part in them, being right after it.
+/// second's room; None for a column with no such line.
 fn pair_measure(fields: &[UiFieldDescription]) -> Option<UiPairMeasure> {
-    let of_values = fields.iter().filter(|field| button_beside(field).is_none());
-    let firsts = of_values.filter_map(|field| Some(field.second.as_ref()?.first_cells));
+    let firsts = fields.iter().filter_map(|field| Some(field.second.as_ref()?.first_cells));
     Some(UiPairMeasure { first_cells: firsts.max()?, second_cells: PAIR_SECOND_CELLS })
-}
-
-/// The button in the second place of a field's line, where it has one there.
-fn button_beside(field: &UiFieldDescription) -> Option<&UiBarButton> {
-    match &field.second.as_ref()?.field.as_deref()?.control {
-        UiFieldControl::Button { button } => Some(button),
-        _ => None,
-    }
 }
 
 /// A column's widths by its fields: its longest label, and the widest line of values any of them can show, with the
@@ -881,17 +886,12 @@ fn button_beside(field: &UiFieldDescription) -> Option<&UiBarButton> {
 fn column_measure(fields: &[UiFieldDescription], frame: UiColumnFrame) -> UiColumnMeasure {
     let label_cells = fields.iter().map(|field| cells(&field.label)).max().unwrap_or(0);
     let pair = pair_measure(fields);
-    let widest = |field: &UiFieldDescription| {
-        if let Some(button) = button_beside(field) {
-            return widest_value(field) + BUTTON_EDGE_CELLS + cells(&button.title);
+    let widest = |field: &UiFieldDescription| match (&field.second, pair) {
+        (Some(_), Some(UiPairMeasure { first_cells, second_cells })) => {
+            let source = field.source_text.as_deref().map_or(0, cells);
+            first_cells + PAIR_MARK_CELLS + second_cells + PAIR_MARK_CELLS + source
         }
-        match (&field.second, pair) {
-            (Some(_), Some(UiPairMeasure { first_cells, second_cells })) => {
-                let source = field.source_text.as_deref().map_or(0, cells);
-                first_cells + PAIR_MARK_CELLS + second_cells + PAIR_MARK_CELLS + source
-            }
-            _ => widest_value(field),
-        }
+        _ => widest_value(field),
     };
     let least = match frame {
         UiColumnFrame::Unboxed => LEAST_BOX_CELLS.saturating_sub(label_cells),
@@ -921,7 +921,9 @@ fn marks_cells(field: &UiFieldDescription) -> u32 {
 /// The cells that a field's value takes at its widest in the panel under a page's tiles, whose gauges are narrower.
 fn widest_in_panel(field: &UiFieldDescription) -> u32 {
     let narrower = match field.control {
-        UiFieldControl::Gauge { .. } => GAUGE_CELLS - PANEL_GAUGE_CELLS,
+        UiFieldControl::Gauge { .. } | UiFieldControl::Level { .. } => {
+            GAUGE_CELLS - PANEL_GAUGE_CELLS
+        }
         _ => 0,
     };
     widest_value(field) - narrower

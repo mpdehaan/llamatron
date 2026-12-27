@@ -32,7 +32,7 @@ fn interface() -> Vec<ConnectedSoundDevice> {
 }
 
 fn device(name: &str) -> MidiDevice {
-    MidiDevice::new(name, Some(PORT.to_string())).expect("the device's settings")
+    MidiDevice::new(name, PORT)
 }
 
 /// A device on a stereo pair of the interface's inputs, every setting moved.
@@ -93,13 +93,12 @@ fn a_file_that_is_not_a_list_of_named_devices_is_refused() {
     }
 }
 
-/// A device takes a name of its own, compared without regard to case, and requires a MIDI device.
+/// A device takes a name of its own, compared without regard to case.
 #[test]
-fn a_device_is_saved_with_a_name_of_its_own_and_a_midi_device() {
+fn a_device_is_saved_with_a_name_of_its_own() {
     let mut set_up = devices(&[device(BASS_SYNTH)]);
     let before = set_up.clone();
-    let without_port = MidiDevice::new(LEAD_SYNTH, None).expect("the device's settings");
-    for refused in [device(BASS_SYNTH), device("bass SYNTH"), device(""), without_port] {
+    for refused in [device(BASS_SYNTH), device("bass SYNTH"), device("")] {
         assert!(set_up.save(None, refused.clone()).is_err(), "{refused:?}");
         assert_eq!(set_up, before);
     }

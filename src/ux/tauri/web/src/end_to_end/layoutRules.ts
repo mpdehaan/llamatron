@@ -38,7 +38,7 @@ import { shownGlass } from '../shell/shownGlass';
 import { TEXT_LINES } from '../widgets/FieldRow';
 import { FOLD_MARK } from '../widgets/MarkedText';
 import { PART_PANEL } from '../widgets/PartPanel';
-import { TILE_CELL } from '../widgets/PartTiles';
+import { PART_TILE, TILE_CELL } from '../widgets/PartTiles';
 import { HALF } from '../widgets/sheet';
 import {
   ACROSS_MARK,
@@ -145,6 +145,7 @@ const RULE = {
   ChevronArrowsInView: 56,
   BoxesHaveHeadings: 57,
   FoldMarksAsTallAsLetters: 58,
+  DarkTileOverItsPanel: 59,
 } as const;
 type Rule = (typeof RULE)[keyof typeof RULE];
 /** The rules that have looked at nothing since the rules were last run. */
@@ -1571,6 +1572,7 @@ export function brokenRules(): string[] {
     ...artworkClearOfText(glass),
     ...tabsDrawnAsTabs(),
     ...remarksOverLegend(glass),
+    ...darkTileOverItsPanel(glass),
     ...legendInPlace(glass),
     ...acrossMarkBetweenGridAndLegend(glass),
     ...drawingsAsTallAsTheirLines(glass),
@@ -1745,6 +1747,19 @@ function remarksOverLegend(glass: HTMLElement): string[] {
       return !isLineOver || !isOneEdge([left, legend.left]);
     })
     .map((remarks) => `49: the remark ${remarks.textContent} is not one line over the legend's line`);
+}
+
+/** Rule 59: one tile is dark where the panel under the tiles has its settings, and none on a page without that panel, as
+ * where the chosen tile shows its settings itself. A light tile's words are in the ink of the glass. */
+function darkTileOverItsPanel(glass: HTMLElement): string[] {
+  const tiles = lookedAt(RULE.DarkTileOverItsPanel, all(glass, `.${PART_TILE}`));
+  if (tiles.length === 0) {
+    return [];
+  }
+  const ink = getComputedStyle(glass).color;
+  const dark = tiles.filter((tile) => getComputedStyle(tile).color !== ink).length;
+  const panels = all(glass, `.${PART_PANEL}`).length;
+  return dark === panels ? [] : [`59: ${dark} dark tiles over ${panels} panels of settings`];
 }
 
 /** Rule 36: a page's picture printed under the glass, where it is shown, covers no text of the page, so that it never

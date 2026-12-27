@@ -142,9 +142,6 @@ pub static SET_PAGE_BUTTONS: Bar =
 /// The answers under a dialog that asks to confirm: YES, then NO.
 pub static CONFIRM_BUTTONS: Bar = Bar::new(&[&[Command::Yes, Command::No]]);
 
-/// The answers under a dialog that edits a thing it can delete: the first saves it, and the last leaves it as it was.
-pub static EDIT_BUTTONS: Bar = Bar::new(&[&[Command::Yes, Command::DeleteEdited, Command::No]]);
-
 /// The buttons under a page that has something of its own to listen to, a clip's, a pattern's, a scale's or an
 /// instrument's: Preview pattern, or Preview words in its place, and on a track's Instrument page Keyswitch map; then
 /// Listen, which stands on no other bar, and the top bar's Stop, repeated on the glass so that a person finds it there
@@ -161,11 +158,12 @@ pub static LISTEN_BUTTONS: Bar = Bar::new(&[&[
 /// window.
 pub static PLUGIN_BUTTONS: Bar = Bar::new(&[&[Command::OpenPlugin]]);
 
-/// The buttons after the Device of a track that plays a MIDI device: one that sets up a new device, and one that edits
-/// the device chosen.
-pub static MIDI_DEVICE_BUTTONS: Bar = Bar::new(&[&[Command::NewDevice, Command::EditDevice]]);
+/// The buttons at the foot of a MIDI device's settings on its track's Instrument page: one that starts a new device,
+/// one that saves the track's settings as the device, and one that deletes the device.
+pub static MIDI_DEVICE_BUTTONS: Bar =
+    Bar::new(&[&[Command::NewDevice, Command::SaveDevice, Command::DeleteDevice]]);
 
-/// The button after the Latency of a MIDI device in its dialog, which measures it.
+/// The button under the Latency of a MIDI device, which measures it.
 pub static LATENCY_BUTTONS: Bar = Bar::new(&[&[Command::MeasureLatency]]);
 
 /// The buttons under a page whose tab has none of its own: its item's, then those that play what it shows.

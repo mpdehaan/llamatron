@@ -47,13 +47,15 @@ use crate::objects::ids::TrackId;
 use crate::objects::instrument::gm_sounds::gm_sound_name;
 use crate::objects::instrument::named_keyswitch::{NamedKeyswitch, NOTE};
 use crate::objects::instrument::previews::{spoken_preview, starting_preview, PreviewKind};
-use crate::objects::instrument::settings::{instrument_layout, STARTING_GM_SOUND};
+use crate::objects::instrument::settings::{instrument_layout, DEVICE_CHANGES, STARTING_GM_SOUND};
 pub use crate::objects::instrument::settings::{
     InstrumentContext, COMPONENT_STATE, CONTROLLER_STATE, DEVICE, GLIDES, GM_SOUND, KEYSWITCHES,
     KEYSWITCH_LEAD, PLUGIN, PLUGIN_CLASS, PREVIEW_WORDS, SOUND, SOUND_ENGINE, TRACK,
 };
 use crate::objects::instrument::sound::Sound;
-use crate::objects::midi_devices::MidiDevices;
+use crate::objects::midi_devices::changes::DeviceChanges;
+use crate::objects::midi_devices::settings::NAME;
+use crate::objects::midi_devices::{MidiDevice, MidiDevices};
 use crate::objects::pattern::Pattern;
 use crate::objects::scale::NamedScale;
 use crate::objects::setlist::shown::{drum_key, named_in};
@@ -297,6 +299,88 @@ impl Instrument {
     }
 }
 
+/// The MIDI device it plays through, with what its track changed of the device's settings.
+impl Instrument {
+    /// Choose a device by its name, or none, which drops what the track set of the one before.
+    pub fn choose_device(&mut self, name: Option<String>) {
+        self.put(&DEVICE, name);
+        self.unset(&DEVICE_CHANGES);
+    }
+
+    /// The device as the computer saves it: with nothing set but its name where it is not set up, and with nothing set
+    /// at all where none is chosen.
+    fn saved_device<'d>(&self, devices: &'d MidiDevices) -> Cow<'d, MidiDevice> {
+        devices.device_or_blank(self.own(&DEVICE))
+    }
+
+    /// The device as the track plays it, whatever engine plays the track now: as it is saved, with what the track set
+    /// in place of that.
+    pub fn midi_device<'d>(&self, devices: &'d MidiDevices) -> Cow<'d, MidiDevice> {
+        let saved = self.saved_device(devices);
+        match self.own(&DEVICE_CHANGES) {
+            Some(changes) => Cow::Owned(changes.applied_to(&saved)),
+            None => saved,
+        }
+    }
+
+    /// Whether the track set anything of its device that the device does not save.
+    fn has_device_changes(&self) -> bool {
+        self.own(&DEVICE_CHANGES).is_some()
+    }
+
+    /// Whether its device can be saved: the track set something of it, and it has a name.
+    pub fn can_save_device(&self, devices: &MidiDevices) -> bool {
+        self.has_device_changes() && self.midi_device(devices).has_name()
+    }
+
+    /// Whether it plays through a MIDI device: its engine is MIDI, and a device is chosen or something of one is set.
+    pub fn plays_midi_device(&self) -> bool {
+        self.get(&SOUND_ENGINE) == SoundEngine::Midi
+            && (self.own(&DEVICE).is_some() || self.has_device_changes())
+    }
+
+    /// Changes the instrument beside the computer's devices: where the change chooses no device in place of one, the
+    /// settings that the track played it with stay, but its name, as what the track sets itself.
+    pub(crate) fn change_beside_devices(
+        &mut self,
+        devices: &MidiDevices,
+        change: impl FnOnce(&mut Instrument) -> Result<(), ValueError>,
+    ) -> Result<(), ValueError> {
+        let played = self.own(&DEVICE).map(|_| self.midi_device(devices).into_owned());
+        change(self)?;
+        if let (Some(played), None) = (played, self.own(&DEVICE)) {
+            self.store_device_changes(&self.saved_device(devices), &played.without_name());
+        }
+        Ok(())
+    }
+
+    /// Change a setting of the device for this track alone.
+    pub(crate) fn change_device(
+        &mut self,
+        devices: &MidiDevices,
+        change: impl FnOnce(&mut MidiDevice) -> Result<(), ValueError>,
+    ) -> Result<(), ValueError> {
+        let mut device = self.midi_device(devices).into_owned();
+        change(&mut device)?;
+        self.store_device_changes(&self.saved_device(devices), &device);
+        Ok(())
+    }
+
+    /// Follow its device as it was saved, whose settings before are given for the track that saved it: that track plays
+    /// what it played, any other what the device now has, each with its own changes.
+    pub(crate) fn follow_saved_device(&mut self, before: &MidiDevice, saved: &MidiDevice) {
+        let device = self.get(&DEVICE_CHANGES).applied_to(before);
+        self.put(&DEVICE, saved.own(&NAME));
+        self.store_device_changes(saved, &device);
+    }
+
+    /// Stores what a device sets otherwise than the saved one.
+    fn store_device_changes(&mut self, saved: &MidiDevice, device: &MidiDevice) {
+        let changes = DeviceChanges::between(saved, device);
+        self.put(&DEVICE_CHANGES, Some(changes).filter(|changes| !changes.is_empty()));
+    }
+}
+
 /// What the instrument's settings come to for whoever plays it.
 impl Instrument {
     /// Whether it plays into one of the song's submixers: through FluidSynth, the built-in synth, a plugin, or one of the
@@ -304,9 +388,7 @@ impl Instrument {
     pub fn plays_into_a_submixer(&self, devices: &MidiDevices) -> bool {
         match self.get(&SOUND_ENGINE) {
             SoundEngine::Fluidsynth | SoundEngine::Synth | SoundEngine::Plugin => true,
-            SoundEngine::Midi => {
-                self.own(&DEVICE).is_some_and(|device| devices.has_audio_input(&device))
-            }
+            SoundEngine::Midi => self.midi_device(devices).has_audio_input(),
             SoundEngine::Off | SoundEngine::OtherTrack => false,
         }
     }

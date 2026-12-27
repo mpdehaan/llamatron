@@ -4,8 +4,11 @@
 //! The computer's MIDI devices: the hardware synths a person set up, which every set names by the names they were given,
 //! and the list of them as its file saves it.
 
-pub mod device_dialog;
+pub(crate) mod changes;
+pub mod operations;
 pub mod settings;
+
+use std::borrow::Cow;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout};
@@ -34,11 +37,28 @@ pub struct MidiDevice {
 
 impl MidiDevice {
     /// A device of a name, played on the first channel of a MIDI output port, with no audio input.
-    pub fn new(name: &str, midi_device: Option<String>) -> Result<MidiDevice, ValueError> {
+    pub fn new(name: &str, midi_device: &str) -> MidiDevice {
+        let mut device = MidiDevice::blank(Some(name.to_string()));
+        device.put(&MIDI_DEVICE, Some(midi_device.to_string()));
+        device
+    }
+
+    /// A device with nothing set but its name, where it is given one.
+    fn blank(name: Option<String>) -> MidiDevice {
         let mut device = MidiDevice::of(Settings::default());
-        device.set(&NAME, Some(name.to_string()))?;
-        device.set(&MIDI_DEVICE, midi_device)?;
-        Ok(device)
+        device.put(&NAME, name);
+        device
+    }
+
+    /// The device with no name.
+    pub(crate) fn without_name(mut self) -> MidiDevice {
+        self.unset(&NAME);
+        self
+    }
+
+    /// Whether it has a name, which it is saved under.
+    pub(crate) fn has_name(&self) -> bool {
+        self.own(&NAME).is_some_and(|name| !name.is_empty())
     }
 
     fn from_data(data: &Data) -> Result<MidiDevice, SongFileError> {
@@ -71,6 +91,13 @@ impl MidiDevice {
     pub fn fits_inputs(&self, channels: usize) -> bool {
         let last = self.get(&FIRST_INPUT) - FIRST_CHANNEL + self.get(&INPUTS).channels() as i64;
         last <= channels as i64
+    }
+
+    /// The numbers of the interface's inputs that it plays into, counted from 1; none where it has no audio input.
+    pub fn input_numbers(&self) -> Vec<i64> {
+        let first = self.get(&FIRST_INPUT);
+        let numbers = (first..).take(self.get(&INPUTS).channels());
+        numbers.filter(|_| self.has_audio_input()).collect()
     }
 
     /// Chooses the interface it is plugged into, by its name, or none; another interface starts at its first input.
@@ -167,6 +194,12 @@ impl MidiDevices {
         self.devices.iter().find(|device| device.get(&NAME) == name)
     }
 
+    /// A device by its name, or one with nothing else set where there is none of that name or no name is given.
+    pub(crate) fn device_or_blank(&self, name: Option<String>) -> Cow<'_, MidiDevice> {
+        let saved = name.as_deref().and_then(|name| self.device(name));
+        saved.map_or_else(|| Cow::Owned(MidiDevice::blank(name)), Cow::Borrowed)
+    }
+
     pub fn devices(&self) -> &[MidiDevice] {
         &self.devices
     }
@@ -175,22 +208,13 @@ impl MidiDevices {
         self.devices.iter().map(|device| device.get(&NAME)).collect()
     }
 
-    /// Whether a track that plays through a device by a name is heard through an audio input.
-    pub fn has_audio_input(&self, name: &str) -> bool {
-        self.device(name).is_some_and(MidiDevice::has_audio_input)
-    }
-
     /// Saves a device as it was edited: in the place of the one it replaces, by that one's name, else last. Refused, and
-    /// nothing changed, where its name is empty, too long or another device's, where it has no MIDI device, and where the
-    /// devices cannot be changed.
+    /// nothing changed, where its name is empty, too long or another device's, and where the devices cannot be changed.
     pub fn save(&mut self, replaced: Option<&str>, device: MidiDevice) -> Result<(), Refused> {
         self.check_changeable()?;
         let is_other = |name: &String| !replaced.is_some_and(|replaced| same_name(replaced, name));
         let taken: Vec<String> = self.names().into_iter().filter(is_other).collect();
         check_name(&device.get(&NAME), &taken)?;
-        if device.own(&MIDI_DEVICE).is_none() {
-            return Err(Refused::said(midi_devices::ERR_NO_MIDI_DEVICE.to_string()));
-        }
         let place = self.devices.iter().position(|each| Some(each.get(&NAME).as_str()) == replaced);
         match place {
             Some(place) => self.devices[place] = device,

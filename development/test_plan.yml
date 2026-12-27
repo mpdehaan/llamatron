@@ -398,6 +398,7 @@ tests_for_code:
               "wizard::"]
   src/model/src/addresses: *window
   src/model/src/commands: *window
+  src/model/src/objects/midi_devices: *window
   src/model/src/pages: *window
 
   # The song wizard, the songs played, and the files read and written.

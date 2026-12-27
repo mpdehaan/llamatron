@@ -7,13 +7,14 @@
 // report places it, where playback stands at that moment, so that the line moves each frame by the time gone by: the
 // pattern's to the dot across its drawing; on Arrange, by the share of a scene or a clip its light's reading says has
 // played, the line across a scene's header, the line across a clip once a pass, and a clip's box a pass, written once
-// a pass; the time in each scene's header, once a second while the scene plays; and what sounds now on the pictures of an
-// instrument's parts. Where the
+// a pass; the time in each scene's header, once a second while the scene plays; what sounds now on the pictures of an
+// instrument's parts; and the bars of the levels of its audio inputs. Where the
 // report says that what the page shows changed, as where its drawing scrolled to follow the play head or a picture
 // arrived, it asks for the description again first.
 import { describeAgain, lights } from './bridge';
 import { CLOCK, SCENE_TIME } from './classNames';
 import type { UiLightReport, UiLightState } from './generated/descriptions';
+import { INPUT_LEVEL_ATTRIBUTE } from './widgets/FieldRow';
 import { moveCanvases } from './widgets/partCanvases';
 import {
   OVERVIEW_PLAY_HEAD,
@@ -30,6 +31,8 @@ import {
 
 /** The attribute naming the light an element shows. */
 const LIGHT_ATTRIBUTE = 'data-light';
+/** The style sheet's token of the segment after the last one lit in a level's bar. */
+const LIT_TO_TOKEN = '--lit-to';
 
 let isRunning = false;
 /** Whether the loop was asked for since its last report, which may be of before what was asked, so that it goes on. */
@@ -45,21 +48,23 @@ interface UiPlayedPart {
   filled: number | null;
 }
 /** Each light's elements on the page and the parts of its box that show how much has played, the time in each scene's
- * header by the scene's light, the drawings' play heads and the clock; and the state each light was last given. */
+ * header by the scene's light, the drawings' play heads, the bars of the audio inputs' levels by the input, and the
+ * clock; and the state each light was last given. */
 let elements = new Map<number, HTMLElement[]>();
 let playedParts = new Map<number, UiPlayedPart[]>();
 let drawingPlayHeads: HTMLElement[] = [];
 let overviewPlayHeads: HTMLElement[] = [];
+let inputLevels = new Map<number, HTMLElement[]>();
 let sceneTimes = new Map<number, Element>();
 let clock: Element | null = null;
 let lastStates = new Map<number, UiLightState>();
 
-/** The elements carrying an attribute that names a light, by the light each names. */
-function byLight(attribute: string): Map<number, HTMLElement[]> {
+/** The elements with an attribute whose value is a number, such as the light each shows, by that number. */
+function byNumber(attribute: string): Map<number, HTMLElement[]> {
   const found = new Map<number, HTMLElement[]>();
   for (const element of document.querySelectorAll<HTMLElement>(`[${attribute}]`)) {
-    const light = Number(element.getAttribute(attribute));
-    found.set(light, [...(found.get(light) ?? []), element]);
+    const number = Number(element.getAttribute(attribute));
+    found.set(number, [...(found.get(number) ?? []), element]);
   }
   return found;
 }
@@ -73,20 +78,21 @@ export function forgetLights(): void {
  * light and the clock. */
 function findLights(): void {
   isTableOld = false;
-  elements = byLight(LIGHT_ATTRIBUTE);
+  elements = byNumber(LIGHT_ATTRIBUTE);
   const part = (element: HTMLElement): UiPlayedPart => ({
     element,
     passes: Number(element.getAttribute(PASSES_ATTRIBUTE)),
     isPasses: element.classList.contains(PASSES_CLASS),
     filled: null,
   });
-  const parts = [...byLight(PLAY_HEAD_LIGHT_ATTRIBUTE)];
+  const parts = [...byNumber(PLAY_HEAD_LIGHT_ATTRIBUTE)];
   playedParts = new Map(parts.map(([light, elements]) => [light, elements.map(part)]));
   const linesOver = ({ part }: UiDrawingPlayHead) => [
     ...document.querySelectorAll<HTMLElement>(`.${PLAY_HEAD_CLASS}.${part}`),
   ];
   drawingPlayHeads = linesOver(STEPS_PLAY_HEAD);
   overviewPlayHeads = linesOver(OVERVIEW_PLAY_HEAD);
+  inputLevels = byNumber(INPUT_LEVEL_ATTRIBUTE);
   const times = [...document.querySelectorAll(`.${SCENE_TIME}`)];
   sceneTimes = new Map(
     times.map((time) => [Number(time.closest(`[${LIGHT_ATTRIBUTE}]`)?.getAttribute(LIGHT_ATTRIBUTE)), time]),
@@ -144,6 +150,11 @@ function show(report: UiLightReport): void {
     movePlayHead(line, PLAY_HEAD_DOT_TOKEN, report.overview_play_head);
   }
   moveCanvases(report);
+  for (const [input, bars] of inputLevels) {
+    for (const bar of bars) {
+      bar.style.setProperty(LIT_TO_TOKEN, String(report.input_levels[input] ?? 0));
+    }
+  }
   showTime(clock, report.clock_text);
   for (const time of report.scene_times) {
     showTime(sceneTimes.get(time.light), time.time_text);

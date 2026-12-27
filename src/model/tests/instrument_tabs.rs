@@ -12,7 +12,8 @@ use llamatron_model::addresses::scope::{EditScope, ReadScope};
 use llamatron_model::addresses::sound_addresses::{
     plays_a_kit, SoundItemRef, SoundRef, VoicePartRef, VoicePlace,
 };
-use llamatron_model::addresses::{InstrumentRef, PresetRef, TrackRef};
+use llamatron_model::addresses::{DeviceRef, InstrumentRef, PresetRef, TrackRef};
+use llamatron_model::file::constants::file_format::InstrumentWords;
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
 use llamatron_model::objects::global::GlobalSettings;
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
@@ -22,6 +23,7 @@ use llamatron_model::objects::instrument::{
     Instrument, COMPONENT_STATE, CONTROLLER_STATE, KEYSWITCHES, PLUGIN_CLASS, PREVIEW_WORDS, SOUND,
     SOUND_ENGINE,
 };
+use llamatron_model::objects::midi_devices::MidiDevice;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::pages::page::Page;
@@ -146,7 +148,11 @@ impl ShownInstrument {
         });
         let placed = above.into_iter().chain(own).filter_map(|row| match row {
             PageRow::Setting { rows, setting } => Some((rows, vec![setting])),
-            PageRow::Fixed { .. } | PageRow::Heading(_) | PageRow::Button { .. } => None,
+            PageRow::Fixed { .. }
+            | PageRow::Heading(_)
+            | PageRow::Button { .. }
+            | PageRow::InputLevel { .. }
+            | PageRow::BlankLine => None,
         });
         self.visible(placed.collect())
     }
@@ -155,7 +161,9 @@ impl ShownInstrument {
     fn declared(&self) -> Option<Vec<String>> {
         let engine = self.set.instrument(&self.key)?.get(&SOUND_ENGINE);
         // Its sound's rows are the sound's own; its keyswitches and its preview words have a button and a dialog each;
-        // a plugin's class and saved state are the plugin's to give.
+        // a plugin's class and saved state are the plugin's to give; what the track changed of its MIDI device shows in
+        // the device's own rows.
+        let is_a_devices = |id: &SettingId| id.name() == InstrumentWords::DEVICE_CHANGES;
         let elsewhere = [
             SOUND.id(),
             KEYSWITCHES.id(),
@@ -164,7 +172,8 @@ impl ShownInstrument {
             COMPONENT_STATE.id(),
             CONTROLLER_STATE.id(),
         ];
-        let own = ids::<Instrument, _>().map(|(id, _)| id).filter(|id| !elsewhere.contains(id));
+        let own = ids::<Instrument, _>().map(|(id, _)| id);
+        let own = own.filter(|id| !elsewhere.contains(id) && !is_a_devices(id));
         let mut rows = vec![(self.own_rows(), own.collect())];
         match engine {
             SoundEngine::Synth => rows.extend(self.synth_rows()?),
@@ -172,7 +181,11 @@ impl ShownInstrument {
                 rows.extend(self.effect_rows()?);
                 rows.push((self.sound_ref()?.shared(), vec![settings::VOLUME.id()]));
             }
-            SoundEngine::Off | SoundEngine::Midi | SoundEngine::OtherTrack => {}
+            SoundEngine::Midi => {
+                let device = DeviceRef { instrument: self.key.clone() }.shared();
+                rows.push((device, ids::<MidiDevice, _>().map(|(id, _)| id).collect()));
+            }
+            SoundEngine::Off | SoundEngine::OtherTrack => {}
         }
         self.visible(rows)
     }

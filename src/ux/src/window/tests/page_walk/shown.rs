@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What the tab shown shows: something, a value for every setting, every text with its own words in it, each place once,
-//! and never a row of one tab.
+//! and never a row of one tab that is not a block of settings.
 
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_strings::synths::MSG_PRESET_LABEL;
@@ -25,6 +25,12 @@ fn places(reader: &UiDescriptionReader) -> Vec<Focus> {
     places.into_iter().map(|(_, place)| place).collect()
 }
 
+/// Whether the page shows one tab as a row of them; a tab that is a tile is a block of settings, whose title it shows.
+fn has_row_of_one_tab(reader: &UiDescriptionReader) -> bool {
+    let tabs = reader.details().map(|page| page.tabs.labels.as_slice()).unwrap_or_default();
+    matches!(tabs, [only] if only.tile.is_none())
+}
+
 /// What is wrong with what the tab shown shows.
 pub(super) fn faults(reader: &UiDescriptionReader) -> Vec<String> {
     let places = places(reader);
@@ -37,7 +43,7 @@ pub(super) fn faults(reader: &UiDescriptionReader) -> Vec<String> {
             faults.push(format!("{place:?} is the place of more than one thing"));
         }
     }
-    if reader.tab_titles().len() == 1 {
+    if has_row_of_one_tab(reader) {
         faults.push("the page shows a row of one tab".to_string());
     }
     let fields = reader.details().into_iter().flat_map(|page| page.fields());

@@ -264,6 +264,8 @@ impl InstrumentWriter<'_> {
                     .map_or("", |definition| definition.text);
                 Some(Data::map_of(vec![(keys::BUTTON, Data::text(title))]))
             }
+            // The level moves with the sound and a blank line says nothing.
+            PageRow::InputLevel { .. } | PageRow::BlankLine => None,
         }
     }
 

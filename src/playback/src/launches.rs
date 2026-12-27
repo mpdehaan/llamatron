@@ -893,7 +893,7 @@ fn is_played_on_song(document: &Document, key: &str) -> bool {
         return false;
     };
     let device = played.and_then(|held| midi_device_of(document, held));
-    if device.is_some_and(MidiDevice::has_audio_input) {
+    if device.is_some_and(|device| device.has_audio_input()) {
         return true;
     }
     let effects = track_plugin_effects(setlist, song, owner.track);

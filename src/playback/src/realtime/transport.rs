@@ -1265,8 +1265,8 @@ fn routes_after(
             routes.push((track, plugin_route(held, plugin.slot)));
         } else if held.uses_fluidsynth() {
             sampled.push((track, held));
-        } else if let Some(device) = midi_device_of(document, held) {
-            routes.push((track, device_route(document, device)));
+        } else if let Some(route) = device_route(document, held) {
+            routes.push((track, route));
         }
     }
     let is_drum = |track: TrackId| song.track(track).is_some_and(|held| held.is_drum());
@@ -1358,8 +1358,7 @@ fn channels_in_use(document: &Document) -> Vec<(String, i64)> {
     let connected = output_port_names();
     let mut pairs: Vec<(String, i64)> = Vec::new();
     for (_, instrument) in document.setlist().sounding_instruments() {
-        let device = midi_device_of(document, instrument);
-        let route = device.map(|device| device_route(document, device));
+        let route = device_route(document, instrument);
         let Some(TrackOutput { port, channel, .. }) = route else { continue };
         let pair = (port, channel);
         if connected.contains(&pair.0) && !pairs.contains(&pair) {

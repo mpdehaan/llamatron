@@ -940,7 +940,7 @@ impl Song {
                 matches!(
                     instrument.get(&SOUND_ENGINE),
                     SoundEngine::Synth | SoundEngine::Fluidsynth
-                ) || instrument.played_device().is_some()
+                ) || instrument.plays_midi_device()
             })
         })
     }
@@ -1008,12 +1008,17 @@ impl Song {
         self.tracks.iter().find(plays_it).map(Track::id)
     }
 
-    /// Every track that names a MIDI device names another in its place, or none, whatever engine plays the track now.
-    pub(crate) fn replace_midi_device(&mut self, name: &str, replacement: Option<&str>) {
+    /// Changes the instrument of every track that names a MIDI device, whatever engine plays the track now.
+    pub(crate) fn change_midi_device(
+        &mut self,
+        name: &str,
+        change: impl Fn(TrackId, &mut Instrument),
+    ) {
         for track in &mut self.tracks {
+            let id = track.id();
             let instrument = track.instrument_mut();
             if instrument.own(&DEVICE).as_deref() == Some(name) {
-                instrument.put(&DEVICE, replacement.map(str::to_string));
+                change(id, instrument);
             }
         }
     }
@@ -1044,7 +1049,7 @@ impl Song {
                 return Err(user);
             }
             if engine != before {
-                instrument.unset(&DEVICE);
+                instrument.choose_device(None);
             }
         }
         if engine != before {

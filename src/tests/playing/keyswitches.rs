@@ -128,8 +128,7 @@ const INTERFACE: &str = "Interface";
 /// The scenario with its lead's device set up on the computer, plugged into an audio input or into none.
 fn with_leads_device(audio_input: Option<&str>) -> Document {
     let mut document = Document::new(read_set("playing/keyswitched.yml"), None);
-    let port = Some(LEAD_PORT.to_string());
-    let mut device = MidiDevice::new(LEAD_DEVICE, port).expect("the device's settings");
+    let mut device = MidiDevice::new(LEAD_DEVICE, LEAD_PORT);
     device.set(&MIDI_CHANNEL, Some(LEAD_CHANNEL)).expect("a channel that MIDI has");
     device.set(&AUDIO_INPUT, audio_input.map(str::to_string)).expect("the audio input");
     add_midi_device(&mut document, device);

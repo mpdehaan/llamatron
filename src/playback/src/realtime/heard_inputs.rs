@@ -4,6 +4,7 @@
 //! The audio inputs that a song's MIDI devices come back through: which are heard now, each in the slot of the engine its
 //! device has, and at what level.
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
@@ -14,7 +15,9 @@ use llamatron_document::Document;
 use llamatron_model::objects::computer_devices::ConnectedSoundDevice;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::{Instrument, PAN};
-use llamatron_model::objects::midi_devices::settings::{FIRST_INPUT, GAIN, INPUTS, NAME};
+use llamatron_model::objects::midi_devices::settings::{
+    FIRST_INPUT, GAIN, INPUTS, MIDI_DEVICE, NAME,
+};
 use llamatron_model::objects::midi_devices::MidiDevice;
 use llamatron_strings::{fill, midi_devices, named};
 use llamatron_synthesis::dsp::{DECIBELS_A_DECADE, DECIBEL_BASE, PERCENT};
@@ -65,7 +68,7 @@ impl InterfaceList {
 struct HeardTrack<'a> {
     track: TrackId,
     instrument: &'a Instrument,
-    device: &'a MidiDevice,
+    device: Cow<'a, MidiDevice>,
 }
 
 /// The tracks of a document's current song that are heard through an audio input, in their order.
@@ -84,11 +87,12 @@ pub fn has_heard_inputs(document: &Document) -> bool {
     !heard_tracks(document).is_empty()
 }
 
-/// The names of the devices that a document's current song is heard from through an audio input, in the tracks' order.
+/// The names of the devices that a document's current song is heard from through an audio input, in the tracks' order,
+/// one with no name by its MIDI port's.
 pub fn heard_device_names(document: &Document) -> Vec<String> {
     let mut names: Vec<String> = Vec::new();
-    for heard in heard_tracks(document) {
-        let name = heard.device.get(&NAME);
+    for HeardTrack { device, .. } in heard_tracks(document) {
+        let name = device.own(&NAME).or_else(|| device.own(&MIDI_DEVICE)).unwrap_or_default();
         if !names.contains(&name) {
             names.push(name);
         }
@@ -105,15 +109,15 @@ pub(crate) fn heard_inputs(
 ) -> Vec<HeardInput> {
     let mut inputs: BTreeMap<usize, HeardInput> = BTreeMap::new();
     for HeardTrack { track, instrument, device } in heard_tracks(document) {
-        let Some(slot) = input_slot(document, device) else { continue };
-        let Some(input) = device_input(device, connected) else { continue };
+        let Some(slot) = input_slot(document, instrument) else { continue };
+        let Some(input) = device_input(&device, connected) else { continue };
         let is_listened_to =
             listened.is_some() && instrument_key(document, track).as_deref() == listened;
         let is_silent = document.song().is_heard_as_muted(track) && !is_listened_to;
         let level = if is_silent { 0.0 } else { input.level };
         let pan = instrument.get(&PAN) as f64 / PERCENT;
         let input = PlayedInput { level, pan, ..input };
-        let latency = latency_of(device);
+        let latency = latency_of(&device);
         let heard = inputs.entry(slot).or_insert(HeardInput { slot, latency, input });
         heard.input.level = heard.input.level.max(level);
     }

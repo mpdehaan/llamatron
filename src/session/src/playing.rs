@@ -148,7 +148,10 @@ impl SetSession {
                 !is_part_heard && self.playback.is_song_playing()
             }
             PlaybackRequest::Play | PlaybackRequest::Loop => self.playback.is_playing(),
-            PlaybackRequest::Stop | PlaybackRequest::Silence | PlaybackRequest::OpenPlugin => false,
+            PlaybackRequest::Stop
+            | PlaybackRequest::Silence
+            | PlaybackRequest::OpenPlugin
+            | PlaybackRequest::MeasureLatency => false,
         }
     }
 

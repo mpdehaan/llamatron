@@ -6,7 +6,9 @@
 
 use std::collections::HashMap;
 
-use llamatron_backend::engine::metering::{OutputReading, SpectrumReading, SPECTRUM_BANDS};
+use llamatron_backend::engine::metering::{
+    InputLevels, OutputReading, SpectrumReading, SPECTRUM_BANDS,
+};
 use llamatron_synthesis::pictures::movement::NoteOnPictures;
 
 /// The instrument shown, by its key, and the highest level each band of each instrument's last sound reached.
@@ -33,7 +35,8 @@ fn joined(one: OutputReading, other: OutputReading) -> OutputReading {
         peaks: louder(one.spectrum.peaks, other.spectrum.peaks),
         is_sounding: one.spectrum.is_sounding || other.spectrum.is_sounding,
     };
-    OutputReading { spectrum, note: newer(one.note, other.note) }
+    let input = one.input.louder(other.input);
+    OutputReading { spectrum, note: newer(one.note, other.note), input }
 }
 
 impl OutputMeter {
@@ -56,8 +59,7 @@ impl OutputMeter {
         outputs: impl IntoIterator<Item = Option<OutputReading>>,
     ) -> Option<OutputReading> {
         let shown = self.shown.as_ref()?;
-        let is_sounding = |reading: &OutputReading| reading.spectrum.is_sounding;
-        let sounding = outputs.into_iter().flatten().filter(is_sounding);
+        let sounding = outputs.into_iter().flatten().filter(OutputReading::is_sounding);
         if let Some(reading) = sounding.reduce(joined) {
             self.last_played.insert(shown.clone(), reading.spectrum.peaks);
             return Some(reading);
@@ -65,6 +67,6 @@ impl OutputMeter {
         let peaks = *self.last_played.get(shown)?;
         let levels = [0.0; SPECTRUM_BANDS];
         let spectrum = SpectrumReading { levels, peaks, is_sounding: false };
-        Some(OutputReading { spectrum, note: None })
+        Some(OutputReading { spectrum, note: None, input: InputLevels::SILENT })
     }
 }

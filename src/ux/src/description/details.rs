@@ -30,6 +30,8 @@ use crate::window::targets::{UiTargetId, UiTargetRange};
 
 /// The lines a heading over a field takes: a blank one, and its own.
 pub(crate) const HEADING_ABOVE_LINES: u32 = 2;
+/// The line over the first field of a group with no heading.
+pub(crate) const BLANK_ABOVE_LINES: u32 = 1;
 
 /// One object's page: its group, whose color the top bar's stripe and the path's circle show; the fields above its tabs,
 /// each in a box of its own; its tabs; the top line of the panel under them, where they are tiles; and what the chosen tab contains: a drawing over the rest, such as a dialog's remarks above its fields; its column groups stacked top to bottom, the first of a tab's columns a list where it has one, such as a clip's patterns; a drawing in character cells, or sections that open and close, as the draws', and the rule closing their box under the last; on a page with more than one view, the switch between them; and
@@ -286,10 +288,10 @@ impl UiDetailsDescription {
 
 impl UiColumnDescription {
     /// The line of the column a row of its fields is on: past the blank lines above, past the column's heading, past
-    /// the fields before it, each with every line it takes, and past the heading over the field.
+    /// the fields before it, each with every line it takes, and past the lines over the field.
     pub fn line_of(&self, row: usize) -> u32 {
         let before: u32 = self.fields.iter().take(row).map(UiFieldDescription::lines).sum();
-        let above = self.fields.get(row).map_or(0, UiFieldDescription::heading_lines);
+        let above = self.fields.get(row).map_or(0, UiFieldDescription::lines_above);
         self.blank_lines_above + before + u32::from(self.heading.is_some()) + above
     }
 
@@ -315,7 +317,7 @@ pub fn page_color(object: &PageObject) -> PageGroup {
 }
 
 /// A row of tabs as the page draws it: its labels; none of a page or a dialog of one tab, where there is no other to
-/// choose.
+/// choose, but where that tab is a tile, which shows its settings.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiTabRow {
@@ -324,7 +326,8 @@ pub struct UiTabRow {
 
 impl UiTabRow {
     pub fn new(tabs: Vec<UiTabLabel>) -> UiTabRow {
-        UiTabRow { labels: if tabs.len() > 1 { tabs } else { Vec::new() } }
+        let is_shown = tabs.len() > 1 || tabs.iter().any(|tab| tab.tile.is_some());
+        UiTabRow { labels: if is_shown { tabs } else { Vec::new() } }
     }
 }
 
@@ -526,6 +529,11 @@ pub struct UiFieldDescription {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub heading_above: Option<String>,
+    /// Whether a blank line alone is over the field, where it is the first of a group with no heading; left out of the
+    /// description where none is.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(as = "Option<bool>", optional)]
+    pub is_blank_above: bool,
     /// The line directly under the field, where its setting declares one.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -560,14 +568,18 @@ impl UiFieldDescription {
         std::iter::once(self).chain(second)
     }
 
-    /// The lines the field takes: those of the heading over it, its own and the one under it, where it has one.
+    /// The lines the field takes: those over it, its own and the one under it, where it has one.
     pub fn lines(&self) -> u32 {
-        self.heading_lines() + 1 + u32::from(self.remark.is_some())
+        self.lines_above() + 1 + u32::from(self.remark.is_some())
     }
 
-    /// The lines the heading over the field takes; none where it has no heading.
-    fn heading_lines(&self) -> u32 {
-        self.heading_above.as_ref().map_or(0, |_| HEADING_ABOVE_LINES)
+    /// The lines over the field: those of its heading, or a blank one, where it has either.
+    fn lines_above(&self) -> u32 {
+        match (&self.heading_above, self.is_blank_above) {
+            (Some(_), _) => HEADING_ABOVE_LINES,
+            (None, true) => BLANK_ABOVE_LINES,
+            (None, false) => 0,
+        }
     }
 
     /// A field that only shows its text, changing nothing, by its identity.
@@ -589,6 +601,16 @@ impl UiFieldDescription {
         control: UiFieldControl,
         subject: UiFieldSubject,
     ) -> UiFieldDescription {
+        let shown = UiFieldDescription::shown_only(target, label, control);
+        UiFieldDescription { subject: Some(subject), ..shown }
+    }
+
+    /// A field that no cursor goes to, since nothing is done with it, its value shown empty.
+    pub fn shown_only(
+        target: UiTargetId,
+        label: String,
+        control: UiFieldControl,
+    ) -> UiFieldDescription {
         UiFieldDescription {
             target,
             label,
@@ -598,13 +620,15 @@ impl UiFieldDescription {
             is_locked: false,
             remark: None,
             heading_above: None,
+            is_blank_above: false,
             second: None,
             is_loading: false,
-            subject: Some(subject),
+            subject: None,
         }
     }
 
-    /// What the field is, by which the cursor finds it; none on a field read back from its text.
+    /// What the field is, by which the cursor finds it; none on a field that no cursor goes to, or read back from its
+    /// text.
     pub fn id(&self) -> Option<&FieldId> {
         self.subject.as_ref().map(|subject| &subject.id)
     }
@@ -645,6 +669,10 @@ pub enum UiFieldControl {
     OwnEditor,
     MultiPicker,
     Fixed,
+    /// The level of the sound that comes in on one of an instrument's audio inputs, from 0, as the lights report it.
+    Level {
+        input: u32,
+    },
     /// A button among a column's fields, drawn as every button of a bar is; ENTER or a press runs its command.
     Button {
         button: UiBarButton,

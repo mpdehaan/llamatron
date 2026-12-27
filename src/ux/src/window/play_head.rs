@@ -11,14 +11,26 @@ use std::ops::Range;
 
 use llamatron_drawing::part_picture_request::moments_by_part;
 use llamatron_drawing::pattern::PatternScroll;
+use llamatron_playback::OutputReading;
 use llamatron_session::navigation::grid::GridMove;
 
 use crate::description::page::UiPageDescription;
 use crate::lights::{height_of, places_of, UiLightReport, UiOutputReading, UiSoundingParts};
+use crate::looks::measures::GAUGE_SEGMENTS;
 use crate::window::UiWindow;
 
 /// The step the cursor goes to by Left once the Listen has stopped.
 const FIRST_STEP: usize = 0;
+
+/// The spectrum of an output as its drawing shows it.
+fn shown_output(reading: &OutputReading) -> UiOutputReading {
+    let spectrum = &reading.spectrum;
+    UiOutputReading {
+        levels: places_of(&spectrum.levels),
+        peaks: places_of(&spectrum.peaks),
+        is_sounding: spectrum.is_sounding,
+    }
+}
 
 impl UiWindow {
     /// What moves at the screen's rate, once a frame: the drawing shown following the play head, then the lights,
@@ -27,9 +39,12 @@ impl UiWindow {
     pub fn frame(&mut self) -> UiLightReport {
         let is_scrolled = self.follow_play_head();
         let has_pictures = self.part_pictures.take_made();
-        let (output, sounding) = self.output_reading().unzip();
+        let reading = self.session.playback.output_reading();
+        let output = reading.as_ref().map(shown_output);
+        let input_levels = reading.as_ref().map(|reading| self.lit_input_levels(reading));
+        let sounding = reading.as_ref().and_then(|reading| self.sounding_parts(reading));
         let lights = self.lights();
-        let has_sound = output.as_ref().is_some_and(|output| output.is_sounding);
+        let has_sound = reading.is_some_and(|reading| reading.is_sounding());
         let is_moving = lights.is_moving
             || self.is_waiting_for_pictures()
             || has_sound
@@ -37,25 +52,25 @@ impl UiWindow {
             || self.session.playback.is_following_inputs(&self.session.document)
             || self.session.has_export();
         let is_page_changed = is_scrolled || has_pictures || self.is_changed_since_described();
-        let sounding = sounding.flatten();
-        UiLightReport { is_page_changed, is_moving, output, sounding, ..lights }
+        let input_levels = input_levels.unwrap_or_default();
+        UiLightReport { is_page_changed, is_moving, output, input_levels, sounding, ..lights }
     }
 
-    /// What the instrument whose output the page shows plays, or last played; none where it has played nothing or the
-    /// page shows no output; with where its newest note is on the pictures of its parts, none while no note sounds.
-    fn output_reading(&mut self) -> Option<(UiOutputReading, Option<UiSoundingParts>)> {
-        let reading = self.session.playback.output_reading()?;
-        let spectrum = reading.spectrum;
-        let output = UiOutputReading {
-            levels: places_of(&spectrum.levels),
-            peaks: places_of(&spectrum.peaks),
-            is_sounding: spectrum.is_sounding,
-        };
-        let sounding = reading.note.map(|note| UiSoundingParts {
+    /// How many segments of the bar of each side of the audio input shown are lit, at the Gain of the instrument's
+    /// device.
+    fn lit_input_levels(&self, reading: &OutputReading) -> Vec<u32> {
+        let shares = reading.input.shares(self.session.shown_input_gain() as f64);
+        shares.map(|share| (share * f64::from(GAUGE_SEGMENTS)).round() as u32).to_vec()
+    }
+
+    /// Where the newest note of the output shown is on the pictures of its instrument's parts; none while no note
+    /// sounds.
+    fn sounding_parts(&self, reading: &OutputReading) -> Option<UiSoundingParts> {
+        let note = reading.note?;
+        Some(UiSoundingParts {
             parts: moments_by_part(self.part_pictures.shown_entries(), &note),
             routes: note.routes.iter().map(|share| height_of(*share)).collect(),
-        });
-        Some((output, sounding))
+        })
     }
 
     /// The drawing's steps on screen follow the step the pattern's Listen plays; once it has stopped they follow it

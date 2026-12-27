@@ -359,6 +359,7 @@ fn kind_changed(control: &UiFieldControl) -> Option<UiKindChanged> {
         | UiFieldControl::Prompted
         | UiFieldControl::OwnEditor
         | UiFieldControl::Button { .. }
+        | UiFieldControl::Level { .. }
         | UiFieldControl::Fixed => None,
     }
 }

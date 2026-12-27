@@ -21,6 +21,8 @@ pub mod sound_spec;
 pub mod testing;
 pub mod unplayable_tracks;
 
+/// What an instrument's output is measured to play, for the crates above, which do not use the backend.
+pub use llamatron_backend::engine::metering::OutputReading;
 /// How far an export's sound has got, and its cancel, for the crates above, which do not use the backend.
 pub use llamatron_backend::export_progress;
 /// The sound inputs and the hardware synths that a test connects, for the crates above, which do not use the backend.

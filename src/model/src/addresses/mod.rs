@@ -37,6 +37,7 @@ use crate::objects::ids::TrackId;
 use crate::objects::instrument::preset_choice::PresetChoice;
 use crate::objects::instrument::sound::Sound;
 use crate::objects::instrument::{Instrument, InstrumentContext};
+use crate::objects::midi_devices::MidiDevice;
 use crate::objects::pattern::{Pattern, PatternContext};
 use crate::objects::scale::NamedScale;
 use crate::objects::scene::{self, Scene, SceneContext};
@@ -83,6 +84,12 @@ pub struct InstrumentRef {
 /// The preset that a built-in synth's sound is, by its instrument's key.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PresetRef {
+    pub instrument: String,
+}
+
+/// The MIDI device that a track plays through, as the track plays it, by its instrument's key.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DeviceRef {
     pub instrument: String,
 }
 
@@ -324,7 +331,10 @@ impl AddressedObject for InstrumentRef {
         edited: &mut EditScope<'_>,
         change: impl FnOnce(&mut Instrument) -> Result<(), ValueError>,
     ) -> Result<(), ValueError> {
-        edited.setlist.change_instrument(&self.name, change)
+        let devices = edited.global.midi_devices();
+        edited.setlist.change_instrument(&self.name, |instrument| {
+            instrument.change_beside_devices(devices, change)
+        })
     }
 }
 
@@ -360,6 +370,33 @@ impl AddressedObject for PresetRef {
         edited.setlist.change_instrument(&self.instrument, |instrument| {
             instrument.load_preset(preset);
             Ok(())
+        })
+    }
+}
+
+impl AddressedObject for DeviceRef {
+    type Object = MidiDevice;
+
+    type Context<'a> = ();
+
+    fn address(&self) -> RowsAddress {
+        RowsAddress::Device(self.clone())
+    }
+
+    fn object<'a>(&'a self, scope: ReadScope<'a>) -> Option<(Cow<'a, MidiDevice>, ())> {
+        let instrument = scope.setlist().instrument(&self.instrument)?;
+        Some((instrument.midi_device(scope.global().midi_devices()), ()))
+    }
+
+    /// The device changes for this track alone.
+    fn change_in(
+        &self,
+        edited: &mut EditScope<'_>,
+        change: impl FnOnce(&mut MidiDevice) -> Result<(), ValueError>,
+    ) -> Result<(), ValueError> {
+        let devices = edited.global.midi_devices();
+        edited.setlist.change_instrument(&self.instrument, |instrument| {
+            instrument.change_device(devices, change)
         })
     }
 }

@@ -5,7 +5,7 @@
 //! the prompt holding the text and the answer button its cursor is on; and a dialog that only tells something.
 
 use llamatron_core::editing::text_limit::TextLimit;
-use llamatron_model::commands::bars::{Bar, CONFIRM_BUTTONS};
+use llamatron_model::commands::bars::CONFIRM_BUTTONS;
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::dialog::Dialog;
 use llamatron_model::commands::pending_object::AnswerTitles;
@@ -53,12 +53,12 @@ fn answer_buttons() -> Vec<UiBarButton> {
 
 /// YES and NO titled OK and Cancel, as a dialog's buttons where it asks for something typed or picked.
 pub fn ok_cancel_buttons() -> Vec<UiBarButton> {
-    titled_answer_buttons(CONFIRM_BUTTONS, TYPING_ANSWERS)
+    titled_answer_buttons(TYPING_ANSWERS)
 }
 
-/// The buttons of a dialog's bar, YES and NO under its own titles, such as Import and Cancel.
-pub fn titled_answer_buttons(bar: Bar, titles: AnswerTitles) -> Vec<UiBarButton> {
-    let mut buttons = enabled_buttons(bar);
+/// YES and NO under a dialog's own titles, such as Import and Cancel.
+pub fn titled_answer_buttons(titles: AnswerTitles) -> Vec<UiBarButton> {
+    let mut buttons = enabled_buttons(CONFIRM_BUTTONS);
     for button in &mut buttons {
         match button.action {
             Command::Yes => button.title = titles.accept.to_string(),

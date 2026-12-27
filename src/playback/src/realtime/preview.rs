@@ -56,7 +56,7 @@ use crate::error::PlaybackError;
 use crate::offline::fluidsynth_installed;
 use crate::plugins::song_plugins;
 use crate::realtime::backend::output_port_names;
-use crate::realtime::device_routes::{device_route, midi_device_of, port_of};
+use crate::realtime::device_routes::{device_route, port_of};
 use crate::realtime::keys::KeyInstrument;
 use crate::realtime::player::ClipLaunch;
 use crate::realtime::relay::{RelayedRequests, RelayedRoute};
@@ -841,8 +841,8 @@ pub(crate) fn outside_route(
         let pan = Some(sampled.pan_control_in_effect());
         return TrackOutput { pan, ..fluidsynth_route(sampled, channel) };
     }
-    match held.and_then(|held| midi_device_of(document, held)) {
-        Some(device) => TrackOutput { latency: 0.0, input: None, ..device_route(document, device) },
+    match held.and_then(|held| device_route(document, held)) {
+        Some(route) => TrackOutput { latency: 0.0, input: None, ..route },
         None => TrackOutput::new(String::new(), 0),
     }
 }

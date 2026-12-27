@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The settings of a MIDI device, each declared once, and how its dialog groups them.
+//! The settings of a MIDI device, each declared once, and how the page of a track that plays it groups them.
 
 use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::column::ColumnHeading;
@@ -15,7 +15,7 @@ use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::plain::PlainValue;
-use llamatron_core::editing::setting::{Setting, SettingId};
+use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::constants::units::PAIR;
 use llamatron_midi::{MAX_CHANNEL, MIN_CHANNEL};
@@ -54,7 +54,7 @@ impl ClosedSet for InputWidth {
     const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
-/// Each width's word and the name the dialog shows it by.
+/// Each width's word and the name it is shown by.
 static INPUT_WIDTH_NAMES: &[(&str, &str)] = &[
     (InputWidthWords::MONO, midi_devices::MSG_MONO),
     (InputWidthWords::STEREO, midi_devices::MSG_STEREO),
@@ -88,7 +88,8 @@ pub static MIDI_CHANNEL: Setting<WholeKind> = Setting::new(
     WholeKind::between(MIN_CHANNEL, MAX_CHANNEL),
 )
 .defaulting_to(MIN_CHANNEL)
-.error_text(midi_devices::ERR_BAD_MIDI_CHANNEL);
+.error_text(midi_devices::ERR_BAD_MIDI_CHANNEL)
+.drawn(ControlKind::GAUGE);
 /// How many milliseconds after a note is sent the device is heard: its notes are sent that much earlier.
 pub static LATENCY: Setting<WholeKind> = Setting::new(
     MidiDeviceWords::LATENCY,
@@ -158,11 +159,6 @@ fn shown_audio_input(device: &MidiDevice, _: &()) -> String {
     shown_sound_device(marks::MSG_NONE_SHOWN, &AUDIO_INPUTS.connected(), chosen.as_deref())
 }
 
-/// The input's own field beside Inputs, where the device has an audio input.
-fn input_beside(device: &MidiDevice, _: &()) -> Option<SettingId> {
-    device.own(&AUDIO_INPUT).is_some().then(|| FIRST_INPUT.id())
-}
-
 /// Each input of the interface, or each pair of its inputs where the device is stereo; the first alone of an interface
 /// that is not connected.
 fn input_choices(device: &MidiDevice, _: &()) -> Vec<LabeledChoice> {
@@ -198,24 +194,17 @@ fn shown_input(device: &MidiDevice, _: &()) -> String {
     }
 }
 
-/// A device's settings in its file's order, and its dialog: its name, then its MIDI settings and its audio settings,
-/// each group under its heading.
+/// A device's settings in its file's order, and the groups a track's page places them in: its name, its MIDI settings
+/// and its audio settings.
 pub(super) fn midi_device_layout() -> ObjectLayout<MidiDevice> {
     let channel = limited_prompt(messages::MSG_CHANNEL_PROMPT, MIN_CHANNEL, MAX_CHANNEL);
     let latency = limited_prompt(messages::MSG_LATENCY_PROMPT, MIN_LATENCY, MAX_LATENCY);
-    let group = |heading: &str, settings: Vec<SettingId>| {
-        vec![(ColumnHeading::Own(heading.to_string()), settings)]
-    };
+    let name = vec![NAME.id()];
     let midi = vec![MIDI_DEVICE.id(), MIDI_CHANNEL.id(), LATENCY.id()];
-    let audio = vec![AUDIO_INPUT.id(), INPUTS.id(), GAIN.id()];
-    let tab = SettingsTab {
-        top: vec![NAME.id()],
-        column_groups: vec![
-            group(midi_devices::MSG_MIDI_HEADING, midi),
-            group(midi_devices::MSG_AUDIO_HEADING, audio),
-        ],
-        ..SettingsTab::new(tabs::SETTINGS, Vec::new())
-    };
+    let audio = vec![AUDIO_INPUT.id(), INPUTS.id(), FIRST_INPUT.id(), GAIN.id()];
+    let columns = [name, midi, audio].map(|settings| (ColumnHeading::OfPlace, settings)).to_vec();
+    let tab =
+        SettingsTab { column_groups: vec![columns], ..SettingsTab::new(tabs::MIDI, Vec::new()) };
     ObjectLayout::filed(vec![
         ObjectSetting::of(&NAME).text_limited_by(|_, _| NAME_LIMIT),
         ObjectSetting::of(&MIDI_DEVICE).offering(midi_device_choices).shown_by(shown_midi_device),
@@ -224,10 +213,11 @@ pub(super) fn midi_device_layout() -> ObjectLayout<MidiDevice> {
         ObjectSetting::through(&AUDIO_INPUT, MidiDevice::choose_audio_input)
             .offering(audio_input_choices)
             .shown_by(shown_audio_input),
-        ObjectSetting::through(&INPUTS, MidiDevice::choose_inputs)
-            .beside(input_beside)
+        ObjectSetting::through(&INPUTS, MidiDevice::choose_inputs).locked(no_audio_input),
+        ObjectSetting::of(&FIRST_INPUT)
+            .offering(input_choices)
+            .shown_by(shown_input)
             .locked(no_audio_input),
-        ObjectSetting::of(&FIRST_INPUT).offering(input_choices).shown_by(shown_input),
         ObjectSetting::of(&GAIN).locked(no_audio_input),
     ])
     .with_tab(tab)

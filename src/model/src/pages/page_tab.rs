@@ -16,14 +16,18 @@ use crate::pages::own_editors::EditedSetting;
 
 /// A row of a page's tab: a setting, read and changed through the rows of the object it is of; a row of no setting, by
 /// its label and its text, such as what plays into a submixer; or a heading over the rows after it, up to the next
-/// heading, which shows only while one of them does; or a button among the rows, by its command and the rows of the
-/// object it acts on, such as a plugin effect's Open in its effect block.
+/// heading, which shows only while one of them does; a button among the rows, by its command and the rows of the
+/// object it acts on, such as a plugin effect's Open in its effect block; the level of the sound that comes in on an
+/// audio input of the instrument's now, by which of its inputs it is, from 0, and the input's number on its interface;
+/// or a blank line over the rows after it, which shows only where one of them does.
 #[derive(Clone, Debug)]
 pub enum PageRow {
     Setting { rows: SharedRows, setting: SettingId },
     Fixed { label: &'static str, text: String },
     Heading(String),
     Button { rows: SharedRows, command: Command },
+    InputLevel { input: usize, number: i64 },
+    BlankLine,
 }
 
 impl PageRow {

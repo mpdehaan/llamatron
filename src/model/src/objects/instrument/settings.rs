@@ -44,6 +44,7 @@ use crate::objects::ids::TrackId;
 use crate::objects::instrument::gm_sounds::{gm_families, gm_sound_choices};
 use crate::objects::instrument::named_keyswitch::NamedKeyswitch;
 use crate::objects::instrument::Instrument;
+use crate::objects::midi_devices::changes::DeviceChangesKind;
 use crate::objects::midi_devices::MidiDevices;
 use crate::objects::pattern::settings::{words_refusal, WORDS_AREA};
 use crate::objects::setlist::shown::named_in;
@@ -84,6 +85,10 @@ pub static SOUND_ENGINE: Setting<ChoiceKind<SoundEngine>> = Setting::new(
 pub static DEVICE: Setting<TypedTextKind> =
     Setting::optional(InstrumentWords::DEVICE, synths::MSG_DEVICE_LABEL, TypedTextKind)
         .error_text(errors::ERR_DEVICE_NOT_TEXT);
+/// What the track changed of its MIDI device's settings, which plays in place of what the device saves; none where it
+/// changed nothing.
+pub(super) static DEVICE_CHANGES: Setting<DeviceChangesKind> =
+    Setting::optional(InstrumentWords::DEVICE_CHANGES, synths::MSG_DEVICE_LABEL, DeviceChangesKind);
 /// The channel FluidSynth plays it on, which FluidSynth chooses itself: shown, and in no file.
 static CHANNEL: Setting<WholeKind> = Setting::new(
     InstrumentWords::CHANNEL,
@@ -252,11 +257,10 @@ fn tracks_to_use(_instrument: &Instrument, around: &InstrumentContext<'_>) -> Ve
 }
 
 /// An instrument's settings in the file's order, its preview pattern and its scale written after them, and its page's
-/// tabs: what an Engine that plays no built-in sound adds, FluidSynth's Voice tab, and the Output's.
+/// tabs: what each Engine that plays no built-in sound adds, and the Output's.
 pub(crate) fn instrument_layout<'a>() -> ObjectLayout<Instrument, InstrumentContext<'a>> {
     let lead =
         limited_prompt(messages::MSG_KEYSWITCH_LEAD_PROMPT, MIN_KEYSWITCH_LEAD, MAX_KEYSWITCH_LEAD);
-    let engine = vec![KEYSWITCH_LEAD.id(), GLIDES.id(), TRACK.id()];
     let fixed_channel = ObjectSetting::of(&CHANNEL).again();
     let voice = vec![GM_SOUND.id(), fixed_channel.id()];
     ObjectLayout::filed(vec![
@@ -273,7 +277,14 @@ pub(crate) fn instrument_layout<'a>() -> ObjectLayout<Instrument, InstrumentCont
         ObjectSetting::of(&PLUGIN_CLASS),
         ObjectSetting::of(&COMPONENT_STATE),
         ObjectSetting::of(&CONTROLLER_STATE),
-        ObjectSetting::of(&DEVICE).when(plays_midi).offering(device_choices).shown_by(shown_device),
+        ObjectSetting::through(&DEVICE, |instrument: &mut Instrument, name| {
+            instrument.choose_device(name);
+            Ok(())
+        })
+        .when(plays_midi)
+        .offering(device_choices)
+        .shown_by(shown_device),
+        ObjectSetting::of(&DEVICE_CHANGES),
         ObjectSetting::of(&GM_SOUND)
             .when_in(plays_a_gm_sound)
             .offering(|_, _| gm_sound_choices())
@@ -290,8 +301,9 @@ pub(crate) fn instrument_layout<'a>() -> ObjectLayout<Instrument, InstrumentCont
         ObjectSetting::of(&PREVIEW_WORDS).refusing(words_refusal).when(Instrument::says_words),
         fixed_channel.when(Instrument::uses_fluidsynth).locked(fluidsynth_channel),
     ])
-    .with_tab(SettingsTab::of_place(tabs::ENGINE, engine))
-    .tab(tabs::VOICE, vec![(labels::MSG_SOUND_HEADING, voice)])
-    .tab(tabs::PLUGIN, vec![(labels::MSG_PLUGIN_ENGINE_HEADING, vec![PLUGIN.id()])])
+    .with_tab(SettingsTab::of_place(tabs::MIDI, vec![KEYSWITCH_LEAD.id(), GLIDES.id()]))
+    .with_tab(SettingsTab::of_place(tabs::OTHER_TRACK, vec![TRACK.id()]))
+    .with_tab(SettingsTab::of_place(tabs::FLUIDSYNTH, voice))
+    .with_tab(SettingsTab::of_place(tabs::PLUGIN, vec![PLUGIN.id()]))
     .with_tab(SettingsTab::of_place(part_tabs::OUTPUT, vec![MIXER.id(), PAN.id()]))
 }

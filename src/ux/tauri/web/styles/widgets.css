@@ -315,7 +315,7 @@
     linear-gradient(var(--off-ink) 0 0) center / var(--plus-line) calc(12px * var(--glass-scale)) no-repeat;
 }
 
-/* The chosen tile and the panel of its part, one glass whose light and dark are changed about. */
+/* The tile chosen and the panel of its part's settings, one glass whose light and dark are changed about. */
 .part-tile.chosen,
 .part-panel {
   --glass-backlight: var(--turned-ground);
@@ -515,7 +515,7 @@
   padding-left: calc(var(--tile-padding) / 2);
 }
 
-.part-tile:not(.chosen) .tile-cell:hover {
+.part-tile:not(.chosen) .tile-cell:hover:not(.chosen) {
   background: var(--lit-fill);
 }
 
@@ -628,8 +628,10 @@
 }
 
 /* A tile that shows its tab's settings in place of pictures: its settings, then the buttons at their foot; those of a
-   tab not chosen seen only, a press on them choosing the tile, which has no line to a panel, since it has none. */
+   tab not chosen seen only, a press on them choosing the tile. A row's text leaves the room of the line over it, so that
+   every row is as tall and those of two columns are level. */
 .tile-settings {
+  line-height: calc(var(--glass-line) - var(--hairline));
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -641,12 +643,26 @@
   padding: calc(var(--tile-padding) * 0.8) var(--tile-padding);
 }
 
-.tile-settings.seen-only {
-  pointer-events: none;
+/* Its columns side by side; a blank line of them, over a group of rows, and its buttons in little more than the height
+   they need, so that every setting and button is in the tile in the least window. */
+.tile-columns {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--glass-column-gap);
+  max-width: 100%;
 }
 
-.part-tile.chosen.with-settings::after {
-  content: none;
+.tile-settings .column-blank {
+  height: calc(0.3 * var(--setting-line));
+}
+
+.tile-settings .bar-button {
+  height: round(calc(1.25 * var(--panel-line)), 1px);
+  font-size: var(--panel-type);
+}
+
+.tile-settings.seen-only {
+  pointer-events: none;
 }
 
 /* The room of the panel under the tiles, with nothing drawn in it, where the chosen tile shows its own settings. */
@@ -767,9 +783,9 @@
   min-width: 0;
 }
 
-/* A panel's columns, and a tile's that shows its settings, are in no box: a thin line before each after the first,
-   headings amber, each row as wide as its column, its gauges in one place down the column and its values ending at its
-   right edge. */
+/* A panel's columns, and a tile's that shows its settings, are in no box: each row as wide as its column, its gauges in
+   one place down the column and its values ending at its right edge; the panel's with a thin line before each after the
+   first and their headings amber. */
 :is(.part-panel, .tile-settings) .column {
   --box-outlines: 0px;
   --box-paddings: 1.5ch;
@@ -790,6 +806,9 @@
 
 :is(.part-panel, .tile-settings) .column-heading {
   border: none;
+}
+
+.part-panel .column-heading {
   color: var(--amber-light);
 }
 
@@ -797,7 +816,7 @@
   font-size: var(--panel-type);
 }
 
-:is(.part-panel, .tile-settings) .field .value > span:not(.gauge, .toggle, .text-area, .marks) {
+:is(.part-panel, .tile-settings) .field .value > span:not(.gauge, .level, .toggle, .text-area, .marks) {
   margin-left: auto;
 }
 
@@ -828,13 +847,13 @@
   color: var(--amber-light);
 }
 
-/* A chevron in the panel, or in a tile that shows its settings, is its arrow alone, light on the dark. */
-:is(.part-panel, .tile-settings) .chevron {
+/* A chevron in the panel is its arrow alone, light on the dark. */
+.part-panel .chevron {
   --glass-ink: transparent;
   color: var(--turned-ink);
 }
 
-:is(.part-panel, .tile-settings) :is(.field, .field-cell).cursor {
+.part-panel :is(.field, .field-cell).cursor {
   --glass-ink: var(--turned-ground);
   --glass-unlit: color-mix(in srgb, var(--turned-ground) 22%, transparent);
   background: var(--amber-light);
@@ -1539,8 +1558,7 @@
   color: var(--amber-light);
 }
 
-.box .field.cursor,
-.box .field-cell.cursor {
+:is(.box, .tile-settings) :is(.field, .field-cell).cursor {
   background: var(--amber-light);
   color: var(--glass-ink);
 }
@@ -1552,7 +1570,7 @@
   min-width: 0;
 }
 
-.field .value > span:not(.toggle, .text-area, .gauge, .marks) {
+.field .value > span:not(.toggle, .text-area, .gauge, .level, .marks) {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1604,18 +1622,6 @@
   justify-self: start;
   align-self: stretch;
   max-width: calc(100% - var(--pair-mark-width) + var(--glass-cell) + var(--picker-mark-size));
-}
-
-/* A button in the second place is right after the first value, whose gauge's text has the room of the widest, so that the
-   button stays where it is as the value changes. */
-.field .value.pair:has(> .button-bar) {
-  display: flex;
-  gap: calc(2 * var(--value-gap));
-}
-
-.pair:has(> .button-bar) > .field-cell {
-  flex: none;
-  max-width: none;
 }
 
 .pair .gauge + * {
@@ -1765,9 +1771,18 @@
   background: currentColor content-box;
 }
 
-/* A gauge: a row of segments in the light tint of the text beside it, those lit drawn over them in its own color; two
-   layers, whatever the number of segments. */
+/* A gauge, and the bar of an audio input's level: a row of segments in the light tint of the text beside it, those lit
+   drawn over them in its own color; two layers, whatever the number of segments. */
+.level {
+  --lit-from: 0;
+  --lit-to: 0;
+}
+
 .gauge {
+  cursor: ew-resize;
+}
+
+:is(.gauge, .level) {
   position: relative;
   flex: none;
   width: calc(var(--gauge-segments) * var(--gauge-pitch) - var(--gauge-segment-gap));
@@ -1777,10 +1792,9 @@
     color-mix(in srgb, currentColor 22%, transparent) 0 calc(var(--gauge-pitch) - var(--gauge-segment-gap)),
     transparent 0 var(--gauge-pitch)
   );
-  cursor: ew-resize;
 }
 
-.gauge::before {
+:is(.gauge, .level)::before {
   content: '';
   position: absolute;
   top: 0;

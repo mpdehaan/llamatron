@@ -627,10 +627,17 @@ fn a_tour_of_the_track_and_scene_pages_keeps_every_rule_of_the_window_at_every_s
 }
 
 #[test]
-fn a_tour_of_a_midi_devices_page_and_dialogs_keeps_every_rule_of_the_window_at_every_stop() {
+fn a_tour_of_a_midi_devices_page_keeps_every_rule_of_the_window_at_every_stop() {
     let mut tour =
         UiTour::start_after(midi_device::window_with_a_stereo_synth(), boot::skip_the_boot);
-    midi_device::a_track_on_a_device_with_an_audio_input_shows_its_page_and_dialogs(&mut tour);
+    midi_device::a_track_shows_its_midi_device_in_its_block(&mut tour);
+    tour.finish();
+}
+
+#[test]
+fn a_tour_of_the_engines_that_show_their_settings_in_their_block_keeps_every_rule_of_the_window() {
+    let mut tour = UiTour::start();
+    instrument_tiles::an_engines_block_of_settings_is_shown_beside_a_chosen_effect(&mut tour);
     tour.finish();
 }
 
@@ -816,10 +823,10 @@ fn the_arrows_go_from_a_pages_name_through_the_rows_of_its_box_and_on_in_both_si
 fn a_page_of_one_tab_has_no_row_of_tabs_in_both_sizes() {
     let mut tour = UiTour::start_with_every_generator();
     single_tab::a_generator_of_every_kind_has_no_row_of_tabs(&mut tour);
-    single_tab::an_instruments_row_of_tabs_goes_and_comes_back_with_its_engine(&mut tour);
+    single_tab::an_instruments_blocks_change_with_its_engine(&mut tour);
     tour.at_least_size(|tour| {
         single_tab::a_generator_of_every_kind_has_no_row_of_tabs(tour);
-        single_tab::an_instruments_row_of_tabs_goes_and_comes_back_with_its_engine(tour);
+        single_tab::an_instruments_blocks_change_with_its_engine(tour);
     });
     tour.finish();
 }

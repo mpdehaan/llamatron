@@ -54,7 +54,7 @@ device.
 
 | Setting | What it does |
 | --- | --- |
-| Device | The synthesizer or DAW to play, one of the devices that you have set up. `Bksp` sets none. New… sets one up, and Edit… changes the one chosen: its MIDI port and channel, its latency and its audio input ([Hardware Synths](HARDWARE_SYNTHS.md)). |
+| Device | The synthesizer or DAW to play, one of the devices that you have saved. `Bksp` sets none. The fields under it, from Name to Gain, are the device's own: its MIDI port and channel, its latency and its audio input ([Hardware Synths](HARDWARE_SYNTHS.md)). |
 | Keyswitch lead | How many milliseconds before its note a keyswitch is sent, from 0 to 500. The default is 0. |
 | Glide | Plays the track's glide steps, running each glided note on into the next so that a synthesizer with portamento slides. It is off by default, and the glide steps are then ignored. |
 
@@ -72,10 +72,10 @@ when the set opens. It is used again when it is connected.
 ### FluidSynth Instruments
 
 A FluidSynth instrument has a tile for its voice, its four effects and its
-[Output](#output). The Voice tile shows the settings that choose the sound it
-plays inside the tile, and nothing shows under the tiles while it is chosen:
+[Output](#output). The FLUIDSYNTH tile shows the settings that choose the sound
+it plays inside the tile, and nothing shows under the tiles while it is chosen:
 
-![The Voice tile of a FluidSynth instrument](screenshots/fluidsynth_voice.png)
+![The FLUIDSYNTH tile of a FluidSynth instrument](screenshots/fluidsynth_sound.png)
 
 | Setting | What it does |
 | --- | --- |

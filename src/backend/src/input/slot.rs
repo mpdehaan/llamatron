@@ -137,6 +137,13 @@ impl InputSlot {
         self.read(place, frames);
     }
 
+    /// The loudest sample of each side of the span as it was captured.
+    pub(crate) fn peaks(&self, frames: usize) -> [f32; STEREO] {
+        [&self.left, &self.right].map(|side| {
+            side[..frames].iter().fold(0.0_f32, |loudest, sample| loudest.max(sample.abs()))
+        })
+    }
+
     /// The span's two sides, to be turned and mixed.
     pub(crate) fn sides_mut(&mut self, frames: usize) -> (&mut [f32], &mut [f32]) {
         let sides = self.captured.state.sides();

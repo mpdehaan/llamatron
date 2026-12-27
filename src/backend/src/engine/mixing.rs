@@ -14,6 +14,7 @@ use super::{
     AudioEngine, MidiEvent, MidiTarget, Rendering, Trash, FEWEST_SHARED, SHARED_FOR_SECONDS,
     SHARED_FROM_SHARE,
 };
+use crate::constants::audio::STEREO;
 use crate::constants::wire::event::NOTE_ON;
 use crate::instrument::patch::{BlockOutcome, Chunk};
 use crate::mixers::{Mixers, OutsideSound};
@@ -127,6 +128,7 @@ impl AudioEngine {
         for (slot, input) in self.inputs.iter_mut().enumerate() {
             let Some(input) = input.as_mut() else { continue };
             input.work_out(start, frames, self.heard);
+            mix.tell_input_peaks(slot, input.peaks(frames));
             let (left, right) = input.sides_mut(frames);
             if let Some(recording) = self.recording.as_mut() {
                 recording.copy(RecordedSource::Input(slot), start, (left, right));
@@ -310,10 +312,21 @@ impl OutsideMix<'_> {
         gain.apply(left, Some(&mut *right));
         self.mixers.shape_outside(sound, left, right);
         self.mixers.add_outside(sound, (left, right));
-        let output = MeteredOutput::Outside(sound);
-        if let Some(tap) = self.tap.as_mut().filter(|tap| tap.is_on(output)) {
+        if let Some(tap) = self.tap_on(sound) {
             tap.copy((left, right), UNTURNED);
         }
+    }
+
+    /// The loudest samples of an audio input told to the meter, while it shows what comes in on that input.
+    fn tell_input_peaks(&mut self, slot: usize, peaks: [f32; STEREO]) {
+        if let Some(tap) = self.tap_on(OutsideSound::Input(slot)) {
+            tap.tell_input_peaks(peaks);
+        }
+    }
+
+    /// The meter's tap, where it is on a sound.
+    fn tap_on(&mut self, sound: OutsideSound) -> Option<&mut OutputTap> {
+        self.tap.as_deref_mut().filter(|tap| tap.is_on(MeteredOutput::Outside(sound)))
     }
 }
 

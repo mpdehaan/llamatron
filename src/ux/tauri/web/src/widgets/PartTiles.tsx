@@ -2,11 +2,12 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 // A page's tabs as tiles, each a part of an instrument where the page places it: its title at its left and what it is at
-// its right over its pictures; the one chosen dark, a line from it to the panel under the tiles. Several tabs may share a
-// tile, each in a cell of its own under the tile's head, by its own name, as a kit's drums do. A part with nothing chosen
-// has a "+" in place of pictures. A tile that shows its tab's settings shows them in place of pictures, with the buttons
-// at their foot: those of the chosen tab to work with, those of another tab to see only, a press there choosing the
-// tile. A drag under way marks the tile it came from and the one it would land on.
+// its right over its pictures; the one chosen dark, a line from it to the panel under the tiles, which has its settings.
+// Several tabs may share a tile, each in a cell of its own under the tile's head, by its own name, as a kit's drums do. A
+// part with nothing chosen has a "+" in place of pictures. A tile that shows its tab's settings shows them in place of
+// pictures, with the buttons at their foot, and is as light as the page, chosen or not: those of the chosen tab to work
+// with, those of another tab to see only, a press there choosing the tile. A drag under way marks the tile it came from
+// and the one it would land on.
 import { memo } from 'preact/compat';
 import { useRef } from 'preact/hooks';
 import { CURSOR } from '../classNames';
@@ -99,9 +100,11 @@ function TileSettings({
   const ringed = settings.buttons.find(({ target }) => target === cursor)?.button.action ?? null;
   return (
     <div class={isChosen ? TILE_SETTINGS : `${TILE_SETTINGS} seen-only`}>
-      {settings.columns.map((column) => (
-        <ShownColumn column={column} cursor={cursorIn(column, cursor)} isBoxed={false} drag={null} />
-      ))}
+      <div class="tile-columns">
+        {settings.columns.map((column) => (
+          <ShownColumn column={column} cursor={cursorIn(column, cursor)} isBoxed={false} drag={null} />
+        ))}
+      </div>
       {settings.buttons.length > 0 && (
         <ButtonBar buttons={settings.buttons.map(({ button }) => button)} cursor={ringed} targets={targets} />
       )}
@@ -180,7 +183,8 @@ function TileHead({ tile }: { tile: TabTile }) {
 type Shown = { cursor: UiTargetId | null; pictures: PicturesByPart; drag: UiDragDescription | null } & ChosenShown;
 /** The chosen tab's settings, which its tile shows where it shows its settings; none for a tile of no tab chosen. */
 type ChosenShown = { chosen: UiTileSettings | null };
-/** One tab of a tile: whether others share the tile, and whether the tile is dark, one of its tabs chosen. */
+/** One tab of a tile: whether others share the tile, and whether the tile is dark, the settings of one of its tabs in the
+ * panel under the tiles. */
 type CellShown = Shown & { tiled: TiledTab; isShared: boolean; isTurned: boolean };
 
 /** The tabs of one tile, where it is among the rows that a page has tiles in. */
@@ -193,12 +197,11 @@ function Tile({ sharing, rows, ...shown }: { sharing: TiledTab[]; rows: number[]
   const row = rows.indexOf(place.row);
   const area = `${row + 1} / ${place.column + 1} / span ${place.rows} / span ${place.columns}`;
   const isShared = label !== null;
-  const isTurned = sharing.some(({ tab }) => tab.is_chosen);
+  const isTurned = !first.tile.has_settings && sharing.some(({ tab }) => tab.is_chosen);
   const marks = {
     chosen: isTurned,
     empty: isEmpty(first.tile, first.tile.part === null ? undefined : shown.pictures[first.tile.part]),
     'at-left': place.column === 0,
-    'with-settings': first.tile.has_settings,
   };
   const classes = Object.entries(marks).flatMap(([mark, isMarked]) => (isMarked ? [mark] : []));
   const measures = { '--cells-across': across, '--rows': place.rows, '--rows-below': rows.length - row - place.rows };

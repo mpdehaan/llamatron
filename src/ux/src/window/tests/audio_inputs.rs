@@ -29,8 +29,9 @@ use llamatron_strings::errors::ERR_CANT_EXPORT_TITLE;
 use llamatron_strings::midi_devices::{
     ERR_INPUT_TITLE, MSG_AUDIO_INPUT_LABEL, MSG_MIDI_DEVICE_LABEL,
 };
-use llamatron_strings::synths::MSG_ENGINE_LABEL;
+use llamatron_strings::synths::{MSG_DEVICE_LABEL, MSG_ENGINE_LABEL};
 use llamatron_strings::text::labels::{MSG_NAME_LABEL, MSG_OTHER_TRACK_ENGINE};
+use llamatron_strings::text::marks::MSG_NONE_SHOWN;
 use llamatron_synthesis::constants::spec::{self, OSCILLATORS};
 use llamatron_tests::scenarios::{pattern_of, song_of_pattern};
 use llamatron_tests::sounds::{built_in, settings};
@@ -40,8 +41,8 @@ use super::effect_slots::choose_effect;
 use super::export_progress::{shown_progress, wait_until_part_is_made};
 use super::exporting::{begin_export, empty_folder, end_export, files_in};
 use super::midi_devices::{
-    choose_in_dialog, click_beside_device, fresh_folder, open_midi_page, plug_in_interface,
-    start_window, type_in_dialog, wait_for_measurement, BASS_SYNTH, INTERFACE, PORT, REVERB,
+    delete_device, fresh_folder, open_midi_page, plug_in_interface, press_button, press_measure,
+    start_window, type_in, wait_for_measurement, BASS_SYNTH, INTERFACE, PORT, REVERB,
 };
 use super::presets::choose_in;
 use crate::testing::UiDescriptionReader;
@@ -114,14 +115,13 @@ fn reader_with_synth(document: Document) -> UiDescriptionReader {
     plug_in_interface(Some(SYNTH_MILLISECONDS));
     let mut reader = start_window(UiWindow::new(SetSession::new(document)), &folder);
     open_midi_page(&mut reader, HARDWARE);
-    click_beside_device(&mut reader, Command::NewDevice);
-    type_in_dialog(&mut reader, MSG_NAME_LABEL, BASS_SYNTH);
-    choose_in_dialog(&mut reader, MSG_MIDI_DEVICE_LABEL, PORT);
-    choose_in_dialog(&mut reader, MSG_AUDIO_INPUT_LABEL, INTERFACE.0);
-    assert!(reader.click_dialog_field_button(Command::MeasureLatency));
+    type_in(&mut reader, MSG_NAME_LABEL, BASS_SYNTH);
+    choose_in(&mut reader, MSG_MIDI_DEVICE_LABEL, PORT);
+    choose_in(&mut reader, MSG_AUDIO_INPUT_LABEL, INTERFACE.0);
+    press_measure(&mut reader);
     wait_for_measurement(&mut reader);
-    reader.send(choose(Command::Yes));
-    assert!(!reader.is_subwindow_open(), "{:?}", reader.status());
+    press_button(&mut reader, Command::SaveDevice);
+    assert_eq!(reader.value(MSG_DEVICE_LABEL), Some(BASS_SYNTH), "{:?}", reader.status());
     reader
 }
 
@@ -247,17 +247,38 @@ fn notes_sent() -> usize {
     sent.iter().filter(|(port, _, data)| port == PORT && data[0] & KIND_MASK == NOTE_ON).count()
 }
 
-/// A device deleted while two tracks play it, one of them through the other's instrument, is sent no more notes and has
-/// none left down, from the moment the song's Live response says: before the second beat of the next bar, or at once, well
-/// before the next bar.
+/// Listen, with no Device chosen, plays the preview on the synth that the block's own settings say, and the bar of its
+/// input moves with it and is empty once it is silent.
 #[test]
-fn a_device_deleted_while_its_tracks_play_ends_their_notes() {
+fn listen_is_heard_through_the_settings_shown_and_moves_the_levels_bar() {
+    let mut reader = reader_with_synth(hardware_song());
+    choose_in(&mut reader, MSG_DEVICE_LABEL, MSG_NONE_SHOWN);
+    let level = |reader: &mut UiDescriptionReader| {
+        reader.frame().input_levels.first().copied().unwrap_or_default()
+    };
+    assert_eq!(level(&mut reader), 0);
+    let sent = notes_sent();
+    reader.send(choose(Command::Listen));
+    wait_until(&mut reader, "the bar moves", |reader| level(reader) > 0);
+    assert!(notes_sent() > sent);
+    reader.send(choose(Command::Stop));
+    wait_until(&mut reader, "the bar is empty", |reader| level(reader) == 0);
+}
+
+/// A device taken off its track while two tracks play it, one of them through the other's instrument, by Delete or by New
+/// Device, is sent no more notes and has none left down, from the moment the song's Live response says: before the second
+/// beat of the next bar, or at once, well before the next bar.
+#[test]
+fn a_device_taken_off_its_track_while_it_plays_ends_its_notes() {
     let (bars, beats_a_bar, tracks) = (3, 4, 2);
     let beats = vec![Some(1); bars * beats_a_bar];
     let beat_seconds = SONG_SECONDS / beats_a_bar as f64;
-    for (response, last_moment) in [
-        (LiveResponsivenessWords::NEXT_BAR, SONG_SECONDS + beat_seconds),
-        (LiveResponsivenessWords::ASAP, SONG_SECONDS - beat_seconds),
+    let delete: fn(&mut UiDescriptionReader) = delete_device;
+    let clear: fn(&mut UiDescriptionReader) = |reader| press_button(reader, Command::NewDevice);
+    for (response, take_off, last_moment) in [
+        (LiveResponsivenessWords::NEXT_BAR, delete, SONG_SECONDS + beat_seconds),
+        (LiveResponsivenessWords::ASAP, delete, SONG_SECONDS - beat_seconds),
+        (LiveResponsivenessWords::ASAP, clear, SONG_SECONDS - beat_seconds),
     ] {
         let mut document = song_of_beats(&beats, Some(CENTER), CENTER);
         let name = document.current_song_name().to_string();
@@ -275,11 +296,10 @@ fn a_device_deleted_while_its_tracks_play_ends_their_notes() {
         let sent = notes_sent();
         reader.send(choose(Command::Play));
         wait_until(&mut reader, "both tracks play", |_| notes_sent() >= sent + tracks);
-        click_beside_device(&mut reader, Command::EditDevice);
-        reader.send(choose(Command::DeleteEdited));
-        let deleted = Instant::now();
+        take_off(&mut reader);
+        let taken_off = Instant::now();
         wait_until(&mut reader, "the second bar has passed", |_| {
-            deleted.elapsed().as_secs_f64() > SONG_SECONDS * 2.0
+            taken_off.elapsed().as_secs_f64() > SONG_SECONDS * 2.0
         });
 
         let played = stand_in::sent_messages().split_off(before);

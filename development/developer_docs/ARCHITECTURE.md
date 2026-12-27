@@ -395,12 +395,13 @@ which every set is edited under, with their file, `~/.llamatron/settings.yml`
 (`src/document/src/global_file.rs`): a change to them is saved at once and is
 no undo step, and the session hands them on to each set it opens. With them it
 has the computer's MIDI devices (`src/model/src/objects/midi_devices/`), saved
-in a file of their own, `~/.llamatron/devices.yml`: a set names a device by its
-name alone, so renaming one renames it in the open set and in every undo step.
+in a file of their own, `~/.llamatron/devices.yml`. A set saves a device's name
+and what the track changes of it (`src/model/src/objects/midi_devices/changes.rs`),
+so renaming a device renames it in the open set and in every undo step.
 A file that cannot be read is left as it is, and the devices cannot then be
 changed. A device's settings are declared once, in
-`src/model/src/objects/midi_devices/settings.rs`, which its dialog is drawn
-from.
+`src/model/src/objects/midi_devices/settings.rs`, from which the MIDI block of
+the Instrument page is drawn.
 
 ### Look
 
@@ -572,7 +573,7 @@ A note to such a device is sent early by the device's Latency, the whole time
 from the note to its sound in the mix, so the synth is heard with the built-in
 tracks. A note from a MIDI keyboard is sent at once.
 
-Measure (`src/playback/src/realtime/latency_measurement.rs`) plays five notes on
+Measure Latency (`src/playback/src/realtime/latency_measurement.rs`) plays five notes on
 the device alone, records its input before the effects, and takes the middle one
 of the delays it finds. The time that the input waits is part of each delay, so
 it is not added again.

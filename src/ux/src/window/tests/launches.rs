@@ -101,8 +101,7 @@ fn playing_through_device(latency: i64) -> (UiWindow, TestClock) {
     connect_test_ports(&[DEVICE_NAME]);
     playing_on_clock(|window| {
         let document = &mut window.session.document;
-        let port = Some(DEVICE_NAME.to_string());
-        let mut device = MidiDevice::new(DEVICE_NAME, port).expect("the device's settings");
+        let mut device = MidiDevice::new(DEVICE_NAME, DEVICE_NAME);
         device.set(&LATENCY, Some(latency)).expect("a latency that a device takes");
         add_midi_device(document, device);
         let first = tracks(document)[0];

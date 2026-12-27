@@ -54,11 +54,12 @@ pub mod unsampled {
     pub const OF_A_CLIP: [&str; 5] = ["patterns", "chains", "morph_to", "grab_track", "built_in"];
     // A plugin and a MIDI device are offered only from those on the computer, which no test has, and a plugin's state is
     // in the plugin's own format.
-    pub const OF_AN_INSTRUMENT: [&str; 7] = [
+    pub const OF_AN_INSTRUMENT: [&str; 8] = [
         "plugin",
         "component_state",
         "controller_state",
         "device",
+        "device_changes",
         "keyswitches",
         "track",
         "sound",

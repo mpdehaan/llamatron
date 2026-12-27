@@ -118,7 +118,7 @@ impl ChordDialog {
             AnswerButton::No if self.picker.has_shown_change() => {
                 self.write(session, self.picker.first());
             }
-            AnswerButton::No | AnswerButton::Delete | AnswerButton::Measure => {}
+            AnswerButton::No => {}
         }
         session.end_gesture_of(&GestureOwner::ChordDialog);
     }

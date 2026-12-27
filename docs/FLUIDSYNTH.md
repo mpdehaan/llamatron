@@ -25,7 +25,7 @@ harmless.
 ## Playing a Track Through FluidSynth
 
 Set the Engine field on a track's Instrument page to Sampled
-(FluidSynth), and choose a GM sound on the Voice tile.
+(FluidSynth), and choose a GM sound on the FLUIDSYNTH tile.
 [Instruments](INSTRUMENTS.md) describes both settings.
 
 FluidSynth plays through the same output as everything else. See

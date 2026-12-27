@@ -11,10 +11,11 @@ use llamatron_synthesis::synth::oscillators::picture_count;
 
 use crate::pages::page_tab::TilePlace;
 
-/// The rows of tiles, from the top.
+/// The rows of tiles, from the top: the effects' under the last row of the tallest tile, a row that no tile of an
+/// instrument is in taking no room.
 const SOUND_ROW: usize = 0;
 const MOVEMENT_ROW: usize = 1;
-const EFFECTS_ROW: usize = 2;
+const EFFECTS_ROW: usize = SOUND_ROW + MIDI_DEVICE_ROWS;
 
 /// How many columns of tiles a row has.
 const TILE_COLUMNS: usize = 5;
@@ -24,6 +25,8 @@ const OSCILLATOR_COLUMNS: usize = 2;
 const WIDE_OSCILLATOR_COLUMNS: usize = 3;
 /// How many rows a kit's drums take.
 const DRUM_ROWS: usize = 2;
+/// How many rows a MIDI device's settings take, its effects in the row under them.
+const MIDI_DEVICE_ROWS: usize = 3;
 
 /// The keys of the parts whose tiles show what no picture of a component does: the Mod Matrix's routes, and the
 /// instrument's output.
@@ -43,6 +46,8 @@ pub(super) const MATRIX: TilePlace = tile(MOVEMENT_ROW, TILE_COLUMNS - 1);
 pub(super) const OUTPUT: TilePlace = tile(EFFECTS_ROW, TILE_COLUMNS - 1);
 /// The voice of an instrument that plays sampled sounds, which has no other part before its effects.
 pub(super) const VOICE: TilePlace = TilePlace { columns: TILE_COLUMNS, ..tile(SOUND_ROW, 0) };
+/// The MIDI device of an instrument that plays one, whose settings take all the rows before its effects.
+pub(super) const MIDI_DEVICE: TilePlace = TilePlace { rows: MIDI_DEVICE_ROWS, ..VOICE };
 
 /// A tile one row high and one column wide.
 const fn tile(row: usize, column: usize) -> TilePlace {

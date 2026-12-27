@@ -45,8 +45,7 @@ pub fn add_midi_device(document: &mut Document, device: MidiDevice) {
 
 /// A MIDI device of its MIDI port's name added to those that a document's sets are played through.
 pub fn add_device_of_port(document: &mut Document, port: &str) {
-    let device = MidiDevice::new(port, Some(port.to_string())).expect("the device's settings");
-    add_midi_device(document, device);
+    add_midi_device(document, MidiDevice::new(port, port));
 }
 
 /// A document whose random edits, and the tunes of a new song of the wizard, are the same in every run.

@@ -1064,28 +1064,6 @@ impl UiDescriptionReader {
         self.click_target(target, clicks)
     }
 
-    /// The button of a command beside a field of the settings dialog open, and its target; none where it has none.
-    pub fn dialog_field_button(&self, command: Command) -> Option<(UiTargetId, &UiBarButton)> {
-        self.subwindow_details()?.fields().find_map(|field| match &field.control {
-            UiFieldControl::Button { button } if button.action == command => {
-                Some((field.target, button))
-            }
-            _ => None,
-        })
-    }
-
-    /// Click the button of a command beside a field of the settings dialog open as the page sends it, its place first and
-    /// then its action; false where the dialog has no such button.
-    pub fn click_dialog_field_button(&mut self, command: Command) -> bool {
-        let target = self.dialog_field_button(command).map(|(target, _)| target);
-        if !self.click_target(target, UiClickCount::Single) {
-            return false;
-        }
-        self.window.perform(UiUserInput::Action(UiChosenAction { action: command }));
-        self.read();
-        true
-    }
-
     /// The status's text, whether it is a refusal, and the page's buttons.
     pub fn status(&self) -> Option<&StatusMessage> {
         self.status.as_ref()

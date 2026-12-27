@@ -708,13 +708,18 @@ impl Setlist {
         Some((self.song(owner.song)?, owner.track))
     }
 
-    /// Every track of every song that names a MIDI device names another in its place, or none.
-    pub(crate) fn replace_midi_device(&mut self, name: &str, replacement: Option<&str>) {
+    /// Changes the instrument of every track of every song that names a MIDI device, each given with its key.
+    pub(crate) fn change_midi_device(
+        &mut self,
+        name: &str,
+        change: impl Fn(&str, &mut Instrument),
+    ) {
         let songs: Vec<String> = self.song_names().into_iter().map(str::to_string).collect();
-        for song in songs {
-            if let Some(song) = self.song_mut(&song) {
-                song.replace_midi_device(name, replacement);
-            }
+        for song_name in songs {
+            let Some(song) = self.song_mut(&song_name) else { continue };
+            song.change_midi_device(name, |track, instrument| {
+                change(&InstrumentOwner { song: &song_name, track }.key(), instrument);
+            });
         }
     }
 

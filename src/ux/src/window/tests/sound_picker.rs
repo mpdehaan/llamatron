@@ -10,8 +10,8 @@ use llamatron_model::objects::instrument::GM_SOUND;
 use llamatron_playback::offline::fluidsynth_installed;
 use llamatron_playback::realtime::test_clock::TestClock;
 use llamatron_session::input::key::Key;
-use llamatron_strings::labels::MSG_FLUIDSYNTH_ENGINE;
-use llamatron_strings::synths::{MSG_GM_SOUND_LABEL, MSG_VOICE_TAB};
+use llamatron_strings::labels::{MSG_FLUIDSYNTH_ENGINE, MSG_FLUIDSYNTH_ENGINE_HEADING};
+use llamatron_strings::synths::MSG_GM_SOUND_LABEL;
 
 use crate::testing::constants::{ENGINE_FIELD, TEST_TRACK};
 use crate::testing::{test_window, UiDescriptionReader};
@@ -29,7 +29,7 @@ fn open_sound_picker() -> UiDescriptionReader {
     assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
     assert!(reader.click(ENGINE_FIELD, UiClickCount::Single), "the Engine's picker opens");
     assert!(reader.click_subwindow_row(MSG_FLUIDSYNTH_ENGINE), "FluidSynth is chosen");
-    assert!(reader.click(MSG_VOICE_TAB, UiClickCount::Single));
+    assert!(reader.click(MSG_FLUIDSYNTH_ENGINE_HEADING, UiClickCount::Single));
     assert!(reader.click(MSG_GM_SOUND_LABEL, UiClickCount::Single), "the sound's picker opens");
     assert!(reader.is_subwindow_open(), "the sound's picker is open");
     assert!(reader.search_line().is_none(), "its letters are its own keys");
