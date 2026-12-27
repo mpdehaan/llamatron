@@ -270,9 +270,17 @@ impl SoundRef {
     }
 
     pub fn row_facts(&self, scope: ReadScope<'_>, setting: SettingId) -> Option<ResolvedRow> {
-        let row = SynthSound::row(setting)?;
-        let sound = self.sound(scope.setlist())?;
-        Some(ResolvedRow::of(&row, &sound, &self.context(), &sound))
+        self.rows_facts(scope, &[setting]).pop().flatten()
+    }
+
+    /// The facts of several of the sound's rows, in order, the sound read once for them all.
+    fn rows_facts(&self, scope: ReadScope<'_>, settings: &[SettingId]) -> Vec<Option<ResolvedRow>> {
+        let (sound, context) = (self.sound(scope.setlist()), self.context());
+        let facts = |setting: &SettingId| {
+            let sound = sound.as_ref()?;
+            Some(ResolvedRow::of(&SynthSound::row(*setting)?, sound, &context, sound))
+        };
+        settings.iter().map(facts).collect()
     }
 
     /// Stores a value through the sound's row in the set being edited, or says why it refused it.
@@ -294,6 +302,10 @@ impl SoundRef {
 impl SettingRows for SoundRef {
     fn row(&self, scope: ReadScope<'_>, setting: SettingId) -> Option<ResolvedRow> {
         self.row_facts(scope, setting)
+    }
+
+    fn rows(&self, scope: ReadScope<'_>, settings: &[SettingId]) -> Vec<Option<ResolvedRow>> {
+        self.rows_facts(scope, settings)
     }
 
     fn write(

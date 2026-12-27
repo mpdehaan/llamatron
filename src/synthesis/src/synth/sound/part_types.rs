@@ -70,7 +70,7 @@ pub(super) fn offered_in(sound: &SynthSound, part: &str) -> Vec<(&'static str, S
 pub fn sorted_by_name(types: Vec<(&'static str, &str)>) -> Vec<(&'static str, String)> {
     let mut sorted: Vec<(&'static str, String)> =
         types.into_iter().map(|(kind, name)| (kind, name.to_string())).collect();
-    sorted.sort_by_key(|(_, name)| order_by_name(name));
+    sorted.sort_by_cached_key(|(_, name)| order_by_name(name));
     sorted
 }
 
@@ -85,7 +85,7 @@ fn types_offered<const PLACE: usize>(
     sound: &SynthSound,
     around: &SoundContext,
 ) -> Vec<LabeledChoice> {
-    let part = VOICE_PARTS.get(PLACE).copied().unwrap_or_default();
+    let part = VOICE_PARTS[PLACE];
     let current = sound.part_type(part);
     let mut types = offered_in(sound, part);
     if part == spec::OSCILLATORS {
@@ -145,25 +145,33 @@ pub fn part_type_setting(part: &str) -> Option<SettingId> {
     Some(PART_TYPE.id().at(place + 1))
 }
 
-/// The types each of the voice's parts offers, in the order of its parts, each part's by its place.
-type TypesOffered = fn(&SynthSound, &SoundContext) -> Vec<LabeledChoice>;
-static PART_TYPES_OFFERED: [TypesOffered; VOICE_PARTS.len()] = [
-    types_offered::<0>,
-    types_offered::<1>,
-    types_offered::<2>,
-    types_offered::<3>,
-    types_offered::<4>,
-    types_offered::<5>,
+/// The type the part in a place of the voice plays left out: the one its engine starts it on.
+fn type_left_out<const PLACE: usize>(sound: &SynthSound, _: &SoundContext) -> PlainValue {
+    PlainValue::Text(sound.starting_type(VOICE_PARTS[PLACE]))
+}
+
+/// The row of the type of the part in a place of the voice, numbered from 1 by the place.
+fn type_entry<const PLACE: usize>() -> ObjectSetting<SynthSound, SoundContext> {
+    ObjectSetting::with_access(&PART_TYPE, || type_access(VOICE_PARTS[PLACE]))
+        .for_part(PLACE + 1)
+        .offering(types_offered::<PLACE>)
+        .defaulting_by(type_left_out::<PLACE>)
+}
+
+/// What makes the row of each part's type, in the order of the voice's parts.
+type TypeEntry = fn() -> ObjectSetting<SynthSound, SoundContext>;
+static TYPE_ENTRIES: [TypeEntry; VOICE_PARTS.len()] = [
+    type_entry::<0>,
+    type_entry::<1>,
+    type_entry::<2>,
+    type_entry::<3>,
+    type_entry::<4>,
+    type_entry::<5>,
 ];
 
-/// The row of each part's type, in the order of the voice's parts, each numbered from 1 by its place.
+/// The row of each part's type, in the order of the voice's parts.
 pub(super) fn part_type_entries() -> Vec<ObjectSetting<SynthSound, SoundContext>> {
-    let entry = |(place, (part, offered)): (usize, (&'static str, &TypesOffered))| {
-        ObjectSetting::with_access(&PART_TYPE, move || type_access(part))
-            .for_part(place + 1)
-            .offering(*offered)
-    };
-    VOICE_PARTS.into_iter().zip(&PART_TYPES_OFFERED).enumerate().map(entry).collect()
+    TYPE_ENTRIES.iter().map(|entry| entry()).collect()
 }
 
 #[cfg(test)]

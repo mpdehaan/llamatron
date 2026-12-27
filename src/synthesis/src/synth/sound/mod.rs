@@ -203,7 +203,7 @@ impl SynthSound {
 
     /// The type its part config starts a part on; where the part config starts it on none its picker offers, the first the
     /// picker offers.
-    fn starting_type(&self, part: &str) -> String {
+    pub(super) fn starting_type(&self, part: &str) -> String {
         let part_config = self.part_config_part(part);
         let offered = part_config
             .get(spec::TYPE)
@@ -215,9 +215,8 @@ impl SynthSound {
 
     /// Whether a part plays as it starts, so that starting it again leaves what it plays as it is.
     pub(super) fn is_part_as_it_starts(&self, part: &str) -> bool {
-        let mut started = self.clone();
-        started.start_part_again(part);
-        started.part(part) == self.part(part)
+        let kind = self.starting_type(part);
+        kind.is_empty() || self.part(part) == self.starting_part(part, &kind)
     }
 
     /// Starts a part again on the type its engine starts it on, leaving it out where it then plays as left out; the
