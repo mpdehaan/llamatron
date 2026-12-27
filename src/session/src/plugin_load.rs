@@ -114,12 +114,16 @@ impl SetSession {
         if let Some(Focus::Field(FieldId::Button { rows, .. })) = cursor {
             return self.effect_plugin_place(rows);
         }
-        let visit = self.navigation.trail().top();
         let track = self.instrument_page_track()?;
-        let instrument = self.page_instrument()?;
-        let on_plugin_tab = visit.shown_tab(self.document.scope()) == Some(tabs::PLUGIN);
-        let plays = on_plugin_tab && instrument.get(&SOUND_ENGINE) == SoundEngine::Plugin;
-        plays.then(|| PluginPlace::Synth { song: self.document.song().id(), track })
+        let plays_plugin = self.page_instrument()?.get(&SOUND_ENGINE) == SoundEngine::Plugin;
+        (plays_plugin && self.is_on_plugin_tab())
+            .then(|| PluginPlace::Synth { song: self.document.song().id(), track })
+    }
+
+    /// Whether the page shown is on its Plugin tab.
+    fn is_on_plugin_tab(&self) -> bool {
+        let visit = self.navigation.trail().top();
+        visit.shown_tab(self.document.scope()) == Some(tabs::PLUGIN)
     }
 
     /// The place of the plugin effect whose block some rows are of; none where they are of no plugin effect's.

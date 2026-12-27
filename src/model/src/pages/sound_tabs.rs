@@ -189,17 +189,28 @@ impl SoundTabs<'_> {
 
     /// A tab for each drum of a kit, on the oscillators' tile.
     fn drum_tabs(&self) -> Vec<PageTab> {
+        let kit_type = self.shown_value(&self.type_rows(OSCILLATORS));
         let drums = kit_of(&self.sound).voices().items;
-        drums.into_iter().enumerate().map(|(place, drum)| self.drum_tab(place, drum)).collect()
+        drums
+            .into_iter()
+            .enumerate()
+            .map(|(place, drum)| self.drum_tab(place, drum, &kit_type))
+            .collect()
     }
 
-    /// The tab of a kit's drum, by its place in the kit, its pictures as high as its Level.
-    fn drum_tab(&self, place: usize, drum: NamedObject<KitVoiceSettings>) -> PageTab {
+    /// The tab of a kit's drum, by its place in the kit, its tile naming the kit's type, its pictures as high as its
+    /// Level.
+    fn drum_tab(
+        &self,
+        place: usize,
+        drum: NamedObject<KitVoiceSettings>,
+        kit_type: &str,
+    ) -> PageTab {
         let NamedObject { name, object } = drum;
         let voice = VoicePlace::KitVoice { number: place + 1 };
         let title = named_in(MSG_PART_HEADINGS, OSCILLATORS);
         let tile = TabTile {
-            detail: self.shown_value(&self.type_rows(OSCILLATORS)),
+            detail: kit_type.to_string(),
             tabs_across: part_tiles::DRUMS_ACROSS,
             label: Some(name.clone()),
             label_detail: Some(shown_model_of(&object).to_string()),
