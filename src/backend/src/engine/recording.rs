@@ -43,13 +43,8 @@ impl PartialEq for Recording {
 
 impl Recording {
     /// How many frames are recorded.
-    pub fn len(&self) -> usize {
+    pub fn frame_count(&self) -> usize {
         self.recorded.lock().unwrap_or_else(PoisonError::into_inner).frames.len()
-    }
-
-    /// Whether nothing is recorded yet.
-    pub fn is_empty(&self) -> bool {
-        self.len() == 0
     }
 
     /// Whether some of the sound is missing from it.

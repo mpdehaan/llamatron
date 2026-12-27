@@ -101,7 +101,7 @@ impl<'a> SongRecorder<'a> {
         let quiet = (QUIET_SECONDS * rate) as usize;
         let waited_from = Instant::now();
         self.play_until(|_| {
-            let latest = recording.len().checked_sub(quiet);
+            let latest = recording.frame_count().checked_sub(quiet);
             latest.is_some_and(|latest| {
                 recording.peak_from(latest) < QUIET_LEVEL
                     || waited_from.elapsed() > LONGEST_WAIT_FOR_QUIET
@@ -119,7 +119,7 @@ impl<'a> SongRecorder<'a> {
             playback.transport().dropouts() != lost_before || recording.has_lost()
         };
         self.play_until(|playback| {
-            let done = recording.len().saturating_sub(first);
+            let done = recording.frame_count().saturating_sub(first);
             progress.advance_to(Duration::from_secs_f64(done as f64 / rate));
             has_lost(playback) || done >= length + last_look
         })?;

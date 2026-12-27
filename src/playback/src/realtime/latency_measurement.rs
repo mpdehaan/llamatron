@@ -96,7 +96,7 @@ impl LatencyMeasurement {
         }
         let rate = self.sender.rate();
         let wanted = ((NOTES as f64 * NOTE_SPACING + QUIET_SECONDS) * rate) as usize;
-        if self.recording.len() < wanted && self.sender.is_running() {
+        if self.recording.frame_count() < wanted && self.sender.is_running() {
             return None;
         }
         let latency = latency_of_notes(&self.recording.take(), rate);
