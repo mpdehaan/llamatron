@@ -37,14 +37,17 @@ with the song. The other tracks play the device as it was last saved.
 | --- | --- |
 | Give every track the change | Click **Save**. It can be clicked only while something is changed. |
 | Drop your changes | Choose the device again under **Device**. |
-| Rename the device | Change its **Name** and click **Save**. |
+| Save your changes as another device | Change the **Name** and click **Save**. This track then plays the new device. The old one stays as it was saved, and the other tracks still play it. |
+| Rename the device | Save it under the new name. Then choose the old device again and click **Delete**, and choose the new one on this track and on the others that played the old one. |
 | Set up another synth | Click **New Device**. It clears the block, and changes no saved device. |
 | Delete the device | Click **Delete** and answer YES. Device is then `(none)` on every track of the open set that used it, in all of its songs. |
 
-A name that another device has is refused.
+A name that another device has is refused. A name that
+differs only in capitals, such as `bass synth` for `Bass synth`, is the same
+device, which Save then spells as you typed it.
 
-A set that is not open while you rename or delete a device still has the old
-name, and shows it as `Bass synth (not set up)`. Choose the device again there.
+A set that is not open while you delete a device still has its name, and shows
+it as `Bass synth (not set up)`. Choose another device there.
 
 When you delete a device, a song that is playing continues without its tracks,
 from the moment that its [Live response](PLAYING_LIVE.md#live-editing) says. Undo

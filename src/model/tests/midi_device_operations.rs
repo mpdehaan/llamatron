@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What a track sets of its MIDI device, and what choosing, saving, renaming and deleting devices does to the track, to
-//! the computer's devices and to the other tracks that play them.
+//! What a track sets of its MIDI device, and what choosing, saving and deleting devices does to the track, to the
+//! computer's devices and to the other tracks that play them.
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
@@ -101,7 +101,8 @@ impl Studio {
         self.edit(|edited| device.change_in(edited, change)).expect("the device takes it");
     }
 
-    fn rename(&mut self, track: usize, name: &str) {
+    /// The Name on a track's page changed, not saved yet.
+    fn change_name(&mut self, track: usize, name: &str) {
         self.change_device(track, |device| device.set(&NAME, Some(name.to_string())));
     }
 
@@ -185,7 +186,7 @@ fn saving_with_a_name_adds_the_device_and_chooses_it() {
     studio.change_device(0, set_everything);
     assert!(!studio.can_save(0), "it has no name");
     assert!(studio.press(0, &SAVE_DEVICE).is_err());
-    studio.rename(0, BASS_SYNTH);
+    studio.change_name(0, BASS_SYNTH);
     assert!(studio.can_save(0));
     let played = studio.played(0);
     studio.press(0, &SAVE_DEVICE).expect("the device is saved");
@@ -256,31 +257,58 @@ fn choosing_no_device_leaves_its_settings_without_a_name() {
     assert!(!studio.can_save(0), "it has no name");
 }
 
-/// Save with another name renames the device: no device is left under the old name, and every track that named it names
-/// the new one.
+/// Save under another name adds a device with the settings as the track plays them, which that track alone names. The
+/// device before it stays as it was saved, or not set up where it was not, and every other track still names it.
 #[test]
-fn saving_a_changed_name_renames_the_device_for_every_track() {
-    let mut studio = Studio::new(SHARING_TRACKS, &[BASS_SYNTH]);
-    for track in 0..SHARING_TRACKS {
-        studio.choose(track, Some(BASS_SYNTH));
-    }
-    studio.rename(0, LEAD_SYNTH);
-    assert_eq!(studio.device_names(), [BASS_SYNTH], "nothing is saved yet");
-    studio.press(0, &SAVE_DEVICE).expect("the device is renamed");
-    assert_eq!(studio.device_names(), [LEAD_SYNTH]);
-    for track in 0..SHARING_TRACKS {
-        assert_eq!(studio.named(track).as_deref(), Some(LEAD_SYNTH));
-        assert_eq!(Some(&studio.played(track)), studio.saved(LEAD_SYNTH));
+fn saving_under_another_name_adds_a_device_and_leaves_the_old_one() {
+    for set_up in [vec![BASS_SYNTH], Vec::new()] {
+        let mut studio = Studio::new(SHARING_TRACKS, &set_up);
+        for track in 0..SHARING_TRACKS {
+            studio.choose(track, Some(BASS_SYNTH));
+        }
+        let before = studio.saved(BASS_SYNTH).cloned();
+        studio.change_device(0, set_everything);
+        studio.change_name(0, LEAD_SYNTH);
+        let (played, other_played) = (studio.played(0), studio.played(1));
+        assert_eq!(studio.device_names(), set_up, "nothing is saved yet");
+        studio.press(0, &SAVE_DEVICE).expect("the device is saved");
+        assert_eq!(studio.device_names(), [set_up.as_slice(), &[LEAD_SYNTH]].concat());
+        assert_eq!(studio.saved(LEAD_SYNTH), Some(&played));
+        assert_eq!(studio.saved(BASS_SYNTH), before.as_ref());
+        assert_eq!(studio.named(0).as_deref(), Some(LEAD_SYNTH));
+        assert!(!studio.can_save(0), "nothing is changed");
+        assert_eq!(studio.named(1).as_deref(), Some(BASS_SYNTH));
+        assert_eq!(studio.played(1), other_played);
     }
 }
 
-/// The name of another device is refused, for a new device and for one renamed, and nothing changes.
+/// The device's own name in other capitals is the same device: Save changes it in its place, and every track names it as
+/// it is now spelled.
+#[test]
+fn saving_with_other_capitals_updates_the_device() {
+    let mut studio = Studio::new(SHARING_TRACKS, &[BASS_SYNTH, LEAD_SYNTH]);
+    for track in 0..SHARING_TRACKS {
+        studio.choose(track, Some(BASS_SYNTH));
+    }
+    let recased = "BASS synth";
+    studio.change_device(0, set_everything);
+    studio.change_name(0, recased);
+    let played = studio.played(0);
+    studio.press(0, &SAVE_DEVICE).expect("the device is saved");
+    assert_eq!(studio.device_names(), [recased, LEAD_SYNTH]);
+    for track in 0..SHARING_TRACKS {
+        assert_eq!(studio.named(track).as_deref(), Some(recased));
+        assert_eq!(studio.played(track), played);
+    }
+}
+
+/// The name of another device is refused, for a new device and for one saved before, and nothing changes.
 #[test]
 fn a_name_of_another_device_is_refused() {
     for chosen in [None, Some(LEAD_SYNTH)] {
         let mut studio = Studio::new(1, &[BASS_SYNTH, LEAD_SYNTH]);
         studio.choose(0, chosen);
-        studio.rename(0, "bass SYNTH");
+        studio.change_name(0, "bass SYNTH");
         let before = studio.track(0).clone();
         assert!(studio.press(0, &SAVE_DEVICE).is_err(), "{chosen:?}");
         assert_eq!(studio.device_names(), [BASS_SYNTH, LEAD_SYNTH]);
@@ -311,7 +339,7 @@ fn new_device_clears_the_settings_and_leaves_the_saved_device() {
     assert_eq!(studio.track(0).get(&KEYSWITCH_LEAD), lead);
     assert_eq!((studio.device_names().len(), studio.saved(BASS_SYNTH).cloned()), (1, saved));
 
-    studio.rename(0, LEAD_SYNTH);
+    studio.change_name(0, LEAD_SYNTH);
     studio.press(0, &SAVE_DEVICE).expect("the new device is saved");
     assert_eq!(studio.device_names(), [BASS_SYNTH, LEAD_SYNTH]);
     assert_eq!(studio.named(0).as_deref(), Some(LEAD_SYNTH));
@@ -327,7 +355,7 @@ fn deleting_a_device_takes_it_off_every_track() {
         studio.choose(track, Some(BASS_SYNTH));
     }
     studio.choose(other, Some(LEAD_SYNTH));
-    studio.rename(0, "not saved");
+    studio.change_name(0, "not saved");
     let asked = studio.delete_question(0);
     assert_eq!(asked.as_deref(), Some("Delete global settings for Bass synth?"));
     studio.press(0, &DELETE_DEVICE).expect("the device is deleted");

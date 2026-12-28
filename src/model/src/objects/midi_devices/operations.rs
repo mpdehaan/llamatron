@@ -16,6 +16,7 @@ use crate::commands::dialog::Dialog;
 use crate::commands::operation::{Change, Operation, Request, Target};
 use crate::commands::outcome::Outcome;
 use crate::objects::instrument::DEVICE;
+use crate::objects::naming::same_name;
 use crate::objects::setlist::Setlist;
 
 /// Starts a new device on the instrument: none is chosen, and nothing of one is set. It is the computer's once saved.
@@ -26,7 +27,7 @@ pub static START_DEVICE: Operation = Operation::immediate(
     }),
 );
 
-/// Saves the instrument's device as its track plays it, a new one where the track names none.
+/// Saves the instrument's device as its track plays it, a new one where the track gave it another name or names none.
 pub static SAVE_DEVICE: Operation = Operation::immediate(
     ActionTitle::SAVE,
     Change::Edit(|edited, request, _| on_instrument(edited, request, save_device)),
@@ -82,13 +83,15 @@ fn choose_device(
     Ok(())
 }
 
-/// The device of an instrument saved as its track plays it: the one that the track names, every track that names it
-/// following it, or, where the track names none, a new one, which the track then names.
+/// The device of an instrument saved as its track plays it. Under the name of the device that the track names, in any
+/// capitals, it is that device, and every track that names it follows it. Under another name it is a new device, which
+/// this track alone then names, and the one that the track named stays as it was saved.
 fn save_device(edited: &mut EditScope<'_>, instrument: &str) -> Result<(), Refused> {
     let devices = edited.global.midi_devices_mut();
     let Some(playing) = edited.setlist.instrument(instrument) else { return Ok(()) };
     let saved = playing.midi_device(devices).into_owned();
-    let Some(name) = playing.own(&DEVICE) else {
+    let is_saved_name = |name: &String| same_name(name, &saved.get(&NAME));
+    let Some(name) = playing.own(&DEVICE).filter(is_saved_name) else {
         let name = saved.own(&NAME);
         devices.save(None, saved)?;
         return choose_device(edited, instrument, name);

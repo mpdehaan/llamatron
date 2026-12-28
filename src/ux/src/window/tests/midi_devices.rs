@@ -412,32 +412,75 @@ fn a_device_that_another_track_uses_is_refused_naming_that_track() {
     assert_eq!(shown(&reader, MSG_DEVICE_LABEL), NONE);
 }
 
-/// Save with a changed Name renames the device, in the list, in the file and in what an undo brings back; the name of
-/// another device is refused, and the Name typed is still there to be corrected.
+/// The Latency and the Name typed on a page whose device is saved, and Save pressed.
+fn save_changed(reader: &mut UiDescriptionReader, latency: i64, name: &str) {
+    type_in(reader, MSG_LATENCY_LABEL, latency);
+    type_in(reader, MSG_NAME_LABEL, name);
+    press_button(reader, Command::SaveDevice);
+}
+
+/// Save with a changed Name adds a device: both are in the list and in the file, the first with its settings as they were
+/// saved, and the track of another song still plays the first. Undo gives the track its device and its changes back, and
+/// the new device stays in the list.
 #[test]
-fn saving_a_changed_name_renames_the_device() {
+fn saving_under_another_name_leaves_the_device_there_was() {
+    let changed = 7;
     let folder = fresh_folder();
-    let mut reader = start(&folder);
+    let mut document = Document::open(Path::new(TEST_SET)).expect("the tests' set opens");
+    let first_song = document.current_song_name().to_string();
+    copy_song(&mut document);
+    let mut reader = start_window(window_on(document), &folder);
+    open_midi_page(&mut reader, TEST_TRACK);
+    save_device(&mut reader, BASS_SYNTH);
+    let saved = shown_latency(&reader);
+    choose_song(&mut reader, NEW_SONG);
+    open_midi_page(&mut reader, TEST_TRACK);
+    choose_in(&mut reader, MSG_DEVICE_LABEL, BASS_SYNTH);
+    choose_song(&mut reader, &first_song);
+    open_midi_page(&mut reader, TEST_TRACK);
+
+    save_changed(&mut reader, changed, LEAD_SYNTH);
+    assert_eq!(shown(&reader, MSG_DEVICE_LABEL), LEAD_SYNTH, "{}", status(&reader));
+    assert_eq!(shown_latency(&reader), changed);
+    assert!(!can_press(&reader, Command::SaveDevice), "nothing is changed");
+    reader.press(UNDO_KEY);
+    assert_eq!(shown(&reader, MSG_DEVICE_LABEL), BASS_SYNTH);
+    assert_eq!(shown(&reader, MSG_NAME_LABEL), LEAD_SYNTH, "the changes are back");
+    assert_eq!(shown_latency(&reader), changed);
+    assert_eq!(listed_devices(&mut reader), [NONE, BASS_SYNTH, LEAD_SYNTH]);
+    choose_song(&mut reader, NEW_SONG);
+    open_midi_page(&mut reader, TEST_TRACK);
+    assert_eq!(shown(&reader, MSG_DEVICE_LABEL), BASS_SYNTH);
+    assert_eq!(shown_latency(&reader), saved);
+
+    let mut next = start(&folder);
+    open_midi_page(&mut next, TEST_TRACK);
+    assert_eq!(listed_devices(&mut next), [NONE, BASS_SYNTH, LEAD_SYNTH]);
+    for (device, latency) in [(BASS_SYNTH, saved), (LEAD_SYNTH, changed)] {
+        choose_in(&mut next, MSG_DEVICE_LABEL, device);
+        assert_eq!(shown_latency(&next), latency, "{device}");
+    }
+}
+
+/// The name of another device is refused, the Name typed still there to be corrected; the device's own name in other
+/// capitals updates it.
+#[test]
+fn a_taken_name_is_refused_and_other_capitals_update_the_device() {
+    let changed = 7;
+    let mut reader = start(&fresh_folder());
     open_midi_page(&mut reader, TEST_TRACK);
     save_device(&mut reader, BASS_SYNTH);
     open_midi_page(&mut reader, MATRIX_TRACK);
     save_device(&mut reader, LEAD_SYNTH);
-    type_in(&mut reader, MSG_NAME_LABEL, BASS_SYNTH);
-    press_button(&mut reader, Command::SaveDevice);
+    save_changed(&mut reader, changed, BASS_SYNTH);
     assert_eq!(status(&reader), format!("the name ({BASS_SYNTH}) is already in use"));
     assert_eq!(shown(&reader, MSG_NAME_LABEL), BASS_SYNTH);
     assert_eq!(shown(&reader, MSG_DEVICE_LABEL), LEAD_SYNTH);
-    let renamed = "Second synth";
-    type_in(&mut reader, MSG_NAME_LABEL, renamed);
-    press_button(&mut reader, Command::SaveDevice);
-    assert_eq!(shown(&reader, MSG_DEVICE_LABEL), renamed);
-    choose_in(&mut reader, MSG_DEVICE_LABEL, NONE);
-    reader.press(UNDO_KEY);
-    assert_eq!(shown(&reader, MSG_DEVICE_LABEL), renamed, "undone to the new name");
-    assert_eq!(listed_devices(&mut reader), [NONE, BASS_SYNTH, renamed]);
-    let mut next = start(&folder);
-    open_midi_page(&mut next, TEST_TRACK);
-    assert_eq!(listed_devices(&mut next), [NONE, BASS_SYNTH, renamed]);
+    assert_eq!(listed_devices(&mut reader), [NONE, BASS_SYNTH, LEAD_SYNTH]);
+    let recased = "LEAD synth";
+    save_changed(&mut reader, changed, recased);
+    assert_eq!(shown(&reader, MSG_DEVICE_LABEL), recased, "{}", status(&reader));
+    assert_eq!(listed_devices(&mut reader), [NONE, BASS_SYNTH, recased]);
 }
 
 /// Another of the set's songs chosen in the songs' dropdown, by its name.
