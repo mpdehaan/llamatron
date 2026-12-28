@@ -46,7 +46,7 @@ This section comes before every rule but the section above.
 
 **MUST**
 - Every commit MUST be strictly GPLv3-compliant, and Claude MUST consult only open-source code.
-- `docs/CREDITS.md` MUST list every open-source project used, with its license, and every waived trademark's notice; a project whose algorithm Claude takes MUST be credited there and above the algorithm in the module's header, in the same change.
+- `docs/CREDITS.md` MUST list every open-source project and research paper that llamatron's code learned from or adapted, each project with its license; the trademarks that llamatron's documents mention, each with its owner; and, at its foot, the notices that the licenses of what is built into llamatron require. A project whose algorithm Claude takes MUST be credited there and above the algorithm in the module's header, in the same change.
 - Text MUST name an instrument, engine or effect by what it does.
 - The synthesis notes MUST record research from papers and open-source code only, each project named with its license.
 - Claude MAY analyze an open-source emulator or synthesizer under a GPLv3-compatible license.
