@@ -77,12 +77,21 @@ impl ChordSource {
     pub(crate) fn filling(&self, clip: &Clip) -> Rendered<Clip> {
         let sounds = clip.resolved_sounds()?;
         let has_notes = parts_of(&sounds).iter().any(ClipEvent::is_note);
-        let Some(first) = self.first_note.filter(|_| !has_notes) else {
+        let Some(first) = self.first_note().filter(|_| !has_notes) else {
             return Ok(Clip { sounds, ..clip.clone() });
         };
-        let length = Some(clip.total_length()?);
-        let held = NoteSound { length, marks: NoteMarks::default(), ..first };
+        let held = NoteSound { length: Some(clip.total_length()?), ..first };
         Ok(Clip { sounds: vec![Playable::Note(held)], ..clip.clone() })
+    }
+
+    /// The first note the followed clip strikes, with none of its marks; None where it strikes none.
+    pub(crate) fn first_note(&self) -> Option<NoteSound> {
+        self.first_note.map(|note| NoteSound { marks: NoteMarks::default(), ..note })
+    }
+
+    /// Whether a chord is struck at a time.
+    pub(crate) fn is_struck_at(&self, time: Rational) -> bool {
+        self.chords.iter().any(|(start, _)| *start == time)
     }
 
     /// The chord most recently started at or before a time, or None before the first; a chord goes on through the rests after it.

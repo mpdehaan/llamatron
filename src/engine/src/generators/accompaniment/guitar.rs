@@ -41,8 +41,9 @@ use llamatron_synthesis::synth::oscillators::guitar::{
 use crate::chord_source::{nearest, pitch_classes, ChordSource, HeardChord};
 use crate::clip::Clip;
 use crate::error::{RenderError, Rendered};
+use crate::generators::accompaniment::clip_parts::{clip_parts, ClipPart, PartRole};
 use crate::generators::accompaniment::Technique;
-use crate::generators::parts::{lasting, parts_of, ClipEvent};
+use crate::generators::parts::{lasting, ClipEvent};
 use crate::positions::total_length;
 use crate::sound::{triad_above, NoteSound, Playable};
 use crate::units::{milliseconds_as_whole_notes, HALVES, PERCENT};
@@ -612,6 +613,13 @@ impl Guitar {
         BarCell { stroke: self.bar[number], accent: self.accents[number] }
     }
 
+    /// Whether a chord that sounds from one time to another is struck in it: by a stroke of the bar, or, with Strokes off,
+    /// at its start.
+    fn can_strike_between(&self, start: Rational, end: Rational) -> bool {
+        let is_stroke = |number: usize| self.bar[number] != GuitarStroke::Nothing;
+        !self.strokes || self.cells(start, end).into_iter().any(|(_, number)| is_stroke(number))
+    }
+
     /// The number of the bar's cell that a time from the clip's start is in.
     fn cell_at(&self, time: Rational) -> usize {
         let number = ((self.offset + time) / self.cell).floor();
@@ -865,7 +873,7 @@ fn positions(events: Vec<Timed>, total: Rational) -> Vec<Playable> {
 }
 
 /// A guitar and the chords it plays: those of the track its Accompaniment's Chords from names, which take the place
-/// of the clip's notes before the guitar frets and strikes them, or the clip's own notes where it names none.
+/// of the clip's chords and are strummed where the clip has nothing written, or the clip's own where it names none.
 pub(crate) struct ChordedGuitar {
     pub(crate) guitar: Guitar,
     pub(crate) chords: Option<ChordSource>,
@@ -874,68 +882,90 @@ pub(crate) struct ChordedGuitar {
 impl ChordedGuitar {
     pub(crate) fn generate(&self, clip: &Clip) -> Rendered<Clip> {
         match &self.chords {
-            Some(chords) => self.guitar.generate(&chorded(&chords.filling(clip)?, chords)?),
+            Some(chords) => self.guitar.generate(&self.chorded(clip, chords)?),
             None => self.guitar.generate(clip),
         }
     }
-}
 
-/// A clip's notes as the chords another track plays under them: each note or chord cut where the chord heard
-/// changes, and each piece the chord heard, its root nearest the written note's lowest, as loud as that note.
-fn chorded(clip: &Clip, chords: &ChordSource) -> Rendered<Clip> {
-    let mut parts = Vec::new();
-    for part in parts_of(&clip.resolved_sounds()?) {
-        if part.is_note() && part.place > Rational::ZERO {
-            parts.extend(chorded_part(&part, chords)?);
-        } else {
-            parts.push(part);
+    /// A clip over the chords another track plays under it: each of its chords as the chord heard there, its single notes
+    /// as they are written, and the chord heard wherever it has nothing written while that chord is down, from the next
+    /// cell of the bar after a note of its own.
+    fn chorded(&self, clip: &Clip, chords: &ChordSource) -> Rendered<Clip> {
+        let mut parts = Vec::new();
+        for ClipPart { event, role } in clip_parts(clip, self.guitar.cell, Some(chords))? {
+            match role {
+                PartRole::Chord => parts.extend(pieces_of(&event, chords, chord_in_roles)?),
+                PartRole::Filled => parts.extend(self.filled(&event, chords)?),
+                PartRole::AsWritten | PartRole::RestOfBeat | PartRole::Rest => parts.push(event),
+            }
         }
+        let sounds = parts.iter().flat_map(ClipEvent::sounds).collect();
+        Ok(Clip { sounds, ..clip.clone() })
     }
-    let sounds = parts.iter().flat_map(ClipEvent::sounds).collect();
-    Ok(Clip { sounds, ..clip.clone() })
+
+    /// A stretch with nothing written as the chords heard under it, whole, each root nearest the first note of the track
+    /// they are heard on; what is left of a chord after a note of the clip is played only where a stroke of the bar
+    /// falls on it.
+    fn filled(&self, stretch: &ClipEvent, chords: &ChordSource) -> Rendered<Vec<ClipEvent>> {
+        let Some(first) = chords.first_note() else {
+            return Ok(vec![ClipEvent::rest(stretch.start, stretch.place)]);
+        };
+        let around = ClipEvent::struck(stretch.start, stretch.place, Playable::Note(first));
+        let mut pieces = pieces_of(&around, chords, whole_chord)?;
+        if let Some(piece) = pieces.first_mut() {
+            let (start, place) = (piece.start, piece.place);
+            if !chords.is_struck_at(start) && !self.guitar.can_strike_between(start, start + place)
+            {
+                *piece = ClipEvent::rest(start, place);
+            }
+        }
+        Ok(pieces)
+    }
 }
 
-/// A part cut where the chord heard changes under it, each piece the chord heard there.
-fn chorded_part(part: &ClipEvent, chords: &ChordSource) -> Rendered<Vec<ClipEvent>> {
+/// The pitches that a part plays of a chord heard, from the part's notes and the pitch of the chord's root.
+type PitchesOf = fn(&[NoteSound], &HeardChord, i64) -> Vec<i64>;
+
+/// A part cut where the chord heard changes under it, each piece the pitches it plays of the chord heard there.
+fn pieces_of(
+    part: &ClipEvent,
+    chords: &ChordSource,
+    pitches: PitchesOf,
+) -> Rendered<Vec<ClipEvent>> {
     let end = part.start + part.place;
     let mut pieces = Vec::new();
     let mut start = part.start;
     while start < end {
         let change = chords.chord_after(start).map_or(end, |(time, _)| time.min(end));
-        pieces.push(chord_piece(part, chords.chord_at(start), (start, change))?);
+        let sound = match chords.chord_at(start) {
+            Some(chord) => over_chord(&part.notes(), chord, pitches)?,
+            None => part.sound.clone(),
+        };
+        pieces.push(ClipEvent::struck(start, change - start, lasting(&sound, change - start)));
         start = change;
     }
     Ok(pieces)
 }
 
-/// A piece of a part from one time to another, played over the chord heard there, its root placed nearest the part's
-/// lowest note: a single written note stands for the whole chord heard, and each note of a written chord moves to
-/// the heard chord's note of the same role, so that a power chord stays a power chord. The part's own sound plays
-/// before any chord is heard.
-fn chord_piece(
-    part: &ClipEvent,
-    chord: Option<&HeardChord>,
-    (start, end): (Rational, Rational),
-) -> Rendered<ClipEvent> {
-    let length = end - start;
-    let written = part.notes();
-    let (Some(chord), Some(&lowest)) = (chord, written.iter().min_by_key(|note| note.midi)) else {
-        return Ok(ClipEvent::struck(start, length, lasting(&part.sound, length)));
+/// Notes played over a chord heard, its root placed nearest the lowest of them, each as loud as that note.
+fn over_chord(written: &[NoteSound], chord: &HeardChord, pitches: PitchesOf) -> Rendered<Playable> {
+    let Some(lowest) = written.iter().min_by_key(|note| note.midi) else {
+        return Ok(Playable::chord(Vec::new()));
     };
-    let base = nearest(chord.0, lowest.midi);
-    let pitches: Vec<i64> = if written.len() == 1 {
-        chord_pitches(chord, base)
-    } else {
-        written.iter().map(|note| pitch_in_role(note.midi - lowest.midi, chord, base)).collect()
-    };
-    let notes =
-        pitches.iter().map(|pitch| moved(&lowest, *pitch)).collect::<Rendered<Vec<NoteSound>>>()?;
-    let sound = lasting(&Playable::chord(notes), length);
-    Ok(ClipEvent::struck(start, length, sound))
+    let pitches = pitches(written, chord, nearest(chord.0, lowest.midi));
+    let notes = pitches.iter().map(|pitch| moved(lowest, *pitch));
+    Ok(Playable::chord(notes.collect::<Rendered<Vec<NoteSound>>>()?))
 }
 
-/// Every note of a heard chord, upward from its root placed at a pitch.
-fn chord_pitches((root, classes): &HeardChord, base: i64) -> Vec<i64> {
+/// Each note of a written chord moved to the heard chord's note of the same role, so that a power chord stays a power
+/// chord.
+fn chord_in_roles(written: &[NoteSound], chord: &HeardChord, base: i64) -> Vec<i64> {
+    let lowest = written.iter().map(|note| note.midi).min().unwrap_or(base);
+    written.iter().map(|note| pitch_in_role(note.midi - lowest, chord, base)).collect()
+}
+
+/// Every note of a heard chord, upward from its root.
+fn whole_chord(_: &[NoteSound], (root, classes): &HeardChord, base: i64) -> Vec<i64> {
     classes.iter().map(|class| base + (class - root).rem_euclid(HALF_STEPS_PER_OCTAVE)).collect()
 }
 

@@ -8,6 +8,8 @@
 mod clip_parts;
 pub(crate) mod guitar;
 #[cfg(test)]
+mod guitar_over_chords_tests;
+#[cfg(test)]
 mod guitar_tests;
 pub(crate) mod keys_band;
 #[cfg(test)]
