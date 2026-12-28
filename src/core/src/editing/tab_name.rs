@@ -9,18 +9,25 @@ use crate::editing::icon::Icon;
 
 /// A tab: its key, its label, the icon drawn before its label where it has one, and its place among the tabs of one
 /// name, counted from 0, where a page shows several, such as a song's submixers, whose label carries the place's number
-/// from 1.
+/// from 1; and, where it is one of several tabs of one part of a page, such as the Guitar's oscillators, its index among
+/// them, the first being 0, as a tab that is alone in its part has it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct TabName {
     key: &'static str,
     label: &'static str,
     icon: Option<Icon>,
     place: Option<usize>,
+    index_in_part: usize,
 }
 
 impl TabName {
     pub const fn new(key: &'static str, label: &'static str) -> TabName {
-        TabName { key, label, icon: None, place: None }
+        TabName { key, label, icon: None, place: None, index_in_part: 0 }
+    }
+
+    /// The tab at an index among the tabs of this one's part.
+    pub const fn with_index_in_part(self, index_in_part: usize) -> TabName {
+        TabName { index_in_part, ..self }
     }
 
     /// The tab, drawn with an icon before its label.

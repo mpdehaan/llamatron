@@ -109,35 +109,27 @@ impl UiDetailsDescription {
         }
     }
 
-    /// Every target with the place it is, top to bottom: the fields above the tabs; the tabs; group by group, the rows
-    /// of the group's list, then its fields column by column; the buttons at the foot of the tab's settings; the table's
-    /// fields; then the sections, and last the drawing that has its own cursor.
+    /// Every target with the place it is, top to bottom: the fields above the tabs; those over the names of a part's
+    /// tabs, where the page has such names; the tabs; group by group, the rows of the group's list, then its fields
+    /// column by column; the buttons at the foot of the tab's settings; the table's fields; then the sections, and last
+    /// the drawing that has its own cursor.
     pub fn places(&self) -> Vec<(UiTargetId, Focus)> {
-        let field_place =
-            |field: &UiFieldDescription| Some((field.target, Focus::Field(field.id()?.clone())));
-        let mut places: Vec<_> = self.fields_above_tabs().filter_map(field_place).collect();
+        let (over_part_tabs, under_tabs) = self.groups.split_at(self.group_of_part_tabs());
+        let mut places: Vec<_> =
+            self.fields_above_tabs().filter_map(UiFieldDescription::place).collect();
+        places.extend(over_part_tabs.iter().flat_map(UiColumnGroupDescription::places));
         places.extend(
             self.tabs.labels.iter().filter_map(|tab| Some((tab.target, Focus::Tab(tab.name?)))),
         );
         places.extend(self.group_places());
-        for group in &self.groups {
-            places.extend(group.list.as_ref().map(UiListDescription::places).unwrap_or_default());
-            for column in &group.columns {
-                places.extend(
-                    column
-                        .fields
-                        .iter()
-                        .flat_map(UiFieldDescription::on_line)
-                        .filter_map(field_place),
-                );
-            }
-        }
+        places.extend(under_tabs.iter().flat_map(UiColumnGroupDescription::places));
         places.extend(
             self.tab_buttons
                 .iter()
                 .map(|placed| (placed.target, Focus::Button(placed.button.action))),
         );
-        places.extend(self.table.iter().flat_map(UiFieldTable::cells).filter_map(field_place));
+        let cells = self.table.iter().flat_map(UiFieldTable::cells);
+        places.extend(cells.filter_map(UiFieldDescription::place));
         places.extend(
             self.sections
                 .iter()
@@ -152,6 +144,18 @@ impl UiDetailsDescription {
                 .filter_map(|grid| Some((grid.target?, Focus::GridCell))),
         );
         places
+    }
+
+    /// The index of the group of columns under the names of its part's tabs, those before it being over them; 0 on a tab
+    /// that is alone in its part, whose tabs are over every group.
+    pub(crate) fn group_of_part_tabs(&self) -> usize {
+        self.groups.iter().position(|group| group.part_tabs.is_some()).unwrap_or(0)
+    }
+
+    /// Every field over the names of its part's tabs, such as the part's type; none on a tab that is alone in its part.
+    pub(crate) fn fields_over_part_tabs(&self) -> impl Iterator<Item = &UiFieldDescription> {
+        let over = self.groups.iter().take(self.group_of_part_tabs());
+        over.flat_map(|group| &group.columns).flat_map(|column| &column.fields)
     }
 
     /// The names of the panel's groups of settings, each by the first field of its group.
@@ -416,10 +420,14 @@ pub struct UiTabBoxMeasure {
 }
 
 /// Columns side by side, in the style of their group, the first of them a list where the group has one, such as a
-/// clip's patterns before its ORDER and PLAYING.
+/// clip's patterns before its ORDER and PLAYING; and over them the names of the tabs of the part whose settings they
+/// are, where the part has several, as the Guitar's oscillators, each name the same place as the page's tab that it is.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiColumnGroupDescription {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub part_tabs: Option<UiTabRow>,
     pub list: Option<UiListDescription>,
     pub columns: Vec<UiColumnDescription>,
     pub style: UiGroupStyle,
@@ -437,7 +445,17 @@ pub enum UiGroupStyle {
 impl UiColumnGroupDescription {
     /// Columns side by side, as a settings page's.
     pub fn new(columns: Vec<UiColumnDescription>) -> UiColumnGroupDescription {
-        UiColumnGroupDescription { list: None, columns, style: UiGroupStyle::Columns }
+        let style = UiGroupStyle::Columns;
+        UiColumnGroupDescription { part_tabs: None, list: None, columns, style }
+    }
+
+    /// Every target of the group with the place it is: the rows of its list, then its fields column by column.
+    fn places(&self) -> Vec<(UiTargetId, Focus)> {
+        let mut places = self.list.as_ref().map(UiListDescription::places).unwrap_or_default();
+        let fields = self.columns.iter().flat_map(|column| &column.fields);
+        let on_lines = fields.flat_map(UiFieldDescription::on_line);
+        places.extend(on_lines.filter_map(UiFieldDescription::place));
+        places
     }
 
     /// The lines of a header's fields, top to bottom: the field each column has on each line.
@@ -628,6 +646,11 @@ impl UiFieldDescription {
     /// text.
     pub fn id(&self) -> Option<&FieldId> {
         self.subject.as_ref().map(|subject| &subject.id)
+    }
+
+    /// The field's target with the place it is; none on a field that no cursor goes to.
+    pub(crate) fn place(&self) -> Option<(UiTargetId, Focus)> {
+        Some((self.target, Focus::Field(self.id()?.clone())))
     }
 
     /// The field, showing a value.

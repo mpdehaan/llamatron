@@ -17,7 +17,7 @@ import {
 import { PageArtwork } from './Artwork';
 import { PartDrawn } from './PartDrawing';
 import type { PicturesByPart } from './PartTiles';
-import { COLUMN_ROW, RUN_AREA } from './scrolling';
+import { RUN_AREA } from './scrolling';
 
 /** The class of the panel, of its bar, of the names of its groups of settings, and of a panel's room with nothing drawn in
  * it. */
@@ -25,6 +25,8 @@ export const PART_PANEL = 'part-panel';
 export const PANEL_HEAD = 'panel-head';
 export const PANEL_GROUP = 'panel-group';
 export const PANEL_ROOM = 'panel-room';
+/** The class of a panel's settings. */
+const PANEL_SETTINGS = 'panel-settings';
 /** The mark on a group's name that the panel shows the group's first settings. */
 const SHOWN = 'data-shown';
 /** What a group's name says of its group: its first setting, by the setting's place. */
@@ -45,29 +47,29 @@ function groupAt({ groups, cursor }: UiDetailsDescription, names: UiPanelGroup[]
   return null;
 }
 
-/** Marks the names of the groups whose first setting the row of columns shows. */
-function markShown(names: HTMLElement, row: Element): void {
+/** Marks the names of the groups whose first setting the panel's settings show. */
+function markShown(names: HTMLElement, settings: Element): void {
   for (const name of names.children) {
-    const first = row.querySelector(`[data-target="${name.getAttribute(FIRST)}"]`);
+    const first = settings.querySelector(`[data-target="${name.getAttribute(FIRST)}"]`);
     name.toggleAttribute(SHOWN, first !== null && first.closest(`[${RUN_AREA}] > [hidden]`) === null);
   }
 }
 
-/** The names of a panel's groups of settings, seen only where the row of columns has more than it shows. */
+/** The names of a panel's groups of settings, seen only where a row of columns has more than it shows. */
 function GroupNames({ details, groups }: { details: UiDetailsDescription; groups: UiPanelGroup[] }) {
   const names = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const row = names.current?.closest(`.${PART_PANEL}`)?.querySelector(`.${COLUMN_ROW}`);
+    const settings = names.current?.closest(`.${PART_PANEL}`)?.querySelector(`.${PANEL_SETTINGS}`);
     const element = names.current;
-    if (!element || !row) {
+    if (!element || !settings) {
       return undefined;
     }
     const mark = () => {
-      markShown(element, row);
+      markShown(element, settings);
     };
     mark();
     const watcher = new MutationObserver(mark);
-    watcher.observe(row, { attributes: true, attributeFilter: ['hidden', RUN_AREA], subtree: true });
+    watcher.observe(settings, { attributes: true, attributeFilter: ['hidden', RUN_AREA], subtree: true });
     return () => {
       watcher.disconnect();
     };
@@ -131,7 +133,7 @@ export function PartPanel({ panel, details, pictures, remarks, children }: Panel
     <section class={PART_PANEL}>
       <PanelHead panel={panel} details={details} />
       <div class="panel-body">
-        <div class="panel-settings">
+        <div class={PANEL_SETTINGS}>
           {children}
           {remarks}
         </div>

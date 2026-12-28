@@ -25,8 +25,7 @@ use super::settings::{GuitarOscillators, ModeTable, PlayedWith};
 use super::strings::{strung, StringPhysics};
 use super::touches::ELECTRIC_TECHNIQUES;
 use super::{
-    constants as words, text, BODY, PICKUPS, PICKUP_TYPE, PLAYED_WITH, RING_TIME, STRINGS, TONE,
-    TUNING,
+    constants as words, BODY, PICKUPS, PICKUP_TYPE, PLAYED_WITH, RING_TIME, STRINGS, TONE, TUNING,
 };
 use crate::dsp::flushed;
 
@@ -35,9 +34,8 @@ use crate::dsp::flushed;
 const STRING_DECIBELS: [f64; 6] = [0.15, 0.75, 1.25, -0.75, -0.75, -0.65];
 
 /// The Electric mode: a six-string guitar of its Strings on its Body, heard through the pickups Pickups and Pickup
-/// type choose, under the heading Guitar, with the electric guitar's techniques.
+/// type choose, with the electric guitar's techniques.
 pub(crate) static ELECTRIC_GUITAR: ModeTable = ModeTable {
-    heading: text::MSG_GUITAR_HEADING,
     techniques: ELECTRIC_TECHNIQUES,
     played_with: &PLAYED_WITH,
     can_be_fretless: false,

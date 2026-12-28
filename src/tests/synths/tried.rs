@@ -6,7 +6,7 @@
 //! likewise, in the effect's block in each combination of its choices.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::edited::{RowIndex, SavedObjectAccess, VisibleRow};
+use llamatron_core::editing::edited::{ObjectRow, RowIndex, SavedObjectAccess};
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_model::objects::instrument::Instrument;
@@ -272,7 +272,7 @@ pub(crate) struct TriedRow {
     pub(crate) base: Instrument,
     part: &'static str,
     held: Data,
-    pub(crate) row: VisibleRow,
+    pub(crate) row: ObjectRow,
     editor: SavedObjectAccess,
 }
 
@@ -349,7 +349,7 @@ pub(crate) fn stored(
 pub(crate) struct EffectRow {
     pub(crate) editor: SavedObjectAccess,
     pub(crate) block: Data,
-    pub(crate) row: VisibleRow,
+    pub(crate) row: ObjectRow,
 }
 
 /// Every setting an effect's page shows, each once, in the first combination of the effect's choices it shows in; none

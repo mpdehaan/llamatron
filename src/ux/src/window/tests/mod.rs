@@ -57,6 +57,7 @@ mod output_spectrum;
 mod page_walk;
 mod page_work;
 mod pages;
+mod panel_tabs;
 mod part_pictures;
 mod part_resets;
 mod part_tiles;

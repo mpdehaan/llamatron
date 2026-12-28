@@ -62,17 +62,19 @@ pub(super) fn panel_of(
     next_target: impl FnMut() -> UiTargetId,
 ) -> Option<UiPartPanel> {
     let tile = tab.tile.as_ref().filter(|tile| !tile.has_settings)?;
+    // The first settings of one of a part's several tabs have a heading, and are named by it as the others are.
+    let first_name = tab.label_in_part.is_none().then(|| tab.shown_title());
     Some(UiPartPanel {
         title: tab.shown_title(),
         detail: tile.panel_detail.clone().unwrap_or_else(|| tile.detail.clone()),
-        groups: named_groups(&tab.shown_title(), columns, next_target),
+        groups: named_groups(first_name, columns, next_target),
     })
 }
 
-/// The names of a panel's groups, each with its first field: the part's own name over its first settings, then each
-/// heading of its columns.
+/// The names of a panel's groups, each with its first field: the name given to its first settings, where there is one,
+/// then each heading of its columns.
 fn named_groups(
-    title: &str,
+    mut first_name: Option<String>,
     columns: &[&UiColumnDescription],
     mut next_target: impl FnMut() -> UiTargetId,
 ) -> Vec<UiPanelGroup> {
@@ -80,8 +82,7 @@ fn named_groups(
     for column in columns {
         for (at, field) in column.fields.iter().enumerate() {
             let heading = if at == 0 { &column.heading } else { &field.heading_above };
-            let own = groups.is_empty().then(|| title.to_string());
-            if let Some(name) = own.or_else(|| heading.clone()) {
+            if let Some(name) = first_name.take().or_else(|| heading.clone()) {
                 groups.push(UiPanelGroup { name, target: next_target(), first: field.target });
             }
         }

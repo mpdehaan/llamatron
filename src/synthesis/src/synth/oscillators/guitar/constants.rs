@@ -6,6 +6,10 @@
 /// The type's name, as the oscillators' part names it.
 pub const NAME: &str = "guitar";
 
+/// The words of its page's two tabs: what the instrument is made of, and what the two hands do on it.
+pub(crate) const HARDWARE_TAB: &str = "hardware";
+pub(crate) const STYLE_TAB: &str = "style";
+
 pub const PLAYED_WITH: &str = "guitar_played_with";
 pub const PICK_POSITION: &str = "guitar_pick_position";
 pub const HARDNESS: &str = "guitar_hardness";

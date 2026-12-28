@@ -15,6 +15,7 @@ pub mod measures;
 pub mod own_editor;
 pub mod pages;
 pub mod part_panel;
+mod part_tabs;
 pub mod path;
 pub mod remarks;
 pub mod stress_table;

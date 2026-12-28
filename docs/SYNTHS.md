@@ -68,9 +68,11 @@ oscillators and the envelopes. Choose a hit to change that drum.
 
 `Tab` and `Shift+Tab`, Left and Right, or a click choose a tile. Down enters its
 settings, and Up from the tiles reaches Engine, Type and Preset, with the page's
-buttons to their right. A picture follows the settings it shows as you change
-them. A modulator is drawn pale until the Mod Matrix uses it, and an effect slot
-with no effect is pale with a `+`.
+buttons to their right. The [Guitar](synths/oscillators/GUITAR.md#settings) has
+its settings on two tabs, whose names are at the top of the panel: the same keys
+go to each of them before the next tile. A picture follows the settings it shows
+as you change them. A modulator is drawn pale until the Mod Matrix uses it, and
+an effect slot with no effect is pale with a `+`.
 
 While the instrument sounds, the filter's curve follows the cutoff, a point moves
 along Env 2 and Env 3, and a band of the Mod Matrix is brighter while its source

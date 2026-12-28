@@ -228,13 +228,8 @@ fn press(
         (
             Key::Up | Key::Down | Key::Left | Key::Right,
             Some(place @ (Focus::Field(_) | Focus::Row(_) | Focus::NewItem)),
-        ) => match field_toward(details, place, key) {
-            Some(reached) => UiPageMove::Cursor(reached),
-            None if key == Key::Up => above_the_tab(details),
-            None if key == Key::Down => row_under(details),
-            None => UiPageMove::Nothing,
-        },
-        (Key::Up, Some(Focus::Tab(_))) => first_above_tabs(details),
+        ) => from_settings(details, place, key),
+        (Key::Up, Some(Focus::Tab(_))) => above_the_names(details),
         (Key::Up | Key::Down, _) => step_along(&details_stops(details), current, key),
         (Key::Left | Key::Right, Some(Focus::Tab(name))) => beside(details, visit, *name, by)
             .map_or(UiPageMove::Nothing, |name| UiPageMove::Cursor(Focus::Tab(name))),
@@ -251,6 +246,23 @@ fn press(
         (Key::Backspace, Some(place @ Focus::Row(_))) => removed_from_list(details, place),
         (_, Some(Focus::Field(name))) => field_key(details, name, key),
         _ => UiPageMove::Nothing,
+    }
+}
+
+/// Where an arrow goes from a field or a list's row under the tabs: to the field or row that way, Up and Down stopping on
+/// the names of a part's tabs, where they are between the two; else past the end of the settings.
+fn from_settings(details: &UiDetailsDescription, place: &Focus, key: Key) -> UiPageMove {
+    let is_over_names = |place: &Focus| {
+        let mut over = details.fields_over_part_tabs().filter_map(UiFieldDescription::place);
+        over.any(|(_, field)| field == *place)
+    };
+    match field_toward(details, place, key) {
+        Some(reached) if is_over_names(place) != is_over_names(&reached) => tab_shown(details),
+        Some(reached) => UiPageMove::Cursor(reached),
+        None if key == Key::Up && is_over_names(place) => first_above_tabs(details),
+        None if key == Key::Up => above_the_tab(details),
+        None if key == Key::Down => row_under(details),
+        None => UiPageMove::Nothing,
     }
 }
 
@@ -279,7 +291,14 @@ fn places_above_tabs(details: &UiDetailsDescription) -> Vec<Focus> {
     ids.cloned().map(Focus::Field).collect()
 }
 
-/// The first of the fields above the tabs, where Up from the tabs goes.
+/// Where Up from a tab goes: the first field over the names of its part's tabs, such as the part's type, else the fields
+/// above the page's tabs.
+fn above_the_names(details: &UiDetailsDescription) -> UiPageMove {
+    let first = details.fields_over_part_tabs().find_map(UiFieldDescription::place);
+    first.map_or_else(|| first_above_tabs(details), |(_, place)| UiPageMove::Cursor(place))
+}
+
+/// The first of the fields above the page's tabs.
 fn first_above_tabs(details: &UiDetailsDescription) -> UiPageMove {
     let first = places_above_tabs(details).into_iter().next();
     first.map_or(UiPageMove::Nothing, UiPageMove::Cursor)

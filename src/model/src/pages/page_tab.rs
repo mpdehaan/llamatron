@@ -278,11 +278,14 @@ pub struct TabSwitch {
 /// under them, its list in their place, its remarks under everything, the bar of buttons of its own at the foot of its
 /// settings, where it has one, as a plugin's Open, the bars of buttons under the page, its mark where it has one,
 /// whether it starts a group of tabs, as a page's first tab always does, and the picture printed under the glass while
-/// it is shown, where there is one.
+/// it is shown, where there is one. Where it is one of several tabs of one part of the page, which all have the part's
+/// tile and title, it has what it is called among them, as the Guitar's Hardware, and its columns are placed as its
+/// layout places them, each with every row that it can show.
 #[derive(Clone, Debug)]
 pub struct PageTab {
     pub name: TabName,
     pub title: Option<String>,
+    pub label_in_part: Option<String>,
     pub tile: Option<TabTile>,
     pub above_tabs: Vec<PageRow>,
     pub head: Option<TabHead>,
@@ -319,6 +322,7 @@ impl PageTab {
         PageTab {
             name,
             title: None,
+            label_in_part: None,
             tile: None,
             above_tabs: Vec::new(),
             head: None,

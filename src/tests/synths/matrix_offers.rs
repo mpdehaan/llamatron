@@ -6,7 +6,7 @@
 //! shows, and a type's oscillators moved one by one.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::edited::{SavedObjectAccess, VisibleRow};
+use llamatron_core::editing::edited::{ObjectRow, SavedObjectAccess};
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_model::objects::instrument::sound::Sound;
@@ -180,7 +180,7 @@ fn effect_blocks(effect: &'static str) -> Vec<Data> {
 }
 
 /// A part's data with one of its page's rows at each value the row takes.
-fn with_row_moved(editor: &SavedObjectAccess, data: &Data, row: &VisibleRow) -> Vec<Data> {
+fn with_row_moved(editor: &SavedObjectAccess, data: &Data, row: &ObjectRow) -> Vec<Data> {
     let at = |value: &PlainValue| stored(editor, data, row.key, value);
     moved(&row.facts).iter().filter_map(at).collect()
 }

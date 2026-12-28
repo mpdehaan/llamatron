@@ -134,9 +134,10 @@ tabs, a scale's, a draw's and a mixer's page, a pattern's Details tab.
   Mouse: a pattern dragged from the sidebar onto a row goes in at its place, onto `+ Add` last; a row dragged
   onto another takes its place, onto `+ Add` goes last
 - An instrument's and a mixer's tiles: `Tab` and `Shift+Tab`, Left and Right, or a click choose one, whose settings
-  Down enters; Up from an instrument's tiles goes to Engine, Type and Preset above them, where `[` and `]` on Preset
-  load the one before and after. Mouse: a click on the name of a group of settings, at the top of the panel, goes to the
-  group's first setting
+  Down enters; where a part has tabs of its own, they are in the row at the top of its panel, and the same keys step
+  through them between its tile and the next; Up from an instrument's tiles goes to Engine, Type and Preset above them,
+  where `[` and `]` on Preset load the one before and after. Mouse: a click on the name of a group of settings, at the
+  top of the panel, goes to the group's first setting
 - An instrument's page and a mixer's: Mouse: an effect slot dragged by its tile onto another slot swaps places with it,
   each with its effect and settings; an empty slot does not drag
 

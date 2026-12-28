@@ -271,8 +271,8 @@ fn open_picker(tour: &mut UiTour, stop: &UiPartStop) {
     }
 }
 
-/// Each part chosen on its track's Instrument page, a stop named by the part showing its settings, the choice undone
-/// after.
+/// Each part chosen on its track's Instrument page, a stop named by the part showing its settings, one for each of its
+/// tabs where it has several, the choice undone after.
 fn every_part_shows_its_settings(tour: &mut UiTour) {
     let stops = part_stops();
     let missing = parts_not_offered(&stops);
@@ -295,10 +295,12 @@ fn every_part_shows_its_settings(tour: &mut UiTour) {
             tour.click(&stop.choice);
         }
         let name = format!("{} {} {}", stop.track.kind, stop.field, stop.choice);
-        let shown = tour.stop_named(&name).shown;
+        let report = tour.stop_named(&name);
+        let shown = report.shown;
         tour.expect(shown.text.contains(&stop.choice), format!("{stop:?} shows {shown:?}"));
         tour.check_tab(&name, &stop.tab);
         tour.use_settings();
+        every_later_tab_of_a_part_shows_its_settings(tour, &name, &report.part_tabs);
         if stop.is_last {
             a_picker_opened_on_its_last_choice_shows_its_row_whole(tour, stop, &name);
         }
@@ -310,6 +312,16 @@ fn every_part_shows_its_settings(tour: &mut UiTour) {
         }
     }
     let _: Value = tour.ask(&UiDoorStep::Back);
+}
+
+/// Each tab of a part after its first, by a click on its name: a stop named by the part, its settings used.
+fn every_later_tab_of_a_part_shows_its_settings(tour: &mut UiTour, part: &str, tabs: &[String]) {
+    for tab in tabs.iter().skip(1) {
+        tour.click(tab);
+        tour.stop_named(part);
+        tour.check_tab(part, tab);
+        tour.use_settings();
+    }
 }
 
 /// The field's picker opened again, on the last of its choices: the choice's row shows whole, past the rows a picker

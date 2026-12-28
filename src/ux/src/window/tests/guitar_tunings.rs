@@ -8,7 +8,7 @@ use llamatron_document::Document;
 use llamatron_model::objects::generators::accompaniment::MSG_TUNING_LABEL;
 use llamatron_model::objects::generators::constants::generators::ACCOMPANIMENT;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_strings::synths::{MSG_OSCILLATORS_TAB, MSG_PART_TYPE_LABEL};
+use llamatron_strings::synths::MSG_PART_TYPE_LABEL;
 use llamatron_synthesis::synth::oscillators::guitar::constants::STANDARD;
 
 use crate::testing::constants::TEST_TRACK;
@@ -18,8 +18,9 @@ use crate::window::input::UiClickCount;
 use crate::window::tests::presets::choose_in;
 use crate::window::UiWindow;
 
-/// The Guitar as Type's picker names it, its Mode's label, and the mode that is a bass.
+/// The Guitar as Type's picker names it, its tab with its tuning, its Mode's label, and the mode that is a bass.
 const GUITAR: &str = "Guitar";
+const HARDWARE: &str = "Hardware";
 const MODE: &str = "Mode";
 const BASS: &str = "Bass";
 /// A guitar's tunings and a bass's, in the order of their lists.
@@ -49,10 +50,10 @@ fn on_instrument(window: UiWindow) -> UiDescriptionReader {
     reader
 }
 
-/// The tests' track's Instrument page in a window, on the tab of its oscillators.
-fn on_oscillators(window: UiWindow) -> UiDescriptionReader {
+/// The tests' track's Instrument page in a window, on the Guitar's Hardware tab.
+fn on_hardware(window: UiWindow) -> UiDescriptionReader {
     let mut reader = on_instrument(window);
-    assert!(reader.click(MSG_OSCILLATORS_TAB, UiClickCount::Single), "the Oscillators tab");
+    assert!(reader.click(HARDWARE, UiClickCount::Single), "{HARDWARE} is a name on the page");
     reader
 }
 
@@ -84,11 +85,11 @@ fn check_tunings(
 fn each_tuning_chosen_on_the_guitars_page_is_shown_saved_and_opened() {
     let mut reader = on_instrument(test_window());
     choose_in(&mut reader, MSG_PART_TYPE_LABEL, GUITAR);
-    assert!(reader.click(MSG_OSCILLATORS_TAB, UiClickCount::Single), "the Oscillators tab");
-    check_tunings(&mut reader, &GUITAR_TUNINGS, on_oscillators);
+    assert!(reader.click(HARDWARE, UiClickCount::Single), "{HARDWARE} is a name on the page");
+    check_tunings(&mut reader, &GUITAR_TUNINGS, on_hardware);
     assert!(reader.click(MODE, UiClickCount::Single), "Mode's list opens");
     assert!(reader.click_subwindow_row(BASS), "{BASS} is offered");
-    check_tunings(&mut reader, &BASS_TUNINGS, on_oscillators);
+    check_tunings(&mut reader, &BASS_TUNINGS, on_hardware);
 }
 
 #[test]

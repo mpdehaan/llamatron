@@ -10,7 +10,7 @@ use std::rc::Rc;
 
 use crate::data::Data;
 use crate::editing::allowed::{AllowedValues, KindValues, LabeledChoice};
-use crate::editing::column::{Column, ColumnHeading, HeadingBy};
+use crate::editing::column::{Column, ColumnHeading};
 use crate::editing::column_group::ColumnGroup;
 use crate::editing::control::ControlKind;
 use crate::editing::format::Format;
@@ -656,12 +656,10 @@ impl SettingsTab {
     }
 }
 
-/// An object's entries in its file's order, the tabs its page places them on, and the headings of its columns worked
-/// out from the object, each by the column's own heading, such as the Guitar's first column named by its mode.
+/// An object's entries in its file's order, and the tabs its page places them on.
 pub struct ObjectLayout<O, C = ()> {
     entries: Vec<ObjectSetting<O, C>>,
     tabs: Vec<SettingsTab>,
-    headings_by: Vec<(&'static str, HeadingBy<O, C>)>,
 }
 
 impl<O: HasSettings, C> ObjectLayout<O, C> {
@@ -684,7 +682,7 @@ impl<O: HasSettings, C> ObjectLayout<O, C> {
 
     /// The entries in the file's order, placed on no tab yet, for an object whose page shows them in another order.
     pub fn filed(entries: Vec<ObjectSetting<O, C>>) -> ObjectLayout<O, C> {
-        ObjectLayout { entries, tabs: Vec::new(), headings_by: Vec::new() }
+        ObjectLayout { entries, tabs: Vec::new() }
     }
 
     /// The layout with a tab more, its columns of settings each under its heading.
@@ -722,17 +720,6 @@ impl<O: HasSettings, C> ObjectLayout<O, C> {
             let others = column.iter().copied().filter(|id| !named.contains(id)).collect();
             *column = arranged(of_column, others);
         }
-    }
-
-    /// The layout with the column under a heading of its own showing, in its place, the heading worked out from the
-    /// object.
-    pub fn with_heading_by(
-        mut self,
-        heading: &'static str,
-        by: HeadingBy<O, C>,
-    ) -> ObjectLayout<O, C> {
-        self.headings_by.push((heading, by));
-        self
     }
 
     /// The layout with a tab more, placed as another object's same tab is, such as the loudness a scene and a clip
@@ -780,13 +767,12 @@ impl<O: HasSettings, C> ObjectLayout<O, C> {
             let has_top = !place.top.is_empty();
             if has_top {
                 let groups = vec![take_placed(&mut entries, &place.top)];
-                let columns = vec![Column { heading: None, heading_by: None, groups }];
+                let columns = vec![Column { heading: None, groups }];
                 column_groups.push(ColumnGroup { columns, is_row_start: false });
             }
             for (at, placed) in place.column_groups.iter().enumerate() {
                 let columns = placed.iter().map(|(heading, ids)| Column {
                     heading: Some(heading.clone()),
-                    heading_by: heading_by(&self.headings_by, heading),
                     groups: vec![take_placed(&mut entries, ids)],
                 });
                 column_groups.push(ColumnGroup {
@@ -798,18 +784,6 @@ impl<O: HasSettings, C> ObjectLayout<O, C> {
         }
         tabs
     }
-}
-
-/// The heading worked out from the object that a column under a heading of its own shows in its place, where the
-/// layout gives one.
-fn heading_by<O, C>(
-    headings_by: &[(&'static str, HeadingBy<O, C>)],
-    heading: &ColumnHeading,
-) -> Option<HeadingBy<O, C>> {
-    let is_its = |(own, _): &&(&'static str, HeadingBy<O, C>)| {
-        *heading == ColumnHeading::Own((*own).to_string())
-    };
-    headings_by.iter().find(is_its).map(|(_, by)| *by)
 }
 
 /// The entries a column places, taken from those not yet placed, in the column's order.
@@ -828,7 +802,7 @@ fn take_placed<O, C>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::editing::edited::{SavedObject, SavedObjectAccess};
+    use crate::editing::edited::{ObjectRow, SavedObject, SavedObjectAccess};
     use crate::editing::facts::ResolvedRow;
     use crate::editing::kinds::flag::FlagKind;
     use crate::editing::kinds::optional_list::OptionalListKind;
@@ -836,13 +810,13 @@ mod tests {
     use crate::editing::kinds::whole_list::WholeListKind;
 
     const LEVEL_START: i64 = 5;
-    /// The heading of a made-up panel's column.
+    /// The headings of a made-up panel's columns, one on each of its two tabs.
     const PANEL_HEADING: &str = "Panel heading";
-    /// The heading the made-up panel's column shows while it is on.
-    const ON_HEADING: &str = "Panel on";
+    const DEPTH_HEADING: &str = "Depth heading";
     const LEVEL_HIGHEST: i64 = 10;
     const PANEL_LABEL: &str = "Panel";
     const PANEL_TAB: TabName = TabName::new(PANEL_NAME, PANEL_LABEL);
+    const DEPTH_TAB: TabName = TabName::new(DEPTH_NAME, DEPTH_LABEL);
     const LEVEL_LABEL: &str = "Level";
     const ON_LABEL: &str = "On";
     const DEPTH_LABEL: &str = "Depth";
@@ -867,8 +841,8 @@ mod tests {
     static DEPTH: Setting<WholeKind> =
         Setting::optional(DEPTH_NAME, DEPTH_LABEL, WholeKind::between(0, LEVEL_HIGHEST));
 
-    /// A made-up object with a level, a switch, and a depth that plays nothing when left out, shown only while it is
-    /// on; it writes its depth first and shows it last.
+    /// A made-up object with a level and a switch on one tab, and on another a depth that plays nothing when left out,
+    /// shown only while it is on; it writes its depth first and shows it last.
     #[derive(Clone)]
     struct LevelAndDepthPanel {
         settings: Settings,
@@ -898,19 +872,8 @@ mod tests {
         fn layout() -> ObjectLayout<LevelAndDepthPanel> {
             let depth = ObjectSetting::of(&DEPTH).when(LevelAndDepthPanel::is_on);
             ObjectLayout::filed(vec![depth, ObjectSetting::of(&LEVEL), ObjectSetting::of(&ON)])
-                .tab(PANEL_TAB, vec![(PANEL_HEADING, vec![LEVEL.id(), ON.id(), DEPTH.id()])])
-                .with_heading_by(PANEL_HEADING, LevelAndDepthPanel::heading_shown)
-        }
-    }
-
-    impl LevelAndDepthPanel {
-        /// The heading its column shows: its own while on.
-        fn heading_shown(&self, _: &()) -> &'static str {
-            if self.is_on() {
-                ON_HEADING
-            } else {
-                PANEL_HEADING
-            }
+                .tab(PANEL_TAB, vec![(PANEL_HEADING, vec![LEVEL.id(), ON.id()])])
+                .tab(DEPTH_TAB, vec![(DEPTH_HEADING, vec![DEPTH.id()])])
         }
     }
 
@@ -965,16 +928,32 @@ mod tests {
     }
 
     #[test]
-    fn a_column_shows_the_heading_its_object_works_out_where_it_is() {
-        let heading = |pairs: Vec<(&str, Data)>| {
-            let data = Data::map_of(pairs);
-            let columns =
-                (SavedObjectAccess::of::<LevelAndDepthPanel>().columns)(&data, &Data::Null);
-            columns.into_iter().next().and_then(|column| column.heading)
-        };
-        let own = |text: &str| Some(ColumnHeading::Own(text.to_string()));
-        assert_eq!(heading(Vec::new()), own(PANEL_HEADING));
-        assert_eq!(heading(vec![(ON_NAME, Data::Bool(true))]), own(ON_HEADING));
+    fn each_column_says_which_tab_of_its_object_it_is_on_and_the_settings_that_it_does_not_show() {
+        let editor = SavedObjectAccess::of::<LevelAndDepthPanel>();
+        assert_eq!((editor.tabs)(), [PANEL_TAB, DEPTH_TAB]);
+        let (level_and_on, depth) = (vec![LEVEL_LABEL, ON_LABEL], vec![DEPTH_LABEL]);
+        let cases = [
+            (false, [(0, level_and_on.clone(), Vec::new()), (1, Vec::new(), depth.clone())]),
+            (true, [(0, level_and_on, Vec::new()), (1, depth, Vec::new())]),
+        ];
+        for (is_on, expected) in cases {
+            let data = Data::map_of(vec![(ON_NAME, Data::Bool(is_on))]);
+            let labels = |rows: Vec<ObjectRow>| -> Vec<&str> {
+                rows.into_iter().map(|row| row.facts.label).collect()
+            };
+            let read: Vec<_> = (editor.columns)(&data, &Data::Null)
+                .into_iter()
+                .map(|column| (column.tab, labels(column.rows), labels(column.hidden_rows)))
+                .collect();
+            assert_eq!(read, expected, "while On is {is_on}");
+        }
+    }
+
+    #[test]
+    fn a_column_is_as_tall_as_the_tallest_on_any_tab_of_its_object() {
+        let editor = SavedObjectAccess::of::<LevelAndDepthPanel>();
+        let heading_and_two_rows = 3;
+        assert_eq!((editor.most_lines)(&Data::Null, &Data::Null), heading_and_two_rows);
     }
 
     #[test]

@@ -49,6 +49,7 @@ use crate::looks::measures::{
     PAIR_SECOND_CELLS, PANEL_GAUGE_CELLS, PICKER_MARK_CELLS, TOGGLE_CELLS, VALUE_GAP_CELLS,
 };
 use crate::looks::part_panel::{panel_columns, panel_of, tile_columns};
+use crate::looks::part_tabs::part_tab_groups;
 use crate::window::targets::{UiTargetId, UiTargetRange};
 
 /// The set's songs by name, each stored by its name, the current one current, and last the row that adds a song,
@@ -64,7 +65,7 @@ fn song_choices(document: &Document) -> FieldPicker {
 
 /// How many place numbers the page has given out, from the first of its range.
 #[derive(Default)]
-struct UiDetailsNumbers {
+pub(super) struct UiDetailsNumbers {
     given: u32,
 }
 
@@ -101,18 +102,16 @@ pub fn describe_sourced_page(
     let above_tabs = boxes_above_tabs(shown, document, &mut numbers);
     let mut tabs = UiTabRow::new(tab_labels(page, chosen, &mut numbers));
     page.show_tile_settings(&mut tabs, document, &mut numbers);
-    let mut groups = groups_above_columns(shown, document, &mut numbers);
-    let mut columns = page.column_groups(shown, document, &mut numbers);
+    let (mut groups, columns) = page.placed_tab((shown, &tabs), document, &mut numbers);
     let tab_buttons = placed_buttons(shown.foot_bar, &mut numbers);
-    let first_label = longest_label(&shown.first_rows, document);
-    align_first_boxes(&mut groups, columns.first_mut(), first_label);
     let first_of_columns = groups.len();
     groups.extend(columns);
     let widest_of = if shown.tile.is_some() { widest_in_panel } else { widest_value };
     let table =
         shown.table.as_ref().map(|table| table_of(table, widest_of, document, &mut numbers));
     let cursor = tabs.labels.iter().find(|tab| tab.is_chosen).map(|tab| tab.target);
-    let shown_columns: Vec<_> = groups.iter().flat_map(|group| &group.columns).collect();
+    let shown_columns: Vec<_> =
+        groups.iter().skip(first_of_columns).flat_map(|group| &group.columns).collect();
     let panel = panel_of(shown, &shown_columns, || numbers.target());
     let mut described = UiDetailsDescription {
         above_tabs,
@@ -218,6 +217,24 @@ fn group_of(tab: &PageTab, columns: Vec<UiColumnDescription>) -> UiColumnGroupDe
 }
 
 impl UiSourcedPage {
+    /// The groups above the columns of the tab shown and those of its columns, its places numbered on: one of the several
+    /// tabs of a part under their names; any other tab with its first boxes as wide as each other.
+    fn placed_tab(
+        &self,
+        (tab, tabs): (&PageTab, &UiTabRow),
+        document: &Document,
+        numbers: &mut UiDetailsNumbers,
+    ) -> (Vec<UiColumnGroupDescription>, Vec<UiColumnGroupDescription>) {
+        if tab.label_in_part.is_some() {
+            return part_tab_groups(tab, &tabs.labels, document, numbers);
+        }
+        let mut above = groups_above_columns(tab, document, numbers);
+        let mut columns = self.column_groups(tab, document, numbers);
+        let first_label = longest_label(&tab.first_rows, document);
+        align_first_boxes(&mut above, columns.first_mut(), first_label);
+        (above, columns)
+    }
+
     /// The groups of columns of one of its tabs while the item chosen there shows, its places numbered on: the names of
     /// its items, the item's columns and its own, a column that shows nothing left out, and no group where none shows,
     /// as on the Mod Matrix's tab, where an empty group would be above its table.
@@ -370,11 +387,8 @@ pub(crate) fn header_group(lines: &[Vec<UiFieldDescription>]) -> UiColumnGroupDe
             ..column_of(None, fields, UiColumnFrame::Unboxed)
         }
     };
-    UiColumnGroupDescription {
-        list: None,
-        columns: (0..widest).map(column).collect(),
-        style: UiGroupStyle::Header,
-    }
+    let columns = UiColumnGroupDescription::new((0..widest).map(column).collect());
+    UiColumnGroupDescription { style: UiGroupStyle::Header, ..columns }
 }
 
 /// The cells a header's field's value takes at its widest: a choice's the widest of all it can show, a value from above
@@ -531,7 +545,7 @@ fn tab_labels(
     let label = |(place, tab): (usize, &PageTab)| UiTabLabel {
         target: numbers.target(),
         icon: tab.name.icon(),
-        title: tab.shown_title(),
+        title: tab.label_in_part.clone().unwrap_or_else(|| tab.shown_title()),
         is_chosen: place == chosen,
         is_group_start: place == 0 || tab.is_group_start,
         is_on: tab.switch.as_ref().map(|switch| switch.is_on),
@@ -611,8 +625,17 @@ fn align_first_boxes(
     }
 }
 
+/// The fields of every setting among rows, whether each shows or not, with places of their own, by which a column is
+/// measured.
+pub(super) fn every_field(rows: &[PageRow], document: &Document) -> Vec<UiFieldDescription> {
+    let mut numbers = UiDetailsNumbers::default();
+    let facts = all_facts(rows, document);
+    let fields = |(row, facts)| fields_of(row, facts, document, &mut numbers);
+    rows.iter().zip(facts).flat_map(fields).collect()
+}
+
 /// The fields of rows, each that shows for its object as it is, in order, the first one after a heading under it.
-fn row_fields(
+pub(super) fn row_fields(
     rows: &[PageRow],
     document: &Document,
     numbers: &mut UiDetailsNumbers,

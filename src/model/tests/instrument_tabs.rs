@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The tabs of a track's Instrument page: each setting that an instrument and its sound show is on one of them, once,
 //! and nothing else is, whatever its Engine and the type of each of its parts; and what the tabs of the envelopes and
-//! the modulators show as the Mod Matrix reads them.
+//! the modulators show as the Mod Matrix reads them; and which types of a part show their settings on several tabs.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings as _};
@@ -60,6 +60,10 @@ const SECOND_MODULATOR: usize = 2;
 const THIRD_MODULATOR: usize = 3;
 /// How many times a test presses a switch.
 const PRESSES: usize = 4;
+/// Each type of a part that shows its settings on several tabs: its Type's value, the title of its tile, and the names of
+/// its tabs.
+const PARTS_WITH_TABS: [(&str, &str, [&str; 2]); 1] =
+    [("Type guitar", "OSCILLATORS", ["Hardware", "Style"])];
 /// The words of a sound's parts, whose rows are the parts' own.
 const PARTS: [&str; 7] = [
     spec::OSCILLATORS,
@@ -99,10 +103,33 @@ impl ShownInstrument {
         ReadScope::new(&self.set, &GLOBAL, SONG)
     }
 
-    /// Each value that a row offers chosen in turn, as a person chooses it, and the page checked under it; none where the
-    /// row is not there.
-    fn check_every_choice(&mut self, rows: &SharedRows, setting: SettingId) -> Option<()> {
-        self.with_every_choice(rows, setting, ShownInstrument::check)
+    /// Each type of each part of the voice, of a modulator and of an effect chosen in turn, and a check made under it;
+    /// none where one of their rows is not there.
+    fn with_every_part_type(
+        &mut self,
+        mut check: impl FnMut(&ShownInstrument, &str),
+    ) -> Option<()> {
+        let sound = self.sound_ref()?.shared();
+        for setting in VOICE_PARTS.into_iter().filter_map(part_type_setting) {
+            self.with_every_choice(&sound, setting, &mut check)?;
+        }
+        let modulator = self.item_rows::<ModulatorSlot>(1)?;
+        self.with_every_choice(&modulator, MODULATOR.id(), &mut check)?;
+        let effect = self.item_rows::<EffectBlock>(1)?;
+        self.with_every_choice(&effect, EFFECT.id(), &mut check)
+    }
+
+    /// The tabs of the parts that have several, by their parts' tiles and their names in order.
+    fn tabs_of_parts(&self) -> Option<Vec<(String, Vec<String>)>> {
+        let mut parts: Vec<(String, Vec<String>)> = Vec::new();
+        for tab in Page::of(&self.page).tabs(&self.page, self.scope()?) {
+            let (Some(name), Some(tile)) = (tab.label_in_part, tab.tile) else { continue };
+            match parts.last_mut().filter(|(part, _)| *part == tile.title) {
+                Some((_, names)) => names.push(name),
+                None => parts.push((tile.title, vec![name])),
+            }
+        }
+        Some(parts)
     }
 
     /// Each value that a row offers chosen in turn, as a person chooses it, and a check made under it; none where the row
@@ -267,12 +294,16 @@ impl ShownInstrument {
         Some(visible)
     }
 
-    /// The rows that the page's tabs show, those above the tabs counted once.
+    /// The rows that the page's tabs show, those above the tabs counted once, and once those over the names of a part's
+    /// tabs, which each of them shows.
     fn on_page(&self) -> Option<Vec<String>> {
         let tabs = Page::of(&self.page).tabs(&self.page, self.scope()?);
         let above = tabs.first().map(|tab| tab.above_tabs.clone()).unwrap_or_default();
         let own = tabs.iter().flat_map(|tab| {
-            tab.placed_rows().skip(tab.above_tabs.len()).map(|placed| placed.row.clone())
+            let is_first_of_part = tab.name == tab.name.with_index_in_part(0);
+            let counted = if is_first_of_part { 0 } else { tab.top.len() };
+            let rows = tab.placed_rows().skip(tab.above_tabs.len() + counted);
+            rows.map(|placed| placed.row.clone())
         });
         let placed = above.into_iter().chain(own).filter_map(|row| match row {
             PageRow::Setting { rows, setting } => Some((rows, vec![setting])),
@@ -552,16 +583,27 @@ fn a_number_shown_as_what_is_heard_gives_its_own_step_back_when_it_is_typed() {
 fn every_row_of_an_instrument_is_on_its_page_once() {
     for kind in [TrackType::Normal, TrackType::Drum, TrackType::Kit] {
         let mut shown = ShownInstrument::on(kind).expect("a track of the kind");
-        shown.check_every_choice(&shown.own_rows(), SOUND_ENGINE.id()).expect("Engine");
+        let engine = (shown.own_rows(), SOUND_ENGINE.id());
+        shown.with_every_choice(&engine.0, engine.1, ShownInstrument::check).expect("Engine");
         let mut shown = ShownInstrument::on(kind).expect("a track of the kind");
         shown.check("as it starts");
-        let sound = shown.sound_ref().expect("the sound").shared();
-        for setting in VOICE_PARTS.into_iter().filter_map(part_type_setting) {
-            shown.check_every_choice(&sound, setting).expect("a part's Type");
-        }
-        let modulator = shown.item_rows::<ModulatorSlot>(1).expect("Mod 1");
-        shown.check_every_choice(&modulator, MODULATOR.id()).expect("Mod 1's Type");
-        let effect = shown.item_rows::<EffectBlock>(1).expect("FX 1");
-        shown.check_every_choice(&effect, EFFECT.id()).expect("FX 1's Type");
+        shown.with_every_part_type(ShownInstrument::check).expect("the parts' types");
     }
+}
+
+/// Of every built-in synth, filter, amp, envelope, modulator and effect, those that `PARTS_WITH_TABS` lists show their
+/// settings on tabs, by the names it gives, and each other one shows its settings with no tabs.
+#[test]
+fn each_type_of_a_part_shows_the_tabs_that_its_layout_declares() {
+    let mut shown = ShownInstrument::on(TrackType::Normal).expect("a melodic track");
+    let mut with_tabs = Vec::new();
+    let read = |shown: &ShownInstrument, case: &str| {
+        let parts = shown.tabs_of_parts().unwrap_or_default();
+        with_tabs.extend(parts.into_iter().map(|(part, names)| (case.to_string(), part, names)));
+    };
+    shown.with_every_part_type(read).expect("the parts' types");
+    let expected = PARTS_WITH_TABS.map(|(case, part, names)| {
+        (case.to_string(), part.to_string(), names.map(str::to_string).to_vec())
+    });
+    assert_eq!(with_tabs, expected);
 }

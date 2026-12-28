@@ -203,12 +203,11 @@ impl PageVisit {
         Some(PendingItem { object, item })
     }
 
-    /// The tab the page shows: the one chosen, else its first; none for a page of no tabs.
+    /// The tab the page shows: the one chosen where the page still has it, else the one the page shows in its place; none
+    /// for a page of no tabs.
     pub fn shown_tab(&self, scope: ReadScope<'_>) -> Option<TabName> {
-        self.tab.or_else(|| {
-            let object = self.address.page_object(scope)?;
-            Page::of(&object).shown_tab(&object, scope, None)
-        })
+        let object = self.address.page_object(scope)?;
+        Page::of(&object).shown_tab(&object, scope, self.tab)
     }
 
     /// The drum whose tab the page shows, by its General MIDI number; none on any other tab.

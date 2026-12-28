@@ -18,7 +18,6 @@ use llamatron_synthesis::synth::oscillators::guitar::constants::{
     PICK_POSITION, PLECTRUM, ROUND_WOUND, SLAP, STRINGS_RING, WRITTEN,
 };
 use llamatron_synthesis::synth::oscillators::guitar::PALM_MUTE;
-use llamatron_synthesis::synth::sound::editor;
 
 use crate::synths::guitar_balance::FRETLESS_PLUCKED;
 use crate::synths::guitar_lines::{
@@ -116,9 +115,6 @@ const FEW_CENTS: f64 = 4.0;
 /// The names of the bass's slap and pop techniques, as its Keyswitch Map shows them.
 const SLAP_NAME: &str = "Slap";
 const POP_NAME: &str = "Pop";
-/// The first column's heading in Bass mode and in Electric mode.
-const BASS_HEADING: &str = "BASS";
-const GUITAR_HEADING: &str = "GUITAR";
 
 /// A Guitar sound in Bass mode with some of its own settings.
 fn bass(settings: &[(&str, Data)]) -> Instrument {
@@ -447,18 +443,4 @@ fn a_hard_pluck_raises_a_bass_note_only_a_few_cents_over_a_soft_one() {
     }
     let far = risen.iter().any(|(_, _, _, rise)| rise.abs() >= FEW_CENTS);
     assert!(!far, "pitch, velocity, from, cents over a soft pluck: {risen:?}");
-}
-
-/// The heading of the first column a Guitar's tab shows in a mode.
-fn first_heading(mode: &str) -> Option<String> {
-    let spec = sound(&[(spec::TYPE, text(NAME)), (spec::MODE, text(mode))]);
-    let editor = editor(OSCILLATORS, NAME)?;
-    let columns = (editor.columns)(&spec, &Data::Null);
-    columns.into_iter().find_map(|column| column.heading).map(|heading| heading.text(""))
-}
-
-#[test]
-fn the_first_column_is_headed_bass_in_bass_mode_and_guitar_in_electric_mode() {
-    assert_eq!(first_heading(BASS).as_deref(), Some(BASS_HEADING));
-    assert_eq!(first_heading(ELECTRIC).as_deref(), Some(GUITAR_HEADING));
 }

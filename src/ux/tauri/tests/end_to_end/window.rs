@@ -32,8 +32,8 @@ const MOVABLE: &str = "PreviewPattern";
 
 /// Everything one stop of the tour reads at once: the regions' boxes, the layout rules broken and those that looked at
 /// nothing, the top bar, the tabs drawn without an icon, the buttons silent under the pointer, how the page area is
-/// covered, what the glass shows, the titles of its tabs, everything that shows the keys' cursor, and what holds the web
-/// engine's focus other than the page or a text box.
+/// covered, what the glass shows, the titles of its tabs and of the tabs of the part its panel shows, everything that
+/// shows the keys' cursor, and what holds the web engine's focus other than the page or a text box.
 #[derive(Deserialize, Debug)]
 pub(crate) struct UiStopReport {
     cursors: Vec<String>,
@@ -47,6 +47,7 @@ pub(crate) struct UiStopReport {
     pub(crate) covering: UiCovering,
     pub(crate) shown: UiShown,
     pub(crate) tabs: Vec<String>,
+    pub(crate) part_tabs: Vec<String>,
 }
 
 /// The regions' boxes and the glass the person sees, none where one is not on the page.

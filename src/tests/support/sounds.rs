@@ -4,7 +4,7 @@
 //! A built-in sound and its instrument built as data, never written as text, and the rows a part's object shows.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::edited::{SavedObjectAccess, VisibleRow};
+use llamatron_core::editing::edited::{ObjectRow, SavedObjectAccess};
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_model::file::constants::file_format::{
@@ -73,7 +73,7 @@ pub fn speech(cue: SpeechCue) -> Instrument {
 }
 
 /// The rows an object's page shows for a part's data, as it stands, every column's one after another.
-pub fn shown_rows(editor: &SavedObjectAccess, data: &Data) -> Vec<VisibleRow> {
+pub fn shown_rows(editor: &SavedObjectAccess, data: &Data) -> Vec<ObjectRow> {
     (editor.columns)(data, &Data::Null).into_iter().flat_map(|column| column.rows).collect()
 }
 

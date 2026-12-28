@@ -210,7 +210,8 @@ impl Page {
     }
 
     /// The name of the tab the page shows for an object as it is now: the one chosen, else the one the page opens on,
-    /// where the page has it, else its first; none for a page of no tabs.
+    /// where the page has it; else, where that was one of the tabs of a part whose type now has fewer, the part's first;
+    /// else the page's first; none for a page of no tabs.
     pub fn shown_tab(
         &self,
         object: &PageObject,
@@ -221,7 +222,10 @@ impl Page {
         let first = names.next()?;
         let wanted = chosen.or(self.tabs.opens_on).filter(|wanted| *wanted != first);
         let Some(wanted) = wanted else { return Some(first) };
-        names.find(|name| *name == wanted).or(Some(first))
+        let first_of_part = wanted.with_index_in_part(0);
+        let near: Vec<TabName> =
+            names.filter(|name| *name == wanted || *name == first_of_part).collect();
+        near.iter().find(|name| **name == wanted).or(near.first()).copied().or(Some(first))
     }
 
     /// The names of the page's tabs for an object as it is now, in order, each source asked only once a name of it is.

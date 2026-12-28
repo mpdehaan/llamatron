@@ -27,6 +27,7 @@ pub(crate) const EDITOR: SavedObjectAccess = SavedObjectAccess {
     most_lines: most_shown_lines,
     store: stored,
     names: BasicOscillators::names,
+    tabs: OSCILLATOR_EDITOR.tabs,
 };
 
 #[derive(Clone, Debug, PartialEq)]

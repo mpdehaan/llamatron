@@ -111,7 +111,8 @@
   --tab-padding: calc(12px * var(--glass-scale));
   --tab-gap: calc(9px * var(--glass-scale));
   /* How much of a tab's height its upper left corner is cut by. */
-  --tab-cut: calc(var(--tab-line) * 0.3);
+  --tab-cut-share: 0.3;
+  --tab-cut: calc(var(--tab-line) * var(--tab-cut-share));
   --tab-group-gap: calc(14px * var(--glass-scale));
   --foot-button-size: 14px;
   --foot-button-line: 35px;

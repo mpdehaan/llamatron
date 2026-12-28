@@ -41,10 +41,12 @@ export const TILE_SETTINGS = 'tile-settings';
 /** What an instrument's parts show, by the parts' keys. */
 export type PicturesByPart = Record<string, PartDrawing>;
 
-/** A tab with the tile it is chosen on. */
-type TiledTab = { tab: UiTabLabel; tile: TabTile };
+/** A tab with the tile it is chosen on, and whether its name is in the panel under the tiles, as one part's several
+ * tabs' are, where the keys' cursor is seen on it. */
+type TiledTab = { tab: UiTabLabel; tile: TabTile; isNamedInPanel: boolean };
 
-/** The tabs of a page in the tiles they are chosen on, those that share one together. */
+/** The tabs of a page in the tiles they are chosen on, those that share one together: each in a cell of its own by its
+ * name there; and one part's several tabs in one cell, that of the chosen one, else the first's. */
 function tilesOf(tabs: UiTabLabel[]): TiledTab[][] {
   const tiles: TiledTab[][] = [];
   for (const tab of tabs) {
@@ -55,9 +57,14 @@ function tilesOf(tabs: UiTabLabel[]): TiledTab[][] {
     const last = tiles.at(-1);
     const lastPlace = last?.[0]?.tile.place;
     if (last && lastPlace?.row === tile.place.row && lastPlace.column === tile.place.column) {
-      last.push({ tab, tile });
+      if (tile.label !== null) {
+        last.push({ tab, tile, isNamedInPanel: false });
+      } else {
+        const shown = tab.is_chosen || !last[0] ? { tab, tile } : last[0];
+        last[0] = { ...shown, isNamedInPanel: true };
+      }
     } else {
-      tiles.push([{ tab, tile }]);
+      tiles.push([{ tab, tile, isNamedInPanel: false }]);
     }
   }
   return tiles;
@@ -153,11 +160,11 @@ function CellPictures({ tiled: { tab, tile }, pictures, isShared, chosen, cursor
 /** A tab's own part of its tile: its name there, where several share the tile, and its pictures. */
 function TileCell(shown: CellShown) {
   const { tiled, cursor, drag, isShared } = shown;
-  const { tab, tile } = tiled;
+  const { tab, tile, isNamedInPanel } = tiled;
   const marks = {
     chosen: tab.is_chosen,
     [IN_PANEL]: tab.is_chosen && !tile.has_settings,
-    [CURSOR]: tab.target === cursor,
+    [CURSOR]: tab.target === cursor && !isNamedInPanel,
     unused: tile.is_unused,
     numbered: isShared && tile.label_detail === null,
   };

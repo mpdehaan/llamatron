@@ -11,6 +11,7 @@ use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::settings::Settings;
+use llamatron_core::editing::tab_name::TabName;
 use llamatron_core::editing::word::ClosedSet;
 
 use super::board::BoardFeel;
@@ -25,11 +26,15 @@ use super::{
     PALM_MUTE_DEPTH, PICKUPS, PICKUP_TYPE, PICK_NOISE, PICK_POSITION, PLAYED_WITH, POSITION,
     RING_TIME, STRINGS, STRINGS_RING, STRUM_CHORDS, TONE, TUNING,
 };
-use crate::constants::tabs;
 use crate::dsp::{decibel_gain, MILLISECONDS_A_SECOND};
 use crate::registry::part_heading;
 use crate::synth::oscillators::{CompiledOscillators, LaneEnd, OscillatorSettings};
 use crate::FULL_PERCENT;
+
+/// The tab of what the instrument is made of.
+const HARDWARE: TabName = TabName::new(words::HARDWARE_TAB, text::MSG_HARDWARE_TAB);
+/// The tab of what the two hands do on it.
+const STYLE: TabName = TabName::new(words::STYLE_TAB, text::MSG_STYLE_TAB);
 
 /// Millimeters in a meter.
 const MILLIMETERS: f64 = 1_000.0;
@@ -57,16 +62,15 @@ impl GuitarMode {
     }
 }
 
-/// One mode of the Guitar: the heading of its first column; its techniques in the order of the keyswitch slots that
-/// choose them; the settings that choose how it is played, its Ring time and its tuning; how long its lowest string is
-/// heard under a hand that comes to rest on it; how many octaves over the one from middle C a
-/// tune is played on it; how far its sound is turned, in decibels, to play there as loud as the Electric mode in its own
-/// register; how much louder each string plays than its levels alone make it, in decibels, the highest string first, a
-/// string under the last of them as that one; what it is played with where its strings play without that; how far a pluck
-/// pulls its strings, as a multiple of a guitar's; whether Fretless takes its frets away; its strings, each string's
-/// pickups and the pickups' circuit as its settings build them; and the settings of its own, shown only in this mode.
+/// One mode of the Guitar: its techniques in the order of the keyswitch slots that choose them; the settings that choose
+/// how it is played, its Ring time and its tuning; how long its lowest string is heard under a hand that comes to rest
+/// on it; how many octaves over the one from middle C a tune is played on it; how far its sound is turned, in decibels,
+/// to play there as loud as the Electric mode in its own register; how much louder each string plays than its levels
+/// alone make it, in decibels, the highest string first, a string under the last of them as that one; what it is played
+/// with where its strings play without that; how far a pluck pulls its strings, as a multiple of a guitar's; whether
+/// Fretless takes its frets away; its strings, each string's pickups and the pickups' circuit as its settings build
+/// them; and the settings of its own, shown only in this mode.
 pub(crate) struct ModeTable {
-    pub(crate) heading: &'static str,
     pub(crate) techniques: &'static [GuitarTechnique],
     pub(crate) played_with: &'static Setting<ChoiceKind<PlayedWith, NamedWords>>,
     pub(crate) ring_time: &'static Setting<WholeKind>,
@@ -210,7 +214,7 @@ impl GuitarOscillators {
         self.get(self.table().tuning)
     }
 
-    /// The fretting hand its Fingering column sets, which places hand-written notes.
+    /// The fretting hand that its tuning, its Position and what plays its strings set, which places hand-written notes.
     pub(crate) fn fretting_hand(&self) -> FrettingHand {
         FrettingHand {
             tuning: self.tuning(),
@@ -276,10 +280,10 @@ impl HasLayout for GuitarOscillators {
         GuitarOscillators { settings }
     }
 
-    /// Three columns: the instrument and how it is played, under its mode's heading, its pickups and tone, and the
-    /// fretting hand; each setting a mode has of its own shown only in that mode.
+    /// Two tabs of three columns: what the instrument is made of, and what its two hands do; each setting a mode has of
+    /// its own shown only in that mode.
     fn layout() -> ObjectLayout<GuitarOscillators> {
-        let guitar: Vec<ObjectSetting<GuitarOscillators>> = vec![
+        let entries: Vec<ObjectSetting<GuitarOscillators>> = vec![
             ObjectSetting::of(&MODE),
             ObjectSetting::of(&PLAYED_WITH).when(|guitar| guitar.shows(PLAYED_WITH.id())),
             ObjectSetting::of(&BASS_PLAYED_WITH).when(|bass| bass.shows(BASS_PLAYED_WITH.id())),
@@ -299,37 +303,57 @@ impl HasLayout for GuitarOscillators {
                 .when(|bass| bass.shows_ring_time(BASS_RING_TIME.id())),
             ObjectSetting::of(&BEND_AMOUNT),
             ObjectSetting::of(&BEND_TIME),
-        ];
-        let electric: Vec<ObjectSetting<GuitarOscillators>> = vec![
             ObjectSetting::of(&PICKUPS).when(|guitar| guitar.shows(PICKUPS.id())),
             ObjectSetting::of(&PICKUP_TYPE).when(|guitar| guitar.shows(PICKUP_TYPE.id())),
             ObjectSetting::of(&TONE),
             ObjectSetting::of(&BODY).when(|guitar| guitar.shows(BODY.id())),
-        ];
-        let fingering: Vec<ObjectSetting<GuitarOscillators>> = vec![
             ObjectSetting::of(&TUNING).when(|guitar| guitar.shows(TUNING.id())),
             ObjectSetting::of(&BASS_TUNING).when(|bass| bass.shows(BASS_TUNING.id())),
             ObjectSetting::of(&POSITION),
         ];
-        let played = [MODE.id(), PLAYED_WITH.id(), BASS_PLAYED_WITH.id()];
-        let made_of = [STRINGS.id(), BASS_STRINGS.id(), PICKUPS.id(), PICKUP_TYPE.id(), BODY.id()];
-        ObjectLayout::columns(
-            tabs::OSCILLATORS,
-            vec![
-                (text::MSG_GUITAR_HEADING, guitar),
-                (text::MSG_ELECTRIC_HEADING, electric),
-                (text::MSG_FINGERING_HEADING, fingering),
-            ],
-        )
-        .with_first(&[&played[..], &made_of[..], &[STRINGS_RING.id()]].concat())
-        .with_last(&[
-            STRUM_CHORDS.id(),
+        let pickups = vec![TONE.id(), PICKUPS.id(), PICKUP_TYPE.id()];
+        let strings = vec![
+            STRINGS.id(),
+            BASS_STRINGS.id(),
+            TUNING.id(),
+            BASS_TUNING.id(),
             FRETLESS.id(),
+            MWAH.id(),
+        ];
+        let picking = vec![
+            PLAYED_WITH.id(),
+            BASS_PLAYED_WITH.id(),
+            HARDNESS.id(),
+            PALM_MUTE_DEPTH.id(),
             ALWAYS_PALM_MUTE.id(),
+            STRUM_CHORDS.id(),
+            PICK_POSITION.id(),
+        ];
+        let fretting = vec![
+            STRINGS_RING.id(),
+            POSITION.id(),
+            BEND_AMOUNT.id(),
+            BEND_TIME.id(),
             RING_TIME.id(),
             BASS_RING_TIME.id(),
-        ])
-        .with_heading_by(text::MSG_GUITAR_HEADING, |guitar, _| guitar.table().heading)
+        ];
+        ObjectLayout::filed(entries)
+            .tab(
+                HARDWARE,
+                vec![
+                    (text::MSG_BODY_HEADING, vec![MODE.id(), BODY.id()]),
+                    (text::MSG_PICKUPS_HEADING, pickups),
+                    (text::MSG_STRINGS_HEADING, strings),
+                ],
+            )
+            .tab(
+                STYLE,
+                vec![
+                    (text::MSG_PICKING_HEADING, picking),
+                    (text::MSG_FRETTING_HEADING, fretting),
+                    (text::MSG_NOISES_HEADING, vec![PICK_NOISE.id()]),
+                ],
+            )
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

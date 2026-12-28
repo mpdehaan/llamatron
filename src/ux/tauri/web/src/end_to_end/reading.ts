@@ -33,7 +33,7 @@ import { ACROSS, DRAG_ONTO } from '../widgets/dragMarks';
 import { TILE_CELL } from '../widgets/PartTiles';
 import { HALF } from '../widgets/sheet';
 import { characterSize } from '../widgets/room';
-import { SCROLL_AREA, SCROLL_BLOCK, SCROLL_MARK, boxOfShown } from '../widgets/scrolling';
+import { SCROLL_AREA, SCROLL_BLOCK, SCROLL_MARK, TAB_ROW, boxOfShown } from '../widgets/scrolling';
 import {
   CUT,
   TAB,
@@ -316,9 +316,9 @@ export function cursor(): { text: string | null; arrange_cell: object | null; [p
   };
 }
 
-/** The titles of the tabs drawn without an icon. */
+/** The titles of the page's own tabs drawn without an icon; the names of a part's tabs in its panel have none. */
 function tabsWithoutIcon(): string[] {
-  const tabs = shownGlass()?.querySelectorAll<HTMLElement>('.tabs .tab') ?? [];
+  const tabs = shownGlass()?.querySelectorAll<HTMLElement>('.tabs-and-marks .tab') ?? [];
   return [...tabs].filter((tab) => !tab.querySelector('.icon')).map((tab) => tab.textContent);
 }
 
@@ -624,6 +624,11 @@ function tabTitles(): string[] {
   return [...(shownGlass()?.querySelectorAll(TAB) ?? [])].map(titleOf);
 }
 
+/** The names of the tabs of the part whose settings the panel shows; none for a part of one tab. */
+function partTabTitles(): string[] {
+  return [...(shownGlass()?.querySelectorAll(`.tab-body > .${TAB_ROW} .tab`) ?? [])].map(titleOf);
+}
+
 /** Every thing the window shows under the keys' cursor where the keys are: in the subwindow open, which alone takes
  * them, what it opened from still showing its own; else anywhere a person sees it (on the glass shown, not one covered by it,
  * and off the glass), by its words or its classes. */
@@ -653,8 +658,8 @@ export function focused(): string | null {
 
 /** Everything one stop of a walk through the window reads at once: the regions' boxes, the layout rules broken and
  * those that looked at nothing, the top bar, the tabs drawn without an icon, the buttons silent under the pointer, how the page area is
- * covered, what the glass shows, the titles of its tabs, what shows the keys' cursor, and what holds the web
- * engine's focus. */
+ * covered, what the glass shows, the titles of its tabs and of the tabs of the part its panel shows, what shows the
+ * keys' cursor, and what holds the web engine's focus. */
 export function stop(): object {
   return {
     cursors: cursors(),
@@ -668,6 +673,7 @@ export function stop(): object {
     covering: covering(),
     shown: shown(),
     tabs: tabTitles(),
+    part_tabs: partTabTitles(),
   };
 }
 

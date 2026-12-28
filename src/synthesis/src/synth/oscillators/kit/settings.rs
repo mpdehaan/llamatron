@@ -77,6 +77,7 @@ pub(crate) const EDITOR: SavedObjectAccess = SavedObjectAccess {
     most_lines: |_, _| 0,
     store: refused,
     names: Kit::names,
+    tabs: Vec::new,
 };
 
 /// A kit's oscillators refuse every value, holding no row of their own.

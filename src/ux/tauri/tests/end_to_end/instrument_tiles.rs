@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The tiles of an instrument's page, a synth's and a kit's, each chosen in turn with its pictures arrived, in the
 //! pictures' window and in the least, there also in the largest type with the cursor among its settings; and an effect's
-//! tile dragged by the pointer onto another and onto an empty one; and the parts that are drawn in ways of their own.
+//! tile dragged by the pointer onto another and onto an empty one; the parts that are drawn in ways of their own; and the tabs of
+//! a part that has several, in two modes.
 
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_model::pages::track_half::TrackHalf;
@@ -36,16 +37,21 @@ pub(crate) const FIRST_EFFECT: &str = "FX 1";
 const CHORUS: (&str, &str) = (FIRST_EFFECT, "Chorus");
 const ECHOES: (&str, &str) = ("FX 2", "MultiTap");
 const EMPTY: &str = "FX 4";
-/// The parts drawn in ways of their own, each chosen on its tile: a reverb's tail, echoes, a Snail's paths, and the
-/// oscillators of two types with more settings than the panel has the room for, Drone's in groups and the Guitar's under
-/// a figure.
-const DRAWN_THEIR_OWN_WAY: [(&str, &str); 5] = [
+/// The parts drawn in ways of their own, each chosen on its tile: a reverb's tail, echoes, a Snail's paths, and Drone's
+/// oscillators, with more settings than the panel has the room for, in groups.
+const DRAWN_THEIR_OWN_WAY: [(&str, &str); 4] = [
     (FIRST_EFFECT, "Reverb 1"),
     ("FX 2", "MultiTap"),
     ("Mod 1", "Snail"),
     ("Oscillators", "Drone"),
-    ("Oscillators", "Guitar"),
 ];
+/// The part with its settings on several tabs, chosen on its tile, their names, the field that chooses its mode, on the
+/// first of them, the mode it starts in, and the one that leaves a column of the other with no setting.
+const WITH_TABS: (&str, &str) = ("Oscillators", "Guitar");
+const TABS: [&str; 2] = ["Hardware", "Style"];
+const MODE_FIELD: &str = "Mode";
+const STARTING_MODE: &str = "Electric";
+const OTHER_MODE: &str = "Bass";
 /// The tile that shows the route that the cursor is on, and the name of its picture then.
 const ROUTES: &str = "Mod Matrix";
 const ROUTE_AT_THE_CURSOR: &str = "Mod Matrix route at the cursor";
@@ -193,6 +199,30 @@ fn show_parts_drawn_their_own_way(tour: &mut UiTour) {
     tour.press(&[UNDO; DRAWN_THEIR_OWN_WAY.len()]);
 }
 
+/// Each tab of the part that has several, by a click on its name, in each of two modes, at both sizes; the synth as it
+/// was after.
+fn show_a_parts_tabs(tour: &mut UiTour) {
+    choose_on_tile(tour, WITH_TABS);
+    show_each_tab(tour, STARTING_MODE);
+    let [first, _] = TABS;
+    tour.click(first);
+    tour.click(MODE_FIELD);
+    tour.click(OTHER_MODE);
+    show_each_tab(tour, OTHER_MODE);
+    tour.press(&[UNDO, UNDO]);
+}
+
+fn show_each_tab(tour: &mut UiTour, mode: &str) {
+    let (_, part) = WITH_TABS;
+    for tab in TABS {
+        tour.click(tab);
+        wait_for_pictures(tour);
+        let name = format!("{part} {mode} {tab}");
+        check_and_picture(tour, &name);
+        tour.at_least_size(|tour| check_and_picture(tour, &format!("{name}{LEAST_SIZE}")));
+    }
+}
+
 /// A slot's tile dragged by the pointer over another's and not let go: the block on the pointer names the effect that
 /// the slot has, and the other tile is outlined.
 fn drag_over(tour: &mut UiTour, (from, effect): (&str, &str), onto: &str) {
@@ -309,6 +339,7 @@ pub(crate) fn every_tile_of_a_synth_and_of_a_kit_shows_its_part_at_both_sizes(to
     show_the_tiles(tour, SYNTH);
     show_the_route_at_the_cursor(tour);
     show_parts_drawn_their_own_way(tour);
+    show_a_parts_tabs(tour);
     show_what_moves(tour, "");
     tour.at_least_size(|tour| show_what_moves(tour, LEAST_SIZE));
     drag_an_effect(tour);

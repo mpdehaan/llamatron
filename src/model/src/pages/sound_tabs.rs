@@ -9,7 +9,7 @@ use std::cell::LazyCell;
 use llamatron_core::editing::block::TabBlock;
 use llamatron_core::editing::column::ColumnHeading;
 use llamatron_core::editing::described::{HasLayout as _, HasSettings as _};
-use llamatron_core::editing::edited::{VisibleColumn, VisibleRow};
+use llamatron_core::editing::edited::{ObjectRow, VisibleColumn};
 use llamatron_core::editing::listing::NamedObject;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::tab_name::TabName;
@@ -174,13 +174,18 @@ impl SoundTabs<'_> {
         let room = self.oscillator_room();
         match plays_a_kit(&self.sound) {
             true => self.add_drum_tabs(tabs),
-            false => tabs.add(part_tabs::OSCILLATORS, || self.oscillators_tab(room)),
+            false => {
+                let oscillators = (part_tabs::OSCILLATORS, VoicePlace::Part(OSCILLATORS));
+                self.add_part_tabs(tabs, oscillators, || self.oscillators_tab(room));
+            }
         }
-        tabs.add(part_tabs::FILTER, || self.filter_tab(room));
-        tabs.add(part_tabs::AMP, || self.amp_tab());
+        let filter = (part_tabs::FILTER, VoicePlace::Part(SoundWords::FILTER));
+        self.add_part_tabs(tabs, filter, || self.filter_tab(room));
+        self.add_part_tabs(tabs, (part_tabs::AMP, VoicePlace::Part(AMP)), || self.amp_tab());
         if self.sound.synth().has_envelopes() {
             for (place, part) in ENVELOPE_PARTS.into_iter().enumerate() {
-                tabs.add(part_tabs::ENVELOPES.at(place), || self.envelope_tab(place, part));
+                let envelope = (part_tabs::ENVELOPES.at(place), VoicePlace::Part(part));
+                self.add_part_tabs(tabs, envelope, || self.envelope_tab(place, part));
             }
         }
         for place in 0..LFO_COUNT {
@@ -208,9 +213,51 @@ impl SoundTabs<'_> {
     /// block, and its Output.
     fn add_last_tabs(&self, tabs: &mut TabBuilder, output_tab: impl FnOnce() -> PageTab) {
         for place in 0..EFFECT_BLOCKS {
-            tabs.add(part_tabs::FX.at(place), || self.effect_tab(place));
+            let block = VoicePlace::Item { list: EFFECTS, number: place + 1 };
+            self.add_part_tabs(tabs, (part_tabs::FX.at(place), block), || self.effect_tab(place));
         }
         tabs.add(part_tabs::OUTPUT, output_tab);
+    }
+
+    /// Adds the tab of a part of the sound that has a tile of its own, by its name and what builds it; one for each tab
+    /// of its type's object where that has several.
+    fn add_part_tabs(
+        &self,
+        tabs: &mut TabBuilder,
+        (name, place): (TabName, VoicePlace),
+        part_tab: impl Fn() -> PageTab,
+    ) {
+        let own = place.editor(&self.sound).map_or_else(Vec::new, |editor| (editor.tabs)());
+        if matches!(own.as_slice(), [] | [_]) {
+            return tabs.add(name, part_tab);
+        }
+        for (index, own) in own.into_iter().enumerate() {
+            let build = || self.part_tab_at(part_tab(), place, (index, own));
+            tabs.add(name.with_index_in_part(index), build);
+        }
+    }
+
+    /// One of the several tabs of a part's object, by its index among them and its name, made from the part's whole tab:
+    /// the rows that are not the type's own, such as the part's type, and those that the type shows above its columns are
+    /// above the columns of the one tab.
+    fn part_tab_at(
+        &self,
+        whole: PageTab,
+        place: VoicePlace,
+        (index, name): (usize, TabName),
+    ) -> PageTab {
+        let part = self.part(place);
+        let of_type = part.rows.address();
+        let is_above = |row: &PageRow| match row {
+            PageRow::Setting { rows, .. } => rows.address() != of_type,
+            PageRow::Heading(_) => false,
+            PageRow::Fixed { .. } | PageRow::Button { .. } | PageRow::InputLevel { .. } => true,
+        };
+        let rows = whole.columns.into_iter().flat_map(|column| column.rows);
+        let top = rows.filter(is_above).chain(part.rows_above_columns()).collect();
+        let label = name.label();
+        let columns = part.columns_of_tab(index, &label);
+        PageTab { label_in_part: Some(label), top, columns, ..whole }
     }
 
     /// The tab of what makes a sound outside the built-in synth, as its source declares it: its tile showing the setting
@@ -562,27 +609,47 @@ struct ShownPart {
 }
 
 impl ShownPart {
-    /// The rows of a column, each by its setting.
-    fn rows_of(&self, column: &VisibleColumn) -> Vec<PageRow> {
-        let row = |row: &VisibleRow| PageRow::Setting { rows: self.rows.clone(), setting: row.id };
-        column.rows.iter().map(row).collect()
+    /// Some rows of the part, each by its setting.
+    fn page_rows<'r>(&self, rows: impl IntoIterator<Item = &'r ObjectRow>) -> Vec<PageRow> {
+        let row = |row: &ObjectRow| PageRow::Setting { rows: self.rows.clone(), setting: row.id };
+        rows.into_iter().map(row).collect()
     }
 
     /// The rows the part shows above its columns, as Drone does its Glide.
     fn rows_above_columns(&self) -> Vec<PageRow> {
         let above = self.columns.iter().filter(|column| column.heading.is_none());
-        above.flat_map(|column| self.rows_of(column)).collect()
+        above.flat_map(|column| self.page_rows(&column.rows)).collect()
     }
 
     /// The part's columns, one with no heading of its own under the heading given, each with the room of the most lines.
     fn page_columns(&self, heading: &str) -> Vec<PageColumn> {
         let column = |column: &VisibleColumn| {
-            let shown =
-                PageColumn::new(column.heading.as_ref()?.text(heading), self.rows_of(column));
-            let is_row_start = column.is_row_start;
-            Some(PageColumn { fewest_lines: self.fewest_lines, is_row_start, ..shown })
+            self.page_column(column, heading, self.page_rows(&column.rows))
         };
         self.columns.iter().filter_map(column).collect()
+    }
+
+    /// The columns of one of the part's tabs, by its index, each with every row it can show, under its heading or, where
+    /// it has none of its own, the tab's.
+    fn columns_of_tab(&self, index: usize, heading: &str) -> Vec<PageColumn> {
+        let of_tab = self.columns.iter().filter(|column| column.tab == index);
+        let column = |column: &VisibleColumn| {
+            let every_row = column.rows.iter().chain(&column.hidden_rows);
+            self.page_column(column, heading, self.page_rows(every_row))
+        };
+        of_tab.filter_map(column).collect()
+    }
+
+    /// A column of the part with some rows, under its own heading or the one given; none for the rows above its columns.
+    fn page_column(
+        &self,
+        column: &VisibleColumn,
+        heading: &str,
+        rows: Vec<PageRow>,
+    ) -> Option<PageColumn> {
+        let shown = PageColumn::new(column.heading.as_ref()?.text(heading), rows);
+        let is_row_start = column.is_row_start;
+        Some(PageColumn { fewest_lines: self.fewest_lines, is_row_start, ..shown })
     }
 
     /// The row of the first column's own heading; none where it has none.

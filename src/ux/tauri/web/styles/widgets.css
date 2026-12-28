@@ -24,11 +24,11 @@
 
 /* A line of the tabs' own outline under the whole row, from the page's left edge to its right, through the gaps between
    the groups of tabs, past a pattern editor's marks too. */
-:is(.tabs-and-marks, .subwindow > .tab-row) {
+:is(.tabs-and-marks, .subwindow > .tab-row, .tab-body > .tab-row) {
   position: relative;
 }
 
-:is(.tabs-and-marks, .subwindow > .tab-row)::after {
+:is(.tabs-and-marks, .subwindow > .tab-row, .tab-body > .tab-row)::after {
   content: '';
   position: absolute;
   right: 0;
@@ -653,6 +653,19 @@
 :is(.tile-settings, .part-panel) .bar-button {
   height: round(calc(1.25 * var(--panel-line)), 1px);
   font-size: var(--panel-type);
+}
+
+/* The names of a part's tabs over its columns in the panel, in the panel's type and as tall as its buttons. */
+.tab-body > .tab-row {
+  --tab-size: var(--panel-type);
+  --tab-line: round(calc(1.25 * var(--panel-line)), 1px);
+  --tab-cut: calc(var(--tab-line) * var(--tab-cut-share));
+  margin-bottom: calc(var(--gap) / 2);
+}
+
+/* The line of the part's rows over them is as near to them as they are to the columns. */
+.tab-body > .column-row:has(+ .tab-row) {
+  margin-bottom: calc(var(--gap) / 2);
 }
 
 .tile-settings.seen-only {

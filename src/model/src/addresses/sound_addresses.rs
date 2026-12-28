@@ -533,7 +533,7 @@ impl SettingRows for VoicePartRef {
     /// Every row of the part is worked out together, so the part's columns are worked out once for them all.
     fn rows(&self, scope: ReadScope<'_>, settings: &[SettingId]) -> Vec<Option<ResolvedRow>> {
         let columns = self.columns(scope);
-        let every = columns.iter().flat_map(|column| &column.rows);
+        let every = columns.iter().flat_map(|column| column.rows.iter().chain(&column.hidden_rows));
         let facts =
             |setting: &SettingId| Some(every.clone().find(|row| row.id == *setting)?.facts.clone());
         settings.iter().map(facts).collect()

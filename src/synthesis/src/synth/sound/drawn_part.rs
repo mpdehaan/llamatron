@@ -5,7 +5,7 @@
 //! sound gives its pictures.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::edited::{SavedObject as _, SavedObjectAccess, VisibleRow};
+use llamatron_core::editing::edited::{ObjectRow, SavedObject as _, SavedObjectAccess};
 use llamatron_core::editing::setting::SettingId;
 
 use super::settings::{DISCONNECT_FILTER, GLIDE, GLIDES, GLIDE_SHAPE};
@@ -127,7 +127,7 @@ fn shown_settings(editor: SavedObjectAccess, part: &Data) -> Vec<SettingId> {
 }
 
 /// The rows of a component that its page shows for some data of its own.
-fn shown_rows(editor: SavedObjectAccess, part: &Data) -> impl Iterator<Item = VisibleRow> {
+fn shown_rows(editor: SavedObjectAccess, part: &Data) -> impl Iterator<Item = ObjectRow> {
     (editor.columns)(part, &Data::Null).into_iter().flat_map(|column| column.rows)
 }
 

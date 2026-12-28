@@ -8,8 +8,6 @@ played on a string and a fret, as a
 guitarist would play it, so a note rings on, darkens and dies away as a real
 string does, and a new note on a string that still sounds stops the old one.
 
-![Guitar on the Oscillators tile, with its three columns](../../screenshots/osc_guitar.png)
-
 Open `examples/learning/25_guitarify_plugin.yml` to hear every preset play
 twenty-one guitar styles; see
 [Guitarify Plugin](../../demos/TUTORIAL.md#guitarify_plugin).
@@ -29,27 +27,41 @@ still writes it.
 
 ## Settings
 
+The Guitar's settings are on two tabs in the panel under the tiles: Hardware is
+what the guitar is made of, Style how it is played.
+
+### Hardware
+
+![The Hardware tab of the Guitar](../../screenshots/osc_guitar.png)
+
 | Setting | What it does |
 | --- | --- |
-| Mode | What kind of instrument it is: Electric, the guitar this table describes, or Bass, described under [Bass mode](#bass-mode). |
-| Played with | Plectrum, Fingerstyle or Tapping. A plectrum gives a bright, sharp start; fingerstyle a round, soft one; tapping drives the string onto its fret with no pick at all. |
-| Pick position | How far from the bridge the string is struck, from 20 to 200 mm. Near the bridge is thin and bright, near the neck full and round. Tapping does not use it: the finger strikes the string at the note's own fret. |
-| Hardness | How hard the plectrum or the fingertip is. Harder is brighter. |
-| Strum chords | When on, the hand crosses the strings of a chord one after another: a plectrum or a thumb sweeps them, fingers pluck them nearly together. When off, every string of a chord starts at once. |
-| Pick noise | Shown with Plectrum: how loud the pick scrapes the string just before each note. A Mod Matrix route to Osc / Pick noise moves it. |
-| Strings | Light, Regular, Heavy or Flat-wound. Heavier strings ring longer and fuller; flat-wound strings are dark and short, for jazz. |
-| Palm mute depth | How far the picking hand's edge rests on the strings in a palm-muted note. Deeper is shorter and darker. |
-| Always palm mute | When on, every note is palm-muted, at Palm mute depth, with no keyswitch. |
-| Strings ring | How long a string sounds once its note has ended. Until the next note: until a note a step away, or one that moves the hand up or down the neck, starts; the strings of a broken chord ring together. Until played again: until the same string is played. As long as written: the string stops where its note ends. |
-| Ring time | Shown at Until the next note: a string rings until a later note stops it. When no key is down any more, the hand comes to rest on the strings and they die away under it, the high strings first. The open lowest string is heard for this time, from 150 to 5000 ms, to a hundredth of its level. |
-| Bend amount | How far a bent note rises, from 0 to 300 cents: 100 is a half step, 200 a whole step (where it starts) and 300 a step and a half. A Mod Matrix route to Osc / Bend amount moves it. |
-| Bend time | How long a bent note takes to reach the top of its bend. A Mod Matrix route to Osc / Bend time moves it. |
+| Mode | What kind of instrument it is: Electric, the guitar these tables describe, or Bass, described under [Bass mode](#bass-mode). |
+| Body | Solid, Semi-hollow or Hollow. A hollower body takes more of the strings' energy, so notes are shorter and softer. |
+| Tone | The guitar's tone control. Turning it down darkens the sound. |
 | Pickups | Which pickups are heard: Neck, Neck + Middle, Middle, Middle + Bridge, Bridge or Neck + Bridge. The neck pickup is warm, the bridge pickup bright and thin. |
 | Pickup type | Single coil, Wide single coil, Two coils or Split. Two coils are thicker and darker; Split hears only one of the two coils. |
-| Tone | The guitar's tone control. Turning it down darkens the sound. |
-| Body | Solid, Semi-hollow or Hollow. A hollower body takes more of the strings' energy, so notes are shorter and softer. |
+| Strings | Light, Regular, Heavy or Flat-wound. Heavier strings ring longer and fuller; flat-wound strings are dark and short, for jazz. |
 | Tuning | The tuning of the open strings: standard, half step down, whole step down, drop D, drop C sharp, drop C, open G, open D, open E or DADGAD. Drop C sharp and drop C are half step down and whole step down with the lowest string another whole step lower. |
+
+### Style
+
+![The Style tab of the Guitar](../../screenshots/osc_guitar_style.png)
+
+| Setting | What it does |
+| --- | --- |
+| Played with | Plectrum, Fingerstyle or Tapping. A plectrum gives a bright, sharp start; fingerstyle a round, soft one; tapping drives the string onto its fret with no pick at all. |
+| Hardness | How hard the plectrum or the fingertip is. Harder is brighter. |
+| Palm mute depth | How far the picking hand's edge rests on the strings in a palm-muted note. Deeper is shorter and darker. |
+| Always palm mute | When on, every note is palm-muted, at Palm mute depth, with no keyswitch. |
+| Strum chords | When on, the hand crosses the strings of a chord one after another: a plectrum or a thumb sweeps them, fingers pluck them nearly together. When off, every string of a chord starts at once. |
+| Pick position | How far from the bridge the string is struck, from 20 to 200 mm. Near the bridge is thin and bright, near the neck full and round. Tapping does not use it: the finger strikes the string at the note's own fret. |
+| Strings ring | How long a string sounds once its note has ended. Until the next note: until a note a step away, or one that moves the hand up or down the neck, starts; the strings of a broken chord ring together. Until played again: until the same string is played. As long as written: the string stops where its note ends. |
 | Position | The fret the fretting hand stays at, from 0 to 12. |
+| Bend amount | How far a bent note rises, from 0 to 300 cents: 100 is a half step, 200 a whole step (where it starts) and 300 a step and a half. A Mod Matrix route to Osc / Bend amount moves it. |
+| Bend time | How long a bent note takes to reach the top of its bend. A Mod Matrix route to Osc / Bend time moves it. |
+| Ring time | Shown at Until the next note: a string rings until a later note stops it. When no key is down any more, the hand comes to rest on the strings and they die away under it, the high strings first. The open lowest string is heard for this time, from 150 to 5000 ms, to a hundredth of its level. |
+| Pick noise | Shown with Plectrum: how loud the pick scrapes the string just before each note. A Mod Matrix route to Osc / Pick noise moves it. |
 
 ## Techniques
 
@@ -104,9 +116,9 @@ Ring time say.
 
 The Accompaniment in guitar mode chooses the string and fret of every note it
 plays with its own Tuning, Position and Capo, and the Guitar plays each note
-there, whatever its own Fingering column says. Its Mute and Muted bass strokes
-are palm-muted on the Guitar: dark from just after the attack, and shorter and
-darker as Palm mute depth rises.
+there, whatever the Guitar's own Tuning and Position say. Its Mute and Muted
+bass strokes are palm-muted on the Guitar: dark from just after the attack, and
+shorter and darker as Palm mute depth rises.
 
 A new Guitar instrument starts with no filter and with its envelopes at (none),
 since its strings die away by themselves.
@@ -137,12 +149,12 @@ Muted thumb, Fretless, Fretless, singing, and 5-string fingerstyle.
 ## Bass mode
 
 Choose Mode Bass for an electric bass: wound strings on a long neck, heard
-through a split pickup, its low half under the lower strings. The first
-column's heading reads Bass. For a line of short notes with rests that are
-silent, choose As long as written under Strings ring. The settings it shares
-with the guitar (Pick position, Hardness, Strum chords, Pick noise, Palm mute
-depth, Always palm mute, Strings ring, Bend amount, Bend time, Tone and
-Position) work as above; these are its own:
+through a split pickup, its low half under the lower strings. For a line of
+short notes with rests that are silent, choose As long as written under Strings
+ring. The settings it shares with the guitar (Tone on Hardware; Hardness, Palm
+mute depth, Always palm mute, Strum chords, Pick position, Strings ring,
+Position, Bend amount, Bend time and Pick noise on Style) work as above. These
+are its own, Played with and Ring time on Style and the others on Hardware:
 
 | Setting | What it does |
 | --- | --- |

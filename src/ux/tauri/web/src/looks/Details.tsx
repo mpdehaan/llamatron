@@ -121,17 +121,20 @@ function TabContents({ details, drag }: { details: UiDetailsDescription; drag: U
       {(details.groups.length > 0 || details.table) && (
         <div class="tab-body" style={{ '--tab-rows': details.tab_box.rows }}>
           {details.groups.map((group) => (
-            <ColumnRow style={group.style} shown={group}>
-              {group.list && <GlassTable list={group.list} cursor={details.cursor} drag={drag} isBoxed />}
-              {columnRuns(group.columns).map((run) => (
-                <ColumnsOfRun
-                  run={run}
-                  details={details}
-                  isInBoxes={group.style === UiGroupStyleValues.Columns && details.panel === null}
-                  drag={drag}
-                />
-              ))}
-            </ColumnRow>
+            <>
+              {group.part_tabs && <GlassTabs tabs={group.part_tabs} cursor={details.cursor} />}
+              <ColumnRow style={group.style} shown={group}>
+                {group.list && <GlassTable list={group.list} cursor={details.cursor} drag={drag} isBoxed />}
+                {columnRuns(group.columns).map((run) => (
+                  <ColumnsOfRun
+                    run={run}
+                    details={details}
+                    isInBoxes={group.style === UiGroupStyleValues.Columns && details.panel === null}
+                    drag={drag}
+                  />
+                ))}
+              </ColumnRow>
+            </>
           ))}
           {details.table && <FieldTable table={details.table} cursor={details.cursor} />}
         </div>

@@ -1,16 +1,21 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The texts of the Guitar: its name, its columns, its settings' labels, its choices' names and its presets' names.
+//! The texts of the Guitar: its name, its tabs, its columns, its settings' labels, its choices' names and its presets'
+//! names.
 
 use super::constants as words;
 
 pub(crate) const MSG_GUITAR_NAME: &str = "Guitar";
-pub(crate) const MSG_GUITAR_HEADING: &str = "GUITAR";
-pub(crate) const MSG_BASS_HEADING: &str = "BASS";
+pub(crate) const MSG_HARDWARE_TAB: &str = "Hardware";
+pub(crate) const MSG_BODY_HEADING: &str = "BODY";
+pub(crate) const MSG_PICKUPS_HEADING: &str = "PICKUPS";
+pub(crate) const MSG_STRINGS_HEADING: &str = "STRINGS";
+pub(crate) const MSG_STYLE_TAB: &str = "Style";
+pub(crate) const MSG_PICKING_HEADING: &str = "PICKING";
+pub(crate) const MSG_FRETTING_HEADING: &str = "FRETTING";
+pub(crate) const MSG_NOISES_HEADING: &str = "NOISES";
 pub(crate) const MSG_ALWAYS_PALM_MUTE: &str = "Always palm mute";
-pub(crate) const MSG_ELECTRIC_HEADING: &str = "ELECTRIC";
-pub(crate) const MSG_FINGERING_HEADING: &str = "FINGERING";
 pub(crate) const MSG_PLAYED_WITH: &str = "Played with";
 pub(crate) const MSG_PICK_POSITION: &str = "Pick position";
 pub(crate) const MSG_HARDNESS: &str = "Hardness";
