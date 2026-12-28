@@ -33,6 +33,7 @@ For every built-in engine, effect, filter and modulator, here called a device. T
 
 **MUST NOT**
 - A preset MUST NOT have the same Source and Destination in two Mod Matrix routes.
+- A preset, a shipped set or the program itself MUST NOT set an instrument's Volume over 100. A sound that needs more is too quiet inside, and its level there MUST be raised instead. Volume over 100 is reserved for a person.
 
 ## Clean sound
 
