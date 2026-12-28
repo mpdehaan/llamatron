@@ -7,7 +7,6 @@ sweep.
 
 | Setting | What it does |
 | --- | --- |
-| Type | (none), LFO or Snail |
 | Shape | Sine, Triangle, Saw up, Saw down, Square, Sample & Hold or Smooth random |
 | Speed | The range of the Rate, when Sync is off |
 | Restart | When its cycle starts again |

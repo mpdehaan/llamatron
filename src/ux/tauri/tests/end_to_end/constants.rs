@@ -39,6 +39,9 @@ pub(crate) const DOUBLE_CLICK: u32 = 2;
 pub(crate) const INSTRUMENT_PAGE: &str = "instrument";
 /// The key that shows Arrange from any page.
 pub(crate) const ARRANGE_KEY: &str = "Control+a";
+/// What the type of a part on its tile is clicked by, after the title of the part's tab
+/// (`src/ux/tauri/web/src/end_to_end/reading.ts`).
+pub(crate) const TYPE_OF_TAB: &str = " type";
 /// The set's file name, after the program's name, which is cut at its right where the bar is crowded.
 pub(crate) const NAMES: &str = "set-name";
 /// The mark of a button lit on the page (`src/ux/tauri/web/src/widgets/ButtonBar.tsx`).

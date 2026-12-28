@@ -77,7 +77,7 @@ impl CaseRun {
                 if let Some(carried) = from.carried(session) {
                     session.start_drag(carried);
                 }
-                session.drag_over(onto.focus(session));
+                session.drag_over(onto.focus());
             }
             Act::LetGo => {
                 let (place, result) = landing(session);
@@ -96,7 +96,7 @@ impl CaseRun {
         let found = |read: &Read| match read {
             Read::LandsOn(place, result) => {
                 let has_place = !matches!(result, DropResult::Nowhere | DropResult::NotDragged);
-                let place = place.focus(&self.session).filter(|_| has_place);
+                let place = place.focus().filter(|_| has_place);
                 Found::new(&self.let_go, &Some((place, *result, result.is_drop())))
             }
             _ => read.found(&self.session),

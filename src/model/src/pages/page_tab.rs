@@ -270,7 +270,8 @@ pub struct TabSwitch {
 }
 
 /// A tab of a page: its name, the title it shows in place of its name's label where its object names it, as a kit's
-/// drum, the tile it is chosen on where its page has tiles, the settings above the tabs, what is above its rows, its
+/// drum, the tile it is chosen on where its page has tiles, the row of the setting that chooses what its part is, such as
+/// a filter's type, which its tile shows, the settings above the tabs, what is above its rows, its
 /// lines of fields side by side above everything else, as over a pattern's drawing, its rows above its columns, the
 /// sentence under them that tells a person what the tab is for, where it has one, its list of items, whose chosen item's
 /// columns are first among its columns, its columns in rows, the rows that its first column can have as the object's
@@ -287,6 +288,7 @@ pub struct PageTab {
     pub title: Option<String>,
     pub label_in_part: Option<String>,
     pub tile: Option<TabTile>,
+    pub type_row: Option<PageRow>,
     pub above_tabs: Vec<PageRow>,
     pub head: Option<TabHead>,
     pub lines: Vec<Vec<PageField>>,
@@ -324,6 +326,7 @@ impl PageTab {
             title: None,
             label_in_part: None,
             tile: None,
+            type_row: None,
             above_tabs: Vec::new(),
             head: None,
             lines: Vec::new(),
@@ -357,6 +360,7 @@ impl PageTab {
     fn own_rows(&self) -> impl Iterator<Item = PlacedRow<'_>> {
         self.above_tabs
             .iter()
+            .chain(&self.type_row)
             .chain(self.lines.iter().flatten().map(|field| &field.row))
             .chain(&self.top)
             .map(PlacedRow::new)

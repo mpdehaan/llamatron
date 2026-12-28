@@ -10,7 +10,7 @@ use llamatron_model::constants::tabs;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_strings::labels::{MSG_GLOBAL_TAB, MSG_SONG_TAB};
-use llamatron_strings::synths::{MSG_FILTER_TAB, MSG_OSCILLATORS_TAB};
+use llamatron_strings::synths::{MSG_AMP_TAB, MSG_OSCILLATORS_TAB};
 use llamatron_strings::text::labels::PageName;
 use llamatron_strings::text::window::ActionTitle;
 
@@ -105,13 +105,13 @@ fn home_from_wave_on_the_instrument_page_puts_the_cursor_on_engine() {
     assert_home_goes_to_engine(on_instrument_field(MSG_OSCILLATORS_TAB, wave));
 }
 
-/// On a track's Instrument page, Home from the filter's lowest field does the same.
+/// On a track's Instrument page, Home from the amp's lowest field does the same.
 #[test]
 fn home_from_deep_in_another_tab_puts_the_cursor_on_engine() {
     let lowest = |details: &UiDetailsDescription| {
-        details.fields().filter_map(|field| field.id().cloned()).last()
+        details.column_fields().filter_map(|field| field.id().cloned()).last()
     };
-    assert_home_goes_to_engine(on_instrument_field(MSG_FILTER_TAB, lowest));
+    assert_home_goes_to_engine(on_instrument_field(MSG_AMP_TAB, lowest));
 }
 
 /// On a draw's page, a page of no tabs, Home from a lower field puts the cursor on its upper left field.

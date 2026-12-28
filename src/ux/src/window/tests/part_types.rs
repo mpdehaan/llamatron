@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Type in the box of one part of a track's instrument changes that part alone, every other part staying as a person
-//! made it, where Type above the tiles loads a whole sound; one undo gives back each.
+//! The type on the tile of one part of a track's instrument changes that part alone, every other part staying as a
+//! person made it, where Type above the tiles loads a whole sound; one undo gives back each.
 
 use std::collections::BTreeMap;
 
@@ -90,19 +90,17 @@ fn changed_drawings(
         .collect()
 }
 
-/// Down from the tiles goes to the Oscillators' Type, its box's first row; ENTER opens its dropdown and a name typed
-/// chooses it: the oscillators alone change, with how many Voices they play, in the set and in their picture, Preset is blank, Type above the tiles
-/// names the new oscillators, and one undo gives all of it back.
+/// ENTER on the Oscillators' tile opens the dropdown of their type and a name typed chooses it: the oscillators alone
+/// change, with how many Voices they play, in the set and in their picture, Preset is blank, Type above the tiles names
+/// the new oscillators, and one undo gives all of it back.
 #[test]
-fn type_in_the_oscillators_box_changes_the_oscillators_alone() {
+fn the_type_on_the_oscillators_tile_changes_the_oscillators_alone() {
     let mut reader = on_a_tuned_oh3();
     let before = own_sound(&reader);
     let drawings = reader.part_pictures().clone();
     let every_route = routes(&mut reader);
 
     assert!(reader.click(MSG_OSCILLATORS_TAB, UiClickCount::Single));
-    reader.press(Key::Down);
-    assert_eq!(reader.cursor_name().as_deref(), Some(MSG_PART_TYPE_LABEL), "its first row");
     reader.press(Key::Enter);
     for letter in DRONE.chars() {
         reader.press(Key::Character(letter));
@@ -138,7 +136,7 @@ fn type_above_the_tiles_replaces_every_part() {
     assert_eq!(own_sound(&reader), before, "one undo");
 }
 
-/// To Amp and To Filter are the row under Type, on a synth that starts with them on and on one that starts with them off
+/// To Amp and To Filter are the first row, on a synth that starts with them on and on one that starts with them off
 /// or with no filter, and are there after each click on them; a second click on the same place puts the switch back.
 #[test]
 fn a_second_click_on_the_same_place_puts_an_envelopes_connection_back() {
@@ -158,9 +156,8 @@ fn a_second_click_on_the_same_place_puts_an_envelopes_connection_back() {
         let id = reader.field(switch).and_then(|field| field.id().cloned());
         let place = Focus::Field(id.expect("the box shows the switch"));
         for expected in [is_on, !is_on, is_on, !is_on] {
-            let rows = [MSG_PART_TYPE_LABEL, switch];
-            let labels = reader.tab_fields_first().map(|field| field.label.as_str());
-            assert!(labels.take(rows.len()).eq(rows), "{switch} is under Type on {synth}");
+            let first = reader.tab_fields_first().next().map(|field| field.label.as_str());
+            assert_eq!(first, Some(switch), "{switch} is first on {synth}");
             assert_eq!(reader.is_on(switch), Some(expected), "{switch} of {synth}");
             // The page follows a click on a switch's square with Toggle.
             assert!(reader.click_place(&place, UiClickCount::Single));
@@ -169,7 +166,7 @@ fn a_second_click_on_the_same_place_puts_an_envelopes_connection_back() {
     }
 }
 
-/// The type of each other part, chosen in that part's own box, changes that part alone.
+/// The type of each other part, chosen on that part's own tile, changes that part alone.
 #[test]
 fn the_type_of_each_part_changes_that_part_alone() {
     let parts = [

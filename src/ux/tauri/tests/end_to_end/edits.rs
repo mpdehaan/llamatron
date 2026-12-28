@@ -23,9 +23,7 @@ use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_ux::description::details::{UiFieldControl, UiFieldDescription};
-use llamatron_ux::testing::constants::{
-    ARPEGGIO_FIELD, MATRIX_TAB, MATRIX_TRACK, OSCILLATORS_TAB, OSCILLATOR_TYPE_FIELD,
-};
+use llamatron_ux::testing::constants::{ARPEGGIO_FIELD, MATRIX_TAB, MATRIX_TRACK, TYPE_FIELD};
 use llamatron_ux::testing::live_pages::{
     added_generator_name, details, every_page_address, shown_editor,
 };
@@ -174,18 +172,17 @@ fn offers(tour: &UiTour, label: &str) -> bool {
     fields_shown(tour).iter().any(|field| field.label == label)
 }
 
-/// An instrument's arpeggio, its oscillator's Type chosen until it is the one that has it.
+/// An instrument's arpeggio, its type chosen over the tiles until it is the one that has it.
 fn open_arpeggio(tour: &mut UiTour) {
     tour.open_track_page(MATRIX_TRACK, TrackHalf::Instrument);
-    tour.click(OSCILLATORS_TAB);
-    tour.click(OSCILLATOR_TYPE_FIELD);
+    tour.click(TYPE_FIELD);
     let offered: Option<UiSubwindowShown> = tour.ask(&UiDoorStep::Subwindow);
     tour.press(&[ESCAPE]);
     for row in offered.map(|subwindow| subwindow.rows).unwrap_or_default() {
         if offers(tour, ARPEGGIO_FIELD) {
             break;
         }
-        tour.click(OSCILLATOR_TYPE_FIELD);
+        tour.click(TYPE_FIELD);
         tour.click(&row);
     }
     enter_field(tour, ARPEGGIO_FIELD);

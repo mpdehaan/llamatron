@@ -1,9 +1,10 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The panel under a page's tiles: at its top the name of the part shown, what it is, and where the panel has no room for
-// all its settings the names of their groups, those shown lit, a click on one going to it; under them the settings, and
-// beside these the pictures of the part that its tile does not show, or the page's graphic where the part has none.
+// The panel under a page's tiles: at its top the name of the part shown, what it is, the names of its tabs where it has
+// several, and where the panel has no room for all its settings the names of their groups, those shown lit, a click on one
+// going to it; under them the settings, and beside these the pictures of the part that its tile does not show, or the
+// page's graphic where the part has none.
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import {
@@ -15,6 +16,7 @@ import {
   type UiTargetId,
 } from '../generated/descriptions';
 import { PageArtwork } from './Artwork';
+import { GlassTabs } from './GlassTabs';
 import { PartDrawn } from './PartDrawing';
 import type { PicturesByPart } from './PartTiles';
 import { RUN_AREA } from './scrolling';
@@ -96,6 +98,7 @@ function PanelHead({ panel, details }: { panel: UiPartPanel; details: UiDetailsD
     <div class={PANEL_HEAD}>
       <span class="tile-title">{panel.title}</span>
       <span class="tile-detail">{panel.detail}</span>
+      {panel.tabs && <GlassTabs tabs={panel.tabs} cursor={details.cursor} />}
       {panel.groups.length > 1 && <GroupNames details={details} groups={panel.groups} />}
     </div>
   );

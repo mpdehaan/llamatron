@@ -38,9 +38,9 @@ pub struct ModulatorSlot {
 }
 
 impl ModulatorSlot {
-    /// The slot as a tab shows it: headed by its number, its type at its head, the chosen modulator's columns.
+    /// The slot as a tab shows it: headed by its number, its modulator chosen by its type, the chosen modulator's columns.
     pub fn block() -> TabBlock {
-        TabBlock::new(synths::MSG_LFO_LABEL, vec![MODULATOR.id()], Vec::new())
+        TabBlock::new(synths::MSG_LFO_LABEL, MODULATOR.id(), Vec::new())
     }
 
     /// The type of its modulator, by its word.

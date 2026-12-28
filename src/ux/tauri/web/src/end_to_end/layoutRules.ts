@@ -38,7 +38,7 @@ import { shownGlass } from '../shell/shownGlass';
 import { TEXT_LINES } from '../widgets/FieldRow';
 import { FOLD_MARK } from '../widgets/MarkedText';
 import { PANEL_HEAD, PART_PANEL } from '../widgets/PartPanel';
-import { IN_PANEL, PART_TILE, TILE_CELL, TILE_HEAD, TILE_LABEL, TILE_SETTINGS } from '../widgets/PartTiles';
+import { IN_PANEL, PART_TILE, TILE_CELL, TILE_HEAD, TILE_LABEL, TILE_SETTINGS, TILE_TYPE } from '../widgets/PartTiles';
 import { HALF } from '../widgets/sheet';
 import {
   ACROSS_MARK,
@@ -828,8 +828,8 @@ function cursorsRowWhole(): string[] {
 }
 
 /** Rule 50: a value of a settings page's column ends, with its marks, inside the area that scrolls it, so that no value
- * is cut at the area's right edge; and a row of a tile's settings, its marks with it, ends inside the tile, where a value
- * too long for it is cut with "…". */
+ * is cut at the area's right edge; and a row of a tile's settings, its marks with it, and the mark of a part's type ends
+ * inside the tile, where a value too long for it is cut with "…". */
 function valuesWholeAcross(glass: HTMLElement): string[] {
   const lines = all(glass, `${SETTINGS_COLUMNS} > :is(.${FIELD}, .${FIELD_REMARK})`);
   const shown = lines.filter((line) => line.getClientRects().length > 0);
@@ -841,7 +841,11 @@ function valuesWholeAcross(glass: HTMLElement): string[] {
   const inTiles = parts.flatMap((part) =>
     endPast(part, part.getBoundingClientRect().right, part.closest<HTMLElement>(`.${TILE_SETTINGS}`)),
   );
-  return [...inAreas, ...inTiles];
+  const marks = lookedAt(RULE.ValuesWholeAcross, all(glass, `.${TILE_TYPE} > .picker-mark`));
+  const ofTypes = marks.flatMap((mark) =>
+    endPast(mark, mark.getBoundingClientRect().right, mark.closest<HTMLElement>(`.${TILE_TYPE}`)),
+  );
+  return [...inAreas, ...inTiles, ...ofTypes];
 }
 
 /** The problem of a thing whose right end is past the area it is in; none where it ends inside. */

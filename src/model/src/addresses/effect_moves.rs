@@ -25,7 +25,7 @@ use crate::pages::page_tab::{PageRow, PageTab};
 /// An effect block, by its number from 1, moved onto the block whose number from 1 is the answer.
 pub static MOVE_EFFECT_BLOCK: Operation = Operation::on_cell(move_effect_block);
 
-/// The rows and the setting of the FX field at the head of an owner's effect block, by its number from 1.
+/// The rows and the setting of the FX field of an owner's effect block, by its number from 1.
 pub fn head(owner: SoundOwner, number: usize) -> (RowsAddress, SettingId) {
     (RowsAddress::SoundItem { owner, list: EFFECTS, number }, EFFECT.id())
 }
@@ -53,11 +53,10 @@ pub fn head_of(rows: &RowsAddress, setting: SettingId) -> Option<(&SoundOwner, u
     }
 }
 
-/// The effect block whose tile a tab is chosen on, by its owner and its number from 1: the one whose FX field heads the
-/// tab; none for any other tab.
+/// The effect block whose tile a tab is chosen on, by its owner and its number from 1: the one whose FX field the tile
+/// shows; none for any other tab.
 pub fn block_on_tile(tab: &PageTab) -> Option<(SoundOwner, usize)> {
-    let first = tab.tile.as_ref().and(tab.columns.first())?.rows.first()?;
-    let PageRow::Setting { rows, setting } = first else { return None };
+    let PageRow::Setting { rows, setting } = tab.type_row.as_ref()? else { return None };
     let address = rows.address();
     head_of(&address, *setting).map(|(owner, number)| (owner.clone(), number))
 }

@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The tiles of an instrument's page, a synth's and a kit's, each chosen in turn with its pictures arrived, in the
 //! pictures' window and in the least, there also in the largest type with the cursor among its settings; and an effect's
-//! tile dragged by the pointer onto another and onto an empty one; the parts that are drawn in ways of their own; and the tabs of
-//! a part that has several, in two modes.
+//! tile dragged by the pointer onto another and onto an empty one; the parts that are drawn in ways of their own; the
+//! tabs of a part that has several, in two modes; and the list of a part's types open under its tile.
 
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_model::pages::track_half::TrackHalf;
@@ -16,8 +16,7 @@ use serde_json::Value;
 
 use crate::arrange::UiDragShown;
 use crate::constants::{
-    DOWN, ENTER, ESCAPE, LARGER_TYPE, LISTEN, MOST_ANSWERS, SMALLER_TYPE,
-    STEPS_TO_THE_LARGEST_TYPE, UNDO,
+    DOWN, ESCAPE, LARGER_TYPE, LISTEN, MOST_ANSWERS, SMALLER_TYPE, STEPS_TO_THE_LARGEST_TYPE, UNDO,
 };
 use crate::details::UiFieldBoxes;
 use crate::main_paths::rows_of_mode;
@@ -52,6 +51,9 @@ const TABS: [&str; 2] = ["Hardware", "Style"];
 const MODE_FIELD: &str = "Mode";
 const STARTING_MODE: &str = "Electric";
 const OTHER_MODE: &str = "Bass";
+/// The tiles whose lists of types are pictured on an instrument's page: one of a part alone and one of a tile that parts
+/// share.
+const WITH_THEIR_TYPES: [&str; 2] = ["Filter", "Mod 1"];
 /// The tile that shows the route that the cursor is on, and the name of its picture then.
 const ROUTES: &str = "Mod Matrix";
 const ROUTE_AT_THE_CURSOR: &str = "Mod Matrix route at the cursor";
@@ -171,11 +173,21 @@ fn show_what_moves(tour: &mut UiTour, size: &str) {
     }
 }
 
-/// What a part is, such as an effect, chosen in the first field of its panel.
+/// The type of a part, such as an effect, chosen in the list of its tile.
 fn choose_on_tile(tour: &mut UiTour, (tile, choice): (&str, &str)) {
-    tour.click(tile);
-    tour.press(&[DOWN, ENTER]);
+    tour.click_type_on_tile(tile);
     tour.click(choice);
+}
+
+/// The list of the types of a part open under its tile, at both sizes, and closed by ESC.
+fn show_the_types_on(tour: &mut UiTour, tile: &str) {
+    let show = |tour: &mut UiTour, size: &str| {
+        tour.click_type_on_tile(tile);
+        check_and_picture(tour, &format!("{tile} types{size}"));
+        tour.press(&[ESCAPE]);
+    };
+    show(tour, "");
+    tour.at_least_size(|tour| show(tour, LEAST_SIZE));
 }
 
 /// The tile of the Mod Matrix with the cursor on a route in its table, at both sizes.
@@ -340,6 +352,9 @@ pub(crate) fn every_tile_of_a_synth_and_of_a_kit_shows_its_part_at_both_sizes(to
     show_the_route_at_the_cursor(tour);
     show_parts_drawn_their_own_way(tour);
     show_a_parts_tabs(tour);
+    for tile in WITH_THEIR_TYPES {
+        show_the_types_on(tour, tile);
+    }
     show_what_moves(tour, "");
     tour.at_least_size(|tour| show_what_moves(tour, LEAST_SIZE));
     drag_an_effect(tour);
@@ -347,4 +362,14 @@ pub(crate) fn every_tile_of_a_synth_and_of_a_kit_shows_its_part_at_both_sizes(to
     tour.open_track_page(KIT_TRACK, TrackHalf::Instrument);
     show_the_tiles(tour, KIT_TRACK);
     let _: Value = tour.ask(&UiDoorStep::Back);
+    show_the_types_on_a_mixer(tour);
+}
+
+/// The list of the types of an effect slot open on the first mixer's page.
+fn show_the_types_on_a_mixer(tour: &mut UiTour) {
+    let mixers = rows_of_mode(UiDescriptionReader::new(), SidebarMode::Mixers);
+    let (hint, names) = mixers.unwrap_or_default();
+    let _: Value = tour.ask(&UiDoorStep::Button { hint });
+    tour.click_row(names.first().map(String::as_str).unwrap_or_default());
+    show_the_types_on(tour, FIRST_EFFECT);
 }

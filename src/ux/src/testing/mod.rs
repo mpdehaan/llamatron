@@ -822,15 +822,29 @@ impl UiDescriptionReader {
         primitives.filter(|primitive| primitive.role() == role).collect()
     }
 
-    /// Every field of the details page shown, those of the chosen tab first: the order in which one is looked for by its
-    /// label, which a field above the tabs may share, such as Type.
+    /// Every field of the details page shown but the types of the tiles not chosen, those of the chosen tab first, then
+    /// the type of its part: the order in which one is looked for by its label, which a field above the tabs may share,
+    /// such as Type.
     pub fn tab_fields_first(&self) -> impl Iterator<Item = &UiFieldDescription> {
-        self.details()
-            .into_iter()
-            .flat_map(|page| page.tab_fields().chain(page.fields_above_tabs()))
+        self.details().into_iter().flat_map(|page| {
+            let of_part = page.chosen_tab().and_then(|tab| tab.type_field.as_ref());
+            page.tab_fields().chain(of_part).chain(page.fields_above_tabs())
+        })
     }
 
-    /// The field with a label on the details page shown: the tab's, or else one above the tabs.
+    /// The type of the part on a tile, by the title of the part's tab; none where the tile shows no type to choose.
+    pub fn type_on_tile(&self, tab: &str) -> Option<&UiFieldDescription> {
+        let labels = self.details().into_iter().flat_map(|page| &page.tabs.labels);
+        labels.into_iter().find(|label| label.title == tab)?.type_field.as_ref()
+    }
+
+    /// Click the type of the part on a tile once, by the title of the part's tab; false where the tile shows none.
+    pub fn click_type_on_tile(&mut self, tab: &str) -> bool {
+        let target = self.type_on_tile(tab).map(|field| field.target);
+        self.click_target(target, UiClickCount::Single)
+    }
+
+    /// The field with a label on the details page shown: the tab's, the type of its part, or else one above the tabs.
     pub fn field(&self, label: &str) -> Option<&UiFieldDescription> {
         self.tab_fields_first().find(|field| field.label == label)
     }
@@ -1216,13 +1230,19 @@ impl UiDescriptionReader {
         headings.next().map(|row| row.name().to_string()).unwrap_or_default()
     }
 
-    /// The target of a thing by its name: on the page first, its fields above its tabs after the rest, then in the
-    /// sidebar's list.
+    /// The target of a thing by its name: on the page first, its fields in the order one is looked for by its label after
+    /// the rest, then in the sidebar's list.
     fn target(&self, name: &str) -> Option<UiTargetId> {
         let mut page = self.page().map(UiPageDescription::places).unwrap_or_default();
-        let above = self.details().into_iter().flat_map(UiDetailsDescription::fields_above_tabs);
-        let above: Vec<UiTargetId> = above.map(|field| field.target).collect();
-        page.sort_by_key(|(target, _)| above.contains(target));
+        let fields = self.details().into_iter().flat_map(UiDetailsDescription::fields);
+        let fields: Vec<UiTargetId> = fields.map(|field| field.target).collect();
+        let in_order: Vec<UiTargetId> = self.tab_fields_first().map(|field| field.target).collect();
+        let place_in_order = |target: &UiTargetId| {
+            let is_field = fields.contains(target);
+            is_field
+                .then(|| in_order.iter().position(|each| each == target).unwrap_or(fields.len()))
+        };
+        page.sort_by_key(|(target, _)| place_in_order(target));
         let sidebar =
             self.sidebar.as_ref().map(|sidebar| sidebar.list.places()).unwrap_or_default();
         let mut places = page.into_iter().chain(sidebar);

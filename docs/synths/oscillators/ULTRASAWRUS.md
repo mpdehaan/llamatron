@@ -4,8 +4,8 @@ Ultrasawrus is up to 64 stacked saws in stereo, for wide leads, pads and
 chords.
 
 > [!TIP]
-> Ultrasawrus sounds better with no filter in its chain. Set Type on the
-> Filter tile to (none).
+> Ultrasawrus sounds better with no filter in its chain. Set the Filter tile
+> to (none).
 
 Ultrasawrus's suggested range, the notes it is made for, is G0 to F#8. Notes
 outside it also play.

@@ -25,7 +25,7 @@ use llamatron_strings::synths::{
 use llamatron_synthesis::constants::systems::HOSTS_PLUGINS;
 use llamatron_synthesis::synth::oscillators::kit::text::MSG_LEVEL;
 
-use crate::description::details::{UiColumnDescription, UiFieldDescription, UiPanelGroup};
+use crate::description::details::{UiFieldDescription, UiPanelGroup};
 use crate::testing::constants::{ENGINE_FIELD, KIT_TRACK, MATRIX_TRACK, PRESET_FIELD, TEST_TRACK};
 use crate::testing::{headed_fields, press_on, UiDescriptionReader};
 use crate::window::input::UiClickCount;
@@ -37,9 +37,8 @@ const EFFECTS: [&str; 4] = ["FX 1", "FX 2", "FX 3", "FX 4"];
 /// How many tabs share the Modulators' tile, and a kit's drums' tile.
 const MODULATORS: usize = 4;
 const DRUMS: usize = 12;
-/// The headings of Drone's groups of settings, and the most lines that a column of the panel takes.
+/// The headings of Drone's groups of settings.
 const DRONE_GROUPS: [&str; 6] = ["Oscillators", "SWARM", "DIRT", "TONE", "SWEEP", "PULSES"];
-const LINES_IN_PANEL: u32 = 9;
 
 /// A track's Instrument page, opened by clicks.
 fn on_instrument(track: &str) -> UiDescriptionReader {
@@ -129,8 +128,8 @@ fn panel_groups(reader: &UiDescriptionReader) -> Vec<UiPanelGroup> {
     panel.map(|panel| panel.groups.clone()).unwrap_or_default()
 }
 
-/// Drone has the most settings of any type: every group of them is named in the panel's top line, a click on a name
-/// puts the cursor on the group's first setting, and a group too long for the panel goes on in the next column.
+/// Drone has the most settings of any type: every group of them is named in the panel's top line, and a click on a name
+/// puts the cursor on the group's first setting.
 #[test]
 fn a_click_on_a_groups_name_goes_to_its_first_setting() {
     let mut reader = on_drone();
@@ -145,11 +144,6 @@ fn a_click_on_a_groups_name_goes_to_its_first_setting() {
         let first = headed_fields(page).into_iter().find(|(over, _)| *over == Some(&name));
         assert_eq!(page.cursor, first.map(|(_, field)| field.target), "{name}");
     }
-    let page = reader.details().expect("the Instrument page");
-    let columns = page.groups.iter().flat_map(|group| &group.columns);
-    let lines: Vec<u32> = columns.clone().map(UiColumnDescription::lines).collect();
-    assert!(lines.iter().all(|lines| *lines <= LINES_IN_PANEL), "{lines:?}");
-    assert!(columns.skip(1).any(|column| column.heading.is_none()), "a long group goes on");
 }
 
 /// The panel says which part it shows and what the part is, a drum and a modulator by their own names.
@@ -266,8 +260,8 @@ fn a_drums_pictures_are_as_high_as_its_level() {
     assert_eq!(after[1..], before[1..], "no other drum");
 }
 
-/// The panel names each group of a part's settings, the first by the part's own name, which its top line has, and no two
-/// by one name.
+/// The panel names each group of the settings of a part that has any, the first by the part's own name, which its top
+/// line has, and no two by one name.
 #[test]
 fn every_parts_groups_of_settings_have_names() {
     let mut reader = on_instrument(TEST_TRACK);
@@ -275,11 +269,10 @@ fn every_parts_groups_of_settings_have_names() {
         assert!(reader.click(&label.title, UiClickCount::Single));
         let names: Vec<String> =
             panel_groups(&reader).into_iter().map(|group| group.name.to_uppercase()).collect();
-        if label.title == MSG_MATRIX_TAB {
-            assert!(names.is_empty(), "the table alone");
-            continue;
-        }
-        assert_eq!(names.first(), Some(&label.title.to_uppercase()));
+        let has_settings =
+            reader.details().is_some_and(|page| page.column_fields().next().is_some());
+        let first = has_settings.then(|| label.title.to_uppercase());
+        assert_eq!(names.first(), first.as_ref(), "{}", label.title);
         let distinct: HashSet<&String> = names.iter().collect();
         assert_eq!(distinct.len(), names.len(), "{}: {names:?}", label.title);
     }

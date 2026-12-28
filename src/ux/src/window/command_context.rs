@@ -363,10 +363,8 @@ impl UiWindow {
     fn values_facts(&self) -> Vec<(Fact, bool)> {
         let (_, page) = self.laid_out_page();
         let UiPageDescription::Details(details) = &*page else { return Vec::new() };
-        let field = match self.page_cursor_place() {
-            Some(Focus::Field(id)) => details.field(&id),
-            _ => None,
-        };
+        let under_cursor = self.field_under_cursor();
+        let field = under_cursor.as_ref().map(|(_, field)| field);
         // Space and ENTER on a field are the field's own, which the legend does not name.
         let is_cells = |fact: &Fact| field.is_none() || *fact != Fact::CanEditCell;
         let has_name = self.pending_name().is_some() || details.field(&FieldId::Name).is_some();

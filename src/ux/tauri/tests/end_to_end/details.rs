@@ -558,20 +558,23 @@ fn a_tables_columns_are_whole_pixels_wide_in_a_larger_type(tour: &mut UiTour, ta
     tour.press(&[SMALLER_TYPE]);
 }
 
-/// The first words a tab shows of its own: its first field's label, its table's first heading, its list's first row
-/// or its drawing's first line.
+/// The first words a tab shows of its own: its first field's label, its table's first heading, its list's first row, its
+/// drawing's first line, or, for a part that has no settings, what the part is.
 fn first_words(page: &UiDetailsDescription) -> Option<String> {
     let columns = page.groups.iter().flat_map(|group| &group.columns);
-    let first_row = columns.flat_map(|column| &column.fields).next().map(|field| &field.label);
+    let first_row = columns.flat_map(|column| &column.fields).next();
     let first_heading = page.table.iter().flat_map(|table| &table.columns).next();
     let first_listed = page.list().into_iter().flat_map(|list| &list.rows).next();
     let first_line =
         page.grid.iter().flat_map(|grid| &grid.drawing.lines).find(|line| !line.trim().is_empty());
-    first_row
-        .cloned()
-        .or_else(|| first_heading.map(|heading| heading.title.clone()))
-        .or_else(|| first_listed.map(|row| row.name().to_string()))
-        .or_else(|| first_line.map(|line| line.trim().to_string()))
+    let words = [
+        first_row.map(|field| field.label.clone()),
+        first_heading.map(|heading| heading.title.clone()),
+        first_listed.map(|row| row.name().to_string()),
+        first_line.map(|line| line.trim().to_string()),
+        page.panel.as_ref().map(|panel| format!("{}{}", panel.title, panel.detail)),
+    ];
+    words.into_iter().flatten().next()
 }
 
 /// The first track of each kind, by the symbol Arrange shows for its kind on its header's lower half, and the first

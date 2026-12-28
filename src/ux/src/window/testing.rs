@@ -382,7 +382,7 @@ fn slot(number: usize) -> Focus {
     Focus::Tab(part_tabs::FX.at(number - 1))
 }
 
-/// The FX field at the head of the effect's slot the page shows of a number from 1.
+/// The FX field of the effect's slot of a number from 1, on the slot's tile.
 #[expect(clippy::expect_used, reason = "the slot's settings are shown")]
 fn slot_field(window: &UiWindow, number: usize) -> UiTargetId {
     let places = window.describe_page().places();
@@ -394,9 +394,6 @@ fn slot_field(window: &UiWindow, number: usize) -> UiTargetId {
 
 /// An effect chosen in a slot's picker, by its name as the picker shows it.
 fn choose_effect(window: &mut UiWindow, number: usize, effect: &str) {
-    if let Some(tile) = target(window, &DragPlace::Page(slot(number))) {
-        click_on(window, tile, UiClickCount::Single);
-    }
     let field = slot_field(window, number);
     click_on(window, field, UiClickCount::Single);
     let picker = window.subwindow();

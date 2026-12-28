@@ -27,8 +27,9 @@ still writes it.
 
 ## Settings
 
-The Guitar's settings are on two tabs in the panel under the tiles: Hardware is
-what the guitar is made of, Style how it is played.
+The Guitar's settings are on two tabs, whose names are on the top line of the
+panel under the tiles: Hardware is what the guitar is made of, Style how it is
+played.
 
 ### Hardware
 

@@ -187,7 +187,7 @@ fn joined(names: impl Iterator<Item = String>) -> String {
 
 /// Whether the cursor of the page or of the sidebar's list is on a place.
 fn is_cursor_on(session: &SetSession, place: Place) -> bool {
-    match place.focus(session) {
+    match place.focus() {
         Some(DragPlace::Page(place)) => session.page().cursor == Some(place),
         Some(DragPlace::Sidebar(place)) => session.navigation.sidebar().cursor == Some(place),
         None => false,

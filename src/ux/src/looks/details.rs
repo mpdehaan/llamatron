@@ -100,9 +100,9 @@ pub fn describe_sourced_page(
     let longest = measured.clone().map(|tab| tab_lines(tab, document)).max();
     let mut numbers = UiDetailsNumbers::default();
     let above_tabs = boxes_above_tabs(shown, document, &mut numbers);
-    let mut tabs = UiTabRow::new(tab_labels(page, chosen, &mut numbers));
+    let mut tabs = UiTabRow::new(tab_labels(page, chosen, document, &mut numbers));
     page.show_tile_settings(&mut tabs, document, &mut numbers);
-    let (mut groups, columns) = page.placed_tab((shown, &tabs), document, &mut numbers);
+    let (mut groups, columns) = page.placed_tab(shown, document, &mut numbers);
     let tab_buttons = placed_buttons(shown.foot_bar, &mut numbers);
     let first_of_columns = groups.len();
     groups.extend(columns);
@@ -112,7 +112,7 @@ pub fn describe_sourced_page(
     let cursor = tabs.labels.iter().find(|tab| tab.is_chosen).map(|tab| tab.target);
     let shown_columns: Vec<_> =
         groups.iter().skip(first_of_columns).flat_map(|group| &group.columns).collect();
-    let panel = panel_of(shown, &shown_columns, || numbers.target());
+    let panel = panel_of((shown, &tabs), &shown_columns, || numbers.target());
     let mut described = UiDetailsDescription {
         above_tabs,
         panel,
@@ -218,15 +218,15 @@ fn group_of(tab: &PageTab, columns: Vec<UiColumnDescription>) -> UiColumnGroupDe
 
 impl UiSourcedPage {
     /// The groups above the columns of the tab shown and those of its columns, its places numbered on: one of the several
-    /// tabs of a part under their names; any other tab with its first boxes as wide as each other.
+    /// tabs of a part as its layout places it; any other tab with its first boxes as wide as each other.
     fn placed_tab(
         &self,
-        (tab, tabs): (&PageTab, &UiTabRow),
+        tab: &PageTab,
         document: &Document,
         numbers: &mut UiDetailsNumbers,
     ) -> (Vec<UiColumnGroupDescription>, Vec<UiColumnGroupDescription>) {
         if tab.label_in_part.is_some() {
-            return part_tab_groups(tab, &tabs.labels, document, numbers);
+            return part_tab_groups(tab, document, numbers);
         }
         let mut above = groups_above_columns(tab, document, numbers);
         let mut columns = self.column_groups(tab, document, numbers);
@@ -532,17 +532,30 @@ fn all_facts(rows: &[PageRow], document: &Document) -> Vec<Option<ResolvedRow>> 
     facts
 }
 
-/// The page's tabs in order, each with its icon and its marks, the chosen one marked chosen.
+/// The page's tabs in order, each with its icon and its marks, the chosen one marked chosen, and the tab that is on its
+/// part's tile with the field of the part's type: the chosen one of a part's several tabs, else the first of them.
 fn tab_labels(
     page: &UiSourcedPage,
     chosen: usize,
+    document: &Document,
     numbers: &mut UiDetailsNumbers,
 ) -> Vec<UiTabLabel> {
     let flipped = |switch: &TabSwitch| FieldId::Setting {
         rows: switch.flips.rows.address(),
         setting: switch.flips.setting,
     };
-    let label = |(place, tab): (usize, &PageTab)| UiTabLabel {
+    let part_of = |tab: &PageTab| tab.name.with_index_in_part(0);
+    let chosen_part = page.tabs.get(chosen).map(part_of);
+    let is_on_tile = |(place, tab): (usize, &PageTab)| {
+        place == chosen || part_of(tab) == tab.name && chosen_part != Some(tab.name)
+    };
+    let mut type_field = |placed: (usize, &PageTab)| {
+        let type_row = placed.1.type_row.as_ref().filter(|_| is_on_tile(placed))?;
+        row_fields(std::slice::from_ref(type_row), document, numbers).pop()
+    };
+    let types: Vec<_> = page.tabs.iter().enumerate().map(&mut type_field).collect();
+    let label = |((place, tab), type_field): ((usize, &PageTab), _)| UiTabLabel {
+        type_field,
         target: numbers.target(),
         icon: tab.name.icon(),
         title: tab.label_in_part.clone().unwrap_or_else(|| tab.shown_title()),
@@ -554,7 +567,7 @@ fn tab_labels(
         name: Some(tab.name),
         flips: tab.switch.as_ref().map(flipped),
     };
-    page.tabs.iter().enumerate().map(label).collect()
+    page.tabs.iter().enumerate().zip(types).map(label).collect()
 }
 
 /// The fields of what stands first above a tab's columns: the current song's choice where the page offers it, then the

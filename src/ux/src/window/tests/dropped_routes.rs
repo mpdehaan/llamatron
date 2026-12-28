@@ -102,11 +102,10 @@ fn offered(reader: &mut UiDescriptionReader, column: usize) -> Vec<String> {
     rows
 }
 
-/// A part's type chosen in its picker on its tab.
+/// A part's type chosen in the picker of its name on its tile.
 pub(super) fn choose_type(reader: &mut UiDescriptionReader, tab: &str, kind: &str) {
-    click_tab(reader, tab);
-    assert!(reader.click(MSG_PART_TYPE_LABEL, UiClickCount::Single), "{tab} shows its Type");
-    assert!(reader.click_subwindow_row(kind), "Type offers {kind}");
+    assert!(reader.click_type_on_tile(tab), "{tab} shows its type");
+    assert!(reader.click_subwindow_row(kind), "{tab} offers {kind}");
 }
 
 /// The first effect block's effect chosen in its picker.

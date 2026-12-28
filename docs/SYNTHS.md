@@ -13,12 +13,14 @@ sound, as [Presets](INSTRUMENTS.md#presets) says.
 
 ![An instrument on a built-in synth, with the tile of each part of its sound](screenshots/instrument_oscillators.png)
 
-To swap the oscillators alone, choose the Oscillators tile and set its Type.
+To swap the oscillators alone, click their type, the name at the right of the
+Oscillators tile, and choose another in the list that opens under it.
 The envelopes, the filter, the Amp and the effects stay as they are. A part that
 is still as it is in a new instrument follows the synth, so that a new Stringy
 starts with its Chorus. A synth's page names the envelope or the filter it is
-designed to use. Every other part has a Type of its own in the same way, so any
-of them can be swapped while the rest stays.
+designed to use. Every other tile has a type of its own in the same way, but the
+Mod Matrix, Output and the drums of a kit, so any of them can be swapped while
+the rest stays.
 
 ## Synths
 
@@ -66,7 +68,8 @@ bar of the tile that it belongs to.
 A drum kit has one tile with the hits of its twelve drums in place of the
 oscillators and the envelopes. Choose a hit to change that drum.
 
-`Tab` and `Shift+Tab`, Left and Right, or a click choose a tile. Down enters its
+`Tab` and `Shift+Tab`, Left and Right, or a click choose a tile. `ENTER` on a
+tile, or a click on its type, opens the list of its types. Down enters its
 settings, and Up from the tiles reaches Engine, Type and Preset, with the page's
 buttons to their right. The [Guitar](synths/oscillators/GUITAR.md#settings) has
 its settings on two tabs, whose names are at the top of the panel: the same keys

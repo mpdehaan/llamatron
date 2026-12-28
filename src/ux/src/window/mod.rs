@@ -1436,8 +1436,8 @@ impl UiWindow {
             UiPageMove::Open(address) => {
                 self.open(address);
             }
-            UiPageMove::Pick(name, choices) => {
-                visit.cursor = Some(Focus::Field(name.clone()));
+            UiPageMove::Pick(place, name, choices) => {
+                visit.cursor = Some(place);
                 self.open_field_picker(name, choices);
             }
             UiPageMove::Act(place, action) => {

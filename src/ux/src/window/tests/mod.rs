@@ -94,6 +94,7 @@ mod sound_picker;
 mod sounding_parts;
 mod tab_keys;
 mod tab_switches;
+mod tile_types;
 mod top_bar_play;
 mod track_halves;
 mod typed_texts;

@@ -33,7 +33,7 @@ use serde_json::Value;
 use crate::arrange::UiSetShare;
 use crate::constants::{
     ARRANGE_KEY, DOWN, ENTER, LARGER_TYPE, LIGHTS_CALL, LISTEN, MOST_ANSWERS, NEXT_GLASS,
-    STEPS_TO_THE_LARGEST_TYPE,
+    STEPS_TO_THE_LARGEST_TYPE, TYPE_OF_TAB,
 };
 use crate::window::{stop_problems, UiBaseline, UiCovering, UiStopReport, UiWindowFacts};
 use crate::{
@@ -213,6 +213,12 @@ impl UiTour {
     /// The thing on the glass, or else in the sidebar, with these words clicked; a problem where none is.
     pub(crate) fn click(&mut self, text: &str) {
         self.click_by(&UiDoorStep::Click { text: text.to_string() });
+    }
+
+    /// The type of a part clicked on the part's tile, by the title of its tab, which opens the list of its types; a
+    /// problem where the tile shows none.
+    pub(crate) fn click_type_on_tile(&mut self, tab: &str) {
+        self.click(&format!("{tab}{TYPE_OF_TAB}"));
     }
 
     /// The sidebar's row with these words clicked; a problem where none is.

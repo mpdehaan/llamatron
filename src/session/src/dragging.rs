@@ -31,6 +31,7 @@ use llamatron_model::objects::song::clipboard::{ArrangePlace, MOVE_CLIP};
 use llamatron_model::pages::lists::ListRowId;
 use llamatron_model::pages::page_tab::{PageListKind, TabItemId};
 use llamatron_model::pages::sidebar_modes::SidebarMode;
+use llamatron_model::pages::sound_tabs::part_tabs::FX;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
@@ -44,8 +45,7 @@ use crate::set_session::SetSession;
 
 /// What is dragged: a scene or a track of Arrange, by its header, a clip of Arrange, by its cell, an item of the
 /// sidebar's list, by its mode and name, a row of a clip's Patterns, by its identity, an item of a pending object's
-/// list, by its id, or an effect block of an instrument or a mixer, by its owner, its number from 1 and the place of the
-/// page it was pressed at.
+/// list, by its id, or an effect block of an instrument or a mixer, by its owner and its number from 1.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Carried {
     Scene(SceneId),
@@ -54,7 +54,7 @@ pub enum Carried {
     Item { mode: SidebarMode, name: String },
     Row(ListRowId),
     TabItem(TabItemId),
-    EffectBlock { owner: SoundOwner, number: usize, from: Focus },
+    EffectBlock { owner: SoundOwner, number: usize },
 }
 
 /// How a drag would land on a place: a move or an insertion, between the scene, the track or the row there and the one
@@ -160,7 +160,7 @@ impl SetSession {
             &Carried::Clip { track, scene } => self.has_clip(track, scene),
             Carried::Row(_) => self.shown_clip_list().is_some(),
             Carried::TabItem(id) => self.movable_item(id).is_some(),
-            Carried::EffectBlock { owner, number, .. } => {
+            Carried::EffectBlock { owner, number } => {
                 effect_moves::is_movable(self.document.scope(), owner, *number)
             }
             Carried::Scene(_) | Carried::Track(_) | Carried::Item { .. } => true,
@@ -246,9 +246,7 @@ impl SetSession {
     /// Where a thing dragged over a place would land: on Arrange, on a clip's Patterns, among a pending object's items,
     /// on a field over a piano roll, or on a group of the sidebar's patterns; none elsewhere.
     fn landing(&self, carried: &Carried, over: DragPlace) -> Option<Landing> {
-        if let (Carried::EffectBlock { owner, number, .. }, DragPlace::Page(over)) =
-            (carried, &over)
-        {
+        if let (Carried::EffectBlock { owner, number }, DragPlace::Page(over)) = (carried, &over) {
             return self.effect_block_landing(owner, *number, over);
         }
         match (over, &self.navigation.trail().top().address) {
@@ -282,9 +280,9 @@ impl SetSession {
         Some(self.checked_landing(place, LandingKind::Onto, Ok(edit)))
     }
 
-    /// Where an effect block dragged over a place of another block of the same sound would land: onto that block's tile
-    /// where the place is its tile, else its FX field, the two swapping places. None over the block it came from, and
-    /// over any other place.
+    /// Where an effect block dragged over another block of the same sound, by its tile, its FX field or a setting of its,
+    /// would land: onto that block's tile, the two swapping places. None over the block it came from, and over any other
+    /// place.
     fn effect_block_landing(
         &self,
         owner: &SoundOwner,
@@ -300,11 +298,8 @@ impl SetSession {
         let target = Target::EffectBlock { owner: owner.clone(), number };
         let answers = vec![Answer::Number(i64::try_from(onto).ok()?)];
         let edit = DropEdit::Operation(&MOVE_EFFECT_BLOCK, Request { target, answers });
-        let place = match over {
-            Focus::Tab(_) => over.clone(),
-            _ => Focus::effect_block_head(onto_owner, onto),
-        };
-        Some(self.checked_landing(DragPlace::Page(place), LandingKind::Onto, Ok(edit)))
+        let tile = DragPlace::Page(Focus::Tab(FX.at(onto - 1)));
+        Some(self.checked_landing(tile, LandingKind::Onto, Ok(edit)))
     }
 
     /// Where a thing dragged over a place of Arrange would land: a scene between scenes, by a scene's header or a cell

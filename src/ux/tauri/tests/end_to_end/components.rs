@@ -53,13 +53,15 @@ const PLAYING_STOP: &str = "Arrange playing";
 const MANY_GROUPS: &str = "Drone";
 const LEAST_SIZE_STOP: &str = "least size";
 
-/// One part's stop: the track it is chosen on, by its kind and name, the tab, the label of the field that chooses it,
-/// its choice, and whether the field already holds it and whether it is the last its picker offers.
+/// One part's stop: the track it is chosen on, by its kind and name, the tab, the label of the field that chooses it and
+/// whether that is on the tab's tile, its choice, and whether the field already holds it and whether it is the last its
+/// picker offers.
 #[derive(Clone, Debug)]
 struct UiPartStop {
     track: UiKindTrack,
     tab: String,
     field: String,
+    is_on_tile: bool,
     choice: String,
     is_current: bool,
     is_last: bool,
@@ -74,9 +76,11 @@ struct UiKindTrack {
     is_added: bool,
 }
 
-/// A choice field of a tab, which may choose a part: its label, its choices' names and the place of the one it holds.
+/// A choice field of a tab, which may choose a part: its label, whether it is on the tab's tile, its choices' names and
+/// the place of the one it holds.
 struct UiPartPicker {
     label: String,
+    is_on_tile: bool,
     choices: Vec<String>,
     current: usize,
 }
@@ -85,12 +89,19 @@ struct UiPartPicker {
 /// but the Engine, which the tour of the track's pages walks.
 fn choice_fields(reader: &UiDescriptionReader) -> Vec<UiPartPicker> {
     let mut seen = BTreeSet::new();
+    let chosen_tab = reader.chosen_tab().and_then(|tab| reader.type_on_tile(tab));
+    let type_on_tile = chosen_tab.map(|field| field.target);
     let choice = |field: &UiFieldDescription| {
         let UiFieldControl::Choice { choices: Some(picker) } = &field.control else {
             return None;
         };
         let choices = picker.choices.iter().map(|choice| choice.name.clone()).collect();
-        Some(UiPartPicker { label: field.label.clone(), choices, current: picker.current })
+        Some(UiPartPicker {
+            label: field.label.clone(),
+            is_on_tile: type_on_tile == Some(field.target),
+            choices,
+            current: picker.current,
+        })
     };
     reader
         .tab_fields_first()
@@ -203,6 +214,7 @@ impl UiPartsSeen {
                     track: track.clone(),
                     tab: tab.to_string(),
                     field: field.label.clone(),
+                    is_on_tile: field.is_on_tile,
                     choice: choice.clone(),
                     is_current: place == field.current,
                     is_last: place + 1 == field.choices.len(),
@@ -260,13 +272,12 @@ fn open_instrument(tour: &mut UiTour, track: &UiKindTrack) {
     tour.open_track_page(&track.name, TrackHalf::Instrument);
 }
 
-/// The picker of a stop's field opened on its tab, by a click on the field; by the keys, which reach it first, where its
-/// tile has the same words.
+/// The picker of a stop's field opened by a click on the field, on its tab's tile or on its tab.
 fn open_picker(tour: &mut UiTour, stop: &UiPartStop) {
-    tour.click(&stop.tab);
-    if stop.field == stop.tab {
-        tour.press(&[DOWN, ENTER]);
+    if stop.is_on_tile {
+        tour.click_type_on_tile(&stop.tab);
     } else {
+        tour.click(&stop.tab);
         tour.click(&stop.field);
     }
 }

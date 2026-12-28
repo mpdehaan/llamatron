@@ -101,7 +101,7 @@ function SourceMarks({ field }: { field: UiFieldDescription }) {
 }
 
 /** The mark of a field whose picker opens on it. */
-function PickerMark({ field }: { field: UiFieldDescription }) {
+export function PickerMark({ field }: { field: UiFieldDescription }) {
   return field.control.kind === UiFieldControlKinds.Choice && <span class="picker-mark" />;
 }
 

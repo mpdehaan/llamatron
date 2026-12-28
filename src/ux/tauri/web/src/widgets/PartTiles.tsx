@@ -2,12 +2,12 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 // A page's tabs as tiles, each a part of an instrument where the page places it: its title at its left and what it is at
-// its right over its pictures; the bar with the name of the one whose settings are in the panel under the tiles dark, as
-// the panel's own bar is. Several tabs may share a tile, each in a cell of its own under the tile's head, by its own name,
-// as a kit's drums do. A part with nothing chosen has a "+" in place of pictures. A tile that shows its tab's settings
-// shows them in place of pictures, with the buttons at their foot: those of the chosen tab to work with, those of another
-// tab to see only, a press there choosing the tile. A drag under way marks the tile it came from and the one it would
-// land on.
+// its right over its pictures, a part's type there a field of its own whose list opens under it; the bar with the name of
+// the one whose settings are in the panel under the tiles dark, as the panel's own bar is. Several tabs may share a tile,
+// each in a cell of its own under the tile's head, by its own name, as a kit's drums do. A part with nothing chosen has a
+// "+" in place of pictures. A tile that shows its tab's settings shows them in place of pictures, with the buttons at
+// their foot: those of the chosen tab to work with, those of another tab to see only, a press there choosing the tile. A
+// drag under way marks the tile it came from and the one it would land on.
 import { memo } from 'preact/compat';
 import { useRef } from 'preact/hooks';
 import { CURSOR } from '../classNames';
@@ -16,6 +16,7 @@ import {
   PartDrawingKinds,
   type TabTile,
   type UiDragDescription,
+  type UiFieldDescription,
   type UiTabLabel,
   type UiTabRow,
   type UiTargetId,
@@ -25,16 +26,18 @@ import { withUnchangedParts } from '../unchangedParts';
 import { ButtonBar } from './ButtonBar';
 import { dragMarks, dragOf } from './dragMarks';
 import { cursorIn, ShownColumn, targetsOf } from './FieldColumn';
+import { PickerMark } from './FieldRow';
 import { PartDrawn } from './PartDrawing';
 
 /** The class of the tiles, of one of them, of its head, of the place in it that a tab is chosen on, of the tab's name
- * there, of the one whose settings are in the panel under the tiles, and of the settings a tile shows in place of
- * pictures. */
+ * there, of the part's type beside its name, of the one whose settings are in the panel under the tiles, and of the
+ * settings a tile shows in place of pictures. */
 export const PART_TILES = 'part-tiles';
 export const PART_TILE = 'part-tile';
 export const TILE_HEAD = 'tile-head';
 export const TILE_CELL = 'tile-cell';
 export const TILE_LABEL = 'tile-label';
+export const TILE_TYPE = 'tile-type';
 export const IN_PANEL = 'in-panel';
 export const TILE_SETTINGS = 'tile-settings';
 
@@ -85,11 +88,22 @@ export const hasTiles = (tabs: UiTabRow) => tabs.labels.some((tab) => tab.tile !
 const isEmpty = (tile: TabTile, drawing: PartDrawing | undefined) =>
   tile.is_empty || (drawing?.kind === PartDrawingKinds.Flows && drawing.drawn.flows.length === 0);
 
-/** A part's name in a tile that others share, and what it is at the end of that line. */
-function CellName({ tile, label }: { tile: TabTile; label: string }) {
+/** A part's type, a place of its own: its name, cut where the tile is narrow, and the mark of its picker, never cut. */
+function PartType({ field }: { field: UiFieldDescription }) {
+  return (
+    <span class={TILE_TYPE} data-target={field.target}>
+      <span title={field.value_text}>{field.value_text}</span>
+      <PickerMark field={field} />
+    </span>
+  );
+}
+
+/** A part's name in a tile that others share, and at the end of that line its type or what it is. */
+function CellName({ tab, tile, label }: { tab: UiTabLabel; tile: TabTile; label: string }) {
   return (
     <span class={TILE_LABEL}>
       <span title={label}>{label}</span>
+      {tab.type_field && <PartType field={tab.type_field} />}
       {tile.label_detail !== null && <span class="label-detail">{tile.label_detail}</span>}
     </span>
   );
@@ -159,14 +173,13 @@ function CellPictures({ tiled: { tab, tile }, pictures, isShared, chosen, cursor
 
 /** A tab's own part of its tile: its name there, where several share the tile, and its pictures. */
 function TileCell(shown: CellShown) {
-  const { tiled, cursor, drag, isShared } = shown;
+  const { tiled, cursor, drag } = shown;
   const { tab, tile, isNamedInPanel } = tiled;
   const marks = {
     chosen: tab.is_chosen,
     [IN_PANEL]: tab.is_chosen && !tile.has_settings,
     [CURSOR]: tab.target === cursor && !isNamedInPanel,
     unused: tile.is_unused,
-    numbered: isShared && tile.label_detail === null,
   };
   const classes = Object.entries(marks).flatMap(([mark, isMarked]) => (isMarked ? [mark] : []));
   return (
@@ -175,14 +188,18 @@ function TileCell(shown: CellShown) {
       data-target={tab.target}
       aria-label={tab.title}
     >
-      {tile.label === null ? <TileHead tile={tile} /> : <CellName tile={tile} label={tile.label} />}
+      {tile.label === null ? (
+        <TileHead tile={tile} type={tab.type_field} />
+      ) : (
+        <CellName tab={tab} tile={tile} label={tile.label} />
+      )}
       <CellPictures {...shown} />
     </div>
   );
 }
 
-/** A tile's title, its shorter one in its place where the tiles are narrow, and what its part is. */
-function TileHead({ tile }: { tile: TabTile }) {
+/** A tile's title, its shorter one in its place where the tiles are narrow, and its part's type or what its part is. */
+function TileHead({ tile, type }: { tile: TabTile; type?: UiFieldDescription | undefined }) {
   return (
     <div class={TILE_HEAD}>
       <span class="tile-title" title={tile.title}>
@@ -191,9 +208,13 @@ function TileHead({ tile }: { tile: TabTile }) {
       <span class="tile-title short" title={tile.title}>
         {tile.short_title}
       </span>
-      <span class={tile.is_count ? 'tile-detail count' : 'tile-detail'} title={tile.detail}>
-        {tile.detail}
-      </span>
+      {type ? (
+        <PartType field={type} />
+      ) : (
+        <span class={tile.is_count ? 'tile-detail count' : 'tile-detail'} title={tile.detail}>
+          {tile.detail}
+        </span>
+      )}
     </div>
   );
 }

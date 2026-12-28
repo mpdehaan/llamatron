@@ -60,11 +60,9 @@ impl UiPressOrigin {
             UiPressOrigin::Page(Focus::Field(FieldId::Item(item))) => {
                 Some(Carried::TabItem(item.clone()))
             }
-            UiPressOrigin::EffectBlock { place, owner, number } => Some(Carried::EffectBlock {
-                owner: owner.clone(),
-                number: *number,
-                from: place.clone(),
-            }),
+            UiPressOrigin::EffectBlock { owner, number, .. } => {
+                Some(Carried::EffectBlock { owner: owner.clone(), number: *number })
+            }
             UiPressOrigin::Sidebar { mode, name, .. } => {
                 let is_named_by_places = matches!(
                     mode,

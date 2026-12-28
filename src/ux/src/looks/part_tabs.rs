@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The panel of a part of a page that has several tabs: the line of the part's rows that every tab shows, then the names
-//! of its tabs over the columns of the one shown, placed as its layout places them, so that a change of a value moves
-//! no name, no column and no row.
+//! The panel of a part of a page that has several tabs: the names of its tabs; and the line of the part's rows that every
+//! tab shows over the columns of the one shown, placed as its layout places them, so that a change of a value moves no
+//! name, no column and no row.
 
 use llamatron_document::Document;
 use llamatron_model::pages::page_tab::{PageColumn, PageTab};
@@ -13,31 +13,30 @@ use crate::description::details::{
 };
 use crate::looks::details::{every_field, row_fields, tiled_column_of, UiDetailsNumbers};
 
-/// The groups of the tab shown of a part that has several, by the names of the page's tabs: the line over the names, and
-/// its columns under them.
+/// The groups of the tab shown of a part that has several: the line of the part's rows that every tab shows, where any
+/// of them shows, and its columns under it.
 pub(super) fn part_tab_groups(
     tab: &PageTab,
-    labels: &[UiTabLabel],
     document: &Document,
     numbers: &mut UiDetailsNumbers,
 ) -> (Vec<UiColumnGroupDescription>, Vec<UiColumnGroupDescription>) {
     let over = row_fields(&tab.top, document, numbers);
     let alone = |field| tiled_column_of(None, vec![field], UiColumnFrame::Unboxed);
-    let line = UiColumnGroupDescription::new(over.into_iter().map(alone).collect());
+    let line: Vec<UiColumnDescription> = over.into_iter().map(alone).collect();
+    let line = (!line.is_empty()).then(|| UiColumnGroupDescription::new(line));
     let columns = tab.columns.iter().map(|column| part_column(column, document, numbers)).collect();
-    let part_tabs = Some(names_of_part(tab, labels));
-    let under = UiColumnGroupDescription { part_tabs, ..UiColumnGroupDescription::new(columns) };
-    (vec![line], vec![under])
+    (line.into_iter().collect(), vec![UiColumnGroupDescription::new(columns)])
 }
 
 /// The names of the tabs of a tab's part, each the same place as the tab of the page that it is.
-fn names_of_part(tab: &PageTab, labels: &[UiTabLabel]) -> UiTabRow {
+pub(super) fn names_of_part(tab: &PageTab, labels: &[UiTabLabel]) -> UiTabRow {
     let part = tab.name.with_index_in_part(0);
     let is_of_part =
         |label: &&UiTabLabel| label.name.is_some_and(|name| name.with_index_in_part(0) == part);
     let name = |label: &UiTabLabel| UiTabLabel {
         icon: None,
         tile: None,
+        type_field: None,
         is_group_start: false,
         ..label.clone()
     };

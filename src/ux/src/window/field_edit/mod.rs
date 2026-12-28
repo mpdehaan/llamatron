@@ -51,11 +51,14 @@ pub enum UiFieldInput {
 }
 
 impl UiWindow {
-    /// What an input does to a field of the page shown, the cursor put on it; nothing on a field the page does not let
-    /// be changed.
+    /// What an input does to a field of the page shown, the cursor put where it is while the field is changed; nothing on
+    /// a field the page does not let be changed.
     pub(crate) fn edit_field(&mut self, id: FieldId, input: UiFieldInput) {
-        self.session.navigation.trail_mut().top_mut().cursor = Some(Focus::Field(id.clone()));
-        let Some(field) = self.live_page().and_then(|page| page.field(&id).cloned()) else {
+        let page = self.live_page();
+        let place = page.as_ref().map(|page| page.cursor_place_of(&id));
+        self.session.navigation.trail_mut().top_mut().cursor =
+            Some(place.unwrap_or_else(|| Focus::Field(id.clone())));
+        let Some(field) = page.and_then(|page| page.field(&id).cloned()) else {
             return;
         };
         let Some(edit) = field.subject.clone() else {
@@ -154,13 +157,18 @@ impl UiWindow {
         details.tabs.labels.iter().find(|tab| tab.name == Some(name))?.flips.clone()
     }
 
-    /// The field the page's cursor is on, by its identity; none where the cursor is on no field of the page shown.
+    /// The field that the keys change where the page's cursor is, by its identity: the one that it is on, or the type of
+    /// the part whose tile it is on; none where it is on no field of the page shown.
     pub(crate) fn field_under_cursor(&self) -> Option<(FieldId, UiFieldDescription)> {
-        let Some(Focus::Field(id)) = self.page_cursor_place() else { return None };
+        let place = self.page_cursor_place()?;
         let (_, page) = self.laid_out_page();
         let UiPageDescription::Details(details) = &*page else { return None };
-        let field = details.field(&id)?.clone();
-        Some((id, field))
+        let field = match place {
+            Focus::Field(id) => details.field(&id)?,
+            Focus::Tab(name) => details.type_of_tab(name)?,
+            _ => return None,
+        };
+        Some((field.id()?.clone(), field.clone()))
     }
 
     /// What a field of the page shown is and changes.

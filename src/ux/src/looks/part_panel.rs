@@ -7,10 +7,11 @@
 use llamatron_model::pages::page_tab::PageTab;
 
 use crate::description::details::{
-    UiColumnDescription, UiColumnFrame, UiFieldDescription, UiPanelGroup, UiPartPanel,
+    UiColumnDescription, UiColumnFrame, UiFieldDescription, UiPanelGroup, UiPartPanel, UiTabRow,
     HEADING_ABOVE_LINES,
 };
 use crate::looks::details::{tiled_column_of, HEADING_LINES};
+use crate::looks::part_tabs::names_of_part;
 use crate::window::targets::UiTargetId;
 
 /// The lines a column of the panel has the room for, its heading among them.
@@ -54,19 +55,21 @@ pub(super) fn tile_columns(columns: Vec<UiColumnDescription>) -> Vec<UiColumnDes
     columns.into_iter().map(untitled).collect()
 }
 
-/// The panel of a tab with a tile, by its columns, a target for each name of a group; none for a tab with no tile, or
-/// whose tile shows its settings.
+/// The panel of a tab with a tile, by the tabs of its page and its columns, a target for each name of a group; none for a
+/// tab with no tile, or whose tile shows its settings.
 pub(super) fn panel_of(
-    tab: &PageTab,
+    (tab, tabs): (&PageTab, &UiTabRow),
     columns: &[&UiColumnDescription],
     next_target: impl FnMut() -> UiTargetId,
 ) -> Option<UiPartPanel> {
     let tile = tab.tile.as_ref().filter(|tile| !tile.has_settings)?;
+    let has_several_tabs = tab.label_in_part.is_some();
     // The first settings of one of a part's several tabs have a heading, and are named by it as the others are.
-    let first_name = tab.label_in_part.is_none().then(|| tab.shown_title());
+    let first_name = (!has_several_tabs).then(|| tab.shown_title());
     Some(UiPartPanel {
         title: tab.shown_title(),
         detail: tile.panel_detail.clone().unwrap_or_else(|| tile.detail.clone()),
+        tabs: has_several_tabs.then(|| names_of_part(tab, &tabs.labels)),
         groups: named_groups(first_name, columns, next_target),
     })
 }

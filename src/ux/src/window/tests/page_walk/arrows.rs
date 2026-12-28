@@ -5,7 +5,7 @@
 //! page the window answers keys from is the page as it is now.
 
 use llamatron_session::input::key::Key;
-use llamatron_session::navigation::focus::Focus;
+use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::trail::PageVisit;
 use llamatron_session::navigation::KeyRegion;
 
@@ -17,12 +17,15 @@ use crate::window::UiWindow;
 /// The arrows, in the order they are pressed from each place; the place the last leads to is the first gone on from.
 const ARROWS: [Key; 4] = [Key::Left, Key::Up, Key::Right, Key::Down];
 
-/// The places of the tab shown that the arrows go to: all but the names of the other tabs, the name of a group of
-/// settings, which a click chooses, the heading of a section of a drawing, which the drawing's own cursor goes over, and
-/// a place only a drag lands on.
+/// The places of the tab shown that the arrows go to: all but the names of the other tabs, the type of a part on its tile
+/// and the name of a group of settings, which a click chooses, the heading of a section of a drawing, which the
+/// drawing's own cursor goes over, and a place only a drag lands on.
 fn places_to_reach(window: &UiWindow) -> Vec<Focus> {
-    let tab_shown = details(window).and_then(|page| page.chosen_tab().and_then(|tab| tab.name));
+    let page = details(window);
+    let tab_shown = page.as_ref().and_then(|page| page.chosen_tab().and_then(|tab| tab.name));
+    let is_type = |id: &FieldId| page.as_ref().is_some_and(|page| page.tab_of_type(id).is_some());
     let is_reached = |place: &Focus| match place {
+        Focus::Field(id) => !is_type(id),
         Focus::Tab(name) => Some(*name) == tab_shown,
         Focus::SettingsGroup(_) | Focus::Section(_) => false,
         _ => !place.is_drop_only(),

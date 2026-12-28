@@ -3,13 +3,13 @@
 The amp controls how loud each note is. By default Env 1 opens and closes it.
 Volume, how loud the whole instrument is, is on the
 [Output](../INSTRUMENTS.md#output) tile.
-Each type adds a different character to loud notes.
+Each type, Clean, OTA or Transistor, adds a different character to loud notes.
+Click the name at the right of the Amp tile to choose one. The default is Clean.
 
 ![The Amp tile of an instrument](../screenshots/instrument_amp.png)
 
 | Setting | What it does |
 | --- | --- |
-| Type | Clean, OTA or Transistor. The default is Clean. |
 | Response | How Env 1 opens the amp. At 0% loudness follows it directly. Toward 100%, notes open later and fall away faster. |
 
 ## Clean

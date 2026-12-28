@@ -15,7 +15,6 @@ use crate::description::details::UiFieldDescription;
 use crate::testing::constants::TEST_TRACK;
 use crate::testing::live_pages::on_first_mixer;
 use crate::testing::UiDescriptionReader;
-use crate::window::input::UiClickCount;
 
 /// The effects the tests put in slots, as their pickers show them, and what an empty slot shows.
 const CHORUS: &str = "Chorus";
@@ -43,7 +42,7 @@ pub(super) fn slot_tiles(reader: &UiDescriptionReader) -> Vec<(Focus, TabTile)> 
 /// The Type of the slot whose tile is chosen: the slot's number from 1, its owner and the Type's place; none where
 /// another tile is.
 fn shown_head(reader: &UiDescriptionReader) -> Option<(usize, SoundOwner, Focus)> {
-    reader.details()?.fields().find_map(head_of)
+    reader.details()?.chosen_tab()?.type_field.as_ref().and_then(head_of)
 }
 
 /// The effect a slot shows, by its number from 1.
@@ -68,13 +67,12 @@ pub(super) fn drag_slot(reader: &mut UiDescriptionReader, from: usize, onto: usi
     reader.send(letting_go.expect("both slots are shown"));
 }
 
-/// A slot's effect chosen in its picker, by its name as the picker shows it.
+/// A slot's effect chosen in the picker of its name on its tile, by its name as the picker shows it.
 pub(super) fn choose_effect(reader: &mut UiDescriptionReader, number: usize, effect: &str) {
-    let slot = slot(reader, number);
-    assert!(reader.click_place(&slot, UiClickCount::Single), "the slot is shown");
-    let (shown, _, head) = shown_head(reader).expect("the tile's Type is under it");
-    assert_eq!(shown, number, "the slot clicked is the one shown");
-    assert!(reader.click_place(&head, UiClickCount::Single));
+    let title = format!("{MSG_FX_TAB} {number}");
+    assert!(reader.click_type_on_tile(&title), "the slot is shown");
+    let shown = shown_head(reader).map(|(shown, ..)| shown);
+    assert_eq!(shown, Some(number), "the slot clicked is the one shown");
     assert!(reader.click_subwindow_row(effect), "the picker offers {effect}");
 }
 

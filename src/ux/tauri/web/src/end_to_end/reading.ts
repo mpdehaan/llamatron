@@ -30,7 +30,8 @@ import { targetElement } from '../input';
 import { SHADE, UNSEEN_TAB, anchorBox, anchorOf, rightEdgeOf } from '../shell/Subwindow';
 import { cellDots, roleClass } from '../widgets/Drawing';
 import { ACROSS, DRAG_ONTO } from '../widgets/dragMarks';
-import { TILE_CELL } from '../widgets/PartTiles';
+import { PANEL_HEAD } from '../widgets/PartPanel';
+import { TILE_CELL, TILE_TYPE } from '../widgets/PartTiles';
 import { HALF } from '../widgets/sheet';
 import { characterSize } from '../widgets/room';
 import { SCROLL_AREA, SCROLL_BLOCK, SCROLL_MARK, TAB_ROW, boxOfShown } from '../widgets/scrolling';
@@ -100,10 +101,17 @@ export function painted(): Promise<{ frame: number; end: number }> {
   );
 }
 
+/** What the type of a part on its tile is pointed at by, after the title of the part's tab. */
+const TYPE_OF_TAB = ' type';
+
 /** The words of a thing on the page. */
 export function words(element: Element | null | undefined): string | null {
   if (element?.matches(`.${TILE_CELL}`)) {
     return titleOf(element);
+  }
+  const cellOfType = element?.matches(`.${TILE_TYPE}`) && element.closest(`.${TILE_CELL}`);
+  if (cellOfType) {
+    return `${titleOf(cellOfType)}${TYPE_OF_TAB}`;
   }
   const named = element?.matches(WORDS) ? element : element?.querySelector(WORDS);
   return named?.textContent ?? null;
@@ -626,7 +634,7 @@ function tabTitles(): string[] {
 
 /** The names of the tabs of the part whose settings the panel shows; none for a part of one tab. */
 function partTabTitles(): string[] {
-  return [...(shownGlass()?.querySelectorAll(`.tab-body > .${TAB_ROW} .tab`) ?? [])].map(titleOf);
+  return [...(shownGlass()?.querySelectorAll(`.${PANEL_HEAD} > .${TAB_ROW} .tab`) ?? [])].map(titleOf);
 }
 
 /** Every thing the window shows under the keys' cursor where the keys are: in the subwindow open, which alone takes

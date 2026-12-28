@@ -47,7 +47,7 @@ pub(crate) fn every_drag_lands_where_it_is_let_go(tour: &mut UiTour, cases: &[Ui
 }
 
 /// An effect's slot dragged by the heading of its box onto the heading of another's, on every page that has slots: it
-/// lands where a drag from Type to Type puts it.
+/// lands where a drag from its type to the other's puts it.
 pub(crate) fn an_effects_slot_is_dragged_by_the_heading_of_its_box(
     tour: &mut UiTour,
     cases: &[UiDragCase],

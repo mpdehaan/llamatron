@@ -109,20 +109,18 @@ impl UiDetailsDescription {
         }
     }
 
-    /// Every target with the place it is, top to bottom: the fields above the tabs; those over the names of a part's
-    /// tabs, where the page has such names; the tabs; group by group, the rows of the group's list, then its fields
-    /// column by column; the buttons at the foot of the tab's settings; the table's fields; then the sections, and last
-    /// the drawing that has its own cursor.
+    /// Every target with the place it is, top to bottom: the fields above the tabs; the tabs; the types of the parts on
+    /// their tiles; group by group, the rows of the group's list, then its fields column by column; the buttons at the
+    /// foot of the tab's settings; the table's fields; then the sections, and last the drawing that has its own cursor.
     pub fn places(&self) -> Vec<(UiTargetId, Focus)> {
-        let (over_part_tabs, under_tabs) = self.groups.split_at(self.group_of_part_tabs());
         let mut places: Vec<_> =
             self.fields_above_tabs().filter_map(UiFieldDescription::place).collect();
-        places.extend(over_part_tabs.iter().flat_map(UiColumnGroupDescription::places));
         places.extend(
             self.tabs.labels.iter().filter_map(|tab| Some((tab.target, Focus::Tab(tab.name?)))),
         );
+        places.extend(self.type_fields().filter_map(UiFieldDescription::place));
         places.extend(self.group_places());
-        places.extend(under_tabs.iter().flat_map(UiColumnGroupDescription::places));
+        places.extend(self.groups.iter().flat_map(UiColumnGroupDescription::places));
         places.extend(
             self.tab_buttons
                 .iter()
@@ -146,16 +144,27 @@ impl UiDetailsDescription {
         places
     }
 
-    /// The index of the group of columns under the names of its part's tabs, those before it being over them; 0 on a tab
-    /// that is alone in its part, whose tabs are over every group.
-    pub(crate) fn group_of_part_tabs(&self) -> usize {
-        self.groups.iter().position(|group| group.part_tabs.is_some()).unwrap_or(0)
+    /// The type of each part whose type is chosen on its tile, such as a filter's, tile by tile.
+    pub(crate) fn type_fields(&self) -> impl Iterator<Item = &UiFieldDescription> {
+        self.tabs.labels.iter().filter_map(|tab| tab.type_field.as_ref())
     }
 
-    /// Every field over the names of its part's tabs, such as the part's type; none on a tab that is alone in its part.
-    pub(crate) fn fields_over_part_tabs(&self) -> impl Iterator<Item = &UiFieldDescription> {
-        let over = self.groups.iter().take(self.group_of_part_tabs());
-        over.flat_map(|group| &group.columns).flat_map(|column| &column.fields)
+    /// The tab whose part has a field as its type; none for any other field.
+    pub(crate) fn tab_of_type(&self, id: &FieldId) -> Option<TabName> {
+        let has_it = |tab: &&UiTabLabel| {
+            tab.type_field.as_ref().and_then(UiFieldDescription::id) == Some(id)
+        };
+        self.tabs.labels.iter().find(has_it)?.name
+    }
+
+    /// The type of the part of a tab, where it is chosen on the part's tile.
+    pub(crate) fn type_of_tab(&self, name: TabName) -> Option<&UiFieldDescription> {
+        self.tabs.labels.iter().find(|tab| tab.name == Some(name))?.type_field.as_ref()
+    }
+
+    /// Where the cursor is while a field is changed: on the tile of a part for the part's type, else on the field.
+    pub(crate) fn cursor_place_of(&self, id: &FieldId) -> Focus {
+        self.tab_of_type(id).map_or_else(|| Focus::Field(id.clone()), Focus::Tab)
     }
 
     /// The names of the panel's groups of settings, each by the first field of its group.
@@ -185,10 +194,10 @@ impl UiDetailsDescription {
         Some(span.first_step as usize..span.last_step as usize)
     }
 
-    /// Every field of the page: those above the tabs, then the chosen tab's, group by group, column by column and line
-    /// by line, then the table's, row by row.
+    /// Every field of the page: those above the tabs, the types of the parts on their tiles, then the chosen tab's, group
+    /// by group, column by column and line by line, then the table's, row by row.
     pub fn fields(&self) -> impl Iterator<Item = &UiFieldDescription> {
-        self.fields_above_tabs().chain(self.tab_fields())
+        self.fields_above_tabs().chain(self.type_fields()).chain(self.tab_fields())
     }
 
     /// Every field of the chosen tab: its columns', then its table's, row by row.
@@ -350,8 +359,9 @@ impl UiTabRow {
 
 /// A tab: its icon, as its name declares it, its title, whether it is the one shown, whether it begins a group of tabs,
 /// for a tab that switches something on, such as a generator's, whether it is on, and the tile it is chosen on, where
-/// its page shows its tabs as tiles. A page's tab has its name too, never shown, by which the cursor and the trail find
-/// it, and the field on it that a click on its switch flips.
+/// its page shows its tabs as tiles, with the field of its part's type, where that is chosen on the tile. A page's tab
+/// has its name too, never shown, by which the cursor and the trail find it, and the field on it that a click on its
+/// switch flips.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiTabLabel {
@@ -364,6 +374,9 @@ pub struct UiTabLabel {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub tile: Option<TabTile>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub type_field: Option<UiFieldDescription>,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub settings: Option<UiTileSettings>,
@@ -390,13 +403,17 @@ pub struct UiPlacedButton {
     pub button: UiBarButton,
 }
 
-/// The top line of the panel under a page's tiles: the name of the part shown, what the part is, such as a filter's type,
-/// and its groups of settings, the way to those that the panel has no room for.
+/// The top line of the panel under a page's tiles: the name of the part shown; what the part is, such as a filter's type;
+/// the names of the part's tabs, where it has several, as the Guitar's oscillators, each name the same place as the
+/// page's tab that it is; and its groups of settings, the way to those that the panel has no room for.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiPartPanel {
     pub title: String,
     pub detail: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub tabs: Option<UiTabRow>,
     pub groups: Vec<UiPanelGroup>,
 }
 
@@ -420,14 +437,10 @@ pub struct UiTabBoxMeasure {
 }
 
 /// Columns side by side, in the style of their group, the first of them a list where the group has one, such as a
-/// clip's patterns before its ORDER and PLAYING; and over them the names of the tabs of the part whose settings they
-/// are, where the part has several, as the Guitar's oscillators, each name the same place as the page's tab that it is.
+/// clip's patterns before its ORDER and PLAYING.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiColumnGroupDescription {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
-    pub part_tabs: Option<UiTabRow>,
     pub list: Option<UiListDescription>,
     pub columns: Vec<UiColumnDescription>,
     pub style: UiGroupStyle,
@@ -445,8 +458,7 @@ pub enum UiGroupStyle {
 impl UiColumnGroupDescription {
     /// Columns side by side, as a settings page's.
     pub fn new(columns: Vec<UiColumnDescription>) -> UiColumnGroupDescription {
-        let style = UiGroupStyle::Columns;
-        UiColumnGroupDescription { part_tabs: None, list: None, columns, style }
+        UiColumnGroupDescription { list: None, columns, style: UiGroupStyle::Columns }
     }
 
     /// Every target of the group with the place it is: the rows of its list, then its fields column by column.

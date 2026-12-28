@@ -9,7 +9,9 @@
 //! its choices are known; ENTER and a double
 //! click on a row of a clip's patterns open that pattern. On a field, `[` and `]` step it, `Bksp` clears it, digits
 //! type a number, a click with the secondary button does what `Bksp` does, ENTER, Space or a click on its square (the page's Toggle) flips a switch, ENTER and a double click on
-//! a gauge open the box a value is typed in, and a drag moves a gauge (`field_edit`). A click on a section's heading opens or closes it. The cursor on the name of a tab's item, such as a kit's voice, chooses that item, and a key that
+//! a gauge open the box a value is typed in, and a drag moves a gauge (`field_edit`). The type of a part whose tile shows
+//! it, as a filter's, is a field too: a click on it shows the part's settings and opens its picker, the cursor on the
+//! tile, where the same keys change it. A click on a section's heading opens or closes it. The cursor on the name of a tab's item, such as a kit's voice, chooses that item, and a key that
 //! brings the cursor to the names from elsewhere on the tab goes to the item chosen.
 
 use llamatron_core::editing::tab_name::TabName;
@@ -76,6 +78,7 @@ fn move_of(
     if !matches!(input, UiPageInput::Key(key) if digit_of(*key).is_some()) {
         visit.typed = None;
     }
+    show_clicked_type(details, visit, input);
     match input {
         UiPageInput::Key(key) => press(details, visit, current.as_ref(), *key),
         UiPageInput::Click(place @ Focus::Tab(name), _) => {
@@ -89,10 +92,11 @@ fn move_of(
         UiPageInput::Click(place @ Focus::Section(_), UiClickCount::Single) => {
             UiPageMove::Act(place.clone(), Command::OpenOrCloseSection)
         }
-        UiPageInput::Click(place @ Focus::Field(name), UiClickCount::Single)
+        UiPageInput::Click(Focus::Field(name), UiClickCount::Single)
             if *name != FieldId::NewItem =>
         {
-            picked(details, name).unwrap_or_else(|| UiPageMove::Cursor(place.clone()))
+            picked(details, name)
+                .unwrap_or_else(|| UiPageMove::Cursor(details.cursor_place_of(name)))
         }
         UiPageInput::Click(Focus::Field(name), UiClickCount::Double) => {
             field_key(details, name, Key::Enter)
@@ -118,6 +122,18 @@ fn move_of(
         UiPageInput::SecondaryClick(_) => UiPageMove::Nothing,
         UiPageInput::Drag(Focus::Field(name), step) => edit(name, UiFieldInput::Drag(*step)),
         UiPageInput::Drag(..) => UiPageMove::Nothing,
+    }
+}
+
+/// Shows the settings of the part whose type an input clicks on its tile; nothing for any other input.
+fn show_clicked_type(details: &UiDetailsDescription, visit: &mut PageVisit, input: &UiPageInput) {
+    let (UiPageInput::Click(Focus::Field(name), _)
+    | UiPageInput::SecondaryClick(Focus::Field(name))) = input
+    else {
+        return;
+    };
+    if let Some(tab) = details.tab_of_type(name) {
+        show(details, visit, tab);
     }
 }
 
@@ -229,7 +245,7 @@ fn press(
             Key::Up | Key::Down | Key::Left | Key::Right,
             Some(place @ (Focus::Field(_) | Focus::Row(_) | Focus::NewItem)),
         ) => from_settings(details, place, key),
-        (Key::Up, Some(Focus::Tab(_))) => above_the_names(details),
+        (Key::Up, Some(Focus::Tab(_))) => first_above_tabs(details),
         (Key::Up | Key::Down, _) => step_along(&details_stops(details), current, key),
         (Key::Left | Key::Right, Some(Focus::Tab(name))) => beside(details, visit, *name, by)
             .map_or(UiPageMove::Nothing, |name| UiPageMove::Cursor(Focus::Tab(name))),
@@ -245,21 +261,20 @@ fn press(
         ) => opened_from_list(details, place),
         (Key::Backspace, Some(place @ Focus::Row(_))) => removed_from_list(details, place),
         (_, Some(Focus::Field(name))) => field_key(details, name, key),
+        // On a part's tile the keys change the part's type.
+        (_, Some(Focus::Tab(name))) => {
+            let type_of_part = details.type_of_tab(*name).and_then(UiFieldDescription::id);
+            type_of_part.map_or(UiPageMove::Nothing, |id| field_key(details, id, key))
+        }
         _ => UiPageMove::Nothing,
     }
 }
 
-/// Where an arrow goes from a field or a list's row under the tabs: to the field or row that way, Up and Down stopping on
-/// the names of a part's tabs, where they are between the two; else past the end of the settings.
+/// Where an arrow goes from a field or a list's row under the tabs: to the field or row that way, else past the end of
+/// the settings.
 fn from_settings(details: &UiDetailsDescription, place: &Focus, key: Key) -> UiPageMove {
-    let is_over_names = |place: &Focus| {
-        let mut over = details.fields_over_part_tabs().filter_map(UiFieldDescription::place);
-        over.any(|(_, field)| field == *place)
-    };
     match field_toward(details, place, key) {
-        Some(reached) if is_over_names(place) != is_over_names(&reached) => tab_shown(details),
         Some(reached) => UiPageMove::Cursor(reached),
-        None if key == Key::Up && is_over_names(place) => first_above_tabs(details),
         None if key == Key::Up => above_the_tab(details),
         None if key == Key::Down => row_under(details),
         None => UiPageMove::Nothing,
@@ -289,13 +304,6 @@ fn button_beside(details: &UiDetailsDescription, command: Command, by: isize) ->
 fn places_above_tabs(details: &UiDetailsDescription) -> Vec<Focus> {
     let ids = details.fields_above_tabs().filter_map(UiFieldDescription::id);
     ids.cloned().map(Focus::Field).collect()
-}
-
-/// Where Up from a tab goes: the first field over the names of its part's tabs, such as the part's type, else the fields
-/// above the page's tabs.
-fn above_the_names(details: &UiDetailsDescription) -> UiPageMove {
-    let first = details.fields_over_part_tabs().find_map(UiFieldDescription::place);
-    first.map_or_else(|| first_above_tabs(details), |(_, place)| UiPageMove::Cursor(place))
 }
 
 /// The first of the fields above the page's tabs.

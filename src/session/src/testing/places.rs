@@ -14,6 +14,7 @@ use llamatron_model::objects::song::clip_patterns::DropTrack;
 use llamatron_model::pages::lists::{ListGroupKind, ListRowId};
 use llamatron_model::pages::own_editors::EditedSetting;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
+use llamatron_model::pages::sound_tabs::part_tabs::FX;
 use llamatron_model::pages::track_half::TrackHalf;
 
 use crate::dragging::{Carried, DragPlace};
@@ -66,7 +67,7 @@ pub(super) fn progression() -> EditedSetting {
 
 impl Place {
     /// The place as a drag is over it and a cursor on it.
-    pub fn focus(self, session: &SetSession) -> Option<DragPlace> {
+    pub fn focus(self) -> Option<DragPlace> {
         let in_sidebar = |focus| Some(DragPlace::Sidebar(focus));
         Some(DragPlace::Page(match self {
             Place::Scene(scene) => Focus::SceneHeader(scene_id(scene)?),
@@ -82,7 +83,7 @@ impl Place {
             Place::NewSceneAndTrack => Focus::NewSceneCell(DropTrack::New { is_drums: false }),
             Place::Row(name) => Focus::Row(ListRowId::new(name)),
             Place::AddRow => Focus::NewItem,
-            Place::Effect(number) => Focus::effect_block_head(effect_owner(session)?, number),
+            Place::Effect(number) => Focus::Tab(FX.at(number - 1)),
             Place::Item(_, name) => return in_sidebar(Focus::Row(ListRowId::new(name))),
             Place::Group(name) => {
                 return in_sidebar(Focus::Group(ListGroupKind::Named(name.to_string())))
@@ -93,10 +94,10 @@ impl Place {
 
     /// What a drag from the place moves; none from a place of nothing that is dragged.
     pub(super) fn carried(self, session: &SetSession) -> Option<Carried> {
-        Some(match (self, self.focus(session)?) {
+        Some(match (self, self.focus()?) {
             (Place::Item(mode, name), _) => Carried::Item { mode, name: name.to_string() },
-            (Place::Effect(number), DragPlace::Page(from)) => {
-                Carried::EffectBlock { owner: effect_owner(session)?, number, from }
+            (Place::Effect(number), _) => {
+                Carried::EffectBlock { owner: effect_owner(session)?, number }
             }
             (_, DragPlace::Page(Focus::SceneHeader(scene))) => Carried::Scene(scene),
             (_, DragPlace::Page(Focus::TrackHeader { track, .. })) => Carried::Track(track),

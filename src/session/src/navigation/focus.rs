@@ -48,14 +48,7 @@ pub enum Focus {
 }
 
 impl Focus {
-    /// The FX field at the head of an owner's effect block, by its number from 1, which choosing its effect and dragging
-    /// it start from.
-    pub fn effect_block_head(owner: SoundOwner, number: usize) -> Focus {
-        let (rows, setting) = effect_moves::head(owner, number);
-        Focus::Field(FieldId::Setting { rows, setting })
-    }
-
-    /// The effect block a place stands in, by its owner and its number from 1: its FX field, its Bypass or a setting of
+    /// The effect block a place is in, by its owner and its number from 1: its FX field, its Bypass or a setting of
     /// its effect; none elsewhere.
     pub fn effect_block(&self) -> Option<(&SoundOwner, usize)> {
         let Focus::Field(FieldId::Setting { rows, .. }) = self else { return None };

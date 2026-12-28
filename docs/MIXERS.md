@@ -27,9 +27,12 @@ high ones while something plays through it, after its effects and its Volume.
 After that it shows a pale outline of what the mixer last played. A muted mixer
 shows nothing.
 
+The name at the right of the Output tile is the mixer's Character, the circuit
+that everything in the mixer passes through: Clean, Transistor or OTA. The
+default is Clean. Click it to choose another. See [Amp](synths/AMP.md).
+
 | Setting | What it does |
 | --- | --- |
-| Character | The circuit that everything in the mixer passes through: Clean, Transistor or OTA. The default is Clean. See [Amp](synths/AMP.md). |
 | Volume | How loud the mixer passes what reaches it, from 0% to 100%. The default is 100%. |
 | Drive, Amount | The chosen Character's own settings: Drive for Transistor and OTA, and Amount for Clean. |
 | Mute | Silences everything that plays into the submixer, whatever its Volume. It is off by default. The Master has no Mute. |

@@ -6,8 +6,8 @@ hook, a countdown or a robot's chant plays in time with the music, and the
 pattern's notes set its pitch.
 
 > [!TIP]
-> Speech sounds better with no filter in its chain. Set Type on the Filter
-> tile to (none).
+> Speech sounds better with no filter in its chain. Set the Filter tile to
+> (none).
 
 ![Speech on the Oscillators tile](../../screenshots/osc_speech.png)
 
@@ -122,7 +122,7 @@ The names are written exactly as below, the vowels in capitals.
 ## Settings
 
 The Oscillators tile has Speech's settings in groups: VOICE, WORDS and the
-chosen Mode's own, COMPUTER or TOY. Pitch glide, under Type, sets how long the
+chosen Mode's own, COMPUTER or TOY. Pitch glide, the first of them, sets how long the
 voice takes to slide to each note's pitch, from 0 to 2000 ms. At 0 ms, the
 default, it jumps. Speech says one line at a time, so it has no Voices setting.
 

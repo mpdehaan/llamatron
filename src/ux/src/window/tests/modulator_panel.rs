@@ -15,7 +15,7 @@ const MOD_1: &str = "Mod 1";
 const LFO: &str = "LFO";
 const RATE: &str = "Rate";
 /// The settings of an LFO that is not synced, in the panel's order.
-const DROPDOWNS: [&str; 4] = ["Type", "Shape", "Speed", "Restart"];
+const DROPDOWNS: [&str; 3] = ["Shape", "Speed", "Restart"];
 const GAUGES: [&str; 2] = [RATE, "Fade in"];
 const CHECKBOXES: [&str; 2] = ["Sync", "On"];
 /// A rate as a person types it, and the unit it is shown with.

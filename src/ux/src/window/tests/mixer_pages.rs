@@ -9,9 +9,7 @@
 use llamatron_model::commands::command::Command;
 use llamatron_session::input::key::Key;
 use llamatron_strings::labels::{MSG_MASTER_LABEL, MSG_MUTE_LABEL};
-use llamatron_strings::synths::{
-    MSG_CHARACTER_LABEL, MSG_OUTPUT_TAB, MSG_PLAYS_LABEL, MSG_VOLUME_LABEL,
-};
+use llamatron_strings::synths::{MSG_OUTPUT_TAB, MSG_PLAYS_LABEL, MSG_VOLUME_LABEL};
 
 use super::choose;
 use super::effect_slots::{choose_effect, every_effect};
@@ -81,7 +79,7 @@ fn every_mixers_page_opens_on_its_output() {
 fn a_click_on_a_tile_opens_its_settings_under_the_tiles() {
     let mut reader = on_first_mixer();
     open_tile(&mut reader, MSG_OUTPUT_TAB);
-    let output = [MSG_CHARACTER_LABEL, MSG_VOLUME_LABEL, AMOUNT, MSG_MUTE_LABEL, MSG_PLAYS_LABEL];
+    let output = [MSG_VOLUME_LABEL, AMOUNT, MSG_MUTE_LABEL, MSG_PLAYS_LABEL];
     assert_eq!(shown_labels(&reader), output);
     choose_effect(&mut reader, SLOT, CHORUS);
     assert_eq!(every_effect(&reader)[SLOT - 1], CHORUS, "its tile names the effect");
@@ -89,7 +87,7 @@ fn a_click_on_a_tile_opens_its_settings_under_the_tiles() {
 
     let mut master = on_master();
     open_tile(&mut master, MSG_OUTPUT_TAB);
-    let of_every_mixer = [MSG_CHARACTER_LABEL, MSG_VOLUME_LABEL, AMOUNT];
+    let of_every_mixer = [MSG_VOLUME_LABEL, AMOUNT];
     assert_eq!(shown_labels(&master), of_every_mixer, "no Mute and no Plays");
 }
 

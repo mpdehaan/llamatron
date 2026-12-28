@@ -18,7 +18,7 @@ the page names the track after the llama, such as `INSTRUMENT: chords`.
 | `L` | Listens to the preview pattern, over and over, until `L` is pressed again. With a drum of a kit chosen, plays that drum once. |
 | `P` | Opens the [preview pattern](#preview-pattern) in the pattern editor, or on Speech the [preview words](#preview-words) |
 | `K` | Opens the [Keyswitch Map](#keyswitch-map) |
-| `R` | Resets the part that the cursor is in to how its Type starts: the oscillators, the filter, the amp, or one envelope, effect, modulator, route or drum. On Volume, resets Volume alone. It asks first. |
+| `R` | Resets the part that the cursor is in to how its type starts: the oscillators, the filter, the amp, or one envelope, effect, modulator, route or drum. On Volume, resets Volume alone. It asks first. |
 
 ## Engine
 
@@ -188,8 +188,8 @@ patterns and the Keyswitch Map stay as they are.
 One `Ctrl+Z` gives back the sound from before you stepped through the presets,
 with everything you had changed in it.
 
-To change one part of a sound and leave the rest, use the Type in that part's
-box (see [Synthesizers](SYNTHS.md#choosing-a-synth)).
+To change one part of a sound and leave the rest, choose another type on that
+part's tile (see [Synthesizers](SYNTHS.md#choosing-a-synth)).
 
 A drum voice track is offered single drums, and a drum kit track whole kits.
 

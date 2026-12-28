@@ -19,23 +19,25 @@
 /* A row of tabs never wraps: it shows the run of whole tabs that fits the glass, a chevron beside each end that has
    more. */
 .tab-row {
+  --tab-ink: var(--glass-ink);
+  --tab-ground: var(--glass-backlight);
   position: relative;
 }
 
 /* A line of the tabs' own outline under the whole row, from the page's left edge to its right, through the gaps between
    the groups of tabs, past a pattern editor's marks too. */
-:is(.tabs-and-marks, .subwindow > .tab-row, .tab-body > .tab-row) {
+:is(.tabs-and-marks, .subwindow > .tab-row, .panel-head > .tab-row) {
   position: relative;
 }
 
-:is(.tabs-and-marks, .subwindow > .tab-row, .tab-body > .tab-row)::after {
+:is(.tabs-and-marks, .subwindow > .tab-row, .panel-head > .tab-row)::after {
   content: '';
   position: absolute;
   right: 0;
   bottom: 0;
   left: 0;
   height: var(--box-line);
-  background: var(--glass-ink);
+  background: var(--tab-ink, var(--glass-ink));
 }
 
 /* Room at its right for the last tab's border, which each tab otherwise shares with the next. */
@@ -118,8 +120,8 @@
   height: var(--tab-cut);
   background: linear-gradient(
     to bottom right,
-    var(--glass-backlight) 0 calc(50% - var(--box-line)),
-    var(--glass-ink) 0 50%,
+    var(--tab-ground) 0 calc(50% - var(--box-line)),
+    var(--tab-ink) 0 50%,
     transparent 0
   );
 }
@@ -138,7 +140,7 @@
   height: var(--tab-cut);
   border-top: var(--box-outline);
   background-color: inherit;
-  background-image: linear-gradient(to bottom right, transparent 0 calc(50% - var(--box-line)), var(--glass-ink) 0);
+  background-image: linear-gradient(to bottom right, transparent 0 calc(50% - var(--box-line)), var(--tab-ink) 0);
   background-origin: border-box;
   mask-image: linear-gradient(to bottom right, var(--glass-ink) 0 50%, transparent 0);
   mask-origin: border-box;
@@ -364,6 +366,7 @@
 }
 
 .tile-detail,
+.tile-type,
 .label-detail {
   overflow: hidden;
   font-family: var(--font-numbers);
@@ -376,9 +379,24 @@
   flex: 0 1 auto;
 }
 
-.tile-detail {
+.tile-detail,
+.tile-type {
   flex: 0 100000 auto;
   min-width: 0;
+}
+
+/* A part's type on its tile: its name cut where the tile is narrow, never the mark of its picker after it. */
+.tile-type {
+  --type-mark-gap: 0.5ch;
+  display: flex;
+  align-items: center;
+  gap: var(--type-mark-gap);
+  min-width: calc(2ch + var(--type-mark-gap) + var(--picker-mark-size));
+}
+
+.tile-type > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .tile-title.short {
@@ -416,6 +434,21 @@
   .tile-cell .label-detail,
   .part-panel:has(.column-row:is([data-more-before], [data-more-after])) .tile-detail {
     display: none;
+  }
+
+  /* The most room for a part's name and its type beside it. */
+  .tile-type {
+    --type-mark-gap: 0px;
+  }
+
+  .tile-cell > .tile-head {
+    gap: calc(var(--gap) / 2);
+  }
+
+  .tile-cell > .tile-label {
+    gap: calc(var(--gap) / 2);
+    padding-right: calc(var(--tile-padding) / 2);
+    padding-left: calc(var(--tile-padding) / 2);
   }
 
   .panel-groups {
@@ -466,22 +499,13 @@
   text-overflow: ellipsis;
 }
 
+/* A modulator's number before its type is always whole. */
+.tile-label > :has(+ .tile-type) {
+  flex: none;
+}
+
 .label-detail {
   opacity: 0.7;
-}
-
-/* A cell whose name is a number has it at its left, its pictures beside it. */
-.tile-cell.numbered {
-  flex-direction: row;
-}
-
-.tile-cell.numbered > .tile-label {
-  padding-right: calc(var(--tile-padding) / 2);
-  padding-left: calc(var(--tile-padding) / 2);
-}
-
-.tile-cell.numbered > .tile-pictures {
-  padding-left: calc(var(--tile-padding) / 2);
 }
 
 .tile-cell:hover:not(.chosen) {
@@ -655,19 +679,6 @@
   font-size: var(--panel-type);
 }
 
-/* The names of a part's tabs over its columns in the panel, in the panel's type and as tall as its buttons. */
-.tab-body > .tab-row {
-  --tab-size: var(--panel-type);
-  --tab-line: round(calc(1.25 * var(--panel-line)), 1px);
-  --tab-cut: calc(var(--tab-line) * var(--tab-cut-share));
-  margin-bottom: calc(var(--gap) / 2);
-}
-
-/* The line of the part's rows over them is as near to them as they are to the columns. */
-.tab-body > .column-row:has(+ .tab-row) {
-  margin-bottom: calc(var(--gap) / 2);
-}
-
 .tile-settings.seen-only {
   pointer-events: none;
 }
@@ -698,6 +709,33 @@
 
 .panel-head > .tile-detail {
   flex: none;
+}
+
+/* The names of a part's tabs in the bar, from its foot, light on its dark: the chosen one filled light, as the panel
+   under it is. */
+.panel-head > .tab-row {
+  --tab-ink: var(--pale-ink);
+  --tab-ground: var(--glass-ink);
+  --box-outline: var(--box-line) solid var(--tab-ink);
+  --button-fill: var(--tab-ground);
+  --lit-fill: color-mix(in srgb, var(--tab-ink) 22%, var(--tab-ground));
+  --tab-size: var(--box-heading-size);
+  --tab-line: round(calc(0.85 * var(--tile-head)), 1px);
+  --tab-cut: calc(var(--tab-line) * var(--tab-cut-share));
+  --tab-padding: var(--tile-padding);
+  flex: none;
+  align-self: flex-end;
+  margin-left: var(--gap);
+}
+
+.panel-head .tab.chosen:not(.cursor) {
+  background: var(--tab-ink);
+  color: var(--tab-ground);
+}
+
+.panel-head .tab.cursor {
+  background: var(--amber-light);
+  color: var(--tab-ground);
 }
 
 /* The names of a panel's groups, where it has no room for all of them: those shown lit, the cursor's brightest. */

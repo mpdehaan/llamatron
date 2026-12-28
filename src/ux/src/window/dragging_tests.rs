@@ -53,8 +53,8 @@ const MORE_PATTERNS: usize = 2;
 const MOVED: &[&str] = &[BASS, TUNE, LEAD];
 
 /// A place of the page or of the sidebar's list as the cursor is on it.
-fn focus(reader: &UiDescriptionReader, place: Place) -> Focus {
-    match place.focus(&reader.window().session).expect("the tests' set has the place") {
+fn focus(place: Place) -> Focus {
+    match place.focus().expect("the tests' set has the place") {
         DragPlace::Page(focus) | DragPlace::Sidebar(focus) => focus,
     }
 }
@@ -64,10 +64,10 @@ fn focus(reader: &UiDescriptionReader, place: Place) -> Focus {
 fn dragged(start: CaseStart, from: Place, onto: Place) -> (UiDescriptionReader, UiUserInput) {
     let mut reader = reader_after(start, &[]);
     assert!(reader.click_mode(PageName::PATTERNS));
-    let onto = focus(&reader, onto);
+    let onto = focus(onto);
     let letting_go = match from {
         Item(_, name) => reader.carry(name, &onto),
-        _ => reader.carry_place(&focus(&reader, from), &onto),
+        _ => reader.carry_place(&focus(from), &onto),
     };
     (reader, letting_go.expect("both places are shown"))
 }
@@ -78,8 +78,8 @@ fn a_drag_shows_what_is_dragged_and_where_it_came_from_and_would_land() {
         let (reader, _) = dragged(*start, *from, *onto);
         let drag = reader.dragged().map(|drag| (drag.look.clone(), drag.icon, drag.name.as_str()));
         assert_eq!(drag, Some((look(), *icon, *name)));
-        assert_eq!(reader.drag_from(), Some(focus(&reader, *from)), "{from:?}");
-        assert_eq!(reader.landing().map(|(place, _)| place), Some(focus(&reader, *onto)));
+        assert_eq!(reader.drag_from(), Some(focus(*from)), "{from:?}");
+        assert_eq!(reader.landing().map(|(place, _)| place), Some(focus(*onto)));
     }
 }
 
@@ -89,7 +89,7 @@ fn the_cursor_is_on_what_was_let_go() {
         let (mut reader, letting_go) = dragged(*start, Item(Patterns, SOLO), *onto);
         reader.send(letting_go);
         let cursors = [reader.cursor(), reader.sidebar_cursor()];
-        assert!(cursors.contains(&Some(focus(&reader, *cursor))), "{cursor:?} in {cursors:?}");
+        assert!(cursors.contains(&Some(focus(*cursor))), "{cursor:?} in {cursors:?}");
     }
 }
 
@@ -98,13 +98,13 @@ fn a_pattern_over_a_clips_play_button_lands_on_the_clip() {
     let (mut reader, _) = dragged(Arrange, Item(Patterns, SOLO), Scene(1));
     reader.press(Key::Escape);
     reader.carry_onto_play_button(SOLO, MAIN, "scene-1").expect("the clip is shown");
-    assert_eq!(reader.landing(), Some((focus(&reader, Cell(1, 1)), LandingKind::Onto)));
+    assert_eq!(reader.landing(), Some((focus(Cell(1, 1)), LandingKind::Onto)));
 }
 
 #[test]
 fn a_click_on_a_cell_of_the_row_that_adds_a_scene_puts_no_cursor_there() {
     let mut reader = reader_after(Arrange, &[]);
-    let cell = focus(&reader, NewScene(1));
+    let cell = focus(NewScene(1));
     assert!(reader.click_place(&cell, UiClickCount::Single));
     assert_ne!(reader.cursor(), Some(cell));
 }
