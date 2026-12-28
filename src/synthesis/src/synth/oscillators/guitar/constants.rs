@@ -66,7 +66,13 @@ pub const DROP_D: &str = "drop_d";
 pub const OPEN_G: &str = "open_g";
 pub const OPEN_D: &str = "open_d";
 pub const DADGAD: &str = "dadgad";
+pub const HALF_STEP_DOWN: &str = "half_step_down";
+pub const WHOLE_STEP_DOWN: &str = "whole_step_down";
+pub const DROP_C_SHARP: &str = "drop_c_sharp";
+pub const DROP_C: &str = "drop_c";
+pub const OPEN_E: &str = "open_e";
 /// The bass's tunings' words.
 pub const FOUR_STRING: &str = "four_string";
 pub const FOUR_STRING_DROP_D: &str = "four_string_drop_d";
+pub const FOUR_STRING_HALF_STEP_DOWN: &str = "four_string_half_step_down";
 pub const FIVE_STRING: &str = "five_string";

@@ -13,7 +13,7 @@ use llamatron_synthesis::dsp::testing::loudness::integrated_loudness;
 use llamatron_synthesis::dsp::threads::map_on_threads;
 use llamatron_synthesis::synth::oscillators::guitar::constants::{
     BASS_STRINGS, BASS_TUNING, BODY, BRIDGE, FINGERS, FRETLESS, HARDNESS, MWAH, NAME, NECK,
-    PICKUPS, PICKUP_TYPE, PICK_POSITION, PLAYED_WITH, STRINGS, TONE,
+    PICKUPS, PICKUP_TYPE, PICK_POSITION, PLAYED_WITH, STRINGS, TONE, TUNING,
 };
 use llamatron_synthesis::synth::oscillators::{self, OscillatorEntry};
 use llamatron_synthesis::synth::sound::{editor, SynthSound};
@@ -103,11 +103,12 @@ fn a_string_picked_nearer_the_bridge_or_the_neck_is_as_loud() {
 }
 
 #[test]
-fn every_hardness_set_of_strings_and_body_and_fingers_are_as_loud_on_a_guitar() {
+fn every_hardness_set_of_strings_body_and_tuning_and_fingers_are_as_loud_on_a_guitar() {
     let changes = [
         numbers(HARDNESS, &HARDNESSES),
         every_value(PICKED, STRINGS),
         every_value(PICKED, BODY),
+        every_value(PICKED, TUNING),
         vec![vec![(PLAYED_WITH, text(FINGERS))]],
     ];
     assert_as_loud(PICKED, &changes.concat());

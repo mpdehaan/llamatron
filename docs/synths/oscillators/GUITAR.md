@@ -23,9 +23,9 @@ twenty-one guitar styles; see
 > notes by hand in the pattern.
 
 The Guitar plays from E1, its open low E string, to D5, the twenty-second fret
-of its high E string, in standard tuning; the drop and open tunings reach down
-to D1. A note outside that range is silent on the Guitar. The MIDI export still
-writes it.
+of its high E string, in standard tuning; the lowest tuning, drop C, reaches
+down to C1. A note outside that range is silent on the Guitar. The MIDI export
+still writes it.
 
 ## Settings
 
@@ -48,7 +48,7 @@ writes it.
 | Pickup type | Single coil, Wide single coil, Two coils or Split. Two coils are thicker and darker; Split hears only one of the two coils. |
 | Tone | The guitar's tone control. Turning it down darkens the sound. |
 | Body | Solid, Semi-hollow or Hollow. A hollower body takes more of the strings' energy, so notes are shorter and softer. |
-| Tuning | The tuning of the open strings: standard, drop D, open G, open D or DADGAD. |
+| Tuning | The tuning of the open strings: standard, half step down, whole step down, drop D, drop C sharp, drop C, open G, open D, open E or DADGAD. Drop C sharp and drop C are half step down and whole step down with the lowest string another whole step lower. |
 | Position | The fret the fretting hand stays at, from 0 to 12. |
 
 ## Techniques
@@ -149,15 +149,15 @@ Tone and Position) work as above; these are its own:
 | String set | Round wound or Flat wound. Flat wound strings are darker and their highs die sooner. |
 | Fretless | When on, the bass has no frets: the fingertip stops each string, a note slides into the note a glide runs into on the same string, unplucked, over a sixteenth at the song's tempo, and a note held past three tenths of a second gains a vibrato of about ten cents each way, five times a second. An open string sounds as on a fretted bass. |
 | Mwah | Shown with Fretless: how much each stopped string touches the fingerboard in front of the fingertip. At 0 the fingertip alone; at its start, 35%, a light rub after each pluck; higher, more of the fingerboard's buzz. |
-| Tuning | 4-string (E A D G), 4-string drop D (D A D G) or 5-string (B E A D G). The number of strings follows the tuning: a five-string bass plays its low B on its fifth string. |
+| Tuning | 4-string (E A D G), 4-string drop D (D A D G), 4-string half step down (Eb Ab Db Gb) or 5-string (B E A D G). The number of strings follows the tuning: a five-string bass plays its low B on its fifth string. |
 
-The bass plays from its lowest open string, E0 on a four-string bass, D0 with
-drop D and B-1 on a five-string bass, to the twenty-second fret of its G
-string, F3. The ten keyswitches on MIDI notes 0 to 9 are the guitar's, except
-that the slots of Squeal and Bar dip are Slap and Pop on a bass: a note marked
-Slap is slapped with the thumb and a note marked Pop is popped with a finger,
-whatever Played with says. The Keyswitch Map names them so on a bass's
-track.
+The bass plays from its lowest open string, E0 on a four-string bass, Eb0 half
+a step down, D0 with drop D and B-1 on a five-string bass, to the twenty-second
+fret of its highest string, F3, or E3 half a step down. The ten keyswitches on
+MIDI notes 0 to 9 are the guitar's, except that the slots of Squeal and Bar dip
+are Slap and Pop on a bass: a note marked Slap is slapped with the thumb and a
+note marked Pop is popped with a finger, whatever Played with says. The
+Keyswitch Map names them so on a bass's track.
 
 > [!TIP]
 > Write bass lines by hand, or turn on the track's

@@ -46,8 +46,14 @@ const DROP_D_STRINGS: &[i64] = &[38, 45, 50, 55, 59, 64];
 const OPEN_G_STRINGS: &[i64] = &[38, 43, 50, 55, 59, 62];
 const OPEN_D_STRINGS: &[i64] = &[38, 45, 50, 54, 57, 62];
 const DADGAD_STRINGS: &[i64] = &[38, 45, 50, 55, 57, 62];
+const HALF_STEP_DOWN_STRINGS: &[i64] = &[39, 44, 49, 54, 58, 63];
+const WHOLE_STEP_DOWN_STRINGS: &[i64] = &[38, 43, 48, 53, 57, 62];
+const DROP_C_SHARP_STRINGS: &[i64] = &[37, 44, 49, 54, 58, 63];
+const DROP_C_STRINGS: &[i64] = &[36, 43, 48, 53, 57, 62];
+const OPEN_E_STRINGS: &[i64] = &[40, 47, 52, 56, 59, 64];
 const FOUR_STRINGS: &[i64] = &[28, 33, 38, 43];
 const FOUR_STRINGS_DROP_D: &[i64] = &[26, 33, 38, 43];
+const FOUR_STRINGS_HALF_STEP_DOWN: &[i64] = &[27, 32, 37, 42];
 const FIVE_STRINGS: &[i64] = &[23, 28, 33, 38, 43];
 
 /// The tuning of the open strings: a guitar's, or a bass's.
@@ -58,8 +64,14 @@ pub enum OpenTuning {
     OpenG,
     OpenD,
     Dadgad,
+    HalfStepDown,
+    WholeStepDown,
+    DropCSharp,
+    DropC,
+    OpenE,
     FourString,
     FourStringDropD,
+    FourStringHalfStepDown,
     FiveString,
 }
 
@@ -70,8 +82,14 @@ impl ClosedSet for OpenTuning {
         OpenTuning::OpenG,
         OpenTuning::OpenD,
         OpenTuning::Dadgad,
+        OpenTuning::HalfStepDown,
+        OpenTuning::WholeStepDown,
+        OpenTuning::DropCSharp,
+        OpenTuning::DropC,
+        OpenTuning::OpenE,
         OpenTuning::FourString,
         OpenTuning::FourStringDropD,
+        OpenTuning::FourStringHalfStepDown,
         OpenTuning::FiveString,
     ];
     const WORDS: &'static [&'static str] = &[
@@ -80,8 +98,14 @@ impl ClosedSet for OpenTuning {
         words::OPEN_G,
         words::OPEN_D,
         words::DADGAD,
+        words::HALF_STEP_DOWN,
+        words::WHOLE_STEP_DOWN,
+        words::DROP_C_SHARP,
+        words::DROP_C,
+        words::OPEN_E,
         words::FOUR_STRING,
         words::FOUR_STRING_DROP_D,
+        words::FOUR_STRING_HALF_STEP_DOWN,
         words::FIVE_STRING,
     ];
     const ORDER: PickerOrder = PickerOrder::ByName;
@@ -96,8 +120,14 @@ impl OpenTuning {
             OpenTuning::OpenG => OPEN_G_STRINGS,
             OpenTuning::OpenD => OPEN_D_STRINGS,
             OpenTuning::Dadgad => DADGAD_STRINGS,
+            OpenTuning::HalfStepDown => HALF_STEP_DOWN_STRINGS,
+            OpenTuning::WholeStepDown => WHOLE_STEP_DOWN_STRINGS,
+            OpenTuning::DropCSharp => DROP_C_SHARP_STRINGS,
+            OpenTuning::DropC => DROP_C_STRINGS,
+            OpenTuning::OpenE => OPEN_E_STRINGS,
             OpenTuning::FourString => FOUR_STRINGS,
             OpenTuning::FourStringDropD => FOUR_STRINGS_DROP_D,
+            OpenTuning::FourStringHalfStepDown => FOUR_STRINGS_HALF_STEP_DOWN,
             OpenTuning::FiveString => FIVE_STRINGS,
         }
     }
@@ -109,8 +139,15 @@ impl OpenTuning {
             | OpenTuning::DropD
             | OpenTuning::OpenG
             | OpenTuning::OpenD
-            | OpenTuning::Dadgad => STANDARD_STRINGS,
-            OpenTuning::FourString | OpenTuning::FourStringDropD => FOUR_STRINGS,
+            | OpenTuning::Dadgad
+            | OpenTuning::HalfStepDown
+            | OpenTuning::WholeStepDown
+            | OpenTuning::DropCSharp
+            | OpenTuning::DropC
+            | OpenTuning::OpenE => STANDARD_STRINGS,
+            OpenTuning::FourString
+            | OpenTuning::FourStringDropD
+            | OpenTuning::FourStringHalfStepDown => FOUR_STRINGS,
             OpenTuning::FiveString => FIVE_STRINGS,
         }
     }

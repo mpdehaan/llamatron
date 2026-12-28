@@ -43,7 +43,7 @@ const NAME_ORDERS: &[&str] = &[
     "off, pulse, saw, sine, square, triangle",
     "none, backbeat, downbeat, offbeats",
     "leave, double stop, octave, power chord, scale chord, third above",
-    "dadgad, drop d, open d, open g, standard",
+    "dadgad, drop c, drop c sharp, drop d, half step down, open d, open e, open g, standard, whole step down",
 ];
 /// What is between two choices of an order.
 const CHOICE_JOIN: &str = ", ";

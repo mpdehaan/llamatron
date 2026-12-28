@@ -70,6 +70,7 @@ pub(crate) static MSG_BASS_STRINGS_NAMES: &[(&str, &str)] =
 pub(crate) static MSG_BASS_TUNING_NAMES: &[(&str, &str)] = &[
     (words::FOUR_STRING, "4-string (E A D G)"),
     (words::FOUR_STRING_DROP_D, "4-string drop D (D A D G)"),
+    (words::FOUR_STRING_HALF_STEP_DOWN, "4-string half step down (Eb Ab Db Gb)"),
     (words::FIVE_STRING, "5-string (B E A D G)"),
 ];
 pub(crate) static MSG_STRINGS_NAMES: &[(&str, &str)] = &[
@@ -102,6 +103,11 @@ pub static MSG_TUNING_NAMES: &[(&str, &str)] = &[
     (words::OPEN_G, "open G"),
     (words::OPEN_D, "open D"),
     (words::DADGAD, "DADGAD"),
+    (words::HALF_STEP_DOWN, "half step down"),
+    (words::WHOLE_STEP_DOWN, "whole step down"),
+    (words::DROP_C_SHARP, "drop C sharp"),
+    (words::DROP_C, "drop C"),
+    (words::OPEN_E, "open E"),
 ];
 
 /// The presets' names, each its setup, an electric guitar's starting "Electric: " and a bass's "Bass: ".

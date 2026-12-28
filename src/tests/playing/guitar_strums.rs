@@ -6,6 +6,8 @@
 //! one strum never on one string, its Mute stroke reaches the Guitar palm-muted, dark soon after the attack, and its
 //! Squeal stroke reaches it marked Squeal, two octaves above the place it is played at.
 
+use std::collections::BTreeSet;
+
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::word::ClosedSet as _;
@@ -18,12 +20,13 @@ use llamatron_model::objects::generators::{accompaniment, GeneratorSettings, ENA
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
+use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_playback::constants::spec;
 use llamatron_playback::realtime::timeline::{song_timeline, TimelineEvent};
 use llamatron_synthesis::constants::spec::{OSCILLATORS, TYPE};
 use llamatron_synthesis::synth::note_details::{LanePlace, NoteStyle};
 use llamatron_synthesis::synth::oscillators::guitar::constants::{NAME, PALM_MUTE_DEPTH, POSITION};
-use llamatron_synthesis::synth::oscillators::guitar::fingering::OpenTuning;
+use llamatron_synthesis::synth::oscillators::guitar::fingering::{OpenTuning, MOST_STRINGS};
 use llamatron_synthesis::synth::oscillators::guitar::{
     squeal_semitones, GuitarTechnique, TechniqueSlots, PALM_MUTE,
 };
@@ -39,6 +42,8 @@ const TRIAD: i64 = 3;
 const STRUM_GAP: f64 = 0.1;
 /// The open C major shape at the first position, each string with its fret, the A string the lowest.
 const OPEN_C_SHAPE: [(usize, i64); 5] = [(1, 3), (2, 2), (3, 0), (4, 1), (5, 0)];
+/// The notes of a C major chord, in half steps over C.
+const C_MAJOR: [i64; 3] = [0, 4, 7];
 /// The Accompaniment's own capo, and the Guitar's own position, far from where the Accompaniment plays.
 const CAPO: i64 = 2;
 const GUITAR_POSITION: i64 = 7;
@@ -188,6 +193,35 @@ fn the_accompaniments_own_tuning_and_capo_apply_and_not_the_guitars_position() {
         assert_eq!(note.pitch, open[string] + fret, "string {string}, fret {fret}");
         assert!((CAPO..=CAPO + SHAPE_FRETS).contains(&fret), "string {string}, fret {fret}");
     }
+}
+
+#[test]
+fn a_strum_in_every_tuning_is_the_chords_own_notes_within_the_hands_reach() {
+    let guitars = OpenTuning::ALL.iter().filter(|tuning| tuning.strings() == MOST_STRINGS);
+    for tuning in guitars {
+        let mut guitar = strumming(GuitarStroke::Down);
+        guitar.set(&accompaniment::TUNING, Some(*tuning)).expect("a guitar's tuning");
+        let strums = strums(&strummed_song(&guitar, &[]));
+        assert!(!strums.is_empty(), "the Accompaniment strums in {tuning:?}");
+        for strum in &strums {
+            assert_plays_chord(strum, *tuning);
+        }
+    }
+}
+
+/// Assert that a strum in a tuning is the C major chord whole and nothing else, each note at its own string and fret,
+/// within the hand's reach.
+fn assert_plays_chord(strum: &[SentNote], tuning: OpenTuning) {
+    let places = places_of(strum);
+    let is_in_reach = |(_, fret): &(usize, i64)| (0..=SHAPE_FRETS).contains(fret);
+    assert!(places.iter().all(is_in_reach), "{tuning:?}: {places:?}");
+    let open = tuning.open_strings();
+    let is_fretted =
+        |note: &SentNote| note.pitch == open[note.place().lane()] + note.place().position();
+    assert!(strum.iter().all(is_fretted), "{tuning:?}: {places:?}");
+    let heard: BTreeSet<i64> =
+        strum.iter().map(|note| note.pitch.rem_euclid(HALF_STEPS_PER_OCTAVE)).collect();
+    assert_eq!(heard, BTreeSet::from(C_MAJOR), "{tuning:?}: {places:?}");
 }
 
 #[test]

@@ -5,22 +5,19 @@
 //! short notes each stopped at its end, the darker flat winding, the fretless's light rub, slide and vibrato, the ways
 //! of playing it, and the keyswitches as in the Electric mode.
 
-use std::ops::RangeInclusive;
-
 use llamatron_core::data::Data;
 use llamatron_math::constants::units::PAIR;
-use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_synthesis::constants::spec::{self, OSCILLATORS};
 use llamatron_synthesis::dsp::SECONDS_A_MINUTE;
 use llamatron_synthesis::synth::note_details::{LanePlace, NoteMarks, Techniques};
+use llamatron_synthesis::synth::oscillators::frequency_of;
 use llamatron_synthesis::synth::oscillators::guitar::constants::{
-    ALWAYS_PALM_MUTE, BASS, BASS_PLAYED_WITH, BASS_STRINGS, BASS_TUNING, DROP_D, ELECTRIC, FINGERS,
+    ALWAYS_PALM_MUTE, BASS, BASS_PLAYED_WITH, BASS_STRINGS, BASS_TUNING, ELECTRIC, FINGERS,
     FIVE_STRING, FLAT_WOUND, FOUR_STRING, FOUR_STRING_DROP_D, FRETLESS, MUTED_THUMB, MWAH, NAME,
-    PICK_POSITION, PLECTRUM, ROUND_WOUND, SLAP, STANDARD, STRINGS_RING, TUNING, WRITTEN,
+    PICK_POSITION, PLECTRUM, ROUND_WOUND, SLAP, STRINGS_RING, WRITTEN,
 };
 use llamatron_synthesis::synth::oscillators::guitar::PALM_MUTE;
-use llamatron_synthesis::synth::oscillators::{frequency_of, REGISTRY};
 use llamatron_synthesis::synth::sound::editor;
 
 use crate::synths::guitar_balance::FRETLESS_PLUCKED;
@@ -188,38 +185,6 @@ fn drop_d_plays_its_low_d_on_its_lowest_string_where_a_four_string_bass_is_silen
     );
     assert!(energy_of(&played_note(&drop_d, low_d)) > 0.0);
     assert_eq!(energy_of(&played_note(&bass(&[]), low_d)), 0.0);
-}
-
-/// The suggested range of an instrument's Guitar, by MIDI number.
-fn suggested_range(played: &Instrument) -> Option<RangeInclusive<u8>> {
-    let entry = REGISTRY.iter().find(|entry| entry.name == NAME);
-    (entry?.suggested_range)(&Sound::of(played).part(OSCILLATORS))
-}
-
-/// The suggested ranges of the bass in its three tunings, from its open low E, D and B to its G string's twenty-second
-/// fret, and of the guitar in standard and drop D tuning, from its open low E and D to its high E string's.
-const FOUR_STRING_RANGE: RangeInclusive<u8> = 28..=65;
-const DROP_D_BASS_RANGE: RangeInclusive<u8> = 26..=65;
-const FIVE_STRING_RANGE: RangeInclusive<u8> = 23..=65;
-const STANDARD_RANGE: RangeInclusive<u8> = 40..=86;
-const DROP_D_GUITAR_RANGE: RangeInclusive<u8> = 38..=86;
-
-#[test]
-fn the_suggested_range_runs_from_the_lowest_open_string_to_the_top_strings_last_fret() {
-    let guitar = |tuning: &str| {
-        let pairs = [(spec::TYPE, text(NAME)), (TUNING, text(tuning))];
-        instrument(sound(&[(OSCILLATORS, sound(&pairs))]))
-    };
-    let cases = [
-        (bass(&[]), FOUR_STRING_RANGE),
-        (bass(&[(BASS_TUNING, text(FOUR_STRING_DROP_D))]), DROP_D_BASS_RANGE),
-        (bass(&[(BASS_TUNING, text(FIVE_STRING))]), FIVE_STRING_RANGE),
-        (guitar(STANDARD), STANDARD_RANGE),
-        (guitar(DROP_D), DROP_D_GUITAR_RANGE),
-    ];
-    for (played, range) in cases {
-        assert_eq!(suggested_range(&played), Some(range));
-    }
 }
 
 #[test]

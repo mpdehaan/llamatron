@@ -171,7 +171,11 @@ pub fn added_generator_name(kind: &str) -> String {
 
 /// A reader of the window on the tests' set with a generator of every kind added, the page of a kind's open.
 pub fn reader_on_generator(kind: &str) -> UiDescriptionReader {
-    let mut window = window_with_every_generator();
+    reader_on_generator_of(window_with_every_generator(), kind)
+}
+
+/// A reader of a window on a set with a generator of every kind added, the page of a kind's open.
+pub fn reader_on_generator_of(mut window: UiWindow, kind: &str) -> UiDescriptionReader {
     let address =
         PageAddress::Item { mode: SidebarMode::Generators, name: added_generator_name(kind) };
     assert!(window.open(address), "the {kind}'s page opens");

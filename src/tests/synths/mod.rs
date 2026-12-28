@@ -41,6 +41,7 @@ mod guitar_tapped_keys;
 mod guitar_tapping;
 mod guitar_techniques;
 mod guitar_touch;
+mod guitar_tunings;
 mod held_keys;
 mod kits;
 mod live_edits;
