@@ -38,9 +38,9 @@ use crate::constants::{
 use crate::window::{stop_problems, UiBaseline, UiCovering, UiStopReport, UiWindowFacts};
 use crate::{
     arrange, arrange_in_use, boot, components, details, drags, edits, every_page, instrument_tiles,
-    instrument_work, joined_tabs, keyboard, lists, main_paths, menus, midi_device, page_buttons,
-    pattern_in_use, roll, roll_behind, single_tab, top_box, wizard_band, wizard_form, UiDoorStep,
-    UiPageDoor,
+    instrument_work, joined_tabs, keyboard, lists, long_plugin_name, main_paths, menus,
+    midi_device, page_buttons, pattern_in_use, roll, roll_behind, single_tab, top_box, wizard_band,
+    wizard_form, UiDoorStep, UiPageDoor,
 };
 
 /// The variable whose words, while iterating, limit the pages walked whole to those whose names hold them.
@@ -631,6 +631,14 @@ fn a_tour_of_a_midi_devices_page_keeps_every_rule_of_the_window_at_every_stop() 
     let mut tour =
         UiTour::start_after(midi_device::window_with_a_stereo_synth(), boot::skip_the_boot);
     midi_device::a_track_shows_its_midi_device_in_its_block(&mut tour);
+    tour.finish();
+}
+
+#[test]
+fn a_tour_of_a_plugin_with_a_long_name_shows_its_row_inside_its_block_and_opens_its_menu() {
+    let window = long_plugin_name::window_with_a_long_plugin_name();
+    let mut tour = UiTour::start_after(window, boot::skip_the_boot);
+    long_plugin_name::the_row_stays_in_its_block_and_opens_its_menu(&mut tour);
     tour.finish();
 }
 

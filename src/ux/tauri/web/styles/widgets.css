@@ -628,20 +628,21 @@
   padding: calc(var(--tile-padding) * 0.8) var(--tile-padding);
 }
 
-/* Its columns side by side, each as wide as the widest; a blank line of them, over a group of rows, and its buttons in
+/* Its columns side by side, each as wide as the widest, and all of them no wider than the tile, where a longer value is
+   cut with "…" and its marks stay in view; a blank line of them, over a group of rows, and its buttons in
    little more than the height they need, so that every setting and button is in the tile in the least window. */
 .tile-columns {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: 1fr;
+  grid-auto-columns: minmax(0, 1fr);
   align-items: start;
   gap: var(--glass-column-gap);
   max-width: 100%;
 }
 
 .tile-columns > .column {
-  width: auto;
-  min-width: var(--column-width);
+  min-width: 100%;
+  max-width: 100%;
 }
 
 .tile-settings .column-blank {

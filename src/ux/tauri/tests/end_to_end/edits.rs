@@ -403,7 +403,7 @@ fn new_kinds_are_changed(tour: &mut UiTour, changed: &mut BTreeSet<UiKindChanged
 }
 
 /// The fields of the tab shown that can be changed, each of a label no other on the tab has.
-fn fields_shown(tour: &UiTour) -> Vec<UiFieldDescription> {
+pub(crate) fn fields_shown(tour: &UiTour) -> Vec<UiFieldDescription> {
     let fields: Vec<UiFieldDescription> = tour.door_window(|window| {
         details(window).iter().flat_map(|page| page.column_fields().cloned()).collect()
     });

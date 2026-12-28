@@ -38,7 +38,7 @@ import { shownGlass } from '../shell/shownGlass';
 import { TEXT_LINES } from '../widgets/FieldRow';
 import { FOLD_MARK } from '../widgets/MarkedText';
 import { PANEL_HEAD, PART_PANEL } from '../widgets/PartPanel';
-import { IN_PANEL, PART_TILE, TILE_CELL, TILE_HEAD, TILE_LABEL } from '../widgets/PartTiles';
+import { IN_PANEL, PART_TILE, TILE_CELL, TILE_HEAD, TILE_LABEL, TILE_SETTINGS } from '../widgets/PartTiles';
 import { HALF } from '../widgets/sheet';
 import {
   ACROSS_MARK,
@@ -828,15 +828,27 @@ function cursorsRowWhole(): string[] {
 }
 
 /** Rule 50: a value of a settings page's column ends, with its marks, inside the area that scrolls it, so that no value
- * is cut at the area's right edge. */
+ * is cut at the area's right edge; and a row of a tile's settings, its marks with it, ends inside the tile, where a value
+ * too long for it is cut with "…". */
 function valuesWholeAcross(glass: HTMLElement): string[] {
   const lines = all(glass, `${SETTINGS_COLUMNS} > :is(.${FIELD}, .${FIELD_REMARK})`);
   const shown = lines.filter((line) => line.getClientRects().length > 0);
-  return lookedAt(RULE.ValuesWholeAcross, shown).flatMap((field) => {
+  const inAreas = lookedAt(RULE.ValuesWholeAcross, shown).flatMap((field) => {
     const area = field.closest<HTMLElement>(`.${SCROLL_AREA}`);
-    const past = area ? boxOfShown([field]).right - area.getBoundingClientRect().right : 0;
-    return past > SAME_EDGE ? [`50: "${field.textContent}" ends ${Math.round(past)}px past the area it is in`] : [];
+    return endPast(field, boxOfShown([field]).right, area);
   });
+  const parts = all(glass, `${TILE_COLUMNS} > .${FIELD}, ${TILE_COLUMNS} > .${FIELD} .picker-mark`);
+  const inTiles = parts.flatMap((part) =>
+    endPast(part, part.getBoundingClientRect().right, part.closest<HTMLElement>(`.${TILE_SETTINGS}`)),
+  );
+  return [...inAreas, ...inTiles];
+}
+
+/** The problem of a thing whose right end is past the area it is in; none where it ends inside. */
+function endPast(element: HTMLElement, right: number, area: HTMLElement | null): string[] {
+  const past = area ? right - area.getBoundingClientRect().right : 0;
+  const words = element.closest(`.${FIELD}`)?.textContent ?? element.textContent;
+  return past > SAME_EDGE ? [`50: "${words}" ends ${Math.round(past)}px past the area it is in`] : [];
 }
 
 /** Rule 43: the sidebar's list ends on a whole row, its groups' headings counted, so that its foot cuts none. */
