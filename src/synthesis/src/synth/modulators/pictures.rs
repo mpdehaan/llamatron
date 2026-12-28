@@ -13,7 +13,7 @@ use crate::dsp::UNSEEDED;
 use crate::pictures::text::MSG_ONLY_CURVE;
 use crate::pictures::{
     DrawFunction, MovedBy, Picture, PictureAxis, PictureCurve, PictureEntry, PictureInputs,
-    PointsSource, CURVE_POINTS,
+    PictureRoom, PointsSource, CURVE_POINTS,
 };
 
 /// How many cycles an LFO is drawn over, and the most that its Fade in's time is drawn with, past which its cycles
@@ -27,6 +27,7 @@ pub(crate) const fn cycles(moved_by: MovedBy) -> PictureEntry {
         heading: text::MSG_CYCLES_PICTURE,
         source: PointsSource::Formula,
         moved_by,
+        room: PictureRoom::Tile,
         draw: DrawFunction::Curves(lfo_picture),
     }
 }

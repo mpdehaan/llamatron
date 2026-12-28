@@ -13,7 +13,7 @@ use super::{text, DARKNESS, DRIVE, FLUTTER, LOW_CUT, MIX, NOISE, TIME_CHANGE, TO
 use crate::pictures::text::MSG_ONLY_VALUE;
 use crate::pictures::{
     DrawFunction, MovedBy, Picture, PictureAxis, PictureCurve, PictureEntry, PictureInputs,
-    PictureKind, PicturePlan, PicturePoint, PictureText, PointsSource, TextValue,
+    PictureKind, PicturePlan, PicturePoint, PictureRoom, PictureText, PointsSource, TextValue,
 };
 
 /// How many times as long as the longest tap the echoes are drawn over.
@@ -33,6 +33,7 @@ pub(super) const PLAN: PicturePlan = PicturePlan::Pictures(&[PictureEntry {
         FLUTTER.id(),
         MIX.id(),
     ]),
+    room: PictureRoom::Tile,
     draw: DrawFunction::Curves(echoes),
 }]);
 

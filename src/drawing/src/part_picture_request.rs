@@ -70,6 +70,11 @@ impl PartPictureRequest {
         self.place.part.key()
     }
 
+    /// Whether any of the pictures it asks for is in the panel.
+    pub fn has_panel_picture(&self) -> bool {
+        self.request.has_panel_picture()
+    }
+
     /// Whether another request is for the same pictures of the same part, whatever they are made from.
     pub fn is_for_same_place(&self, other: &PartPictureRequest) -> bool {
         self.place == other.place

@@ -6,13 +6,17 @@
 
 use std::collections::BTreeMap;
 
-use llamatron_drawing::part_drawing::{PartDrawing, PartFigure};
+use llamatron_drawing::part_drawing::{PartDrawing, PartFigure, PartPictures};
 use llamatron_drawing::part_picture::PartPicture;
 use llamatron_drawing::route_flows::RouteFlows;
+use llamatron_model::addresses::sound_addresses::VoicePlace;
 use llamatron_model::pages::part_tiles::MATRIX_PART;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::synths::{MSG_FILTER_TAB, MSG_MATRIX_TAB};
+use llamatron_synthesis::constants::file_format::SoundWords;
+use llamatron_synthesis::constants::spec;
+use llamatron_synthesis::pictures::text::MSG_HARMONICS;
 
 use crate::testing::constants::{KIT_TRACK, MATRIX_TRACK, TEST_TRACK};
 use crate::testing::UiDescriptionReader;
@@ -27,6 +31,8 @@ const UNDO_KEY: Key = Key::Control('z');
 const CUTOFF: &str = "Cutoff";
 /// The label of a setting of a drum's, whose steps move the drum's own picture alone.
 const DRUM_DECAY: &str = "Decay";
+/// The heading of the filter's picture in the panel.
+const SAW_THROUGH_FILTER: &str = "Saw through filter";
 /// The label of a setting of Speech's.
 const SPEECH_BREATH: &str = "Breath";
 /// The steps of a key pressed again and again.
@@ -88,6 +94,38 @@ fn the_pictures_of_an_instruments_parts_arrive_once_its_page_opens() {
             pictures.values().any(|shown| !shown.pictures().is_empty()),
             "{track}: {pictures:?}"
         );
+    }
+}
+
+/// Whether a part has a picture in the panel, as its page says once it opens, and the headings of those there now.
+fn panel_pictures(reader: &UiDescriptionReader, part: &str) -> (bool, Vec<&'static str>) {
+    match reader.part_pictures().get(part) {
+        Some(PartDrawing::Pictures(PartPictures { has_panel_picture, made })) => {
+            let in_panel = made.iter().filter(|picture| picture.is_in_panel);
+            (*has_panel_picture, in_panel.map(|picture| picture.heading).collect())
+        }
+        other => panic!("{part} is drawn as {other:?}"),
+    }
+}
+
+/// The panel shows only the pictures that a tile does not: a saw through the filter and a drum's harmonics, and nothing
+/// of the Amp and the envelopes; and whether it shows any is known before they arrive, so that its room is there.
+#[test]
+fn the_panel_shows_the_pictures_that_no_tile_does_and_their_room_is_there_before_them() {
+    let first_drum = VoicePlace::KitVoice { number: 1 }.key();
+    let cases = [
+        (TEST_TRACK, SoundWords::FILTER.to_string(), vec![SAW_THROUGH_FILTER]),
+        (TEST_TRACK, spec::AMP.to_string(), vec![]),
+        (TEST_TRACK, spec::ENV1.to_string(), vec![]),
+        (KIT_TRACK, first_drum, vec![MSG_HARMONICS]),
+    ];
+    for (track, part, expected) in cases {
+        let mut reader = UiDescriptionReader::new();
+        assert!(reader.open_instrument(track));
+        let (has_room, _) = panel_pictures(&reader, &part);
+        assert_eq!(has_room, !expected.is_empty(), "{part}, before they arrive");
+        assert!(reader.wait_for_pictures(), "{track}");
+        assert_eq!(panel_pictures(&reader, &part), (has_room, expected), "{part}");
     }
 }
 
@@ -184,7 +222,7 @@ fn the_mod_matrixs_tile_names_up_to_five_routes() {
         choose_route(&mut reader, lane, ADDED_ROUTE);
         let drawn = route_flows(&reader);
         assert_eq!(drawn.flows.len(), lane + 1);
-        assert_eq!(drawn.is_named_on_tile, drawn.flows.len() <= MOST_NAMED, "{drawn:?}");
+        assert_eq!(drawn.is_named, drawn.flows.len() <= MOST_NAMED, "{drawn:?}");
     }
 }
 

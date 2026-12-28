@@ -12,7 +12,7 @@ use llamatron_strings::{fill, named, shown};
 use llamatron_synthesis::pictures::movement::PictureMoment;
 use llamatron_synthesis::pictures::{
     AxisUnit, CurveMarks, HeadedPicture, Picture, PictureAxis, PictureCurve, PictureKind,
-    PicturePoint, PictureRoom, PictureText, TextValue,
+    PicturePoint, PictureText, TextValue,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -51,7 +51,7 @@ const MILLISECONDS_A_SECOND: f64 = 1_000.0;
 /// How far past the end of the axis a mark may be from rounding, in marks.
 const MARK_ROUNDING: f64 = 0.001;
 
-/// A picture of a part: its heading; how it is drawn, and at which of the part's two places; the height of the line for
+/// A picture of a part: its heading; how it is drawn, and whether in the panel or on the tile; the height of the line for
 /// nothing, where it is inside the picture, and of the other lines of level; its marks and its curves, the last drawn
 /// over the others; the points marked on it; what is written at its foot; and how much of a kit's common time it lasts,
 /// in the parts of a picture's width, all of it for any other.
@@ -59,7 +59,6 @@ const MARK_ROUNDING: f64 = 0.001;
 pub struct PartPicture {
     pub heading: &'static str,
     pub kind: PartPictureKind,
-    pub is_on_tile: bool,
     pub is_in_panel: bool,
     pub base: Option<u16>,
     pub levels: Vec<u16>,
@@ -154,8 +153,7 @@ impl PartPicture {
         PartPicture {
             heading: headed.heading,
             kind: kind_of(picture.kind),
-            is_on_tile: picture.room != PictureRoom::Panel,
-            is_in_panel: picture.room != PictureRoom::Tile,
+            is_in_panel: headed.is_in_panel,
             base: axes.base(),
             levels: axes.levels(),
             marks: marks_of(&axes.across),

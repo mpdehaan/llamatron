@@ -1,14 +1,16 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// What one part of an instrument shows drawn on a sheet: its pictures side by side, as many as the room fits, or the Mod
-// Matrix's routes, or the output; in two layers, what stays until a setting changes and over it what moves.
+// What one part of an instrument shows drawn on a sheet, on its tile or in the panel: its pictures for that place side by
+// side, as many as the room fits, or the Mod Matrix's routes, or the output; in two layers, what stays until a setting
+// changes and over it what moves.
 import {
   type PartDrawing,
   PartDrawingKinds,
   type PartPicture,
   type PartPictureMoment,
   PartPictureKindValues,
+  type PartPictures,
   type UiOutputReading,
 } from '../generated/descriptions';
 import { type DrawnOutput, drawOutput, drawOutputLevels } from './drawOutput';
@@ -16,9 +18,8 @@ import { type DrawnPicture, drawMoment, drawStill, isPath, type PartLook } from 
 import { type DrawnRoutes, drawRouteLevels, drawRoutes } from './drawRoutes';
 import { HALF, type Area, type Sheet } from './sheet';
 
-/** The part drawn: what it shows; whether large; whether it shares its tile with others and shows its name there; how
- * loud it is against the loudest, from 0 to 1; the slot of the Mod Matrix that the cursor is on; and the parts a
- * drawing's sides are counted in. */
+/** The part drawn: what it shows; how it is drawn; how loud it is against the loudest, from 0 to 1; the slot of the Mod
+ * Matrix that the cursor is on; and the parts a drawing's sides are counted in. */
 export type DrawnPart = {
   drawing: PartDrawing;
   look: PartLook;
@@ -35,16 +36,16 @@ export type PartMovement = {
   output: UiOutputReading | null;
 };
 
-/** The room between two pictures, and the least width of a surface, of a path and of any other, in the sheet's type
- * sizes. */
-const GAP = { large: 1.8, small: 1.1, path: 0.2 };
-const LEAST_WIDTHS = { surface: 11, large: 9, small: 4.8, path: 1.4 };
-/** How much of the width the first of two pictures takes: a filter's curves before its surface, or before a sound
- * through it; and a drum's hit before its harmonics. */
-const FIRST_SHARES = { surface: 0.55, curves: 0.6, outline: 0.66 };
+/** The room between two paths and between any other pictures, and the least width of a surface, of a path and of any
+ * other, in the sheet's type sizes. */
+const GAP = { paths: 0.2, others: 1.1 };
+const LEAST_WIDTHS = { surface: 11, path: 1.4, other: 4.8 };
+/** How much of the width the first of two pictures takes: a filter's curves before its surface, and a drum's hit before
+ * its harmonics. */
+const FIRST_SHARES = { surface: 0.55, outline: 0.66 };
 /** The least height of a kit's sound against its cell's, for the quietest. */
 const LEAST_HEIGHT = 0.3;
-/** The name over a large picture that is not the first and says nothing of itself, and the room of its line. */
+/** The name over a large picture that says nothing of itself, and the room of its line. */
 const NAME = { alpha: 0.85, room: 1.4 };
 const isSurface = ({ kind }: PartPicture) => kind === PartPictureKindValues.Surface;
 
@@ -52,30 +53,29 @@ const isSurface = ({ kind }: PartPicture) => kind === PartPictureKindValues.Surf
 type Pane = { at: number; picture: PartPicture; area: Area };
 
 /** The least width that a picture is drawn in. */
-function leastWidth(sheet: Sheet, picture: PartPicture, isLarge: boolean): number {
-  const least = isLarge ? LEAST_WIDTHS.large : isPath(picture) ? LEAST_WIDTHS.path : LEAST_WIDTHS.small;
+function leastWidth(sheet: Sheet, picture: PartPicture): number {
+  const least = isPath(picture) ? LEAST_WIDTHS.path : LEAST_WIDTHS.other;
   return sheet.textSize * (isSurface(picture) ? LEAST_WIDTHS.surface : least);
 }
 
-/** The room between two pictures: little between two small paths, each with room of its own about it. */
-function gapOf(sheet: Sheet, pictures: PartPicture[], isLarge: boolean): number {
-  const isOfPaths = pictures.every(isPath);
-  return sheet.textSize * (isLarge ? GAP.large : isOfPaths ? GAP.path : GAP.small);
-}
+/** The room between two pictures: little between two paths, each with room of its own about it. */
+const gapOf = (sheet: Sheet, pictures: PartPicture[]) =>
+  sheet.textSize * (pictures.every(isPath) ? GAP.paths : GAP.others);
 
-/** The pictures that a sheet has the width for: without a tile's surface where it does not fit, then without the
- * first ones on a tile, which say least alone, or the last ones where they are large; one at least. */
-function fitting(sheet: Sheet, pictures: { at: number; picture: PartPicture }[], isLarge: boolean) {
+/** The pictures that a sheet has the width for: without a surface where it does not fit, then without the first ones,
+ * which say least alone; one at least on a tile, and none in a panel where not one fits beside the settings. */
+function fitting(sheet: Sheet, pictures: { at: number; picture: PartPicture }[], { isLarge }: PartLook) {
+  const fewest = isLarge ? 0 : 1;
   const taken = (shown: typeof pictures) => {
     const placed = shown.map(({ picture }) => picture);
-    const gap = gapOf(sheet, placed, isLarge);
-    return placed.reduce((width, picture) => width + leastWidth(sheet, picture, isLarge) + gap, -gap);
+    const gap = gapOf(sheet, placed);
+    return placed.reduce((width, picture) => width + leastWidth(sheet, picture) + gap, -gap);
   };
   let shown = pictures;
-  while (shown.length > 1 && taken(shown) > sheet.width) {
+  while (shown.length > fewest && taken(shown) > sheet.width) {
     const withoutSurface = shown.filter(({ picture }) => !isSurface(picture));
     const isShorter = withoutSurface.length > 0 && withoutSurface.length < shown.length;
-    shown = isShorter ? withoutSurface : isLarge ? shown.slice(0, -1) : shown.slice(1);
+    shown = isShorter ? withoutSurface : shown.slice(1);
   }
   return shown;
 }
@@ -87,21 +87,18 @@ function sharesOf(pictures: PartPicture[]): number[] {
     return pictures.map(() => 1 / pictures.length);
   }
   const isOutline = first.kind === PartPictureKindValues.Outline;
-  const isSwept = first.points.length > 0;
-  const curves = isSurface(second) ? FIRST_SHARES.surface : isSwept ? FIRST_SHARES.curves : HALF;
-  const share = isOutline ? FIRST_SHARES.outline : curves;
+  const share = isOutline ? FIRST_SHARES.outline : isSurface(second) ? FIRST_SHARES.surface : HALF;
   return [share, 1 - share];
 }
 
-/** Where each of the pictures that a sheet shows is on it: in a tile that others share, those of the first one's kind. */
-function panesOf(sheet: Sheet, pictures: PartPicture[], { isLarge, isPlain }: PartLook): Pane[] {
-  const numbered = pictures.map((picture, at) => ({ at, picture }));
-  const placed = numbered.filter(({ picture }) => (isLarge ? picture.is_in_panel : picture.is_on_tile));
-  const kind = placed[0]?.picture.kind;
-  const shown = isPlain ? placed.filter(({ picture }) => picture.kind === kind) : placed;
-  const fitted = fitting(sheet, shown, isLarge);
+/** Where each of the pictures that a sheet shows is on it: those of the panel where the part is drawn large, and those of
+ * its tile where it is not. */
+function panesOf(sheet: Sheet, { made }: PartPictures, look: PartLook): Pane[] {
+  const numbered = made.map((picture, at) => ({ at, picture }));
+  const placed = numbered.filter(({ picture }) => picture.is_in_panel === look.isLarge);
+  const fitted = fitting(sheet, placed, look);
   const drawn = fitted.map(({ picture }) => picture);
-  const [shares, gap] = [sharesOf(drawn), gapOf(sheet, drawn, isLarge)];
+  const [shares, gap] = [sharesOf(drawn), gapOf(sheet, drawn)];
   const room = sheet.width - gap * (fitted.length - 1);
   let x = 0;
   return fitted.map((pane, place) => {
@@ -122,9 +119,8 @@ function soundArea(area: Area, picture: PartPicture, { look, level, side }: Draw
   return { ...area, y: (area.height - height) * HALF, width: area.width * (picture.time_share / side), height };
 }
 
-/** Whether a picture has its name over it: a large one after the first, but one with a caption, which says it. */
-const isNamed = ({ look }: DrawnPart, picture: PartPicture, place: number) =>
-  look.isLarge && place > 0 && picture.caption === null;
+/** Whether a picture has its name over it: a large one, but one with a caption, which says it. */
+const isNamed = ({ look }: DrawnPart, picture: PartPicture) => look.isLarge && picture.caption === null;
 
 /** The area under a picture's name. */
 function underName(sheet: Sheet, area: Area): Area {
@@ -137,9 +133,9 @@ function onPanes(sheet: Sheet, part: DrawnPart, draw: (pane: Pane, area: Sheet, 
   if (part.drawing.kind !== PartDrawingKinds.Pictures) {
     return;
   }
-  for (const [place, pane] of panesOf(sheet, part.drawing.drawn, part.look).entries()) {
+  for (const pane of panesOf(sheet, part.drawing.drawn, part.look)) {
     const { picture } = pane;
-    const room = isNamed(part, picture, place) ? underName(sheet, pane.area) : pane.area;
+    const room = isNamed(part, picture) ? underName(sheet, pane.area) : pane.area;
     const drawn = { picture, look: part.look, side: part.side };
     sheet.within(soundArea(room, picture, part), (area) => {
       draw(pane, area, drawn);
@@ -148,29 +144,10 @@ function onPanes(sheet: Sheet, part: DrawnPart, draw: (pane: Pane, area: Sheet, 
 }
 
 const routesOf = (part: DrawnPart): DrawnRoutes | null =>
-  part.drawing.kind === PartDrawingKinds.Flows
-    ? { flows: part.drawing.drawn, isLarge: part.look.isLarge, slot: part.slot, side: part.side }
-    : null;
+  part.drawing.kind === PartDrawingKinds.Flows ? { flows: part.drawing.drawn, slot: part.slot, side: part.side } : null;
 
 const outputOf = (part: DrawnPart): DrawnOutput | null =>
-  part.drawing.kind === PartDrawingKinds.Output
-    ? { output: part.drawing.drawn, isLarge: part.look.isLarge, side: part.side }
-    : null;
-
-/** Whether a part shows anything on a sheet: a part that is off, a Mod Matrix with no route and a figure do not. */
-export function hasDrawing(drawing: PartDrawing | undefined): boolean {
-  switch (drawing?.kind) {
-    case PartDrawingKinds.Pictures:
-      return drawing.drawn.length > 0;
-    case PartDrawingKinds.Flows:
-      return drawing.drawn.flows.length > 0;
-    case PartDrawingKinds.Output:
-      return true;
-    case PartDrawingKinds.Figure:
-    case undefined:
-      return false;
-  }
-}
+  part.drawing.kind === PartDrawingKinds.Output ? { output: part.drawing.drawn, side: part.side } : null;
 
 /** The pictures, by their places, whose own curve the note that sounds now replaces. */
 export const movedCurves = (moments: PartPictureMoment[]) =>
@@ -185,11 +162,11 @@ export function drawPartStill(sheet: Sheet, part: DrawnPart, moved: number[]): v
     drawOutput(sheet, output);
   }
   if (part.drawing.kind === PartDrawingKinds.Pictures) {
-    panesOf(sheet, part.drawing.drawn, part.look).forEach(({ picture, area }, place) => {
-      if (isNamed(part, picture, place)) {
+    for (const { picture, area } of panesOf(sheet, part.drawing.drawn, part.look)) {
+      if (isNamed(part, picture)) {
         sheet.text(picture.heading, [area.x, sheet.textSize * HALF], { alpha: NAME.alpha });
       }
-    });
+    }
   }
   onPanes(sheet, part, ({ at }, area, drawn) => {
     drawStill(area, drawn, moved.includes(at));

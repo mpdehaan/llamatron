@@ -218,11 +218,18 @@ function chosenSettings(details: UiDetailsDescription): UiTileSettings {
   return { columns: details.groups.flatMap((group) => group.columns), buttons: details.tab_buttons };
 }
 
+/** The slot of the Mod Matrix that the cursor is on, by its row in the table. */
+function slotAt({ table, cursor }: UiDetailsDescription): number | null {
+  const rows = table?.rows ?? [];
+  const at = rows.findIndex(({ cells }) => cells.some((cell) => cell !== null && cell.target === cursor));
+  return at < 0 ? null : at;
+}
+
 /** The page's tabs: its tiles, or a row of tabs with the page's marks at its right. */
 function PageTabs({ details, ...shown }: Required<Pick<DetailsShown, 'details' | 'pictures' | 'drag'>>) {
   if (hasTiles(details.tabs)) {
     const chosen = chosenSettings(details);
-    return <PartTiles tabs={details.tabs} cursor={details.cursor} chosen={chosen} {...shown} />;
+    return <PartTiles tabs={details.tabs} cursor={details.cursor} chosen={chosen} slot={slotAt(details)} {...shown} />;
   }
   return (
     <div class="tabs-and-marks">

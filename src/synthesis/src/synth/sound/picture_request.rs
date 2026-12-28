@@ -49,6 +49,11 @@ impl PictureRequest {
         self.entry.heading
     }
 
+    /// Whether any picture of the entry asked for is in the panel.
+    pub fn has_panel_picture(&self) -> bool {
+        self.entry.room.has_panel_picture()
+    }
+
     /// Whether another request makes the same pictures.
     pub fn is_same(&self, other: &PictureRequest) -> bool {
         self.is_at_same_tempo(other)

@@ -261,6 +261,21 @@ mod tests {
         assert!(wrong.is_empty(), "{wrong:#?}");
     }
 
+    /// Every part that every preset gives pictures has one of them on its tile, so that no tile is empty.
+    #[test]
+    fn every_part_with_pictures_has_one_on_its_tile() {
+        let presets =
+            oscillators::REGISTRY.iter().flat_map(|entry| oscillators::presets(entry.name));
+        for preset in presets {
+            for part in preset.sound().drawn_parts() {
+                let pictures = part.pictures(AT);
+                let is_on_tile = |picture: &HeadedPicture| !picture.is_in_panel;
+                let has_one = pictures.is_empty() || pictures.iter().any(is_on_tile);
+                assert!(has_one, "{}: {}", preset.name(), part.component());
+            }
+        }
+    }
+
     /// Every component drawn by a figure has another one once any of its settings is moved.
     #[test]
     fn every_setting_of_a_component_drawn_by_a_figure_changes_the_figure() {

@@ -12,7 +12,8 @@ use super::{text, CRESCENDO, SUSTAIN};
 use crate::pictures::measures::wave_curve;
 use crate::pictures::text::MSG_ONLY_CURVE;
 use crate::pictures::{
-    DrawFunction, MovedBy, Picture, PictureAxis, PictureEntry, PictureInputs, PointsSource,
+    DrawFunction, MovedBy, Picture, PictureAxis, PictureEntry, PictureInputs, PictureRoom,
+    PointsSource,
 };
 
 /// How long the drawn note's key is down, and the longest that its end is followed, in seconds.
@@ -23,6 +24,7 @@ pub(super) const SWELL: PictureEntry = PictureEntry {
     heading: text::MSG_SWELL_PICTURE,
     source: PointsSource::Formula,
     moved_by: MovedBy::Only(&[CRESCENDO.id(), SUSTAIN.id()]),
+    room: PictureRoom::Tile,
     draw: DrawFunction::Curves(swell),
 };
 

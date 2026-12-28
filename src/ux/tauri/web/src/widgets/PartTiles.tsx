@@ -116,7 +116,7 @@ function TileSettings({
 }
 
 /** What a part shows in its tile, its name in place of pictures where it has one, or that nothing is chosen for it. */
-function CellPictures({ tiled: { tab, tile }, pictures, isShared, chosen, cursor }: CellShown) {
+function CellPictures({ tiled: { tab, tile }, pictures, isShared, chosen, cursor, slot }: CellShown) {
   const settings = tab.is_chosen ? chosen : tab.settings;
   if (tile.has_settings && settings) {
     return <TileSettings settings={settings} cursor={tab.is_chosen ? cursor : null} isChosen={tab.is_chosen} />;
@@ -143,6 +143,7 @@ function CellPictures({ tiled: { tab, tile }, pictures, isShared, chosen, cursor
           isPlain={isShared}
           isUnused={tile.is_unused}
           level={tile.level_percent}
+          slot={slot}
         />
       )}
     </div>
@@ -192,8 +193,9 @@ function TileHead({ tile }: { tile: TabTile }) {
 
 /** Where the cursor is, the pictures of the page's parts, and the drag under way. */
 type Shown = { cursor: UiTargetId | null; pictures: PicturesByPart; drag: UiDragDescription | null } & ChosenShown;
-/** The chosen tab's settings, which its tile shows where it shows its settings; none for a tile of no tab chosen. */
-type ChosenShown = { chosen: UiTileSettings | null };
+/** The chosen tab's settings, which its tile shows where it shows its settings, and the slot of the Mod Matrix that the
+ * cursor is on, which its tile shows in amber; none for a tile of no tab chosen. */
+type ChosenShown = { chosen: UiTileSettings | null; slot: number | null };
 /** One tab of a tile, and whether others share the tile. */
 type CellShown = Shown & { tiled: TiledTab; isShared: boolean };
 
@@ -248,15 +250,16 @@ function useChosenSettings(chosen: UiTileSettings): UiTileSettings {
  * cursor can be on. */
 type TilesShown = { tabs: UiTabRow; chosen: UiTileSettings } & Omit<Shown, 'chosen'>;
 
-export function PartTiles({ tabs, cursor, pictures, drag, chosen }: TilesShown) {
+export function PartTiles({ tabs, cursor, pictures, drag, chosen, slot }: TilesShown) {
   const { tiles, rows } = useTiles(tabs);
   const settings = useChosenSettings(chosen);
   return (
     <nav class={PART_TILES} style={{ '--tile-rows': rows.length }}>
       {tiles.map((sharing) => {
         const targets = sharing.map(({ tab }) => tab.target);
-        const isChosen = sharing.some(({ tab }) => tab.is_chosen && tab.tile?.has_settings);
-        const places = isChosen ? [...targets, ...settingsTargets(settings)] : targets;
+        const isChosen = sharing.some(({ tab }) => tab.is_chosen);
+        const hasSettings = sharing.some(({ tab }) => tab.is_chosen && tab.tile?.has_settings);
+        const places = hasSettings ? [...targets, ...settingsTargets(settings)] : targets;
         return (
           <ShownTile
             sharing={sharing}
@@ -264,7 +267,8 @@ export function PartTiles({ tabs, cursor, pictures, drag, chosen }: TilesShown) 
             cursor={cursor !== null && places.includes(cursor) ? cursor : null}
             pictures={pictures}
             drag={dragOf(targets, drag)}
-            chosen={isChosen ? settings : null}
+            chosen={hasSettings ? settings : null}
+            slot={isChosen ? slot : null}
           />
         );
       })}

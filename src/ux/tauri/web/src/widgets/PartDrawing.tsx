@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// What a part of an instrument shows, on its tile and large beside its settings: a canvas that its pictures, its routes
-// or its output are drawn on, or a figure for a part that no curve can show.
+// What a part of an instrument shows on its tile or, large, in the panel: a canvas that its pictures, its routes or its
+// output are drawn on, or a figure for a part that no curve can show.
 import { memo } from 'preact/compat';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { type PartDrawing, PartDrawingKinds } from '../generated/descriptions';
@@ -19,7 +19,7 @@ const SIDE_TOKEN = '--part-picture-side';
 /** The loudest a part is, in percent. */
 const FULL_LEVEL = 100;
 
-/** A part to draw: its key and what it shows; whether large, beside its settings; whether it shares its tile with others
+/** A part to draw: its key and what it shows; whether large, in the panel; whether it shares its tile with others
  * and is drawn without marks; whether nothing uses it; how loud it is, in percent of the loudest; and the slot of the Mod
  * Matrix that the cursor is on. */
 export type PartShown = {
@@ -57,7 +57,7 @@ function CanvasDrawing(shown: PartShown) {
   });
   return (
     <div class="part-canvas-room">
-      <canvas class={shown.isLarge ? `${PART_CANVAS} large` : PART_CANVAS} ref={canvas} aria-hidden="true" />
+      <canvas class={PART_CANVAS} ref={canvas} aria-hidden="true" />
     </div>
   );
 }

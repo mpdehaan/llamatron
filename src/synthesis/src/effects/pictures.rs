@@ -65,6 +65,7 @@ pub(crate) const fn tail(
         heading: text::MSG_TAIL_PICTURE,
         source: PointsSource::Formula,
         moved_by,
+        room: PictureRoom::TileThenPanel,
         draw: DrawFunction::Tail(draw),
     }
 }
@@ -131,9 +132,7 @@ impl TailTimes {
             PictureCurve::along(band.label(), &across, CURVE_POINTS, level)
         };
         let curves = shown.iter().map(band_curve).collect();
-        Picture::new(across, PictureAxis::level(0.0, 1.0), curves)
-            .drawn_as(PictureKind::Bands)
-            .shown_on(PictureRoom::Tile)
+        Picture::new(across, PictureAxis::level(0.0, 1.0), curves).drawn_as(PictureKind::Bands)
     }
 
     /// The level of every frequency of the tail at each of many moments, the first at the back.
@@ -147,7 +146,6 @@ impl TailTimes {
         let value = TextValue::Seconds(longest);
         Picture::new(FREQUENCY, TAIL_LEVEL, curves.collect())
             .drawn_as(PictureKind::Surface)
-            .shown_on(PictureRoom::Panel)
             .with_caption(PictureText { text: text::MSG_TAIL_SECONDS, value })
     }
 }

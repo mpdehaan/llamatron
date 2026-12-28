@@ -11,7 +11,8 @@ use super::{render_hit, text, DrumNote, HitSamples};
 use crate::dsp::{PlaySeed, MAX_VELOCITY, MIDDLE_C};
 use crate::pictures::measures::outline_picture;
 use crate::pictures::{
-    DrawFunction, DrawnSound, MovedBy, PictureEntry, PictureInputs, PicturePlan, PointsSource,
+    DrawFunction, DrawnSound, MovedBy, PictureEntry, PictureInputs, PicturePlan, PictureRoom,
+    PointsSource,
 };
 use crate::synth::oscillators::drum::DrumOscillators;
 use crate::synth::oscillators::drum_voice::{recipe_of, CHOKE, KNOBS, OVERLAP};
@@ -21,6 +22,7 @@ pub(crate) const HIT: PictureEntry = PictureEntry {
     heading: text::MSG_HIT_PICTURE,
     source: PointsSource::Measured,
     moved_by: MovedBy::EveryBut(&[CHOKE.id(), OVERLAP.id()]),
+    room: PictureRoom::Tile,
     draw: DrawFunction::Sound(|inputs| {
         let hit = hit_of(&DrumOscillators::from_data(inputs.part), inputs);
         let samples: Vec<f64> = hit.iter().map(|sample| f64::from(*sample)).collect();

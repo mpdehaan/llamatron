@@ -12,7 +12,7 @@ use crate::pictures::movement::{Follows, NoteLevels};
 use crate::pictures::text::MSG_ONLY_CURVE;
 use crate::pictures::{
     DrawFunction, MovedBy, Picture, PictureAxis, PictureCurve, PictureEntry, PictureInputs,
-    PointsSource, CURVE_POINTS,
+    PictureRoom, PointsSource, CURVE_POINTS,
 };
 
 /// The change of level too small to see, under which an envelope has settled or fallen silent.
@@ -56,6 +56,7 @@ const fn entry(moved_by: MovedBy, draw: fn(&PictureInputs<'_>) -> Picture) -> Pi
         heading: text::MSG_LEVEL_PICTURE,
         source: PointsSource::Formula,
         moved_by,
+        room: PictureRoom::Tile,
         draw: DrawFunction::Curves(draw),
     }
 }

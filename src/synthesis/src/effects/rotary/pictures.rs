@@ -11,7 +11,7 @@ use super::sound::RotorTurns;
 use super::{text, ACCELERATION, DRUM_SPEED, SPEED};
 use crate::pictures::{
     AxisUnit, DrawFunction, MovedBy, Picture, PictureAxis, PictureCurve, PictureEntry,
-    PictureInputs, PicturePlan, PointsSource, CURVE_POINTS,
+    PictureInputs, PicturePlan, PictureRoom, PointsSource, CURVE_POINTS,
 };
 
 /// How long the rotors are followed, in seconds, half of it speeding up and half slowing down.
@@ -23,6 +23,7 @@ pub(super) const PLAN: PicturePlan = PicturePlan::Pictures(&[PictureEntry {
     heading: text::MSG_TURNS_PICTURE,
     source: PointsSource::Formula,
     moved_by: MovedBy::Only(&[SPEED.id(), DRUM_SPEED.id(), ACCELERATION.id()]),
+    room: PictureRoom::Tile,
     draw: DrawFunction::Curves(turns),
 }]);
 

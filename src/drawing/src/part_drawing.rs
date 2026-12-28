@@ -1,9 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What the tile of a part of an instrument or a mixer shows, one way for each kind of part: its pictures, a figure made
-//! from its settings, the Mod Matrix's routes, or its output; and those that need no picture made and so are described
-//! at once.
+//! What a part of an instrument or a mixer shows, one way for each kind of part: its pictures, a figure made from its
+//! settings, the Mod Matrix's routes, or its output; and those that need no picture made and so are described at once.
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::addresses::scope::ReadScope;
@@ -25,14 +24,23 @@ use crate::part_picture::{marks_of, PartPicture, PartPictureMark, PART_PICTURE_S
 use crate::part_picture_request::synth_parts;
 use crate::route_flows::RouteFlows;
 
-/// What a part's tile shows, and its tab beside its settings where there is room.
+/// What a part shows: its pictures, each on its tile or in the panel; or, on its tile alone, a figure, the routes or the
+/// output.
 #[derive(Serialize, TS, Clone, Debug, PartialEq, Eq)]
 #[serde(tag = "kind", content = "drawn")]
 pub enum PartDrawing {
-    Pictures(Vec<PartPicture>),
+    Pictures(PartPictures),
     Figure(PartFigure),
     Flows(RouteFlows),
     Output(OutputPicture),
+}
+
+/// The pictures of a part that are made so far, and whether any of all its pictures is in the panel, which is known
+/// before they are made, so that the settings beside it never move.
+#[derive(Serialize, TS, Clone, Debug, Default, PartialEq, Eq)]
+pub struct PartPictures {
+    pub has_panel_picture: bool,
+    pub made: Vec<PartPicture>,
 }
 
 /// A figure made from a part's settings: the artwork of what the part stands for, and the shade of each block, a row
@@ -74,7 +82,7 @@ impl PartDrawing {
     /// Its pictures, none for one of another kind.
     pub fn pictures(&self) -> &[PartPicture] {
         match self {
-            PartDrawing::Pictures(pictures) => pictures,
+            PartDrawing::Pictures(pictures) => &pictures.made,
             PartDrawing::Figure(_) | PartDrawing::Flows(_) | PartDrawing::Output(_) => &[],
         }
     }

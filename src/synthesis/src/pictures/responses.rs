@@ -5,7 +5,7 @@
 
 use super::{
     text, DrawFunction, MovedBy, Picture, PictureAxis, PictureCurve, PictureEntry, PictureInputs,
-    PointsSource, FREQUENCY, RESPONSE_POINTS,
+    PictureRoom, PointsSource, FREQUENCY, RESPONSE_POINTS,
 };
 use crate::dsp::response::{decibels_of, Response};
 
@@ -25,6 +25,7 @@ pub(crate) const fn entry(
         heading: text::MSG_RESPONSE,
         source: PointsSource::Formula,
         moved_by,
+        room: PictureRoom::Tile,
         draw: DrawFunction::Curves(draw),
     }
 }

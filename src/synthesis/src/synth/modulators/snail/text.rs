@@ -4,11 +4,8 @@
 //! The texts of Snail.
 
 pub(crate) const MSG_SNAIL_NAME: &str = "Snail";
-/// The pictures of the paths that its circuits take, and each one's name with its speed.
+/// The pictures of the paths that its circuits take.
 pub(super) const MSG_PATH_PICTURE: &str = "Movement";
-pub(super) const MSG_SLOW_PATH: &str = "Slow, {value}";
-pub(super) const MSG_SLOWER_PATH: &str = "Slower, {value}";
-pub(super) const MSG_SLOWEST_PATH: &str = "Slowest, {value}";
 pub(crate) const MSG_SHORT_SLOW: &str = "A";
 pub(crate) const MSG_SLOWER: &str = "LFO {number} slower";
 pub(crate) const MSG_SHORT_SLOWER: &str = "B";

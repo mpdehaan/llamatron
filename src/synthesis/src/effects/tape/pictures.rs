@@ -11,7 +11,8 @@ use super::side::TapeSide;
 use super::{text, BUMP, DRIVE, SPEED};
 use crate::pictures::measures::Tone;
 use crate::pictures::{
-    responses, DrawFunction, MovedBy, PictureEntry, PictureInputs, PicturePlan, PointsSource,
+    responses, DrawFunction, MovedBy, PictureEntry, PictureInputs, PicturePlan, PictureRoom,
+    PointsSource,
 };
 
 pub(super) const PLAN: PicturePlan = PicturePlan::Pictures(&[
@@ -23,6 +24,7 @@ pub(super) const PLAN: PicturePlan = PicturePlan::Pictures(&[
         heading: text::MSG_SINE_PICTURE,
         source: PointsSource::Measured,
         moved_by: MovedBy::Only(const { &[DRIVE.id(), SPEED.id(), BUMP.id()] }),
+        room: PictureRoom::Tile,
         draw: DrawFunction::Curves(|inputs| {
             let mut side = side(inputs);
             Tone::SINE.through_matched(inputs.rate, |sample| side.recorded(sample))

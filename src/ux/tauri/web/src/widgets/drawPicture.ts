@@ -11,9 +11,9 @@ import {
   PartPictureKindValues,
   type PartPictureMoment,
 } from '../generated/descriptions';
-import { HALF, TWICE, type Place, type Sheet, type Stroke } from './sheet';
+import { HALF, TWICE, type Area, type Place, type Sheet, type Stroke } from './sheet';
 
-/** How a part is drawn: without marks where it shares a tile with others; and large, beside its settings. */
+/** How a part is drawn: without marks where it shares a tile with others; and large, in the panel beside its settings. */
 export type PartLook = { isPlain: boolean; isLarge: boolean };
 
 /** The parts a picture's width and its height are counted in: the drawings' own measure. */
@@ -50,9 +50,10 @@ const BASE_SHADE = { from: 0.42, to: 0.04 };
 const BODY_SHADE = { from: 0.95, to: 0.5 };
 /** The bars of a sound's harmonics: the first ones wider, so that they are counted. */
 const HARMONIC = { least: 0.3, more: 0.65, wide: 2.2, narrow: 1, first: 12 };
-/** The bars of echoes: how the height follows the level, the room over them for their numbers, their widths, how strong
- * they are, and how many have a number, beside them. */
-const ECHO = { curve: 0.6, over: 24, wide: 9, narrow: 4, least: 0.35, more: 0.65, bright: 0.4, numbered: 4, inset: 6 };
+/** The bars of echoes: how the height follows the level, the room over them for their numbers, their width, how strong
+ * they are, their distance from the sheet's sides, and how far over a bar the middle of its number is, in the sheet's own
+ * type sizes. */
+const ECHO = { curve: 0.6, over: 24, wide: 4, least: 0.35, more: 0.65, bright: 0.4, inset: 6, numberOver: 0.75 };
 /** The bands of a tail from its darkest frequencies to its brightest, their inset past the bar of the sound itself, and
  * that bar. */
 const BAND_SHADES = [{ alpha: 0.24 }, { alpha: 0.42 }, { alpha: 0.9 }];
@@ -64,12 +65,12 @@ const SURFACE = { over: 0.16, deep: 0.6, tall: 1.15, inset: 3, back: 0.3, front:
 const SURFACE_GROUND = { from: 0.96, to: 0.7 };
 const MOMENT_ROW = { alpha: 1, width: 2.6, isRaised: true };
 /** The ring of a point marked on a picture, the text beside it, and a moving point. */
-const RING = { large: 5.5, small: 4, width: 2 };
+const RING = { radius: 4, width: 2 };
 const POINT_BESIDE = { across: 11, over: 9, scale: 1.08 };
-const MOVING_POINT = { large: 5, small: 3.6 };
+const MOVING_POINT = 3.6;
 /** A path: its thin line, and the room left round it. */
 const PATH_LINE = { alpha: 0.3, width: 0.8 };
-const PATH_ROOM = { large: 14, small: 1.5 };
+const PATH_ROOM = 1.5;
 
 /** The height of a sheet's line for nothing or its foot: over the texts of the marks, or its end where it has none. */
 export const footOf = (sheet: Sheet, isPlain: boolean) =>
@@ -133,7 +134,7 @@ function drawCurve(sheet: Sheet, drawn: DrawnPicture, curve: PartCurve): void {
     drawHarmonics(sheet, places, foot);
   } else if (curve.shape === PartCurveShapeValues.Marks) {
     places.forEach((place) => {
-      sheet.dot(place, RING.small);
+      sheet.dot(place, RING.radius);
     });
   } else if (curve.role === PartCurveRoleValues.Own) {
     drawOwn(sheet, drawn, places, curve.shape);
@@ -143,8 +144,8 @@ function drawCurve(sheet: Sheet, drawn: DrawnPicture, curve: PartCurve): void {
 }
 
 /** A ring at a point with a text beside it, on the side of it that has the room. */
-function drawPoint(sheet: Sheet, look: PartLook, [x, y]: Place, text: string): void {
-  sheet.ring([x, y], look.isLarge ? RING.large : RING.small, RING.width);
+function drawPoint(sheet: Sheet, [x, y]: Place, text: string): void {
+  sheet.ring([x, y], RING.radius, RING.width);
   const { across, over, scale } = POINT_BESIDE;
   const isAtLeft = x + across + sheet.widthOf(text, scale) > sheet.width;
   const place: Place = [isAtLeft ? x - across : x + across, Math.max(sheet.textSize * HALF, y - over)];
@@ -167,7 +168,7 @@ function drawCurves(sheet: Sheet, drawn: DrawnPicture, isMoved: boolean): void {
     drawCurve(sheet, drawn, curve);
   });
   points.forEach(({ across, down: height, text }) => {
-    drawPoint(sheet, look, at([across, height]), text);
+    drawPoint(sheet, at([across, height]), text);
   });
   if (!look.isPlain) {
     drawMarks(sheet, drawn, foot);
@@ -185,25 +186,36 @@ function drawOutline(sheet: Sheet, drawn: DrawnPicture): void {
   sheet.body([...top, ...[...under].reverse()], foot, BODY_SHADE);
 }
 
-/** Echoes as bars from the foot, the first of them numbered where they are drawn large. */
+/** A text over one of the bars of a sheet, left out where any of them would be under it. */
+function drawOverBar(sheet: Sheet, bars: Area[], bar: Area, text: string): void {
+  const middle = bar.x + bar.width * HALF;
+  const line = Math.max(sheet.textSize * HALF, bar.y - sheet.textSize * ECHO.numberOver);
+  const [half, foot] = [sheet.widthOf(text) * HALF, line + sheet.textSize * HALF];
+  const isUnderText = ({ x, y, width }: Area) => x < middle + half && middle - half < x + width && y < foot;
+  if (!bars.some(isUnderText)) {
+    sheet.text(text, [middle, line], { alpha: POINT_TEXT, align: 'center' });
+  }
+}
+
+/** Echoes as bars from the foot, the first echo of each tap with the tap's number over it. */
 function drawEchoes(sheet: Sheet, drawn: DrawnPicture): void {
-  const { picture, look, side } = drawn;
+  const { picture, side } = drawn;
   const { foot } = placer(drawn, sheet);
-  const across = (place: number) => ECHO.inset + (place / side) * (sheet.width - TWICE * ECHO.inset);
+  const levelOf = (down: number) => 1 - down / side;
+  const barAt = (place: number, down: number): Area => {
+    const height = levelOf(down) ** ECHO.curve * (foot - ECHO.over);
+    const middle = ECHO.inset + (place / side) * (sheet.width - TWICE * ECHO.inset);
+    return { x: middle - ECHO.wide * HALF, y: foot - height, width: ECHO.wide, height };
+  };
   drawMarks(sheet, drawn, foot);
-  for (const { role, points } of picture.curves) {
-    points.forEach(([place, down], at) => {
-      const level = 1 - down / side;
-      const height = level ** ECHO.curve * (foot - ECHO.over);
-      const width = look.isLarge ? ECHO.wide : ECHO.narrow;
-      const x = across(place);
-      const bar = { x: x - width * HALF, y: foot - height, width, height };
-      sheet.box(bar, ECHO.least + ECHO.more * level ** ECHO.bright, { isRaised: true });
-      if (look.isLarge && role === PartCurveRoleValues.Own && at < ECHO.numbered) {
-        const beside: Place = [x + width, Math.max(foot - height, sheet.textSize * HALF)];
-        sheet.text(String(at + 1), beside, { alpha: POINT_TEXT });
-      }
-    });
+  const echoes = picture.curves.flatMap(({ points }) => points);
+  for (const [place, down] of echoes) {
+    const alpha = ECHO.least + ECHO.more * levelOf(down) ** ECHO.bright;
+    sheet.box(barAt(place, down), alpha, { isRaised: true });
+  }
+  const bars = echoes.map(([place, down]) => barAt(place, down));
+  for (const { across, down, text } of picture.points) {
+    drawOverBar(sheet, bars, barAt(across, down), text);
   }
 }
 
@@ -266,22 +278,11 @@ function drawSurface(sheet: Sheet, drawn: DrawnPicture): void {
 }
 
 /** The places of a path's points about a middle, as wide as they are high. */
-function pathPlaces(sheet: Sheet, { picture, look, side }: DrawnPicture): Place[] {
-  const room = look.isLarge ? PATH_ROOM.large : PATH_ROOM.small;
-  const under = look.isLarge ? sheet.textSize * FOOT_ROOM : 0;
-  const size = Math.max(1, Math.min(sheet.width, sheet.height - under) - TWICE * room);
-  const [left, top] = [(sheet.width - size) * HALF, (sheet.height - under - size) * HALF];
+function pathPlaces(sheet: Sheet, { picture, side }: DrawnPicture): Place[] {
+  const size = Math.max(1, Math.min(sheet.width, sheet.height) - TWICE * PATH_ROOM);
+  const [left, top] = [(sheet.width - size) * HALF, (sheet.height - size) * HALF];
   const points = picture.curves[0]?.points ?? [];
   return points.map(([across, down]) => [left + (across / side) * size, top + (down / side) * size]);
-}
-
-/** A path, its speed written under it where it is large. */
-function drawPath(sheet: Sheet, drawn: DrawnPicture): void {
-  sheet.line(pathPlaces(sheet, drawn), PATH_LINE);
-  if (drawn.look.isLarge) {
-    const middle: Place = [sheet.width * HALF, markTextAt(sheet)];
-    sheet.text(drawn.picture.caption ?? '', middle, { alpha: CAPTION_TEXT, align: 'center' });
-  }
 }
 
 /** Whether a picture is of a path. */
@@ -307,14 +308,14 @@ export function drawStill(sheet: Sheet, drawn: DrawnPicture, isMoved: boolean): 
       drawOutline(sheet, drawn);
       return;
     case PartPictureKindValues.Path:
-      drawPath(sheet, drawn);
+      sheet.line(pathPlaces(sheet, drawn), PATH_LINE);
   }
 }
 
 /** Where the note that sounds now is on a picture, over what stays. */
 export function drawMoment(sheet: Sheet, drawn: DrawnPicture, moment: PartPictureMoment): void {
   const { foot, at } = placer(drawn, sheet);
-  const { picture, look } = drawn;
+  const { picture } = drawn;
   if (moment.row !== null) {
     sheet.line(surfacePlacer(sheet, drawn, foot).row(moment.row), MOMENT_ROW);
     return;
@@ -326,9 +327,9 @@ export function drawMoment(sheet: Sheet, drawn: DrawnPicture, moment: PartPictur
   if (moment.point) {
     const place = at(moment.point);
     if (moment.text !== null) {
-      drawPoint(sheet, look, place, moment.text);
+      drawPoint(sheet, place, moment.text);
     } else {
-      sheet.dot(place, look.isLarge ? MOVING_POINT.large : MOVING_POINT.small);
+      sheet.dot(place, MOVING_POINT);
     }
   }
 }

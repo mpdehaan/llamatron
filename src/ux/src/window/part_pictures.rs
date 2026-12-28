@@ -8,8 +8,7 @@
 use std::collections::BTreeMap;
 
 use llamatron_document::Document;
-use llamatron_drawing::part_drawing::{ready_drawings, PartDrawing};
-use llamatron_drawing::part_picture::PartPicture;
+use llamatron_drawing::part_drawing::{ready_drawings, PartDrawing, PartPictures};
 use llamatron_drawing::part_picture_request::{MadePartPictures, PartPictureRequest};
 use llamatron_model::addresses::sound_addresses::SoundOwner;
 use llamatron_model::pages::part_tiles::OUTPUT_PART;
@@ -47,7 +46,7 @@ pub(super) struct UiPartPictures {
 
 /// What a part that shows nothing any more shows.
 fn nothing_shown() -> PartDrawing {
-    PartDrawing::Pictures(Vec::new())
+    PartDrawing::Pictures(PartPictures::default())
 }
 
 impl UiPartPictures {
@@ -172,13 +171,17 @@ impl UiPartPictures {
     /// those are made.
     fn shown_pictures(&self) -> UiPicturesByPart {
         let Some(sound) = &self.sound else { return UiPicturesByPart::new() };
-        let mut made: BTreeMap<String, Vec<PartPicture>> =
-            sound.requests.iter().map(|request| (request.part_key(), Vec::new())).collect();
-        for (request, entry) in self.shown_entries() {
-            made.entry(request.part_key()).or_default().extend(entry.pictures().iter().cloned());
+        let mut pictures: BTreeMap<String, PartPictures> = BTreeMap::new();
+        for request in &sound.requests {
+            let of_part = pictures.entry(request.part_key()).or_default();
+            of_part.has_panel_picture |= request.has_panel_picture();
         }
-        let made = made.into_iter().map(|(part, shown)| (part, PartDrawing::Pictures(shown)));
-        made.chain(sound.ready.iter().cloned()).collect()
+        for (request, entry) in self.shown_entries() {
+            let of_part = pictures.entry(request.part_key()).or_default();
+            of_part.made.extend(entry.pictures().iter().cloned());
+        }
+        let drawn = pictures.into_iter().map(|(part, shown)| (part, PartDrawing::Pictures(shown)));
+        drawn.chain(sound.ready.iter().cloned()).collect()
     }
 
     /// Each entry of pictures that what is described asks for, with its pictures where they are made, for the

@@ -37,13 +37,18 @@ const CHORUS: (&str, &str) = (FIRST_EFFECT, "Chorus");
 const ECHOES: (&str, &str) = ("FX 2", "MultiTap");
 const EMPTY: &str = "FX 4";
 /// The parts drawn in ways of their own, each chosen on its tile: a reverb's tail, echoes, a Snail's paths, and the
-/// oscillators of a type with more groups of settings than the panel has the room for.
-const DRAWN_THEIR_OWN_WAY: [(&str, &str); 4] = [
+/// oscillators of two types with more settings than the panel has the room for, Drone's in groups and the Guitar's under
+/// a figure.
+const DRAWN_THEIR_OWN_WAY: [(&str, &str); 5] = [
     (FIRST_EFFECT, "Reverb 1"),
     ("FX 2", "MultiTap"),
     ("Mod 1", "Snail"),
     ("Oscillators", "Drone"),
+    ("Oscillators", "Guitar"),
 ];
+/// The tile that shows the route that the cursor is on, and the name of its picture then.
+const ROUTES: &str = "Mod Matrix";
+const ROUTE_AT_THE_CURSOR: &str = "Mod Matrix route at the cursor";
 /// The tiles whose pictures move while the instrument sounds.
 const MOVING: [&str; 4] = ["Filter", "Env 2 (filter)", "Mod Matrix", "Output"];
 /// The most answers of the page a tour waits for until an instrument has rung out and been silent for a moment.
@@ -165,6 +170,16 @@ fn choose_on_tile(tour: &mut UiTour, (tile, choice): (&str, &str)) {
     tour.click(tile);
     tour.press(&[DOWN, ENTER]);
     tour.click(choice);
+}
+
+/// The tile of the Mod Matrix with the cursor on a route in its table, at both sizes.
+fn show_the_route_at_the_cursor(tour: &mut UiTour) {
+    tour.click(ROUTES);
+    tour.press(&[DOWN]);
+    check_and_picture(tour, ROUTE_AT_THE_CURSOR);
+    tour.at_least_size(|tour| {
+        check_and_picture(tour, &format!("{ROUTE_AT_THE_CURSOR}{LEAST_SIZE}"));
+    });
 }
 
 /// The parts that are drawn in ways of their own, each with its settings, at both sizes; the synth as it was after.
@@ -292,6 +307,7 @@ pub(crate) fn every_tile_of_a_synth_and_of_a_kit_shows_its_part_at_both_sizes(to
     tour.click(PRESET_FIELD);
     tour.click(PRESET);
     show_the_tiles(tour, SYNTH);
+    show_the_route_at_the_cursor(tour);
     show_parts_drawn_their_own_way(tour);
     show_what_moves(tour, "");
     tour.at_least_size(|tour| show_what_moves(tour, LEAST_SIZE));

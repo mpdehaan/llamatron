@@ -9,7 +9,7 @@ use crate::dsp::smoother::SETTLED;
 use crate::pictures::measures::Tone;
 use crate::pictures::text::{MSG_LEVEL, MSG_ONLY_CURVE};
 use crate::pictures::{
-    AxisUnit, DrawFunction, MovedBy, Picture, PictureAxis, PictureCurve, PictureEntry,
+    AxisUnit, DrawFunction, MovedBy, Picture, PictureAxis, PictureCurve, PictureEntry, PictureRoom,
     PointsSource, CURVE_POINTS,
 };
 
@@ -24,6 +24,7 @@ pub(crate) const fn opening(moved_by: MovedBy) -> PictureEntry {
         heading: text::MSG_OPENING_PICTURE,
         source: PointsSource::Formula,
         moved_by,
+        room: PictureRoom::Tile,
         draw: DrawFunction::Curves(|inputs| {
             let amp = compiled(inputs.part);
             let gain = |level: f64| amp.gain(AmpLevel { level, ..AmpLevel::OPEN });
@@ -39,6 +40,7 @@ pub(crate) const fn sine(moved_by: MovedBy) -> PictureEntry {
         heading: text::MSG_SINE_PICTURE,
         source: PointsSource::Measured,
         moved_by,
+        room: PictureRoom::Tile,
         draw: DrawFunction::Curves(|inputs| {
             let amp = compiled(inputs.part);
             let mut state = AmpState::default();

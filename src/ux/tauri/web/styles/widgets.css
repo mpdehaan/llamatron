@@ -667,7 +667,8 @@
   margin: var(--panel-gap) 0;
 }
 
-/* Under the tiles the panel of the chosen part: its head, then its settings with its pictures large beside them. */
+/* Under the tiles the panel of the chosen part: its head, then its settings, beside them the pictures that its tile does
+   not show. */
 .part-panel {
   position: relative;
   display: flex;
@@ -730,14 +731,18 @@
   padding: calc(var(--tile-padding) * 0.8) var(--chevron-margin) var(--tile-padding);
 }
 
-/* The settings take the room of their columns, as far as the pictures' own, a chevron of theirs in the panel's own
-   margins; the gap before the pictures is there before they arrive, so that no column moves then. */
+/* The settings take the room of their columns, a chevron of theirs in the panel's own margins. */
 .panel-settings {
-  --before-pictures: calc(2 * var(--glass-cell) + var(--chevron-margin));
   display: flex;
   flex: 0 1 auto;
   flex-direction: column;
   min-width: 0;
+  max-width: 100%;
+}
+
+/* Beside a part's pictures they take it as far as the pictures' own room. */
+.panel-settings:has(+ .panel-pictures) {
+  --before-pictures: calc(2 * var(--glass-cell) + var(--chevron-margin));
   max-width: calc(100% - max(var(--panel-pictures-width), var(--before-pictures)));
   margin-right: var(--before-pictures);
 }

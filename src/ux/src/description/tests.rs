@@ -14,7 +14,7 @@ use llamatron_drawing::drawn::{
     ScrolledRows, DOTS_ACROSS, DOTS_DOWN,
 };
 use llamatron_drawing::part_drawing::{
-    FigureShade, OutputPicture, PartDrawing, PartFigure, SpeakersPicture,
+    FigureShade, OutputPicture, PartDrawing, PartFigure, PartPictures, SpeakersPicture,
 };
 use llamatron_drawing::part_picture::{
     PartCurve, PartCurveRole, PartCurveShape, PartPicture, PartPictureKind, PartPictureMark,
@@ -89,7 +89,7 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 138] = [
+const DECLARATIONS: [fn(&Config) -> String; 139] = [
     UiWindowDescription::decl,
     UiScroll::decl,
     UiDragDescription::decl,
@@ -120,6 +120,7 @@ const DECLARATIONS: [fn(&Config) -> String; 138] = [
     PictureBox::decl,
     ClipPictureKind::decl,
     PartDrawing::decl,
+    PartPictures::decl,
     PartFigure::decl,
     FigureShade::decl,
     RouteFlows::decl,

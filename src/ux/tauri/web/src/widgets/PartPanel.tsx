@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The panel under a page's tiles: at its top the name of the part shown, what it is, and where the panel has no room for
 // all its settings the names of their groups, those shown lit, a click on one going to it; under them the settings, and
-// beside these the part's pictures large, or the page's graphic where the part has none.
+// beside these the pictures of the part that its tile does not show, or the page's graphic where the part has none.
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import {
@@ -15,7 +15,6 @@ import {
   type UiTargetId,
 } from '../generated/descriptions';
 import { PageArtwork } from './Artwork';
-import { hasDrawing } from './drawPart';
 import { PartDrawn } from './PartDrawing';
 import type { PicturesByPart } from './PartTiles';
 import { COLUMN_ROW, RUN_AREA } from './scrolling';
@@ -100,23 +99,18 @@ function PanelHead({ panel, details }: { panel: UiPartPanel; details: UiDetailsD
   );
 }
 
-/** The slot of the Mod Matrix that the cursor is on, by its row in the table. */
-function slotAt({ table, cursor }: UiDetailsDescription): number | null {
-  const rows = table?.rows ?? [];
-  const at = rows.findIndex(({ cells }) => cells.some((cell) => cell !== null && cell.target === cursor));
-  return at < 0 ? null : at;
-}
+const hasPanelPicture = (drawing: PartDrawing) =>
+  drawing.kind === PartDrawingKinds.Pictures && drawing.drawn.has_panel_picture;
 
-const isDrawnLarge = (drawing: PartDrawing) => drawing.kind === PartDrawingKinds.Figure || hasDrawing(drawing);
-
-/** What the chosen part shows large; none for a part that is off. */
+/** The pictures of the chosen part that only the panel shows, their room there before they arrive; and the page's graphic
+ * for a part that has none. */
 function PanelPictures({ details, pictures }: { details: UiDetailsDescription; pictures: PicturesByPart }) {
   const tile = details.tabs.labels.find((tab) => tab.is_chosen)?.tile;
   const drawing = tile?.part ? pictures[tile.part] : undefined;
-  if (tile?.part && drawing && isDrawnLarge(drawing)) {
+  if (tile?.part && drawing && hasPanelPicture(drawing)) {
     return (
       <div class="panel-pictures">
-        <PartDrawn partKey={tile.part} drawing={drawing} isLarge slot={slotAt(details)} />
+        <PartDrawn partKey={tile.part} drawing={drawing} isLarge />
       </div>
     );
   }

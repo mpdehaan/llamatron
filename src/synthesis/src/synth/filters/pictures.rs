@@ -30,6 +30,7 @@ pub(crate) const fn response(moved_by: MovedBy) -> PictureEntry {
         heading: MSG_RESPONSE,
         source: PointsSource::Formula,
         moved_by,
+        room: PictureRoom::Tile,
         draw: DrawFunction::Several(response_pictures),
     }
 }
@@ -40,6 +41,7 @@ pub(crate) const fn saw(moved_by: MovedBy) -> PictureEntry {
         heading: text::MSG_SAW_PICTURE,
         source: PointsSource::Measured,
         moved_by,
+        room: PictureRoom::Panel,
         draw: DrawFunction::Curves(saw_picture),
     }
 }
@@ -111,7 +113,6 @@ fn surface_picture(swept: &SweptFilter, inputs: &PictureInputs<'_>) -> Picture {
     });
     Picture::new(FREQUENCY, responses::FILTERED, curves.collect())
         .drawn_as(PictureKind::Surface)
-        .shown_on(PictureRoom::Tile)
         .with_caption(PictureText { text: text::MSG_SWEEP_SECONDS, value: seconds })
         .following(Follows::Moment(levels))
 }
@@ -120,11 +121,10 @@ fn surface_picture(swept: &SweptFilter, inputs: &PictureInputs<'_>) -> Picture {
 fn saw_picture(inputs: &PictureInputs<'_>) -> Picture {
     let swept = SweptFilter::new(inputs);
     let mut state = FilterState::default();
-    let picture = Tone::SAW.through(inputs.rate, |sample| match &swept {
+    Tone::SAW.through(inputs.rate, |sample| match &swept {
         Some(swept) => swept.filter.process(&mut state, sample, swept.moves_at_cutoff()),
         None => sample,
-    });
-    picture.shown_on(PictureRoom::Panel)
+    })
 }
 
 impl CompiledFilter {

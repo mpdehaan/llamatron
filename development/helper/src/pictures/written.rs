@@ -332,6 +332,7 @@ fn picture_data(headed: &HeadedPicture) -> Data {
         heading,
         source,
         picture,
+        ..
     } = headed;
     let point = |(across, up): &(f64, f64)| Data::List(vec![number(*across), number(*up)]);
     let curves = picture.curves.iter().map(|curve| {

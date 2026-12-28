@@ -8,7 +8,8 @@ use super::sound::PERCUSSION_PITCH;
 use super::text;
 use crate::pictures::measures::outline_picture;
 use crate::pictures::{
-    DrawFunction, DrawnSound, MovedBy, PictureEntry, PictureInputs, PicturePlan, PointsSource,
+    DrawFunction, DrawnSound, MovedBy, PictureEntry, PictureInputs, PicturePlan, PictureRoom,
+    PointsSource,
 };
 use crate::synth::oscillators::key_run::KeyRun;
 use crate::synth::oscillators::pictures::middle;
@@ -20,6 +21,7 @@ pub(super) const PLAN: PicturePlan = PicturePlan::Pictures(&[PictureEntry {
     heading: text::MSG_HIT_PICTURE,
     source: PointsSource::Measured,
     moved_by: MovedBy::Every,
+    room: PictureRoom::Tile,
     draw: DrawFunction::Sound(hit),
 }]);
 
