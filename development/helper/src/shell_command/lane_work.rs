@@ -18,7 +18,7 @@ use crate::constants::lane_work::{
     COMMAND_OPTION, ENDS_GROUP, LANE_WORK, LEADING_WORDS, LINE_JOIN, SHELLS, VALUE_OPTION,
 };
 use crate::constants::shell_command::{INTERPRETERS, OPTION_START, WORD_AND_NEXT};
-use crate::subcommands::Subcommand;
+use crate::subcommands::is_running_program;
 use crate::text::MSG_LANE_NOT_OPEN;
 use crate::work_lanes::WorkLanes;
 
@@ -51,8 +51,7 @@ impl LaneWork {
                     .any(|argument| words.iter().any(|word| argument.starts_with(word))),
                 DoneWhen::RunsProgram => arguments
                     .iter()
-                    .filter_map(|argument| Subcommand::named(argument))
-                    .any(Subcommand::runs_program),
+                    .any(|argument| is_running_program(argument)),
             }
     }
 }

@@ -113,7 +113,10 @@ pub fn step_dialog_spot(dialog: &OpenDialog, press: &UiPointerPress) -> Option<D
     let range = match dialog {
         OpenDialog::Chord(_) => UiTargetRange::ChordDrawing,
         OpenDialog::Keyswitch(_) | OpenDialog::KeyswitchMap(_) => UiTargetRange::KeyswitchDrawing,
-        OpenDialog::Help(_) | OpenDialog::Notice(_) | OpenDialog::Settings(_) => return None,
+        OpenDialog::Help(_)
+        | OpenDialog::Notice(_)
+        | OpenDialog::Settings(_)
+        | OpenDialog::Progress(_) => return None,
     };
     if press.target != UiTargetId(range.first()) {
         return None;

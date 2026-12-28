@@ -6,19 +6,19 @@
 use llamatron_midi::{control, CHANNEL_MASK, CONTROL_CHANGE, KIND_MASK};
 
 use super::fading::FadeGain;
-use super::metering::MeteredOutput;
+use super::metering::{MeteredOutput, OutputTap};
 use super::plugin_slot::SpanRequest;
-use super::voices::is_busy;
+use super::recording::RecordedSource;
 use super::{
     AudioEngine, MidiEvent, MidiTarget, Rendering, Trash, FEWEST_SHARED, SHARED_FOR_SECONDS,
     SHARED_FROM_SHARE,
 };
+use crate::constants::audio::STEREO;
 use crate::constants::wire::event::NOTE_ON;
-use crate::fluid::FLUID_CHANNELS;
 use crate::instrument::patch::{BlockOutcome, Chunk};
-use crate::mixers::OutsideSound;
+use crate::mixers::{Mixers, OutsideSound};
 
-/// The gains a FluidSynth channel's sides are copied at, since FluidSynth sets its channels' levels itself.
+/// The gains an outside sound's sides and a mixer's are copied at, their levels being set already.
 const UNTURNED: (f32, f32) = (1.0, 1.0);
 
 impl AudioEngine {
@@ -46,19 +46,33 @@ impl AudioEngine {
         self.render_outside(start, frames);
         self.mixers.clear(frames);
         self.mix_instruments(frames);
+        self.throw_away_ended();
         self.mix_fluid();
         self.mix_plugins(frames);
+        self.mix_inputs(start, frames);
         self.mixers.finish(&mut self.worked.left, &mut self.worked.right);
+        self.tap_mixer(frames);
         self.counts.voices = self.voice_count() as u64;
         self.counts.failures = self.workers.failures();
         self.guard.guard(&mut self.worked.left, &mut self.worked.right);
+        if let Some(recording) = self.recording.as_mut() {
+            recording.copy(RecordedSource::Mix, start, (&self.worked.left, &self.worked.right));
+        }
+    }
+
+    /// Copy what a mixer sent out in the chunk just finished, while the meter is on a mixer.
+    fn tap_mixer(&mut self, frames: usize) {
+        let Some(tap) = self.tap.as_mut() else { return };
+        if let Some(mixer) = tap.mixer() {
+            tap.copy(self.mixers.sides(mixer, frames), UNTURNED);
+        }
     }
 
     /// The outside sounds' part of the chunk: each MIDI message due in it handed to what plays it at its sample.
     /// FluidSynth renders into its block up to each of its messages' samples, the message played there, then on to the
     /// next, so that each lands on its sample to FluidSynth's own block of 64; a plugin gathers its messages at their
-    /// samples, then works the span out. A fade's gain is taken by its channel's or its plugin's gain and never reaches
-    /// FluidSynth or the plugin.
+    /// samples, then works the span out. A fade's gain is taken by its channel's, its plugin's or its sound input's gain
+    /// and never reaches FluidSynth or the plugin; a sound input is sent nothing else that plays.
     pub(super) fn render_outside(&mut self, start: i64, frames: usize) {
         let end = start + frames as i64;
         self.fluid_block.clear(frames);
@@ -82,6 +96,7 @@ impl AudioEngine {
                         plugin.take_event(place, bytes);
                     }
                 }
+                MidiTarget::Input(_) => {}
             }
         }
         if let Some(fluid) = self.fluid.as_mut() {
@@ -93,39 +108,41 @@ impl AudioEngine {
         }
     }
 
-    /// Each FluidSynth channel's two sides, turned by its fade's gain, into the submixer its instrument chose.
+    /// Each FluidSynth channel's two sides into the mix.
     fn mix_fluid(&mut self) {
         if self.fluid.is_none() {
             return;
         }
-        for channel in 0..FLUID_CHANNELS {
-            let (left, right) = self.fluid_block.channel_mut(channel);
-            self.fluid_gains[channel].apply(left, Some(&mut *right));
-            let sound = OutsideSound::FluidChannel(channel);
-            self.mixers.shape_outside(sound, left, right);
-            let sides = self.fluid_block.channel(channel);
-            self.mixers.add_outside(sound, sides);
-            let output = MeteredOutput::Outside(sound);
-            if let Some(tap) = self.tap.as_mut().filter(|tap| tap.is_on(output)) {
-                tap.copy(sides, UNTURNED);
-            }
+        let mut mix = OutsideMix { mixers: &mut self.mixers, tap: self.tap.as_deref_mut() };
+        for (channel, gain) in self.fluid_gains.iter_mut().enumerate() {
+            let sides = self.fluid_block.channel_mut(channel);
+            mix.add(OutsideSound::FluidChannel(channel), gain, sides);
         }
     }
 
-    /// Each plugin's two sides, turned by its fade's gain, through its instrument's effects into the submixer its
-    /// instrument chose.
+    /// Each plugin's two sides into the mix.
     fn mix_plugins(&mut self, frames: usize) {
+        let mut mix = OutsideMix { mixers: &mut self.mixers, tap: self.tap.as_deref_mut() };
         for (slot, plugin) in self.plugins.iter_mut().enumerate() {
             let Some(plugin) = plugin.as_mut() else { continue };
-            let (left, right) = plugin.sides_mut(frames);
-            self.plugin_gains[slot].apply(left, Some(&mut *right));
-            let sound = OutsideSound::Plugin(slot);
-            self.mixers.shape_outside(sound, left, right);
-            self.mixers.add_outside(sound, (left, right));
-            let output = MeteredOutput::Outside(sound);
-            if let Some(tap) = self.tap.as_mut().filter(|tap| tap.is_on(output)) {
-                tap.copy((left, right), UNTURNED);
+            let sides = plugin.sides_mut(frames);
+            mix.add(OutsideSound::Plugin(slot), &mut self.plugin_gains[slot], sides);
+        }
+    }
+
+    /// Each sound input's two sides, worked out for the span starting at a sample, into the mix; what is recorded of one
+    /// copied before its effects.
+    fn mix_inputs(&mut self, start: i64, frames: usize) {
+        let mut mix = OutsideMix { mixers: &mut self.mixers, tap: self.tap.as_deref_mut() };
+        for (slot, input) in self.inputs.iter_mut().enumerate() {
+            let Some(input) = input.as_mut() else { continue };
+            input.work_out(start, frames, self.heard);
+            mix.tell_input_peaks(slot, input.peaks(frames));
+            let (left, right) = input.sides_mut(frames);
+            if let Some(recording) = self.recording.as_mut() {
+                recording.copy(RecordedSource::Input(slot), start, (left, right));
             }
+            mix.add(OutsideSound::Input(slot), &mut self.input_gains[slot], (left, right));
         }
     }
 
@@ -153,7 +170,7 @@ impl AudioEngine {
             self.begin(event);
         }
         self.choose_told_instrument();
-        let busy = self.instruments.iter().flatten().filter(|patch| is_busy(patch)).count();
+        let busy = self.instruments.iter().flatten().filter(|patch| patch.is_busy()).count();
         let shares = self.shares || self.rendering == Rendering::Offline;
         if shares && busy >= FEWEST_SHARED && self.workers.helpers() > 0 {
             self.work_out_shared(start, frames);
@@ -193,7 +210,7 @@ impl AudioEngine {
             let Some(mut patch) = self.instruments[number].take() else {
                 continue;
             };
-            if !is_busy(&patch) {
+            if !patch.is_busy() {
                 self.workers.work_out_one(&mut patch, start, frames);
                 self.instruments[number] = Some(patch);
                 continue;
@@ -247,7 +264,7 @@ impl AudioEngine {
     /// Every fade's gain heading back to full, as stopping everything and silence do.
     pub(crate) fn return_gains_to_full(&mut self) {
         let gains = self.instrument_gains.iter_mut().chain(self.fluid_gains.iter_mut());
-        for gain in gains.chain(self.plugin_gains.iter_mut()) {
+        for gain in gains.chain(self.plugin_gains.iter_mut()).chain(self.input_gains.iter_mut()) {
             gain.return_to_full();
         }
     }
@@ -275,8 +292,8 @@ impl AudioEngine {
 }
 
 impl AudioEngine {
-    /// Whether a MIDI message is a part of a fade's gain, which its FluidSynth channel's or its plugin's gain then
-    /// takes.
+    /// Whether a MIDI message is a part of a fade's gain, which the gain of its FluidSynth channel, its plugin or its
+    /// sound input then takes.
     fn take_fade(&mut self, event: &MidiEvent) -> bool {
         if event.status & KIND_MASK != CONTROL_CHANGE {
             return false;
@@ -286,8 +303,45 @@ impl AudioEngine {
                 self.fluid_gains.get_mut(usize::from(event.status & CHANNEL_MASK))
             }
             MidiTarget::Plugin(slot) => self.plugin_gains.get_mut(slot),
+            MidiTarget::Input(slot) => self.input_gains.get_mut(slot),
         };
         gain.is_some_and(|gain| set_fade(gain, event))
+    }
+}
+
+/// What an outside sound is mixed into: the song's mixers, and the meter's copy of one output while something shows it.
+struct OutsideMix<'a> {
+    mixers: &'a mut Mixers,
+    tap: Option<&'a mut OutputTap>,
+}
+
+impl OutsideMix<'_> {
+    /// A sound's two sides, turned by its fade's gain, through its instrument's effects into the submixer its instrument
+    /// chose.
+    fn add(
+        &mut self,
+        sound: OutsideSound,
+        gain: &mut FadeGain,
+        (left, right): (&mut [f32], &mut [f32]),
+    ) {
+        gain.apply(left, Some(&mut *right));
+        self.mixers.shape_outside(sound, left, right);
+        self.mixers.add_outside(sound, (left, right));
+        if let Some(tap) = self.tap_on(sound) {
+            tap.copy((left, right), UNTURNED);
+        }
+    }
+
+    /// The loudest samples of an audio input told to the meter, while it shows what comes in on that input.
+    fn tell_input_peaks(&mut self, slot: usize, peaks: [f32; STEREO]) {
+        if let Some(tap) = self.tap_on(OutsideSound::Input(slot)) {
+            tap.tell_input_peaks(peaks);
+        }
+    }
+
+    /// The meter's tap, where it is on a sound.
+    fn tap_on(&mut self, sound: OutsideSound) -> Option<&mut OutputTap> {
+        self.tap.as_deref_mut().filter(|tap| tap.is_on(MeteredOutput::Outside(sound)))
     }
 }
 

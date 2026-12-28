@@ -1,6 +1,6 @@
 # llamatron: a set for the keyswitch tests. A violin's slots are sustain (C0, MIDI 24), staccato (C#0, 25) and legato,
 # which has no note. The tune's first note is tied over the second step under sustain, its third note asks for staccato,
-# and its fourth for legato. The lead track plays the violin through a MIDI port, early plays one that sends each
+# and its fourth for legato. The lead track plays the violin through a MIDI device, early plays one that sends each
 # keyswitch ten milliseconds before its note, and sampled plays one through FluidSynth.
 step_size: 1/4
 
@@ -20,8 +20,8 @@ songs:
     scale: c_major
 
     tracks:
-      - { id: 1, name: lead, instrument: { sound_engine: midi, device: a port, keyswitches: [{ name: sustain, note: 24 }, { name: staccato, note: 25 }, { name: legato }, ~, ~, ~, ~, ~, ~, ~] } }
-      - { id: 2, name: early, instrument: { sound_engine: midi, device: a port, keyswitch_lead: 10, keyswitches: [{ name: sustain, note: 24 }, { name: staccato, note: 25 }, { name: legato }, ~, ~, ~, ~, ~, ~, ~] } }
+      - { id: 1, name: lead, instrument: { sound_engine: midi, device: Violin, keyswitches: [{ name: sustain, note: 24 }, { name: staccato, note: 25 }, { name: legato }, ~, ~, ~, ~, ~, ~, ~] } }
+      - { id: 2, name: early, instrument: { sound_engine: midi, device: Early violin, keyswitch_lead: 10, keyswitches: [{ name: sustain, note: 24 }, { name: staccato, note: 25 }, { name: legato }, ~, ~, ~, ~, ~, ~, ~] } }
       - { id: 3, name: sampled, instrument: { sound_engine: fluidsynth, keyswitches: [{ name: sustain, note: 24 }, { name: staccato, note: 25 }, { name: legato }, ~, ~, ~, ~, ~, ~, ~] } }
 
     scenes:

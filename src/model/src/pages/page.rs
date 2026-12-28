@@ -22,10 +22,10 @@ use crate::objects::song::Song;
 use crate::pages::artwork::PageArtwork;
 use crate::pages::page_object::PageObject;
 use crate::pages::page_tab::{PageField, PageList, PageListKind, PageTab, TabHead};
-use crate::pages::sound_tabs::add_mixer_tabs;
+use crate::pages::sound_tabs::add_sound_tabs;
 use crate::pages::tab_builder::{TabBuilder, WantedTabs};
 use crate::pages::{
-    CLIP_PAGE, DRAW_PAGE, GENERATOR_PAGE, GROOVE_PAGE, INSTRUMENT_PAGE, MIXERS_PAGE, PATTERN_PAGE,
+    CLIP_PAGE, DRAW_PAGE, GENERATOR_PAGE, GROOVE_PAGE, INSTRUMENT_PAGE, MIXER_PAGE, PATTERN_PAGE,
     PENDING_PAGE, SCALE_PAGE, SCENE_PAGE, SET_PAGE, SONG_ARTWORK, TRACK_PAGE,
 };
 
@@ -52,18 +52,25 @@ pub struct Page {
 
 /// Where a page's tabs come from, in order, and the groups they stand in, each group by the names of its tabs, a small
 /// gap drawn before each group but the first; a tab no group names is in the group of the tab before it. A tab the
-/// page names has buttons of its own under it in place of every page's.
+/// page names has buttons of its own under it in place of every page's. The page opens on the tab it names, else on its
+/// first.
 #[derive(Clone, Copy)]
 pub struct PageTabs {
     sources: &'static [TabSource],
     groups: &'static [&'static [TabName]],
     buttons: &'static [(TabName, &'static [&'static Bar])],
+    opens_on: Option<TabName>,
 }
 
 impl PageTabs {
     /// Tabs from their sources, in no groups.
     pub const fn new(sources: &'static [TabSource]) -> PageTabs {
-        PageTabs { sources, groups: &[], buttons: &[] }
+        PageTabs { sources, groups: &[], buttons: &[], opens_on: None }
+    }
+
+    /// The tabs of a page that opens on the one named.
+    pub const fn with_opens_on(self, tab: TabName) -> PageTabs {
+        PageTabs { opens_on: Some(tab), ..self }
     }
 
     /// The tabs in groups, each by the names of its tabs.
@@ -133,7 +140,7 @@ impl Page {
             PageObject::Draw(_) => &DRAW_PAGE,
             PageObject::Pattern(_) => &PATTERN_PAGE,
             PageObject::Groove(_) => &GROOVE_PAGE,
-            PageObject::Mixers => &MIXERS_PAGE,
+            PageObject::Mixer(_) => &MIXER_PAGE,
             PageObject::Set => &SET_PAGE,
             PageObject::Pending(_) => &PENDING_PAGE,
         }
@@ -156,15 +163,15 @@ impl Page {
         self.built_tabs(object, scope, WantedTabs::Every)
     }
 
-    /// The page's tab of a name for an object as it is now, its first where none is named; none where the page has no
-    /// such tab.
+    /// The page's tab of a name for an object as it is now, the one it opens on where none is named; none where the page
+    /// has no such tab.
     pub fn tab(
         &self,
         object: &PageObject,
         scope: ReadScope<'_>,
         name: Option<TabName>,
     ) -> Option<PageTab> {
-        let wanted = name.map_or(WantedTabs::First, WantedTabs::Named);
+        let wanted = name.or(self.tabs.opens_on).map_or(WantedTabs::First, WantedTabs::Named);
         self.built_tabs(object, scope, wanted).into_iter().next()
     }
 
@@ -202,8 +209,8 @@ impl Page {
         tabs.into_tabs()
     }
 
-    /// The name of the tab the page shows for an object as it is now: the one chosen, where the page has it, else its
-    /// first; none for a page of no tabs.
+    /// The name of the tab the page shows for an object as it is now: the one chosen, else the one the page opens on,
+    /// where the page has it, else its first; none for a page of no tabs.
     pub fn shown_tab(
         &self,
         object: &PageObject,
@@ -212,8 +219,9 @@ impl Page {
     ) -> Option<TabName> {
         let mut names = self.tab_names(object, scope);
         let first = names.next()?;
-        let Some(chosen) = chosen.filter(|chosen| *chosen != first) else { return Some(first) };
-        names.find(|name| *name == chosen).or(Some(first))
+        let wanted = chosen.or(self.tabs.opens_on).filter(|wanted| *wanted != first);
+        let Some(wanted) = wanted else { return Some(first) };
+        names.find(|name| *name == wanted).or(Some(first))
     }
 
     /// The names of the page's tabs for an object as it is now, in order, each source asked only once a name of it is.
@@ -326,18 +334,17 @@ pub enum PageHead {
 
 /// Where some of a page's tabs come from: the object's own tabs of its rows, as its type's layout places them, but
 /// those another source of the page places on their own; one of those tabs, where its source stands; the global
-/// settings' tabs; the current song's tabs, the choice of the current song above the first; a tab for each generator the object holds
-/// itself; a list of the object's, on a tab of its own or joining an earlier one; the tabs a front end draws
-/// the object on, as it stands; a tab for each of the current song's mixers; or the tabs of the instrument the object
-/// is, its settings and each part of its sound, a kit's first voice chosen; or the tabs a pending object places itself.
+/// settings' tabs; the current song's tabs, the choice of the current song above the first; the tabs of the parts of the
+/// sound that the object is, an instrument's or a mixer's; a tab for each generator built into the object; a list of the
+/// object's, on a tab of its own or joining an earlier one; the tabs a front end draws the object on, as it is now; or
+/// the tabs a pending object places itself.
 #[derive(Clone, Copy)]
 pub enum TabSource {
     Own(fn(&SharedRows) -> Vec<PageTab>),
     OwnTab(OwnTab),
     Global,
     CurrentSong,
-    Mixers,
-    Instrument,
+    Sound,
     Generators,
     List(TabList),
     Drawings(TabDrawings),
@@ -413,8 +420,11 @@ impl TabSource {
                 placed.retain(|tab| tab.name == own_tab.name);
                 tabs.add_built(placed);
             }
-            TabSource::Mixers => add_mixer_tabs(tabs, scope),
-            TabSource::Instrument => object.add_instrument_tabs(tabs, scope),
+            TabSource::Sound => {
+                if let Some(owner) = object.sound_owner(scope) {
+                    add_sound_tabs(tabs, scope, owner);
+                }
+            }
             TabSource::Pending => {
                 if let PageObject::Pending(pending) = object {
                     pending.add_page_tabs(tabs, scope);

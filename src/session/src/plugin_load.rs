@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A VST3 plugin as a person meets it, a synth on a track's Plugin tab or an effect in an FX slot of a track or a
 //! mixer: a plugin picked on a Plugin field, the set changed only once it has loaded in that role, as one undo step
-//! (3951 A, 3984); the plugin's own window opened by Open, the Plugin tab's or the one in the effect's slot (4194); and
+//! (3951 A, 3984); the plugin's own window opened once a pick has loaded (4978 A) and by Open, the Plugin tab's or the
+//! one in the effect's slot (4194); and
 //! a change made in that window saved in the set
 //! with no undo step, so that Undo and Redo never change a plugin's own settings, the set then having unsaved changes
 //! (3989 B, 3955 A).
@@ -13,6 +14,8 @@ use std::sync::Arc;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::SettingId;
+use llamatron_core::editing::tab_name::TabName;
+use llamatron_model::addresses::effect_moves::EFFECT_BLOCKS;
 use llamatron_model::addresses::rows_address::RowsAddress;
 use llamatron_model::addresses::scope::EditScope;
 use llamatron_model::constants::tabs;
@@ -21,6 +24,7 @@ use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::{SavedPluginState, PLUGIN, SOUND_ENGINE};
 use llamatron_model::objects::plugin_effects::PluginEffectPlace;
 use llamatron_model::objects::plugin_places::PluginPlace;
+use llamatron_model::pages::sound_tabs::part_tabs::FX;
 use llamatron_playback::plugins::PluginNews;
 use llamatron_strings::{fill, messages, named};
 
@@ -44,15 +48,33 @@ impl SetSession {
         self.effect_plugin_place(rows)
     }
 
-    /// Whether a field is the Plugin field of a place whose plugin is loading.
-    pub fn is_field_loading(&self, rows: &RowsAddress, setting: SettingId) -> bool {
-        let place = self.plugin_field_place(rows, setting);
-        place.is_some_and(|place| self.playback.is_plugin_loading(place))
+    /// The name of the plugin that is loading for the Plugin field that a field is; none for any other field.
+    pub fn plugin_loading_on_field(
+        &self,
+        rows: &RowsAddress,
+        setting: SettingId,
+    ) -> Option<String> {
+        self.playback.loading_plugin(self.plugin_field_place(rows, setting)?)
+    }
+
+    /// The name of the plugin that is loading for a tab of the instrument or the mixer whose page is shown: an
+    /// instrument's Plugin tab, or that of an effect slot; none for any other tab.
+    pub fn plugin_loading_on_tab(&self, tab: TabName) -> Option<String> {
+        if tab == tabs::PLUGIN {
+            let (song, track) = (self.document.song().id(), self.instrument_page_track()?);
+            return self.playback.loading_plugin(PluginPlace::Synth { song, track });
+        }
+        let slot = (0..EFFECT_BLOCKS).find(|slot| FX.at(*slot) == tab)?;
+        let song = self.document.current_song_name();
+        let scope = self.document.scope();
+        let owner = self.navigation.trail().top().address.page_object(scope)?.sound_owner(scope)?;
+        let effect = PluginEffectPlace { owner, number: slot + 1 };
+        self.playback.loading_plugin(effect.plugin_place(self.document.setlist(), song)?)
     }
 
     /// Change the Plugin field of a plugin's place as a person's edit of the field does: an edit to another plugin
-    /// picks it, the set waiting for its load; any other, such as the field cleared, is made at once as one undo step;
-    /// refused, nothing changed, where the edit is refused.
+    /// picks it, the set waiting for its load; any other, such as the field cleared, is made at once as one undo step
+    /// and ends the load of a plugin picked there; refused, nothing changed, where the edit is refused.
     pub fn edit_plugin_field(
         &mut self,
         place: PluginPlace,
@@ -68,7 +90,10 @@ impl SetSession {
                 self.pick_plugin(place, &name);
                 Ok(())
             }
-            _ => self.edit(|edited, _| change(edited)),
+            _ => {
+                self.playback.cancel_plugin_pick(place);
+                self.edit(|edited, _| change(edited))
+            }
         }
     }
 
@@ -80,16 +105,17 @@ impl SetSession {
         }
     }
 
-    /// Act on what the plugins said since last asked: a pick that loaded made as one undo step; a plugin's new state
-    /// saved in the set and every step of its undo history.
+    /// Act on what the plugins said since last asked: a pick that loaded made as one undo step, the plugin's own window
+    /// then opened as Open does; a plugin's new state saved in the set and every step of its undo history.
     pub(crate) fn follow_plugin_news(&mut self) {
         for news in self.playback.take_plugin_news() {
             match news {
                 PluginNews::Picked { place, name, class } => {
                     let done = self
                         .edit(|edited, _| Ok(place.use_plugin(edited.setlist, (&name, &class))?));
-                    if let Err(refusal) = done {
-                        self.show_refusal(refusal);
+                    match done {
+                        Ok(()) => self.open_window_of(place),
+                        Err(refusal) => self.show_refusal(refusal),
                     }
                 }
                 PluginNews::State { place, name, state } => {
@@ -144,11 +170,23 @@ impl SetSession {
         place.is_some_and(|place| self.playback.is_plugin_loaded(place))
     }
 
-    /// Open the own window of the plugin Open acts on where the cursor is, titled with the name of its track or mixer
-    /// and the plugin's; nothing where none has loaded.
+    /// Whether a plugin is loading for the place Open acts on with the page's cursor on a place.
+    pub fn is_plugin_loading_at(&self, cursor: Option<&Focus>) -> bool {
+        let place = self.plugin_place_at(cursor);
+        place.is_some_and(|place| self.playback.loading_plugin(place).is_some())
+    }
+
+    /// Open the own window of the plugin Open acts on where the cursor is; nothing where it acts on none.
     pub fn open_plugin_window(&mut self) {
         let cursor = self.navigation.trail().top().cursor.as_ref();
-        let Some(place) = self.plugin_place_at(cursor) else { return };
+        if let Some(place) = self.plugin_place_at(cursor) {
+            self.open_window_of(place);
+        }
+    }
+
+    /// Open the own window of the plugin of a place, in front of the others, titled with the name of its track or mixer
+    /// and the plugin's; told on the status line where it has not loaded.
+    fn open_window_of(&mut self, place: PluginPlace) {
         let name = place.plugin(self.document.setlist()).unwrap_or_default();
         let owner = place.owner_label(self.document.setlist());
         let title = named(
@@ -167,6 +205,7 @@ impl SetSession {
     pub fn is_track_plugin_loading(&self, track: TrackId) -> bool {
         let song = self.document.song();
         let Some(owner) = song.instrument_owner(track) else { return false };
-        self.playback.is_plugin_loading(PluginPlace::Synth { song: song.id(), track: owner })
+        let place = PluginPlace::Synth { song: song.id(), track: owner };
+        self.playback.loading_plugin(place).is_some()
     }
 }

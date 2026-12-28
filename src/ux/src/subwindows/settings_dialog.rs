@@ -2,9 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A dialog of an object's settings, the session's (`SettingsDialog`), drawn on the glass as every such dialog is: its
-//! remarks above its fields, its fields in one column as a settings page's, the cursor on the one it stands on, its
-//! remarks below them, the box a text field is typed in while open, and its two answer buttons; and the field a click
-//! lands on.
+//! remarks above its fields, its fields in one column as a settings page's, the cursor on the one it is on, its remarks
+//! below them, the box a text field is typed in while open, and its two answer buttons; and the field a click lands on.
 
 use llamatron_document::Document;
 use llamatron_model::commands::command::Command;
@@ -17,7 +16,7 @@ use crate::description::page::UiPageDescription;
 use crate::description::subwindow::{UiSubwindowDescription, UiSubwindowStyle, UiTextBox};
 use crate::looks::details::{column_of, field_of};
 use crate::looks::remarks::remarks_grid;
-use crate::subwindows::confirmation::{answer_command, titled_answer_buttons};
+use crate::subwindows::confirmation::titled_answer_buttons;
 use crate::window::input::{UiClickCount, UiPointerPress};
 use crate::window::targets::{UiTargetId, UiTargetRange};
 
@@ -26,7 +25,7 @@ fn field_target(at: usize) -> UiTargetId {
     UiTargetId(UiTargetRange::DialogFields.first() + u32::try_from(at).unwrap_or_default())
 }
 
-/// The target of the field under the dialog's cursor; none where the cursor is on a button.
+/// The target of the field under the dialog's cursor; none where the cursor is on an answer button.
 pub fn cursor_target(dialog: &SettingsDialog, document: &Document) -> Option<UiTargetId> {
     let DialogPlace::Field(setting) = dialog.place() else { return None };
     let fields = dialog.fields(document.scope());
@@ -38,12 +37,10 @@ pub fn cursor_target(dialog: &SettingsDialog, document: &Document) -> Option<UiT
 fn settings_look(dialog: &SettingsDialog, document: &Document) -> UiDetailsDescription {
     let object = dialog.object();
     let remarks = object.remarks();
-    let shown = dialog.fields(document.scope());
-    let fields = shown
-        .iter()
-        .enumerate()
-        .map(|(at, DialogField { row, .. })| field_of(row, row.label.to_string(), field_target(at)))
-        .collect();
+    let described = |(at, DialogField { row, .. }): (usize, &DialogField)| {
+        field_of(row, row.label.to_string(), field_target(at))
+    };
+    let fields = dialog.fields(document.scope()).iter().enumerate().map(described).collect();
     let cursor = cursor_target(dialog, document).filter(|_| dialog.typed().is_none());
     UiDetailsDescription {
         opening: Some(remarks_grid(&remarks.above)),
@@ -77,7 +74,7 @@ pub fn settings_subwindow(dialog: &SettingsDialog, document: &Document) -> UiSub
             };
             subwindow.asking(Command::Yes, Some(text_box))
         }
-        (None, DialogPlace::Button(button)) => subwindow.asking(answer_command(button), None),
+        (None, DialogPlace::Button(button)) => subwindow.asking(button.command(), None),
         (None, DialogPlace::Field(_)) => subwindow,
     }
 }

@@ -10,6 +10,8 @@ mod accompaniment_guitar;
 mod accompaniment_keys_band;
 mod accompaniment_strum;
 mod arranged_length;
+#[cfg(target_os = "macos")]
+mod buffer_sizes;
 mod default_velocity;
 mod empty_scene;
 mod every_set;
@@ -44,6 +46,8 @@ mod shared_names;
 #[cfg(target_os = "macos")]
 mod song_starts;
 mod step_size;
+#[cfg(target_os = "macos")]
+mod use_from_other_track;
 mod wav_levels;
 mod wav_seeds;
 mod words_lines;

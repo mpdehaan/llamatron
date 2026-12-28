@@ -2,10 +2,18 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The names of VST3's files and folders, and of its moduleinfo.json's keys, that the finding of plugins reads; the
-//! names of a shared block's files; the size of a class's ID; and what a message that cannot be read is said to be.
+//! names of a shared block's files; the size of a class's ID; how long a process may take to end; and what a message
+//! that cannot be read is said to be.
+
+use std::time::Duration;
 
 /// How many bytes a VST3 class's ID has.
 pub const CLASS_ID_BYTES: usize = 16;
+/// How long a plugin's process told to end, or whose backend has gone, may take to end before it is stopped.
+pub const ENDING_DEADLINE: Duration = Duration::from_secs(2);
+/// What macOS is told of a bundle's path: that it names a folder.
+#[cfg(target_os = "macos")]
+pub const BUNDLE_IS_FOLDER: bool = true;
 /// The names of a shared block's files in its folder.
 pub(crate) const MEMORY: &str = "memory";
 pub(crate) const WAKE: &str = "wake";

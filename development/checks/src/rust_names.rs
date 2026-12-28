@@ -42,6 +42,8 @@ pub(crate) const PRESS: &str = "press";
 pub(crate) const TYPE: &str = "type";
 /// The endings of an ordinal, such as the `nd` of `2nd`.
 pub(crate) const ORDINAL_ENDINGS: [&str; 4] = ["st", "nd", "rd", "th"];
+/// The family of licenses that `0BSD` names a member of.
+pub(crate) const LICENSE_FAMILY: &str = "BSD";
 pub(crate) const IGNORE: &str = "ignore";
 pub(crate) const TEST_NAMES: &str = "test_names";
 /// The tests that walk the window's main paths, the walk each runs, in the tests' order, and the walks' steps, which
@@ -87,6 +89,8 @@ pub(crate) const NOT: &str = "not";
 pub(crate) const MAIN_FILE: &str = "main.rs";
 /// The file that makes a folder a crate or a workspace.
 pub(crate) const MANIFEST: &str = "Cargo.toml";
+/// The extension of the list of source files a build leaves beside each program.
+pub(crate) const BUILT_FROM_EXTENSION: &str = "d";
 pub(crate) const MATCHES: &str = "matches";
 pub(crate) const MOD_FILE: &str = "mod.rs";
 pub(crate) const NEW: &str = "new";
@@ -170,6 +174,7 @@ pub(crate) const ENGINE: &str = "engine";
 pub(crate) const IMPORTERS: &str = "importers";
 pub(crate) const EXPORTERS: &str = "exporters";
 pub(crate) const SONG_WRITING: &str = "song_writing";
+pub(crate) const AUDIO_THREAD: &str = "audio_thread";
 pub(crate) const PLUGIN_HOST: &str = "plugin_host";
 pub(crate) const BACKEND: &str = "backend";
 pub(crate) const DRAWING: &str = "drawing";

@@ -374,11 +374,6 @@ fn choke_hits(patch: &mut Patch, choke: i64, sample: i64) {
     }
 }
 
-/// Whether an instrument has work this block: a voice sounding, or its effects still ringing.
-pub(super) fn is_busy(patch: &Patch) -> bool {
-    !patch.playing.is_empty() || patch.rings()
-}
-
 /// The place of an instrument's oldest sounding voice, where it already sounds as many voices as it may, or None
 /// where it has a voice to spare.
 pub(super) fn oldest_busy_voice(playing: &VoiceList, most: usize) -> Option<usize> {

@@ -16,9 +16,8 @@ FluidSynth instruments have the same effect slots and Bypass.
 
 ## Moving Effects
 
-On an instrument's page each slot is a tile, FX 1 to FX 4, and its Type chooses
-the effect. On a mixer's page each slot is a box headed by its number. Drag a
-slot, by its tile or by its box's heading or Type, onto another slot to move
+On an instrument's page and on a mixer's, each slot is a tile, FX 1 to FX 4,
+and its Type chooses the effect. Drag a slot's tile onto another slot to move
 its effect there, with all its settings and its Bypass. The two slots swap
 places, so an effect dropped on a slot that has one trades places with it. Mod
 Matrix routes to the moved effect go with it. While the music plays, the
@@ -62,7 +61,7 @@ See [MultiTap](effects/MULTITAP.md).
 
 Plays the slot through a VST3 effect installed on the computer, in the slot's
 place in the chain, macOS only. It is offered in every effect slot: an
-instrument's FX tiles, whatever its Engine, and a mixer's slots.
+instrument's FX tiles, whatever its Engine, and a mixer's.
 
 | Setting | What it does |
 | --- | --- |
@@ -70,13 +69,16 @@ instrument's FX tiles, whatever its Engine, and a mixer's slots.
 | Open | Under the Plugin field, inside the slot. Opens the plugin's own window, titled with the track's or the mixer's name and the plugin's, such as "bass: Surge XT Effects". It can be pressed once the plugin has loaded. `Down` from the Plugin field goes to it, and `ENTER` or a click presses it. |
 | Mix | Starts at 100%, since most effect plugins have a mix of their own. 0% is the dry sound. |
 
-After you pick a plugin, a mark turns after the Plugin field's value while it
-loads, and the slot keeps its old effect until then. Once it has loaded, the
-slot plays through it; Undo takes the pick back. A synth picked here is refused
-on the status line, as "Effect requires an effect plugin (Surge XT is a synth)",
-and nothing changes. Changes made in the plugin's window are saved with the set,
-as for a [plugin instrument](../INSTRUMENTS.md#plugin-instruments), and Undo and
-Redo do not change them. A plugin effect's own delay is made up for
+After you pick a plugin, the Plugin field and the middle of the slot's FX tile
+show its name. While the plugin loads, a mark turns inside Open, and the slot
+plays through its old effect. You can pick another plugin meanwhile. Once the
+plugin has loaded, the slot plays through it and the plugin's own window opens;
+Undo takes the pick back. A synth picked here is refused on the status line, as
+"Effect requires an effect plugin (Surge XT is a synth)", and the Plugin field
+goes back to what it was. A plugin built only for Intel Macs needs Rosetta, as a
+[plugin instrument](../INSTRUMENTS.md#plugin-instruments) does. Changes made in
+the plugin's window are saved with the set, as for a plugin instrument, and Undo
+and Redo do not change them. A plugin effect's own delay is made up for
 automatically, so every track plays in time with the others, live, while
 Listen plays and in a WAV export. If the plugin stops working, what passes
 through it falls silent and the status line says so, as "Plugin stopped (Surge

@@ -46,7 +46,8 @@ pub(crate) fn over_lengths(held: &PlainValue) -> Vec<LabeledChoice> {
             lengths.insert(place.unwrap_or(lengths.len()), held);
         }
     }
-    let choice =
-        |length: Rational| LabeledChoice::of(IN_BARS.to_plain(&length), shown::bars(length));
+    let choice = |length: Rational| {
+        LabeledChoice::from_measured(IN_BARS.to_plain(&length), shown::bars_text(length))
+    };
     lengths.into_iter().map(choice).collect()
 }

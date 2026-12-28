@@ -227,6 +227,10 @@ impl UiWindow {
                 (Fact::OnTrack, self.cursor_track().is_some()),
                 (Fact::OnInstrumentPage, self.session.is_on_instrument_page()),
                 (Fact::HasOwnSound, self.session.has_own_sound()),
+                (Fact::PlaysMidi, self.session.is_on_midi_instrument()),
+                (Fact::PlaysMidiDevice, self.session.is_on_saved_device()),
+                (Fact::CanSaveDevice, self.session.can_save_shown_device()),
+                (Fact::HasAudioInput, self.session.has_shown_audio_input()),
                 (Fact::SaysWords, self.session.has_preview_words()),
                 (Fact::OnPending, self.has_pending()),
                 (Fact::OnReset, self.reset_under_cursor().is_some()),
@@ -251,6 +255,7 @@ impl UiWindow {
     fn place_facts(&self, cursor: Option<&Focus>) -> Vec<(Fact, bool)> {
         vec![
             (Fact::PlaysPlugin, self.session.plays_plugin_at(cursor)),
+            (Fact::PluginLoading, self.session.is_plugin_loading_at(cursor)),
             (Fact::PluginLoaded, self.session.is_plugin_loaded_at(cursor)),
         ]
     }
@@ -280,12 +285,14 @@ impl UiWindow {
             Some(OpenDialog::Settings(settings)) => Some(settings),
             _ => None,
         };
+        let has_picker = self.session.picker().is_some();
         vec![
             (Fact::HelpOpen, matches!(dialog, Some(OpenDialog::Help(_)))),
             (Fact::SongsOpen, self.is_songs_dropdown_open()),
             (Fact::OnPickedSound, self.session.sound_under_cursor().is_some()),
             (Fact::DialogAsks, self.has_answer()),
-            (Fact::PickerOpen, self.session.picker().is_some()),
+            (Fact::PickerOpen, has_picker),
+            (Fact::CanCancel, has_picker || self.session.shown_progress().is_some()),
             (Fact::NoticeOpen, self.session.notice().is_some()),
             // The box of a field's text takes the keys as its own.
             (Fact::OnDialogSettings, settings.is_some_and(|settings| settings.typed().is_none())),

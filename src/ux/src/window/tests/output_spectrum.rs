@@ -19,7 +19,7 @@ const LONGEST_WAIT: Duration = Duration::from_secs(20);
 const FRAME: Duration = Duration::from_millis(16);
 
 /// The first of the frames' readings that is as asked, or a failure that says what was waited for.
-fn wait_for_reading(
+pub(super) fn wait_for_reading(
     reader: &mut UiDescriptionReader,
     awaited: &str,
     is_awaited: impl Fn(&UiOutputReading) -> bool,
@@ -35,7 +35,7 @@ fn wait_for_reading(
 }
 
 /// Whether any of the places from the top of the drawing is over its foot.
-fn is_any_over_foot(places: &[u16]) -> bool {
+pub(super) fn is_any_over_foot(places: &[u16]) -> bool {
     places.iter().min() != places.iter().max()
 }
 

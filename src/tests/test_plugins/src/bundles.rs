@@ -10,7 +10,8 @@ use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 
 use crate::constants::{
-    BUILD, BUILT, BUNDLE_EXTENSION, DEPENDENCIES, FOLDER_MARK, LIBRARY_START, TEST_PATH_MARK,
+    BUILD, BUILT, BUNDLE_EXTENSION, DEPENDENCIES, FOLDER_MARK, INTEL_BUILDS, LIBRARY_START,
+    TEST_PATH_MARK,
 };
 use crate::plugin::{EFFECT_NAME, SYNTH_NAME};
 
@@ -66,11 +67,25 @@ pub fn test_folder() -> PathBuf {
 
 /// Make a bundle of one of the test plugins' plugins in a folder; its path.
 pub fn make_bundle(folder: &Path, kind: TestPluginKind, info: ModuleInfo) -> PathBuf {
+    make_bundle_of(&library(), folder, (kind, info))
+}
+
+/// Make a bundle, built for Intel alone, of one of the test plugins' plugins in a folder; its path.
+pub fn make_intel_bundle(folder: &Path, kind: TestPluginKind, info: ModuleInfo) -> PathBuf {
+    make_bundle_of(&intel_library(), folder, (kind, info))
+}
+
+/// Make a bundle in a folder of one of the plugins of a build of the test plugins' library; its path.
+fn make_bundle_of(
+    library: &Path,
+    folder: &Path,
+    (kind, info): (TestPluginKind, ModuleInfo),
+) -> PathBuf {
     let name = kind.name();
     let bundle = folder.join(format!("{name}.{BUNDLE_EXTENSION}"));
     let contents = bundle.join("Contents");
     fs::create_dir_all(contents.join("MacOS")).expect("a test folder can be written");
-    symlink(library(), contents.join("MacOS").join(name))
+    symlink(library, contents.join("MacOS").join(name))
         .expect("the test plugins' library can be linked");
     fs::write(contents.join("Info.plist"), PLIST.replace("{name}", name))
         .expect("a test folder can be written");
@@ -98,6 +113,20 @@ fn library() -> PathBuf {
         .max_by_key(|entry| entry.metadata().and_then(|facts| facts.modified()).ok())
         .map(|entry| entry.path())
         .expect("the test plugins' library is built beside the tests that depend on it")
+}
+
+/// The test plugins' library built for Intel, in the folder of the builds for Intel beside the build folder of the test
+/// program that runs, under that folder's name.
+fn intel_library() -> PathBuf {
+    let program = std::env::current_exe().expect("a test knows its own program");
+    let above = program.ancestors().skip(1).take(FOLDERS_ABOVE);
+    let mut libraries = above.filter_map(|folder| {
+        let builds = folder.parent()?.join(INTEL_BUILDS).join(folder.file_name()?);
+        Some(builds.join(format!("{LIBRARY_START}{LIBRARY_END}")))
+    });
+    libraries.find(|library| library.is_file()).expect(
+        "the test plugins are built for Intel by development/scripts/build_intel_plugin_host.sh",
+    )
 }
 
 /// The folders of a build folder where cargo may have put the test plugins' library: the folder, its `deps`, and the

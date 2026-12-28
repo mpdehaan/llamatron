@@ -74,6 +74,21 @@ impl RuledLineKind {
             RuledLineKind::Inner => Role::GridLine,
         }
     }
+
+    /// The lines a rule takes in a grid of steps: the frame's top one of its own, and any other none, since it is where
+    /// one row ends and the next starts, so that every row is as tall as any other.
+    pub(crate) fn height(self) -> usize {
+        usize::from(self == RuledLineKind::Top)
+    }
+
+    /// The dot down a grid of steps draws a rule at, the rule placed at a line: the frame's top through the middle of its
+    /// line, any other along the line's top.
+    pub(crate) fn dot_down(self, line: u32) -> u32 {
+        match self {
+            RuledLineKind::Top => line_middle(line),
+            _ => line * DOTS_DOWN,
+        }
+    }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -134,8 +149,13 @@ pub fn line_middle(line: u32) -> u32 {
     line * DOTS_DOWN + DOTS_DOWN / 2
 }
 
+/// The dots a row drawn at a line reaches down from and to.
+pub(crate) fn row_down(line: u32) -> (u32, u32) {
+    (line * DOTS_DOWN, (line + 1) * DOTS_DOWN)
+}
+
 /// The dot down through the middle of the line of a grid's rule of a kind, among its rules on their lines.
-pub fn rule_middle(rules: &[(u32, RuledLineKind)], wanted: RuledLineKind) -> Option<u32> {
+fn rule_middle(rules: &[(u32, RuledLineKind)], wanted: RuledLineKind) -> Option<u32> {
     rules.iter().find(|(_, kind)| *kind == wanted).map(|(line, _)| line_middle(*line))
 }
 
@@ -277,18 +297,18 @@ impl StepColumns<'_> {
         Primitive::Line { from, to, role }
     }
 
-    /// The rules through the middles of their lines, and the frame's sides down the lines of a drawing from a line to
-    /// before a line: from the top rule, or the first line's top where the frame goes on above, to the bottom rule, or
-    /// the last line's foot where it goes on below.
+    /// The rules, each at its dot down, and the frame's sides down the lines of a drawing from a line to before a line:
+    /// from the top rule, or the first line's top where the frame continues above, to the last line's foot.
     pub fn add_frame(
         &self,
         drawing: &mut Drawing,
         rules: &[(u32, RuledLineKind)],
         (start, end): (u32, u32),
     ) {
-        let top = rule_middle(rules, RuledLineKind::Top).unwrap_or(start * DOTS_DOWN);
-        let bottom = rule_middle(rules, RuledLineKind::Bottom).unwrap_or(end * DOTS_DOWN);
-        let across = rules.iter().map(|(line, kind)| self.across(line_middle(*line), kind.role()));
+        let frame_top = rules.iter().find(|(_, kind)| *kind == RuledLineKind::Top);
+        let top = frame_top.map_or(start * DOTS_DOWN, |(down, _)| *down);
+        let bottom = end * DOTS_DOWN;
+        let across = rules.iter().map(|(down, kind)| self.across(*down, kind.role()));
         drawing.primitives.extend(across);
         if bottom <= top {
             return;
@@ -451,12 +471,18 @@ impl StepColumns<'_> {
     }
 }
 
+/// The start of a line over a grid's cells: the name of what the line shows, in the column of the rows' labels.
+pub fn heading_label(label: &str, widths: PatternGridWidths) -> Text {
+    let mut line = Text::plain(SPACE);
+    line.append(&fit(label, widths.label), Styles::BOLD);
+    line
+}
+
 /// The line of a grid's step numbers, those that start a beat heavier than the others, the lines at its ends and between
 /// its steps left blank for their shapes.
 pub fn step_numbers_line(span: StepSpan<'_>, widths: PatternGridWidths) -> Text {
     let StepSpan { first, last, beats } = span;
-    let mut line = Text::plain(SPACE);
-    line.append(&fit(labels::MSG_STEP_HEADING, widths.label), Styles::BOLD);
+    let mut line = heading_label(labels::MSG_STEP_HEADING, widths);
     for step in first..last {
         line.append(SPACE, Styles::PLAIN);
         let style = if matches!(beats.place(step), MeterPlace::Bar | MeterPlace::Group) {
@@ -482,16 +508,16 @@ pub struct RowLines {
     /// The steps whose cells show the value their track or song gives, having none of their own.
     pub inherited: Vec<usize>,
     /// How much of each of the row's lines, from the top, each step's gauge bar fills; none on a row with no gauge. The
-    /// line after the gauge's is the rule under it, left blank.
+    /// rule under the gauge is where its last line ends.
     pub gauge: Vec<Vec<GaugeFill>>,
     /// The steps whose cells on the row's first line a box fills, each with the box's role, such as a kit's hits.
     pub filled: Vec<(usize, Role)>,
 }
 
 impl RowLines {
-    /// The line of the rule under the row's gauge, the row drawn from a line; none on a row with no gauge.
+    /// The dot down of the rule under the row's gauge, the row drawn from a line; none on a row with no gauge.
     pub fn gauge_rule(&self, top: u32) -> Option<u32> {
-        self.gauge.first().map(|fills| top + fills.len() as u32)
+        self.gauge.first().map(|fills| (top + fills.len() as u32) * DOTS_DOWN)
     }
 }
 

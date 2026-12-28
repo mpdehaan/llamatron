@@ -13,8 +13,9 @@ Start llamatron from the project folder:
 ./llamatron.sh examples/learning/08_tie.yml      # open a set
 ```
 
-By default, llamatron plays through the computer's default sound output.
-Choose another output by its name:
+llamatron plays through the computer's default sound output until you choose
+another on the settings page. See [Audio Output](MODEL.md#audio-output). To play
+through another output for one run only, name it as llamatron starts:
 
 ```
 ./llamatron.sh --list-audio-outputs                     # list the outputs and quit
@@ -22,7 +23,9 @@ Choose another output by its name:
 ```
 
 `--list-audio-outputs` prints each sound output's name on a line of its own
-and quits without opening llamatron.
+and quits without opening llamatron. Give `--sound-output` the name as it is
+printed, with its number where two outputs have the same name, such as
+`"USB Audio (2)"`.
 [MIDI Output](MIDI_OUTPUT.md#llamatron-setup) lists the MIDI ports, and
 [Exporting](EXPORTING.md#command-line-export) exports from the command line.
 

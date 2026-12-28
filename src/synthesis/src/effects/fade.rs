@@ -5,6 +5,8 @@
 //! rather than cutting off at once (3605 A); and a chunk played through an effect, blended with what came in by the
 //! fade's level.
 
+use llamatron_math::constants::units::PAIR;
+
 use super::Effect;
 
 /// How long a fade from heard whole to silent takes, in seconds.
@@ -42,6 +44,8 @@ pub(crate) struct BypassFade {
     level: f32,
     target: f32,
     step: f32,
+    /// Whether its effect, passed by before, is still catching up, so that it is not faded in yet.
+    is_waiting: bool,
 }
 
 /// The level heard at how far a fade has gone, from 0 to 1: the smooth step, flat at both ends.
@@ -53,7 +57,8 @@ impl BypassFade {
     /// An effect heard whole or passed by, as it is set, from the start.
     pub(crate) fn new(hearing: Hearing, rate: f64) -> BypassFade {
         let level = hearing.level();
-        BypassFade { level, target: level, step: (1.0 / (FADE_SECONDS * rate)) as f32 }
+        let step = (1.0 / (FADE_SECONDS * rate)) as f32;
+        BypassFade { level, target: level, step, is_waiting: false }
     }
 
     /// Fade toward being heard whole or passed by, from where it is.
@@ -81,13 +86,22 @@ impl BypassFade {
         self.level == 1.0 && self.target == 1.0
     }
 
-    /// The level of each sample of a piece, moving toward its target.
+    /// Wait to fade its effect in while the effect is catching up.
+    fn wait_for(&mut self, effect: &Effect) {
+        self.is_waiting = effect.is_catching_up();
+    }
+
+    /// The level of each sample of a piece, moving toward its target, but no higher while it waits.
     fn levels(&mut self, levels: &mut [f32]) {
+        let target = match self.is_waiting {
+            true => self.target.min(self.level),
+            false => self.target,
+        };
         for level in levels.iter_mut() {
-            self.level = if self.level < self.target {
-                (self.level + self.step).min(self.target)
+            self.level = if self.level < target {
+                (self.level + self.step).min(target)
             } else {
-                (self.level - self.step).max(self.target)
+                (self.level - self.step).max(target)
             };
             *level = heard(self.level);
         }
@@ -103,15 +117,21 @@ fn blend(dry: &[f32], wet: &mut [f32], levels: &[f32]) {
 
 /// A chunk of one side through an effect, by its fade.
 pub(crate) fn play_mono(effect: &mut Effect, fade: &mut BypassFade, buffer: &mut [f32]) {
+    if fade.is_silent() {
+        return effect.pass_mono_by(buffer);
+    }
     if fade.is_whole() {
         return effect.apply(buffer);
     }
+    fade.wait_for(effect);
     let (mut dry, mut levels) = ([0.0; FADE_PIECE], [0.0; FADE_PIECE]);
+    let mut other_dry = [0.0; FADE_PIECE];
     for piece in buffer.chunks_mut(FADE_PIECE) {
         let (dry, levels) = (&mut dry[..piece.len()], &mut levels[..piece.len()]);
         dry.copy_from_slice(piece);
         fade.levels(levels);
         effect.apply(piece);
+        effect.delay_dry(dry, &mut other_dry[..piece.len()]);
         blend(dry, piece, levels);
     }
 }
@@ -123,7 +143,16 @@ pub(crate) fn play_stereo(
     left: &mut [f32],
     right: &mut [f32],
 ) {
-    play_both(fade, left, right, |left, right| effect.apply_stereo(left, right));
+    if fade.is_silent() {
+        return effect.pass_by(left, right);
+    }
+    fade.wait_for(effect);
+    play_both(fade, left, right, |[left, right], dry| {
+        effect.apply_stereo(left, right);
+        if let Some([left, right]) = dry {
+            effect.delay_dry(left, right);
+        }
+    });
 }
 
 /// A chunk of both sides each through its own copy of an effect that is not stereo, by their one fade.
@@ -133,22 +162,28 @@ pub(crate) fn play_sides(
     left: &mut [f32],
     right: &mut [f32],
 ) {
+    if fade.is_silent() {
+        return;
+    }
     let (left_effect, right_effect) = effects;
-    play_both(fade, left, right, |left, right| {
+    play_both(fade, left, right, |[left, right], _| {
         left_effect.apply(left);
         right_effect.apply(right);
     });
 }
 
-/// A chunk of both sides through what plays them, by a fade.
+/// Both sides of a chunk.
+type Sides<'a> = [&'a mut [f32]; PAIR];
+
+/// A chunk of both sides through what plays them, given what came in too where it is blended with it by a fade.
 fn play_both(
     fade: &mut BypassFade,
     left: &mut [f32],
     right: &mut [f32],
-    mut play: impl FnMut(&mut [f32], &mut [f32]),
+    mut play: impl FnMut(Sides<'_>, Option<Sides<'_>>),
 ) {
     if fade.is_whole() {
-        return play(left, right);
+        return play([left, right], None);
     }
     let (mut dry_left, mut dry_right) = ([0.0; FADE_PIECE], [0.0; FADE_PIECE]);
     let mut levels = [0.0; FADE_PIECE];
@@ -159,7 +194,7 @@ fn play_both(
         dry_right.copy_from_slice(right);
         let levels = &mut levels[..length];
         fade.levels(levels);
-        play(left, right);
+        play([&mut *left, &mut *right], Some([&mut *dry_left, &mut *dry_right]));
         blend(dry_left, left, levels);
         blend(dry_right, right, levels);
     }

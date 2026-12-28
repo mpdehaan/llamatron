@@ -70,6 +70,7 @@ impl HasLayout for LadderFilter {
             ObjectSetting::of(&Self::STARTS.drive),
             ObjectSetting::of(&BASS_COMPENSATION),
         ])
+        .with_first(&[SLOPE.id()])
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

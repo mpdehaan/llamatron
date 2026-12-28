@@ -47,8 +47,9 @@ kit on a drum kit track.
 ## Tiles
 
 Each part of the sound has a tile, with its name, its type and pictures of what
-it does. The settings of the tile chosen are in the dark panel under the tiles,
-beside its pictures drawn large.
+it does. The settings of the tile chosen are in the panel under the tiles,
+beside its pictures drawn large. The top bar of the panel is dark, and so is the
+bar of the tile that it belongs to.
 
 | Tile | What it controls |
 | --- | --- |
@@ -92,15 +93,14 @@ Env 2, and add more connections in the Mod Matrix.
 
 ## How the Sound Is Made
 
-The sound plays through the computer's default audio output, unless
-`--sound-output` chooses another
-([Starting llamatron](GETTING_STARTED.md#starting-llamatron)). llamatron is
-used mostly on macOS, so sound problems on Linux or Windows are most likely in
-the sound card's driver.
+The sound plays through the output chosen on the settings page's Global tab, the
+computer's default until one is chosen. See
+[Audio Output](MODEL.md#audio-output). llamatron is used mostly on macOS, so
+sound problems on Linux or Windows are most likely in the sound card's driver.
 
 If the output goes away while something plays, such as headphones unplugged,
-playing stops and a dialog says so. Play again to hear it from the output the
-computer uses now.
+playing stops and a dialog says so. Play again to hear it from the computer's
+default output.
 
 Very loud sounds are limited to protect ears and speakers. A mix that stays far
 too loud silences the output, and the message above the page says so. `Ctrl+T` silences

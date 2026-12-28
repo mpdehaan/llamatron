@@ -88,7 +88,10 @@ impl HasLayout for PowerCartOscillators {
             (text::MSG_SWEEP_HEADING, ids(&sweep)),
         ];
         let filed = [voice, sweep, tone].into_iter().flatten().collect();
-        ObjectLayout::filed(filed).tab(tabs::OSCILLATORS, columns)
+        ObjectLayout::filed(filed)
+            .tab(tabs::OSCILLATORS, columns)
+            .with_first(&[DIRECTION.id(), CHANNEL.id()])
+            .with_last(&[CHIP_TUNING.id(), CONSOLE_TONE.id()])
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

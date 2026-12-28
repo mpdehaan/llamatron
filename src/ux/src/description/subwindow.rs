@@ -90,6 +90,14 @@ impl UiSubwindowDescription {
         }
     }
 
+    /// The dialog closed by its buttons and ESC alone, a click on the glass round it doing nothing.
+    pub fn closed_by_buttons_alone(mut self) -> UiSubwindowDescription {
+        if let UiSubwindowDescription::Open { close, .. } = &mut self {
+            *close = None;
+        }
+        self
+    }
+
     /// The dialog with a dropdown open from one of its fields.
     pub fn with_dropdown(mut self, list: UiSubwindowDescription) -> UiSubwindowDescription {
         if let UiSubwindowDescription::Open { dropdown, .. } = &mut self {

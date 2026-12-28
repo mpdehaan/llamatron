@@ -1,5 +1,6 @@
 # What Prettier leaves alone: what is built, installed or generated.
 dist/
+dist_app/
 node_modules/
 art/
 fonts/

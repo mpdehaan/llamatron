@@ -14,9 +14,8 @@ use llamatron_model::file::constants::file_format::{SetSectionWords, DRAW_NAMES}
 use llamatron_model::objects::generators::chords::MSG_MODE_LABEL;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
+use llamatron_model::pages::lists::ListedRow;
 use llamatron_model::pages::own_editors::OwnEditor;
-use llamatron_model::pages::page::Page;
-use llamatron_model::pages::page_object::PageObject;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::input::key::Key;
@@ -41,7 +40,7 @@ pub fn details(window: &UiWindow) -> Option<UiDetailsDescription> {
 }
 
 /// Every page drawn from the set a fixture has: the set's page, each scene's, each track's Track and Instrument
-/// pages, each clip's, each scale's, each groove's and each draw's, the Mixers page, each named generator's and each
+/// pages, each clip's, each scale's, each groove's and each draw's, each mixer's, each named generator's and each
 /// pattern's.
 pub fn live_addresses(document: &Document) -> Vec<PageAddress> {
     let song = document.song();
@@ -64,11 +63,9 @@ pub fn live_addresses(document: &Document) -> Vec<PageAddress> {
     }
     let draw = |name: &&str| PageAddress::Item { mode: SidebarMode::Draws, name: name.to_string() };
     addresses.extend(DRAW_NAMES.iter().map(draw));
-    // The Mixers page shows every mixer, a tab each, whichever mixer's row opens it.
-    let mixers = PageObject::Mixers;
-    let first = Page::of(&mixers).shown_tab(&mixers, document.scope(), None);
-    let mixer = |tab: TabName| PageAddress::Item { mode: SidebarMode::Mixers, name: tab.label() };
-    addresses.extend(first.map(mixer));
+    let mixers = SidebarMode::Mixers.rows(document.scope()).rows;
+    let mixer = |row: ListedRow| PageAddress::Item { mode: SidebarMode::Mixers, name: row.name };
+    addresses.extend(mixers.into_iter().map(mixer));
     let generator = |(name, _)| PageAddress::Item { mode: SidebarMode::Generators, name };
     addresses.extend(document.setlist().generators_in_order().into_iter().map(generator));
     let patterns = document.setlist().names_of(SetSectionWords::PATTERNS);
@@ -114,14 +111,14 @@ pub fn window_on_each_kind_of_page() -> Vec<(String, UiWindow)> {
     windows
 }
 
-/// The mixers' page on the first submixer's tab.
+/// The first submixer's page.
 pub fn on_first_mixer() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
     open_first_mixer(&mut reader);
     reader
 }
 
-/// Open the mixers' page on the first submixer's tab.
+/// Open the first submixer's page.
 #[expect(clippy::expect_used, reason = "every set has a mixer")]
 pub fn open_first_mixer(reader: &mut UiDescriptionReader) {
     assert!(reader.click_mode(PageName::MIXERS), "the Mixers mode is shown");

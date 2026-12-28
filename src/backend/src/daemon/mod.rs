@@ -11,6 +11,7 @@
 
 use crate::audio::player::AudioStream;
 
+mod input_streams;
 pub mod sending;
 mod spectrum_reporter;
 
@@ -30,8 +31,11 @@ use llamatron_synthesis::dsp::{
 
 use crate::constants::audio::STEREO;
 use crate::constants::wire::event;
+use crate::daemon::input_streams::{input_dropouts, take_problem, WatchedInputs};
 use crate::engine::plugin_slot::PluginSlot;
+use crate::engine::span::SPAN;
 use crate::engine::{AudioEngine, EngineEvent, MidiEvent};
+use crate::export_progress::ExportProgress;
 use crate::fluid::{Fluid, FluidError};
 use crate::instrument::patch::kit::Drums;
 use crate::instrument::patch::{Patch, VELOCITY_STEP};
@@ -160,15 +164,16 @@ pub(crate) fn fluid_failure(problem: &FluidError) -> BackendError {
 
 /// Report the load every half second: the share of the time the callback was busy, its longest chunk against its budget,
 /// what the window shows of dropouts, how often the safety guard has muted the output, and whether the output has gone;
-/// until the sender closes, which lets go of its end of the channel.
-pub(crate) fn start_reporter(
+/// and, once, what is wrong with a sound input; until the sender closes, which lets go of its end of the channel.
+fn start_reporter(
     player: &AudioStream,
+    inputs: WatchedInputs,
     answers: OnBackendAnswer,
     closed: Receiver<()>,
 ) -> std::thread::JoinHandle<()> {
     let statistics = player.statistics.clone();
-    let output_name = player.output_name.clone();
-    let budget = player.block as f64 / player.rate;
+    let output = player.output.clone();
+    let (buffer, rate) = (player.buffer.clone(), player.rate);
     std::thread::spawn(move || {
         let mut last_busy = statistics.busy_ns.load(Ordering::Relaxed);
         let mut last_time = crate::audio::clock::now();
@@ -180,19 +185,23 @@ pub(crate) fn start_reporter(
                 / (now - last_time).max(SHORTEST_LOOK_SECONDS);
             let peak = statistics.window_longest_ns.swap(0, Ordering::Relaxed) as f64
                 / NANOSECONDS_A_SECOND
-                / budget;
+                / (buffer.chunk() as f64 / rate);
             last_busy = busy;
             last_time = now;
             let report = LoadReport {
                 load,
                 peak,
                 voices: statistics.voices.load(Ordering::Relaxed),
-                dropouts: statistics.stream_errors.load(Ordering::Relaxed),
+                dropouts: statistics.stream_errors.load(Ordering::Relaxed)
+                    + input_dropouts(&inputs),
                 late_notes: statistics.late.load(Ordering::Relaxed),
                 mutes: statistics.mutes.load(Ordering::Relaxed),
-                has_lost_output: statistics.has_lost_output(output_name.as_deref()),
+                has_lost_output: statistics.has_lost_output(output.as_ref()),
             };
             tell(&answers, BackendAnswer::Load(report));
+            if let Some(problem) = take_problem(&inputs) {
+                tell(&answers, BackendAnswer::Input(problem));
+            }
         }
     })
 }
@@ -203,14 +212,14 @@ pub(crate) fn statistics_of(player: &AudioStream) -> PlayStatistics {
     let count = |counter: &std::sync::atomic::AtomicU64| counter.load(Ordering::Relaxed);
     PlayStatistics {
         rate: player.rate,
-        block: player.block,
+        block: player.buffer.chunk(),
         delay_ms: player.delay * MILLISECONDS_A_SECOND,
         chunks: count(&statistics.chunks),
         underflows: count(&statistics.stream_errors),
         late_notes: count(&statistics.late),
         longest_callback_ms: count(&statistics.longest_ns) as f64 / NANOSECONDS_A_MILLISECOND,
         p99_callback_ms: statistics.p99_ms(),
-        budget_ms: player.block as f64 / player.rate * MILLISECONDS_A_SECOND,
+        budget_ms: player.buffer.chunk() as f64 / player.rate * MILLISECONDS_A_SECOND,
         failures: count(&statistics.failures),
         runaways: count(&statistics.runaways),
         faults: count(&statistics.faults),
@@ -218,13 +227,25 @@ pub(crate) fn statistics_of(player: &AudioStream) -> PlayStatistics {
     }
 }
 
-/// Render notes timed from zero into WAV files as playback asks, with no sound card, until told to close or
-/// playback's side of the channel goes.
-pub fn render(rate: f64, answers: &OnBackendAnswer, requests: &Receiver<RenderRequest>) -> i32 {
+/// Render notes timed from zero into WAV files as playback asks, with no sound card, saying how far it has got, until
+/// told to close, the export is cancelled, or playback's side of the channel goes.
+pub fn render(
+    rate: f64,
+    answers: &OnBackendAnswer,
+    requests: &Receiver<RenderRequest>,
+    progress: &ExportProgress,
+) -> i32 {
     log::info!("rendering at {rate} Hz");
-    let mut renderer =
-        OfflineRenderer { rate, engine: AudioEngine::offline(rate), hits: HitStore::default() };
+    let mut renderer = OfflineRenderer {
+        rate,
+        engine: AudioEngine::offline(rate),
+        hits: HitStore::default(),
+        progress: progress.clone(),
+    };
     while let Ok(request) = requests.recv() {
+        if progress.is_cancelled() {
+            return 0;
+        }
         match request {
             RenderRequest::Close => return 0,
             RenderRequest::PlaySeed(seed) => renderer.set_play_seed(seed),
@@ -240,11 +261,13 @@ pub fn render(rate: f64, answers: &OnBackendAnswer, requests: &Receiver<RenderRe
     0
 }
 
-/// The engine that renders offline, its drums' hits and its sample rate, taking playback's requests one by one.
+/// The engine that renders offline, its drums' hits, its sample rate and the export's progress, taking playback's
+/// requests one by one.
 struct OfflineRenderer {
     rate: f64,
     engine: AudioEngine,
     hits: HitStore,
+    progress: ExportProgress,
 }
 
 impl OfflineRenderer {
@@ -266,9 +289,12 @@ impl OfflineRenderer {
         self.engine.set_mixers(compiled_mixers(mixers, self.rate));
     }
 
-    /// Notes timed from zero, each a drum's hit rendered where it strikes one.
+    /// Notes timed from zero, each a drum's hit rendered where it strikes one, until the export is cancelled.
     fn schedule_notes(&mut self, notes: &[ScheduledNote]) {
         for note in notes {
+            if self.progress.is_cancelled() {
+                return;
+            }
             let hit = if note.kind == event::NOTE_ON {
                 let struck = DrumHitRequest {
                     instrument: note.instrument,
@@ -330,7 +356,7 @@ impl OfflineRenderer {
     /// Everything scheduled rendered, answering with the samples; the engine then starts afresh, from the same play's
     /// seed.
     fn render_samples(&mut self, seconds: f64) -> BackendAnswer {
-        let answer = render_seconds(&mut self.engine, seconds);
+        let answer = render_seconds(&mut self.engine, seconds, &self.progress);
         self.engine = AudioEngine::offline(self.rate);
         self.engine.set_play_seed(self.hits.seed);
         answer
@@ -339,11 +365,24 @@ impl OfflineRenderer {
 
 /// Render everything scheduled in an engine for some seconds, answering with the samples, left and right in turn,
 /// their loudest, the voices and faults the safety guard stopped, the instruments that failed, the notes no voice was
-/// left for, and whether it ended muting the output.
-fn render_seconds(engine: &mut AudioEngine, seconds: f64) -> BackendAnswer {
+/// left for, and whether it ended muting the output. It renders a span at a time, saying after each how much is
+/// rendered, and stops at the span an export was cancelled in, the samples after it left silent.
+fn render_seconds(
+    engine: &mut AudioEngine,
+    seconds: f64,
+    progress: &ExportProgress,
+) -> BackendAnswer {
     let frames = (seconds * engine.rate).ceil() as usize;
     let (mut left, mut right) = (vec![0.0; frames], vec![0.0; frames]);
-    engine.render(0, &mut left, &mut right);
+    let mut done = 0;
+    for (left, right) in left.chunks_mut(SPAN).zip(right.chunks_mut(SPAN)) {
+        if progress.is_cancelled() {
+            break;
+        }
+        engine.render(done as i64, left, right);
+        done += left.len();
+        progress.advance_to(Duration::from_secs_f64(done as f64 / engine.rate));
+    }
     let samples: Vec<f32> = left.into_iter().zip(right).flat_map(<[f32; STEREO]>::from).collect();
     let peak = samples.iter().fold(0.0_f32, |most, sample| most.max(sample.abs()));
     BackendAnswer::Rendered(RenderReport {

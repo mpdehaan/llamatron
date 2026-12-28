@@ -15,9 +15,10 @@ synths need nothing else.
 ## Requirements
 
 - git
-- Rust, which the setup offers to install
+- Rust, which the setup installs
 - Node.js, whose `npm` installs the packages the application's screen is
-  built from
+  built from, and which the setup installs with
+  [Homebrew](https://brew.sh)
 
 ## Installation
 
@@ -29,11 +30,16 @@ cd llamatron
 sh setup.sh
 ```
 
-The script checks for `make`, Rust and the screen's packages, and offers to
-install whichever is missing. It installs nothing without a yes. It then
-builds llamatron. See
-[Building llamatron](BUILDING_THE_BACKEND.md) if the build stops with a
-message.
+The script checks for Apple's command line tools on a Mac, `make`, jq, Node.js,
+Rust and the tools that check a change to llamatron's code, and installs
+whichever is missing, asking nothing. Apple's own installer opens a window that
+asks you to confirm. When it has finished, run `sh setup.sh` again. The script
+then builds llamatron. See [Building llamatron](BUILDING_THE_BACKEND.md) if the
+build stops with a message.
+
+On Linux, `make`, jq and Node.js are installed with
+[Homebrew](https://brew.sh). Without Homebrew, install them with your system's
+packages first, such as `sudo apt install make jq nodejs npm`.
 
 Run llamatron from the project folder:
 
@@ -41,7 +47,8 @@ Run llamatron from the project folder:
 ./llamatron.sh
 ```
 
-After a `git pull`, run `make build` before starting llamatron again.
+After a `git pull`, run `make build` before starting llamatron again. `make`
+alone lists every command.
 
 To install Rust before running the setup, use rustup, the Rust project's own
 installer. It needs no password:

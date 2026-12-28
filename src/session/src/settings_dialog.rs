@@ -11,6 +11,7 @@ use llamatron_core::editing::setting::SettingId;
 use llamatron_document::history::History;
 use llamatron_model::addresses::addressed::SharedRows;
 use llamatron_model::addresses::scope::ReadScope;
+use llamatron_model::commands::dialog::field_prompt;
 use llamatron_model::commands::pending_object::SharedPending;
 use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::fields::picker::FieldPicker;
@@ -18,7 +19,7 @@ use llamatron_model::pages::page_tab::PageRow;
 use llamatron_model::pages::tab_builder::WantedTabs;
 
 use crate::input::key::Key;
-use crate::open_dialog::{AnswerButton, OpenDialog};
+use crate::open_dialog::{AnswerButton, DialogSpot, OpenDialog};
 use crate::prompts::{Dropdown, Reply};
 use crate::set_session::SetSession;
 
@@ -29,7 +30,7 @@ const STEP_UP: Key = Key::Character(']');
 const DOWNWARD: i64 = -1;
 const UPWARD: i64 = 1;
 
-/// Where a settings dialog's cursor stands: on a field, by its setting, or on an answer button under the fields.
+/// Where a settings dialog's cursor is: on a field, by its setting, or on an answer button under the fields.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DialogPlace {
     Field(SettingId),
@@ -45,9 +46,10 @@ pub struct DialogField {
 }
 
 impl DialogField {
-    /// Whether the field is changed by choosing from a list, as every field with choices but a switch is.
+    /// Whether the field is changed by choosing from a list, as every field with choices is but a switch and a locked one.
     fn has_list(&self) -> bool {
-        self.row.control != ControlKind::Toggle && self.row.choices.is_some()
+        let is_free = self.row.locked.is_none();
+        is_free && self.row.control != ControlKind::Toggle && self.row.choices.is_some()
     }
 }
 
@@ -70,18 +72,16 @@ pub struct SettingsDialog {
     typed: Option<String>,
 }
 
-/// The fields of the first tab of an object, in its order, as they stand.
+/// The fields of the first tab of an object, in its order, as they are now.
 fn dialog_fields(object: &SharedPending, scope: ReadScope<'_>) -> Vec<DialogField> {
-    let field = |row: PageRow| match row {
-        PageRow::Setting { rows, setting } => {
-            let row = rows.row(scope, setting)?;
-            Some(DialogField { rows, setting, row })
-        }
-        PageRow::Fixed { .. } | PageRow::Heading(_) | PageRow::Button { .. } => None,
+    let field = |row: PageRow| {
+        let PageRow::Setting { rows, setting } = row else { return None };
+        let row = rows.row(scope, setting)?;
+        Some(DialogField { rows, setting, row })
     };
-    let first = object.page_tabs(WantedTabs::First, scope).pop();
-    let columns = first.map(|tab| tab.columns).unwrap_or_default();
-    columns.into_iter().flat_map(|column| column.rows).filter_map(field).collect()
+    let tabs = object.page_tabs(WantedTabs::First, scope);
+    let rows = tabs.into_iter().flat_map(|tab| tab.columns).flat_map(|column| column.rows);
+    rows.filter_map(field).collect()
 }
 
 impl SettingsDialog {
@@ -97,7 +97,7 @@ impl SettingsDialog {
         self.steps.current()
     }
 
-    /// Its fields in order, as the object now stands.
+    /// Its fields in order, as the object is now.
     pub fn fields(&self, scope: ReadScope<'_>) -> Vec<DialogField> {
         dialog_fields(self.object(), scope)
     }
@@ -163,32 +163,30 @@ impl SettingsDialog {
     /// The cursor moved a field up or down, from the last field onto the first answer button and back; it stops at
     /// either end.
     fn move_cursor(&mut self, by: i64, scope: ReadScope<'_>) {
-        let fields: Vec<SettingId> =
-            self.fields(scope).into_iter().map(|field| field.setting).collect();
-        let at = match self.place {
-            DialogPlace::Field(setting) => fields.iter().position(|each| *each == setting),
-            DialogPlace::Button(_) => Some(fields.len()),
-        };
-        let moved = at.and_then(|at| at.checked_add_signed(isize::try_from(by).ok()?));
-        self.place = match moved.map(|moved| (moved, fields.get(moved))) {
-            Some((_, Some(setting))) => DialogPlace::Field(*setting),
-            Some((moved, None)) if moved == fields.len() => DialogPlace::Button(AnswerButton::Yes),
+        let fields = self.fields(scope);
+        let places: Vec<DialogPlace> =
+            fields.iter().map(|field| DialogPlace::Field(field.setting)).collect();
+        // An answer button is after the last field.
+        let at = places.iter().position(|each| *each == self.place).unwrap_or(places.len());
+        let moved = isize::try_from(by).ok().and_then(|by| at.checked_add_signed(by));
+        self.place = match moved.map(|moved| (moved, places.get(moved))) {
+            Some((_, Some(place))) => *place,
+            Some((moved, None)) if moved == places.len() => DialogPlace::Button(AnswerButton::Yes),
             _ => self.place,
         };
     }
 
-    /// ENTER on the field under the cursor: a switch flipped; the list of a field of choices asked for; a text field's
-    /// box opened with its value in it.
+    /// ENTER on the field under the cursor: a switch flipped; the list of a field of choices asked for; a text's or a
+    /// number's box opened with its value in it; nothing on a locked field.
     fn open_field(&mut self, scope: ReadScope<'_>) -> Option<DialogPress> {
-        let field = self.field(scope)?;
+        let field = self.field(scope).filter(|field| field.row.locked.is_none())?;
         if field.has_list() {
             return Some(DialogPress::OpenChoices);
         }
-        let row = field.row;
-        match row.control {
+        match field.row.control {
             ControlKind::Toggle => return Some(DialogPress::Edit(FieldEdit::Flip)),
-            ControlKind::Typed => {
-                self.typed = Some(row.own.choice_text().unwrap_or_default());
+            ControlKind::Typed | ControlKind::Stepped | ControlKind::Gauge(_) => {
+                self.typed = Some(field_prompt(&field.row).1);
             }
             _ => {}
         }
@@ -216,23 +214,36 @@ impl SettingsDialog {
         self.typed.take().is_some()
     }
 
-    /// A click on a field, the cursor put there and the list of a field of choices asked for, as on a settings page; a
-    /// double click's second click opens any other field as ENTER does.
-    pub fn click_field(
-        &mut self,
-        setting: SettingId,
-        is_opening: bool,
-        scope: ReadScope<'_>,
-    ) -> Option<DialogPress> {
+    /// A click on a place of the dialog: on a field as `click_field` says; nothing elsewhere.
+    pub(crate) fn click(&mut self, spot: DialogSpot, scope: ReadScope<'_>) -> Option<DialogPress> {
+        match spot {
+            DialogSpot::Field(setting) => self.click_field(setting, scope),
+            DialogSpot::OpenField(setting) => self.double_click_field(setting, scope),
+            _ => None,
+        }
+    }
+
+    /// A click on a field, the cursor put there and the list of a field of choices asked for, as on a settings page;
+    /// nothing while a box is open.
+    fn click_field(&mut self, setting: SettingId, scope: ReadScope<'_>) -> Option<DialogPress> {
         if self.typed.is_some() {
             return None;
         }
-        let was_there = self.place == DialogPlace::Field(setting);
         self.place = DialogPlace::Field(setting);
-        if is_opening && was_there {
-            return self.open_field(scope);
-        }
         self.field(scope)?.has_list().then_some(DialogPress::OpenChoices)
+    }
+
+    /// The second click of a double click on a field: the field the cursor is on opened as ENTER opens it, and any other
+    /// clicked.
+    fn double_click_field(
+        &mut self,
+        setting: SettingId,
+        scope: ReadScope<'_>,
+    ) -> Option<DialogPress> {
+        if self.typed.is_some() || self.place != DialogPlace::Field(setting) {
+            return self.click_field(setting, scope);
+        }
+        self.open_field(scope)
     }
 }
 
@@ -299,6 +310,7 @@ mod tests {
     };
     use llamatron_model::fields::field_edits::FieldEdit;
     use llamatron_model::objects::pattern::STEP_SIZE;
+    use llamatron_playback::export_progress::ExportProgress;
 
     use super::{DialogPlace, DialogPress, SettingsDialog};
     use crate::open_dialog::OpenDialog;
@@ -313,7 +325,8 @@ mod tests {
         let mut session = SetSession::new(wizard_song(arena_rock(), SEED));
         let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join(WORKING_FOLDER);
         std::fs::create_dir_all(&folder).expect("the folder is made");
-        let file = ExportKind::GeneralMidi.write(&session.document, &folder);
+        let file =
+            ExportKind::GeneralMidi.write(&session.document, &folder, &ExportProgress::default());
         let file = file.expect("the song exports").display().to_string();
         assert!(session.take_dropped(file).is_none(), "a MIDI file asks for its import");
         session
@@ -345,10 +358,10 @@ mod tests {
         assert_eq!(settings_dialog(&session).fields(scope).len(), fields.len());
         for (setting, one, two) in fields {
             let mut dialog = settings_dialog(&session);
-            assert_eq!(dialog.click_field(setting, false, scope), one, "one click on {setting:?}");
+            assert_eq!(dialog.click_field(setting, scope), one, "one click on {setting:?}");
             assert_eq!(dialog.place(), DialogPlace::Field(setting));
             assert_eq!(dialog.typed(), None, "one click opens no box");
-            assert_eq!(dialog.click_field(setting, true, scope), two, "two clicks on {setting:?}");
+            assert_eq!(dialog.double_click_field(setting, scope), two, "two clicks on {setting:?}");
             assert_eq!(dialog.typed().is_some(), setting == SONG_NAME.id(), "{setting:?}'s box");
         }
     }

@@ -6,7 +6,7 @@
 //! gives them, a text of several lines as a block,
 //! then what every song shares, each a list whose items begin with their names, then the songs, one setting or pattern row
 //! a line, every value in braces and brackets; a song's tracks and scenes a line each, its id first, and its clips a line
-//! each, `[scene id, track id, { settings }]`; and a file of settings alone, such as the global settings', a line each.
+//! each, `[scene id, track id, { settings }]`; a file of settings alone, a line each; and a file of one list alone.
 
 use llamatron_core::data::Data;
 use llamatron_strings::characters::NEWLINE;
@@ -291,6 +291,12 @@ pub fn dump_settings(settings: &Data) -> String {
         .map(|(key, value)| format!("{}{NEWLINE}", setting(&text(key), &text(value))))
         .collect();
     lines.concat()
+}
+
+/// A file of one list alone, such as the computer's MIDI devices', as its text: each item on a line under the list's
+/// heading.
+pub(crate) fn dump_list(section: &str, listed: &Data) -> String {
+    items(section, Some(listed)).join("\n") + "\n"
 }
 
 /// Sections joined with a blank line between, except after one ending in a blank line, which a block that keeps its last line breaks would absorb.

@@ -17,7 +17,7 @@
 #     sh user_scripts/fetch_corpus.sh --all            # every source, without asking
 #
 # docs/CREDITS.md lists each collection, its link, its terms and its folder. It needs curl and jq, which sh setup.sh
-# offers to install.
+# installs.
 set -eu
 # Run from the top folder, one above this script's, wherever it is started from.
 cd "$(dirname "$0")/.."
@@ -51,7 +51,7 @@ EVERY_NAME="$(echo "$COLLECTIONS" | cut -d' ' -f1 | tr '\n' ' ')song-anthology t
 
 for tool in curl jq; do
     if ! command -v "$tool" >/dev/null 2>&1; then
-        echo "the corpus download needs $tool: run sh setup.sh, which offers to install it" >&2
+        echo "the corpus download needs $tool: run sh setup.sh, which installs it" >&2
         exit 1
     fi
 done

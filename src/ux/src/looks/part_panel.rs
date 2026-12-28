@@ -46,6 +46,14 @@ pub(super) fn panel_columns(columns: Vec<UiColumnDescription>) -> Vec<UiColumnDe
     filled.into_iter().map(UiPanelColumn::into_description).collect()
 }
 
+/// The columns of settings that a tile shows in place of pictures, side by side as their tab places them, under no
+/// heading, since the tile has its title.
+pub(super) fn tile_columns(columns: Vec<UiColumnDescription>) -> Vec<UiColumnDescription> {
+    let untitled =
+        |column: UiColumnDescription| tiled_column_of(None, column.fields, UiColumnFrame::Unboxed);
+    columns.into_iter().map(untitled).collect()
+}
+
 /// The panel of a tab with a tile, by its columns, a target for each name of a group; none for a tab with no tile, or
 /// whose tile shows its settings.
 pub(super) fn panel_of(

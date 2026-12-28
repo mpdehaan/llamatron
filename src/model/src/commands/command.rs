@@ -31,7 +31,7 @@ use crate::commands::action::TargetKind::{
     ArrangeHeader, Arranged, ArrangedClips, ArrangedTrack, Exports, GroupHeading, ListRow,
     NewScene, NewTrack, PartUnderCursor, Pending, SetFile, ShownInstrument, Song,
 };
-use crate::commands::action::{CommandAction, EditRequest};
+use crate::commands::action::{CommandAction, EditRequest, PlaybackRequest};
 use crate::commands::availability::AvailabilityRule::{
     Decided, EnabledWhen, NotYet, OfferedWhen, ShownWhen,
 };
@@ -53,6 +53,7 @@ use crate::file::exports::EXPORT;
 use crate::file::set_file::{NEW_SET, QUIT, SAVE};
 use crate::objects::global::midi_marks::{CYCLE_MIDI_RECORDING, TOGGLE_AUDITION_NOTES};
 use crate::objects::instrument::previews::{ASK_PREVIEW_WORDS, OPEN_PREVIEW};
+use crate::objects::midi_devices::operations::{DELETE_DEVICE, SAVE_DEVICE, START_DEVICE};
 use crate::objects::scene::new_scene::INSERT_SCENE;
 use crate::objects::setlist::pattern_groups::{ADD_GROUP, DELETE_GROUP, RENAME_GROUP};
 use crate::objects::song::clip_patterns::ADD_CLIP;
@@ -103,6 +104,10 @@ pub enum Command {
     SongSettings,
     KeyswitchMap,
     OpenPlugin,
+    MeasureLatency,
+    NewDevice,
+    SaveDevice,
+    DeleteDevice,
     ResetPart,
     SwitchTab,
     Scroll,
@@ -265,7 +270,7 @@ const fn on_values(text: &'static str, takes: Fact) -> CommandDefinition {
 
 /// The one table of every command's definition, in the order a key is matched: by scope, and within one where two
 /// commands share a key, the one listed first (Toggle and Play both Space: on a switch, Toggle).
-static DEFINITIONS: [(Command, CommandDefinition); 105] = [
+static DEFINITIONS: [(Command, CommandDefinition); 109] = [
     (
         Command::About,
         everywhere(MSG_ABOUT_TITLE, None, &OpenModal(Help(ABOUT))).in_dialog_when(Fact::HelpOpen),
@@ -345,8 +350,8 @@ static DEFINITIONS: [(Command, CommandDefinition); 105] = [
     (
         Command::Cancel,
         everywhere(ActionTitle::CANCEL, None, &Navigate(Back))
-            .when(ShownWhen(Fact::PickerOpen))
-            .in_dialog_when(Fact::PickerOpen),
+            .when(ShownWhen(Fact::CanCancel))
+            .in_dialog_when(Fact::CanCancel),
     ),
     // A notice's OK, closing it as ESC does (2860 B).
     (
@@ -620,7 +625,47 @@ static DEFINITIONS: [(Command, CommandDefinition); 105] = [
             CommandScope::Plugin,
             &Playback(OpenPlugin),
         )
-        .when(EnabledWhen(Fact::PluginLoaded)),
+        .when(Decided(open_plugin)),
+    ),
+    (
+        Command::MeasureLatency,
+        CommandDefinition::new(
+            ActionTitle::MEASURE_LATENCY,
+            None,
+            InstrumentPage,
+            &Playback(PlaybackRequest::MeasureLatency),
+        )
+        .when(EnabledWhen(Fact::HasAudioInput)),
+    ),
+    (
+        Command::NewDevice,
+        CommandDefinition::new(
+            ActionTitle::NEW_DEVICE,
+            None,
+            InstrumentPage,
+            &Operation(&START_DEVICE, ShownInstrument),
+        )
+        .when(EnabledWhen(Fact::PlaysMidi)),
+    ),
+    (
+        Command::SaveDevice,
+        CommandDefinition::new(
+            ActionTitle::SAVE,
+            None,
+            InstrumentPage,
+            &Operation(&SAVE_DEVICE, ShownInstrument),
+        )
+        .when(EnabledWhen(Fact::CanSaveDevice)),
+    ),
+    (
+        Command::DeleteDevice,
+        CommandDefinition::new(
+            ActionTitle::DELETE,
+            None,
+            InstrumentPage,
+            &Operation(&DELETE_DEVICE, ShownInstrument),
+        )
+        .when(EnabledWhen(Fact::PlaysMidiDevice)),
     ),
     (
         Command::ResetPart,
@@ -922,6 +967,16 @@ fn keyswitch_map(context: &CommandContext) -> Availability {
         Availability::Enabled
     } else {
         Availability::Hidden
+    }
+}
+
+/// Open's availability on a plugin: loading while the plugin named there loads, also where another is still loaded; else
+/// enabled where one has loaded.
+fn open_plugin(context: &CommandContext) -> Availability {
+    if context.has(Fact::PluginLoading) {
+        Availability::Loading
+    } else {
+        Availability::enabled_if(context.has(Fact::PluginLoaded))
     }
 }
 

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The list of dead code (`make -f Makefile.dev dead-code`): reads the code indexes `rust-analyzer scip` writes of the
+//! The list of dead code (`make -f Makefile.dev check-dead-code`): reads the code indexes `rust-analyzer scip` writes of the
 //! workspace and lists, by crate, the program's items that nothing uses and those only tests reach (each such item moves into
 //! its own file's test module, 1599 A); the tests' own code and its helpers are not listed, nor a trait implementation's items, whose
 //! uses the index files under the trait's own item. The index cannot see every use, so an item it finds unused is
@@ -45,8 +45,11 @@ const DESCRIPTOR_PARTS: [char; 4] = ['.', '#', '/', ':'];
 const SYMBOL_PARTS: usize = 5;
 /// The mark between the type and the trait of a trait's implementation in a descriptor, as `impl#[Song][HasSettings]`.
 const TRAIT_IMPLEMENTATION: &str = "][";
-/// The descriptor of a program's entry point.
+/// The descriptor of a program's entry point, and what the descriptor of a program's root module has before and after the
+/// program's name, as `bin/llamatron/`.
 const ENTRY_POINT: &str = "main().";
+const PROGRAM_START: &str = "bin/";
+const MODULE_END: char = '/';
 /// The derives by which serde reads or writes a type.
 const SERDE_DERIVES: [&str; 2] = ["Serialize", "Deserialize"];
 /// How many places a report names of the tests that reach an item.
@@ -331,7 +334,7 @@ impl Code {
     /// Why the index may miss the use of a symbol defined at a place, if it may.
     fn unseen(&self, symbol: &str, (path, line): &Place) -> Option<Unseen> {
         let descriptor = descriptor(symbol);
-        if descriptor.ends_with(ENTRY_POINT) || path.ends_with(BUILD_SCRIPT) {
+        if is_entry_point(descriptor) || path.ends_with(BUILD_SCRIPT) {
             return Some(Unseen::EntryPoint);
         }
         let regions = self.regions.get(path)?;
@@ -350,6 +353,16 @@ fn is_trait_implementation(symbol: &str, symbols: &Symbols) -> bool {
 /// A symbol's descriptor, the path of the item inside its crate.
 fn descriptor(symbol: &str) -> &str {
     symbol.splitn(SYMBOL_PARTS, ' ').last().unwrap_or(symbol)
+}
+
+/// Whether a descriptor is where a program starts, which nothing in its code need name: its main function or its root
+/// module.
+fn is_entry_point(descriptor: &str) -> bool {
+    let program = descriptor.strip_prefix(PROGRAM_START);
+    let is_root = program
+        .and_then(|program| program.strip_suffix(MODULE_END))
+        .is_some_and(|name| !name.contains(MODULE_END));
+    is_root || descriptor.ends_with(ENTRY_POINT)
 }
 
 /// The item's own name, the last part of its descriptor.

@@ -158,13 +158,14 @@ fn with_a_drum_track() -> UiWindow {
     window
 }
 
-/// The labels of the fields on the line above the tiles, from the left.
+/// The labels of the fields on the line above the tiles, from the left, the buttons there left out.
 fn labels_above_tabs(reader: &UiDescriptionReader) -> Vec<String> {
     let page = reader.details().expect("the Instrument page");
-    page.fields_above_tabs().map(|field| field.label.clone()).collect()
+    let labels = page.fields_above_tabs().map(|field| field.label.clone());
+    labels.filter(|label| !label.is_empty()).collect()
 }
 
-/// Engine, Type and Preset are above the tiles of a built-in synth, and Engine alone above another engine's settings.
+/// Engine, Type and Preset are above the tiles of a built-in synth, and Engine alone above the MIDI engine's tile.
 #[test]
 fn engine_type_and_preset_are_above_the_tiles_of_a_built_in_synth() {
     let mut reader = on_page();

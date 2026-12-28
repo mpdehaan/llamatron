@@ -10,12 +10,16 @@ mod bundles;
 #[cfg(target_os = "macos")]
 mod constants;
 #[cfg(target_os = "macos")]
+mod loading_pause;
+#[cfg(target_os = "macos")]
 mod plugin;
 #[cfg(target_os = "macos")]
 mod received;
 
 #[cfg(target_os = "macos")]
-pub use bundles::{make_bundle, test_folder, ModuleInfo, TestPluginKind};
+pub use bundles::{make_bundle, make_intel_bundle, test_folder, ModuleInfo, TestPluginKind};
+#[cfg(target_os = "macos")]
+pub use loading_pause::{pause_loading, resume_loading};
 #[cfg(target_os = "macos")]
 pub use received::{load_count, received_notes, ReceivedNote};
 
@@ -27,7 +31,7 @@ pub const LEVEL_CONTROLLER: u8 = 7;
 pub const STARTING_LEVEL: f32 = 0.5;
 /// A level below silence, which ends the plugin's process at the next span it plays, as a plugin that crashes does.
 pub const CRASHING_LEVEL: f32 = -1.0;
-/// The level the test synth's window sets as it is asked for, as a person turning its knob there would.
+/// The level a test plugin's window sets as it is asked for, as a person turning its knob there would.
 pub const WINDOW_LEVEL: f32 = 0.25;
 
 /// The test synth's saved state: its delay in samples and its level, as its component's block of bytes.

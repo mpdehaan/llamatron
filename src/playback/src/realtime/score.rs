@@ -28,6 +28,7 @@ use llamatron_model::objects::song::{self, Song};
 use crate::realtime::timeline::{
     clip_timeline, ClipTag, ScenePlace, TimelineEvent, TrackOutput, NOTE_OFF, NOTE_ON,
 };
+use crate::shared_instrument::instrument_gains;
 
 /// How close to a pass's start a moment may be and still count as that start, against rounding in the seconds.
 const PASS_TOLERANCE: f64 = 1e-9;
@@ -214,6 +215,7 @@ impl PlayableSong {
                     start: Rational::ZERO,
                     seconds: scene_start,
                     clock: &clock,
+                    gains: &instrument_gains(grid, row, &self.routes, column.id)?,
                 };
                 let mut events = clip_timeline(clip, column, route, &place)?;
                 events.sort_by_key(TimelineEvent::sort_key);

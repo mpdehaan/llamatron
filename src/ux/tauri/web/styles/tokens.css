@@ -120,12 +120,16 @@
   --setting-line: round(calc(38px * var(--glass-scale)), 1px);
   --box-heading-size: calc(14px * var(--glass-scale));
   --box-gap-down: round(calc(18px * var(--glass-scale)), 1px);
-  /* A page that shows its tabs as tiles over a panel: how the two share the height left by the rest, the least height of
-     a tile, a tile's and the panel's head, the room at their sides, the gap between the tiles and the panel, and the
-     size of the type that a value of the panel is in and the height of its row; and the type of the tiles, and of all of
-     such a page on a small glass. */
-  --tiles-share: 645;
-  --panel-share: 355;
+  /* The gap under the line above a page's tabs. */
+  --above-tabs-gap: calc(var(--box-gap-down) / 1.5);
+  /* A page that shows its tabs as tiles over a panel: how many rows of tiles are as tall as on a synth's page, a page of
+     more having them in the same room, and their share of the height left by the rest; the least height of a tile, a
+     tile's and the panel's head, the room at their sides, the gap between the tiles and the panel, and the size of the
+     type that a value of the panel is in and the height of its row; the type of a name in a tile's middle; and the type
+     of the tiles, and of all of such a page on a small glass. */
+  --tile-name-size: calc(18px * var(--glass-scale));
+  --most-tile-rows: 3;
+  --tiles-share: 0.645;
   --tile-least-height: round(calc(92px * var(--glass-scale)), 1px);
   --tile-head: round(calc(27px * var(--glass-scale)), 1px);
   --tile-padding: calc(10px * var(--glass-scale));
@@ -180,12 +184,6 @@
   --button-fill: color-mix(in srgb, white 21%, var(--glass-backlight));
   --header-fill: color-mix(in srgb, white 30%, var(--glass-backlight));
   --lit-fill: color-mix(in srgb, white 55%, var(--glass-backlight));
-  /* The chosen tile and its panel, the glass's light and dark changed about: their ground, lighter at its middle, and
-     what is drawn on it. */
-  --turned-ground: color-mix(in srgb, black 10%, var(--glass-ink));
-  --turned-light: color-mix(in srgb, var(--glass-backlight) 10%, var(--turned-ground));
-  --turned-ink: color-mix(in srgb, white 25%, var(--glass-backlight));
-  --turned-fill: radial-gradient(120% 90% at 50% 0, var(--turned-light), var(--turned-ground));
   /* Text and lines over what is filled dark; the ink's tints: a rule inside a box and the light one between its rows, a
      heading's ground, the strip at a box's side, a bar's part not filled, and the words of what does not apply. */
   --pale-ink: color-mix(in srgb, white 40%, var(--glass-backlight));
@@ -238,8 +236,9 @@
   --muted-light-size: calc(14px * var(--glass-scale));
   --light-glow: 0 0 4px;
   --blink-time: 1s;
-  /* The turning mark of a plugin loading: its ring's width and the time of one smooth turn. */
+  /* The turning mark of a plugin loading: its ring's width, its size in a button, and the time of one smooth turn. */
   --loading-ring: calc(2px * var(--glass-scale));
+  --button-mark-size: calc(16px * var(--glass-scale));
   --turn-time: 1.2s;
   --blue-solo: #5aa8ff;
   /* Arrange's grid: each place a box with half the gap to the next round it. Its columns, a track's sharing the room
@@ -478,6 +477,8 @@
     --setting-line: round(calc(29px * var(--glass-scale)), 1px);
     --tiled-setting-line: var(--setting-line);
     --box-gap-down: round(calc(10px * var(--glass-scale)), 1px);
+    /* The values are a cell nearer to their labels than in a wider window. */
+    --label-value-gap: 2ch;
     --page-legend-size: calc(14px * var(--glass-scale));
     --page-legend-gap: calc(14px * var(--glass-scale));
     --arrange-margin: 3px;
@@ -500,7 +501,8 @@
     --path-size: 16px;
     /* Tiles over a panel, closer on a small glass, their type a little smaller, no text of it under 14 pixels. */
     --tile-type: max(14px, calc(12px * var(--glass-scale)));
-    --tile-least-height: round(calc(76px * var(--glass-scale)), 1px);
+    --tile-name-size: var(--tile-type);
+    --tile-least-height: round(calc(68px * var(--glass-scale)), 1px);
     --tile-head: round(calc(20px * var(--glass-scale)), 1px);
     --tile-padding: calc(6px * var(--glass-scale));
     --panel-gap: round(calc(8px * var(--glass-scale)), 1px);

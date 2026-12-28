@@ -62,8 +62,12 @@ impl AshevilleOscillators {
 
     /// The hertz the Rate of the oscillator of a place gives at its Speed.
     pub(crate) fn rate_hertz(&self, place: usize) -> f64 {
-        let oscillator = &OSCILLATORS[place];
-        speeds::hertz(self.get(&oscillator.speed).word(), self.get(&oscillator.rate) as f64)
+        self.hertz_at(place, self.get(&OSCILLATORS[place].rate))
+    }
+
+    /// The hertz a Rate, in percent, gives at the Speed of the oscillator of a place.
+    fn hertz_at(&self, place: usize, percent: i64) -> f64 {
+        speeds::hertz(self.get(&OSCILLATORS[place].speed).word(), percent as f64)
     }
 
     /// Whether each oscillator sweeps its Shape rather than switching among the panel's waves.
@@ -86,20 +90,18 @@ fn plays_the_note<const PLACE: usize>(asheville: &AshevilleOscillators) -> bool 
     !asheville.runs_as_lfo(PLACE)
 }
 
-/// The hertz the Rate of the oscillator of a place gives, as its page measures it.
-fn rate_hertz<const PLACE: usize>(asheville: &AshevilleOscillators, _: &()) -> f64 {
-    asheville.rate_hertz(PLACE)
+/// The hertz a Rate, in percent, gives at the Speed of the oscillator of a place, as its page shows it.
+fn hertz_at<const PLACE: usize>(asheville: &AshevilleOscillators, _: &(), percent: i64) -> f64 {
+    asheville.hertz_at(PLACE, percent)
 }
 
-/// The entries of the oscillator of a place, in its column's order: the Rate only at an LFO's speed and the Range only
+/// The entries of the oscillator of a place, in the file's order: the Rate only at an LFO's speed and the Range only
 /// at the Audio speed, the Wave only in the Classic model and the Shape only in the Continuous one.
 fn oscillator_entries<const PLACE: usize>() -> Vec<ObjectSetting<AshevilleOscillators>> {
     let oscillator = &OSCILLATORS[PLACE];
     vec![
         ObjectSetting::of(&oscillator.speed),
-        ObjectSetting::of(&oscillator.rate)
-            .when(runs_as_lfo::<PLACE>)
-            .measured(rate_hertz::<PLACE>),
+        ObjectSetting::of(&oscillator.rate).when(runs_as_lfo::<PLACE>).heard_by(hertz_at::<PLACE>),
         ObjectSetting::of(&oscillator.range).when(plays_the_note::<PLACE>),
         ObjectSetting::of(&oscillator.wave).when(AshevilleOscillators::is_classic),
         ObjectSetting::of(&oscillator.shape).when(AshevilleOscillators::is_continuous),
@@ -154,7 +156,18 @@ impl HasLayout for AshevilleOscillators {
         let mut filed = model;
         filed.extend(oscillators.into_iter().flatten());
         filed.extend(mixer);
-        ObjectLayout::filed(filed).tab(tabs::OSCILLATORS, columns)
+        let first = OSCILLATORS.iter().flat_map(|oscillator| {
+            [
+                oscillator.speed.id(),
+                oscillator.range.id(),
+                oscillator.wave.id(),
+                oscillator.sub.id(),
+            ]
+        });
+        ObjectLayout::filed(filed)
+            .tab(tabs::OSCILLATORS, columns)
+            .with_first(&first.collect::<Vec<_>>())
+            .with_last(&[FEEDBACK.id(), FEEDBACK_ON.id(), TUNE_SNAP.id()])
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

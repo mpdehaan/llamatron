@@ -12,10 +12,12 @@ use llamatron_playback::realtime::keyboard::KeyMessage;
 use llamatron_playback::realtime::keys::KeyEngine;
 use llamatron_session::input::key::Key;
 use llamatron_strings::labels::{
-    MSG_AUDITION_VELOCITY_LABEL, MSG_GLOBAL_TAB, MSG_KEYBOARD_VELOCITY, MSG_SET_TAB, MSG_SONG_TAB,
+    MSG_ANY_CHANNEL, MSG_AUDITION_VELOCITY_LABEL, MSG_GLOBAL_TAB, MSG_KEYBOARD_VELOCITY,
+    MSG_SET_TAB, MSG_SONG_TAB,
 };
 use llamatron_strings::synths::MSG_CHANNEL_LABEL;
 
+use crate::description::details::UiFieldControl;
 use crate::testing::UiDescriptionReader;
 use crate::window::input::{UiChosenAction, UiClickCount, UiUserInput};
 use crate::window::tests::choose;
@@ -52,6 +54,20 @@ fn a_global_setting_stepped_leaves_the_set_unchanged_and_no_undo_takes_it_back()
     assert!(!reader.window().session.document.is_dirty(), "the set has no unsaved changes");
     reader.send(UiUserInput::Action(UiChosenAction { action: Command::Undo }));
     assert_eq!(reader.value(MSG_CHANNEL_LABEL), Some(stepped.as_str()), "Undo leaves Channel");
+}
+
+/// Channel is a gauge that shows Any where no channel is chosen, and Bksp on a channel chosen gives Any back.
+#[test]
+fn channel_is_a_gauge_that_bksp_gives_back_to_any() {
+    let mut reader = on_global_tab();
+    let control = reader.field(MSG_CHANNEL_LABEL).map(|field| field.control.clone());
+    assert!(matches!(control, Some(UiFieldControl::Gauge { .. })), "{control:?}");
+    assert_eq!(reader.value(MSG_CHANNEL_LABEL), Some(MSG_ANY_CHANNEL));
+    assert!(reader.click(MSG_CHANNEL_LABEL, UiClickCount::Single));
+    reader.press(Key::Character(STEP_UP));
+    assert_ne!(reader.value(MSG_CHANNEL_LABEL), Some(MSG_ANY_CHANNEL), "a channel is chosen");
+    reader.press(Key::Backspace);
+    assert_eq!(reader.value(MSG_CHANNEL_LABEL), Some(MSG_ANY_CHANNEL));
 }
 
 /// Bksp on Audition velocity, 100 at the start, shows (keyboard) (3556 A).

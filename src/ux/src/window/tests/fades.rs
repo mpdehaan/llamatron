@@ -52,7 +52,7 @@ fn on_pattern_page() -> UiDescriptionReader {
 }
 
 /// A scene's page shows Fades right after Velocity Ramps, a column of the fade in's Start, End and Over and one of the
-/// fade out's, and under them the line saying fades leave external MIDI and MIDI exports alone.
+/// fade out's, and under them the line saying what fades do not apply to.
 #[test]
 fn a_scenes_fades_tab_follows_velocity_ramps_with_a_fade_in_and_out_and_its_remark() {
     let mut reader = UiDescriptionReader::new();

@@ -31,9 +31,10 @@ use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::plugin_effects::PluginEffectPlace;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
-use llamatron_playback::offline::render_song;
+use llamatron_playback::export_progress::ExportProgress;
+use llamatron_playback::offline::{render_song, SongToRender};
 use llamatron_playback::plugins::{find_plugins_in, PluginFollower};
-use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, MIX, PLUGIN_EFFECT};
+use llamatron_synthesis::constants::spec::{BYPASS, EFFECT, EFFECTS, MIX, PLUGIN_EFFECT};
 use llamatron_synthesis::dsp::testing::loudest_of;
 use llamatron_synthesis::effects::multitap;
 use llamatron_synthesis::effects::plugin::PluginEffectSettings;
@@ -53,8 +54,9 @@ const NO_DELAY: u32 = 0;
 /// The test effect's level: what it passes is this share of what reaches it.
 const HALF: f32 = 0.5;
 const WHOLE: f32 = 1.0;
-/// Mix in percent: all wet, and all dry.
+/// Mix in percent: all wet, half of each, and all dry.
 const FULL_MIX: i64 = 100;
+const HALF_MIX: i64 = 50;
 const NO_MIX: i64 = 0;
 /// Louder than this, a sample is heard.
 const HEARD: f64 = 1e-3;
@@ -92,6 +94,12 @@ fn echoes() -> Data {
 
 /// A song whose one track plays the tune on a built-in instrument into a submixer, through these effect blocks.
 pub(super) fn song_through(blocks: Vec<Data>, submixer: i64) -> Setlist {
+    let instrument = built_in_through(blocks, submixer);
+    song_of_pattern(pattern_of(&TUNE.map(Some), &[]), TrackType::Normal, instrument)
+}
+
+/// A built-in instrument that plays into a submixer through these effect blocks.
+pub(super) fn built_in_through(blocks: Vec<Data>, submixer: i64) -> Instrument {
     let made = settings(&[
         (FileLayout::NAME, Data::text(test_names::TRIED)),
         (InstrumentWords::SOUND_ENGINE, Data::text(SoundEngineWords::BUILT_IN)),
@@ -99,7 +107,7 @@ pub(super) fn song_through(blocks: Vec<Data>, submixer: i64) -> Setlist {
     ]);
     let mut instrument = Instrument::from_data(&made).expect("the instrument is valid");
     instrument.set(&MIXER, Some(submixer)).expect("a submixer");
-    song_of_pattern(pattern_of(&TUNE.map(Some), &[]), TrackType::Normal, instrument)
+    instrument
 }
 
 /// A song whose one track plays the tune into the submixer whose effect blocks are these.
@@ -115,7 +123,11 @@ fn song_through_submixer(blocks: Vec<Data>) -> Setlist {
 /// A song's WAV export's samples.
 fn exported(set: &Setlist) -> Vec<f64> {
     let document = Document::new(set.clone(), None);
-    let sound = render_song(&document, &rendered(set), TEST_SEED).expect("the song plays offline");
+    let sound = render_song(
+        &SongToRender::new(&document, &rendered(set), TEST_SEED),
+        &ExportProgress::default(),
+    )
+    .expect("the song plays offline");
     sound.samples
 }
 
@@ -125,7 +137,7 @@ fn first_heard(samples: &[f64]) -> usize {
 }
 
 /// Whether two exports are the same within the rounding of a sample.
-fn is_same_sound(one: &[f64], other: &[f64]) -> bool {
+pub(super) fn is_same_sound(one: &[f64], other: &[f64]) -> bool {
     let is_near = |(sample, other): (&f64, &f64)| (sample - other).abs() < SAMPLE_TOLERANCE;
     one.len() == other.len() && one.iter().zip(other).all(is_near)
 }
@@ -139,7 +151,11 @@ fn a_plugin_effect_shapes_a_tracks_sound_in_the_wav_export_faster_than_real_time
     let set = song_through(vec![test_effect(NO_DELAY, HALF, None)], SUBMIXER);
     let document = Document::new(set.clone(), None);
     let before = processor_time();
-    let sound = render_song(&document, &rendered(&set), TEST_SEED).expect("the song plays offline");
+    let sound = render_song(
+        &SongToRender::new(&document, &rendered(&set), TEST_SEED),
+        &ExportProgress::default(),
+    )
+    .expect("the song plays offline");
     let took = processor_time() - before;
     assert!(is_half_as_loud(&sound.samples, &dry));
     let seconds = sound.samples.len() as f64 / STEREO / f64::from(sound.rate);
@@ -190,6 +206,22 @@ fn a_plugin_effects_delay_is_made_up_for_in_the_wav_export() {
     assert_eq!(first_heard(&exported(&late_slot)), in_time, "a track's FX slot");
     let late_submixer = song_through_submixer(vec![test_effect(DELAY, WHOLE, None)]);
     assert_eq!(first_heard(&exported(&late_submixer)), in_time, "a submixer's FX slot");
+}
+
+/// A plugin effect that reports a delay, bypassed or at a Mix under 100%, does not move the track in the WAV export: at
+/// the test effect's whole level the track sounds as with no effect, on a track's FX slot and on a submixer's.
+#[test]
+fn a_bypassed_or_mixed_plugin_effect_leaves_the_track_in_time_in_the_wav_export() {
+    let dry = exported(&song_through(Vec::new(), SUBMIXER));
+    let mut bypassed = test_effect(DELAY, WHOLE, None);
+    bypassed.set(BYPASS, Data::Bool(true));
+    let mixed = [NO_MIX, HALF_MIX].map(|mix| test_effect(DELAY, WHOLE, Some(mix)));
+    for effect in mixed.into_iter().chain([bypassed]) {
+        let on_track = exported(&song_through(vec![effect.clone()], SUBMIXER));
+        assert!(is_same_sound(&dry, &on_track), "on a track: {effect:?}");
+        let on_submixer = exported(&song_through_submixer(vec![effect.clone()]));
+        assert!(is_same_sound(&dry, &on_submixer), "on a submixer: {effect:?}");
+    }
 }
 
 /// A set with a plugin effect saved and opened again plays as it did, its plugin's saved state included, read into one

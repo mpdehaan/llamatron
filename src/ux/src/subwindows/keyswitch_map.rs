@@ -21,7 +21,6 @@ use llamatron_strings::text::legends;
 use llamatron_strings::{fill, marks, messages, named};
 
 use crate::description::subwindow::{UiSubwindowDescription, UiTextBox};
-use crate::subwindows::confirmation::answer_command;
 use crate::subwindows::keyswitch::{slot_table, UiSlotRow, UiSlotTable, COLUMN_GAP, HEADING_LINES};
 use crate::subwindows::step_dialog::{
     drawing_dialog, lay_flyout_over, UiDrawnCursor, BOX_INDENT, BOX_SIDES, BOX_TOP, FLYOUT_SHIFT,
@@ -198,7 +197,7 @@ pub fn keyswitch_map_subwindow(map: &KeyswitchMap) -> UiSubwindowDescription {
             };
             subwindow.asking(Command::Yes, Some(text_box))
         }
-        (None, MapPlace::Button(button)) => subwindow.asking(answer_command(button), None),
+        (None, MapPlace::Button(button)) => subwindow.asking(button.command(), None),
         (None, MapPlace::Cell(..)) => subwindow,
     }
 }

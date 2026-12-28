@@ -182,6 +182,11 @@ impl<'a> Roll<'a> {
         chord.name(self.context.chord_scale.as_ref())
     }
 
+    /// The name of a chord's root, as the chord's name spells it.
+    pub fn chord_root_name(&self, chord: &SoundingChord) -> String {
+        chord.root_name(self.context.chord_scale.as_ref())
+    }
+
     /// The names of a chord's notes, from its root up, as the scale of the rows spells them.
     pub fn chord_note_names(&self, chord: &SoundingChord) -> String {
         chord.note_names(self.context.chord_scale.as_ref())

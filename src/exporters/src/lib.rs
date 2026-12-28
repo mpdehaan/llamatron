@@ -10,6 +10,7 @@ pub mod error;
 mod file_names;
 pub mod live;
 pub mod midi;
+pub mod running_export;
 pub mod set_export;
 pub mod wav;
 mod writing;

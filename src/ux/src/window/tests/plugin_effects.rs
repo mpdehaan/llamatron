@@ -32,7 +32,7 @@ use llamatron_strings::{fill, named};
 use llamatron_synthesis::plugins::COMPONENT_STATE;
 use llamatron_test_plugins::{
     make_bundle, synth_state, test_folder, ModuleInfo, TestPluginKind, CRASHING_LEVEL,
-    STARTING_DELAY,
+    STARTING_DELAY, WINDOW_LEVEL,
 };
 
 use super::effect_slots::{choose_effect, is_mix};
@@ -71,6 +71,11 @@ pub(super) fn on_plugin_effect_in(number: usize) -> UiDescriptionReader {
 /// The first submixer's page with Plugin (VST3) chosen in its first FX slot, the test plugins found.
 fn on_submixer_plugin_effect() -> UiDescriptionReader {
     find_test_plugins();
+    on_submixer_plugin_effect_of_plugins_found()
+}
+
+/// The first submixer's page with Plugin (VST3) chosen in its first FX slot, among the plugins found already.
+pub(super) fn on_submixer_plugin_effect_of_plugins_found() -> UiDescriptionReader {
     let mut reader = on_first_mixer();
     choose_effect(&mut reader, SLOT, MSG_PLUGIN_ENGINE);
     reader
@@ -172,6 +177,25 @@ fn an_effect_picked_on_a_plugin_effect_loads_as_one_undo_step_and_open_is_ready(
     assert_eq!(reader.window().session.document.undo_step_count(), steps + 1, "one undo step");
 }
 
+/// An effect built for Intel alone loads as any other: the field shows it, Open can be pressed, and the track is heard
+/// through it.
+#[cfg(target_arch = "aarch64")]
+#[test]
+fn an_effect_built_for_intel_loads_and_its_track_is_heard_through_it() {
+    let folder = test_folder();
+    llamatron_test_plugins::make_intel_bundle(&folder, TestPluginKind::Effect, ModuleInfo::Written);
+    find_plugins_in(vec![folder]);
+    offer_installed_plugins();
+    let mut reader = on_plugin_effect_of_plugins_found();
+    let name = TestPluginKind::Effect.name();
+    pick(&mut reader, name);
+    wait_for_load(&mut reader);
+    assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(name));
+    assert_eq!(open_availability(&reader), Some(Availability::Enabled));
+    reader.send(choose(Command::Play));
+    assert!(!loudest_bands_for(&mut reader, HEARD_AFTER).is_empty(), "the track is heard");
+}
+
 /// The Mix the slot of the Plugin field shows, as it is now; none where the page shows none.
 fn slot_mix(reader: &UiDescriptionReader) -> Option<String> {
     plugin_column(reader).into_iter().find(is_mix).map(|field| field.value_text)
@@ -197,22 +221,20 @@ fn an_effect_picked_where_the_mix_was_turned_down_loads_at_full_mix() {
     assert_eq!(slot_mix(&reader), full);
 }
 
-/// Open on a loaded plugin effect asks for its window, where the test effect's level is set as a person turning its
-/// knob would; that change is saved in the set as no undo step, the set then having unsaved changes (acceptance test
-/// 5, 3955 A).
+/// A plugin effect picked opens its own window once it has loaded, with no press of Open (4978 A), where the test
+/// effect's level is set as a person turning its knob would; that change is saved in the set as no undo step, the set
+/// then having unsaved changes (acceptance test 5, 3955 A).
 #[test]
-fn a_change_in_a_plugin_effects_window_is_saved_as_no_undo_step_and_marks_the_set_unsaved() {
+fn an_effect_picked_opens_its_window_where_a_change_is_saved_as_no_undo_step() {
     find_test_plugins();
     let mut reader = on_plugin_effect_of_plugins_found();
     pick(&mut reader, TestPluginKind::Effect.name());
     wait_for_load(&mut reader);
     let steps = reader.window().session.document.undo_step_count();
-    let before = reader_state(&reader);
-    let (open, _) = open_under_plugin(&reader).expect("Open is under the Plugin field");
-    assert!(reader.click_field_button(&open), "Open is pressed");
+    let turned = synth_state(STARTING_DELAY, WINDOW_LEVEL);
     let began = std::time::Instant::now();
-    while reader_state(&reader) == before {
-        assert!(began.elapsed() < STATE_DEADLINE, "the plugin's state was not saved");
+    while reader_state(&reader).as_ref() != Some(&turned) {
+        assert!(began.elapsed() < STATE_DEADLINE, "the knob was not saved as it was turned");
         std::thread::sleep(TICK);
         reader.tick();
         reader.read();

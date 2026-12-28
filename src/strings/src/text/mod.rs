@@ -21,6 +21,8 @@ pub mod marks;
 #[rustfmt::skip]
 pub mod messages;
 #[rustfmt::skip]
+pub mod midi_devices;
+#[rustfmt::skip]
 pub mod names;
 #[rustfmt::skip]
 pub(crate) mod printing;

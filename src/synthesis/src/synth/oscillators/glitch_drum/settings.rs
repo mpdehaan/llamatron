@@ -83,6 +83,7 @@ impl HasLayout for GlitchDrumOscillators {
             tabs::OSCILLATORS,
             vec![(text::MSG_TONE_HEADING, tone), (text::MSG_HIT_HEADING, hit)],
         )
+        .with_first(&[MODE.id(), GRAIN.id()])
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

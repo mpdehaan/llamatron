@@ -1,14 +1,18 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A number as its row's format shows it: numbered as the pages number octaves where it is an octave, filled into the
-//! row's text, with its measure beside it, such as a frequency in hertz, or with its sign.
+//! A number as its row's format shows it, its unit apart from it: numbered as the pages number octaves where it is an
+//! octave, by what a person hears in its place, such as a frequency in hertz, filled into the row's text, with its
+//! measure beside it, or with its sign.
 
-use llamatron_core::editing::format::{Format, Numbering, ReadoutField, ReadoutKind, Sign};
+use llamatron_core::editing::facts::ResolvedRow;
+use llamatron_core::editing::format::{
+    Format, Numbering, Readout, ReadoutField, ReadoutKind, Sign,
+};
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_math::rational::Rational;
 use llamatron_strings::text::fill;
-use llamatron_strings::{marks, named, shown, TemplateValue};
+use llamatron_strings::{marks, named, shown, TemplateValue, ValueText};
 
 use crate::objects::pattern::keyswitches::note_name;
 use crate::objects::setlist::shown::{exact_text, shown_octave};
@@ -29,47 +33,67 @@ pub fn clock_from_rational(seconds: Rational) -> String {
 
 /// A number as the field shows it, from the number the object stores.
 pub fn shown_number(format: &Format, held: i64) -> String {
-    shown_measured(format, ReadoutNumber { held, measured: None })
+    shown_measured(format, ReadoutNumber { held, measured: None }).whole()
 }
 
-/// A number the object holds, and the measure its row works out beside it, where it has one.
+/// A number the object stores, and what its row works out from it, where it works out anything: the measure shown beside
+/// it, or what a person hears at it, shown in its place.
 #[derive(Clone, Copy)]
 pub struct ReadoutNumber {
     pub held: i64,
     pub measured: Option<f64>,
 }
 
-/// A number as the field shows it: by its format's word at zero, filled into its zone's text or its template, divided
-/// as its format says, with its measure beside it, or with its sign.
-pub fn shown_measured(format: &Format, number: ReadoutNumber) -> String {
-    let shown = numbered(format, number.held);
-    if let Some(zero) = format.zero().filter(|_| shown == 0) {
-        return zero.to_string();
-    }
-    if let Some(template) = format.template_for(shown) {
-        let mut fields = vec![(template.field, divided(format, shown))];
-        let measure = format.measure().and_then(|field| measure_value(field, shown, number));
-        fields.extend(measure);
-        return named(template.text, &fields);
-    }
-    match format.sign() {
-        Sign::Always if shown != 0 => shown::signed(shown),
-        _ => shown.to_string(),
+impl ReadoutNumber {
+    /// A number of a row's range, with what the row works out from it.
+    pub fn of_row(row: &ResolvedRow, held: i64) -> ReadoutNumber {
+        ReadoutNumber { held, measured: row.heard_at(held).or(row.measured) }
     }
 }
 
-/// The measure beside a number, by the template's field it fills, as its kind is written: the frequency the object
-/// worked out, in hertz or kilohertz, the whole number the format lists at the number's place, or the name of the note
-/// the number is; None where there is none to show.
+/// A number the object stores as its row's box takes it typed, with no unit: what a person hears at it where the row
+/// shows that in its place, else the number in the numbering the row shows.
+pub fn typed_number(row: &ResolvedRow, held: i64) -> String {
+    match row.heard_at(held) {
+        Some(_) => shown_measured(&row.format, ReadoutNumber::of_row(row, held)).number,
+        None => numbered(&row.format, held).to_string(),
+    }
+}
+
+/// A number as the field shows it, with its unit apart: by its format's word at zero, by what a person hears in its
+/// place, filled into its zone's text or its template, divided as its format says, with its measure beside it, or with
+/// its sign.
+pub fn shown_measured(format: &Format, number: ReadoutNumber) -> ValueText {
+    let shown = numbered(format, number.held);
+    if let Some(zero) = format.zero().filter(|_| shown == 0) {
+        return ValueText::from_word(zero);
+    }
+    let read = match (format.readout(), number.measured) {
+        (Some(Readout::Hertz), Some(hertz)) => return shown::measured_hertz(hertz),
+        (Some(Readout::Whole), Some(heard)) => heard.round() as i64,
+        _ => shown,
+    };
+    if let Some(template) = format.template_for(shown) {
+        let mut fields = vec![(template.field, divided(format, read))];
+        let measure = format.measure().and_then(|field| measure_value(field, shown, number));
+        fields.extend(measure);
+        return ValueText::from_template(template.text, template.field, &fields);
+    }
+    ValueText::from_word(match format.sign() {
+        Sign::Always if shown != 0 => shown::signed(shown),
+        _ => shown.to_string(),
+    })
+}
+
+/// The measure beside a number, by the template's field it fills, as its kind is written: a number the object worked
+/// out, or the name of the note the number is; None where there is none to show.
 fn measure_value(
     measure: ReadoutField,
     shown: i64,
     number: ReadoutNumber,
 ) -> Option<(&'static str, TemplateValue)> {
     let value: TemplateValue = match measure.kind {
-        ReadoutKind::Hertz => shown::measured_hertz(number.measured?).into(),
         ReadoutKind::Exact => exact_text(Rational::from_float(number.measured?)).into(),
-        ReadoutKind::Listed(values) => (*values.get(usize::try_from(shown).ok()?)?).into(),
         ReadoutKind::NoteName => note_name(shown).into(),
     };
     Some((measure.field, value))
@@ -83,33 +107,33 @@ fn divided(format: &Format, number: i64) -> TemplateValue {
     }
 }
 
-/// A value as the field shows it, with the measure its row works out beside it: a whole number as its format shows it,
-/// an exact one filled into the format's text; None for a value that is not a number.
-pub fn shown_value(format: &Format, value: &PlainValue, measured: Option<f64>) -> Option<String> {
+/// A value as its row shows it, with what the row works out from it: a whole number as its format shows it, an exact one
+/// filled into the format's text; None for a value that is not a number.
+pub fn shown_value(row: &ResolvedRow, value: &PlainValue) -> Option<ValueText> {
     match value {
         PlainValue::Whole(whole) => {
-            Some(shown_measured(format, ReadoutNumber { held: *whole, measured }))
+            Some(shown_measured(&row.format, ReadoutNumber::of_row(row, *whole)))
         }
-        PlainValue::Exact(exact) => Some(shown_exact(format, *exact, measured)),
+        PlainValue::Exact(exact) => Some(shown_exact(&row.format, *exact, row.measured)),
         _ => None,
     }
 }
 
 /// An exact number, whole as it is and to two places where it is not, filled into the format's text with its measure
 /// beside it where the format has one.
-fn shown_exact(format: &Format, exact: Rational, measured: Option<f64>) -> String {
+fn shown_exact(format: &Format, exact: Rational, measured: Option<f64>) -> ValueText {
     let text = if exact.is_whole() {
         exact.numerator().to_string()
     } else {
         named(marks::MSG_FRACTION_SHOWN, &[(fill::NUMBER, exact.to_float().into())])
     };
     let Some(template) = format.template() else {
-        return text;
+        return ValueText::from_word(text);
     };
     let mut fields = vec![(template.field, text.as_str().into())];
     let number = ReadoutNumber { held: whole_number(exact), measured };
     fields.extend(format.measure().and_then(|field| measure_value(field, number.held, number)));
-    named(template.text, &fields)
+    ValueText::from_template(template.text, template.field, &fields)
 }
 
 /// The whole number nearest an exact one, a half going up, as a field steps from it.

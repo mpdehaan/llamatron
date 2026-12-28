@@ -3,11 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Where an arrow moves the cursor from a field of a details page, by where the fields stand on the
 //! glass: Up and Down first to the next field of the field's own column, of a line of two the one nearest across, and
-//! only where the column ends there, across to the band above or below: to the column at the same place in its row where one stands there, a box and its
-//! further columns counting as one place and arriving in the box's first column (Drone's OSCILLATORS and TONE,
-//! whatever their widths), a box's further columns crossing only up, so that Down and then Up come back; else to its
-//! nearest field that overlaps the field across, else
-//! to its nearest field (as Up from Transpose reaches the track's Name), never to another column of the field's own
+//! only where the column ends there, across to the band above or below: to the column at the same place in its row where there is
+//! one (Drone's OSCILLATORS and TONE, whatever their widths); else to its nearest field that overlaps the field across,
+//! else to its nearest field (as Up from Transpose reaches the track's Name), never to another column of the field's own
 //! band. A group's list, such as a clip's patterns, is its first column, crossed to as any column is: Down arrives on
 //! its first row, as from a clip's Name, and Up on its last. Left
 //! and Right first to the nearest field on the field's own line, and only where none stands there, to the row nearest
@@ -21,8 +19,7 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 
 use crate::description::details::{
-    UiColumnDescription, UiColumnFrame, UiColumnGroupDescription, UiDetailsDescription,
-    UiFieldTable, UiGroupStyle,
+    UiColumnDescription, UiColumnGroupDescription, UiDetailsDescription, UiFieldTable, UiGroupStyle,
 };
 use crate::description::list::UiListDescription;
 use crate::looks::measures::{
@@ -55,11 +52,8 @@ struct UiFieldBox {
     left: u32,
     right: u32,
     line: u32,
-    /// The place of its box among its band's, a box and its further columns counting as one; none for a field of a
-    /// header's lines.
+    /// The place of its column's box among its band's; none for a field of a header's lines.
     place: Option<usize>,
-    /// Whether it is in a box's further column, joined to the box's first, where the box's own rows are.
-    is_joined: bool,
 }
 
 impl UiFieldBox {
@@ -126,17 +120,15 @@ fn band_boxes(group: &UiColumnGroupDescription, band: usize, top: u32) -> UiPlac
         placed.columns = 1;
     }
     let has_places = group.style == UiGroupStyle::Columns;
-    for (at, columns) in group.boxes().into_iter().enumerate() {
-        let place = has_places.then_some(at + usize::from(group.list.is_some()));
-        for each in columns {
-            let width = each.measure.label_cells + each.measure.value_cells + edge;
-            let of_column = UiColumnPlace { band, column: placed.columns, place };
-            let edges = (placed.cells, placed.cells + width);
-            placed.fields.extend(column_boxes(each, of_column, edges, top));
-            placed.cells += width;
-            placed.lines = placed.lines.max(each.lines());
-            placed.columns += 1;
-        }
+    for each in &group.columns {
+        let width = each.measure.label_cells + each.measure.value_cells + edge;
+        let column = placed.columns;
+        let of_column = UiColumnPlace { band, column, place: has_places.then_some(column) };
+        let edges = (placed.cells, placed.cells + width);
+        placed.fields.extend(column_boxes(each, of_column, edges, top));
+        placed.cells += width;
+        placed.lines = placed.lines.max(each.lines());
+        placed.columns += 1;
     }
     placed
 }
@@ -157,8 +149,7 @@ fn list_boxes(
     let above = top + list.lines_above_rows();
     list.places().into_iter().enumerate().map(move |(row, (_, id))| {
         let line = above + u32::try_from(row).unwrap_or(u32::MAX);
-        let (column, place, is_joined) = (0, Some(0), false);
-        UiFieldBox { id, band, column, row, left, right, line, place, is_joined }
+        UiFieldBox { id, band, column: 0, row, left, right, line, place: Some(0) }
     })
 }
 
@@ -180,7 +171,6 @@ fn column_boxes(
     (left, right): (u32, u32),
     top: u32,
 ) -> impl Iterator<Item = UiFieldBox> + '_ {
-    let is_joined = each.frame == UiColumnFrame::Joined;
     let edge_left = left + each.measure.label_cells + LABEL_GAP_CELLS;
     let first_right = each.measure.pair.map_or(right, |pair| edge_left + pair.first_cells);
     each.fields.iter().enumerate().flat_map(move |(row, first)| {
@@ -188,7 +178,7 @@ fn column_boxes(
         first.on_line().enumerate().filter_map(move |(at, field)| {
             let id = Focus::Field(field.id()?.clone());
             let (left, right) = if at == 0 { (left, first_right) } else { (first_right, right) };
-            Some(UiFieldBox { id, band, column, row, left, right, line, place, is_joined })
+            Some(UiFieldBox { id, band, column, row, left, right, line, place })
         })
     })
 }
@@ -263,24 +253,19 @@ fn columns_toward(details: &UiDetailsDescription, id: &Focus, key: Key) -> Optio
 }
 
 /// The field or list row Down or Up crosses to in the bands below or above: its column's first row going down, and its
-/// last going up; none from a box's further column going down.
+/// last going up.
 fn across_bands<'a>(
     boxes: &'a [UiFieldBox],
     from: &UiFieldBox,
     is_down: bool,
 ) -> Option<&'a UiFieldBox> {
-    if is_down && from.is_joined {
-        return None;
-    }
     let is_that_way =
         |each: &&UiFieldBox| if is_down { each.band > from.band } else { each.band < from.band };
     boxes.iter().filter(is_that_way).min_by_key(|each| {
         let is_beside = !each.overlaps_across(from);
         let lines_down = i64::from(each.line) - i64::from(from.line);
         let lines = if is_down { lines_down } else { -lines_down };
-        let is_past_its_first = from.place.is_some() && each.is_joined;
-        let place = (each.is_at_another_place(from), is_past_its_first);
-        (place, is_beside, lines, each.distance_across(from))
+        (each.is_at_another_place(from), is_beside, lines, each.distance_across(from))
     })
 }
 

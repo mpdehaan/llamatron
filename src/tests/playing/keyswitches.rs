@@ -7,6 +7,8 @@
 //! a plugin track, written in the MIDI file of either, and left out of the General MIDI file.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_document::testing::fixtures::add_midi_device;
 use llamatron_document::Document;
 use llamatron_engine::realizer::grid::ExportedSong;
 use llamatron_engine::timing::keyswitch_events;
@@ -14,13 +16,16 @@ use llamatron_engine::units::QUARTERS_A_WHOLE_NOTE;
 use llamatron_exporters::midi::{song_file, SongFileKind};
 use llamatron_importers::reading::read_midi;
 use llamatron_math::rational::Rational;
+use llamatron_midi::{MIN_CHANNEL, NOTE_ON};
 use llamatron_model::file::constants::file_format::{PatternRowWords, KEYSWITCH_SLOT_COUNT};
 use llamatron_model::objects::instrument::named_keyswitch::NamedKeyswitch;
 use llamatron_model::objects::instrument::Instrument;
+use llamatron_model::objects::midi_devices::settings::{AUDIO_INPUT, MIDI_CHANNEL};
+use llamatron_model::objects::midi_devices::MidiDevice;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_playback::constants::spec;
-use llamatron_playback::realtime::timeline::song_timeline;
+use llamatron_playback::realtime::timeline::{song_timeline, TimelineEvent};
 use llamatron_playback::realtime::transport::routes;
 use llamatron_test_plugins::TestPluginKind;
 use llamatron_tests::scenarios::{midi_device, pattern_of, rendered, song_of_pattern};
@@ -113,26 +118,47 @@ fn a_plugin_tracks_keyswitch_is_in_the_midi_file() {
     assert!(midi.contains(&SUSTAIN_NOTE), "{midi:?}");
 }
 
-/// The device and channel the scenario's lead plays through: its MIDI port, on channel 1, counted from 0.
+/// The MIDI device the scenario's lead plays through: its name, its MIDI port and its channel, counted from 1.
+const LEAD_DEVICE: &str = "Violin";
 const LEAD_PORT: &str = "a port";
-const LEAD_CHANNEL: i64 = 0;
+const LEAD_CHANNEL: i64 = 3;
+/// An interface that a device can be plugged into.
+const INTERFACE: &str = "Interface";
 
-/// Real time sends an external MIDI instrument's keyswitch, marked as one, on its port and channel, through the route the
-/// program gives its track, before the note it changes at the same instant; and FluidSynth's track is sent none.
+/// The scenario with its lead's device set up on the computer, plugged into an audio input or into none.
+fn with_leads_device(audio_input: Option<&str>) -> Document {
+    let mut document = Document::new(read_set("playing/keyswitched.yml"), None);
+    let mut device = MidiDevice::new(LEAD_DEVICE, LEAD_PORT);
+    device.set(&MIDI_CHANNEL, Some(LEAD_CHANNEL)).expect("a channel that MIDI has");
+    device.set(&AUDIO_INPUT, audio_input.map(str::to_string)).expect("the audio input");
+    add_midi_device(&mut document, device);
+    document
+}
+
+/// Real time sends an external MIDI instrument's keyswitch, marked as one, on its device's port and channel, through the
+/// route the program gives its track, before the note it changes at the same instant, whether the device is heard
+/// through an audio input or not; and FluidSynth's track is sent none.
 #[test]
 fn real_time_sends_an_external_midi_instrument_its_keyswitch_before_its_note() {
-    let document = Document::new(read_set("playing/keyswitched.yml"), None);
-    let grid = rendered(document.setlist());
-    let (lead, sampled) =
-        (exported_track_id(&grid, test_names::LEAD), exported_track_id(&grid, test_names::SAMPLED));
-    let events = song_timeline(&grid, &routes(&document)).expect("a timeline");
-    let lead: Vec<_> = events.iter().filter(|event| event.tag.track == lead).collect();
-    let first_on = lead.iter().find(|event| event.value > 0).expect("a note on");
-    assert!(first_on.switch && first_on.number == SUSTAIN_NOTE, "{first_on:?}");
-    assert_eq!((first_on.port.as_str(), first_on.channel), (LEAD_PORT, LEAD_CHANNEL));
-    let sampled_switches =
-        events.iter().filter(|event| event.tag.track == sampled && event.switch).count();
-    assert_eq!(sampled_switches, 0);
+    for audio_input in [None, Some(INTERFACE)] {
+        let document = with_leads_device(audio_input);
+        let grid = rendered(document.setlist());
+        let events = song_timeline(&grid, &routes(&document)).expect("a timeline");
+        let sent_of = |track: &str| {
+            let track = exported_track_id(&grid, track);
+            events.iter().filter(move |event| event.tag.track == track)
+        };
+        let is_on = |event: &&TimelineEvent| event.kind == i64::from(NOTE_ON) && event.value > 0;
+        let first_on = sent_of(test_names::LEAD).find(is_on).expect("a note on");
+        assert!(
+            first_on.switch && first_on.number == SUSTAIN_NOTE,
+            "{audio_input:?}: {first_on:?}"
+        );
+        let sent_on = (first_on.port.as_str(), first_on.channel + MIN_CHANNEL);
+        assert_eq!(sent_on, (LEAD_PORT, LEAD_CHANNEL), "{audio_input:?}");
+        assert!(sent_of(test_names::LEAD).filter(is_on).any(|event| !event.switch));
+        assert!(!sent_of(test_names::SAMPLED).any(|event| event.switch));
+    }
 }
 
 /// A plugin track's keyswitch note is sent live before the note it changes at the same instant, its instrument deciding

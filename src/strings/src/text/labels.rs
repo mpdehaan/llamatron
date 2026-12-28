@@ -110,12 +110,6 @@ impl PageName {
     pub const QUIT: &'static str = "Quit";
 }
 
-pub struct Crumb;
-
-impl Crumb {
-    pub const MIXERS: &'static str = "MIXERS";
-}
-
 pub struct ColumnHeadings;
 
 impl ColumnHeadings {
@@ -497,7 +491,6 @@ pub const MSG_SPEECH_HEADING: &str = "Speech";
 pub const MSG_LANES_HEADING: &str = "Lanes";
 pub const MSG_DRAWS_HEADING: &str = "Draws";
 pub const MSG_SLOTS_HEADING: &str = "Slots";
-pub const MSG_SOUND_HEADING: &str = "Sound";
 pub const MSG_RESET_DRAWS_TAB: &str = "Reset Draws";
 pub const MSG_NO_DRAWS_CONFIGURED: &str = "No draws configured";
 pub const MSG_CC_LANES_TAB: &str = "MIDI CCs";
@@ -527,6 +520,15 @@ pub const MSG_VERSION_LABEL: &str = "Version";
 pub const MSG_REAL_TIME_LABEL: &str = "Real time";
 pub const MSG_GENERATOR_ORDER_LABEL: &str = "Generator order";
 pub const MSG_EMPTY_PATTERN_GROUPS_LABEL: &str = "Empty pattern groups";
+/// The Global tab's group of where the sound comes out: the device, "System default" where none is chosen, and the pair
+/// of its outputs, such as 3 & 4, with what follows a pair that the device does not have; and how many samples it takes
+/// at once.
+pub const MSG_AUDIO_OUTPUT_HEADING: &str = "Audio Output";
+pub const MSG_SYSTEM_DEFAULT_OUTPUT: &str = "System default";
+pub const MSG_OUTPUTS_LABEL: &str = "Outputs";
+pub const MSG_OUTPUT_PAIR: &str = "{first} & {other}";
+pub const MSG_OUTPUTS_NOT_CONNECTED: &str = "{name} (not connected)";
+pub const MSG_BUFFER_LABEL: &str = "Buffer";
 /// The Global tab's group of what a MIDI keyboard plugged into the computer does: the input it is, the channel it is
 /// heard on, whether its keys write into a pattern, whether written notes sound, and how loud its keys sound.
 pub const MSG_MIDI_INPUT_HEADING: &str = "MIDI Input";
@@ -573,6 +575,7 @@ pub const MSG_DIRECTION_SHORT_LABEL: &str = "Direction";
 pub const MSG_ENTRY_SHORT_LABEL: &str = "Entry";
 pub const MSG_ROLL_ROW_LABEL: &str = "{note:<4} {degree}";
 pub const MSG_STEP_HEADING: &str = " Step";
+pub const MSG_BAR_HEADING: &str = " Bar";
 pub const MSG_CC_ROW_LABEL: &str = "{label} ({number})";
 /// Each tab of the pattern editor's Munge dialog, by its title.
 pub struct MungeTabLabel;
@@ -723,15 +726,12 @@ pub const MSG_DOTTED_EIGHTH_NAME: &str = "dotted 1/8";
 pub const MSG_QUARTER_TRIPLET_NAME: &str = "1/4 triplet";
 pub const MSG_OFF_ENGINE: &str = "Off";
 pub const MSG_MIDI_ENGINE: &str = "MIDI";
-pub const MSG_MIDI_ENGINE_HEADING: &str = "MIDI";
 pub const MSG_FLUIDSYNTH_ENGINE: &str = "Sampled (FluidSynth)";
 pub const MSG_FLUIDSYNTH_ENGINE_HEADING: &str = "FLUIDSYNTH";
 pub const MSG_BUILT_IN_SYNTH_ENGINE: &str = "Synth";
-pub const MSG_BUILT_IN_SYNTH_ENGINE_HEADING: &str = "SYNTH";
 pub const MSG_OTHER_TRACK_ENGINE: &str = "Use from other track";
 pub const MSG_OTHER_TRACK_ENGINE_HEADING: &str = "OTHER TRACK";
 pub const MSG_PLUGIN_ENGINE: &str = "Plugin (VST3)";
-pub const MSG_PLUGIN_ENGINE_HEADING: &str = "PLUGIN";
 /// The Plugin field: its label, and a plugin the set names that this computer does not have.
 pub const MSG_PLUGIN_LABEL: &str = "Plugin";
 pub const MSG_PLUGIN_NOT_INSTALLED: &str = "{name} (not installed)";
@@ -850,7 +850,7 @@ pub const MSG_FADE_OUT_OVER_LABEL: &str = "Fade out over";
 pub const MSG_FADE_OUT_APPLY_LABEL: &str = "Fade out apply";
 pub const MSG_ONCE_FADE_APPLY: &str = "once";
 pub const MSG_EACH_TIME_FADE_APPLY: &str = "each time";
-pub const MSG_FADES_REMARK: &str = "Fade effects do not apply to external MIDI and MIDI exports";
+pub const MSG_FADES_REMARK: &str = "Fade effects do not apply to MIDI exports or to MIDI devices without an audio input";
 pub const MSG_MAJOR_CHORD_SAID: &str = "major";
 pub const MSG_MINOR_CHORD_SAID: &str = "minor";
 pub const MSG_SUS2_CHORD_SAID: &str = "sus2";

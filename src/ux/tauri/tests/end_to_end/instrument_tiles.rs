@@ -5,9 +5,11 @@
 //! pictures' window and in the least, there also in the largest type with the cursor among its settings; and an effect's
 //! tile dragged by the pointer onto another and onto an empty one; and the parts that are drawn in ways of their own.
 
+use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_ux::lights::UiOutputReading;
-use llamatron_ux::testing::constants::{KIT_TRACK, MATRIX_TRACK, TYPE_FIELD};
+use llamatron_ux::testing::constants::{ENGINE_FIELD, KIT_TRACK, MATRIX_TRACK, TYPE_FIELD};
+use llamatron_ux::testing::UiDescriptionReader;
 use llamatron_ux::window::UiWindow;
 use serde_json::Value;
 
@@ -16,7 +18,11 @@ use crate::constants::{
     DOWN, ENTER, ESCAPE, LARGER_TYPE, LISTEN, MOST_ANSWERS, SMALLER_TYPE,
     STEPS_TO_THE_LARGEST_TYPE, UNDO,
 };
+use crate::details::UiFieldBoxes;
+use crate::main_paths::rows_of_mode;
+use crate::midi_device::stop_at_each_size;
 use crate::tour::UiTour;
+use crate::window::EDGE_GRAIN;
 use crate::wizard_steps::{check_and_picture, LEAST_SIZE};
 use crate::UiDoorStep;
 
@@ -26,13 +32,18 @@ const SYNTH: &str = "Oh3";
 const PRESET_FIELD: &str = "Preset";
 const PRESET: &str = "Saw bass";
 /// Two effect slots with the effects the tour puts there, and an empty one.
-const CHORUS: (&str, &str) = ("FX 1", "Chorus");
+pub(crate) const FIRST_EFFECT: &str = "FX 1";
+const CHORUS: (&str, &str) = (FIRST_EFFECT, "Chorus");
 const ECHOES: (&str, &str) = ("FX 2", "MultiTap");
 const EMPTY: &str = "FX 4";
 /// The parts drawn in ways of their own, each chosen on its tile: a reverb's tail, echoes, a Snail's paths, and the
 /// oscillators of a type with more groups of settings than the panel has the room for.
-const DRAWN_THEIR_OWN_WAY: [(&str, &str); 4] =
-    [("FX 1", "Reverb 1"), ("FX 2", "MultiTap"), ("Mod 1", "Snail"), ("Oscillators", "Drone")];
+const DRAWN_THEIR_OWN_WAY: [(&str, &str); 4] = [
+    (FIRST_EFFECT, "Reverb 1"),
+    ("FX 2", "MultiTap"),
+    ("Mod 1", "Snail"),
+    ("Oscillators", "Drone"),
+];
 /// The tiles whose pictures move while the instrument sounds.
 const MOVING: [&str; 4] = ["Filter", "Env 2 (filter)", "Mod Matrix", "Output"];
 /// The most answers of the page a tour waits for until an instrument has rung out and been silent for a moment.
@@ -40,11 +51,13 @@ const MOST_ANSWERS_TO_SILENCE: usize = 1000;
 const DRAGGED: &str = "effect dragged";
 /// The end of the name of a picture at the least size in the largest type.
 const LARGEST_TYPE: &str = " largest type";
+/// The engines whose block shows their settings on any computer, by the names their picker shows.
+const ENGINES_WITH_A_BLOCK: [&str; 2] = ["Sampled (FluidSynth)", "Plugin (VST3)"];
 /// The keys from a tile to the last of its settings that its first lines show, which the page scrolls to.
 const TO_THE_SETTINGS: [&str; 5] = [DOWN; 5];
 
 /// Waits until every picture of the page's parts has arrived and is painted.
-fn wait_for_pictures(tour: &mut UiTour) {
+pub(crate) fn wait_for_pictures(tour: &mut UiTour) {
     let is_waiting = |tour: &UiTour| tour.door_window(|window| window.is_waiting_for_pictures());
     let arrived = (0..MOST_ANSWERS).any(|_| {
         let _: Value = tour.ask(&UiDoorStep::Cursor);
@@ -200,6 +213,75 @@ fn drag_an_effect(tour: &mut UiTour) {
     tour.press(&[UNDO]);
     expect_effect(tour, CHORUS);
     tour.press(&[UNDO, UNDO]);
+}
+
+/// The pages of the engines that show their settings in their own block, each first with the cursor in the block, then
+/// with its first effect chosen, whose settings are in the panel, at both sizes.
+pub(crate) fn an_engines_block_of_settings_is_shown_beside_a_chosen_effect(tour: &mut UiTour) {
+    let (track, _) = crate::first_track_tabs();
+    tour.open_track_page(&track, TrackHalf::Instrument);
+    for engine in ENGINES_WITH_A_BLOCK {
+        tour.click(ENGINE_FIELD);
+        tour.click(engine);
+        let block = tour.stop().tabs.swap_remove(0);
+        tour.click(&block);
+        tour.press(&[DOWN]);
+        wait_for_pictures(tour);
+        stop_at_each_size(tour, engine);
+        tour.click(FIRST_EFFECT);
+        wait_for_pictures(tour);
+        stop_at_each_size(tour, &format!("{engine} with its first effect chosen"));
+    }
+}
+
+/// How tall the first effect's tile is in the pictures' window and in the least, nothing where the page has none.
+#[derive(Debug, Default)]
+struct UiEffectTileHeights {
+    in_pictures: f64,
+    in_least: f64,
+}
+
+impl UiEffectTileHeights {
+    fn of_page(tour: &mut UiTour) -> UiEffectTileHeights {
+        let height = |tour: &mut UiTour| {
+            let shown: UiFieldBoxes = tour.ask(&UiDoorStep::Boxes);
+            shown.tile_heights.get(FIRST_EFFECT).copied().unwrap_or_default()
+        };
+        let mut heights =
+            UiEffectTileHeights { in_pictures: height(tour), ..UiEffectTileHeights::default() };
+        tour.at_least_size(|tour| heights.in_least = height(tour));
+        heights
+    }
+
+    /// Whether the tile is as tall as another, neither being missing.
+    fn is_as_tall_as(&self, other: &UiEffectTileHeights) -> bool {
+        let is_alike = |one: f64, other: f64| one > 0.0 && (one - other).abs() < EDGE_GRAIN;
+        is_alike(self.in_pictures, other.in_pictures) && is_alike(self.in_least, other.in_least)
+    }
+}
+
+/// The row of the effects is as tall on the page of each engine that shows its settings in its block, and on a mixer's,
+/// as on a synth's, at both sizes.
+pub(crate) fn the_effects_row_is_as_tall_on_every_sounds_page_as_on_a_synths(tour: &mut UiTour) {
+    tour.open_track_page(MATRIX_TRACK, TrackHalf::Instrument);
+    let synths = UiEffectTileHeights::of_page(tour);
+    let expect_as_tall = |tour: &mut UiTour, page: &str| {
+        let shown = UiEffectTileHeights::of_page(tour);
+        let problem = format!("{page}: the effects' row is {shown:?} tall, a synth's {synths:?}");
+        tour.expect(shown.is_as_tall_as(&synths), problem);
+    };
+    for engine in ENGINES_WITH_A_BLOCK {
+        tour.click(ENGINE_FIELD);
+        tour.click(engine);
+        expect_as_tall(tour, engine);
+    }
+    let mixers = rows_of_mode(UiDescriptionReader::new(), SidebarMode::Mixers);
+    let (hint, names) = mixers.unwrap_or_default();
+    let _: Value = tour.ask(&UiDoorStep::Button { hint });
+    for mixer in names {
+        tour.click_row(&mixer);
+        expect_as_tall(tour, &mixer);
+    }
 }
 
 /// The tiles of a synth and of a kit, at both sizes.

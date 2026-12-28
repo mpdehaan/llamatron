@@ -89,7 +89,8 @@ impl UiPlayedPattern {
         copy.expect("the track is copied")
     }
 
-    /// Every track's instrument made an external MIDI device's this computer does not list, but the one track's.
+    /// Every track's instrument made an external MIDI device's that this computer does not list, each its own, but the one
+    /// track's.
     fn sound_only_through(&mut self, sounding: TrackId) {
         let document = &mut self.window.session.document;
         let song = document.current_song_name().to_string();
@@ -102,8 +103,9 @@ impl UiPlayedPattern {
             .collect();
         document.change_set(|setlist| {
             for key in &keys {
+                let device = format!("{NOWHERE} {key}");
                 let made =
-                    setlist.change_instrument(key, |held| play_through_device(held, NOWHERE));
+                    setlist.change_instrument(key, |held| play_through_device(held, &device));
                 made.expect("the track's instrument plays through a MIDI device");
             }
         });

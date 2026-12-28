@@ -22,7 +22,7 @@ use crate::{UiDoorStep, UiPageBox, UiPageDoor, UiPressTimes};
 /// The presses a measurement walks, and the share of them whose change must show on the first frame after the key.
 const PRESSES: u32 = 200;
 /// How far apart, in the page's pixels, two edges may stand and be one edge: below a device pixel's rounding.
-const EDGE_GRAIN: f64 = 0.5;
+pub(crate) const EDGE_GRAIN: f64 = 0.5;
 const SHARE_PAINTED_FIRST: f64 = 0.95;
 /// The most llamatron's own work for a key may take, from the key to its description applied, in 95 of 100 presses
 /// (answer 1058), in milliseconds.

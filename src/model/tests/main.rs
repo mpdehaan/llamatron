@@ -14,6 +14,7 @@ mod grid_steps;
 mod instrument_tabs;
 mod kind_refusals;
 mod list_operations;
+mod midi_device_operations;
 mod operations;
 mod pattern_degrees;
 mod pattern_edits;

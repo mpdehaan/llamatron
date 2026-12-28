@@ -28,9 +28,9 @@ impl SetSession {
     /// Make an edit of the set as one undo step, or as part of the one of the gesture that makes it, whole or not at all:
     /// refused, nothing changed; a change that leaves the set as it was leaves its unsaved changes as they were
     /// (3090 A). Any edit but one of its own ends the gesture going on. A change of the global settings is saved to their
-    /// file at once and makes no undo step (3639 A), a save that fails told on the status line. A pending object the
-    /// change filled in further is stored where it is shown, as one step of its own history. What the change answers is
-    /// given back.
+    /// file at once and makes no undo step (3639 A), a save that fails told on the status line, and the sound output they
+    /// choose plays from then on. A pending object the change filled in further is stored where it is shown, as one step
+    /// of its own history. What the change answers is given back.
     pub fn edit<T>(
         &mut self,
         change: impl FnOnce(&mut EditScope<'_>, &mut MersenneTwister) -> Result<T, Refused>,
@@ -48,6 +48,7 @@ impl SetSession {
         if let Err(error) = self.document.save_global_settings() {
             self.tell(error.into_message());
         }
+        self.follow_sound_output();
         Ok(answered)
     }
 

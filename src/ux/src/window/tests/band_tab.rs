@@ -26,8 +26,10 @@ use llamatron_strings::text::traits;
 use llamatron_strings::{labels, named, text::fill};
 
 use crate::description::details::{UiColumnFrame, UiDetailsDescription};
+use crate::looks::measures::GAUGE_SEGMENTS;
 use crate::testing::constants::{REDO_KEY, UNDO_KEY};
 use crate::testing::UiDescriptionReader;
+use crate::window::tests::form_tab::lit_segments;
 use crate::window::tests::song_wizard::{
     apply, assert_applies, open_picker, set_of_songs, setlist, show_tab, value, wizard_at,
 };
@@ -218,6 +220,7 @@ fn a_level_starts_at_the_energy_typed_for_it_until_bksp_gives_it_back() {
     reader.press(Key::Enter);
     let raised = seen(&reader);
     assert_eq!(raised.0, peak);
+    assert_eq!(lit_segments(&reader, starts), 0..GAUGE_SEGMENTS, "the whole gauge is lit");
     assert_ne!(raised.1, played, "other sections play the strong part");
     reader.press(Key::Backspace);
     assert_eq!(seen(&reader), (own, played));

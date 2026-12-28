@@ -17,6 +17,7 @@ use std::process::{self, Command, ExitCode};
 use std::time::SystemTime;
 use std::{env, fs, io};
 
+use llamatron_checks::command_line::MISUSED;
 use llamatron_math::Rational;
 use llamatron_model::file::data::loading::load;
 use llamatron_synthesis::dsp::threads::{cores_to_use, BUILD_JOBS};
@@ -38,7 +39,6 @@ use crate::text::{
     ERR_CHECKED_FILE_CHANGED, ERR_NO_SUCH_STAGE, ERR_PROGRAM_FAILED, MSG_LEFT_OUT,
     MSG_PLAN_DIFFERS, MSG_RUNS, MSG_WORD_UNKNOWN,
 };
-use crate::MISUSED;
 
 const PLAN_FILE: &str = "development/test_plan.yml";
 /// The word that runs a landing's steps alone.
@@ -202,7 +202,7 @@ fn land(top: &Path, plan: &Plan) -> Result<ExitCode, String> {
             println!("{difference}");
         }
         let mut build = Command::new(MAKE);
-        build.args(["-f", "Makefile.dev", "check-helper"]);
+        build.args(["-f", "Makefile.dev", "build-check-helper"]);
         run_shown(build.current_dir(top))?;
         let plan = Plan::from_repository(top)?;
         let helper = helper_of(stage_named(&plan, LAND)?);

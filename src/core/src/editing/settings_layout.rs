@@ -16,14 +16,17 @@ use crate::editing::settings::Settings;
 use crate::editing::value_error::NearestValueError;
 
 type WriteSetting = Box<dyn Fn(&Settings) -> Option<Data>>;
+type PlaySetting = Box<dyn Fn(&Settings) -> Data>;
 type CheckData = Box<dyn Fn(&Data) -> Result<(), NearestValueError>>;
 
-/// How an object's data saves one setting: its word there, how the value under it is checked, and what is written.
+/// How an object's data saves one setting: its word there, how the value under it is checked, what is written, and what
+/// the setting plays.
 pub(crate) struct SavedSetting {
     name: &'static str,
     /// What follows the setting's word in each word the object's data saves its value under, its kind's.
     suffixes: &'static [&'static str],
     written: WriteSetting,
+    played: PlaySetting,
     taken: CheckData,
 }
 
@@ -33,6 +36,7 @@ impl SavedSetting {
             name: setting.name(),
             suffixes: setting.kind().saved_suffixes(),
             written: Box::new(move |settings| written_value(settings, setting)),
+            played: Box::new(move |settings| played_value(settings, setting)),
             taken: Box::new(move |data| setting.taken(data).map(|_| ())),
         }
     }
@@ -75,6 +79,14 @@ fn written_value<K: ValueKind>(settings: &Settings, setting: &Setting<K>) -> Opt
     let held = settings.held(setting.name())?;
     let own = setting.taken(held).ok()?;
     (setting.is_optional() || own != settings.default_value(setting)).then(|| held.clone())
+}
+
+/// What a setting plays, as the data writes it: `false` for an optional one that is left out.
+fn played_value<K: ValueKind>(settings: &Settings, setting: &Setting<K>) -> Data {
+    match settings.own(setting) {
+        None if setting.is_optional() => Data::Bool(false),
+        own => setting.kind().written(&own.unwrap_or_else(|| settings.default_value(setting))),
+    }
 }
 
 thread_local! {
@@ -145,6 +157,27 @@ impl SettingsLayout {
     pub fn written(&self, settings: &Settings) -> Vec<(Data, Data)> {
         let written = |setting: &SavedSetting| Some(setting.saved((setting.written)(settings)?));
         self.saved.iter().filter_map(written).flatten().collect()
+    }
+
+    /// What one store plays where another plays something else, each setting's value under its words, `false` where the
+    /// one leaves an optional setting out.
+    pub fn changes(&self, from: &Settings, to: &Settings) -> Vec<(Data, Data)> {
+        let changed = |setting: &SavedSetting| {
+            let played = (setting.played)(to);
+            (played != (setting.played)(from)).then(|| match played {
+                Data::Bool(false) => vec![(Data::text(setting.name), played)],
+                _ => setting.saved(played),
+            })
+        };
+        self.saved.iter().filter_map(changed).flatten().collect()
+    }
+
+    /// A store with changes made to it, as `changes` gives them; a change that its setting does not take is read as
+    /// the object's data is.
+    pub fn with_changes(&self, settings: &Settings, changes: &[(Data, Data)]) -> Settings {
+        let is_changed = |word: &Data| changes.iter().any(|(changed, _)| changed == word);
+        let rest = self.written(settings).into_iter().filter(|(word, _)| !is_changed(word));
+        self.settings_of(&Data::Map(changes.iter().cloned().chain(rest).collect()))
     }
 
     /// Its settings' words in the file, in its file's order.

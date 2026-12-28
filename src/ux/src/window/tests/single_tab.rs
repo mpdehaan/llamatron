@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A page of one tab shows no row of tabs: a named generator's of every kind starts on its name, and an instrument's
-//! row goes and comes back as its engine changes.
+//! A page of one tab shows no row of tabs: a named generator's of every kind starts on its name, and an instrument
+//! has the blocks of its engine.
 
 use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
@@ -52,17 +52,18 @@ fn a_clips_page_has_its_row_of_tabs() {
     assert!(has_next_tab_in_legend(&reader));
 }
 
-/// An instrument on the MIDI engine has one tab, so no row of tabs; on the built-in synth it has its row. The cursor
-/// stays on Engine as the row goes and as it comes back.
+/// An instrument on the MIDI engine has its one block; on the built-in synth it has a block for each part, and a key to
+/// go to the next. The cursor stays on Engine as the blocks change.
 #[test]
-fn an_instruments_row_of_tabs_goes_and_comes_back_with_its_engine_and_the_cursor_stays_on_engine() {
+fn an_instruments_blocks_change_with_its_engine_and_the_cursor_stays_on_engine() {
     let mut reader = UiDescriptionReader::new();
     assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
-    for (engine, has_row) in [(MSG_MIDI_ENGINE, false), (MSG_BUILT_IN_SYNTH_ENGINE, true)] {
+    for (engine, has_others) in [(MSG_MIDI_ENGINE, false), (MSG_BUILT_IN_SYNTH_ENGINE, true)] {
         assert!(reader.click(ENGINE_FIELD, UiClickCount::Single), "the Engine's picker opens");
         assert!(reader.click_subwindow_row(engine), "{engine} is offered");
-        assert_eq!(!reader.tab_titles().is_empty(), has_row, "{engine}: {:?}", reader.tab_titles());
-        assert_eq!(has_next_tab_in_legend(&reader), has_row, "{engine}");
+        let titles = reader.tab_titles();
+        assert_eq!(titles.len() > 1, has_others, "{engine}: {titles:?}");
+        assert_eq!(has_next_tab_in_legend(&reader), has_others, "{engine}");
         assert_eq!(reader.cursor_name().as_deref(), Some(ENGINE_FIELD), "{engine}");
         assert_eq!(reader.value(ENGINE_FIELD), Some(engine));
     }

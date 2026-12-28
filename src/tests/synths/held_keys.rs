@@ -9,6 +9,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use llamatron_backend::daemon::{render, OnBackendAnswer};
+use llamatron_backend::export_progress::ExportProgress;
 use llamatron_backend::protocol::answers::BackendAnswer;
 use llamatron_backend::protocol::offline::RenderRequest;
 use llamatron_core::data::Data;
@@ -21,10 +22,11 @@ use llamatron_engine::realizer::TEST_SEED;
 use llamatron_math::Rational;
 use llamatron_midi::{NOTE_OFF, NOTE_ON};
 use llamatron_model::file::constants::file_format::SetSectionWords;
+use llamatron_model::objects::choices::sound_engine::SoundEngine;
 use llamatron_model::objects::clip::ClipSlot;
-use llamatron_model::objects::instrument::listened_instrument::ListenInstrument;
+use llamatron_model::objects::instrument::listened_instrument::{instrument_key, ListenInstrument};
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
-use llamatron_model::objects::instrument::{Instrument, PREVIEW_WORDS};
+use llamatron_model::objects::instrument::{Instrument, PREVIEW_WORDS, SOUND_ENGINE};
 use llamatron_model::objects::scene;
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::song::settings::DEFAULT_TEMPO;
@@ -41,9 +43,9 @@ use llamatron_synthesis::synth::oscillators::frequency_of;
 use llamatron_synthesis::synth::oscillators::guitar::constants as guitar_words;
 use llamatron_synthesis::synth::oscillators::speech::SpeechCue;
 use llamatron_tests::exported_sound::exported_set;
-use llamatron_tests::scenarios::{pattern_of, song_of_pattern};
+use llamatron_tests::scenarios::{add_playing_track, pattern_of, song_of_pattern};
 use llamatron_tests::sounds::{built_in, list, speech};
-use llamatron_tests::test_names::{AFTER, TUNE};
+use llamatron_tests::test_names::{AFTER, TRIED, TUNE};
 use llamatron_tests::track_id;
 
 use super::guitar_plucks::{
@@ -110,7 +112,7 @@ fn rendered_keys(engine: &Transport, seconds: f64) -> Vec<f32> {
     let callback: OnBackendAnswer = Arc::new(move |answer: BackendAnswer| {
         given.lock().expect("the answers").push(answer);
     });
-    render(RATE, &callback, &inbox);
+    render(RATE, &callback, &inbox, &ExportProgress::default());
     let answers = answers.lock().expect("the answers");
     let rendered = answers.iter().find_map(|answer| match answer {
         BackendAnswer::Rendered(report) => Some(report.samples().to_vec()),
@@ -193,6 +195,28 @@ fn a_key_on_a_guitar_starts_and_ends_its_note_a_hands_rest_after_the_key() {
         }
         assert_sent(&playback, &expected, &format!("{preset}, key {note}"));
     }
+}
+
+/// A key on a track that uses the lead's Guitar starts and ends its note as long after the key as one on the lead does.
+#[test]
+fn a_key_on_a_track_that_uses_the_leads_guitar_waits_as_one_on_the_lead_does() {
+    let mut set =
+        song_of_pattern(pattern_of(&REST_BAR, &[]), TrackType::Normal, preset_named(FINGERSTYLE));
+    let second = add_playing_track(&mut set, TRIED, pattern_of(&REST_BAR, &[]));
+    let key = InstrumentOwner { song: spec::SONG, track: second }.key();
+    let use_leads = |held: &mut Instrument| held.set(&SOUND_ENGINE, Some(SoundEngine::OtherTrack));
+    set.change_instrument(&key, use_leads).expect("the track uses the lead's instrument");
+    let played = instrument_key(&set, spec::SONG, second).expect("the second track plays");
+    let document = Document::new(set, None);
+    let clock = TestClock::default();
+    let mut playback = playback_on(&clock);
+    let struck = SoundingKey { note: NOTE, velocity: HARD };
+    playback.press_key(&document, &ListenInstrument::Held(played), struck).expect("it sounds");
+    clock.advance(DOWN);
+    playback.release_key(NOTE);
+    let rest = 0.010;
+    let expected = [(NOTE_ON, rest), (NOTE_OFF, DOWN.as_secs_f64() + rest)];
+    assert_sent(&playback, &expected, "a key on the second track");
 }
 
 /// A key let go before its string is let go sounds its note for as long as the key was down, and ends it.

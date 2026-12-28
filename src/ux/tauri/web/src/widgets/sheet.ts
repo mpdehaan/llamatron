@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // A sheet that the pictures of an instrument's parts are drawn on: a canvas at the screen's own resolution with the pen
 // strokes, the shades and the texts every picture is made of, in the ink of the glass it is on. The ink of an LCD is a
-// little above its ground, so a strong line has a soft shadow on a light ground and a soft light round it on a dark one.
+// little above its ground, so a strong line has a soft shadow.
 
 /** A half: the middle of a box, a band or a line. */
 export const HALF = 0.5;
@@ -20,16 +20,14 @@ export type Area = { x: number; y: number; width: number; height: number };
 /** A color as a canvas mixes it with a strength: its red, green and blue. */
 type Channels = string;
 
-/** The colors a sheet is drawn in, its ink lighter than its ground on a dark part of the glass. */
-type SheetColors = { ink: Channels; ground: Channels; amber: Channels; isDark: boolean };
+/** The colors a sheet is drawn in. */
+type SheetColors = { ink: Channels; ground: Channels; amber: Channels };
 
-/** How a line is drawn: its strength from 0 to 1, its width in pixels, its dashes, whether it is above the ground, and
- * whether it is amber. */
-export type Stroke = { alpha: number; width: number; dash?: number[]; isRaised?: boolean; isAmber?: boolean };
+/** How a line is drawn: its strength from 0 to 1, its width in pixels, its dashes, and whether it is above the ground. */
+export type Stroke = { alpha: number; width: number; dash?: number[]; isRaised?: boolean };
 
-/** How a text is written: its strength, where its place is along it, whether it is amber, and how large against the
- * sheet's own size. */
-type Lettering = { alpha: number; align?: CanvasTextAlign; isAmber?: boolean; scale?: number };
+/** How a text is written: its strength, where its place is along it, and how large against the sheet's own size. */
+type Lettering = { alpha: number; align?: CanvasTextAlign; scale?: number };
 
 /** The strengths of a shade at its top and at its foot, or at a wave's peaks and at its middle. */
 type Shade = { from: number; to: number };
@@ -43,11 +41,8 @@ const FULL_CHANNEL = 255;
 const MIXED_COLOR = 'color(';
 /** The fewest dots a pixel is drawn with, so that thin lines are smooth on every screen. */
 const LEAST_DOTS = 2;
-/** The shadow of a raised line on a light ground, and the light round one on a dark ground. */
-const ON_LIGHT = { blur: 2.5, across: 1.2, down: 1.8, alpha: 0.3 };
-const ON_DARK = { blur: 5, across: 0, down: 0, alpha: 0.35 };
-/** What an amber line has more: width, in pixels, and at least this strength. */
-const AMBER_LINE = { width: 0.5, alpha: 0.9 };
+/** The shadow of a raised line. */
+const SHADOW = { blur: 2.5, across: 1.2, down: 1.8, alpha: 0.3 };
 /** The ground round a text, so that it is read over lines: its width in pixels and its strength. */
 const TEXT_GROUND = { width: 3.5, alpha: 0.85 };
 /** The room between two texts beside each other, in pixels. */
@@ -64,13 +59,9 @@ function channelsOf(color: string): Channels {
   return channels.map((channel) => Math.round(isMixed ? channel * FULL_CHANNEL : channel)).join(',');
 }
 
-/** How light a color is, for telling a light one from a dark one. */
-const lightness = (channels: Channels) => channels.split(',').reduce((sum, channel) => sum + Number(channel), 0);
-
 /** The colors a canvas's style gives: its ink, its ground and the amber of what the cursor is on. */
-function colorsOf(style: CSSStyleDeclaration): SheetColors {
-  const [ink, ground] = [channelsOf(style.color), channelsOf(style.outlineColor)];
-  return { ink, ground, amber: channelsOf(style.caretColor), isDark: lightness(ink) > lightness(ground) };
+function colorsOf({ color, outlineColor, caretColor }: CSSStyleDeclaration): SheetColors {
+  return { ink: channelsOf(color), ground: channelsOf(outlineColor), amber: channelsOf(caretColor) };
 }
 
 /** The room a text takes, as those written before it on a sheet left it. */
@@ -177,15 +168,14 @@ export class Sheet {
     return `rgba(${this.pen.colors.ground},${alpha})`;
   }
 
-  /** Draws something with the shadow or the light of what is above the ground. */
+  /** Draws something with the shadow of what is above the ground. */
   private raised(draw: () => void): void {
-    const { context, colors, dots } = this.pen;
-    const look = colors.isDark ? ON_DARK : ON_LIGHT;
+    const { context, dots } = this.pen;
     context.save();
-    context.shadowColor = this.ink(look.alpha);
-    context.shadowBlur = look.blur * dots;
-    context.shadowOffsetX = look.across * dots;
-    context.shadowOffsetY = look.down * dots;
+    context.shadowColor = this.ink(SHADOW.alpha);
+    context.shadowBlur = SHADOW.blur * dots;
+    context.shadowOffsetX = SHADOW.across * dots;
+    context.shadowOffsetY = SHADOW.down * dots;
     draw();
     context.restore();
   }
@@ -198,10 +188,10 @@ export class Sheet {
     }
   }
 
-  private stroke({ alpha, width, dash = [], isAmber = false }: Stroke): void {
+  private stroke({ alpha, width, dash = [] }: Stroke): void {
     const { context } = this.pen;
-    context.strokeStyle = this.ink(isAmber ? Math.max(alpha, AMBER_LINE.alpha) : alpha, isAmber);
-    context.lineWidth = isAmber ? width + AMBER_LINE.width : width;
+    context.strokeStyle = this.ink(alpha);
+    context.lineWidth = width;
     context.setLineDash(dash);
     context.stroke();
     context.setLineDash([]);
@@ -232,22 +222,22 @@ export class Sheet {
   }
 
   /** The shape round some places filled evenly. */
-  fill(places: Place[], alpha: number, isAmber = false): void {
+  fill(places: Place[], alpha: number): void {
     this.trace(places);
-    this.pen.context.fillStyle = this.ink(alpha, isAmber);
+    this.pen.context.fillStyle = this.ink(alpha);
     this.pen.context.fill();
   }
 
   /** The room between a line and the foot under it, shaded lighter toward the foot. */
-  shadeUnder(places: Place[], foot: number, { from, to }: Shade, isAmber = false): void {
+  shadeUnder(places: Place[], foot: number, { from, to }: Shade): void {
     const [first, last] = [places[0], places.at(-1)];
     if (!first || !last) {
       return;
     }
     const { context } = this.pen;
     const shade = context.createLinearGradient(0, 0, 0, foot);
-    shade.addColorStop(STOP.start, this.ink(from, isAmber));
-    shade.addColorStop(STOP.end, this.ink(to, isAmber));
+    shade.addColorStop(STOP.start, this.ink(from));
+    shade.addColorStop(STOP.end, this.ink(to));
     this.trace([[first[0], foot], ...places, [last[0], foot]]);
     context.fillStyle = shade;
     context.fill();
@@ -255,33 +245,33 @@ export class Sheet {
 
   /** The room between a line and the level it swings about, as strong as the shade says at a reach from the level, and
    * at the level. */
-  shadeAbout(places: Place[], [level, reach]: [number, number], { from, to }: Shade, isAmber = false): void {
+  shadeAbout(places: Place[], [level, reach]: [number, number], { from, to }: Shade): void {
     const [first, last] = [places[0], places.at(-1)];
     if (!first || !last) {
       return;
     }
     const { context } = this.pen;
     const shade = context.createLinearGradient(0, level - reach, 0, level + reach);
-    shade.addColorStop(STOP.start, this.ink(from, isAmber));
-    shade.addColorStop(STOP.middle, this.ink(to, isAmber));
-    shade.addColorStop(STOP.end, this.ink(from, isAmber));
+    shade.addColorStop(STOP.start, this.ink(from));
+    shade.addColorStop(STOP.middle, this.ink(to));
+    shade.addColorStop(STOP.end, this.ink(from));
     this.trace([[first[0], level], ...places, [last[0], level]]);
     context.fillStyle = shade;
     context.fill();
   }
 
   /** A closed shape above the ground, strongest at its top and its foot, with a thin edge. */
-  body(places: Place[], foot: number, { from, to }: Shade, isAmber: boolean): void {
+  body(places: Place[], foot: number, { from, to }: Shade): void {
     const { context } = this.pen;
     const shade = context.createLinearGradient(0, 0, 0, foot);
-    shade.addColorStop(STOP.start, this.ink(from, isAmber));
-    shade.addColorStop(STOP.middle, this.ink(to, isAmber));
-    shade.addColorStop(STOP.end, this.ink(from, isAmber));
+    shade.addColorStop(STOP.start, this.ink(from));
+    shade.addColorStop(STOP.middle, this.ink(to));
+    shade.addColorStop(STOP.end, this.ink(from));
     this.raised(() => {
       this.trace(places);
       context.fillStyle = shade;
       context.fill();
-      context.strokeStyle = this.ink(1, isAmber);
+      context.strokeStyle = this.ink(1);
       context.lineWidth = BODY_EDGE;
       context.stroke();
     });
@@ -321,7 +311,7 @@ export class Sheet {
       context.fillStyle = color;
       context.fill();
     });
-    this.stroke({ alpha: shade.edge, width: HAIR_WIDTH, isAmber: shade.isAmber });
+    this.stroke({ alpha: shade.edge, width: HAIR_WIDTH });
   }
 
   /** A filled box. */
@@ -344,20 +334,20 @@ export class Sheet {
   }
 
   /** A point above the ground. */
-  dot(place: Place, radius: number, isAmber = false): void {
+  dot(place: Place, radius: number): void {
     this.raised(() => {
       this.circle(place, radius);
-      this.pen.context.fillStyle = this.ink(1, isAmber);
+      this.pen.context.fillStyle = this.ink(1);
       this.pen.context.fill();
     });
   }
 
-  /** A ring filled with the ground, or, amber, with its own color. */
-  ring(place: Place, radius: number, width: number, isAmber = false): void {
+  /** A ring filled with the ground. */
+  ring(place: Place, radius: number, width: number): void {
     this.circle(place, radius);
-    this.pen.context.fillStyle = isAmber ? this.ink(1, true) : this.ground(1);
+    this.pen.context.fillStyle = this.ground(1);
     this.pen.context.fill();
-    this.stroke({ alpha: 1, width, isAmber });
+    this.stroke({ alpha: 1, width });
   }
 
   private setType(scale: number): void {
@@ -372,7 +362,7 @@ export class Sheet {
 
   /** A text on the line whose middle is at a place, over whatever is there; false where it would be over another text of
    * the sheet or past its edge, and is left out. */
-  text(text: string, [x, y]: Place, { alpha, align = 'left', isAmber = false, scale = 1 }: Lettering): boolean {
+  text(text: string, [x, y]: Place, { alpha, align = 'left', scale = 1 }: Lettering): boolean {
     if (text === '') {
       return true;
     }
@@ -391,7 +381,7 @@ export class Sheet {
     context.strokeStyle = this.ground(TEXT_GROUND.alpha);
     context.lineWidth = TEXT_GROUND.width;
     context.strokeText(text, x, y);
-    context.fillStyle = this.ink(isAmber ? 1 : alpha, isAmber);
+    context.fillStyle = this.ink(alpha);
     context.fillText(text, x, y);
     return true;
   }

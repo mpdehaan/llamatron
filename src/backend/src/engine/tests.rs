@@ -210,13 +210,25 @@ fn disconnect_filter_leaves_the_cutoff_where_the_filter_sets_it() {
 }
 
 /// A delay's echoes ring out after the last note ends: a short note through a half-second echo is heard again half a
-/// second later, when no voice plays any more.
+/// second later, when no voice plays any more, as loud where the song stopped playing the instrument meanwhile.
 #[test]
 fn a_delays_echoes_ring_out_after_the_last_note() {
+    let heard = 0.01;
+    let played_on = loudest_echo(|_| {});
+    assert!(played_on > heard, "the echo is heard: {played_on}");
+    let ended = loudest_echo(|engine| {
+        engine.change_instruments(vec![InstrumentChange { number: 0, patch: None }]);
+    });
+    assert_eq!(ended, played_on, "the echo of an instrument the song no longer plays");
+}
+
+/// The loudest sample of a short note's echo half a second later, a change made to the engine once the note has ended.
+fn loudest_echo(change: fn(&mut AudioEngine)) -> f32 {
     let mut spec = Data::Map(Vec::new());
     let oscillators = one_saw();
     let quickest_release_milliseconds: i64 = 10;
-    let (echo_seconds, feedback, note_seconds, echo_ends, heard) = (0.5, 0.5, 0.1, 0.6, 0.01);
+    let (echo_seconds, feedback, note_seconds, echo_ends) = (0.5, 0.5, 0.1, 0.6);
+    let change_seconds = 0.2;
     let envelope = Data::Map(vec![
         (spec::TYPE.into(), spec::ADSR.into()),
         (spec::ATTACK.into(), QUICK_ATTACK.into()),
@@ -259,15 +271,19 @@ fn a_delays_echoes_ring_out_after_the_last_note() {
     let mut loudest_echo = 0.0f32;
     let echo_from = (echo_seconds * rate) as i64;
     let echo_to = (echo_ends * rate) as i64;
+    let changed_at = (change_seconds * rate) as i64;
     let mut start = 0;
     while start < (1.0 * rate) as i64 {
+        if (start..start + chunk as i64).contains(&changed_at) {
+            change(&mut engine);
+        }
         engine.render(start, &mut left, &mut right);
         if start >= echo_from && start < echo_to {
             loudest_echo = left.iter().fold(loudest_echo, |most, sample| most.max(sample.abs()));
         }
         start += chunk as i64;
     }
-    assert!(loudest_echo > heard, "the echo is heard: {loudest_echo}");
+    loudest_echo
 }
 
 /// An instrument plays through the song's mixers: a master turned down to nothing silences it, and mixers set again to

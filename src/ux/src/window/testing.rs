@@ -377,16 +377,9 @@ fn unplayed(window: &UiWindow) -> Vec<String> {
     of_its_kind.into_iter().filter(|name| !played.contains(name)).collect()
 }
 
-/// Where an effect's slot is dragged by on the page, by its number from 1: its tile, or the FX field at its head where
-/// the page has no tiles.
-#[expect(clippy::expect_used, reason = "the page shows four slots")]
-fn slot(window: &UiWindow, number: usize) -> Focus {
-    let places = window.describe_page().places();
-    let is_slot = |(_, place): &(UiTargetId, Focus)| {
-        *place == Focus::Tab(part_tabs::FX.at(number - 1))
-            || place.effect_block_head_of().is_some_and(|(_, shown)| shown == number)
-    };
-    places.into_iter().find(is_slot).map(|(_, place)| place).expect(SHOWN)
+/// Where an effect's slot is dragged by on the page, by its number from 1: its tile.
+fn slot(number: usize) -> Focus {
+    Focus::Tab(part_tabs::FX.at(number - 1))
 }
 
 /// The FX field at the head of the effect's slot the page shows of a number from 1.
@@ -401,13 +394,11 @@ fn slot_field(window: &UiWindow, number: usize) -> UiTargetId {
 
 /// An effect chosen in a slot's picker, by its name as the picker shows it.
 fn choose_effect(window: &mut UiWindow, number: usize, effect: &str) {
-    if let Some(tile) = target(window, &DragPlace::Page(slot(window, number))) {
+    if let Some(tile) = target(window, &DragPlace::Page(slot(number))) {
         click_on(window, tile, UiClickCount::Single);
     }
-    if subwindow_list(&window.subwindow()).is_none() {
-        let field = slot_field(window, number);
-        click_on(window, field, UiClickCount::Single);
-    }
+    let field = slot_field(window, number);
+    click_on(window, field, UiClickCount::Single);
     let picker = window.subwindow();
     let rows = subwindow_list(&picker).map(|list| list.rows.clone()).unwrap_or_default();
     let chosen = rows.into_iter().find(|row| row.name() == effect);
@@ -613,12 +604,12 @@ fn add_slot_cases(cases: &mut UiDragCases, window: &mut UiWindow, page: UiDragPa
     for (number, effect) in SLOTS {
         choose_effect(window, number, effect);
     }
-    let first = slot(window, FIRST_SLOT);
+    let first = slot(FIRST_SLOT);
     cases.room = UiDragRoom::WideWindow;
     for (name, number) in
         [("an effect onto another", OTHER_SLOT), ("an effect onto an empty slot", EMPTY_SLOT)]
     {
-        cases.lands(&of_kind(name, kind), &first, &slot(window, number));
+        cases.lands(&of_kind(name, kind), &first, &slot(number));
     }
     cases.room = UiDragRoom::AnyWindow;
 }

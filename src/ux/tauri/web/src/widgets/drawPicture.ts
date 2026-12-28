@@ -13,17 +13,14 @@ import {
 } from '../generated/descriptions';
 import { HALF, TWICE, type Place, type Sheet, type Stroke } from './sheet';
 
-/** How a part is drawn: without marks where it shares a tile with others; large, beside its settings; and on the dark
- * ground of the panel or of the chosen tile. */
-export type PartLook = { isPlain: boolean; isLarge: boolean; isOnDark: boolean };
-/** How one of its pictures is drawn: with its own curve in amber too. */
-export type PictureLook = PartLook & { isAmber: boolean };
+/** How a part is drawn: without marks where it shares a tile with others; and large, beside its settings. */
+export type PartLook = { isPlain: boolean; isLarge: boolean };
 
 /** The parts a picture's width and its height are counted in: the drawings' own measure. */
 type Side = { side: number };
 
 /** Everything that drawing one picture needs beside its sheet. */
-export type DrawnPicture = { picture: PartPicture; look: PictureLook } & Side;
+export type DrawnPicture = { picture: PartPicture; look: PartLook } & Side;
 
 /** The room under a picture for the texts of its marks, and where the middle of those texts is over the sheet's end, in
  * the sheet's own type sizes. */
@@ -103,42 +100,40 @@ function drawMarks(sheet: Sheet, { picture, side }: DrawnPicture, foot: number):
 }
 
 /** The bars of harmonics, stronger for a louder one. */
-function drawHarmonics(sheet: Sheet, places: Place[], foot: number, isAmber: boolean): void {
+function drawHarmonics(sheet: Sheet, places: Place[], foot: number): void {
   places.forEach((place, at) => {
     const level = Math.max(0, 1 - place[1] / foot);
     const width = at < HARMONIC.first ? HARMONIC.wide : HARMONIC.narrow;
-    const line = { alpha: HARMONIC.least + HARMONIC.more * level, width, isAmber: isAmber && level > 0 };
-    sheet.line([[place[0], foot], place], line);
+    sheet.line([[place[0], foot], place], { alpha: HARMONIC.least + HARMONIC.more * level, width });
   });
 }
 
 /** The line of a part's own curve on a sheet: thinner in a narrow room. */
-function ownLine(sheet: Sheet, isAmber: boolean): Stroke {
+function ownLine(sheet: Sheet): Stroke {
   const line = sheet.width < NARROW_ROOM ? NARROW_LINE : OWN_LINE;
-  return { ...line, isRaised: true, isAmber };
+  return { ...line, isRaised: true };
 }
 
 /** A part's own curve with the shade under it or about its line for nothing. */
 function drawOwn(sheet: Sheet, drawn: DrawnPicture, places: Place[], shape: PartCurve['shape']): void {
   const { foot, down } = placer(drawn, sheet);
-  const { isAmber } = drawn.look;
   if (shape === PartCurveShapeValues.FilledToFoot) {
-    sheet.shadeUnder(places, foot, FOOT_SHADE, isAmber);
+    sheet.shadeUnder(places, foot, FOOT_SHADE);
   } else if (shape === PartCurveShapeValues.FilledToBase) {
     const level = down(drawn.picture.base ?? drawn.side);
-    sheet.shadeAbout(places, [level, foot - level], BASE_SHADE, isAmber);
+    sheet.shadeAbout(places, [level, foot - level], BASE_SHADE);
   }
-  sheet.line(places, ownLine(sheet, isAmber));
+  sheet.line(places, ownLine(sheet));
 }
 
 function drawCurve(sheet: Sheet, drawn: DrawnPicture, curve: PartCurve): void {
   const { foot, at } = placer(drawn, sheet);
   const places = curve.points.map(at);
   if (curve.shape === PartCurveShapeValues.Bars) {
-    drawHarmonics(sheet, places, foot, drawn.look.isAmber);
+    drawHarmonics(sheet, places, foot);
   } else if (curve.shape === PartCurveShapeValues.Marks) {
     places.forEach((place) => {
-      sheet.dot(place, RING.small, drawn.look.isAmber);
+      sheet.dot(place, RING.small);
     });
   } else if (curve.role === PartCurveRoleValues.Own) {
     drawOwn(sheet, drawn, places, curve.shape);
@@ -148,13 +143,12 @@ function drawCurve(sheet: Sheet, drawn: DrawnPicture, curve: PartCurve): void {
 }
 
 /** A ring at a point with a text beside it, on the side of it that has the room. */
-function drawPoint(sheet: Sheet, look: PictureLook, [x, y]: Place, text: string): void {
-  sheet.ring([x, y], look.isLarge ? RING.large : RING.small, RING.width, look.isAmber);
+function drawPoint(sheet: Sheet, look: PartLook, [x, y]: Place, text: string): void {
+  sheet.ring([x, y], look.isLarge ? RING.large : RING.small, RING.width);
   const { across, over, scale } = POINT_BESIDE;
   const isAtLeft = x + across + sheet.widthOf(text, scale) > sheet.width;
   const place: Place = [isAtLeft ? x - across : x + across, Math.max(sheet.textSize * HALF, y - over)];
-  const lettering = { alpha: POINT_TEXT, align: isAtLeft ? 'right' : 'left', isAmber: look.isAmber, scale } as const;
-  sheet.text(text, place, lettering);
+  sheet.text(text, place, { alpha: POINT_TEXT, align: isAtLeft ? 'right' : 'left', scale });
 }
 
 /** Curves over one another; the part's own left out where the note that sounds now is drawn in its place. */
@@ -188,7 +182,7 @@ function drawOutline(sheet: Sheet, drawn: DrawnPicture): void {
     drawMarks(sheet, drawn, foot);
   }
   sheet.hair([0, foot * HALF], [sheet.width, foot * HALF], BASE_LINE);
-  sheet.body([...top, ...[...under].reverse()], foot, BODY_SHADE, drawn.look.isAmber);
+  sheet.body([...top, ...[...under].reverse()], foot, BODY_SHADE);
 }
 
 /** Echoes as bars from the foot, the first of them numbered where they are drawn large. */
@@ -198,17 +192,16 @@ function drawEchoes(sheet: Sheet, drawn: DrawnPicture): void {
   const across = (place: number) => ECHO.inset + (place / side) * (sheet.width - TWICE * ECHO.inset);
   drawMarks(sheet, drawn, foot);
   for (const { role, points } of picture.curves) {
-    const isAmber = look.isAmber && role === PartCurveRoleValues.Own;
     points.forEach(([place, down], at) => {
       const level = 1 - down / side;
       const height = level ** ECHO.curve * (foot - ECHO.over);
       const width = look.isLarge ? ECHO.wide : ECHO.narrow;
       const x = across(place);
       const bar = { x: x - width * HALF, y: foot - height, width, height };
-      sheet.box(bar, ECHO.least + ECHO.more * level ** ECHO.bright, { isRaised: true, isAmber });
+      sheet.box(bar, ECHO.least + ECHO.more * level ** ECHO.bright, { isRaised: true });
       if (look.isLarge && role === PartCurveRoleValues.Own && at < ECHO.numbered) {
         const beside: Place = [x + width, Math.max(foot - height, sheet.textSize * HALF)];
-        sheet.text(String(at + 1), beside, { alpha: POINT_TEXT, isAmber });
+        sheet.text(String(at + 1), beside, { alpha: POINT_TEXT });
       }
     });
   }
@@ -262,7 +255,7 @@ function drawSurface(sheet: Sheet, drawn: DrawnPicture): void {
       sheet.cover([[first[0], floor], ...places, [end[0], floor]], [floor - tall, floor], SURFACE_GROUND);
     }
     const share = at / last;
-    sheet.line(places, { alpha: SURFACE.back + SURFACE.front * share, width: 1, isAmber: false });
+    sheet.line(places, { alpha: SURFACE.back + SURFACE.front * share, width: 1 });
   });
   const { isLarge } = drawn.look;
   const captionAt = isLarge ? sheet.textSize * HALF : markTextAt(sheet);
@@ -321,22 +314,21 @@ export function drawStill(sheet: Sheet, drawn: DrawnPicture, isMoved: boolean): 
 /** Where the note that sounds now is on a picture, over what stays. */
 export function drawMoment(sheet: Sheet, drawn: DrawnPicture, moment: PartPictureMoment): void {
   const { foot, at } = placer(drawn, sheet);
-  const { picture } = drawn;
-  const look = { ...drawn.look, isAmber: drawn.look.isOnDark };
+  const { picture, look } = drawn;
   if (moment.row !== null) {
-    sheet.line(surfacePlacer(sheet, drawn, foot).row(moment.row), { ...MOMENT_ROW, isAmber: look.isAmber });
+    sheet.line(surfacePlacer(sheet, drawn, foot).row(moment.row), MOMENT_ROW);
     return;
   }
   if (moment.curve.length > 0) {
     const shape = picture.curves.at(-1)?.shape ?? PartCurveShapeValues.Line;
-    drawOwn(sheet, { ...drawn, look }, moment.curve.map(at), shape);
+    drawOwn(sheet, drawn, moment.curve.map(at), shape);
   }
   if (moment.point) {
     const place = at(moment.point);
     if (moment.text !== null) {
       drawPoint(sheet, look, place, moment.text);
     } else {
-      sheet.dot(place, look.isLarge ? MOVING_POINT.large : MOVING_POINT.small, look.isAmber);
+      sheet.dot(place, look.isLarge ? MOVING_POINT.large : MOVING_POINT.small);
     }
   }
 }

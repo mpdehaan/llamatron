@@ -53,6 +53,7 @@ impl HasLayout for ProgramEqEffect {
             tabs::FX,
             vec![(text::MSG_LOW_HEADING, low), (text::MSG_HIGH_HEADING, high)],
         )
+        .with_first(&[HIGH_FREQ.id(), SHELF.id()])
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

@@ -15,13 +15,14 @@ use llamatron_document::Document;
 use llamatron_drawing::drawn::{Role, DOTS_DOWN};
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
-use llamatron_model::file::constants::file_format::{PatternRowWords, NOTE_LETTERS};
+use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::pattern::notes::value;
 use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_session::input::key::Key;
 
 use super::pattern_edits_tests::{down_into_drawing, press};
 use super::*;
+use crate::testing::roll::note_named_on;
 use crate::testing::{box_areas, UiDescriptionReader};
 use crate::window::input::UiGlassRoom;
 
@@ -69,15 +70,9 @@ fn row_labels(window: &mut UiWindow) -> Vec<Vec<String>> {
         panic!("a pattern's page is a page of details");
     };
     let grid = page.grid.expect("the Roll draws the piano roll");
-    let is_note =
-        |word: &&str| word.chars().next().is_some_and(|letter| NOTE_LETTERS.contains(letter));
     let words = |line: &String| line.split_whitespace().map(str::to_string).collect::<Vec<_>>();
-    grid.drawing
-        .lines
-        .iter()
-        .filter(|line| line.split_whitespace().next().as_ref().is_some_and(is_note))
-        .map(words)
-        .collect()
+    let rows = grid.drawing.lines.iter().filter(|line| note_named_on(line).is_some());
+    rows.map(words).collect()
 }
 
 /// A step of a pattern of the window's set, on a row; none where the set holds no such pattern.
@@ -194,8 +189,7 @@ fn is_in_drum_octave(label: &str) -> bool {
 
 /// The line of a drawing that names a row's note first, with the note named.
 fn named_line((line, text): (u32, &String)) -> Option<(u32, String)> {
-    let name = text.split_whitespace().next()?;
-    name.starts_with(|letter| NOTE_LETTERS.contains(letter)).then(|| (line, name.to_string()))
+    note_named_on(text).map(|name| (line, name.to_string()))
 }
 
 /// The rows of the piano roll the page shows, each by its line and its note.

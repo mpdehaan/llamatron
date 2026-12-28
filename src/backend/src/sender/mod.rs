@@ -17,6 +17,7 @@ use std::time::Duration;
 use engine::{SenderLoop, TimedEvent};
 
 use crate::audio::clock;
+use crate::engine::recording::RecordingTap;
 use crate::protocol::answers::{ClosingReport, PortRecording};
 
 /// How long before an event is due the immediate loop stops sleeping and spins, and how long it sleeps at a time until then.
@@ -36,6 +37,11 @@ pub enum SenderCommand {
     /// Everything stopped but the notes of the tags kept.
     StopAll(Vec<u32>),
     Silence(Vec<(usize, u8)>),
+    /// What a tap is on recorded from a moment on the timeline on, or nothing.
+    Record {
+        start: f64,
+        tap: Option<Box<RecordingTap>>,
+    },
     Close(Vec<String>, Sender<ClosingReport>),
 }
 
@@ -119,6 +125,7 @@ pub fn run(mut engine: SenderLoop, commands: &Receiver<SenderCommand>, delay: f6
             SenderCommand::StopTag(tag) => engine.stop_tag(tag),
             SenderCommand::StopAll(kept) => engine.stop_all(&kept),
             SenderCommand::Silence(channels) => engine.silence(&channels),
+            SenderCommand::Record { start, tap } => engine.record(start, tap),
             SenderCommand::Close(ports, answer) => {
                 engine.close();
                 let _ = answer.send(closing_report(&engine, started, ports));
@@ -132,7 +139,7 @@ pub fn run(mut engine: SenderLoop, commands: &Receiver<SenderCommand>, delay: f6
 mod tests {
     use llamatron_midi::{CONTROL_CHANGE, ENDING_CONTROLS, NOTE_OFF, NOTE_ON};
     use llamatron_synthesis::synth::note_details::NoteDetails;
-    use outputs::PortOutput;
+    use outputs::{PortOutput, RecordedPort};
 
     use super::*;
     use crate::protocol::live::SendTiming;
@@ -150,7 +157,8 @@ mod tests {
     /// An engine with one port, which records, on an output that works its sound out a delay ahead.
     fn engine(timing: SendTiming, delay: f64) -> SenderLoop {
         let scheduled = timing != SendTiming::Immediate;
-        SenderLoop::new(vec![PortOutput::Recording { sent: Vec::new(), scheduled }], timing, delay)
+        let port = RecordedPort::new("a MIDI port", scheduled);
+        SenderLoop::new(vec![PortOutput::Recording(port)], timing, delay)
     }
 
     /// An output that works its sound out long before it is heard is handed each event before that, so that no note is
@@ -174,6 +182,64 @@ mod tests {
         let sent: Vec<Vec<u8>> = engine.recordings()[0].iter().map(|item| item.1.clone()).collect();
         assert_eq!(sent, vec![vec![NOTE_ON, PITCH, VELOCITY], vec![NOTE_OFF, PITCH, 0]]);
         assert_eq!(engine.next_action(), None);
+    }
+
+    /// The messages an engine sent for the note of the tests, in order.
+    fn sent_notes(engine: &SenderLoop) -> Vec<Vec<u8>> {
+        let recordings = engine.recordings();
+        let sent = recordings[0].iter().map(|item| item.1.clone());
+        sent.filter(|message| matches!(message[0], NOTE_ON | NOTE_OFF)).collect()
+    }
+
+    /// A note that two tracks play at once on one instrument ends with the last of them, whether each ends by itself or
+    /// is stopped.
+    #[test]
+    fn a_note_that_two_tags_sound_ends_with_the_last_of_them() {
+        let (first, second) = (1, 2);
+        let mut engine = engine(SendTiming::Immediate, 0.0);
+        engine.start(clock::now() - 1.0);
+        let of = |tag: u32, kind: u8, value: u8| TimedEvent { tag, ..note_event(kind, value, 0.0) };
+        let both = [of(first, NOTE_ON, VELOCITY), of(second, NOTE_ON, VELOCITY)];
+        let (started, ended) = (vec![NOTE_ON, PITCH, VELOCITY], vec![NOTE_OFF, PITCH, 0]);
+        engine.add(both.to_vec());
+        engine.send_due();
+        engine.stop_tag(first);
+        assert_eq!(sent_notes(&engine), vec![started.clone(); both.len()], "still sounding");
+        engine.stop_tag(second);
+        let an_end_for_each = [vec![started; both.len()], vec![ended; both.len()]].concat();
+        assert_eq!(sent_notes(&engine), an_end_for_each);
+        engine.add(both.to_vec());
+        engine.send_due();
+        let before_ends = sent_notes(&engine).len();
+        engine.add(vec![of(second, NOTE_OFF, 0)]);
+        engine.send_due();
+        assert_eq!(sent_notes(&engine).len(), before_ends, "still sounding");
+        engine.add(vec![of(first, NOTE_OFF, 0)]);
+        engine.send_due();
+        assert_eq!(sent_notes(&engine), [&an_end_for_each[..], &an_end_for_each[..]].concat());
+    }
+
+    /// A note's end that waits while another track is to go on with it is sent where that track's note is taken back
+    /// before its moment.
+    #[test]
+    fn a_note_whose_other_tag_is_forgotten_ends_with_its_own() {
+        let (first, second) = (1, 2);
+        let mut engine = engine(SendTiming::Timestamped, 0.0);
+        engine.start(clock::now());
+        let (start, middle, end) = (0.04, 0.05, 0.06);
+        let of = |tag: u32, kind: u8, at: f64| TimedEvent { tag, ..note_event(kind, 0, at) };
+        engine.add(vec![
+            of(first, NOTE_ON, start),
+            of(second, NOTE_ON, middle),
+            of(first, NOTE_OFF, end),
+        ]);
+        engine.send_due();
+        let kinds = |engine: &SenderLoop| -> Vec<u8> {
+            sent_notes(engine).iter().map(|message| message[0]).collect()
+        };
+        assert_eq!(kinds(&engine), [NOTE_ON, NOTE_ON], "the second goes on");
+        engine.forget(second, 0.0);
+        assert_eq!(kinds(&engine), [NOTE_ON, NOTE_OFF]);
     }
 
     /// Stop ends the song's notes and sends all notes off and all sound off only on the channels where no key of a MIDI

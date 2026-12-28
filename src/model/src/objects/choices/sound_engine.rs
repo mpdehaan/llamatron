@@ -66,16 +66,4 @@ impl SoundEngine {
             SoundEngine::Plugin => PicturePlan::Values(labels::MSG_PLUGIN_ENGINE_AS_VALUES),
         }
     }
-
-    /// The heading over the settings the engine adds; None for an engine that adds none.
-    pub fn heading(self) -> Option<&'static str> {
-        match self {
-            SoundEngine::Off => None,
-            SoundEngine::Midi => Some(labels::MSG_MIDI_ENGINE_HEADING),
-            SoundEngine::Fluidsynth => Some(labels::MSG_FLUIDSYNTH_ENGINE_HEADING),
-            SoundEngine::Synth => Some(labels::MSG_BUILT_IN_SYNTH_ENGINE_HEADING),
-            SoundEngine::OtherTrack => Some(labels::MSG_OTHER_TRACK_ENGINE_HEADING),
-            SoundEngine::Plugin => Some(labels::MSG_PLUGIN_ENGINE_HEADING),
-        }
-    }
 }

@@ -1,8 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A set file exported without opening the window, as the command line's `--to` asks: every song of the set written as
-//! a kind into a folder, beside the set unless one is named, an earlier export there written over only when told.
+//! An export of a set file without opening the window, as the command line's `--to` asks: every song of the set as a
+//! kind into a folder, beside the set unless one is named, an earlier export there written over only when told; the set
+//! opened and checked for it, and the line that says where a song went.
 
 use std::path::{Path, PathBuf};
 
@@ -25,9 +26,9 @@ pub struct SetExport {
 }
 
 impl SetExport {
-    /// Export every song of the set, in the set's order, and the line saying where each went; refused, with nothing
-    /// written, where a song has nothing to export, or its earlier export is there and is not to be written over.
-    pub fn write(&self) -> Result<Vec<String>, ExportError> {
+    /// The set opened and the folder its songs go to, made where it is not there; refused, with nothing written, where a
+    /// song has nothing to export, or its earlier export is there and is not to be written over.
+    pub fn open(&self) -> Result<(Document, PathBuf), ExportError> {
         let mut document = Document::open(&self.set)?;
         let folder = self.folder.clone().unwrap_or_else(|| beside(&self.set));
         let songs: Vec<String> =
@@ -38,18 +39,28 @@ impl SetExport {
         }
         std::fs::create_dir_all(&folder)
             .map_err(|problem| ExportError::of_file(&folder, &problem))?;
-        let mut lines = Vec::new();
-        for song in songs {
-            document.select_song(&song);
-            let written = self.kind.write(&document, &folder)?.display().to_string();
-            let words = [
-                (fill::TARGET, self.kind.key().into()),
-                (fill::SONG, song.as_str().into()),
-                (fill::PATH, written.as_str().into()),
-            ];
-            lines.push(named(cli::MSG_CLI_WROTE, &words));
-        }
-        Ok(lines)
+        Ok((document, folder))
+    }
+
+    /// The line saying where a song's export went.
+    pub fn written_line(&self, song: &str, written: &Path) -> String {
+        let written = written.display().to_string();
+        let words = [
+            (fill::TARGET, self.kind.key().into()),
+            (fill::SONG, song.into()),
+            (fill::PATH, written.as_str().into()),
+        ];
+        named(cli::MSG_CLI_WROTE, &words)
+    }
+
+    /// The line saying how far a song's export has got, in percent.
+    pub fn progress_line(&self, song: &str, percent: i64) -> String {
+        let words = [
+            (fill::TARGET, self.kind.key().into()),
+            (fill::SONG, song.into()),
+            (fill::PERCENT, percent.into()),
+        ];
+        named(cli::MSG_CLI_WRITING, &words)
     }
 
     /// Refuses the current song where it has nothing to export, or where its earlier export is in the folder and is not

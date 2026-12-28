@@ -83,9 +83,10 @@ impl EffectChain {
         self.stereo_from.is_some_and(|from| place >= from) && !self.left[place].is_stereo()
     }
 
-    /// Whether any effect is heard, or fading.
+    /// Whether any effect is heard, fading, or passes the sound by later than it came.
     pub fn has_effects(&self) -> bool {
         !self.fades.iter().all(BypassFade::is_silent)
+            || self.left.iter().any(|effect| effect.delay() > 0)
     }
 
     pub fn is_stereo(&self) -> bool {
@@ -94,10 +95,7 @@ impl EffectChain {
 
     pub fn apply_mono(&mut self, buffer: &mut [f32]) {
         for &place in self.playing.places() {
-            let fade = &mut self.fades[place];
-            if !fade.is_silent() {
-                fade::play_mono(&mut self.left[place], fade, buffer);
-            }
+            fade::play_mono(&mut self.left[place], &mut self.fades[place], buffer);
         }
         self.end_wait();
     }
@@ -110,9 +108,6 @@ impl EffectChain {
                 right.copy_from_slice(left);
             }
             let (effect, fade) = (&mut self.left[place], &mut self.fades[place]);
-            if fade.is_silent() {
-                continue;
-            }
             if position < stereo_from {
                 fade::play_mono(effect, fade, left);
             } else if effect.is_stereo() {
@@ -240,6 +235,13 @@ impl EffectChain {
         }
     }
 
+    /// Hear its plugin effects so many spans later than they are given a sound, live, from now on.
+    pub fn set_plugin_reserve(&mut self, spans: usize) {
+        for effect in self.left.iter_mut().chain(self.right.iter_mut()) {
+            effect.set_plugin_reserve(spans);
+        }
+    }
+
     pub fn set_tempo(&mut self, tempo: f64) {
         for effect in self.left.iter_mut().chain(self.right.iter_mut()) {
             effect.set_tempo(tempo);
@@ -262,6 +264,11 @@ impl EffectChain {
     /// Whether any effect holds its sound, so that the instrument must go on running however long no note plays.
     pub fn is_holding(&self) -> bool {
         self.left.iter().any(Effect::is_holding)
+    }
+
+    /// Whether any effect is played outside llamatron, as a plugin that has loaded is.
+    pub fn has_outside_effect(&self) -> bool {
+        self.left.iter().any(Effect::is_played_outside)
     }
 }
 

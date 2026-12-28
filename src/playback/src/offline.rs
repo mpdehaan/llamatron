@@ -7,12 +7,14 @@
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use llamatron_backend::built_in_event::BuiltInEvent;
 use llamatron_backend::constants::audio::STEREO;
 use llamatron_backend::constants::wire::event::{CONTROL, NOTE_OFF, NOTE_ON};
 use llamatron_backend::daemon::{render, OnBackendAnswer};
 use llamatron_backend::engine::MidiTarget;
+use llamatron_backend::export_progress::ExportProgress;
 use llamatron_backend::plugin_process::PluginProcess;
 use llamatron_backend::protocol::answers::{BackendAnswer, BackendError, RenderReport};
 use llamatron_backend::protocol::live::PortKind;
@@ -22,7 +24,7 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::saving::HOME;
 use llamatron_document::Document;
 use llamatron_engine::realizer::grid::ExportedSong;
-use llamatron_engine::song_events::{song_seconds, timed_track, TimedTrack};
+use llamatron_engine::song_events::{song_seconds, TimedTrack};
 use llamatron_math::Rational;
 use llamatron_midi::{
     ALL_NOTES_OFF, CHANNEL_MASK, CONTROL_CHANGE, NOTE_OFF as NOTE_OFF_STATUS,
@@ -33,9 +35,11 @@ use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::setlist::uses::counted;
 use llamatron_model::objects::track::{self, Track};
 use llamatron_plugin_host::commands::{PluginAnswer, ProcessingMode};
-use llamatron_strings::{errors, fill, named};
+use llamatron_strings::utils::pairs::{lookup, lookup_mut};
+use llamatron_strings::{errors, fill, messages, named};
 use llamatron_synthesis::synth::note_details::NoteDetails;
 
+use crate::app_files::{app_file, running_program, APP_SOUNDFONT};
 use crate::constants::environment;
 use crate::engine_setup::{
     instrument_key, routed_instruments, start_controls, EngineSetup, RoutedInstrument,
@@ -52,6 +56,7 @@ use crate::realtime::timeline::{
 use crate::realtime::transport::{
     built_in_route, fluidsynth_port, opened_port, plugin_port, routes,
 };
+use crate::shared_instrument::timed_instrument;
 
 /// Where install_fluidsynth.sh puts FluidSynth, the Apple Silicon Homebrew's and then an Intel Mac's, and its SoundFont.
 const HOMEBREW_FLUIDSYNTHS: [&str; 2] =
@@ -64,7 +69,7 @@ const SWITCHED_ON: u8 = 1;
 pub(crate) const SAMPLE_RATE: u32 = 44100;
 /// The longest the sound rings on after the song's end, its level fading to nothing over that time, so that a tail
 /// never ends in a click; it is cut sooner, right after the last sample still heard.
-const TAIL_SECONDS: f64 = 10.0;
+pub(crate) const TAIL_SECONDS: f64 = 10.0;
 /// Quieter than this, a 16-bit file's last step below a half, a sample of the tail is no longer heard.
 const HEARD_LEVEL: f64 = 1.0 / 65536.0;
 
@@ -72,6 +77,21 @@ const HEARD_LEVEL: f64 = 1.0 / 65536.0;
 pub struct RenderedSound {
     pub rate: u32,
     pub samples: Vec<f64>,
+}
+
+/// What an export plays: a document's current song, that song played into clips, and the seed it was, which its sound
+/// also takes.
+#[derive(Clone, Copy)]
+pub struct SongToRender<'a> {
+    pub document: &'a Document,
+    pub grid: &'a ExportedSong,
+    pub seed: i64,
+}
+
+impl<'a> SongToRender<'a> {
+    pub fn new(document: &'a Document, grid: &'a ExportedSong, seed: i64) -> SongToRender<'a> {
+        SongToRender { document, grid, seed }
+    }
 }
 
 /// Where FluidSynth's program is: the Mac's own Homebrew's, else wherever PATH finds it.
@@ -86,17 +106,20 @@ pub(crate) fn fluidsynth_path() -> Option<PathBuf> {
     std::env::split_paths(&path).map(|folder| folder.join(program)).find(|path| path.is_file())
 }
 
-/// Where FluidSynth's SoundFont is: where LLAMATRON_SOUNDFONT says, else in the soundfonts folder of the home folder.
+/// Where FluidSynth's SoundFont is: where LLAMATRON_SOUNDFONT says, else inside the app llamatron runs from, else in the
+/// soundfonts folder of the home folder.
 pub(crate) fn soundfont_path() -> PathBuf {
-    chosen_soundfont(std::env::var_os(environment::LLAMATRON_SOUNDFONT), std::env::var_os(HOME))
+    let given = std::env::var_os(environment::LLAMATRON_SOUNDFONT);
+    chosen_soundfont(given, &running_program(), std::env::var_os(HOME))
 }
 
-/// The SoundFont a given one names, else the one in the soundfonts folder of a home folder.
-fn chosen_soundfont(given: Option<OsString>, home: Option<OsString>) -> PathBuf {
-    match given {
-        Some(given) => PathBuf::from(given),
-        None => home.map(PathBuf::from).unwrap_or_default().join(SOUNDFONT),
-    }
+/// The SoundFont a given one names, else the one of the app a program is in, else the one in the soundfonts folder of a
+/// home folder.
+fn chosen_soundfont(given: Option<OsString>, program: &Path, home: Option<OsString>) -> PathBuf {
+    given
+        .map(PathBuf::from)
+        .or_else(|| app_file(program, APP_SOUNDFONT))
+        .unwrap_or_else(|| home.map(PathBuf::from).unwrap_or_default().join(SOUNDFONT))
 }
 
 /// Whether FluidSynth's library and its SoundFont are both installed and FluidSynth is not turned off.
@@ -111,27 +134,32 @@ pub fn fluidsynth_installed() -> bool {
 }
 
 /// The current song played offline from the seed its grid was played into clips from: its FluidSynth tracks and its
-/// built-in tracks through its mixers, its tail ended gently.
+/// built-in tracks through its mixers, its tail ended gently. How far it has got is said as it goes, of the song with
+/// its longest tail; refused once it is cancelled.
 pub fn render_song(
-    document: &Document,
-    grid: &ExportedSong,
-    seed: i64,
+    song: &SongToRender<'_>,
+    progress: &ExportProgress,
 ) -> Result<RenderedSound, PlaybackError> {
+    let SongToRender { document, grid, seed } = *song;
+    let song_seconds = song_seconds(grid)?;
+    let seconds = song_seconds + TAIL_SECONDS;
+    progress.begin(Duration::from_secs_f64(seconds));
     let sounding: Vec<TrackId> =
         grid.columns.iter().filter(|column| !column.mute).map(|column| column.id).collect();
     let on_fluidsynth: Vec<TrackId> =
         sounding.iter().copied().filter(|track| plays_on_fluidsynth(document, *track)).collect();
     let is_installed = fluidsynth_installed();
     check_heard(document, &playing_clips(grid, &sounding), is_installed)?;
-    // Each built-in track that sounds plays a synth of its own, numbered in the tracks' order.
+    // Each built-in instrument that sounds plays a synth of its own, numbered in the order of the tracks that play them.
     let mut played = Vec::new();
     let mut built_in = Vec::new();
-    for track in sounding.iter().copied() {
+    for tracks in tracks_by_instrument(document, &sounding) {
+        let track = tracks[0];
         let Some(instrument) = instrument_of(document, track).filter(|held| held.is_built_in())
         else {
             continue;
         };
-        if let Some(timed) = timed_track(grid, track)? {
+        if let Some(timed) = timed_instrument(grid, &tracks)? {
             let name = document.song().track_name(track);
             let route = built_in_route(&name, built_in.len());
             played.push(RoutedInstrument {
@@ -148,24 +176,24 @@ pub fn render_song(
         route.port == fluidsynth_port() || (is_plugin_route(route) && sounding.contains(track))
     });
     played.extend(routed_instruments(document, &routes));
-    let plugins = OfflinePlugins::new(document, grid, &routes, &sounding)?;
+    let plugins = OfflinePlugins::new(song, &routes, &sounding, progress)?;
     let library = fluidsynth_library().filter(|_| is_installed && !on_fluidsynth.is_empty());
     let fluid = match library {
         Some(library) => {
-            let midi = fluid_midi(grid, (&on_fluidsynth, &routes), &plugins)?;
+            let instruments = tracks_by_instrument(document, &on_fluidsynth);
+            let midi = fluid_midi(grid, (&instruments, &routes), &plugins)?;
             Some(FluidPart { library, midi })
         }
         None => None,
     };
-    let song_seconds = song_seconds(grid)?;
-    let song = OfflineSong {
+    let offline = OfflineSong {
         setup: EngineSetup::new(document, &played, seed, &plugins.playing_effects())?,
         built_in,
         fluid,
-        seconds: song_seconds + TAIL_SECONDS,
+        seconds,
         plugins,
     };
-    let mut samples = render_offline(&song)?;
+    let mut samples = render_offline(&offline, progress)?;
     end_tail_gently(&mut samples, SAMPLE_RATE, song_seconds);
     Ok(RenderedSound { rate: SAMPLE_RATE, samples })
 }
@@ -193,6 +221,19 @@ pub(crate) fn end_tail_gently(samples: &mut Vec<f64>, rate: u32, song_seconds: f
 /// A track's instrument in the current song, or None for a track with none.
 fn instrument_of(document: &Document, track: TrackId) -> Option<&Instrument> {
     document.song().track_instrument(track)
+}
+
+/// Some tracks of the current song by the instrument they play, those that play one together, in the tracks' order.
+fn tracks_by_instrument(document: &Document, tracks: &[TrackId]) -> Vec<Vec<TrackId>> {
+    let mut instruments: Vec<(Option<TrackId>, Vec<TrackId>)> = Vec::new();
+    for track in tracks {
+        let owner = document.song().instrument_owner(*track);
+        match lookup_mut(&mut instruments, &owner) {
+            Some(together) => together.push(*track),
+            None => instruments.push((owner, vec![*track])),
+        }
+    }
+    instruments.into_iter().map(|(_, together)| together).collect()
 }
 
 /// Whether a track's instrument plays through FluidSynth.
@@ -258,7 +299,8 @@ fn check_heard(
 }
 
 /// What the WAV export plays, as the backend's renderer takes it: what the engine is told before the first note, the
-/// notes of the built-in tracks, each by its synth's number, the FluidSynth tracks' MIDI and how long to render.
+/// notes of the built-in instruments, each by its synth's number and with a track that plays it, the FluidSynth tracks'
+/// MIDI and how long to render.
 struct OfflineSong {
     setup: EngineSetup,
     built_in: Vec<(TrackId, TimedTrack)>,
@@ -280,37 +322,32 @@ struct OfflinePlugins {
     lead: f64,
 }
 
-/// One plugin of a WAV export, with each of its tracks' MIDI and its delay in seconds.
+/// One plugin of a WAV export, with the tracks that play it, the MIDI they send it together and its delay in seconds.
 struct OfflinePlugin {
     process: PluginProcess,
     slot: usize,
-    midi: Vec<(TrackId, Vec<TimedMidi>)>,
+    tracks: Vec<TrackId>,
+    midi: Vec<TimedMidi>,
     delay: f64,
-}
-
-impl OfflinePlugin {
-    /// Whether it plays a track.
-    fn plays(&self, track: TrackId) -> bool {
-        self.midi.iter().any(|(each, _)| *each == track)
-    }
 }
 
 impl OfflinePlugins {
     /// Each sounding plugin track's plugin and each plugin effect started offline and waited for, with the plugin
     /// tracks' MIDI, and the delay of each sounding track; a plugin not installed, or that does not load in its role,
-    /// adds no sound.
+    /// adds no sound, nor one still loading as the export is cancelled.
     fn new(
-        document: &Document,
-        grid: &ExportedSong,
+        song: &SongToRender<'_>,
         routes: &[(TrackId, TrackOutput)],
         sounding: &[TrackId],
+        progress: &ExportProgress,
     ) -> Result<OfflinePlugins, PlaybackError> {
-        let plugins = offline_synths(document, grid, routes)?;
-        let effects = offline_effects(document);
+        let document = song.document;
+        let plugins = offline_synths(song, routes, progress)?;
+        let effects = offline_effects(document, progress);
         let playing: Vec<PlayingEffect> =
             effects.iter().map(|(_, effect)| effect.clone()).collect();
         let delay_of = |track: &TrackId| {
-            let own = plugins.iter().find(|plugin| plugin.plays(*track));
+            let own = plugins.iter().find(|plugin| plugin.tracks.contains(track));
             let own = own.map_or(0.0, |plugin| plugin.delay);
             (*track, own + track_effects_delay(document, *track, (&playing, 0.0)))
         };
@@ -331,70 +368,73 @@ impl OfflinePlugins {
         self.effects.iter().map(|(_, effect)| effect.clone()).collect()
     }
 
-    /// The requests that put each plugin in its slot and send it its tracks' MIDI, each track's shifted by its own.
+    /// The requests that put each plugin in its slot and send it its tracks' MIDI, shifted by their own delay.
     fn requests(&self) -> Vec<RenderRequest> {
         let mut requests = Vec::new();
         for plugin in &self.plugins {
             let block = plugin.process.block().to_path_buf();
             requests.push(RenderRequest::Plugin { slot: plugin.slot, block });
-            for (track, midi) in &plugin.midi {
-                requests.push(RenderRequest::Midi(later_by(midi, self.shift(*track))));
-            }
+            requests
+                .push(RenderRequest::Midi(later_by(&plugin.midi, self.shift(plugin.tracks[0]))));
         }
         requests
+    }
+}
+
+/// How late a plugin started offline plays, in seconds, once it has loaded; none where it did not load in time or in its
+/// role, or the export was cancelled first.
+fn loaded_delay(process: &PluginProcess, progress: &ExportProgress) -> Option<f64> {
+    match process.wait_for_answer(PLUGIN_LOAD_DEADLINE, progress) {
+        Some(PluginAnswer::Loaded { delay, .. }) => Some(f64::from(delay) / f64::from(SAMPLE_RATE)),
+        _ => None,
     }
 }
 
 /// Each sounding plugin track's plugin started offline and waited for, with its tracks' MIDI and its delay; a plugin
 /// not installed, or that does not load as a synth, adds no sound.
 fn offline_synths(
-    document: &Document,
-    grid: &ExportedSong,
+    song: &SongToRender<'_>,
     routes: &[(TrackId, TrackOutput)],
+    progress: &ExportProgress,
 ) -> Result<Vec<OfflinePlugin>, PlaybackError> {
+    let document = song.document;
     let mut plugins = Vec::new();
     for plugin in song_plugins(document) {
         let port = plugin_port(plugin.slot);
-        let tracks: Vec<&(TrackId, TrackOutput)> =
+        let played: Vec<&(TrackId, TrackOutput)> =
             routes.iter().filter(|(_, route)| route.port == port).collect();
-        if tracks.is_empty() {
+        let Some((_, route)) = played.first() else {
             continue;
-        }
+        };
+        let tracks: Vec<TrackId> = played.iter().map(|(track, _)| *track).collect();
         let rate = f64::from(SAMPLE_RATE);
-        let Some(process) = start_song_plugin(document, &plugin, rate, ProcessingMode::Offline)
+        let Ok(process) = start_song_plugin(document, &plugin, rate, ProcessingMode::Offline)
         else {
             continue;
         };
-        let Some(PluginAnswer::Loaded { delay, .. }) =
-            process.wait_for_answer(PLUGIN_LOAD_DEADLINE)
-        else {
+        let Some(delay) = loaded_delay(&process, progress) else {
             continue;
         };
-        let delay = f64::from(delay) / f64::from(SAMPLE_RATE);
-        let mut midi = Vec::new();
-        for (track, route) in tracks {
-            if let Some(timed) = timed_track(grid, *track)? {
-                midi.push((*track, track_midi(route, &timed, MidiTarget::Plugin(plugin.slot))));
-            }
-        }
-        plugins.push(OfflinePlugin { process, slot: plugin.slot, midi, delay });
+        let target = MidiTarget::Plugin(plugin.slot);
+        let timed = timed_instrument(song.grid, &tracks)?;
+        let midi = timed.map(|timed| instrument_midi(route, &timed, target)).unwrap_or_default();
+        plugins.push(OfflinePlugin { process, slot: plugin.slot, tracks, midi, delay });
     }
     Ok(plugins)
 }
 
 /// Each plugin effect of a document's current song, its process started offline from the state the set saves and
 /// waited for; one not installed, or that does not load as an effect, passes the sound as it comes.
-fn offline_effects(document: &Document) -> Vec<(PluginProcess, PlayingEffect)> {
+fn offline_effects(
+    document: &Document,
+    progress: &ExportProgress,
+) -> Vec<(PluginProcess, PlayingEffect)> {
     let rate = f64::from(SAMPLE_RATE);
     let start = |plugin: SongPlugin| {
-        let process = start_song_plugin(document, &plugin, rate, ProcessingMode::Offline)?;
-        let Some(PluginAnswer::Loaded { delay, .. }) =
-            process.wait_for_answer(PLUGIN_LOAD_DEADLINE)
-        else {
-            return None;
-        };
+        let process = start_song_plugin(document, &plugin, rate, ProcessingMode::Offline).ok()?;
+        let delay = loaded_delay(&process, progress)?;
         let block = process.block().to_path_buf();
-        let effect = PlayingEffect { place: plugin.place, block, delay: f64::from(delay) / rate };
+        let effect = PlayingEffect { place: plugin.place, block, delay };
         Some((process, effect))
     };
     song_effects(document).into_iter().filter_map(start).collect()
@@ -417,7 +457,7 @@ struct FluidPart {
     midi: Vec<TimedMidi>,
 }
 
-/// The requests that tell the backend's renderer the song and render it: the engine's setup, each built-in track's
+/// The requests that tell the backend's renderer the song and render it: the engine's setup, each built-in instrument's
 /// notes, FluidSynth with its SoundFont and MIDI, then the render.
 fn offline_requests(song: &OfflineSong) -> Vec<RenderRequest> {
     let mut requests = song.setup.clone().into_requests();
@@ -444,8 +484,12 @@ fn offline_requests(song: &OfflineSong) -> Vec<RenderRequest> {
 }
 
 /// Render the song through the backend's renderer, run here on this thread, as fast as it can: its samples, left and
-/// right in turn; refused if the renderer answers that anything failed, or that the sound is not the whole song.
-fn render_offline(song: &OfflineSong) -> Result<Vec<f64>, PlaybackError> {
+/// right in turn; refused if the export was cancelled, or the renderer answers that anything failed, or that the sound
+/// is not the whole song.
+fn render_offline(
+    song: &OfflineSong,
+    progress: &ExportProgress,
+) -> Result<Vec<f64>, PlaybackError> {
     let failed = |answer: &str| {
         PlaybackError::new(named(
             errors::ERR_SYNTH_DAEMON_RENDER_FAILED,
@@ -464,7 +508,10 @@ fn render_offline(song: &OfflineSong) -> Result<Vec<f64>, PlaybackError> {
             kept.push(answer);
         }
     });
-    render(SAMPLE_RATE as f64, &callback, &inbox);
+    render(SAMPLE_RATE as f64, &callback, &inbox, progress);
+    if progress.is_cancelled() {
+        return Err(PlaybackError::new(messages::MSG_EXPORT_CANCELLED.to_string()));
+    }
     let answers: Vec<BackendAnswer> =
         answers.lock().map(|mut held| std::mem::take(&mut *held)).unwrap_or_default();
     if let Some(failure) = answers.iter().find_map(failure_of) {
@@ -505,31 +552,28 @@ fn failure_of(answer: &BackendAnswer) -> Option<&BackendError> {
     }
 }
 
-/// The FluidSynth tracks' MIDI, on the channels their routes give them, each track's shifted by its own (`shift`),
-/// which the renderer puts in the order it plays.
+/// The MIDI of FluidSynth's instruments, each given by the tracks that play it, on the channels their routes give them,
+/// each shifted by its own delay (`shift`), which the renderer puts in the order it plays.
 fn fluid_midi(
     grid: &ExportedSong,
-    (tracks, routes): (&[TrackId], &[(TrackId, TrackOutput)]),
+    (instruments, routes): (&[Vec<TrackId>], &[(TrackId, TrackOutput)]),
     plugins: &OfflinePlugins,
 ) -> Result<Vec<TimedMidi>, PlaybackError> {
-    let port = fluidsynth_port();
     let mut midi = Vec::new();
-    for (track, route) in routes {
-        if route.port != port || !tracks.contains(track) {
-            continue;
-        }
-        if let Some(timed) = timed_track(grid, *track)? {
-            let own = track_midi(route, &timed, MidiTarget::FluidSynth);
-            midi.extend(later_by(&own, plugins.shift(*track)));
+    for tracks in instruments {
+        let Some(route) = lookup(routes, &tracks[0]) else { continue };
+        if let Some(timed) = timed_instrument(grid, tracks)? {
+            let own = instrument_midi(route, &timed, MidiTarget::FluidSynth);
+            midi.extend(later_by(&own, plugins.shift(tracks[0])));
         }
     }
     Ok(midi)
 }
 
-/// One FluidSynth or plugin track's MIDI, for what plays it, as playing the song sends it: its program and pan at each
-/// clip's start, its notes and CCs, every note ended where a clip ends, and the gain its clips' fades set, which the
-/// renderer takes before FluidSynth or the plugin.
-fn track_midi(route: &TrackOutput, timed: &TimedTrack, target: MidiTarget) -> Vec<TimedMidi> {
+/// The MIDI of one instrument of FluidSynth's or one plugin, for what plays it, as playing the song sends it: its
+/// program and pan at each clip's start, its notes and CCs, every note ended where a CC ends them all, and the gain its
+/// clips' fades set, which the renderer takes before FluidSynth or the plugin.
+fn instrument_midi(route: &TrackOutput, timed: &TimedTrack, target: MidiTarget) -> Vec<TimedMidi> {
     let channel = u8::try_from(route.channel).unwrap_or(0) & CHANNEL_MASK;
     // Each data byte is limited to a byte's range, as the renderer takes it.
     let byte = |value: i64| value.clamp(0, i64::from(u8::MAX)) as u8;
@@ -612,14 +656,20 @@ fn offline_notes(instrument: usize, timed: &TimedTrack) -> Vec<ScheduledNote> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::app_files::tests::program_of_app_with;
+    use crate::app_files::tests::test_names::WITH_SOUNDFONT;
 
     #[test]
-    fn the_soundfont_variable_names_the_soundfont_and_the_home_folder_holds_it_otherwise() {
+    fn the_soundfont_is_the_variables_then_the_apps_own_then_the_home_folders() {
         let given = "/usr/share/sounds/sf2/FluidR3_GM.sf2";
         let home = "/home/someone";
-        let chosen = chosen_soundfont(Some(given.into()), Some(home.into()));
+        let in_app = program_of_app_with(WITH_SOUNDFONT, &[APP_SOUNDFONT]);
+        let chosen = chosen_soundfont(Some(given.into()), &in_app, Some(home.into()));
         assert_eq!(chosen, PathBuf::from(given));
-        let otherwise = chosen_soundfont(None, Some(home.into()));
+        let own = chosen_soundfont(None, &in_app, Some(home.into()));
+        assert_eq!(Some(own), app_file(&in_app, APP_SOUNDFONT));
+        let in_no_app = Path::new("/usr/local/bin/llamatron");
+        let otherwise = chosen_soundfont(None, in_no_app, Some(home.into()));
         assert_eq!(otherwise, PathBuf::from(home).join(SOUNDFONT));
     }
 

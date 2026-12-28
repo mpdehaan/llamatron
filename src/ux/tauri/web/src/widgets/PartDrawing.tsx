@@ -20,23 +20,21 @@ const SIDE_TOKEN = '--part-picture-side';
 const FULL_LEVEL = 100;
 
 /** A part to draw: its key and what it shows; whether large, beside its settings; whether it shares its tile with others
- * and is drawn without marks; whether its tile is the chosen one, and whether nothing uses it; how loud it is, in percent
- * of the loudest; and the slot of the Mod Matrix that the cursor is on. */
+ * and is drawn without marks; whether nothing uses it; how loud it is, in percent of the loudest; and the slot of the Mod
+ * Matrix that the cursor is on. */
 export type PartShown = {
   partKey: string;
   drawing: PartDrawing;
   isLarge?: boolean;
   isPlain?: boolean;
-  isChosen?: boolean;
   isUnused?: boolean;
   level?: number;
   slot?: number | null;
 };
 
 function canvasPart(shown: PartShown): CanvasPart {
-  const { drawing, isLarge = false, isPlain = false, isChosen = false, level = FULL_LEVEL, slot = null } = shown;
-  const look = { isLarge, isPlain, isOnDark: isLarge || isChosen };
-  const part = { drawing, look, level: level / FULL_LEVEL, slot, side: tokenOf(SIDE_TOKEN) };
+  const { drawing, isLarge = false, isPlain = false, level = FULL_LEVEL, slot = null } = shown;
+  const part = { drawing, look: { isLarge, isPlain }, level: level / FULL_LEVEL, slot, side: tokenOf(SIDE_TOKEN) };
   return { key: shown.partKey, part, isUnused: shown.isUnused ?? false };
 }
 

@@ -4,7 +4,8 @@
 //! What a row says of a setting where its object stands, worked out once, so that a front end draws it with no object
 //! of its own: its labels, what the object holds, its choices, its default, its range and its value from above.
 
-use llamatron_strings::{fill, named};
+use llamatron_math::Rational;
+use llamatron_strings::{fill, named, ValueText};
 
 use crate::editing::allowed::LabeledChoice;
 use crate::editing::control::{ControlKind, Gauge, Strides};
@@ -12,7 +13,7 @@ use crate::editing::described::{HasSettings, ObjectSetting};
 use crate::editing::format::Format;
 use crate::editing::inherited::InheritedFrom;
 use crate::editing::picker::PickerText;
-use crate::editing::plain::PlainValue;
+use crate::editing::plain::{AsPlain as _, PlainValue};
 use crate::editing::row::CellLine;
 use crate::editing::setting::SettingId;
 use crate::editing::text_limit::TextLimit;
@@ -65,6 +66,9 @@ pub struct ResolvedRow {
     pub joins_steps: bool,
     /// The measure the format's second field shows, where the row has one.
     pub measured: Option<f64>,
+    /// What a person hears at each number of the range, from the lowest; empty where the number itself is shown and
+    /// typed.
+    heard: Vec<f64>,
     /// The title of the prompt or picker the row opens.
     pub title: Option<String>,
     pub picker: PickerText,
@@ -144,6 +148,10 @@ impl ResolvedRow {
             || effective_when_unset(&value, settings_only),
             |default| Some(default(settings_only, context)),
         );
+        let range = allowed.range(object, context);
+        let heard = row.heard_by.zip(range.clone()).map_or_else(Vec::new, |(heard, range)| {
+            range.map(|number| heard(object, context, number)).collect()
+        });
         ResolvedRow {
             label: row.label_by.map_or(row.label, |label| label(object, context)),
             short_label: row.short_label,
@@ -159,7 +167,7 @@ impl ResolvedRow {
             effective: effective_or_default(value.effective(object), default.as_ref()),
             default,
             unset_value: row.unset_value.clone(),
-            range: allowed.range(object, context).map(|range| (*range.start(), *range.end())),
+            range: range.map(|range| (*range.start(), *range.end())),
             inherited: row.inherited.iter().find_map(|above| above.value_for(object, context)),
             format: row.format,
             control: row.control,
@@ -171,6 +179,7 @@ impl ResolvedRow {
             can_clear: row.can_clear,
             joins_steps: row.joins_steps,
             measured: row.measured.as_ref().map(|measured| measured(object, context)),
+            heard,
             title: title.or_else(|| row.title.clone()),
             picker: row.picker,
             list_title: list_title.filter(|title| !title.is_empty()),
@@ -181,13 +190,39 @@ impl ResolvedRow {
     }
 
     /// The value a person's typed text stands for, made to fit the row's box, a number past the row's limits where the
-    /// object stands taking the nearest of them; refused where the row takes no such text.
+    /// object stands taking the nearest of them, and what a person hears standing for the number that is heard nearest
+    /// to it; refused where the row takes no such text.
     pub fn typed(&self, text: &str) -> Result<PlainValue, ValueError> {
-        let value = (self.reading)(&self.text_limit.fit(text))?;
+        let text = self.text_limit.fit(text);
+        if !self.heard.is_empty() {
+            return Ok(PlainValue::Whole(self.number_heard_nearest(Rational::typed(&text)?)));
+        }
+        let value = (self.reading)(&text)?;
         Ok(match self.range {
             Some(range) => value.clamped(range),
             None => value,
         })
+    }
+
+    /// What a person hears at a number of the range; None where the number itself is shown and typed.
+    pub fn heard_at(&self, number: i64) -> Option<f64> {
+        let place = usize::try_from(number - self.lowest_number()).ok()?;
+        self.heard.get(place).copied()
+    }
+
+    /// The number of the range at which what a person hears is nearest to an amount.
+    fn number_heard_nearest(&self, amount: Rational) -> i64 {
+        let distance = |heard: f64| (heard - amount.to_float()).abs();
+        let numbers = self.lowest_number()..;
+        numbers
+            .zip(&self.heard)
+            .min_by(|(_, first), (_, second)| distance(**first).total_cmp(&distance(**second)))
+            .map_or_else(|| self.lowest_number(), |(number, _)| number)
+    }
+
+    /// The lowest number of the range; zero for a setting that is not a number.
+    fn lowest_number(&self) -> i64 {
+        self.range.map_or(0, |(lowest, _)| lowest)
     }
 
     /// The value that plays where the object stands: its own, else the level above's, else what it plays with the
@@ -223,6 +258,14 @@ impl ResolvedRow {
     pub fn cell_name(&self, value: &str) -> Option<String> {
         let choice = self.choice(value)?;
         Some(choice.short.clone().unwrap_or_else(|| choice.label.clone()))
+    }
+
+    /// The text a choice shows as a field's value, in a narrow cell: its number and its unit where it is a measured
+    /// value, else its name there, or the value itself where no choice has it.
+    pub fn choice_text(&self, value: &str) -> ValueText {
+        let measured = self.choice(value).and_then(|choice| choice.measured.clone());
+        let name = || self.cell_name(value).unwrap_or_else(|| value.to_string());
+        measured.unwrap_or_else(|| ValueText::from_word(name()))
     }
 
     /// The choice that has a key.

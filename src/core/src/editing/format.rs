@@ -2,9 +2,9 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! How a page shows a whole-number setting: as written or filled into a text, with or without its plus sign, in the
-//! set's numbering of octaves, in tenths, by a word at zero, by the text of the zone it is in, and with a measure the
-//! object works out beside it. A front end draws every number from these alone, so that no page keeps a way of showing
-//! a number of its own.
+//! set's numbering of octaves, in tenths, by a word at zero, by the text of the zone it is in, with a measure the
+//! object works out beside it, or by what a person hears in its place. A front end draws every number from these alone,
+//! so that no page has a way of showing a number of its own.
 
 use llamatron_strings::fill;
 
@@ -36,11 +36,6 @@ pub struct Template {
 /// What fills a template's second field, a measure beside the number, and how a page writes it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ReadoutKind {
-    /// A frequency the object works out, written in hertz or kilohertz to suit its size, such as an LFO's rate.
-    Hertz,
-    /// A whole number the list holds at the place of the number shown, such as the milliseconds each step of a chip's
-    /// rate table takes; nothing for a number past the list.
-    Listed(&'static [i64]),
     /// The name of the MIDI note the number is, in the set's numbering of octaves, such as a drum voice's note.
     NoteName,
     /// A number the object works out, written whole where it is whole and in its fewest decimals where it is not, such
@@ -53,6 +48,15 @@ pub enum ReadoutKind {
 pub struct ReadoutField {
     pub field: &'static str,
     pub kind: ReadoutKind,
+}
+
+/// How a page writes what a person hears at the number stored, which the object works out, in place of that number.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Readout {
+    /// A frequency in hertz, such as an LFO's rate.
+    Hertz,
+    /// A whole number filled into the format's text, such as the milliseconds a step of a chip's rate table takes.
+    Whole,
 }
 
 /// The part of a gauge that starts at a number, and the text a number in it is filled into.
@@ -86,9 +90,11 @@ pub struct Format {
     zero: Option<&'static str>,
     /// The zones whose texts the number is filled into in place of the template's, from the lowest up.
     zones: &'static [Zone],
-    /// The template's second field, which a measure beside the number fills, such as the hertz an LFO's Rate gives at
-    /// its Speed.
+    /// The template's second field, which a measure beside the number fills, such as the tempo a scene's percent comes
+    /// to.
     measure: Option<ReadoutField>,
+    /// What is shown in place of the number, such as the hertz an LFO's Rate gives at its Speed.
+    readout: Option<Readout>,
     /// The words a yes or no is shown by in place of its mark.
     flag_words: Option<FlagWords>,
 }
@@ -111,6 +117,7 @@ impl Format {
             zero: None,
             zones: &[],
             measure: None,
+            readout: None,
             flag_words: None,
         }
     }
@@ -171,6 +178,11 @@ impl Format {
         Format { measure: Some(ReadoutField { field, kind }), ..self }
     }
 
+    /// The same format, what a person hears shown in place of the number.
+    pub const fn read_as(self, readout: Readout) -> Format {
+        Format { readout: Some(readout), ..self }
+    }
+
     /// The text a number is filled into: its zone's where the format has zones, else its template's.
     pub fn template_for(&self, number: i64) -> Option<Template> {
         let template = self.template?;
@@ -204,13 +216,14 @@ impl Format {
         self.measure
     }
 
+    pub fn readout(&self) -> Option<Readout> {
+        self.readout
+    }
+
     /// The numbers of a range among which stand those its texts are widest at: each end of the range, of each zone in
     /// it and of zero's word, with the numbers either side, since a number's text widens with its digits away from zero
-    /// and with a fraction where it is divided; every number where a list gives each number its measure.
+    /// and with a fraction where it is divided.
     pub fn widest_numbers(&self, (lowest, highest): (i64, i64)) -> Vec<i64> {
-        if matches!(self.measure, Some(ReadoutField { kind: ReadoutKind::Listed(_), .. })) {
-            return (lowest..=highest).collect();
-        }
         let zone_ends = self.zones.iter().flat_map(|zone| [zone.from - 1, zone.from]);
         let ends = [lowest, highest, 0].into_iter().chain(zone_ends);
         let mut numbers: Vec<i64> = ends
@@ -231,7 +244,6 @@ mod tests {
     const TENTHS: i64 = 10;
     const SECOND_ZONE: i64 = 50;
     static ZONES: [Zone; 2] = [Zone::from(0, fill::NUMBER), Zone::from(SECOND_ZONE, fill::NUMBER)];
-    static LISTED: [i64; 3] = [5, 50, 500];
 
     #[test]
     fn a_divided_numbers_widest_numbers_hold_its_ends_and_the_fraction_beside_its_highest() {
@@ -247,13 +259,5 @@ mod tests {
         let numbers = Format::zoned(&ZONES, fill::NUMBER).widest_numbers(RANGE);
         let ends = [SECOND_ZONE - 1, SECOND_ZONE];
         assert!(ends.iter().all(|end| numbers.contains(end)), "{numbers:?}");
-    }
-
-    #[test]
-    fn a_number_measured_by_a_list_takes_every_number_of_its_range() {
-        let range = (0, LISTED.len() as i64 - 1);
-        let format = Format::plain().measured(fill::NUMBER, ReadoutKind::Listed(&LISTED));
-        let every: Vec<i64> = (range.0..=range.1).collect();
-        assert_eq!(format.widest_numbers(range), every);
     }
 }

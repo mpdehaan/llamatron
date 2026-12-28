@@ -15,6 +15,7 @@ pub mod dragging;
 mod dragging_tests;
 pub mod editing;
 pub mod error;
+pub mod exporting;
 pub mod file_chooser;
 mod heard_song;
 pub mod history;
@@ -38,6 +39,7 @@ pub mod program_start;
 pub mod prompts;
 pub mod set_session;
 pub mod settings_dialog;
+pub mod shown_device;
 pub mod status;
 #[cfg(test)]
 mod step_dialog_tests;

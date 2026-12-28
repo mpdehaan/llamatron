@@ -202,6 +202,8 @@ impl HasLayout for GuitarOscillators {
             ObjectSetting::of(&BASS_TUNING).when(|bass| bass.shows(BASS_TUNING.id())),
             ObjectSetting::of(&POSITION),
         ];
+        let played = [MODE.id(), PLAYED_WITH.id(), BASS_PLAYED_WITH.id()];
+        let made_of = [STRINGS.id(), BASS_STRINGS.id(), PICKUPS.id(), PICKUP_TYPE.id(), BODY.id()];
         ObjectLayout::columns(
             tabs::OSCILLATORS,
             vec![
@@ -210,6 +212,8 @@ impl HasLayout for GuitarOscillators {
                 (text::MSG_FINGERING_HEADING, fingering),
             ],
         )
+        .with_first(&[&played[..], &made_of[..]].concat())
+        .with_last(&[FRETLESS.id(), ALWAYS_PALM_MUTE.id(), LET_RING.id()])
         .with_heading_by(text::MSG_GUITAR_HEADING, |guitar, _| guitar.table().heading)
     }
 

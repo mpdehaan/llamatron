@@ -19,8 +19,9 @@ use crate::pictures::{MovedBy, PicturePlan};
 use crate::synth::text as synth_text;
 use crate::{declared, Part};
 
-/// The steps of the chip's rate table, and how many times an attack's a decay or a release takes.
+/// The steps of the chip's rate table, the last of them, and how many times an attack's a decay or a release takes.
 const RATE_STEPS: usize = 16;
+const LAST_RATE_STEP: i64 = RATE_STEPS as i64 - 1;
 const FALL_TIMES: i64 = 3;
 
 /// The milliseconds the attack of each step of the chip's rate table takes, as the chip's documents give them, which
@@ -48,9 +49,9 @@ const LOUDEST_SUSTAIN: i64 = 15;
 const STARTING_SUSTAIN: i64 = 10;
 
 pub(crate) static ATTACK: Setting<WholeKind> =
-    declared::rate_step(spec::ATTACK, synth_text::MSG_ATTACK, &ATTACK_MILLISECONDS);
+    declared::rate_step(spec::ATTACK, synth_text::MSG_ATTACK, LAST_RATE_STEP);
 pub(crate) static DECAY: Setting<WholeKind> =
-    declared::rate_step(spec::DECAY, synth_text::MSG_DECAY, &FALL_MILLISECONDS)
+    declared::rate_step(spec::DECAY, synth_text::MSG_DECAY, LAST_RATE_STEP)
         .defaulting_to(STARTING_FALL);
 pub(crate) static SUSTAIN: Setting<WholeKind> = declared::bounded(
     spec::SUSTAIN,
@@ -60,7 +61,7 @@ pub(crate) static SUSTAIN: Setting<WholeKind> = declared::bounded(
 )
 .defaulting_to(STARTING_SUSTAIN);
 pub(crate) static RELEASE: Setting<WholeKind> =
-    declared::rate_step(spec::RELEASE, shared::MSG_RELEASE, &FALL_MILLISECONDS)
+    declared::rate_step(spec::RELEASE, shared::MSG_RELEASE, LAST_RATE_STEP)
         .defaulting_to(STARTING_FALL);
 
 pub(crate) const PICTURES: PicturePlan = PicturePlan::Pictures(&[pictures::note(MovedBy::Every)]);

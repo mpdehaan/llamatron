@@ -17,7 +17,7 @@ const MOST_BRANCHES = 47;
 const PLAIN_NUMBERS = [0, 1, -1];
 
 export default tseslint.config(
-  { ignores: ['dist/**', 'node_modules/**', 'src/generated/**', '*.js', '*.mjs'] },
+  { ignores: ['dist/**', 'dist_app/**', 'node_modules/**', 'src/generated/**', '*.js', '*.mjs'] },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
   {

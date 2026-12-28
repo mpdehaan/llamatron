@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The pictures of the parts of the instrument whose page is shown: each asked of the thread that makes them only where
-//! none made before is the same, the last one of a part shown until its new one arrives, and none asked for while
-//! another page is shown.
+//! The pictures of the parts of the instrument or the mixer whose page is shown: each asked of the thread that
+//! makes them only where none made before is the same, the last one of a part shown until its new one arrives, and none
+//! asked for while another page is shown.
 
 use std::collections::BTreeMap;
 
@@ -11,6 +11,7 @@ use llamatron_document::Document;
 use llamatron_drawing::part_drawing::{ready_drawings, PartDrawing};
 use llamatron_drawing::part_picture::PartPicture;
 use llamatron_drawing::part_picture_request::{MadePartPictures, PartPictureRequest};
+use llamatron_model::addresses::sound_addresses::SoundOwner;
 use llamatron_model::pages::part_tiles::OUTPUT_PART;
 
 use crate::window::picture_worker::UiPictureWorker;
@@ -22,11 +23,11 @@ const MOST_STORED: usize = 256;
 /// What the tile of each part that shows anything shows, by the part's key.
 pub(crate) type UiPicturesByPart = BTreeMap<String, PartDrawing>;
 
-/// The instrument last described, with the set's revision then, the requests of its parts, and what the parts show that
-/// need no picture made.
-struct UiPicturedInstrument {
+/// The instrument or the mixer last described, with the set's revision then, the requests of its parts, and what the
+/// parts show that need no picture made.
+struct UiPicturedSound {
     revision: u64,
-    name: String,
+    owner: SoundOwner,
     requests: Vec<PartPictureRequest>,
     ready: Vec<(String, PartDrawing)>,
 }
@@ -37,7 +38,7 @@ pub(super) struct UiPartPictures {
     worker: Option<UiPictureWorker>,
     made: Vec<MadePartPictures>,
     asked: Vec<PartPictureRequest>,
-    instrument: Option<UiPicturedInstrument>,
+    sound: Option<UiPicturedSound>,
     described: UiPicturesByPart,
     has_arrived: bool,
     #[cfg(test)]
@@ -50,20 +51,23 @@ fn nothing_shown() -> PartDrawing {
 }
 
 impl UiPartPictures {
-    /// The parts of an instrument, by its key, whose pictures are other than when last described, each with its
-    /// pictures as they are now, none for a part that has none any more; what no picture shows yet is asked for.
-    pub(super) fn describe_changed(&mut self, document: &Document, name: &str) -> UiPicturesByPart {
+    /// The parts of an instrument or a mixer whose pictures are other than when last described, each with its pictures
+    /// as they are now, none for a part that has none any more; what no picture shows yet is asked for.
+    pub(super) fn describe_changed(
+        &mut self,
+        document: &Document,
+        owner: SoundOwner,
+    ) -> UiPicturesByPart {
         self.take_made();
         let revision = document.revision();
-        let is_same = |last: &UiPicturedInstrument| last.revision == revision && last.name == name;
-        if !self.instrument.as_ref().is_some_and(is_same) {
-            let requests = PartPictureRequest::every(document.scope(), name);
+        let is_same = |last: &UiPicturedSound| last.revision == revision && last.owner == owner;
+        if !self.sound.as_ref().is_some_and(is_same) {
+            let requests = PartPictureRequest::every(document.scope(), &owner);
             for request in &requests {
                 self.ask_unless_made(request);
             }
-            let ready = ready_drawings(document.scope(), name);
-            let name = name.to_string();
-            self.instrument = Some(UiPicturedInstrument { revision, name, requests, ready });
+            let ready = ready_drawings(document.scope(), &owner);
+            self.sound = Some(UiPicturedSound { revision, owner, requests, ready });
         } else if !self.has_arrived {
             return UiPicturesByPart::new();
         }
@@ -80,7 +84,7 @@ impl UiPartPictures {
 
     /// Another page shown: what is not begun is not made.
     pub(super) fn leave(&mut self) {
-        if self.instrument.take().is_none() {
+        if self.sound.take().is_none() {
             return;
         }
         self.asked.clear();
@@ -90,12 +94,11 @@ impl UiPartPictures {
         }
     }
 
-    /// The key of the instrument described, where its page shows its output.
-    pub(super) fn output_instrument(&self) -> Option<&str> {
-        let shows_output = |instrument: &&UiPicturedInstrument| {
-            instrument.ready.iter().any(|(part, _)| part == OUTPUT_PART)
-        };
-        self.instrument.as_ref().filter(shows_output).map(|instrument| instrument.name.as_str())
+    /// The instrument or the mixer described, where its page shows its output.
+    pub(super) fn output_owner(&self) -> Option<&SoundOwner> {
+        let shows_output =
+            |sound: &&UiPicturedSound| sound.ready.iter().any(|(part, _)| part == OUTPUT_PART);
+        self.sound.as_ref().filter(shows_output).map(|sound| &sound.owner)
     }
 
     /// Whether a picture asked for is still to arrive.
@@ -153,38 +156,38 @@ impl UiPartPictures {
         }
     }
 
-    /// The entries of pictures shown of the instrument described, each with what it is asked for: what its requests make,
-    /// or the last ones of the same place until those are made.
+    /// The entries of pictures shown of what is described, each with what it is asked for: what its requests make, or the
+    /// last ones of the same place until those are made.
     pub(super) fn shown_entries(
         &self,
     ) -> impl Iterator<Item = (&PartPictureRequest, &MadePartPictures)> {
-        let requests = self.instrument.iter().flat_map(|instrument| &instrument.requests);
+        let requests = self.sound.iter().flat_map(|sound| &sound.requests);
         requests.filter_map(|request| {
             let made = self.made.iter().rev().find(|made| made.is_for_same_place(request))?;
             Some((request, made))
         })
     }
 
-    /// The pictures of each part of the instrument described: what its requests make, or the last ones of the same
-    /// place until those are made.
+    /// The pictures of each part of what is described: what its requests make, or the last ones of the same place until
+    /// those are made.
     fn shown_pictures(&self) -> UiPicturesByPart {
-        let Some(instrument) = &self.instrument else { return UiPicturesByPart::new() };
+        let Some(sound) = &self.sound else { return UiPicturesByPart::new() };
         let mut made: BTreeMap<String, Vec<PartPicture>> =
-            instrument.requests.iter().map(|request| (request.part_key(), Vec::new())).collect();
+            sound.requests.iter().map(|request| (request.part_key(), Vec::new())).collect();
         for (request, entry) in self.shown_entries() {
             made.entry(request.part_key()).or_default().extend(entry.pictures().iter().cloned());
         }
         let made = made.into_iter().map(|(part, shown)| (part, PartDrawing::Pictures(shown)));
-        made.chain(instrument.ready.iter().cloned()).collect()
+        made.chain(sound.ready.iter().cloned()).collect()
     }
 
-    /// Each entry of pictures that the instrument described asks for, with its pictures where they are made, for the
+    /// Each entry of pictures that what is described asks for, with its pictures where they are made, for the
     /// record of the window.
     #[cfg(test)]
     pub(super) fn requested_entries(
         &self,
     ) -> impl Iterator<Item = (&PartPictureRequest, Option<&MadePartPictures>)> {
-        let requests = self.instrument.iter().flat_map(|instrument| &instrument.requests);
+        let requests = self.sound.iter().flat_map(|sound| &sound.requests);
         requests.map(|request| (request, self.made.iter().find(|made| made.answers(request))))
     }
 

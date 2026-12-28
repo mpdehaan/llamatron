@@ -101,7 +101,7 @@ impl HasLayout for WowFlutterEffect {
             ObjectSetting::of(&STEREO),
             ObjectSetting::of(&MIX),
         ];
-        ObjectLayout::column(tabs::FX, entries)
+        ObjectLayout::column(tabs::FX, entries).with_last(&[STEREO.id()])
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

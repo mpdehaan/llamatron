@@ -6,6 +6,7 @@
 
 use super::*;
 use crate::objects::fluidsynth_tracks::MOST_FLUIDSYNTH_TRACKS;
+use crate::objects::midi_devices::settings::MIDI_DEVICE;
 use crate::objects::setlist::Setlist;
 use crate::objects::song::constants::genres;
 
@@ -102,8 +103,8 @@ fn choose(song: &mut Song, track: &str, engine: SoundEngine) -> Result<(), Strin
 /// another engine plays the instrument.
 #[test]
 fn an_engines_own_settings_stay_while_another_engine_plays() {
-    let port = "a port";
-    let midi = Instrument::through_port(port, 1).expect("a channel MIDI has");
+    let device = "Bass synth";
+    let midi = Instrument::through_midi_device(device);
     let sampled = Instrument::general_midi(Some(1)).expect("the piano");
     let mut song = song_of(&[(LEAD, sampled.clone()), (BASS, sampled), (PIANO, midi)]);
     for engine in [SoundEngine::Synth, SoundEngine::Midi] {
@@ -111,7 +112,7 @@ fn an_engines_own_settings_stay_while_another_engine_plays() {
     }
     let (lead, bass, piano) = (id(&song, LEAD), id(&song, BASS), id(&song, PIANO));
     let played = song.track_instrument(piano).expect("the piano's instrument");
-    assert_eq!(played.played_device().as_deref(), Some(port));
+    assert_eq!(played.played_device().as_deref(), Some(device));
     assert!(choose(&mut song, PIANO, SoundEngine::OtherTrack).is_ok());
     assert_eq!(song.instrument_owner(piano), Some(lead), "the first that may be used");
     let to_bass = song.change_instrument(piano, |instrument| instrument.set(&TRACK, Some(bass)));
@@ -129,6 +130,16 @@ fn on_engine(engine: SoundEngine) -> Instrument {
     instrument
 }
 
+/// An instrument that plays through a MIDI port chosen on its track, with no device chosen.
+fn on_own_port() -> Instrument {
+    let mut instrument = on_engine(SoundEngine::Midi);
+    let port = Some("a port".to_string());
+    let changed =
+        instrument.change_device(&MidiDevices::default(), |device| device.set(&MIDI_DEVICE, port));
+    changed.expect("a port is taken");
+    instrument
+}
+
 /// An instrument that plays through a plugin synth.
 fn on_plugin() -> Instrument {
     let (name, class) = ("Test Synth", "0123456789ABCDEF0123456789ABCDEF");
@@ -141,13 +152,13 @@ fn on_plugin() -> Instrument {
 /// MIDI device or a plugin synth (4811 A).
 #[test]
 fn a_song_plays_through_every_engine_that_can_make_sound() {
-    let device = Instrument::through_port("a port", 1).expect("a channel MIDI has");
     let cases = [
         ("Off", Instrument::off(), false),
         ("the built-in synth", on_engine(SoundEngine::Synth), true),
         ("FluidSynth", on_engine(SoundEngine::Fluidsynth), true),
         ("MIDI with no device", on_engine(SoundEngine::Midi), false),
-        ("MIDI with a device", device, true),
+        ("MIDI with a device", Instrument::through_midi_device("Bass synth"), true),
+        ("MIDI with a port of the track's own and no device", on_own_port(), true),
         ("Plugin with no plugin", on_engine(SoundEngine::Plugin), false),
         ("Plugin with a plugin synth", on_plugin(), true),
     ];

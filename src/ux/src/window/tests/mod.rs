@@ -6,6 +6,8 @@ mod adding;
 mod adding_groups;
 mod arrange_deleting;
 mod artwork;
+mod audio_inputs;
+mod audio_outputs;
 mod band_tab;
 mod button_keys;
 pub(super) mod cases;
@@ -22,6 +24,7 @@ mod drum_pan;
 mod effect_slots;
 mod every_control;
 mod every_drag;
+mod export_progress;
 mod export_questions;
 mod exporting;
 mod fades;
@@ -45,6 +48,9 @@ mod listening;
 mod live_edits;
 mod looping;
 mod lost_outputs;
+mod midi_devices;
+mod mixer_pages;
+mod modulator_panel;
 mod on_a_clock;
 mod output_spectrum;
 mod page_walk;
@@ -61,6 +67,8 @@ mod play_buttons;
 mod plugin_effects;
 #[cfg(target_os = "macos")]
 mod plugin_loads;
+#[cfg(target_os = "macos")]
+mod plugin_players;
 #[cfg(target_os = "macos")]
 mod plugin_tracks;
 mod presets;

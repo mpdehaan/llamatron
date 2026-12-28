@@ -7,11 +7,14 @@ use std::collections::BinaryHeap;
 
 use llamatron_synthesis::dsp::PlaySeed;
 
+use super::fading::FadeGain;
 use super::metering::OutputTap;
 use super::plugin_slot::PluginSlot;
-use super::{AudioEngine, EngineEvent, MidiEvent, MidiTarget, Trash};
+use super::recording::RecordingTap;
+use super::{AudioEngine, EngineEvent, InstrumentChange, MidiEvent, MidiTarget, Trash};
 use crate::constants::wire::event::NOTE_ON;
 use crate::fluid::Fluid;
+use crate::input::slot::{HeardTime, InputSlot};
 use crate::instrument::patch::Patch;
 use crate::mixers::Mixers;
 
@@ -21,12 +24,42 @@ impl AudioEngine {
         self.play_seed = seed;
     }
 
+    /// Make some instruments' changes together, before the next span, so that no two of them play one plugin.
+    pub(crate) fn change_instruments(&mut self, mut changes: Vec<InstrumentChange>) {
+        for change in &mut changes {
+            match change.patch.take() {
+                Some(patch) => self.set_instrument(change.number, patch),
+                None => self.end_instrument(change.number),
+            }
+        }
+        self.throw_away(Trash::InstrumentChanges(changes));
+    }
+
+    /// End an instrument that the song no longer plays: it is thrown away once it is silent.
+    fn end_instrument(&mut self, number: usize) {
+        if let Some(patch) = self.instruments.get_mut(number).and_then(Option::as_mut) {
+            patch.end();
+        }
+    }
+
+    /// Throw away each ended instrument that has come to silence, its number's fade back at full for the next there.
+    pub(super) fn throw_away_ended(&mut self) {
+        for number in 0..self.instruments.len() {
+            let ended = self.instruments[number].take_if(|patch| patch.has_ended());
+            if let Some(ended) = ended {
+                self.instrument_gains[number] = FadeGain::new(self.rate);
+                self.throw_away(Trash::Patch(ended));
+            }
+        }
+    }
+
     /// Put an instrument in place, its old self thrown away; its sounding notes play on with the new one.
     pub fn set_instrument(&mut self, number: usize, mut patch: Box<Patch>) {
         let Some(slot) = self.instruments.get_mut(number) else {
             return;
         };
         patch.seed_unit(number, self.play_seed);
+        patch.set_plugin_reserve(self.plugin_reserve);
         if let Some(old) = slot.as_mut() {
             patch.carry_memory(old);
             // The sounding notes play on with the new instrument, as many as it has room for, the audio thread making and
@@ -45,6 +78,7 @@ impl AudioEngine {
     /// Put the song's mixers in place, the old ones thrown away, their effects going on from the old ones'.
     pub(crate) fn set_mixers(&mut self, mut mixers: Box<Mixers>) {
         mixers.seed(self.play_seed);
+        mixers.set_plugin_reserve(self.plugin_reserve);
         mixers.carry(&mut self.mixers);
         let old = std::mem::replace(&mut self.mixers, mixers);
         self.throw_away(Trash::Mixers(old));
@@ -64,15 +98,56 @@ impl AudioEngine {
         }
     }
 
+    /// Hear every plugin, a synth's or an effect's, so many spans later than it is asked for its sound, live, from now
+    /// on, with those put in place later.
+    pub(crate) fn set_plugin_reserve(&mut self, spans: usize) {
+        if spans == self.plugin_reserve {
+            return;
+        }
+        self.plugin_reserve = spans;
+        for patch in self.instruments.iter_mut().flatten() {
+            patch.set_plugin_reserve(spans);
+        }
+        self.mixers.set_plugin_reserve(spans);
+        for plugin in self.plugins.iter_mut().flatten() {
+            plugin.set_reserve(spans);
+        }
+    }
+
     /// Put a plugin in a slot, or empty the slot; what was there before thrown away, its MIDI still to play with it.
-    pub(crate) fn set_plugin(&mut self, slot: usize, plugin: Option<Box<PluginSlot>>) {
+    pub(crate) fn set_plugin(&mut self, slot: usize, mut plugin: Option<Box<PluginSlot>>) {
         let Some(place) = self.plugins.get_mut(slot) else {
             return;
         };
+        if let Some(plugin) = plugin.as_mut() {
+            plugin.set_reserve(self.plugin_reserve);
+        }
         if let Some(old) = std::mem::replace(place, plugin) {
             self.throw_away(Trash::Plugin(old));
         }
         self.forget_midi(MidiTarget::Plugin(slot), i64::MIN);
+    }
+
+    /// Put a sound input in a slot, or empty the slot; what was there before thrown away.
+    pub(crate) fn set_input(&mut self, slot: usize, input: Option<Box<InputSlot>>) {
+        let Some(place) = self.inputs.get_mut(slot) else {
+            return;
+        };
+        if let Some(old) = std::mem::replace(place, input) {
+            self.throw_away(Trash::Input(old));
+        }
+    }
+
+    /// Take the moment a sample is heard at, which the sound inputs are read by.
+    pub(crate) fn set_heard_time(&mut self, heard: HeardTime) {
+        self.heard = heard;
+    }
+
+    /// Record what a tap is on from now on, or nothing; the recording before it ended.
+    pub(crate) fn set_recording(&mut self, tap: Option<Box<RecordingTap>>) {
+        if let Some(old) = std::mem::replace(&mut self.recording, tap) {
+            self.throw_away(Trash::Recording(old));
+        }
     }
 
     /// Schedule a MIDI message for FluidSynth or a plugin at an exact sample.

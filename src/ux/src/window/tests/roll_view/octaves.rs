@@ -32,7 +32,7 @@ const TIMES_SCROLLED: usize = 3;
 fn assert_octaves_end_under(reader: &UiDescriptionReader, root: &str) -> usize {
     let shown = roll(reader);
     let mut rows: Vec<String> = shown.rows().into_iter().map(|(note, _)| note).collect();
-    assert!(shown.is_framed_under_rows(), "the frame is under {:?}", rows.last());
+    assert!(shown.is_framed_around_rows(), "the frame is around {rows:?}");
     rows.pop();
     let ends: Vec<&String> = rows.iter().filter(|note| note_name(note) == root).collect();
     let drawn = shown.octave_ends();

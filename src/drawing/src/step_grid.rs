@@ -12,15 +12,12 @@ use crate::drawn::{Drawing, PlayHeadSpan, ScrolledRows, DOTS_DOWN};
 use crate::geometry::{Size, WidgetArea};
 use crate::map::Map;
 use crate::pattern_grid::{
-    cell_down, line_middle, row_lines, step_numbers_line, LabelKind, PatternGridWidths, RowLines,
-    RuledLineKind, StepColumns, StepSpan, EDGE_WIDTH,
+    row_down, row_lines, step_numbers_line, LabelKind, PatternGridWidths, RowLines, RuledLineKind,
+    StepColumns, StepSpan, EDGE_WIDTH,
 };
 use crate::text::Text;
 use crate::vertical_gauge::bar_box;
 use crate::SPACE;
-
-/// The lines between a row's gauge and its value, where the rule under the gauge stands.
-pub const GAUGE_RULE_LINES: usize = 1;
 
 pub enum StepGridPart {
     Rule(RuledLineKind),
@@ -42,7 +39,8 @@ impl StepGridPart {
     /// The lines the part is drawn on.
     fn height(&self) -> usize {
         match self {
-            StepGridPart::Rule(_) | StepGridPart::StepNumbers => 1,
+            StepGridPart::Rule(kind) => kind.height(),
+            StepGridPart::StepNumbers => 1,
             StepGridPart::Row(row) => row.labels.len(),
         }
     }
@@ -59,14 +57,6 @@ impl StepGridPart {
         }
     }
 
-    /// The line of the rule under a row's gauge, the part drawn from a line; none on a part with no gauge.
-    fn gauge_rule(&self, top: u32) -> Option<u32> {
-        match self {
-            StepGridPart::Row(row) => row.gauge_rule(top),
-            StepGridPart::Rule(_) | StepGridPart::StepNumbers => None,
-        }
-    }
-
     /// Whether the part's lines hold cells, which the lines between steps run down: the step numbers or a row that is
     /// not a heading.
     fn has_cells(&self) -> bool {
@@ -78,21 +68,18 @@ impl StepGridPart {
     }
 }
 
-/// The dots down a grid's lines of cells, from the first to the last, each end reaching the middle of a rule next to it;
+/// The dots down a grid's lines of cells, from the frame's top, else from the first of them, to the foot of the last;
 /// none where no part has cells.
 fn cells_span(
     placed: &[(u32, &StepGridPart)],
     rules: &[(u32, RuledLineKind)],
 ) -> Option<(u32, u32)> {
-    let cells = placed.iter().filter(|(_, part)| part.has_cells());
-    let mut lines = cells.flat_map(|(line, part)| *line..line + part.height() as u32);
-    let first = lines.next()?;
-    let last = lines.last().unwrap_or(first);
-    let is_rule = |line: u32| rules.iter().any(|(at, _)| *at == line);
-    let top =
-        if first > 0 && is_rule(first - 1) { line_middle(first - 1) } else { first * DOTS_DOWN };
-    let bottom = if is_rule(last + 1) { line_middle(last + 1) } else { (last + 1) * DOTS_DOWN };
-    Some((top, bottom))
+    let mut cells = placed.iter().filter(|(_, part)| part.has_cells());
+    let (first, _) = cells.clone().next()?;
+    let (last, part) = cells.next_back()?;
+    let frame_top = rules.iter().find(|(_, kind)| *kind == RuledLineKind::Top);
+    let top = frame_top.map_or(first * DOTS_DOWN, |(down, _)| *down);
+    Some((top, (last + part.height() as u32) * DOTS_DOWN))
 }
 
 /// `first` to `last` are the steps on screen.
@@ -147,6 +134,14 @@ impl StepGrid {
         drawing
     }
 
+    /// The drawing of the rule that closes a grid under a closed section: the rule along the top of a blank line, since a
+    /// rule takes no line of its own.
+    pub fn closing_drawing(&self) -> Drawing {
+        let mut drawing = Drawing::from_lines(&[Text::default()]);
+        self.add_shapes(&mut drawing, 0);
+        drawing
+    }
+
     /// Where the line of the moment playing can be, down the rows that are no headings; none where the grid has no such
     /// row.
     fn play_head(&self, placed: &[(u32, &StepGridPart)]) -> Option<PlayHeadSpan> {
@@ -158,8 +153,8 @@ impl StepGrid {
     }
 
     /// The grid's shapes over its text, which a drawing holds from a line: where the line of the moment playing can
-    /// stand, down its rows; the cursor's row and column lit; its rules and the frame's sides; the lines between its
-    /// steps down its cells, reaching the middle of a rule next to them; and the cursor's frame.
+    /// be, down its rows; the cursor's row and column lit; its rules and the frame's sides; the lines between its steps
+    /// down its cells; and the cursor's frame.
     pub fn add_shapes(&self, drawing: &mut Drawing, top: usize) {
         let columns = self.columns();
         let placed = self.placed_parts(top as u32);
@@ -167,17 +162,15 @@ impl StepGrid {
         let rules: Vec<(u32, RuledLineKind)> = placed
             .iter()
             .filter_map(|(line, part)| match part {
-                StepGridPart::Rule(kind) => Some((*line, *kind)),
+                StepGridPart::Rule(kind) => Some((kind.dot_down(*line), *kind)),
                 _ => None,
             })
             .collect();
         let end = placed.last().map_or(top as u32, |(line, part)| line + part.height() as u32);
-        let gauge_rules = placed.iter().filter_map(|(line, part)| part.gauge_rule(*line));
-        let rule_lines: Vec<u32> = rules.iter().map(|(line, _)| *line).chain(gauge_rules).collect();
-        let down = |at: u32| cell_down(at, |line| rule_lines.contains(&line));
         let cells = cells_span(&placed, &rules);
         if let Some(cells) = cells {
-            let cursor = placed.iter().find_map(|(line, part)| part.cursor_line(*line).map(down));
+            let row = |(line, part): &(u32, &StepGridPart)| part.cursor_line(*line).map(row_down);
+            let cursor = placed.iter().find_map(row);
             let lit = columns.cursor_lines(self.cursor_step, cursor, cells);
             drawing.primitives.extend(lit);
         }
@@ -192,20 +185,20 @@ impl StepGrid {
             let filled =
                 row.filled.iter().filter_map(|(step, role)| columns.cell_box(*step, *line, *role));
             drawing.primitives.extend(filled);
-            let frame =
-                part.cursor_line(*line).map(|at| columns.cursor_frame(self.cursor_step, down(at)));
+            let cursor = part.cursor_line(*line).map(row_down);
+            let frame = cursor.map(|down| columns.cursor_frame(self.cursor_step, down));
             drawing.primitives.extend(frame.into_iter().flatten());
         }
         drawing.widen_to_shapes();
     }
 
-    /// The bars of a row's gauge, a box on each line a step's bar fills, and the rule under the gauge, through the
-    /// middle of the line after it; the row's first line on a line of the drawing.
+    /// The bars of a row's gauge, a box on each line a step's bar fills, and the rule under the gauge, where its last
+    /// line ends; the row's first line on a line of the drawing.
     fn add_gauge(&self, drawing: &mut Drawing, row: &RowLines, top: u32) {
         let columns = self.columns();
         if let Some(rule) = row.gauge_rule(top) {
             let role = RuledLineKind::Inner.role();
-            drawing.primitives.push(columns.across(line_middle(rule), role));
+            drawing.primitives.push(columns.across(rule, role));
         }
         for (step, fills) in (row.first..).zip(&row.gauge) {
             let Some(column) = columns.cell_column(step) else { continue };
@@ -272,7 +265,9 @@ impl StepGrid {
     fn part_lines(&self, part: &StepGridPart) -> Vec<Text> {
         let columns = self.columns();
         match part {
-            StepGridPart::Rule(_) => vec![Text::plain(&SPACE.repeat(columns.right_column() + 1))],
+            StepGridPart::Rule(kind) => {
+                vec![Text::plain(&SPACE.repeat(columns.right_column() + 1)); kind.height()]
+            }
             StepGridPart::StepNumbers => {
                 vec![step_numbers_line(columns.span, self.widths)]
             }
@@ -321,8 +316,11 @@ impl StepGrid {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
     use super::*;
     use crate::drawn::Role;
+    use crate::pattern_grid::line_middle;
 
     /// The roles of the lines a grid of steps draws down between its steps, from the lightest to the heaviest.
     const STEP_LINE_ROLES: [Role; 4] =
@@ -428,8 +426,8 @@ mod tests {
         assert_eq!((span.top, span.bottom), (ROW_LINE * DOTS_DOWN, (ROW_LINE + 1) * DOTS_DOWN));
     }
 
-    /// The grid under a section's heading goes on from the heading above, so its sides and its step lines start at
-    /// its top; the rule closing a box under a closed section meets no step line.
+    /// The grid under a section's heading continues from the heading above, so its sides and its step lines start at
+    /// its top and end at the rule under its last row; the rule closing a box under a closed section meets no line.
     #[test]
     fn a_cut_grid_carries_its_lines_on_from_its_top_and_a_closing_rule_alone_has_no_step_lines() {
         let grid = grid_with_cursor();
@@ -437,13 +435,47 @@ mod tests {
         let row = parts.pop().expect("the row");
         let rows = grid.with_parts(vec![row, StepGridPart::Rule(RuledLineKind::Bottom)]);
         let drawing = rows.drawing(&[], &mut Map::default());
-        let foot = line_middle(1);
+        let foot = DOTS_DOWN;
         assert_eq!(side_spans(&drawing), vec![(0, foot); SIDES]);
         assert_eq!(step_line_spans(&drawing), vec![(0, foot); grid.columns().line_steps().count()]);
         let closing = grid.with_parts(vec![StepGridPart::Rule(RuledLineKind::Bottom)]);
-        let drawing = closing.drawing(&[], &mut Map::default());
-        assert_eq!(side_spans(&drawing), vec![(0, line_middle(0)); SIDES]);
-        assert!(step_line_spans(&drawing).is_empty());
+        let drawing = closing.closing_drawing();
+        assert_eq!(rules_down(&drawing), vec![0], "one rule, under the heading");
+        assert!(!drawing.lines.is_empty(), "the drawing has a line to be drawn in");
+        assert!(side_spans(&drawing).is_empty() && step_line_spans(&drawing).is_empty());
+    }
+
+    /// The dots down of the rules across a grid, in order.
+    fn rules_down(drawing: &Drawing) -> Vec<u32> {
+        let roles = [Role::GridFrame, Role::GridLine];
+        let lines = roles.iter().flat_map(|role| drawing.lines_of(*role));
+        let across = lines.filter(|(from, to)| from.y == to.y).map(|(from, _)| from.y);
+        across.collect::<BTreeSet<u32>>().into_iter().collect()
+    }
+
+    /// The rows next to the rules over, between and under them are as tall as the rows with none beside them, and the
+    /// cell under the pointer on each line is the row's drawn there.
+    #[test]
+    fn every_row_is_as_tall_as_any_other_beside_a_rule_or_not() {
+        let grid = grid_with_cursor();
+        let row = || grid_with_cursor().parts.pop().expect("the row");
+        let mut parts = StepGridPart::head();
+        let inner = || StepGridPart::Rule(RuledLineKind::Inner);
+        parts.extend([row(), row(), row(), inner(), row(), inner(), row()]);
+        parts.push(StepGridPart::Rule(RuledLineKind::Bottom));
+        let grid = grid.with_parts(parts);
+        let drawing = grid.drawing(&[], &mut Map::default());
+        let frames = drawing.boxes_of(Role::Cursor);
+        let expected = (ROW_LINE..).zip(&frames).map(|(line, _)| (line * DOTS_DOWN, DOTS_DOWN));
+        let drawn = frames.iter().map(|frame| (frame.top, frame.height));
+        assert!(drawn.eq(expected), "each row a line under the one before: {frames:?}");
+        let foot = drawing.lines.len() as u32 * DOTS_DOWN;
+        assert_eq!(rules_down(&drawing).last(), Some(&foot), "the grid ends under its last row");
+        let column = grid.widths.cell_column(grid.first, CURSOR_STEP).expect("the cursor's cell");
+        for row in 0..frames.len() {
+            let cell = grid.cell_at(ROW_LINE as usize + row, column);
+            assert_eq!(cell, Some((row, CURSOR_STEP)));
+        }
     }
 
     /// Every step's number and every cell of a row is centered across its cell, at the cell's own column.

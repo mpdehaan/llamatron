@@ -6,6 +6,8 @@
 # What it does: remove the builds in src/target/ that a newer build of the same thing replaced, keeping the newest of
 # each, however old: a dependency built once and never changed stays.
 #
+# The Mac app's builds, in src/target/app/, are pruned too.
+#
 # Cargo keeps each compiled unit in a folder of its own, <profile>/build/<package>/<hash>/, and never removes one: a
 # change to a crate's dependencies makes a new unit beside the old. A unit's fingerprint records what it is (its
 # compiler, features, target, profile and source) and what it was built from (its dependencies, each by its unit's
@@ -19,7 +21,7 @@
 #
 #     sh development/scripts/prune_builds.sh [--dry-run]
 #
-# It needs jq, which sh setup.sh offers to install.
+# It needs jq, which sh setup.sh installs.
 
 set -eu
 # Run from the top folder, the one above this script's folder's, wherever it is started from.
@@ -31,7 +33,7 @@ if [ "${1:-}" = '--dry-run' ]; then
     DRY_RUN='yes'
 fi
 if ! command -v jq >/dev/null 2>&1; then
-    echo 'prune: needs jq; run sh setup.sh, which offers to install it' >&2
+    echo 'prune: needs jq; run sh setup.sh, which installs it' >&2
     exit 1
 fi
 TAB="$(printf '\t')"
@@ -68,7 +70,7 @@ folder_times() {
 
 removed=0
 freed=0
-for profile in "$TARGET"/*/; do
+for profile in "$TARGET"/*/ "$TARGET"/app/*/; do
     profile=${profile%/}
     [ -d "$profile/build" ] || continue
     folder_times "$profile/build" 2 > "$work/units"

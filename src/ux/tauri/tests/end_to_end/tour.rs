@@ -38,8 +38,9 @@ use crate::constants::{
 use crate::window::{stop_problems, UiBaseline, UiCovering, UiStopReport, UiWindowFacts};
 use crate::{
     arrange, arrange_in_use, boot, components, details, drags, edits, every_page, instrument_tiles,
-    instrument_work, joined_tabs, keyboard, lists, main_paths, menus, page_buttons, pattern_in_use,
-    roll, roll_behind, single_tab, top_box, wizard_band, wizard_form, UiDoorStep, UiPageDoor,
+    instrument_work, joined_tabs, keyboard, lists, long_plugin_name, main_paths, menus,
+    midi_device, page_buttons, pattern_in_use, roll, roll_behind, single_tab, top_box, wizard_band,
+    wizard_form, UiDoorStep, UiPageDoor,
 };
 
 /// The variable whose words, while iterating, limit the pages walked whole to those whose names hold them.
@@ -626,6 +627,30 @@ fn a_tour_of_the_track_and_scene_pages_keeps_every_rule_of_the_window_at_every_s
 }
 
 #[test]
+fn a_tour_of_a_midi_devices_page_keeps_every_rule_of_the_window_at_every_stop() {
+    let mut tour =
+        UiTour::start_after(midi_device::window_with_a_stereo_synth(), boot::skip_the_boot);
+    midi_device::a_track_shows_its_midi_device_in_its_block(&mut tour);
+    tour.finish();
+}
+
+#[test]
+fn a_tour_of_a_plugin_with_a_long_name_shows_its_row_inside_its_block_and_opens_its_menu() {
+    let window = long_plugin_name::window_with_a_long_plugin_name();
+    let mut tour = UiTour::start_after(window, boot::skip_the_boot);
+    long_plugin_name::the_row_stays_in_its_block_and_opens_its_menu(&mut tour);
+    tour.finish();
+}
+
+#[test]
+fn a_tour_of_the_engines_that_show_their_settings_in_their_block_keeps_every_rule_of_the_window() {
+    let mut tour = UiTour::start();
+    instrument_tiles::an_engines_block_of_settings_is_shown_beside_a_chosen_effect(&mut tour);
+    instrument_tiles::the_effects_row_is_as_tall_on_every_sounds_page_as_on_a_synths(&mut tour);
+    tour.finish();
+}
+
+#[test]
 fn a_tour_of_the_clip_pages_keeps_every_rule_of_the_window_at_every_stop() {
     let mut tour = UiTour::start();
     details::the_first_clip_of_each_kind_opens_its_own_page_naming_its_track_and_scene(&mut tour);
@@ -807,10 +832,10 @@ fn the_arrows_go_from_a_pages_name_through_the_rows_of_its_box_and_on_in_both_si
 fn a_page_of_one_tab_has_no_row_of_tabs_in_both_sizes() {
     let mut tour = UiTour::start_with_every_generator();
     single_tab::a_generator_of_every_kind_has_no_row_of_tabs(&mut tour);
-    single_tab::an_instruments_row_of_tabs_goes_and_comes_back_with_its_engine(&mut tour);
+    single_tab::an_instruments_blocks_change_with_its_engine(&mut tour);
     tour.at_least_size(|tour| {
         single_tab::a_generator_of_every_kind_has_no_row_of_tabs(tour);
-        single_tab::an_instruments_row_of_tabs_goes_and_comes_back_with_its_engine(tour);
+        single_tab::an_instruments_blocks_change_with_its_engine(tour);
     });
     tour.finish();
 }

@@ -6,11 +6,12 @@
 //! edit the cursor's step, a number's digits one undo step, and the steps of `[` and `]` through an amount one until the
 //! cursor leaves the cell; a click on a gauge's level sets the step there, and a drag up and down sets it where the
 //! pointer is, one undo step; a click on the step the cursor is on flips a switch, a right click does what `Bksp` does;
-//! ENTER or a double click on a progression's chord's quality, tensions or scale opens the Chord dialog on the chord;
-//! Insert step and Remove step put in and take out the cursor's step. The session says what each does
-//! (session/own_editor.rs); any other change is one undo step, and a refusal is lit in the status.
+//! ENTER or a double click on a number asks it in a box, and on a progression's chord's quality, tensions or scale opens
+//! the Chord dialog on the chord; Insert step and Remove step put in and take out the cursor's step. The session says
+//! what each does (session/own_editor.rs); any other change is one undo step, and a refusal is lit in the status.
 
 use llamatron_model::commands::command::Command;
+use llamatron_model::commands::dialog::Answer;
 use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::pages::own_editors::{EditedSetting, StepPlace, StepRowEdit};
 use llamatron_session::input::key::Key;
@@ -175,12 +176,13 @@ impl UiWindow {
     }
 
     /// A key's or a press's act on a setting's own editor: the Chord dialog opened on a progression's chord; a chord's
-    /// part asked among its choices in the list under its cell; or the edit made, in the undo step it belongs to.
+    /// part asked among its choices in the list under its cell, or a step's number in a box; or the edit made, in the
+    /// undo step it belongs to.
     fn make_own_act(&mut self, edited: &EditedSetting, act: EditorAct) {
         match act {
             EditorAct::Choose { home, opens_on } => self.session.pick_chord(home, opens_on),
-            EditorAct::Pick { place, dialog } => {
-                self.session.ask_on_page(PageQuestion::Part(place), dialog);
+            EditorAct::Ask { place, dialog } => {
+                self.session.ask_on_page(PageQuestion::EditorStep(place), dialog);
             }
             EditorAct::Edit { edit, grouping } => {
                 self.change_cell(grouping, |window| window.edit_own(edited, edit));
@@ -188,11 +190,15 @@ impl UiWindow {
         }
     }
 
-    /// The choice made in the list under a chord's part's cell on the setting's own editor on top, written as one undo
-    /// step.
-    pub(crate) fn choose_own_part(&mut self, place: StepPlace, choice: usize) {
-        if let Some(edited) = self.own_editor() {
-            self.edit_own(&edited, StepRowEdit::Choose(place, choice));
+    /// The answer to what a step of the setting's own editor on top asked, a number typed or a chord's part chosen,
+    /// written as one undo step; refused where it is no number.
+    pub(crate) fn answer_own_step(&mut self, place: StepPlace, answer: &Answer) {
+        let Some(edited) = self.own_editor() else { return };
+        let page = EditorPage { document: &self.session.document, edited: &edited, place };
+        match page.answered(answer) {
+            Ok(Some(edit)) => self.edit_own(&edited, edit),
+            Ok(None) => {}
+            Err(refusal) => self.session.show_refusal(refusal),
         }
     }
 

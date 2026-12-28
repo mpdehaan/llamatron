@@ -27,7 +27,7 @@
 #   runs_in_main_checkout   a landing runs it in the main checkout, once main has moved to the branch
 
 # The files the check reads: a commit of one of them needs a check that passed on all of them as they are.
-checked_files: &checked_files [src, development, examples, .claude/core/CODE.md, Makefile, Makefile.dev, build.sh]
+checked_files: &checked_files [src, development, examples, .claude/core/CODE.md, Makefile, Makefile.dev]
 # The features the tests are built with, everywhere the same, so that no crate is compiled twice.
 features: llamatron-ux-tauri/end-to-end
 
@@ -75,14 +75,14 @@ steps:
     or_when_missing: &built_page src/ux/tauri/web/dist/index.html
     clock_seconds_limit: 120
   page_build:
-    command: make -f Makefile.dev page-for-tests
+    command: make -f Makefile.dev build-test-page
     stages: [commit, land, by_hand]
     after: [page_packages]
     only_when_changed: *window
     or_when_missing: *built_page
     clock_seconds_limit: 20
   page_browser:
-    command: make -f Makefile.dev page-browser
+    command: make -f Makefile.dev install-page-browser
     stages: [commit, land, by_hand]
     after: [page_build]
     only_when_changed: *window
@@ -150,6 +150,13 @@ steps:
     after: [tools, page_build]
     only_when_changed: *checked_files
     clock_seconds_limit: 400
+  # The program that runs a plugin built for Intel, and the test plugins built for Intel, which the tests load.
+  intel_plugin_host:
+    command: sh development/scripts/build_intel_plugin_host.sh {profile} llamatron-test-plugins
+    stages: [commit, land, push]
+    after: [tools, diagram]
+    only_when_changed: *checked_files
+    clock_seconds_limit: 120
 
   test_names:
     command: >-
@@ -165,7 +172,7 @@ steps:
       --features {features} -E "({tests}) - binary_id(llamatron-ux-tauri::end_to_end)" --cargo-profile {profile}
       --status-level fail --final-status-level fail --no-tests pass
     stages: [commit, land]
-    after: [build]
+    after: [build, intel_plugin_host]
     only_when_changed: *checked_files
     compiles_nothing: true
   window_main_paths:
@@ -200,7 +207,8 @@ steps:
     command: "{helper} {each}"
     each: [check-named-values --everything, check-import-groups, check-retired-names, check-lint-limits,
            check-touched-functions, check-unused-items, check-object-privacy, check-main-paths, check-setting-keys,
-           check-type-names, check-sound-outputs, check-code-forms, check-crate-lines, check-error-types]
+           check-type-names, check-sound-outputs, check-code-forms, check-crate-lines, check-error-types,
+           generate-notices --check]
     stages: [commit, land]
     after: [build]
     in_turn: helper
@@ -242,13 +250,13 @@ steps:
     stages: [push]
     after: [main_alone]
   release_build:
-    command: sh build.sh
+    command: make build
     stages: [land, push]
     after: [version]
     runs_in_main_checkout: true
     clock_seconds_limit: 600
   diagram:
-    command: make -f Makefile.dev diagram-commit
+    command: make -f Makefile.dev commit-diagrams
     stages: [push]
     after: [release_build]
   release_tests:
@@ -256,9 +264,9 @@ steps:
       cargo nextest run --manifest-path src/Cargo.toml --config-file {nextest_config} --workspace --release
       --cargo-quiet --status-level fail --final-status-level fail
     stages: [push]
-    after: [diagram]
+    after: [intel_plugin_host]
   site:
-    command: make -f Makefile.dev site
+    command: make -f Makefile.dev build-site
     stages: [push]
     after: [comparisons]
   send:
@@ -377,9 +385,9 @@ tests_for_code:
      "keyboard::", "launch::", "navigation::", dialog, "pattern_page::", program_start, "prompts::", "pages::",
      "operations::", "drawn::", part_picture, "_grid::", route_flows, step_row, vertical_gauge, viewport, "text::",
      "template::", "pairs::", registr, no_page_of, "global_file::", "saving::", in_every_step, through_an_address,
-     "reading::", "realtime::", "dragging_tests::", "keyswitch_map_tests::"]
+     "reading::", "realtime::", export, midi_devices, "dragging_tests::", "keyswitch_map_tests::"]
   src/ux/tauri: [a_button_pressed, systems_chooser, regions_it_changed, input_cues, panic_inside,
-                 the_first_description, the_lights_give, the_page_types]
+                 the_first_description, the_lights_give, the_page_types, ctrl_c_cancels]
   src/session: *window
   src/document: *window
   src/drawing: *window
@@ -394,6 +402,7 @@ tests_for_code:
               "wizard::"]
   src/model/src/addresses: *window
   src/model/src/commands: *window
+  src/model/src/objects/midi_devices: *window
   src/model/src/pages: *window
 
   # The song wizard, the songs played, and the files read and written.
@@ -404,23 +413,25 @@ tests_for_code:
                      "who_plays::"]
   src/engine: ["fades::", "generators::", "order::", "pattern_plays::", "playing::", "realtime::", "launches::",
                "offline::", "wizard::", "window::", "looks::", held_keys, mark_sources, keyswitch, guitar, speech]
-  src/exporters: ["playing::", export, midi, wav_, "opening::", keyswitch, silent_tracks, saving, plugin]
+  src/exporters: ["playing::", export, midi, wav_, "opening::", keyswitch, silent_tracks, saving, plugin,
+                  "audio_inputs::"]
   src/importers: ["playing::", import, midi, registr, keyswitch, dialog]
   src/playback: ["realtime::", "launches::", "offline::", "playing::", "wizard::", "window::", "looks::", held_keys,
-                 mark_sources, keyswitch, "presets::", "deleted_scenes_tests::"]
+                 mark_sources, keyswitch, "presets::", "deleted_scenes_tests::", "app_files::", export]
   src/playback/src/plugins.rs: &plugins
-    [plugin, "shared_block::", "commands::tests", "found::", module_info, vst3, "engine::", a_backend_that_goes_away,
-     a_bundle_whose, a_new_delay, in_a_span, a_saved_state, a_span_with, channel_volume, the_test_effect,
-     the_test_synth, keyswitch, silenced]
+    [plugin, "processors::", "shared_block::", "commands::tests", "found::", module_info, vst3, "engine::",
+     a_backend_that_goes_away, a_bundle_whose, a_new_delay, in_a_span, a_saved_state, a_span_with,
+     channel_volume, the_test_effect, the_test_synth, keyswitch, silenced]
   src/playback/src/sound_spec.rs: ["synths::", "playing::", "realtime::", "offline::", "window::"]
   src/plugin_host: *plugins
+  src/audio_thread: [a_thread_that_asks, plugin, "engine::"]
 
   # What makes the sound.
   src/backend: ["audio::", "daemon::", "engine::", instant_place, "instrument::", key_message, "mixers::", "sender::",
-                "realtime::", "launches::", "offline::", "playing::", "synths::", "window::"]
+                "realtime::", "launches::", "offline::", "playing::", "synths::", "window::", "input::", export]
   src/backend/src/audio: &sending ["audio::", "daemon::", "engine::", instant_place, key_message, "sender::",
                                    "realtime::", "launches::", "offline::", held_keys, plugin, fluidsynth, silenced,
-                                   wav_, midi]
+                                   wav_, midi, "audio_inputs::", "audio_outputs::"]
   src/backend/src/daemon: *sending
   src/backend/src/fluid: *sending
   src/backend/src/plugin_process.rs: *plugins
@@ -491,7 +502,7 @@ tests_for_code:
                    "controls::", "drone::"]
   src/tests/test_plugins: *plugins
   examples: ["playing::", "reading::", "window::", "actions::", "comparing::"]
-  development: ["comparing::", "fresh::", "record_comparison::", "shell_command::", "test_plan::",
+  development: ["comparing::", "fresh::", "freshness::", "record_comparison::", "shell_command::", "test_plan::", "notices::",
                 accepted_findings, changed_lines, "chains::", code_forms, "code_lines::", crate_lines,
                 dead_code, error_types, import_groups, "import_sorting::", lint_limits, main_paths, named_values,
                 object_privacy, "preludes::", rename_only, repeated_code, retired_names, setting_keys, sound_outputs,
@@ -500,4 +511,3 @@ tests_for_code:
   .claude/core/CODE.md: [crate_lines]
   Makefile: ["test_plan::"]
   Makefile.dev: ["test_plan::"]
-  build.sh: ["test_plan::"]

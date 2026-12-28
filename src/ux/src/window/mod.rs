@@ -81,6 +81,8 @@ mod musician_sections_tests;
 #[cfg(test)]
 mod note_names_tests;
 #[cfg(test)]
+mod number_rows_tests;
+#[cfg(test)]
 mod offsets_editor_tests;
 #[cfg(test)]
 mod own_editor_tests;
@@ -119,14 +121,19 @@ use llamatron_model::commands::bars::{
 use llamatron_model::commands::command::Command;
 use llamatron_model::constants::tabs;
 use llamatron_model::fields::picker::FieldPicker;
-use llamatron_model::objects::global::midi_input::list_midi_inputs_with;
+use llamatron_model::objects::computer_devices::{
+    AUDIO_INPUTS, AUDIO_OUTPUTS, MIDI_INPUTS, MIDI_OUTPUTS,
+};
 use llamatron_model::objects::setlist::song_choice::TURN_TO_SONG;
 use llamatron_model::pages::lists::{songs_by_name, ListRowId};
 use llamatron_model::pages::sidebar_modes::SidebarMode;
-use llamatron_playback::plugins::offer_installed_plugins;
-use llamatron_playback::realtime::backend::choose_sound_output;
+use llamatron_playback::plugins::{offer_installed_plugins, LoadingPlugin};
+use llamatron_playback::realtime::backend::output_port_names;
 use llamatron_playback::realtime::keyboard::input_port_names;
+use llamatron_playback::realtime::sound_devices::{connected_inputs, connected_outputs};
+use llamatron_playback::realtime::sound_output::choose_sound_output;
 use llamatron_session::commands::dispatcher::KeyScope;
+use llamatron_session::exporting::ProgressDialog;
 use llamatron_session::input::key::Key;
 use llamatron_session::launch::LaunchOptions;
 use llamatron_session::navigation::focus::{FieldId, Focus};
@@ -147,7 +154,7 @@ use crate::actions::{perform, perform_second_click};
 use crate::description::boot::{UiBootDescription, BOOT_TIMES, SHUTDOWN_TIMES};
 use crate::description::button_bar::{action_button, bar_buttons, UiBarButton};
 use crate::description::details::{
-    UiDetailsDescription, UiFieldControl, UiFieldDescription, UiFieldSubject,
+    UiDetailsDescription, UiFieldControl, UiFieldDescription, UiFieldSubject, UiTabLabel,
 };
 use crate::description::legend::UiLegendDescription;
 use crate::description::menu_bar::system_items_taken;
@@ -255,6 +262,12 @@ struct UiDescribedRegions {
     legend: Option<UiLegendDescription>,
     subwindow: Option<UiSubwindowDescription>,
     status: Option<StatusMessage>,
+    /// An export's progress, as its dialog showed it.
+    export_progress: Option<ProgressDialog>,
+    /// Whether a notice was open.
+    has_notice: bool,
+    /// The plugins that were loading.
+    loading_plugins: Vec<LoadingPlugin>,
     /// The set's revision the regions were described at.
     set_revision: u64,
 }
@@ -311,9 +324,19 @@ impl UiWindow {
         if self.session.go_on_quitting() {
             self.asked.push(UiEngineRequest::Quit);
         }
-        let requests = std::mem::take(&mut self.asked);
+        let requests = self.take_asked();
         #[cfg(test)]
         crate::testing::record::record_requests(&requests);
+        requests
+    }
+
+    /// What the engine is asked for since last taken; before it quits the program, an export under way is cancelled and
+    /// ends, so that no part of its file is left.
+    fn take_asked(&mut self) -> Vec<UiEngineRequest> {
+        let requests = std::mem::take(&mut self.asked);
+        if requests.contains(&UiEngineRequest::Quit) {
+            self.session.end_export();
+        }
         requests
     }
 
@@ -359,10 +382,10 @@ impl UiWindow {
         }
     }
 
-    /// A click on a region closes what is open over the page, else gives the region the keys.
+    /// A click on a region leaves what is open over the page, else gives the region the keys.
     fn click_region(&mut self, region: KeyRegion) {
         if self.has_subwindow() {
-            self.go_back();
+            self.leave_dialog();
         } else if region.is_in_sidebar() {
             self.session.navigation.click_sidebar(region);
         } else {
@@ -398,6 +421,9 @@ impl UiWindow {
         let taken = system_items_taken(&self.dispatcher());
         let described = &mut self.described;
         described.set_revision = self.session.document.revision();
+        described.export_progress = self.session.shown_progress().cloned();
+        described.has_notice = self.session.notice().is_some();
+        described.loading_plugins = self.session.playback.loading_plugins();
         let (page, page_cursor) = changed_cursor_region(&mut described.page, &page, page_cursor);
         let (sidebar, sidebar_cursor) =
             changed_cursor_region(&mut described.sidebar, &sidebar, sidebar_cursor);
@@ -429,12 +455,16 @@ impl UiWindow {
         description
     }
 
-    /// Whether the set or the status changed between inputs since the window was last described, as where a plugin
-    /// picked loaded or was refused, so that the page asks for its description again.
+    /// Whether the set, the status, an export's progress or which plugins are loading changed between inputs since the
+    /// window was last described, or a notice opened, as where a plugin loaded or was refused or an audio input was
+    /// unplugged, so that the page asks for its description again.
     pub(crate) fn is_changed_since_described(&self) -> bool {
         let told = self.described.status.as_ref().map(|status| status.text.as_str());
         self.described.set_revision != self.session.document.revision()
             || told != Some(self.session.status().text.as_str())
+            || self.described.export_progress.as_ref() != self.session.shown_progress()
+            || self.described.has_notice != self.session.notice().is_some()
+            || self.described.loading_plugins != self.session.playback.loading_plugins()
     }
 
     /// The pictures of the patterns Arrange's clips show that are other than when last described, on Arrange; none
@@ -458,25 +488,25 @@ impl UiWindow {
         changed.map(|(name, picture)| (name.clone(), picture.clone())).collect()
     }
 
-    /// Whether a picture of the instrument whose page is shown is still being made.
+    /// Whether a picture of the instrument or the mixer whose page is shown is still being made.
     pub fn is_waiting_for_pictures(&self) -> bool {
         self.part_pictures.is_waiting()
     }
 
-    /// What the parts of the instrument whose page is shown show that is other than when last described; none on any
-    /// other page, where no picture is made and no output measured.
+    /// What the parts of the instrument or the mixer whose page is shown show that is other than when last described;
+    /// none on any other page, where no picture is made and no output measured.
     fn changed_part_pictures(&mut self) -> UiPicturesByPart {
         let document = &self.session.document;
         let object = self.session.navigation.trail().top().address.page_object(document.scope());
-        let instrument = object.and_then(|object| object.instrument_key(document.scope()));
-        let changed = match instrument {
-            Some(name) => self.part_pictures.describe_changed(document, &name),
+        let owner = object.and_then(|object| object.sound_owner(document.scope()));
+        let changed = match owner {
+            Some(owner) => self.part_pictures.describe_changed(document, owner),
             None => {
                 self.part_pictures.leave();
                 UiPicturesByPart::new()
             }
         };
-        self.session.playback.show_output_of(self.part_pictures.output_instrument());
+        self.session.playback.show_output_of(document, self.part_pictures.output_owner());
         changed
     }
 
@@ -509,7 +539,7 @@ impl UiWindow {
                     .then(|| self.bar_action(KeyRegion::PageButtons))
                     .flatten(),
                 marks: self.mark_buttons(),
-                loading: self.loading_fields(details),
+                loading: self.loading_plugins(details),
                 foot_buttons: self.foot_availability(details),
                 field_buttons: self.field_buttons(details),
             },
@@ -520,21 +550,21 @@ impl UiWindow {
         }
     }
 
-    /// The fields of a details page's chosen tab, and of its tiles that show their settings, whose value is loading, as
-    /// the session says.
-    fn loading_fields(&self, details: &UiDetailsDescription) -> Vec<UiTargetId> {
-        let is_loading = |field: &&UiFieldDescription| {
-            let row = field.subject.as_ref().and_then(UiFieldSubject::row);
-            row.is_some_and(|(rows, setting)| {
-                self.session.is_field_loading(&rows.address(), setting)
-            })
+    /// The Plugin fields of a details page's chosen tab, and of its tiles that show their settings, and its tiles, whose
+    /// plugin is loading, each with the plugin's name, as the session says.
+    fn loading_plugins(&self, details: &UiDetailsDescription) -> Vec<(UiTargetId, String)> {
+        let on_field = |field: &UiFieldDescription| {
+            let (rows, setting) = field.subject.as_ref().and_then(UiFieldSubject::row)?;
+            Some((field.target, self.session.plugin_loading_on_field(&rows.address(), setting)?))
         };
-        let fields = details.column_fields().chain(details.tile_fields());
-        fields.filter(is_loading).map(|field| field.target).collect()
+        let on_tile =
+            |tab: &UiTabLabel| Some((tab.target, self.session.plugin_loading_on_tab(tab.name?)?));
+        let fields = details.column_fields().chain(details.tile_fields()).filter_map(on_field);
+        fields.chain(details.tabs.labels.iter().filter_map(on_tile)).collect()
     }
 
-    /// The availability of each button among the fields of a details page's chosen tab, and of its tiles that show
-    /// their settings, by its field: its command's where it is.
+    /// The availability of each button among the fields of a details page, above its tabs, on its chosen tab and on its
+    /// tiles that show their settings, by its field: its command's where it is.
     fn field_buttons(&self, details: &UiDetailsDescription) -> Vec<(UiTargetId, Availability)> {
         let availability = |field: &UiFieldDescription| match (&field.control, field.id()) {
             (UiFieldControl::Button { button }, Some(place)) => {
@@ -542,8 +572,8 @@ impl UiWindow {
             }
             _ => None,
         };
-        let fields = details.column_fields().chain(details.tile_fields());
-        fields.filter_map(availability).collect()
+        let on_tabs = details.column_fields().chain(details.tile_fields());
+        details.fields_above_tabs().chain(on_tabs).filter_map(availability).collect()
     }
 
     /// The availability of each button at the foot of a tab's settings where the person is, one the command's table
@@ -1364,14 +1394,21 @@ impl UiWindow {
     }
 
     /// A field's picker opened under it, a setting's choices read as it opens, so that a list from outside the set,
-    /// such as the computer's MIDI inputs, is the one that stands now; the page's choices for any other field.
+    /// such as the computer's MIDI inputs, is the one that is there now; the page's choices for any other field. It opens
+    /// on the plugin that is loading for a Plugin field, as the field shows it.
     fn open_field_picker(&mut self, name: FieldId, choices: FieldPicker) {
         let subject = self.field_subject(&name);
-        let choices = subject
+        let loading = subject.as_ref().and_then(UiFieldSubject::row).and_then(|(rows, setting)| {
+            self.session.plugin_loading_on_field(&rows.address(), setting)
+        });
+        let mut choices = subject
             .as_ref()
             .and_then(|subject| self.field_row(subject))
             .filter(|row| row.choices.is_some())
             .map_or(choices, |row| FieldPicker::of(&row));
+        let place = loading
+            .and_then(|name| choices.keys.iter().position(|key| key.as_ref() == Some(&name)));
+        choices.current = place.unwrap_or(choices.current);
         let rows = subject.and_then(|subject| subject.rows);
         self.session.ask_in_dropdown(Dropdown::Field(name), rows, &choices);
     }
@@ -1446,7 +1483,7 @@ impl UiWindow {
 impl UiWindow {
     /// The window as the program starts it, on the set named, else a new set, under the global settings of the home
     /// folder's settings file, the run's sound sent to the sound output
-    /// named, else the computer's default output, Open's chooser starting in the folder the program was started in
+    /// named, else the one those settings choose, Open's chooser starting in the folder the program was started in
     /// from a terminal, and the launch asked for begun, a recording opening without the boot; refused where the set
     /// does not open or the launch is refused.
     pub fn at_start(
@@ -1460,7 +1497,10 @@ impl UiWindow {
         window.session.use_home_global_settings();
         window.session.start_open_in_terminal_folder();
         window.begin_launch(launch)?;
-        list_midi_inputs_with(input_port_names);
+        MIDI_INPUTS.list_with(input_port_names);
+        MIDI_OUTPUTS.list_with(output_port_names);
+        AUDIO_OUTPUTS.list_with(connected_outputs);
+        AUDIO_INPUTS.list_with(connected_inputs);
         offer_installed_plugins();
         Ok(window)
     }
@@ -1495,15 +1535,15 @@ fn changed<T: Clone + PartialEq>(last: &mut Option<T>, now: T) -> Option<T> {
 }
 
 /// What the window adds to the page its look describes: a details page's own buttons, the one the keys' cursor is on,
-/// its marks, its fields whose value is loading, and the availability of each button at the foot of a tab's settings
-/// and of each among its fields; Arrange's corner's button and its play buttons' hint.
+/// its marks, its fields and tiles whose plugin is loading, with its name, and the availability of each button at the
+/// foot of a tab's settings and of each among its fields; Arrange's corner's button and its play buttons' hint.
 #[derive(Clone, PartialEq)]
 enum UiPageAdditions {
     Details {
         buttons: Vec<UiBarButton>,
         button_cursor: Option<Command>,
         marks: Vec<UiBarButton>,
-        loading: Vec<UiTargetId>,
+        loading: Vec<(UiTargetId, String)>,
         foot_buttons: Vec<(Command, Availability)>,
         field_buttons: Vec<(UiTargetId, Availability)>,
     },
@@ -1532,7 +1572,7 @@ impl UiPageAdditions {
                 details.buttons = buttons.clone();
                 details.button_cursor = *button_cursor;
                 details.marks = marks.clone();
-                details.mark_loading(|field| loading.contains(&field.target));
+                details.show_loading(loading);
                 let availability = |command| {
                     let found = foot_buttons.iter().find(|(each, _)| *each == command);
                     found.map_or(Availability::Disabled, |(_, availability)| *availability)

@@ -9,7 +9,7 @@ use std::ops::Range;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 
 use crate::fundamentals::chord_text::{pitch_class_name, spelled_note, ChordScale};
-use crate::fundamentals::heard_chords::{chord_texts, sounded_together};
+use crate::fundamentals::heard_chords::{chord_root_name, chord_texts, sounded_together};
 
 /// A chord under a pattern: its steps, the step its name is at, its root in half steps above C, its notes in half steps above the root, from the
 /// root up, and its symbol, none where its notes are no chord that has a name.
@@ -63,6 +63,14 @@ impl SoundingChord {
         match self.symbol {
             Some(symbol) => chord_texts(self.root, symbol, scale, None).0,
             None => self.note_names(scale),
+        }
+    }
+
+    /// The name of its root, which its name starts with.
+    pub fn root_name(&self, scale: Option<&ChordScale>) -> String {
+        match self.symbol {
+            Some(symbol) => chord_root_name(self.root, symbol, scale),
+            None => pitch_class_name(scale, self.root),
         }
     }
 

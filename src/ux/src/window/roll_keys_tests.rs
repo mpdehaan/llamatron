@@ -15,7 +15,6 @@ use llamatron_math::Rational;
 use llamatron_midi::{NOTE_OFF, NOTE_ON};
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::{Operation, Target};
-use llamatron_model::file::constants::file_format::NOTE_LETTERS;
 use llamatron_model::objects::global::midi_input::AUDITION_NOTES;
 use llamatron_model::objects::pattern::note_edits::{
     ERASE_NOTE, GRAB_NOTE, LENGTHEN_NOTE, PLACE_NOTE, SHARP_OR_FLAT, SHORTEN_NOTE, SPLIT_NOTE,
@@ -37,6 +36,7 @@ use super::pattern_edits_tests::{
 };
 use super::*;
 use crate::looks::bespoke::pattern::shown_pattern;
+use crate::testing::roll::note_named_on;
 use crate::testing::{click_on, cursor_line};
 use crate::window::input::{UiGlassRoom, UiRowsScroll};
 use crate::window::tests::{choose, type_and_answer};
@@ -333,15 +333,9 @@ fn roll_view(window: &mut UiWindow) -> (Vec<String>, String) {
     };
     let grid = page.grid.expect("the Roll draws the piano roll");
     let label = |line: &String| {
-        let words = line.as_str();
-        let mut parts = words.split_whitespace();
-        let is_note = parts
-            .next()
-            .and_then(|note| note.chars().next())
-            .is_some_and(|letter| NOTE_LETTERS.contains(letter.to_ascii_uppercase()));
-        let is_pitch = is_note
-            && parts.next().is_some_and(|degree| Rational::parse_whole::<u8>(degree).is_ok());
-        is_pitch.then(|| words.trim().to_string())
+        let degree = note_named_on(line).and_then(|_| line.split_whitespace().nth(1));
+        let is_pitch = degree.is_some_and(|degree| Rational::parse_whole::<u8>(degree).is_ok());
+        is_pitch.then(|| line.trim().to_string())
     };
     let cursor = cursor_line(&grid.drawing).and_then(|line| grid.drawing.lines.get(line as usize));
     let on_cursor = cursor.and_then(label).unwrap_or_default();

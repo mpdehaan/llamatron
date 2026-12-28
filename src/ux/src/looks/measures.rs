@@ -5,9 +5,11 @@
 //! places fields by them, and the page's style sheet takes them as tokens written from here by the test that writes the
 //! page's types.
 
-/// The room inside a box of settings beside its rows' text, both sides together, and between a label and its value.
+/// The room inside a box of settings beside its rows' text, both sides together, and between the room of the longest label
+/// and the values. That label is about a cell narrower than its count of cells, so that the values start about four cells
+/// after it.
 pub const BOX_PADDINGS_CELLS: u32 = 3;
-pub const LABEL_GAP_CELLS: u32 = 2;
+pub const LABEL_GAP_CELLS: u32 = 3;
 /// The gap between two boxes of settings.
 pub const COLUMN_GAP_CELLS: u32 = 2;
 /// The least room the labels and values of a box of settings take together, so that a tab's short boxes are one width.

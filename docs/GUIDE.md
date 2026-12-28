@@ -39,7 +39,7 @@ left](screenshots/arrange.png)
 
 | Page | What it covers |
 | --- | --- |
-| [Credits](CREDITS.md) | The open source work and the public domain music llamatron has benefitted from, with links and licenses, and how to download the corpus. |
+| [Credits](CREDITS.md) | The open source work and the public domain music llamatron has benefitted from, with links and licenses. |
 
 ## Demo Songs
 
@@ -76,6 +76,7 @@ shown.
 | Object | Where to find it | Page |
 | --- | --- | --- |
 | Sets and songs | The gear and the song's name at the top | [Model](MODEL.md) |
+| Where the sound comes out | The gear at the top, on the Global tab | [Audio Output](MODEL.md#audio-output) |
 | The arrangement | Arrange, the page llamatron opens on | [Arrange](ARRANGE.md) |
 | Patterns | The sidebar's first mode, `Ctrl+P` | [Patterns](PATTERNS.md) |
 | Scenes | A scene's name on Arrange | [Scenes](SCENES.md) |
@@ -207,6 +208,7 @@ llamatron's built-in synthesizers.
 | Page | What it covers |
 | --- | --- |
 | [MIDI Output](MIDI_OUTPUT.md) | Playing a synthesizer or Ableton Live from a Mac, and what to do when nothing sounds. |
+| [Hardware Synths](HARDWARE_SYNTHS.md) | Setting up a hardware synth as a device, and playing it through effects and into WAV exports with an audio input. |
 | [MIDI Input](MIDI_INPUT.md) | Step recording into patterns from a MIDI keyboard, and trying instruments from its keys. |
 | [Playing Live](PLAYING_LIVE.md) | Launching scenes and clips, and editing as a song plays. |
 

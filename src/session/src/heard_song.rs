@@ -45,8 +45,7 @@ impl SetSession {
 
     /// The set as answering an object would leave it, its new song current, in a document of its own.
     fn song_made(&self, object: &SharedPending) -> Result<Document, Refused> {
-        let mut made = Document::new(self.document.setlist().clone(), None);
-        made.copy_global_file_from(&self.document);
+        let mut made = self.document.copy_with_set(self.document.setlist().clone());
         made.change_whole_set(|edited, _| object.answer(edited))?;
         Ok(made)
     }
@@ -59,14 +58,19 @@ impl SetSession {
     }
 
     /// Plan what plays ahead between inputs, hearing the edits made meanwhile, and act on what the plugins said; what to
-    /// say, if anything. A part of a song being made stops once the page it is made on is no longer shown.
+    /// say, if anything. A part of a song being made stops once the page it is made on is no longer shown. Nothing plays
+    /// here while an export records the song.
     pub fn tick_playback(&mut self) -> Option<String> {
+        if self.is_recording_song() {
+            return None;
+        }
         if self.heard_song.is_some() && !self.has_part_to_hear() {
             self.stop_heard_song();
         }
         let playing = self.heard_song.as_deref().unwrap_or(&self.document);
         let said = self.playback.tick(playing);
         self.follow_plugin_news();
+        self.follow_measurement();
         said
     }
 }

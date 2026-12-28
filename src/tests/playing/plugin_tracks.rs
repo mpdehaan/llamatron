@@ -20,7 +20,8 @@ use llamatron_model::objects::instrument::{Instrument, COMPONENT_STATE};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_playback::engine_setup::{outside_sounds, routed_instruments};
-use llamatron_playback::offline::render_song;
+use llamatron_playback::export_progress::ExportProgress;
+use llamatron_playback::offline::{render_song, SongToRender};
 use llamatron_playback::plugins::find_plugins_in;
 use llamatron_playback::realtime::transport::routes;
 use llamatron_playback::sound_spec::PluginBlocks;
@@ -28,6 +29,8 @@ use llamatron_strings::errors;
 use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, MIX, PLUGIN};
 use llamatron_synthesis::effects::multitap;
 use llamatron_synthesis::instrument_spec::MIXER;
+#[cfg(target_arch = "aarch64")]
+use llamatron_test_plugins::make_intel_bundle;
 use llamatron_test_plugins::{
     make_bundle, synth_state, test_folder, ModuleInfo, TestPluginKind, STARTING_LEVEL,
 };
@@ -51,6 +54,13 @@ pub(super) fn plugin_song(delay: u32) -> Setlist {
 /// A song whose one track plays the tune through the test synth from a state with a delay, its instrument's sound
 /// with these effects where it is given some.
 fn song_through_plugin(delay: u32, effects: Option<Vec<Data>>) -> Setlist {
+    let instrument = test_synth(delay, effects);
+    song_of_pattern(pattern_of(&TUNE.map(Some), &[]), TrackType::Normal, instrument)
+}
+
+/// An instrument that plays the test synth, found as an installed plugin, from a state with a delay, its sound with
+/// these effects where it is given some.
+pub(super) fn test_synth(delay: u32, effects: Option<Vec<Data>>) -> Instrument {
     let folder = test_folder();
     make_bundle(&folder, TestPluginKind::Synth, ModuleInfo::Written);
     find_plugins_in(vec![folder]);
@@ -67,13 +77,17 @@ fn song_through_plugin(delay: u32, effects: Option<Vec<Data>>) -> Setlist {
     instrument
         .set(&COMPONENT_STATE, Some(synth_state(delay, STARTING_LEVEL).into()))
         .expect("a state is bytes");
-    song_of_pattern(pattern_of(&TUNE.map(Some), &[]), TrackType::Normal, instrument)
+    instrument
 }
 
 /// A song's WAV export's samples.
 fn exported(set: &Setlist) -> Vec<f64> {
     let document = Document::new(set.clone(), None);
-    let sound = render_song(&document, &rendered(set), TEST_SEED).expect("the song plays offline");
+    let sound = render_song(
+        &SongToRender::new(&document, &rendered(set), TEST_SEED),
+        &ExportProgress::default(),
+    )
+    .expect("the song plays offline");
     sound.samples
 }
 
@@ -125,12 +139,30 @@ fn a_plugin_track_is_heard_in_the_wav_export_in_time_whatever_its_delay() {
     assert_eq!(first_heard(&plugin_song(DELAY)), in_time, "the delay is made up for");
 }
 
+/// The WAV export of a song through a plugin built for Intel alone sounds as that of the same plugin built for Apple
+/// Silicon: every note, the plugin's state and its delay cross between the two programs, whose processors differ.
+#[cfg(target_arch = "aarch64")]
+#[test]
+fn a_plugin_built_for_intel_is_heard_in_the_wav_export_as_one_built_for_apple_silicon() {
+    let set = plugin_song(DELAY);
+    let expected = exported(&set);
+    let folder = test_folder();
+    make_intel_bundle(&folder, TestPluginKind::Synth, ModuleInfo::Written);
+    find_plugins_in(vec![folder]);
+    let heard = exported(&set);
+    assert_eq!(heard.len(), expected.len());
+    let is_alike = |(one, other): (&f64, &f64)| (one - other).abs() < HEARD;
+    assert!(heard.iter().zip(&expected).all(is_alike), "the two exports sound alike");
+    assert!(heard.iter().any(|sample| sample.abs() > HEARD), "the track is heard");
+}
+
 /// The Live set export of a song with a plugin track is refused, saying why.
 #[test]
 fn a_song_with_a_plugin_track_is_not_exported_as_a_live_set() {
     let document = Document::new(plugin_song(NO_DELAY), None);
     let folder = test_folder();
-    let refused = ExportKind::LiveSet.write(&document, Path::new(&folder));
+    let refused =
+        ExportKind::LiveSet.write(&document, Path::new(&folder), &ExportProgress::default());
     let message = refused.expect_err("the Live set is refused").into_message();
     assert_eq!(message, errors::ERR_LIVE_SET_HAS_PLUGIN_TRACKS);
 }

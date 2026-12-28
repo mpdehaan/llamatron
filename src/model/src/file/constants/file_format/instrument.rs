@@ -8,13 +8,14 @@ pub struct InstrumentWords;
 impl InstrumentWords {
     pub const SOUND_ENGINE: &'static str = "sound_engine";
     pub const DEVICE: &'static str = "device";
+    /// What the track changed of the settings of its MIDI device.
+    pub const DEVICE_CHANGES: &'static str = "device_changes";
     pub const CHANNEL: &'static str = "channel";
     pub const GM_SOUND: &'static str = "gm_sound";
     /// Whether the glides of a MIDI instrument's steps play; a built-in synth keeps its Glide in its sound.
     pub const GLIDES: &'static str = "glides";
     pub const KEYSWITCHES: &'static str = "keyswitches";
     pub const KEYSWITCH_LEAD: &'static str = "keyswitch_lead";
-    pub const LATENCY: &'static str = "latency";
     pub const SOUND: &'static str = "sound";
     /// The lines a speech synth says as its instrument is tried.
     pub(crate) const PREVIEW_WORDS: &'static str = "preview_words";

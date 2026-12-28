@@ -9,7 +9,6 @@ use llamatron_model::commands::bars::CONFIRM_BUTTONS;
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::dialog::Dialog;
 use llamatron_model::commands::pending_object::AnswerTitles;
-use llamatron_session::open_dialog::AnswerButton;
 use llamatron_session::prompts::PromptState;
 use llamatron_strings::text::window::ActionTitle;
 
@@ -42,17 +41,9 @@ pub fn confirmation_subwindow(
         longest: limit.longest(),
         is_on_last_line: false,
     });
-    let action = answer_command(prompt.button());
+    let action = prompt.button().command();
     UiSubwindowDescription::dialog(title, UiSubwindowStyle::Plain, lines_look(lines), buttons)
         .asking(action, text_box)
-}
-
-/// The command of a dialog's answer button, which its cursor is on.
-pub fn answer_command(button: AnswerButton) -> Command {
-    match button {
-        AnswerButton::Yes => Command::Yes,
-        AnswerButton::No => Command::No,
-    }
 }
 
 /// YES and NO, as a dialog's buttons.
@@ -67,9 +58,13 @@ pub fn ok_cancel_buttons() -> Vec<UiBarButton> {
 
 /// YES and NO under a dialog's own titles, such as Import and Cancel.
 pub fn titled_answer_buttons(titles: AnswerTitles) -> Vec<UiBarButton> {
-    let mut buttons = answer_buttons();
-    for (button, title) in buttons.iter_mut().zip([titles.accept, titles.refuse]) {
-        button.title = title.to_string();
+    let mut buttons = enabled_buttons(CONFIRM_BUTTONS);
+    for button in &mut buttons {
+        match button.action {
+            Command::Yes => button.title = titles.accept.to_string(),
+            Command::No => button.title = titles.refuse.to_string(),
+            _ => {}
+        }
     }
     buttons
 }

@@ -3,14 +3,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // One field on the glass, a row of its box: its label at the left, then the value as its control draws it, every value of
 // a box starting at one left edge, with where a value from above comes from; and at the right, in one place down the box,
-// the marks beside it: a value from above, a locked row, a value loading, a choice whose picker opens on it. A line of two fields has a
+// the marks beside it: a value from above, a locked row, a choice whose picker opens on it. A line of two fields has a
 // cell for each, its value and its picker's mark, the cursor's inverted, a longer second value cut with "…", and the
 // source once at the line's end. The first field of a group is drawn under the group's heading, a blank line above it.
+// The numbers beside a box's gauges end at one edge, and their units start at one beside it.
+// The level of an audio input is a row of segments like a gauge's, which the lights light.
 // Text of several lines is in a box of the glass's characters of its own size, scrolling inside it where it has more
 // lines than the box shows. Text a setting declares under its value is under it on as many lines as it takes. A button
 // among the fields, such as a plugin effect's Open, is drawn as every button of a bar is, ringed where the cursor is.
 import { CURSOR } from '../classNames';
 import {
+  type UiBarButton,
   type UiDetailHeadings,
   type UiDragDescription,
   type UiFieldControl,
@@ -28,8 +31,10 @@ import { Toggle } from './Toggle';
 
 /** The class of a text area's lines, inside the box that scrolls them. */
 export const TEXT_LINES = 'text-lines';
-/** The class of the mark that turns after a value while it loads. */
-const LOADING_MARK = 'loading-mark';
+/** The class of the bar of an audio input's level, and the attribute that names which input it shows, by which the
+ * lights find it. */
+const LEVEL = 'level';
+export const INPUT_LEVEL_ATTRIBUTE = 'data-input-level';
 
 export function Value({ field }: { field: UiFieldDescription }) {
   const control: UiFieldControl = field.control;
@@ -38,9 +43,14 @@ export function Value({ field }: { field: UiFieldDescription }) {
       return (
         <>
           <Gauge target={field.target} from={control.lit_from} to={control.lit_to} zero={control.zero_at} />
-          <ValueText field={field} />
+          <span class="gauge-text" title={field.value_text}>
+            <span>{control.number}</span>
+            <span class="unit">{control.unit}</span>
+          </span>
         </>
       );
+    case UiFieldControlKinds.Level:
+      return <span class={LEVEL} {...{ [INPUT_LEVEL_ATTRIBUTE]: control.input }} />;
     case UiFieldControlKinds.Toggle:
       return <Toggle isOn={control.is_on} />;
     case UiFieldControlKinds.TextArea:
@@ -80,13 +90,12 @@ function Source({ field }: { field: UiFieldDescription }) {
   );
 }
 
-/** The mark of a value from above, a locked field's, and the turning mark of a value loading. */
+/** The mark of a value from above, and a locked field's. */
 function SourceMarks({ field }: { field: UiFieldDescription }) {
   return (
     <>
       {field.source_text !== null && <Icon icon={ICONS.fromAbove} />}
       {field.is_locked && <Icon icon={ICONS.locked} />}
-      {field.is_loading === true && <span class={LOADING_MARK} />}
     </>
   );
 }
@@ -94,6 +103,13 @@ function SourceMarks({ field }: { field: UiFieldDescription }) {
 /** The mark of a field whose picker opens on it. */
 function PickerMark({ field }: { field: UiFieldDescription }) {
   return field.control.kind === UiFieldControlKinds.Choice && <span class="picker-mark" />;
+}
+
+/** A button among a column's fields, by its target, with the cursor on it or not. */
+function FieldButton({ button, target, isCursor }: { button: UiBarButton; target: UiTargetId; isCursor: boolean }) {
+  return (
+    <ButtonBar buttons={[button]} cursor={isCursor ? button.action : null} targets={{ [button.action]: target }} />
+  );
 }
 
 /** One field of a line of two: its value, cut where it is longer than its cell, its whole then under the pointer, and
@@ -134,30 +150,17 @@ function FieldValues({ field, cursor }: UiFieldShown) {
   );
 }
 
-/** Blank lines of a box, over a field apart from those before it. */
-function BlankLines({ count }: { count: number }) {
-  return (
-    <>
-      {Array.from({ length: count }, () => (
-        <div class="column-blank" />
-      ))}
-    </>
-  );
-}
-
-/** A heading, those beside it over a list whose rows show a gauge and a text beside their names, and the field a press
- * on the heading takes, where it takes one. */
+/** A heading, and those beside it over a list whose rows show a gauge and a text beside their names. */
 type UiHeadingShown = {
   heading: string;
   details?: UiDetailHeadings | undefined;
-  target?: UiTargetId | undefined;
 };
 
 /** A heading over the fields of a box, or over a group of them; over a list whose rows show a gauge and a text beside
  * their names, those of the gauge and of the text too, each at the place where what it is over starts. */
-export function ColumnHeading({ heading, details, target }: UiHeadingShown) {
+export function ColumnHeading({ heading, details }: UiHeadingShown) {
   return (
-    <div class={details ? `${COLUMN_HEADING} with-details` : COLUMN_HEADING} data-press-target={target}>
+    <div class={details ? `${COLUMN_HEADING} with-details` : COLUMN_HEADING}>
       <span>{heading}</span>
       {details && (
         <>
@@ -169,19 +172,31 @@ export function ColumnHeading({ heading, details, target }: UiHeadingShown) {
   );
 }
 
-/** The blank line above a heading that starts a group of a box's fields. */
-const LINES_ABOVE_HEADING = 1;
-
 /** A field, and where the page's cursor is. */
 type UiFieldShown = { field: UiFieldDescription; cursor: UiTargetId | null };
+
+/** What is over the first field of a group: its heading under a blank line; nothing over any other field. */
+function LinesAbove({ field }: { field: UiFieldDescription }) {
+  return (
+    field.heading_above !== undefined && (
+      <>
+        <div class="column-blank" />
+        <ColumnHeading heading={field.heading_above} />
+      </>
+    )
+  );
+}
 
 /** A field's row, with the marks of the drag under way where the row is moved by itself, as an item of a tab's is. */
 export function FieldRow({ field, cursor, drag = null }: UiFieldShown & { drag?: UiDragDescription | null }) {
   const isCursor = field.target === cursor;
   if (field.control.kind === UiFieldControlKinds.Button) {
-    const { button } = field.control;
-    const ringed = isCursor ? button.action : null;
-    return <ButtonBar buttons={[button]} cursor={ringed} targets={{ [button.action]: field.target }} />;
+    return (
+      <>
+        <LinesAbove field={field} />
+        <FieldButton button={field.control.button} target={field.target} isCursor={isCursor} />
+      </>
+    );
   }
   const isPair = field.second !== undefined;
   const marks = [!isPair && isCursor && CURSOR, ...dragMarks(field.target, drag)].filter(Boolean);
@@ -190,12 +205,7 @@ export function FieldRow({ field, cursor, drag = null }: UiFieldShown & { drag?:
   const place = isPair ? undefined : field.target;
   return (
     <>
-      {field.heading_above !== undefined && (
-        <>
-          <BlankLines count={LINES_ABOVE_HEADING} />
-          <ColumnHeading heading={field.heading_above} />
-        </>
-      )}
+      <LinesAbove field={field} />
       <div class={[FIELD, ...marks].join(' ')} data-target={place}>
         {beside !== null && <span class={`${LANDING_BAR} ${ACROSS} ${beside}`} />}
         <span class="label" data-target={isPair ? field.target : undefined}>

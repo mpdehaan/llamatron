@@ -243,6 +243,18 @@ impl UiDescriptionReader {
         self.read();
     }
 
+    /// One of the window's ticks and one frame of the screen, as its program and the page run them, and read what the
+    /// window then shows where the frame says that it changed; whether the page asks for another frame.
+    pub fn tick_frame(&mut self) -> bool {
+        sleep(FRAME);
+        self.window.tick();
+        let report = self.window.frame();
+        if report.is_page_changed {
+            self.read();
+        }
+        report.is_moving
+    }
+
     /// Press a key: a shortcut of an item of the menu bar that is not greyed chooses it, as the system does, and any
     /// other key goes to the page.
     pub fn press(&mut self, key: Key) -> Vec<UiEngineRequest> {
@@ -508,6 +520,13 @@ impl UiDescriptionReader {
     pub fn tab_button(&self, command: Command) -> Option<&UiBarButton> {
         let placed = self.details().into_iter().flat_map(|page| &page.tab_buttons);
         placed.map(|placed| &placed.button).find(|button| button.action == command)
+    }
+
+    /// The place of a command's button among the fields; none where the page shows no such button.
+    pub fn field_button(&self, command: Command) -> Option<FieldId> {
+        let is_its =
+            |id: &&FieldId| matches!(id, FieldId::Button { command: each, .. } if *each == command);
+        self.tab_fields_first().filter_map(UiFieldDescription::id).find(is_its).cloned()
     }
 
     /// Click a button among the fields as the page sends it, its place first and then its action; false where the
@@ -833,6 +852,12 @@ impl UiDescriptionReader {
         self.field(label).map(|field| field.value_text.as_str())
     }
 
+    /// The text of the value of a field above the tabs, which a field of the tab may share its label with.
+    pub fn value_above_tabs(&self, label: &str) -> Option<&str> {
+        let mut above = self.details()?.fields_above_tabs();
+        above.find(|field| field.label == label).map(|field| field.value_text.as_str())
+    }
+
     /// The second field of the line with a label, where the line has two.
     pub fn second_field(&self, label: &str) -> Option<&UiFieldDescription> {
         self.field(label)?.second.as_ref()?.field.as_deref()
@@ -994,6 +1019,14 @@ impl UiDescriptionReader {
             UiSubwindowDescription::Open { title, .. } => Some(title),
             _ => None,
         }
+    }
+
+    /// The commands of the buttons under the dialog open, in order; none where no dialog is open.
+    pub fn subwindow_actions(&self) -> Vec<Command> {
+        let Some(UiSubwindowDescription::Open { buttons, .. }) = self.subwindow() else {
+            return Vec::new();
+        };
+        buttons.iter().map(|button| button.action).collect()
     }
 
     /// The details the dialog open holds, where it holds a page of fields.

@@ -1,17 +1,19 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The WAV export: the current song played offline by playback, written as one 16-bit stereo file and normalized, its
-//! loudest sample 3 dB below full scale, as the demos' WAV files are; one at a time in a
+//! The WAV export: the current song played offline by playback, or recorded by it as it is heard, written as one 16-bit
+//! stereo file and normalized, its loudest sample 3 dB below full scale, as the demos' WAV files are; one at a time in a
 //! process.
 
 use std::path::Path;
 use std::sync::{Mutex, TryLockError};
 
-use llamatron_document::Document;
-use llamatron_engine::realizer::grid::ExportedSong;
-use llamatron_playback::offline::render_song;
+use llamatron_playback::export_progress::ExportProgress;
+use llamatron_playback::offline::{render_song, SongToRender};
+use llamatron_playback::realtime::heard_inputs::has_heard_inputs;
+use llamatron_playback::song_recording::record_song;
 use llamatron_strings::errors::ERR_WAV_EXPORT_RUNNING;
+use llamatron_strings::messages::MSG_EXPORT_CANCELLED;
 use llamatron_synthesis::dsp::whole_sample;
 
 use crate::constants::wav::{
@@ -20,17 +22,20 @@ use crate::constants::wav::{
 };
 use crate::error::ExportError;
 
+/// What a WAV file is written as beside its place before it takes it, so that a file there is never cut short.
+const PARTIAL_EXTENSION: &str = "wav.part";
+
 /// Held while a WAV export runs in this process. FluidSynth's library crashes playing two songs at once in one process
 /// (1618), so a second export is refused while one runs (1620 A).
 static RUNNING_EXPORT: Mutex<()> = Mutex::new(());
 
-/// Write the current song's WAV file at a path, played from the seed its grid was played into clips from: its
-/// FluidSynth tracks and its built-in tracks, mixed and normalized; refused while another WAV export runs.
+/// Write a song's WAV file at a path: its tracks mixed and normalized, recorded in real time where a synth is heard
+/// through an audio input, how far it has got said as it goes; refused while another WAV export runs, and, with no file
+/// written, once it is cancelled.
 pub fn export(
-    document: &Document,
-    grid: &ExportedSong,
-    seed: i64,
+    song: &SongToRender<'_>,
     path: &Path,
+    progress: &ExportProgress,
 ) -> Result<(), ExportError> {
     let _running = match RUNNING_EXPORT.try_lock() {
         Ok(running) => running,
@@ -40,12 +45,22 @@ pub fn export(
             return Err(ExportError::new(ERR_WAV_EXPORT_RUNNING.to_string()))
         }
     };
-    let sound = render_song(document, grid, seed)?;
-    write_wav(path, sound.rate, &sound.samples)
+    let sound = match has_heard_inputs(song.document) {
+        true => record_song(song, progress)?,
+        false => render_song(song, progress)?,
+    };
+    let partial = path.with_extension(PARTIAL_EXTENSION);
+    let bytes = wav_bytes(sound.rate, &sound.samples);
+    std::fs::write(&partial, bytes).map_err(|error| ExportError::of_file(&partial, &error))?;
+    if !progress.finish() {
+        std::fs::remove_file(&partial).map_err(|error| ExportError::of_file(&partial, &error))?;
+        return Err(ExportError::new(MSG_EXPORT_CANCELLED.to_string()));
+    }
+    std::fs::rename(&partial, path).map_err(|error| ExportError::of_file(path, &error))
 }
 
-/// Write samples, two to a frame, as a 16-bit stereo WAV file, normalized.
-fn write_wav(path: &Path, rate: u32, samples: &[f64]) -> Result<(), ExportError> {
+/// Samples, two to a frame, as the bytes of a 16-bit stereo WAV file, normalized.
+fn wav_bytes(rate: u32, samples: &[f64]) -> Vec<u8> {
     let normalized = normalized(&samples[..samples.len() - samples.len() % CHANNELS]);
     let mut bytes = Vec::with_capacity(HEADER_BYTES + normalized.len() * PCM_BYTES);
     let body = (normalized.len() * PCM_BYTES) as u32;
@@ -64,9 +79,7 @@ fn write_wav(path: &Path, rate: u32, samples: &[f64]) -> Result<(), ExportError>
     for sample in normalized {
         bytes.extend(sample.to_le_bytes());
     }
-    let partial = path.with_extension("wav.part");
-    std::fs::write(&partial, bytes).map_err(|error| ExportError::of_file(&partial, &error))?;
-    std::fs::rename(&partial, path).map_err(|error| ExportError::of_file(path, &error))
+    bytes
 }
 
 /// Samples in 16 bits, the loudest 3 dB below full scale: all moved by one amount, so that the

@@ -6,21 +6,22 @@
 //! FluidSynth. Its requests are handed across a channel as the backend's typed requests; each port is named by its
 //! place and each play's tag by a number. Closing ends the loop and waits a little for its thread.
 
-use std::collections::HashMap;
-use std::path::PathBuf;
+use std::collections::{HashMap, VecDeque};
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use llamatron_backend::audio::player::output_names;
+use llamatron_backend::audio::output_buffer::OutputBuffer;
 use llamatron_backend::daemon::sending::serve;
 use llamatron_backend::daemon::BackendAnswers;
 use llamatron_backend::engine::metering::OutputReading;
 use llamatron_backend::fluid::loadable_library;
-use llamatron_backend::protocol::answers::{BackendAnswer, LoadReport};
+use llamatron_backend::protocol::answers::{BackendAnswer, InputProblem, LoadReport};
 use llamatron_backend::protocol::live::{
-    LiveRequest, MeteredChannel, OpenedPort, PortKind, PortSound, SendTiming, SenderSetup,
-    SoundOutput,
+    LiveRequest, MeteredSound, OpenedPort, PlayedOutput, PortKind, PortSound, RecordingSetup,
+    SendTiming, SenderSetup,
 };
 #[cfg(feature = "testing")]
 use llamatron_backend::protocol::offline::RenderRequest;
@@ -31,13 +32,19 @@ use llamatron_core::data::Data;
 use llamatron_strings::{errors, fill, named};
 use llamatron_synthesis::dsp::PlaySeed;
 
+use crate::app_files::{app_file, running_program, APP_LIBRARY};
 use crate::constants::{environment, playback};
 use crate::engine_setup::{EngineSetup, RouteSound};
 use crate::error::PlaybackError;
 use crate::offline::{fluidsynth_path, soundfont_path, SAMPLE_RATE};
+use crate::realtime::device_routes::input_port;
+use crate::realtime::heard_inputs::HeardInput;
 use crate::realtime::player::Sender;
 #[cfg(feature = "testing")]
 use crate::realtime::sent_events::SentEvents;
+use crate::realtime::sound_output::{
+    find_sound_output, is_silent, new_output_buffer, to_sound_output, FoundOutput,
+};
 #[cfg(feature = "testing")]
 use crate::realtime::test_clock::TestClock;
 use crate::realtime::timeline::{ClipTag, TimelineEvent};
@@ -65,12 +72,12 @@ pub const FLUIDSYNTH_GAIN: f64 = 0.8;
 /// test's screen depends on the computer.
 #[cfg(target_os = "macos")]
 pub fn output_port_names() -> Vec<String> {
-    match sound_output() {
-        SoundOutput::Device(_) => destination_names(),
+    match is_silent() {
+        false => destination_names(),
         #[cfg(feature = "testing")]
-        SoundOutput::Silent => TEST_PORTS.lock().map(|ports| ports.clone()).unwrap_or_default(),
+        true => TEST_PORTS.lock().map(|ports| ports.clone()).unwrap_or_default(),
         #[cfg(not(feature = "testing"))]
-        SoundOutput::Silent => Vec::new(),
+        true => Vec::new(),
     }
 }
 
@@ -93,23 +100,25 @@ pub fn output_port_names() -> Vec<String> {
     Vec::new()
 }
 
-/// The computer's sound outputs by their names, as the sound output chosen at the start finds them; none while the
-/// sound is silent, as with the MIDI output ports.
-pub fn sound_output_names() -> Vec<String> {
-    match sound_output() {
-        SoundOutput::Device(_) => output_names(),
-        SoundOutput::Silent => Vec::new(),
+/// FluidSynth's library: where LLAMATRON_FLUIDSYNTH_LIBRARY says, else inside the app llamatron runs from, else where the
+/// computer has it installed, or None.
+pub fn fluidsynth_library() -> Option<PathBuf> {
+    let given = std::env::var_os(environment::LLAMATRON_FLUIDSYNTH_LIBRARY);
+    chosen_library(given, &running_program())
+}
+
+/// The library a given one names and no other, else the one of the app a program is in, else the computer's.
+fn chosen_library(given: Option<OsString>, program: &Path) -> Option<PathBuf> {
+    match given {
+        Some(given) => Some(PathBuf::from(given)).filter(|library| library.is_file()),
+        None => app_file(program, APP_LIBRARY).or_else(installed_library),
     }
 }
 
-/// FluidSynth's library: where LLAMATRON_FLUIDSYNTH_LIBRARY says, else beside the fluidsynth program, else in the system's
-/// folders, else by its bare name wherever the system's loader finds it (LD_LIBRARY_PATH on Linux, DYLD_LIBRARY_PATH on
-/// macOS, and the loader's own list), or None.
-pub fn fluidsynth_library() -> Option<PathBuf> {
-    if let Ok(given) = std::env::var(environment::LLAMATRON_FLUIDSYNTH_LIBRARY) {
-        let given = PathBuf::from(given);
-        return given.is_file().then_some(given);
-    }
+/// The library installed on the computer: beside the fluidsynth program, else in the system's folders, else by its bare
+/// name wherever the system's loader finds it (LD_LIBRARY_PATH on Linux, DYLD_LIBRARY_PATH on macOS, and the loader's
+/// own list), or None.
+fn installed_library() -> Option<PathBuf> {
     let mut folders: Vec<PathBuf> = Vec::new();
     if let Some(program) = fluidsynth_path() {
         if let Some(prefix) = program.parent().and_then(|folder| folder.parent()) {
@@ -131,19 +140,28 @@ pub struct BackendSender {
     closed: Arc<AtomicBool>,
     places: HashMap<String, usize>,
     tags: HashMap<ClipTag, u32>,
-    sounds: HashMap<(String, i64), Data>,
+    /// The sound each built-in port's channel plays, as last sent, with the play's seed it was sent under.
+    sounds: HashMap<(String, i64), (Option<PlaySeed>, Data)>,
     /// The mixers last sent, so that only a change is sent again.
     mixers: Option<Data>,
     /// The play's seed last sent, which the sounds and mixers sent since are seeded with.
     play_seed: Option<PlaySeed>,
     started: Instant,
+    /// The sound output it was opened on; none where it sends to MIDI devices alone.
+    sound_output: Option<FoundOutput>,
+    /// How many samples the sound card is asked to take at once, and how long that makes plugins wait.
+    buffer: Arc<OutputBuffer>,
     /// The sound card's sample rate.
     rate: f64,
     /// The synths' latest load report, stored by the thread that reads the sender's messages.
     load: Arc<SynthLoad>,
-    /// The port and channel whose output is told, none where nothing shows one, and what was last told of it.
-    metered: Option<(String, i64)>,
+    /// The sound whose output is told, none where nothing shows one, and what was last told of it.
+    metered: Option<MeteredSound>,
     output: Arc<Mutex<Option<OutputReading>>>,
+    /// How many seconds later than its events say each port is sent them, by the port's place; none is on time.
+    delays: HashMap<usize, f64>,
+    /// What is wrong with the audio inputs that has not been told, the oldest first.
+    input_problems: Arc<Mutex<VecDeque<InputProblem>>>,
     /// The clock a test runs the timeline on in place of the time since the sender started.
     #[cfg(feature = "testing")]
     test_clock: Option<TestClock>,
@@ -172,7 +190,6 @@ impl SynthLoad {
         self.reported.store(true, Ordering::Relaxed);
         self.mutes.store(report.mutes, Ordering::Relaxed);
         if report.has_lost_output {
-            leave_missing_output();
             self.has_lost_output.store(true, Ordering::Release);
         }
     }
@@ -195,9 +212,18 @@ fn store_output(stored: &Mutex<Option<OutputReading>>, reading: Option<OutputRea
     }
 }
 
+/// Store why a sound input is not heard, after those that no one has taken yet.
+fn store_input_problem(stored: &Mutex<VecDeque<InputProblem>>, problem: InputProblem) {
+    if let Ok(mut stored) = stored.lock() {
+        stored.push_back(problem);
+    }
+}
+
 impl BackendSender {
     /// Start the sender on the ports and take this moment as the timeline's zero; why it could not start where it can't.
     pub fn start(ports: &[OpenedPort]) -> Result<BackendSender, PlaybackError> {
+        let sounds_here = ports.iter().any(|port| port.kind != PortKind::Midi);
+        let found = sounds_here.then(find_sound_output).transpose()?;
         let (to_sender, inbox) = mpsc::channel::<LiveRequest>();
         let BackendAnswers { callback, receiver: answered } = BackendAnswers::default();
         let closed = Arc::new(AtomicBool::new(false));
@@ -208,7 +234,9 @@ impl BackendSender {
                 std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| serve(&callback, &inbox)));
             ended.store(true, Ordering::SeqCst);
         })?;
-        let _ = to_sender.send(LiveRequest::Open(Self::setup(ports)));
+        let played = found.as_ref().map(|found| found.played.clone()).unwrap_or_default();
+        let buffer = Arc::new(new_output_buffer());
+        let _ = to_sender.send(LiveRequest::Open(Self::setup(ports, played, buffer.clone())));
         let answer = answered.recv_timeout(OPEN_TIMEOUT).ok();
         let rate = match answer {
             Some(BackendAnswer::Ready { rate, .. }) => Some(rate),
@@ -228,10 +256,14 @@ impl BackendSender {
             mixers: None,
             play_seed: None,
             started: Instant::now(),
+            sound_output: found,
+            buffer,
             rate: rate.unwrap_or(f64::from(SAMPLE_RATE)),
             load: Arc::new(SynthLoad::default()),
             metered: None,
             output: Arc::default(),
+            delays: HashMap::new(),
+            input_problems: Arc::default(),
             #[cfg(feature = "testing")]
             test_clock: None,
             #[cfg(feature = "testing")]
@@ -244,11 +276,15 @@ impl BackendSender {
         // The sender's later messages are read here: its load reports and its readings of the output are stored, and the rest, its
         // answer as it closes among them, passed over.
         let (load, output) = (sender.load.clone(), sender.output.clone());
+        let problems = sender.input_problems.clone();
         std::thread::spawn(move || {
             while let Ok(answer) = answered.recv() {
                 match answer {
                     BackendAnswer::Load(report) => load.take(&report),
                     BackendAnswer::Output(reading) => store_output(&output, Some(*reading)),
+                    BackendAnswer::Input(problem) => {
+                        store_input_problem(&problems, problem);
+                    }
                     _ => {}
                 }
             }
@@ -261,25 +297,41 @@ impl BackendSender {
     /// The synths' latest load: the share of the time the audio callback was busy and the dropouts so far, or None before
     /// the first report; none while the sound is silent, so that no test's screen depends on the computer.
     pub fn synth_load(&self) -> Option<(f64, u64)> {
-        match sound_output() {
-            SoundOutput::Device(_) => self.load.latest(),
-            SoundOutput::Silent => None,
+        match is_silent() {
+            false => self.load.latest(),
+            true => None,
         }
     }
 
-    /// Have the spectrum and the newest note of what a port's channel plays told from now on, or none; sent only where it changes.
-    pub(crate) fn meter(&mut self, metered: Option<(&str, i64)>) {
-        let current = self.metered.as_ref().map(|(port, channel)| (port.as_str(), *channel));
-        if current == metered {
+    /// How many times some sound was lost since it opened, by the sound card or an audio input, as last reported.
+    pub(crate) fn dropouts(&self) -> u64 {
+        self.load.latest().map_or(0, |(_, dropouts)| dropouts)
+    }
+
+    /// The sound output it was opened on; none where it sends to MIDI devices alone.
+    pub(crate) fn sound_output(&self) -> Option<&FoundOutput> {
+        self.sound_output.as_ref()
+    }
+
+    /// The buffer of the sound card it plays through.
+    pub(crate) fn buffer(&self) -> &OutputBuffer {
+        &self.buffer
+    }
+
+    /// What a port's channel plays, as it is metered; none where the port is not open.
+    pub(crate) fn metered_channel(&self, port: &str, channel: i64) -> Option<MeteredSound> {
+        let port = *self.places.get(port)?;
+        Some(MeteredSound::Channel { port, channel: usize::try_from(channel).ok()? })
+    }
+
+    /// Have the spectrum and the newest note of a sound told from now on, or none; sent only where it changes.
+    pub(crate) fn meter(&mut self, metered: Option<MeteredSound>) {
+        if self.metered == metered {
             return;
         }
-        self.metered = metered.map(|(port, channel)| (port.to_string(), channel));
+        self.metered = metered;
         store_output(&self.output, None);
-        let channel = metered.and_then(|(port, channel)| {
-            let port = *self.places.get(port)?;
-            Some(MeteredChannel { port, channel: usize::try_from(channel).ok()? })
-        });
-        self.send(LiveRequest::Meter(channel));
+        self.send(LiveRequest::Meter(metered));
     }
 
     /// What was last told of the output that is metered; none before the first.
@@ -333,7 +385,6 @@ impl BackendSender {
             return;
         }
         self.play_seed = Some(seed);
-        self.sounds.clear();
         self.mixers = None;
         self.send(LiveRequest::PlaySeed(seed));
     }
@@ -347,7 +398,7 @@ impl BackendSender {
     /// The sound a built-in port's channel was given last, for a test of what plays; none where it was given none.
     #[cfg(feature = "testing")]
     pub fn sent_sound(&self, port: &str, channel: i64) -> Option<&Data> {
-        self.sounds.get(&(port.to_string(), channel))
+        self.sounds.get(&(port.to_string(), channel)).map(|(_, sound)| sound)
     }
 
     /// The events it was given to send and has not been told to forget, for a test of what is heard.
@@ -363,32 +414,47 @@ impl BackendSender {
         let (Some(seed), Some(mixers)) = (self.play_seed, self.mixers.clone()) else {
             return Vec::new();
         };
-        let sounds = self.sounds.iter().map(|(place, sound)| (place.clone(), sound.clone()));
+        let sounds = self.sounds.iter().map(|(place, (_, sound))| (place.clone(), sound.clone()));
         let setup = EngineSetup { seed, sounds: sounds.collect(), mixers };
         let mut requests = setup.into_requests();
         requests.push(RenderRequest::Notes(self.sent_events.to_scheduled_notes()));
         requests
     }
 
-    /// Give the built-in ports' channels their sounds, sending only what changed.
+    /// Give the built-in ports' channels their sounds, sending only what changed, a channel given none here ended.
     fn set_sounds(&mut self, sounds: &[RouteSound]) {
+        let is_unplayed =
+            |place: &&(String, i64)| sounds.iter().all(|(played, _)| played != *place);
+        let unplayed: Vec<(String, i64)> =
+            self.sounds.keys().filter(is_unplayed).cloned().collect();
         let mut changed = Vec::new();
-        for ((port, channel), spec) in sounds {
-            let Some(place) = self.places.get(port) else {
+        for place in unplayed {
+            self.sounds.remove(&place);
+            changed.extend(self.port_sound(&place, None));
+        }
+        for (place, spec) in sounds {
+            let sent = (self.play_seed, spec.clone());
+            if self.sounds.get(place) == Some(&sent) {
                 continue;
-            };
-            if self.sounds.get(&(port.clone(), *channel)) != Some(spec) {
-                self.sounds.insert((port.clone(), *channel), spec.clone());
-                changed.push(PortSound {
-                    port: *place,
-                    channel: usize::try_from(*channel).unwrap_or(0),
-                    sound: spec.clone(),
-                });
+            }
+            if let Some(sound) = self.port_sound(place, Some(spec.clone())) {
+                self.sounds.insert(place.clone(), sent);
+                changed.push(sound);
             }
         }
         if !changed.is_empty() {
             self.send(LiveRequest::Sounds(changed));
         }
+    }
+
+    /// A sound for a built-in port's channel, or none, as the sound engine takes it; nothing where the port is not open.
+    fn port_sound(
+        &self,
+        (port, channel): &(String, i64),
+        sound: Option<Data>,
+    ) -> Option<PortSound> {
+        let port = *self.places.get(port)?;
+        Some(PortSound { port, channel: usize::try_from(*channel).unwrap_or(0), sound })
     }
 
     /// Give the song's mixers their settings, sending them only where they changed.
@@ -421,6 +487,26 @@ impl BackendSender {
         self.send(LiveRequest::Plugin { slot, block });
     }
 
+    /// Play an audio input in a slot from now on, or nothing. What is sent to the slot's port, its fades, is sent for the
+    /// moment the MIDI device is heard, later than its notes are sent by its latency.
+    pub(crate) fn play_input(&mut self, slot: usize, heard: Option<&HeardInput>) {
+        if let Some(place) = self.places.get(&input_port(slot)) {
+            self.delays.insert(*place, heard.map_or(0.0, |heard| heard.latency));
+        }
+        let input = heard.map(|heard| heard.input.clone());
+        self.send(LiveRequest::Input { slot, input });
+    }
+
+    /// What is wrong with an audio input that has not been told.
+    pub(crate) fn take_input_problem(&self) -> Option<InputProblem> {
+        self.input_problems.lock().ok()?.pop_front()
+    }
+
+    /// Record what is played, or one audio input, from a moment of the timeline on, or nothing.
+    pub(crate) fn record(&mut self, setup: Option<RecordingSetup>) {
+        self.send(LiveRequest::Record(setup));
+    }
+
     /// Stop some tags as a stop of everything stops, every other tag going on: their notes ended, their events
     /// forgotten, and all notes off and all sound off on every channel used where no other tag's note sounds.
     pub(crate) fn stop_tags(&mut self, stopped: &[ClipTag]) {
@@ -448,9 +534,9 @@ impl BackendSender {
         }
     }
 
-    /// What the sender is opened with: the ports with their kinds, the driver, the run's sound output, and FluidSynth's
+    /// What the sender is opened with: the ports with their kinds, the driver, the sound output found, and FluidSynth's
     /// library, SoundFont and gain where its port is among them.
-    fn setup(ports: &[OpenedPort]) -> SenderSetup {
+    fn setup(ports: &[OpenedPort], played: PlayedOutput, buffer: Arc<OutputBuffer>) -> SenderSetup {
         let plays_fluidsynth = ports.iter().any(|port| port.kind == PortKind::FluidSynth);
         let fluid = fluidsynth_library().filter(|_| plays_fluidsynth).map(|library| FluidSetup {
             library: library.display().to_string(),
@@ -460,7 +546,8 @@ impl BackendSender {
         SenderSetup {
             ports: ports.to_vec(),
             driver: SendTiming::Timestamped,
-            output: sound_output(),
+            output: to_sound_output(played),
+            buffer,
             fluid,
         }
     }
@@ -490,8 +577,9 @@ impl Sender for BackendSender {
             let Some(port) = self.places.get(&event.port).copied() else {
                 continue;
             };
+            let delay = self.delays.get(&port).copied().unwrap_or_default();
             sent.push(TimedEvent {
-                seconds: event.seconds,
+                seconds: event.seconds + delay,
                 tag: self.tag_number(&event.tag),
                 port,
                 channel: event.channel as u8,
@@ -550,34 +638,6 @@ fn start_refusal(answer: Option<&BackendAnswer>) -> PlaybackError {
     })
 }
 
-/// Where the run's sound goes, chosen by the program's own start; a run that never chooses, every test and tool among
-/// them, is silent.
-static SOUND_OUTPUT: Mutex<SoundOutput> = Mutex::new(SoundOutput::Silent);
-
-/// Send the run's sound and MIDI to the computer's outputs for the rest of the run: the sound to the output named, else
-/// the default one. The one place a sound output device is chosen, which only a program's own start calls, so that tests
-/// and tools play silently.
-pub fn choose_sound_output(name: Option<String>) {
-    if let Ok(mut output) = SOUND_OUTPUT.lock() {
-        *output = SoundOutput::Device(name);
-    }
-}
-
-/// Where the run's sound goes: silent until the program's start chooses a device.
-pub(crate) fn sound_output() -> SoundOutput {
-    SOUND_OUTPUT.lock().map_or(SoundOutput::Silent, |output| output.clone())
-}
-
-/// Send the run's sound to the computer's default output from now on where the output named at the start is among the
-/// computer's no more.
-fn leave_missing_output() {
-    if let Ok(mut output) = SOUND_OUTPUT.lock() {
-        if let SoundOutput::Device(name) = &mut *output {
-            *name = name.take().filter(|name| output_names().contains(name));
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use llamatron_backend::protocol::answers::{BackendError, BackendErrorKind};
@@ -587,7 +647,24 @@ mod tests {
     use llamatron_synthesis::synth::note_details::NoteDetails;
 
     use super::*;
+    use crate::app_files::tests::program_of_app_with;
+    use crate::app_files::tests::test_names::{ANOTHER, WITH_LIBRARY};
+    use crate::realtime::sound_devices::connected_outputs;
     use crate::realtime::transport::{built_in_route, opened_port};
+
+    /// The library is the one the variable names, and no other where that one is missing; without it, the app's own,
+    /// whatever the computer has installed.
+    #[test]
+    fn the_library_is_the_variables_or_else_the_apps_own() {
+        let in_app = program_of_app_with(WITH_LIBRARY, &[APP_LIBRARY]);
+        let own = app_file(&in_app, APP_LIBRARY);
+        assert!(own.is_some());
+        assert_eq!(chosen_library(None, &in_app), own);
+        let another_app = program_of_app_with(ANOTHER, &[APP_LIBRARY]);
+        let given = app_file(&another_app, APP_LIBRARY).expect("the other app's library");
+        assert_eq!(chosen_library(Some(given.clone().into()), &in_app), Some(given));
+        assert_eq!(chosen_library(Some("no/such/library.dylib".into()), &in_app), None);
+    }
 
     /// A failed start says the backend's own reason; a start with no answer says the general text.
     #[test]
@@ -607,9 +684,9 @@ mod tests {
         let ports = [opened_port(&built_in), opened_port(test_names::NOWHERE)];
         let mut sender = BackendSender::start(&ports).expect("the sender starts silently");
         assert!(sender.is_running());
-        assert_eq!(sound_output(), SoundOutput::Silent);
+        assert!(is_silent());
         assert!(output_port_names().is_empty());
-        assert!(sound_output_names().is_empty());
+        assert!(connected_outputs().is_empty());
         let tag = ClipTag { scene: 0, track: TrackId::first_free(std::iter::empty()), play: 1 };
         let (soon, pitch, velocity, closing_milliseconds) = (0.5, 60, 100, 200);
         let event = TimelineEvent {

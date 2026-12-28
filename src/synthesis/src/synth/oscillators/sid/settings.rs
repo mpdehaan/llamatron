@@ -44,8 +44,8 @@ impl HasLayout for SidOscillators {
         SidOscillators { settings }
     }
 
-    /// One column: its Wave, Pulse width, Ring, Sync and Interval, its Arpeggio edited on a page of its own with
-    /// its Speed and Frame rate, then its Detune and Fine.
+    /// One column: its Wave, its Arpeggio edited on a page of its own with its Frame rate and Speed, its Pulse width, its
+    /// Detune and Fine, then its Interval with the Ring and the Sync it is for.
     fn layout() -> ObjectLayout<SidOscillators> {
         let mut entries = vec![
             ObjectSetting::of(&WAVE),
@@ -58,7 +58,10 @@ impl HasLayout for SidOscillators {
             ObjectSetting::of(&FRAME_RATE),
         ];
         entries.extend(detuning::entries());
+        let arpeggio = [ARPEGGIO.id(), FRAME_RATE.id(), ARPEGGIO_SPEED.id()];
         oscillators_layout(entries)
+            .with_first(&[&[WAVE.id()], &arpeggio[..]].concat())
+            .with_last(&[INTERVAL.id(), RING_ON.id(), SYNC_ON.id()])
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

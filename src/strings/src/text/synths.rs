@@ -15,7 +15,6 @@ pub const MSG_LFOS_TAB: &str = "Modulators";
 pub const MSG_FILTER_TAB: &str = "Filter";
 pub const MSG_AMP_TAB: &str = "Amp";
 pub const MSG_FX_TAB: &str = "FX";
-pub const MSG_VOICE_TAB: &str = "Voice";
 pub const MSG_MATRIX_TAB: &str = "Mod Matrix";
 pub const MSG_OUTPUT_TAB: &str = "Output";
 pub const MSG_ENVELOPE_TAB: &str = "Env {number}";
@@ -51,15 +50,14 @@ pub const MSG_TUNED_FROM_LABEL: &str = "Drum tuning note";
 pub const MSG_SAID_LINES_LABEL: &str = "Words";
 /// The instrument's submixer, shown by its number.
 pub const MSG_MIXER_LABEL: &str = "Mixer No.";
-/// The mixers page's tabs: a submixer by its number, and the master mixer.
-pub const MSG_MIXER_TAB: &str = "Mixer {number}";
-pub const MSG_MASTER_TAB: &str = "Master";
+/// A submixer's name, by its number.
+pub const MSG_SUBMIXER_NAME: &str = "Mixer {number}";
 /// A mixer's Amp type, which colors everything that plays through it.
 pub const MSG_CHARACTER_LABEL: &str = "Character";
-/// The instruments a submixer plays, by their tracks' names, cut short with the count of the rest.
+/// The instruments a submixer plays, by their tracks' names.
 pub const MSG_PLAYS_LABEL: &str = "Plays";
-pub const MSG_PLAYS_MORE: &str = "{names}, ... ({count} more)";
-pub const MSG_PLAYS_SEPARATOR: &str = ", ";
+/// The first of a list of names, cut short with the count of the rest.
+pub const MSG_NAMES_AND_MORE: &str = "{names}, ... ({count} more)";
 /// An effect block's switch that lets its sound flow on untouched.
 pub const MSG_BYPASS_LABEL: &str = "Bypass";
 pub const MSG_GLIDE_TIME_LABEL: &str = "Glide time";
@@ -71,7 +69,6 @@ pub const MSG_LFO_LABEL: &str = "Mod {number}";
 /// the rest of the choice's name, " / Slow X".
 pub const MSG_MATRIX_CHOICE_WITH_TYPE: &str = "{name} ({kind})";
 pub const MSG_SLOT_HEADING: &str = "Slot {number}";
-pub const MSG_OUTPUT_HEADING: &str = "Output";
 pub const MSG_LFO_TYPE_LABEL: &str = "LFO {number} type";
 pub const MSG_GM_SOUND_SHOWN: &str = "{number} {name}";
 pub const MSG_AUTO_CHANNEL_SHOWN: &str = "(auto)";
@@ -86,10 +83,7 @@ pub(crate) const MSG_STEP_OFF: &str = "Off";
 pub const MSG_SIGNED_PERCENT_SHOWN: &str = "{percent:+}%";
 /// A Mod Matrix amount as the range it moves its destination over, from what the source's lowest gives to its highest.
 pub const MSG_PERCENT_RANGE_SHOWN: &str = "{low} to {high}";
-pub const MSG_LFO_RATE_SHOWN: &str = "{percent}% ({hertz})";
-/// An LFO+'s Fade in at 0, where its depth is there from the note's start.
-pub const MSG_TENTHS_HERTZ_SHOWN: &str = "{number:.1f} Hz";
-pub const MSG_KILOHERTZ_SHOWN: &str = "{number:.1f} kHz";
+pub(crate) const MSG_HERTZ_TO_PLACES_SHOWN: &str = "{number:.{places}f} Hz";
 pub const MSG_TENTH_MILLISECONDS_SHOWN: &str = "{number:.1f} ms";
 pub const MSG_TENTH_SECONDS_SHOWN: &str = "{number:.1f} s";
 pub const MSG_NUMBER_SHOWN: &str = "{number}";
@@ -103,7 +97,6 @@ pub(crate) const MSG_KILOHERTZ_MARK: &str = "{number}k";
 pub const MSG_LEFT_SPEAKER_MARK: &str = "L";
 pub const MSG_RIGHT_SPEAKER_MARK: &str = "R";
 pub const MSG_TENTH_CENTS_SHOWN: &str = "{number:+.1f} c";
-pub const MSG_SID_RATE_SHOWN: &str = "{number} ({milliseconds} ms)";
 pub const MSG_HERTZ_SHOWN: &str = "{number} Hz";
 pub(crate) const MSG_STEP_KILOHERTZ_SHOWN: &str = "{number} kHz";
 pub(crate) const MSG_DECIBELS_SHOWN: &str = "{number} dB";

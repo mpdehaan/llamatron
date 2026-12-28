@@ -12,7 +12,8 @@ use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_playback::constants::spec::SONG;
-use llamatron_playback::offline::render_song;
+use llamatron_playback::export_progress::ExportProgress;
+use llamatron_playback::offline::{render_song, SongToRender};
 use llamatron_synthesis::synth::oscillators::{self, OscillatorEntry, Suitability};
 use llamatron_synthesis::synth::presets::SoundPreset;
 
@@ -41,7 +42,9 @@ pub const PIANO_SCENES: usize = 2;
 pub fn exported_set(setlist: &Setlist) -> (u32, Vec<f64>) {
     let grid = rendered(setlist);
     let document = Document::new(setlist.clone(), None);
-    let sound = render_song(&document, &grid, TEST_SEED).expect("the song plays offline");
+    let sound =
+        render_song(&SongToRender::new(&document, &grid, TEST_SEED), &ExportProgress::default())
+            .expect("the song plays offline");
     (sound.rate, sound.samples)
 }
 

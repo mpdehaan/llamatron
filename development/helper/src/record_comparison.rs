@@ -9,6 +9,7 @@ use std::fs;
 use std::path::Path;
 use std::process::ExitCode;
 
+use llamatron_checks::command_line::MISUSED;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_synthesis::dsp::threads::map_on_threads;
@@ -27,7 +28,6 @@ use crate::text::{
     MSG_RECORD_PICTURE_DIFFERS, MSG_RECORD_PICTURE_TIMES, MSG_RECORD_PLACE, MSG_RECORD_PLACES,
     MSG_RECORD_SIZES,
 };
-use crate::MISUSED;
 
 /// The bytes of a picture's pixel.
 const PIXEL_BYTES: usize = 4;

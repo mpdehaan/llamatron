@@ -14,7 +14,7 @@ pub const MSG_SPLIT_BASE: &str = "{name}-split";
 pub const MSG_DEFAULT_SCALE_NAME: &str = "{root}_{kind}";
 pub const MSG_LEGACY_SCALE_NAME: &str = "{root} {kind}";
 pub const MSG_NEW_SCENE_NAME: &str = "scene-{number}";
-/// A track's or a scene's name where another of its kind shares it, by its place among those sharing it.
+/// The name of a track or another thing where one more of its kind shares it, by its place among those sharing it.
 pub const MSG_DISPLAY_NAME: &str = "{name} ({number})";
 pub const MSG_PREVIEW_TRACK_NAME: &str = "(preview)";
 pub const MSG_PREVIEW_PATTERN_NAME: &str = "(sound)";

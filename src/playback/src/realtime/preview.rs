@@ -20,7 +20,7 @@ use llamatron_document::Document;
 use llamatron_engine::order::walk_order;
 use llamatron_engine::pattern_plays::PlayingPlace;
 use llamatron_math::Rational;
-use llamatron_midi::{DRUM_CHANNEL, MIN_CHANNEL};
+use llamatron_midi::DRUM_CHANNEL;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{
     LiveResponsivenessWords, PatternWords, SetSectionWords,
@@ -37,7 +37,7 @@ use llamatron_model::objects::instrument::previews::{
     preview_kind, preview_scale, starting_preview,
 };
 use llamatron_model::objects::instrument::settings::MIN_GM_SOUND;
-use llamatron_model::objects::instrument::{Instrument, CHANNEL};
+use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::naming::unique_name;
 use llamatron_model::objects::pattern::notes::{scale_run, scales_of_pattern};
 use llamatron_model::objects::pattern::{Pattern, DIRECTION};
@@ -50,12 +50,14 @@ use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::{errors, fill, named, names};
 use llamatron_synthesis::constants::file_format::KitVoiceWords;
+use llamatron_synthesis::mixers::MixerPlace;
 
 use crate::engine_setup::RoutedInstrument;
 use crate::error::PlaybackError;
 use crate::offline::fluidsynth_installed;
 use crate::plugins::song_plugins;
 use crate::realtime::backend::output_port_names;
+use crate::realtime::device_routes::{device_route, port_of};
 use crate::realtime::keys::KeyInstrument;
 use crate::realtime::player::ClipLaunch;
 use crate::realtime::relay::{RelayedRequests, RelayedRoute};
@@ -65,8 +67,7 @@ use crate::realtime::test_clock::TestClock;
 use crate::realtime::timeline::TimelineEvent;
 use crate::realtime::timeline::TrackOutput;
 use crate::realtime::transport::{
-    built_in_route, device_of, fluidsynth_route, instrument, plugin_route, routes, PlaybackEnd,
-    Transport,
+    built_in_route, fluidsynth_route, instrument, plugin_route, routes, PlaybackEnd, Transport,
 };
 
 /// The scene the copy plays, and the General MIDI channel the preview takes, the last melodic one.
@@ -248,7 +249,7 @@ impl PatternPreview {
     ) -> Result<(), PlaybackError> {
         self.stop();
         let instrument = listened.instrument(document);
-        let mut alone = document_on(document.setlist().clone(), document.current_song_name());
+        let mut alone = document.copy_with_set(document.setlist().clone());
         alone
             .change_pattern(&listened.pattern, |pattern| Ok(pattern.take_steps(steps)?))
             .map_err(|refused| PlaybackError::new(refused.lines.concat()))?;
@@ -331,7 +332,12 @@ impl PatternPreview {
         self.transport.meter(|_, _| is_metered);
     }
 
-    /// The spectrum and the newest note of the instrument metered; none where none is, or before the first is told.
+    /// Meter what a mixer of the song sends out of what the preview plays.
+    pub(crate) fn meter_mixer(&mut self, mixer: MixerPlace) {
+        self.transport.meter_mixer(mixer);
+    }
+
+    /// The spectrum and the newest note of what is metered; none where nothing is, or before the first is told.
     pub(crate) fn output(&self) -> Option<OutputReading> {
         self.transport.output()
     }
@@ -355,7 +361,7 @@ impl PatternPreview {
             (!fluidsynth_installed())
                 .then(|| named(errors::ERR_PREVIEW_FLUIDSYNTH_NOT_INSTALLED, &words))
         } else {
-            match device_of(held) {
+            match port_of(document, held) {
                 None => Some(named(errors::ERR_INSTRUMENT_PLAYS_NOTHING, &words)),
                 Some(device) if !output_port_names().contains(&device) => Some(named(
                     errors::ERR_PREVIEW_DEVICE_NOT_CONNECTED,
@@ -545,7 +551,7 @@ impl PatternPreview {
     ) -> Result<TrackOutput, PlaybackError> {
         let route = match played.instrument.is_built_in() {
             true => built_in_route("", KEYS_SYNTH),
-            false => outside_route(Some(&played.instrument), played.kind.is_drum()),
+            false => outside_route(document, Some(&played.instrument), played.kind.is_drum()),
         };
         let track = TrackId::first_free(std::iter::empty());
         let routed =
@@ -554,8 +560,7 @@ impl PatternPreview {
         Ok(route)
     }
 
-    /// Listen's transport, for a test of what its engine was sent.
-    #[cfg(feature = "testing")]
+    /// Listen's transport, for what its engine plays through.
     pub(crate) fn transport(&self) -> &Transport {
         &self.transport
     }
@@ -585,7 +590,6 @@ fn pattern_copy(
 ) -> Result<OneClip, PlaybackError> {
     let pattern = listened.pattern.as_str();
     let setlist = document.setlist();
-    let song_name = document.current_song_name().to_string();
     let held = setlist.pattern(pattern).ok_or_else(|| PlaybackError::not_found(pattern))?;
     let kind = held.get(&TRACK_TYPE);
     let scales = if kind.is_drum() {
@@ -606,7 +610,7 @@ fn pattern_copy(
         scale: scale.as_deref(),
         default_velocity: Some(document.song().default_velocity_of(listened.opened_track)),
     };
-    let (copy, track) = one_clip_set(setlist.clone(), &song_name, &clip)?;
+    let (copy, track) = one_clip_set(document, setlist.clone(), &clip)?;
     Ok(OneClip { copy, track, scale })
 }
 
@@ -618,7 +622,7 @@ fn instrument_copy(document: &Document, name: &str) -> Result<OneClip, PlaybackE
         held.prepare_to_try();
         Ok(())
     })?;
-    let document = &document_on(ready, document.current_song_name());
+    let document = &document.copy_with_set(ready);
     let held = instrument(document, name).ok_or_else(|| PlaybackError::not_found(name))?;
     let pattern = match held.preview() {
         Some(preview) => preview.to_data(),
@@ -654,7 +658,6 @@ impl<'a> TrialPattern<'a> {
 fn one_clip_copy(document: &Document, trial: &TrialPattern<'_>) -> Result<OneClip, PlaybackError> {
     let TrialPattern { pattern, passes, instrument, scale: preview_scale } = *trial;
     let setlist = document.setlist();
-    let song_name = document.current_song_name().to_string();
     let held = Pattern::from_data(pattern)?;
     let kind = held.get(&TRACK_TYPE);
     let pattern_name = unique_name(
@@ -682,7 +685,7 @@ fn one_clip_copy(document: &Document, trial: &TrialPattern<'_>) -> Result<OneCli
         scale: scale.as_deref(),
         default_velocity: None,
     };
-    let (copy, track) = one_clip_set(copy, &song_name, &clip)?;
+    let (copy, track) = one_clip_set(document, copy, &clip)?;
     Ok(OneClip { copy, track, scale })
 }
 
@@ -717,23 +720,17 @@ fn instrument_setting(instrument: &ListenInstrument) -> Instrument {
     }
 }
 
-/// A set, as a copy made for a preview, with its song of a name holding one scene of a preview's clip, as a document
-/// on that song; with the id of the clip's track.
+/// A document's set, as a copy made for a preview, with its current song changed to one scene of a preview's clip, as a
+/// document on that song; with the id of the clip's track.
 fn one_clip_set(
+    document: &Document,
     mut copy: Setlist,
-    song_name: &str,
     preview: &PreviewClip<'_>,
 ) -> Result<(Document, TrackId), PlaybackError> {
+    let song_name = document.current_song_name();
     let song = copy.song_mut(song_name).ok_or_else(|| PlaybackError::not_found(song_name))?;
     let track = one_clip_song(song, preview)?;
-    Ok((document_on(copy, song_name), track))
-}
-
-/// A set, as a copy made for a preview, as a document on its song of a name.
-fn document_on(copy: Setlist, song_name: &str) -> Document {
-    let mut copy = Document::new(copy, None);
-    copy.select_song(song_name);
-    copy
+    Ok((document.copy_with_set(copy), track))
 }
 
 /// Make a song hold one scene of a preview's clip, on a new track after its own, an edit heard at the clip's restart;
@@ -833,32 +830,26 @@ fn instrument_route(copy: &Document, name: &str, track: TrackId) -> TrackOutput 
         }
     }
     let is_drum = copy.song().track(track).is_some_and(|track| track.is_drum());
-    outside_route(held, is_drum)
+    outside_route(copy, held, is_drum)
 }
 
 /// The route an instrument that is not built in is listened to through, on a drum track or not: FluidSynth in its sound
-/// on the preview's channel, so that the song's own tracks keep theirs, a drum on the drums' channel, or its device and
-/// channel.
-pub(crate) fn outside_route(held: Option<&Instrument>, is_drum: bool) -> TrackOutput {
+/// on the preview's channel, so that the song's own tracks have theirs, a drum on the drums' channel, or its MIDI device,
+/// whose notes are sent as they come, never early.
+pub(crate) fn outside_route(
+    document: &Document,
+    held: Option<&Instrument>,
+    is_drum: bool,
+) -> TrackOutput {
     if let Some(sampled) = held.filter(|held| held.uses_fluidsynth()) {
         let channel = if is_drum { DRUM_CHANNEL } else { PREVIEW_CHANNEL };
         // Every preview shares the channel, so the pan in effect is always sent, the middle included.
         let pan = Some(sampled.pan_control_in_effect());
-        return TrackOutput { pan, ..fluidsynth_route(sampled, channel, 0.0) };
+        return TrackOutput { pan, ..fluidsynth_route(sampled, channel) };
     }
-    let device = held.and_then(device_of).unwrap_or_default();
-    device_route(device, held.and_then(|own| own.own(&CHANNEL)).map(i128::from))
-}
-
-/// A route to a MIDI device on a channel counted from 1, the first where none is written.
-fn device_route(device: String, channel: Option<i128>) -> TrackOutput {
-    TrackOutput {
-        port: device,
-        channel: channel.map_or(1, |channel| channel as i64) - MIN_CHANNEL,
-        program: None,
-        pan: None,
-        sound: None,
-        early: 0.0,
+    match held.and_then(|held| device_route(document, held)) {
+        Some(route) => TrackOutput { latency: 0.0, input: None, ..route },
+        None => TrackOutput::new(String::new(), 0),
     }
 }
 
@@ -891,6 +882,7 @@ fn pattern_route(copy: &Document, instrument: &ListenInstrument, track: TrackId)
 
 #[cfg(test)]
 mod tests {
+    use llamatron_document::testing::fixtures::add_device_of_port;
     use llamatron_document::testing::found::track_named;
     use llamatron_document::testing::sets::read_set;
     use llamatron_document::testing::test_names::{LEAD, NOWHERE};
@@ -1133,6 +1125,7 @@ mod tests {
         let mut walked = Vec::new();
         for engine in SoundEngine::ALL.iter().copied() {
             let mut document = Document::new(read_set("pages/listening.yml"), None);
+            add_device_of_port(&mut document, NOWHERE);
             let lead = track_named(document.song(), LEAD).expect("the lead");
             let key = InstrumentOwner { song: document.current_song_name(), track: lead }.key();
             document.change_set(|setlist| {

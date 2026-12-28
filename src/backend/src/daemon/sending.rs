@@ -21,6 +21,7 @@ use llamatron_synthesis::dsp::{PlaySeed, MILLISECONDS_A_SECOND};
 
 use crate::audio::player::{AudioCommand, AudioStream};
 use crate::constants::wire::INSTRUMENTS_PER_PORT;
+use crate::daemon::input_streams::InputStreams;
 use crate::daemon::spectrum_reporter::SpectrumReporter;
 use crate::daemon::{
     compiled_mixers, compiled_patch, fluid_failure, loaded_fluid, start_reporter, statistics_of,
@@ -28,17 +29,17 @@ use crate::daemon::{
 };
 use crate::engine::metering::MeteredOutput;
 use crate::engine::plugin_slot::PluginSlot;
-use crate::engine::span::SPAN;
-use crate::engine::MidiTarget;
+use crate::engine::recording::RecordingTap;
+use crate::engine::{InstrumentChange, MidiTarget};
 use crate::mixers::OutsideSound;
 use crate::protocol::answers::{BackendAnswer, BackendError, ClosingReport};
 use crate::protocol::live::{
-    LiveRequest, MeteredChannel, OpenedPort, PortKind, PortSound, SendTiming, SenderSetup,
-    SoundOutput,
+    LiveRequest, MeteredSound, OpenedPort, PlayedInput, PortKind, PortSound, SendTiming,
+    SenderSetup, SoundOutput,
 };
 use crate::protocol::FluidSetup;
 use crate::sender::engine::{SenderLoop, TimedEvent};
-use crate::sender::outputs::{PortOutput, Shared};
+use crate::sender::outputs::{PortOutput, RecordedPort, Shared};
 use crate::sender::{self, SenderCommand};
 
 /// What opening made: the player, where a port needs sound, and the sender's engine.
@@ -62,9 +63,8 @@ fn open(setup: &SenderSetup) -> Result<OpenResult, BackendError> {
     let wants_sound = setup.ports.iter().any(|port| port.kind != PortKind::Midi);
     let hits = Arc::new(Mutex::new(HitStore::default()));
     let mut player = if wants_sound {
-        let started = AudioStream::start(SPAN, &setup.output).map_err(|problem| BackendError {
-            kind: problem.failure_kind(),
-            reason: problem.to_string(),
+        let started = AudioStream::start(&setup.output, &setup.buffer).map_err(|problem| {
+            BackendError { kind: problem.failure_kind(), reason: problem.to_string() }
         })?;
         Some(started)
     } else {
@@ -120,8 +120,11 @@ impl OutputMaker {
             (PortKind::Plugin { slot }, Some(shared), _) => {
                 Ok(PortOutput::Outside { target: MidiTarget::Plugin(slot), shared: shared.clone() })
             }
+            (PortKind::Input { slot }, Some(shared), _) => {
+                Ok(PortOutput::Outside { target: MidiTarget::Input(slot), shared: shared.clone() })
+            }
             (_, _, SoundOutput::Silent) => {
-                Ok(PortOutput::Recording { sent: Vec::new(), scheduled: self.scheduled })
+                Ok(PortOutput::Recording(RecordedPort::new(&port.name, self.scheduled)))
             }
             (PortKind::FluidSynth, Some(shared), _) => {
                 Ok(PortOutput::Outside { target: MidiTarget::FluidSynth, shared: shared.clone() })
@@ -208,8 +211,10 @@ pub fn serve(answers: &OnBackendAnswer, requests: &Receiver<LiveRequest>) -> i32
     tell(answers, BackendAnswer::Ready { rate: opened.rate, delay: opened.delay });
     let OpenResult { mut player, hits, engine, rate, delay } = opened;
     let (reporting, closed_inbox) = mpsc::channel();
-    let reporter =
-        player.as_ref().map(|player| start_reporter(player, answers.clone(), closed_inbox));
+    let inputs = InputStreams::default();
+    let reporter = player
+        .as_ref()
+        .map(|player| start_reporter(player, inputs.watched(), answers.clone(), closed_inbox));
     let (commands, inbox) = mpsc::channel();
     let thread = std::thread::spawn(move || sender::run(engine, &inbox, delay));
     let mut sender = SenderSession {
@@ -219,8 +224,10 @@ pub fn serve(answers: &OnBackendAnswer, requests: &Receiver<LiveRequest>) -> i32
         rate,
         answers,
         spectrum: None,
+        inputs,
     };
     let closed = take_until_closed(requests, &commands, &mut sender);
+    drop(sender);
     drop(commands);
     let _ = thread.join();
     drop(reporting);
@@ -256,7 +263,7 @@ fn take_until_closed(
 }
 
 /// What the daemon's reader has of an open sender: its ports, its player, the drums' hits, the sample rate, where its
-/// answers go, and the thread that tells the spectrum of an output, while one is metered.
+/// answers go, the thread that tells the spectrum of an output, while one is metered, and the sound inputs open.
 struct SenderSession<'a> {
     ports: &'a [OpenedPort],
     player: &'a mut Option<AudioStream>,
@@ -264,6 +271,7 @@ struct SenderSession<'a> {
     rate: f64,
     answers: &'a OnBackendAnswer,
     spectrum: Option<SpectrumReporter>,
+    inputs: InputStreams,
 }
 
 /// Act on one request from playback to an open sender, handing its thread what it is to do.
@@ -294,13 +302,22 @@ fn take(
             set_play_seed(seed, sender);
             return;
         }
-        LiveRequest::Meter(channel) => {
-            set_metered(channel, sender);
+        LiveRequest::Meter(sound) => {
+            set_metered(sound, sender);
             return;
         }
         LiveRequest::Plugin { slot, block } => {
             set_plugin(slot, block.as_deref(), sender);
             return;
+        }
+        LiveRequest::Input { slot, input } => {
+            set_input(slot, input.as_ref(), sender);
+            return;
+        }
+        LiveRequest::Record(setup) => {
+            let start = setup.as_ref().map_or(0.0, |setup| setup.start);
+            let tap = setup.map(|setup| RecordingTap::start(setup.source, setup.recording));
+            SenderCommand::Record { start, tap }
         }
         LiveRequest::Open(_) | LiveRequest::Close => {
             log::warn!("a sender request out of its place: an open after opening, or a close");
@@ -340,20 +357,26 @@ fn set_play_seed(seed: PlaySeed, sender: &mut SenderSession<'_>) {
     }
 }
 
-/// Meter what a port's channel plays, or nothing: a MIDI port's sound is made elsewhere and has no spectrum here.
-fn set_metered(metered: Option<MeteredChannel>, sender: &mut SenderSession<'_>) {
+/// The output of a port's channel; none for a MIDI port's, whose sound is made elsewhere and has no spectrum here.
+fn channel_output(port: &OpenedPort, channel: usize) -> Option<MeteredOutput> {
+    match port.kind {
+        PortKind::BuiltIn { group } => {
+            Some(MeteredOutput::Instrument(group * INSTRUMENTS_PER_PORT + channel))
+        }
+        PortKind::FluidSynth => Some(MeteredOutput::Outside(OutsideSound::FluidChannel(channel))),
+        PortKind::Plugin { slot } => Some(MeteredOutput::Outside(OutsideSound::Plugin(slot))),
+        PortKind::Input { slot } => Some(MeteredOutput::Outside(OutsideSound::Input(slot))),
+        PortKind::Midi => None,
+    }
+}
+
+/// Meter a sound, or nothing.
+fn set_metered(metered: Option<MeteredSound>, sender: &mut SenderSession<'_>) {
     let Some(player) = sender.player.as_mut() else { return };
-    let output =
-        metered.and_then(|MeteredChannel { port, channel }| match sender.ports.get(port)?.kind {
-            PortKind::BuiltIn { group } => {
-                Some(MeteredOutput::Instrument(group * INSTRUMENTS_PER_PORT + channel))
-            }
-            PortKind::FluidSynth => {
-                Some(MeteredOutput::Outside(OutsideSound::FluidChannel(channel)))
-            }
-            PortKind::Plugin { slot } => Some(MeteredOutput::Outside(OutsideSound::Plugin(slot))),
-            PortKind::Midi => None,
-        });
+    let output = metered.and_then(|sound| match sound {
+        MeteredSound::Channel { port, channel } => channel_output(sender.ports.get(port)?, channel),
+        MeteredSound::Mixer(mixer) => Some(MeteredOutput::Mixer(mixer)),
+    });
     let started =
         output.map(|output| SpectrumReporter::start(output, sender.rate, sender.answers.clone()));
     let (reporter, tap) = started.unzip();
@@ -384,23 +407,35 @@ fn set_plugin(slot: usize, block: Option<&Path>, sender: &mut SenderSession<'_>)
     player.send(AudioCommand::Plugin { slot, plugin });
 }
 
-/// Give built-in ports' channels their sounds, compiled here and handed to the player.
+/// Play a sound input in a slot, or nothing, telling playback where it cannot be opened, its track silent.
+fn set_input(slot: usize, input: Option<&PlayedInput>, sender: &mut SenderSession<'_>) {
+    let Some(player) = sender.player.as_mut() else {
+        return;
+    };
+    if let Some(problem) = sender.inputs.play(slot, input, player) {
+        tell(sender.answers, BackendAnswer::Input(problem));
+    }
+}
+
+/// Give built-in ports' channels their sounds, compiled here, and end those with none, all handed to the player at once.
 fn set_sounds(sounds: &[PortSound], sender: &mut SenderSession<'_>) {
     let SenderSession { ports, player, hits, rate, .. } = sender;
     let Some(player) = player.as_mut() else {
         return;
     };
+    let mut changes = Vec::with_capacity(sounds.len());
     for sound in sounds {
         let Some(first) = ports.get(sound.port).and_then(OpenedPort::first_instrument) else {
             continue;
         };
         let number = first + sound.channel;
-        let patch = compiled_patch(&sound.sound, *rate);
-        if let Ok(mut hits) = hits.lock() {
-            hits.set_instrument(number, &patch);
+        let patch = sound.sound.as_ref().map(|sound| compiled_patch(sound, *rate));
+        if let (Some(patch), Ok(mut hits)) = (&patch, hits.lock()) {
+            hits.set_instrument(number, patch);
         }
-        player.send(AudioCommand::Instrument { number, patch });
+        changes.push(InstrumentChange { number, patch });
     }
+    player.send(AudioCommand::Instruments(changes));
 }
 
 #[cfg(test)]
@@ -408,7 +443,9 @@ mod tests {
     use llamatron_synthesis::synth::note_details::NoteDetails;
 
     use super::*;
+    use crate::audio::output_buffer::OutputBuffer;
     use crate::daemon::BackendAnswers;
+    use crate::engine::span::SPAN;
     use crate::protocol::answers::PortRecording;
     use crate::waiting::wait_for;
 
@@ -440,6 +477,7 @@ mod tests {
             ports,
             driver: SendTiming::Timestamped,
             output: SoundOutput::Silent,
+            buffer: Arc::new(OutputBuffer::new(SPAN)),
             fluid: Some(fluid),
         };
         let (requests, inbox) = mpsc::channel();

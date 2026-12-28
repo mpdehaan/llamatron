@@ -100,7 +100,8 @@ impl HasLayout for TextureSpaceEffect {
             ObjectSetting::of(&KILL),
             ObjectSetting::of(&MIX),
         ];
-        ObjectLayout::column(tabs::FX, entries)
+        // Motion's Pace and Shimmer's Interval stay under the gauges they belong to.
+        ObjectLayout::column(tabs::FX, entries).with_last(&[SYNC.id(), HOLD.id(), KILL.id()])
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

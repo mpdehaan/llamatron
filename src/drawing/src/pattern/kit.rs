@@ -26,9 +26,8 @@ const HIT_CELL_WIDTH: usize = 3;
 /// The widest column of names that leaves sixteen steps on a screen of 80 columns.
 const MAX_LABEL_WIDTH: usize = 14;
 const LABEL_MARGIN: usize = 2;
-/// The page's lines besides its voices: the line of what is on screen, the step numbers and the rules around them, and
-/// the lanes and their rules.
-const LINES_AROUND_VOICES: usize = 9;
+/// The page's lines besides its voices: the line of what is on screen, the frame's top, the step numbers and the lanes.
+const LINES_AROUND_VOICES: usize = 3 + LANES.len();
 
 /// The steps on screen, and the height there is for the page.
 #[derive(Clone, Copy)]

@@ -166,7 +166,7 @@ fn line_fill(line: Option<CellLine>) -> Option<(&'static str, TemplateValue)> {
 }
 
 /// Whose sound a voice part is of: an instrument, by its key, or one of the current song's mixers.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum SoundOwner {
     Instrument(String),
     Mixer(MixerPlace),
@@ -183,11 +183,11 @@ impl SoundOwner {
         }
     }
 
-    /// What a person sees the owner called: an instrument its track's name, a mixer its tab's.
+    /// What a person sees the owner called: an instrument its track's name, a mixer its own.
     pub fn label(&self, setlist: &Setlist) -> String {
         match self {
             SoundOwner::Instrument(key) => instrument_label(setlist, key),
-            SoundOwner::Mixer(place) => place.tab().label(),
+            SoundOwner::Mixer(place) => place.label(),
         }
     }
 
@@ -250,8 +250,8 @@ impl SoundRef {
     pub fn of(scope: ReadScope<'_>, instrument: &str) -> Option<SoundRef> {
         let setlist = scope.setlist();
         setlist.instrument(instrument)?;
-        let around = setlist.instrument_context(instrument);
-        let track = around.map_or(TrackType::Normal, |around| around.song.track_type(around.track));
+        let owner = setlist.instrument_track(instrument);
+        let track = owner.map_or(TrackType::Normal, |(song, track)| song.track_type(track));
         Some(SoundRef { instrument: instrument.to_string(), track })
     }
 

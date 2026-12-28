@@ -7,11 +7,11 @@
 
 use llamatron_core::editing::icon::Icon;
 use llamatron_core::editing::tab_name::TabName;
+use llamatron_strings::labels;
 use llamatron_strings::text::window::{
     MSG_WINDOW_GRID_TAB, MSG_WINDOW_HELP_ABOUT, MSG_WINDOW_HELP_KEYS, MSG_WINDOW_KIT_TAB,
     MSG_WINDOW_ROLL_TAB,
 };
-use llamatron_strings::{labels, synths};
 
 use crate::objects::generators::{
     accompaniment, arp, chords, hocket, musician, phrasing, shapes, timing,
@@ -37,8 +37,13 @@ pub const SET: TabName = TabName::new("set", labels::MSG_SET_TAB).with_icon(Icon
 pub const GLOBAL: TabName = TabName::new("global", labels::MSG_GLOBAL_TAB).with_icon(Icon::Globe);
 pub const DETAILS: TabName =
     TabName::new("details", labels::MSG_DETAILS_TAB).with_icon(Icon::Wrench);
-pub const VOICE: TabName = TabName::new("voice", synths::MSG_VOICE_TAB);
+
+/// The tab of what makes an instrument's sound where the built-in synth does not, each called by its engine.
+pub const FLUIDSYNTH: TabName = TabName::new("fluidsynth", labels::MSG_FLUIDSYNTH_ENGINE_HEADING);
 pub const PLUGIN: TabName = TabName::new("plugin", labels::MSG_PLUGIN_LABEL);
+pub const MIDI: TabName = TabName::new("midi", labels::MSG_MIDI_ENGINE);
+pub const OTHER_TRACK: TabName =
+    TabName::new("other_track", labels::MSG_OTHER_TRACK_ENGINE_HEADING);
 
 /// Each kind of generator's tab.
 pub const ACCOMPANIMENT: TabName =
@@ -63,11 +68,9 @@ pub const KIT: TabName = TabName::new("kit", MSG_WINDOW_KIT_TAB).with_icon(Icon:
 pub const ROLL: TabName = TabName::new("roll", MSG_WINDOW_ROLL_TAB).with_icon(Icon::Keyboard);
 pub const GRID: TabName = TabName::new("grid", MSG_WINDOW_GRID_TAB).with_icon(Icon::Grid);
 
-/// The one tab a scale's page places its settings on, the one a draw's does, and the one of an instrument whose Engine
-/// makes no sound of llamatron's, such as MIDI.
+/// The one tab a scale's page places its settings on, and the one a draw's does.
 pub const SCALE: TabName = TabName::new("scale", labels::PageName::SCALE);
 pub const DRAW: TabName = TabName::new("draw", labels::PageName::DRAW);
-pub const ENGINE: TabName = TabName::new("engine", synths::MSG_ENGINE_LABEL);
 
 /// Help's two tabs: the keys list and About.
 pub const HELP_KEYS: TabName = TabName::new("help_keys", MSG_WINDOW_HELP_KEYS);

@@ -65,6 +65,7 @@ impl HasLayout for ChipStepsEnvelope {
             ObjectSetting::of(&LEVEL_PACE),
             ObjectSetting::of(&LEVEL_DIRECTION),
         ])
+        .with_first(&[LEVEL_DIRECTION.id()])
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

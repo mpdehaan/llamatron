@@ -6,7 +6,7 @@
 :root,
 .glass-stack {
   --box-paddings: 3ch;
-  --label-value-gap: 2ch;
+  --label-value-gap: 3ch;
   --glass-column-gap: 2ch;
   --value-gap: 1ch;
   --marks-width: 4ch;

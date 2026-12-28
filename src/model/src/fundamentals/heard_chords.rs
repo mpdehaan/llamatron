@@ -247,6 +247,19 @@ fn root_numeral(root: i64, symbol: &str, scale: &ChordScale) -> String {
     format!("{accidental}{numeral}{mark}")
 }
 
+/// The name of a chord's root, as the applied chord it is spells it, else as the scale does.
+fn spelled_root(applied: Option<&AppliedChord>, root: i64, scale: Option<&ChordScale>) -> String {
+    match applied.and_then(|applied| applied.root) {
+        Some((degree, sign)) => root_name(scale, degree, sign.map(AccidentalSign::word)),
+        None => pitch_class_name(scale, root),
+    }
+}
+
+/// The name of a heard chord's root, as the chord's own name spells it.
+pub(crate) fn chord_root_name(root: i64, symbol: &str, scale: Option<&ChordScale>) -> String {
+    spelled_root(applied_chord(root, symbol, scale).as_ref(), root, scale)
+}
+
 /// A heard chord's name, its bass after a slash where the bass is not its root, and its numeral in the scale.
 pub fn chord_texts(
     root: i64,
@@ -255,10 +268,7 @@ pub fn chord_texts(
     bass: Option<i64>,
 ) -> (String, String) {
     let applied = applied_chord(root, symbol, scale);
-    let root_spelling = match applied.as_ref().and_then(|applied| applied.root) {
-        Some((degree, sign)) => root_name(scale, degree, sign.map(AccidentalSign::word)),
-        None => pitch_class_name(scale, root),
-    };
+    let root_spelling = spelled_root(applied.as_ref(), root, scale);
     let mut name = format!("{root_spelling}{}", short_symbol(symbol));
     if let Some(bass) = bass {
         let above_root = (bass - root).rem_euclid(HALF_STEPS_PER_OCTAVE);

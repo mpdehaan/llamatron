@@ -7,10 +7,18 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
 
-use super::{SidAdsr, SidSteps, ATTACK, DECAY, RELEASE, SUSTAIN};
+use super::{
+    SidAdsr, SidSteps, ATTACK, ATTACK_MILLISECONDS, DECAY, FALL_MILLISECONDS, RELEASE, SUSTAIN,
+};
 use crate::constants::spec;
 use crate::registry::part_heading;
 use crate::synth::envelopes::{envelope_layout, CompiledEnvelope};
+
+/// The milliseconds a step of the chip's rate table takes, by the table of its stage.
+fn time_of(milliseconds: &[i64], step: i64) -> f64 {
+    let place = usize::try_from(step).unwrap_or_default();
+    milliseconds.get(place).copied().unwrap_or_default() as f64
+}
 
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct SidAdsrEnvelope {
@@ -46,10 +54,10 @@ impl HasLayout for SidAdsrEnvelope {
 
     fn layout() -> ObjectLayout<SidAdsrEnvelope> {
         envelope_layout(vec![
-            ObjectSetting::of(&ATTACK),
-            ObjectSetting::of(&DECAY),
+            ObjectSetting::of(&ATTACK).heard_by(|_, _, step| time_of(&ATTACK_MILLISECONDS, step)),
+            ObjectSetting::of(&DECAY).heard_by(|_, _, step| time_of(&FALL_MILLISECONDS, step)),
             ObjectSetting::of(&SUSTAIN),
-            ObjectSetting::of(&RELEASE),
+            ObjectSetting::of(&RELEASE).heard_by(|_, _, step| time_of(&FALL_MILLISECONDS, step)),
         ])
     }
 

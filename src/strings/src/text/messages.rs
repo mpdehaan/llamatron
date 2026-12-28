@@ -40,6 +40,14 @@ pub const MSG_STARTED_NEW: &str = "started a new set";
 pub const MSG_SAVED: &str = "saved {path}";
 pub const MSG_FILE_UNCHANGED: &str = "no changes to save: {path} is up to date";
 pub const MSG_EXPORTED: &str = "exported {kind} to {path}";
+pub const MSG_EXPORT_CANCELLED: &str = "export cancelled";
+/// The title of the dialog of an export under way, and the line over its bar: what the export does, how much of its
+/// sound is made, and how much there is.
+pub const MSG_EXPORT_TITLE: &str = "Export {kind}";
+pub const MSG_EXPORT_LINE: &str = "{action}  {clock} / {length}";
+/// What an export that plays the song in the program does, and one that records MIDI devices, by their names.
+pub const MSG_EXPORTING: &str = "Exporting";
+pub const MSG_RECORDING_DEVICES: &str = "Recording {names}";
 pub const MSG_OVERWRITE_EXPORT_TITLE: &str = "Overwrite the export?";
 pub const MSG_OVERWRITE_FILE_TITLE: &str = "Overwrite the file?";
 pub const MSG_FILE_IS_THERE: &str = "{path} is there already.";
@@ -153,16 +161,19 @@ pub const MSG_STARTS_AT_NEXT_BAR: &str = "{what} starts at the next bar";
 pub const MSG_STOPPED: &str = "stopped";
 pub const MSG_LIVE_EDIT_NOT_HEARD: &str = "the edit cannot be heard while playing: {problem}";
 /// What the status line says of a plugin picked or played: an effect where a synth is wanted, one that cannot be
-/// loaded, and one whose process stopped by itself (3990 A).
+/// loaded, one built for Intel on a Mac without Rosetta, and one whose process stopped by itself (3990 A).
 pub const MSG_PLUGIN_IS_AN_EFFECT: &str = "Instrument requires a synth plugin ({name} is an effect)";
 pub const MSG_PLUGIN_IS_A_SYNTH: &str = "Effect requires an effect plugin ({name} is a synth)";
 pub const MSG_PLUGIN_NOT_LOADED: &str = "Plugin cannot be loaded ({name})";
+pub const MSG_PLUGIN_REQUIRES_ROSETTA: &str = "{name} requires Rosetta";
 pub const MSG_PLUGIN_STOPPED: &str = "Plugin stopped ({name} on {track})";
 /// The title of a plugin's own window: its track's name and the plugin's.
 pub const MSG_PLUGIN_WINDOW_TITLE: &str = "{track}: {name}";
 pub const MSG_LIVE_EDIT_NEEDS_A_DEVICE: &str = "the edit plays through a MIDI device not open yet, so it is heard from the next launch";
 pub const MSG_SILENCED: &str = "silenced {channels} channels on {devices} devices";
 pub const MSG_OUTPUT_SILENCED: &str = "the output was silenced because the mix was far too loud: Ctrl+T brings it back";
+/// What the status says at a play while the chosen audio output is not connected.
+pub const MSG_AUDIO_OUTPUT_MISSING: &str = "Audio output is not connected: {device}. Playing through the system default.";
 pub const MSG_NOTHING_TO_SILENCE: &str = "no instrument has a connected device to silence";
 pub const MSG_GROOVE_NOTE: &str = "  Each cell is {cell} of a whole note. An amount is a percentage of a cell: + plays late, - plays early.";
 pub const MSG_GROOVE_REPEATS_NOTE: &str = "  The row repeats from the start of each scene, and a note takes the amount of the cell its time falls in.";

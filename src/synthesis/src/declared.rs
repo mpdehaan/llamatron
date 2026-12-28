@@ -6,7 +6,7 @@
 //! the zone it is in, a choice among numbers each shown by its text, and an LFO's Rate across its Speed.
 
 use llamatron_core::editing::control::{ControlKind, Gauge, Strides};
-use llamatron_core::editing::format::{Format, ReadoutKind, Zone};
+use llamatron_core::editing::format::{Format, Readout, Zone};
 use llamatron_core::editing::kinds::listed_number::ListedNumberKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
@@ -19,14 +19,11 @@ use crate::{Unit, FULL_PERCENT};
 /// The hundredths in one of a unit.
 const HUNDREDTHS: i64 = 100;
 
-/// A Rate in percent across an LFO's Speed's span, drawn as an even gauge and shown with the hertz it gives there.
+/// A Rate in percent across an LFO's Speed's span, drawn as an even gauge and shown as the hertz it gives there.
 pub(crate) const fn lfo_rate(name: &'static str, label: &'static str) -> Setting<WholeKind> {
     Setting::new(name, label, WholeKind::between(0, FULL_PERCENT))
         .drawn(ControlKind::GAUGE)
-        .formatted_as(
-            Format::filled(synths::MSG_LFO_RATE_SHOWN, fill::PERCENT)
-                .measured(fill::HERTZ, ReadoutKind::Hertz),
-        )
+        .formatted_as(Format::plain().read_as(Readout::Hertz))
         .defaulting_to(speeds::DEFAULT_RATE_PERCENT)
 }
 
@@ -133,17 +130,16 @@ pub(crate) const fn steps(
     Setting::new(name, label, ListedNumberKind::shown_by(values, shown))
 }
 
-/// A step of a chip's rate table, from none to its last, stepped by ones and shown with the milliseconds the table gives
-/// that step.
+/// A step of a chip's rate table, from its first to its last, drawn as an even gauge stepping by ones and shown as the
+/// milliseconds the table gives that step.
 pub(crate) const fn rate_step(
     name: &'static str,
     label: &'static str,
-    milliseconds: &'static [i64],
+    last_step: i64,
 ) -> Setting<WholeKind> {
-    Setting::new(name, label, WholeKind::between(0, milliseconds.len() as i64 - 1))
-        .drawn(ControlKind::Stepped)
+    Setting::new(name, label, WholeKind::between(0, last_step))
+        .drawn(ControlKind::GAUGE)
         .formatted_as(
-            Format::filled(synths::MSG_SID_RATE_SHOWN, fill::NUMBER)
-                .measured(fill::MILLISECONDS, ReadoutKind::Listed(milliseconds)),
+            Format::filled(synths::MSG_MILLISECONDS_SHOWN, fill::NUMBER).read_as(Readout::Whole),
         )
 }

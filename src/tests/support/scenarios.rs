@@ -5,8 +5,11 @@
 //! the tests hear it: played into clips with the tests' seed, the clip a track plays in its first scene, the chords a
 //! clip sounds, a MIDI device it plays through, and a player of the song.
 
+use std::collections::BTreeSet;
+
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_document::testing::fixtures::add_device_of_port;
 use llamatron_document::Document;
 use llamatron_engine::clip::FinishedClip;
 use llamatron_engine::generators::parts::parts_of;
@@ -20,7 +23,7 @@ use llamatron_model::objects::clip::{ClipSlot, GENERATORS};
 use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::ids::TrackId;
-use llamatron_model::objects::instrument::Instrument;
+use llamatron_model::objects::instrument::{Instrument, DEVICE};
 use llamatron_model::objects::pattern::{Pattern, WORDS};
 use llamatron_model::objects::scale::NamedScale;
 use llamatron_model::objects::setlist::{Item, Setlist};
@@ -111,14 +114,7 @@ pub fn list_generator(set: &mut Setlist, track: &str, kind: &str, settings: Gene
 
 /// Where a track that plays a MIDI device sends its events.
 pub fn midi_device() -> TrackOutput {
-    TrackOutput {
-        port: "a device".to_string(),
-        channel: 0,
-        program: None,
-        pan: None,
-        sound: None,
-        early: 0.0,
-    }
+    TrackOutput::new("a device".to_string(), 0)
 }
 
 /// The scenario's song played into clips with the tests' seed.
@@ -156,9 +152,15 @@ pub fn scenario_player(file: &str) -> Player {
     player_of(read_set(file))
 }
 
-/// A player of a set's song, sending straight away.
+/// A player of a set's song, sending straight away, each MIDI device its tracks play set up on the computer.
 pub fn player_of(set: Setlist) -> Player {
-    let document = Document::new(set, None);
+    let mut document = Document::new(set, None);
+    let tracks: Vec<TrackId> = document.song().tracks().iter().map(|track| track.id()).collect();
+    let played = |track: &TrackId| document.song().track_instrument(*track)?.own(&DEVICE);
+    let devices: BTreeSet<String> = tracks.iter().filter_map(played).collect();
+    for device in devices {
+        add_device_of_port(&mut document, &device);
+    }
     let score =
         PlayableSong::new(document.setlist(), document.song(), &routes(&document), Some(TEST_SEED));
     let no_lead = 0.0;

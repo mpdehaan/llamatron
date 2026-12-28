@@ -1,0 +1,75 @@
+# llamatron: a music program
+# Copyright (C) 2026  Michael DeHaan
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# What it does: builds llamatron for Apple Silicon Macs and makes a draft of a GitHub release of it, with the disk image
+# to install it from, which also has the demos. The draft is not public until it is published by hand on GitHub, after
+# its download has been tried. The workflow starts when a tag of llamatron's version is pushed, such as v1.1.24, or
+# from its button on GitHub's Actions page, where no tag exists yet: GitHub makes it when the draft is published.
+#
+# Makefile.dev's target build-download does all the building and checking, here as on a person's own Mac. The build has
+# no permission to write to the repository; only the second job, which runs nothing it downloaded, can make the release.
+# Each action is named by the full id of its commit, so that what runs here changes only with this file.
+
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  build:
+    runs-on: macos-15
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read the version, which a pushed tag must name
+        id: version
+        run: |
+          version=$(sh development/scripts/program_version.sh)
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "The tag $GITHUB_REF_NAME is not llamatron's version, v$version." >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Have Rust build for Intel Macs too, for the program that runs plugins built for Intel
+        run: rustup target add x86_64-apple-darwin
+      - name: Build and check the download
+        run: make -f Makefile.dev build-download
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: download
+          path: output/download/
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: download
+          path: download
+      - name: Make the draft of the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+          NOTES: |
+            For Macs with Apple Silicon. Open `llamatron.dmg` and drag llamatron to Applications. The first time it is
+            opened, macOS refuses it: allow it in System Settings, under Privacy & Security, with Open Anyway.
+
+            The demos are in the disk image's `examples` folder, to drag to a folder of your own, and `CREDITS.md`
+            lists the work of others that llamatron contains.
+        run: |
+          gh release create "v$VERSION" download/llamatron.dmg --draft --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "llamatron $VERSION" --notes "$NOTES"

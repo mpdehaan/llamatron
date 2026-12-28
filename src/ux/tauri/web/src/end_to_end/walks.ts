@@ -195,7 +195,7 @@ export async function reach(): Promise<object> {
       }
     }
     at = (await toEnd(LEFT, rowEnd)).pop() ?? at;
-    // A page opened on a tab after the first (a mixer's) comes back to its line by Right.
+    // A page opened on a tab after the first comes back to its line by Right.
     for (let count = 0; !line.includes(at) && count < LONGEST_WALK; count += 1) {
       at = await step(RIGHT);
     }

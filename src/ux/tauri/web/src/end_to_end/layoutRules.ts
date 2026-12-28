@@ -37,8 +37,8 @@ import { CELL_WIDTH_TOKEN, CENTERED_CELL_CLASS, SHAPES_CLASS, roleClass } from '
 import { shownGlass } from '../shell/shownGlass';
 import { TEXT_LINES } from '../widgets/FieldRow';
 import { FOLD_MARK } from '../widgets/MarkedText';
-import { PART_PANEL } from '../widgets/PartPanel';
-import { TILE_CELL } from '../widgets/PartTiles';
+import { PANEL_HEAD, PART_PANEL } from '../widgets/PartPanel';
+import { IN_PANEL, PART_TILE, TILE_CELL, TILE_HEAD, TILE_LABEL, TILE_SETTINGS } from '../widgets/PartTiles';
 import { HALF } from '../widgets/sheet';
 import {
   ACROSS_MARK,
@@ -145,6 +145,8 @@ const RULE = {
   ChevronArrowsInView: 56,
   BoxesHaveHeadings: 57,
   FoldMarksAsTallAsLetters: 58,
+  DarkBarsNameThePanel: 59,
+  LinesBetweenTilesAlike: 60,
 } as const;
 type Rule = (typeof RULE)[keyof typeof RULE];
 /** The rules that have looked at nothing since the rules were last run. */
@@ -209,9 +211,8 @@ function all(region: HTMLElement, selector: string): HTMLElement[] {
 /** The columns of a settings page's groups: a header's, over a pattern's drawing, set its words as the text UI did. */
 const SETTINGS_ROWS = '.column-row:not(.header)';
 const SETTINGS_COLUMNS = `${SETTINGS_ROWS} .column`;
-/** The columns of the panel under a page's tiles, whose values end at the column's right edge, and every other. */
-const PANEL_COLUMNS = `.${PART_PANEL} ${SETTINGS_COLUMNS}`;
-const BOX_COLUMNS = `:not(.${PART_PANEL} *)`;
+/** The columns of settings that a tile shows. */
+const TILE_COLUMNS = '.tile-columns > .column';
 const HEADER_COLUMNS = '.column-row.header .column';
 /** The gap between a header and the drawing under it, in pixels: none, as the text UI drew them. */
 const HEADER_GAP = 0;
@@ -224,24 +225,22 @@ const SECOND_CELL = '.pair > .field-cell:nth-child(2)';
 /** The parts of a column's rows that share an edge: what they are, and which edge. */
 type AlignedParts = { selector: string; name: string; edge: 'left' | 'right' };
 const LABELS: AlignedParts = { selector: `.${FIELD} > .label`, name: 'labels', edge: 'left' };
-const VALUES: AlignedParts = { selector: `.${FIELD} > .value`, name: 'values', edge: 'left' };
-const GAUGE_NUMBERS = `.value > .${GAUGE} + *`;
+const VALUES: AlignedParts = { selector: `.${FIELD} > .value > :first-child`, name: 'values', edge: 'left' };
+const NUMBERS: AlignedParts = {
+  selector: '.value > .gauge-text > :first-child',
+  name: "gauges' numbers",
+  edge: 'right',
+};
+const UNITS: AlignedParts = { selector: '.value > .gauge-text > .unit', name: "gauges' units", edge: 'left' };
 const ALIGNED_PARTS: [columns: string, parts: AlignedParts[]][] = [
-  [
-    `${SETTINGS_COLUMNS}:not(.with-pairs)${BOX_COLUMNS}`,
-    [LABELS, VALUES, { selector: GAUGE_NUMBERS, name: "gauges' numbers", edge: 'left' }],
-  ],
-  [
-    `${PANEL_COLUMNS}:not(.with-pairs)`,
-    [LABELS, VALUES, { selector: GAUGE_NUMBERS, name: "gauges' numbers", edge: 'right' }],
-  ],
+  [`:is(${SETTINGS_COLUMNS}, ${TILE_COLUMNS}):not(.with-pairs)`, [LABELS, VALUES, NUMBERS, UNITS]],
   [`${SETTINGS_COLUMNS}.with-pairs`, [LABELS, VALUES, { selector: SECOND_CELL, name: 'second values', edge: 'left' }]],
   [HEADER_COLUMNS, [LABELS]],
 ];
 
 /** Rule 1: every label in a box of settings starts at one left edge, as every label of a header's column does; every
- * value starts at one left edge, as every gauge's number does, or ends at one right edge in the panel; and in a box with lines of two fields every second value
- * too. */
+ * value starts at one left edge; every gauge's number ends at one right edge, and its unit starts at one left edge; and
+ * in a box with lines of two fields every second value starts at one left edge. */
 function rowsAlign(glass: HTMLElement): string[] {
   return ALIGNED_PARTS.flatMap(([columns, parts]) =>
     all(glass, columns).flatMap((column, at) =>
@@ -829,15 +828,27 @@ function cursorsRowWhole(): string[] {
 }
 
 /** Rule 50: a value of a settings page's column ends, with its marks, inside the area that scrolls it, so that no value
- * is cut at the area's right edge. */
+ * is cut at the area's right edge; and a row of a tile's settings, its marks with it, ends inside the tile, where a value
+ * too long for it is cut with "…". */
 function valuesWholeAcross(glass: HTMLElement): string[] {
   const lines = all(glass, `${SETTINGS_COLUMNS} > :is(.${FIELD}, .${FIELD_REMARK})`);
   const shown = lines.filter((line) => line.getClientRects().length > 0);
-  return lookedAt(RULE.ValuesWholeAcross, shown).flatMap((field) => {
+  const inAreas = lookedAt(RULE.ValuesWholeAcross, shown).flatMap((field) => {
     const area = field.closest<HTMLElement>(`.${SCROLL_AREA}`);
-    const past = area ? boxOfShown([field]).right - area.getBoundingClientRect().right : 0;
-    return past > SAME_EDGE ? [`50: "${field.textContent}" ends ${Math.round(past)}px past the area it is in`] : [];
+    return endPast(field, boxOfShown([field]).right, area);
   });
+  const parts = all(glass, `${TILE_COLUMNS} > .${FIELD}, ${TILE_COLUMNS} > .${FIELD} .picker-mark`);
+  const inTiles = parts.flatMap((part) =>
+    endPast(part, part.getBoundingClientRect().right, part.closest<HTMLElement>(`.${TILE_SETTINGS}`)),
+  );
+  return [...inAreas, ...inTiles];
+}
+
+/** The problem of a thing whose right end is past the area it is in; none where it ends inside. */
+function endPast(element: HTMLElement, right: number, area: HTMLElement | null): string[] {
+  const past = area ? right - area.getBoundingClientRect().right : 0;
+  const words = element.closest(`.${FIELD}`)?.textContent ?? element.textContent;
+  return past > SAME_EDGE ? [`50: "${words}" ends ${Math.round(past)}px past the area it is in`] : [];
 }
 
 /** Rule 43: the sidebar's list ends on a whole row, its groups' headings counted, so that its foot cuts none. */
@@ -1187,8 +1198,8 @@ function chevronArrowsInView(): string[] {
   });
 }
 
-/** The columns of a row of a page's boxes that are in a box: alone in one, or beside others in one. */
-const BOXED_COLUMNS = ':is(.column.box, .column-box > .column)';
+/** The columns of a row of a page's boxes that are in a box. */
+const BOXED_COLUMNS = '.column.box';
 
 /** Rule 57: every column of a page's boxes has a heading, but the box at the top of the page, alone in the first row,
  * with what names the page's thing and the rows under it. */
@@ -1571,6 +1582,8 @@ export function brokenRules(): string[] {
     ...artworkClearOfText(glass),
     ...tabsDrawnAsTabs(),
     ...remarksOverLegend(glass),
+    ...darkBarsNameThePanel(glass),
+    ...linesBetweenTilesAlike(glass),
     ...legendInPlace(glass),
     ...acrossMarkBetweenGridAndLegend(glass),
     ...drawingsAsTallAsTheirLines(glass),
@@ -1747,6 +1760,38 @@ function remarksOverLegend(glass: HTMLElement): string[] {
     .map((remarks) => `49: the remark ${remarks.textContent} is not one line over the legend's line`);
 }
 
+/** The bars that name a page's parts: that of the panel under its tiles, and that of each tab in a tile. */
+const PART_BARS = `.${PANEL_HEAD}, .${TILE_CELL} > :is(.${TILE_HEAD}, .${TILE_LABEL})`;
+/** The tab in a tile whose settings the panel shows, while the cursor is not on it. */
+const NAMED_IN_PANEL = `.${IN_PANEL}:not(.${CURSOR})`;
+
+/** Rule 59: the bars that are dark are the panel's own and that of the tab whose settings it shows, amber while the cursor
+ * is on it; none is on a page without that panel, as where the chosen tile shows its settings itself. A light bar's words
+ * are in the ink of the glass. */
+function darkBarsNameThePanel(glass: HTMLElement): string[] {
+  const ink = getComputedStyle(glass).color;
+  return lookedAt(RULE.DarkBarsNameThePanel, all(glass, PART_BARS))
+    .filter((bar) => {
+      const isDark = getComputedStyle(bar).color !== ink;
+      return isDark !== (bar.matches(`.${PANEL_HEAD}`) || bar.closest(NAMED_IN_PANEL) !== null);
+    })
+    .map((bar) => `59: the bar ${bar.textContent} is dark or light where it is to be the other`);
+}
+
+/** What is drawn round a tile and outside it: its outline, how far this is from its edge, whether the tile is over those
+ * beside it, and anything of its own that its style adds. */
+function drawnRound(tile: HTMLElement): string {
+  const { outline, outlineOffset, boxShadow, zIndex } = getComputedStyle(tile);
+  const added = ['::before', '::after'].map((part) => getComputedStyle(tile, part).content);
+  return [outline, outlineOffset, boxShadow, zIndex, ...added].join(' ');
+}
+
+/** Rule 60: the lines and the gaps between a page's tiles are alike, whichever tile is chosen. */
+function linesBetweenTilesAlike(glass: HTMLElement): string[] {
+  const drawn = new Set(lookedAt(RULE.LinesBetweenTilesAlike, all(glass, `.${PART_TILE}`)).map(drawnRound));
+  return drawn.size <= 1 ? [] : [`60: the tiles have ${drawn.size} kinds of lines round them`];
+}
+
 /** Rule 36: a page's picture printed under the glass, where it is shown, covers no text of the page, so that it never
  * covers a field (UX-96). */
 function artworkClearOfText(glass: HTMLElement): string[] {
@@ -1771,7 +1816,8 @@ function artworkClearOfText(glass: HTMLElement): string[] {
   return covered;
 }
 
-/** The tab box's size, the place of the page's buttons under it, and each field's place, by its label, for rule 5. */
+/** The tab box's size, the place of the page's buttons under it, and each field's place, by its label, for rule 5; and
+    how tall each tile is, by its title. */
 export function fieldBoxes(): object {
   const glass = shownGlass();
   const buttons = glass?.querySelector('.page-buttons')?.getBoundingClientRect();
@@ -1782,9 +1828,14 @@ export function fieldBoxes(): object {
       return [field.querySelector('.label')?.textContent ?? '', { left: place.left, top: place.top }];
     },
   );
+  const tiles = [...(glass?.querySelectorAll<HTMLElement>(`.${PART_TILE}`) ?? [])].map((tile): [string, number] => [
+    tile.querySelector('.tile-title')?.textContent ?? '',
+    tile.getBoundingClientRect().height,
+  ]);
   return {
     tab_box: box ? { width: box.width, height: box.height } : null,
     buttons: buttons ? { left: buttons.left, top: buttons.top } : null,
     fields: Object.fromEntries(fields),
+    tile_heights: Object.fromEntries(tiles),
   };
 }

@@ -16,7 +16,7 @@ songs:
     scale: c_major
 
     tracks:
-      - { id: 1, name: lead, instrument: { sound_engine: midi, device: a port } }
+      - { id: 1, name: lead, instrument: { sound_engine: midi, device: Lead synth } }
       - { id: 2, name: bass, instrument: { sound_engine: other_track, track: 1 } }
 
     scenes:

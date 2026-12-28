@@ -14,7 +14,8 @@
 # Each time, it runs user_scripts/install_fluidsynth.sh, which installs FluidSynth with Homebrew and downloads the free
 # GeneralUser GS SoundFont the first time and does nothing after; makes every demo's General MIDI preview with
 # user_scripts/demos_to_midi.sh where no files are named; and plays each preview through FluidSynth into a WAV file
-# beside it.
+# beside it, saying how many of them are done. Ctrl+C cancels it: the file being written is removed, and those written
+# before it stay.
 
 set -eu
 
@@ -68,8 +69,19 @@ if [ "$#" -eq 0 ]; then
     exit 1
 fi
 
+# A file is written beside its place and then put in it, so that Ctrl+C leaves no part of one there.
+partial=''
+cancel() {
+    [ -z "$partial" ] || rm -f "$partial"
+    echo 'export cancelled' >&2
+    exit 130
+}
+trap cancel INT
+
 written=0
+looked_at=0
 for midi in "$@"; do
+    looked_at=$((looked_at + 1))
     case "$midi" in
         *.mid) ;;
         *) echo "Skipping $midi, which isn't a .mid file"; continue ;;
@@ -79,8 +91,10 @@ for midi in "$@"; do
         continue
     fi
     wave="${midi%.mid}.wav"
-    echo "Writing $wave"
-    native "$FLUIDSYNTH" -n -i -q -r "$SAMPLE_RATE" -F "$wave" "$SOUNDFONT" "$midi" >/dev/null
+    partial="${midi%.mid}.part.wav"
+    echo "Writing $wave ($looked_at of $#, $(((looked_at - 1) * 100 / $#))%)"
+    native "$FLUIDSYNTH" -n -i -q -r "$SAMPLE_RATE" -F "$partial" "$SOUNDFONT" "$midi" >/dev/null
+    mv "$partial" "$wave"
     written=$((written + 1))
 done
 

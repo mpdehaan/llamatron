@@ -7,8 +7,8 @@ options go in `OPTIONS=`, in any order, and a set in `SET=`.
 
 ### `setup.sh`
 
-Installs what llamatron needs and builds it, asking before each install. Run it
-once after cloning ([Installing](INSTALLING.md)).
+Installs what llamatron needs and builds it, asking nothing. Run it once after
+cloning ([Installing](INSTALLING.md)).
 
 ```
 sh setup.sh
@@ -93,6 +93,9 @@ file in `output/previews/` into a WAV file. The synth demos also use
 FluidSynth's sounds here. To hear them on the built-in synths, export them
 with `--to wav` ([Exporting](EXPORTING.md#command-line-export)).
 
+Each file's line says how many are done, such as `(12 of 48, 22%)`. `Ctrl+C`
+cancels it: the file being written is removed, and those already written stay.
+
 ```
 make demos-wav
 make demos-wav OPTIONS=output/previews/02_pachelbel_pachelbel_gm.mid
@@ -112,8 +115,8 @@ make demos-live
 ### `make fetch-corpus`
 
 Downloads public domain scores and tunes into `output/corpus/`, asking before
-each category of collections. It needs `jq`, which `sh setup.sh` offers to
-install. [Credits](CREDITS.md) lists the collections.
+each category of collections. It needs `jq`, which `sh setup.sh` installs.
+[Credits](CREDITS.md) lists the collections.
 
 ```
 make fetch-corpus

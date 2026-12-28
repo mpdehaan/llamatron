@@ -145,10 +145,9 @@ pub const ERR_FACTORY_GROOVE_NAME: &str = "a groove cannot be called ({name}), w
 pub const ERR_GROOVE_NOT_NAME_OR_FALSE: &str = "groove must be the name of a groove or false, got {value!r}";
 pub const ERR_NO_SUCH_GROOVE: &str = "no groove called ({name})";
 pub const ERR_INSTRUMENT_EXPECTED_SETTINGS: &str = "expected instrument settings, got {data!r}";
-pub const ERR_DEVICE_NOT_TEXT: &str = "device must be the name of a MIDI output port, got {value!r}";
+pub const ERR_DEVICE_NOT_TEXT: &str = "device must be the name of a MIDI device, got {value!r}";
 pub const ERR_PLUGIN_NOT_TEXT: &str = "plugin must be the name of a VST3 plugin, got {value!r}";
 pub const ERR_PLUGIN_CLASS_NOT_TEXT: &str = "plugin_class must be 32 hexadecimal digits, got {value!r}";
-pub const ERR_BAD_CHANNEL: &str = "channel must be an integer from {lowest} to {highest}, got {value!r}";
 pub const ERR_BAD_DEFAULT_VELOCITY: &str = "default_velocity must be an integer from {lowest} to {highest}, got {value!r}";
 pub const ERR_BAD_ACCENT: &str = "accent must be an integer from {lowest} to {highest}, got {value!r}";
 pub const ERR_BAD_KEYSWITCH_LEAD: &str = "keyswitch_lead must be an integer from {lowest} to {highest}, got {value!r}";
@@ -158,6 +157,9 @@ pub const ERR_NO_OTHER_INSTRUMENT: &str = "no other track has an instrument of i
 pub const ERR_FLUIDSYNTH_LIMIT_TITLE: &str = "FluidSynth Limit Reached";
 pub const ERR_FLUIDSYNTH_TRACKS_FULL: &str = "FluidSynth can be used on at most {most} melodic tracks";
 pub const ERR_REAL_TIME_NOT_TRUE_OR_FALSE: &str = "real_time must be true or false, got {value!r}";
+pub const ERR_AUDIO_OUTPUT_NOT_TEXT: &str = "audio_output must be the name of a sound output, got {value!r}";
+pub const ERR_BAD_AUDIO_OUTPUT_PAIR: &str = "audio_output_pair must be an integer from {lowest} to {highest}, got {value!r}";
+pub const ERR_BAD_AUDIO_OUTPUT_BUFFER: &str = "audio_output_buffer must be one of: {choices}, got {value!r}";
 pub const ERR_MIDI_INPUT_NOT_TEXT: &str = "midi_input must be the name of a MIDI input, got {value!r}";
 pub const ERR_BAD_MIDI_INPUT_CHANNEL: &str = "midi_input_channel must be an integer from {lowest} to {highest}, got {value!r}";
 pub const ERR_BAD_MIDI_RECORDING: &str = "midi_recording must be one of: {choices}, got {value!r}";
@@ -188,9 +190,6 @@ pub const ERR_TRACK_PLAYING_SHOWN: &str = "A track with clips cannot be deleted 
 pub const ERR_NO_OTHER_TRACKS_TITLE: &str = "No other tracks";
 pub const ERR_ADD_ANOTHER_TRACK: &str = "Add another track to grab notes from, on Arrange.";
 pub const ERR_NO_OTHER_PATTERNS_TITLE: &str = "No other patterns";
-/// A development tool run after a change to the code it is built from, before it was rebuilt.
-pub const ERR_TOOL_BUILT_BEFORE_CHANGE: &str =
-    "built before the latest change, to {file}: run sh build.sh";
 pub const ERR_ADD_ANOTHER_PATTERN: &str = "Add another pattern of the same kind to morph to, on the Patterns page.";
 pub const ERR_NO_INSTRUMENTS_TITLE: &str = "No instruments";
 pub const ERR_ADD_INSTRUMENT_FIRST: &str = "Every track's Engine is Off, or has no device. Choose an Engine on a track's Instrument page, from Arrange.";
@@ -250,6 +249,8 @@ pub const ERR_SENDER_DID_NOT_START: &str = "real-time playback could not start: 
 pub const ERR_SENDER_COULD_NOT_START: &str = "real-time playback could not start: {problem}";
 pub const ERR_NO_OUTPUT_CALLED: &str = "no sound output device called ({name})";
 pub const ERR_NO_DEFAULT_OUTPUT: &str = "no sound output device";
+/// Why nothing plays where the audio output chosen does not have the outputs chosen.
+pub const ERR_OUTPUT_PAIR_MISSING: &str = "Outputs {name} are not connected: {device}. Choose others in the global settings.";
 pub const ERR_PLAYBACK_ENDED: &str = "Playback ended unexpectedly, which is a bug. Playing again starts it afresh.";
 pub const ERR_OUTPUT_LOST_TITLE: &str = "The sound output has gone";
 pub const ERR_OUTPUT_LOST: &str = "Playing again opens the output the system uses now.";
@@ -258,7 +259,12 @@ pub static ERR_TRACKS_NOT_EXPORTED: &[&str] = &[
     "{count} track cannot be exported: FluidSynth is not installed",
     "{count} tracks cannot be exported: FluidSynth is not installed",
 ];
-/// How many tracks of a set cannot play without FluidSynth, or through a device that is not connected, one and more.
+/// How many tracks of a set cannot play without FluidSynth, or through a device that is not set up or not connected, one
+/// and more.
+pub static ERR_TRACKS_NEED_SETUP: &[&str] = &[
+    "{count} track cannot play: MIDI device ({{device}}) is not set up",
+    "{count} tracks cannot play: MIDI device ({{device}}) is not set up",
+];
 pub static ERR_TRACKS_NEED_FLUIDSYNTH: &[&str] = &[
     "{count} track cannot play: FluidSynth is not installed",
     "{count} tracks cannot play: FluidSynth is not installed",
@@ -269,6 +275,9 @@ pub static ERR_TRACKS_NEED_DEVICE: &[&str] = &[
 ];
 pub const ERR_WAV_EXPORT_RUNNING: &str = "a WAV export is already running";
 pub const ERR_WAV_SILENCED: &str = "the output was silenced because the mix was far too loud, so no file was written";
+/// Why a song recorded in real time was not written.
+pub const ERR_WAV_SOUND_LOST: &str = "Sound was lost in all {count} recordings, so no file was written";
+pub const ERR_WAV_OUTPUT_LOST: &str = "The sound output has gone, so no file was written";
 /// How many notes a WAV export would leave out, one and more.
 pub static ERR_WAV_NOTES_MISSING: &[&str] = &[
     "{count} note would be missing from the WAV file, because too many notes sound at once, so no file was written",

@@ -49,8 +49,9 @@ const MOST_LATE_ENDINGS: usize =
     CHANNELS * (NOTE_NUMBERS + ENDING_CONTROLS.len() + SUSTAINING_PEDALS.len());
 /// A note's messages: its note on and its note off.
 const MESSAGES_A_NOTE: usize = 2;
-/// The spans that may be asked for and not yet finished.
-const SLOTS: usize = 4;
+/// The spans the block has room for: those that may be asked for and not yet finished, and those finished that may still
+/// be read.
+pub const SLOTS: usize = 64;
 /// The most bytes of a MIDI message a span carries.
 pub const MIDI_BYTES: usize = 3;
 /// Who may open the pipes: their owner alone.
@@ -106,6 +107,8 @@ struct BlockLayout {
     ended: AtomicU32,
     /// Whether the process plays for an export: OFFLINE_BLOCK, else REALTIME_BLOCK.
     mode: AtomicU32,
+    /// The plugin's own delay in samples, as it last reported it.
+    plugin_delay: AtomicU32,
     slots: [Slot; SLOTS],
 }
 
@@ -163,6 +166,16 @@ impl SharedBlock {
         }
     }
 
+    /// The plugin's own delay in samples; none before it has loaded.
+    pub fn plugin_delay(&self) -> usize {
+        self.layout().plugin_delay.load(Ordering::Acquire) as usize
+    }
+
+    /// The process: store the delay its plugin reports, in samples.
+    pub fn set_plugin_delay(&self, delay: u32) {
+        self.layout().plugin_delay.store(delay, Ordering::Release);
+    }
+
     /// Open the block a backend made in a folder.
     pub fn open(folder: &Path) -> Result<SharedBlock, PluginHostError> {
         let memory = OpenOptions::new().read(true).write(true).open(folder.join(MEMORY))?;
@@ -204,11 +217,12 @@ impl SharedBlock {
 
     /// The backend: ask for the next span after the last asked for, whichever engine asked (spans counted from 1), its
     /// events and timing written into its slot first, and wake the process; the span asked for. None where the process
-    /// is so far behind that every slot is still in use, and the span is dropped.
-    pub fn ask(&self, input: &SpanInput<'_>) -> Option<u64> {
+    /// is so far behind that as many spans as may be are not finished, at most the block's slots, and the span is
+    /// dropped.
+    pub fn ask(&self, input: &SpanInput<'_>, most_unfinished: usize) -> Option<u64> {
         let layout = self.layout();
         let span = layout.asked.load(Ordering::Acquire) + 1;
-        if span > layout.finished.load(Ordering::Acquire) + SLOTS as u64 {
+        if span > self.last_finished() + most_unfinished.min(SLOTS) as u64 {
             return None;
         }
         let SpanInput { frames, timing, events, sound } = *input;
@@ -230,9 +244,14 @@ impl SharedBlock {
         Some(span)
     }
 
+    /// The span the process finished last, which is how many it has played; 0 before the first.
+    pub fn last_finished(&self) -> u64 {
+        self.layout().finished.load(Ordering::Acquire)
+    }
+
     /// The backend: a span's samples, where the process has finished it.
     pub fn finished(&self, span: u64) -> Option<(&[f32], &[f32])> {
-        if self.layout().finished.load(Ordering::Acquire) < span {
+        if self.last_finished() < span {
             return None;
         }
         let slot = self.slot(span);
@@ -246,7 +265,7 @@ impl SharedBlock {
 
     /// The backend, exporting: wait until a span is finished, up to a deadline.
     pub fn wait_for(&self, span: u64, deadline: Duration) -> Result<(), PluginHostError> {
-        while self.layout().finished.load(Ordering::Acquire) < span {
+        while self.last_finished() < span {
             if !wait_readable(&self.done, deadline) {
                 return Err(PluginHostError::Late);
             }
@@ -258,7 +277,7 @@ impl SharedBlock {
     /// The process: wait to be woken, then the next span asked for and not yet played, if any.
     pub fn next_asked(&self) -> Option<u64> {
         let layout = self.layout();
-        let next = layout.finished.load(Ordering::Acquire) + 1;
+        let next = self.last_finished() + 1;
         if layout.asked.load(Ordering::Acquire) >= next {
             return Some(next);
         }
@@ -297,6 +316,11 @@ impl SharedBlock {
     /// Tell the process's player to end, waking it.
     pub fn end(&self) {
         self.layout().ended.store(ENDED, Ordering::Release);
+        self.wake();
+    }
+
+    /// Wake the process's player where it waits for a span.
+    pub fn wake(&self) {
         signal(&self.wake);
     }
 
@@ -394,7 +418,7 @@ mod tests {
         let first = 1;
         let sound = (left_in.as_slice(), right_in.as_slice());
         let asked = SpanInput { frames, timing, events: &[note], sound };
-        assert_eq!(backend.ask(&asked), Some(first));
+        assert_eq!(backend.ask(&asked, SLOTS), Some(first));
         let span = process.next_asked().unwrap();
         let (input, left, right) = process.play(span);
         assert_eq!((input.frames, input.timing, input.events), (frames, timing, &[note][..]));
@@ -409,16 +433,17 @@ mod tests {
     }
 
     #[test]
-    fn a_span_is_dropped_while_every_slot_is_in_use() {
+    fn a_span_is_dropped_while_as_many_as_may_be_are_not_finished() {
         let name = "full";
         let folder = folder(name);
         let backend = SharedBlock::create(&folder, ProcessingMode::Realtime).unwrap();
         let sound: (&[f32], &[f32]) = (&[], &[]);
         let input = SpanInput { frames: 1, timing: SpanTiming::default(), events: &[], sound };
-        for span in 1..=SLOTS as u64 {
-            assert_eq!(backend.ask(&input), Some(span));
+        let few = 4;
+        for most in [few, SLOTS] {
+            while backend.ask(&input, most).is_some() {}
+            assert_eq!(backend.layout().asked.load(Ordering::Acquire), most as u64);
         }
-        assert_eq!(backend.ask(&input), None);
     }
 
     #[test]

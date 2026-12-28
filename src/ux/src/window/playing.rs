@@ -13,6 +13,7 @@ use llamatron_session::error::SessionError;
 use llamatron_session::launch::{LaunchOptions, LaunchStep};
 use llamatron_session::navigation::focus::Focus;
 use llamatron_strings::text::errors::{ERR_OUTPUT_LOST, ERR_OUTPUT_LOST_TITLE, ERR_PLAYBACK_ENDED};
+use llamatron_strings::text::midi_devices::ERR_INPUT_TITLE;
 
 use crate::description::page::UiPageDescription;
 use crate::lights::{UiLightState, UiPlayingNow};
@@ -27,9 +28,10 @@ impl UiWindow {
         self.session.playback.is_playing()
     }
 
-    /// Plan what plays ahead between inputs, hearing the edits made meanwhile, and carry the launch on; what the session
-    /// says of them, and playback a bug ended, go to the status, and a sound output that went away to a dialog. What
-    /// the engine is asked for: quitting, where the launch has ended.
+    /// Plan what plays ahead between inputs, hearing the edits made meanwhile, follow an export under way, and continue
+    /// the launch; what the session says of them, and playback a bug ended, go to the status, and a sound output that
+    /// went away, and an audio input that is not heard, to a dialog. What the engine is asked for: quitting, where the
+    /// launch has ended.
     pub fn tick(&mut self) -> Vec<UiEngineRequest> {
         self.forget_context();
         self.session.open_chosen_keyboard();
@@ -41,13 +43,22 @@ impl UiWindow {
                 }
             });
         }
+        // It waits for a dialog that is open to close, which it would close with what is filled in.
+        if !self.has_subwindow() {
+            if let Some(text) = self.session.playback.take_input_problem() {
+                self.session.show_refusal(Refused::shown(ERR_INPUT_TITLE, vec![text]));
+            }
+        }
         if let Some(said) = self.session.tick_playback() {
             self.session.tell(said);
         }
-        match self.session.tick_launch(Instant::now()) {
-            LaunchStep::GoOn => Vec::new(),
-            LaunchStep::Quit => vec![UiEngineRequest::Quit],
+        if let Some(ended) = self.session.tick_export() {
+            self.tell_saved(ended.into_status());
         }
+        if self.session.tick_launch(Instant::now()) == LaunchStep::Quit {
+            self.asked.push(UiEngineRequest::Quit);
+        }
+        self.take_asked()
     }
 
     /// Begin the launch the command line asks for, a recording opening without the boot, so that its take opens on

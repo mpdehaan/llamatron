@@ -7,6 +7,8 @@
 
 use std::ops::RangeInclusive;
 
+use llamatron_strings::ValueText;
+
 use crate::editing::plain::PlainValue;
 
 /// One choice of a setting: the value stored, the text a person sees for it, the shorter text a narrow cell shows for it,
@@ -16,13 +18,21 @@ pub struct LabeledChoice {
     pub value: PlainValue,
     pub label: String,
     pub(crate) short: Option<String>,
+    /// The number and the unit its text is made of, where it is a measured value, such as a length in bars.
+    pub(crate) measured: Option<ValueText>,
     pub heading: Option<&'static str>,
 }
 
 impl LabeledChoice {
     /// A value, shown by its name.
     pub fn of(value: PlainValue, label: String) -> LabeledChoice {
-        LabeledChoice { value, label, short: None, heading: None }
+        LabeledChoice { value, label, short: None, measured: None, heading: None }
+    }
+
+    /// A measured value, shown by its number and its unit.
+    pub fn from_measured(value: PlainValue, text: ValueText) -> LabeledChoice {
+        let label = text.whole();
+        LabeledChoice { measured: Some(text), ..LabeledChoice::of(value, label) }
     }
 
     /// A word, shown by its name.

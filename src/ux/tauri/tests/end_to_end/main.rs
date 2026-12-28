@@ -43,9 +43,13 @@ mod keyboard;
 #[cfg(test)]
 mod lists;
 #[cfg(test)]
+mod long_plugin_name;
+#[cfg(test)]
 mod main_paths;
 #[cfg(test)]
 mod menus;
+#[cfg(test)]
+mod midi_device;
 #[cfg(test)]
 mod page_buttons;
 #[cfg(test)]

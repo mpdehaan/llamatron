@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The pages the sidebar's rows open. Those that are drawings, under their fields where they have any, each worked out
-//! from the open set by the drawing code the text UI shares, a module each, registered by one line: a scale's keyboard,
-//! a draw's slots and a pattern's views; and those that are fields alone, the Mixers page, registered beside them.
+//! The pages of the sidebar's rows that are drawings, under their fields where they have any, each worked out from the
+//! open set by the crate that draws its picture, a module each, registered by one line: a scale's keyboard, a draw's
+//! slots and a pattern's views.
 
 mod draw;
 pub mod pattern;
@@ -18,7 +18,6 @@ use llamatron_session::navigation::page_address::PageAddress;
 use crate::description::details::UiDetailsDescription;
 use crate::description::drawing::UiDrawing;
 use crate::looks::details::UiSourcedPage;
-use crate::looks::mixers_page::MIXERS_PAGE;
 use crate::looks::pages::UiShownVisit;
 
 /// A page drawn as the terminal draws it: the sidebar's mode whose rows open it, and its description from the open set
@@ -33,15 +32,12 @@ pub struct UiBespokePage {
 /// Every bespoke page, a line each.
 static BESPOKE_PAGES: [UiBespokePage; 3] = [scale::PAGE, draw::PAGE, pattern::PAGE];
 
-/// The pages of the sidebar's rows that are fields alone, with no drawing, a line each: the Mixers page.
-static FIELD_PAGES: [UiBespokePage; 1] = [MIXERS_PAGE];
-
 /// The bespoke page an address of a sidebar's row opens, with the row's name; none for an address no such page draws.
 pub fn bespoke_page(address: &PageAddress) -> Option<(&'static UiBespokePage, &str)> {
     let PageAddress::Item { mode, name } = address else {
         return None;
     };
-    let page = BESPOKE_PAGES.iter().chain(&FIELD_PAGES).find(|page| page.mode == *mode)?;
+    let page = BESPOKE_PAGES.iter().find(|page| page.mode == *mode)?;
     Some((page, name))
 }
 

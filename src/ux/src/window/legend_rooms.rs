@@ -65,20 +65,27 @@ const ADD_TRACK: UiPlaceFacts =
 const ADD_SCENE: UiPlaceFacts =
     &[Fact::OnAddScene, Fact::OnSceneOrClip, Fact::Playing, Fact::CanAdd, Fact::AddKeyReaches];
 
-/// The places of a page of settings: a setting; one beside the page's name; one that always has a value, as a scale's
-/// do; one beside a list a person adds to; a row of such a list on a tab of no settings.
-const SETTING: UiPlaceFacts = &[Fact::CanAdjust, Fact::CanClear];
+/// The places of a page of settings: a setting beside the page's name; one that always has a value, as a scale's do; one
+/// beside a list a person adds to; a row of such a list on a tab of no settings.
 const NAMED_SETTING: UiPlaceFacts = &[Fact::CanAdjust, Fact::CanClear, Fact::HasName];
 const REQUIRED_SETTING: UiPlaceFacts = &[Fact::CanAdjust, Fact::HasName];
 const LISTED_SETTING: UiPlaceFacts =
     &[Fact::CanAdjust, Fact::CanClear, Fact::CanAdd, Fact::AddKeyReaches];
 const LIST_ROW: UiPlaceFacts = &[Fact::CanAdd, Fact::AddKeyReaches];
 
-/// The places of an instrument's page, with all that one engine or another adds to them, so that the room is the same
-/// whichever engine is chosen: a setting of a part of a sound that starts again, and one of a sound that says words.
-const SOUND_SETTING: UiPlaceFacts =
-    &[Fact::CanAdjust, Fact::CanClear, Fact::OnReset, Fact::HasOwnSound, Fact::HasOtherTabs];
+/// The places of a sound's page, an instrument's or a mixer's, with all that one engine or another adds to them, so that
+/// the room is the same on all of them, whichever engine is chosen: a setting of a part of a sound that starts again,
+/// and one of a sound that says words.
+const SOUND_SETTING: UiPlaceFacts = &[
+    Fact::OnInstrumentPage,
+    Fact::CanAdjust,
+    Fact::CanClear,
+    Fact::OnReset,
+    Fact::HasOwnSound,
+    Fact::HasOtherTabs,
+];
 const WORDS_SETTING: UiPlaceFacts = &[
+    Fact::OnInstrumentPage,
     Fact::CanAdjust,
     Fact::CanClear,
     Fact::OnReset,
@@ -168,10 +175,10 @@ impl UiWindow {
             PageAddress::Arrange => {
                 vec![CORNER, TRACK_HEADER, SCENE_HEADER, CLIP, EMPTY_CELL, ADD_TRACK, ADD_SCENE]
             }
-            PageAddress::Track { half: TrackHalf::Instrument, .. } => {
+            PageAddress::Track { half: TrackHalf::Instrument, .. }
+            | PageAddress::Item { mode: SidebarMode::Mixers, .. } => {
                 vec![SOUND_SETTING, WORDS_SETTING]
             }
-            PageAddress::Item { mode: SidebarMode::Mixers, .. } => vec![SETTING],
             PageAddress::Track { half: TrackHalf::Track, .. } | PageAddress::Scene { .. } => {
                 vec![NAMED_SETTING, LIST_ROW]
             }

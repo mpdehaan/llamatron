@@ -9,6 +9,7 @@ use std::path::Path;
 use std::process::ExitCode;
 use std::time::Instant;
 
+use llamatron_checks::command_line::MISUSED;
 use llamatron_document::Document;
 use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_strings::named;
@@ -23,7 +24,6 @@ use crate::text::{
     ERR_SHOW_PICTURE_TIMES_ARGUMENTS, MSG_PICTURE_LAGS, MSG_PICTURE_SLOW,
     MSG_SHOW_PICTURE_TIMES_ARGUMENTS,
 };
-use crate::MISUSED;
 
 /// How many milliseconds a picture may take, worked out from a formula or measured, and from how many a person notices
 /// that it lags.

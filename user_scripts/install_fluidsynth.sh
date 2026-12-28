@@ -55,15 +55,7 @@ native() {
     fi
 }
 
-# Asks a yes or no question, and answers no when nobody is at the keyboard to say.
-asked_yes() {
-    answer=''
-    if [ -t 0 ]; then
-        printf '%s [y/N] ' "$1"
-        read -r answer || answer=''
-    fi
-    [ "$answer" = 'y' ] || [ "$answer" = 'Y' ]
-}
+. "$(dirname "$0")/../development/scripts/asked_yes.sh"
 
 if [ ! -x "$BREW" ]; then
     echo "Homebrew, the Mac's package manager, is needed to install FluidSynth, and it isn't in $BREW_PREFIX."
@@ -86,7 +78,7 @@ if [ -x "$FLUIDSYNTH" ]; then
     echo "FluidSynth is installed: $FLUIDSYNTH"
 else
     echo "Installing FluidSynth with $BREW"
-    native "$BREW" install fluid-synth
+    native "$BREW" install --yes fluid-synth
 fi
 if [ ! -x "$FLUIDSYNTH" ]; then
     echo "FluidSynth still isn't at $FLUIDSYNTH after installing." >&2

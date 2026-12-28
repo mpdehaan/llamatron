@@ -131,6 +131,9 @@ pub static DIALOG_BUTTONS: Bar = Bar::new(&[&[Command::ChooseInDialog, Command::
 /// The buttons under a notice, a titled refusal included: OK, which closes it as ESC does (2860 B).
 pub static NOTICE_BUTTONS: Bar = Bar::new(&[&[Command::CloseNotice]]);
 
+/// The button under an export's progress: Cancel, which cancels it as ESC does.
+pub static PROGRESS_BUTTONS: Bar = Bar::new(&[&[Command::Cancel]]);
+
 /// The buttons under the set's page's Set tab, as the text UI's File page has them: New, Open and Save, as the top
 /// bar's, and Save As (the user, 2026-12-14).
 pub static SET_PAGE_BUTTONS: Bar =
@@ -154,6 +157,14 @@ pub static LISTEN_BUTTONS: Bar = Bar::new(&[&[
 /// The buttons at the foot of a plugin's settings on its track's Instrument page: Open, which opens the plugin's own
 /// window.
 pub static PLUGIN_BUTTONS: Bar = Bar::new(&[&[Command::OpenPlugin]]);
+
+/// The buttons at the foot of a MIDI device's settings on its track's Instrument page: one that starts a new device,
+/// one that saves the track's settings as the device, and one that deletes the device.
+pub static MIDI_DEVICE_BUTTONS: Bar =
+    Bar::new(&[&[Command::NewDevice, Command::SaveDevice, Command::DeleteDevice]]);
+
+/// The button under the Latency of a MIDI device, which measures it.
+pub static LATENCY_BUTTONS: Bar = Bar::new(&[&[Command::MeasureLatency]]);
 
 /// The buttons under a page whose tab has none of its own: its item's, then those that play what it shows.
 pub static PAGE_BUTTONS: [&Bar; 2] = [&ITEM_BUTTONS, &LISTEN_BUTTONS];

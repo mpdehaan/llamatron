@@ -41,8 +41,6 @@ const ACCENTED_STEP: usize = 0;
 const GLIDED_STEP: usize = 2;
 /// How many times a ratcheted step plays its note.
 const RATCHET: i64 = 3;
-/// The channel the song's MIDI instrument plays on.
-const CHANNEL: i64 = 1;
 
 const PLAIN: NoteMarks = NoteMarks { accent: false, glide: false, style: NoteStyle::NONE };
 const ACCENTED: NoteMarks = NoteMarks { accent: true, ..PLAIN };
@@ -77,7 +75,7 @@ type KindAndSettings = (&'static str, GeneratorSettings);
 
 /// A song in C major whose one clip plays a bar once through a generator, or none, on an instrument with Glide off.
 fn song_playing(bar: Pattern, kind: TrackType, generator: Option<KindAndSettings>) -> Setlist {
-    let instrument = Instrument::through_port(test_names::KEYS, CHANNEL).expect("an instrument");
+    let instrument = Instrument::through_midi_device(test_names::KEYS);
     let mut set = song_of_pattern(bar, kind, instrument);
     if let Some((name, settings)) = generator {
         list_generator(&mut set, TRACK, name, settings);

@@ -68,6 +68,7 @@ impl HasLayout for MultimodeFilter {
             ObjectSetting::of(&KEY_TRACK),
             ObjectSetting::of(&Self::STARTS.drive),
         ])
+        .with_first(&[MODE.id()])
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

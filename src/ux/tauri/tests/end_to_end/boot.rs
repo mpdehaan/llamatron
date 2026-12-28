@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The box turning on and off: every headless page starts by skipping its boot with ENTER, which must end it at once;
+//! The box turning on and off: every headless page starts with its boot, which ENTER must end at once while it plays;
 //! the power button, only a cosmetic simulation (3402 A), switches the box off, and a click on any cell or any key
 //! brings it back, playing the boot again, the window then exactly as before; the boot left alone plays to its end, pictured at each stage, as is the shutdown;
 //! and left alone with its clock running, it draws each frame within a budget and ends in the window.
@@ -21,6 +21,14 @@ const A_KEY: &str = DOWN;
 /// The longest a frame of the boot may wait for the next, in ms: past its longest measured with no other test running
 /// beside it, 80 to 114, and far under the seconds a board costly to draw stalls the boot on its first frame.
 const FRAME_BUDGET: f64 = 250.0;
+/// How long each stage of the boot plays, in the order they play, in ms.
+const STAGE_LENGTHS: &[u32] = &[
+    BOOT_TIMES.dark,
+    BOOT_TIMES.power,
+    BOOT_TIMES.self_test,
+    BOOT_TIMES.phosphor,
+    BOOT_TIMES.settle,
+];
 
 /// What the boot is doing, how many of the board's lights are lit, when the first description was drawn and the boot
 /// last ended, and the longest wait between two of its frames since it last began, in the page's milliseconds.
@@ -34,13 +42,26 @@ pub(crate) struct UiBootReport {
     pub longest_frame_at: f64,
 }
 
-/// The boot playing as the headless page starts, and ENTER ending it at once.
+impl UiBootReport {
+    /// Whether the boot has ended by itself, by the page's own times: it played for at least all its stages' length.
+    fn has_played_whole(&self) -> bool {
+        let whole = f64::from(STAGE_LENGTHS.iter().sum::<u32>());
+        let played = self.drawn_at.zip(self.ended_at).map(|(drawn, ended)| ended - drawn);
+        self.mode.is_none() && played.is_some_and(|played| played >= whole)
+    }
+}
+
+/// The boot playing as the headless page starts, and ENTER ending it at once. On a busy computer the boot may have
+/// played whole before the page answers, and then nothing is left to skip.
 pub(crate) fn skip_the_boot(door: &mut UiPageDoor) {
-    let playing: UiBootReport = door.ask(&UiDoorStep::Boot);
-    assert_eq!(playing.mode.as_deref(), Some(BOOTING), "the window starts with its boot");
+    let start: UiBootReport = door.ask(&UiDoorStep::Boot);
+    if start.has_played_whole() {
+        return;
+    }
+    assert_eq!(start.mode.as_deref(), Some(BOOTING), "the window starts with its boot: {start:?}");
     let _: Value = door.ask(&UiDoorStep::Keys { keys: vec![ENTER.to_string()] });
     let skipped: UiBootReport = door.ask(&UiDoorStep::Boot);
-    assert_eq!(skipped.mode, None, "ENTER ends the boot at once");
+    assert_eq!(skipped.mode, None, "ENTER ends the boot at once: {skipped:?}");
 }
 
 fn power_hint() -> String {
@@ -55,14 +76,12 @@ fn expect_mode(tour: &mut UiTour, report: &UiBootReport, mode: Option<&str>, pro
 /// The boot the window starts with, pictured at each of its stages, ending in the window. Its times are said for the
 /// start's measure.
 pub(crate) fn the_boot_plays_each_stage_into_the_window(door: &mut UiPageDoor) {
-    let times = BOOT_TIMES;
-    let lengths = [times.dark, times.power, times.self_test, times.phosphor, times.settle];
     let mut start = 0;
-    for length in lengths {
+    for &length in STAGE_LENGTHS {
         for share in PICTURES_A_STAGE {
             let thirds = PICTURES_A_STAGE.len() as u32 + 1;
             let at = picture_at(door, BOOTING, start + length * share / thirds);
-            if length == times.self_test {
+            if length == BOOT_TIMES.self_test {
                 let lit = at.lights_lit;
                 assert!(lit > 1, "only {lit} light lit in the self-test at {start} ms");
             }

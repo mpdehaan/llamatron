@@ -6,6 +6,7 @@
 
 use crate::commands::pending_object::SharedPending;
 use crate::objects::global::GlobalSettings;
+use crate::objects::midi_devices::operations::SavedDevice;
 use crate::objects::setlist::Setlist;
 use crate::objects::song::Song;
 
@@ -61,6 +62,7 @@ pub struct EditScope<'a> {
     pub global: &'a mut GlobalSettings,
     pub song: String,
     pub pending: Option<SharedPending>,
+    saved_device: Option<SavedDevice>,
 }
 
 impl<'a> EditScope<'a> {
@@ -70,7 +72,19 @@ impl<'a> EditScope<'a> {
         global: &'a mut GlobalSettings,
         song: String,
     ) -> EditScope<'a> {
-        EditScope { setlist, global, song, pending: None }
+        EditScope { setlist, global, song, pending: None, saved_device: None }
+    }
+
+    /// Every track of the set that names a MIDI device follows it as it was saved, in the steps of the set's undo
+    /// history too, since no undo takes back what is saved of a device.
+    pub(crate) fn follow_saved_device(&mut self, device: SavedDevice) {
+        device.follow_in(self.setlist);
+        self.saved_device = Some(device);
+    }
+
+    /// The MIDI device that the change saved; none where it saved none.
+    pub fn saved_device(&self) -> Option<&SavedDevice> {
+        self.saved_device.as_ref()
     }
 
     pub fn song(&mut self) -> Option<&mut Song> {

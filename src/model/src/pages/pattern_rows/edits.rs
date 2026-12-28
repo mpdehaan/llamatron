@@ -587,20 +587,18 @@ fn type_choice(row: &str, press: &RowInput<'_>) -> RowEdit {
     })
 }
 
+/// The title of the box a row's number is asked in: the row's label and the number's bounds.
+pub(crate) fn number_title(label: &str, (lowest, highest): (i64, i64)) -> String {
+    let words =
+        [(fill::ROW, label.into()), (fill::LOW, lowest.into()), (fill::HIGH, highest.into())];
+    named(messages::MSG_NUMBER_PROMPT, &words)
+}
+
 /// A number a row asks in a box titled with its label and bounds, stored as typed, nothing written beside it.
 fn number_question(row: &str, (lowest, highest): (i64, i64), value: i64) -> NumberQuestion {
-    let label = row_label(row).to_string();
-    let title = named(
-        messages::MSG_NUMBER_PROMPT,
-        &[
-            (fill::ROW, label.as_str().into()),
-            (fill::LOW, lowest.into()),
-            (fill::HIGH, highest.into()),
-        ],
-    );
     NumberQuestion {
         row: row.to_string(),
-        title,
+        title: number_title(row_label(row), (lowest, highest)),
         value,
         lowest,
         highest,

@@ -19,6 +19,7 @@ use llamatron_model::addresses::TrackRef;
 use llamatron_model::fields::shown_numbers::whole_part;
 use llamatron_model::fields::shown_rows::shown_row;
 use llamatron_model::objects::choices::sound_engine::SOUND_ENGINE_NAMES;
+use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_model::objects::instrument::SOUND_ENGINE;
 use llamatron_model::objects::setlist::shown::named_in;
@@ -116,7 +117,12 @@ pub(super) fn instrument_data(
     at: DrawnAt,
 ) -> Option<Data> {
     let object = PageObject::Instrument(track);
-    let instrument = scope.setlist().instrument(&object.instrument_key(scope)?)?;
+    let song = scope.song_name();
+    let owner = InstrumentOwner {
+        song,
+        track: track.id,
+    };
+    let instrument = scope.setlist().instrument(&owner.key())?;
     let engine = instrument.get(&SOUND_ENGINE);
     let sound = Sound::of(instrument).synth().clone();
     let kind = instrument
@@ -264,6 +270,8 @@ impl InstrumentWriter<'_> {
                     .map_or("", |definition| definition.text);
                 Some(Data::map_of(vec![(keys::BUTTON, Data::text(title))]))
             }
+            // The level moves with the sound.
+            PageRow::InputLevel { .. } => None,
         }
     }
 
@@ -282,7 +290,7 @@ impl InstrumentWriter<'_> {
         let is_on = (row.control == ControlKind::Toggle).then(|| Data::Bool(row.is_on()));
         Data::map_of(vec![
             (keys::LABEL, Data::text(label)),
-            (keys::VALUE, Data::text(&shown_row(row).text)),
+            (keys::VALUE, Data::text(&shown_row(row).text.whole())),
             (keys::IS_ON, is_on.unwrap_or(Data::Null)),
             (keys::IS_GAUGE, Data::Bool(row.gauge().is_some())),
             (keys::PLACE, place.map_or(Data::Null, whole)),

@@ -119,10 +119,10 @@ pub(crate) fn start_controls(tempo: f64) -> Vec<ControlValue> {
     controls
 }
 
-/// What each outside sound, each FluidSynth channel from 0 and then each plugin's slot, plays into: the submixer the
-/// instrument on it chose, counted from 1, that instrument's effect blocks and its Volume; the first submixer, no
-/// effects and full level for one nothing plays. The lists reach as far as the last plugin's slot played, and no
-/// further.
+/// What each outside sound, each FluidSynth channel from 0, then each plugin's slot and then each audio input's, plays
+/// into: the submixer the instrument on it chose, counted from 1, that instrument's effect blocks and its Volume; the
+/// first submixer, no effects and full level for one nothing plays. The lists reach as far as the last slot played, and
+/// no further.
 pub fn outside_sounds(played: &[RoutedInstrument<'_>], plugins: PluginBlocks<'_>) -> OutsideSounds {
     let places: Vec<(usize, &RoutedInstrument<'_>)> =
         played.iter().filter_map(|routed| Some((outside_index(&routed.route)?, routed))).collect();
@@ -140,12 +140,14 @@ pub fn outside_sounds(played: &[RoutedInstrument<'_>], plugins: PluginBlocks<'_>
     sounds
 }
 
-/// The place among the outside sounds of what a route plays through: a FluidSynth channel, or a plugin's slot after
-/// them; none for any other route.
+/// The place among the outside sounds of what a route is heard through in the mix: a FluidSynth channel, a plugin's slot
+/// after them, or an audio input's after those; none for any other route.
 fn outside_index(route: &TrackOutput) -> Option<usize> {
-    let sound = match opened_port(&route.port).kind {
-        PortKind::FluidSynth => OutsideSound::FluidChannel(usize::try_from(route.channel).ok()?),
+    let (port, channel) = route.place_in_mix()?;
+    let sound = match opened_port(&port).kind {
+        PortKind::FluidSynth => OutsideSound::FluidChannel(usize::try_from(channel).ok()?),
         PortKind::Plugin { slot } => OutsideSound::Plugin(slot),
+        PortKind::Input { slot } => OutsideSound::Input(slot),
         PortKind::Midi | PortKind::BuiltIn { .. } => return None,
     };
     Some(sound.index()).filter(|index| *index < OUTSIDE_SOUNDS)

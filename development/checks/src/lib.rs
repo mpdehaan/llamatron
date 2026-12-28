@@ -13,6 +13,7 @@ pub(crate) mod changed_lines;
 pub mod code_forms;
 pub mod code_lines;
 pub(crate) mod code_text;
+pub mod command_line;
 pub mod crate_lines;
 pub mod dead_code;
 pub mod duplicate_functions;

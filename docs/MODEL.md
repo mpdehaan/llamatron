@@ -12,13 +12,59 @@ caption is `GLOBAL/FILE SETTINGS`. It opens on the Global tab, followed by the
 
 ![The Global tab of the settings page](screenshots/global.png)
 
-The Global tab holds the settings that apply to every set. Its **MIDI Input**
-group sets up a MIDI keyboard plugged into the computer. See
-[MIDI Input](MIDI_INPUT.md). These settings are stored in
-`~/.llamatron/settings.yml`, never in a set's file, with the size of the type
-that `Ctrl++` and `Ctrl+-` choose. A change is saved at once, and Undo does not
-take it back. Saving the set leaves them alone, and quitting never asks about
-them.
+The Global tab contains the settings that apply to every set. Its **Audio
+Output** group chooses where the sound comes out. See
+[Audio Output](#audio-output). Its **MIDI Input** group sets up a MIDI keyboard
+plugged into the computer. See [MIDI Input](MIDI_INPUT.md). These settings are
+saved in `~/.llamatron/settings.yml`, never in a set's file, with the size of
+the type that `Ctrl++` and `Ctrl+-` choose. A change is saved at once, and Undo
+does not take it back. Saving the set leaves them alone, and quitting never asks
+about them.
+
+### Audio Output
+
+To choose where llamatron's sound comes out, such as an audio interface or
+headphones:
+
+1. Click the gear in the top bar, or press `Ctrl+F`. The settings page opens on
+   its Global tab.
+2. In the **Audio Output** group, set **Device** to the output. The picker lists
+   the computer's sound outputs as it opens. A song that is playing stops.
+3. Where the device has more than two outputs, set **Outputs** to the two that
+   the speakers are plugged into.
+4. Press Play. Everything that llamatron plays comes out of the output chosen:
+   songs, clips, Listen, the keys of a MIDI keyboard, FluidSynth and plugins.
+
+| Setting | What it does |
+| --- | --- |
+| Device | The sound output that plays. By default it is `System default`, the output that the computer's own sound settings choose. A saved device that is not connected now reads `(not connected)`. |
+| Outputs | Which two of the device's outputs play, such as `1 & 2` or `3 & 4`. By default they are `1 & 2`, and choosing another Device goes back to them. Saved outputs that the device does not have now read `(not connected)`. |
+| Buffer | How many samples the device takes at once: `128`, `256`, `512` or `1024`. By default it is `256`. Changing it stops a song that is playing. |
+
+A larger **Buffer** gives synths and plugins more time to work out their sound.
+Choose one if you hear clicks or gaps. Keys that you play by hand then sound
+later, most of all through plugins, but the tracks of a song stay in time with
+each other. If the device cannot do the size you choose, it does the nearest one
+that it can.
+
+While the chosen device is not connected, llamatron plays through the system
+default, and the message above the page says so. The choice stays saved: plug the
+device back in, and the next Play comes out of it.
+
+Two connected devices with the same name are listed with a number, such as
+`USB Audio (1)` and `USB Audio (2)`. The numbers can swap when you unplug one of
+them, so check **Device** after you plug it back in.
+
+> [!NOTE]
+> Where the device is connected but does not have the chosen outputs, nothing
+> plays, so that the sound never comes out of the wrong ones. A message names the
+> missing outputs. Choose others in **Outputs**.
+
+To play through another output for one run only, start llamatron with
+`--sound-output` and the output's name
+([Starting llamatron](GETTING_STARTED.md#starting-llamatron)). It wins over the
+Global tab and changes nothing that is saved. A WAV export is the same whatever
+output is chosen.
 
 ## Set Tab
 

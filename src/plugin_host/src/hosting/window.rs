@@ -131,19 +131,28 @@ impl PluginWindow {
             }
         }
         window.center();
+        let opened = PluginWindow { view, frame };
+        opened.bring_to_front(main_thread);
+        Ok(opened)
+    }
+
+    /// Bring the window in front of every other, llamatron's own included, back from the Dock where it is minimized. The
+    /// window is ordered in front whether or not macOS lets this process, which is not the one the person works in,
+    /// become the active one.
+    pub(crate) fn bring_to_front(&self, main_thread: MainThreadMarker) {
+        let window = &self.frame.window;
+        if window.isMiniaturized() {
+            window.deminiaturize(None);
+        }
         window.makeKeyAndOrderFront(None);
+        window.orderFrontRegardless();
         NSApplication::sharedApplication(main_thread).activate();
-        Ok(PluginWindow { view, frame })
     }
 
-    /// Bring the window in front of the others again.
-    pub(crate) fn show(&self) {
-        self.frame.window.makeKeyAndOrderFront(None);
-    }
-
-    /// Whether the person closed the window with its own close button.
+    /// Whether the person closed the window with its own close button; one minimized to the Dock is still open.
     pub(crate) fn is_closed(&self) -> bool {
-        !self.frame.window.isVisible()
+        let window = &self.frame.window;
+        !window.isVisible() && !window.isMiniaturized()
     }
 }
 

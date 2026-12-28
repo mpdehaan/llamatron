@@ -70,6 +70,10 @@ impl Mixer {
         self.volume.carry(&from.volume);
     }
 
+    pub(crate) fn set_plugin_reserve(&mut self, spans: usize) {
+        self.effects.set_plugin_reserve(spans);
+    }
+
     pub(crate) fn set_tempo(&mut self, tempo: f64) {
         self.effects.set_tempo(tempo);
     }

@@ -25,7 +25,10 @@ use crate::audio::player::{self, AudioCommand, Commands};
 use crate::built_in_event::BuiltInEvent;
 use crate::constants::wire::{event, INSTRUMENTS_PER_PORT};
 use crate::daemon::{DrumHitRequest, HitStore};
+use crate::engine::recording::RecordingTap;
 use crate::engine::MidiTarget;
+#[cfg(any(test, feature = "testing"))]
+use crate::input::testing;
 use crate::sender::engine::TimedEvent;
 
 const MIDI_BYTES: usize = 3;
@@ -44,6 +47,11 @@ impl Shared {
         player::send(&self.commands, command);
     }
 
+    /// Record what a tap is on from the moment heard at a reading of the clock, or nothing.
+    pub(crate) fn record(&self, at: f64, tap: Option<Box<RecordingTap>>) {
+        self.send(AudioCommand::Record { when: at - self.delay, tap });
+    }
+
     fn forget_after(&self) -> f64 {
         clock::now() - self.delay
     }
@@ -55,16 +63,53 @@ impl Shared {
     }
 }
 
+/// What a port that only records was given: its name, each message with its moment, and whether a message is given ahead of
+/// its moment.
+pub struct RecordedPort {
+    /// The name by which a stand-in synth of a test hears it.
+    #[cfg(any(test, feature = "testing"))]
+    name: String,
+    sent: Vec<(f64, Vec<u8>)>,
+    scheduled: bool,
+}
+
+impl RecordedPort {
+    pub(crate) fn new(name: &str, scheduled: bool) -> RecordedPort {
+        #[cfg(not(any(test, feature = "testing")))]
+        let _ = name;
+        RecordedPort {
+            #[cfg(any(test, feature = "testing"))]
+            name: name.to_string(),
+            sent: Vec::new(),
+            scheduled,
+        }
+    }
+
+    /// Record a message at its moment, or now where that has passed or messages are sent as they come.
+    fn record(&mut self, data: &[u8], at: f64) {
+        let now = clock::now();
+        let moment = if self.scheduled { at.max(now) } else { now };
+        #[cfg(any(test, feature = "testing"))]
+        testing::hear(&self.name, moment, data);
+        self.sent.push((moment, data.to_vec()));
+    }
+
+    /// Forget each message whose moment has not come.
+    fn forget_coming(&mut self) {
+        let now = clock::now();
+        #[cfg(any(test, feature = "testing"))]
+        testing::forget_after(&self.name, now);
+        self.sent.retain(|(moment, _)| *moment <= now);
+    }
+}
+
 pub enum PortOutput {
-    Recording {
-        sent: Vec<(f64, Vec<u8>)>,
-        scheduled: bool,
-    },
+    Recording(RecordedPort),
     BuiltIn {
         first: usize,
         shared: Shared,
     },
-    /// FluidSynth, or a plugin: MIDI played by the daemon's own engine.
+    /// FluidSynth, a plugin, or a sound input's fades: MIDI played by the daemon's own engine.
     Outside {
         target: MidiTarget,
         shared: Shared,
@@ -79,7 +124,6 @@ impl PortOutput {
     /// Send a message now.
     pub fn send(&mut self, data: &[u8]) {
         match self {
-            PortOutput::Recording { sent, .. } => sent.push((clock::now(), data.to_vec())),
             #[cfg(target_os = "macos")]
             PortOutput::CoreMidi(port) => port.send_now(data),
             #[cfg(not(target_os = "macos"))]
@@ -116,10 +160,7 @@ impl PortOutput {
     /// Hand a message over to be sent at a reading of the clock, or at once when that moment has passed.
     pub fn send_at(&mut self, data: &[u8], at: f64) {
         match self {
-            PortOutput::Recording { sent, scheduled } => {
-                let moment = if *scheduled { at.max(clock::now()) } else { clock::now() };
-                sent.push((moment, data.to_vec()));
-            }
+            PortOutput::Recording(port) => port.record(data, at),
             PortOutput::BuiltIn { first, shared } => {
                 built_in_note(
                     *first,
@@ -143,10 +184,7 @@ impl PortOutput {
     /// Take back every message held whose moment has not come.
     pub fn flush(&mut self) {
         match self {
-            PortOutput::Recording { sent, .. } => {
-                let now = clock::now();
-                sent.retain(|item| item.0 <= now);
-            }
+            PortOutput::Recording(port) => port.forget_coming(),
             PortOutput::BuiltIn { first, shared } => {
                 let last = *first + INSTRUMENTS_PER_PORT - 1;
                 shared.send(AudioCommand::Forget {
@@ -169,31 +207,40 @@ impl PortOutput {
     /// Return every fade's gain the daemon's own engine plays to full, as stopping everything does; a port to a device
     /// has none.
     pub fn return_gains_to_full(&mut self) {
-        if let PortOutput::BuiltIn { shared, .. } | PortOutput::Outside { shared, .. } = self {
+        if let Some(shared) = self.shared() {
             shared.send(AudioCommand::FullGain);
+        }
+    }
+
+    /// What the ports the daemon's own engine plays share; none for a port to a device.
+    pub(crate) fn shared(&self) -> Option<&Shared> {
+        match self {
+            PortOutput::BuiltIn { shared, .. } | PortOutput::Outside { shared, .. } => Some(shared),
+            _ => None,
         }
     }
 
     /// Stop every voice the daemon's own engine plays and clear its safety guard's mute; a port to a device has none.
     pub(crate) fn silence_voices(&mut self) {
-        if let PortOutput::BuiltIn { shared, .. } | PortOutput::Outside { shared, .. } = self {
+        if let Some(shared) = self.shared() {
             shared.send(AudioCommand::Silence);
         }
     }
 
     /// Close the port; a recording keeps only what was delivered, in the order of its moments.
     pub fn close(&mut self) {
-        if let PortOutput::Recording { sent, scheduled: true } = self {
-            let now = clock::now();
-            sent.retain(|item| item.0 <= now);
-            sent.sort_by(|first, second| first.0.total_cmp(&second.0));
+        if let PortOutput::Recording(port) = self {
+            if port.scheduled {
+                port.forget_coming();
+                port.sent.sort_by(|first, second| first.0.total_cmp(&second.0));
+            }
         }
     }
 
     /// What a recording output was given, empty for any other.
     pub fn recorded(&self) -> Vec<(f64, Vec<u8>)> {
         match self {
-            PortOutput::Recording { sent, .. } => sent.clone(),
+            PortOutput::Recording(port) => port.sent.clone(),
             _ => Vec::new(),
         }
     }

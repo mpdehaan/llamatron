@@ -236,7 +236,10 @@ impl HasLayout for DroneOscillators {
         }
         let empty = SettingsTab::new(tabs::OSCILLATORS, Vec::new());
         let tab = SettingsTab { top, column_groups, ..empty };
-        ObjectLayout::filed(filed).with_tab(tab)
+        // The Sub stays under its octave.
+        let first =
+            [DIRT_TYPE.id(), BAND.id(), SUB_OCTAVE.id(), SUB.id(), PULSES.id(), ACCENT.id()];
+        ObjectLayout::filed(filed).with_tab(tab).with_first(&first)
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

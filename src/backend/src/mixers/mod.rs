@@ -18,21 +18,23 @@ use self::level::SoundLevel;
 use self::mixer::Mixer;
 use crate::engine::plugin_slot::MOST_PLUGINS;
 use crate::fluid::FLUID_CHANNELS;
+use crate::input::MOST_INPUTS;
 
 /// How far a pan moves a side from the middle before that side is at full level: a balance, so that the middle leaves
 /// both sides as they were.
 const BALANCE_REACH: f64 = 2.0;
 /// Where the outside sounds' effects' seeds start, past the mixers' own.
 const OUTSIDE_SEEDS: u64 = 64;
-/// How many outside sounds the mixers take: every FluidSynth channel, then every plugin's slot.
-pub const OUTSIDE_SOUNDS: usize = FLUID_CHANNELS + MOST_PLUGINS;
+/// How many outside sounds the mixers take: every FluidSynth channel, every plugin's slot, then every sound input's.
+pub const OUTSIDE_SOUNDS: usize = FLUID_CHANNELS + MOST_PLUGINS + MOST_INPUTS;
 
 /// A sound made outside llamatron's own synths, which plays into its submixer through its instrument's effect blocks:
-/// a FluidSynth channel or a plugin's slot, each counted from 0.
+/// a FluidSynth channel, a plugin's slot or a sound input's, each counted from 0.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum OutsideSound {
     FluidChannel(usize),
     Plugin(usize),
+    Input(usize),
 }
 
 impl OutsideSound {
@@ -41,6 +43,7 @@ impl OutsideSound {
         match self {
             OutsideSound::FluidChannel(channel) => channel,
             OutsideSound::Plugin(slot) => FLUID_CHANNELS + slot,
+            OutsideSound::Input(slot) => FLUID_CHANNELS + MOST_PLUGINS + slot,
         }
     }
 }
@@ -88,6 +91,12 @@ impl SideLevels {
     pub(crate) fn carry(&mut self, from: &SideLevels) {
         self.left.carry(&from.left);
         self.right.carry(&from.right);
+    }
+
+    /// Head to silence on both sides.
+    pub(crate) fn turn_off(&mut self) {
+        self.left.aim(0.0);
+        self.right.aim(0.0);
     }
 
     /// The level of the left side and of the right as they are now.
@@ -139,8 +148,8 @@ impl Mixers {
         }
     }
 
-    /// Add an outside sound's two sides into its submixer as they are, since FluidSynth and a plugin set their own
-    /// pans, and shaping set its level.
+    /// Add an outside sound's two sides into its submixer as they are, since their pan is set where they are made, and
+    /// shaping set its level.
     pub(crate) fn add_outside(&mut self, sound: OutsideSound, sides: (&[f32], &[f32])) {
         let place = self.outside_submixers.get(sound.index()).copied().unwrap_or_default();
         let submixer = &mut self.submixers[place.min(SUBMIXERS - 1)];
@@ -194,6 +203,25 @@ impl Mixers {
         right.copy_from_slice(&master.right[..frames]);
     }
 
+    /// The two sides of what a mixer sent out in the chunk last finished, after its Character, its effects and its Volume.
+    pub(crate) fn sides(&self, place: MixerPlace, frames: usize) -> (&[f32], &[f32]) {
+        let mixer = match place {
+            MixerPlace::Submixer(index) => &self.submixers[index.min(SUBMIXERS - 1)],
+            MixerPlace::Master => &self.master,
+        };
+        (&mixer.left[..frames], &mixer.right[..frames])
+    }
+
+    /// Hear the plugin effects so many spans later than they are given a sound, live, from now on.
+    pub(crate) fn set_plugin_reserve(&mut self, spans: usize) {
+        for mixer in self.every_mut() {
+            mixer.set_plugin_reserve(spans);
+        }
+        for chain in &mut self.outside_effects {
+            chain.set_plugin_reserve(spans);
+        }
+    }
+
     pub(crate) fn set_tempo(&mut self, tempo: f64) {
         for mixer in self.every_mut() {
             mixer.set_tempo(tempo);
@@ -240,7 +268,7 @@ impl Mixers {
 }
 
 /// Each side's level for a pan: the middle leaves both at full level, and moving to one side turns the other down.
-fn balance(pan: f64) -> (f32, f32) {
+pub(crate) fn balance(pan: f64) -> (f32, f32) {
     let pan = pan.clamp(0.0, 1.0);
     let left = ((1.0 - pan) * BALANCE_REACH).min(1.0);
     let right = (pan * BALANCE_REACH).min(1.0);

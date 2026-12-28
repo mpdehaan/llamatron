@@ -6,6 +6,7 @@
 //! sounds again.
 
 use llamatron_synthesis::dsp::windowed_spectrum::SpectrumReader;
+use llamatron_synthesis::dsp::DECIBELS_A_DECADE;
 use llamatron_synthesis::pictures::FREQUENCY;
 
 use crate::constants::audio::STEREO;
@@ -15,10 +16,9 @@ pub const SPECTRUM_BANDS: usize = 32;
 /// How many samples a look reads, so that a bass note's own frequencies are apart.
 const READ_SAMPLES: usize = 4096;
 /// The level shown as nothing, in decibels under a sine at full level.
-const FLOOR_DECIBELS: f64 = -72.0;
-const DECIBELS_A_DECADE: f64 = 20.0;
+pub(super) const FLOOR_DECIBELS: f64 = -72.0;
 /// How much of the whole height a level falls in a second.
-const FALL_A_SECOND: f64 = 1.5;
+pub(super) const FALL_A_SECOND: f64 = 1.5;
 /// How long nothing comes before the instrument counts as silent, longer than a sound card's longest block; and how
 /// long it is silent before its next sound marks new highest levels, both in seconds.
 const SILENT_AFTER: f64 = 0.1;

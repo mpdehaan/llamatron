@@ -12,6 +12,8 @@ pub(crate) const BUNDLE_EXTENSION: &str = "vst3";
 pub(crate) const BUILD: &str = "build";
 pub(crate) const BUILT: &str = "out";
 pub(crate) const DEPENDENCIES: &str = "deps";
+/// The folder of a cargo build, beside its other builds, of what is built for Intel.
+pub(crate) const INTEL_BUILDS: &str = "x86_64-apple-darwin";
 /// The mark between a test's modules in its name, and the mark between folders its folder takes in its place.
 pub(crate) const TEST_PATH_MARK: &str = "::";
 pub(crate) const FOLDER_MARK: &str = "/";
@@ -19,3 +21,5 @@ pub(crate) const FOLDER_MARK: &str = "/";
 pub(crate) const RECEIVED_NOTES: &str = "received notes.txt";
 /// The file, in a bundle's folder, of the names of the test plugins loaded, a line each time.
 pub(crate) const LOADED_PLUGINS: &str = "loaded plugins.txt";
+/// The file, in a bundle's folder, that a test plugin waits for to be removed before it loads.
+pub(crate) const LOADING_PAUSE: &str = "loading pause.txt";

@@ -2,10 +2,11 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What a person is told of tracks that cannot sound: a set opened with tracks that cannot play says so in one dialog,
-//! a line for FluidSynth and one for each MIDI device that is not connected, each with its own count (3693, 3695,
-//! 3696 A); and a WAV export in which a track would be silent fails in a dialog that counts them (3692, 3694).
+//! a line for FluidSynth and one for each MIDI device that is not set up or not connected, each with its own count
+//! (3693, 3695, 3696 A); and a WAV export in which a track would be silent fails in a dialog that counts them (3692,
+//! 3694).
 //!
-//! Tests list no MIDI device of the computer, so every device named is not connected; whether FluidSynth is installed
+//! Tests list no MIDI port of the computer, so every device set up is not connected; whether FluidSynth is installed
 //! is set for each test, which runs in a process of its own, by the environment variables that say where it is.
 
 use std::path::{Path, PathBuf};
@@ -13,7 +14,7 @@ use std::path::{Path, PathBuf};
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::listing::ListActionRequest;
 use llamatron_core::editing::value_error::ValueError;
-use llamatron_document::testing::fixtures;
+use llamatron_document::testing::fixtures::{self, add_device_of_port};
 use llamatron_document::testing::test_names::{NOWHERE, OTHER};
 use llamatron_document::Document;
 use llamatron_exporters::constants::export_kinds::ExportKind;
@@ -116,13 +117,14 @@ pub(super) fn set_playing_through(device: &str) -> Document {
     document
 }
 
-/// The current song's first track made to play through an external MIDI device.
+/// The current song's first track made to play through an external MIDI device of its port's name.
 pub(super) fn play_first_track_through(document: &mut Document, device: &str) {
+    add_device_of_port(document, device);
     let first = *tracks(document).first().expect("the song has a track");
     change_instrument(document, first, |held| play_through_device(held, device));
 }
 
-/// The tests' set, two tracks playing through FluidSynth and one through each of two devices not connected.
+/// The tests' set, two tracks playing through FluidSynth and one through each of two devices.
 fn set_of_silent_tracks() -> Document {
     let mut document = set_with_on_fluidsynth(SEVERAL);
     for (track, device) in tracks(&document).into_iter().skip(SEVERAL).zip([NOWHERE, OTHER]) {
@@ -132,7 +134,7 @@ fn set_of_silent_tracks() -> Document {
 }
 
 /// The current song copied, so that the set has two songs of the same tracks.
-fn copy_song(document: &mut Document) {
+pub(super) fn copy_song(document: &mut Document) {
     let name = document.current_song_name().to_string();
     document.change_set(|set| {
         let copy = ListActionRequest::Copy { name: &name, new: NEW_SONG };
@@ -149,7 +151,12 @@ fn saved(mut document: Document, file: &str) -> PathBuf {
 
 /// A set file opened through Open, in the window on a new set.
 fn open(path: &Path) -> UiDescriptionReader {
-    let mut reader = UiDescriptionReader::of(UiWindow::on_set(None).expect("a new set opens"));
+    open_in(UiWindow::on_set(None).expect("a new set opens"), path)
+}
+
+/// A set file opened through Open in a window.
+fn open_in(window: UiWindow, path: &Path) -> UiDescriptionReader {
+    let mut reader = UiDescriptionReader::of(window);
     reader.send(choose(Command::Open));
     reader.send(UiUserInput::Chosen(UiChosenPath { path: Some(path.display().to_string()) }));
     assert_eq!(reader.window().session.document.path(), Some(path), "the set is open");
@@ -174,8 +181,8 @@ fn opening_a_set_whose_tracks_cannot_play_says_how_many_for_each_reason() {
     let path = saved(document, SILENT_SET);
     let lines = [
         "4 tracks cannot play: FluidSynth is not installed",
-        "2 tracks cannot play: MIDI device (nowhere) is not connected",
-        "2 tracks cannot play: MIDI device (other) is not connected",
+        "2 tracks cannot play: MIDI device (nowhere) is not set up",
+        "2 tracks cannot play: MIDI device (other) is not set up",
     ];
     let started = UiWindow::on_set(Some(&path)).expect("the set opens");
     for mut reader in [UiDescriptionReader::of(started), open(&path)] {
@@ -183,16 +190,19 @@ fn opening_a_set_whose_tracks_cannot_play_says_how_many_for_each_reason() {
     }
 }
 
-/// One track is told of as one track, and FluidSynth where it is installed is not told of.
+/// One track is told of as one track, a device that is set up but not connected apart from one that is not set up, and
+/// FluidSynth where it is installed is not told of.
 #[test]
 fn opening_a_set_with_one_track_that_cannot_play_says_one_track() {
     let path = saved(set_of_silent_tracks(), ONE_SILENT_SET);
     use_computer_with(UiFluidsynthPresence::Installed);
+    let mut window = UiWindow::on_set(None).expect("a new set opens");
+    add_device_of_port(&mut window.session.document, OTHER);
     let devices = [
-        "1 track cannot play: MIDI device (nowhere) is not connected",
+        "1 track cannot play: MIDI device (nowhere) is not set up",
         "1 track cannot play: MIDI device (other) is not connected",
     ];
-    assert_told(&mut open(&path), ERR_CANT_PLAY_TITLE, &devices);
+    assert_told(&mut open_in(window, &path), ERR_CANT_PLAY_TITLE, &devices);
     use_computer_with(UiFluidsynthPresence::Missing);
     let path = saved(set_with_on_fluidsynth(1), ONE_SILENT_SET);
     let line = "1 track cannot play: FluidSynth is not installed";
@@ -297,8 +307,8 @@ fn a_wav_export_whose_only_track_with_a_sound_has_no_clips_is_refused() {
     ];
     for (fluidsynth, engine) in cases {
         let mut document = short_song_with_quiet_track(UiQuietReason::NoClips);
-        for track in tracks(&document) {
-            change_instrument(&mut document, track, |held| play_through_device(held, NOWHERE));
+        for (track, device) in tracks(&document).into_iter().zip([NOWHERE, OTHER]) {
+            change_instrument(&mut document, track, |held| play_through_device(held, device));
         }
         let second = document.song().tracks().iter().find(|track| track.name() == OTHER);
         let second = second.expect("the second track").id();

@@ -113,18 +113,13 @@ fn type_in_the_oscillators_box_changes_the_oscillators_alone() {
     assert_eq!(changed, [spec::OSCILLATORS, spec::VOICES], "nothing else in the set");
     assert!(reader.wait_for_pictures());
     assert_eq!(changed_drawings(&drawings, &reader), [spec::OSCILLATORS], "no other picture");
-    let above = |reader: &UiDescriptionReader, label: &str| {
-        let page = reader.details().expect("the page");
-        let field = page.fields_above_tabs().find(|field| field.label == label);
-        field.map(|field| field.value_text.clone())
-    };
-    assert_eq!(above(&reader, MSG_PART_TYPE_LABEL).as_deref(), Some(DRONE));
-    assert_eq!(above(&reader, MSG_PRESET_LABEL).as_deref(), Some(""), "the sound is no preset's");
+    assert_eq!(reader.value_above_tabs(MSG_PART_TYPE_LABEL), Some(DRONE));
+    assert_eq!(reader.value_above_tabs(MSG_PRESET_LABEL), Some(""), "the sound is no preset's");
     assert_eq!(routes(&mut reader), every_route);
 
     reader.press(UNDO_KEY);
     assert_eq!(own_sound(&reader), before, "one undo");
-    assert_eq!(above(&reader, MSG_PART_TYPE_LABEL).as_deref(), Some(OH3));
+    assert_eq!(reader.value_above_tabs(MSG_PART_TYPE_LABEL), Some(OH3));
 }
 
 /// Type above the tiles replaces every part with the first preset of the type chosen, and one undo gives the sound made

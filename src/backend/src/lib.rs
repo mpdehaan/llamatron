@@ -9,10 +9,14 @@ pub mod built_in_event;
 pub mod constants;
 pub mod daemon;
 pub mod engine;
+pub mod export_progress;
 pub mod fluid;
+pub mod input;
 pub mod instant_place;
 pub mod instrument;
 pub mod key_message;
+#[cfg(all(test, target_os = "macos"))]
+mod loaded_test_plugin;
 pub mod midi_input;
 pub mod mixers;
 pub mod plugin_process;

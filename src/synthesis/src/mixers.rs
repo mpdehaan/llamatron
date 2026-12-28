@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A song's mixer as an object: its Volume, whether it is muted, its Character (an Amp type held open over everything it
-//! plays) and its effect blocks, each declared once; read from its data and written back, drawn on the mixers page from
+//! plays) and its effect blocks, each declared once; read from its data and written back, drawn on its page from
 //! its rows, and compiled from what it plays.
 
 use llamatron_core::data::Data;
@@ -13,11 +13,10 @@ use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
-use llamatron_core::editing::tab_name::TabName;
 use llamatron_core::editing::value::ValueAccess;
-use llamatron_strings::{labels, synths};
+use llamatron_strings::{fill, labels, named, synths};
 
-use crate::constants::{spec, tabs};
+use crate::constants::spec;
 use crate::declared::gauge;
 use crate::dsp::PERCENT;
 use crate::synth::amp;
@@ -29,7 +28,7 @@ pub const SUBMIXERS: usize = 4;
 pub const FIRST_SUBMIXER: i64 = 1;
 
 /// Which of a song's mixers: a submixer, counted from 0, or the master.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum MixerPlace {
     Submixer(usize),
     Master,
@@ -41,12 +40,19 @@ impl MixerPlace {
         (0..SUBMIXERS).map(MixerPlace::Submixer).chain([MixerPlace::Master]).collect()
     }
 
-    /// The mixer's tab on the mixers' page, a submixer's at its place.
-    pub fn tab(self) -> TabName {
+    /// What a person sees the mixer called: a submixer by its number, and the master.
+    pub fn label(self) -> String {
         match self {
-            MixerPlace::Submixer(index) => tabs::SUBMIXER.at(index),
-            MixerPlace::Master => tabs::MASTER,
+            MixerPlace::Submixer(index) => {
+                named(synths::MSG_SUBMIXER_NAME, &[(fill::NUMBER, (index + 1).into())])
+            }
+            MixerPlace::Master => labels::MSG_MASTER_LABEL.to_string(),
         }
+    }
+
+    /// The mixer that a person sees called by a label; none for the label of no mixer.
+    pub fn from_label(label: &str) -> Option<MixerPlace> {
+        MixerPlace::every().into_iter().find(|mixer| mixer.label() == label)
     }
 }
 

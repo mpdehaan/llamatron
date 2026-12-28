@@ -6,7 +6,7 @@
 # the crates its manifest names, so the compiler keeps the layering tests/rules/test_layers.py keeps for the Python.
 [workspace]
 resolver = "2"
-members = ["midi", "core", "../development/checks", "synthesis", "plugin_host", "tests/test_plugins", "backend", "math", "strings", "model", "music_theory", "drawing", "song_writing", "engine", "exporters", "importers", "document", "playback", "session", "../development/helper", "tests", "ux", "ux/tauri"]
+members = ["midi", "core", "../development/checks", "synthesis", "audio_thread", "plugin_host", "tests/test_plugins", "backend", "math", "strings", "model", "music_theory", "drawing", "song_writing", "engine", "exporters", "importers", "document", "playback", "session", "../development/helper", "../development/analysis", "tests", "ux", "ux/tauri"]
 
 # The release's debug information is written to a file of its own beside the program (llamatron.dSYM on macOS), and the
 # program itself is stripped of it: a crash's report still finds its lines there, and the program is smaller to ship.
@@ -35,7 +35,7 @@ debug = false
 
 # The commit check's build: as optimized as the release, but compiled on many threads, without link-time optimization
 # and reusing earlier work, so that a small change builds in seconds. Every export it makes is held byte for byte to the
-# committed answers, as the release's are; build.sh and the push build and test the release itself. It has no debug
+# committed answers, as the release's are; make build and the push build and test the release itself. It has no debug
 # information: kept in the compiled files a program was linked from, the files of every earlier build stayed beside
 # the new ones under new names, never removed, so that one crate's test build grew past seven gigabytes in two days
 # (3923 A); a failing test still says where it panicked.

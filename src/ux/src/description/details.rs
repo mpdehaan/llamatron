@@ -32,11 +32,14 @@ use crate::window::targets::{UiTargetId, UiTargetRange};
 pub(crate) const HEADING_ABOVE_LINES: u32 = 2;
 
 /// One object's page: its group, whose color the top bar's stripe and the path's circle show; the fields above its tabs,
-/// each in a box of its own; its tabs; the top line of the panel under them, where they are tiles; and what the chosen tab contains: a drawing over the rest, such as a dialog's remarks above its fields; its column groups stacked top to bottom, the first of a tab's columns a list where it has one, such as a clip's patterns; a drawing in character cells, or sections that open and close, as the draws', and the rule closing their box under the last; on a page with more than one view, the switch between them; and
-/// the page's own buttons under its tab box, such as the song page's Save, with
-/// the one the keys' cursor is on while the keys are on them; the chosen tab's remarks at the page's foot; the marks at
-/// a pattern editor's upper right, each a button showing a setting of the set by its face; and the picture printed
-/// under the glass with the page's kind in words, where the page has one.
+/// each in a box of its own; its tabs; the top line of the panel under them, where they are tiles; and what the chosen
+/// tab contains: a drawing over the rest, such as a dialog's remarks above its fields; its column groups stacked top to
+/// bottom, the first of a tab's columns a list where it has one, such as a clip's patterns; a drawing in character
+/// cells, or sections that open and close, as the draws', and the rule closing their box under the last; on a page with
+/// more than one view, the switch between them; and the page's own buttons under its tab box, such as the song page's
+/// Save, with the one the keys' cursor is on while the keys are on them; the chosen tab's remarks at the page's foot;
+/// the marks at a pattern editor's upper right, each a button showing a setting of the set by its face; and the picture
+/// printed under the glass with the page's kind in words, where the page has one.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiDetailsDescription {
@@ -217,11 +220,23 @@ impl UiDetailsDescription {
         settings.flat_map(|shown| &shown.columns).flat_map(|column| &column.fields)
     }
 
-    /// Mark the fields of the chosen tab's columns and of the tiles that show their settings whose value is loading, as
-    /// a plugin picked on the Plugin field is, by whether each is.
-    pub fn mark_loading(&mut self, is_loading: impl Fn(&UiFieldDescription) -> bool) {
+    /// Show the name of each plugin that is loading, by the target of the Plugin field or the tile it loads for, as the
+    /// field's value, at the end of the head of a tile that shows its settings, and in the middle of any other tile.
+    pub fn show_loading(&mut self, loading: &[(UiTargetId, String)]) {
+        let name_at = |target: UiTargetId| {
+            loading.iter().find(|(each, _)| *each == target).map(|(_, name)| name.clone())
+        };
         for field in self.fields_mut() {
-            field.is_loading = is_loading(field);
+            if let Some(name) = name_at(field.target) {
+                field.value_text = name;
+            }
+        }
+        for tab in &mut self.tabs.labels {
+            match (&mut tab.tile, name_at(tab.target)) {
+                (Some(tile), Some(name)) if tile.has_settings => tile.detail = name,
+                (Some(tile), Some(name)) => tile.name = Some(name),
+                (None, _) | (_, None) => {}
+            }
         }
     }
 
@@ -239,12 +254,13 @@ impl UiDetailsDescription {
         }
     }
 
-    /// Every field of the chosen tab's columns and of the tiles that show their settings, to be marked.
+    /// Every field above the tabs, of the chosen tab's columns and of the tiles that show their settings, to be marked.
     fn fields_mut(&mut self) -> impl Iterator<Item = &mut UiFieldDescription> {
         let columns = self.groups.iter_mut().flat_map(|group| &mut group.columns);
         let settings = self.tabs.labels.iter_mut().filter_map(|tab| tab.settings.as_mut());
         let tiles = settings.flat_map(|shown| &mut shown.columns);
-        columns.chain(tiles).flat_map(|column| &mut column.fields)
+        let every_column = self.above_tabs.iter_mut().chain(columns).chain(tiles);
+        every_column.flat_map(|column| &mut column.fields)
     }
 
     /// Every button at the foot of a tab's settings, the chosen tab's and those the tiles show.
@@ -285,10 +301,10 @@ impl UiDetailsDescription {
 
 impl UiColumnDescription {
     /// The line of the column a row of its fields is on: past the blank lines above, past the column's heading, past
-    /// the fields before it, each with every line it takes, and past the heading over the field.
+    /// the fields before it, each with every line it takes, and past the lines over the field.
     pub fn line_of(&self, row: usize) -> u32 {
         let before: u32 = self.fields.iter().take(row).map(UiFieldDescription::lines).sum();
-        let above = self.fields.get(row).map_or(0, UiFieldDescription::heading_lines);
+        let above = self.fields.get(row).map_or(0, UiFieldDescription::lines_above);
         self.blank_lines_above + before + u32::from(self.heading.is_some()) + above
     }
 
@@ -314,7 +330,7 @@ pub fn page_color(object: &PageObject) -> PageGroup {
 }
 
 /// A row of tabs as the page draws it: its labels; none of a page or a dialog of one tab, where there is no other to
-/// choose.
+/// choose, but where that tab is a tile, which shows its settings.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiTabRow {
@@ -323,7 +339,8 @@ pub struct UiTabRow {
 
 impl UiTabRow {
     pub fn new(tabs: Vec<UiTabLabel>) -> UiTabRow {
-        UiTabRow { labels: if tabs.len() > 1 { tabs } else { Vec::new() } }
+        let is_shown = tabs.len() > 1 || tabs.iter().any(|tab| tab.tile.is_some());
+        UiTabRow { labels: if is_shown { tabs } else { Vec::new() } }
     }
 }
 
@@ -423,18 +440,6 @@ impl UiColumnGroupDescription {
         UiColumnGroupDescription { list: None, columns, style: UiGroupStyle::Columns }
     }
 
-    /// The group's boxes from the left, each its columns from the left; a column in no box is a box of one.
-    pub fn boxes(&self) -> Vec<Vec<&UiColumnDescription>> {
-        let mut boxes: Vec<Vec<&UiColumnDescription>> = Vec::new();
-        for column in &self.columns {
-            match (column.frame, boxes.last_mut()) {
-                (UiColumnFrame::Joined, Some(columns)) => columns.push(column),
-                _ => boxes.push(vec![column]),
-            }
-        }
-        boxes
-    }
-
     /// The lines of a header's fields, top to bottom: the field each column has on each line.
     pub fn header_lines(&self) -> Vec<Vec<UiFieldDescription>> {
         let tallest = self.columns.iter().map(UiColumnDescription::lines).max().unwrap_or(0);
@@ -455,9 +460,8 @@ pub struct UiDetailHeadings {
 
 /// A column of fields under its heading, none over the box at the top of a tab and over a pattern's drawing, with its
 /// measure; the tab's info text under its fields, where the tab has one, which may be all there is in the box at its top;
-/// the field a press on its heading takes, where a drag of that field moves the whole box; blank lines at its top, so
-/// that its heading is beside a heading lower in the column before it, or a field over a pattern's drawing is on its own
-/// line; and the box it is in, where it is in one.
+/// blank lines at its top, so that a field over a pattern's drawing is on its own line; and the box it is in, where it is
+/// in one.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiColumnDescription {
@@ -471,9 +475,6 @@ pub struct UiColumnDescription {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub info: Option<UiInfoText>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
-    pub heading_target: Option<UiTargetId>,
     pub blank_lines_above: u32,
     pub frame: UiColumnFrame,
 }
@@ -494,12 +495,28 @@ pub struct UiInfoText {
 pub struct UiColumnMeasure {
     pub label_cells: u32,
     pub value_cells: u32,
-    /// The widest text that any of its gauges can show beside it, none where it has no gauge.
-    pub gauge_text_cells: u32,
+    /// The room that the texts beside its gauges take.
+    pub gauge_text: UiGaugeTextCells,
     /// The widths of its lines of two fields, where it has such lines.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub pair: Option<UiPairMeasure>,
+}
+
+/// The widths in character cells of the widest number and of the widest unit that any gauge of a column or a table can
+/// show beside it, none where there is no gauge.
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, Default, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct UiGaugeTextCells {
+    pub number: u32,
+    pub unit: u32,
+}
+
+impl UiGaugeTextCells {
+    /// The wider of two numbers and of two units.
+    pub fn max(self, other: UiGaugeTextCells) -> UiGaugeTextCells {
+        UiGaugeTextCells { number: self.number.max(other.number), unit: self.unit.max(other.unit) }
+    }
 }
 
 /// The widths in character cells of the two values of a line of two fields, each with no source.
@@ -533,11 +550,6 @@ pub struct UiFieldDescription {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub second: Option<UiSecondPlace>,
-    /// Whether its value is loading, the turning mark drawn after it, as a plugin picked is until it has loaded; left
-    /// out of the description while it is not.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    #[ts(as = "Option<bool>", optional)]
-    pub is_loading: bool,
     #[serde(skip)]
     pub subject: Option<UiFieldSubject>,
 }
@@ -559,13 +571,13 @@ impl UiFieldDescription {
         std::iter::once(self).chain(second)
     }
 
-    /// The lines the field takes: those of the heading over it, its own and the one under it, where it has one.
+    /// The lines the field takes: those over it, its own and the one under it, where it has one.
     pub fn lines(&self) -> u32 {
-        self.heading_lines() + 1 + u32::from(self.remark.is_some())
+        self.lines_above() + 1 + u32::from(self.remark.is_some())
     }
 
-    /// The lines the heading over the field takes; none where it has no heading.
-    fn heading_lines(&self) -> u32 {
+    /// The lines over the field: those of its heading, where it has one.
+    fn lines_above(&self) -> u32 {
         self.heading_above.as_ref().map_or(0, |_| HEADING_ABOVE_LINES)
     }
 
@@ -588,6 +600,16 @@ impl UiFieldDescription {
         control: UiFieldControl,
         subject: UiFieldSubject,
     ) -> UiFieldDescription {
+        let shown = UiFieldDescription::shown_only(target, label, control);
+        UiFieldDescription { subject: Some(subject), ..shown }
+    }
+
+    /// A field that no cursor goes to, since nothing is done with it, its value shown empty.
+    pub fn shown_only(
+        target: UiTargetId,
+        label: String,
+        control: UiFieldControl,
+    ) -> UiFieldDescription {
         UiFieldDescription {
             target,
             label,
@@ -598,12 +620,12 @@ impl UiFieldDescription {
             remark: None,
             heading_above: None,
             second: None,
-            is_loading: false,
-            subject: Some(subject),
+            subject: None,
         }
     }
 
-    /// What the field is, by which the cursor finds it; none on a field read back from its text.
+    /// What the field is, by which the cursor finds it; none on a field that no cursor goes to, or read back from its
+    /// text.
     pub fn id(&self) -> Option<&FieldId> {
         self.subject.as_ref().map(|subject| &subject.id)
     }
@@ -619,14 +641,16 @@ impl UiFieldDescription {
 #[serde(tag = "kind", deny_unknown_fields)]
 pub enum UiFieldControl {
     /// Its lit segments, from the first of them to the one after the last, none where the two are one; the segment its
-    /// mark at zero is drawn before, none where its range does not run either side of zero; and the cells of the widest
-    /// text it can show, which its column measures.
+    /// mark at zero is drawn before, none where its range does not run either side of zero; its number and the unit after
+    /// it, empty where it has none; and the cells of the widest of both it can show, which its column measures.
     Gauge {
         lit_from: u32,
         lit_to: u32,
         zero_at: Option<u32>,
+        number: String,
+        unit: String,
         #[serde(skip)]
-        widest_cells: u32,
+        widest: UiGaugeTextCells,
     },
     Stepped,
     /// One of a list, chosen in its picker; its choices none where they could not be read, never sent, as the picker
@@ -644,6 +668,10 @@ pub enum UiFieldControl {
     OwnEditor,
     MultiPicker,
     Fixed,
+    /// The level of the sound that comes in on one of an instrument's audio inputs, from 0, as the lights report it.
+    Level {
+        input: u32,
+    },
     /// A button among a column's fields, drawn as every button of a bar is; ENTER or a press runs its command.
     Button {
         button: UiBarButton,
@@ -691,12 +719,13 @@ impl PartialEq for UiFieldSubject {
 }
 
 /// A table of fields, as the Mod Matrix's lanes: each column's heading over it, as wide in character cells as its widest
-/// value; its labels' width; and its rows.
+/// value; its labels' width; the room that the texts beside its gauges take; and its rows.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiFieldTable {
     pub columns: Vec<UiListHeading>,
     pub label_cells: u32,
+    pub gauge_text: UiGaugeTextCells,
     pub rows: Vec<UiFieldTableRow>,
 }
 
@@ -723,13 +752,11 @@ impl UiFieldTable {
     }
 }
 
-/// The box a column stands in: none; none, its rows the names of a tab's items, so that the column after it, the chosen
-/// item's, is never shown without it; one of its own, as an effect block's; or the box of the column before it, as one
-/// more column of the same effect.
+/// The box a column is in: none; none, its rows the names of a tab's items, so that the column after it, the chosen
+/// item's, is never shown without it; or one of its own, as a field's above the tabs.
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UiColumnFrame {
     Unboxed,
     Items,
     Boxed,
-    Joined,
 }

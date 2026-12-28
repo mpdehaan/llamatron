@@ -10,6 +10,7 @@ use std::ops::Range;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::commands::action::DialogAnswer;
+use llamatron_model::commands::command::Command;
 use llamatron_model::commands::dialog::{ChoiceTab, Dialog};
 use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::commands::pending_object::ANSWER_PENDING;
@@ -21,6 +22,7 @@ use llamatron_model::pages::chord_lists::ChordList;
 use crate::chord_dialog::home::ChordHome;
 use crate::chord_dialog::open::ChordDialog;
 use crate::commands::dispatcher::{place_round, BACK_ONE, ON_ONE};
+use crate::exporting::ProgressDialog;
 use crate::input::key::Key;
 use crate::keyswitch_dialog::{step_keyswitch_dialog, KeyswitchPicker};
 use crate::keyswitch_map::{KeyswitchMap, MapColumn};
@@ -32,7 +34,8 @@ use crate::settings_dialog::SettingsDialog;
 pub const HELP_TABS: [TabName; 2] = [HELP_KEYS, ABOUT];
 
 /// A dialog open of its own, over the prompt's: Help on a tab, a notice, a pattern's step dialog, the Chord dialog or
-/// the Keyswitch dialog, an instrument's Keyswitch Map, or a dialog of an object's settings, such as Import MIDI.
+/// the Keyswitch dialog, an instrument's Keyswitch Map, a dialog of an object's settings, such as Import MIDI, or how
+/// far an export has got.
 #[derive(Clone, Debug, PartialEq)]
 pub enum OpenDialog {
     Help(TabName),
@@ -41,6 +44,7 @@ pub enum OpenDialog {
     Keyswitch(KeyswitchPicker),
     KeyswitchMap(Box<KeyswitchMap>),
     Settings(Box<SettingsDialog>),
+    Progress(ProgressDialog),
 }
 
 /// An answer button of a dialog: YES (or OK) and NO (or Cancel).
@@ -48,6 +52,16 @@ pub enum OpenDialog {
 pub enum AnswerButton {
     Yes,
     No,
+}
+
+impl AnswerButton {
+    /// The command it runs.
+    pub fn command(self) -> Command {
+        match self {
+            AnswerButton::Yes => Command::Yes,
+            AnswerButton::No => Command::No,
+        }
+    }
 }
 
 /// A place of the dialog shown under the pointer, as the view found it: a tab of its row of tabs, a row of a picker, a
@@ -116,14 +130,27 @@ impl SetSession {
         }
     }
 
-    /// ESC: close the topmost thing, one layer at a time: a drag under way, put back; the Chord dialog's fly-out, the
-    /// Keyswitch Map's note picker or name's box, a settings dialog's box, a dialog; a box of several lines left keeping
+    /// Leave the dialog shown other than by its buttons or ESC, as a click beside it and the key that opened it do: it
+    /// closes as ESC closes it, but for an export's progress, which stays, so that no export is cancelled by accident.
+    pub fn leave_dialog(&mut self) -> Option<Reply> {
+        if self.shown_progress().is_some() {
+            return None;
+        }
+        self.go_back()
+    }
+
+    /// ESC: close the topmost thing, one layer at a time: a drag under way, put back; an export under way, cancelled; the
+    /// Chord dialog's fly-out, the Keyswitch Map's note picker or name's box, a settings dialog's box, a dialog; a box of several lines left keeping
     /// what it holds, the reply that answers it handed back with the cursor staying on its field (3502 A); the prompt
     /// waiting, refused (a sound's trial on its picker stopped), a row picked up on the page, put back, then the page on
     /// top, never Arrange.
     pub fn go_back(&mut self) -> Option<Reply> {
         if self.is_dragging() {
             self.cancel_drag();
+            return None;
+        }
+        if self.shown_progress().is_some() {
+            self.cancel_export();
             return None;
         }
         if self.with_chord(|chord, session| chord.close_flyout(session)) == Some(true) {
@@ -159,7 +186,7 @@ impl SetSession {
 
     /// A key on the dialog shown: on Help, the keys that show another tab; on a pattern's step dialog, its own, ENTER
     /// answering YES; on a settings dialog, its own, an edit it refuses shown; on the prompt's, its picker's or its
-    /// answer buttons' (`press_on_prompt`); nothing on a notice.
+    /// answer buttons' (`press_on_prompt`); nothing on a notice or an export's progress.
     fn press_on_dialog(&mut self, key: Key) -> Option<Reply> {
         if let Some(OpenDialog::Settings(dialog)) = self.dialog.as_mut() {
             let pressed = dialog.press(key, self.document.scope())?;
@@ -177,7 +204,9 @@ impl SetSession {
             Some(OpenDialog::Chord(_)) => {
                 self.with_chord(|chord, session| chord.press(session, key)).flatten()?
             }
-            Some(OpenDialog::Notice(_) | OpenDialog::Settings(_)) => return None,
+            Some(OpenDialog::Notice(_) | OpenDialog::Settings(_) | OpenDialog::Progress(_)) => {
+                return None
+            }
         };
         self.answer_with(answer)
     }
@@ -218,18 +247,13 @@ impl SetSession {
     /// A click on the place of the dialog shown the view found under the pointer: a tab shown, a picker's row chosen, a
     /// slot flipped, a chord list's row or the fly-out's taken as the Chord dialog takes it, a Keyswitch Map's cell
     /// stood on or opened, its note picker's key taken, or a settings dialog's field clicked as a settings page's is; a
-    /// click elsewhere, none, closes the dialog as ESC does, as a click on the glass round it does (2559).
+    /// click elsewhere, none, leaves the dialog (`leave_dialog`), as a click on the glass round it does (2559).
     fn click_on_dialog(&mut self, spot: Option<DialogSpot>) -> Option<Reply> {
         let Some(spot) = spot else {
-            return self.go_back();
+            return self.leave_dialog();
         };
-        if let (
-            Some(OpenDialog::Settings(dialog)),
-            DialogSpot::Field(setting) | DialogSpot::OpenField(setting),
-        ) = (self.dialog.as_mut(), spot)
-        {
-            let is_opening = matches!(spot, DialogSpot::OpenField(_));
-            let pressed = dialog.click_field(setting, is_opening, self.document.scope())?;
+        if let Some(OpenDialog::Settings(dialog)) = self.dialog.as_mut() {
+            let pressed = dialog.click(spot, self.document.scope())?;
             return self.follow_dialog_press(&pressed);
         }
         match (self.dialog.as_mut(), spot) {
@@ -278,17 +302,11 @@ impl SetSession {
 
     /// The dialog shown answered with a button, which closes it: the Chord dialog keeps its chord or puts it back; YES
     /// on the Keyswitch dialog writes its slots to its step, OK on the Keyswitch Map its slots to its instrument, a
-    /// settings dialog's first button changes the set as its object says; on the prompt's question or box YES is the
+    /// settings dialog's own as `answer_settings` says; on the prompt's question or box YES is the
     /// reply and NO refuses it; a picker takes no such answer.
     pub(crate) fn answer_with(&mut self, button: AnswerButton) -> Option<Reply> {
         match self.dialog.take() {
-            Some(OpenDialog::Settings(dialog)) if button == AnswerButton::Yes => {
-                let request = Request::new(Target::Pending(dialog.object().clone()));
-                let answered = Some(OpenDialog::Settings(dialog));
-                let outcome = self.run_answering(&ANSWER_PENDING, request, answered)?;
-                return Some(Reply::Applied(Box::new(outcome)));
-            }
-            Some(OpenDialog::Settings(_)) => {}
+            Some(OpenDialog::Settings(dialog)) => return self.answer_settings(dialog, button),
             Some(OpenDialog::Chord(chord)) => chord.answer(self, button),
             Some(OpenDialog::Keyswitch(picker)) => {
                 if let Some(write) = picker.answer(button) {
@@ -306,6 +324,25 @@ impl SetSession {
             None => self.close_prompt(),
         }
         None
+    }
+
+    /// A settings dialog answered with a button: YES changes the set as its object says, and NO changes nothing. An
+    /// answer that is refused on the status line leaves the dialog open, as it was filled in.
+    fn answer_settings(
+        &mut self,
+        dialog: Box<SettingsDialog>,
+        button: AnswerButton,
+    ) -> Option<Reply> {
+        if button == AnswerButton::No {
+            return None;
+        }
+        let request = Request::new(Target::Pending(dialog.object().clone()));
+        let answered = Some(OpenDialog::Settings(dialog));
+        let outcome = self.run_answering(&ANSWER_PENDING, request, answered.clone());
+        if outcome.is_none() && self.dialog.is_none() && self.prompt.is_none() {
+            self.dialog = answered;
+        }
+        Some(Reply::Applied(Box::new(outcome?)))
     }
 
     /// Something done to the Chord dialog open with the session it writes its chord to; none where it is not open.

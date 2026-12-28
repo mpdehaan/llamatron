@@ -5,8 +5,10 @@
 //! and a device's are sent.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_document::testing::fixtures::add_midi_device;
 use llamatron_model::fields::field_edits::FieldEdit;
-use llamatron_model::objects::instrument::LATENCY;
+use llamatron_model::objects::midi_devices::settings::LATENCY;
+use llamatron_model::objects::midi_devices::MidiDevice;
 use llamatron_model::objects::scene;
 use llamatron_playback::realtime::backend::connect_test_ports;
 use llamatron_playback::realtime::test_clock::TestClock;
@@ -99,11 +101,11 @@ fn playing_through_device(latency: i64) -> (UiWindow, TestClock) {
     connect_test_ports(&[DEVICE_NAME]);
     playing_on_clock(|window| {
         let document = &mut window.session.document;
+        let mut device = MidiDevice::new(DEVICE_NAME, DEVICE_NAME);
+        device.set(&LATENCY, Some(latency)).expect("a latency that a device takes");
+        add_midi_device(document, device);
         let first = tracks(document)[0];
-        change_instrument(document, first, |held| {
-            play_through_device(held, DEVICE_NAME)?;
-            held.set(&LATENCY, Some(latency))
-        });
+        change_instrument(document, first, |held| play_through_device(held, DEVICE_NAME));
     })
 }
 

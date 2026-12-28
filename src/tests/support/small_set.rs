@@ -266,7 +266,8 @@ pub fn samples() -> Vec<SettingSample> {
     let global = GlobalSettings::new();
     let scope = ReadScope::new(set, &global, spec::SONG).expect("its song is there");
     let clip_place = ClipContext { set, song, scene: 0, track: track.id() };
-    let instrument_place = InstrumentContext { song, track: track.id() };
+    let instrument_place =
+        InstrumentContext { song, track: track.id(), devices: global.midi_devices() };
     let pattern_place = PatternContext { scope, name: test_names::TUNE };
     let mut samples = rows_samples(SettingLevel::Set, set, &());
     samples.extend(rows_samples(SettingLevel::Song, song, &SongContext { set }));

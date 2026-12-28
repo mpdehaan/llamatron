@@ -8,6 +8,7 @@ pub(crate) mod commands;
 pub(crate) mod edits;
 pub(crate) mod lane_work;
 pub(crate) mod mockup_picture;
+pub(crate) mod notices;
 pub(crate) mod pictures;
 pub(crate) mod records;
 pub(crate) mod shell_command;

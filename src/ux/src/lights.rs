@@ -61,8 +61,9 @@ impl UiLightState {
 /// across the page's drawing, a part of a dot included, where its play head is, the dot across the whole pattern drawn
 /// small where that one's is, and whether what the page shows changed with no input, as where the drawing scrolled to
 /// follow the play head or a picture arrived, so that the page asks for its description again; and what the instrument
-/// whose page is shown plays, none where it has played nothing or another page is shown, with where its newest note is on
-/// the pictures of its parts, none while no note sounds.
+/// whose page is shown plays, none where it has played nothing or another page is shown, with how many segments of the
+/// bar of each of its audio inputs are lit, and where its newest note is on the pictures of its parts, none while no
+/// note sounds.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiLightReport {
@@ -74,6 +75,7 @@ pub struct UiLightReport {
     pub overview_play_head: Option<f64>,
     pub is_page_changed: bool,
     pub output: Option<UiOutputReading>,
+    pub input_levels: Vec<u32>,
     pub sounding: Option<UiSoundingParts>,
 }
 
@@ -188,6 +190,7 @@ impl UiLightReport {
             overview_play_head,
             is_page_changed: false,
             output: None,
+            input_levels: Vec::new(),
             sounding: None,
         }
     }

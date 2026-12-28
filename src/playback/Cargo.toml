@@ -13,8 +13,8 @@ publish = false
 doctest = false
 
 [features]
-# What only tests ask of playback: the current song rendered into clips.
-testing = []
+# What only tests ask of playback: the current song rendered into clips, and the sound inputs that a test connects.
+testing = ["llamatron-backend/testing"]
 
 [dependencies]
 llamatron-backend = { path = "../backend" }

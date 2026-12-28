@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The four effect slots of an instrument, each on a tile of its own, and of a mixer's tab, as a person uses them: FX 1
-//! to FX 4 in one row, each effect with a Mix of its own; and what the page shows as one is dragged onto another slot.
+//! The four effect slots of an instrument and of a mixer, each on a tile of its own, as a person uses them: FX 1 to FX 4
+//! in one row, each effect with a Mix of its own; and what the page shows as one is dragged onto another slot.
 
 use llamatron_model::addresses::effect_moves::EFFECT_BLOCKS;
 use llamatron_model::addresses::sound_addresses::SoundOwner;
@@ -11,9 +11,7 @@ use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_strings::synths::MSG_FX_TAB;
 use llamatron_synthesis::constants::spec;
 
-use crate::description::details::{
-    UiColumnDescription, UiColumnGroupDescription, UiFieldDescription,
-};
+use crate::description::details::UiFieldDescription;
 use crate::testing::constants::TEST_TRACK;
 use crate::testing::live_pages::on_first_mixer;
 use crate::testing::UiDescriptionReader;
@@ -35,20 +33,17 @@ fn head_of(field: &UiFieldDescription) -> Option<(usize, SoundOwner, Focus)> {
     Some((number, owner.clone(), place.clone()))
 }
 
-/// The tiles of an instrument's slots, FX 1 first, each with its place; none on a mixer's tab.
-fn slot_tiles(reader: &UiDescriptionReader) -> Vec<(Focus, TabTile)> {
+/// The tiles of the slots, FX 1 first, each with its place.
+pub(super) fn slot_tiles(reader: &UiDescriptionReader) -> Vec<(Focus, TabTile)> {
     let labels = reader.details().map(|page| page.tabs.labels.clone()).unwrap_or_default();
     let slots = labels.into_iter().filter(|label| label.title.starts_with(MSG_FX_TAB));
     slots.filter_map(|label| Some((Focus::Tab(label.name?), label.tile?))).collect()
 }
 
-/// The slots' Types the page shows, FX 1's first; an instrument's page shows the one of the tile chosen.
-fn heads(reader: &UiDescriptionReader) -> Vec<UiFieldDescription> {
-    let fields = reader.details().map(|page| page.fields().cloned().collect::<Vec<_>>());
-    let mut heads: Vec<UiFieldDescription> =
-        fields.unwrap_or_default().into_iter().filter(|field| head_of(field).is_some()).collect();
-    heads.sort_by_key(|field| head_of(field).map(|(number, ..)| number));
-    heads
+/// The Type of the slot whose tile is chosen: the slot's number from 1, its owner and the Type's place; none where
+/// another tile is.
+fn shown_head(reader: &UiDescriptionReader) -> Option<(usize, SoundOwner, Focus)> {
+    reader.details()?.fields().find_map(head_of)
 }
 
 /// The effect a slot shows, by its number from 1.
@@ -56,21 +51,15 @@ fn effect_of(reader: &UiDescriptionReader, number: usize) -> String {
     every_effect(reader).get(number - 1).cloned().unwrap_or_default()
 }
 
-/// The effect every slot shows, on its tile or in its Type, FX 1 first.
-fn every_effect(reader: &UiDescriptionReader) -> Vec<String> {
-    let on_tiles: Vec<String> =
-        slot_tiles(reader).into_iter().map(|(_, tile)| tile.detail).collect();
-    match on_tiles.is_empty() {
-        true => heads(reader).into_iter().map(|field| field.value_text).collect(),
-        false => on_tiles,
-    }
+/// The effect every slot shows on its tile, FX 1 first.
+pub(super) fn every_effect(reader: &UiDescriptionReader) -> Vec<String> {
+    slot_tiles(reader).into_iter().map(|(_, tile)| tile.detail).collect()
 }
 
-/// The place a slot is dragged from and onto, its tile or its Type, by its number from 1.
+/// The place a slot is dragged from and onto, its tile, by its number from 1.
 pub(super) fn slot(reader: &UiDescriptionReader, number: usize) -> Focus {
     let tile = slot_tiles(reader).into_iter().nth(number - 1).map(|(place, _)| place);
-    let head = || heads(reader).get(number - 1).and_then(head_of).map(|(_, _, place)| place);
-    tile.or_else(head).expect("the slot is shown")
+    tile.expect("the slot is shown")
 }
 
 /// A slot dragged onto another and let go there, each by its number from 1.
@@ -83,12 +72,9 @@ pub(super) fn drag_slot(reader: &mut UiDescriptionReader, from: usize, onto: usi
 pub(super) fn choose_effect(reader: &mut UiDescriptionReader, number: usize, effect: &str) {
     let slot = slot(reader, number);
     assert!(reader.click_place(&slot, UiClickCount::Single), "the slot is shown");
-    if !reader.is_subwindow_open() {
-        let heads = heads(reader).into_iter().filter_map(|field| head_of(&field));
-        let head = heads.into_iter().find(|(of_slot, ..)| *of_slot == number);
-        let (.., head) = head.expect("the tile's Type is under it");
-        assert!(reader.click_place(&head, UiClickCount::Single));
-    }
+    let (shown, _, head) = shown_head(reader).expect("the tile's Type is under it");
+    assert_eq!(shown, number, "the slot clicked is the one shown");
+    assert!(reader.click_place(&head, UiClickCount::Single));
     assert!(reader.click_subwindow_row(effect), "the picker offers {effect}");
 }
 
@@ -99,40 +85,14 @@ fn on_instrument() -> UiDescriptionReader {
     reader
 }
 
-/// The headings of the slots' boxes each row of the page's groups shows, row by row.
-fn slot_rows(reader: &UiDescriptionReader) -> Vec<Vec<String>> {
-    let groups = reader.details().map(|page| page.groups.clone()).unwrap_or_default();
-    let is_slot =
-        |column: &&UiColumnDescription| column.fields.iter().any(|field| head_of(field).is_some());
-    let row = |group: &UiColumnGroupDescription| {
-        group.columns.iter().filter(is_slot).filter_map(|column| column.heading.clone()).collect()
-    };
-    groups.iter().map(row).filter(|row: &Vec<String>| !row.is_empty()).collect()
-}
-
-/// A press on the heading of a slot's box takes the slot's Type, which a drag moves the slot by; no other box's heading
-/// takes a press.
+/// The page of an instrument and that of a mixer show their four slots on tiles in one row, those never chosen empty.
 #[test]
-fn a_press_on_the_heading_of_a_slots_box_is_one_on_its_type() {
-    let groups = on_first_mixer().details().map(|page| page.groups.clone()).unwrap_or_default();
-    for column in groups.iter().flat_map(|group| &group.columns) {
-        let head = column.fields.iter().find(|field| head_of(field).is_some());
-        assert_eq!(column.heading_target, head.map(|field| field.target), "{:?}", column.heading);
+fn four_effect_slots_are_tiles_in_one_row_on_an_instruments_page_and_a_mixers() {
+    for reader in [on_instrument(), on_first_mixer()] {
+        let rows: Vec<usize> = slot_tiles(&reader).iter().map(|(_, tile)| tile.place.row).collect();
+        assert_eq!(rows, vec![rows[0]; EFFECT_BLOCKS]);
+        assert_eq!(effect_of(&reader, EFFECT_BLOCKS), EMPTY, "the last slot starts empty");
     }
-}
-
-/// An instrument's page shows its four slots on tiles in one row, those it never chose empty; and a mixer's tab shows
-/// its own in one row, under their headings, FX 1 to FX 4.
-#[test]
-fn four_effect_slots_are_in_one_row_on_an_instruments_tiles_and_a_mixers_tab() {
-    let reader = on_instrument();
-    let rows: Vec<usize> = slot_tiles(&reader).iter().map(|(_, tile)| tile.place.row).collect();
-    assert_eq!(rows, vec![rows[0]; EFFECT_BLOCKS]);
-    assert_eq!(effect_of(&reader, EFFECT_BLOCKS), EMPTY, "the last slot starts empty");
-    let reader = on_first_mixer();
-    let headings: Vec<String> =
-        (FIRST_SLOT..=EFFECT_BLOCKS).map(|number| format!("FX {number}")).collect();
-    assert_eq!(slot_rows(&reader), vec![headings]);
 }
 
 /// An effect dragged onto another slot shows its name on the pointer, and let go there the cursor is on that slot, whose
@@ -147,8 +107,7 @@ fn an_effect_dragged_shows_its_name_and_let_go_its_settings_in_its_new_slot() {
         reader.send(letting_go.expect("both slots are shown"));
         assert_eq!(effect_of(&reader, THIRD_SLOT), CHORUS);
         assert_eq!(reader.cursor(), Some(onto));
-        let shown: Vec<_> = heads(&reader).iter().filter_map(head_of).collect();
-        assert!(shown.iter().any(|(number, ..)| *number == THIRD_SLOT), "{shown:?}");
+        assert_eq!(shown_head(&reader).map(|(number, ..)| number), Some(THIRD_SLOT));
     }
 }
 

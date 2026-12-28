@@ -13,7 +13,9 @@ use llamatron_drawing::drawn::{
     CellSpan, Dot, DotArea, Drawing, LineKind, PlayHeadSpan, Primitive, Role, RoleRun,
     ScrolledRows, DOTS_ACROSS, DOTS_DOWN,
 };
-use llamatron_drawing::part_drawing::{FigureShade, OutputPicture, PartDrawing, PartFigure};
+use llamatron_drawing::part_drawing::{
+    FigureShade, OutputPicture, PartDrawing, PartFigure, SpeakersPicture,
+};
 use llamatron_drawing::part_picture::{
     PartCurve, PartCurveRole, PartCurveShape, PartPicture, PartPictureKind, PartPictureMark,
     PartPictureMoment, PartPicturePoint, PART_PICTURE_SIDE,
@@ -42,9 +44,9 @@ use crate::description::button_bar::{UiBarButton, UiButtonFace};
 use crate::description::details::{
     UiColumnDescription, UiColumnFrame, UiColumnGroupDescription, UiColumnMeasure,
     UiDetailHeadings, UiDetailsDescription, UiFieldControl, UiFieldDescription, UiFieldTable,
-    UiFieldTableRow, UiGroupStyle, UiInfoText, UiPageSection, UiPairMeasure, UiPanelGroup,
-    UiPartPanel, UiPlacedButton, UiSecondPlace, UiTabBoxMeasure, UiTabLabel, UiTabRow,
-    UiTileSettings,
+    UiFieldTableRow, UiGaugeTextCells, UiGroupStyle, UiInfoText, UiPageSection, UiPairMeasure,
+    UiPanelGroup, UiPartPanel, UiPlacedButton, UiSecondPlace, UiTabBoxMeasure, UiTabLabel,
+    UiTabRow, UiTileSettings,
 };
 use crate::description::drag::{UiDragDescription, UiDragLook, UiLanding};
 use crate::description::drawing::{UiDrawing, UiDrawingHeight};
@@ -87,7 +89,7 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 136] = [
+const DECLARATIONS: [fn(&Config) -> String; 138] = [
     UiWindowDescription::decl,
     UiScroll::decl,
     UiDragDescription::decl,
@@ -124,6 +126,7 @@ const DECLARATIONS: [fn(&Config) -> String; 136] = [
     FlowEnd::decl,
     RouteFlow::decl,
     OutputPicture::decl,
+    SpeakersPicture::decl,
     PartPicture::decl,
     PartPictureKind::decl,
     PartPicturePoint::decl,
@@ -175,6 +178,7 @@ const DECLARATIONS: [fn(&Config) -> String; 136] = [
     UiPartPanel::decl,
     UiPanelGroup::decl,
     UiColumnMeasure::decl,
+    UiGaugeTextCells::decl,
     UiPairMeasure::decl,
     UiFieldDescription::decl,
     UiSecondPlace::decl,

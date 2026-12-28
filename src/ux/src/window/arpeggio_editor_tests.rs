@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The SID's Arpeggio edited as a person edits it, on the page an Arp's Offsets opens: ENTER or a double click on the
 //! field opens it with no steps, Insert step puts one in at none and Remove step on the last takes the
-//! arpeggio out; a click at a height of the gauge sets the step there, a right click blanks it and Space gives it
-//! back; `[` and `]` step it and its digits type it.
+//! arpeggio out; a click at a height of the gauge sets the step there, a second asks its number in a box, and a right
+//! click blanks it; `[` and `]` step it and its digits type it.
 
 use llamatron_drawing::row_grid::LABEL_WIDTH;
 use llamatron_drawing::step_row::GAUGE_LEVELS;
@@ -92,8 +92,17 @@ fn at_level(level: i64) -> UiGridCell {
 
 /// A press of a button on the gauge's first step at a level.
 fn press_at(reader: &mut UiDescriptionReader, level: i64, button: UiPointerButton) {
+    click_at(reader, level, (button, UiClickCount::Single));
+}
+
+/// A press of a button on the gauge's first step at a level, the first click or the second.
+fn click_at(
+    reader: &mut UiDescriptionReader,
+    level: i64,
+    (button, clicks): (UiPointerButton, UiClickCount),
+) {
     let target = reader.details().and_then(|page| page.grid.as_ref()?.target).expect("a target");
-    let (clicks, cell) = (UiClickCount::Single, Some(at_level(level)));
+    let cell = Some(at_level(level));
     reader.send(UiUserInput::Pointer(UiPointerPress { target, button, clicks, cell }));
 }
 
@@ -143,7 +152,22 @@ fn the_editors_part_of_the_path_stands_after_the_instrument_page_its_field_stand
 }
 
 #[test]
-fn a_click_at_a_height_sets_the_step_there_a_right_click_blanks_it_and_space_gives_it_back() {
+fn a_double_click_on_a_gauge_asks_the_number_its_first_click_set_in_a_box() {
+    let mut reader = on_arpeggio();
+    let (level, answered) = (3, 7);
+    for clicks in [UiClickCount::Single, UiClickCount::Double] {
+        click_at(&mut reader, level, (UiPointerButton::Main, clicks));
+    }
+    assert_eq!(reader.box_text(), Some(level.to_string().as_str()));
+    assert!(reader.type_in_box(&answered.to_string()));
+    reader.press(Key::Enter);
+    assert_eq!(steps(&reader), vec![Some(answered)]);
+    reader.press(UNDO_KEY);
+    assert_eq!(steps(&reader), vec![Some(level)], "the answer is one undo step");
+}
+
+#[test]
+fn a_click_at_a_height_sets_the_step_there_and_a_right_click_blanks_it() {
     let mut reader = on_arpeggio();
     let level = 3;
     press_at(&mut reader, level, UiPointerButton::Main);
@@ -152,8 +176,6 @@ fn a_click_at_a_height_sets_the_step_there_a_right_click_blanks_it_and_space_giv
     assert_eq!(steps(&reader), vec![Some(-level)], "below the zero line");
     press_at(&mut reader, level, UiPointerButton::Secondary);
     assert_eq!(steps(&reader), vec![None], "a right click blanks it, silent");
-    reader.press(Key::Space);
-    assert_eq!(steps(&reader), vec![Some(0)]);
 }
 
 #[test]

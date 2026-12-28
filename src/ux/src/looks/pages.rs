@@ -30,8 +30,8 @@ pub struct UiShownVisit {
 
 /// The page a visit shows as the open set shows it, of the one object its address names: the drawing of a sidebar's row
 /// where it has one, such as a draw's settings over its slots; else a setting's own editor where that is the page's
-/// body; else the page on the tab it names, else its first, a row of its list picked up drawn where the keys took it;
-/// none on Arrange, the stress table, and a page of something the set does not have.
+/// body; else the page on the tab it names, else the one it opens on, a row of its list picked up drawn where the keys
+/// took it; none on Arrange, the stress table, and a page of something the set does not have.
 pub fn describe_live_page(
     document: &Document,
     shown: &UiShownVisit,
@@ -48,7 +48,7 @@ pub fn describe_live_page(
     }
     match bespoke {
         Some((bespoke, name)) => (bespoke.describe)(document, name, &page, shown),
-        None => describe_sourced_page(&page, visit.tab, document),
+        None => describe_sourced_page(&page, visit.shown_tab(document.scope()), document),
     }
 }
 
@@ -116,7 +116,7 @@ mod tests {
             let generator = GeneratorAddress::Named { section: entry.section, name: name.clone() };
             let enabled = generator.row(document.scope(), ENABLED.id()).expect("an Enabled row");
             let shown = shown_row(&enabled);
-            assert_eq!(fields[1].value_text, shown.text, "{}", entry.name);
+            assert_eq!(fields[1].value_text, shown.text.whole(), "{}", entry.name);
             assert!(page.tabs.labels.is_empty(), "{}", entry.name);
         }
         let missing =

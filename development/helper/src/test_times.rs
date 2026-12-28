@@ -11,6 +11,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
 use std::{env, fs, process};
 
+use llamatron_checks::command_line::MISUSED;
 use llamatron_math::Rational;
 use llamatron_strings::text::fill;
 use llamatron_strings::{named, template};
@@ -24,7 +25,6 @@ use crate::text::{
     MSG_TIMED_AFTER, MSG_TIMED_BEFORE,
 };
 use crate::work_lanes::WorkLanes;
-use crate::MISUSED;
 
 /// The folder of the record in the main checkout, and the end of each file's name.
 const TEST_TIMES: &str = "scratch/test_times";

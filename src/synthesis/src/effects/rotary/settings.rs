@@ -54,7 +54,7 @@ impl HasLayout for RotaryEffect {
             ObjectSetting::of(&BALANCE),
             ObjectSetting::of(&MIX),
         ];
-        ObjectLayout::column(tabs::FX, entries)
+        ObjectLayout::column(tabs::FX, entries).with_first(&[DRUM_SPEED.id()])
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

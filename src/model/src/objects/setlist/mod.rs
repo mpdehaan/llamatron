@@ -40,6 +40,7 @@ pub use self::settings::{
 };
 use crate::constants::problem_keys;
 use crate::file::constants::file_format::SetSectionWords;
+use crate::file::data::YamlError;
 use crate::file::layout::as_object_layout;
 use crate::file::migrations::migrated;
 use crate::file::unknown_kinds::without_unknown_kinds;
@@ -52,7 +53,7 @@ use crate::objects::groove::Groove;
 use crate::objects::ids::{SongId, TrackId};
 use crate::objects::instrument::owner::InstrumentOwner;
 use crate::objects::instrument::previews::preview_scale_instrument;
-use crate::objects::instrument::{Instrument, InstrumentContext};
+use crate::objects::instrument::Instrument;
 use crate::objects::named_list::sort_named;
 use crate::objects::naming::is_taken;
 use crate::objects::pattern::{self, Pattern};
@@ -138,6 +139,13 @@ impl SongFileError {
     }
 }
 
+impl From<YamlError> for SongFileError {
+    /// A file that is not YAML, said as its reader says it.
+    fn from(error: YamlError) -> SongFileError {
+        SongFileError::plain(error.0)
+    }
+}
+
 impl From<SongFileError> for ValueError {
     /// A set's refusal, as a refused value's.
     fn from(error: SongFileError) -> ValueError {
@@ -207,9 +215,7 @@ impl Setlist {
     /// unknown kind left out with its uses, then each value read as its setting takes it, one that cannot be used taking
     /// the nearest value its setting allows or playing its default. The file itself is not changed.
     pub fn read_text_with_conversion(text: &str) -> Result<ReadSet, SongFileError> {
-        let data = crate::file::data::loading::load(text)
-            .map_err(|problem| SongFileError::plain(problem.0))?;
-        let (moved, conversion) = migrated(data);
+        let (moved, conversion) = migrated(crate::file::data::loading::load(text)?);
         Ok(ReadSet { setlist: Setlist::read_migrated(&moved)?, conversion })
     }
 
@@ -696,10 +702,25 @@ impl Setlist {
         Some(track.own_instrument())
     }
 
-    /// Where a track's instrument stands, by its key: its song and its track.
-    pub fn instrument_context<'a>(&'a self, key: &'a str) -> Option<InstrumentContext<'a>> {
-        let held = InstrumentOwner::of_key(key)?;
-        Some(InstrumentContext { song: self.song(held.song)?, track: held.track })
+    /// The song and the track that an instrument is of, by its key.
+    pub(crate) fn instrument_track(&self, key: &str) -> Option<(&Song, TrackId)> {
+        let owner = InstrumentOwner::of_key(key)?;
+        Some((self.song(owner.song)?, owner.track))
+    }
+
+    /// Changes the instrument of every track of every song that names a MIDI device, each given with its key.
+    pub(crate) fn change_midi_device(
+        &mut self,
+        name: &str,
+        change: impl Fn(&str, &mut Instrument),
+    ) {
+        let songs: Vec<String> = self.song_names().into_iter().map(str::to_string).collect();
+        for song_name in songs {
+            let Some(song) = self.song_mut(&song_name) else { continue };
+            song.change_midi_device(name, |track, instrument| {
+                change(&InstrumentOwner { song: &song_name, track }.key(), instrument);
+            });
+        }
     }
 
     /// How long each step of a pattern is: its own step size, or else the set's.

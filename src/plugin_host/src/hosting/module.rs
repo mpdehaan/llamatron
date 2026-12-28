@@ -21,6 +21,7 @@ use core_foundation::bundle::{CFBundle, CFBundleRef};
 use core_foundation::string::CFString;
 use core_foundation::url::CFURL;
 use llamatron_plugin_host::commands::{ClassId, PluginRole};
+use llamatron_plugin_host::constants::BUNDLE_IS_FOLDER;
 use vst3::ComPtr;
 use vst3::Steinberg::{
     kResultOk, IPluginFactory, IPluginFactory2, IPluginFactory2Trait, IPluginFactoryTrait,
@@ -29,7 +30,7 @@ use vst3::Steinberg::{
 
 use super::HostingError;
 use crate::hosting::constants::{
-    BUNDLE_ENTRY, BUNDLE_EXIT, BUNDLE_IS_FOLDER, GET_PLUGIN_FACTORY, SUB_CATEGORY_SEPARATOR,
+    BUNDLE_ENTRY, BUNDLE_EXIT, GET_PLUGIN_FACTORY, SUB_CATEGORY_SEPARATOR,
 };
 
 type BundleEntry = unsafe extern "C" fn(CFBundleRef) -> bool;

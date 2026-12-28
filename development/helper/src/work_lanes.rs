@@ -10,6 +10,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
+use llamatron_checks::command_line::MISUSED;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 
@@ -22,7 +23,6 @@ use crate::shell_command::is_in_copy;
 use crate::text::{
     MSG_LANE_CLOSED, MSG_LANE_NOT_A_NAME, MSG_LANE_OPEN, MSG_LANE_UNMADE, MSG_OTHER_LANE_OPEN,
 };
-use crate::MISUSED;
 
 /// The file git leaves at the top of each worktree.
 const GIT_FILE: &str = ".git";

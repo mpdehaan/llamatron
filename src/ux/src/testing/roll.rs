@@ -43,29 +43,38 @@ impl<'a> UiRollShown<'a> {
     /// The rows on screen from the top, each by its note, such as "Eb5", and its line.
     pub fn rows(&self) -> Vec<(String, u32)> {
         let lines = (0..).zip(&self.drawing.lines).skip(self.numbers + 1);
-        let labels = lines.filter_map(|(line, text)| Some((text.split_whitespace().next()?, line)));
-        let is_note = |(label, _): &(&str, u32)| label.starts_with(|c| NOTE_LETTERS.contains(c));
-        labels.filter(is_note).map(|(label, line)| (label.to_string(), line)).collect()
+        lines.filter_map(|(line, text)| Some((note_named_on(text)?.to_string(), line))).collect()
     }
 
     /// The steps on screen, counted from 1, each with the column its number starts on.
     pub fn steps(&self) -> Vec<(usize, usize)> {
-        let line: Vec<char> = self.drawing.lines[self.numbers].chars().collect();
-        let is_start =
-            |at: &usize| line[*at].is_ascii_digit() && !line[at.saturating_sub(1)].is_ascii_digit();
-        let starts = (1..line.len()).filter(is_start);
-        let number = |at: usize| {
-            let digits = line[at..].iter().take_while(|c| c.is_ascii_digit());
-            Rational::parse_whole(&digits.collect::<String>()).ok()
-        };
-        starts.filter_map(|at| Some((number(at)?, at))).collect()
+        numbers_on(&self.drawing.lines[self.numbers])
+    }
+
+    /// The numbers of the bars over the steps, each with the dot across in its middle.
+    pub fn bars(&self) -> Vec<(usize, u32)> {
+        let numbers = numbers_on(self.line_over());
+        numbers.into_iter().map(|(bar, column)| (bar, number_middle(bar, column))).collect()
+    }
+
+    /// The names of the two lines over the rows: the bars' and the steps'.
+    pub fn headings(&self) -> (&str, &str) {
+        fn name(line: &str) -> &str {
+            line.split_whitespace().next().unwrap_or_default()
+        }
+        (name(self.line_over()), name(&self.drawing.lines[self.numbers]))
+    }
+
+    /// The line of bars and chords over the steps' numbers.
+    fn line_over(&self) -> &str {
+        let over = &self.drawing.lines[..self.numbers];
+        over.iter().rfind(|line| !line.trim().is_empty()).map_or("", String::as_str)
     }
 
     /// The dot across in the middle of a step's cell; none for a step off screen.
-    fn step_middle(&self, step: usize) -> Option<u32> {
+    pub fn step_middle(&self, step: usize) -> Option<u32> {
         let (_, column) = self.steps().into_iter().find(|(number, _)| *number == step)?;
-        let digits = step.to_string().len();
-        Some((column * 2 + digits) as u32 * DOTS_ACROSS / 2)
+        Some(number_middle(step, column))
     }
 
     /// The character in the middle of a step's cell on the row of a note; none where either is off screen.
@@ -101,11 +110,13 @@ impl<'a> UiRollShown<'a> {
         self.rows().into_iter().filter(has_line).map(|(note, _)| note).collect()
     }
 
-    /// Whether the grid's frame has its line under the last row on screen.
-    pub fn is_framed_under_rows(&self) -> bool {
-        let last = self.rows().last().map_or(u32::MAX, |(_, line)| (line + 1) * DOTS_DOWN);
+    /// Whether the grid's frame has a line at the top of the first row on screen and at the foot of the last, so that
+    /// both are as tall as the rows between them.
+    pub fn is_framed_around_rows(&self) -> bool {
+        let rows = self.rows();
+        let (Some((_, first)), Some((_, last))) = (rows.first(), rows.last()) else { return false };
         let lines = self.lines_across(&self.drawing.primitives, Role::GridFrame);
-        lines.into_iter().any(|down| down >= last)
+        [*first, last + 1].iter().all(|line| lines.contains(&(line * DOTS_DOWN)))
     }
 
     /// The dots down of the lines of a role that cross the whole grid, its rows' names included, among some shapes.
@@ -128,9 +139,7 @@ impl<'a> UiRollShown<'a> {
     /// The words of the row over the steps' numbers from a step to before another, one space between them, such as
     /// "2 Eb Eb G Bb"; to the row's end where the other is off screen.
     pub fn words_over(&self, steps: Range<usize>) -> String {
-        let over = &self.drawing.lines[..self.numbers];
-        let line = over.iter().rfind(|line| !line.trim().is_empty());
-        let characters: Vec<char> = line.map(|line| line.chars().collect()).unwrap_or_default();
+        let characters: Vec<char> = self.line_over().chars().collect();
         let left = |step| {
             let middle = self.step_middle(step)? / DOTS_ACROSS;
             Some((middle as usize).saturating_sub(CELL_WIDTH / 2))
@@ -170,6 +179,33 @@ impl<'a> UiRollShown<'a> {
         })?;
         Some(UiOverviewShown { drawing: self.drawing, area })
     }
+}
+
+/// The note a line of the roll is the row of, such as "Eb5": its first word, where that is a letter's note with its
+/// octave; none for a line of anything else.
+pub fn note_named_on(line: &str) -> Option<&str> {
+    let is_note = |word: &&str| {
+        word.starts_with(|c| NOTE_LETTERS.contains(c))
+            && word.ends_with(|c: char| c.is_ascii_digit())
+    };
+    line.split_whitespace().next().filter(is_note)
+}
+
+/// The numbers on a line of text that are words of their own, each with the column it starts on.
+fn numbers_on(line: &str) -> Vec<(usize, usize)> {
+    let characters: Vec<char> = line.chars().collect();
+    let is_start = |at: &usize| *at == 0 || characters[at - 1].is_whitespace();
+    let number = |at: usize| {
+        let word = characters[at..].iter().take_while(|c| !c.is_whitespace());
+        Some((Rational::parse_whole(&word.collect::<String>()).ok()?, at))
+    };
+    (0..characters.len()).filter(is_start).filter_map(number).collect()
+}
+
+/// The dot across in the middle of a number that starts on a column.
+fn number_middle(number: usize, column: usize) -> u32 {
+    let digits = number.to_string().len();
+    (column * 2 + digits) as u32 * DOTS_ACROSS / 2
 }
 
 /// Whether a dot is in an area.

@@ -5,16 +5,19 @@
 
 use std::fmt::Write;
 
+use llamatron_checks::command_line::MISUSED;
 use llamatron_engine::realizer::COMPARISON_SEED;
 use llamatron_model::file::data::json::json;
 use llamatron_model::file::data::loading::load;
 use llamatron_model::objects::generators::constants::generators;
+use llamatron_playback::export_progress::ExportProgress;
+use llamatron_playback::offline::SongToRender;
 
 use super::edits::{edits_of, pattern_edits_of};
 use super::import::imported;
 use super::players::players;
 use super::renders::{exported_live, exported_midi, rendered_songs, timelines};
-use super::{DOES_NOT_APPLY, MISUSED};
+use super::DOES_NOT_APPLY;
 use crate::constants::commands;
 use crate::digests::sha512_hex;
 
@@ -176,7 +179,11 @@ pub(super) fn built_in_wav(path: &str) -> Result<String, StepError> {
     let one_at_a_time = WAV_EXPORTS
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
-    let exported = llamatron_exporters::wav::export(&document, &grid, COMPARISON_SEED, &written);
+    let exported = llamatron_exporters::wav::export(
+        &SongToRender::new(&document, &grid, COMPARISON_SEED),
+        &written,
+        &ExportProgress::default(),
+    );
     drop(one_at_a_time);
     let bytes = exported.map_err(StepError::from).and_then(|()| {
         std::fs::read(&written).map_err(|problem| StepError::Refused(problem.to_string()))

@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A tab of a page as every front end shows it: its rows above its columns, its columns, its blocks beside them and its
-//! table under them, each row carrying the rows it is read and changed through.
+//! A tab of a page as every front end shows it: its rows above its columns, its columns and its
+//! table under them, each row with the rows it is read and changed through.
 
 use llamatron_core::editing::described::{HasLayout, SettingsTab};
 use llamatron_core::editing::setting::SettingId;
@@ -16,14 +16,16 @@ use crate::pages::own_editors::EditedSetting;
 
 /// A row of a page's tab: a setting, read and changed through the rows of the object it is of; a row of no setting, by
 /// its label and its text, such as what plays into a submixer; or a heading over the rows after it, up to the next
-/// heading, which shows only while one of them does; or a button among the rows, by its command and the rows of the
-/// object it acts on, such as a plugin effect's Open in its effect block.
+/// heading, which shows only while one of them does; a button among the rows, by its command and the rows of the
+/// object it acts on, such as a plugin effect's Open in its effect block; or the level of the sound that comes in on an
+/// audio input of the instrument's now, by which of its inputs it is, from 0, and the input's number on its interface.
 #[derive(Clone, Debug)]
 pub enum PageRow {
     Setting { rows: SharedRows, setting: SettingId },
     Fixed { label: &'static str, text: String },
     Heading(String),
     Button { rows: SharedRows, command: Command },
+    InputLevel { input: usize, number: i64 },
 }
 
 impl PageRow {
@@ -31,6 +33,11 @@ impl PageRow {
     pub fn settings(rows: &SharedRows, settings: &[SettingId]) -> Vec<PageRow> {
         let row = |setting: &SettingId| PageRow::Setting { rows: rows.clone(), setting: *setting };
         settings.iter().map(row).collect()
+    }
+
+    /// The buttons of a bar as rows, each acting on the object of some rows.
+    pub fn buttons(rows: &SharedRows, bar: &Bar) -> Vec<PageRow> {
+        bar.commands().map(|command| PageRow::Button { rows: rows.clone(), command }).collect()
     }
 }
 
@@ -41,22 +48,19 @@ pub struct PageField {
     pub row: PageRow,
 }
 
-/// A column of a tab: its heading, its rows, the blank lines above it, so that its rows are beside
-/// those under another column's heading, the fewest lines it takes, its heading's counted, so that a column whose rows
-/// come and go does not change its height, and whether it starts a new row of columns under the row before.
+/// A column of a tab: its heading, its rows, the fewest lines it takes, its heading's counted, so that a column whose
+/// rows come and go does not change its height, and whether it starts a new row of columns under the row before.
 #[derive(Clone, Debug)]
 pub struct PageColumn {
     pub heading: String,
     pub rows: Vec<PageRow>,
-    pub blank_lines_above: u32,
     pub fewest_lines: usize,
     pub is_row_start: bool,
 }
 
 impl PageColumn {
     pub fn new(heading: String, rows: Vec<PageRow>) -> PageColumn {
-        let (blank_lines_above, fewest_lines, is_row_start) = (0, 0, false);
-        PageColumn { heading, rows, blank_lines_above, fewest_lines, is_row_start }
+        PageColumn { heading, rows, fewest_lines: 0, is_row_start: false }
     }
 
     /// The column's rows as a group of a longer column's, under its heading.
@@ -79,27 +83,6 @@ pub struct PlacedRow<'t> {
 impl PlacedRow<'_> {
     fn new(row: &PageRow) -> PlacedRow<'_> {
         PlacedRow { item: None, row }
-    }
-}
-
-/// A block of a tab, as its object declares it: a column under the block's heading, of the rows that choose what the
-/// block contains, the first column of the chosen thing and the rows at the block's foot; and the chosen thing's
-/// further columns, in the same box beside it.
-#[derive(Clone, Debug)]
-pub struct PageBlock {
-    pub first: PageColumn,
-    pub further: Vec<PageColumn>,
-}
-
-impl PageBlock {
-    /// The block's columns, side by side.
-    pub fn into_columns(self) -> Vec<PageColumn> {
-        std::iter::once(self.first).chain(self.further).collect()
-    }
-
-    /// The block's rows where they are placed, from the top.
-    fn placed_rows(&self) -> impl Iterator<Item = PlacedRow<'_>> {
-        self.first.placed_rows().chain(self.further.iter().flat_map(PageColumn::placed_rows))
     }
 }
 
@@ -226,11 +209,12 @@ pub struct TilePlace {
 /// is, such as a filter's type; what the panel under the tiles says after this tab's own name, such as a modulator's
 /// type; where several tabs share the tile, how many are side by side on it, what this one is called there, such as a
 /// modulator's number, and what it says at the end of that line, such as a drum's Model; the key of the part whose
-/// pictures it shows, where it shows a part's, and how loud the part is, in percent of its loudest, which the pictures
-/// are as high as; whether nothing uses the part, as a modulator that no route of the Mod Matrix reads; whether the part
-/// has nothing chosen, as an envelope that is off; whether what the part is, is how many of its things are used, as the
-/// Mod Matrix's; a shorter title for a tile too narrow for its own; and whether the tile shows its tab's settings in
-/// place of pictures, as a sound made outside the built-in synth does, its tab then having no panel under the tiles.
+/// pictures it shows, where it shows a part's; the name shown in the middle in place of pictures, as that of the plugin
+/// an effect slot plays through; how loud the part is, in percent of its loudest, which the pictures are as high as;
+/// whether nothing uses the part, as a modulator that no route of the Mod Matrix reads; whether the part has nothing
+/// chosen, as an envelope that is off; whether what the part is, is how many of its things are used, as the Mod
+/// Matrix's; a shorter title for a tile too narrow for its own; and whether the tile shows its tab's settings in place
+/// of pictures, as a sound made outside the built-in synth does, its tab then having no panel under the tiles.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "typescript", derive(serde::Serialize, serde::Deserialize, ts_rs::TS))]
 pub struct TabTile {
@@ -242,6 +226,7 @@ pub struct TabTile {
     pub label: Option<String>,
     pub label_detail: Option<String>,
     pub part: Option<String>,
+    pub name: Option<String>,
     pub level_percent: u32,
     pub is_unused: bool,
     pub is_empty: bool,
@@ -265,6 +250,7 @@ impl TabTile {
             label: None,
             label_detail: None,
             part: None,
+            name: None,
             level_percent: FULL_PERCENT,
             is_unused: false,
             is_empty: false,
@@ -288,7 +274,7 @@ pub struct TabSwitch {
 /// lines of fields side by side above everything else, as over a pattern's drawing, its rows above its columns, the
 /// sentence under them that tells a person what the tab is for, where it has one, its list of items, whose chosen item's
 /// columns are first among its columns, its columns in rows, the rows that its first column can have as the object's
-/// settings change, whose labels it has room for, where it names them, its blocks side by side under them, its table
+/// settings change, whose labels it has room for, where it names them, its table
 /// under them, its list in their place, its remarks under everything, the bar of buttons of its own at the foot of its
 /// settings, where it has one, as a plugin's Open, the bars of buttons under the page, its mark where it has one,
 /// whether it starts a group of tabs, as a page's first tab always does, and the picture printed under the glass while
@@ -306,7 +292,6 @@ pub struct PageTab {
     pub items: Option<TabItems>,
     pub columns: Vec<PageColumn>,
     pub first_rows: Vec<PageRow>,
-    pub blocks: Vec<PageBlock>,
     pub table: Option<PageTable>,
     pub list: Option<PageList>,
     pub remarks: &'static [&'static str],
@@ -343,7 +328,6 @@ impl PageTab {
             items: None,
             columns: Vec::new(),
             first_rows: Vec::new(),
-            blocks: Vec::new(),
             table: None,
             list: None,
             remarks: &[],
@@ -373,7 +357,6 @@ impl PageTab {
             .chain(&self.top)
             .map(PlacedRow::new)
             .chain(self.columns.iter().flat_map(PageColumn::placed_rows))
-            .chain(self.blocks.iter().flat_map(PageBlock::placed_rows))
             .chain(self.table.iter().flat_map(PageTable::placed_rows))
     }
 

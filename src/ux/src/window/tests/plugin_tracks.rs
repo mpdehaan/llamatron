@@ -2,18 +2,20 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A track's Instrument page with Plugin chosen, as a person meets it, the test plugins found in place of the
-//! computer's: a synth picked shows the turning mark on the field and the track until it loads, then its name, as one
-//! undo step, Open pressed once it has loaded; an effect, or a plugin that cannot be loaded, refused on the status
+//! computer's: a synth picked shows its name at once and the turning mark in Open and on the track until it loads, one
+//! undo step, its own window then opened; an effect, or a plugin that cannot be loaded, refused on the status
 //! line, nothing changed; the plugin's own window closed leaving it loaded, and a change made there saved with its
 //! instrument as no undo step.
 
 use std::path::Path;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::testing::fixtures;
 use llamatron_document::testing::found::track_named;
+use llamatron_document::Document;
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
@@ -22,7 +24,8 @@ use llamatron_model::file::constants::file_format::{
 };
 use llamatron_model::objects::instrument::named_keyswitch::NamedKeyswitch;
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
-use llamatron_model::objects::instrument::COMPONENT_STATE;
+use llamatron_model::objects::instrument::{SavedPluginState, COMPONENT_STATE};
+use llamatron_model::objects::plugin_places::PluginPlace;
 use llamatron_playback::plugins::{find_plugins_in, offer_installed_plugins};
 use llamatron_playback::realtime::keys::KeyEngine;
 use llamatron_session::input::key::Key;
@@ -34,9 +37,10 @@ use llamatron_strings::messages::{MSG_PLUGIN_IS_AN_EFFECT, MSG_PLUGIN_NOT_LOADED
 use llamatron_strings::{fill, named};
 use llamatron_test_plugins::{
     make_bundle, received_notes, synth_state, test_folder, ModuleInfo, TestPluginKind,
-    STARTING_DELAY, WINDOW_LEVEL,
+    STARTING_DELAY, STARTING_LEVEL, WINDOW_LEVEL,
 };
 
+use super::plugin_effects::open_availability;
 use crate::lights::UiLightState;
 use crate::testing::constants::{ENGINE_FIELD, KEYSWITCH_NAME, TEST_TRACK};
 use crate::testing::{window_on, UiDescriptionReader};
@@ -128,9 +132,10 @@ fn wait_for_state(reader: &mut UiDescriptionReader, state: &[u8]) {
     }
 }
 
-/// Whether the Plugin field shows the turning mark.
-pub(super) fn is_field_loading(reader: &UiDescriptionReader) -> bool {
-    reader.field(MSG_PLUGIN_LABEL).is_some_and(|field| field.is_loading)
+/// Whether Open shows the turning mark, on a track's Plugin tab or in an FX slot.
+pub(super) fn is_open_loading(reader: &UiDescriptionReader) -> bool {
+    let open = open_button(reader).or_else(|| open_availability(reader));
+    open == Some(Availability::Loading)
 }
 
 /// Whether a light of Arrange's shows the turning mark.
@@ -138,10 +143,10 @@ pub(super) fn is_a_light_loading(reader: &mut UiDescriptionReader) -> bool {
     reader.frame().lights.iter().any(|light| light.state == UiLightState::Loading)
 }
 
-/// The window ticked, as between inputs, until the Plugin field no longer shows the turning mark.
+/// The window ticked, as between inputs, until Open no longer shows the turning mark.
 pub(super) fn wait_for_load(reader: &mut UiDescriptionReader) {
     let began = Instant::now();
-    while is_field_loading(reader) {
+    while is_open_loading(reader) {
         assert!(began.elapsed() < LOAD_DEADLINE, "the plugin was not answered");
         std::thread::sleep(TICK);
         reader.tick();
@@ -170,17 +175,23 @@ fn plugin_chosen_shows_the_plugin_field_with_none_and_open_dim() {
     assert_eq!(open_button(&reader), Some(Availability::Disabled), "{:?}", reader.page_buttons());
 }
 
-/// A synth picked shows the turning mark on the field and the track while it loads, then its name, Open pressed, as
-/// one undo step that Undo takes back (acceptance tests 5 and 9).
+/// A synth picked shows its name at once, with the turning mark in Open and on the track while it loads, the set
+/// unchanged until it has loaded, then Open that can be pressed, as one undo step that Undo takes back (acceptance
+/// tests 5 and 9).
 #[test]
-fn a_synth_picked_turns_its_mark_until_loaded_then_shows_its_name_as_one_undo_step() {
+fn a_synth_picked_shows_its_name_and_turns_a_mark_in_open_until_loaded_as_one_undo_step() {
     let mut reader = on_plugin_engine();
     let steps = reader.window().session.document.undo_step_count();
     let name = TestPluginKind::Synth.name();
     pick(&mut reader, name);
-    assert!(is_field_loading(&reader), "the field shows the turning mark");
+    assert!(is_open_loading(&reader), "Open shows the turning mark");
     assert!(is_a_light_loading(&mut reader), "the track's light shows the turning mark");
-    assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(MSG_NONE_SHOWN), "the set waits for the load");
+    assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(name), "the field shows the name");
+    let tab = reader.details().and_then(|page| page.chosen_tab().cloned());
+    let detail = tab.and_then(|tab| tab.tile).map(|tile| tile.detail);
+    assert_eq!(detail.as_deref(), Some(name), "the head of the Plugin tile shows the name");
+    let undo_steps = reader.window().session.document.undo_step_count();
+    assert_eq!(undo_steps, steps, "the set waits for the load");
     wait_for_load(&mut reader);
     assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(name));
     assert!(!is_a_light_loading(&mut reader), "the track's light stops turning");
@@ -195,7 +206,7 @@ fn a_synth_picked_turns_its_mark_until_loaded_then_shows_its_name_as_one_undo_st
     assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(name), "Redo gives it back");
     reader.tick();
     reader.read();
-    assert!(is_field_loading(&reader), "loading again from its state");
+    assert!(is_open_loading(&reader), "loading again from its state");
     wait_for_load(&mut reader);
     assert_eq!(open_button(&reader), Some(Availability::Enabled));
 }
@@ -267,6 +278,68 @@ fn down_from_the_plugin_tile_reaches_the_field_and_open_which_enter_presses() {
     assert_eq!(reader.cursor(), Some(reader.field_place(None, MSG_PLUGIN_LABEL)));
 }
 
+/// The test synth picked on the tests' track, its own window asked for, which set its level; and then the level it
+/// starts at saved in the set and in every step of its undo history, so that a window asked for again shows.
+fn picked_with_starting_level() -> UiDescriptionReader {
+    let mut reader = on_plugin_engine_of_plugins_found();
+    pick(&mut reader, TestPluginKind::Synth.name());
+    wait_for_state(&mut reader, &synth_state(STARTING_DELAY, WINDOW_LEVEL));
+    let state = SavedPluginState {
+        plugin: TestPluginKind::Synth.name().to_string(),
+        component: Arc::from(synth_state(STARTING_DELAY, STARTING_LEVEL)),
+        controller: Arc::from([]),
+    };
+    reader.change_window(|window| {
+        let document = &mut window.session.document;
+        let track = track_named(document.song(), TEST_TRACK).expect("the tests' track");
+        let place = PluginPlace::Synth { song: document.song().id(), track };
+        document.change_in_every_step(|setlist| place.save_plugin_state(setlist, &state));
+    });
+    reader
+}
+
+/// Check that the test synth, once it has loaded and played some notes of the song, was not asked for its window: its
+/// level is the one it starts at.
+fn check_plays_with_no_window(reader: &mut UiDescriptionReader, folder: &Path, what: &str) {
+    let received = received_notes(folder).len();
+    reader.send(choose(Command::Play));
+    let notes_after_loading = 8;
+    wait_for_pitches(reader, folder, (received, notes_after_loading));
+    let own_level = synth_state(STARTING_DELAY, STARTING_LEVEL);
+    assert_eq!(component_state(reader), Some(own_level), "{what}: no window was asked for");
+    reader.send(choose(Command::Stop));
+}
+
+/// A synth picked opens its own window once it has loaded, with no press of Open, as the test synth's level set as its
+/// window is asked for shows; loaded with its set, it opens none, its level as it was saved (4978 A).
+#[test]
+fn a_synth_picked_opens_its_window_once_loaded_and_one_loaded_with_its_set_does_not() {
+    let folder = test_folder();
+    find_test_plugins_in(folder.clone());
+    let document = picked_with_starting_level().into_window().session.document;
+    let opened = Document::new(document.setlist().clone(), None);
+    let mut reader = UiDescriptionReader::of(window_on(opened));
+    check_plays_with_no_window(&mut reader, &folder, "loaded with its set");
+}
+
+/// A synth that Redo of its pick, or Undo of (none) picked in its place, loads again opens no window (4978 A).
+#[test]
+fn a_synth_that_undo_or_redo_loads_again_opens_no_window() {
+    let folder = test_folder();
+    find_test_plugins_in(folder.clone());
+    let mut reader = picked_with_starting_level();
+    reader.press(UNDO_KEY);
+    assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(MSG_NONE_SHOWN), "the pick is taken back");
+    reader.tick();
+    reader.send(choose(Command::Redo));
+    check_plays_with_no_window(&mut reader, &folder, "Redo");
+    pick(&mut reader, MSG_NONE_SHOWN);
+    assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(MSG_NONE_SHOWN), "the plugin is taken off");
+    reader.tick();
+    reader.press(UNDO_KEY);
+    check_plays_with_no_window(&mut reader, &folder, "Undo");
+}
+
 /// A change in the plugin's own window, here the test synth's level, set as its window is asked for, is saved with its
 /// instrument as no undo step; Undo of the pick and Redo give the plugin back as it was last left (acceptance tests 7
 /// and 9, 3957 A).
@@ -327,6 +400,27 @@ fn listen_on_a_plugin_track_plays_its_notes_every_time_its_window_changes_it() {
     }
 }
 
+/// A synth built for Intel alone is picked, opened and played as any other: its name shows once it has loaded, a change
+/// made as Open asks for its window is saved in the set, and Play sends it the song's notes.
+#[cfg(target_arch = "aarch64")]
+#[test]
+fn a_synth_built_for_intel_loads_opens_and_plays_as_any_other() {
+    let folder = test_folder();
+    llamatron_test_plugins::make_intel_bundle(&folder, TestPluginKind::Synth, ModuleInfo::Written);
+    find_plugins_in(vec![folder.clone()]);
+    offer_installed_plugins();
+    let mut reader = on_plugin_engine_of_plugins_found();
+    let name = TestPluginKind::Synth.name();
+    pick(&mut reader, name);
+    wait_for_load(&mut reader);
+    assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(name));
+    click_open(&mut reader);
+    wait_for_state(&mut reader, &synth_state(STARTING_DELAY, WINDOW_LEVEL));
+    reader.send(choose(Command::Play));
+    let several = 3;
+    wait_for_pitches(&mut reader, &folder, (0, several));
+}
+
 /// The key a MIDI keyboard plays on a plugin track, middle C, and how long it is down.
 const KEY: u8 = 60;
 const KEY_DOWN: Duration = Duration::from_millis(500);
@@ -345,7 +439,7 @@ fn is_key_heard_through_plugin(reader: &mut UiDescriptionReader) -> bool {
 const MUTE_KEY: Key = Key::Character('m');
 
 /// The tests' track's Mute turned on or off by its key on Arrange, back on its Instrument page after.
-fn flip_mute(reader: &mut UiDescriptionReader) {
+pub(super) fn flip_mute(reader: &mut UiDescriptionReader) {
     reader.press(Key::Escape);
     let header = reader.track_header(TEST_TRACK).expect("Arrange shows the tests' track");
     assert!(reader.click_place(&header, UiClickCount::Single), "the track's header is chosen");

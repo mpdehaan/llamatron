@@ -133,11 +133,12 @@ tabs, a scale's, a draw's and a mixer's page, a pattern's Details tab.
   `Ctrl+T`, `F1` and the type size's, and a click but on a button or the legend drops it · `L` Listen ·
   Mouse: a pattern dragged from the sidebar onto a row goes in at its place, onto `+ Add` last; a row dragged
   onto another takes its place, onto `+ Add` goes last
-- An instrument's tiles: `Tab` and `Shift+Tab`, Left and Right, or a click choose one, whose settings Down enters; Up
-  from the tiles goes to Engine, Type and Preset above them, where `[` and `]` on Preset load the one before and after.
-  Mouse: a click on the name of a group of settings, at the top of the panel, goes to the group's first setting
-- An instrument's page and a mixer's tab: Mouse: an effect slot dragged, by its tile or, on a mixer, by its heading or
-  its Type, onto another slot swaps places with it, each with its effect and settings; an empty slot does not drag
+- An instrument's and a mixer's tiles: `Tab` and `Shift+Tab`, Left and Right, or a click choose one, whose settings
+  Down enters; Up from an instrument's tiles goes to Engine, Type and Preset above them, where `[` and `]` on Preset
+  load the one before and after. Mouse: a click on the name of a group of settings, at the top of the panel, goes to the
+  group's first setting
+- An instrument's page and a mixer's: Mouse: an effect slot dragged by its tile onto another slot swaps places with it,
+  each with its effect and settings; an empty slot does not drag
 
 ## The Song Wizard
 
@@ -166,13 +167,12 @@ under a draw's settings, where Down from Conditions redraw and a click on a slot
 - `I` Insert step · `D` Remove step (never fewer than the row's fewest)
 - The steps of `[` and `]` through an offset, a slot, a groove's amount or a chord's Degree are one undo step until the
   cursor leaves the cell or something else changes
-- Switches: `Space` or `ENTER` flips · offsets: digits type a number, `-` turns its sign, `[` and `]` step it, `Space`
-  or `ENTER` switches it silent, `Bksp` clears · a bar: `[` and `]` step a cell's stroke, `Space` or `ENTER` accents
-  it, `S` Cell length (after the last the first), `R` Ready-made bar (a picker of the ready-made bars, the one chosen
-  written whole)
-- A draw's slots: as offsets, `Space` or `ENTER` switching a slot between empty and the number nearest 0 its Value Min
-  and Value Max allow, and Insert step putting in an empty one
-- A groove's cells: `[` and `]` step the amount, digits type it, `-` turns its sign · `S` Cell length, after the
+- Switches: `Space` or `ENTER` flips · offsets: digits type a number, positive unless `-` is typed first, `-` after them
+  turns its sign, `[` and `]` step it, `ENTER` or a double click asks it in a box, `Bksp` clears · a bar: `[` and `]`
+  step a cell's stroke, `Space` or `ENTER` accents it, `S` Cell length (after the last the first), `R` Ready-made bar (a
+  picker of the ready-made bars, the one chosen written whole)
+- A draw's slots: as offsets, Insert step putting in an empty one
+- A groove's cells: `[`, `]`, digits, `-` and `ENTER` as on offsets · `S` Cell length, after the
   longest the shortest · `Bksp` puts the cell length back · a factory groove takes no edit
 - A Chords generator's progression (`ENTER` on Chords): Up and Down move between its lines (Degree, `#/b`, Quality,
   Tens., Scale, Inv.) · `[` and `]` step the part (the accidental and the inversion round, the rest stopping) ·
@@ -267,4 +267,6 @@ dragged from the sidebar onto Compare with is chosen.
 - The Keyswitch dialog: Up and Down move · `Space` or a digit flips a slot · `ENTER` or OK writes the slots · `ESC` or
   Cancel leaves the step as it was
 - Help: Left, Right, `Tab` and `Shift+Tab` change tab (Keyboard Navigation, About) · `ESC` or its X closes
-- Any dialog: a click outside it closes it as `ESC` does
+- An export's progress: `ESC` or Cancel cancels the export, leaves no file and silences stuck notes as `Ctrl+T` does ·
+  no other key acts on it, and a click outside it does nothing
+- Any other dialog: a click outside it closes it as `ESC` does

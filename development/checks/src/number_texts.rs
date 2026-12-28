@@ -54,8 +54,11 @@ fn after_digits(text: &str) -> Option<&str> {
 }
 
 /// Whether a text is a unit: the percent sign, or one word of letters but an ordinal's ending, since `2nd` or `5th` is
-/// the name of a place, such as a harmonic or an interval, rather than a number with a unit.
+/// the name of a place, such as a harmonic or an interval, rather than a number with a unit, and a license's family,
+/// since `0BSD` is the name of a license.
 fn is_unit(text: &str) -> bool {
     let is_word = !text.is_empty() && text.chars().all(char::is_alphabetic);
-    text == PERCENT.to_string() || is_word && !rust_names::ORDINAL_ENDINGS.contains(&text)
+    let ends_a_name =
+        rust_names::ORDINAL_ENDINGS.contains(&text) || text == rust_names::LICENSE_FAMILY;
+    text == PERCENT.to_string() || is_word && !ends_a_name
 }

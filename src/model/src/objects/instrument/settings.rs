@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The settings of an instrument, each declared once, in the file's order: what makes its sound, the MIDI device and
-//! channel it plays, its General MIDI sound, where it stands and the submixer it plays into, its glides, its
-//! keyswitches and how early they are sent, the track it borrows, how early its notes are sent, its built-in synth's
+//! The settings of an instrument, each declared once, in the file's order: what makes its sound, the MIDI device it
+//! plays through, its General MIDI sound, its Pan and the submixer it plays into, its glides, its
+//! keyswitches and how early they are sent, the track it borrows, its built-in synth's
 //! sound, and the words a speech synth says as it is tried.
 
 use llamatron_core::data::Data;
@@ -28,7 +28,7 @@ use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_midi::{MAX_CHANNEL, MIN_CHANNEL};
 use llamatron_strings::text::fill;
-use llamatron_strings::{errors, labels, marks, messages, named, synths};
+use llamatron_strings::{errors, labels, marks, messages, midi_devices, named, synths};
 use llamatron_synthesis::constants::systems::HOSTS_PLUGINS;
 use llamatron_synthesis::constants::tabs as part_tabs;
 use llamatron_synthesis::instrument_spec::{MIXER, PAN};
@@ -44,6 +44,8 @@ use crate::objects::ids::TrackId;
 use crate::objects::instrument::gm_sounds::{gm_families, gm_sound_choices};
 use crate::objects::instrument::named_keyswitch::NamedKeyswitch;
 use crate::objects::instrument::Instrument;
+use crate::objects::midi_devices::changes::DeviceChangesKind;
+use crate::objects::midi_devices::MidiDevices;
 use crate::objects::pattern::settings::{words_refusal, WORDS_AREA};
 use crate::objects::setlist::shown::named_in;
 use crate::objects::song::Song;
@@ -62,13 +64,10 @@ pub const STARTING_GM_SOUND: i64 = 1;
 const MIN_KEYSWITCH_LEAD: i64 = 0;
 /// The most time a keyswitch is sent before its note, in milliseconds.
 const MAX_KEYSWITCH_LEAD: i64 = 500;
-/// The least latency an instrument names, in milliseconds.
-const MIN_INSTRUMENT_LATENCY: i64 = 0;
-/// The most latency an instrument names, in milliseconds.
-const MAX_INSTRUMENT_LATENCY: i64 = 500;
 
-/// A time in milliseconds, as the Engine tab shows it.
-const MILLISECONDS: Format = Format::filled(synths::MSG_KEYSWITCH_LEAD_SHOWN, fill::MILLISECONDS);
+/// A time in milliseconds, as an instrument's page and a MIDI device's dialog show it.
+pub(crate) const MILLISECONDS: Format =
+    Format::filled(synths::MSG_KEYSWITCH_LEAD_SHOWN, fill::MILLISECONDS);
 /// How many milliseconds before its note a keyswitch is sent where the instrument leaves it out: at the same moment.
 const KEYSWITCH_LEAD_LEFT_OUT: i64 = 0;
 
@@ -81,18 +80,22 @@ pub static SOUND_ENGINE: Setting<ChoiceKind<SoundEngine>> = Setting::new(
 )
 .defaulting_to(SoundEngine::Off)
 .error_text(errors::ERR_BAD_SOUND_ENGINE);
-/// The MIDI output port it plays through, while its engine is MIDI; none where it is left out.
+/// The MIDI device it plays through while its engine is MIDI, by the name a person gave the device; none where it is left
+/// out.
 pub static DEVICE: Setting<TypedTextKind> =
     Setting::optional(InstrumentWords::DEVICE, synths::MSG_DEVICE_LABEL, TypedTextKind)
         .error_text(errors::ERR_DEVICE_NOT_TEXT);
-/// The MIDI channel it plays on.
-pub static CHANNEL: Setting<WholeKind> = Setting::new(
+/// What the track changed of its MIDI device's settings, which plays in place of what the device saves; none where it
+/// changed nothing.
+pub(super) static DEVICE_CHANGES: Setting<DeviceChangesKind> =
+    Setting::optional(InstrumentWords::DEVICE_CHANGES, synths::MSG_DEVICE_LABEL, DeviceChangesKind);
+/// The channel FluidSynth plays it on, which FluidSynth chooses itself: shown, and in no file.
+static CHANNEL: Setting<WholeKind> = Setting::new(
     InstrumentWords::CHANNEL,
     synths::MSG_CHANNEL_LABEL,
     WholeKind::between(MIN_CHANNEL, MAX_CHANNEL),
 )
-.defaulting_to(MIN_CHANNEL)
-.error_text(errors::ERR_BAD_CHANNEL);
+.defaulting_to(MIN_CHANNEL);
 /// The General MIDI sound FluidSynth plays it with, by its number from 1; none where it is left out.
 pub static GM_SOUND: Setting<WholeKind> = Setting::optional(
     InstrumentWords::GM_SOUND,
@@ -130,16 +133,6 @@ pub static TRACK: Setting<CheckedKind<TrackId>> = Setting::optional(
     labels::MSG_TRACK_LABEL,
     CheckedKind::by(check_other_track),
 );
-/// How many milliseconds early its notes are sent.
-pub static LATENCY: Setting<WholeKind> = Setting::new(
-    InstrumentWords::LATENCY,
-    synths::MSG_LATENCY_LABEL,
-    WholeKind::between(MIN_INSTRUMENT_LATENCY, MAX_INSTRUMENT_LATENCY),
-)
-.defaulting_to(MIN_INSTRUMENT_LATENCY)
-.error_text(errors::ERR_BAD_LATENCY)
-.drawn(ControlKind::GAUGE)
-.formatted_as(MILLISECONDS);
 /// The built-in synth's sound; a kit listing fewer voices than its slots is read filled.
 pub static SOUND: Setting<SynthSoundKind> =
     Setting::optional(InstrumentWords::SOUND, labels::MSG_INSTRUMENT_SOUND_LABEL, SynthSoundKind);
@@ -153,11 +146,12 @@ pub static PREVIEW_WORDS: Setting<TextLinesKind> =
 /// place, declared once for a plugin synth and a plugin effect.
 pub use llamatron_synthesis::plugins::{COMPONENT_STATE, CONTROLLER_STATE, PLUGIN, PLUGIN_CLASS};
 
-/// Where an instrument stands: its song, which holds the tracks it may play through and FluidSynth's channels, and its
-/// track.
+/// What an instrument's settings are read beside: its song, which has the tracks it may play through and FluidSynth's
+/// channels, its track, and the computer's MIDI devices.
 pub struct InstrumentContext<'a> {
     pub song: &'a Song,
     pub track: TrackId,
+    pub devices: &'a MidiDevices,
 }
 
 /// The track an instrument plays through: a track's id; whether the song has it is the song's to check as it is read.
@@ -169,7 +163,7 @@ fn check_other_track(
 }
 
 /// A number's prompt, titled with its limits.
-fn limited_prompt(title: &str, lowest: i64, highest: i64) -> String {
+pub(crate) fn limited_prompt(title: &str, lowest: i64, highest: i64) -> String {
     named(title, &[(fill::LOWEST, lowest.into()), (fill::HIGHEST, highest.into())])
 }
 
@@ -183,6 +177,29 @@ fn plays_another_tracks(instrument: &Instrument) -> bool {
 
 fn plays_a_plugin(instrument: &Instrument) -> bool {
     instrument.get(&SOUND_ENGINE) == SoundEngine::Plugin
+}
+
+/// None, then each of the computer's MIDI devices, by name, ignoring case.
+fn device_choices(_: &Instrument, around: &InstrumentContext<'_>) -> Vec<LabeledChoice> {
+    let mut names = around.devices.names();
+    names.sort_by_key(|name| name.to_lowercase());
+    let none = LabeledChoice::of(PlainValue::Nothing, marks::MSG_NONE_SHOWN.to_string());
+    let devices = names.into_iter().map(|name| LabeledChoice::word(&name, name.clone()));
+    std::iter::once(none).chain(devices).collect()
+}
+
+/// The name of the MIDI device it plays through, "(not set up)" after one that this computer does not have.
+fn shown_device(instrument: &Instrument, around: &InstrumentContext<'_>) -> String {
+    match instrument.own(&DEVICE) {
+        None => marks::MSG_NONE_SHOWN.to_string(),
+        Some(name) if around.devices.device(&name).is_some() => name,
+        Some(name) => named(midi_devices::MSG_NOT_SET_UP, &[(fill::NAME, name.into())]),
+    }
+}
+
+/// Whether it plays into one of the song's submixers, so that it has a Pan and a Mixer.
+fn plays_into_a_submixer(instrument: &Instrument, around: &InstrumentContext<'_>) -> bool {
+    instrument.plays_into_a_submixer(around.devices)
 }
 
 /// The engines it may take: every one, but Plugin on a system that hosts no plugins.
@@ -240,18 +257,10 @@ fn tracks_to_use(_instrument: &Instrument, around: &InstrumentContext<'_>) -> Ve
 }
 
 /// An instrument's settings in the file's order, its preview pattern and its scale written after them, and its page's
-/// tabs: what an Engine that plays no built-in sound adds, FluidSynth's Voice tab, and the Output's.
+/// tabs: what each Engine that plays no built-in sound adds, and the Output's.
 pub(crate) fn instrument_layout<'a>() -> ObjectLayout<Instrument, InstrumentContext<'a>> {
-    let channel = limited_prompt(messages::MSG_CHANNEL_PROMPT, MIN_CHANNEL, MAX_CHANNEL);
     let lead =
         limited_prompt(messages::MSG_KEYSWITCH_LEAD_PROMPT, MIN_KEYSWITCH_LEAD, MAX_KEYSWITCH_LEAD);
-    let latency = limited_prompt(
-        messages::MSG_LATENCY_PROMPT,
-        MIN_INSTRUMENT_LATENCY,
-        MAX_INSTRUMENT_LATENCY,
-    );
-    let engine =
-        vec![DEVICE.id(), CHANNEL.id(), KEYSWITCH_LEAD.id(), LATENCY.id(), GLIDES.id(), TRACK.id()];
     let fixed_channel = ObjectSetting::of(&CHANNEL).again();
     let voice = vec![GM_SOUND.id(), fixed_channel.id()];
     ObjectLayout::filed(vec![
@@ -268,27 +277,33 @@ pub(crate) fn instrument_layout<'a>() -> ObjectLayout<Instrument, InstrumentCont
         ObjectSetting::of(&PLUGIN_CLASS),
         ObjectSetting::of(&COMPONENT_STATE),
         ObjectSetting::of(&CONTROLLER_STATE),
-        ObjectSetting::of(&DEVICE).when(plays_midi),
-        ObjectSetting::of(&CHANNEL).titled(channel).when(plays_midi),
+        ObjectSetting::through(&DEVICE, |instrument: &mut Instrument, name| {
+            instrument.choose_device(name);
+            Ok(())
+        })
+        .when(plays_midi)
+        .offering(device_choices)
+        .shown_by(shown_device),
+        ObjectSetting::of(&DEVICE_CHANGES),
         ObjectSetting::of(&GM_SOUND)
             .when_in(plays_a_gm_sound)
             .offering(|_, _| gm_sound_choices())
             .titled(messages::MSG_GM_SOUND_TITLE.to_string())
             .grouped(gm_families)
             .none_labeled(marks::MSG_NONE_SHOWN),
-        ObjectSetting::of(&PAN).when(Instrument::plays_into_a_submixer),
-        ObjectSetting::of(&MIXER).when(Instrument::plays_into_a_submixer),
+        ObjectSetting::of(&PAN).when_in(plays_into_a_submixer),
+        ObjectSetting::of(&MIXER).when_in(plays_into_a_submixer),
         ObjectSetting::of(&GLIDES).when(plays_midi),
         ObjectSetting::of(&KEYSWITCHES),
         ObjectSetting::of(&KEYSWITCH_LEAD).titled(lead).when(plays_midi),
         ObjectSetting::of(&TRACK).offering(tracks_to_use).when(plays_another_tracks),
-        ObjectSetting::of(&LATENCY).titled(latency).when(plays_midi),
         ObjectSetting::of(&SOUND),
         ObjectSetting::of(&PREVIEW_WORDS).refusing(words_refusal).when(Instrument::says_words),
         fixed_channel.when(Instrument::uses_fluidsynth).locked(fluidsynth_channel),
     ])
-    .with_tab(SettingsTab::of_place(tabs::ENGINE, engine))
-    .tab(tabs::VOICE, vec![(labels::MSG_SOUND_HEADING, voice)])
-    .tab(tabs::PLUGIN, vec![(labels::MSG_PLUGIN_ENGINE_HEADING, vec![PLUGIN.id()])])
+    .with_tab(SettingsTab::of_place(tabs::MIDI, vec![KEYSWITCH_LEAD.id(), GLIDES.id()]))
+    .with_tab(SettingsTab::of_place(tabs::OTHER_TRACK, vec![TRACK.id()]))
+    .with_tab(SettingsTab::of_place(tabs::FLUIDSYNTH, voice))
+    .with_tab(SettingsTab::of_place(tabs::PLUGIN, vec![PLUGIN.id()]))
     .with_tab(SettingsTab::of_place(part_tabs::OUTPUT, vec![MIXER.id(), PAN.id()]))
 }

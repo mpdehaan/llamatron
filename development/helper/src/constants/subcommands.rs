@@ -1,7 +1,10 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The helper's subcommands' names, as a person types them.
+//! The helper's name, the command that builds it again, and its subcommands' names, as a person types them.
+
+pub(crate) const PROGRAM: &str = "llamatron-helper";
+pub(crate) const BUILT_BY: &str = "make build";
 
 pub(crate) const CHECK_BOOL_PARAMETERS: &str = "check-bool-parameters";
 pub(crate) const CHECK_CODE_FORMS: &str = "check-code-forms";
@@ -39,7 +42,6 @@ pub(crate) const COMPARE_PATTERN_EDITS: &str = "compare-pattern-edits";
 pub(crate) const COMPARE_PLAYER: &str = "compare-player";
 pub(crate) const COMPARE_RENDER: &str = "compare-render";
 pub(crate) const COMPARE_SAVE: &str = "compare-save";
-pub(crate) const COMPARE_SYNTH_PRESETS: &str = "compare-synth-presets";
 pub(crate) const COMPARE_TEST_TIMES: &str = "compare-test-times";
 pub(crate) const COMPARE_TIMELINE: &str = "compare-timeline";
 pub(crate) const COMPARE_WAV: &str = "compare-wav";
@@ -48,24 +50,16 @@ pub(crate) const COUNT_CODE_LINES: &str = "count-code-lines";
 pub(crate) const DRAW_MOCKUP_PICTURE: &str = "draw-mockup-picture";
 pub(crate) const EXPLAIN: &str = "explain";
 pub(crate) const GENERATE_BOOT_ART: &str = "generate-boot-art";
-pub(crate) const GENERATE_SONG_WAV: &str = "generate-song-wav";
+pub(crate) const GENERATE_NOTICES: &str = "generate-notices";
 pub(crate) const OPEN_LANE: &str = "open-lane";
 pub(crate) const PASSED: &str = "passed";
-pub(crate) const RECORD_SONGS: &str = "record-songs";
 pub(crate) const RECORD_WINDOW: &str = "record-window";
 pub(crate) const RUN: &str = "run";
-pub(crate) const SHOW_SET_LEVELS: &str = "show-set-levels";
 pub(crate) const SHOW_HEADROOM: &str = "show-headroom";
 pub(crate) const SHOW_PICTURES: &str = "show-pictures";
 pub(crate) const SHOW_PICTURE_TIMES: &str = "show-picture-times";
-pub(crate) const SHOW_SONG_CHANGES: &str = "show-song-changes";
-pub(crate) const SHOW_SONG_LEVELS: &str = "show-song-levels";
 pub(crate) const SHOW_STEP: &str = "show-step";
 pub(crate) const SHOW_TIMES: &str = "show-times";
-pub(crate) const SHOW_WIZARD_MEASURE_LIST: &str = "show-wizard-measure-list";
-pub(crate) const SHOW_WIZARD_SONG_MEASURES: &str = "show-wizard-song-measures";
-pub(crate) const SHOW_WIZARD_SONG_NOTES: &str = "show-wizard-song-notes";
-pub(crate) const SHOW_WIZARD_SUBGENRE_AVERAGES: &str = "show-wizard-subgenre-averages";
 pub(crate) const SORT_RUST_IMPORTS: &str = "sort-rust-imports";
 pub(crate) const TIME_TEST: &str = "time-test";
 
