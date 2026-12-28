@@ -1,7 +1,7 @@
 # Mixers
 
-A song's built-in synths and FluidSynth instruments play through four
-submixers into a master mixer.
+A song's built-in synths, FluidSynth instruments and plugin instruments play
+through four submixers into a master mixer.
 Grouping instruments lets one setting color them together, such as drums
 sharing a reverb or a bass and a lead driven through the same Character.
 

@@ -3,9 +3,9 @@
 # Copyright (C) 2026  Michael DeHaan
 # SPDX-License-Identifier: GPL-3.0-or-later
 # What it does: lists the dead code, by crate: writes rust-analyzer's code index of the workspace into scratch/dead_code/,
-# once, from the repository's top folder, so that it holds the development tools' crates too (src's workspace holds
-# development/helper and development/checks), then reads it with llamatron-helper check-dead-code, which fails where an
-# item nothing uses is kept by no table. Its log stands beside it. The index builds into a folder of its own,
+# once, from the repository's top folder, so that it contains the development tools' crates too, which are in src's
+# workspace, then reads it with llamatron-helper check-dead-code, which fails where an item nothing uses is listed in no
+# table. Its log is beside it. The index builds into a folder of its own,
 # src/target/code_index (development/scripts/code_index.json), so that it runs beside the commit check's builds without
 # waiting on them.
 #

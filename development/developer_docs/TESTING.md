@@ -17,13 +17,13 @@ make -f Makefile.dev compare STEP=render                   # one comparison step
 `development/test_plan.yml` says what each of these runs: every step with its
 command, the stages that run it, the steps it waits for, the paths a change
 must touch for it to run, and how many seconds it may take.
-`llamatron-helper` runs the file. After a check, the helper is at
-`src/target/commit-check/llamatron-helper`:
+`llamatron-helper` runs the file. `make -f Makefile.dev` lists every command of
+this page:
 
 ```
-llamatron-helper explain commit      # what the check would run for the files changed now, each command, and why a step is left out
-llamatron-helper explain land        # the same of a landing
-llamatron-helper run test_page       # one of the steps that are run by hand, by its name
+make -f Makefile.dev show-test-plan ARGUMENTS=commit      # what the check would run for the files changed now, each command, and why a step is left out
+make -f Makefile.dev show-test-plan ARGUMENTS=land        # the same of a landing
+make -f Makefile.dev test-page                            # one of the steps that are run by hand
 ```
 
 A run saves each step's output, exit code and seconds in a folder of its own,
@@ -70,11 +70,11 @@ the main checkout's `scratch/test_times/`, which every lane's checks share. A
 test is a line of fields parted by tabs: when the check started, the lane
 (`main` in the main checkout), the test program, the test, its seconds by the
 clock and of the processor, and how many tests ran side by side.
-`llamatron-helper show-times 3` shows the last three days recorded, and with no
-number the last one: the least, middle and greatest seconds of each test over
+`make -f Makefile.dev show-times ARGUMENTS=3` shows the last three days recorded,
+and with no number the last one: the least, middle and greatest seconds of each test over
 one second of the processor, and the sum of each run of the check.
-`llamatron-helper compare-test-times page_walk` compares the seconds of each test
-whose name contains `page_walk` before and after the change in the folder it runs
+`make -f Makefile.dev compare-test-times ARGUMENTS=page_walk` compares the
+seconds of each test whose name contains `page_walk` before and after the change in the folder it runs
 in: the middle of its last five times recorded before `main` came to the commit
 the change starts from, and the middle of the last five since. Both come from
 runs of the check, so that a test's neighbors slow it as much in both.
@@ -121,10 +121,10 @@ push, with the architecture diagram.
 
 Claude's work on code runs in a work lane, a git worktree in
 `scratch/worktrees/`, and one lane is open at a time.
-`llamatron-helper open-lane LANE` opens it, making its worktree at
+`make -f Makefile.dev open-lane ARGUMENTS=LANE` opens it, making its worktree at
 `scratch/worktrees/LANE` where it has none, and is refused while another lane
-is open. `llamatron-helper close-lane LANE` closes it and leaves its worktree
-and its branch as they are. The open lane's name is in the main checkout's
+is open. `make -f Makefile.dev close-lane ARGUMENTS=LANE` closes it and leaves
+its worktree and its branch as they are. The open lane's name is in the main checkout's
 `scratch/open_lane`. The hook that reads
 each of Claude's shell commands before it runs
 (`llamatron-helper check-shell-command`) refuses a build, a test, a check, a
@@ -206,7 +206,7 @@ out, since the page reads its error as a text. It also fails where one
 of one error into another that belongs in a `From` written once.
 
 Five checks report code written more than once, and fail nothing. They are run
-by hand and are no part of the commit check. `llamatron-helper
+by hand and are no part of the commit check. `make -f Makefile.dev
 check-duplicate-functions` lists functions that are the same but for their
 names and literals. `check-repeated-matches` lists the places that group an
 enum's cases alike, `check-repeated-chains` the same calls in a row, and
@@ -281,37 +281,38 @@ gives none.
 
 A song wizard's style is judged by sixty songs of it, made from seeds 1 to 60
 with every choice as the wizard draws it.
-`make -f Makefile.dev style NAME="slow blues"` prints what they come to, and
-`make -f Makefile.dev styles` does so for every style. Each line names a
+`make -f Makefile.dev show-style NAME="slow blues"` prints what they come to, and
+`make -f Makefile.dev show-styles` does so for every style. Each line names a
 measure and gives its number, with the number to reach beside it where there
 is one: how much louder a chorus is than a verse, how much of a chorus is
 silence, how often the tune opens before its chords. A line reads `none` where
 no song has what it counts, such as the later solos of songs with one solo.
-`make -f Makefile.dev measures` lists every measure with one sentence saying
+`make -f Makefile.dev show-measures` lists every measure with one sentence saying
 what it counts.
 
 The measures judge songs and stop nothing. They are entries of the groups in
-`development/helper/src/song_measures/registry.rs`, each a name, its
+`development/analysis/src/song_measures/registry.rs`, each a name, its
 sentence, the number to reach and the function that counts it. A new measure
 is one entry there, and a new style is measured with no change.
 
 Two commands show the songs themselves.
-`llamatron-helper show-wizard-song-notes "slow blues" 3` writes the song of seed
-3 as notes to read, section by section and a line a track, each note by the beat
-it is written on and its name.
-`llamatron-helper show-wizard-subgenre-averages "slow blues"` gives the averages
-of the sixty songs: their tempo, how many are in each key and of each form, and
-in each kind of section how often each track plays there and what.
+`make -f Makefile.dev show-wizard-song-notes ARGUMENTS='"slow blues" 3'` writes
+the song of seed 3 as notes to read, section by section and a line a track, each
+note by the beat it is written on and its name.
+`make -f Makefile.dev show-wizard-subgenre-averages ARGUMENTS='"slow blues"'`
+gives the averages of the sixty songs: their tempo, how many are in each key and
+of each form, and in each kind of section how often each track plays there and
+what.
 
-`make -f Makefile.dev style-changes NAME="arena rock"` says what changed in a
+`make -f Makefile.dev show-style-changes NAME="arena rock"` says what changed in a
 style's sixty songs since they were recorded: how many songs changed, at which
 tempos and in which sections, and for each track how many songs, sounds and
 notes. It ends with the measures of how the songs grow, and it fails on no
 change. The records are in `development/comparisons/wizard_songs/`, one file a
-style, written by `llamatron-helper record-songs`. A style with no record is
+style, written by `make -f Makefile.dev record-songs`. A style with no record is
 refused with its file's name.
 
-`make -f Makefile.dev style-levels NAME="arena rock"` plays twelve songs of a
+`make -f Makefile.dev show-style-levels NAME="arena rock"` plays twelve songs of a
 style offline, or as many as `SONGS=` says, and prints how loud they are as
 heard. It opens with the largest change where one section follows another in any
 song, the widest song from its quietest section to its loudest, and the bridge
@@ -331,10 +332,10 @@ a loud output down. Each player is played alone over the same moments as the
 band, so that the players' shares of a change add up to it too. A song takes 25
 to 60 seconds of one core, so several styles are best read side by side, each by
 a run of its own: FluidSynth plays one song at a time in a program.
-`llamatron-helper generate-song-wav STYLE SEED FILE` writes one of the songs as
-a WAV file.
+`make -f Makefile.dev build-song-wav ARGUMENTS="STYLE SEED FILE"` writes one
+of the songs as a WAV file.
 
-`make -f Makefile.dev set-levels SETS="examples/learning/12_acid_glide.yml"`
+`make -f Makefile.dev show-set-levels SETS="examples/learning/12_acid_glide.yml"`
 plays each set's current song offline and prints two tables, their columns
 parted by tabs. The first has a line for each drum of each scene: how many hits,
 their velocity and what sets it, and how far the middle hit stands over the band
@@ -346,7 +347,7 @@ loud it is, how much of its energy lies below 100 Hz and from 100 to 200 Hz, how
 far it moves a speaker's cone, over the song and over its loudest three seconds,
 and the frequency under 200 Hz it is strongest at. A cone moves the further for
 the same power the lower the sound, so its travel is each frequency's power over
-its square, below 100 Hz. `style-levels` prints the same of a style's songs.
+its square, below 100 Hz. `show-style-levels` prints the same of a style's songs.
 
 Two files in `src/tests/wizard/` ask every style the same questions, of
 the sixty songs and of sixty more of each type of song the style lists:
@@ -384,18 +385,15 @@ page a set has, by the model's own list of pages, and press each place of it in
 its middle, at both window sizes; and change a value of every kind by keys and
 by the pointer, every setting edited as a row of cells in each of its cells.
 
-`llamatron-helper record-window FOLDER` records the application: each of
-those tests' lights and requests, and a picture of each look the tours
+`make -f Makefile.dev record-window FOLDER=...` records the application: each
+of those tests' lights and requests, and a picture of each look the tours
 stop at, once a tour, named by what it shows. No other run of the tours saves
-a picture. The record builds the tests as the commit check does, so the check's
-build serves it. It records the code of the folder it runs in: the shell's,
-or the one `-C FOLDER` names before the subcommand, as `git -C` does, which
-every subcommand of the helper answers, so that a lane records its worktree
-from any folder
-(`scratch/worktrees/LANE/src/target/commit-check/llamatron-helper -C scratch/worktrees/LANE record-window FOLDER`).
+a picture. The target first builds all that the tests need, as the commit check
+builds it, so nothing is compiled twice. It records the code of the
+copy of the repository it runs in, which `make -C COPY` names from any folder.
 `make -f Makefile.dev record-main` records main's newest
 commit once, into `scratch/records/main_<commit>`, in a worktree that is always
-at main. `llamatron-helper compare-window-records BEFORE AFTER`
+at main. `make -f Makefile.dev compare-window-records ARGUMENTS="BEFORE AFTER"`
 prints what differs between two records, so that a change meant to change
 nothing a person sees can be shown to do so: each test that differs, each value
 that differs by its path in the description (`described.page.tabs[].label`) with
@@ -416,8 +414,8 @@ not listed: one line says how many such tests there are.
 ## Screenshots
 
 The user guide's screenshots are pictures of the tours' stops.
-`sh development/scripts/make_screenshots.sh` makes `docs/screenshots/` from a
-record, through its table (`development/scripts/docs_site/screenshots.txt`) of
+`make -f Makefile.dev build-screenshots` makes `docs/screenshots/` from a new
+record, through the table (`development/scripts/docs_site/screenshots.txt`) of
 each picture and the screenshot it becomes. The website's build runs it first,
 so the screenshots are never committed to `main`.
 

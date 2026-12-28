@@ -11,11 +11,10 @@
 # window's tours stop at, once a tour, so the screenshots show what a person sees. docs/screenshots/ is never committed to main
 # (.gitignore): build_docs.sh copies it into the website, and the website alone, on the gh-pages branch, holds it.
 #
-#     sh development/scripts/make_screenshots.sh [RECORD]
+#     sh development/scripts/make_screenshots.sh RECORD
 #
-# RECORD is a folder llamatron-helper record-window made. With none named, a record is made first into
-# scratch/records/screenshots/, with the helper make -f Makefile.dev helper builds. The plan is printed first, and
-# nothing is written if a picture the table names is missing from the record.
+# RECORD is a folder llamatron-helper record-window made: make -f Makefile.dev build-screenshots makes one and then runs this.
+# The plan is printed first, and nothing is written if a picture the table names is missing from the record.
 
 set -eu
 # Run from the top folder, the one above this script's folder's, wherever it is started from.
@@ -23,17 +22,7 @@ cd "$(dirname "$0")/../.."
 
 TABLE='development/scripts/docs_site/screenshots.txt'
 SCREENSHOTS='docs/screenshots'
-HELPER='src/target/release/llamatron-helper'
 record="${1:-}"
-if [ -z "$record" ]; then
-    record='scratch/records/screenshots'
-    if [ ! -x "$HELPER" ]; then
-        echo "screenshots: $HELPER isn't built; run make -f Makefile.dev helper" >&2
-        exit 1
-    fi
-    echo "recording the window into $record"
-    "$HELPER" record-window "$record"
-fi
 if [ ! -d "$record/pictures" ]; then
     echo "screenshots: $record/pictures isn't a record's pictures" >&2
     exit 1

@@ -73,7 +73,7 @@ case "$sound" in
     '') fail "--sound is needed: own, for the set's instruments played by llamatron, or daw, for a DAW playing the notes llamatron sends it over MIDI" ;;
     *) fail "--sound must be own or daw, got $sound" ;;
 esac
-[ -x "$llamatron" ] || fail "llamatron is not built: run sh build.sh first"
+[ -x "$llamatron" ] || fail "llamatron is not built: run make build first"
 
 # The audio input to record the sound from: the first whose name holds --audio-device's text, as an id and a name.
 command -v swift > /dev/null || fail "the audio devices cannot be listed without the swift command: install Xcode's command line tools with xcode-select --install"

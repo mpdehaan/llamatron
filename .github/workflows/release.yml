@@ -7,7 +7,7 @@
 # its download has been tried. The workflow starts when a tag of llamatron's version is pushed, such as v1.1.24, or
 # from its button on GitHub's Actions page, where no tag exists yet: GitHub makes it when the draft is published.
 #
-# development/scripts/build_download.sh does all the building and checking, here as on a person's own Mac. The build has
+# Makefile.dev's target build-download does all the building and checking, here as on a person's own Mac. The build has
 # no permission to write to the repository; only the second job, which runs nothing it downloaded, can make the release.
 # Each action is named by the full id of its commit, so that what runs here changes only with this file.
 
@@ -40,12 +40,10 @@ jobs:
             exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
-      - name: Install the packages of the window's page
-        run: npm --prefix src/ux/tauri/web ci
       - name: Have Rust build for Intel Macs too, for the program that runs plugins built for Intel
         run: rustup target add x86_64-apple-darwin
       - name: Build and check the download
-        run: sh development/scripts/build_download.sh
+        run: make -f Makefile.dev build-download
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: download

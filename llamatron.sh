@@ -13,7 +13,7 @@ cd "$(dirname "$0")"
 
 if [ ! -x src/target/release/llamatron ]; then
     echo 'llamatron is not built, so please build it first:'
-    echo '    sh build.sh'
+    echo '    make build     (sh setup.sh the first time, which installs what it needs)'
     exit 1
 fi
 exec src/target/release/llamatron "$@"

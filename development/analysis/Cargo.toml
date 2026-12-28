@@ -1,0 +1,34 @@
+# llamatron: a music program
+# Copyright (C) 2026  Michael DeHaan
+# SPDX-License-Identifier: GPL-3.0-or-later
+[package]
+# The workspace this crate is a member of, which is beside the program's crates.
+workspace = "../../src"
+name = "llamatron-analysis"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "llamatron's analysis tool: a subcommand for each measure of the song wizard's songs, of how loud a set plays and of a synth's presets"
+publish = false
+
+[[bin]]
+name = "llamatron-analysis"
+path = "src/main.rs"
+
+[dependencies]
+llamatron-synthesis = { path = "../../src/synthesis", features = ["testing"] }
+llamatron-strings = { path = "../../src/strings" }
+llamatron-math = { path = "../../src/math" }
+llamatron-core = { path = "../../src/core" }
+llamatron-model = { path = "../../src/model" }
+llamatron-engine = { path = "../../src/engine" }
+llamatron-exporters = { path = "../../src/exporters" }
+llamatron-playback = { path = "../../src/playback" }
+llamatron-document = { path = "../../src/document" }
+llamatron-music-theory = { path = "../../src/music_theory" }
+llamatron-song-writing = { path = "../../src/song_writing" }
+llamatron-tests = { path = "../../src/tests" }
+llamatron-checks = { path = "../checks" }
+
+[lints]
+workspace = true

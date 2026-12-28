@@ -5,12 +5,11 @@
 
 # What it does: makes the parts of the downloadable Mac app that are not llamatron's own, in scratch/app_parts/, which
 # git ignores: FluidSynth's library, built for Apple Silicon from its source, and the GeneralUser GS SoundFont it plays,
-# with their licenses. development/scripts/build_download.sh runs it.
+# with their licenses. make -f Makefile.dev build-download runs it where the library is not made, or is older than this script.
 #
 # Each part comes from its own project at one fixed version, and a download whose SHA-256 checksum is not the one
 # written here is refused. FluidSynth is built with nothing that llamatron does not call (its sound card and MIDI
-# drivers, its file formats, its shell), so that the library needs only the libraries every Mac has. Where the library
-# is newer than this script, everything is made already, and nothing is done.
+# drivers, its file formats, its shell), so that the library needs only the libraries every Mac has.
 
 set -eu
 # Run from the top folder, the one above this script's folder's, wherever it is started from.
@@ -34,10 +33,6 @@ LIBRARY='libfluidsynth.3.dylib'
 # The first macOS for Apple Silicon.
 OLDEST_MACOS='11.0'
 
-if [ "$PARTS/$LIBRARY" -nt development/scripts/make_app_parts.sh ]; then
-    echo "The app's parts are made."
-    exit 0
-fi
 if ! command -v cmake >/dev/null 2>&1; then
     echo "Building FluidSynth needs CMake, which is not installed: brew install cmake" >&2
     exit 1

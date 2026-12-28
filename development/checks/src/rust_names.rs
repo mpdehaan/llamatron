@@ -89,6 +89,8 @@ pub(crate) const NOT: &str = "not";
 pub(crate) const MAIN_FILE: &str = "main.rs";
 /// The file that makes a folder a crate or a workspace.
 pub(crate) const MANIFEST: &str = "Cargo.toml";
+/// The extension of the list of source files a build leaves beside each program.
+pub(crate) const BUILT_FROM_EXTENSION: &str = "d";
 pub(crate) const MATCHES: &str = "matches";
 pub(crate) const MOD_FILE: &str = "mod.rs";
 pub(crate) const NEW: &str = "new";

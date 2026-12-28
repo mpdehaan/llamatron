@@ -33,8 +33,7 @@ pub(crate) const WORD_AND_NEXT: usize = 2;
 /// The commands that print, refused when they write into any file.
 pub(crate) const PRINTERS: [&str; 2] = ["echo", "printf"];
 /// The commands a build, the check, a format and a fix are, which run in a call of their own.
-pub(crate) const ALONE: [&str; 12] = [
-    "sh build.sh",
+pub(crate) const ALONE: [&str; 11] = [
     "llamatron-helper run",
     "cargo build",
     "cargo fmt",

@@ -11,7 +11,7 @@
 # The commit check (development/test_plan.yml) checks every dependency's license with cargo-deny,
 # finds unused dependencies with cargo-machete and runs the tests side by side with cargo-nextest, which cargo installs.
 # It lints with clippy, checks the layout with rustfmt, and in a landing finds dead code with rust-analyzer: three parts
-# of Rust itself that build.sh's small installation of Rust leaves out, which rustup adds. Each goes in your home
+# of Rust itself that setup.sh's small installation of Rust leaves out, which rustup adds. Each goes in your home
 # folder, and this script asks before installing each. It also points git blame at .git-blame-ignore-revs, so that a
 # commit that only changed the layout is passed over.
 
@@ -32,7 +32,7 @@ fi
 git config blame.ignoreRevsFile .git-blame-ignore-revs
 
 if ! command -v cargo >/dev/null 2>&1; then
-    echo "The check's tools need Rust, which isn't installed: run sh build.sh first."
+    echo "The check's tools need Rust, which isn't installed: run sh setup.sh first."
     exit 1
 fi
 

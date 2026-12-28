@@ -1,13 +1,15 @@
 # User Scripts
 
 Every script in this folder, what it is for, and how to run it. Run them from
-the project's top folder with `sh`, as shown. Each script also says what it
+the project's top folder with `sh`, as shown. Each has a `make` command that
+runs it, and `make` alone lists them all. Each script also says what it
 does in its own `# What it does:` line. The scripts for developing llamatron
-are in `development/scripts/`.
+are in `development/scripts/`, and `make -f Makefile.dev` lists the commands
+that run them.
 
 | To | Run |
 | --- | --- |
-| Set up llamatron | `setup.sh`, `build.sh`, `install_fluidsynth.sh`, `install_blackhole.sh` |
+| Set up llamatron | `setup.sh`, `make build`, `install_fluidsynth.sh`, `install_blackhole.sh` |
 | Read the documentation | `launch_docs.sh` |
 | Hear the demos | `demos_to_wavs.sh` |
 | Take the demos elsewhere | `demos_to_midi.sh`, `demos_to_live_sets.sh` |
@@ -18,22 +20,20 @@ are in `development/scripts/`.
 ### `setup.sh`
 
 Installs what llamatron needs, asking nothing, then builds llamatron with
-`build.sh`. Run it once, before anything else.
+`make build`. Run it once, before anything else.
 
 ```
 sh setup.sh
 ```
 
-### `build.sh`
+### `make build`
 
-Builds llamatron, which `./llamatron.sh` opens, offering to install Rust
-first. Run it once after cloning, and again
-after updating.
+Builds llamatron, which `./llamatron.sh` opens. Run it after updating. Where
+something it needs is missing, it says to run `sh setup.sh`.
 
 ```
-sh build.sh
+make build
 ```
-
 
 ### `install_fluidsynth.sh`
 

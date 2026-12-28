@@ -10,10 +10,10 @@
 # Node.js is missing or too old it offers to install it with Homebrew, installing nothing without a yes.
 # Then, in .cache/docs_site/ (ignored by git), it installs VitePress and its plugins at the versions
 # development/scripts/docs_site/package.json and package-lock.json pin, only when one is missing or at another version, stages the pages
-# with the screenshots development/scripts/make_screenshots.sh makes from a fresh record of the window,
+# with the screenshots of docs/screenshots/, which make build-site makes from a fresh record of the window before it runs this,
 # and builds the site into output/web_docs/, replacing what was there; the VitePress config builds the sidebar from the
 # guide's tables (development/scripts/docs_site/vitepress_config/sidebar.mjs). Last it writes the commit it built from
-# into output/web_docs/built_from_commit. make site builds the helper that the screenshots need before it runs this.
+# into output/web_docs/built_from_commit.
 #
 #     development/scripts/build_docs.sh
 #     development/scripts/build_docs.sh preview     # build, then serve output/web_docs/ at http://localhost:4173/llamatron/
@@ -82,7 +82,6 @@ sed 's#\.\./development/developer_docs/##g' docs/GUIDE.md | to_front_page > "$ST
     to_front_page < "docs/$chapter" > "$STAGING/$chapter"
 done
 sed 's#\.\./\.\./docs/##g' development/developer_docs/ARCHITECTURE.md | to_front_page > "$STAGING/ARCHITECTURE.md"
-sh development/scripts/make_screenshots.sh
 cp -R docs/screenshots "$STAGING/screenshots"
 # The public folder's copy gives each screenshot a fixed address, screenshots/NAME.png at the site's top, which
 # README.md shows on GitHub (2691 A); the pages' own pictures are copied into the site under names VitePress makes.

@@ -101,7 +101,7 @@ Other tools used include:
 | [typescript-eslint](https://github.com/typescript-eslint/typescript-eslint) | the typescript-eslint contributors | MIT | ESLint's rules for the page's TypeScript, which read its types |
 | [Prettier](https://github.com/prettier/prettier) | James Long and the Prettier contributors | MIT | The layout of the page's code and style sheets (`src/ux/tauri/web/.prettierrc.json`) |
 | [Lightning CSS](https://github.com/parcel-bundler/lightningcss) | Devon Govett and the Parcel contributors | MPL-2.0 | Vite's reading of the page's style sheets |
-| [Tauri's command-line tool](https://github.com/tauri-apps/tauri) | the Tauri Programme within The Commons Conservancy | MIT or Apache-2.0 | Packaging the application as a Mac app (`make build-app`), and its copy of [create-dmg](https://github.com/create-dmg/create-dmg) (Andrey Tarantsov, MIT) the disk image (`make -f Makefile.dev download`) |
+| [Tauri's command-line tool](https://github.com/tauri-apps/tauri) | the Tauri Programme within The Commons Conservancy | MIT or Apache-2.0 | Packaging the application as a Mac app (`make build-app`), and its copy of [create-dmg](https://github.com/create-dmg/create-dmg) (Andrey Tarantsov, MIT) the disk image (`make -f Makefile.dev build-download`) |
 | [dmgbuild](https://github.com/dmgbuild/dmgbuild), with [ds_store](https://github.com/al45stair/ds_store) and [mac_alias](https://github.com/al45stair/mac_alias) | Alastair Houghton; dmgbuild with The Qt Company | MIT | Writing the saved arrangement of the disk image's window (`src/ux/tauri/disk_image/arrangement.ds_store`) |
 | [CMake](https://gitlab.kitware.com/cmake/cmake) | Kitware and the CMake contributors | BSD-3-Clause | Building the packaged app's FluidSynth (`development/scripts/make_app_parts.sh`) |
 | [Playwright](https://github.com/microsoft/playwright) | the Playwright authors | Apache-2.0 | Running the built page headless for its tests (`make -f Makefile.dev test-page`) |
@@ -116,7 +116,7 @@ Other tools used include:
 | [cargo-nextest](https://github.com/nextest-rs/nextest) | the nextest contributors | MIT or Apache-2.0 | Running the tests, each in a process of its own (`make -f Makefile.dev check`) |
 | [cargo-deny](https://github.com/EmbarkStudios/cargo-deny) | Embark Studios and Jake Shadle | MIT or Apache-2.0 | Checking that the license of every library is compatible with llamatron's (`src/deny.toml`) |
 | [cargo-machete](https://github.com/bnjbvr/cargo-machete) | Benjamin Bouvier | MIT | Finding libraries a crate names and does not use |
-| [VitePress](https://github.com/vuejs/vitepress) | Evan You | MIT | Building the documentation website from these pages (`make site`) |
+| [VitePress](https://github.com/vuejs/vitepress) | Evan You | MIT | Building the documentation website from these pages (`make build-site`) |
 | [Mermaid](https://github.com/mermaid-js/mermaid), with [vitepress-plugin-mermaid](https://github.com/emersonbottero/vitepress-plugin-mermaid) | the Mermaid contributors; the plugin by Emerson Bottero | MIT | Drawing the website's diagrams |
 
 JetBrains Mono is a trademark of JetBrains s.r.o. Font Awesome is a trademark
@@ -281,7 +281,7 @@ that of every Rust library, at the version named, also at
 [crates.io](https://crates.io). Where a library offers a choice of licenses,
 llamatron uses it under the one it is listed under.
 
-<!-- What follows is written by make -f Makefile.dev notices, never edited by hand. -->
+<!-- What follows is written by make -f Makefile.dev build-notices, never edited by hand. -->
 
 #### Apache-2.0
 
@@ -2861,4 +2861,4 @@ Awesome, nor vice versa. **Please do not use brand logos for any purpose except
 to represent the company, product, or service to which they refer.**
 ```
 
-<!-- The end of what make -f Makefile.dev notices writes. -->
+<!-- The end of what make -f Makefile.dev build-notices writes. -->

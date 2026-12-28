@@ -29,7 +29,7 @@ A *lane* is one agent at a time working in its own git worktree, `scratch/worktr
 
 **MUST NOT**
 - The coordinator MUST NOT run two runs in one worktree.
-- The coordinator MUST NOT run `sh build.sh`, cargo, the check or a landing, and MUST NOT edit a file under `src/`, `development/` or `examples/`.
+- The coordinator MUST NOT run `make build`, cargo, the check or a landing, and MUST NOT edit a file under `src/`, `development/` or `examples/`.
 - The coordinator MUST NOT commit to `main` while a landing holds the landing lock.
 - The coordinator MUST NOT make a worktree by hand: `llamatron-helper open-lane {lane}` makes a lane's worktree at `scratch/worktrees/{lane}` the first time the lane is opened, on the branch `{lane}` where it is there already and else on a new branch `{lane}` from `main`, and the hook refuses a `git worktree add` or `git worktree move` outside `scratch/worktrees/`.
 - The coordinator MUST NOT start a run with the Agent tool's own worktree option (`isolation: "worktree"`): a run works only in its lane's worktree, which `llamatron-helper open-lane` makes.

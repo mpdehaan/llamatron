@@ -13,7 +13,7 @@ set -eu
 cd "$(dirname "$0")/.."
 LLAMATRON=src/target/release/llamatron
 if [ ! -x "$LLAMATRON" ]; then
-    echo "llamatron is not built, so please build it first: sh build.sh" >&2
+    echo "llamatron is not built, so please build it first: make build" >&2
     exit 1
 fi
 find examples -name '*.yml' -not -path 'examples/midi/*' | sort | while read -r file; do

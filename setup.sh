@@ -9,19 +9,23 @@
 #
 #     sh setup.sh
 #
-# It asks no question: whatever is missing is installed. First, on a Mac, it checks Apple's command line tools, and
-# starts Apple's installer where they are missing, whose window asks for its own confirmation. It installs make, which
-# the Makefile's everyday tasks need, jq, and Node.js, which builds the window's page, each through Homebrew on a Mac or
-# on Linux where it is missing. Then it runs build.sh, which installs Rust where it is missing and builds llamatron.
-# Last it installs the tools the commit check runs. FluidSynth, for General MIDI sound, is installed apart by
-# user_scripts/install_fluidsynth.sh.
+# Run it once; after that, make build builds llamatron again. It asks no question: whatever is missing is installed.
+# On a Mac it first checks Apple's command line tools, and starts Apple's installer where they are missing, whose window
+# asks for its own confirmation. It installs make, which runs every other command, jq, and Node.js, which builds the
+# window's page, through Homebrew. It installs Rust from the Rust project, with its support for Intel Macs on a Mac with
+# Apple Silicon, and the tools the commit check runs. Last it runs make build. FluidSynth, for General MIDI sound, is
+# installed apart, by make install-fluidsynth.
 
 set -eu
 # Run from the top folder, where this script is, wherever it is started from.
 cd "$(dirname "$0")"
 
-# Where Homebrew puts itself and what it installs on a Mac, Apple Silicon's first, for a shell whose PATH lacks them.
-PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+RUSTUP_URL='https://sh.rustup.rs'
+INTEL='x86_64-apple-darwin'
+
+# Where Homebrew puts itself and what it installs on a Mac, Apple Silicon's first, and where Rust's installer puts Rust,
+# for a shell whose PATH lacks them.
+PATH="$HOME/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 export PATH
 
 # Installs a program with Homebrew where its command is missing: the command, the program's name, Homebrew's name for it.
@@ -36,27 +40,43 @@ install_missing() {
     fi
 }
 
+# Whether this is a Mac with Apple Silicon, which runs the plugins built for Intel Macs through a program built for one.
+runs_intel_plugins() {
+    [ "$(uname -s)" = 'Darwin' ] && [ "$(sysctl -n hw.optional.arm64 2>/dev/null || echo 0)" = '1' ]
+}
+
 # Apple's command line tools come first on a Mac, since Homebrew needs them too.
 sh development/scripts/check_apple_tools.sh --yes
 
-# make runs the Makefile's everyday tasks.
+# make builds llamatron, so nothing goes on without it.
 install_missing make make make
+if ! command -v make >/dev/null 2>&1; then
+    echo "Or install make with your system's packages: sudo apt install make (on Fedora: sudo dnf install make)." >&2
+    exit 1
+fi
 # jq reads the JSON that the corpus download and the build pruner read.
 install_missing jq jq jq
 # Node.js, whose npm installs the packages of the window's page and builds it.
 install_missing npm Node.js node
 
-# The packages the window's page is built from, installed by npm from the page's lock file into
-# src/ux/tauri/web/node_modules/.
-if [ -d src/ux/tauri/web/node_modules ]; then
-    echo "The window's page packages are installed."
-elif command -v npm >/dev/null 2>&1; then
-    echo "Installing the window's page packages with npm."
-    npm --prefix src/ux/tauri/web ci
+if command -v cargo >/dev/null 2>&1; then
+    echo "Rust is installed."
 else
-    echo "The window's page packages were not installed: npm, which comes with Node.js, installs them."
+    # It goes in the home folder (~/.cargo and ~/.rustup), needs no password, and is removed with rustup self uninstall.
+    echo "Installing Rust with rustup, the Rust project's installer, from $RUSTUP_URL."
+    curl --proto '=https' --tlsv1.2 -sSf "$RUSTUP_URL" | sh -s -- -y --profile minimal
+fi
+if runs_intel_plugins && [ ! -d "$(rustc --print sysroot)/lib/rustlib/$INTEL" ]; then
+    if ! command -v rustup >/dev/null 2>&1; then
+        echo "llamatron needs Rust's support for Intel Macs, which only a Rust installed by rustup can add." >&2
+        echo "Install Rust from https://rustup.rs, then run sh setup.sh again." >&2
+        exit 1
+    fi
+    echo "Installing Rust's support for Intel Macs, to run plugins built for Intel."
+    rustup target add "$INTEL"
 fi
 
-sh build.sh --yes
 # The tools the commit check runs, for working on llamatron rather than using it.
 sh development/scripts/install_check_tools.sh --yes
+
+make build

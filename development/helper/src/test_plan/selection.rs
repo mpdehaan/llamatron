@@ -201,9 +201,9 @@ mod tests {
             ),
             ("src/high/text.md", "", None),
             ("", "", None),
-            ("build.sh", "", Some("((all()) - (test(/^walk::/)))")),
+            ("Makefile", "", Some("((all()) - (test(/^walk::/)))")),
             (
-                "src/low.rs build.sh",
+                "src/low.rs Makefile",
                 "",
                 Some("((all()) - (test(/^walk::/)))"),
             ),
@@ -228,7 +228,7 @@ mod tests {
 
     fn step(or_when_missing: Option<&str>) -> PlanStep {
         PlanStep {
-            only_when_changed: Some(vec!["src/ux".to_string(), "build.sh".to_string()]),
+            only_when_changed: Some(vec!["src/ux".to_string(), "Makefile".to_string()]),
             or_when_missing: or_when_missing.map(str::to_string),
             ..PlanStep::default()
         }
@@ -241,9 +241,9 @@ mod tests {
             let changed: Vec<String> = changed.split_whitespace().map(str::to_string).collect();
             why_left_out(step, &changed, top)
         };
-        let left_out = Some("no file changed under src/ux, build.sh".to_string());
+        let left_out = Some("no file changed under src/ux, Makefile".to_string());
         assert_eq!(why(&step(None), "README.md src/ux/src/lib.rs"), None);
-        assert_eq!(why(&step(None), "build.sh"), None);
+        assert_eq!(why(&step(None), "Makefile"), None);
         assert_eq!(why(&step(None), "src/uxtra/lib.rs"), left_out);
         assert_eq!(why(&step(Some("no file")), "src/model/src/lib.rs"), None);
         assert_eq!(why(&step(Some("no file")), ""), left_out);

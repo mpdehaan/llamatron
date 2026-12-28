@@ -10,6 +10,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
 
+use llamatron_checks::command_line::MISUSED;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_ux::window::constants::{PICTURES_VARIABLE, RECORD_VARIABLE};
@@ -18,7 +19,6 @@ use crate::constants::records::{
     CARGO, DESCRIPTIONS, PICTURES, TESTS_LOG, TOURS, TOURS_LOG, WINDOW_TESTS,
 };
 use crate::text::{MSG_RECORDED, MSG_RECORD_FAILED};
-use crate::MISUSED;
 
 /// A record of the code in the folder the helper runs in, into the folder named, which is made anew.
 pub(crate) fn record_window(arguments: &[String]) -> ExitCode {

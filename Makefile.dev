@@ -5,7 +5,12 @@
 # What it does: the commands of llamatron's development, which Claude and the development tools run: the checks, the
 # comparisons, the generated files and the push. It takes in Makefile, so that every target of both is run from here:
 # `make -f Makefile.dev` alone lists them. Each target is short, and a task made of other tasks lists them as its
-# prerequisites, which make runs in order; the scripts in development/scripts/ hold how a single task is done.
+# prerequisites, which make runs in order; the scripts in development/scripts/ each do a single task.
+#
+# A target's name is words joined by dashes: one that makes a file starts with build-, one that runs tests with test-,
+# one that checks something with check-, one that installs something with install-, and one that prints something about
+# the project with show-. ARGUMENTS= is what a target gives the subcommand of llamatron-helper or llamatron-analysis
+# that it runs, such as make -f Makefile.dev show-headroom ARGUMENTS=effects; ARGUMENTS=--help says what it takes.
 
 include Makefile
 
@@ -15,64 +20,67 @@ include Makefile
 # run, goes through it, into one cache of at most 10 GB in the scratch folder of the repository's main folder, which
 # every worktree shares, so that a new worktree reuses what any other compiled. Crates compiled incrementally, the
 # workspace's own in the quick and the check's builds, are compiled as before, uncached.
+MAIN_CHECKOUT := $(dir $(shell git rev-parse --path-format=absolute --git-common-dir))
 COMPILER_CACHE := $(shell command -v sccache)
 ifneq ($(COMPILER_CACHE),)
 export RUSTC_WRAPPER := $(COMPILER_CACHE)
-export SCCACHE_DIR := $(dir $(shell git rev-parse --path-format=absolute --git-common-dir))scratch/sccache
+export SCCACHE_DIR := $(MAIN_CHECKOUT)scratch/sccache
 export SCCACHE_CACHE_SIZE := 10G
 endif
 
-HELPER := src/target/release/llamatron-helper
+HELPER := $(RELEASE)/llamatron-helper
+ANALYSIS := $(RELEASE)/llamatron-analysis
 # The helper as the check builds it, which runs the test plan, development/test_plan.yml.
 CHECK_HELPER := src/target/commit-check/llamatron-helper
+# How the check builds every crate, which each build beside it repeats, so that nothing is compiled twice.
+CHECK_BUILD := $(CARGO) build $(MANIFEST) --workspace --profile commit-check --features llamatron-ux-tauri/end-to-end --quiet
 
-.PHONY: targets check-tools test check check-helper land record-main compare helper diagrams diagram-commit notices \
-	download dead-code loc clean-files prune-builds bump bump-now publish push
+# Lists the targets of both makefiles.
+.PHONY: targets
+targets:
+	@$(LIST_TARGETS) Makefile Makefile.dev
 
-targets:  ## list the targets of both makefiles
-	@grep -hE '^[a-z-]+:.*## ' Makefile Makefile.dev | sed 's/:.*## /\t/'
+##@ Building and installing the development tools
 
-check-tools:  ## offer to install the commit check's own tools, each on a yes
+.PHONY: build-helper build-analysis install-check-tools build-check-helper build-tests build-test-page install-page-browser
+
+build-helper:  ## build llamatron-helper, the development tool; run with no arguments it lists its subcommands
+	$(CARGO) build $(MANIFEST) --release --quiet $(RELEASE_PACKAGES) --bin llamatron-helper
+
+# Built apart from the release's packages, since it uses the tests' code, which cargo would then build into them too.
+build-analysis:  ## build llamatron-analysis, which measures songs and sounds; run with no arguments it lists its subcommands
+	$(CARGO) build $(MANIFEST) --release --quiet -p llamatron-analysis
+
+install-check-tools:  ## offer to install the commit check's own tools, each on a yes
 	sh development/scripts/install_check_tools.sh
 
-# The helper built as the check's own build builds it, with the same profile and features, so that nothing is compiled
-# twice: a test program asked for beside it gives it the features that the tests turn on.
-check-helper:
-	$(CARGO) build $(MANIFEST) --workspace --bin llamatron-helper --test mersenne_twister --profile commit-check \
-		--features llamatron-ux-tauri/end-to-end --quiet
+# The helper built as the check's own build builds it: a test program asked for beside it gives it the features that the
+# tests turn on.
+build-check-helper:
+	$(CHECK_BUILD) --bin llamatron-helper --test mersenne_twister
 
-test: check-helper  ## every crate's tests, in the quick build
-	$(CHECK_HELPER) run test
+# Every crate and every test program, as the check builds them, with the page the window's program embeds.
+build-tests: build-test-page
+	$(CHECK_BUILD) --all-targets
 
-.PHONY: test-page test-boot-frames page-for-tests page-browser test-window measure-window
+# The test plugins and the program that runs plugins, built for Intel in the profile that ends the target's name, which
+# the tests load on a Mac with Apple Silicon.
+build-intel-test-plugins-%:
+	sh development/scripts/build_intel_plugin_host.sh $* llamatron-test-plugins
 
-# The page built with the tests' door, into dist/, which the program embeds when it compiles: made again only where a
-# file of the page is newer than its mark, so that a test target run beside the check's build of the program, which
-# built the page first, never writes dist/ while that build reads it. The program's own build of the page empties
-# dist/, its mark with it.
-PAGE := src/ux/tauri/web
-PAGE_FOR_TESTS := $(PAGE)/dist/.built_for_tests
-PAGE_SOURCES := $(shell find $(PAGE)/src $(PAGE)/styles $(PAGE)/fonts $(PAGE)/art) $(PAGE)/index.html \
-	$(PAGE)/vite.config.ts $(PAGE)/package-lock.json
-page-for-tests: $(PAGE_FOR_TESTS)
-$(PAGE_FOR_TESTS): $(PAGE_SOURCES)
+# The page built with the tests' door, into dist/, which the program embeds when it compiles with that door.
+TEST_PAGE := $(PAGE)/dist/.built_for_tests
+build-test-page: $(TEST_PAGE)
+$(TEST_PAGE): $(PAGE_SOURCES)
 	npm --prefix $(PAGE) run --silent build-for-tests
 	touch $@
 
-test-page: check-helper  ## the page's tests, headless in Playwright's WebKit (fetched once into scratch/), opening no window
-	$(CHECK_HELPER) run test_page
-
-# The boot left alone, each of its frames within its budget of the page's own time between frames, which anything
-# running beside it lengthens.
-test-boot-frames: check-helper  ## the boot's frames timed, alone; run by hand, never part of the check
-	$(CHECK_HELPER) run test_boot_frames
-
-# The headless WebKit the page's tests run in, fetched and marked once, and again only where the page's lock file names
-# another Playwright.
+# The headless WebKit the page's tests run in, fetched and marked once, and again only where the page's packages, which
+# name Playwright's version, changed.
 BROWSERS := scratch/playwright-browsers
 PAGE_BROWSER := $(BROWSERS)/.installed
-page-browser: $(PAGE_BROWSER)
-$(PAGE_BROWSER): $(PAGE)/package-lock.json
+install-page-browser: $(PAGE_BROWSER)
+$(PAGE_BROWSER): $(PAGE_PACKAGES)
 	PLAYWRIGHT_BROWSERS_PATH=$(BROWSERS) $(PAGE)/node_modules/.bin/playwright install webkit
 	# WebKit's app starts as an app of the Dock and only then hides, flickering in the Dock at each start: marked an
 	# app with no Dock icon from the first.
@@ -80,72 +88,187 @@ $(PAGE_BROWSER): $(PAGE)/package-lock.json
 		plutil -replace LSUIElement -bool YES "$$plist"; done
 	touch $@
 
-test-window: check-helper  ## the tests that need the real window, each opening it; run only by a person
-	$(CHECK_HELPER) run test_window
+##@ Checking, committing and landing
 
-measure-window: check-helper  ## the window's speed: 200 presses on a clip's page and on the stress table, their numbers printed
-	$(CHECK_HELPER) run measure_window
+.PHONY: check land commit check-repository test test-page test-boot-frames test-window measure-window
 
-check: check-helper  ## the commit check: lints, the tests that what changed needs and the comparisons of the exports; TESTS='gauge undo' adds tests by words of their names, TESTS=all runs every test
+check: build-check-helper  ## the commit check: lints, the tests that what changed needs and the comparisons of the exports; TESTS='gauge undo' adds tests by words of their names, TESTS=all runs every test
 	$(CHECK_HELPER) run commit
 
-land: check-helper  ## the only way onto main, one landing at a time: the branch rebased onto main, every test and comparison, main moved to it, the release built
+land: build-check-helper  ## the only way onto main, one landing at a time: the branch rebased onto main, every test and comparison, main moved to it, the release built
 	$(CHECK_HELPER) run land
 
-record-main:  ## the record of the window of main's newest commit, made once a commit into scratch/records/main_<commit>
-	sh development/scripts/record_main.sh
+commit:  ## commit the files in FILES=, with the message read from standard input, once the check has passed on them
+	@development/scripts/commit.sh $(FILES)
 
-compare: helper  ## one comparison with the recorded answers, STEP= such as render
+check-repository:  ## the check's first step alone: what the repository's files promise, in a few seconds
+	sh development/scripts/check_repository.sh
+
+test: build-check-helper $(APP_PAGE) build-intel-test-plugins-dev  ## every crate's tests, in the quick build
+	$(CHECK_HELPER) run test
+
+test-page: build-check-helper  ## the page's tests, headless in Playwright's WebKit (fetched once into scratch/), opening no window
+	$(CHECK_HELPER) run test_page
+
+# The boot left alone, each of its frames within its budget of the page's own time between frames, which anything
+# running beside it lengthens.
+test-boot-frames: build-check-helper  ## the boot's frames timed, alone; run by hand, never part of the check
+	$(CHECK_HELPER) run test_boot_frames
+
+test-window: build-check-helper  ## the tests that need the real window, each opening it; run only by a person
+	$(CHECK_HELPER) run test_window
+
+measure-window: build-check-helper  ## the window's speed: 200 presses on a clip's page and on the stress table, their numbers printed
+	$(CHECK_HELPER) run measure_window
+
+.PHONY: show-test-plan show-times test-time compare-test-times check-stale-build
+show-test-plan: build-helper  ## what each step of a stage of the test plan would run now, running none; ARGUMENTS= the stage, such as commit
+	$(HELPER) explain $(ARGUMENTS)
+
+test-time: build-helper  ## run one test program and record its time; ARGUMENTS= the program and what it is given
+	$(HELPER) time-test $(ARGUMENTS)
+
+show-times:  ## the test times recorded, the slowest tests first; ARGUMENTS= how many days
+compare-test-times:  ## how much slower or faster tests are since this change; ARGUMENTS= words of their names
+
+check-stale-build:  ## say whether the program is older than the code; printing nothing means that it is not
+	@$(HELPER) check-stale-build < /dev/null
+
+##@ Comparing the exports
+
+.PHONY: compare compare-all show-step
+compare: build-helper  ## one comparison with the recorded answers, STEP= such as render
 	$(HELPER) compare-$(subst _,-,$(STEP))
 
-compare-%: helper
+compare-%: build-helper
 	$(HELPER) compare-$(subst _,-,$*) > /dev/null
+
+compare-all:  ## every comparison in turn, stopping at the first that fails
+show-step:  ## what one comparison makes of a set; ARGUMENTS= the step and the set, such as "render SET"
+
+##@ Pictures of the window
+
+.PHONY: record-window record-main compare-window-records build-screenshots build-mockup-picture build-boot-art
+
+# Everything the record's two runs of tests use is built before them, in one build, so that they compile nothing.
+record-window: build-test-page install-page-browser build-tests build-intel-test-plugins-commit-check  ## a record of the window, FOLDER= where: every description its tests see and every picture of its tours
+	$(CHECK_HELPER) record-window "$(FOLDER)"
+
+build-screenshots: FOLDER := scratch/records/screenshots
+build-screenshots: record-window  ## make docs/screenshots/, the user guide's pictures, from a new record of the window
+	sh development/scripts/make_screenshots.sh $(FOLDER)
+
+# The record of main's newest commit, made once a commit, in the main checkout's scratch folder, so that every work lane
+# compares its own record with it. It is made in the one worktree that stays at main, by that worktree's own makefile. A
+# record that fails leaves nothing under the commit's name, so that the next run makes it again.
+MAIN_TREE := $(MAIN_CHECKOUT)scratch/worktrees/before
+MAIN_RECORD := $(MAIN_CHECKOUT)scratch/records/main_$(shell git rev-parse --short=9 main)
+record-main: $(MAIN_RECORD)  ## the record of the window of main's newest commit, made once a commit into scratch/records/main_<commit>
+	@echo "record main: $(MAIN_RECORD)"
+$(MAIN_RECORD):
+	[ -d $(MAIN_TREE) ] || git -C $(MAIN_CHECKOUT) worktree add --detach $(MAIN_TREE) main
+	git -C $(MAIN_TREE) switch --detach main
+	$(MAKE) -C $(MAIN_TREE) -f Makefile.dev record-window FOLDER=$@.making
+	mv $@.making $@
+
+compare-window-records:  ## what differs between two records of the window; ARGUMENTS= the older and the newer folder
+
+# A mockup's picture is taken by the headless WebKit.
+build-mockup-picture: build-helper install-page-browser  ## a mockup as a picture beside it, with no window; ARGUMENTS= the SVG file
+	$(HELPER) draw-mockup-picture $(ARGUMENTS)
+
+build-boot-art: build-helper  ## draw the circuit board that the window shows as it starts, from its fixed seed
+	$(HELPER) generate-boot-art $(ARGUMENTS)
+
+##@ Measuring songs and sounds
 
 # The song wizard's songs, sixty of a style, made from seeds and measured. NAME= names the style, such as
 # NAME="slow blues".
-.PHONY: style styles style-changes style-levels set-levels measures
+.PHONY: show-style show-styles show-style-changes show-style-levels show-set-levels show-measures build-song-wav
+show-style: build-analysis  ## the measures of sixty songs of the song wizard in one style, NAME= such as "slow blues"
+	$(ANALYSIS) show-wizard-song-measures "$(NAME)"
 
-style: helper  ## the measures of sixty songs of the song wizard in one style, NAME= such as "slow blues"
-	$(HELPER) show-wizard-song-measures "$(NAME)"
+show-styles: build-analysis  ## the measures of sixty songs of every style of the song wizard
+	$(ANALYSIS) show-wizard-song-measures
 
-styles: helper  ## the measures of sixty songs of every style of the song wizard
-	$(HELPER) show-wizard-song-measures
+show-style-changes: build-analysis  ## what changed in a style's sixty songs since they were recorded, NAME= the style
+	$(ANALYSIS) show-song-changes "$(NAME)"
 
-style-changes: helper  ## what changed in a style's sixty songs since they were recorded, NAME= the style
-	$(HELPER) show-song-changes "$(NAME)"
+show-style-levels: build-analysis  ## how loud a style's songs are as heard, played offline, NAME= the style, SONGS= how many (12)
+	$(ANALYSIS) show-song-levels "$(or $(SONGS),12)" "$(NAME)"
 
-style-levels: helper  ## how loud a style's songs are as heard, played offline, NAME= the style, SONGS= how many (12)
-	$(HELPER) show-song-levels "$(or $(SONGS),12)" "$(NAME)"
+show-set-levels: build-analysis  ## how much louder than the band each drum is and how much bass each player has, SETS= the set files
+	$(ANALYSIS) show-set-levels $(SETS)
 
-set-levels: helper  ## how far each drum stands over the band and how much bass each player has, SETS= the set files
-	$(HELPER) show-set-levels $(SETS)
+show-measures: build-analysis  ## every measure of the song wizard's songs, what it counts and the number to reach
+	$(ANALYSIS) show-wizard-measure-list
 
-measures: helper  ## every measure of the song wizard's songs, what it counts and the number to reach
-	$(HELPER) show-wizard-measure-list
+build-song-wav: build-analysis  ## a WAV file of a song of the song wizard; ARGUMENTS= the style, the seed and the file
+	$(ANALYSIS) generate-song-wav $(ARGUMENTS)
 
-helper:  ## build llamatron-helper, the development tool; run with no arguments it lists its subcommands
-	$(CARGO) build $(MANIFEST) --release --quiet -p llamatron-helper
+# The subcommands of llamatron-analysis that a target of the same name runs.
+ANALYSIS_COMMANDS := record-songs show-wizard-song-notes show-wizard-subgenre-averages compare-synth-presets
+.PHONY: $(ANALYSIS_COMMANDS)
+record-songs:  ## record the notes of a style's sixty songs as they are now, for show-style-changes; ARGUMENTS= the style
+show-wizard-song-notes:  ## a song of the song wizard as notes to read; ARGUMENTS= the subgenre and the seed
+show-wizard-subgenre-averages:  ## what sixty songs of a subgenre have on average; ARGUMENTS= the subgenre
+compare-synth-presets:  ## how loud each preset of a synth is, and which other it sounds most like; ARGUMENTS= the synth
+$(ANALYSIS_COMMANDS): build-analysis
+	$(ANALYSIS) $@ $(ARGUMENTS)
 
-diagrams:  ## rewrite the architecture diagram from the code
+.PHONY: show-headroom show-pictures show-picture-times
+show-headroom:  ## how much of the time for one block of sound the built-in synths take; ARGUMENTS= effects, oscillators or all
+show-pictures:  ## an instrument as JSON, with the points of its pictures; ARGUMENTS= a type and a preset, or a set and a track
+show-picture-times:  ## how long each picture of the Instrument page takes to work out; ARGUMENTS= a set
+
+##@ Reading the code
+
+.PHONY: build-diagrams commit-diagrams build-notices check-dead-code show-lines-of-code show-code-line-changes \
+	sort-rust-imports check-bool-parameters check-duplicate-functions check-repeated-chains check-repeated-closures \
+	check-repeated-matches
+
+build-diagrams:  ## rewrite the architecture diagram from the code
 	sh development/scripts/make_diagrams.sh
 
-diagram-commit: diagrams  ## rewrite the architecture diagram, committing it where the code changed it
+commit-diagrams: build-diagrams  ## rewrite the architecture diagram, committing it where the code changed it
 	git diff --quiet -- development/developer_docs/ARCHITECTURE.md || git commit -q -m 'The architecture diagram follows the code.' -- development/developer_docs/ARCHITECTURE.md
 
-notices: helper  ## rewrite the notices in docs/CREDITS.md of the libraries, fonts and icons built into the Mac app
+build-notices: build-helper  ## rewrite the notices in docs/CREDITS.md of the libraries, fonts and icons built into the Mac app
 	$(HELPER) generate-notices
 
-download:  ## build and check llamatron.dmg, the Mac app to download, into output/download/
-	sh development/scripts/build_download.sh
-
-dead-code: helper  ## list, by crate, the items nothing uses and those only tests reach, from rust-analyzer's code index
+check-dead-code: build-helper build-test-page  ## list, by crate, the items nothing uses and those only tests reach, from rust-analyzer's code index
 	sh development/scripts/dead_code.sh
 
-loc:  ## list the lines of Rust in each crate, counted by tokei (offered for install where missing)
+show-lines-of-code:  ## list the lines of Rust in each crate, counted by tokei (offered for install where missing)
 	sh development/scripts/lines_of_code.sh
+
+show-code-line-changes: build-helper  ## the lines of code of each crate at two commits; ARGUMENTS= the older and the newer
+	$(HELPER) count-code-lines $(ARGUMENTS)
+
+sort-rust-imports:  ## put the imports of Rust files in order; ARGUMENTS= the files
+check-bool-parameters:  ## list the functions with a parameter that is a yes or no; ARGUMENTS= files, or none for all
+check-duplicate-functions:  ## list the functions that repeat another; ARGUMENTS= files, or none for all
+check-repeated-chains:  ## list the runs of calls written in several places; ARGUMENTS= files, or none for all
+check-repeated-closures:  ## list the closures written in several places; ARGUMENTS= files, or none for all
+check-repeated-matches:  ## list the groups of an enum's cases written in several places; ARGUMENTS= files, or none for all
+
+##@ Work lanes and old builds
+
+.PHONY: open-lane close-lane prune-builds clean-files
+open-lane:  ## open a work lane, making its worktree where it has none; ARGUMENTS= its name
+close-lane:  ## close a work lane; ARGUMENTS= its name
+
+prune-builds:  ## remove the builds in src/target/ that a newer build of the same thing replaced
+	sh development/scripts/prune_builds.sh
 
 clean-files:  ## the build folder, the tools' caches, the examples' exports, the compiled files and the scratch folder with its worktrees, removed (make clean)
 	sh development/scripts/clean.sh
+
+##@ Releasing
+
+.PHONY: show-version bump bump-now build-download publish push
+show-version:  ## print llamatron's version
+	@sh development/scripts/program_version.sh
 
 bump:  ## raise the version where the program's Rust changed since the last push, committing it
 	sh development/scripts/bump_version.sh --before-push
@@ -154,11 +277,23 @@ bump:  ## raise the version where the program's Rust changed since the last push
 bump-now:  ## raise the version's build number by hand, with today's date and the time now
 	sh development/scripts/bump_version.sh
 
+APP_PARTS := scratch/app_parts/libfluidsynth.3.dylib
+$(APP_PARTS): development/scripts/make_app_parts.sh
+	sh development/scripts/make_app_parts.sh
+
+build-download: $(APP_PAGE) build-plugin-programs $(APP_PARTS)  ## build and check llamatron.dmg, the Mac app to download, into output/download/
+	sh development/scripts/build_download.sh
+
 publish:  ## publish the built website to the gh-pages branch, once main is pushed
 	development/scripts/publish_docs.sh
 
-prune-builds:  ## remove the builds in src/target/ that a newer build of the same thing replaced, keeping the newest
-	sh development/scripts/prune_builds.sh
-
-push: helper  ## check everything, push main, publish the website
+push: build-helper  ## check everything, push main, publish the website
 	$(HELPER) run push
+
+# The subcommands of llamatron-helper that a target of the same name runs, each in its group above.
+HELPER_COMMANDS := show-times compare-test-times compare-all show-step compare-window-records show-headroom \
+	show-pictures show-picture-times sort-rust-imports check-bool-parameters check-duplicate-functions \
+	check-repeated-chains check-repeated-closures check-repeated-matches open-lane close-lane
+.PHONY: $(HELPER_COMMANDS)
+$(HELPER_COMMANDS): build-helper
+	$(HELPER) $@ $(ARGUMENTS)

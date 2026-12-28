@@ -10,7 +10,7 @@
 #
 # The program goes beside llamatron's own in the folder of a cargo profile, as src/target/release/llamatron-plugin-host-intel
 # for the profile release, with an ad hoc signature, which names nobody. The packages named are built for Intel too, such
-# as the test plugins, which the tests load. It needs Rust's support for Intel Macs, which sh build.sh installs.
+# as the test plugins, which the tests load. It needs Rust's support for Intel Macs, which sh setup.sh installs.
 
 set -eu
 # Run from the top folder, the one above this script's folder's, wherever it is started from.
@@ -36,7 +36,7 @@ folder="$profile"
 
 PATH="$HOME/.cargo/bin:$PATH"
 if [ ! -d "$(rustc --print sysroot)/lib/rustlib/$INTEL" ]; then
-    echo "Rust cannot build for Intel Macs here: run sh build.sh, which installs what is missing." >&2
+    echo "Rust cannot build for Intel Macs here: run sh setup.sh, which installs what is missing." >&2
     exit 1
 fi
 # Each package is a word of its own.

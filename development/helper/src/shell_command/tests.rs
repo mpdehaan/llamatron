@@ -28,7 +28,7 @@ enum TypedIn {
 type Refusal = (&'static str, Option<(&'static str, &'static str)>);
 
 /// Each command, where it is typed, and the refusal it gets, or none where it passes.
-const ANSWERS: [(&str, TypedIn, Option<Refusal>); 28] = [
+const ANSWERS: [(&str, TypedIn, Option<Refusal>); 30] = [
     ("git add src/lib.rs", TopFolder, Some((MSG_GIT_ADD, None))),
     ("git add src/lib.rs", StoppedRebase, None),
     ("git rm src/lib.rs", TopFolder, Some((MSG_GIT_RM, None))),
@@ -66,11 +66,11 @@ const ANSWERS: [(&str, TypedIn, Option<Refusal>); 28] = [
     ),
     ("git worktree add scratch/worktrees/lane", TopFolder, None),
     (
-        "sh build.sh; git status",
+        "make build; git status",
         TopFolder,
-        Some((MSG_FOLLOWED, Some((fill::NAME, "sh build.sh")))),
+        Some((MSG_FOLLOWED, Some((fill::NAME, "make build")))),
     ),
-    ("sh build.sh > scratch/build.log 2>&1", TopFolder, None),
+    ("make build > scratch/build.log 2>&1", TopFolder, None),
     (
         "make -f Makefile.dev check | tail -5",
         TopFolder,
@@ -84,6 +84,12 @@ const ANSWERS: [(&str, TypedIn, Option<Refusal>); 28] = [
         ClosedLane,
         Some((MSG_LANE_NOT_OPEN, Some((fill::NAME, LANES[1])))),
     ),
+    (
+        "make -f Makefile.dev show-styles",
+        ClosedLane,
+        Some((MSG_LANE_NOT_OPEN, Some((fill::NAME, LANES[1])))),
+    ),
+    ("make -f Makefile.dev show-version", ClosedLane, None),
     ("cd ..", OpenLane, Some((MSG_FOLDER_OUTSIDE_LANE, None))),
     ("pgrep nextest", TopFolder, Some((MSG_PGREP, None))),
     (

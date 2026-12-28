@@ -40,6 +40,11 @@ since a crate can reach only what its manifest names:
   check, comparison, generated file and measurement of the work, such as
   recording the application's tests and pictures. Run with no arguments, it
   lists its subcommands.
+- `analysis`: the development tool `llamatron-analysis`, which measures songs
+  and sounds: the song wizard's songs, how loud a set's players are, and the
+  presets of a synth compared with each other.
+- `checks`: how the checks of the code's style read Rust, and the command line
+  that both tools share.
 
 A song travels up the layers: the model reads the file into objects, the
 engine plays a song into a grid of clips, and the exporters write the grid,
@@ -48,20 +53,28 @@ or playback sends it as it plays.
 ## Building and Running
 
 ```
-make                                          # the everyday tasks, each with what it does
-sh setup.sh                                   # once: make, the tools' environment, then the build
+sh setup.sh                                   # once: installs what is missing, then builds
 make build                                    # build llamatron after a change or a git pull
 make run SET=examples/learning/08_tie.yml     # the application on a set
-make -f Makefile.dev test                                     # every crate's tests
-make -f Makefile.dev check                                    # everything a change can affect, before a commit
-make site                                     # the website
+make build-site                               # the website
+make                                          # list every command for playing llamatron
+make -f Makefile.dev test                     # every crate's tests
+make -f Makefile.dev check                    # everything a change can affect, before a commit
+make -f Makefile.dev                          # list every command, those of development too, in groups
 ```
 
-`make build` (or `sh build.sh`) builds the release program, the application,
-`src/target/release/llamatron`, fully optimized: the quality version a person
-plays. It rebuilds only what changed
-since the last build. For quick work, `cargo build` and `cargo test` in `src/` work
-as in any Rust project.
+`make build` builds the application, `src/target/release/llamatron`, fully
+optimized, with the program that runs each plugin and `llamatron-helper`. It
+compiles only what changed since the last build. For quick work, `cargo build`
+and `cargo test` in `src/` work as in any Rust project.
+
+Every job of building and developing is a target of `Makefile` or
+`Makefile.dev`, so the two lists show all there is. A target's name says what
+it does first: `build-` makes a file, `test-` runs tests, `check-` checks,
+`compare-` compares, `install-` installs, `record-` records and `show-` prints.
+A target can run a script, and lists the targets it needs built first. No
+script runs a target but `setup.sh`. A new script or command that is started by
+itself gets a target, with a line that says what it does.
 
 ## Where Things Live
 

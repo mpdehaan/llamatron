@@ -112,8 +112,8 @@ const TEXT_MACROS: [&str; 7] = [
     rust_names::WRITE,
     rust_names::WRITELN,
 ];
-/// The helper's folder, whose printouts of what a step made are no text a person sees in the program.
-const HELPER_FOLDER: &str = "development/helper/";
+/// The folders of the tools with subcommands, whose printouts are no text a person sees in the program.
+const TOOL_FOLDERS: [&str; 2] = ["development/helper/", "development/analysis/"];
 /// The methods whose text is a bug's report, as a panic's is: what a value always holds, when it does not.
 const BUG_REPORTS: [&str; 2] = [rust_names::EXPECT, rust_names::EXPECT_ERR];
 /// The fewest letters in a row that make a word in a format, past its fields.
@@ -503,7 +503,7 @@ fn typed_in_place(path: &str) -> Result<BTreeMap<usize, Vec<String>>, String> {
     let in_tests = is_test_file(path);
     let mut finder = LiteralFinder {
         found: Vec::new(),
-        reads_formats: !in_tests && !path.contains(HELPER_FOLDER),
+        reads_formats: !in_tests && !TOOL_FOLDERS.iter().any(|folder| path.contains(folder)),
         defining: false,
         in_tests,
     };

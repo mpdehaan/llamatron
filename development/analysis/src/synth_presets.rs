@@ -6,6 +6,7 @@
 
 use std::process::ExitCode;
 
+use llamatron_checks::command_line::MISUSED;
 use llamatron_math::constants::units::PAIR;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
@@ -19,7 +20,6 @@ use llamatron_tests::exported_sound::exported_preset;
 use crate::text::{
     MSG_NO_SUCH_SYNTH, MSG_PRESETS_COLUMNS, MSG_PRESETS_LOUDNESS, MSG_PRESET_ALONE, MSG_PRESET_ROW,
 };
-use crate::MISUSED;
 
 /// The bands a sound's color is read in, third octaves from 25 Hz up, and how far under the whole sound a band is
 /// not heard, in decibels.

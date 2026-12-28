@@ -16,7 +16,7 @@ name = "llamatron-helper"
 path = "src/main.rs"
 
 [dependencies]
-llamatron-synthesis = { path = "../../src/synthesis", features = ["testing"] }
+llamatron-synthesis = { path = "../../src/synthesis" }
 llamatron-strings = { path = "../../src/strings" }
 llamatron-math = { path = "../../src/math" }
 llamatron-core = { path = "../../src/core" }
@@ -29,8 +29,6 @@ llamatron-playback = { path = "../../src/playback" }
 llamatron-document = { path = "../../src/document" }
 llamatron-backend = { path = "../../src/backend" }
 llamatron-music-theory = { path = "../../src/music_theory" }
-llamatron-song-writing = { path = "../../src/song_writing" }
-llamatron-tests = { path = "../../src/tests" }
 llamatron-checks = { path = "../checks" }
 llamatron-ux = { path = "../../src/ux" }
 serde_json = "1"

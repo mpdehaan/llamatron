@@ -10,6 +10,7 @@ mod written;
 use std::path::Path;
 use std::process::ExitCode;
 
+use llamatron_checks::command_line::MISUSED;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::word::ClosedSet as _;
@@ -33,7 +34,6 @@ use self::written::instrument_data;
 use crate::text::{
     ERR_NO_PRESET, ERR_NO_TRACK_IN_SET, ERR_SHOW_PICTURES_ARGUMENTS, MSG_SHOW_PICTURES_ARGUMENTS,
 };
-use crate::MISUSED;
 
 /// The sample rate that the pictures are worked out at, in hertz.
 const RATE: f64 = 48_000.0;

@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
 use std::{env, fs};
 
+use llamatron_checks::command_line::MISUSED;
 use resvg::usvg::{Options, Resolvers, Tree};
 
 use crate::constants::mockup_picture::{
@@ -15,7 +16,6 @@ use crate::constants::mockup_picture::{
     PAGE_START, PICTURE, PLAYWRIGHT, STYLES, TAKE_PICTURE, VIEWPORT,
 };
 use crate::program_output::output_of;
-use crate::MISUSED;
 
 /// Draws the mockup named as a picture, and prints the picture's path.
 pub(crate) fn draw_mockup_picture(arguments: &[String]) -> ExitCode {

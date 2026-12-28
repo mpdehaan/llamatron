@@ -12,6 +12,7 @@ mod section;
 use std::fmt;
 use std::process::ExitCode;
 
+use llamatron_checks::command_line::MISUSED;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 
@@ -20,13 +21,12 @@ use self::section::section;
 use crate::text::{
     ERR_NOTICES_LICENSE, ERR_NOTICES_MARKS, ERR_NOTICES_OLD, ERR_NOTICES_TEXT, MSG_NOTICES_WRITTEN,
 };
-use crate::MISUSED;
 
 /// The page, and the lines the section is written between.
 const CREDITS: &str = "docs/CREDITS.md";
 const SECTION_START: &str =
-    "<!-- What follows is written by make -f Makefile.dev notices, never edited by hand. -->\n\n";
-const SECTION_END: &str = "<!-- The end of what make -f Makefile.dev notices writes. -->";
+    "<!-- What follows is written by make -f Makefile.dev build-notices, never edited by hand. -->\n\n";
+const SECTION_END: &str = "<!-- The end of what make -f Makefile.dev build-notices writes. -->";
 /// The option that only compares.
 const CHECK_OPTION: &str = "--check";
 

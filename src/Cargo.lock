@@ -1983,6 +1983,25 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "47d9d19d1d6efa0109d2f65ff4c85cddd50bd572e5a00127ab10987290bcefae"
 
 [[package]]
+name = "llamatron-analysis"
+version = "0.1.0"
+dependencies = [
+ "llamatron-checks",
+ "llamatron-core",
+ "llamatron-document",
+ "llamatron-engine",
+ "llamatron-exporters",
+ "llamatron-math",
+ "llamatron-model",
+ "llamatron-music-theory",
+ "llamatron-playback",
+ "llamatron-song-writing",
+ "llamatron-strings",
+ "llamatron-synthesis",
+ "llamatron-tests",
+]
+
+[[package]]
 name = "llamatron-audio-thread"
 version = "0.1.0"
 dependencies = [
@@ -2104,10 +2123,8 @@ dependencies = [
  "llamatron-model",
  "llamatron-music-theory",
  "llamatron-playback",
- "llamatron-song-writing",
  "llamatron-strings",
  "llamatron-synthesis",
- "llamatron-tests",
  "llamatron-ux",
  "resvg",
  "serde_json",
@@ -2309,7 +2326,9 @@ dependencies = [
  "llamatron-math",
  "llamatron-midi",
  "llamatron-model",
+ "llamatron-playback",
  "llamatron-session",
+ "llamatron-strings",
  "llamatron-synthesis",
  "llamatron-tests",
  "llamatron-ux",
