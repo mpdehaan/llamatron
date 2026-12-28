@@ -23,7 +23,7 @@ use crate::band::{hit, HitTone, Way, STATE_COUNT};
 use crate::touch::Touch;
 use crate::traits::lines::{
     DOTTED_QUARTER, EIGHTH, FOUR, FOUR_AND, HALF, ONE, ONE_AND, QUARTER, ROOT_HELD_BAR, THREE,
-    THREE_AND, TWO, TWO_AND,
+    THREE_AND, TRIAD_HELD_BAR, TWO, TWO_AND,
 };
 use crate::traits::rhythm::{Rhythm, RhythmContent};
 use crate::traits::{chords, feel, Clash, OfferedTrait, Subject, Trait, TraitRow, TraitShape};
@@ -441,7 +441,7 @@ pub(crate) static PUMPING_EIGHTHS: Rhythm = Rhythm {
     key: "bass.pumping_eighths",
     of: &DRIVING_EIGHTHS,
     name: None,
-    played: RhythmContent::Line(ROOT_HELD_BAR, Some(AccompanimentStyle::PumpingEighths)),
+    played: RhythmContent::Line(TRIAD_HELD_BAR, Some(AccompanimentStyle::PumpingEighths)),
 };
 
 /// The root on the kick's places, one, the and of two and three: locked with the kick.
@@ -536,7 +536,7 @@ pub(crate) static TWO_FEEL: Rhythm = Rhythm {
     key: "bass.two_feel",
     of: &ROOT_AND_FIFTH,
     name: None,
-    played: RhythmContent::Line(ROOT_HELD_BAR, Some(AccompanimentStyle::TwoFeel)),
+    played: RhythmContent::Line(TRIAD_HELD_BAR, Some(AccompanimentStyle::TwoFeel)),
 };
 
 /// The root, third, fifth and sixth, one a beat: the boogie's walk.
@@ -622,7 +622,7 @@ pub(crate) static WALKING_TO_EACH_CHORD: Rhythm = Rhythm {
     key: "bass.walking_to_each_chord",
     of: &WALKING_BASS,
     name: None,
-    played: RhythmContent::Line(ROOT_HELD_BAR, Some(AccompanimentStyle::WalkingBass)),
+    played: RhythmContent::Line(TRIAD_HELD_BAR, Some(AccompanimentStyle::WalkingBass)),
 };
 
 /// The root low on each beat and the octave high on each offbeat: the retired template's "octaves on the
@@ -653,7 +653,7 @@ pub(crate) static OCTAVE_BASS: Rhythm = Rhythm {
     key: "bass.octave_bass",
     of: &OCTAVES,
     name: None,
-    played: RhythmContent::Line(ROOT_HELD_BAR, Some(AccompanimentStyle::OctaveBass)),
+    played: RhythmContent::Line(TRIAD_HELD_BAR, Some(AccompanimentStyle::OctaveBass)),
 };
 
 /// The root held, then the third, the fifth and back through the sixth: the retired templates' "melodic and

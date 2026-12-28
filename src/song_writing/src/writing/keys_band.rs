@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A band player's Accompaniment in keys/band mode for one state: the held chord the player's Musician leaves on each
-//! bar is played as the state's style, a piano's boom-chick or a bass's walk. No Chords from is set, so the figure is
-//! built from the chord the Musician moved the held chord onto, and the notes are moved onto the chords only once.
+//! A band player's Accompaniment in keys/band mode for one state: the chord held through each bar of the player's clip
+//! is played as the state's style, a piano's boom-chick or a bass's walk, in the harmony of the track that its Chords
+//! from names.
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::value_error::ValueError;

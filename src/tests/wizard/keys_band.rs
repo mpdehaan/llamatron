@@ -36,16 +36,11 @@ const SONG: &str = "made with keys and band styles";
 const SEEDS: [i64; 2] = [1, 17];
 /// A contrast that takes a song from its quietest state to its loudest.
 const HIGH_CONTRAST: i64 = 9;
-/// The styles that a bass plays.
-const BASS_STYLES: [AccompanimentStyle; 4] = [
-    AccompanimentStyle::OctaveBass,
-    AccompanimentStyle::PumpingEighths,
-    AccompanimentStyle::TwoFeel,
-    AccompanimentStyle::WalkingBass,
-];
 /// The beats of a bar of four, counted and as a length of a list.
 const BEATS_IN_A_BAR: i128 = 4;
 const BEATS: usize = BEATS_IN_A_BAR as usize;
+/// How far a note of a walking line lies from the next chord's root, in half steps, when it steps into the root.
+const HALF_STEP: i64 = 1;
 /// The notes struck on each beat of a bar: short beat chords' triad and octave on every beat, and quarter-note chords'
 /// triad with the low root under it on one and three and the triad alone on two and four.
 const SHORT_BEAT_CHORD_NOTES: [usize; BEATS] = [4, 4, 4, 4];
@@ -192,17 +187,31 @@ fn beats_of(bar: usize) -> Vec<Rational> {
     (0..BEATS_IN_A_BAR).map(|beat| start + Rational::new(beat, BEATS_IN_A_BAR)).collect()
 }
 
-/// Holds that a bass strikes a note at each bar line of a scene; the number of bars held.
-fn assert_strikes_bar_lines(grid: &ExportedSong, played: &MemberScene, chart: &Chart) -> usize {
+/// Holds that a bass line walks through a scene, bar by bar but the scene's last: a note on every beat, the first
+/// on the bar's chord root, and the last a half step from the next bar's root where the root changes; the number of
+/// bars that step into a new root.
+fn assert_walks(grid: &ExportedSong, played: &MemberScene, chart: &Chart) -> usize {
     let track = chart.band[played.member].style.track;
     let bars = chart.sections[played.scene].bars();
     let line = heard_in(grid, played.scene, track);
-    for bar in 0..bars {
-        let first = in_bar(&line, bar).first().map(|(at, _)| *at);
-        let bar_line = Rational::whole(bar as i128);
-        assert_eq!(first, Some(bar_line), "{track}, scene {}, bar {bar}", played.scene);
+    let roots = chord_roots(grid, played.scene, bars);
+    let mut stepped = 0;
+    for bar in 0..bars.saturating_sub(1) {
+        let label = format!("{track}, scene {}, bar {bar}", played.scene);
+        let notes = in_bar(&line, bar);
+        let starts: Vec<Rational> = notes.iter().map(|(at, _)| *at).collect();
+        assert_eq!(starts, beats_of(bar), "{label}");
+        assert_eq!(pitch_class(notes[0].1[0]), roots[bar], "{label}");
+        if roots[bar + 1] == roots[bar] {
+            continue;
+        }
+        let last = pitch_class(notes[notes.len() - 1].1[0]);
+        let apart = (last - roots[bar + 1]).rem_euclid(HALF_STEPS_PER_OCTAVE);
+        let steps_in = apart == HALF_STEP || apart == HALF_STEPS_PER_OCTAVE - HALF_STEP;
+        assert!(steps_in, "{label}: {last} into {}", roots[bar + 1]);
+        stepped += 1;
     }
-    bars
+    stepped
 }
 
 /// Holds that a player's clip in a scene sounds, in every bar it strikes a note, the root of the bar's chord in the
@@ -229,14 +238,12 @@ fn assert_sounds_roots(grid: &ExportedSong, scene: usize, track: &str, bars: usi
     held
 }
 
-/// Whether a member plays a section's chords through an Accompaniment: a guitarist's strokes, or a keyboard's style.
+/// Whether a member plays a section through an Accompaniment: a guitarist's strokes, or a keys/band style.
 fn accompanies(chart: &Chart, place: usize, section: &Section) -> bool {
-    let is_a_keyboards = |style: AccompanimentStyle| !BASS_STYLES.contains(&style);
-    chart.band[place].style.guitar.is_some()
-        || style_in(chart, place, section).is_some_and(is_a_keyboards)
+    chart.band[place].style.guitar.is_some() || style_in(chart, place, section).is_some()
 }
 
-/// Holds that every player who plays chords through an Accompaniment in a subgenre's song from a seed sounds each bar's
+/// Holds that every player who plays through an Accompaniment in a subgenre's song from a seed sounds each bar's
 /// chord root, outside the solos and the ending; the bars held.
 fn roots_held(subgenre: &'static Subgenre, seed: i64) -> usize {
     let (chart, set) = made(subgenre, seed);
@@ -256,30 +263,30 @@ fn roots_held(subgenre: &'static Subgenre, seed: i64) -> usize {
 }
 
 #[test]
-fn every_player_of_chords_through_an_accompaniment_sounds_each_bars_chord_root() {
+fn every_player_through_an_accompaniment_sounds_each_bars_chord_root() {
     let held = summed_over_subgenres(roots_held);
-    assert!(held > 0, "no player plays chords through an Accompaniment");
+    assert!(held > 0, "no player plays through an Accompaniment");
 }
 
 #[test]
-fn every_bass_in_a_keys_band_style_strikes_a_note_at_each_bar_line() {
-    let held = summed_over_subgenres(bass_bars_held);
-    assert!(held > 0, "no bass plays a keys/band style");
+fn every_walking_bass_steps_quarter_by_quarter_into_each_next_chords_root() {
+    let stepped = summed_over_subgenres(walking_steps_held);
+    assert!(stepped > 0, "no walking bass steps into a new root");
 }
 
-/// Holds the bass of a subgenre's song from a seed, its Energy stretched wide so that its sections reach the states
-/// whose bass has a keys/band style; the bars held.
-fn bass_bars_held(subgenre: &'static Subgenre, seed: i64) -> usize {
+/// Holds the walking bass of a subgenre's song from a seed, its Energy stretched wide so that its sections
+/// reach the states whose bass walks; the steps into a new root held.
+fn walking_steps_held(subgenre: &'static Subgenre, seed: i64) -> usize {
     let mut choices = WizardChoices::new(subgenre, seed);
     choices.set(&CONTRAST, Some(HIGH_CONTRAST)).expect("the contrast is within its limits");
     let chart = Chart::write(&choices);
-    let scenes = scenes_playing(&chart, &BASS_STYLES);
+    let scenes = scenes_playing(&chart, &[AccompanimentStyle::WalkingBass]);
     if scenes.is_empty() {
         return 0;
     }
     let (chart, set) = made_from(&choices);
     let grid = rendered(&set);
-    scenes.iter().map(|played| assert_strikes_bar_lines(&grid, played, &chart)).sum()
+    scenes.iter().map(|played| assert_walks(&grid, played, &chart)).sum()
 }
 
 /// The notes a chord style strikes on each beat of a bar, for the chord styles held here.
