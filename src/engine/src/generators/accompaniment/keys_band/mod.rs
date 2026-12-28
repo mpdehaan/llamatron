@@ -2,10 +2,11 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Accompaniment generator in keys/band mode: every chord of a clip becomes its Style's figure, built from the chord
-//! heard under it, from the track Chords from names or else from the clip's own notes; with Chords from, the figure also
-//! plays while a chord of that track is down and the clip has nothing written. A figure is struck from the bar's beats,
-//! starts again at each bar line and each change of chord, sounds around the register of the notes it replaces and as
-//! loud as the loudest of them. Single notes play as written, and the figure continues after them where the bar is.
+//! heard under it, from the track Chords from names or else from the clip's own notes; in a clip with no chord of its own,
+//! the figure plays wherever nothing is written while a chord of that track is down. A figure is struck from the bar's
+//! beats, starts again at each bar line and each change of chord, sounds around the register of the notes it replaces
+//! and as loud as the loudest of them. Single notes play as written, and the figure continues after them where the bar
+//! is.
 
 mod figures;
 
@@ -64,8 +65,8 @@ impl KeysBand {
         }
     }
 
-    /// The clip with the style's figure played over its chords, and over those of the track followed where the clip has
-    /// nothing written.
+    /// The clip with the style's figure played over its chords, or, where it has none, over those of the track followed
+    /// wherever nothing is written.
     pub(crate) fn generate(&self, clip: &Clip) -> Rendered<Clip> {
         let own_chords;
         let (chords, filled) = match &self.chords {

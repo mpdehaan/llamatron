@@ -873,7 +873,7 @@ fn positions(events: Vec<Timed>, total: Rational) -> Vec<Playable> {
 }
 
 /// A guitar and the chords it plays: those of the track its Accompaniment's Chords from names, which take the place
-/// of the clip's chords and are strummed where the clip has nothing written, or the clip's own where it names none.
+/// of the clip's chords and are strummed in the rests of a clip that has none, or the clip's own where it names none.
 pub(crate) struct ChordedGuitar {
     pub(crate) guitar: Guitar,
     pub(crate) chords: Option<ChordSource>,
@@ -888,8 +888,8 @@ impl ChordedGuitar {
     }
 
     /// A clip over the chords another track plays under it: each of its chords as the chord heard there, its single notes
-    /// as they are written, and the chord heard wherever it has nothing written while that chord is down, from the next
-    /// cell of the bar after a note of its own.
+    /// as they are written, and, where it has no chord, the chord heard wherever nothing is written while that chord is
+    /// down, from the next cell of the bar after a note of its own.
     fn chorded(&self, clip: &Clip, chords: &ChordSource) -> Rendered<Clip> {
         let mut parts = Vec::new();
         for ClipPart { event, role } in clip_parts(clip, self.guitar.cell, Some(chords))? {

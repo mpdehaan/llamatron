@@ -15,13 +15,15 @@ progression before it to play a whole song from one written chord.
 
 Chords from names another track whose chords the Accompaniment follows, in
 guitar and keys/band mode. A chord in the clip then plays as the other track's
-chord, and a single note plays as you wrote it. Wherever the clip has nothing
-written while a chord of the other track is down, the Accompaniment plays that
-chord: a guitar strums it with its bar, and a keys/band style plays its
-figure. So an empty bass clip set to a walking bass walks through the chords
-of the track it follows, and a guitar clip with only a lick in it is strummed
-around the lick. To make the part stop, write a rest in the other track. The
-notes of an empty clip start at the pitch of the followed track's first note.
+chord, and a single note plays as you wrote it. If the clip has any chord in
+it, its chords say where the Accompaniment plays, and its rests are silent. If
+the clip has no chord, only single notes or nothing at all, the Accompaniment
+plays wherever nothing is written while a chord of the other track is down: a
+guitar strums that chord with its bar, and a keys/band style plays its figure.
+So an empty bass clip set to a walking bass walks through the chords of the
+track it follows, and a guitar clip with only a lick in it is strummed around
+the lick. The notes of an empty clip start at the pitch of the followed
+track's first note.
 
 Open `examples/learning/21_guitarify.yml` to hear twenty guitar styles, listed
 in [Settings by Genre](#settings-by-genre).
@@ -71,8 +73,8 @@ note plays as you wrote it, so you can put a lick between the chords: write a
 bass's chord for three beats and a run on the fourth, and the walking bass
 walks until your run and starts again with the next chord. Where the same
 chord comes back after a lick, the figure continues from its place in the bar.
-With Chords from set, write only the licks, and the figure comes back on the
-next beat after each.
+With Chords from set, you can write only the licks and no chord, and the
+figure comes back on the next beat after each.
 
 The figure sounds around the register of the written notes and as loud as the
 loudest of them. It starts again at each bar line and at each change of chord.

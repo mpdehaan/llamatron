@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The parts of a clip that an Accompaniment plays over chords: its chords, its single notes, and the stretches where it
-//! has nothing written while a chord of the track that Chords from names is down.
+//! The parts of a clip that an Accompaniment plays over chords: its chords, its single notes, its rests, and, in a clip
+//! with no chord of its own, the stretches with nothing written while a chord of the track that Chords from names is down.
 
 use llamatron_math::Rational;
 use llamatron_synthesis::synth::note_details::NoteMarks;
@@ -19,8 +19,8 @@ use crate::sound::{struck_sounds, NoteSound, Playable};
 pub(super) enum PartRole {
     /// Two or more notes struck together, which an Accompaniment plays its own way.
     Chord,
-    /// Nothing written while a chord of the track followed is down: a note that lasts as long as the stretch, at the
-    /// pitch that the chord is played around.
+    /// Nothing written, in a clip with no chord of its own, while a chord of the track followed is down: a note that
+    /// lasts as long as the stretch, at the pitch that the chord is played around.
     Filled,
     /// A single note, or anything else that plays as it is written.
     AsWritten,
@@ -38,7 +38,8 @@ pub(super) struct ClipPart {
 }
 
 /// The parts of a clip, one after another, given the song's beat and the chords of the track that Chords from names, if
-/// it names one. A clip with no notes of its own is one filled stretch, where there is such a track.
+/// it names one. That track fills only a clip that has no chord of its own: in a clip that has one, a rest is a rest.
+/// A clip with no notes of its own is one filled stretch, where there is such a track.
 pub(super) fn clip_parts(
     clip: &Clip,
     beat: Rational,
@@ -48,11 +49,13 @@ pub(super) fn clip_parts(
     let Some(lowest) = lowest_note(&sounds, clip.total_length()?) else {
         return parts_with_no_note(clip, followed);
     };
+    let events = with_joined_rests(parts_of(&sounds));
+    let filling = followed.filter(|_| !has_chord(&events));
     let mut parts = Vec::new();
     let mut next_beat = Rational::ZERO;
-    for event in with_joined_rests(parts_of(&sounds)) {
+    for event in events {
         if event.sound.is_rest() {
-            parts.extend(rest_parts(&event, next_beat, lowest, followed));
+            parts.extend(rest_parts(&event, next_beat, lowest, filling));
             continue;
         }
         next_beat = beat_at_or_after(event.start + event.place, beat);
@@ -74,6 +77,10 @@ fn parts_with_no_note(clip: &Clip, followed: Option<&ChordSource>) -> Rendered<V
     Ok(parts_of(&filled).into_iter().map(part).collect())
 }
 
+fn has_chord(events: &[ClipEvent]) -> bool {
+    events.iter().any(|event| role_of(event) == PartRole::Chord)
+}
+
 fn role_of(event: &ClipEvent) -> PartRole {
     if event.is_note() && event.notes().len() > 1 && event.place > Rational::ZERO {
         PartRole::Chord
@@ -83,19 +90,18 @@ fn role_of(event: &ClipEvent) -> PartRole {
 }
 
 /// The parts of a rest: what is left of the beat that the sound before it ends in, then a filled stretch while a chord of
-/// the track followed is down, at the clip's lowest note and as loud.
+/// the track that fills the clip is down, if one does, at the clip's lowest note and as loud.
 fn rest_parts(
     rest: &ClipEvent,
     next_beat: Rational,
     lowest: NoteSound,
-    followed: Option<&ChordSource>,
+    filling: Option<&ChordSource>,
 ) -> Vec<ClipPart> {
     let end = rest.start + rest.place;
     let free = next_beat.clamp(rest.start, end);
     let mut parts = rest_between(rest.start, free, PartRole::RestOfBeat);
     let mut now = free;
-    for (start, until) in
-        followed.map_or_else(Vec::new, |chords| chords.sounding_between(free, end))
+    for (start, until) in filling.map_or_else(Vec::new, |chords| chords.sounding_between(free, end))
     {
         parts.extend(rest_between(now, start, PartRole::Rest));
         let note = NoteSound { marks: NoteMarks::default(), ..lowest };

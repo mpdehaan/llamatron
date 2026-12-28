@@ -2,7 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What a guitar plays of a clip over the chords of another track: a written chord as the chord heard, a single note as
-//! it is written, and the chord heard, struck by the bar, wherever the clip has nothing written while it is down.
+//! it is written, and, in a clip with no chord, the chord heard, struck by the bar, wherever nothing is written while it
+//! is down.
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::choices::guitar::SingleNotes;
@@ -114,21 +115,16 @@ const OVER_CHORDS: [OverChordsRow; 8] = [
         ],
     },
     OverChordsRow {
-        name: "a chord, two bars with nothing written while the chord heard changes, and a chord",
+        name: "the rests of a clip that has a chord are rests while the other track's chords are down",
         bar: &[D, N, N, N, N, N, N, N],
         own: NOTHING_ELSE,
         followed: A_CHORD_A_BAR,
-        written: &[Chord(C_TRIAD, 16), Rest(32), Chord(C_TRIAD, 16)],
+        written: &[Chord(C_TRIAD, 16), Rest(16), Note(14, 4), Rest(12), Chord(C_TRIAD, 16)],
         heard: &[
             (0, 16, 0, 100),
             (0, 16, 4, 100),
             (0, 16, 7, 100),
-            (16, 16, 5, 100),
-            (16, 16, 9, 100),
-            (16, 16, 12, 100),
-            (32, 16, -3, 100),
-            (32, 16, 0, 100),
-            (32, 16, 4, 100),
+            (32, 4, 14, 100),
             (48, 16, 0, 100),
             (48, 16, 4, 100),
             (48, 16, 7, 100),

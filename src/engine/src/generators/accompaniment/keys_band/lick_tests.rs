@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A keys/band style over a clip of chords and single notes: the figure while a chord is down, the clip's own single
-//! notes as they are written, and, with the chords of another track, the figure wherever the clip has nothing written
-//! and a chord of that track is down.
+//! notes as they are written, and, with the chords of another track and no chord of the clip's own, the figure wherever
+//! the clip has nothing written and a chord of that track is down.
 
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::file::constants::file_format::AccompanimentStyle;
@@ -180,6 +180,13 @@ const LICK_ROWS: &[LickRow] = &[
             (24, 4, &[0]),
             (28, 2, F_TRIAD),
         ],
+    },
+    LickRow {
+        name: "a rest of a clip that has a chord is a rest while the other track's chord is down",
+        followed: Some(C_THEN_F),
+        written: &[Chord(C_TRIAD, 8), Rest(8), Note(2, 4), Rest(12)],
+        walking_bass: &[(0, 4, &[0]), (4, 4, &[4]), (16, 4, &[2])],
+        boom_chick: &[(0, 4, &[-12]), (4, 2, C_TRIAD), (16, 4, &[2])],
     },
     LickRow {
         name: "a clip with no notes is the figure over the other track's chords",
