@@ -222,16 +222,6 @@ const PLAIN_ROUGHNESS: f64 = 0.24;
 /// The wave impedance of the open low E string of the Regular set, in kilograms a second, whose scrape every other
 /// string's is a share of.
 const SCRAPE_IMPEDANCE: f64 = 0.728;
-/// How hard a flat winding's ridges, ground flat, push a finger that rides over them, as a share of a round one's.
-const FLAT_SHARPNESS: f64 = 0.1;
-
-/// A string's winding as a finger feels it: its ridges a meter, one a turn of its wrap wire, and how hard each ridge
-/// pushes, as a share of a round winding's.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) struct Winding {
-    pub(crate) ridges: f64,
-    pub(crate) sharpness: f64,
-}
 
 /// A set's strings, the lowest first, each told how much more than the lowest a hand on it slows it: the skin it meets
 /// for its mass, its outer diameter over its mass a meter.
@@ -348,14 +338,6 @@ impl StringPhysics {
 
     fn is_flat_wound(&self) -> bool {
         self.wound_loss == FLAT_WOUND_LOSS
-    }
-
-    /// How a finger feels its winding; none on a plain string.
-    pub(crate) fn winding(&self) -> Option<Winding> {
-        let core = 2.0 * (self.core_area / PI).sqrt();
-        let ridges = 2.0 / (self.outer_diameter - core);
-        let sharpness = if self.is_flat_wound() { FLAT_SHARPNESS } else { 1.0 };
-        self.is_wound().then_some(Winding { ridges, sharpness })
     }
 
     /// Its wave impedance, in kilograms a second: the force that moves it at a speed, over that speed.

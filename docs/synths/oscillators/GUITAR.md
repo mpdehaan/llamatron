@@ -37,7 +37,6 @@ still writes it.
 | Hardness | How hard the plectrum or the fingertip is. Harder is brighter. |
 | Strum chords | When on, the hand crosses the strings of a chord one after another: a plectrum or a thumb sweeps them, fingers pluck them nearly together. When off, every string of a chord starts at once. |
 | Pick noise | Shown with Plectrum: how loud the pick scrapes the string just before each note. A Mod Matrix route to Osc / Pick noise moves it. |
-| Finger noise | How loud the fretting fingers are: the squeak as the hand moves along a wound string between two notes of a pattern, the rub and the knocks of a slide, and the knock of a tapped or hammered note on its fret. A Mod Matrix route to Osc / Finger noise moves it. |
 | Strings | Light, Regular, Heavy or Flat-wound. Heavier strings ring longer and fuller; flat-wound strings are dark and short, for jazz. |
 | Palm mute depth | How far the picking hand's edge rests on the strings in a palm-muted note. Deeper is shorter and darker. |
 | Always palm mute | When on, every note is palm-muted, at Palm mute depth, with no keyswitch. |
@@ -141,9 +140,9 @@ Choose Mode Bass for an electric bass: wound strings on a long neck, heard
 through a split pickup, its low half under the lower strings. The first
 column's heading reads Bass. For a line of short notes with rests that are
 silent, choose As long as written under Strings ring. The settings it shares
-with the guitar (Pick position, Hardness, Strum chords, Pick noise, Finger
-noise, Palm mute depth, Always palm mute, Strings ring, Bend amount, Bend time,
-Tone and Position) work as above; these are its own:
+with the guitar (Pick position, Hardness, Strum chords, Pick noise, Palm mute
+depth, Always palm mute, Strings ring, Bend amount, Bend time, Tone and
+Position) work as above; these are its own:
 
 | Setting | What it does |
 | --- | --- |

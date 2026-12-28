@@ -421,8 +421,6 @@ impl Keys {
         });
         let marks_of = |placed: &NoteToPlace, pressed: &KeyMoment, keys_before: usize| {
             let mut marks = placed.marks;
-            // The finger has moved to a key's fret before the key is known, so no move of it is heard.
-            marks.style.shift = 0;
             if let Some((strum, place)) = strum.zip(marks.style.place) {
                 let key = strum.joining_key(pressed, keys_before, place.lane());
                 marks.style.strum = placer.strum_key(key);

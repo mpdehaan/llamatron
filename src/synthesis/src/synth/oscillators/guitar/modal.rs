@@ -408,17 +408,6 @@ impl ModalString {
             .sum()
     }
 
-    /// The energy of the difference between its motion and another string's.
-    #[cfg(test)]
-    pub(crate) fn energy_apart(&self, other: &ModalString) -> f64 {
-        let mut difference = *self;
-        for n in 0..self.count {
-            difference.re[n] -= other.re[n];
-            difference.im[n] -= other.im[n];
-        }
-        difference.energy()
-    }
-
     /// The pitch its fret and its moves sound, in semitones.
     pub(crate) fn sounded_pitch(&self) -> f64 {
         self.physics.open_pitch + self.fret as f64 + self.moved
@@ -533,11 +522,6 @@ impl ModalString {
     pub(crate) fn end_drive(&mut self) {
         self.board.end_drive();
         self.refresh();
-    }
-
-    /// The physics of the string.
-    pub(crate) fn physics(&self) -> &StringPhysics {
-        &self.physics
     }
 
     /// The fingertip on a fretless string lifts its press, as its note is let go.
@@ -769,17 +753,6 @@ impl ModalString {
         let given = pluck.height * 2.0 * pluck.width / self.length;
         for n in 0..self.count {
             shape.velocity[n] += given * self.felt_share(n, pluck);
-        }
-        self.set_shape(&shape);
-    }
-
-    /// The end at the fret knocked on the fret at once, by a height: the straight line from the bridge to that height,
-    /// taken away through the finger's low-pass, of order four.
-    pub(crate) fn drive_end(&mut self, height: f64, cutoff: f64) {
-        let mut shape = self.shape();
-        for n in 0..self.count {
-            let contact = 1.0 / (1.0 + (self.frequency[n] / cutoff).powi(SQUARED)).powi(SQUARED);
-            shape.displacement[n] += height * line_partial(n) * contact;
         }
         self.set_shape(&shape);
     }

@@ -49,7 +49,7 @@ use llamatron_tests::test_names::{AFTER, TRIED, TUNE};
 use llamatron_tests::track_id;
 
 use super::guitar_plucks::{
-    preset_named, preset_without_noises, BASS_MUTED_THUMB, BASS_SLAPPED, FINGERSTYLE, PICKED,
+    preset_named, preset_without_pick_noise, BASS_MUTED_THUMB, BASS_SLAPPED, FINGERSTYLE, PICKED,
     TAPPED,
 };
 use super::testing::{energy_of, energy_of_bin, power_at, route, sound, text, typed, RATE};
@@ -251,7 +251,7 @@ fn a_clips_notes_and_an_exports_first_note_on_a_guitar_sound_on_their_time() {
     let set_on = |preset: &str| {
         let (root, fifth) = (1, 5);
         let tune = pattern_of(&[Some(root), Some(root), Some(fifth), Some(fifth)], &[]);
-        song_of_pattern(tune, TrackType::Normal, preset_without_noises(preset))
+        song_of_pattern(tune, TrackType::Normal, preset_without_pick_noise(preset))
     };
     let launched = |preset: &str| {
         let document = Document::new(set_on(preset), None);

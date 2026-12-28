@@ -14,7 +14,7 @@ use llamatron_synthesis::synth::oscillators::frequency_of;
 use llamatron_synthesis::synth::oscillators::guitar::constants::{PLAYED_AGAIN, STRINGS_RING};
 
 use super::guitar_lines::{decibels, PlayedSamples};
-use super::guitar_plucks::{preset_without_noises_with, PICKED};
+use super::guitar_plucks::{preset_without_pick_noise_with, PICKED};
 use super::guitar_steps::{set_of_notes, WrittenNote};
 use super::held_keys::{lead_synth, playback_on, rendered_keys, CHANNELS};
 use super::testing::{text, RATE};
@@ -50,7 +50,7 @@ impl OneNoteSong {
         let OneNoteSong { lasts, note_ends, note_touch, key, stopped } = *self;
         let note =
             WrittenNote { note: LOW_G, start: NOTE_STARTS, end: note_ends, velocity: note_touch };
-        let guitar = preset_without_noises_with(PICKED, &[(STRINGS_RING, text(PLAYED_AGAIN))]);
+        let guitar = preset_without_pick_noise_with(PICKED, &[(STRINGS_RING, text(PLAYED_AGAIN))]);
         let document = Document::new(set_of_notes(&guitar, &[note], lasts), None);
         let clock = TestClock::default();
         let mut playback = playback_on(&clock);

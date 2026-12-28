@@ -11,7 +11,6 @@ pub const PICK_POSITION: &str = "guitar_pick_position";
 pub const HARDNESS: &str = "guitar_hardness";
 pub const STRUM_CHORDS: &str = "guitar_strum_chords";
 pub const PICK_NOISE: &str = "guitar_pick_noise";
-pub const FINGER_NOISE: &str = "guitar_finger_noise";
 pub const STRINGS: &str = "guitar_strings";
 pub const PALM_MUTE_DEPTH: &str = "guitar_palm_mute_depth";
 pub const STRINGS_RING: &str = "guitar_strings_ring";

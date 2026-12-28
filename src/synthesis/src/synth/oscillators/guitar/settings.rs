@@ -16,15 +16,14 @@ use llamatron_core::editing::word::ClosedSet;
 use super::board::BoardFeel;
 use super::electric::{PickupCircuit, PickupPlaces};
 use super::fingering::{FrettingHand, OpenTuning};
-use super::noises::HandNoises;
 use super::resting_hand::RingLaw;
 use super::strings::StringPhysics;
 use super::touches::{GuitarHands, GuitarTechnique, TechniqueSlots};
 use super::{
     bass, constants as words, electric, text, ALWAYS_PALM_MUTE, BASS_PLAYED_WITH, BASS_RING_TIME,
-    BASS_STRINGS, BASS_TUNING, BEND_AMOUNT, BEND_TIME, BODY, FINGER_NOISE, FRETLESS, HARDNESS,
-    MODE, MWAH, PALM_MUTE_DEPTH, PICKUPS, PICKUP_TYPE, PICK_NOISE, PICK_POSITION, PLAYED_WITH,
-    POSITION, RING_TIME, STRINGS, STRINGS_RING, STRUM_CHORDS, TONE, TUNING,
+    BASS_STRINGS, BASS_TUNING, BEND_AMOUNT, BEND_TIME, BODY, FRETLESS, HARDNESS, MODE, MWAH,
+    PALM_MUTE_DEPTH, PICKUPS, PICKUP_TYPE, PICK_NOISE, PICK_POSITION, PLAYED_WITH, POSITION,
+    RING_TIME, STRINGS, STRINGS_RING, STRUM_CHORDS, TONE, TUNING,
 };
 use crate::constants::tabs;
 use crate::dsp::{decibel_gain, MILLISECONDS_A_SECOND};
@@ -232,10 +231,13 @@ impl GuitarOscillators {
         self.played_with() == PlayedWith::Plectrum
     }
 
-    /// How loud its hands' noises are, a pick's only where a plectrum plays.
-    fn noises(&self) -> HandNoises {
-        let pick = if self.has_plectrum() { self.share_of(&PICK_NOISE) } else { 0.0 };
-        HandNoises { pick, finger: self.share_of(&FINGER_NOISE) }
+    /// How loud its pick's scrape is, as a share, off where no plectrum plays.
+    fn pick_noise(&self) -> f64 {
+        if self.has_plectrum() {
+            self.share_of(&PICK_NOISE)
+        } else {
+            0.0
+        }
     }
 
     /// The hands that play its strings, as its mode's settings set them.
@@ -248,7 +250,7 @@ impl GuitarOscillators {
             pick_position: self.get(&PICK_POSITION) as f64 / MILLIMETERS,
             hardness: self.share_of(&HARDNESS),
             strums_chords: self.get(&STRUM_CHORDS),
-            noises: self.noises(),
+            pick_noise: self.pick_noise(),
             palm_mute_depth: self.share_of(&PALM_MUTE_DEPTH),
             pull: table.pull,
             strings: (table.strung)(self).len(),
@@ -285,7 +287,6 @@ impl HasLayout for GuitarOscillators {
             ObjectSetting::of(&HARDNESS),
             ObjectSetting::of(&STRUM_CHORDS),
             ObjectSetting::of(&PICK_NOISE).when(GuitarOscillators::has_plectrum),
-            ObjectSetting::of(&FINGER_NOISE),
             ObjectSetting::of(&STRINGS).when(|guitar| guitar.shows(STRINGS.id())),
             ObjectSetting::of(&BASS_STRINGS).when(|bass| bass.shows(BASS_STRINGS.id())),
             ObjectSetting::of(&FRETLESS).when(|bass| bass.shows(FRETLESS.id())),

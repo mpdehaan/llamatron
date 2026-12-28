@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What touches a string in front of its stop, each sample: a fretless's fingertip, a spring and a damper pressing the
-//! string, and the fingerboard under it; or the frets under a slapped string; and what a hand's noise rubs it with. The
+//! string, and the fingerboard under it; or the frets under a slapped string; and what a pick's scrape rubs it with. The
 //! board and the frets are one-sided springs, each acting on a short patch of the string, that push only where the
 //! string is in them.
 //!
@@ -23,7 +23,7 @@ use crate::FULL_PERCENT;
 /// How near a patch's width times a wavenumber is to pi for its weight to take its limit there.
 const NEAR_PI: f64 = 1e-6;
 
-/// The most patches touching a string: the fingertip and three of the board, or three frets, and a hand's noise.
+/// The most patches touching a string: the fingertip and three of the board, or three frets, and a pick's scrape.
 const MOST_PATCHES: usize = 5;
 /// The fingertip's middle in front of the stop and its width, in meters, its spring in newtons a meter, its damper in
 /// newton seconds a meter, its steady press in newtons, and how long the press takes to come and go, in seconds.
@@ -42,7 +42,7 @@ const BOARD_DROP: f64 = 0.003;
 /// How many frets in front of the stop a slapped string strikes, and a fret's width, in meters.
 const FRETS_STRUCK: usize = 3;
 const FRET_WIDTH: f64 = 0.002;
-/// The width of what rubs the string in a hand's noise, a pick's edge or the top of a fingertip, in meters.
+/// The width of the pick's edge that scrapes the string, in meters.
 const DRIVEN_WIDTH: f64 = 0.002;
 /// The soft board the user chose, a spring a meter of board in newtons a meter a meter, and its loss's time in seconds;
 /// the hard board of the twangy files; and the frets, hard.
@@ -93,8 +93,8 @@ fn value_between(places: &[f64], values: &[f64], at: f64) -> f64 {
 }
 
 /// What a patch is: a spring and a damper, as a fingertip; a one-sided spring with a loss, as the board or a fret, its
-/// spring for the patch in newtons a meter and its loss's time in seconds; or a force given each sample, as a hand's
-/// noise.
+/// spring for the patch in newtons a meter and its loss's time in seconds; or a force given each sample, as a pick's
+/// scrape.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 enum PatchKind {
     #[default]

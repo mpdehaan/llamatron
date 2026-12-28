@@ -809,9 +809,8 @@ pub(crate) mod type_move {
     pub(crate) const BREATH: usize = 4;
     pub(crate) const CLOCK: usize = 5;
     pub(crate) const WIDTH: usize = 6;
-    /// The Guitar's hands' noises.
+    /// The Guitar's pick.
     pub(crate) const PICK_NOISE: usize = 0;
-    pub(crate) const FINGER_NOISE: usize = 1;
     /// Growl's gauges.
     pub(crate) const GROWL_DETUNE: usize = 0;
     pub(crate) const GROWL_FM: usize = 1;

@@ -13,7 +13,7 @@ use llamatron_synthesis::synth::oscillators::guitar::constants::{
 };
 
 use super::guitar_lines::decibels;
-use super::guitar_plucks::{preset_without_noises_with, BASS_FINGERSTYLE, PICKED};
+use super::guitar_plucks::{preset_without_pick_noise_with, BASS_FINGERSTYLE, PICKED};
 use super::guitar_presets::guitar;
 use super::guitar_ringing::{
     assert_rings, chord, key, OneString, PlayedFrom, TimedKey, PICK_RESTS, READ_SECONDS,
@@ -67,12 +67,12 @@ const UP: f64 = 0.3;
 const PLAYED_UNTIL: f64 = 1.4;
 
 impl RingingMode {
-    /// A preset of the mode with no noise of the hands, its strings ringing as one of the words of Strings ring says, at
+    /// A preset of the mode with no Pick noise, its strings ringing as one of the words of Strings ring says, at
     /// a Ring time.
     fn preset_ringing(&self, name: &str, ring: &str, milliseconds: i128) -> Instrument {
         let own: [(&str, Data); PAIR] =
             [(STRINGS_RING, text(ring)), (self.ring_time, whole(milliseconds))];
-        preset_without_noises_with(name, &own)
+        preset_without_pick_noise_with(name, &own)
     }
 
     /// The first preset, its strings ringing as one of the words of Strings ring says, at a Ring time.

@@ -23,7 +23,7 @@ use llamatron_synthesis::synth::oscillators::guitar::constants::{
 use crate::synths::guitar_lines::{
     decibels, line_note, played_line, LineNote, PlayedSamples, SIXTEENTH,
 };
-use crate::synths::guitar_plucks::{preset_without_noises, PICKED};
+use crate::synths::guitar_plucks::{preset_without_pick_noise, PICKED};
 use crate::synths::guitar_steps::{
     at_whole_note_a_second, exported, pattern_of_notes, set_of_notes, set_on_every_note,
     WrittenNote,
@@ -477,7 +477,7 @@ fn a_written_chords_strings_ring_until_the_chord_is_played_again() {
 #[test]
 fn a_chord_strummed_again_while_it_rings_starts_as_loud_as_at_first() {
     let keys = chord_played_twice();
-    let guitar = preset_without_noises(PICKED);
+    let guitar = preset_without_pick_noise(PICKED);
     let playing = |keys: &[TimedKey]| PlayedFrom::Keys.playing(&guitar, keys, CHORD_ENDS);
     let whole = playing(&keys);
     let strings = keys.len() / 2;

@@ -27,7 +27,7 @@ mod guitar_keyswitches;
 mod guitar_levels;
 pub(crate) mod guitar_lines;
 mod guitar_moved_strums;
-mod guitar_noises;
+mod guitar_pick_noise;
 mod guitar_plucks;
 mod guitar_presets;
 mod guitar_ring_time;

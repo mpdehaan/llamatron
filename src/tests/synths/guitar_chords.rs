@@ -18,8 +18,7 @@ use llamatron_synthesis::constants::spec::{MODE, OSCILLATORS, TYPE, VOLUME};
 use llamatron_synthesis::dsp::threads::map_on_threads;
 use llamatron_synthesis::dsp::MAX_VELOCITY;
 use llamatron_synthesis::synth::oscillators::guitar::constants::{
-    BASS, BASS_PLAYED_WITH, FINGERS, FINGER_NOISE, MUTED_THUMB, NAME, PICK_NOISE, PLAYED_WITH,
-    SLAP, STRUM_CHORDS,
+    BASS, BASS_PLAYED_WITH, FINGERS, MUTED_THUMB, NAME, PICK_NOISE, PLAYED_WITH, SLAP, STRUM_CHORDS,
 };
 use llamatron_tests::scenarios::{self, song_of_pattern};
 use llamatron_tests::{exported_track_id, test_names::LEAD};
@@ -61,13 +60,12 @@ enum StrumChords {
     Off,
 }
 
-/// A Guitar played a way in a mode, without the noises of its hands, its Strum chords on or off.
+/// A Guitar played a way in a mode, with no Pick noise, its Strum chords on or off.
 fn guitar(own: &[(&str, Data)], strums: StrumChords) -> Instrument {
     let mut pairs = vec![
         (TYPE, text(NAME)),
         (STRUM_CHORDS, Data::Bool(matches!(strums, StrumChords::On))),
         (PICK_NOISE, whole(0)),
-        (FINGER_NOISE, whole(0)),
     ];
     pairs.extend(own.iter().cloned());
     instrument(sound(&[(OSCILLATORS, sound(&pairs)), (VOLUME, whole(UNDER_THE_LIMITER))]))

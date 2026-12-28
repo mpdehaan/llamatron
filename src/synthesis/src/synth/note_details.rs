@@ -199,17 +199,15 @@ impl StrumPlace {
 }
 
 /// What a style marks a note with for the synth that reads it: where it is played, if the style chose, its
-/// techniques, whether it is reached by sliding from the note before in its lane, which glides into it, how many
-/// positions up its lane the hand moves to it from the note before, down where they are below 0, the stroke that plays
-/// it, its place in the strum of the notes that start with it, and, of the end and the start by which a sounding note
-/// moves to another lane, that it moves, with how long before the start it was plucked, in tenths of a millisecond, 0
-/// where it is still to be.
+/// techniques, whether it is reached by sliding from the note before in its lane, which glides into it, the stroke that
+/// plays it, its place in the strum of the notes that start with it, and, of the end and the start by which a sounding
+/// note moves to another lane, that it moves, with how long before the start it was plucked, in tenths of a millisecond,
+/// 0 where it is still to be.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct NoteStyle {
     pub place: Option<LanePlace>,
     pub techniques: Techniques,
     pub slid: bool,
-    pub shift: i8,
     pub stroke: PickStroke,
     pub strum: StrumPlace,
     pub moved: bool,
@@ -228,7 +226,6 @@ impl NoteStyle {
         place: None,
         techniques: Techniques { bits: 0 },
         slid: false,
-        shift: 0,
         stroke: PickStroke::Unset,
         strum: StrumPlace::FIRST,
         moved: false,
@@ -248,15 +245,14 @@ impl NoteStyle {
         (self.moved_since > 0).then(|| f64::from(self.moved_since) / WAITS_A_SECOND)
     }
 
-    /// This style with another's added: its place, its shift and its stroke where it has one, its techniques beside
-    /// these, slid or moved where either is, and its place in a strum where it is not the first.
+    /// This style with another's added: its place and its stroke where it has one, its techniques beside these, slid or
+    /// moved where either is, and its place in a strum where it is not the first.
     pub fn with(self, added: NoteStyle) -> NoteStyle {
         let is_strummed = added.strum != StrumPlace::FIRST;
         NoteStyle {
             place: added.place.or(self.place),
             techniques: Techniques { bits: self.techniques.bits | added.techniques.bits },
             slid: self.slid || added.slid,
-            shift: if added.shift == 0 { self.shift } else { added.shift },
             stroke: added.stroke.or(self.stroke),
             strum: if is_strummed { added.strum } else { self.strum },
             moved: self.moved || added.moved,

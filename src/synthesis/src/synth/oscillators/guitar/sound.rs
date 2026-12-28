@@ -16,13 +16,13 @@ use llamatron_core::editing::described::HasSettings;
 use super::electric::{CircuitState, PickupCircuit, PickupPlaces};
 use super::fingering::is_string_stopped_by;
 use super::level::{matching_levels, ByFret};
-use super::modal::{ComingStroke, HandContact, ModalString, FINGERTIP_REST};
-use super::noises::{HandNoise, NoiseRun};
+use super::modal::{ComingStroke, HandContact, ModalString};
 use super::resting_hand::resting_ease;
+use super::scrape::{PickScrape, ScrapeRun};
 use super::settings::GuitarOscillators;
 use super::strings::StringPhysics;
 use super::touches::{
-    drawn, harmonic_semitones, knock, Bend, GuitarHands, HandDraw, PitchTechniques, BEND,
+    drawn, harmonic_semitones, Bend, GuitarHands, HandDraw, PitchTechniques, BEND,
 };
 use super::{BEND_AMOUNT, BEND_TIME, STRINGS_RING};
 use crate::dsp::smoother::Smoother;
@@ -66,25 +66,14 @@ const TAPPED_CHORD_WITHIN: f64 = 0.05;
 /// How much more or less than `LOOSEN_EASE` a finger takes to stop a string, as a share, at the most.
 const LIFT_SPREAD: f64 = 0.3;
 /// The draws from a note's random number, each by its place, beside the touch's own (`HandDraw`): how long a hand takes
-/// to reach a string of a chord and its finger to follow, and, from this place on, one for the noise on each string.
+/// to reach a string of a chord and its finger to follow, and, from this place on, one for the scrape on each string.
 const DRAW_CROSSING: usize = 6;
 const DRAW_FINGER: usize = 7;
-const DRAW_NOISE: usize = 8;
-/// How long the fretting hand takes to move along the string to a note, in seconds.
-const SQUEAK_SECONDS: f64 = 0.06;
-/// How hard a finger that slides over a fret knocks on it, as a share of a hammered finger's knock.
-const SLIDE_KNOCK: f64 = 0.5;
+const DRAW_SCRAPE: usize = 8;
 
 /// The seconds a sixteenth lasts at a tempo in quarter notes a minute, a tempo below one taken as one.
 fn sixteenth_seconds(tempo: f64) -> f64 {
     SECONDS_A_MINUTE / tempo.max(1.0) / SIXTEENTHS_A_QUARTER
-}
-
-/// How long a hand's noise lasts, in samples, and the number its chance is drawn from.
-#[derive(Clone, Copy, Debug)]
-struct NoiseSpan {
-    samples: u32,
-    seed: f64,
 }
 
 /// A hand on its way to a string: the style of the note it is to play, the samples until it lands and the samples it
@@ -96,19 +85,19 @@ struct ComingHand {
     lands_in: u32,
     rests: u32,
     late: u32,
-    scrape: Option<HandNoise>,
+    scrape: Option<PickScrape>,
     seed: f64,
 }
 
 /// One voice's string: the string it plays, as it vibrates, the fret its note was started at, whose level it has, and
 /// that level, the pickups' circuit's state, the stroke of a note that has moved from another string, as long as it comes
 /// in, the samples until the hand that strums its chord reaches it and the seconds it had to wait for it, below 0 where
-/// it was plucked before it came here, how its stroke differs from the last, the share of a full knock that its finger
-/// is to make on its fret, a hand's noise on it, whether its note is bent, the techniques that move its pitch as it
-/// sounds, the semitones its note sounds above its stopped string as a harmonic, the fret its note's place names, the
-/// semitones a slide into it starts from and the seconds it takes, whether it has been let go, how far the hand has
-/// eased onto it to stop it and how far it eases, as shares, the samples since it was struck, the hand on its way to it
-/// for the next note, and the samples until its pitch and contacts are worked out again.
+/// it was plucked before it came here, how its stroke differs from the last, a pick's scrape on it, whether its note is
+/// bent, the techniques that move its pitch as it sounds, the semitones its note sounds above its stopped string as a
+/// harmonic, the fret its note's place names, the semitones a slide into it starts from and the seconds it takes, whether
+/// it has been let go, how far the hand has eased onto it to stop it and how far it eases, as shares, the samples since
+/// it was struck, the hand on its way to it for the next note, and the samples until its pitch and contacts are worked
+/// out again.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct GuitarVoice {
     string: ModalString,
@@ -120,8 +109,7 @@ pub(crate) struct GuitarVoice {
     plucks_in: u32,
     waited: f64,
     draw: HandDraw,
-    knock: f64,
-    noise: Option<NoiseRun>,
+    scrape: Option<ScrapeRun>,
     is_bent: bool,
     pitch_techniques: PitchTechniques,
     above: f64,
@@ -194,26 +182,17 @@ impl GuitarSound {
         Some(place.lane().min(last))
     }
 
-    /// How long before a note of a style a hand comes to its string, in seconds: the fretting hand as long as it takes
-    /// to move along it, where it squeaks; else the hand that plays it, none for a note no hand rests before.
+    /// How long before a note of a style the hand that plays it comes to its string, in seconds, none for a note no hand
+    /// rests before.
     pub(crate) fn lands_before(&self, style: &NoteStyle) -> f64 {
-        if self.squeaks(style) {
-            return SQUEAK_SECONDS;
-        }
         self.hands.rest_of(style).map_or(0.0, |rest| rest.seconds)
-    }
-
-    /// Whether the fretting hand squeaks along the string of a note of a style on its way to it.
-    fn squeaks(&self, style: &NoteStyle) -> bool {
-        let string = style.place.and_then(|place| self.string_at(place));
-        string.is_some_and(|string| self.hands.squeaks(style, &self.strings[string]))
     }
 
     /// Whether the hand that lands for a note of a style is heard before the note.
     pub(crate) fn is_heard_landing(&self, style: &NoteStyle) -> bool {
         let string = style.place.and_then(|place| self.string_at(place));
         let scrape = |string: usize| self.hands.scrape(style, 1.0, &self.strings[string]);
-        self.squeaks(style) || string.and_then(scrape).is_some()
+        string.and_then(scrape).is_some()
     }
 
     /// What ends the sound of a string once its note has ended.
@@ -238,29 +217,22 @@ impl GuitarSound {
             }
     }
 
-    /// Send the hands that play a note, so many samples before the note, to the string a voice plays, where it is the
-    /// note's, or to that string at rest where the voice plays none yet: the fretting hand moves along it at once, where
-    /// it squeaks; the hand that plucks it lands as long before the pluck as it rests on a string struck so lately, and
-    /// scrapes there.
+    /// Send the hand that plucks a note, so many samples before the note, to the string a voice plays, where it is the
+    /// note's, or to that string at rest where the voice plays none yet: it lands as long before the pluck as it rests on
+    /// a string struck so lately, and scrapes there.
     pub(crate) fn land(&self, state: &mut OscillatorState, note: &ComingNote, samples: u32) {
         let voice = &mut state.guitar;
         let ComingNote { style, velocity, random } = *note;
         let Some(place) = style.place else { return };
         let Some(string) = self.string_at(place) else { return };
-        let squeaks = self.squeaks(&style);
         if voice.string_index.is_none() {
             self.give_string(voice, string, place.position());
-            let moves = if squeaks { i64::from(style.shift) } else { 0 };
-            voice.fret = place.position() - moves;
+            voice.fret = place.position();
             voice.string.change_length(voice.fret);
             voice.since_strike = u32::MAX;
         }
         if voice.string_index != Some(string) {
             return;
-        }
-        let seed = drawn(random, DRAW_NOISE + string);
-        if squeaks {
-            self.shift_hand(voice, place.position(), NoiseSpan { samples, seed });
         }
         let Some(rest) = self.hands.rest_of(&style) else { return };
         let as_samples = |seconds: f64| (seconds * self.rate).round() as u32;
@@ -274,7 +246,7 @@ impl GuitarSound {
             rests,
             late: as_samples(latest - waits),
             scrape: self.hands.scrape(&style, velocity, &self.strings[string]),
-            seed,
+            seed: drawn(random, DRAW_SCRAPE + string),
         });
         self.bring_hand(voice);
     }
@@ -286,54 +258,28 @@ impl GuitarSound {
         voice.leveled_fret = fret;
         voice.level = self.level_smoother(string, fret);
         voice.circuit = CircuitState::default();
-        voice.noise = None;
+        voice.scrape = None;
     }
 
-    /// Move the fretting hand from a voice's fret to another, over a span of samples: the finger lets the string go, the
-    /// longer of the two lengths free under it, and squeaks along it between the two frets.
-    fn shift_hand(&self, voice: &mut GuitarVoice, fret: i64, span: NoiseSpan) {
-        let (left, reached) = (voice.string.length_at(voice.fret), voice.string.length_at(fret));
-        voice.fret = voice.fret.min(fret);
-        voice.is_released = true;
-        voice.eases_to = 1.0;
-        let squeak = self.hands.squeak_over((left - reached).abs(), voice.string.physics());
-        voice.string.change_length(voice.fret);
-        Self::start_noise(voice, squeak, f64::midpoint(left, reached), span);
-    }
-
-    /// Start a hand's noise, where there is one, at a place on a voice's string, in meters from the bridge, over a span,
-    /// in place of any before.
-    fn start_noise(voice: &mut GuitarVoice, noise: Option<HandNoise>, place: f64, span: NoiseSpan) {
-        let Some(noise) = noise else { return };
-        voice.noise = Some(NoiseRun::new(noise, span.samples, span.seed));
-        voice.string.drive_at(place);
-    }
-
-    /// The noise on a voice's string ends, where there is one.
-    fn end_noise(voice: &mut GuitarVoice) {
-        if voice.noise.take().is_some() {
+    /// The scrape on a voice's string ends, where there is one.
+    fn end_scrape(voice: &mut GuitarVoice) {
+        if voice.scrape.take().is_some() {
             voice.string.end_drive();
         }
     }
 
-    /// Push a voice's string by the next sample of the noises on it: the knock of the finger that has just come down on
-    /// its fret, and the noise that goes on.
+    /// Push a voice's string by the next sample of the scrape on it, where there is one.
     #[inline]
-    fn sound_noise(&self, voice: &mut GuitarVoice, of_type: &[f64]) {
-        if voice.noise.is_none() && voice.knock == 0.0 {
-            return;
-        }
-        let noises = self.hands.noises.moved_by(of_type);
-        knock(&mut voice.string, &noises, std::mem::take(&mut voice.knock));
-        let Some(run) = voice.noise.as_mut() else { return };
-        match run.next(&noises, self.rate) {
+    fn sound_scrape(&self, voice: &mut GuitarVoice, of_type: &[f64]) {
+        let Some(run) = voice.scrape.as_mut() else { return };
+        match run.next(self.hands.pick_noise_moved_by(of_type), self.rate) {
             Some(force) => voice.string.drive(force),
-            None => Self::end_noise(voice),
+            None => Self::end_scrape(voice),
         }
     }
 
     /// Bring the hand on its way to a voice's string a sample nearer, and land it where it has arrived, its scrape
-    /// starting where no other noise goes on.
+    /// starting where no other goes on.
     #[inline]
     fn bring_hand(&self, voice: &mut GuitarVoice) {
         let Some(coming) = voice.coming.as_mut() else { return };
@@ -346,9 +292,9 @@ impl GuitarSound {
         // The string counts a contact off a span at a time: a span more than the note is away, so that the hand rests
         // until the pluck takes it off.
         self.hands.land(&mut voice.string, &style, rests + late + SPAN);
-        if voice.noise.is_none() {
-            let span = NoiseSpan { samples: rests, seed };
-            Self::start_noise(voice, scrape, self.hands.pick_position, span);
+        if let Some(scrape) = scrape.filter(|_| voice.scrape.is_none()) {
+            voice.scrape = Some(ScrapeRun::new(scrape, rests, seed));
+            voice.string.drive_at(self.hands.pick_position);
         }
     }
 
@@ -433,7 +379,7 @@ impl GuitarSound {
     /// finger sliding from the note before, unplucked; a harmonic's string stopped below its pitch by its partial's
     /// semitones.
     fn play(&self, voice: &mut GuitarVoice, note: &PlacedNote, index: usize) {
-        Self::end_noise(voice);
+        Self::end_scrape(voice);
         voice.moved_stroke = None;
         voice.draw = HandDraw::of(note.random);
         let fret = voice.string.fret();
@@ -450,11 +396,9 @@ impl GuitarSound {
                 voice.string.lower_fingertip();
             }
             voice.string.move_pitch(self.moved(index, fret, note.pitch + voice.slid_from));
-            self.rub_slide(voice, drawn(note.random, DRAW_NOISE + index));
         } else {
             let stopped = note.pitch - voice.above;
             voice.string.move_pitch(self.moved(index, note.place.position(), stopped));
-            voice.knock = self.hands.knock_of(note, &voice.string);
             if self.hands.moves_string(note, &voice.string) {
                 voice.leveled_fret = note.place.position();
                 voice.level = self.level_smoother(index, voice.leveled_fret);
@@ -511,17 +455,6 @@ impl GuitarSound {
         Smoother::at(self.level_at(index, fret), LEVEL_GLIDE_SECONDS, self.rate)
     }
 
-    /// Rub a voice's string with the finger that slides to its note's fret, right in front of its stop, for as long as
-    /// the slide takes.
-    fn rub_slide(&self, voice: &mut GuitarVoice, seed: f64) {
-        let (length, reached) = (voice.string.length(), voice.string.length_at(voice.fret));
-        let squeak = self.hands.squeak_over((length - reached).abs(), voice.string.physics());
-        let samples = (voice.slide_seconds * self.rate).round() as u32;
-        let place = length - FINGERTIP_REST.width;
-        let rub = squeak.map(HandNoise::pressed);
-        Self::start_noise(voice, rub, place, NoiseSpan { samples, seed });
-    }
-
     /// A voice's string given this Guitar's strings and pickups, as a live edit changes them, its level gliding to the
     /// one its note has on this Guitar.
     pub(crate) fn carry(&self, state: &mut OscillatorState) {
@@ -564,7 +497,7 @@ impl GuitarSound {
     }
 
     /// Move the pitch of a voice's string, and the fret it is stopped at, to where its note's slide, bend and vibratos
-    /// have them now, each fret that a slide passes knocking on the string.
+    /// have them now.
     fn follow_pitch(&self, voice: &mut GuitarVoice, note: &SampledNote, index: usize) {
         let seconds = note.seconds - voice.waited;
         let slide = self.slide_left(voice, seconds);
@@ -573,8 +506,6 @@ impl GuitarSound {
         let passed = voice.fret + slide as i64;
         if !self.is_fretless && voice.string.fret() != passed {
             voice.string.change_length(passed);
-            let noises = self.hands.noises.moved_by(&note.moves.of_type);
-            knock(&mut voice.string, &noises, SLIDE_KNOCK);
         }
         let fret = voice.string.fret();
         let bent = if voice.is_bent { bend.raised_at(seconds) } else { 0.0 };
@@ -588,7 +519,7 @@ impl GuitarSound {
     fn is_at_rest(voice: &GuitarVoice) -> bool {
         let is_scraped = voice.coming.is_some_and(|coming| coming.scrape.is_some());
         let is_silent = !voice.string.is_sounding() && voice.moved_stroke.is_none();
-        is_silent && voice.plucks_in == 0 && voice.noise.is_none() && !is_scraped
+        is_silent && voice.plucks_in == 0 && voice.scrape.is_none() && !is_scraped
     }
 
     /// Go on with a voice's note by a sample: its string played as the hand that strums its chord reaches it, and until
@@ -619,7 +550,7 @@ impl GuitarSound {
         self.follow_note(state, &note, index);
         let voice = &mut state.guitar;
         self.bring_hand(voice);
-        self.sound_noise(voice, &note.moves.of_type);
+        self.sound_scrape(voice, &note.moves.of_type);
         if voice.span_left == 0 {
             voice.span_left = SPAN;
             voice.since_strike = voice.since_strike.saturating_add(SPAN);
@@ -651,7 +582,7 @@ mod tests {
     use crate::dsp::testing::{HALF_SECOND, RATE};
     use crate::dsp::{DECIBELS_A_POWER_DECADE, FIRST_TEMPO};
     use crate::synth::note_details::{NoteMarks, Techniques};
-    use crate::synth::oscillators::guitar::constants::{FINGER_NOISE, NAME, TONE};
+    use crate::synth::oscillators::guitar::constants::{NAME, TONE};
     use crate::synth::oscillators::guitar::{text, GuitarTechnique, TechniqueSlots};
     use crate::synth::oscillators::{frequency_of, placed_together, presets, type_move};
 
@@ -661,9 +592,6 @@ mod tests {
     const FULL: i64 = 100;
     /// A tenth of a second, in samples.
     const TENTH_OF_A_SECOND: usize = HALF_SECOND / 5;
-    /// How much the energy of what the knocks give a string changes in one sample where there is a knock, as a share, at
-    /// the least.
-    const KNOCK_LEAST: f64 = 0.01;
 
     /// One hand that lands on a sounding string: the preset it plays, whether the note it lands for is popped, the
     /// note's pitch, and how much it damps the string by the time it lets go, at the least, in decibels.
@@ -753,15 +681,8 @@ mod tests {
         }
     }
 
-    /// A Guitar of the first preset with Finger noise at a percentage.
-    fn guitar_with_finger_noise(percent: i64) -> GuitarSound {
-        let mut spec = plain(text::MSG_NECK_SINGLE_COIL_PRESET, 0.0, 0.0).oscillators();
-        spec.set(FINGER_NOISE, Data::whole(percent));
-        GuitarSound::compiled(&GuitarOscillators::from_data(&spec), RATE)
-    }
-
     #[test]
-    fn a_slide_along_a_plain_string_knocks_it_as_it_passes_each_fret_and_at_no_other_time() {
+    fn a_slide_on_frets_stops_its_string_at_each_fret_it_passes() {
         const B_STRING: usize = 4;
         let (first_fret, second_fret) = (5, 10);
         let [from, to] = [first_fret, second_fret].map(|fret| LanePlace::new(B_STRING, fret));
@@ -770,41 +691,28 @@ mod tests {
             place: from,
             velocity: TOUCH,
             pitch: first_pitch,
+            tempo: FIRST_TEMPO,
             ..PlacedNote::default()
         };
-        let first = PlacedNote { tempo: FIRST_TEMPO, ..first };
         let second = PlacedNote { place: to, pitch: second_pitch, slid: true, ..first };
-        let mut strings = [0, FULL].map(|percent| {
-            let sound = guitar_with_finger_noise(percent);
-            let mut state = OscillatorState { placed: Some(first), ..OscillatorState::default() };
-            sound.strike(&mut state);
-            for _ in 0..HALF_SECOND {
-                sound.sample(&mut state, SampledNote::unmoved(first_pitch));
-            }
-            state.placed = Some(second);
-            sound.strike(&mut state);
-            (sound, state)
-        });
-        let (mut passed, mut knocked, mut apart) = (Vec::new(), Vec::new(), 0.0);
-        let sixteenth = (sixteenth_seconds(FIRST_TEMPO) * RATE) as usize;
-        for sample in 0..sixteenth {
-            let fret = strings[0].1.guitar.string.fret();
-            for (sound, state) in &mut strings {
-                let note = SampledNote::unmoved(second_pitch).at(sample as f64 / RATE);
-                sound.sample(state, note);
-            }
-            let [clean, noisy] = [&strings[0].1.guitar.string, &strings[1].1.guitar.string];
-            let now = noisy.energy_apart(clean);
-            if (now - apart).abs() > KNOCK_LEAST * now {
-                knocked.push(sample);
-            }
-            if clean.fret() != fret {
-                passed.push(sample);
-            }
-            apart = now;
+        let sound = guitar_with_tone(FULL);
+        let mut state = OscillatorState { placed: Some(first), ..OscillatorState::default() };
+        sound.strike(&mut state);
+        for _ in 0..HALF_SECOND {
+            sound.sample(&mut state, SampledNote::unmoved(first_pitch));
         }
-        assert_eq!(passed.len() as i64, second_fret - first_fret, "{passed:?}");
-        assert_eq!(knocked, passed);
+        state.placed = Some(second);
+        sound.strike(&mut state);
+        let sixteenth = (sixteenth_seconds(FIRST_TEMPO) * RATE) as usize;
+        let mut stops: Vec<i64> = (0..sixteenth)
+            .map(|sample| {
+                let note = SampledNote::unmoved(second_pitch).at(sample as f64 / RATE);
+                sound.sample(&mut state, note);
+                state.guitar.string.fret()
+            })
+            .collect();
+        stops.dedup();
+        assert_eq!(stops, (first_fret..=second_fret).collect::<Vec<i64>>());
     }
 
     /// A Guitar of the first preset with Tone at a percentage.

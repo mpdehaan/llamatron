@@ -11,7 +11,7 @@ use llamatron_synthesis::constants::spec::{OSCILLATORS, VOLUME};
 use llamatron_synthesis::dsp::testing::sharpest_corner;
 use llamatron_synthesis::dsp::{Biquad, BUTTERWORTH_Q};
 use llamatron_synthesis::synth::note_details::{LanePlace, NoteMarks, NoteStyle, Techniques};
-use llamatron_synthesis::synth::oscillators::guitar::constants::{FINGER_NOISE, NAME, PICK_NOISE};
+use llamatron_synthesis::synth::oscillators::guitar::constants::{NAME, PICK_NOISE};
 use llamatron_synthesis::synth::oscillators::{frequency_of, presets};
 
 use crate::synths::guitar_lines::{decibels, line_note, placed_line, LineNote};
@@ -152,15 +152,14 @@ pub(crate) fn preset_named(name: &str) -> Instrument {
     preset_with(name, &[])
 }
 
-/// The Guitar's preset of a name with no noise of the hands, so that a string at rest sounds from its note on.
-pub(crate) fn preset_without_noises(name: &str) -> Instrument {
-    preset_without_noises_with(name, &[])
+/// The Guitar's preset of a name with no Pick noise, so that a string at rest sounds from its note on.
+pub(crate) fn preset_without_pick_noise(name: &str) -> Instrument {
+    preset_without_pick_noise_with(name, &[])
 }
 
-/// The Guitar's preset of a name with no noise of the hands and settings of its own.
-pub(crate) fn preset_without_noises_with(name: &str, own: &[(&str, Data)]) -> Instrument {
-    let silent = [(PICK_NOISE, whole(0)), (FINGER_NOISE, whole(0))];
-    preset_with(name, &[&silent[..], own].concat())
+/// The Guitar's preset of a name with no Pick noise and settings of its own.
+pub(crate) fn preset_without_pick_noise_with(name: &str, own: &[(&str, Data)]) -> Instrument {
+    preset_with(name, &[&[(PICK_NOISE, whole(0))][..], own].concat())
 }
 
 /// What an instrument plays of some notes, up to a sample.
@@ -181,7 +180,7 @@ impl StringPlayedAgain {
     /// The two notes of a way of playing, the second marked with its techniques and starting an eighth of the pitch's
     /// cycle later for each place.
     fn new(string: PluckedString, place: usize) -> StringPlayedAgain {
-        let guitar = preset_without_noises(string.preset);
+        let guitar = preset_without_pick_noise(string.preset);
         let slot = string.technique.map(|name| slot_named(&guitar, name));
         let techniques =
             slot.map_or(Techniques::default(), |slot| Techniques::default().with(slot));
@@ -312,7 +311,7 @@ fn a_string_played_again_is_let_go_at_the_notes_own_sample() {
         let start = pluck.start();
         let harder = StringPlayedAgain {
             second: NoteAtSample { velocity: HARDER_TOUCH, ..pluck.second },
-            guitar: preset_without_noises(string.preset),
+            guitar: preset_without_pick_noise(string.preset),
             ..pluck
         };
         // The old note and the hand are the same under either touch, so what is left of the two playings is the new

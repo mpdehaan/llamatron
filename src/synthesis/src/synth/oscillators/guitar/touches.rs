@@ -24,9 +24,9 @@ use std::cmp::Ordering;
 
 use super::board::{BoardFeel, StopContacts};
 use super::modal::{HandContact, HandRest, ModalString, StringPluck, FINGERTIP_REST, PICK_REST};
-use super::noises::{HandNoise, HandNoises};
+use super::scrape::PickScrape;
 use super::settings::PlayedWith;
-use super::strings::{StringPhysics, Winding};
+use super::strings::StringPhysics;
 use super::strokes::{stroke_notes, ChordSpread, Crossing};
 use super::{text, LONGEST_BEND, MOST_BEND_CENTS, SHORTEST_BEND};
 use crate::dsp::{decibel_gain, CENTS_A_SEMITONE, MILLISECONDS_A_SECOND};
@@ -392,22 +392,6 @@ impl HandDraw {
     }
 }
 
-/// How far a finger's knock on a fret drives the string at full velocity and full noise, in meters, the share of it that
-/// the softest finger leaves, and its low-pass in hertz.
-const KNOCK_HEIGHT: f64 = 0.000_05;
-const KNOCK_SOFTEST: f64 = 0.5;
-const KNOCK_CUTOFF: f64 = 6_000.0;
-/// The fewest frets the fretting hand moves along a string that make it squeak.
-const FEWEST_FRETS_SQUEAKED: i8 = 2;
-
-/// Knock a string on the fret that ends it, as a finger brings it down there: at a share of a full knock, as loud as the
-/// hands' noises are now.
-pub(crate) fn knock(string: &mut ModalString, noises: &HandNoises, share: f64) {
-    if noises.finger > 0.0 && share > 0.0 {
-        string.drive_end(KNOCK_HEIGHT * noises.finger * share, KNOCK_CUTOFF);
-    }
-}
-
 /// How high a string stopped at a fret, the nut where that is 0, is above the plane of the frets at another fret, in
 /// meters: on the straight line from the bridge to its stop.
 fn height_over(string: &ModalString, stop: i64, fret: i64) -> f64 {
@@ -444,7 +428,7 @@ fn pick_cutoff(hardness: f64) -> f64 {
 }
 
 /// How the hands play: what plays the string, where and how hard, as the Guitar's settings set them, in meters and
-/// shares; whether notes that start together are strummed; how loud the hands' noises are; how far a pluck pulls, as a
+/// shares; whether notes that start together are strummed; how loud the pick's scrape is; how far a pluck pulls, as a
 /// multiple of a guitar's; how many strings there are; what touches a stopped string in front of the fingertip on a
 /// fretless, none where it is fretted; its mode's techniques in slot order; and whether every note is palm-muted.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -453,7 +437,7 @@ pub(crate) struct GuitarHands {
     pub(crate) pick_position: f64,
     pub(crate) hardness: f64,
     pub(crate) strums_chords: bool,
-    pub(crate) noises: HandNoises,
+    pub(crate) pick_noise: f64,
     pub(crate) palm_mute_depth: f64,
     pub(crate) pull: f64,
     pub(crate) strings: usize,
@@ -540,21 +524,6 @@ impl GuitarHands {
         string.touch(rest, Some(samples));
     }
 
-    /// Whether the fretting hand squeaks along a string on its way to a note of a style: where it moves far enough along
-    /// a wound string, its noise on.
-    pub(crate) fn squeaks(&self, style: &NoteStyle, string: &StringPhysics) -> bool {
-        style.shift.abs() >= FEWEST_FRETS_SQUEAKED
-            && self.noises.finger > 0.0
-            && string.winding().is_some()
-    }
-
-    /// The squeak of the fretting finger as it moves so many meters along a string: none on a plain one, or its noise
-    /// off.
-    pub(crate) fn squeak_over(&self, meters: f64, string: &StringPhysics) -> Option<HandNoise> {
-        let Winding { ridges, sharpness, .. } = string.winding()?;
-        (self.noises.finger > 0.0).then_some(HandNoise::Squeak { ridges, sharpness, meters })
-    }
-
     /// The scrape of the pick that rests on a string before a note of a style at a velocity: none where no pick plays it
     /// or its noise is off.
     pub(crate) fn scrape(
@@ -562,11 +531,19 @@ impl GuitarHands {
         style: &NoteStyle,
         velocity: f64,
         string: &StringPhysics,
-    ) -> Option<HandNoise> {
+    ) -> Option<PickScrape> {
         let is_picked = self.rest_of(style) == Some(PICK_REST);
         let (cutoff, share) = (pick_cutoff(self.hardness), string.scrape_share());
-        let scrape = HandNoise::Scrape { cutoff, share, velocity };
-        (is_picked && self.noises.pick > 0.0).then_some(scrape)
+        (is_picked && self.pick_noise > 0.0).then_some(PickScrape { cutoff, share, velocity })
+    }
+
+    /// How loud the pick's scrape is with what the Mod Matrix moves it by, a scrape that is off staying off.
+    pub(crate) fn pick_noise_moved_by(&self, of_type: &[f64]) -> f64 {
+        if self.pick_noise > 0.0 {
+            (self.pick_noise + of_type[type_move::PICK_NOISE]).clamp(0.0, 1.0)
+        } else {
+            0.0
+        }
     }
 
     /// The partial of its stopped string a note sounds as a harmonic, where it is one: marked Harmonic and placed
@@ -607,24 +584,6 @@ impl GuitarHands {
     /// finger is still on it.
     fn is_finger_leaving(fret: i64, string: &ModalString) -> bool {
         string.is_sounding() && string.has_finger() && fret < string.fret()
-    }
-
-    /// The share of a full knock that the finger of a note makes as it brings its string down onto a fret: a tapping
-    /// finger's, unless the finger on a higher fret leaves the string for it, and a hammering one's, which comes down
-    /// above the fret its sounding string is stopped at; none where no finger strikes a fret, and for a note that moves
-    /// from another string, whose knock was made there.
-    pub(crate) fn knock_of(&self, note: &PlacedNote, string: &ModalString) -> f64 {
-        let fret = note.place.position();
-        let is_landing = if self.is_slurred(note, string) {
-            fret > string.fret()
-        } else {
-            self.is_tapped(note.techniques) && !Self::is_finger_leaving(fret, string)
-        };
-        if is_landing && !note.moved {
-            KNOCK_SOFTEST + (1.0 - KNOCK_SOFTEST) * note.velocity
-        } else {
-            0.0
-        }
     }
 
     /// Whether a tapping finger plays a note of some techniques.

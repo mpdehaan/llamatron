@@ -16,9 +16,9 @@ pub mod fingering;
 mod hand_shape;
 mod level;
 mod modal;
-mod noises;
 mod presets;
 mod resting_hand;
+mod scrape;
 pub(crate) mod settings;
 mod sound;
 mod strings;
@@ -63,10 +63,9 @@ use crate::{declared, MatrixOffers, Part, PartConfig};
 const NEAREST_PICK: i64 = 20;
 const FARTHEST_PICK: i64 = 200;
 const STARTING_PICK: i64 = 90;
-/// Where Hardness, Pick noise, Finger noise, Palm mute depth and Tone start, in percent.
+/// Where Hardness, Pick noise, Palm mute depth and Tone start, in percent.
 const STARTING_HARDNESS: i64 = 70;
 const STARTING_PICK_NOISE: i64 = 50;
-const STARTING_FINGER_NOISE: i64 = 20;
 const STARTING_PALM_MUTE_DEPTH: i64 = 60;
 const STARTING_TONE: i64 = 100;
 /// The Bend technique's most rise and where it starts, in cents: a step and a half, and a whole step (4483 A).
@@ -133,8 +132,6 @@ pub(crate) static STRUM_CHORDS: Setting<FlagKind> =
     Setting::new(constants::STRUM_CHORDS, text::MSG_STRUM_CHORDS, FlagKind).defaulting_to(true);
 pub(crate) static PICK_NOISE: Setting<WholeKind> =
     declared::percent(constants::PICK_NOISE, text::MSG_PICK_NOISE, STARTING_PICK_NOISE);
-pub(crate) static FINGER_NOISE: Setting<WholeKind> =
-    declared::percent(constants::FINGER_NOISE, text::MSG_FINGER_NOISE, STARTING_FINGER_NOISE);
 pub(crate) static STRINGS: Setting<ChoiceKind<StringSet, NamedWords>> = Setting::new(
     constants::STRINGS,
     text::MSG_STRINGS,
@@ -234,11 +231,6 @@ pub(crate) static GUITAR: Part = Part {
                 constants::PICK_NOISE,
                 text::MSG_PICK_NOISE_OFFER,
                 Destination::OfType(type_move::PICK_NOISE),
-            ),
-            DestinationOffer::new(
-                constants::FINGER_NOISE,
-                text::MSG_FINGER_NOISE_OFFER,
-                Destination::OfType(type_move::FINGER_NOISE),
             ),
         ],
     },

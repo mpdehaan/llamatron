@@ -15,7 +15,7 @@ use llamatron_synthesis::dsp::MAX_VELOCITY;
 use llamatron_synthesis::synth::note_details::{LanePlace, NoteMarks, NoteStyle, Techniques};
 use llamatron_synthesis::synth::oscillators::frequency_of;
 use llamatron_synthesis::synth::oscillators::guitar::constants::{
-    FINGER_NOISE, HARDNESS, PICK_NOISE, PLAYED_WITH, POSITION, TAPPING,
+    HARDNESS, PICK_NOISE, PLAYED_WITH, POSITION, TAPPING,
 };
 use llamatron_synthesis::synth::oscillators::guitar::fingering::{OpenTuning, HIGHEST_FRET};
 
@@ -24,7 +24,7 @@ use super::guitar_chord_keys::{
     FIFTH_FRET, G_STRING, HIGH_E, LOW_C,
 };
 use super::guitar_lines::{between, decibels, line_note, placed_line, LineNote};
-use super::guitar_noises::power_in;
+use super::guitar_pick_noise::power_in;
 use super::guitar_plucks::{played, preset_named, preset_with, PICKED};
 use super::guitar_presets::ELECTRIC_TAPPED;
 use super::held_keys::CHANNELS;
@@ -59,10 +59,10 @@ const QUARTER: i128 = 4;
 /// How long a note played alone sounds, in seconds.
 const ALONE: f64 = 0.4;
 
-/// The first Electric sound with its hand at the fifth fret, no noise of its hands, and some of its own settings.
+/// The first Electric sound with its hand at the fifth fret, no Pick noise, and some of its own settings.
 pub(crate) fn electric(own: &[(&str, Data)]) -> Instrument {
-    let silent = [(PICK_NOISE, whole(0)), (FINGER_NOISE, whole(0)), (POSITION, whole(FIFTH_FRET))];
-    preset_with(PICKED, &[&silent[..], own].concat())
+    let unscraped = [(PICK_NOISE, whole(0)), (POSITION, whole(FIFTH_FRET))];
+    preset_with(PICKED, &[&unscraped[..], own].concat())
 }
 
 /// The same tapped.

@@ -14,7 +14,7 @@ use llamatron_synthesis::dsp::threads::map_on_threads;
 use llamatron_synthesis::dsp::{Biquad, MILLISECONDS_A_SECOND};
 use llamatron_synthesis::synth::oscillators::frequency_of;
 use llamatron_synthesis::synth::oscillators::guitar::constants::{
-    FINGERS, FINGER_NOISE, PICK_NOISE, PLAYED_WITH, PLECTRUM, POSITION, STRINGS_RING, WRITTEN,
+    FINGERS, PICK_NOISE, PLAYED_WITH, PLECTRUM, POSITION, STRINGS_RING, WRITTEN,
 };
 use llamatron_tests::sounds::sent_spec;
 
@@ -29,12 +29,11 @@ pub(crate) const STRUMMING_HANDS: [&str; PAIR] = [PLECTRUM, FINGERS];
 /// How many random numbers a Guitar whose notes move is played from.
 pub(crate) const SEEDS: usize = 16;
 
-/// The first Electric sound played with a word of Played with, its hands without noise and its strings ringing as long as
+/// The first Electric sound played with a word of Played with, with no Pick noise, its strings ringing as long as
 /// written.
 pub(crate) fn ending_with_its_keys(hand: &str) -> Instrument {
     let own = [
         (PICK_NOISE, whole(0)),
-        (FINGER_NOISE, whole(0)),
         (POSITION, whole(FIFTH_FRET)),
         (STRINGS_RING, text(WRITTEN)),
         (PLAYED_WITH, text(hand)),

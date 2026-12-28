@@ -15,11 +15,11 @@ use llamatron_synthesis::dsp::MAX_VELOCITY;
 use llamatron_synthesis::synth::note_details::{LanePlace, NoteMarks, NoteStyle};
 use llamatron_synthesis::synth::oscillators::frequency_of;
 use llamatron_synthesis::synth::oscillators::guitar::constants::{
-    FINGER_NOISE, PICK_NOISE, PLAYED_WITH, PLECTRUM, POSITION, STRINGS_RING, TAPPING, WRITTEN,
+    PICK_NOISE, PLAYED_WITH, PLECTRUM, POSITION, STRINGS_RING, TAPPING, WRITTEN,
 };
 
 use super::guitar_lines::{between, decibels};
-use super::guitar_noises::power_in;
+use super::guitar_pick_noise::power_in;
 use super::guitar_plucks::{played, preset_named, preset_with, PICKED};
 use super::guitar_ringing::{key, playback_of, pressed_on, TimedKey};
 use super::testing::{
@@ -55,14 +55,10 @@ pub(crate) type OnString = (usize, i64);
 /// The places of a chord's notes, the lowest note's first.
 pub(crate) type TriadShape = [OnString; TRIAD];
 
-/// The first Electric sound with its hand at the fifth fret and no noise of its hands, played with a word of Played with.
+/// The first Electric sound with its hand at the fifth fret and no Pick noise, played with a word of Played with.
 pub(crate) fn electric(played_with: &str) -> Instrument {
-    let own = [
-        (PICK_NOISE, whole(0)),
-        (FINGER_NOISE, whole(0)),
-        (POSITION, whole(FIFTH_FRET)),
-        (PLAYED_WITH, text(played_with)),
-    ];
+    let own =
+        [(PICK_NOISE, whole(0)), (POSITION, whole(FIFTH_FRET)), (PLAYED_WITH, text(played_with))];
     preset_with(PICKED, &own)
 }
 

@@ -60,13 +60,8 @@ const STARTING_NUMBERS: [(&str, i64, &str); 5] = [
     ("Position", 5, MSG_NUMBER_SHOWN),
 ];
 /// The Guitar's percentages with the ones they start at.
-const STARTING_PERCENTS: [(&str, i64); 5] = [
-    ("Hardness", 70),
-    ("Pick noise", 50),
-    ("Finger noise", 20),
-    ("Palm mute depth", 60),
-    ("Tone", 100),
-];
+const STARTING_PERCENTS: [(&str, i64); 4] =
+    [("Hardness", 70), ("Pick noise", 50), ("Palm mute depth", 60), ("Tone", 100)];
 /// Pick position's label, the millimeters `]` takes it to from its start, and its least.
 const PICK_POSITION: &str = "Pick position";
 const STEPPED_PICK: i64 = 91;

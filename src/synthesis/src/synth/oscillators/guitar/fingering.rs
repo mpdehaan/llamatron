@@ -422,24 +422,6 @@ impl FrettingHand {
             let alone = || cheapest_shape(self, &[note], &StringUses::default())[0];
             notes[index].marks.style.place = place.or(note.stays).or_else(alone);
         }
-        for index in chord {
-            let before = in_use.before.and_then(|before| before.place());
-            let shift = self.shift_to(&notes[*index], before);
-            notes[*index].marks.style.shift = shift;
-        }
-    }
-
-    /// How many frets the fretting finger moves along its string to a placed note from the place of the note before: none
-    /// from or to an open string, and none where the string itself takes the finger there, by a slide or a slur.
-    fn shift_to(&self, note: &NoteToPlace, before: Option<LanePlace>) -> i8 {
-        let style = note.marks.style;
-        let is_connected =
-            style.slid || self.techniques.has(style.techniques, GuitarTechnique::Legato);
-        let is_fretted = |place: &LanePlace| place.position() > self.capo;
-        let places = style.place.filter(is_fretted).zip(before.filter(is_fretted));
-        places
-            .filter(|(place, before)| place.lane() == before.lane() && !is_connected)
-            .map_or(0, |(place, before)| (place.position() - before.position()) as i8)
     }
 
     /// The place a note has by its techniques or by the note before it, whatever the hand's shape: a harmonic on a free
