@@ -63,7 +63,7 @@ mod speech;
 mod stringy;
 mod struck_notes;
 mod sweeps;
-mod testing;
+pub(crate) mod testing;
 mod texture_space;
 mod tried;
 mod vactrol;

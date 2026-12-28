@@ -17,6 +17,7 @@ use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::choices::guitar_stroke::GuitarStroke;
 use llamatron_model::objects::generators::constants::generators::ACCOMPANIMENT;
 use llamatron_model::objects::generators::{accompaniment, GeneratorSettings, ENABLED};
+use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
@@ -58,7 +59,7 @@ const DEEP: i64 = 100;
 /// A note the Guitar is sent: when it starts, its pitch, its velocity and its style.
 pub(super) struct SentNote {
     pub(super) seconds: f64,
-    pitch: i64,
+    pub(super) pitch: i64,
     pub(super) velocity: i64,
     pub(super) style: NoteStyle,
 }
@@ -111,8 +112,16 @@ pub(super) fn strummed_song_of(
 ) -> Setlist {
     let mut pairs = vec![(TYPE, Data::text(NAME))];
     pairs.extend(own.iter().cloned());
-    let instrument = built_in(settings(&[(OSCILLATORS, settings(&pairs))]));
-    let mut set = song_of_pattern(chords, TrackType::Normal, instrument);
+    accompanied_song_of(chords, guitar, built_in(settings(&[(OSCILLATORS, settings(&pairs))])))
+}
+
+/// A song whose one track, on an instrument, plays a pattern through an Accompaniment built into the track.
+pub(super) fn accompanied_song_of(
+    pattern: Pattern,
+    guitar: &GeneratorSettings,
+    instrument: Instrument,
+) -> Setlist {
+    let mut set = song_of_pattern(pattern, TrackType::Normal, instrument);
     let song = set.song_mut(spec::SONG).expect("the song");
     let lead = track_id(song, test_names::LEAD);
     let track = song.track_mut(lead).expect("the track");

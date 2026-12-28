@@ -6,7 +6,11 @@
 //! keyboard players and bands build from a chord.
 
 pub(crate) mod guitar;
+#[cfg(test)]
+mod guitar_tests;
 pub(crate) mod keys_band;
+#[cfg(test)]
+mod testing;
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::generators::accompaniment::{AccompanimentMode, MODE};

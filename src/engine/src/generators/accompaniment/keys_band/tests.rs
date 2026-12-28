@@ -6,28 +6,21 @@
 //! next root.
 
 use llamatron_core::editing::word::ClosedSet;
-use llamatron_model::file::constants::file_format::{AccompanimentStyle, ChordQualityWords};
+use llamatron_model::file::constants::file_format::AccompanimentStyle;
 use llamatron_model::objects::generators::accompaniment::STYLE;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::GeneratorSettings;
-use llamatron_model::values::note::{Expression, Note, Spelling};
-use llamatron_model::values::scale::ScaleType;
-use llamatron_model::values::tables::note::NoteName;
-use llamatron_synthesis::synth::note_details::NoteMarks;
 
 use super::figures::{
     EIGHTHS_IN_A_BAR, FOUR, FOUR_AND, HALF, ONE, ONE_AND, QUARTER, SIXTEENTH, THREE, THREE_AND,
     TWO, TWO_AND, WHOLE,
 };
 use super::*;
+use crate::generators::accompaniment::testing::{c_in, chord_above, clip_of, MIDDLE_OCTAVE};
 use crate::positions::total_length;
-use crate::sound::NoteGlide;
 
-/// The octave the chords are written in, and the bass notes' octave, two lower; the loudness the written chords are
-/// struck at.
-const MIDDLE_OCTAVE: i64 = 4;
+/// The octave the bass notes are written in, two below the chords'.
 const BASS_OCTAVE: i64 = 2;
-const WRITTEN_LOUDNESS: i64 = 90;
 /// The beats of a bar of four, and the halves a chord struck again on three is cut into.
 const QUARTERS_IN_A_BAR: i128 = 4;
 const HALVES_IN_A_BAR: i128 = 2;
@@ -50,36 +43,12 @@ type Heard = (i128, i128, Vec<i64>);
 /// A strike of a figure in a bar: its eighth, its length in sixteenths, and its notes' half steps above the bar's root.
 type Expected<'s> = (i64, i128, &'s [i64]);
 
-fn c_in(octave: i64) -> NoteSound {
-    NoteSound {
-        length: None,
-        midi: octave * HALF_STEPS_PER_OCTAVE,
-        velocity: WRITTEN_LOUDNESS,
-        glide: NoteGlide::Off,
-        marks: NoteMarks::default(),
-        name: NoteName::C,
-    }
-}
-
-fn c_major_key() -> Scale {
-    let spelling = Spelling { name: NoteName::C, octave: MIDDLE_OCTAVE };
-    let root = Note::new(spelling, Expression::default()).expect("C");
-    Scale::new(root, ScaleType::named(ChordQualityWords::MAJOR).expect(ChordQualityWords::MAJOR))
-}
-
 fn bar() -> Rational {
     Rational::whole(1)
 }
 
 fn place() -> GeneratorContext {
     GeneratorContext { bar: bar(), beat: Rational::new(1, QUARTERS_IN_A_BAR), seed: None }
-}
-
-/// Notes some half steps above a C, struck together and heard for a length.
-fn chord_above(c: NoteSound, above: &[i64], length: Rational) -> Playable {
-    let notes: Vec<NoteSound> =
-        above.iter().map(|steps| c.half_step(*steps).expect("in range")).collect();
-    lasting(&Playable::chord(notes), length)
 }
 
 /// A C major triad held for a bar and then an F major triad, from middle C.
@@ -93,11 +62,6 @@ fn c_then_f_triads() -> Vec<Playable> {
 fn c_then_f_roots() -> Vec<Playable> {
     let c = c_in(BASS_OCTAVE);
     vec![chord_above(c, &[0], bar()), chord_above(c, &[C_TO_F], bar())]
-}
-
-/// A clip in the key of C that plays sounds one after another.
-fn clip_of(sounds: Vec<Playable>) -> Clip {
-    Clip { looping: false, ..Clip::of(sounds, Some(c_major_key())) }
 }
 
 /// An Accompaniment's settings playing a keys/band style, or no style.

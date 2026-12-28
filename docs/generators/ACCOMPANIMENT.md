@@ -123,8 +123,16 @@ With too few strings for a chord, the fifth is left out first.
 
 ## Strokes
 
-Strokes plays a bar of strokes over and over on whatever chord or note is
-sounding.
+Strokes plays a bar of strokes over and over on the chords of the clip. A
+chord that no stroke falls on is struck once, where it starts, with the bar's
+next stroke.
+
+Single notes between the chords are not strummed. Each plays where you wrote
+it, for as long as you wrote it, so you can write a tune, a fill or a riff
+between chords. The cell that a note starts in sets its accent, whether it is
+picked down or up, and whether it is muted. While a single note sounds, a
+chord ringing under it is strummed on the other strings. Single notes under
+[Fingering](#fingering) makes chords of them, which are strummed.
 
 | Setting | What it does |
 | --- | --- |

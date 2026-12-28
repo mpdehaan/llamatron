@@ -2,9 +2,11 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Accompaniment generator in guitar mode, fretted and struck: a clip's chords and notes played as a
-//! guitar plays them. Shape is the fretting hand: a chord voiced again as a hand can hold it, one note a string, within a few
+//! guitar plays them. Shape is the fretting hand: a chord voiced again as a hand can reach it, one note a string, within a few
 //! frets of a position, above a capo; a single note stays, or becomes a power chord, a scale chord, an octave, a third or a
-//! double stop. Strokes is the other hand: a bar of strokes, one a cell, following the song's bars. A strum's strings start
+//! double stop. Strokes is the other hand: a bar of strokes, one a cell, following the song's bars. Its strokes strike each
+//! chord while it sounds, at least once, on the strings that no single note is on; a single note is played once, at its own
+//! time and for its own length, as the cell that it starts in is struck. A strum's strings start
 //! a few milliseconds apart, fading, each gap a little loose, all on an exact grid; with Let ring a string sounds until it
 //! is struck again or its chord ends. A struck string is a held note, so that the strings of a strum overlap as on a guitar.
 //! Each note is given the string and fret the Guitar's fretting hand plays it at, in this guitar's own tuning, position
@@ -41,6 +43,7 @@ use crate::clip::Clip;
 use crate::error::{RenderError, Rendered};
 use crate::generators::accompaniment::Technique;
 use crate::generators::parts::{lasting, parts_of, ClipEvent};
+use crate::positions::total_length;
 use crate::sound::{triad_above, NoteSound, Playable};
 use crate::units::{milliseconds_as_whole_notes, HALVES, PERCENT};
 
@@ -54,18 +57,18 @@ const ONE_STRING_STROKES: [(GuitarStroke, usize); 4] = [
 ];
 const FOURTH_BELOW: i64 = 5;
 const NINTH_ABOVE: i64 = 14;
-/// What a guitar takes where its settings name none: its strum's spread between strings in milliseconds, its upstroke, its
-/// fade across the strings in percent and its loose timing in percent.
-/// The share of a cell a mute rings and a stab rings; how long an approach's fret away lasts at most, a sixteenth, or
-/// half the chord's time; the fewest strings a strum spreads; how wide a strum's spread may be, half its room; and the
-/// share of loudness of a mute, of an unaccented stroke and of an upstroke.
+/// The share of a cell that a mute rings, and that a stab rings.
 const MUTE_RING_DIVISOR: i128 = 4;
 const STAB_RING_DIVISOR: i128 = 2;
+/// How long an approach's fret away lasts at most: a sixteenth.
 const APPROACH_DIVISOR: i128 = 16;
+/// The fewest strings that a strum spreads.
 const FEWEST_SPREAD: usize = 2;
+/// The share of loudness of a mute, of an unaccented stroke and of an upstroke.
 const MUTE_SHARE_DIVISOR: i128 = 2;
 const UNACCENTED_SHARE: (i128, i128) = (4, 5);
 const UP_SHARE: (i128, i128) = (9, 10);
+/// The times in a whole note that a string of a strum can start at.
 const STRUM_TICKS: i128 = 19_200;
 
 /// One note or chord as it sounds: what is played, from when to when.
@@ -76,12 +79,24 @@ struct SoundingSpan<'s> {
     end: Rational,
 }
 
-/// A stroke of the bar that falls while a chord sounds: when it falls, its kind, whether it is accented, and the
-/// strings it strikes.
-struct StruckCell {
-    time: Rational,
+/// A single note on a string of the guitar: the string, and from when to when it sounds.
+struct FrettedSpan {
+    string: usize,
+    start: Rational,
+    end: Rational,
+}
+
+/// A cell of the bar: its stroke, and whether it is accented.
+#[derive(Clone, Copy)]
+struct BarCell {
     stroke: GuitarStroke,
     accent: bool,
+}
+
+/// A cell of the bar whose stroke strikes a chord: when, and the notes it strikes.
+struct StruckCell {
+    time: Rational,
+    cell: BarCell,
     strings: Vec<NoteSound>,
 }
 
@@ -113,6 +128,26 @@ fn stroke_style(stroke: GuitarStroke) -> NoteStyle {
     NoteStyle { techniques, stroke: pick, ..NoteStyle::NONE }
 }
 
+/// The stroke that a single note in a cell of the bar is played with: the cell's where the hand moves down or up over the
+/// strings or mutes them, a plain stroke down for a squeal, and none for a stroke of chosen strings of a chord.
+fn single_note_stroke(stroke: GuitarStroke) -> GuitarStroke {
+    match stroke {
+        GuitarStroke::Down
+        | GuitarStroke::Up
+        | GuitarStroke::Mute
+        | GuitarStroke::Stab
+        | GuitarStroke::MutedBass => stroke,
+        GuitarStroke::Squeal => GuitarStroke::Down,
+        GuitarStroke::Nothing
+        | GuitarStroke::Bass
+        | GuitarStroke::AltBass
+        | GuitarStroke::String1
+        | GuitarStroke::String2
+        | GuitarStroke::String3
+        | GuitarStroke::String4 => GuitarStroke::Nothing,
+    }
+}
+
 /// How long a short stroke rings, as a share of a cell.
 fn short_stroke(stroke: GuitarStroke) -> Option<Rational> {
     match stroke {
@@ -129,6 +164,18 @@ fn short_stroke(stroke: GuitarStroke) -> Option<Rational> {
 enum GuitarEvent {
     Struck(NoteSound),
     PassedOn(Playable),
+}
+
+impl GuitarEvent {
+    /// The event with a struck string sounding for a time.
+    fn lasting(&self, length: Rational) -> GuitarEvent {
+        match self {
+            GuitarEvent::Struck(note) => {
+                GuitarEvent::Struck(NoteSound { length: Some(length), ..*note })
+            }
+            GuitarEvent::PassedOn(sound) => GuitarEvent::PassedOn(sound.clone()),
+        }
+    }
 }
 
 type Timed = (Rational, GuitarEvent, Rational);
@@ -386,37 +433,60 @@ impl Guitar {
         Ok(Playable::chord(voiced))
     }
 
-    /// The positions the bar of strokes makes of the shaped ones.
+    /// The positions the bar of strokes makes of the shaped ones: a single note is played as written, and a chord is
+    /// struck by the bar.
     fn struck(&self, sounds: &[Playable]) -> Rendered<Vec<Playable>> {
+        let spans = spans_of(sounds);
+        let single_notes = fretted_notes_of(&spans);
         let mut events: Vec<Timed> = Vec::new();
-        let mut time = Rational::ZERO;
         let mut before: Option<Vec<i64>> = None;
-        for (place, sound) in sounds.iter().enumerate() {
-            let length = sound.place();
-            let played = match sound {
-                Playable::Held { sound, .. } => sound.as_ref(),
-                other => other,
-            };
-            match played {
-                Playable::Note(_) | Playable::Chord { .. } => {
-                    let end = time + sounding_length(sound, played, length);
-                    let sounding = SoundingSpan { played, start: time, end };
-                    let mut strokes = self.strokes_on(sounding, place)?;
-                    let pitches = pitches_of(played);
+        for (place, (sound, sounding)) in sounds.iter().zip(&spans).enumerate() {
+            match sounding.played {
+                Playable::Note(note) => {
+                    events.push(self.played_as_written(note, *sounding));
+                    before = Some(vec![note.midi]);
+                }
+                Playable::Chord { .. } => {
+                    let mut strokes = self.strokes_on(*sounding, &single_notes, place)?;
+                    let pitches = pitches_of(sounding.played);
                     if self.approach != Approach::Off
                         && before.as_ref().is_some_and(|before| *before != pitches)
                     {
-                        strokes = self.approached(sounding, strokes)?;
+                        strokes = self.approached(*sounding, strokes)?;
                     }
                     before = Some(pitches);
                     events.extend(strokes);
                 }
                 Playable::Rest(_) => {}
-                _ => events.push((time, GuitarEvent::PassedOn(sound.clone()), time + length)),
+                _ => {
+                    let end = sounding.start + sound.place();
+                    events.push((sounding.start, GuitarEvent::PassedOn(sound.clone()), end));
+                }
             }
-            time = time + length;
         }
-        Ok(positions(events, time))
+        Ok(positions(events, total_length(sounds)))
+    }
+
+    /// A single note from its own start to its own end, with the accent, the loudness, the way the hand moves and the
+    /// palm mute of the cell of the bar that its start is in.
+    fn played_as_written(&self, note: &NoteSound, sounding: SoundingSpan<'_>) -> Timed {
+        let SoundingSpan { start, end, .. } = sounding;
+        let BarCell { stroke, accent } = self.bar_cell(self.cell_at(start));
+        let cell = BarCell { stroke: single_note_stroke(stroke), accent };
+        let note = NoteSound { length: Some(end - start), ..*note };
+        (start, GuitarEvent::Struck(self.stroked(&note, cell, Rational::whole(1))), end)
+    }
+
+    /// A note as a cell of the bar plays it, at a share of the loudness of the cell's stroke: marked with the stroke's
+    /// style and its accent. In a bar with accents the strokes say which notes are accented; in one without, the note
+    /// does.
+    fn stroked(&self, note: &NoteSound, cell: BarCell, share: Rational) -> NoteSound {
+        let any_accent = self.accents.iter().any(|accent| *accent);
+        let accented = any_accent.then_some(cell.accent);
+        let accent = accented.unwrap_or(note.marks.accent);
+        let style = note.marks.style.with(stroke_style(cell.stroke));
+        let marks = NoteMarks { accent, style, ..note.marks };
+        softened(NoteSound { marks, ..*note }, stroke_share(cell.stroke, accented) * share)
     }
 
     /// A new chord's strokes with the chord first played a fret away for a moment, whatever was struck then struck after.
@@ -444,39 +514,72 @@ impl Guitar {
                 lands,
             ));
         }
-        for (begins, event, stops) in strokes {
-            let (mut begins, mut event) = (begins, event);
-            if begins < lands {
-                begins = begins + moment;
-                if stops <= begins {
-                    continue;
-                }
-                if let GuitarEvent::Struck(note) = event {
-                    event = GuitarEvent::Struck(NoteSound { length: Some(stops - begins), ..note });
-                }
-            }
-            events.push((begins, event, stops));
+        let mut landed: Vec<Timed> = strokes
+            .iter()
+            .filter_map(|(begins, event, stops)| {
+                let begins = if *begins < lands { *begins + moment } else { *begins };
+                (begins < *stops).then(|| (begins, event.lasting(*stops - begins), *stops))
+            })
+            .collect();
+        if landed.is_empty() {
+            // Every stroke is over before the hand lands: each is struck after it, for its own length.
+            let after = |time: Rational| (time + moment).min(end);
+            landed = strokes
+                .into_iter()
+                .map(|(begins, event, stops)| (after(begins), event, after(stops)))
+                .collect();
         }
+        events.extend(landed);
         Ok(events)
     }
 
-    /// The events of the strokes that fall while one note or chord sounds, from start to end.
-    fn strokes_on(&self, sounding: SoundingSpan<'_>, place: usize) -> Rendered<Vec<Timed>> {
+    /// The strokes that strike a chord while it sounds, each with the strings that no single note is on; where there is
+    /// none, one at the chord's own start, of the bar's next stroke.
+    fn struck_cells(
+        &self,
+        sounding: SoundingSpan<'_>,
+        single_notes: &[FrettedSpan],
+    ) -> Rendered<Vec<StruckCell>> {
         let SoundingSpan { played, start, end } = sounding;
         let mut strings = crate::positions::notes_of(played);
         strings.sort_by_key(|note| note.midi);
         let mut struck: Vec<StruckCell> = Vec::new();
-        for (time, cell) in self.cells(start, end) {
-            let stroke = self.bar[cell];
-            if stroke != GuitarStroke::Nothing {
-                let strings = self.strings_of(stroke, &strings)?;
-                struck.push(StruckCell { time, stroke, accent: self.accents[cell], strings });
+        for (time, number) in self.cells(start, end) {
+            let cell = self.bar_cell(number);
+            let strings = free_strings(self.strings_of(cell.stroke, &strings)?, single_notes, time);
+            if !strings.is_empty() {
+                struck.push(StruckCell { time, cell, strings });
             }
         }
-        let any_accent = self.accents.iter().any(|accent| *accent);
+        if struck.is_empty() && start < end {
+            let cell = self.next_stroke(self.cell_at(start));
+            let strings = self.strings_of(cell.stroke, &strings)?;
+            struck.push(StruckCell { time: start, cell, strings });
+        }
+        Ok(struck)
+    }
+
+    /// The first stroke of the bar from a cell on and round the bar; a stroke down with no accent where the bar has none.
+    fn next_stroke(&self, from: usize) -> BarCell {
+        let count = self.bar.len();
+        (0..count)
+            .map(|later| self.bar_cell((from + later) % count))
+            .find(|cell| cell.stroke != GuitarStroke::Nothing)
+            .unwrap_or(BarCell { stroke: GuitarStroke::Down, accent: false })
+    }
+
+    /// The events of the strokes that strike a chord while it sounds.
+    fn strokes_on(
+        &self,
+        sounding: SoundingSpan<'_>,
+        single_notes: &[FrettedSpan],
+        place: usize,
+    ) -> Rendered<Vec<Timed>> {
+        let end = sounding.end;
+        let struck = self.struck_cells(sounding, single_notes)?;
         let mut events = Vec::new();
-        for (index, cell) in struck.iter().enumerate() {
-            let StruckCell { time, stroke, accent, strings: chosen } = cell;
+        for (index, struck_cell) in struck.iter().enumerate() {
+            let StruckCell { time, cell, strings: chosen } = struck_cell;
             let following = struck.get(index + 1).map_or(end, |next| next.time);
             let delays = self.delays(
                 chosen.len(),
@@ -489,25 +592,30 @@ impl Guitar {
                 } else {
                     following
                 };
-                if let Some(share) = short_stroke(*stroke) {
+                if let Some(share) = short_stroke(cell.stroke) {
                     stops = stops.min(*time + self.cell * share);
                 }
                 let begins = *time + delay;
                 if stops <= begins {
                     continue;
                 }
-                let accented = any_accent.then_some(*accent);
-                let share = stroke_share(*stroke, accented)
-                    * fade_share(self.fade, string as i64, chosen.len() as i64);
-                // In a bar with accents the strokes say which notes are accented; in one without, the chord does.
-                let accent = accented.unwrap_or(note.marks.accent);
-                let style = note.marks.style.with(stroke_style(*stroke));
-                let marks = NoteMarks { accent, style, ..note.marks };
-                let struck = NoteSound { length: Some(stops - begins), marks, ..*note };
-                events.push((begins, GuitarEvent::Struck(softened(struck, share)), stops));
+                let fade = fade_share(self.fade, string as i64, chosen.len() as i64);
+                let note = NoteSound { length: Some(stops - begins), ..*note };
+                events.push((begins, GuitarEvent::Struck(self.stroked(&note, *cell, fade)), stops));
             }
         }
         Ok(events)
+    }
+
+    /// A cell of the bar by its number.
+    fn bar_cell(&self, number: usize) -> BarCell {
+        BarCell { stroke: self.bar[number], accent: self.accents[number] }
+    }
+
+    /// The number of the bar's cell that a time from the clip's start is in.
+    fn cell_at(&self, time: Rational) -> usize {
+        let number = ((self.offset + time) / self.cell).floor();
+        number.rem_euclid(self.bar.len() as i128) as usize
     }
 
     /// Where a sound starts and every cell that starts while it sounds, each with its cell of the bar.
@@ -622,12 +730,47 @@ fn rung_until(note: &NoteSound, later: &[StruckCell], end: Rational) -> Rational
     restruck.map_or(end, |cell| cell.time)
 }
 
-/// How long a sound rings: a held sound its own length, any other its place's length.
-fn sounding_length(sound: &Playable, played: &Playable, length: Rational) -> Rational {
-    match (sound, played.length()) {
-        (Playable::Held { .. }, Some(own)) => own,
-        _ => length,
+/// Each sound of a clip as it sounds, in order: a held sound for its own length, any other for its place's.
+fn spans_of(sounds: &[Playable]) -> Vec<SoundingSpan<'_>> {
+    let mut spans = Vec::new();
+    let mut start = Rational::ZERO;
+    for sound in sounds {
+        let place = sound.place();
+        let (played, length) = match sound {
+            Playable::Held { sound, .. } => (sound.as_ref(), sound.length().unwrap_or(place)),
+            other => (other, place),
+        };
+        spans.push(SoundingSpan { played, start, end: start + length });
+        start = start + place;
     }
+    spans
+}
+
+/// The single notes among a clip's sounds that the hand plays on a string, each with its string and its time.
+fn fretted_notes_of(spans: &[SoundingSpan<'_>]) -> Vec<FrettedSpan> {
+    let fretted = |span: &SoundingSpan<'_>| match span.played {
+        Playable::Note(note) => {
+            let string = note.marks.style.place?.lane();
+            Some(FrettedSpan { string, start: span.start, end: span.end })
+        }
+        _ => None,
+    };
+    spans.iter().filter_map(fretted).collect()
+}
+
+/// The notes of a stroke but those on a string that a single note sounds on at the stroke's time.
+fn free_strings(
+    strings: Vec<NoteSound>,
+    single_notes: &[FrettedSpan],
+    time: Rational,
+) -> Vec<NoteSound> {
+    let sounds_then = |span: &&FrettedSpan| span.start <= time && time < span.end;
+    let taken: Vec<usize> =
+        single_notes.iter().filter(sounds_then).map(|span| span.string).collect();
+    let is_free = |note: &NoteSound| {
+        !note.marks.style.place.is_some_and(|place| taken.contains(&place.lane()))
+    };
+    strings.into_iter().filter(is_free).collect()
 }
 
 fn pitches_of(played: &Playable) -> Vec<i64> {
