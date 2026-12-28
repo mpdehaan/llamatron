@@ -15,7 +15,7 @@ use super::resampler::Frame;
 use super::slot::{InputClock, InputRates, InputSlot};
 #[cfg(any(test, feature = "testing"))]
 use super::testing::StandInStream;
-use super::{captured_queue, CapturedWriter, InputState};
+use super::{captured_queue, microphone_app, CapturedWriter, InputState};
 use crate::audio::clock;
 use crate::audio::devices::{device_id, with_buffer, SoundDirection};
 use crate::audio::player::AudioStream;
@@ -50,7 +50,7 @@ impl InputOpenError {
             InputOpenError::System(problem)
                 if problem.kind() == cpal::ErrorKind::PermissionDenied =>
             {
-                midi_devices::ERR_INPUTS_NOT_ALLOWED.to_string()
+                microphone_app::inputs_not_allowed()
             }
             InputOpenError::System(_) | InputOpenError::Samples(_) => {
                 let problem = self.to_string();

@@ -5,6 +5,7 @@
 //! made before, neither side waiting for the other or asking for memory, each chunk with the moment it was captured, so
 //! that the engine plays it a fixed time later whatever either callback's timing.
 
+pub(crate) mod microphone_app;
 pub(crate) mod resampler;
 pub(crate) mod slot;
 pub(crate) mod stream;

@@ -7,13 +7,10 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use llamatron_strings::text::fill;
-use llamatron_strings::{midi_devices, named};
-
 use crate::audio::clock;
 use crate::audio::player::{AudioCommand, AudioStream};
 use crate::input::stream::InputStream;
-use crate::input::InputState;
+use crate::input::{microphone_app, InputState};
 use crate::protocol::answers::InputProblem;
 use crate::protocol::live::PlayedInput;
 
@@ -118,8 +115,7 @@ impl WatchedInput {
         let is_open = Arc::strong_count(&self.state) > 1;
         let is_silent = !self.state.has_sounded();
         if is_open && is_silent && clock::now() - self.opened > COMPLETE_SILENCE_SECONDS {
-            let words = [(fill::DEVICE, self.device.as_str().into())];
-            return Some(InputProblem::Silent(named(midi_devices::MSG_INPUT_IS_SILENT, &words)));
+            return Some(InputProblem::Silent(microphone_app::input_is_silent(&self.device)));
         }
         None
     }

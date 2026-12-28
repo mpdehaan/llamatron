@@ -55,7 +55,9 @@ until you fill in its settings and click **Save**.
 > The first time an audio input is used, macOS asks whether llamatron may use
 > the microphone. This includes every audio input. If you said no, turn it on
 > in System Settings, under Privacy & Security, Microphone, and start llamatron
-> again.
+> again. If you start llamatron from a terminal, macOS asks for the terminal's
+> app instead, and that app, such as Terminal, is the one to turn on in the
+> list. macOS asks only once for each app.
 
 ## Device Settings
 
@@ -138,7 +140,7 @@ dialog says so. Closing other programs helps.
 | A dialog says that an audio input is not connected. | Plug the interface in. MIDI is still sent to the synth, and WAV export is refused until the input is back. |
 | A dialog says that a MIDI device is not connected. | Plug it in, or choose another **MIDI device** and click **Save**. |
 | A message says that a device is already in use, naming a track. | Choose **Use from other track** on this track, or another Device. |
-| The synth is not heard, and its MIDI light blinks. | Check the Input number, the synth's volume, and that llamatron may use the microphone. |
+| The synth is not heard, and its MIDI light blinks. | Check the Input number, the synth's volume, and that llamatron, or the terminal that you start it from, may use the microphone. |
 | The synth is heard twice. | Turn off the interface's own path from its inputs to its outputs. |
 | The synth is late or early. | Click **Measure Latency** again. |
 

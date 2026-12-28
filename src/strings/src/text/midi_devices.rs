@@ -44,6 +44,9 @@ pub const ERR_INPUT_LACKS_CHANNELS: &str = "Maximum audio input exceeded on {dev
 pub const ERR_INPUT_NOT_OPENED: &str = "Audio input cannot be opened ({device}): {problem}";
 pub const ERR_INPUTS_NOT_ALLOWED: &str = "Audio inputs require Microphone access for llamatron (System Settings, Privacy & Security)";
 pub const MSG_INPUT_IS_SILENT: &str = "Complete silence from audio input ({device}): Microphone access for llamatron may be off (System Settings, Privacy & Security)";
+/// The same two, where llamatron was started from another app, which is the one to allow.
+pub const ERR_INPUTS_NOT_ALLOWED_TO_APP: &str = "Audio inputs require Microphone access for {app}, which started llamatron (System Settings, Privacy & Security)";
+pub const MSG_INPUT_IS_SILENT_THROUGH_APP: &str = "Complete silence from audio input ({device}): Microphone access for {app}, which started llamatron, may be off (System Settings, Privacy & Security)";
 /// How many tracks of a set are not heard through their audio input, one and more.
 pub static ERR_TRACKS_NEED_AUDIO_INPUT: &[&str] = &[
     "{count} track cannot be heard: audio input ({{device}}) is not connected",
