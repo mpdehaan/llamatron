@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! An Accompaniment in guitar mode with Chords from set strums the chords of the track it names: one note held under
+//! An Accompaniment in guitar mode with Chords from set strums the chords of the track it names: one chord held under
 //! another track's bar of C and bar of F is fretted and struck as C, then as F.
 
 use llamatron_core::editing::described::HasSettings as _;
@@ -14,7 +14,7 @@ use llamatron_tests::accompaniments::{
     accompanied_c_then_f, chords_track, AccompanimentStep, ClipContent, PLAYER_TRACK,
 };
 use llamatron_tests::scenarios::first_clip;
-/// The octave the held note is written in.
+/// The octave the held chord is written in.
 const MIDDLE_OCTAVE: i64 = 4;
 /// The pitch classes of the chords' roots and of the note F's chord has that C's has not, its third, A.
 const F_CLASS: i64 = 5;
@@ -39,7 +39,7 @@ fn classes_in_bar(written: ClipContent, bar: i128) -> Vec<i64> {
 
 #[test]
 fn a_guitar_with_chords_from_strums_the_other_tracks_chords() {
-    let second_bar = classes_in_bar(ClipContent::HeldRootUnderChordsTrack, 1);
+    let second_bar = classes_in_bar(ClipContent::HeldChordUnderChordsTrack, 1);
     assert!(second_bar.contains(&F_CLASS), "{second_bar:?}");
     assert!(second_bar.contains(&A_CLASS), "{second_bar:?}");
 }

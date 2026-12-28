@@ -5,6 +5,7 @@
 //! plays them, fretted and struck, in strum mode strummed as written, and in keys/band mode as one of the figures
 //! keyboard players and bands build from a chord.
 
+mod clip_parts;
 pub(crate) mod guitar;
 #[cfg(test)]
 mod guitar_tests;

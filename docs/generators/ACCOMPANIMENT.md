@@ -60,13 +60,22 @@ strum and open D strum are open G strum in those tunings.
 | Setting | What it does |
 | --- | --- |
 | Style | The figure each chord becomes. Short beat chords is the default. |
-| Chords from | A track whose chords the figure follows. With none, the clip's own notes are the chords. |
+| Chords from | A track whose chords the figure follows. With none, the figure follows the clip's own chords. |
 
-Each note or chord of the clip becomes the figure, for as long as it lasts.
-Rests stay silent. The figure sounds around the register of the written notes
-and as loud as the loudest of them. It starts again at each bar line and at
-each change of chord. With Chords from set, write one held note where the
-part should play, and the figure follows the other track's chords under it.
+Each chord of the clip becomes the figure, for as long as it lasts. A single
+note plays as you wrote it, so you can put a lick between the chords: write a
+bass's chord for three beats and a run on the fourth, and the walking bass
+walks until your run and starts again with the next chord. Where the same
+chord comes back after a lick, the figure continues from its place in the bar.
+
+With Chords from set, the figure follows the other track's chords. It plays
+where the clip has a chord, and also wherever the clip has nothing written
+while a chord of the other track is down. Write only the licks, and the figure
+fills the rest. It comes back on the next beat after a lick. To make the part
+stop, write a rest in the other track.
+
+The figure sounds around the register of the written notes and as loud as the
+loudest of them. It starts again at each bar line and at each change of chord.
 
 | Style | What is heard |
 | --- | --- |

@@ -95,6 +95,25 @@ impl ChordSource {
         self.chords.iter().any(|(start, chord)| *start <= time && time < chord.end)
     }
 
+    /// The spans between two times in which a chord sounds, as long as its own notes last; chords that follow one
+    /// another with no gap are one span.
+    pub(crate) fn sounding_between(
+        &self,
+        start: Rational,
+        end: Rational,
+    ) -> Vec<(Rational, Rational)> {
+        let mut spans: Vec<(Rational, Rational)> = Vec::new();
+        for (struck, chord) in &self.chords {
+            let (from, until) = ((*struck).max(start), chord.end.min(end));
+            match spans.last_mut() {
+                _ if from >= until => {}
+                Some((_, last)) if from <= *last => *last = until.max(*last),
+                _ => spans.push((from, until)),
+            }
+        }
+        spans
+    }
+
     /// The first chord struck after a time and a wait, where nothing sounds at the time and no chord comes in during the
     /// wait; None where one does or none is struck later.
     pub(crate) fn chord_after_silence(

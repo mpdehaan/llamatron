@@ -47,12 +47,12 @@ const TRIAD_NOTES: i64 = 3;
 /// The place of the scenario's one scene.
 const FIRST_SCENE: usize = 0;
 
-/// What the player's clip writes: one note held for both bars under another track's chords, or the chords
-/// themselves.
+/// What the player's clip writes: one chord held for both bars under another track's chords, the chords themselves, or
+/// nothing.
 #[derive(Clone, Copy, Debug)]
 pub enum ClipContent {
-    /// The key's root held for two bars, the Accompaniment's Chords from naming the chords track.
-    HeldRootUnderChordsTrack,
+    /// The key's triad held for two bars, the Accompaniment's Chords from naming the chords track.
+    HeldChordUnderChordsTrack,
     /// A triad on I for a bar and then on IV, the Accompaniment reading them as its chords.
     OwnChords,
     /// Two bars with no note, the Accompaniment's Chords from naming the chords track (3545 A).
@@ -181,7 +181,7 @@ fn song_of_two_tracks(written: ClipContent, octave: i64) -> Setlist {
     let chords = Item::Pattern(chords_pattern(octave));
     set.add_item(SetSectionWords::PATTERNS, CHORDS_TRACK, chords).expect("the chords");
     let part = match written {
-        ClipContent::HeldRootUnderChordsTrack => held_root(octave),
+        ClipContent::HeldChordUnderChordsTrack => held_chord(octave),
         ClipContent::OwnChords => chords_pattern(octave),
         ClipContent::NothingUnderChordsTrack => nothing(),
     };
@@ -207,35 +207,34 @@ fn chords_pattern(octave: i64) -> Pattern {
     let steps = CHORD_DEGREES.len() as i64;
     let mut pattern = Pattern::blank(steps, None, TrackType::Normal, bar).expect("a pattern");
     for (step, degree) in CHORD_DEGREES.iter().enumerate() {
-        pattern
-            .set_value(PatternRowWords::DEGREE, step, Some(Data::whole(*degree)))
-            .expect("the degree");
-        pattern
-            .set_value(PatternRowWords::OCTAVE, step, Some(Data::whole(octave)))
-            .expect("the octave");
-        pattern
-            .set_value(PatternRowWords::CHORD, step, Some(Data::whole(TRIAD_NOTES)))
-            .expect("the chord");
+        write_triad(&mut pattern, step, *degree, octave);
     }
     pattern
 }
 
-/// The key's root in an octave, held for two bars.
+/// A triad on a degree in an octave, written in a step of a pattern.
+fn write_triad(pattern: &mut Pattern, step: usize, degree: i64, octave: i64) {
+    let values = [
+        (PatternRowWords::DEGREE, degree),
+        (PatternRowWords::OCTAVE, octave),
+        (PatternRowWords::CHORD, TRIAD_NOTES),
+    ];
+    for (row, value) in values {
+        pattern.set_value(row, step, Some(Data::whole(value))).expect("the step");
+    }
+}
+
 /// Two bars with no note.
 fn nothing() -> Pattern {
     let steps = CHORD_DEGREES.len() as i64;
     Pattern::blank(steps, None, TrackType::Normal, Rational::whole(1)).expect("a pattern")
 }
 
-fn held_root(octave: i64) -> Pattern {
-    let bar = Rational::whole(1);
-    let steps = CHORD_DEGREES.len() as i64;
-    let mut pattern = Pattern::blank(steps, None, TrackType::Normal, bar).expect("a pattern");
+/// The key's triad in an octave, held for two bars.
+fn held_chord(octave: i64) -> Pattern {
+    let mut pattern = nothing();
     let (first, second) = (0, 1);
-    pattern.set_value(PatternRowWords::DEGREE, first, Some(Data::whole(1))).expect("the degree");
-    pattern
-        .set_value(PatternRowWords::OCTAVE, first, Some(Data::whole(octave)))
-        .expect("the octave");
+    write_triad(&mut pattern, first, CHORD_DEGREES[first], octave);
     pattern.set_value(PatternRowWords::TIE, second, Some(Data::Bool(true))).expect("the tie");
     pattern
 }

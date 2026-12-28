@@ -24,8 +24,10 @@ const BASS_OCTAVE: i64 = 2;
 /// The beats of a bar of four, and the halves a chord struck again on three is cut into.
 const QUARTERS_IN_A_BAR: i128 = 4;
 const HALVES_IN_A_BAR: i128 = 2;
-/// What the F major chord's root is above C's, in half steps.
+/// What the F major chord's root is above C's, in half steps, and the root and the fifth of each of the two chords.
 const C_TO_F: i64 = 5;
+const C_AND_FIFTH: &[i64] = &[0, PERFECT_FIFTH];
+const F_AND_FIFTH: &[i64] = &[C_TO_F, C_TO_F + PERFECT_FIFTH];
 /// The half steps of an octave, of a triad, of the triad with its octave, and of the triad's lower pair, above the
 /// chord's root.
 const OCTAVE_STEPS: i64 = HALF_STEPS_PER_OCTAVE;
@@ -38,7 +40,7 @@ const E: i128 = EIGHTH as i128;
 const Q: i128 = QUARTER as i128;
 
 /// A struck note's or chord's start and length in sixteenths from the clip's start, and the MIDI numbers it sounds.
-type Heard = (i128, i128, Vec<i64>);
+pub(super) type Heard = (i128, i128, Vec<i64>);
 
 /// A strike of a figure in a bar: its eighth, its length in sixteenths, and its notes' half steps above the bar's root.
 type Expected<'s> = (i64, i128, &'s [i64]);
@@ -47,7 +49,7 @@ fn bar() -> Rational {
     Rational::whole(1)
 }
 
-fn place() -> GeneratorContext {
+pub(super) fn place() -> GeneratorContext {
     GeneratorContext { bar: bar(), beat: Rational::new(1, QUARTERS_IN_A_BAR), seed: None }
 }
 
@@ -58,14 +60,14 @@ fn c_then_f_triads() -> Vec<Playable> {
     vec![chord_above(c, TRIAD_STEPS, bar()), chord_above(c, &f_triad, bar())]
 }
 
-/// A bass C held for a bar and then a bass F.
-fn c_then_f_roots() -> Vec<Playable> {
+/// A bass C with its fifth, held for a bar, and then a bass F with its fifth.
+fn c_then_f_fifths() -> Vec<Playable> {
     let c = c_in(BASS_OCTAVE);
-    vec![chord_above(c, &[0], bar()), chord_above(c, &[C_TO_F], bar())]
+    vec![chord_above(c, C_AND_FIFTH, bar()), chord_above(c, F_AND_FIFTH, bar())]
 }
 
 /// An Accompaniment's settings playing a keys/band style, or no style.
-fn style_settings(style: Option<AccompanimentStyle>) -> GeneratorSettings {
+pub(super) fn style_settings(style: Option<AccompanimentStyle>) -> GeneratorSettings {
     let mut settings =
         GeneratorSettings::of_kind(generators::ACCOMPANIMENT).expect("the Accompaniment's kind");
     settings.set(&STYLE, style).expect("a style");
@@ -79,7 +81,7 @@ fn played(style: AccompanimentStyle, sounds: Vec<Playable>) -> Vec<Heard> {
     heard(&parts_of(&clip.sounds))
 }
 
-fn heard(parts: &[ClipEvent]) -> Vec<Heard> {
+pub(super) fn heard(parts: &[ClipEvent]) -> Vec<Heard> {
     let sixteenth = Rational::new(1, SIXTEENTHS_A_WHOLE_NOTE);
     let mut heard = Vec::new();
     for part in parts.iter().filter(|part| part.is_note()) {
@@ -286,7 +288,7 @@ fn stride_alternates_low_octaves_with_the_triad() {
 /// The bass line a style plays over a bar of C and a bar of F: each note's start and length in sixteenths, and its
 /// MIDI number.
 fn bass_line(style: AccompanimentStyle) -> Vec<(i128, i128, i64)> {
-    played(style, c_then_f_roots())
+    played(style, c_then_f_fifths())
         .into_iter()
         .map(|(start, lasts, pitches)| (start, lasts, pitches[0]))
         .collect()
@@ -311,7 +313,7 @@ fn pumping_eighths_pump_the_root_and_approach_the_next_root_by_a_half_step() {
 #[test]
 fn pumping_eighths_into_the_same_root_keep_pumping() {
     let c = c_in(BASS_OCTAVE);
-    let sounds = vec![chord_above(c, &[0], bar()), chord_above(c, &[0], bar())];
+    let sounds = vec![chord_above(c, C_AND_FIFTH, bar()), chord_above(c, C_AND_FIFTH, bar())];
     for (_, _, pitches) in played(AccompanimentStyle::PumpingEighths, sounds) {
         assert_eq!(pitches, vec![c.midi]);
     }
@@ -374,7 +376,7 @@ fn walking_bass_climbs_to_the_sixth_in_a_chord_that_lasts_past_its_bar() {
     let c = c_in(BASS_OCTAVE);
     let two_bars = bar() + bar();
     let first_bar: Vec<i64> =
-        played(AccompanimentStyle::WalkingBass, vec![chord_above(c, &[0], two_bars)])
+        played(AccompanimentStyle::WalkingBass, vec![chord_above(c, C_AND_FIFTH, two_bars)])
             .into_iter()
             .take(QUARTERS_IN_A_BAR as usize)
             .map(|(_, _, pitches)| pitches[0])
@@ -388,10 +390,10 @@ fn walking_bass_carries_on_through_a_root_struck_again_on_three() {
     let c = c_in(BASS_OCTAVE);
     let half_bar = Rational::new(1, HALVES_IN_A_BAR);
     let struck_twice = vec![
-        chord_above(c, &[0], half_bar),
-        chord_above(c, &[0], half_bar),
-        chord_above(c, &[C_TO_F], half_bar),
-        chord_above(c, &[C_TO_F], half_bar),
+        chord_above(c, C_AND_FIFTH, half_bar),
+        chord_above(c, C_AND_FIFTH, half_bar),
+        chord_above(c, F_AND_FIFTH, half_bar),
+        chord_above(c, F_AND_FIFTH, half_bar),
     ];
     let line: Vec<(i128, i128, i64)> = played(AccompanimentStyle::WalkingBass, struck_twice)
         .into_iter()
@@ -424,7 +426,7 @@ fn ostinato_repeats_the_first_bar_moved_onto_each_later_chord() {
         note(MAJOR_THIRD, eighth),
         note(PERFECT_FIFTH, quarter),
         Playable::Rest(bar() - quarter - quarter),
-        chord_above(c, &[C_TO_F], bar()),
+        chord_above(c, F_AND_FIFTH, bar()),
     ];
     let next_bar = SIXTEENTHS_A_WHOLE_NOTE;
     let f = c.midi + C_TO_F;

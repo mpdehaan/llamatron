@@ -1,10 +1,11 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Accompaniment generator in keys/band mode: every note or chord of a clip becomes its Style's figure, built from
-//! the chord heard under it, from the track Chords from names or else from the clip's own notes. A figure is struck
-//! from the bar's beats, starts again at each bar line and each change of chord, sounds around the register of the
-//! notes it replaces and as loud as the loudest of them; rests stay rests.
+//! The Accompaniment generator in keys/band mode: every chord of a clip becomes its Style's figure, built from the chord
+//! heard under it, from the track Chords from names or else from the clip's own notes; with Chords from, the figure also
+//! plays while a chord of that track is down and the clip has nothing written. A figure is struck from the bar's beats,
+//! starts again at each bar line and each change of chord, sounds around the register of the notes it replaces and as
+//! loud as the loudest of them. Single notes play as written, and the figure continues after them where the bar is.
 
 mod figures;
 
@@ -22,6 +23,7 @@ use self::figures::{figure_of, BarFigure, ChordTone, FigureTone, StyleFigure, EI
 use crate::chord_source::{nearest, pitch_classes, ChordSource, HeardChord};
 use crate::clip::Clip;
 use crate::error::Rendered;
+use crate::generators::accompaniment::clip_parts::{clip_parts, ClipPart, PartRole};
 use crate::generators::chords::to_followed_chord;
 use crate::generators::parts::{lasting, parts_of, ClipEvent};
 use crate::generators::GeneratorContext;
@@ -37,13 +39,6 @@ const THIRD_STEPS: usize = 2;
 const FIFTH_STEPS: usize = 4;
 const SIXTH_STEPS: usize = 5;
 const SEVENTH_STEPS: usize = 6;
-
-/// Where the chords a figure is built from come from: the track Chords from names, or the clip's own notes.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum ChordsFrom {
-    FromTrack,
-    FromClip,
-}
 
 /// An Accompaniment in keys/band mode: its style's figure, the song's bar and beat, and the chords the track Chords
 /// from names, if it names one.
@@ -69,19 +64,19 @@ impl KeysBand {
         }
     }
 
-    /// The clip with each note or chord played as the style's figure.
+    /// The clip with the style's figure played over its chords, and over those of the track followed where the clip has
+    /// nothing written.
     pub(crate) fn generate(&self, clip: &Clip) -> Rendered<Clip> {
         let own_chords;
-        let (chords, heard, filled) = match &self.chords {
-            Some(chords) => (chords, ChordsFrom::FromTrack, chords.filling(clip)?),
+        let (chords, filled) = match &self.chords {
+            Some(chords) => (chords, chords.filling(clip)?),
             None => {
                 own_chords = ChordSource::of(clip)?;
-                (&own_chords, ChordsFrom::FromClip, clip.clone())
+                (&own_chords, clip.clone())
             }
         };
-        let parts = parts_of(&filled.resolved_sounds()?);
         let first_bar = match self.figure {
-            StyleFigure::FirstBar => first_bar_of(&parts, self.bar),
+            StyleFigure::FirstBar => first_bar_of(&filled, self.bar)?,
             StyleFigure::Strikes(_) => Vec::new(),
         };
         let player = FigurePlayer {
@@ -90,10 +85,10 @@ impl KeysBand {
             beat: self.beat,
             scale: clip.scale.as_ref(),
             chords,
-            heard,
+            figured_from: self.figured_from(),
             first_bar,
         };
-        let played = player.play(parts);
+        let played = player.play(&clip_parts(clip, self.beat, self.chords.as_ref())?);
         Ok(Clip {
             sounds: played.iter().flat_map(ClipEvent::sounds).collect(),
             time_signature: None,
@@ -101,11 +96,22 @@ impl KeysBand {
             ..clip.clone()
         })
     }
+
+    /// The time from which chords are played as the figure: the second bar, where the first bar is the figure and the
+    /// clip's own notes are the chords.
+    fn figured_from(&self) -> Rational {
+        match (self.figure, &self.chords) {
+            (StyleFigure::FirstBar, None) => self.bar,
+            _ => Rational::ZERO,
+        }
+    }
 }
 
 /// The notes and chords of a clip's first bar, as written.
-fn first_bar_of(parts: &[ClipEvent], bar: Rational) -> Vec<ClipEvent> {
-    parts.iter().filter(|part| part.is_note() && part.start < bar).cloned().collect()
+fn first_bar_of(clip: &Clip, bar: Rational) -> Rendered<Vec<ClipEvent>> {
+    let mut parts = parts_of(&clip.resolved_sounds()?);
+    parts.retain(|part| part.is_note() && part.start < bar);
+    Ok(parts)
 }
 
 /// The tones of the chord a stretch of a part sounds: its root's MIDI number, and its third, fifth, sixth and seventh
@@ -204,51 +210,48 @@ struct HitNotes {
     notes: Vec<NoteSound>,
 }
 
-/// A style's figure as it plays a clip: the figure, the bar and beat, the clip's scale, the chords heard and where
-/// they come from, and the clip's first bar, which only a figure that repeats the first bar reads.
+/// A style's figure as it plays a clip: the figure, the bar and beat, the clip's scale, the chords heard, the time from
+/// which chords are played as the figure, and the clip's first bar, which only a figure that repeats the first bar reads.
 struct FigurePlayer<'c> {
     figure: &'static StyleFigure,
     bar: Rational,
     beat: Rational,
     scale: Option<&'c Scale>,
     chords: &'c ChordSource,
-    heard: ChordsFrom,
+    figured_from: Rational,
     first_bar: Vec<ClipEvent>,
 }
 
 impl FigurePlayer<'_> {
-    /// Each part that is a note replaced by the figure over its place; rests and phrases as they were.
-    fn play(&self, parts: Vec<ClipEvent>) -> Vec<ClipEvent> {
+    /// The parts of a clip as they are played: the figure in place of each chord and each filled stretch, every other
+    /// part as it is.
+    fn play(&self, parts: &[ClipPart]) -> Vec<ClipEvent> {
         let mut stretches = Vec::new();
         for (index, part) in parts.iter().enumerate() {
             if self.is_figured(part) {
-                stretches.extend(self.stretches_of(index, part));
+                stretches.extend(self.stretches_of(index, &part.event));
             }
         }
-        carry_chords_on(&mut stretches);
+        carry_chords_on(&mut stretches, parts);
         let mut played = Vec::new();
         let mut next = 0;
-        for (index, part) in parts.into_iter().enumerate() {
-            let before = played.len();
-            while next < stretches.len() && stretches[next].part == index {
-                let following = &stretches[(next + 1) % stretches.len()];
-                played.extend(self.figure_over(&stretches[next], following.tones.root));
-                next += 1;
+        for (index, part) in parts.iter().enumerate() {
+            if !self.is_figured(part) {
+                played.push(part.event.clone());
             }
-            if played.len() == before {
-                played.push(part);
+            while next < stretches.len() && stretches[next].part == index {
+                let next_root = next_root(&stretches, next, parts);
+                played.extend(self.figure_over(&stretches[next], next_root));
+                next += 1;
             }
         }
         played
     }
 
-    /// Whether a part is played as the figure: a note with a place, other than a note of the first bar where the
-    /// first bar is the figure and the clip's own notes are the chords.
-    fn is_figured(&self, part: &ClipEvent) -> bool {
-        let is_the_first_bar = matches!(self.figure, StyleFigure::FirstBar)
-            && self.heard == ChordsFrom::FromClip
-            && part.start < self.bar;
-        part.is_note() && part.place > Rational::ZERO && !is_the_first_bar
+    /// Whether a part is played as the figure: a chord or a filled stretch, once the figure has begun.
+    fn is_figured(&self, part: &ClipPart) -> bool {
+        matches!(part.role, PartRole::Chord | PartRole::Filled)
+            && part.event.start >= self.figured_from
     }
 
     /// A part cut where the chord heard changes under it.
@@ -292,7 +295,7 @@ impl FigurePlayer<'_> {
     }
 
     /// The parts a stretch is played as: the figure's hits, with rests between them.
-    fn figure_over(&self, stretch: &ChordSpan, next_root: i64) -> Vec<ClipEvent> {
+    fn figure_over(&self, stretch: &ChordSpan, next_root: Option<i64>) -> Vec<ClipEvent> {
         let hits = match self.figure {
             StyleFigure::Strikes(figure) => self.struck_hits(figure, stretch, next_root),
             StyleFigure::FirstBar => self.first_bar_hits(stretch),
@@ -325,7 +328,7 @@ impl FigurePlayer<'_> {
         &self,
         figure: &BarFigure,
         stretch: &ChordSpan,
-        next_root: i64,
+        next_root: Option<i64>,
     ) -> Vec<HitNotes> {
         let sixteenth = Rational::new(1, SIXTEENTHS_A_WHOLE_NOTE);
         let mut hits = Vec::new();
@@ -339,7 +342,7 @@ impl FigurePlayer<'_> {
                 push_hit(&mut hits, hit, (stretch.start, until));
             }
         }
-        let Some(sixteenths) = figure.approach else {
+        let (Some(sixteenths), Some(next_root)) = (figure.approach, next_root) else {
             return hits;
         };
         let changes = next_root.rem_euclid(HALF_STEPS_PER_OCTAVE)
@@ -386,17 +389,34 @@ impl FigurePlayer<'_> {
     }
 }
 
-/// Each stretch that follows the one before it with no gap, under the same chord, marked as carrying on that chord
-/// from where the chord began.
-fn carry_chords_on(stretches: &mut [ChordSpan]) {
+/// Each stretch under the same chord as the one before it, with no rest between them, marked as carrying on that chord
+/// from where the chord began. The clip's own notes between them are no rest.
+fn carry_chords_on(stretches: &mut [ChordSpan], parts: &[ClipPart]) {
     for index in 1..stretches.len() {
         let (before, after) = stretches.split_at_mut(index);
         let previous = &before[index - 1];
         let stretch = &mut after[0];
-        if previous.end == stretch.start && previous.chord == stretch.chord {
+        let mut between = parts[previous.part..stretch.part].iter().skip(1);
+        if previous.chord == stretch.chord && between.all(|part| part.role != PartRole::Rest) {
             stretch.chord_start = previous.chord_start;
         }
     }
+}
+
+/// The root of the chord that a stretch leads into, the first chord after the last since the clip repeats; or None where
+/// notes of the clip's own or a rest are between the two.
+fn next_root(stretches: &[ChordSpan], index: usize, parts: &[ClipPart]) -> Option<i64> {
+    let is_rest_of_beat = |part: &ClipPart| part.role == PartRole::RestOfBeat;
+    let part = stretches[index].part;
+    let (next, is_joined) = match stretches.get(index + 1) {
+        Some(next) => (next, parts[part..next.part].iter().skip(1).all(is_rest_of_beat)),
+        None => {
+            let first = stretches.first()?;
+            let mut between = parts[part + 1..].iter().chain(&parts[..first.part]);
+            (first, between.all(is_rest_of_beat))
+        }
+    };
+    is_joined.then_some(next.tones.root)
 }
 
 /// A note as loud as the loudest note of its part.
@@ -479,5 +499,7 @@ fn sound_of(notes: &[NoteSound], heard: Rational) -> Playable {
     lasting(&sound, heard)
 }
 
+#[cfg(test)]
+mod lick_tests;
 #[cfg(test)]
 mod tests;

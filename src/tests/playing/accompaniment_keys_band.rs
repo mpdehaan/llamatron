@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! An Accompaniment in keys/band mode turns chords into a figure under the tune: one note held under another track's
+//! An Accompaniment in keys/band mode turns chords into a figure under the tune: one chord held under another track's
 //! bar of C and bar of F becomes a walking line through both, a clip that writes its own chords plays them as block
 //! chords on the beats, and every style starts each chord on the chord's root, whichever way the chords are heard.
 
@@ -49,9 +49,9 @@ fn quarter(beats: i128) -> Rational {
 }
 
 #[test]
-fn walking_bass_walks_one_held_note_through_each_chord_the_chords_track_plays() {
+fn walking_bass_walks_one_held_chord_through_each_chord_the_chords_track_plays() {
     let line: Vec<i64> =
-        heard(AccompanimentStyle::WalkingBass, ClipContent::HeldRootUnderChordsTrack, BASS_OCTAVE)
+        heard(AccompanimentStyle::WalkingBass, ClipContent::HeldChordUnderChordsTrack, BASS_OCTAVE)
             .into_iter()
             .map(|(_, pitches)| pitches[0])
             .collect();
@@ -89,14 +89,14 @@ fn short_beat_chords_strike_the_clips_own_chords_on_every_beat() {
     assert_eq!(played, expected);
 }
 
-/// An Accompaniment built into the player's track, as the track's Accompaniment tab sets one, walks the held note
+/// An Accompaniment built into the player's track, as the track's Accompaniment tab sets one, walks the held chord
 /// through the chords track's chords as one listed on the clip does (3543 A).
 #[test]
 fn walking_bass_built_into_the_track_walks_through_the_chords_tracks_chords() {
     let style = AccompanimentStyle::WalkingBass;
     let mut accompaniment = keys_band(style.word());
     accompaniment.set(&CHORDS_FROM, Some(chords_track())).expect("the chords track");
-    let written = ClipContent::HeldRootUnderChordsTrack;
+    let written = ClipContent::HeldChordUnderChordsTrack;
     let set = built_into_the_track_over_c_then_f(accompaniment, written, BASS_OCTAVE);
     let built_in = heard_chords(&first_clip(&set, PLAYER_TRACK));
     assert_eq!(built_in, heard(style, written, BASS_OCTAVE), "as one listed on the clip plays");
@@ -119,7 +119,7 @@ fn every_style_fills_an_empty_clip_over_the_chords_tracks_chords() {
 fn every_style_starts_each_chord_on_its_root_from_a_chords_track_and_from_the_clips_own_chords() {
     let bar = Rational::whole(1);
     let ways = [
-        (ClipContent::HeldRootUnderChordsTrack, BASS_OCTAVE),
+        (ClipContent::HeldChordUnderChordsTrack, BASS_OCTAVE),
         (ClipContent::OwnChords, MIDDLE_OCTAVE),
     ];
     for &style in AccompanimentStyle::ALL {

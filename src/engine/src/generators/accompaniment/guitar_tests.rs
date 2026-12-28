@@ -23,21 +23,15 @@ use llamatron_synthesis::synth::oscillators::guitar::PALM_MUTE;
 
 use crate::generators::accompaniment::guitar::{Guitar, GuitarPlace};
 use crate::generators::accompaniment::testing::{
-    c_in, chord_above, clip_of, note_above, MIDDLE_OCTAVE, WRITTEN_LOUDNESS,
+    c_in, clip_written, Written, C_TRIAD, F_TRIAD, MIDDLE_OCTAVE, SIXTEENTHS, WRITTEN_LOUDNESS,
 };
 use crate::generators::parts::{parts_of, ClipEvent};
-use crate::sound::Playable;
 use crate::units::PERCENT;
 
 /// The tempo the clips are played at, in quarter notes a minute, and the seed of the guitar's place.
 const TEMPO: i64 = 120;
 const SEED: i128 = 1;
-/// The sixteenths of a whole note, which the clips' lengths are counted in.
-const SIXTEENTHS: i128 = 16;
-
-/// The notes of the chords, in half steps above a C: a C major triad, an F major triad above it, and a power chord.
-const C_TRIAD: &[i64] = &[0, 4, 7];
-const F_TRIAD: &[i64] = &[5, 9, 12];
+/// The notes of a power chord, in half steps above a C.
 const POWER: &[i64] = &[0, 7];
 
 /// The strokes of the bars, as they are written in the tables.
@@ -45,34 +39,6 @@ const N: GuitarStroke = GuitarStroke::Nothing;
 const D: GuitarStroke = GuitarStroke::Down;
 const U: GuitarStroke = GuitarStroke::Up;
 const S: GuitarStroke = GuitarStroke::Stab;
-
-/// A sound of a clip: a chord or a single note, in half steps above a C, or a rest, and how many sixteenths it lasts; or
-/// a chord that lasts the first number of sixteenths while the next sound starts after the second.
-#[derive(Clone, Copy)]
-enum Written {
-    Chord(&'static [i64], i128),
-    ChordPast(&'static [i64], i128, i128),
-    Note(i64, i128),
-    Rest(i128),
-}
-
-fn sixteenths(count: i128) -> Rational {
-    Rational::new(count, SIXTEENTHS)
-}
-
-impl Written {
-    fn to_playable(self) -> Playable {
-        let c = c_in(MIDDLE_OCTAVE);
-        match self {
-            Written::Chord(above, lasts) => chord_above(c, above, sixteenths(lasts)),
-            Written::ChordPast(above, lasts, place) => {
-                Playable::held(chord_above(c, above, sixteenths(lasts)), sixteenths(place))
-            }
-            Written::Note(above, lasts) => note_above(c, above, sixteenths(lasts)),
-            Written::Rest(lasts) => Playable::Rest(sixteenths(lasts)),
-        }
-    }
-}
 
 /// A note that is heard: its start and its length in sixteenths, its half steps above a C, and its loudness as a
 /// percentage of the written note's.
@@ -86,9 +52,8 @@ fn played(guitar: &GeneratorSettings, written: &[Written]) -> Vec<ClipEvent> {
         seed: Some(SEED),
         offset: Rational::ZERO,
     };
-    let clip = clip_of(written.iter().map(|sound| sound.to_playable()).collect());
     let guitar = Guitar::of(guitar, &place).expect("the settings can be played");
-    let played = guitar.generate(&clip).expect("the guitar plays");
+    let played = guitar.generate(&clip_written(written)).expect("the guitar plays");
     parts_of(&played.sounds).into_iter().filter(ClipEvent::is_note).collect()
 }
 
