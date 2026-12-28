@@ -7,8 +7,9 @@
 # the repository's own folder, so that every work lane holds its own record to one record of main, made once for each
 # commit of main. It records in the one worktree kept at main, scratch/worktrees/before (made the first time, its
 # page's packages installed), brought to main's newest commit, with that worktree's llamatron-helper, built with every
-# test program of the record as the commit check builds them (commit-check). A record of the commit already made is left
-# as it is; a record that fails leaves nothing under the commit's name, so that the next run makes it again.
+# test program of the record as the commit check builds them (commit-check), and with the test plugins built for Intel,
+# which the tests load. A record of the commit already made is left as it is; a record that fails leaves nothing under
+# the commit's name, so that the next run makes it again.
 #
 #     sh development/scripts/record_main.sh
 #
@@ -45,6 +46,7 @@ fi
 make -C "$tree" -s -f Makefile.dev page-for-tests
 cargo build --manifest-path "$tree/src/Cargo.toml" --workspace --all-targets --profile commit-check \
     --features llamatron-ux-tauri/end-to-end --quiet
+sh "$tree/development/scripts/build_intel_plugin_host.sh" commit-check llamatron-test-plugins
 making="$record.making"
 "$tree/src/target/commit-check/llamatron-helper" -C "$tree" record-window "$making"
 mv "$making" "$record"
