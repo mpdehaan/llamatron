@@ -11,7 +11,7 @@ import {
   PartPictureKindValues,
   type PartPictureMoment,
 } from '../generated/descriptions';
-import { HALF, TWICE, type Area, type Place, type Sheet, type Stroke } from './sheet';
+import { HALF, TWICE, type Area, type Place, type PlacedText, type Sheet, type Stroke } from './sheet';
 
 /** How a part is drawn: without marks where it shares a tile with others; and large, in the panel beside its settings. */
 export type PartLook = { isPlain: boolean; isLarge: boolean };
@@ -51,9 +51,10 @@ const BODY_SHADE = { from: 0.95, to: 0.5 };
 /** The bars of a sound's harmonics: the first ones wider, so that they are counted. */
 const HARMONIC = { least: 0.3, more: 0.65, wide: 2.2, narrow: 1, first: 12 };
 /** The bars of echoes: how the height follows the level, the room over them for their numbers, their width, how strong
- * they are, their distance from the sheet's sides, and how far over a bar the middle of its number is, in the sheet's own
- * type sizes. */
-const ECHO = { curve: 0.6, over: 24, wide: 4, least: 0.35, more: 0.65, bright: 0.4, inset: 6, numberOver: 0.75 };
+ * they are and their distance from the sheet's sides; how far over a bar the middle of its number is, in the sheet's own
+ * type sizes, and the least room between two numbers beside each other, in pixels. */
+const ECHO = { curve: 0.6, over: 24, wide: 4, least: 0.35, more: 0.65, bright: 0.4, inset: 6 };
+const ECHO_NUMBER = { over: 0.75, beside: 4 };
 /** The bands of a tail from its darkest frequencies to its brightest, their inset past the bar of the sound itself, and
  * that bar. */
 const BAND_SHADES = [{ alpha: 0.24 }, { alpha: 0.42 }, { alpha: 0.9 }];
@@ -186,18 +187,20 @@ function drawOutline(sheet: Sheet, drawn: DrawnPicture): void {
   sheet.body([...top, ...[...under].reverse()], foot, BODY_SHADE);
 }
 
-/** A text over one of the bars of a sheet, left out where any of them would be under it. */
-function drawOverBar(sheet: Sheet, bars: Area[], bar: Area, text: string): void {
-  const middle = bar.x + bar.width * HALF;
-  const line = Math.max(sheet.textSize * HALF, bar.y - sheet.textSize * ECHO.numberOver);
-  const [half, foot] = [sheet.widthOf(text) * HALF, line + sheet.textSize * HALF];
-  const isUnderText = ({ x, y, width }: Area) => x < middle + half && middle - half < x + width && y < foot;
-  if (!bars.some(isUnderText)) {
-    sheet.text(text, [middle, line], { alpha: POINT_TEXT, align: 'center' });
-  }
+/** The place of a number over a bar of a sheet. */
+function placeOverBar(sheet: Sheet, bar: Area): Place {
+  const line = Math.max(sheet.textSize * HALF, bar.y - sheet.textSize * ECHO_NUMBER.over);
+  return [bar.x + bar.width * HALF, line];
 }
 
-/** Echoes as bars from the foot, the first echo of each tap with the tap's number over it. */
+/** Whether a number over a bar covers a part of another bar. */
+function isOnBar(sheet: Sheet, { text, at: [middle, line] }: PlacedText, { x, y, width }: Area): boolean {
+  const [half, foot] = [sheet.widthOf(text) * HALF, line + sheet.textSize * HALF];
+  return x < middle + half && middle - half < x + width && y < foot;
+}
+
+/** Echoes as bars from the foot, the first echo of each tap with the tap's number over it; no number at all where one of
+ * them has no room. */
 function drawEchoes(sheet: Sheet, drawn: DrawnPicture): void {
   const { picture, side } = drawn;
   const { foot } = placer(drawn, sheet);
@@ -214,8 +217,12 @@ function drawEchoes(sheet: Sheet, drawn: DrawnPicture): void {
     sheet.box(barAt(place, down), alpha, { isRaised: true });
   }
   const bars = echoes.map(([place, down]) => barAt(place, down));
-  for (const { across, down, text } of picture.points) {
-    drawOverBar(sheet, bars, barAt(across, down), text);
+  const numbers = picture.points.map(({ across, down, text }) => {
+    return { text, at: placeOverBar(sheet, barAt(across, down)) };
+  });
+  const isOnAnyBar = (number: PlacedText) => bars.some((bar) => isOnBar(sheet, number, bar));
+  if (!numbers.some(isOnAnyBar)) {
+    sheet.texts(numbers, { alpha: POINT_TEXT, align: 'center', beside: ECHO_NUMBER.beside });
   }
 }
 

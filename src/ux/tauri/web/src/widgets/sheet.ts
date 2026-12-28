@@ -26,8 +26,12 @@ type SheetColors = { ink: Channels; ground: Channels; amber: Channels };
 /** How a line is drawn: its strength from 0 to 1, its width in pixels, its dashes, and whether it is above the ground. */
 export type Stroke = { alpha: number; width: number; dash?: number[]; isRaised?: boolean };
 
-/** How a text is written: its strength, where its place is along it, and how large against the sheet's own size. */
-type Lettering = { alpha: number; align?: CanvasTextAlign; scale?: number };
+/** How a text is written: its strength, where its place is along it, how large against the sheet's own size, and the
+ * least room between it and a text beside it, in pixels. */
+type Lettering = { alpha: number; align?: CanvasTextAlign; scale?: number; beside?: number };
+
+/** A text and the place it is written at. */
+export type PlacedText = { text: string; at: Place };
 
 /** The strengths of a shade at its top and at its foot, or at a wave's peaks and at its middle. */
 type Shade = { from: number; to: number };
@@ -67,9 +71,10 @@ function colorsOf({ color, outlineColor, caretColor }: CSSStyleDeclaration): She
 /** The room a text takes, as those written before it on a sheet left it. */
 type TakenRoom = { left: number; right: number; top: number; bottom: number };
 
-const isApart = (one: TakenRoom, other: TakenRoom) =>
-  one.right + TEXT_ROOM <= other.left ||
-  other.right + TEXT_ROOM <= one.left ||
+/** Whether two texts are apart: one over the other, or beside each other with some room between them. */
+const isApart = (one: TakenRoom, other: TakenRoom, beside: number) =>
+  one.right + beside <= other.left ||
+  other.right + beside <= one.left ||
   one.bottom <= other.top ||
   other.bottom <= one.top;
 
@@ -360,22 +365,41 @@ export class Sheet {
     return this.pen.context.measureText(text).width;
   }
 
-  /** A text on the line whose middle is at a place, over whatever is there; false where it would be over another text of
-   * the sheet or past its edge, and is left out. */
-  text(text: string, [x, y]: Place, { alpha, align = 'left', scale = 1 }: Lettering): boolean {
-    if (text === '') {
-      return true;
+  /** A text on the line whose middle is at a place, over whatever is there; left out where it would be over another text
+   * of the sheet or past its edge. */
+  text(text: string, at: Place, lettering: Lettering): void {
+    this.texts([{ text, at }], lettering);
+  }
+
+  /** Texts that are read together, each as one text is written; all of them are left out where one would be. */
+  texts(texts: PlacedText[], lettering: Lettering): void {
+    const written = texts.filter(({ text }) => text !== '');
+    const rooms = written.map((text) => this.roomOf(text, lettering));
+    const { beside = TEXT_ROOM } = lettering;
+    const isFree = (room: TakenRoom, index: number) =>
+      [...this.taken, ...rooms.slice(0, index)].every((other) => isApart(room, other, beside));
+    if (rooms.every((room, index) => this.isInside(room) && isFree(room, index))) {
+      this.taken.push(...rooms);
+      for (const text of written) {
+        this.write(text, lettering);
+      }
     }
+  }
+
+  private roomOf({ text, at: [x, y] }: PlacedText, { align = 'left', scale = 1 }: Lettering): TakenRoom {
     const width = this.widthOf(text, scale);
     const starts = { left: x, start: x, center: x - width * HALF, right: x - width, end: x - width };
     const [left, half] = [starts[align], this.textSize * scale * HALF];
-    const room = { left, right: left + width, top: y - half, bottom: y + half };
-    const isInside = left >= -1 && room.right <= this.width + 1;
-    if (!isInside || this.taken.some((other) => !isApart(room, other))) {
-      return false;
-    }
-    this.taken.push(room);
+    return { left, right: left + width, top: y - half, bottom: y + half };
+  }
+
+  private isInside({ left, right }: TakenRoom): boolean {
+    return left >= -1 && right <= this.width + 1;
+  }
+
+  private write({ text, at: [x, y] }: PlacedText, { alpha, align = 'left', scale = 1 }: Lettering): void {
     const { context } = this.pen;
+    this.setType(scale);
     context.textAlign = align;
     context.textBaseline = 'middle';
     context.strokeStyle = this.ground(TEXT_GROUND.alpha);
@@ -383,6 +407,5 @@ export class Sheet {
     context.strokeText(text, x, y);
     context.fillStyle = this.ink(alpha);
     context.fillText(text, x, y);
-    return true;
   }
 }
