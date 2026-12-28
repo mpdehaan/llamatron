@@ -30,6 +30,7 @@ mod guitar_moved_strums;
 mod guitar_noises;
 mod guitar_plucks;
 mod guitar_presets;
+mod guitar_ring_time;
 mod guitar_ringing;
 mod guitar_rolled_chords;
 mod guitar_slurs;

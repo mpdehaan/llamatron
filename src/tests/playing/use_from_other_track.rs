@@ -143,7 +143,7 @@ fn exported(set: &Setlist) -> Vec<f64> {
 #[test]
 fn a_track_that_uses_another_tracks_instrument_plays_it_as_one_track_would() {
     let overlapping = 2;
-    for (name, instrument) in instruments() {
+    for (name, instrument) in instruments().into_iter().chain([("a Guitar", guitar())]) {
         let of = |degrees: &[Option<i64>]| notes(degrees, overlapping);
         let shared = exported(&together(&instrument, of(&LEADS_NOTES), of(&SECONDS_NOTES)));
         let one_track = exported(&alone(&instrument, of(&BOTH_TRACKS_NOTES)));

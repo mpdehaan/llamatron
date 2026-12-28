@@ -8,6 +8,7 @@
 //! finger sliding there, unplucked: on frets fret by fret, on a fretless smoothly, where a long stopped note also gains
 //! a vibrato. A harmonic sounds above its stopped string by its partial's semitones.
 
+use std::cmp::Ordering;
 use std::f64::consts::PI;
 
 use llamatron_core::editing::described::HasSettings;
@@ -17,6 +18,7 @@ use super::fingering::is_string_stopped_by;
 use super::level::{matching_levels, ByFret};
 use super::modal::{ComingStroke, HandContact, ModalString, FINGERTIP_REST};
 use super::noises::{HandNoise, NoiseRun};
+use super::resting_hand::resting_ease;
 use super::settings::GuitarOscillators;
 use super::strings::StringPhysics;
 use super::touches::{
@@ -52,9 +54,6 @@ const RAISED_SWING: f64 = 0.5;
 
 /// How long the hand takes to stop a string, easing onto it, in seconds.
 const LOOSEN_EASE: f64 = 0.03;
-/// How far the hand that waits for the next note eases onto the string of a note that has ended, as a share of stopping
-/// it: none, the finger staying down.
-const WAITING_EASE: f64 = 0.0;
 
 /// How long after a note's end the finger that stopped its string is still on it, in seconds: longer than the notes of a
 /// fast line are apart, and shorter than the pause of a hand that has left the string.
@@ -138,13 +137,15 @@ pub(crate) struct GuitarVoice {
     span_left: u32,
 }
 
-/// The Guitar as its settings build it: its hands, what ends a note on a string, its mode's strings and their pickups,
-/// its circuit, the level that makes each note ring as loud as the first preset of its mode makes it, by its string and
-/// fret, what each string's notes are multiplied by besides, and the gain its mode plays them at.
+/// The Guitar as its settings build it: its hands, what ends a note on a string, how long the hand takes to come to rest
+/// on the strings once no note is down, in seconds, none where it leaves them to ring, its mode's strings and their
+/// pickups, its circuit, the level that makes each note ring as loud as the first preset of its mode makes it, by its
+/// string and fret, what each string's notes are multiplied by besides, and the gain its mode plays them at.
 pub struct GuitarSound {
     hands: GuitarHands,
     bend: Bend,
     lane_end: LaneEnd,
+    comes_to_rest_in: Option<f64>,
     is_fretless: bool,
     strings: Vec<StringPhysics>,
     pickups: Vec<PickupPlaces>,
@@ -169,6 +170,7 @@ impl GuitarSound {
                 seconds: settings.get(&BEND_TIME) as f64 / MILLISECONDS_A_SECOND,
             },
             lane_end: settings.get(&STRINGS_RING).lane_end(),
+            comes_to_rest_in: settings.seconds_to_rest(),
             is_fretless: hands.fretless.is_some(),
             strings,
             pickups,
@@ -350,19 +352,30 @@ impl GuitarSound {
         }
     }
 
-    /// Ease the hand onto a voice's string by a span's part, as far as it eases, as slowly as its stroke's draw says.
+    /// Ease the hand onto a voice's string or off it by a span's part, as far as it eases, as slowly as its stroke's
+    /// draw says.
     fn ease_hand(&self, voice: &mut GuitarVoice) {
-        if voice.eased < voice.eases_to {
-            let seconds = LOOSEN_EASE * (1.0 + LIFT_SPREAD * voice.draw.lift);
-            let step = f64::from(SPAN) / (seconds * self.rate);
-            voice.eased = (voice.eased + step).min(voice.eases_to);
-            voice.string.ease(HandContact::stopping(voice.string.fret(), voice.eased));
-        }
+        let seconds = LOOSEN_EASE * (1.0 + LIFT_SPREAD * voice.draw.lift);
+        let step = f64::from(SPAN) / (seconds * self.rate);
+        voice.eased = match voice.eased.total_cmp(&voice.eases_to) {
+            Ordering::Less => (voice.eased + step).min(voice.eases_to),
+            Ordering::Equal => return,
+            Ordering::Greater => (voice.eased - step).max(voice.eases_to),
+        };
+        voice.string.ease(HandContact::stopping(voice.string.fret(), voice.eased));
+    }
+
+    /// How far the hand eases onto the string of a note that has ended at a moment of it: from when the instrument's
+    /// last note that was down ended, as it comes to rest there; until then not at all, the finger staying down. The
+    /// string dies away by its own losses with the hand's on it: nothing here turns its sound down.
+    fn ease_after_end(&self, note: &SampledNote) -> f64 {
+        let resting = self.comes_to_rest_in.zip(note.rested);
+        resting.map_or(0.0, |(rests_in, rested)| resting_ease(note.seconds - rested, rests_in))
     }
 
     /// How far the hand eases onto a voice's string at a moment of its note: all the way once the note is let go, and
-    /// as far as a waiting hand once it has ended.
-    fn follow_end(voice: &mut GuitarVoice, note: &SampledNote) {
+    /// as far as the hand has come to rest once it has ended.
+    fn follow_end(&self, voice: &mut GuitarVoice, note: &SampledNote) {
         let is_past = |moment: Option<f64>| moment.is_some_and(|moment| note.seconds >= moment);
         if voice.is_released {
             return;
@@ -372,7 +385,7 @@ impl GuitarSound {
             voice.eases_to = 1.0;
             voice.string.lift_fingertip();
         } else if is_past(note.ended) {
-            voice.eases_to = WAITING_EASE;
+            voice.eases_to = self.ease_after_end(note);
         }
     }
 
@@ -584,7 +597,7 @@ impl GuitarSound {
     fn follow_note(&self, state: &mut OscillatorState, note: &SampledNote, index: usize) {
         let voice = &mut state.guitar;
         if voice.plucks_in == 0 {
-            return Self::follow_end(voice, note);
+            return self.follow_end(voice, note);
         }
         voice.plucks_in -= 1;
         if let Some(placed) = state.placed.filter(|_| voice.plucks_in == 0) {

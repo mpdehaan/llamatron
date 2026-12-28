@@ -17,16 +17,17 @@ use super::board::BoardFeel;
 use super::electric::{PickupCircuit, PickupPlaces};
 use super::fingering::{FrettingHand, OpenTuning};
 use super::noises::HandNoises;
+use super::resting_hand::RingLaw;
 use super::strings::StringPhysics;
 use super::touches::{GuitarHands, GuitarTechnique, TechniqueSlots};
 use super::{
-    bass, constants as words, electric, text, ALWAYS_PALM_MUTE, BASS_PLAYED_WITH, BASS_STRINGS,
-    BASS_TUNING, BEND_AMOUNT, BEND_TIME, BODY, FINGER_NOISE, FRETLESS, HARDNESS, MODE, MWAH,
-    PALM_MUTE_DEPTH, PICKUPS, PICKUP_TYPE, PICK_NOISE, PICK_POSITION, PLAYED_WITH, POSITION,
-    STRINGS, STRINGS_RING, STRUM_CHORDS, TONE, TUNING,
+    bass, constants as words, electric, text, ALWAYS_PALM_MUTE, BASS_PLAYED_WITH, BASS_RING_TIME,
+    BASS_STRINGS, BASS_TUNING, BEND_AMOUNT, BEND_TIME, BODY, FINGER_NOISE, FRETLESS, HARDNESS,
+    MODE, MWAH, PALM_MUTE_DEPTH, PICKUPS, PICKUP_TYPE, PICK_NOISE, PICK_POSITION, PLAYED_WITH,
+    POSITION, RING_TIME, STRINGS, STRINGS_RING, STRUM_CHORDS, TONE, TUNING,
 };
 use crate::constants::tabs;
-use crate::dsp::decibel_gain;
+use crate::dsp::{decibel_gain, MILLISECONDS_A_SECOND};
 use crate::registry::part_heading;
 use crate::synth::oscillators::{CompiledOscillators, LaneEnd, OscillatorSettings};
 use crate::FULL_PERCENT;
@@ -58,7 +59,8 @@ impl GuitarMode {
 }
 
 /// One mode of the Guitar: the heading of its first column; its techniques in the order of the keyswitch slots that
-/// choose them; the settings that choose how it is played and its tuning; how many octaves over the one from middle C a
+/// choose them; the settings that choose how it is played, its Ring time and its tuning; how long its lowest string is
+/// heard under a hand that comes to rest on it; how many octaves over the one from middle C a
 /// tune is played on it; how far its sound is turned, in decibels, to play there as loud as the Electric mode in its own
 /// register; how much louder each string plays than its levels alone make it, in decibels, the highest string first, a
 /// string under the last of them as that one; what it is played with where its strings play without that; how far a pluck
@@ -68,6 +70,8 @@ pub(crate) struct ModeTable {
     pub(crate) heading: &'static str,
     pub(crate) techniques: &'static [GuitarTechnique],
     pub(crate) played_with: &'static Setting<ChoiceKind<PlayedWith, NamedWords>>,
+    pub(crate) ring_time: &'static Setting<WholeKind>,
+    pub(crate) ring_law: RingLaw,
     pub(crate) tuning: &'static Setting<ChoiceKind<OpenTuning, NamedWords>>,
     pub(crate) register_octaves: i64,
     pub(crate) gain_decibels: f64,
@@ -184,6 +188,24 @@ impl GuitarOscillators {
         self.shows(MWAH.id()) && self.get(&FRETLESS)
     }
 
+    /// Whether its strings ring until the next note, and so the hand comes to rest on them once no note is down.
+    fn rings_to_next_note(&self) -> bool {
+        self.get(&STRINGS_RING) == RingLength::NextNote
+    }
+
+    /// Whether it shows a mode's Ring time.
+    fn shows_ring_time(&self, setting: SettingId) -> bool {
+        self.shows(setting) && self.rings_to_next_note()
+    }
+
+    /// How long the hand takes to come to rest on its strings once no note is down, in seconds, for its lowest string to
+    /// be heard for its mode's Ring time; none where they do not ring until the next note.
+    pub(super) fn seconds_to_rest(&self) -> Option<f64> {
+        let table = self.table();
+        let heard = self.get(table.ring_time) as f64 / MILLISECONDS_A_SECOND;
+        self.rings_to_next_note().then(|| table.ring_law.seconds_to_rest(heard))
+    }
+
     /// The tuning its mode reads.
     pub(crate) fn tuning(&self) -> OpenTuning {
         self.get(self.table().tuning)
@@ -271,6 +293,9 @@ impl HasLayout for GuitarOscillators {
             ObjectSetting::of(&PALM_MUTE_DEPTH),
             ObjectSetting::of(&ALWAYS_PALM_MUTE),
             ObjectSetting::of(&STRINGS_RING),
+            ObjectSetting::of(&RING_TIME).when(|guitar| guitar.shows_ring_time(RING_TIME.id())),
+            ObjectSetting::of(&BASS_RING_TIME)
+                .when(|bass| bass.shows_ring_time(BASS_RING_TIME.id())),
             ObjectSetting::of(&BEND_AMOUNT),
             ObjectSetting::of(&BEND_TIME),
         ];
@@ -296,7 +321,13 @@ impl HasLayout for GuitarOscillators {
             ],
         )
         .with_first(&[&played[..], &made_of[..], &[STRINGS_RING.id()]].concat())
-        .with_last(&[STRUM_CHORDS.id(), FRETLESS.id(), ALWAYS_PALM_MUTE.id()])
+        .with_last(&[
+            STRUM_CHORDS.id(),
+            FRETLESS.id(),
+            ALWAYS_PALM_MUTE.id(),
+            RING_TIME.id(),
+            BASS_RING_TIME.id(),
+        ])
         .with_heading_by(text::MSG_GUITAR_HEADING, |guitar, _| guitar.table().heading)
     }
 

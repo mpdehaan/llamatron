@@ -20,11 +20,13 @@ use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::constants::units::PAIR;
 
+use super::resting_hand::RingLaw;
 use super::settings::{GuitarOscillators, ModeTable, PlayedWith};
 use super::strings::{strung, StringPhysics};
 use super::touches::ELECTRIC_TECHNIQUES;
 use super::{
-    constants as words, text, BODY, PICKUPS, PICKUP_TYPE, PLAYED_WITH, STRINGS, TONE, TUNING,
+    constants as words, text, BODY, PICKUPS, PICKUP_TYPE, PLAYED_WITH, RING_TIME, STRINGS, TONE,
+    TUNING,
 };
 use crate::dsp::flushed;
 
@@ -39,6 +41,8 @@ pub(crate) static ELECTRIC_GUITAR: ModeTable = ModeTable {
     techniques: ELECTRIC_TECHNIQUES,
     played_with: &PLAYED_WITH,
     can_be_fretless: false,
+    ring_time: &RING_TIME,
+    ring_law: RingLaw { at_once: 0.13, gone_first: 0.54, heard: 1.44, rests_in: 3.0, power: 1.55 },
     tuning: &TUNING,
     register_octaves: 0,
     gain_decibels: 0.0,
@@ -49,7 +53,15 @@ pub(crate) static ELECTRIC_GUITAR: ModeTable = ModeTable {
     pickups: chosen_pickups,
     circuit: chosen_circuit,
     own: const {
-        &[PLAYED_WITH.id(), STRINGS.id(), PICKUPS.id(), PICKUP_TYPE.id(), BODY.id(), TUNING.id()]
+        &[
+            PLAYED_WITH.id(),
+            STRINGS.id(),
+            RING_TIME.id(),
+            PICKUPS.id(),
+            PICKUP_TYPE.id(),
+            BODY.id(),
+            TUNING.id(),
+        ]
     },
 };
 

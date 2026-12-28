@@ -55,7 +55,7 @@ const SOFT_SOUNDS: [(&str, &str, f64); 4] = [
 ];
 
 /// The Guitar's registry entry.
-fn guitar() -> &'static OscillatorEntry {
+pub(crate) fn guitar() -> &'static OscillatorEntry {
     oscillators::REGISTRY.iter().find(|entry| entry.name == NAME).expect("the Guitar")
 }
 

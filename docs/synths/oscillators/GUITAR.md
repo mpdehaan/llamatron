@@ -42,6 +42,7 @@ still writes it.
 | Palm mute depth | How far the picking hand's edge rests on the strings in a palm-muted note. Deeper is shorter and darker. |
 | Always palm mute | When on, every note is palm-muted, at Palm mute depth, with no keyswitch. |
 | Strings ring | How long a string sounds once its note has ended. Until the next note: until a note a step away, or one that moves the hand up or down the neck, starts; the strings of a broken chord ring together. Until played again: until the same string is played. As long as written: the string stops where its note ends. |
+| Ring time | Shown at Until the next note: a string rings until a later note stops it. When no key is down any more, the hand comes to rest on the strings and they die away under it, the high strings first. The open lowest string is heard for this time, from 150 to 5000 ms, to a hundredth of its level. |
 | Bend amount | How far a bent note rises, from 0 to 300 cents: 100 is a half step, 200 a whole step (where it starts) and 300 a step and a half. A Mod Matrix route to Osc / Bend amount moves it. |
 | Bend time | How long a bent note takes to reach the top of its bend. A Mod Matrix route to Osc / Bend time moves it. |
 | Pickups | Which pickups are heard: Neck, Neck + Middle, Middle, Middle + Bridge, Bridge or Neck + Bridge. The neck pickup is warm, the bridge pickup bright and thin. |
@@ -99,7 +100,8 @@ Strings ring says.
 
 Every pass of a clip plays its notes on the same strings, from any bar the
 song is played from and in the WAV export. When you stop the song, its strings
-stop; when it plays to its end, the last notes ring.
+stop; when it plays to its end, the last notes die away as Strings ring and
+Ring time say.
 
 The Accompaniment in guitar mode chooses the string and fret of every note it
 plays with its own Tuning, Position and Capo, and the Guitar plays each note
@@ -147,6 +149,7 @@ Tone and Position) work as above; these are its own:
 | --- | --- |
 | Played with | Fingerstyle, Plectrum, Slap or Muted thumb. Fingerstyle is round; a plectrum has a sharper start; Slap strikes the lower strings with the thumb and pops the higher strings with a finger, both near the end of the neck, so that the strings buzz on the frets; Muted thumb is short and dark, the palm resting on the strings by the bridge, as deep as Palm mute depth. |
 | String set | Round wound or Flat wound. Flat wound strings are darker and their highs die sooner. |
+| Ring time | As the guitar's, from 500 to 5000 ms, starting at 750 ms. It begins at 500 because a bass's low E is still heard for half a second after a hand comes down on it at once. For a note that ends with its key, choose As long as written in Strings ring. |
 | Fretless | When on, the bass has no frets: the fingertip stops each string, a note slides into the note a glide runs into on the same string, unplucked, over a sixteenth at the song's tempo, and a note held past three tenths of a second gains a vibrato of about ten cents each way, five times a second. An open string sounds as on a fretted bass. |
 | Mwah | Shown with Fretless: how much each stopped string touches the fingerboard in front of the fingertip. At 0 the fingertip alone; at its start, 35%, a light rub after each pluck; higher, more of the fingerboard's buzz. |
 | Tuning | 4-string (E A D G), 4-string drop D (D A D G), 4-string half step down (Eb Ab Db Gb) or 5-string (B E A D G). The number of strings follows the tuning: a five-string bass plays its low B on its fifth string. |

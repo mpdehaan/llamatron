@@ -49,10 +49,10 @@ const BROKEN_CHORD: [u8; 5] = [LOW_A, E, A, C, HIGH_E];
 /// How hard a key is struck, and so softly that its string is silent beside the others, its note and its place the same.
 const TOUCH: u8 = 100;
 const SILENT_TOUCH: u8 = 1;
-/// How long after a key its note starts, in seconds: the time a pick rests on its string.
-const PICK_RESTS: f64 = 0.008;
+/// How long after a key its note starts and ends, in seconds: the time a pick rests on its string.
+pub(crate) const PICK_RESTS: f64 = 0.008;
 /// How long a stretch a string's first partial is read over, in seconds.
-const READ_SECONDS: f64 = 0.02;
+pub(crate) const READ_SECONDS: f64 = 0.02;
 /// How near its own fall a string that rings is, how far under it a stopped one is, and how much a string may lose in
 /// the first moments after it is stopped, in decibels.
 const RINGS: f64 = 2.0;
@@ -99,7 +99,7 @@ fn repeated(note: u8, a_second: f64, share: f64, times: usize) -> Vec<TimedKey> 
 }
 
 /// A chord's keys, down and up together.
-fn chord(notes: &[u8], down: f64, up: f64) -> Vec<TimedKey> {
+pub(crate) fn chord(notes: &[u8], down: f64, up: f64) -> Vec<TimedKey> {
     let rolled = 0.004;
     let one = |(number, note): (usize, &u8)| key(*note, down + number as f64 * rolled, up);
     notes.iter().enumerate().map(one).collect()
@@ -114,16 +114,21 @@ fn electric(ring: &str) -> Instrument {
 /// What plays some notes: the keys of a MIDI keyboard, or the steps of a set, exported, each note written to start and
 /// end when its key's does.
 #[derive(Clone, Copy, Debug)]
-enum PlayedFrom {
+pub(crate) enum PlayedFrom {
     Keys,
     Steps,
 }
 
 impl PlayedFrom {
-    const ALL: [PlayedFrom; 2] = [PlayedFrom::Keys, PlayedFrom::Steps];
+    pub(crate) const ALL: [PlayedFrom; 2] = [PlayedFrom::Keys, PlayedFrom::Steps];
 
     /// What some keys, or the steps written as they play, play on a Guitar, for some seconds.
-    fn playing(self, guitar: &Instrument, keys: &[TimedKey], seconds: f64) -> PlayedSamples {
+    pub(crate) fn playing(
+        self,
+        guitar: &Instrument,
+        keys: &[TimedKey],
+        seconds: f64,
+    ) -> PlayedSamples {
         match self {
             PlayedFrom::Keys => {
                 PlayedSamples { samples: pressed_on(guitar, keys, seconds), rate: RATE }
@@ -141,9 +146,20 @@ impl PlayedFrom {
 
     /// The string of the first of some keys on the first Electric sound, its strings ringing until the next note.
     fn first_string(self, keys: &[TimedKey], seconds: f64) -> OneString {
-        let playing = |guitar: &Instrument, keys: &[TimedKey]| self.playing(guitar, keys, seconds);
         let guitars = [NEXT_NOTE, PLAYED_AGAIN].map(electric);
-        OneString::from_playings(playing, guitars.each_ref(), keys, 0)
+        self.first_string_on(guitars.each_ref(), keys, seconds)
+    }
+
+    /// The string of the first of some keys on a Guitar, and on the same one whose strings ring until they are played
+    /// again.
+    pub(crate) fn first_string_on(
+        self,
+        guitars: [&Instrument; PAIR],
+        keys: &[TimedKey],
+        seconds: f64,
+    ) -> OneString {
+        let playing = |guitar: &Instrument, keys: &[TimedKey]| self.playing(guitar, keys, seconds);
+        OneString::from_playings(playing, guitars, keys, 0)
     }
 }
 
@@ -222,16 +238,29 @@ impl OneString {
 
     /// How far under its own fall its first partial is at a moment, in seconds from the start, in decibels.
     pub(crate) fn under_its_fall(&self, seconds: f64) -> f64 {
-        let hertz = frequency_of(f64::from(self.note));
+        self.partial_under_its_fall(1, seconds)
+    }
+
+    /// How far under its own fall one of its partials is at a moment, in seconds from the start, in decibels.
+    pub(crate) fn partial_under_its_fall(&self, number: usize, seconds: f64) -> f64 {
+        let hertz = number as f64 * frequency_of(f64::from(self.note));
         let half = READ_SECONDS / 2.0;
         let level =
             |playing: &PlayedSamples| playing.power((seconds - half, seconds + half), hertz);
         decibels(level(&self.ringing), level(&self.played))
     }
+
+    /// How long after a moment its first partial is first so many decibels under its own fall, in seconds.
+    pub(crate) fn seconds_until_under(&self, fallen: f64, from: f64) -> f64 {
+        let (step, most) = (0.001, 800);
+        let after = |step_number: usize| step_number as f64 * step;
+        let first = (0..most).find(|number| self.under_its_fall(from + after(*number)) >= fallen);
+        after(first.unwrap_or(most))
+    }
 }
 
 /// Assert that a string is within some decibels of its own fall at a moment.
-fn assert_rings(string: &OneString, seconds: f64, within: f64, what: &str) {
+pub(crate) fn assert_rings(string: &OneString, seconds: f64, within: f64, what: &str) {
     let under = string.under_its_fall(seconds);
     assert!(under.abs() <= within, "{what}, key {}: {under} dB under", string.note);
 }
@@ -249,13 +278,16 @@ fn level_between(playing: &PlayedSamples, from: f64, to: f64) -> f64 {
 }
 
 #[test]
-fn a_string_rings_on_by_its_own_decay_after_its_note_ends() {
-    let (up, read_at, seconds) = (0.3, 0.8, 1.0);
+fn a_string_rings_on_by_its_own_decay_after_its_note_ends_while_another_is_down() {
+    let (up, next_down, read_at, seconds) = (0.3, 0.2, 0.8, 1.0);
     let its_fall = 1.0;
     for from in PlayedFrom::ALL {
-        let playing = |up: f64| from.playing(&electric(NEXT_NOTE), &[key(A, 0.0, up)], seconds);
+        let playing = |up: f64| {
+            let keys = [key(E, 0.0, up), key(C, next_down, seconds)];
+            from.playing(&electric(NEXT_NOTE), &keys, seconds)
+        };
         let level = |playing: PlayedSamples| {
-            playing.power((read_at, read_at + READ_SECONDS), frequency_of(f64::from(A)))
+            playing.power((read_at, read_at + READ_SECONDS), frequency_of(f64::from(E)))
         };
         let under = decibels(level(playing(seconds)), level(playing(up)));
         assert!(under.abs() <= its_fall, "{from:?}: {under} dB under its fall");
@@ -339,7 +371,7 @@ fn no_two_starts_of_a_repeated_note_are_the_same() {
 }
 
 /// When the first of two keys comes up, when the second goes down and when that comes up, in seconds.
-const FIRST_UP: f64 = 0.3;
+const FIRST_UP: f64 = 0.42;
 const NEXT_DOWN: f64 = 0.5;
 const NEXT_UP: f64 = 1.2;
 /// How long after the note that stops a string starts it is read as stopped, in seconds.
@@ -387,7 +419,7 @@ fn a_finger_that_is_late_stops_its_string() {
 }
 
 /// A note whose finger waits past the start of the next, and the note after that.
-const WAITS_PAST_NEXT: [TimedKey; 3] = [key(A, 0.0, 0.6), key(B, 0.3, 0.8), key(B, 1.0, 1.4)];
+const WAITS_PAST_NEXT: [TimedKey; 3] = [key(A, 0.0, 0.6), key(B, 0.3, 0.94), key(B, 1.0, 1.4)];
 
 #[test]
 fn a_finger_that_waits_past_a_note_lets_its_string_ring_until_the_one_after() {
@@ -402,7 +434,7 @@ fn a_finger_that_waits_past_a_note_lets_its_string_ring_until_the_one_after() {
 }
 
 /// When a chord is let go, when it is played again and when that is let go, in seconds.
-const CHORD_UP: f64 = 0.2;
+const CHORD_UP: f64 = 0.4;
 const CHORD_AGAIN: f64 = 0.5;
 const CHORD_ENDS: f64 = 0.8;
 
@@ -425,7 +457,7 @@ fn a_chords_strings_ring_until_the_chord_is_played_again() {
 fn a_written_chords_strings_ring_until_the_chord_is_played_again() {
     // C1 E1 G1 B1, no note of which is near a partial of another.
     let notes = [48, 52, 55, 59];
-    let read = (0.39, 0.49);
+    let read = (0.42, 0.49);
     let playing = |ring: &str| {
         let again_up = 0.7;
         let roots = [key(notes[0], 0.0, CHORD_UP), key(notes[0], CHORD_AGAIN, again_up)];
@@ -494,20 +526,14 @@ const STRING_STOPS: [StringStop; 3] = [
     },
 ];
 
-/// How long after a moment a string is first 20 dB under its own fall, in seconds.
-fn seconds_to_twenty_under(string: &OneString, from: f64) -> f64 {
-    let (step, most) = (0.001, 400);
-    let fallen = 20.0;
-    let after = |step_number: usize| step_number as f64 * step;
-    let first = (0..most).find(|number| string.under_its_fall(from + after(*number)) >= fallen);
-    after(first.unwrap_or(most))
-}
+/// How far under its own fall a string is as it is read to be stopped, in decibels.
+const NEARLY_STOPPED: f64 = 20.0;
 
 #[test]
 fn a_thin_string_is_stopped_sooner_than_a_thick_one() {
     for StringStop { keys, soonest, latest } in STRING_STOPS {
         let string = OneString::new(NEXT_NOTE, &keys, 0, NEXT_UP);
-        let after = seconds_to_twenty_under(&string, keys[1].down + PICK_RESTS);
+        let after = string.seconds_until_under(NEARLY_STOPPED, keys[1].down + PICK_RESTS);
         assert!((soonest..=latest).contains(&after), "key {}: {after} s", string.note);
     }
 }
@@ -544,24 +570,28 @@ fn strings_ring_until_played_again_or_as_long_as_written_where_it_says_so() {
     assert_rings(&string, NEXT_DOWN + RINGS_AFTER, RINGS, "Until played again");
     let (seconds, soonest, latest) = (0.8, 0.04, 0.07);
     let string = OneString::new(WRITTEN, &[key(A, 0.0, FIRST_UP)], 0, seconds);
-    let after = seconds_to_twenty_under(&string, FIRST_UP + PICK_RESTS);
+    let after = string.seconds_until_under(NEARLY_STOPPED, FIRST_UP + PICK_RESTS);
     assert!((soonest..=latest).contains(&after), "As long as written: {after} s");
 }
 
-/// An eighth and a half of one at 100 quarter notes a minute, in seconds, a broken chord's step and how long its keys
-/// are down.
+/// An eighth at 100 quarter notes a minute and nine tenths of one, in seconds, a broken chord's step and how long its
+/// keys are down.
 const STEP: f64 = 2.0 * SIXTEENTH;
-const STEP_DOWN: f64 = SIXTEENTH;
+const STEP_DOWN: f64 = 0.9 * STEP;
 /// A bar of eight such steps, in seconds.
 const BAR: f64 = 8.0 * STEP;
 
-/// The keys of a broken chord, a step each, down for half of it, and then those of another note.
+/// The keys of a broken chord and then those of another note, a step each, the last down until the bar's end.
 fn broken_chord_then(notes: &[u8], next: Option<u8>) -> Vec<TimedKey> {
     let one = |(number, note): (usize, &u8)| {
         let down = number as f64 * STEP;
         key(*note, down, down + STEP_DOWN)
     };
-    notes.iter().chain(&next).enumerate().map(one).collect()
+    let mut keys: Vec<TimedKey> = notes.iter().chain(&next).enumerate().map(one).collect();
+    if let Some(last) = keys.last_mut() {
+        last.up = BAR;
+    }
+    keys
 }
 
 #[test]
@@ -604,11 +634,13 @@ fn a_fretted_string_is_stopped_as_the_hand_moves_out_of_its_reach() {
     assert_stopped(&string, NEXT_DOWN + PICK_RESTS + STOPPED_AFTER, "a fretted string");
 }
 
-/// A broken chord as a clip plays it: an eighth a note, each written half as long.
+/// A broken chord as a clip plays it: an eighth a note, each written to the next and the last to the bar's end.
 fn written_broken_chord() -> Vec<LineNote> {
+    let (an_eighth, a_bar) = (2, 16);
     let one = |(number, note): (usize, &u8)| {
-        let start = 2 * number as i128;
-        line_note(f64::from(*note), start, start + 1)
+        let start = an_eighth * number as i128;
+        let is_last = number + 1 == BROKEN_CHORD.len();
+        line_note(f64::from(*note), start, if is_last { a_bar } else { start + an_eighth })
     };
     BROKEN_CHORD.iter().enumerate().map(one).collect()
 }
@@ -622,7 +654,9 @@ fn a_clips_broken_chord_rings_as_one_whose_strings_nothing_stops() {
         rate: RATE,
     };
     assert_eq!(playing(NEXT_NOTE).samples, playing(PLAYED_AGAIN).samples);
-    let last = |ring: &str| level_between(&playing(ring), BAR - read, BAR);
-    let under = last(NEXT_NOTE) - last(WRITTEN);
+    let first_string = |ring: &str| {
+        playing(ring).power((BAR - read, BAR), frequency_of(f64::from(BROKEN_CHORD[0])))
+    };
+    let under = decibels(first_string(NEXT_NOTE), first_string(WRITTEN));
     assert!(under >= STOPPED, "one as long as written is only {under} dB under");
 }

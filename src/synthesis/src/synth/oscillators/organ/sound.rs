@@ -421,6 +421,7 @@ mod tests {
                         seconds: place as f64 / RATE,
                         released: None,
                         ended: None,
+                        rested: None,
                         moves: OscillatorModulation::default(),
                         rate: RATE,
                         at,

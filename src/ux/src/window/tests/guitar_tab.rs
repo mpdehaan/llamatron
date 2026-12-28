@@ -3,8 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Guitar on a track's Instrument page, by keys and clicks: Guitar chosen as the Type shows its settings at their
 //! starting values under their headings; `]` and `[` step Pick position within its range and ENTER on Pickups opens its
-//! picker on the current choice; the Preset list offers the Guitar's presets, its plain sound first; and the Keyswitch
-//! Map shows the Guitar's ten techniques on MIDI notes 0 to 9 with nothing saved, and none once another type is chosen.
+//! picker on the current choice; Ring time is shown only where the strings ring until the next note, and a bass has its
+//! own; the Preset list offers the Guitar's presets, its plain sound first; and the Keyswitch Map shows the Guitar's ten
+//! techniques on MIDI notes 0 to 9 with nothing saved, and none once another type is chosen.
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::instrument::KEYSWITCHES;
@@ -29,19 +30,31 @@ const GUITAR: &str = "Guitar";
 const BASIC: &str = "Basic";
 /// The Guitar's choices with the ones they start on, as the tab shows them, column by column.
 const STARTING_CHOICES: [(&str, &str); 7] = [
-    ("Mode", "Electric"),
+    (MODE, "Electric"),
     ("Played with", "Plectrum"),
     ("Strings", "Regular"),
-    ("Strings ring", "Until the next note"),
+    (STRINGS_RING, TO_NEXT_NOTE),
     ("Pickups", "Neck"),
     ("Pickup type", "Single coil"),
     ("Body", "Solid"),
 ];
+/// Mode's label, and its choice of a bass.
+const MODE: &str = "Mode";
+const BASS: &str = "Bass";
+/// Ring time's label, the milliseconds a guitar's and a bass's start at, the label of the setting it is shown for, the
+/// choice it is shown at and the two it is not.
+const RING_TIME: &str = "Ring time";
+const STARTING_RING: i64 = 1440;
+const STARTING_BASS_RING: i64 = 750;
+const STRINGS_RING: &str = "Strings ring";
+const TO_NEXT_NOTE: &str = "Until the next note";
+const OTHER_RINGING: [&str; 2] = ["Until played again", "As long as written"];
 /// Tuning's label; it starts on the first tuning its picker names, standard tuning.
 const TUNING: &str = "Tuning";
 /// The Guitar's settings that are numbers, each with the number it starts at and the text its unit fills.
-const STARTING_NUMBERS: [(&str, i64, &str); 4] = [
+const STARTING_NUMBERS: [(&str, i64, &str); 5] = [
     ("Pick position", 90, MSG_MILLIMETERS_SHOWN),
+    (RING_TIME, STARTING_RING, MSG_MILLISECONDS_SHOWN),
     ("Bend amount", 200, MSG_CENTS_SHOWN),
     ("Bend time", 150, MSG_MILLISECONDS_SHOWN),
     ("Position", 5, MSG_NUMBER_SHOWN),
@@ -153,6 +166,33 @@ fn step_keys_move_pick_position_within_its_range_and_enter_opens_the_pickups_pic
     reader.press(Key::Enter);
     assert_eq!(reader.subwindow_rows(), PICKUP_CHOICES);
     assert_eq!(reader.list_cursor().as_deref(), Some(STARTING_PICKUPS));
+}
+
+#[test]
+fn ring_time_is_shown_only_where_strings_ring_until_the_next_note() {
+    let mut reader = on_guitar();
+    let starting = shown(MSG_MILLISECONDS_SHOWN, STARTING_RING);
+    for other in OTHER_RINGING {
+        choose_with_enter(&mut reader, STRINGS_RING, other);
+        assert_eq!(reader.value(RING_TIME), None, "{other}");
+        choose_with_enter(&mut reader, STRINGS_RING, TO_NEXT_NOTE);
+        assert_eq!(reader.value(RING_TIME), Some(starting.as_str()), "{TO_NEXT_NOTE}");
+    }
+}
+
+#[test]
+fn a_bass_chosen_by_mode_alone_starts_at_a_ring_time_of_its_own() {
+    let mut reader = on_guitar();
+    choose_with_enter(&mut reader, MODE, BASS);
+    let starting = shown(MSG_MILLISECONDS_SHOWN, STARTING_BASS_RING);
+    assert_eq!(reader.value(RING_TIME), Some(starting.as_str()));
+}
+
+/// Choose a value of a setting in the picker that ENTER opens.
+fn choose_with_enter(reader: &mut UiDescriptionReader, setting: &str, choice: &str) {
+    assert!(reader.move_to(setting), "the cursor reaches {setting}");
+    reader.press(Key::Enter);
+    assert!(reader.click_subwindow_row(choice), "{choice} is offered");
 }
 
 #[test]

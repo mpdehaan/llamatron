@@ -8,10 +8,13 @@
 use llamatron_core::editing::described::HasSettings as _;
 
 use super::electric::{PickupCircuit, PickupParts, PickupPlaces, PickupType};
+use super::resting_hand::RingLaw;
 use super::settings::{GuitarOscillators, ModeTable};
 use super::strings::{wound_strung, StringPhysics, WoundGauge};
 use super::touches::BASS_TECHNIQUES;
-use super::{text, BASS_PLAYED_WITH, BASS_STRINGS, BASS_TUNING, FRETLESS, MWAH, TONE};
+use super::{
+    text, BASS_PLAYED_WITH, BASS_RING_TIME, BASS_STRINGS, BASS_TUNING, FRETLESS, MWAH, TONE,
+};
 
 /// The scale length, from the nut to the bridge, in meters: 34 inches.
 const BASS_SCALE: f64 = 0.864;
@@ -42,12 +45,14 @@ const BASS_GAIN_DECIBELS: f64 = 3.8;
 /// E: chosen by ear.
 const STRING_DECIBELS: [f64; 4] = [-1.5, -0.5, 0.5, 1.5];
 
-/// The Bass mode: under the heading Bass, its own techniques, Played with, String set, Fretless, Mwah and Tuning, a
-/// bass's strings, and its split coil with Tone.
+/// The Bass mode: under the heading Bass, its own techniques, Played with, String set, Ring time, Fretless, Mwah and
+/// Tuning, a bass's strings, and its split coil with Tone.
 pub(crate) static BASS: ModeTable = ModeTable {
     heading: text::MSG_BASS_HEADING,
     techniques: BASS_TECHNIQUES,
     played_with: &BASS_PLAYED_WITH,
+    ring_time: &BASS_RING_TIME,
+    ring_law: RingLaw { at_once: 0.5, gone_first: 1.75, heard: 1.75, rests_in: 2.0, power: 1.58 },
     tuning: &BASS_TUNING,
     register_octaves: BASS_REGISTER,
     gain_decibels: BASS_GAIN_DECIBELS,
@@ -59,7 +64,14 @@ pub(crate) static BASS: ModeTable = ModeTable {
     pickups: split_coil,
     circuit: split_circuit,
     own: const {
-        &[BASS_PLAYED_WITH.id(), BASS_STRINGS.id(), FRETLESS.id(), MWAH.id(), BASS_TUNING.id()]
+        &[
+            BASS_PLAYED_WITH.id(),
+            BASS_STRINGS.id(),
+            BASS_RING_TIME.id(),
+            FRETLESS.id(),
+            MWAH.id(),
+            BASS_TUNING.id(),
+        ]
     },
 };
 

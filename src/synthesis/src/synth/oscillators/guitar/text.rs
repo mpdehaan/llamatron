@@ -20,6 +20,7 @@ pub(crate) const MSG_FINGER_NOISE: &str = "Finger noise";
 pub(crate) const MSG_STRINGS: &str = "Strings";
 pub(crate) const MSG_PALM_MUTE_DEPTH: &str = "Palm mute depth";
 pub(crate) const MSG_STRINGS_RING: &str = "Strings ring";
+pub(crate) const MSG_RING_TIME: &str = "Ring time";
 pub(crate) const MSG_BEND_AMOUNT: &str = "Bend amount";
 pub(crate) const MSG_BEND_TIME: &str = "Bend time";
 /// The Mod Matrix destinations of Bend amount and Bend time.

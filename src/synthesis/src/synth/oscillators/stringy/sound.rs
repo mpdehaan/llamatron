@@ -586,6 +586,7 @@ mod tests {
                     seconds: (place - self.key.from) as f64 / RATE,
                     released: self.key.released,
                     ended: None,
+                    rested: None,
                     moves: OscillatorModulation::default(),
                     rate: RATE,
                     at: place - first,

@@ -142,6 +142,8 @@ pub struct Patch {
     pub(crate) playing: VoiceList,
     /// The keys held down on the instrument, whose span an oscillator type may play, as Growl's Duo does.
     pub(crate) pressed_keys: PressedKeys,
+    /// The sample at which the last note of the instrument that was down ended, none while a note is down.
+    pub(crate) rested_at: Option<i64>,
     /// The hits of drum voices that ended this block, kept for the engine to throw away off the audio thread, since the
     /// instrument may be worked out on another thread.
     pub(crate) spent: Vec<HitSamples>,
@@ -208,15 +210,17 @@ impl Patch {
     /// Go on from the memory of the sound an edit replaces, which is thrown away after, as its voices go on from
     /// theirs (carry): its effects' motion and how long they still ring, so that a tail or a held sound goes on after
     /// an edit made once the last note has ended; its LFOs and Snails where they stood, at the song's tempo; each CC's
-    /// last value; the keys held down; and the memory of its parts (modular's carry). Only the settings are the edit's,
-    /// and each that moves glides there from where the old sound had it, the edit's glide starting again; its volume and
-    /// pan glide in the middle of a play alone, a new play starting at its own at once.
+    /// last value; the keys held down, and since when no note is down; and the memory of its parts (modular's carry).
+    /// Only the settings are the edit's, and each that moves glides there from where the old sound had it, the edit's
+    /// glide starting again; its volume and pan glide in the middle of a play alone, a new play starting at its own at
+    /// once.
     pub(crate) fn carry_memory(&mut self, from: &mut Patch) {
         if self.play == from.play {
             self.side_levels.carry(&from.side_levels);
         }
         self.effects.carry(&mut from.effects);
         self.pressed_keys = from.pressed_keys;
+        self.rested_at = from.rested_at;
         self.tail_left = from.tail_left;
         self.lfos.carry(&from.lfos);
         if let Some(tempo) = from.tempo {
@@ -272,8 +276,9 @@ impl Patch {
     }
 
     /// End a voice's note at a sample, as its key comes up or as it is written: the voice released, or, where its lane
-    /// goes on sounding, only noted as ended, unless a later note that stops the lane has just started.
-    pub(crate) fn end_note(&self, playing: &mut VoiceList, place: usize, sample: i64) {
+    /// goes on sounding, only noted as ended, unless a later note that stops the lane has just started. The instrument
+    /// rests from then on where no other note is down.
+    pub(crate) fn end_note(&mut self, playing: &mut VoiceList, place: usize, sample: i64) {
         let is_released = self.sound.modular().oscillator.lane_end() == LaneEnd::AtItsEnd
             || self.has_ended_late(playing, &playing[place], sample);
         let voice = &mut playing[place];
@@ -282,6 +287,8 @@ impl Patch {
         } else {
             voice.ended_at = Some(sample);
         }
+        let is_down = |voice: &Voice| voice.is_held() && voice.cut_at.is_none();
+        self.rested_at = (!playing.iter().any(is_down)).then_some(sample);
     }
 
     /// Whether a note that ends at a sample does so shortly after the start of a later note that stops its lane.
@@ -656,6 +663,7 @@ impl Patch {
         // A drum's hit stands in for the oscillators, on each side of a kit as loud as its drum's place there.
         let hit_sides = self.sides(voice.pitch).unwrap_or(StereoGains { left: 1.0, right: 1.0 });
         let hit = voice.hit.clone();
+        let rested_at = self.rested_at;
         let modular = self.sound.modular_mut();
         // A hit rings out on its own past its note's end, as an oscillator with an envelope of its own does.
         let rings_out = modular.rings_out() || hit.is_some();
@@ -754,6 +762,7 @@ impl Patch {
                     seconds: note.age,
                     released: note.released,
                     ended: voice.ended_at.map(|ended| (ended - voice.start) as f64 / rate),
+                    rested: rested_at.map(|rested| (rested - voice.start) as f64 / rate),
                     moves,
                     rate,
                     at: offset + place,

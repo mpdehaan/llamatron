@@ -244,6 +244,7 @@ impl AudioEngine {
             marks: event.details.marks,
         });
         voice.keys_down = keys_down_at(playing, event.sample);
+        patch.rested_at = None;
         patch.stop_ringing_for(playing, &voice);
         let Some(mut voice) = take_over_voice(patch, playing, voice) else {
             return;

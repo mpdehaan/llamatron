@@ -11,12 +11,13 @@ use llamatron_math::constants::units::PAIR;
 use llamatron_playback::realtime::keys::{KeyEngine, SoundingKey};
 use llamatron_playback::realtime::test_clock::TestClock;
 use llamatron_synthesis::synth::oscillators::frequency_of;
+use llamatron_synthesis::synth::oscillators::guitar::constants::{PLAYED_AGAIN, STRINGS_RING};
 
 use super::guitar_lines::{decibels, PlayedSamples};
-use super::guitar_plucks::{preset_without_noises, PICKED};
+use super::guitar_plucks::{preset_without_noises_with, PICKED};
 use super::guitar_steps::{set_of_notes, WrittenNote};
 use super::held_keys::{lead_synth, playback_on, rendered_keys, CHANNELS};
-use super::testing::RATE;
+use super::testing::{text, RATE};
 
 /// The note the song plays, on the low E string, and the key pressed while it rings.
 const LOW_G: u8 = 43;
@@ -32,7 +33,8 @@ const TICK: f64 = 0.010;
 /// How long a level is read, in seconds.
 const READ_SECONDS: f64 = 0.040;
 
-/// A song's one note on a Guitar, what is played beside it, and when the song is stopped, in seconds.
+/// A song's one note on a Guitar whose strings ring until they are played again, what is played beside it, and when the
+/// song is stopped, in seconds.
 #[derive(Clone, Copy)]
 struct OneNoteSong {
     lasts: f64,
@@ -48,7 +50,7 @@ impl OneNoteSong {
         let OneNoteSong { lasts, note_ends, note_touch, key, stopped } = *self;
         let note =
             WrittenNote { note: LOW_G, start: NOTE_STARTS, end: note_ends, velocity: note_touch };
-        let guitar = preset_without_noises(PICKED);
+        let guitar = preset_without_noises_with(PICKED, &[(STRINGS_RING, text(PLAYED_AGAIN))]);
         let document = Document::new(set_of_notes(&guitar, &[note], lasts), None);
         let clock = TestClock::default();
         let mut playback = playback_on(&clock);

@@ -79,6 +79,7 @@ impl KeyRun {
                 seconds: place as f64 / rate,
                 released: None,
                 ended: None,
+                rested: None,
                 moves: OscillatorModulation::default(),
                 rate,
                 at,

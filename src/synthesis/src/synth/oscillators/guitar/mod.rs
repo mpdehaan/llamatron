@@ -18,6 +18,7 @@ mod level;
 mod modal;
 mod noises;
 mod presets;
+mod resting_hand;
 pub(crate) mod settings;
 mod sound;
 mod strings;
@@ -75,6 +76,13 @@ const STARTING_BEND_CENTS: i64 = 200;
 const SHORTEST_BEND: i64 = 50;
 const LONGEST_BEND: i64 = 500;
 const STARTING_BEND: i64 = 150;
+/// A guitar's shortest Ring time and where it starts, a bass's, and the longest of both, in milliseconds: the shortest is
+/// as long as the lowest string is heard under a hand that comes down on it at once.
+const SHORTEST_RING: i64 = 150;
+const STARTING_RING: i64 = 1440;
+const SHORTEST_BASS_RING: i64 = 500;
+const STARTING_BASS_RING: i64 = 750;
+const LONGEST_RING: i64 = 5000;
 /// The highest fret the fretting hand's first finger is at.
 const HIGHEST_POSITION: i64 = 12;
 
@@ -145,6 +153,22 @@ pub(crate) static STRINGS_RING: Setting<ChoiceKind<RingLength, NamedWords>> = Se
     ChoiceKind::only_named(text::MSG_STRINGS_RING_NAMES),
 )
 .defaulting_to(RingLength::NextNote);
+/// How long a guitar's lowest string is heard once no note is down, the hand coming to rest on it, where the strings
+/// ring until the next note.
+pub(crate) static RING_TIME: Setting<WholeKind> = declared::milliseconds(
+    constants::RING_TIME,
+    text::MSG_RING_TIME,
+    (SHORTEST_RING, LONGEST_RING),
+)
+.defaulting_to(STARTING_RING);
+/// How long a bass's lowest string is heard once no note is down, the hand coming to rest on it, where the strings ring
+/// until the next note.
+pub(crate) static BASS_RING_TIME: Setting<WholeKind> = declared::milliseconds(
+    constants::BASS_RING_TIME,
+    text::MSG_RING_TIME,
+    (SHORTEST_BASS_RING, LONGEST_RING),
+)
+.defaulting_to(STARTING_BASS_RING);
 /// Whether every note is palm-muted, at Palm mute depth, with no keyswitch.
 pub(crate) static ALWAYS_PALM_MUTE: Setting<FlagKind> =
     Setting::new(constants::ALWAYS_PALM_MUTE, text::MSG_ALWAYS_PALM_MUTE, FlagKind)
@@ -246,6 +270,8 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
         const {
             &[
                 STRINGS_RING.id(),
+                RING_TIME.id(),
+                BASS_RING_TIME.id(),
                 STRUM_CHORDS.id(),
                 PICK_NOISE.id(),
                 BEND_AMOUNT.id(),

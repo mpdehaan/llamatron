@@ -218,10 +218,15 @@ const AS_LOUD_AS_PICK: Range<f64> = -2.5..2.5;
 const MARKED_LOUDER: [f64; 6] = [-0.65, -0.75, -0.75, 1.25, 0.75, 0.15];
 const MARKED_WITHIN: f64 = 0.5;
 
+/// A playing at a rate as the ear hears it from both sides.
+pub(crate) fn heard_sound(playing: &[f32], rate: f64) -> WeightedSound {
+    let both: Vec<f64> = playing.iter().flat_map(|sample| [f64::from(*sample); CHANNELS]).collect();
+    WeightedSound::new(&both, rate)
+}
+
 /// How loud the ear hears a stretch of a playing, in seconds, in decibels of full scale.
 pub(crate) fn heard_decibels(playing: &[f32], stretch: &Range<f64>) -> f64 {
-    let both: Vec<f64> = playing.iter().flat_map(|sample| [f64::from(*sample); CHANNELS]).collect();
-    decibels(WeightedSound::new(&both, RATE).power(stretch), 1.0)
+    decibels(heard_sound(playing, RATE).power(stretch), 1.0)
 }
 
 /// How loud the ear hears the start of a playing, in decibels of full scale.

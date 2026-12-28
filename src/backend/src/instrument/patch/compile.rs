@@ -268,6 +268,7 @@ impl Patch {
             tempo: None,
             playing: VoiceList::with_room(MOST_VOICES_AN_INSTRUMENT),
             pressed_keys: PressedKeys::default(),
+            rested_at: None,
             spent: Vec::with_capacity(MOST_VOICES_AN_INSTRUMENT),
             worked: BlockOutcome::Silent,
             work_seconds: 0.0,

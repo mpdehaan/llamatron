@@ -154,7 +154,13 @@ pub(crate) fn preset_named(name: &str) -> Instrument {
 
 /// The Guitar's preset of a name with no noise of the hands, so that a string at rest sounds from its note on.
 pub(crate) fn preset_without_noises(name: &str) -> Instrument {
-    preset_with(name, &[(PICK_NOISE, whole(0)), (FINGER_NOISE, whole(0))])
+    preset_without_noises_with(name, &[])
+}
+
+/// The Guitar's preset of a name with no noise of the hands and settings of its own.
+pub(crate) fn preset_without_noises_with(name: &str, own: &[(&str, Data)]) -> Instrument {
+    let silent = [(PICK_NOISE, whole(0)), (FINGER_NOISE, whole(0))];
+    preset_with(name, &[&silent[..], own].concat())
 }
 
 /// What an instrument plays of some notes, up to a sample.

@@ -1199,6 +1199,9 @@ pub struct SampledNote {
     pub seconds: f64,
     pub released: Option<f64>,
     pub ended: Option<f64>,
+    /// When the last note of the instrument that was down ended, in seconds after this one's start; none while one is
+    /// down.
+    pub rested: Option<f64>,
     pub moves: OscillatorModulation,
     pub rate: f64,
     pub at: usize,
@@ -1216,6 +1219,7 @@ impl SampledNote {
             seconds: 0.0,
             released: None,
             ended: None,
+            rested: None,
             moves: OscillatorModulation::default(),
             rate: crate::dsp::testing::RATE,
             at: 0,
