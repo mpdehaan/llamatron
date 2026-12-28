@@ -19,6 +19,7 @@ The conventions every page, dialog and message follows. What one page does is in
 - Each region MUST act on itself: the sidebar's buttons and keys on the sidebar's selection, a page's on what the page shows.
 - A page, list or dialog that does not fit its area MUST scroll, with the cursor in view.
 - When a person changes a value, the tabs, labels, values and buttons on the tab shown MUST stay where they are.
+- A setting that is shown only for some values of another setting in its list MUST be at the end of that list, and its place MUST stay empty while it is hidden, so that no other setting moves.
 - A column MUST be wide enough for its widest value.
 
 **MUST NOT**
