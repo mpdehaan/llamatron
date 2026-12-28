@@ -8,19 +8,17 @@
 use llamatron_backend::constants::wire::event::NOTE_OFF;
 use llamatron_backend::engine::EngineEvent;
 use llamatron_core::data::Data;
-use llamatron_math::Rational;
 use llamatron_synthesis::constants::file_format::{FilterSharingWords, SoundWords};
 use llamatron_synthesis::constants::spec::{self, ENVELOPES, MATRIX, OSCILLATORS};
 use llamatron_synthesis::dsp::threads::map_on_threads;
 use llamatron_synthesis::synth::matrix::Source;
-use llamatron_synthesis::synth::note_details::{NoteDetails, NoteMarks};
-use llamatron_synthesis::synth::oscillators::speech::{LineFit, SaidLine};
+use llamatron_synthesis::synth::note_details::NoteMarks;
 use llamatron_synthesis::synth::oscillators::REGISTRY;
 use llamatron_synthesis::synth::sound::offered_types;
 use llamatron_tests::sounds::{list, source_word};
 
 use crate::synths::testing::{
-    engine_of, instrument, placed_marks, rendered, route, sound, struck, text, typed, whole, CHUNK,
+    engine_of, instrument, rendered, route, sent_details, sound, struck, text, typed, whole, CHUNK,
     PITCH, UNDER_THE_LIMITER,
 };
 
@@ -159,24 +157,15 @@ impl StruckTrial {
     }
 }
 
-/// What a note of a pitch carries to a sound: the word it says to a speech synth, and its place on a sound that plays
-/// in lanes.
-fn details_for(made: &Data, pitch: f64) -> NoteDetails {
-    let is_speech =
-        made.get(OSCILLATORS).and_then(|part| part.get(spec::TYPE)) == Some(&text(spec::SPEECH));
-    let word = SaidLine { line: 0, length: Rational::from(1), fit: LineFit::Natural };
-    let marks = placed_marks(&instrument(made.clone()), pitch, NoteMarks::default());
-    NoteDetails { words_line: is_speech.then_some(word), marks }
-}
-
 /// What a sound plays of a first note at a velocity and, struck over it at a sample, a second at another; the first
 /// alone where none is struck.
 fn played(made: &Data, over: StruckOver, first: f64, second: Option<(usize, f64)>) -> Vec<f64> {
-    let mut engine = engine_of(&instrument(made.clone()));
+    let played = instrument(made.clone());
+    let mut engine = engine_of(&played);
     let note = |pitch: f64, velocity: f64, sample: usize| EngineEvent {
         velocity,
         sample: sample as i64,
-        details: details_for(made, pitch),
+        details: sent_details(&played, pitch, NoteMarks::default()),
         ..struck(pitch)
     };
     engine.schedule(note(PITCH, first, 0));

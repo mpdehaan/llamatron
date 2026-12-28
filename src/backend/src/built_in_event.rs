@@ -46,6 +46,7 @@ impl BuiltInEvent {
             control::FADE_FINE => (event::FADE_FINE, 0.0, velocity),
             control::PLAY_STARTED => (event::PLAY_STARTED, 0.0, 0.0),
             control::PLAY_STOPPED => (event::PLAY_STOPPED, 0.0, 0.0),
+            control::RINGING_STOPPED => (event::RINGING_STOPPED, 0.0, 0.0),
             _ => (event::CONTROL, f64::from(number), velocity),
         };
         BuiltInEvent { kind, pitch, velocity }

@@ -13,7 +13,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_NECK_SINGLE_COIL_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(76)),
+            (spec::VOLUME, Whole(82)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -22,10 +22,13 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (words::PLAYED_WITH, Text(words::PLECTRUM)),
                     (words::PICK_POSITION, Whole(90)),
                     (words::HARDNESS, Whole(70)),
+                    (words::STRUM_CHORDS, Flag(true)),
+                    (words::PICK_NOISE, Whole(50)),
+                    (words::FINGER_NOISE, Whole(20)),
                     (words::STRINGS, Text(words::REGULAR)),
                     (words::PALM_MUTE_DEPTH, Whole(60)),
                     (words::ALWAYS_PALM_MUTE, Flag(false)),
-                    (words::LET_RING, Flag(false)),
+                    (words::STRINGS_RING, Text(words::NEXT_NOTE)),
                     (words::BEND_AMOUNT, Whole(200)),
                     (words::BEND_TIME, Whole(150)),
                     (words::PICKUPS, Text(words::NECK)),
@@ -33,7 +36,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (words::TONE, Whole(100)),
                     (words::BODY, Text(words::SOLID)),
                     (words::TUNING, Text(words::STANDARD)),
-                    (words::POSITION, Whole(0)),
+                    (words::POSITION, Whole(5)),
                 ]),
             ),
             NO_FILTER,
@@ -43,7 +46,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_NECK_MIDDLE_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(83)),
+            (spec::VOLUME, Whole(82)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -52,10 +55,13 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (words::PLAYED_WITH, Text(words::PLECTRUM)),
                     (words::PICK_POSITION, Whole(90)),
                     (words::HARDNESS, Whole(70)),
+                    (words::STRUM_CHORDS, Flag(true)),
+                    (words::PICK_NOISE, Whole(50)),
+                    (words::FINGER_NOISE, Whole(20)),
                     (words::STRINGS, Text(words::REGULAR)),
                     (words::PALM_MUTE_DEPTH, Whole(60)),
                     (words::ALWAYS_PALM_MUTE, Flag(false)),
-                    (words::LET_RING, Flag(false)),
+                    (words::STRINGS_RING, Text(words::NEXT_NOTE)),
                     (words::BEND_AMOUNT, Whole(200)),
                     (words::BEND_TIME, Whole(150)),
                     (words::PICKUPS, Text(words::NECK_MIDDLE)),
@@ -63,7 +69,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (words::TONE, Whole(100)),
                     (words::BODY, Text(words::SOLID)),
                     (words::TUNING, Text(words::STANDARD)),
-                    (words::POSITION, Whole(0)),
+                    (words::POSITION, Whole(5)),
                 ]),
             ),
             NO_FILTER,
@@ -73,7 +79,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_BRIDGE_HARD_PICK_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(78)),
+            (spec::VOLUME, Whole(85)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -82,10 +88,13 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (words::PLAYED_WITH, Text(words::PLECTRUM)),
                     (words::PICK_POSITION, Whole(60)),
                     (words::HARDNESS, Whole(85)),
+                    (words::STRUM_CHORDS, Flag(true)),
+                    (words::PICK_NOISE, Whole(50)),
+                    (words::FINGER_NOISE, Whole(20)),
                     (words::STRINGS, Text(words::REGULAR)),
                     (words::PALM_MUTE_DEPTH, Whole(60)),
                     (words::ALWAYS_PALM_MUTE, Flag(false)),
-                    (words::LET_RING, Flag(false)),
+                    (words::STRINGS_RING, Text(words::NEXT_NOTE)),
                     (words::BEND_AMOUNT, Whole(200)),
                     (words::BEND_TIME, Whole(150)),
                     (words::PICKUPS, Text(words::BRIDGE)),
@@ -93,7 +102,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (words::TONE, Whole(100)),
                     (words::BODY, Text(words::SOLID)),
                     (words::TUNING, Text(words::STANDARD)),
-                    (words::POSITION, Whole(0)),
+                    (words::POSITION, Whole(5)),
                 ]),
             ),
             NO_FILTER,
@@ -103,7 +112,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_NECK_TWO_COILS_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(81)),
+            (spec::VOLUME, Whole(82)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -112,10 +121,13 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (words::PLAYED_WITH, Text(words::PLECTRUM)),
                     (words::PICK_POSITION, Whole(90)),
                     (words::HARDNESS, Whole(70)),
+                    (words::STRUM_CHORDS, Flag(true)),
+                    (words::PICK_NOISE, Whole(50)),
+                    (words::FINGER_NOISE, Whole(20)),
                     (words::STRINGS, Text(words::REGULAR)),
                     (words::PALM_MUTE_DEPTH, Whole(60)),
                     (words::ALWAYS_PALM_MUTE, Flag(false)),
-                    (words::LET_RING, Flag(false)),
+                    (words::STRINGS_RING, Text(words::NEXT_NOTE)),
                     (words::BEND_AMOUNT, Whole(200)),
                     (words::BEND_TIME, Whole(150)),
                     (words::PICKUPS, Text(words::NECK)),
@@ -123,7 +135,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (words::TONE, Whole(70)),
                     (words::BODY, Text(words::SOLID)),
                     (words::TUNING, Text(words::STANDARD)),
-                    (words::POSITION, Whole(0)),
+                    (words::POSITION, Whole(5)),
                 ]),
             ),
             NO_FILTER,
@@ -133,7 +145,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_HOLLOW_FLAT_WOUND_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(141)),
+            (spec::VOLUME, Whole(84)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -142,10 +154,13 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (words::PLAYED_WITH, Text(words::PLECTRUM)),
                     (words::PICK_POSITION, Whole(130)),
                     (words::HARDNESS, Whole(40)),
+                    (words::STRUM_CHORDS, Flag(true)),
+                    (words::PICK_NOISE, Whole(50)),
+                    (words::FINGER_NOISE, Whole(20)),
                     (words::STRINGS, Text(words::FLAT_WOUND)),
                     (words::PALM_MUTE_DEPTH, Whole(60)),
                     (words::ALWAYS_PALM_MUTE, Flag(false)),
-                    (words::LET_RING, Flag(false)),
+                    (words::STRINGS_RING, Text(words::NEXT_NOTE)),
                     (words::BEND_AMOUNT, Whole(200)),
                     (words::BEND_TIME, Whole(150)),
                     (words::PICKUPS, Text(words::NECK)),
@@ -153,7 +168,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (words::TONE, Whole(40)),
                     (words::BODY, Text(words::HOLLOW)),
                     (words::TUNING, Text(words::STANDARD)),
-                    (words::POSITION, Whole(0)),
+                    (words::POSITION, Whole(5)),
                 ]),
             ),
             NO_FILTER,
@@ -163,7 +178,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_MIDDLE_FINGERSTYLE_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(115)),
+            (spec::VOLUME, Whole(81)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -172,10 +187,12 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (words::PLAYED_WITH, Text(words::FINGERS)),
                     (words::PICK_POSITION, Whole(90)),
                     (words::HARDNESS, Whole(50)),
+                    (words::STRUM_CHORDS, Flag(true)),
+                    (words::FINGER_NOISE, Whole(20)),
                     (words::STRINGS, Text(words::REGULAR)),
                     (words::PALM_MUTE_DEPTH, Whole(60)),
                     (words::ALWAYS_PALM_MUTE, Flag(false)),
-                    (words::LET_RING, Flag(false)),
+                    (words::STRINGS_RING, Text(words::NEXT_NOTE)),
                     (words::BEND_AMOUNT, Whole(200)),
                     (words::BEND_TIME, Whole(150)),
                     (words::PICKUPS, Text(words::MIDDLE)),
@@ -183,7 +200,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (words::TONE, Whole(100)),
                     (words::BODY, Text(words::SOLID)),
                     (words::TUNING, Text(words::STANDARD)),
-                    (words::POSITION, Whole(0)),
+                    (words::POSITION, Whole(5)),
                 ]),
             ),
             NO_FILTER,
@@ -193,7 +210,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_BRIDGE_TAPPED_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(51)),
+            (spec::VOLUME, Whole(100)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -202,10 +219,12 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (words::PLAYED_WITH, Text(words::TAPPING)),
                     (words::PICK_POSITION, Whole(90)),
                     (words::HARDNESS, Whole(70)),
-                    (words::STRINGS, Text(words::REGULAR)),
+                    (words::STRUM_CHORDS, Flag(true)),
+                    (words::FINGER_NOISE, Whole(20)),
+                    (words::STRINGS, Text(words::LIGHT)),
                     (words::PALM_MUTE_DEPTH, Whole(60)),
                     (words::ALWAYS_PALM_MUTE, Flag(false)),
-                    (words::LET_RING, Flag(false)),
+                    (words::STRINGS_RING, Text(words::NEXT_NOTE)),
                     (words::BEND_AMOUNT, Whole(200)),
                     (words::BEND_TIME, Whole(150)),
                     (words::PICKUPS, Text(words::BRIDGE)),
@@ -213,7 +232,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (words::TONE, Whole(100)),
                     (words::BODY, Text(words::SOLID)),
                     (words::TUNING, Text(words::STANDARD)),
-                    (words::POSITION, Whole(7)),
+                    (words::POSITION, Whole(5)),
                 ]),
             ),
             NO_FILTER,
@@ -223,7 +242,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_MIDDLE_BRIDGE_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(87)),
+            (spec::VOLUME, Whole(84)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -232,10 +251,13 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (words::PLAYED_WITH, Text(words::PLECTRUM)),
                     (words::PICK_POSITION, Whole(70)),
                     (words::HARDNESS, Whole(80)),
+                    (words::STRUM_CHORDS, Flag(true)),
+                    (words::PICK_NOISE, Whole(50)),
+                    (words::FINGER_NOISE, Whole(20)),
                     (words::STRINGS, Text(words::LIGHT)),
                     (words::PALM_MUTE_DEPTH, Whole(60)),
                     (words::ALWAYS_PALM_MUTE, Flag(false)),
-                    (words::LET_RING, Flag(false)),
+                    (words::STRINGS_RING, Text(words::NEXT_NOTE)),
                     (words::BEND_AMOUNT, Whole(200)),
                     (words::BEND_TIME, Whole(150)),
                     (words::PICKUPS, Text(words::MIDDLE_BRIDGE)),
@@ -243,7 +265,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (words::TONE, Whole(100)),
                     (words::BODY, Text(words::SOLID)),
                     (words::TUNING, Text(words::STANDARD)),
-                    (words::POSITION, Whole(0)),
+                    (words::POSITION, Whole(5)),
                 ]),
             ),
             NO_FILTER,
@@ -253,7 +275,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_NECK_TONE_DOWN_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(150)),
+            (spec::VOLUME, Whole(84)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -262,10 +284,13 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (words::PLAYED_WITH, Text(words::PLECTRUM)),
                     (words::PICK_POSITION, Whole(150)),
                     (words::HARDNESS, Whole(30)),
+                    (words::STRUM_CHORDS, Flag(true)),
+                    (words::PICK_NOISE, Whole(50)),
+                    (words::FINGER_NOISE, Whole(20)),
                     (words::STRINGS, Text(words::FLAT_WOUND)),
                     (words::PALM_MUTE_DEPTH, Whole(60)),
                     (words::ALWAYS_PALM_MUTE, Flag(false)),
-                    (words::LET_RING, Flag(false)),
+                    (words::STRINGS_RING, Text(words::NEXT_NOTE)),
                     (words::BEND_AMOUNT, Whole(200)),
                     (words::BEND_TIME, Whole(150)),
                     (words::PICKUPS, Text(words::NECK)),
@@ -273,7 +298,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (words::TONE, Whole(20)),
                     (words::BODY, Text(words::SEMI_HOLLOW)),
                     (words::TUNING, Text(words::STANDARD)),
-                    (words::POSITION, Whole(0)),
+                    (words::POSITION, Whole(5)),
                 ]),
             ),
             NO_FILTER,
@@ -283,7 +308,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_BRIDGE_DEEP_MUTE_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(54)),
+            (spec::VOLUME, Whole(85)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -292,10 +317,13 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (words::PLAYED_WITH, Text(words::PLECTRUM)),
                     (words::PICK_POSITION, Whole(50)),
                     (words::HARDNESS, Whole(80)),
+                    (words::STRUM_CHORDS, Flag(true)),
+                    (words::PICK_NOISE, Whole(50)),
+                    (words::FINGER_NOISE, Whole(20)),
                     (words::STRINGS, Text(words::REGULAR)),
                     (words::PALM_MUTE_DEPTH, Whole(85)),
                     (words::ALWAYS_PALM_MUTE, Flag(false)),
-                    (words::LET_RING, Flag(false)),
+                    (words::STRINGS_RING, Text(words::NEXT_NOTE)),
                     (words::BEND_AMOUNT, Whole(200)),
                     (words::BEND_TIME, Whole(150)),
                     (words::PICKUPS, Text(words::BRIDGE)),
@@ -303,7 +331,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (words::TONE, Whole(100)),
                     (words::BODY, Text(words::SOLID)),
                     (words::TUNING, Text(words::STANDARD)),
-                    (words::POSITION, Whole(0)),
+                    (words::POSITION, Whole(5)),
                 ]),
             ),
             NO_FILTER,
@@ -313,7 +341,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_BRIDGE_LIGHT_STRINGS_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(58)),
+            (spec::VOLUME, Whole(85)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -322,10 +350,13 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (words::PLAYED_WITH, Text(words::PLECTRUM)),
                     (words::PICK_POSITION, Whole(45)),
                     (words::HARDNESS, Whole(95)),
+                    (words::STRUM_CHORDS, Flag(true)),
+                    (words::PICK_NOISE, Whole(50)),
+                    (words::FINGER_NOISE, Whole(20)),
                     (words::STRINGS, Text(words::LIGHT)),
                     (words::PALM_MUTE_DEPTH, Whole(60)),
                     (words::ALWAYS_PALM_MUTE, Flag(false)),
-                    (words::LET_RING, Flag(false)),
+                    (words::STRINGS_RING, Text(words::NEXT_NOTE)),
                     (words::BEND_AMOUNT, Whole(200)),
                     (words::BEND_TIME, Whole(150)),
                     (words::PICKUPS, Text(words::BRIDGE)),
@@ -333,7 +364,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (words::TONE, Whole(100)),
                     (words::BODY, Text(words::SOLID)),
                     (words::TUNING, Text(words::STANDARD)),
-                    (words::POSITION, Whole(0)),
+                    (words::POSITION, Whole(5)),
                 ]),
             ),
             NO_FILTER,
@@ -343,7 +374,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_WIDE_COIL_HEAVY_STRINGS_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(62)),
+            (spec::VOLUME, Whole(84)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -352,10 +383,13 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (words::PLAYED_WITH, Text(words::PLECTRUM)),
                     (words::PICK_POSITION, Whole(40)),
                     (words::HARDNESS, Whole(90)),
+                    (words::STRUM_CHORDS, Flag(true)),
+                    (words::PICK_NOISE, Whole(50)),
+                    (words::FINGER_NOISE, Whole(20)),
                     (words::STRINGS, Text(words::HEAVY)),
                     (words::PALM_MUTE_DEPTH, Whole(60)),
                     (words::ALWAYS_PALM_MUTE, Flag(false)),
-                    (words::LET_RING, Flag(false)),
+                    (words::STRINGS_RING, Text(words::NEXT_NOTE)),
                     (words::BEND_AMOUNT, Whole(200)),
                     (words::BEND_TIME, Whole(150)),
                     (words::PICKUPS, Text(words::BRIDGE)),
@@ -363,7 +397,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (words::TONE, Whole(100)),
                     (words::BODY, Text(words::SOLID)),
                     (words::TUNING, Text(words::STANDARD)),
-                    (words::POSITION, Whole(0)),
+                    (words::POSITION, Whole(5)),
                 ]),
             ),
             NO_FILTER,
@@ -373,7 +407,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_NECK_FINGERSTYLE_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(126)),
+            (spec::VOLUME, Whole(81)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -382,10 +416,12 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (words::PLAYED_WITH, Text(words::FINGERS)),
                     (words::PICK_POSITION, Whole(140)),
                     (words::HARDNESS, Whole(25)),
+                    (words::STRUM_CHORDS, Flag(true)),
+                    (words::FINGER_NOISE, Whole(20)),
                     (words::STRINGS, Text(words::REGULAR)),
                     (words::PALM_MUTE_DEPTH, Whole(60)),
                     (words::ALWAYS_PALM_MUTE, Flag(false)),
-                    (words::LET_RING, Flag(true)),
+                    (words::STRINGS_RING, Text(words::PLAYED_AGAIN)),
                     (words::BEND_AMOUNT, Whole(200)),
                     (words::BEND_TIME, Whole(150)),
                     (words::PICKUPS, Text(words::NECK)),
@@ -393,7 +429,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (words::TONE, Whole(60)),
                     (words::BODY, Text(words::SOLID)),
                     (words::TUNING, Text(words::STANDARD)),
-                    (words::POSITION, Whole(0)),
+                    (words::POSITION, Whole(5)),
                 ]),
             ),
             NO_FILTER,
@@ -403,17 +439,19 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_ROUND_WOUND_FINGERSTYLE_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(34)),
+            (spec::VOLUME, Whole(72)),
             (
                 spec::OSCILLATORS,
                 Map(&[
                     (spec::TYPE, Text(words::NAME)),
                     (spec::MODE, Text(words::BASS)),
-                    (words::PICK_POSITION, Whole(140)),
+                    (words::PICK_POSITION, Whole(60)),
                     (words::HARDNESS, Whole(70)),
+                    (words::STRUM_CHORDS, Flag(true)),
+                    (words::FINGER_NOISE, Whole(20)),
                     (words::PALM_MUTE_DEPTH, Whole(60)),
                     (words::ALWAYS_PALM_MUTE, Flag(false)),
-                    (words::LET_RING, Flag(false)),
+                    (words::STRINGS_RING, Text(words::NEXT_NOTE)),
                     (words::BEND_AMOUNT, Whole(200)),
                     (words::BEND_TIME, Whole(150)),
                     (words::TONE, Whole(100)),
@@ -431,7 +469,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_FLAT_WOUND_FINGERSTYLE_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(49)),
+            (spec::VOLUME, Whole(80)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -439,9 +477,11 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (spec::MODE, Text(words::BASS)),
                     (words::PICK_POSITION, Whole(140)),
                     (words::HARDNESS, Whole(50)),
+                    (words::STRUM_CHORDS, Flag(true)),
+                    (words::FINGER_NOISE, Whole(20)),
                     (words::PALM_MUTE_DEPTH, Whole(60)),
                     (words::ALWAYS_PALM_MUTE, Flag(false)),
-                    (words::LET_RING, Flag(false)),
+                    (words::STRINGS_RING, Text(words::NEXT_NOTE)),
                     (words::BEND_AMOUNT, Whole(200)),
                     (words::BEND_TIME, Whole(150)),
                     (words::TONE, Whole(80)),
@@ -459,7 +499,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_PLECTRUM_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(29)),
+            (spec::VOLUME, Whole(69)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -467,9 +507,12 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (spec::MODE, Text(words::BASS)),
                     (words::PICK_POSITION, Whole(90)),
                     (words::HARDNESS, Whole(80)),
+                    (words::STRUM_CHORDS, Flag(true)),
+                    (words::PICK_NOISE, Whole(50)),
+                    (words::FINGER_NOISE, Whole(20)),
                     (words::PALM_MUTE_DEPTH, Whole(60)),
                     (words::ALWAYS_PALM_MUTE, Flag(false)),
-                    (words::LET_RING, Flag(false)),
+                    (words::STRINGS_RING, Text(words::NEXT_NOTE)),
                     (words::BEND_AMOUNT, Whole(200)),
                     (words::BEND_TIME, Whole(150)),
                     (words::TONE, Whole(100)),
@@ -487,7 +530,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_PLECTRUM_PALM_MUTED_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(69)),
+            (spec::VOLUME, Whole(80)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -495,9 +538,12 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (spec::MODE, Text(words::BASS)),
                     (words::PICK_POSITION, Whole(100)),
                     (words::HARDNESS, Whole(70)),
+                    (words::STRUM_CHORDS, Flag(true)),
+                    (words::PICK_NOISE, Whole(50)),
+                    (words::FINGER_NOISE, Whole(20)),
                     (words::PALM_MUTE_DEPTH, Whole(50)),
                     (words::ALWAYS_PALM_MUTE, Flag(true)),
-                    (words::LET_RING, Flag(false)),
+                    (words::STRINGS_RING, Text(words::NEXT_NOTE)),
                     (words::BEND_AMOUNT, Whole(200)),
                     (words::BEND_TIME, Whole(150)),
                     (words::TONE, Whole(100)),
@@ -515,7 +561,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_SLAP_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(36)),
+            (spec::VOLUME, Whole(100)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -523,9 +569,11 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (spec::MODE, Text(words::BASS)),
                     (words::PICK_POSITION, Whole(140)),
                     (words::HARDNESS, Whole(80)),
+                    (words::STRUM_CHORDS, Flag(true)),
+                    (words::FINGER_NOISE, Whole(20)),
                     (words::PALM_MUTE_DEPTH, Whole(60)),
                     (words::ALWAYS_PALM_MUTE, Flag(false)),
-                    (words::LET_RING, Flag(false)),
+                    (words::STRINGS_RING, Text(words::NEXT_NOTE)),
                     (words::BEND_AMOUNT, Whole(200)),
                     (words::BEND_TIME, Whole(150)),
                     (words::TONE, Whole(100)),
@@ -543,7 +591,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_MUTED_THUMB_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(89)),
+            (spec::VOLUME, Whole(79)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -551,9 +599,11 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (spec::MODE, Text(words::BASS)),
                     (words::PICK_POSITION, Whole(150)),
                     (words::HARDNESS, Whole(50)),
+                    (words::STRUM_CHORDS, Flag(true)),
+                    (words::FINGER_NOISE, Whole(20)),
                     (words::PALM_MUTE_DEPTH, Whole(25)),
                     (words::ALWAYS_PALM_MUTE, Flag(false)),
-                    (words::LET_RING, Flag(false)),
+                    (words::STRINGS_RING, Text(words::NEXT_NOTE)),
                     (words::BEND_AMOUNT, Whole(200)),
                     (words::BEND_TIME, Whole(150)),
                     (words::TONE, Whole(80)),
@@ -571,7 +621,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_FRETLESS_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(60)),
+            (spec::VOLUME, Whole(81)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -579,9 +629,11 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (spec::MODE, Text(words::BASS)),
                     (words::PICK_POSITION, Whole(140)),
                     (words::HARDNESS, Whole(50)),
+                    (words::STRUM_CHORDS, Flag(true)),
+                    (words::FINGER_NOISE, Whole(20)),
                     (words::PALM_MUTE_DEPTH, Whole(60)),
                     (words::ALWAYS_PALM_MUTE, Flag(false)),
-                    (words::LET_RING, Flag(false)),
+                    (words::STRINGS_RING, Text(words::NEXT_NOTE)),
                     (words::BEND_AMOUNT, Whole(200)),
                     (words::BEND_TIME, Whole(150)),
                     (words::TONE, Whole(100)),
@@ -600,7 +652,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_FRETLESS_SINGING_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(93)),
+            (spec::VOLUME, Whole(80)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -608,9 +660,11 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (spec::MODE, Text(words::BASS)),
                     (words::PICK_POSITION, Whole(140)),
                     (words::HARDNESS, Whole(70)),
+                    (words::STRUM_CHORDS, Flag(true)),
+                    (words::FINGER_NOISE, Whole(20)),
                     (words::PALM_MUTE_DEPTH, Whole(60)),
                     (words::ALWAYS_PALM_MUTE, Flag(false)),
-                    (words::LET_RING, Flag(false)),
+                    (words::STRINGS_RING, Text(words::NEXT_NOTE)),
                     (words::BEND_AMOUNT, Whole(200)),
                     (words::BEND_TIME, Whole(150)),
                     (words::TONE, Whole(100)),
@@ -629,7 +683,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_FIVE_STRING_FINGERSTYLE_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(34)),
+            (spec::VOLUME, Whole(77)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -637,9 +691,11 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (spec::MODE, Text(words::BASS)),
                     (words::PICK_POSITION, Whole(140)),
                     (words::HARDNESS, Whole(70)),
+                    (words::STRUM_CHORDS, Flag(true)),
+                    (words::FINGER_NOISE, Whole(20)),
                     (words::PALM_MUTE_DEPTH, Whole(60)),
                     (words::ALWAYS_PALM_MUTE, Flag(false)),
-                    (words::LET_RING, Flag(false)),
+                    (words::STRINGS_RING, Text(words::NEXT_NOTE)),
                     (words::BEND_AMOUNT, Whole(200)),
                     (words::BEND_TIME, Whole(150)),
                     (words::TONE, Whole(100)),

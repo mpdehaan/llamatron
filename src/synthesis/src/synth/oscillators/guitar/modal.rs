@@ -57,20 +57,45 @@ const SIXTY_DECIBELS: f64 = 6.908;
 const REST_STRENGTH: f64 = 3.0e4;
 const REST_RETURN: f64 = 0.5;
 
-/// How a hand rests on a string before it plucks it: the width it touches, in meters, and how long it rests, in
-/// seconds.
+/// How a hand rests on a string before it plucks it: the width it touches, in meters, and how long it rests at the most
+/// and at the least, in seconds.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct HandRest {
     pub(crate) width: f64,
     pub(crate) seconds: f64,
+    pub(crate) least_seconds: f64,
 }
 
 /// A pick's rest and a fingertip's.
-pub(crate) const PICK_REST: HandRest = HandRest { width: 0.003, seconds: 0.008 };
-pub(crate) const FINGERTIP_REST: HandRest = HandRest { width: 0.010, seconds: 0.010 };
-/// How long a lifted finger takes to silence the string, in seconds to 60 dB, and how much of a wave it returns.
+pub(crate) const PICK_REST: HandRest =
+    HandRest { width: 0.003, seconds: 0.008, least_seconds: 0.002 };
+pub(crate) const FINGERTIP_REST: HandRest =
+    HandRest { width: 0.010, seconds: 0.010, least_seconds: 0.004 };
+/// The share of the time since the string was last struck that a hand rests on it, since a hand that strikes it many
+/// times a second touches it for less time.
+const REST_SHARE: f64 = 0.04;
+
+impl HandRest {
+    /// How long the hand rests on a string struck some seconds ago, in seconds.
+    pub(crate) fn seconds_after(self, since: f64) -> f64 {
+        (REST_SHARE * since).clamp(self.least_seconds, self.seconds)
+    }
+}
+
+/// How long a hand lying along the string takes to silence it, in seconds to 60 dB, and how much of a wave it returns.
 const LIFTED_SECONDS: f64 = 0.05;
 const LIFTED_RETURN: f64 = 0.2;
+/// How long the first partial of a set's lowest string sounds under a loosened fingertip, in seconds to 60 dB; how much
+/// faster than it the partials shorter than the fingertip fall, as a share; the fingertip's width, in meters; and how
+/// much of a wave a loosened fingertip, or a hand laid across the string, returns.
+const LOOSENED_SECONDS: f64 = 0.2;
+const HIGH_TIMES: f64 = 2.0;
+const FINGER_WIDTH: f64 = 0.012;
+const FINGER_RETURN: f64 = 0.3;
+/// Where a hand is laid across an open string to stop it, as a share of its length from the bridge, where its low
+/// partials all move, and the hand's width, in meters.
+const MUTE_SHARE: f64 = 0.25;
+const MUTE_WIDTH: f64 = 0.08;
 /// A string swinging in its partials is stretched by `L / 4` of `sum k_n^2 |u_n|^2`: the mean of a squared cosine over
 /// its length, a half, times the half of the stretch's first order.
 const STRETCH_DIVISOR: f64 = 4.0;
@@ -85,6 +110,13 @@ pub(crate) struct StringPluck {
     pub(crate) width: f64,
 }
 
+impl StringPluck {
+    /// Where on a length of a string it is, its own width from either end or more.
+    pub(crate) fn place_on(&self, length: f64) -> f64 {
+        self.place.clamp(self.width, length - self.width)
+    }
+}
+
 /// What touches a string, damping it.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum HandContact {
@@ -92,14 +124,29 @@ pub(crate) enum HandContact {
     PalmMute(f64),
     /// The pick or a fingertip resting at a place, of a width, both in meters, before it lets go.
     Rest { place: f64, width: f64 },
-    /// The fretting finger lifted, or a hand lying along the string: every partial damped.
+    /// The fretting finger loosened by a share from 0 to 1, so that soft skin ends the string in place of the fret.
+    Loosened { eased: f64 },
+    /// A hand laid across an open string, by a share from 0 to 1.
+    Muted { eased: f64 },
+    /// A hand lying along the string: every partial damped.
     Lifted,
 }
 
 impl HandContact {
-    /// How fast it damps a partial of wavenumber `k` on a string of length `l`, before the most a wave allows, and
+    /// How the hand stops a string stopped at a fret, by a share from 0 to 1: the finger that frets it loosened, or, on
+    /// an open string, a hand laid across it.
+    pub(crate) fn stopping(fret: i64, eased: f64) -> HandContact {
+        if fret > 0 {
+            HandContact::Loosened { eased }
+        } else {
+            HandContact::Muted { eased }
+        }
+    }
+
+    /// How fast it damps a partial of wavenumber `k` on a length `l` of a string, before the most a wave allows, and
     /// how much of a wave it returns.
-    fn damping(self, k: f64, l: f64) -> (f64, f64) {
+    fn damping(self, k: f64, l: f64, string: &StringPhysics) -> (f64, f64) {
+        let loosened = string.touch_share * SIXTY_DECIBELS / LOOSENED_SECONDS;
         match self {
             HandContact::PalmMute(depth) => {
                 let width = PALM_WIDTH + PALM_WIDENS * depth;
@@ -112,8 +159,21 @@ impl HandContact {
             HandContact::Rest { place, width } => {
                 (REST_STRENGTH * 2.0 * width / l * (k * place).sin().powi(SQUARED), REST_RETURN)
             }
+            HandContact::Loosened { eased } => {
+                let shorter = 1.0 - sinc(2.0 * k * FINGER_WIDTH);
+                (eased * loosened * (1.0 + HIGH_TIMES * shorter), FINGER_RETURN)
+            }
+            HandContact::Muted { eased } => {
+                let shape = 1.0 - sinc(k * MUTE_WIDTH) * (2.0 * k * MUTE_SHARE * l).cos();
+                (eased * loosened * shape, FINGER_RETURN)
+            }
             HandContact::Lifted => (SIXTY_DECIBELS / LIFTED_SECONDS, LIFTED_RETURN),
         }
+    }
+
+    /// Whether another contact is one of the same kind.
+    fn is_like(self, other: &HandContact) -> bool {
+        std::mem::discriminant(&self) == std::mem::discriminant(other)
     }
 }
 
@@ -156,6 +216,32 @@ impl StringShape {
     }
 }
 
+/// A stroke that comes to a string part by part, already so far into its sound as it comes: each partial's phasor, how
+/// many equal parts it comes in, and how many of them are still to come.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct ComingStroke {
+    re: [f32; MOST_PARTIALS],
+    im: [f32; MOST_PARTIALS],
+    parts: u32,
+    parts_left: u32,
+}
+
+impl ComingStroke {
+    /// Whether the last of its parts has come.
+    pub(crate) fn has_come(&self) -> bool {
+        self.parts_left == 0
+    }
+}
+
+/// One partial as the pickups hear it: its frequency in hertz, how fast it falls, in nepers a second, and the greatest
+/// velocity it has, in meters a second, at their weight.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct HeardPartial {
+    pub(crate) frequency: f64,
+    pub(crate) decay: f64,
+    pub(crate) velocity: f64,
+}
+
 /// One string as it vibrates.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct ModalString {
@@ -176,6 +262,10 @@ pub(crate) struct ModalString {
     contacts: [Option<Touching>; MOST_CONTACTS],
     /// What touches it in front of its stop: a fretless's fingertip and board, or the frets under a slap.
     board: StopContacts,
+    /// Whether the finger that stops it is still on it.
+    has_finger: bool,
+    /// What the note on it is multiplied by where the pickups hear it.
+    note_level: f64,
     /// Semitones the pitch is moved from the fret's: a bend, a vibrato, the Mod Matrix.
     moved: f64,
     /// The pitch rise of the string's swing, as a share.
@@ -203,6 +293,8 @@ impl Default for ModalString {
             decay: [0.0; MOST_PARTIALS],
             contacts: [None; MOST_CONTACTS],
             board: StopContacts::default(),
+            has_finger: false,
+            note_level: 1.0,
             moved: 0.0,
             sag: 1.0,
             pitch: 0.0,
@@ -226,6 +318,14 @@ impl ModalString {
         self.refresh();
     }
 
+    /// Give the string what its next note is multiplied by where the pickups hear it.
+    pub(crate) fn set_note_level(&mut self, level: f64) {
+        if level != self.note_level {
+            self.note_level = level;
+            self.refresh();
+        }
+    }
+
     /// The sample rate it was made at.
     pub(crate) fn rate(&self) -> f64 {
         self.rate
@@ -236,9 +336,34 @@ impl ModalString {
         self.fret
     }
 
+    /// Whether the finger that stops it is still on it, so that a note at a lower fret is that finger leaving it.
+    pub(crate) fn has_finger(&self) -> bool {
+        self.has_finger
+    }
+
+    /// A finger stops it, as a note starts on it.
+    pub(crate) fn put_finger(&mut self) {
+        self.has_finger = true;
+    }
+
+    /// The finger that stopped it has left it.
+    pub(crate) fn take_finger_away(&mut self) {
+        self.has_finger = false;
+    }
+
     /// The length that vibrates, from the bridge to its stop, in meters.
     pub(crate) fn length(&self) -> f64 {
         self.length
+    }
+
+    /// The length from the bridge to a fret, in meters.
+    pub(crate) fn length_at(&self, fret: i64) -> f64 {
+        self.physics.length_at(fret)
+    }
+
+    /// Whether it can swing onto a board or frets under it.
+    pub(crate) fn is_over_board(&self) -> bool {
+        self.board.has_board()
     }
 
     /// Whether any partial still moves fast enough to be heard: its velocity's size, which the pickups hear, above
@@ -249,6 +374,25 @@ impl ModalString {
             let (re, im) = (f64::from(self.re[n]).abs(), f64::from(self.im[n]).abs());
             re * (self.decay[n] + omega) + im * omega > f64::from(SILENT)
         })
+    }
+
+    /// Each partial as the pickups hear it now, falling as fast as its own loss, its contacts and a fingertip's damper
+    /// make it.
+    pub(crate) fn heard_partials(&self) -> impl Iterator<Item = HeardPartial> + '_ {
+        (0..self.count).map(|n| {
+            let size = |re: f32, im: f32| f64::from(re).hypot(f64::from(im));
+            let k = wavenumber(self.length, n);
+            HeardPartial {
+                frequency: self.frequency[n],
+                decay: self.decay[n] + self.board.fingertip_loss(k, self.physics.mass),
+                velocity: size(self.re[n], self.im[n]) * size(self.out_re[n], self.out_im[n]),
+            }
+        })
+    }
+
+    /// Whether it does not move at all.
+    fn is_still(&self) -> bool {
+        self.re.iter().chain(&self.im).all(|part| *part == 0.0)
     }
 
     /// The energy of its motion, which the pickups hear: the sum over its partials of the square of each one's greatest
@@ -262,6 +406,17 @@ impl ModalString {
                 (re * re + im * im) * omega * omega
             })
             .sum()
+    }
+
+    /// The energy of the difference between its motion and another string's.
+    #[cfg(test)]
+    pub(crate) fn energy_apart(&self, other: &ModalString) -> f64 {
+        let mut difference = *self;
+        for n in 0..self.count {
+            difference.re[n] -= other.re[n];
+            difference.im[n] -= other.im[n];
+        }
+        difference.energy()
     }
 
     /// The pitch its fret and its moves sound, in semitones.
@@ -288,7 +443,7 @@ impl ModalString {
         let (k, l) = (wavenumber(self.length, n), self.length);
         let first = frequency_of(self.sounded_pitch());
         self.contacts.iter().flatten().fold(0.0, |total, touching| {
-            let (rate, returned) = touching.contact.damping(k, l);
+            let (rate, returned) = touching.contact.damping(k, l, &self.physics);
             let most = 2.0 * first * (1.0 / returned).ln();
             total + rate * most / (rate + most)
         })
@@ -316,6 +471,7 @@ impl ModalString {
         let is_fingered = is_stopped && self.board.has_fingertip();
         let is_fretted = is_stopped && !is_fingered;
         let fingertip = if is_fingered { FINGERTIP_LOSS } else { 0.0 };
+        let level = self.physics.level * self.note_level;
         for n in 0..MOST_PARTIALS {
             if n >= self.count {
                 self.rotate_re[n] = 0.0;
@@ -329,7 +485,7 @@ impl ModalString {
             let decay = self.physics.natural_decay(frequency, first, is_fretted)
                 + self.contact_decay(n)
                 + fingertip;
-            let heard = self.pickups.weight(wavenumber(self.length, n));
+            let heard = self.pickups.weight(wavenumber(self.length, n)) * level;
             let omega = 2.0 * PI * frequency;
             let turn = (-decay / self.rate).exp();
             self.frequency[n] = frequency;
@@ -360,6 +516,28 @@ impl ModalString {
         if was_touching || board.is_touching() {
             self.refresh();
         }
+    }
+
+    /// Drive the string at a place, in meters from the bridge, by a force given each sample.
+    pub(crate) fn drive_at(&mut self, place: f64) {
+        self.board.drive_at((self.length - place).max(0.0));
+        self.refresh();
+    }
+
+    /// The force that drives the string for the next sample, in newtons.
+    pub(crate) fn drive(&mut self, force: f64) {
+        self.board.drive(force);
+    }
+
+    /// Drive the string no more.
+    pub(crate) fn end_drive(&mut self) {
+        self.board.end_drive();
+        self.refresh();
+    }
+
+    /// The physics of the string.
+    pub(crate) fn physics(&self) -> &StringPhysics {
+        &self.physics
     }
 
     /// The fingertip on a fretless string lifts its press, as its note is let go.
@@ -399,6 +577,54 @@ impl ModalString {
         }
     }
 
+    /// Take from the string what a stroke has added to the same string as it rings without it, so that it rings as that
+    /// one does, and give the stroke, to come back in so many parts (`add_part`), as it is some seconds after it was
+    /// made.
+    pub(crate) fn take_stroke(
+        &mut self,
+        ringing: &ModalString,
+        seconds: f64,
+        parts: u32,
+    ) -> ComingStroke {
+        let (mut stroke, rung) = (self.shape(), ringing.shape());
+        for n in 0..self.count {
+            stroke.displacement[n] -= rung.displacement[n];
+            stroke.velocity[n] -= rung.velocity[n];
+        }
+        self.set_shape(&stroke);
+        self.advance(seconds);
+        let coming = ComingStroke { re: self.re, im: self.im, parts, parts_left: parts };
+        self.set_shape(&rung);
+        coming
+    }
+
+    /// Move every partial on by some seconds at once: turned by its frequency and fallen by its decay.
+    fn advance(&mut self, seconds: f64) {
+        for n in 0..self.count {
+            let left = (-self.decay[n] * seconds).exp();
+            let (sine, cosine) = (2.0 * PI * self.frequency[n] * seconds).sin_cos();
+            let (re, im) = (f64::from(self.re[n]), f64::from(self.im[n]));
+            self.re[n] = (left * (re * cosine - im * sine)) as f32;
+            self.im[n] = (left * (re * sine + im * cosine)) as f32;
+        }
+    }
+
+    /// Turn a coming stroke by a sample with the string, and add one of its parts to it, where one is still to come.
+    pub(crate) fn add_part(&mut self, stroke: &mut ComingStroke) {
+        if stroke.has_come() {
+            return;
+        }
+        stroke.parts_left -= 1;
+        let share = 1.0 / stroke.parts as f32;
+        for n in 0..self.count {
+            let (re, im) = (stroke.re[n], stroke.im[n]);
+            stroke.re[n] = re * self.rotate_re[n] - im * self.rotate_im[n];
+            stroke.im[n] = re * self.rotate_im[n] + im * self.rotate_re[n];
+            self.re[n] += share * stroke.re[n];
+            self.im[n] += share * stroke.im[n];
+        }
+    }
+
     /// Touch the string with a contact, for a number of samples or until taken away; where every place is taken, the
     /// oldest gives way.
     pub(crate) fn touch(&mut self, contact: HandContact, samples: Option<u32>) {
@@ -411,6 +637,19 @@ impl ModalString {
             }
         }
         self.refresh();
+    }
+
+    /// Touch the string with a contact until taken away, in place of the one of its kind where it has one, as a finger
+    /// that presses on moves.
+    pub(crate) fn ease(&mut self, contact: HandContact) {
+        let is_its_kind = |touching: &&mut Touching| contact.is_like(&touching.contact);
+        match self.contacts.iter_mut().flatten().find(is_its_kind) {
+            Some(touching) => {
+                touching.contact = contact;
+                self.refresh();
+            }
+            None => self.touch(contact, None),
+        }
     }
 
     /// Take away every contact a test picks.
@@ -475,43 +714,67 @@ impl ModalString {
             .sqrt()
     }
 
-    /// A pluck: the string pulled into a triangle at a place, to a height, and let go, through the contact's low-pass,
-    /// of order two, and its width.
+    /// Partial `n` of the triangle of a string pulled to a height of 1 at a place, the string straight on both sides.
+    fn triangle_partial(&self, n: usize, place: f64) -> f64 {
+        let (l, number) = (self.length, (n + 1) as f64);
+        2.0 * l * l * (wavenumber(l, n) * place).sin()
+            / (number * number * PI * PI * place * (l - place))
+    }
+
+    /// How much of partial `n` passes through the low-pass, of order two, and the width of what touches the string.
+    fn contact_share(&self, n: usize, pluck: &StringPluck) -> f64 {
+        1.0 / (1.0 + (self.frequency[n] / pluck.cutoff).powi(SQUARED))
+            * sinc(wavenumber(self.length, n) * pluck.width / 2.0)
+    }
+
+    /// How much of partial `n` a contact feels at its place, and so gives it.
+    fn felt_share(&self, n: usize, pluck: &StringPluck) -> f64 {
+        let place = pluck.place_on(self.length);
+        (wavenumber(self.length, n) * place).sin() * self.contact_share(n, pluck)
+    }
+
+    /// The speed of a shape that a contact feels at its place.
+    fn felt_speed(&self, shape: &StringShape, pluck: &StringPluck) -> f64 {
+        (0..self.count).map(|n| self.felt_share(n, pluck) * shape.velocity[n]).sum()
+    }
+
+    /// Take away the speed of the piece of string that a contact touches, as much as the contact feels of it, and leave
+    /// the rest of the string as it moves.
+    fn stop_under(&self, shape: &mut StringShape, pluck: &StringPluck) {
+        let speed = self.felt_speed(shape, pluck);
+        let whole: f64 = (0..self.count).map(|n| self.felt_share(n, pluck).powi(SQUARED)).sum();
+        for n in 0..self.count {
+            shape.velocity[n] -= self.felt_share(n, pluck) * speed / whole;
+        }
+    }
+
+    /// A pluck: the string pulled into a triangle at a place, to a height, and let go, through the contact's low-pass, of
+    /// order two, and its width.
     pub(crate) fn pluck(&mut self, pluck: &StringPluck) {
-        let StringPluck { place, height, cutoff, width } = *pluck;
         let mut shape = self.shape();
-        let l = self.length;
-        let place = place.clamp(width, l - width);
+        let place = pluck.place_on(self.length);
         for n in 0..self.count {
-            let k = wavenumber(l, n);
-            let number = (n + 1) as f64;
-            let triangle = 2.0 * height * l * l * (k * place).sin()
-                / (number * number * PI * PI * place * (l - place));
-            let contact =
-                1.0 / (1.0 + (self.frequency[n] / cutoff).powi(SQUARED)) * sinc(k * width / 2.0);
-            shape.displacement[n] += triangle * contact;
+            shape.displacement[n] +=
+                pluck.height * self.triangle_partial(n, place) * self.contact_share(n, pluck);
         }
         self.set_shape(&shape);
     }
 
-    /// A strike: a force over an instant at a place, of a width, setting the string moving at a speed in meters a
-    /// second, through the contact's low-pass, of order two, as a thumb slaps it.
+    /// A strike: a force over an instant at a place, of a width, taking the speed of the piece of string that it touches
+    /// and setting it moving at a speed in meters a second, through the contact's low-pass, of order two, as a thumb slaps
+    /// it.
     pub(crate) fn strike(&mut self, pluck: &StringPluck) {
-        let StringPluck { place, height: speed, cutoff, width } = *pluck;
         let mut shape = self.shape();
-        let l = self.length;
-        let place = place.clamp(width, l - width);
+        self.stop_under(&mut shape, pluck);
+        let given = pluck.height * 2.0 * pluck.width / self.length;
         for n in 0..self.count {
-            let k = wavenumber(l, n);
-            let contact =
-                1.0 / (1.0 + (self.frequency[n] / cutoff).powi(SQUARED)) * sinc(k * width / 2.0);
-            shape.velocity[n] += speed * 2.0 * width / l * (k * place).sin() * contact;
+            shape.velocity[n] += given * self.felt_share(n, pluck);
         }
         self.set_shape(&shape);
     }
 
-    /// The end at the fret driven onto the fret from a height: the straight line from the bridge to that height, taken
-    /// away through the finger's low-pass, of order four, which is a tap's strike.
+    /// The end at the fret knocked on the fret at once, by a height: the straight line from the bridge to that height,
+    /// taken away through the finger's low-pass, of order four.
     pub(crate) fn drive_end(&mut self, height: f64, cutoff: f64) {
         let mut shape = self.shape();
         for n in 0..self.count {
@@ -521,15 +784,34 @@ impl ModalString {
         self.set_shape(&shape);
     }
 
+    /// The end at the fret brought down onto the fret by a finger that travels so far, in meters, over so many seconds:
+    /// the straight line from the bridge to where the end was, whole for a partial that turns slowly against that time,
+    /// and for a faster one only the speed that the string had as it stopped on the fret, `1 / sqrt(1 + (2 pi f t)^2)` of
+    /// it, through the fingertip's low-pass, of order two.
+    pub(crate) fn land_end(&mut self, travel: f64, seconds: f64, cutoff: f64) {
+        let mut shape = self.shape();
+        for n in 0..self.count {
+            let frequency = self.frequency[n];
+            let contact = 1.0 / (1.0 + (frequency / cutoff).powi(SQUARED));
+            let moved = 1.0 / (1.0 + (2.0 * PI * frequency * seconds).powi(SQUARED)).sqrt();
+            shape.displacement[n] += travel * line_partial(n) * moved * contact;
+        }
+        self.set_shape(&shape);
+    }
+
     /// Stop the string at a new fret at once, the part that still vibrates projecting its shape and velocity on the
-    /// new length's sines. Shorter: `c_m = (2/L2) sum q_n (-1)^m b_m sin(a_n L2) / (a_n^2 - b_m^2)`, the straight line
-    /// through the end's displacement taken away first. Longer: the old shape on `[0, L1]` and rest past it, `c_m =
-    /// (2/L2) sum q_n (-1)^n a_n sin(b_m L1) / (b_m^2 - a_n^2)`.
-    pub(crate) fn change_length(&mut self, fret: i64) {
+    /// new length's sines, and give where its motion had the new end, in meters from rest: none where it gets longer.
+    /// Shorter: `c_m = (2/L2) sum q_n (-1)^m b_m sin(a_n L2) / (a_n^2 - b_m^2)`, the straight line through the end's
+    /// displacement taken away first. Longer: the old shape on `[0, L1]` and rest past it, `c_m = (2/L2) sum q_n (-1)^n
+    /// a_n sin(b_m L1) / (b_m^2 - a_n^2)`.
+    pub(crate) fn change_length(&mut self, fret: i64) -> f64 {
         let old = self.shape();
         let (l1, old_count) = (self.length, self.count);
         self.stop_at(fret);
         self.refresh();
+        if self.is_still() {
+            return 0.0;
+        }
         let l2 = self.length;
         let is_shorter = l2 < l1;
         let (mut end_displacement, mut end_velocity) = (0.0, 0.0);
@@ -560,6 +842,7 @@ impl ModalString {
             new.velocity[m] = 2.0 / l2 * velocity - end_velocity * line_partial(m);
         }
         self.set_shape(&new);
+        end_displacement
     }
 
     /// The string's next sample: every partial turned by one sample, then pushed by what touches it in front of its
@@ -661,6 +944,17 @@ mod tests {
     }
 
     #[test]
+    fn a_string_driven_by_no_force_sounds_as_one_that_nothing_touches() {
+        let (mut driven, mut alone) = (plucked(), plucked());
+        driven.drive_at(PICKED.place);
+        for sample in 0..RUNG {
+            driven.drive(0.0);
+            let (driven, alone) = (driven.next() as f32, alone.next() as f32);
+            assert_eq!(driven, alone, "at sample {sample}");
+        }
+    }
+
+    #[test]
     fn a_finger_lifted_from_a_ringing_string_makes_no_click() {
         let share = largest_step_across(|string| string.touch(HandContact::Lifted, None));
         assert!(share <= 1.0, "the step across the lift is {share} of the largest before it");
@@ -683,6 +977,103 @@ mod tests {
             samples.extend((0..READ_BEFORE).map(|_| string.next()));
             let sharpest = sharpest_corner(&samples[landed - 1..]);
             assert!(sharpest <= own, "{rest:?} at {landed}: {sharpest} against {own}");
+        }
+    }
+
+    /// The plucked string after it has rung for RUNG samples and a number of MOMENTS_APART more.
+    fn rung(moment: usize) -> ModalString {
+        let mut string = plucked();
+        for _ in 0..RUNG + moment * MOMENTS_APART {
+            string.next();
+        }
+        string
+    }
+
+    /// The open string at rest.
+    fn silent() -> ModalString {
+        let mut string = plucked();
+        string.set_shape(&StringShape {
+            displacement: [0.0; MOST_PARTIALS],
+            velocity: [0.0; MOST_PARTIALS],
+        });
+        string
+    }
+
+    /// The fret a finger lands on, how high the string is over it, in meters, how fast the finger moves, in meters a
+    /// second, and its low-pass, in hertz.
+    const LANDS_AT: i64 = 5;
+    const LANDS_FROM: f64 = 0.0009;
+    const LANDING_SPEED: f64 = 3.5;
+    const LANDING_CUTOFF: f64 = 5_000.0;
+    /// How much more than the motion it gives a string at rest a finger may add to a string that moves, as a multiple of
+    /// the root of its energy, since two motions in step add before they are squared.
+    const MOST_GIVEN: f64 = 1.01;
+
+    #[test]
+    fn a_finger_that_lands_gives_a_moving_string_no_more_than_it_gives_one_at_rest() {
+        let land = |string: &mut ModalString, travel: f64| {
+            string.land_end(travel, travel / LANDING_SPEED, LANDING_CUTOFF);
+        };
+        // The root of the energy the string has after the finger lands, as a share of the most that it may be.
+        let share_of_most = |moment: usize| {
+            let mut string = rung(moment);
+            let before = string.energy();
+            let travel = (LANDS_FROM + string.change_length(LANDS_AT)).max(0.0);
+            land(&mut string, travel);
+            let mut alone = silent();
+            alone.change_length(LANDS_AT);
+            land(&mut alone, travel);
+            string.energy().sqrt() / (before.sqrt() + MOST_GIVEN * alone.energy().sqrt())
+        };
+        let shares: Vec<f64> = (0..MOMENTS).map(share_of_most).collect();
+        assert!(shares.iter().all(|share| *share <= 1.0), "{shares:?}");
+    }
+
+    /// A thumb's slap, 10 meters a second toward the frets.
+    const SLAPPED: StringPluck =
+        StringPluck { place: 0.26, height: -10.0, cutoff: 6_000.0, width: 0.020 };
+
+    /// How near two displacements are the same, in meters, and two speeds, in meters a second: a millionth of a
+    /// millimeter, above the rounding of a partial's 32 bits.
+    const SAME: f64 = 1e-9;
+
+    #[test]
+    fn a_pluck_bends_a_moving_string_by_as_much_as_one_at_rest_and_takes_none_of_its_speed() {
+        let mut alone = silent();
+        alone.pluck(&PICKED);
+        for moment in 0..MOMENTS {
+            let mut string = rung(moment);
+            let before = string.shape();
+            string.pluck(&PICKED);
+            for n in 0..string.count {
+                let bent = string.shape().displacement[n] - before.displacement[n];
+                let bends = alone.shape().displacement[n];
+                assert!((bent - bends).abs() <= SAME, "moment {moment}, partial {n}: {bent}");
+                let sped = string.shape().velocity[n] - before.velocity[n];
+                let turned = SAME * 2.0 * PI * string.frequency[n];
+                assert!(sped.abs() <= turned, "moment {moment}, partial {n}: sped {sped}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_strike_takes_the_speed_of_the_string_under_it_and_gives_a_moving_string_its_own() {
+        let mut alone = silent();
+        alone.strike(&SLAPPED);
+        let given = alone.felt_speed(&alone.shape(), &SLAPPED);
+        let least_apart = 0.001;
+        for moment in 0..MOMENTS {
+            let mut string = rung(moment);
+            let (before, mut stopped) = (string.energy(), string.shape());
+            string.stop_under(&mut stopped, &SLAPPED);
+            let left = string.felt_speed(&stopped, &SLAPPED);
+            assert!(left.abs() <= SAME, "moment {moment}: {left} left");
+            string.set_shape(&stopped);
+            assert!(string.energy() <= before, "moment {moment}: {} of {before}", string.energy());
+            let mut struck = rung(moment);
+            struck.strike(&SLAPPED);
+            let share = struck.felt_speed(&struck.shape(), &SLAPPED) / given;
+            assert!((share - 1.0).abs() <= least_apart, "moment {moment}: {share} of the strike");
         }
     }
 

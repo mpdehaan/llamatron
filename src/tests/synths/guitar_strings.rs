@@ -2,19 +2,24 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Guitar's strings, each sounding one note at a time, as a person plays them: two notes only one string reaches,
-//! struck together, sound one of them; a note that ends falls silent soon after; a note on a string that still sounds
-//! cuts the note before off; and a fretted string stays as bright as an open one while it rings.
+//! struck together, sound one of them; a note as long as written falls silent soon after its end; a note on a string
+//! that still sounds cuts the note before off; and a fretted string stays as bright as an open one while it rings, and
+//! a wound string nearly as bright as a plain one.
 
+use std::ops::RangeInclusive;
+
+use llamatron_core::data::Data;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_synthesis::constants::spec::{self, OSCILLATORS};
 use llamatron_synthesis::synth::note_details::LanePlace;
 use llamatron_synthesis::synth::oscillators::frequency_of;
-use llamatron_synthesis::synth::oscillators::guitar::constants::NAME;
+use llamatron_synthesis::synth::oscillators::guitar::constants::{NAME, STRINGS_RING, WRITTEN};
 
 use crate::synths::guitar_lines::{
     between, decibels, line_note, placed_line, played_line, played_line_with, LineTouch,
-    LINE_TEMPO, SIXTEENTH,
+    LINE_TEMPO, SIXTEENTH, STEP_TOUCH,
 };
+use crate::synths::guitar_plucks::{preset_named, BASS_FINGERSTYLE};
 use crate::synths::testing::{energy_of, energy_of_bin, instrument, power_at, sound, text};
 
 /// F1, F#1 and G#1, the low E string's first, second and fourth frets, which no other string reaches.
@@ -27,6 +32,8 @@ const LOW_E_STRING: usize = 0;
 const FIRST_ENDS: i128 = 8;
 const SECOND_STARTS: i128 = 4;
 const SECOND_ENDS: i128 = 12;
+/// A whole note, in sixteenths.
+const WHOLE_NOTE: i128 = 16;
 /// How long the playing runs, in seconds.
 const PLAYED_SECONDS: f64 = 2.4;
 /// When two notes struck together are read, in seconds, and how far under the one heard the other must be.
@@ -38,9 +45,9 @@ const ONE_HEARD_DECIBELS: f64 = 20.0;
 /// How long before a note's end its level is read, how long after its end it must have fallen silent, both in
 /// seconds, over windows of LEVEL_WINDOW, and by how much, in decibels.
 const BEFORE_END: f64 = 0.02;
-const SILENT_AFTER: f64 = 0.1;
+const SILENT_AFTER: f64 = 0.25;
 const LEVEL_WINDOW: f64 = 0.01;
-const FALLEN_DECIBELS: f64 = 30.0;
+const FALLEN_DECIBELS: f64 = 50.0;
 /// How long after a note on its string starts the note before is read, in seconds, and how far it must have fallen.
 const CUT_AFTER: f64 = 0.1;
 const CUT_DECIBELS: f64 = 20.0;
@@ -69,16 +76,35 @@ struct RingingPartial {
     most_fall: f64,
 }
 
-/// The bright partial of a fretted and of an open string, and the first partial of the fretted one.
-const RINGING_PARTIALS: [RingingPartial; 3] = [
+/// The open A and low E strings, which are wound, with the A's frequency, in hertz; the A's bright partial and its
+/// first; how much more its bright partial falls in a second than the open high E string's at the least, and how much
+/// more the low E's falls than the A's, at the least and at the most, in decibels.
+const OPEN_A: f64 = 45.0;
+const OPEN_LOW_E: f64 = 40.0;
+const OPEN_A_HERTZ: f64 = 110.0;
+const WOUND_PARTIALS: [RingingPartial; 2] = [
+    RingingPartial { pitch: OPEN_A, near: BRIGHT_HERTZ, least_fall: 30.0, most_fall: 37.0 },
+    RingingPartial { pitch: OPEN_A, near: OPEN_A_HERTZ, least_fall: 1.4, most_fall: 2.2 },
+];
+const WOUND_FASTER_DECIBELS: f64 = 2.0;
+const LOWEST_FASTER_DECIBELS: RangeInclusive<f64> = 9.0..=13.0;
+/// The bright partial of a fretted and of an open plain string, and the first partial of the fretted one.
+const PLAIN_PARTIALS: [RingingPartial; 3] = [
     RingingPartial { pitch: FRETTED_A, near: BRIGHT_HERTZ, least_fall: 22.0, most_fall: 32.0 },
     RingingPartial { pitch: OPEN_E, near: BRIGHT_HERTZ, least_fall: 22.0, most_fall: 30.0 },
     RingingPartial { pitch: FRETTED_A, near: FRETTED_A_HERTZ, least_fall: 4.5, most_fall: 5.7 },
 ];
 
+/// A Guitar with some of its own settings, the others at their defaults.
+fn electric_with(own: &[(&str, Data)]) -> Instrument {
+    let mut pairs = vec![(spec::TYPE, text(NAME))];
+    pairs.extend(own.iter().cloned());
+    instrument(sound(&[(OSCILLATORS, sound(&pairs))]))
+}
+
 /// A Guitar at its defaults.
 fn electric() -> Instrument {
-    instrument(sound(&[(OSCILLATORS, sound(&[(spec::TYPE, text(NAME))]))]))
+    electric_with(&[])
 }
 
 /// The energy at a pitch in a playing between two times, in seconds.
@@ -116,8 +142,8 @@ fn two_notes_only_one_string_reaches_struck_together_sound_one_of_them() {
 }
 
 #[test]
-fn a_note_that_ends_falls_silent_within_a_tenth_of_a_second() {
-    let guitar = electric();
+fn a_note_as_long_as_written_falls_silent_within_a_quarter_of_a_second_of_its_end() {
+    let guitar = electric_with(&[(STRINGS_RING, text(WRITTEN))]);
     let playing = played_line(&guitar, &[line_note(LOW_F, 0, FIRST_ENDS)], PLAYED_SECONDS);
     let end = FIRST_ENDS as f64 * SIXTEENTH;
     let level = |from: f64| energy_of(between(&playing, from, from + LEVEL_WINDOW));
@@ -145,17 +171,59 @@ fn a_note_on_a_string_that_still_sounds_cuts_the_note_before_off() {
     assert!(cut >= CUT_DECIBELS, "the note before falls only {cut} dB");
 }
 
-#[test]
-fn a_fretted_string_rings_as_bright_as_an_open_one() {
-    let guitar = electric();
-    for RingingPartial { pitch, near, least_fall, most_fall } in RINGING_PARTIALS {
-        let line = [line_note(pitch, 0, BRIGHT_ENDS)];
-        let playing = played_line_with(&guitar, &line, PLAYED_SECONDS, BRIGHT_TOUCH);
-        let power = |from: f64| partial_power(&playing, near, frequency_of(pitch), from);
-        let fall = decibels(power(PARTIAL_FROM), power(PARTIAL_TO));
+/// How far the partial nearest a frequency falls in a second of a note of a pitch, in decibels.
+fn partial_fall(pitch: f64, near: f64) -> f64 {
+    let line = [line_note(pitch, 0, BRIGHT_ENDS)];
+    let playing = played_line_with(&electric(), &line, PLAYED_SECONDS, BRIGHT_TOUCH);
+    fall_until(&playing, pitch, near, PARTIAL_TO)
+}
+
+/// How far the partial nearest a frequency falls until a time, in seconds, in a playing of one note of a pitch, in
+/// decibels.
+fn fall_until(playing: &[f32], pitch: f64, near: f64, until: f64) -> f64 {
+    let power = |from: f64| partial_power(playing, near, frequency_of(pitch), from);
+    decibels(power(PARTIAL_FROM), power(until))
+}
+
+/// Assert that each partial falls in a second by as much as it is to.
+fn assert_falls(partials: &[RingingPartial]) {
+    for RingingPartial { pitch, near, least_fall, most_fall } in partials {
+        let fall = partial_fall(*pitch, *near);
         assert!(
-            (least_fall..=most_fall).contains(&fall),
+            (*least_fall..=*most_fall).contains(&fall),
             "pitch {pitch}: its partial near {near} Hz falls {fall} dB in a second"
         );
     }
+}
+
+#[test]
+fn a_fretted_string_rings_as_bright_as_an_open_one() {
+    assert_falls(&PLAIN_PARTIALS);
+}
+
+#[test]
+fn a_round_wound_string_loses_its_highs_a_little_faster_than_a_plain_one() {
+    assert_falls(&WOUND_PARTIALS);
+    let bright_fall = |pitch: f64| partial_fall(pitch, BRIGHT_HERTZ);
+    let open_a = bright_fall(OPEN_A);
+    let faster = open_a - bright_fall(OPEN_E);
+    assert!(faster >= WOUND_FASTER_DECIBELS, "the wound string's falls only {faster} dB more");
+    let lowest = bright_fall(OPEN_LOW_E) - open_a;
+    assert!(LOWEST_FASTER_DECIBELS.contains(&lowest), "the lowest string's falls {lowest} dB more");
+}
+
+/// How far the twentieth partial of a round wound bass string falls in half a second, in decibels.
+const RUBBED_FALL_DECIBELS: RangeInclusive<f64> = 19.5..=23.5;
+
+#[test]
+fn a_round_wound_bass_string_loses_its_twentieth_partial_as_its_winding_rubs() {
+    let (open_e, twentieth, half_a_second_on) = (28.0, 877.0, 0.6);
+    let bass = preset_named(BASS_FINGERSTYLE);
+    let line = [line_note(open_e, 0, WHOLE_NOTE)];
+    let playing = played_line_with(&bass, &line, 1.0, STEP_TOUCH);
+    let fall = fall_until(&playing, open_e, twentieth, half_a_second_on);
+    assert!(
+        RUBBED_FALL_DECIBELS.contains(&fall),
+        "its partial near {twentieth} Hz falls {fall} dB"
+    );
 }

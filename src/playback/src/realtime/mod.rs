@@ -9,6 +9,8 @@ pub mod backend;
 pub(crate) mod clip_notes;
 pub(crate) mod device_routes;
 pub mod heard_inputs;
+pub(crate) mod key_moves;
+pub(crate) mod key_strokes;
 pub mod keyboard;
 pub mod keys;
 pub(crate) mod latency_measurement;

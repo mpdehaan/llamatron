@@ -78,6 +78,7 @@ impl KeyRun {
                 pitch: key.pitch,
                 seconds: place as f64 / rate,
                 released: None,
+                ended: None,
                 moves: OscillatorModulation::default(),
                 rate,
                 at,

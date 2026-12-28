@@ -8,7 +8,6 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::word::ClosedSet as _;
-use llamatron_math::constants::units::PAIR;
 use llamatron_midi::NOTE_ON;
 use llamatron_model::file::constants::file_format::{AccompanimentStyle, PatternRowWords};
 use llamatron_model::objects::generators::constants::generators::ACCOMPANIMENT;
@@ -28,6 +27,8 @@ use llamatron_tests::exported_sound::exported_set;
 use llamatron_tests::scenarios::{midi_device, pattern_of, rendered, song_of_pattern};
 use llamatron_tests::sounds::{built_in, settings};
 use llamatron_tests::{exported_track_id, test_names, track_id};
+
+use crate::playing::guitar_strums::highs_between;
 
 /// A bass line by scale degree in C major, in the octave a bass is written in: root, fifth, octave and back.
 const LINE: [i64; 8] = [1, 5, 8, 5, 4, 1, 5, 1];
@@ -137,17 +138,11 @@ fn every_bass_style_of_the_accompaniment_plays_on_the_bass_s_strings() {
 fn every_note_of_a_hand_written_bass_line_is_heard_in_the_wav_export() {
     let set = bass_song(bass_line(), &[]);
     let (rate, samples) = exported_set(&set);
-    // Left and right in turn, a pair a sample.
-    let frame = |seconds: f64| (seconds * f64::from(rate)) as usize * PAIR;
-    let energy = |from: f64, to: f64| -> f64 {
-        samples[frame(from).min(samples.len())..frame(to).min(samples.len())]
-            .iter()
-            .map(|sample| sample * sample)
-            .sum()
-    };
+    // The strings before a note ring on under it, their highs gone: a pluck is heard by its own.
+    let highs = |from: f64, to: f64| highs_between(rate, &samples, (from, to));
     for (number, start) in started(&set).iter().map(|event| event.seconds).enumerate() {
-        let before = energy((start - ONSET_SECONDS).max(0.0), start);
-        let after = energy(start, start + ONSET_SECONDS);
+        let before = highs((start - ONSET_SECONDS).max(0.0), start);
+        let after = highs(start, start + ONSET_SECONDS);
         assert!(
             after > before,
             "note {number} at {start} s: {after} after against {before} before"

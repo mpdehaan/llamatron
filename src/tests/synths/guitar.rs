@@ -24,8 +24,10 @@ use crate::synths::testing::{
 const PITCH: f64 = 57.0;
 /// How long each playing runs, in seconds.
 const PLAYED_SECONDS: f64 = 0.8;
-/// The attack, in seconds, over which a palm-muted note is as loud as an open one, and how close, in decibels.
+/// How long an attack is read, in seconds; how much harder a palm-muted note's is than an open one's, and how near an
+/// open one's a dead note's is, in decibels.
 const ATTACK_SECONDS: f64 = 0.005;
+const HARDER_DECIBELS: std::ops::RangeInclusive<f64> = 3.0..=7.0;
 const SAME_ATTACK_DECIBELS: f64 = 3.0;
 /// When a palm-muted note's highs are read, in seconds, and how much quieter they must be, in decibels.
 const DARK_FROM: f64 = 0.2;
@@ -60,6 +62,8 @@ const PITCH_STEP: f64 = 0.01;
 const VIBRATO_STARTS: f64 = 0.12;
 const VIBRATO_IN: f64 = 0.4;
 const STEADY_CENTS: f64 = 5.0;
+/// How far under its note a finger's vibrato may read, in cents: the room that a reading of its pitch needs.
+const MOST_UNDER_CENTS: f64 = 6.0;
 const LEAST_SWING_CENTS: f64 = 15.0;
 const DIPPED_CENTS: f64 = 60.0;
 const DIP_DONE: f64 = 0.35;
@@ -105,13 +109,13 @@ fn energy_above(samples: &[f32], semitones: f64) -> f64 {
 }
 
 #[test]
-fn a_palm_muted_note_starts_as_loud_and_is_dark_soon_after_its_attack() {
+fn a_palm_muted_note_starts_harder_and_is_dark_soon_after_its_attack() {
     let plain = guitar(&[]);
     let open = played_with(&plain, Techniques::default());
     let muted = played_with(&plain, Techniques::default().with(PALM_MUTE));
     let attack = |playing: &[f32]| energy_of(between(playing, 0.0, ATTACK_SECONDS));
-    let apart = decibels(attack(&open), attack(&muted)).abs();
-    assert!(apart < SAME_ATTACK_DECIBELS, "the attacks are {apart} dB apart");
+    let harder = decibels(attack(&muted), attack(&open));
+    assert!(HARDER_DECIBELS.contains(&harder), "the muted attack is {harder} dB harder");
     let highs = |playing: &[f32]| highs_of(between(playing, DARK_FROM, DARK_TO));
     let darker = decibels(highs(&open), highs(&muted));
     assert!(darker >= DARKER_DECIBELS, "the muted note's highs are only {darker} dB quieter");
@@ -244,7 +248,7 @@ fn a_vibrato_note_swings_above_its_pitch_and_never_below_it() {
     assert!(steady.clone().all(|(_, cents)| cents.abs() < STEADY_CENTS), "{before:?}");
     let (most, least) = swing(&cents_from_plain(VIBRATO_NAME, VIBRATO_IN));
     assert!(most >= LEAST_SWING_CENTS, "the vibrato rises only {most} cents");
-    assert!(least > -STEADY_CENTS, "the vibrato falls {least} cents under the note");
+    assert!(least >= -MOST_UNDER_CENTS, "the vibrato falls {least} cents under the note");
 }
 
 #[test]

@@ -49,9 +49,10 @@ use llamatron_tests::test_names::{AFTER, TRIED, TUNE};
 use llamatron_tests::track_id;
 
 use super::guitar_plucks::{
-    preset_named, BASS_MUTED_THUMB, BASS_SLAPPED, FINGERSTYLE, PICKED, TAPPED,
+    preset_named, preset_without_noises, BASS_MUTED_THUMB, BASS_SLAPPED, FINGERSTYLE, PICKED,
+    TAPPED,
 };
-use super::testing::{energy_of, energy_of_bin, power_at, route, sound, typed, RATE};
+use super::testing::{energy_of, energy_of_bin, power_at, route, sound, text, typed, RATE};
 
 /// The key struck, middle C, and the C over it; how long a key is held, longer than any step, and how long it rings
 /// after.
@@ -61,7 +62,7 @@ const HELD_SECONDS: f64 = 2.0;
 const RINGING_SECONDS: f64 = 1.0;
 /// How long a stretch of the sound is measured over, and the left and right samples of each moment.
 const MEASURED_SECONDS: f64 = 0.1;
-const CHANNELS: usize = 2;
+pub(crate) const CHANNELS: usize = 2;
 /// A key struck hard and one struck softly.
 const HARD: u8 = 120;
 const SOFT: u8 = 30;
@@ -73,14 +74,14 @@ fn held_key(velocity: u8) -> Vec<f32> {
 }
 
 /// The instrument of a set's lead, as a MIDI keyboard's keys sound it.
-fn lead_synth(document: &Document) -> ListenInstrument {
+pub(crate) fn lead_synth(document: &Document) -> ListenInstrument {
     let track = track_named(document.song(), LEAD).expect("the lead");
     let key = InstrumentOwner { song: document.current_song_name(), track }.key();
     ListenInstrument::Held(key)
 }
 
 /// Playback on a clock that stands still until it is moved on, each play's seed drawn from the tests' own.
-fn playback_on(clock: &TestClock) -> Playback {
+pub(crate) fn playback_on(clock: &TestClock) -> Playback {
     let mut playback = Playback::default();
     playback.use_test_clock(clock);
     playback.seed_plays(TEST_SEED);
@@ -99,7 +100,7 @@ fn held_on_lead(document: &Document, struck: SoundingKey) -> Vec<f32> {
 }
 
 /// What the engine the keys sounded in plays of everything it was sent, for so many seconds, left and right in turn.
-fn rendered_keys(engine: &Transport, seconds: f64) -> Vec<f32> {
+pub(crate) fn rendered_keys(engine: &Transport, seconds: f64) -> Vec<f32> {
     let mut requests = engine.sent_requests();
     requests.extend([RenderRequest::Render { seconds }, RenderRequest::Close]);
     let (to_renderer, inbox) = std::sync::mpsc::channel();
@@ -138,7 +139,7 @@ fn a_key_played_on_a_guitar_track_sounds() {
 }
 
 /// A set whose lead is a Guitar, its one pattern a bar of rests.
-fn guitar_set(guitar: Instrument) -> Document {
+pub(crate) fn guitar_set(guitar: Instrument) -> Document {
     Document::new(song_of_pattern(pattern_of(&REST_BAR, &[]), TrackType::Normal, guitar), None)
 }
 
@@ -166,15 +167,15 @@ const DOWN: Duration = Duration::from_millis(500);
 const A_MOMENT: Duration = Duration::from_millis(4);
 
 /// A key's note on a Guitar starts the time its hand rests on the string after the key, 8 ms for a pick and 10 ms for a
-/// fingertip, on a silent string and on one that sounds alike, and ends as long after the key comes up; a tapped and a
-/// slapped note start at the key.
+/// fingertip that plucks or taps, on a silent string and on one that sounds alike, and ends as long after the key comes
+/// up; a slapped note starts at the key.
 #[test]
 fn a_key_on_a_guitar_starts_and_ends_its_note_a_hands_rest_after_the_key() {
     let (low_bass, high_bass) = (28, 45);
     let hands = [
         (PICKED, NOTE, 0.008),
         (FINGERSTYLE, NOTE, 0.010),
-        (TAPPED, NOTE, 0.0),
+        (TAPPED, NOTE, 0.010),
         (BASS_MUTED_THUMB, low_bass, 0.010),
         (BASS_SLAPPED, low_bass, 0.0),
         // A slapping hand pops the higher strings.
@@ -219,10 +220,13 @@ fn a_key_on_a_track_that_uses_the_leads_guitar_waits_as_one_on_the_lead_does() {
     assert_sent(&playback, &expected, "a key on the second track");
 }
 
-/// A key let go before its string is let go sounds its note for as long as the key was down, and ends it.
+/// A key let go before its string is let go sounds its note for as long as the key was down, and ends it where the
+/// strings ring as long as written.
 #[test]
 fn a_key_let_go_within_its_hands_rest_sounds_its_note_and_ends_it() {
-    let document = guitar_set(preset_named(PICKED));
+    let as_written = (guitar_words::STRINGS_RING, text(guitar_words::WRITTEN));
+    let own = sound(&[(sound_words::TYPE, text(guitar_words::NAME)), as_written]);
+    let document = guitar_set(built_in(sound(&[(sound_words::OSCILLATORS, own)])));
     let clock = TestClock::default();
     let mut playback = playback_on(&clock);
     let struck = SoundingKey { note: NOTE, velocity: HARD };
@@ -240,14 +244,14 @@ fn a_key_let_go_within_its_hands_rest_sounds_its_note_and_ends_it() {
     assert!(after < heard * died_away, "the note has ended: {after} against {heard}");
 }
 
-/// A launched clip's notes on a Guitar that is picked are due when a tapped Guitar's are, whose hand never rests, and
+/// A launched clip's notes on a Guitar that is picked are due when a tapped Guitar's are, whose finger rests longer, and
 /// the first of them is heard within a millisecond of its time, in the clip and in the WAV export.
 #[test]
 fn a_clips_notes_and_an_exports_first_note_on_a_guitar_sound_on_their_time() {
     let set_on = |preset: &str| {
         let (root, fifth) = (1, 5);
         let tune = pattern_of(&[Some(root), Some(root), Some(fifth), Some(fifth)], &[]);
-        song_of_pattern(tune, TrackType::Normal, preset_named(preset))
+        song_of_pattern(tune, TrackType::Normal, preset_without_noises(preset))
     };
     let launched = |preset: &str| {
         let document = Document::new(set_on(preset), None);

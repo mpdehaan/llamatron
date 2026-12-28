@@ -29,6 +29,9 @@ pub mod event {
     /// velocity's place.
     pub const FADE_COARSE: i64 = 10;
     pub const FADE_FINE: i64 = 11;
+    /// Every note that has ended and rings on, on an instrument whose lanes sound past a note's end, stopped, and no
+    /// note whose key is down.
+    pub(crate) const RINGING_STOPPED: i64 = 12;
 }
 
 /// What a value sent in two parts, coarse and fine, is counted in: fine steps to a coarse one.

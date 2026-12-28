@@ -7,6 +7,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_synthesis::constants::spec::{self, EFFECT, EFFECTS, LFOS, OSCILLATORS};
+use llamatron_synthesis::dsp::testing::{largest_jump, CLICK_ABOVE};
 use llamatron_synthesis::dsp::threads::map_on_threads;
 use llamatron_synthesis::effects;
 use llamatron_synthesis::synth::matrix::offered::offered;
@@ -16,9 +17,9 @@ use llamatron_synthesis::synth::oscillators::{self, Suitability};
 use llamatron_tests::sounds::{list, source_word};
 
 use crate::synths::testing::{
-    differs, largest_difference, largest_jump, played_in_spans, route, shares_source,
-    sharpest_turn, sound, struck, text, typed, whole, CHUNK, CLICK_ABOVE, CLICK_MARGIN, ONE_SAMPLE,
-    PITCH, RATE, SAME_WITHIN, UNDER_THE_LIMITER,
+    differs, largest_difference, played_in_spans, route, shares_source, sharpest_turn, sound,
+    struck, text, typed, whole, CHUNK, CLICK_MARGIN, ONE_SAMPLE, PITCH, RATE, SAME_WITHIN,
+    UNDER_THE_LIMITER,
 };
 use crate::synths::tried::FULL_MIX;
 

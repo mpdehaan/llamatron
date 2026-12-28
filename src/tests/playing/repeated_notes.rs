@@ -100,7 +100,7 @@ fn set_step(pattern: &mut Pattern, row: &str, step: usize, value: Data) {
 }
 
 /// The song with its Groove set to the swing.
-fn swung(mut set: Setlist) -> Setlist {
+pub(super) fn swung(mut set: Setlist) -> Setlist {
     let song = set.song_mut(spec::SONG).expect("the song");
     song.set(&song::GROOVE, Some(SWING.to_string())).expect("the groove");
     set

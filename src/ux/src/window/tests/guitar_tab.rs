@@ -28,10 +28,11 @@ use crate::window::tests::presets::choose_in;
 const GUITAR: &str = "Guitar";
 const BASIC: &str = "Basic";
 /// The Guitar's choices with the ones they start on, as the tab shows them, column by column.
-const STARTING_CHOICES: [(&str, &str); 6] = [
+const STARTING_CHOICES: [(&str, &str); 7] = [
     ("Mode", "Electric"),
     ("Played with", "Plectrum"),
     ("Strings", "Regular"),
+    ("Strings ring", "Until the next note"),
     ("Pickups", "Neck"),
     ("Pickup type", "Single coil"),
     ("Body", "Solid"),
@@ -43,11 +44,16 @@ const STARTING_NUMBERS: [(&str, i64, &str); 4] = [
     ("Pick position", 90, MSG_MILLIMETERS_SHOWN),
     ("Bend amount", 200, MSG_CENTS_SHOWN),
     ("Bend time", 150, MSG_MILLISECONDS_SHOWN),
-    ("Position", 0, MSG_NUMBER_SHOWN),
+    ("Position", 5, MSG_NUMBER_SHOWN),
 ];
 /// The Guitar's percentages with the ones they start at.
-const STARTING_PERCENTS: [(&str, i64); 3] =
-    [("Hardness", 70), ("Palm mute depth", 60), ("Tone", 100)];
+const STARTING_PERCENTS: [(&str, i64); 5] = [
+    ("Hardness", 70),
+    ("Pick noise", 50),
+    ("Finger noise", 20),
+    ("Palm mute depth", 60),
+    ("Tone", 100),
+];
 /// Pick position's label, the millimeters `]` takes it to from its start, and its least.
 const PICK_POSITION: &str = "Pick position";
 const STEPPED_PICK: i64 = 91;

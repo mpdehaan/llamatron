@@ -168,7 +168,13 @@ mod tests {
     const FOUR_STRINGS: usize = 4;
 
     fn hand(tuning: OpenTuning, capo: i64, position: i64) -> FrettingHand {
-        FrettingHand { tuning, capo, position, techniques: TechniqueSlots::ELECTRIC }
+        FrettingHand {
+            tuning,
+            capo,
+            position,
+            techniques: TechniqueSlots::ELECTRIC,
+            taps_all: false,
+        }
     }
 
     #[test]

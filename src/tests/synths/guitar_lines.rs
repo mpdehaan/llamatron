@@ -4,8 +4,6 @@
 //! Lines of notes played on a Guitar as a clip plays them, each placed by the Guitar's own fretting hand with its
 //! techniques, started and let go at its times; and what the Guitar's tests read from what they play.
 
-use llamatron_backend::constants::wire::event::{NOTE_OFF, NOTE_ON};
-use llamatron_backend::engine::EngineEvent;
 use llamatron_math::constants::units::PAIR;
 use llamatron_math::Rational;
 use llamatron_model::objects::instrument::sound::Sound;
@@ -16,7 +14,9 @@ use llamatron_synthesis::synth::note_details::{NoteMarks, NoteStyle, NoteToPlace
 use llamatron_synthesis::synth::oscillators::NotePlacer;
 
 use crate::synths::edited_effects::tempo_at;
-use crate::synths::testing::{energy_of, engine_of, pitch_near, rendered, struck, RATE};
+use crate::synths::testing::{
+    energy_of, engine_of, pitch_near, power_at, rendered, schedule_notes, NoteAtSample, RATE,
+};
 
 /// The tempo the lines are played at, in quarter notes a minute, and a sixteenth at it, in seconds.
 pub(crate) const LINE_TEMPO: i64 = 100;
@@ -31,7 +31,7 @@ pub(crate) const PITCH_WINDOW: f64 = 0.050;
 
 /// One note of a line: its pitch, its start and end in sixteenths, whether it glides into the next, and its
 /// techniques.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Default)]
 pub(crate) struct LineNote {
     pub(crate) pitch: f64,
     pub(crate) start: i128,
@@ -50,12 +50,14 @@ pub(crate) fn placed_line(played: &Instrument, line: &[LineNote]) -> Vec<NoteMar
     let to_place = |note: &LineNote| NoteToPlace {
         start: Rational::new(note.start, SIXTEENTHS),
         end: Rational::new(note.end, SIXTEENTHS),
+        written: Rational::new(note.start, SIXTEENTHS),
         pitch: note.pitch as i64,
         marks: NoteMarks {
             glide: note.glide,
             style: NoteStyle { techniques: note.techniques, ..NoteStyle::NONE },
             ..NoteMarks::default()
         },
+        stays: None,
     };
     let mut notes: Vec<NoteToPlace> = line.iter().map(to_place).collect();
     let spec = Sound::of(played).part(OSCILLATORS);
@@ -78,6 +80,9 @@ pub(crate) struct LineTouch {
 /// A medium touch at the line's own tempo.
 pub(crate) const PLAIN_TOUCH: LineTouch =
     LineTouch { velocity: PLAYED_VELOCITY, tempo: LINE_TEMPO };
+/// The touch of a step with no velocity typed, velocity 100, at the line's own tempo.
+pub(crate) const STEP_TOUCH: LineTouch =
+    LineTouch { velocity: 100.0 / MAX_VELOCITY, tempo: LINE_TEMPO };
 
 /// What a line of notes plays, each started and let go at its times, for some seconds.
 pub(crate) fn played_line(played: &Instrument, line: &[LineNote], seconds: f64) -> Vec<f32> {
@@ -96,17 +101,16 @@ pub(crate) fn played_line_with(
     for event in tempo_at(0, touch.tempo) {
         engine.schedule(event);
     }
-    for (note, marks) in line.iter().zip(placed_line(played, line)) {
-        let event = |sample: i64, kind: i64| EngineEvent {
-            sample,
-            kind,
-            details: marks.into(),
-            velocity: touch.velocity * MAX_VELOCITY,
-            ..struck(note.pitch)
-        };
-        engine.schedule(event(sample_at(note.start), NOTE_ON));
-        engine.schedule(event(sample_at(note.end), NOTE_OFF));
-    }
+    let to_send = |(note, marks): (&LineNote, NoteMarks)| NoteAtSample {
+        pitch: note.pitch,
+        marks,
+        start: sample_at(note.start) as usize,
+        end: sample_at(note.end) as usize,
+        velocity: touch.velocity,
+    };
+    let notes: Vec<NoteAtSample> =
+        line.iter().zip(placed_line(played, line)).map(to_send).collect();
+    schedule_notes(&mut engine, &notes);
     rendered(&mut engine, (seconds * RATE) as i64).0
 }
 
@@ -114,6 +118,37 @@ pub(crate) fn played_line_with(
 pub(crate) fn between(playing: &[f32], from: f64, to: f64) -> &[f32] {
     let at = |seconds: f64| ((seconds * RATE) as usize).min(playing.len());
     &playing[at(from)..at(to)]
+}
+
+/// What plays for some seconds: its samples, one channel's, and how many of them there are in a second.
+pub(crate) struct PlayedSamples {
+    pub(crate) samples: Vec<f32>,
+    pub(crate) rate: f64,
+}
+
+impl PlayedSamples {
+    /// The samples between two times, in seconds.
+    pub(crate) fn between(&self, from: f64, to: f64) -> &[f32] {
+        let at_engines_rate = self.rate / RATE;
+        between(&self.samples, from * at_engines_rate, to * at_engines_rate)
+    }
+
+    /// The power of one frequency, in hertz, between two times, in seconds.
+    pub(crate) fn power(&self, (from, to): (f64, f64), hertz: f64) -> f64 {
+        power_at(self.between(from, to), hertz * RATE / self.rate)
+    }
+
+    /// When it is first heard, in seconds; none for silence.
+    pub(crate) fn first_sound(&self) -> Option<f64> {
+        let first = self.samples.iter().position(|sample| *sample != 0.0)?;
+        Some(first as f64 / self.rate)
+    }
+
+    /// What this plays less what another plays at the same times.
+    pub(crate) fn less(&self, other: &PlayedSamples) -> PlayedSamples {
+        let pairs = self.samples.iter().zip(&other.samples);
+        PlayedSamples { samples: pairs.map(|(one, other)| one - other).collect(), rate: self.rate }
+    }
 }
 
 /// The energy of the samples' highs: of their differences from one sample to the next, which rise with frequency.

@@ -29,6 +29,12 @@ pub(crate) fn ear_weighting(rate: f64) -> [Biquad; PAIR] {
     [shelf(rate), high_pass(rate)]
 }
 
+/// How much power the ear gets from a steady sine of a frequency, as a share of the sine's own, through the weighting's
+/// sections at a rate.
+pub(crate) fn ear_power(weighting: &[Biquad; PAIR], hertz: f64, rate: f64) -> f64 {
+    weighting.iter().map(|section| section.response(hertz, rate).norm_sqr()).product()
+}
+
 /// The head's high shelf at a rate.
 fn shelf(rate: f64) -> Biquad {
     let k = (PI * SHELF_HERTZ / rate).tan();

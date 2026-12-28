@@ -2,8 +2,9 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What touches a string in front of its stop, each sample: a fretless's fingertip, a spring and a damper pressing the
-//! string, and the fingerboard under it; or the frets under a slapped string. The board and the frets are one-sided
-//! springs, each acting on a short patch of the string, that push only where the string is in them.
+//! string, and the fingerboard under it; or the frets under a slapped string; and what a hand's noise rubs it with. The
+//! board and the frets are one-sided springs, each acting on a short patch of the string, that push only where the
+//! string is in them.
 //!
 //! The lumped contacts on a string's partials: M. van Walstijn, J. Bridges and S. Mehes, "A real-time synthesis
 //! oriented tanpura model", Proc. DAFx-16, 2016, section 3 (the partials' two-value update, a patch's weight on each
@@ -22,8 +23,8 @@ use crate::FULL_PERCENT;
 /// How near a patch's width times a wavenumber is to pi for its weight to take its limit there.
 const NEAR_PI: f64 = 1e-6;
 
-/// The most patches touching a string: the fingertip and three of the board, or three frets.
-const MOST_PATCHES: usize = 4;
+/// The most patches touching a string: the fingertip and three of the board, or three frets, and a hand's noise.
+const MOST_PATCHES: usize = 5;
 /// The fingertip's middle in front of the stop and its width, in meters, its spring in newtons a meter, its damper in
 /// newton seconds a meter, its steady press in newtons, and how long the press takes to come and go, in seconds.
 const FINGERTIP_FROM_STOP: f64 = 0.004;
@@ -41,6 +42,8 @@ const BOARD_DROP: f64 = 0.003;
 /// How many frets in front of the stop a slapped string strikes, and a fret's width, in meters.
 const FRETS_STRUCK: usize = 3;
 const FRET_WIDTH: f64 = 0.002;
+/// The width of what rubs the string in a hand's noise, a pick's edge or the top of a fingertip, in meters.
+const DRIVEN_WIDTH: f64 = 0.002;
 /// The soft board the user chose, a spring a meter of board in newtons a meter a meter, and its loss's time in seconds;
 /// the hard board of the twangy files; and the frets, hard.
 const SOFT_BOARD: f64 = 3.0e7;
@@ -51,12 +54,47 @@ const HARD_BOARD_LOSS: f64 = 3.0e-6;
 /// board on the soft board; above it the board hardens toward the twangy files at 100.
 pub(crate) const GENTLE_MWAH: i64 = 35;
 const GENTLE_SHARE: f64 = 0.35;
+/// What the board under a fretless string takes of a note alone, in decibels: how loud the note is over its first half
+/// second beside the same with no board, by Mwah, a row each, and by fret, a column each. The board pushes on one side
+/// of the string's swing only, which no closed form gives: these are read from the notes played, at velocity 100, the
+/// mean of the four round-wound strings of a bass plucked 140 mm from the bridge, where the fretless presets pluck.
+const LOSS_MWAHS: [f64; 7] = [0.0, 15.0, 35.0, 50.0, 65.0, 80.0, 100.0];
+const LOSS_FRETS: [f64; 8] = [1.0, 3.0, 5.0, 7.0, 9.0, 12.0, 17.0, 22.0];
+const BOARD_LOSS_DECIBELS: [[f64; LOSS_FRETS.len()]; LOSS_MWAHS.len()] = [
+    [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+    [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+    [-3.9, -2.9, -2.0, -1.2, -0.4, 0.0, 0.0, 0.0],
+    [-5.5, -4.8, -4.0, -3.1, -2.1, -0.9, 0.0, 0.0],
+    [-6.1, -5.7, -5.1, -4.3, -3.5, -2.1, -0.2, 0.0],
+    [-6.4, -6.2, -5.6, -5.0, -4.3, -3.1, -1.2, 0.0],
+    [-6.7, -6.6, -6.2, -5.8, -5.1, -4.9, -3.2, 0.0],
+];
 /// The most turns the patches are solved in, and the change of a patch's step below which they have settled, in meters.
 const MOST_TURNS: usize = 40;
 const SETTLED: f64 = 1e-13;
 
-/// What a patch is: a spring and a damper, as a fingertip, or a one-sided spring with a loss, as the board or a fret,
-/// its spring for the patch in newtons a meter and its loss's time in seconds.
+/// What the board takes of a note at a fret of a fretless string at a Mwah in percent, in decibels, straight lines
+/// between the frets and the Mwahs it was read at: nothing of an open string.
+pub(crate) fn board_loss(mwah: f64, fret: i64) -> f64 {
+    if fret <= 0 {
+        return 0.0;
+    }
+    let at_fret = |row: [f64; LOSS_FRETS.len()]| value_between(&LOSS_FRETS, &row, fret as f64);
+    value_between(&LOSS_MWAHS, &BOARD_LOSS_DECIBELS.map(at_fret), mwah)
+}
+
+/// The value at a place on the straight lines between values read at places in rising order, the first and the last
+/// going on past them.
+fn value_between(places: &[f64], values: &[f64], at: f64) -> f64 {
+    let after = places.partition_point(|place| *place < at).clamp(1, places.len() - 1);
+    let (from, to) = (places[after - 1], places[after]);
+    let share = ((at - from) / (to - from)).clamp(0.0, 1.0);
+    values[after - 1] + (values[after] - values[after - 1]) * share
+}
+
+/// What a patch is: a spring and a damper, as a fingertip; a one-sided spring with a loss, as the board or a fret, its
+/// spring for the patch in newtons a meter and its loss's time in seconds; or a force given each sample, as a hand's
+/// noise.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 enum PatchKind {
     #[default]
@@ -65,6 +103,7 @@ enum PatchKind {
         spring: f64,
         loss_seconds: f64,
     },
+    Driven,
 }
 
 /// One patch: its kind, its middle in front of the stop and its width, in meters, and how much of the string's swing
@@ -250,14 +289,63 @@ impl StopContacts {
         self.count += 1;
     }
 
+    /// Drive the string at a place in front of the stop by a force given each sample, in place of any before.
+    pub(crate) fn drive_at(&mut self, from_stop: f64) {
+        self.end_drive();
+        self.add(ContactPatch {
+            kind: PatchKind::Driven,
+            from_stop,
+            width: DRIVEN_WIDTH,
+            facing: 1.0,
+        });
+    }
+
+    /// The force that drives the string for the next sample, in newtons; nothing where nothing drives it.
+    pub(crate) fn drive(&mut self, force: f64) {
+        if let Some(patch) = self.driven() {
+            self.forces[patch] = force;
+        }
+    }
+
+    /// Drive the string no more.
+    pub(crate) fn end_drive(&mut self) {
+        if let Some(patch) = self.driven() {
+            self.forces[patch] = 0.0;
+            self.count = patch;
+        }
+    }
+
+    /// The place of the patch that drives the string among its patches, always their last; none where nothing does.
+    fn driven(&self) -> Option<usize> {
+        let last = self.count.checked_sub(1)?;
+        (self.patches[last].kind == PatchKind::Driven).then_some(last)
+    }
+
     /// Whether anything touches the string.
     pub(crate) fn is_touching(&self) -> bool {
         self.count > 0
     }
 
+    /// Whether the string can swing onto a board or frets under it.
+    pub(crate) fn has_board(&self) -> bool {
+        let is_solid = |patch: &ContactPatch| matches!(patch.kind, PatchKind::OneSided { .. });
+        self.patches[..self.count].iter().any(is_solid)
+    }
+
     /// Whether a fingertip stops the string.
     pub(crate) fn has_fingertip(&self) -> bool {
         self.count > 0 && self.patches[0].kind == PatchKind::Fingertip
+    }
+
+    /// How much faster the fingertip's damper makes the partial of wavenumber `k` fall, in nepers a second, on a string
+    /// of a mass a meter: none where no fingertip stops it.
+    pub(crate) fn fingertip_loss(&self, k: f64, mass: f64) -> f64 {
+        if !self.has_fingertip() {
+            return 0.0;
+        }
+        let ContactPatch { from_stop, width, facing, .. } = self.patches[0];
+        let weight = facing * patch_weight(k, self.length - from_stop, width);
+        FINGERTIP_DAMPER * weight * weight / (mass * self.length)
     }
 
     /// The fingertip lifts its press, as a note is let go.
@@ -280,7 +368,7 @@ impl StopContacts {
         self.length = now.length;
         self.rate = now.rate;
         if self.is_frets {
-            for (fret, patch) in self.patches[..self.count].iter_mut().enumerate() {
+            for (fret, patch) in self.patches[..FRETS_STRUCK].iter_mut().enumerate() {
                 patch.from_stop =
                     now.length * (1.0 - OCTAVE.powf(-((fret + 1) as f64) / SEMITONES_AN_OCTAVE));
             }
@@ -363,7 +451,7 @@ impl StopContacts {
                     .sum();
                 let arriving = free[patch] + others;
                 let own = self.reach[patch][patch];
-                if own <= 0.0 {
+                if own <= 0.0 || self.patches[patch].kind == PatchKind::Driven {
                     continue;
                 }
                 let force = self.force_of(patch, PatchStep { at: at[patch], arriving, own });
@@ -381,6 +469,7 @@ impl StopContacts {
         let PatchStep { at, arriving, own } = step_there;
         let step = 1.0 / self.rate;
         match self.patches[patch].kind {
+            PatchKind::Driven => self.forces[patch],
             PatchKind::Fingertip => {
                 let resistance = FINGERTIP_SPRING / 2.0 + FINGERTIP_DAMPER / step;
                 (-FINGERTIP_SPRING * at - resistance * arriving) / (1.0 + resistance * own)

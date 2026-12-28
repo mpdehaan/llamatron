@@ -40,8 +40,10 @@ use crate::realtime::device_routes::midi_device_of;
 use crate::realtime::heard_inputs::{
     has_heard_inputs, heard_inputs, input_problem_text, InterfaceList,
 };
+use crate::realtime::key_moves::{start_after_moves, NoteTimes};
+use crate::realtime::key_strokes::KeyMoment;
 use crate::realtime::keys::{
-    hand_wait, KeyDown, KeyEngine, KeyInstrument, KeyWords, Keys, SoundingKey,
+    hand_wait, KeyDown, KeyEngine, KeyInstrument, KeyWords, Keys, NoteMoves, PlacedKey, SoundingKey,
 };
 use crate::realtime::latency_measurement::LatencyMeasurement;
 use crate::realtime::output_meter::OutputMeter;
@@ -200,9 +202,21 @@ impl Playback {
         let words = KeyWords::of(document.setlist(), &played.instrument);
         let words_line = self.keys.next_words_line(listened, words);
         let sent = SoundingKey { note, velocity: key.velocity };
-        let marks = self.keys.placed_marks(&played.instrument, track, note);
-        let waits = hand_wait(&played.instrument, &marks);
-        let down = KeyDown { key: key.note, sent, words_line, marks, waits, engine, track, route };
+        let seconds = self.key_transport_mut(engine).now();
+        let moment = KeyMoment { engine, track, seconds };
+        let PlacedKey { mut marks, moved } = self.keys.place_key(&played.instrument, &moment, note);
+        let moves = self.keys.move_notes(&moved, seconds).map(|NoteMoves { moment, events }| {
+            self.key_transport_mut(engine).send_after(moment - seconds, events);
+            moment
+        });
+        let lands = hand_wait(&played.instrument, &marks);
+        let waits = start_after_moves(lands, seconds, moves);
+        // What the moves delay it by is taken off its own wait in its strum, so that it is plucked as the strum has it.
+        marks.style.strum = marks.style.strum.counted_from(waits - lands);
+        let strum = self.keys.strum_order(&moment);
+        let times = NoteTimes::new(seconds + waits, marks.style.strum);
+        let down =
+            KeyDown { key: key.note, sent, words_line, marks, waits, moment, strum, times, route };
         let struck = down.note(NOTE_ON, i64::from(key.velocity));
         self.key_transport_mut(engine).send_after(waits, vec![struck]);
         self.keys.press(down, listened, document.revision());
@@ -341,7 +355,11 @@ impl Playback {
     /// Let a key of a MIDI keyboard go, where it is down, ending its note in the engine it went into.
     pub fn release_key(&mut self, note: u8) {
         if let Some(down) = self.keys.release(note) {
-            self.key_transport_mut(down.engine).send_after(down.waits, vec![down.note_off()]);
+            let transport = self.key_transport_mut(down.moment.engine);
+            let seconds = transport.now();
+            let ends = down.times.earliest_end(seconds + down.waits);
+            transport.send_after(ends - seconds, vec![down.note_off()]);
+            self.keys.note_release(&down, seconds);
         }
     }
 

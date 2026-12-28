@@ -250,6 +250,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     count: OscillatorCount::One,
     range: Suitability::Speech,
     suggested_range: |_| None,
+    register_octaves: |_| 0,
     aliasing: Aliasing::Avoided,
     tracking: Tracking::Exact,
     glide: GlideSupport::PitchGlide,

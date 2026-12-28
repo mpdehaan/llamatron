@@ -46,10 +46,10 @@ use llamatron_synthesis::synth::matrix::{DestinationSums, KnobRoute, SourceValue
 use llamatron_synthesis::synth::modulators::controls::ControlBank;
 use llamatron_synthesis::synth::modulators::snail::WEIGHTED_COUNT;
 use llamatron_synthesis::synth::modulators::{LfoBank, LFO_COUNT};
-use llamatron_synthesis::synth::note_details::NoteStyle;
+use llamatron_synthesis::synth::note_details::{NoteStyle, CUT_FADE_SECONDS};
 use llamatron_synthesis::synth::oscillators::source::{SourceSpan, SOURCE_SPAN};
 use llamatron_synthesis::synth::oscillators::{
-    self, OscillatorModulation, SampledNote, BAND_SPAN, OWN_OSCILLATORS,
+    self, ComingNote, LaneEnd, OscillatorModulation, SampledNote, BAND_SPAN, OWN_OSCILLATORS,
 };
 use llamatron_synthesis::synth::sound::glide::Glide;
 use llamatron_synthesis::synth::struck::{NoteSources, StruckShare, StruckValue};
@@ -69,12 +69,14 @@ use crate::instrument::patch::voice_list::VoiceList;
 use crate::mixers::{MixerSend, Mixers, SideLevels};
 
 const MOST_AMP: f64 = 2.0;
-const CUT_FADE_SECONDS: f64 = 0.003;
 /// What the random numbers an instrument's notes draw start from, before the instrument's seed moves it.
 const NOTES_SEED: u64 = 101;
 /// How soon after a note's end the next must start to join it, where an instrument's notes that touch are one held
 /// note.
 const JOIN_SECONDS: f64 = 0.03;
+/// On an instrument that plays in lanes whose sound ends at a later note, how long after a later note's start a note's
+/// end is only late, its lane stopped there, rather than the note chosen to sound on.
+const LATE_WITHIN: f64 = 0.15;
 pub(crate) const LONGEST_RING_SECONDS: f64 = 30.0;
 pub(crate) const VELOCITY_STEP: i64 = 8;
 
@@ -269,6 +271,45 @@ impl Patch {
         }
     }
 
+    /// End a voice's note at a sample, as its key comes up or as it is written: the voice released, or, where its lane
+    /// goes on sounding, only noted as ended, unless a later note that stops the lane has just started.
+    pub(crate) fn end_note(&self, playing: &mut VoiceList, place: usize, sample: i64) {
+        let is_released = self.sound.modular().oscillator.lane_end() == LaneEnd::AtItsEnd
+            || self.has_ended_late(playing, &playing[place], sample);
+        let voice = &mut playing[place];
+        if is_released {
+            voice.release_at = Some(sample);
+        } else {
+            voice.ended_at = Some(sample);
+        }
+    }
+
+    /// Whether a note that ends at a sample does so shortly after the start of a later note that stops its lane.
+    fn has_ended_late(&self, playing: &VoiceList, voice: &Voice, sample: i64) -> bool {
+        let late = (LATE_WITHIN * self.rate).round() as i64;
+        playing.iter().any(|later| sample - later.start <= late && self.is_stopped_by(voice, later))
+    }
+
+    /// Release every voice that rings past its note's end and whose lane a new note stops, as that note starts.
+    pub(crate) fn stop_ringing_for(&self, playing: &mut VoiceList, new: &Voice) {
+        for voice in playing.iter_mut() {
+            if voice.is_ringing() && self.is_stopped_by(voice, new) {
+                voice.release_at = Some(new.start);
+            }
+        }
+    }
+
+    /// Whether a later note stops the lane of a voice.
+    fn is_stopped_by(&self, voice: &Voice, later: &Voice) -> bool {
+        let oscillator = &self.sound.modular().oscillator;
+        let placed = |voice: &Voice| oscillator.placed(voice.pitch, voice.marks.style, voice.level);
+        let (Some(earlier), Some(new)) = (placed(voice), placed(later)) else {
+            return false;
+        };
+        let apart = (later.start - voice.start) as f64 / self.rate;
+        oscillator.is_stopped_by(&earlier, &new, apart)
+    }
+
     /// Whether the instrument says lines of Words, each started by a pass of a pattern, its notes only steering its
     /// pitch (SYN-37.16).
     pub(crate) fn says_words(&self) -> bool {
@@ -337,7 +378,8 @@ impl Patch {
         let words_line = voice.oscillator.words_line;
         voice.oscillator.placed =
             modular.oscillator.placed(voice.pitch, voice.marks.style, voice.level);
-        voice.oscillator.placed = voice.oscillator.placed.map(|placed| placed.with_tempo(tempo));
+        voice.oscillator.placed =
+            voice.oscillator.placed.map(|placed| placed.struck_at(tempo, voice.random));
         modular.oscillator.begin(&mut voice.oscillator, voice.pitch, words_line);
         modular.oscillator.free_run(&mut voice.oscillator, voice.random, voice.start as f64 / rate);
         modular.oscillator.begin_among(&mut voice.oscillator, voice.keys_down);
@@ -348,10 +390,19 @@ impl Patch {
         (self.sound.modular().oscillator.lands_before(style) * self.rate).round() as u32
     }
 
-    /// Land the hand that plays a note of a style, so many samples before the note, on what a voice's oscillators
-    /// sound; nothing else of the voice changes.
-    pub(crate) fn land(&self, voice: &mut Voice, style: &NoteStyle, samples: u32) {
-        self.sound.modular().oscillator.land(&mut voice.oscillator, style, samples);
+    /// Whether the hand that lands for a note of a style is heard before the note, also in a lane that nothing sounds.
+    pub(crate) fn is_heard_landing(&self, style: &NoteStyle) -> bool {
+        self.sound.modular().oscillator.is_heard_landing(style)
+    }
+
+    /// Land the hand that plays a coming note, so many samples before the note, on what a voice's oscillators sound;
+    /// nothing else of the voice changes. Its random number is the one the next note struck draws, not drawn here, so
+    /// that a landing changes no note's own.
+    pub(crate) fn land(&self, voice: &mut Voice, coming: ComingNote, samples: u32) {
+        let modular = self.sound.modular();
+        let random = modular.random.clone().between(-1.0, 1.0);
+        let note = ComingNote { random, ..coming };
+        modular.oscillator.land(&mut voice.oscillator, &note, samples);
     }
 
     /// Strike what a drum's hit and a note of the oscillators strike alike: the LFOs each note restarts, the voice's
@@ -702,6 +753,7 @@ impl Patch {
                     pitch: voice.pitch,
                     seconds: note.age,
                     released: note.released,
+                    ended: voice.ended_at.map(|ended| (ended - voice.start) as f64 / rate),
                     moves,
                     rate,
                     at: offset + place,

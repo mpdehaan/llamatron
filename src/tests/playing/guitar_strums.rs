@@ -51,10 +51,10 @@ const SHALLOW: i64 = 0;
 const DEEP: i64 = 100;
 
 /// A note the Guitar is sent: when it starts, its pitch and its style.
-struct SentNote {
-    seconds: f64,
+pub(super) struct SentNote {
+    pub(super) seconds: f64,
     pitch: i64,
-    style: NoteStyle,
+    pub(super) style: NoteStyle,
 }
 
 impl SentNote {
@@ -75,21 +75,38 @@ fn bar_of_triads() -> Pattern {
 }
 
 /// An Accompaniment in guitar mode whose bar is one stroke, repeated.
-fn strumming(stroke: GuitarStroke) -> GeneratorSettings {
+pub(super) fn strumming(stroke: GuitarStroke) -> GeneratorSettings {
+    style_of(&[(stroke, false)])
+}
+
+/// An Accompaniment in guitar mode whose bar is some strokes, each accented or not.
+pub(super) fn style_of(bar: &[(GuitarStroke, bool)]) -> GeneratorSettings {
     let mut guitar = GeneratorSettings::of_kind(ACCOMPANIMENT).expect("an Accompaniment");
-    let bar = Data::List(vec![Data::text(stroke.word())]);
-    guitar.set(&accompaniment::BAR, Some(bar)).expect("a bar");
+    let strokes = bar.iter().map(|(stroke, _)| Data::text(stroke.word())).collect();
+    let accents = bar.iter().map(|(_, accent)| Data::Bool(*accent)).collect();
+    guitar.set(&accompaniment::BAR, Some(Data::List(strokes))).expect("a bar");
+    guitar.set(&accompaniment::ACCENTS, Some(Data::List(accents))).expect("its accents");
     guitar.set(&ENABLED, Some(true)).expect("switched on");
     guitar
 }
 
 /// A song whose one track, a Guitar with some of its own settings, plays the bar of triads through an Accompaniment
 /// built into the track.
-fn strummed_song(guitar: &GeneratorSettings, own: &[(&str, Data)]) -> Setlist {
+pub(super) fn strummed_song(guitar: &GeneratorSettings, own: &[(&str, Data)]) -> Setlist {
+    strummed_song_of(bar_of_triads(), guitar, own)
+}
+
+/// A song whose one track, a Guitar with some of its own settings, plays a pattern's chords through an Accompaniment
+/// built into the track.
+pub(super) fn strummed_song_of(
+    chords: Pattern,
+    guitar: &GeneratorSettings,
+    own: &[(&str, Data)],
+) -> Setlist {
     let mut pairs = vec![(TYPE, Data::text(NAME))];
     pairs.extend(own.iter().cloned());
     let instrument = built_in(settings(&[(OSCILLATORS, settings(&pairs))]));
-    let mut set = song_of_pattern(bar_of_triads(), TrackType::Normal, instrument);
+    let mut set = song_of_pattern(chords, TrackType::Normal, instrument);
     let song = set.song_mut(spec::SONG).expect("the song");
     let lead = track_id(song, test_names::LEAD);
     let track = song.track_mut(lead).expect("the track");
@@ -112,7 +129,7 @@ fn sent_notes(set: &Setlist) -> Vec<SentNote> {
 }
 
 /// The notes sent, a strum to a list: notes starting closer together than STRUM_GAP are one strum.
-fn strums(set: &Setlist) -> Vec<Vec<SentNote>> {
+pub(super) fn strums(set: &Setlist) -> Vec<Vec<SentNote>> {
     let mut strums: Vec<Vec<SentNote>> = Vec::new();
     for note in sent_notes(set) {
         match strums.last_mut() {
@@ -196,7 +213,7 @@ fn a_squeal_stroke_writes_two_octaves_above_the_chord_marked_squeal_at_the_lowes
 }
 
 /// The energy of one channel's changes from one sample to the next, which rise with frequency, between two times.
-fn highs_between(rate: u32, samples: &[f64], (from, to): (f64, f64)) -> f64 {
+pub(crate) fn highs_between(rate: u32, samples: &[f64], (from, to): (f64, f64)) -> f64 {
     let frame = |seconds: f64| (seconds * f64::from(rate)) as usize * PAIR;
     let left: Vec<f64> = samples[frame(from)..frame(to)].iter().step_by(PAIR).copied().collect();
     left.windows(PAIR).map(|pair| (pair[1] - pair[0]) * (pair[1] - pair[0])).sum()

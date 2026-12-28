@@ -11,6 +11,8 @@ pub mod speaker_limits;
 
 use std::f64::consts::TAU;
 
+use llamatron_math::constants::units::PAIR;
+
 #[cfg(test)]
 use super::resample::StereoPair;
 
@@ -61,6 +63,15 @@ pub fn sharpest_corner<Sample: Copy + Into<f64>>(samples: &[Sample]) -> f64 {
         (before - 2.0 * at + after).abs()
     };
     samples.windows(CORNER).map(corner).fold(0.0, f64::max)
+}
+
+/// A click: a jump from one sample to the next larger, by a thousandth of full scale (-60 dB), than any jump the same
+/// sound makes with nothing that could click.
+pub const CLICK_ABOVE: f32 = 1e-3;
+
+/// The largest jump of a playing from one sample to the next.
+pub fn largest_jump(playing: &[f32]) -> f32 {
+    playing.windows(PAIR).map(|pair| (pair[1] - pair[0]).abs()).fold(0.0, f32::max)
 }
 
 pub fn decibels(amplitude: f64) -> f64 {

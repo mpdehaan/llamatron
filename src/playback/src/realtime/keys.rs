@@ -12,8 +12,8 @@ use llamatron_backend::constants::wire;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::Document;
+use llamatron_math::constants::units::PAIR;
 use llamatron_math::Rational;
-use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::listened_instrument::ListenInstrument;
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_model::objects::instrument::sound::Sound;
@@ -21,20 +21,29 @@ use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::pattern::WORDS;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
-use llamatron_synthesis::synth::note_details::{NoteDetails, NoteMarks, NoteToPlace};
+use llamatron_synthesis::dsp::MILLISECONDS_A_SECOND;
+use llamatron_synthesis::synth::note_details::{
+    LanePlace, NoteDetails, NoteMarks, NoteStyle, NoteToPlace,
+};
 use llamatron_synthesis::synth::oscillators::speech::{LineFit, SaidLine, SpeechCue};
 
 #[cfg(feature = "testing")]
 use crate::engine_setup::{EngineSetup, RoutedInstrument};
 use crate::error::PlaybackError;
+use crate::realtime::key_moves::{moment_to_move, NoteTimes};
+use crate::realtime::key_strokes::{KeyMoment, KeyStrokes, LaneKey, StrumOrder};
 use crate::realtime::preview::trial_instrument;
-use crate::realtime::timeline::{ClipTag, TimelineEvent, TrackOutput, NOTE_OFF};
+use crate::realtime::timeline::{ClipTag, TimelineEvent, TrackOutput, NOTE_OFF, NOTE_ON};
 #[cfg(feature = "testing")]
 use crate::realtime::transport::built_in_route;
 use crate::realtime::transport::instrument;
 
 /// The velocity a key's end is sent with.
 const NO_VELOCITY: i64 = wire::NO_VELOCITY as i64;
+
+/// The unit that the time from one key to the next is counted in where a key's note is placed among theirs: so many
+/// milliseconds a whole note that a fast line of keys is as fast as one of notes.
+const MILLISECONDS_A_WHOLE_NOTE: i128 = 1_600;
 
 /// Longer than any key's sound takes to reach the output and be measured there.
 const LONGEST_TO_SOUND: Duration = Duration::from_secs(1);
@@ -54,8 +63,9 @@ pub enum KeyEngine {
 }
 
 /// A key that is down: the key struck, the note it sounds, the piece of Words that note says, its marks (its place, on
-/// an instrument that plays in lanes), the seconds its note starts after the key and so ends after it, and the engine,
-/// track and route the note went to.
+/// an instrument that plays in lanes), the seconds its note starts after the key and so ends after it, when and on which
+/// engine's track it was pressed, where it is in its strum, when its note starts and is plucked, and the route the note
+/// went to.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct KeyDown {
     pub(crate) key: u8,
@@ -63,12 +73,66 @@ pub(crate) struct KeyDown {
     pub(crate) words_line: Option<SaidLine>,
     pub(crate) marks: NoteMarks,
     pub(crate) waits: f64,
-    pub(crate) engine: KeyEngine,
-    pub(crate) track: TrackId,
+    pub(crate) moment: KeyMoment,
+    pub(crate) strum: StrumOrder,
+    pub(crate) times: NoteTimes,
     pub(crate) route: TrackOutput,
 }
 
+/// A key that is down whose note goes to another lane, as a chord is placed whole: the key, and its note's new marks.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct MovedKey {
+    key: u8,
+    marks: NoteMarks,
+}
+
+/// How a key's note is played beside the keys that are down: its marks, and the keys of its chord that move for it.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(crate) struct PlacedKey {
+    pub(crate) marks: NoteMarks,
+    pub(crate) moved: Vec<MovedKey>,
+}
+
+/// What moves sounding notes to other lanes: when, in the engine's seconds, and each one's end and start.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct NoteMoves {
+    pub(crate) moment: f64,
+    pub(crate) events: Vec<TimelineEvent>,
+}
+
 impl KeyDown {
+    /// Whether its note may still go to another lane for a key pressed at a moment with a place in a strum: the two are
+    /// of one strum on one engine's track, and no slide has brought it to its string.
+    fn can_move_for(&self, moment: &KeyMoment, strum: &StrumOrder) -> bool {
+        let is_of_strum =
+            self.moment.engine == moment.engine && self.strum.started == strum.started;
+        let style = self.marks.style;
+        is_of_strum && style.place.is_some() && !style.slid
+    }
+
+    /// Give its note new marks in another lane at a moment: the end of the note where it was, and its start where it is,
+    /// as far into its sound as it is then, or, where it is still to be plucked, plucked when the strum reaches it.
+    fn move_note(&mut self, marks: NoteMarks, moment: f64) -> [TimelineEvent; PAIR] {
+        let end = self.moved_note((NOTE_OFF, NO_VELOCITY), None);
+        let plucked = self.times.plucked_before(moment);
+        self.marks = marks;
+        if plucked.is_some() {
+            self.times.starts = moment;
+        } else {
+            let strum = marks.style.strum.counted_from(moment - self.times.starts);
+            self.marks.style.strum = strum;
+            self.times = NoteTimes::new(moment, strum);
+        }
+        [end, self.moved_note((NOTE_ON, i64::from(self.sent.velocity)), plucked)]
+    }
+
+    /// The start or the end, with its velocity, by which its note moves, so many seconds after it was plucked.
+    fn moved_note(&self, (kind, velocity): (i64, i64), plucked: Option<f64>) -> TimelineEvent {
+        let mut event = self.note(kind, velocity);
+        event.details.marks.style = event.details.marks.style.moved_after(plucked);
+        event
+    }
+
     /// The start or the end of its note, at a velocity, on its route.
     pub(crate) fn note(&self, kind: i64, velocity: i64) -> TimelineEvent {
         TimelineEvent {
@@ -79,7 +143,7 @@ impl KeyDown {
             kind,
             number: i64::from(self.sent.note),
             value: velocity,
-            tag: ClipTag::from_keys(self.track),
+            tag: ClipTag::from_keys(self.moment.track),
             switch: false,
             details: NoteDetails { words_line: self.words_line, marks: self.marks },
         }
@@ -182,11 +246,12 @@ struct SaidWords {
     count: usize,
 }
 
-/// The keys that are down, the Words they last said, the instrument they last sounded with the revision of the set it
-/// was last made ready from, and when a key was last pressed or let go.
+/// The keys that are down, how a hand strikes them, the Words they last said, the instrument they last sounded with the
+/// revision of the set it was last made ready from, and when a key was last pressed or let go.
 #[derive(Default)]
 pub struct Keys {
     down: Vec<KeyDown>,
+    strokes: KeyStrokes,
     said: Option<SaidWords>,
     listened: Option<ListenInstrument>,
     heard: Option<u64>,
@@ -196,6 +261,17 @@ pub struct Keys {
 impl Keys {
     /// Note a key as down, sounded from a revision of the set.
     pub(crate) fn press(&mut self, down: KeyDown, listened: &ListenInstrument, revision: u64) {
+        if let Some(place) = down.marks.style.place {
+            let (lane, note) = (place.lane(), down.sent.note);
+            self.strokes.press(LaneKey {
+                moment: down.moment,
+                strum_started: down.strum.started,
+                lane,
+                note,
+                marks: down.marks,
+                released: None,
+            });
+        }
         self.listened = Some(listened.clone());
         self.heard = Some(revision);
         self.down.push(down);
@@ -207,6 +283,39 @@ impl Keys {
         let place = self.down.iter().position(|down| down.key == key)?;
         self.played_at = Some(Instant::now());
         Some(self.down.remove(place))
+    }
+
+    /// Note when a key that was down was let go, in its engine's seconds, for the placing of the keys after it.
+    pub(crate) fn note_release(&mut self, down: &KeyDown, seconds: f64) {
+        self.strokes.release(&down.moment, down.sent.note, seconds);
+    }
+
+    /// Where a key pressed at a moment is in its strum.
+    pub(crate) fn strum_order(&self, moment: &KeyMoment) -> StrumOrder {
+        self.strokes.strum_order(moment)
+    }
+
+    /// Move the notes of keys that are down to the lanes of their new marks, from a time on; none where none moves.
+    pub(crate) fn move_notes(&mut self, moved: &[MovedKey], now: f64) -> Option<NoteMoves> {
+        let marks_of = |down: &KeyDown| {
+            moved.iter().find(|moved| moved.key == down.key).map(|moved| moved.marks)
+        };
+        let moving = |down: &KeyDown| Some((down.moment, down.sent.note, marks_of(down)?));
+        let keys: Vec<(KeyMoment, u8, NoteMarks)> = self.down.iter().filter_map(moving).collect();
+        self.strokes.move_keys(&keys);
+        let times: Vec<NoteTimes> = self
+            .down
+            .iter()
+            .filter(|down| marks_of(down).is_some())
+            .map(|down| down.times)
+            .collect();
+        let moment = moment_to_move(now, &times);
+        let moves = self
+            .down
+            .iter_mut()
+            .filter_map(|down| marks_of(down).map(|marks| down.move_note(marks, moment)));
+        let events: Vec<TimelineEvent> = moves.flatten().collect();
+        (!events.is_empty()).then_some(NoteMoves { moment, events })
     }
 
     /// Every key let go, as the emergency stop lets them go.
@@ -222,7 +331,7 @@ impl Keys {
 
     /// Whether a key's note is in an engine.
     pub(crate) fn is_down_on(&self, engine: KeyEngine) -> bool {
-        self.down.iter().any(|down| down.engine == engine)
+        self.down.iter().any(|down| down.moment.engine == engine)
     }
 
     /// The instrument the keys last sounded, where the set has changed since it was last made ready, counted as made
@@ -251,31 +360,84 @@ impl Keys {
         line
     }
 
-    /// The marks of a key's note on an instrument that plays in lanes: its place beside the keys down on its track, by
-    /// the instrument's own placing, at the moment it is played; no marks on any other instrument.
-    pub(crate) fn placed_marks(
+    /// The marks of a key's note on an instrument that plays in lanes: its place beside the keys down on its track, after
+    /// the last keys of the other lanes, which have come up, by the instrument's own placing; the stroke that plucks it;
+    /// and its place in the strum of the keys pressed with it, at the moment it is pressed. The keys of that strum that are
+    /// down are placed with it as one chord, each staying where it is unless the chord needs it in another lane. No marks
+    /// on any other instrument.
+    pub(crate) fn place_key(
         &self,
         instrument: &Instrument,
-        track: TrackId,
+        moment: &KeyMoment,
         note: u8,
-    ) -> NoteMarks {
+    ) -> PlacedKey {
         let Some(placer) = instrument.note_placer() else {
-            return NoteMarks::default();
+            return PlacedKey::default();
         };
-        let (before, now) = (Rational::ZERO, Rational::whole(1));
-        let later = now + now;
-        let sounding = |pitch: u8, start: Rational, marks: NoteMarks| NoteToPlace {
-            start,
-            end: later,
-            pitch: i64::from(pitch),
-            marks,
+        let order = self.strum_order(moment);
+        let stroke = self.strokes.stroke_at(moment);
+        let struck =
+            NoteMarks { style: NoteStyle { stroke, ..NoteStyle::NONE }, ..NoteMarks::default() };
+        let (now, later) = (Rational::ZERO, Rational::whole(1));
+        let counted = |seconds: f64| {
+            let since = ((moment.seconds - seconds) * MILLISECONDS_A_SECOND).round();
+            Rational::new(-(since as i128 + 1), MILLISECONDS_A_WHOLE_NOTE)
         };
-        let down = self.down.iter().filter(|down| down.track == track);
-        let mut notes: Vec<NoteToPlace> =
-            down.map(|down| sounding(down.sent.note, before, down.marks)).collect();
-        notes.push(sounding(note, now, NoteMarks::default()));
+        // The keys of one strum are written on one step, as a chord's notes are, wherever each of them starts.
+        let lasting = |pitch: u8, (start, end), strum_started: f64, marks: NoteMarks| {
+            let written = counted(strum_started);
+            NoteToPlace { start, end, written, pitch: i64::from(pitch), marks, stays: None }
+        };
+        let down: Vec<&KeyDown> =
+            self.down.iter().filter(|down| down.moment.track == moment.track).collect();
+        let is_down_in = |lane: usize| {
+            down.iter().any(|down| down.marks.style.place.is_some_and(|place| place.lane() == lane))
+        };
+        let ended = self.strokes.recent(moment).filter(|last| !is_down_in(last.lane));
+        let ended = ended.map(|last| {
+            let span = (counted(last.moment.seconds), last.released.map_or(now, counted));
+            lasting(last.note, span, last.strum_started, last.marks)
+        });
+        let (strummed, others): (Vec<&KeyDown>, Vec<&KeyDown>) =
+            down.iter().copied().partition(|key| key.can_move_for(moment, &order));
+        let sounding = others.iter().map(|key| {
+            let span = (counted(key.moment.seconds), later);
+            lasting(key.sent.note, span, key.strum.started, key.marks)
+        });
+        let mut notes: Vec<NoteToPlace> = ended.chain(sounding).collect();
+        let first_of_chord = notes.len();
+        notes.extend(strummed.iter().map(|key| {
+            let mut placed = lasting(key.sent.note, (now, later), order.started, key.marks);
+            placed.stays = placed.marks.style.place.take();
+            placed
+        }));
+        notes.push(lasting(note, (now, later), order.started, struck));
         placer.place(&mut notes);
-        notes.last().map_or_else(NoteMarks::default, |placed| placed.marks)
+        let chord = &notes[first_of_chord..];
+        let strum = self.strokes.joined(moment).copied().map(|strum| {
+            let first = strummed.iter().zip(chord).find(|(key, _)| key.strum.keys_before == 0);
+            let first = first.and_then(|(_, placed)| placed.place());
+            strum.with_first_lane(first.map_or(strum.first_lane(), LanePlace::lane))
+        });
+        let marks_of = |placed: &NoteToPlace, pressed: &KeyMoment, keys_before: usize| {
+            let mut marks = placed.marks;
+            // The finger has moved to a key's fret before the key is known, so no move of it is heard.
+            marks.style.shift = 0;
+            if let Some((strum, place)) = strum.zip(marks.style.place) {
+                let key = strum.joining_key(pressed, keys_before, place.lane());
+                marks.style.strum = placer.strum_key(key);
+            }
+            marks
+        };
+        let moved = strummed.iter().zip(chord).filter(|(_, placed)| placed.place() != placed.stays);
+        let moved = moved.map(|(key, placed)| MovedKey {
+            key: key.key,
+            marks: marks_of(placed, &key.moment, key.strum.keys_before),
+        });
+        PlacedKey {
+            marks: chord.last().map_or(struck, |new| marks_of(new, moment, order.keys_before)),
+            moved: moved.collect(),
+        }
     }
 
     /// Have the next key say the first of the instrument's Words.
@@ -304,7 +466,7 @@ impl Keys {
     /// The engines the keys that are down sound in, in the order they were pressed, for a test of where they sound.
     #[cfg(feature = "testing")]
     pub fn engines(&self) -> Vec<KeyEngine> {
-        self.down.iter().map(|down| down.engine).collect()
+        self.down.iter().map(|down| down.moment.engine).collect()
     }
 
     /// The pieces of Words the keys that are down say, in the order they were pressed, for a test of what they say.

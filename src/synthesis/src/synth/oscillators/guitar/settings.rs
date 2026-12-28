@@ -16,17 +16,19 @@ use llamatron_core::editing::word::ClosedSet;
 use super::board::BoardFeel;
 use super::electric::{PickupCircuit, PickupPlaces};
 use super::fingering::{FrettingHand, OpenTuning};
+use super::noises::HandNoises;
 use super::strings::StringPhysics;
 use super::touches::{GuitarHands, GuitarTechnique, TechniqueSlots};
 use super::{
     bass, constants as words, electric, text, ALWAYS_PALM_MUTE, BASS_PLAYED_WITH, BASS_STRINGS,
-    BASS_TUNING, BEND_AMOUNT, BEND_TIME, BODY, FRETLESS, HARDNESS, LET_RING, MODE, MWAH,
-    PALM_MUTE_DEPTH, PICKUPS, PICKUP_TYPE, PICK_POSITION, PLAYED_WITH, POSITION, STRINGS, TONE,
-    TUNING,
+    BASS_TUNING, BEND_AMOUNT, BEND_TIME, BODY, FINGER_NOISE, FRETLESS, HARDNESS, MODE, MWAH,
+    PALM_MUTE_DEPTH, PICKUPS, PICKUP_TYPE, PICK_NOISE, PICK_POSITION, PLAYED_WITH, POSITION,
+    STRINGS, STRINGS_RING, STRUM_CHORDS, TONE, TUNING,
 };
 use crate::constants::tabs;
+use crate::dsp::decibel_gain;
 use crate::registry::part_heading;
-use crate::synth::oscillators::{CompiledOscillators, OscillatorSettings};
+use crate::synth::oscillators::{CompiledOscillators, LaneEnd, OscillatorSettings};
 use crate::FULL_PERCENT;
 
 /// Millimeters in a meter.
@@ -56,20 +58,43 @@ impl GuitarMode {
 }
 
 /// One mode of the Guitar: the heading of its first column; its techniques in the order of the keyswitch slots that
-/// choose them; the settings that choose how it is played and its tuning; how far a pluck pulls its strings, as a
-/// multiple of a guitar's; whether Fretless takes its frets away; its strings, each string's pickups and the pickups'
-/// circuit as its settings build them; and the settings of its own, shown only in this mode.
+/// choose them; the settings that choose how it is played and its tuning; how many octaves over the one from middle C a
+/// tune is played on it; how far its sound is turned, in decibels, to play there as loud as the Electric mode in its own
+/// register; how much louder each string plays than its levels alone make it, in decibels, the highest string first, a
+/// string under the last of them as that one; what it is played with where its strings play without that; how far a pluck
+/// pulls its strings, as a multiple of a guitar's; whether Fretless takes its frets away; its strings, each string's
+/// pickups and the pickups' circuit as its settings build them; and the settings of its own, shown only in this mode.
 pub(crate) struct ModeTable {
     pub(crate) heading: &'static str,
     pub(crate) techniques: &'static [GuitarTechnique],
     pub(crate) played_with: &'static Setting<ChoiceKind<PlayedWith, NamedWords>>,
     pub(crate) tuning: &'static Setting<ChoiceKind<OpenTuning, NamedWords>>,
+    pub(crate) register_octaves: i64,
+    pub(crate) gain_decibels: f64,
+    pub(crate) string_decibels: &'static [f64],
+    pub(crate) string_decibels_unused_with: &'static [PlayedWith],
     pub(crate) pull: f64,
     pub(crate) can_be_fretless: bool,
     pub(crate) strung: fn(&GuitarOscillators) -> Vec<StringPhysics>,
     pub(crate) pickups: fn(&GuitarOscillators, usize, usize) -> PickupPlaces,
     pub(crate) circuit: fn(&GuitarOscillators, f64) -> PickupCircuit,
     pub(crate) own: &'static [SettingId],
+}
+
+impl ModeTable {
+    /// What the notes of each of a count of strings are multiplied by, the lowest string first, where the strings are
+    /// played with something.
+    pub(crate) fn string_shares(&self, played_with: PlayedWith, strings: usize) -> Vec<f64> {
+        let decibels = |strings_over: usize| {
+            let own = self.string_decibels.get(strings_over).or(self.string_decibels.last());
+            own.copied().unwrap_or(0.0)
+        };
+        if self.string_decibels_unused_with.contains(&played_with) {
+            vec![1.0; strings]
+        } else {
+            (0..strings).rev().map(decibels).map(decibel_gain).collect()
+        }
+    }
 }
 
 /// What sets the strings moving: a plectrum, fingers, a tapping finger, a slapping thumb and popping finger, or a
@@ -94,6 +119,42 @@ impl ClosedSet for PlayedWith {
     const WORDS: &'static [&'static str] =
         &[words::PLECTRUM, words::FINGERS, words::TAPPING, words::SLAP, words::MUTED_THUMB];
     const ORDER: PickerOrder = PickerOrder::ByName;
+}
+
+impl PlayedWith {
+    /// Whether it plays softer notes than a pick or a fingertip does.
+    pub(crate) fn is_soft(self) -> bool {
+        match self {
+            PlayedWith::Plectrum | PlayedWith::Fingers => false,
+            PlayedWith::Tapping | PlayedWith::Slap | PlayedWith::MutedThumb => true,
+        }
+    }
+}
+
+/// How long a string rings: until the next note, until it is played again, or for as long as its note is written.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum RingLength {
+    NextNote,
+    PlayedAgain,
+    Written,
+}
+
+impl ClosedSet for RingLength {
+    const ALL: &'static [RingLength] =
+        &[RingLength::NextNote, RingLength::PlayedAgain, RingLength::Written];
+    const WORDS: &'static [&'static str] = &[words::NEXT_NOTE, words::PLAYED_AGAIN, words::WRITTEN];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
+}
+
+impl RingLength {
+    /// What ends a note in its lane.
+    pub(crate) fn lane_end(self) -> LaneEnd {
+        match self {
+            RingLength::NextNote => LaneEnd::AtNextNote,
+            RingLength::PlayedAgain => LaneEnd::WhenPlayedAgain,
+            RingLength::Written => LaneEnd::AtItsEnd,
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -135,7 +196,24 @@ impl GuitarOscillators {
             capo: 0,
             position: self.get(&POSITION),
             techniques: TechniqueSlots::new(self.table().techniques),
+            taps_all: self.played_with() == PlayedWith::Tapping,
         }
+    }
+
+    /// What plays its strings, as its mode's setting says.
+    fn played_with(&self) -> PlayedWith {
+        self.get(self.table().played_with)
+    }
+
+    /// Whether a plectrum plays its strings.
+    fn has_plectrum(&self) -> bool {
+        self.played_with() == PlayedWith::Plectrum
+    }
+
+    /// How loud its hands' noises are, a pick's only where a plectrum plays.
+    fn noises(&self) -> HandNoises {
+        let pick = if self.has_plectrum() { self.share_of(&PICK_NOISE) } else { 0.0 };
+        HandNoises { pick, finger: self.share_of(&FINGER_NOISE) }
     }
 
     /// The hands that play its strings, as its mode's settings set them.
@@ -144,9 +222,11 @@ impl GuitarOscillators {
         let is_fretless = table.can_be_fretless && self.get(&FRETLESS);
         let mwah = self.get(&MWAH) as f64 / FULL_PERCENT as f64;
         GuitarHands {
-            played_with: self.get(table.played_with),
+            played_with: self.played_with(),
             pick_position: self.get(&PICK_POSITION) as f64 / MILLIMETERS,
             hardness: self.share_of(&HARDNESS),
+            strums_chords: self.get(&STRUM_CHORDS),
+            noises: self.noises(),
             palm_mute_depth: self.share_of(&PALM_MUTE_DEPTH),
             pull: table.pull,
             strings: (table.strung)(self).len(),
@@ -181,13 +261,16 @@ impl HasLayout for GuitarOscillators {
             ObjectSetting::of(&BASS_PLAYED_WITH).when(|bass| bass.shows(BASS_PLAYED_WITH.id())),
             ObjectSetting::of(&PICK_POSITION),
             ObjectSetting::of(&HARDNESS),
+            ObjectSetting::of(&STRUM_CHORDS),
+            ObjectSetting::of(&PICK_NOISE).when(GuitarOscillators::has_plectrum),
+            ObjectSetting::of(&FINGER_NOISE),
             ObjectSetting::of(&STRINGS).when(|guitar| guitar.shows(STRINGS.id())),
             ObjectSetting::of(&BASS_STRINGS).when(|bass| bass.shows(BASS_STRINGS.id())),
             ObjectSetting::of(&FRETLESS).when(|bass| bass.shows(FRETLESS.id())),
             ObjectSetting::of(&MWAH).when(GuitarOscillators::shows_mwah),
             ObjectSetting::of(&PALM_MUTE_DEPTH),
             ObjectSetting::of(&ALWAYS_PALM_MUTE),
-            ObjectSetting::of(&LET_RING),
+            ObjectSetting::of(&STRINGS_RING),
             ObjectSetting::of(&BEND_AMOUNT),
             ObjectSetting::of(&BEND_TIME),
         ];
@@ -212,8 +295,8 @@ impl HasLayout for GuitarOscillators {
                 (text::MSG_FINGERING_HEADING, fingering),
             ],
         )
-        .with_first(&[&played[..], &made_of[..]].concat())
-        .with_last(&[FRETLESS.id(), ALWAYS_PALM_MUTE.id(), LET_RING.id()])
+        .with_first(&[&played[..], &made_of[..], &[STRINGS_RING.id()]].concat())
+        .with_last(&[STRUM_CHORDS.id(), FRETLESS.id(), ALWAYS_PALM_MUTE.id()])
         .with_heading_by(text::MSG_GUITAR_HEADING, |guitar, _| guitar.table().heading)
     }
 
@@ -225,5 +308,41 @@ impl HasLayout for GuitarOscillators {
 impl OscillatorSettings for GuitarOscillators {
     fn compiled(&self, rate: f64) -> CompiledOscillators {
         CompiledOscillators::Guitar(Box::new(super::GuitarSound::compiled(self, rate)))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::dsp::testing::decibels;
+
+    /// How near a share is to its decibels.
+    const ROUNDING: f64 = 1e-9;
+    /// How much louder each string plays, in decibels, the lowest first: a guitar's, a bass's, and one with a low B.
+    const GUITAR: &[f64] = &[-0.65, -0.75, -0.75, 1.25, 0.75, 0.15];
+    const FOUR_STRING_BASS: &[f64] = &[1.5, 0.5, -0.5, -1.5];
+    const FIVE_STRING_BASS: &[f64] = &[1.5, 1.5, 0.5, -0.5, -1.5];
+    const EVEN: &[f64] = &[0.0; 6];
+
+    #[test]
+    fn the_strings_play_as_loud_as_was_chosen_with_every_hand_but_a_tapping_one_on_a_guitar() {
+        use GuitarMode::{Bass, Electric};
+        use PlayedWith::{Fingers, MutedThumb, Plectrum, Slap, Tapping};
+        let cases = [
+            (Electric, &[Plectrum, Fingers][..], GUITAR),
+            (Electric, &[Tapping][..], EVEN),
+            (Bass, &[Fingers, Plectrum, Slap, MutedThumb][..], FOUR_STRING_BASS),
+            (Bass, &[Fingers, Plectrum, Slap, MutedThumb][..], FIVE_STRING_BASS),
+        ];
+        for (mode, hands, louder) in cases {
+            for played_with in hands {
+                let shares = mode.table().string_shares(*played_with, louder.len());
+                let read: Vec<f64> = shares.into_iter().map(decibels).collect();
+                let is_near = |(read, louder): (&f64, &f64)| (read - louder).abs() < ROUNDING;
+                assert_eq!(read.len(), louder.len());
+                let are_near = read.iter().zip(louder).all(is_near);
+                assert!(are_near, "{mode:?}, {played_with:?}: {read:?} dB, not {louder:?}");
+            }
+        }
     }
 }

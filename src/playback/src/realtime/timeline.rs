@@ -36,13 +36,14 @@ pub(crate) const NOTE_OFF: i64 = llamatron_midi::NOTE_OFF as i64;
 pub const CONTROL_CHANGE: i64 = llamatron_midi::CONTROL_CHANGE as i64;
 pub(crate) const PROGRAM_CHANGE: i64 = llamatron_midi::PROGRAM_CHANGE as i64;
 /// The controllers no MIDI device is sent, by which a built-in instrument is told its clip starting, the song's tempo
-/// in two parts, and playback starting from silence and stopping, and a built-in instrument or a FluidSynth channel a
-/// fade's gain in two parts, in the numbers the timeline reckons in.
+/// in two parts, playback starting from silence and stopping, and its notes that ring past their ends stopping, and a
+/// built-in instrument or a FluidSynth channel a fade's gain in two parts, in the numbers the timeline reckons in.
 pub(crate) const SCENE_STARTED: i64 = control::SCENE_STARTED as i64;
 pub const TEMPO_COARSE: i64 = control::TEMPO_COARSE as i64;
 pub const TEMPO_FINE: i64 = control::TEMPO_FINE as i64;
 pub const PLAY_STARTED: i64 = control::PLAY_STARTED as i64;
 pub const PLAY_STOPPED: i64 = control::PLAY_STOPPED as i64;
+pub(crate) const RINGING_STOPPED: i64 = control::RINGING_STOPPED as i64;
 pub const FADE_COARSE: i64 = control::FADE_COARSE as i64;
 pub const FADE_FINE: i64 = control::FADE_FINE as i64;
 const TEMPO_TENTHS: f64 = wire::TEMPO_TENTHS as f64;

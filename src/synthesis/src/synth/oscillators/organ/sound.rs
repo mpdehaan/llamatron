@@ -420,6 +420,7 @@ mod tests {
                         pitch: *pitch,
                         seconds: place as f64 / RATE,
                         released: None,
+                        ended: None,
                         moves: OscillatorModulation::default(),
                         rate: RATE,
                         at,

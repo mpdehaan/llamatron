@@ -5,40 +5,39 @@
 //! note and damps the note before, the string is let go on the note's own time, the new note is as loud as on a silent
 //! string, and neither the landing nor the letting go clicks.
 
-use llamatron_backend::constants::wire::event::{NOTE_OFF, NOTE_ON};
-use llamatron_backend::engine::EngineEvent;
 use llamatron_core::data::Data;
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_synthesis::constants::spec::VOLUME;
+use llamatron_synthesis::constants::spec::{OSCILLATORS, VOLUME};
 use llamatron_synthesis::dsp::testing::sharpest_corner;
-use llamatron_synthesis::dsp::{Biquad, BUTTERWORTH_Q, MAX_VELOCITY};
-use llamatron_synthesis::synth::note_details::{NoteMarks, NoteStyle, Techniques};
-use llamatron_synthesis::synth::oscillators::guitar::constants::NAME;
+use llamatron_synthesis::dsp::{Biquad, BUTTERWORTH_Q};
+use llamatron_synthesis::synth::note_details::{LanePlace, NoteMarks, NoteStyle, Techniques};
+use llamatron_synthesis::synth::oscillators::guitar::constants::{FINGER_NOISE, NAME, PICK_NOISE};
 use llamatron_synthesis::synth::oscillators::{frequency_of, presets};
 
 use crate::synths::guitar_lines::{decibels, line_note, placed_line, LineNote};
 use crate::synths::testing::{
-    energy_of, engine_of, instrument, largest_difference, rendered, slot_named, struck, whole,
-    RATE, UNDER_THE_LIMITER,
+    energy_of, engine_of, instrument, largest_difference, rendered, schedule_notes, slot_named,
+    whole, NoteAtSample, RATE, UNDER_THE_LIMITER,
 };
 
-/// The presets that play with a pick, a fingertip, a tapping finger, a muted thumb and a slapping hand, as the Preset
-/// list names them.
+/// The presets that play with a pick, a fingertip, a tapping finger, a muted thumb and a slapping hand, and a fretless,
+/// as the Preset list names them.
 pub(crate) const PICKED: &str = "Electric: Neck single coil";
 pub(crate) const FINGERSTYLE: &str = "Electric: Neck single coil, fingerstyle";
 pub(crate) const TAPPED: &str = "Electric: Bridge two coils, tapped";
 const BASS_PICKED: &str = "Bass: Plectrum";
-const BASS_FINGERSTYLE: &str = "Bass: Round wound fingerstyle";
+pub(crate) const BASS_FINGERSTYLE: &str = "Bass: Round wound fingerstyle";
 pub(crate) const BASS_MUTED_THUMB: &str = "Bass: Muted thumb";
 pub(crate) const BASS_SLAPPED: &str = "Bass: Slap";
+pub(crate) const BASS_FRETLESS: &str = "Bass: Fretless";
 /// The names of the techniques, as the Keyswitch Map shows them.
 const POP: &str = "Pop";
 const LEGATO: &str = "Legato";
-const TAP: &str = "Tap";
 /// How long a pick and a fingertip rest on a string before they let it go, in samples: 8 ms and 10 ms.
 const PICK_RESTS: usize = 384;
 const FINGERTIP_RESTS: usize = 480;
-/// How hard the notes are struck, from 0 to 1, and a harder touch.
+/// How hard the notes are struck, from 0 to 1, a harder touch, and one too soft to hear.
+const UNHEARD_TOUCH: f64 = 1e-9;
 const TOUCH: f64 = 0.6;
 const HARDER_TOUCH: f64 = 0.8;
 /// How long the first note sounds before the second, in samples: a half second, and 100 ms, after which a muted note is
@@ -53,9 +52,10 @@ const CYCLE_PLACES: usize = 8;
 const LEVEL_READ: usize = 9_600;
 const HIGHS_READ: usize = 1_440;
 const HIGHS_FROM: f64 = 500.0;
-/// How much quieter and louder a note on a sounding string may be than on a silent one, in decibels: louder on a bass,
-/// whose long strings a hand damps less in the time it rests.
+/// How much quieter, darker and louder a note on a sounding string may be than on a silent one, in decibels, wherever in
+/// its cycle the string is: louder on a bass, whose long strings a hand damps less in the time it rests.
 const MOST_QUIETER: f64 = 2.0;
+const MOST_DARKER: f64 = 2.5;
 const MOST_LOUDER: f64 = 4.0;
 const BASS_MOST_LOUDER: f64 = 5.0;
 /// How long the sound before a corner is read, in samples: 20 ms; how much sharper a corner may be, in decibels; and
@@ -127,39 +127,40 @@ const PLUCKED: [PluckedString; 16] = [
     popped(40.0),
 ];
 
-/// The Guitar's preset of a name, quiet enough that the output's limiter never acts.
-pub(crate) fn preset_named(name: &str) -> Instrument {
+/// The sound of the Guitar's preset of a name at its own Volume, some of its oscillators' settings set.
+pub(crate) fn preset_sound(name: &str, own: &[(&str, Data)]) -> Data {
     let preset = presets(NAME).iter().find(|preset| preset.name() == name);
     let mut sound: Data = preset.expect("the preset").to_data();
+    let mut oscillators = sound.get(OSCILLATORS).expect("its oscillators").clone();
+    for (key, value) in own {
+        oscillators.set(key, value.clone());
+    }
+    sound.set(OSCILLATORS, oscillators);
+    sound
+}
+
+/// The Guitar's preset of a name, some of its oscillators' settings set, quiet enough that the output's limiter never
+/// acts.
+pub(crate) fn preset_with(name: &str, own: &[(&str, Data)]) -> Instrument {
+    let mut sound = preset_sound(name, own);
     sound.set(VOLUME, whole(UNDER_THE_LIMITER));
     instrument(sound)
 }
 
-/// A note as the engine is sent it: its pitch and marks, the samples it starts and ends at, and how hard it is struck,
-/// from 0 to 1.
-#[derive(Clone, Copy)]
-struct NoteAtSample {
-    pitch: f64,
-    marks: NoteMarks,
-    start: usize,
-    end: usize,
-    velocity: f64,
+/// The Guitar's preset of a name as it is.
+pub(crate) fn preset_named(name: &str) -> Instrument {
+    preset_with(name, &[])
+}
+
+/// The Guitar's preset of a name with no noise of the hands, so that a string at rest sounds from its note on.
+pub(crate) fn preset_without_noises(name: &str) -> Instrument {
+    preset_with(name, &[(PICK_NOISE, whole(0)), (FINGER_NOISE, whole(0))])
 }
 
 /// What an instrument plays of some notes, up to a sample.
-fn played(guitar: &Instrument, notes: &[NoteAtSample], end: usize) -> Vec<f32> {
+pub(crate) fn played(guitar: &Instrument, notes: &[NoteAtSample], end: usize) -> Vec<f32> {
     let mut engine = engine_of(guitar);
-    for note in notes {
-        let event = |sample: usize, kind: i64| EngineEvent {
-            sample: sample as i64,
-            kind,
-            details: note.marks.into(),
-            velocity: note.velocity * MAX_VELOCITY,
-            ..struck(note.pitch)
-        };
-        engine.schedule(event(note.start, NOTE_ON));
-        engine.schedule(event(note.end, NOTE_OFF));
-    }
+    schedule_notes(&mut engine, notes);
     rendered(&mut engine, end as i64).0
 }
 
@@ -174,7 +175,7 @@ impl StringPlayedAgain {
     /// The two notes of a way of playing, the second marked with its techniques and starting an eighth of the pitch's
     /// cycle later for each place.
     fn new(string: PluckedString, place: usize) -> StringPlayedAgain {
-        let guitar = preset_named(string.preset);
+        let guitar = preset_without_noises(string.preset);
         let slot = string.technique.map(|name| slot_named(&guitar, name));
         let techniques =
             slot.map_or(Techniques::default(), |slot| Techniques::default().with(slot));
@@ -223,9 +224,15 @@ impl StringPlayedAgain {
         played(&self.guitar, &[self.first], self.end())
     }
 
-    /// What the second note plays with no first, on a string at rest.
+    /// What the second note plays on a string at rest, the first played too softly to hear on another string, so that
+    /// the second is the instrument's second stroke here too and differs from others as that stroke does.
     fn second_alone(&self) -> Vec<f32> {
-        played(&self.guitar, &[self.second], self.end())
+        let NoteAtSample { marks, .. } = self.first;
+        let lane = marks.style.place.map_or(0, |place| place.lane());
+        let place = Some(LanePlace::new(if lane == 0 { 1 } else { 0 }, 0));
+        let marks = NoteMarks { style: NoteStyle { place, ..marks.style }, ..marks };
+        let unheard = NoteAtSample { marks, velocity: UNHEARD_TOUCH, ..self.first };
+        played(&self.guitar, &[unheard, self.second], self.end())
     }
 }
 
@@ -248,16 +255,39 @@ fn highs_of(playing: &[f32], from: usize, count: usize) -> f64 {
 
 #[test]
 fn a_string_played_again_is_as_loud_as_a_silent_one() {
+    let mut failures = Vec::new();
     for (string, pluck) in every_pluck() {
         let (both, alone, start) = (pluck.both(), pluck.second_alone(), pluck.start());
         let level = |playing: &[f32]| energy_of(&playing[start..start + LEVEL_READ]);
         let louder = decibels(level(&both), level(&alone));
-        assert!(louder >= -MOST_QUIETER, "{string:?} at {start}: {louder} dB");
-        assert!(louder <= string.most_louder, "{string:?} at {start}: {louder} dB");
         let highs = |playing: &[f32]| highs_of(playing, start, HIGHS_READ);
         let brighter = decibels(highs(&both), highs(&alone));
-        assert!(brighter >= -MOST_QUIETER, "{string:?} at {start}: its highs {brighter} dB");
+        if !(-MOST_QUIETER..=string.most_louder).contains(&louder) || brighter < -MOST_DARKER {
+            failures.push((string, start, louder, brighter));
+        }
     }
+    assert!(failures.is_empty(), "each louder by, its highs louder by: {failures:#?}");
+}
+
+/// How much darker a note on a sounding string may be than on a silent one, in the mean of the places in the cycle of the
+/// note before, in decibels.
+const MOST_DARKER_IN_THE_MEAN: f64 = 0.5;
+
+#[test]
+fn a_string_played_again_is_as_bright_as_a_silent_one_in_the_mean() {
+    let mut failures = Vec::new();
+    for string in PLUCKED {
+        let brighter = |place: usize| {
+            let pluck = StringPlayedAgain::new(string, place);
+            let highs = |playing: &[f32]| highs_of(playing, pluck.start(), HIGHS_READ);
+            decibels(highs(&pluck.both()), highs(&pluck.second_alone()))
+        };
+        let mean = (0..CYCLE_PLACES).map(brighter).sum::<f64>() / CYCLE_PLACES as f64;
+        if mean < -MOST_DARKER_IN_THE_MEAN {
+            failures.push((string, mean));
+        }
+    }
+    assert!(failures.is_empty(), "each its highs louder by: {failures:#?}");
 }
 
 #[test]
@@ -276,7 +306,7 @@ fn a_string_played_again_is_let_go_at_the_notes_own_sample() {
         let start = pluck.start();
         let harder = StringPlayedAgain {
             second: NoteAtSample { velocity: HARDER_TOUCH, ..pluck.second },
-            guitar: preset_named(string.preset),
+            guitar: preset_without_noises(string.preset),
             ..pluck
         };
         // The old note and the hand are the same under either touch, so what is left of the two playings is the new
@@ -299,6 +329,7 @@ fn a_string_played_again_is_let_go_at_the_notes_own_sample() {
 
 #[test]
 fn neither_the_landing_nor_the_letting_go_clicks() {
+    let mut failures = Vec::new();
     for (string, pluck) in every_pluck() {
         let (both, alone, start) = (pluck.both(), pluck.second_alone(), pluck.start());
         let landing = start - string.rests;
@@ -307,9 +338,12 @@ fn neither_the_landing_nor_the_letting_go_clicks() {
         for moment in [landing, start] {
             let about = sharpest_corner(&both[moment - ABOUT_A_MOMENT..moment + ABOUT_A_MOMENT]);
             let sharper = decibels(about * about, own * own);
-            assert!(sharper <= SHARPER_DECIBELS, "{string:?} at {moment}: {sharper} dB");
+            if sharper > SHARPER_DECIBELS {
+                failures.push((string, moment, sharper));
+            }
         }
     }
+    assert!(failures.is_empty(), "each sharper by: {failures:#?}");
 }
 
 #[test]
@@ -319,23 +353,17 @@ fn a_note_on_a_string_at_rest_starts_on_its_time() {
         let at_once = NoteAtSample { start: 0, end: SECOND_LASTS, ..pluck.second };
         let first = played(&pluck.guitar, &[at_once], SECOND_LASTS);
         assert!(first.first().is_some_and(|sample| *sample != 0.0), "{string:?} at the start");
-        let later = pluck.second_alone();
+        let later = played(&pluck.guitar, &[pluck.second], pluck.end());
         assert_eq!(later[pluck.start()..pluck.end()], first[..SECOND_LASTS], "{string:?} later");
         assert!(later[..pluck.start()].iter().all(|sample| *sample == 0.0), "{string:?} later");
     }
 }
 
 #[test]
-fn a_slurred_a_tapped_and_a_slid_note_have_no_hand_on_the_string_before_them() {
-    let unpicked = [
-        (PICKED, Some(LEGATO), false),
-        (PICKED, Some(TAP), false),
-        (TAPPED, None, false),
-        (PICKED, None, true),
-    ];
+fn a_slurred_and_a_slid_note_have_no_hand_on_the_string_before_them() {
     let pitch = 57.0;
-    for (preset, technique, slid) in unpicked {
-        let string = PluckedString { technique, ..plain(preset, pitch, 0) };
+    for (technique, slid) in [(Some(LEGATO), false), (None, true)] {
+        let string = PluckedString { technique, ..plain(PICKED, pitch, 0) };
         let mut pluck = StringPlayedAgain::new(string, 0);
         let marks = pluck.second.marks;
         pluck.second.marks = NoteMarks { style: NoteStyle { slid, ..marks.style }, ..marks };

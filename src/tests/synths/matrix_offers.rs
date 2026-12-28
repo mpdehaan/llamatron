@@ -27,7 +27,7 @@ use llamatron_synthesis::{effects, synth::modulators};
 use llamatron_tests::sounds::{destination_word, list, moved, shown_rows, source_word};
 
 use crate::synths::testing::{
-    differs, instrument, played, played_marked, route, sound, text, typed, whole,
+    differs, instrument, played, route, sound, text, typed, whole, PlayedAs,
 };
 use crate::synths::tried::{
     effect_rows, effect_variants, every_tried_setting, stored, tried_in, TriedRow, FULL_MIX,
@@ -185,17 +185,19 @@ fn with_row_moved(editor: &SavedObjectAccess, data: &Data, row: &VisibleRow) -> 
     moved(&row.facts).iter().filter_map(at).collect()
 }
 
-/// An instrument playing a sound with routes in its first lanes, as a set holding both opens.
-/// The ways a sound's oscillators play a note: plainly, and marked with each technique its type declares, one at a
-/// time, so that a route moving how a technique plays, such as the Guitar's Bend amount, is heard on its notes.
-fn ways_played(sound: &Data) -> Vec<Techniques> {
+/// The ways a sound's oscillators play: a held note and a phrase, each plainly and marked with each technique its type
+/// declares, one at a time, so that a route moving how a technique plays, such as the Guitar's Bend amount, is heard on
+/// its notes.
+fn ways_played(sound: &Data) -> Vec<(PlayedAs, Techniques)> {
     let spec = Sound::of(&instrument(sound.clone())).part(OSCILLATORS);
     let kind = spec.get(spec::TYPE).and_then(Data::as_str).unwrap_or_default().to_string();
     let declared = oscillators::techniques(&kind, &spec).len();
     let marked = (0..declared).map(|slot| Techniques::default().with(slot));
-    [Techniques::default()].into_iter().chain(marked).collect()
+    let plain_and_marked = [Techniques::default()].into_iter().chain(marked);
+    plain_and_marked.flat_map(|techniques| PlayedAs::ALL.map(|way| (way, techniques))).collect()
 }
 
+/// An instrument playing a sound with routes in its first lanes, as a set with both opens.
 fn with_routes(sound: &Data, routes: Vec<Data>) -> Instrument {
     let mut routed = sound.clone();
     if routed.get(LFOS).is_none() {
@@ -238,8 +240,8 @@ impl RouteTrial {
             let routed = listening.iter().chain([route]).cloned().collect();
             let (without, with) =
                 (with_routes(sound, listening.clone()), with_routes(sound, routed));
-            ways_played(sound).into_iter().any(|techniques| {
-                differs(&played_marked(&without, techniques), &played_marked(&with, techniques))
+            ways_played(sound).into_iter().any(|(way, techniques)| {
+                differs(&way.played(&without, techniques), &way.played(&with, techniques))
             })
         };
         let is_unheard = !sounds.iter().any(is_heard);

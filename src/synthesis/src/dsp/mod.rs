@@ -193,7 +193,7 @@ impl Biquad {
     }
 
     /// A band pass of unit gain at its center, its width the center over its Q.
-    pub(crate) fn band_pass(center: f64, quality: f64, rate: f64) -> Biquad {
+    pub fn band_pass(center: f64, quality: f64, rate: f64) -> Biquad {
         let (cosine, alpha) = angle(center, quality, rate);
         Biquad::new([alpha, 0.0, -alpha], [1.0 + alpha, -2.0 * cosine, 1.0 - alpha])
     }

@@ -1133,6 +1133,11 @@ impl Transport {
         self.send_after(0.0, events);
     }
 
+    /// The sender's time now, in seconds; its start while no sender runs.
+    pub(crate) fn now(&self) -> f64 {
+        self.sender.as_ref().map_or(0.0, BackendSender::now)
+    }
+
     /// Send events so many seconds after the sender's now; nothing while no sender runs.
     pub(crate) fn send_after(&mut self, seconds: f64, mut events: Vec<TimelineEvent>) {
         let Some(sender) = self.sender.as_mut() else { return };

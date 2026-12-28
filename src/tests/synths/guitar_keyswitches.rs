@@ -4,6 +4,8 @@
 //! A step's keyswitch slots on a Guitar track mark its note with the Guitar's techniques: Palm mute in the first slot,
 //! Bend in the third, so that Palm mute depth, Bend amount and Bend time are heard in the WAV export.
 
+use std::ops::RangeInclusive;
+
 use llamatron_core::data::Data;
 use llamatron_engine::realizer::grid::ExportedSong;
 use llamatron_engine::timing::keyswitch_events;
@@ -71,10 +73,10 @@ const MAJOR_SEMITONES: [f64; 8] = [0.0, 2.0, 4.0, 5.0, 7.0, 9.0, 11.0, 12.0];
 /// would sound fretted plainly.
 const OPEN_D_BELOW: f64 = -10.0;
 const FRET_BELOW: f64 = -12.0;
-/// How long an attack is read, in seconds; how much quieter in its highs a slurred attack is than a picked one, and
-/// how much quieter a tapped attack is, in decibels.
+/// How long an attack is read, in seconds; how much quieter a hammered attack's highs are than a tapped one's, and how
+/// much quieter a tapped attack is than a picked one, in decibels.
 const ATTACK_SECONDS: f64 = 0.010;
-const UNPICKED_DECIBELS: f64 = 6.0;
+const HAMMERED_UNDER_TAPPED: RangeInclusive<f64> = 4.7..=10.7;
 const TAPPED_DECIBELS: f64 = 1.0;
 /// When a harmonic is read after it starts, in seconds; how far its string's own pitch must be under it, in
 /// decibels; and the least difference between two exports' samples that is heard.
@@ -215,16 +217,15 @@ fn is_heard_apart(one: &Exported, other: &Exported) -> bool {
 }
 
 #[test]
-fn a_step_marked_legato_after_another_is_slurred_unpicked_in_the_wav_export() {
-    let legato = slot_of(LEGATO);
-    let slurred = marked_steps(&[(DEGREE, &[]), (SECOND_DEGREE, &[legato])], &[]);
-    let picked = marked_steps(&[(DEGREE, &[]), (SECOND_DEGREE, &[])], &[]);
-    let attack = |set: &Setlist| exported_after(set, 1, (0.0, ATTACK_SECONDS)).highs();
-    let quieter = decibels(attack(&picked), attack(&slurred));
-    assert!(
-        quieter >= UNPICKED_DECIBELS,
-        "the slurred attack is only {quieter} dB quieter in its highs"
-    );
+fn a_step_marked_legato_after_a_lower_one_is_hammered_on_softer_than_a_tap_in_the_wav_export() {
+    let second = |marks: &[i64]| {
+        let set = marked_steps(&[(DEGREE, &[]), (SECOND_DEGREE, marks)], &[]);
+        exported_after(&set, 1, (0.0, ATTACK_SECONDS))
+    };
+    let (hammered, picked) = (second(&[slot_of(LEGATO)]), second(&[]));
+    assert!(is_heard_apart(&hammered, &picked), "the marked step sounds as a picked one");
+    let under = decibels(second(&[slot_of(TAP)]).highs(), hammered.highs());
+    assert!(HAMMERED_UNDER_TAPPED.contains(&under), "the hammer-on is {under} dB under the tap");
 }
 
 #[test]

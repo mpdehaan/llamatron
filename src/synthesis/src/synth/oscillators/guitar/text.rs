@@ -14,14 +14,19 @@ pub(crate) const MSG_FINGERING_HEADING: &str = "FINGERING";
 pub(crate) const MSG_PLAYED_WITH: &str = "Played with";
 pub(crate) const MSG_PICK_POSITION: &str = "Pick position";
 pub(crate) const MSG_HARDNESS: &str = "Hardness";
+pub(crate) const MSG_STRUM_CHORDS: &str = "Strum chords";
+pub(crate) const MSG_PICK_NOISE: &str = "Pick noise";
+pub(crate) const MSG_FINGER_NOISE: &str = "Finger noise";
 pub(crate) const MSG_STRINGS: &str = "Strings";
 pub(crate) const MSG_PALM_MUTE_DEPTH: &str = "Palm mute depth";
-pub(crate) const MSG_LET_RING: &str = "Let ring";
+pub(crate) const MSG_STRINGS_RING: &str = "Strings ring";
 pub(crate) const MSG_BEND_AMOUNT: &str = "Bend amount";
 pub(crate) const MSG_BEND_TIME: &str = "Bend time";
 /// The Mod Matrix destinations of Bend amount and Bend time.
 pub(crate) const MSG_BEND_AMOUNT_OFFER: &str = "Osc / Bend amount";
 pub(crate) const MSG_BEND_TIME_OFFER: &str = "Osc / Bend time";
+pub(crate) const MSG_PICK_NOISE_OFFER: &str = "Osc / Pick noise";
+pub(crate) const MSG_FINGER_NOISE_OFFER: &str = "Osc / Finger noise";
 pub(crate) const MSG_PICKUPS: &str = "Pickups";
 pub(crate) const MSG_PICKUP_TYPE: &str = "Pickup type";
 pub(crate) const MSG_TONE: &str = "Tone";
@@ -54,6 +59,11 @@ pub(crate) static MSG_BASS_PLAYED_WITH_NAMES: &[(&str, &str)] = &[
     (words::PLECTRUM, "Plectrum"),
     (words::SLAP, "Slap"),
     (words::MUTED_THUMB, "Muted thumb"),
+];
+pub(crate) static MSG_STRINGS_RING_NAMES: &[(&str, &str)] = &[
+    (words::NEXT_NOTE, "Until the next note"),
+    (words::PLAYED_AGAIN, "Until played again"),
+    (words::WRITTEN, "As long as written"),
 ];
 pub(crate) static MSG_BASS_STRINGS_NAMES: &[(&str, &str)] =
     &[(words::ROUND_WOUND, "Round wound"), (words::FLAT_WOUND, "Flat wound")];

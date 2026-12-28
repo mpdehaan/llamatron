@@ -29,6 +29,7 @@ use crate::realtime::clip_notes::{self, NoteId};
 use crate::realtime::score::{PlayableSong, Replay, SceneProgress};
 use crate::realtime::timeline::{
     built_in_places, gain_controls, ClipTag, ControlValue, TimelineEvent, NOTE_OFF, PLAY_STOPPED,
+    RINGING_STOPPED,
 };
 
 /// How far ahead moments are turned into queued events, and how far ahead each play's events are handed to the sender.
@@ -402,9 +403,10 @@ impl Player {
         self.moments.retain(|moment| !scenes.contains(&moment.scene));
     }
 
-    /// Stop every clip and forget every moment to come.
+    /// Stop every clip and every note that rings past its end, and forget every moment to come.
     pub fn stop_all(&mut self, sender: &mut dyn Sender) {
         sender.stop_all();
+        self.tell_built_ins(sender, &[ControlValue::new(RINGING_STOPPED)], 0.0);
         self.loops_song = false;
         self.plays.clear();
         self.moments.clear();

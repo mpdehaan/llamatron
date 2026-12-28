@@ -29,6 +29,7 @@ use llamatron_synthesis::constants::spec::{self, ENVELOPES, MATRIX, OSCILLATORS}
 use llamatron_synthesis::dsp::threads::map_on_threads;
 use llamatron_synthesis::synth::matrix::Source;
 use llamatron_synthesis::synth::note_details::NoteMarks;
+use llamatron_synthesis::synth::oscillators::guitar::constants as guitar;
 use llamatron_synthesis::synth::oscillators::{self, OscillatorEntry, Polyphony};
 use llamatron_tests::scenarios::{pattern_of, player_of, rendered, song_of_pattern, STEP_SIZE};
 use llamatron_tests::sounds::{built_in, list, source_word};
@@ -133,13 +134,20 @@ fn hold_marked_alone(without: &[f32], with_route: &[f32], what: &str) {
     }
 }
 
-/// The sound a type of oscillators is tried in, a speech synth saying a word a note, and its track's kind and pattern.
+/// The sound a type of oscillators is tried in, a speech synth saying a word a note and a string stopped as its note is
+/// written to end and with no scrape of the pick, which sounds before its note; and its track's kind and pattern.
 fn accented_on(entry: &OscillatorEntry) -> (Data, TrackType, Pattern) {
     let mut sound = tried_in(OSCILLATORS, entry.name);
     if entry.name == spec::SPEECH {
         let mut speech = typed(entry.name);
         speech.set(spec::NOTE_TRIGGER, Data::Bool(true));
         sound.set(OSCILLATORS, speech);
+    }
+    if entry.name == guitar::NAME {
+        let mut plucked = typed(entry.name);
+        plucked.set(guitar::STRINGS_RING, text(guitar::WRITTEN));
+        plucked.set(guitar::PICK_NOISE, whole(0));
+        sound.set(OSCILLATORS, plucked);
     }
     if entry.plays == Polyphony::Kit {
         return (sound, TrackType::Kit, accented_hit());

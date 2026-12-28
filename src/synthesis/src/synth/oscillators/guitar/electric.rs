@@ -20,13 +20,17 @@ use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::constants::units::PAIR;
 
-use super::settings::{GuitarOscillators, ModeTable};
+use super::settings::{GuitarOscillators, ModeTable, PlayedWith};
 use super::strings::{strung, StringPhysics};
 use super::touches::ELECTRIC_TECHNIQUES;
 use super::{
     constants as words, text, BODY, PICKUPS, PICKUP_TYPE, PLAYED_WITH, STRINGS, TONE, TUNING,
 };
 use crate::dsp::flushed;
+
+/// How much louder each string plays than its levels alone make it, in decibels, from the high E down: chosen by ear, as
+/// the sound of the tapped strings without it was.
+const STRING_DECIBELS: [f64; 6] = [0.15, 0.75, 1.25, -0.75, -0.75, -0.65];
 
 /// The Electric mode: a six-string guitar of its Strings on its Body, heard through the pickups Pickups and Pickup
 /// type choose, under the heading Guitar, with the electric guitar's techniques.
@@ -36,6 +40,10 @@ pub(crate) static ELECTRIC_GUITAR: ModeTable = ModeTable {
     played_with: &PLAYED_WITH,
     can_be_fretless: false,
     tuning: &TUNING,
+    register_octaves: 0,
+    gain_decibels: 0.0,
+    string_decibels: &STRING_DECIBELS,
+    string_decibels_unused_with: &[PlayedWith::Tapping],
     pull: 1.0,
     strung: guitar_strings,
     pickups: chosen_pickups,
@@ -348,7 +356,6 @@ impl PickupCircuit {
     }
 
     /// Its gain at a frequency, at a sample rate, as a share.
-    #[cfg(test)]
     pub(crate) fn gain_at(&self, frequency: f64, rate: f64) -> f64 {
         let w = 2.0 * PI * frequency / rate;
         let at = |c: &[f64; COEFFICIENTS]| {

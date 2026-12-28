@@ -7,13 +7,14 @@ use std::collections::BinaryHeap;
 
 use llamatron_synthesis::dsp::MAX_VELOCITY;
 use llamatron_synthesis::synth::oscillators::organ::KeysDown;
+use llamatron_synthesis::synth::oscillators::ComingNote;
 
 use super::{
     AudioEngine, EngineEvent, MOST_VOICES, OVERLAP_TOLERANCE_SECONDS, TEMPO_TENTHS, VALUE_PART,
 };
 use crate::constants::wire::event::{
     ALL_OFF, CONTROL, FADE_COARSE, FADE_FINE, NOTE_OFF, NOTE_ON, PLAY_STARTED, PLAY_STOPPED,
-    SCENE_STARTED, TEMPO_COARSE, TEMPO_FINE,
+    RINGING_STOPPED, SCENE_STARTED, TEMPO_COARSE, TEMPO_FINE,
 };
 use crate::instrument::patch::voice::{NoteStart, Voice};
 use crate::instrument::patch::voice_list::VoiceList;
@@ -31,6 +32,7 @@ impl AudioEngine {
         }
         match event.kind {
             NOTE_ON => self.note_on(event),
+            NOTE_OFF if event.details.marks.style.moved => self.cut_moved_note(&event),
             // A speech synth's line ends once it is said whole, whatever its notes do, and the end of a note saying a
             // line is no other instrument's (SYN-37.15).
             NOTE_OFF if !self.says_words(instrument) && event.details.words_line.is_none() => {
@@ -38,25 +40,36 @@ impl AudioEngine {
             }
             NOTE_OFF => {}
             ALL_OFF => self.end_every_note(instrument, event.sample),
+            RINGING_STOPPED => self.stop_ringing(instrument, event.sample),
             FADE_COARSE => self.instrument_gains[instrument].set_coarse(event.velocity),
             FADE_FINE => self.instrument_gains[instrument].set_fine(event.velocity),
             _ => self.tell_instrument(&event),
         }
     }
 
-    /// Land the hand that plays a note on the voice that sounds the note's lane, where one does, at the sample it lands
-    /// at or at the chunk's start where that is past, for the samples left until the note, which then has no landing to
-    /// come; nothing where none are left.
+    /// Land the hand that plays a note on the voice that sounds the note's lane, or, where none does and the landing is
+    /// heard, on a voice of its own, which the note takes over; at the sample it lands at or at the chunk's start where
+    /// that is past, for the samples left until the note, which then has no landing to come; nothing where none are left.
     pub(super) fn land(&mut self, event: &mut EngineEvent, start: i64) {
         let moment = event.due().max(start);
         event.lands_before = 0;
         let style = event.details.marks.style;
         let left = u32::try_from(event.sample - moment).unwrap_or(0);
         let Some(place) = style.place.filter(|_| left > 0) else { return };
+        let has_room = self.voice_count() < MOST_VOICES;
+        self.next_voice += 1;
+        let id = self.next_voice;
         let Some(patch) = self.play_up_to(event.instrument, moment) else { return };
         let mut playing = std::mem::take(&mut patch.playing);
+        let is_lane_silent = !playing.iter().any(|voice| voice.is_in_lane(place.lane()));
+        let can_add = has_room && !playing.is_full();
+        if is_lane_silent && can_add && patch.is_heard_landing(&style) {
+            // The list is not full, so the voice is never handed back.
+            drop(playing.push(landing_voice(event, id, moment)));
+        }
         if let Some(voice) = playing.iter_mut().find(|voice| voice.is_in_lane(place.lane())) {
-            patch.land(voice, &style, left);
+            let velocity = event.velocity / MAX_VELOCITY;
+            patch.land(voice, ComingNote { style, velocity, ..ComingNote::default() }, left);
         }
         patch.playing = playing;
     }
@@ -75,7 +88,7 @@ impl AudioEngine {
         self.instruments[instrument].as_ref().is_some_and(|patch| patch.says_words())
     }
 
-    /// Release an instrument's held notes of a pitch at a sample, or a moment later where its notes that touch are one
+    /// End an instrument's held notes of a pitch at a sample, or a moment later where its notes that touch are one
     /// held note, so that a note starting meanwhile takes the voice on; a drum's hit rings out on its own. The key
     /// comes up among the instrument's held keys; where its voices play the keys held, none is released while a key
     /// stays held, and every one when the last comes up.
@@ -89,8 +102,10 @@ impl AudioEngine {
             return;
         }
         let wait = patch.join_wait();
-        for voice in self.voices_of(instrument) {
-            let is_held = voice.release_at.is_none() && voice.release_due.is_none();
+        let mut playing = std::mem::take(&mut patch.playing);
+        for place in 0..playing.len() {
+            let voice = &mut playing[place];
+            let is_held = voice.is_held() && voice.release_due.is_none();
             let is_its_key = plays_held_keys || voice.pitch == pitch;
             if !is_its_key || !is_held || voice.hit.is_some() {
                 continue;
@@ -98,8 +113,33 @@ impl AudioEngine {
             if wait > 0 {
                 voice.release_due = Some(sample + wait);
             } else {
-                voice.release_at = Some(sample);
+                patch.end_note(&mut playing, place, sample);
             }
+        }
+        patch.playing = playing;
+    }
+
+    /// End a note in the lane that it moves away from, its key coming up among the instrument's held keys until it
+    /// starts in its new lane: its voice there fades out, no hand stopping it.
+    fn cut_moved_note(&mut self, event: &EngineEvent) {
+        let Some(place) = event.details.marks.style.place else { return };
+        if let Some(patch) = self.instruments[event.instrument].as_mut() {
+            patch.pressed_keys.release(event.pitch);
+        }
+        let mut voices = self.voices_of(event.instrument);
+        let is_moving = |voice: &&mut Voice| {
+            voice.is_in_lane(place.lane()) && voice.is_held() && voice.pitch == event.pitch
+        };
+        if let Some(voice) = voices.find(is_moving) {
+            voice.cut_at = Some(event.sample);
+        }
+    }
+
+    /// Release at a sample every note of an instrument that has ended and still sounds, a note whose key is down left
+    /// as it is, as the song's stop does under a key.
+    fn stop_ringing(&mut self, instrument: usize, sample: i64) {
+        for voice in self.voices_of(instrument).filter(|voice| voice.is_ringing()) {
+            voice.release_at = Some(sample);
         }
     }
 
@@ -204,6 +244,7 @@ impl AudioEngine {
             marks: event.details.marks,
         });
         voice.keys_down = keys_down_at(playing, event.sample);
+        patch.stop_ringing_for(playing, &voice);
         let Some(mut voice) = take_over_voice(patch, playing, voice) else {
             return;
         };
@@ -236,7 +277,7 @@ impl AudioEngine {
         }
         let is_held = |voice: &Voice| {
             voice.cut_at.is_none()
-                && voice.release_at.is_none()
+                && voice.is_held()
                 && voice.release_due.is_none_or(|due| due >= event.sample)
         };
         let Some(place) = playing.iter().position(is_held) else {
@@ -402,6 +443,23 @@ fn steer_lines(patch: &mut Patch, playing: &mut VoiceList, event: &EngineEvent) 
     }
 }
 
+/// The voice, of a number, that sounds what the hand of a note does before the note, from the moment it lands: no note
+/// of its own is struck or held on it, and the note takes it over.
+fn landing_voice(event: &EngineEvent, id: u64, moment: i64) -> Voice {
+    let mut voice = Voice::new(NoteStart {
+        id,
+        instrument: event.instrument,
+        pitch: event.pitch,
+        start: moment,
+        level: event.velocity / MAX_VELOCITY,
+        hit: None,
+        words_line: None,
+        marks: event.details.marks,
+    });
+    voice.ended_at = Some(moment);
+    voice
+}
+
 /// A tone restruck in a voice it takes over: a one-voice instrument's sounding voice in place, or, where every voice
 /// is busy, the oldest, which moves to the end, the newest, so that the next note takes the next oldest, as an analog
 /// polysynth reassigns a voice. The voice handed back where it takes none over: a drum's hit, a voice to spare, or a
@@ -455,6 +513,7 @@ fn keys_down_at(playing: &VoiceList, sample: i64) -> KeysDown {
     let held = |voice: &Voice| {
         voice.hit.is_none()
             && voice.cut_at.is_none()
+            && voice.ended_at.is_none()
             && voice.release_at.is_none_or(|released| released > sample)
     };
     if playing.iter().any(held) {

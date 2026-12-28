@@ -118,6 +118,7 @@ pub fn line_notes(clip: &FinishedClip, notes: &[NoteEvent]) -> Vec<NoteEvent> {
             NoteEvent {
                 start,
                 end: start + cue.said.length,
+                written: cue.start,
                 midi_number: steering.map_or(MIDDLE_C, |note| note.midi_number),
                 velocity: steering.map_or(MAX_VELOCITY, |note| note.velocity),
                 details: NoteDetails {

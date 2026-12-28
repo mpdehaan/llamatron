@@ -127,6 +127,8 @@ fn faded(velocity: i64, fading: Rational) -> i64 {
 pub struct NoteEvent {
     pub start: Rational,
     pub end: Rational,
+    /// Where it starts as written, before a groove, a loose timing or a strum moves it.
+    pub written: Rational,
     pub midi_number: i64,
     pub velocity: i64,
     /// What it carries to a built-in synth: its marks, or for a note that says a line of Words (`said_lines::line_notes`),
@@ -168,8 +170,10 @@ fn place_events(placer: &NotePlacer, events: &mut [NoteEvent]) {
     let to_place = |event: &NoteEvent| NoteToPlace {
         start: event.start,
         end: event.end,
+        written: event.written,
         pitch: event.midi_number,
         marks: event.details.marks,
+        stays: None,
     };
     let mut notes: Vec<NoteToPlace> = events.iter().map(to_place).collect();
     placer.place(&mut notes);
@@ -227,6 +231,7 @@ fn timed_slots(clip: &FinishedClip, slots: &[OnsetNotes], clip_length: Rational)
                 timed.push(NoteEvent {
                     start,
                     end,
+                    written: *slot_start,
                     midi_number: *midi_number,
                     velocity: note.velocity,
                     details: note.marks.into(),
@@ -276,6 +281,7 @@ fn strummed_events(
         let event = NoteEvent {
             start: (heard.onset + delay).min(heard.clip_length),
             end: heard.end_of(&note),
+            written: chord.time,
             midi_number: note.midi,
             velocity: faded(note.velocity, fading),
             details: note.marks.into(),
@@ -344,6 +350,7 @@ pub fn keyswitch_events(clip: &FinishedClip, clip_length: Rational) -> Vec<NoteE
             events.push(NoteEvent {
                 start,
                 end,
+                written: note.start,
                 midi_number: note.midi_number,
                 velocity: KEYSWITCH_VELOCITY,
                 details: NoteDetails::default(),

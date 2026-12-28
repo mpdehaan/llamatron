@@ -4,13 +4,15 @@
 //! What the synths' tests share, those of every control and those of one part: an instrument of a sound, its notes
 //! played by the patch or by the engine, the energy of what it plays, and a Mod Matrix route.
 
-use llamatron_backend::constants::wire::event::NOTE_ON;
+use std::f64::consts::{PI, TAU};
+
+use llamatron_backend::constants::wire::event::{NOTE_OFF, NOTE_ON};
 use llamatron_backend::engine::{AudioEngine, EngineEvent};
 use llamatron_backend::instrument::patch::voice::{NoteStart, Voice};
 use llamatron_backend::instrument::patch::Patch;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_math::constants::units::PAIR;
+use llamatron_math::Rational;
 use llamatron_model::objects::instrument::named_keyswitch::{
     NamedKeyswitch, NAME as KEYSWITCH_NAME,
 };
@@ -21,6 +23,7 @@ use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::dsp::{CENTS_A_SEMITONE, MAX_VELOCITY, SEMITONES_AN_OCTAVE};
 use llamatron_synthesis::synth::note_details::{NoteDetails, NoteMarks, NoteStyle, Techniques};
 use llamatron_synthesis::synth::oscillators;
+use llamatron_synthesis::synth::oscillators::speech::{LineFit, SaidLine};
 use llamatron_synthesis::synth::sound::SynthSound;
 use llamatron_tests::sounds::{built_in, sent_spec, settings, SAID_LINE_PLACE};
 
@@ -49,6 +52,13 @@ pub(crate) fn first_note() -> NoteStart {
 pub(crate) const HELD_SECONDS: f64 = 0.5;
 
 pub(crate) const RINGING_SECONDS: f64 = 0.5;
+
+/// When the notes of a phrase start, how long each is held and how long the phrase is heard, in seconds: none starts as
+/// playing does, so that a hand lands before each, and no LFO of a rate a person can set is at one place of its cycle at
+/// all three.
+const PHRASE_STARTS: [f64; 3] = [0.137, 0.408, 0.731];
+const PHRASE_NOTE_SECONDS: f64 = 0.2;
+const PHRASE_SECONDS: f64 = 1.2;
 
 pub(crate) const CHUNK: usize = 256;
 
@@ -107,11 +117,13 @@ const BAND_Q: f64 = 2.0;
 const SETTLING_CYCLES: usize = 2;
 /// How far from a frequency's period its pitch is searched for, as a share of it.
 const SEARCHED_SHARE: f64 = 0.03;
+/// How many of the times between the two windows a partial's phase is read in there are in the samples read.
+const PHASES_APART: usize = 4;
 
 /// The samples through a band-pass at a frequency (R. Bristow-Johnson's band-pass of constant peak), so that only the
 /// partial there is left.
 fn band_passed(samples: &[f32], hertz: f64) -> Vec<f32> {
-    let omega = std::f64::consts::TAU * hertz / RATE;
+    let omega = TAU * hertz / RATE;
     let alpha = omega.sin() / (2.0 * BAND_Q);
     let scale = 1.0 + alpha;
     let (b0, a1, a2) = (alpha / scale, -2.0 * omega.cos() / scale, (1.0 - alpha) / scale);
@@ -143,6 +155,30 @@ pub(crate) fn pitch_near(samples: &[f32], hertz: f64) -> f64 {
     RATE / (best as f64 + shift)
 }
 
+/// The phase of one frequency in some samples, against a wave of it from their first, through a Hann window.
+fn phase_of(samples: &[f32], hertz: f64) -> f64 {
+    let length = samples.len() as f64;
+    let (mut across, mut turned) = (0.0, 0.0);
+    for (at, sample) in samples.iter().enumerate() {
+        let weighted = f64::from(*sample) * hann_weight(at as f64 / length);
+        let (sine, cosine) = (TAU * hertz * at as f64 / RATE).sin_cos();
+        across += weighted * cosine;
+        turned -= weighted * sine;
+    }
+    turned.atan2(across)
+}
+
+/// The mean frequency of the one partial near a frequency in a few hundredths of a second, by how far its phase turns
+/// between two windows a quarter of the samples apart.
+pub(crate) fn partial_near(samples: &[f32], hertz: f64) -> f64 {
+    let apart = samples.len() / PHASES_APART;
+    let length = samples.len() - apart;
+    let [earlier, later] = [0, apart].map(|from| phase_of(&samples[from..from + length], hertz));
+    let expected = TAU * hertz * apart as f64 / RATE;
+    let ahead = (later - earlier - expected + PI).rem_euclid(TAU) - PI;
+    hertz + ahead * RATE / (TAU * apart as f64)
+}
+
 /// How far one frequency is above another, in cents.
 pub(crate) fn cents(higher: f64, lower: f64) -> f64 {
     CENTS_A_SEMITONE * SEMITONES_AN_OCTAVE * (higher / lower).log2()
@@ -168,6 +204,16 @@ pub(crate) fn placed_chord(instrument: &Instrument, notes: &[(f64, NoteMarks)]) 
     oscillators::placed_together(&Sound::of(instrument).part(spec::OSCILLATORS), notes)
 }
 
+/// What a note of a pitch with marks carries to an instrument: the line of Words it says to a speech synth, and its
+/// marks, placed.
+pub(crate) fn sent_details(instrument: &Instrument, pitch: f64, marks: NoteMarks) -> NoteDetails {
+    let part = Sound::of(instrument).part(spec::OSCILLATORS);
+    let is_speech = part.get(spec::TYPE) == Some(&text(spec::SPEECH));
+    let line = SaidLine { line: 0, length: Rational::from(1), fit: LineFit::Natural };
+    let marks = placed_marks(instrument, pitch, marks);
+    NoteDetails { words_line: is_speech.then_some(line), marks }
+}
+
 /// A note struck at the start on an instrument, for the engine to play, placed as playback places it.
 pub(crate) fn struck_on(instrument: &Instrument, pitch: f64) -> EngineEvent {
     let marks = placed_marks(instrument, pitch, NoteMarks::default());
@@ -179,10 +225,43 @@ pub(crate) fn played(instrument: &Instrument) -> Vec<f32> {
     played_notes(instrument, &[PITCH])
 }
 
+/// How an instrument is played to hear what a route moves: one held note, which a slow move adds up over, or a phrase,
+/// each of whose notes a hand lands before.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum PlayedAs {
+    HeldNote,
+    Phrase,
+}
+
+impl PlayedAs {
+    pub(crate) const ALL: [PlayedAs; 2] = [PlayedAs::HeldNote, PlayedAs::Phrase];
+
+    /// What an instrument plays so, its notes marked with techniques.
+    pub(crate) fn played(self, instrument: &Instrument, techniques: Techniques) -> Vec<f32> {
+        match self {
+            PlayedAs::HeldNote => played_marked(instrument, techniques),
+            PlayedAs::Phrase => played_phrase(instrument, techniques),
+        }
+    }
+}
+
 /// One note of an instrument marked with techniques, held and released, sample by sample.
-pub(crate) fn played_marked(instrument: &Instrument, techniques: Techniques) -> Vec<f32> {
+fn played_marked(instrument: &Instrument, techniques: Techniques) -> Vec<f32> {
     let style = NoteStyle { techniques, ..NoteStyle::NONE };
     played_notes_marked(instrument, &[PITCH], NoteMarks { style, ..NoteMarks::default() })
+}
+
+/// A phrase of three notes of an instrument marked with techniques, as playback sends them to the engine: its left side.
+fn played_phrase(instrument: &Instrument, techniques: Techniques) -> Vec<f32> {
+    let style = NoteStyle { techniques, ..NoteStyle::NONE };
+    let details = sent_details(instrument, PITCH, NoteMarks { style, ..NoteMarks::default() });
+    let at = |seconds: f64| (seconds * RATE) as i64;
+    let mut engine = engine_of(instrument);
+    for start in PHRASE_STARTS {
+        let starts = EngineEvent { sample: at(start), details, ..struck(PITCH) };
+        schedule_note(&mut engine, starts, at(start + PHRASE_NOTE_SECONDS));
+    }
+    rendered(&mut engine, at(PHRASE_SECONDS)).0
 }
 
 /// Notes of an instrument one after another, each held and released, the next starting as the last ends, sample by
@@ -232,6 +311,38 @@ pub(crate) fn engine_of(instrument: &Instrument) -> AudioEngine {
     engine
 }
 
+/// A note as the engine is sent it: its pitch and marks, the samples it starts and ends at, and how hard it is struck,
+/// from 0 to 1.
+#[derive(Clone, Copy)]
+pub(crate) struct NoteAtSample {
+    pub(crate) pitch: f64,
+    pub(crate) marks: NoteMarks,
+    pub(crate) start: usize,
+    pub(crate) end: usize,
+    pub(crate) velocity: f64,
+}
+
+/// Send an engine a note's start, and its end at a sample.
+fn schedule_note(engine: &mut AudioEngine, starts: EngineEvent, end: i64) {
+    let EngineEvent { pitch, velocity, details, .. } = starts;
+    let ends = EngineEvent { sample: end, kind: NOTE_OFF, velocity, details, ..struck(pitch) };
+    engine.schedule(starts);
+    engine.schedule(ends);
+}
+
+/// Send an engine the start and the end of each note.
+pub(crate) fn schedule_notes(engine: &mut AudioEngine, notes: &[NoteAtSample]) {
+    for note in notes {
+        let starts = EngineEvent {
+            sample: note.start as i64,
+            velocity: note.velocity * MAX_VELOCITY,
+            details: note.marks.into(),
+            ..struck(note.pitch)
+        };
+        schedule_note(engine, starts, note.end as i64);
+    }
+}
+
 /// What the engine plays of an instrument holding a note for some seconds: its left and right.
 pub(crate) fn held_for(instrument: &Instrument, pitch: f64, seconds: f64) -> (Vec<f32>, Vec<f32>) {
     let mut engine = engine_of(instrument);
@@ -276,10 +387,6 @@ pub(crate) const UNDER_THE_LIMITER: i128 = 25;
 /// arithmetic, a millionth of full scale.
 pub(crate) const SAME_WITHIN: f32 = 1e-6;
 
-/// A click: a jump from one sample to the next larger, by a thousandth of full scale (-60 dB), than any jump the same
-/// sound makes played one sample at a time.
-pub(crate) const CLICK_ABOVE: f32 = 1e-3;
-
 /// One span a sample long: a sound worked out one sample at a time.
 pub(crate) const ONE_SAMPLE: usize = 1;
 
@@ -309,11 +416,6 @@ pub(crate) fn shares_source(engine: &str) -> bool {
 /// The largest difference between two playings, sample by sample.
 pub(crate) fn largest_difference(one: &[f32], other: &[f32]) -> f32 {
     one.iter().zip(other).map(|(a, b)| (a - b).abs()).fold(0.0, f32::max)
-}
-
-/// The largest jump of a playing from one sample to the next.
-pub(crate) fn largest_jump(playing: &[f32]) -> f32 {
-    playing.windows(PAIR).map(|pair| (pair[1] - pair[0]).abs()).fold(0.0, f32::max)
 }
 
 /// The left and right summed, as a mono speaker plays them.
@@ -346,7 +448,7 @@ pub(crate) fn energy_of_bin(samples: &[f64], hertz: f64) -> f64 {
 
 /// The energy of samples at one frequency, by Goertzel's recursion, one multiplication and two sums a sample.
 fn goertzel_energy(samples: impl Iterator<Item = f64>, hertz: f64) -> f64 {
-    let coefficient = 2.0 * (std::f64::consts::TAU * hertz / RATE).cos();
+    let coefficient = 2.0 * (TAU * hertz / RATE).cos();
     let (mut last, mut before) = (0.0, 0.0);
     for sample in samples {
         (last, before) = (sample + coefficient * last - before, last);
@@ -491,13 +593,15 @@ impl EditTurns {
 /// The Hann window's half height.
 const HANN_HALF: f64 = 0.5;
 
+/// The Hann window's weight at a share of its length.
+fn hann_weight(share: f64) -> f64 {
+    HANN_HALF - HANN_HALF * (TAU * share).cos()
+}
+
 /// The power of one frequency in a window of samples, Hann-weighted.
 pub(crate) fn power_at(samples: &[f32], hertz: f64) -> f64 {
     let length = samples.len() as f64;
-    let weighted = |(at, value): (usize, &f32)| {
-        let hann = HANN_HALF - HANN_HALF * (std::f64::consts::TAU * at as f64 / length).cos();
-        f64::from(*value) * hann
-    };
+    let weighted = |(at, value): (usize, &f32)| f64::from(*value) * hann_weight(at as f64 / length);
     goertzel_energy(samples.iter().enumerate().map(weighted), hertz) / squared(length)
 }
 

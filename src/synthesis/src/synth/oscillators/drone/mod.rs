@@ -273,6 +273,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     count: OscillatorCount::Several,
     range: Suitability::Any,
     suggested_range: |_| Some(29..=107),
+    register_octaves: |_| 0,
     // The energy its notes carry under them is the instrument's own sound (8010 A).
     aliasing: Aliasing::OwnSound,
     tracking: Tracking::Exact,

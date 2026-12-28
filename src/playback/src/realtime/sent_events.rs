@@ -17,9 +17,13 @@ pub(crate) struct SentEvents {
 }
 
 impl SentEvents {
-    /// Take the events the sender is given.
-    pub(crate) fn add(&mut self, events: &[TimelineEvent]) {
-        self.events.extend_from_slice(events);
+    /// Take the events the sender is given now, those whose moment has passed as sent now.
+    pub(crate) fn add(&mut self, events: &[TimelineEvent], now: f64) {
+        let sent = |event: &TimelineEvent| TimelineEvent {
+            seconds: event.seconds.max(now),
+            ..event.clone()
+        };
+        self.events.extend(events.iter().map(sent));
     }
 
     /// Forget a tag's events from a moment on.

@@ -116,6 +116,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     count: OscillatorCount::Several,
     range: Suitability::Any,
     suggested_range: |_| Some(0..=119),
+    register_octaves: |_| 0,
     aliasing: Aliasing::Avoided,
     // Its tracking, sharp at the bottom and flat at the top, is the instrument's own sound (3648 A, 8008).
     tracking: Tracking::OwnSound,

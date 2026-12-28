@@ -33,6 +33,14 @@ const HIGH_HALF: f64 = 0.136;
 /// The split coil's parts: its two halves in series, a 250 kOhm volume and a 47 nF tone capacitor.
 const SPLIT_COIL: PickupParts =
     PickupParts { inductance: 6.0, resistance: 11_000.0, pot: 250e3, capacitor: 47e-9 };
+/// A tune is played on a bass from C2, two octaves under middle C, whose notes up to C3 its open strings and lowest
+/// frets play.
+const BASS_REGISTER: i64 = -2;
+/// The ear weighs a bass's low notes less than a guitar's, so its sound is turned up.
+const BASS_GAIN_DECIBELS: f64 = 3.8;
+/// How much louder each string plays than its levels alone make it, in decibels, from the G down to the E, a low B as the
+/// E: chosen by ear.
+const STRING_DECIBELS: [f64; 4] = [-1.5, -0.5, 0.5, 1.5];
 
 /// The Bass mode: under the heading Bass, its own techniques, Played with, String set, Fretless, Mwah and Tuning, a
 /// bass's strings, and its split coil with Tone.
@@ -41,6 +49,10 @@ pub(crate) static BASS: ModeTable = ModeTable {
     techniques: BASS_TECHNIQUES,
     played_with: &BASS_PLAYED_WITH,
     tuning: &BASS_TUNING,
+    register_octaves: BASS_REGISTER,
+    gain_decibels: BASS_GAIN_DECIBELS,
+    string_decibels: &STRING_DECIBELS,
+    string_decibels_unused_with: &[],
     pull: BASS_PULL,
     can_be_fretless: true,
     strung: bass_strings,

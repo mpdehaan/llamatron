@@ -11,15 +11,18 @@ use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{
     EFFECT, EFFECTS, ENVELOPES, LFOS, MASTER, OSCILLATORS, VOLUME,
 };
-use llamatron_synthesis::dsp::testing::{sharpest_corner, RATE, TENTH_SECOND};
-use llamatron_synthesis::dsp::{MAX_VELOCITY, MIDDLE_C, SEMITONES_AN_OCTAVE};
-use llamatron_synthesis::synth::note_details::{NoteDetails, NoteMarks};
+use llamatron_synthesis::dsp::testing::{
+    decibels, largest_jump, sharpest_corner, CLICK_ABOVE, RATE, TENTH_SECOND,
+};
+use llamatron_synthesis::dsp::{Biquad, MAX_VELOCITY, MIDDLE_C, SEMITONES_AN_OCTAVE};
+use llamatron_synthesis::synth::note_details::{NoteDetails, NoteMarks, CUT_FADE_SECONDS};
 use llamatron_synthesis::synth::oscillators::{self, placed_together, NotePlacer};
 use llamatron_synthesis::FULL_PERCENT;
 
 use super::metering::MeteredOutput;
 use super::*;
-use crate::constants::wire::event::{ALL_OFF, NOTE_OFF, NOTE_ON};
+use crate::constants::wire::event::{ALL_OFF, NOTE_OFF, NOTE_ON, RINGING_STOPPED};
+use crate::instrument::patch::voice::Voice;
 
 /// The voices a basic test instrument has; its envelopes' quick attack and short release, and its glide, in milliseconds as a set holds them;
 /// the velocity its notes play at; the notes the tests play, middle C and the C under it; and the chunk the engine
@@ -420,9 +423,13 @@ const AGAIN_AT: usize = 188;
 const CHUNKS_PLAYED: usize = 260;
 const ON_THE_STRING: usize = 186;
 
-/// A Guitar's oscillators at their defaults, picked.
+/// A Guitar's oscillators at their defaults, picked without a scrape, so that what is read is the string's own.
 fn guitar() -> Data {
-    Data::Map(vec![(spec::TYPE.into(), oscillators::guitar::constants::NAME.into())])
+    let quiet = 0i64;
+    Data::Map(vec![
+        (spec::TYPE.into(), oscillators::guitar::constants::NAME.into()),
+        (oscillators::guitar::constants::PICK_NOISE.into(), quiet.into()),
+    ])
 }
 
 /// An engine that plays a Guitar.
@@ -460,6 +467,192 @@ fn picked_with(steps: &[(usize, EditStep)]) -> Vec<f32> {
         heard.extend(rendered_channel(&mut engine, chunk..chunk + 1, OutputChannel::Left));
     }
     heard
+}
+
+/// A string whose note ends beside another string's, a step above it: when the first ends and when the second starts,
+/// none where it does not play, in milliseconds, and when the first string is stopped, none where it rings on.
+struct EndedString {
+    ends: i64,
+    next: Option<i64>,
+    stopped: Option<i64>,
+}
+
+/// The samples in a millisecond.
+const MILLISECOND: i64 = (RATE / 1_000.0) as i64;
+/// B2, a step above A2 and placed on another string.
+const LOW_B: f64 = 47.0;
+
+/// The engine after A2 has been struck and ended and B2 perhaps struck, up to a moment in milliseconds.
+fn with_ended_string(string: &EndedString, until: i64) -> AudioEngine {
+    let mut engine = guitar_engine();
+    let struck = |sample: i64, pitch: f64| {
+        let marks = placed_together(
+            &guitar(),
+            &[(LOW_A, NoteMarks::default()), (LOW_B, NoteMarks::default())],
+        );
+        let own = marks[usize::from(pitch == LOW_B)];
+        EngineEvent { details: own.into(), ..note(sample, NOTE_ON, pitch) }
+    };
+    engine.schedule(struck(0, LOW_A));
+    engine.schedule(note(string.ends * MILLISECOND, NOTE_OFF, LOW_A));
+    if let Some(next) = string.next {
+        engine.schedule(struck(next * MILLISECOND, LOW_B));
+    }
+    let chunks = (until * MILLISECOND) as usize / CHUNK + 1;
+    rendered_channel(&mut engine, 0..chunks, OutputChannel::Left);
+    engine
+}
+
+/// The voice that plays the string of a pitch.
+fn voice_of(engine: &AudioEngine, pitch: f64) -> &Voice {
+    let patch = engine.instruments[0].as_ref().expect("the Guitar");
+    patch.playing.iter().find(|voice| voice.pitch == pitch).expect("its string sounds")
+}
+
+/// When the string of a pitch is stopped, in milliseconds: none while it rings.
+fn stopped_at(engine: &AudioEngine, pitch: f64) -> Option<i64> {
+    voice_of(engine, pitch).release_at.map(|sample| sample / MILLISECOND)
+}
+
+#[test]
+fn a_note_that_moves_to_another_string_falls_silent_where_it_was_with_no_hands_stop() {
+    let mut engine = guitar_engine();
+    let struck = placed_note(&guitar(), 0, LOW_A);
+    let details = struck.details;
+    let (moves, sounded) = (100, 0.1);
+    let mut moved = EngineEvent { details, ..note(moves * MILLISECOND, NOTE_OFF, LOW_A) };
+    moved.details.marks.style = moved.details.marks.style.moved_after(Some(sounded));
+    engine.schedule(struck);
+    engine.schedule(moved);
+    let heard = rendered_channel(&mut engine, 0..FORTY_CHUNKS, OutputChannel::Left);
+    let at = (moves * MILLISECOND) as usize;
+    let left = &heard[at + (CUT_FADE_SECONDS * RATE) as usize..];
+    let before = &heard[at - left.len()..at];
+    // 50 dB under it: the output's own filter against direct current is still settling.
+    let much_louder = 1e5;
+    let [left, before] = [left, before].map(energy);
+    assert!(left < before / much_louder, "{left} against {before}");
+    assert_eq!(engine.voices_in_order().len(), 0);
+}
+
+/// Within 80 ms two notes are one chord, and neither stops the other's string.
+const ENDED_IN_CHORD: EndedString = EndedString { ends: 40, next: Some(70), stopped: None };
+/// Strings whose notes end. A finger that is late lifts at its note's end; one that waits lets its string ring.
+const ENDED_STRINGS: &[EndedString] = &[
+    EndedString { ends: 300, next: None, stopped: None },
+    EndedString { ends: 300, next: Some(500), stopped: Some(500) },
+    ENDED_IN_CHORD,
+    EndedString { ends: 400, next: Some(300), stopped: Some(400) },
+    EndedString { ends: 500, next: Some(300), stopped: None },
+];
+
+#[test]
+fn a_string_rings_past_its_notes_end_until_a_later_note_stops_it() {
+    let read = 600;
+    for string in ENDED_STRINGS {
+        let engine = with_ended_string(string, read);
+        let EndedString { ends, next, stopped } = string;
+        assert_eq!(stopped_at(&engine, LOW_A), *stopped, "ends at {ends}, next at {next:?}");
+    }
+}
+
+#[test]
+fn stopping_ringing_strings_leaves_a_string_whose_note_has_not_ended() {
+    let (both_sound, told, until) = (200, 300, 400);
+    let mut engine = with_ended_string(&ENDED_IN_CHORD, both_sound);
+    engine.schedule(note(told * MILLISECOND, RINGING_STOPPED, 0.0));
+    let chunks = |at: i64| (at * MILLISECOND) as usize / CHUNK + 1;
+    rendered_channel(&mut engine, chunks(both_sound)..chunks(until), OutputChannel::Left);
+    assert_eq!(stopped_at(&engine, LOW_A), Some(told));
+    assert_eq!(stopped_at(&engine, LOW_B), None);
+}
+
+/// When the song is stopped, in milliseconds, its strings all sounding; and A3, a key beside the song's A2 and B2.
+const SONG_STOPS: i64 = 500;
+const HIGH_A: f64 = 57.0;
+/// When the song's A2 and B2 and the key start, within 80 ms, so that they are one chord and none stops another; and when
+/// the A2 ends, in milliseconds.
+const ONE_CHORD: [i64; 3] = [0, 30, 60];
+const LOW_A_ENDS: i64 = 100;
+
+/// Whether a key is down as the song stops.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum KeyAtStop {
+    Down,
+    Up,
+}
+
+/// A song's A2 whose note has ended and whose string rings on, and its B2 whose end is to come, stopped with or without
+/// a key down: the engine so many milliseconds after the stop, and what it has played.
+fn stopped_song(key: KeyAtStop, after: i64) -> (AudioEngine, Vec<f32>) {
+    let mut engine = guitar_engine();
+    let chord = [LOW_A, LOW_B, HIGH_A].map(|pitch| (pitch, NoteMarks::default()));
+    let placed = placed_together(&guitar(), &chord);
+    let starts = ONE_CHORD.into_iter().zip(chord).zip(placed);
+    for ((at, (pitch, _)), marks) in starts {
+        if pitch == HIGH_A && key == KeyAtStop::Up {
+            continue;
+        }
+        let struck = note(at * MILLISECOND, NOTE_ON, pitch);
+        engine.schedule(EngineEvent { details: marks.into(), ..struck });
+    }
+    engine.schedule(note(LOW_A_ENDS * MILLISECOND, NOTE_OFF, LOW_A));
+    engine.schedule(note(2 * SONG_STOPS * MILLISECOND, NOTE_OFF, LOW_B));
+    let stops = SONG_STOPS * MILLISECOND;
+    let [before, all] = [stops, stops + after * MILLISECOND].map(|sample| sample as usize / CHUNK);
+    let mut heard = rendered_channel(&mut engine, 0..before, OutputChannel::Left);
+    // What the sender and the player send as the song stops: the ends to come are taken back, each of the song's sounding
+    // notes ends, every sound ends where no key is down, and then the strings that ring stop.
+    engine.forget(0, 0, stops);
+    engine.schedule(note(stops, NOTE_OFF, LOW_B));
+    if key == KeyAtStop::Up {
+        engine.schedule(note(stops, ALL_OFF, 0.0));
+    }
+    engine.schedule(note(stops, RINGING_STOPPED, 0.0));
+    heard.extend(rendered_channel(&mut engine, before..all, OutputChannel::Left));
+    (engine, heard)
+}
+
+/// How far under the strings' own sound what is left of it once they have stopped is, in decibels, at the most.
+const UNDER_STRINGS: f64 = -50.0;
+
+/// The samples between two moments, in milliseconds from the song's stop.
+fn from_the_stop(heard: &[f32], from: i64, to: i64) -> &[f32] {
+    let at = |after: i64| ((SONG_STOPS + after) * MILLISECOND) as usize;
+    &heard[at(from)..at(to)]
+}
+
+#[test]
+fn a_song_that_stops_silences_its_strings_within_five_milliseconds_without_a_click() {
+    let (faded, read) = (5, 50);
+    let (engine, _) = stopped_song(KeyAtStop::Up, faded);
+    assert_eq!(engine.voices_in_order().len(), 0, "no string sounds");
+    let (_, heard) = stopped_song(KeyAtStop::Up, SONG_STOPS);
+    let own = largest_jump(from_the_stop(&heard, -read, 0));
+    let stopping = largest_jump(from_the_stop(&heard, -1, faded));
+    assert!(stopping <= own + CLICK_ABOVE, "a jump of {stopping} against {own}");
+    // The output's own filter against direct current still settles, in a slow curve with no string's sound in it: the
+    // sound is read by its jumps, 50 dB under the strings' own.
+    let left = largest_jump(from_the_stop(&heard, faded, faded + read));
+    let under = decibels(f64::from(left / own));
+    assert!(under < UNDER_STRINGS, "{under} dB");
+}
+
+#[test]
+fn a_song_that_stops_under_a_key_stops_its_own_strings_and_leaves_the_keys_note() {
+    let read = 50;
+    let (engine, heard) = stopped_song(KeyAtStop::Down, read + 1);
+    for (pitch, stopped) in [(LOW_A, Some(SONG_STOPS)), (LOW_B, Some(SONG_STOPS)), (HIGH_A, None)] {
+        assert_eq!(stopped_at(&engine, pitch), stopped, "{pitch}");
+    }
+    let own = largest_jump(from_the_stop(&heard, -read, 0));
+    let stopping = largest_jump(from_the_stop(&heard, -1, read - 1));
+    assert!(stopping <= own + CLICK_ABOVE, "a jump of {stopping} against {own}");
+    let sounding = |song: &[f32]| energy(from_the_stop(song, SONG_STOPS - read, SONG_STOPS - 1));
+    let [under_a_key, with_none] =
+        [KeyAtStop::Down, KeyAtStop::Up].map(|key| sounding(&stopped_song(key, SONG_STOPS).1));
+    let much_louder = 1e6;
+    assert!(under_a_key > much_louder * with_none, "the key's note sounds on");
 }
 
 #[test]
@@ -877,18 +1070,29 @@ fn one_voice_of(oscillators: &Data, overlap: NoteOverlap) -> Box<Patch> {
     patch
 }
 
-/// The loudest sample of a few chunks the engine renders from a chunk on, and how many times it rises through zero:
-/// from under a hair below zero to over a hair above, so that a near-silent onset's dither about zero counts as none.
-fn loudest_and_rises(engine: &mut AudioEngine, first_chunk: usize, chunks: usize) -> (f32, usize) {
+/// The loudest sample of a few chunks the engine renders from a chunk on, and how many times what sounds near a pitch
+/// rises through zero: from under a hair below zero to over a hair above, so that a near-silent onset's dither about zero
+/// counts as none. What sounds near the pitch is read through two band-passes, so that a note that still rings under it
+/// adds no rises.
+fn loudest_and_rises(
+    engine: &mut AudioEngine,
+    first_chunk: usize,
+    chunks: usize,
+    pitch: f64,
+) -> (f32, usize) {
+    let near = Biquad::band_pass(oscillators::frequency_of(pitch), NEAR_QUALITY, RATE);
+    let mut stages = [near; PAIR];
     let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
     let (mut loudest, mut rises, mut was_under) = (0.0_f32, 0, false);
     for chunk in first_chunk..first_chunk + chunks {
         engine.render((chunk * CHUNK) as i64, &mut left, &mut right);
         for sample in &left {
             loudest = loudest.max(sample.abs());
-            if *sample < -RISE_HAIR {
+            let heard =
+                stages.iter_mut().fold(f64::from(*sample), |heard, near| near.process(heard));
+            if heard < -RISE_HAIR {
                 was_under = true;
-            } else if *sample > RISE_HAIR && was_under {
+            } else if heard > RISE_HAIR && was_under {
                 rises += 1;
                 was_under = false;
             }
@@ -899,7 +1103,10 @@ fn loudest_and_rises(engine: &mut AudioEngine, first_chunk: usize, chunks: usize
 
 /// How far either side of zero a sample must reach to count in a rise, against a built-in instrument's level into its
 /// submixer.
-const RISE_HAIR: f32 = 2e-4;
+const RISE_HAIR: f64 = 2e-4;
+/// How narrow a band around a pitch its rises are counted in: a partial a tritone from it is 15 dB under it in each of
+/// the two band-passes.
+const NEAR_QUALITY: f64 = 8.0;
 
 /// Every oscillator type that plays one voice where its Voices is one, by its defaults, or at settings whose every cycle
 /// is alike: not a type that plays every key held, nor one that says Words, whose voice a bar line starts and its notes
@@ -963,14 +1170,15 @@ fn steady_spec(part: &llamatron_synthesis::Part) -> Data {
 /// Longer than these tests play.
 const STEADY_MILLISECONDS: i64 = 10_000;
 
-/// How many chunks each part of these tests plays, the notes they play an octave apart, and how near two counts of
-/// cycles agree.
+/// How many chunks each part of these tests plays.
 const PLAYED_CHUNKS: usize = 64;
 /// Where the third part of these tests starts, after two parts of PLAYED_CHUNKS.
 const THIRD_PART: usize = 2 * PLAYED_CHUNKS;
+/// The notes these tests play, one after the other: a tritone apart, so that no partial of the first is nearer than a
+/// tritone to the second; and how near two counts of cycles agree.
 const LOW_NOTE: f64 = 48.0;
-/// One cycle more or less, where a stack of saws rises through zero four times a cycle.
-const RISES_APART: usize = 4;
+const NEXT_NOTE: f64 = LOW_NOTE + SEMITONES_AN_OCTAVE / 2.0;
+const RISES_APART: usize = 2;
 
 /// A note sounding as its instrument's sound is swapped for one of another oscillator type plays on in the new one,
 /// and the next note restrikes it at the new type's own loudness and pitch, as a listened pattern does when its
@@ -984,8 +1192,8 @@ fn a_note_carried_into_every_oscillator_type_sounds_in_it() {
         .map(|(_, oscillators)| {
             let mut alone = AudioEngine::new(RATE, None);
             alone.set_instrument(0, one_voice_of(oscillators, NoteOverlap::Restruck));
-            alone.schedule(placed_note(oscillators, 0, LOW_NOTE + SEMITONES_AN_OCTAVE));
-            loudest_and_rises(&mut alone, 0, PLAYED_CHUNKS)
+            alone.schedule(placed_note(oscillators, 0, NEXT_NOTE));
+            loudest_and_rises(&mut alone, 0, PLAYED_CHUNKS, NEXT_NOTE)
         })
         .collect();
     // Each type's own note, as loud as it is once held as long as a carried note has been, which a string dies away by.
@@ -995,8 +1203,8 @@ fn a_note_carried_into_every_oscillator_type_sounds_in_it() {
             let mut alone = AudioEngine::new(RATE, None);
             alone.set_instrument(0, one_voice_of(oscillators, NoteOverlap::Restruck));
             alone.schedule(placed_note(oscillators, 0, LOW_NOTE));
-            let _ = loudest_and_rises(&mut alone, 0, PLAYED_CHUNKS);
-            loudest_and_rises(&mut alone, PLAYED_CHUNKS, PLAYED_CHUNKS).0
+            let _ = loudest_and_rises(&mut alone, 0, PLAYED_CHUNKS, LOW_NOTE);
+            loudest_and_rises(&mut alone, PLAYED_CHUNKS, PLAYED_CHUNKS, LOW_NOTE).0
         })
         .collect();
     for (from_name, from) in &types {
@@ -1005,12 +1213,13 @@ fn a_note_carried_into_every_oscillator_type_sounds_in_it() {
             let mut engine = AudioEngine::new(RATE, None);
             engine.set_instrument(0, one_voice_of(from, NoteOverlap::Restruck));
             engine.schedule(placed_note(from, 0, LOW_NOTE));
-            let _ = loudest_and_rises(&mut engine, 0, PLAYED_CHUNKS);
+            let _ = loudest_and_rises(&mut engine, 0, PLAYED_CHUNKS, LOW_NOTE);
             engine.set_instrument(0, one_voice_of(to, NoteOverlap::Restruck));
-            let (carried, _) = loudest_and_rises(&mut engine, PLAYED_CHUNKS, PLAYED_CHUNKS);
+            let (carried, _) =
+                loudest_and_rises(&mut engine, PLAYED_CHUNKS, PLAYED_CHUNKS, LOW_NOTE);
             let again = (THIRD_PART * CHUNK) as i64;
-            engine.schedule(placed_note(to, again, LOW_NOTE + SEMITONES_AN_OCTAVE));
-            let restruck = loudest_and_rises(&mut engine, THIRD_PART, PLAYED_CHUNKS);
+            engine.schedule(placed_note(to, again, NEXT_NOTE));
+            let restruck = loudest_and_rises(&mut engine, THIRD_PART, PLAYED_CHUNKS, NEXT_NOTE);
             let half = 0.5;
             // A note reaches a type that plays in lanes placed before it is played, so one carried into it from a type
             // that does not has no place there and is silent until the next note.
@@ -1029,7 +1238,7 @@ fn a_note_carried_into_every_oscillator_type_sounds_in_it() {
 }
 
 /// A one-voice instrument of every oscillator type plays the new note's pitch as it is restruck, and as it slides into
-/// a note, an octave up.
+/// a note, a tritone up.
 #[test]
 fn every_oscillator_type_restruck_or_slid_plays_the_new_note() {
     for (name, oscillators) in every_oscillator_of_one_voice() {
@@ -1037,19 +1246,15 @@ fn every_oscillator_type_restruck_or_slid_plays_the_new_note() {
             let mut engine = AudioEngine::new(RATE, None);
             engine.set_instrument(0, one_voice_of(&oscillators, overlap));
             engine.schedule(note(0, NOTE_ON, LOW_NOTE));
-            let _ = loudest_and_rises(&mut engine, 0, PLAYED_CHUNKS);
-            engine.schedule(note(
-                (PLAYED_CHUNKS * CHUNK) as i64,
-                NOTE_ON,
-                LOW_NOTE + SEMITONES_AN_OCTAVE,
-            ));
-            let _ = loudest_and_rises(&mut engine, PLAYED_CHUNKS, PLAYED_CHUNKS);
-            let (_, moved) = loudest_and_rises(&mut engine, THIRD_PART, PLAYED_CHUNKS);
+            let _ = loudest_and_rises(&mut engine, 0, PLAYED_CHUNKS, LOW_NOTE);
+            engine.schedule(note((PLAYED_CHUNKS * CHUNK) as i64, NOTE_ON, NEXT_NOTE));
+            let _ = loudest_and_rises(&mut engine, PLAYED_CHUNKS, PLAYED_CHUNKS, NEXT_NOTE);
+            let (_, moved) = loudest_and_rises(&mut engine, THIRD_PART, PLAYED_CHUNKS, NEXT_NOTE);
             let mut alone = AudioEngine::new(RATE, None);
             alone.set_instrument(0, one_voice_of(&oscillators, overlap));
-            alone.schedule(note(0, NOTE_ON, LOW_NOTE + SEMITONES_AN_OCTAVE));
-            let _ = loudest_and_rises(&mut alone, 0, PLAYED_CHUNKS);
-            let (_, fresh) = loudest_and_rises(&mut alone, PLAYED_CHUNKS, PLAYED_CHUNKS);
+            alone.schedule(note(0, NOTE_ON, NEXT_NOTE));
+            let _ = loudest_and_rises(&mut alone, 0, PLAYED_CHUNKS, NEXT_NOTE);
+            let (_, fresh) = loudest_and_rises(&mut alone, PLAYED_CHUNKS, PLAYED_CHUNKS, NEXT_NOTE);
             assert!(
                 moved.abs_diff(fresh) <= RISES_APART,
                 "{name}, {overlap:?}: {moved} cycles against {fresh}"

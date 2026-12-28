@@ -38,6 +38,8 @@ pub struct Voice {
     pub(crate) start: i64,
     pub(crate) age: usize,
     pub release_at: Option<i64>,
+    /// The sample its note ended at, where its sound goes on past that until a later note or its lane's next one.
+    pub(crate) ended_at: Option<i64>,
     /// Where an instrument's notes that touch are one held note, the sample a note that has ended is released at unless
     /// the next note starts before it.
     pub(crate) release_due: Option<i64>,
@@ -123,6 +125,16 @@ impl Voice {
         self.marks.style.place
     }
 
+    /// Whether its note is still held: neither ended nor released.
+    pub(crate) fn is_held(&self) -> bool {
+        self.release_at.is_none() && self.ended_at.is_none()
+    }
+
+    /// Whether its note has ended and its sound goes on, not released.
+    pub(crate) fn is_ringing(&self) -> bool {
+        self.ended_at.is_some() && self.release_at.is_none()
+    }
+
     /// Whether it sounds a lane of an engine that plays in lanes, not cut.
     pub(crate) fn is_in_lane(&self, lane: usize) -> bool {
         self.cut_at.is_none() && self.place().map(LanePlace::lane) == Some(lane)
@@ -153,6 +165,7 @@ impl Voice {
             start,
             age: 0,
             release_at: None,
+            ended_at: None,
             release_due: None,
             cut_at: None,
             level,

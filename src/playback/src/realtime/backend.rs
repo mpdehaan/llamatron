@@ -571,7 +571,7 @@ impl BackendSender {
 impl Sender for BackendSender {
     fn add(&mut self, events: Vec<TimelineEvent>) {
         #[cfg(feature = "testing")]
-        self.sent_events.add(&events);
+        self.sent_events.add(&events, self.now());
         let mut sent = Vec::with_capacity(events.len());
         for event in &events {
             let Some(port) = self.places.get(&event.port).copied() else {

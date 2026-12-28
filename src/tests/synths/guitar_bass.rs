@@ -17,15 +17,16 @@ use llamatron_synthesis::synth::note_details::{LanePlace, NoteMarks, Techniques}
 use llamatron_synthesis::synth::oscillators::guitar::constants::{
     ALWAYS_PALM_MUTE, BASS, BASS_PLAYED_WITH, BASS_STRINGS, BASS_TUNING, DROP_D, ELECTRIC, FINGERS,
     FIVE_STRING, FLAT_WOUND, FOUR_STRING, FOUR_STRING_DROP_D, FRETLESS, MUTED_THUMB, MWAH, NAME,
-    PICK_POSITION, PLECTRUM, ROUND_WOUND, SLAP, STANDARD, TUNING,
+    PICK_POSITION, PLECTRUM, ROUND_WOUND, SLAP, STANDARD, STRINGS_RING, TUNING, WRITTEN,
 };
 use llamatron_synthesis::synth::oscillators::guitar::PALM_MUTE;
 use llamatron_synthesis::synth::oscillators::{frequency_of, REGISTRY};
 use llamatron_synthesis::synth::sound::editor;
 
+use crate::synths::guitar_balance::FRETLESS_PLUCKED;
 use crate::synths::guitar_lines::{
     between, decibels, highs_of, line_note, pitch_at, placed_line, played_line, played_line_with,
-    LineNote, LineTouch, PLAIN_TOUCH, PLAYED_VELOCITY, SIXTEENTH,
+    LineNote, LineTouch, PLAIN_TOUCH, PLAYED_VELOCITY, SIXTEENTH, STEP_TOUCH,
 };
 use crate::synths::testing::{
     cents, energy_of, instrument, largest_difference, pitch_near, placed_marks, slot_named, sound,
@@ -38,12 +39,13 @@ const LOW_B: f64 = 23.0;
 /// How long a single note is held and how long it is played, in seconds.
 const HELD_SECONDS: f64 = 1.2;
 const PLAYED_SECONDS: f64 = 1.5;
-/// How long after a note's end its level is read, and over how long, in seconds; how far it must have fallen.
-const STOPPED_AFTER: f64 = 0.030;
+/// How long after a note's end its level is read, and over how long, in seconds; how far it must have fallen. A finger
+/// eases off a heavy string over 30 ms and then takes 300 dB a second from it.
+const STOPPED_AFTER: f64 = 0.100;
 const LEVEL_WINDOW: f64 = 0.010;
-const STOPPED_DECIBELS: f64 = 20.0;
-/// How far a rest must be below the notes, in decibels, read from 60 ms into it.
-const REST_FROM: f64 = 0.060;
+const STOPPED_DECIBELS: f64 = 19.0;
+/// How far a rest must be below the notes, in decibels, read from 220 ms into it.
+const REST_FROM: f64 = 0.220;
 const SILENT_DECIBELS: f64 = 40.0;
 /// How many times the largest sample-to-sample step in the 20 ms before a note's end the step across its end may be.
 const CLICK_WINDOW: f64 = 0.020;
@@ -105,8 +107,9 @@ const QUARTER: i128 = 4;
 const HALF: i128 = 8;
 const REST_START: i128 = 4;
 const REST_END: i128 = 6;
-/// Where the bass's presets pluck, in millimeters from the bridge.
-const BASS_PICK_POSITION: i128 = 140;
+/// Where the bass's first preset plucks, and its five-string one, in millimeters from the bridge.
+const BASS_PICK_POSITION: i128 = 60;
+const FIVE_STRING_PLUCKED: i128 = 140;
 /// A hard and a soft pluck, from 0 to 1; the windows a held note's pitch is read in, just after the pluck and late,
 /// in seconds; and how far a hard pluck may raise a note over a soft one, in cents (4405 A).
 const HARD_VELOCITY: f64 = 0.9;
@@ -122,19 +125,32 @@ const GUITAR_HEADING: &str = "GUITAR";
 
 /// A Guitar sound in Bass mode with some of its own settings.
 fn bass(settings: &[(&str, Data)]) -> Instrument {
-    let mut pairs = vec![
-        (spec::TYPE, text(NAME)),
-        (spec::MODE, text(BASS)),
-        (PICK_POSITION, whole(BASS_PICK_POSITION)),
-    ];
+    bass_plucked_at(BASS_PICK_POSITION, settings)
+}
+
+/// The same plucked at a place, in millimeters from the bridge.
+fn bass_plucked_at(place: i128, settings: &[(&str, Data)]) -> Instrument {
+    let mut pairs =
+        vec![(spec::TYPE, text(NAME)), (spec::MODE, text(BASS)), (PICK_POSITION, whole(place))];
     pairs.extend(settings.iter().cloned());
     instrument(sound(&[(OSCILLATORS, sound(&pairs))]))
 }
 
+/// A fretless bass plucked where the fretless presets are, with some of its settings.
+fn fretless_bass(settings: &[(&str, Data)]) -> Instrument {
+    let fretless = [(FRETLESS, Data::Bool(true))];
+    bass_plucked_at(FRETLESS_PLUCKED, &[&fretless[..], settings].concat())
+}
+
 /// What one note plays, held for HELD_SECONDS.
 fn played_note(played: &Instrument, pitch: f64) -> Vec<f32> {
+    played_note_with(played, pitch, PLAIN_TOUCH)
+}
+
+/// What one note plays with a touch, held for HELD_SECONDS.
+fn played_note_with(played: &Instrument, pitch: f64, touch: LineTouch) -> Vec<f32> {
     let held = (HELD_SECONDS / SIXTEENTH) as i128;
-    played_line(played, &[line_note(pitch, 0, held)], PLAYED_SECONDS)
+    played_line_with(played, &[line_note(pitch, 0, held)], PLAYED_SECONDS, touch)
 }
 
 #[test]
@@ -237,7 +253,8 @@ fn sixteenths_line() -> Vec<LineNote> {
 fn each_sixteenth_stops_at_its_end_rests_are_silent_and_no_end_clicks() {
     let line = sixteenths_line();
     let last_end = line.last().map_or(0, |note| note.end);
-    let playing = played_line(&bass(&[]), &line, last_end as f64 * SIXTEENTH + SIXTEENTH);
+    let as_written = bass(&[(STRINGS_RING, text(WRITTEN))]);
+    let playing = played_line(&as_written, &line, last_end as f64 * SIXTEENTH + SIXTEENTH);
     let level = |from: f64| energy_of(between(&playing, from, from + LEVEL_WINDOW));
     for note in &line {
         let end = note.end as f64 * SIXTEENTH;
@@ -262,7 +279,8 @@ fn each_sixteenth_stops_at_its_end_rests_are_silent_and_no_end_clicks() {
     let notes = energy_of(between(&playing, 0.0, rest.0)) / rest.0;
     let resting =
         energy_of(between(&playing, rest.0 + REST_FROM, rest.1)) / (rest.1 - rest.0 - REST_FROM);
-    assert!(decibels(notes, resting) >= SILENT_DECIBELS, "the rest is not silent");
+    let under = decibels(notes, resting);
+    assert!(under >= SILENT_DECIBELS, "the rest is only {under} dB under the notes");
 }
 
 #[test]
@@ -276,10 +294,11 @@ fn flat_wound_strings_are_darker_than_round_wound_soon_after_the_pluck() {
     assert!(flat < round, "flat wound {flat} against round wound {round}");
 }
 
-/// The highs of a fretless's stopped note at a Mwah, as a share of its whole, over its first half second.
+/// The highs of a fretless's stopped note at a Mwah, as a share of its whole, over its first half second, at the touch
+/// of a step with no velocity typed.
 fn fretless_highs(mwah: i128) -> f64 {
-    let fretless = bass(&[(FRETLESS, Data::Bool(true)), (MWAH, whole(mwah))]);
-    let playing = played_note(&fretless, VIBRATO_NOTE);
+    let fretless = fretless_bass(&[(MWAH, whole(mwah))]);
+    let playing = played_note_with(&fretless, VIBRATO_NOTE, STEP_TOUCH);
     let early = between(&playing, 0.0, HIGHS_TO);
     highs_of(early) / energy_of(early)
 }
@@ -300,7 +319,7 @@ fn a_fretless_at_its_starting_mwah_adds_only_a_light_rub_and_more_mwah_buzzes_mo
 
 #[test]
 fn a_fretless_slides_into_a_note_a_glide_runs_into_over_a_sixteenth_at_the_songs_tempo() {
-    let fretless = bass(&[(FRETLESS, Data::Bool(true))]);
+    let fretless = fretless_bass(&[]);
     let first = LineNote { glide: true, ..line_note(SLID_FROM, 0, QUARTER) };
     let line = [first, line_note(SLID_TO, QUARTER, HALF)];
     let marks = placed_line(&fretless, &line);
@@ -327,7 +346,7 @@ fn a_fretless_slides_into_a_note_a_glide_runs_into_over_a_sixteenth_at_the_songs
 #[test]
 fn a_long_fretless_note_gains_a_vibrato_of_about_ten_cents_each_way_from_three_tenths_of_a_second()
 {
-    let fretless = bass(&[(FRETLESS, Data::Bool(true))]);
+    let fretless = fretless_bass(&[]);
     let playing = played_note(&fretless, VIBRATO_NOTE);
     let hertz = frequency_of(VIBRATO_NOTE);
     let steady =
@@ -442,8 +461,10 @@ fn always_palm_mute_mutes_every_note_as_the_palm_mute_keyswitch_does() {
 #[test]
 fn a_hard_pluck_raises_a_bass_note_only_a_few_cents_over_a_soft_one() {
     let mut risen = Vec::new();
-    for (pitch, tuning) in [(LOW_E, FOUR_STRING), (LOW_B, FIVE_STRING)] {
-        let played = bass(&[(BASS_TUNING, text(tuning))]);
+    let plucked =
+        [(LOW_E, FOUR_STRING, BASS_PICK_POSITION), (LOW_B, FIVE_STRING, FIVE_STRING_PLUCKED)];
+    for (pitch, tuning, place) in plucked {
+        let played = bass_plucked_at(place, &[(BASS_TUNING, text(tuning))]);
         let hertz = frequency_of(pitch);
         let pitch_in = |velocity: f64, (from, to): (f64, f64)| {
             let touch = LineTouch { velocity, ..PLAIN_TOUCH };

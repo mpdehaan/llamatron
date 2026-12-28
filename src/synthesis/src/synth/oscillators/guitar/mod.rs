@@ -13,11 +13,15 @@ pub mod chord_shapes;
 pub mod constants;
 mod electric;
 pub mod fingering;
+mod hand_shape;
+mod level;
 mod modal;
+mod noises;
 mod presets;
 pub(crate) mod settings;
 mod sound;
 mod strings;
+pub mod strokes;
 pub(crate) mod text;
 mod touches;
 
@@ -33,9 +37,10 @@ use llamatron_strings::synths;
 
 use self::electric::{PickupSelection, PickupType};
 use self::fingering::OpenTuning;
-use self::settings::{GuitarMode, PlayedWith};
+use self::settings::{GuitarMode, PlayedWith, RingLength};
 pub(crate) use self::sound::{GuitarSound, GuitarVoice};
 use self::strings::{GuitarBody, StringSet};
+use self::strokes::JoiningKey;
 pub use self::text::MSG_TUNING_NAMES;
 pub use self::touches::{squeal_semitones, GuitarTechnique, TechniqueSlots, BEND, PALM_MUTE};
 use super::pictures::note;
@@ -48,7 +53,7 @@ use crate::constants::spec;
 use crate::pictures::{MovedBy, PicturePlan};
 use crate::synth::matrix::offered::DestinationOffer;
 use crate::synth::matrix::Destination;
-use crate::synth::note_details::{NoteStyle, NoteToPlace};
+use crate::synth::note_details::{NoteStyle, NoteToPlace, StrumPlace};
 use crate::synth::sound::settings::DISCONNECT_AMP;
 use crate::synth::text as synth_text;
 use crate::{declared, MatrixOffers, Part, PartConfig};
@@ -57,8 +62,10 @@ use crate::{declared, MatrixOffers, Part, PartConfig};
 const NEAREST_PICK: i64 = 20;
 const FARTHEST_PICK: i64 = 200;
 const STARTING_PICK: i64 = 90;
-/// Where Hardness, Palm mute depth and Tone start, in percent.
+/// Where Hardness, Pick noise, Finger noise, Palm mute depth and Tone start, in percent.
 const STARTING_HARDNESS: i64 = 70;
+const STARTING_PICK_NOISE: i64 = 50;
+const STARTING_FINGER_NOISE: i64 = 20;
 const STARTING_PALM_MUTE_DEPTH: i64 = 60;
 const STARTING_TONE: i64 = 100;
 /// The Bend technique's most rise and where it starts, in cents: a step and a half, and a whole step (4483 A).
@@ -113,6 +120,13 @@ pub(crate) static PICK_POSITION: Setting<WholeKind> = declared::bounded(
 .defaulting_to(STARTING_PICK);
 pub(crate) static HARDNESS: Setting<WholeKind> =
     declared::percent(constants::HARDNESS, text::MSG_HARDNESS, STARTING_HARDNESS);
+/// Whether the hand plays notes that start together one after another, as it reaches their strings.
+pub(crate) static STRUM_CHORDS: Setting<FlagKind> =
+    Setting::new(constants::STRUM_CHORDS, text::MSG_STRUM_CHORDS, FlagKind).defaulting_to(true);
+pub(crate) static PICK_NOISE: Setting<WholeKind> =
+    declared::percent(constants::PICK_NOISE, text::MSG_PICK_NOISE, STARTING_PICK_NOISE);
+pub(crate) static FINGER_NOISE: Setting<WholeKind> =
+    declared::percent(constants::FINGER_NOISE, text::MSG_FINGER_NOISE, STARTING_FINGER_NOISE);
 pub(crate) static STRINGS: Setting<ChoiceKind<StringSet, NamedWords>> = Setting::new(
     constants::STRINGS,
     text::MSG_STRINGS,
@@ -124,9 +138,13 @@ pub(crate) static PALM_MUTE_DEPTH: Setting<WholeKind> = declared::percent(
     text::MSG_PALM_MUTE_DEPTH,
     STARTING_PALM_MUTE_DEPTH,
 );
-/// Whether a note's string rings on past the note's end, until the string is played again.
-pub(crate) static LET_RING: Setting<FlagKind> =
-    Setting::new(constants::LET_RING, text::MSG_LET_RING, FlagKind).defaulting_to(false);
+/// How long a string rings once its note has ended.
+pub(crate) static STRINGS_RING: Setting<ChoiceKind<RingLength, NamedWords>> = Setting::new(
+    constants::STRINGS_RING,
+    text::MSG_STRINGS_RING,
+    ChoiceKind::only_named(text::MSG_STRINGS_RING_NAMES),
+)
+.defaulting_to(RingLength::NextNote);
 /// Whether every note is palm-muted, at Palm mute depth, with no keyswitch.
 pub(crate) static ALWAYS_PALM_MUTE: Setting<FlagKind> =
     Setting::new(constants::ALWAYS_PALM_MUTE, text::MSG_ALWAYS_PALM_MUTE, FlagKind)
@@ -188,6 +206,16 @@ pub(crate) static GUITAR: Part = Part {
                 text::MSG_BEND_TIME_OFFER,
                 Destination::OfType(type_move::BEND_TIME),
             ),
+            DestinationOffer::new(
+                constants::PICK_NOISE,
+                text::MSG_PICK_NOISE_OFFER,
+                Destination::OfType(type_move::PICK_NOISE),
+            ),
+            DestinationOffer::new(
+                constants::FINGER_NOISE,
+                text::MSG_FINGER_NOISE_OFFER,
+                Destination::OfType(type_move::FINGER_NOISE),
+            ),
         ],
     },
     unhooks: &[DISCONNECT_AMP.id()],
@@ -203,17 +231,27 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
         count: fingering::MOST_STRINGS as i64,
         place: place_notes,
         lands_before,
+        strum_key,
     }),
     count: OscillatorCount::Several,
     range: Suitability::Chords,
     suggested_range: suggested_range_of,
+    register_octaves: |spec| settings::GuitarOscillators::from_data(spec).table().register_octaves,
     aliasing: Aliasing::Avoided,
     tracking: Tracking::Exact,
     glide: GlideSupport::Never,
     part_config: Some(&PART_CONFIG),
     presets: presets::PRESETS,
     pictures: PicturePlan::Pictures(&[note(MovedBy::EveryBut(
-        const { &[LET_RING.id(), BEND_AMOUNT.id(), BEND_TIME.id()] },
+        const {
+            &[
+                STRINGS_RING.id(),
+                STRUM_CHORDS.id(),
+                PICK_NOISE.id(),
+                BEND_AMOUNT.id(),
+                BEND_TIME.id(),
+            ]
+        },
     ))]),
     gain_decibels: PIANO_LEVEL_DECIBELS,
     techniques: techniques_of,
@@ -232,11 +270,19 @@ fn suggested_range_of(spec: &Data) -> Option<RangeInclusive<u8>> {
 }
 
 /// How far the Guitar's sound is turned, in decibels, to play as loud as the General MIDI piano.
-const PIANO_LEVEL_DECIBELS: f64 = -5.7;
+const PIANO_LEVEL_DECIBELS: f64 = -2.3;
 
-/// Every note of a list that has no place yet placed by the fretting hand a spec's Fingering column sets.
+/// Every note of a list that has no place yet placed by the fretting hand a spec's Fingering column sets, and every one
+/// that has no stroke yet given one by the hand that plays it, which strums the notes that start together.
 fn place_notes(spec: &Data, notes: &mut [NoteToPlace]) {
-    settings::GuitarOscillators::from_data(spec).fretting_hand().place_notes(notes);
+    let guitar = settings::GuitarOscillators::from_data(spec);
+    guitar.fretting_hand().place_notes(notes);
+    guitar.hands().stroke_notes(notes);
+}
+
+/// When the hand that a spec plays with reaches the string of a key that joins a chord.
+fn strum_key(spec: &Data, key: JoiningKey) -> StrumPlace {
+    settings::GuitarOscillators::from_data(spec).hands().chord_spread().joining(key)
 }
 
 /// How long before a note of a style the hand that a spec plays with lands on its string, in seconds; none for a note

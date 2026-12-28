@@ -33,12 +33,15 @@ writes it.
 | --- | --- |
 | Mode | What kind of instrument it is: Electric, the guitar this table describes, or Bass, described under [Bass mode](#bass-mode). |
 | Played with | Plectrum, Fingerstyle or Tapping. A plectrum gives a bright, sharp start; fingerstyle a round, soft one; tapping drives the string onto its fret with no pick at all. |
-| Pick position | How far from the bridge the string is struck, from 20 to 200 mm. Near the bridge is thin and bright, near the neck full and round. |
+| Pick position | How far from the bridge the string is struck, from 20 to 200 mm. Near the bridge is thin and bright, near the neck full and round. Tapping does not use it: the finger strikes the string at the note's own fret. |
 | Hardness | How hard the plectrum or the fingertip is. Harder is brighter. |
+| Strum chords | When on, the hand crosses the strings of a chord one after another: a plectrum or a thumb sweeps them, fingers pluck them nearly together. When off, every string of a chord starts at once. |
+| Pick noise | Shown with Plectrum: how loud the pick scrapes the string just before each note. A Mod Matrix route to Osc / Pick noise moves it. |
+| Finger noise | How loud the fretting fingers are: the squeak as the hand moves along a wound string between two notes of a pattern, the rub and the knocks of a slide, and the knock of a tapped or hammered note on its fret. A Mod Matrix route to Osc / Finger noise moves it. |
 | Strings | Light, Regular, Heavy or Flat-wound. Heavier strings ring longer and fuller; flat-wound strings are dark and short, for jazz. |
 | Palm mute depth | How far the picking hand's edge rests on the strings in a palm-muted note. Deeper is shorter and darker. |
 | Always palm mute | When on, every note is palm-muted, at Palm mute depth, with no keyswitch. |
-| Let ring | When on, each string goes on sounding after its note ends, until that string is played again. |
+| Strings ring | How long a string sounds once its note has ended. Until the next note: until a note a step away, or one that moves the hand up or down the neck, starts; the strings of a broken chord ring together. Until played again: until the same string is played. As long as written: the string stops where its note ends. |
 | Bend amount | How far a bent note rises, from 0 to 300 cents: 100 is a half step, 200 a whole step (where it starts) and 300 a step and a half. A Mod Matrix route to Osc / Bend amount moves it. |
 | Bend time | How long a bent note takes to reach the top of its bend. A Mod Matrix route to Osc / Bend time moves it. |
 | Pickups | Which pickups are heard: Neck, Neck + Middle, Middle, Middle + Bridge, Bridge or Neck + Bridge. The neck pickup is warm, the bridge pickup bright and thin. |
@@ -64,7 +67,7 @@ Squeal, Tap, Bar vibrato and Bar dip. A step can choose several at once.
 | Dead note | The fretting hand lies on the string: the pick's click and thump, and no pitch, gone within a tenth of a second. |
 | Harmonic | A natural harmonic at the written pitch: the open string that sounds it, a finger touching the string lightly over the twelfth, seventh, fifth or fourth fret as it is picked, for a pure, bell-like note. A pitch no open string sounds this way is played as a plain note. |
 | Squeal | A pinched harmonic at the written pitch: the note is fretted two octaves lower and the picking hand's thumb brushes the string as it picks, so that it squeals two octaves above its fret. Where no string reaches two octaves lower, it is a plain note. |
-| Tap | Tapped by the picking hand: the finger drives the string onto its fret, with no pick, a softer start than a picked note. A tapped note is never on an open string; a Legato note after it pulls off from it. |
+| Tap | Tapped by the picking hand: the finger drives the string onto its fret, with no pick, a softer start than a picked note. A tapped note is never on an open string. A tapped note lower than the one that still sounds on its string is that finger letting the string go; a Legato note after a tapped one pulls off from it, with a light pluck. |
 | Bar vibrato | From about 0.15 s into the note, the vibrato bar's vibrato: 25 cents below and above the note, six times a second. |
 | Bar dip | The vibrato bar dips the note a half step and brings it back, over a quarter of a second from just after the pick. |
 
@@ -76,15 +79,27 @@ strings do. Position is also a choice of tone: at 0 the notes use the open
 strings and the low frets, and sound bright; at 5 to 7 they move to thicker
 strings higher up, and sound round; at 9 to 12 they sound like a high lead.
 
-Notes that start together, as a chord, each get a string of their own, the
-lowest and the highest note first. Where a chord has more notes than there are
-free strings, a middle note plays again on the nearest string. A note that a
+Notes that start together, as a chord, each get a string of their own, in a
+shape one hand can fret at Position. At 0, C major is the open chord every
+guitarist knows; at 5, C major, D minor and E major in close position are one
+shape moved up the neck, on the same strings. A note played while others still
+sound goes on a free string near them, and where none is free it plays one of
+their strings again. A note that a
 glide runs into stays on the string the glide comes from, and while that string
 still sounds the finger slides there, unpicked, fret by fret, over a sixteenth
 at the song's tempo. A Legato note also stays on the string of the note before.
 
+With Tapping, both hands play the neck. A fast figure that leaps, a third or
+more from note to note, is on one string up to its seventeenth fret, each note
+ending as the next one starts; a scale crosses the strings as a picked one
+does; and notes that sound together get a string each, up and down the whole
+neck. From a keyboard, a key pressed while another is down gets a string of its
+own. Every tapped note stops the strings whose notes have ended, whatever
+Strings ring says.
+
 Every pass of a clip plays its notes on the same strings, from any bar the
-song is played from and in the WAV export.
+song is played from and in the WAV export. When you stop the song, its strings
+stop; when it plays to its end, the last notes ring.
 
 The Accompaniment in guitar mode chooses the string and fret of every note it
 plays with its own Tuning, Position and Capo, and the Guitar plays each note
@@ -92,8 +107,19 @@ there, whatever its own Fingering column says. Its Mute and Muted bass strokes
 are palm-muted on the Guitar: dark from just after the attack, and shorter and
 darker as Palm mute depth rises.
 
-A new Guitar instrument starts with no filter and with To Amp under Env 1 off,
+A new Guitar instrument starts with no filter and with its envelopes at (none),
 since its strings die away by themselves.
+
+## Strums and strokes
+
+With Strum chords on, a plectrum crosses the strings of a chord one after
+another, from the lowest on a downstroke and from the highest on an upstroke.
+In a fast line the strokes alternate: down on each beat, up between the beats.
+Notes a dotted eighth or more apart are all downstrokes.
+
+Keys you press together on a MIDI keyboard are one chord, whichever key lands
+first: the Guitar puts each of them on its string and strums them. Keys played
+one after another in quick time are picked down and up.
 
 ## Presets
 
@@ -111,11 +137,11 @@ Muted thumb, Fretless, Fretless, singing, and 5-string fingerstyle.
 
 Choose Mode Bass for an electric bass: wound strings on a long neck, heard
 through a split pickup, its low half under the lower strings. The first
-column's heading reads Bass. Every note
-stops at its written end, so a line of short notes grooves with rests that
-are silent. The settings it shares with the guitar (Pick position, Hardness,
-Palm mute depth, Always palm mute, Let ring, Bend amount, Bend time, Tone and
-Position) work as above; these are its own:
+column's heading reads Bass. For a line of short notes with rests that are
+silent, choose As long as written under Strings ring. The settings it shares
+with the guitar (Pick position, Hardness, Strum chords, Pick noise, Finger
+noise, Palm mute depth, Always palm mute, Strings ring, Bend amount, Bend time,
+Tone and Position) work as above; these are its own:
 
 | Setting | What it does |
 | --- | --- |

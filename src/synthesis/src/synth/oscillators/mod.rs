@@ -66,7 +66,10 @@ use crate::dsp::{
 };
 use crate::pictures::PicturePlan;
 use crate::registry::{self, Registered};
-use crate::synth::note_details::{LanePlace, NoteMarks, NoteStyle, NoteToPlace, Techniques};
+use crate::synth::note_details::{
+    LanePlace, NoteMarks, NoteStyle, NoteToPlace, PickStroke, StrumPlace, Techniques,
+};
+use crate::synth::oscillators::guitar::strokes::JoiningKey;
 use crate::synth::presets::SoundPreset;
 use crate::synth::sound::settings::MAX_VOICES;
 use crate::synth::sound::PartType;
@@ -182,8 +185,10 @@ pub struct OscillatorState {
 }
 
 /// A note as a type that plays in lanes plays it: at its place, with its techniques, its velocity from 0 to 1, its
-/// pitch, whether it is reached by sliding from the note before in its lane, and the song's tempo as it starts, in
-/// quarter notes a minute.
+/// pitch, whether it is reached by sliding from the note before in its lane, whether an upstroke plays it, its place in
+/// the strum of the notes that start with it, the song's tempo as it starts, in quarter notes a minute, its random
+/// number, from -1 to 1, whether it moves here from another lane, where it began, and how long ago it was plucked there,
+/// in seconds, none where it is still to be.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct PlacedNote {
     pub place: LanePlace,
@@ -191,14 +196,28 @@ pub struct PlacedNote {
     pub velocity: f64,
     pub pitch: f64,
     pub slid: bool,
+    pub is_up: bool,
+    pub strum: StrumPlace,
     pub tempo: f64,
+    pub random: f64,
+    pub moved: bool,
+    pub plucked_before: Option<f64>,
 }
 
 impl PlacedNote {
-    /// The note played at the song's tempo, in quarter notes a minute.
-    pub fn with_tempo(self, tempo: f64) -> PlacedNote {
-        PlacedNote { tempo, ..self }
+    /// The note played at the song's tempo, in quarter notes a minute, with a random number of its own.
+    pub fn struck_at(self, tempo: f64, random: f64) -> PlacedNote {
+        PlacedNote { tempo, random, ..self }
     }
+}
+
+/// A note still to come, as the hand that lands before it plays it: its style, its velocity from 0 to 1, and a random
+/// number of its landing, from -1 to 1.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct ComingNote {
+    pub style: NoteStyle,
+    pub velocity: f64,
+    pub random: f64,
 }
 
 /// One of Basic's oscillators: its waveform, made every sample by voice/blep.rs, its detune in cents and its level.
@@ -341,24 +360,38 @@ pub enum Polyphony {
 
 /// How a type that plays in lanes plays, as a guitar plays on its strings: a voice in each of so many lanes, each note
 /// placed in one before it is played by the type's own placing, a note in a lane another voice sounds taking that voice
-/// over; and how long before each note the hand that plays it lands on its lane.
+/// over; how long before each note the hand that plays it lands on its lane; and when the hand reaches the lane of a key
+/// that joins the chord of the keys pressed just before it.
 #[derive(Clone, Copy, Debug)]
 pub struct LaneLayout {
     pub count: i64,
     pub(crate) place: PlaceNotes,
     pub(crate) lands_before: LandsBefore,
+    pub(crate) strum_key: StrumKey,
+}
+
+/// What ends the sound of a lane once the note it plays has ended: that end itself; the next note of the instrument that
+/// stops it, by the type's own rule; or only the next note in the same lane, which takes it over.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LaneEnd {
+    AtItsEnd,
+    AtNextNote,
+    WhenPlayedAgain,
 }
 
 /// How a type that plays in lanes places notes, by its spec: every note of a list that has no place yet, in time order.
 pub(crate) type PlaceNotes = fn(&Data, &mut [NoteToPlace]);
 /// How long before a note of a style a type's hand lands, in seconds, by its spec.
 pub(crate) type LandsBefore = fn(&Data, &NoteStyle) -> f64;
+/// When a type's hand reaches the lane of a key that joins a chord, by its spec.
+pub(crate) type StrumKey = fn(&Data, JoiningKey) -> StrumPlace;
 
 impl PartialEq for LaneLayout {
     fn eq(&self, other: &LaneLayout) -> bool {
         self.count == other.count
             && std::ptr::fn_addr_eq(self.place, other.place)
             && std::ptr::fn_addr_eq(self.lands_before, other.lands_before)
+            && std::ptr::fn_addr_eq(self.strum_key, other.strum_key)
     }
 }
 
@@ -391,6 +424,11 @@ impl NotePlacer {
     pub fn lands_before(&self, style: &NoteStyle) -> f64 {
         (self.lanes.lands_before)(&self.spec, style)
     }
+
+    /// When the hand reaches the lane of a key that joins the chord of the keys pressed just before it.
+    pub fn strum_key(&self, key: JoiningKey) -> StrumPlace {
+        (self.lanes.strum_key)(&self.spec, key)
+    }
 }
 
 /// The marks of notes, each of a pitch with its marks, started together on the oscillators a spec describes: placed as
@@ -400,8 +438,10 @@ pub fn placed_together(spec: &Data, notes: &[(f64, NoteMarks)]) -> Vec<NoteMarks
     let to_place = |(pitch, marks): &(f64, NoteMarks)| NoteToPlace {
         start,
         end,
+        written: start,
         pitch: pitch.round() as i64,
         marks: *marks,
+        stays: None,
     };
     let mut placed: Vec<NoteToPlace> = notes.iter().map(to_place).collect();
     if let Some(placer) = NotePlacer::from_spec(spec) {
@@ -479,6 +519,9 @@ pub struct OscillatorEntry {
     /// such as the notes a Guitar's tuning reaches; notes outside it play as well. None for a drum's or a kit's, which
     /// play hits, and for Speech's, whose notes sound only the words of a pattern.
     pub suggested_range: fn(&Data) -> Option<RangeInclusive<u8>>,
+    /// How many octaves over the one from middle C a tune is played on an instrument a spec makes, below 0 for one played
+    /// lower, such as a bass.
+    pub register_octaves: fn(&Data) -> i64,
     pub aliasing: Aliasing,
     pub tracking: Tracking,
     pub(crate) glide: GlideSupport,
@@ -766,6 +809,9 @@ pub(crate) mod type_move {
     pub(crate) const BREATH: usize = 4;
     pub(crate) const CLOCK: usize = 5;
     pub(crate) const WIDTH: usize = 6;
+    /// The Guitar's hands' noises.
+    pub(crate) const PICK_NOISE: usize = 0;
+    pub(crate) const FINGER_NOISE: usize = 1;
     /// Growl's gauges.
     pub(crate) const GROWL_DETUNE: usize = 0;
     pub(crate) const GROWL_FM: usize = 1;
@@ -900,10 +946,35 @@ impl CompiledOscillators {
         }
     }
 
-    /// Land the hand that plays a note of a style, so many samples before the note, on what a voice sounds.
-    pub fn land(&self, state: &mut OscillatorState, style: &NoteStyle, samples: u32) {
+    /// Land the hand that plays a note, so many samples before the note, on what a voice sounds.
+    pub fn land(&self, state: &mut OscillatorState, note: &ComingNote, samples: u32) {
         if let CompiledOscillators::Guitar(guitar) = self {
-            guitar.land(state, style, samples);
+            guitar.land(state, note, samples);
+        }
+    }
+
+    /// Whether the hand that lands for a note of a style is heard before the note, also where nothing sounds yet.
+    pub fn is_heard_landing(&self, style: &NoteStyle) -> bool {
+        match self {
+            CompiledOscillators::Guitar(guitar) => guitar.is_heard_landing(style),
+            _ => false,
+        }
+    }
+
+    /// What ends the sound of a note's lane once the note has ended: its end itself on a type that plays in no lanes.
+    pub fn lane_end(&self) -> LaneEnd {
+        match self {
+            CompiledOscillators::Guitar(guitar) => guitar.lane_end(),
+            _ => LaneEnd::AtItsEnd,
+        }
+    }
+
+    /// Whether the lane of an earlier note is stopped by one in another lane that starts so many seconds after it, on a
+    /// type whose lanes end at a later note, as the type says.
+    pub fn is_stopped_by(&self, earlier: &PlacedNote, later: &PlacedNote, apart: f64) -> bool {
+        match self {
+            CompiledOscillators::Guitar(guitar) => guitar.is_stopped_by(earlier, later, apart),
+            _ => false,
         }
     }
 
@@ -949,8 +1020,19 @@ impl CompiledOscillators {
     /// type, and for a note with no place, which none of its lanes reaches.
     pub fn placed(&self, pitch: f64, style: NoteStyle, velocity: f64) -> Option<PlacedNote> {
         let place = style.place.filter(|_| matches!(self, CompiledOscillators::Guitar(_)))?;
-        let (techniques, slid) = (style.techniques, style.slid);
-        Some(PlacedNote { place, techniques, velocity, pitch, slid, tempo: FIRST_TEMPO })
+        Some(PlacedNote {
+            place,
+            techniques: style.techniques,
+            velocity,
+            pitch,
+            slid: style.slid,
+            is_up: style.stroke == PickStroke::Up,
+            strum: style.strum,
+            tempo: FIRST_TEMPO,
+            random: 0.0,
+            moved: style.moved,
+            plucked_before: style.plucked_before(),
+        })
     }
 
     /// The pitch that a percussion instrument's middle note plays, if it is not its own.
@@ -1109,12 +1191,14 @@ impl CompiledOscillators {
 }
 
 /// What a sample of an oscillator is worked out from: the note's pitch, how far into it, how far into it it was let go,
-/// if it was, what moves it, and the sample's place in its instrument's chunk, where a shared source is read.
+/// if it was, and how far into it it ended, where its lane goes on sounding until a later note, what moves it, and the
+/// sample's place in its instrument's chunk, where a shared source is read.
 #[derive(Clone, Copy)]
 pub struct SampledNote {
     pub pitch: f64,
     pub seconds: f64,
     pub released: Option<f64>,
+    pub ended: Option<f64>,
     pub moves: OscillatorModulation,
     pub rate: f64,
     pub at: usize,
@@ -1131,6 +1215,7 @@ impl SampledNote {
             pitch,
             seconds: 0.0,
             released: None,
+            ended: None,
             moves: OscillatorModulation::default(),
             rate: crate::dsp::testing::RATE,
             at: 0,

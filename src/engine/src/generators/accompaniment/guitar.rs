@@ -28,7 +28,9 @@ use llamatron_music_theory::constants::units::{
 };
 use llamatron_strings::errors;
 use llamatron_strings::utils::pairs::{lookup, push_onto};
-use llamatron_synthesis::synth::note_details::{LanePlace, NoteMarks, NoteStyle, Techniques};
+use llamatron_synthesis::synth::note_details::{
+    LanePlace, NoteMarks, NoteStyle, PickStroke, Techniques,
+};
 use llamatron_synthesis::synth::oscillators::guitar::fingering::FrettingHand;
 use llamatron_synthesis::synth::oscillators::guitar::{
     squeal_semitones, GuitarTechnique, TechniqueSlots, PALM_MUTE,
@@ -84,14 +86,30 @@ struct StruckCell {
 
 /// What a stroke marks its notes with for a synth that reads techniques: a palm mute for Mute and Muted bass, and a
 /// pinched harmonic for Squeal, whose note is played at the place of the chord's lowest note, two octaves below it
-/// (4481 B).
+/// (4481 B); and the way the hand moves, up for Up, down for every other stroke of a chord or its lowest strings, and
+/// left to the synth for one string plucked alone.
 fn stroke_style(stroke: GuitarStroke) -> NoteStyle {
+    let pick = match stroke {
+        GuitarStroke::Up => PickStroke::Up,
+        GuitarStroke::Down
+        | GuitarStroke::Mute
+        | GuitarStroke::Stab
+        | GuitarStroke::Bass
+        | GuitarStroke::MutedBass
+        | GuitarStroke::AltBass
+        | GuitarStroke::Squeal => PickStroke::Down,
+        GuitarStroke::Nothing
+        | GuitarStroke::String1
+        | GuitarStroke::String2
+        | GuitarStroke::String3
+        | GuitarStroke::String4 => PickStroke::Unset,
+    };
     let techniques = match stroke {
         GuitarStroke::Mute | GuitarStroke::MutedBass => Techniques::default().with(PALM_MUTE),
         GuitarStroke::Squeal => TechniqueSlots::ELECTRIC.marking(GuitarTechnique::Squeal),
         _ => Techniques::default(),
     };
-    NoteStyle { techniques, ..NoteStyle::NONE }
+    NoteStyle { techniques, stroke: pick, ..NoteStyle::NONE }
 }
 
 /// How long a short stroke rings, as a share of a cell.
@@ -168,6 +186,7 @@ impl Guitar {
             capo: settings.get(&CAPO),
             position: settings.get(&POSITION),
             techniques: TechniqueSlots::ELECTRIC,
+            taps_all: false,
         };
         let gap = milliseconds_as_whole_notes(settings.get(&SPREAD), tempo.to_rational());
         let upstroke = settings.get(&UPSTROKE);

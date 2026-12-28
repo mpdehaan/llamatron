@@ -55,7 +55,7 @@ const AIR_DENSITY: f64 = 1.2;
 const ELASTIC_LOSS: f64 = 1.0e-3;
 const DISLOCATION_Q: f64 = 5500.0;
 /// The loss of a wound string's windings, round and flat, and how much more elastic loss a flat winding has.
-const ROUND_WOUND_LOSS: f64 = 4.0e-4;
+const ROUND_WOUND_LOSS: f64 = 1.0e-4;
 const FLAT_WOUND_LOSS: f64 = 2.5e-3;
 const FLAT_ELASTIC_FACTOR: f64 = 4.0;
 /// The loss at the end a fret makes, which an open string's nut does not have, as an inverse Q of the first partial.
@@ -197,7 +197,8 @@ fn gauges(set: StringSet) -> &'static [StringGauge; GAUGED] {
 
 /// One string's fixed physics: its scale length, its open note, its tension in newtons, its mass a meter, its outer
 /// diameter, its bending stiffness `E I`, its core's area, the share of the core's stretch stiffness that raises its
-/// pitch as it swings, and what its losses are made of.
+/// pitch as it swings, how much more than its set's lowest string a hand on it slows it, how loud the pickups hear it,
+/// a share, and what its losses are made of.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct StringPhysics {
     pub(crate) scale: f64,
@@ -208,16 +209,55 @@ pub(crate) struct StringPhysics {
     pub(crate) bending_stiffness: f64,
     pub(crate) core_area: f64,
     stretch_share: f64,
+    pub(crate) touch_share: f64,
+    pub(crate) level: f64,
     wound_loss: f64,
     elastic_factor: f64,
     body_loss: f64,
+}
+
+/// How rough a string is to a pick's edge, as a share of a round winding's: a flat winding and a plain string.
+const FLAT_ROUGHNESS: f64 = 0.5;
+const PLAIN_ROUGHNESS: f64 = 0.24;
+/// The wave impedance of the open low E string of the Regular set, in kilograms a second, whose scrape every other
+/// string's is a share of.
+const SCRAPE_IMPEDANCE: f64 = 0.728;
+/// How hard a flat winding's ridges, ground flat, push a finger that rides over them, as a share of a round one's.
+const FLAT_SHARPNESS: f64 = 0.1;
+
+/// A string's winding as a finger feels it: its ridges a meter, one a turn of its wrap wire, and how hard each ridge
+/// pushes, as a share of a round winding's.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Winding {
+    pub(crate) ridges: f64,
+    pub(crate) sharpness: f64,
+}
+
+/// A set's strings, the lowest first, each told how much more than the lowest a hand on it slows it: the skin it meets
+/// for its mass, its outer diameter over its mass a meter.
+fn with_touch_shares(mut strings: Vec<StringPhysics>) -> Vec<StringPhysics> {
+    let slowed = |string: &StringPhysics| string.outer_diameter / string.mass;
+    let lowest = strings.first().map_or(1.0, slowed);
+    for string in &mut strings {
+        string.touch_share = slowed(string) / lowest;
+    }
+    strings
+}
+
+/// How loud the pickups hear the string at a place of an instrument whose strings have some notes in standard tuning, a
+/// share: the pickup hears a string's speed, which grows with its pitch where every string is pulled as far, so a set-up
+/// raises the poles under the low strings and lowers those under the high ones until all are even. The mean of the notes
+/// is at 1, and the poles do not move when a string is tuned down.
+fn pole_level(standard: &[i64], place: usize) -> f64 {
+    let mean = standard.iter().sum::<i64>() as f64 / standard.len() as f64;
+    frequency_of(mean) / frequency_of(standard[place] as f64)
 }
 
 /// The six strings of a guitar's set on a body, tuned to a tuning, each tensioned to its open note.
 pub(crate) fn strung(set: StringSet, body: GuitarBody, tuning: OpenTuning) -> Vec<StringPhysics> {
     let all = gauges(set);
     let open = tuning.open_strings();
-    (0..open.len().min(GAUGED))
+    let strings = (0..open.len().min(GAUGED))
         .map(|index| {
             let gauge = &all[index];
             let retuned = (open[index] - GAUGED_AT[index]) as f64 / SEMITONES_AN_OCTAVE;
@@ -240,12 +280,15 @@ pub(crate) fn strung(set: StringSet, body: GuitarBody, tuning: OpenTuning) -> Ve
                     / SECOND_MOMENT_DIVISOR,
                 core_area: PI * core * core / AREA_DIVISOR,
                 stretch_share: 1.0,
+                touch_share: 1.0,
+                level: pole_level(tuning.standard_strings(), index),
                 wound_loss,
                 elastic_factor: if is_flat { FLAT_ELASTIC_FACTOR } else { 1.0 },
                 body_loss: body.loss(),
             }
         })
-        .collect()
+        .collect();
+    with_touch_shares(strings)
 }
 
 /// A bass's wound strings of a set, of a scale, tuned to a tuning, its gauges given from the highest string down so
@@ -265,7 +308,7 @@ pub(crate) fn wound_strung(
         (1.0, 1.0, ROUND_WOUND_LOSS, 1.0)
     };
     let from_highest = open.len().min(gauges.len());
-    (0..from_highest)
+    let strings = (0..from_highest)
         .map(|index| {
             let gauge = &gauges[from_highest - 1 - index];
             let wave_speed = 2.0 * scale * frequency_of(open[index] as f64);
@@ -281,18 +324,55 @@ pub(crate) fn wound_strung(
                 bending_stiffness: WINDING_STIFFNESS * core_stiffness * stiffness_factor,
                 core_area: PI * gauge.core * gauge.core / AREA_DIVISOR,
                 stretch_share: BASS_STRETCH_SHARE,
+                touch_share: 1.0,
+                level: pole_level(tuning.standard_strings(), index),
                 wound_loss,
                 elastic_factor: BASS_ELASTIC_FACTOR * flat_factor,
                 body_loss: SOLID_LOSS,
             }
         })
-        .collect()
+        .collect();
+    with_touch_shares(strings)
 }
 
 impl StringPhysics {
     /// The length of the string stopped at a fret, its open length at fret 0.
     pub(crate) fn length_at(&self, fret: i64) -> f64 {
         self.scale * OCTAVE.powf(-fret as f64 / SEMITONES_AN_OCTAVE)
+    }
+
+    /// Whether it is wound, and whether its winding is ground flat.
+    fn is_wound(&self) -> bool {
+        self.wound_loss > 0.0
+    }
+
+    fn is_flat_wound(&self) -> bool {
+        self.wound_loss == FLAT_WOUND_LOSS
+    }
+
+    /// How a finger feels its winding; none on a plain string.
+    pub(crate) fn winding(&self) -> Option<Winding> {
+        let core = 2.0 * (self.core_area / PI).sqrt();
+        let ridges = 2.0 / (self.outer_diameter - core);
+        let sharpness = if self.is_flat_wound() { FLAT_SHARPNESS } else { 1.0 };
+        self.is_wound().then_some(Winding { ridges, sharpness })
+    }
+
+    /// Its wave impedance, in kilograms a second: the force that moves it at a speed, over that speed.
+    pub(crate) fn impedance(&self) -> f64 {
+        (self.tension * self.mass).sqrt()
+    }
+
+    /// How hard a pick's edge pushes it as it rubs, as a share of its push on a round-wound low E string: the edge is far
+    /// heavier than the string and moves it by its own roughness whatever the string is, which takes more force on a
+    /// heavy string.
+    pub(crate) fn scrape_share(&self) -> f64 {
+        let roughness = match (self.is_wound(), self.is_flat_wound()) {
+            (false, _) => PLAIN_ROUGHNESS,
+            (true, true) => FLAT_ROUGHNESS,
+            (true, false) => 1.0,
+        };
+        roughness * self.impedance() / SCRAPE_IMPEDANCE
     }
 
     /// The inharmonicity `B` of a vibrating length (Fletcher and Rossing).
@@ -363,6 +443,35 @@ mod tests {
         fn decay(self, frequency: f64) -> f64 {
             let strings = strung(StringSet::Regular, self.body, OpenTuning::Standard);
             strings[G_STRING].natural_decay(frequency, FIRST, self.is_fretted)
+        }
+    }
+
+    /// How much more a hand slows each string of the regular set than the lowest, and how near a share is to the one
+    /// written.
+    const TOUCH_SHARES: [(usize, f64); 3] = [(0, 1.0), (G_STRING, 2.2), (GAUGED - 1, 3.7)];
+    const SHARE_NEAR: f64 = 0.1;
+
+    /// How much louder the pickups hear the low E than the high E, two octaves over it, and how near that is.
+    const LOW_OVER_HIGH: f64 = 4.0;
+    const LEVEL_NEAR: f64 = 0.04;
+    const PRODUCT_NEAR: f64 = 1e-9;
+
+    #[test]
+    fn the_poles_even_the_strings_out_around_their_mean() {
+        let levels: Vec<f64> =
+            (0..GAUGED).map(|place| pole_level(STANDARD_STRINGS, place)).collect();
+        let product: f64 = levels.iter().product();
+        assert!((product - 1.0).abs() < PRODUCT_NEAR, "{levels:?} multiply to {product}");
+        let low_over_high = levels[0] / levels[GAUGED - 1];
+        assert!((low_over_high - LOW_OVER_HIGH).abs() < LEVEL_NEAR, "{low_over_high}");
+    }
+
+    #[test]
+    fn a_hand_slows_a_light_string_more_than_a_heavy_one() {
+        let strings = strung(StringSet::Regular, GuitarBody::Solid, OpenTuning::Standard);
+        for (string, share) in TOUCH_SHARES {
+            let read = strings[string].touch_share;
+            assert!((read - share).abs() < SHARE_NEAR, "string {string}: {read}");
         }
     }
 
