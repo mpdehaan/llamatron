@@ -10,6 +10,7 @@ pub(crate) mod cubic;
 pub(crate) mod cutoff;
 pub(crate) mod delay_line;
 pub(crate) mod ear;
+pub(crate) mod ear_weighting;
 pub(crate) mod edited_filter;
 pub(crate) mod energy_tail;
 pub(crate) mod first_order_shelf;

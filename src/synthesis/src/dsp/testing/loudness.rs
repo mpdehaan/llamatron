@@ -5,31 +5,18 @@
 //! Recommendation ITU-R BS.1770-4 defines it, and the K-weighted level of a stretch too short for its gates, such as one
 //! drum's hit, whole or between two frequencies.
 //!
-//! The K weighting is two second-order sections: a high shelf of about +4 dB above 1.7 kHz, for the head, and a
-//! high-pass at 38 Hz. The standard gives their coefficients at 48 kHz alone; here they are worked out at any rate from
-//! the analog shelf and high-pass those coefficients come from, as Brecht De Man derives them ("Evaluation of
-//! Implementations of the EBU R128 Loudness Measurement", AES Convention 145, 2018), which reproduces the standard's
-//! 48 kHz coefficients. Blocks of 400 ms, a new one every 100 ms, are gated twice: at -70 LUFS, then at 10 LU under the
-//! loudness of the blocks the first gate passed. A stretch's level is the standard's formula for one block, with the
-//! stretch's own length in place of 400 ms and no gate.
+//! The K weighting is the workspace's own (`dsp/ear_weighting.rs`). Blocks of 400 ms, a new one every 100 ms, are gated
+//! twice: at -70 LUFS, then at 10 LU under the loudness of the blocks the first gate passed. A stretch's level is
+//! the standard's formula for one block, with the stretch's own length in place of 400 ms and no gate.
 
-use std::f64::consts::PI;
 use std::ops::Range;
 
+use crate::dsp::ear_weighting::ear_weighting;
 use crate::dsp::Biquad;
 
-/// The shelf's corner in hertz, its gain in decibels, its Q and the share of its gain its band takes.
-const SHELF_HERTZ: f64 = 1681.974450955533;
-const SHELF_DECIBELS: f64 = 3.999843853973347;
-const SHELF_Q: f64 = 0.7071752369554196;
-const SHELF_BAND_POWER: f64 = 0.4996667741545416;
-/// The high-pass's corner in hertz and its Q.
-const HIGH_PASS_HERTZ: f64 = 38.13547087602444;
-const HIGH_PASS_Q: f64 = 0.5003270373238773;
 /// The offset the standard adds to a block's power in decibels, and the decibels of a power decade.
 const LOUDNESS_OFFSET: f64 = -0.691;
 const DECIBELS_A_POWER_DECADE: f64 = 10.0;
-const DECIBELS_AN_AMPLITUDE_DECADE: f64 = 20.0;
 const DECIBEL_BASE: f64 = 10.0;
 /// A block's length and the step between blocks, in seconds; the absolute gate in LUFS and the relative gate in LU.
 const BLOCK_SECONDS: f64 = 0.4;
@@ -39,37 +26,13 @@ const RELATIVE_GATE: f64 = -10.0;
 /// The loudness given to silence, under any gate.
 const SILENCE: f64 = f64::NEG_INFINITY;
 const STEREO: usize = 2;
-/// The factor two the sections' middle coefficients carry.
+/// The frequency at half the rate, or the octave over one, as a multiple.
 const TWICE: f64 = 2.0;
 /// The bottom of hearing, under which a cone's travel is no longer read as growing, and the Q of the corner there.
 const LOWEST_TRAVEL_HERTZ: f64 = 20.0;
 const TRAVEL_Q: f64 = std::f64::consts::FRAC_1_SQRT_2;
 /// The Qs of the two sections of a fourth-order Butterworth filter, which each edge of a band is.
 const BUTTERWORTH_QS: [f64; 2] = [0.541196100146197, 1.306562964876377];
-
-/// The head's high shelf at a rate.
-fn shelf(rate: f64) -> Biquad {
-    let k = (PI * SHELF_HERTZ / rate).tan();
-    let high = DECIBEL_BASE.powf(SHELF_DECIBELS / DECIBELS_AN_AMPLITUDE_DECADE);
-    let band = high.powf(SHELF_BAND_POWER);
-    let squared = k * k;
-    Biquad::new(
-        [
-            high + band * k / SHELF_Q + squared,
-            TWICE * (squared - high),
-            high - band * k / SHELF_Q + squared,
-        ],
-        [1.0 + k / SHELF_Q + squared, TWICE * (squared - 1.0), 1.0 - k / SHELF_Q + squared],
-    )
-}
-
-/// The high-pass at a rate, its feedforward the standard's own, unnormalized.
-fn high_pass(rate: f64) -> Biquad {
-    let k = (PI * HIGH_PASS_HERTZ / rate).tan();
-    let (squared, norm) = (k * k, 1.0 + k / HIGH_PASS_Q + k * k);
-    let feedback = [TWICE * (squared - 1.0) / norm, (1.0 - k / HIGH_PASS_Q + squared) / norm];
-    Biquad::new([1.0, -TWICE, 1.0], [1.0, feedback[0], feedback[1]])
-}
 
 /// The edges of a band at a rate, none at 0 Hz and none over what the rate can hold.
 fn band_edges(rate: f64, hertz: &Range<f64>) -> Vec<Biquad> {
@@ -107,13 +70,12 @@ pub struct WeightedSound {
 impl WeightedSound {
     /// A sound, its samples left and right in turn, at a rate.
     pub fn new(samples: &[f64], rate: f64) -> WeightedSound {
-        WeightedSound::from_sections(samples, rate, &[shelf(rate), high_pass(rate)])
+        WeightedSound::from_sections(samples, rate, &ear_weighting(rate))
     }
 
     /// What of a sound lies between two frequencies, each edge falling 24 dB an octave.
     pub fn from_band(samples: &[f64], rate: f64, hertz: Range<f64>) -> WeightedSound {
-        let weighting = vec![shelf(rate), high_pass(rate)];
-        let sections = [weighting, band_edges(rate, &hertz)].concat();
+        let sections = [ear_weighting(rate).to_vec(), band_edges(rate, &hertz)].concat();
         WeightedSound::from_sections(samples, rate, &sections)
     }
 
