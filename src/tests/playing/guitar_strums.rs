@@ -50,10 +50,11 @@ const DARK_TO: f64 = 0.045;
 const SHALLOW: i64 = 0;
 const DEEP: i64 = 100;
 
-/// A note the Guitar is sent: when it starts, its pitch and its style.
+/// A note the Guitar is sent: when it starts, its pitch, its velocity and its style.
 pub(super) struct SentNote {
     pub(super) seconds: f64,
     pitch: i64,
+    pub(super) velocity: i64,
     pub(super) style: NoteStyle,
 }
 
@@ -123,6 +124,7 @@ fn sent_notes(set: &Setlist) -> Vec<SentNote> {
     let sent = |event: &TimelineEvent| SentNote {
         seconds: event.seconds,
         pitch: event.number,
+        velocity: event.value,
         style: event.details.marks.style,
     };
     started.map(sent).collect()

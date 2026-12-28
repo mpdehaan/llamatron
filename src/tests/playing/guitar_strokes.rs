@@ -21,7 +21,7 @@ use llamatron_synthesis::synth::oscillators::guitar::constants::NAME;
 use llamatron_tests::scenarios::song_of_pattern;
 use llamatron_tests::sounds::{built_in, settings};
 
-use super::guitar_strums::{strummed_song, strumming, strums};
+use super::guitar_strums::{strummed_song, strumming, strums, style_of};
 use super::musician::{heard, musician, played_by};
 use super::repeated_notes::swung;
 
@@ -75,6 +75,26 @@ fn every_string_of_a_styles_stroke_is_played_the_way_the_stroke_goes() {
             let played: Vec<PickStroke> = strum.iter().map(|note| note.style.stroke).collect();
             assert!(played.iter().all(|played| *played == pick), "{stroke:?}: {played:?}");
         }
+    }
+}
+
+/// A bar of strokes, each accented or not, and the velocity of each one's first note, the chord's being 100.
+type BarVelocities<'a> = (&'a [(GuitarStroke, bool)], &'a [i64]);
+
+#[test]
+fn an_upstroke_of_a_style_is_nine_tenths_as_strong_as_the_same_stroke_down() {
+    use GuitarStroke::{Down, Mute, Stab, String1, Up};
+    let bars: &[BarVelocities<'_>] = &[
+        (&[(Down, false), (Up, false)], &[100, 90]),
+        (&[(Down, true), (Up, true), (Down, false), (Up, false)], &[100, 90, 80, 72]),
+        (&[(Mute, false)], &[50]),
+        (&[(Stab, false)], &[100]),
+        (&[(String1, false)], &[100]),
+    ];
+    for (bar, velocities) in bars {
+        let strums = strums(&strummed_song(&style_of(bar), &[]));
+        let first: Vec<i64> = strums.iter().map(|strum| strum[0].velocity).collect();
+        assert_eq!(first[..velocities.len()], **velocities, "{bar:?}");
     }
 }
 

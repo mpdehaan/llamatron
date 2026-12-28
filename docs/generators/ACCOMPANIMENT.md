@@ -141,7 +141,8 @@ sounding.
 ## Bar Editor
 
 A bar is a row of 1 to 32 cells, each with its stroke and an accent, all of
-one length. Cells without an accent play softer than accented ones.
+one length. Cells without an accent play softer than accented ones. An upstroke
+is played a little lighter than a downstroke.
 
 Press `ENTER` on Bar, or double click it, to edit the bar on a page of its
 own. It opens on the bar the Accompaniment plays, which by default is a folk

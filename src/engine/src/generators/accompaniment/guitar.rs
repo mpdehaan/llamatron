@@ -58,13 +58,14 @@ const NINTH_ABOVE: i64 = 14;
 /// fade across the strings in percent and its loose timing in percent.
 /// The share of a cell a mute rings and a stab rings; how long an approach's fret away lasts at most, a sixteenth, or
 /// half the chord's time; the fewest strings a strum spreads; how wide a strum's spread may be, half its room; and the
-/// share of loudness a mute, and an unaccented stroke, keeps.
+/// share of loudness of a mute, of an unaccented stroke and of an upstroke.
 const MUTE_RING_DIVISOR: i128 = 4;
 const STAB_RING_DIVISOR: i128 = 2;
 const APPROACH_DIVISOR: i128 = 16;
 const FEWEST_SPREAD: usize = 2;
 const MUTE_SHARE_DIVISOR: i128 = 2;
 const UNACCENTED_SHARE: (i128, i128) = (4, 5);
+const UP_SHARE: (i128, i128) = (9, 10);
 const STRUM_TICKS: i128 = 19_200;
 
 /// One note or chord as it sounds: what is played, from when to when.
@@ -645,13 +646,13 @@ fn softened(note: NoteSound, share: Rational) -> NoteSound {
     NoteSound { velocity: softer, ..note }
 }
 
-/// The share of its velocity a note of a stroke keeps for the stroke's kind: a mute and an unaccented muted bass
-/// quieter, and an unaccented stroke quieter in a bar with accents.
+/// The share of its velocity that a note of a stroke is played at for the stroke's kind: a mute and an unaccented muted
+/// bass quieter, an unaccented stroke quieter in a bar with accents, and an upstroke quieter than a downstroke.
 fn stroke_share(stroke: GuitarStroke, accented: Option<bool>) -> Rational {
-    let (kept, of) = UNACCENTED_SHARE;
-    let unaccented = Rational::new(kept, of);
+    let unaccented = Rational::new(UNACCENTED_SHARE.0, UNACCENTED_SHARE.1);
     let whole = Rational::whole(1);
-    match stroke {
+    let up = if stroke == GuitarStroke::Up { Rational::new(UP_SHARE.0, UP_SHARE.1) } else { whole };
+    let share = match stroke {
         GuitarStroke::Mute if accented == Some(false) => {
             Rational::new(1, MUTE_SHARE_DIVISOR) * unaccented
         }
@@ -660,7 +661,8 @@ fn stroke_share(stroke: GuitarStroke, accented: Option<bool>) -> Rational {
         GuitarStroke::MutedBass | GuitarStroke::Squeal => whole,
         _ if accented == Some(false) => unaccented,
         _ => whole,
-    }
+    };
+    share * up
 }
 
 /// The share of its velocity one string of a stroke keeps, each string after the first faded by a further share of
