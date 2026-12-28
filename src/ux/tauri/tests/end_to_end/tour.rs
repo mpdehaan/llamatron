@@ -638,6 +638,7 @@ fn a_tour_of_a_midi_devices_page_keeps_every_rule_of_the_window_at_every_stop() 
 fn a_tour_of_the_engines_that_show_their_settings_in_their_block_keeps_every_rule_of_the_window() {
     let mut tour = UiTour::start();
     instrument_tiles::an_engines_block_of_settings_is_shown_beside_a_chosen_effect(&mut tour);
+    instrument_tiles::the_effects_row_is_as_tall_on_every_sounds_page_as_on_a_synths(&mut tour);
     tour.finish();
 }
 

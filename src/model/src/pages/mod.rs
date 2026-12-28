@@ -67,6 +67,7 @@ use crate::pages::page::{
 use crate::pages::page_object::PageObject;
 use crate::pages::page_tab::{PageField, PageListKind, PageRow, PageTab};
 use crate::pages::pattern_scale::shown_pattern_scale;
+use crate::pages::sound_tabs::part_tabs;
 
 /// A track's Track page: its name above its own tabs, then the generators built into it, then the generators it lists,
 /// in five groups of tabs.
@@ -181,7 +182,7 @@ pub static GROOVE_PAGE: Page = Page::new(
 pub static MIXER_PAGE: Page = Page::new(
     PageStripe { group: PageGroup::Mixers, caption: PageCaption::Named(MSG_WINDOW_MIXER_CAPTION) },
     PageHead::Nothing,
-    PageTabs::new(&[TabSource::Sound]),
+    PageTabs::new(&[TabSource::Sound]).with_opens_on(part_tabs::OUTPUT),
     Some(PageArtwork::new(Artwork::SpeakerWaves, PageName::MIXERS)),
 );
 

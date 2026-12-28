@@ -179,7 +179,7 @@
 }
 
 .details:has(> .whole-page) {
-  container: tiled-page / inline-size;
+  container: tiled-page / size;
 }
 
 /* The lines of a page of tiles or with a line above its tabs, as tall as the glass, scrolling as a whole where that is
@@ -215,7 +215,7 @@
   flex: none;
   align-items: center;
   gap: calc(var(--box-gap-down) / 2) var(--glass-cell);
-  margin-bottom: calc(var(--box-gap-down) / 1.5);
+  margin-bottom: var(--above-tabs-gap);
 }
 
 .above-tabs > .column {
@@ -260,11 +260,21 @@
   }
 }
 
+/* How tall a row of tiles is, the same on every page of tiles, with a line above them or none: a synth's page divides
+   what the line leaves of the glass between its rows of tiles and its panel, which has its least height at least. */
+.whole-page {
+  --panel-least-height: calc(var(--tile-head) + 9 * var(--panel-line) + 2 * var(--tile-padding));
+  --tiled-room: calc(100cqh - var(--tab-line) - var(--above-tabs-gap) - 2 * var(--panel-gap));
+  --tiles-room: min(var(--tiles-share) * var(--tiled-room), var(--tiled-room) - var(--panel-least-height));
+  --tile-row-height: max(var(--tiles-room) / var(--most-tile-rows), var(--tile-least-height));
+}
+
 /* A page's tabs as tiles: a grid of five columns in one outline, a thin line between two tiles; each tile its head over
    its pictures. */
 .part-tiles {
   display: grid;
-  flex: var(--tiles-share) 1 0;
+  flex: none;
+  height: calc(min(var(--tile-rows), var(--most-tile-rows)) * var(--tile-row-height));
   min-height: calc(var(--tile-rows) * var(--tile-least-height));
   grid-auto-rows: minmax(0, 1fr);
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -651,8 +661,8 @@
 /* The room of the panel under the tiles, with nothing drawn in it, where the chosen tile shows its own settings. */
 .panel-room,
 .part-panel {
-  flex: var(--panel-share) 1 0;
-  min-height: calc(var(--tile-head) + 9 * var(--panel-line) + 2 * var(--tile-padding));
+  flex: 1 1 0;
+  min-height: var(--panel-least-height);
   margin: var(--panel-gap) 0;
 }
 

@@ -1804,7 +1804,8 @@ function artworkClearOfText(glass: HTMLElement): string[] {
   return covered;
 }
 
-/** The tab box's size, the place of the page's buttons under it, and each field's place, by its label, for rule 5. */
+/** The tab box's size, the place of the page's buttons under it, and each field's place, by its label, for rule 5; and
+    how tall each tile is, by its title. */
 export function fieldBoxes(): object {
   const glass = shownGlass();
   const buttons = glass?.querySelector('.page-buttons')?.getBoundingClientRect();
@@ -1815,9 +1816,14 @@ export function fieldBoxes(): object {
       return [field.querySelector('.label')?.textContent ?? '', { left: place.left, top: place.top }];
     },
   );
+  const tiles = [...(glass?.querySelectorAll<HTMLElement>(`.${PART_TILE}`) ?? [])].map((tile): [string, number] => [
+    tile.querySelector('.tile-title')?.textContent ?? '',
+    tile.getBoundingClientRect().height,
+  ]);
   return {
     tab_box: box ? { width: box.width, height: box.height } : null,
     buttons: buttons ? { left: buttons.left, top: buttons.top } : null,
     fields: Object.fromEntries(fields),
+    tile_heights: Object.fromEntries(tiles),
   };
 }

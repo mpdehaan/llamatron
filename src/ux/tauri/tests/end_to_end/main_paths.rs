@@ -577,7 +577,7 @@ fn pattern_rows() -> Option<(String, Vec<String>)> {
 }
 
 /// The hint of a mode of the sidebar under the pointer, and its items' names, in a window's set.
-fn rows_of_mode(
+pub(crate) fn rows_of_mode(
     mut reader: UiDescriptionReader,
     shown: SidebarMode,
 ) -> Option<(String, Vec<String>)> {

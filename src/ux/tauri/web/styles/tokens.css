@@ -120,13 +120,16 @@
   --setting-line: round(calc(38px * var(--glass-scale)), 1px);
   --box-heading-size: calc(14px * var(--glass-scale));
   --box-gap-down: round(calc(18px * var(--glass-scale)), 1px);
-  /* A page that shows its tabs as tiles over a panel: how the two share the height left by the rest, the least height of
-     a tile, a tile's and the panel's head, the room at their sides, the gap between the tiles and the panel, and the
-     size of the type that a value of the panel is in and the height of its row; the type of a name in a tile's middle;
-     and the type of the tiles, and of all of such a page on a small glass. */
+  /* The gap under the line above a page's tabs. */
+  --above-tabs-gap: calc(var(--box-gap-down) / 1.5);
+  /* A page that shows its tabs as tiles over a panel: how many rows of tiles are as tall as on a synth's page, a page of
+     more having them in the same room, and their share of the height left by the rest; the least height of a tile, a
+     tile's and the panel's head, the room at their sides, the gap between the tiles and the panel, and the size of the
+     type that a value of the panel is in and the height of its row; the type of a name in a tile's middle; and the type
+     of the tiles, and of all of such a page on a small glass. */
   --tile-name-size: calc(18px * var(--glass-scale));
-  --tiles-share: 645;
-  --panel-share: 355;
+  --most-tile-rows: 3;
+  --tiles-share: 0.645;
   --tile-least-height: round(calc(92px * var(--glass-scale)), 1px);
   --tile-head: round(calc(27px * var(--glass-scale)), 1px);
   --tile-padding: calc(10px * var(--glass-scale));

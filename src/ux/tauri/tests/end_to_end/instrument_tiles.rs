@@ -5,9 +5,11 @@
 //! pictures' window and in the least, there also in the largest type with the cursor among its settings; and an effect's
 //! tile dragged by the pointer onto another and onto an empty one; and the parts that are drawn in ways of their own.
 
+use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_ux::lights::UiOutputReading;
 use llamatron_ux::testing::constants::{ENGINE_FIELD, KIT_TRACK, MATRIX_TRACK, TYPE_FIELD};
+use llamatron_ux::testing::UiDescriptionReader;
 use llamatron_ux::window::UiWindow;
 use serde_json::Value;
 
@@ -16,8 +18,11 @@ use crate::constants::{
     DOWN, ENTER, ESCAPE, LARGER_TYPE, LISTEN, MOST_ANSWERS, SMALLER_TYPE,
     STEPS_TO_THE_LARGEST_TYPE, UNDO,
 };
+use crate::details::UiFieldBoxes;
+use crate::main_paths::rows_of_mode;
 use crate::midi_device::stop_at_each_size;
 use crate::tour::UiTour;
+use crate::window::EDGE_GRAIN;
 use crate::wizard_steps::{check_and_picture, LEAST_SIZE};
 use crate::UiDoorStep;
 
@@ -226,6 +231,56 @@ pub(crate) fn an_engines_block_of_settings_is_shown_beside_a_chosen_effect(tour:
         tour.click(FIRST_EFFECT);
         wait_for_pictures(tour);
         stop_at_each_size(tour, &format!("{engine} with its first effect chosen"));
+    }
+}
+
+/// How tall the first effect's tile is in the pictures' window and in the least, nothing where the page has none.
+#[derive(Debug, Default)]
+struct UiEffectTileHeights {
+    in_pictures: f64,
+    in_least: f64,
+}
+
+impl UiEffectTileHeights {
+    fn of_page(tour: &mut UiTour) -> UiEffectTileHeights {
+        let height = |tour: &mut UiTour| {
+            let shown: UiFieldBoxes = tour.ask(&UiDoorStep::Boxes);
+            shown.tile_heights.get(FIRST_EFFECT).copied().unwrap_or_default()
+        };
+        let mut heights =
+            UiEffectTileHeights { in_pictures: height(tour), ..UiEffectTileHeights::default() };
+        tour.at_least_size(|tour| heights.in_least = height(tour));
+        heights
+    }
+
+    /// Whether the tile is as tall as another, neither being missing.
+    fn is_as_tall_as(&self, other: &UiEffectTileHeights) -> bool {
+        let is_alike = |one: f64, other: f64| one > 0.0 && (one - other).abs() < EDGE_GRAIN;
+        is_alike(self.in_pictures, other.in_pictures) && is_alike(self.in_least, other.in_least)
+    }
+}
+
+/// The row of the effects is as tall on the page of each engine that shows its settings in its block, and on a mixer's,
+/// as on a synth's, at both sizes.
+pub(crate) fn the_effects_row_is_as_tall_on_every_sounds_page_as_on_a_synths(tour: &mut UiTour) {
+    tour.open_track_page(MATRIX_TRACK, TrackHalf::Instrument);
+    let synths = UiEffectTileHeights::of_page(tour);
+    let expect_as_tall = |tour: &mut UiTour, page: &str| {
+        let shown = UiEffectTileHeights::of_page(tour);
+        let problem = format!("{page}: the effects' row is {shown:?} tall, a synth's {synths:?}");
+        tour.expect(shown.is_as_tall_as(&synths), problem);
+    };
+    for engine in ENGINES_WITH_A_BLOCK {
+        tour.click(ENGINE_FIELD);
+        tour.click(engine);
+        expect_as_tall(tour, engine);
+    }
+    let mixers = rows_of_mode(UiDescriptionReader::new(), SidebarMode::Mixers);
+    let (hint, names) = mixers.unwrap_or_default();
+    let _: Value = tour.ask(&UiDoorStep::Button { hint });
+    for mixer in names {
+        tour.click_row(&mixer);
+        expect_as_tall(tour, &mixer);
     }
 }
 

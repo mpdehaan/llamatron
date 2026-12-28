@@ -64,6 +64,20 @@ fn a_mixers_effect_slots_and_its_output_are_tiles_in_one_row() {
 }
 
 #[test]
+fn every_mixers_page_opens_on_its_output() {
+    let mut reader = on_first_mixer();
+    let mixers: Vec<String> = reader.sidebar().map_or_else(Vec::new, |sidebar| {
+        sidebar.list.rows.iter().map(|row| row.name().to_string()).collect()
+    });
+    assert_eq!(mixers.last().map(String::as_str), Some(MSG_MASTER_LABEL), "the master is a mixer");
+    for mixer in mixers {
+        assert!(reader.click(&mixer, UiClickCount::Single), "the sidebar lists {mixer}");
+        assert_eq!(reader.chosen_tab(), Some(MSG_OUTPUT_TAB), "{mixer}");
+        choose_effect(&mut reader, SLOT, CHORUS);
+    }
+}
+
+#[test]
 fn a_click_on_a_tile_opens_its_settings_under_the_tiles() {
     let mut reader = on_first_mixer();
     open_tile(&mut reader, MSG_OUTPUT_TAB);

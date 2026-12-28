@@ -90,12 +90,14 @@ pub(crate) struct UiPixelPosition {
     pub(crate) top: f64,
 }
 
-/// The tab box's size, the place of the page's buttons under it, and each field's place by its label.
+/// The tab box's size, the place of the page's buttons under it, each field's place by its label, and how tall each tile
+/// is by its title.
 #[derive(Deserialize, Debug, PartialEq)]
 pub(crate) struct UiFieldBoxes {
     tab_box: Option<UiPixelSize>,
     pub(crate) buttons: Option<UiPixelPosition>,
     pub(crate) fields: BTreeMap<String, UiPixelPosition>,
+    pub(crate) tile_heights: BTreeMap<String, f64>,
 }
 
 #[derive(Deserialize)]
