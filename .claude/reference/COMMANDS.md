@@ -217,9 +217,9 @@ llamatron-helper check-dead-code INDEX.scip ...  # what make -f Makefile.dev che
                                                  #   uses and those only tests reach, from rust-analyzer's code indexes; those whose use
                                                  #   the index may miss listed apart (a trait's own item, an entry point, a Tauri command,
                                                  #   a serde name, a name written elsewhere); a trait implementation's items not listed;
-                                                 #   fails where an item nothing uses is not listed apart and neither
-                                                 #   development/checks/src/legacy_uses.txt nor development/checks/src/unused_exceptions.txt
-                                                 #   lists it, or where a line of the exceptions keeps no such item
+                                                 #   fails where an item nothing uses is not listed apart and
+                                                 #   development/checks/src/unused_exceptions.txt does not list it, or where a line of the
+                                                 #   exceptions names no such item
 llamatron-helper run STAGE|STEP                  # runs a stage of development/test_plan.yml, the file that says what each check runs and in
                                                  #   what order: commit, land (--without-landing: its steps alone, with no rebase and main left
                                                  #   as it is) or push; or a step run by hand, by its name: test, test_page, test_boot_frames,

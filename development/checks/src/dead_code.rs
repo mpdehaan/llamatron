@@ -11,7 +11,7 @@
 //! field shorthand, an inline format argument, a macro's tokens).
 //!
 //! Run with the index files as its arguments, from the repository's top folder. It fails where an item nothing uses
-//! is not listed apart and neither `legacy_uses.txt` nor `unused_exceptions.txt` lists it, where a line of
+//! is not listed apart and `unused_exceptions.txt` does not list it, where a line of
 //! `unused_exceptions.txt` names no such item, and where an index breaks off, defines nothing in the repository or
 //! names a file that cannot be read; what only tests reach, and what is listed apart, are for a person to read.
 
@@ -29,7 +29,7 @@ use syn::{
 
 use crate::scip::{read_index, Index};
 use crate::test_modules::TestModules;
-use crate::unused_items::{count_program_names, LEGACY_USES};
+use crate::unused_items::count_program_names;
 use crate::{
     is_test_file, is_test_item, listed_items, read_tree, rust_names, FAILED, REPORTED, RUST_SUFFIX,
     UNREADABLE,
@@ -482,40 +482,38 @@ pub fn run(arguments: &[String], report: &mut Vec<String>) -> ExitCode {
     gate.report(&symbols.files, report)
 }
 
-/// The items that fail the list: those nothing uses that no table keeps, and the lines of the exceptions table that
-/// keep no such item.
+/// The items that fail the list: those nothing uses that the exceptions table does not list, and its lines that
+/// name no such item.
 struct Gate {
-    kept: Vec<(String, String)>,
+    exceptions: Vec<(String, String)>,
     failing: Vec<String>,
     matched: BTreeSet<(String, String)>,
 }
 
 impl Gate {
     fn new() -> Gate {
-        let mut kept = listed_items(EXCEPTIONS);
-        kept.extend(listed_items(LEGACY_USES));
         Gate {
-            kept,
+            exceptions: listed_items(EXCEPTIONS),
             failing: Vec::new(),
             matched: BTreeSet::new(),
         }
     }
 
-    /// Weigh an item nothing uses: kept where a table lists it, else failing with its line of the report.
+    /// Weigh an item nothing uses: passed where the exceptions table lists it, else failing with its line of the report.
     fn weigh(&mut self, (path, _): &Place, descriptor: &str, line: &str) {
         let listed = (path.clone(), own_name(descriptor).to_string());
-        if self.kept.contains(&listed) {
+        if self.exceptions.contains(&listed) {
             self.matched.insert(listed);
         } else {
             self.failing.push(line.to_string());
         }
     }
 
-    /// Add the failing items and the exceptions of the files indexed that keep nothing to the report, and say whether
-    /// the list fails.
+    /// Add the failing items and the exceptions of the files indexed that name no unused item to the report, and say
+    /// whether the list fails.
     fn report(&self, files: &BTreeSet<String>, report: &mut Vec<String>) -> ExitCode {
-        let exceptions = listed_items(EXCEPTIONS);
-        let stale: Vec<&(String, String)> = exceptions
+        let stale: Vec<&(String, String)> = self
+            .exceptions
             .iter()
             .filter(|listed| files.contains(&listed.0) && !self.matched.contains(*listed))
             .collect();

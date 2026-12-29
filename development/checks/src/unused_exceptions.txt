@@ -1,4 +1,4 @@
 # The program's items that nothing uses but are kept, one a line: its file, its name, and why it is kept (3868 A).
-# The list of dead code fails on any other item nothing uses, outside those it lists apart and those legacy_uses.txt
-# lists, and on a line here whose item something uses again or that is no longer defined.
+# The list of dead code fails on any other item nothing uses, outside those it lists apart, and on a line here whose
+# item something uses again or that is no longer defined.
 src/drawing/src/text.rs is_empty clippy's len_without_is_empty asks for it beside the public len

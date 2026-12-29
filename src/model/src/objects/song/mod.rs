@@ -535,11 +535,6 @@ impl Song {
         melodic.into_iter().chain(drums).collect()
     }
 
-    /// How many of the tracks are melodic, the first group Arrange shows.
-    pub fn melodic_count(&self) -> usize {
-        self.tracks.iter().filter(|track| !track.is_drum()).count()
-    }
-
     /// The song's tracks that pass a test, in Arrange's order, each a choice of its id shown by its display name.
     pub fn track_choices(&self, wanted: impl Fn(&Track) -> bool) -> Vec<LabeledChoice> {
         let choice =

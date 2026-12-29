@@ -103,7 +103,6 @@ pub(crate) const SET: &str = "set";
 pub(crate) const SHOW: &str = "show";
 pub(crate) const SRC: &str = "src";
 pub(crate) const DEVELOPMENT: &str = "development";
-pub(crate) const LEGACY: &str = "legacy";
 pub(crate) const STD: &str = "std";
 pub(crate) const STORE: &str = "store";
 /// The standard library's options a file is opened with, each set by a yes or no its name says.

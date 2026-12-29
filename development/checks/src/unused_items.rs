@@ -17,13 +17,8 @@
 //! Only the program's own code and the development tools keep a program's item in use: an item of a file of tests, or
 //! of a `#[cfg(test)]` module of a program's file, keeps only the tests' own helpers in use, since what only tests use
 //! is obsolete (BLD4).
-//!
-//! The items the window's port still needs that only the text UI in `legacy/` names today are listed one a line in
-//! `legacy_uses.txt` (1684 A). Run on the whole workspace, the check takes each listed item as in use where `legacy/`
-//! names it, and reports a line whose item the program uses again or no longer defines.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
 use std::process::ExitCode;
 
 use proc_macro2::{TokenStream, TokenTree};
@@ -32,28 +27,17 @@ use syn::{ImplItem, Item, Visibility};
 
 use crate::mentions::{imported, is_module_file, mentions_in, Mention, NameReach, OWNED};
 use crate::{
-    every_file, every_rust_file, is_test_file, is_test_only, listed_items, rust_names, type_name,
-    FAILED, REPORTED, RUST_SUFFIX, SAMPLES, UNPARSED, UNREADABLE,
+    every_rust_file, is_test_file, is_test_only, rust_names, type_name, FAILED, REPORTED,
+    RUST_SUFFIX, SAMPLES, UNPARSED, UNREADABLE,
 };
 
 /// What a report says of an item that nothing in use names.
 const NAMED_NOWHERE: &str = "is named by nothing in use: remove it";
-/// What a report says of a line of the table of items the port still needs that no longer belongs there.
-const USED_AGAIN: &str = "is used by the program again: take its line out of legacy_uses.txt";
-const NOT_DEFINED: &str = "is not defined there: take its line out of legacy_uses.txt";
-/// The items the port still needs, each a file and a name on a line, the lines starting `#` comments; the folder of
-/// the text UI whose names keep them in use is `rust_names::LEGACY`.
-pub(crate) const LEGACY_USES: &str = include_str!("legacy_uses.txt");
 
 /// An item by its file and its name, an impl block's item's name written after its type's, as `Canvas::new`.
 type ItemKey = (String, String);
 /// The name an impl block's items call its type by.
 pub(crate) const SELF_TYPE: &str = "Self";
-
-/// Whether an item is the one a line of the table names: of its file, and of its name, of whatever type.
-fn is_listed(key: &ItemKey, line: &ItemKey) -> bool {
-    key.0 == line.0 && bare_name(&key.1) == line.1
-}
 
 /// An item's own name, its type's left out.
 fn bare_name(name: &str) -> &str {
@@ -93,8 +77,7 @@ fn is_built_for_tests(tokens: &TokenStream) -> bool {
 }
 
 /// Everything read: the public items, the items that hold names, each file's own top-level names, the module each
-/// file imports a name from, by the name, the types each file imports under another name, and the listed items
-/// `legacy/` names.
+/// file imports a name from, by the name, and the types each file imports under another name.
 #[derive(Default)]
 struct Workspace {
     definitions: BTreeMap<ItemKey, Definition>,
@@ -102,7 +85,6 @@ struct Workspace {
     own_names: BTreeMap<String, BTreeSet<String>>,
     imports: BTreeMap<String, BTreeMap<String, String>>,
     aliases: BTreeMap<String, BTreeMap<String, String>>,
-    waiting: Vec<ItemKey>,
 }
 
 /// Each type a file imports under another name, as `use crate::drawn::Drawing as Picture;`, by that name: wherever the
@@ -282,38 +264,6 @@ impl Workspace {
         self.hold(owner, in_tests, block.self_ty.to_token_stream());
     }
 
-    /// The listed items of the table that `legacy/` names, which a run on the whole workspace reads.
-    fn read_legacy(&mut self) -> BTreeSet<ItemKey> {
-        self.waiting = listed_items(LEGACY_USES);
-        let mut files = Vec::new();
-        every_file(Path::new(rust_names::LEGACY), &mut files);
-        let mut named = BTreeMap::new();
-        for path in files.iter().filter(|path| path.ends_with(RUST_SUFFIX)) {
-            let text = std::fs::read_to_string(path).unwrap_or_default();
-            if let Ok(tokens) = text.parse::<TokenStream>() {
-                count_names(tokens, &mut named);
-            }
-        }
-        let named_waiting: Vec<&ItemKey> = self
-            .waiting
-            .iter()
-            .filter(|(_, name)| named.contains_key(name))
-            .collect();
-        self.definitions
-            .keys()
-            .filter(|key| named_waiting.iter().any(|listed| is_listed(key, listed)))
-            .cloned()
-            .collect()
-    }
-
-    /// The public items a line of the table names: of its file and its name, of whatever type.
-    fn listed(&self, line: &ItemKey) -> Vec<&ItemKey> {
-        self.definitions
-            .keys()
-            .filter(|key| is_listed(key, line))
-            .collect()
-    }
-
     /// The public items a name in an item means, of those it can reach: a name reached
     /// plainly, the file's own where it defines one, else those of the module the file imports it from; a name reached
     /// by a path from a type, that type's own (`Self` the type of the item's impl block); from a module, those of the
@@ -412,9 +362,9 @@ impl Workspace {
         }
     }
 
-    /// The public items in use: from the items always in use (each item not public, a test among them) and those given,
-    /// each item an item in use names, but itself, a test's names keeping only the tests' own helpers in use.
-    fn in_use(&self, given: &BTreeSet<ItemKey>) -> BTreeSet<ItemKey> {
+    /// The public items in use: from the items always in use (each item not public, a test among them), each item an
+    /// item in use names, but itself, a test's names keeping only the tests' own helpers in use.
+    fn in_use(&self) -> BTreeSet<ItemKey> {
         let mut by_name: BTreeMap<&str, Vec<&ItemKey>> = BTreeMap::new();
         for key in self.definitions.keys() {
             by_name.entry(bare_name(&key.1)).or_default().push(key);
@@ -423,11 +373,11 @@ impl Workspace {
         for user in &self.users {
             users_of.entry(&user.key).or_default().push(user);
         }
-        let mut alive: BTreeSet<ItemKey> = given.clone();
+        let mut alive: BTreeSet<ItemKey> = BTreeSet::new();
         let mut waiting: Vec<&User> = self
             .users
             .iter()
-            .filter(|user| !self.definitions.contains_key(&user.key) || given.contains(&user.key))
+            .filter(|user| !self.definitions.contains_key(&user.key))
             .collect();
         while let Some(user) = waiting.pop() {
             for key in self.kept_in_use(&by_name, user) {
@@ -457,28 +407,6 @@ impl Workspace {
     }
 }
 
-/// Report each line of the table whose item is not defined in its file, or which the program uses without `legacy/`.
-fn report_table(workspace: &Workspace, report: &mut Vec<String>) -> bool {
-    let used_without_legacy = workspace.in_use(&BTreeSet::new());
-    let mut reported = false;
-    for key in &workspace.waiting {
-        let items = workspace.listed(key);
-        let problem = if items.is_empty() {
-            Some(NOT_DEFINED)
-        } else {
-            items
-                .iter()
-                .any(|item| used_without_legacy.contains(*item))
-                .then_some(USED_AGAIN)
-        };
-        if let Some(problem) = problem {
-            report.push(format!("{}: {} {problem}", key.0, key.1));
-            reported = true;
-        }
-    }
-    reported
-}
-
 /// Read one file into the workspace.
 fn read_file(path: &str, workspace: &mut Workspace) -> Result<(), String> {
     let text = std::fs::read_to_string(path).map_err(|_| format!("{path}: {UNREADABLE}"))?;
@@ -495,8 +423,7 @@ fn read_file(path: &str, workspace: &mut Workspace) -> Result<(), String> {
 /// Report every public item that nothing in use names, and fail where there is one or a file cannot be read.
 pub fn run(arguments: &[String], report: &mut Vec<String>) -> ExitCode {
     let mut workspace = Workspace::default();
-    let whole = arguments.is_empty();
-    let files: Vec<String> = if whole {
+    let files: Vec<String> = if arguments.is_empty() {
         every_rust_file()
             .into_iter()
             .filter(|path| !path.starts_with(SAMPLES))
@@ -511,13 +438,8 @@ pub fn run(arguments: &[String], report: &mut Vec<String>) -> ExitCode {
             unreadable = true;
         }
     }
-    let named_by_legacy = if whole {
-        workspace.read_legacy()
-    } else {
-        BTreeSet::new()
-    };
-    let mut reported = report_table(&workspace, report);
-    let alive = workspace.in_use(&named_by_legacy);
+    let mut reported = false;
+    let alive = workspace.in_use();
     for (key, definition) in &workspace.definitions {
         if !alive.contains(key) {
             report.push(format!(

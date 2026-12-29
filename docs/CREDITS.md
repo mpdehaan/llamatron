@@ -178,10 +178,9 @@ with what was taken from it.
 
 ## Public Domain Music
 
-The song wizard's music theory logic was partly measured from these collections of public
-domain scores and traditional tunes. Only the measurements are in llamatron.
-The collections are not included with it. Some demos, such as the mashups, play
-classical and traditional pieces from them.
+Some demos, such as the mashups, play classical and traditional pieces from these
+collections of public domain scores and traditional tunes. The collections are
+not included with llamatron.
 
 | Collection | Edited or kept by | Terms | What it holds | Folder |
 | --- | --- | --- | --- | --- |

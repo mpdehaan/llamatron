@@ -440,22 +440,6 @@ pub struct ChordInWords {
 }
 
 impl ChordInWords {
-    /// A scale degree's chord as its scale builds it, or as the scale of a kind borrowed from builds it, with nothing
-    /// written on it.
-    pub fn of_degree(scale: Option<ChordScale>, degree: i64, kind: Option<&str>) -> ChordInWords {
-        ChordInWords {
-            scale,
-            degree,
-            accidental: None,
-            kind: kind.map(str::to_string),
-            symbol: None,
-            tensions: Vec::new(),
-            own_degree: None,
-            single_note: false,
-            doubling: None,
-        }
-    }
-
     fn is_one_note(&self) -> bool {
         self.single_note && self.symbol.is_none()
     }

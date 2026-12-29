@@ -36,7 +36,6 @@ const MIN_SHORTEN: i64 = 10;
 const MAX_SHORTEN: i64 = 95;
 
 pub const MSG_LABEL: &str = "Timing";
-pub const MSG_CAPTION_WORD: &str = "timing";
 pub const MSG_TAB_LABEL: &str = "Timing";
 pub const MSG_RUSH_HEADING: &str = "Rush";
 pub const MSG_RUSH_STEP_LABEL: &str = "Rush step";

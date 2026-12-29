@@ -221,7 +221,7 @@ pub(crate) fn every_rust_file() -> Vec<String> {
 }
 
 /// Every file under a folder and its folders, the build's output and installed packages left out.
-pub(crate) fn every_file(folder: &std::path::Path, files: &mut Vec<String>) {
+fn every_file(folder: &std::path::Path, files: &mut Vec<String>) {
     let Ok(entries) = std::fs::read_dir(folder) else {
         return;
     };

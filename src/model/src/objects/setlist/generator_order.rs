@@ -47,15 +47,6 @@ impl Setlist {
         self.item(section, name).map(|_| (name.clone(), section))
     }
 
-    /// The names of the list an item of a section stands in, in its order: every generator, in the Generators
-    /// page's order, for one of theirs; the section's own items for any other.
-    pub fn listed_names(&self, section: &str) -> Vec<String> {
-        if step_kind(section).is_none() {
-            return self.items(section).iter().map(|(name, _)| name.clone()).collect();
-        }
-        self.generators_in_order().into_iter().map(|(name, _)| name).collect()
-    }
-
     /// Moves the item at a place of the list a section's item stands in up or down it; false where it would pass either
     /// end.
     pub(super) fn move_listed(

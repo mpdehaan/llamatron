@@ -40,7 +40,6 @@ const MAX_LOOSENESS: i64 = 3;
 pub const MAX_LOUDNESS: i64 = 3;
 
 pub const MSG_LABEL: &str = "Musician";
-pub const MSG_CAPTION_WORD: &str = "musician";
 pub const MSG_TAB_LABEL: &str = "Musician";
 pub const MSG_PLAYER_HEADING: &str = "Player";
 pub const MSG_TUNE_FROM_LABEL: &str = "Tune from";

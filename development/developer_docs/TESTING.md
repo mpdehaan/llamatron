@@ -228,9 +228,7 @@ covers `src/` and the development tools, made beside the tests in its own
 build folder. It fails where
 an item nothing uses is not listed apart as one whose use the index may miss.
 An item kept on purpose stands in
-`development/checks/src/unused_exceptions.txt` with its reason. An item that
-only the retired text UI in `legacy/` still names, and that the window's port
-still needs, is listed in `development/checks/src/legacy_uses.txt`.
+`development/checks/src/unused_exceptions.txt` with its reason.
 
 ## The Comparisons
 

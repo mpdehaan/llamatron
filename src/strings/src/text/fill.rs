@@ -48,7 +48,6 @@ pub const GROOVE: &str = "groove";
 pub const GROUP: &str = "group";
 pub const HIGH: &str = "high";
 pub const HIGHEST: &str = "highest";
-pub const HOW: &str = "how";
 pub const INSTRUMENT: &str = "instrument";
 pub const KEY: &str = "key";
 pub const KEYS: &str = "keys";

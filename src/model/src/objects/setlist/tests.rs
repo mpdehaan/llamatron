@@ -65,7 +65,9 @@ fn the_generators_order_lists_its_steps_then_the_rest_and_a_move_or_a_sort_write
         (generators::TIMINGS, timings),
     ]);
     let mut set = Setlist::from_data(&data).expect("a set of generators reads");
-    let names = |set: &Setlist| set.listed_names(generators::ARPS);
+    let names = |set: &Setlist| -> Vec<String> {
+        set.generators_in_order().into_iter().map(|(name, _)| name).collect()
+    };
     assert_eq!(names(&set), [third, first, second], "the order's step, then the rest");
     let last = names(&set).len() - 1;
     let to_the_top = ListActionRequest::Move { place: last, offset: -(last as i64) };
