@@ -108,9 +108,9 @@ This section comes before every rule but the section above.
 
 **MUST**
 - One lane MUST do all code work, one run at a time. The main conversation talks with the user, writes the queue and the designs, and gives the lane its work. It MUST NOT change, build or test code.
-- `scratch/worktrees/` MUST contain only `lane`, the one open lane, and `before`, main as it was, for comparisons. Claude MUST NOT make a worktree with another name there. The next work uses `lane` again.
+- `scratch/worktrees/` MUST contain only `lane`, the one open lane. Claude MUST NOT make a worktree with another name there. The next work uses `lane` again.
 - While it works, a run MUST choose its tests by what its change can affect, as a careful programmer would. It MAY run every test whenever it sees a reason to.
-- Before a job reaches `main`, every check and every test MUST pass on the code exactly as it will be on `main`.
+- Before a job reaches `main`, every check and every test that its changes can affect MUST pass on the code exactly as it will be on `main`. Before a push, every check and every test MUST pass.
 - Before designing or changing what a song, a demo, a generator or the song wizard plays, Claude MUST read the file on that subject in `.claude/notes/music_theory/` (its `README.md` lists them). Claude MUST recommend the result a musician would expect, and name the convention it follows.
 - Before a design for the screen, Claude MUST read `.claude/rules/INTERFACE.md`.
 - An ideas file MUST contain only ideas the user asked to add, with no status; Claude checks an idea is still there before building it and deletes it once built.
@@ -148,7 +148,7 @@ This section comes before every rule but the section above.
 - A commit message MUST say only what the code does, with lines added and removed.
 - Before a commit, Claude MUST look up each number and name in its message.
 - Before the user tests, the program MUST be built from the newest commit of `main`. A landing builds it. Where the change did not come from a landing, the lane MUST run `make build`.
-- A change meant to leave the music alone MUST leave every export the same byte for byte; what no comparison covers is compared against a built git worktree at the starting commit.
+- A change meant to leave the music alone MUST leave every export the same byte for byte; what no comparison covers is compared against the program built in the main checkout, which is the starting commit.
 - Claude MUST rewrite history only on the user's order, after a full mirror to the backup folder.
 - Outside the designs folder, Claude MUST show the user each change to a document or a rule file, and commit it only after the user's yes; a page of `docs/` or `development/developer_docs/` that changes with the code of the same commit goes in with that code. A commit of such files alone needs only `development/scripts/check_repository.sh`.
 - Claude MUST commit its own work in the designs folder (designs, ideas, the queue, notes and prototypes) without asking, naming each file.
