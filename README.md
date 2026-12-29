@@ -1,22 +1,39 @@
 # Llamatron
 
-Llamatron is a music production environment that is essentially a hybrid between
-traditional DAW and Tracker platforms.
+Llamatron is a unique digital audio workstation (DAW) for composing, playing, and performing
+both electronic and popular music.
 
-It is highly music theory aware, and contains numerous built-in synthesizers
-and can drive external synthesizers through realtime MIDI.  On a Mac it also plays
-VST3 plugins, both instruments and effects.  It supports rendering
-to WAV and export of Ableton-compatible Live sets.  Songs can be created in llamatron
-or can be imported from MIDI.
+Most-significantly, llamatron is a highly music-theory aware plaform. It is scale aware, and stores 
+notes relative to their scale natively, and natively understands chord types.  Like many newer modern DAWs, llamatron is grid based, 
+but uses clips that can contain multiple patterns with different directions and repeats, and each pattern can be reused between clips. 
+
+Llamatron contains arpeggiators, but also understands how to apply automatic voice leading and playing styles
+for multiple instruments, many playing style behaviors of which are dovetailed into our built-in physically modelled guitar implementation, rather than
+building a seperate system that must translate all of this through MIDI in two parts.
+
+Additional timing and phrasing controls provide other ways of boosting realism in genres that seek it.  When looking at one pattern, it is easy to overlay
+the chords from another and the notes from a third, and scene views provide orchestration-like overviews to see how a whole composition is coming
+together.
+
+The entire system is deeply integrated with itself, and designed around those needs, rather than trying to replicate workflows of existing 
+popular systems - no convention is considered sancrosanct.
+
+Llamatron has many built-in synthesizers and effects, works with external MIDI
+devices and can capture audio from audio interfaces.  It can export MIDI and
+WAVs, either as complete files or in stem formats.
+
+The built-in synthesizers are high quality and are often based on academic 
+research, circuit diagrams in the public domain, and de novo physical modelling implications - but also 
+in many places derive from prior open source project implementations listed in the
+credits.  The built-in synthesis platform is modular, 
+which widely replaceable components, amplifiers, envelopes, LFOs and filters. 
+All of these are carefully hand curated.  External VST3 synths and effects are also
+supported (though currently lack automation).  Built-in engines are forever evolving but much
+is already present. If you have no plugins installed on your system,
+you do not need them - nothing else is needed to create and mix complete tracks.
 
 The entire system is designed for both intentional composition and live performance.
 All patterns and synthesizer configurations can be live edited.
-
-Llamatron's built-in synth (not a VST) is semi-modular, though approaches modular systems
-with interchangable components.  It has various percussion engines, slightly 
-favoring classic synths, classic effects, and a weird mix of
-digital glitch/IDM/noise type instruments, all described in the web
-documentation.
 
 Llamatron can also record video demos of any song for easy sharing on YouTube.
 
@@ -31,10 +48,11 @@ sh setup.sh
 ./llamatron.sh
 ```
 
-`sh setup.sh` installs what llamatron needs, asking nothing, and builds it. Run
-it once. After a `git pull`, run `make build`. `make` alone lists every command
-for playing llamatron. [Installing](docs/INSTALLING.md) says more, and how to add
-FluidSynth, which most of the demos play through.
+Some features are not supported on Linux - external audio interfaces, external MIDI, and the
+CoreMIDI timing improvements in particular. 
+
+See [Installing](docs/INSTALLING.md) for more detailed instructions.
+GitHub releases will allow for direct binary downloads (for Mac) soon.
 
 ## More Info
 
@@ -43,38 +61,38 @@ FluidSynth, which most of the demos play through.
 
 ## License
 
-llamatron is licensed under the GNU General Public License, version 3 or any
-later version. See [LICENSE](LICENSE) for details.
+llamatron is licensed under the GNU General Public License, version 3 or 
+later. See [LICENSE](LICENSE) for details.
 
 ## Development / Contribution / Roadmap / Ideas / Conversation
 
-Claude is involved in nearly everything in this version, though most of these
+Claude is involved in nearly everything in this version, though many of these
 ideas go back decades.
 
 This is a personal project, and it's going to be opinionated at times. I am
 not interested in collaborative development, code preferences, tech
-preferences, or criticism, but I enjoy ideas and conversation, and for feature
+preferences, or criticism, but I greatly enjoy ideas and conversation, and for feature
 ideas maybe I can ask Claude to implement them in a way others can share.
-Please do not use GitHub for conversation, bugs, or requests. I want to keep
-things relatively focused.
+Please do not use GitHub for conversation, bugs, or requests. Email is welcome.
 
 More ideas around generation, arps and so on are in the pipe.
 
 ## Developer Documentation
 
-How the code is put together and how to change it is in the
-[Developer Guide](development/developer_docs/DEVELOPER_GUIDE.md), and how it is checked
-in [Testing](development/developer_docs/TESTING.md). `make -f Makefile.dev`
-lists every command for working on it.
+See [Developer Guide](development/developer_docs/DEVELOPER_GUIDE.md) and 
+[Testing](development/developer_docs/TESTING.md). 
 
 ## Credits
 
 llamatron is Copyright (C) 2026 Michael DeHaan, released under the GNU General
-Public License, version 3 or later. It has benefited from research and work
-from other open source projects, each listed with its link and license in
+Public License, version 3 or later. It has benefited from research and 
+other open source projects, each listed with its link and license in
 [Credits](docs/CREDITS.md).
 
 ## Author
 
-Michael DeHaan <michael @ michaeldehaan.net> home.laserllama.net
+Michael DeHaan <michael @ michaeldehaan.net> 
+home.laserllama.net
 laserllama.substack.com
+
+

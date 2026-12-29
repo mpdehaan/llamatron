@@ -1,16 +1,6 @@
 # llamatron
 
-llamatron composes and plays electronic music. Build songs from patterns,
-scales and generators, arrange them in scenes, and edit them as they play.
-Play through the built-in synths, MIDI hardware, a DAW, or FluidSynth. Export
-a finished song as an Ableton Live set, MIDI files or WAV audio.
-
-One file can have several songs, called a set. The songs share patterns,
-scales, generators and grooves. Each song has its own tempo, scale,
-groove, tracks, instruments, draws and scenes.
-
-![Arrange, the grid of scenes and tracks, with the patterns listed at the
-left](screenshots/arrange.png)
+llamatron is a digital audio workstation.
 
 ## Intro
 
