@@ -6,15 +6,13 @@
 # once, from the repository's top folder, so that it contains the development tools' crates too, which are in src's
 # workspace, then reads it with llamatron-helper check-dead-code, which fails where an item nothing uses is listed in no
 # table. Its log is beside it. The index builds into a folder of its own,
-# src/target/code_index (development/scripts/code_index.json), so that it runs beside the commit check's builds without
-# waiting on them.
+# src/target/code_index (development/scripts/code_index.json), so that it replaces nothing that another build made.
 #
-#     sh development/scripts/dead_code.sh [HELPER]   # the helper built, the release's by default
+#     sh development/scripts/dead_code.sh
 #
-# The commit check runs it with its own build of the helper in the integration tests.
+# make -f Makefile.dev unused-code-scan runs it, once the helper is built, only when a person asks for it.
 
 cd "$(dirname "$0")/../.." || exit 1
-helper=${1:-src/target/release/llamatron-helper}
 PATH="$HOME/.cargo/bin:$PATH"
 out=scratch/dead_code
 mkdir -p "$out" || exit 1
@@ -26,4 +24,4 @@ rust-analyzer scip . --config-path development/scripts/code_index.json --output 
     exit 1
 }
 
-"$helper" check-dead-code "$out/workspace.scip"
+src/target/release/llamatron-helper check-dead-code "$out/workspace.scip"

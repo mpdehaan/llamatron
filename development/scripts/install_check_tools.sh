@@ -3,17 +3,17 @@
 # Copyright (C) 2026  Michael DeHaan
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-# What it does: offer to install the tools the commit check and the landing run, each only on a yes
+# What it does: offer to install the tools the checks run, each only on a yes
 #
 #     sh development/scripts/install_check_tools.sh          # asks before installing each tool
 #     sh development/scripts/install_check_tools.sh --yes    # the yes given at once, for a batch run: installs every missing tool
 #
 # The commit check (development/test_plan.yml) checks every dependency's license with cargo-deny,
 # finds unused dependencies with cargo-machete and runs the tests side by side with cargo-nextest, which cargo installs.
-# It lints with clippy, checks the layout with rustfmt, and in a landing finds dead code with rust-analyzer: three parts
-# of Rust itself that setup.sh's small installation of Rust leaves out, which rustup adds. Each goes in your home
-# folder, and this script asks before installing each. It also points git blame at .git-blame-ignore-revs, so that a
-# commit that only changed the layout is passed over.
+# It lints with clippy and checks the layout with rustfmt, and make -f Makefile.dev unused-code-scan reads the code with
+# rust-analyzer: three parts of Rust itself that setup.sh's small installation of Rust leaves out, which rustup adds.
+# Each goes in your home folder, and this script asks before installing each. It also points git blame at
+# .git-blame-ignore-revs, so that a commit that only changed the layout is passed over.
 
 set -eu
 cd "$(dirname "$0")/../.."
@@ -48,7 +48,7 @@ done
 
 # The parts of Rust, by rustup's names for them.
 if ! command -v rustup >/dev/null 2>&1; then
-    echo "The check also needs clippy, rustfmt and rust-analyzer, which this script adds only to a Rust that rustup installed."
+    echo "The checks also need clippy, rustfmt and rust-analyzer, which this script adds only to a Rust that rustup installed."
     exit 0
 fi
 installed=$(rustup component list --installed)

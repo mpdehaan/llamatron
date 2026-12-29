@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The list of dead code (`make -f Makefile.dev check-dead-code`): reads the code indexes `rust-analyzer scip` writes of the
-//! workspace and lists, by crate, the program's items that nothing uses and those only tests reach (each such item moves into
+//! The list of dead code (`make -f Makefile.dev unused-code-scan`): reads the code indexes `rust-analyzer scip` writes of
+//! the workspace and lists, by crate, the program's items that nothing uses and those only tests reach (each such item moves into
 //! its own file's test module, 1599 A); the tests' own code and its helpers are not listed, nor a trait implementation's items, whose
 //! uses the index files under the trait's own item. The index cannot see every use, so an item it finds unused is
 //! listed apart where the reason may be the index's: a trait's own item (reached through the trait, as a trait

@@ -10,7 +10,7 @@
 #                                                            # push and the version did not
 #
 # make -f Makefile.dev bump-now runs the first, and make -f Makefile.dev push the second, committing the bump before it
-# runs every test: the version and the build date and time are raised once a push rather than with every commit. The
+# builds the release: the version and the build date and time are raised once a push rather than with every commit. The
 # version file is written whole from its template, development/scripts/templates/version.rs.template, never edited by
 # hand or by a text replacement, since a replacement that matches nothing changes nothing and says nothing: two commits
 # once went in without their bump that way.

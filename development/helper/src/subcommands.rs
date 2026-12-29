@@ -22,10 +22,11 @@ use crate::comparing::compare;
 use crate::constants::{commands, subcommands};
 use crate::designs_folder::{commit_designs, pull_designs, push_designs};
 use crate::mockup_picture::draw_mockup_picture;
-use crate::notices::generate_notices;
+use crate::notices::{check_notices, generate_notices};
 use crate::pictures::{show_picture_times, show_pictures};
 use crate::record_comparison::compare_window_records;
 use crate::records::{record_main, record_window, record_window_for};
+use crate::style_checks::{run_side_by_side, Reader, StyleCheck};
 use crate::test_plan::{check_test_names, explain, passed, run};
 use crate::test_times::{compare_test_times, record_step_time, show_times, time_test};
 use crate::text::{
@@ -33,17 +34,17 @@ use crate::text::{
     MSG_CHECK_CRATE_LINES_ARGUMENTS, MSG_CHECK_DEAD_CODE, MSG_CHECK_DEAD_CODE_ARGUMENTS,
     MSG_CHECK_DUPLICATE_FUNCTIONS, MSG_CHECK_ERROR_TYPES, MSG_CHECK_IMPORT_GROUPS,
     MSG_CHECK_LINT_LIMITS, MSG_CHECK_LINT_LIMITS_ARGUMENTS, MSG_CHECK_MAIN_PATHS,
-    MSG_CHECK_NAMED_VALUES, MSG_CHECK_NAMED_VALUES_ARGUMENTS, MSG_CHECK_OBJECT_PRIVACY,
-    MSG_CHECK_REPEATED_CHAINS, MSG_CHECK_REPEATED_CLOSURES, MSG_CHECK_REPEATED_MATCHES,
-    MSG_CHECK_RETIRED_NAMES, MSG_CHECK_SETTING_KEYS, MSG_CHECK_SHELL_COMMAND,
-    MSG_CHECK_SOUND_OUTPUTS, MSG_CHECK_STALE_BUILD, MSG_CHECK_TEST_NAMES,
-    MSG_CHECK_TOUCHED_FUNCTIONS, MSG_CHECK_TYPE_NAMES, MSG_CHECK_UNUSED_ITEMS, MSG_CLOSE_LANE_HELP,
-    MSG_COMMIT_DESIGNS, MSG_COMMIT_DESIGNS_ARGUMENTS, MSG_COMPARE_ALL, MSG_COMPARE_ALL_ARGUMENTS,
-    MSG_COMPARE_ARGUMENTS, MSG_COMPARE_STEP, MSG_COMPARE_TEST_TIMES,
-    MSG_COMPARE_TEST_TIMES_ARGUMENTS, MSG_COMPARE_WINDOW_RECORDS, MSG_COUNT_CODE_LINES,
-    MSG_COUNT_CODE_LINES_ARGUMENTS, MSG_DRAW_MOCKUP_PICTURE, MSG_DRAW_MOCKUP_PICTURE_ARGUMENTS,
-    MSG_EXPLAIN, MSG_EXPLAIN_ARGUMENTS, MSG_FILES_ARGUMENTS, MSG_GENERATE_BOOT_ART,
-    MSG_GENERATE_BOOT_ART_ARGUMENTS, MSG_GENERATE_NOTICES, MSG_GENERATE_NOTICES_ARGUMENTS,
+    MSG_CHECK_NAMED_VALUES, MSG_CHECK_NAMED_VALUES_ARGUMENTS, MSG_CHECK_NOTICES,
+    MSG_CHECK_OBJECT_PRIVACY, MSG_CHECK_REPEATED_CHAINS, MSG_CHECK_REPEATED_CLOSURES,
+    MSG_CHECK_REPEATED_MATCHES, MSG_CHECK_RETIRED_NAMES, MSG_CHECK_SETTING_KEYS,
+    MSG_CHECK_SHELL_COMMAND, MSG_CHECK_SOUND_OUTPUTS, MSG_CHECK_STALE_BUILD, MSG_CHECK_STYLE,
+    MSG_CHECK_TEST_NAMES, MSG_CHECK_TOUCHED_FUNCTIONS, MSG_CHECK_TYPE_NAMES,
+    MSG_CHECK_UNUSED_ITEMS, MSG_CLOSE_LANE_HELP, MSG_COMMIT_DESIGNS, MSG_COMMIT_DESIGNS_ARGUMENTS,
+    MSG_COMPARE_ALL, MSG_COMPARE_ALL_ARGUMENTS, MSG_COMPARE_ARGUMENTS, MSG_COMPARE_STEP,
+    MSG_COMPARE_TEST_TIMES, MSG_COMPARE_TEST_TIMES_ARGUMENTS, MSG_COMPARE_WINDOW_RECORDS,
+    MSG_COUNT_CODE_LINES, MSG_COUNT_CODE_LINES_ARGUMENTS, MSG_DRAW_MOCKUP_PICTURE,
+    MSG_DRAW_MOCKUP_PICTURE_ARGUMENTS, MSG_EXPLAIN, MSG_EXPLAIN_ARGUMENTS, MSG_FILES_ARGUMENTS,
+    MSG_GENERATE_BOOT_ART, MSG_GENERATE_BOOT_ART_ARGUMENTS, MSG_GENERATE_NOTICES,
     MSG_LANE_ARGUMENTS, MSG_NO_ARGUMENTS, MSG_OPEN_LANE_HELP, MSG_PASSED, MSG_PULL_DESIGNS,
     MSG_PUSH_DESIGNS, MSG_RECORD_MAIN, MSG_RECORD_STEP_TIME, MSG_RECORD_STEP_TIME_ARGUMENTS,
     MSG_RECORD_WINDOW, MSG_RECORD_WINDOW_FOR, MSG_RECORD_WINDOW_FOR_ARGUMENTS, MSG_RUN,
@@ -55,14 +56,13 @@ use crate::text::{
 use crate::work_lanes::{close_lane, open_lane};
 use crate::{headroom, shell_command, show_step, stale_build};
 
-/// A code reader's run: the arguments given, and the report it adds a line to for each finding.
-type Reader = fn(&[String], &mut Vec<String>) -> ExitCode;
-
-/// What a subcommand runs: a function of the helper's own, a code reader, or a comparison step.
+/// What a subcommand runs: a function of the helper's own, a code reader, one that check-style runs too, or a
+/// comparison step.
 #[derive(Clone, Copy)]
 pub(crate) enum HelperAction {
     Function(Function),
     Reader(Reader),
+    StyleCheck(StyleCheck),
     Comparison(&'static str),
 }
 
@@ -71,6 +71,7 @@ impl Action for HelperAction {
         match *self {
             HelperAction::Function(run) => run(arguments),
             HelperAction::Reader(run) => print_reading(run, arguments),
+            HelperAction::StyleCheck(check) => print_reading(check.reader, arguments),
             HelperAction::Comparison(step) => compare(step, arguments),
         }
     }
@@ -116,6 +117,22 @@ const fn reader(
     Subcommand::new(name, arguments, description, HelperAction::Reader(run)).on_any_build()
 }
 
+/// A code reader that check-style runs over the whole program, beside the others of its kind.
+const fn style_check(
+    name: &'static str,
+    arguments: &'static str,
+    description: &'static str,
+    check: StyleCheck,
+) -> Subcommand<HelperAction> {
+    Subcommand::new(
+        name,
+        arguments,
+        description,
+        HelperAction::StyleCheck(check),
+    )
+    .on_any_build()
+}
+
 /// A subcommand that compares llamatron's answers for one step with its recorded ones.
 const fn comparison(name: &'static str, step: &'static str) -> Subcommand<HelperAction> {
     Subcommand::new(
@@ -153,17 +170,17 @@ static SUBCOMMANDS: &[Subcommand<HelperAction>] = &[
         MSG_CHECK_BOOL_PARAMETERS,
         bool_parameters::run,
     ),
-    reader(
+    style_check(
         subcommands::CHECK_CODE_FORMS,
         MSG_FILES_ARGUMENTS,
         MSG_CHECK_CODE_FORMS,
-        code_forms::run,
+        StyleCheck::new(code_forms::run),
     ),
-    reader(
+    style_check(
         subcommands::CHECK_CRATE_LINES,
         MSG_CHECK_CRATE_LINES_ARGUMENTS,
         MSG_CHECK_CRATE_LINES,
-        crate_lines::run,
+        StyleCheck::new(crate_lines::run),
     ),
     reader(
         subcommands::CHECK_DEAD_CODE,
@@ -177,41 +194,47 @@ static SUBCOMMANDS: &[Subcommand<HelperAction>] = &[
         MSG_CHECK_DUPLICATE_FUNCTIONS,
         duplicate_functions::run,
     ),
-    reader(
+    style_check(
         subcommands::CHECK_ERROR_TYPES,
         MSG_FILES_ARGUMENTS,
         MSG_CHECK_ERROR_TYPES,
-        error_types::run,
+        StyleCheck::new(error_types::run),
     ),
-    reader(
+    style_check(
         subcommands::CHECK_IMPORT_GROUPS,
         MSG_FILES_ARGUMENTS,
         MSG_CHECK_IMPORT_GROUPS,
-        import_groups::run,
+        StyleCheck::new(import_groups::run),
     ),
-    reader(
+    style_check(
         subcommands::CHECK_LINT_LIMITS,
         MSG_CHECK_LINT_LIMITS_ARGUMENTS,
         MSG_CHECK_LINT_LIMITS,
-        lint_limits::run,
+        StyleCheck::new(lint_limits::run),
     ),
-    reader(
+    style_check(
         subcommands::CHECK_MAIN_PATHS,
         MSG_NO_ARGUMENTS,
         MSG_CHECK_MAIN_PATHS,
-        main_paths::run,
+        StyleCheck::new(main_paths::run),
     ),
-    reader(
+    style_check(
         subcommands::CHECK_NAMED_VALUES,
         MSG_CHECK_NAMED_VALUES_ARGUMENTS,
         MSG_CHECK_NAMED_VALUES,
-        named_values::run,
+        StyleCheck::with_arguments(named_values::run, &[named_values::EVERYTHING]),
     ),
-    reader(
+    style_check(
+        subcommands::CHECK_NOTICES,
+        "",
+        MSG_CHECK_NOTICES,
+        StyleCheck::new(check_notices),
+    ),
+    style_check(
         subcommands::CHECK_OBJECT_PRIVACY,
         MSG_FILES_ARGUMENTS,
         MSG_CHECK_OBJECT_PRIVACY,
-        object_privacy::run,
+        StyleCheck::new(object_privacy::run),
     ),
     reader(
         subcommands::CHECK_REPEATED_CHAINS,
@@ -231,57 +254,58 @@ static SUBCOMMANDS: &[Subcommand<HelperAction>] = &[
         MSG_CHECK_REPEATED_MATCHES,
         repeated_matches::run,
     ),
-    reader(
+    style_check(
         subcommands::CHECK_RETIRED_NAMES,
         MSG_FILES_ARGUMENTS,
         MSG_CHECK_RETIRED_NAMES,
-        retired_names::run,
+        StyleCheck::new(retired_names::run),
     ),
-    reader(
+    style_check(
         subcommands::CHECK_SETTING_KEYS,
         MSG_FILES_ARGUMENTS,
         MSG_CHECK_SETTING_KEYS,
-        setting_keys::run,
+        StyleCheck::new(setting_keys::run),
     ),
     hook(
         subcommands::CHECK_SHELL_COMMAND,
         MSG_CHECK_SHELL_COMMAND,
         shell_command::run,
     ),
-    reader(
+    style_check(
         subcommands::CHECK_SOUND_OUTPUTS,
         MSG_FILES_ARGUMENTS,
         MSG_CHECK_SOUND_OUTPUTS,
-        sound_outputs::run,
+        StyleCheck::new(sound_outputs::run),
     ),
     hook(
         subcommands::CHECK_STALE_BUILD,
         MSG_CHECK_STALE_BUILD,
         stale_build::run,
     ),
+    tool(subcommands::CHECK_STYLE, "", MSG_CHECK_STYLE, check_style),
     tool(
         subcommands::CHECK_TEST_NAMES,
         "",
         MSG_CHECK_TEST_NAMES,
         check_test_names,
     ),
-    reader(
+    style_check(
         subcommands::CHECK_TOUCHED_FUNCTIONS,
         MSG_FILES_ARGUMENTS,
         MSG_CHECK_TOUCHED_FUNCTIONS,
-        touched_functions::run,
+        StyleCheck::new(touched_functions::run),
     ),
-    reader(
+    style_check(
         subcommands::CHECK_TYPE_NAMES,
         MSG_FILES_ARGUMENTS,
         MSG_CHECK_TYPE_NAMES,
-        type_names::run,
+        StyleCheck::new(type_names::run),
     ),
-    reader(
+    style_check(
         subcommands::CHECK_UNUSED_ITEMS,
         MSG_FILES_ARGUMENTS,
         MSG_CHECK_UNUSED_ITEMS,
-        unused_items::run,
+        StyleCheck::new(unused_items::run),
     ),
     tool(
         subcommands::CLOSE_LANE,
@@ -357,7 +381,7 @@ static SUBCOMMANDS: &[Subcommand<HelperAction>] = &[
     ),
     tool(
         subcommands::GENERATE_NOTICES,
-        MSG_GENERATE_NOTICES_ARGUMENTS,
+        "",
         MSG_GENERATE_NOTICES,
         generate_notices,
     ),
@@ -448,6 +472,20 @@ fn print_reading(reader: Reader, arguments: &[String]) -> ExitCode {
     code
 }
 
+/// Every style check of the table over the whole program, side by side.
+fn check_style(_: &[String]) -> ExitCode {
+    let checks: Vec<(&'static str, StyleCheck)> = SUBCOMMANDS
+        .iter()
+        .filter_map(|subcommand| match subcommand.action() {
+            HelperAction::StyleCheck(check) => Some((subcommand.name(), check)),
+            HelperAction::Function(_) | HelperAction::Reader(_) | HelperAction::Comparison(_) => {
+                None
+            }
+        })
+        .collect();
+    run_side_by_side(&checks)
+}
+
 fn show_headroom(arguments: &[String]) -> ExitCode {
     if let Some(unknown) = headroom::unknown_argument(arguments) {
         let words = [
@@ -461,7 +499,7 @@ fn show_headroom(arguments: &[String]) -> ExitCode {
     ExitCode::SUCCESS
 }
 
-/// Every comparison step, in the order compare-all and the push run them.
+/// Every comparison step, in the order compare-all runs them.
 const EVERY_STEP: [&str; 12] = [
     commands::LOAD,
     commands::LAYOUT,

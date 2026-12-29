@@ -72,7 +72,7 @@ pub(crate) const WORD_AND_NEXT: usize = 2;
 /// The commands that print, refused when they write into any file.
 pub(crate) const PRINTERS: [&str; 2] = ["echo", "printf"];
 /// The commands a build, the check, a format and a fix are, which run in a call of their own.
-pub(crate) const ALONE: [&str; 11] = [
+pub(crate) const ALONE: [&str; 12] = [
     "llamatron-helper run",
     "cargo build",
     "cargo fmt",
@@ -84,6 +84,7 @@ pub(crate) const ALONE: [&str; 11] = [
     "make -f Makefile.dev build",
     "make -f Makefile.dev check",
     "make -f Makefile.dev push",
+    "make -f Makefile.dev unused-code-scan",
 ];
 /// The commit script by its name and by its path from the top folder, which a call of it starts with, alone or after
 /// the full path of a worktree in the repository's scratch folder's worktrees; and the marks no call of it may hold, its

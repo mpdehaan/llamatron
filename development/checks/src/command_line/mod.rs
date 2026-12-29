@@ -83,6 +83,14 @@ impl<A: Action> Subcommand<A> {
         }
     }
 
+    pub fn name(&self) -> &'static str {
+        self.name
+    }
+
+    pub fn action(&self) -> A {
+        self.action
+    }
+
     pub fn build(&self) -> Build {
         self.build
     }

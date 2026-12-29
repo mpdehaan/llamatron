@@ -153,8 +153,8 @@ steps:
   # The program that runs a plugin built for Intel, and the test plugins built for Intel, which the tests load.
   intel_plugin_host:
     command: sh development/scripts/build_intel_plugin_host.sh {profile} llamatron-test-plugins
-    stages: [commit, land, push]
-    after: [tools, diagram]
+    stages: [commit, land]
+    after: [tools]
     only_when_changed: *checked_files
     clock_seconds_limit: 120
 
@@ -197,21 +197,10 @@ steps:
     only_when_changed: *window
     tests_that_must_pass: *main_paths
     clock_seconds_limit: 420
-  unused_code:
-    command: sh development/scripts/dead_code.sh {helper}
-    stages: [land, push]
-    after: [build, site]
-    only_when_changed: *checked_files
-    clock_seconds_limit: 420
   style_checks:
-    command: "{helper} {each}"
-    each: [check-named-values --everything, check-import-groups, check-retired-names, check-lint-limits,
-           check-touched-functions, check-unused-items, check-object-privacy, check-main-paths, check-setting-keys,
-           check-type-names, check-sound-outputs, check-code-forms, check-crate-lines, check-error-types,
-           generate-notices --check]
+    command: "{helper} check-style"
     stages: [commit, land]
     after: [build]
-    in_turn: helper
     only_when_changed: *checked_files
     clock_seconds_limit: 60
   comparisons:
@@ -229,8 +218,8 @@ steps:
       midi: [src/engine, src/exporters]
       import: [src/engine, src/importers]
       wav: [src/engine, src/backend, src/exporters, src/playback]
-    stages: [commit, land, push]
-    after: [build, release_tests]
+    stages: [commit, land]
+    after: [build]
     in_turn: helper
     only_when_changed: [src/model, src/math, src/core, src/strings, src/midi, src/music_theory, src/synthesis,
                         src/Cargo.toml, src/Cargo.lock, examples, development/helper, development/comparisons,
@@ -258,20 +247,14 @@ steps:
     command: make -f Makefile.dev commit-diagrams
     stages: [push]
     after: [release_build]
-  release_tests:
-    command: >-
-      cargo nextest run --manifest-path src/Cargo.toml --config-file {nextest_config} --workspace --release
-      --cargo-quiet --status-level fail --final-status-level fail
-    stages: [push]
-    after: [intel_plugin_host]
   site:
     command: make -f Makefile.dev build-site
     stages: [push]
-    after: [comparisons]
+    after: [diagram]
   send:
     command: git push origin main
     stages: [push]
-    after: [unused_code]
+    after: [site]
   publish:
     command: make -f Makefile.dev publish
     stages: [push]

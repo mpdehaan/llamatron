@@ -114,7 +114,7 @@ development/scripts/check_repository.sh                   # the commit check's f
                                                  #   the credits naming and linking the version of FluidSynth that the app contains
 development/scripts/asked_yes.sh                          # read with a dot by the scripts that install something: asks a yes or no question, or takes the yes from their --yes
 development/scripts/check_apple_tools.sh [--yes]      # whether a Mac's Apple command line tools have the frameworks llamatron links, offering to start Apple's installer where they are missing; setup.sh and make build run it first
-development/scripts/install_check_tools.sh [--yes]    # make -f Makefile.dev install-check-tools, and setup.sh with --yes: offers to install the tools the check and the landing run, each on a yes: cargo-deny, cargo-machete and cargo-nextest with cargo, clippy, rustfmt and rust-analyzer with rustup; --yes installs them unasked
+development/scripts/install_check_tools.sh [--yes]    # make -f Makefile.dev install-check-tools, and setup.sh with --yes: offers to install the tools the checks and the scan for unused code run, each on a yes: cargo-deny, cargo-machete and cargo-nextest with cargo, clippy, rustfmt and rust-analyzer with rustup; --yes installs them unasked
 src/target/release/llamatron-helper check-named-values [--everything | FILE ...]   # the Rust lines a change adds, or every line or file's, that type a number or a name in place, or pass a call a sentence or a format's name, or define a constant only renaming another without a comment giving its own meaning, from each file's syntax tree; the commit check runs it over every line
 src/target/release/llamatron-helper check-import-groups [FILE ...]             # each module's use lines in three blocks, std's, other crates' and this crate's, each module's names on one use line, and no name taken through a parent module that only imports it; a crate's prelude holding only names more than a quarter of its files use, none imported by its own path; from each file's syntax tree; the commit check runs it
 src/target/release/llamatron-helper check-retired-names [FILE ...]             # names that hold the word python, and comments that speak of the retired program or name its files, outside the comparisons and the screen tour; the commit check runs it
@@ -137,12 +137,11 @@ src/target/release/llamatron-helper check-shell-command   # before every shell c
 src/target/release/llamatron-helper open-lane LANE        # opens the work lane, named as its folder in scratch/worktrees/, for work on code, making its worktree at scratch/worktrees/LANE where it has none (on the branch LANE where it is there already, else on a new branch LANE from main), so that no worktree is made by hand: one lane is open at a time, a second is refused with the name of the open one before its worktree is made, a name that is not one folder's is refused, and one that is open already stays open; its name is saved in the main checkout's scratch/open_lane; runs on any build
 src/target/release/llamatron-helper close-lane LANE       # closes the work lane, whose builds, tests, checks, comparisons and landings the hook then refuses, and leaves its worktree and branch as they are
 src/target/release/llamatron-helper check-stale-build     # as Claude's turn would end, from .claude/settings.json's Stop hook: keeps the turn going, once, while a file of code changed after the last whole build (src/target/release/built_at); runs on any build
-make -f Makefile.dev check-dead-code             # development/scripts/dead_code.sh after make -f Makefile.dev build-helper: rust-analyzer's code
-                                                 #   index of the whole workspace, the crates of development/ with it, made
-                                                 #   once into scratch/dead_code/ in a build folder of its own (src/target/code_index),
-                                                 #   then read by llamatron-helper check-dead-code; the commit check runs the script
-                                                 #   with its own helper beside the tests in the integration tests, and it fails as
-                                                 #   check-dead-code does
+make -f Makefile.dev unused-code-scan            # the long scan for unused code, run only when the user asks for it, never by the check, a landing or the
+                                                 #   push: development/scripts/dead_code.sh after make -f Makefile.dev build-helper:
+                                                 #   rust-analyzer's code index of the whole workspace, the crates of development/ with it,
+                                                 #   made once into scratch/dead_code/ in a build folder of its own (src/target/code_index),
+                                                 #   then read by llamatron-helper check-dead-code, whose exit code it ends with
 make -f Makefile.dev loc                         # development/scripts/lines_of_code.sh rust: the lines of Rust in each crate and in all, counted by
                                                  #   tokei (code, comments, blanks); tokei offered for install where missing, only on a yes
 make -f Makefile.dev loc_ts                      # development/scripts/lines_of_code.sh typescript: the same counts of the TypeScript of the window's
@@ -163,9 +162,9 @@ development/scripts/publish_docs.sh                   # make -f Makefile.dev pub
                                                  #   and, through check_site_commit.sh, a website built from another commit
 sh development/scripts/check_site_commit.sh      # fails unless output/web_docs/ was built from the commit checked out; reads only
 make -f Makefile.dev push                        # the one way to push: on main, the version raised where the Rust changed, then make build, the architecture
-                                                 #   diagram committed where it changed, the release tests, every comparison, make build-site, the
-                                                 #   list of dead code (make -f Makefile.dev check-dead-code, which a landing also runs), main
-                                                 #   pushed, then make -f Makefile.dev publish: the push stage of development/test_plan.yml
+                                                 #   diagram committed where it changed, make build-site, main pushed, then make -f Makefile.dev
+                                                 #   publish: the push stage of development/test_plan.yml; it runs no check and no test, and
+                                                 #   stops where the program or the documents do not build
 development/scripts/clean.sh                     # make clean, which runs make -f Makefile.dev clean-files: the build folder, the tools'
                                                  #   caches and scratch folders, the examples' exports, the compiled files, .DS_Store and all of
                                                  #   scratch/ removed, its worktrees through git (3924 A); output/ kept; refused while a landing
@@ -211,7 +210,7 @@ llamatron-helper compare-STEP [--only TEXT] [--record-approved-export-change] [-
                                                  #   holds only the sets whose path holds TEXT; --print FILE prints the step's answer for one file
 llamatron-helper check-main-paths                # the window's main paths walked on every commit to the window: their tests never
                                                  #   ignored or filtered, every step of the walks present, and the commit check running them
-llamatron-helper check-dead-code INDEX.scip ...  # what make -f Makefile.dev check-dead-code reads: by crate, the program's items nothing
+llamatron-helper check-dead-code INDEX.scip ...  # what make -f Makefile.dev unused-code-scan reads: by crate, the program's items nothing
                                                  #   uses and those only tests reach, from rust-analyzer's code indexes; those whose use
                                                  #   the index may miss listed apart (a trait's own item, an entry point, a Tauri command,
                                                  #   a serde name, a name written elsewhere); a trait implementation's items not listed;
@@ -253,9 +252,14 @@ llamatron-helper draw-mockup-picture FILE.svg    # make -f Makefile.dev build-mo
 llamatron-helper generate-boot-art [FOLDER]      # make -f Makefile.dev build-boot-art: the window's boot art, from a fixed seed: the circuit board (board.jpg), its lights,
                                                  #   display and words over it (board_live.svg), into src/ux/tauri/web/art or the folder
                                                  #   named
-llamatron-helper generate-notices [--check]      # make -f Makefile.dev build-notices: the copyright lines and licenses of every library, font and
-                                                 #   icon in the Mac app, into docs/CREDITS.md; the commit check runs --check, which
-                                                 #   fails where they are out of date, as after a dependency changes
+llamatron-helper generate-notices                # make -f Makefile.dev build-notices: the copyright lines and licenses of every library, font and
+                                                 #   icon in the Mac app, into docs/CREDITS.md
+llamatron-helper check-notices                   # fails where those of docs/CREDITS.md are out of date, as after a dependency changes, and writes nothing
+llamatron-helper check-style                     # the check's own step: every check of the code's style over the whole program, side by side on the
+                                                 #   computer's cores: check-code-forms, -crate-lines, -error-types, -import-groups, -lint-limits,
+                                                 #   -main-paths, -named-values --everything, -notices, -object-privacy, -retired-names,
+                                                 #   -setting-keys, -sound-outputs, -touched-functions, -type-names and -unused-items; each that
+                                                 #   fails is named above its findings, and runs alone, on files named, by its own name
 llamatron-helper show-headroom                   # the built-in synths timed against the audio thread's block, at 44.1 and 48 kHz:
                                                  #   every engine, filter, LFO shape, the Snail, the Mod Matrix and every effect alone,
                                                  #   then the worst combination, then every type of oscillators at its own Voices

@@ -80,7 +80,7 @@ const TYPED_IN_PLACE: &str = "typed in place: name it (CLAUDE.md)";
 const COUNTED: &str = "lines type a value in place";
 /// The flag that reads every line, the folder read, a Rust file's suffix, built output, and the places where names
 /// are defined or shown text lives, never read.
-const EVERYTHING: &str = "--everything";
+pub const EVERYTHING: &str = "--everything";
 
 /// A folder of constants, a crate's or an owner's, and an owner's own file of constants (.claude/core/CODE.md, "Shape
 /// and names").

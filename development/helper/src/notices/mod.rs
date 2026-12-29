@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! `generate-notices`: the section of `docs/CREDITS.md` with the copyright lines and license of every library, font and
-//! icon built into the Mac app, which their licenses ask to go with it, written between two marks of the page from the
-//! crates' lock file and the page's packages; with `--check`, only compared with what the page has.
+//! `generate-notices` and `check-notices`: the section of `docs/CREDITS.md` with the copyright lines and license of
+//! every library, font and icon built into the Mac app, which their licenses ask to go with it, written between two
+//! marks of the page from the crates' lock file and the page's packages, or only compared with what the page has.
 
 mod licenses;
 mod packages;
@@ -13,6 +13,7 @@ use std::fmt;
 use std::process::ExitCode;
 
 use llamatron_checks::command_line::MISUSED;
+use llamatron_checks::REPORTED;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 
@@ -27,9 +28,6 @@ const CREDITS: &str = "docs/CREDITS.md";
 const SECTION_START: &str =
     "<!-- What follows is written by make -f Makefile.dev build-notices, never edited by hand. -->\n\n";
 const SECTION_END: &str = "<!-- The end of what make -f Makefile.dev build-notices writes. -->";
-/// The option that only compares.
-const CHECK_OPTION: &str = "--check";
-
 /// Why the section was not written, or is not right.
 #[derive(Debug)]
 pub(crate) enum NoticesError {
@@ -75,18 +73,27 @@ impl fmt::Display for NoticesError {
     }
 }
 
-/// Write the section, or with `--check` say whether the page has it as it would be written.
+/// Write the section.
 pub(crate) fn generate_notices(arguments: &[String]) -> ExitCode {
-    let done = match arguments {
-        [] => write_notices(),
-        [option] if option == CHECK_OPTION => check_notices(),
-        _ => return ExitCode::from(MISUSED),
-    };
-    match done {
+    if !arguments.is_empty() {
+        return ExitCode::from(MISUSED);
+    }
+    match write_notices() {
         Ok(()) => ExitCode::SUCCESS,
         Err(problem) => {
             eprintln!("{problem}");
             ExitCode::FAILURE
+        }
+    }
+}
+
+/// Reports where the page does not have the section as it would be written.
+pub(crate) fn check_notices(_: &[String], report: &mut Vec<String>) -> ExitCode {
+    match compare_notices() {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(problem) => {
+            report.push(problem.to_string());
+            ExitCode::from(REPORTED)
         }
     }
 }
@@ -103,7 +110,7 @@ fn write_notices() -> Result<(), NoticesError> {
     Ok(())
 }
 
-fn check_notices() -> Result<(), NoticesError> {
+fn compare_notices() -> Result<(), NoticesError> {
     let page = read_page()?;
     if page_with(&page, &section(&built_in_packages()?)?)? == page {
         Ok(())

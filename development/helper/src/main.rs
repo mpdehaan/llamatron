@@ -25,6 +25,7 @@ mod renders;
 mod shell_command;
 mod stale_build;
 mod steps;
+mod style_checks;
 mod subcommands;
 mod test_plan;
 mod test_times;

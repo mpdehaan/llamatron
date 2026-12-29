@@ -42,13 +42,15 @@ prints the difference before it starts.
 builds every crate and every test program once, with the tests' features and
 the window's test door, and that one build serves the tests, the window's
 main paths and tours, the helper's style checks and the comparisons. Clippy
-and the code index build into folders of their own beside it. The short
+builds into a folder of its own beside it. The short
 steps run one after another on one core beside the long ones: rustfmt, the
 licenses, the unused dependencies and the page's checks while the build
-runs, then the style checks, the check that `docs/CREDITS.md` has the notices
-of every library in the Mac app, and the comparisons of the exports the changed
-crates can affect. The tests, the window's walks and the code index run side
-by side meanwhile. Every run records each test's time in
+runs. After the build, `llamatron-helper check-style` runs the checks of the
+code's style side by side on the computer's cores, among them the check that
+`docs/CREDITS.md` has the notices of every library in the Mac app, and the
+comparisons of the exports the changed crates can affect run one after another,
+each sharing the example sets among the cores. The tests and the window's walks
+run meanwhile. Every run records each test's time in
 `src/target/nextest/default/junit.xml`. The plan's `tests_sharing_threads`
 lists, by hand, the tests that share their work among threads by
 themselves: each takes the place of two tests and starts before the rest, so
@@ -117,11 +119,13 @@ by hand, with `make -f Makefile.dev test-boot-frames`: it times the frames of
 the window's boot, which any other work of the computer lengthens. No check,
 landing or push runs it. The check's build is
 as optimized as the release but quick to rebuild; `make build` always makes
-the full release, and `make -f Makefile.dev push` tests it. The check prints
+the full release. The check prints
 each step's time, slowest first, and its exit code says whether everything
 passed. It fails where a file it reads changed while it ran.
-`make -f Makefile.dev push` runs every check, whatever changed, before any
-push, with the architecture diagram.
+`make -f Makefile.dev push` runs no check and no test. It raises the version
+where the Rust changed, builds the release, commits the architecture diagram
+where it changed, builds the website from the documents, pushes `main` as it is
+and publishes the website. It stops where one of these fails.
 
 Claude's work on code runs in a work lane, a git worktree in
 `scratch/worktrees/`, and one lane is open at a time.
@@ -220,14 +224,15 @@ finding accepted as right stands in
 `development/checks/src/accepted_findings.txt` with its reason, and a line
 there that accepts nothing is reported.
 
-No item stands that nothing uses. `llamatron-helper check-unused-items`
-follows names through the source on every commit. The integration tests also
-run `development/scripts/dead_code.sh`, which reads rust-analyzer's code
-index of the workspace, the uses worked out with their types. One index
-covers `src/` and the development tools, made beside the tests in its own
-build folder. It fails where
+No item is left that nothing uses. `llamatron-helper check-unused-items`
+follows names through the source on every commit.
+`make -f Makefile.dev unused-code-scan` finds more: it reads rust-analyzer's
+code index of the workspace, the uses worked out with their types. It takes
+minutes, and it is run only when a person asks for it. One index
+covers `src/` and the development tools, made in its own
+build folder. The scan fails where
 an item nothing uses is not listed apart as one whose use the index may miss.
-An item kept on purpose stands in
+An item left in on purpose is in
 `development/checks/src/unused_exceptions.txt` with its reason.
 
 ## The Comparisons

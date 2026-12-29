@@ -36,7 +36,7 @@ pub(crate) const MSG_CHECK_CRATE_LINES_ARGUMENTS: &str = "[WORKSPACE RULES]";
 pub(crate) const MSG_CHECK_DEAD_CODE: &str =
     "By crate, the program's items nothing uses and those only tests reach, read \
 from rust-analyzer's code indexes; those whose use the index may miss listed apart. Run by make -f Makefile.dev \
-check-dead-code, which writes the indexes.";
+unused-code-scan, which writes the indexes.";
 pub(crate) const MSG_CHECK_DEAD_CODE_ARGUMENTS: &str = "INDEX.scip ...";
 pub(crate) const MSG_CHECK_ERROR_TYPES: &str =
     "No function of the program that fails with a text where it would return its \
@@ -198,11 +198,12 @@ pub(crate) const MSG_GENERATE_BOOT_ART: &str =
 glass, drawn from a fixed seed as board.jpg, all that never changes, and over it board_live.svg, \
 the lights, the red display and the printed words; written to src/ux/tauri/web/art or the folder named.";
 
-pub(crate) const MSG_GENERATE_NOTICES_ARGUMENTS: &str = "[--check]";
 pub(crate) const MSG_GENERATE_NOTICES: &str =
     "The notices of docs/CREDITS.md: the copyright lines and the license of every library, font and icon \
 built into the Mac app, from src/Cargo.lock and the page's packages, written between the page's two comments for \
-them; with --check, nothing is written, and it fails where they are out of date.";
+them.";
+pub(crate) const MSG_CHECK_NOTICES: &str =
+    "docs/CREDITS.md has the notices that generate-notices would write; nothing is written.";
 pub(crate) const MSG_NOTICES_WRITTEN: &str =
     "docs/CREDITS.md has the notices of {count} libraries, fonts and icons";
 pub(crate) const ERR_NOTICES_LICENSE: &str =
@@ -249,8 +250,7 @@ pub(crate) const MSG_COMPARE_STEP: &str =
 held to llamatron's own recorded answers.";
 pub(crate) const MSG_COMPARE_ALL_ARGUMENTS: &str = "[--only TEXT]";
 pub(crate) const MSG_COMPARE_ALL: &str =
-    "Every compare- step in turn, as the push runs them, stopping at the first \
-that fails.";
+    "Every compare- step in turn, stopping at the first that fails.";
 
 pub(crate) const MSG_RECORD_WINDOW: &str =
     "The record of the window, made of the code in the folder it runs in (the shell's, or the one -C names): in \
@@ -364,6 +364,9 @@ pub(crate) const MSG_EXPLAIN: &str =
 why it is left out, and starts none.";
 pub(crate) const MSG_PASSED: &str =
     "Says, by its exit code, whether a check passed on the files it reads as they are now, as the commit script asks.";
+pub(crate) const MSG_CHECK_STYLE: &str =
+    "Every check of the code's style that the commit check runs, over the whole program, side by side on the \
+computer's cores; each that fails is named above its findings.";
 pub(crate) const MSG_CHECK_TEST_NAMES: &str =
     "Each test, each word of tests' names and each file or folder that development/test_plan.yml names is there, each \
 test marked #[ignore] is listed there as run by hand, and each word of the variable TESTS is in a test's name, by the \

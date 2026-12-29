@@ -32,6 +32,7 @@ pub(crate) const LANE_WORK: [LaneWork; 8] = [
             "show-headroom",
             "show-picture",
             "show-step",
+            "unused-code-scan",
         ]),
     ),
     LaneWork::new("make", DoneWhen::GivenExactly(&["push"])),
