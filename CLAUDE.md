@@ -150,6 +150,8 @@ This section comes before every rule but the section above.
 - A change meant to leave the music alone MUST leave every export the same byte for byte; what no comparison covers is compared against a built git worktree at the starting commit.
 - Claude MUST rewrite history only on the user's order, after a full mirror to the backup folder.
 - Claude MUST show the user each change to a document or a rule file, and commit it only after the user's yes; a page of `docs/` or `development/developer_docs/` that changes with the code of the same commit goes in with that code. A commit of such files alone needs only `development/scripts/check_repository.sh`.
+- Claude MUST commit its own work in the designs folder (designs, ideas, the queue, notes and prototypes) without asking, naming each file.
+- Claude MUST push or pull the designs folder only when the user says so.
 - Claude MUST run each build and development job through its makefile target where it has one. A new script or tool command that a person or Claude starts by itself MUST get a target, with its line in the list that `make -f Makefile.dev` prints, in the same change. A target MAY run a script; a script MUST NOT run a target, except `setup.sh`.
 
 **MUST NOT**
