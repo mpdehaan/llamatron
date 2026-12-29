@@ -45,18 +45,27 @@ pub fn export(
             return Err(ExportError::new(ERR_WAV_EXPORT_RUNNING.to_string()))
         }
     };
-    let sound = match has_heard_inputs(song.document) {
-        true => record_song(song, progress)?,
-        false => render_song(song, progress)?,
-    };
+    let bytes = file_bytes(song, progress)?;
     let partial = path.with_extension(PARTIAL_EXTENSION);
-    let bytes = wav_bytes(sound.rate, &sound.samples);
     std::fs::write(&partial, bytes).map_err(|error| ExportError::of_file(&partial, &error))?;
     if !progress.finish() {
         std::fs::remove_file(&partial).map_err(|error| ExportError::of_file(&partial, &error))?;
         return Err(ExportError::new(MSG_EXPORT_CANCELLED.to_string()));
     }
     std::fs::rename(&partial, path).map_err(|error| ExportError::of_file(path, &error))
+}
+
+/// The bytes of a song's WAV file, its tracks mixed and normalized, recorded in real time where a synth is heard through
+/// an audio input. Songs with no FluidSynth track can be made side by side in one process.
+pub fn file_bytes(
+    song: &SongToRender<'_>,
+    progress: &ExportProgress,
+) -> Result<Vec<u8>, ExportError> {
+    let sound = match has_heard_inputs(song.document) {
+        true => record_song(song, progress)?,
+        false => render_song(song, progress)?,
+    };
+    Ok(wav_bytes(sound.rate, &sound.samples))
 }
 
 /// Samples, two to a frame, as the bytes of a 16-bit stereo WAV file, normalized.

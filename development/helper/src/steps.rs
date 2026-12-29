@@ -147,8 +147,6 @@ pub(super) fn answer_of(command: &str, path: &str, text: &str) -> Result<String,
         _ => Err(StepError::Unknown),
     }
 }
-/// Locked while the WAV step exports one set, so that the sets' exports wait for each other.
-static WAV_EXPORTS: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 /// The digest of the WAV export of a set's current song, where every track that sounds plays on the built-in synths,
 /// whose sound is the same on every computer; a song with a FluidSynth track, or none on the built-in synths, is not
@@ -167,31 +165,9 @@ pub(super) fn built_in_wav(path: &str) -> Result<String, StepError> {
     )
     .render()
     .map_err(render_refusal)?;
-    let written = std::env::temp_dir().join(format!(
-        "llamatron-helper-{}-{}.wav",
-        std::process::id(),
-        wav_count()
-    ));
-    // The step's sets run side by side, and an export refuses to start while another runs in the process.
-    let one_at_a_time = WAV_EXPORTS
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    let exported = llamatron_exporters::wav::export(
+    let bytes = llamatron_exporters::wav::file_bytes(
         &SongToRender::new(&document, &grid, COMPARISON_SEED),
-        &written,
         &ExportProgress::default(),
-    );
-    drop(one_at_a_time);
-    let bytes = exported.map_err(StepError::from).and_then(|()| {
-        std::fs::read(&written).map_err(|problem| StepError::Refused(problem.to_string()))
-    });
-    // The file is the temporary folder's to clear where it cannot be removed.
-    let _ = std::fs::remove_file(&written);
-    Ok(sha512_hex(&bytes?))
-}
-
-/// A count of the WAV files this process has written, so that each has a name of its own.
-pub(super) fn wav_count() -> usize {
-    static WRITTEN: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-    WRITTEN.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+    )?;
+    Ok(sha512_hex(&bytes))
 }
