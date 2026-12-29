@@ -220,7 +220,8 @@ Spectrasonics, Inc. Softube is a trademark of Softube AB. Kontakt is a
 trademark of Native Instruments. DUNE is a trademark of Synapse Audio. Seventh
 Heaven and Cinematic Rooms are trademarks of LiquidSonics. Apple and macOS are
 trademarks of Apple Inc., registered in the U.S. and other countries. YouTube
-is a trademark of Google LLC. GitHub is a trademark of GitHub, Inc. Linux is
+is a trademark of Google LLC. SoundCloud is a trademark of SoundCloud Global
+Limited & Co. KG. GitHub is a trademark of GitHub, Inc. Linux is
 the registered trademark of Linus Torvalds in the U.S. and other countries.
 All other trademarks are the property of their respective owners. llamatron is
 an independent project, not affiliated with, sponsored by or endorsed by any

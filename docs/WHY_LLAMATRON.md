@@ -9,7 +9,7 @@ Llamatron also has a somewhat unique randomness system, "draws", based on user-c
 of cards that can influence notes and provide variety in repetitive patterns, without the need
 to create endless pattern variations.
 
-Whereas many DAWS have built-in synths and effects, these programs often contain too much, which
+Whereas many DAWs have built-in synths and effects, these programs often contain too much, which
 can be distracting, and some of the implementations may be done in a way that has a particular
 "house sound" that is tailored in a certain way that doesn't always fit one's own preferences.
 
@@ -64,7 +64,7 @@ musical and accurate.
 Scales can be named and quickly reassigned, so a scale object can represent a particular part
 of the song, as opposed to strictly being "C Major" and so on.  
 
-Implementing a key change in llamatron is as simple as dragging a scale object to the 
+Implementing a key change in llamatron is as simple as dragging a scale object to
 the scenes that need to use it, and later, should we wish to make new choices, we can edit
 the scale object to pick a new root or mode, and so on.
 
@@ -84,15 +84,14 @@ The effects collections tend to be inspired by best-of-breed vintage gear and mo
 trying to model common DAW effects.
 
 Part of the program is bringing forward a lot of great choices from years with the hobby and making
-these sounds accessible, rather than drowing someone in seas of similar or mediocre presets.
+these sounds accessible, rather than drowning someone in seas of similar or mediocre presets.
 
 ## Generators
 
 Llamatron contains an extensive set of what are effectively MIDI effects, they take incoming note
 data and modify the patterns.
 
-These include support for automatic voice leading, guitar strumming, phrasing (based on time signatures),
-and volume adjustments that take into account other instruments.  All of these are optional features,
+These include support for automatic voice leading, guitar strumming, and phrasing (based on time signatures).  All of these are optional features,
 but extensively powerful.  Generally these are presented in ways that should make sense to musicians, for
 instance timing and phrasing features apply to the patterns in the track, are often time-signature and
 grouping aware (yay, math rock), and so on.
@@ -148,7 +147,7 @@ Scenes automatically trigger the next-scene and there is no session view, only t
 
 ## Step Recording
 
-MIDI keyboards are supproted for (non-real time) recording in multiple modes.
+MIDI keyboards are supported for (non-real time) recording in multiple modes.
 
 ## Timing and Performance
 
@@ -168,10 +167,10 @@ from the sidebar.
 
 ## Other DAWs
 
-Llamatron can export MIDI stems and a WAVs for working with other DAWs, as well as combined WAV files for upload to
+Llamatron can export MIDI stems and WAVs for working with other DAWs, as well as combined WAV files for upload to
 sites like SoundCloud.
 
-As mentioned elsewhere, the main interface can also be recorded for uploading to Youtube, including during live takes.
+As mentioned elsewhere, the main interface can also be recorded for uploading to YouTube, including during live takes.
 
 ## Continual Development
 
@@ -193,7 +192,7 @@ these tools have been used on major albums and films. Using your favorite tools 
 
 Being evolved from pattern sequencers, trackers, and so on - Llamatron does not support aftertouch or MPE.
 
-Llamatron's instruments and effects are unlikely to built for seperate VST3/AU use as plugins of their own due to the ways they occasionally integrate
+Llamatron's instruments and effects are unlikely to be built for separate VST3/AU use as plugins of their own due to the ways they occasionally integrate
 with other parts of the program, particularly the guitar/bass synth.
 
 

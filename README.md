@@ -3,30 +3,30 @@
 Llamatron is a unique digital audio workstation (DAW) for composing, playing, and performing
 both electronic and popular music.
 
-Most-significantly, llamatron is a highly music-theory aware plaform. It is scale aware, and stores 
+Most-significantly, llamatron is a highly music-theory aware platform. It is scale aware, and stores 
 notes relative to their scale natively, and natively understands chord types.  Like many newer modern DAWs, llamatron is grid based, 
 but uses clips that can contain multiple patterns with different directions and repeats, and each pattern can be reused between clips. 
 
 Llamatron contains arpeggiators, but also understands how to apply automatic voice leading and playing styles
 for multiple instruments, many playing style behaviors of which are dovetailed into our built-in physically modelled guitar implementation, rather than
-building a seperate system that must translate all of this through MIDI in two parts.
+building a separate system that must translate all of this through MIDI in two parts.
 
 Additional timing and phrasing controls provide other ways of boosting realism in genres that seek it.  When looking at one pattern, it is easy to overlay
 the chords from another and the notes from a third, and scene views provide orchestration-like overviews to see how a whole composition is coming
 together.
 
 The entire system is deeply integrated with itself, and designed around those needs, rather than trying to replicate workflows of existing 
-popular systems - no convention is considered sancrosanct.
+popular systems - no convention is considered sacrosanct.
 
 Llamatron has many built-in synthesizers and effects, works with external MIDI
 devices and can capture audio from audio interfaces.  It can export MIDI and
 WAVs, either as complete files or in stem formats.
 
 The built-in synthesizers are high quality and are often based on academic 
-research, circuit diagrams in the public domain, and de novo physical modelling implications - but also 
+research, circuit diagrams in the public domain, and de novo physical modelling implementations - but also 
 in many places derive from prior open source project implementations listed in the
 credits.  The built-in synthesis platform is modular, 
-which widely replaceable components, amplifiers, envelopes, LFOs and filters. 
+with widely replaceable components, amplifiers, envelopes, LFOs and filters. 
 All of these are carefully hand curated.  External VST3 synths and effects are also
 supported (though currently lack automation).  Built-in engines are forever evolving but much
 is already present. If you have no plugins installed on your system,
@@ -48,8 +48,8 @@ sh setup.sh
 ./llamatron.sh
 ```
 
-Some features are not supported on Linux - external audio interfaces, external MIDI, and the
-CoreMIDI timing improvements in particular. 
+Some features are not supported on Linux - VST3 plugins, external MIDI, recording from audio
+interfaces, video recording, and the CoreMIDI timing improvements in particular. 
 
 See [Installing](docs/INSTALLING.md) for more detailed instructions.
 GitHub releases will allow for direct binary downloads (for Mac) soon.
