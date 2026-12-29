@@ -12,7 +12,6 @@
 //! - CoreMIDI, on macOS: a destination of the computer's, each event stamped with the moment CoreMIDI delivers it; taken
 //!   back by giving the port up and opening another, never by CoreMIDI's own flush, which reaches another program's
 //!   destination as a system reset.
-//! - midir, elsewhere: a destination sent each event as its moment comes.
 
 use std::sync::{Arc, Mutex};
 
@@ -116,8 +115,6 @@ pub enum PortOutput {
     },
     #[cfg(target_os = "macos")]
     CoreMidi(crate::sender::coremidi::CoreMidiOutput),
-    #[cfg(not(target_os = "macos"))]
-    Midir(midir::MidiOutputConnection),
 }
 
 impl PortOutput {
@@ -126,12 +123,6 @@ impl PortOutput {
         match self {
             #[cfg(target_os = "macos")]
             PortOutput::CoreMidi(port) => port.send_now(data),
-            #[cfg(not(target_os = "macos"))]
-            PortOutput::Midir(connection) => {
-                if let Err(problem) = connection.send(data) {
-                    log::warn!("a MIDI message could not be sent: {problem}");
-                }
-            }
             _ => self.send_at(data, clock::now()),
         }
     }
@@ -176,8 +167,6 @@ impl PortOutput {
             }
             #[cfg(target_os = "macos")]
             PortOutput::CoreMidi(port) => port.send_at(data, at),
-            #[cfg(not(target_os = "macos"))]
-            PortOutput::Midir(_) => self.send(data),
         }
     }
 
@@ -199,8 +188,6 @@ impl PortOutput {
             }
             #[cfg(target_os = "macos")]
             PortOutput::CoreMidi(port) => port.flush(),
-            #[cfg(not(target_os = "macos"))]
-            PortOutput::Midir(_) => {}
         }
     }
 

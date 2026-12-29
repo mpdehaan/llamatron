@@ -10,6 +10,7 @@ use std::sync::Mutex;
 use llamatron_backend::audio::devices::{input_devices, output_devices, SoundDevice};
 use llamatron_model::objects::computer_devices::ConnectedSoundDevice;
 use llamatron_model::objects::naming::display_name;
+use llamatron_synthesis::constants::systems::HAS_EXTERNAL_MIDI;
 
 use crate::realtime::sound_output::is_silent;
 
@@ -24,8 +25,12 @@ pub fn connected_outputs() -> Vec<ConnectedSoundDevice> {
     numbered(output_devices())
 }
 
-/// The computer's sound inputs, as they are now, those that share a name numbered in the system's order.
+/// The computer's sound inputs, as they are now, those that share a name numbered in the system's order; none on a
+/// system without external MIDI, since only a MIDI device is heard through one.
 pub fn connected_inputs() -> Vec<ConnectedSoundDevice> {
+    if !HAS_EXTERNAL_MIDI {
+        return Vec::new();
+    }
     if is_silent() {
         #[cfg(feature = "testing")]
         return numbered(TEST_INPUTS.connected());

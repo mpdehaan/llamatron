@@ -13,6 +13,7 @@ use llamatron_strings::text::labels::{
 use llamatron_strings::text::legends::LegendWord;
 use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_KEYS_EDIT};
 use llamatron_strings::utils::pairs::lookup;
+use llamatron_synthesis::constants::systems::HAS_EXTERNAL_MIDI;
 
 use crate::addresses::listed_item::RENAME;
 use crate::addresses::sound_resets::RESET_PART;
@@ -1040,10 +1041,10 @@ fn save(context: &CommandContext) -> Availability {
     }
 }
 
-/// The MIDI mark's availability: shown only on a pattern's page that is not a kit's (3478), dim while Recording is off
-/// and acting all the same.
+/// The MIDI mark's availability: shown only on a system that has external MIDI, on a pattern's page that is not a kit's
+/// (3478), dim while Recording is off and acting all the same.
 fn recording_mark(context: &CommandContext) -> Availability {
-    if !context.has(Fact::OnNotePattern) {
+    if !HAS_EXTERNAL_MIDI || !context.has(Fact::OnNotePattern) {
         Availability::Hidden
     } else if context.has(Fact::RecordsKeys) {
         Availability::Enabled

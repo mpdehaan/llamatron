@@ -18,14 +18,13 @@ use crate::{every_rust_file, exit_code, read_trees, rust_names, BUILT, RUST_SUFF
 /// The one file that chooses a device, and the files that list and open the sound card and MIDI ports by their libraries,
 /// a sound input and a MIDI input among them.
 const CHOOSES_A_DEVICE: &str = "src/playback/src/realtime/sound_output.rs";
-const OPEN_OUTPUTS: [&str; 7] = [
+const OPEN_OUTPUTS: [&str; 6] = [
     "src/backend/src/audio/devices.rs",
     "src/backend/src/audio/player.rs",
     "src/backend/src/daemon/sending.rs",
     "src/backend/src/input/stream.rs",
     "src/backend/src/midi_input.rs",
     "src/backend/src/sender/coremidi.rs",
-    "src/backend/src/sender/outputs.rs",
 ];
 /// The libraries that open an output; the type of where the sound goes, and its device's value.
 const OUTPUT_LIBRARIES: [&str; 3] = [rust_names::CPAL, rust_names::COREMIDI, rust_names::MIDIR];

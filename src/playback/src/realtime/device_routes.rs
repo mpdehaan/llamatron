@@ -12,18 +12,19 @@ use llamatron_midi::MIN_CHANNEL;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::midi_devices::settings::{LATENCY, MIDI_CHANNEL, MIDI_DEVICE, NAME};
 use llamatron_model::objects::midi_devices::MidiDevice;
+use llamatron_synthesis::constants::systems::HAS_EXTERNAL_MIDI;
 use llamatron_synthesis::dsp::MILLISECONDS_A_SECOND;
 
 use crate::constants::ports::INPUT_PORT_PREFIX;
 use crate::realtime::timeline::TrackOutput;
 
-/// The MIDI device that an instrument plays through, as its track plays it; none where its engine is another one, or the
-/// device has no MIDI port on this computer.
+/// The MIDI device that an instrument plays through, as its track plays it; none where its engine is another one, the
+/// device has no MIDI port on this computer, or the system has no external MIDI, so that the track is silent.
 pub(crate) fn midi_device_of<'a>(
     document: &'a Document,
     instrument: &Instrument,
 ) -> Option<Cow<'a, MidiDevice>> {
-    let plays_one = instrument.plays_midi_device();
+    let plays_one = HAS_EXTERNAL_MIDI && instrument.plays_midi_device();
     let device = plays_one.then(|| instrument.midi_device(document.global().midi_devices()));
     device.filter(|device| device.own(&MIDI_DEVICE).is_some())
 }

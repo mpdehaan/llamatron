@@ -4,7 +4,8 @@ This page sets up playing through external MIDI synths, hardware and
 software, chosen on the track's Instrument page, for a track that uses neither
 [FluidSynth](FLUIDSYNTH.md) nor a [built-in synth](SYNTHS.md). Those two need
 none of it. To bring a synth's sound back into llamatron through an audio
-input, see [Hardware Synths](HARDWARE_SYNTHS.md).
+input, see [Hardware Synths](HARDWARE_SYNTHS.md). Playing external synths works
+on a Mac only.
 
 ## IAC Driver
 

@@ -29,7 +29,7 @@ use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_midi::{MAX_CHANNEL, MIN_CHANNEL};
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, labels, marks, messages, midi_devices, named, synths};
-use llamatron_synthesis::constants::systems::HOSTS_PLUGINS;
+use llamatron_synthesis::constants::systems::{HAS_EXTERNAL_MIDI, HOSTS_PLUGINS};
 use llamatron_synthesis::constants::tabs as part_tabs;
 use llamatron_synthesis::instrument_spec::{MIXER, PAN};
 use llamatron_synthesis::plugins::{shown_synth, synth_choices};
@@ -202,18 +202,29 @@ fn plays_into_a_submixer(instrument: &Instrument, around: &InstrumentContext<'_>
     instrument.plays_into_a_submixer(around.devices)
 }
 
-/// The engines it may take: every one, but Plugin on a system that hosts no plugins.
+/// The engines it may take: every one that this system plays.
 fn offered_engines(
     _instrument: &Instrument,
     _around: &InstrumentContext<'_>,
 ) -> Vec<LabeledChoice> {
-    let is_offered = |engine: &&SoundEngine| HOSTS_PLUGINS || **engine != SoundEngine::Plugin;
-    let offered = SoundEngine::ALL.iter().filter(is_offered);
-    let choice = |engine: &SoundEngine| {
+    let choice = |engine: SoundEngine| {
         let name = named_in(SOUND_ENGINE_NAMES, engine.word());
-        LabeledChoice::of(SOUND_ENGINE.kind().to_plain(engine), name)
+        LabeledChoice::of(SOUND_ENGINE.kind().to_plain(&engine), name)
     };
-    offered.map(choice).collect()
+    engines_on(HAS_EXTERNAL_MIDI).map(choice).collect()
+}
+
+/// The engines of a system that has external MIDI or not: every one, but MIDI where it has none, and Plugin where this
+/// system hosts no plugins.
+fn engines_on(has_external_midi: bool) -> impl Iterator<Item = SoundEngine> {
+    SoundEngine::ALL.iter().copied().filter(move |engine| match engine {
+        SoundEngine::Midi => has_external_midi,
+        SoundEngine::Plugin => HOSTS_PLUGINS,
+        SoundEngine::Off
+        | SoundEngine::Fluidsynth
+        | SoundEngine::Synth
+        | SoundEngine::OtherTrack => true,
+    })
 }
 
 /// Whether it plays a General MIDI sound of its own: through FluidSynth, off a drum track, whose kit plays its drums.
@@ -306,4 +317,20 @@ pub(crate) fn instrument_layout<'a>() -> ObjectLayout<Instrument, InstrumentCont
     .with_tab(SettingsTab::of_place(tabs::FLUIDSYNTH, voice))
     .with_tab(SettingsTab::of_place(tabs::PLUGIN, vec![PLUGIN.id()]))
     .with_tab(SettingsTab::of_place(part_tabs::OUTPUT, vec![MIXER.id(), PAN.id()]))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The Engine field offers MIDI only on a system that has external MIDI, and every other engine on each.
+    #[test]
+    fn midi_is_offered_where_the_system_has_external_midi() {
+        let others = [SoundEngine::Off, SoundEngine::Fluidsynth, SoundEngine::Synth];
+        for has_external_midi in [true, false] {
+            let offered: Vec<SoundEngine> = engines_on(has_external_midi).collect();
+            assert_eq!(offered.contains(&SoundEngine::Midi), has_external_midi, "{offered:?}");
+            assert!(others.iter().all(|engine| offered.contains(engine)), "{offered:?}");
+        }
+    }
 }

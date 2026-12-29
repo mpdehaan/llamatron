@@ -17,6 +17,7 @@ use llamatron_strings::text::fill;
 use llamatron_strings::{marks, named, shown, synths};
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec::{self, AMP, EFFECTS, LFOS, OSCILLATORS};
+use llamatron_synthesis::constants::systems::HAS_EXTERNAL_MIDI;
 pub use llamatron_synthesis::constants::tabs as part_tabs;
 use llamatron_synthesis::effects::plugin::PluginEffectSettings;
 use llamatron_synthesis::effects::{self, EFFECT_BLOCKS};
@@ -113,8 +114,9 @@ pub(crate) fn add_sound_tabs(tabs: &mut TabBuilder, scope: ReadScope<'_>, owner:
 
 /// Adds an instrument's tabs by its key, its Engine above them all, then a built-in synth's Type and Preset: each part
 /// of a built-in synth's sound, a kit's drums in place of its oscillators and envelopes; what makes the sound of one
-/// that plays sampled sounds, a plugin or a MIDI device, and its effects where it is heard through the mixers; and what
-/// any other engine adds, on one tab with no tile. None where the set has no such instrument.
+/// that plays sampled sounds, a plugin or, where the system has external MIDI, a MIDI device, and its effects where it
+/// is heard through the mixers; and what any other engine adds, on one tab with no tile. None where the set has no such
+/// instrument.
 fn add_instrument_tabs(
     tabs: &mut TabBuilder,
     scope: ReadScope<'_>,
@@ -136,8 +138,10 @@ fn add_instrument_tabs(
         SoundEngine::Synth => shown.add_synth_tabs(tabs, &rows),
         SoundEngine::Fluidsynth => shown.add_outside_tabs(tabs, (own, &rows), &SAMPLED_SOURCE),
         SoundEngine::Plugin => shown.add_outside_tabs(tabs, (own, &rows), &PLUGIN_SOURCE),
-        SoundEngine::Midi => shown.add_outside_tabs(tabs, (own, &rows), &MIDI_DEVICE_SOURCE),
-        SoundEngine::Off | SoundEngine::OtherTrack => {
+        SoundEngine::Midi if HAS_EXTERNAL_MIDI => {
+            shown.add_outside_tabs(tabs, (own, &rows), &MIDI_DEVICE_SOURCE);
+        }
+        SoundEngine::Off | SoundEngine::OtherTrack | SoundEngine::Midi => {
             tabs.add(OTHER_TRACK, || instrument_tab(&rows, OTHER_TRACK));
         }
     };

@@ -6,7 +6,8 @@ effects and its submixer, in time with the built-in synths, and is part of a
 WAV export.
 
 Save each synth once, as a device: its MIDI port and channel, and the audio
-input that it is plugged into. Every set can then use it by its name.
+input that it is plugged into. Every set can then use it by its name. Hardware
+synths work on a Mac only.
 
 ## Setting Up a Synth
 

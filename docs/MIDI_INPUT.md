@@ -6,6 +6,7 @@ note's degree and octave. On a track's pages its keys play the track's
 instrument, so that a sound can be tried out from the keys while its settings
 change. A built-in instrument's synced LFOs and echoes follow the song's tempo:
 the tempo it plays at while it plays, else the tempo the song is set to.
+MIDI keyboards work on a Mac only.
 
 ## Setting Up
 

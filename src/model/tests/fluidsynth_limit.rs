@@ -28,7 +28,7 @@ use llamatron_model::objects::song::clipboard::{
 use llamatron_model::objects::track::MUTE;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_strings::errors::ERR_FLUIDSYNTH_LIMIT_TITLE;
-use llamatron_synthesis::constants::systems::HOSTS_PLUGINS;
+use llamatron_synthesis::constants::systems::{HAS_EXTERNAL_MIDI, HOSTS_PLUGINS};
 
 use crate::list_operations::add_track;
 use crate::operations::{apply, first_prompt, one_song_set, GLOBAL, SONG};
@@ -115,12 +115,14 @@ fn fluidsynth_given_to_one_more_melodic_track_is_refused_under_the_limits_title(
 }
 
 /// The engine just before FluidSynth in the Engine field's order, by name: Plugin where the system hosts plugins, else
-/// MIDI.
+/// MIDI where it has external MIDI, else Off.
 fn engine_before_fluidsynth() -> SoundEngine {
     if HOSTS_PLUGINS {
         SoundEngine::Plugin
-    } else {
+    } else if HAS_EXTERNAL_MIDI {
         SoundEngine::Midi
+    } else {
+        SoundEngine::Off
     }
 }
 

@@ -26,6 +26,7 @@ use llamatron_backend::protocol::live::{
 #[cfg(feature = "testing")]
 use llamatron_backend::protocol::offline::RenderRequest;
 use llamatron_backend::protocol::FluidSetup;
+#[cfg(target_os = "macos")]
 use llamatron_backend::sender::coremidi::destination_names;
 use llamatron_backend::sender::engine::TimedEvent;
 use llamatron_core::data::Data;
@@ -94,7 +95,7 @@ pub fn connect_test_ports(names: &[&str]) {
     }
 }
 
-/// The computer's MIDI output ports, none listed where CoreMIDI isn't.
+/// The computer's MIDI output ports, none listed on a system without external MIDI.
 #[cfg(not(target_os = "macos"))]
 pub fn output_port_names() -> Vec<String> {
     Vec::new()

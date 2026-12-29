@@ -51,14 +51,6 @@ struct OpenResult {
     delay: f64,
 }
 
-/// The answer that a MIDI port could not be opened, and why.
-#[cfg(not(target_os = "macos"))]
-fn port_failure(problem: &impl ToString) -> BackendError {
-    use crate::protocol::answers::BackendErrorKind;
-
-    BackendError { kind: BackendErrorKind::Port, reason: problem.to_string() }
-}
-
 fn open(setup: &SenderSetup) -> Result<OpenResult, BackendError> {
     let wants_sound = setup.ports.iter().any(|port| port.kind != PortKind::Midi);
     let hits = Arc::new(Mutex::new(HitStore::default()));
@@ -77,7 +69,6 @@ fn open(setup: &SenderSetup) -> Result<OpenResult, BackendError> {
         delay,
         rate,
     });
-    // Playback chooses the driver: timestamped where CoreMIDI is, immediate elsewhere.
     let scheduled = setup.driver != SendTiming::Immediate;
     let mut maker = OutputMaker {
         output: setup.output.clone(),
@@ -147,32 +138,11 @@ impl OutputMaker {
         Ok(PortOutput::CoreMidi(sender::coremidi::CoreMidiOutput::open(client, name)?))
     }
 
-    /// A MIDI port through midir, a generic path for systems without CoreMIDI.
+    /// A MIDI port on a system without external MIDI: it only records, so that nothing sounds through it.
     #[cfg(not(target_os = "macos"))]
     fn midi_output(&mut self, name: &str) -> Result<PortOutput, BackendError> {
-        Ok(PortOutput::Midir(midir_port(name)?))
+        Ok(PortOutput::Recording(RecordedPort::new(name, self.scheduled)))
     }
-}
-
-#[cfg(not(target_os = "macos"))]
-fn midir_port(name: &str) -> Result<midir::MidiOutputConnection, BackendError> {
-    use llamatron_strings::text::fill;
-    use llamatron_strings::{errors, named};
-
-    use crate::constants::wire;
-    let output =
-        midir::MidiOutput::new(wire::LLAMATRON).map_err(|problem| port_failure(&problem))?;
-    let found = output
-        .ports()
-        .into_iter()
-        .find(|port| output.port_name(port).is_ok_and(|found| found == name))
-        .ok_or_else(|| {
-            port_failure(&named(
-                errors::ERR_NO_SUCH_MIDI_DESTINATION,
-                &[(fill::NAME, (name).to_string().into())],
-            ))
-        })?;
-    output.connect(&found, wire::LLAMATRON).map_err(|problem| port_failure(&problem))
 }
 
 /// FluidSynth loaded where playback gave its settings, and handed to the player.

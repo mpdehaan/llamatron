@@ -19,6 +19,7 @@ use llamatron_core::editing::described::{
 };
 use llamatron_core::editing::settings::Settings;
 use llamatron_strings::{errors, labels};
+use llamatron_synthesis::constants::systems::HAS_EXTERNAL_MIDI;
 
 use self::audio_output::audio_output_entries;
 use self::legend::legend_entry;
@@ -110,22 +111,49 @@ impl HasLayout for GlobalSettings {
         GlobalSettings { settings, midi_devices: MidiDevices::default() }
     }
 
-    /// The global settings in their file's order, and the Global tab: the Audio Output group above the MIDI Input group.
-    /// The type's size and whether the legend is shown are on no tab.
     fn layout() -> ObjectLayout<GlobalSettings> {
-        let groups = [
-            (labels::MSG_AUDIO_OUTPUT_HEADING, audio_output_entries()),
-            (labels::MSG_MIDI_INPUT_HEADING, midi_input_entries()),
-        ];
-        let mut filed = Vec::new();
-        let mut column_groups = Vec::new();
-        for (heading, entries) in groups {
+        layout_on(HAS_EXTERNAL_MIDI)
+    }
+}
+
+/// The global settings in their file's order, and the Global tab of a system that has external MIDI or not: the Audio
+/// Output group, and under it the MIDI Input group where the system has external MIDI. The type's size and whether the
+/// legend is shown are on no tab.
+fn layout_on(has_external_midi: bool) -> ObjectLayout<GlobalSettings> {
+    let groups = [
+        (labels::MSG_AUDIO_OUTPUT_HEADING, audio_output_entries(), true),
+        (labels::MSG_MIDI_INPUT_HEADING, midi_input_entries(), has_external_midi),
+    ];
+    let mut filed = Vec::new();
+    let mut column_groups = Vec::new();
+    for (heading, entries, is_on_tab) in groups {
+        if is_on_tab {
             let heading = ColumnHeading::Own(heading.to_string());
             column_groups.push(vec![(heading, entries.iter().map(ObjectSetting::id).collect())]);
-            filed.extend(entries);
         }
-        filed.extend([type_size_entry(), legend_entry()]);
-        let tab = SettingsTab { column_groups, ..SettingsTab::new(tabs::GLOBAL, Vec::new()) };
-        ObjectLayout::filed(filed).with_tab(tab)
+        filed.extend(entries);
+    }
+    filed.extend([type_size_entry(), legend_entry()]);
+    let tab = SettingsTab { column_groups, ..SettingsTab::new(tabs::GLOBAL, Vec::new()) };
+    ObjectLayout::filed(filed).with_tab(tab)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The Global tab has the MIDI Input group only on a system that has external MIDI, and Audio Output on each.
+    #[test]
+    fn the_midi_input_group_is_on_the_global_tab_where_the_system_has_external_midi() {
+        let (output, input) = (labels::MSG_AUDIO_OUTPUT_HEADING, labels::MSG_MIDI_INPUT_HEADING);
+        for (has_external_midi, shown) in [(true, vec![output, input]), (false, vec![output])] {
+            let tabs = layout_on(has_external_midi).tab_placements();
+            let columns = tabs.iter().flat_map(|tab| tab.column_groups.iter().flatten());
+            let headings: Vec<ColumnHeading> =
+                columns.map(|(heading, _)| heading.clone()).collect();
+            let shown: Vec<ColumnHeading> =
+                shown.into_iter().map(|heading| ColumnHeading::Own(heading.to_string())).collect();
+            assert_eq!(headings, shown, "external MIDI: {has_external_midi}");
+        }
     }
 }

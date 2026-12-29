@@ -9,8 +9,11 @@ synths need nothing else.
 
 | Feature | Mac | Linux |
 | --- | --- | --- |
-| Built-in synths, FluidSynth, MIDI devices, every export | Yes | Yes |
-| [VST3 synths](INSTRUMENTS.md#plugin-instruments) on a track, the Plugin (VST3) Engine | Yes | No: the Engine field does not offer Plugin (VST3) |
+| Built-in synths and FluidSynth | Yes | Yes |
+| Exporting WAV and MIDI files | Yes | Yes |
+| [MIDI devices](MIDI_OUTPUT.md), [MIDI keyboards](MIDI_INPUT.md) and [audio inputs](HARDWARE_SYNTHS.md) | Yes | No |
+| [VST3 synths](INSTRUMENTS.md#plugin-instruments) and effects | Yes | No |
+| [Recording a video](RECORDING.md) | Yes | No |
 
 ## Requirements
 

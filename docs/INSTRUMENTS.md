@@ -106,7 +106,8 @@ own window, with llamatron's effects and mixers after it.
 
 > [!NOTE]
 > Plugin (VST3) is offered on macOS only: on Windows and Linux the Engine field does
-> not offer it. MIDI, FluidSynth and the built-in synths work on every system.
+> not offer it. MIDI is offered on a Mac only. FluidSynth and the built-in synths
+> work on every system.
 
 ![The Plugin tile of a plugin instrument](screenshots/plugin_tile.png)
 
