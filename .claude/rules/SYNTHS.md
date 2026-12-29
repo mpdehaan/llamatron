@@ -13,7 +13,6 @@ For every built-in engine, effect, filter and modulator, here called a device. T
 **MUST**
 - Claude MUST read a device's chapter in `../llamatron_designs/notes/synthesis/` before building or changing it, and add what the work teaches: what the device does, its equations and coefficients, and where each came from.
 - Claude MUST discuss an engine's settings with the user, with a drawing of its Synth tab, before building them.
-- A change to how something sounds MUST come with a test that measures it, beside the test that plays it as a person does.
 - Claude MUST time a changed device's cost before and after (`llamatron-helper show-headroom`), and report both timings.
 - Claude SHOULD choose a costlier algorithm that measures better (less aliasing, closer to the modeled circuit, or a difference the user hears and approves), and report both measurements.
 

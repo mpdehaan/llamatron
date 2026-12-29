@@ -115,7 +115,7 @@ This section comes before every rule but the section above.
 - Before a design for the screen, Claude MUST read `.claude/rules/INTERFACE.md`.
 - An ideas file MUST contain only ideas the user asked to add, with no status; Claude checks an idea is still there before building it and deletes it once built.
 - A design MUST have these parts, in this order:
-  1. its acceptance tests: plain sentences that say what a person does and then sees or hears. These sentences become the design's tests;
+  1. its acceptance tests: plain sentences that say what a person does and then sees or hears. They say what to try before the work is called done; only the few that are likely to break later become tests;
   2. a drawing of what a person will see, with a picture of today's screen where there is one;
   3. the existing code it uses, and the similar code it does not use, with the reason;
   4. its files, types and tests;
