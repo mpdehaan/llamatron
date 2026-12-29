@@ -26,7 +26,6 @@ const NATURAL_ORDERS: &[&str] = &[
     "whole, softer, thinned, head only, muted, hits",
     "none, quick, deep",
     "none, a little, a lot",
-    "choppy, as written, flowing",
     "off, light, deep",
     "mono, half, wide",
     "soft, warm, hard, fold, wrap",

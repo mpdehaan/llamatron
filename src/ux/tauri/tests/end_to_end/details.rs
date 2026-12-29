@@ -471,11 +471,11 @@ fn the_wide_tabs_columns_move_in_blocks_to_the_last(tour: &mut UiTour) {
     tour.expect(to_the_last.iter().all(|row| !row.more_after), format!("{to_the_last:#?}"));
     let back_again = move_columns(tour, -CHEVRON_CLICKS);
     tour.expect(back_again.iter().all(|row| !row.more_before), format!("{back_again:#?}"));
-    // A click on Restart, a choice field over the columns, opens its dropdown too, pictured; ESC closes it, the cursor
-    // staying on the field, from where Down goes to the first column.
-    tour.click("Restart");
+    // A click on Rush step, a choice field of the first column, opens its dropdown too, pictured; ESC closes it, the
+    // cursor staying on the field.
+    tour.click("Rush step");
     tour.picture_named("a choice field's dropdown at the least size");
-    tour.press(&["Escape", DOWN]);
+    tour.press(&["Escape"]);
     tour.press(&[RIGHT; COLUMNS_BEFORE_THE_LAST]);
     let cursor: UiDetailsCursorWords = tour.ask(&UiDoorStep::Cursor);
     tour.expect(
