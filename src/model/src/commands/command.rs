@@ -119,7 +119,7 @@ pub enum Command {
     ReadyMade,
     PickProgression,
     Size,
-    Munge,
+    Manipulate,
     LoadOver,
     Chord,
     Keyswitch,
@@ -712,8 +712,8 @@ static DEFINITIONS: [(Command, CommandDefinition); 109] = [
         CommandDefinition::new(ActionTitle::SIZE, Some(Icon::Expand), Pattern, &NotBuilt),
     ),
     (
-        Command::Munge,
-        CommandDefinition::new(ActionTitle::MUNGE, Some(Icon::Shuffle), Pattern, &NotBuilt),
+        Command::Manipulate,
+        CommandDefinition::new(ActionTitle::MANIPULATE, Some(Icon::Shuffle), Pattern, &NotBuilt),
     ),
     (
         Command::LoadOver,

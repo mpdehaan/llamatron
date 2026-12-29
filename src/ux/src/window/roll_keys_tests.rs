@@ -28,7 +28,7 @@ use llamatron_playback::realtime::test_clock::TestClock;
 use llamatron_session::history::HistoryDirection;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::KeyRegion;
-use llamatron_strings::labels::MungeLabel;
+use llamatron_strings::labels::ManipulationLabel;
 use llamatron_strings::text::window::ActionTitle;
 
 use super::pattern_edits_tests::{
@@ -43,7 +43,7 @@ use crate::window::tests::{choose, type_and_answer};
 
 /// The keys this file presses, each by what it does here.
 const ENTRY_SIZE_KEY: Key = Key::Character('e');
-const MUNGE_KEY: Key = Key::Character('m');
+const MANIPULATE_KEY: Key = Key::Character('m');
 
 /// The web engine's names of the keys the tests press.
 const DOWN_KEY: Key = Key::Down;
@@ -363,15 +363,18 @@ fn the_roll_opens_centered_on_the_patterns_first_note_even_after_scrolling_away(
 }
 
 /// The Roll opens on a pattern with no notes with its cursor on the scale's root in the pattern's default octave, that
-/// row in the middle of the rows shown: the pattern cleared by Munge's Clear every, every one step.
+/// row in the middle of the rows shown: the pattern cleared by Manipulate's Clear every, every one step.
 #[test]
 fn the_roll_opens_centered_on_the_scales_root_at_the_default_octave_when_the_pattern_has_no_notes()
 {
     let every_step = 1;
     let name = melodic_pattern(&wizard_song());
     let mut window = on_pattern(&name);
-    press(&mut window, &[MUNGE_KEY]);
-    assert!(pick(&mut window, MungeLabel::CLEAR_EVERY), "Clear every is in Munge's list");
+    press(&mut window, &[MANIPULATE_KEY]);
+    assert!(
+        pick(&mut window, ManipulationLabel::CLEAR_EVERY),
+        "Clear every is in Manipulate's list"
+    );
     type_and_answer(&mut window, &every_step.to_string());
     let document = &window.session.document;
     let pattern = document.setlist().pattern(&name).expect("the pattern");

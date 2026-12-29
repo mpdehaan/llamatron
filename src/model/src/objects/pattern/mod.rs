@@ -4,8 +4,8 @@
 //! A pattern as a set stores it: its count of steps, its settings, reached through their declarations
 //! (`pattern.get(&DIRECTION)`, `pattern.set(&GROUP, value)`), and its rows, each a list of a value a step, kept as
 //! each row's kind keeps them and written back leaving out the rows with nothing in them, so that files stay short; and
-//! its operations of the whole pattern but its munges: Size, Load over, Entry size, asked as its field asks it, and
-//! Insert step and Remove step.
+//! its operations of the whole pattern but its manipulations: Size, Load over, Entry size, asked as its field asks it,
+//! and Insert step and Remove step.
 
 pub mod beat_steps;
 pub mod chord_spans;
@@ -16,8 +16,8 @@ pub mod keyswitches;
 pub mod kit_hits;
 pub mod kit_lanes;
 pub mod kit_rows;
-pub mod munge_table;
-mod munges;
+pub mod manipulation_table;
+mod manipulations;
 pub mod note_edits;
 pub mod note_ends;
 pub mod notes;
@@ -654,7 +654,7 @@ impl Pattern {
         self.clear_rows(&rows);
     }
 
-    /// The order of its steps, for the rearranging munges.
+    /// The order of its steps, for the rearranging manipulations.
     fn every_step(&self) -> Vec<usize> {
         (0..self.steps as usize).collect()
     }

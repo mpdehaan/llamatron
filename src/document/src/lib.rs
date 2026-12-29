@@ -57,7 +57,7 @@ pub struct Document {
     /// What the set is at, told apart from every other set's, so that what was worked out from it is known to stand
     /// until it changes, even where another set is opened in its place.
     revision: u64,
-    /// What an edit that shuffles or randomizes, such as a munge, draws from.
+    /// What an edit that shuffles or randomizes, such as a manipulation, draws from.
     random: MersenneTwister,
     /// The global settings the set is edited under, with their file, which no undo step and no save of the set touches.
     global: GlobalFile,

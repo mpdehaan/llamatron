@@ -5,14 +5,14 @@
 //! Remove step act on the steps of the page shown, a setting's own editor's row or a pattern's Grid tab, Remove step
 //! never on the fewest steps, and on a drum's notes by its button alone, its key writing a note there; Cell length
 //! makes an own editor's cells the next length they may be, after the last the first, and Ready-made asks an own
-//! editor's choice of ready-made rows, such as an Accompaniment's bars; Size, Munge and Load over edit the whole
-//! pattern; the others are not built yet. Chord, Keyswitch, Grab, Split, Sharp or flat and Entry size act on the piano
-//! roll alone: Entry size asks the entry size, Chord opens the Chord dialog on the note under the cursor (putting one
-//! there first where there is none) and Keyswitch the Keyswitch dialog.
+//! editor's choice of ready-made rows, such as an Accompaniment's bars; Size, Manipulate and Load over edit the
+//! whole pattern; the others are not built yet. Chord, Keyswitch, Grab, Split, Sharp or flat and Entry size act on the
+//! piano roll alone: Entry size asks the entry size, Chord opens the Chord dialog on the note under the cursor (putting
+//! one there first where there is none) and Keyswitch the Keyswitch dialog.
 
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::Operation;
-use llamatron_model::objects::pattern::munge_table::MUNGE;
+use llamatron_model::objects::pattern::manipulation_table::MANIPULATE;
 use llamatron_model::objects::pattern::note_edits::{GRAB_NOTE, SPLIT_NOTE};
 use llamatron_model::objects::pattern::{INSERT_STEP, LOAD_OVER, REMOVE_STEP, SIZE};
 use llamatron_model::pages::own_editors::StepRowEdit;
@@ -37,7 +37,7 @@ pub static ACTIONS: [UiUserAction; 16] = [
     UiUserAction::new(Command::ReadyMade).doing(|window| window.pick_ready_made()),
     UiUserAction::new(Command::PickProgression).doing(|window| window.pick_ready_made()),
     UiUserAction::new(Command::Size).doing(|window| window.run_on_pattern(&SIZE)),
-    UiUserAction::new(Command::Munge).doing(|window| window.run_on_pattern(&MUNGE)),
+    UiUserAction::new(Command::Manipulate).doing(|window| window.run_on_pattern(&MANIPULATE)),
     UiUserAction::new(Command::LoadOver).doing(|window| window.run_on_pattern(&LOAD_OVER)),
     UiUserAction::new(Command::Chord).doing(|window| window.pick_chord_on_roll()),
     UiUserAction::new(Command::Keyswitch).doing(|window| window.pick_keyswitches_on_roll()),

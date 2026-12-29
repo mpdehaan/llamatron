@@ -15,7 +15,7 @@ use llamatron_strings::text::labels::MSG_GROOVE_LABEL;
 use llamatron_strings::text::window::MSG_WINDOW_FILTER_PLACEHOLDER;
 
 use crate::testing::constants::{
-    JUMP_KEY, KIT_TRACK, MUNGE_KEY, NO_CHOICE, TEST_SCENE, TEST_TRACK,
+    JUMP_KEY, KIT_TRACK, MANIPULATE_KEY, NO_CHOICE, TEST_SCENE, TEST_TRACK,
 };
 use crate::testing::{subwindow_tabs, UiDescriptionReader};
 use crate::window::input::{UiChosenAction, UiClickCount, UiUserInput};
@@ -60,13 +60,13 @@ fn on_groove_dropdown() -> (UiDescriptionReader, Vec<String>) {
     (reader, rows)
 }
 
-/// The reader with the munges of a track's pattern open.
-fn on_munges(track: &str) -> UiDescriptionReader {
+/// The reader with the manipulations of a track's pattern open.
+fn on_manipulations(track: &str) -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
     assert!(reader.click_cell(track, TEST_SCENE, UiClickCount::Single));
     reader.press(JUMP_KEY);
-    reader.press(MUNGE_KEY);
-    assert!(reader.is_subwindow_open(), "M opens the munges");
+    reader.press(MANIPULATE_KEY);
+    assert!(reader.is_subwindow_open(), "M opens the manipulations");
     reader
 }
 
@@ -182,29 +182,34 @@ fn enter_chooses_nothing_where_no_choice_holds_what_is_typed() {
     assert_eq!(reader.window().session.document.revision(), revision);
 }
 
-/// A name typed in a picker of tabs is sought in every tab: the munges shown are the first tab's that hold it, and Tab
-/// goes on to each other tab that holds it, passing the tabs that do not, on a melodic pattern and on a kit's.
+/// A name typed in a picker of tabs is searched for in every tab: the manipulations shown are the first tab's that
+/// contain it, and Tab goes on to each other tab that contains it, passing the tabs that do not, on a melodic pattern
+/// and on a kit's.
 #[test]
 fn typing_in_a_picker_of_tabs_finds_a_choice_in_any_tab() {
     for track in [TEST_TRACK, KIT_TRACK] {
-        let every = munges_by_tab(track);
-        let last = every.last().and_then(|munges| munges.last()).expect("the munges stand in tabs");
+        let every = manipulations_by_tab(track);
+        let last = every
+            .last()
+            .and_then(|manipulations| manipulations.last())
+            .expect("the manipulations are in tabs");
         let typed = typed_of(last);
-        let left = every.iter().map(|munges| holding(munges, &typed));
-        let left: Vec<Vec<String>> = left.filter(|munges| !munges.is_empty()).collect();
-        let mut reader = on_munges(track);
+        let left = every.iter().map(|manipulations| holding(manipulations, &typed));
+        let left: Vec<Vec<String>> =
+            left.filter(|manipulations| !manipulations.is_empty()).collect();
+        let mut reader = on_manipulations(track);
         type_text(&mut reader, &typed);
-        for munges in &left {
-            assert_eq!(reader.subwindow_rows(), *munges, "{track}: {typed}");
+        for manipulations in &left {
+            assert_eq!(reader.subwindow_rows(), *manipulations, "{track}: {typed}");
             reader.press(Key::Tab);
         }
         assert_eq!(reader.subwindow_rows(), left[0], "{track}: Tab goes round");
     }
 }
 
-/// The munges of a track's pattern, each tab's in the order of the tabs.
-fn munges_by_tab(track: &str) -> Vec<Vec<String>> {
-    let mut reader = on_munges(track);
+/// The manipulations of a track's pattern, each tab's in the order of the tabs.
+fn manipulations_by_tab(track: &str) -> Vec<Vec<String>> {
+    let mut reader = on_manipulations(track);
     let titles = reader.subwindow().map(subwindow_tabs).unwrap_or_default().0;
     let mut every = Vec::new();
     for title in titles {

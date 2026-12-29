@@ -577,10 +577,10 @@ pub const MSG_ROLL_ROW_LABEL: &str = "{note:<4} {degree}";
 pub const MSG_STEP_HEADING: &str = " Step";
 pub const MSG_BAR_HEADING: &str = " Bar";
 pub const MSG_CC_ROW_LABEL: &str = "{label} ({number})";
-/// Each tab of the pattern editor's Munge dialog, by its title.
-pub struct MungeTabLabel;
+/// Each tab of the pattern editor's Manipulate dialog, by its title.
+pub struct ManipulationTabLabel;
 
-impl MungeTabLabel {
+impl ManipulationTabLabel {
     pub const CLEAR: &'static str = "Clear";
     pub const COPY: &'static str = "Copy";
     pub const RANDOM: &'static str = "Random";
@@ -598,10 +598,10 @@ impl ProgressionGroupLabel {
     pub const BLUES_JAZZ_FOLK_AND_MORE: &'static str = "Blues, jazz, folk and more";
 }
 
-/// Each munge's label in the pattern editor's Munge list.
-pub struct MungeLabel;
+/// Each manipulation's label in the pattern editor's Manipulate list.
+pub struct ManipulationLabel;
 
-impl MungeLabel {
+impl ManipulationLabel {
     pub const REVERSE_AFTER: &'static str = "reverse after (at cursor)";
     pub const REVERSE_BEFORE: &'static str = "reverse before (at cursor)";
     pub const REVERSE: &'static str = "reverse all";

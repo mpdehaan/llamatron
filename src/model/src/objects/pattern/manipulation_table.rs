@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The munges' table: each munge of a pattern's Munge list one row, with its label, its tab, what it needs of the
-//! pattern, what it asks before it is made, and the change it makes through the pattern's own methods.
+//! The manipulations' table: each manipulation of a pattern's Manipulate list one row, with its label, its tab, what it
+//! needs of the pattern, what it asks before it is made, and the change it makes through the pattern's own methods.
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
@@ -10,7 +10,7 @@ use llamatron_core::editing::typed::WholeRange;
 use llamatron_core::editing::value_error::{NearestValueError, ValueError};
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
-use llamatron_strings::labels::{MungeLabel, MungeTabLabel};
+use llamatron_strings::labels::{ManipulationLabel, ManipulationTabLabel};
 use llamatron_strings::shown::listed;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::window::ActionTitle;
@@ -42,9 +42,9 @@ const DOUBLED: usize = 2;
 /// Clear all clears the sound of every step, as clearing every first step does.
 const EVERY_STEP: i64 = 1;
 
-/// The tabs of Munge's dialog, in the order they stand, each munge in one.
+/// The tabs of Manipulate's dialog, in their order, each manipulation in one.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum MungeTab {
+pub enum ManipulationTab {
     Clear,
     Copy,
     Random,
@@ -54,43 +54,43 @@ pub enum MungeTab {
     Splice,
 }
 
-impl MungeTab {
-    /// Every tab, in the order they stand.
-    pub const ALL: [MungeTab; 7] = [
-        MungeTab::Clear,
-        MungeTab::Copy,
-        MungeTab::Random,
-        MungeTab::Reverse,
-        MungeTab::Roll,
-        MungeTab::Shape,
-        MungeTab::Splice,
+impl ManipulationTab {
+    /// Every tab, in order.
+    pub const ALL: [ManipulationTab; 7] = [
+        ManipulationTab::Clear,
+        ManipulationTab::Copy,
+        ManipulationTab::Random,
+        ManipulationTab::Reverse,
+        ManipulationTab::Roll,
+        ManipulationTab::Shape,
+        ManipulationTab::Splice,
     ];
 
     /// The tab's title.
     pub fn label(self) -> &'static str {
         match self {
-            MungeTab::Clear => MungeTabLabel::CLEAR,
-            MungeTab::Copy => MungeTabLabel::COPY,
-            MungeTab::Random => MungeTabLabel::RANDOM,
-            MungeTab::Reverse => MungeTabLabel::REVERSE,
-            MungeTab::Roll => MungeTabLabel::ROLL,
-            MungeTab::Shape => MungeTabLabel::SHAPE,
-            MungeTab::Splice => MungeTabLabel::SPLICE,
+            ManipulationTab::Clear => ManipulationTabLabel::CLEAR,
+            ManipulationTab::Copy => ManipulationTabLabel::COPY,
+            ManipulationTab::Random => ManipulationTabLabel::RANDOM,
+            ManipulationTab::Reverse => ManipulationTabLabel::REVERSE,
+            ManipulationTab::Roll => ManipulationTabLabel::ROLL,
+            ManipulationTab::Shape => ManipulationTabLabel::SHAPE,
+            ManipulationTab::Splice => ManipulationTabLabel::SPLICE,
         }
     }
 }
 
-/// A munge: its label, its tab, what it needs of the pattern (each need with the words refusing it), what it asks
-/// and the change it makes.
-pub struct Munge {
+/// A manipulation: its label, its tab, what it needs of the pattern (each need with the words refusing it), what it
+/// asks and the change it makes.
+pub struct Manipulation {
     pub label: &'static str,
-    pub tab: MungeTab,
+    pub tab: ManipulationTab,
     needs: &'static [(Need, &'static str)],
     asks: Asks,
     make: Make,
 }
 
-/// What a munge needs of the pattern before it asks anything.
+/// What a manipulation needs of the pattern before it asks anything.
 #[derive(Clone, Copy)]
 enum Need {
     /// A step after the cursor's.
@@ -103,8 +103,8 @@ enum Need {
     OwnPattern,
 }
 
-/// What a munge asks before it is made: nothing; a whole number between bounds, the box holding a first one where
-/// it has one; or another pattern of the set.
+/// What a manipulation asks before it is made: nothing; a whole number between bounds, the box showing a first one
+/// where it has one; or another pattern of the set.
 enum Asks {
     Nothing,
     Number {
@@ -117,104 +117,141 @@ enum Asks {
     },
 }
 
-/// The change a munge makes: of the pattern alone, the cursor staying where it is; or one that reads more of the set,
-/// adds to it or moves the cursor.
+/// The change a manipulation makes: of the pattern alone, the cursor staying where it is; or one that reads more of the
+/// set, adds to it or moves the cursor.
 enum Make {
     Pattern(
         fn(
             &mut Pattern,
-            &mut MungeInput<'_>,
+            &mut ManipulationInput<'_>,
             &mut MersenneTwister,
         ) -> Result<(), NearestValueError>,
     ),
-    Set(fn(&mut EditScope<'_>, &mut MungeInput<'_>) -> Result<Outcome, Refused>),
+    Set(fn(&mut EditScope<'_>, &mut ManipulationInput<'_>) -> Result<Outcome, Refused>),
 }
 
-/// What a munge is made with: the pattern as its page stands, and the answer it was given.
-pub struct MungeInput<'a> {
+/// What a manipulation is made with: the pattern as its page is now, and the answer it was given.
+pub struct ManipulationInput<'a> {
     target: &'a WholePattern,
     answer: Option<&'a Answer>,
 }
 
-/// Munge: the munges listed in their tabs, the one chosen asking what it takes, then made.
-pub static MUNGE: Operation =
-    Operation::asks_each(ActionTitle::MUNGE, munge_prompt, Change::Edit(apply_munge));
+/// Manipulate: the manipulations listed in their tabs, the one chosen asking what it takes, then made.
+pub static MANIPULATE: Operation = Operation::asks_each(
+    ActionTitle::MANIPULATE,
+    manipulation_prompt,
+    Change::Edit(apply_manipulation),
+);
 
-/// Every munge, one row each.
-pub static MUNGES: [Munge; 38] = [
-    Munge::changing(MungeTab::Clear, MungeLabel::CLEAR_ALL, |pattern, _, _| {
-        pattern.clear_every(EVERY_STEP)
-    }),
-    Munge::changing(MungeTab::Clear, MungeLabel::CLEAR_ALL_BUT_PITCH, |pattern, _, _| {
-        pattern.clear_all_but_pitch();
-        Ok(())
-    }),
-    Munge::changing(MungeTab::Clear, MungeLabel::CLEAR_CHORDS, |pattern, _, _| {
-        pattern.clear_chords();
-        Ok(())
-    }),
-    Munge::changing(MungeTab::Clear, MungeLabel::CLEAR_STATEMENTS, |pattern, _, _| {
-        pattern.clear_statements();
-        Ok(())
-    }),
-    Munge {
+/// Every manipulation, one row each.
+pub static MANIPULATIONS: [Manipulation; 38] = [
+    Manipulation::changing(
+        ManipulationTab::Clear,
+        ManipulationLabel::CLEAR_ALL,
+        |pattern, _, _| pattern.clear_every(EVERY_STEP),
+    ),
+    Manipulation::changing(
+        ManipulationTab::Clear,
+        ManipulationLabel::CLEAR_ALL_BUT_PITCH,
+        |pattern, _, _| {
+            pattern.clear_all_but_pitch();
+            Ok(())
+        },
+    ),
+    Manipulation::changing(
+        ManipulationTab::Clear,
+        ManipulationLabel::CLEAR_CHORDS,
+        |pattern, _, _| {
+            pattern.clear_chords();
+            Ok(())
+        },
+    ),
+    Manipulation::changing(
+        ManipulationTab::Clear,
+        ManipulationLabel::CLEAR_STATEMENTS,
+        |pattern, _, _| {
+            pattern.clear_statements();
+            Ok(())
+        },
+    ),
+    Manipulation {
         asks: Asks::Number {
             title: messages::MSG_CLEAR_EVERY_PROMPT,
             range: |target| up_to_steps(target, MIN_STEPS),
             first: no_first,
         },
-        ..Munge::changing(MungeTab::Clear, MungeLabel::CLEAR_EVERY, |pattern, input, _| {
-            pattern.clear_every(input.number())
-        })
+        ..Manipulation::changing(
+            ManipulationTab::Clear,
+            ManipulationLabel::CLEAR_EVERY,
+            |pattern, input, _| pattern.clear_every(input.number()),
+        )
     },
-    Munge {
+    Manipulation {
         needs: &[(Need::StepAfter, errors::ERR_NOTHING_TO_CROP)],
-        ..Munge::changing(MungeTab::Clear, MungeLabel::CROP, |pattern, input, _| {
-            pattern.set_steps(input.target.step as i128 + 1)
-        })
+        ..Manipulation::changing(
+            ManipulationTab::Clear,
+            ManipulationLabel::CROP,
+            |pattern, input, _| pattern.set_steps(input.target.step as i128 + 1),
+        )
     },
-    Munge::making(MungeTab::Copy, MungeLabel::COPY_BEFORE_TO_END, |scope, input| {
-        copy_steps(scope, input.target, Copied { before: true, to_start: false })
-    }),
-    Munge::making(MungeTab::Copy, MungeLabel::COPY_AFTER_TO_END, |scope, input| {
-        copy_steps(scope, input.target, Copied { before: false, to_start: false })
-    }),
-    Munge::making(MungeTab::Copy, MungeLabel::COPY_BEFORE_TO_START, |scope, input| {
-        copy_steps(scope, input.target, Copied { before: true, to_start: true })
-    }),
-    Munge::making(MungeTab::Copy, MungeLabel::COPY_AFTER_TO_START, |scope, input| {
-        copy_steps(scope, input.target, Copied { before: false, to_start: true })
-    }),
-    Munge::making(MungeTab::Copy, MungeLabel::MIRROR, |scope, input| {
+    Manipulation::making(
+        ManipulationTab::Copy,
+        ManipulationLabel::COPY_BEFORE_TO_END,
+        |scope, input| copy_steps(scope, input.target, Copied { before: true, to_start: false }),
+    ),
+    Manipulation::making(
+        ManipulationTab::Copy,
+        ManipulationLabel::COPY_AFTER_TO_END,
+        |scope, input| copy_steps(scope, input.target, Copied { before: false, to_start: false }),
+    ),
+    Manipulation::making(
+        ManipulationTab::Copy,
+        ManipulationLabel::COPY_BEFORE_TO_START,
+        |scope, input| copy_steps(scope, input.target, Copied { before: true, to_start: true }),
+    ),
+    Manipulation::making(
+        ManipulationTab::Copy,
+        ManipulationLabel::COPY_AFTER_TO_START,
+        |scope, input| copy_steps(scope, input.target, Copied { before: false, to_start: true }),
+    ),
+    Manipulation::making(ManipulationTab::Copy, ManipulationLabel::MIRROR, |scope, input| {
         refuse_if_too_long(input.target.steps * DOUBLED)?;
         change_pattern(scope.setlist, input.target, Pattern::mirror)?;
         Ok(Outcome::default())
     }),
-    Munge {
+    Manipulation {
         asks: Asks::Pattern { title: messages::MSG_INTERLEAVE_CHOICE_TITLE },
-        ..Munge::making(MungeTab::Splice, MungeLabel::INTERLEAVE, |scope, input| {
-            combine(scope, input, Combined::Interleave)
-        })
+        ..Manipulation::making(
+            ManipulationTab::Splice,
+            ManipulationLabel::INTERLEAVE,
+            |scope, input| combine(scope, input, Combined::Interleave),
+        )
     },
-    Munge {
+    Manipulation {
         asks: Asks::Pattern { title: messages::MSG_SPLICE_CHOICE_TITLE },
-        ..Munge::making(MungeTab::Splice, MungeLabel::SPLICE, |scope, input| {
-            combine(scope, input, Combined::SpliceAfter)
-        })
+        ..Manipulation::making(
+            ManipulationTab::Splice,
+            ManipulationLabel::SPLICE,
+            |scope, input| combine(scope, input, Combined::SpliceAfter),
+        )
     },
-    Munge {
+    Manipulation {
         asks: Asks::Pattern { title: messages::MSG_SPLICE_BEFORE_CHOICE_TITLE },
-        ..Munge::making(MungeTab::Splice, MungeLabel::SPLICE_BEFORE, |scope, input| {
-            combine(scope, input, Combined::SpliceBefore)
-        })
+        ..Manipulation::making(
+            ManipulationTab::Splice,
+            ManipulationLabel::SPLICE_BEFORE,
+            |scope, input| combine(scope, input, Combined::SpliceBefore),
+        )
     },
-    Munge {
+    Manipulation {
         asks: Asks::Pattern { title: messages::MSG_SPLICE_AT_CURSOR_CHOICE_TITLE },
-        ..Munge::making(MungeTab::Splice, MungeLabel::SPLICE_AT_CURSOR, |scope, input| {
-            combine(scope, input, Combined::SpliceAtCursor)
-        })
+        ..Manipulation::making(
+            ManipulationTab::Splice,
+            ManipulationLabel::SPLICE_AT_CURSOR,
+            |scope, input| combine(scope, input, Combined::SpliceAtCursor),
+        )
     },
-    Munge {
+    Manipulation {
         needs: &[
             (Need::OwnPattern, errors::ERR_PREVIEW_KEEPS_ITS_NAME),
             (Need::TwoSteps, errors::ERR_ONE_STEP),
@@ -224,182 +261,235 @@ pub static MUNGES: [Munge; 38] = [
             range: |target| WholeRange { lowest: MIN_ROLL, highest: last_step(target) },
             first: |target| Some(SPLIT_STEPS.min(last_step(target))),
         },
-        ..Munge::making(MungeTab::Splice, MungeLabel::SPLIT, split)
+        ..Manipulation::making(ManipulationTab::Splice, ManipulationLabel::SPLIT, split)
     },
-    Munge::changing(MungeTab::Reverse, MungeLabel::REVERSE_PITCHES, |pattern, _, _| {
-        pattern.reverse_pitches();
-        Ok(())
-    }),
-    Munge::changing(MungeTab::Random, MungeLabel::RANDOMIZE_PITCHES, |pattern, _, random| {
-        pattern.randomize_pitches(random);
-        Ok(())
-    }),
-    Munge::making(MungeTab::Shape, MungeLabel::INVERT_MELODY, invert_melody),
-    Munge::making(MungeTab::Shape, MungeLabel::VOICE_LEADING, |scope, input| {
-        lead_voices(scope, input.target, Octaves::Stay)
-    }),
-    Munge::making(MungeTab::Shape, MungeLabel::VOICE_LEADING_OCTAVES, |scope, input| {
-        lead_voices(scope, input.target, Octaves::Move)
-    }),
-    Munge {
+    Manipulation::changing(
+        ManipulationTab::Reverse,
+        ManipulationLabel::REVERSE_PITCHES,
+        |pattern, _, _| {
+            pattern.reverse_pitches();
+            Ok(())
+        },
+    ),
+    Manipulation::changing(
+        ManipulationTab::Random,
+        ManipulationLabel::RANDOMIZE_PITCHES,
+        |pattern, _, random| {
+            pattern.randomize_pitches(random);
+            Ok(())
+        },
+    ),
+    Manipulation::making(ManipulationTab::Shape, ManipulationLabel::INVERT_MELODY, invert_melody),
+    Manipulation::making(
+        ManipulationTab::Shape,
+        ManipulationLabel::VOICE_LEADING,
+        |scope, input| lead_voices(scope, input.target, Octaves::Stay),
+    ),
+    Manipulation::making(
+        ManipulationTab::Shape,
+        ManipulationLabel::VOICE_LEADING_OCTAVES,
+        |scope, input| lead_voices(scope, input.target, Octaves::Move),
+    ),
+    Manipulation {
         needs: &[(Need::StepAfter, errors::ERR_NOTHING_AFTER)],
-        ..Munge::changing(MungeTab::Reverse, MungeLabel::REVERSE_AFTER, |pattern, input, _| {
-            pattern.reverse_after(input.target.step)
-        })
+        ..Manipulation::changing(
+            ManipulationTab::Reverse,
+            ManipulationLabel::REVERSE_AFTER,
+            |pattern, input, _| pattern.reverse_after(input.target.step),
+        )
     },
-    Munge {
+    Manipulation {
         needs: &[(Need::StepBefore, errors::ERR_NOTHING_BEFORE)],
-        ..Munge::changing(MungeTab::Reverse, MungeLabel::REVERSE_BEFORE, |pattern, input, _| {
-            pattern.reverse_before(input.target.step)
-        })
+        ..Manipulation::changing(
+            ManipulationTab::Reverse,
+            ManipulationLabel::REVERSE_BEFORE,
+            |pattern, input, _| pattern.reverse_before(input.target.step),
+        )
     },
-    Munge {
+    Manipulation {
         needs: &[(Need::TwoSteps, errors::ERR_ONE_STEP)],
-        ..Munge::changing(MungeTab::Reverse, MungeLabel::REVERSE, |pattern, _, _| pattern.reverse())
+        ..Manipulation::changing(
+            ManipulationTab::Reverse,
+            ManipulationLabel::REVERSE,
+            |pattern, _, _| pattern.reverse(),
+        )
     },
-    Munge {
+    Manipulation {
         needs: &[(Need::TwoSteps, errors::ERR_NOTHING_TO_PIVOT)],
-        ..Munge::making(MungeTab::Reverse, MungeLabel::PIVOT, |scope, input| {
-            let mut moved = input.target.step;
-            change_pattern(scope.setlist, input.target, |pattern| {
-                pattern.pivot_around(input.target.step).map(|to| moved = to)
-            })?;
-            Ok(Outcome::at_step(Some(moved)))
-        })
+        ..Manipulation::making(
+            ManipulationTab::Reverse,
+            ManipulationLabel::PIVOT,
+            |scope, input| {
+                let mut moved = input.target.step;
+                change_pattern(scope.setlist, input.target, |pattern| {
+                    pattern.pivot_around(input.target.step).map(|to| moved = to)
+                })?;
+                Ok(Outcome::at_step(Some(moved)))
+            },
+        )
     },
-    Munge {
+    Manipulation {
         needs: &[(Need::TwoSteps, errors::ERR_ONE_STEP)],
-        ..Munge::changing(MungeTab::Random, MungeLabel::RANDOMIZE, |pattern, _, random| {
-            pattern.shuffle(random)
-        })
+        ..Manipulation::changing(
+            ManipulationTab::Random,
+            ManipulationLabel::RANDOMIZE,
+            |pattern, _, random| pattern.shuffle(random),
+        )
     },
-    Munge {
+    Manipulation {
         needs: &[(Need::TwoSteps, errors::ERR_ONE_STEP)],
-        ..Munge::changing(
-            MungeTab::Random,
-            MungeLabel::RANDOMIZE_AFTER,
+        ..Manipulation::changing(
+            ManipulationTab::Random,
+            ManipulationLabel::RANDOMIZE_AFTER,
             |pattern, input, random| pattern.shuffle_from(input.target.step, random),
         )
     },
-    Munge {
+    Manipulation {
         needs: &[(Need::TwoSteps, errors::ERR_ONE_STEP)],
-        ..Munge::changing(
-            MungeTab::Random,
-            MungeLabel::RANDOMIZE_BEFORE,
+        ..Manipulation::changing(
+            ManipulationTab::Random,
+            ManipulationLabel::RANDOMIZE_BEFORE,
             |pattern, input, random| pattern.shuffle_through(input.target.step, random),
         )
     },
-    Munge::changing(MungeTab::Shape, MungeLabel::JOIN_NOTES, |pattern, _, _| {
-        pattern.join_repeated_notes();
-        Ok(())
-    }),
-    Munge::changing(MungeTab::Shape, MungeLabel::DIVIDE_NOTES, |pattern, input, _| {
-        let covering = covering_notes(pattern, input.target.step_size);
-        pattern.divide_long_notes(&covering);
-        Ok(())
-    }),
-    Munge::changing(MungeTab::Random, MungeLabel::RANDOMIZE_RHYTHM, |pattern, _, random| {
-        pattern.randomize_rhythm(random)
-    }),
-    Munge {
+    Manipulation::changing(
+        ManipulationTab::Shape,
+        ManipulationLabel::JOIN_NOTES,
+        |pattern, _, _| {
+            pattern.join_repeated_notes();
+            Ok(())
+        },
+    ),
+    Manipulation::changing(
+        ManipulationTab::Shape,
+        ManipulationLabel::DIVIDE_NOTES,
+        |pattern, input, _| {
+            let covering = covering_notes(pattern, input.target.step_size);
+            pattern.divide_long_notes(&covering);
+            Ok(())
+        },
+    ),
+    Manipulation::changing(
+        ManipulationTab::Random,
+        ManipulationLabel::RANDOMIZE_RHYTHM,
+        |pattern, _, random| pattern.randomize_rhythm(random),
+    ),
+    Manipulation {
         asks: Asks::Number {
             title: messages::MSG_ROLL_LEFT_PROMPT,
             range: roll_range,
             first: no_first,
         },
-        ..Munge::changing(MungeTab::Roll, MungeLabel::ROLL_LEFT, |pattern, input, _| {
-            pattern.roll(input.number())
-        })
+        ..Manipulation::changing(
+            ManipulationTab::Roll,
+            ManipulationLabel::ROLL_LEFT,
+            |pattern, input, _| pattern.roll(input.number()),
+        )
     },
-    Munge {
+    Manipulation {
         asks: Asks::Number {
             title: messages::MSG_ROLL_RIGHT_PROMPT,
             range: roll_range,
             first: no_first,
         },
-        ..Munge::changing(MungeTab::Roll, MungeLabel::ROLL_RIGHT, |pattern, input, _| {
-            pattern.roll(-input.number())
-        })
+        ..Manipulation::changing(
+            ManipulationTab::Roll,
+            ManipulationLabel::ROLL_RIGHT,
+            |pattern, input, _| pattern.roll(-input.number()),
+        )
     },
-    Munge {
+    Manipulation {
         needs: &[(Need::StepBefore, errors::ERR_NOTHING_BEFORE)],
-        ..Munge::changing(MungeTab::Roll, MungeLabel::ROLL_LEFT_AT_CURSOR, |pattern, input, _| {
-            pattern.roll_through(input.target.step)
-        })
+        ..Manipulation::changing(
+            ManipulationTab::Roll,
+            ManipulationLabel::ROLL_LEFT_AT_CURSOR,
+            |pattern, input, _| pattern.roll_through(input.target.step),
+        )
     },
-    Munge {
+    Manipulation {
         needs: &[(Need::StepAfter, errors::ERR_NOTHING_AFTER)],
-        ..Munge::changing(MungeTab::Roll, MungeLabel::ROLL_RIGHT_AT_CURSOR, |pattern, input, _| {
-            pattern.roll_from(input.target.step)
-        })
+        ..Manipulation::changing(
+            ManipulationTab::Roll,
+            ManipulationLabel::ROLL_RIGHT_AT_CURSOR,
+            |pattern, input, _| pattern.roll_from(input.target.step),
+        )
     },
-    Munge {
+    Manipulation {
         asks: Asks::Number {
             title: messages::MSG_HUMANIZE_PROMPT,
             range: |_| WholeRange { lowest: MIN_VELOCITY, highest: MAX_VELOCITY },
             first: no_first,
         },
-        ..Munge::changing(
-            MungeTab::Random,
-            MungeLabel::HUMANIZE_VELOCITY,
+        ..Manipulation::changing(
+            ManipulationTab::Random,
+            ManipulationLabel::HUMANIZE_VELOCITY,
             |pattern, input, random| {
                 pattern.humanize_velocity(input.number(), random);
                 Ok(())
             },
         )
     },
-    Munge::changing(MungeTab::Shape, MungeLabel::SMOOTH_VELOCITY, |pattern, _, _| {
-        pattern.smooth_velocity();
-        Ok(())
-    }),
-    Munge::changing(MungeTab::Shape, MungeLabel::SMOOTH_CCS, |pattern, _, _| {
-        pattern.smooth_ccs();
-        Ok(())
-    }),
+    Manipulation::changing(
+        ManipulationTab::Shape,
+        ManipulationLabel::SMOOTH_VELOCITY,
+        |pattern, _, _| {
+            pattern.smooth_velocity();
+            Ok(())
+        },
+    ),
+    Manipulation::changing(
+        ManipulationTab::Shape,
+        ManipulationLabel::SMOOTH_CCS,
+        |pattern, _, _| {
+            pattern.smooth_ccs();
+            Ok(())
+        },
+    ),
 ];
 
-impl Munge {
-    /// A munge that changes the pattern alone, needing and asking nothing.
+impl Manipulation {
+    /// A manipulation that changes the pattern alone, needing and asking nothing.
     const fn changing(
-        tab: MungeTab,
+        tab: ManipulationTab,
         label: &'static str,
         change: fn(
             &mut Pattern,
-            &mut MungeInput<'_>,
+            &mut ManipulationInput<'_>,
             &mut MersenneTwister,
         ) -> Result<(), NearestValueError>,
-    ) -> Munge {
-        Munge { label, tab, needs: &[], asks: Asks::Nothing, make: Make::Pattern(change) }
+    ) -> Manipulation {
+        Manipulation { label, tab, needs: &[], asks: Asks::Nothing, make: Make::Pattern(change) }
     }
 
-    /// A munge that reads more of the set, adds to it or moves the cursor, needing and asking nothing.
+    /// A manipulation that reads more of the set, adds to it or moves the cursor, needing and asking nothing.
     const fn making(
-        tab: MungeTab,
+        tab: ManipulationTab,
         label: &'static str,
-        make: fn(&mut EditScope<'_>, &mut MungeInput<'_>) -> Result<Outcome, Refused>,
-    ) -> Munge {
-        Munge { label, tab, needs: &[], asks: Asks::Nothing, make: Make::Set(make) }
+        make: fn(&mut EditScope<'_>, &mut ManipulationInput<'_>) -> Result<Outcome, Refused>,
+    ) -> Manipulation {
+        Manipulation { label, tab, needs: &[], asks: Asks::Nothing, make: Make::Set(make) }
     }
 
-    /// The munge of a label.
-    pub fn named(label: &str) -> Option<&'static Munge> {
-        MUNGES.iter().find(|munge| munge.label == label)
+    /// The manipulation of a label.
+    pub fn named(label: &str) -> Option<&'static Manipulation> {
+        MANIPULATIONS.iter().find(|manipulation| manipulation.label == label)
     }
 
-    /// Every munge in its tab, as Munge's dialog shows them: the tabs in their order, each tab's munges by label,
-    /// whatever their letters' case.
-    pub fn tabs() -> Vec<(MungeTab, Vec<&'static Munge>)> {
-        let in_tab = |tab: MungeTab| {
-            let mut munges: Vec<&Munge> = MUNGES.iter().filter(|munge| munge.tab == tab).collect();
-            munges.sort_by_key(|munge| munge.label.to_lowercase());
-            (tab, munges)
+    /// Every manipulation in its tab, as Manipulate's dialog shows them: the tabs in their order, each tab's
+    /// manipulations by label, whatever their letters' case.
+    pub fn tabs() -> Vec<(ManipulationTab, Vec<&'static Manipulation>)> {
+        let in_tab = |tab: ManipulationTab| {
+            let mut manipulations: Vec<&Manipulation> =
+                MANIPULATIONS.iter().filter(|manipulation| manipulation.tab == tab).collect();
+            manipulations.sort_by_key(|manipulation| manipulation.label.to_lowercase());
+            (tab, manipulations)
         };
-        MungeTab::ALL.into_iter().map(in_tab).collect()
+        ManipulationTab::ALL.into_iter().map(in_tab).collect()
     }
 
-    /// What the munge asks of a pattern before it is made: a whole number typed, the box holding a first one where the
-    /// munge gives one, or another pattern chosen among those whose steps it can take; none where it asks nothing.
-    /// Refused where it cannot be made whatever the answer.
+    /// What the manipulation asks of a pattern before it is made: a whole number typed, the box showing a first one
+    /// where the manipulation gives one, or another pattern chosen among those whose steps it can take; none where it
+    /// asks nothing. Refused where it cannot be made whatever the answer.
     pub fn prompt(
         &self,
         setlist: &Setlist,
@@ -421,12 +511,12 @@ impl Munge {
         }
     }
 
-    /// Makes the munge of a pattern with the answer it asked for, drawing what is random from a generator; refused,
-    /// the set as it was, where it cannot be made.
+    /// Makes the manipulation of a pattern with the answer it asked for, drawing what is random from a generator;
+    /// refused, the set as it was, where it cannot be made.
     pub fn make(
         &self,
         scope: &mut EditScope<'_>,
-        mut input: MungeInput<'_>,
+        mut input: ManipulationInput<'_>,
         random: &mut MersenneTwister,
     ) -> Result<Outcome, Refused> {
         let target = input.target;
@@ -454,12 +544,12 @@ impl Need {
     }
 }
 
-impl<'a> MungeInput<'a> {
-    pub fn new(target: &'a WholePattern, answer: Option<&'a Answer>) -> MungeInput<'a> {
-        MungeInput { target, answer }
+impl<'a> ManipulationInput<'a> {
+    pub fn new(target: &'a WholePattern, answer: Option<&'a Answer>) -> ManipulationInput<'a> {
+        ManipulationInput { target, answer }
     }
 
-    /// The number the munge was given, none counting as 0.
+    /// The number the manipulation was given, none counting as 0.
     fn number(&self) -> i64 {
         match self.answer {
             Some(Answer::Number(number)) => *number,
@@ -468,50 +558,51 @@ impl<'a> MungeInput<'a> {
     }
 }
 
-/// Munge's prompts: the munges listed in their tabs, choosing one giving its label; then what the munge
-/// chosen asks.
-fn munge_prompt(scope: ReadScope<'_>, request: &Request) -> Result<Option<Dialog>, Refused> {
+/// Manipulate's prompts: the manipulations listed in their tabs, choosing one giving its label; then what the
+/// manipulation chosen asks.
+fn manipulation_prompt(scope: ReadScope<'_>, request: &Request) -> Result<Option<Dialog>, Refused> {
     let setlist = scope.setlist();
     let Some(pattern) = request.pattern() else { return Ok(None) };
     match request.answers.as_slice() {
-        [] => Ok(Some(Dialog::choice_in_tabs(messages::MSG_MUNGE_TITLE, munge_tabs()))),
-        [chosen] => chosen_munge(chosen).map_or(Ok(None), |munge| munge.prompt(setlist, pattern)),
+        [] => Ok(Some(Dialog::choice_in_tabs(messages::MSG_MANIPULATE_TITLE, manipulation_tabs()))),
+        [chosen] => chosen_manipulation(chosen)
+            .map_or(Ok(None), |manipulation| manipulation.prompt(setlist, pattern)),
         _ => Ok(None),
     }
 }
 
-/// Munge's tabs, each by its title with its munges' rows, each row a munge's label.
-fn munge_tabs() -> Vec<(&'static str, Vec<ChoiceRow>)> {
-    let row =
-        |munge: &&Munge| ChoiceRow::new(vec![munge.label.to_string()], Answer::Word(munge.label));
-    let tab =
-        |(tab, munges): (MungeTab, Vec<&Munge>)| (tab.label(), munges.iter().map(row).collect());
-    Munge::tabs().into_iter().map(tab).collect()
+/// Manipulate's tabs, each by its title with its manipulations' rows, each row a manipulation's label.
+fn manipulation_tabs() -> Vec<(&'static str, Vec<ChoiceRow>)> {
+    let row = |manipulation: &&Manipulation| {
+        ChoiceRow::new(vec![manipulation.label.to_string()], Answer::Word(manipulation.label))
+    };
+    let tab = |(tab, manipulations): (ManipulationTab, Vec<&Manipulation>)| {
+        (tab.label(), manipulations.iter().map(row).collect())
+    };
+    Manipulation::tabs().into_iter().map(tab).collect()
 }
 
-/// The munge an answer chose, by its label.
-fn chosen_munge(answer: &Answer) -> Option<&'static Munge> {
+/// The manipulation an answer chose, by its label.
+fn chosen_manipulation(answer: &Answer) -> Option<&'static Manipulation> {
     match answer {
-        Answer::Word(label) => Munge::named(label),
+        Answer::Word(label) => Manipulation::named(label),
         _ => None,
     }
 }
 
-/// Munge made: the munge chosen, with the answer it asked for.
-fn apply_munge(
+/// Manipulate made: the manipulation chosen, with the answer it asked for.
+fn apply_manipulation(
     scope: &mut EditScope<'_>,
     request: &Request,
     random: &mut MersenneTwister,
 ) -> Result<Outcome, Refused> {
     let Some(pattern) = request.pattern() else { return Ok(Outcome::default()) };
-    let Some((munge, asked)) = request
-        .answers
-        .split_first()
-        .and_then(|(chosen, asked)| chosen_munge(chosen).map(|munge| (munge, asked.first())))
-    else {
+    let Some((manipulation, asked)) = request.answers.split_first().and_then(|(chosen, asked)| {
+        chosen_manipulation(chosen).map(|manipulation| (manipulation, asked.first()))
+    }) else {
         return Ok(Outcome::default());
     };
-    munge.make(scope, MungeInput::new(pattern, asked), random)
+    manipulation.make(scope, ManipulationInput::new(pattern, asked), random)
 }
 
 /// The pattern's last step, counted from 0.
@@ -532,11 +623,11 @@ fn no_first(_: &WholePattern) -> Option<i64> {
     None
 }
 
-/// Refused where a munge would leave the pattern more steps than a pattern has.
+/// Refused where a manipulation would leave the pattern more steps than a pattern has.
 fn refuse_if_too_long(steps: usize) -> Result<(), Refused> {
     if steps > MAX_STEPS as usize {
         let words = [(fill::STEPS, steps.into()), (fill::MOST, MAX_STEPS.into())];
-        return Err(Refused::said(named(errors::ERR_MUNGE_TOO_MANY_STEPS, &words)));
+        return Err(Refused::said(named(errors::ERR_MANIPULATION_TOO_MANY_STEPS, &words)));
     }
     Ok(())
 }
@@ -582,7 +673,7 @@ enum Combined {
 /// Interleaves or splices another pattern into the pattern; the cursor stays on its note.
 fn combine(
     scope: &mut EditScope<'_>,
-    input: &MungeInput<'_>,
+    input: &ManipulationInput<'_>,
     combined: Combined,
 ) -> Result<Outcome, Refused> {
     let target = input.target;
@@ -611,7 +702,7 @@ fn combine(
 }
 
 /// Splits the pattern into new patterns of the steps given, named after it; the message names them.
-fn split(scope: &mut EditScope<'_>, input: &mut MungeInput<'_>) -> Result<Outcome, Refused> {
+fn split(scope: &mut EditScope<'_>, input: &mut ManipulationInput<'_>) -> Result<Outcome, Refused> {
     let made = split_pattern(scope, &input.target.name, input.number() as usize)?;
     Ok(Outcome::with_notice(messages::MSG_SPLIT_TITLE, vec![split_message(&made)]))
 }
@@ -678,11 +769,12 @@ fn split_message(made: &[String]) -> String {
 /// Turns the melody upside down around the cursor's note, in the scale the pattern plays in.
 fn invert_melody(
     scope: &mut EditScope<'_>,
-    input: &mut MungeInput<'_>,
+    input: &mut ManipulationInput<'_>,
 ) -> Result<Outcome, Refused> {
     let target = input.target;
-    let size =
-        target.scale_size.ok_or_else(|| Refused::said(errors::ERR_MUNGE_NO_SCALE.to_string()))?;
+    let size = target
+        .scale_size
+        .ok_or_else(|| Refused::said(errors::ERR_MANIPULATION_NO_SCALE.to_string()))?;
     let (step, octave) = (target.step, target.default_octave);
     change_pattern(scope.setlist, target, |pattern| pattern.invert_melody(step, size, octave))?;
     Ok(Outcome::default())
@@ -702,7 +794,7 @@ fn lead_voices(
     octaves: Octaves,
 ) -> Result<Outcome, Refused> {
     if target.scale_size.is_none() {
-        return Err(Refused::said(errors::ERR_MUNGE_NO_SCALE.to_string()));
+        return Err(Refused::said(errors::ERR_MANIPULATION_NO_SCALE.to_string()));
     }
     let is_chord = |pattern: &Pattern, step: usize| {
         pattern.has_note(step) && value(pattern, PatternRowWords::CHORD, step).is_some()

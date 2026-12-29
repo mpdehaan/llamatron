@@ -23,7 +23,7 @@ use llamatron_model::objects::pattern::hit_edits::{
 };
 use llamatron_model::objects::pattern::kit_hits::{HitVelocity, KitHit, NEW_HIT};
 use llamatron_model::objects::pattern::kit_lanes::KitLane;
-use llamatron_model::objects::pattern::munge_table::MUNGES;
+use llamatron_model::objects::pattern::manipulation_table::MANIPULATIONS;
 use llamatron_model::objects::pattern::note_edits::{
     NotePlace, ERASE_NOTE, GRAB_NOTE, LENGTHEN_NOTE, PLACE_NOTE, SHARP_OR_FLAT, SHORTEN_NOTE,
     SPLIT_NOTE,
@@ -37,7 +37,7 @@ use llamatron_model::objects::pattern::{
 use llamatron_model::objects::setlist::pattern_groups::BlankPattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
-use llamatron_strings::labels::MungeLabel;
+use llamatron_strings::labels::ManipulationLabel;
 
 use crate::operations::GLOBAL;
 
@@ -393,8 +393,8 @@ fn a_long_note_split_has_every_value_of_the_note_on_both_parts_and_lasts_as_long
     }
 }
 
-/// A munge that takes another pattern lists only the patterns it can take: those of the pattern's kind, and none for a
-/// kit's, which it refuses.
+/// A manipulation that takes another pattern lists only the patterns it can take: those of the pattern's kind, and none
+/// for a kit's, which it refuses.
 #[test]
 fn interleave_and_splice_list_only_the_patterns_they_can_take() {
     let mut set = one_pattern(TrackType::Normal, STEPS).expect("a pattern");
@@ -410,16 +410,18 @@ fn interleave_and_splice_list_only_the_patterns_they_can_take() {
         set.add_blank_pattern(&blank).expect("a pattern added");
     }
     let combining = [
-        MungeLabel::INTERLEAVE,
-        MungeLabel::SPLICE,
-        MungeLabel::SPLICE_BEFORE,
-        MungeLabel::SPLICE_AT_CURSOR,
+        ManipulationLabel::INTERLEAVE,
+        ManipulationLabel::SPLICE,
+        ManipulationLabel::SPLICE_BEFORE,
+        ManipulationLabel::SPLICE_AT_CURSOR,
     ];
     for label in combining {
-        let munge = MUNGES.iter().find(|munge| munge.label == label).expect("the munge");
+        let manipulation = MANIPULATIONS.iter().find(|manipulation| manipulation.label == label);
+        let manipulation = manipulation.expect("the manipulation");
         let asked = |name: &str| {
             let scope = ReadScope::new(&set, &GLOBAL, SONG).expect("the song");
-            munge.prompt(&set, &WholePattern::new(scope, name, FIRST_STEP).expect("the pattern"))
+            manipulation
+                .prompt(&set, &WholePattern::new(scope, name, FIRST_STEP).expect("the pattern"))
         };
         let prompt = asked(PATTERN).expect("not refused").expect("a pattern asked");
         let Some(DialogInput::Choice(choice)) = prompt.input() else { panic!("{label} lists") };

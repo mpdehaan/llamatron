@@ -11,7 +11,7 @@ use llamatron_session::input::key::Key;
 use llamatron_strings::labels::MSG_GROOVE_LABEL;
 
 use super::choose;
-use crate::testing::constants::{JUMP_KEY, MUNGE_KEY, TEST_SCENE, TEST_TRACK, UNDO_KEY};
+use crate::testing::constants::{JUMP_KEY, MANIPULATE_KEY, TEST_SCENE, TEST_TRACK, UNDO_KEY};
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
 
@@ -60,13 +60,13 @@ fn on_dropdown() -> UiDescriptionReader {
     reader
 }
 
-/// A pattern's page over which the Munge picker stands, listing its choices.
+/// A pattern's page, the Manipulate picker open over it, listing its choices.
 fn on_picker() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
     assert!(reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Single));
     reader.press(JUMP_KEY);
-    reader.press(MUNGE_KEY);
-    assert!(reader.is_subwindow_open(), "M asks how to munge");
+    reader.press(MANIPULATE_KEY);
+    assert_eq!(reader.subwindow_title(), Some("Manipulate"), "M asks how to change the pattern");
     reader
 }
 

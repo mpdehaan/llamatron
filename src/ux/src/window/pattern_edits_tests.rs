@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A pattern's page's whole-pattern edits by keys on the wizard's song: every munge, compared with the session's own, and
-//! Size and Load over, each read back from the set and undone as one step.
+//! A pattern's page's whole-pattern edits by keys on the wizard's song: every manipulation, compared with the
+//! session's own, and Size and Load over, each read back from the set and undone as one step.
 
 use std::slice::from_ref;
 
@@ -11,7 +11,9 @@ use llamatron_document::Document;
 use llamatron_model::commands::dialog::{Answer, Dialog, DialogInput};
 use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::objects::ids::TrackId;
-use llamatron_model::objects::pattern::munge_table::{Munge, MungeInput, MUNGES};
+use llamatron_model::objects::pattern::manipulation_table::{
+    Manipulation, ManipulationInput, MANIPULATIONS,
+};
 use llamatron_model::objects::pattern::notes::note_steps;
 use llamatron_model::objects::pattern::whole_pattern::{patterns_to_load_over, WholePattern};
 use llamatron_model::objects::pattern::Pattern;
@@ -19,12 +21,12 @@ use llamatron_model::objects::setlist::uses::clips_playing;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::clip_patterns::patterns_for_track;
 use llamatron_session::input::key::Key;
-use llamatron_strings::labels::{MungeLabel, MungeTabLabel};
+use llamatron_strings::labels::{ManipulationLabel, ManipulationTabLabel};
 use llamatron_strings::text::window::MSG_WINDOW_ROLL_TAB;
 
 use super::*;
 use crate::testing::constants::{
-    MUNGED_STEP, MUNGE_KEY, MUNGE_NUMBER, SIZED_STEPS, UNDO_KEY, WIZARD_SEED,
+    MANIPULATED_STEP, MANIPULATE_KEY, MANIPULATION_NUMBER, SIZED_STEPS, UNDO_KEY, WIZARD_SEED,
 };
 use crate::testing::{
     click_on, key_stroke, subwindow_marks, subwindow_rows, subwindow_tab_target, subwindow_tabs,
@@ -45,8 +47,8 @@ pub(super) fn wizard_song() -> Document {
 pub(super) fn melodic_pattern(document: &Document) -> String {
     let setlist = document.setlist();
     let names = patterns_for_track(document.scope(), melodic_track(document));
-    let is_long = |pattern: &Pattern| pattern.step_count() as usize > MUNGED_STEP + 1;
-    let has_note = |pattern: &Pattern| note_steps(pattern).contains(&MUNGED_STEP);
+    let is_long = |pattern: &Pattern| pattern.step_count() as usize > MANIPULATED_STEP + 1;
+    let has_note = |pattern: &Pattern| note_steps(pattern).contains(&MANIPULATED_STEP);
     let found = names.into_iter().find(|name| {
         let pattern = setlist.pattern(name);
         pattern.is_some_and(|pattern| is_long(pattern) && has_note(pattern))
@@ -65,7 +67,7 @@ fn melodic_track(document: &Document) -> TrackId {
 pub(super) fn on_pattern(name: &str) -> UiWindow {
     let mut window = UiWindow::new(SetSession::new(wizard_song()));
     assert!(window.open(PageAddress::pattern(name)));
-    window.session.navigation.trail_mut().top_mut().pattern.go_to_step(MUNGED_STEP);
+    window.session.navigation.trail_mut().top_mut().pattern.go_to_step(MANIPULATED_STEP);
     window
 }
 
@@ -144,41 +146,47 @@ fn go_to_row(window: &mut UiWindow, text: &str, rows: usize) {
     }
 }
 
-/// The answer the walk gives a munge's dialog: the tests' number, or the first other pattern.
+/// The answer the walk gives a manipulation's dialog: the tests' number, or the first other pattern.
 fn answer_of(dialog: &Dialog) -> Option<Answer> {
     match dialog.input() {
-        Some(DialogInput::TextInput(_)) => Some(Answer::Number(MUNGE_NUMBER)),
+        Some(DialogInput::TextInput(_)) => Some(Answer::Number(MANIPULATION_NUMBER)),
         Some(DialogInput::Choice(choice)) => choice.rows.first().map(|row| row.answer.clone()),
         None => Some(Answer::Yes),
         Some(DialogInput::Field { .. }) => None,
     }
 }
 
-/// Every munge of the session's list, chosen by M on a pattern's page and answered as asked, leaves the set as the
-/// session's munge of the pattern does with the same answer and a generator in the same state, refusing what it refuses in the info
-/// bar; each one made is one undo step.
+/// Every manipulation of the session's list, chosen by M on a pattern's page and answered as asked, leaves the set as
+/// the session's manipulation of the pattern does with the same answer and a generator in the same state, refusing what
+/// it refuses in the info bar; each one made is one undo step.
 #[test]
-fn every_munge_from_the_window_leaves_the_set_as_the_sessions_munge_does() {
+fn every_manipulation_from_the_window_leaves_the_set_as_the_sessions_manipulation_does() {
     let name = melodic_pattern(&wizard_song());
-    let munges: Vec<&Munge> = Munge::tabs().into_iter().flat_map(|(_, munges)| munges).collect();
-    assert_eq!(munges.len(), MUNGES.len(), "the list holds every munge once");
+    let manipulations: Vec<&Manipulation> =
+        Manipulation::tabs().into_iter().flat_map(|(_, manipulations)| manipulations).collect();
+    assert_eq!(manipulations.len(), MANIPULATIONS.len(), "the list holds every manipulation once");
     let mut changed = 0;
-    for munge in munges.iter().copied() {
-        let label = munge.label;
+    for manipulation in manipulations.iter().copied() {
+        let label = manipulation.label;
         let mut expected = wizard_song();
-        let target = WholePattern::new(expected.scope(), &name, MUNGED_STEP).expect("the pattern");
-        let prompt = munge.prompt(expected.setlist(), &target);
+        let target =
+            WholePattern::new(expected.scope(), &name, MANIPULATED_STEP).expect("the pattern");
+        let prompt = manipulation.prompt(expected.setlist(), &target);
         let answer = prompt.as_ref().ok().and_then(Option::as_ref).and_then(answer_of);
         let mut window = on_pattern(&name);
         let mut random = window.session.document.random().clone();
         let made = expected
             .change_whole_set(|scope, _| {
-                munge.make(scope, MungeInput::new(&target, answer.as_ref()), &mut random)
+                manipulation.make(
+                    scope,
+                    ManipulationInput::new(&target, answer.as_ref()),
+                    &mut random,
+                )
             })
             .map_err(|refused| refused.lines.concat());
         let before = set(&window);
-        press(&mut window, &[MUNGE_KEY]);
-        assert!(pick(&mut window, label), "{label} is in Munge's list");
+        press(&mut window, &[MANIPULATE_KEY]);
+        assert!(pick(&mut window, label), "{label} is in Manipulate's list");
         match &answer {
             Some(Answer::Number(number)) => type_and_answer(&mut window, &number.to_string()),
             Some(Answer::Name(other)) => {
@@ -200,42 +208,42 @@ fn every_munge_from_the_window_leaves_the_set_as_the_sessions_munge_does() {
             }
         }
     }
-    assert!(changed * 2 > munges.len(), "most munges change the pattern: {changed}");
+    assert!(changed * 2 > manipulations.len(), "most manipulations change the pattern: {changed}");
 }
 
-/// M opens Munge in tabs in the order of the alphabet, the first shown; Right shows each in turn, listing its munges
-/// in the order of the alphabet, whatever their letters' case, so that every munge is listed once.
+/// M opens Manipulate in tabs in the order of the alphabet, the first shown; Right shows each in turn, listing its
+/// manipulations in the order of the alphabet, whatever their letters' case, so that every manipulation is listed once.
 #[test]
-fn munge_shows_its_munges_in_tabs_each_in_the_order_of_the_alphabet() {
+fn manipulate_shows_its_manipulations_in_tabs_each_in_the_order_of_the_alphabet() {
     let name = melodic_pattern(&wizard_song());
     let mut window = on_pattern(&name);
-    press(&mut window, &[MUNGE_KEY]);
-    let opened = picker_shown(&window).expect("Munge is open");
+    press(&mut window, &[MANIPULATE_KEY]);
+    let opened = picker_shown(&window).expect("Manipulate is open");
     let (titles, _) = subwindow_tabs(&opened);
     let mut alphabetical = titles.clone();
     alphabetical.sort_by_key(|title| title.to_lowercase());
     assert_eq!(titles, alphabetical);
     let mut listed = 0;
     for title in &titles {
-        let subwindow = picker_shown(&window).expect("Munge is open");
+        let subwindow = picker_shown(&window).expect("Manipulate is open");
         assert_eq!(subwindow_tabs(&subwindow).1.as_ref(), Some(title));
         let rows = subwindow_rows(&subwindow);
         let mut sorted = rows.clone();
         sorted.sort_by_key(|row| row.to_lowercase());
-        assert!(!rows.is_empty(), "{title} lists munges");
+        assert!(!rows.is_empty(), "{title} lists manipulations");
         assert_eq!(rows, sorted, "{title}");
         listed += rows.len();
         press(&mut window, &[Key::Right]);
     }
-    assert_eq!(listed, MUNGES.len(), "every munge is listed once");
+    assert_eq!(listed, MANIPULATIONS.len(), "every manipulation is listed once");
 }
 
-/// Tab shows a dialog's next tab, after the last the first, in Help (F1) and in Munge, a picker in tabs, the dialog
-/// staying open over the pattern's page.
+/// Tab shows a dialog's next tab, after the last the first, in Help (F1) and in Manipulate, a picker in tabs, the
+/// dialog staying open over the pattern's page.
 #[test]
 fn tab_shows_a_dialogs_next_tab_and_after_the_last_the_first() {
     let name = melodic_pattern(&wizard_song());
-    for opener in [Key::F1, MUNGE_KEY] {
+    for opener in [Key::F1, MANIPULATE_KEY] {
         let mut window = on_pattern(&name);
         press(&mut window, &[opener]);
         let shown_tabs = |window: &mut UiWindow| {
@@ -252,38 +260,39 @@ fn tab_shows_a_dialogs_next_tab_and_after_the_last_the_first() {
     }
 }
 
-/// A click on Munge's Roll tab shows it, and choosing roll left (at cursor) there rolls the steps up to the cursor
-/// left, as the session's munge does: one undo step.
+/// A click on Manipulate's Roll tab shows it, and choosing roll left (at cursor) there rolls the steps up to the cursor
+/// left, as the session's manipulation does: one undo step.
 #[test]
-fn a_munge_chosen_from_a_clicked_tab_is_made() {
+fn a_manipulation_chosen_from_a_clicked_tab_is_made() {
     let name = melodic_pattern(&wizard_song());
     let mut window = on_pattern(&name);
     let before = set(&window);
-    let munge = Munge::named(MungeLabel::ROLL_LEFT_AT_CURSOR).expect("the munge");
+    let manipulation =
+        Manipulation::named(ManipulationLabel::ROLL_LEFT_AT_CURSOR).expect("the manipulation");
     let mut expected = wizard_song();
-    let target = WholePattern::new(expected.scope(), &name, MUNGED_STEP).expect("the pattern");
+    let target = WholePattern::new(expected.scope(), &name, MANIPULATED_STEP).expect("the pattern");
     let mut random = window.session.document.random().clone();
     let made = expected.change_whole_set(|scope, _| {
-        munge.make(scope, MungeInput::new(&target, None), &mut random)
+        manipulation.make(scope, ManipulationInput::new(&target, None), &mut random)
     });
-    assert!(made.is_ok(), "the munge is made");
-    press(&mut window, &[MUNGE_KEY]);
-    let opened = picker_shown(&window).expect("Munge is open");
-    let roll = subwindow_tab_target(&opened, MungeTabLabel::ROLL).expect("a Roll tab");
+    assert!(made.is_ok(), "the manipulation is made");
+    press(&mut window, &[MANIPULATE_KEY]);
+    let opened = picker_shown(&window).expect("Manipulate is open");
+    let roll = subwindow_tab_target(&opened, ManipulationTabLabel::ROLL).expect("a Roll tab");
     click_on(&mut window, roll, UiClickCount::Single);
-    let shown = picker_shown(&window).expect("Munge is open");
-    assert_eq!(subwindow_tabs(&shown).1.as_deref(), Some(MungeTabLabel::ROLL));
-    assert!(pick(&mut window, munge.label), "the Roll tab lists {}", munge.label);
+    let shown = picker_shown(&window).expect("Manipulate is open");
+    assert_eq!(subwindow_tabs(&shown).1.as_deref(), Some(ManipulationTabLabel::ROLL));
+    assert!(pick(&mut window, manipulation.label), "the Roll tab lists {}", manipulation.label);
     assert_eq!(&set(&window), expected.setlist());
     assert_ne!(set(&window), before, "the pattern is rolled");
     assert!(window.session.document.undo().is_some());
     assert_eq!(set(&window), before, "one undo step");
 }
 
-/// Munge's clear all, clicked on its Clear tab over the Roll the pattern's page opens on, takes away every note of the
-/// pattern at once, Munge closing, its length unchanged, as one undo step.
+/// Manipulate's clear all, clicked on its Clear tab over the Roll the pattern's page opens on, takes away every note of
+/// the pattern at once, Manipulate closing, its length unchanged, as one undo step.
 #[test]
-fn munges_clear_all_clicked_on_the_roll_takes_away_every_note_and_keeps_the_length() {
+fn manipulates_clear_all_clicked_on_the_roll_takes_away_every_note_and_leaves_the_length() {
     let name = melodic_pattern(&wizard_song());
     let mut reader = UiDescriptionReader::of(on_pattern(&name));
     let pattern = |reader: &UiDescriptionReader| {
@@ -292,10 +301,14 @@ fn munges_clear_all_clicked_on_the_roll_takes_away_every_note_and_keeps_the_leng
     let before = pattern(&reader);
     assert!(!note_steps(&before).is_empty(), "the pattern has notes");
     assert_eq!(reader.chosen_tab(), Some(MSG_WINDOW_ROLL_TAB), "the page opens on its Roll");
-    reader.press(MUNGE_KEY);
-    assert!(reader.click_subwindow_tab(MungeTabLabel::CLEAR), "Munge has a Clear tab");
-    assert!(reader.click_subwindow_row(MungeLabel::CLEAR_ALL), "{:?}", reader.subwindow_rows());
-    assert!(!reader.is_subwindow_open(), "the click chooses the row, closing Munge");
+    reader.press(MANIPULATE_KEY);
+    assert!(reader.click_subwindow_tab(ManipulationTabLabel::CLEAR), "Manipulate has a Clear tab");
+    assert!(
+        reader.click_subwindow_row(ManipulationLabel::CLEAR_ALL),
+        "{:?}",
+        reader.subwindow_rows()
+    );
+    assert!(!reader.is_subwindow_open(), "the click chooses the row, closing Manipulate");
     let after = pattern(&reader);
     assert!(note_steps(&after).is_empty(), "no note is left");
     assert_eq!(after.step_count(), before.step_count(), "the length is unchanged");

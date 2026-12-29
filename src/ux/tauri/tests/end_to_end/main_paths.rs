@@ -362,7 +362,9 @@ pub(crate) fn edit_a_pattern_by_keys_and_clicks(tour: &mut UiTour) {
     walk.tour.picture_listened_to_on_every_glass(ROLL_PICTURES);
     crate::step_dialogs::the_rolls_chord_and_keyswitch_dialogs_take_keys_and_clicks(walk.tour);
     crate::step_dialogs::the_chord_dialog_keeps_its_height_down_every_list(walk.tour);
-    crate::dialog_tabs::a_patterns_page_and_munges_tabs_show_whole_at_the_least_size(walk.tour);
+    crate::dialog_tabs::a_patterns_page_and_manipulates_tabs_show_whole_at_the_least_size(
+        walk.tour,
+    );
 }
 
 /// Arrange's first track, first scene and first clip, each opened by every way in.

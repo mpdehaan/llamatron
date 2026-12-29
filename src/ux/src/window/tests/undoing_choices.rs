@@ -26,8 +26,8 @@ use llamatron_strings::{labels, messages};
 
 use crate::description::details::{UiFieldControl, UiFieldDescription};
 use crate::testing::constants::{
-    EVERY_DIALOG_FOLDER, JUMP_KEY, MUNGE_KEY, NEW_SONG, REDO_KEY, TEST_SCENE, TEST_SET, TEST_TRACK,
-    UNDO_FOLDER, UNDO_KEY,
+    EVERY_DIALOG_FOLDER, JUMP_KEY, MANIPULATE_KEY, NEW_SONG, REDO_KEY, TEST_SCENE, TEST_SET,
+    TEST_TRACK, UNDO_FOLDER, UNDO_KEY,
 };
 use crate::testing::live_pages::address_of_each_kind;
 use crate::testing::UiDescriptionReader;
@@ -514,7 +514,7 @@ const DIALOGS: [UiDialogOpening; 11] = [
     }),
     ("a picker", |reader| {
         open_pattern(reader);
-        reader.press(MUNGE_KEY);
+        reader.press(MANIPULATE_KEY);
     }),
     ("Help", |reader| {
         reader.press(Key::F1);

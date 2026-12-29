@@ -2,13 +2,13 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A pattern's page and a dialog's row of tabs in the window's least size, through the real page: the pattern's page
-//! keeps layout rule 3 (nothing runs past what holds it, such as a field of the header over its roll); Munge, opened by
-//! M on it, stepped by Right to its last tab and by Left back to its first, keeps layout rule 24 at every tab (its More
-//! marks seen at each end with tabs past it, no tab cut at either end), each tab's picture recorded.
+//! follows layout rule 3 (nothing runs past what contains it, such as a field of the header over its roll); Manipulate,
+//! opened by M on it, stepped by Right to its last tab and by Left back to its first, follows layout rule 24 at every
+//! tab (its More marks seen at each end with tabs past it, no tab cut at either end), each tab's picture recorded.
 
-use llamatron_model::objects::pattern::munge_table::MungeTab;
+use llamatron_model::objects::pattern::manipulation_table::ManipulationTab;
 
-use crate::constants::{LEFT, MUNGE_KEY, RIGHT};
+use crate::constants::{LEFT, MANIPULATE_KEY, RIGHT};
 use crate::least_window;
 use crate::tour::UiTour;
 
@@ -38,31 +38,31 @@ pub(crate) fn hold_the_cursors_row_whole(tour: &mut UiTour, place: &str) {
     tour.expect(broken.is_empty(), format!("{place}: {broken:?}"));
 }
 
-/// Munge's row of tabs at one tab, in a window of one width: rule 24's problems told, the picture recorded under the
-/// width and the tab.
+/// Manipulate's row of tabs at one tab, in a window of one width: rule 24's problems told, the picture recorded under
+/// the width and the tab.
 fn hold_the_ends(tour: &mut UiTour, width: u32, at: usize) {
     let broken = problems_of_rule(tour, TAB_ROW_RULE);
-    tour.expect(broken.is_empty(), format!("Munge's tab {at}, {width} wide: {broken:?}"));
-    tour.picture_named(&format!("Munge {width} wide tab {at}"));
+    tour.expect(broken.is_empty(), format!("Manipulate's tab {at}, {width} wide: {broken:?}"));
+    tour.picture_named(&format!("Manipulate {width} wide tab {at}"));
 }
 
-/// On a pattern's page, in the window's least size: the page holding rule 3, where its header's columns do not all
-/// fit; then Munge opened, stepped right to its last tab and left back to its first, its row of tabs holding rule 24 at
-/// each; ESC closes it, and the window comes back to the pictures' size.
-pub(crate) fn a_patterns_page_and_munges_tabs_show_whole_at_the_least_size(tour: &mut UiTour) {
-    tour.at_least_size(a_patterns_page_and_munges_tabs_show_whole);
+/// On a pattern's page, in the window's least size: the page following rule 3, where its header's columns do not all
+/// fit; then Manipulate opened, stepped right to its last tab and left back to its first, its row of tabs following
+/// rule 24 at each; ESC closes it, and the window comes back to the pictures' size.
+pub(crate) fn a_patterns_page_and_manipulates_tabs_show_whole_at_the_least_size(tour: &mut UiTour) {
+    tour.at_least_size(a_patterns_page_and_manipulates_tabs_show_whole);
 }
 
-/// The pattern's page and Munge's tabs held in the window as it stands, the least size.
-fn a_patterns_page_and_munges_tabs_show_whole(tour: &mut UiTour) {
+/// The pattern's page and Manipulate's tabs shown whole in the window as it is, the least size.
+fn a_patterns_page_and_manipulates_tabs_show_whole(tour: &mut UiTour) {
     let (width, _) = least_window();
     let running_past = problems_of_rule(tour, NOTHING_RUNS_PAST_RULE);
     tour.expect(
         running_past.is_empty(),
         format!("a pattern's page, {width} wide: {running_past:?}"),
     );
-    tour.press(&[MUNGE_KEY]);
-    let last = MungeTab::ALL.len() - 1;
+    tour.press(&[MANIPULATE_KEY]);
+    let last = ManipulationTab::ALL.len() - 1;
     hold_the_ends(tour, width, 0);
     for at in 1..=last {
         tour.press(&[RIGHT]);

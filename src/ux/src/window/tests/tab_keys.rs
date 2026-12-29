@@ -7,7 +7,7 @@
 use llamatron_session::input::key::Key;
 
 use crate::description::window::UiScroll;
-use crate::testing::constants::{JUMP_KEY, MUNGE_KEY, TEST_SCENE, TEST_TRACK};
+use crate::testing::constants::{JUMP_KEY, MANIPULATE_KEY, TEST_SCENE, TEST_TRACK};
 use crate::testing::{subwindow_tabs, UiDescriptionReader};
 use crate::window::input::UiClickCount;
 use crate::window::tests::song_wizard::SONG_WIZARD_KEY;
@@ -100,14 +100,14 @@ fn tab_and_shift_tab_show_the_tabs_of_every_page_with_tabs() {
     }
 }
 
-/// Tab and Shift+Tab show the tabs of a dialog with tabs, Help and the Munge picker.
+/// Tab and Shift+Tab show the tabs of a dialog with tabs, Help and the Manipulate picker.
 #[test]
 fn tab_and_shift_tab_show_the_tabs_of_every_dialog_with_tabs() {
     let mut help = UiDescriptionReader::new();
     help.press(Key::F1);
-    let mut munges = on_pattern();
-    munges.press(MUNGE_KEY);
-    for (name, reader) in [("Help", &mut help), ("the Munge picker", &mut munges)] {
+    let mut manipulations = on_pattern();
+    manipulations.press(MANIPULATE_KEY);
+    for (name, reader) in [("Help", &mut help), ("the Manipulate picker", &mut manipulations)] {
         check_row((name, reader), dialog_tabs);
     }
 }

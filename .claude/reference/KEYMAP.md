@@ -212,7 +212,7 @@ a drag on it scrolls them; the cursor stays, and the next key that moves it show
 Compare with `ENTER` or a click opens the list, `[` and `]` step, and `Bksp` gives the one it starts on; a pattern
 dragged from the sidebar onto Compare with is chosen.
 
-- Every drawing: `S` Size · `M` Munge · `O` Load over · `L` Listen
+- Every drawing: `S` Size · `M` Manipulate · `O` Load over · `L` Listen
 - Every drawing while Listen plays: the view follows the play head; where that leaves the cursor off screen, Left puts
   it on the play head's step (the first step once Listen has stopped) and Right scrolls the view to it, the view then
   following the play head again while Listen plays
@@ -252,7 +252,7 @@ dragged from the sidebar onto Compare with is chosen.
   `.[]/=+-#` type its search, shown on the line over its list, which narrows to the names that contain it, in every tab, `Bksp` taking the last away (not in
   the songs' dropdown, where `N` and `Bksp` rename and delete a song, nor on the GM sound's picker, where `L`
   listens) · `ESC` or Cancel refuses; one opened as a
-  dialog has OK and Cancel under its list; one in tabs (Munge's): Left and Right the tab before and after, stopping
+  dialog has OK and Cancel under its list; one in tabs (Manipulate's): Left and Right the tab before and after, stopping
   at either end, `Tab` and `Shift+Tab` the tab after and before, round past either end, as on Help, and a click on a tab
   shows it
 - A question: Left and Right move between YES and NO · `ENTER` answers · `ESC` refuses

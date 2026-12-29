@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The prompt's picker described over the page, listing its choices, the current one marked where the prompt marks it
 //! and the cursor on the prompt's row: a dropdown under the thing it opened from, or a dialog over the glass with OK and
-//! Cancel under its list, its rows in tabs where the prompt's choice stands in tabs (Munge's).
+//! Cancel under its list, its rows in tabs where the prompt's choice is in tabs (Manipulate's).
 
 use std::ops::Range;
 

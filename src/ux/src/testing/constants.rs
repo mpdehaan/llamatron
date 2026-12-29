@@ -114,9 +114,9 @@ pub const INSERT_STEP_KEY: Key = Key::Character('i');
 pub const REMOVE_STEP_KEY: Key = Key::Character('d');
 /// The key that shows the Grooves mode's list.
 pub const GROOVES_MODE_KEY: Key = Key::Control('r');
-/// The keys that jump from a clip to its pattern and that ask how to munge it.
+/// The keys that jump from a clip to its pattern and that ask how to manipulate it.
 pub const JUMP_KEY: Key = Key::Character('j');
-pub const MUNGE_KEY: Key = Key::Character('m');
+pub const MANIPULATE_KEY: Key = Key::Character('m');
 /// A text no picker's choice holds in its name.
 pub const NO_CHOICE: &str = "zzz";
 /// The key that picks up a row of a clip's patterns.
@@ -127,10 +127,10 @@ pub const ADDED_GENERATOR: &str = "added";
 /// The names Arrange's tests rename a track and a scene to.
 pub const RENAMED_TRACK: &str = "renamed";
 pub const RENAMED_SCENE: &str = "opening";
-/// Where a pattern's page's tests put the cursor, the number they type where a munge asks one, the steps they size a
-/// pattern to.
-pub const MUNGED_STEP: usize = 2;
-pub const MUNGE_NUMBER: i64 = 2;
+/// Where a pattern's page's tests put the cursor, the number they type where a manipulation asks one, the steps they
+/// size a pattern to.
+pub const MANIPULATED_STEP: usize = 2;
+pub const MANIPULATION_NUMBER: i64 = 2;
 pub const SIZED_STEPS: i64 = 3;
 /// Texts of at most a name's characters that a person may type or paste, each with marks that a set's file, a page, a
 /// template or a path gives a meaning.

@@ -17,13 +17,15 @@ use llamatron_model::commands::outcome::Outcome;
 use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::file::constants::file_format::{PatternWords, SetSectionWords};
 use llamatron_model::objects::global::GlobalSettings;
-use llamatron_model::objects::pattern::munge_table::{Munge, MungeInput, MUNGES};
+use llamatron_model::objects::pattern::manipulation_table::{
+    Manipulation, ManipulationInput, MANIPULATIONS,
+};
 use llamatron_model::objects::pattern::whole_pattern::WholePattern;
 use llamatron_model::objects::pattern::WORDS;
 use llamatron_model::objects::setlist::pattern_groups::BlankPattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
-use llamatron_strings::labels::{MungeLabel, MSG_DEFAULT_WORDS};
+use llamatron_strings::labels::{ManipulationLabel, MSG_DEFAULT_WORDS};
 
 const SONG: &str = "a song";
 const PATTERN: &str = "a count";
@@ -81,15 +83,16 @@ fn lines(typed: &str) -> Vec<String> {
     typed.lines().map(str::to_string).collect()
 }
 
-/// A munge made on the pattern, with its answer; none where the munge, the song or the pattern is missing or the munge
-/// is refused.
-fn munge(set: &mut Setlist, label: &str, answer: &Answer) -> Option<Outcome> {
-    let munge: &Munge = MUNGES.iter().find(|munge| munge.label == label)?;
+/// A manipulation made on the pattern, with its answer; none where the manipulation, the song or the pattern is missing
+/// or the manipulation is refused.
+fn manipulate(set: &mut Setlist, label: &str, answer: &Answer) -> Option<Outcome> {
+    let manipulation: &Manipulation =
+        MANIPULATIONS.iter().find(|manipulation| manipulation.label == label)?;
     let mut global = GlobalSettings::new();
     let mut scope = EditScope::new(set, &mut global, SONG.to_string());
     let target = WholePattern::new(scope.read_scope()?, PATTERN, FIRST_STEP)?;
     let mut random = MersenneTwister::new(Seed::Whole(SEED));
-    munge.make(&mut scope, MungeInput::new(&target, Some(answer)), &mut random).ok()
+    manipulation.make(&mut scope, ManipulationInput::new(&target, Some(answer)), &mut random).ok()
 }
 
 /// The names of the set's patterns, in its order.
@@ -146,7 +149,7 @@ fn a_split_gives_the_words_to_the_first_new_pattern_alone() {
     let mut set = two_patterns().expect(SET);
     type_words(&mut set, PATTERN, TYPED).expect(PUT);
     let before = pattern_names(&set);
-    munge(&mut set, MungeLabel::SPLIT, &Answer::Number(SPLIT_STEPS)).expect(PUT);
+    manipulate(&mut set, ManipulationLabel::SPLIT, &Answer::Number(SPLIT_STEPS)).expect(PUT);
     let made: Vec<String> =
         pattern_names(&set).into_iter().filter(|name| !before.contains(name)).collect();
     let made_words: Vec<Option<Vec<String>>> = made.iter().map(|name| words(&set, name)).collect();
@@ -158,7 +161,7 @@ fn a_split_gives_the_words_to_the_first_new_pattern_alone() {
 #[test]
 fn a_split_of_a_pattern_without_words_of_its_own_writes_none() {
     let mut set = two_patterns().expect(SET);
-    munge(&mut set, MungeLabel::SPLIT, &Answer::Number(SPLIT_STEPS)).expect(PUT);
+    manipulate(&mut set, ManipulationLabel::SPLIT, &Answer::Number(SPLIT_STEPS)).expect(PUT);
     let own = |name: &String| set.pattern(name).and_then(|pattern| pattern.own(&WORDS));
     assert!(pattern_names(&set).iter().all(|name| own(name).is_none()));
 }
@@ -168,7 +171,7 @@ fn a_pattern_another_is_spliced_into_keeps_its_own_words() {
     let mut set = two_patterns().expect(SET);
     type_words(&mut set, PATTERN, TYPED).expect(PUT);
     type_words(&mut set, OTHER, OTHERS_WORDS).expect(PUT);
-    munge(&mut set, MungeLabel::SPLICE, &Answer::Name(OTHER.to_string())).expect(PUT);
+    manipulate(&mut set, ManipulationLabel::SPLICE, &Answer::Name(OTHER.to_string())).expect(PUT);
     let steps = set.pattern(PATTERN).map(|pattern| pattern.step_count());
     assert_eq!(steps, Some(SPLICED_STEPS), "the other's steps are spliced in");
     assert_eq!(words(&set, PATTERN), Some(lines(TYPED)));

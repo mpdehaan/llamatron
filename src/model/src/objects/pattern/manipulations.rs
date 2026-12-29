@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The munges of a pattern that work on its notes: joining and dividing them, moving them
-//! among the rests, changing their pitches and loudness, and shuffling the steps. Each is one edit of the whole pattern, as
-//! the pattern editor's Munge dialog offers; the munges that only reorder, copy or blank steps are on Pattern itself.
+//! The manipulations of a pattern that work on its notes: joining and dividing them, moving them among the rests,
+//! changing their pitches and loudness, and shuffling the steps. Each is one edit of the whole pattern, as the pattern
+//! editor's Manipulate dialog offers; the manipulations that only reorder, copy or blank steps are on Pattern itself.
 
 use std::collections::BTreeMap;
 
@@ -184,7 +184,7 @@ impl Pattern {
     pub fn clear_every(&mut self, every: i64) -> Result<(), NearestValueError> {
         if !(MIN_STEPS..=self.steps as i64).contains(&every) {
             return Err(NearestValueError::new(named(
-                errors::ERR_MUNGE_NUMBER_OUT_OF_RANGE,
+                errors::ERR_MANIPULATION_NUMBER_OUT_OF_RANGE,
                 &[(fill::LOW, MIN_STEPS.into()), (fill::HIGH, (self.steps as i64).into())],
             )));
         }

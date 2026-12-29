@@ -83,8 +83,8 @@ pub(crate) const MUTE: &str = "m";
 /// The keys that open the Chord dialog and the Keyswitch dialog on a pattern's Roll.
 pub(crate) const CHORD_KEY: &str = "h";
 pub(crate) const KEYSWITCH_KEY: &str = "k";
-/// The key that opens Munge on a pattern's page.
-pub(crate) const MUNGE_KEY: &str = "m";
+/// The key that opens Manipulate on a pattern's page.
+pub(crate) const MANIPULATE_KEY: &str = "m";
 /// The key that picks up a row of a list, which the arrows then move.
 pub(crate) const MOVE_ROW: &str = "m";
 /// The key that offers the ready-made bars on an Accompaniment's Bar.

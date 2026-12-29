@@ -217,7 +217,7 @@ mod tests {
 
     use super::DialogValues;
 
-    const TITLE: &str = "Munge";
+    const TITLE: &str = "Manipulate";
     const WORDS: [&str; 3] = ["Reverse", "Rotate", "Shuffle"];
     const GROUP: &str = "Order";
 

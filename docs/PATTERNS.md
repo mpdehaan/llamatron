@@ -120,7 +120,7 @@ cursor is, as it does on every page. Click an entry to give its command.
 | --- | --- |
 | `Tab`, `Shift+Tab` | Show the next tab, or the one before |
 | `S` | Sets the number of steps, from 1 to 4096 |
-| `M` | [Munges](#munge) the pattern |
+| `M` | [Manipulates](#manipulate) the pattern |
 | `O` | Loads another pattern of the same kind over this one |
 | `L` | [Listens](#listen) to the pattern, or stops |
 | `Home`, `End` | Go to the first or last step |
@@ -450,11 +450,11 @@ the play head again, so it scrolls away from the cursor once more.
 It plays in the scale of the first clip that uses it, or in the song's. If the
 instrument cannot sound, the message above the page says why.
 
-## Munge
+## Manipulate
 
 Press `M` for a list of ways to transform a pattern, in tabs. Left and Right,
 or a click on a tab, show another tab, and `Tab` shows the next one. Type
-part of a name to search every tab. `Ctrl+Z` undoes a munge.
+part of a name to search every tab. `Ctrl+Z` undoes the change.
 
 `(at cursor)` means the cursor's step matters, `(N)` asks for a number, and
 `(pattern)` asks for another pattern. In the examples, the steps are A B C D E

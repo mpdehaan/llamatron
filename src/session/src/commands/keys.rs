@@ -93,7 +93,7 @@ static KEY_TABLE: [(Command, CommandKeys); 87] = [
     (Command::AddTrack, CommandKeys::new(&[Key::Enter])),
     (Command::AddScene, CommandKeys::new(&[Key::Enter])),
     (Command::Mute, CommandKeys::new(&[Key::Character('m')])),
-    (Command::Munge, CommandKeys::new(&[Key::Character('m')])),
+    (Command::Manipulate, CommandKeys::new(&[Key::Character('m')])),
     (Command::Solo, CommandKeys::new(&[Key::Character('s')])),
     (Command::Size, CommandKeys::new(&[Key::Character('s')])),
     (Command::CellLength, CommandKeys::new(&[Key::Character('s')])),

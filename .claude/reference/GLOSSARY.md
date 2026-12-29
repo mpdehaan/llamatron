@@ -41,7 +41,7 @@ cursor enters Move mode), `carry` (moves the row), `put_down` (leaves it), `adva
 | ghosts | the thin dim lines of a chord's other notes on the piano roll |
 | entry size | Entry size, how long a note drawn on the piano roll lasts |
 | grab | the Grab row of a pattern and the Grab track of a clip |
-| munge | Munge, `M` in the pattern editor |
+| munge, manipulate | Manipulate, `M` in the pattern editor |
 | generators, arps | Generators, one list by name with each one's kind |
 | groove, swing | Grooves, with the factory grooves first |
 | kind, of a scale | Kind on the Scale page, and scale type in a message |

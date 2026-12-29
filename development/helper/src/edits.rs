@@ -25,8 +25,9 @@ use llamatron_strings::text::fill;
 use super::{ADDED_STEPS, EDITED_DEGREE, EDITED_VELOCITY};
 use crate::constants::{commands, edits};
 
-/// What the note munges of the pattern_edits step are given, as the recorded answers hold them: the step length long notes
-/// are divided by, how often a step is cleared, and the scale and default octave a melody is inverted in.
+/// What the note manipulations of the pattern_edits step are given, as the recorded answers contain them: the step
+/// length long notes are divided by, how often a step is cleared, and the scale and default octave a melody is inverted
+/// in.
 const DIVIDED_STEP_PARTS: i128 = 16;
 const EVERY_OTHER: i64 = 2;
 const INVERTED_SCALE: i64 = 7;

@@ -16,7 +16,7 @@ use super::pattern_edits_tests::{
     down_into_drawing, melodic_pattern, on_pattern, press, wizard_song,
 };
 use super::*;
-use crate::testing::constants::MUNGED_STEP;
+use crate::testing::constants::MANIPULATED_STEP;
 use crate::testing::UiDescriptionReader;
 use crate::window::input::{UiChosenAction, UiRowsScroll, UiUserInput};
 use crate::window::tests::choose;
@@ -102,7 +102,7 @@ fn a_double_click_on_stop_from_a_field_puts_the_cursor_on_the_rolls_first_step()
     let visit = window.session.navigation.trail_mut().top_mut();
     visit.show_tab(Some(tabs::ROLL));
     visit.cursor = Some(Focus::Tab(tabs::ROLL));
-    assert_eq!(note_place(&window).step, MUNGED_STEP);
+    assert_eq!(note_place(&window).step, MANIPULATED_STEP);
     let mut reader = UiDescriptionReader::of(window);
     double_click_stop(&mut reader);
     assert_eq!(reader.cursor(), Some(Focus::GridCell), "the cursor is in the Roll");

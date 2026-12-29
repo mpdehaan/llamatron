@@ -105,7 +105,7 @@ impl ActionTitle {
     pub const HEAR_VOICE: &'static str = "Hear voice";
     pub const INSTRUMENT: &'static str = "Instrument";
     pub const SIZE: &'static str = "Size";
-    pub const MUNGE: &'static str = "Munge";
+    pub const MANIPULATE: &'static str = "Manipulate";
     pub const LOAD_OVER: &'static str = "Load over";
     pub const CHORD: &'static str = "Chord";
     pub const KEYSWITCH: &'static str = "Keyswitch";

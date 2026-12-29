@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A pattern's page's edits run by the session as the model's operations, each one undo step: of the whole pattern by
-//! keys, Size (S), Munge (M) and Load over (O), and the Size field's `[` and `]`, Size with the steps given; and of a
-//! cell of its drawing.
+//! keys, Size (S), Manipulate (M) and Load over (O), and the Size field's `[` and `]`, Size with the steps given; and
+//! of a cell of its drawing.
 
 use llamatron_model::commands::dialog::Answer;
 use llamatron_model::commands::operation::{Operation, Request, Target};
