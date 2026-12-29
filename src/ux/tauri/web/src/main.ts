@@ -40,7 +40,7 @@ showLeastSize();
 listenForBoot();
 listenForInputs();
 if (import.meta.env.MODE === TESTS_BUILD) {
-  void import('./end_to_end/door').then((door) => {
+  void import('./tests/door').then((door) => {
     door.openDoor();
   });
 }

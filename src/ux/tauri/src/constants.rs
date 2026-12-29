@@ -9,5 +9,6 @@ pub const MAIN_WINDOW: &str = "main";
 pub const SCREEN_SHARE: (u32, u32) = (9, 10);
 /// The event that carries a description the page did not ask for (`src/ux/tauri/web/src/bridge.ts`).
 pub const DESCRIPTION_EVENT: &str = "description";
-/// The test door's answer from the page to the step that asks whether it listens (`src/end_to_end/door.ts`).
+/// The test door's answer from the page to the step that asks whether it listens
+/// (`src/ux/tauri/web/src/tests/door.ts`).
 pub const READY_ANSWER: &str = "ready";

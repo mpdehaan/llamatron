@@ -269,7 +269,7 @@ pub fn least_window() -> (u32, u32) {
     (least(window.min_width), least(window.min_height))
 }
 
-/// A step for the page, as the page's door reads it (`src/ux/tauri/web/src/end_to_end/door.ts`): read everything a
+/// A step for the page, as the page's door reads it (`src/ux/tauri/web/src/tests/door.ts`): read everything a
 /// stop of the tour checks (`tour::UiStopReport`); press keys in turn, each press timed to the frame that shows its
 /// change, or untimed, each answered before the next; press an arrow until the cursor stops, saying what it was on
 /// after each press; click the thing on the glass with these words, or the sidebar's row with them; click the place a
