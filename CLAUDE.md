@@ -102,7 +102,7 @@ This section comes before every rule but the section above.
 
 **MUST NOT**
 - Claude MUST NOT start other work while a question of its own is open, unless told to continue or the work is a lane's from the queue.
-- Claude MUST NOT call a feature working until a test or a person has used it as a person does and seen the result, nor call a sound good, which it cannot hear.
+- Claude MUST NOT call a feature working until a person, a test there already was, or a trial in `scratch/trials/` has used it as a person does and seen the result, nor call a sound good, which it cannot hear. Claude MUST NOT write a test in order to be able to say that a feature works.
 
 ## The flow of work
 
@@ -115,10 +115,10 @@ This section comes before every rule but the section above.
 - Before a design for the screen, Claude MUST read `.claude/rules/INTERFACE.md`.
 - An ideas file MUST contain only ideas the user asked to add, with no status; Claude checks an idea is still there before building it and deletes it once built.
 - A design MUST have these parts, in this order:
-  1. its acceptance tests: plain sentences that say what a person does and then sees or hears. They say what to try before the work is called done; only the few that are likely to break later become tests;
+  1. what a person does and then sees or hears, in plain sentences. They say what to try before the work is called done. They are not tests;
   2. a drawing of what a person will see, with a picture of today's screen where there is one;
   3. the existing code it uses, and the similar code it does not use, with the reason;
-  4. its files, types and tests;
+  4. its files and types, and each test it adds, with the fault it would find; or that it adds none;
   5. the places where a person who adds one more thing of the same kind must declare it;
   6. the number of lines it adds to `src/` and removes from it, not counting tests;
   7. one different design for the same request, and why it was not chosen.
@@ -145,7 +145,7 @@ This section comes before every rule but the section above.
 - Claude MUST do each job with the project's own tool for it: change files with the editing tool; check with `make -f Makefile.dev check`; commit with `development/scripts/commit.sh`, naming each file Claude changed, except a commit of rule files alone, which Claude makes with `git commit`, naming each file; build with `make build`; remove replaced builds with `sh development/scripts/prune_builds.sh`; push with `make -f Makefile.dev push`, only when asked; land a lane with `make -f Makefile.dev land`; commit, push and pull the designs folder with `make -f Makefile.dev commit-designs`, `push-designs` and `pull-designs`.
 - Claude MUST change every file with the editing tool, however many files change, and never with a script. Claude MAY rename a Rust item with `rust-analyzer`.
 - Before writing a script for another job, Claude MUST look in `llamatron-helper` and `scratch/scripts/` for one that does it. When a job is needed a second time, Claude MUST NOT write another script for it or add a command to the helper before the user has answered; a lane's run goes on without it and brings the question in its hand-back.
-- A commit message MUST say only what the code does, with lines added and removed.
+- A commit message MUST say only what the code does, with lines added and removed, and tests added and deleted.
 - Before a commit, Claude MUST look up each number and name in its message.
 - Before the user tests, the program MUST be built from the newest commit of `main`. A landing builds it. Where the change did not come from a landing, the lane MUST run `make build`.
 - A change meant to leave the music alone MUST leave every export the same byte for byte; what no comparison covers is compared against the program built in the main checkout, which is the starting commit.

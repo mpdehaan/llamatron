@@ -14,7 +14,13 @@ How each check works, and which tests run at which level, is in `development/dev
 - Tests MUST describe ideal behavior and proper error handling. They MUST NOT test that things are not an old way that was changed or removed.
 - A test MUST check something the program must go on doing for a person, and be named for that behavior. A rule with many cases (what an edit stores, where a note ends, which choices a list offers) MUST be tested with every case in the crate that decides it, and through the window with one case, which shows that a key or a click reaches it.
 - The cases of one rule MUST be one table, a row a case, with the expected value written in the row; a test MUST reach its start through the one table of starts.
-- A change the user asks for does not need a test of its own. Claude MUST write a new test only where a person would notice the fault and no other test would find it, and MUST first look for a test to change instead. Refining a new sound, effect, page or other part while it is being worked on, and tuning how something sounds or looks, MUST NOT add a test for each change. Once the part is done, it gets only the few tests that show it mostly works. A test MUST check what a person hears, sees or gets, not a number inside the code. A test that compares the program's result with the same code's own result (a picture with the function that draws it) MUST NOT be the only test of that result.
+- Claude MUST NOT add a test unless the user said yes to that test, in a design or in the conversation. Claude says what fault it would find.
+- A part gets one test for each thing that can go wrong with it, never one for each case or setting of it. Whether the strings of the Guitar ring when they should, and stop when they should, is one test, however many settings change how they ring. Before asking for a test, Claude MUST look for the one that covers that problem already, and change that one instead.
+- A test of a sound MUST check only what is wrong in any sound: silence, a wrong pitch, a click, a note that never ends, a level that runs away, or a setting that does nothing. The tests that go through every instrument and effect check this, and a new one is added to their lists.
+- Whether a sound is good, or true to what it models, is for the user's ear. Claude MUST NOT write a test of it. Claude says what it changed and gives the user a file to listen to.
+- A test of the window MUST check what a key, a click or a setting does, never where a thing is or how it looks.
+- A test that fails because of a change the user asked for is changed or deleted in that change.
+- A test MUST check what a person hears, sees or gets, not a number inside the code. A test that compares the program's result with the same code's own result (a picture with the function that draws it) MUST NOT be the only test of that result.
 - A behavior every component of a kind has MUST be one test that walks the kind's registry, placed with the kind; a test of one component MUST sit with that component.
 - A test MUST start from a test scenario built through the model's own operations, as a person's edits are; only a test of reading or writing a file MAY start from a file's data.
 - A new test MUST go to the model, the session or the window.
@@ -32,7 +38,6 @@ How each check works, and which tests run at which level, is in `development/dev
 - A window test MUST press keys, click and read the page through `UiDescriptionReader`, adding to the reader any question it cannot answer yet.
 - A window test MUST reach its place by what is under the cursor, and assert on a named part (a field's shown value, a dialog's title).
 - A tour MUST picture layout and looks only: each page kind and tab, each state that changes the look, and each built-in component, once.
-- A built-in synth's control, engine or effect MUST be tested as a person plays it, through the sound the session writes (`sound_spec`) compiled and played by the backend, showing that every setting, when moved, changes the sound and that an effect is heard at full Mix.
 - A test that visits every page MUST be a check of the page walk, or MUST visit one page of each kind.
 - A test of a picture MUST say what a person reads from it: what it shows, which axis does not change, and the least change a person can see.
 - A written file MUST be checked by reading it back.
