@@ -13,10 +13,9 @@ use llamatron_model::commands::command::Command;
 use llamatron_strings::labels::{MSG_GROOVE_LABEL, MSG_REPEAT_LABEL};
 use llamatron_strings::text::window::ActionTitle;
 
-use super::choose;
 use super::context_bar::{on_clip, on_scene};
 use super::set_page::saved_path;
-use super::song_wizard::is_on_arrange;
+use super::{choose, is_on_arrange};
 use crate::testing::{test_window, UiDescriptionReader};
 
 /// The file of the test's global settings.

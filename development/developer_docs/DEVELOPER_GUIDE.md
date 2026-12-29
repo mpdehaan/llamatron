@@ -24,7 +24,6 @@ since a crate can reach only what its manifest names:
 - `engine`: a song played into clips, with its generators and timing.
 - `exporters` and `importers`: MIDI files, Live sets and WAV files out, MIDI
   files in.
-- `song_writing`: the song wizard's music.
 - `backend`: the sound and the timing of real-time playback: the built-in
   synths, FluidSynth and the MIDI sender, on threads of their own.
 - `drawing`: what no standard widget shows, drawn in character cells.
@@ -41,7 +40,7 @@ since a crate can reach only what its manifest names:
   recording the application's tests and pictures. Run with no arguments, it
   lists its subcommands.
 - `analysis`: the development tool `llamatron-analysis`, which measures songs
-  and sounds: the song wizard's songs, how loud a set's players are, and the
+  and sounds: how loud a set's players are, and the
   presets of a synth compared with each other.
 - `checks`: how the checks of the code's style read Rust, and the command line
   that both tools share.

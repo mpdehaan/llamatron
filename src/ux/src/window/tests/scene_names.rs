@@ -27,7 +27,7 @@ const FOURTH_PLAY_IN_FILES: &str = "s_004-scene-3";
 
 /// The window on the wizard's song, two of its scenes without a name, the first of them played twice.
 pub(super) fn window_with_unnamed_scenes() -> UiWindow {
-    let mut document = fixtures::wizard_song(fixtures::arena_rock(), WIZARD_SEED);
+    let mut document = fixtures::wizard_song();
     let song = document.current_song_name().to_string();
     document.change_set(|set| {
         let song = set.song_mut(&song).expect("the current song");

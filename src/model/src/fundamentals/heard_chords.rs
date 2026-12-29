@@ -21,7 +21,7 @@ use crate::fundamentals::chord_text::{
     degrees_reaching, pitch_class_name, root_name, spelled_note, ChordScale,
 };
 use crate::fundamentals::fixed_chords::FIXED_CHORDS;
-use crate::fundamentals::numerals::{half_steps_above, triad_quality, FIFTH_STEPS, THIRD_STEPS};
+use crate::fundamentals::triads::{half_steps_above, triad_quality, FIFTH_STEPS, THIRD_STEPS};
 use crate::objects::choices::accidental_sign::{accidental_mark, AccidentalSign};
 use crate::objects::choices::chord_quality::quality_mark;
 use crate::values::note::semitones_above_c;

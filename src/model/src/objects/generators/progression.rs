@@ -17,7 +17,7 @@ use crate::file::constants::file_format::{
     ChordQualityWords, PatternRowWords, TENSIONS as TENSION_NAMES,
 };
 use crate::fundamentals::chord_text::{borrowed, own_half_steps, ChordInWords, ChordScale};
-use crate::fundamentals::numerals::triad_quality;
+use crate::fundamentals::triads::triad_quality;
 use crate::kinds::checked::CheckedDataKind;
 use crate::objects::choices::accidental_sign::accidental_mark;
 use crate::objects::choices::chord_quality::quality_mark;

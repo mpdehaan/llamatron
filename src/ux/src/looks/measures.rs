@@ -27,10 +27,6 @@ pub const PICKER_MARK_CELLS: u32 = 3;
 /// Between a value and where it comes from, between a gauge's segments and its value, and in a header between a label
 /// and its value.
 pub const VALUE_GAP_CELLS: u32 = 1;
-/// On a line of two fields, after each value: a gap, the mark of its picker and a gap; and the room of the second value,
-/// a longer one cut with "…".
-pub const PAIR_MARK_CELLS: u32 = 3;
-pub const PAIR_SECOND_CELLS: u32 = 20;
 
 /// The text UI's header over a pattern's drawing: its indent from the drawing's left, and the gap between its columns.
 pub const HEADER_INDENT_CELLS: u32 = 2;

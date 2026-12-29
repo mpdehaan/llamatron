@@ -142,14 +142,6 @@ Llamatron's UI is built using Tauri, a Rust-based browser layer, using TypeScrip
 Llamatron can export MIDI stems and a WAV of the whole song for integration (and finishing tracks) in all DAWs, but only offers a native
 export format for Ableton Live.
 
-## Song Wizard
-
-Llamatron contains an emerging "song wizard" that creates tunes with some user choices in various genres.  They are not
-created by AI cloud software or trained models, but the program itself - though they almost always need human editing to
-sound "good" and are basically starting points.  You can always of course start a song from scratch, but this can be a
-fun way to try something out, to explore some of the built-in synths by changing the chosen sounds, and to learn a bit
-about some of the features of the program.
-
 ## Continual Development
 
 Llamatron is always being developed, particularly in terms of UX features and synths and effects.  Many features

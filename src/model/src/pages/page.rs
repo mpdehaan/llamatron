@@ -27,7 +27,7 @@ use crate::pages::sound_tabs::add_sound_tabs;
 use crate::pages::tab_builder::{TabBuilder, WantedTabs};
 use crate::pages::{
     CLIP_PAGE, DRAW_PAGE, GENERATOR_PAGE, GROOVE_PAGE, INSTRUMENT_PAGE, MIXER_PAGE, PATTERN_PAGE,
-    PENDING_PAGE, SCALE_PAGE, SCENE_PAGE, SET_PAGE, SONG_ARTWORK, TRACK_PAGE,
+    SCALE_PAGE, SCENE_PAGE, SET_PAGE, SONG_ARTWORK, TRACK_PAGE,
 };
 
 #[cfg(any(test, feature = "testing"))]
@@ -143,12 +143,10 @@ impl Page {
             PageObject::Groove(_) => &GROOVE_PAGE,
             PageObject::Mixer(_) => &MIXER_PAGE,
             PageObject::Set => &SET_PAGE,
-            PageObject::Pending(_) => &PENDING_PAGE,
         }
     }
 
-    /// The kind of thing the page shows; none for the page of the set and those of the objects a person fills in, for
-    /// which the line over the page has no place.
+    /// The kind of thing the page shows; none for the page of the set, for which the line over the page has no place.
     pub fn kind(&self) -> Option<&'static PageKind> {
         self.kind
     }
@@ -255,8 +253,7 @@ pub enum PageHead {
 /// those another source of the page places on their own; one of those tabs, where its source stands; the global
 /// settings' tabs; the current song's tabs, the choice of the current song above the first; the tabs of the parts of the
 /// sound that the object is, an instrument's or a mixer's; a tab for each generator built into the object; a list of the
-/// object's, on a tab of its own or joining an earlier one; the tabs a front end draws the object on, as it is now; or
-/// the tabs a pending object places itself.
+/// object's, on a tab of its own or joining an earlier one; or the tabs a front end draws the object on, as it is now.
 #[derive(Clone, Copy)]
 pub enum TabSource {
     Own(fn(&SharedRows) -> Vec<PageTab>),
@@ -267,7 +264,6 @@ pub enum TabSource {
     Generators,
     List(TabList),
     Drawings(TabDrawings),
-    Pending,
 }
 
 /// The tabs a front end draws an object on: their names, as the object stands, and the lines of fields each shows over
@@ -342,11 +338,6 @@ impl TabSource {
             TabSource::Sound => {
                 if let Some(owner) = object.sound_owner(scope) {
                     add_sound_tabs(tabs, scope, owner);
-                }
-            }
-            TabSource::Pending => {
-                if let PageObject::Pending(pending) = object {
-                    pending.add_page_tabs(tabs, scope);
                 }
             }
             TabSource::Global => {

@@ -13,7 +13,6 @@ use llamatron_model::commands::command::Command;
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::song::clip_patterns::{DropPlace, DropTrack};
 use llamatron_model::pages::lists::{ListGroupKind, ListRowId};
-use llamatron_model::pages::page_tab::TabItemId;
 use llamatron_model::pages::row_sections::RowSection;
 use llamatron_model::pages::track_half::TrackHalf;
 
@@ -112,8 +111,7 @@ impl Focus {
 /// A field by what it shows and changes: a setting of the rows at an address; one name's switch of a row of names; the
 /// word a row of names shows where it offers none; a line the page shows under its declared label; the name the page
 /// calls its object by; the current song; a pattern's count of steps, which Size changes; where what is behind a piano
-/// roll's notes is from; the name of an item of a tab's list of items; the row that adds an item to such a list; or a
-/// button among a column's rows, by its command and the rows of the object it acts on.
+/// roll's notes is from; or a button among a column's rows, by its command and the rows of the object it acts on.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum FieldId {
     Button { rows: RowsAddress, command: Command },
@@ -125,6 +123,4 @@ pub enum FieldId {
     CurrentSong,
     Size,
     RollSource(RollSource),
-    Item(TabItemId),
-    NewItem,
 }

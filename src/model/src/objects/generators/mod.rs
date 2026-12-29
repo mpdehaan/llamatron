@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A generator's settings: the one checked form the Generators page, the song wizard, the set file and the engine all
-//! use. Each kind is a file of its own, listing its declarations and its layout.
+//! A generator's settings: the one checked form the Generators page, the set file and the engine all use. Each kind is a
+//! file of its own, listing its declarations and its layout.
 
 pub mod accompaniment;
 pub mod arp;

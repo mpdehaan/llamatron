@@ -12,12 +12,10 @@ use llamatron_model::commands::action::PlaybackRequest;
 use llamatron_model::commands::availability::{Availability, CommandContext, Fact};
 use llamatron_model::commands::bars::{Bar, ITEM_EDITS, SIDEBAR_FOOT};
 use llamatron_model::commands::command::Command;
-use llamatron_model::commands::pending_object::SharedPending;
 use llamatron_model::constants::tabs;
 use llamatron_model::fields::field_edits::can_clear;
 use llamatron_model::objects::global::legend::LEGEND;
 use llamatron_model::objects::pattern::roll::Roll;
-use llamatron_model::pages::own_editors::EditedSetting;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::commands::dispatcher::{CommandDispatcher, KeyScope};
 use llamatron_session::history::HistoryDirection;
@@ -234,7 +232,6 @@ impl UiWindow {
                 (Fact::CanSaveDevice, self.session.can_save_shown_device()),
                 (Fact::HasAudioInput, self.session.has_shown_audio_input()),
                 (Fact::SaysWords, self.session.has_preview_words()),
-                (Fact::OnPending, self.has_pending()),
                 (Fact::OnReset, self.reset_under_cursor().is_some()),
                 (Fact::HasSections, self.has_sections()),
                 (Fact::HasOtherTabs, self.has_other_tabs()),
@@ -383,11 +380,10 @@ impl UiWindow {
         let field = under_cursor.as_ref().map(|(_, field)| field);
         // Space and ENTER on a field are the field's own, which the legend does not name.
         let is_cells = |fact: &Fact| field.is_none() || *fact != Fact::CanEditCell;
-        let has_name = self.pending_name().is_some() || details.field(&FieldId::Name).is_some();
         let has_values = details.fields().next().is_some() || self.own_editor().is_some();
         let on_page = [
             (Fact::HasValues, has_values),
-            (Fact::HasName, has_name),
+            (Fact::HasName, details.field(&FieldId::Name).is_some()),
             (Fact::ClickAdjusts, field.is_some_and(|field| field.control.is_adjusted_by_click())),
             (Fact::ClickClears, field.is_some_and(|field| field.control.is_list())),
             (Fact::UnderTabs, !matches!(self.page_cursor_place(), Some(Focus::Tab(_)))),
@@ -397,17 +393,6 @@ impl UiWindow {
             .filter(|(fact, _)| is_cells(fact))
             .chain(on_page)
             .collect()
-    }
-
-    /// Whether a person is filling in an object on the page shown before it changes the set.
-    fn has_pending(&self) -> bool {
-        self.page_address().pending().is_some()
-    }
-
-    /// The setting that names what the pending object of the page shown makes, whichever tab is shown; none on any
-    /// other page.
-    pub(super) fn pending_name(&self) -> Option<EditedSetting> {
-        self.page_address().pending().and_then(SharedPending::name_setting)
     }
 
     /// Whether what the cursor is on takes a key: a cell of a pattern's drawing, a step of a setting's own editor that

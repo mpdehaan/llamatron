@@ -11,7 +11,7 @@ use llamatron_strings::text::window::ActionTitle;
 use crate::testing::constants::PRESET_FIELD;
 use crate::testing::live_pages::reader_on_generator;
 use crate::testing::UiDescriptionReader;
-use crate::window::tests::song_wizard::STEP_UP;
+use crate::window::tests::import_midi::STEP_UP;
 
 /// Whether the legend names the key that clears.
 fn offers_clear(reader: &UiDescriptionReader) -> bool {

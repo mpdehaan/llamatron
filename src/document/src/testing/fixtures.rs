@@ -1,17 +1,12 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The sets tests start from, built through the program's own objects: the set the program opens, and a song the
-//! wizard writes.
+//! The sets tests start from: the set the program opens, built through the program's own objects, and a whole rock song
+//! read from the file it was saved in.
 
 use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
 use llamatron_model::objects::midi_devices::MidiDevice;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::song::constants::genres::{ARENA_ROCK, ROCK};
-use llamatron_song_writing::choices::WizardChoices;
-use llamatron_song_writing::genres::presets_of;
-use llamatron_song_writing::make_song;
-use llamatron_song_writing::subgenre::Subgenre;
 
 use crate::testing::test_names::{EMPTY_SET, MADE_BY_THE_WIZARD, WIZARD_SONG};
 use crate::Document;
@@ -25,11 +20,14 @@ pub struct Fixture {
 /// Every fixture, for a test that walks them all.
 pub const FIXTURES: [Fixture; 2] = [
     Fixture { name: EMPTY_SET, build: empty_set },
-    Fixture { name: WIZARD_SONG, build: || wizard_song(arena_rock(), WIZARD_SEED) },
+    Fixture { name: WIZARD_SONG, build: wizard_song },
 ];
 
-/// The seed of the wizard song the walk of every fixture makes, and of a document's fixed random source.
-const WIZARD_SEED: i64 = 1;
+/// The seed of a document's fixed random source.
+const FIXED_SEED: i64 = 1;
+
+/// The file of the rock song: the song that the song wizard wrote for arena rock from seed 1, as the program saved it.
+const WIZARD_SONG_FILE: &str = include_str!("wizard_song.yml");
 
 /// A set as the program opens one: a song of a main track playing a pattern of the root on each beat, in C major.
 pub fn empty_set() -> Document {
@@ -48,23 +46,17 @@ pub fn add_device_of_port(document: &mut Document, port: &str) {
     add_midi_device(document, MidiDevice::new(port, port));
 }
 
-/// A document whose random edits, and the tunes of a new song of the wizard, are the same in every run.
+/// A document whose random edits are the same in every run.
 pub fn with_fixed_random(mut document: Document) -> Document {
-    *document.random() = MersenneTwister::new(Seed::Whole(WIZARD_SEED.into()));
+    *document.random() = MersenneTwister::new(Seed::Whole(FIXED_SEED.into()));
     document
 }
 
-/// A document holding only the song the wizard writes for a subgenre, left wholly to it, from a seed, and turned to it.
-pub fn wizard_song(subgenre: &'static Subgenre, seed: i64) -> Document {
-    let empty = Setlist::empty().expect("an empty set");
-    let choices = WizardChoices::new(subgenre, seed);
-    let set = make_song(&empty, &choices, MADE_BY_THE_WIZARD).expect("the set takes the made song");
+/// A document of one whole rock song alone, turned to it: eleven scenes and thirteen tracks, drums, melodies and chords
+/// among them, on patterns and General MIDI sounds.
+pub fn wizard_song() -> Document {
+    let set = Setlist::read_text(WIZARD_SONG_FILE).expect("the rock song's file is a set");
     let mut document = Document::new(set, None);
     document.select_song(MADE_BY_THE_WIZARD);
     document
-}
-
-/// The arena rock subgenre, which the wizard's tests and the walk of every fixture have the wizard write.
-pub fn arena_rock() -> &'static Subgenre {
-    presets_of(ROCK, ARENA_ROCK).expect("the wizard writes arena rock")
 }

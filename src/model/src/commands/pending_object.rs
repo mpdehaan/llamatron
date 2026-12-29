@@ -1,12 +1,10 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! An object a person fills in before it changes the set, such as a MIDI file's import or a new song: its settings
-//! shown as a page of tabs, as a tab of an instrument's page or as a dialog, stored on the object alone while the set
-//! stays as it is, and the change of the set it makes once answered; the operations that answer one, and name what one
-//! makes.
+//! An object a person fills in before it changes the set, such as a MIDI file's import: its settings shown as a dialog,
+//! stored on the object alone while the set stays as it is, and the change of the set it makes once answered; and the
+//! operation that answers one.
 
-use std::any::{Any, TypeId};
 use std::fmt::Debug;
 use std::ops::Deref;
 use std::sync::Arc;
@@ -15,20 +13,15 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refused::Refused;
-use llamatron_core::editing::tab_name::TabName;
-use llamatron_core::editing::value_error::ValueError;
 use llamatron_strings::text::window::ActionTitle;
 
 use crate::addresses::addressed::{SettingRows as _, SharedRows};
 use crate::addresses::pending_rows::{PendingField, PendingPart, PendingRows};
 use crate::addresses::rows_address::RowsAddress;
 use crate::addresses::scope::{EditScope, ReadScope};
-use crate::commands::dialog::Dialog;
-use crate::commands::operation::{store_field, Change, Operation, Target};
+use crate::commands::operation::{Change, Operation, Target};
 use crate::commands::outcome::Outcome;
-use crate::commands::pending_items::PendingItemEdit;
-use crate::pages::own_editors::EditedSetting;
-use crate::pages::page_tab::{PageRow, PageTab, PlacedRow, TabItemId};
+use crate::pages::page_tab::{PageRow, PageTab};
 use crate::pages::tab_builder::{TabBuilder, WantedTabs};
 
 /// Whether a remark is one of the dialog's main lines, or a detail drawn dim, as the text UI drew what a dialog only
@@ -76,38 +69,19 @@ impl Default for AnswerTitles {
 /// The rows of each part of a pending object, which its tabs place.
 pub type PartRows<'a> = &'a dyn Fn(PendingPart) -> SharedRows;
 
-/// A field of a pending object where its page places it: the tab it stands on, the item of the tab whose columns hold
-/// it, where one does, and itself.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct PlacedField {
-    pub tab: TabName,
-    pub item: Option<TabItemId>,
-    pub field: PendingField,
-}
-
-/// What differs between two copies of a pending object: an item of a list only one contains, or that is elsewhere
-/// there, by where the cursor goes to show it; a field, by where it is placed; or the name of what it makes, which is
-/// on no tab.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum PendingChange {
-    Item(TabItemId),
-    Field(PlacedField),
-    Name,
-}
-
-/// What an object holds of its own in a field, by the field's row: its value, and whether it sets one.
+/// What an object stores of its own in a field, by the field's row: its value, and whether it sets one.
 fn own_value(row: Option<&ResolvedRow>) -> (&PlainValue, bool) {
     row.map_or((&PlainValue::Nothing, false), |row| (&row.own, row.is_set))
 }
 
-/// An object a person fills in before it changes the set: its caption and tabs, the rows of its parts and the values
+/// An object a person fills in before it changes the set: its title and tabs, the rows of its parts and the values
 /// stored through them, and what answering it does to the set. It goes with the session to the thread that serves it.
-pub trait PendingObject: Any + Debug + Send + Sync {
+pub trait PendingObject: Debug + Send + Sync + 'static {
     /// The title of its dialog.
     fn title(&self) -> &'static str;
 
-    /// Adds the tabs of its page, the first of which its dialog shows, each row read and changed through the rows given
-    /// for a part of the object.
+    /// Adds its tabs, the first of which its dialog shows, each row read and changed through the rows given for a part
+    /// of the object.
     fn add_tabs(&self, tabs: &mut TabBuilder, rows_of: PartRows<'_>, scope: ReadScope<'_>);
 
     /// The facts of a field's row; None where the object has no such part or setting.
@@ -138,58 +112,10 @@ pub trait PendingObject: Any + Debug + Send + Sync {
     fn answer_titles(&self) -> AnswerTitles {
         AnswerTitles::default()
     }
-
-    /// The field that names what it makes, which its page's rename opens; none for one that names nothing.
-    fn name_field(&self) -> Option<PendingField> {
-        None
-    }
-
-    /// The place of an item its tabs list among those a person adds, copies, moves and deletes, such as a new song's
-    /// sections; none for any other item.
-    fn item_place(&self, _item: &TabItemId) -> Option<usize> {
-        None
-    }
-
-    /// The scene of the song it makes that such an item is, by its place among the song's; none for an object that makes
-    /// no song and for an item of none of its scenes.
-    fn item_scene(&self, _item: &TabItemId) -> Option<usize> {
-        None
-    }
-
-    /// The words for such an item in a question, such as "section (verse 2)".
-    fn item_words(&self, _item: &TabItemId) -> Option<String> {
-        None
-    }
-
-    /// Why such an item cannot be deleted; none where it can.
-    fn item_deletion_refusal(&self, _item: &TabItemId) -> Option<ValueError> {
-        None
-    }
-
-    /// An edit of its list of such items at one of them, with what to say and where the cursor goes; refused, and
-    /// nothing changed, where the list refuses it.
-    fn edit_item(
-        &mut self,
-        _item: &TabItemId,
-        _edit: PendingItemEdit<'_>,
-    ) -> Result<Outcome, Refused> {
-        Ok(Outcome::default())
-    }
-
-    /// The first such item that is elsewhere in another object of the same kind, or nowhere, where their lists
-    /// differ in more than what one item is set to; none where they do not.
-    fn changed_item(&self, _other: &SharedPending) -> Option<TabItemId> {
-        None
-    }
-
-    /// What a person is asked before its page closes unanswered; none where closing it loses nothing of theirs.
-    fn closing_question(&self) -> Option<&'static str> {
-        None
-    }
 }
 
-/// A pending object shared by the page or dialog that shows it and the rows its fields are changed through. Each change
-/// makes a changed copy, so that two are equal only where nothing changed between them.
+/// A pending object shared by the dialog that shows it and the rows its fields are changed through. Each change makes a
+/// changed copy, so that two are equal only where nothing changed between them.
 #[derive(Clone, Debug)]
 pub struct SharedPending(Arc<dyn PendingObject>);
 
@@ -224,44 +150,26 @@ impl SharedPending {
         Ok(SharedPending(Arc::from(copy)))
     }
 
-    /// Adds the object's tabs, each of its rows reading and changing the object as it is now.
-    pub(crate) fn add_page_tabs(&self, tabs: &mut TabBuilder, scope: ReadScope<'_>) {
+    /// The tabs wanted of the object's, each of their rows reading and changing the object as it is now.
+    pub fn tabs(&self, wanted: WantedTabs, scope: ReadScope<'_>) -> Vec<PageTab> {
         let rows_of = |part| PendingRows { object: self.clone(), part }.shared();
-        self.add_tabs(tabs, &rows_of, scope);
-    }
-
-    /// The tabs wanted of the object's.
-    pub fn page_tabs(&self, wanted: WantedTabs, scope: ReadScope<'_>) -> Vec<PageTab> {
         let mut tabs = TabBuilder::new(wanted);
-        self.add_page_tabs(&mut tabs, scope);
+        self.add_tabs(&mut tabs, &rows_of, scope);
         tabs.into_tabs()
     }
 
-    /// What differs in another copy of the object: an item of a list, else the first field, as its tabs place
-    /// them, else the name of what it makes; none where the two have the same lists, fields and name.
-    pub fn first_change(
+    /// The first field, as the object's tabs place them, whose value differs in another copy of the object; none where
+    /// the two have the same values.
+    pub fn first_changed_field(
         &self,
         other: &SharedPending,
         scope: ReadScope<'_>,
-    ) -> Option<PendingChange> {
+    ) -> Option<PendingField> {
         if self == other {
             return None;
         }
-        self.changed_item(other)
-            .map(PendingChange::Item)
-            .or_else(|| self.changed_field(other, scope))
-            .or_else(|| self.changed_name(other, scope))
-    }
-
-    /// The first field, as its tabs place them, whose value differs in another copy of the object.
-    fn changed_field(&self, other: &SharedPending, scope: ReadScope<'_>) -> Option<PendingChange> {
         let mut fields = [self, other].into_iter().flat_map(|object| object.placed_fields(scope));
-        fields.find(|placed| self.differs_in(other, placed.field, scope)).map(PendingChange::Field)
-    }
-
-    /// The name of what the object makes, where another copy of it names that differently.
-    fn changed_name(&self, other: &SharedPending, scope: ReadScope<'_>) -> Option<PendingChange> {
-        self.differs_in(other, self.name_field()?, scope).then_some(PendingChange::Name)
+        fields.find(|field| self.differs_in(other, *field, scope))
     }
 
     /// Whether the value of a field differs in another copy of the object.
@@ -271,51 +179,19 @@ impl SharedPending {
     }
 
     /// Every field of the object's tabs, in order.
-    fn placed_fields(&self, scope: ReadScope<'_>) -> Vec<PlacedField> {
-        let tabs = self.page_tabs(WantedTabs::Every, scope);
-        let rows = tabs.iter().flat_map(|tab| tab.placed_rows().map(move |row| (tab.name, row)));
-        rows.flat_map(|(tab, row)| self.fields_of_row(tab, &row, scope)).collect()
+    fn placed_fields(&self, scope: ReadScope<'_>) -> Vec<PendingField> {
+        let tabs = self.tabs(WantedTabs::Every, scope);
+        let rows = tabs.iter().flat_map(PageTab::placed_rows);
+        rows.filter_map(field_of_row).collect()
     }
+}
 
-    /// The fields of a row of a tab: its setting's, and the one beside it on its line where one stands there; none for a
-    /// row of no setting of the object's.
-    fn fields_of_row(
-        &self,
-        tab: TabName,
-        placed: &PlacedRow<'_>,
-        scope: ReadScope<'_>,
-    ) -> Vec<PlacedField> {
-        let PageRow::Setting { rows, setting } = placed.row else { return Vec::new() };
-        let RowsAddress::Pending(part) = rows.address() else { return Vec::new() };
-        let first = PendingField { part, setting: *setting };
-        let second = self.row(first, scope).and_then(|row| row.second_field);
-        let second = second.map(|setting| PendingField { part, setting });
-        let field = |field| PlacedField { tab, item: placed.item.cloned(), field };
-        std::iter::once(first).chain(second).map(field).collect()
-    }
-
-    /// The setting that names what the object makes, with the rows it is read and changed through; none for one that
-    /// names nothing.
-    pub fn name_setting(&self) -> Option<EditedSetting> {
-        let PendingField { part, setting } = self.name_field()?;
-        Some(EditedSetting { rows: PendingRows { object: self.clone(), part }.shared(), setting })
-    }
-
-    /// Whether another object is of the same kind, such as two new songs.
-    pub fn is_same_kind(&self, other: &SharedPending) -> bool {
-        self.kind() == other.kind()
-    }
-
-    /// The object as one of a type; none where it is of another.
-    pub fn downcast<T: PendingObject>(&self) -> Option<&T> {
-        let object: &dyn Any = &*self.0;
-        object.downcast_ref()
-    }
-
-    /// The object's own type.
-    fn kind(&self) -> TypeId {
-        let object: &dyn Any = &*self.0;
-        object.type_id()
+/// The field of a row of a tab; none for a row of no setting of the object's.
+fn field_of_row(row: &PageRow) -> Option<PendingField> {
+    let PageRow::Setting { rows, setting } = row else { return None };
+    match rows.address() {
+        RowsAddress::Pending(part) => Some(PendingField { part, setting: *setting }),
+        _ => None,
     }
 }
 
@@ -328,22 +204,6 @@ pub static ANSWER_PENDING: Operation = Operation::immediate(
             edited.pending = None;
             Ok(outcome)
         }
-        _ => Ok(Outcome::default()),
-    }),
-)
-.closing_pages();
-
-/// Name what an object pending makes (`SharedPending::name_setting`): the setting asked as its field asks it, and
-/// stored as its field stores it.
-pub static NAME_PENDING: Operation = Operation::asks_once(
-    ActionTitle::RENAME,
-    |scope, target| {
-        let Target::Edited(EditedSetting { rows, setting }) = target else { return Ok(None) };
-        let row = rows.row(scope, *setting);
-        Ok(row.map(|row| Dialog::field(*setting, &row)))
-    },
-    Change::Edit(|edited, request, _| match &request.target {
-        Target::Edited(name) => store_field(edited, request, name.setting),
         _ => Ok(Outcome::default()),
     }),
 );

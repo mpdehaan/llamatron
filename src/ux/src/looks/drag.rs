@@ -106,18 +106,13 @@ fn arrange_block(carried: &Carried, arrange: &UiArrangeDescription) -> UiDragDes
     block(UiDragLook::AsItsBox, icon, name.map_or("", String::as_str), from)
 }
 
-/// The block of a thing of a page of details: a row of its list or an item of a tab's by its name alone, and an effect
-/// block by its effect's name as its FX field shows it.
+/// The block of a thing of a page of details: a row of its list by its name alone, and an effect block by its effect's
+/// name as its FX field shows it.
 fn details_block(carried: &Carried, details: &UiDetailsDescription) -> UiDragDescription {
     match carried {
         Carried::Row(row) => {
             let from = UiTargetTable::of(details.places()).target(&Focus::Row(row.clone()));
             block(UiDragLook::Named, None, row.name(), from)
-        }
-        Carried::TabItem(item) => {
-            let field = details.field(&FieldId::Item(item.clone()));
-            let name = field.map_or("", |field| &field.label);
-            block(UiDragLook::Named, None, name, field.map(|field| field.target))
         }
         Carried::EffectBlock { owner, number } => {
             let (rows, setting) = effect_moves::head(owner.clone(), *number);

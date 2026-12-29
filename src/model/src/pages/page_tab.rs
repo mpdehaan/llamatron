@@ -67,23 +67,6 @@ impl PageColumn {
     pub fn into_rows_under_heading(self) -> impl Iterator<Item = PageRow> {
         std::iter::once(PageRow::Heading(self.heading)).chain(self.rows)
     }
-
-    /// Every row of the column, as its tab places it.
-    fn placed_rows(&self) -> impl Iterator<Item = PlacedRow<'_>> {
-        self.rows.iter().map(PlacedRow::new)
-    }
-}
-
-/// A row where its tab places it, with the item whose columns contain it, where one does.
-pub struct PlacedRow<'t> {
-    pub item: Option<&'t TabItemId>,
-    pub row: &'t PageRow,
-}
-
-impl PlacedRow<'_> {
-    fn new(row: &PageRow) -> PlacedRow<'_> {
-        PlacedRow { item: None, row }
-    }
 }
 
 /// A table of a tab: its columns, and a row of cells for each of its items.
@@ -95,8 +78,8 @@ pub struct PageTable {
 
 impl PageTable {
     /// The rows that the table's cells show, row by row.
-    fn placed_rows(&self) -> impl Iterator<Item = PlacedRow<'_>> {
-        self.rows.iter().flat_map(|row| &row.cells).flatten().map(PlacedRow::new)
+    fn placed_rows(&self) -> impl Iterator<Item = &PageRow> {
+        self.rows.iter().flat_map(|row| &row.cells).flatten()
     }
 }
 
@@ -135,56 +118,6 @@ pub struct PageList {
 pub enum PageListKind {
     ClipPatterns,
     Generators,
-}
-
-/// An item of a tab's list of items: the tab's name, and the item's key there, which stays while the item is renamed.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct TabItemId {
-    pub tab: TabName,
-    pub key: String,
-}
-
-/// What a tab's list shows of an item beside its name, such as a section's Energy and its bars: a number drawn as a
-/// gauge over its range, and a text after it.
-#[derive(Clone, Debug)]
-pub struct ItemDetail {
-    pub number: i64,
-    pub range: (i64, i64),
-    pub text: String,
-}
-
-/// The headings of what a tab's list shows beside its items' names: the gauge's and the text's.
-#[derive(Clone, Debug)]
-pub struct ItemDetailHeadings {
-    pub gauge: String,
-    pub text: String,
-}
-
-/// An item of a tab, such as a new song's player: what it is, its name, what the list shows beside it, and the columns
-/// the tab shows while it is chosen.
-#[derive(Clone, Debug)]
-pub struct TabItem {
-    pub id: TabItemId,
-    pub name: String,
-    pub detail: Option<ItemDetail>,
-    pub columns: Vec<PageColumn>,
-}
-
-/// A list of items beside a tab's columns, under its heading and, where it has them, those of what it shows beside a
-/// name, and whether a row after them all adds an item; the item chosen decides which columns show.
-#[derive(Clone, Debug)]
-pub struct TabItems {
-    pub heading: String,
-    pub detail_headings: Option<ItemDetailHeadings>,
-    pub items: Vec<TabItem>,
-    pub is_added_to: bool,
-}
-
-impl TabItems {
-    /// The item whose columns show: the one among those chosen, else the first; none in a list of none.
-    pub fn shown(&self, chosen: &[TabItemId]) -> Option<&TabItem> {
-        self.items.iter().find(|item| chosen.contains(&item.id)).or_else(|| self.items.first())
-    }
 }
 
 /// What stands above a tab's own rows, where anything does: the page's object's name, typed in a field of its own; or
@@ -273,8 +206,7 @@ pub struct TabSwitch {
 /// drum, the tile it is chosen on where its page has tiles, the row of the setting that chooses what its part is, such as
 /// a filter's type, which its tile shows, the settings above the tabs, what is above its rows, its
 /// lines of fields side by side above everything else, as over a pattern's drawing, its rows above its columns, the
-/// sentence under them that tells a person what the tab is for, where it has one, its list of items, whose chosen item's
-/// columns are first among its columns, its columns in rows, the rows that its first column can have as the object's
+/// sentence under them that tells a person what the tab is for, where it has one, its columns in rows, the rows that its first column can have as the object's
 /// settings change, whose labels it has room for, where it names them, its table
 /// under them, its list in their place, its remarks under everything, the bar of buttons of its own at the foot of its
 /// settings, where it has one, as a plugin's Open, the bars of buttons under the page, its mark where it has one,
@@ -294,7 +226,6 @@ pub struct PageTab {
     pub lines: Vec<Vec<PageField>>,
     pub top: Vec<PageRow>,
     pub info: Option<&'static str>,
-    pub items: Option<TabItems>,
     pub columns: Vec<PageColumn>,
     pub first_rows: Vec<PageRow>,
     pub table: Option<PageTable>,
@@ -332,7 +263,6 @@ impl PageTab {
             lines: Vec::new(),
             top: Vec::new(),
             info: None,
-            items: None,
             columns: Vec::new(),
             first_rows: Vec::new(),
             table: None,
@@ -346,25 +276,14 @@ impl PageTab {
         }
     }
 
-    /// Every row of the tab where it is placed, each item's among them.
-    pub fn placed_rows(&self) -> impl Iterator<Item = PlacedRow<'_>> {
-        let items = self.items.iter().flat_map(|list| &list.items);
-        let of_items = items.flat_map(|item| {
-            let rows = item.columns.iter().flat_map(PageColumn::placed_rows);
-            rows.map(|row| PlacedRow { item: Some(&item.id), ..row })
-        });
-        of_items.chain(self.own_rows())
-    }
-
-    /// The rows that show whichever item is chosen, in the order the tab places them.
-    fn own_rows(&self) -> impl Iterator<Item = PlacedRow<'_>> {
+    /// Every row of the tab, in the order the tab places them.
+    pub fn placed_rows(&self) -> impl Iterator<Item = &PageRow> {
         self.above_tabs
             .iter()
             .chain(&self.type_row)
             .chain(self.lines.iter().flatten().map(|field| &field.row))
             .chain(&self.top)
-            .map(PlacedRow::new)
-            .chain(self.columns.iter().flat_map(PageColumn::placed_rows))
+            .chain(self.columns.iter().flat_map(|column| &column.rows))
             .chain(self.table.iter().flat_map(PageTable::placed_rows))
     }
 

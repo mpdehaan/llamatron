@@ -167,7 +167,7 @@ This section comes before every rule but the section above.
 | designs folder | `../llamatron_designs/`: agreed designs (`DESIGNS.md`, `WIZARD_DESIGNS.md`), the ideas files (`*_IDEAS.md`, one a topic), the queue (`QUEUE.md`, the order of work), the synthesis notes (`../llamatron_designs/notes/synthesis/`) |
 | scratch folder | `scratch/`; its scripts in `scratch/scripts/`, its reviews in `scratch/reviews/` |
 | backup folder | `../backup_llamatron/` |
-| legacy folder | `legacy/`: the retired text UI, read only, not built |
+| legacy folder | `legacy/`: the retired text UI, and the song wizard, set aside until it is finished; read only, not built |
 | texts | `src/strings/src/text/` |
 | testing guide | `development/developer_docs/TESTING.md` |
 

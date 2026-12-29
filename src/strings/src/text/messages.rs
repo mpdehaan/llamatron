@@ -184,21 +184,8 @@ pub const MSG_SCENE_GROOVE_TITLE: &str = "Scene groove";
 pub const MSG_TRACK_GROOVE_TITLE: &str = "Track groove";
 pub const MSG_COPY_SCENE_TITLE: &str = "Copy scene ({name})";
 pub const MSG_COPY_TRACK_TITLE: &str = "Copy track ({name})";
-
-/// What the song wizard's Another Take and Apply did.
-pub const MSG_WIZARD_ANOTHER_TAKE: &str = "drew another take";
-pub const MSG_DRAFT_HELD: &str = "the song wizard's notes are open: close the pattern editor first";
-pub const MSG_WIZARD_NOTES_KEPT: &str = "kept your notes for the {what}";
-pub const MSG_WIZARD_NOTES_UNCHANGED: &str = "the {what}'s notes are unchanged";
-pub const MSG_WIZARD_REWRITE_QUESTION: &str = "Rewrite the {what} (your notes are lost)?";
-pub const MSG_WIZARD_LISTENING_ALONE: &str = "listening to the {part} tune alone";
-pub const MSG_WIZARD_LISTENING_WITH_BAND: &str = "listening to the {part} with the band";
-pub const MSG_WIZARD_SONG_ADDED: &str = "added song ({name})";
-pub const MSG_WIZARD_CLOSE_QUESTION: &str = "Close the song wizard (the song is not added)?";
-pub const MSG_WIZARD_SECTION_ADDED: &str = "added section ({name})";
-pub const MSG_WIZARD_SECTION_COPIED: &str = "copied section ({name})";
-pub const MSG_WIZARD_SECTION_DELETED: &str = "deleted section ({name})";
-pub const MSG_WIZARD_SECTION_WHAT: &str = "section ({name})";
+/// What separates the clauses of one line, such as why each of two files could not be read.
+pub const MSG_CLAUSE_JOIN: &str = "; ";
 pub const MSG_PASTE_TRACK_AMONG_ITS_KIND: &str = "a track pastes only among tracks of its kind";
 pub const MSG_PATTERN_KIND_REFUSED: &str = "{pattern} patterns cannot be applied to {track} tracks";
 pub const MSG_LOW_UP_DOUBLING_SAID: &str = "the lowest note again an octave up";

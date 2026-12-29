@@ -58,10 +58,6 @@ impl Time {
         self.amount
     }
 
-    pub fn unit(self) -> TimeUnit {
-        self.unit
-    }
-
     /// The time in whole notes, a count of bars at the length of a bar of the meter it plays in, so that 2 bars in 3/4
     /// last two bars of 3/4.
     pub fn to_whole_notes(self, bar: Rational) -> Rational {

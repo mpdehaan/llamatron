@@ -18,15 +18,13 @@ use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::pattern_page::roll_behind::RollSource;
 use llamatron_session::set_session::SetSession;
-use llamatron_strings::labels::{PageName, MSG_WIZARD_FORM_TAB};
+use llamatron_strings::labels::PageName;
 
 use crate::description::details::UiFieldDescription;
 use crate::description::drag::UiDragLook;
 use crate::looks::drag::describe_drag;
 use crate::testing::constants::{ADD_KEY, KIT_TRACK, TEST_SCENE, TEST_TRACK};
-use crate::testing::live_pages::{
-    click_tab, details, live_addresses, open_page, window_with_every_generator,
-};
+use crate::testing::live_pages::{details, live_addresses, open_page, window_with_every_generator};
 use crate::testing::{
     click_on, drag_step, key_stroke, press_on, subwindow_list, UiDescriptionReader,
 };
@@ -68,16 +66,9 @@ const NAME_JOIN: &str = ", ";
 /// What a walk is told of a set that lacks what a drag needs.
 const SHOWN: &str = "the window shows what is dragged";
 
-/// The page a drag is made on, the song wizard's with the title of the tab shown.
-#[derive(Clone, Debug)]
-enum UiDragPage {
-    At(PageAddress),
-    SongWizard(&'static str),
-}
-
-/// What letting a drag go does: it lands there, a change of the set or of the items a tab lists, which Undo takes back;
-/// it chooses what a field shows, which is no change of the set and Bksp takes back; or it changes nothing, refused or
-/// over no place it can land on.
+/// What letting a drag go does: it lands there, a change of the set, which Undo takes back; it chooses what a field
+/// shows, which is no change of the set and Bksp takes back; or it changes nothing, refused or over no place it can land
+/// on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UiDragEnd {
     Lands,
@@ -114,7 +105,7 @@ pub enum UiDragRoom {
 #[derive(Clone, Debug)]
 pub struct UiDragCase {
     pub name: String,
-    page: UiDragPage,
+    page: PageAddress,
     sidebar: &'static str,
     folded: Option<ListGroupKind>,
     from: DragPlace,
@@ -124,12 +115,11 @@ pub struct UiDragCase {
     pub downs: Option<usize>,
 }
 
-/// What a drag can change: the set; the names of the items a tab of the page lists, such as the sections of a song not
-/// yet in it; and what the fields over a piano roll show that say where what is behind its notes is from.
+/// What a drag can change: the set, and what the fields over a piano roll show that say where what is behind its notes is
+/// from.
 #[derive(Clone, Debug, PartialEq)]
 pub struct UiDragState {
     setlist: Setlist,
-    items: Vec<String>,
     chosen: Vec<String>,
 }
 
@@ -152,8 +142,7 @@ impl UiDragState {
     /// What a drag could change, as it is now.
     pub fn of(window: &UiWindow) -> UiDragState {
         let setlist = window.session.document.setlist().clone();
-        let items = listed_items(window).into_iter().map(|(name, _)| name).collect();
-        UiDragState { setlist, items, chosen: roll_sources(window) }
+        UiDragState { setlist, chosen: roll_sources(window) }
     }
 }
 
@@ -166,35 +155,11 @@ fn roll_sources(window: &UiWindow) -> Vec<String> {
     fields.map(|field| field.value_text.clone()).collect()
 }
 
-/// The items a tab of the page lists, in order, each its name and its place; none on any other page.
-fn listed_items(window: &UiWindow) -> Vec<(String, Focus)> {
-    let Some(page) = details(window) else { return Vec::new() };
-    let item = |field: &UiFieldDescription| {
-        let id = field.id().filter(|id| matches!(id, FieldId::Item(_)))?;
-        Some((field.label.clone(), Focus::Field(id.clone())))
-    };
-    page.fields().filter_map(item).collect()
-}
-
-impl UiDragPage {
-    /// The page shown, from any other.
-    fn open(&self, window: &mut UiWindow) {
-        match self {
-            UiDragPage::At(address) => open_page(window, address),
-            UiDragPage::SongWizard(title) => {
-                act(window, Command::BackToArrange);
-                act(window, Command::SongWizard);
-                click_tab(window, title);
-            }
-        }
-    }
-}
-
 impl UiDragCase {
     /// The page shown and the sidebar listing what the drag needs, from any page, a piano roll laid out with what is
     /// behind its notes, as before each description of the window.
     pub fn open(&self, window: &mut UiWindow) {
-        self.page.open(window);
+        open_page(window, &self.page);
         show_mode(window, self.sidebar);
         self.folded.iter().for_each(|group| fold(window, group));
         window.lay_out_roll();
@@ -268,7 +233,7 @@ fn fold(window: &mut UiWindow, group: &ListGroupKind) {
 /// with.
 struct UiDragCases {
     cases: Vec<UiDragCase>,
-    page: UiDragPage,
+    page: PageAddress,
     sidebar: &'static str,
     folded: Option<ListGroupKind>,
     room: UiDragRoom,
@@ -277,10 +242,9 @@ struct UiDragCases {
 impl UiDragCases {
     /// No drags yet, on Arrange with the sidebar's patterns.
     fn new() -> UiDragCases {
-        let page = UiDragPage::At(PageAddress::Arrange);
         UiDragCases {
             cases: Vec::new(),
-            page,
+            page: PageAddress::Arrange,
             sidebar: PageName::PATTERNS,
             folded: None,
             room: UiDragRoom::AnyWindow,
@@ -532,8 +496,8 @@ fn add_named_item_cases(cases: &mut UiDragCases, reader: &UiDescriptionReader, s
 /// The drags on a clip's list of patterns: a pattern of the sidebar put in first, between two and last, and a row moved
 /// down, up and last.
 fn add_clip_cases(cases: &mut UiDragCases, window: &mut UiWindow, clip: &PageAddress, kind: &str) {
-    cases.page = UiDragPage::At(clip.clone());
-    cases.page.open(window);
+    cases.page = clip.clone();
+    open_page(window, clip);
     let rows = played(window);
     let [first, second, .., last] = rows.as_slice() else { return };
     let another = unplayed(window).first().cloned().unwrap_or_default();
@@ -563,7 +527,7 @@ fn of_kind(name: &str, kind: &str) -> String {
 /// it, a kit's onto Compare with and one onto Chords from, which take none.
 fn add_roll_cases(cases: &mut UiDragCases) {
     let name = TUNE.to_string();
-    cases.page = UiDragPage::At(PageAddress::Item { mode: SidebarMode::Patterns, name });
+    cases.page = PageAddress::Item { mode: SidebarMode::Patterns, name };
     let field = |source| Focus::Field(FieldId::RollSource(source));
     let (compared, chords) = (field(RollSource::CompareWith), field(RollSource::ChordsFrom));
     let [melodic, kit, onto_chords] =
@@ -583,7 +547,7 @@ fn add_group_cases(cases: &mut UiDragCases, window: &UiWindow) {
     let (moved, among) = (first_of(OWN_GROUP), first_of(OTHER_GROUP));
     let joined = ListGroupKind::Named(OTHER_GROUP.to_string());
     let onto = |group: &ListGroupKind| DragPlace::Sidebar(Focus::Group(group.clone()));
-    cases.page = UiDragPage::At(PageAddress::Arrange);
+    cases.page = PageAddress::Arrange;
     for (name, onto) in [
         ("a pattern onto a group", onto(&joined)),
         ("a pattern among a group's", in_sidebar(&among)),
@@ -599,8 +563,8 @@ fn add_group_cases(cases: &mut UiDragCases, window: &UiWindow) {
 
 /// The drags of an effect's slot of an instrument or of a mixer: onto the slot of another effect and onto an empty one,
 /// where the window shows both.
-fn add_slot_cases(cases: &mut UiDragCases, window: &mut UiWindow, page: UiDragPage, kind: &str) {
-    page.open(window);
+fn add_slot_cases(cases: &mut UiDragCases, window: &mut UiWindow, page: PageAddress, kind: &str) {
+    open_page(window, &page);
     cases.page = page;
     for (number, effect) in SLOTS {
         choose_effect(window, number, effect);
@@ -613,25 +577,6 @@ fn add_slot_cases(cases: &mut UiDragCases, window: &mut UiWindow, page: UiDragPa
         cases.lands(&of_kind(name, kind), &first, &slot(number));
     }
     cases.room = UiDragRoom::AnyWindow;
-}
-
-/// The drags of a section of the song wizard's Form tab: down, up and onto the row that adds one.
-fn add_section_cases(cases: &mut UiDragCases, window: &mut UiWindow) {
-    cases.page = UiDragPage::SongWizard(MSG_WIZARD_FORM_TAB);
-    cases.page.open(window);
-    let items: Vec<Focus> = listed_items(window).into_iter().map(|(_, place)| place).collect();
-    act(window, Command::BackToArrange);
-    // The first is the song's own, which does not move.
-    let Some((_, sections)) = items.split_first() else { return };
-    let [first, second, .., last] = sections else { return };
-    for (name, onto, downs) in [
-        ("a section down the song", second, 1),
-        ("a section to the end of the song", &Focus::Field(FieldId::NewItem), sections.len() - 1),
-    ] {
-        cases.row_lands(name, (first, onto), downs);
-    }
-    let up = "a section up the song";
-    cases.lands(up, last, first);
 }
 
 /// The window on the drags' set, and every drag of it.
@@ -651,13 +596,12 @@ pub fn every_drag() -> (UiWindow, Vec<UiDragCase>) {
     for (page, kind) in slot_pages(&window) {
         add_slot_cases(&mut cases, &mut window, page, kind);
     }
-    add_section_cases(&mut cases, &mut window);
     // A window of its own on that set, which has shown nothing yet, its boot to come.
     (UiWindow::new(SetSession::new(window.session.document)), cases.cases)
 }
 
 /// The first instrument's page and the first mixer's, each with whose effects it shows.
-fn slot_pages(window: &UiWindow) -> Vec<(UiDragPage, &'static str)> {
+fn slot_pages(window: &UiWindow) -> Vec<(PageAddress, &'static str)> {
     let addresses = live_addresses(&window.session.document);
     let first = |is_of_kind: fn(&PageAddress) -> bool| {
         addresses.iter().find(|address| is_of_kind(address)).cloned()
@@ -667,8 +611,5 @@ fn slot_pages(window: &UiWindow) -> Vec<(UiDragPage, &'static str)> {
     let mixer =
         first(|address| matches!(address, PageAddress::Item { mode: SidebarMode::Mixers, .. }));
     let pages = [(instrument, INSTRUMENT), (mixer, MIXER)];
-    let page = |(address, kind): (Option<PageAddress>, &'static str)| {
-        Some((UiDragPage::At(address?), kind))
-    };
-    pages.into_iter().filter_map(page).collect()
+    pages.into_iter().filter_map(|(address, kind)| Some((address?, kind))).collect()
 }

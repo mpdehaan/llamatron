@@ -6,7 +6,7 @@
 # the crates its manifest names, so the compiler keeps the layering tests/rules/test_layers.py keeps for the Python.
 [workspace]
 resolver = "2"
-members = ["midi", "core", "../development/checks", "synthesis", "audio_thread", "plugin_host", "tests/test_plugins", "backend", "math", "strings", "model", "music_theory", "drawing", "song_writing", "engine", "exporters", "importers", "document", "playback", "session", "../development/helper", "../development/analysis", "tests", "ux", "ux/tauri"]
+members = ["midi", "core", "../development/checks", "synthesis", "audio_thread", "plugin_host", "tests/test_plugins", "backend", "math", "strings", "model", "music_theory", "drawing", "engine", "exporters", "importers", "document", "playback", "session", "../development/helper", "../development/analysis", "tests", "ux", "ux/tauri"]
 
 # The release's debug information is written to a file of its own beside the program (llamatron.dSYM on macOS), and the
 # program itself is stripped of it: a crash's report still finds its lines there, and the program is smaller to ship.
@@ -56,11 +56,8 @@ opt-level = 3
 [profile.dev.package.llamatron-synthesis]
 opt-level = 3
 
-# The wizard's tests make and play whole songs, which the unoptimized build runs many times slower, so the crates
-# that make and render a song are compiled optimized in the quick build too.
-[profile.dev.package.llamatron-song-writing]
-opt-level = 3
-
+# The tests play whole songs, which the unoptimized build runs many times slower, so the crates that render a song are
+# compiled optimized in the quick build too.
 [profile.dev.package.llamatron-engine]
 opt-level = 3
 

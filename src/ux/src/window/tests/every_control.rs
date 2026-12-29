@@ -16,7 +16,7 @@ use llamatron_strings::text::labels::{
 use llamatron_strings::text::marks::MSG_NONE_SHOWN;
 
 use super::choose;
-use super::song_wizard::{STEP_DOWN, STEP_UP};
+use super::import_midi::{STEP_DOWN, STEP_UP};
 use crate::description::details::UiFieldControl;
 use crate::testing::constants::{TEST_SCENE, TEST_TRACK, UNDO_KEY};
 use crate::testing::live_pages::reader_on_generator;

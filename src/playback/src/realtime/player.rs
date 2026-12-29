@@ -1079,7 +1079,7 @@ impl Player {
 
 #[cfg(test)]
 mod tests {
-    use llamatron_document::testing::fixtures::{arena_rock, wizard_song};
+    use llamatron_document::testing::fixtures::wizard_song;
     use llamatron_engine::realizer::TEST_SEED;
 
     use super::*;
@@ -1088,7 +1088,6 @@ mod tests {
     /// How far ahead of now a launch from silence starts; a moment after a launch's start.
     const LEAD: f64 = 0.1;
     const SOON_AFTER: f64 = 0.05;
-    const WIZARD_SEED: i64 = 1;
     const FIRST: usize = 0;
     const SECOND: usize = 1;
 
@@ -1109,7 +1108,7 @@ mod tests {
     /// itself to start until the next bar, when it plays and the first scene has stopped. The clock is stepped by hand.
     #[test]
     fn a_scene_is_queued_to_start_plays_and_is_queued_to_stop_by_the_next_launched() {
-        let document = wizard_song(arena_rock(), WIZARD_SEED);
+        let document = wizard_song();
         let routes = routes(&document);
         let score =
             PlayableSong::new(document.setlist(), document.song(), &routes, Some(TEST_SEED));
@@ -1160,7 +1159,7 @@ mod tests {
     /// whose notes differ, here from another seed, is still handed over, its sounding notes ended.
     #[test]
     fn an_edit_of_a_sound_alone_leaves_the_notes_sounding() {
-        let document = wizard_song(arena_rock(), WIZARD_SEED);
+        let document = wizard_song();
         let routes = routes(&document);
         let score = |seed: i64| {
             PlayableSong::new(document.setlist(), document.song(), &routes, Some(seed))

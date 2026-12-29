@@ -182,10 +182,6 @@ pub static SET_PAGE: Page = Page::new(
     None,
 );
 
-/// An object's that a person fills in before it changes the set, such as the song wizard's: the tabs it places itself.
-pub static PENDING_PAGE: Page =
-    Page::new(None, PageHead::Nothing, PageTabs::new(&[TabSource::Pending]), None);
-
 /// The current song's picture, which its tabs carry wherever they stand.
 pub const SONG_ARTWORK: PageArtwork = PageArtwork::new(Artwork::Staff, PageName::SONG);
 

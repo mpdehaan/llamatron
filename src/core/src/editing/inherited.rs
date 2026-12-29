@@ -8,7 +8,7 @@ use llamatron_strings::{fill, marks, named};
 
 use crate::editing::plain::PlainValue;
 
-/// The object a setting left out takes its value from: one of the set's, or one of the song wizard's.
+/// The object of the set that a setting left out takes its value from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum InheritedFrom {
     Pattern,
@@ -17,10 +17,6 @@ pub enum InheritedFrom {
     Scene,
     Song,
     Set,
-    Subgenre,
-    EnergyCurve,
-    Energy,
-    Type,
     /// Another row of the page, by its label, or the track's instrument, by its type.
     Named(&'static str),
 }
@@ -41,19 +37,15 @@ impl InheritedFrom {
         Some(named(self.template()?, &slots))
     }
 
-    /// The template a value from here is shown by; None for a value shown alone: the subgenre's, which every choice of a
-    /// new song starts with, and the name of a clip's first pattern.
+    /// The template a value from here is shown by; None for a value shown alone: the name of a clip's first pattern.
     fn template(self) -> Option<&'static str> {
         match self {
-            InheritedFrom::EnergyCurve => Some(marks::MSG_FROM_ENERGY_CURVE_SHOWN),
-            InheritedFrom::Energy => Some(marks::MSG_FROM_ENERGY_SHOWN),
-            InheritedFrom::Type => Some(marks::MSG_FROM_TYPE_SHOWN),
             InheritedFrom::Pattern => Some(marks::MSG_FROM_PATTERN_SHOWN),
             InheritedFrom::Scene => Some(marks::MSG_FROM_SCENE_SHOWN),
             InheritedFrom::Song => Some(marks::MSG_FROM_SONG_VALUE_SHOWN),
             InheritedFrom::Set => Some(marks::MSG_FROM_SET_SHOWN),
             InheritedFrom::Named(_) => Some(marks::MSG_FROM_NAMED_SHOWN),
-            InheritedFrom::Subgenre | InheritedFrom::FirstPattern => None,
+            InheritedFrom::FirstPattern => None,
         }
     }
 }

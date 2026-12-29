@@ -6,10 +6,9 @@
 
 use llamatron_document::Document;
 use llamatron_drawing::pattern::PatternScroll;
-use llamatron_model::commands::pending_items::PendingItem;
 use llamatron_model::pages::page::Page;
 use llamatron_model::pages::page_object::PageObject;
-use llamatron_model::pages::page_tab::{PageListKind, PageTab, TabItem};
+use llamatron_model::pages::page_tab::{PageListKind, PageTab};
 use llamatron_session::carried_row::CarriedRow;
 use llamatron_session::navigation::open_pages::PageVisit;
 
@@ -42,9 +41,9 @@ pub fn describe_live_page(
     if let (None, Some(edited)) = (&bespoke, visit.address.edited_setting()) {
         return describe_own_editor(document, &object, &edited, shown);
     }
-    let mut page = object_page(&object, document, visit)?;
+    let mut page = object_page(&object, document)?;
     if let Some(carried) = visit.carried_row {
-        place_carried_row(&mut page.tabs, carried, visit.movable_items(document.scope()).first());
+        place_carried_row(&mut page.tabs, carried);
     }
     match bespoke {
         Some((bespoke, name)) => (bespoke.describe)(document, name, &page, shown),
@@ -52,34 +51,19 @@ pub fn describe_live_page(
     }
 }
 
-/// A row picked up put where it is carried, among a clip's patterns or, from the first that moves, a tab's items.
-fn place_carried_row(tabs: &mut [PageTab], carried: CarriedRow, first: Option<&PendingItem>) {
-    for tab in tabs {
-        if let Some(list) = tab.list.as_mut().filter(|list| list.kind == PageListKind::ClipPatterns)
-        {
-            carried.move_in(&mut list.rows);
-        }
-        let Some(items) = &mut tab.items else { continue };
-        let is_first = |item: &TabItem| first.is_some_and(|first| first.item == item.id);
-        if let Some(at) = items.items.iter().position(is_first) {
-            carried.move_in(&mut items.items[at..]);
-        }
+/// A row picked up put where it is carried, among a clip's patterns.
+fn place_carried_row(tabs: &mut [PageTab], carried: CarriedRow) {
+    let lists = tabs.iter_mut().filter_map(|tab| tab.list.as_mut());
+    for list in lists.filter(|list| list.kind == PageListKind::ClipPatterns) {
+        carried.move_in(&mut list.rows);
     }
 }
 
 /// An object's page as the model declares it; None for an object the set does not have.
-pub fn object_page(
-    object: &PageObject,
-    document: &Document,
-    visit: &PageVisit,
-) -> Option<UiSourcedPage> {
+pub fn object_page(object: &PageObject, document: &Document) -> Option<UiSourcedPage> {
     let scope = document.scope();
-    if !object.exists(scope) {
-        return None;
-    }
-    let tabs = Page::of(object).tabs(object, scope);
-    let chosen_items = visit.chosen_items().to_vec();
-    Some(UiSourcedPage { tabs, chosen_items })
+    let is_there = object.exists(scope);
+    is_there.then(|| UiSourcedPage { tabs: Page::of(object).tabs(object, scope) })
 }
 
 #[cfg(test)]

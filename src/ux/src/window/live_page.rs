@@ -6,18 +6,16 @@
 //! the fields above them, where the page has any, and Down from one with nothing under it into the row edited under the
 //! fields; elsewhere Up and Down move along the page's places, and Left and Right along its row of tabs, showing each, as
 //! Next tab's Tab and Shift+Tab show the tab after or before; ENTER and a click on a choice field open its picker where
-//! its choices are known; ENTER and a double
-//! click on a row of a clip's patterns open that pattern. On a field, `[` and `]` step it, `Bksp` clears it, digits
-//! type a number, a click with the secondary button does what `Bksp` does, ENTER, Space or a click on its square (the page's Toggle) flips a switch, ENTER and a double click on
-//! a gauge open the box a value is typed in, and a drag moves a gauge (`field_edit`). The type of a part whose tile shows
-//! it, as a filter's, is a field too: a click on it shows the part's settings and opens its picker, the cursor on the
-//! tile, where the same keys change it. A click on a section's heading opens or closes it. The cursor on the name of a tab's item, such as a kit's voice, chooses that item, and a key that
-//! brings the cursor to the names from elsewhere on the tab goes to the item chosen.
+//! its choices are known; ENTER and a double click on a row of a clip's patterns open that pattern. On a field, `[` and
+//! `]` step it, `Bksp` clears it, digits type a number, a click with the secondary button does what `Bksp` does, ENTER,
+//! Space or a click on its square (the page's Toggle) flips a switch, ENTER and a double click on a gauge open the box a
+//! value is typed in, and a drag moves a gauge (`field_edit`). The type of a part whose tile shows it, as a filter's, is
+//! a field too: a click on it shows the part's settings and opens its picker, the cursor on the tile, where the same keys
+//! change it. A click on a section's heading opens or closes it.
 
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::commands::command::Command;
 use llamatron_model::pages::own_editors::{EditedSetting, OwnEditor};
-use llamatron_model::pages::page_tab::TabItemId;
 use llamatron_session::commands::dispatcher::{place_round, BACK_ONE, ON_ONE};
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
@@ -36,38 +34,8 @@ use crate::window::page_moves::{
 use crate::window::targets::UiTargetTable;
 use crate::window::UiPageInput;
 
-/// What an input does on a live page as it is described, its cursor where the description puts it; a tab's item the
-/// cursor goes to is chosen, its columns shown beside.
+/// What an input does on a live page as it is described, its cursor where the description puts it.
 pub fn perform_on_live(
-    details: &UiDetailsDescription,
-    visit: &mut PageVisit,
-    input: &UiPageInput,
-) -> UiPageMove {
-    let mut done = move_of(details, visit, input);
-    if let UiPageMove::Cursor(Focus::Field(FieldId::Item(item))) = &mut done {
-        if matches!(input, UiPageInput::Key(_)) && !is_on_item(details) {
-            *item = shown_item(details, visit).unwrap_or_else(|| item.clone());
-        }
-        visit.choose_item(item.clone());
-    }
-    done
-}
-
-/// Whether the cursor is among the tab's items: on the name of one, or on the row that adds one.
-fn is_on_item(details: &UiDetailsDescription) -> bool {
-    let table = UiTargetTable::of(details.places());
-    let place = details.cursor.and_then(|target| table.place(target));
-    matches!(place, Some(Focus::Field(FieldId::Item(_) | FieldId::NewItem)))
-}
-
-/// The item a person chose on the tab shown, where the tab lists it.
-fn shown_item(details: &UiDetailsDescription, visit: &PageVisit) -> Option<TabItemId> {
-    let is_listed = |item: &&TabItemId| details.field(&FieldId::Item((*item).clone())).is_some();
-    visit.chosen_items().iter().find(is_listed).cloned()
-}
-
-/// What an input does on a live page, before what the cursor's going chooses.
-fn move_of(
     details: &UiDetailsDescription,
     visit: &mut PageVisit,
     input: &UiPageInput,
@@ -92,19 +60,12 @@ fn move_of(
         UiPageInput::Click(place @ Focus::Section(_), UiClickCount::Single) => {
             UiPageMove::Act(place.clone(), Command::OpenOrCloseSection)
         }
-        UiPageInput::Click(Focus::Field(name), UiClickCount::Single)
-            if *name != FieldId::NewItem =>
-        {
-            picked(details, name)
-                .unwrap_or_else(|| UiPageMove::Cursor(details.cursor_place_of(name)))
-        }
+        UiPageInput::Click(Focus::Field(name), UiClickCount::Single) => picked(details, name)
+            .unwrap_or_else(|| UiPageMove::Cursor(details.cursor_place_of(name))),
         UiPageInput::Click(Focus::Field(name), UiClickCount::Double) => {
             field_key(details, name, Key::Enter)
         }
-        UiPageInput::Click(
-            place @ (Focus::Row(_) | Focus::NewItem | Focus::Field(FieldId::NewItem)),
-            clicks,
-        ) => {
+        UiPageInput::Click(place @ (Focus::Row(_) | Focus::NewItem), clicks) => {
             match opened_from_list(details, place) {
                 // One click on the row that adds to the list adds, as a `+` of Arrange does; two open any other row.
                 UiPageMove::AddRow => UiPageMove::AddRow,
@@ -159,11 +120,9 @@ fn field_key(details: &UiDetailsDescription, name: &FieldId, key: Key) -> UiPage
             UiPageMove::Nothing
         };
     }
-    let input = match (key, changed_as(field)) {
-        // An item has nothing typed to give back: it goes from its list.
-        (Key::Backspace, UiFieldControl::Fixed) => {
-            return removed_from_list(details, &Focus::Field(name.clone()))
-        }
+    let input = match (key, &field.control) {
+        // A fixed text has nothing typed to give back.
+        (Key::Backspace, UiFieldControl::Fixed) => return UiPageMove::Nothing,
         (Key::Character('['), _) => UiFieldInput::Step(-1),
         (Key::Character(']'), _) => UiFieldInput::Step(1),
         (Key::Backspace, _) => UiFieldInput::Clear,
@@ -194,19 +153,10 @@ fn field_key(details: &UiDetailsDescription, name: &FieldId, key: Key) -> UiPage
     edit(name, input)
 }
 
-/// The control the keys change a field by: a list's item shows a gauge of its number and is changed by none, as an item
-/// with a fixed name.
-fn changed_as(field: &UiFieldDescription) -> &UiFieldControl {
-    match (field.id(), &field.control) {
-        (Some(FieldId::Item(_)), UiFieldControl::Gauge { .. }) => &UiFieldControl::Fixed,
-        (_, control) => control,
-    }
-}
-
 /// Whether `[` and `]` step a field: a gauge, a stepped value, a choice and a switch, where it is not locked.
 pub(crate) fn can_step(field: &UiFieldDescription) -> bool {
     let is_stepped = matches!(
-        changed_as(field),
+        &field.control,
         UiFieldControl::Gauge { .. }
             | UiFieldControl::Stepped
             | UiFieldControl::Choice { .. }
@@ -255,10 +205,9 @@ fn press(
         (Key::Enter, Some(place @ Focus::Button(command))) => {
             UiPageMove::Act(place.clone(), *command)
         }
-        (
-            Key::Enter,
-            Some(place @ (Focus::Row(_) | Focus::NewItem | Focus::Field(FieldId::NewItem))),
-        ) => opened_from_list(details, place),
+        (Key::Enter, Some(place @ (Focus::Row(_) | Focus::NewItem))) => {
+            opened_from_list(details, place)
+        }
         (Key::Backspace, Some(place @ Focus::Row(_))) => removed_from_list(details, place),
         (_, Some(Focus::Field(name))) => field_key(details, name, key),
         // On a part's tile the keys change the part's type.
@@ -377,6 +326,7 @@ fn beside(
 
 #[cfg(test)]
 mod tests {
+    use llamatron_document::testing::fixtures::wizard_song;
     use llamatron_model::commands::command::Command;
     use llamatron_model::constants::tabs;
     use llamatron_session::input::key::Key;
@@ -386,7 +336,7 @@ mod tests {
     use crate::testing::UiDescriptionReader;
     use crate::window::input::UiClickCount;
     use crate::window::pattern_edits_tests::{
-        down_into_drawing, melodic_pattern, on_pattern, press, wizard_song,
+        down_into_drawing, melodic_pattern, on_pattern, press,
     };
     use crate::window::pattern_keys_tests::cursor_row;
 

@@ -9,7 +9,7 @@ name = "llamatron-tests"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "The tests of llamatron as a whole: sets read, played and exported, the built-in synths, the registries and the song wizard"
+description = "The tests of llamatron as a whole: sets read, played and exported, the built-in synths and the registries"
 publish = false
 autotests = false
 
@@ -35,7 +35,6 @@ llamatron-engine = { path = "../engine" }
 llamatron-backend = { path = "../backend", features = ["testing"] }
 llamatron-playback = { path = "../playback", features = ["testing"] }
 llamatron-document = { path = "../document", features = ["testing"] }
-llamatron-song-writing = { path = "../song_writing", features = ["testing"] }
 llamatron-music-theory = { path = "../music_theory" }
 
 # Only the tests read MIDI files and an import's choices and write exports; the shared support does not.

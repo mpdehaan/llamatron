@@ -53,10 +53,9 @@ impl PageContext {
             | PageAddress::Track { .. }
             | PageAddress::Item { .. }
             | PageAddress::OwnEditor(_) => self.clone(),
-            PageAddress::Arrange
-            | PageAddress::SetFile
-            | PageAddress::Pending(_)
-            | PageAddress::StressTable => PageContext::Nothing,
+            PageAddress::Arrange | PageAddress::SetFile | PageAddress::StressTable => {
+                PageContext::Nothing
+            }
         }
     }
 

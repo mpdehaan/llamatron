@@ -120,7 +120,6 @@ pub enum Fact {
     HasName,
     OnMovableRow,
     CarryingRow,
-    OnPending,
 }
 
 /// The facts that are true where the person is, and which mode's list the sidebar has open, which a front end gathers

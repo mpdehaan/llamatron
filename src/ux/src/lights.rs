@@ -227,7 +227,7 @@ impl UiClock {
 /// What the clock says under the pointer: what is looped, else where the song is, how long it lasts and how busy the
 /// synths are.
 fn clock_hint(session: &SetSession) -> Option<String> {
-    let looping = session.playback.looping_name(session.playing_document());
+    let looping = session.playback.looping_name(&session.document);
     let looping =
         looping.map(|what| named(marks::MSG_LOOPING_CLOCK, &[(fill::WHAT, what.as_str().into())]));
     looping.or_else(|| session.playback.transport().playing_clock())
@@ -249,7 +249,7 @@ impl<'s> UiPlayingNow<'s> {
         let transport = session.playback.transport();
         UiPlayingNow {
             session,
-            starting: session.playback.queued_to_start(session.playing_document()),
+            starting: session.playback.queued_to_start(&session.document),
             stopping: transport.queued_to_stop(),
             looping: transport.looping_clips(),
             scenes: transport.playing_scenes(),

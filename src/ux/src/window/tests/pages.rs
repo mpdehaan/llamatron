@@ -268,7 +268,6 @@ fn names_of(address: &PageAddress, arrange: &UiArrangeDescription) -> Vec<String
         PageAddress::Arrange
         | PageAddress::SetFile
         | PageAddress::OwnEditor(_)
-        | PageAddress::Pending(_)
         | PageAddress::StressTable => Vec::new(),
     };
     names.into_iter().map(|name| name.unwrap_or_else(|| format!("{address:?}"))).collect()

@@ -145,8 +145,7 @@ const STEP_DOWN: Key = Key::Character('[');
 
 /// A track's page on the wizard's song, its Track side's first tab.
 fn on_track_page() -> (UiWindow, TrackId) {
-    let document =
-        fixtures::wizard_song(fixtures::arena_rock(), crate::testing::constants::WIZARD_SEED);
+    let document = fixtures::wizard_song();
     let track = document.song().track_ids()[0];
     let mut window = UiWindow::new(SetSession::new(document));
     assert!(window.open(PageAddress::Track { track, half: TrackHalf::Track }));

@@ -42,10 +42,9 @@ use crate::description::button_bar::{UiBarButton, UiButtonFace};
 use crate::description::context_bar::{UiContextBarDescription, UiContextCell};
 use crate::description::details::{
     UiColumnDescription, UiColumnFrame, UiColumnGroupDescription, UiColumnMeasure,
-    UiDetailHeadings, UiDetailsDescription, UiFieldControl, UiFieldDescription, UiFieldTable,
-    UiFieldTableRow, UiGaugeTextCells, UiGroupStyle, UiInfoText, UiPageSection, UiPairMeasure,
-    UiPanelGroup, UiPartPanel, UiPlacedButton, UiSecondPlace, UiTabBoxMeasure, UiTabLabel,
-    UiTabRow, UiTileSettings,
+    UiDetailsDescription, UiFieldControl, UiFieldDescription, UiFieldTable, UiFieldTableRow,
+    UiGaugeTextCells, UiGroupStyle, UiInfoText, UiPageSection, UiPanelGroup, UiPartPanel,
+    UiPlacedButton, UiTabBoxMeasure, UiTabLabel, UiTabRow, UiTileSettings,
 };
 use crate::description::drag::{UiDragDescription, UiDragLook, UiLanding};
 use crate::description::drawing::{UiDrawing, UiDrawingHeight};
@@ -67,8 +66,8 @@ use crate::lights::{
 };
 use crate::looks::measures::{
     BOX_PADDINGS_CELLS, COLUMN_GAP_CELLS, GAUGE_CELLS, GAUGE_SEGMENTS, HEADER_GAP_CELLS,
-    HEADER_INDENT_CELLS, LABEL_GAP_CELLS, MARKS_CELLS, PAIR_MARK_CELLS, PANEL_GAUGE_CELLS,
-    TOGGLE_CELLS, VALUE_GAP_CELLS,
+    HEADER_INDENT_CELLS, LABEL_GAP_CELLS, MARKS_CELLS, PANEL_GAUGE_CELLS, TOGGLE_CELLS,
+    VALUE_GAP_CELLS,
 };
 use crate::window::glass::UiGlassColor;
 use crate::window::input::{
@@ -87,7 +86,7 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 135] = [
+const DECLARATIONS: [fn(&Config) -> String; 132] = [
     UiWindowDescription::decl,
     UiScroll::decl,
     UiDragDescription::decl,
@@ -168,15 +167,12 @@ const DECLARATIONS: [fn(&Config) -> String; 135] = [
     UiGroupStyle::decl,
     UiColumnDescription::decl,
     UiInfoText::decl,
-    UiDetailHeadings::decl,
     UiColumnFrame::decl,
     UiPartPanel::decl,
     UiPanelGroup::decl,
     UiColumnMeasure::decl,
     UiGaugeTextCells::decl,
-    UiPairMeasure::decl,
     UiFieldDescription::decl,
-    UiSecondPlace::decl,
     UiFieldTable::decl,
     UiFieldTableRow::decl,
     UiFieldControl::decl,
@@ -320,7 +316,6 @@ fn measure_tokens() -> Vec<(&'static str, String)> {
         ("--glass-column-gap", cells(COLUMN_GAP_CELLS)),
         ("--value-gap", cells(VALUE_GAP_CELLS)),
         ("--marks-width", cells(MARKS_CELLS - VALUE_GAP_CELLS)),
-        ("--pair-mark-width", cells(PAIR_MARK_CELLS)),
         ("--header-indent", cells(HEADER_INDENT_CELLS)),
         ("--header-gap", cells(HEADER_GAP_CELLS)),
         ("--toggle-size", cells(TOGGLE_CELLS)),

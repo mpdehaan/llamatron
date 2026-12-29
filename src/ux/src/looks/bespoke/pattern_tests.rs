@@ -8,7 +8,7 @@ use std::collections::HashMap;
 
 use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::inherited::InheritedFrom;
-use llamatron_document::testing::fixtures;
+use llamatron_document::testing::fixtures::wizard_song;
 use llamatron_document::testing::test_names::MADE_BY_THE_WIZARD;
 use llamatron_document::Document;
 use llamatron_drawing::drawn::{Drawing, PlayHeadSpan, Primitive, Role, DOTS_ACROSS};
@@ -32,14 +32,9 @@ use llamatron_strings::text::window::{
 
 use super::*;
 use crate::description::subwindow::UiSubwindowDescription;
-use crate::testing::constants::WIZARD_SEED;
 use crate::testing::UiDescriptionReader;
 use crate::window::input::{UiClickCount, UiGlassRoom, UiUserInput};
 use crate::window::UiWindow;
-
-fn wizard_song() -> Document {
-    fixtures::wizard_song(fixtures::arena_rock(), WIZARD_SEED)
-}
 
 /// The window on a song, the sidebar on its Patterns mode.
 fn on_patterns(document: Document) -> UiDescriptionReader {

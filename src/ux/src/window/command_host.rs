@@ -8,7 +8,6 @@
 use llamatron_model::commands::action::{DialogAnswer, EditRequest, Modal, Move, TargetKind};
 use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::commands::outcome::ProgramRequest;
-use llamatron_model::commands::pending_object::NAME_PENDING;
 use llamatron_model::objects::fracturing::FracturedClips;
 use llamatron_model::objects::song::clipboard::ArrangePlace;
 use llamatron_session::clipboard::arranged;
@@ -17,7 +16,6 @@ use llamatron_session::commands::host::CommandHost;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::FieldId;
 use llamatron_session::navigation::open_pages::ARRANGE_PLACE;
-use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::set_session::SetSession;
 
 use crate::description::window::UiScroll;
@@ -32,14 +30,12 @@ impl CommandHost for UiWindow {
         &mut self.session
     }
 
-    /// What the cursor is on, as the window describes it; the set's file, the song, the kinds of export and the pending
-    /// object of the page shown are the session's own, never asked here.
+    /// What the cursor is on, as the window describes it; the set's file, the song and the kinds of export are the
+    /// session's own, never asked here.
     fn target(&self, kind: TargetKind) -> Option<Target> {
         let is_playing = self.session.playback.transport().is_playing();
         match kind {
-            TargetKind::SetFile | TargetKind::Song | TargetKind::Exports | TargetKind::Pending => {
-                None
-            }
+            TargetKind::SetFile | TargetKind::Song | TargetKind::Exports => None,
             TargetKind::Arranged => {
                 let place = self.arrange_place().as_ref().and_then(arranged)?;
                 Some(Target::Arranged { place, is_playing })
@@ -72,7 +68,7 @@ impl CommandHost for UiWindow {
         match to {
             Move::Back => self.go_back(),
             Move::CarriedRow => self.session.carry_row(by),
-            Move::ToArrange => self.session.return_to_page(ARRANGE_PLACE),
+            Move::ToArrange => self.session.navigation.show_page(ARRANGE_PLACE),
             Move::Jump => self.jump(),
             Move::SetPage => self.open_or_close_set_settings(),
             Move::SongPage => self.open_song_settings(),
@@ -87,10 +83,6 @@ impl CommandHost for UiWindow {
             Move::FirstStep => self.go_to_first_step(),
             Move::Home => self.go_home(),
         }
-    }
-
-    fn open_page(&mut self, address: PageAddress) {
-        self.open_with_keys(address);
     }
 
     /// Carry out what only the program can do: the box's look switched off (only a cosmetic simulation); the system's
@@ -139,8 +131,8 @@ impl CommandHost for UiWindow {
 
     /// An edit of what the cursor is on: Copy copies a list's row where it offers it, else what Arrange's cursor is
     /// on; Delete deletes what Arrange's cursor is on where the keys are on the page, else the list's row or the item
-    /// the page stands for; Rename names what the page's pending object makes, else what its Name field names. Undo and
-    /// Redo are the session's own, which never reach the window.
+    /// the page shows; Rename types what its Name field names. Undo and Redo are the session's own, which never reach
+    /// the window.
     fn edit_under_cursor(&mut self, edit: EditRequest) {
         match edit {
             EditRequest::Cut => self.edit_on_page(UiEdit::Cut),
@@ -160,10 +152,7 @@ impl CommandHost for UiWindow {
             EditRequest::Add => self.add_here(),
             EditRequest::PickUpRow => self.session.pick_up_row(),
             EditRequest::DropRow => self.drop_row(),
-            EditRequest::Rename => match self.pending_name() {
-                Some(name) => self.run_operation(&NAME_PENDING, Request::new(Target::Edited(name))),
-                None => self.edit_field(FieldId::Name, UiFieldInput::Prompt),
-            },
+            EditRequest::Rename => self.edit_field(FieldId::Name, UiFieldInput::Prompt),
         }
     }
 

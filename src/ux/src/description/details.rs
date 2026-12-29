@@ -221,7 +221,7 @@ impl UiDetailsDescription {
     /// Every field of the chosen tab's columns, group by group, column by column and line by line.
     pub fn column_fields(&self) -> impl Iterator<Item = &UiFieldDescription> {
         let columns = self.groups.iter().flat_map(|group| &group.columns);
-        columns.flat_map(|column| &column.fields).flat_map(UiFieldDescription::on_line)
+        columns.flat_map(|column| &column.fields)
     }
 
     /// Every field of the tiles that show their tabs' settings while another tab is chosen.
@@ -456,8 +456,7 @@ impl UiColumnGroupDescription {
     fn places(&self) -> Vec<(UiTargetId, Focus)> {
         let mut places = self.list.as_ref().map(UiListDescription::places).unwrap_or_default();
         let fields = self.columns.iter().flat_map(|column| &column.fields);
-        let on_lines = fields.flat_map(UiFieldDescription::on_line);
-        places.extend(on_lines.filter_map(UiFieldDescription::place));
+        places.extend(fields.filter_map(UiFieldDescription::place));
         places
     }
 
@@ -471,14 +470,6 @@ impl UiColumnGroupDescription {
     }
 }
 
-/// The headings of what a list of a tab's items shows beside their names, over the gauge and over the text after it.
-#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct UiDetailHeadings {
-    pub gauge: String,
-    pub text: String,
-}
-
 /// A column of fields under its heading, none over the box at the top of a tab and over a pattern's drawing, with its
 /// measure; the tab's info text under its fields, where the tab has one, which may be all there is in the box at its top;
 /// blank lines at its top, so that a field over a pattern's drawing is on its own line; and the box it is in, where it is
@@ -487,10 +478,6 @@ pub struct UiDetailHeadings {
 #[serde(deny_unknown_fields)]
 pub struct UiColumnDescription {
     pub heading: Option<String>,
-    /// The headings beside its own, where it lists a tab's items with a gauge and a text each.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
-    pub detail_headings: Option<UiDetailHeadings>,
     pub measure: UiColumnMeasure,
     pub fields: Vec<UiFieldDescription>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -518,10 +505,6 @@ pub struct UiColumnMeasure {
     pub value_cells: u32,
     /// The room that the texts beside its gauges take.
     pub gauge_text: UiGaugeTextCells,
-    /// The widths of its lines of two fields, where it has such lines.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
-    pub pair: Option<UiPairMeasure>,
 }
 
 /// The widths in character cells of the widest number and of the widest unit that any gauge of a column or a table can
@@ -538,14 +521,6 @@ impl UiGaugeTextCells {
     pub fn max(self, other: UiGaugeTextCells) -> UiGaugeTextCells {
         UiGaugeTextCells { number: self.number.max(other.number), unit: self.unit.max(other.unit) }
     }
-}
-
-/// The widths in character cells of the two values of a line of two fields, each with no source.
-#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct UiPairMeasure {
-    pub first_cells: u32,
-    pub second_cells: u32,
 }
 
 /// One field: its label, its value as text, how it is changed, where a value from above comes from, whether it is
@@ -567,31 +542,11 @@ pub struct UiFieldDescription {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub remark: Option<String>,
-    /// The second place of a line of two fields; its source is the line's, the first field's.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
-    pub second: Option<UiSecondPlace>,
     #[serde(skip)]
     pub subject: Option<UiFieldSubject>,
 }
 
-/// The second place of a line of two fields: its field, None where the first field's value leaves nothing to choose
-/// there; and the cells of the widest value of the first, which its column measures.
-#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct UiSecondPlace {
-    pub field: Option<Box<UiFieldDescription>>,
-    #[serde(skip)]
-    pub first_cells: u32,
-}
-
 impl UiFieldDescription {
-    /// The field and the second of its line, where one stands there.
-    pub fn on_line(&self) -> impl Iterator<Item = &UiFieldDescription> {
-        let second = self.second.as_ref().and_then(|place| place.field.as_deref());
-        std::iter::once(self).chain(second)
-    }
-
     /// The lines the field takes: those over it, its own and the one under it, where it has one.
     pub fn lines(&self) -> u32 {
         self.lines_above() + 1 + u32::from(self.remark.is_some())
@@ -640,7 +595,6 @@ impl UiFieldDescription {
             is_locked: false,
             remark: None,
             heading_above: None,
-            second: None,
             subject: None,
         }
     }
@@ -791,11 +745,9 @@ impl UiFieldTable {
     }
 }
 
-/// The box a column is in: none; none, its rows the names of a tab's items, so that the column after it, the chosen
-/// item's, is never shown without it; or one of its own, as a field's above the tabs.
+/// The box a column is in: none, or one of its own, as a field's above the tabs.
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UiColumnFrame {
     Unboxed,
-    Items,
     Boxed,
 }

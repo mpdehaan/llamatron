@@ -53,13 +53,13 @@ impl SetSession {
     }
 
     /// The object a person is filling in as an edit left it, stored where it is shown: one step of its history where a
-    /// field or a list of it changed; or no step any more, where the edit answered it.
+    /// field of it changed; or no step any more, where the edit answered it.
     fn record_pending(&mut self, object: Option<SharedPending>) {
         let scope = self.document.scope();
-        let Some(steps) = shown_steps(&mut self.dialog, &mut self.navigation) else { return };
+        let Some(steps) = shown_steps(&mut self.dialog) else { return };
         match object {
             Some(object) => {
-                steps.record(object, |one, other| one.first_change(other, scope).is_none());
+                steps.record(object, |one, other| one.first_changed_field(other, scope).is_none());
             }
             None => steps.start_over(),
         }
@@ -77,7 +77,7 @@ impl SetSession {
     /// step.
     pub fn begin_gesture(&mut self, owner: GestureOwner) {
         self.end_gesture();
-        match shown_steps(&mut self.dialog, &mut self.navigation) {
+        match shown_steps(&mut self.dialog) {
             Some(steps) => steps.begin_gesture(),
             None => self.document.begin_gesture(),
         }
@@ -107,7 +107,7 @@ impl SetSession {
     /// Put what is shown back as it was before the gesture going on, which continues, for its next change to be made from
     /// there.
     pub fn revert_gesture(&mut self) {
-        match shown_steps(&mut self.dialog, &mut self.navigation) {
+        match shown_steps(&mut self.dialog) {
             Some(steps) => steps.revert_gesture(),
             None => self.document.revert_gesture(),
         }
@@ -118,8 +118,8 @@ impl SetSession {
         self.gesture = None;
         self.document.end_gesture();
         let scope = self.document.scope();
-        if let Some(steps) = shown_steps(&mut self.dialog, &mut self.navigation) {
-            steps.end_gesture(|one, other| one.first_change(other, scope).is_none());
+        if let Some(steps) = shown_steps(&mut self.dialog) {
+            steps.end_gesture(|one, other| one.first_changed_field(other, scope).is_none());
         }
     }
 

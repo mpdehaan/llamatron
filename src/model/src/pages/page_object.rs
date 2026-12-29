@@ -16,7 +16,6 @@ use crate::addresses::sound_addresses::SoundOwner;
 use crate::addresses::{
     DrawRef, GeneratorOwner, GrooveRef, PatternRef, ScaleRef, SetRef, TrackRef,
 };
-use crate::commands::pending_object::SharedPending;
 use crate::file::constants::file_format::DRAW_NAMES;
 use crate::objects::generators::registry::kind_of;
 use crate::objects::groove::choice::groove_label;
@@ -27,8 +26,7 @@ use crate::objects::song::draw_settings::slot_values_setting;
 use crate::pages::own_editors::EditedSetting;
 
 /// The object a page shows: a track, a scene or a clip; the instrument of a track, by the track; a generator, a scale, a
-/// pattern or a groove, by its name in the set; a draw; one of the current song's mixers; the set; or an object a
-/// person fills in before it changes the set.
+/// pattern or a groove, by its name in the set; a draw; one of the current song's mixers; or the set.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PageObject {
     Holder(GeneratorOwner),
@@ -40,7 +38,6 @@ pub enum PageObject {
     Groove(GrooveRef),
     Mixer(MixerPlace),
     Set,
-    Pending(SharedPending),
 }
 
 impl PageObject {
@@ -94,12 +91,11 @@ impl PageObject {
             PageObject::Draw(draw) => DRAW_NAMES.contains(&draw.name.as_str()),
             PageObject::Pattern(pattern) => scope.setlist().pattern(&pattern.name).is_some(),
             PageObject::Groove(groove) => groove.exists(scope),
-            PageObject::Mixer(_) | PageObject::Set | PageObject::Pending(_) => true,
+            PageObject::Mixer(_) | PageObject::Set => true,
         }
     }
 
-    /// The rows of its own settings; none for an instrument and a mixer, whose pages show their sounds' tabs alone,
-    /// and a pending object, whose tabs place the rows of its parts.
+    /// The rows of its own settings; none for an instrument and a mixer, whose pages show their sounds' tabs alone.
     pub fn rows(&self) -> Option<SharedRows> {
         match self {
             PageObject::Holder(holder) => Some(holder.rows()),
@@ -109,7 +105,7 @@ impl PageObject {
             PageObject::Pattern(pattern) => Some(pattern.shared()),
             PageObject::Groove(groove) => Some(groove.shared()),
             PageObject::Set => Some(SetRef.shared()),
-            PageObject::Instrument(_) | PageObject::Mixer(_) | PageObject::Pending(_) => None,
+            PageObject::Instrument(_) | PageObject::Mixer(_) => None,
         }
     }
 
@@ -141,8 +137,7 @@ impl PageObject {
             | PageObject::Draw(_)
             | PageObject::Groove(_)
             | PageObject::Mixer(_)
-            | PageObject::Set
-            | PageObject::Pending(_) => None,
+            | PageObject::Set => None,
         }
     }
 
@@ -166,9 +161,7 @@ impl PageObject {
             }
             PageObject::Groove(GrooveRef { name }) => Some(groove_label(name).to_string()),
             PageObject::Mixer(place) => Some(place.label()),
-            PageObject::Holder(GeneratorOwner::Clip(_))
-            | PageObject::Set
-            | PageObject::Pending(_) => None,
+            PageObject::Holder(GeneratorOwner::Clip(_)) | PageObject::Set => None,
         }
     }
 
@@ -200,8 +193,7 @@ impl PageObject {
             | PageObject::Pattern(_)
             | PageObject::Groove(_)
             | PageObject::Mixer(_)
-            | PageObject::Set
-            | PageObject::Pending(_) => Vec::new(),
+            | PageObject::Set => Vec::new(),
         }
     }
 }

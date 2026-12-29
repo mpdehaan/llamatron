@@ -22,7 +22,7 @@ use llamatron_strings::text::messages::{
 };
 use llamatron_strings::{fill, named};
 
-use crate::testing::constants::{UNDO_KEY, WIZARD_SEED};
+use crate::testing::constants::UNDO_KEY;
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
 use crate::window::UiWindow;
@@ -46,8 +46,7 @@ impl UiPlayedClip {
 
 /// A reader on Arrange of the wizard's song.
 fn wizard_reader() -> UiDescriptionReader {
-    let set = fixtures::wizard_song(fixtures::arena_rock(), WIZARD_SEED);
-    UiDescriptionReader::of(UiWindow::new(SetSession::new(set)))
+    UiDescriptionReader::of(UiWindow::new(SetSession::new(fixtures::wizard_song())))
 }
 
 fn song(reader: &UiDescriptionReader) -> &Song {

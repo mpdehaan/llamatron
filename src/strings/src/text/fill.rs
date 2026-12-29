@@ -102,7 +102,6 @@ pub const SLOT: &str = "slot";
 pub const SONG: &str = "song";
 pub const SOUND: &str = "sound";
 pub const START: &str = "start";
-pub const STATE: &str = "state";
 pub const STEP: &str = "step";
 pub const STEPS: &str = "steps";
 pub const STROKE: &str = "stroke";

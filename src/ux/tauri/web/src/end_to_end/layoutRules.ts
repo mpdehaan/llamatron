@@ -214,10 +214,8 @@ const HEADER_COLUMNS = '.column-row.header .column';
 /** The gap between a header and the drawing under it, in pixels: none, as the text UI drew them. */
 const HEADER_GAP = 0;
 
-/** A field where the cursor stands on it: its whole line, or its cell of a line of two. */
-export const FIELD_PLACE = '.field[data-target], .pair > .field-cell';
-/** The second field of a line of two. */
-const SECOND_CELL = '.pair > .field-cell:nth-child(2)';
+/** A field where the cursor stands on it: its whole line. */
+export const FIELD_PLACE = '.field[data-target]';
 
 /** The parts of a column's rows that share an edge: what they are, and which edge. */
 type AlignedParts = { selector: string; name: string; edge: 'left' | 'right' };
@@ -230,14 +228,13 @@ const NUMBERS: AlignedParts = {
 };
 const UNITS: AlignedParts = { selector: '.value > .gauge-text > .unit', name: "gauges' units", edge: 'left' };
 const ALIGNED_PARTS: [columns: string, parts: AlignedParts[]][] = [
-  [`:is(${SETTINGS_COLUMNS}, ${TILE_COLUMNS}):not(.with-pairs)`, [LABELS, VALUES, NUMBERS, UNITS]],
-  [`${SETTINGS_COLUMNS}.with-pairs`, [LABELS, VALUES, { selector: SECOND_CELL, name: 'second values', edge: 'left' }]],
+  [`:is(${SETTINGS_COLUMNS}, ${TILE_COLUMNS})`, [LABELS, VALUES, NUMBERS, UNITS]],
   [HEADER_COLUMNS, [LABELS]],
 ];
 
 /** Rule 1: every label in a box of settings starts at one left edge, as every label of a header's column does; every
- * value starts at one left edge; every gauge's number ends at one right edge, and its unit starts at one left edge; and
- * in a box with lines of two fields every second value starts at one left edge. */
+ * value starts at one left edge; and every gauge's number ends at one right edge, and its unit starts at one left
+ * edge. */
 function rowsAlign(glass: HTMLElement): string[] {
   return ALIGNED_PARTS.flatMap(([columns, parts]) =>
     all(glass, columns).flatMap((column, at) =>
@@ -252,9 +249,9 @@ function rowsAlign(glass: HTMLElement): string[] {
 }
 
 /** Rule 32: every picker mark of a settings page's column stands at one place, the column's right, whatever other mark
- * stands before it; in a column with lines of two fields, where every mark stands right after its value, no rule. */
+ * stands before it. */
 function pickerMarksAlign(glass: HTMLElement): string[] {
-  return all(glass, `${SETTINGS_COLUMNS}:not(.with-pairs)`).flatMap((column, at) => {
+  return all(glass, SETTINGS_COLUMNS).flatMap((column, at) => {
     const rights = lookedAt(RULE.PickerMarksAlign, all(column, '.field .picker-mark')).map(
       (mark) => mark.getBoundingClientRect().right,
     );
@@ -334,7 +331,7 @@ function columnsMeasure(glass: HTMLElement): string[] {
       const isNoWider = room - measure <= 1;
       const isNoNarrower = isSetCloser || measure - room <= 1;
       const isMeasured = isNoWider && isNoNarrower;
-      const isWhole = isMeasured && isLabelClear(row) && all(row, '.value, .value:not(.pair) *').every(isShownWhole);
+      const isWhole = isMeasured && isLabelClear(row) && all(row, '.value, .value *').every(isShownWhole);
       return isWhole ? [] : [`2: "${row.textContent}" in column ${at + 1} has ${room} pixels, not ${measure}`];
     });
   });
@@ -1419,8 +1416,8 @@ function contrast(color: string, background: string): number {
 /** Rule 18: the value of the field under the cursor reads against the cursor's row: its number's ink, and its gauge's,
  * which its lit segments take whole, stand out from the row's fill. */
 export function cursorValueReads(glass: HTMLElement): string[] {
-  const row = glass.querySelector<HTMLElement>(`.field.${CURSOR}, .pair > .field-cell.${CURSOR}`);
-  const value = row?.querySelector<HTMLElement>('.value, .cell-text');
+  const row = glass.querySelector<HTMLElement>(`.field.${CURSOR}`);
+  const value = row?.querySelector<HTMLElement>('.value');
   if (!row || !value) {
     return [];
   }

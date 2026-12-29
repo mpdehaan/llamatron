@@ -10,6 +10,7 @@ use core::time::Duration;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
+use llamatron_document::testing::fixtures::wizard_song;
 use llamatron_document::Document;
 use llamatron_math::Rational;
 use llamatron_midi::{NOTE_OFF, NOTE_ON};
@@ -32,7 +33,7 @@ use llamatron_strings::labels::ManipulationLabel;
 use llamatron_strings::text::window::ActionTitle;
 
 use super::pattern_edits_tests::{
-    down_into_drawing, melodic_pattern, on_pattern, operated, pick, press, set, wizard_song,
+    down_into_drawing, melodic_pattern, on_pattern, operated, pick, press, set,
 };
 use super::*;
 use crate::looks::bespoke::pattern::shown_pattern;

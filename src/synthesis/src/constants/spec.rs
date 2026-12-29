@@ -274,12 +274,12 @@ pub(crate) const RESO: &str = "reso";
 pub const RESPONSE: &str = "response";
 pub const RESTART: &str = "restart";
 
-/// The rotating speaker cabinet's name as an effect block writes it, shared beyond its part because the song wizard
-/// puts it on an organ.
+/// The rotating speaker cabinet's name as an effect block writes it, shared beyond its part because the organ's
+/// ready-made sounds use it.
 pub const ROTARY: &str = "rotary";
 
-/// The drive effect's name as an effect block writes it, shared beyond its part because the mixers, the model's
-/// ready-made sounds and the song wizard's guitars use it.
+/// The drive effect's name as an effect block writes it, shared beyond its part because the mixers and the model's
+/// ready-made sounds use it.
 pub const DRIVE_EFFECT: &str = "drive";
 pub const EFFECT: &str = "effect";
 pub const EFFECTS: &str = "effects";

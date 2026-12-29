@@ -19,7 +19,7 @@ use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::commands::outcome::{FocusAfter, Outcome, ProgramRequest};
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::file::exports::{ExportOffer, EXPORT};
-use llamatron_model::file::set_file::{SetFile, NEW_SET, OPEN, QUIT, SAVE};
+use llamatron_model::file::set_file::{SetFile, OPEN, QUIT, SAVE};
 use llamatron_model::objects::generators::arp::{self, ArpOrder};
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::new_generator::ADD_GENERATOR;
@@ -306,20 +306,6 @@ fn saved_set() -> Target {
 /// The set's file as the program holds it with unsaved changes and no file yet.
 fn unsaved_set() -> Target {
     Target::File(SetFile { is_dirty: true, ..SetFile::default() })
-}
-
-/// The set's file as the program holds it while the song wizard's notes are open.
-fn drafting_set() -> Target {
-    Target::File(SetFile { is_drafting: true, ..SetFile::default() })
-}
-
-#[test]
-fn save_and_new_are_refused_while_the_song_wizards_notes_are_open() {
-    let set = one_song_set().expect("a set of one song");
-    for operation in [&SAVE, &NEW_SET] {
-        let asked = first_prompt(&set, operation, drafting_set());
-        assert!(asked.is_err(), "{:?} is refused", operation.title);
-    }
 }
 
 #[test]

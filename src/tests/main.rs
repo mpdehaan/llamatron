@@ -7,4 +7,3 @@ mod playing;
 mod reading;
 mod registries;
 mod synths;
-mod wizard;

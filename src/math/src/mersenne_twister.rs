@@ -241,36 +241,6 @@ impl MersenneTwister {
     pub fn uniform(&mut self, low: f64, high: f64) -> f64 {
         low + (high - low) * self.random()
     }
-
-    /// The places of k items chosen with replacement, by weight where weights are given, as `choices` picks them.
-    pub fn choices_places(
-        &mut self,
-        length: usize,
-        weights: Option<&[f64]>,
-        k: usize,
-    ) -> Vec<usize> {
-        match weights {
-            None => (0..k).map(|_| (self.random() * length as f64).floor() as usize).collect(),
-            Some(weights) => {
-                let mut cumulative = Vec::with_capacity(weights.len());
-                let mut total = 0.0;
-                for weight in weights {
-                    total += weight;
-                    cumulative.push(total);
-                }
-                let total = total + 0.0;
-                assert!(total > 0.0, "the weights must add up to more than zero");
-                let highest = length.saturating_sub(1);
-                (0..k)
-                    .map(|_| {
-                        let drawn = self.random() * total;
-                        // bisect_right over cumulative[..highest]
-                        cumulative[..highest].partition_point(|sum| *sum <= drawn)
-                    })
-                    .collect()
-            }
-        }
-    }
 }
 
 /// A whole number's 32-bit words, least significant first, as CPython hands a seed to the twister; zero is one word.

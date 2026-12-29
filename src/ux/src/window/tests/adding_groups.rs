@@ -30,7 +30,7 @@ use test_names::{ADDED, OWN_GROUP, SELECTED};
 const UNDO_KEY: Key = Key::Control('z');
 
 /// The set as the tests see it.
-fn setlist(reader: &UiDescriptionReader) -> Setlist {
+pub(super) fn setlist(reader: &UiDescriptionReader) -> Setlist {
     reader.window().session.document.setlist().clone()
 }
 

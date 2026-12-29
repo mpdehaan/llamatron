@@ -1,15 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A row of a page's list whose rows move, such as a clip's Patterns or a new song's sections, picked up and carried
-//! along the list by keys: the page shows it where it is, what it lists unchanged until it is dropped there, as a
-//! drag drops one, or put back.
+//! A row of a page's list whose rows move, such as a clip's Patterns, picked up and carried along the list by keys: the
+//! page shows it where it is, what it lists unchanged until it is dropped there, as a drag drops one, or put back.
 
 use llamatron_model::commands::outcome::Outcome;
 
 use crate::dragging::DragPlace;
 use crate::movable_rows::MovableRows;
-use crate::navigation::focus::{FieldId, Focus};
+use crate::navigation::focus::Focus;
 use crate::navigation::KeyRegion;
 use crate::set_session::SetSession;
 
@@ -52,8 +51,8 @@ impl SetSession {
         if self.navigation.region() != KeyRegion::Page {
             return None;
         }
-        // Only a row of a list or an item of a tab moves, so that the page's lists are not worked out elsewhere.
-        if !matches!(cursor, Focus::Row(_) | Focus::Field(FieldId::Item(_))) {
+        // Only a row of a list moves, so that the page's lists are not worked out elsewhere.
+        if !matches!(cursor, Focus::Row(_)) {
             return None;
         }
         let rows = self.movable_rows()?;
@@ -92,7 +91,7 @@ impl SetSession {
     }
 
     /// The row picked up dropped where it is carried, as a drag of it to the row there drops it, one undo step; what the
-    /// change asks of the window next, none where none was picked up or it stands where it came from.
+    /// change asks of the window next, none where none was picked up or it is where it came from.
     pub fn drop_row(&mut self) -> Option<Outcome> {
         let CarriedRow { from, to } = self.navigation.trail_mut().top_mut().carried_row.take()?;
         if from == to {
@@ -101,14 +100,14 @@ impl SetSession {
         let rows = self.movable_rows()?;
         let (carried, onto) = (rows.carried(from)?, rows.row_at(to)?);
         self.start_drag(carried);
-        self.drag_over(Some(DragPlace::Page(onto)));
+        self.drag_over(Some(DragPlace::Page(Focus::Row(onto))));
         self.drop_dragged()
     }
 
     /// The page's cursor put on the row at a place among a list's rows.
     fn put_cursor_on_row(&mut self, rows: &MovableRows, at: usize) {
         if let Some(row) = rows.row_at(at) {
-            self.navigation.trail_mut().top_mut().cursor = Some(row);
+            self.navigation.trail_mut().top_mut().cursor = Some(Focus::Row(row));
         }
     }
 }

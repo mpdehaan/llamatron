@@ -98,12 +98,6 @@ const WORDS_SETTING: UiPlaceFacts = &[
     Fact::HasOtherTabs,
 ];
 
-/// The places of a new song's pages: a setting beside its sections and its name, and a section, which moves.
-const NEW_SONG_SETTING: UiPlaceFacts =
-    &[Fact::CanAdjust, Fact::CanClear, Fact::HasName, Fact::CanAdd, Fact::AddKeyReaches];
-const SONG_SECTION: UiPlaceFacts =
-    &[Fact::OnMovableRow, Fact::HasName, Fact::CanAdd, Fact::AddKeyReaches];
-
 /// The places of a pattern's drawings: a step's cell and a section's heading on the Grid, a cell of the Roll, and a
 /// cell of the Kit.
 const STEP: UiPlaceFacts =
@@ -116,7 +110,7 @@ const KIT_CELL: UiPlaceFacts =
 
 /// The facts that differ from one place of a page to another, from one of its tabs to another, or from one engine of an
 /// instrument to another, none of which the place the cursor is on gives to the others.
-const OF_PLACES: [Fact; 36] = [
+const OF_PLACES: [Fact; 35] = [
     Fact::ClickAdjusts,
     Fact::ClickClears,
     Fact::KeysTaken,
@@ -152,7 +146,6 @@ const OF_PLACES: [Fact; 36] = [
     Fact::HasName,
     Fact::OnMovableRow,
     Fact::CarryingRow,
-    Fact::OnPending,
 ];
 
 impl UiWindow {
@@ -190,7 +183,6 @@ impl UiWindow {
                 vec![NAMED_SETTING, LIST_ROW]
             }
             PageAddress::Clip { .. } => vec![LISTED_SETTING],
-            PageAddress::Pending(_) => vec![NEW_SONG_SETTING, SONG_SECTION],
             PageAddress::Item { mode: SidebarMode::Patterns, .. } => {
                 let drawings = self.tab_names().into_iter().flat_map(drawing_places);
                 [NAMED_SETTING].into_iter().chain(drawings.copied()).collect()

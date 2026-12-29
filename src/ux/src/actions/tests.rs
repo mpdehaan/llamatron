@@ -8,9 +8,9 @@ use std::collections::HashSet;
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::availability::{Availability, CommandScope};
 use llamatron_model::commands::bars::{
-    Bar, APPLY_BUTTONS, CONFIRM_BUTTONS, DIALOG_BUTTONS, INSTRUMENT_BUTTONS, ITEM_BUTTONS,
-    LATENCY_BUTTONS, LEGEND_BUTTONS, MIDI_DEVICE_BUTTONS, NOTICE_BUTTONS, PLUGIN_BUTTONS,
-    PROGRESS_BUTTONS, SET_PAGE_BUTTONS, SIDEBAR_FOOT, TOP_BAR_ORDER,
+    Bar, CONFIRM_BUTTONS, DIALOG_BUTTONS, INSTRUMENT_BUTTONS, ITEM_BUTTONS, LATENCY_BUTTONS,
+    LEGEND_BUTTONS, MIDI_DEVICE_BUTTONS, NOTICE_BUTTONS, PLUGIN_BUTTONS, PROGRESS_BUTTONS,
+    SET_PAGE_BUTTONS, SIDEBAR_FOOT, TOP_BAR_ORDER,
 };
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::menus::{Menu, MenuEntry, SystemMenuItem, MENU_BAR};
@@ -81,7 +81,6 @@ fn all_bars() -> impl Iterator<Item = Bar> {
         NOTICE_BUTTONS,
         PROGRESS_BUTTONS,
         ITEM_BUTTONS,
-        APPLY_BUTTONS,
         MIDI_DEVICE_BUTTONS,
         LATENCY_BUTTONS,
     ];
@@ -100,8 +99,7 @@ fn listed() -> Vec<Command> {
 /// Every action a bar or a menu lists is in the table, and listed once among the bars and once among the menus (the
 /// keys list is both the top bar's Keys button and the Help menu's item, 1269); the New, Open and Save under the set's
 /// page's Set tab repeat the top bar's on purpose, and the Copy and Delete under an item's page the sidebar's foot's,
-/// each acting on its own region's item (3439); and Cancel is under an export's progress as in a dialog that asks. The
-/// song wizard, which is not finished, is given by no button and no key.
+/// each acting on its own region's item (3439); and Cancel is under an export's progress as in a dialog that asks.
 #[test]
 fn every_action_a_bar_or_menu_lists_is_listed_once_and_every_other_has_a_key() {
     let listed = listed();
@@ -115,7 +113,7 @@ fn every_action_a_bar_or_menu_lists_is_listed_once_and_every_other_has_a_key() {
             assert!(count <= 1, "{id:?} is listed twice");
         }
     }
-    for command in Command::in_key_order().filter(|command| *command != Command::SongWizard) {
+    for command in Command::in_key_order() {
         let is_listed = listed.contains(&command);
         let has_keys = !command_keys(command).keys.is_empty();
         assert!(is_listed || has_keys, "{command:?} cannot be reached");

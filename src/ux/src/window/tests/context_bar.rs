@@ -9,8 +9,7 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::KeyRegion;
 use llamatron_strings::labels::PageName;
 
-use super::choose;
-use super::song_wizard::is_on_arrange;
+use super::{choose, is_on_arrange};
 use crate::testing::constants::{TEST_SCENE, TEST_TRACK};
 use crate::testing::{UiDescriptionReader, UiReaderOpening};
 use crate::window::input::UiClickCount;

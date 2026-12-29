@@ -8,7 +8,7 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::set_session::SetSession;
 
-use crate::testing::constants::{COPY_KEY, WIZARD_SEED};
+use crate::testing::constants::COPY_KEY;
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
 use crate::window::UiWindow;
@@ -31,8 +31,8 @@ fn places_after(reader: &UiDescriptionReader, scenes: usize) -> Vec<Focus> {
 
 #[test]
 fn a_click_on_any_scene_or_cell_of_a_song_of_many_scenes_puts_the_cursor_there() {
-    let song = fixtures::wizard_song(fixtures::arena_rock(), WIZARD_SEED);
-    let mut reader = UiDescriptionReader::of(UiWindow::new(SetSession::new(song)));
+    let mut reader =
+        UiDescriptionReader::of(UiWindow::new(SetSession::new(fixtures::wizard_song())));
     let shipped = reader.scene_names().len();
     let first = places_after(&reader, 0).remove(0);
     assert!(reader.click_place(&first, UiClickCount::Single), "the first scene's name is clicked");

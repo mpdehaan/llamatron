@@ -186,22 +186,6 @@ impl Instrument {
         Ok(instrument)
     }
 
-    /// An instrument that plays a General MIDI sound through FluidSynth and then an effect in its first block, the
-    /// effect named and its settings given, the rest at their defaults, as an organ plays through a rotating speaker.
-    pub fn general_midi_through(
-        sound: i64,
-        effect: &str,
-        settings: &[(&str, Data)],
-    ) -> Result<Instrument, ValueError> {
-        let mut entries = vec![(Data::text(spec::EFFECT), Data::text(effect))];
-        entries.extend(settings.iter().map(|(name, value)| (Data::text(name), value.clone())));
-        let block = Data::Map(entries);
-        let effects = Data::map_of(vec![(spec::EFFECTS, Data::List(vec![block]))]);
-        let mut instrument = Instrument::general_midi(Some(sound))?;
-        instrument.put(&SOUND, Some(SynthSound::from_data(&effects)));
-        Ok(instrument)
-    }
-
     /// An instrument that plays through one of the computer's MIDI devices, by the device's name, as a test's track does.
     #[cfg(any(test, feature = "testing"))]
     pub fn through_midi_device(device: &str) -> Instrument {

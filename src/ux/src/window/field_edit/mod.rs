@@ -304,8 +304,6 @@ impl UiWindow {
             | FieldId::NoSwitches { .. }
             | FieldId::Fixed(_)
             | FieldId::CurrentSong
-            | FieldId::Item(_)
-            | FieldId::NewItem
             | FieldId::RollSource(_)
             | FieldId::Button { .. }
             | FieldId::Size => return,

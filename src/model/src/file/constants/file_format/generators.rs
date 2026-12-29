@@ -104,9 +104,7 @@ impl StrokeWords {
     pub const NOTHING: &'static str = "nothing";
     pub const DOWN: &'static str = "down";
     pub const UP: &'static str = "up";
-    pub const MUTE: &'static str = "mute";
     pub const STAB: &'static str = "stab";
-    pub const BASS: &'static str = "bass";
     pub const MUTED_BASS: &'static str = "muted_bass";
     pub const SQUEAL: &'static str = "squeal";
     pub const ALT_BASS: &'static str = "alt_bass";

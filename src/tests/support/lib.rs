@@ -8,7 +8,6 @@ use std::path::{Path, PathBuf};
 
 use llamatron_document::testing::found::track_named;
 use llamatron_engine::realizer::grid::ExportedSong;
-use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
@@ -23,22 +22,6 @@ pub mod small_set;
 pub mod sounds;
 pub mod test_names;
 
-/// The built-in generators a track's clip in a scene of a song plays through, in the order they run, each its kind
-/// and its settings; none where the song, the clip or the track is missing.
-pub fn built_ins_of(set: &Setlist, clip: &ClipPlace<'_>) -> Vec<(&'static str, GeneratorSettings)> {
-    let Some(song) = set.song(clip.song) else {
-        return Vec::new();
-    };
-    let Some(track) = track_named(song, clip.track) else {
-        return Vec::new();
-    };
-    let slot = song.scene(clip.scene).and_then(|scene| scene.clip_slot(track));
-    match (slot, song.track(track)) {
-        (Some(slot), Some(track)) => slot.built_ins_played(track),
-        _ => Vec::new(),
-    }
-}
-
 /// The id of a song's track by the name a person sees it by.
 pub fn track_id(song: &Song, name: &str) -> TrackId {
     track_named(song, name).expect("the song has the track")
@@ -47,13 +30,6 @@ pub fn track_id(song: &Song, name: &str) -> TrackId {
 /// The id of an exported song's track by the name it is exported under.
 pub fn exported_track_id(grid: &ExportedSong, name: &str) -> TrackId {
     grid.columns.iter().find(|column| column.name == name).expect("the song has the track").id
-}
-
-/// Where a clip is: its song, its scene's place among the song's scenes, and its track.
-pub struct ClipPlace<'c> {
-    pub song: &'c str,
-    pub scene: usize,
-    pub track: &'c str,
 }
 
 /// A path from the repository's top folder.

@@ -12,5 +12,4 @@ pub mod dialog;
 pub mod menus;
 pub mod operation;
 pub mod outcome;
-pub mod pending_items;
 pub mod pending_object;

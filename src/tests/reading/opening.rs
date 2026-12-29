@@ -23,12 +23,11 @@ use llamatron_model::objects::instrument::{SOUND, SOUND_ENGINE};
 use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::scene;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::song::constants::genres::{ORCHESTRAL_POP, POP, SIXTIES_POP};
+use llamatron_model::objects::song::constants::genres::{ARENA_ROCK, ROCK};
 use llamatron_model::objects::song::draw_settings::SLOTS;
 use llamatron_model::objects::song::{Song, GENRE, SUBGENRE};
 use llamatron_model::objects::track::{HIGHEST_OCTAVE, LOWEST_OCTAVE};
 use llamatron_playback::testing::rendered_song;
-use llamatron_song_writing::genres::presets_of;
 use llamatron_strings::messages;
 use llamatron_strings::utils::pairs::lookup;
 use llamatron_synthesis::constants::file_format::MECHADRUM_SOUNDS;
@@ -427,32 +426,24 @@ fn made_songs_midi_file(set: &Setlist) -> Vec<u8> {
 }
 
 /// A set an older version wrote with a subgenre's former name opens with its genre and no subgenre, plays the same
-/// notes, and holds everything else it held: given the subgenre's name of today, it writes the same file.
+/// notes, and contains everything else it did: given the subgenre's name of today, it writes the same file.
 #[test]
 fn a_set_naming_a_subgenre_by_its_former_name_opens_without_it_and_plays_the_same() {
-    let seed = 1;
-    let (big_studio, sunshine) = ("big studio", "sunshine");
-    for (name, former) in [(ORCHESTRAL_POP, big_studio), (SIXTIES_POP, sunshine)] {
-        let subgenre = presets_of(POP, name).expect("the wizard writes the subgenre");
-        let written = wizard_song(subgenre, seed).file_text();
-        let line = |name: &str| format!("{}: {name}\n", SongWords::SUBGENRE);
-        let older = written.replace(&line(name), &line(former));
-        assert_ne!(older, written, "{former}: the set names its subgenre");
-        let read = |text: &str| {
-            Setlist::read_text(text).unwrap_or_else(|problem| panic!("{}", problem.message))
-        };
-        let mut opened = read(&older);
-        assert_eq!(
-            made_songs_midi_file(&opened),
-            made_songs_midi_file(&read(&written)),
-            "{former}"
-        );
-        let song = opened.song_mut(MADE_BY_THE_WIZARD).expect("the song");
-        assert_eq!(song.own(&GENRE).as_deref(), Some(POP), "{former}");
-        assert_eq!(song.own(&SUBGENRE), None, "{former}");
-        song.set_subgenre(Some(name));
-        assert_eq!(Document::new(opened, None).file_text(), written, "{former}");
-    }
+    let former = "big studio";
+    let written = wizard_song().file_text();
+    let line = |name: &str| format!("{}: {name}\n", SongWords::SUBGENRE);
+    let older = written.replace(&line(ARENA_ROCK), &line(former));
+    assert_ne!(older, written, "the set names its subgenre");
+    let read = |text: &str| {
+        Setlist::read_text(text).unwrap_or_else(|problem| panic!("{}", problem.message))
+    };
+    let mut opened = read(&older);
+    assert_eq!(made_songs_midi_file(&opened), made_songs_midi_file(&read(&written)));
+    let song = opened.song_mut(MADE_BY_THE_WIZARD).expect("the song");
+    assert_eq!(song.own(&GENRE).as_deref(), Some(ROCK));
+    assert_eq!(song.own(&SUBGENRE), None);
+    song.set_subgenre(Some(ARENA_ROCK));
+    assert_eq!(Document::new(opened, None).file_text(), written);
 }
 
 /// Where the test of a set opened and saved writes it, in the top folder's scratch folder, which git ignores.

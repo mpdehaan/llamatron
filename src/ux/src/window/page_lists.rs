@@ -1,34 +1,31 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The lists a page shows on a tab: a clip's patterns, the first column of its Settings, a track's, a scene's or
-//! a clip's More Generators, and a new song's sections. Each works as every other list: ENTER or a double click on a row opens what it names, `Bksp`
+//! The lists a page shows on a tab: a clip's patterns, the first column of its Settings, and a track's, a scene's or a
+//! clip's More Generators. Each works as every other list: ENTER or a double click on a row opens what it names, `Bksp`
 //! takes it out of the list, and "+ Add" or Ctrl+N adds one, each change the model's operation and one step of the set's
 //! history. A clip adds a pattern it chooses among those of its track's kind, or a new one it names; More Generators
-//! adds one of the set's generators; a new song adds a section like the one chosen.
+//! adds one of the set's generators.
 
 use llamatron_model::addresses::listed_generators::{LIST_GENERATOR, UNLIST_GENERATOR};
-use llamatron_model::addresses::listed_item::{ListedItem, DELETE};
 use llamatron_model::addresses::GeneratorOwner;
 use llamatron_model::commands::operation::{Operation, Request, Target};
-use llamatron_model::commands::pending_items::{PendingItem, ADD_ITEM};
 use llamatron_model::objects::song::clip_patterns::{ADD_TO_CLIP, REMOVE_CLIP_PATTERN};
 use llamatron_model::objects::song::clipboard::ArrangePlace;
 use llamatron_model::pages::page_tab::PageListKind;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
-use llamatron_session::navigation::focus::{FieldId, Focus};
+use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
 
 use crate::description::list::UiListRow;
 use crate::description::page::UiPageDescription;
 use crate::window::UiWindow;
 
-/// The list a page's tab shows: a clip's patterns, by its cell, what a track, a scene or a clip lists on its More
-/// Generators tab, or the items of a pending object, by the one chosen.
+/// The list a page's tab shows: a clip's patterns, by its cell, or what a track, a scene or a clip lists on its More
+/// Generators tab.
 enum UiPageList {
     Patterns(ArrangePlace),
     Generators(GeneratorOwner),
-    Items(PendingItem),
 }
 
 impl UiPageList {
@@ -37,26 +34,14 @@ impl UiPageList {
         match self {
             UiPageList::Patterns(_) => (&ADD_TO_CLIP, &REMOVE_CLIP_PATTERN),
             UiPageList::Generators(_) => (&LIST_GENERATOR, &UNLIST_GENERATOR),
-            UiPageList::Items(_) => (&ADD_ITEM, &DELETE),
         }
     }
 
-    /// The row of the list that adds to it.
-    fn adding_row(&self) -> Focus {
-        match self {
-            UiPageList::Patterns(_) | UiPageList::Generators(_) => Focus::NewItem,
-            UiPageList::Items(_) => Focus::Field(FieldId::NewItem),
-        }
-    }
-
-    /// What the list's operations act on: the clip's cell, the holder of the generators, or the item chosen.
+    /// What the list's operations act on: the clip's cell, or the owner of the generators.
     fn into_target(self, is_playing: bool) -> Target {
         match self {
             UiPageList::Patterns(place) => Target::Arranged { place, is_playing },
             UiPageList::Generators(holder) => Target::Generators(holder),
-            UiPageList::Items(item) => {
-                Target::Listed { item: ListedItem::Pending(item), is_playing }
-            }
         }
     }
 }
@@ -74,11 +59,7 @@ impl UiWindow {
             _ => None,
         };
         let document = &self.session.document;
-        let visit = self.session.navigation.trail().top();
-        if let Some(item) = visit.item_added_to(document.scope()) {
-            return Some((UiPageList::Items(item), None));
-        }
-        let shown = visit.shown_list(document.scope())?;
+        let shown = self.session.navigation.trail().top().shown_list(document.scope())?;
         let list = match (shown, self.page_address()) {
             (PageListKind::ClipPatterns, &PageAddress::Clip { track, scene }) => {
                 UiPageList::Patterns(ArrangePlace::Cell { scene, track })
@@ -95,15 +76,14 @@ impl UiWindow {
     pub(super) fn can_add_to_page_list(&self) -> bool {
         let (_, page) = self.laid_out_page();
         let UiPageDescription::Details(details) = &*page else { return false };
-        details.has_adding_row() || details.field(&FieldId::NewItem).is_some()
+        details.has_adding_row()
     }
 
     /// The row that adds to the page's list, pressed, or Ctrl+N, the cursor going to that row: a clip asks where its new
-    /// pattern comes from; More Generators offers the generators its holder may list; a new song adds a section, the
-    /// cursor then on it.
+    /// pattern comes from; More Generators offers the generators its owner may list.
     pub(crate) fn add_on_page(&mut self) {
         let Some((list, _)) = self.page_list(None) else { return };
-        self.session.navigation.trail_mut().top_mut().cursor = Some(list.adding_row());
+        self.session.navigation.trail_mut().top_mut().cursor = Some(Focus::NewItem);
         let (add, _) = list.operations();
         let target = list.into_target(self.session.playback.transport().is_playing());
         self.run_operation(add, Request::new(target));
@@ -126,8 +106,6 @@ impl UiWindow {
                 };
                 self.open_with_keys(PageAddress::Item { mode: SidebarMode::Generators, name });
             }
-            // An item's own columns show beside the list, so that it opens no page.
-            UiPageList::Items(_) => {}
         }
     }
 

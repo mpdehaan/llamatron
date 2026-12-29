@@ -1,18 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Undo and Redo, a step at a time, of what is shown: the steps of filling in an object, such as the song wizard's new
-//! song, where its page or its dialog is shown; else the set's history; the one place that says which. Neither says
-//! anything in the status: the cursor goes to the field of the object that changed, or to the item of its list, its tab
-//! shown; and after a change of the set every page follows what it renamed, and a page drawn from the set whose object
-//! the change took away closes, with every page over it but one a person has filled in.
+//! Undo and Redo, a step at a time, of what is shown: the steps of filling in an object, such as a MIDI file's import,
+//! where its dialog is shown; else the set's history; the one place that says which. Neither says anything in the
+//! status: the cursor goes to the field of the object that changed; and after a change of the set every page follows
+//! what it renamed, and a page whose object the change took away closes.
 
 use llamatron_document::history::{History, Renames};
-use llamatron_model::addresses::rows_address::RowsAddress;
-use llamatron_model::commands::pending_object::{PendingChange, PlacedField, SharedPending};
+use llamatron_model::commands::pending_object::SharedPending;
 
-use crate::navigation::focus::{FieldId, Focus};
-use crate::navigation::Navigation;
 use crate::open_dialog::OpenDialog;
 use crate::set_session::SetSession;
 
@@ -33,15 +29,11 @@ impl HistoryDirection {
     }
 }
 
-/// The steps of filling in the object the dialog shows, else the page on top, to change them; none where neither shows
-/// one.
-pub(crate) fn shown_steps<'a>(
-    dialog: &'a mut Option<OpenDialog>,
-    navigation: &'a mut Navigation,
-) -> Option<&'a mut History<SharedPending>> {
+/// The steps of filling in the object the dialog shows, to change them; none where it shows none.
+pub(crate) fn shown_steps(dialog: &mut Option<OpenDialog>) -> Option<&mut History<SharedPending>> {
     match dialog {
         Some(OpenDialog::Settings(dialog)) => Some(&mut dialog.steps),
-        _ => navigation.trail_mut().top_mut().steps_mut(),
+        _ => None,
     }
 }
 
@@ -50,7 +42,7 @@ impl SetSession {
     pub(crate) fn pending_steps(&self) -> Option<&History<SharedPending>> {
         match &self.dialog {
             Some(OpenDialog::Settings(dialog)) => Some(&dialog.steps),
-            _ => self.navigation.trail().top().steps(),
+            _ => None,
         }
     }
 
@@ -83,42 +75,23 @@ impl SetSession {
         }
     }
 
-    /// Step the filling in of the object shown, the item or the first field that changed shown under the cursor.
+    /// Step the filling in of the object the dialog shows, its cursor put on the first field that changed.
     fn step_pending(&mut self, direction: HistoryDirection) {
-        let Some(steps) = shown_steps(&mut self.dialog, &mut self.navigation) else { return };
-        let leaving = steps.current().clone();
+        let Some(OpenDialog::Settings(dialog)) = &mut self.dialog else { return };
+        let leaving = dialog.object().clone();
         let arriving = match direction {
-            HistoryDirection::Undo => steps.undo(),
-            HistoryDirection::Redo => steps.redo(),
-        }
-        .cloned();
+            HistoryDirection::Undo => dialog.steps.undo(),
+            HistoryDirection::Redo => dialog.steps.redo(),
+        };
         let scope = self.document.scope();
-        match arriving.and_then(|arriving| arriving.first_change(&leaving, scope)) {
-            Some(PendingChange::Item(item)) => {
-                self.navigation.trail_mut().top_mut().show_item(item);
-            }
-            Some(PendingChange::Field(placed)) => self.show_placed_field(placed),
-            // A name is in no field that the cursor could go to.
-            Some(PendingChange::Name) | None => {}
+        let changed = arriving.and_then(|arriving| arriving.first_changed_field(&leaving, scope));
+        if let Some(field) = changed {
+            dialog.put_on_field(field.setting);
         }
     }
 
-    /// Put the cursor on a field of the object shown, its tab shown on the item whose columns contain it.
-    fn show_placed_field(&mut self, PlacedField { tab, item, field }: PlacedField) {
-        if let Some(OpenDialog::Settings(dialog)) = &mut self.dialog {
-            return dialog.put_on_field(field.setting);
-        }
-        let rows = RowsAddress::Pending(field.part);
-        let visit = self.navigation.trail_mut().top_mut();
-        visit.tab = Some(tab);
-        if let Some(item) = item {
-            visit.choose_item(item);
-        }
-        visit.cursor = Some(Focus::Field(FieldId::Setting { rows, setting: field.setting }));
-    }
-
-    /// Every page open following a change of the set: each following what it renamed, and each that was drawn from the set
-    /// but whose object the change took away closing.
+    /// Every page open following a change of the set: each following what it renamed, and each whose object the change
+    /// took away closing.
     pub(crate) fn follow_set_change(&mut self, was_live: &[bool], renames: &Renames) {
         self.navigation.follow_renames(renames);
         let is_live = self.live_pages();
@@ -127,7 +100,7 @@ impl SetSession {
         self.navigation.close_gone(&are_gone);
     }
 
-    /// Whether each page open over Arrange, from the bottom, shows what the set as it now stands holds.
+    /// Whether the set has what each page open over Arrange shows, from the bottom.
     pub(crate) fn live_pages(&self) -> Vec<bool> {
         let scope = self.document.scope();
         self.navigation.trail().pages().map(|visit| visit.address.is_live(scope)).collect()

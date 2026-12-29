@@ -4,6 +4,7 @@
 //! A double click on Stop, as a person makes it on a pattern editor (3549 A): the first click stops, the second puts
 //! the cursor on the pattern's first step, on the piano roll on the note there; and Stop is never grayed out.
 
+use llamatron_document::testing::fixtures::wizard_song;
 use llamatron_drawing::drawn::Role;
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
@@ -12,9 +13,7 @@ use llamatron_model::objects::pattern::note_edits::NotePlace;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::KeyRegion;
 
-use super::pattern_edits_tests::{
-    down_into_drawing, melodic_pattern, on_pattern, press, wizard_song,
-};
+use super::pattern_edits_tests::{down_into_drawing, melodic_pattern, on_pattern, press};
 use super::*;
 use crate::testing::constants::MANIPULATED_STEP;
 use crate::testing::UiDescriptionReader;

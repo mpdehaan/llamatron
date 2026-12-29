@@ -3,27 +3,24 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The pages open, in the order a person last looked at them, each once, Arrange always first.
 
-use std::{iter, mem};
+use std::mem;
 
 use llamatron_core::editing::tab_name::TabName;
-use llamatron_document::history::History;
 use llamatron_model::addresses::effect_moves;
 use llamatron_model::addresses::listed_item::ListedItem;
 use llamatron_model::addresses::scope::ReadScope;
 use llamatron_model::addresses::sound_addresses::SoundOwner;
-use llamatron_model::commands::pending_items::PendingItem;
-use llamatron_model::commands::pending_object::SharedPending;
 use llamatron_model::constants::tabs;
 use llamatron_model::objects::ids::{ClipId, TrackId};
 use llamatron_model::pages::own_editors::StepPlace;
 use llamatron_model::pages::page::Page;
 use llamatron_model::pages::page_kind::ContextPlace;
 use llamatron_model::pages::page_object::PageObject;
-use llamatron_model::pages::page_tab::{PageListKind, PageTab, TabItem, TabItemId, TabItems};
+use llamatron_model::pages::page_tab::{PageListKind, PageTab};
 use llamatron_model::pages::part_tiles::drum_on_tab;
 
 use crate::carried_row::CarriedRow;
-use crate::navigation::focus::{FieldId, Focus};
+use crate::navigation::focus::Focus;
 use crate::navigation::gesture::{PlaceOnPage, TypedDigits};
 use crate::navigation::page_address::PageAddress;
 use crate::navigation::page_context::PageContext;
@@ -48,8 +45,7 @@ pub struct VisitId(usize);
 
 /// One page open, its opening's id, the cursor's place on it, none until the page first puts it somewhere, the name
 /// of the tab it shows, none for its first, on a pattern's page the view it shows with its cursors and sections open,
-/// the item chosen on each of its tabs that lists items, on a setting's own editor the place its cursor is on, the
-/// digits being typed into a field, or where along a gauge the pointer was as a drag of it began, where one is, the row
+/// on a setting's own editor the place its cursor is on, the digits being typed into a field, or where along a gauge the pointer was as a drag of it began, where one is, the row
 /// of its list picked up, where one is, and what the page was opened from.
 #[derive(Clone, PartialEq)]
 pub struct PageVisit {
@@ -58,7 +54,6 @@ pub struct PageVisit {
     pub cursor: Option<Focus>,
     pub tab: Option<TabName>,
     pub pattern: PatternView,
-    chosen_items: Vec<TabItemId>,
     pub editor_place: StepPlace,
     pub typed: Option<TypedDigits>,
     pub drag_start: Option<f64>,
@@ -75,7 +70,6 @@ impl PageVisit {
             cursor: None,
             tab: None,
             pattern: PatternView::default(),
-            chosen_items: Vec::new(),
             editor_place: StepPlace::from_step(0),
             typed: None,
             drag_start: None,
@@ -93,11 +87,6 @@ impl PageVisit {
             pattern_cell: self.pattern.cursor(),
             editor_cell: self.editor_place,
         }
-    }
-
-    /// What a person is asked before the page closes; none where closing it loses nothing they filled in.
-    pub(crate) fn closing_question(&self) -> Option<&'static str> {
-        self.address.pending()?.closing_question()
     }
 
     /// The clip the page's cursor is on: a clip's page's own, or the clip's cell Arrange's cursor is on; none anywhere
@@ -135,71 +124,6 @@ impl PageVisit {
     /// Show a tab by its name, the page's first where none is named.
     pub fn show_tab(&mut self, name: Option<TabName>) {
         self.tab = name;
-    }
-
-    /// The steps of filling in the object the page shows; none where it shows none.
-    pub fn steps(&self) -> Option<&History<SharedPending>> {
-        match &self.address {
-            PageAddress::Pending(steps) => Some(steps),
-            _ => None,
-        }
-    }
-
-    /// The same steps, to change them.
-    pub(crate) fn steps_mut(&mut self) -> Option<&mut History<SharedPending>> {
-        match &mut self.address {
-            PageAddress::Pending(steps) => Some(steps),
-            _ => None,
-        }
-    }
-
-    /// The item chosen on each tab that lists items, where a person chose one.
-    pub fn chosen_items(&self) -> &[TabItemId] {
-        &self.chosen_items
-    }
-
-    /// Choose an item of a tab, in place of the one chosen there.
-    pub fn choose_item(&mut self, item: TabItemId) {
-        self.chosen_items.retain(|chosen| chosen.tab != item.tab);
-        self.chosen_items.push(item);
-    }
-
-    /// Show an item of a tab: its tab, the item chosen there and the cursor on it.
-    pub(crate) fn show_item(&mut self, item: TabItemId) {
-        self.tab = Some(item.tab);
-        self.choose_item(item.clone());
-        self.cursor = Some(Focus::Field(FieldId::Item(item)));
-    }
-
-    /// The items of the tab shown that a person adds, copies, moves and deletes, in order, each with the object that
-    /// lists it as it is now; none on a tab of no such items.
-    pub fn movable_items(&self, scope: ReadScope<'_>) -> Vec<PendingItem> {
-        let Some((object, items)) = self.pending_items(scope) else { return Vec::new() };
-        let of_object = |item: TabItem| PendingItem { object: object.clone(), item: item.id };
-        let items = items.items.into_iter().map(of_object);
-        items.filter(|item| item.place().is_some()).collect()
-    }
-
-    /// The object the page fills in and the items its tab shown lists; none on a tab of no items and on a page of no
-    /// such object, whose tabs are not worked out for it.
-    fn pending_items(&self, scope: ReadScope<'_>) -> Option<(SharedPending, TabItems)> {
-        let object = self.address.pending()?.clone();
-        Some((object, self.shown_page_tab(scope)?.items?))
-    }
-
-    /// The item chosen on the tab shown, with the object that lists it as it is now; none on a tab of no items and on
-    /// a page of no such object.
-    pub fn shown_item(&self, scope: ReadScope<'_>) -> Option<PendingItem> {
-        let (object, items) = self.pending_items(scope)?;
-        let item = items.shown(&self.chosen_items)?.id.clone();
-        Some(PendingItem { object, item })
-    }
-
-    /// The item chosen on the tab shown, where a person adds others beside it; none on any other tab.
-    pub fn item_added_to(&self, scope: ReadScope<'_>) -> Option<PendingItem> {
-        let (object, items) = self.pending_items(scope).filter(|(_, items)| items.is_added_to)?;
-        let item = items.shown(&self.chosen_items)?.id.clone();
-        Some(PendingItem { object, item })
     }
 
     /// The tab the page shows: the one chosen where the page still has it, else the one the page shows in its place; none
@@ -249,9 +173,8 @@ impl PageVisit {
         self.address == PageAddress::SetFile && self.shown_tab(scope) == Some(name)
     }
 
-    /// The item the page stands for, which its Rename and Delete act on: a track, from either of its pages, a scene, the
-    /// current song on the set's page's Song tab, an item of a sidebar mode's list by its name, or the item chosen of
-    /// a pending object's list; none for any other page.
+    /// The item the page shows, which its Rename and Delete act on: a track, from either of its pages, a scene, the current
+    /// song on the set's page's Song tab, or an item of a sidebar mode's list by its name; none for any other page.
     pub fn item(&self, scope: ReadScope<'_>) -> Option<ListedItem> {
         match &self.address {
             PageAddress::Track { track, .. } => Some(ListedItem::Track(*track)),
@@ -262,10 +185,6 @@ impl PageVisit {
             PageAddress::Item { mode, name } => {
                 let section = mode.list().row_section(scope, name)?;
                 Some(ListedItem::Named { section, name: name.clone() })
-            }
-            PageAddress::Pending(_) => {
-                let item = self.shown_item(scope).filter(|item| item.place().is_some())?;
-                Some(ListedItem::Pending(item))
             }
             _ => None,
         }
@@ -365,11 +284,6 @@ impl OpenPages {
     /// Close the page on top, never Arrange.
     pub fn close(&mut self) {
         self.over.pop();
-    }
-
-    /// Every page open, Arrange first, from the bottom.
-    pub fn visits(&self) -> impl Iterator<Item = &PageVisit> {
-        iter::once(&self.arrange).chain(&self.over)
     }
 
     /// Every page open over Arrange, from the bottom.

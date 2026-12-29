@@ -6,4 +6,3 @@
 pub mod dispatcher;
 pub mod host;
 pub mod keys;
-pub mod pending_pages;

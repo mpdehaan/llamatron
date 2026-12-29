@@ -24,7 +24,7 @@ use llamatron_strings::{fill, named};
 
 use super::*;
 use crate::testing::constants::{
-    COPY_KEY, MELODIC_ON_DRUM_VOICE_REFUSED, RENAMED_SCENE, RENAMED_TRACK, WIZARD_SEED,
+    COPY_KEY, MELODIC_ON_DRUM_VOICE_REFUSED, RENAMED_SCENE, RENAMED_TRACK,
 };
 use crate::testing::press_keys;
 use crate::window::tests::type_and_answer;
@@ -44,7 +44,7 @@ const PASTED_AFTER: usize = 2;
 
 /// The window on the wizard's song, at Arrange.
 fn wizard_window() -> UiWindow {
-    UiWindow::new(SetSession::new(fixtures::wizard_song(fixtures::arena_rock(), WIZARD_SEED)))
+    UiWindow::new(SetSession::new(fixtures::wizard_song()))
 }
 
 fn song(window: &UiWindow) -> &Song {

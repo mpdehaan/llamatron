@@ -38,7 +38,7 @@ const FIRST_SCENE: usize = 0;
 pub type Started = Option<Result<String, Refused>>;
 
 /// Loop every clip of the scene at a place of a document's current song together; none where it has no such scene.
-pub(crate) fn loop_scene(playback: &mut Playback, document: &Document, index: usize) -> Started {
+fn loop_scene(playback: &mut Playback, document: &Document, index: usize) -> Started {
     let song = document.song();
     let scene = song.scene(index)?;
     let has_clip = |track: &TrackId| scene.clip_slot(*track).is_some();
@@ -51,10 +51,21 @@ impl SetSession {
     /// Stop everything playing: the song, a clip and the pattern preview; the keys of a MIDI keyboard then say their
     /// instrument's Words from the first.
     pub fn stop(&mut self) {
-        self.stop_heard_song();
         self.playback.stop();
         self.playback.restart_key_words();
         self.tell(MSG_STOPPED.to_string());
+    }
+
+    /// Plan what plays ahead between inputs, hearing the edits made meanwhile, and act on what the plugins said; what to
+    /// say, if anything. Nothing plays here while an export records the song.
+    pub fn tick_playback(&mut self) -> Option<String> {
+        if self.is_recording_song() {
+            return None;
+        }
+        let said = self.playback.tick(&self.document);
+        self.follow_plugin_news();
+        self.follow_measurement();
+        said
     }
 
     /// What starting to play says in the status, a refusal shown as every refusal is; where what plays is heard through
@@ -88,9 +99,7 @@ impl SetSession {
     /// Play through the sound output that the global settings choose from now on, what plays stopped where that is
     /// another than before.
     pub(crate) fn follow_sound_output(&mut self) {
-        if self.playback.play_through_output(self.document.global().audio_output()) {
-            self.stop_heard_song();
-        }
+        self.playback.play_through_output(self.document.global().audio_output());
     }
 
     /// The emergency stop: everything stopped, even where no channel needs silencing, and every channel the
@@ -131,18 +140,17 @@ impl SetSession {
         self.page_instrument().is_some_and(Instrument::says_words)
     }
 
-    /// Whether the page shown has something of its own that L listens to: a clip's, a pattern's, a scale's, a track's
-    /// Instrument page with a sound of its own, or a page of a song being made with a part of it chosen.
+    /// Whether the page shown has something of its own that L listens to: a clip's, a pattern's, a scale's, or a track's
+    /// Instrument page with a sound of its own.
     pub fn is_listened_to(&self) -> bool {
-        self.page().address.is_listened_to() || self.has_own_sound() || self.has_part_to_hear()
+        self.page().address.is_listened_to() || self.has_own_sound()
     }
 
     /// Whether a request of what plays is on, its button lit and asking it again stopping what plays: Listen while a
     /// Listen plays; Play and Loop while anything does.
     pub fn is_on(&self, request: PlaybackRequest) -> bool {
-        let is_part_heard = self.heard_song.is_some() && self.playback.is_playing();
         match request {
-            PlaybackRequest::Listen => is_part_heard || self.playback.is_listening(),
+            PlaybackRequest::Listen => self.playback.is_listening(),
             PlaybackRequest::Play | PlaybackRequest::Loop => self.playback.is_playing(),
             PlaybackRequest::Stop
             | PlaybackRequest::Silence
@@ -153,11 +161,9 @@ impl SetSession {
 
     /// Play what the page shows: on Arrange, the song from the scene the cursor is on, or the clip the cursor is on, once
     /// on its own, or the song from its first scene; on a scene's page, the song from that scene; on a page reached from
-    /// a clip, that clip looped; on a page of a song being made, the part of it chosen; on a pattern's or a scale's page
-    /// of its own, the pattern looped or the scale once; on a page reached from a track, the track's preview pattern; and
-    /// on any other, the song from its first scene.
+    /// a clip, that clip looped; on a pattern's or a scale's page of its own, the pattern looped or the scale once; on a
+    /// page reached from a track, the track's preview pattern; and on any other, the song from its first scene.
     pub fn play(&mut self) -> Started {
-        self.stop_heard_song();
         let visit = self.navigation.trail().top();
         match (visit.address.clone(), visit.context.clone()) {
             (PageAddress::Arrange, _) => self.play_on_arrange(),
@@ -165,7 +171,6 @@ impl SetSession {
                 self.play_from_scene_of(scene)
             }
             (_, PageContext::Clip(clip)) => self.listen_to_clip(clip),
-            (PageAddress::Pending(_), _) if self.has_part_to_hear() => self.listen_to_part(),
             (PageAddress::Item { mode: SidebarMode::Patterns, .. }, _) => {
                 self.listen_to_pattern_shown()
             }
@@ -195,15 +200,11 @@ impl SetSession {
     /// Listen to what the page shows, as L does: with an instrument's sound picker open, the sound under its cursor
     /// tried once through the instrument (3465, 3561); on a clip's page, the clip looped on its own, refused where its
     /// instrument cannot sound; on a pattern's page, the pattern looped on its own; on a scale's page, the scale once on
-    /// the way up; on a track's Instrument page, its instrument, or the one drum of it chosen; on a page of a song being
-    /// made, the part of it chosen, looped; nothing on any other page.
+    /// the way up; on a track's Instrument page, its instrument, or the one drum of it chosen; nothing on any other page.
     pub fn listen(&mut self) -> Started {
         if let Some((instrument, sound)) = self.sound_under_cursor() {
             let tried = self.playback.try_sound(&self.document, &instrument, sound);
             return Some(tried.map(|()| String::new()));
-        }
-        if let PageAddress::Pending(_) = self.page().address {
-            return self.listen_to_part();
         }
         match self.navigation.trail().top().address.clone() {
             PageAddress::Clip { track, scene } => self.listen_to_clip(ClipId { scene, track }),

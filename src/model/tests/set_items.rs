@@ -5,7 +5,6 @@
 //! offers the next free one.
 
 use llamatron_core::editing::value_error::NearestValueError;
-use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::{Item, Setlist};
@@ -17,13 +16,11 @@ const SECOND_SONG: &str = "a made song-2";
 const TEMPO: i64 = 128;
 const RIFF: &str = "main riff";
 const SECOND_RIFF: &str = "main riff-2";
-const EIGHTHS_IN_A_BAR: i128 = 8;
+const STEPS_OF_RIFF: i64 = 8;
 
-/// A riff of a bar of eighths, or why a pattern refuses it.
+/// A riff of blank steps, or why a pattern refuses it.
 fn riff() -> Result<Pattern, NearestValueError> {
-    let eighth = Rational::new(1, EIGHTHS_IN_A_BAR);
-    let steps = EIGHTHS_IN_A_BAR as i64;
-    Pattern::blank(steps, None, TrackType::Normal, eighth)
+    Pattern::blank_of_kind(STEPS_OF_RIFF, None, TrackType::Normal)
 }
 
 #[test]

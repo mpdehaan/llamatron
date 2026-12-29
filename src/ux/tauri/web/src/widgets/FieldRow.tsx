@@ -14,7 +14,6 @@
 import { CURSOR } from '../classNames';
 import {
   type UiBarButton,
-  type UiDetailHeadings,
   type UiDragDescription,
   type UiFieldControl,
   UiFieldControlKinds,
@@ -112,62 +111,25 @@ function FieldButton({ button, target, isCursor }: { button: UiBarButton; target
   );
 }
 
-/** One field of a line of two: its value, cut where it is longer than its cell, its whole then under the pointer, and
- * its picker's mark. */
-function PairCell({ field, cursor }: { field: UiFieldDescription; cursor: UiTargetId | null }) {
+/** What follows a field's label: its value and its marks. */
+function FieldValue({ field }: { field: UiFieldDescription }) {
   return (
-    <span class={field.target === cursor ? `field-cell ${CURSOR}` : 'field-cell'} data-target={field.target}>
-      <span class="cell-text">
-        <Value field={field} />
-      </span>
-      <PickerMark field={field} />
-    </span>
-  );
-}
-
-/** What follows a field's label: a line of two's cells and source; else its value and its marks. */
-function FieldValues({ field, cursor }: UiFieldShown) {
-  if (field.second === undefined) {
-    return (
-      <span class="value">
-        <Value field={field} />
-        <Source field={field} />
-        <span class="marks">
-          <SourceMarks field={field} />
-          <PickerMark field={field} />
-        </span>
-      </span>
-    );
-  }
-  const second = field.second.field;
-  return (
-    <span class="value pair">
-      <PairCell field={field} cursor={cursor} />
-      {second === null ? <span /> : <PairCell field={second} cursor={cursor} />}
+    <span class="value">
+      <Value field={field} />
       <Source field={field} />
-      <SourceMarks field={field} />
+      <span class="marks">
+        <SourceMarks field={field} />
+        <PickerMark field={field} />
+      </span>
     </span>
   );
 }
 
-/** A heading, and those beside it over a list whose rows show a gauge and a text beside their names. */
-type UiHeadingShown = {
-  heading: string;
-  details?: UiDetailHeadings | undefined;
-};
-
-/** A heading over the fields of a box, or over a group of them; over a list whose rows show a gauge and a text beside
- * their names, those of the gauge and of the text too, each at the place where what it is over starts. */
-export function ColumnHeading({ heading, details }: UiHeadingShown) {
+/** A heading over the fields of a box, or over a group of them. */
+export function ColumnHeading({ heading }: { heading: string }) {
   return (
-    <div class={details ? `${COLUMN_HEADING} with-details` : COLUMN_HEADING}>
+    <div class={COLUMN_HEADING}>
       <span>{heading}</span>
-      {details && (
-        <>
-          <span>{details.gauge}</span>
-          <span>{details.text}</span>
-        </>
-      )}
     </div>
   );
 }
@@ -187,7 +149,7 @@ function LinesAbove({ field }: { field: UiFieldDescription }) {
   );
 }
 
-/** A field's row, with the marks of the drag under way where the row is moved by itself, as an item of a tab's is. */
+/** A field's row, with the marks of the drag under way where the row is moved by itself. */
 export function FieldRow({ field, cursor, drag = null }: UiFieldShown & { drag?: UiDragDescription | null }) {
   const isCursor = field.target === cursor;
   if (field.control.kind === UiFieldControlKinds.Button) {
@@ -198,20 +160,15 @@ export function FieldRow({ field, cursor, drag = null }: UiFieldShown & { drag?:
       </>
     );
   }
-  const isPair = field.second !== undefined;
-  const marks = [!isPair && isCursor && CURSOR, ...dragMarks(field.target, drag)].filter(Boolean);
+  const marks = [isCursor && CURSOR, ...dragMarks(field.target, drag)].filter(Boolean);
   const beside = landingBeside(field.target, drag);
-  // Each cell of a line of two is a place of its own, its label the first's.
-  const place = isPair ? undefined : field.target;
   return (
     <>
       <LinesAbove field={field} />
-      <div class={[FIELD, ...marks].join(' ')} data-target={place}>
+      <div class={[FIELD, ...marks].join(' ')} data-target={field.target}>
         {beside !== null && <span class={`${LANDING_BAR} ${ACROSS} ${beside}`} />}
-        <span class="label" data-target={isPair ? field.target : undefined}>
-          {field.label}
-        </span>
-        <FieldValues field={field} cursor={cursor} />
+        <span class="label">{field.label}</span>
+        <FieldValue field={field} />
       </div>
       {field.remark !== undefined && <div class={FIELD_REMARK}>{field.remark}</div>}
     </>

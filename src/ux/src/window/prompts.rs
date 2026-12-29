@@ -11,7 +11,7 @@ use llamatron_model::commands::operation::{Operation, Request};
 use llamatron_model::commands::outcome::{FocusAfter, Outcome};
 use llamatron_model::pages::lists::{ListGroupKind, ListRowId};
 use llamatron_session::commands::host::CommandHost as _;
-use llamatron_session::navigation::focus::{FieldId, Focus};
+use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::pattern_page::questions::PageQuestion;
 use llamatron_session::prompts::{Answered, CursorAfter, Reply};
@@ -78,9 +78,9 @@ impl UiWindow {
 
     /// The cursor put where an operation's outcome puts it: on a step or the rows' top of the pattern shown, a header,
     /// a cell or the song's own cell on Arrange, a row of the sidebar's list, a new item's row with its page open, a
-    /// group's heading in the sidebar's list, Arrange of the song turned to, a new pattern's page, a row of the
-    /// page's list, or the name of an item of the tab, which is chosen. A cursor goes to a place of the page or a row of the sidebar only where the page or the sidebar shows it,
-    /// so that an item renamed on its own page leaves the cursor where it is.
+    /// group's heading in the sidebar's list, Arrange of the song turned to, a new pattern's page, or a row of the page's
+    /// list. A cursor goes to a place of the page or a row of the sidebar only where the page or the sidebar shows it, so
+    /// that an item renamed on its own page leaves the cursor where it is.
     fn focus(&mut self, focus_after: FocusAfter) {
         let page_cursor = match focus_after {
             FocusAfter::Step(step) => {
@@ -107,10 +107,6 @@ impl UiWindow {
                 return;
             }
             FocusAfter::PageRow(row) => Focus::Row(row),
-            FocusAfter::TabItem(item) => {
-                self.session.navigation.trail_mut().top_mut().choose_item(item.clone());
-                Focus::Field(FieldId::Item(item))
-            }
         };
         if self.page_targets().target(&page_cursor).is_some() {
             self.session.navigation.trail_mut().top_mut().cursor = Some(page_cursor);

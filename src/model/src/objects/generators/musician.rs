@@ -14,7 +14,7 @@ use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::listing::{NamedObject, ObjectList};
-use llamatron_core::editing::setting::{Setting, SettingId};
+use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_strings::marks;
@@ -108,17 +108,6 @@ pub static PLAYS: Setting<FlagKind> =
 /// How it plays in a kind of section; the whole of its part where left out.
 pub static PLAYED: Setting<ChoiceKind<SectionForm>> =
     Setting::new(generators::PLAYED, MSG_PLAYED_LABEL, ChoiceKind::as_written());
-
-/// The settings of its touch, which a song wizard's player sets over what its type sets, in its page's order.
-pub const TOUCH_SETTINGS: [SettingId; 7] = [
-    ACTIVITY.id(),
-    LOUDNESS.id(),
-    LOOSENESS.id(),
-    GIVES_WAY.id(),
-    ACCENTS.id(),
-    NOTES.id(),
-    RANGE.id(),
-];
 
 /// Whether it names a track whose tune it hears.
 fn names_a_tune(musician: &GeneratorSettings) -> bool {

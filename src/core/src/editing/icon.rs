@@ -65,6 +65,5 @@ pub enum Icon {
     Table,
     TrendUp,
     Volume,
-    Wand,
     Wrench,
 }

@@ -15,7 +15,6 @@ const STEP_PLACE: usize = 2;
 const FIELD_SEPARATOR: char = '\t';
 
 const CASES: &str = include_str!("data/python_random_cases.txt");
-const WEIGHTS: [f64; 4] = [1.0, 2.0, 3.0, 0.5];
 /// Each case draws three times in a row, and the table holds more than a hundred cases.
 const DRAWS_A_CASE: usize = 3;
 const FEWEST_CASES: usize = 100;
@@ -53,12 +52,6 @@ fn drawn(generator: &mut MersenneTwister, call: &str, arguments: &[f64]) -> Stri
             joined(items)
         }
         test_names::UNIFORM => shortest_float(generator.uniform(arguments[0], arguments[1])),
-        test_names::CHOICES => {
-            joined(generator.choices_places(whole(0) as usize, None, whole(1) as usize))
-        }
-        test_names::WEIGHTED => {
-            joined(generator.choices_places(WEIGHTS.len(), Some(&WEIGHTS), whole(0) as usize))
-        }
         #[expect(clippy::panic, reason = "a case the test cannot draw is the test's own failure")]
         other => panic!("a call the cases name that the test does not know: {other}"),
     }
@@ -96,13 +89,11 @@ fn every_call_draws_what_the_reference_drew() {
 /// The made-up names this file's tests give what they make.
 mod test_names {
     pub(crate) const CHOICE: &str = "choice";
-    pub(crate) const CHOICES: &str = "choices";
     pub(crate) const GETRANDBITS: &str = "getrandbits";
     pub(crate) const RANDINT: &str = "randint";
     pub(crate) const RANDOM: &str = "random";
     pub(crate) const RANDRANGE: &str = "randrange";
     pub(crate) const SHUFFLE: &str = "shuffle";
     pub(crate) const UNIFORM: &str = "uniform";
-    pub(crate) const WEIGHTED: &str = "weighted";
     pub(crate) const WHOLE: &str = "whole";
 }

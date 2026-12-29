@@ -8,12 +8,10 @@ mod arrange_deleting;
 mod artwork;
 mod audio_inputs;
 mod audio_outputs;
-mod band_tab;
 mod button_keys;
 pub(super) mod cases;
 mod clear_key;
 mod clip_pictures;
-mod closing_question;
 mod context_bar;
 mod damaged_midi;
 mod deleting;
@@ -30,7 +28,6 @@ mod export_questions;
 mod exporting;
 mod fades;
 pub(super) mod fluidsynth_full;
-mod form_tab;
 mod fracture;
 mod generator_uses;
 mod global_tab;
@@ -91,7 +88,6 @@ mod sidebar_listening;
 mod silenced_output;
 mod silent_tracks;
 mod single_tab;
-mod song_wizard;
 mod sound_picker;
 mod sounding_parts;
 mod tab_keys;
@@ -102,7 +98,6 @@ mod track_halves;
 mod typed_texts;
 mod typed_texts_exported;
 mod undoing_choices;
-mod wizard_words;
 
 use core::time::Duration;
 
@@ -110,14 +105,12 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::listing::ListActionKind;
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::tab_name::TabName;
-use llamatron_document::history::History;
 use llamatron_document::testing::fixtures;
 use llamatron_document::testing::found::{scene_named, track_named};
 use llamatron_document::Document;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::availability::Availability;
-use llamatron_model::commands::pending_object::SharedPending;
 use llamatron_model::constants::tabs::{ABOUT, HELP_KEYS, MORE_GENERATORS};
 use llamatron_model::file::constants::file_format::{SetSectionWords, SET_EXTENSIONS};
 use llamatron_model::objects::ids::{SceneId, TrackId};
@@ -129,8 +122,6 @@ use llamatron_playback::realtime::test_clock::TestClock;
 use llamatron_playback::realtime::transport::LIVE_SETTLE;
 use llamatron_playback::sound_spec::sound_seed;
 use llamatron_session::input::key::Key;
-use llamatron_song_writing::choices::WizardChoices;
-use llamatron_song_writing::new_song::NewSong;
 use llamatron_strings::errors::ERR_CANT_EXPORT_TITLE;
 use llamatron_strings::labels::{PageName, MSG_ACTIVE_SONG_LABEL, MSG_NAME_LABEL};
 use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_ADD_ROW, MSG_WINDOW_NEW_SONG_ROW};
@@ -140,8 +131,7 @@ use crate::description::arrange::{UiArrangeDescription, UiSceneRow};
 use crate::description::subwindow::UiDropdownAnchor;
 use crate::lights::{UiLightId, UiLightState};
 use crate::testing::constants::{
-    NEW_SONG, TEST_SCENE, TEST_SET, TEST_TRACK, UNDO_KEY, WINDOW_TESTS_FOLDER, WIZARD_SEED,
-    WIZARD_SET,
+    NEW_SONG, TEST_SCENE, TEST_SET, TEST_TRACK, UNDO_KEY, WINDOW_TESTS_FOLDER, WIZARD_SET,
 };
 use crate::testing::live_pages::with_every_generator;
 use crate::testing::{
@@ -329,9 +319,9 @@ pub(super) fn choose(action: Command) -> UiUserInput {
     UiUserInput::Action(UiChosenAction { action })
 }
 
-/// The song wizard's page on a new song of some choices.
-fn new_song_address(choices: WizardChoices) -> PageAddress {
-    PageAddress::Pending(History::new(SharedPending::new(NewSong::new(choices))))
+/// Whether the page shown is Arrange.
+fn is_on_arrange(reader: &UiDescriptionReader) -> bool {
+    matches!(reader.page(), Some(UiPageDescription::Arrange(_)))
 }
 
 /// The names of the rows of the dropdown open, and what it stands under; none where no dropdown is open.
@@ -973,7 +963,7 @@ fn delete_on_a_songs_page_asks_first_and_refuses_the_last_song() {
 fn the_window_opens_on_the_set_named_and_else_on_a_new_set() {
     let path =
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(WINDOW_TESTS_FOLDER).join(WIZARD_SET);
-    let mut saved = fixtures::wizard_song(fixtures::arena_rock(), WIZARD_SEED);
+    let mut saved = fixtures::wizard_song();
     saved.save(&path).expect("the set saves");
     for (path, held) in [(Some(path.as_path()), saved), (None, fixtures::empty_set())] {
         let mut window = UiWindow::on_set(path).expect("the set opens");
@@ -992,7 +982,7 @@ fn the_window_opens_on_the_set_named_and_else_on_a_new_set() {
 
 /// The window on the wizard's song, which every test of playing plays silently, and Arrange as it shows it.
 fn wizard_window() -> (UiWindow, UiArrangeDescription) {
-    let document = fixtures::wizard_song(fixtures::arena_rock(), WIZARD_SEED);
+    let document = fixtures::wizard_song();
     let mut window = UiWindow::new(SetSession::new(document));
     let Some(UiPageDescription::Arrange(arrange)) = window.description().page else {
         panic!("the window opens on Arrange");
@@ -1147,7 +1137,7 @@ fn play_on_a_clip_plays_it_alone_and_silence_stops_it() {
 /// A muted track's light is muted and a soloed one's soloed, whether or not anything plays.
 #[test]
 fn a_muted_track_and_a_soloed_track_light_so() {
-    let mut document = fixtures::wizard_song(fixtures::arena_rock(), WIZARD_SEED);
+    let mut document = fixtures::wizard_song();
     let song = document.current_song_name().to_string();
     let tracks = document.song().track_ids();
     let (muted, soloed) = (tracks[0], tracks[1]);

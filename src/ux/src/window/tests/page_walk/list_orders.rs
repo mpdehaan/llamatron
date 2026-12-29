@@ -6,22 +6,17 @@
 
 use std::collections::BTreeSet;
 
-use llamatron_document::testing::fixtures::{arena_rock, wizard_song};
-use llamatron_session::navigation::page_address::PageAddress;
+use llamatron_document::testing::fixtures::wizard_song;
 use llamatron_session::set_session::SetSession;
-use llamatron_song_writing::choices::WizardChoices;
 
 use super::part_types::visit_every_part;
-use crate::testing::constants::WIZARD_SEED;
 use crate::testing::live_pages::{live_addresses, open_page, with_every_generator};
 use crate::testing::{choices_of, UiDescriptionReader};
 use crate::window::input::UiClickCount;
-use crate::window::tests::new_song_address;
 use crate::window::UiWindow;
 
 /// The choices of the lists that have an order of their own, each as a list that has them all shows them.
 const NATURAL_ORDERS: &[&str] = &[
-    "none, low, medium, high",
     "low, medium, high, audio",
     "low, medium, high, very high",
     "none, some, often, plays in the gaps",
@@ -73,16 +68,12 @@ impl UiListOrders {
         }
     }
 
-    /// Read the lists of each tab of the page shown, and of each item a tab lists.
+    /// Read the lists of each tab of the page shown.
     fn read_every_tab(&mut self, reader: &mut UiDescriptionReader, place: &str) {
         self.read(reader, place);
         for title in reader.tab_titles() {
             assert!(reader.click(&title, UiClickCount::Single), "{place} shows {title}");
             self.read(reader, &format!("{place} {title}"));
-            for item in reader.tab_items() {
-                assert!(reader.click_tab_item(&item), "{title} lists {item}");
-                self.read(reader, &format!("{place} {title} {item}"));
-            }
         }
     }
 }
@@ -103,9 +94,8 @@ fn name_of(choice: &str) -> String {
 fn every_list_shows_its_choices_in_their_own_order_or_by_name() {
     let mut orders = UiListOrders::default();
     visit_every_part(&mut |reader, place| orders.read(reader, place));
-    let song = with_every_generator(wizard_song(arena_rock(), WIZARD_SEED));
-    let new_song = new_song_address(WizardChoices::new(arena_rock(), WIZARD_SEED));
-    let addresses: Vec<PageAddress> = live_addresses(&song).into_iter().chain([new_song]).collect();
+    let song = with_every_generator(wizard_song());
+    let addresses = live_addresses(&song);
     let mut window = UiWindow::new(SetSession::new(song));
     for address in addresses {
         open_page(&mut window, &address);

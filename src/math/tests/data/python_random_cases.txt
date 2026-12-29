@@ -9,8 +9,6 @@ whole	0	randint	-5,5	1;1;-5
 whole	0	choice	7	6;3;6
 whole	0	shuffle	12	1,9,8,5,10,2,3,7,4,0,11,6;5,0,3,7,6,11,9,1,10,4,2,8;0,9,4,8,6,3,2,10,7,5,1,11
 whole	0	uniform	-2.5,7.0	5.5220075894879574;4.700566827932874;1.4954300178930273
-whole	0	choices	5,6	4,3,2,1,2,2;3,1,2,2,4,2;1,3,3,1,4,4
-whole	0	weighted	6	2,2,1,1,2,1;2,1,2,2,2,2;1,2,2,1,2,3
 whole	1	random		0.13436424411240122;0.8474337369372327;0.763774618976614
 whole	1	getrandbits	5	4;18;27
 whole	1	getrandbits	32	577090037;2444712010;3639700191
@@ -22,8 +20,6 @@ whole	1	randint	-5,5	-3;4;-4
 whole	1	choice	7	1;4;6
 whole	1	shuffle	12	7,11,0,8,5,6,3,10,4,1,9,2;8,11,4,1,2,3,5,10,9,6,0,7;4,7,2,6,1,11,3,8,9,10,0,5
 whole	1	uniform	-2.5,7.0	-1.2235396809321883;5.55062050090371;4.755858880277834
-whole	1	choices	5,6	0,4,3,1,2,2;3,3,0,0,4,2;3,0,2,3,1,4
-whole	1	weighted	6	0,2,2,1,2,1;2,2,0,0,2,1;2,0,1,2,1,3
 whole	42	random		0.6394267984578837;0.025010755222666936;0.27502931836911926
 whole	42	getrandbits	5	20;3;0
 whole	42	getrandbits	32	2746317213;478163327;107420369
@@ -35,8 +31,6 @@ whole	42	randint	-5,5	5;-4;-5
 whole	42	choice	7	5;0;0
 whole	42	shuffle	12	7,5,2,8,9,6,11,3,4,0,1,10;5,7,2,9,10,6,4,8,3,1,11,0;8,10,5,2,11,1,6,0,4,9,7,3
 whole	42	uniform	-2.5,7.0	3.5745545853498957;-2.262397825384664;0.11277852450663284
-whole	42	choices	5,6	3,0,1,1,3,3;4,0,2,0,1,2;0,0,3,2,1,2
-whole	42	weighted	6	2,0,1,1,2,2;2,0,1,0,1,2;0,1,2,2,1,2
 whole	1099511627783	random		0.6137037779936511;0.8149162973309487;0.9450115087592873
 whole	1099511627783	getrandbits	5	19;23;26
 whole	1099511627783	getrandbits	32	2635837658;3209733218;3500038837
@@ -48,8 +42,6 @@ whole	1099511627783	randint	-5,5	4;5;4
 whole	1099511627783	choice	7	4;5;6
 whole	1099511627783	shuffle	12	0,5,2,3,6,1,8,4,7,11,10,9;8,2,0,1,4,9,11,3,5,10,7,6;6,3,7,11,10,8,9,2,5,1,4,0
 whole	1099511627783	uniform	-2.5,7.0	3.330185890939685;5.241704824644013;6.477609333213229
-whole	1099511627783	choices	5,6	3,4,4,2,2,4;0,1,3,1,2,4;1,4,3,0,3,3
-whole	1099511627783	weighted	6	2,2,3,2,2,3;0,1,2,1,1,2;1,2,2,1,2,2
 whole	-99	random		0.40397807494366633;0.20007544457494542;0.17880232058661227
 whole	-99	getrandbits	5	12;12;6
 whole	-99	getrandbits	32	1735072617;1635320116;859317502
@@ -61,8 +53,6 @@ whole	-99	randint	-5,5	1;1;-2
 whole	-99	choice	7	3;3;1
 whole	-99	shuffle	12	4,5,7,8,0,10,1,9,2,3,11,6;0,2,5,6,4,3,9,7,1,11,10,8;1,11,5,0,8,4,6,9,7,2,3,10
 whole	-99	uniform	-2.5,7.0	1.3377917119648304;-0.5992832765380185;-0.8013779544271835
-whole	-99	choices	5,6	2,1,0,1,3,1;1,3,2,4,2,2;3,1,4,1,1,3
-whole	-99	weighted	6	1,1,1,1,2,1;1,2,2,3,2,1;2,1,2,1,1,2
 whole	1267650600228229401496703205379	random		0.3567616365770526;0.9714727250299201;0.8878281370584883
 whole	1267650600228229401496703205379	getrandbits	5	11;9;31
 whole	1267650600228229401496703205379	getrandbits	32	1532279558;1283910471;4172443581
@@ -74,8 +64,6 @@ whole	1267650600228229401496703205379	randint	-5,5	0;-1;1
 whole	1267650600228229401496703205379	choice	7	2;2;3
 whole	1267650600228229401496703205379	shuffle	12	10,9,1,8,2,0,11,3,7,6,4,5;5,0,1,3,10,7,9,2,4,8,6,11;9,8,2,4,7,1,5,10,11,3,0,6
 whole	1267650600228229401496703205379	uniform	-2.5,7.0	0.889235547482;6.72899088778424;5.934367302055639
-whole	1267650600228229401496703205379	choices	5,6	1,4,4,2,3,3;3,0,2,0,3,2;2,4,3,2,2,1
-whole	1267650600228229401496703205379	weighted	6	1,3,2,2,2,2;2,0,1,0,2,1;2,3,2,2,1,1
 text		random		0.9602256525641875;0.595411957851699;0.3880117152955401
 text		getrandbits	5	30;14;19
 text		getrandbits	32	4124137760;1951988028;2557274880
@@ -87,8 +75,6 @@ text		randint	-5,5	2;4;-2
 text		choice	7	3;4;1
 text		shuffle	12	11,1,5,0,4,2,8,10,6,3,9,7;3,10,11,2,9,8,1,4,6,7,0,5;0,4,9,7,6,2,1,8,11,5,10,3
 text		uniform	-2.5,7.0	6.62214369935978;3.15641359959114;1.1861112953076312
-text		choices	5,6	4,2,1,3,1,1;3,4,3,1,0,1;0,0,1,3,1,4
-text		weighted	6	3,2,1,2,1,1;2,3,2,1,0,1;1,1,1,2,1,2
 text	7/1/lead	random		0.2115275889202488;0.5453890215953405;0.8859728752780339
 text	7/1/lead	getrandbits	5	6;12;17
 text	7/1/lead	getrandbits	32	908504089;1693049371;2342428015
@@ -100,8 +86,6 @@ text	7/1/lead	randint	-5,5	-2;1;3
 text	7/1/lead	choice	7	1;3;4
 text	7/1/lead	shuffle	12	11,2,9,0,1,7,4,10,5,8,6,3;9,1,3,7,11,0,6,2,4,8,5,10;8,1,11,5,9,3,0,6,7,4,2,10
 text	7/1/lead	uniform	-2.5,7.0	-0.4904879052576363;2.6811957051557354;5.916742315141322
-text	7/1/lead	choices	5,6	1,2,4,2,1,4;3,3,1,2,0,0;2,2,3,0,4,2
-text	7/1/lead	weighted	6	1,2,2,2,1,2;2,2,1,2,0,0;2,2,2,1,2,1
 text	12345/3/bass/direction/take 2	random		0.1859303305951996;0.06231144771517849;0.048283065812157355
 text	12345/3/bass/direction/take 2	getrandbits	5	5;17;1
 text	12345/3/bass/direction/take 2	getrandbits	32	798564703;2314027817;267625603
@@ -113,8 +97,6 @@ text	12345/3/bass/direction/take 2	randint	-5,5	-3;3;-5
 text	12345/3/bass/direction/take 2	choice	7	1;4;0
 text	12345/3/bass/direction/take 2	shuffle	12	1,4,7,10,3,5,11,6,9,0,8,2;7,0,1,3,5,4,11,6,10,8,9,2;5,7,11,8,10,1,2,4,9,3,0,6
 text	12345/3/bass/direction/take 2	uniform	-2.5,7.0	-0.7336618593456039;-1.9080412467058043;-2.041310874784505
-text	12345/3/bass/direction/take 2	choices	5,6	0,0,0,4,3,2;4,2,0,2,2,3;2,2,1,2,2,1
-text	12345/3/bass/direction/take 2	weighted	6	1,0,0,3,2,1;2,2,0,2,2,2;2,2,1,2,1,1
 text	é and ü	random		0.3636014990983081;0.28881460722939545;0.29738940243921097
 text	é and ü	getrandbits	5	11;3;9
 text	é and ü	getrandbits	32	1561656555;456851230;1240449287
@@ -126,8 +108,6 @@ text	é and ü	randint	-5,5	0;-4;-1
 text	é and ü	choice	7	2;0;2
 text	é and ü	shuffle	12	3,10,0,11,8,7,2,9,6,4,1,5;11,5,2,7,8,10,6,4,1,3,0,9;10,11,6,5,0,8,1,9,7,4,3,2
 text	é and ü	uniform	-2.5,7.0	0.9542142414339265;0.2437387686792567;0.32519932317250433
-text	é and ü	choices	5,6	1,1,1,1,3,1;1,3,0,1,0,0;4,3,3,2,0,4
-text	é and ü	weighted	6	1,1,1,1,2,1;1,2,1,1,0,1;3,2,2,2,1,3
 text	xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx	random		0.22742392778346976;0.029232725307174356;0.7817729566041761
 text	xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx	getrandbits	5	7;28;0
 text	xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx	getrandbits	32	976778305;3779285165;125553595
@@ -139,5 +119,3 @@ text	xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 text	xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx	choice	7	1;0;6
 text	xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx	shuffle	12	4,7,11,8,1,6,5,2,9,10,0,3;11,5,1,4,0,7,3,9,6,10,8,2;2,11,0,10,3,8,9,1,5,4,6,7
 text	xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx	uniform	-2.5,7.0	-0.3394726860570372;-2.2222891095818436;4.926843087739673
-text	xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx	choices	5,6	1,0,3,0,3,3;2,1,0,2,4,1;2,0,1,1,2,1
-text	xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx	weighted	6	1,0,2,0,2,2;2,1,1,2,3,1;2,0,1,1,1,1

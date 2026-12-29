@@ -10,6 +10,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::kind::ValueKind;
 use llamatron_core::editing::setting::Setting;
+use llamatron_document::testing::fixtures::wizard_song;
 use llamatron_document::testing::found::track_named;
 use llamatron_document::testing::sets::read_set;
 use llamatron_document::testing::test_names::LEAD;
@@ -50,7 +51,7 @@ use super::arpeggio_editor_tests::on_arpeggio_field;
 use super::kit_keys_tests::{on_kit, INSTRUMENT_KEY};
 use super::offsets_editor_tests::on_offsets;
 use super::pattern_edits_tests::{
-    down_into_drawing, melodic_pattern, on_pattern, operated, press, set, wizard_song,
+    down_into_drawing, melodic_pattern, on_pattern, operated, press, set,
 };
 use super::roll_keys_tests::{on_roll, AUDITION_OFF, AUDITION_ON};
 use super::*;

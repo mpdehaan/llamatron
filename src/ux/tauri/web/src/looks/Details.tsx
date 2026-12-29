@@ -21,7 +21,6 @@ import { ABOVE_TABS, PAGE_BUTTONS } from '../classNames';
 import {
   type LineKind,
   type ScrolledRows,
-  type UiColumnDescription,
   UiColumnFrameValues,
   type UiDetailsDescription,
   type UiDragDescription,
@@ -48,43 +47,6 @@ import { ScrollFrame } from '../widgets/ScrollFrame';
 import { Sections } from '../widgets/Sections';
 import { useGlassRoom } from '../widgets/room';
 import { AREA_END, WHOLE_PAGE, TAB_FRAME } from '../widgets/scrolling';
-
-/** A group's columns in the runs that are side by side: each column alone, but the names of a tab's items with the
- * column after them, the chosen item's. */
-function columnRuns(columns: UiColumnDescription[]): UiColumnDescription[][] {
-  const runs: UiColumnDescription[][] = [];
-  for (const column of columns) {
-    const last = runs.at(-1);
-    if (last?.at(-1)?.frame === UiColumnFrameValues.Items) {
-      last.push(column);
-    } else {
-      runs.push([column]);
-    }
-  }
-  return runs;
-}
-
-/** A run's columns, each with the marks of a drag that touches it. */
-function ColumnsOfRun({ run, details, isInBoxes, drag }: UiRunShown) {
-  const columns = run.map((column) => (
-    <ShownColumn
-      column={column}
-      cursor={cursorIn(column, details.cursor)}
-      isBoxed={isInBoxes}
-      drag={dragOf(targetsOf([column]), drag)}
-    />
-  ));
-  return columns.length > 1 ? <div class="column-run">{columns}</div> : <>{columns}</>;
-}
-
-/** A run of columns, the page's details, whether the columns of its group are boxes of settings, and the drag under
- * way. */
-type UiRunShown = {
-  run: UiColumnDescription[];
-  details: UiDetailsDescription;
-  isInBoxes: boolean;
-  drag: UiDragDescription | null;
-};
 
 /** Whether any drawing of the tab box shows where the line of the moment playing can stand, so that the box has one. */
 function hasPlayHead(details: UiDetailsDescription): boolean {
@@ -124,12 +86,12 @@ function TabContents({ details, drag }: { details: UiDetailsDescription; drag: U
           {details.groups.map((group) => (
             <ColumnRow style={group.style} shown={group}>
               {group.list && <GlassTable list={group.list} cursor={details.cursor} drag={drag} isBoxed />}
-              {columnRuns(group.columns).map((run) => (
-                <ColumnsOfRun
-                  run={run}
-                  details={details}
-                  isInBoxes={group.style === UiGroupStyleValues.Columns && details.panel === null}
-                  drag={drag}
+              {group.columns.map((column) => (
+                <ShownColumn
+                  column={column}
+                  cursor={cursorIn(column, details.cursor)}
+                  isBoxed={group.style === UiGroupStyleValues.Columns && details.panel === null}
+                  drag={dragOf(targetsOf([column]), drag)}
                 />
               ))}
             </ColumnRow>

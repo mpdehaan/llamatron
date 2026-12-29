@@ -6,9 +6,9 @@
 pub mod chord_text;
 pub mod fixed_chords;
 pub mod heard_chords;
-pub mod numerals;
 pub mod scale_types;
 pub mod tables;
+pub mod triads;
 pub mod voice_leading;
 
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;

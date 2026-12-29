@@ -138,14 +138,9 @@ pub fn window_with_every_generator() -> UiWindow {
     UiWindow::new(SetSession::new(test_set_with_every_generator()))
 }
 
-/// The address of every page of that set: each drawn from the set, and the song wizard's on the song it starts with.
+/// The address of every page of that set.
 pub fn every_page_address() -> Vec<PageAddress> {
-    let document = test_set_with_every_generator();
-    let mut addresses = live_addresses(&document);
-    let mut window = UiWindow::new(SetSession::new(document));
-    window.perform(UiUserInput::Action(UiChosenAction { action: Command::SongWizard }));
-    addresses.push(window.page_address().clone());
-    addresses
+    live_addresses(&test_set_with_every_generator())
 }
 
 /// The editor of the setting the page shown edits as a row of its own; none for any other page.

@@ -23,7 +23,6 @@ use llamatron_strings::text::window::MSG_WINDOW_ADD_ROW;
 use crate::dialog_values::DialogValues;
 use crate::navigation::focus::FieldId;
 use crate::open_dialog::{AnswerButton, OpenDialog};
-use crate::page_closing::PageClosing;
 use crate::pattern_page::questions::PageQuestion;
 use crate::picker_search::PickerSearch;
 use crate::set_session::SetSession;
@@ -52,7 +51,6 @@ enum Asking {
     Page(PageQuestion),
     Field(FieldId),
     Dropdown(Dropdown, Option<SharedRows>),
-    Closing(PageClosing),
 }
 
 /// What a dropdown opened from: a choice field of the page, the field under the cursor of a settings dialog, which is
@@ -167,7 +165,7 @@ impl PromptState {
         match &self.asking {
             Asking::Operation { request, .. } => request.target.rows(),
             Asking::Dropdown(_, rows) => rows.clone(),
-            Asking::Page(_) | Asking::Field(_) | Asking::Closing(_) => None,
+            Asking::Page(_) | Asking::Field(_) => None,
         }
     }
 
@@ -213,14 +211,10 @@ fn choice_rows(choices: &FieldPicker) -> Vec<ChoiceRow> {
 }
 
 impl SetSession {
-    /// Go on with an operation on a request, answered so far as it is, the pages it closes asked about already
-    /// (`run`): its next prompt shown and waiting, or, where it asks nothing more, its change made and its result
-    /// applied.
-    pub(crate) fn go_on_with(
-        &mut self,
-        operation: &'static Operation,
-        request: Request,
-    ) -> Option<Outcome> {
+    /// Run an operation on a request, answered so far as it is: its next prompt shown and waiting, or, where it asks
+    /// nothing more, its change made and its result applied (`apply_result`). The outcome where it was applied, for what
+    /// the front end still does of it; none while a prompt waits or where it was refused.
+    pub fn run(&mut self, operation: &'static Operation, request: Request) -> Option<Outcome> {
         let was_live = self.live_pages();
         let result = match operation.dialog(self.document.scope(), &request) {
             Err(refused) => Err(refused),
@@ -285,21 +279,13 @@ impl SetSession {
         }
     }
 
-    /// Close the prompt waiting unanswered, as ESC refuses it: what waited on it is not done, and the dialog whose
-    /// answer would have closed a page, or whose field asked a choice, is shown again.
+    /// Close the prompt waiting unanswered, as ESC refuses it: what waited on it is not done, and the dialog whose field
+    /// asked a choice is shown again.
     pub fn close_prompt(&mut self) {
-        match self.prompt.take().map(|state| state.asking) {
-            Some(Asking::Closing(closing)) => self.dialog = closing.into_dialog(),
-            Some(Asking::Dropdown(Dropdown::DialogField(dialog), _)) => {
-                self.dialog = Some(OpenDialog::Settings(dialog));
-            }
-            _ => {}
+        let asking = self.prompt.take().map(|state| state.asking);
+        if let Some(Asking::Dropdown(Dropdown::DialogField(dialog), _)) = asking {
+            self.dialog = Some(OpenDialog::Settings(dialog));
         }
-    }
-
-    /// Ask whether pages close, by the question of one of them.
-    pub(crate) fn ask_closing(&mut self, closing: PageClosing, question: Dialog) {
-        self.ask(Asking::Closing(closing), question, None);
     }
 
     /// Ask a dialog, waiting on its answer, in place of any dialog open.
@@ -385,9 +371,8 @@ impl SetSession {
         match state.asking {
             Asking::Operation { operation, mut request } => {
                 request.answers.push(answer);
-                self.go_on_with(operation, request).map(Answered::Operation)
+                self.run(operation, request).map(Answered::Operation)
             }
-            Asking::Closing(closing) => self.close_now(closing).map(Answered::Operation),
             Asking::Page(question) | Asking::Dropdown(Dropdown::Cell(question), _) => {
                 Some(Answered::Page(question, answer))
             }
@@ -423,7 +408,7 @@ mod tests {
     use llamatron_model::commands::operation::{Change, Operation, Request, Target};
     use llamatron_model::commands::outcome::{Outcome, ProgramRequest};
     use llamatron_model::file::constants::file_format::SetSectionWords;
-    use llamatron_model::file::set_file::{QUIT, SAVE};
+    use llamatron_model::file::set_file::QUIT;
     use llamatron_strings::text::window::ActionTitle;
 
     use crate::navigation::focus::FieldId;
@@ -502,22 +487,10 @@ mod tests {
     fn an_operation_asking_the_program_changes_nothing_of_the_set() {
         let mut session = SetSession::new(empty_set());
         let before = session.document.setlist().clone();
-        let result = session.run(&QUIT, Request::new(Target::File(session.set_file())));
+        let result = session.run(&QUIT, Request::new(Target::File(session.document.set_file())));
         let outcome = result.expect("Quit asks nothing and is not refused");
         assert_eq!(outcome.request, Some(ProgramRequest::Quit));
         assert_eq!(session.document.setlist(), &before, "the set is as it was");
         assert!(!session.document.is_dirty(), "nothing is unsaved");
-    }
-
-    /// Save while the song wizard's notes are open is refused before it asks anything.
-    #[test]
-    fn save_while_a_draft_is_held_is_refused() {
-        let mut session = SetSession::new(empty_set());
-        session.open_draft(empty_set());
-        let result = session.run(&SAVE, Request::new(Target::File(session.set_file())));
-        assert!(result.is_none(), "Save is refused");
-        let is_shown = session.status().is_refusal || session.notice().is_some();
-        assert!(is_shown, "the refusal is shown");
-        assert!(session.prompt().is_none(), "nothing is asked");
     }
 }

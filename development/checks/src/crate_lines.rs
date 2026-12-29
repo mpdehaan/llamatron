@@ -22,8 +22,8 @@ use toml_edit::{DocumentMut, Item};
 use crate::rust_names::{
     AUDIO_THREAD, BACKEND, BELOW, CORE, DEPENDENCIES, DOCUMENT, DRAWING, ENGINE, EXPORTERS,
     IMPORTERS, MANIFEST, MATH, MEMBERS, MIDI, MODEL, MUSIC_THEORY, NAME, PACKAGE, PATH, PLAYBACK,
-    PLUGIN_HOST, SESSION, SONG_WRITING, SRC, STRINGS, SYNTHESIS, TARGET, TESTS, TEST_PLUGINS, UX,
-    UX_TAURI, WORKSPACE,
+    PLUGIN_HOST, SESSION, SRC, STRINGS, SYNTHESIS, TARGET, TESTS, TEST_PLUGINS, UX, UX_TAURI,
+    WORKSPACE,
 };
 use crate::{FAILED, REPORTED, UNREADABLE};
 
@@ -35,7 +35,7 @@ enum Uses {
 }
 
 /// The crates each crate may use, every crate below a named one written out, as its line in CODE.md says.
-const CRATES: [(&str, Uses); 22] = [
+const CRATES: [(&str, Uses); 21] = [
     (MATH, Uses::Crates(&[])),
     (STRINGS, Uses::Crates(&[MATH])),
     (MIDI, Uses::Crates(&[])),
@@ -81,10 +81,6 @@ const CRATES: [(&str, Uses); 22] = [
             DOCUMENT,
         ]),
     ),
-    (
-        SONG_WRITING,
-        Uses::Crates(&[MODEL, CORE, SYNTHESIS, MUSIC_THEORY, MIDI, MATH, STRINGS]),
-    ),
     (AUDIO_THREAD, Uses::Crates(&[])),
     (PLUGIN_HOST, Uses::Crates(&[MIDI, AUDIO_THREAD])),
     (
@@ -104,10 +100,7 @@ const CRATES: [(&str, Uses); 22] = [
         DRAWING,
         Uses::Crates(&[MODEL, SYNTHESIS, MUSIC_THEORY, CORE, MATH, STRINGS]),
     ),
-    (
-        DOCUMENT,
-        Uses::Crates(&[MODEL, CORE, MATH, STRINGS, SONG_WRITING]),
-    ),
+    (DOCUMENT, Uses::Crates(&[MODEL, CORE, MATH, STRINGS])),
     (
         PLAYBACK,
         Uses::Crates(&[
@@ -123,21 +116,12 @@ const CRATES: [(&str, Uses); 22] = [
             MIDI,
             MATH,
             STRINGS,
-            SONG_WRITING,
         ]),
     ),
     (
         SESSION,
         Uses::Crates(&[
-            DOCUMENT,
-            PLAYBACK,
-            EXPORTERS,
-            IMPORTERS,
-            SONG_WRITING,
-            MODEL,
-            CORE,
-            STRINGS,
-            MATH,
+            DOCUMENT, PLAYBACK, EXPORTERS, IMPORTERS, MODEL, CORE, STRINGS, MATH,
         ]),
     ),
     (

@@ -47,7 +47,6 @@ fn thing_shown(address: &PageAddress) -> Option<String> {
         PageAddress::SetFile => Some("the set".to_string()),
         PageAddress::Scene { .. } => Some("a scene".to_string()),
         PageAddress::Clip { .. } => Some("a clip".to_string()),
-        PageAddress::Pending(_) => Some("a new song".to_string()),
         PageAddress::Track { half, .. } => Some(format!("{half:?}")),
         PageAddress::Item { mode: SidebarMode::Generators, name } => Some(name.clone()),
         PageAddress::Item { mode, .. } => Some(format!("{mode:?}")),
@@ -57,8 +56,7 @@ fn thing_shown(address: &PageAddress) -> Option<String> {
 /// The kinds of thing a set's pages show, every sidebar mode's, every kind of generator's and a track's two halves
 /// among them.
 fn things() -> BTreeSet<String> {
-    let mut things: BTreeSet<String> =
-        ["the set", "a scene", "a clip", "a new song"].map(str::to_string).into();
+    let mut things: BTreeSet<String> = ["the set", "a scene", "a clip"].map(str::to_string).into();
     things.extend(TrackHalf::ALL.map(|half| format!("{half:?}")));
     let modes = SidebarMode::ALL.into_iter().filter(|mode| *mode != SidebarMode::Generators);
     things.extend(modes.map(|mode| format!("{mode:?}")));

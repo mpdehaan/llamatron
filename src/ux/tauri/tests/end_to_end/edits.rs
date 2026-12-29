@@ -375,8 +375,7 @@ pub(crate) struct UiValueShown {
 pub(crate) fn every_kind_of_field_is_changed_by_keys_and_by_the_pointer(tour: &mut UiTour) {
     let mut changed: BTreeSet<UiKindChanged> = BTreeSet::new();
     // The set's page starts with the program's own settings, whose changes are no steps of Undo.
-    let is_undone =
-        |address: &&PageAddress| !matches!(address, PageAddress::Pending(_) | PageAddress::SetFile);
+    let is_undone = |address: &&PageAddress| !matches!(address, PageAddress::SetFile);
     for address in every_page_address().iter().filter(is_undone) {
         if changed.len() == KINDS_CHANGED {
             break;

@@ -163,7 +163,7 @@ const ANSWERS: [(&str, TypedIn, Option<Refusal>); 69] = [
         Some((MSG_LANE_NOT_OPEN, Some((fill::NAME, LANES[1])))),
     ),
     (
-        "make -f Makefile.dev show-styles",
+        "make -f Makefile.dev show-set-levels",
         ClosedLane,
         Some((MSG_LANE_NOT_OPEN, Some((fill::NAME, LANES[1])))),
     ),

@@ -12,7 +12,7 @@ use llamatron_document::global_file::GlobalFile;
 use llamatron_document::{Document, LoadedDocument};
 use llamatron_playback::unplayable_tracks::unplayable_tracks;
 use llamatron_strings::errors::ERR_CANT_PLAY_TITLE;
-use llamatron_strings::traits::MSG_CLAUSE_JOIN;
+use llamatron_strings::messages::MSG_CLAUSE_JOIN;
 
 use crate::error::SessionError;
 use crate::set_session::SetSession;
@@ -71,14 +71,13 @@ pub fn open_at_start(path: Option<&Path>) -> Result<LoadedDocument, SessionError
 mod tests {
     use std::path::{Path, PathBuf};
 
-    use llamatron_document::testing::fixtures::{arena_rock, empty_set, wizard_song};
+    use llamatron_document::testing::fixtures::{empty_set, wizard_song};
 
     use super::open_at_start;
     use crate::error::SessionError;
 
     /// Where the tests save the sets they open, in the top folder's scratch folder, which git ignores.
     const WORKING_FOLDER: &str = "../../scratch/program_start_tests";
-    const SEED: i64 = 3;
 
     fn saved_path(name: &str) -> PathBuf {
         Path::new(env!("CARGO_MANIFEST_DIR")).join(WORKING_FOLDER).join(name)
@@ -88,7 +87,7 @@ mod tests {
     #[test]
     fn a_program_opens_the_set_named_and_else_a_new_set() {
         let path = saved_path("wizard_song.yml");
-        let mut saved = wizard_song(arena_rock(), SEED);
+        let mut saved = wizard_song();
         saved.save(&path).expect("the set saves");
         let opened = open_at_start(Some(&path)).expect("the set opens");
         assert_eq!(opened.document.file_text(), saved.file_text());

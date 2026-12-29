@@ -350,10 +350,6 @@ tests_sharing_threads:
       - synths::struck_notes::a_note_struck_over_another_makes_no_click_through_any_envelope_or_filter
       - synths::struck_notes::what_a_struck_note_changes_in_the_mod_matrix_makes_no_click
       - synths::sweeps::every_destination_swept_fast_moves_without_steps_or_clicks
-      - wizard::players_generators::every_part_of_every_made_song_plays_through_its_generators
-      - wizard::traits::every_rhythm_a_style_marks_is_played_at_its_level
-      - wizard::traits::every_rhythm_set_by_hand_in_a_style_of_another_trait_is_played_there
-      - wizard::traits::every_trait_a_style_marks_is_played_in_its_songs
     llamatron-ux:
       - window::tests::page_walk::every_kind_of_drum_clips_page_is_walked
       - window::tests::page_walk::every_kind_of_drum_tracks_page_is_walked
@@ -396,27 +392,21 @@ tests_for_code:
   # The set's objects and their settings.
   src/core/src/editing: ["tests::", copy_names, defaults_left_out, fluidsynth_limit, generator, instrument, refusals,
                          "operations::", pattern_, scale_names, set_items, yaml_scalars, "playing::", "reading::",
-                         registr, "wizard::", "controls::", "presets::"]
+                         registr, "controls::", "presets::"]
   src/model: ["tests::", copy_names, defaults_left_out, fluidsynth_limit, generator, instrument, refusals,
-              "operations::", pattern_, scale_names, set_items, yaml_scalars, "playing::", "reading::", registr,
-              "wizard::"]
+              "operations::", pattern_, scale_names, set_items, yaml_scalars, "playing::", "reading::", registr]
   src/model/src/addresses: *window
   src/model/src/commands: *window
   src/model/src/objects/midi_devices: *window
   src/model/src/pages: *window
 
-  # The song wizard, the songs played, and the files read and written.
-  src/song_writing: ["wizard::", song_wizard, song_kinds, song_drums, band_tab, "choices::", chord, "composition::",
-                     "contrast::", "doubles::", drum_, "fill_styles::", "grids::", "last_chorus::",
-                     "phrase_structures::", "pre_choruses::", "refrains::", "returns::", "riffs::", section_, "solos::",
-                     "subgenres::", "traits::", tune_patterns, tune_register, "tunes::", "twelve_bars::", "verses::",
-                     "who_plays::"]
+  # The songs played, and the files read and written.
   src/engine: ["fades::", "generators::", "order::", "pattern_plays::", "playing::", "realtime::", "launches::",
-               "offline::", "wizard::", "window::", "looks::", held_keys, mark_sources, keyswitch, guitar, speech]
+               "offline::", "window::", "looks::", held_keys, mark_sources, keyswitch, guitar, speech]
   src/exporters: ["playing::", export, midi, wav_, "opening::", keyswitch, silent_tracks, saving, plugin,
                   "audio_inputs::"]
   src/importers: ["playing::", import, midi, registr, keyswitch, dialog]
-  src/playback: ["realtime::", "launches::", "offline::", "playing::", "wizard::", "window::", "looks::", held_keys,
+  src/playback: ["realtime::", "launches::", "offline::", "playing::", "window::", "looks::", held_keys,
                  mark_sources, keyswitch, "presets::", "deleted_scenes_tests::", "app_files::", export]
   src/playback/src/plugins.rs: &plugins
     [plugin, "processors::", "shared_block::", "commands::tests", "found::", module_info, vst3, "engine::",
@@ -497,7 +487,6 @@ tests_for_code:
   src/tests/synths/struck_notes.rs: ["struck_notes::"]
   src/tests/synths/sweeps.rs: ["sweeps::"]
   src/tests/synths/texture_space.rs: ["texture_space::"]
-  src/tests/wizard: ["wizard::"]
   src/tests/data: ["playing::", "reading::", "window::", "actions::", "realtime::", "offline::", held_keys,
                    "controls::", "drone::"]
   src/tests/test_plugins: *plugins

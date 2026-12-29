@@ -43,6 +43,7 @@ use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::constants::units::PAIR;
 use llamatron_math::mersenne_twister::MersenneTwister;
+#[cfg(any(test, feature = "testing"))]
 use llamatron_math::Rational;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::window::ActionTitle;
@@ -812,6 +813,7 @@ impl Pattern {
     }
 
     /// A blank pattern of a number of steps, in a group or none, for a kind of track, each step a length long.
+    #[cfg(any(test, feature = "testing"))]
     pub fn blank(
         steps: i64,
         group: Option<&str>,

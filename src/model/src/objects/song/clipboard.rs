@@ -140,7 +140,7 @@ impl Song {
             }
             ListedItem::Track(id) => (self.track_clip_count(*id) > 0 && is_playing)
                 .then_some(errors::ERR_TRACK_PLAYING_SHOWN),
-            ListedItem::Named { .. } | ListedItem::Pending(_) => None,
+            ListedItem::Named { .. } => None,
         }
     }
 

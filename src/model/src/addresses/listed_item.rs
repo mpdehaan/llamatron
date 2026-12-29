@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The one Rename, Copy, Delete and Move of an item a list shows, which is an item of one of the set's sections by its
-//! name, a track or a scene of the song by its id, or an item of a pending object's list, each an operation: the
-//! box asking the new name, the question before a deletion or why it is refused, and where the focus goes after.
+//! name, or a track or a scene of the song by its id, each an operation: the box asking the new name, the question
+//! before a deletion or why it is refused, and where the focus goes after.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
@@ -20,7 +20,6 @@ use crate::addresses::SceneRef;
 use crate::commands::dialog::{Answer, Check, Dialog};
 use crate::commands::operation::{Change, Operation, Request, Target};
 use crate::commands::outcome::{FocusAfter, Outcome, Renamed, Status};
-use crate::commands::pending_items::{PendingItem, PendingItemEdit};
 use crate::file::constants::file_format::SetSectionWords;
 use crate::objects::generators::registry::section_label;
 use crate::objects::ids::{SceneId, TrackId};
@@ -37,7 +36,6 @@ pub enum ListedItem {
     Named { section: &'static str, name: String },
     Track(TrackId),
     Scene(SceneId),
-    Pending(PendingItem),
 }
 
 impl ListedItem {
@@ -46,15 +44,13 @@ impl ListedItem {
         ListedItem::Named { section: SetSectionWords::SONGS, name: name.to_string() }
     }
 
-    /// The item's own name, as its rename's box first shows it; none where the song has no such track or scene, and for
-    /// an item of a pending object, which its place names.
+    /// The item's own name, as its rename's box first shows it; none where the song has no such track or scene.
     pub fn own_name(&self, scope: ReadScope<'_>) -> Option<String> {
         let song = scope.song();
         match self {
             ListedItem::Named { name, .. } => Some(name.clone()),
             ListedItem::Track(id) => song.track(*id).map(|_| song.track_own_name(*id)),
             ListedItem::Scene(id) => song.scene_index(*id).map(|at| song.scene_own_name(at)),
-            ListedItem::Pending(_) => None,
         }
     }
 
@@ -70,23 +66,21 @@ impl ListedItem {
             ListedItem::Named { name, .. } => Some(name.clone()),
             ListedItem::Track(id) => song.track(*id).map(|_| song.track_name(*id)),
             ListedItem::Scene(id) => song.scene_index(*id).map(|at| song.scene_name(at)),
-            ListedItem::Pending(_) => None,
         }
     }
 
-    /// The list's edits offered on the item as it is now: a named item's as its section offers them, a pending object's
-    /// as its list does; none on a track or a scene, which Arrange's headers rename and delete.
+    /// The list's edits offered on the item as it is now: a named item's as its section offers them; none on a track or a
+    /// scene, which Arrange's headers rename and delete.
     pub fn actions(&self, scope: ReadScope<'_>) -> Vec<ListActionKind> {
         match self {
             ListedItem::Named { section, name } => scope.setlist().actions_on(section, name),
-            ListedItem::Pending(item) => item.actions(),
             ListedItem::Track(_) | ListedItem::Scene(_) => Vec::new(),
         }
     }
 
     /// Renames the item, refused, nothing changed, where the name is: a named item's where it is empty, too long or
     /// another's of its section; a track's or a scene's where its Name setting refuses it. A track's patterns grouped
-    /// under its name follow it, and so does the scope's song, renamed. An item of a pending object takes no name.
+    /// under its name follow it, and so does the scope's song, renamed.
     pub fn rename(&self, scope: &mut EditScope<'_>, new: &str) -> Result<(), Refused> {
         match self {
             ListedItem::Named { section, name } => {
@@ -108,7 +102,6 @@ impl ListedItem {
                 };
                 SceneRef { index }.write(scope, scene::NAME.id(), Some(Data::text(new)))
             }
-            ListedItem::Pending(_) => Ok(()),
         }
     }
 
@@ -118,11 +111,9 @@ impl ListedItem {
     }
 
     /// Deletes the item: a named item out of its section and of everything that uses it, where the set takes it out,
-    /// the scope's song, deleted, giving way to the one before it; a track or a scene with its clips; an item of a
-    /// pending object out of its list. What the edit of a pending object says and where the focus goes are given back.
-    pub fn delete(&self, scope: &mut EditScope<'_>) -> Result<Outcome, Refused> {
+    /// the scope's song, deleted, giving way to the one before it; a track or a scene with its clips.
+    pub fn delete(&self, scope: &mut EditScope<'_>) -> Result<(), Refused> {
         match self {
-            ListedItem::Pending(item) => return item.edit(scope, PendingItemEdit::Delete),
             ListedItem::Named { section, name } => {
                 let songs = scope.setlist.names_of(SetSectionWords::SONGS);
                 let current = songs.iter().position(|each| *each == scope.song);
@@ -150,7 +141,7 @@ impl ListedItem {
                 }
             }
         }
-        Ok(Outcome::default())
+        Ok(())
     }
 
     /// The header of Arrange a track or a scene is at, where the cursor goes after an edit of it; none for any other
@@ -159,7 +150,7 @@ impl ListedItem {
         match self {
             ListedItem::Track(id) => Some(FocusAfter::Track(*id)),
             ListedItem::Scene(id) => Some(FocusAfter::Scene(*id)),
-            ListedItem::Named { .. } | ListedItem::Pending(_) => None,
+            ListedItem::Named { .. } => None,
         }
     }
 
@@ -169,20 +160,18 @@ impl ListedItem {
         let place = |item: &ListedItem| match item {
             ListedItem::Scene(id) => song.scene_index(*id),
             ListedItem::Track(id) => song.track_ids().iter().position(|each| each == id),
-            ListedItem::Pending(item) => item.place(),
             ListedItem::Named { .. } => None,
         };
         place(self) < place(onto)
     }
 
     /// Whether the item moves onto another, as one dragged onto another takes its place: a scene onto another scene, a
-    /// track onto another track, an item of a pending object onto another of it.
+    /// track onto another track.
     fn moves_onto(&self, onto: &ListedItem) -> bool {
         let is_same_kind = matches!(
             (self, onto),
             (ListedItem::Scene(_), ListedItem::Scene(_))
                 | (ListedItem::Track(_), ListedItem::Track(_))
-                | (ListedItem::Pending(_), ListedItem::Pending(_))
         );
         is_same_kind && self != onto
     }
@@ -190,9 +179,6 @@ impl ListedItem {
     /// Moves the item to the place of another of its kind, the cursor then on it; refused, nothing moved, for a track
     /// among tracks of the other kind.
     fn move_onto(&self, scope: &mut EditScope<'_>, onto: &ListedItem) -> Result<Outcome, Refused> {
-        if let (ListedItem::Pending(item), ListedItem::Pending(onto)) = (self, onto) {
-            return item.edit(scope, PendingItemEdit::MoveOnto(&onto.item));
-        }
         if let Some(song) = scope.song() {
             self.move_in_song(song, onto)?;
         }
@@ -225,8 +211,8 @@ pub static RENAME: Operation =
 pub static DELETE: Operation =
     Operation::asks_once(ActionTitle::DELETE, delete_question, Change::Edit(apply_delete));
 
-/// Copy (Ctrl+C on a list): the item of a section copied under a name made from its own, or the item of a pending object
-/// copied after itself, the status saying the copy's name and the cursor on its row.
+/// Copy (Ctrl+C on a list): the item of a section copied under a name made from its own, the status saying the copy's
+/// name and the cursor on its row.
 pub static COPY: Operation = Operation::immediate(ActionTitle::COPY, Change::Edit(apply_copy));
 
 /// A scene or a track dragged onto another of its kind takes its place, the cursor then on its header; nothing for an
@@ -244,14 +230,12 @@ fn listed(request: &Request) -> Option<(&ListedItem, bool)> {
     }
 }
 
-/// The title of the box that renames an item, naming it by the name given, such as "Rename scale (minor)"; the name
-/// alone for an item of a pending object, which takes no other.
+/// The title of the box that renames an item, naming it by the name given, such as "Rename scale (minor)".
 pub fn rename_title(item: &ListedItem, name: &str) -> String {
     let title = match item {
         ListedItem::Named { section, .. } => section_words(section).0,
         ListedItem::Track(_) => messages::MSG_RENAME_TRACK_PROMPT.to_string(),
         ListedItem::Scene(_) => messages::MSG_RENAME_SCENE_PROMPT.to_string(),
-        ListedItem::Pending(_) => return name.to_string(),
     };
     rename_prompt(&title, name)
 }
@@ -318,17 +302,15 @@ fn apply_rename(
     })
 }
 
-/// The item of a section copied under a name made from its own, or the item of a pending object after itself, the cursor
-/// on the copy's row; refused where the set or the object refuses the copy.
+/// The item of a section copied under a name made from its own, the cursor on the copy's row; refused where the set
+/// refuses the copy.
 fn apply_copy(
     scope: &mut EditScope<'_>,
     request: &Request,
     _: &mut MersenneTwister,
 ) -> Result<Outcome, Refused> {
-    let (section, name) = match listed(request) {
-        Some((ListedItem::Named { section, name }, _)) => (section, name),
-        Some((ListedItem::Pending(item), _)) => return item.edit(scope, PendingItemEdit::Copy),
-        _ => return Ok(Outcome::default()),
+    let Some((ListedItem::Named { section, name }, _)) = listed(request) else {
+        return Ok(Outcome::default());
     };
     let new = scope.setlist.copy_listed(section, name)?;
     let said = named(messages::MSG_COPIED_TO, &[(fill::NAME, new.as_str().into())]);
@@ -358,7 +340,6 @@ fn delete_question(scope: ReadScope<'_>, target: &Target) -> Result<Option<Dialo
         Target::Listed { item: ListedItem::Named { section, name }, .. } => {
             named_question(scope.setlist(), section, name)?
         }
-        Target::Listed { item: ListedItem::Pending(item), .. } => pending_question(item)?,
         Target::Listed { item, is_playing } => arranged_question(song, item, *is_playing)?,
         Target::Arranged { place, is_playing } => match place.listed_item() {
             Some(item) => arranged_question(song, &item, *is_playing)?,
@@ -372,17 +353,6 @@ fn delete_question(scope: ReadScope<'_>, target: &Target) -> Result<Option<Dialo
 /// A refusal of a deletion under its dialog's title, with lines saying why.
 fn cannot_delete(lines: Vec<String>) -> Refused {
     Refused::shown(errors::ERR_CANT_DELETE_TITLE, lines)
-}
-
-/// Refused, under the title of a deletion refused, where the list of a pending object cannot lose the item; else the
-/// question, naming it.
-fn pending_question(item: &PendingItem) -> Result<Option<(String, Vec<String>)>, Refused> {
-    if let Some(refusal) = item.deletion_refusal() {
-        return Err(cannot_delete(vec![refusal.into_message()]));
-    }
-    let question =
-        |what: String| named(messages::MSG_DELETE_QUESTION, &[(fill::WHAT, what.as_str().into())]);
-    Ok(item.words().map(|what| (question(what), Vec::new())))
 }
 
 /// Refused, under the title of a deletion refused, where a scene or a track cannot go now: the song's last scene, or a
@@ -426,7 +396,7 @@ fn arranged_question(
             }
             (question, lines)
         }
-        ListedItem::Named { .. } | ListedItem::Pending(_) => return Ok(None),
+        ListedItem::Named { .. } => return Ok(None),
     };
     Ok((!lines.is_empty()).then_some((question, lines)))
 }
@@ -495,18 +465,18 @@ fn apply_delete(
 }
 
 /// An item deleted, and where the focus goes after: on the header now at a track's or a scene's place, the song's own
-/// cell where no track is left; where a pending object's list puts it; nowhere for an item of a section.
+/// cell where no track is left; nowhere for an item of a section.
 pub fn delete_item(scope: &mut EditScope<'_>, item: &ListedItem) -> Result<Outcome, Refused> {
     let place = scope.read_scope().and_then(|read| match item {
         ListedItem::Track(id) => read.song().shown_place(*id),
         ListedItem::Scene(id) => read.song().scene_index(*id),
-        ListedItem::Named { .. } | ListedItem::Pending(_) => None,
+        ListedItem::Named { .. } => None,
     });
-    let deleted = item.delete(scope)?;
-    let (Some(at), Some(song)) = (place, scope.song()) else { return Ok(deleted) };
+    item.delete(scope)?;
+    let (Some(at), Some(song)) = (place, scope.song()) else { return Ok(Outcome::default()) };
     let focus_after = match item {
         ListedItem::Track(_) => Some(song.track_near(at)),
         _ => song.scene_near(at),
     };
-    Ok(Outcome { focus_after, ..deleted })
+    Ok(Outcome { focus_after, ..Outcome::default() })
 }

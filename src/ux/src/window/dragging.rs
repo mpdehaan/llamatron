@@ -11,7 +11,7 @@
 use llamatron_model::addresses::sound_addresses::SoundOwner;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::dragging::{Carried, DragPlace};
-use llamatron_session::navigation::focus::{FieldId, Focus};
+use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::gesture::GestureOwner;
 use llamatron_session::navigation::page_address::PageAddress;
 
@@ -47,8 +47,7 @@ impl UiPressOrigin {
 
     /// What a drag of what was pressed moves: a scene or a track by its header, a cell of Arrange, which the session
     /// drags only where it has a clip, a row of the sidebar's list whose items a place names, a row of a page's list,
-    /// which it drags only on a clip's Patterns, an item of a tab, which it drags only among a pending object's, or an
-    /// effect block by its FX field; none for anything else.
+    /// which it drags only on a clip's Patterns, or an effect block by its FX field; none for anything else.
     fn carried(&self) -> Option<Carried> {
         match self {
             &UiPressOrigin::Page(Focus::SceneHeader(id)) => Some(Carried::Scene(id)),
@@ -57,9 +56,6 @@ impl UiPressOrigin {
                 Some(Carried::Clip { track, scene })
             }
             UiPressOrigin::Page(Focus::Row(row)) => Some(Carried::Row(row.clone())),
-            UiPressOrigin::Page(Focus::Field(FieldId::Item(item))) => {
-                Some(Carried::TabItem(item.clone()))
-            }
             UiPressOrigin::EffectBlock { owner, number, .. } => {
                 Some(Carried::EffectBlock { owner: owner.clone(), number: *number })
             }

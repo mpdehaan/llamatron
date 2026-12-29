@@ -12,7 +12,9 @@ use llamatron_core::editing::kinds::listed_rational::ListedRationalKind;
 use llamatron_core::editing::kinds::time::{Time, TimeKind};
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
-use llamatron_core::editing::value_error::{NearestValueError, ValueError};
+use llamatron_core::editing::value_error::NearestValueError;
+#[cfg(any(test, feature = "testing"))]
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_math::Rational;
 use llamatron_strings::{errors, marks};
 
@@ -203,6 +205,7 @@ pub fn part_steps(timing: &GeneratorSettings, part: TimingPart) -> Option<Vec<bo
 }
 
 /// Stores a part's row of steps, or takes it out with None.
+#[cfg(any(test, feature = "testing"))]
 pub fn set_part_steps(
     timing: &mut GeneratorSettings,
     part: TimingPart,

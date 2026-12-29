@@ -7,7 +7,7 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_music_theory::constants::scales::ScaleTypeWords;
-use llamatron_music_theory::constants::units::{HALF_STEPS_PER_OCTAVE, MINOR_THIRD};
+use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::spoken::as_words;
 use llamatron_strings::{errors, marks, messages, TemplateValue};
 
@@ -44,11 +44,6 @@ impl ScaleType {
     /// Every name a file may write a scale type as, aliases included, in Python's order.
     pub fn file_names() -> Vec<String> {
         SCALE_TYPES.iter().map(|entry| entry.name().to_ascii_lowercase()).collect()
-    }
-
-    /// The name a file writes, lowercase, the member's own, so that an alias is written as its member.
-    pub fn file_name(&self) -> String {
-        self.name.to_ascii_lowercase()
     }
 
     pub fn shape(&self) -> &'static [i64] {
@@ -89,11 +84,6 @@ impl ScaleType {
             .map(|kind| kind.shape)
             .find(|shape| is_without(shape))
     }
-
-    /// Whether the scale's third degree is a minor third above its root, as the minor modes' is.
-    pub fn has_minor_third(&self) -> bool {
-        self.shape.get(THIRD_PLACE) == Some(&MINOR_THIRD)
-    }
 }
 
 /// A scale's notes by name from its root, such as "F G A Bb C D E"; empty for a root or kind that names none.
@@ -102,7 +92,7 @@ pub fn scale_notes(root: &str, kind: &str) -> String {
     scale.map_or(String::new(), |scale| scale.note_names().join(marks::MSG_SCALE_NOTES_GAP))
 }
 
-/// A setting holding a scale type by name, such as a scale's type or the wizard's scale.
+/// A setting that stores a scale type by name, such as a scale's type.
 pub const SCALE_TYPE_KIND: CheckedKind<String> = CheckedKind::by(check_scale_type);
 
 /// A scale type's name, read as the member name it means, so that 'natural minor' is NATURAL_MINOR.
@@ -131,7 +121,6 @@ const SEVEN_NOTES: usize = 7;
 /// How many of a scale's notes may be outside the scale of seven notes that gives it its letters: first none, then one.
 const NO_NOTES: usize = 0;
 const ONE_NOTE: usize = 1;
-const THIRD_PLACE: usize = 2;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Scale {

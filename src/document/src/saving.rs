@@ -29,12 +29,11 @@ const HOME_MARK: char = '~';
 const FOLDER_MARK: char = '/';
 
 impl Document {
-    /// The set's file as it stands, which Save, Open, New and Quit ask of, with whether a draft is held over the set.
-    pub fn set_file(&self, is_drafting: bool) -> SetFile {
+    /// The set's file as it is now, which Save, Open, New and Quit ask of.
+    pub fn set_file(&self) -> SetFile {
         SetFile {
             path: self.path().map(|path| path.display().to_string()),
             is_dirty: self.is_dirty(),
-            is_drafting,
             is_protected: self.file_is_protected(None),
             holds_set: self.file_holds_set(),
             is_changed_elsewhere: self.file_changed_elsewhere(),

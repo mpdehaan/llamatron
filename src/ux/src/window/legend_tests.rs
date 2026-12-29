@@ -4,13 +4,12 @@
 //! A click on an entry of a page's legend gives its command as its keys do, the cursor left where it is (2474): one
 //! that acts on the cursor's step, Insert step, and one on the whole pattern, Size.
 
+use llamatron_document::testing::fixtures::wizard_song;
 use llamatron_model::constants::tabs;
 use llamatron_session::input::key::Key;
 use llamatron_strings::text::window::ActionTitle;
 
-use super::pattern_edits_tests::{
-    down_into_drawing, melodic_pattern, on_pattern, set, wizard_song,
-};
+use super::pattern_edits_tests::{down_into_drawing, melodic_pattern, on_pattern, set};
 use crate::testing::constants::SIZED_STEPS;
 use crate::testing::UiDescriptionReader;
 

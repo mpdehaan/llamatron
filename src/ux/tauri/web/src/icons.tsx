@@ -65,7 +65,6 @@ import {
   faUpRightAndDownLeftFromCenter,
   faUser,
   faVolumeHigh,
-  faWandMagicSparkles,
   faXmark,
   type IconDefinition,
 } from '@fortawesome/free-solid-svg-icons';
@@ -216,7 +215,6 @@ export const ICON_DRAWINGS: Readonly<Record<IconName, Drawing>> = {
   Table: faTableCells,
   TrendUp: faArrowTrendUp,
   Volume: faVolumeHigh,
-  Wand: faWandMagicSparkles,
   Wrench: faScrewdriverWrench,
 };
 

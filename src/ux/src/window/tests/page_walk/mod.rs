@@ -17,7 +17,7 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 use llamatron_core::editing::tab_name::TabName;
-use llamatron_document::testing::fixtures::{arena_rock, FIXTURES};
+use llamatron_document::testing::fixtures::FIXTURES;
 use llamatron_document::Document;
 use llamatron_model::addresses::PatternRef;
 use llamatron_model::objects::song::Song;
@@ -30,14 +30,11 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::set_session::SetSession;
-use llamatron_song_writing::choices::WizardChoices;
 
-use crate::description::details::UiFieldDescription;
-use crate::testing::constants::{TEST_SET, WIZARD_SEED};
+use crate::testing::constants::TEST_SET;
 use crate::testing::live_pages::{live_addresses, open_page, with_every_generator};
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
-use crate::window::tests::new_song_address;
 use crate::window::UiWindow;
 
 /// The kinds of page the walk is split by, a test each: a track's and a clip's by the kind of track.
@@ -49,7 +46,6 @@ enum UiWalkedKind {
     Track(TrackType),
     Clip(TrackType),
     Item(SidebarMode),
-    NewSong,
 }
 
 impl UiWalkedKind {
@@ -61,15 +57,13 @@ impl UiWalkedKind {
             PageAddress::Track { track, .. } => Some(UiWalkedKind::Track(song.track_type(*track))),
             PageAddress::Clip { track, .. } => Some(UiWalkedKind::Clip(song.track_type(*track))),
             PageAddress::Item { mode, .. } => Some(UiWalkedKind::Item(*mode)),
-            PageAddress::Pending(_) => Some(UiWalkedKind::NewSong),
             PageAddress::OwnEditor(_) | PageAddress::StressTable => None,
         }
     }
 
     /// The addresses of the pages of the kind on a set.
     fn addresses(self, document: &Document) -> Vec<PageAddress> {
-        let new_song = new_song_address(WizardChoices::new(arena_rock(), WIZARD_SEED));
-        let every = [PageAddress::Arrange, new_song].into_iter().chain(live_addresses(document));
+        let every = [PageAddress::Arrange].into_iter().chain(live_addresses(document));
         every.filter(|address| UiWalkedKind::of(address, document.song()) == Some(self)).collect()
     }
 }
@@ -91,8 +85,7 @@ fn signature(reader: &UiDescriptionReader) -> String {
     let Some(page) = reader.details() else { return String::new() };
     let columns = page.groups.iter().flat_map(|group| &group.columns);
     let fields = columns.flat_map(|column| {
-        let fields = column.fields.iter().flat_map(UiFieldDescription::on_line);
-        fields.map(|field| {
+        column.fields.iter().map(|field| {
             let control = std::mem::discriminant(&field.control);
             format!("{:?} {} {control:?}", column.heading, field.label)
         })
@@ -264,9 +257,4 @@ fn every_kind_of_generator_page_is_walked() {
 #[test]
 fn every_kind_of_pattern_page_is_walked() {
     assert_walked(UiWalkedKind::Item(SidebarMode::Patterns));
-}
-
-#[test]
-fn every_kind_of_new_songs_page_is_walked() {
-    assert_walked(UiWalkedKind::NewSong);
 }

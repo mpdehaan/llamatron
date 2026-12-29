@@ -22,9 +22,9 @@ impl UiWindow {
         self.run_on_set_file(&QUIT);
     }
 
-    /// Run an operation on the set's file as the session holds it, such as Save or Quit.
+    /// Run an operation on the set's file, such as Save or Quit.
     pub(crate) fn run_on_set_file(&mut self, operation: &'static Operation) {
-        self.run_operation(operation, Request::new(Target::File(self.session.set_file())));
+        self.run_operation(operation, Request::new(Target::File(self.session.document.set_file())));
     }
 
     /// Save the set, asking first as its file stands.

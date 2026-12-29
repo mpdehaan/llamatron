@@ -14,7 +14,6 @@ use llamatron_playback::offline::RenderedSound;
 use llamatron_synthesis::dsp::testing::loudness::WeightedSound;
 
 use super::drums::{drum_strikes, hits_of, powers_at, DrumHits, PRESENCE_HERTZ};
-use super::limiter_use::LimiterUse;
 use super::low_end::{LowEndReader, SongLowEnd};
 use super::stems::{play_as_heard, PlayedScene, Stems};
 use super::text::{MSG_BUILT_IN_SYNTH, MSG_GM_DRUMS, MSG_THE_BAND};
@@ -65,12 +64,9 @@ pub(crate) struct BandLevels {
     pub(crate) at_one_velocity: SceneLevels,
 }
 
-/// How loud a track is alone, scene by scene, and its hits, where it is a drum track.
+/// The hits of a track, where it is a drum track.
 pub(crate) struct TrackLevels {
     pub(crate) name: String,
-    /// The track's General MIDI sound, or that it plays a built-in synth.
-    pub(crate) sound: String,
-    pub(crate) scenes: Vec<SceneLevels>,
     pub(crate) hits: Vec<DrumHits>,
 }
 
@@ -80,7 +76,6 @@ pub(crate) struct SongLevels {
     pub(crate) band: Vec<BandLevels>,
     pub(crate) tracks: Vec<TrackLevels>,
     pub(crate) low_end: SongLowEnd,
-    pub(crate) limiter: LimiterUse,
 }
 
 impl SongLevels {
@@ -91,7 +86,6 @@ impl SongLevels {
         let sounding = stems.sounding();
         let strikes = drum_strikes(&stems, &sounding, &scenes)?;
         let mut powers = Vec::new();
-        let mut levels = Vec::new();
         let mix = stems.mix()?;
         let unguarded = weighted(&mix);
         let song = 0.0..scenes.last().map_or(0.0, |scene| scene.end);
@@ -111,15 +105,11 @@ impl SongLevels {
         };
         for track in &sounding {
             let sound = stems.alone(*track)?;
-            let weighted = weighted(&sound);
-            levels.push(in_the_band(&weighted));
-            powers.push(powers_at(&strikes, &weighted, &presence(&sound)));
+            powers.push(powers_at(&strikes, &weighted(&sound), &presence(&sound)));
             let player = (name_of(&stems, *track), sound_of(&stems, *track));
             players.push(reader.read(player, &sound));
         }
-        let played = play_as_heard(document, seed)?;
-        let limiter = LimiterUse::from_sounds(&played, &mix);
-        let heard = weighted(&played);
+        let heard = weighted(&play_as_heard(document, seed)?);
         let low_end = SongLowEnd {
             band: low_end_of_mix,
             players,
@@ -138,11 +128,9 @@ impl SongLevels {
             });
         }
         let mut tracks = Vec::new();
-        for (place, (track, scenes)) in sounding.iter().zip(levels).enumerate() {
+        for (place, track) in sounding.iter().enumerate() {
             tracks.push(TrackLevels {
                 name: name_of(&stems, *track),
-                sound: sound_of(&stems, *track),
-                scenes,
                 hits: hits_of(place, &strikes, &powers),
             });
         }
@@ -151,7 +139,6 @@ impl SongLevels {
             band,
             tracks,
             low_end,
-            limiter,
         })
     }
 }

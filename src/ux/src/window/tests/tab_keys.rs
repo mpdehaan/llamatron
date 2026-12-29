@@ -4,14 +4,12 @@
 //! Tab and Shift+Tab show the tab after and before on every page and dialog with tabs, and PgUp and PgDn scroll what is
 //! shown in place of showing tabs (3678).
 
-use llamatron_model::commands::command::Command;
 use llamatron_session::input::key::Key;
 
 use crate::description::window::UiScroll;
 use crate::testing::constants::{JUMP_KEY, MANIPULATE_KEY, TEST_SCENE, TEST_TRACK};
 use crate::testing::{subwindow_tabs, UiDescriptionReader};
 use crate::window::input::UiClickCount;
-use crate::window::tests::choose;
 
 /// The key that opens the set's page.
 const SETTINGS_KEY: Key = Key::Control('f');
@@ -24,8 +22,7 @@ fn on_pattern() -> UiDescriptionReader {
     reader
 }
 
-/// Each page of fields with tabs as a person opens it, by name: a track's, a scene's, a clip's, the set's and the song
-/// wizard's.
+/// Each page of fields with tabs as a person opens it, by name: a track's, a scene's, a clip's and the set's.
 fn pages_of_fields() -> Vec<(&'static str, UiDescriptionReader)> {
     let mut track = UiDescriptionReader::new();
     assert!(track.click(TEST_TRACK, UiClickCount::Double));
@@ -35,15 +32,7 @@ fn pages_of_fields() -> Vec<(&'static str, UiDescriptionReader)> {
     assert!(clip.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double));
     let mut set = UiDescriptionReader::new();
     set.press(SETTINGS_KEY);
-    let mut wizard = UiDescriptionReader::new();
-    wizard.send(choose(Command::SongWizard));
-    vec![
-        ("a track's", track),
-        ("a scene's", scene),
-        ("a clip's", clip),
-        ("the set's", set),
-        ("the song wizard's", wizard),
-    ]
+    vec![("a track's", track), ("a scene's", scene), ("a clip's", clip), ("the set's", set)]
 }
 
 /// The tabs of the dialog open and the one shown.

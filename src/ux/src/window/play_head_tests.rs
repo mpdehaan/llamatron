@@ -10,13 +10,14 @@
 use core::time::Duration;
 
 use llamatron_core::editing::tab_name::TabName;
+use llamatron_document::testing::fixtures::wizard_song;
 use llamatron_model::commands::command::Command;
 use llamatron_model::constants::tabs;
 use llamatron_playback::realtime::test_clock::TestClock;
 use llamatron_session::input::key::Key;
 
 use super::kit_keys_tests::on_kit;
-use super::pattern_edits_tests::{down_into_drawing, melodic_pattern, on_pattern, wizard_song};
+use super::pattern_edits_tests::{down_into_drawing, melodic_pattern, on_pattern};
 use super::tests::choose;
 use crate::testing::UiDescriptionReader;
 use crate::window::input::{UiGlassRoom, UiUserInput};

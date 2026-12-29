@@ -17,13 +17,12 @@ use crate::commands::operation::{Change, Operation, Request, Target};
 use crate::commands::outcome::{Outcome, ProgramRequest, Status};
 
 /// The set's file as the program holds it: its path, none before it is first saved; whether the set has changes not
-/// saved; whether a draft is held over the set, the song wizard's notes; whether the file is protected; whether it
-/// holds the set as it stands; and whether it was changed elsewhere since it was opened or saved here.
+/// saved; whether the file is protected; whether it contains the set as it is now; and whether it was changed elsewhere
+/// since it was opened or saved here.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct SetFile {
     pub path: Option<String>,
     pub is_dirty: bool,
-    pub is_drafting: bool,
     pub is_protected: bool,
     pub holds_set: bool,
     pub is_changed_elsewhere: bool,
@@ -40,24 +39,23 @@ pub struct SavedCopy {
 pub static SAVE_COPY: Operation =
     Operation::asks_once(MSG_SAVE_AS_BUTTON, copy_question, Change::Request(save_copy));
 
-/// Save: refused while a draft is held; asked first, of a protected file, whether to save a copy, and of a file changed
-/// elsewhere, whether to write over it; then the system's chooser asked where a set with no file or a copy goes, the
-/// set marked saved where its file already holds it, as the status says, or else written to its file.
+/// Save: asked first, of a protected file, whether to save a copy, and of a file changed elsewhere, whether to write
+/// over it; then the system's chooser asked where a set with no file or a copy goes, the set marked saved where its file
+/// already contains it, as the status says, or else written to its file.
 pub static SAVE: Operation =
     Operation::asks_once(PageName::SAVE, save_question, Change::Request(save));
 
 /// Open: asked first where the set has unsaved changes, then the set file opened.
 pub static OPEN: Operation =
-    Operation::asks_once(PageName::OPEN, unsaved_question, Change::Request(open)).closing_pages();
+    Operation::asks_once(PageName::OPEN, unsaved_question, Change::Request(open));
 
-/// New: refused while a draft is held, asked first where the set has unsaved changes, then a new set started.
+/// New: asked first where the set has unsaved changes, then a new set started.
 pub static NEW_SET: Operation =
-    Operation::asks_once(MSG_NEW_SET_BUTTON, new_set_question, Change::Request(new_set))
-        .closing_pages();
+    Operation::asks_once(MSG_NEW_SET_BUTTON, unsaved_question, Change::Request(new_set));
 
 /// Quit: where the set has unsaved changes, a choice between quitting without saving and saving first; then quitting.
 pub static QUIT: Operation =
-    Operation::asks_once(PageName::QUIT, quit_choice, Change::Request(quit)).closing_pages();
+    Operation::asks_once(PageName::QUIT, quit_choice, Change::Request(quit));
 
 /// The set's file a request acts on.
 fn set_file(target: &Target) -> Option<&SetFile> {
@@ -67,13 +65,10 @@ fn set_file(target: &Target) -> Option<&SetFile> {
     }
 }
 
-/// Save's question, as the file stands: whether to save a copy of a protected file, or to write over one changed
-/// elsewhere; none where it saves without asking; refused while a draft is held.
+/// Save's question, as the file is now: whether to save a copy of a protected file, or to write over one changed
+/// elsewhere; none where it saves without asking.
 fn save_question(_: ReadScope<'_>, target: &Target) -> Result<Option<Dialog>, Refused> {
     let Some(file) = set_file(target) else { return Ok(None) };
-    if file.is_drafting {
-        return Err(Refused::said(messages::MSG_DRAFT_HELD.to_string()));
-    }
     let Some(path) = &file.path else { return Ok(None) };
     let words = [(fill::PATH, path.as_str().into())];
     let question = if file.is_protected {
@@ -133,14 +128,6 @@ fn unsaved_question(_: ReadScope<'_>, target: &Target) -> Result<Option<Dialog>,
 fn open(request: &Request) -> Outcome {
     let Target::Opening { path, .. } = &request.target else { return Outcome::default() };
     Outcome::requesting(ProgramRequest::Open(path.clone()))
-}
-
-/// New's question: whether to go on over unsaved changes; refused while a draft is held.
-fn new_set_question(scope: ReadScope<'_>, target: &Target) -> Result<Option<Dialog>, Refused> {
-    if set_file(target).is_some_and(|file| file.is_drafting) {
-        return Err(Refused::said(messages::MSG_DRAFT_HELD.to_string()));
-    }
-    unsaved_question(scope, target)
 }
 
 /// A new set started.

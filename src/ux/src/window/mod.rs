@@ -141,7 +141,7 @@ use llamatron_session::navigation::open_pages::{ContextCell, VisitId, ARRANGE_PL
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::navigation::sidebar::SidebarShown;
 use llamatron_session::navigation::KeyRegion;
-use llamatron_session::page_closing::{PageOpener, PageOpening};
+use llamatron_session::page_opening::{PageOpener, PageOpening};
 use llamatron_session::program_start::open_at_start;
 use llamatron_session::prompts::Dropdown;
 use llamatron_session::set_session::SetSession;

@@ -89,14 +89,13 @@ flowchart TD
     synthesis["synthesis"]
     backend["backend"]
     model["model"]
+    document["document"]
     drawing["drawing"]
     engine["engine"]
     importers["importers"]
-    song_writing["song-writing"]
-    document["document"]
     playback["playback"]
-    exporters["exporters"]
     analysis["analysis"]
+    exporters["exporters"]
     session["session"]
     tests_test_plugins["test-plugins"]
     ux["ux"]
@@ -135,20 +134,7 @@ flowchart TD
     session --> math
     session --> model
     session --> playback
-    session --> song_writing
     session --> strings
-    analysis --> checks
-    analysis --> core
-    analysis --> document
-    analysis --> engine
-    analysis --> exporters
-    analysis --> math
-    analysis --> model
-    analysis --> music_theory
-    analysis --> playback
-    analysis --> song_writing
-    analysis --> strings
-    analysis --> synthesis
     exporters --> document
     exporters --> engine
     exporters --> math
@@ -157,6 +143,15 @@ flowchart TD
     exporters --> playback
     exporters --> strings
     exporters --> synthesis
+    analysis --> checks
+    analysis --> core
+    analysis --> document
+    analysis --> engine
+    analysis --> math
+    analysis --> model
+    analysis --> playback
+    analysis --> strings
+    analysis --> synthesis
     playback --> backend
     playback --> core
     playback --> document
@@ -168,17 +163,6 @@ flowchart TD
     playback --> plugin_host
     playback --> strings
     playback --> synthesis
-    document --> core
-    document --> math
-    document --> model
-    document --> song_writing
-    document --> strings
-    song_writing --> core
-    song_writing --> math
-    song_writing --> model
-    song_writing --> music_theory
-    song_writing --> strings
-    song_writing --> synthesis
     importers --> core
     importers --> engine
     importers --> math
@@ -199,6 +183,10 @@ flowchart TD
     drawing --> music_theory
     drawing --> strings
     drawing --> synthesis
+    document --> core
+    document --> math
+    document --> model
+    document --> strings
     model --> core
     model --> math
     model --> midi
@@ -231,25 +219,24 @@ flowchart TD
 | checks | `development/checks/` | What the commit check's readers of the Rust source share: the walk of the source's files, and what they ask of an item. | `bool_parameters`, `chains`, `code_forms`, `code_lines`, `command_line`, `crate_lines`, `dead_code`, `duplicate_functions`, `error_types`, `import_groups`, `import_sorting`, `lint_limits`, `main_paths`, `named_values`, `object_privacy`, `preludes`, `rename_only`, `repeated_chains`, `repeated_closures`, `repeated_matches`, `retired_names`, `setting_keys`, `sound_outputs`, `touched_functions`, `type_names`, `unused_items` |
 | math | `src/math/` | llamatron's exact arithmetic and random sources, the bottom layer every other crate stands on: rationals for lengths and times, mixed numbers, and the random numbers the generators draw. | `constants`, `mersenne_twister`, `number`, `rational` |
 | midi | `src/midi/` | MIDI's numbers. | `control`, `drums`, `midi_file` |
-| music-theory | `src/music_theory/` | What the music theory notes state as rules a program runs: chords as Roman numerals in a key, and the pull of a change from one chord to the next; and how long a length lasts at a tempo. | `constants`, `hook_measures`, `numeral`, `tempo`, `tune` |
+| music-theory | `src/music_theory/` | What the music theory notes state as rules a program runs: the intervals, the scales' kinds, the Roman numerals of a key's degrees, and how long a length lasts at a tempo. | `constants`, `numeral`, `tempo` |
 | plugin-host | `src/plugin_host/` | The parts of hosting a VST3 plugin that the backend shares with the program `llamatron-plugin-host`, which runs one plugin in a process of its own: the commands and answers they send each other, the memory a span crosses through, the finding of the plugins installed, and which build of the program runs a plugin. | `commands`, `constants`, `error`, `found`, `processors`, `shared_block` |
 | strings | `src/strings/` | Every message llamatron shows or raises, in `src/strings/src/text/`, a module for each way a message is used; `template`, which fills a message's blanks by name; `value_text`, a value's text as its number and its unit; and `utils`, the few lookups no other crate owns. | `characters`, `shown`, `spoken`, `template`, `text`, `utils`, `value_text` |
 | core | `src/core/` | What several layers of llamatron must share and no layer below them can hold, kept small: the data of a set's file, which the model reads and writes and each part of a sound reads and writes itself from, and how an object describes what can be edited of it, which the model's objects give and the window draws. | `data`, `editing`, `units` |
 | synthesis | `src/synthesis/` | Every built-in synth and effect part in one subtree a part: its description, its object declaring its settings, each with its kind on the instrument page, its default, its label and its limits, its layout, its texts, and its sound. | `constants`, `drums`, `dsp`, `effects`, `instrument_spec`, `mixers`, `pictures`, `plugins`, `song_mixers`, `synth` |
 | backend | `src/backend/` | llamatron's backend: the built-in synths, FluidSynth, the plugins' processes, the MIDI sender, the MIDI input reader and the sound card, which llamatron runs on threads of its own. | `audio`, `built_in_event`, `constants`, `daemon`, `engine`, `export_progress`, `fluid`, `input`, `instant_place`, `instrument`, `key_message`, `loaded_test_plugin`, `midi_input`, `mixers`, `plugin_process`, `protocol`, `sender`, `waiting` |
 | model | `src/model/` | llamatron's model: everything that exists and every operation on it, the set's objects, their settings and layouts, the pages, lists, bars, commands, prompts and addresses. | `addresses`, `commands`, `constants`, `fields`, `file`, `fundamentals`, `kinds`, `objects`, `pages`, `schema`, `values` |
+| document | `src/document/` | llamatron's open set, the document: the set being edited, with its file, its current song, its undo history, what its random edits draw from and the global settings it is edited under, through which every change of the set passes. | `error`, `file_replacing`, `global_file`, `history`, `saving`, `testing`, `whole_pattern` |
 | drawing | `src/drawing/` | llamatron's drawings in character cells, for what no standard widget shows, such as a pattern's steps and a groove's cells: lines of styled cells, with the styles and helpers for fitting text they are drawn with, and the one description of a drawing every front end shows. | `chord_dialog`, `clip_picture`, `constants`, `drawn`, `geometry`, `keyboard`, `map`, `part_drawing`, `part_picture`, `part_picture_request`, `pattern`, `pattern_grid`, `roll_grid`, `route_flows`, `row_grid`, `scale_keyboard`, `step_grid`, `step_row`, `style`, `text`, `theme`, `vertical_gauge`, `viewport` |
 | engine | `src/engine/` | llamatron's engine: realizes a song into timed notes, and answers what follows from a realized song (its timing, lengths, a scene's notes). | `clip`, `error`, `fades`, `generators`, `groove`, `order`, `pattern_plays`, `positions`, `realizer`, `registers`, `row_clock`, `said_lines`, `shapes`, `song_events`, `sound`, `timing`, `units` |
 | importers | `src/importers/` | llamatron's importers: files in, a MIDI file made into a song of a set, with the patterns, scales and instruments it needs. | `constants`, `import`, `import_choices`, `import_dialog`, `reading`, `voices`, `writing` |
-| song-writing | `src/song_writing/` | The song wizard: one song made from a few choices and a subgenre's presets. | `band`, `band_choices`, `chart`, `choices`, `chorus_methods`, `chorus_tune`, `contrast`, `drums`, `energy`, `entries`, `form`, `genres`, `grid`, `harmony`, `last_chorus`, `loudness`, `new_song`, `own_chords`, `pre_chorus_tune`, `returns`, `riff`, `section_tune`, `shares`, `solo`, `song_type`, `subgenre`, `testing`, `touch`, `traits`, `verse_tune`, `writing` |
-| document | `src/document/` | llamatron's open set, the document: the set being edited, with its file, its current song, its undo history, what its random edits draw from and the global settings it is edited under, through which every change of the set passes. | `error`, `file_replacing`, `global_file`, `history`, `saving`, `testing`, `whole_pattern` |
-| playback | `src/playback/` | llamatron's playback: the open set turned into sound, read from the document and never changing it, in real time through the transport, the player and the pattern preview, or offline through the renderer of the WAV export. | `app_files`, `chords_under`, `clock`, `constants`, `engine_setup`, `error`, `launches`, `offline`, `plugins`, `realtime`, `shared_instrument`, `song_recording`, `song_start`, `sound_spec`, `testing`, `unplayable_tracks` |
+| playback | `src/playback/` | llamatron's playback: the open set turned into sound, read from the document and never changing it, in real time through the transport, the player and the pattern preview, or offline through the renderer of the WAV export. | `app_files`, `chords_under`, `clock`, `constants`, `deleted_scenes_tests`, `engine_setup`, `error`, `launches`, `offline`, `plugins`, `realtime`, `shared_instrument`, `song_recording`, `song_start`, `sound_spec`, `testing`, `unplayable_tracks` |
+| analysis | `development/analysis/` | llamatron-analysis: measures what llamatron plays, a subcommand for how loud a set plays and one for a synth's presets, listed when it is run with no arguments; each answers --help. | `sound_levels`, `subcommands`, `synth_presets`, `text` |
 | exporters | `src/exporters/` | llamatron's exporters: a rendered song written as MIDI files, a file per clip, the whole song, a file per track and a General MIDI file, as an Ableton Live set, and as a WAV file of the song played offline; each kind written into a folder. | `constants`, `error`, `file_names`, `live`, `midi`, `running_export`, `set_export`, `wav`, `writing`, `xml` |
-| analysis | `development/analysis/` | llamatron-analysis: measures what llamatron plays, a subcommand for each measure of the song wizard's songs, of how loud a set plays and of a synth's presets, listed when it is run with no arguments; each answers --help. | `song_measures`, `sound_levels`, `subcommands`, `synth_presets`, `text` |
-| session | `src/session/` | llamatron's session, shared by every front end: the open set with its playback, where the person is in it, and what a page shows worked out from the set. | `carried_row`, `chord_dialog`, `clipboard`, `commands`, `constants`, `dialog_values`, `dragging`, `dragging_tests`, `editing`, `error`, `exporting`, `file_chooser`, `heard_song`, `history`, `input`, `keyboard`, `keyswitch_dialog`, `keyswitch_map`, `keyswitch_map_tests`, `launch`, `movable_rows`, `navigation`, `open_dialog`, `own_editor`, `page_closing`, `pattern_page`, `picker_search`, `playing`, `plugin_load`, `program_start`, `prompts`, `set_session`, `settings_dialog`, `shown_device`, `status`, `step_dialog_tests`, `testing` |
+| session | `src/session/` | llamatron's session, shared by every front end: the open set with its playback, where the person is in it, and what a page shows worked out from the set. | `carried_row`, `chord_dialog`, `clipboard`, `commands`, `constants`, `dialog_values`, `dragging`, `dragging_tests`, `editing`, `error`, `exporting`, `file_chooser`, `history`, `input`, `keyboard`, `keyswitch_dialog`, `keyswitch_map`, `keyswitch_map_tests`, `launch`, `movable_rows`, `navigation`, `open_dialog`, `own_editor`, `page_opening`, `pattern_page`, `picker_search`, `playing`, `plugin_load`, `program_start`, `prompts`, `set_session`, `settings_dialog`, `shown_device`, `status`, `step_dialog_tests`, `testing` |
 | test-plugins | `src/tests/test_plugins/` | A test synth and a test effect as VST3 plugins, and the making of their bundles in a test's folder, so that no test of plugin hosting depends on what a computer has installed. | `bundles`, `constants`, `loading_pause`, `plugin`, `received` |
 | ux | `src/ux/` | The window's behavior and the descriptions of what it draws, with no display engine. | `actions`, `description`, `error`, `keys`, `lights`, `looks`, `subwindows`, `terminal_export`, `testing`, `window` |
-| helper | `development/helper/` | llamatron-helper: llamatron's development tool, a subcommand for each check, comparison, generated file, measurement and chore of the work, listed when it is run with no arguments; each answers --help. | `circuit_board`, `comparing`, `constants`, `digests`, `edits`, `fresh`, `headroom`, `import`, `mockup_picture`, `notices`, `pictures`, `players`, `program_output`, `record_comparison`, `records`, `renders`, `shell_command`, `stale_build`, `steps`, `subcommands`, `test_plan`, `test_times`, `text`, `work_lanes`, `workspace` |
+| helper | `development/helper/` | llamatron-helper: llamatron's development tool, a subcommand for each check, comparison, generated file, measurement and chore of the work, listed when it is run with no arguments; each answers --help. | `circuit_board`, `comparing`, `constants`, `designs_folder`, `digests`, `edits`, `fresh`, `headroom`, `import`, `mockup_picture`, `notices`, `pictures`, `players`, `program_output`, `record_comparison`, `records`, `renders`, `shell_command`, `stale_build`, `steps`, `subcommands`, `test_plan`, `test_times`, `text`, `work_lanes`, `workspace` |
 | ux-tauri | `src/ux/tauri/` | The program with the window, the only code that names Tauri: the session thread that owns the window, the three calls the page makes, what only the engine does (the menu bar, the system's chooser, a file dropped, the system's About), and, built with the feature `end-to-end`, the test door. | `commands`, `constants`, `end_to_end`, `engine`, `error`, `file_chooser`, `menu_bar`, `platform`, `session_thread` |
 <!-- end of the generated diagram -->
 
@@ -347,43 +334,6 @@ FluidSynth, so they and MIDI share one clock. Every thread ends with the
 application, and every sounding note is let go. [The Sound
 Engine](#the-sound-engine) follows a note from here to the speakers.
 
-### The Song Wizard
-
-The song wizard writes a whole song from a few choices and a subgenre's
-presets. The song writing crate (`src/song_writing/`) does the writing, and
-the wizard page drives it. It first writes the chart, one plan of the song: its
-tempo and key, its form, and each section's chords. It then writes the chart
-into a set as an ordinary song through the set's and the song's own
-methods, the same operations the application's pages use. The song gets a muted CHORDS track that
-every chord player reads through a Musician, the band's tracks, and a scene
-for each section. The music theory crate holds the rules of music the
-wizard reads, such as chords as Roman numerals, and knows nothing of the
-wizard. The wizard's page fills in an object of its own
-(`src/model/src/commands/pending_object.rs`), as the Import MIDI dialog does,
-and only Apply changes the set.
-
-How the players and the drummer play is chosen from one catalog of traits
-(`src/song_writing/src/traits/`), a file for each group, such as `kick.rs`. A
-trait is a named way of playing, such as a pushed kick, and a rhythm is one
-exact bar that plays it. Each is declared once in its group's file, with the
-name and the sentence a person reads, and listed once in `lists.rs`. A
-subgenre's file names the rhythm of each row at each level of the band, and
-the Band tab offers the same catalog in the same rows (`row_levels.rs`), so
-that every row a subgenre sets is a row a person can change. A new way of
-playing is one declaration and one line of `lists.rs`. The code that writes
-the song reads the rhythm a row has and never asks which subgenre the song is
-of.
-
-Sections differ first by who plays in them. `src/song_writing/src/entries.rs`
-works out for each section the players in it, the level each plays at and the bar
-it comes in at: from the section's Energy, the Energy each of the player's levels
-starts at, the order the rhythm section comes in by, and the section a player
-is saved for. How loud a section then is follows from its players, and
-`src/song_writing/src/writing/balance.rs` sets the Velocity of each scene from
-them, so that no two sections are further apart than
-`src/song_writing/src/loudness.rs` allows; `writing/mix.rs` sets how loud the
-players are beside each other and the song as a whole.
-
 ### The Interface
 
 The application is three layers over the set. The model (`src/model/`)
@@ -405,8 +355,8 @@ came from, the current song and whether there are unsaved changes; every
 change to the set passes through it. Undo and redo store the set as each edit
 left it (`src/document/src/history.rs`); the changes of a gesture, such as a
 drag or the steps of a gauge, are recorded once, as it ends. An object filled
-in before it changes the set has a history of the same type, which its page or
-its dialog stores, and the session (`src/session/src/history.rs`) sends an undo
+in before it changes the set has a history of the same type, which its
+dialog stores, and the session (`src/session/src/history.rs`) sends an undo
 to the history of what is shown. The document also stores the global settings,
 which every set is edited under, with their file, `~/.llamatron/settings.yml`
 (`src/document/src/global_file.rs`): a change to them is saved at once and is

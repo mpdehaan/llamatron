@@ -127,10 +127,6 @@ pub static LATENCY_BUTTONS: Bar = Bar::new(&[&[Command::MeasureLatency]]);
 /// The buttons under a page whose tab has none of its own: its item's, then its instrument's.
 pub static PAGE_BUTTONS: [&Bar; 2] = [&ITEM_BUTTONS, &INSTRUMENT_BUTTONS];
 
-/// The button under the tab that answers a pending object, such as the song wizard's Apply tab and an instrument's
-/// Presets tab.
-pub static APPLY_BUTTONS: Bar = Bar::new(&[&[Command::Apply]]);
-
 /// The buttons under a page that stands for an item of a list, acting on that item alone (3439): Copy, under a page a
 /// sidebar mode's row opened whose item its list copies, doing what the list's Copy does (3254, 3259); Delete, where
 /// the page's item can be deleted, the song on the song's page included.

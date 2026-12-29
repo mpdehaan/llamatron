@@ -36,8 +36,6 @@ llamatron-document = { path = "../document", features = ["testing"] }
 llamatron-playback = { path = "../playback", features = ["testing"] }
 # The starts, the acts and the readings of the cases of a rule that the session decides.
 llamatron-session = { path = "../session", features = ["testing"] }
-# The writer whose song the song wizard's tests compare the song applied in the window with.
-llamatron-song-writing = { path = "../song_writing", features = ["testing"] }
 # How many threads the walk of every page shares its tabs among, and the names of the Guitar's tunings.
 llamatron-synthesis = { path = "../synthesis" }
 # The bytes of the messages a MIDI keyboard sends, which the tests of its keys feed the window.

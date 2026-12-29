@@ -48,9 +48,9 @@ const REGIONS = {
 /** How far apart, in the page's pixels, two edges may stand and be one edge: below a device pixel's rounding. */
 export const EDGE_GRAIN = 0.5;
 
-/** The words a thing on the page is pointed at by: a tab's title, a field's label or its value where it is a cell of a
- * line of two, a table's cell, a name or the heading of a box that takes a press. */
-const WORDS = '.tab-title, .label, .cell-text, .cell, .name, [data-press-target]';
+/** The words a thing on the page is pointed at by: a tab's title, a field's label, a table's cell, a name or the
+ * heading of a box that takes a press. */
+const WORDS = '.tab-title, .label, .cell, .name, [data-press-target]';
 
 /** The style of an outline drawn as a solid line, and the overflow of a box that cuts off nothing. */
 const OUTLINE_SOLID = 'solid';

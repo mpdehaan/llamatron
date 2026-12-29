@@ -30,7 +30,6 @@ llamatron-document = { path = "../document" }
 llamatron-playback = { path = "../playback" }
 llamatron-exporters = { path = "../exporters" }
 llamatron-importers = { path = "../importers" }
-llamatron-song-writing = { path = "../song_writing" }
 
 [dev-dependencies]
 llamatron-model = { path = "../model", features = ["testing"] }

@@ -42,7 +42,7 @@ function groupAt({ groups, cursor }: UiDetailsDescription, names: UiPanelGroup[]
   for (const { fields } of columns) {
     const first = fields[0]?.target;
     start = first !== undefined && starts.has(first) ? first : start;
-    if (cursor !== null && fields.some(({ target, second }) => target === cursor || second?.field?.target === cursor)) {
+    if (fields.some(({ target }) => target === cursor)) {
       return start;
     }
   }

@@ -8,12 +8,6 @@ pub struct NoteName;
 
 impl NoteName {
     pub const C: &'static str = "C";
-    pub const D: &'static str = "D";
-    pub const E: &'static str = "E";
-    pub const F: &'static str = "F";
-    pub const G: &'static str = "G";
-    pub const A: &'static str = "A";
-    pub const B: &'static str = "B";
 }
 
 pub static SEMITONES_ABOVE_C: &[(&str, i64)] = &[("B#", 12), ("C", 0), ("Cb", -1), ("C#", 1), ("Db", 1), ("D", 2), ("D#", 3), ("Eb", 3), ("E", 4), ("Fb", 4), ("E#", 5), ("F", 5), ("F#", 6), ("Gb", 6), ("G", 7), ("G#", 8), ("Ab", 8), ("A", 9), ("A#", 10), ("Bb", 10), ("B", 11)];

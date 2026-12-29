@@ -17,8 +17,8 @@ use llamatron_strings::utils::pairs::lookup;
 use crate::addresses::listed_item::RENAME;
 use crate::addresses::sound_resets::RESET_PART;
 use crate::commands::action::CommandAction::{
-    Answer, Edit, HostRequest, Navigate, NotBuilt, OpenModal, OpenPending, Operation, Playback,
-    PressHere, Redo, Undo,
+    Answer, Edit, HostRequest, Navigate, NotBuilt, OpenModal, Operation, Playback, PressHere, Redo,
+    Undo,
 };
 use crate::commands::action::DialogAnswer::{Choose, No, Yes};
 use crate::commands::action::Modal::{self, Help, Songs};
@@ -29,7 +29,7 @@ use crate::commands::action::Move::{
 use crate::commands::action::PlaybackRequest::{Listen, Loop, OpenPlugin, Play, Silence, Stop};
 use crate::commands::action::TargetKind::{
     ArrangeHeader, Arranged, ArrangedClips, ArrangedTrack, Exports, GroupHeading, ListRow,
-    NewScene, NewTrack, PartUnderCursor, Pending, SetFile, ShownInstrument, Song,
+    NewScene, NewTrack, PartUnderCursor, SetFile, ShownInstrument, Song,
 };
 use crate::commands::action::{CommandAction, EditRequest, PlaybackRequest};
 use crate::commands::availability::AvailabilityRule::{
@@ -46,7 +46,6 @@ use crate::commands::outcome::ProgramRequest::{
     ChooseMidiFile, ChooseSavePath, ChooseSetFile, Export, LargerType, NextGlassColor, PowerOff,
     SmallerType,
 };
-use crate::commands::pending_object::ANSWER_PENDING;
 use crate::constants::tabs::{ABOUT, HELP_KEYS};
 use crate::file::constants::export_keys::{CLIPS, GENERAL_MIDI, LIVE_SET, MULTITRACK, STEMS, WAV};
 use crate::file::exports::EXPORT;
@@ -135,8 +134,6 @@ pub enum Command {
     MoveRow,
     CarryRow,
     DropRow,
-    SongWizard,
-    Apply,
     SetSettings,
     Export,
     Songs,
@@ -283,7 +280,7 @@ const fn on_values(text: &'static str, takes: Fact) -> CommandDefinition {
 
 /// The one table of every command's definition, in the order a key is matched: by scope, and within one where two
 /// commands share a key, the one listed first (Toggle and Play both Space: on a switch, Toggle).
-static DEFINITIONS: [(Command, CommandDefinition); 109] = [
+static DEFINITIONS: [(Command, CommandDefinition); 107] = [
     (
         Command::About,
         everywhere(MSG_ABOUT_TITLE, None, &OpenModal(Help(ABOUT))).in_dialog_when(Fact::HelpOpen),
@@ -332,12 +329,6 @@ static DEFINITIONS: [(Command, CommandDefinition); 109] = [
     (
         Command::Export,
         everywhere(PageName::EXPORT, Some(Icon::FileExport), &Operation(&EXPORT, Exports)),
-    ),
-    (Command::SongWizard, everywhere(ActionTitle::SONG_WIZARD, Some(Icon::Wand), &OpenPending)),
-    (
-        Command::Apply,
-        everywhere(ActionTitle::APPLY, None, &Operation(&ANSWER_PENDING, Pending))
-            .when(ShownWhen(Fact::OnPending)),
     ),
     (
         Command::SongSettings,
@@ -1016,10 +1007,9 @@ fn preview_pattern(context: &CommandContext) -> Availability {
     }
 }
 
-/// The Keyswitch map's availability: shown where the page has a sound of its own to map, but where a preset is chosen
-/// for it, which has no map.
+/// The Keyswitch map's availability: shown where the page has a sound of its own to map.
 fn keyswitch_map(context: &CommandContext) -> Availability {
-    if context.has(Fact::HasOwnSound) && !context.has(Fact::OnPending) {
+    if context.has(Fact::HasOwnSound) {
         Availability::Enabled
     } else {
         Availability::Hidden

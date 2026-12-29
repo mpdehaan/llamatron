@@ -128,9 +128,6 @@ fn every_page_has_room_for_the_longest_legend_of_its_places_and_no_more() {
             room_faults(&window, &legends)
         });
     }
-    window.perform(choose(Command::SongWizard));
-    let legends = legends_on_page(&mut window);
-    faults.extend(room_faults(&window, &legends));
     assert!(faults.is_empty(), "{faults:#?}");
 }
 

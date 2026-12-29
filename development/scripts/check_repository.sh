@@ -76,9 +76,10 @@ done
 done >> "$problems"
 # Every folder a rule, note or developer document names in backticks is named from the top folder, not in a short form
 # that is a folder somewhere below it (CLAUDE.md, "Hard limits: paths and source control"). A crate's tests/ folder and
-# a tables/ folder are meant for every such folder, and stand alone.
+# a tables/ folder are meant for every such folder, and are named alone. legacy/ repeats the program's folders below its
+# own and is not read.
 generic_folders='tests tables'
-folders=$(git ls-files | sed -n 's#/[^/]*$##p' | sort -u)
+folders=$(git ls-files -- ':!legacy' | sed -n 's#/[^/]*$##p' | sort -u)
 {
     echo CLAUDE.md
     find .claude -name '*.md' ! -path '*/synthesis/*' ! -path '*/worktrees/*' ! -path '*/research/*' ! -path '*/plans/*'

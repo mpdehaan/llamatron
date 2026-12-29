@@ -9,14 +9,13 @@
 use std::sync::Arc;
 
 use llamatron_core::editing::allowed::LabeledChoice;
-use llamatron_core::editing::control::{ControlKind, Growth};
+use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::Document;
-use llamatron_drawing::PICKED_MARK;
 use llamatron_model::addresses::addressed::SharedRows;
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::bars::Bar;
@@ -25,27 +24,26 @@ use llamatron_model::fields::picker::{FieldPicker, PickerChoice};
 use llamatron_model::fields::shown_rows::{shown_row, ShownValue};
 use llamatron_model::pages::lists::songs_by_name;
 use llamatron_model::pages::page_tab::{
-    ItemDetail, PageColumn, PageField, PageList, PageRow, PageTab, PageTable, PageTableColumn,
-    PageTableRow, TabHead, TabItem, TabItemId, TabItems, TabSwitch,
+    PageColumn, PageField, PageList, PageRow, PageTab, PageTable, PageTableColumn, PageTableRow,
+    TabHead, TabSwitch,
 };
 use llamatron_session::navigation::focus::FieldId;
-use llamatron_strings::text::window::{MSG_WINDOW_ADD_ROW, MSG_WINDOW_NEW_SONG_ROW};
+use llamatron_strings::text::window::MSG_WINDOW_NEW_SONG_ROW;
 use llamatron_strings::{fill, labels, midi_devices, named, ValueText};
 
 use crate::description::button_bar::UiBarButton;
 use crate::description::details::{
     UiColumnDescription, UiColumnFrame, UiColumnGroupDescription, UiColumnMeasure,
-    UiDetailHeadings, UiDetailsDescription, UiFieldControl, UiFieldDescription, UiFieldSubject,
-    UiFieldTable, UiFieldTableRow, UiGaugeTextCells, UiGroupStyle, UiInfoText, UiPairMeasure,
-    UiPlacedButton, UiSecondPlace, UiTabBoxMeasure, UiTabLabel, UiTabRow, UiTileSettings,
-    HEADING_ABOVE_LINES,
+    UiDetailsDescription, UiFieldControl, UiFieldDescription, UiFieldSubject, UiFieldTable,
+    UiFieldTableRow, UiGaugeTextCells, UiGroupStyle, UiInfoText, UiPlacedButton, UiTabBoxMeasure,
+    UiTabLabel, UiTabRow, UiTileSettings, HEADING_ABOVE_LINES,
 };
 use crate::description::list::{UiListDescription, UiListHeading, UiRowTint};
-use crate::looks::gauges::{gauge_at, gauge_cells, gauge_of, widest_gauge_text, UiGaugeText};
+use crate::looks::gauges::{gauge_cells, gauge_of, widest_gauge_text};
 use crate::looks::info_box::fit_info_box;
 use crate::looks::measures::{
-    GAUGE_CELLS, LEAST_BOX_CELLS, LEAST_INFO_CELLS, MARKS_CELLS, PAIR_MARK_CELLS,
-    PAIR_SECOND_CELLS, PANEL_GAUGE_CELLS, PICKER_MARK_CELLS, TOGGLE_CELLS, VALUE_GAP_CELLS,
+    GAUGE_CELLS, LEAST_BOX_CELLS, LEAST_INFO_CELLS, MARKS_CELLS, PANEL_GAUGE_CELLS,
+    PICKER_MARK_CELLS, TOGGLE_CELLS, VALUE_GAP_CELLS,
 };
 use crate::looks::part_panel::{panel_columns, panel_of, tile_columns};
 use crate::looks::part_tabs::part_tab_groups;
@@ -76,10 +74,9 @@ impl UiDetailsNumbers {
     }
 }
 
-/// A page of the model's tabs: its tabs, and the item chosen on each tab that lists items.
+/// A page of the model's tabs.
 pub struct UiSourcedPage {
     pub tabs: Vec<PageTab>,
-    pub chosen_items: Vec<TabItemId>,
 }
 
 /// The page as the open set shows it on the tab of a name, else on its first, the cursor on the tab shown, its tab box
@@ -95,12 +92,12 @@ pub fn describe_sourced_page(
     let has_buttons_under = shown.above_tabs.is_empty();
     let with_its_buttons = page.tabs.iter().filter(|tab| tab.buttons == shown.buttons);
     let mut measured = with_its_buttons.filter(|_| has_buttons_under);
-    let longest = measured.clone().map(|tab| tab_lines(tab, document)).max();
+    let longest = measured.clone().map(|tab| lines_showing(tab, document)).max();
     let mut numbers = UiDetailsNumbers::default();
     let above_tabs = boxes_above_tabs(shown, document, &mut numbers);
     let mut tabs = UiTabRow::new(tab_labels(page, chosen, document, &mut numbers));
     page.show_tile_settings(&mut tabs, document, &mut numbers);
-    let (mut groups, columns) = page.placed_tab(shown, document, &mut numbers);
+    let (mut groups, columns) = placed_tab(shown, document, &mut numbers);
     let tab_buttons = placed_buttons(shown.foot_bar, &mut numbers);
     let first_of_columns = groups.len();
     groups.extend(columns);
@@ -214,56 +211,46 @@ fn group_of(tab: &PageTab, columns: Vec<UiColumnDescription>) -> UiColumnGroupDe
     })
 }
 
+/// The groups above the columns of the tab shown and those of its columns, its places numbered on: one of the several
+/// tabs of a part as its layout places it; any other tab with its first boxes as wide as each other.
+fn placed_tab(
+    tab: &PageTab,
+    document: &Document,
+    numbers: &mut UiDetailsNumbers,
+) -> (Vec<UiColumnGroupDescription>, Vec<UiColumnGroupDescription>) {
+    if tab.label_in_part.is_some() {
+        return part_tab_groups(tab, document, numbers);
+    }
+    let mut above = groups_above_columns(tab, document, numbers);
+    let mut columns = column_groups(tab, document, numbers);
+    let first_label = longest_label(&tab.first_rows, document);
+    align_first_boxes(&mut above, columns.first_mut(), first_label);
+    (above, columns)
+}
+
+/// The groups of columns of a tab, its places numbered on: a column that shows nothing left out, and no group where none
+/// shows, as on the Mod Matrix's tab, where an empty group would be above its table.
+fn column_groups(
+    tab: &PageTab,
+    document: &Document,
+    numbers: &mut UiDetailsNumbers,
+) -> Vec<UiColumnGroupDescription> {
+    let mut placed_groups = placed_groups(tab);
+    if tab.tile.is_some() {
+        placed_groups = vec![placed_groups.into_iter().flatten().collect()];
+    }
+    let mut groups = Vec::new();
+    for placed in placed_groups {
+        let described = |column: &PageColumn| described_column(column, document, numbers);
+        let columns: Vec<_> = placed.into_iter().filter_map(described).collect();
+        if !columns.is_empty() {
+            groups.push(group_of(tab, columns));
+        }
+    }
+    groups
+}
+
 impl UiSourcedPage {
-    /// The groups above the columns of the tab shown and those of its columns, its places numbered on: one of the several
-    /// tabs of a part as its layout places it; any other tab with its first boxes as wide as each other.
-    fn placed_tab(
-        &self,
-        tab: &PageTab,
-        document: &Document,
-        numbers: &mut UiDetailsNumbers,
-    ) -> (Vec<UiColumnGroupDescription>, Vec<UiColumnGroupDescription>) {
-        if tab.label_in_part.is_some() {
-            return part_tab_groups(tab, document, numbers);
-        }
-        let mut above = groups_above_columns(tab, document, numbers);
-        let mut columns = self.column_groups(tab, document, numbers);
-        let first_label = longest_label(&tab.first_rows, document);
-        align_first_boxes(&mut above, columns.first_mut(), first_label);
-        (above, columns)
-    }
-
-    /// The groups of columns of one of its tabs while the item chosen there shows, its places numbered on: the names of
-    /// its items, the item's columns and its own, a column that shows nothing left out, and no group where none shows,
-    /// as on the Mod Matrix's tab, where an empty group would be above its table.
-    fn column_groups(
-        &self,
-        tab: &PageTab,
-        document: &Document,
-        numbers: &mut UiDetailsNumbers,
-    ) -> Vec<UiColumnGroupDescription> {
-        let mut groups = Vec::new();
-        let item = tab.items.as_ref().and_then(|items| items.shown(&self.chosen_items));
-        let names = tab.items.as_ref().map(|items| items_column(items, item, numbers));
-        let mut placed_groups = placed_groups(tab, item);
-        if tab.tile.is_some() {
-            placed_groups = vec![placed_groups.into_iter().flatten().collect()];
-        }
-        for placed in placed_groups {
-            let described = |column: &PageColumn| described_column(column, document, numbers);
-            let columns: Vec<_> = placed.into_iter().filter_map(described).collect();
-            if !columns.is_empty() {
-                groups.push(group_of(tab, columns));
-            }
-        }
-        match (names, groups.first_mut()) {
-            (Some(names), Some(first)) => first.columns.insert(0, names),
-            (Some(names), None) => groups.push(UiColumnGroupDescription::new(vec![names])),
-            (None, _) => {}
-        }
-        groups
-    }
-
     /// Each tile that shows its tab's settings given them while another tab is chosen, its places numbered on; the
     /// chosen tab's are its columns.
     fn show_tile_settings(
@@ -275,7 +262,7 @@ impl UiSourcedPage {
         for (label, tab) in tabs.labels.iter_mut().zip(&self.tabs) {
             let has_settings = tab.tile.as_ref().is_some_and(|tile| tile.has_settings);
             if has_settings && !label.is_chosen {
-                let groups = self.column_groups(tab, document, numbers);
+                let groups = column_groups(tab, document, numbers);
                 let columns = groups.into_iter().flat_map(|group| group.columns).collect();
                 let buttons = placed_buttons(tab.foot_bar, numbers);
                 label.settings = Some(UiTileSettings { columns, buttons });
@@ -295,66 +282,6 @@ fn placed_buttons(bar: Option<&Bar>, numbers: &mut UiDetailsNumbers) -> Vec<UiPl
     commands.map(placed).collect()
 }
 
-/// The column of a tab's items by their names, under its heading, each with what the list shows beside it, the one shown
-/// marked, and the row that adds one last where a person adds to the list.
-fn items_column(
-    items: &TabItems,
-    shown: Option<&TabItem>,
-    numbers: &mut UiDetailsNumbers,
-) -> UiColumnDescription {
-    let shown_mark = PICKED_MARK.trim_end();
-    let details = items.items.iter().filter_map(|item| item.detail.as_ref());
-    let detail_cells = details.map(|detail| cells(&detail.text)).max();
-    let widest = UiGaugeTextCells { number: detail_cells.unwrap_or(0), unit: cells(shown_mark) };
-    let mut field = |item: &TabItem| {
-        let is_shown = shown.is_some_and(|shown| shown.id == item.id);
-        let mark = if is_shown { shown_mark } else { "" };
-        let control = match &item.detail {
-            Some(ItemDetail { number, range, text }) => {
-                let shown = ValueText { number: text.clone(), unit: mark.to_string() };
-                gauge_at(Growth::Even, *number, *range, UiGaugeText { shown, widest })
-            }
-            None => UiFieldControl::Fixed,
-        };
-        let subject = UiFieldSubject::of(FieldId::Item(item.id.clone()));
-        UiFieldDescription::edited(numbers.target(), item.name.clone(), control, subject)
-            .with_value(beside_name(item.detail.as_ref(), detail_cells, mark))
-    };
-    let mut fields: Vec<_> = items.items.iter().map(&mut field).collect();
-    if items.is_added_to {
-        let label = MSG_WINDOW_ADD_ROW.to_string();
-        fields.push(UiFieldDescription::fixed(
-            numbers.target(),
-            FieldId::NewItem,
-            label,
-            String::new(),
-        ));
-    }
-    let detail_headings = items.detail_headings.as_ref().map(|headings| UiDetailHeadings {
-        gauge: headings.gauge.clone(),
-        text: headings.text.clone(),
-    });
-    // A list of names alone leaves room for the item's column beside it in every window; one with details may not.
-    let frame = match detail_headings {
-        Some(_) => UiColumnFrame::Unboxed,
-        None => UiColumnFrame::Items,
-    };
-    UiColumnDescription { detail_headings, ..column_of(Some(&items.heading), fields, frame) }
-}
-
-/// The text a list shows after an item's name and its gauge: its detail's text and the mark of the item shown, the
-/// marks in a line, a blank between them and the widest detail; an item with no detail in a list that has some leaves
-/// the room of its gauge and its text blank.
-fn beside_name(detail: Option<&ItemDetail>, detail_cells: Option<u32>, mark: &str) -> String {
-    let Some(detail_cells) = detail_cells else { return mark.to_string() };
-    let (gauge_room, text) = match detail {
-        Some(detail) => (0, detail.text.as_str()),
-        None => (GAUGE_CELLS + VALUE_GAP_CELLS, ""),
-    };
-    let text_room = (gauge_room + detail_cells) as usize;
-    format!("{text:<text_room$} {mark}")
-}
-
 /// The fields of a line that show, each under the label the line gives it, else its own.
 fn line_fields(
     line: &[PageField],
@@ -363,7 +290,7 @@ fn line_fields(
 ) -> Vec<UiFieldDescription> {
     let mut fields = Vec::new();
     for (field, facts) in line.iter().zip(shown_facts(&line_rows(line), document)) {
-        for shown in fields_of(&field.row, facts, document, numbers) {
+        for shown in fields_of(&field.row, facts, numbers) {
             let label = field.label.map_or_else(|| shown.label.clone(), str::to_string);
             fields.push(UiFieldDescription { label, ..shown });
         }
@@ -409,7 +336,7 @@ fn header_measure(fields: &[UiFieldDescription]) -> UiColumnMeasure {
         fields.iter().map(|field| (cells(&field.label), widest(field))).collect();
     let label_cells = widths.iter().map(|(label, _)| *label).max().unwrap_or(0);
     let whole = widths.iter().map(|(label, value)| label + value).max().unwrap_or(0);
-    UiColumnMeasure { label_cells, value_cells: whole - label_cells, gauge_text, pair: None }
+    UiColumnMeasure { label_cells, value_cells: whole - label_cells, gauge_text }
 }
 
 /// The cells a field's value takes as it shows now, with where a value from above comes from.
@@ -427,23 +354,11 @@ fn line_rows(line: &[PageField]) -> Vec<PageRow> {
     line.iter().map(|field| field.row.clone()).collect()
 }
 
-/// The lines a tab takes on the glass, those of its item that takes the most where it lists items, so that it keeps its
-/// size from item to item.
-fn tab_lines(tab: &PageTab, document: &Document) -> u32 {
-    match &tab.items {
-        Some(list) => {
-            let lines = list.items.iter().map(|item| lines_showing(tab, Some(item), document));
-            lines.max().unwrap_or(0)
-        }
-        None => lines_showing(tab, None, document),
-    }
-}
-
-/// The lines a tab takes on the glass while an item shows, counted from the fields it shows without describing its rows:
-/// its lines of fields; the box of its name's fields, its rows above its columns and its info text; its tallest column,
-/// at least as tall as the fewest lines its columns take, its list or its items among the first group of its columns; a
-/// blank line under each of them but a line of fields with another under it; and its table under them.
-fn lines_showing(tab: &PageTab, item: Option<&TabItem>, document: &Document) -> u32 {
+/// The lines a tab takes on the glass, counted from the fields it shows without describing its rows: its lines of
+/// fields; the box of its name's fields, its rows above its columns and its info text; its tallest column, at least as
+/// tall as the fewest lines its columns take, its list among the first group of its columns; a blank line under each of
+/// them but a line of fields with another under it; and its table under them.
+fn lines_showing(tab: &PageTab, document: &Document) -> u32 {
     let head = tab.head.as_ref().map_or(0, |head| {
         let fields = head_fields(head, document, &mut UiDetailsNumbers::default());
         fields.iter().map(UiFieldDescription::lines).sum()
@@ -456,12 +371,11 @@ fn lines_showing(tab: &PageTab, item: Option<&TabItem>, document: &Document) -> 
         }
     };
     let group_lines = |group: Vec<&PageColumn>| group.iter().map(lines_of).max().unwrap_or(0);
-    let mut columns: Vec<u32> = placed_groups(tab, item).into_iter().map(group_lines).collect();
+    let mut columns: Vec<u32> = placed_groups(tab).into_iter().map(group_lines).collect();
     let list = tab.list.as_ref().map_or(0, |list| list_of(list, 0).lines());
-    let items = tab.items.as_ref().map_or(0, item_lines);
     match columns.first_mut() {
-        Some(first) => *first = (*first).max(list).max(items),
-        None => columns.push(list.max(items)),
+        Some(first) => *first = (*first).max(list),
+        None => columns.push(list),
     }
     let line_count = |line: &Vec<PageField>| u32::from(row_lines(&line_rows(line), document) > 0);
     let lines = tab.lines.iter().map(line_count).sum();
@@ -471,12 +385,6 @@ fn lines_showing(tab: &PageTab, item: Option<&TabItem>, document: &Document) -> 
     let gaps = u32::try_from(shown.len().saturating_sub(1)).unwrap_or(u32::MAX);
     let table = tab.table.as_ref().map_or(0, |table| table.rows.len() + TABLE_HEADING_LINES);
     shown.iter().sum::<u32>() + gaps + u32::try_from(table).unwrap_or(u32::MAX)
-}
-
-/// The lines a tab's list of items takes: its heading's, one an item and the one that adds another.
-fn item_lines(items: &TabItems) -> u32 {
-    let names = u32::try_from(items.items.len()).unwrap_or(u32::MAX);
-    names + HEADING_LINES + u32::from(items.is_added_to)
 }
 
 /// How many lines rows take for their objects as they are, as `row_fields` describes them, the line under a field and
@@ -603,8 +511,8 @@ fn longest_label(rows: &[PageRow], document: &Document) -> u32 {
 
 /// The box above a page's columns (the page's name, the rows above its columns) and the first box of settings under it,
 /// each with the room of the wider, and of the longest label the first box can have, so that they are as wide as each
-/// other and their values start in one line; a list of a tab's items under it stays as wide as it is. A box that ends
-/// with the tab's info text is as wide as such a text needs, and lines up the first box's values with its own and leaves
+/// other and their values start in one line; a first box that is not one of settings stays as wide as it is. A box that
+/// ends with the tab's info text is as wide as such a text needs, and lines up the first box's values with its own and leaves
 /// it as wide as its own values need.
 fn align_first_boxes(
     above: &mut [UiColumnGroupDescription],
@@ -641,7 +549,7 @@ fn align_first_boxes(
 pub(super) fn every_field(rows: &[PageRow], document: &Document) -> Vec<UiFieldDescription> {
     let mut numbers = UiDetailsNumbers::default();
     let facts = all_facts(rows, document);
-    let fields = |(row, facts)| fields_of(row, facts, document, &mut numbers);
+    let fields = |(row, facts)| fields_of(row, facts, &mut numbers);
     rows.iter().zip(facts).flat_map(fields).collect()
 }
 
@@ -657,7 +565,7 @@ pub(super) fn row_fields(
         if let PageRow::Heading(text) = row {
             heading = Some(text.clone());
         }
-        let mut shown = fields_of(row, facts, document, numbers);
+        let mut shown = fields_of(row, facts, numbers);
         if let Some(first) = shown.first_mut() {
             first.heading_above = heading.take();
         }
@@ -672,7 +580,6 @@ pub(super) fn row_fields(
 fn fields_of(
     row: &PageRow,
     facts: Option<ResolvedRow>,
-    document: &Document,
     numbers: &mut UiDetailsNumbers,
 ) -> Vec<UiFieldDescription> {
     match row {
@@ -681,9 +588,7 @@ fn fields_of(
             if facts.control == ControlKind::MultiPicker {
                 return switches_of(&facts, (rows, *setting), numbers);
             }
-            let field = setting_field((rows, *setting), &facts, numbers);
-            let second = second_place(rows, &facts, document, numbers);
-            vec![UiFieldDescription { second, ..field }]
+            vec![setting_field((rows, *setting), &facts, numbers)]
         }
         PageRow::Fixed { label, text } => {
             let id = FieldId::Fixed(label);
@@ -723,24 +628,6 @@ fn setting_field(
     let subject = Some(UiFieldSubject::setting(rows, setting));
     let label = rows.labels(facts).shown;
     UiFieldDescription { subject, ..field_of(facts, label, numbers.target()) }
-}
-
-/// The second place of the line of a field, by its facts, where the line has one: the second setting's field where it
-/// shows, its source the line's; and the widest of the first field's choices.
-fn second_place(
-    rows: &SharedRows,
-    first: &ResolvedRow,
-    document: &Document,
-    numbers: &mut UiDetailsNumbers,
-) -> Option<UiSecondPlace> {
-    let setting = first.second_field?;
-    let facts = rows.row(document.scope(), setting).filter(|facts| facts.is_visible);
-    let field = facts.map(|facts| {
-        let field = setting_field((rows, setting), &facts, numbers);
-        UiFieldDescription { source_text: None, ..field }
-    });
-    let names = first.choices.iter().flatten().map(|choice| cells(&choice.label));
-    Some(UiSecondPlace { field: field.map(Box::new), first_cells: names.max().unwrap_or(0) })
 }
 
 /// A row of several names a switch each: a switch under each name it offers that can be taken, on where the object
@@ -803,7 +690,6 @@ pub(crate) fn field_of(row: &ResolvedRow, label: String, target: UiTargetId) -> 
         is_locked: row.locked.is_some(),
         remark: row.remark.clone(),
         heading_above: None,
-        second: None,
         subject: None,
     }
 }
@@ -828,9 +714,9 @@ fn control_of(row: &ResolvedRow, shown: ValueText) -> UiFieldControl {
     }
 }
 
-/// The cells a field's value takes at its widest, of a line of one field: its value with its source, or any of its
-/// picker's choices; an area of text its own columns, whatever its lines contain; a switch its square with its source; a
-/// gauge its segments, the room its column gives the texts beside its gauges, and its source.
+/// The cells a field's value takes at its widest: its value with its source, or any of its picker's choices; an area of
+/// text its own columns, whatever its lines contain; a switch its square with its source; a gauge its segments, the room
+/// its column gives the texts beside its gauges, and its source.
 fn widest_value(field: &UiFieldDescription, gauge_text: UiGaugeTextCells) -> u32 {
     let shown = shown_value_cells(field);
     match &field.control {
@@ -846,32 +732,18 @@ fn widest_value(field: &UiFieldDescription, gauge_text: UiGaugeTextCells) -> u32
     }
 }
 
-/// The widths of a column's lines of two values: every first value as wide as the widest any of them can show, and the
-/// second's room; None for a column with no such line.
-fn pair_measure(fields: &[UiFieldDescription]) -> Option<UiPairMeasure> {
-    let firsts = fields.iter().filter_map(|field| Some(field.second.as_ref()?.first_cells));
-    Some(UiPairMeasure { first_cells: firsts.max()?, second_cells: PAIR_SECOND_CELLS })
-}
-
-/// A column's widths by its fields: its longest label, and the widest line of values any of them can show, with the
-/// marks after it; a column in a box of its own no narrower than a box's least.
+/// A column's widths by its fields: its longest label, and the widest value any of them can show, with the marks after
+/// it; a column in a box of its own no narrower than a box's least.
 fn column_measure(fields: &[UiFieldDescription], frame: UiColumnFrame) -> UiColumnMeasure {
     let label_cells = fields.iter().map(|field| cells(&field.label)).max().unwrap_or(0);
-    let pair = pair_measure(fields);
-    let gauge_text = widest_gauge_text(fields.iter().flat_map(UiFieldDescription::on_line));
-    let widest = |field: &UiFieldDescription| match (&field.second, pair) {
-        (Some(_), Some(UiPairMeasure { first_cells, second_cells })) => {
-            let source = field.source_text.as_deref().map_or(0, cells);
-            first_cells + PAIR_MARK_CELLS + second_cells + PAIR_MARK_CELLS + source
-        }
-        _ => widest_value(field, gauge_text),
-    };
+    let gauge_text = widest_gauge_text(fields);
+    let widest = |field| widest_value(field, gauge_text);
     let least = match frame {
         UiColumnFrame::Unboxed => LEAST_BOX_CELLS.saturating_sub(label_cells),
-        UiColumnFrame::Boxed | UiColumnFrame::Items => 0,
+        UiColumnFrame::Boxed => 0,
     };
     let value_cells = fields.iter().map(widest).max().unwrap_or(0) + MARKS_CELLS;
-    UiColumnMeasure { label_cells, value_cells: value_cells.max(least), gauge_text, pair }
+    UiColumnMeasure { label_cells, value_cells: value_cells.max(least), gauge_text }
 }
 
 /// The cells the marks a field shows after its value take, with the gap before them: those of a value from above or of a
@@ -904,12 +776,9 @@ pub(super) fn tiled_column_of(
     frame: UiColumnFrame,
 ) -> UiColumnDescription {
     let mut column = column_of(heading, fields, frame);
-    if column.measure.pair.is_none() {
-        let gauge_text = column.measure.gauge_text;
-        let room = |field| widest_in_panel(field, gauge_text) + marks_cells(field);
-        let shown = column.fields.iter().map(room);
-        column.measure.value_cells = shown.max().unwrap_or(0);
-    }
+    let gauge_text = column.measure.gauge_text;
+    let room = |field| widest_in_panel(field, gauge_text) + marks_cells(field);
+    column.measure.value_cells = column.fields.iter().map(room).max().unwrap_or(0);
     column
 }
 
@@ -922,7 +791,6 @@ pub(crate) fn column_of(
 ) -> UiColumnDescription {
     UiColumnDescription {
         heading: heading.map(str::to_string),
-        detail_headings: None,
         measure: column_measure(&fields, frame),
         fields,
         info: None,
@@ -948,11 +816,10 @@ fn described_column(
     has_fields.then(|| column_of(Some(&column.heading), fields, UiColumnFrame::Unboxed))
 }
 
-/// A tab's groups of columns while an item shows, one above another: the item's columns and the tab's own where it has
-/// any, a new group at each column that starts a row.
-fn placed_groups<'t>(tab: &'t PageTab, item: Option<&'t TabItem>) -> Vec<Vec<&'t PageColumn>> {
+/// A tab's groups of columns, one above another, a new group at each column that starts a row.
+fn placed_groups(tab: &PageTab) -> Vec<Vec<&PageColumn>> {
     let mut groups: Vec<Vec<&PageColumn>> = Vec::new();
-    for column in item.into_iter().flat_map(|item| &item.columns).chain(&tab.columns) {
+    for column in &tab.columns {
         match groups.last_mut() {
             Some(group) if !column.is_row_start => group.push(column),
             _ => groups.push(vec![column]),
@@ -1025,14 +892,14 @@ mod tests {
         let heading = |text: &str| PageRow::Heading(text.to_string());
         let rows = [
             row(labels::MSG_NAME_LABEL),
-            heading(labels::MSG_WIZARD_PART_LABEL),
-            heading(labels::MSG_WIZARD_VOICING_LABEL),
-            row(labels::MSG_WIZARD_ROLE_LABEL),
-            heading(labels::MSG_WIZARD_PART_LABEL),
+            heading(labels::MSG_KIND_LABEL),
+            heading(labels::MSG_SCALE_LABEL),
+            row(labels::MSG_TEMPO_LABEL),
+            heading(labels::MSG_KIND_LABEL),
         ];
         let fields = row_fields(&rows, &document, &mut UiDetailsNumbers::default());
         let headings: Vec<_> = fields.iter().map(|field| field.heading_above.as_deref()).collect();
-        assert_eq!(headings, [None, Some(labels::MSG_WIZARD_VOICING_LABEL)]);
+        assert_eq!(headings, [None, Some(labels::MSG_SCALE_LABEL)]);
         let drawn: u32 = fields.iter().map(UiFieldDescription::lines).sum();
         assert_eq!(row_lines(&rows, &document), drawn);
     }

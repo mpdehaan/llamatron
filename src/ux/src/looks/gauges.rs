@@ -53,12 +53,7 @@ pub(crate) fn percent_gauge(percent: i64) -> UiFieldControl {
 /// A gauge at a number of its range, a text beside it: its lit segments are those between where it fills from and the
 /// number, as far along as its growth puts it. It fills from zero, marked there, where its range runs either side of
 /// zero, else from its lowest; a number off that place lights one segment at least.
-pub(super) fn gauge_at(
-    growth: Growth,
-    number: i64,
-    range: (i64, i64),
-    text: UiGaugeText,
-) -> UiFieldControl {
+fn gauge_at(growth: Growth, number: i64, range: (i64, i64), text: UiGaugeText) -> UiFieldControl {
     let segments_to = |at: i64| growth.share(at, range) * f64::from(GAUGE_SEGMENTS);
     let zero_at = (range.0 < 0 && range.1 > 0)
         .then(|| (segments_to(0).round() as u32).clamp(1, GAUGE_SEGMENTS - 1));

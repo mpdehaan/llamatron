@@ -33,7 +33,6 @@ use crate::description::list::UiListRow;
 use crate::looks::lists::shown_mode;
 use crate::testing::constants::{
     ADDED_GENERATOR, ADD_KEY, COPY_ITEM_KEY, COPY_KEY, TEST_SCENE, TEST_SET, TEST_TRACK,
-    WIZARD_SEED,
 };
 use crate::testing::live_pages::with_every_generator;
 use crate::testing::{
@@ -59,9 +58,9 @@ const NAMED_AHEAD: &str = "#1";
 const NEW_GROUP: &str = "group a";
 const RENAMED_GROUP: &str = "group b";
 
-/// The window on the wizard's song, written by code.
+/// The window on the wizard's song.
 fn wizard_window() -> UiWindow {
-    UiWindow::new(SetSession::new(fixtures::wizard_song(fixtures::arena_rock(), WIZARD_SEED)))
+    UiWindow::new(SetSession::new(fixtures::wizard_song()))
 }
 
 /// Type a text into the box of the dialog open, as the page sends it.
@@ -652,7 +651,7 @@ fn a_generators_name_field_renames_it() {
 /// one undo step, the page staying and the sidebar's cursor going to the copy (3254, 3259).
 #[test]
 fn a_page_whose_list_copies_its_item_has_a_copy_button_copying_it_as_the_list_does() {
-    let document = fixtures::wizard_song(fixtures::arena_rock(), WIZARD_SEED);
+    let document = fixtures::wizard_song();
     let mut window = UiWindow::new(SetSession::new(with_every_generator(document)));
     let (mut copied, mut walked) = (Vec::new(), Vec::new());
     for mode in SidebarMode::ALL {

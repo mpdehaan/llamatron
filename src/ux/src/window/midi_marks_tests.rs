@@ -7,6 +7,7 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::icon::Icon;
+use llamatron_document::testing::fixtures::wizard_song;
 use llamatron_model::commands::command::Command;
 use llamatron_model::objects::global::midi_input::{MidiRecording, AUDITION_NOTES, MIDI_RECORDING};
 use llamatron_strings::text::labels::{
@@ -15,7 +16,7 @@ use llamatron_strings::text::labels::{
 };
 
 use super::kit_keys_tests::on_kit;
-use super::pattern_edits_tests::{down_into_drawing, melodic_pattern, on_pattern, wizard_song};
+use super::pattern_edits_tests::{down_into_drawing, melodic_pattern, on_pattern};
 use super::*;
 use crate::looks::details::cells;
 use crate::testing::UiDescriptionReader;

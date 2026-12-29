@@ -79,7 +79,7 @@ fn dialog_fields(object: &SharedPending, scope: ReadScope<'_>) -> Vec<DialogFiel
         let row = rows.row(scope, setting)?;
         Some(DialogField { rows, setting, row })
     };
-    let tabs = object.page_tabs(WantedTabs::First, scope);
+    let tabs = object.tabs(WantedTabs::First, scope);
     let rows = tabs.into_iter().flat_map(|tab| tab.columns).flat_map(|column| column.rows);
     rows.filter_map(field).collect()
 }
@@ -303,7 +303,7 @@ impl SetSession {
 mod tests {
     use std::path::Path;
 
-    use llamatron_document::testing::fixtures::{arena_rock, wizard_song};
+    use llamatron_document::testing::fixtures::wizard_song;
     use llamatron_exporters::constants::export_kinds::ExportKind;
     use llamatron_importers::import_choices::{
         CHORDS, CONTROLS, LONGEST_PATTERN, SONG_NAME, UNIQUE_NAMES,
@@ -318,11 +318,10 @@ mod tests {
 
     /// Where the test saves the MIDI file it imports, in the top folder's scratch folder, which git ignores.
     const WORKING_FOLDER: &str = "../../scratch/settings_dialog_tests";
-    const SEED: i64 = 3;
 
     /// A session with the Import MIDI dialog open on its own song, exported as a MIDI file.
     fn importing_session() -> SetSession {
-        let mut session = SetSession::new(wizard_song(arena_rock(), SEED));
+        let mut session = SetSession::new(wizard_song());
         let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join(WORKING_FOLDER);
         std::fs::create_dir_all(&folder).expect("the folder is made");
         let file =

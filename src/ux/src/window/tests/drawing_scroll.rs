@@ -3,15 +3,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Where a pattern's drawing is scrolled to, which stays as it is while the page is open.
 
+use llamatron_document::testing::fixtures::wizard_song;
 use llamatron_model::constants::tabs;
 use llamatron_session::input::key::Key;
 use llamatron_strings::labels::PageName;
 
 use crate::testing::UiDescriptionReader;
 use crate::window::input::{UiClickCount, UiGlassRoom, UiUserInput};
-use crate::window::pattern_edits_tests::{
-    down_into_drawing, melodic_pattern, on_pattern, wizard_song,
-};
+use crate::window::pattern_edits_tests::{down_into_drawing, melodic_pattern, on_pattern};
 
 /// A glass narrow enough that a pattern's steps do not all fit across it.
 const NARROW: UiGlassRoom = UiGlassRoom { lines: 40, columns: 30 };

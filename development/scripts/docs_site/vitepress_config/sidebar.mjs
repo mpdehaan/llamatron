@@ -15,7 +15,6 @@ export const GROUPED = [
   'Demo Songs',
   'Model',
   'Generators',
-  'Song Wizard',
   'File Operations',
   'MIDI & Performance',
   'Synthesizers',

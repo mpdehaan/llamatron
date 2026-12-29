@@ -3,12 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Which page is open, on which object.
 
-use llamatron_document::history::{History, Renames};
+use llamatron_document::history::Renames;
 use llamatron_model::addresses::scope::ReadScope;
 use llamatron_model::addresses::{
     ClipRef, DrawRef, GeneratorOwner, GrooveRef, PatternRef, ScaleRef, SceneRef, TrackRef,
 };
-use llamatron_model::commands::pending_object::SharedPending;
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::song::Song;
 use llamatron_model::pages::own_editors::EditedSetting;
@@ -21,9 +20,7 @@ use crate::navigation::focus::Focus;
 /// A page, by what it shows: Arrange; a track's Track or Instrument page by the track's id and the half of its header
 /// that opens it, a scene's by its id, a clip's by its track's
 /// and scene's ids; the set's page; the page of a row of one of the sidebar's lists, by the list's mode and the row's
-/// name; the page a setting is edited on of its own, by the setting; the page of an object a person fills in before it
-/// changes the set, by the object as it stands and the steps of filling it in; and, for the speed harness alone, the
-/// stress table.
+/// name; the page a setting is edited on of its own, by the setting; and, for the speed harness alone, the stress table.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PageAddress {
     Arrange,
@@ -33,7 +30,6 @@ pub enum PageAddress {
     SetFile,
     Item { mode: SidebarMode, name: String },
     OwnEditor(EditedSetting),
-    Pending(History<SharedPending>),
     StressTable,
 }
 
@@ -79,7 +75,6 @@ impl PageAddress {
             PageAddress::SetFile => Some(PageObject::Set),
             PageAddress::Item { mode, name } => item(mode, name),
             PageAddress::OwnEditor(edited) => PageObject::showing(scope, &edited.rows.address()),
-            PageAddress::Pending(steps) => Some(PageObject::Pending(steps.current().clone())),
             &PageAddress::Track { track, half } => Some(half.object(TrackRef { id: track })),
             PageAddress::Scene { .. } | PageAddress::Clip { .. } => {
                 self.generator_owner(scope.song()).map(PageObject::Holder)
@@ -125,14 +120,6 @@ impl PageAddress {
     pub fn is_listened_to(&self) -> bool {
         let is_scale = matches!(self, PageAddress::Item { mode: SidebarMode::Scales, .. });
         matches!(self, PageAddress::Clip { .. }) || self.is_pattern() || is_scale
-    }
-
-    /// The object a person fills in on the page before it changes the set; none for any other page.
-    pub fn pending(&self) -> Option<&SharedPending> {
-        match self {
-            PageAddress::Pending(steps) => Some(steps.current()),
-            _ => None,
-        }
     }
 
     /// The setting whose own editor is on the page: the setting a field's ENTER opened, a groove's cells, or a draw's

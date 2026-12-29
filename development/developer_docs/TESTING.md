@@ -82,8 +82,8 @@ runs of the check, so that a test's neighbors slow it as much in both.
 On a branch other than `main` the check runs the functional tests: those that the
 files changed since the branch left `main` need. The plan's `tests_for_code`
 says which they are. Each line names a file or folder and parts of the names of
-its tests: `src/tests/wizard: ["wizard::"]` runs each test whose name contains
-`wizard::` where a file in that folder changed. A file takes the nearest line
+its tests: `src/tests/synths: ["synths::"]` runs each test whose name contains
+`synths::` where a file in that folder changed. A file takes the nearest line
 above it, the one with the longest path, and no other. A file that no line
 covers, such as `src/Cargo.lock` or a file of `src/math`, runs every functional
 test. `TESTS='gauge undo'` adds the tests whose names contain one of those words
@@ -152,7 +152,6 @@ subject:
 | `src/tests/reading/` | Set files as they are read: what is refused, and what opens corrected. |
 | `src/tests/playing/` | Sets played into clips: every set and demo, every setting, and songs made to hold one thing each. |
 | `src/tests/synths/` | The built-in synths, played as the session writes their sounds. |
-| `src/tests/wizard/` | Songs the song wizard makes, played through the engine or made from the wizard's page, and the styles they are made from. |
 | `src/tests/registries/` | Every part of a sound, known to each layer that uses it. |
 | `src/tests/support/` | What the tests share: finding and reading a set, and making a sound. |
 | `src/tests/data/` | The sets, in folders by what reads them; the tests of the pages start from those in `src/tests/data/pages/`. |
@@ -278,63 +277,7 @@ nothing. A checksum says that an answer changed, and not where. A comparison
 fails too where it compared nothing, and where a set with a recorded answer
 gives none.
 
-## The Song Wizard's Measures
-
-A song wizard's style is judged by sixty songs of it, made from seeds 1 to 60
-with every choice as the wizard draws it.
-`make -f Makefile.dev show-style NAME="slow blues"` prints what they come to, and
-`make -f Makefile.dev show-styles` does so for every style. Each line names a
-measure and gives its number, with the number to reach beside it where there
-is one: how much louder a chorus is than a verse, how much of a chorus is
-silence, how often the tune opens before its chords. A line reads `none` where
-no song has what it counts, such as the later solos of songs with one solo.
-`make -f Makefile.dev show-measures` lists every measure with one sentence saying
-what it counts.
-
-The measures judge songs and stop nothing. They are entries of the groups in
-`development/analysis/src/song_measures/registry.rs`, each a name, its
-sentence, the number to reach and the function that counts it. A new measure
-is one entry there, and a new style is measured with no change.
-
-Two commands show the songs themselves.
-`make -f Makefile.dev show-wizard-song-notes ARGUMENTS='"slow blues" 3'` writes
-the song of seed 3 as notes to read, section by section and a line a track, each
-note by the beat it is written on and its name.
-`make -f Makefile.dev show-wizard-subgenre-averages ARGUMENTS='"slow blues"'`
-gives the averages of the sixty songs: their tempo, how many are in each key and
-of each form, and in each kind of section how often each track plays there and
-what.
-
-`make -f Makefile.dev show-style-changes NAME="arena rock"` says what changed in a
-style's sixty songs since they were recorded: how many songs changed, at which
-tempos and in which sections, and for each track how many songs, sounds and
-notes. It ends with the measures of how the songs grow, and it fails on no
-change. The records are in `development/comparisons/wizard_songs/`, one file a
-style, written by `make -f Makefile.dev record-songs`. A style with no record is
-refused with its file's name.
-
-`make -f Makefile.dev show-style-levels NAME="arena rock"` plays twelve songs of a
-style offline, or as many as `SONGS=` says, and prints how loud they are as
-heard. It opens with the largest change where one section follows another in any
-song, the widest song from its quietest section to its loudest, and the bridge
-furthest under the section before it, each beside the most a song of the wizard
-may change, which `src/song_writing/src/loudness.rs` declares for every style;
-then in how many of the songs the limiter acts, for how much of their time and by
-how much at most. It goes on with the change of level where one section follows
-another, a bridge and an ending against the sections beside them, the five largest changes with what
-causes each, each player alone against the band, the velocity of each player's
-states, the drums whose hits stand out most, and every section of every song. A
-level is the K-weighted, gated loudness of Recommendation ITU-R BS.1770-4, in
-LUFS; a section's join is its last two bars against the next one's first two.
-A change of level is told by four causes that add up to it: the velocities the
-patterns write, found by playing the song again with every note at one velocity;
-the notes played; the players who come in or drop out; and the guard that holds
-a loud output down. Each player is played alone over the same moments as the
-band, so that the players' shares of a change add up to it too. A song takes 25
-to 60 seconds of one core, so several styles are best read side by side, each by
-a run of its own: FluidSynth plays one song at a time in a program.
-`make -f Makefile.dev build-song-wav ARGUMENTS="STYLE SEED FILE"` writes one
-of the songs as a WAV file.
+## How Loud a Set's Players Are
 
 `make -f Makefile.dev show-set-levels SETS="examples/learning/12_acid_glide.yml"`
 plays each set's current song offline and prints two tables, their columns
@@ -348,22 +291,7 @@ loud it is, how much of its energy lies below 100 Hz and from 100 to 200 Hz, how
 far it moves a speaker's cone, over the song and over its loudest three seconds,
 and the frequency under 200 Hz it is strongest at. A cone moves the further for
 the same power the lower the sound, so its travel is each frequency's power over
-its square, below 100 Hz. `show-style-levels` prints the same of a style's songs.
-
-Two files in `src/tests/wizard/` ask every style the same questions, of
-the sixty songs and of sixty more of each type of song the style lists:
-
-- `players_generators.rs`: does every part of a song play through its
-  generator?
-- `traits.rs`: is every rhythm the style marks played at its level, and every
-  trait it marks heard in its songs? It names the traits that no style marks,
-  and it sets each rhythm of the catalog by hand in a style that has another
-  trait there and looks for it in the song.
-
-The faults they are known to find stand in
-`src/tests/wizard/known_faults.txt`, a line a fault, with what cures it. A
-test fails on a fault that is not in the table, and on a line whose fault is
-cured until the line is taken out.
+its square, below 100 Hz.
 
 ## The Application's Tests
 

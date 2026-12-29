@@ -1990,12 +1990,9 @@ dependencies = [
  "llamatron-core",
  "llamatron-document",
  "llamatron-engine",
- "llamatron-exporters",
  "llamatron-math",
  "llamatron-model",
- "llamatron-music-theory",
  "llamatron-playback",
- "llamatron-song-writing",
  "llamatron-strings",
  "llamatron-synthesis",
  "llamatron-tests",
@@ -2059,7 +2056,6 @@ dependencies = [
  "llamatron-core",
  "llamatron-math",
  "llamatron-model",
- "llamatron-song-writing",
  "llamatron-strings",
 ]
 
@@ -2222,22 +2218,9 @@ dependencies = [
  "llamatron-math",
  "llamatron-model",
  "llamatron-playback",
- "llamatron-song-writing",
  "llamatron-strings",
  "serde",
  "ts-rs",
-]
-
-[[package]]
-name = "llamatron-song-writing"
-version = "0.1.0"
-dependencies = [
- "llamatron-core",
- "llamatron-math",
- "llamatron-model",
- "llamatron-music-theory",
- "llamatron-strings",
- "llamatron-synthesis",
 ]
 
 [[package]]
@@ -2283,7 +2266,6 @@ dependencies = [
  "llamatron-model",
  "llamatron-music-theory",
  "llamatron-playback",
- "llamatron-song-writing",
  "llamatron-strings",
  "llamatron-synthesis",
  "llamatron-test-plugins",
@@ -2305,7 +2287,6 @@ dependencies = [
  "llamatron-music-theory",
  "llamatron-playback",
  "llamatron-session",
- "llamatron-song-writing",
  "llamatron-strings",
  "llamatron-synthesis",
  "llamatron-test-plugins",

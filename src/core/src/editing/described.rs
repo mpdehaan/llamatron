@@ -124,14 +124,10 @@ pub struct ObjectSetting<O, C = ()> {
     saved: SavedSetting,
     /// Its full label, filled with `number` where the row is one item's of several, such as "Osc 1 Wave".
     pub(crate) label: &'static str,
-    /// The label worked out from the object where it stands, for an object whose one setting stands on rows of several
-    /// labels, such as a trait of the song wizard; None where fixed.
-    pub(crate) label_by: Option<fn(&O, &C) -> &'static str>,
     /// The shorter label its column shows beside the value, where it has one.
     pub(crate) short_label: Option<&'static str>,
     /// The line shown directly under its field, where it has one.
     pub(crate) remark: Option<&'static str>,
-    pub(crate) remark_by: Option<fn(&O, &C) -> String>,
     offered: OfferedValues,
     pub(crate) control: ControlKind,
     /// How a page shows the value where it is a whole number.
@@ -156,8 +152,6 @@ pub struct ObjectSetting<O, C = ()> {
     /// The text under the list for the choice the cursor is on, worked out from the object and the choice's key; None
     /// for a list with none.
     pub(crate) footnote_by: Option<fn(&O, &C, &str) -> String>,
-    /// The setting whose field stands beside this one's on its line, where the object, as it stands, has one there.
-    pub(crate) second_field_by: Option<fn(&O, &C) -> Option<SettingId>>,
     /// The text beside each choice in its picker, worked out from the object where it stands, such as the notes each
     /// kind of scale gives from the scale's root; None where the choices stand alone.
     pub(crate) choice_details: Option<fn(&O, &C, &str) -> String>,
@@ -216,10 +210,8 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
             id: setting.id(),
             saved: SavedSetting::of(setting),
             label: setting.label(),
-            label_by: None,
             short_label: setting.short_label(),
             remark: setting.remark(),
-            remark_by: None,
             offered: Box::new(move || setting.kind().offered()),
             control: setting.control(),
             format: setting.format(),
@@ -232,7 +224,6 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
             title_by: None,
             list_title_by: None,
             footnote_by: None,
-            second_field_by: None,
             choice_details: None,
             shown_by: None,
             refusal: None,
@@ -280,11 +271,6 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
         ObjectSetting { label, ..self }
     }
 
-    /// The entry, under a label worked out from the object where it stands.
-    pub fn labeled_by(self, label: fn(&O, &C) -> &'static str) -> ObjectSetting<O, C> {
-        ObjectSetting { label_by: Some(label), ..self }
-    }
-
     /// The entry, shown only while the object says so.
     pub fn when(self, shows: fn(&O) -> bool) -> ObjectSetting<O, C> {
         ObjectSetting { visibility: Visibility::When(shows), ..self }
@@ -330,11 +316,6 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
         ObjectSetting { title: Some(title), ..self }
     }
 
-    /// The entry, the line under its field worked out from the object where it stands.
-    pub fn remarked_by(self, remark: fn(&O, &C) -> String) -> ObjectSetting<O, C> {
-        ObjectSetting { remark_by: Some(remark), ..self }
-    }
-
     /// The entry, its prompt or picker under a title worked out from the object where it stands.
     pub fn titled_by(self, title: fn(&O, &C) -> String) -> ObjectSetting<O, C> {
         ObjectSetting { title_by: Some(title), ..self }
@@ -349,12 +330,6 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
     /// cannot be taken.
     pub fn footnoted_by(self, footnote: fn(&O, &C, &str) -> String) -> ObjectSetting<O, C> {
         ObjectSetting { footnote_by: Some(footnote), ..self }
-    }
-
-    /// The entry, the field of another of the object's settings beside its own on its line, where the object has one
-    /// there as it stands.
-    pub fn beside(self, second: fn(&O, &C) -> Option<SettingId>) -> ObjectSetting<O, C> {
-        ObjectSetting { second_field_by: Some(second), ..self }
     }
 
     /// The entry, its picker laid out on pages of grouped choices.

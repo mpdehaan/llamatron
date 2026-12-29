@@ -173,7 +173,7 @@ impl SetSession {
             self.stop_sound_trial_left(None);
         } else if !self.put_back_row() {
             let below = self.navigation.trail().pages().count().saturating_sub(1);
-            self.return_to_page(below);
+            self.navigation.show_page(below);
         }
         None
     }
@@ -337,10 +337,9 @@ impl SetSession {
             return None;
         }
         let request = Request::new(Target::Pending(dialog.object().clone()));
-        let answered = Some(OpenDialog::Settings(dialog));
-        let outcome = self.run_answering(&ANSWER_PENDING, request, answered.clone());
+        let outcome = self.run(&ANSWER_PENDING, request);
         if outcome.is_none() && self.dialog.is_none() && self.prompt.is_none() {
-            self.dialog = answered;
+            self.dialog = Some(OpenDialog::Settings(dialog));
         }
         Some(Reply::Applied(Box::new(outcome?)))
     }

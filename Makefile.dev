@@ -182,36 +182,13 @@ build-boot-art: build-helper  ## draw the circuit board that the window shows as
 
 ##@ Measuring songs and sounds
 
-# The song wizard's songs, sixty of a style, made from seeds and measured. NAME= names the style, such as
-# NAME="slow blues".
-.PHONY: show-style show-styles show-style-changes show-style-levels show-set-levels show-measures build-song-wav
-show-style: build-analysis  ## the measures of sixty songs of the song wizard in one style, NAME= such as "slow blues"
-	$(ANALYSIS) show-wizard-song-measures "$(NAME)"
-
-show-styles: build-analysis  ## the measures of sixty songs of every style of the song wizard
-	$(ANALYSIS) show-wizard-song-measures
-
-show-style-changes: build-analysis  ## what changed in a style's sixty songs since they were recorded, NAME= the style
-	$(ANALYSIS) show-song-changes "$(NAME)"
-
-show-style-levels: build-analysis  ## how loud a style's songs are as heard, played offline, NAME= the style, SONGS= how many (12)
-	$(ANALYSIS) show-song-levels "$(or $(SONGS),12)" "$(NAME)"
-
+.PHONY: show-set-levels
 show-set-levels: build-analysis  ## how much louder than the band each drum is and how much bass each player has, SETS= the set files
 	$(ANALYSIS) show-set-levels $(SETS)
 
-show-measures: build-analysis  ## every measure of the song wizard's songs, what it counts and the number to reach
-	$(ANALYSIS) show-wizard-measure-list
-
-build-song-wav: build-analysis  ## a WAV file of a song of the song wizard; ARGUMENTS= the style, the seed and the file
-	$(ANALYSIS) generate-song-wav $(ARGUMENTS)
-
 # The subcommands of llamatron-analysis that a target of the same name runs.
-ANALYSIS_COMMANDS := record-songs show-wizard-song-notes show-wizard-subgenre-averages compare-synth-presets
+ANALYSIS_COMMANDS := compare-synth-presets
 .PHONY: $(ANALYSIS_COMMANDS)
-record-songs:  ## record the notes of a style's sixty songs as they are now, for show-style-changes; ARGUMENTS= the style
-show-wizard-song-notes:  ## a song of the song wizard as notes to read; ARGUMENTS= the subgenre and the seed
-show-wizard-subgenre-averages:  ## what sixty songs of a subgenre have on average; ARGUMENTS= the subgenre
 compare-synth-presets:  ## how loud each preset of a synth is, and which other it sounds most like; ARGUMENTS= the synth
 $(ANALYSIS_COMMANDS): build-analysis
 	$(ANALYSIS) $@ $(ARGUMENTS)

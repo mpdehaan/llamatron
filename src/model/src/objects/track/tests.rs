@@ -102,10 +102,10 @@ fn a_new_tracks_instrument_starts_on_the_first_oscillators_its_type_takes() {
         assert_eq!(track.own_instrument().get(&SOUND_ENGINE), SoundEngine::Synth);
         assert_eq!(oscillators_of(&track), oscillators::first_taken(kind.takes()));
     }
-    let effects_only =
-        Instrument::general_midi_through(1, spec::DRIVE_EFFECT, &[]).expect("the piano");
-    let track = made(TrackType::Drum, effects_only.clone());
-    assert_eq!(track.own_instrument(), &effects_only);
+    let mut sampled = built_in(Some(oscillators::first_taken(TrackType::Normal.takes())));
+    sampled.set(&SOUND_ENGINE, Some(SoundEngine::Fluidsynth)).expect("a sound engine");
+    let track = made(TrackType::Drum, sampled.clone());
+    assert_eq!(track.own_instrument(), &sampled);
 }
 
 #[test]

@@ -30,8 +30,8 @@ pub const KIND_FIELD: &str = MSG_KIND_LABEL;
 pub const TYPE_FIELD: &str = MSG_PART_TYPE_LABEL;
 /// The field above an instrument's tiles that chooses the preset.
 pub const PRESET_FIELD: &str = MSG_PRESET_LABEL;
-/// Where the window's tests save the sets they open, in the top folder's scratch folder, which git ignores; the wizard
-/// song's file there, and the seed it is written from.
+/// Where the window's tests save the sets they open, in the top folder's scratch folder, which git ignores, and the
+/// wizard song's file there.
 pub const WINDOW_TESTS_FOLDER: &str = "../../scratch/window_tests";
 pub const WIZARD_SET: &str = "wizard_song.yml";
 /// The folder under it the window's tests export into.
@@ -64,8 +64,7 @@ pub const SILENCED_FOLDER: &str = "silenced";
 pub const SCENE_NAMES_FOLDER: &str = "scene_names";
 /// The folder under it the MIDI files Import MIDI's tests import are written to, one a test.
 pub const IMPORT_FOLDER: &str = "import_midi";
-/// The folders under that one the closing question's test and the undo tests write their MIDI files to, one a test.
-pub const CLOSING_FOLDER: &str = "closing_question";
+/// The folders under that one the undo tests write their MIDI files to, one a test.
 pub const UNDO_FOLDER: &str = "undo";
 pub const EVERY_DIALOG_FOLDER: &str = "every_dialog";
 /// The keys of Undo, Redo, Insert step and Remove step.
@@ -87,7 +86,6 @@ pub const MANIPULATE_KEY: Key = Key::Character('m');
 pub const NO_CHOICE: &str = "zzz";
 /// The key that picks up a row of a clip's patterns.
 pub const MOVE_KEY: Key = Key::Character('m');
-pub const WIZARD_SEED: i64 = 1;
 /// The words after each kind's name that name the generator of it a walk of every page adds.
 pub const ADDED_GENERATOR: &str = "added";
 /// The names Arrange's tests rename a track and a scene to.

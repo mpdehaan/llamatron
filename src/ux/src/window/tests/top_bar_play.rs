@@ -19,7 +19,6 @@ use super::*;
 use crate::testing::constants::TEST_TRACK;
 use crate::testing::live_pages::on_first_mixer;
 use crate::testing::{UiDescriptionReader, UiReaderOpening};
-use crate::window::tests::song_wizard::raise_tempo;
 
 /// The scene the song starts from.
 const FIRST_SCENE: usize = 0;
@@ -122,17 +121,4 @@ fn play_on_a_scenes_page_plays_the_song_from_that_scene() {
     assert!(reader.click(&name, UiClickCount::Double), "the scene opens");
     click_top_bar(&mut reader, Command::Play);
     assert_eq!(playing_scenes(&reader), BTreeSet::from([scene]));
-}
-
-/// Play on the song wizard's page starts the song and leaves the wizard open with its choices, asking nothing.
-#[test]
-fn play_on_the_song_wizards_page_starts_the_song_and_asks_nothing() {
-    let mut reader = UiDescriptionReader::new();
-    reader.send(choose(Command::SongWizard));
-    raise_tempo(&mut reader);
-    let wizard = reader.window().page_address().clone();
-    click_top_bar(&mut reader, Command::Play);
-    assert_eq!(playing_scenes(&reader), BTreeSet::from([FIRST_SCENE]));
-    assert!(!reader.is_subwindow_open(), "nothing is asked");
-    assert_eq!(*reader.window().page_address(), wizard, "the wizard stays open as it was");
 }

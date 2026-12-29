@@ -19,7 +19,6 @@ While working on an area, run only its tests, and the check once before committi
 
 | Area | Its tests |
 | --- | --- |
-| the song wizard's writing | `cargo test -p llamatron-tests wizard::`, `cargo test -p llamatron-song-writing` |
 | a generator | its crate's tests, `cargo test -p llamatron-tests playing::` |
 | a page | `cargo nextest run -p llamatron-ux` with the page's name |
 | a built-in synth | `cargo test -p llamatron-tests synths::` |
@@ -294,29 +293,6 @@ subcommands, each answers `--help`, and `-C FOLDER` names the folder it works in
 Makefile.dev build-analysis`), since it uses the tests' code, which the release never contains.
 
 ```
-llamatron-analysis show-wizard-song-measures [STYLE ...]
-                                                 # make -f Makefile.dev show-style NAME="slow blues", or show-styles for all: what sixty songs of the
-                                                 #   song wizard come to, of each style named or of every style, each measure's number
-                                                 #   beside the number to reach
-llamatron-analysis show-wizard-measure-list      # make -f Makefile.dev show-measures: every measure by subject, what it counts and the number
-                                                 #   to reach
-llamatron-analysis show-wizard-song-notes SUBGENRE SEED
-                                                 # the song that the song wizard makes of a subgenre from a seed, as notes to read: its key,
-                                                 #   tempo and type, then section by section its chords and, a line a track, each note by the
-                                                 #   beat it is written on and its name
-llamatron-analysis show-wizard-subgenre-averages SUBGENRE
-                                                 # what sixty songs of a subgenre have on average: their tempo, how many are in each key and
-                                                 #   of each form, and in each kind of section how often each track plays there and what:
-                                                 #   strikes a bar, velocity, pitch and length
-llamatron-analysis record-songs STYLE            # the notes, tempos and sounds of a style's sixty songs as they are now, written to
-                                                 #   development/comparisons/wizard_songs/, one file a style
-llamatron-analysis show-song-changes STYLE       # make -f Makefile.dev show-style-changes NAME="arena rock": what changed in a style's sixty
-                                                 #   songs since record-songs, and how the songs grow now; it fails on no change
-llamatron-analysis show-song-levels SONGS [STYLE ...]
-                                                 # make -f Makefile.dev show-style-levels NAME="arena rock" SONGS=12: how loud a style's songs are
-                                                 #   as heard, played offline
-llamatron-analysis generate-song-wav STYLE SEED FILE
-                                                 # make -f Makefile.dev build-song-wav: a WAV file of the song that a style of the song wizard makes from a seed
 llamatron-analysis show-set-levels SET ...       # make -f Makefile.dev show-set-levels SETS=...: how far each drum of a set is over the band, and
                                                  #   how much bass each player has
 llamatron-analysis compare-synth-presets SYNTH   # each preset of a type of the built-in synth, by the word a set file writes (organ): how

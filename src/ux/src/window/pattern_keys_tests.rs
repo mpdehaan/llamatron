@@ -6,6 +6,7 @@
 //! box, a step put in and taken out, the step playing lit, and ENTER on the Chord row opening the Chord dialog.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_document::testing::fixtures::wizard_song;
 use llamatron_document::Document;
 use llamatron_drawing::drawn::{DotArea, Role, DOTS_ACROSS};
 use llamatron_engine::realizer::TEST_SEED;
@@ -35,7 +36,7 @@ use llamatron_strings::labels::{
 use llamatron_strings::marks;
 
 use super::pattern_edits_tests::{
-    down_into_drawing, melodic_pattern, on_pattern, operated, press, set, wizard_song,
+    down_into_drawing, melodic_pattern, on_pattern, operated, press, set,
 };
 use super::tests::{choose, ARRANGE_KEY, MODE_KEYS, WAIT_STEP, WAIT_STEPS};
 use super::*;

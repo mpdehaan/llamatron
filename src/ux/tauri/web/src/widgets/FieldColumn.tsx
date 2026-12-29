@@ -7,7 +7,6 @@
 import { memo } from 'preact/compat';
 import {
   type UiColumnDescription,
-  UiColumnFrameValues,
   type UiDragDescription,
   UiDragLookKinds,
   type UiFieldDescription,
@@ -31,31 +30,28 @@ export function targetsOf(columns: UiColumnDescription[]): UiTargetId[] {
   return columns.flatMap((column) => column.fields.map((field) => field.target));
 }
 
-/** Whether a drag moves a slot of settings whole, as an effect's, whose tile is marked, and not a row of one, as a
- * tab's item. */
+/** Whether a drag moves a slot of settings whole, as an effect's, whose tile is marked, and not a row of one. */
 function isOfSlots(drag: UiDragDescription | null): boolean {
   return drag?.look.kind === UiDragLookKinds.NamedBox;
 }
 
 /** A column with the marks of the drag under way on its rows, where the drag moves rows. */
 function Column({ column, cursor, isBoxed, drag }: UiColumnShown) {
-  const { label_cells: label, value_cells: value, gauge_text: gaugeText, pair } = column.measure;
+  const { label_cells: label, value_cells: value, gauge_text: gaugeText } = column.measure;
   const cells = {
     '--label-cells': label,
     '--value-cells': value,
     ...gaugeTextCells(gaugeText),
     '--blank-lines': column.blank_lines_above,
   };
-  const pairCells = pair && { '--first-cells': pair.first_cells, '--second-cells': pair.second_cells };
   const spanned = column.info && { '--spanned-boxes': column.info.spanned_boxes };
-  const isItems = column.frame === UiColumnFrameValues.Items;
   const rowDrag = isOfSlots(drag) ? null : drag;
   const field = (each: UiFieldDescription) => <FieldRow field={each} cursor={cursor} drag={rowDrag} />;
-  const { heading, detail_headings: details } = column;
-  const classes = ['column', pair && 'with-pairs', isBoxed && 'box', isItems && 'items'].filter(Boolean);
+  const { heading } = column;
+  const classes = ['column', isBoxed && 'box'].filter(Boolean);
   return (
-    <div class={classes.join(' ')} style={{ ...cells, ...pairCells, ...spanned }}>
-      {heading !== null && <ColumnHeading heading={heading} details={details} />}
+    <div class={classes.join(' ')} style={{ ...cells, ...spanned }}>
+      {heading !== null && <ColumnHeading heading={heading} />}
       {column.fields.map(field)}
       {column.info && <InfoRow text={column.info.text} />}
     </div>
@@ -68,6 +64,6 @@ export const ShownColumn = memo(Column);
 
 /** The cursor as a column takes it: none where it is on none of its fields. */
 export function cursorIn(column: UiColumnDescription, cursor: UiTargetId | null): UiTargetId | null {
-  const isInside = column.fields.some((field) => field.target === cursor || field.second?.field?.target === cursor);
+  const isInside = column.fields.some((field) => field.target === cursor);
   return isInside ? cursor : null;
 }

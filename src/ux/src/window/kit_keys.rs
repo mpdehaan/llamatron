@@ -14,7 +14,7 @@ use llamatron_model::objects::pattern::hit_edits::TYPE_HIT_NUMBER;
 use llamatron_model::pages::sound_tabs::part_tabs::DRUMS;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::navigation::page_address::PageAddress;
-use llamatron_session::page_closing::{PageOpener, PageOpening};
+use llamatron_session::page_opening::{PageOpener, PageOpening};
 use llamatron_session::pattern_page::questions::PageQuestion;
 
 use crate::looks::bespoke::pattern::UiShownPattern;

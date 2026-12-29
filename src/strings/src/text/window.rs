@@ -107,7 +107,6 @@ impl ActionTitle {
     pub const CLEAR: &'static str = "clear";
     pub const GROUP: &'static str = "Group";
     pub const ADD: &'static str = "Add";
-    pub const SONG_WIZARD: &'static str = "Song wizard";
     pub const APPLY: &'static str = "Apply";
     pub const FILE_SETTINGS: &'static str = "File settings";
     pub const HELP: &'static str = "Help";

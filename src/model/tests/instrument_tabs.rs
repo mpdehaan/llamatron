@@ -313,8 +313,7 @@ impl ShownInstrument {
         let own = tabs.iter().flat_map(|tab| {
             let is_first_of_part = tab.name == tab.name.with_index_in_part(0);
             let counted = if is_first_of_part { 0 } else { tab.top.len() };
-            let rows = tab.placed_rows().skip(tab.above_tabs.len() + counted);
-            rows.map(|placed| placed.row.clone())
+            tab.placed_rows().skip(tab.above_tabs.len() + counted).cloned()
         });
         let placed = above.into_iter().chain(own).filter_map(|row| match row {
             PageRow::Setting { rows, setting } => Some((rows, vec![setting])),
@@ -388,7 +387,7 @@ impl ShownInstrument {
         let holder = GeneratorOwner::Track(self.track);
         let accompaniment = GeneratorAddress::BuiltIn { holder, kind: ACCOMPANIMENT };
         let tab = accompaniment.tab(self.scope()?)?;
-        let settings = tab.placed_rows().filter_map(|placed| match placed.row {
+        let settings = tab.placed_rows().filter_map(|row| match row {
             PageRow::Setting { setting, .. } => Some(*setting),
             _ => None,
         });

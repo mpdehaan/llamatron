@@ -15,7 +15,6 @@ use crate::editing::inherited::InheritedFrom;
 use crate::editing::picker::PickerText;
 use crate::editing::plain::{AsPlain as _, PlainValue};
 use crate::editing::row::CellLine;
-use crate::editing::setting::SettingId;
 use crate::editing::text_limit::TextLimit;
 use crate::editing::value::{TypedReading, ValueAccess};
 use crate::editing::value_error::ValueError;
@@ -77,8 +76,6 @@ pub struct ResolvedRow {
     /// The text under the list for each of `choices`, in the same order: what it is, or why it cannot be taken where the
     /// object stands; None for a list with none.
     pub footnotes: Option<Vec<String>>,
-    /// The setting whose field stands beside the row's on its line, where one does.
-    pub second_field: Option<SettingId>,
     /// The text beside each of `choices` in its picker, in the same order; None where the choices stand alone.
     pub choice_details: Option<Vec<String>>,
     /// The value as the object where it stands words it; None where it shows as itself.
@@ -118,17 +115,6 @@ fn footnote_texts<O: HasSettings, C>(
     Some(choices.iter().map(text).collect())
 }
 
-/// The line shown directly under a row's field; None where it has none, or an empty one.
-fn remark_text<O: HasSettings, C>(
-    row: &ObjectSetting<O, C>,
-    object: &O,
-    context: &C,
-) -> Option<String> {
-    let fixed = row.remark.map(str::to_string);
-    let remark = row.remark_by.map_or(fixed, |remark| Some(remark(object, context)));
-    remark.filter(|remark| !remark.is_empty())
-}
-
 impl ResolvedRow {
     /// The facts of an object's row, the object standing where its context says, its default worked out on a copy of
     /// its own settings alone.
@@ -153,9 +139,9 @@ impl ResolvedRow {
             range.map(|number| heard(object, context, number)).collect()
         });
         ResolvedRow {
-            label: row.label_by.map_or(row.label, |label| label(object, context)),
+            label: row.label,
             short_label: row.short_label,
-            remark: remark_text(row, object, context),
+            remark: row.remark.map(str::to_string),
             setting: Some(row.file_key()),
             line: row.line,
             number: row.number,
@@ -183,7 +169,6 @@ impl ResolvedRow {
             title: title.or_else(|| row.title.clone()),
             picker: row.picker,
             list_title: list_title.filter(|title| !title.is_empty()),
-            second_field: row.second_field_by.and_then(|second| second(object, context)),
             shown: row.shown_by.map(|shown| shown(object, context)),
             reading: value.reading(),
         }

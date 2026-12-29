@@ -1,10 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Every object that lists its settings, across the crates: the model's objects, every generator kind, the song
-//! wizard's choices, an import's choices, and a sound's own settings, its effect blocks,
-//! mixers, modulator slots and Mod Matrix routes. Each layout's tabs place only settings it lists, so that no setting a page means to show is lost
-//! from it unseen. Each crate's own walk holds what its objects keep; this one holds what spans the crates.
+//! Every object that lists its settings, across the crates: the model's objects, every generator kind, an import's
+//! choices, and a sound's own settings, its effect blocks, mixers, modulator slots and Mod Matrix routes. Each layout's
+//! tabs place only settings it lists, so that no setting a page means to show is lost from it unseen.
 
 use std::any::type_name;
 
@@ -28,11 +27,6 @@ use llamatron_model::objects::song::settings::SongContext;
 use llamatron_model::objects::song::{Draw, Song};
 use llamatron_model::objects::track::settings::TrackContext;
 use llamatron_model::objects::track::Track;
-use llamatron_song_writing::choices::composition::Composition;
-use llamatron_song_writing::choices::drummer::DrummerChoices;
-use llamatron_song_writing::choices::member::MemberChoices;
-use llamatron_song_writing::choices::section::ChosenSection;
-use llamatron_song_writing::choices::{WizardChoices, WizardChoicesContext};
 use llamatron_synthesis::mixers::MixerChannel;
 use llamatron_synthesis::synth::matrix::route_context::RouteContext;
 use llamatron_synthesis::synth::matrix::settings::MatrixRoute;
@@ -93,11 +87,6 @@ fn every_tab_places_only_settings_its_object_lists() {
         unlisted_in::<Groove, ()>(),
         unlisted_in::<NamedKeyswitch, ()>(),
         unlisted_in_generators(),
-        unlisted_in::<WizardChoices, WizardChoicesContext<'static>>(),
-        unlisted_in::<Composition, WizardChoicesContext<'static>>(),
-        unlisted_in::<DrummerChoices, WizardChoicesContext<'static>>(),
-        unlisted_in::<MemberChoices, WizardChoicesContext<'static>>(),
-        unlisted_in::<ChosenSection, WizardChoicesContext<'static>>(),
         unlisted_in::<ImportChoices, ()>(),
         unlisted_in::<SynthSound, SoundContext>(),
         unlisted_in::<EffectBlock, ()>(),

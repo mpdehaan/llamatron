@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The rows of a part of an object a person fills in before it changes the set, such as a player of a new song's band,
-//! so that its fields are read, described and changed as every page's are, the change stored on the object alone.
+//! The rows of a part of an object a person fills in before it changes the set, such as a MIDI file's import, so that
+//! its fields are read, described and changed as every page's are, the change stored on the object alone.
 
 use std::sync::Arc;
 
@@ -31,7 +31,7 @@ pub struct PendingField {
     pub setting: SettingId,
 }
 
-/// The rows of a part of a pending object, the object as it stood when its page was described.
+/// The rows of a part of a pending object, the object as it was when its dialog was described.
 #[derive(Clone, Debug)]
 pub struct PendingRows {
     pub object: SharedPending,
@@ -39,7 +39,7 @@ pub struct PendingRows {
 }
 
 impl PendingRows {
-    /// The object as the change so far leaves it, else as it stood when its page was described.
+    /// The object as the change so far leaves it, else as it was when its dialog was described.
     fn current(&self, changed: Option<&SharedPending>) -> SharedPending {
         changed.unwrap_or(&self.object).clone()
     }

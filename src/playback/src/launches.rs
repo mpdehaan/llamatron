@@ -778,14 +778,12 @@ impl Playback {
     }
 
     /// Play through the sound output that the global settings choose from now on: where that is another than before, what
-    /// plays stops, and the next play opens the new one, the plugins loaded at its rate. Whether it is another.
-    pub fn play_through_output(&mut self, chosen: ChosenOutput) -> bool {
-        if !choose_saved_output(chosen) {
-            return false;
+    /// plays stops, and the next play opens the new one, the plugins loaded at its rate.
+    pub fn play_through_output(&mut self, chosen: ChosenOutput) {
+        if choose_saved_output(chosen) {
+            self.close();
+            self.plugins.use_output_rate();
         }
-        self.close();
-        self.plugins.use_output_rate();
-        true
     }
 
     /// Stop everything playing and close both engines, with the sound output, the audio inputs and the MIDI devices they

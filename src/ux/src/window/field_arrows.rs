@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Where an arrow moves the cursor from a field of a details page, by where the fields stand on the
-//! glass: Up and Down first to the next field of the field's own column, of a line of two the one nearest across, and
+//! glass: Up and Down first to the next field of the field's own column, and
 //! only where the column ends there, across to the band above or below: to the column at the same place in its row where there is
 //! one (Drone's OSCILLATORS and TONE, whatever their widths); else to its nearest field that overlaps the field across,
 //! else to its nearest field (as Up from Transpose reaches the track's Name), never to another column of the field's own
@@ -163,22 +163,24 @@ struct UiColumnPlace {
 }
 
 /// The fields of one column where they stand, by where the column stands, its left and right edges, and the line its
-/// band starts on: a line's one field across the whole of it, or in a column with lines of two fields where their
-/// first stands, and its second to the right of that.
+/// band starts on, each across the whole of its line.
 fn column_boxes(
     each: &UiColumnDescription,
     UiColumnPlace { band, column, place }: UiColumnPlace,
     (left, right): (u32, u32),
     top: u32,
 ) -> impl Iterator<Item = UiFieldBox> + '_ {
-    let edge_left = left + each.measure.label_cells + LABEL_GAP_CELLS;
-    let first_right = each.measure.pair.map_or(right, |pair| edge_left + pair.first_cells);
-    each.fields.iter().enumerate().flat_map(move |(row, first)| {
-        let line = top + each.line_of(row);
-        first.on_line().enumerate().filter_map(move |(at, field)| {
-            let id = Focus::Field(field.id()?.clone());
-            let (left, right) = if at == 0 { (left, first_right) } else { (first_right, right) };
-            Some(UiFieldBox { id, band, column, row, left, right, line, place })
+    each.fields.iter().enumerate().filter_map(move |(row, field)| {
+        let id = Focus::Field(field.id()?.clone());
+        Some(UiFieldBox {
+            id,
+            band,
+            column,
+            row,
+            left,
+            right,
+            line: top + each.line_of(row),
+            place,
         })
     })
 }

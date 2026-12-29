@@ -6,7 +6,7 @@
 
 use std::slice::from_ref;
 
-use llamatron_document::testing::fixtures;
+use llamatron_document::testing::fixtures::wizard_song;
 use llamatron_document::Document;
 use llamatron_model::commands::dialog::{Answer, Dialog, DialogInput};
 use llamatron_model::commands::operation::{Operation, Request, Target};
@@ -26,7 +26,7 @@ use llamatron_strings::text::window::MSG_WINDOW_ROLL_TAB;
 
 use super::*;
 use crate::testing::constants::{
-    MANIPULATED_STEP, MANIPULATE_KEY, MANIPULATION_NUMBER, SIZED_STEPS, UNDO_KEY, WIZARD_SEED,
+    MANIPULATED_STEP, MANIPULATE_KEY, MANIPULATION_NUMBER, SIZED_STEPS, UNDO_KEY,
 };
 use crate::testing::{
     click_on, key_stroke, subwindow_marks, subwindow_rows, subwindow_tab_target, subwindow_tabs,
@@ -37,10 +37,6 @@ use crate::window::tests::type_and_answer;
 /// The keys this file presses, each by what it does here.
 const LOAD_OVER_KEY: Key = Key::Character('o');
 const SIZE_KEY: Key = Key::Character('s');
-
-pub(super) fn wizard_song() -> Document {
-    fixtures::wizard_song(fixtures::arena_rock(), WIZARD_SEED)
-}
 
 /// A melodic pattern of the wizard's song that more than one clip plays, that has a note on the step the tests'
 /// cursor goes to and more steps than that, and another of its kind.

@@ -5,6 +5,7 @@
 //! topmost, on Arrange, on a page of sides (its first side), of tabs (its first tab) or of neither (its upper left
 //! field) and in the sidebar; in a pattern's drawing to its first step; never in the legend.
 
+use llamatron_document::testing::fixtures::wizard_song;
 use llamatron_model::commands::command::Command;
 use llamatron_model::constants::tabs;
 use llamatron_session::input::key::Key;
@@ -19,9 +20,7 @@ use crate::description::details::UiDetailsDescription;
 use crate::testing::constants::{ENGINE_FIELD, MATRIX_TRACK, TEST_SCENE, TEST_TRACK};
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
-use crate::window::pattern_edits_tests::{
-    down_into_drawing, melodic_pattern, on_pattern, wizard_song,
-};
+use crate::window::pattern_edits_tests::{down_into_drawing, melodic_pattern, on_pattern};
 use crate::window::UiWindow;
 
 /// A clip of the tests' set, by its track and scene.
