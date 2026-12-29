@@ -10,16 +10,18 @@ use serde_json::Value;
 
 use crate::arrange::UiDragShown;
 use crate::constants::{
-    ARRANGE_KEY, DOWN, ENTER, ESCAPE, JUMP, RIGHT, SINGLE_CLICK, TUNE_TRACK, UNDO,
+    ARRANGE_KEY, DOWN, ENTER, ESCAPE, JUMP, LEAST_SIZE, RIGHT, SINGLE_CLICK, TUNE_TRACK, UNDO,
 };
 use crate::edits::value_of;
+use crate::lists::{choose_mode, close_list, PATTERNS};
 use crate::main_paths::DELETE;
 use crate::pattern_in_use::{shown, UiPatternOnPage, ROLL_TAB};
 use crate::roll::drag;
 use crate::tour::UiTour;
-use crate::wizard_steps::LEAST_SIZE;
 use crate::UiDoorStep;
 
+/// How far past the drawing's last word a drag goes on, which is past the overview's end.
+const COLUMNS_PAST_THE_END: u32 = 20;
 const STEPS_FIELD: &str = "Steps";
 const COMPARE_FIELD: &str = "Compare with";
 /// The pattern compared, and the rows of the list under (none) it is on.
@@ -135,10 +137,10 @@ fn the_overview_scrolls_the_steps(tour: &mut UiTour, size: &str) {
         return;
     };
     let numbers = opened.step_numbers();
-    drag(tour, end, end);
+    drag(tour, end, (end.0, end.1 + COLUMNS_PAST_THE_END));
     let at_end = shown(tour).step_numbers();
     let is_at_end = at_end.last().is_some_and(|last| *last == MANY_STEPS.to_string());
-    tour.expect(is_at_end, format!("a press on the overview's end shows steps {at_end:?}"));
+    tour.expect(is_at_end, format!("a drag past the overview's end shows steps {at_end:?}"));
     tour.picture_named(&format!("roll at the overview's end{size}"));
     drag(tour, end, (end.0, 0));
     let at_start = shown(tour).step_numbers();
@@ -181,6 +183,7 @@ fn the_bar_is_beside_a_roll_of(tour: &mut UiTour, count: i64) {
 /// A pattern of the sidebar dragged over Compare with outlines the field, and let go there it is compared until Bksp
 /// takes it away.
 fn a_pattern_dragged_over_compare_with_outlines_it(tour: &mut UiTour, size: &str) {
+    choose_mode(tour, PATTERNS);
     tour.click(COMPARE_FIELD);
     tour.press(&[ESCAPE]);
     let (from, onto) = (COMPARED.to_string(), COMPARE_FIELD.to_string());
@@ -192,6 +195,7 @@ fn a_pattern_dragged_over_compare_with_outlines_it(tour: &mut UiTour, size: &str
     expect_compared(tour, COMPARED);
     tour.press(&[DELETE]);
     expect_compared(tour, NONE);
+    close_list(tour);
 }
 
 /// Compare with shows a pattern's name, or that none is chosen.

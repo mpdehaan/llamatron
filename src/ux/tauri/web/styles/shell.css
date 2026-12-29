@@ -1,8 +1,8 @@
 /* llamatron: a music program */
 /* Copyright (C) 2026  Michael DeHaan */
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-/* The shell: the top bar and the sidebar beside the page region, each a panel set into the black case, in the same
-   place and of the same size on every page. */
+/* The window round its glass, and what is drawn alike wherever it is on the glass: a button, a scroll mark, a dialog, a
+   dropdown and an icon. */
 
 html,
 body {
@@ -10,20 +10,18 @@ body {
   height: 100%;
   overflow: hidden;
   background: var(--case);
-  color: var(--number-ink);
-  font-family: var(--font-labels);
   user-select: none;
   cursor: default;
 }
 
-/* Every character drawn as itself, never joined with the next into one sign (the glass's type joins "ff", "fi" and
-   "fl"), in every element: a box to type into takes its type's settings from the engine's own style, never from the
-   page around it. A contextual alternate joins nothing and stays, such as the labels' colon raised after capitals. */
+/* Every character drawn as itself, never joined with the next into one sign, in every element: a box to type into takes
+   its type's settings from the engine's own style, never from the page around it. A contextual alternate joins nothing
+   and stays, such as the labels' colon raised after capitals. */
 * {
   font-variant-ligatures: no-common-ligatures no-discretionary-ligatures no-historical-ligatures;
 }
 
-/* The case shows round the panels, the same margin on every side; never smaller than the window's least size, in a
+/* The case shows round the glass, the same margin on every side; never smaller than the window's least size, in a
    view smaller still cut at its right and foot. */
 #window {
   display: flex;
@@ -31,547 +29,64 @@ body {
   height: 100%;
   min-width: var(--window-least-width);
   min-height: var(--window-least-height);
-  padding: var(--page-glass-near);
+  padding: var(--case-margin);
   box-sizing: border-box;
 }
 
-/* Every button off the glass, raised as a calculator's key, sunk while pressed; one on the glass is drawn as the
-   glass draws a box, flat. */
-.bar-button:not(.glass-stack *),
-.song-button,
-.mode {
-  border-radius: var(--key-corner);
-  background-color: var(--key-gray);
-  background-image: var(--key-dish);
-  box-shadow: var(--key-raised);
-}
-
-.bar-button:active:not(.greyed, .glass-stack *),
-.song-name:active,
-.song-list:active,
-.mode:active {
-  box-shadow: var(--key-sunk);
-}
-
-/* The bar's controls after the sidebar's mode keys start at the page's glass's left edge and end at its right edge, so
-   that Back to Arrange, the bar's first, and the clock stand in line with the glass under them. */
-.top-bar {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: calc(var(--gap) * 2);
-  height: var(--top-bar-height);
-  padding: 0 var(--gap) 0 calc(var(--sidebar-width) + var(--page-glass-near));
-  box-sizing: border-box;
-  flex-shrink: 0;
-}
-
-/* The sidebar's mode keys at the bar's left, directly above the sidebar and within its width, standing apart from
-   the bar's other controls. */
-.top-bar .modes {
-  position: absolute;
-  left: var(--gap);
-  width: calc(var(--sidebar-width) - 2 * var(--gap));
-}
-
-/* The page's caption, a strip of glass as tall as the sidebar's heading, as wide as the page's glass under it and
-   on the line of the sidebar's heading beside it, so that the two strips line up and both glasses start on one line. */
-.page-caption {
-  flex-shrink: 0;
-  margin: var(--gap) var(--gap) var(--gap) var(--page-glass-near);
-}
-
-/* The set's file name in a box of its own width, and the song's name in its button, each cut at its right, so that
-   nothing after them moves. */
-.set-name,
-.song-button {
-  font-size: var(--label-size);
-  font-weight: var(--label-weight);
-  letter-spacing: var(--label-spacing);
-  word-spacing: var(--label-word-spacing);
-  color: var(--label-ink);
-  white-space: pre;
-}
-
-.set-name,
-.song-name {
-  min-width: 0;
-  overflow: hidden;
-}
-
-/* The set's file name in a thin light gray box of its own width, which is no button, so that the name does not float
-   in the bar. */
-.set-name {
-  display: flex;
-  flex: 0 0 var(--set-name-width);
-  align-items: center;
-  height: var(--bar-button-height);
-  padding: 0 var(--clock-padding);
-  box-sizing: border-box;
-  border: var(--hairline) solid var(--button-outline);
-}
-
-/* A text too long for its place on a bar, the set's file name, the song's or the status, cut at its right with "…", as
-   the text UI cut a name or the status. */
-.cut-text {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* The song's button: its name, then its ▾, the two parts of one button of its own width, which a long name never
-   widens. */
-.song-button {
-  display: flex;
-  flex: 0 0 var(--song-button-width);
-  min-width: 0;
-  height: var(--bar-button-height);
-  box-sizing: border-box;
-  border: var(--hairline) solid var(--button-outline);
-  color: var(--top-bar-middle-ink);
-}
-
-.song-name,
-.song-list {
-  display: flex;
-  align-items: center;
-  padding: 0 var(--clock-padding);
-  cursor: pointer;
-}
-
-.song-name {
-  flex: 1;
-}
-
-.song-list {
-  border-left: var(--hairline) solid var(--button-outline);
-}
-
-/* The middle controls, the set's buttons and the Song wizard before the stripe, in yellow where they apply and are not
-   idle. */
-.top-bar .button-bar:not(.stripe ~ *) .bar-button:not(.greyed, .idle) {
-  color: var(--top-bar-middle-ink);
-}
-
-/* The top bar's buttons are their icons alone, their words under the pointer, a little room at each side. Theirs and
-   the mode keys' icons, an even number of pixels tall in a key of an odd number, have the one pixel over under them, so
-   that each stands on whole pixels. */
-.top-bar .bar-button {
-  padding: 0 calc(var(--gap) * 0.875);
-}
-
-.top-bar :is(.bar-button, .mode) {
-  padding-bottom: 1px;
-}
-
-.top-bar .bar-button .icon {
-  width: var(--top-bar-icon-size);
-  height: var(--top-bar-icon-size);
-}
-
-/* Back to Arrange's icon as wide as its own drawing, so that Back's arrow is its arrow at the same size (3395 A). */
-.top-bar .bar-button[data-action='BackToArrange'] .icon {
-  width: var(--back-to-arrange-icon-width);
-}
-
-.top-bar .button-word {
-  display: none;
-}
-
-.song-name:hover,
-.song-list:hover {
-  color: var(--heading-ink);
-}
-
-/* The stripe, in the color of the page shown, takes the room between the Song wizard and the buttons that play, a
-   margin of plain bar at each end, so that those buttons fill from the bar's right, before the clock, and a button not
-   shown moves nothing at its right. */
-.top-bar .stripe {
-  flex: 1;
-  align-self: stretch;
-  min-width: var(--stripe-least-width);
-  margin: var(--stripe-inset) var(--stripe-margin);
-  background: var(--page-color);
-}
-
-/* A part of the top bar that has left it as the window narrowed (leaving.ts) takes no room, nor does the song's button
-   or a bar of buttons once every part of it has left; the buttons that play still fill from the bar's right once the
-   stripe has left, and a group's gap stands before its first button still shown. */
-.top-bar [hidden],
-.top-bar :is(.button-bar, .song-button):has(> [hidden]):not(:has(> :not([hidden]))) {
-  display: none;
-}
-
-.top-bar .stripe ~ .button-bar {
-  margin-left: auto;
-}
-
-.top-bar .bar-button.group-start[hidden] + .bar-button {
-  margin-left: var(--bar-group-gap);
-}
-
-/* The top bar's button under the keys' cursor, while the keys are on the bar, in the cursor's color. */
-.top-bar .cursor,
-.song-button:has(> .cursor) {
-  border-color: var(--amber-border);
-  color: var(--amber-light);
-}
-
-/* A part of the song's button under the cursor lights the whole button's outline, never the line between its parts. */
-.song-button > .cursor {
-  border-color: var(--button-outline);
-}
-
-/* The clock on its pane of glass, as an LCD's digits, farthest right on the bar, after Play and Stop. */
-.clock {
-  flex: 0 0 var(--clock-place);
-  box-sizing: border-box;
-  white-space: pre;
-  padding: 0 calc((var(--clock-place) - var(--clock-width)) / 2);
-  font-size: var(--clock-size);
-  line-height: var(--clock-line);
-  text-align: right;
-}
-
-/* A bar of buttons: an icon, or the title where there is none; greyed where it does not apply; idle in the greyed ink
-   but still pressed, sinking and lighting under the pointer as one that applies; lit where it is on, in green, with no
-   glow. */
+/* A bar of buttons, a wider gap before each group. */
 .button-bar {
   display: flex;
   align-items: center;
-  gap: var(--bar-gap);
-}
-
-.bar-button {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--gap) / 2);
-  height: var(--bar-button-height);
-  padding: 0 var(--clock-padding);
-  box-sizing: border-box;
-  border: var(--hairline) solid var(--button-outline);
-  color: var(--label-ink);
-  font-size: var(--heading-size);
-  font-weight: var(--label-weight);
-  letter-spacing: var(--label-spacing);
-  word-spacing: var(--label-word-spacing);
-  white-space: pre;
-  cursor: pointer;
+  gap: var(--gap);
 }
 
 .bar-button.group-start:not(:first-child) {
   margin-left: var(--bar-group-gap);
 }
 
-.bar-button:hover:not(.greyed) {
-  color: var(--heading-ink);
+/* Every button on the glass, wherever it is, drawn exactly as a tab is: its word in the label type in a box a shade
+   lighter than the glass, lighter still under the pointer and in reverse video under the keys' cursor. */
+.bar-button {
+  display: flex;
+  align-items: center;
+  gap: var(--tab-gap);
+  height: var(--tab-line);
+  padding: 0 var(--tab-padding);
+  box-sizing: border-box;
+  border: var(--box-outline);
+  background: var(--button-fill);
+  color: var(--glass-ink);
+  font-family: var(--font-labels);
+  font-size: var(--tab-size);
+  font-weight: var(--heading-weight);
+  word-spacing: var(--label-word-spacing);
+  white-space: pre;
+  cursor: pointer;
 }
 
+.bar-button:hover:not(.greyed, .loading) {
+  background: var(--lit-fill);
+}
+
+/* A button that does not apply or is idle, its word and box in a light tint of the ink. */
 .bar-button:is(.greyed, .idle) {
-  color: var(--greyed-ink);
+  border-color: var(--off-ink);
+  background: none;
+  color: var(--off-ink);
 }
 
 .bar-button.greyed {
   cursor: default;
 }
 
-.bar-button.lit {
-  color: var(--green-lit);
-}
-
-/* The top bar's Play and Listen in green, its Stop and Silence in red, where they apply. */
-.top-bar .bar-button:is([data-action='Play'], [data-action='Listen']):not(.greyed) {
-  color: var(--play-ink);
-}
-
-.top-bar .bar-button:is([data-action='Stop'], [data-action='Silence']):not(.greyed) {
-  color: var(--stop-ink);
-}
-
-.middle {
-  display: flex;
-  flex: 1;
-  min-height: 0;
-}
-
-/* The sidebar's glass, its foot's buttons on it, ends on the line the page's glass ends on. */
-.sidebar {
-  display: flex;
-  flex-direction: column;
-  gap: var(--gap);
-  width: var(--sidebar-width);
-  padding: var(--gap);
-  padding-bottom: var(--page-glass-near);
-  box-sizing: border-box;
-  flex-shrink: 0;
-}
-
-/* The modes' icons, larger than the text's, in one row of six, each in a cell of the same size. */
-.modes {
-  display: grid;
-  grid-template-columns: repeat(var(--modes-a-row), 1fr);
-  gap: var(--gap);
-}
-
-/* A mode's key as tall as every other button of the top bar, its tops and bottoms on theirs; six keys to a row leave
-   it room for its icon alone. */
-.mode {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: var(--bar-button-height);
-  padding: 0;
-  box-sizing: border-box;
-  border: var(--hairline) solid var(--button-outline);
-  color: var(--label-ink);
-  font-size: var(--label-size);
-  font-weight: var(--label-weight);
-  letter-spacing: var(--label-spacing);
-  word-spacing: var(--label-word-spacing);
-  cursor: pointer;
-}
-
-.mode .icon {
-  width: var(--mode-icon-size);
-  height: var(--mode-icon-size);
-}
-
-/* Each mode's icon in the color of the pages it lists. */
-.mode[data-page-color] .icon {
-  color: var(--page-color);
-}
-
-.mode:hover {
-  color: var(--heading-ink);
-}
-
-/* The mode shown: its key held down into the panel, faintly outlined. */
-.mode.chosen {
-  box-shadow: var(--key-sunk), var(--key-on-outline);
-}
-
-/* The icon under the icons' cursor, while the keys are on them, in the cursor's color. */
-.mode.cursor {
-  border-color: var(--amber-border);
+.bar-button.cursor:not(.top-bar *) {
   color: var(--amber-light);
-}
-
-/* The sidebar's heading and the page's caption: strips of glass a little taller than the filter box, in the heading's
-   type a size larger, a name too long cut at its right. The caption's own words come in capitals, a name as typed. */
-.sidebar-heading,
-.page-caption {
-  display: flex;
-  align-items: center;
-  height: var(--caption-height);
-  padding: 0 var(--gap);
-  font-family: var(--font-labels);
-  font-size: var(--caption-size);
-  font-weight: var(--heading-weight);
-  letter-spacing: var(--heading-spacing);
-  word-spacing: var(--label-word-spacing);
-  white-space: pre;
-}
-
-.sidebar-heading {
-  text-transform: uppercase;
-}
-
-/* The path's names are larger than the words before and after them, and set as names are, with no room added between
-   their letters. */
-.path {
-  font-size: var(--path-size);
-  letter-spacing: normal;
-  word-spacing: var(--label-word-spacing);
-}
-
-:is(.path-label, .path-after) {
-  font-size: var(--path-label-size);
-  letter-spacing: var(--path-label-spacing);
-}
-
-/* The path's parts (3381 A): each part's words a space apart, its name underlined, which a click shows its page by;
-   the separator a space from the parts either side of it; and the circle starting the path and the heading, a space
-   before their words (3394). */
-.path,
-.path-part,
-.sidebar-heading {
-  gap: var(--path-gap);
-}
-
-/* The path over the page, which gives up its room last: whole while the status beside it has its least width, then cut
-   by no more than that takes. */
-.path {
-  display: flex;
-  flex: 0 1 auto;
-  align-items: center;
-  min-width: 0;
-  overflow: hidden;
-}
-
-/* A text of the strip cut where its room ends: as wide as its least width, or as its words where they are narrower,
-   and wider in the room left, up to its words, in the order the strip gives its room: the status before the room
-   beside it; the path's last part, whose page is shown, before the parts before it; and in a part the words before
-   the name, then the name, then the words after it. */
-:is(.status, .path-part, .path-label, .path-link, .path-after) {
-  flex-shrink: 0;
-  min-width: 0;
-  max-width: max-content;
-}
-
-.status,
-.path-part:last-child,
-.path-link {
-  flex-grow: var(--grows-first);
-}
-
-.path-label {
-  flex-grow: var(--grows-before-first);
-}
-
-.status-room,
-.path-part,
-.path-after {
-  flex-grow: 1;
-}
-
-/* The room between the path and the status, which takes all they leave, so that the status always ends at the same
-   edge; the separator in its middle shows only where fewer than four of the path's gaps are left, as wide as three. */
-.status-room {
-  font-size: var(--path-size);
-  flex-basis: calc(3 * var(--path-gap));
-  flex-shrink: 0;
-  container-type: inline-size;
-  text-align: center;
-}
-
-@container (min-width: 2.4em) {
-  .status-separator {
-    display: none;
-  }
-}
-
-/* The status at the right end of the path's strip: what the last input told, cut at its right where the room is too
-   narrow; a refusal inverted, with its mark, until the next input. */
-.status {
-  display: flex;
-  box-sizing: border-box;
-  flex-basis: var(--status-least-width);
-  align-items: center;
-  gap: var(--path-gap);
-  padding: 0 calc(var(--gap) / 2);
-}
-
-.status.refusal {
-  color: var(--amber-light);
-}
-
-/* A small filled circle in the color of a group of pages, a color on the glass by the user's word (3394). */
-.color-dot {
-  flex-shrink: 0;
-  width: var(--color-dot-size);
-  height: var(--color-dot-size);
-  border-radius: 50%;
-  background: var(--page-color);
-}
-
-/* Arrange's own gray is hard to see on the glass, so its circle alone is in the glass's ink, as the path's words are. */
-.color-dot[data-page-color='Home'] {
-  background: var(--glass-ink);
-}
-
-.path-part {
-  display: flex;
-  flex-basis: var(--path-part-least-width);
-  align-items: center;
-}
-
-.path-label,
-.path-after {
-  flex-basis: 0;
-}
-
-.path-link {
-  flex-basis: var(--path-name-least-width);
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-/* The llama in place of Arrange's name, its dots the glass's own, drawn sharp, a box of its own centered in the bar
-   rather than standing on the line of the text (UX-96). */
-.path-link .icon {
-  display: block;
-  width: var(--llama-size);
-  height: var(--llama-size);
-  shape-rendering: crispEdges;
-}
-
-/* The sidebar's pane of glass: the filter's row at its top, the list under it taking the rest. */
-.sidebar-glass {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
-  gap: var(--gap);
-  padding: var(--gap);
-}
-
-/* The box the sidebar's list is filtered by, taking the row's whole width in every mode, so that nothing of it moves
-   from mode to mode. It is a field drawn on the glass, outlined in its ink (LCD.8); while the keys are in it, it takes
-   the cursor's heavy outline inside its own, as the list's row under the keys' cursor takes it inside its edges, the
-   main glass's cursor (LCD.8). */
-.filter {
-  box-sizing: border-box;
-  border: var(--heavy-line) solid var(--glass-ink);
-  background: none;
-  color: var(--glass-ink);
-  font: inherit;
-}
-
-.filter:focus,
-.sidebar-list .table-row.cursor {
-  box-shadow: inset 0 0 0 var(--cursor-outline) var(--glass-ink);
-}
-
-.filter-row {
-  display: flex;
-  align-items: stretch;
-  gap: var(--gap);
-  height: var(--filter-height);
-  flex-shrink: 0;
-}
-
-/* The field whose text is typed. */
-.filter {
-  flex: 1;
-  min-width: 0;
-  padding: 0 var(--gap);
-  outline: none;
-}
-
-/* The filter's placeholder while it is empty, in a light tint of the glass's ink (the board), gone once typing
-   starts. */
-.filter::placeholder {
-  color: var(--glass-ink);
-  opacity: var(--placeholder-tint);
-}
-
-.sidebar-list {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  flex: 1;
-  min-height: 0;
-}
-
-.sidebar-list > .scroll-area {
-  flex: 1;
-  min-width: 0;
 }
 
 /* The scroll mark, the one way every area that scrolls shows it (LCD.8, 3387 A): at the area's right edge, or under it
-   for an area that scrolls across, standing only where the area holds more than it shows that way; a thin track in a
-   tint of the ink along the area's whole length, and on it a block in the ink as long as the share shown, standing
-   where it stands in the whole. Dragging the block moves the area with it (3552). */
+   for an area that scrolls across, there only where the area contains more than it shows that way; a thin track in a
+   tint of the ink along the area's whole length, and on it a block in the ink as long as the share shown, at the place
+   of what is shown in the whole. Dragging the block moves the area with it (3552). */
 .scroll-frame:not([data-overflows]) > .scroll-mark:not(.across-mark),
 .scroll-frame:not([data-overflows-across]) > .scroll-mark.across-mark {
   display: none;
@@ -636,57 +151,6 @@ body {
   min-width: 0;
 }
 
-/* Every mode's list is as wide as the list's room, whether its rows show pictures or not, so that the cursor's outline
-   and the rule over "+ Add" run across it alike in every mode (LCD.8). It ends with "+ Add", no blank line under it,
-   so that the scroll mark's block reaches its track's foot as "+ Add" comes into view. */
-.sidebar-list .table {
-  width: auto;
-  margin-bottom: 0;
-}
-
-/* A row's room inside the cursor's outline, so that its dot and its picture stand clear of it, as the board draws. */
-.sidebar-list .table-row {
-  padding: 0 var(--gap);
-}
-
-/* A group's heading in the list, "▾ BEATS" open or "▸ TUNES" folded (LCD.8): its title in capitals from the row's left
-   edge over the mark's cell, so that the group's rows stand indented under it, shaded as Arrange's headers are. */
-.sidebar-list .table-row.group-heading {
-  background: var(--header-tint);
-  text-transform: uppercase;
-}
-
-/* Every heading after the first stands a blank line under the group above it (the user, 2026-12-18), no more, so that
-   every row stands on a line of the list, whose foot then cuts none. */
-.sidebar-list .table-row.group-heading ~ .table-row.group-heading {
-  margin-top: var(--glass-line);
-}
-
-.sidebar-list .table-row.group-heading > .cursor-mark {
-  display: none;
-}
-
-.sidebar-list .table-row.group-heading > .cell {
-  grid-column: 1 / -1;
-}
-
-/* The sidebar's foot, on the sidebar's glass under its list, keeps the room of its row of buttons in every mode, empty
-   where a mode has none, so that the list's room never changes its size. Its buttons are drawn as every button on the
-   glass is, by their words alone (the user, 2026-12-18). */
-.sidebar-foot {
-  flex-shrink: 0;
-  min-height: var(--foot-button-line);
-}
-
-.sidebar-foot .bar-button .icon {
-  display: none;
-}
-
-/* The paint roller is drawn in the color the glass is lit in. */
-.top-bar .bar-button[data-action='GlassColor'] .icon {
-  color: var(--glass-backlight);
-}
-
 /* The page's glass round a dialog boxed inside it, left as it is, a click on which closes the dialog. */
 .subwindow-shade {
   position: absolute;
@@ -727,7 +191,7 @@ body {
   border: var(--box-outline);
   box-shadow: var(--box-shadow);
   color: var(--glass-ink);
-  font-family: var(--font-glass);
+  font-family: var(--font-numbers);
   font-size: var(--glass-size);
   line-height: var(--glass-line);
 }
@@ -743,7 +207,6 @@ body {
   min-height: 0;
   padding: 0;
   background: none;
-  box-shadow: none;
 }
 
 /* A dialog's box to type into, such as Save As's file name: the glass's type, outlined in its ink. */
@@ -753,13 +216,13 @@ body {
   outline: none;
   background: none;
   color: var(--glass-ink);
-  font-family: var(--font-glass);
+  font-family: var(--font-numbers);
   font-size: var(--glass-size);
 }
 
 /* A dialog's box on its drawing's last line, such as the Keyswitch Map's slot's name: laid over that line, which the
-   drawing leaves blank, in the drawing's type and as tall as one of its lines, so that the dialog keeps its size as the
-   box comes and goes (G-117a). */
+   drawing leaves blank, in the drawing's type and as tall as one of its lines, so that the dialog's size does not
+   change as the box comes and goes (G-117a). */
 .dialog-box.on-last-line {
   position: absolute;
   left: 0;
@@ -786,55 +249,6 @@ body {
 .page-buttons {
   flex-shrink: 0;
   margin-block: var(--glass-line);
-}
-
-/* Every button on the glass, a page's, those above its tabs, the sidebar's foot's, a dialog's, those at the foot of a
-   tab's settings and those among a part's settings in the panel under the tiles, drawn exactly as a tab is: its word in
-   the label type in a box a shade lighter than the glass, lighter still under the pointer and inverted under the keys'
-   cursor; and a pattern editor's mark, with no box. */
-:is(.page-buttons, .above-tabs, .sidebar-foot, .subwindow, .page-marks, .tile-settings, .part-panel) .bar-button {
-  height: var(--tab-line);
-  padding: 0 var(--tab-padding);
-  border: var(--box-outline);
-  border-radius: 0;
-  background: var(--button-fill);
-  box-shadow: none;
-  color: var(--glass-ink);
-  gap: var(--tab-gap);
-  font-family: var(--font-labels);
-  font-size: var(--tab-size);
-  font-weight: var(--heading-weight);
-  letter-spacing: normal;
-  word-spacing: var(--label-word-spacing);
-}
-
-/* The sidebar's foot's buttons are a little smaller, with less room at the sides of their words, so that every mode's
-   buttons fit the sidebar's width (3476 A). */
-.sidebar-foot .button-bar {
-  gap: 5px;
-}
-
-.sidebar-foot .bar-button {
-  height: var(--foot-button-line);
-  padding: 0 var(--foot-button-padding);
-  font-size: var(--foot-button-size);
-}
-
-:is(.page-buttons, .above-tabs, .sidebar-foot, .subwindow, .tile-settings, .part-panel)
-  .bar-button:hover:not(.greyed, .loading) {
-  background: var(--lit-fill);
-  color: var(--glass-ink);
-}
-
-/* A button on the glass that does not apply or is idle, its word and box in a light tint of the ink. */
-:is(.page-buttons, .above-tabs, .sidebar-foot, .subwindow, .tile-settings, .part-panel) .bar-button:is(.greyed, .idle) {
-  border-color: var(--off-ink);
-  background: none;
-  color: var(--off-ink);
-}
-
-:is(.page-buttons, .above-tabs, .sidebar-foot, .subwindow, .tile-settings, .part-panel) .bar-button.cursor {
-  color: var(--amber-light);
 }
 
 /* A pattern editor's marks are at the right end of its row of tabs, past the margin the tabs' chevron is in, the
@@ -879,8 +293,8 @@ body {
   gap: calc(var(--glass-cell) / 2);
 }
 
-/* A face's text, as the MIDI mark's word, takes the room of the widest text it can show, so that its button keeps its
-   width. */
+/* A face's text, as the MIDI mark's word, takes the room of the widest text it can show, so that its button's width does
+   not change. */
 .button-face .face-text {
   min-width: calc(var(--face-cells) * 1ch);
 }
@@ -895,11 +309,7 @@ body {
   color: var(--glass-ink);
 }
 
-.page-marks .bar-button.idle {
-  color: var(--off-ink);
-}
-
-/* A dialog's row of tabs takes the dialog's width and adds none to it, so that the dialog keeps one size whichever of
+/* A dialog's row of tabs takes the dialog's width and adds none to it, so that the dialog has one size whichever of
    its tabs the row shows. */
 .subwindow .tab-row {
   width: 0;
@@ -907,8 +317,8 @@ body {
 }
 
 /* A dialog's tabs' looks stacked in one place, those not shown unseen, so that the dialog takes its largest tab's
-   size, as wide as its widest text, and keeps it whichever tab is shown. */
-/* A dialog's text starts at its tabs' left edge, as one column, no wider than the dialog's room: a table in parts, as
+   size, as wide as its widest text, whichever tab is shown.
+   A dialog's text starts at its tabs' left edge, as one column, no wider than the dialog's room: a table in parts, as
    Help's keys list, shows there the parts that fit whole, its chevrons in the dialog's margin, clear of its text and
    inside the room the text scrolls in where it is taller than the window, its scroll mark at its right (3387 A). */
 .subwindow .dialog-frame {
@@ -926,8 +336,8 @@ body {
 }
 
 /* Under a dialog's tabs, as Help's, its text starts in the column of its first tab's label: the list's cursor mark and
-   the gap after it stand left of that column, the tab's border and its one cell of the tabs' type right of the tabs'
-   edge (2478 B). It is as far under the tabs as a page's tab box does. */
+   the gap after it are left of that column, the tab's border and its one cell of the tabs' type right of the tabs'
+   edge (2478 B). It is as far under the tabs as a page's tab box is. */
 .subwindow .tabs-row + .dialog-frame > .tab-looks {
   margin-top: calc(var(--box-gap-down) - var(--gap));
   margin-left: calc(
@@ -951,7 +361,7 @@ body {
   justify-content: flex-end;
 }
 
-/* A dropdown: a box drawn on the glass over everything, with a box's outline and shadow and no bezel; as wide as its
+/* A dropdown: a box drawn on the glass over everything, with a box's outline and shadow; as wide as its
    longest choice and never narrower than the thing it opened from; across the window where its placed edge is, just
    below that thing or just above it, never taller than the room on that side, scrolling where its choices need more
    (3120); the anchor's box, the glass's edge and the placed edge come from where they are drawn. */
@@ -965,8 +375,8 @@ body {
   padding: var(--dropdown-padding);
   display: flex;
   border: var(--box-outline);
-  border-radius: 0;
   box-shadow: var(--box-shadow);
+  overflow: hidden;
 }
 
 /* The line a picker's search is typed on: over the list, its text in the column of the rows' names, staying in place
@@ -992,7 +402,7 @@ body {
 }
 
 /* A dropdown's title over its list, and the text at its foot under a line, each in place as the rows scroll between
-   them, in the column of the rows' names; the search's line stands under the title. */
+   them, in the column of the rows' names; the search's line is under the title. */
 .dropdown-title,
 .dropdown-foot {
   position: sticky;
@@ -1032,15 +442,6 @@ body {
   flex-shrink: 0;
 }
 
-/* A dropdown from the top bar, which is no part of the hardware: a plain gray rectangle in the top bar's ink, its
-   choices in the type every dropdown's are, so that its column measured in cells holds its longest choice whole. */
-.dropdown.top-bar-dropdown {
-  border: none;
-  background: var(--top-bar-dropdown-ground);
-  box-shadow: var(--panel-shadow);
-  color: var(--label-ink);
-}
-
 .dropdown[data-end='left'] {
   left: var(--dropdown-edge);
 }
@@ -1057,7 +458,6 @@ body {
   bottom: calc(100vh - var(--anchor-top));
 }
 
-/* The dialog's title. */
 /* A dialog's title line: its title, and at its right the button that closes it where it has one. */
 .subwindow-head {
   display: flex;
@@ -1077,15 +477,7 @@ body {
   display: none;
 }
 
-.page-frame {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-}
-
-/* An icon stands as tall as the capitals of the text beside it, wherever it is. */
+/* An icon is as tall as the capitals of the text beside it, wherever it is. */
 .icon {
   width: var(--icon-size);
   height: var(--icon-size);

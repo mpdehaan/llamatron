@@ -96,7 +96,9 @@ function GroupNames({ details, groups }: { details: UiDetailsDescription; groups
 function PanelHead({ panel, details }: { panel: UiPartPanel; details: UiDetailsDescription }) {
   return (
     <div class={PANEL_HEAD}>
-      <span class="tile-title">{panel.title}</span>
+      <span class="tile-title" title={panel.title}>
+        {panel.title}
+      </span>
       <span class="tile-detail">{panel.detail}</span>
       {panel.tabs && <GlassTabs tabs={panel.tabs} cursor={details.cursor} />}
       {panel.groups.length > 1 && <GroupNames details={details} groups={panel.groups} />}

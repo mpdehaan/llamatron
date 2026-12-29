@@ -24,7 +24,7 @@ pub enum UiTargetRange {
     KeysList,
     DialogTabs,
     HelpAbout,
-    Path,
+    ContextBar,
     ChordDrawing,
     KeyswitchDrawing,
     TextBox,

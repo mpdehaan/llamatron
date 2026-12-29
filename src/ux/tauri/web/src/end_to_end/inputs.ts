@@ -3,17 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // What the tests do to the page: keys, clicks, drags, letters typed and files dropped, each sent through the same
 // listeners a person's reaches, and answered once the page has painted.
-import {
-  DROPDOWN,
-  FILTER,
-  GAUGE,
-  GLASS_STACK,
-  LEAVING,
-  PAGE_CAPTION,
-  SIDEBAR_HEADING,
-  SUBWINDOW,
-  TOGGLE,
-} from '../classNames';
+import { DROPDOWN, FILTER, GAUGE, GLASS_STACK, LEAVING, SIDEBAR_HEADING, SUBWINDOW, TOGGLE } from '../classNames';
 import { lastAnswer, send } from '../bridge';
 import { LandingKindValues, type UiDragLook, UiUserInputKinds } from '../generated/descriptions';
 import { targetElement } from '../input';
@@ -35,7 +25,6 @@ import { placesOf, shownGlass } from '../shell/shownGlass';
 import { charactersDrawnAlone, fieldBoxes, pointInCut } from './layoutRules';
 import {
   DRAWING,
-  backToArrange,
   boxOf,
   characterMiddle,
   covering,
@@ -54,7 +43,6 @@ import {
   shown,
   subwindow,
   titled,
-  topBarCursor,
 } from './reading';
 
 /** Where on a gauge a drag starts, as a share of its width. */
@@ -462,13 +450,13 @@ export async function scrollMark(place: string, isAcross: boolean): Promise<obje
   };
 }
 
-/** Back to Arrange clicked, answered and painted: how the page area is covered then. */
+/** The llama clicked, which goes back to Arrange, answered and painted: how the page area is covered then. */
 export async function back(): Promise<object> {
-  const button = backToArrange();
-  if (!button) {
-    return { error: 'Back to Arrange does not apply' };
+  const llama = document.querySelector('.llama');
+  if (!llama) {
+    return { error: 'the llama is not shown' };
   }
-  clickOn(button);
+  clickOn(llama);
   await lastAnswer;
   await painted();
   await settled();
@@ -491,14 +479,14 @@ export async function open(text: string): Promise<object> {
   return shown();
 }
 
-/** A click where nothing is to be clicked, on the sidebar's heading or on the page's caption, answered and painted:
+/** A click where nothing is to be clicked, on the sidebar's heading or on the page's own glass, answered and painted:
  * what the cursor is on then. */
 export async function clickBlank(isInSidebar: boolean): Promise<object> {
-  const words = document.querySelector(isInSidebar ? `.${SIDEBAR_HEADING}` : `.${PAGE_CAPTION}`);
-  if (!words) {
-    return { error: 'no heading or caption is shown' };
+  const blank = isInSidebar ? document.querySelector(`.${SIDEBAR_HEADING}`) : shownGlass();
+  if (!blank) {
+    return { error: 'no heading or page is shown' };
   }
-  clickOn(words);
+  clickOn(blank);
   await lastAnswer;
   await painted();
   return cursor();
@@ -696,11 +684,12 @@ export function pressKey(name: string, isRepeat = false): void {
 }
 
 /** An arrow pressed on the page as one held down and answered, the cursor staying at the page's edge: held, it never
- * crosses to the sidebar (1454 A); Up past the page's top gives the keys to the top bar, and Down brings them back. */
+ * crosses to the sidebar (1454 A); Up past the page's top gives the keys to the line over the page, and Down brings
+ * them back. */
 export async function stepOnPage(key: string): Promise<void> {
   pressKey(key, true);
   await lastAnswer;
-  if (topBarCursor() === null) {
+  if (cursor().context_bar === null) {
     return;
   }
   pressKey(DOWN);

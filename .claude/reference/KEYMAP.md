@@ -9,8 +9,8 @@ is fixed.
 ## Everywhere
 
 - `Ctrl+S`, `Cmd+S` Save · `Ctrl+O`, `Cmd+O` Open… · `Ctrl+I`, `Cmd+I` Import MIDI · `Cmd+N` New set · `Cmd+Q` Quit
-- `Ctrl+Z`, `Cmd+Z` Undo · `Ctrl+Y`, `Shift+Cmd+Z` Redo: the set's changes, on every page but the song wizard's; in
-  the wizard and in the Import MIDI dialog, the choices made there; in any other dialog, nothing
+- `Ctrl+Z`, `Cmd+Z` Undo · `Ctrl+Y`, `Shift+Cmd+Z` Redo: the set's changes, on every page; in the
+  Import MIDI dialog, the choices made there; in any other dialog, nothing
 - `Ctrl+N` Add: a new one of what the cursor is on, wherever a person can make one (the sidebar's list, a page's list,
   the songs' dropdown, Arrange); `Cmd+N` is New set
 - `Ctrl+C` Copy, in the sidebar's list, in the songs' dropdown and on the page of the thing copied; `C` on Arrange (in a
@@ -19,37 +19,43 @@ is fixed.
   comes first)
 - `F1`, `Shift+Cmd+/` Help (the keys list) · `F3` About
 - `Ctrl+T` Silence · `Ctrl++`, `Cmd++` Larger Type · `Ctrl+-`, `Cmd+-` Smaller Type
-- `ESC` Back: closes the topmost dialog or picker, else goes back one page; never quits
+- `ESC` Back: closes the topmost dialog or picker, else shows the page shown before, each page once, Arrange at the end;
+  never quits; `ESC Back` is the first entry of the legend, where it can be clicked
 - `Home` Home, wherever no dialog is open: the cursor to the first thing of the region the keys are in, its topmost
   (Arrange's corner; a page's first side, shown, as Track on a track's page; else its first tab, shown; else the
-  leftmost field of its topmost row, or its first row; the sidebar's first row, a bar's first button, the first mode
-  icon); in a pattern's drawing or a page of steps of its own, the first step
+  leftmost field of its topmost row, or its first row; the sidebar's first row, a bar's first button, the llama on
+  the line over the page, the first tag); in a pattern's drawing or a page of steps of its own, the first step
 - `J` Jump: from a clip on Arrange to its pattern (to the clip's page where it plays several); from a clip's page to
   the pattern under the cursor in its list, else its first
 - The sidebar's modes, wherever no dialog is open: `Ctrl+P` Patterns · `Ctrl+L` Scales · `Ctrl+M` Mixers · `Ctrl+D`
   Draws · `Ctrl+G` Generators · `Ctrl+R` Grooves (a plain or Shift letter keeps its page's meaning; the digits choose
   no mode)
-- The top bar's buttons, wherever no dialog is open: `Ctrl+A` Back to Arrange · `ESC` Back (`←`) ·
-  `Ctrl+F` File settings (the gear) ·
-  `Ctrl+X` Export · `Ctrl+W` Song wizard; and `Ctrl+K` the next glass color (the paint roller) everywhere;
+- Wherever no dialog is open: `Ctrl+A` Back to Arrange, as a click on the llama does ·
+  `Ctrl+F` File settings ·
+  `Ctrl+X` Export (the top bar's button); and `Ctrl+K` the next glass color (the paint roller) everywhere;
   a button's tooltip names its key where pressing the key does what the button does, such as "Patterns (Ctrl+P)";
   under a pattern's page Delete says "Delete" alone, since `Bksp` clears a note there, and under the sidebar's list
   "Delete (Bksp)" while the keys are on the list
-- `Space` Play (Arrange, a scene's page), or Stop while something plays; the Play button on every page, from the first
-  scene on any other · `L` Listen (a clip's, a pattern's, a scale's page, a track's Instrument page) in place of the
-  song where it plays, or Stop while a Listen plays; the Listen button stands under those pages, and Play alone in the
-  top bar; a click on the Play or Listen button while it is lit also stops it
-- Buttons with no key: Song settings (the song's name), the songs' dropdown (`▾`), Power
+- `Space` Play (Arrange, a scene's page), or Stop while something plays · `L` Listen (a clip's, a pattern's, a scale's
+  page, a track's Instrument page) in place of the song where it plays, or Stop while a Listen plays; the Play button
+  plays what the page shows, the song on Arrange, the song from its scene on a scene's page, and what `L` plays on a
+  page that `L` plays; a click on it while it is lit also stops it
+- Buttons with no key: Song settings (the song's name), the songs' dropdown (`▾`), Power, a thing's place on the line
+  over the page, the square `L` that shows and hides the legend
 
 ## Regions
 
-- The page: Left from its left edge goes to the sidebar; Up from its top to the top bar's buttons; Down from its
-  bottom to the page's own buttons (the Set tab's New, Open…, Save, Save As, Copy, Listen and Stop). On an instrument's
-  page they are at the top: Right from Preset goes to them, Left from the first back, Down to the tiles.
-- The sidebar, from the top: its mode icons (reached by Up), the search box, the list, the foot's buttons. Up and Down
-  step between them, passing a list of no rows; Right from the list goes to the page.
-- The mode icons: Left and Right move, `ENTER` or `Space` chooses, `[` and `]` the previous and next mode, Down goes to
-  the list, Right from the last goes to the top bar.
+- The page: Left from its left edge goes to the sidebar's open list, or to its tags where no list is open; Up from its
+  top to the line over the page; Down from its bottom to the page's own buttons (the Set tab's New, Open…, Save, Save
+  As, and Copy and Delete). On an instrument's page they are at the top: Right from Preset goes to them, Left from the
+  first back, Down to the tiles.
+- The line over the page (the llama and the places of the page's clip, scene, track, instrument and pattern): Left and
+  Right move, `ENTER` shows the thing's page, Up goes to the top bar and Down to the page.
+- The sidebar's list, from the top: the search box, the list, the foot's buttons. Up and Down step between them,
+  passing a list of no rows; Right goes to the page, and Left to the tags.
+- The sidebar's tags: Up and Down move, `ENTER` or `Space` opens a tag's list or closes it, `[` and `]` the previous and
+  next mode, Right goes to the open list, or to the page.
+- The top bar: Left and Right move, stopping at its ends, `ENTER` presses, Down goes to the line over the page.
 - A bar of buttons: Left and Right move, `ENTER` presses.
 
 ## Arrange
@@ -141,23 +147,6 @@ tabs, a scale's, a draw's and a mixer's page, a pattern's Details tab.
   top of the panel, goes to the group's first setting
 - An instrument's page and a mixer's: Mouse: an effect slot dragged by its tile onto another slot swaps places with it,
   each with its effect and settings; an empty slot does not drag
-
-## The Song Wizard
-
-Its page's tabs, Genre, Form, Band, Composition and Apply, are pages of fields, with a settings page's keys.
-
-- `Ctrl+W` opens it, or brings it back where it is open under another page
-- `N` types the song's name, on any tab
-- `Bksp` gives a field back to the subgenre
-- `Ctrl+Z` puts the last choice back, another genre or subgenre with all the choices it replaced, and `Ctrl+Y` makes it
-  again, the cursor going to the field that changed, on its tab; the set never changes, and with no choice left to put
-  back or make again Undo or Redo is dim and does nothing. The steps go when the wizard closes; after Apply, `Ctrl+Z`
-  takes the song out of the set
-- The Apply tab's Apply button adds the song and shows Arrange on it
-- `ESC`, Back to Arrange, or a click on another part of the path closes it
-- Where anything was chosen, whatever would close it asks first: the ways above, a page open under it opened again,
-  another song, `+ Add` in the songs' dropdown, Import MIDI's Import, another set, a new set, and quitting. NO leaves
-  everything as it was, and YES does what was asked for; a set with unsaved changes asks about those next
 
 ## Own Editors
 

@@ -21,8 +21,8 @@ use llamatron_model::pages::page_tab::TabItemId;
 use llamatron_session::commands::dispatcher::{place_round, BACK_ONE, ON_ONE};
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
+use llamatron_session::navigation::open_pages::PageVisit;
 use llamatron_session::navigation::page_address::PageAddress;
-use llamatron_session::navigation::trail::PageVisit;
 
 use crate::description::details::{
     UiDetailsDescription, UiFieldControl, UiFieldDescription, UiTabLabel,

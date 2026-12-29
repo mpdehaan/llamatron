@@ -71,12 +71,6 @@ mod top_box;
 mod tour;
 #[cfg(test)]
 mod window;
-#[cfg(test)]
-mod wizard_band;
-#[cfg(test)]
-mod wizard_form;
-#[cfg(test)]
-mod wizard_steps;
 
 use std::fmt;
 use std::io::{BufRead, BufReader, Lines, Write};
@@ -131,10 +125,14 @@ pub fn test_arrange() -> UiArrangeDescription {
     }
 }
 
-/// The sidebar as the window first shows it, on the tests' set.
+/// The sidebar on the tests' set, the list of its first mode open.
 #[cfg(test)]
 pub fn first_sidebar() -> UiSidebarDescription {
-    test_window().description().sidebar.expect("the window's first description holds the sidebar")
+    let mut reader = UiDescriptionReader::new();
+    let modes = reader.sidebar().into_iter().flat_map(|sidebar| &sidebar.modes);
+    let first = modes.map(|mode| mode.title.clone()).next().unwrap_or_default();
+    reader.show_mode(&first);
+    reader.sidebar().cloned().expect("the window describes the sidebar")
 }
 
 /// The current song of the tests' set, by its name on the top bar.
@@ -283,17 +281,17 @@ pub fn least_window() -> (u32, u32) {
 /// under the pointer; press a row of the sidebar or a mode icon and hold it while the page answers, then let go;
 /// type into the sidebar's filter box; select the filter box's text and say it; raise a system's
 /// Edit item as the web engine does, by its clipboard event, in the filter box or on the page; say which of the top
-/// bar's things and whether its stripe are shown; say what the subwindow
+/// bar's things are shown; say what the line over the page names; say what the subwindow
 /// shows; click in the corner cut from a tab and say which tab is chosen; click the tabs' after-chevron a number of times
-/// and say which ends have more; click the back icon and say how
+/// and say which ends have more; click the llama and say how
 /// the page area is covered; click a chevron of each row of columns a number of times (before, where the number is
 /// less than nothing) and say which columns show whole and which texts a chevron stands over; double-click a named
 /// thing and say what the glass shows; press the glass's drawing on a
 /// character, move to another and let go there, and say the drawing's lines; press one character of it by either
 /// button, or press nothing, and say its lines and where its cursor is; press every place of the glass a cursor can be
 /// on in its middle and say what is wrong with any; say
-/// the sidebar's heading and rows; click where nothing is to be clicked, on the sidebar's heading or the glass's
-/// caption, and say what the cursor is on; walk the arrows over every control on the glass and say which were not
+/// the sidebar's heading and rows; click where nothing is to be clicked, on the sidebar's heading or the page's own
+/// glass, and say what the cursor is on; walk the arrows over every control on the glass and say which were not
 /// reached or not led back from; say what the box's boot is doing, stop its clock at a time into what it plays, or let
 /// it run to its end; on the headless page alone, save a picture of the page at a path, and make
 /// the page as tall as given in pixels; and, in the real window alone, a step the door does itself: choose a system's
@@ -360,7 +358,7 @@ pub enum UiDoorStep {
     GlassType,
     Parts,
     Status,
-    Path,
+    ContextBar,
     DropFile { path: PathBuf },
     BoxesShown,
     BoxesChanged { keys: Vec<String>, frames: u32 },

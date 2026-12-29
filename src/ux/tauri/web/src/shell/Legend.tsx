@@ -1,9 +1,16 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The legend at the foot of every page's glass: the page's own keys that act where its cursor is, each its keys
-// inverted beside its title, a click on it giving its command as its keys do (2474, LOOP-1.2).
-import type { UiLegendDescription, UiLegendKey } from '../generated/descriptions';
+// The legend at the foot of the page, and the square at the page's lower right corner that shows and hides it: the
+// page's own keys that act where its cursor is, each its keys in reverse video beside its title, a click on it giving
+// its command as its keys do (2474, LOOP-1.2). While it is hidden it takes no room.
+import { LEGEND_SQUARE } from '../classNames';
+import {
+  AvailabilityValues,
+  type UiBarButton,
+  type UiLegendDescription,
+  type UiLegendKey,
+} from '../generated/descriptions';
 import { characters } from '../widgets/characters';
 
 /** The class of the room a legend takes. */
@@ -19,11 +26,19 @@ function roomText(keys: UiLegendKey[]): string {
   return keys.map((key) => ROOM_CHARACTER.repeat(cells(key))).join(' ');
 }
 
-/** The legend at the glass's foot on every page, its keys one after another, wrapped onto further lines rather than be
- * cut; as tall as the longest that any place of the page can have in the glass's width, the room of each of them under it
- * as one text not seen, so that what the glass shows above it stays where it is as the cursor moves, and the room follows
- * the window's size. */
+/** Whether a legend's square says that the legend is shown. */
+function isShown(square: UiBarButton | null | undefined): boolean {
+  return square?.availability === AvailabilityValues.Active;
+}
+
+/** The legend at the glass's foot, its keys one after another, wrapped onto further lines rather than be cut; as tall as
+ * the longest that any place of the page can have in the glass's width, the room of each of them under it as one text
+ * not seen, so that what the glass shows above it stays where it is as the cursor moves, and the room follows the
+ * window's size. */
 export function Legend({ legend }: { legend: UiLegendDescription | null }) {
+  if (!isShown(legend?.square)) {
+    return null;
+  }
   return (
     <div class="page-legend">
       {legend?.rooms.map((keys, place) => (
@@ -40,5 +55,22 @@ export function Legend({ legend }: { legend: UiLegendDescription | null }) {
         ))}
       </div>
     </div>
+  );
+}
+
+/** The square with its letter, at the same spot whether the legend is shown or not, a second frame inside its own while
+ * it is. */
+export function LegendSquare({ square }: { square: UiBarButton | null }) {
+  if (!square) {
+    return null;
+  }
+  return (
+    <span
+      class={isShown(square) ? `${LEGEND_SQUARE} shown` : LEGEND_SQUARE}
+      data-action={square.action}
+      title={square.hint}
+    >
+      {square.title}
+    </span>
   );
 }

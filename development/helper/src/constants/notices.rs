@@ -17,14 +17,13 @@ pub(crate) const CARGO_METADATA: [&str; 7] = [
 ];
 
 /// The page's fonts: each one's name, its folder in the page's folder of fonts, and its address.
-pub(crate) const FONTS: [(&str, &str, &str); 3] = [
+pub(crate) const FONTS: [(&str, &str, &str); 2] = [
     ("Inter", "labels", "https://github.com/rsms/inter"),
     (
         "JetBrains Mono",
         "numbers",
         "https://github.com/JetBrains/JetBrainsMono",
     ),
-    ("VT323", "glass", "https://github.com/phoikoi/VT323"),
 ];
 
 /// How the name of a license file starts, in small letters.

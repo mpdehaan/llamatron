@@ -10,7 +10,6 @@ use std::collections::BTreeSet;
 
 use llamatron_model::objects::generators::accompaniment;
 use llamatron_model::pages::lists::ListGroupKind;
-use llamatron_ux::description::sidebar::MODES_A_ROW;
 use llamatron_ux::testing::UiDescriptionReader;
 use llamatron_ux::window::input::UiClickCount;
 use serde::Deserialize;
@@ -21,23 +20,22 @@ use crate::constants::{
 };
 use crate::dialog_tabs::{hold_the_cursors_row_whole, problems_of_rule};
 use crate::menus::longest_name;
-use crate::tour::{kind_of, UiTour};
+use crate::tour::UiTour;
 use crate::{UiDoorStep, UiPageBox, UiSubwindowShown};
 
 /// The sidebar's heading, its rows' words, how many group headings stand above its first row, the boxes of its
-/// filter box, of the filter box's row, and of its scroll mark's track and block where the mark shows, how far right
-/// its rows' pictures reach, and how far the page's glass ends below the sidebar's.
+/// filter box, of its list, and of its scroll mark's track and block where the mark shows, and how far right its rows'
+/// pictures reach.
 #[derive(Deserialize, Debug)]
 pub(crate) struct UiSidebarShown {
     heading: String,
     pub(crate) rows: Vec<String>,
     pub(crate) headings_above: usize,
     filter: Option<UiPageBox>,
-    filter_row: Option<UiPageBox>,
+    list: Option<UiPageBox>,
     track: Option<UiPageBox>,
     block: Option<UiPageBox>,
     icons_right: Option<f64>,
-    glass_gap: Option<f64>,
 }
 
 /// The layout rule that the sidebar's list ends on a whole row.
@@ -61,8 +59,9 @@ const DOWNS_PAST_A_GROOVE: usize = 40;
 const SWINGING_GROOVE: &str = "8th swing 58";
 
 /// The words of the glass's cursor and of the sidebar's, whether the glass's is in view inside the area it scrolls in,
-/// whether the sidebar's row is in view inside the list's area, what the mode icon under the icons' cursor says under the pointer, where the keys are on the icons, whether they
-/// are in the filter box, and the action of the top bar's, the foot's or the page's button they are on.
+/// whether the sidebar's row is in view inside the list's area, what the tag under the tags' cursor says under the
+/// pointer, where the keys are on the tags, whether they are in the filter box, the action of the top bar's, the foot's
+/// or the page's button they are on, and the words of the place of the line over the page they are on.
 #[derive(Deserialize, Debug, PartialEq, Clone)]
 pub(crate) struct UiCursorWords {
     pub(crate) text: Option<String>,
@@ -72,6 +71,7 @@ pub(crate) struct UiCursorWords {
     pub(crate) mode: Option<String>,
     pub(crate) is_in_box: bool,
     pub(crate) top_bar: Option<String>,
+    pub(crate) context_bar: Option<String>,
     pub(crate) foot: Option<String>,
     page_button: Option<String>,
 }
@@ -81,31 +81,40 @@ pub(crate) fn modes() -> Vec<(String, String)> {
     crate::first_sidebar().modes.into_iter().map(|mode| (mode.hint, mode.title)).collect()
 }
 
-/// A mode's icon clicked, by what it says under the pointer: the sidebar it then shows.
+/// A mode's tag clicked, by what it says under the pointer: the sidebar it then shows.
 fn click_mode(tour: &mut UiTour, hint: &str) -> UiSidebarShown {
     let _: serde_json::Value = tour.ask(&UiDoorStep::Button { hint: hint.to_string() });
     tour.ask(&UiDoorStep::Sidebar)
 }
 
-/// The mode with this title chosen by its icon: the sidebar it then shows.
+/// The list of the mode with this title open, by a click on its tag where it is not: the list's rows.
 pub(crate) fn choose_mode(tour: &mut UiTour, title: &str) -> Vec<String> {
+    let shown: UiSidebarShown = tour.ask(&UiDoorStep::Sidebar);
+    if shown.heading == title {
+        return shown.rows;
+    }
     let hint = modes().into_iter().find(|(_, other)| other == title).map(|(hint, _)| hint);
     click_mode(tour, &hint.unwrap_or_default()).rows
+}
+
+/// The list open, whichever mode's it is, closed by a second click on its tag.
+pub(crate) fn close_list(tour: &mut UiTour) {
+    let shown: UiSidebarShown = tour.ask(&UiDoorStep::Sidebar);
+    if let Some((hint, _)) = modes().into_iter().find(|(_, title)| *title == shown.heading) {
+        let closed = click_mode(tour, &hint);
+        tour.expect(closed.heading.is_empty(), format!("{hint} again shows {}", closed.heading));
+    }
 }
 
 pub(crate) fn a_click_on_each_modes_icon_shows_its_heading_and_its_list_whose_rows_open_their_pages(
     tour: &mut UiTour,
 ) {
     let mut first_box = None;
+    close_list(tour);
     for (hint, title) in modes() {
         let shown = click_mode(tour, &hint);
         tour.stop_named(&title);
         tour.expect(shown.heading == title, format!("{hint} shows the heading {}", shown.heading));
-        let is_level = shown.glass_gap.is_some_and(|gap| gap.abs() < SAME_PLACE);
-        tour.expect(
-            is_level,
-            format!("{title}: the page's glass ends {:?} px below the sidebar's", shown.glass_gap),
-        );
         let has_rows = !shown.rows.is_empty();
         tour.expect(
             has_rows != (title == GENERATORS),
@@ -114,9 +123,10 @@ pub(crate) fn a_click_on_each_modes_icon_shows_its_heading_and_its_list_whose_ro
         the_filter_box_stands_still_alone_in_its_row(tour, &shown, &mut first_box);
         for row in first_row_of_each_kind_of_page(&title) {
             a_row_opens_its_page_on_enter(tour, &title, &row);
-            click_mode(tour, &hint);
+            choose_mode(tour, &title);
         }
     }
+    close_list(tour);
 }
 
 /// The first row of each kind of page a mode's rows open: a melodic pattern's and a kit pattern's, which show other
@@ -129,8 +139,8 @@ fn first_row_of_each_kind_of_page(mode: &str) -> Vec<String> {
     rows.retain(|row| {
         row.is_item() && {
             reader.click(row.name(), UiClickCount::Single);
-            let caption = reader.caption().unwrap_or_default();
-            kinds.insert((kind_of(&caption), crate::tab_titles(&reader)))
+            let kind = reader.shown_place().map(|(kind, _)| kind.to_string());
+            kinds.insert((kind, crate::tab_titles(&reader)))
         }
     });
     rows.into_iter().filter_map(|row| row.cells.into_iter().next()).collect()
@@ -177,12 +187,12 @@ fn the_filter_box_stands_still_alone_in_its_row(
     shown: &UiSidebarShown,
     first_box: &mut Option<(f64, f64, f64, f64)>,
 ) {
-    let (Some(filter), Some(row)) = (shown.filter, shown.filter_row) else {
+    let (Some(filter), Some(list)) = (shown.filter, shown.list) else {
         return tour.fault("the sidebar has no filter box");
     };
-    let is_alone = (filter.left - row.left).abs() < SAME_PLACE
-        && (filter.left + filter.width - (row.left + row.width)).abs() < SAME_PLACE;
-    tour.expect(is_alone, format!("the filter box {filter:?} fills its row {row:?}"));
+    let is_alone = (filter.left - list.left).abs() < SAME_PLACE
+        && (filter.left + filter.width - (list.left + list.width)).abs() < SAME_PLACE;
+    tour.expect(is_alone, format!("the filter box {filter:?} is as wide as the list {list:?}"));
     let standing = (filter.left, filter.top, filter.height, filter.left + filter.width);
     let first = *first_box.get_or_insert(standing);
     tour.expect(
@@ -243,53 +253,39 @@ pub(crate) fn cursor_after(tour: &mut UiTour, keys: &[&str]) -> UiCursorWords {
     tour.ask(&UiDoorStep::Cursor)
 }
 
-/// A click on a mode's icon, at the top bar's left, gives the icons the keys, whose arrows move among them; Right past
-/// the icons' row goes on to the top bar, Down from it to the glass, and Left past the glass's left edge goes to the
-/// sidebar's list, never the icons, the glass keeping its cursor (1454 A, the user's rule of 2026-12-14); Down from the icons goes to the sidebar's list, and Up from the list's
-/// top to the filter box, which has the caret, and from it to the icons.
-pub(crate) fn the_arrows_move_the_keys_between_the_glass_and_the_sidebar_whose_arrows_reach_its_icons_and_search_box(
+/// Left past the page's left edge goes to the open list, the page's cursor staying where it is (1454 A, the user's rule
+/// of 2026-12-14), and Right back to the page; Left from the list goes to the tags, whose Down and Up move among them, and
+/// Right from them to the list; and Up from the list's top goes to the filter box, which has the caret.
+pub(crate) fn the_arrows_move_the_keys_between_the_page_the_sidebars_list_its_tags_and_its_search_box(
     tour: &mut UiTour,
 ) {
     choose_mode(tour, PATTERNS);
-    let clicked: UiCursorWords = tour.ask(&UiDoorStep::Cursor);
-    tour.expect(
-        clicked.mode.is_some(),
-        "a click on a mode's icon leaves the icons without the keys",
-    );
-    let on_icons = cursor_after(tour, &[RIGHT]);
-    let is_moved = on_icons.mode.is_some() && on_icons.mode != clicked.mode;
-    tour.expect(is_moved, format!("Right on the mode icons moves to {:?}", on_icons.mode));
-    let mut on_glass = cursor_after(tour, &[RIGHT]);
-    for _ in 0..MODES_A_ROW.unsigned_abs() {
-        if on_glass.mode.is_none() {
-            break;
-        }
-        on_glass = cursor_after(tour, &[RIGHT]);
-    }
-    tour.expect(on_glass.top_bar.is_some(), "Right past the icons' row reaches the top bar");
-    let on_glass = cursor_after(tour, &[DOWN]);
-    let back = cursor_after(tour, &[LEFT]);
-    tour.expect(
-        back.mode.is_none() && back.sidebar.is_some(),
-        format!("Left past the glass goes to the sidebar's list, not the mode keys: {back:?}"),
-    );
-    let glass_again = cursor_after(tour, &[RIGHT]);
-    tour.expect(glass_again.text == on_glass.text, "the glass's cursor moved while away");
-    tour.press(&[LEFT]);
-    choose_mode(tour, PATTERNS);
-    let in_list = cursor_after(tour, &[DOWN]);
+    let _: serde_json::Value = tour.ask(&UiDoorStep::ClickBlank { in_sidebar: false });
+    let on_page: UiCursorWords = tour.ask(&UiDoorStep::Cursor);
+    let in_list = cursor_after(tour, &[LEFT]);
     tour.expect(
         in_list.mode.is_none() && in_list.sidebar.is_some(),
-        format!("Down from the icons: {in_list:?}"),
+        format!("Left past the page goes to the sidebar's list: {in_list:?}"),
+    );
+    let page_again = cursor_after(tour, &[RIGHT]);
+    tour.expect(page_again.text == on_page.text, "the page's cursor moved while away");
+    let on_tags = cursor_after(tour, &[LEFT, LEFT]);
+    tour.expect(on_tags.mode.is_some(), format!("Left from the list goes to {on_tags:?}"));
+    let below = cursor_after(tour, &[DOWN]);
+    let is_moved = below.mode.is_some() && below.mode != on_tags.mode;
+    tour.expect(is_moved, format!("Down on the tags moves to {:?}", below.mode));
+    let list_again = cursor_after(tour, &[RIGHT]);
+    tour.expect(
+        list_again.mode.is_none() && list_again.sidebar.is_some(),
+        format!("Right from the tags: {list_again:?}"),
     );
     let in_box = cursor_after(tour, &[UP]);
     tour.expect(in_box.is_in_box, format!("Up from the list's top: {in_box:?}"));
-    let up = cursor_after(tour, &[UP]);
-    tour.expect(up.mode.is_some(), format!("Up from the filter box to the icons: {up:?}"));
+    tour.press(&[DOWN]);
     tour.stop();
 }
 
-/// Ctrl+L and Ctrl+P choose the modes of their icons (Scales second, Patterns first in the row of six) from the icons
+/// Ctrl+L and Ctrl+P open the lists of their tags (Scales second, Patterns first of the six) from the tags
 /// and from the list alike, the keys then in the list; `[` and `]` show the mode before and after.
 pub(crate) fn a_control_key_chooses_its_icons_mode_and_the_brackets_step_a_mode(tour: &mut UiTour) {
     let titles: Vec<String> = modes().into_iter().map(|(_, title)| title).collect();
@@ -302,9 +298,10 @@ pub(crate) fn a_control_key_chooses_its_icons_mode_and_the_brackets_step_a_mode(
     tour.stop();
 }
 
-/// In every mode, the mode chosen by a press on its icon, which shows that mode's heading, then one press on its
+/// In every mode, the mode chosen by a press on its tag, which shows that mode's heading, then one press on its
 /// first row, each pressed as a person's mouse presses it, shows that row's page at once; ESC goes back.
 pub(crate) fn one_click_on_a_row_just_after_a_mode_changes_shows_its_page(tour: &mut UiTour) {
+    close_list(tour);
     for (hint, mode) in modes() {
         tour.press_in_sidebar(&hint);
         let shown: UiSidebarShown = tour.ask(&UiDoorStep::Sidebar);
@@ -505,7 +502,8 @@ fn the_scroll_mark_follows_a_long_list_and_stands_beside_no_short_one(tour: &mut
     add_items(tour, GROOVES, &[ADD]);
     let rows = choose_mode(tour, GROOVES);
     let _: serde_json::Value = tour.ask(&UiDoorStep::ClickBlank { in_sidebar: true });
-    // Down through every row reaches the list's last row, wherever the cursor starts, the cursor stopping there.
+    // Up past every row reaches the filter box, wherever the cursor starts, and Down through every row the list's last.
+    tour.press(&vec![UP; rows.len()]);
     tour.press(&vec![DOWN; rows.len()]);
     expect_block_at_an_end(tour, rows.last(), UiListEnd::Last);
     tour.picture_named("the sidebar's scroll mark");

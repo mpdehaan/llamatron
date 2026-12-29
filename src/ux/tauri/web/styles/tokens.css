@@ -24,33 +24,12 @@
   src: url('/numbers/numbers-700.woff2') format('woff2');
 }
 
-@font-face {
-  font-family: 'glass';
-  font-weight: 400;
-  src: url('/glass/glass-400.woff2') format('woff2');
-}
-
 :root,
 .glass-stack,
-.dropdown,
 .drag-block {
   --glass-scale: 1;
-  /* The case, pure black, the top bar, the sidebar and the page set into it in the same black, with no line
-     between them. */
+  /* The case, pure black, the window's one glass set into it. */
   --case: #000000;
-  /* Every button's outline in the window, brighter than a panel, so that a button reads as one. */
-  --button-outline: #6a727d;
-  --panel-shadow: 0 6px 18px rgb(0 0 0 / 35%);
-  /* Every button off the glass is a key of plain molded plastic, as a pocket calculator's: corners barely rounded; a
-     flat gray face (the sidebar's foot's keys a light one), dished a little behind its icon or word; lit from the upper
-     right, so that its thicker, darker edge falls at its bottom and left, with no light along its top or corners; sunk
-     into the panel while pressed, and a mode's key while it is the mode shown, which alone carries a white outline. */
-  --key-corner: 2px;
-  --key-gray: #3a3f46;
-  --key-dish: radial-gradient(ellipse 75% 65% at 50% 50%, rgb(0 0 0 / 7%), rgb(0 0 0 / 0%) 72%);
-  --key-raised: inset 1px -1px 0 rgb(0 0 0 / 22%), -2px 2px 0 rgb(0 0 0 / 70%);
-  --key-sunk: inset -1px 1px 3px rgb(0 0 0 / 55%);
-  --key-on-outline: 0 0 0 2px #ffffff;
   --hairline: 1px;
   /* A drawing's heavy line, such as a group's line or an octave's boundary, and its heaviest, a bar line. */
   --heavy-line: 2px;
@@ -75,32 +54,20 @@
   /* The lighter tint of the name of the cursor's row and the number of its step on a piano roll, which are lit alone. */
   --cursor-label-tint: rgb(255 255 255 / 30%);
 
-  /* Type: labels and headings, numbers, and the glass's pixel type. */
+  /* Type: labels and headings; and numbers, values and lists, one character of which is one cell. */
   --font-labels: 'labels', sans-serif;
   --font-numbers: 'numbers', monospace;
-  --font-glass: 'glass', monospace;
-  --label-size: 11px;
+  --label-size: 13px;
   --label-weight: 600;
   --label-spacing: 0.1em;
-  --label-ink: #a3aab4;
-  --heading-size: 13px;
+  --heading-size: 15px;
   --heading-weight: 700;
   --heading-spacing: 0.14em;
-  --heading-ink: #f1f3f5;
   /* What the label type's space, narrow of itself, is widened by, so that "2 5" cannot be read as "25". */
   --label-word-spacing: 0.2em;
-  /* The words of the two strips of glass, the path over the page with the status at its right end, and the sidebar's
-     heading. */
-  --caption-size: 15px;
-  /* A value in a column is drawn in the numbers' type, which has every character a value may hold (the glass's pixel
-     type has no ♭ or ♯), sized so that each of its characters is one glass cell: its characters are 0.6 of its size
-     wide, the glass's 0.4. */
-  --glass-advance: 0.4;
-  --number-advance: 0.6;
-  --number-size: calc(var(--glass-size) * var(--glass-advance) / var(--number-advance));
+  --glass-size: calc(16px * var(--glass-scale));
+  --number-size: var(--glass-size);
   --number-weight: 700;
-  --number-ink: #e3e7ec;
-  --glass-size: 20px;
   /* Every line on the glass (a tab's, a drawing's, the glass's own) is rounded to a whole number of pixels at every
      type size: a web engine that rounds a line's height to whole pixels would otherwise stack text lines shorter or
      taller than the lines measured from them, the text drifting from its shapes and boxes down a page. */
@@ -116,7 +83,6 @@
   --tab-group-gap: calc(14px * var(--glass-scale));
   --foot-button-size: 14px;
   --foot-button-line: 35px;
-  --foot-button-padding: 7px;
   /* A row of a box of settings, and its heading's type; and the gap between one row of boxes and the next. */
   --setting-line: round(calc(38px * var(--glass-scale)), 1px);
   --box-heading-size: calc(14px * var(--glass-scale));
@@ -156,7 +122,7 @@
   --green-lit: #1aff1a;
   --green-glow: #00ff00;
   --red-hot: #ff6b4a;
-  /* The words of the top bar's buttons that start sound, and of those that stop it. */
+  /* The signs of the top bar's Play and of its Stop. */
   --play-ink: var(--green-lit);
   --stop-ink: var(--red-hot);
 
@@ -177,13 +143,12 @@
     var(--glass-lines-ink) var(--glass-lines-pitch)
   );
   /* A box on the glass, whatever is in it: its outline and its one small shadow; and what fills it, tints of the
-     backlight, lighter for a header, a tab or a button, lightest for a box that plays. */
+     backlight, lighter for a tab or a button, lightest for a box that plays. */
   --box-line: 1.5px;
   --box-outline: var(--box-line) solid var(--glass-ink);
   --box-shadow: 0 2px 3px color-mix(in srgb, var(--glass-ink) 30%, transparent);
   --box-fill: color-mix(in srgb, white 8%, var(--glass-backlight));
   --button-fill: color-mix(in srgb, white 21%, var(--glass-backlight));
-  --header-fill: color-mix(in srgb, white 30%, var(--glass-backlight));
   --lit-fill: color-mix(in srgb, white 55%, var(--glass-backlight));
   /* Text and lines over what is filled dark; the ink's tints: a rule inside a box and the light one between its rows, a
      heading's ground, the strip at a box's side, a bar's part not filled, and the words of what does not apply. */
@@ -215,7 +180,7 @@
   --chevron-margin: 24px;
   --chevron-gap: 3px;
   --mark-size: 0.4em;
-  --picker-mark-size: var(--mark-size);
+  --picker-mark-size: 0.75em;
   /* How many times its own size a folding heading's mark is drawn. */
   --fold-mark-scale: 2;
   --chevron-stroke: 2px;
@@ -302,95 +267,78 @@
   --arrange-drums-room: 9px;
   --arrange-drums-extra: calc(2 * var(--arrange-drums-room) + var(--arrange-divider-width));
 
-  /* The shell's regions: the top bar with its clock on glass beside Play and Stop, the sidebar; and the stripe in the
-     top bar, as tall as its buttons, with a little plain bar at each end (its margin and the bar's gap). */
+  /* The window: the case's one margin round the glass; the gap between two things side by side; the lines between the
+     glass's parts, and how far each ends from the glass's edge or from the line across it. */
   --gap: 8px;
-  /* The one margin of the window: from its edge to every glass, and between any two glasses side by side or one
-     above the other. The window's padding and the page glass's margins are that margin less the panels' own gap. */
   --case-margin: 25px;
-  --page-glass-near: calc(var(--case-margin) - var(--gap));
-  /* The top bar holds its buttons with the panels' gap over and under them. */
-  --top-bar-height: calc(var(--bar-button-height) + 2 * var(--gap));
-  /* The set's file name's box and the song's button, each one fixed width in every window, so that nothing after them
-     moves, and of whole pixels, as the clock's place is, so that the icons between stand on whole pixels. The stripe
-     takes the room of a wider window, and in a narrower one the parts the model lists leave the bar (leaving.ts), the
-     clock still ending where the glass does; the box holds a name such as "duck_blur.yml" whole, as the text UI showed
-     the set's whole name, and a song's name longer than its button is cut (3925 C). */
-  --set-name-width: round(16ch, 1px);
-  --song-button-width: round(15ch, 1px);
-  /* The top bar's icons, as large as the sidebar's modes' beside them. */
-  --top-bar-icon-size: var(--mode-icon-size);
-  /* Back to Arrange's icon, its arrow with an A beside it, as wide as its drawing at the bar's icons' height. */
-  --back-to-arrange-icon-width: round(calc(var(--top-bar-icon-size) * 1.7), 1px);
-  /* The top bar's middle controls, the song's button and the set's buttons, in yellow. */
-  --top-bar-middle-ink: #ffd84a;
-  /* A dropdown from the top bar: a plain gray rectangle. */
-  --top-bar-dropdown-ground: #3a3f46;
-  /* Small enough that its width leaves the top bar's stripe its plain ends at the window's least width (1483 A). */
-  --clock-size: 21px;
-  --clock-line: 43px;
-  /* The clock as wide as a song's playing time under ten minutes, "▶ 0:00 / 0:00", in its own characters, its ▶ or ■
-     a cell and a half wide in the glass's type, so that nothing round it moves as it changes; the room round it is
-     what is left of thirteen cells and a padding at each end, the clock's place on the bar (1483 A). */
-  --clock-width: 13.5ch;
-  --clock-padding: 12px;
-  --clock-place: round(calc(13ch + 2 * var(--clock-padding)), 1px);
-  /* The stripe's least width, narrower than which it leaves the bar. */
-  --stripe-least-width: 96px;
-  /* 20% wider than its first 260px (the user, 2026-12-18). */
-  --sidebar-width: 312px;
-  --stripe-margin: var(--gap);
-  --stripe-inset: calc((var(--top-bar-height) - var(--clock-line)) / 2);
+  --part-line: var(--heavy-line) solid var(--glass-ink);
+  --part-line-inset: 10px;
+  /* The bar of buttons: its height and the room at its ends; its buttons, which touch, their icons, and the gap between
+     two groups; and the set's file name's frame and the song's button, each one width in every window, of whole pixels,
+     so that nothing after them moves and the icons stand on whole pixels: the frame has room for a name such as
+     "duck_blur.yml", and a longer one is cut (3925 C). */
+  --top-bar-height: 46px;
+  --top-bar-end-room: 14px;
+  --bar-button-width: 38px;
+  --bar-button-height: 32px;
+  --bar-icon-size: 16px;
+  --bar-group-gap: 16px;
+  --bar-word-room: 12px;
+  /* The outline of Play's sign and Stop's, in the units their icons are drawn in; and the outline of what the keys'
+     cursor is on in the frame, and how far it is from that. */
+  --sign-outline: 24px;
+  --frame-cursor-line: 3px;
+  --frame-cursor-gap: 2px;
+  --set-name-width: 138px;
+  --song-button-width: 127px;
+  /* The line over the page: its height, the gap between two places, a place's height and its most width, the room at
+     its ends, its icon, and its two lines' type; the llama; the clock's type and the least room it takes; and the most
+     room of a message over the places. */
+  --status-most-width: 60%;
+  --context-bar-height: 60px;
+  --context-gap: 8px;
+  --context-place-height: 44px;
+  --context-place-width: 226px;
+  --context-room: 9px;
+  --context-icon-size: 25px;
+  --context-kind-size: 12px;
+  --context-name-size: 14px;
+  --context-line: 17px;
+  --llama-size: 36px;
+  --clock-size: 16px;
+  --clock-line: 19px;
+  --clock-width: 62px;
+  /* The sidebar: the room its tags take, a tag's size, the gap between two and the room over the first; the open list's
+     width, its heading's height, the box it is filtered by, and the room at the ends of its rows. */
+  --sidebar-row-room: 4px;
+  --sidebar-tags-width: 52px;
+  --sidebar-tag-width: 38px;
+  --sidebar-tag-height: 32px;
+  --sidebar-tag-gap: 9px;
+  --sidebar-top-room: 12px;
+  --sidebar-list-width: 262px;
+  --sidebar-heading-line: 28px;
+  --filter-height: 30px;
+  /* The square that shows and hides the legend, and how far it is from the page's right edge and its foot. */
+  --legend-square-size: round(calc(30px * var(--glass-scale)), 1px);
+  --legend-square-right: var(--chevron-margin);
+  --legend-square-foot: 10px;
   /* An icon as tall as the capitals of the text beside it. */
   --icon-size: 0.7em;
-
-  /* The bars of buttons: their height on the top bar, their outlines included, which every button of the top bar, the
-     mode keys, the set's file name and the song's button take, so that all stand on one line; the gap between buttons
-     and the wider one before a group, and the ink of a button greyed. */
-  --bar-button-height: calc(var(--clock-line) + 2 * var(--hairline));
-  --bar-gap: var(--gap);
-  --bar-group-gap: calc(var(--gap) * 2);
-  --greyed-ink: #5a6068;
-  /* The sidebar's six modes in rows of three, their icons larger than the text's; the box its list is filtered by, and
-     the group's field beside it where the mode has groups; the tint of the box's words while it is empty. */
-  --modes-a-row: 6;
-  --mode-icon-size: 18px;
-  --filter-height: calc(var(--glass-line) + var(--gap));
-  /* The two strips of glass, a little taller than the filter box, for their larger words. */
-  --caption-height: calc(var(--filter-height) + var(--gap) / 2);
-  /* The room between the words of the path over the page, a space of its type (3381 A). */
-  --path-gap: 0.6em;
-  /* The path's names, larger than the sidebar's heading, and the words before them. */
-  --path-size: 18px;
-  --path-label-size: 14px;
-  --path-label-spacing: 0.1em;
-  /* What a text of the strip is cut to at the least: the status to about 16 characters, a part of the path to the
-     beginning of its words and of its name, which is still clicked; and how a text that takes the room left before
-     another grows, so many times as fast that the other grows only once it is whole. */
-  --status-least-width: 16ch;
-  --path-part-least-width: 5.5em;
-  --path-name-least-width: 3em;
-  --grows-first: 1000000;
-  --grows-before-first: 1000000000000;
-  /* The circle before the path and the sidebar's heading, a little smaller than their capitals (3394). */
-  --color-dot-size: 0.6em;
   --placeholder-tint: 50%;
   /* The pictures printed under the glass (UX-96): their dim ink and the lighter shade of it, each solid, never
-     see-through, 35% lighter than the approved mockup's (3947 B); a sidebar mode's square, half the sidebar wide,
-     standing in from the sidebar glass's right edge and above its foot buttons by the same room, 20% more than the two
-     gaps it first stood in from the right by (3948 A); a page's picture ten of the glass's lines wide, as wide to its
-     height as the mockup's 300 by 170, standing 10 of the picture's 300 above the rule under the page, and the page's
-     kind in words as large as the mockup's, 43 to the picture's 300, standing in from the picture's right edge and
-     bottom by 12 of its 300, inside the picture; and the llama in the path, a dot of the glass a pixel. */
+     see-through, 35% lighter than the approved mockup's (3947 B); a sidebar mode's square, half the open list wide, its
+     right edge on that of the rows' icons, and its foot above the list's; a page's picture ten of the glass's lines
+     wide, as wide to its height as the mockup's 300 by 170, 10 of the picture's 300 above the page's foot, and the page's
+     kind in words as large as the mockup's, 43 to the picture's 300, 12 of its 300 from the picture's right edge and
+     foot, inside the picture. */
   --artwork-ink: color-mix(in srgb, var(--glass-ink) 22%, var(--glass-backlight));
   --artwork-shade: color-mix(in srgb, var(--glass-ink) 11%, var(--glass-backlight));
-  --sidebar-artwork-size: calc(var(--sidebar-width) / 2);
-  --sidebar-artwork-room: calc(var(--gap) * 2 * 1.2);
+  --sidebar-artwork-size: calc(var(--sidebar-list-width) / 2);
   --page-artwork-width: calc(round(calc(24px * var(--glass-scale)), 1px) * 10);
   --page-artwork-rise: calc(var(--page-artwork-width) * 10 / 300);
   --artwork-label-size: calc(var(--page-artwork-width) * 43 / 300);
   --artwork-label-inset: calc(var(--page-artwork-width) * 12 / 300);
-  --llama-size: 28px;
   /* The light tint of the ink the scroll mark's track is drawn in (LCD.8). */
   --thin-rule-ink: color-mix(in srgb, var(--glass-ink) 35%, transparent);
   /* The scroll mark's block, standing across its track (LCD.8). */
@@ -400,15 +348,14 @@
   /* A dropdown, touching the thing it opened from: its padding, and the most lines it shows before it scrolls. */
   --dropdown-padding: var(--gap);
   --dropdown-most-height: calc(var(--glass-line) * 12);
-  /* The circuit board under the glass, seen while the box turns on and off: sharp, its colors and contrast kept, a little smaller than the window as further away, fixed in its case; what shows round it; the silkscreen's weight; a lit segment of its red display. The unlit glass: its
-     faint cool tint, the shadow its bezel casts onto the board below its edges with the bright rim of its top edge,
-     and the room's light reflected in it. The well the board lies in: how deep its walls show at the largest, and
-     their colors, the top wall lit and darkening into shade, the right wall in
-     shade, never deeper than a share of its pane's height. The glass's sheen while the box is off: its band, its bright top edge, how far it slides with the pointer
-     and how fast it comes and goes. The program's name's glow while the box is off or turning on; and how fast a
-     status light flickers as the box turns off. */
-  --well-depth-most: 22px;
-  --well-share: 0.25;
+  /* The circuit board under the glass, seen while the box turns on and off: its colors and contrast almost as drawn; the
+     color under it; the silkscreen's weight; a lit segment of its red display. The unlit glass: its faint cool tint, the
+     shadow its bezel casts onto the board below its edges with the bright rim of its top edge, and the room's light
+     reflected in it. The well the board lies in: how deep its walls show, and their colors, the top wall lit and
+     darkening into shade, the right wall in shade. The glass's sheen while the box is off: its band, its bright top edge,
+     how far it slides with the pointer and how fast it comes and goes. The Power button while the box is off: its ink,
+     what fills it and its glow; and how fast a status light flickers as the box turns off. */
+  --well-depth: 22px;
   --well-lit: #4b5448;
   --well-shade: #161a15;
   --well-side: #2a3028;
@@ -424,7 +371,6 @@
   --sheen-time: 600ms;
   --board-brightness: 0.95;
   --board-saturation: 1.05;
-  --board-scale: 0.97;
   --board-depth: #06140c;
   --board-silk-weight: 600;
   --display-lit: #ff3a1e;
@@ -442,34 +388,30 @@
       rgb(255 255 255 / 0%) 67%
     ),
     linear-gradient(180deg, rgb(255 255 255 / 7%), rgb(255 255 255 / 0%) 12%);
-  --power-ink: var(--blue-solo);
-  --power-glow: 0 0 6px var(--blue-solo), 0 0 14px var(--blue-solo);
+  --power-ink: #9fd0ff;
+  --power-fill: #06101c;
+  --power-glow: 0 0 8px var(--blue-solo), 0 0 22px var(--blue-solo), inset 0 0 8px rgb(90 168 255 / 40%);
   --flicker-time: 70ms;
 }
 
-/* The page's glass, and a dropdown and a dragged block over it, in the label type and the numbers' alone, one character
-   of the numbers' a cell. */
-.glass-stack,
-.dropdown,
-.drag-block {
-  --font-glass: var(--font-numbers);
-  --glass-advance: var(--number-advance);
-  --glass-size: calc(16px * var(--glass-scale));
-  --picker-mark-size: 0.75em;
-}
-
+/* The page and a dragged block at the size of type that the person chose. */
 .glass-stack,
 .drag-block {
   --glass-scale: var(--page-glass-scale, 1);
 }
 
-/* A window narrower than this many pixels takes everything on the page's glass a size smaller, no text of it under 14
+/* A window narrower than this many pixels takes everything on the glass a size smaller, no text of the page under 14
    pixels. */
 @media (max-width: 1299px) {
   :root,
   .glass-stack,
-  .dropdown,
   .drag-block {
+    --glass-size: calc(14px * var(--glass-scale));
+    --glass-line: round(calc(20px * var(--glass-scale)), 1px);
+    --context-gap: 5px;
+    --context-room: 5px;
+    --context-icon-size: 19px;
+    --context-name-size: 13px;
     --tab-size: calc(14px * var(--glass-scale));
     --tab-line: round(calc(32px * var(--glass-scale)), 1px);
     --tab-padding: calc(9px * var(--glass-scale));
@@ -499,7 +441,6 @@
     --arrange-icon-size: calc(15px * var(--glass-scale));
     --arrange-gear-size: calc(18px * var(--glass-scale));
     --play-sign-size: calc(17px * var(--glass-scale));
-    --path-size: 16px;
     /* Tiles over a panel, closer on a small glass, their type a little smaller, no text of it under 14 pixels. */
     --tile-type: max(14px, calc(12px * var(--glass-scale)));
     --tile-name-size: var(--tile-type);
@@ -520,56 +461,14 @@
     --page-legend-key-gap: 0.5ch;
     --page-legend-spacing: -0.03em;
   }
-
-  .glass-stack,
-  .dropdown,
-  .drag-block {
-    --glass-size: calc(14px * var(--glass-scale));
-    --glass-line: round(calc(20px * var(--glass-scale)), 1px);
-  }
 }
 
-/* The glass's other backlight, which the top bar's paint roller steps to after the green: an electric blue, lit from
-   behind with its ink in its own dark (the user, 2026-12-14); the page's glass and its dropdowns, which declare the
-   tokens again, take them too. */
+/* The glass's other backlight, which the bar's paint roller steps to after the green: an electric blue, lit from
+   behind with its ink in its own dark (the user, 2026-12-14); the page and a dragged block, which declare the tokens
+   again, take them too. */
 :root[data-glass='Blue'],
-:root[data-glass='Blue'] :is(.glass-stack, .dropdown, .drag-block) {
+:root[data-glass='Blue'] :is(.glass-stack, .drag-block) {
   --glass-backlight: #6fd0ff;
   --glass-ink: #06253a;
   --glass-unlit: rgb(6 37 58 / 16%);
-}
-
-/* Each page's color, from the tracker's own (legacy/tracker/src/screen/themes.rs). The color shows only in the stripe in
-   the top bar, the modes' icons and the circles before the path and the sidebar's heading (3394). */
-/* Arrange's own grid, the page under every other: light gray, the window's own (1341). */
-[data-page-color='Home'] {
-  --page-color: rgb(200 200 200);
-}
-[data-page-color='Arrange'] {
-  --page-color: rgb(0 200 230);
-}
-[data-page-color='Patterns'] {
-  --page-color: rgb(220 0 0);
-}
-/* The generators' cyan, the window's own (the user, 2026-12-14), apart from the tracker's magenta. */
-[data-page-color='Generators'] {
-  --page-color: rgb(0 220 255);
-}
-[data-page-color='Scales'] {
-  --page-color: rgb(0 170 170);
-}
-[data-page-color='Grooves'] {
-  --page-color: rgb(255 128 0);
-}
-[data-page-color='Mixers'] {
-  --page-color: rgb(230 60 110);
-}
-[data-page-color='Instruments'] {
-  --page-color: rgb(230 200 0);
-}
-[data-page-color='Draws'] {
-  --page-color: rgb(190 90 255);
-}
-[data-page-color='Set'] {
-  --page-color: rgb(128 128 128);
 }

@@ -23,7 +23,7 @@ fn has_next_tab_in_legend(reader: &UiDescriptionReader) -> bool {
 }
 
 /// The page of a named generator of every kind opens with no row of tabs and the cursor on its name, from where Up goes
-/// to the top bar; its legend has no key for the next tab, and Tab and Shift+Tab do nothing.
+/// to the line over the page; its legend has no key for the next tab, and Tab and Shift+Tab do nothing.
 #[test]
 fn a_named_generator_of_every_kind_has_no_row_of_tabs_and_starts_on_its_name() {
     for entry in GENERATOR_REGISTRY {
@@ -39,7 +39,7 @@ fn a_named_generator_of_every_kind_has_no_row_of_tabs_and_starts_on_its_name() {
             reader.press(key);
         }
         let region = reader.window().session.navigation.region();
-        assert_eq!(region, KeyRegion::TopBar, "{}: Up from the page's top", entry.name);
+        assert_eq!(region, KeyRegion::ContextBar, "{}: Up from the page's top", entry.name);
     }
 }
 
@@ -52,8 +52,8 @@ fn a_clips_page_has_its_row_of_tabs() {
     assert!(has_next_tab_in_legend(&reader));
 }
 
-/// An instrument on the MIDI engine has its one block; on the built-in synth it has a block for each part, and a key to
-/// go to the next. The cursor stays on Engine as the blocks change.
+/// An instrument on the MIDI engine has its one block; on the built-in synth it has a block for each part. The cursor
+/// stays on Engine as the blocks change.
 #[test]
 fn an_instruments_blocks_change_with_its_engine_and_the_cursor_stays_on_engine() {
     let mut reader = UiDescriptionReader::new();
@@ -63,7 +63,6 @@ fn an_instruments_blocks_change_with_its_engine_and_the_cursor_stays_on_engine()
         assert!(reader.click_subwindow_row(engine), "{engine} is offered");
         let titles = reader.tab_titles();
         assert_eq!(titles.len() > 1, has_others, "{engine}: {titles:?}");
-        assert_eq!(has_next_tab_in_legend(&reader), has_others, "{engine}");
         assert_eq!(reader.cursor_name().as_deref(), Some(ENGINE_FIELD), "{engine}");
         assert_eq!(reader.value(ENGINE_FIELD), Some(engine));
     }

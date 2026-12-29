@@ -390,8 +390,8 @@ The application is three layers over the set. The model (`src/model/`)
 declares what exists: each object's settings, how a page groups them in tabs
 and columns, every list, bar and dialog, and every command with its text, its
 icon, when it can be used and what it does. The session (`src/session/`)
-holds one person's use of the program: the open page with its tab and cursor,
-the sidebar, which region has the keyboard, the open dialog and the
+stores one person's use of the program: the pages open, each once, with its tab,
+its cursor and what it was opened from, the sidebar, which region has the keyboard, the open dialog and the
 clipboard. Its key table gives each command its keys, and its dispatcher finds
 the command a key gives where the cursor is and carries it out once, as one
 step of undo. The view (`src/ux/`) describes each region of the page from what
@@ -422,33 +422,25 @@ the Instrument page is drawn.
 
 ### Look
 
-The application's page (`src/ux/tauri/web/`) is drawn as one piece of hardware: black
-panels set into a flat black case, with no line between them. Every color,
-size and shadow is named once in `styles/tokens.css`. The look has two kinds
-of surface.
+The application's page (`src/ux/tauri/web/`) is drawn as one LCD display set
+into a flat black case. Every color, size and shadow is named once in
+`styles/tokens.css`. The display is backlit, with its own ink and faint
+scanlines, and has rounded corners. Everything in the window is on it, thin
+lines of its ink between the parts: the bar of buttons at the top, the line
+over the page with the llama, the things the page belongs to and the clock, the
+sidebar's tags and its list, the page, and the legend. `styles/frame.css` draws
+what is around the page.
 
-Raised keys of plain molded plastic stand outside the display. They are the top
-bar's buttons, the program's name with its power icon, the song's button, the
-sidebar's mode keys, and the keys at the sidebar's foot.
-Each key has nearly square corners and a flat gray face, or a light face at
-the sidebar's foot, dished a little behind its icon or word. The light falls
-from the upper right, so the thicker, darker edge is at the bottom and left,
-and no light shows along the top or corners. A key sinks into the panel while
-it is pressed. The mode shown stays down with a faint outline. Nothing outside
-the display glows. The set's file name sits in a thin light gray box, which is
-not a key.
-
-The LCD display is backlit, with its own ink and faint scanlines. The page's
-display, the bar above it with the path and the status, the sidebar's list and
-heading, the filter box and the clock are displays. Everything on a display is
-drawn in the display's own ink and tints, its scanlines showing through all of
-it: labels and headings in the label font, values and lists in the number font.
-Tabs, a box of settings, a clip, a page's buttons, a dialog's buttons, a
-dropdown and a dialog are flat boxes with square corners, one outline and at
-most one small shadow. A dropdown opens
-touching the field it opened from. A dialog has no button of its own in its
-corner and closes by ESC or by its own buttons. A display holds no raised
-button, smooth panel or dimming. Each display has rounded corners.
+Everything on the display is drawn in its own ink and tints, its scanlines
+showing through all of it: labels and headings in the label font, values and
+lists in the number font. A button, a tab, a tag of the sidebar, a box of
+settings, a clip, a dropdown and a dialog are flat boxes with square corners,
+one outline and at most one small shadow. The buttons of a group touch. What is
+chosen or shown is in reverse video. Play and Stop have their own colors, and
+Play's triangle glows while something plays. A dropdown
+opens touching the field it opened from. A dialog has no button of its own in
+its corner and closes by ESC or by its own buttons. The display has no raised
+button, smooth panel or dimming.
 
 A clip on Arrange shows a picture of its pattern
 (`src/drawing/src/clip_picture.rs`), one shape whatever the number of notes. The

@@ -26,8 +26,8 @@ The synth demos need nothing installed. The others use FluidSynth, which is
 installed with `make install-fluidsynth`. FluidSynth's sounds are
 basic, so try the built-in synths or other instruments on the tracks.
 
-Each demo has a description that explains it. Click the gear at the top, then
-the Set tab, where the Description shows it.
+Each demo has a description that explains it. Click the gear in Arrange's top
+left corner, then the Set tab, where the Description shows it.
 
 The demos are protected, so `Ctrl+S` offers to save a copy under another name.
 Protected, on the Set tab, turns this off.

@@ -48,7 +48,7 @@ import {
   glassType,
   names,
   parts,
-  path,
+  contextBar,
   status,
   pluses,
   sectionHeadings,
@@ -121,7 +121,7 @@ const STEP = {
   GlassType: 'GlassType',
   Parts: 'Parts',
   Status: 'Status',
-  Path: 'Path',
+  ContextBar: 'ContextBar',
   DropFile: 'DropFile',
   PointOver: 'PointOver',
   BoxesShown: 'BoxesShown',
@@ -192,7 +192,7 @@ type DoorStep =
   | { step: typeof STEP.GlassType }
   | { step: typeof STEP.Parts }
   | { step: typeof STEP.Status }
-  | { step: typeof STEP.Path }
+  | { step: typeof STEP.ContextBar }
   | { step: typeof STEP.DropFile; path: string }
   | { step: typeof STEP.BoxesShown }
   | { step: typeof STEP.BoxesChanged; keys: string[]; frames: number }
@@ -340,8 +340,8 @@ async function answer(step: AnsweredStep): Promise<unknown> {
       return parts();
     case STEP.Status:
       return status();
-    case STEP.Path:
-      return path();
+    case STEP.ContextBar:
+      return contextBar();
     case STEP.ScrollGrid:
       return scrollGrid();
     case STEP.ScrollMark:

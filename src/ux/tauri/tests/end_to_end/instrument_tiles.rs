@@ -19,16 +19,25 @@ use serde_json::Value;
 
 use crate::arrange::UiDragShown;
 use crate::constants::{
-    DOWN, ENTER, ESCAPE, LARGER_TYPE, LISTEN, MOST_ANSWERS, SMALLER_TYPE,
+    DOWN, ENTER, ESCAPE, LARGER_TYPE, LEAST_SIZE, LISTEN, MOST_ANSWERS, SMALLER_TYPE,
     STEPS_TO_THE_LARGEST_TYPE, UNDO,
 };
-use crate::details::UiFieldBoxes;
-use crate::main_paths::rows_of_mode;
+use crate::details::{UiFieldBoxes, UiGlassType};
+use crate::lists::UiCursorWords;
+use crate::main_paths::open_mode;
 use crate::midi_device::stop_at_each_size;
 use crate::tour::UiTour;
 use crate::window::EDGE_GRAIN;
-use crate::wizard_steps::{check_and_picture, LEAST_SIZE};
 use crate::{UiDoorStep, UiSubwindowShown};
+
+/// The page as it is checked against every layout rule, its cursor in view, and pictured by a name.
+fn check_and_picture(tour: &mut UiTour, name: &str) {
+    let glass: UiGlassType = tour.ask(&UiDoorStep::GlassType);
+    tour.expect(glass.layout.is_empty(), format!("{name} breaks {:?}", glass.layout));
+    let cursor: UiCursorWords = tour.ask(&UiDoorStep::Cursor);
+    tour.expect(cursor.is_in_view, format!("{name}: the cursor is out of view: {cursor:?}"));
+    tour.picture_named(name);
+}
 
 /// The type of synth whose tiles are pictured, by the name its picker shows, and its preset, whose sound has a filter
 /// that an envelope sweeps, an effect and routes of the Mod Matrix.
@@ -378,9 +387,7 @@ pub(crate) fn the_effects_row_is_as_tall_on_every_sounds_page_as_on_a_synths(tou
         tour.click(engine);
         expect_as_tall(tour, engine);
     }
-    let mixers = rows_of_mode(UiDescriptionReader::new(), SidebarMode::Mixers);
-    let (hint, names) = mixers.unwrap_or_default();
-    let _: Value = tour.ask(&UiDoorStep::Button { hint });
+    let names = open_mode(tour, UiDescriptionReader::new(), SidebarMode::Mixers);
     for mixer in names {
         tour.click_row(&mixer);
         expect_as_tall(tour, &mixer);
@@ -413,9 +420,7 @@ pub(crate) fn every_tile_of_a_synth_and_of_a_kit_shows_its_part_at_both_sizes(to
 
 /// The list of the types of an effect slot open on the first mixer's page.
 fn show_the_types_on_a_mixer(tour: &mut UiTour) {
-    let mixers = rows_of_mode(UiDescriptionReader::new(), SidebarMode::Mixers);
-    let (hint, names) = mixers.unwrap_or_default();
-    let _: Value = tour.ask(&UiDoorStep::Button { hint });
+    let names = open_mode(tour, UiDescriptionReader::new(), SidebarMode::Mixers);
     let mixer = names.first().map(String::as_str).unwrap_or_default();
     tour.click_row(mixer);
     show_the_types_on(tour, (mixer, FIRST_EFFECT));

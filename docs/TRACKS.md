@@ -24,8 +24,8 @@ on the lower half. Left and Right move from track to track on either half. The
 cursor covers the whole width of the half it is on.
 
 Double click the upper half, or press `ENTER` on it, to open the Track page.
-The path above the page names the track after the llama, such as
-`TRACK: chords`.
+The line over the page shows the track, and at its right the instrument, which
+opens the Instrument page.
 `ESC` goes back to Arrange. Rename, copy, delete and insert act on the whole
 track from either half.
 

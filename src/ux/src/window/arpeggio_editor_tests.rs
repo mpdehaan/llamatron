@@ -138,17 +138,14 @@ fn a_double_click_on_arpeggio_opens_its_editor() {
 }
 
 #[test]
-fn the_editors_part_of_the_path_stands_after_the_instrument_page_its_field_stands_on() {
+fn the_line_over_the_editor_is_the_one_over_the_instrument_page_its_field_is_on() {
     let mut reader = on_arpeggio_field();
-    let on_field = reader.path();
-    let color = |reader: &UiDescriptionReader| reader.details().map(|page| page.color);
-    let field_color = color(&reader);
+    let line = reader.context_bar().map(|bar| bar.places.clone());
     assert!(reader.move_to(MSG_ARPEGGIO_LABEL), "the cursor reaches Arpeggio");
     reader.press(Key::Enter);
     assert!(is_on_editor(&reader), "ENTER opens the editor");
-    let expected = [on_field, vec![MSG_ARPEGGIO_LABEL.to_string()]].concat();
-    assert_eq!(reader.path(), expected, "the editor's part follows the Instrument page's");
-    assert_eq!(color(&reader), field_color, "the editor is in the Instrument page's group");
+    let line_over_editor = reader.context_bar().map(|bar| bar.places.clone());
+    assert_eq!(line_over_editor, line, "the Instrument place is in reverse video");
 }
 
 #[test]

@@ -12,10 +12,12 @@ use llamatron_drawing::part_picture::{PartPictureMoment, PART_PICTURE_SIDE};
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::track::{MUTE, SOLO};
 use llamatron_playback::clock::clock;
+use llamatron_playback::launches::PlayedKind;
 use llamatron_playback::realtime::player::PlayPlace;
 use llamatron_playback::realtime::score::SceneProgress;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::text::marks;
+use llamatron_strings::text::window::{MSG_WINDOW_CLIP_PLAYS, MSG_WINDOW_PREVIEW_PLAYS};
 use llamatron_strings::{fill, named};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -57,7 +59,17 @@ impl UiLightState {
     }
 }
 
-/// The clock's text, every light's state, the time in every scene's header, whether anything plays or blinks, the dot
+/// The clock at the right end of the line over the page while something plays: the time, what plays under it where that is
+/// not the song, and what it says under the pointer.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct UiClock {
+    pub time_text: String,
+    pub what_text: String,
+    pub hint: String,
+}
+
+/// The clock, blank while nothing plays, every light's state, the time in every scene's header, whether anything plays or blinks, the dot
 /// across the page's drawing, a part of a dot included, where its play head is, the dot across the whole pattern drawn
 /// small where that one's is, and whether what the page shows changed with no input, as where the drawing scrolled to
 /// follow the play head or a picture arrived, so that the page asks for its description again; and what the instrument
@@ -67,7 +79,7 @@ impl UiLightState {
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiLightReport {
-    pub clock_text: String,
+    pub clock: Option<UiClock>,
     pub lights: Vec<UiLightReading>,
     pub scene_times: Vec<UiSceneTime>,
     pub is_moving: bool,
@@ -139,8 +151,7 @@ pub struct UiSceneTime {
 
 impl UiLightReport {
     /// Every light of Arrange as the session plays, with the play head of each scene and clip playing, and the time each
-    /// scene's header shows; the clock: where the song is and how long it lasts while it plays, else the song's length;
-    /// whether anything plays or blinks; and where the play head is across the drawing of the pattern shown, where it
+    /// scene's header shows; the clock; whether anything plays or blinks; and where the play head is across the drawing of the pattern shown, where it
     /// plays now, in its Listen or in a playing clip.
     pub fn of(
         session: &SetSession,
@@ -182,7 +193,7 @@ impl UiLightReport {
         let is_moving =
             session.playback.is_playing() || lights.iter().any(|reading| reading.state.is_moving());
         UiLightReport {
-            clock_text: clock_text(session, arrangement),
+            clock: UiClock::of(session),
             lights,
             scene_times,
             is_moving,
@@ -196,13 +207,30 @@ impl UiLightReport {
     }
 }
 
-/// The clock's text: what is looped, else where the song is and how long it lasts while it plays, else its length.
-fn clock_text(session: &SetSession, arrangement: &UiArrangement) -> String {
+impl UiClock {
+    /// The clock while something plays; none while nothing does.
+    fn of(session: &SetSession) -> Option<UiClock> {
+        let playing = session.playback.playing_time()?;
+        let what_text = match playing.kind {
+            PlayedKind::Song => "",
+            PlayedKind::Clip => MSG_WINDOW_CLIP_PLAYS,
+            PlayedKind::Preview => MSG_WINDOW_PREVIEW_PLAYS,
+        };
+        Some(UiClock {
+            time_text: clock(Some(playing.seconds)),
+            what_text: what_text.to_string(),
+            hint: clock_hint(session).unwrap_or_default(),
+        })
+    }
+}
+
+/// What the clock says under the pointer: what is looped, else where the song is, how long it lasts and how busy the
+/// synths are.
+fn clock_hint(session: &SetSession) -> Option<String> {
     let looping = session.playback.looping_name(session.playing_document());
     let looping =
         looping.map(|what| named(marks::MSG_LOOPING_CLOCK, &[(fill::WHAT, what.as_str().into())]));
-    let playing = looping.or_else(|| session.playback.transport().playing_clock());
-    playing.unwrap_or_else(|| arrangement.length_text.clone())
+    looping.or_else(|| session.playback.transport().playing_clock())
 }
 
 /// What the session plays now, asked once for every light and by a play button clicked: the scenes and clips queued to

@@ -27,7 +27,7 @@ The bus is named `IAC Driver Bus 1`. Add more with `+`.
    a DAW.
 4. Set **MIDI channel** to the channel the synthesizer or the DAW's track
    listens on.
-5. Click **Listen**, at the top of the page, to hear the synthesizer play.
+5. Press `L`, or click Play at the top, to hear the synthesizer play.
 6. Type a **Name** for the synthesizer or the DAW's track, and click **Save**.
    Every track of every set can now choose it in its **Device** list.
 7. On Arrange, put the cursor on the top left corner and press `Space`. The

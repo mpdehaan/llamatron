@@ -4,7 +4,7 @@
 //! The song wizard's Form tab: a list of the song and its sections, each section with its Energy and its bars, a row
 //! that adds one after them, and the panel of the one chosen beside it.
 
-use llamatron_model::commands::bars::{Bar, ITEM_BUTTONS, LISTEN_BUTTONS};
+use llamatron_model::commands::bars::{Bar, ITEM_BUTTONS};
 use llamatron_model::commands::pending_object::PartRows;
 use llamatron_model::pages::page_tab::{
     ItemDetail, ItemDetailHeadings, PageColumn, PageRow, PageTab, TabItem, TabItemId, TabItems,
@@ -23,8 +23,8 @@ use crate::new_song::parts::SongPart;
 use crate::new_song::section_list::section_item;
 use crate::new_song::tabs::{length_text, placed_tab};
 
-/// The buttons under the tab: Copy and Delete for the section chosen, then Listen, which plays it.
-static SECTION_BUTTONS: [&Bar; 2] = [&ITEM_BUTTONS, &LISTEN_BUTTONS];
+/// The buttons under the tab: Copy and Delete for the section chosen.
+static SECTION_BUTTONS: [&Bar; 1] = [&ITEM_BUTTONS];
 
 /// The Form tab of a song as its chart says it is now.
 pub(super) fn form_tab(chart: &Chart, rows_of: PartRows<'_>) -> PageTab {

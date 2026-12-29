@@ -1,36 +1,20 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The bar across the top, from its left: the sidebar's six mode keys, directly above the sidebar and within its width;
-// Back to Arrange, greyed on Arrange; the set's file name, in a box of its own width cut at its right with "…", the whole
-// name under the pointer, so that nothing after it moves; right after it the set's buttons, as the model lists them
-// (TOP_BAR_SET); the song's button, split in two at a width of its own: its main part the song's name,
-// cut at its right with "…", the whole name under the pointer, opening the song's settings, and its ▾ dropping down the
-// set's songs; the Song wizard, these middle controls in yellow; the stripe, plain in the color of the page shown,
-// taking the room between them and the buttons that play, which fill from the bar's right (Preview pattern, where a
-// pattern can be previewed, Play, Stop and Silence), then Keys and the box's small power key (Boot.tsx); and last,
-// farthest right, the clock on a pane of glass, which the lights' loop moves. Each button is its icon alone, its words
-// under the pointer (the style sheet's). A button that is not shown moves nothing at its right. While the keys are on
-// the bar, the button under their cursor is ringed in the cursor's color. Where the window is too narrow
-// for every part, the stripe and then some buttons leave the bar in the order Rust declares (leaving.ts), their keys
-// still working; the window is never narrower than the bar with the rest whole (its least size, `tauri.conf.json`).
+// The bar of buttons across the top of the glass, from its left: the set's file name, in a frame of its own width cut at
+// its right with "…", the whole name under the pointer, so that nothing after it moves; the set's buttons, as the model
+// lists them (TOP_BAR_SET); the song's button, in two parts, the song's name, which opens the song's settings, and its
+// ▾, which drops down the set's songs; and at the bar's right end the buttons that play and the program's own
+// (TOP_BAR). Each button is its icon alone, its words under the pointer (the style sheet's). While the keys are on the
+// bar, the button under their cursor has the cursor's outline.
 import type { ComponentChildren } from 'preact';
-import { CLOCK, CURSOR, SONG_BUTTON, STRIPE, TOP_BAR } from '../classNames';
-import type {
-  Command,
-  UiBarButton,
-  UiSidebarDescription,
-  UiSongButton,
-  UiTopBarDescription,
-} from '../generated/descriptions';
+import { CURSOR, SONG_BUTTON, TOP_BAR } from '../classNames';
+import type { Command, UiBarButton, UiSongButton, UiTopBarDescription } from '../generated/descriptions';
 import { ButtonBar } from '../widgets/ButtonBar';
 import { CutText } from '../widgets/CutText';
-import { useLeavingParts } from './leaving';
-import type { PageColor } from './pageColor';
-import { SidebarModes } from './Sidebar';
 
-/** One part of the song's button, ringed while under the keys' cursor: its action, what it says under the pointer, and
- * what it shows. */
+/** One part of the song's button, with the cursor's outline while under the keys' cursor: its action, what it says under
+ * the pointer, and what it shows. */
 function SongPart({
   part,
   own,
@@ -65,29 +49,17 @@ function Song({ song, cursor }: { song: UiSongButton; cursor: Command | null }) 
   );
 }
 
-type Bar = {
-  bar: UiTopBarDescription | null;
-  color: PageColor;
-  sidebar: UiSidebarDescription | null;
-};
-
-export function TopBar({ bar, color, sidebar }: Bar) {
-  const shown = useLeavingParts<HTMLElement>(bar?.leaving_order);
+export function TopBar({ bar }: { bar: UiTopBarDescription | null }) {
   return (
-    <header class={TOP_BAR} ref={shown}>
-      <SidebarModes sidebar={sidebar} />
+    <header class={TOP_BAR}>
       {bar && (
         <>
-          <ButtonBar buttons={bar.arrange_buttons} cursor={bar.cursor} />
           <span class="set-name">
             <CutText text={bar.set_name} />
           </span>
           <ButtonBar buttons={bar.set_buttons} cursor={bar.cursor} />
           <Song song={bar.song} cursor={bar.cursor} />
-          <ButtonBar buttons={bar.wizard_buttons} cursor={bar.cursor} />
-          <span class={STRIPE} data-page-color={color} />
           <ButtonBar buttons={bar.buttons} cursor={bar.cursor} />
-          <span class={CLOCK}>{bar.clock_text}</span>
         </>
       )}
     </header>

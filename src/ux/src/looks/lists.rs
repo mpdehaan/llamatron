@@ -34,9 +34,9 @@ fn shown_rows(document: &Document, state: &SidebarState) -> ModeRows {
     shown_mode(state).rows(document.scope())
 }
 
-/// The sidebar's mode icons in the model's order, each with its icon, title, its command's hint under the pointer,
-/// group and picture, the mode shown chosen.
-fn sidebar_modes(shown: SidebarMode) -> Vec<UiSidebarMode> {
+/// The sidebar's tags in the model's order, each with its icon, title, its command's hint under the pointer and picture,
+/// the one whose list is open chosen.
+fn sidebar_modes(open: Option<SidebarMode>) -> Vec<UiSidebarMode> {
     let first = UiTargetRange::SidebarModes.first();
     let modes = SidebarMode::ALL.iter().zip(first..).map(|(mode, target)| UiSidebarMode {
         target: UiTargetId(target),
@@ -44,8 +44,7 @@ fn sidebar_modes(shown: SidebarMode) -> Vec<UiSidebarMode> {
         icon: mode.icon(),
         title: mode.title().to_string(),
         hint: mode.command().map(hint).unwrap_or_default(),
-        is_chosen: *mode == shown,
-        color: mode.group(),
+        is_chosen: Some(*mode) == open,
         artwork: mode.artwork(),
     });
     modes.collect()
@@ -120,7 +119,8 @@ pub fn describe_sidebar(document: &Document, state: &SidebarState) -> UiSidebarD
     }
     let mut sidebar = UiSidebarDescription {
         keys_in: None,
-        modes: sidebar_modes(mode),
+        is_open: state.is_open,
+        modes: sidebar_modes(state.is_open.then_some(mode)),
         mode_cursor: 0,
         filter: UiTargetId(UiTargetRange::SidebarFilter.first()),
         filter_placeholder: MSG_WINDOW_FILTER_PLACEHOLDER.to_string(),
@@ -134,7 +134,7 @@ pub fn describe_sidebar(document: &Document, state: &SidebarState) -> UiSidebarD
 }
 
 /// The sidebar's cursors where the person put them: its list's on the row given, none where the list shows none, and
-/// its mode icons'.
+/// its tags'.
 pub fn place_cursors(sidebar: &mut UiSidebarDescription, state: &SidebarState) {
     let list = &mut sidebar.list;
     list.cursor =

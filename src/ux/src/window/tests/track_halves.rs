@@ -7,13 +7,13 @@
 
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::input::key::Key;
-use llamatron_strings::labels::MSG_TRACK_SETTINGS_TAB;
+use llamatron_strings::labels::{PageName, MSG_TRACK_SETTINGS_TAB};
 use llamatron_strings::synths::MSG_OSCILLATORS_TAB;
-use llamatron_strings::text::window::{MSG_WINDOW_INSTRUMENT_CAPTION, MSG_WINDOW_TRACK_CAPTION};
 
 use crate::testing::constants::{COPY_KEY, RENAMED_TRACK, TEST_SCENE, TEST_TRACK};
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
+use crate::window::tests::context_bar::test_names::INSTRUMENT;
 
 /// The keys that rename, copy, paste and insert a track on Arrange.
 const RENAME_KEY: Key = Key::Character('n');
@@ -76,11 +76,7 @@ fn left_and_right_move_from_track_to_track_on_each_half() {
 fn enter_on_the_upper_half_opens_the_track_page() {
     let mut reader = on_half(TrackHalf::Track);
     reader.press(Key::Enter);
-    let caption = reader.caption().unwrap_or_default();
-    assert!(
-        caption.starts_with(MSG_WINDOW_TRACK_CAPTION) && caption.contains(TEST_TRACK),
-        "{caption}"
-    );
+    assert_eq!(reader.shown_place(), Some((PageName::TRACK, TEST_TRACK)));
     assert_eq!(reader.chosen_tab(), Some(MSG_TRACK_SETTINGS_TAB));
 }
 
@@ -89,9 +85,8 @@ fn enter_on_the_upper_half_opens_the_track_page() {
 fn enter_on_the_lower_half_opens_the_instrument_page() {
     let mut reader = on_half(TrackHalf::Instrument);
     reader.press(Key::Enter);
-    let caption = reader.caption().unwrap_or_default();
-    let is_instrument = caption.starts_with(MSG_WINDOW_INSTRUMENT_CAPTION);
-    assert!(is_instrument && caption.contains(TEST_TRACK), "{caption}");
+    assert_eq!(reader.shown_place(), Some((PageName::INSTRUMENT, INSTRUMENT)));
+    assert!(reader.context().contains(&(PageName::TRACK, TEST_TRACK)), "{:?}", reader.context());
     assert_eq!(reader.chosen_tab(), Some(MSG_OSCILLATORS_TAB));
 }
 

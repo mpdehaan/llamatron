@@ -12,6 +12,7 @@ use serde::Deserialize;
 
 use crate::arrange::open_dropped;
 use crate::constants::{DRUM_VOICE_PATTERN, DRUM_VOICE_SET, UNDO};
+use crate::lists::{choose_mode, PATTERNS};
 use crate::pattern_in_use::STEP_HEADING;
 use crate::tour::UiTour;
 use crate::UiDoorStep;
@@ -151,6 +152,7 @@ pub(crate) fn the_roll_takes_a_note_dragged_and_stretched_by_the_mouse(tour: &mu
 /// octave are shaded.
 pub(crate) fn a_drum_voices_roll_is_pictured_as_it_opens(tour: &mut UiTour) {
     open_dropped(tour, Path::new(DRUM_VOICE_SET));
+    choose_mode(tour, PATTERNS);
     tour.click_row(DRUM_VOICE_PATTERN);
     tour.stop_named("drum voice pattern");
 }

@@ -124,7 +124,7 @@ fn check_through_undo_and_redo(
 
 /// Check that the song plays and the test synth of a folder, loaded once, receives more notes.
 fn check_synth_plays_on(reader: &mut UiDescriptionReader, folder: &Path, step: &str) {
-    assert!(reader.window().session.playback.is_song_playing(), "the song plays on after {step}");
+    assert!(reader.is_song_playing(), "the song plays on after {step}");
     let received = received_notes(folder).len();
     wait_for_pitches(reader, folder, (received, MORE_NOTES));
     assert_eq!(load_count(folder, TestPluginKind::Synth), 1, "loaded once, {step}");
@@ -139,7 +139,7 @@ fn a_plugin_synth_plays_on_as_its_song_is_renamed() {
     pick(&mut reader, TestPluginKind::Synth.name());
     wait_for_load(&mut reader);
     reader.tick();
-    reader.send(choose(Command::Play));
+    reader.play_song();
     wait_for_pitches(&mut reader, &folder, (0, MORE_NOTES));
     let old_name = reader.window().session.document.current_song_name().to_string();
     rename_song(&mut reader);

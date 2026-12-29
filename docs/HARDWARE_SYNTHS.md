@@ -20,7 +20,7 @@ input that it is plugged into. Every set can then use it by its name.
 5. Choose the **Audio input**, the interface that the synth is plugged into. Set
    **Inputs** to Mono or Stereo, and **Input** to the one, or the two, that the
    synth uses.
-6. Click **Listen**, at the top of the page. The synth plays a short pattern,
+6. Press `L`, or click Play at the top. The synth plays a short pattern,
    and the **Level** bars under Gain show its sound arriving.
 7. Click **Measure Latency** to set the **Latency**.
 8. Give the synth a **Name**, such as `Bass synth`, and click **Save**.

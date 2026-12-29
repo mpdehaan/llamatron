@@ -11,26 +11,21 @@ use llamatron_document::Document;
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::pending_object::SharedPending;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::page_address::PageAddress;
-use llamatron_session::navigation::KeyRegion;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::importing::MSG_IMPORT_TITLE;
-use llamatron_strings::labels::PageName;
+use llamatron_strings::messages;
 use llamatron_strings::text::window::MSG_WINDOW_ADD_ROW;
-use llamatron_strings::{labels, messages};
 
-use crate::testing::constants::{ADD_KEY, CLOSING_FOLDER, NEW_SONG, TEST_SET, UNDO_KEY};
+use crate::testing::constants::{ADD_KEY, CLOSING_FOLDER, NEW_SONG, TEST_SET};
 use crate::testing::live_pages::address_of_each_kind;
-use crate::testing::{click_inputs, UiDescriptionReader};
+use crate::testing::UiDescriptionReader;
 use crate::window::engine_request::UiEngineRequest;
-use crate::window::input::{UiChosenPath, UiClickCount, UiDroppedFile, UiUserInput};
-use crate::window::targets::UiTargetId;
+use crate::window::input::{UiChosenPath, UiDroppedFile, UiUserInput};
 use crate::window::tests::choose;
 use crate::window::tests::import_midi::open_import;
-use crate::window::tests::path::test_names::{PATTERN, PATTERN_PART};
-use crate::window::tests::song_wizard::{raise_tempo, set_of_songs, SONG_WIZARD_KEY};
+use crate::window::tests::song_wizard::{raise_tempo, set_of_songs};
 use crate::window::UiWindow;
 
 /// The key that opens File settings wherever the cursor is.
@@ -47,7 +42,7 @@ type UiWayOut = fn(&mut UiDescriptionReader) -> Vec<UiEngineRequest>;
 /// choices.
 #[derive(Debug, PartialEq)]
 struct UiStanding {
-    path: Vec<String>,
+    pages: Vec<PageAddress>,
     set: Setlist,
     song: String,
     file: Option<String>,
@@ -56,9 +51,10 @@ struct UiStanding {
 
 impl UiStanding {
     fn of(reader: &UiDescriptionReader) -> UiStanding {
-        let document = &reader.window().session.document;
+        let session = &reader.window().session;
+        let document = &session.document;
         UiStanding {
-            path: reader.path(),
+            pages: session.navigation.trail().visits().map(|visit| visit.address.clone()).collect(),
             set: document.setlist().clone(),
             song: document.current_song_name().to_string(),
             file: document.file_name(),
@@ -89,7 +85,7 @@ fn two_songs() -> UiDescriptionReader {
 fn untouched_wizard() -> UiDescriptionReader {
     let mut reader = two_songs();
     reader.press(SET_SETTINGS_KEY);
-    reader.press(SONG_WIZARD_KEY);
+    reader.send(choose(Command::SongWizard));
     reader
 }
 
@@ -202,80 +198,6 @@ fn no_way_out_of_an_untouched_wizard_asks() {
     }
 }
 
-/// Ctrl+F with File settings open under the wizard asks, and YES shows File settings, every page over it closed.
-#[test]
-fn opening_file_settings_again_under_a_wizard_with_choices_asks_first() {
-    let mut reader = chosen_wizard();
-    let open = reader.path();
-    leave(&mut reader, open_set_page);
-    assert_eq!(reader.path(), open[..=1]);
-}
-
-/// The song's name in the top bar asks too, and YES shows File settings on its Song tab.
-#[test]
-fn the_songs_name_shows_the_song_tab_under_a_wizard_with_choices_once_answered_yes() {
-    let mut reader = chosen_wizard();
-    let open = reader.path();
-    leave(&mut reader, open_song_page);
-    assert_eq!(reader.path(), open[..=1]);
-    assert_eq!(reader.chosen_tab(), Some(labels::MSG_SONG_TAB));
-}
-
-/// A pattern whose page is under the wizard asks as it is clicked in the sidebar, as ENTER opens it there, and as the
-/// arrows reach it: YES shows it, the keys going to the page ENTER opens, else staying on the list.
-#[test]
-fn a_pattern_open_under_a_wizard_with_choices_asks_first_from_the_sidebar() {
-    let click: UiWayOut = |reader| {
-        assert!(reader.click(PATTERN, UiClickCount::Single));
-        Vec::new()
-    };
-    let open: UiWayOut = |reader| {
-        assert!(reader.click(PATTERN, UiClickCount::Single));
-        reader.press(Key::Escape);
-        reader.press(Key::Enter)
-    };
-    let browse: UiWayOut = |reader| {
-        let rows = reader.sidebar_rows();
-        let at = rows.iter().position(|row| row == PATTERN).expect("the pattern is listed");
-        assert!(reader.click(&rows[at + 1], UiClickCount::Single));
-        assert!(!is_asked(reader), "a pattern of no page open asks nothing");
-        reader.press(Key::Up)
-    };
-    let pattern_page = pattern_on_top().path();
-    let mut leaving = Vec::new();
-    for (way, keys_in) in [(click, KeyRegion::List), (open, KeyRegion::Page)] {
-        let mut reader = pattern_under_wizard();
-        leave(&mut reader, way);
-        leaving.push((reader, keys_in));
-    }
-    let mut browsed = pattern_under_wizard();
-    browse(&mut browsed);
-    assert!(is_asked(&browsed));
-    browsed.press(Key::Enter);
-    leaving.push((browsed, KeyRegion::List));
-    for (reader, keys_in) in leaving {
-        assert_eq!(reader.path(), pattern_page, "every page over the pattern's closed");
-        assert_eq!(reader.caption().as_deref(), Some(PATTERN_PART));
-        assert_eq!(reader.window().session.navigation.region(), keys_in);
-    }
-}
-
-/// A pattern's page opened from the sidebar.
-fn pattern_on_top() -> UiDescriptionReader {
-    let mut reader = UiDescriptionReader::new();
-    assert!(reader.click_mode(PageName::PATTERNS));
-    assert!(reader.click(PATTERN, UiClickCount::Double));
-    reader
-}
-
-/// The wizard with a choice made over that page.
-fn pattern_under_wizard() -> UiDescriptionReader {
-    let mut reader = pattern_on_top();
-    reader.press(SONG_WIZARD_KEY);
-    raise_tempo(&mut reader);
-    reader
-}
-
 /// Another song chosen asks, the song shown staying current until YES.
 #[test]
 fn choosing_another_song_with_a_wizard_with_choices_open_asks_first() {
@@ -377,7 +299,7 @@ fn unsaved_changes_are_asked_about_after_the_wizards_choices() {
         let mut reader = UiDescriptionReader::new();
         reader.send(choose(Command::InsertScene));
         assert!(reader.window().session.document.is_dirty());
-        reader.press(SONG_WIZARD_KEY);
+        reader.send(choose(Command::SongWizard));
         raise_tempo(&mut reader);
         let before = UiStanding::of(&reader);
         assert_eq!(leave(&mut reader, way), Vec::new());
@@ -390,26 +312,6 @@ fn unsaved_changes_are_asked_about_after_the_wizards_choices() {
         assert_ne!(is_quitting, title == messages::MSG_UNSAVED_TITLE);
         assert_ne!(is_quitting, UiStanding::of(&reader).wizard.is_none(), "{title} YES");
     }
-}
-
-/// An undo with a pattern's page open over the wizard that takes away the scene whose page is under it closes that page
-/// and the pattern's, but never the wizard.
-#[test]
-fn an_undo_that_takes_away_the_page_under_a_wizard_with_choices_leaves_the_wizard() {
-    let mut reader = UiDescriptionReader::new();
-    let mut left = reader.path();
-    reader.send(choose(Command::InsertScene));
-    reader.press(Key::Enter);
-    assert_ne!(reader.path(), left, "the new scene's page is open");
-    reader.press(SONG_WIZARD_KEY);
-    raise_tempo(&mut reader);
-    let wizard = filled_in(reader.window());
-    left.extend(reader.path().pop());
-    assert!(reader.click_mode(PageName::PATTERNS));
-    assert!(reader.click(PATTERN, UiClickCount::Double));
-    reader.press(UNDO_KEY);
-    assert_eq!(reader.path(), left, "Arrange and the wizard stay open");
-    assert_eq!(filled_in(reader.window()), wizard, "its choices are as they were");
 }
 
 /// What the walks below go through: a wizard with choices over a page of each kind, on the tests' set.
@@ -477,45 +379,9 @@ fn no_command_drops_a_wizards_choices_without_asking() {
             }
         }
     }
-    let ways = [
-        Command::Back,
-        Command::BackToArrange,
-        Command::SetSettings,
-        Command::SongSettings,
-        Command::Songs,
-        Command::NewSet,
-        Command::Quit,
-    ];
+    let ways =
+        [Command::Back, Command::BackToArrange, Command::Songs, Command::NewSet, Command::Quit];
     for command in ways {
         assert!(asking.contains(&command), "{command:?} asks: {asking:?}");
-    }
-}
-
-/// No click drops the choices without the question: a double click, whose first click does what one alone does, on each
-/// part of the path, each place of the page shown, and each row of each of the sidebar's lists.
-#[test]
-fn no_click_drops_a_wizards_choices_without_asking() {
-    let walk = UiWalk::new();
-    for shown in walk.shown() {
-        let mut window = walk.window(shown);
-        let places = window.describe_page().places();
-        let mut targets: Vec<(Option<SidebarMode>, UiTargetId)> =
-            window.path().parts.iter().map(|part| (None, part.target)).collect();
-        targets.extend(places.into_iter().map(|(target, _)| (None, target)));
-        for mode in window.modes() {
-            window.choose_mode(mode);
-            let rows = window.sidebar().list.places();
-            targets.extend(rows.into_iter().map(|(target, _)| (Some(mode), target)));
-        }
-        let asking = targets.into_iter().filter(|(mode, target)| {
-            let mut window = walk.window(shown);
-            if let Some(mode) = mode {
-                window.choose_mode(*mode);
-            }
-            let what = format!("{target:?} of {mode:?} on {shown:?}");
-            asks_or_stays(window, click_inputs(*target, UiClickCount::Double), &what)
-        });
-        // Every part of the path under the wizard's asks.
-        assert!(asking.count() >= walk.pages.len(), "{shown:?}");
     }
 }

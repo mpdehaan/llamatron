@@ -10,7 +10,7 @@ use llamatron_model::pages::page_tab::TabItemId;
 use crate::carried_row::CarriedRow;
 use crate::dragging::Carried;
 use crate::navigation::focus::{FieldId, Focus};
-use crate::navigation::trail::PageVisit;
+use crate::navigation::open_pages::PageVisit;
 use crate::set_session::SetSession;
 
 /// Rows that move, in their order: a clip's patterns by their names, or a pending object's items by their ids.

@@ -28,7 +28,6 @@ use crate::commands::operation::{store_field, Change, Operation, Target};
 use crate::commands::outcome::Outcome;
 use crate::commands::pending_items::PendingItemEdit;
 use crate::pages::own_editors::EditedSetting;
-use crate::pages::page::Caption;
 use crate::pages::page_tab::{PageRow, PageTab, PlacedRow, TabItemId};
 use crate::pages::tab_builder::{TabBuilder, WantedTabs};
 
@@ -104,8 +103,8 @@ fn own_value(row: Option<&ResolvedRow>) -> (&PlainValue, bool) {
 /// An object a person fills in before it changes the set: its caption and tabs, the rows of its parts and the values
 /// stored through them, and what answering it does to the set. It goes with the session to the thread that serves it.
 pub trait PendingObject: Any + Debug + Send + Sync {
-    /// The caption of its page, which titles its dialog.
-    fn caption(&self, scope: ReadScope<'_>) -> Caption;
+    /// The title of its dialog.
+    fn title(&self) -> &'static str;
 
     /// Adds the tabs of its page, the first of which its dialog shows, each row read and changed through the rows given
     /// for a part of the object.

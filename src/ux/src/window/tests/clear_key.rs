@@ -33,14 +33,15 @@ fn reader_on_field(kind: &str, label: &str) -> UiDescriptionReader {
     reader
 }
 
-/// On every generator's page, a field given another value with `]` is offered to be cleared where `Bksp` takes that value
-/// away again, and on no other.
+/// On every generator's page, a field that drops down no list of choices, given another value with `]`, is offered to be
+/// cleared where `Bksp` takes that value away again, and on no other.
 #[test]
 fn the_legend_offers_clear_on_a_field_where_bksp_takes_its_value_away() {
     let mut offered = 0;
     for entry in GENERATOR_REGISTRY {
         let page = reader_on_generator(entry.name);
-        for field in page.details().expect("a page of fields").fields() {
+        let fields = page.details().expect("a page of fields").fields();
+        for field in fields.filter(|field| !field.control.is_list()) {
             let mut reader = reader_on_field(entry.name, &field.label);
             if changes_set(&mut reader, STEP_UP) {
                 let is_offered = offers_clear(&reader);
@@ -58,6 +59,4 @@ fn the_legend_offers_clear_on_a_field_where_bksp_takes_its_value_away() {
 fn the_legend_does_not_offer_clear_on_a_guitars_preset() {
     let reader = reader_on_field(generators::ACCOMPANIMENT, PRESET_FIELD);
     assert!(!offers_clear(&reader));
-    let titles: Vec<&str> = reader.legend_entries().into_iter().map(|(_, title)| title).collect();
-    assert!(titles.contains(&ActionTitle::ADJUST), "{titles:?}");
 }

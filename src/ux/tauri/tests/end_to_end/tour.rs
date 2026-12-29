@@ -17,7 +17,6 @@ use std::collections::BTreeSet;
 use std::env;
 use std::fmt::Display;
 
-use llamatron_model::commands::command::Command;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_model::pages::PATTERN_DRAWINGS;
 use llamatron_ux::testing::live_pages::window_with_every_generator;
@@ -35,12 +34,12 @@ use crate::constants::{
     ARRANGE_KEY, DOWN, ENTER, LARGER_TYPE, LIGHTS_CALL, LISTEN, MOST_ANSWERS, NEXT_GLASS,
     STEPS_TO_THE_LARGEST_TYPE, TYPE_OF_TAB,
 };
-use crate::window::{stop_problems, UiBaseline, UiCovering, UiStopReport, UiWindowFacts};
+use crate::window::{stop_problems, UiBaseline, UiCovering, UiStopReport};
 use crate::{
     arrange, arrange_in_use, boot, components, details, drags, edits, every_page, instrument_tiles,
     instrument_work, joined_tabs, keyboard, lists, long_plugin_name, main_paths, menus,
-    midi_device, page_buttons, pattern_in_use, roll, roll_behind, single_tab, top_box, wizard_band,
-    wizard_form, UiDoorStep, UiPageDoor,
+    midi_device, page_buttons, pattern_in_use, roll, roll_behind, single_tab, top_box, UiDoorStep,
+    UiPageDoor,
 };
 
 /// The variable whose words, while iterating, limit the pages walked whole to those whose names hold them.
@@ -76,7 +75,7 @@ struct UiReached {
     stuck: Vec<String>,
 }
 
-/// Where a page's kind ends in its part of the path ("TRACK: bass"), a part with none being its kind whole.
+/// Where a page's kind ends in its caption ("Track: bass").
 const KIND_END: char = ':';
 /// What parts the words of a kind of page or of a tab in the tour's records of what it walked.
 const KEY_JOIN: &str = "|";
@@ -287,10 +286,7 @@ impl UiTour {
     pub(crate) fn stop(&mut self) -> UiStopReport {
         let report = self.read_stop();
         self.place = self.place_name(&report);
-        let facts = self.door.read_window(|window| UiWindowFacts {
-            preview: window.availability(Command::PreviewPattern),
-        });
-        for problem in stop_problems(&report, &self.baseline, &facts) {
+        for problem in stop_problems(&report, &self.baseline) {
             self.fault(problem);
         }
         report
@@ -305,6 +301,13 @@ impl UiTour {
             self.fault(problem);
         }
         report
+    }
+
+    /// A part of the tour whose problems are named by what it does in place of the page it is on.
+    pub(crate) fn walk_named(&mut self, name: &str, walk: impl FnOnce(&mut Self)) {
+        self.page = name.to_string();
+        walk(self);
+        self.page.clear();
     }
 
     /// A stop whose look, the state named (none for a page's tab) with the page's kind, tab and labels, is
@@ -370,8 +373,8 @@ impl UiTour {
         let home: UiCovering = self.ask(&UiDoorStep::Back);
         self.page.clear();
         self.expect(
-            home.back.is_empty() && home.caption.is_empty(),
-            format!("Back to Arrange does not go straight to Arrange: {home:?}"),
+            home.is_on_arrange,
+            format!("the llama does not go straight to Arrange: {home:?}"),
         );
         self.stop();
         opened
@@ -679,7 +682,7 @@ fn a_tour_of_the_sidebar_and_its_pages_keeps_every_rule_of_the_window_at_every_s
     );
     lists::a_dialogs_list_shows_the_cursors_row_whole_down_to_its_last(&mut tour);
     lists::a_list_of_groups_ends_on_a_whole_row_wherever_its_cursor_stands(&mut tour);
-    lists::the_arrows_move_the_keys_between_the_glass_and_the_sidebar_whose_arrows_reach_its_icons_and_search_box(
+    lists::the_arrows_move_the_keys_between_the_page_the_sidebars_list_its_tags_and_its_search_box(
         &mut tour,
     );
     lists::a_control_key_chooses_its_icons_mode_and_the_brackets_step_a_mode(&mut tour);
@@ -725,21 +728,7 @@ fn a_key_on_an_instruments_page_makes_and_draws_only_what_it_changes() {
 }
 
 #[test]
-fn a_tour_of_the_song_wizards_band_tab_keeps_every_rule_of_the_window_at_every_stop() {
-    let mut tour = UiTour::start();
-    wizard_band::the_band_tab_of_three_styles_shows_whole_at_both_sizes(&mut tour);
-    tour.finish();
-}
-
-#[test]
-fn a_tour_of_the_song_wizards_genre_form_and_apply_tabs_keeps_every_rule_of_the_window() {
-    let mut tour = UiTour::start();
-    wizard_form::the_genre_form_and_apply_tabs_show_whole_at_both_sizes(&mut tour);
-    tour.finish();
-}
-
-#[test]
-fn a_tour_of_the_tabs_of_a_clip_and_of_an_instrument_finds_their_buttons_in_place() {
+fn a_tour_of_the_tabs_of_an_instrument_finds_their_buttons_in_place() {
     let mut tour = UiTour::start();
     page_buttons::a_pages_buttons_are_in_one_place_on_every_tab_that_has_them(&mut tour);
     tour.finish();

@@ -104,6 +104,7 @@ impl PageName {
     pub const GROOVE: &'static str = "Groove";
     pub const DRAW: &'static str = "Draw";
     pub const GENERATOR: &'static str = "Generator";
+    pub const MIXER: &'static str = "Mixer";
     pub const SAVE: &'static str = "Save";
     pub const OPEN: &'static str = "Open";
     pub const EXPORT: &'static str = "Export";
@@ -157,7 +158,6 @@ pub const MSG_ACTIVE_SONG_LABEL: &str = "Active song";
 pub const MSG_WIZARD_GENRE_TAB: &str = "Genre";
 pub const MSG_WIZARD_COMPOSITION_TAB: &str = "Composition";
 pub const MSG_WIZARD_APPLY_TAB: &str = "Apply";
-pub const MSG_WIZARD_CAPTION: &str = "NEW SONG WIZARD:";
 pub const MSG_WIZARD_KEY_LABEL: &str = "Key";
 pub const MSG_WIZARD_KEY_SHOWN: &str = "{root} {kind}";
 pub const MSG_WIZARD_TEMPO_RANGE: &str = "Range: {lowest} to {highest}";

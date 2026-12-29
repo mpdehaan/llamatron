@@ -34,7 +34,7 @@ fn legends_on_tab(window: &mut UiWindow) -> BTreeSet<UiLegendKeySet> {
     let places = window.describe_page().places().into_iter().map(|(_, place)| place);
     for place in places.filter(|place| !matches!(place, Focus::Section(_) | Focus::GridCell)) {
         window.session.navigation.trail_mut().top_mut().cursor = Some(place);
-        legends.insert(keys_of(&window.page_legend()));
+        legends.insert(keys_of(&window.legend().keys));
     }
     let is_drawn =
         details(window).is_some_and(|page| page.grid.is_some() || !page.sections.is_empty());
@@ -42,7 +42,7 @@ fn legends_on_tab(window: &mut UiWindow) -> BTreeSet<UiLegendKeySet> {
     while is_drawn && was_shown.as_ref() != Some(&window.shown_visit()) {
         was_shown = Some(window.shown_visit());
         press_keys(window, &[Key::Down]);
-        legends.insert(keys_of(&window.page_legend()));
+        legends.insert(keys_of(&window.legend().keys));
     }
     legends
 }
@@ -90,6 +90,11 @@ fn is_sounds(address: &PageAddress) -> bool {
     )
 }
 
+/// Whether a page is a generator's, whose room is for the legends that some generator's page has.
+fn is_generators(address: &PageAddress) -> bool {
+    matches!(address, PageAddress::Item { mode: SidebarMode::Generators, .. })
+}
+
 /// An instrument's page and each mixer's have the same rooms, so that what is over the legend is as tall on all of them.
 #[test]
 fn every_page_of_a_sound_has_the_same_rooms() {
@@ -117,7 +122,7 @@ fn every_page_has_room_for_the_longest_legend_of_its_places_and_no_more() {
         open_page(&mut window, &address);
         let legends = legends_on_page(&mut window);
         open_page(&mut window, &address);
-        faults.extend(if is_sounds(&address) {
+        faults.extend(if is_sounds(&address) || is_generators(&address) {
             legends_without_room(&window, &legends)
         } else {
             room_faults(&window, &legends)
@@ -148,7 +153,7 @@ fn an_instruments_page_has_room_for_the_longest_legend_of_every_engine() {
         assert_eq!(rooms(reader.window()), roomed, "the rooms on {engine}");
         legends.extend(legends_on_page(&mut reader.into_window()));
     }
-    assert_eq!(room_faults(first.window(), &legends), Vec::<String>::new());
+    assert_eq!(legends_without_room(first.window(), &legends), Vec::<String>::new());
 }
 
 #[test]

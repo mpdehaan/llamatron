@@ -11,12 +11,10 @@ mod roll_sources;
 mod scale;
 
 use llamatron_document::Document;
-use llamatron_model::pages::page::PageGroup;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::navigation::page_address::PageAddress;
 
 use crate::description::details::UiDetailsDescription;
-use crate::description::drawing::UiDrawing;
 use crate::looks::details::UiSourcedPage;
 use crate::looks::pages::UiShownVisit;
 
@@ -39,11 +37,6 @@ pub fn bespoke_page(address: &PageAddress) -> Option<(&'static UiBespokePage, &s
     };
     let page = BESPOKE_PAGES.iter().find(|page| page.mode == *mode)?;
     Some((page, name))
-}
-
-/// A page of a group and a drawing alone.
-pub fn drawn_page(color: PageGroup, grid: UiDrawing) -> UiDetailsDescription {
-    UiDetailsDescription { grid: Some(grid), ..UiDetailsDescription::new(color) }
 }
 
 #[cfg(test)]

@@ -1,11 +1,10 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The pages open, one over another, Arrange always first.
+//! The pages open, in the order a person last looked at them, each once, Arrange always first.
 
-use std::iter;
+use std::{iter, mem};
 
-use llamatron_core::editing::icon::Icon;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::history::History;
 use llamatron_model::addresses::effect_moves;
@@ -17,23 +16,25 @@ use llamatron_model::commands::pending_object::SharedPending;
 use llamatron_model::constants::tabs;
 use llamatron_model::objects::ids::{ClipId, TrackId};
 use llamatron_model::pages::own_editors::StepPlace;
-use llamatron_model::pages::page::{Caption, Page};
+use llamatron_model::pages::page::Page;
+use llamatron_model::pages::page_kind::ContextPlace;
+use llamatron_model::pages::page_object::PageObject;
 use llamatron_model::pages::page_tab::{PageListKind, PageTab, TabItem, TabItemId, TabItems};
 use llamatron_model::pages::part_tiles::drum_on_tab;
-use llamatron_strings::text::window::MSG_WINDOW_ARRANGE_CAPTION;
 
 use crate::carried_row::CarriedRow;
 use crate::navigation::focus::{FieldId, Focus};
 use crate::navigation::gesture::{PlaceOnPage, TypedDigits};
 use crate::navigation::page_address::PageAddress;
+use crate::navigation::page_context::PageContext;
 use crate::pattern_page::PatternView;
 
 /// Arrange's place among the pages open, the first.
 pub const ARRANGE_PLACE: usize = 0;
 
-/// Arrange, the pages open over it, each with where its cursor is, and the id the last one opened was given. `ESC`
-/// closes the topmost, never Arrange.
-pub struct PageTrail {
+/// Arrange, the pages open over it, the one a person looked at last on top, each with where its cursor is, and the id the
+/// last one opened was given. `ESC` closes the topmost, never Arrange.
+pub struct OpenPages {
     arrange: PageVisit,
     over: Vec<PageVisit>,
     last_id: VisitId,
@@ -42,13 +43,14 @@ pub struct PageTrail {
 /// A page's opening, told from every other by a number: the same while the page is open, though what it shows is
 /// renamed. The default is Arrange's.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "typescript", derive(serde::Serialize, serde::Deserialize, ts_rs::TS))]
 pub struct VisitId(usize);
 
 /// One page open, its opening's id, the cursor's place on it, none until the page first puts it somewhere, the name
 /// of the tab it shows, none for its first, on a pattern's page the view it shows with its cursors and sections open,
 /// the item chosen on each of its tabs that lists items, on a setting's own editor the place its cursor is on, the
 /// digits being typed into a field, or where along a gauge the pointer was as a drag of it began, where one is, the row
-/// of its list picked up, where one is, and the clip that opened the page, where a clip did.
+/// of its list picked up, where one is, and what the page was opened from.
 #[derive(Clone, PartialEq)]
 pub struct PageVisit {
     pub id: VisitId,
@@ -61,7 +63,7 @@ pub struct PageVisit {
     pub typed: Option<TypedDigits>,
     pub drag_start: Option<f64>,
     pub carried_row: Option<CarriedRow>,
-    pub opened_clip: Option<ClipId>,
+    pub context: PageContext,
 }
 
 impl PageVisit {
@@ -78,7 +80,7 @@ impl PageVisit {
             typed: None,
             drag_start: None,
             carried_row: None,
-            opened_clip: None,
+            context: PageContext::Nothing,
         }
     }
 
@@ -110,27 +112,24 @@ impl PageVisit {
         }
     }
 
-    /// The track of the clip that opened the page, where a clip did.
+    /// The track of the clip, or the track, that the page was opened from, where one of them is.
     pub fn opened_track(&self) -> Option<TrackId> {
-        self.opened_clip.map(|clip| clip.track)
+        self.context.track()
     }
 
-    /// The page's part of the path: Arrange's own word, shown by the llama; a setting's own editor's, the setting's label; the caption of
-    /// any other object's page; none for the stress table, or where the set holds no such object.
-    pub fn caption(&self, scope: ReadScope<'_>) -> Option<Caption> {
-        match &self.address {
-            PageAddress::Arrange => {
-                Some(Caption::from_text(MSG_WINDOW_ARRANGE_CAPTION).with_icon(Icon::Llama))
-            }
-            PageAddress::StressTable => None,
-            PageAddress::OwnEditor(edited) => {
-                Some(Caption::from_text(edited.rows.row(scope, edited.setting)?.label))
-            }
-            address => {
-                let object = address.page_object(scope)?;
-                Page::of(&object).stripe().caption(&object, scope)
-            }
-        }
+    /// The place of what the page shows on the line over it; none for a page of nothing that the line has a place for.
+    pub fn context_place(&self, scope: ReadScope<'_>) -> Option<ContextPlace> {
+        Some(Page::of(&self.address.page_object(scope)?).kind()?.place)
+    }
+
+    /// Whether the page is that of a row of the sidebar's list, opened from there.
+    pub fn is_row_opened(&self) -> bool {
+        PageContext::from_row(&self.address).is_some_and(|row| row == self.context)
+    }
+
+    /// Whether the page is one that a setting is edited on of its own.
+    fn is_own_editor(&self) -> bool {
+        matches!(self.address, PageAddress::OwnEditor(_))
     }
 
     /// Show a tab by its name, the page's first where none is named.
@@ -274,14 +273,23 @@ impl PageVisit {
 }
 
 /// Arrange alone.
-impl Default for PageTrail {
-    fn default() -> PageTrail {
+impl Default for OpenPages {
+    fn default() -> OpenPages {
         let arrange = PageVisit::from_address(PageAddress::Arrange);
-        PageTrail { arrange, over: Vec::new(), last_id: VisitId::default() }
+        OpenPages { arrange, over: Vec::new(), last_id: VisitId::default() }
     }
 }
 
-impl PageTrail {
+/// What a place of the line over the page names: the thing, the page a click on it shows, and whether the page on top
+/// shows it.
+pub struct ContextCell {
+    pub place: ContextPlace,
+    pub address: PageAddress,
+    pub object: PageObject,
+    pub is_shown: bool,
+}
+
+impl OpenPages {
     /// The page on top.
     pub fn top(&self) -> &PageVisit {
         self.over.last().unwrap_or(&self.arrange)
@@ -297,21 +305,55 @@ impl PageTrail {
 
     /// The page on top, or, where it is a setting's own editor, the page the editor was opened from.
     pub fn page_under_editor(&self) -> &PageVisit {
-        let is_editor = |visit: &PageVisit| matches!(visit.address, PageAddress::OwnEditor(_));
-        self.over.iter().rfind(|visit| !is_editor(visit)).unwrap_or(&self.arrange)
+        self.over.iter().rfind(|visit| !visit.is_own_editor()).unwrap_or(&self.arrange)
     }
 
-    /// Open a page over the others, on its first tab; a page open already comes back to the top on its first tab, the
-    /// pages opened over it closed, so that no page stands in the trail twice.
-    pub(super) fn open(&mut self, address: PageAddress) {
-        match self.over.iter().position(|visit| visit.address == address) {
-            Some(at) => self.over.truncate(at + 1),
+    /// Show a page of a context on top: where it is open already, that one as a person left it, so that no page is open
+    /// twice, the editors opened from it closed; else a new one, on its first tab.
+    pub(super) fn show(&mut self, address: PageAddress, context: PageContext) {
+        let is_wanted = |visit: &PageVisit| visit.address == address && visit.context == context;
+        let shown = match self.over.iter().position(is_wanted) {
+            Some(at) => {
+                let shown = self.over.remove(at);
+                let editors = self.over[at..].iter().take_while(|visit| visit.is_own_editor());
+                self.over.drain(at..at + editors.count());
+                shown
+            }
             None => {
                 self.last_id = VisitId(self.last_id.0 + 1);
-                self.over.push(PageVisit { id: self.last_id, ..PageVisit::from_address(address) });
+                PageVisit { id: self.last_id, context, ..PageVisit::from_address(address) }
             }
-        }
-        self.top_mut().show_tab(None);
+        };
+        self.over.push(shown);
+    }
+
+    /// What the places of the line over the page name now, from the left, the places with nothing to name left out: each
+    /// thing that belongs to what the page on top was opened from, and in any other place the thing whose page was looked
+    /// at last among the pages opened from the same. A clip's page names no pattern, since the clip's name is there.
+    pub fn context_cells(&self, scope: ReadScope<'_>) -> Vec<ContextCell> {
+        let shown_place = self.top().context_place(scope);
+        let own = self.top().context.pages(scope);
+        let looked_at = self.over.iter().rev().filter(|visit| visit.context == self.top().context);
+        let (editors, pages): (Vec<_>, Vec<_>) = looked_at.partition(|visit| visit.is_own_editor());
+        let addresses = pages.iter().chain(&editors).map(|visit| visit.address.clone());
+        let candidates: Vec<PageAddress> = own.into_iter().chain(addresses).collect();
+        let cell_at = |place: ContextPlace| {
+            candidates.iter().find_map(|address| {
+                let object = address.page_object(scope).filter(|object| object.exists(scope))?;
+                let is_there = Page::of(&object).kind()?.place == place;
+                is_there.then(|| ContextCell {
+                    place,
+                    address: address.clone(),
+                    object,
+                    is_shown: shown_place == Some(place),
+                })
+            })
+        };
+        let is_named = |place: &ContextPlace| {
+            shown_place.is_some()
+                && !(*place == ContextPlace::Pattern && shown_place == Some(ContextPlace::Clip))
+        };
+        ContextPlace::ALL.into_iter().filter(is_named).filter_map(cell_at).collect()
     }
 
     /// Arrange alone, as it opens.
@@ -340,16 +382,11 @@ impl PageTrail {
         self.over.iter_mut()
     }
 
-    /// Close a page over Arrange by its place from the bottom, whose object a change of the set took away, with every
-    /// page over it but one whose closing would lose what a person filled in, which stays.
-    pub(super) fn close_gone(&mut self, at: usize) {
-        let over = self.over.split_off(at);
-        self.over.extend(over.into_iter().filter(|visit| visit.closing_question().is_some()));
-    }
-
-    /// The place of a page among those open, Arrange's the first; none where it is not open.
-    pub(crate) fn place(&self, address: &PageAddress) -> Option<usize> {
-        self.visits().position(|visit| visit.address == *address)
+    /// Close the pages over Arrange whose objects a change of the set took away: those that a list, a page an item from the
+    /// bottom, says are gone.
+    pub(super) fn close_gone(&mut self, are_gone: &[bool]) {
+        let visits = mem::take(&mut self.over).into_iter().zip(are_gone);
+        self.over = visits.filter(|(_, is_gone)| !**is_gone).map(|(visit, _)| visit).collect();
     }
 
     /// Close a page over Arrange by its place from the bottom, with every page over it: from a place of `visits`, every

@@ -7,7 +7,6 @@
 
 use llamatron_document::Document;
 use llamatron_model::commands::command::Command;
-use llamatron_model::pages::page::PageGroup;
 use llamatron_session::open_dialog::DialogSpot;
 use llamatron_session::settings_dialog::{DialogField, DialogPlace, SettingsDialog};
 
@@ -51,7 +50,7 @@ fn settings_look(dialog: &SettingsDialog, document: &Document) -> UiDetailsDescr
         )])],
         grid: Some(remarks_grid(&remarks.below)),
         cursor,
-        ..UiDetailsDescription::new(PageGroup::Set)
+        ..UiDetailsDescription::default()
     }
 }
 
@@ -60,9 +59,9 @@ fn settings_look(dialog: &SettingsDialog, document: &Document) -> UiDetailsDescr
 pub fn settings_subwindow(dialog: &SettingsDialog, document: &Document) -> UiSubwindowDescription {
     let object = dialog.object();
     let look = UiPageDescription::Details(Box::new(settings_look(dialog, document)));
-    let title = object.caption(document.scope()).name;
     let buttons = titled_answer_buttons(object.answer_titles());
-    let subwindow = UiSubwindowDescription::dialog(&title, UiSubwindowStyle::Plain, look, buttons);
+    let subwindow =
+        UiSubwindowDescription::dialog(object.title(), UiSubwindowStyle::Plain, look, buttons);
     match (dialog.typed().zip(dialog.field(document.scope())), dialog.place()) {
         (Some((text, field)), _) => {
             let text_box = UiTextBox {

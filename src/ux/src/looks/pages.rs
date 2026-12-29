@@ -11,9 +11,9 @@ use llamatron_model::pages::page::Page;
 use llamatron_model::pages::page_object::PageObject;
 use llamatron_model::pages::page_tab::{PageListKind, PageTab, TabItem};
 use llamatron_session::carried_row::CarriedRow;
-use llamatron_session::navigation::trail::PageVisit;
+use llamatron_session::navigation::open_pages::PageVisit;
 
-use crate::description::details::{page_color, UiDetailsDescription};
+use crate::description::details::UiDetailsDescription;
 use crate::looks::bespoke::bespoke_page;
 use crate::looks::details::{describe_sourced_page, UiSourcedPage};
 use crate::looks::own_editor::describe_own_editor;
@@ -67,7 +67,7 @@ fn place_carried_row(tabs: &mut [PageTab], carried: CarriedRow, first: Option<&P
     }
 }
 
-/// An object's page as the model declares it, in its group; None for an object the set does not have.
+/// An object's page as the model declares it; None for an object the set does not have.
 pub fn object_page(
     object: &PageObject,
     document: &Document,
@@ -79,7 +79,7 @@ pub fn object_page(
     }
     let tabs = Page::of(object).tabs(object, scope);
     let chosen_items = visit.chosen_items().to_vec();
-    Some(UiSourcedPage { color: page_color(object), tabs, chosen_items })
+    Some(UiSourcedPage { tabs, chosen_items })
 }
 
 #[cfg(test)]

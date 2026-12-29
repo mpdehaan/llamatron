@@ -109,11 +109,12 @@ fn l_on_the_corner_loops_the_song() {
     assert!(!window.session.status().is_refusal, "{}", window.session.status().text);
     let song = window.session.document.current_song_name().to_string();
     let clock = named(marks::MSG_LOOPING_CLOCK, &[(fill::WHAT, song.as_str().into())]);
-    assert_eq!(window.lights().clock_text, clock, "the clock names the song looping");
+    let hint = window.lights().clock.map(|clock| clock.hint);
+    assert_eq!(hint, Some(clock), "the clock's hint names the song looping");
 }
 
-/// A scene looping by hand lights its name and its clips as looping, and the clock names it, in place of where the
-/// song is (LOOP-1.3); Stop puts them out.
+/// A scene looping by hand lights its name and its clips as looping, and the clock's hint names it (LOOP-1.3); Stop puts
+/// them out.
 #[test]
 fn a_scene_looping_lights_as_looping_and_the_clock_names_it() {
     let (mut window, arrange) = wizard_window();
@@ -128,7 +129,8 @@ fn a_scene_looping_lights_as_looping_and_the_clock_names_it() {
     let clock = named(marks::MSG_LOOPING_CLOCK, &[(fill::WHAT, row.header.name.as_str().into())]);
     let several = row.cells.iter().filter(|cell| cell.clip.is_some()).count() > 1;
     if several {
-        assert_eq!(window.lights().clock_text, clock, "the clock names the scene looping");
+        let hint = window.lights().clock.map(|clock| clock.hint);
+        assert_eq!(hint, Some(clock), "the clock's hint names the scene looping");
     }
     window.perform(choose(Command::Stop));
     for light in row_lights(row) {

@@ -240,10 +240,13 @@ fn target(window: &UiWindow, place: &DragPlace) -> Option<UiTargetId> {
     UiTargetTable::of(places).target(place)
 }
 
-/// The sidebar's list of a mode shown, by a click on the mode's icon.
+/// The sidebar's list of a mode shown with the keys in it, by a click on the mode's tag, and by a second one where the
+/// first closed the list.
 fn show_mode(window: &mut UiWindow, title: &str) {
     let modes = window.sidebar().modes.clone();
-    if let Some(mode) = modes.iter().find(|mode| mode.title == title) {
+    let Some(mode) = modes.iter().find(|mode| mode.title == title) else { return };
+    click_on(window, mode.target, UiClickCount::Single);
+    if !window.sidebar().is_open {
         click_on(window, mode.target, UiClickCount::Single);
     }
 }

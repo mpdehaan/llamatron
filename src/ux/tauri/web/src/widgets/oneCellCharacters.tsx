@@ -1,17 +1,16 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// A character that is not one cell wide in a type of the glass, such as the organ's ⅓, which the glass's type lacks,
-// or Arrange's × in the numbers' type, drawn in a box one cell wide, so that every character takes one cell as Rust
-// counts it (2711 A, 3003 A). Every text the page draws passes through here once, as the toolkit makes each element and
-// fragment: such a character is put in a box, which, once placed, measures the character in the type of the place it
-// stands in (a drawing's own, say) and fits it to one cell there, shrunk where it is wider and centered where narrower.
+// A character that is not one cell wide in the numbers' type, such as Arrange's ×, drawn in a box one cell wide, so that
+// every character takes one cell as Rust counts it (2711 A, 3003 A). Every text the page draws passes through here once,
+// as the toolkit makes each element and fragment: such a character is put in a box, which, once placed, measures the
+// character in the type of the place it is in (a drawing's own, say) and fits it to one cell there, shrunk where it is
+// wider and centered where narrower.
 import { type ComponentChild, type ComponentChildren, Fragment, type VNode, options } from 'preact';
 import { characters } from './characters';
 
-/** The properties naming the glass's types (tokens.css): its own, and the numbers' that its grids are drawn in. */
-const GLASS_FONT = '--font-glass';
-const GLASS_FONTS = [GLASS_FONT, '--font-numbers'];
+/** The property naming the type whose characters are cells (tokens.css). */
+const CELL_FONT = '--font-numbers';
 /** The property naming the label type, whose characters are each as wide as they are. */
 const LABEL_FONT = '--font-labels';
 /** The size a type is measured at: large, so that a width is measured finely. */
@@ -22,24 +21,23 @@ const ONE_CELL = 'one-cell';
 const CELL_SHARE = '--cell-share';
 /** How far a width may differ from a cell's and still be one cell, in pixels at the measured size. */
 const SAME_WIDTH = 0.5;
-/** A text of the printable characters of the first 128 and line breaks alone, which every type of the glass draws one
- * cell wide. */
+/** A text of the printable characters of the first 128 and line breaks alone, which the type draws one cell wide. */
 const PLAIN = /^[\n -~]*$/u;
 
 /** Each character measured in a type, by the type and the character: the share of its size that fits one cell, none
  * where it is one cell wide there. A type that has not loaded, or whose faces the page has not yet listed, is measured
  * in the type the system falls back to, so every share is forgotten and measured again whenever a type loads. */
 const shares = new Map<string, number | null>();
-/** Whether each character is one cell wide in every type of the glass, forgotten with the shares: the style sheet is
- * asked for the types once a character, not at each text drawn. */
-const oneCellEverywhere = new Map<string, boolean>();
+/** Whether each character is one cell wide, forgotten with the shares: the style sheet is asked for the type once a
+ * character, not at each text drawn. */
+const oneCellCharacters = new Map<string, boolean>();
 const measurer = document.createElement('canvas').getContext('2d');
 /** Whether a character was measured since a type last loaded, perhaps before its own type had. */
 let isMeasuredSinceLoad = false;
 
-/** A type of the glass, by the property naming it, at the measured size. */
-function fontOf(property: string): string {
-  return `${MEASURED_SIZE} ${getComputedStyle(document.documentElement).getPropertyValue(property)}`;
+/** The type whose characters are cells, at the measured size. */
+function cellFont(): string {
+  return `${MEASURED_SIZE} ${getComputedStyle(document.documentElement).getPropertyValue(CELL_FONT)}`;
 }
 
 /** A character's share of its size that fits one cell of a type, at most the whole: none where it is one cell wide
@@ -62,13 +60,11 @@ function cellShare(character: string, font: string): number | null {
   return share;
 }
 
-/** Whether a character is one cell wide in every type of the glass, so that it needs no box wherever it stands. */
-function isOneCellEverywhere(character: string): boolean {
-  const isOneCell =
-    oneCellEverywhere.get(character) ??
-    GLASS_FONTS.every((property) => cellShare(character, fontOf(property)) === null);
-  oneCellEverywhere.set(character, isOneCell);
-  return isOneCell;
+/** Whether a character is one cell wide, so that it needs no box. */
+function isOneCell(character: string): boolean {
+  const isFitting = oneCellCharacters.get(character) ?? cellShare(character, cellFont()) === null;
+  oneCellCharacters.set(character, isFitting);
+  return isFitting;
 }
 
 /** The first type a list of them names. */
@@ -94,7 +90,7 @@ function fitBox(box: HTMLElement | null): void {
   }
 }
 
-/** A text with each character not one cell wide in a type of the glass put in its box. */
+/** A text with each character not one cell wide put in its box. */
 function fitText(text: string): ComponentChild {
   if (PLAIN.test(text)) {
     return text;
@@ -102,7 +98,7 @@ function fitText(text: string): ComponentChild {
   const parts: ComponentChild[] = [];
   let run = '';
   for (const character of characters(text)) {
-    if (isOneCellEverywhere(character)) {
+    if (isOneCell(character)) {
       run += character;
       continue;
     }
@@ -125,8 +121,7 @@ function fitChildren(children: ComponentChildren): ComponentChildren {
   return Array.isArray(children) ? children.map((child: ComponentChildren) => fitChildren(child)) : children;
 }
 
-/** Puts each character not one cell wide in a type of the glass in its box, in every text an element or a fragment
- * holds. */
+/** Puts each character not one cell wide in its box, in every text of an element or a fragment. */
 export function fitCharactersToOneCell(): void {
   const before = options.vnode?.bind(options);
   options.vnode = (vnode: VNode<{ children?: ComponentChildren; class?: string }>) => {
@@ -144,14 +139,14 @@ export function fitCharactersToOneCell(): void {
 function measureAgain(drawAgain: () => void): void {
   isMeasuredSinceLoad = false;
   shares.clear();
-  oneCellEverywhere.clear();
+  oneCellCharacters.clear();
   drawAgain();
 }
 
-/** Loads the glass's types, and draws the window again, every character measured anew, whenever a type loads after a
- * character was measured, and once both types have loaded, so that every drawing measures each character in its own
- * type however soon it is drawn and in whatever order the loads end. */
-export function loadGlassFont(drawAgain: () => void): void {
+/** Loads the type whose characters are cells, and draws the window again, every character measured anew, whenever a type
+ * loads after a character was measured, and once this one has loaded, so that every drawing measures each character in
+ * its own type however soon it is drawn and in whatever order the loads end. */
+export function loadCellFont(drawAgain: () => void): void {
   document.fonts.addEventListener('loadingdone', () => {
     if (isMeasuredSinceLoad) {
       measureAgain(drawAgain);
@@ -160,5 +155,5 @@ export function loadGlassFont(drawAgain: () => void): void {
   const loaded = () => {
     measureAgain(drawAgain);
   };
-  void Promise.all(GLASS_FONTS.map((property) => document.fonts.load(fontOf(property)))).then(loaded, loaded);
+  void document.fonts.load(cellFont()).then(loaded, loaded);
 }

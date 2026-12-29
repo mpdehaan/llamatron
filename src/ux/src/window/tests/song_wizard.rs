@@ -7,7 +7,6 @@
 
 use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::word::ClosedSet;
-use llamatron_document::history::History;
 use llamatron_document::testing::fixtures::arena_rock;
 use llamatron_document::Document;
 use llamatron_math::Rational;
@@ -23,9 +22,6 @@ use llamatron_model::objects::song::constants::genres::{
 };
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
-use llamatron_session::navigation::page_address::PageAddress;
-use llamatron_session::navigation::trail::ARRANGE_PLACE;
-use llamatron_session::open_dialog::OpenDialog;
 use llamatron_session::set_session::SetSession;
 use llamatron_song_writing::choices::composition::CHORUS_STRUCTURE;
 use llamatron_song_writing::choices::member::PLAYS;
@@ -33,25 +29,20 @@ use llamatron_song_writing::choices::{WizardChoices, KEY};
 use llamatron_song_writing::chorus_methods::phrase_structures::PhraseStructure;
 use llamatron_song_writing::genres::presets_of;
 use llamatron_song_writing::make_song;
-use llamatron_strings::labels::PageName;
 use llamatron_strings::song_wizard::MSG_WIZARD_TUNE_TRACK;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::window::ActionTitle;
 use llamatron_strings::{labels, messages, named, synths};
 
 use crate::description::page::UiPageDescription;
-use crate::testing::constants::{ADD_KEY, NEW_SONG, SONG_WIZARD_FOLDER, UNDO_KEY};
-use crate::testing::{test_window, UiDescriptionReader};
+use crate::testing::constants::{ADD_KEY, NEW_SONG, UNDO_KEY};
+use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
 use crate::window::tests::band_tab::{go_to, GUITAR};
-use crate::window::tests::import_midi::import_dialog;
-use crate::window::tests::path::test_names::{PATTERN, PATTERN_PART};
 use crate::window::tests::undoing_choices::{choose_last, every_field};
 use crate::window::tests::{choose, new_song_address};
 use crate::window::UiWindow;
 
-/// The key that opens the song wizard wherever the cursor is.
-pub(super) const SONG_WIZARD_KEY: Key = Key::Control('w');
 /// The key that steps a value up, and the one that names what a page shows.
 pub(super) const STEP_UP: Key = Key::Character(']');
 pub(super) const STEP_DOWN: Key = Key::Character('[');
@@ -74,7 +65,7 @@ const STARTING_TEMPO: i64 = 120;
 /// The song wizard open on the tests' set.
 pub(super) fn open_wizard() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
-    reader.press(SONG_WIZARD_KEY);
+    reader.send(choose(Command::SongWizard));
     assert_eq!(reader.tab_titles(), TABS, "the wizard's page shows");
     reader
 }
@@ -135,9 +126,12 @@ pub(super) fn apply(reader: &mut UiDescriptionReader) {
     reader.send(choose(Command::Apply));
 }
 
-/// The name of the song the wizard is filling in, as the path over its page shows it.
+/// The name of the song the wizard is filling in.
 pub(super) fn named_song(reader: &UiDescriptionReader) -> String {
-    reader.path_parts().pop().expect("the path names the page").name
+    let window = reader.window();
+    let named = window.pending_name().expect("the wizard names a song");
+    let row = named.rows.row(window.session.document.scope(), named.setting);
+    row.and_then(|row| row.effective.choice_text()).expect("the name is a text")
 }
 
 /// The wizard's button in the top bar opens its page on Genre, one box of the genre, subgenre, scale, key and tempo, the
@@ -216,7 +210,7 @@ fn a_second_opening_of_the_wizard_shows_the_same_settings() {
     let settings = settings_shown(&mut reader);
     reader.press(Key::Escape);
     assert!(is_on_arrange(&reader), "nothing chosen, nothing asked");
-    reader.press(SONG_WIZARD_KEY);
+    reader.send(choose(Command::SongWizard));
     assert_eq!(settings_shown(&mut reader), settings);
 }
 
@@ -560,110 +554,6 @@ fn esc_asks_before_closing_a_wizard_with_choices() {
     reader.press(Key::Enter);
     assert!(is_on_arrange(&reader));
     assert_eq!(setlist(&reader), before);
-}
-
-/// A wizard with choices opened over the set's page.
-fn wizard_over_a_page() -> UiDescriptionReader {
-    let mut reader = UiDescriptionReader::new();
-    reader.send(choose(Command::SetSettings));
-    reader.press(SONG_WIZARD_KEY);
-    raise_tempo(&mut reader);
-    reader
-}
-
-/// The same with a pattern's page opened over the wizard.
-fn wizard_between_pages() -> UiDescriptionReader {
-    let mut reader = wizard_over_a_page();
-    assert!(reader.click_mode(PageName::PATTERNS));
-    assert!(reader.click(PATTERN, UiClickCount::Double));
-    assert_eq!(reader.caption().as_deref(), Some(PATTERN_PART));
-    reader
-}
-
-/// A way a person leaves the wizard for a page under it.
-#[derive(Clone, Copy, Debug)]
-enum UiWayOut {
-    BackToArrange,
-    /// A click on the path's part at a place, Arrange's at the first.
-    PathPart(usize),
-}
-
-impl UiWayOut {
-    /// Go that way; the place among the pages open of the page asked for.
-    fn take(self, reader: &mut UiDescriptionReader) -> usize {
-        match self {
-            UiWayOut::BackToArrange => {
-                reader.send(choose(Command::BackToArrange));
-                ARRANGE_PLACE
-            }
-            UiWayOut::PathPart(at) => {
-                let name = reader.path_parts()[at].name.clone();
-                assert!(reader.click_path_part(&name), "the path shows {name}");
-                at
-            }
-        }
-    }
-}
-
-/// Back to Arrange, and a click on each part of the path under a wizard with choices, ask before it closes, its pages
-/// all as they were while the question stands: NO leaves every page open, those over the wizard too, and YES shows the
-/// page asked for.
-#[test]
-fn leaving_a_wizard_with_choices_for_a_page_under_it_shows_that_page_only_once_answered_yes() {
-    let ways = [UiWayOut::BackToArrange, UiWayOut::PathPart(0), UiWayOut::PathPart(1)];
-    let left_from = ways
-        .into_iter()
-        .flat_map(|way| [wizard_over_a_page(), wizard_between_pages()].map(|reader| (way, reader)));
-    for (way, mut reader) in left_from {
-        let open = reader.path();
-        way.take(&mut reader);
-        assert_eq!(reader.subwindow_title(), Some(messages::MSG_WIZARD_CLOSE_QUESTION));
-        assert_eq!(reader.path(), open, "{way:?}: the pages stay while the question stands");
-        reader.press(Key::Escape);
-        assert!(!reader.is_subwindow_open());
-        assert_eq!(reader.path(), open, "{way:?}: NO leaves every page open");
-        let place = way.take(&mut reader);
-        reader.press(Key::Enter);
-        assert_eq!(reader.path(), open[..=place], "{way:?}: YES shows the page asked for");
-    }
-}
-
-/// ESC on a wizard with choices opened over another page asks, and YES shows that page.
-#[test]
-fn esc_answered_yes_shows_the_page_the_wizard_was_opened_over() {
-    let mut reader = wizard_over_a_page();
-    let open = reader.path();
-    reader.press(Key::Escape);
-    assert_eq!(reader.subwindow_title(), Some(messages::MSG_WIZARD_CLOSE_QUESTION));
-    reader.press(Key::Enter);
-    assert_eq!(reader.path(), open[..=1]);
-}
-
-/// Ctrl+W starts a new song where the page open is of another object a person fills in, such as a MIDI file's import.
-#[test]
-fn the_wizards_key_starts_a_song_over_another_kind_of_page_filled_in() {
-    let import = import_dialog(SONG_WIZARD_FOLDER);
-    let Some(OpenDialog::Settings(dialog)) = import.window().session.dialog() else {
-        panic!("the import's dialog is open");
-    };
-    let mut window = test_window();
-    assert!(window.open(PageAddress::Pending(History::new(dialog.object().clone()))));
-    let mut reader = UiDescriptionReader::of(window);
-    reader.press(SONG_WIZARD_KEY);
-    assert_eq!(reader.tab_titles(), TABS);
-}
-
-/// Ctrl+W over another page opened from the wizard shows the same wizard again, its choices as they were.
-#[test]
-fn the_wizards_key_brings_back_the_wizard_already_open() {
-    let mut reader = open_wizard();
-    raise_tempo(&mut reader);
-    let chosen = value(&reader, labels::MSG_TEMPO_LABEL);
-    reader.send(choose(Command::SetSettings));
-    assert_ne!(reader.tab_titles(), TABS, "the set's page is over the wizard");
-    reader.press(SONG_WIZARD_KEY);
-    assert_eq!(reader.tab_titles(), TABS);
-    assert_eq!(value(&reader, labels::MSG_TEMPO_LABEL), chosen);
 }
 
 /// A set of so many songs, saved nowhere.

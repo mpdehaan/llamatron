@@ -34,6 +34,7 @@ use llamatron_strings::synths::{
     MSG_FILTER_TAB, MSG_MATRIX_TAB, MSG_MIDI_CC_CHOICE, MSG_OSCILLATORS_TAB, MSG_OUTPUT_TAB,
     MSG_PREVIEW_WORDS, MSG_PREVIEW_WORDS_LABEL,
 };
+use llamatron_strings::text::window::ActionTitle;
 use llamatron_strings::{fill, named};
 use llamatron_synthesis::synth::oscillators::growl;
 
@@ -45,6 +46,7 @@ use crate::testing::{headed_fields, test_window, UiDescriptionReader};
 use crate::window::input::UiClickCount;
 use crate::window::keyboard_keys_tests::{on_speech, type_preview_words, TYPED_WORDS};
 use crate::window::tests::choose;
+use crate::window::tests::context_bar::on_clips_instrument;
 use crate::window::tests::fluidsynth_full::UiFluidsynthFull;
 use crate::window::UiWindow;
 
@@ -179,6 +181,9 @@ fn reset_part_asks_then_puts_back_the_part_under_the_cursor_and_undo_brings_it_b
     assert!(reader.click(&gauge, UiClickCount::Single));
     reader.press(Key::Character(']'));
     let stepped = reader.value(&gauge).map(str::to_string);
+    let has_entry =
+        reader.legend_entries().iter().any(|(_, title)| *title == ActionTitle::RESET_PART);
+    assert!(has_entry, "the legend offers it, since nothing else on the page does the same");
     reader.press(RESET_PART_KEY);
     let asked = named(MSG_RESET_QUESTION, &[(fill::WHAT, MSG_FILTER_TAB.into())]);
     assert_eq!(reader.subwindow_title(), Some(asked.as_str()), "R asks first, naming the part");
@@ -345,20 +350,27 @@ fn preview_pattern_opens_the_instruments_own_preview_and_esc_comes_back() {
     assert!(!has_preview(&reader, &preview), "one undo takes away the preview pattern made");
 }
 
-/// On a Speech instrument's page Preview words stands where another instrument has Preview pattern, under the page and
-/// in the top bar, and opens a box that holds the words said now, in an area of several lines as a pattern's Words have.
+/// Preview pattern is under an Instrument page opened from its track's header, and not under one opened from a clip,
+/// where Play plays the clip.
+#[test]
+fn preview_pattern_is_under_an_instrument_page_with_no_clip() {
+    let reader = open_instrument_tab(TEST_TRACK, MSG_FILTER_TAB);
+    assert!(reader.page_buttons().contains(&Command::PreviewPattern));
+    assert!(!on_clips_instrument().page_buttons().contains(&Command::PreviewPattern));
+}
+
+/// On a Speech instrument's page Preview words is where another instrument has Preview pattern, and opens a box with the
+/// words said now, in an area of several lines as a pattern's Words have.
 #[test]
 fn preview_words_stand_in_place_of_preview_pattern_on_a_speech_instrument() {
     let reader = open_instrument_tab(TEST_TRACK, MSG_OSCILLATORS_TAB);
     let offers = |reader: &UiDescriptionReader| {
-        let top = reader.buttons(KeyRegion::TopBar).iter().map(|button| button.action).collect();
-        [reader.page_buttons(), top].map(|bar: Vec<Command>| {
-            [Command::PreviewPattern, Command::PreviewWords].map(|command| bar.contains(&command))
-        })
+        let bar = reader.page_buttons();
+        [Command::PreviewPattern, Command::PreviewWords].map(|command| bar.contains(&command))
     };
-    assert_eq!(offers(&reader), [[true, false]; BARS], "another synth's");
+    assert_eq!(offers(&reader), [true, false], "another synth's");
     let mut reader = on_speech();
-    assert_eq!(offers(&reader), [[false, true]; BARS], "Speech's");
+    assert_eq!(offers(&reader), [false, true], "Speech's");
 
     reader.click_button(KeyRegion::PageButtons, Command::PreviewWords);
     assert_eq!(reader.subwindow_title(), Some(MSG_PREVIEW_WORDS_LABEL));
@@ -393,8 +405,7 @@ fn preview_words(reader: &mut UiDescriptionReader) -> Option<String> {
     text
 }
 
-/// The bars Preview words stand in, the page's and the top one; and a line typed into them that names no speech sound.
-const BARS: usize = 2;
+/// A line typed into Preview words that names no speech sound.
 const UNREADABLE_LINE: &str = "say /hEHQQ/";
 
 /// FluidSynth chosen in a track's Engine picker while FluidSynth plays as many melodic tracks as it has channels opens
@@ -412,10 +423,10 @@ fn fluidsynth_chosen_in_the_engine_picker_past_the_limit_opens_the_limits_dialog
 }
 
 /// A track whose Engine plays another track's instrument has no sound of its own: its Instrument page offers no
-/// Preview pattern, Keyswitch map or Listen, and K opens no Keyswitch Map, as the text UI had it (G-105a).
+/// Preview pattern and Keyswitch map, and K opens no Keyswitch Map (G-105a).
 #[test]
-fn a_track_playing_another_tracks_instrument_offers_no_preview_keyswitch_map_or_listen() {
-    let own_sound = [Command::PreviewPattern, Command::KeyswitchMap, Command::Listen];
+fn a_track_playing_another_tracks_instrument_offers_no_preview_or_keyswitch_map() {
+    let own_sound = [Command::PreviewPattern, Command::KeyswitchMap];
     let mut reader = open_instrument_tab(TEST_TRACK, MSG_FILTER_TAB);
     let offered = reader.page_buttons();
     assert!(own_sound.iter().all(|action| offered.contains(action)), "{offered:?}");

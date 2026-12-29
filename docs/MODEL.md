@@ -6,9 +6,9 @@ set and of each song.
 
 ## Global Tab
 
-Click the gear in the top bar, or press `Ctrl+F`, for the settings page. Its
-caption is `GLOBAL/FILE SETTINGS`. It opens on the Global tab, followed by the
-[Set](#set-tab) and [Song](#song-tab) tabs.
+Press `Ctrl+F` for the settings page, which opens on the Global tab, followed by
+the [Set](#set-tab) and [Song](#song-tab) tabs. The gear in Arrange's top left
+corner opens the same page on its Song tab.
 
 ![The Global tab of the settings page](screenshots/global.png)
 
@@ -26,8 +26,8 @@ about them.
 To choose where llamatron's sound comes out, such as an audio interface or
 headphones:
 
-1. Click the gear in the top bar, or press `Ctrl+F`. The settings page opens on
-   its Global tab.
+1. Press `Ctrl+F`, or click the gear in Arrange's top left corner and then the
+   Global tab.
 2. In the **Audio Output** group, set **Device** to the output. The picker lists
    the computer's sound outputs as it opens. A song that is playing stops.
 3. Where the device has more than two outputs, set **Outputs** to the two that

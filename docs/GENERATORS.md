@@ -40,12 +40,13 @@ the set has no generators to add: make one first, in the sidebar's Generators.
 
 ## Generators Page
 
-Click the fifth sidebar mode, or press `Ctrl+G`, to list the set's generators,
-each with its kind. Typing in the search box above the list narrows it.
+Click the sidebar's Generators tag, or press `Ctrl+G`, to list the set's
+generators, each with its kind. Typing in the search box above the list narrows
+it.
 
 | Key | What it does |
 | --- | --- |
-| `ENTER` | Opens the generator's page, named in the path by its kind and its name. A click opens it also. |
+| `ENTER` | Opens the generator's page. A click opens it also. |
 | `Ctrl+N`, or the Add button under the list | Adds a generator. Choose its kind. |
 | `N` | Renames it |
 | `Ctrl+C` | Copies it |

@@ -25,11 +25,11 @@ use llamatron_model::commands::pending_items::PendingItemEdit;
 use llamatron_model::commands::pending_object::{PartRows, PendingObject, SharedPending};
 use llamatron_model::fields::field_edits::{object_row, store_value};
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::pages::page::Caption;
 use llamatron_model::pages::page_tab::TabItemId;
 use llamatron_model::pages::tab_builder::TabBuilder;
 use llamatron_strings::text::fill;
-use llamatron_strings::{labels, messages, named};
+use llamatron_strings::text::window::ActionTitle;
+use llamatron_strings::{messages, named};
 
 use crate::choices::section::ChosenSection;
 use crate::choices::{WizardChoices, WizardChoicesContext};
@@ -123,8 +123,8 @@ impl fmt::Debug for NewSong {
 }
 
 impl PendingObject for NewSong {
-    fn caption(&self, scope: ReadScope<'_>) -> Caption {
-        Caption::new(labels::MSG_WIZARD_CAPTION, self.song_name(scope.setlist()))
+    fn title(&self) -> &'static str {
+        ActionTitle::SONG_WIZARD
     }
 
     fn add_tabs(&self, tabs: &mut TabBuilder, rows_of: PartRows<'_>, scope: ReadScope<'_>) {

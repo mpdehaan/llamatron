@@ -1115,6 +1115,14 @@ impl Song {
     pub fn track_instrument(&self, track: TrackId) -> Option<&Instrument> {
         self.instrument_of(self.track(track)?)
     }
+
+    /// The name of what a track plays through, its own instrument or another track's; its own instrument's where the
+    /// other track is not in the song.
+    pub fn shown_instrument_name(&self, track: TrackId) -> Option<String> {
+        let track = self.track(track)?;
+        let played = self.instrument_of(track).unwrap_or_else(|| track.own_instrument());
+        Some(played.shown_name(track.get(&TRACK_TYPE)))
+    }
 }
 
 /// Add track: a track after a track, or last among the drums or the others, asked among the drums whether it is a drum

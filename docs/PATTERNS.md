@@ -5,7 +5,7 @@ play patterns, and many clips can play the same one.
 
 ## Patterns List
 
-Click the first sidebar mode, or press `Ctrl+P`, to list the set's patterns. A
+Click the sidebar's Patterns tag, or press `Ctrl+P`, to list the set's patterns. A
 pattern's icon shows its kind. Where the set has groups, each group's patterns
 are under its shaded heading, such as `▾ BASS`, the patterns in no group last
 under `▾ UNGROUPED`. `ENTER`, or a click on the `▾` at a heading's left, folds
@@ -54,8 +54,9 @@ track. A drum pattern is made on Arrange, from a drum track's empty cell.
 
 ## Pattern Page
 
-The path above the page names the pattern after the llama, such as
-`PATTERN: bounce`, and a kit pattern's also counts its voices. The
+The line over the page names the pattern. A pattern opened from the sidebar that
+only one track plays has that track and its instrument there too. One opened from
+a clip has the clip, its scene, its track and its instrument. The
 first tabs show the pattern's steps, by its [kind](#pattern-kinds), and the
 page opens on the first of them. The next tab, Details, holds the pattern's
 settings, and the last holds its [Fades](#fades). `Tab` shows the next tab,
@@ -113,8 +114,8 @@ eighths go in twos, with the last group three where the beats are odd. A
 grouping that does not fill the bar plays as the usual one, such as 2+2+3
 left on a pattern moved to 3/4.
 
-The legend at the foot of the page lists the page's own keys that act where the
-cursor is, as it does on every page. Click an entry to give its command.
+The legend, shown by the square marked `L` at the page's lower right corner,
+lists the keys that act where the cursor is, as it does on every page.
 
 | Key | What it does |
 | --- | --- |
@@ -426,19 +427,21 @@ devices without an audio input.
 
 ## Listen
 
-`L`, or the Listen button under the tabs, plays the pattern over and over
-until `L`, Stop or the Listen button is pressed again. It goes on playing
+`L` plays the pattern over and over until `L` is pressed again. Play at the top
+does the same on a pattern opened from the sidebar, and on one opened from a clip
+it plays the clip. Stop stops either. The pattern goes on playing
 through edits, and each edit is heard on the next repeat. Choosing another
-pattern in the sidebar while Listen plays shows that pattern and plays it in
+pattern in the sidebar while it plays shows that pattern and plays it in
 place of the first, from its first step. A double click on Stop puts the
 cursor on the pattern's first step. On the piano roll the view also centers
 on the note there, where the first step holds one.
 
-While Listen plays, the piano roll, the Grid and the Kit scroll to keep the
-play head in sight, and the cursor stays on its step. Where this scrolling
-leaves the cursor off screen, Left puts the cursor on the step the play head
-is on, or on the first step once Listen has stopped. Right instead scrolls the
-view back to the cursor. While Listen goes on playing, the view then follows
+While the pattern plays, the piano roll, the Grid and the Kit scroll with the
+play head, so that it stays in sight, and the cursor stays on its step. Where
+this scrolling leaves the cursor off screen, Left puts the cursor on the step the
+play head is on, or on the first step once nothing plays. Right instead scrolls
+the view back to the cursor. While the pattern goes on playing, the view then
+follows
 the play head again, so it scrolls away from the cursor once more.
 
 | The pattern | What it plays through |

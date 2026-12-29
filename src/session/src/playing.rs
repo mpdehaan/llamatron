@@ -14,7 +14,7 @@ use llamatron_model::addresses::rows_address::RowsAddress;
 use llamatron_model::commands::action::PlaybackRequest;
 use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::objects::global::midi_input::AUDITION_NOTES;
-use llamatron_model::objects::ids::{SceneId, TrackId};
+use llamatron_model::objects::ids::{ClipId, SceneId, TrackId};
 use llamatron_model::objects::instrument::listened_instrument::instrument_key;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
@@ -26,6 +26,7 @@ use llamatron_strings::text::messages::MSG_STOPPED;
 
 use crate::navigation::focus::{FieldId, Focus};
 use crate::navigation::page_address::PageAddress;
+use crate::navigation::page_context::PageContext;
 use crate::prompts::{Dropdown, Reply};
 use crate::set_session::SetSession;
 
@@ -130,23 +131,18 @@ impl SetSession {
         self.page_instrument().is_some_and(Instrument::says_words)
     }
 
-    /// Whether the page shown has something of its own to listen to, so that Listen and Stop stand under it: a clip's,
-    /// a pattern's, a scale's, a track's Instrument page with a sound of its own, or a page of a song being made with a
-    /// part of it chosen.
+    /// Whether the page shown has something of its own that L listens to: a clip's, a pattern's, a scale's, a track's
+    /// Instrument page with a sound of its own, or a page of a song being made with a part of it chosen.
     pub fn is_listened_to(&self) -> bool {
         self.page().address.is_listened_to() || self.has_own_sound() || self.has_part_to_hear()
     }
 
     /// Whether a request of what plays is on, its button lit and asking it again stopping what plays: Listen while a
-    /// Listen plays; Play where the page has a Listen while the song plays, and anywhere else, as Loop, while anything
-    /// does.
+    /// Listen plays; Play and Loop while anything does.
     pub fn is_on(&self, request: PlaybackRequest) -> bool {
         let is_part_heard = self.heard_song.is_some() && self.playback.is_playing();
         match request {
             PlaybackRequest::Listen => is_part_heard || self.playback.is_listening(),
-            PlaybackRequest::Play if self.is_listened_to() => {
-                !is_part_heard && self.playback.is_song_playing()
-            }
             PlaybackRequest::Play | PlaybackRequest::Loop => self.playback.is_playing(),
             PlaybackRequest::Stop
             | PlaybackRequest::Silence
@@ -155,26 +151,44 @@ impl SetSession {
         }
     }
 
-    /// Play the song by where the person is, never listening: on Arrange, from the scene the cursor is on; the clip the
-    /// cursor is on, once on its own, and nothing on an empty cell; anywhere else on Arrange, from its first scene. On a
-    /// scene's page, from that scene; on any other page, from its first scene, in place of a Listen.
+    /// Play what the page shows: on Arrange, the song from the scene the cursor is on, or the clip the cursor is on, once
+    /// on its own, or the song from its first scene; on a scene's page, the song from that scene; on a page reached from
+    /// a clip, that clip looped; on a page of a song being made, the part of it chosen; on a pattern's or a scale's page
+    /// of its own, the pattern looped or the scale once; on a page reached from a track, the track's preview pattern; and
+    /// on any other, the song from its first scene.
     pub fn play(&mut self) -> Started {
         self.stop_heard_song();
         let visit = self.navigation.trail().top();
-        match (visit.address.clone(), visit.cursor.clone()) {
-            (PageAddress::Arrange, Some(Focus::SceneHeader(scene))) => {
+        match (visit.address.clone(), visit.context.clone()) {
+            (PageAddress::Arrange, _) => self.play_on_arrange(),
+            (PageAddress::Scene { scene }, _) | (_, PageContext::Scene(scene)) => {
                 self.play_from_scene_of(scene)
             }
-            (PageAddress::Arrange, Some(Focus::Clip { track, scene })) => {
+            (_, PageContext::Clip(clip)) => self.listen_to_clip(clip),
+            (PageAddress::Pending(_), _) if self.has_part_to_hear() => self.listen_to_part(),
+            (PageAddress::Item { mode: SidebarMode::Patterns, .. }, _) => {
+                self.listen_to_pattern_shown()
+            }
+            (PageAddress::Item { mode: SidebarMode::Scales, name }, _) => {
+                Some(self.playback.listen_to_scale(&self.document, &name))
+            }
+            (PageAddress::Track { track, .. }, _) | (_, PageContext::Track(track)) => {
+                self.listen_to_instrument_of(track)
+            }
+            _ => self.play_from_first_scene(),
+        }
+    }
+
+    /// Play by where Arrange's cursor is: the song from the scene it is on; the clip it is on, once on its own, and
+    /// nothing on an empty cell; anywhere else, the song from its first scene.
+    fn play_on_arrange(&mut self) -> Started {
+        match self.navigation.trail().top().cursor {
+            Some(Focus::SceneHeader(scene)) => self.play_from_scene_of(scene),
+            Some(Focus::Clip { track, scene }) => {
                 let index = self.document.song().clip_scene(scene, track)?;
                 Some(self.playback.play_clip(&self.document, index, track))
             }
-            (PageAddress::Arrange, _) => self.play_from_first_scene(),
-            (PageAddress::Scene { scene }, _) => self.play_from_scene_of(scene),
-            _ => {
-                self.playback.stop();
-                self.play_from_first_scene()
-            }
+            _ => self.play_from_first_scene(),
         }
     }
 
@@ -191,32 +205,40 @@ impl SetSession {
         if let PageAddress::Pending(_) = self.page().address {
             return self.listen_to_part();
         }
-        let document = &self.document;
         match self.navigation.trail().top().address.clone() {
-            PageAddress::Clip { track, scene } => {
-                let index = document.song().clip_scene(scene, track)?;
-                match Playback::clip_refusal(document, track) {
-                    Some(refusal) => Some(Err(refusal)),
-                    None => Some(self.playback.listen_to_clip(document, index, track)),
-                }
-            }
-            PageAddress::Item { mode: SidebarMode::Patterns, .. } => {
-                let listened = self.pattern_to_hear()?;
-                Some(self.playback.listen_to_pattern(document, &listened))
-            }
+            PageAddress::Clip { track, scene } => self.listen_to_clip(ClipId { scene, track }),
+            PageAddress::Item { mode: SidebarMode::Patterns, .. } => self.listen_to_pattern_shown(),
             PageAddress::Item { mode: SidebarMode::Scales, name } => {
-                Some(self.playback.listen_to_scale(document, &name))
+                Some(self.playback.listen_to_scale(&self.document, &name))
             }
-            PageAddress::Track { .. } => self.listen_to_shown_instrument(),
+            PageAddress::Track { track, half: TrackHalf::Instrument } => {
+                self.listen_to_instrument_of(track)
+            }
             _ => None,
         }
     }
 
-    /// Listen to the instrument of the Instrument page shown: the drum of a kit whose tab is shown, once; else its
-    /// preview pattern, again and again. Nothing on any other page.
-    fn listen_to_shown_instrument(&mut self) -> Started {
-        let instrument = self.sounding_instrument()?;
+    /// Loop a clip on its own, refused where its instrument cannot sound; nothing on an empty cell.
+    fn listen_to_clip(&mut self, ClipId { scene, track }: ClipId) -> Started {
         let document = &self.document;
+        let index = document.song().clip_scene(scene, track)?;
+        match Playback::clip_refusal(document, track) {
+            Some(refusal) => Some(Err(refusal)),
+            None => Some(self.playback.listen_to_clip(document, index, track)),
+        }
+    }
+
+    /// Loop the pattern whose page is shown on its own; nothing on any other page.
+    fn listen_to_pattern_shown(&mut self) -> Started {
+        let listened = self.pattern_to_hear()?;
+        Some(self.playback.listen_to_pattern(&self.document, &listened))
+    }
+
+    /// Listen to the instrument that a track plays through: the drum of a kit whose tab is shown, once; else its preview
+    /// pattern, again and again. Nothing where the track has no instrument.
+    fn listen_to_instrument_of(&mut self, track: TrackId) -> Started {
+        let document = &self.document;
+        let instrument = instrument_key(document.setlist(), document.current_song_name(), track)?;
         match self.navigation.trail().top().shown_drum(document.scope()) {
             Some(drum) => {
                 let struck = self.playback.listen_to_drum(document, &instrument, drum);

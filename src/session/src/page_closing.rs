@@ -10,21 +10,22 @@ use llamatron_model::commands::dialog::Dialog;
 use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::commands::outcome::Outcome;
 
+use crate::navigation::open_pages::{PageVisit, ARRANGE_PLACE};
 use crate::navigation::page_address::PageAddress;
-use crate::navigation::trail::{PageVisit, ARRANGE_PLACE};
 use crate::navigation::KeyRegion;
 use crate::open_dialog::OpenDialog;
-use crate::prompts::Answered;
 use crate::set_session::SetSession;
 
 /// What opens a page, which decides what goes with it: a link of the page shown; a key or a button, the keys going to
-/// the page; a row of the sidebar's list opened, the keys going to the page and a pattern's Listen going on with the
-/// pattern shown (3550 A); or the sidebar's list browsed, Listen going on too, the keys staying on the list and the
-/// page standing in place of a sidebar's page shown.
+/// the page; a cell of the line over the page, which shows the page as a person left it, the keys going to it; a row of
+/// the sidebar's list opened, the keys going to the page and a pattern's Listen going on with the pattern shown (3550 A);
+/// or the sidebar's list browsed, Listen going on too, the keys staying on the list and the page replacing a row's page
+/// shown.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PageOpener {
     Link,
     Command,
+    ContextCell,
     SidebarRow,
     Browsing,
 }
@@ -32,7 +33,7 @@ pub enum PageOpener {
 impl PageOpener {
     /// Whether the keys go to the page opened.
     fn is_giving_keys(self) -> bool {
-        matches!(self, PageOpener::Command | PageOpener::SidebarRow)
+        matches!(self, PageOpener::Command | PageOpener::ContextCell | PageOpener::SidebarRow)
     }
 
     /// Whether a pattern's Listen playing goes on with the pattern shown.
@@ -57,12 +58,10 @@ impl PageOpening {
 }
 
 /// What a person asked for that may close pages: the page at a place among those open shown, every page over it closed;
-/// a page opened, which closes those over it where it is open already; or an operation, with the dialog it answers,
-/// where it answers one.
+/// or an operation, with the dialog it answers, where it answers one.
 #[derive(Clone)]
 pub(crate) enum PageClosing {
     Return(usize),
-    Opening(PageOpening),
     Operation { operation: &'static Operation, request: Box<Request>, answered: Option<OpenDialog> },
 }
 
@@ -71,7 +70,7 @@ impl PageClosing {
     pub(crate) fn into_dialog(self) -> Option<OpenDialog> {
         match self {
             PageClosing::Operation { answered, .. } => answered,
-            PageClosing::Return(_) | PageClosing::Opening(_) => None,
+            PageClosing::Return(_) => None,
         }
     }
 }
@@ -83,16 +82,15 @@ impl SetSession {
         self.close_pages(PageClosing::Return(page));
     }
 
-    /// Open a page, where the set has what it shows, or it is the stress table: what opened it; none where it is not
-    /// open, or not until a question is answered.
-    pub fn open_page(&mut self, opening: PageOpening) -> Option<PageOpener> {
+    /// Open a page, where the set has what it shows, or it is the stress table, the pages open staying open; whether it
+    /// opened.
+    pub fn open_page(&mut self, opening: PageOpening) -> bool {
         let is_shown = opening.address == PageAddress::StressTable
             || opening.address.is_live(self.document.scope());
-        let closing = is_shown.then_some(PageClosing::Opening(opening))?;
-        match self.close_pages(closing)? {
-            Answered::Opened(by) => Some(by),
-            _ => None,
+        if is_shown {
+            self.show_opened(opening);
         }
+        is_shown
     }
 
     /// Run an operation on a request, answered so far as it is: what a page it closes asks, then its next prompt, shown
@@ -110,15 +108,12 @@ impl SetSession {
         answered: Option<OpenDialog>,
     ) -> Option<Outcome> {
         let request = Box::new(request);
-        match self.close_pages(PageClosing::Operation { operation, request, answered })? {
-            Answered::Operation(outcome) => Some(outcome),
-            _ => None,
-        }
+        self.close_pages(PageClosing::Operation { operation, request, answered })
     }
 
-    /// Do what may close pages, asking first where a page it closes has a question; what it led to where nothing was
-    /// asked.
-    fn close_pages(&mut self, closing: PageClosing) -> Option<Answered> {
+    /// Do what may close pages, asking first where a page it closes has a question; the outcome of an operation applied
+    /// where nothing was asked.
+    fn close_pages(&mut self, closing: PageClosing) -> Option<Outcome> {
         let Some(question) = self.closing_question(&closing) else {
             return self.close_now(closing);
         };
@@ -129,10 +124,9 @@ impl SetSession {
     /// The question of the first page something would close; none where it closes none that has one. The page of an
     /// object the operation answers asks nothing, since it is not left unanswered.
     fn closing_question(&self, closing: &PageClosing) -> Option<&'static str> {
-        let trail = self.navigation.trail();
+        let open_pages = self.navigation.trail();
         let (shown, answered) = match closing {
             PageClosing::Return(page) => (Some(*page), None),
-            PageClosing::Opening(opening) => (trail.place(&opening.address), None),
             PageClosing::Operation { operation, request, .. } => {
                 let answered = match &request.target {
                     Target::Pending(object) => Some(object),
@@ -141,38 +135,40 @@ impl SetSession {
                 (operation.is_closing_pages().then_some(ARRANGE_PLACE), answered)
             }
         };
-        let closed = trail.visits().skip(shown? + 1);
+        let closed = open_pages.visits().skip(shown? + 1);
         let mut unanswered =
             closed.filter(|visit| answered.is_none() || visit.address.pending() != answered);
         unanswered.find_map(PageVisit::closing_question)
     }
 
-    /// Do what a person asked for now, whatever it closes; what it led to.
-    pub(crate) fn close_now(&mut self, closing: PageClosing) -> Option<Answered> {
+    /// Do what a person asked for now, whatever it closes; the outcome of an operation applied.
+    pub(crate) fn close_now(&mut self, closing: PageClosing) -> Option<Outcome> {
         match closing {
             PageClosing::Return(page) => {
                 self.navigation.show_page(page);
                 None
             }
-            PageClosing::Opening(opening) => Some(Answered::Opened(self.show_opened(opening))),
             PageClosing::Operation { operation, request, .. } => {
-                self.go_on_with(operation, *request).map(Answered::Operation)
+                self.go_on_with(operation, *request)
             }
         }
     }
 
-    /// Show a page opened, on its tab, the keys going to it where what opens it gives them; what opened it.
-    fn show_opened(&mut self, opening: PageOpening) -> PageOpener {
+    /// Show a page opened, on its tab, or as a person left it from a cell of the line over the page, the keys going to it
+    /// where what opens it gives them.
+    fn show_opened(&mut self, opening: PageOpening) {
         let PageOpening { address, tab, by } = opening;
-        let shown = &self.navigation.trail().top().address;
-        if by == PageOpener::Browsing && matches!(shown, PageAddress::Item { .. }) {
+        if by == PageOpener::Browsing && self.navigation.trail().top().is_row_opened() {
             self.navigation.close_page();
         }
-        self.navigation.open(address);
-        self.navigation.trail_mut().top_mut().show_tab(tab);
+        if by == PageOpener::ContextCell {
+            self.navigation.show_named_page(address);
+        } else {
+            self.navigation.open(address);
+            self.navigation.trail_mut().top_mut().show_tab(tab);
+        }
         if by.is_giving_keys() {
             self.navigation.give_keys(KeyRegion::Page);
         }
-        by
     }
 }

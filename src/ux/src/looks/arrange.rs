@@ -16,7 +16,6 @@ use llamatron_model::objects::clip::{ClipSlot, LOOP, REPEAT};
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::setlist::shown::exact_text;
 use llamatron_model::objects::song::{Song, TEMPO};
-use llamatron_model::objects::track::Track;
 use llamatron_model::objects::track_type::TRACK_TYPE;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_playback::clock::clock;
@@ -103,12 +102,6 @@ fn passes(clip: &ClipSlot) -> u32 {
     u32::try_from(repeat).unwrap_or(1)
 }
 
-/// The name of what a track plays through, its own instrument or another track's.
-fn instrument_name(song: &Song, track: &Track) -> String {
-    let played = song.track_instrument(track.id()).unwrap_or_else(|| track.own_instrument());
-    played.shown_name(track.get(&TRACK_TYPE))
-}
-
 /// The melodic tracks, then the drum tracks, each group in the file's order.
 fn track_groups(song: &Song, numbers: &mut UiArrangeNumbers) -> Vec<UiTrackGroup> {
     let shown = song.shown_tracks();
@@ -128,7 +121,7 @@ fn track_groups(song: &Song, numbers: &mut UiArrangeNumbers) -> Vec<UiTrackGroup
                         upper: half(TrackHalf::Track),
                         lower: half(TrackHalf::Instrument),
                         name: song.track_name(track.id()),
-                        instrument: instrument_name(song, track),
+                        instrument: song.shown_instrument_name(track.id()).unwrap_or_default(),
                         light: numbers.light(),
                         id: track.id(),
                     }

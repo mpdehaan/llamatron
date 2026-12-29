@@ -291,10 +291,10 @@ fn a_device_taken_off_its_track_while_it_plays_ends_its_notes() {
         reader.send(choose(Command::BackToArrange));
         assert!(reader.open_instrument(test_names::LEAD));
         choose_in(&mut reader, MSG_ENGINE_LABEL, MSG_OTHER_TRACK_ENGINE);
-        open_midi_page(&mut reader, HARDWARE);
         let before = stand_in::sent_messages().len();
         let sent = notes_sent();
-        reader.send(choose(Command::Play));
+        reader.play_song();
+        open_midi_page(&mut reader, HARDWARE);
         wait_until(&mut reader, "both tracks play", |_| notes_sent() >= sent + tracks);
         take_off(&mut reader);
         let taken_off = Instant::now();

@@ -11,9 +11,9 @@ use llamatron_model::constants::tabs;
 use serde::Deserialize;
 
 use crate::arrange::open_dropped;
-use crate::constants::{DRUM_VOICE_PATTERN, DRUM_VOICE_SET};
+use crate::constants::{DRUM_VOICE_PATTERN, DRUM_VOICE_SET, LEAST_SIZE};
+use crate::lists::{choose_mode, PATTERNS};
 use crate::tour::UiTour;
-use crate::wizard_steps::LEAST_SIZE;
 use crate::UiDoorStep;
 
 /// The tab chosen after a click.
@@ -37,6 +37,7 @@ fn show_the_tabs(tour: &mut UiTour, size: &str) {
 
 pub(crate) fn each_tab_continues_into_the_corner_cut_from_the_next(tour: &mut UiTour) {
     open_dropped(tour, Path::new(DRUM_VOICE_SET));
+    choose_mode(tour, PATTERNS);
     tour.click_row(DRUM_VOICE_PATTERN);
     show_the_tabs(tour, "");
     tour.at_least_size(|tour| show_the_tabs(tour, LEAST_SIZE));

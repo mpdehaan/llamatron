@@ -10,7 +10,6 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_strings::text::labels::PageName;
 use llamatron_strings::text::messages::MSG_NEW_SONG_PROMPT;
-use llamatron_strings::text::window::ActionTitle;
 
 use super::choose;
 use crate::description::page::UiPageDescription;
@@ -168,19 +167,17 @@ fn ctrl_n_in_the_songs_dropdown_adds_a_song() {
     assert_eq!(song.as_deref(), Some(NEW_SONG));
 }
 
-/// The legend names Ctrl+N's Add where the cursor is on what it adds to, on Arrange and on a clip's page, and the songs'
-/// dropdown open over the page, where Ctrl+N adds a song, leaves it as it was.
+/// The songs' dropdown open over Arrange and over a clip's page leaves the page's legend as it was.
 #[test]
-fn the_legend_names_add_where_ctrl_n_adds_and_a_dropdown_leaves_it_as_it_was() {
+fn a_dropdown_leaves_the_legend_as_it_was() {
     for clicks in [UiClickCount::Single, UiClickCount::Double] {
         let mut reader = UiDescriptionReader::new();
         assert!(reader.click_cell(TEST_TRACK, TEST_SCENE, clicks));
         let legend = |reader: &UiDescriptionReader| format!("{:?}", reader.legend_entries());
         let shown = legend(&reader);
-        let key = ADD_KEY.shown().expect("Ctrl+N shows");
-        assert!(reader.legend_entries().contains(&(key.as_str(), ActionTitle::ADD)), "{shown}");
+        assert!(!reader.legend_entries().is_empty(), "the page has a legend");
         reader.send(choose(Command::Songs));
-        assert_eq!(legend(&reader), shown, "the dropdown leaves the legend");
+        assert_eq!(legend(&reader), shown);
     }
 }
 

@@ -1,38 +1,31 @@
 /* llamatron: a music program */
 /* Copyright (C) 2026  Michael DeHaan */
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-/* The box turning on and off (src/shell/Boot.tsx): a layer over the window, the circuit board seen deep under clear
-   glass through every pane, each pane's glass over it with its tint, its reflections and the shadow its bezel casts
-   down onto the board, its backlight rising and fading, and the program's name glowing while
-   the box is off or turning on. The layer's numbers come from its clock: --board-lit, --phosphor,
-   --lights-on and --cover, each 0 to 1 but the lights lit, a count. */
+/* The box turning on and off (src/shell/Boot.tsx): a layer over the window's glass and as large as it, the circuit board
+   under clear glass with its tint, its reflections and the shadow its bezel casts down onto the board, its backlight
+   rising and fading; and the Power button lit over the layer while the box is off. The layer's numbers come from its
+   clock: --board-lit, --phosphor, --lights-on and --cover, each 0 to 1 but the lights lit, a count. */
 
 .boot {
   position: fixed;
-  inset: 0;
+  inset: var(--case-margin);
   z-index: 10;
+  border-radius: var(--glass-corner);
+  overflow: hidden;
+  background: var(--board-depth);
   opacity: var(--cover);
 }
 
-.boot-board {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  background: var(--board-depth);
-}
-
-/* The board, further down than the glass and fixed in its case: sharp, a little smaller; its colors and contrast as
-   they are. */
+/* The board, filling the glass; its colors and contrast almost as they are. */
 .board {
   position: absolute;
   inset: 0;
   opacity: var(--board-lit);
   filter: brightness(var(--board-brightness)) saturate(var(--board-saturation));
-  transform: scale(var(--board-scale));
 }
 
 /* The board's picture and, over it, what the page lights and the printed words, each filling the board as the other
-   does, cut to the window at its middle. */
+   does, cut to the glass at its middle. */
 .board-picture,
 .board-live {
   position: absolute;
@@ -87,17 +80,15 @@
   animation-delay: calc(var(--light) * var(--flicker-time) / 3);
 }
 
-/* A pane's glass: clear, faintly tinted; its backlight rising to cover the board, straight to its own green. */
-.boot-pane {
-  position: fixed;
-  box-sizing: border-box;
-  border-radius: var(--glass-corner);
+/* The glass: clear, faintly tinted; its backlight rising to cover the board, straight to its own green. */
+.boot-glass {
+  position: absolute;
+  inset: 0;
   background: var(--glass-clear);
   box-shadow: var(--glass-bezel);
-  overflow: hidden;
 }
 
-.boot-pane::before {
+.boot-glass::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -107,13 +98,7 @@
 }
 
 /* The well the board lies in, a few inches below the glass: its top wall, lit, darkening as it goes down, and its
-   right wall in shade, each as deep as the pane's depth, so that the eye sees down past the glass. */
-.boot-pane {
-  --well-depth: min(var(--well-depth-most), calc(var(--pane-height) * var(--well-share)));
-  --well-top: var(--well-depth);
-  --well-right: var(--well-depth);
-}
-
+   right wall in shade, so that the eye sees down past the glass. */
 .well-top,
 .well-right {
   position: absolute;
@@ -121,17 +106,17 @@
 }
 
 .well-top {
-  background: linear-gradient(to bottom, var(--well-lit) 0, var(--well-shade) var(--well-top));
-  clip-path: polygon(0 0, 100% 0, calc(100% - var(--well-right)) var(--well-top), 0 var(--well-top));
+  background: linear-gradient(to bottom, var(--well-lit) 0, var(--well-shade) var(--well-depth));
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--well-depth)) var(--well-depth), 0 var(--well-depth));
 }
 
 .well-right {
-  background: linear-gradient(to left, var(--well-side) 0, var(--well-shade) var(--well-right));
+  background: linear-gradient(to left, var(--well-side) 0, var(--well-shade) var(--well-depth));
   clip-path: polygon(
     100% 0,
     100% 100%,
-    calc(100% - var(--well-right)) 100%,
-    calc(100% - var(--well-right)) var(--well-top)
+    calc(100% - var(--well-depth)) 100%,
+    calc(100% - var(--well-depth)) var(--well-depth)
   );
 }
 
@@ -156,7 +141,7 @@
 
 /* The glass's own surface over all: the bezel's shadow falling onto the board below its edges, a bright rim at the
    glass's top edge, and the room's light reflected in it, a broad sheen and a narrow band. */
-.boot-pane::after {
+.boot-glass::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -166,13 +151,18 @@
   background: var(--glass-reflection);
 }
 
-.top-bar [data-action='Power'] {
-  transition:
-    color var(--power-glow-time),
-    text-shadow var(--power-glow-time);
+/* While the box is off, the Power button is the one lit thing, over the board at its own place on the bar. */
+:root[data-power] .top-bar [data-action='Power'] {
+  z-index: 11;
+  border-color: var(--blue-solo);
+  background: var(--power-fill);
+  box-shadow: var(--power-glow);
+  color: var(--power-ink);
+  animation: power-lights var(--power-glow-time);
 }
 
-:root[data-power] .top-bar [data-action='Power'] {
-  color: var(--power-ink);
-  text-shadow: var(--power-glow);
+@keyframes power-lights {
+  from {
+    opacity: 0;
+  }
 }

@@ -8,7 +8,6 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_midi::{NOTE_OFF, NOTE_ON};
-use llamatron_model::commands::command::Command;
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_model::objects::instrument::{Instrument, SOUND};
 use llamatron_model::objects::setlist::Setlist;
@@ -23,7 +22,6 @@ use llamatron_strings::synths::{MSG_FILTER_TAB, MSG_PART_TYPE_LABEL, MSG_PRESET_
 use crate::testing::constants::{ENGINE_FIELD, KIT_TRACK, REDO_KEY, TEST_TRACK, UNDO_KEY};
 use crate::testing::{subwindow_list, test_window, UiDescriptionReader};
 use crate::window::input::UiClickCount;
-use crate::window::tests::choose;
 use crate::window::tests::part_types::on_a_tuned_oh3;
 use crate::window::UiWindow;
 
@@ -295,14 +293,15 @@ fn preset_is_blank_after_any_setting_changes() {
 #[test]
 fn a_midi_key_plays_the_preset_just_chosen_and_the_song_goes_on() {
     let mut reader = on_sid();
-    reader.send(choose(Command::Play));
+    reader.play_song();
+    assert!(reader.open_instrument(TEST_TRACK));
     choose_in(&mut reader, MSG_PRESET_LABEL, SID_PRESET);
     // The song's engine, which the key goes into, hears the edit on the window's next tick, as every edit while it plays.
     reader.tick();
     reader.take_midi_key(key(NOTE_ON, VELOCITY));
+    assert!(reader.is_song_playing(), "the song goes on");
     let session = &reader.window().session;
     assert_eq!(session.playback.keys().sounding().len(), 1, "the key sounds");
-    assert!(session.playback.is_song_playing(), "the song goes on");
     let listened = session.keys_instrument().expect("the track's instrument");
     let owner = listened.key().and_then(InstrumentOwner::of_key).expect("a track's instrument");
     let loaded = Keys::sound(&session.document, &listened);

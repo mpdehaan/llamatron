@@ -26,10 +26,10 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::labels::{
-    MSG_DETAILS_TAB, MSG_DIRECTION_LABEL, MSG_ENTRY_SIZE_LABEL, MSG_MIDI_ENGINE, MSG_NAME_LABEL,
-    MSG_NO_DRAWS_CONFIGURED, MSG_OFF_ENGINE, MSG_OVER_SHAPE_PART, MSG_PATTERN_ORDER_LABEL,
-    MSG_RESET_DRAWS_TAB, MSG_SHAPES_TAB, MSG_STEP_SIZE_LABEL, MSG_TIME_SIGNATURE_LABEL,
-    MSG_TRACK_SETTINGS_TAB,
+    PageName, MSG_DETAILS_TAB, MSG_DIRECTION_LABEL, MSG_ENTRY_SIZE_LABEL, MSG_MIDI_ENGINE,
+    MSG_NAME_LABEL, MSG_NO_DRAWS_CONFIGURED, MSG_OFF_ENGINE, MSG_OVER_SHAPE_PART,
+    MSG_PATTERN_ORDER_LABEL, MSG_RESET_DRAWS_TAB, MSG_SHAPES_TAB, MSG_STEP_SIZE_LABEL,
+    MSG_TIME_SIGNATURE_LABEL, MSG_TRACK_SETTINGS_TAB,
 };
 use llamatron_strings::marks::MSG_CONFIGURE_STEPS;
 use llamatron_strings::messages::MSG_PATTERN_FOR_CLIP_TITLE;
@@ -44,10 +44,11 @@ use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::looks::measures::GAUGE_SEGMENTS;
-use crate::testing::constants::{ENGINE_FIELD, KIT_TRACK, SET_PAGE, TEST_SCENE, TEST_TRACK};
+use crate::testing::constants::{ENGINE_FIELD, KIT_TRACK, TEST_SCENE, TEST_TRACK};
 use crate::testing::{item_names, press_on, test_window, window_of, UiDescriptionReader};
 use crate::window::input::UiClickCount;
 use crate::window::targets::UiTargetTable;
+use crate::window::tests::context_bar::test_names::CLIP;
 use crate::window::UiWindow;
 
 /// Press a key until the cursor stops moving, and say where it stopped.
@@ -227,7 +228,9 @@ fn enter_or_a_double_click_on_a_clip_opens_its_page_and_on_an_empty_cell_asks_it
     reader.press(Key::Escape);
     assert!(reader.click_cell(bass, intro, UiClickCount::Single));
     reader.press(Key::Enter);
-    assert_eq!(reader.caption().as_deref(), Some("Clip for (Track: bass, Scene: intro)"));
+    for place in [(PageName::SCENE, intro), (PageName::TRACK, bass)] {
+        assert!(reader.context().contains(&place), "{place:?} in {:?}", reader.context());
+    }
     reader.press(Key::Escape);
     assert!(reader.click_cell(bass, intro, UiClickCount::Double));
     assert!(reader.details().is_some());
@@ -248,8 +251,8 @@ fn esc_from_a_page_a_double_click_opened_comes_back_to_arrange_on_the_clip_click
     assert_eq!(reader.cursor(), Some(clicked), "the cursor stands on the clip clicked");
 }
 
-/// The names a page must show of its object: a track or a scene by the name Arrange shows it by, the set's own page by
-/// its caption, an item by the name its mode's list shows it by.
+/// The names the line over a page must show of its object: a track or a scene by the name Arrange shows it by, an item by
+/// the name its mode's list shows it by.
 fn names_of(address: &PageAddress, arrange: &UiArrangeDescription) -> Vec<String> {
     let track = |id: TrackId| {
         arrange.tracks().find(|header| header.id == id).map(|header| header.name.clone())
@@ -261,9 +264,9 @@ fn names_of(address: &PageAddress, arrange: &UiArrangeDescription) -> Vec<String
         PageAddress::Track { track: id, .. } => vec![track(*id)],
         PageAddress::Scene { scene: id } => vec![scene(*id)],
         PageAddress::Clip { track: on, scene: at } => vec![track(*on), scene(*at)],
-        PageAddress::SetFile => vec![Some(SET_PAGE.to_string())],
         PageAddress::Item { mode, name } => vec![Some((mode.list().label)(name).to_string())],
         PageAddress::Arrange
+        | PageAddress::SetFile
         | PageAddress::OwnEditor(_)
         | PageAddress::Pending(_)
         | PageAddress::StressTable => Vec::new(),
@@ -655,7 +658,7 @@ fn a_clips_patterns_are_the_first_column_of_its_settings_and_open_on_enter() {
     assert_eq!(field_label(&reader).as_deref(), Some(MSG_NAME_LABEL), "Up from it the Name");
     reader.press(Key::Down);
     reader.press(Key::Enter);
-    assert_eq!(reader.caption().as_deref(), Some("PATTERN: stabs"));
+    assert_eq!(reader.shown_place(), Some((PageName::PATTERN, CLIP)));
     reader.press(Key::Escape);
     assert_eq!(reader.chosen_tab(), Some(settings), "ESC comes back to the clip's Settings");
     assert_eq!(reader.cursor(), Some(first_pattern), "on the pattern's row");
@@ -807,14 +810,15 @@ fn any_key_on_the_stress_table_changes_every_cell() {
 }
 
 /// A track's generator settings edited on a page of their own show what the text UI's fields show: an Accompaniment's
-/// Bar the name of the ready-made bar it plays, a Timing part's steps "[configure]", whose ENTER opens their editor
-/// after the track's part of the path, which a click on the track's name leaves the editor by (3389 B).
+/// Bar the name of the ready-made bar it plays, a Timing part's steps "[configure]", whose ENTER opens their editor over
+/// the track's page, which a click on the track's place on the line leaves the editor for.
 #[test]
 fn a_generators_settings_edited_on_a_page_of_their_own_show_what_the_text_ui_shows() {
     let mut reader = UiDescriptionReader::new();
     let (bass, folk_strum) = ("bass", "folk strum");
     assert!(reader.click(bass, UiClickCount::Double));
-    let track_path = reader.path();
+    let track_page = reader.window().page_address().clone();
+    let line = reader.context_bar().map(|bar| bar.places.clone());
     assert!(reader.click(accompaniment::MSG_TAB_LABEL, UiClickCount::Single));
     assert_eq!(reader.value(accompaniment::MSG_BAR_LABEL), Some(folk_strum));
     assert!(reader.click(timing::MSG_TAB_LABEL, UiClickCount::Single));
@@ -825,10 +829,10 @@ fn a_generators_settings_edited_on_a_page_of_their_own_show_what_the_text_ui_sho
         matches!(reader.window().page_address(), PageAddress::OwnEditor(_)),
         "the editor opens"
     );
-    let expected = [track_path.clone(), vec![timing::MSG_RUSH_STEPS_LABEL.to_string()]].concat();
-    assert_eq!(reader.path(), expected, "the editor's part after the track's");
-    assert!(reader.click_path_part(bass), "the track's name is a part of the path");
-    assert_eq!(reader.path(), track_path, "a click on the track's name shows the track's page");
+    let line_over_editor = reader.context_bar().map(|bar| bar.places.clone());
+    assert_eq!(line_over_editor, line, "the line is the track's page's");
+    assert!(reader.click_context(PageName::TRACK), "the track has a place");
+    assert_eq!(*reader.window().page_address(), track_page, "a click there shows the track's page");
 }
 
 /// A scene's Reset Draws tab says there are no draws to start again where no draw of the song holds values, as the

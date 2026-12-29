@@ -234,10 +234,9 @@ fn the_patterns_list_heads_each_of_the_sets_groups_as_the_window_opens() {
     assert_eq!(headings, expected);
 }
 
-/// The search box stands alone above the list: Up from the list's top reaches the search box, and Up from it the mode
-/// keys, nothing between them.
+/// Up from the list's top reaches the search box above it, the top of the open list.
 #[test]
-fn up_from_the_lists_top_reaches_the_search_box_then_the_mode_keys() {
+fn up_from_the_lists_top_reaches_the_search_box() {
     let mut reader = reader_on_heading();
     for _ in 0..MOST_ROWS {
         if reader.window().session.navigation.region() != KeyRegion::List {
@@ -247,7 +246,7 @@ fn up_from_the_lists_top_reaches_the_search_box_then_the_mode_keys() {
     }
     assert_eq!(reader.window().session.navigation.region(), KeyRegion::Filter);
     reader.press(Key::Up);
-    assert_eq!(reader.window().session.navigation.region(), KeyRegion::Modes);
+    assert_eq!(reader.window().session.navigation.region(), KeyRegion::Filter);
 }
 
 /// N on a group's heading asks the group's new name, its own first; the name typed renames the group, its patterns

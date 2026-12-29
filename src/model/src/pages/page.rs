@@ -1,13 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A page of one of the set's objects, declared as data for every front end: its stripe, what stands above its tabs,
-//! where its tabs come from, in order, and the groups they stand in; and the tabs it gives for an object as it stands.
+//! A page of one of the set's objects, declared as data for every front end: the kind of thing it shows, what is above
+//! its tabs, where its tabs come from, in order, and the groups they are in; and the tabs it gives for an object as it is
+//! now.
 
 #[cfg(any(test, feature = "testing"))]
 use std::cell::Cell;
 
-use llamatron_core::editing::icon::Icon;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_strings::utils::pairs::lookup;
 
@@ -20,6 +20,7 @@ use crate::objects::global::GlobalSettings;
 use crate::objects::song::settings::SongContext;
 use crate::objects::song::Song;
 use crate::pages::artwork::PageArtwork;
+use crate::pages::page_kind::PageKind;
 use crate::pages::page_object::PageObject;
 use crate::pages::page_tab::{PageField, PageList, PageListKind, PageTab, TabHead};
 use crate::pages::sound_tabs::add_sound_tabs;
@@ -41,10 +42,10 @@ pub fn times_tabs_built() -> usize {
     TIMES_TABS_BUILT.get()
 }
 
-/// A page: its stripe, what stands above its tabs, where its tabs come from and the groups they stand in, and the
-/// picture printed under its glass, where it has one.
+/// A page: the kind of thing it shows, where the line over the page has a place for it; what is above its tabs, where
+/// its tabs come from and the groups they are in, and the picture printed under its glass, where it has one.
 pub struct Page {
-    stripe: PageStripe,
+    kind: Option<&'static PageKind>,
     head: PageHead,
     tabs: PageTabs,
     artwork: Option<PageArtwork>,
@@ -120,12 +121,12 @@ impl PageTabs {
 
 impl Page {
     pub const fn new(
-        stripe: PageStripe,
+        kind: Option<&'static PageKind>,
         head: PageHead,
         tabs: PageTabs,
         artwork: Option<PageArtwork>,
     ) -> Page {
-        Page { stripe, head, tabs, artwork }
+        Page { kind, head, tabs, artwork }
     }
 
     /// The page that shows an object, from the registry.
@@ -146,9 +147,10 @@ impl Page {
         }
     }
 
-    /// The stripe over the page.
-    pub fn stripe(&self) -> &PageStripe {
-        &self.stripe
+    /// The kind of thing the page shows; none for the page of the set and those of the objects a person fills in, for
+    /// which the line over the page has no place.
+    pub fn kind(&self) -> Option<&'static PageKind> {
+        self.kind
     }
 
     /// The picture printed under the page's glass, where it has one.
@@ -241,94 +243,7 @@ impl Page {
     }
 }
 
-/// The stripe over a page: the group the page is of, and its caption.
-#[derive(Clone, Copy)]
-pub struct PageStripe {
-    pub group: PageGroup,
-    pub caption: PageCaption,
-}
-
-impl PageStripe {
-    /// The caption of the page of an object as it stands; None for an object of another page.
-    pub fn caption(&self, object: &PageObject, scope: ReadScope<'_>) -> Option<Caption> {
-        match self.caption {
-            PageCaption::Text(text) => Some(Caption::from_text(text)),
-            PageCaption::Named(label) => Some(Caption::new(label, object.shown_name(scope)?)),
-            PageCaption::Filled(caption) => caption(object, scope),
-        }
-    }
-}
-
-/// A page's caption: a text alone; a label before the name its object is shown by; or one worked out from its
-/// object, as it stands.
-#[derive(Clone, Copy)]
-pub enum PageCaption {
-    Text(&'static str),
-    Named(&'static str),
-    Filled(fn(&PageObject, ReadScope<'_>) -> Option<Caption>),
-}
-
-/// What stands between the words of a caption, as the page shows them.
-const CAPTION_WORDS_JOIN: &str = " ";
-
-/// A page's caption as it stands: the words before the name the page is called by, that name, and the words after
-/// it, each empty where there are none, as "DRUM KIT PATTERN:", "beat" and "8 VOICES"; and the picture shown in place
-/// of the name, where there is one, the name then said under the pointer.
-#[derive(Clone, Debug, PartialEq, Eq)]
-#[cfg_attr(feature = "typescript", derive(serde::Serialize, serde::Deserialize, ts_rs::TS))]
-pub struct Caption {
-    pub label: String,
-    pub name: String,
-    pub after: String,
-    pub icon: Option<Icon>,
-}
-
-impl Caption {
-    /// A caption of a label before a name.
-    pub fn new(label: &str, name: String) -> Caption {
-        Caption { label: label.to_string(), name, after: String::new(), icon: None }
-    }
-
-    /// The caption shown by a picture in place of its name.
-    pub fn with_icon(self, icon: Icon) -> Caption {
-        Caption { icon: Some(icon), ..self }
-    }
-
-    /// A caption that is a text alone, the text being its name.
-    pub fn from_text(text: &str) -> Caption {
-        Caption::new("", text.to_string())
-    }
-
-    /// The caption with words after its name.
-    pub fn with_after(self, after: String) -> Caption {
-        Caption { after, ..self }
-    }
-
-    /// The caption's words as they read: its label, its name and what follows, a space between each.
-    pub fn text(&self) -> String {
-        let words = [self.label.as_str(), &self.name, &self.after];
-        let shown: Vec<&str> = words.into_iter().filter(|words| !words.is_empty()).collect();
-        shown.join(CAPTION_WORDS_JOIN)
-    }
-}
-
-/// The group a page is of, which a front end may show by a color of its own: the song's arrangement and what plays in
-/// it, the patterns, the generators, the scales, the grooves, the mixers, the instruments, the draws, or the set.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[cfg_attr(feature = "typescript", derive(serde::Serialize, serde::Deserialize, ts_rs::TS))]
-pub enum PageGroup {
-    Arrange,
-    Patterns,
-    Generators,
-    Scales,
-    Grooves,
-    Mixers,
-    Instruments,
-    Draws,
-    Set,
-}
-
-/// What stands above a page's first tab that is not a drawing of its object: nothing, or the object's own name, typed in
+/// What is above a page's first tab that is not a drawing of its object: nothing, or the object's own name, typed in
 /// a field of its own.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PageHead {

@@ -2,24 +2,22 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The box turning on and off, as hardware does; the power button is only a cosmetic simulation (3402 A), the program
-// running on and nothing lost while the glass is dark. Every glass cell of the window, unlit, is clear glass over the circuit
-// board under it (drawn by llamatron-helper generate-boot-art: art/board.jpg, its picture of all that never changes,
-// costly to draw, and over it art/board_live.svg, the lights, the red display and the printed words), seen deeper
-// down and softened: a layer
-// over the window, clipped to the cells' panes, so that the frame between them stays solid. As the box turns on, it is
-// dark; the power light lights and the red display lights every segment; the board shows through every pane while
-// the status lights blink a self-test and the display counts up; the backlight rises like phosphor; the glow settles
-// and the window shows through. As the power button turns it off, some lights
-// flicker, the lights go out one by one as the backlight fades, and the board stays under the glass until a person's
-// key or click turns the box on again, playing the boot. Any key or click skips the boot or the shutdown to its end;
-// with the system's reduced motion, neither plays; a recording opens without the boot. Each stage's time is Rust's
-// (UiBootTimes, UiShutdownTimes); the clock that runs them can be stopped at a time for the test door's pictures. Whatever becomes of its drawing, the boot ends in the window a
+// running on and nothing lost while the glass is dark. The window's one glass, unlit, is clear over the circuit board
+// under it (drawn by llamatron-helper generate-boot-art: art/board.jpg, its picture of all that never changes, costly to
+// draw, and over it art/board_live.svg, the lights, the red display and the printed words): a layer over the window, as
+// large as the glass, so that the case round it stays solid. As the box turns on, it is dark; the power light lights and
+// the red display lights every segment; the board shows through the glass while the status lights blink a self-test and
+// the display counts up; the backlight rises like phosphor; the glow settles and the window shows through. As the power
+// button turns it off, some lights flicker, the lights go out one by one as the backlight fades, and the board stays
+// under the glass, the Power button alone lit over it, until a person's key or click turns the box on again, playing the
+// boot. Any key or click skips the boot or the shutdown to its end; with the system's reduced motion, neither plays; a
+// recording opens without the boot. Each stage's time is Rust's (UiBootTimes, UiShutdownTimes); the clock that runs them
+// can be stopped at a time for the test door's pictures. Whatever becomes of its drawing, the boot ends in the window a
 // moment after its time is up.
 import boardPicture from '../../art/board.jpg';
 import liveArt from '../../art/board_live.svg?raw';
 import { render, type ComponentChild } from 'preact';
 import { perform } from '../bridge';
-import { CLOCK, FILTER, GLASS_STACK, PAGE_CAPTION, SIDEBAR_HEADING, SIDEBAR_LIST } from '../classNames';
 import { CommandValues, type UiBootDescription, UiUserInputKinds } from '../generated/descriptions';
 import { characters } from '../widgets/characters';
 
@@ -43,9 +41,6 @@ type Stage = (typeof STAGE)[keyof typeof STAGE];
 
 /** The page's element the boot's layer is drawn in. */
 const ROOT_ID = 'boot';
-/** The glass cells the board shows through: the main glass and the others. */
-const MAIN_PANE = `.${GLASS_STACK}`;
-const OTHER_PANES = [SIDEBAR_LIST, FILTER, CLOCK, SIDEBAR_HEADING, PAGE_CAPTION].map((pane) => `.${pane}`).join(', ');
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 /** Each digit's lit segments, as a seven-segment display lights them: a top, b top right, c bottom right, d bottom,
  * e bottom left, f top left, g middle; and every segment with the point, as the display tests itself. */
@@ -148,26 +143,8 @@ function now(): number {
   return frozenAt ?? performance.now() - startedAt;
 }
 
-/** The panes' boxes now, the main glass first. */
-function panes(): DOMRect[] {
-  const main = document.querySelector(MAIN_PANE);
-  const others = [...document.querySelectorAll(OTHER_PANES)];
-  return [main, ...others].flatMap((pane) => (pane ? [pane.getBoundingClientRect()] : []));
-}
-
-/** The panes as one clip path of rounded boxes. */
-function clipPath(boxes: DOMRect[], corner: number): string {
-  const box = ({ left: x, top: y, width: w, height: h }: DOMRect) =>
-    `M${x + corner} ${y}H${x + w - corner}A${corner} ${corner} 0 0 1 ${x + w} ${y + corner}V${y + h - corner}` +
-    `A${corner} ${corner} 0 0 1 ${x + w - corner} ${y + h}H${x + corner}A${corner} ${corner} 0 0 1 ${x} ${y + h - corner}` +
-    `V${y + corner}A${corner} ${corner} 0 0 1 ${x + corner} ${y}Z`;
-  return `path('${boxes.map(box).join('')}')`;
-}
-
-/** The layer: the board under the panes, then each pane's glass. */
+/** The layer, as large as the window's glass: the board, which fills it, then the glass over the board. */
 function Layer({ look, boot }: { look: BoardLook; boot: UiBootDescription }) {
-  const boxes = panes();
-  const corner = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--glass-corner')) || 0;
   const style = {
     '--board-lit': look.board,
     '--phosphor': look.phosphor,
@@ -179,28 +156,15 @@ function Layer({ look, boot }: { look: BoardLook; boot: UiBootDescription }) {
   };
   return (
     <div class="boot" data-stage={look.stage} style={style}>
-      <div class="boot-board" style={{ clipPath: clipPath(boxes, corner) }}>
-        <div class="board">
-          <img class="board-picture" src={boardPicture} alt="" />
-          <div class="board-live" dangerouslySetInnerHTML={{ __html: liveArt }} />
-        </div>
+      <div class="board">
+        <img class="board-picture" src={boardPicture} alt="" />
+        <div class="board-live" dangerouslySetInnerHTML={{ __html: liveArt }} />
       </div>
-      {boxes.map((box) => (
-        <div
-          class="boot-pane"
-          style={{
-            left: `${box.left}px`,
-            top: `${box.top}px`,
-            width: `${box.width}px`,
-            height: `${box.height}px`,
-            '--pane-height': `${box.height}px`,
-          }}
-        >
-          <div class="well-top" />
-          <div class="well-right" />
-          <div class="boot-sheen" />
-        </div>
-      ))}
+      <div class="boot-glass">
+        <div class="well-top" />
+        <div class="well-right" />
+        <div class="boot-sheen" />
+      </div>
     </div>
   );
 }
@@ -277,16 +241,17 @@ function draw(): void {
   }
 }
 
-/** The program's name glows while the box turns on and while it is off, settling into its glow at a shutdown's end. */
+/** Starts what the box plays. The Power button is lit over the board once the box is off, from the shutdown's last
+ * stage on, and is under the layer with the rest of the window while the box turns on or off. */
 function begin(next: Mode, boot: UiBootDescription): void {
   mode = next;
   startedAt = performance.now();
-  const rootStyle = document.documentElement.style;
-  rootStyle.setProperty('--power-glow-time', `${boot.shutdown.glow}ms`);
-  if (next === MODE.Shutdown) {
-    delete document.documentElement.dataset.power;
+  const root = document.documentElement;
+  root.style.setProperty('--power-glow-time', `${boot.shutdown.glow}ms`);
+  if (next === MODE.Off) {
+    root.dataset.power = next;
   } else {
-    document.documentElement.dataset.power = next;
+    delete root.dataset.power;
   }
   [frameAt, longestFrame, longestFrameAt] = [null, 0, 0];
   clearTimeout(failsafe);

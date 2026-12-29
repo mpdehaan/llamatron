@@ -24,7 +24,6 @@ use llamatron_model::commands::command::Command;
 use llamatron_model::fields::picker::{FieldPicker, PickerChoice};
 use llamatron_model::fields::shown_rows::{shown_row, ShownValue};
 use llamatron_model::pages::lists::songs_by_name;
-use llamatron_model::pages::page::PageGroup;
 use llamatron_model::pages::page_tab::{
     ItemDetail, PageColumn, PageField, PageList, PageRow, PageTab, PageTable, PageTableColumn,
     PageTableRow, TabHead, TabItem, TabItemId, TabItems, TabSwitch,
@@ -77,9 +76,8 @@ impl UiDetailsNumbers {
     }
 }
 
-/// A page of the model's tabs: its group, its tabs, and the item chosen on each tab that lists items.
+/// A page of the model's tabs: its tabs, and the item chosen on each tab that lists items.
 pub struct UiSourcedPage {
-    pub color: PageGroup,
     pub tabs: Vec<PageTab>,
     pub chosen_items: Vec<TabItemId>,
 }
@@ -128,7 +126,7 @@ pub fn describe_sourced_page(
         table,
         remarks: shown.remarks.iter().map(ToString::to_string).collect(),
         artwork: shown.artwork.clone(),
-        ..UiDetailsDescription::new(page.color)
+        ..UiDetailsDescription::default()
     };
     if let Some(list) = &shown.list {
         let first = u32::try_from(described.places().len() + 1).unwrap_or(u32::MAX);

@@ -17,9 +17,8 @@ pub(crate) const PICTURE_EXTENSION: &str = "png";
 pub(crate) const ROLL_PICTURES: &str = "roll";
 pub(crate) const GRID_PICTURES: &str = "grid";
 pub(crate) const KIT_PICTURES: &str = "kit";
-/// The top bar's clock's name, as the door reports it, by its mark on the page
-/// (`src/ux/tauri/web/src/shell/TopBar.tsx`).
-pub(crate) const CLOCK: &str = "clock";
+/// The end of a picture's name in the window's least size.
+pub(crate) const LEAST_SIZE: &str = " least size";
 /// What the box's boot does, by the page's names (`src/ux/tauri/web/src/shell/Boot.tsx`), which name its pictures
 /// too: turning on, turning off, and off.
 pub(crate) const BOOTING: &str = "boot";
@@ -42,7 +41,7 @@ pub(crate) const ARRANGE_KEY: &str = "Control+a";
 /// What the type of a part on its tile is clicked by, after the title of the part's tab
 /// (`src/ux/tauri/web/src/end_to_end/reading.ts`).
 pub(crate) const TYPE_OF_TAB: &str = " type";
-/// The set's file name, after the program's name, which is cut at its right where the bar is crowded.
+/// The set's file name at the top bar's left, by its mark on the page (`src/ux/tauri/web/src/shell/TopBar.tsx`).
 pub(crate) const NAMES: &str = "set-name";
 /// The mark of a button lit on the page (`src/ux/tauri/web/src/widgets/ButtonBar.tsx`).
 pub(crate) const LIT: &str = "lit";

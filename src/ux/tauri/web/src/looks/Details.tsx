@@ -29,6 +29,7 @@ import {
   UiGroupStyleValues,
   type UiTargetId,
   type UiTileSettings,
+  type VisitId,
 } from '../generated/descriptions';
 import { PageArtwork } from '../widgets/Artwork';
 import { ButtonBar } from '../widgets/ButtonBar';
@@ -105,10 +106,10 @@ function Remarks({ details }: { details: UiDetailsDescription }) {
   );
 }
 
-/** A page's details, how many pages are open up to it, the pictures of an instrument's parts, and the drag under way. */
+/** A page's details, which opening of a page it is, the pictures of an instrument's parts, and the drag under way. */
 type DetailsShown = {
   details: UiDetailsDescription;
-  depth?: number;
+  visit?: VisitId;
   pictures?: PicturesByPart;
   drag?: UiDragDescription | null;
 };
@@ -268,13 +269,13 @@ function PageLines({ details, children }: { details: UiDetailsDescription; child
   );
 }
 
-/** A page's details; `depth`, how many pages stand open up to it, tells it from the page opened over it, so that each
- * page, and each of its tabs, opens with its box at its top. */
-export function Details({ details, depth = 0, pictures = NO_PICTURES, drag = null }: DetailsShown) {
+/** A page's details; `visit` tells the page from the page shown before it, so that each page, and each of its tabs, opens
+ * with its box at its top. */
+export function Details({ details, visit = 0, pictures = NO_PICTURES, drag = null }: DetailsShown) {
   const tab = details.tabs.labels.find((label) => label.is_chosen)?.title ?? '';
   const isRoomFilled = details.grid?.height === UiDrawingHeightValues.Room;
   const hasBoxes = details.table !== null || details.groups.some((group) => group.style === UiGroupStyleValues.Columns);
-  const page = `${depth} ${tab}`;
+  const page = `${visit} ${tab}`;
   const box = { cursor: details.cursor, lineKind: details.grid?.drawing.line_kind ?? null };
   const contents = <TabContents details={details} drag={drag} />;
   const tabBox = isRoomFilled ? (

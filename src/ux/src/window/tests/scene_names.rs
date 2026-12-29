@@ -57,7 +57,8 @@ fn a_loop_of_a_scene_without_a_name_names_it_by_its_place() {
     let looping = named(messages::MSG_LOOPING, &[(fill::WHAT, PLAYED_ONCE_NAME.into())]);
     assert_eq!(window.session.status().text, looping);
     let clock = named(marks::MSG_LOOPING_CLOCK, &[(fill::WHAT, PLAYED_ONCE_NAME.into())]);
-    assert_eq!(window.lights().clock_text, clock, "the clock names it too");
+    let hint = window.lights().clock.map(|clock| clock.hint);
+    assert_eq!(hint, Some(clock), "the clock's hint names it too");
     window.perform(choose(Command::Stop));
 }
 

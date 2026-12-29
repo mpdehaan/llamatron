@@ -33,11 +33,11 @@ use crate::testing::live_pages::address_of_each_kind;
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
 use crate::window::tests::choose;
+use crate::window::tests::context_bar::test_names::PATTERN;
 use crate::window::tests::import_midi::{chosen, move_to_field, open_import};
-use crate::window::tests::path::test_names::PATTERN;
 use crate::window::tests::song_wizard::{
     apply, is_on_arrange, named_song, open_picker, raise_tempo, setlist, show_tab, value, NAME_KEY,
-    SONG_WIZARD_KEY, STEP_DOWN, STEP_UP, TABS,
+    STEP_DOWN, STEP_UP, TABS,
 };
 
 /// The other key of Redo.
@@ -90,7 +90,7 @@ fn changed_set() -> UiDescriptionReader {
 /// The song wizard opened over such a set.
 fn wizard() -> UiDescriptionReader {
     let mut reader = changed_set();
-    reader.press(SONG_WIZARD_KEY);
+    reader.send(choose(Command::SongWizard));
     assert_eq!(reader.tab_titles(), TABS);
     reader
 }
@@ -408,13 +408,13 @@ fn the_wizards_steps_are_gone_once_it_is_applied_or_left() {
     reader.press(REDO_KEY);
     assert_eq!(setlist(&reader), applied, "one redo puts it back");
 
-    reader.press(SONG_WIZARD_KEY);
+    reader.send(choose(Command::SongWizard));
     assert_eq!(offered(&reader), NO_STEP, "a new wizard after Apply");
     raise_tempo(&mut reader);
     reader.press(Key::Escape);
     assert_eq!(reader.subwindow_title(), Some(messages::MSG_WIZARD_CLOSE_QUESTION));
     reader.press(Key::Enter);
-    reader.press(SONG_WIZARD_KEY);
+    reader.send(choose(Command::SongWizard));
     assert_eq!(offered(&reader), NO_STEP, "a new wizard after leaving one");
     assert_eq!(setlist(&reader), applied);
 }
@@ -505,7 +505,7 @@ const DIALOGS: [UiDialogOpening; 11] = [
         reader.press(Key::Backspace);
     }),
     ("a box", |reader| {
-        reader.press(SONG_WIZARD_KEY);
+        reader.send(choose(Command::SongWizard));
         reader.press(NAME_KEY);
     }),
     ("a dropdown", |reader| {
@@ -541,7 +541,7 @@ const DIALOGS: [UiDialogOpening; 11] = [
         reader.press(Key::Space);
     }),
     ("the wizard's question", |reader| {
-        reader.press(SONG_WIZARD_KEY);
+        reader.send(choose(Command::SongWizard));
         raise_tempo(reader);
         reader.press(Key::Escape);
     }),

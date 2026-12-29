@@ -5,7 +5,6 @@
 
 use llamatron_model::commands::bars::PROGRESS_BUTTONS;
 use llamatron_model::commands::pending_object::{Remark, RemarkWeight};
-use llamatron_model::pages::page::PageGroup;
 use llamatron_session::exporting::ProgressDialog;
 use llamatron_session::navigation::focus::FieldId;
 use llamatron_strings::messages::MSG_EXPORT_TITLE;
@@ -40,7 +39,7 @@ pub fn progress_subwindow(progress: &ProgressDialog) -> UiSubwindowDescription {
             vec![gauge],
             UiColumnFrame::Unboxed,
         )])],
-        ..UiDetailsDescription::new(PageGroup::Set)
+        ..UiDetailsDescription::default()
     };
     UiSubwindowDescription::dialog(
         &progress.title(),

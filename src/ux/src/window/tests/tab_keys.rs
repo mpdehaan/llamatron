@@ -4,13 +4,14 @@
 //! Tab and Shift+Tab show the tab after and before on every page and dialog with tabs, and PgUp and PgDn scroll what is
 //! shown in place of showing tabs (3678).
 
+use llamatron_model::commands::command::Command;
 use llamatron_session::input::key::Key;
 
 use crate::description::window::UiScroll;
 use crate::testing::constants::{JUMP_KEY, MANIPULATE_KEY, TEST_SCENE, TEST_TRACK};
 use crate::testing::{subwindow_tabs, UiDescriptionReader};
 use crate::window::input::UiClickCount;
-use crate::window::tests::song_wizard::SONG_WIZARD_KEY;
+use crate::window::tests::choose;
 
 /// The key that opens the set's page.
 const SETTINGS_KEY: Key = Key::Control('f');
@@ -35,7 +36,7 @@ fn pages_of_fields() -> Vec<(&'static str, UiDescriptionReader)> {
     let mut set = UiDescriptionReader::new();
     set.press(SETTINGS_KEY);
     let mut wizard = UiDescriptionReader::new();
-    wizard.press(SONG_WIZARD_KEY);
+    wizard.send(choose(Command::SongWizard));
     vec![
         ("a track's", track),
         ("a scene's", scene),

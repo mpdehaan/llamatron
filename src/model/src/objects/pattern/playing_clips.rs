@@ -149,13 +149,24 @@ impl<'a> PlayingClips<'a> {
         })
     }
 
+    /// The tracks of the clips of a scope's song that play the pattern, a track once for each of its clips.
+    fn tracks_in(&self, scope: ReadScope<'_>) -> Vec<TrackId> {
+        let of_song = |placed: &&PlacedClip<'_>| placed.song_name == scope.song_name();
+        self.clips.iter().filter(of_song).map(|placed| placed.track).collect()
+    }
+
     /// The first track, from the left on Arrange, with a clip of the song that plays the pattern.
     pub fn first_track(&self, scope: ReadScope<'_>) -> Option<TrackId> {
-        let of_song = |placed: &&PlacedClip<'_>| placed.song_name == scope.song_name();
-        let playing: Vec<TrackId> =
-            self.clips.iter().filter(of_song).map(|placed| placed.track).collect();
+        let playing = self.tracks_in(scope);
         let mut shown = scope.song().shown_tracks().into_iter().map(Track::id);
         shown.find(|track| playing.contains(track))
+    }
+
+    /// The one track with clips of a scope's song that play the pattern; none where several tracks have them, or none.
+    pub fn only_track(&self, scope: ReadScope<'_>) -> Option<TrackId> {
+        let playing = self.tracks_in(scope);
+        let first = *playing.first()?;
+        playing.iter().all(|track| *track == first).then_some(first)
     }
 }
 

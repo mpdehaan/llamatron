@@ -31,24 +31,24 @@ use crate::dialog_tabs::problems_of_rule;
 use crate::every_page::open;
 use crate::lists::{cursor_after, UiSidebarShown};
 use crate::top_box::SONG_TAB;
-use crate::tour::UiTour;
+use crate::tour::{kind_of, UiTour};
 use crate::window::UiShown;
 use crate::{lists, menus, UiDoorStep, UiMarkScroll, UiPageDoor, UiScrolledPlace};
 
-/// How the caption of a pattern's page opened from a clip names what it edits.
-const PATTERN_CAPTION: &str = "PATTERN:";
+/// The kind of a pattern's page, as the line over it says it.
+const PATTERN_KIND: &str = "Pattern";
 /// Where along the gauge a drag ends, as a share of its width, and the moves it takes.
 const DRAGGED_TO: f64 = 0.8;
 const DRAG_MOVES: u32 = 5;
 /// Steps of `]` that take a centered gauge from its middle past its end.
 const STEPS_PAST_THE_END: usize = 12;
-/// The tab of a track's page whose last column runs past the glass, that column's heading and its first label; and the
-/// names of the columns the pictures' window shows whole: the box over the others, by its first label, and the three
-/// beside each other under it, by their headings.
+/// The tab of a track's page whose last column runs past the glass at the window's least size, that column's heading and
+/// its first label; and the names of its columns, which the pictures' window shows whole: the box over the others, by its
+/// first label, and those beside each other under it, by their headings.
 const WIDE_TAB: &str = "Timing";
 const LAST_COLUMN: &str = "Glide";
 const PAST_THE_EDGE: &str = "Glide step";
-const SHOWN_WHOLE: [&str; 4] = ["Enabled", "Rush", "Drag", "Shorten"];
+const SHOWN_WHOLE: [&str; 5] = ["Enabled", "Rush", "Drag", "Shorten", LAST_COLUMN];
 /// The layout rule that a chevron's arrow is in the part of its bar in view, by the start of its problems.
 const ARROWS_IN_VIEW_RULE: &str = "56:";
 /// The label of the last row of the Song tab.
@@ -442,12 +442,12 @@ fn move_columns(tour: &mut UiTour, chevrons: i32) -> Vec<UiColumnRow> {
 fn a_tabs_columns_move_in_blocks_each_shown_whole_or_hidden_and_the_cursor_reaches_the_last(
     tour: &mut UiTour,
 ) {
-    the_wide_tab_shows_three_columns_whole_in_the_pictures_window(tour);
+    the_wide_tab_shows_every_column_whole_in_the_pictures_window(tour);
     tour.at_least_size(the_wide_tabs_columns_move_in_blocks_to_the_last);
     tour.stop();
 }
 
-fn the_wide_tab_shows_three_columns_whole_in_the_pictures_window(tour: &mut UiTour) {
+fn the_wide_tab_shows_every_column_whole_in_the_pictures_window(tour: &mut UiTour) {
     tour.click(WIDE_TAB);
     let rows = move_columns(tour, 0);
     let whole: Vec<&str> = rows
@@ -493,6 +493,7 @@ fn a_click_where_nothing_is_to_be_clicked_gives_the_keys_to_the_page_or_the_side
     tour: &mut UiTour,
 ) {
     let opened: UiDetailsCursorWords = tour.ask(&UiDoorStep::Cursor);
+    lists::choose_mode(tour, lists::PATTERNS);
     let _: UiDetailsCursorWords = tour.ask(&UiDoorStep::ClickBlank { in_sidebar: true });
     // Down past the group headings above the list's first row, which open no page, to the row whose page opens.
     let sidebar: UiSidebarShown = tour.ask(&UiDoorStep::Sidebar);
@@ -633,9 +634,8 @@ pub(crate) fn the_first_clip_of_each_kind_opens_its_own_page_naming_its_track_an
             tour.press(&["Enter"]);
             let opened =
                 tour.walk_page(&format!("clip {} {}", scene.header.name, track.name)).covering;
-            let is_named = [&track.name, &scene.header.name]
-                .iter()
-                .all(|name| opened.caption.contains(name.as_str()));
+            let is_named =
+                [&track.name, &scene.header.name].iter().all(|name| opened.on_line.contains(name));
             tour.expect(
                 is_named,
                 format!("the clip of {} in {} opens {opened:?}", track.name, scene.header.name),
@@ -656,14 +656,14 @@ fn a_clips_pattern_opens_over_it(tour: &mut UiTour) {
     tour.press(&["Enter", DOWN, DOWN, "Enter"]);
     let opened = tour.stop_named("a clip's pattern").covering;
     tour.expect(
-        opened.caption.contains(PATTERN_CAPTION),
+        kind_of(&opened.caption) == PATTERN_KIND,
         format!("the clip's pattern opens {opened:?}"),
     );
     let _: serde_json::Value = tour.ask(&UiDoorStep::Back);
 }
 
 /// The tests' clip opened by a double click on Arrange.
-pub(crate) fn open_tests_clip(tour: &mut UiTour) {
+fn open_tests_clip(tour: &mut UiTour) {
     let arrange = crate::test_arrange();
     let scene = arrange.scenes.iter().position(|row| row.header.name == TEST_SCENE);
     let track = arrange.tracks().find(|each| each.name == TEST_TRACK).map(|each| each.id);

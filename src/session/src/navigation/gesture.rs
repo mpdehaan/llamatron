@@ -9,7 +9,7 @@ use llamatron_model::pages::own_editors::{StepPlace, MINUS};
 use llamatron_model::pages::pattern_cursor::PatternCursor;
 
 use crate::navigation::focus::Focus;
-use crate::navigation::trail::VisitId;
+use crate::navigation::open_pages::VisitId;
 
 /// What a gesture is made of, by which its next change is told from any other edit: the steps of `[` and `]` through the
 /// values of a place of a page, a field or a cell of a drawing; the digits of a number typed on such a place; a press of

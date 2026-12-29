@@ -7,6 +7,7 @@
 pub mod arrange;
 pub mod boot;
 pub mod button_bar;
+pub mod context_bar;
 pub mod details;
 pub mod drag;
 pub mod drawing;
@@ -14,7 +15,6 @@ pub mod legend;
 pub mod list;
 pub mod menu_bar;
 pub mod page;
-pub mod path;
 pub mod sidebar;
 pub mod subwindow;
 pub mod top_bar;

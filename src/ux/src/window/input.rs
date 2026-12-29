@@ -32,7 +32,6 @@ pub enum UiUserInput {
     Chosen(UiChosenPath),
     Room(UiGlassRoom),
     Rows(UiRowsScroll),
-    HiddenButtons(UiHiddenButtons),
     Closing,
 }
 
@@ -47,19 +46,11 @@ impl UiUserInput {
         }
     }
 
-    /// Whether the input is the page's measure of itself, the glass's room or the top bar's buttons hidden, which no
-    /// person made, so that it leaves the status and a first click as they were.
+    /// Whether the input is the page's measure of the glass's room, which no person made, so that it leaves the status and
+    /// a first click as they were.
     pub fn is_measure(&self) -> bool {
-        matches!(self, UiUserInput::Room(_) | UiUserInput::HiddenButtons(_))
+        matches!(self, UiUserInput::Room(_))
     }
-}
-
-/// The actions of the top bar's buttons that have left it as the window narrowed (3414 A), measured by the page whenever
-/// they change, so that the keys' cursor skips them.
-#[derive(Deserialize, TS, Clone, Debug, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct UiHiddenButtons {
-    pub actions: Vec<Command>,
 }
 
 /// The room the page's glass has for a drawing, such as the piano roll, in its cells: the lines and the characters of

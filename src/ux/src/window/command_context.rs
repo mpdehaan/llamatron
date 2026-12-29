@@ -4,6 +4,7 @@
 //! The facts of where the person is that the model's commands' availability reads, gathered from what the window
 //! still holds until the session holds it (C2 to C5), and the session's dispatcher made of them.
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::listing::ListActionKind;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::addresses::listed_item::ListedItem;
@@ -14,6 +15,7 @@ use llamatron_model::commands::command::Command;
 use llamatron_model::commands::pending_object::SharedPending;
 use llamatron_model::constants::tabs;
 use llamatron_model::fields::field_edits::can_clear;
+use llamatron_model::objects::global::legend::LEGEND;
 use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::pages::own_editors::EditedSetting;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
@@ -98,7 +100,10 @@ impl UiWindow {
     pub(super) fn page_context(&self) -> CommandContext {
         self.item_facts(self.page_key_scope())
             .into_iter()
-            .chain([(Fact::KeysTaken, self.session.is_carrying_row())])
+            .chain([
+                (Fact::KeysTaken, self.session.is_carrying_row()),
+                (Fact::CanGoBack, self.can_go_back_on_page()),
+            ])
             .fold(self.context(), |context, (fact, holds)| context.with(fact, holds))
     }
 
@@ -200,7 +205,6 @@ impl UiWindow {
 
     /// The facts that hold where the person is.
     fn command_context(&self) -> CommandContext {
-        let address = self.page_address();
         CommandContext::of(
             [
                 (Fact::HasUnsavedChanges, self.session.document.is_dirty()),
@@ -210,6 +214,7 @@ impl UiWindow {
                 (Fact::CarryingRow, self.session.is_carrying_row()),
                 (Fact::OnMovableRow, self.session.is_on_movable_row()),
                 (Fact::CanGoBack, self.can_go_back()),
+                (Fact::LegendShown, self.session.document.global().get(&LEGEND)),
                 (Fact::HasJump, self.jump_target().is_some()),
                 (Fact::CanCut, self.can_edit_on_page(UiEdit::Cut)),
                 (Fact::CanCopy, self.can_copy() || self.can_edit_on_page(UiEdit::Copy)),
@@ -217,15 +222,12 @@ impl UiWindow {
                 (Fact::CanDelete, self.can_delete() || self.can_edit_on_page(UiEdit::Delete)),
                 (Fact::OnToggle, self.toggle_under_cursor().is_some()),
                 (Fact::ToggleKeyReaches, self.tab_under_cursor().is_none()),
-                (Fact::Listens, self.session.is_listened_to()),
-                (Fact::Listening, self.session.is_on(PlaybackRequest::Listen)),
-                (Fact::Playing, self.session.is_on(PlaybackRequest::Play)),
-                (
-                    Fact::FromScene,
-                    matches!(address, PageAddress::Arrange | PageAddress::Scene { .. }),
-                ),
                 (Fact::OnTrack, self.cursor_track().is_some()),
                 (Fact::OnInstrumentPage, self.session.is_on_instrument_page()),
+                (
+                    Fact::OpenedFromClip,
+                    self.session.navigation.trail().top().context.clip().is_some(),
+                ),
                 (Fact::HasOwnSound, self.session.has_own_sound()),
                 (Fact::PlaysMidi, self.session.is_on_midi_instrument()),
                 (Fact::PlaysMidiDevice, self.session.is_on_saved_device()),
@@ -239,6 +241,7 @@ impl UiWindow {
                 (Fact::OnSection, self.heading_under_cursor().is_some()),
             ]
             .into_iter()
+            .chain(self.playback_facts())
             .chain(self.place_facts(self.session.navigation.trail().top().cursor.as_ref()))
             .chain(self.dialog_facts())
             .chain(self.paging_facts())
@@ -248,6 +251,18 @@ impl UiWindow {
             .chain(self.values_facts())
             .chain(self.sidebar_facts()),
         )
+    }
+
+    /// The facts of what plays, and of what the page shown can play.
+    fn playback_facts(&self) -> Vec<(Fact, bool)> {
+        let is_from_scene =
+            matches!(self.page_address(), PageAddress::Arrange | PageAddress::Scene { .. });
+        vec![
+            (Fact::Listens, self.session.is_listened_to()),
+            (Fact::Listening, self.session.is_on(PlaybackRequest::Listen)),
+            (Fact::Playing, self.session.is_on(PlaybackRequest::Play)),
+            (Fact::FromScene, is_from_scene),
+        ]
     }
 
     /// The facts that follow from the place the page's cursor is on, read for a place: the cursor's own, or a button's
@@ -359,7 +374,8 @@ impl UiWindow {
     }
 
     /// The facts of a page of values: whether it has any, what the one under the cursor takes of the common editing
-    /// keys, and whether the page names what it shows.
+    /// keys, what a click on it does of theirs, whether the page names what it shows, and whether the cursor is off its
+    /// tabs.
     fn values_facts(&self) -> Vec<(Fact, bool)> {
         let (_, page) = self.laid_out_page();
         let UiPageDescription::Details(details) = &*page else { return Vec::new() };
@@ -369,10 +385,17 @@ impl UiWindow {
         let is_cells = |fact: &Fact| field.is_none() || *fact != Fact::CanEditCell;
         let has_name = self.pending_name().is_some() || details.field(&FieldId::Name).is_some();
         let has_values = details.fields().next().is_some() || self.own_editor().is_some();
+        let on_page = [
+            (Fact::HasValues, has_values),
+            (Fact::HasName, has_name),
+            (Fact::ClickAdjusts, field.is_some_and(|field| field.control.is_adjusted_by_click())),
+            (Fact::ClickClears, field.is_some_and(|field| field.control.is_list())),
+            (Fact::UnderTabs, !matches!(self.page_cursor_place(), Some(Focus::Tab(_)))),
+        ];
         taken_facts(|key| self.takes_key(field, key))
             .into_iter()
             .filter(|(fact, _)| is_cells(fact))
-            .chain([(Fact::HasValues, has_values), (Fact::HasName, has_name)])
+            .chain(on_page)
             .collect()
     }
 
@@ -425,7 +448,7 @@ impl UiWindow {
     }
 
     /// Whether the page shown has more than one tab.
-    fn has_other_tabs(&self) -> bool {
+    pub(super) fn has_other_tabs(&self) -> bool {
         let (_, page) = self.laid_out_page();
         matches!(&*page, UiPageDescription::Details(details) if details.tabs.labels.len() > 1)
     }

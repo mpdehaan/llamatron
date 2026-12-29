@@ -2,10 +2,12 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The global settings: what applies to every set the program opens and no set's file contains, namely where the sound
-//! comes out, what a MIDI keyboard plugged into the computer does and how large the window's type is; their layout on
-//! the Global tab, what they start as, and their file's text; and beside them the computer's MIDI devices.
+//! comes out, what a MIDI keyboard plugged into the computer does, how large the window's type is and whether its legend
+//! is shown; their layout on the Global tab, what they start as, and their file's text; and beside them the computer's
+//! MIDI devices.
 
 pub mod audio_output;
+pub mod legend;
 pub mod midi_input;
 pub mod midi_marks;
 pub mod type_size;
@@ -19,6 +21,7 @@ use llamatron_core::editing::settings::Settings;
 use llamatron_strings::{errors, labels};
 
 use self::audio_output::audio_output_entries;
+use self::legend::legend_entry;
 use self::midi_input::{midi_input_entries, AUDITION_VELOCITY, STARTING_AUDITION_VELOCITY};
 use self::type_size::type_size_entry;
 use crate::constants::tabs;
@@ -108,7 +111,7 @@ impl HasLayout for GlobalSettings {
     }
 
     /// The global settings in their file's order, and the Global tab: the Audio Output group above the MIDI Input group.
-    /// The type's size is on no tab.
+    /// The type's size and whether the legend is shown are on no tab.
     fn layout() -> ObjectLayout<GlobalSettings> {
         let groups = [
             (labels::MSG_AUDIO_OUTPUT_HEADING, audio_output_entries()),
@@ -121,7 +124,7 @@ impl HasLayout for GlobalSettings {
             column_groups.push(vec![(heading, entries.iter().map(ObjectSetting::id).collect())]);
             filed.extend(entries);
         }
-        filed.push(type_size_entry());
+        filed.extend([type_size_entry(), legend_entry()]);
         let tab = SettingsTab { column_groups, ..SettingsTab::new(tabs::GLOBAL, Vec::new()) };
         ObjectLayout::filed(filed).with_tab(tab)
     }

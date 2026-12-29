@@ -119,16 +119,11 @@ fn one_click_on_stop_leaves_the_rolls_cursor_where_it_was() {
     assert_eq!(note_place(reader.window()), before);
 }
 
-/// Stop under a pattern's page is lit while nothing plays, never grayed out, so that it can be double clicked at any
-/// time.
+/// Stop is lit over a pattern's page while nothing plays, never grayed out, so that it can be double clicked at any time.
 #[test]
 fn stop_is_lit_while_nothing_plays() {
     let reader = roll_with_a_note_on_its_first_step();
     assert!(!reader.window().is_playing(), "nothing plays");
-    let buttons = reader.details().map(|details| details.buttons.clone()).unwrap_or_default();
-    let stop = buttons
-        .iter()
-        .find(|button| button.action == Command::Stop)
-        .expect("Stop stands under the page");
+    let stop = reader.button(KeyRegion::TopBar, Command::Stop).expect("the top bar has Stop");
     assert_eq!(stop.availability, Availability::Enabled);
 }

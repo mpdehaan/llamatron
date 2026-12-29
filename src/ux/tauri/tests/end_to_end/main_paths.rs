@@ -12,17 +12,16 @@
 //! the power button, the box switched off and woken by a click on a cell and by a key, the window then as before; the
 //! keys from a scene's header to the power button, and at every step one thing at most under the keys' cursor and no
 //! button holding the web engine's focus; the keys list opened and closed, Help's two tabs whole at the least size and
-//! a large one, its keys list reached whole by its chevrons at the least size; the top bar's parts leaving in their
-//! order as the window narrows, the rest whole at the least size, and the arrows along it there reaching only the
-//! buttons it shows; a scale added from the sidebar, renamed and deleted. Each page is left by ESC or by Back to
-//! Arrange, in turn, back to Arrange; Arrange must open a track again after each button and dialog. Every kind of page
-//! Arrange and the sidebar lead to must have been opened.
+//! a large one, its keys list reached whole by its chevrons at the least size; the top bar whole at the least size,
+//! every button of it reached by the arrows there; a scale added from the sidebar, renamed and deleted. Each page is
+//! left by ESC or by the llama, in turn, back to Arrange; Arrange must open a track again after each button and dialog.
+//! Every kind of page Arrange and the sidebar lead to must have been opened.
 
 use std::collections::BTreeSet;
 
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::availability::Availability;
-use llamatron_model::commands::bars::{TopBarPart, TOP_BAR_LEAVING, TOP_BAR_ORDER};
+use llamatron_model::commands::bars::TOP_BAR_ORDER;
 use llamatron_model::commands::command::Command;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::global::type_size::{TYPE_SIZE, TYPE_SIZES};
@@ -46,12 +45,12 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::constants::{
-    COPY, DOUBLE_CLICK, DOWN, GRID_PICTURES, INSERT, JUMP, KIT_PICTURES, LEFT, NEXT_GLASS, NOTHING,
-    PASTE, PICTURES_WINDOW, RENAME, RIGHT, ROLL_PICTURES, SINGLE_CLICK, UNDO, UP,
+    COPY, DOUBLE_CLICK, DOWN, GRID_PICTURES, INSERT, JUMP, KIT_PICTURES, LEFT, NOTHING, PASTE,
+    PICTURES_WINDOW, RENAME, RIGHT, ROLL_PICTURES, SINGLE_CLICK, UNDO, UP,
 };
 use crate::details::{cut_columns, UiColumnRow, UiFieldBoxes, UiGlassType, UiPixelPosition};
 use crate::dialog_tabs::{problems_of_rule, NOTHING_RUNS_PAST_RULE};
-use crate::lists::UiCursorWords;
+use crate::lists::{choose_mode, UiCursorWords};
 use crate::tour::{kind_of, UiTour, STEPS_TAB};
 use crate::window::UiTopBarShown;
 use crate::{least_window, status, UiDoorStep, UiPageBox};
@@ -106,10 +105,10 @@ const SECOND_MODE: &str = "Control+l";
 const THIRD_MODE: &str = "Control+m";
 const TYPED_DIGIT: i64 = 3;
 /// The top bar's buttons these walks never press: those that sound (no test plays through the speakers); Open and Import
-/// MIDI, which show the system's chooser of files, a window of its own; and Power, which switches the box off and has a
-/// walk of its own (boot.rs).
+/// MIDI, which show the system's chooser of files, a window of its own; New, which starts another set, and is pressed
+/// where a walk goes on in the new one; and Power, which switches the box off and has a walk of its own (boot.rs).
 const NEVER_PRESSED: [Command; 5] =
-    [Command::PreviewPattern, Command::Play, Command::Open, Command::ImportMidi, Command::Power];
+    [Command::NewSet, Command::Play, Command::Open, Command::ImportMidi, Command::Power];
 
 /// The ways a person opens what they point at.
 #[derive(Clone, Copy, Debug)]
@@ -122,7 +121,7 @@ enum UiWayIn {
 const WAYS_IN: [UiWayIn; 3] = [UiWayIn::DoubleClick, UiWayIn::Enter, UiWayIn::Jump];
 
 /// The walk: the tour's door, the kinds of page opened (by their captions' kinds), and whether the next page is left
-/// by ESC or by Back to Arrange.
+/// by ESC or by the llama.
 struct UiMainPaths<'a> {
     tour: &'a mut UiTour,
     kinds: BTreeSet<String>,
@@ -196,9 +195,9 @@ impl UiMainPaths<'_> {
         }
     }
 
-    /// Back to Arrange from a page, by ESC (as many times as pages stand over Arrange) or by Back to Arrange, in turn.
+    /// Back to Arrange from a page, by ESC (as many times as pages were shown since Arrange) or by the llama, in turn.
     fn leave(&mut self) {
-        let by = if self.is_left_by_escape { "ESC" } else { "Back to Arrange" };
+        let by = if self.is_left_by_escape { "ESC" } else { "the llama" };
         if self.is_left_by_escape {
             while !self.caption().is_empty() && self.can_go_back() {
                 self.tour.press(&[ESC]);
@@ -213,6 +212,13 @@ impl UiMainPaths<'_> {
 
     fn can_go_back(&mut self) -> bool {
         self.tour.door_window(|window| window.availability(Command::Back)) == Availability::Enabled
+    }
+
+    /// ESC pressed until nothing is left to go back from.
+    fn back_to_arrange(&mut self) {
+        while self.can_go_back() {
+            self.tour.press(&[ESC]);
+        }
     }
 
     /// Arrange still opens its first track's page, by a double-click, after what was named.
@@ -283,18 +289,22 @@ impl UiArrangeFirsts {
     }
 }
 
-/// Each sidebar mode's hint under the pointer, and its first row, where it has one.
+/// Each sidebar mode's title, and its first row, where it has one.
 fn sidebar_rows() -> Vec<(String, Option<String>)> {
     let mut reader = UiDescriptionReader::new();
     let modes = crate::first_sidebar().modes;
     let first_row = |reader: &mut UiDescriptionReader, title: &str| {
-        reader.click_mode(title);
+        reader.show_mode(title);
         let rows = reader.sidebar().map(|sidebar| sidebar.list.rows.clone()).unwrap_or_default();
         // A row by the words the glass shows it by, as a groove's "(no groove)"; a group's heading opens no page.
         let first = rows.into_iter().find(|row| row.group.is_none())?;
         first.cells.first().cloned()
     };
-    modes.into_iter().map(|mode| (mode.hint, first_row(&mut reader, &mode.title))).collect()
+    let with_first_row = |title: String| {
+        let row = first_row(&mut reader, &title);
+        (title, row)
+    };
+    modes.into_iter().map(|mode| mode.title).map(with_first_row).collect()
 }
 
 /// The first track's first tab, as its page opens on it.
@@ -325,12 +335,11 @@ pub(crate) fn open_and_leave_every_kind_of_page(tour: &mut UiTour) {
     every_kind_of_page_the_set_leads_to_was_opened(&mut walk);
 }
 
-/// Every region of the window reached by the arrows alone, at the pictures' size and along the top bar at the least.
+/// Every region of the window reached by the arrows alone.
 pub(crate) fn reach_every_region_by_the_arrows(tour: &mut UiTour) {
     let mut walk = UiMainPaths::new(tour);
     the_whole_window_is_reached_by_the_arrows_alone(&mut walk);
     the_keys_leave_a_scene_for_the_power_button_one_thing_under_the_cursor_at_each_step(&mut walk);
-    the_keys_skip_the_top_bars_buttons_left_off_at_the_least_size(&mut walk);
 }
 
 /// A pattern's drawings, the top bar, the status, the Instrument page's tab box, a track's boxes, a mixer's
@@ -339,9 +348,9 @@ pub(crate) fn show_pages_whole_at_every_size(tour: &mut UiTour) {
     let mut walk = UiMainPaths::new(tour);
     a_patterns_drawings_keep_their_rules_at_every_size_and_type_size(&mut walk);
     every_part_stands_where_it_stood_once_the_type_is_changed_and_changed_back(&mut walk);
-    the_top_bars_parts_leave_in_their_order_as_the_window_narrows(&mut walk);
+    walk.tour.at_least_size(the_top_bar_shows_every_button_whole_and_the_arrows_reach_each);
     if let Some(UiArrangeFirsts { clip, .. }) = UiArrangeFirsts::needed(&mut walk) {
-        status::every_message_ends_the_paths_strip(walk.tour, clip.target);
+        status::every_message_is_read_beside_the_clock(walk.tour, clip.target);
     }
     the_instrument_pages_tab_box_shows_its_arrows_only_for_rows_past_its_room(&mut walk);
     a_tracks_boxes_show_whole_at_the_least_size_and_the_pictures(&mut walk);
@@ -380,12 +389,12 @@ fn arranges_first_track_scene_and_clip_open_by_each_way_in(walk: &mut UiMainPath
 /// Each mode of the sidebar chosen by its icon, and its first row, where it has one, opened by every way in; Arrange
 /// still opens a track after each mode.
 fn every_sidebar_modes_first_row_opens_by_each_way_in(walk: &mut UiMainPaths<'_>) {
-    for (hint, row) in sidebar_rows() {
-        let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: hint.clone() });
+    for (title, row) in sidebar_rows() {
+        choose_mode(walk.tour, &title);
         for way in WAYS_IN.into_iter().filter(|_| row.is_some()) {
             walk.open(row.as_deref().unwrap_or_default(), way, UiPlace::Sidebar);
         }
-        walk.arrange_still_opens(&hint);
+        walk.arrange_still_opens(&title);
     }
 }
 
@@ -406,24 +415,13 @@ fn sidebar_heading(walk: &mut UiMainPaths<'_>) -> String {
     sidebar.heading
 }
 
-/// The mode's heading a press on the icon at a place in the row shows, the first mode then shown again.
-fn mode_heading(walk: &mut UiMainPaths<'_>, at: usize) -> String {
-    let modes = sidebar_rows();
-    let hint = modes.get(at).map(|(hint, _)| hint.clone()).unwrap_or_default();
-    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint });
-    let heading = sidebar_heading(walk);
-    let first = modes.first().map(|(hint, _)| hint.clone()).unwrap_or_default();
-    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: first });
-    heading
-}
-
 /// Ctrl+L pressed on Arrange's glass, the cursor on a clip, shows the second mode; Ctrl+M on the first track's page with
 /// the cursor on a field a digit types into shows the third, and the page stays, and a digit there types into the
 /// field, the mode staying.
 fn a_control_key_chooses_a_mode_from_the_glass_and_from_a_number_field(walk: &mut UiMainPaths<'_>) {
-    let (second, third) = (1, 2);
-    let second_heading = mode_heading(walk, second);
-    let third_heading = mode_heading(walk, third);
+    let mut titles = crate::first_sidebar().modes.into_iter().map(|mode| mode.title).skip(1);
+    let second_heading = titles.next().unwrap_or_default();
+    let third_heading = titles.next().unwrap_or_default();
     let Some(UiArrangeFirsts { clip, .. }) = UiArrangeFirsts::needed(walk) else {
         return;
     };
@@ -573,20 +571,22 @@ struct UiRowCellClicked {
     error: Option<String>,
 }
 
-/// The Patterns mode's hint under the pointer, and its patterns' names, in the tests' set.
-fn pattern_rows() -> Option<(String, Vec<String>)> {
-    rows_of_mode(UiDescriptionReader::new(), SidebarMode::Patterns)
+/// The Patterns list opened, and its patterns' names, in the tests' set.
+fn open_patterns(tour: &mut UiTour) -> Vec<String> {
+    open_mode(tour, UiDescriptionReader::new(), SidebarMode::Patterns)
 }
 
-/// The hint of a mode of the sidebar under the pointer, and its items' names, in a window's set.
-pub(crate) fn rows_of_mode(
+/// The list of a mode of the sidebar opened, and its items' names, as a window on the same set describes them.
+pub(crate) fn open_mode(
+    tour: &mut UiTour,
     mut reader: UiDescriptionReader,
     shown: SidebarMode,
-) -> Option<(String, Vec<String>)> {
-    let mode = crate::first_sidebar().modes.into_iter().find(|mode| mode.id == shown)?;
-    reader.click_mode(&mode.title);
-    let names = reader.sidebar().map(|sidebar| item_names(&sidebar.list)).unwrap_or_default();
-    Some((mode.hint, names))
+) -> Vec<String> {
+    let mode = crate::first_sidebar().modes.into_iter().find(|mode| mode.id == shown);
+    let title = mode.map(|mode| mode.title).unwrap_or_default();
+    choose_mode(tour, &title);
+    reader.show_mode(&title);
+    reader.sidebar().map(|sidebar| item_names(&sidebar.list)).unwrap_or_default()
 }
 
 /// A melodic pattern's Roll and Grid and a kit pattern's Kit, as the sidebar opens them, at the window's least size at
@@ -594,8 +594,7 @@ pub(crate) fn rows_of_mode(
 /// box or status cuts a text (rules 16 and 38), and every text stands on the drawing's lines with the cursor's outline around
 /// its cell's value (rule 30); each pictured, the window left at the pictures' size and the type size it opens with.
 fn a_patterns_drawings_keep_their_rules_at_every_size_and_type_size(walk: &mut UiMainPaths<'_>) {
-    let (hint, patterns) = pattern_rows().unwrap_or_default();
-    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint });
+    let patterns = open_patterns(walk.tour);
     for tab in [ROLL_TAB, STEPS_TAB, KIT_TAB] {
         let has_tab = patterns.iter().any(|pattern| {
             walk.tour.click_row(pattern);
@@ -662,8 +661,7 @@ fn set_details_field(tour: &mut UiTour, label: &str, value: &str) {
 /// A melodic pattern's Roll and Grid, as the sidebar opens them, pictured in each meter other than the songs' set on its
 /// Details, under the tab's and the meter's names, for a person to see the lines of its bars, groups, beats and steps.
 pub(crate) fn a_patterns_roll_and_grid_are_pictured_in_each_meter(tour: &mut UiTour) {
-    let (hint, patterns) = pattern_rows().unwrap_or_default();
-    let _: Value = tour.ask(&UiDoorStep::Button { hint });
+    let patterns = open_patterns(tour);
     let has_roll = patterns.iter().any(|pattern| {
         tour.click_row(pattern);
         tour.stop().tabs.iter().any(|shown| shown == ROLL_TAB)
@@ -689,8 +687,7 @@ fn picture_roll_and_grid(tour: &mut UiTour, meter: &str) {
 /// A melodic pattern's Grid and a kit pattern's Kit, as the sidebar opens them, pictured while the pattern is listened
 /// to, on every glass color.
 fn a_patterns_grid_and_a_kits_show_on_every_glass_listened_to(walk: &mut UiMainPaths<'_>) {
-    let (hint, patterns) = pattern_rows().unwrap_or_default();
-    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint });
+    let patterns = open_patterns(walk.tour);
     for (tab, pictures) in [(STEPS_TAB, GRID_PICTURES), (KIT_TAB, KIT_PICTURES)] {
         let has_tab = patterns.iter().any(|pattern| {
             walk.tour.click_row(pattern);
@@ -760,8 +757,7 @@ fn every_part_stands_where_it_stood_once_the_type_is_changed_and_changed_back(
     expect_parts_unmoved_by_the_type(walk.tour, "the Engine's picker");
     walk.tour.press(&[ESC]);
     walk.leave();
-    let (hint, patterns) = pattern_rows().unwrap_or_default();
-    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint });
+    let patterns = open_patterns(walk.tour);
     let has_roll = patterns.iter().any(|pattern| {
         walk.tour.click_row(pattern);
         walk.tour.stop().tabs.iter().any(|shown| shown == ROLL_TAB)
@@ -899,151 +895,55 @@ impl UiMainPaths<'_> {
         let keys = vec![key; count];
         self.tour.press(&keys);
     }
-
-    /// The buttons of a bar the keys' cursor stands on, from its first to its last by Right: the top bar's or a foot's.
-    fn walk_along(&mut self, read: fn(&UiKeysCursor) -> Option<String>) -> Vec<String> {
-        self.press_times(LEFT, PRESSES_TO_AN_EDGE);
-        // Left from the top bar's first goes on to the sidebar's mode keys, from whose last Right comes back.
-        for _ in 0..PRESSES_TO_AN_EDGE {
-            if read(&self.keys_cursor()).is_some() {
-                break;
-            }
-            self.tour.press(&[RIGHT]);
-        }
-        let mut walked: Vec<String> = Vec::new();
-        while let Some(on) = read(&self.keys_cursor()) {
-            if walked.last() == Some(&on) || walked.len() > PRESSES_TO_AN_EDGE {
-                break;
-            }
-            walked.push(on);
-            self.tour.press(&[RIGHT]);
-        }
-        walked
-    }
 }
 
-/// The layout rules that hold the top bar whole, by the start of their problems: nothing of it runs past the bar or
-/// over another (3), its first part after the mode keys stands over the glass's left edge (13), and its clock ends where
-/// the glass does (14), and its buttons are one height on one line (33).
+/// The buttons of the bar that the keys' cursor is on, from its first to its last by Right.
+fn walk_along(tour: &mut UiTour, read: fn(&UiKeysCursor) -> Option<String>) -> Vec<String> {
+    tour.press(&[LEFT; PRESSES_TO_AN_EDGE]);
+    // Left from a foot's first button goes on to the sidebar's tags, from which Right comes back.
+    for _ in 0..PRESSES_TO_AN_EDGE {
+        if read(&tour.ask(&UiDoorStep::Cursor)).is_some() {
+            break;
+        }
+        tour.press(&[RIGHT]);
+    }
+    let mut walked: Vec<String> = Vec::new();
+    while let Some(on) = read(&tour.ask(&UiDoorStep::Cursor)) {
+        if walked.last() == Some(&on) || walked.len() > PRESSES_TO_AN_EDGE {
+            break;
+        }
+        walked.push(on);
+        tour.press(&[RIGHT]);
+    }
+    walked
+}
+
+/// The layout rules of the top bar and the line over the page, by the start of their problems: nothing runs past its bar
+/// or over another (3), the bar and the line start on one edge (13) and end on one edge (14), and the bar's buttons are
+/// one height on one line (33).
 const WHOLE_TOP_BAR_RULES: [&str; 4] = [NOTHING_RUNS_PAST_RULE, "13:", "14:", "33:"];
-/// How much narrower the window grows at each step from the pictures' width to its least, in the page's pixels.
-const NARROWING_STEP: usize = 8;
 
-/// The name the page reports a command's button by.
-fn button_name(command: Command) -> String {
-    format!("{command:?}")
-}
-
-/// For each place of the top bar's leaving order with a part the window offers where the person is, whether those
-/// parts have left the bar.
-fn places_left(tour: &mut UiTour, offered: &[String]) -> Vec<bool> {
+/// On Arrange at the window's size as it is: the top bar shows every button the window offers and follows its layout
+/// rules, the arrows reach each button in its order, and the paint roller shows the next glass color.
+fn the_top_bar_shows_every_button_whole_and_the_arrows_reach_each(tour: &mut UiTour) {
+    let offered = top_bar_actions(tour);
     let shown: UiTopBarShown = tour.ask(&UiDoorStep::TopBar);
-    let is_offered = |part: &&TopBarPart| match part {
-        TopBarPart::Stripe => true,
-        TopBarPart::Button { command } => offered.contains(&button_name(*command)),
-    };
-    let is_shown = |part: &TopBarPart| match part {
-        TopBarPart::Stripe => shown.is_stripe_shown,
-        TopBarPart::Button { command } => shown.shows(&button_name(*command)),
-    };
-    let places =
-        TOP_BAR_LEAVING.iter().map(|place| place.iter().filter(is_offered).collect::<Vec<_>>());
-    places.filter(|parts| !parts.is_empty()).map(|parts| !parts.into_iter().any(is_shown)).collect()
-}
-
-/// On a track's Instrument page, where the top bar shows the most buttons (Preview pattern beside Play), the window
-/// narrowed step by step from the pictures' width to its least: every part shows at the pictures' width, and as the
-/// window narrows the parts leave in the model's order (`TOP_BAR_LEAVING`), none coming back. At the least width every
-/// other button shows whole, nothing of the bar running past it or over another, its first part over the glass's left
-/// edge and its clock ending where the glass does; and the paint roller, gone there, still has its key, which shows the
-/// next glass color. The window comes back to the pictures' size after.
-fn the_top_bars_parts_leave_in_their_order_as_the_window_narrows(walk: &mut UiMainPaths<'_>) {
-    walk.tour.open_track_page(&first_track(), TrackHalf::Instrument);
-    let offered = top_bar_actions(walk);
-    let preview = button_name(Command::PreviewPattern);
-    walk.tour
-        .expect(offered.contains(&preview), format!("the Instrument page's top bar: {offered:?}"));
-    let at_widest = places_left(walk.tour, &offered);
-    walk.tour.expect(
-        at_widest.iter().all(|is_left| !is_left),
-        format!("parts left the top bar at the pictures' width: {at_widest:?}"),
-    );
-    let ((least, _), (widest, height)) = (least_window(), PICTURES_WINDOW);
-    let mut most_left = 0;
-    for width in (least..=widest).rev().step_by(NARROWING_STEP).chain([least]) {
-        let _: String = walk.tour.ask(&UiDoorStep::Size { width, height });
-        let left = places_left(walk.tour, &offered);
-        let count = left.iter().take_while(|is_left| **is_left).count();
-        let is_in_order = left.iter().skip(count).all(|is_left| !is_left);
-        walk.tour.expect(
-            is_in_order && count >= most_left,
-            format!("at {width} wide the top bar's parts left out of order: {left:?}"),
-        );
-        most_left = count;
-    }
-    walk.tour.at_least_size(|tour| the_rest_of_the_top_bar_stands_whole(tour, &offered));
-    walk.leave();
-}
-
-/// At the window's least size, on Arrange, Left and Right along the top bar reach exactly the buttons it shows, in
-/// their order, skipping those left off it (3414 A), so that the keys' cursor never stands on a button not drawn; at
-/// the pictures' size they reach every button again.
-fn the_keys_skip_the_top_bars_buttons_left_off_at_the_least_size(walk: &mut UiMainPaths<'_>) {
-    let offered = top_bar_actions(walk);
-    let (least, height) = least_window();
-    let _: String = walk.tour.ask(&UiDoorStep::Size { width: least, height });
-    let shown: UiTopBarShown = walk.tour.ask(&UiDoorStep::TopBar);
-    let drawn: Vec<String> =
-        shown.names().into_iter().filter(|name| offered.contains(name)).collect();
-    walk.tour
-        .expect(drawn.len() < offered.len(), format!("at {least} wide every top-bar button shows"));
-    walk.press_times(UP, PRESSES_TO_AN_EDGE);
-    let walked = walk.walk_along(|cursor| cursor.top_bar.clone());
-    walk.tour.expect(
-        walked == drawn,
-        format!("at {least} wide the arrows reach {walked:?}, not {drawn:?}"),
-    );
-    let (widest, height) = PICTURES_WINDOW;
-    let _: String = walk.tour.ask(&UiDoorStep::Size { width: widest, height });
-    let walked = walk.walk_along(|cursor| cursor.top_bar.clone());
-    walk.tour.expect(
-        walked == offered,
-        format!("at {widest} wide the arrows reach {walked:?}, not {offered:?}"),
-    );
-    walk.tour.press(&[DOWN]);
-}
-
-/// At the window's least size: every button the window offers that is not in the leaving order shows, the bar holds
-/// the rules that keep it whole, and the paint roller, gone, still has its key.
-fn the_rest_of_the_top_bar_stands_whole(tour: &mut UiTour, offered: &[String]) {
-    let (width, _) = least_window();
-    let leaving: Vec<String> = TOP_BAR_LEAVING
-        .iter()
-        .flat_map(|place| place.iter())
-        .filter_map(|part| match part {
-            TopBarPart::Stripe => None,
-            TopBarPart::Button { command } => Some(button_name(*command)),
-        })
-        .collect();
-    let shown: UiTopBarShown = tour.ask(&UiDoorStep::TopBar);
-    let missing: Vec<&String> =
-        offered.iter().filter(|name| !leaving.contains(name) && !shown.shows(name)).collect();
-    tour.expect(missing.is_empty(), format!("at {width} wide the top bar lost {missing:?}"));
+    let drawn: Vec<String> = shown.names().into_iter().skip(1).collect();
+    tour.expect(drawn == offered, format!("the top bar shows {drawn:?} of {offered:?}"));
     let broken: Vec<String> =
         WHOLE_TOP_BAR_RULES.iter().flat_map(|rule| problems_of_rule(tour, rule)).collect();
-    tour.expect(broken.is_empty(), format!("the top bar at {width} wide: {broken:?}"));
-    tour.picture_named(&format!("Top bar {width} wide"));
-    let roller = button_name(Command::GlassColor);
-    tour.expect(!shown.shows(&roller), format!("at {width} wide the paint roller still shows"));
-    tour.press(&[NEXT_GLASS]);
+    tour.expect(broken.is_empty(), format!("the top bar breaks {broken:?}"));
+    tour.picture_named("Top bar at the least size");
+    tour.press(&[UP; PRESSES_TO_AN_EDGE]);
+    let walked = walk_along(tour, |cursor| cursor.top_bar.clone());
+    tour.expect(walked == offered, format!("the arrows reach {walked:?}, not {offered:?}"));
+    tour.press(&[DOWN, DOWN]);
+    let roller = UiDoorStep::Button { hint: hint(Command::GlassColor) };
+    let _: Value = tour.ask(&roller);
     let after: UiTopBarShown = tour.ask(&UiDoorStep::TopBar);
-    let (before, after) = (shown.glass, after.glass);
-    tour.expect(
-        before != after,
-        "the paint roller's key does nothing once the paint roller has left",
-    );
+    tour.expect(shown.glass != after.glass, "the paint roller changes no glass color");
     for _ in 1..UiGlassColor::ALL.len() {
-        tour.press(&[NEXT_GLASS]);
+        let _: Value = tour.ask(&roller);
     }
 }
 
@@ -1083,9 +983,7 @@ fn the_instrument_pages_tab_box_shows_its_arrows_only_for_rows_past_its_room(
 
 /// The first mixer's page follows every layout rule at the window's least size and at the pictures'.
 fn a_mixers_tiles_show_whole_at_the_least_size_and_the_pictures(walk: &mut UiMainPaths<'_>) {
-    let mixers = rows_of_mode(UiDescriptionReader::new(), SidebarMode::Mixers);
-    let (hint, names) = mixers.unwrap_or_default();
-    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint });
+    let names = open_mode(walk.tour, UiDescriptionReader::new(), SidebarMode::Mixers);
     walk.tour.click_row(names.first().map_or("", String::as_str));
     stop_at_both_sizes(walk, "a mixer's page");
 }
@@ -1106,20 +1004,19 @@ fn stop_at_both_sizes(walk: &mut UiMainPaths<'_>, name: &str) {
 }
 
 /// The top bar's buttons where the person is, by their actions' names, from its left.
-fn top_bar_actions(walk: &mut UiMainPaths<'_>) -> Vec<String> {
-    let shown = walk.tour.door_window(|window| bar_buttons(&window.dispatcher(), &TOP_BAR_ORDER));
+fn top_bar_actions(tour: &mut UiTour) -> Vec<String> {
+    let shown = tour.door_window(|window| bar_buttons(&window.dispatcher(), &TOP_BAR_ORDER));
     shown.into_iter().map(|button| format!("{:?}", button.action)).collect()
 }
 
-/// The whole window by the arrows alone, from Arrange: Up past the glass's top reaches the top bar, whose every button
-/// Left and Right reach and whose every button but those that sound, ask the system for a file or switch the box off
-/// ENTER presses, whatever it opens closed by ESC; Left past its first reaches the sidebar's mode keys at its left,
-/// Down from them the sidebar's list, and Up from the list's top the mode keys again; then the sidebar's foot.
+/// The whole window by the arrows alone, from Arrange: Up past the page's top reaches the line over it and then the top
+/// bar, whose every button Left and Right reach and whose every button but those never pressed ENTER presses, whatever it
+/// opens closed by ESC; Left past the page's left edge reaches the sidebar's tags, each of which Down reaches, and Right
+/// from them the page; then the foot of a list opened.
 fn the_whole_window_is_reached_by_the_arrows_alone(walk: &mut UiMainPaths<'_>) {
-    let buttons = top_bar_actions(walk);
-    let modes = crate::first_sidebar().modes.len();
+    let buttons = top_bar_actions(walk.tour);
     walk.press_times(UP, PRESSES_TO_AN_EDGE);
-    let walked = walk.walk_along(|cursor| cursor.top_bar.clone());
+    let walked = walk_along(walk.tour, |cursor| cursor.top_bar.clone());
     walk.tour.expect(walked == buttons, format!("the arrows reach {walked:?} of {buttons:?}"));
     for (at, name) in buttons.iter().enumerate() {
         if NEVER_PRESSED.iter().any(|id| format!("{id:?}") == *name) {
@@ -1127,31 +1024,35 @@ fn the_whole_window_is_reached_by_the_arrows_alone(walk: &mut UiMainPaths<'_>) {
         }
         walk.press_times(UP, PRESSES_TO_AN_EDGE);
         walk.press_times(LEFT, PRESSES_TO_AN_EDGE);
-        walk.press_times(RIGHT, modes + at);
+        walk.press_times(RIGHT, at);
         let on = walk.keys_cursor().top_bar;
         walk.tour
             .expect(on.as_deref() == Some(name), format!("the arrows stop on {on:?}, not {name}"));
         walk.tour.press(&[ENTER]);
-        while walk.can_go_back() {
-            walk.tour.press(&[ESC]);
-        }
+        walk.back_to_arrange();
         walk.arrange_still_opens(&format!("ENTER on {name}"));
     }
-    walk.press_times(UP, PRESSES_TO_AN_EDGE);
-    walk.press_times(LEFT, PRESSES_TO_AN_EDGE);
-    let on_modes = walk.keys_cursor();
-    walk.tour.expect(
-        on_modes.top_bar.is_none() && on_modes.mode.is_some(),
-        format!("Left past the top bar's first reaches the mode keys, not {on_modes:?}"),
-    );
-    walk.tour.press(&[DOWN]);
-    let on_list = walk.keys_cursor();
-    walk.tour.expect(on_list.mode.is_none(), "Down from the mode keys leaves them");
-    walk.press_times(UP, PRESSES_TO_AN_EDGE);
-    let back = walk.keys_cursor().mode;
-    walk.tour.expect(back.is_some(), "Up from the sidebar's list reaches the mode keys");
-    walk.tour.press(&[DOWN]);
+    // Down from the top bar, over the line, to the page.
+    walk.tour.press(&[DOWN, DOWN]);
+    the_sidebars_tags_are_reached_by_the_arrows_alone(walk);
     the_sidebars_foot_is_reached_by_the_arrows_alone(walk);
+}
+
+/// From Arrange, every list of the sidebar closed: Left past the page's left edge reaches the tags, Up and Down reach
+/// each of them, and Right goes back to the page.
+fn the_sidebars_tags_are_reached_by_the_arrows_alone(walk: &mut UiMainPaths<'_>) {
+    walk.press_times(LEFT, PRESSES_TO_AN_EDGE);
+    walk.press_times(UP, PRESSES_TO_AN_EDGE);
+    let modes = crate::first_sidebar().modes;
+    for mode in &modes {
+        let on = walk.keys_cursor().mode;
+        let is_on = on.as_deref() == Some(&mode.hint);
+        walk.tour.expect(is_on, format!("the arrows reach the tag {on:?}, not {}", mode.hint));
+        walk.tour.press(&[DOWN]);
+    }
+    walk.tour.press(&[RIGHT]);
+    let back = walk.keys_cursor().mode;
+    walk.tour.expect(back.is_none(), format!("Right from the tags stays on {back:?}"));
 }
 
 /// From a scene's header the keys cross Left to the sidebar and back, climb Up to the top bar and run Right to the
@@ -1177,26 +1078,19 @@ fn the_keys_leave_a_scene_for_the_power_button_one_thing_under_the_cursor_at_eac
     let on = walk.keys_cursor().top_bar;
     walk.tour.expect(on.as_deref() == Some("Power"), format!("the top bar's last key is {on:?}"));
     walk.tour.press(&[DOWN]);
-    // Climbing the sidebar's list showed each row's page over Arrange, which ESC closes.
-    while walk.can_go_back() {
-        walk.tour.press(&[ESC]);
-    }
+    walk.back_to_arrange();
     walk.arrange_still_opens("the keys' climb from a scene to the power button");
 }
 
 /// In the Patterns mode, Down off its list's end reaches the foot's buttons, every one of which Left and Right reach,
 /// Right from the last going to the glass and Left from the glass's edge coming back.
 fn the_sidebars_foot_is_reached_by_the_arrows_alone(walk: &mut UiMainPaths<'_>) {
-    let modes = crate::first_sidebar().modes;
-    let patterns = modes.iter().position(|mode| mode.id == SidebarMode::Patterns);
-    let (hint, row) =
-        patterns.and_then(|at| sidebar_rows().into_iter().nth(at)).unwrap_or_default();
-    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint });
-    walk.tour.click_row(row.as_deref().unwrap_or_default());
+    let patterns = open_patterns(walk.tour);
+    walk.tour.click_row(patterns.first().map_or("", String::as_str));
     walk.press_times(DOWN, PRESSES_TO_AN_EDGE);
     // The foot's buttons as they stand while the keys are on it: its Delete acts on the list's row there.
     let offered = walk.tour.door_window(|window| window.foot_buttons());
-    let foot = walk.walk_along(|cursor| cursor.foot.clone());
+    let foot = walk_along(walk.tour, |cursor| cursor.foot.clone());
     let offered: Vec<String> =
         offered.iter().map(|button| format!("{:?}", button.action)).collect();
     walk.tour.expect(
@@ -1212,10 +1106,8 @@ fn the_sidebars_foot_is_reached_by_the_arrows_alone(walk: &mut UiMainPaths<'_>) 
     let again = walk.keys_cursor().foot;
     walk.tour.expect(again.is_some(), "Left from the glass's edge comes back to the foot");
     walk.tour.press(&[UP]);
-    // Moving along the list showed each row's page over Arrange, which ESC closes.
-    while walk.can_go_back() {
-        walk.tour.press(&[ESC]);
-    }
+    // Moving along the list showed each row's page, from which ESC goes back to Arrange.
+    walk.back_to_arrange();
     walk.arrange_still_opens("the arrows' walk");
 }
 
@@ -1309,9 +1201,7 @@ fn every_top_bar_button_answers_and_arrange_still_opens(walk: &mut UiMainPaths<'
         if !caption.is_empty() {
             walk.kinds.insert(kind_of(&caption));
         }
-        while walk.can_go_back() {
-            walk.tour.press(&[ESC]);
-        }
+        walk.back_to_arrange();
         walk.arrange_still_opens(&format!("{id:?}"));
     }
 }
@@ -1363,24 +1253,21 @@ fn the_quit_dialogs_quit_without_saving_quits_by_ok_and_by_enter(walk: &mut UiMa
     walk.tour.press(&[UNDO]);
 }
 
-/// The starting set's pattern clicked in the sidebar, the keys moved into the glass and its Roll chosen: the cursor
-/// is in the roll, on the pattern's first note, never on the tab's word, so that Space takes that note away, undone
-/// after (the user, 2026-12-14, where the cursor stood on the word "Roll" and the keys seemed to do nothing). What is
-/// walked after it is walked in that new set.
+/// The top bar's `+` starts a new set, whose starting pattern is clicked in the sidebar, the keys moved into the glass
+/// and its Roll chosen: the cursor is in the roll, on the pattern's first note, never on the tab's word, so that Space
+/// takes that note away, undone after (the user, 2026-12-14, where the cursor was on the word "Roll" and the keys seemed
+/// to do nothing). What is walked after it is walked in that new set.
 fn the_starting_sets_pattern_takes_a_note_on_its_roll_chosen_from_the_glass(
     walk: &mut UiMainPaths<'_>,
 ) {
-    let window = UiWindow::on_set(None).expect("a new set opens");
-    let (hint, patterns) =
-        rows_of_mode(UiDescriptionReader::of(window), SidebarMode::Patterns).unwrap_or_default();
-    walk.tour.door_window(|window| window.perform(chosen(Command::NewSet)));
-    walk.tour.press(&[NOTHING]);
+    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: hint(Command::NewSet) });
     // The edits the walk undid leave the set changed since it opened, so that New asks first; YES starts it.
     let asked: Option<crate::UiSubwindowShown> = walk.tour.ask(&UiDoorStep::Subwindow);
     if asked.is_some() {
         walk.tour.press(&[ENTER]);
     }
-    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint });
+    let window = UiWindow::on_set(None).expect("a new set opens");
+    let patterns = open_mode(walk.tour, UiDescriptionReader::of(window), SidebarMode::Patterns);
     walk.tour.click_row(patterns.first().map_or("", String::as_str));
     walk.tour.press(&[RIGHT]);
     walk.tour.click(ROLL_TAB);
@@ -1415,9 +1302,7 @@ fn the_song_list_closes_when_the_pointer_leaves_it(walk: &mut UiMainPaths<'_>) {
         is_closed,
         format!("the song list does not close as the pointer leaves: {leaving:?}"),
     );
-    while walk.can_go_back() {
-        walk.tour.press(&[ESC]);
-    }
+    walk.back_to_arrange();
     walk.arrange_still_opens("the song list left by the pointer");
 }
 
@@ -1473,15 +1358,15 @@ fn first_field(walk: &mut UiMainPaths<'_>) -> String {
 /// engine's focus at each step (the user, 2026-12-14). Arrange still opens a track after.
 fn left_from_a_field_reaches_the_rows_of_a_mode_just_chosen(walk: &mut UiMainPaths<'_>) {
     let sidebar = crate::first_sidebar();
-    let hint = |id: SidebarMode| {
+    let title = |id: SidebarMode| {
         let mode = sidebar.modes.iter().find(|mode| mode.id == id);
-        mode.map(|mode| mode.hint.clone()).unwrap_or_default()
+        mode.map(|mode| mode.title.clone()).unwrap_or_default()
     };
-    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: hint(SidebarMode::Scales) });
+    choose_mode(walk.tour, &title(SidebarMode::Scales));
     let scale = sidebar_rows_shown(walk).into_iter().next().unwrap_or_default();
     walk.tour.click_row(&scale);
     walk.tour.stop();
-    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: hint(SidebarMode::Patterns) });
+    choose_mode(walk.tour, &title(SidebarMode::Patterns));
     walk.tour.stop();
     let first = first_field(walk);
     walk.tour.click(&first);
@@ -1508,8 +1393,7 @@ fn left_from_a_field_reaches_the_rows_of_a_mode_just_chosen(walk: &mut UiMainPat
 fn a_scale_is_added_renamed_and_deleted_from_the_sidebar(walk: &mut UiMainPaths<'_>) {
     let sidebar = crate::first_sidebar();
     let scales = sidebar.modes.into_iter().find(|mode| mode.id == SidebarMode::Scales);
-    let mode_hint = scales.map(|mode| mode.hint).unwrap_or_default();
-    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: mode_hint });
+    choose_mode(walk.tour, &scales.map(|mode| mode.title).unwrap_or_default());
     let before = sidebar_rows_shown(walk);
     let foot = walk.tour.door_window(|window| window.foot_buttons());
     let add = foot.into_iter().find(|button| button.action == Command::Add);

@@ -26,7 +26,6 @@ use llamatron_drawing::part_drawing::PartDrawing;
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
 use llamatron_model::pages::lists::{ListGroupKind, ListRowId};
-use llamatron_model::pages::page::Caption;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::dragging::LandingKind;
 use llamatron_session::input::key::Key;
@@ -39,13 +38,13 @@ use llamatron_strings::text::window::MSG_WINDOW_ADD_ROW;
 
 use crate::description::arrange::UiClipSummary;
 use crate::description::button_bar::UiBarButton;
+use crate::description::context_bar::{UiContextBarDescription, UiContextCell};
 use crate::description::details::{UiDetailsDescription, UiFieldControl, UiFieldDescription};
 use crate::description::drag::UiDragDescription;
 use crate::description::legend::UiLegendDescription;
 use crate::description::list::{UiListDescription, UiRowTint};
 use crate::description::menu_bar::{MenuEntry, UiMenuItem, UiShortcut, MENU_BAR};
 use crate::description::page::UiPageDescription;
-use crate::description::path::UiPathDescription;
 use crate::description::sidebar::UiSidebarDescription;
 use crate::description::subwindow::{UiDropdownAnchor, UiSearchLine, UiSubwindowDescription};
 use crate::description::top_bar::UiTopBarDescription;
@@ -107,7 +106,7 @@ pub struct UiDescriptionReader {
     window: UiWindow,
     top_bar: Option<UiTopBarDescription>,
     sidebar: Option<UiSidebarDescription>,
-    path: Option<UiPathDescription>,
+    context_bar: Option<UiContextBarDescription>,
     page: Option<UiPageDescription>,
     legend: Option<UiLegendDescription>,
     subwindow: Option<UiSubwindowDescription>,
@@ -131,7 +130,7 @@ impl UiDescriptionReader {
             window,
             top_bar: None,
             sidebar: None,
-            path: None,
+            context_bar: None,
             page: None,
             legend: None,
             subwindow: None,
@@ -154,7 +153,7 @@ impl UiDescriptionReader {
         if let (Some(sidebar), Some(cursor)) = (self.sidebar.as_mut(), described.sidebar_cursor) {
             sidebar.set_cursor_part(cursor);
         }
-        self.path = described.path.or(self.path.take());
+        self.context_bar = described.context_bar.or(self.context_bar.take());
         self.page = described.page.or(self.page.take());
         if let (Some(page), Some(cursor)) = (self.page.as_mut(), described.page_cursor) {
             page.set_cursor_part(cursor);
@@ -265,10 +264,10 @@ impl UiDescriptionReader {
     }
 
     /// An arrow on the page as one held down, the cursor staying at the page's edge: held, it never crosses to the
-    /// sidebar; Up past the page's top gives the keys to the top bar, and Down brings them back.
+    /// sidebar; Up past the page's top gives the keys to the line over the page, and Down brings them back.
     pub fn step(&mut self, key: Key) {
         self.send(UiUserInput::Key(held_stroke(key)));
-        if self.top_bar.as_ref().is_some_and(|bar| bar.cursor.is_some()) {
+        if self.context_bar().is_some_and(|bar| bar.cursor.is_some()) {
             self.press(Key::Down);
         }
     }
@@ -479,11 +478,20 @@ impl UiDescriptionReader {
         true
     }
 
-    /// Click one of the sidebar's modes by its title; false where the sidebar has no such mode.
+    /// Click the tag of one of the sidebar's modes by its title, which opens its list, or closes it where it is open;
+    /// false where the sidebar has no such mode.
     pub fn click_mode(&mut self, title: &str) -> bool {
         let modes = self.sidebar.iter().flat_map(|sidebar| &sidebar.modes);
         let target = modes.into_iter().find(|mode| mode.title == title).map(|mode| mode.target);
         self.click_target(target, UiClickCount::Single)
+    }
+
+    /// Show the list of one of the sidebar's modes by its title, by a click on its tag where another list is open or
+    /// none is; false where the sidebar has no such mode.
+    pub fn show_mode(&mut self, title: &str) -> bool {
+        let sidebar = self.sidebar.iter().find(|sidebar| sidebar.is_open);
+        let mut modes = sidebar.into_iter().flat_map(|sidebar| &sidebar.modes);
+        modes.any(|mode| mode.title == title && mode.is_chosen) || self.click_mode(title)
     }
 
     /// The entries of the page's legend, each its keys and its title as they show.
@@ -492,16 +500,36 @@ impl UiDescriptionReader {
         keys.map(|key| (key.keys.as_str(), key.title.as_str())).collect()
     }
 
+    /// The square that shows and hides the legend.
+    pub fn legend_square(&self) -> Option<&UiBarButton> {
+        self.legend.as_ref()?.square.as_ref()
+    }
+
     /// Click a button that stands in the page or the sidebar, by its region and its command.
     pub fn click_button(&mut self, region: KeyRegion, command: Command) {
         click_button(&mut self.window, region, command);
         self.read();
     }
 
-    /// The buttons of a region's bars: the top bar's, the sidebar's foot's or the page's own; none in any other region.
+    /// Play the song: the llama clicked, which shows Arrange, then Play.
+    pub fn play_song(&mut self) {
+        self.click_button(KeyRegion::ContextBar, Command::BackToArrange);
+        self.click_button(KeyRegion::TopBar, Command::Play);
+    }
+
+    /// Whether the song plays, by the clock, which names what else plays under the time.
+    pub fn is_song_playing(&mut self) -> bool {
+        self.frame().clock.is_some_and(|clock| clock.what_text.is_empty())
+    }
+
+    /// The buttons of a region's bars: the top bar's, the llama on the line over the page, the sidebar's foot's or the
+    /// page's own; none in any other region.
     pub fn buttons(&self, region: KeyRegion) -> Vec<&UiBarButton> {
         match region {
             KeyRegion::TopBar => self.top_bar().into_iter().flat_map(|bar| &bar.buttons).collect(),
+            KeyRegion::ContextBar => {
+                self.context_bar().into_iter().flat_map(|bar| &bar.llama).collect()
+            }
             KeyRegion::Foot => self.sidebar().into_iter().flat_map(|bar| &bar.buttons).collect(),
             KeyRegion::PageButtons => {
                 self.details().into_iter().flat_map(|page| &page.buttons).collect()
@@ -714,26 +742,31 @@ impl UiDescriptionReader {
         self.sidebar.as_ref()
     }
 
-    /// The path over the page as last shown, a part's words each.
-    pub fn path(&self) -> Vec<String> {
-        self.path.iter().flat_map(|path| &path.parts).map(|part| part.caption.text()).collect()
+    /// The line over the page as last shown.
+    pub fn context_bar(&self) -> Option<&UiContextBarDescription> {
+        self.context_bar.as_ref()
     }
 
-    /// The captions of the path's parts as last shown, Arrange's first.
-    pub fn path_parts(&self) -> Vec<Caption> {
-        self.path.iter().flat_map(|path| &path.parts).map(|part| part.caption.clone()).collect()
+    /// The places of the line over the page that are not blank, from the left.
+    fn context_cells(&self) -> impl Iterator<Item = &UiContextCell> {
+        self.context_bar.iter().flat_map(|bar| bar.places.iter().flatten())
     }
 
-    /// The words of the shown page's part of the path, Arrange's on Arrange.
-    pub fn caption(&self) -> Option<String> {
-        self.path().pop()
+    /// The words of each place of the line over the page that is not blank, from the left: its kind, then its name.
+    pub fn context(&self) -> Vec<(&str, &str)> {
+        self.context_cells().map(|cell| (cell.kind.as_str(), cell.name.as_str())).collect()
     }
 
-    /// Click the part of the path over the page whose name is given; false where the path shows no such part.
-    pub fn click_path_part(&mut self, name: &str) -> bool {
-        let parts = self.path.iter().flat_map(|path| &path.parts);
-        let target =
-            parts.into_iter().find(|part| part.caption.name == name).map(|part| part.target);
+    /// The words of the place of the page shown on the line over the page, its kind and its name; none where the page
+    /// has none, as Arrange.
+    pub fn shown_place(&self) -> Option<(&str, &str)> {
+        let shown = self.context_cells().find(|cell| cell.is_shown);
+        shown.map(|cell| (cell.kind.as_str(), cell.name.as_str()))
+    }
+
+    /// Click the place of a kind of thing on the line over the page, by the kind's word; false where it is blank.
+    pub fn click_context(&mut self, kind: &str) -> bool {
+        let target = self.context_cells().find(|cell| cell.kind == kind).map(|cell| cell.target);
         self.click_target(target, UiClickCount::Single)
     }
 
@@ -768,14 +801,15 @@ impl UiDescriptionReader {
         columns.find_map(|column| column.info.as_ref()).map(|info| info.text.as_str())
     }
 
-    /// Every word the details page shows, a line each: its caption, its tabs' titles, its info text, its list's rows,
-    /// its fields' labels and values, its drawing's lines, its sections' titles, each open one's lines after it, and
-    /// its remarks.
+    /// Every word the details page shows, a line each: the places on the line over it, its tabs' titles, its info text,
+    /// its list's rows, its fields' labels and values, its drawing's lines, its sections' titles, each open one's lines
+    /// after it, and its remarks.
     pub fn details_text(&self) -> String {
         let Some(details) = self.details() else {
             return String::new();
         };
-        let mut lines: Vec<String> = self.caption().into_iter().collect();
+        let places = self.context().into_iter().map(|(kind, name)| format!("{kind} {name}"));
+        let mut lines: Vec<String> = places.collect();
         lines.extend(details.tabs.labels.iter().map(|tab| tab.title.clone()));
         lines.extend(self.info_text().map(str::to_string));
         let rows = details.list().into_iter().flat_map(|list| &list.rows);

@@ -12,9 +12,10 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::text::labels::{
-    MSG_EXISTING_PATTERN_CHOICE, MSG_NAME_LABEL, MSG_NEW_PATTERN_SOURCE_CHOICE, MSG_USER_TAB,
+    PageName, MSG_EXISTING_PATTERN_CHOICE, MSG_NAME_LABEL, MSG_NEW_PATTERN_SOURCE_CHOICE,
+    MSG_USER_TAB,
 };
-use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_ADD_ROW, MSG_WINDOW_TRACK_CAPTION};
+use llamatron_strings::text::window::MSG_WINDOW_ADD_ROW;
 
 use crate::description::details::UiDetailsDescription;
 use crate::description::list::UiRowTint;
@@ -184,8 +185,8 @@ fn more_generators_adds_by_ctrl_n_opens_by_enter_and_takes_out_by_backspace() {
     assert_eq!(added.len(), before.len() + 1);
     let row = added.last().expect("a row was added").clone();
     reader.press(Key::Enter);
-    let caption = reader.caption().unwrap_or_default();
-    assert!(!caption.starts_with(MSG_WINDOW_TRACK_CAPTION), "ENTER opens the generator: {caption}");
+    let shown = reader.shown_place().map(|(kind, _)| kind);
+    assert_eq!(shown, Some(PageName::GENERATOR), "ENTER opens the generator");
     reader.press(Key::Escape);
     assert!(reader.click(&row, UiClickCount::Single));
     reader.press(Key::Backspace);
@@ -193,8 +194,8 @@ fn more_generators_adds_by_ctrl_n_opens_by_enter_and_takes_out_by_backspace() {
 }
 
 /// On a track's, a scene's and a clip's More Generators of a set with no generators, "+ Add" is gray, and neither a
-/// click on it, ENTER, Ctrl+N nor the legend adds, with no message; with a generator in the set it is not gray, and a
-/// click on it asks which.
+/// click on it, ENTER nor Ctrl+N adds, with no message; with a generator in the set it is not gray, and a click on it
+/// asks which.
 #[test]
 fn add_on_more_generators_is_gray_in_a_set_with_no_generators() {
     let openings: Vec<fn(&mut UiDescriptionReader) -> bool> = vec![
@@ -202,14 +203,10 @@ fn add_on_more_generators_is_gray_in_a_set_with_no_generators() {
         |reader| reader.click(TEST_SCENE, UiClickCount::Double),
         |reader| reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double),
     ];
-    let offers_add = |reader: &UiDescriptionReader| {
-        reader.legend_entries().iter().any(|(_, title)| *title == ActionTitle::ADD)
-    };
     for open in openings {
         let mut reader = UiDescriptionReader::new();
         assert!(open(&mut reader) && reader.click(MSG_USER_TAB, UiClickCount::Single));
         assert!(is_add_gray(&reader), "the set has no generators");
-        assert!(!offers_add(&reader), "{:?}", reader.legend_entries());
         assert!(reader.click(MSG_WINDOW_ADD_ROW, UiClickCount::Single));
         for key in [Key::Enter, ADD_KEY] {
             assert!(!reader.is_subwindow_open(), "nothing asks for a generator");
@@ -221,7 +218,7 @@ fn add_on_more_generators_is_gray_in_a_set_with_no_generators() {
         let window = UiWindow::new(SetSession::new(with_every_generator(document)));
         let mut reader = UiDescriptionReader::of(window);
         assert!(open(&mut reader) && reader.click(MSG_USER_TAB, UiClickCount::Single));
-        assert!(!is_add_gray(&reader) && offers_add(&reader), "the set has generators");
+        assert!(!is_add_gray(&reader), "the set has generators");
         assert!(reader.click(MSG_WINDOW_ADD_ROW, UiClickCount::Single));
         assert!(reader.is_subwindow_open(), "the generators are offered");
     }

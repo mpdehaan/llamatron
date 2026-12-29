@@ -7,27 +7,26 @@ import { SECTION_HEADING_CLASS } from '../widgets/PlayHead';
 import {
   ABOVE_TABS,
   CHARACTER_GRID,
-  CLOCK,
+  CONTEXT_BAR,
+  CONTEXT_CELL,
+  CONTEXT_PLACE,
   CURSOR,
   CUT_TEXT,
   DROPDOWN,
   FILTER,
   GLASS_STACK,
   LEAVING,
-  PAGE_CAPTION,
-  PATH,
   SIDEBAR_HEADING,
   SIDEBAR_LIST,
+  SIDEBAR_TAG,
   STATUS,
-  STATUS_SEPARATOR,
-  STRIPE,
   SUBWINDOW,
   TOGGLE,
   TOP_BAR,
 } from '../classNames';
 import { LandingKindValues, type Role, RoleValues } from '../generated/descriptions';
 import { targetElement } from '../input';
-import { SHADE, UNSEEN_TAB, anchorBox, anchorOf, blockOf, leftEdgeOf, rightEdgeOf } from '../shell/Subwindow';
+import { SHADE, UNSEEN_TAB, anchorOf, blockOf, leftEdgeOf, rightEdgeOf } from '../shell/Subwindow';
 import { cellDots, roleClass } from '../widgets/Drawing';
 import { ACROSS, DRAG_ONTO } from '../widgets/dragMarks';
 import { PANEL_HEAD } from '../widgets/PartPanel';
@@ -35,26 +34,14 @@ import { TILE_CELL, TILE_TYPE } from '../widgets/PartTiles';
 import { HALF } from '../widgets/sheet';
 import { characterSize } from '../widgets/room';
 import { SCROLL_AREA, SCROLL_BLOCK, SCROLL_MARK, TAB_ROW, boxOfShown } from '../widgets/scrolling';
-import {
-  CUT,
-  TAB,
-  chosenTab,
-  titleOf,
-  brokenRules,
-  cutInPath,
-  dialogTabsWhole,
-  idleRules,
-  isInside,
-  pairs,
-} from './layoutRules';
+import { CUT, TAB, chosenTab, titleOf, brokenRules, dialogTabsWhole, idleRules, isInside, pairs } from './layoutRules';
 import { shownGlass } from '../shell/shownGlass';
 
 /** The page's regions, by the names the door reports them under; the glass the person sees is reported beside them. */
 const REGIONS = {
   top_bar: `.${TOP_BAR}`,
+  context_bar: `.${CONTEXT_BAR}`,
   sidebar: '.sidebar',
-  page: '.page-frame',
-  stripe: `.${STRIPE}`,
   glass_stack: `.${GLASS_STACK}`,
   sidebar_list: `.${SIDEBAR_LIST}`,
 };
@@ -244,14 +231,13 @@ export async function settled(): Promise<void> {
 }
 
 /** The status over the page, none where nothing is told: its words, the whole of them under the pointer, whether it is
- * a refusal, whether its words are cut, whether the separator stands before it, how far its words end from the
- * strip's right edge, and whether a person sees them, nothing standing over them. */
+ * a refusal, whether its words are cut, how far it ends from the right end of the line over the page, and whether a
+ * person sees its words, nothing over them. */
 export function status(): object | null {
-  const strip = document.querySelector(`.${PAGE_CAPTION}`);
-  const shown = strip?.querySelector(`.${STATUS}`);
+  const line = document.querySelector(`.${CONTEXT_BAR}`);
+  const shown = line?.querySelector(`.${STATUS}`);
   const words = shown?.querySelector<HTMLElement>(`.${CUT_TEXT}`);
-  const separator = strip?.querySelector(`.${STATUS_SEPARATOR}`);
-  if (!strip || !shown || !words) {
+  if (!line || !shown || !words) {
     return null;
   }
   const box = words.getBoundingClientRect();
@@ -260,21 +246,26 @@ export function status(): object | null {
     title: words.title,
     is_refusal: shown.classList.contains('refusal'),
     is_cut: words.scrollWidth > words.clientWidth,
-    is_separated: (separator?.getClientRects().length ?? 0) > 0,
-    room_after: strip.getBoundingClientRect().right - box.right,
+    room_after: line.getBoundingClientRect().right - shown.getBoundingClientRect().right,
     is_seen: showsAtItsMiddle(words, box),
   };
 }
 
-/** The path over the page: the whole of it under the pointer, its texts cut for want of room, and whether its last
- * part, whose page is shown, is cut. */
-export function path(): object | null {
-  const shown = document.querySelector<HTMLElement>(`.${PAGE_CAPTION} > .${PATH}`);
-  if (!shown) {
-    return null;
-  }
-  const { texts, isLastCut } = cutInPath(shown);
-  return { title: shown.title, cut: texts, is_last_cut: isLastCut };
+/** The places of the line over the page from its left, a blank one none: the word of its thing's kind, the thing's name,
+ * the whole of it under the pointer, whether that is cut, and whether the thing's page is the page shown. */
+export function contextBar(): (object | null)[] {
+  return [...document.querySelectorAll<HTMLElement>(`.${CONTEXT_PLACE}`)].map((place) => {
+    const name = place.querySelector<HTMLElement>(`.${CUT_TEXT}`);
+    return (
+      name && {
+        kind: place.querySelector('.context-kind')?.textContent ?? '',
+        name: name.textContent,
+        title: name.title,
+        is_cut: name.scrollWidth > name.clientWidth,
+        is_shown: place.querySelector(`.${CONTEXT_CELL}.shown`) !== null,
+      }
+    );
+  });
 }
 
 /** A field on the glass by its label: the value it shows, whether a switch's square is on, and whether the status
@@ -298,7 +289,8 @@ export function cursor(): { text: string | null; arrange_cell: object | null; [p
   const row = document.querySelector(`.${SIDEBAR_LIST} .${CURSOR}`);
   const area = row?.closest(`.${SCROLL_AREA}`);
   const isInView = row && area ? isInside(row.getBoundingClientRect(), area.getBoundingClientRect()) : false;
-  const mode = document.querySelector<HTMLElement>(`.modes .${CURSOR}`)?.title ?? null;
+  const mode = document.querySelector<HTMLElement>(`.${SIDEBAR_TAG}.${CURSOR}`)?.title ?? null;
+  const onLine = document.querySelector<HTMLElement>(`.${CONTEXT_BAR} .${CURSOR}`);
   const grid = shownGlass()?.querySelector<HTMLElement>('.arrange-grid');
   const cell = grid?.querySelector<HTMLElement>(`.${CURSOR}`);
   const shown = shownGlass()?.querySelector<HTMLElement>(`.${CURSOR}`);
@@ -319,6 +311,7 @@ export function cursor(): { text: string | null; arrange_cell: object | null; [p
     mode,
     is_in_box: document.activeElement?.classList.contains(FILTER) ?? false,
     top_bar: topBarCursor(),
+    context_bar: onLine && (onLine.textContent || onLine.title),
     foot: document.querySelector<HTMLElement>(`.sidebar-foot .${CURSOR}`)?.dataset.action ?? null,
     page_button: document.querySelector<HTMLElement>(`.page-buttons .${CURSOR}`)?.dataset.action ?? null,
   };
@@ -338,14 +331,9 @@ function showsAtItsMiddle(element: Element, area: DOMRect): boolean {
   return onTop !== null && element.contains(onTop);
 }
 
-/** The top bar's Back to Arrange where it applies; none where it is greyed, on Arrange. */
-export function backToArrange(): HTMLElement | null {
-  return document.querySelector<HTMLElement>(".top-bar [data-action='BackToArrange']:not(.greyed)");
-}
-
 /** How the page area is covered: whether the glass the person sees lies whole inside it, how far the area or that
- * glass is scrolled, how many of Arrange's headers and cells show, the stripe's color, the shown page's part of the
- * path, and Back to Arrange's words under the pointer, empty where it is greyed. */
+ * glass is scrolled, how many of Arrange's headers and cells show, whether Arrange is the page shown, what the page
+ * shown is, empty on Arrange, and the names of the things on the line over the page. */
 export function covering(): object {
   const stack = document.querySelector<HTMLElement>(`.${GLASS_STACK}`);
   const glass = shownGlass();
@@ -354,34 +342,37 @@ export function covering(): object {
   }
   const area = stack.getBoundingClientRect();
   const arrange = [...document.querySelectorAll('.arrange-grid [data-target]')];
+  const isOnArrange = glass.querySelector('.arrange-grid') !== null;
   return {
     is_inside: isInside(glass.getBoundingClientRect(), area),
     scrolled: stack.scrollLeft + stack.scrollTop + glass.scrollLeft + glass.scrollTop,
     arrange_shown: arrange.filter((element) => showsAtItsMiddle(element, area)).length,
-    stripe: document.querySelector(`.${STRIPE}`)?.getAttribute('data-page-color') ?? '',
-    caption: shownPart(),
-    back: backToArrange()?.title ?? '',
+    is_on_arrange: isOnArrange,
+    caption: isOnArrange ? '' : captionOf(glass),
+    on_line: [...document.querySelectorAll<HTMLElement>(`.${CONTEXT_CELL} .${CUT_TEXT}`)].map((name) => name.title),
   };
 }
 
-/** The words of the shown page's part of the path, a space apart; empty on Arrange, whose part stands alone. */
-function shownPart(): string {
-  const parts = [...document.querySelectorAll(`.${PAGE_CAPTION} .path-part`)];
-  const shown = parts.length > 1 ? parts[parts.length - 1] : null;
-  return [...(shown?.children ?? [])].map((words) => words.textContent).join(' ');
+/** What a page is, its kind before its name ("Track: bass"), by its place on the line over the page; by the titles of its
+ * tabs where it has no place there, as the pages of settings. */
+function captionOf(glass: HTMLElement): string {
+  const cell = document.querySelector(`.${CONTEXT_CELL}.shown`);
+  const words = [cell?.querySelector('.context-kind'), cell?.querySelector(`.${CUT_TEXT}`)];
+  const texts = cell ? words.map((each) => each?.textContent) : [...glass.querySelectorAll(TAB)].map(titleOf);
+  return texts.join(': ');
 }
 
 /** What names a column: its heading or first label, or a table's part's first row's first cell. */
 export const COLUMN_NAME = '.column-heading, .label, .table-row:not(.heading) .cell';
 
-/** Every button and icon outside the glass that does something when clicked, by its words or its classes, that says
+/** Every button and icon round the page that does something when clicked, by its words or its classes, that says
  * nothing under the pointer, a text box not one; then every bar's button that shows no word beside its icon. */
 function untitled(): string[] {
-  // The path's names are words on a strip of glass, as the sidebar's rows are, which say what they are.
-  const glassy = `.glass, .sidebar-glass, .${CLOCK}, .${PAGE_CAPTION}`;
+  // The words of the things on the line over the page and in the sidebar's list say what they are.
+  const worded = `.glass, .${SIDEBAR_LIST}, .${CONTEXT_PLACE}`;
   const clickable = [...document.querySelectorAll<HTMLElement>('[data-action], [data-target]')];
   const silent = clickable
-    .filter((element) => !element.closest(glassy) && !(element instanceof HTMLInputElement) && !element.title)
+    .filter((element) => !element.closest(worded) && !(element instanceof HTMLInputElement) && !element.title)
     .map((element) => element.textContent || element.className);
   const wordless = [...document.querySelectorAll<HTMLElement>('.bar-button')]
     .filter((button) => !button.querySelector('.button-word')?.textContent)
@@ -412,22 +403,19 @@ export function shown(): object {
   };
 }
 
-/** The top bar's things shown, from left to right after the sidebar's mode keys, each by its name (the set's file name,
- * a button's or a part of the song's button's action, the clock) with its box; one that has left the bar as the window
- * narrowed is not shown. */
+/** The top bar's things from left to right, each by its name (the set's file name, a button's or a part of the song's
+ * button's action) with its box. */
 function topBar(): object[] {
-  const things = [...document.querySelectorAll<HTMLElement>(`.${TOP_BAR} :is(.set-name, [data-action], .${CLOCK})`)];
+  const things = [...document.querySelectorAll<HTMLElement>(`.${TOP_BAR} :is(.set-name, [data-action])`)];
   // A thing without an action by its own class alone, not a mark such as the cursor that it carries for a while.
   const name = (thing: HTMLElement) => thing.dataset.action ?? thing.classList[0];
   const shown = things.filter((thing) => thing.getClientRects().length > 0);
   return shown.map((thing) => ({ name: name(thing), box: boxOf(thing) }));
 }
 
-/** The top bar's things shown, whether its stripe is shown, and the glass's color, which its paint roller steps. */
+/** The top bar's things shown, and the glass's color, which its paint roller steps. */
 export function topBarShown(): object {
-  const stripe = document.querySelector(`.${TOP_BAR} .${STRIPE}`);
-  const isStripeShown = (stripe?.getClientRects().length ?? 0) > 0;
-  return { things: topBar(), is_stripe_shown: isStripeShown, glass: document.documentElement.dataset.glass };
+  return { things: topBar(), glass: document.documentElement.dataset.glass };
 }
 
 /** The sidebar's heading, the words of its list's rows, its groups' headings left out, and the boxes of its filter box
@@ -443,7 +431,6 @@ export function sidebar(): object {
     0,
   );
   const filter = boxOf(document.querySelector(`.sidebar .${FILTER}`));
-  const filterRow = boxOf(document.querySelector('.sidebar .filter-row'));
   // The scroll mark's track and block where the mark shows, none where it is not drawn.
   const shownBox = (element: Element | null) => (element?.getClientRects().length ? boxOf(element) : null);
   const track = shownBox(document.querySelector(`.sidebar .${SCROLL_MARK}`));
@@ -451,25 +438,15 @@ export function sidebar(): object {
   // How far right the rows' pictures reach, none where no row shows one.
   const icons = [...document.querySelectorAll('.sidebar .row-icon .icon')].map((icon) => icon.getBoundingClientRect());
   const iconsRight = icons.length > 0 ? Math.max(...icons.map((icon) => icon.right)) : null;
-  // How far the page's glass ends below the sidebar's glass.
-  const [pageGlass, sidebarGlass] = [
-    document.querySelector(`.${GLASS_STACK}`),
-    document.querySelector('.sidebar-glass'),
-  ];
-  const glassGap =
-    pageGlass && sidebarGlass
-      ? pageGlass.getBoundingClientRect().bottom - sidebarGlass.getBoundingClientRect().bottom
-      : null;
   return {
     heading,
     rows,
     headings_above: headingsAbove,
     filter,
-    filter_row: filterRow,
+    list: boxOf(document.querySelector(`.${SIDEBAR_LIST}`)),
     track,
     block,
     icons_right: iconsRight,
-    glass_gap: glassGap,
   };
 }
 
@@ -589,7 +566,7 @@ export function subwindow(): SubwindowShown | null {
     const isBoxed = !frame.dataset.anchor && !!stack && isInside(box, stack) && !!frame.closest(`.${SHADE}`);
     return { title: frame.querySelector('.subwindow-title')?.textContent ?? '', is_in_place: isBoxed, ...shown };
   }
-  const under = anchorBox(anchor);
+  const under = anchor.getBoundingClientRect();
   const isWithin = (gap: number) => gap >= 0 && gap < under.height;
   const isNext = isWithin(box.top - under.bottom) || isWithin(under.top - box.bottom);
   const isAsWide = box.width > under.width - EDGE_GRAIN;
@@ -608,7 +585,7 @@ function isLinedUp(box: DOMRect, anchor: Element): boolean {
   if (block) {
     return isSameEdge(box.right, block.right) || (box.right > block.right && isSameEdge(box.left, leftEdgeOf(anchor)));
   }
-  const { left } = anchorBox(anchor);
+  const { left } = anchor.getBoundingClientRect();
   return isSameEdge(box.left, left) || (box.left < left && isSameEdge(box.right, rightEdgeOf(anchor)));
 }
 

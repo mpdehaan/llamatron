@@ -40,7 +40,10 @@ impl KeyScope {
             KeyRegion::Modes | KeyRegion::Filter => KeyScope::AboveList,
             KeyRegion::List => KeyScope::SidebarList,
             KeyRegion::Page => KeyScope::Page,
-            KeyRegion::TopBar | KeyRegion::Foot | KeyRegion::PageButtons => KeyScope::Bar,
+            KeyRegion::TopBar
+            | KeyRegion::ContextBar
+            | KeyRegion::Foot
+            | KeyRegion::PageButtons => KeyScope::Bar,
         }
     }
 
@@ -86,6 +89,11 @@ impl CommandDispatcher {
     /// Whether a command can be used where the person is.
     pub fn availability(&self, command: Command) -> Availability {
         command.availability(&self.context)
+    }
+
+    /// Whether a click on the page does what a command does where the person is.
+    pub fn is_clicked(&self, command: Command) -> bool {
+        command.is_clicked(&self.context)
     }
 
     /// Where the keys go.

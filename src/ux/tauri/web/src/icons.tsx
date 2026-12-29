@@ -6,7 +6,6 @@
 // has none (answer 1125, MIDI-1.2), and the llama, its own dots; only the icons named here are built into the page. An icon is drawn in the color
 // of the text around it, and one icon means one thing wherever it stands.
 import {
-  faArrowLeft,
   faPaintRoller,
   faArrowRotateLeft,
   faArrowTrendUp,
@@ -22,6 +21,7 @@ import {
   faCircleQuestion,
   faClock,
   faComputer,
+  faDiamond,
   faDice,
   faDrum,
   faDrumSteelpan,
@@ -43,10 +43,14 @@ import {
   faKey,
   faLayerGroup,
   faLock,
+  faMicrochip,
+  faMountain,
   faMusic,
+  faPaperclip,
   faParagraph,
   faPeopleArrows,
   faPlay,
+  faPlus,
   faPowerOff,
   faRulerHorizontal,
   faScrewdriverWrench,
@@ -95,17 +99,6 @@ const BOXED_I: Drawing = {
   icon: [SQUARE, SQUARE, [], '', 'M0 0H512V512H0Z M48 48V464H464V48Z M228 128H284V184H228Z M228 220H284V384H228Z'],
 };
 
-/** A capital A, as tall as the free set's icons, drawn in their solid style, its counter cut out. */
-const LETTER_A = 'M488 480L640 32H720L872 480H796L762 380H598L564 480Z M618 316H742L680 128Z';
-
-/** How far the A reaches across: its right foot's edge. */
-const LETTER_A_RIGHT = 872;
-
-/** Back to Arrange: the free set's left arrow, then an A beside it, on one drawing as wide as both. */
-const BACK_TO_ARRANGE: Drawing = {
-  icon: [LETTER_A_RIGHT, SQUARE, [], '', [String(faArrowLeft.icon[OUTLINE_PART]), LETTER_A]],
-};
-
 /** A round five-pin MIDI socket, in the set's solid style on its square: a ring, the key's notch inside it at the
  * foot, and five pins on an arc over the middle, so that it shows the port a MIDI keyboard plugs into (MIDI-1.2). */
 const MIDI_PORT: Drawing = {
@@ -136,24 +129,20 @@ const HEADPHONES_SLASHED: Drawing = {
 const LLAMA_DOTS = 24;
 
 /** The llama, llamatron's own, facing right: the outline of its shape on a grid of dots, each row's runs of dots one
- * rectangle, standing in the path in place of Arrange's name (UX-96). */
-const LLAMA: Drawing = {
-  icon: [
-    LLAMA_DOTS,
-    LLAMA_DOTS,
-    [],
-    '',
-    'M15 0h1v1h-1ZM18 0h1v1h-1ZM15 1h1v1h-1ZM18 1h1v1h-1ZM14 2h1v1h-1ZM16 2h4v1h-4ZM14 3h1v1h-1ZM17 3h1v1h-1Z' +
-      'M19 3h4v1h-4ZM14 4h1v1h-1ZM18 4h1v1h-1ZM22 4h1v1h-1ZM14 5h1v1h-1ZM18 5h5v1h-5ZM14 6h1v1h-1ZM17 6h1v1h-1Z' +
-      'M14 7h1v1h-1ZM17 7h1v1h-1ZM14 8h1v1h-1ZM17 8h1v1h-1ZM14 9h1v1h-1ZM17 9h1v1h-1ZM14 10h1v1h-1ZM17 10h1v1h-1Z' +
-      'M1 11h13v1h-13ZM17 11h1v1h-1ZM1 12h2v1h-2ZM17 12h1v1h-1ZM3 13h1v1h-1ZM17 13h1v1h-1ZM3 14h1v1h-1Z' +
-      'M17 14h1v1h-1ZM3 15h1v1h-1ZM17 15h1v1h-1ZM3 16h1v1h-1ZM6 16h1v1h-1ZM9 16h4v1h-4ZM15 16h1v1h-1Z' +
-      'M17 16h1v1h-1ZM4 17h2v1h-2ZM7 17h2v1h-2ZM13 17h2v1h-2ZM16 17h2v1h-2ZM4 18h2v1h-2ZM7 18h2v1h-2Z' +
-      'M13 18h2v1h-2ZM16 18h2v1h-2ZM4 19h2v1h-2ZM7 19h2v1h-2ZM13 19h2v1h-2ZM16 19h2v1h-2ZM4 20h2v1h-2Z' +
-      'M7 20h2v1h-2ZM13 20h2v1h-2ZM16 20h2v1h-2ZM4 21h2v1h-2ZM7 21h2v1h-2ZM13 21h2v1h-2ZM16 21h2v1h-2Z' +
-      'M4 22h2v1h-2ZM7 22h2v1h-2ZM13 22h2v1h-2ZM16 22h2v1h-2Z',
-  ],
-};
+ * rectangle; it stands for Arrange (UX-96). */
+const LLAMA_OUTLINE =
+  'M15 0h1v1h-1ZM18 0h1v1h-1ZM15 1h1v1h-1ZM18 1h1v1h-1ZM14 2h1v1h-1ZM16 2h4v1h-4ZM14 3h1v1h-1ZM17 3h1v1h-1Z' +
+  'M19 3h4v1h-4ZM14 4h1v1h-1ZM18 4h1v1h-1ZM22 4h1v1h-1ZM14 5h1v1h-1ZM18 5h5v1h-5ZM14 6h1v1h-1ZM17 6h1v1h-1Z' +
+  'M14 7h1v1h-1ZM17 7h1v1h-1ZM14 8h1v1h-1ZM17 8h1v1h-1ZM14 9h1v1h-1ZM17 9h1v1h-1ZM14 10h1v1h-1ZM17 10h1v1h-1Z' +
+  'M1 11h13v1h-13ZM17 11h1v1h-1ZM1 12h2v1h-2ZM17 12h1v1h-1ZM3 13h1v1h-1ZM17 13h1v1h-1ZM3 14h1v1h-1Z' +
+  'M17 14h1v1h-1ZM3 15h1v1h-1ZM17 15h1v1h-1ZM3 16h1v1h-1ZM6 16h1v1h-1ZM9 16h4v1h-4ZM15 16h1v1h-1Z' +
+  'M17 16h1v1h-1ZM4 17h2v1h-2ZM7 17h2v1h-2ZM13 17h2v1h-2ZM16 17h2v1h-2ZM4 18h2v1h-2ZM7 18h2v1h-2Z' +
+  'M13 18h2v1h-2ZM16 18h2v1h-2ZM4 19h2v1h-2ZM7 19h2v1h-2ZM13 19h2v1h-2ZM16 19h2v1h-2ZM4 20h2v1h-2Z' +
+  'M7 20h2v1h-2ZM13 20h2v1h-2ZM16 20h2v1h-2ZM4 21h2v1h-2ZM7 21h2v1h-2ZM13 21h2v1h-2ZM16 21h2v1h-2Z' +
+  'M4 22h2v1h-2ZM7 22h2v1h-2ZM13 22h2v1h-2ZM16 22h2v1h-2Z';
+
+/** The llama, its outline alone. */
+const LLAMA: Drawing = { icon: [LLAMA_DOTS, LLAMA_DOTS, [], '', LLAMA_OUTLINE] };
 
 export const ICONS = {
   refusal: faTriangleExclamation,
@@ -170,14 +159,13 @@ export const ICONS = {
 /** What each icon is drawn from; which command, tab or sidebar mode shows which is declared with it in Rust (answers
  * 1069 to 1071, 1118, 1120, 1123, 1125). */
 export const ICON_DRAWINGS: Readonly<Record<IconName, Drawing>> = {
-  Arrange: BACK_TO_ARRANGE,
-  ArrowLeft: faArrowLeft,
   Burst: faBurst,
   ChartLine: faChartLine,
   Clock: faClock,
   Computer: faComputer,
   Cross: faXmark,
   Curve: faBezierCurve,
+  Diamond: faDiamond,
   Dice: faDice,
   Divide: faDivide,
   Drum: faDrum,
@@ -201,14 +189,18 @@ export const ICON_DRAWINGS: Readonly<Record<IconName, Drawing>> = {
   Keyboard: PIANO_KEYBOARD,
   Layers: faLayerGroup,
   Llama: LLAMA,
+  Microchip: faMicrochip,
   MidiPort: MIDI_PORT,
+  Mountain: faMountain,
   Music: faMusic,
   PaintRoller: faPaintRoller,
+  Paperclip: faPaperclip,
   Paragraph: faParagraph,
   PeopleArrows: faPeopleArrows,
   Person: faUser,
   Play: faPlay,
   PlayCircle: faCirclePlay,
+  Plus: faPlus,
   Power: faPowerOff,
   Question: faCircleQuestion,
   RotateLeft: faArrowRotateLeft,

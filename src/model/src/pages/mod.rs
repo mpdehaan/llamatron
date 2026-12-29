@@ -13,6 +13,7 @@ pub mod matrix_table;
 pub mod musician_table;
 pub mod own_editors;
 pub mod page;
+pub mod page_kind;
 pub mod page_object;
 pub mod page_tab;
 pub mod part_tiles;
@@ -28,16 +29,8 @@ pub mod undo_grouping;
 
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::tab_name::TabName;
+use llamatron_strings::labels;
 use llamatron_strings::labels::PageName;
-use llamatron_strings::text::window::{
-    MSG_WINDOW_CLIP_CAPTION, MSG_WINDOW_CLIP_NAME, MSG_WINDOW_DRAW_CAPTION,
-    MSG_WINDOW_DRUM_KIT_PATTERN_CAPTION, MSG_WINDOW_GENERATOR_CAPTION,
-    MSG_WINDOW_GLOBAL_FILE_SETTINGS_CAPTION, MSG_WINDOW_GROOVE_CAPTION,
-    MSG_WINDOW_INSTRUMENT_CAPTION, MSG_WINDOW_KIT_VOICES, MSG_WINDOW_MIXER_CAPTION,
-    MSG_WINDOW_PATTERN_CAPTION, MSG_WINDOW_SCALE_CAPTION, MSG_WINDOW_SCENE_CAPTION,
-    MSG_WINDOW_TRACK_CAPTION,
-};
-use llamatron_strings::{fill, labels, named};
 
 use crate::addresses::addressed::SettingRows as _;
 use crate::addresses::scope::ReadScope;
@@ -46,8 +39,6 @@ use crate::commands::bars::SET_PAGE_BUTTONS;
 use crate::constants::tabs;
 use crate::objects::clip::settings::ClipContext;
 use crate::objects::clip::ClipSlot;
-use crate::objects::generators::registry::kind_of;
-use crate::objects::pattern::kit_rows::kit_rows;
 use crate::objects::pattern::{
     Pattern, PatternContext, DIRECTION, ENTRY_SIZE, STEP_SIZE, TIME_SIGNATURE,
 };
@@ -60,10 +51,7 @@ use crate::objects::track::settings::TrackContext;
 use crate::objects::track::Track;
 use crate::objects::track_type::{TrackType, TRACK_TYPE};
 use crate::pages::artwork::{Artwork, PageArtwork};
-use crate::pages::page::{
-    Caption, OwnTab, Page, PageCaption, PageGroup, PageHead, PageStripe, PageTabs, TabDrawings,
-    TabList, TabSource,
-};
+use crate::pages::page::{OwnTab, Page, PageHead, PageTabs, TabDrawings, TabList, TabSource};
 use crate::pages::page_object::PageObject;
 use crate::pages::page_tab::{PageField, PageListKind, PageRow, PageTab};
 use crate::pages::pattern_scale::shown_pattern_scale;
@@ -72,7 +60,7 @@ use crate::pages::sound_tabs::part_tabs;
 /// A track's Track page: its name above its own tabs, then the generators built into it, then the generators it lists,
 /// in five groups of tabs.
 pub static TRACK_PAGE: Page = Page::new(
-    PageStripe { group: PageGroup::Arrange, caption: PageCaption::Named(MSG_WINDOW_TRACK_CAPTION) },
+    Some(&page_kind::TRACK),
     PageHead::Name,
     PageTabs::new(&[
         TabSource::Own(PageTab::all_placed::<Track, TrackContext<'static>>),
@@ -93,10 +81,7 @@ pub static TRACK_PAGE: Page = Page::new(
 /// its parts in two groups; the effects are in the group of the tab before them, a synth's Amp or a player's Voice,
 /// which starts no group.
 pub static INSTRUMENT_PAGE: Page = Page::new(
-    PageStripe {
-        group: PageGroup::Instruments,
-        caption: PageCaption::Named(MSG_WINDOW_INSTRUMENT_CAPTION),
-    },
+    Some(&page_kind::INSTRUMENT),
     PageHead::Nothing,
     PageTabs::new(&[TabSource::Sound]),
     Some(PageArtwork::new(Artwork::Chip, PageName::INSTRUMENT)),
@@ -104,7 +89,7 @@ pub static INSTRUMENT_PAGE: Page = Page::new(
 
 /// A scene's: its name above its own tabs, then the generators it lists.
 pub static SCENE_PAGE: Page = Page::new(
-    PageStripe { group: PageGroup::Arrange, caption: PageCaption::Named(MSG_WINDOW_SCENE_CAPTION) },
+    Some(&page_kind::SCENE),
     PageHead::Name,
     PageTabs::new(&[
         TabSource::Own(PageTab::all_placed::<Scene, SceneContext<'static>>),
@@ -116,7 +101,7 @@ pub static SCENE_PAGE: Page = Page::new(
 /// A clip's: its own tabs with its name at the top of the first, its Settings, whose first column is the patterns it
 /// plays, the generators built into it, then the generators it lists.
 pub static CLIP_PAGE: Page = Page::new(
-    PageStripe { group: PageGroup::Arrange, caption: PageCaption::Filled(clip_caption) },
+    Some(&page_kind::CLIP),
     PageHead::Nothing,
     PageTabs::new(&[
         TabSource::Own(PageTab::all_placed::<ClipSlot, ClipContext<'static>>),
@@ -129,7 +114,7 @@ pub static CLIP_PAGE: Page = Page::new(
 
 /// A generator's, which its row of the sidebar's Generators opens: its name above its tab.
 pub static GENERATOR_PAGE: Page = Page::new(
-    PageStripe { group: PageGroup::Generators, caption: PageCaption::Filled(generator_caption) },
+    Some(&page_kind::GENERATOR),
     PageHead::Name,
     PageTabs::new(&[TabSource::Generators]),
     Some(PageArtwork::new(Artwork::Tree, PageName::GENERATOR)),
@@ -137,7 +122,7 @@ pub static GENERATOR_PAGE: Page = Page::new(
 
 /// A scale's, which its row of the sidebar's Scales opens: its name above its settings.
 pub static SCALE_PAGE: Page = Page::new(
-    PageStripe { group: PageGroup::Scales, caption: PageCaption::Named(MSG_WINDOW_SCALE_CAPTION) },
+    Some(&page_kind::SCALE),
     PageHead::Name,
     PageTabs::new(&[TabSource::Own(PageTab::all_placed::<NamedScale, ()>)]),
     Some(PageArtwork::new(Artwork::School, PageName::SCALE)),
@@ -145,7 +130,7 @@ pub static SCALE_PAGE: Page = Page::new(
 
 /// A draw's, which its row of the sidebar's Draws opens: its settings.
 pub static DRAW_PAGE: Page = Page::new(
-    PageStripe { group: PageGroup::Draws, caption: PageCaption::Named(MSG_WINDOW_DRAW_CAPTION) },
+    Some(&page_kind::DRAW),
     PageHead::Nothing,
     PageTabs::new(&[TabSource::Own(PageTab::all_placed::<Draw, ()>)]),
     Some(PageArtwork::new(Artwork::Cards, PageName::DRAW)),
@@ -154,7 +139,7 @@ pub static DRAW_PAGE: Page = Page::new(
 /// A pattern's, which its row of the sidebar's Patterns opens on the first: the tabs it is drawn on, then its name above
 /// its Details, then its Fades.
 pub static PATTERN_PAGE: Page = Page::new(
-    PageStripe { group: PageGroup::Patterns, caption: PageCaption::Filled(pattern_caption) },
+    Some(&page_kind::PATTERN),
     PageHead::Name,
     PageTabs::new(&[
         TabSource::Drawings(TabDrawings { names: pattern_drawings, lines: pattern_lines }),
@@ -167,12 +152,9 @@ pub static PATTERN_PAGE: Page = Page::new(
     Some(PageArtwork::new(Artwork::Rectangles, PageName::PATTERN)),
 );
 
-/// A groove's, which its row of the sidebar's Grooves opens: its caption alone, over the cells a front end draws.
+/// A groove's, which its row of the sidebar's Grooves opens: the cells a front end draws, alone.
 pub static GROOVE_PAGE: Page = Page::new(
-    PageStripe {
-        group: PageGroup::Grooves,
-        caption: PageCaption::Named(MSG_WINDOW_GROOVE_CAPTION),
-    },
+    Some(&page_kind::GROOVE),
     PageHead::Nothing,
     PageTabs::new(&[]),
     Some(PageArtwork::new(Artwork::RecordPlayer, PageName::GROOVE)),
@@ -180,7 +162,7 @@ pub static GROOVE_PAGE: Page = Page::new(
 
 /// A mixer's, which its row of the sidebar's Mixers opens: its effects and its Output.
 pub static MIXER_PAGE: Page = Page::new(
-    PageStripe { group: PageGroup::Mixers, caption: PageCaption::Named(MSG_WINDOW_MIXER_CAPTION) },
+    Some(&page_kind::MIXER),
     PageHead::Nothing,
     PageTabs::new(&[TabSource::Sound]).with_opens_on(part_tabs::OUTPUT),
     Some(PageArtwork::new(Artwork::SpeakerWaves, PageName::MIXERS)),
@@ -189,10 +171,7 @@ pub static MIXER_PAGE: Page = Page::new(
 /// The set's: the global settings' tab first (3638 A), then its own tab, then the current song's, under the choice of
 /// the current song and its name.
 pub static SET_PAGE: Page = Page::new(
-    PageStripe {
-        group: PageGroup::Set,
-        caption: PageCaption::Text(MSG_WINDOW_GLOBAL_FILE_SETTINGS_CAPTION),
-    },
+    None,
     PageHead::Nothing,
     PageTabs::new(&[
         TabSource::Global,
@@ -204,12 +183,8 @@ pub static SET_PAGE: Page = Page::new(
 );
 
 /// An object's that a person fills in before it changes the set, such as the song wizard's: the tabs it places itself.
-pub static PENDING_PAGE: Page = Page::new(
-    PageStripe { group: PageGroup::Arrange, caption: PageCaption::Filled(pending_caption) },
-    PageHead::Nothing,
-    PageTabs::new(&[TabSource::Pending]),
-    None,
-);
+pub static PENDING_PAGE: Page =
+    Page::new(None, PageHead::Nothing, PageTabs::new(&[TabSource::Pending]), None);
 
 /// The current song's picture, which its tabs carry wherever they stand.
 pub const SONG_ARTWORK: PageArtwork = PageArtwork::new(Artwork::Staff, PageName::SONG);
@@ -255,44 +230,6 @@ fn listed_generators(object: &PageObject, scope: ReadScope<'_>) -> Vec<String> {
 /// Whether the set has a generator that a track, a scene or a clip may list; false for another object.
 fn has_generator_to_list(object: &PageObject, scope: ReadScope<'_>) -> bool {
     matches!(object, PageObject::Holder(holder) if holder.has_offered(scope))
-}
-
-/// A clip's caption: its track and its scene, as Arrange shows them, which name it; none for another object.
-fn clip_caption(object: &PageObject, scope: ReadScope<'_>) -> Option<Caption> {
-    let PageObject::Holder(GeneratorOwner::Clip(clip)) = object else { return None };
-    let song = scope.song();
-    let words = [
-        (fill::TRACK, song.track_name(clip.track).into()),
-        (fill::SCENE, song.scene_name(clip.scene).into()),
-    ];
-    Some(Caption::new(MSG_WINDOW_CLIP_CAPTION, named(MSG_WINDOW_CLIP_NAME, &words)))
-}
-
-/// A generator's caption: its kind and its name; none for another object or a generator the set does not name.
-fn generator_caption(object: &PageObject, scope: ReadScope<'_>) -> Option<Caption> {
-    let PageObject::Generator(generator) = object else { return None };
-    let name = generator.name()?;
-    let kind = kind_of(scope.setlist(), name)?.label.to_uppercase();
-    let label = named(MSG_WINDOW_GENERATOR_CAPTION, &[(fill::KIND, kind.into())]);
-    Some(Caption::new(&label, name.to_string()))
-}
-
-/// A pending object's caption, as it gives it; none for another object.
-fn pending_caption(object: &PageObject, scope: ReadScope<'_>) -> Option<Caption> {
-    let PageObject::Pending(pending) = object else { return None };
-    Some(pending.caption(scope))
-}
-
-/// A pattern's caption: its name as the sidebar shows it, and a kit's count of voices; none for another object.
-fn pattern_caption(object: &PageObject, scope: ReadScope<'_>) -> Option<Caption> {
-    let PageObject::Pattern(pattern) = object else { return None };
-    let name = object.shown_name(scope)?;
-    if pattern_kind(object, scope)? != TrackType::Kit {
-        return Some(Caption::new(MSG_WINDOW_PATTERN_CAPTION, name));
-    }
-    let count = kit_rows(scope, &pattern.name, None).len();
-    let voices = named(MSG_WINDOW_KIT_VOICES, &[(fill::COUNT, count.into())]);
-    Some(Caption::new(MSG_WINDOW_DRUM_KIT_PATTERN_CAPTION, name).with_after(voices))
 }
 
 /// The tabs a pattern is drawn on, before its Details: a kit's grid on a kit pattern, the piano roll and the steps on a

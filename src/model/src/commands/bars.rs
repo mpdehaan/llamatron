@@ -4,7 +4,7 @@
 //! Every bar of buttons, as the user's decisions name them (`FRONT_END.md`, 1118 A, 1123, 1120 A, 1158): each its
 //! commands in order, group by group, a gap before each group after the first. A button shows where its command is not
 //! hidden; a command no bar and no menu lists is a key alone, as every page's own command is but a pattern's view
-//! switch. The top bar's parts also stand in the order they leave it as the window narrows.
+//! switch.
 
 use llamatron_core::editing::listing::ListActionKind;
 
@@ -34,17 +34,13 @@ impl Bar {
     }
 }
 
-/// The top bar's first buttons, before the set's file name, on every page: Back to Arrange, greyed on Arrange, then
-/// Back, greyed where ESC does nothing.
-pub static TOP_BAR_ARRANGE: Bar = Bar::new(&[&[Command::BackToArrange, Command::Back]]);
-
-/// The top bar's set's buttons, right after the set's file name, on every page: Open, Import MIDI, Save, the set's
-/// File/Global page and Export.
+/// The top bar's set's buttons, right after the set's file name, on every page: New, Import MIDI, Open, Save and
+/// Export.
 pub static TOP_BAR_SET: Bar = Bar::new(&[&[
-    Command::Open,
+    Command::NewSet,
     Command::ImportMidi,
+    Command::Open,
     Command::Save,
-    Command::SetSettings,
     Command::Export,
 ]]);
 
@@ -52,54 +48,19 @@ pub static TOP_BAR_SET: Bar = Bar::new(&[&[
 /// in Arrange's corner too), and its ▾, which drops down the set's songs.
 pub static TOP_BAR_SONG: Bar = Bar::new(&[&[Command::SongSettings, Command::Songs]]);
 
-/// The Song wizard's button, after the song's button, on every page.
-pub static TOP_BAR_WIZARD: Bar = Bar::new(&[&[Command::SongWizard]]);
-
-/// The top bar's buttons filling from its right, before the clock, on every page: those that play, then the glass's
-/// paint roller, the keys list and the box's power key, the bar's last.
+/// The top bar's buttons filling from its right, on every page: those that play, then the glass's paint roller, the keys
+/// list and the box's power key, the bar's last.
 pub static TOP_BAR: Bar = Bar::new(&[
-    &[
-        Command::PreviewPattern,
-        Command::PreviewWords,
-        Command::Play,
-        Command::Stop,
-        Command::Silence,
-    ],
+    &[Command::Play, Command::Stop, Command::Silence],
     &[Command::GlassColor, Command::KeysList, Command::Power],
 ]);
 
-/// The top bar's buttons from its left, after the sidebar's mode keys: Back to Arrange, then after the set's file name
-/// the set's buttons, the song's button's two parts, the Song wizard, then those filling from its right.
-pub const TOP_BAR_ORDER: [Bar; 5] =
-    [TOP_BAR_ARRANGE, TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR_WIZARD, TOP_BAR];
+/// The top bar's buttons from its left, after the set's file name: the set's buttons, the song's button's two parts, then
+/// those filling from its right.
+pub const TOP_BAR_ORDER: [Bar; 3] = [TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR];
 
-/// A part of the top bar that leaves it as the window narrows: the stripe in the page's color, or a command's button.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[cfg_attr(feature = "typescript", derive(serde::Serialize, serde::Deserialize, ts_rs::TS))]
-#[cfg_attr(feature = "typescript", serde(tag = "kind"))]
-pub enum TopBarPart {
-    Stripe,
-    Button { command: Command },
-}
-
-/// The top bar's parts in the order they leave it as the window narrows, the parts of one place leaving together; a
-/// part leaves only while the bar does not fit, and every button's key still works (the user, 2026-12-18): the stripe,
-/// the power button, the paint roller, Back to Arrange, Back, the set's File/Global page, the song's button whole, the
-/// Song wizard, Import MIDI.
-pub static TOP_BAR_LEAVING: [&[TopBarPart]; 9] = [
-    &[TopBarPart::Stripe],
-    &[TopBarPart::Button { command: Command::Power }],
-    &[TopBarPart::Button { command: Command::GlassColor }],
-    &[TopBarPart::Button { command: Command::BackToArrange }],
-    &[TopBarPart::Button { command: Command::Back }],
-    &[TopBarPart::Button { command: Command::SetSettings }],
-    &[
-        TopBarPart::Button { command: Command::SongSettings },
-        TopBarPart::Button { command: Command::Songs },
-    ],
-    &[TopBarPart::Button { command: Command::SongWizard }],
-    &[TopBarPart::Button { command: Command::ImportMidi }],
-];
+/// The square at the bottom right of the glass, which shows and hides the legend.
+pub static LEGEND_BUTTONS: Bar = Bar::new(&[&[Command::Legend]]);
 
 /// The sidebar's foot's, each shown in the modes it belongs to: Add first, in every mode whose list adds; Copy, in
 /// every mode whose list copies, dimmed where the row under the cursor cannot be copied; the Patterns mode's Add
@@ -142,17 +103,9 @@ pub static SET_PAGE_BUTTONS: Bar =
 /// The answers under a dialog that asks to confirm: YES, then NO.
 pub static CONFIRM_BUTTONS: Bar = Bar::new(&[&[Command::Yes, Command::No]]);
 
-/// The buttons under a page that has something of its own to listen to, a clip's, a pattern's, a scale's or an
-/// instrument's: Preview pattern, or Preview words in its place, and on a track's Instrument page Keyswitch map; then
-/// Listen, which stands on no other bar, and the top bar's Stop, repeated on the glass so that a person finds it there
-/// (the user, 2026-12-13).
-pub static LISTEN_BUTTONS: Bar = Bar::new(&[&[
-    Command::PreviewPattern,
-    Command::PreviewWords,
-    Command::KeyswitchMap,
-    Command::Listen,
-    Command::Stop,
-]]);
+/// The buttons under a track's Instrument page: Preview pattern, or Preview words in its place, and Keyswitch map.
+pub static INSTRUMENT_BUTTONS: Bar =
+    Bar::new(&[&[Command::PreviewPattern, Command::PreviewWords, Command::KeyswitchMap]]);
 
 /// The buttons at the foot of a plugin's settings on its track's Instrument page: Open, which opens the plugin's own
 /// window.
@@ -166,8 +119,8 @@ pub static MIDI_DEVICE_BUTTONS: Bar =
 /// The button under the Latency of a MIDI device, which measures it.
 pub static LATENCY_BUTTONS: Bar = Bar::new(&[&[Command::MeasureLatency]]);
 
-/// The buttons under a page whose tab has none of its own: its item's, then those that play what it shows.
-pub static PAGE_BUTTONS: [&Bar; 2] = [&ITEM_BUTTONS, &LISTEN_BUTTONS];
+/// The buttons under a page whose tab has none of its own: its item's, then its instrument's.
+pub static PAGE_BUTTONS: [&Bar; 2] = [&ITEM_BUTTONS, &INSTRUMENT_BUTTONS];
 
 /// The button under the tab that answers a pending object, such as the song wizard's Apply tab and an instrument's
 /// Presets tab.

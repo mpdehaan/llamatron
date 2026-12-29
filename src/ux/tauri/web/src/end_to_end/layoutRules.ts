@@ -8,23 +8,20 @@
 // no characters join, once a text is typed into a dialog's box.
 import {
   CHARACTER_GRID,
-  CLOCK,
+  CONTEXT_BAR,
+  CONTEXT_CELL,
+  CONTEXT_PLACE,
   CURSOR,
   CUT_TEXT,
   DROPDOWN,
-  FILTER,
   GAUGE,
   GLASS_PAGE,
   GLASS_STACK,
   LEAVING,
-  PAGE_CAPTION,
-  PATH,
-  SIDEBAR_HEADING,
+  LEGEND_SQUARE,
   SIDEBAR_LIST,
   SONG_BUTTON,
   STATUS,
-  STATUS_SEPARATOR,
-  STRIPE,
   SUBWINDOW,
   TOP_BAR,
 } from '../classNames';
@@ -71,8 +68,6 @@ const INK_SIZE = 40;
 const INK_ROOM = 80;
 const PIXEL_BYTES = 4;
 const OPACITY_BYTE = 3;
-/** How far a room may be from a number of spaces and be that many: the engine's fractions of a pixel. */
-const SPACE_GRAIN = 0.1;
 /** How far a row may stand past the area that scrolls it, which scrolls by whole pixels. */
 const ROW_EDGE = 1;
 /** How far a text may run past a box that clips it, in pixels: none a person could see, for WebKit cuts a text with an
@@ -103,11 +98,10 @@ const RULE = {
   CutNamesWhole: 7,
   OneCursor: 8,
   DrawingsInOneGrid: 9,
-  BottomsMeet: 11,
-  TopsMeet: 12,
-  FirstButtonOverGlass: 13,
-  ClockOverGlass: 14,
-  StripsLineUp: 15,
+  PageBesideSidebar: 11,
+  BarsStartOnOneEdge: 13,
+  BarsEndOnOneEdge: 14,
+  PlacesLineUp: 15,
   DialogTabsWhole: 16,
   FieldsAboveDrawing: 17,
   CursorValueReads: 18,
@@ -133,7 +127,7 @@ const RULE = {
   TableColumnsWholePixels: 41,
   SidebarEndsOnWholeRow: 43,
   TopBarIconsOneSize: 44,
-  StatusEndsTheStrip: 45,
+  StatusBesideClock: 45,
   TextLargeEnough: 47,
   TabsDrawnAsTabs: 48,
   RemarksOverLegend: 49,
@@ -147,6 +141,7 @@ const RULE = {
   FoldMarksAsTallAsLetters: 58,
   DarkBarsNameThePanel: 59,
   LinesBetweenTilesAlike: 60,
+  TrackNamesOverClipNames: 61,
 } as const;
 type Rule = (typeof RULE)[keyof typeof RULE];
 /** The rules that have looked at nothing since the rules were last run. */
@@ -265,12 +260,10 @@ function pickerMarksAlign(glass: HTMLElement): string[] {
   });
 }
 
-/** Rule 33: every button of the top bar shown, the sidebar's mode keys, the song's button and every other, stands on
- * one top and one bottom, so that all are one height on one line. */
+/** Rule 33: the set's name, the song's button and every other button of the top bar have one top and one bottom, so that
+ * all are one height on one line. */
 function topBarButtonsLevel(bar: HTMLElement): string[] {
-  const buttons = all(bar, `.mode, .bar-button, .${SONG_BUTTON}`).filter(
-    (button) => button.getClientRects().length > 0,
-  );
+  const buttons = all(bar, `.set-name, .bar-button, .${SONG_BUTTON}`);
   const first = buttons.at(0)?.getBoundingClientRect();
   if (!first) {
     return [];
@@ -283,21 +276,25 @@ function topBarButtonsLevel(bar: HTMLElement): string[] {
     .map((button) => `33: ${button.dataset.action ?? button.className} is not as tall as the top bar's other buttons`);
 }
 
-/** Rule 44: every icon of the top bar shown is as tall as the sidebar's modes' beside it, its top on a whole pixel, and
- * after the modes, which share the sidebar's width, its left too, so that each is drawn sharp. */
+/** The dots a pixel is drawn with across on the screens the window is drawn for. */
+const DOTS_A_PIXEL = 2;
+
+/** Rule 44: every icon of the top bar is as tall as the first, its top and its left on a whole dot, so that each is
+ * drawn sharp. */
 function topBarIconsOneSize(bar: HTMLElement): string[] {
-  const icons = all(bar, '.mode .icon, .bar-button .icon').filter((icon) => icon.getClientRects().length > 0);
-  const tall = bar.querySelector('.mode .icon')?.getBoundingClientRect().height ?? 0;
-  const isWhole = (edge: number) => Math.abs(edge - Math.round(edge)) < LEAST_PART;
+  const icons = all(bar, '.bar-button .icon');
+  const tall = icons.at(0)?.getBoundingClientRect().height ?? 0;
+  const isWhole = (edge: number) =>
+    Math.abs(edge * DOTS_A_PIXEL - Math.round(edge * DOTS_A_PIXEL)) < LEAST_PART * DOTS_A_PIXEL;
   return lookedAt(RULE.TopBarIconsOneSize, icons)
     .filter((icon) => {
       const { left, top, height } = icon.getBoundingClientRect();
-      return height !== tall || !isWhole(top) || !(isWhole(left) || icon.closest('.mode'));
+      return height !== tall || !isWhole(top) || !isWhole(left);
     })
     .map((icon) => {
       const { left, top, height } = icon.getBoundingClientRect();
       const action = icon.closest<HTMLElement>('[data-action]')?.dataset.action ?? '';
-      return `44: ${action}'s icon, ${height} tall at ${left}, ${top}, is not a mode's ${tall} on whole pixels`;
+      return `44: ${action}'s icon, ${height} tall at ${left}, ${top}, is not ${tall} tall on whole dots`;
     });
 }
 
@@ -611,156 +608,88 @@ function foldMarksAsTallAsLetters(region: HTMLElement): string[] {
   });
 }
 
-/** Rule 11: the sidebar's foot, its buttons or else its glass, ends on the line the page's glass ends on. */
-function bottomsMeet(sidebar: HTMLElement): string[] {
-  const foot = sidebar.lastElementChild?.getBoundingClientRect();
-  const page = document.querySelector(`.${GLASS_STACK}`)?.getBoundingClientRect();
-  if (!foot || !page) {
+/** An element's box; none where it is not on the page. */
+const boxShown = (selector: string) => document.querySelector(selector)?.getBoundingClientRect();
+
+/** Rule 11: the page's glass is just right of the sidebar, its list open or not, the two of one height. */
+function pageBesideSidebar(): string[] {
+  const [sidebar, page] = [boxShown('.sidebar'), boxShown(`.${GLASS_STACK}`)];
+  if (!sidebar || !page) {
     return [];
   }
-  return isOneEdge(lookedAt(RULE.BottomsMeet, [foot.bottom, page.bottom]))
-    ? []
-    : [`11: the sidebar ends at ${foot.bottom}, the page's glass at ${page.bottom}`];
-}
-
-/** Rule 12: the sidebar's glass, which holds its filter box and its list, starts on the line the page's glass starts
- * on. */
-function topsMeet(sidebar: HTMLElement): string[] {
-  const first = sidebar.querySelector('.sidebar-glass')?.getBoundingClientRect();
-  const page = document.querySelector(`.${GLASS_STACK}`)?.getBoundingClientRect();
-  if (!first || !page) {
-    return [];
-  }
-  return isOneEdge(lookedAt(RULE.TopsMeet, [first.top, page.top]))
-    ? []
-    : [`12: the sidebar's glass starts at ${first.top}, the page's glass at ${page.top}`];
-}
-
-/** Rule 13: the top bar's first part after the sidebar's mode keys, Back to Arrange where the window has room for it,
- * stands in line with the page's glass, its left edge the glass's. */
-function firstButtonOverGlass(): string[] {
-  const parts = all(document.body, `.${TOP_BAR} > :not(.modes, .button-bar), .${TOP_BAR} > .button-bar > *`);
-  const first = parts.find((part) => part.getClientRects().length > 0)?.getBoundingClientRect();
-  const stack = document.querySelector(`.${GLASS_STACK}`)?.getBoundingClientRect();
-  if (!first || !stack || isOneEdge(lookedAt(RULE.FirstButtonOverGlass, [first.left, stack.left]))) {
-    return [];
-  }
-  return [`13: the top bar's first button starts at ${first.left}, the glass at ${stack.left}`];
-}
-
-/** Rule 14: the top bar's clock ends on the right where the page's glass does. */
-function clockOverGlass(): string[] {
-  const clock = document.querySelector(`.${CLOCK}`)?.getBoundingClientRect();
-  const stack = document.querySelector(`.${GLASS_STACK}`)?.getBoundingClientRect();
-  if (!clock || !stack || isOneEdge(lookedAt(RULE.ClockOverGlass, [clock.right, stack.right]))) {
-    return [];
-  }
-  return [`14: the clock ends at ${clock.right}, the glass at ${stack.right}`];
-}
-
-/** Rule 15: the sidebar's heading and the page's caption, strips of glass, stand on one line, of one height, taller
- * than the sidebar's filter box, each as wide as the glass under it: the heading the sidebar's glass's, the caption the
- * page's. */
-function stripsLineUp(sidebar: HTMLElement): string[] {
-  const box = (element: Element | null | undefined) => element?.getBoundingClientRect();
-  const heading = box(sidebar.querySelector(`.${SIDEBAR_HEADING}`));
-  const caption = box(document.querySelector(`.${PAGE_CAPTION}`));
-  const glass = box(sidebar.querySelector('.sidebar-glass'));
-  const page = box(document.querySelector(`.${GLASS_STACK}`));
-  const filter = box(sidebar.querySelector(`.${FILTER}`));
-  if (!heading || !caption || !glass || !page || !filter) {
-    return ['15: a strip, the glass under it or the filter box is not shown'];
-  }
-  const low = caption.height > filter.height ? [] : [`15: the strips are ${caption.height} tall, as the filter box is`];
   const edges: [string, number[]][] = [
-    ['the strips start on different lines', [heading.top, caption.top]],
-    ['the strips end on different lines', [heading.bottom, caption.bottom]],
-    ["the heading is not the sidebar's glass's width", [heading.left, glass.left]],
-    ["the heading is not the sidebar's glass's width", [heading.right, glass.right]],
-    ["the caption is not the page's glass's width", [caption.left, page.left]],
-    ["the caption is not the page's glass's width", [caption.right, page.right]],
+    ['the sidebar and the page start on different lines', [sidebar.top, page.top]],
+    ['the sidebar and the page end on different lines', [sidebar.bottom, page.bottom]],
+    ['the page does not start where the sidebar ends', [sidebar.right, page.left]],
   ];
-  const uneven = lookedAt(RULE.StripsLineUp, edges)
-    .filter(([, both]) => !isOneEdge(both))
-    .map(([problem, both]) => `15: ${problem}: ${both.join(', ')}`);
-  return [...low, ...uneven];
+  return unevenEdges(lookedAt(RULE.PageBesideSidebar, edges)).map((problem) => `11: ${problem}`);
 }
 
-/** The spaces of its type between the path and the status: as few as leave the separator out, and as few as hold it. */
-const SPACES_APART = 4;
-const SPACES_OF_SEPARATOR = 3;
-
-/** The texts of the path cut for want of room, and whether its last part, whose page is shown, is among them. */
-export function cutInPath(path: HTMLElement): { texts: string[]; isLastCut: boolean } {
-  const cut = all(path, `.${CUT_TEXT}`).filter((element) => element.scrollWidth > element.clientWidth + SAME_EDGE);
-  return {
-    texts: cut.map((element) => element.textContent),
-    isLastCut: cut.some((element) => element.closest('.path-part:last-child') !== null),
-  };
+/** The edges that are to be one and are not, each with what is wrong with it and where they are. */
+function unevenEdges(edges: [string, number[]][]): string[] {
+  return edges.filter(([, both]) => !isOneEdge(both)).map(([problem, both]) => `${problem}: ${both.join(', ')}`);
 }
 
-/** The least width the styles give a text of the strip, which its room grows from. */
-function leastWidth(element: HTMLElement): number {
-  return parseFloat(getComputedStyle(element).flexBasis);
-}
-
-/** Rule 45: the path carries its whole text for the mouse-over, and is cut only where the strip is full, its last part
- * only once every part before it is as narrow as they get; the status, where one is told, ends where the strip's room
- * does, four spaces or more after the path, or else three with the separator between them; the status is cut only where
- * it stands that close, and the path beside it only once the status is as narrow as it gets; and the top bar's stripe
- * holds no words. */
-function statusEndsTheStrip(): string[] {
-  const strip = document.querySelector<HTMLElement>(`.${PAGE_CAPTION}`);
-  const [path, status] = [PATH, STATUS].map((part) => strip?.querySelector<HTMLElement>(`:scope > .${part}`));
-  const words = document.querySelector(`.${STRIPE}`)?.textContent ? ["45: the top bar's stripe holds words"] : [];
-  if (!strip || !path) {
-    return words;
+/** Rule 13: the top bar's set name and the llama under it start on one edge. */
+function barsStartOnOneEdge(): string[] {
+  const [name, llama] = [boxShown(`.${TOP_BAR} .set-name`), boxShown('.llama')];
+  if (!name || !llama || isOneEdge(lookedAt(RULE.BarsStartOnOneEdge, [name.left, llama.left]))) {
+    return [];
   }
-  const end = strip.getBoundingClientRect().right - parseFloat(getComputedStyle(strip).paddingRight);
-  const problems = [...pathProblems(path, end), ...(status ? statusProblems({ strip, path, status, end }) : [])];
-  return [...words, ...problems.filter(([isBroken]) => isBroken).map(([, problem]) => `45: ${problem}`)];
+  return [`13: the set's name starts at ${name.left}, the llama at ${llama.left}`];
 }
 
-/** Whether each thing the path could break is broken, and what it says; the strip's room ending where given. */
-function pathProblems(path: HTMLElement, end: number): [boolean, string][] {
-  const cut = cutInPath(path);
-  const isAlone = path.nextElementSibling === null;
-  const earlier = all(path, '.path-part:not(:last-child)');
-  const isRoomEarlier = earlier.some((part) => part.getBoundingClientRect().width > leastWidth(part) + SAME_EDGE);
-  const right = path.getBoundingClientRect().right;
-  return [
-    [!path.title, 'the path has no whole text for the mouse-over'],
-    [right > end + SAME_EDGE, `the path ends at ${right}, past the strip's room at ${end}`],
-    [path.scrollWidth > path.clientWidth + SAME_EDGE, "the path's texts run past the room it has"],
-    [isAlone && cut.texts.length > 0 && right < end - SHARED_BORDER, `${cut.texts.join(', ')} is cut with room left`],
-    [cut.isLastCut && isRoomEarlier, "the path's last part is cut before the parts before it"],
-  ];
+/** Rule 14: the top bar's last button and the clock under it end on one edge. */
+function barsEndOnOneEdge(): string[] {
+  const [last, clock] = [boxShown(`.${TOP_BAR} > .button-bar:last-child`), boxShown('.clock')];
+  if (!last || !clock || isOneEdge(lookedAt(RULE.BarsEndOnOneEdge, [last.right, clock.right]))) {
+    return [];
+  }
+  return [`14: the top bar's last button ends at ${last.right}, the clock at ${clock.right}`];
 }
 
-type StripParts = { strip: HTMLElement; path: HTMLElement; status: HTMLElement; end: number };
+/** Rule 15: the llama and the places of the line over the page, blank or not, are on one line and of one height, the
+ * places of one width and one gap apart, and each thing fills its place. */
+function placesLineUp(): string[] {
+  const boxes = (selector: string) => all(document.body, selector).map((element) => element.getBoundingClientRect());
+  const places = lookedAt(RULE.PlacesLineUp, boxes(`.${CONTEXT_PLACE}`));
+  const line = [...boxes('.llama'), ...places];
+  const cells = all(document.body, `.${CONTEXT_CELL}`);
+  const isFilled = (cell: HTMLElement) =>
+    isOneEdge([cell.offsetWidth, cell.parentElement?.offsetWidth ?? 0]) &&
+    isOneEdge([cell.offsetHeight, cell.parentElement?.offsetHeight ?? 0]);
+  const problems = unevenEdges([
+    ['the places start on different lines', line.map((box) => box.top)],
+    ['the places end on different lines', line.map((box) => box.bottom)],
+    ['the places are of different widths', places.map((box) => box.width)],
+    ['the places are different gaps apart', pairs(line).map(([one, next]) => next.left - one.right)],
+  ]);
+  const unfilled = cells.filter((cell) => !isFilled(cell)).map((cell) => `${cell.textContent} does not fill its place`);
+  return [...problems, ...unfilled].map((problem) => `15: ${problem}`);
+}
 
-/** Whether each thing the status beside the path could break is broken, and what it says. */
-function statusProblems({ strip, path, status, end }: StripParts): [boolean, string][] {
-  lookedAt(RULE.StatusEndsTheStrip, [status]);
+/** Rule 45: the status, where one is told, is on the line over the page, a gap before the clock, and is cut only where
+ * it is as wide as it gets. */
+function statusBesideClock(): string[] {
+  const status = document.querySelector<HTMLElement>(`.${CONTEXT_BAR} > .${STATUS}`);
+  const [line, clock] = [boxShown(`.${CONTEXT_BAR}`), boxShown('.clock')];
+  if (!status || !line || !clock) {
+    return [];
+  }
+  lookedAt(RULE.StatusBesideClock, [status]);
   const told = status.getBoundingClientRect();
-  const spaces = (told.left - path.getBoundingClientRect().right) / parseFloat(getComputedStyle(path).columnGap);
-  const isSeparated = all(strip, `.${STATUS_SEPARATOR}`).some((separator) => separator.getClientRects().length > 0);
-  const isClose = spaces < SPACES_APART - SPACE_GRAIN;
-  const isAtEdge = Math.abs(spaces - SPACES_APART) <= SPACE_GRAIN;
+  const most = (line.width * parseFloat(getComputedStyle(status).maxWidth)) / PERCENT;
   const isCut = all(status, `.${CUT_TEXT}`).some((text) => text.scrollWidth > text.clientWidth + SAME_EDGE);
-  const isPathCut = cutInPath(path).texts.length > 0;
-  return [
-    [!isOneEdge([told.right, end]), `the status ends at ${told.right}, the strip's room at ${end}`],
-    [spaces < SPACES_OF_SEPARATOR - SPACE_GRAIN, `the status starts ${spaces} spaces after the path`],
-    [
-      !isAtEdge && isSeparated !== isClose,
-      `the separator ${isSeparated ? 'shows' : 'is left out'}, ${spaces} spaces being left`,
-    ],
-    [isCut && spaces > SPACES_OF_SEPARATOR + SPACE_GRAIN, `the status is cut with ${spaces} spaces left`],
-    [isPathCut && told.width > leastWidth(status) + SAME_EDGE, 'the path is cut before the status is'],
-    [isCut && told.width < leastWidth(status) - SAME_EDGE, `the status is cut to ${told.width}, less than its least`],
+  const problems: [boolean, string][] = [
+    [!isInside(told, line), 'the status runs past the line over the page'],
+    [told.right >= clock.left, `the status ends at ${told.right}, the clock starting at ${clock.left}`],
+    [isCut && told.width < most - SAME_EDGE, `the status is cut to ${told.width}, less than its most, ${most}`],
   ];
+  return problems.filter(([isBroken]) => isBroken).map(([, problem]) => `45: ${problem}`);
 }
+
+/** The whole, in the parts a percentage counts. */
+const PERCENT = 100;
 
 /** Rule 16: every text of each of a dialog's tabs, the one shown and those drawn unseen under it, and of an open
  * dropdown's rows, shows whole, as a person sees it: its whole width, measured in its own font, runs past neither its
@@ -822,8 +751,9 @@ function cursorsRowWhole(): string[] {
   });
   return lookedAt(RULE.CursorsRowWhole, cursors).flatMap(({ row, area }) => {
     const [place, room] = [row.getBoundingClientRect(), area.getBoundingClientRect()];
-    const isWhole = place.top >= room.top - ROW_EDGE && place.bottom <= room.bottom + ROW_EDGE;
-    return isWhole ? [] : [`40: the cursor's row "${row.textContent}" is cut by the area that scrolls it`];
+    const cut = Math.max(room.top - place.top, place.bottom - room.bottom);
+    const words = `40: the cursor's row "${row.textContent}" is cut by the area that scrolls it, by ${cut.toFixed(1)}px`;
+    return cut <= ROW_EDGE ? [] : [words];
   });
 }
 
@@ -1232,9 +1162,9 @@ function tablePartsRowsLevel(): string[] {
   });
 }
 
-/** What an area that scrolls contains that a person reads or clicks, as against its blank room: a column's heading and a
- * text area's lines among them. */
-const HELD_THINGS = `[data-target], .table-row, .field, .info, .${COLUMN_HEADING}, .${CHARACTER_GRID}, .${TEXT_LINES}`;
+/** What an area that scrolls contains that a person sees, as against its blank room: a column's heading, a text area's
+ * lines and the panel of a part's settings, whose outline ends at its foot, among them. */
+const HELD_THINGS = `[data-target], .table-row, .field, .info, .${COLUMN_HEADING}, .${CHARACTER_GRID}, .${TEXT_LINES}, .${PART_PANEL}`;
 
 /** Rule 28: every area's scroll mark, the tab box's, a boxed list's, the sidebar list's and every other, shows only
  * where something it holds stands past its room, never for blank lines alone. */
@@ -1540,17 +1470,18 @@ export function brokenRules(): string[] {
         ...topBarIconsOneSize(topBar),
       ].map((problem) => `top bar: ${problem}`)
     : [];
-  const drawn = [
-    ...drawingsSitInOneGrid(glass),
-    ...charactersFitOneCell(glass),
-    ...scrollMarksClear(glass),
-    ...bottomsMeet(sidebar),
-    ...topsMeet(sidebar),
-  ];
-  // The glass shows the keys' cursor only while the keys are on the page: neither in the sidebar nor on the top bar.
-  const isKeysOnPage = !sidebar.dataset.keysIn && !document.querySelector(`.${TOP_BAR} .${CURSOR}`);
+  const drawn = [...drawingsSitInOneGrid(glass), ...charactersFitOneCell(glass), ...scrollMarksClear(glass)];
+  // The page shows the keys' cursor only while the keys are on it: not in the sidebar, on the top bar or on the line.
+  const isOnBars = document.querySelector(`:is(.${TOP_BAR}, .${CONTEXT_BAR}) .${CURSOR}`) !== null;
+  const isKeysOnPage = !sidebar.dataset.keysIn && !isOnBars;
   const onGlass = everywhere(glass, glass, isKeysOnPage ? MOST_CURSORS : 0);
-  const across = [...firstButtonOverGlass(), ...clockOverGlass(), ...stripsLineUp(sidebar), ...statusEndsTheStrip()];
+  const across = [
+    ...pageBesideSidebar(),
+    ...barsStartOnOneEdge(),
+    ...barsEndOnOneEdge(),
+    ...placesLineUp(),
+    ...statusBesideClock(),
+  ];
   return [
     ...rowsAlign(glass),
     ...pickerMarksAlign(glass),
@@ -1592,6 +1523,7 @@ export function brokenRules(): string[] {
     ...acrossMarkBetweenGridAndLegend(glass),
     ...drawingsAsTallAsTheirLines(glass),
     ...picturesInTheirRoom(),
+    ...trackNamesOverClipNames(),
   ];
 }
 
@@ -1645,6 +1577,27 @@ function picturesInTheirRoom(): string[] {
   return lookedAt(RULE.PicturesInTheirRoom, all(document.body, '.clip-cell > .clip-picture')).flatMap((picture) => {
     const name = picture.closest('.clip-cell')?.querySelector('.name')?.textContent;
     return pictureFaults(picture).map((fault) => `53: the picture of the clip ${name} ${fault}`);
+  });
+}
+
+/** The left edge of an element. */
+function leftOf(element: Element): number {
+  return element.getBoundingClientRect().left;
+}
+
+/** Rule 61: on Arrange, a track's name and its instrument's name start where the names of the track's clips do. */
+function trackNamesOverClipNames(): string[] {
+  const clips = all(document.body, '.arrange-grid > .clip-cell.playable');
+  return all(document.body, '.arrange-grid > .track-header:not(.add)').flatMap((header) => {
+    const under = clips.filter((clip) => isOneEdge([leftOf(clip), leftOf(header)]));
+    const clipNames = lookedAt(
+      RULE.TrackNamesOverClipNames,
+      under.flatMap((clip) => all(clip, '.name')),
+    );
+    const names = all(header, '.name, .instrument');
+    return names
+      .filter((name) => clipNames.some((clipName) => !isOneEdge([leftOf(name), leftOf(clipName)])))
+      .map((name) => `61: the track's ${name.textContent} does not start where its clips' names do`);
   });
 }
 
@@ -1704,20 +1657,22 @@ function tabsDrawnAsTabs(): string[] {
   });
 }
 
-/** Where the legend's line was last seen on each page, by the page's path and the size of the glass and its type. */
+/** Where the legend's line was last seen on each page, by the page's visit and its tabs, and the size of the glass and its
+ * type. */
 const legendTops = new Map<string, number>();
 
 /** Rule 54: the legend's line is at one place on a page wherever the page's cursor is, on each of its tabs, while the
  * glass and its type have the same size; and the legend is as tall as the longest legend of the page's places, a line
- * at least, and no taller. */
+ * at least, and no taller, but where the square beside it is. */
 export function legendInPlace(glass: HTMLElement): string[] {
   const [legend] = lookedAt(RULE.LegendStaysInPlace, all(glass, '.page-legend'));
   if (!legend) {
     return [];
   }
   const { top, bottom } = legend.getBoundingClientRect();
-  const path = document.querySelector(`.${PATH}`)?.textContent ?? '';
-  const page = [path, glass.clientWidth, glass.clientHeight, getComputedStyle(legend).fontSize].join(' ');
+  const tabs = [...glass.querySelectorAll(TAB)].map(titleOf);
+  const size = [glass.clientWidth, glass.clientHeight, getComputedStyle(legend).fontSize];
+  const page = [glass.dataset.visit, ...tabs, ...size].join(' ');
   const was = legendTops.get(page) ?? top;
   legendTops.set(page, top);
   const line = lineOf(legend);
@@ -1725,7 +1680,8 @@ export function legendInPlace(glass: HTMLElement): string[] {
     top + line,
     ...all(legend, `.page-legend-key, .${LEGEND_ROOM}`).map((part) => part.getBoundingClientRect().bottom),
   );
-  const isRoomUsed = bottom - lowest < line * HALF;
+  const square = document.querySelector(`.${LEGEND_SQUARE}`)?.getBoundingClientRect();
+  const isRoomUsed = bottom - lowest < line * HALF || isOneEdge([top, square?.top ?? 0]);
   return [
     ...(isOneEdge([was, top]) ? [] : [`54: the legend's line moved from ${was} to ${top}`]),
     ...(isRoomUsed ? [] : ['54: the legend has a line that no legend of the page fills']),

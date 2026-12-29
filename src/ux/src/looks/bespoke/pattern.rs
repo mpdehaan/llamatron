@@ -17,8 +17,8 @@ use llamatron_model::pages::page::Page;
 use llamatron_model::pages::row_sections::RowSection;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::navigation::focus::FieldId;
+use llamatron_session::navigation::open_pages::PageVisit;
 use llamatron_session::navigation::page_address::PageAddress;
-use llamatron_session::navigation::trail::PageVisit;
 use llamatron_session::pattern_page::{MelodicView, PatternPage, PatternShown, PatternView};
 use llamatron_strings::labels;
 use llamatron_strings::shown::{section_heading, section_mark, SectionState};
@@ -134,7 +134,7 @@ pub(crate) fn lay_out_roll(
 pub(crate) fn shown_pattern(document: &Document, visit: &PageVisit) -> Option<UiShownPattern> {
     let name = pattern_name(document, visit)?.to_string();
     let tab = shown_tab(document, visit)?;
-    let opened_clip = visit.opened_clip;
+    let opened_clip = visit.context.clip();
     Some(UiShownPattern { name, tab, view: view_on(tab, visit), opened_clip })
 }
 

@@ -87,6 +87,22 @@ struct ListenOnSong {
     revision: u64,
 }
 
+/// What plays: the song or scenes of it, one clip started on its own, or the preview, which plays a pattern, an
+/// instrument, a scale or a sound beside the song.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PlayedKind {
+    Song,
+    Clip,
+    Preview,
+}
+
+/// What plays and where it is: for the song the seconds from its first scene, else those since it started.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PlayingTime {
+    pub kind: PlayedKind,
+    pub seconds: f64,
+}
+
 impl Playback {
     /// What the plugins said since last asked that the session acts on: a pick loaded, a plugin's new state.
     pub fn take_plugin_news(&mut self) -> Vec<PluginNews> {
@@ -426,11 +442,6 @@ impl Playback {
         self.preview.playing().is_some_and(PreviewSource::is_listen) || self.is_clip_looping()
     }
 
-    /// Whether the song, a scene or a clip of it plays, but a clip listened to, or waits for its plugins to start.
-    pub fn is_song_playing(&self) -> bool {
-        self.is_song_started() && !self.is_clip_looping()
-    }
-
     /// Whether one clip loops on its own, or waits for its plugins to.
     fn is_clip_looping(&self) -> bool {
         match &self.waiting {
@@ -554,6 +565,17 @@ impl Playback {
         let what = document.current_song_name().to_string();
         let message = named(messages::MSG_LOOPING, &[(fill::WHAT, what.as_str().into())]);
         self.start_song(document, SongStart::Loop, (&what, &message))
+    }
+
+    /// What plays now and how long it has, for the clock; none while nothing plays.
+    pub fn playing_time(&self) -> Option<PlayingTime> {
+        let preview = self.preview.transport().elapsed();
+        let clip = self.transport.clips_elapsed();
+        let time = |kind: PlayedKind| move |seconds: f64| PlayingTime { kind, seconds };
+        preview
+            .map(time(PlayedKind::Preview))
+            .or_else(|| clip.map(time(PlayedKind::Clip)))
+            .or_else(|| self.transport.elapsed().map(time(PlayedKind::Song)))
     }
 
     /// What loops now, as the clock names it (LOOP-1.3): the song where it loops, else the pattern a Listen loops, else

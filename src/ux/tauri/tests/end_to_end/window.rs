@@ -1,22 +1,19 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The window as a whole, held at every stop of the tour: it shows its regions, each in the same place as on Arrange;
-//! the top bar reads in its order from its left, its clock stands farthest right, Preview pattern shows only where it
-//! applies and nothing else in the bar moves;
-//! the layout rules hold; one thing at most shows the keys' cursor, and nothing but a text box holds the web engine's
-//! focus; every tab shows its icon; every button and icon outside the glass says what it does under the
-//! pointer; a details page covers the page area whole with its stripe, Back to Arrange applying and the caption naming
-//! what it edits above the glass, and Arrange stands whole in place. Measured only when asked, in the real window: a key's
-//! answer is painted inside the budget.
+//! The window as a whole, checked at every stop of the tour: it shows its regions, the bars in the same place as on
+//! Arrange and the page beside the sidebar; the top bar reads in its order from its left and nothing in it moves;
+//! the layout rules are followed; one thing at most shows the keys' cursor, and nothing but a text box has the web
+//! engine's focus; every tab shows its icon; every button and icon round the page says what it does under the
+//! pointer; and a page covers the page area whole and is named, by its place on the line over it or by its tabs.
+//! Measured only when asked, in the real window: a key's answer is painted inside the budget.
 
 use std::collections::BTreeSet;
 
-use llamatron_model::commands::availability::Availability;
-use llamatron_model::commands::bars::{Bar, TOP_BAR, TOP_BAR_ARRANGE, TOP_BAR_ORDER};
+use llamatron_model::commands::bars::TOP_BAR_ORDER;
 use serde::Deserialize;
 
-use crate::constants::{CLOCK, DOWN, NAMES, RIGHT};
+use crate::constants::{DOWN, NAMES, RIGHT};
 use crate::{UiDoorStep, UiPageBox, UiPageDoor, UiPressTimes};
 
 /// The presses a measurement walks, and the share of them whose change must show on the first frame after the key.
@@ -27,8 +24,6 @@ const SHARE_PAINTED_FIRST: f64 = 0.95;
 /// The most llamatron's own work for a key may take, from the key to its description applied, in 95 of 100 presses
 /// (answer 1058), in milliseconds.
 const OWN_WORK_MOST: f64 = 8.0;
-/// The one thing whose place may change from stop to stop: Preview pattern, shown only where a pattern can be previewed.
-const MOVABLE: &str = "PreviewPattern";
 
 /// Everything one stop of the tour reads at once: the regions' boxes, the layout rules broken and those that looked at
 /// nothing, the top bar, the tabs drawn without an icon, the buttons silent under the pointer, how the page area is
@@ -54,30 +49,20 @@ pub(crate) struct UiStopReport {
 #[derive(Deserialize, Debug, PartialEq, Clone)]
 struct UiRegionBoxes {
     top_bar: Option<UiPageBox>,
+    context_bar: Option<UiPageBox>,
     sidebar: Option<UiPageBox>,
-    page: Option<UiPageBox>,
-    stripe: Option<UiPageBox>,
     glass_stack: Option<UiPageBox>,
     sidebar_list: Option<UiPageBox>,
     glass: Option<UiPageBox>,
 }
 
 impl UiRegionBoxes {
-    /// The regions as they must stand at every stop: the stripe left out, since it takes whatever room the top bar's
-    /// buttons leave, which differ from page to page.
-    fn standing(&self) -> UiRegionBoxes {
-        UiRegionBoxes { stripe: None, ..self.clone() }
-    }
-
-    /// What is wrong with the stripe in the top bar: missing, empty, or standing out of the bar.
-    fn stripe_off_the_top_bar(&self) -> Option<String> {
-        let (Some(stripe), Some(bar)) = (self.stripe, self.top_bar) else {
-            return Some(format!("the stripe or the top bar is not shown: {self:?}"));
-        };
-        let is_in = stripe.width > 0.0
-            && stripe.top >= bar.top - EDGE_GRAIN
-            && stripe.top + stripe.height <= bar.top + bar.height + EDGE_GRAIN;
-        (!is_in).then(|| format!("the stripe {stripe:?} does not stand in the top bar {bar:?}"))
+    /// The regions that are in one place whatever is shown: the two bars, and the page's top and right edges and its
+    /// height, its left edge being the sidebar's right one, which its open list moves.
+    fn fixed(&self) -> Vec<Option<UiPageBox>> {
+        let from_the_right =
+            |page: UiPageBox| UiPageBox { left: page.left + page.width, width: 0.0, ..page };
+        vec![self.top_bar, self.context_bar, self.glass_stack.map(from_the_right)]
     }
 }
 
@@ -89,20 +74,14 @@ struct UiTopBarThing {
     box_: UiPageBox,
 }
 
-/// The top bar's things shown, from its left, whether its stripe is shown, and the glass's color.
+/// The top bar's things shown, from its left, and the glass's color.
 #[derive(Deserialize, Debug)]
 pub(crate) struct UiTopBarShown {
     things: Vec<UiTopBarThing>,
-    pub(crate) is_stripe_shown: bool,
     pub(crate) glass: String,
 }
 
 impl UiTopBarShown {
-    /// Whether the thing of this name (a button's action, or what it is) is shown.
-    pub(crate) fn shows(&self, name: &str) -> bool {
-        self.things.iter().any(|thing| thing.name == name)
-    }
-
     /// The names of the things shown, from the bar's left.
     pub(crate) fn names(&self) -> Vec<String> {
         self.things.iter().map(|thing| thing.name.clone()).collect()
@@ -110,16 +89,16 @@ impl UiTopBarShown {
 }
 
 /// How the page area is covered: the glass shown whole inside it, nothing scrolled, how many of Arrange's headers
-/// and cells show, the stripe's color, the caption above the glass, and Back to Arrange's words, empty where it is greyed
-/// stands.
+/// and cells show, whether Arrange is the page shown, what the page shown is, empty on Arrange, and the names of the
+/// things on the line over the page.
 #[derive(Deserialize, Debug)]
 pub(crate) struct UiCovering {
     is_inside: bool,
     scrolled: f64,
     arrange_shown: u32,
-    stripe: String,
+    pub(crate) is_on_arrange: bool,
     pub(crate) caption: String,
-    pub(crate) back: String,
+    pub(crate) on_line: Vec<String>,
 }
 
 /// Every word on the glass, the tab chosen, the labels of its fields and table rows, and whether the
@@ -138,16 +117,11 @@ pub(crate) struct UiBaseline {
     top_bar: Vec<UiTopBarThing>,
 }
 
-/// What the window itself says a stop should show: where Preview pattern stands.
-pub(crate) struct UiWindowFacts {
-    pub(crate) preview: Availability,
-}
-
 impl UiBaseline {
     /// The first stop as the baseline, with what is wrong with it: a region not shown.
     pub(crate) fn of(first: &UiStopReport) -> (UiBaseline, Vec<String>) {
         let regions = &first.regions;
-        let each = [regions.top_bar, regions.sidebar, regions.page, regions.stripe, regions.glass];
+        let each = [regions.top_bar, regions.context_bar, regions.sidebar, regions.glass];
         let is_each_shown = each.iter().all(|region| region.is_some_and(|box_| box_.width > 0.0));
         let problems = if is_each_shown {
             Vec::new()
@@ -159,19 +133,12 @@ impl UiBaseline {
 }
 
 /// What is wrong at a stop, by every rule of the window as a whole.
-pub(crate) fn stop_problems(
-    report: &UiStopReport,
-    baseline: &UiBaseline,
-    facts: &UiWindowFacts,
-) -> Vec<String> {
+pub(crate) fn stop_problems(report: &UiStopReport, baseline: &UiBaseline) -> Vec<String> {
     let mut problems = report.layout.clone();
-    if report.regions.standing() != baseline.regions.standing() {
+    if report.regions.fixed() != baseline.regions.fixed() {
         problems.push(format!("the regions moved: {:?}", report.regions));
     }
-    if let Some(problem) = report.regions.stripe_off_the_top_bar() {
-        problems.push(problem);
-    }
-    problems.extend(top_bar_problems(&report.top_bar, &baseline.top_bar, facts.preview));
+    problems.extend(top_bar_problems(&report.top_bar, &baseline.top_bar));
     problems
         .extend(report.tabs_without_icon.iter().map(|tab| format!("the tab {tab} has no icon")));
     problems
@@ -212,64 +179,32 @@ impl UiStopReport {
     }
 }
 
-/// What is wrong with a top bar beside Arrange's: from its left, after the sidebar's mode keys, not Back to Arrange, the
-/// set's file name, the set's buttons, the song's button's two parts and the Song wizard in the order the top bar lists them; Preview
-/// pattern
-/// shown where it
-/// cannot apply or missing where it can; the clock not farthest right; and anything else moved (the set's file name by
-/// its left edge, as it is cut at its right where the bar is crowded).
-fn top_bar_problems(
-    things: &[UiTopBarThing],
-    first: &[UiTopBarThing],
-    preview: Availability,
-) -> Vec<String> {
-    let mut problems = Vec::new();
-    // Back to Arrange stands first after the sidebar's mode keys, then the set's file name; the rest of the order
-    // follows it.
-    let named = |bar: &Bar| -> Vec<String> { bar.commands().map(|id| format!("{id:?}")).collect() };
-    let after_name: Vec<String> =
-        TOP_BAR_ORDER.iter().skip(1).take_while(|bar| **bar != TOP_BAR).flat_map(named).collect();
-    let leading = [named(&TOP_BAR_ARRANGE), vec![NAMES.to_string()], after_name].concat();
-    let shown: Vec<String> =
-        things.iter().take(leading.len()).map(|thing| thing.name.clone()).collect();
-    if shown != leading {
-        problems.push(format!("the top bar's left reads {shown:?}, not {leading:?}"));
-    }
-    let is_shown = things.iter().any(|thing| thing.name == MOVABLE);
-    if is_shown != (preview != Availability::Hidden) {
-        problems.push(format!("Preview pattern shown is {is_shown} where it stands {preview:?}"));
-    }
-    if things.last().map(|thing| thing.name.as_str()) != Some(CLOCK) {
-        problems.push(format!("the clock is not farthest right: {things:?}"));
-    }
-    for thing in things {
+/// What is wrong with a top bar beside the first stop's: the set's file name, then every button, not in the order the
+/// model lists them, and anything moved.
+fn top_bar_problems(things: &[UiTopBarThing], first: &[UiTopBarThing]) -> Vec<String> {
+    let buttons = TOP_BAR_ORDER.iter().flat_map(|bar| bar.commands()).map(|id| format!("{id:?}"));
+    let order: Vec<String> = std::iter::once(NAMES.to_string()).chain(buttons).collect();
+    let shown: Vec<String> = things.iter().map(|thing| thing.name.clone()).collect();
+    let is_in_order = shown == order;
+    let misread = (!is_in_order).then(|| format!("the top bar reads {shown:?}, not {order:?}"));
+    let is_moved = |thing: &&UiTopBarThing| {
         let same = first.iter().find(|other| other.name == thing.name);
-        let moved = if thing.name == NAMES {
-            same.is_some_and(|other| (other.box_.left - thing.box_.left).abs() > f64::EPSILON)
-        } else {
-            thing.name != MOVABLE && same.is_some_and(|other| other.box_ != thing.box_)
-        };
-        if moved {
-            problems.push(format!("{} moved", thing.name));
-        }
-    }
-    problems
+        same.is_some_and(|other| other.box_ != thing.box_)
+    };
+    let moved = things.iter().filter(is_moved).map(|thing| format!("{} moved", thing.name));
+    misread.into_iter().chain(moved).collect()
 }
 
-/// What is wrong with how the page area is covered: a details page not whole inside it, scrolled, showing part of
-/// Arrange or missing its stripe or caption; Arrange not whole in place.
+/// What is wrong with how the page area is covered: a page not whole inside it, scrolled, showing part of Arrange or
+/// not named.
 fn covering_problems(covering: &UiCovering) -> Vec<String> {
     let is_scrolled = covering.scrolled.abs() > f64::EPSILON;
-    let is_page = !covering.back.is_empty();
+    let is_page = !covering.is_on_arrange;
     let problems = [
         (!covering.is_inside, "the glass is not whole inside the page area"),
         (is_scrolled, "the page area or its glass is scrolled"),
         (is_page && covering.arrange_shown > 0, "part of Arrange shows on the page"),
-        (is_page && covering.stripe.is_empty(), "the page shows no stripe"),
-        (
-            is_page && covering.caption.is_empty(),
-            "the page's glass does not first name what it edits",
-        ),
+        (is_page && covering.caption.is_empty(), "nothing says what the page is"),
     ];
     let found = problems.into_iter().filter(|(is_wrong, _)| *is_wrong);
     found.map(|(_, problem)| format!("{problem}: {covering:?}")).collect()

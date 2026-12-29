@@ -4,18 +4,18 @@
 //! The window's map of keys, walked in the page as a person uses it: after each kind of mouse action (a click on a
 //! field of each kind, a picker closed by ESC and by a click on the glass, a mode chosen, a tab chosen, a gauge
 //! dragged, a scene's header clicked), the arrows are pressed once each from places the layout names, and each lands
-//! where the layout's rules say: Up from the glass's top on the top bar, and Down back on the glass; Left from the
-//! glass's left edge in the sidebar where the keys last left it, never its mode keys; Up from the list's first row
-//! through the group headings above it, the filter box and the group's name, where the mode has one, to the mode keys; Down from the list's last row
-//! on the foot's buttons, where the mode has any; Right from the foot's last button on the glass. Every click and key
-//! checks that only a text box typed into holds the web engine's focus (`tour.rs`).
+//! where the layout's rules say: Up from the page's top on the line over it, Up again on the top bar, and Down back
+//! through the line on the page; Left from the page's left edge in the sidebar's open list where the keys last left it;
+//! Up from the list's first row through the group headings above it to the filter box; Down from the list's last row
+//! on the foot's buttons, where the mode has any; Right from the foot's last button on the page. Every click and key
+//! checks that only a text box typed into has the web engine's focus (`tour.rs`).
 
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_ux::description::details::UiFieldControl;
 use serde_json::Value;
 
 use crate::constants::{DOWN, LEFT, RIGHT, UP};
-use crate::lists::{cursor_after, modes, UiCursorWords, UiSidebarShown};
+use crate::lists::{choose_mode, cursor_after, modes, UiCursorWords, UiSidebarShown, PATTERNS};
 use crate::tour::UiTour;
 use crate::UiDoorStep;
 
@@ -25,8 +25,6 @@ const DRAGGED_TO: f64 = 0.3;
 const DRAG_MOVES: u32 = 3;
 /// Fewer kinds of field than a track's page shows (a choice, a gauge, a switch, a number among them).
 const FEWEST_FIELD_KINDS: usize = 2;
-/// How many controls stand between the sidebar's list and its mode keys: the search box alone.
-const ABOVE_LIST: usize = 1;
 
 /// The places of the window the moves start from, read from what it shows: the glass's top and left places, the
 /// sidebar's first and last rows, how many group headings stand above its first row, and how many buttons stand in the
@@ -68,13 +66,26 @@ fn layout_places(tour: &mut UiTour) -> UiLayoutPlaces {
 fn the_keys_land_where_the_layout_says(tour: &mut UiTour, after: &str) {
     let places = layout_places(tour);
     tour.click(&places.top);
+    let on_line = cursor_after(tour, &[UP]);
+    tour.expect(
+        on_line.context_bar.is_some(),
+        format!("after {after}, Up from the page's top: {on_line:?}"),
+    );
     let on_top_bar = cursor_after(tour, &[UP]);
     tour.expect(
         on_top_bar.top_bar.is_some(),
-        format!("after {after}, Up from the glass's top: {on_top_bar:?}"),
+        format!("after {after}, Up from the line over the page: {on_top_bar:?}"),
+    );
+    let on_line = cursor_after(tour, &[DOWN]);
+    tour.expect(
+        on_line.context_bar.is_some(),
+        format!("after {after}, Down from the top bar: {on_line:?}"),
     );
     let back = cursor_after(tour, &[DOWN]);
-    tour.expect(back.top_bar.is_none(), format!("after {after}, Down from the top bar: {back:?}"));
+    tour.expect(
+        back.context_bar.is_none() && back.top_bar.is_none(),
+        format!("after {after}, Down from the line over the page: {back:?}"),
+    );
     tour.click(&places.left);
     let in_sidebar = cursor_after(tour, &[LEFT]);
     let is_in_sidebar =
@@ -88,15 +99,9 @@ fn the_keys_land_where_the_layout_says(tour: &mut UiTour, after: &str) {
     };
     tour.click_row(&first);
     let headings = places.headings_above;
-    for above in 1..=headings + ABOVE_LIST + 1 {
+    for above in 1..=headings + 1 {
         let up = cursor_after(tour, &[UP]);
-        let is_right = if above <= headings {
-            up.sidebar.is_some()
-        } else if above > headings + ABOVE_LIST {
-            up.mode.is_some()
-        } else {
-            up.is_in_box
-        };
+        let is_right = if above <= headings { up.sidebar.is_some() } else { up.is_in_box };
         tour.expect(
             is_right,
             format!("after {after}, Up {above} from the list's first row: {up:?}"),
@@ -184,6 +189,7 @@ pub(crate) fn after_every_kind_of_mouse_action_the_arrows_land_where_the_layout_
     tour: &mut UiTour,
 ) {
     let scene = crate::test_arrange().scenes[0].header.name.clone();
+    choose_mode(tour, PATTERNS);
     tour.click(&scene);
     the_keys_land_where_the_layout_says(tour, "a click on a scene's header");
     let fields = a_field_of_each_kind();
@@ -223,8 +229,8 @@ pub(crate) fn after_every_kind_of_mouse_action_the_arrows_land_where_the_layout_
     }
     let kinds = fields.len();
     tour.expect(kinds > FEWEST_FIELD_KINDS, format!("a track's page shows {kinds} kinds of field"));
-    for (hint, title) in modes() {
-        let _: Value = tour.ask(&UiDoorStep::Button { hint });
+    for (_, title) in modes() {
+        choose_mode(tour, &title);
         the_keys_land_where_the_layout_says(tour, &format!("the {title} mode chosen"));
     }
 }

@@ -65,17 +65,21 @@ const ADD_TRACK: UiPlaceFacts =
 const ADD_SCENE: UiPlaceFacts =
     &[Fact::OnAddScene, Fact::OnSceneOrClip, Fact::Playing, Fact::CanAdd, Fact::AddKeyReaches];
 
-/// The places of a page of settings: a setting beside the page's name; one that always has a value, as a scale's do; one
-/// beside a list a person adds to; a row of such a list on a tab of no settings.
+/// A tab in the row of tabs of a page that has others.
+const TAB: UiPlaceFacts = &[Fact::HasOtherTabs];
+
+/// The places of a page of settings: a setting beside the page's name; one that a click alone changes, as a scale's do;
+/// one beside a list a person adds to; a row of such a list on a tab of no settings.
 const NAMED_SETTING: UiPlaceFacts = &[Fact::CanAdjust, Fact::CanClear, Fact::HasName];
-const REQUIRED_SETTING: UiPlaceFacts = &[Fact::CanAdjust, Fact::HasName];
+const CLICKED_SETTING: UiPlaceFacts = &[Fact::CanAdjust, Fact::ClickAdjusts, Fact::HasName];
 const LISTED_SETTING: UiPlaceFacts =
     &[Fact::CanAdjust, Fact::CanClear, Fact::CanAdd, Fact::AddKeyReaches];
 const LIST_ROW: UiPlaceFacts = &[Fact::CanAdd, Fact::AddKeyReaches];
 
 /// The places of a sound's page, an instrument's or a mixer's, with all that one engine or another adds to them, so that
-/// the room is the same on all of them, whichever engine is chosen: a setting of a part of a sound that starts again,
-/// and one of a sound that says words.
+/// the room is the same on all of them, whichever engine is chosen: a tab of a part of a sound that starts again, a
+/// setting of one, and one of a sound that says words.
+const SOUND_TAB: UiPlaceFacts = &[Fact::OnInstrumentPage, Fact::OnReset, Fact::HasOtherTabs];
 const SOUND_SETTING: UiPlaceFacts = &[
     Fact::OnInstrumentPage,
     Fact::CanAdjust,
@@ -112,7 +116,9 @@ const KIT_CELL: UiPlaceFacts =
 
 /// The facts that differ from one place of a page to another, from one of its tabs to another, or from one engine of an
 /// instrument to another, none of which the place the cursor is on gives to the others.
-const OF_PLACES: [Fact; 34] = [
+const OF_PLACES: [Fact; 36] = [
+    Fact::ClickAdjusts,
+    Fact::ClickClears,
     Fact::KeysTaken,
     Fact::CanAdd,
     Fact::AddKeyReaches,
@@ -171,13 +177,14 @@ impl UiWindow {
         if let Some(edited) = self.page_address().edited_setting() {
             return self.row_places(&edited);
         }
+        let tab = self.has_other_tabs().then_some(TAB);
         let places: Vec<UiPlaceFacts> = match self.page_address() {
             PageAddress::Arrange => {
                 vec![CORNER, TRACK_HEADER, SCENE_HEADER, CLIP, EMPTY_CELL, ADD_TRACK, ADD_SCENE]
             }
             PageAddress::Track { half: TrackHalf::Instrument, .. }
             | PageAddress::Item { mode: SidebarMode::Mixers, .. } => {
-                vec![SOUND_SETTING, WORDS_SETTING]
+                vec![SOUND_TAB, SOUND_SETTING, WORDS_SETTING]
             }
             PageAddress::Track { half: TrackHalf::Track, .. } | PageAddress::Scene { .. } => {
                 vec![NAMED_SETTING, LIST_ROW]
@@ -188,11 +195,11 @@ impl UiWindow {
                 let drawings = self.tab_names().into_iter().flat_map(drawing_places);
                 [NAMED_SETTING].into_iter().chain(drawings.copied()).collect()
             }
-            PageAddress::Item { mode: SidebarMode::Scales, .. } => vec![REQUIRED_SETTING],
+            PageAddress::Item { mode: SidebarMode::Scales, .. } => vec![CLICKED_SETTING],
             PageAddress::SetFile | PageAddress::Item { .. } => vec![NAMED_SETTING],
             PageAddress::OwnEditor(_) | PageAddress::StressTable => Vec::new(),
         };
-        places.into_iter().map(<[Fact]>::to_vec).collect()
+        places.into_iter().chain(tab).map(<[Fact]>::to_vec).collect()
     }
 
     /// The names of the tabs of the page shown.
@@ -202,13 +209,13 @@ impl UiWindow {
         details.tabs.labels.iter().filter_map(|label| label.name).collect()
     }
 
-    /// The facts a step of a setting edited as a row can have, on each line of the row; none where the setting is
-    /// locked.
+    /// The facts a step of a setting edited as a row can have, on each line of the row; one place with none where the
+    /// setting is locked.
     fn row_places(&self, edited: &EditedSetting) -> Vec<Vec<Fact>> {
         let document = &self.session.document;
         let at = |place: StepPlace| EditorPage { document, edited, place };
         let row = at(StepPlace::from_step(0));
-        let (Some(editor), None) = (edited.editor(), row.lock()) else { return Vec::new() };
+        let (Some(editor), None) = (edited.editor(), row.lock()) else { return vec![Vec::new()] };
         let ready_made = editor.ready_made.as_ref().map(|ready_made| ready_made.command);
         let of_row = [
             (Fact::OnGrid, true),
@@ -235,7 +242,9 @@ fn place_context(page: CommandContext, place: &[Fact]) -> CommandContext {
         .chain(place)
         .fold(page, |context, fact| context.with(*fact, place.contains(fact)));
     let edits = [Fact::CanAdjust, Fact::CanClear, Fact::HasName];
-    context.with(Fact::HasValues, edits.iter().any(|fact| place.contains(fact)))
+    context
+        .with(Fact::HasValues, edits.iter().any(|fact| place.contains(fact)))
+        .with(Fact::UnderTabs, ![TAB, SOUND_TAB].contains(&place))
 }
 
 /// The places of a pattern's drawing on a tab; none on a tab of its settings.

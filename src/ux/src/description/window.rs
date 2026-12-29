@@ -13,10 +13,10 @@ use serde::Serialize;
 use ts_rs::TS;
 
 use crate::description::boot::UiBootDescription;
+use crate::description::context_bar::UiContextBarDescription;
 use crate::description::drag::UiDragDescription;
 use crate::description::legend::UiLegendDescription;
 use crate::description::page::{UiPageCursor, UiPageDescription};
-use crate::description::path::UiPathDescription;
 use crate::description::sidebar::{UiSidebarCursor, UiSidebarDescription};
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::description::top_bar::UiTopBarDescription;
@@ -58,7 +58,7 @@ pub struct UiWindowDescription {
     pub sidebar: Option<UiSidebarDescription>,
     /// The sidebar's cursors and its foot's buttons where only they changed, the sidebar left out.
     pub sidebar_cursor: Option<UiSidebarCursor>,
-    pub path: Option<UiPathDescription>,
+    pub context_bar: Option<UiContextBarDescription>,
     pub page: Option<UiPageDescription>,
     /// The pictures Arrange's clips name that the page has not been given, by their patterns' names.
     pub clip_pictures: BTreeMap<String, ClipPicture>,

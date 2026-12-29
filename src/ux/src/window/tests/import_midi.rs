@@ -112,14 +112,15 @@ fn song_names(reader: &UiDescriptionReader) -> Vec<String> {
     setlist.song_names().into_iter().map(str::to_string).collect()
 }
 
-/// The top bar's Import MIDI button, after Open, asks the system's chooser for a file of MIDI's extensions.
+/// The top bar's Import MIDI button, before Open, asks the system's chooser for a file of MIDI's extensions.
 #[test]
 fn the_top_bars_import_midi_button_asks_the_chooser_for_a_midi_file() {
     let mut reader = UiDescriptionReader::new();
     let set_buttons = &reader.top_bar().expect("the top bar is shown").set_buttons;
     let titles: Vec<&str> = set_buttons.iter().map(|button| button.title.as_str()).collect();
-    let after_open = titles.iter().position(|title| *title == ActionTitle::OPEN).map(|at| at + 1);
-    assert_eq!(after_open.and_then(|at| titles.get(at)), Some(&ActionTitle::IMPORT_MIDI));
+    let open = titles.iter().position(|title| *title == ActionTitle::OPEN);
+    let before_open = open.and_then(|at| at.checked_sub(1));
+    assert_eq!(before_open.and_then(|at| titles.get(at)), Some(&ActionTitle::IMPORT_MIDI));
     let button = set_buttons.iter().find(|button| button.title == ActionTitle::IMPORT_MIDI);
     let action = button.expect("the button is shown").action;
     assert!(asks_for_midi_file(&reader.send(choose(action))));

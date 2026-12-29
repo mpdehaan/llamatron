@@ -1,0 +1,533 @@
+/* llamatron: a music program */
+/* Copyright (C) 2026  Michael DeHaan */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* The frame round the page, drawn on the one glass, in the same place and of the same size on every page: the bar of
+   buttons, the line over the page, the sidebar at the page's left, and the legend's square at the page's lower right
+   corner. */
+
+/* The bar of buttons over the line over the page, a line under each. */
+.top-bar,
+.context-bar {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  box-sizing: border-box;
+  padding: 0 var(--top-bar-end-room);
+}
+
+.top-bar {
+  gap: var(--bar-group-gap);
+  height: var(--top-bar-height);
+}
+
+.top-bar::after,
+.context-bar::after {
+  content: '';
+  position: absolute;
+  right: var(--part-line-inset);
+  bottom: 0;
+  left: var(--part-line-inset);
+  border-bottom: var(--part-line);
+}
+
+.top-bar > .button-bar:last-child {
+  margin-left: auto;
+}
+
+/* The set's file name in a frame that is no button, and the song's name in its button, each cut at its right, so that
+   nothing after them moves. */
+.set-name,
+.song-button {
+  display: flex;
+  min-width: 0;
+  height: var(--bar-button-height);
+  box-sizing: border-box;
+  border: var(--box-outline);
+  font-family: var(--font-labels);
+  font-size: var(--label-size);
+  font-weight: var(--heading-weight);
+  letter-spacing: var(--label-spacing);
+  word-spacing: var(--label-word-spacing);
+  white-space: pre;
+}
+
+.set-name {
+  flex: 0 0 var(--set-name-width);
+  align-items: center;
+  padding: 0 var(--bar-word-room);
+}
+
+.song-button {
+  flex: 0 0 var(--song-button-width);
+  background: var(--button-fill);
+}
+
+.song-name,
+.song-list {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.song-name {
+  flex: 1;
+  min-width: 0;
+  padding-left: var(--bar-word-room);
+}
+
+.song-list {
+  padding: 0 var(--bar-word-room) 0 var(--gap);
+}
+
+.song-name:hover,
+.song-list:hover {
+  background: var(--lit-fill);
+}
+
+/* The bar's buttons are their icons alone, their words under the pointer. Those of a group touch, one outline between
+   two, and the groups are apart. */
+.top-bar .bar-button {
+  justify-content: center;
+  width: var(--bar-button-width);
+  height: var(--bar-button-height);
+  padding: 0;
+}
+
+.top-bar .button-bar {
+  gap: 0;
+}
+
+.top-bar .bar-button:not(:first-child) {
+  margin-left: calc(-1 * var(--box-line));
+}
+
+.top-bar .bar-button.group-start:not(:first-child) {
+  margin-left: var(--bar-group-gap);
+}
+
+.top-bar .bar-button .icon {
+  width: var(--bar-icon-size);
+  height: var(--bar-icon-size);
+}
+
+.top-bar .button-word {
+  display: none;
+}
+
+/* A button of the bar that cannot be used, or that has nothing to do, as Save with nothing unsaved, has its outline and
+   its fill as the others, its icon in the dimmer ink. */
+.top-bar .bar-button:is(.greyed, .idle) {
+  border-color: var(--glass-ink);
+  background: var(--button-fill);
+}
+
+/* Play and Stop are in color, each with an outline in the glass's ink. */
+.top-bar .bar-button:is([data-action='Play'], [data-action='Stop']) .icon {
+  overflow: visible;
+  stroke: var(--glass-ink);
+  stroke-width: var(--sign-outline);
+}
+
+.top-bar .bar-button[data-action='Play']:not(.greyed) .icon {
+  fill: var(--play-ink);
+}
+
+.top-bar .bar-button[data-action='Stop']:not(.greyed) .icon {
+  fill: var(--stop-ink);
+}
+
+/* While something plays, Play's triangle glows, its button as Stop's beside it. */
+.top-bar .bar-button[data-action='Play'].lit .icon {
+  filter: drop-shadow(var(--light-glow) var(--green-glow)) drop-shadow(var(--light-glow) var(--green-glow));
+}
+
+/* What the keys' cursor is on, on the bar, on the line and among the sidebar's tags: a heavy outline round it. */
+.top-bar .cursor,
+.context-bar .cursor {
+  z-index: 1;
+  outline: var(--frame-cursor-line) solid var(--glass-ink);
+  outline-offset: var(--frame-cursor-gap);
+}
+
+.top-bar .bar-button {
+  position: relative;
+}
+
+/* The line over the page. */
+.context-bar {
+  gap: var(--context-gap);
+  height: var(--context-bar-height);
+}
+
+/* The llama's button with its word, as high as the places beside it, its dots the glass's own, drawn sharp (UX-96); in
+   reverse video while Arrange is shown. */
+.llama {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--gap);
+  height: var(--context-place-height);
+  padding: 0 var(--context-room) 0 var(--gap);
+  box-sizing: border-box;
+  border: var(--box-outline);
+  background: var(--button-fill);
+  font-family: var(--font-labels);
+  font-size: var(--label-size);
+  font-weight: var(--heading-weight);
+  letter-spacing: var(--label-spacing);
+  cursor: pointer;
+}
+
+.llama:hover {
+  background: var(--lit-fill);
+}
+
+.llama > .icon {
+  width: var(--llama-size);
+  height: var(--llama-size);
+  shape-rendering: crispEdges;
+}
+
+/* A place has its room whether it is filled or blank, so that every kind of thing is always at the same spot. */
+.context-place {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: var(--context-place-width);
+  height: var(--context-place-height);
+}
+
+/* A place filled, shaded as a clip of Arrange is; the one whose page is shown in reverse video. */
+.context-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--context-room);
+  height: 100%;
+  padding: 0 var(--context-room);
+  box-sizing: border-box;
+  border: var(--box-outline);
+  background: var(--box-fill);
+  cursor: pointer;
+}
+
+.context-cell:hover {
+  background: var(--lit-fill);
+}
+
+:is(.llama, .context-cell).shown {
+  background: var(--glass-ink);
+  color: var(--amber-light);
+}
+
+.context-cell > .icon {
+  width: var(--context-icon-size);
+  height: var(--context-icon-size);
+}
+
+.context-words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: var(--context-line);
+  white-space: pre;
+}
+
+.context-kind,
+.clock-what {
+  font-family: var(--font-labels);
+  font-size: var(--context-kind-size);
+  font-weight: var(--heading-weight);
+  letter-spacing: var(--label-spacing);
+}
+
+.context-words > .cut-text {
+  font-size: var(--context-name-size);
+}
+
+/* The clock, its time over what plays, both ending at the line's right end. */
+.clock {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  align-items: flex-end;
+  min-width: var(--clock-width);
+  margin-left: auto;
+  font-size: var(--clock-size);
+  line-height: var(--clock-line);
+  white-space: pre;
+}
+
+.clock-time,
+.clock-what {
+  height: var(--clock-line);
+}
+
+/* What the last input told, over the places at the clock's left, on the glass's own ground, cut at its right where the
+   room is too narrow; a refusal in reverse video, with its mark, until the next input. */
+.status {
+  position: absolute;
+  right: calc(var(--top-bar-end-room) + var(--clock-width) + 2 * var(--context-gap));
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+  max-width: var(--status-most-width);
+  height: calc(var(--glass-line) + 2 * var(--gap));
+  padding: 0 calc(var(--gap) + var(--box-line));
+  box-sizing: border-box;
+  background: var(--glass-backlight);
+  white-space: pre;
+}
+
+.status.refusal {
+  color: var(--amber-light);
+}
+
+/* A text too long for its place, cut at its right with "…". */
+.cut-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The sidebar beside the page. */
+.middle {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.sidebar {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  padding-right: var(--heavy-line);
+}
+
+.sidebar::after {
+  content: '';
+  position: absolute;
+  top: var(--part-line-inset);
+  right: 0;
+  bottom: var(--part-line-inset);
+  border-right: var(--part-line);
+}
+
+/* The tags, their left edge on the bar's lines' left end. */
+.sidebar-tags {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sidebar-tag-gap);
+  width: var(--sidebar-tags-width);
+  padding: var(--sidebar-top-room) 0 0 var(--part-line-inset);
+  box-sizing: border-box;
+}
+
+.sidebar-tag {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: var(--sidebar-tag-width);
+  height: var(--sidebar-tag-height);
+  cursor: pointer;
+}
+
+.tag-shape {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  fill: var(--button-fill);
+  stroke: var(--glass-ink);
+  stroke-width: var(--box-line);
+}
+
+.sidebar-tag:hover > .tag-shape {
+  fill: var(--lit-fill);
+}
+
+.sidebar-tag.chosen {
+  color: var(--amber-light);
+}
+
+.sidebar-tag.chosen > .tag-shape {
+  fill: var(--glass-ink);
+}
+
+/* The keys' cursor on a tag: its own shape outlined heavily, and inside that, on the tag of the open list, a line in
+   the color of its icon. */
+.sidebar-tag.cursor > .tag-shape {
+  stroke-width: calc(2 * var(--frame-cursor-line));
+}
+
+.sidebar-tag.chosen.cursor > .tag-shape {
+  stroke: var(--amber-light);
+  stroke-width: var(--frame-cursor-line);
+}
+
+.sidebar-tag > .icon {
+  position: relative;
+  width: var(--bar-icon-size);
+  height: var(--bar-icon-size);
+  margin-left: calc((var(--sidebar-tag-width) * 0.7 - var(--bar-icon-size)) / 2);
+}
+
+/* The open list. */
+.sidebar-open {
+  display: flex;
+  flex-direction: column;
+  width: var(--sidebar-list-width);
+  padding: var(--sidebar-top-room) calc(var(--gap) + var(--heavy-line)) var(--part-line-inset) calc(var(--gap) / 2);
+  box-sizing: border-box;
+}
+
+.sidebar-heading {
+  flex-shrink: 0;
+  height: var(--sidebar-heading-line);
+  font-family: var(--font-labels);
+  font-size: var(--heading-size);
+  font-weight: var(--heading-weight);
+  letter-spacing: var(--heading-spacing);
+  word-spacing: var(--label-word-spacing);
+  text-transform: uppercase;
+  white-space: pre;
+}
+
+/* The box the list is filtered by, as wide as the list in every mode, outlined in the glass's ink (LCD.8); while the
+   keys are in it, it takes the cursor's heavy outline inside its own, as the row under the keys' cursor does. */
+.filter {
+  flex-shrink: 0;
+  height: var(--filter-height);
+  margin-bottom: var(--gap);
+  padding: 0 var(--gap);
+  box-sizing: border-box;
+  border: var(--heavy-line) solid var(--glass-ink);
+  outline: none;
+  background: none;
+  color: var(--glass-ink);
+  font: inherit;
+}
+
+.filter:focus,
+.sidebar-list .table-row.cursor {
+  box-shadow: inset 0 0 0 var(--cursor-outline) var(--glass-ink);
+}
+
+/* The filter's placeholder while it is empty, in a light tint of the glass's ink, gone once typing starts. */
+.filter::placeholder {
+  color: var(--glass-ink);
+  opacity: var(--placeholder-tint);
+}
+
+.sidebar-list {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.sidebar-list > .scroll-area {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Every mode's list is as wide as the list's room, whether its rows show pictures or not, so that the cursor's outline
+   and the rule over "+ Add" run across it alike in every mode (LCD.8). It ends with "+ Add", no blank line under it,
+   so that the scroll mark's block reaches its track's foot as "+ Add" comes into view. */
+.sidebar-list .table {
+  width: auto;
+  margin-bottom: 0;
+}
+
+/* A row's room inside the cursor's outline, so that its text and its picture are clear of it. */
+.sidebar-list .table-row {
+  padding: 0 var(--sidebar-row-room);
+}
+
+/* The row whose page was opened from the list, in reverse video; the keys' cursor on it has its outline in the color of
+   its words. */
+.sidebar-list .table-row.chosen {
+  background: var(--glass-ink);
+  color: var(--amber-light);
+}
+
+.sidebar-list .table-row.chosen.cursor {
+  box-shadow: inset 0 0 0 var(--cursor-outline) var(--amber-light);
+}
+
+/* A group's heading in the list, "▾ BEATS" open or "▸ TUNES" folded (LCD.8): its title in capitals from the row's left
+   edge over the mark's cell, so that the group's rows are indented under it, shaded lighter than the glass. */
+.sidebar-list .table-row.group-heading {
+  background: var(--header-tint);
+  text-transform: uppercase;
+}
+
+/* Every heading after the first is a blank line under the group above it (the user, 2026-12-18), no more, so that every
+   row is on a line of the list, whose foot then cuts none. */
+.sidebar-list .table-row.group-heading ~ .table-row.group-heading {
+  margin-top: var(--glass-line);
+}
+
+.sidebar-list .table-row.group-heading > .cursor-mark {
+  display: none;
+}
+
+.sidebar-list .table-row.group-heading > .cell {
+  grid-column: 1 / -1;
+}
+
+/* The foot of the open list has the room of its row of buttons in every mode, empty where a mode has none, so that the
+   list's room never changes its size. The buttons share the row from the list's left edge to the right edge of the rows'
+   icons, drawn as every button on the glass is, by their words alone (the user, 2026-12-18), a little smaller, so that
+   every mode's fit (3476 A). */
+.sidebar-foot {
+  flex-shrink: 0;
+  min-height: var(--foot-button-line);
+  margin-top: var(--gap);
+  padding-right: var(--sidebar-row-room);
+}
+
+.sidebar-foot .button-bar {
+  gap: 5px;
+}
+
+.sidebar-foot .bar-button {
+  flex: 1 1 auto;
+  justify-content: center;
+  height: var(--foot-button-line);
+  padding: 0;
+  font-size: var(--foot-button-size);
+}
+
+.sidebar-foot .bar-button .icon {
+  display: none;
+}
+
+/* The legend's square, a frame with its letter in it, and a second frame inside the first while the legend is shown. */
+.legend-square {
+  position: absolute;
+  right: var(--legend-square-right);
+  bottom: var(--legend-square-foot);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--legend-square-size);
+  height: var(--legend-square-size);
+  box-sizing: border-box;
+  border: var(--part-line);
+  background: var(--glass-backlight);
+  font-family: var(--font-labels);
+  font-weight: var(--heading-weight);
+  cursor: pointer;
+}
+
+.legend-square.shown {
+  box-shadow:
+    inset 0 0 0 var(--heavy-line) var(--glass-backlight),
+    inset 0 0 0 calc(2 * var(--heavy-line)) var(--glass-ink);
+  font-size: 0.8em;
+}
+
+.legend-square:hover {
+  background: var(--lit-fill);
+}

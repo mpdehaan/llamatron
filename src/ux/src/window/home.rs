@@ -31,7 +31,10 @@ impl UiWindow {
                     self.browse_sidebar(first);
                 }
             }
-            KeyRegion::TopBar | KeyRegion::Foot | KeyRegion::PageButtons => {
+            KeyRegion::TopBar
+            | KeyRegion::ContextBar
+            | KeyRegion::Foot
+            | KeyRegion::PageButtons => {
                 self.session.navigation.set_bar_cursor(region, FIRST);
             }
             KeyRegion::Modes => self.session.navigation.sidebar_mut().mode_cursor = FIRST,

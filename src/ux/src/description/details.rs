@@ -15,8 +15,6 @@ use llamatron_model::commands::bars::{Bar, PAGE_BUTTONS};
 use llamatron_model::commands::command::Command;
 use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::pages::artwork::PageArtwork;
-use llamatron_model::pages::page::{Page, PageGroup};
-use llamatron_model::pages::page_object::PageObject;
 use llamatron_model::pages::page_tab::TabTile;
 use llamatron_model::pages::row_sections::RowSection;
 use llamatron_session::navigation::focus::{FieldId, Focus};
@@ -31,11 +29,10 @@ use crate::window::targets::{UiTargetId, UiTargetRange};
 /// The lines a heading over a field takes: a blank one, and its own.
 pub(crate) const HEADING_ABOVE_LINES: u32 = 2;
 
-/// One object's page: its group, whose color the top bar's stripe and the path's circle show; the fields above its tabs,
-/// each in a box of its own; its tabs; the top line of the panel under them, where they are tiles; and what the chosen
-/// tab contains: a drawing over the rest, such as a dialog's remarks above its fields; its column groups stacked top to
-/// bottom, the first of a tab's columns a list where it has one, such as a clip's patterns; a drawing in character
-/// cells, or sections that open and close, as the draws', and the rule closing their box under the last; on a page with
+/// One object's page: the fields above its tabs, each in a box of its own; its tabs; the top line of the panel under
+/// them, where they are tiles; and what the chosen tab contains: a drawing over the rest, such as a dialog's remarks
+/// above its fields; its column groups stacked top to bottom, the first of a tab's columns a list where it has one, such
+/// as a clip's patterns; a drawing in character cells, or sections that open and close, as the draws', and the rule closing their box under the last; on a page with
 /// more than one view, the switch between them; and the page's own buttons under its tab box, such as the song page's
 /// Save, with the one the keys' cursor is on while the keys are on them; the chosen tab's remarks at the page's foot;
 /// the marks at a pattern editor's upper right, each a button showing a setting of the set by its face; and the picture
@@ -43,7 +40,6 @@ pub(crate) const HEADING_ABOVE_LINES: u32 = 2;
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiDetailsDescription {
-    pub color: PageGroup,
     pub opening: Option<UiDrawing>,
     pub grid: Option<UiDrawing>,
     pub sections: Vec<UiPageSection>,
@@ -83,11 +79,10 @@ pub struct UiPageSection {
     pub grid: UiDrawing,
 }
 
-impl UiDetailsDescription {
-    /// A page of a group alone, everything under it empty.
-    pub fn new(color: PageGroup) -> UiDetailsDescription {
+/// A page with nothing on it, its buttons every page's.
+impl Default for UiDetailsDescription {
+    fn default() -> UiDetailsDescription {
         UiDetailsDescription {
-            color,
             opening: None,
             grid: None,
             sections: Vec::new(),
@@ -108,7 +103,9 @@ impl UiDetailsDescription {
             artwork: None,
         }
     }
+}
 
+impl UiDetailsDescription {
     /// Every target with the place it is, top to bottom: the fields above the tabs; the tabs; the types of the parts on
     /// their tiles; group by group, the rows of the group's list, then its fields column by column; the buttons at the
     /// foot of the tab's settings; the table's fields; then the sections, and last the drawing that has its own cursor.
@@ -334,12 +331,6 @@ impl UiColumnDescription {
         let around = u32::from(self.heading.is_some()) + u32::from(self.info.is_some());
         self.blank_lines_above + around + fields
     }
-}
-
-/// The group of an object's page, as the model declares it, whose color is
-/// painted only in the stripe of the top bar and the circle starting the path (3394).
-pub fn page_color(object: &PageObject) -> PageGroup {
-    Page::of(object).stripe().group
 }
 
 /// A row of tabs as the page draws it: its labels; none of a page or a dialog of one tab, where there is no other to
@@ -713,6 +704,19 @@ pub enum UiFieldControl {
     },
     /// Text of several lines, shown whole in an area of the glass's characters of its own size and typed in one.
     TextArea(TextArea),
+}
+
+impl UiFieldControl {
+    /// Whether a click on the field drops down a list of its choices.
+    pub fn is_list(&self) -> bool {
+        matches!(self, UiFieldControl::Choice { .. } | UiFieldControl::MultiPicker)
+    }
+
+    /// Whether a click on the field gives it any of its values: a list, a gauge or a switch.
+    pub fn is_adjusted_by_click(&self) -> bool {
+        let is_moved = matches!(self, UiFieldControl::Gauge { .. } | UiFieldControl::Toggle { .. });
+        is_moved || self.is_list()
+    }
 }
 
 /// What a field of a page drawn from the open set is, by its identity, and for a field of a setting or of one name's

@@ -652,16 +652,17 @@ fn is_sent_into_songs_engine(reader: &mut UiDescriptionReader) -> bool {
 /// song does not play and while it plays, with no instrument of its own (3962 A).
 #[test]
 fn a_key_on_a_track_goes_into_the_songs_engine_stopped_and_playing() {
-    let (mut window, _) = on_rows(MidiRecording::Off);
+    let (window, _) = on_rows(MidiRecording::Off);
     let (track, _) = track_with_clip(&window);
-    window.show_arrange();
-    let page = PageAddress::Track { track, half: TrackHalf::Instrument };
-    assert!(window.open(page), "the track's Instrument page opens");
+    let track = window.session.document.song().track_name(track);
     let mut reader = UiDescriptionReader::of(window);
+    reader.send(choose(Command::BackToArrange));
+    assert!(reader.open_instrument(&track), "the track's Instrument page opens");
     assert!(is_sent_into_songs_engine(&mut reader), "while the song does not play");
-    reader.send(choose(Command::Play));
+    reader.play_song();
+    assert!(reader.open_instrument(&track), "the track's Instrument page opens");
     assert!(is_sent_into_songs_engine(&mut reader), "while the song plays");
-    assert!(reader.window().session.playback.is_song_playing(), "the song goes on");
+    assert!(reader.is_song_playing(), "the song goes on");
 }
 
 /// The key that asks a Speech instrument's Preview words; the type of oscillators that says words, and its field that

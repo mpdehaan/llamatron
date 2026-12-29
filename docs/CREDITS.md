@@ -80,7 +80,6 @@ The application's code is compiled with these libraries:
 | [Font Awesome Free](https://github.com/FortAwesome/Font-Awesome), its solid icons | the Font Awesome Team, Fonticons, Inc. | the icons CC-BY-4.0, the code MIT | The icons on the application's page, only those it draws (`src/ux/tauri/web/src/icons.tsx`) |
 | [Inter](https://github.com/rsms/inter) | the Inter Project Authors | OFL-1.1 | The type of the application's labels and headings, its latin letters as the Fontsource project publishes them, with its license (`src/ux/tauri/web/fonts/labels/`) |
 | [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) | the JetBrains Mono Project Authors | OFL-1.1 | The type of the application's numbers, as Inter, with its license (`src/ux/tauri/web/fonts/numbers/`) |
-| [VT323](https://github.com/phoikoi/VT323) | the VT323 Project Authors (Peter Hull) | OFL-1.1 | The pixel type of the application's display, as Inter, with its license (`src/ux/tauri/web/fonts/glass/`) |
 
 llamatron plays General MIDI sounds through the following, which are sometimes installed separately ([Installing](INSTALLING.md)) and are then not always part of the program depending on build parameters:
 
@@ -1457,11 +1456,6 @@ Inter, OFL-1.1, https://github.com/rsms/inter
     http://scripts.sil.org/OFL
 JetBrains Mono, OFL-1.1, https://github.com/JetBrains/JetBrainsMono
     Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono) JetBrainsMono-Italic[wght].ttf: Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
-    This Font Software is licensed under the SIL Open Font License, Version 1.1.
-    This license is copied below, and is also available with a FAQ at:
-    http://scripts.sil.org/OFL
-VT323, OFL-1.1, https://github.com/phoikoi/VT323
-    Copyright 2011, The VT323 Project Authors (peter.hull@oikoi.com)
     This Font Software is licensed under the SIL Open Font License, Version 1.1.
     This license is copied below, and is also available with a FAQ at:
     http://scripts.sil.org/OFL

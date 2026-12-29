@@ -118,8 +118,8 @@ fn every_modes_list_adds_renames_copies_and_deletes_each_as_one_undo_step_in_nam
     let mut window = wizard_window();
     let modes: Vec<SidebarMode> = window.sidebar().modes.iter().map(|mode| mode.id).collect();
     let mut refused = Vec::new();
-    for (at, mode) in modes.into_iter().enumerate() {
-        window.choose_icon(at);
+    for mode in modes {
+        show_mode(&mut window, mode);
         if !mode.list().is_added_to {
             let before = setlist(&window);
             for key in [ADD_KEY, RENAME_KEY, COPY_ITEM_KEY, MOVE_KEY, Key::Backspace, Key::Enter] {
@@ -129,7 +129,7 @@ fn every_modes_list_adds_renames_copies_and_deletes_each_as_one_undo_step_in_nam
             assert_eq!(setlist(&window), before, "no key of the lists changes the set in {mode:?}");
             continue;
         }
-        if walk_one_mode(&mut window, at, mode) {
+        if walk_one_mode(&mut window, mode) {
             refused.push(mode);
         }
     }
@@ -141,9 +141,9 @@ fn every_modes_list_adds_renames_copies_and_deletes_each_as_one_undo_step_in_nam
 }
 
 /// One mode's walk, as the test above says.
-fn walk_one_mode(window: &mut UiWindow, at: usize, mode: SidebarMode) -> bool {
+fn walk_one_mode(window: &mut UiWindow, mode: SidebarMode) -> bool {
     let shown_before = shown_names(window);
-    let added = add_by_the_foots_button(window, at, mode);
+    let added = add_by_the_foots_button(window, mode);
     let section = section_of(window, &added).expect("the item added is the set's");
     rename(window, &added, shown_before.first().map(String::as_str), mode);
     assert!(window.session.document.setlist().item(section, RENAMED).is_some(), "{mode:?}");
@@ -170,7 +170,7 @@ fn walk_one_mode(window: &mut UiWindow, at: usize, mode: SidebarMode) -> bool {
 
 /// The foot's Add pressed adds an item, a pattern's name asked and a generator's kind chosen, each the first offered;
 /// the item's name.
-fn add_by_the_foots_button(window: &mut UiWindow, at: usize, mode: SidebarMode) -> String {
+fn add_by_the_foots_button(window: &mut UiWindow, mode: SidebarMode) -> String {
     let shown_before = shown_names(window);
     let before = setlist(window);
     click_button(window, KeyRegion::List, Command::Add);
@@ -178,7 +178,7 @@ fn add_by_the_foots_button(window: &mut UiWindow, at: usize, mode: SidebarMode) 
         press_keys(window, &[Key::Enter]);
     }
     window.show_arrange();
-    window.choose_icon(at);
+    show_mode(window, mode);
     let added = shown_names(window).into_iter().find(|name| !shown_before.contains(name));
     let added = added.unwrap_or_else(|| panic!("the foot's Add adds to {mode:?}"));
     assert_one_step(window, &before, &format!("adding to {mode:?}"));
@@ -270,9 +270,7 @@ fn group_of(window: &UiWindow, pattern: &str) -> Option<String> {
 #[test]
 fn a_group_is_added_and_renamed() {
     let mut window = wizard_window();
-    let at =
-        window.modes().iter().position(|mode| *mode == SidebarMode::Patterns).expect("Patterns");
-    window.choose_icon(at);
+    show_mode(&mut window, SidebarMode::Patterns);
     let pattern = shown_names(&window).first().cloned().expect("the wizard's song has patterns");
     click_sidebar_row(&mut window, &pattern);
     let own_group = group_of(&window, &pattern);
@@ -359,10 +357,9 @@ fn the_songs_dropdown_adds_copies_renames_and_deletes_a_song() {
     assert_one_step(&mut window, &before, "deleting a song");
 }
 
-/// Choose a sidebar mode by its icon, the keys going to its list.
+/// Show a sidebar mode's list, the keys going to it.
 fn show_mode(window: &mut UiWindow, mode: SidebarMode) {
-    let at = window.modes().iter().position(|each| *each == mode).expect("every mode has an icon");
-    window.choose_icon(at);
+    window.session.navigation.open_sidebar(mode);
 }
 
 /// Every mode whose list `A` adds to shows Add at its foot, and no other mode does (the user, 2026-12-18).
@@ -425,8 +422,9 @@ fn the_groove_named_none_shows_as_no_groove_in_the_list_on_its_page_and_as_a_son
     press_keys(&mut window, &[Key::Enter]);
     let address = PageAddress::Item { mode: SidebarMode::Grooves, name };
     assert_eq!(*window.page_address(), address, "its row opens the groove's own page");
-    let shown_part = window.path().parts.pop().map(|part| part.caption.name);
-    assert_eq!(shown_part.as_deref(), Some(MSG_NO_GROOVE_LABEL), "the groove's part of the path");
+    let shown = window.context_bar().places.into_iter().flatten().find(|cell| cell.is_shown);
+    let name = shown.map(|cell| cell.name);
+    assert_eq!(name.as_deref(), Some(MSG_NO_GROOVE_LABEL), "the groove's place on the line");
     window.show_arrange();
     window.open_song_settings();
     let page = window.describe_page();

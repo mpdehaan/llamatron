@@ -677,6 +677,24 @@ impl Player {
         })
     }
 
+    /// How long the clips started on their own have played, in seconds, by the one started first, 0 while they are about
+    /// to start; None while a scene's clips play or nothing does.
+    pub(crate) fn clips_elapsed(&self, now: f64) -> Option<f64> {
+        let mut playing = self.plays.iter().filter(|play| play.end > now).peekable();
+        if playing.peek().is_none() {
+            let mut coming = self.moments.iter().filter(|moment| self.can_act(moment)).peekable();
+            let is_clip_coming = coming.peek().is_some()
+                && coming.all(|moment| moment.kind == MomentKind::ClipByHand);
+            return is_clip_coming.then_some(0.0);
+        }
+        let started = playing
+            .map(|play| play.alone.then_some(play.start))
+            .collect::<Option<Vec<f64>>>()?
+            .into_iter()
+            .min_by(f64::total_cmp)?;
+        Some((now - started).max(0.0))
+    }
+
     /// How far into a scene its earliest running clip is, in seconds, or None when none plays.
     pub(crate) fn scene_elapsed(&self, now: f64, scene: usize) -> Option<f64> {
         let start = self

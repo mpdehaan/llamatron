@@ -120,7 +120,7 @@ fn a_pattern_dragged_from_the_sidebar_onto_compare_with_is_chosen() {
     let mut reader = on_clips_roll(window_with_spare(), TUNES, VERSE);
     let is_unsaved = reader.window().session.document.is_dirty();
     let chords_from = reader.value(MSG_CHORDS_FROM_LABEL).map(str::to_string);
-    let page = reader.path().to_vec();
+    let page = reader.window().page_address().clone();
     let [onto, elsewhere] = [RollSource::CompareWith, RollSource::ChordsFrom]
         .map(|source| Focus::Field(FieldId::RollSource(source)));
     for (name, place) in [(VERSE_TUNE, &onto), (KIT_PATTERN, &onto), (SPARE, &elsewhere)] {
@@ -138,7 +138,7 @@ fn a_pattern_dragged_from_the_sidebar_onto_compare_with_is_chosen() {
     reader.send(letting_go);
     assert_eq!(reader.value(MSG_COMPARE_WITH_LABEL), Some(SPARE));
     assert!(!behind(&reader).is_empty(), "its notes are drawn");
-    assert_eq!(reader.path(), page, "the page stays");
+    assert_eq!(*reader.window().page_address(), page, "the page stays");
     assert_eq!(reader.window().session.document.is_dirty(), is_unsaved, "no change of the set");
 }
 

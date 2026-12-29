@@ -12,8 +12,8 @@
 // report says that what the page shows changed, as where its drawing scrolled to follow the play head or a picture
 // arrived, it asks for the description again first.
 import { describeAgain, lights } from './bridge';
-import { CLOCK, SCENE_TIME } from './classNames';
-import type { UiLightReport, UiLightState } from './generated/descriptions';
+import { CLOCK_TIME, CLOCK_WHAT, SCENE_TIME } from './classNames';
+import type { UiClock, UiLightReport, UiLightState } from './generated/descriptions';
 import { INPUT_LEVEL_ATTRIBUTE } from './widgets/FieldRow';
 import { moveCanvases } from './widgets/partCanvases';
 import {
@@ -49,14 +49,15 @@ interface UiPlayedPart {
 }
 /** Each light's elements on the page and the parts of its box that show how much has played, the time in each scene's
  * header by the scene's light, the drawings' play heads, the bars of the audio inputs' levels by the input, and the
- * clock; and the state each light was last given. */
+ * clock's two lines, the time and what plays; and the state each light was last given. */
 let elements = new Map<number, HTMLElement[]>();
 let playedParts = new Map<number, UiPlayedPart[]>();
 let drawingPlayHeads: HTMLElement[] = [];
 let overviewPlayHeads: HTMLElement[] = [];
 let inputLevels = new Map<number, HTMLElement[]>();
 let sceneTimes = new Map<number, Element>();
-let clock: Element | null = null;
+let clockTime: HTMLElement | null = null;
+let clockWhat: HTMLElement | null = null;
 let lastStates = new Map<number, UiLightState>();
 
 /** The elements with an attribute whose value is a number, such as the light each shows, by that number. */
@@ -97,14 +98,25 @@ function findLights(): void {
   sceneTimes = new Map(
     times.map((time) => [Number(time.closest(`[${LIGHT_ATTRIBUTE}]`)?.getAttribute(LIGHT_ATTRIBUTE)), time]),
   );
-  clock = document.querySelector(`.${CLOCK}`);
+  clockTime = document.querySelector(`.${CLOCK_TIME}`);
+  clockWhat = document.querySelector(`.${CLOCK_WHAT}`);
   lastStates = new Map();
 }
 
-/** A time shown in an element, left alone where it shows it already. */
-function showTime(element: Element | null | undefined, text: string): void {
+/** A text shown in an element, left alone where it shows it already. */
+function showText(element: Element | null | undefined, text: string): void {
   if (element && element.textContent !== text) {
     element.textContent = text;
+  }
+}
+
+/** The clock as Rust reports it, blank while nothing plays, its words under the pointer over its time. */
+function showClock(clock: UiClock | null): void {
+  showText(clockTime, clock?.time_text ?? '');
+  showText(clockWhat, clock?.what_text ?? '');
+  const hint = clock?.hint ?? '';
+  if (clockTime && clockTime.title !== hint) {
+    clockTime.title = hint;
   }
 }
 
@@ -155,9 +167,9 @@ function show(report: UiLightReport): void {
       bar.style.setProperty(LIT_TO_TOKEN, String(report.input_levels[input] ?? 0));
     }
   }
-  showTime(clock, report.clock_text);
+  showClock(report.clock);
   for (const time of report.scene_times) {
-    showTime(sceneTimes.get(time.light), time.time_text);
+    showText(sceneTimes.get(time.light), time.time_text);
   }
   for (const reading of report.lights) {
     for (const part of playedParts.get(reading.light) ?? []) {

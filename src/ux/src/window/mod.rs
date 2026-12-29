@@ -115,8 +115,7 @@ use llamatron_drawing::pattern::PatternScroll;
 use llamatron_model::addresses::listed_item::ListedItem;
 use llamatron_model::commands::availability::{Availability, CommandContext};
 use llamatron_model::commands::bars::{
-    Bar, ITEM_BUTTONS, ITEM_EDITS, LISTEN_BUTTONS, TOP_BAR, TOP_BAR_ARRANGE, TOP_BAR_LEAVING,
-    TOP_BAR_ORDER, TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR_WIZARD,
+    Bar, ITEM_BUTTONS, ITEM_EDITS, TOP_BAR, TOP_BAR_ORDER, TOP_BAR_SET, TOP_BAR_SONG,
 };
 use llamatron_model::commands::command::Command;
 use llamatron_model::constants::tabs;
@@ -138,9 +137,9 @@ use llamatron_session::input::key::Key;
 use llamatron_session::launch::LaunchOptions;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::gesture::GestureOwner;
+use llamatron_session::navigation::open_pages::{ContextCell, VisitId, ARRANGE_PLACE};
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::navigation::sidebar::SidebarShown;
-use llamatron_session::navigation::trail::{VisitId, ARRANGE_PLACE};
 use llamatron_session::navigation::KeyRegion;
 use llamatron_session::page_closing::{PageOpener, PageOpening};
 use llamatron_session::program_start::open_at_start;
@@ -148,19 +147,19 @@ use llamatron_session::prompts::Dropdown;
 use llamatron_session::set_session::SetSession;
 use llamatron_session::status::StatusMessage;
 use llamatron_strings::text::labels::MSG_NO_FILE_CRUMB;
-use llamatron_strings::text::window::ActionTitle;
+use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_HOME};
 
 use crate::actions::{perform, perform_second_click};
 use crate::description::boot::{UiBootDescription, BOOT_TIMES, SHUTDOWN_TIMES};
 use crate::description::button_bar::{action_button, bar_buttons, UiBarButton};
+use crate::description::context_bar::UiContextBarDescription;
 use crate::description::details::{
     UiDetailsDescription, UiFieldControl, UiFieldDescription, UiFieldSubject, UiTabLabel,
 };
 use crate::description::legend::UiLegendDescription;
 use crate::description::menu_bar::system_items_taken;
 use crate::description::page::{UiPageCursor, UiPageDescription};
-use crate::description::path::UiPathDescription;
-use crate::description::sidebar::{UiSidebarCursor, UiSidebarDescription, MODES_A_ROW};
+use crate::description::sidebar::{UiSidebarCursor, UiSidebarDescription};
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::description::top_bar::{UiSongButton, UiTopBarDescription};
 use crate::description::window::{UiCursorRegion, UiScroll, UiWindowDescription};
@@ -170,10 +169,10 @@ use crate::lights::{UiLightReport, UiPatternPlayHead};
 use crate::looks::arrange::{describe_arrange, UiArrangement};
 use crate::looks::bespoke::pattern;
 use crate::looks::clip_pictures::UiClipPictures;
+use crate::looks::context_bar::{cell_of, describe_places};
 use crate::looks::drag::describe_drag;
 use crate::looks::lists::{describe_sidebar, mode_of, place_cursors, row_columns};
 use crate::looks::pages::{describe_live_page, UiShownVisit};
-use crate::looks::path::{describe_path, path_place};
 use crate::looks::stress_table::describe_stress_table;
 use crate::subwindows::help::UiHelpDialog;
 use crate::window::command_context::UiFootShown;
@@ -194,8 +193,10 @@ use crate::window::targets::{UiTargetId, UiTargetRange, UiTargetTable};
 /// A step to the sidebar's region above, or below.
 const UPWARD: isize = -1;
 const DOWNWARD: isize = 1;
-/// The sidebar's regions from its top: its mode icons, its filter box and its list.
-const SIDEBAR_REGIONS: [KeyRegion; 3] = [KeyRegion::Modes, KeyRegion::Filter, KeyRegion::List];
+/// The open sidebar's regions from its top: its filter box and its list.
+const SIDEBAR_REGIONS: [KeyRegion; 2] = [KeyRegion::Filter, KeyRegion::List];
+/// The llama's place on the line over the page, before every cell.
+const LLAMA_PLACE: usize = 0;
 
 /// What the sidebar's cursors are placed from: what it shows, the place its list's cursor is on and its icons'
 /// cursor.
@@ -256,7 +257,7 @@ pub struct UiWindow {
 struct UiDescribedRegions {
     top_bar: Option<UiTopBarDescription>,
     sidebar: Option<(Arc<UiSidebarDescription>, UiSidebarCursor)>,
-    path: Option<UiPathDescription>,
+    context_bar: Option<UiContextBarDescription>,
     page: Option<(Arc<UiPageDescription>, UiPageCursor)>,
     clip_pictures: Option<Arc<BTreeMap<String, ClipPicture>>>,
     legend: Option<UiLegendDescription>,
@@ -377,7 +378,6 @@ impl UiWindow {
             UiUserInput::Chosen(UiChosenPath { path }) => self.take_chosen(path),
             UiUserInput::Room(room) => self.room = Some(room),
             UiUserInput::Rows(rows) => self.scroll_rows(rows),
-            UiUserInput::HiddenButtons(hidden) => self.hide_top_bar_buttons(hidden.actions),
             UiUserInput::Closing => self.quit(),
         }
     }
@@ -414,8 +414,8 @@ impl UiWindow {
         let sidebar_cursor = self.sidebar_cursor(&sidebar);
         let drag = self.session.drag().map(|drag| describe_drag(drag, &page, &sidebar.list));
         let top_bar = self.top_bar();
-        let path = self.path();
-        let legend = UiLegendDescription { keys: self.page_legend(), rooms: self.legend_rooms() };
+        let context_bar = self.context_bar();
+        let legend = self.legend();
         let status = self.status();
         let subwindow = self.subwindow();
         let taken = system_items_taken(&self.dispatcher());
@@ -432,7 +432,7 @@ impl UiWindow {
             top_bar: changed(&mut described.top_bar, top_bar),
             sidebar,
             sidebar_cursor,
-            path: changed(&mut described.path, path),
+            context_bar: changed(&mut described.context_bar, context_bar),
             page,
             clip_pictures,
             part_pictures,
@@ -605,15 +605,16 @@ impl UiWindow {
         }
     }
 
-    /// The sidebar's row whose page is the one on the glass, which its dot marks wherever the list's cursor stands;
-    /// none where the list shows no such row.
+    /// The sidebar's row whose page is the one on the glass, opened from the sidebar, which shows in reverse video wherever
+    /// the list's cursor is; none where the list shows no such row.
     fn shown_sidebar_row(&self, sidebar: &UiSidebarDescription) -> Option<UiTargetId> {
-        let mode = sidebar.modes.iter().find(|mode| mode.is_chosen).map(|mode| mode.id)?;
-        let PageAddress::Item { mode: shown, name } = self.page_address() else {
+        let shown_page = self.session.navigation.trail().top();
+        let PageAddress::Item { mode, name } = &shown_page.address else {
             return None;
         };
         let place = Focus::Row(ListRowId::new(name));
-        (*shown == mode).then(|| UiTargetTable::of(sidebar.list.places()).target(&place)).flatten()
+        let is_listed = shown_page.is_row_opened() && *mode == self.shown_mode();
+        is_listed.then(|| UiTargetTable::of(sidebar.list.places()).target(&place)).flatten()
     }
 
     /// The tab of a pattern's page shown; none on any other page.
@@ -638,63 +639,23 @@ impl UiWindow {
         };
         UiTopBarDescription {
             is_off: self.is_off,
-            leaving_order: TOP_BAR_LEAVING.iter().map(|place| place.to_vec()).collect(),
-            arrange_buttons: bar_buttons(&dispatcher, &[TOP_BAR_ARRANGE]),
             set_name: self.set_name(),
             set_buttons: bar_buttons(&dispatcher, &[TOP_BAR_SET]),
             song,
-            wizard_buttons: bar_buttons(&dispatcher, &[TOP_BAR_WIZARD]),
             buttons: bar_buttons(&dispatcher, &[TOP_BAR]),
-            clock_text: self.arrangement().length_text.clone(),
             cursor: (self.session.navigation.region() == KeyRegion::TopBar)
-                .then(|| self.top_bar_action())
+                .then(|| self.bar_action(KeyRegion::TopBar))
                 .flatten(),
             glass_color: self.glass_color,
             type_size_percent: self.type_size(),
         }
     }
 
-    /// Every button the top bar shows, from its left: those the window is too narrow for left out, so that the keys'
-    /// cursor never stands on a button not drawn (3414 A).
-    fn top_bar_actions(&self) -> Vec<Command> {
-        let buttons = bar_buttons(&self.dispatcher(), &TOP_BAR_ORDER);
-        let navigation = &self.session.navigation;
-        buttons
-            .into_iter()
-            .map(|button| button.action)
-            .filter(|action| navigation.is_on_top_bar(*action))
-            .collect()
-    }
-
-    /// The top bar's buttons the window is too narrow to show, as the page measured them; while the keys are on the bar,
-    /// their cursor stays on the button it was on where that button still shows, and elsewhere it keeps its place from
-    /// the bar's left, where Up from the page comes back to.
-    fn hide_top_bar_buttons(&mut self, hidden: Vec<Command>) {
-        let is_on_bar = self.session.navigation.region() == KeyRegion::TopBar;
-        let on = self.top_bar_action().filter(|_| is_on_bar);
-        self.session.navigation.hide_top_bar_buttons(hidden);
-        let at =
-            on.and_then(|action| self.top_bar_actions().iter().position(|shown| *shown == action));
-        if let Some(at) = at {
-            self.session.navigation.set_bar_cursor(KeyRegion::TopBar, at);
-        }
-    }
-
-    /// The action of the top bar's button the keys' cursor is on, the last where fewer buttons show than when it was
-    /// put there.
-    fn top_bar_action(&self) -> Option<Command> {
-        self.bar_action(KeyRegion::TopBar)
-    }
-
     /// The bars of the page's own buttons under its tab box: those of the tab shown, or every page's where it has no
-    /// tabs, Copy and Delete only where the page stands for an item that takes either, and Listen and Stop only where
-    /// it has something of its own to listen to.
+    /// tabs, Copy and Delete only where the page is of an item that takes either.
     fn page_bars(&self) -> Vec<Bar> {
         let is_edited = ITEM_EDITS.iter().any(|edit| self.page_offers(edit.kind));
-        let is_listened_to = self.session.is_listened_to();
-        let is_used = |bar: &Bar| {
-            (*bar != ITEM_BUTTONS || is_edited) && (*bar != LISTEN_BUTTONS || is_listened_to)
-        };
+        let is_used = |bar: &Bar| *bar != ITEM_BUTTONS || is_edited;
         self.laid_out_page().1.bars().iter().map(|bar| **bar).filter(is_used).collect()
     }
 
@@ -702,7 +663,7 @@ impl UiWindow {
     /// page's own; none in any other region.
     fn bar_actions(&self, region: KeyRegion) -> Vec<Command> {
         let buttons = match region {
-            KeyRegion::TopBar => return self.top_bar_actions(),
+            KeyRegion::TopBar => bar_buttons(&self.dispatcher(), &TOP_BAR_ORDER),
             KeyRegion::Foot => self.foot_buttons(),
             KeyRegion::PageButtons => self.page_buttons(),
             _ => Vec::new(),
@@ -719,11 +680,11 @@ impl UiWindow {
     }
 
     /// A key on a bar of buttons, the top bar, the sidebar's foot or the page's own: Left and Right move the cursor
-    /// along its buttons, stopping at either end, but Left from the top bar's first going on to the sidebar's mode keys
-    /// before it, at their last, and Right from the foot's last on to the page; Down from the top bar gives the keys to
-    /// the page under it, Up from the foot back to the sidebar's list and Up from the page's buttons back to the page;
-    /// ENTER presses the button under the cursor, as a click does. From the page's buttons at the end of the line above
-    /// its tabs, Left from the first goes back to that line, Down to what is under the line and Up to the top bar.
+    /// along its buttons, stopping at either end, but Right from the foot's last going on to the page; Down from the top
+    /// bar gives the keys to the line over the page, Up from the foot back to the sidebar's list and Up from the page's
+    /// buttons back to the page; ENTER presses the button under the cursor, as a click does. From the page's buttons at
+    /// the end of the line above its tabs, Left from the first goes back to that line, Down to what is under the line and
+    /// Up to the line over the page.
     fn press_on_bar(&mut self, key: Key) {
         let region = self.session.navigation.region();
         let last = self.bar_actions(region).len().saturating_sub(1);
@@ -733,13 +694,8 @@ impl UiWindow {
         let is_top_bar = region == KeyRegion::TopBar;
         let is_foot = region == KeyRegion::Foot;
         match key {
-            Key::Left if at == 0 && is_top_bar => {
-                let last_mode = self.modes().len().saturating_sub(1);
-                self.session.navigation.sidebar_mut().mode_cursor = last_mode;
-                self.session.navigation.give_keys(KeyRegion::Modes);
-            }
             Key::Left if at == 0 && is_above_tabs => navigation.give_keys(KeyRegion::Page),
-            Key::Up if is_above_tabs => navigation.give_keys(KeyRegion::TopBar),
+            Key::Up if is_above_tabs => self.enter_context_bar(),
             Key::Down if is_above_tabs => {
                 navigation.give_keys(KeyRegion::Page);
                 self.press_on_page(key);
@@ -749,7 +705,7 @@ impl UiWindow {
             Key::Right if is_foot => self.session.navigation.give_keys(KeyRegion::Page),
             Key::Up if is_foot => self.leave_sidebar_foot_upward(),
             Key::Up if !is_top_bar => self.session.navigation.give_keys(KeyRegion::Page),
-            Key::Down if is_top_bar => self.session.navigation.give_keys(KeyRegion::Page),
+            Key::Down if is_top_bar => self.enter_context_bar(),
             Key::Enter => {
                 if let Some(action) = self.bar_action(region) {
                     self.act(action);
@@ -954,12 +910,10 @@ impl UiWindow {
     /// What an input does while the box is off, the power button being only a cosmetic simulation: the power button
     /// chosen again, as the page chooses it on a person's key or click, switches the box back on, the page playing its
     /// boot; the window's close button closes as it always does, the box switched on so that a question about unsaved
-    /// changes is seen; the top bar's buttons hidden are noted, as the page tells them once; every other input does
-    /// nothing, so that the box never switches on by itself.
+    /// changes is seen; every other input does nothing, so that the box never switches on by itself.
     fn perform_while_off(&mut self, input: &UiUserInput) {
         match input {
             UiUserInput::Action(UiChosenAction { action: Command::Power }) => self.is_off = false,
-            UiUserInput::HiddenButtons(hidden) => self.hide_top_bar_buttons(hidden.actions.clone()),
             UiUserInput::Closing => {
                 self.is_off = false;
                 self.quit();
@@ -970,9 +924,12 @@ impl UiWindow {
 
     /// Whether there is anything to close: a drag under way, a subwindow, or a page over Arrange.
     pub(crate) fn can_go_back(&self) -> bool {
-        self.session.is_dragging()
-            || self.has_subwindow()
-            || *self.page_address() != PageAddress::Arrange
+        self.has_subwindow() || self.can_go_back_on_page()
+    }
+
+    /// The same as if no dialog were open: a drag under way, or a page over Arrange.
+    fn can_go_back_on_page(&self) -> bool {
+        self.session.is_dragging() || *self.page_address() != PageAddress::Arrange
     }
 
     /// Close every page over Arrange.
@@ -980,17 +937,75 @@ impl UiWindow {
         self.session.navigation.show_page(ARRANGE_PLACE);
     }
 
-    /// The path over the page: a part for each page open, from Arrange.
-    pub(crate) fn path(&self) -> UiPathDescription {
-        describe_path(self.session.navigation.trail(), self.session.document.scope())
+    /// The line over the page: the llama, the places of what belongs to the page shown, and the keys' cursor on one of
+    /// them while the keys are on the line.
+    pub(crate) fn context_bar(&self) -> UiContextBarDescription {
+        let navigation = &self.session.navigation;
+        let places = describe_places(navigation.trail(), self.session.document.scope());
+        let last_place = places.iter().flatten().count();
+        let cursor = navigation.bar_cursor(KeyRegion::ContextBar).min(last_place);
+        UiContextBarDescription {
+            visit: navigation.trail().top().id,
+            llama: action_button(&self.dispatcher(), Command::BackToArrange),
+            llama_word: MSG_WINDOW_HOME.to_string(),
+            is_on_arrange: *self.page_address() == PageAddress::Arrange,
+            places,
+            cursor: (navigation.region() == KeyRegion::ContextBar).then_some(cursor),
+        }
+    }
+
+    /// The thing that a place of the line over the page under a target names; none for another target.
+    fn context_cell(&self, target: UiTargetId) -> Option<ContextCell> {
+        cell_of(self.session.navigation.trail(), self.session.document.scope(), target)
+    }
+
+    /// Show the page of what a cell of the line over the page names, as a person left it, the keys going to it.
+    fn open_context_cell(&mut self, cell: ContextCell) {
+        self.open_as(PageOpening::new(cell.address, PageOpener::ContextCell));
+    }
+
+    /// Give the keys to the line over the page, their cursor on the cell of the page shown, or on the llama where it has
+    /// none.
+    fn enter_context_bar(&mut self) {
+        let cells = self.context_bar().places;
+        let shown = cells.iter().flatten().position(|cell| cell.is_shown);
+        self.session
+            .navigation
+            .set_bar_cursor(KeyRegion::ContextBar, shown.map_or(LLAMA_PLACE, |at| at + 1));
+        self.session.navigation.give_keys(KeyRegion::ContextBar);
+    }
+
+    /// A key on the line over the page: Left and Right move the cursor along the llama and the cells, stopping at either
+    /// end; Up goes on to the top bar and Down to the page; ENTER does what a click there does.
+    fn press_on_context_bar(&mut self, key: Key) {
+        let targets: Vec<UiTargetId> =
+            self.context_bar().places.iter().flatten().map(|cell| cell.target).collect();
+        let navigation = &mut self.session.navigation;
+        let at = navigation.bar_cursor(KeyRegion::ContextBar).min(targets.len());
+        match key {
+            Key::Left => navigation.set_bar_cursor(KeyRegion::ContextBar, at.saturating_sub(1)),
+            Key::Right => {
+                navigation.set_bar_cursor(KeyRegion::ContextBar, (at + 1).min(targets.len()));
+            }
+            Key::Up => navigation.give_keys(KeyRegion::TopBar),
+            Key::Down => navigation.give_keys(KeyRegion::Page),
+            Key::Enter if at == LLAMA_PLACE => self.act(Command::BackToArrange),
+            Key::Enter => {
+                let cell = targets.get(at - 1).and_then(|target| self.context_cell(*target));
+                if let Some(cell) = cell {
+                    self.open_context_cell(cell);
+                }
+            }
+            _ => {}
+        }
     }
 
     /// A key: the action it does here, where one takes it; else, unless a subwindow is open, the sidebar's, a bar's or
-    /// the page's own move, Up where the page's cursor has nothing above it giving the keys to the top bar and the arrow
-    /// that leads to the page's own buttons to them, where it has any, Down off the end of the sidebar's list to its
-    /// foot's buttons;
-    /// and, pressed fresh, Left where the page's cursor has nothing to its left giving the keys back to the sidebar
-    /// where they were, Right where the sidebar's has nothing to its right giving them to the page (1454 A).
+    /// the page's own move, Up where the page's cursor has nothing above it giving the keys to the line over the page and
+    /// the arrow that leads to the page's own buttons to them, where it has any, Down off the end of the sidebar's list to
+    /// its foot's buttons; and, pressed fresh, Left where the page's cursor has nothing to its left giving the keys back
+    /// to the sidebar where they were, Left from the sidebar's list to its tags, and Right where the sidebar's has nothing
+    /// to its right giving them to the page (1454 A).
     fn press(&mut self, key: Key, crossing: UiEdgeCrossing) {
         if let Some(command) = self.dispatcher().command_for(key) {
             return perform(self, command, Some(key));
@@ -1003,6 +1018,9 @@ impl UiWindow {
             }
             // A row picked up takes no key but its commands'.
             KeyScope::CarriedRow => {}
+            KeyScope::Bar if self.session.navigation.region() == KeyRegion::ContextBar => {
+                self.press_on_context_bar(key);
+            }
             KeyScope::Bar => self.press_on_bar(key),
             KeyScope::AboveList => self.press_above_list(key),
             KeyScope::SidebarList if key == Key::Enter => self.open_sidebar_row(),
@@ -1015,12 +1033,15 @@ impl UiWindow {
                 _ if key == Key::Right && crossing == UiEdgeCrossing::Crosses => {
                     self.session.navigation.give_keys(KeyRegion::Page);
                 }
+                _ if key == Key::Left && crossing == UiEdgeCrossing::Crosses => {
+                    self.session.navigation.give_keys(KeyRegion::Modes);
+                }
                 _ => {}
             },
             KeyScope::Page => {
                 let is_moved = self.press_on_page(key);
                 match key {
-                    Key::Up if !is_moved => self.session.navigation.give_keys(KeyRegion::TopBar),
+                    Key::Up if !is_moved => self.enter_context_bar(),
                     _ if !is_moved && self.is_toward_page_buttons(key) => {
                         self.session.navigation.set_bar_cursor(KeyRegion::PageButtons, 0);
                         self.session.navigation.give_keys(KeyRegion::PageButtons);
@@ -1064,15 +1085,10 @@ impl UiWindow {
             || self.perform_on_page(&UiPageInput::Key(key))
     }
 
-    /// A key on the sidebar's mode keys, at the top bar's left, or in the sidebar above its list: the arrows on the mode
-    /// keys move their cursor, Down going on to the sidebar's list and Right from the last on to the top bar's first
-    /// button; Up and Down on the filter box go to the region above or below.
+    /// A key on the sidebar's tags, or in the sidebar above its list: the arrows on the tags move their cursor; Down on
+    /// the filter box goes to the list.
     fn press_above_list(&mut self, key: Key) {
         match (self.session.navigation.region(), key) {
-            (KeyRegion::Modes, Key::Right) if self.is_at_row_end() => {
-                self.session.navigation.set_bar_cursor(KeyRegion::TopBar, 0);
-                self.session.navigation.give_keys(KeyRegion::TopBar);
-            }
             (KeyRegion::Modes, _) => self.move_mode_cursor(key),
             (_, Key::Up) => self.step_sidebar_region(UPWARD),
             (_, Key::Down) => {
@@ -1101,9 +1117,9 @@ impl UiWindow {
 
     /// A click with the main button while a dialog is shown goes to the session's dialog at the place of it under the
     /// pointer (`dialog_spot`), any reply it gives answering the prompt; with the secondary button it does nothing.
-    /// A click with the main button: on a part of the path over the page it shows that part's page, every page over it
-    /// closed; on a mode of the sidebar it shows that mode, the keys going to the icons there; on the sidebar's list it moves the sidebar's cursor,
-    /// showing the row's page as Up and Down there do, a double-click doing what ENTER does, and sends keys there; on the page it reaches the
+    /// A click with the main button: on a cell of the line over the page it shows that cell's page as a person left it; on
+    /// a tag of the sidebar it opens or closes its list; on the sidebar's list it moves the sidebar's cursor, showing the
+    /// row's page as Up and Down there do, a double-click doing what ENTER does, and sends keys there; on the page it reaches the
     /// page, and sends keys there, as the arrows had moved the cursor to what was clicked, once the press is let go
     /// unmoved where a drag from that place carries something, so that a drag leaves the page as it is. On a cell of a pattern's
     /// drawing either button does what the session says a press there does; on a place of the page the secondary
@@ -1130,11 +1146,10 @@ impl UiWindow {
             self.press_page_with_secondary(press.target);
             return;
         }
-        if let Some(at) = path_place(press.target) {
-            self.session.return_to_page(at);
+        if let Some(cell) = self.context_cell(press.target) {
+            self.open_context_cell(cell);
         } else if let Some(mode) = mode_of(press.target) {
-            self.session.navigation.give_keys(KeyRegion::Modes);
-            self.show_mode(mode);
+            self.session.navigation.press_sidebar_tag(mode);
         } else if let Some(heading) = self.sidebar().list.marked_group(press.target) {
             self.press_sidebar_mark(heading, press.clicks);
         } else if let Some(place) = self.sidebar_place(press.target) {
@@ -1246,12 +1261,10 @@ impl UiWindow {
 
     /// The page of the sidebar's row under its cursor; none on a group's heading.
     fn sidebar_row(&self) -> Option<PageAddress> {
-        let sidebar = self.sidebar();
-        let mode = sidebar.modes.iter().find(|mode| mode.is_chosen).map(|mode| mode.id)?;
         let Some(Focus::Row(row)) = self.sidebar_cursor_place() else {
             return None;
         };
-        Some(PageAddress::Item { mode, name: row.name().to_string() })
+        Some(PageAddress::Item { mode: self.shown_mode(), name: row.name().to_string() })
     }
 
     /// The page J opens from what the cursor is on where the keys are: the sidebar's row's, or a clip's pattern; none
@@ -1298,75 +1311,45 @@ impl UiWindow {
         self.sidebar().modes.iter().map(|mode| mode.id).collect()
     }
 
-    /// Show a sidebar's mode, the cursor of its icons on it; the keys stay where they are.
-    fn show_mode(&mut self, mode: SidebarMode) {
-        if let Some(at) = self.modes().iter().position(|shown| *shown == mode) {
-            self.session.navigation.sidebar_mut().mode_cursor = at;
-        }
-        self.session.navigation.sidebar_mut().choose_mode(mode);
-    }
-
-    /// Whether the keys are on the sidebar's mode icons.
+    /// Whether the keys are on the sidebar's tags.
     pub(crate) fn is_on_mode_icons(&self) -> bool {
         self.session.navigation.region() == KeyRegion::Modes && !self.has_subwindow()
     }
 
-    /// Which of the sidebar's mode icons their cursor is on.
-    pub(crate) fn mode_cursor(&self) -> usize {
-        self.session.navigation.sidebar().mode_cursor
-    }
-
-    /// Choose a mode icon by its place in their order: its mode is shown, the keys going to its list (1243).
-    pub(crate) fn choose_icon(&mut self, at: usize) {
+    /// Press the tag that the tags' cursor is on, as a click does.
+    pub(crate) fn press_tag_under_cursor(&mut self) {
+        let at = self.session.navigation.sidebar().mode_cursor;
         if let Some(mode) = self.modes().get(at) {
-            self.choose_mode(*mode);
+            self.session.navigation.press_sidebar_tag(*mode);
         }
     }
 
-    /// Choose a mode: it is shown, the keys going to its list (1243).
-    pub(crate) fn choose_mode(&mut self, mode: SidebarMode) {
-        self.show_mode(mode);
-        self.session.navigation.give_keys(KeyRegion::List);
-    }
-
-    /// Show the mode before or after the one shown, by its icons' order, stopping at either end; the first where
-    /// none is shown yet.
+    /// Show the mode before or after the one shown, by its tags' order, stopping at either end; the first where none is
+    /// shown yet.
     pub(crate) fn step_mode(&mut self, by: isize) {
         let modes = self.modes();
         let shown = modes.iter().position(|mode| *mode == self.shown_mode());
         let last = modes.len().saturating_sub(1);
         let at = shown.map_or(0, |at| at.saturating_add_signed(by).min(last));
         if let Some(mode) = modes.get(at) {
-            self.show_mode(*mode);
+            self.session.navigation.sidebar_mut().choose_mode(*mode);
         }
     }
 
-    /// Whether the mode icons' cursor is on the last icon of its row, with nothing to its right.
-    fn is_at_row_end(&self) -> bool {
-        let (at, a_row) =
-            (self.session.navigation.sidebar().mode_cursor, MODES_A_ROW.unsigned_abs());
-        (at + 1) % a_row == 0 || at + 1 == self.modes().len()
-    }
-
-    /// An arrow on the sidebar's mode keys: Left and Right move their cursor along them, stopping at either end, and
-    /// Down goes on to the sidebar's list.
+    /// An arrow on the sidebar's tags: Up and Down move their cursor along them, stopping at either end, and Right goes
+    /// on to the open list, or to the page where none is open.
     fn move_mode_cursor(&mut self, key: Key) {
-        let count = self.modes().len();
-        let at = self.session.navigation.sidebar().mode_cursor;
-        let by = match key {
-            Key::Left => -1,
-            Key::Right => 1,
-            Key::Up => -MODES_A_ROW,
-            Key::Down => MODES_A_ROW,
-            _ => 0,
-        };
-        match at.checked_add_signed(by).filter(|moved| *moved < count) {
-            Some(moved) => self.session.navigation.sidebar_mut().mode_cursor = moved,
-            None if key == Key::Down => {
+        let last = self.modes().len().saturating_sub(1);
+        let sidebar = self.session.navigation.sidebar_mut();
+        match key {
+            Key::Up => sidebar.mode_cursor = sidebar.mode_cursor.saturating_sub(1),
+            Key::Down => sidebar.mode_cursor = (sidebar.mode_cursor + 1).min(last),
+            Key::Right if sidebar.is_open => {
                 self.session.navigation.give_keys(KeyRegion::List);
                 self.enter_sidebar_list();
             }
-            None => {}
+            Key::Right => self.session.navigation.give_keys(KeyRegion::Page),
+            _ => {}
         }
     }
 
@@ -1375,22 +1358,22 @@ impl UiWindow {
         self.open_as(PageOpening::new(address, PageOpener::Link))
     }
 
-    /// Open a page as the session opens it; whether it opened, which waits on a page it closes being asked about.
+    /// Open a page as the session opens it, its cursor on its first place where it is new, and a pattern's Listen playing
+    /// gone on with where what opened the page goes on with it (3550 A); whether it opened.
     pub(in crate::window) fn open_as(&mut self, opening: PageOpening) -> bool {
-        let opened = self.session.open_page(opening);
-        if let Some(by) = opened {
-            self.follow_opening(by);
+        let by = opening.by;
+        let is_opened = self.session.open_page(opening);
+        if !is_opened {
+            return false;
         }
-        opened.is_some()
-    }
-
-    /// The window's part of a page's opening: the cursor on its first place, and a pattern's Listen playing gone on
-    /// with where what opened the page goes on with it (3550 A).
-    pub(in crate::window) fn follow_opening(&mut self, by: PageOpener) {
-        self.open_cursor();
+        let is_new = self.session.navigation.trail().top().cursor.is_none();
+        if by != PageOpener::ContextCell || is_new {
+            self.open_cursor();
+        }
         if by.is_going_on_listening() {
             self.session.listen_to_shown_pattern();
         }
+        true
     }
 
     /// A field's picker opened under it, a setting's choices read as it opens, so that a list from outside the set,

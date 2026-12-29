@@ -19,6 +19,7 @@ use llamatron_session::testing::reads::Read::{Clip, CursorOn, Rows};
 use llamatron_session::testing::starts::CaseStart::{self, Arrange, ClipPatterns};
 use llamatron_strings::text::labels::PageName;
 use llamatron_strings::text::legends::LegendWord;
+use llamatron_strings::text::window::ActionTitle;
 
 use crate::description::drag::UiDragLook;
 use crate::testing::constants::{ADD_KEY, JUMP_KEY, MOVE_KEY, UNDO_KEY};
@@ -134,7 +135,7 @@ fn m_and_the_arrows_move_a_clips_pattern_and_enter_drops_it() {
 fn a_picked_up_pattern_takes_no_key_or_button_but_its_own_and_carry_drop_and_a_click_move_it() {
     let mut reader = reader_after(ClipPatterns, &[Press(MOVE_KEY)]);
     let titles: Vec<&str> = reader.legend_entries().into_iter().map(|(_, title)| title).collect();
-    assert_eq!(titles, [LegendWord::CARRY, LegendWord::DROP]);
+    assert_eq!(titles, [ActionTitle::BACK, LegendWord::CARRY, LegendWord::DROP]);
     assert!(reader.click_legend(LegendWord::CARRY));
     let set = reader.window().session.document.setlist().clone();
     let others = [Key::Space, Key::Backspace, Key::Tab, Key::Left, Key::Home, ADD_KEY, UNDO_KEY];

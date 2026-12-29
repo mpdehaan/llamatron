@@ -38,7 +38,7 @@ impl CommandKeys {
 const NO_KEYS: CommandKeys = CommandKeys::new(&[]);
 
 /// The one key table: each command pressed with keys, with its keys.
-static KEY_TABLE: [(Command, CommandKeys); 87] = [
+static KEY_TABLE: [(Command, CommandKeys); 86] = [
     (Command::About, CommandKeys::new(&[Key::F3])),
     (Command::Quit, CommandKeys::new(&[Key::Command('q')])),
     (Command::Open, CommandKeys::new(&[Key::Control('o'), Key::Command('o')])),
@@ -82,7 +82,6 @@ static KEY_TABLE: [(Command, CommandKeys); 87] = [
     (Command::SetSettings, CommandKeys::new(&[Key::Control('f')])),
     (Command::Export, CommandKeys::new(&[Key::Control('x')])),
     (Command::GlassColor, CommandKeys::new(&[Key::Control('k')])),
-    (Command::SongWizard, CommandKeys::new(&[Key::Control('w')])),
     (Command::InsertScene, CommandKeys::new(&[Key::Character('i')])),
     (Command::InsertTrack, CommandKeys::new(&[Key::Character('i')])),
     (Command::InsertStep, CommandKeys::new(&[Key::Character('i')])),

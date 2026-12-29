@@ -51,6 +51,7 @@ use crate::constants::tabs::{ABOUT, HELP_KEYS};
 use crate::file::constants::export_keys::{CLIPS, GENERAL_MIDI, LIVE_SET, MULTITRACK, STEMS, WAV};
 use crate::file::exports::EXPORT;
 use crate::file::set_file::{NEW_SET, QUIT, SAVE};
+use crate::objects::global::legend::TOGGLE_LEGEND;
 use crate::objects::global::midi_marks::{CYCLE_MIDI_RECORDING, TOGGLE_AUDITION_NOTES};
 use crate::objects::instrument::previews::{ASK_PREVIEW_WORDS, OPEN_PREVIEW};
 use crate::objects::midi_devices::operations::{DELETE_DEVICE, SAVE_DEVICE, START_DEVICE};
@@ -170,6 +171,7 @@ pub enum Command {
     GlassColor,
     LargerType,
     SmallerType,
+    Legend,
     HearVoice,
     OpenInstrument,
     MidiRecording,
@@ -180,8 +182,8 @@ pub enum Command {
 /// while its part is shown; and the fact without which its keys do not reach it, where they reach it only somewhere it
 /// can be used, as a pattern tab's own keys on that tab alone; the fact that lets it act while a dialog is open over
 /// the page or a row picked up on it, where one does, every other command waiting until that is over (4007); what it does, none where
-/// that is not built yet; and what the second click of a double click on its button does, where that is not what it
-/// does.
+/// that is not built yet; what the second click of a double click on its button does, where that is not what it does;
+/// and the fact that says that a click on the page does the same, where one does.
 #[derive(Clone, Copy)]
 pub struct CommandDefinition {
     pub text: &'static str,
@@ -192,6 +194,7 @@ pub struct CommandDefinition {
     in_dialog: Option<Fact>,
     action: &'static CommandAction,
     second_click: Option<&'static CommandAction>,
+    clicked: Option<Fact>,
 }
 
 impl CommandDefinition {
@@ -211,7 +214,13 @@ impl CommandDefinition {
             in_dialog: None,
             action,
             second_click: None,
+            clicked: None,
         }
+    }
+
+    /// The command, a click on the page doing the same wherever a fact is true.
+    const fn clicked_when(self, fact: Fact) -> CommandDefinition {
+        CommandDefinition { clicked: Some(fact), ..self }
     }
 
     /// The command, available as a rule says.
@@ -270,7 +279,7 @@ const fn on_values(text: &'static str, takes: Fact) -> CommandDefinition {
 
 /// The one table of every command's definition, in the order a key is matched: by scope, and within one where two
 /// commands share a key, the one listed first (Toggle and Play both Space: on a switch, Toggle).
-static DEFINITIONS: [(Command, CommandDefinition); 109] = [
+static DEFINITIONS: [(Command, CommandDefinition); 110] = [
     (
         Command::About,
         everywhere(MSG_ABOUT_TITLE, None, &OpenModal(Help(ABOUT))).in_dialog_when(Fact::HelpOpen),
@@ -292,7 +301,10 @@ static DEFINITIONS: [(Command, CommandDefinition); 109] = [
         everywhere(PageName::SAVE, Some(Icon::Floppy), &Operation(&SAVE, SetFile))
             .when(Decided(save)),
     ),
-    (Command::NewSet, everywhere(MSG_NEW_SET_BUTTON, None, &Operation(&NEW_SET, SetFile))),
+    (
+        Command::NewSet,
+        everywhere(MSG_NEW_SET_BUTTON, Some(Icon::Plus), &Operation(&NEW_SET, SetFile)),
+    ),
     (Command::SaveAs, everywhere(MSG_SAVE_AS_BUTTON, None, &HostRequest(ChooseSavePath))),
     (
         Command::ExportLiveSet,
@@ -375,14 +387,18 @@ static DEFINITIONS: [(Command, CommandDefinition); 109] = [
             .in_dialog_when(Fact::KeysTaken),
     ),
     (
+        Command::Legend,
+        everywhere(ActionTitle::LEGEND, None, &Operation(&TOGGLE_LEGEND, Song))
+            .when(Decided(legend)),
+    ),
+    (
         Command::KeysList,
         everywhere(ActionTitle::HELP, Some(Icon::Question), &OpenModal(Help(HELP_KEYS)))
             .in_dialog_when(Fact::KeysTaken),
     ),
-    // Its arrow is Back to Arrange's, dim where ESC does nothing (3395 A).
     (
         Command::Back,
-        everywhere(ActionTitle::BACK, Some(Icon::ArrowLeft), &Navigate(Back))
+        everywhere(ActionTitle::BACK, None, &Navigate(Back))
             .when(EnabledWhen(Fact::CanGoBack))
             .in_dialog_when(Fact::KeysTaken),
     ),
@@ -504,7 +520,7 @@ static DEFINITIONS: [(Command, CommandDefinition); 109] = [
     (Command::GroovesMode, mode(PageName::GROOVES, &Navigate(Mode(SidebarMode::Grooves)))),
     (
         Command::BackToArrange,
-        everywhere(ActionTitle::BACK_TO_ARRANGE, Some(Icon::Arrange), &Navigate(ToArrange))
+        everywhere(ActionTitle::BACK_TO_ARRANGE, Some(Icon::Llama), &Navigate(ToArrange))
             .when(Decided(over_arrange)),
     ),
     (
@@ -615,7 +631,8 @@ static DEFINITIONS: [(Command, CommandDefinition); 109] = [
             InstrumentPage,
             &OpenModal(Modal::KeyswitchMap),
         )
-        .when(Decided(keyswitch_map)),
+        .when(Decided(keyswitch_map))
+        .clicked_when(Fact::OnInstrumentPage),
     ),
     (
         Command::OpenPlugin,
@@ -773,10 +790,17 @@ static DEFINITIONS: [(Command, CommandDefinition); 109] = [
         )
         .when(EnabledWhen(Fact::OnSection)),
     ),
-    (Command::SwitchTab, CommandDefinition::new(ActionTitle::NEXT_TAB, None, Tabs, &Navigate(Tab))),
+    (
+        Command::SwitchTab,
+        CommandDefinition::new(ActionTitle::NEXT_TAB, None, Tabs, &Navigate(Tab))
+            .clicked_when(Fact::UnderTabs),
+    ),
     // The common editing keys, which what the cursor is on takes: a field, a cell of a drawing or a step of a row.
-    (Command::Adjust, on_values(ActionTitle::ADJUST, Fact::CanAdjust)),
-    (Command::Clear, on_values(ActionTitle::CLEAR, Fact::CanClear)),
+    (
+        Command::Adjust,
+        on_values(ActionTitle::ADJUST, Fact::CanAdjust).clicked_when(Fact::ClickAdjusts),
+    ),
+    (Command::Clear, on_values(ActionTitle::CLEAR, Fact::CanClear).clicked_when(Fact::ClickClears)),
     (
         Command::EditCell,
         on_values(MSG_WINDOW_KEYS_EDIT, Fact::CanEditCell).keyed_when(Fact::CanEditCell),
@@ -785,7 +809,8 @@ static DEFINITIONS: [(Command, CommandDefinition); 109] = [
         Command::Rename,
         CommandDefinition::new(ActionTitle::RENAME, None, Values, &Edit(EditRequest::Rename))
             .when(ShownWhen(Fact::HasName))
-            .keyed_when(Fact::HasName),
+            .keyed_when(Fact::HasName)
+            .clicked_when(Fact::HasName),
     ),
     (
         Command::MoveRow,
@@ -817,6 +842,7 @@ static DEFINITIONS: [(Command, CommandDefinition); 109] = [
         CommandDefinition::new(ActionTitle::ADD, None, Items, &Edit(EditRequest::Add))
             .when(ShownWhen(Fact::CanAdd))
             .keyed_when(Fact::AddKeyReaches)
+            .clicked_when(Fact::AddKeyReaches)
             .in_dialog_when(Fact::SongsOpen),
     ),
     (
@@ -927,6 +953,14 @@ impl Command {
         context.has(Fact::KeysTaken) && !in_dialog.is_some_and(|fact| context.has(fact))
     }
 
+    /// Whether a click on the page does what the command does where the person is, as one on a dropdown does what
+    /// stepping its value does.
+    pub fn is_clicked(self, context: &CommandContext) -> bool {
+        self.definition()
+            .and_then(|definition| definition.clicked)
+            .is_some_and(|fact| context.has(fact))
+    }
+
     /// Whether the command's keys reach it where the person is, wherever it can be used.
     pub fn is_keyed(self, context: &CommandContext) -> bool {
         self.definition()
@@ -950,10 +984,11 @@ fn listen(context: &CommandContext) -> Availability {
     }
 }
 
-/// Preview pattern's availability: shown where the page has a sound of its own, but for one that says words, which has
-/// its Preview words in its place.
+/// Preview pattern's availability: shown where the page has a sound of its own and was not opened from a clip, which Play
+/// plays there, but for a sound that says words, which has its Preview words in its place.
 fn preview_pattern(context: &CommandContext) -> Availability {
-    if context.has(Fact::HasOwnSound) && !context.has(Fact::SaysWords) {
+    let is_previewed = context.has(Fact::HasOwnSound) && !context.has(Fact::OpenedFromClip);
+    if is_previewed && !context.has(Fact::SaysWords) {
         Availability::Enabled
     } else {
         Availability::Hidden
@@ -1011,6 +1046,11 @@ fn recording_mark(context: &CommandContext) -> Availability {
     } else {
         Availability::Idle
     }
+}
+
+/// The legend's square's availability: active while the legend is shown.
+fn legend(context: &CommandContext) -> Availability {
+    Availability::active_if(context.has(Fact::LegendShown))
 }
 
 /// Back to Arrange's availability: lit while another page is shown, disabled on Arrange itself.

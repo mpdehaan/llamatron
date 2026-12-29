@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A setting's own editor on a page: the row it edits drawn as every front end draws it at the glass's width, under a
-//! page's settings, or as a page of its own in the group of the page its field is on, the cursor in it; and the step
-//! and the gauge's level drawn under the pointer.
+//! page's settings, or as a page of its own, the cursor in it; and the step and the gauge's level drawn under the
+//! pointer.
 
 use llamatron_document::Document;
 use llamatron_drawing::step_row::StepRowDrawing;
@@ -14,9 +14,8 @@ use llamatron_model::pages::page_object::PageObject;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::own_editor::EditorPage;
 
-use crate::description::details::{page_color, UiDetailsDescription};
+use crate::description::details::UiDetailsDescription;
 use crate::description::drawing::UiDrawing;
-use crate::looks::bespoke::drawn_page;
 use crate::looks::bespoke::pattern::drawing_room;
 use crate::looks::pages::UiShownVisit;
 use crate::window::input::{UiGlassRoom, UiGridCell};
@@ -25,9 +24,9 @@ use crate::window::targets::{UiTargetId, UiTargetRange};
 /// The target of the drawing of an editor that is a page of its own, the page's only one.
 const DRAWING: UiTargetId = UiTargetId(UiTargetRange::Page.first());
 
-/// A setting's own editor, its cursor on the place its visit holds, drawn in the room the glass has: the group of the
-/// page of the object the setting is of, and the row's drawing, the cursor in it as the page opens, under the picture
-/// of the object's page where the editor is its body; none where the set holds no such setting.
+/// A setting's own editor, its cursor on the place its visit has, drawn in the room the glass has: the row's drawing, the
+/// cursor in it as the page opens, over the picture of the object's page where the editor is its body; none where the
+/// set has no such setting.
 pub fn describe_own_editor(
     document: &Document,
     object: &PageObject,
@@ -38,10 +37,12 @@ pub fn describe_own_editor(
         return None;
     }
     let row = edited_row(document, edited, shown, DRAWING)?;
-    let mut described = drawn_page(page_color(object), row);
-    described.cursor = Some(DRAWING);
-    described.artwork = body_artwork(object, &shown.visit.address);
-    Some(described)
+    Some(UiDetailsDescription {
+        grid: Some(row),
+        cursor: Some(DRAWING),
+        artwork: body_artwork(object, &shown.visit.address),
+        ..UiDetailsDescription::default()
+    })
 }
 
 /// The row a setting is edited as, its cursor on the place its visit has, drawn in the room the glass has, under a

@@ -9,13 +9,12 @@ use llamatron_drawing::drawn::{Drawing, DOTS_ACROSS};
 use llamatron_drawing::pattern_grid::{frame, outline};
 use llamatron_drawing::text::Text;
 use llamatron_drawing::{Styles, SPACE};
-use llamatron_model::pages::PATTERN_PAGE;
 use llamatron_session::open_dialog::{DialogSpot, OpenDialog};
 
+use crate::description::details::UiDetailsDescription;
 use crate::description::drawing::UiDrawing;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::{UiSubwindowDescription, UiSubwindowStyle};
-use crate::looks::bespoke::drawn_page;
 use crate::subwindows::chord::chord_spot;
 use crate::subwindows::confirmation::ok_cancel_buttons;
 use crate::subwindows::keyswitch::keyswitch_spot;
@@ -82,8 +81,8 @@ pub struct UiDrawnCursor {
     pub width: usize,
 }
 
-/// A dialog of a title holding a drawing in the color of a pattern's page, its target, the cursor's outline around
-/// where it is drawn on it, as on the pattern's grids, and OK and Cancel under it.
+/// A dialog of a title that contains a drawing, its target, the cursor's outline around where it is drawn on it, as on
+/// the pattern's grids, and OK and Cancel under it.
 pub fn drawing_dialog(
     title: &str,
     mut drawing: Drawing,
@@ -95,8 +94,11 @@ pub fn drawing_dialog(
         outline((dots(cursor.column), dots(cursor.column + cursor.width)), to_u32(cursor.line))
     }));
     drawing.widen_to_shapes();
-    let mut page = drawn_page(PATTERN_PAGE.stripe().group, UiDrawing::new(Some(target), drawing));
-    page.cursor = Some(target);
+    let page = UiDetailsDescription {
+        grid: Some(UiDrawing::new(Some(target), drawing)),
+        cursor: Some(target),
+        ..UiDetailsDescription::default()
+    };
     UiSubwindowDescription::dialog(
         title,
         UiSubwindowStyle::Plain,

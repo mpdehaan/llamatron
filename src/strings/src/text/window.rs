@@ -32,22 +32,13 @@ pub const MSG_WINDOW_ADD_ROW: &str = "+ Add";
 /// Help's tabs: the keys list, and About.
 pub const MSG_WINDOW_HELP_KEYS: &str = "Keyboard Navigation";
 pub const MSG_WINDOW_HELP_ABOUT: &str = "About";
-/// Arrange's part of the path over every page, its first, and what parts each part of the path from the next.
-pub const MSG_WINDOW_ARRANGE_CAPTION: &str = "ARRANGE";
-pub const MSG_WINDOW_PATH_SEPARATOR: &str = ">";
-/// What parts the path from a message close beside it.
-pub const MSG_WINDOW_STATUS_SEPARATOR: &str = "|";
-/// The words before a scene's name in its page's part of the path.
-pub const MSG_WINDOW_SCENE_CAPTION: &str = "SCENE:";
-/// The caption of the page of the global settings and the set's own, which the top bar's gear opens.
-pub const MSG_WINDOW_GLOBAL_FILE_SETTINGS_CAPTION: &str = "GLOBAL/FILE SETTINGS";
+/// Beside the llama in its button on the line over the page, which shows Arrange.
+pub const MSG_WINDOW_HOME: &str = "HOME";
+/// Under the clock's time, what plays where it is not the song: one clip, or a preview.
+pub const MSG_WINDOW_CLIP_PLAYS: &str = "(clip)";
+pub const MSG_WINDOW_PREVIEW_PLAYS: &str = "(preview)";
 /// What parts an action's keys where it has more than one, as the keys list shows them.
 pub const MSG_WINDOW_KEYS_JOINED: &str = "/";
-/// The words before a track's name in its page's part of the path, on its Track side.
-pub const MSG_WINDOW_TRACK_CAPTION: &str = "TRACK:";
-/// A clip's page's part of the path: the words before the clip's track and scene, which name it.
-pub const MSG_WINDOW_CLIP_CAPTION: &str = "Clip for";
-pub const MSG_WINDOW_CLIP_NAME: &str = "(Track: {track}, Scene: {scene})";
 
 /// The program's name: the window's title and its menu's on the bar.
 pub const MSG_PROGRAM_NAME: &str = "llamatron";
@@ -140,36 +131,21 @@ impl ActionTitle {
     pub const RENAME_TRACK: &'static str = "Rename track";
     pub const RENAME_SCENE: &'static str = "Rename scene";
     pub const BACK_TO_ARRANGE: &'static str = "Back to Arrange";
+    /// The letter in the square that shows and hides the legend.
+    pub const LEGEND: &'static str = "L";
     pub const GLASS_COLOR: &'static str = "Glass color";
     pub const LARGER_TYPE: &'static str = "Larger Type";
     pub const SMALLER_TYPE: &'static str = "Smaller Type";
 }
 
-/// The words before a groove's name in its page's part of the path.
-pub const MSG_WINDOW_GROOVE_CAPTION: &str = "GROOVE:";
-/// The words before a mixer's name in its page's part of the path.
-pub const MSG_WINDOW_MIXER_CAPTION: &str = "MIXER:";
-/// The words before a scale's name in its page's part of the path.
-pub const MSG_WINDOW_SCALE_CAPTION: &str = "SCALE:";
 /// A column of the sidebar's row under its cursor, as the status shows it: its heading in the text UI's list, then
 /// its value; the columns are joined as a list is.
 pub const MSG_WINDOW_ROW_COLUMN: &str = "{label} {value}";
-/// The words before a draw's name in its page's part of the path.
-pub const MSG_WINDOW_DRAW_CAPTION: &str = "DRAW:";
-/// The words before a pattern's name in its page's part of the path, a kit pattern's, and the count of a kit pattern's
-/// voices after its name.
-pub const MSG_WINDOW_PATTERN_CAPTION: &str = "PATTERN:";
-pub const MSG_WINDOW_DRUM_KIT_PATTERN_CAPTION: &str = "DRUM KIT PATTERN:";
-pub const MSG_WINDOW_KIT_VOICES: &str = "{count} VOICES";
 /// What Arrange's places that add show: the `+` column after each group of tracks, the `+` row under the scenes, and
 /// an empty cell, where a clip would be added.
 pub const MSG_WINDOW_ARRANGE_ADD: &str = "+";
 /// What the sidebar's filter box shows, dim, while it is empty.
 pub const MSG_WINDOW_FILTER_PLACEHOLDER: &str = "search";
-/// The words before a track's name in its page's part of the path, on its Instrument side.
-pub const MSG_WINDOW_INSTRUMENT_CAPTION: &str = "INSTRUMENT:";
-/// The words before a named generator's name in its page's part of the path: its kind's label in capitals.
-pub const MSG_WINDOW_GENERATOR_CAPTION: &str = "{kind}:";
 /// The last row of the set's page's choice of the current song, which adds a song.
 pub const MSG_WINDOW_NEW_SONG_ROW: &str = "+ New Song";
 /// The tabs of a pattern's page before its Details, each where it applies: a kit's grid, the piano roll and the steps.

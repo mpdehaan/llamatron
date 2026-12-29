@@ -805,6 +805,16 @@ impl Transport {
         self.asking(|player, now| player.song_position(now)).flatten()
     }
 
+    /// How long the clips started on their own have played, in seconds; None while a scene's play or nothing does.
+    pub(crate) fn clips_elapsed(&self) -> Option<f64> {
+        self.asking(|player, now| player.clips_elapsed(now)).flatten()
+    }
+
+    /// Where the song is in seconds from its top, 0 while it is about to start; None while nothing plays.
+    pub(crate) fn elapsed(&self) -> Option<f64> {
+        self.is_playing().then(|| self.song_position().unwrap_or_default())
+    }
+
     /// Where the song is and how long it is while it plays, such as ▶ 0:22 / 3:00, or None while it doesn't.
     pub fn playing_clock(&self) -> Option<String> {
         let position = self.song_position()?;

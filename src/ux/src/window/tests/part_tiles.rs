@@ -215,12 +215,12 @@ fn right_from_preset_goes_along_the_buttons_and_left_comes_back() {
     }
     reader.press(Key::Right);
     assert_eq!(button_cursor(&reader), buttons.last().copied(), "Right stops at the last");
-    while button_cursor(&reader).is_some_and(|button| button != Command::Listen) {
+    while button_cursor(&reader).is_some_and(|button| button != Command::KeyswitchMap) {
         reader.press(Key::Left);
     }
     reader.press(Key::Enter);
-    assert!(reader.window().is_playing(), "ENTER on Listen listens");
-    reader.press(Key::Enter);
+    assert!(reader.is_subwindow_open(), "ENTER opens the Keyswitch Map");
+    reader.press(Key::Escape);
     while button_cursor(&reader).is_some() {
         reader.press(Key::Left);
     }

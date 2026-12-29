@@ -20,7 +20,7 @@ use llamatron_model::objects::track::Track;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_playback::chords_under::ChordTrack;
 
-use crate::navigation::trail::VisitId;
+use crate::navigation::open_pages::VisitId;
 use crate::set_session::SetSession;
 
 /// The two fields over a piano roll that say where what is behind its notes is from.
@@ -172,7 +172,7 @@ impl SetSession {
         if self.roll_behind_from.as_ref() == Some(&from) {
             return;
         }
-        let Some(behind) = self.roll_behind(name, visit.opened_clip) else { return };
+        let Some(behind) = self.roll_behind(name, visit.context.clip()) else { return };
         self.navigation.trail_mut().top_mut().pattern.put_behind(Arc::new(behind));
         self.roll_behind_from = Some(from);
     }

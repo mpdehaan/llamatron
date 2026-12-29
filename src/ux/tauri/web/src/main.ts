@@ -7,6 +7,7 @@ import './generated/measures.css';
 import '../styles/tokens.css';
 import '../styles/glass.css';
 import '../styles/shell.css';
+import '../styles/frame.css';
 import '../styles/widgets.css';
 import '../styles/boot.css';
 import { app } from '../../tauri.conf.json';
@@ -15,7 +16,7 @@ import { connect } from './bridge';
 import { listenForInputs } from './input';
 import { watchLights } from './lights';
 import { listenForBoot } from './shell/Boot';
-import { fitCharactersToOneCell, loadGlassFont } from './widgets/oneCellCharacters';
+import { fitCharactersToOneCell, loadCellFont } from './widgets/oneCellCharacters';
 
 /** The mode of the tests' build of the page. */
 const TESTS_BUILD = 'test';
@@ -44,7 +45,7 @@ if (import.meta.env.MODE === TESTS_BUILD) {
   });
 }
 fitCharactersToOneCell();
-loadGlassFont(drawAgain);
+loadCellFont(drawAgain);
 void connect((description) => {
   apply(description);
   watchLights();

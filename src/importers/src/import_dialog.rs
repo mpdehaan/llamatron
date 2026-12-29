@@ -20,7 +20,6 @@ use llamatron_model::commands::pending_object::{
 use llamatron_model::fields::field_edits::{object_row, store_value};
 use llamatron_model::objects::naming::unique_name;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::pages::page::Caption;
 use llamatron_model::pages::page_tab::PageTab;
 use llamatron_model::pages::tab_builder::TabBuilder;
 use llamatron_strings::named;
@@ -144,8 +143,8 @@ impl fmt::Debug for ImportDialog {
 }
 
 impl PendingObject for ImportDialog {
-    fn caption(&self, _scope: ReadScope<'_>) -> Caption {
-        Caption::from_text(importing::MSG_IMPORT_TITLE)
+    fn title(&self) -> &'static str {
+        importing::MSG_IMPORT_TITLE
     }
 
     fn answer_titles(&self) -> AnswerTitles {

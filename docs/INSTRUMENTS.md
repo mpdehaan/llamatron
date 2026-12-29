@@ -8,8 +8,9 @@ MIDI sounds played by FluidSynth, and a MIDI device.
 
 On Arrange, put the cursor on the lower half of a track's header, the half with
 the symbol of the track's kind, and press `ENTER` or double click it. The
-track's Instrument page opens, with the instrument's settings. The path above
-the page names the track after the llama, such as `INSTRUMENT: chords`.
+track's Instrument page opens, with the instrument's settings. The line over
+the page shows the instrument, and at its left the track, which opens the Track
+page.
 
 ![The Instrument page of a track that plays a built-in synth](screenshots/instrument_settings.png)
 
@@ -202,18 +203,22 @@ A drum voice track is offered single drums, and a drum kit track whole kits.
 sound before there is any music. By default it is a run up and down C major
 from middle C. For a synth made for chords it is the chords C, F, G and C. For
 a drum it is a hit on each quarter note, and for a kit it is a beat. Edits are
-heard while Listen plays. Listen is refused when the Engine is Off.
+heard while it plays. Nothing plays when the Engine is Off.
+
+Play at the top plays the preview pattern too, on an instrument opened from its
+track's header. On an instrument reached from a clip, Play plays the clip over
+and over, and `L` the preview pattern.
 
 With a drum of a kit chosen, `L` plays that drum alone, once for each press. To
 hear the beat, choose another tile, such as Output.
 
-`P` on the Instrument page, or the Preview pattern button at its top or in the
-top bar, opens the preview pattern in the pattern editor, to write it as any
+`P` on the Instrument page, or the Preview pattern button at its top, opens
+the preview pattern in the pattern editor, to write it as any
 pattern is written. There `L` plays it through the instrument, and `ESC` goes
 back to the Instrument page.
 
-The buttons beside Engine are Preview pattern, or Preview words on Speech,
-Keyswitch map, Listen and Stop. A track set to Use from other track has no
+The buttons beside Engine are Preview pattern, or Preview words on Speech, and
+Keyswitch map. A track set to Use from other track has no
 sound of its own, so it offers none of them.
 
 ### Preview Words

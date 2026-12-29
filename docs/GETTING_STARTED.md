@@ -44,33 +44,21 @@ groove, tracks, draws and scenes.
 
 **The top bar.** From the left:
 
-- The six sidebar mode buttons, Patterns, Scales, Mixers, Draws, Generators
-  and Grooves, also chosen with `Ctrl+P`, `Ctrl+L`, `Ctrl+M`, `Ctrl+D`,
-  `Ctrl+G` and `Ctrl+R`.
-- `←A`, which goes back to Arrange from any page, also with `Ctrl+A`. It is
-  lit while another page is shown.
-- `←`, which goes back one page, as `ESC` does. It is dim where there is
-  nothing to go back to.
 - The set's file name. A set with no file yet shows `(unsaved set)`.
-- Open…, Import MIDI, Save, File settings (the gear, `Ctrl+F`) and Export
+- `+`, which starts a new set.
+- Import MIDI (`Ctrl+I`), Open… (`Ctrl+O`), Save (`Ctrl+S`) and Export
   (`Ctrl+X`). Save is dim while everything is saved and lit once there are
   unsaved changes. A click on Save saves even while it is dim.
 - The current song's name, which opens the song's settings. Its `▾` drops
   down the set's songs, to choose another or to add one with `+ Add`.
-- The song wizard, `Ctrl+W`, which writes a whole new song from what you
-  choose on its tabs, starting with a genre. While you choose, `Ctrl+Z` puts
-  your last choice back and shows it, and `Ctrl+Y` makes it again. If you
-  try another genre, which starts the choices again, one `Ctrl+Z` brings them
-  all back. Its Form tab lists the song's sections: `Ctrl+N` adds one,
-  `Ctrl+C` copies the one under the cursor, `M` and the arrows move it, `Bksp`
-  deletes it, and `L` plays it over and over, as the song would. Apply, on
-  its last tab, adds the song to the set, and `Ctrl+Z`
-  then takes the whole song out again. Once you have chosen something, anything that would
-  close the wizard before that, such as `ESC`, another song or quitting,
-  asks first.
-- The stripe, colored for the page shown.
+
+At its right:
+
 - Play, Stop, and Silence, the red cross, which stops every sound at once.
-  Play starts the song from any page. A click on Play while it is lit stops
+  Play plays what the page shows: the song on Arrange, the song from its
+  scene on a scene's page, and the clip, pattern, scale or instrument on its
+  own page, over and over. The pages of a clip's pattern and instrument play
+  the clip. Play glows while something plays, and a click on it then stops
   it.
 - The paint roller, which changes the color of the display between green and
   blue, also with `Ctrl+K`.
@@ -78,56 +66,54 @@ groove, tracks, draws and scenes.
 - The power button, which is only a cosmetic simulation. It darkens the
   display as if the box were switched off, while the program runs on and
   nothing is lost. Any key or click switches it back on.
-- The clock, which shows how long the song lasts, and where it is while it
-  plays. While something loops, it shows `↻` and the name of what loops, such
-  as `↻ verse`.
 
-In a narrow window, parts of the top bar leave it until the rest fits. The
-stripe leaves first, then the power button, the paint roller, `←A`,
-`←`, File settings, the song's button, the song wizard and Import MIDI.
-The keys of the buttons that leave still work.
+**The line under the top bar.** The llama's button, `HOME`, shows Arrange
+from any page, as `Ctrl+A` does. It is in reverse video while Arrange is shown.
+After it, each thing the page belongs to has its own place, in this order:
+Clip, Scene, Track, Instrument and Pattern. Open a clip from Arrange, and its
+clip, scene, track and instrument are all there. Click one to show its page,
+and another to go on to that, as often as you like. The page shown is in
+reverse video. Scales, mixers, draws, generators and grooves share the place
+before Clip. A name too long for its place ends in `…`, and the whole name
+shows under the pointer.
 
-**The sidebar.** The list of the mode chosen, such as the set's patterns, with
-a search box over it and buttons under it. The heading over the list names
-the mode after a small circle in the mode's color, such as red for Patterns.
-A dim picture of the mode, such as a record for Grooves, is printed at the
-foot of the list, behind its rows. In Patterns, the patterns of each group
+At the right end is the clock. It shows the time while something plays, with
+`(clip)` or `(preview)` under it where that is not the song, and is blank while
+nothing plays. Point at it to see how long the song lasts, or what loops. A
+message at the clock's left says what the last key or click did, or why it did
+nothing. The next key or click takes it away.
+
+**The sidebar.** Six tags at the left edge open the lists of the set's
+Patterns, Scales, Mixers, Draws, Generators and Grooves, also opened with
+`Ctrl+P`, `Ctrl+L`, `Ctrl+M`, `Ctrl+D`, `Ctrl+G` and `Ctrl+R`. Click a tag to
+open its list, which moves the page over, and click it again to close the
+list. llamatron starts with every list closed. A list has a search box over it
+and buttons under it. In Patterns, the patterns of each group
 are under the group's heading, which starts with `▾`. Click the `▾` to fold
 the group, and the `▸` to open it again. Click a row, or press
 `ENTER` on it, to open its page. Drag a pattern onto a cell of Arrange to put
-a clip of it there. When the list holds more rows than fit, a thin track at
-its right edge shows where the list stands, a block on the track marking the
-rows in view.
+a clip of it there. When the list has more rows than fit, a thin track at
+its right edge shows how far down the list you are.
 
-**The page.** The path above the page names every page open, from Arrange to
-the one shown, such as
-`> Clip for (Track: chords, Scene: intro) > PATTERN: bounce`. A small
-circle starts the path, in the color of the stripe on that page, or
-black on Arrange. A llama, llamatron's mascot, stands for Arrange at the start of the path. The
-llama and each underlined name are links: click one to go back to its page. `ESC` goes back
-one page at a time along the path. A message at the right end of the path's
-bar says what the last key or click did, or why it did nothing. A `|` stands
-between the path and a message close to it. Where there is no room for all of
-both, the message is cut short with `…`, and then the path, its earlier names
-first. Point at either to read the whole of it. A page with tabs shows them
-across its top. Listen and Stop buttons stand under a page that has something
-to hear, such as a clip, a pattern, a scale or an instrument. Where a page
-leaves room at its lower right, a dim picture of its kind is printed there
-under the glass, with the kind's name in large type, such as a paperclip and
-"Clip" on a clip's page. The picture never covers a field, and a page without
-room shows none.
+**The page.** A page with tabs shows them across its top. `ESC` shows the page
+you looked at before. It shows each page once, however often you went back and
+forth between them, and Arrange at the end.
 
-**The legend.** The foot of every page lists the page's own keys that act
-where the cursor is, such as `L Loop` on a scene's name on Arrange. The keys
+**The legend.** The square marked `L` at the lower right corner of the page
+shows and hides the legend, a list of the keys that act where the cursor is,
+such as `L Loop` on a scene's name on Arrange. It starts with `ESC Back`. Keys
 that work on every page, such as `Ctrl+S`, are left to Help. Click an entry to
-give its command, as its key does.
+give its command, as its key does. llamatron shows the legend the first time
+it starts, and after that as you left it.
 
 ## Basic Keys and Clicks
 
 - The arrows move the cursor. Left from the page's left edge goes to the
-  sidebar, and Right from the sidebar comes back. Up from the top of the page
-  goes to the top bar's buttons, and Down from the bottom goes to the page's
-  own buttons.
+  sidebar's list, or to its tags while no list is open, and Right comes back.
+  Up from the top of the page goes to the line over it, where Left and Right
+  move along the llama and the names and `ENTER` shows the page of one. Up
+  again goes to the top bar's buttons. Down from the bottom of the page goes to
+  its own buttons.
 - `ENTER` opens what the cursor is on, or edits its field. On a field of
   choices it opens the picker of choices.
 - In a list of 10 choices or more, type part of a name to narrow the list to
@@ -151,7 +137,7 @@ give its command, as its key does.
 - `Tab` shows the next tab of a page or a dialog, and `Shift+Tab` the one
   before.
 - `PgUp` and `PgDn` scroll a page or a dialog longer than its area.
-- `ESC` closes a dialog or goes back one page. It never quits.
+- `ESC` closes a dialog, or shows the page shown before. It never quits.
 - While a dialog or a list of choices is open, only its own keys work, with
   `Ctrl+T`, `F1` and the keys that change the type size.
 - A dialog that only tells something, such as Cannot export, has an OK
@@ -188,8 +174,9 @@ quits.
 
 ## Screen Map
 
-An arrow's label says how the page opens. `ESC` goes back one page, and `←A`
-or `Ctrl+A` goes back to Arrange.
+An arrow's label says how the page opens. `ESC` shows the page shown before,
+and the llama or `Ctrl+A` shows Arrange. From a clip's page, the line over it
+also opens the clip's scene, track and instrument.
 
 <!-- the map of screens, edited by hand -->
 ```mermaid
@@ -227,9 +214,9 @@ flowchart TD
 | To | Do this |
 | --- | --- |
 | Save | Press `Ctrl+S`, or click Save. A new set asks where to save it. |
-| Save under another name | Click the gear at the top and choose **Save As** on the Set tab. |
+| Save under another name | Click the gear in Arrange's top left corner and choose **Save As** on the Set tab. |
 | Open | Press `Ctrl+O`, or click Open…, and choose a set file, which ends in `.yml`. The chooser starts in the folder of the set last opened, else in the folder llamatron was started from in a terminal. A set file dropped on llamatron also opens. |
-| Start a new set | Click the gear at the top and choose **New** on the Set tab. |
+| Start a new set | Click `+` at the top. |
 | Export | Click Export, choose a kind and then a folder ([Exporting](EXPORTING.md)). |
 | Import a MIDI file | Press `Ctrl+I`, or click Import MIDI, and choose a file ending in `.mid` or `.midi`, or drop it on the window ([Importing](IMPORTING.md)). |
 
@@ -241,7 +228,7 @@ copy under another name. Protect any other set with the Protected setting on
 the Set tab.
 
 If another program changed the file since it was opened, saving asks first.
-A file that cannot be opened is refused in the message above the page, and the
+A file that cannot be opened is refused in the message over the page, and the
 set already open stays.
 
 ## First Song
@@ -275,7 +262,7 @@ is the E in octave 3, which is the scale's third degree.
 `Space` on a note takes it away. A step with no note is a rest. A click on an
 empty cell also places a note, and a right click takes one away. `]` makes a
 note longer and `[` makes it shorter. `E` chooses how long new notes are.
-Press `L`, or click Listen at the foot of the page, to hear the pattern loop,
+Press `L`, or click Play at the top, to hear the pattern loop,
 and `L` again to stop. [Patterns](PATTERNS.md) describes the page in full. Press `ESC`
 to go back to Arrange.
 

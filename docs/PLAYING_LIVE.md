@@ -15,17 +15,21 @@ Ableton Live.
 
 A click on a scene's or a clip's play button does the same.
 
-Play in the top bar starts the song from any page, and the page stays open. On
-Arrange and a scene's page it plays what `Space` plays. On every other page it
-plays the song from the first scene. A click on Play while the song plays
-stops it, and so does Stop. `Space` plays and stops the song only on Arrange
-and a scene's page.
+Play in the top bar plays what the page shows, and the page stays open:
 
-On the page of a clip, a pattern, a scale or an instrument, the Listen button
-at the foot of the page, or `L`, plays what is on the page. A click on Listen
-while it is lit stops it, and so does Stop. Play and Listen take each other's
-place: a click on Listen while the song plays stops the song and plays what is
-on the page.
+| The page shown | What Play plays |
+| --- | --- |
+| Arrange | What `Space` plays there |
+| A scene | The song from that scene |
+| A clip, and the instrument, track, scene or pattern reached from it | The clip, over and over; on the scene's page, the song from the scene |
+| A track or an instrument opened from the track's header | The instrument's [preview pattern](INSTRUMENTS.md#preview-pattern), over and over |
+| A pattern opened from the sidebar | The pattern, over and over |
+| A scale | The scale, once on the way up |
+| Any other page | The song from the first scene |
+
+A click on Play while it glows stops what plays, and so does Stop. `Space`
+plays and stops the song only on Arrange and a scene's page. `L` plays the clip,
+pattern, scale or instrument on the page by itself.
 [Arrange](ARRANGE.md#keys) lists every key. `Ctrl+T` silences everything from
 any page.
 
@@ -49,13 +53,14 @@ playing, a green triangle blinking while waiting to start, and an amber square
 blinking while waiting to stop. A track's light is green while a note of
 the track sounds, red for a muted track and blue for a soloed one.
 [Lights](ARRANGE.md#lights) describes them in full. The clock at the right of
-the top bar shows the time.
+the line over the page shows the time.
 
-![Arrange as the song starts, the first scene and its clips lit green and the clock at 0:00 of 1:57](screenshots/arrange_playing.png)
+![Arrange as the song starts, the first scene and its clips lit green and the clock at 0:00](screenshots/arrange_playing.png)
 
-While the built-in synths play, the clock also shows how busy they are, such
-as `synth 12%`. Once the sound has been interrupted because the computer was
-too slow, it shows how often as well, such as `synth 12%, 3 dropouts`.
+While the song plays, point at the clock to see how long it lasts and how busy
+the built-in synths are, such as `synth 12%`. Once the sound has been
+interrupted because the computer was too slow, it says how often as well, such
+as `synth 12%, 3 dropouts`.
 
 ## Live Editing
 

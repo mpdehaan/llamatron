@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The sidebar's modes, each declared once for every front end, in the order of their icons: its icon, the list it
-//! shows, the group of the pages its rows open and its picture; its title is the text of the command that shows it.
+//! The sidebar's modes, each declared once for every front end, in the order of their tags: the kind of thing it lists,
+//! the list it shows and its picture; its title is the text of the command that shows it.
 
 use llamatron_core::editing::icon::Icon;
 
@@ -11,7 +11,7 @@ use crate::commands::action::{CommandAction, Move};
 use crate::commands::command::Command;
 use crate::pages::artwork::Artwork;
 use crate::pages::lists::{self, ItemList, ListGroup, ListGroupKind, ListRows, ListedRow};
-use crate::pages::page::PageGroup;
+use crate::pages::page_kind::{self, PageKind};
 
 /// A mode of the sidebar, by which every front end names it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -25,52 +25,32 @@ pub enum SidebarMode {
     Grooves,
 }
 
-/// What a mode is: its icon, the list it shows, the group of the pages its rows open, and the picture printed under
-/// the sidebar's glass while it is shown; the command that shows it, whose text is its title, names it in the
-/// commands' table.
+/// What a mode is: the kind of thing it lists, whose icon is its own, the list it shows, and the picture printed behind
+/// the list; the command that shows it, whose text is its title, names it in the commands' table.
 struct ModeDeclaration {
-    icon: Icon,
+    kind: &'static PageKind,
     list: &'static ItemList,
-    group: PageGroup,
     artwork: Artwork,
 }
 
 static PATTERNS_MODE: ModeDeclaration = ModeDeclaration {
-    icon: Icon::Table,
+    kind: &page_kind::PATTERN,
     list: &lists::PATTERNS,
-    group: PageGroup::Patterns,
     artwork: Artwork::SquareOfRectangles,
 };
-static SCALES_MODE: ModeDeclaration = ModeDeclaration {
-    icon: Icon::Stairs,
-    list: &lists::SCALES,
-    group: PageGroup::Scales,
-    artwork: Artwork::Fishbowl,
-};
-static MIXERS_MODE: ModeDeclaration = ModeDeclaration {
-    icon: Icon::Sliders,
-    list: &lists::MIXERS,
-    group: PageGroup::Mixers,
-    artwork: Artwork::Cabinet,
-};
-static DRAWS_MODE: ModeDeclaration = ModeDeclaration {
-    icon: Icon::Dice,
-    list: &lists::DRAWS,
-    group: PageGroup::Draws,
-    artwork: Artwork::Spade,
-};
+static SCALES_MODE: ModeDeclaration =
+    ModeDeclaration { kind: &page_kind::SCALE, list: &lists::SCALES, artwork: Artwork::Fishbowl };
+static MIXERS_MODE: ModeDeclaration =
+    ModeDeclaration { kind: &page_kind::MIXER, list: &lists::MIXERS, artwork: Artwork::Cabinet };
+static DRAWS_MODE: ModeDeclaration =
+    ModeDeclaration { kind: &page_kind::DRAW, list: &lists::DRAWS, artwork: Artwork::Spade };
 static GENERATORS_MODE: ModeDeclaration = ModeDeclaration {
-    icon: Icon::Computer,
+    kind: &page_kind::GENERATOR,
     list: &lists::GENERATORS,
-    group: PageGroup::Generators,
     artwork: Artwork::Sierpinski,
 };
-static GROOVES_MODE: ModeDeclaration = ModeDeclaration {
-    icon: Icon::Drum,
-    list: &lists::GROOVES,
-    group: PageGroup::Grooves,
-    artwork: Artwork::Record,
-};
+static GROOVES_MODE: ModeDeclaration =
+    ModeDeclaration { kind: &page_kind::GROOVE, list: &lists::GROOVES, artwork: Artwork::Record };
 
 impl SidebarMode {
     /// Every mode, in the order of their icons, the patterns, the most used, first (the user, 2026-12-14).
@@ -85,10 +65,10 @@ impl SidebarMode {
 
     /// The mode's icon.
     pub fn icon(self) -> Icon {
-        self.declaration().icon
+        self.declaration().kind.icon
     }
 
-    /// The picture printed under the sidebar's glass while the mode is shown.
+    /// The picture printed behind the mode's list.
     pub fn artwork(self) -> Artwork {
         self.declaration().artwork
     }
@@ -120,11 +100,6 @@ impl SidebarMode {
     /// The list the mode shows.
     pub fn list(self) -> &'static ItemList {
         self.declaration().list
-    }
-
-    /// The group of the pages the mode's rows open.
-    pub fn group(self) -> PageGroup {
-        self.declaration().group
     }
 }
 

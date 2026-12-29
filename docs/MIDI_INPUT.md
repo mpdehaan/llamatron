@@ -10,8 +10,8 @@ the tempo it plays at while it plays, else the tempo the song is set to.
 ## Setting Up
 
 1. Plug in the keyboard.
-2. Click the gear in the top bar, or press `Ctrl+F`. The settings page opens
-   on its [Global tab](MODEL.md#global-tab).
+2. Press `Ctrl+F`, or click the gear in Arrange's top left corner and then the
+   [Global tab](MODEL.md#global-tab).
 3. In the **MIDI Input** group, set **Device** to the keyboard. The picker
    lists the computer's MIDI inputs as it opens.
 4. Play a few keys. On every tab of the settings page the keys play a piano

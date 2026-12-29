@@ -6,6 +6,7 @@
 pub mod arrange;
 pub mod bespoke;
 pub mod clip_pictures;
+pub mod context_bar;
 pub mod details;
 pub mod drag;
 pub mod gauges;
@@ -16,6 +17,5 @@ pub mod own_editor;
 pub mod pages;
 pub mod part_panel;
 mod part_tabs;
-pub mod path;
 pub mod remarks;
 pub mod stress_table;

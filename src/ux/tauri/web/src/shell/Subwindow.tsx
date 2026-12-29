@@ -9,7 +9,7 @@
 // as it was, marked with the action that closes it once the pointer leaves both where Rust says leaving closes it. A
 // dialog's tabs not shown are drawn unseen under the one shown, so that the dialog keeps its largest tab's size. One
 // at a time, but for the dropdown of a dialog's field, which is over its dialog.
-import { DROPDOWN, GLASS_STACK, LEAVING, SONG_BUTTON, SUBWINDOW, TOP_BAR } from '../classNames';
+import { DROPDOWN, GLASS_STACK, LEAVING, SONG_BUTTON, SUBWINDOW, WINDOW_GLASS } from '../classNames';
 import {
   type UiDropdownAnchor,
   UiDropdownAnchorKinds,
@@ -189,45 +189,19 @@ export function anchorOf(selector: string): Element | null {
   return drawn.at(-1) ?? null;
 }
 
-/** Whether an element is drawn, not left off the top bar as the window narrowed (leaving.ts). */
-function isDrawn(element: Element): boolean {
-  return element.getClientRects().length > 0;
+/** The part of the glass a dropdown's anchor is on: the page's, or the window's whole glass for one off the page. */
+function glassOf(anchor: Element): DOMRect | undefined {
+  return anchor.closest(`.${GLASS_STACK}, .${WINDOW_GLASS}`)?.getBoundingClientRect();
 }
 
-/** The nearest thing drawn before an element on the top bar, at its own level or the levels round it. */
-function drawnBefore(element: Element): Element | null {
-  for (let at: Element | null = element; at && !at.classList.contains(TOP_BAR); at = at.parentElement) {
-    for (let before = at.previousElementSibling; before; before = before.previousElementSibling) {
-      if (isDrawn(before)) {
-        return before;
-      }
-    }
-  }
-  return null;
-}
-
-/** Where the thing a dropdown opened from stands: its own box, or, for a button left off the top bar, the place it
- * would take, a gap after the nearest thing drawn before it, such as the set's file name. */
-export function anchorBox(anchor: Element): DOMRect {
-  const before = isDrawn(anchor) ? null : drawnBefore(anchor);
-  if (!before) {
-    return anchor.getBoundingClientRect();
-  }
-  const bar = anchor.closest(`.${TOP_BAR}`);
-  const gap = bar ? Number.parseFloat(getComputedStyle(bar).columnGap) : 0;
-  const box = before.getBoundingClientRect();
-  return new DOMRect(box.right + gap, box.top, 0, box.height);
-}
-
-/** The edge a dropdown stops at on its right: that of the glass its anchor stands on, or the window's for an anchor off
- * the page's glass. */
+/** The edge a dropdown stops at on its right: that of the part of the glass its anchor is on. */
 export function rightEdgeOf(anchor: Element): number {
-  return anchor.closest(`.${GLASS_STACK}`)?.getBoundingClientRect().right ?? window.innerWidth;
+  return glassOf(anchor)?.right ?? window.innerWidth;
 }
 
-/** The left edge of the glass its anchor is on, or the window's for an anchor off the page's glass. */
+/** The left edge of the part of the glass its anchor is on. */
 export function leftEdgeOf(anchor: Element): number {
-  return anchor.closest(`.${GLASS_STACK}`)?.getBoundingClientRect().left ?? 0;
+  return glassOf(anchor)?.left ?? 0;
 }
 
 /** The block whose type a dropdown changes: the tile, or the tab's own part of a shared tile, that the type it opened
@@ -248,7 +222,7 @@ function edgeFor(anchor: Element, width: number): PlacedEdge {
     const glassLeft = leftEdgeOf(anchor);
     return block.right - width < glassLeft ? { end: 'left', at: glassLeft } : { end: 'right', at: block.right };
   }
-  const { left } = anchorBox(anchor);
+  const { left } = anchor.getBoundingClientRect();
   const glassRight = rightEdgeOf(anchor);
   return left + width > glassRight ? { end: 'right', at: glassRight } : { end: 'left', at: left };
 }
@@ -256,7 +230,7 @@ function edgeFor(anchor: Element, width: number): PlacedEdge {
 /** The anchor's box handed to the style sheet, which places the dropdown from it: across the window as `edgeFor` says,
  * and below the anchor, or above it where the room below cannot contain it and the room above is larger. */
 function placeDropdown(dropdown: HTMLElement, anchor: Element): void {
-  const box = anchorBox(anchor);
+  const box = anchor.getBoundingClientRect();
   const below = window.innerHeight - box.bottom;
   const area = dropdown.querySelector<HTMLElement>(`:scope > .${SCROLL_AREA}`);
   // The dropdown's height with every row shown: what its area holds, beside the dropdown's own edges.
@@ -300,11 +274,10 @@ export function Dropdown({ subwindow }: { subwindow: UiSubwindowDescription | nu
       placeDropdown(frame, found);
     }
   };
-  const isSongs = dropdown.anchor.kind === UiDropdownAnchorKinds.SongButton;
   return (
     <ScrollFrame
       frame={{
-        class: isSongs ? `${DROPDOWN} top-bar-dropdown` : DROPDOWN,
+        class: DROPDOWN,
         'data-anchor': anchor,
         'data-leaving-closes': leaving_closes ?? undefined,
       }}

@@ -4,18 +4,10 @@
 //! The names the tests find things by on the tests' set.
 
 use llamatron_session::input::key::Key;
-use llamatron_strings::text::labels::{
-    MSG_GENRE_LABEL, MSG_KIND_LABEL, MSG_SUBGENRE_LABEL, MSG_WIZARD_APPLY_TAB,
-    MSG_WIZARD_BAND_HEADING, MSG_WIZARD_BAND_TAB, MSG_WIZARD_CAPTION, MSG_WIZARD_DRUMS_NODE,
-    MSG_WIZARD_FORM_TAB, MSG_WIZARD_GENRE_TAB, MSG_WIZARD_KEY_LABEL, MSG_WIZARD_KICK_LABEL,
-    MSG_WIZARD_NOTE_DENSITY_LABEL, MSG_WIZARD_PEAK_PART_LABEL, MSG_WIZARD_SONG_NODE,
-    MSG_WIZARD_STRONG_PART_LABEL,
-};
-use llamatron_strings::text::song_wizard::{MSG_WIZARD_GUITAR_TRACK, MSG_WIZARD_HORNS_TRACK};
+use llamatron_strings::text::labels::MSG_KIND_LABEL;
 use llamatron_strings::text::synths::{
     MSG_ARPEGGIO_LABEL, MSG_ENGINE_LABEL, MSG_MATRIX_TAB, MSG_PART_TYPE_LABEL, MSG_PRESET_LABEL,
 };
-use llamatron_strings::text::window::MSG_WINDOW_GLOBAL_FILE_SETTINGS_CAPTION;
 
 /// The set the window's tests open: an example of four tracks with clips, patterns, draws, mixers and generators.
 pub const TEST_SET: &str =
@@ -25,30 +17,6 @@ pub const KEYSWITCH_NAME: &str = "sustain";
 /// A track's and a scene's names on the tests' set's Arrange, which the tests put the cursor on.
 pub const TEST_TRACK: &str = "chords";
 pub const TEST_SCENE: &str = "intro";
-/// The name the set's own page shows: its caption.
-pub const SET_PAGE: &str = MSG_WINDOW_GLOBAL_FILE_SETTINGS_CAPTION;
-/// The words the song wizard's page starts its caption with.
-pub const WIZARD_PAGE: &str = MSG_WIZARD_CAPTION;
-/// The song wizard's Genre tab and its Apply tab, a field of many choices and one of few; the fields that choose the
-/// style, its Form tab, the song and a section every style's song lists there, its Band tab, the whole band and players
-/// in the tab's list, and rows of a player's panel and of the drums'.
-pub const GENRE_TAB: &str = MSG_WIZARD_GENRE_TAB;
-pub const APPLY_TAB: &str = MSG_WIZARD_APPLY_TAB;
-pub const KEY_FIELD: &str = MSG_WIZARD_KEY_LABEL;
-pub const NOTE_DENSITY_FIELD: &str = MSG_WIZARD_NOTE_DENSITY_LABEL;
-pub const GENRE_FIELD: &str = MSG_GENRE_LABEL;
-pub const SUBGENRE_FIELD: &str = MSG_SUBGENRE_LABEL;
-pub const FORM_TAB: &str = MSG_WIZARD_FORM_TAB;
-pub const SONG_ITEM: &str = MSG_WIZARD_SONG_NODE;
-pub const SECTION_ITEM: &str = "verse 2";
-pub const BAND_TAB: &str = MSG_WIZARD_BAND_TAB;
-pub const BAND_ITEM: &str = MSG_WIZARD_BAND_HEADING;
-pub const DRUMS_ITEM: &str = MSG_WIZARD_DRUMS_NODE;
-pub const GUITAR_ITEM: &str = MSG_WIZARD_GUITAR_TRACK;
-pub const HORNS_ITEM: &str = MSG_WIZARD_HORNS_TRACK;
-pub const STRONG_PART_FIELD: &str = MSG_WIZARD_STRONG_PART_LABEL;
-pub const PEAK_PART_FIELD: &str = MSG_WIZARD_PEAK_PART_LABEL;
-pub const KICK_FIELD: &str = MSG_WIZARD_KICK_LABEL;
 
 /// The field of a track's Instrument page that chooses what makes its sound.
 pub const ENGINE_FIELD: &str = MSG_ENGINE_LABEL;
@@ -96,9 +64,7 @@ pub const SILENCED_FOLDER: &str = "silenced";
 pub const SCENE_NAMES_FOLDER: &str = "scene_names";
 /// The folder under it the MIDI files Import MIDI's tests import are written to, one a test.
 pub const IMPORT_FOLDER: &str = "import_midi";
-/// The folders under that one the song wizard's test, the closing question's and the undo tests write their MIDI files
-/// to, one a test.
-pub const SONG_WIZARD_FOLDER: &str = "song_wizard";
+/// The folders under that one the closing question's test and the undo tests write their MIDI files to, one a test.
 pub const CLOSING_FOLDER: &str = "closing_question";
 pub const UNDO_FOLDER: &str = "undo";
 pub const EVERY_DIALOG_FOLDER: &str = "every_dialog";

@@ -23,7 +23,7 @@ use llamatron_strings::text::window::MSG_WINDOW_ADD_ROW;
 use crate::dialog_values::DialogValues;
 use crate::navigation::focus::FieldId;
 use crate::open_dialog::{AnswerButton, OpenDialog};
-use crate::page_closing::{PageClosing, PageOpener};
+use crate::page_closing::PageClosing;
 use crate::pattern_page::questions::PageQuestion;
 use crate::picker_search::PickerSearch;
 use crate::set_session::SetSession;
@@ -67,13 +67,11 @@ pub enum Dropdown {
 }
 
 /// What a reply to the prompt led to: the operation's outcome, its result applied, a pattern page's question with its
-/// answer, a page's field with the text typed in its box or the place of the choice chosen in its dropdown, or a page
-/// opened, by what opened it.
+/// answer, or a page's field with the text typed in its box or the place of the choice chosen in its dropdown.
 pub enum Answered {
     Operation(Outcome),
     Page(PageQuestion, Answer),
     Field(FieldId, Answer, CursorAfter),
-    Opened(PageOpener),
 }
 
 /// Where the page's cursor goes once a field's box or dropdown is answered: it stays on the field, or, a box of several
@@ -389,7 +387,7 @@ impl SetSession {
                 request.answers.push(answer);
                 self.go_on_with(operation, request).map(Answered::Operation)
             }
-            Asking::Closing(closing) => self.close_now(closing),
+            Asking::Closing(closing) => self.close_now(closing).map(Answered::Operation),
             Asking::Page(question) | Asking::Dropdown(Dropdown::Cell(question), _) => {
                 Some(Answered::Page(question, answer))
             }

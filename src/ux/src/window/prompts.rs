@@ -30,9 +30,9 @@ impl UiWindow {
         }
     }
 
-    /// Answer the prompt shown: an operation's result applied once it asks nothing more, the sidebar's cursor kept in
-    /// its list; a page opened once a page it closes was asked about; a pattern page's question's edit made; a field's edit made, the cursor moving on past the field where
-    /// the reply asks it to.
+    /// Answer the prompt shown: an operation's result applied once it asks nothing more, the sidebar's cursor staying in
+    /// its list; a pattern page's question's edit made; a field's edit made, the cursor moving on past the field where the
+    /// reply asks it to.
     pub(crate) fn answer_prompt(&mut self, reply: Reply) {
         let neighbours = self.sidebar_neighbours();
         match self.session.answer(reply) {
@@ -40,7 +40,6 @@ impl UiWindow {
                 self.follow_outcome(outcome);
                 self.keep_sidebar_cursor(&neighbours);
             }
-            Some(Answered::Opened(by)) => self.follow_opening(by),
             Some(Answered::Page(question, answer)) => self.answer_on_page(question, &answer),
             Some(Answered::Field(field, answer, after)) => {
                 self.answer_field(&field, answer);

@@ -17,7 +17,7 @@ the scale's page.
 
 ## Scales List
 
-Click the second sidebar mode, or press `Ctrl+L`, to list the set's scales.
+Click the sidebar's Scales tag, or press `Ctrl+L`, to list the set's scales.
 
 | Key | What it does |
 | --- | --- |
@@ -44,8 +44,8 @@ A scale named after its notes, such as `C_major`, is renamed when Root or Kind
 changes. Any other name stays the same.
 
 Under the settings, the page names the scale's notes, such as
-`G major: G A B C D E F#`, and how many songs use it. `L`, or the Listen
-button, plays the scale once on the way up.
+`G major: G A B C D E F#`, and how many songs use it. `L`, or Play at the
+top, plays the scale once on the way up.
 
 ## Scale Keyboard
 

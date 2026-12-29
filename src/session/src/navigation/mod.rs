@@ -7,20 +7,23 @@
 pub mod focus;
 pub mod gesture;
 pub mod grid;
+pub mod open_pages;
 pub mod page_address;
+pub mod page_context;
 pub mod sidebar;
-pub mod trail;
 
 use llamatron_document::history::Renames;
-use llamatron_model::commands::command::Command;
+use llamatron_model::pages::sidebar_modes::SidebarMode;
 
+use crate::navigation::open_pages::OpenPages;
 use crate::navigation::page_address::PageAddress;
+use crate::navigation::page_context::PageContext;
 use crate::navigation::sidebar::SidebarState;
-use crate::navigation::trail::PageTrail;
 use crate::pattern_page::roll_behind::RollChoices;
 
-/// The regions that take the keys, the sidebar's from its top: its mode icons, its filter box, its list and the buttons at its foot; then the page; the top bar's buttons; and the page's own
-/// buttons under its tab box, such as Listen and Stop.
+/// The regions that take the keys: the sidebar's, its tags, its filter box, its list and the buttons at its foot; the
+/// page; the top bar's buttons; the llama and the cells of the line over the page; and the page's own buttons under its
+/// tab box, such as Copy.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "typescript", derive(serde::Serialize, serde::Deserialize, ts_rs::TS))]
 pub enum KeyRegion {
@@ -29,6 +32,7 @@ pub enum KeyRegion {
     List,
     Page,
     TopBar,
+    ContextBar,
     Foot,
     PageButtons,
 }
@@ -36,7 +40,7 @@ pub enum KeyRegion {
 impl KeyRegion {
     /// Whether the region is part of the sidebar.
     pub fn is_in_sidebar(self) -> bool {
-        !matches!(self, KeyRegion::Page | KeyRegion::TopBar | KeyRegion::PageButtons)
+        matches!(self, KeyRegion::Modes | KeyRegion::Filter | KeyRegion::List | KeyRegion::Foot)
     }
 
     /// Whether the keys in the region copy and delete the item the page shows: on the page and on its own buttons.
@@ -51,31 +55,29 @@ impl KeyRegion {
     }
 }
 
-/// Where the person is: the pages open, the sidebar, the region the keys go to, which of the top bar's buttons and of
-/// the page's own buttons the keys' cursor is on there, each counted from the left of those shown, the top bar's
-/// buttons the window is too narrow to show, which the cursor skips (3414 A), and what the person chose to see behind the
-/// notes of the patterns' piano rolls.
+/// Where the person is: the pages open, the sidebar, the region the keys go to, which of the top bar's buttons, of the
+/// line's over the page and of the page's own buttons the keys' cursor is on there, each counted from the left of those
+/// shown, and what the person chose to see behind the notes of the patterns' piano rolls.
 pub struct Navigation {
-    trail: PageTrail,
+    open_pages: OpenPages,
     sidebar: SidebarState,
     region: KeyRegion,
     top_bar_cursor: usize,
+    context_bar_cursor: usize,
     page_button_cursor: usize,
-    hidden_top_bar_buttons: Vec<Command>,
     roll_choices: RollChoices,
 }
 
-/// Arrange alone, the sidebar with no mode chosen, the keys on the page, every bar's cursor on its first button, every
-/// top-bar button shown.
+/// Arrange alone, the sidebar closed, the keys on the page, every bar's cursor on its first button.
 impl Default for Navigation {
     fn default() -> Navigation {
         Navigation {
-            trail: PageTrail::default(),
+            open_pages: OpenPages::default(),
             sidebar: SidebarState::default(),
             region: KeyRegion::Page,
             top_bar_cursor: 0,
+            context_bar_cursor: 0,
             page_button_cursor: 0,
-            hidden_top_bar_buttons: Vec::new(),
             roll_choices: RollChoices::default(),
         }
     }
@@ -83,13 +85,13 @@ impl Default for Navigation {
 
 impl Navigation {
     /// The pages open.
-    pub fn trail(&self) -> &PageTrail {
-        &self.trail
+    pub fn trail(&self) -> &OpenPages {
+        &self.open_pages
     }
 
     /// The pages open, to open, close or move on.
-    pub fn trail_mut(&mut self) -> &mut PageTrail {
-        &mut self.trail
+    pub fn trail_mut(&mut self) -> &mut OpenPages {
+        &mut self.open_pages
     }
 
     /// What the person chose to see behind the notes of the patterns' piano rolls.
@@ -135,21 +137,47 @@ impl Navigation {
         self.sidebar.is_browsing = true;
     }
 
-    /// Where Left from the page's left edge takes the keys: the sidebar's region they last left it from, but never the
-    /// mode keys, which stand in the top bar and are reached only by Up (the user, 2026-12-14); there, its list.
+    /// Where Left from the page's left edge takes the keys: the part of the open sidebar they last left it from, its list
+    /// where that was its tags, which are at the list's left; the tags where the sidebar is closed.
     pub fn sidebar_return(&self) -> KeyRegion {
         match self.sidebar.region {
+            _ if !self.sidebar.is_open => KeyRegion::Modes,
             KeyRegion::Modes => KeyRegion::List,
             region => region,
         }
     }
 
-    /// Where the keys' cursor is along a bar of buttons, the top bar's, the sidebar's foot's or the page's own, counted
-    /// from its left.
+    /// Open the sidebar on a mode's list, the keys going to it.
+    pub fn open_sidebar(&mut self, mode: SidebarMode) {
+        self.sidebar.choose_mode(mode);
+        self.sidebar.is_open = true;
+        self.give_keys(KeyRegion::List);
+    }
+
+    /// Press a mode's tag: its list opens, or closes where it is the one open.
+    pub fn press_sidebar_tag(&mut self, mode: SidebarMode) {
+        if self.sidebar.is_open && self.sidebar.mode == Some(mode) {
+            self.close_sidebar();
+        } else {
+            self.open_sidebar(mode);
+        }
+    }
+
+    /// Close the sidebar, its tags alone left, the keys going back to the page where they were in it.
+    fn close_sidebar(&mut self) {
+        self.sidebar.is_open = false;
+        if self.region.is_in_sidebar() {
+            self.give_keys(KeyRegion::Page);
+        }
+    }
+
+    /// Where the keys' cursor is along a bar of buttons, the top bar's, the line's over the page, the sidebar's foot's or
+    /// the page's own, counted from its left.
     pub fn bar_cursor(&self, region: KeyRegion) -> usize {
         match region {
             KeyRegion::Foot => self.sidebar.foot_cursor,
             KeyRegion::PageButtons => self.page_button_cursor,
+            KeyRegion::ContextBar => self.context_bar_cursor,
             _ => self.top_bar_cursor,
         }
     }
@@ -159,79 +187,87 @@ impl Navigation {
         match region {
             KeyRegion::Foot => self.sidebar.foot_cursor = at,
             KeyRegion::PageButtons => self.page_button_cursor = at,
+            KeyRegion::ContextBar => self.context_bar_cursor = at,
             _ => self.top_bar_cursor = at,
         }
     }
 
-    /// Whether the top bar shows the button of an action, the window wide enough for it.
-    pub fn is_on_top_bar(&self, action: Command) -> bool {
-        !self.hidden_top_bar_buttons.contains(&action)
-    }
-
-    /// The top bar's buttons the window is too narrow to show, as the page measured them.
-    pub fn hide_top_bar_buttons(&mut self, actions: Vec<Command>) {
-        self.hidden_top_bar_buttons = actions;
-    }
-
-    /// Open a page over the others, as the trail opens it; a pattern's page opened with the keys on a clip, on its page
-    /// or its cell on Arrange, notes that clip, whose track the pattern is heard through (the user: a pattern opened
-    /// through a track plays through that track's instrument) and whose scale a played key is written in, while one
-    /// opened from the sidebar notes none.
+    /// Open a page on its first tab, over the others or in place of where it was among them. A row of the sidebar's list
+    /// opened with the keys in the sidebar belongs to nothing but itself; any other page belongs to what the page shown
+    /// does, and on Arrange to the clip its cursor is on: that clip's track is the one a pattern is heard through, and its
+    /// scale the one a played key is written in.
     pub fn open(&mut self, address: PageAddress) {
-        let is_through_clip = address.is_pattern() && self.region == KeyRegion::Page;
-        let opened_clip = self.trail.top().cursor_clip().filter(|_| is_through_clip);
-        self.trail.open(address);
-        self.trail.top_mut().opened_clip = opened_clip;
+        let shown = self.open_pages.top();
+        let of_shown = || {
+            let on_arrange = shown.cursor_clip().filter(|_| shown.address == PageAddress::Arrange);
+            let context = on_arrange.map_or_else(|| shown.context.clone(), PageContext::Clip);
+            context.of_page_opened(&address)
+        };
+        let of_row = PageContext::from_row(&address).filter(|_| self.region.is_in_sidebar());
+        let context = of_row.unwrap_or_else(of_shown);
+        self.open_pages.show(address, context);
+        self.open_pages.top_mut().show_tab(None);
+    }
+
+    /// Show a page that a cell of the line over the page names, as a person left it where it is open, the cells staying
+    /// as they are.
+    pub(crate) fn show_named_page(&mut self, address: PageAddress) {
+        let context = self.open_pages.top().context.clone();
+        self.open_pages.show(address, context);
     }
 
     /// Whether a page is open over Arrange.
     pub fn is_open(&self, address: &PageAddress) -> bool {
-        self.trail.pages().any(|visit| visit.address == *address)
+        self.open_pages.pages().any(|visit| visit.address == *address)
     }
 
     /// Every page open on what it showed under its new name, and every pattern a person chose something for, where a
     /// change of the set renamed it.
     pub fn follow_renames(&mut self, renames: &Renames) {
         self.roll_choices.follow_renames(renames);
-        self.trail.pages_mut().for_each(|visit| visit.address.follow_renames(renames));
+        self.open_pages.pages_mut().for_each(|visit| {
+            visit.address.follow_renames(renames);
+            visit.context.follow_renames(renames);
+        });
     }
 
     /// The button let go: the rows of the piano roll it went down on follow the pattern's notes again, whichever page is
     /// on top now.
     pub fn free_roll_rows(&mut self) {
-        self.trail.pages_mut().for_each(|visit| visit.pattern.free_rows());
+        self.open_pages.pages_mut().for_each(|visit| visit.pattern.free_rows());
     }
 
-    /// Close the pages a change of the set took away (`PageTrail::close_gone`).
-    pub(crate) fn close_gone(&mut self, at: usize) {
-        self.trail.close_gone(at);
+    /// Close the pages a change of the set took away (`OpenPages::close_gone`).
+    pub(crate) fn close_gone(&mut self, are_gone: &[bool]) {
+        self.open_pages.close_gone(are_gone);
     }
 
-    /// Close the page on top, never Arrange, the keys given back to the page where they were on its buttons.
+    /// Close the page on top, never Arrange, the keys given back to the page where they were on its buttons or on the
+    /// line over it.
     pub fn close_page(&mut self) {
-        self.trail.close();
-        self.leave_page_buttons();
+        self.open_pages.close();
+        self.leave_page_bars();
     }
 
-    /// Show the page at a place of the trail's pages, Arrange at the first (`ARRANGE_PLACE`), every page over it
-    /// closed, the keys given back to the page where they were on its buttons.
+    /// Show the page at a place among those open, Arrange at the first (`ARRANGE_PLACE`), every page over it closed, the
+    /// keys given back to the page where they were on its buttons or on the line over it.
     pub fn show_page(&mut self, at: usize) {
-        self.trail.close_from(at);
-        self.leave_page_buttons();
+        self.open_pages.close_from(at);
+        self.leave_page_bars();
     }
 
-    /// Arrange alone, the sidebar with no mode chosen, nothing chosen for any piano roll and the keys on the page, as a
-    /// set opens; the bars' cursors stay where they were.
+    /// Arrange alone, no row of the sidebar's list chosen, nothing chosen for any piano roll and the keys on the page, as
+    /// a set opens; whether the sidebar is open, its mode and the bars' cursors stay as they were.
     pub fn start_over(&mut self) {
         self.roll_choices = RollChoices::default();
-        self.trail.start_over();
-        self.sidebar = SidebarState::default();
+        self.open_pages.start_over();
+        self.sidebar.start_over();
         self.give_keys(KeyRegion::Page);
     }
 
-    /// The keys given back to the page where they were on the buttons of a page just closed.
-    fn leave_page_buttons(&mut self) {
-        if self.region == KeyRegion::PageButtons {
+    /// The keys given back to the page where they were on the buttons of a page just closed, or on the line over it.
+    fn leave_page_bars(&mut self) {
+        if matches!(self.region, KeyRegion::PageButtons | KeyRegion::ContextBar) {
             self.give_keys(KeyRegion::Page);
         }
     }

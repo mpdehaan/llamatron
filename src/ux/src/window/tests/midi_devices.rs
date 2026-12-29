@@ -561,7 +561,7 @@ fn a_device_that_is_not_set_up_is_shown_so_and_the_other_tracks_play() {
     save_device(&mut reader, BASS_SYNTH);
     let mut reader = start_window(reader.into_window(), &fresh_folder());
     assert_eq!(shown(&reader, MSG_DEVICE_LABEL), NOT_SET_UP);
-    reader.send(choose(Command::Play));
+    reader.play_song();
     assert!(reader.window().is_playing(), "{:?}", reader.status());
 }
 

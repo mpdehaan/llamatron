@@ -6,7 +6,7 @@
 
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
-use llamatron_session::navigation::trail::PageVisit;
+use llamatron_session::navigation::open_pages::PageVisit;
 use llamatron_session::navigation::KeyRegion;
 
 use crate::testing::held_stroke;

@@ -98,7 +98,7 @@ impl SetSession {
                 self.navigation.trail_mut().top_mut().show_item(item);
             }
             Some(PendingChange::Field(placed)) => self.show_placed_field(placed),
-            // The path over the page shows the name, and no cursor is on it.
+            // A name is in no field that the cursor could go to.
             Some(PendingChange::Name) | None => {}
         }
     }
@@ -117,16 +117,14 @@ impl SetSession {
         visit.cursor = Some(Focus::Field(FieldId::Setting { rows, setting: field.setting }));
     }
 
-    /// Every page open following a change of the set: each following what it renamed, and the first page that was
-    /// drawn from the set but whose object the change took away closing, with every page over it but one a person has
-    /// filled in.
+    /// Every page open following a change of the set: each following what it renamed, and each that was drawn from the set
+    /// but whose object the change took away closing.
     pub(crate) fn follow_set_change(&mut self, was_live: &[bool], renames: &Renames) {
         self.navigation.follow_renames(renames);
         let is_live = self.live_pages();
-        let gone = was_live.iter().zip(&is_live).position(|(was, is)| *was && !is);
-        if let Some(at) = gone {
-            self.navigation.close_gone(at);
-        }
+        let are_gone: Vec<bool> =
+            was_live.iter().zip(&is_live).map(|(was, is)| *was && !is).collect();
+        self.navigation.close_gone(&are_gone);
     }
 
     /// Whether each page open over Arrange, from the bottom, shows what the set as it now stands holds.

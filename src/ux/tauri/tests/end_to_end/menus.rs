@@ -17,13 +17,14 @@ use llamatron_ux::actions::hint;
 use llamatron_ux::description::arrange::UiSceneRow;
 use llamatron_ux::description::button_bar::bar_buttons;
 use llamatron_ux::description::page::UiPageDescription;
-use llamatron_ux::testing::constants::{SET_PAGE, WIZARD_PAGE};
 use llamatron_ux::window::UiWindow;
 use serde::Deserialize;
 use serde_json::Value;
 
 use crate::constants::{DOWN, ENTER, LIT, RIGHT, SYSTEM_ITEM_EVENTS, TRACK_TABS, UNDO, UP};
+use crate::lists::{choose_mode, close_list, PATTERNS, PATTERNS_KEY};
 use crate::tour::UiTour;
+use crate::window::UiStopReport;
 use crate::{UiDoorStep, UiMarkScroll, UiPageDoor, UiScrolledPlace, UiSubwindowShown};
 
 /// The title of Help, whose first tab is the keys list.
@@ -71,6 +72,7 @@ pub(crate) fn the_systems_cut_copy_and_paste_stay_in_a_text_box_and_reach_llamat
     let Some((scene, rights)) = first_clip else {
         return tour.fault("the tests' set has no clip");
     };
+    choose_mode(tour, PATTERNS);
     for event in SYSTEM_ITEM_EVENTS {
         tour.click(&scene);
         tour.press(&vec![RIGHT; rights]);
@@ -84,6 +86,7 @@ pub(crate) fn the_systems_cut_copy_and_paste_stay_in_a_text_box_and_reach_llamat
     let after = tour.door_window(arrange_clips);
     tour.expect(after == before, format!("Copy, Cut and Paste on a clip leave {after:?}"));
     tour.press(&[UNDO, UNDO]);
+    close_list(tour);
 }
 
 /// What each cell of Arrange shows, scene by scene: its clip's name and marks, none where it is empty.
@@ -102,6 +105,7 @@ fn arrange_clips(window: &mut UiWindow) -> Vec<Vec<Option<(String, String)>>> {
 #[ignore = "opens the real window and replaces the clipboard's text: run by make -f Makefile.dev test-window"]
 fn the_systems_cut_and_paste_act_on_the_filter_boxs_text() {
     let mut door = UiPageDoor::in_window();
+    door.press(&[PATTERNS_KEY]);
     let _: UiTyped = door.ask(&UiDoorStep::TypeFilter { text: FILTER_TEXT.to_string() });
     assert_eq!(door.ask::<UiFilterText>(&UiDoorStep::FilterBox).text, FILTER_TEXT);
     door.ask::<()>(&UiDoorStep::SystemItemChosen { item: SystemMenuItem::Cut });
@@ -154,11 +158,11 @@ pub(crate) fn f1_opens_the_keys_list_over_the_page_and_escape_closes_it_before_t
     tour.press(&["Escape"]);
     let closed: Option<UiSubwindowShown> = tour.ask(&UiDoorStep::Subwindow);
     tour.expect(closed.is_none(), "ESC leaves the keys list open");
-    let back = tour.stop().covering.back;
-    tour.expect(!back.is_empty(), "ESC closes the page under the keys list with it");
+    let under = tour.stop().covering;
+    tour.expect(!under.is_on_arrange, "ESC closes the page under the keys list with it");
     tour.press(&["Escape"]);
-    let home = tour.stop().covering.back;
-    tour.expect(home.is_empty(), "the second ESC does not go back to Arrange");
+    let home = tour.stop().covering;
+    tour.expect(home.is_on_arrange, "the second ESC does not go back to Arrange");
 }
 
 /// What typing into the filter box did: how many keys the page took from the box, the most characters the box takes,
@@ -173,6 +177,7 @@ struct UiTyped {
 pub(crate) fn letters_typed_into_the_filter_box_stay_in_the_box_and_filter_the_sidebars_list(
     tour: &mut UiTour,
 ) {
+    choose_mode(tour, PATTERNS);
     let all: UiTyped = tour.ask(&UiDoorStep::TypeFilter { text: String::new() });
     let typed: UiTyped = tour.ask(&UiDoorStep::TypeFilter { text: "bass 1g".to_string() });
     tour.expect(typed.taken == 0, "a key typed into the box reaches the page or an action");
@@ -199,6 +204,7 @@ pub(crate) fn the_top_bars_play_says_its_key_under_the_pointer_and_lights_when_p
     let clicked: UiButtonClasses =
         tour.ask(&UiDoorStep::Button { hint: "Play (Space)".to_string() });
     tour.expect(clicked.classes.contains(LIT), format!("Play is not lit: {}", clicked.classes));
+    tour.picture_named("Play lit");
 }
 
 /// The action of the top bar's button under the keys' cursor, none while the keys are elsewhere.
@@ -217,10 +223,10 @@ fn hint_of(id: Command) -> String {
     hint(id)
 }
 
-/// From Arrange: Up from the page's top gives the keys to the top bar, on its first button, Back to Arrange; Right
-/// moves along; Down gives them back and Up brings them to the button left; ENTER on the gear opens the set's page, as
-/// a click on it does; a click on the song's name opens its page, and one on the wand the song wizard's; the song's ▾
-/// drops down the songs, the current one, then "+ Add", under the song's button; Export opens a dialog of every export.
+/// From Arrange: Up from the page's top and past the line over it gives the keys to the top bar, on its first button;
+/// Right moves along; Down gives them back and Up brings them to the button left; ENTER on the song's name opens its page,
+/// as a click on it does; the song's ▾ drops down the songs, the current one, then "+ Add", under the song's button;
+/// Export opens a dialog of every export.
 pub(crate) fn the_top_bars_buttons_answer_a_click_and_the_keys_from_the_page(tour: &mut UiTour) {
     let song = crate::current_song();
     let buttons: Vec<String> = tour
@@ -240,23 +246,18 @@ pub(crate) fn the_top_bars_buttons_answer_a_click_and_the_keys_from_the_page(tou
         again.as_ref() == buttons.get(1),
         format!("Up comes back to {again:?}, not where it was left"),
     );
-    let gear = format!("{:?}", Command::SetSettings);
-    let to_gear = buttons.iter().position(|button| *button == gear).unwrap_or_default();
-    tour.press(&vec![RIGHT; to_gear.saturating_sub(1)]);
+    let settings = format!("{:?}", Command::SongSettings);
+    let to_song = buttons.iter().position(|button| *button == settings).unwrap_or_default();
+    tour.press(&vec![RIGHT; to_song.saturating_sub(1)]);
     tour.press(&["Enter"]);
     let by_keys = tour.stop();
-    tour.expect(by_keys.names(SET_PAGE), format!("ENTER on the gear opens {:?}", by_keys.covering));
+    let is_song =
+        |opened: &UiStopReport| !opened.covering.is_on_arrange && opened.shown.text.contains(&song);
+    tour.expect(is_song(&by_keys), format!("ENTER on the song opens {:?}", by_keys.covering));
     let _: Value = tour.ask(&UiDoorStep::Back);
-    let pages = [
-        (Command::SetSettings, SET_PAGE),
-        (Command::SongSettings, song.as_str()),
-        (Command::SongWizard, WIZARD_PAGE),
-    ];
-    for (id, name) in pages {
-        let _: Value = tour.ask(&UiDoorStep::Button { hint: hint_of(id) });
-        let opened = tour.walk_page(name);
-        tour.expect(opened.names(name), format!("{id:?} clicked opens {:?}", opened.covering));
-    }
+    let _: Value = tour.ask(&UiDoorStep::Button { hint: hint_of(Command::SongSettings) });
+    let opened = tour.walk_page(&song);
+    tour.expect(is_song(&opened), format!("the song clicked opens {:?}", opened.covering));
     the_songs_and_export_open_in_place(tour, &song);
 }
 

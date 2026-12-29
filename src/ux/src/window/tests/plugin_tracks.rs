@@ -548,14 +548,15 @@ fn a_plugin_track_sends_its_plugin_its_keyswitch_before_its_notes() {
     assert_eq!(exported.first(), Some(&KEYSWITCH_NOTE), "the WAV export: {exported:?}");
     assert!(exported.iter().any(|pitch| *pitch != KEYSWITCH_NOTE), "and its notes: {exported:?}");
     let song = exported.len();
-    reader.send(choose(Command::Play));
+    reader.play_song();
     let played = wait_for_pitches(&mut reader, &folder, (song, song));
     assert_eq!(played, exported, "the song plays the same notes in the same order");
-    reader.press(Key::Escape);
+    reader.click_button(KeyRegion::TopBar, Command::Stop);
     assert!(reader.click_cell(&track, &scene, UiClickCount::Double), "the clip opens");
-    reader.click_button(KeyRegion::PageButtons, Command::Listen);
-    let listened = wait_for_pitches(&mut reader, &folder, (song + song, song));
-    assert_eq!(listened[..song], exported, "Listen plays them so too");
+    let heard = pitches_after(&folder, 0).len();
+    reader.click_button(KeyRegion::TopBar, Command::Play);
+    let looped = wait_for_pitches(&mut reader, &folder, (heard, song));
+    assert_eq!(looped[..song], exported, "the clip looped plays them so too");
 }
 
 /// The folder under the exports' that the WAV export of a plugin track's keyswitch goes to.

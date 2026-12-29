@@ -10,7 +10,7 @@ settings of each. [Playing Live](PLAYING_LIVE.md) describes playing the song.
 
 ## Grid Layout
 
-llamatron opens on Arrange, and `←A` at the top, or `Ctrl+A`, comes back to
+llamatron opens on Arrange, and the llama's button, or `Ctrl+A`, comes back to
 it from any page. Move the cursor with the arrows, or click a place to put
 the cursor there.
 

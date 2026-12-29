@@ -14,6 +14,7 @@ pub(super) mod cases;
 mod clear_key;
 mod clip_pictures;
 mod closing_question;
+mod context_bar;
 mod damaged_midi;
 mod deleting;
 mod described_lists;
@@ -44,6 +45,7 @@ mod instrument_page;
 mod kit_scrolling;
 mod large_song;
 mod launches;
+mod legend;
 mod legend_rooms;
 mod listening;
 mod live_edits;
@@ -62,7 +64,6 @@ mod part_pictures;
 mod part_resets;
 mod part_tiles;
 mod part_types;
-mod path;
 mod picker_search;
 mod play_buttons;
 mod playing_style;
@@ -116,7 +117,6 @@ use llamatron_document::Document;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::availability::Availability;
-use llamatron_model::commands::bars::TopBarPart;
 use llamatron_model::commands::pending_object::SharedPending;
 use llamatron_model::constants::tabs::{ABOUT, HELP_KEYS, MORE_GENERATORS};
 use llamatron_model::file::constants::file_format::{SetSectionWords, SET_EXTENSIONS};
@@ -132,7 +132,7 @@ use llamatron_session::input::key::Key;
 use llamatron_song_writing::choices::WizardChoices;
 use llamatron_song_writing::new_song::NewSong;
 use llamatron_strings::errors::ERR_CANT_EXPORT_TITLE;
-use llamatron_strings::labels::{MSG_ACTIVE_SONG_LABEL, MSG_NAME_LABEL};
+use llamatron_strings::labels::{PageName, MSG_ACTIVE_SONG_LABEL, MSG_NAME_LABEL};
 use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_ADD_ROW, MSG_WINDOW_NEW_SONG_ROW};
 
 use super::*;
@@ -143,15 +143,13 @@ use crate::testing::constants::{
     NEW_SONG, TEST_SCENE, TEST_SET, TEST_TRACK, UNDO_KEY, WINDOW_TESTS_FOLDER, WIZARD_SEED,
     WIZARD_SET,
 };
-use crate::testing::live_pages::{address_of_each_kind, with_every_generator};
+use crate::testing::live_pages::with_every_generator;
 use crate::testing::{
     click_inputs, click_moving_on, click_on, click_sidebar_row, held_stroke, item_names,
     key_stroke, press_on, test_window, UiDescriptionReader,
 };
 use crate::window::engine_request::FileChoice;
-use crate::window::input::{
-    UiChosenAction, UiChosenPath, UiHiddenButtons, UiKeyStroke, UiModifiers,
-};
+use crate::window::input::{UiChosenAction, UiChosenPath, UiKeyStroke, UiModifiers};
 
 /// The keys this file presses, each by what it does here.
 const OPEN_KEY: Key = Key::Control('o');
@@ -312,7 +310,7 @@ pub(super) fn top_bar(window: &mut UiWindow) -> UiTopBarDescription {
 /// The standing of the top bar's button for an action; none where the bar has no such button.
 fn top_button(window: &mut UiWindow, action: Command) -> Option<Availability> {
     let bar = top_bar(window);
-    let mut buttons = bar.arrange_buttons.iter().chain(&bar.buttons);
+    let mut buttons = bar.set_buttons.iter().chain(&bar.buttons);
     buttons.find(|button| button.action == action).map(|button| button.availability)
 }
 
@@ -344,89 +342,59 @@ fn dropdown(window: &UiWindow) -> Option<(Vec<String>, UiDropdownAnchor)> {
     Some((list.rows.iter().map(|row| row.name().to_string()).collect(), *anchor))
 }
 
+/// From the left the bar has the set's file name, New, Import, Open, Save and Export, the song's button in its two
+/// parts, and at the right Play, Stop, Silence, the paint roller, Help and Power.
 #[test]
 fn the_top_bar_shows_the_sets_file_name_its_buttons_and_the_songs_button_in_order() {
     let mut window = test_window();
     let bar = top_bar(&mut window);
     assert_eq!(bar.set_name, "duck_blur.yml");
-    let set: Vec<Command> = bar.set_buttons.iter().map(|button| button.action).collect();
-    let gear = bar.set_buttons.iter().find(|button| button.action == Command::SetSettings);
-    let gear_hint = crate::actions::hint(Command::SetSettings);
-    assert!(gear_hint.starts_with(ActionTitle::FILE_SETTINGS), "{gear_hint}");
-    assert_eq!(gear.map(|gear| gear.hint.as_str()), Some(gear_hint.as_str()));
-    let expected =
-        [Command::Open, Command::ImportMidi, Command::Save, Command::SetSettings, Command::Export];
-    assert_eq!(set, expected);
-    let wizard: Vec<Command> = bar.wizard_buttons.iter().map(|button| button.action).collect();
-    assert_eq!(wizard, [Command::SongWizard]);
+    let actions = |buttons: &[UiBarButton]| -> Vec<Command> {
+        buttons.iter().map(|button| button.action).collect()
+    };
+    let set = [Command::NewSet, Command::ImportMidi, Command::Open, Command::Save, Command::Export];
+    assert_eq!(actions(&bar.set_buttons), set);
     assert_eq!(bar.song.name, window.session.document.current_song_name());
     let song_parts =
         [&bar.song.settings, &bar.song.songs].map(|part| part.as_ref().map(|b| b.action));
     assert_eq!(song_parts, [Some(Command::SongSettings), Some(Command::Songs)]);
+    let right = [
+        Command::Play,
+        Command::Stop,
+        Command::Silence,
+        Command::GlassColor,
+        Command::KeysList,
+        Command::Power,
+    ];
+    assert_eq!(actions(&bar.buttons), right);
     assert_eq!(bar.cursor, None, "the keys start on the page");
 }
 
+/// Up from the page's top goes on through the line to the top bar, Left and Right move along it, Down goes back by the
+/// same way, Up again to the button left, and ENTER presses it.
 #[test]
-fn the_top_bar_names_the_parts_that_leave_it_in_the_models_order_each_a_part_of_the_bar() {
+fn the_keys_go_up_to_the_top_bar_and_along_it_and_enter_presses() {
     let mut window = test_window();
-    let bar = top_bar(&mut window);
-    let declared: Vec<Vec<TopBarPart>> =
-        TOP_BAR_LEAVING.iter().map(|place| place.to_vec()).collect();
-    assert_eq!(bar.leaving_order, declared);
-    let on_the_bar: Vec<Command> = TOP_BAR_ORDER.iter().flat_map(|bar| bar.commands()).collect();
-    let strays: Vec<&TopBarPart> = bar
-        .leaving_order
-        .iter()
-        .flatten()
-        .filter(|part| match part {
-            TopBarPart::Stripe => false,
-            TopBarPart::Button { command } => !on_the_bar.contains(command),
-        })
-        .collect();
-    assert!(strays.is_empty(), "parts not on the top bar: {strays:?}");
-    assert_eq!(bar.leaving_order.first().map(Vec::as_slice), Some([TopBarPart::Stripe].as_slice()));
-}
-
-#[test]
-fn up_from_the_pages_top_gives_the_keys_to_the_top_bar_where_the_arrows_move_along_and_enter_presses(
-) {
-    let mut window = test_window();
-    for _ in 0..window.describe_page().places().len() {
-        window.perform(key(Key::Up));
-    }
-    let first = top_bar(&mut window).cursor;
-    assert_eq!(first, Some(Command::BackToArrange), "the bar's first button first");
-    let gear = window.top_bar_actions().iter().position(|id| *id == Command::SetSettings);
-    for _ in 0..gear.unwrap_or_default() {
-        window.perform(key(Key::Right));
-    }
-    assert_eq!(top_bar(&mut window).cursor, Some(Command::SetSettings));
-    for action in [Command::Save, Command::ImportMidi, Command::Open] {
-        window.perform(key(Key::Left));
-        assert_eq!(top_bar(&mut window).cursor, Some(action));
-    }
-    for action in [Command::ImportMidi, Command::Save] {
+    assert!(press_until(&mut window, Key::Up, KeyRegion::TopBar), "Up from the page's top");
+    assert_eq!(top_bar(&mut window).cursor, Some(Command::NewSet), "the bar's first button first");
+    let song = [Command::ImportMidi, Command::Open, Command::Save, Command::Export];
+    for action in song.into_iter().chain([Command::SongSettings]) {
         window.perform(key(Key::Right));
         assert_eq!(top_bar(&mut window).cursor, Some(action));
     }
     window.perform(key(Key::Down));
-    assert_eq!(top_bar(&mut window).cursor, None, "Down gives the keys back to the page");
-    window.perform(key(Key::Up));
-    assert_eq!(
-        top_bar(&mut window).cursor,
-        Some(Command::Save),
-        "Up returns to where the keys left"
-    );
-    window.perform(key(Key::Right));
+    assert_eq!(top_bar(&mut window).cursor, None);
+    assert_eq!(window.session.navigation.region(), KeyRegion::ContextBar, "Down to the line");
+    window.perform(key(Key::Down));
+    assert_eq!(window.session.navigation.region(), KeyRegion::Page, "and to the page");
+    for _ in [KeyRegion::ContextBar, KeyRegion::TopBar] {
+        window.perform(key(Key::Up));
+    }
+    let cursor = top_bar(&mut window).cursor;
+    assert_eq!(cursor, Some(Command::SongSettings), "Up returns to where the keys left");
     window.perform(key(Key::Enter));
     assert_eq!(*window.page_address(), PageAddress::SetFile);
     assert_eq!(window.key_scope(), KeyScope::Page, "the page opened takes the keys");
-    window.perform(choose(Command::SetSettings));
-    assert_eq!(
-        *window.page_address(),
-        PageAddress::Arrange,
-        "the gear pressed again closes the page"
-    );
 }
 
 /// The power button is only a cosmetic simulation (3402 A): on a set with unsaved changes it asks nothing and only
@@ -647,20 +615,6 @@ fn space_on_a_tracks_page_leaves_the_song_playing() {
     assert!(!window.is_playing(), "Space on Arrange stops it");
 }
 
-/// Back to Arrange is the top bar's first button on every page, greyed on Arrange and lit on every other page.
-#[test]
-fn back_to_arrange_is_the_top_bars_first_greyed_on_arrange_and_lit_elsewhere() {
-    let mut window = test_window();
-    let (track, scene) = (track_id(&window, TEST_TRACK), scene_id(&window, TEST_SCENE));
-    let back = |window: &mut UiWindow| top_button(window, Command::BackToArrange);
-    assert_eq!(back(&mut window), Some(Availability::Disabled));
-    assert_eq!(window.top_bar_actions().first(), Some(&Command::BackToArrange));
-    window.session.navigation.open(PageAddress::Track { track, half: TrackHalf::Track });
-    assert_eq!(back(&mut window), Some(Availability::Active));
-    window.session.navigation.open(PageAddress::Clip { track, scene });
-    assert_eq!(back(&mut window), Some(Availability::Active));
-}
-
 #[test]
 fn f1_opens_the_keys_list_and_escape_closes_it_before_the_page_under_it() {
     let mut window = test_window();
@@ -815,43 +769,37 @@ fn held(key: Key) -> UiUserInput {
     UiUserInput::Key(held_stroke(key))
 }
 
+/// Left pressed fresh at the page's left edge goes to the tags where the sidebar is closed, as the window opens, and a
+/// held one stops at the edge. On the tags Up and Down move, Right goes back to the page, and ENTER opens the list of the
+/// tag under the cursor, the keys going to it; Left from the list goes back to the tags, where ENTER on the same tag
+/// closes it. Each tag's list opens and closes the same way by a click.
 #[test]
-fn the_arrows_cross_between_the_glass_and_the_sidebar_where_a_held_one_stops_at_the_edge() {
+fn the_arrows_reach_the_sidebars_tags_and_enter_opens_and_closes_a_tags_list() {
     let mut window = test_window();
+    let is_open = |window: &UiWindow| window.sidebar().is_open;
+    assert!(!is_open(&window), "the window opens with the sidebar closed");
     window.perform(held(Key::Left));
-    assert_eq!(window.key_scope(), KeyScope::Page, "a held Left stops at the glass's edge");
+    assert_eq!(window.key_scope(), KeyScope::Page, "a held Left stops at the page's edge");
     window.perform(key(Key::Left));
-    assert_eq!(
-        window.key_scope(),
-        KeyScope::SidebarList,
-        "Left past the glass goes to the sidebar's list"
-    );
-    for _ in [KeyRegion::List, KeyRegion::Filter] {
-        window.perform(key(Key::Up));
-    }
-    assert!(window.is_on_mode_icons(), "Up from the list's top passes the filter box");
-    for _ in 1..MODES_A_ROW {
-        window.perform(key(Key::Right));
-    }
-    assert!(window.is_on_mode_icons(), "Right moves along the icons' row");
+    assert!(window.is_on_mode_icons(), "Left past the page's edge goes to the tags");
     window.perform(key(Key::Right));
-    assert_eq!(
-        window.session.navigation.region(),
-        KeyRegion::TopBar,
-        "Right past the row's end goes to the top bar"
-    );
-    assert_eq!(window.top_bar_action(), window.top_bar_actions().first().copied());
-    window.perform(key(Key::Left));
-    assert!(window.is_on_mode_icons(), "Left from the top bar's first comes back to the icons");
-    for _ in 1..MODES_A_ROW {
-        window.perform(key(Key::Left));
+    assert_eq!(window.key_scope(), KeyScope::Page, "Right goes back to the page");
+    for pressed in [Key::Left, Key::Down, Key::Enter] {
+        window.perform(key(pressed));
     }
-    assert_eq!(window.description().sidebar.map(|sidebar| sidebar.mode_cursor), Some(0));
-    window.perform(key(Key::Right));
-    window.perform(key(Key::Enter));
-    let chosen = || window.sidebar().modes.iter().position(|mode| mode.is_chosen);
-    assert_eq!(chosen(), Some(1), "ENTER shows the mode of the icon under the cursor");
+    let chosen = window.sidebar().modes.iter().position(|mode| mode.is_chosen);
+    assert_eq!((is_open(&window), chosen), (true, Some(1)), "ENTER opens the second tag's list");
     assert_eq!(window.key_scope(), KeyScope::SidebarList);
+    window.perform(key(Key::Left));
+    assert!(window.is_on_mode_icons(), "Left from the list goes to the tags");
+    window.perform(key(Key::Enter));
+    assert!(!is_open(&window), "ENTER on the open list's tag closes it");
+    for mode in window.sidebar().modes.clone() {
+        for expected in [true, false] {
+            click_on(&mut window, mode.target, UiClickCount::Single);
+            assert_eq!(is_open(&window), expected, "a click on {}", mode.title);
+        }
+    }
 }
 
 /// The Control keys that choose the sidebar's modes, in their icons' order, and the one that goes back to Arrange
@@ -881,7 +829,8 @@ fn patterns_stand_first_and_show_as_the_window_opens_and_the_control_keys_follow
     ];
     assert_eq!(window.modes(), order);
     assert_eq!(window.shown_mode(), SidebarMode::Patterns);
-    assert_eq!(window.mode_cursor(), 0, "the icons' cursor starts on the mode shown");
+    let cursor = window.sidebar().mode_cursor;
+    assert_eq!(cursor, 0, "the tags' cursor starts on the mode shown");
     for (pressed, mode) in MODE_KEYS.iter().zip(order).rev() {
         window.perform(key(*pressed));
         assert_eq!(window.shown_mode(), mode, "{pressed:?}");
@@ -909,11 +858,11 @@ fn a_control_key_chooses_its_icons_mode_from_the_list_and_the_brackets_step_a_mo
     assert_eq!(chosen(&window), Some(first), "[ stops at the first mode");
 }
 
-/// A window just opened shows the first mode, and `]` in its list shows the second.
+/// `]` in the first list a window opens shows the second mode's.
 #[test]
 fn the_first_right_bracket_in_a_window_just_opened_shows_the_second_mode() {
     let mut reader = UiDescriptionReader::new();
-    reader.send(UiUserInput::Region(UiRegionClick { region: KeyRegion::List }));
+    assert!(reader.show_mode(PageName::PATTERNS));
     reader.press(Key::Character(']'));
     let sidebar = reader.sidebar().expect("the sidebar");
     assert_eq!(sidebar.modes.iter().position(|mode| mode.is_chosen), Some(1));
@@ -1083,15 +1032,14 @@ fn row_lights(row: &UiSceneRow) -> Vec<UiLightId> {
 }
 
 /// Space on a scene plays the song from it: its light is queued to start or plays at once, then plays with its clips,
-/// and the clock moves from the song's length to where the song is, the status saying nothing of where it plays from;
-/// Space again stops it, every light put out and the status saying so.
+/// and the clock shows the time, the status saying nothing of where it plays from; Space again stops it, every light put
+/// out, the clock blank and the status saying so.
 #[test]
 fn space_on_a_scene_plays_the_song_from_it_lights_it_and_space_again_stops_it() {
     let (mut window, arrange) = wizard_window();
     let clock = TestClock::default();
     window.session.playback.use_test_clock(&clock);
     let row = &arrange.scenes[1];
-    let stopped = window.lights();
     let lit = row_lights(row);
     assert!(lit.iter().all(|light| light_state(&window, *light) == Some(UiLightState::Stopped)));
     window.session.navigation.trail_mut().top_mut().cursor =
@@ -1111,12 +1059,12 @@ fn space_on_a_scene_plays_the_song_from_it_lights_it_and_space_again_stops_it() 
     assert!(playing.count() > 1, "the scene's clips play with it");
     let first = arrange.scenes[0].header.light;
     assert_eq!(light_state(&window, first), Some(UiLightState::Stopped));
-    assert_ne!(window.lights().clock_text, stopped.clock_text);
+    assert!(window.lights().clock.is_some(), "the clock shows the time");
     window.perform(key(Key::Space));
     assert!(!window.is_playing());
     assert!(lit.iter().all(|light| light_state(&window, *light) == Some(UiLightState::Stopped)));
     assert_eq!(window.session.status().text, llamatron_strings::text::messages::MSG_STOPPED);
-    assert_eq!(window.lights().clock_text, stopped.clock_text);
+    assert_eq!(window.lights().clock, None, "the clock is blank while nothing plays");
 }
 
 /// Where a light's box's play head stands across the box in the window's report now, if it stands anywhere.
@@ -1423,13 +1371,11 @@ fn press_until(window: &mut UiWindow, pressed: Key, region: KeyRegion) -> bool {
     window.session.navigation.region() == region
 }
 
-/// The bar's buttons the cursor stands on, pressing Left to the bar's first, Right back onto it where Left went on
-/// past it to the mode keys, and then Right to its last.
+/// The bar's buttons the cursor is on, pressing Left to the bar's first and then Right to its last.
 fn walked_along(window: &mut UiWindow, region: KeyRegion) -> Vec<Command> {
     for _ in 0..PRESSES_TO_AN_EDGE {
         window.perform(key(Key::Left));
     }
-    press_until(window, Key::Right, region);
     let mut walked = Vec::new();
     for _ in 0..window.bar_actions(region).len() {
         walked.extend(window.bar_action(region));
@@ -1440,37 +1386,22 @@ fn walked_along(window: &mut UiWindow, region: KeyRegion) -> Vec<Command> {
     walked
 }
 
-/// The whole window by the arrows alone: Up from the glass's top reaches the top bar; Left and Right reach every
-/// top-bar button, the power key last, and Left from the first goes on to the sidebar's mode keys at the bar's left;
-/// Down from the bar goes to the glass, Down from the mode keys to the sidebar's list, and Up from the list's top back
-/// to the mode keys. Down off the end of a sidebar list reaches its foot's buttons, Left and Right reach each, Right
-/// from the last goes to the glass, Left from the glass's edge comes back to the foot, and Up from the foot goes back
-/// to the list.
+/// The whole window by the arrows alone: Up from the page's top reaches the top bar, and Left and Right every button of
+/// it, the power key last. Left from the page's edge reaches the sidebar's tags where its list is closed. With the list
+/// open, Down off its end reaches its foot's buttons, Left and Right reach each, Right from the last goes to the page,
+/// Left from the page's edge comes back to the foot, and Up from the foot goes back to the list.
 #[test]
 fn the_arrows_reach_every_top_bar_button_every_foot_button_and_both_panels() {
     let mut window = test_window();
-    assert!(press_until(&mut window, Key::Up, KeyRegion::TopBar), "Up from the glass");
+    assert!(press_until(&mut window, Key::Up, KeyRegion::TopBar), "Up from the page");
     let along = walked_along(&mut window, KeyRegion::TopBar);
-    assert_eq!(along, window.top_bar_actions(), "Left and Right reach every top-bar button");
-    assert_eq!(window.top_bar_action(), Some(Command::Power), "the power key is the bar's last");
-    window.perform(key(Key::Down));
-    assert_eq!(
-        window.session.navigation.region(),
-        KeyRegion::Page,
-        "Down from the bar goes to the glass"
-    );
-    assert!(press_until(&mut window, Key::Up, KeyRegion::TopBar));
-    assert!(press_until(&mut window, Key::Left, KeyRegion::Modes), "Left past the bar's first");
-    window.perform(key(Key::Down));
-    assert_eq!(
-        window.session.navigation.region(),
-        KeyRegion::List,
-        "Down from the mode keys goes to the list"
-    );
-    assert!(press_until(&mut window, Key::Up, KeyRegion::Modes), "Up from the list's top");
+    let every = window.bar_actions(KeyRegion::TopBar);
+    assert_eq!(along, every, "Left and Right reach every top-bar button");
+    assert_eq!(along.last(), Some(&Command::Power), "the power key is the bar's last");
+    assert!(press_until(&mut window, Key::Down, KeyRegion::Page), "Down from the bar");
+    assert!(press_until(&mut window, Key::Left, KeyRegion::Modes), "Left from the page's edge");
 
-    let patterns = window.modes().iter().position(|mode| *mode == SidebarMode::Patterns);
-    window.choose_icon(patterns.expect("a Patterns mode"));
+    window.session.navigation.open_sidebar(SidebarMode::Patterns);
     assert!(press_until(&mut window, Key::Down, KeyRegion::Foot), "Down off the list's end");
     let foot = walked_along(&mut window, KeyRegion::Foot);
     assert_eq!(foot, window.bar_actions(KeyRegion::Foot), "Left and Right reach every foot button");
@@ -1487,73 +1418,12 @@ fn the_arrows_reach_every_top_bar_button_every_foot_button_and_both_panels() {
     assert_eq!(window.session.navigation.region(), KeyRegion::List, "Up from the foot");
 }
 
-/// The top bar's buttons the page left off a narrow window, in the model's leaving order, as the page tells them: the
-/// leaving order's first places, Back to Arrange's included.
-fn hidden_through_back_to_arrange() -> Vec<Command> {
-    let through = TOP_BAR_LEAVING
-        .iter()
-        .position(|place| place.contains(&TopBarPart::Button { command: Command::BackToArrange }));
-    let places = &TOP_BAR_LEAVING[..=through.expect("Back to Arrange leaves the bar")];
-    let parts = places.iter().flat_map(|place| place.iter());
-    parts
-        .filter_map(|part| match part {
-            TopBarPart::Stripe => None,
-            TopBarPart::Button { command } => Some(*command),
-        })
-        .collect()
-}
-
-/// In a window too narrow for some of the top bar's buttons (3414 A), Left and Right along the bar reach only the
-/// buttons still shown, in their order, skipping Back to Arrange and the others left off, and never stand on one; once
-/// the window is wide again they reach every button.
-#[test]
-fn left_and_right_skip_the_top_bar_buttons_left_off_a_narrow_window() {
-    let mut window = test_window();
-    let every = window.top_bar_actions();
-    let hidden = hidden_through_back_to_arrange();
-    window.perform(UiUserInput::HiddenButtons(UiHiddenButtons { actions: hidden.clone() }));
-    assert!(press_until(&mut window, Key::Up, KeyRegion::TopBar), "Up from the glass");
-    let along = walked_along(&mut window, KeyRegion::TopBar);
-    let shown: Vec<Command> =
-        every.iter().copied().filter(|action| !hidden.contains(action)).collect();
-    assert_eq!(along, shown, "Left and Right reach the buttons shown");
-    assert!(!along.contains(&Command::BackToArrange), "Back to Arrange, left off, is skipped");
-    assert_eq!(
-        top_bar(&mut window).cursor,
-        along.last().copied(),
-        "the cursor is described on a button shown"
-    );
-    window.perform(UiUserInput::HiddenButtons(UiHiddenButtons { actions: Vec::new() }));
-    let along = walked_along(&mut window, KeyRegion::TopBar);
-    assert_eq!(along, every, "at full width Left and Right reach every button");
-}
-
-/// The keys' cursor stays on the top-bar button it stands on as other buttons leave the bar.
-#[test]
-fn the_top_bar_cursor_stays_on_its_button_as_others_leave_the_bar() {
-    let mut window = test_window();
-    let hidden = hidden_through_back_to_arrange();
-    let staying =
-        window.top_bar_actions().into_iter().rev().find(|action| !hidden.contains(action));
-    assert!(press_until(&mut window, Key::Up, KeyRegion::TopBar), "Up from the glass");
-    for _ in 0..PRESSES_TO_AN_EDGE {
-        if window.top_bar_action() == staying {
-            break;
-        }
-        window.perform(key(Key::Right));
-    }
-    assert_eq!(window.top_bar_action(), staying, "the cursor on the last button that stays");
-    window.perform(UiUserInput::HiddenButtons(UiHiddenButtons { actions: hidden }));
-    assert_eq!(window.top_bar_action(), staying, "the cursor stays on its button");
-}
-
 /// A mode's list of no rows, such as Generators in a set of none, never holds the keys: Left from the glass lands on
 /// the foot's Add, and Up from it on the search box above the list.
 #[test]
 fn the_keys_pass_an_empty_sidebar_list_to_its_foot_and_back_up_to_the_search_box() {
     let (mut window, _) = wizard_window();
-    let generators = window.modes().iter().position(|mode| *mode == SidebarMode::Generators);
-    window.choose_icon(generators.expect("a Generators mode"));
+    window.session.navigation.open_sidebar(SidebarMode::Generators);
     assert!(window.sidebar().list.rows.is_empty(), "the tests' set has no generator");
     window.session.navigation.give_keys(KeyRegion::Page);
     assert!(press_until(&mut window, Key::Left, KeyRegion::Foot), "Left from the glass's edge");
@@ -1580,7 +1450,7 @@ fn subwindow_kind(subwindow: &UiSubwindowDescription) -> Option<String> {
 /// subwindow and the same words in the status.
 #[test]
 fn enter_on_every_top_bar_button_does_what_a_click_does() {
-    let actions = test_window().top_bar_actions();
+    let actions = test_window().bar_actions(KeyRegion::TopBar);
     for (at, id) in actions.iter().enumerate().filter(|(_, id)| !NOT_PRESSED_BY_ENTER.contains(id))
     {
         let mut by_keys = test_window();
@@ -1589,11 +1459,7 @@ fn enter_on_every_top_bar_button_does_what_a_click_does() {
         by_keys.perform(key(Key::Enter));
         let mut clicked = test_window();
         clicked.perform(choose(*id));
-        assert_eq!(by_keys.path(), clicked.path(), "{id:?}");
-        // Each window started an object of its own on a page of one, so its path alone is the same.
-        if by_keys.page_address().pending().is_none() {
-            assert_eq!(by_keys.page_address(), clicked.page_address(), "{id:?}");
-        }
+        assert_eq!(by_keys.page_address(), clicked.page_address(), "{id:?}");
         let kinds = (subwindow_kind(&by_keys.subwindow()), subwindow_kind(&clicked.subwindow()));
         assert_eq!(kinds.0, kinds.1, "{id:?}");
         assert_eq!(by_keys.session.status(), clicked.session.status(), "{id:?}");
@@ -1609,39 +1475,6 @@ pub(in crate::window) fn page_buttons(window: &mut UiWindow) -> Vec<Command> {
         }
         _ => Vec::new(),
     }
-}
-
-/// Whether a page has something of its own to listen to: a clip's, a pattern's, a scale's and a track's Instrument page.
-fn is_listened_to(address: &PageAddress) -> bool {
-    matches!(
-        address,
-        PageAddress::Clip { .. }
-            | PageAddress::Item { mode: SidebarMode::Patterns | SidebarMode::Scales, .. }
-            | PageAddress::Track { half: TrackHalf::Instrument, .. }
-    )
-}
-
-/// Each kind of page listened to has Listen and Stop under it, which listen to it and stop it, as L does; a page of
-/// nothing to listen to has neither.
-#[test]
-fn listen_and_stop_are_under_each_kind_of_page_listened_to_and_listen_and_stop() {
-    let mut window = test_window();
-    window.session.playback.use_test_clock(&TestClock::default());
-    let pages = address_of_each_kind(&window.session.document);
-    for address in pages.into_iter().filter(is_listened_to) {
-        window.show_arrange();
-        assert!(window.open(address.clone()), "{address:?} opens");
-        let buttons = page_buttons(&mut window);
-        assert!(buttons.ends_with(&[Command::Listen, Command::Stop]), "{address:?}: {buttons:?}");
-        window.perform(choose(Command::Listen));
-        assert!(window.is_playing(), "{address:?}: Listen plays: {}", window.session.status().text);
-        window.perform(choose(Command::Stop));
-        assert!(!window.is_playing(), "{address:?}: Stop stops");
-    }
-    window.show_arrange();
-    window.perform(choose(Command::SongSettings));
-    let buttons = page_buttons(&mut window);
-    assert!(!buttons.contains(&Command::Listen), "the song's page has nothing to listen to");
 }
 
 /// The light report says that something moves from the moment Listen is pressed, before the pattern's first step
@@ -1695,7 +1528,7 @@ fn only_where_the_keys_are_does_the_window_show_their_cursor() {
         );
     }
     assert_eq!(shown_cursors(&mut window), (false, false, Some(Command::Power)));
-    window.perform(key(Key::Down));
+    assert!(press_until(&mut window, Key::Down, KeyRegion::Page));
     assert_eq!(shown_cursors(&mut window), (true, false, None), "back on the page");
 }
 
@@ -1811,40 +1644,27 @@ fn button_cursor(window: &mut UiWindow) -> Option<Command> {
     shown_details(window).and_then(|page| page.button_cursor)
 }
 
-/// The page's buttons' cursor on the first, where Left stops it, then Right pressed once for each button before Listen,
-/// landing on Listen.
-fn move_from_the_first_button_to_listen(window: &mut UiWindow, address: &PageAddress) {
-    let buttons = window.bar_actions(KeyRegion::PageButtons);
-    assert_eq!(button_cursor(window), buttons.first().copied(), "{address:?}: the first");
-    window.perform(key(Key::Left));
-    assert_eq!(button_cursor(window), buttons.first().copied(), "{address:?}: Left stops");
-    for _ in buttons.iter().take_while(|each| **each != Command::Listen) {
-        window.perform(key(Key::Right));
-    }
-    assert_eq!(button_cursor(window), Some(Command::Listen), "{address:?}: Right moves");
-}
-
 /// Down from a page's last row reaches the buttons under it, the cursor on the first: Right and Left move along them,
-/// stopping at either end, ENTER presses the one under the cursor, and Up gives the keys back to the page. A scale's
-/// page, on the tests' set.
+/// stopping at either end, ENTER presses the one under the cursor, and Up gives the keys back to the page. The set's
+/// page, on its Set tab.
 #[test]
 fn down_from_a_pages_last_row_reaches_its_buttons_and_enter_presses_them() {
     let mut window = test_window();
-    window.session.playback.use_test_clock(&TestClock::default());
-    let scale = window.session.document.setlist().names_of(SetSectionWords::SCALES).remove(0);
-    let address = PageAddress::Item { mode: SidebarMode::Scales, name: scale };
-    assert!(window.open(address.clone()), "{address:?} opens");
-    window.session.navigation.give_keys(KeyRegion::Page);
+    window.perform(choose(Command::SetSettings));
+    window.session.navigation.trail_mut().top_mut().show_tab(Some(tabs::SET));
     assert!(press_until(&mut window, Key::Down, KeyRegion::PageButtons));
     assert_eq!(shown_details(&mut window).and_then(|page| page.cursor), None, "one cursor");
-    move_from_the_first_button_to_listen(&mut window, &address);
-    window.perform(key(Key::Enter));
-    assert!(window.is_playing(), "ENTER on Listen listens");
-    window.perform(key(Key::Right));
-    window.perform(key(Key::Right));
-    assert_eq!(button_cursor(&mut window), Some(Command::Stop), "Right stops");
-    window.perform(key(Key::Enter));
-    assert!(!window.is_playing(), "ENTER on Stop stops");
+    let buttons = window.bar_actions(KeyRegion::PageButtons);
+    window.perform(key(Key::Left));
+    assert_eq!(button_cursor(&mut window), Some(Command::NewSet), "Left stops at the first");
+    for button in buttons.iter().skip(1).chain([&Command::SaveAs]) {
+        window.perform(key(Key::Right));
+        assert_eq!(button_cursor(&mut window), Some(*button), "Right stops at the last");
+    }
+    let asked = window.perform(key(Key::Enter));
+    let is_save_as =
+        matches!(asked.as_slice(), [UiEngineRequest::ChooseFile(FileChoice::SaveAs { .. })]);
+    assert!(is_save_as, "ENTER on Save As asks the file: {asked:?}");
     window.perform(key(Key::Up));
     assert_eq!(window.session.navigation.region(), KeyRegion::Page, "Up goes back to the page");
     let cursor = shown_details(&mut window).and_then(|page| page.cursor);

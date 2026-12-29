@@ -20,14 +20,13 @@ import {
   type UiSidebarDescription,
   type UiWindowDescription,
 } from './generated/descriptions';
-import { GLASS_STACK } from './classNames';
+import { GLASS_STACK, WINDOW_GLASS } from './classNames';
 import { takeInputs } from './input';
 import { forgetLights } from './lights';
 import { power } from './shell/Boot';
+import { ContextBar } from './shell/ContextBar';
 import { DragBlock } from './shell/DragBlock';
-import { PageCaption } from './shell/PageCaption';
 import { PageFrame } from './shell/PageFrame';
-import { shownColor } from './shell/pageColor';
 import { Sidebar } from './shell/Sidebar';
 import { Dropdown } from './shell/Subwindow';
 import { TopBar } from './shell/TopBar';
@@ -38,13 +37,13 @@ import { scrollFront } from './widgets/scrolling';
 
 type Regions = Pick<
   UiWindowDescription,
-  'top_bar' | 'sidebar' | 'path' | 'page' | 'legend' | 'subwindow' | 'status' | 'clip_pictures' | 'part_pictures'
+  'top_bar' | 'sidebar' | 'context_bar' | 'page' | 'legend' | 'subwindow' | 'status' | 'clip_pictures' | 'part_pictures'
 >;
 
 const shown: Regions = {
   top_bar: null,
   sidebar: null,
-  path: null,
+  context_bar: null,
   page: null,
   legend: null,
   subwindow: null,
@@ -61,23 +60,23 @@ let shownDrag: UiDragDescription | null = null;
  * is the very one shown before. */
 const ShownTopBar = memo(TopBar);
 const ShownSidebar = memo(Sidebar);
-const ShownPageCaption = memo(PageCaption);
+const ShownContextBar = memo(ContextBar);
 const ShownPageFrame = memo(PageFrame);
 const ShownDropdown = memo(Dropdown);
 
+/** The window: one glass, with the bar of buttons, the line over the page, and under them the sidebar beside the page. */
 function Window({ regions, drag }: { regions: Regions; drag: UiDragDescription | null }) {
-  const color = shownColor(regions.page);
   const typeSize = regions.top_bar?.type_size_percent ?? DECLARED_TYPE_SIZE;
   return (
     <>
-      <ShownTopBar bar={regions.top_bar} color={color} sidebar={regions.sidebar} />
-      <div class="middle">
-        <ShownSidebar sidebar={regions.sidebar} drag={drag} />
-        <main class="page-frame" data-keys={KeyRegionValues.Page}>
-          <ShownPageCaption path={regions.path} color={color} status={regions.status} />
-          <div class={GLASS_STACK} style={typeSizeStyle(typeSize)}>
+      <div class={WINDOW_GLASS}>
+        <ShownTopBar bar={regions.top_bar} />
+        <ShownContextBar bar={regions.context_bar} status={regions.status} />
+        <div class="middle">
+          <ShownSidebar sidebar={regions.sidebar} drag={drag} />
+          <main class={GLASS_STACK} style={typeSizeStyle(typeSize)} data-keys={KeyRegionValues.Page}>
             <ShownPageFrame
-              path={regions.path}
+              visit={regions.context_bar?.visit}
               page={regions.page}
               pictures={regions.clip_pictures}
               partPictures={regions.part_pictures}
@@ -85,8 +84,8 @@ function Window({ regions, drag }: { regions: Regions; drag: UiDragDescription |
               subwindow={regions.subwindow}
               drag={drag}
             />
-          </div>
-        </main>
+          </main>
+        </div>
       </div>
       <ShownDropdown subwindow={regions.subwindow} />
       <DragBlock drag={drag} pictures={regions.clip_pictures} typeSize={typeSize} />
@@ -134,7 +133,7 @@ function withPictures<Picture>(
 export function apply(description: UiWindowDescription): void {
   shown.top_bar = description.top_bar ?? shown.top_bar;
   shown.sidebar = description.sidebar ?? withSidebarCursor(shown.sidebar, description.sidebar_cursor);
-  shown.path = description.path ?? shown.path;
+  shown.context_bar = description.context_bar ?? shown.context_bar;
   shown.page = withPartsShown(description.page) ?? withCursor(shown.page, description.page_cursor);
   if (shown.page) {
     lastInLook.set(shown.page.look, shown.page);

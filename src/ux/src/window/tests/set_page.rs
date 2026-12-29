@@ -33,7 +33,7 @@ use crate::description::details::UiFieldControl;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::testing::constants::{
-    DIM_SAVE_FILE, NEW_SET_FILE, NEW_SONG, SET_PAGE, UNDO_KEY, WINDOW_TESTS_FOLDER,
+    DIM_SAVE_FILE, NEW_SET_FILE, NEW_SONG, UNDO_KEY, WINDOW_TESTS_FOLDER,
 };
 use crate::testing::{test_window, UiDescriptionReader};
 use crate::window::engine_request::{FileChoice, UiEngineRequest};
@@ -62,14 +62,13 @@ fn open_song_choice(reader: &mut UiDescriptionReader) {
     );
 }
 
-/// The set's page, named Global/File Settings in the crumbs, shows its Global tab first with no buttons under it, then
+/// The set's page shows its Global tab first with no buttons under it, then
 /// its Set tab, then its Song tab (3638 A), New, Open, Save and Save As standing under the Set tab alone, the song's
 /// Delete under the Song tab.
 #[test]
 fn the_sets_page_shows_its_global_tab_then_its_set_tab_with_save_and_save_as_then_its_song_tab() {
     let mut reader = UiDescriptionReader::new();
     reader.send(choose(Command::SetSettings));
-    assert_eq!(reader.caption().as_deref(), Some(SET_PAGE), "the crumbs name the page");
     assert_eq!(reader.tab_titles(), [MSG_GLOBAL_TAB, MSG_SET_TAB, MSG_SONG_TAB]);
     assert_eq!(reader.chosen_tab(), Some(MSG_GLOBAL_TAB));
     assert!(page_buttons(&reader).is_empty(), "no buttons under the Global tab");

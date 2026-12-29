@@ -7,9 +7,9 @@ change how they play there without changing the patterns.
 
 ## Clip Settings
 
-On Arrange, double click a clip, or press `ENTER` on it. The path above the
-page names the clip by its track and its scene after the llama, such as
-`Clip for (Track: chords, Scene: intro)`. The page opens on its Settings tab.
+On Arrange, double click a clip, or press `ENTER` on it. The line over the page
+shows the clip with its scene, its track and its instrument. Click one to show
+its page, and click the clip to come back. The page opens on its Settings tab.
 
 **Settings tab**
 
@@ -42,11 +42,12 @@ plays as before until it is dropped. No other key works until then, but
 `Ctrl+T`, `F1` and the keys that change the type size. A click drops it too,
 except on a button. A click on a key in the legend does what that key does.
 
-The Listen and Stop buttons under the tabs do the same as `L`. Listen plays
-the clip as it sounds in its scene. It is refused, and the message above the page says
-why, when the clip's instrument cannot sound: its Engine is Off, its MIDI
-device is not chosen or not connected, or it plays through FluidSynth and that
-is not installed.
+Play at the top plays the clip too, over and over, on the clip's page and on the
+pages of its instrument and its patterns, and Stop stops it. The clip sounds as
+it does in its scene. When the clip's instrument cannot sound, nothing plays and
+a message over the page says why: its Engine is Off, its MIDI device is not
+chosen or not connected, or it plays through FluidSynth and that is not
+installed.
 
 | Setting | What it does |
 | --- | --- |

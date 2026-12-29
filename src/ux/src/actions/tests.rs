@@ -8,9 +8,9 @@ use std::collections::HashSet;
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::availability::{Availability, CommandScope};
 use llamatron_model::commands::bars::{
-    Bar, APPLY_BUTTONS, CONFIRM_BUTTONS, DIALOG_BUTTONS, ITEM_BUTTONS, LATENCY_BUTTONS,
-    LISTEN_BUTTONS, MIDI_DEVICE_BUTTONS, NOTICE_BUTTONS, PLUGIN_BUTTONS, PROGRESS_BUTTONS,
-    SET_PAGE_BUTTONS, SIDEBAR_FOOT, TOP_BAR_ORDER, TOP_BAR_WIZARD,
+    Bar, APPLY_BUTTONS, CONFIRM_BUTTONS, DIALOG_BUTTONS, INSTRUMENT_BUTTONS, ITEM_BUTTONS,
+    LATENCY_BUTTONS, LEGEND_BUTTONS, MIDI_DEVICE_BUTTONS, NOTICE_BUTTONS, PLUGIN_BUTTONS,
+    PROGRESS_BUTTONS, SET_PAGE_BUTTONS, SIDEBAR_FOOT, TOP_BAR_ORDER,
 };
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::menus::{Menu, MenuEntry, SystemMenuItem, MENU_BAR};
@@ -23,7 +23,7 @@ use llamatron_strings::named;
 use llamatron_strings::text::about::MSG_ABOUT_TITLE;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::labels::{
-    PageName, MSG_EXISTING_PATTERN_CHOICE, MSG_GROOVE_LABEL, MSG_NEW_SET_BUTTON,
+    PageName, MSG_EXISTING_PATTERN_CHOICE, MSG_GROOVE_LABEL, MSG_NEW_SET_BUTTON, MSG_REPEAT_LABEL,
 };
 use llamatron_strings::text::legends::{KeyName, LegendWord};
 use llamatron_strings::text::messages::{MSG_NEW_GROUP_PROMPT, MSG_NEW_PATTERN_PROMPT};
@@ -75,7 +75,8 @@ fn all_bars() -> impl Iterator<Item = Bar> {
         DIALOG_BUTTONS,
         SET_PAGE_BUTTONS,
         CONFIRM_BUTTONS,
-        LISTEN_BUTTONS,
+        INSTRUMENT_BUTTONS,
+        LEGEND_BUTTONS,
         PLUGIN_BUTTONS,
         NOTICE_BUTTONS,
         PROGRESS_BUTTONS,
@@ -97,15 +98,14 @@ fn listed() -> Vec<Command> {
 }
 
 /// Every action a bar or a menu lists is in the table, and listed once among the bars and once among the menus (the
-/// keys list is both the top bar's Keys button and the Help menu's item, the user, 1269); the Preview pattern, Listen
-/// and Stop under a page repeat the top bar's on purpose, so that a person finds them (the user, 2026-12-13), as the Save under the set's
-/// page's Set tab does (the user, 2026-12-14), and the Copy and Delete under an item's page the sidebar's foot's,
-/// each acting on its own region's item (the user, 2026-12-18; 3439); and Cancel is under an export's progress as in a
-/// dialog that asks.
+/// keys list is both the top bar's Keys button and the Help menu's item, 1269); the New, Open and Save under the set's
+/// page's Set tab repeat the top bar's on purpose, and the Copy and Delete under an item's page the sidebar's foot's,
+/// each acting on its own region's item (3439); and Cancel is under an export's progress as in a dialog that asks. The
+/// song wizard, which is not finished, is given by no button and no key.
 #[test]
 fn every_action_a_bar_or_menu_lists_is_listed_once_and_every_other_has_a_key() {
     let listed = listed();
-    let repeats = [LISTEN_BUTTONS, SET_PAGE_BUTTONS, ITEM_BUTTONS, PROGRESS_BUTTONS];
+    let repeats = [SET_PAGE_BUTTONS, ITEM_BUTTONS, PROGRESS_BUTTONS];
     let bars: Vec<Command> =
         all_bars().filter(|bar| !repeats.contains(bar)).flat_map(Bar::commands).collect();
     let menus: Vec<Command> = MENU_BAR.iter().flat_map(Menu::commands).collect();
@@ -115,7 +115,7 @@ fn every_action_a_bar_or_menu_lists_is_listed_once_and_every_other_has_a_key() {
             assert!(count <= 1, "{id:?} is listed twice");
         }
     }
-    for command in Command::in_key_order() {
+    for command in Command::in_key_order().filter(|command| *command != Command::SongWizard) {
         let is_listed = listed.contains(&command);
         let has_keys = !command_keys(command).keys.is_empty();
         assert!(is_listed || has_keys, "{command:?} cannot be reached");
@@ -259,27 +259,20 @@ fn the_paint_roller_steps_the_glass_between_green_and_blue() {
     }
 }
 
-/// The top bar's buttons' Control keys: the glass color, the song wizard, the set's file settings and Export.
+/// The buttons' Control keys: the glass color, the set's file settings and Export.
 const GLASS_COLOR_KEY: Key = Key::Control('k');
-const SONG_WIZARD_KEY: Key = Key::Control('w');
 const FILE_SETTINGS_KEY: Key = Key::Control('f');
 const EXPORT_KEY: Key = Key::Control('x');
 
-/// Whether the page shown is the song wizard's.
-fn is_song_wizard(reader: &UiDescriptionReader) -> bool {
-    reader.window().page_address().pending().is_some()
-}
-
-/// The top bar's buttons' Control keys do what the buttons do (3096, 3104 A): Ctrl+K lights the glass in the next color,
-/// Ctrl+F opens the set's file settings, Ctrl+X opens Export's dialog, and Ctrl+W opens the song wizard; each button's hint names its key, as every mode's icon's does: "Patterns (Ctrl+P)".
+/// The buttons' Control keys do what the buttons do (3096, 3104 A): Ctrl+K lights the glass in the next color, Ctrl+F
+/// opens the set's file settings, and Ctrl+X opens Export's dialog; each button's hint names its key, as every mode's
+/// tag's does: "Patterns (Ctrl+P)".
 #[test]
 fn the_top_bars_control_keys_do_what_its_buttons_do_and_their_hints_name_them() {
     let mut reader = UiDescriptionReader::new();
     let color = |reader: &UiDescriptionReader| reader.top_bar().map(|bar| bar.glass_color);
     reader.press(GLASS_COLOR_KEY);
     assert_eq!(color(&reader), Some(UiGlassColor::Blue), "Ctrl+K");
-    reader.press(SONG_WIZARD_KEY);
-    assert!(is_song_wizard(&reader), "Ctrl+W");
     reader.press(FILE_SETTINGS_KEY);
     assert_eq!(*reader.window().page_address(), PageAddress::SetFile, "Ctrl+F");
     reader.press(EXPORT_KEY);
@@ -288,7 +281,6 @@ fn the_top_bars_control_keys_do_what_its_buttons_do_and_their_hints_name_them() 
         (Command::GlassColor, "Ctrl+K"),
         (Command::SetSettings, "Ctrl+F"),
         (Command::Export, "Ctrl+X"),
-        (Command::SongWizard, "Ctrl+W"),
         (Command::PatternsMode, "Ctrl+P"),
         (Command::BackToArrange, "Ctrl+A"),
     ];
@@ -486,10 +478,10 @@ fn the_keys_list_says_what_pgup_and_pgdn_do_in_each_drawing() {
     }
 }
 
-/// F1's keys list and the legend name the common editing keys of a page of values: `[` and `]`, `Bksp`, and on a
-/// drawing or a row of steps Space and ENTER; Arrange lists none of them (4008).
+/// F1's keys list names the common editing keys of a page of values: `[` and `]`, `Bksp`, and on a drawing or a row of
+/// steps Space and ENTER; Arrange lists none of them (4008).
 #[test]
-fn the_keys_list_and_the_legend_name_the_editing_keys_of_a_page_of_values() {
+fn the_keys_list_names_the_editing_keys_of_a_page_of_values() {
     let adjust = [Key::Character('['), Key::Character(']')];
     let entered = [Key::Space, Key::Enter];
     for (name, mut reader, is_drawn) in pages_of_values() {
@@ -500,13 +492,10 @@ fn the_keys_list_and_the_legend_name_the_editing_keys_of_a_page_of_values() {
         if is_drawn {
             expected.push((shown_keys(&entered), MSG_WINDOW_KEYS_EDIT));
         }
-        let entries = reader.legend_entries();
-        let legend: Vec<String> = entries.iter().map(|(_, title)| title.to_string()).collect();
         let list = opened_keys_list(&mut reader);
         for (keys, title) in expected {
             let keys = keys.expect("the keys show");
             assert!(is_key_listed(&list, &keys, title), "{name}: F1 lists {keys} {title}");
-            assert!(legend.iter().any(|each| *each == title), "{name}: the legend names {title}");
         }
     }
     let on_arrange = keys_listed(&mut on_arranges(TEST_TRACK));
@@ -561,11 +550,11 @@ fn a_click_on_adjust_in_the_legend_steps_the_value_on_as_its_second_key_does() {
     let stepped = |step: fn(&mut UiDescriptionReader)| {
         let mut reader = on_arranges(TEST_SCENE);
         reader.press(Key::Enter);
-        assert!(reader.move_to(MSG_GROOVE_LABEL));
-        let before = reader.value(MSG_GROOVE_LABEL).map(str::to_string);
+        assert!(reader.move_to(MSG_REPEAT_LABEL));
+        let before = reader.value(MSG_REPEAT_LABEL).map(str::to_string);
         step(&mut reader);
-        let after = reader.value(MSG_GROOVE_LABEL).map(str::to_string);
-        assert_ne!(after, before, "the groove steps");
+        let after = reader.value(MSG_REPEAT_LABEL).map(str::to_string);
+        assert_ne!(after, before, "the repeat steps");
         after
     };
     let pressed = stepped(|reader| {
@@ -638,7 +627,6 @@ fn the_keys_list_names_exactly_the_keys_of_the_screen() {
         ActionTitle::FILE_SETTINGS,
         PageName::EXPORT,
         ActionTitle::GLASS_COLOR,
-        ActionTitle::SONG_WIZARD,
         ActionTitle::LARGER_TYPE,
         ActionTitle::SMALLER_TYPE,
     ];
@@ -669,23 +657,6 @@ fn each_sidebar_mode_shows_its_own_buttons_at_its_foot_add_first() {
         let foot = reader.sidebar().map(|sidebar| sidebar.buttons.clone()).unwrap_or_default();
         let actions: Vec<Command> = foot.iter().map(|button| button.action).collect();
         assert_eq!(actions, buttons, "{mode}");
-    }
-}
-
-#[test]
-fn the_song_wizard_is_a_top_bar_button_in_every_mode_and_choosing_it_leaves_the_list_as_it_is() {
-    let mut reader = UiDescriptionReader::new();
-    let titles: Vec<String> = reader
-        .sidebar()
-        .map(|sidebar| sidebar.modes.iter().map(|mode| mode.title.clone()).collect())
-        .unwrap_or_default();
-    assert!(TOP_BAR_WIZARD.commands().any(|command| command == Command::SongWizard));
-    for title in titles {
-        assert!(reader.click_mode(&title));
-        let sidebar = reader.sidebar().cloned().expect("the sidebar shows");
-        reader.send(UiUserInput::Action(UiChosenAction { action: Command::SongWizard }));
-        assert!(is_song_wizard(&reader), "{title}");
-        assert_eq!(reader.sidebar().map(|shown| &shown.list), Some(&sidebar.list), "{title}");
     }
 }
 

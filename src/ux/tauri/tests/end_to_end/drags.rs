@@ -23,26 +23,29 @@ const SLOT_HEADINGS: [&str; 2] = ["FX 1", "FX 3"];
 /// Each drag made by the mouse, at the window's size.
 pub(crate) fn every_drag_lands_where_it_is_let_go(tour: &mut UiTour, cases: &[UiDragCase]) {
     for case in cases {
-        let making = case.clone();
-        let Some(made) = tour.door_window(move |window| making.make(window)) else {
-            tour.fault(format!("{}: the window drags nothing", case.name));
-            continue;
-        };
-        put_back_by_escape(tour, case, &made);
-        open(tour, case);
-        carry(tour, case, &made);
-        let_go(tour);
-        expect_state(tour, &made.after, &format!("{}: let go", case.name));
-        tour.stop_in_any_size();
-        match case.end {
-            UiDragEnd::Lands => tour.press(&[UNDO]),
-            UiDragEnd::Chooses => tour.press(&[DELETE]),
-            UiDragEnd::ChangesNothing => {}
-        }
-        expect_state(tour, &made.before, &format!("{}: taken back", case.name));
-        if let Some(downs) = case.downs {
-            move_by_keys(tour, (case, &made), downs);
-        }
+        tour.walk_named(&case.name, |tour| a_drag_lands_where_it_is_let_go(tour, case));
+    }
+}
+
+fn a_drag_lands_where_it_is_let_go(tour: &mut UiTour, case: &UiDragCase) {
+    let making = case.clone();
+    let Some(made) = tour.door_window(move |window| making.make(window)) else {
+        return tour.fault(format!("{}: the window drags nothing", case.name));
+    };
+    put_back_by_escape(tour, case, &made);
+    open(tour, case);
+    carry(tour, case, &made);
+    let_go(tour);
+    expect_state(tour, &made.after, &format!("{}: let go", case.name));
+    tour.stop_in_any_size();
+    match case.end {
+        UiDragEnd::Lands => tour.press(&[UNDO]),
+        UiDragEnd::Chooses => tour.press(&[DELETE]),
+        UiDragEnd::ChangesNothing => {}
+    }
+    expect_state(tour, &made.before, &format!("{}: taken back", case.name));
+    if let Some(downs) = case.downs {
+        move_by_keys(tour, (case, &made), downs);
     }
 }
 

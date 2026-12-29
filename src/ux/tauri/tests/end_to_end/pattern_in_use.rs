@@ -14,11 +14,12 @@ use llamatron_ux::window::keyboard_keys::KeyMessage;
 use serde::Deserialize;
 
 use crate::constants::{
-    ARRANGE_KEY, ENTER, ESCAPE, JUMP, LARGER_TYPE, LEFT, RIGHT, SINGLE_CLICK, SMALLER_TYPE,
+    ARRANGE_KEY, ENTER, ESCAPE, JUMP, LARGER_TYPE, LEAST_SIZE, LEFT, RIGHT, SINGLE_CLICK,
+    SMALLER_TYPE,
 };
 use crate::details::UiFieldBoxes;
+use crate::lists::{choose_mode, PATTERNS};
 use crate::tour::{UiTour, STEPS_TAB};
-use crate::wizard_steps::LEAST_SIZE;
 use crate::UiDoorStep;
 
 const PAGE_DOWN: &str = "PageDown";
@@ -143,10 +144,11 @@ impl UiPatternOnPage {
     }
 
     /// The line of the drawing the whole pattern small starts on, which says how many bars it has, and the last column
-    /// of the drawing; none where the window has no room for it.
+    /// of the drawing from there down; none where the window has no room for it.
     pub(crate) fn overview_end(&self) -> Option<(u32, u32)> {
         let line = self.lines.iter().position(|line| line.contains(OVERVIEW_BARS))?;
-        let columns = self.lines.iter().map(|line| line.trim_end().chars().count()).max()?;
+        let drawn = self.lines.iter().skip(line);
+        let columns = drawn.map(|line| line.trim_end().chars().count()).max()?;
         Some((line as u32, columns.saturating_sub(1) as u32))
     }
 
@@ -233,6 +235,7 @@ fn a_patterns_page_is_used_as_a_person_uses_it(tour: &mut UiTour, size: &str) {
 /// larger type at the least size it has not, and the wheel and the bar scroll them. PgDn goes to the first lane, and
 /// PgUp back to the highest voice.
 fn a_kits_voices_scroll_as_the_rolls_rows_do(tour: &mut UiTour, size: &str) {
+    choose_mode(tour, PATTERNS);
     tour.click_row(KIT_PATTERN);
     tour.click(KIT_TAB);
     let opened = shown(tour);
