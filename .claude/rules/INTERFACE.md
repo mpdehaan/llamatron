@@ -32,7 +32,7 @@ The conventions every page, dialog and message follows. What one page does is in
 - Outside the pattern editors, a setting that says how much, within a range, MUST be drawn as a gauge with its value beside it; one that counts something or names a place, such as a repeat or an octave, stays a number.
 - In a column of settings, dropdowns SHOULD come first, then gauges, then toggle switches. Settings that belong together stay together, such as an envelope's stages in the order they happen.
 - Every box of settings MUST have a heading, except the box at the top of a page or tab that names the thing or chooses its type.
-- A dropdown, dialog or picker MUST be a box drawn on the glass, touching what opened it, except the Onscreen Keyboard, which is centered on the window.
+- The list of a combo box MUST be a box drawn on the glass, touching the combo box. A dialog, a window of settings and the Onscreen Keyboard MUST be centered on the window.
 - Every bar of a kind MUST be drawn one way; a difference is a named style of the kind.
 
 **MUST NOT**
