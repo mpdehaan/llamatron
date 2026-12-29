@@ -4,7 +4,10 @@
 //! Small pieces of signal processing every part shares: a biquad section and its designs (Butterworth low and high
 //! passes, a band pass by center and Q), and a seeded random source, so that a drum hit renders the same every time.
 
+pub(crate) mod averaged_table;
+pub(crate) mod bass_drive;
 pub(crate) mod blep;
+pub(crate) mod circuit;
 pub(crate) mod clocked_line;
 pub(crate) mod cubic;
 pub(crate) mod cutoff;
@@ -14,12 +17,15 @@ pub(crate) mod ear_weighting;
 pub(crate) mod edited_filter;
 pub(crate) mod energy_tail;
 pub(crate) mod first_order_shelf;
+pub(crate) mod follower;
 pub(crate) mod four_stages;
 pub(crate) mod halfband;
 pub(crate) mod hiss;
 pub(crate) mod knob_sweep;
+pub(crate) mod matched_low_pass;
 pub(crate) mod one_pole;
 pub(crate) mod oversample;
+pub(crate) mod passive_network;
 pub(crate) mod pitch_shifter;
 pub(crate) mod resample;
 pub(crate) mod response;
@@ -30,8 +36,12 @@ pub mod stereo_chorus;
 pub(crate) mod svf;
 pub(crate) mod tape_transport;
 pub mod threads;
+pub(crate) mod tone_network;
+pub(crate) mod triode;
+pub(crate) mod tube_stage;
 pub(crate) mod turning_network;
 pub(crate) mod unison;
+pub(crate) mod volts;
 pub(crate) mod wander;
 pub(crate) mod weather;
 pub mod windowed_spectrum;
@@ -192,6 +202,21 @@ impl Biquad {
         )
     }
 
+    /// A shelf that turns the sound under a corner by some decibels, half of them at the corner, and is flat over it (the
+    /// low shelf of the same formulae, at the steepest slope that has no bump).
+    pub(crate) fn low_shelf(corner: f64, decibels: f64, rate: f64) -> Biquad {
+        let (cosine, alpha) = angle(corner, BUTTERWORTH_Q, rate);
+        shelf(cosine, alpha, decibels)
+    }
+
+    /// A shelf that turns the sound over a corner by some decibels, half of them at the corner, and is flat under it: the
+    /// low shelf with its frequencies in the opposite order.
+    pub(crate) fn high_shelf(corner: f64, decibels: f64, rate: f64) -> Biquad {
+        let (cosine, alpha) = angle(corner, BUTTERWORTH_Q, rate);
+        let low = shelf(-cosine, alpha, decibels);
+        Biquad { b1: -low.b1, a1: -low.a1, ..low }
+    }
+
     /// A band pass of unit gain at its center, its width the center over its Q.
     pub fn band_pass(center: f64, quality: f64, rate: f64) -> Biquad {
         let (cosine, alpha) = angle(center, quality, rate);
@@ -239,6 +264,17 @@ impl Biquad {
         let own = [self.b0, self.b1, self.b2, self.a1, self.a2];
         own == [other.b0, other.b1, other.b2, other.a1, other.a2]
     }
+}
+
+/// A low shelf of some decibels, from its corner's cosine and alpha.
+fn shelf(cosine: f64, alpha: f64, decibels: f64) -> Biquad {
+    let gain = DECIBEL_BASE.powf(decibels / (2.0 * DECIBELS_A_DECADE));
+    let (more, less, turn) = (gain + 1.0, gain - 1.0, 2.0 * gain.sqrt() * alpha);
+    let (forward, back) = (more - less * cosine, more + less * cosine);
+    Biquad::new(
+        [gain * (forward + turn), 2.0 * gain * (less - more * cosine), gain * (forward - turn)],
+        [back + turn, -2.0 * (less + more * cosine), back - turn],
+    )
 }
 
 /// A biquad's cosine of its frequency's angle a sample, and its alpha, the sine over twice its Q.

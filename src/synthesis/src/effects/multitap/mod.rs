@@ -204,6 +204,7 @@ pub(crate) const ENTRY: EffectEntry = EffectEntry {
     compiled,
     pictures: pictures::PLAN,
     gain_decibels: -1.7,
+    made_for: None,
 };
 
 fn compiled(data: &Data, rate: f64) -> CompiledEffect {

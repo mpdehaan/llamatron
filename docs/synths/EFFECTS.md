@@ -24,6 +24,13 @@ Matrix routes to the moved effect go with it. While the music plays, the
 effects fade out, change places and fade back in, without a click. `Ctrl+Z`
 undoes the move. An empty slot does not drag.
 
+## Amplifier
+
+A guitar amplifier with its speaker cabinet and a microphone, for a guitar, an
+organ or a synth.
+
+See [Amplifier](effects/AMPLIFIER.md).
+
 ## Bitcrush
 
 Makes a sound lo-fi.

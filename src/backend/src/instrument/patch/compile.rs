@@ -233,13 +233,13 @@ impl Patch {
         for knob in &knob_routes {
             voices_read.extend(knob.route().snail_outputs_read());
         }
-        let effects = EffectChain::compiled(&synth.items(EFFECTS), chain_input(&sound), rate);
+        let level_match = oscillators::gain_of(&oscillators);
+        let effects = EffectChain::compiled(&synth.items(EFFECTS), chain_input(&sound), rate)
+            .with_gain_after(level_match);
         let placing = MixerSend {
             submixer: (beside.get(&MIXER) - FIRST_SUBMIXER) as usize,
             pan: beside.get(&PAN) as f64 / PERCENT,
-            volume: synth.get(&VOLUME) as f64 / PERCENT
-                * BUILT_IN_LEVEL
-                * oscillators::gain_of(&oscillators),
+            volume: synth.get(&VOLUME) as f64 / PERCENT * BUILT_IN_LEVEL * level_match,
         };
         Patch {
             right: right_channel(&sound, &effects, rate),

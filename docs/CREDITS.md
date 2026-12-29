@@ -172,7 +172,12 @@ with what was taken from it.
 | Andrew Simper, "Linear Trap Integrated SVF", Cytomic, 2013 | a technical paper | The state-variable filter (`src/synthesis/src/dsp/svf.rs`) and the shelving equalizer (`src/synthesis/src/effects/shelf_eq/sound.rs`) |
 | Vadim Zavalishin, *The Art of VA Filter Design*, 2018 | a book | The state-variable filter (`src/synthesis/src/dsp/svf.rs`) and the solving of Growl's filter (`src/synthesis/src/synth/filters/growl/sound.rs`) |
 | Parker, Zavalishin and Le Bivic, "Reducing the aliasing of nonlinear waveshaping using continuous-time convolution", DAFx 2016 | a paper | The antiderivative anti-aliasing of the saturation curves (`src/synthesis/src/dsp/saturation.rs`), Drive (`src/synthesis/src/effects/drive/sound.rs`), and Drone's, Growl's and Glitch1's distortion |
-| Bilbao, Esqueda, Parker and Välimäki, "Antiderivative antialiasing for memoryless nonlinearities", *IEEE Signal Processing Letters*, 2017 | a paper | The same anti-aliasing in Drive (`src/synthesis/src/effects/drive/sound.rs`) |
+| Bilbao, Esqueda, Parker and Välimäki, "Antiderivative antialiasing for memoryless nonlinearities", *IEEE Signal Processing Letters*, 2017 | a paper | The same anti-aliasing in Drive (`src/synthesis/src/effects/drive/sound.rs`) and in the Amplifier's tubes (`src/synthesis/src/dsp/averaged_table.rs`) |
+| Norman Koren, "Improved vacuum tube models for SPICE simulations", *Glass Audio* 8(5), 1996 | an article | Amplifier: the current of a tube's plate (`src/synthesis/src/dsp/triode.rs`) |
+| D. T. Yeh and J. O. Smith, on the discretization of a guitar amplifier's tone network, DAFx 2006 | a paper | Amplifier: the network of Bass, Middle and Treble and its response (`src/synthesis/src/dsp/tone_network.rs`) |
+| D. T. Yeh, B. Bank and M. Karjalainen, "Nonlinear modeling of a guitar loudspeaker cabinet", DAFx 2008 | a paper | Amplifier: a cabinet as filters with the cone's limit before them, only in the lows (`src/synthesis/src/effects/amplifier/cabinets.rs`) |
+| J. Macak, "Real-Time Digital Simulation of Guitar Amplifiers as Audio Effects", Brno University of Technology, 2012 | a thesis | Amplifier: the power stage's parts, and the solving of its feedback within a sample (`src/synthesis/src/effects/amplifier/power_stage.rs`) |
+| M. Vicanek, "Matched Second Order Digital Filters", 2016 | a paper | Amplifier: the low-pass of a speaker's top, true up to half the sample rate (`src/synthesis/src/dsp/matched_low_pass.rs`) |
 
 ## Public Domain Music
 

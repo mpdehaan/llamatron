@@ -181,6 +181,7 @@ llamatron's built-in synthesizers.
 | Page | What it covers |
 | --- | --- |
 | [Effects](synths/EFFECTS.md) | The four FX tiles and every effect. |
+| [Amplifier](synths/effects/AMPLIFIER.md) | A guitar amplifier with its speaker. |
 | [Bitcrush](synths/effects/BITCRUSH.md) | Makes a sound lo-fi. |
 | [Chorus](synths/effects/CHORUS.md) | Thickens a sound with copies whose delays sway. |
 | [Cut Filter](synths/effects/CUT_FILTER.md) | Takes away rumble and treble. |

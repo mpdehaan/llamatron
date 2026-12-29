@@ -50,6 +50,7 @@ pub(crate) const ENTRY: EffectEntry = EffectEntry {
     compiled,
     pictures: PicturePlan::Values(labels::MSG_PLUGIN_ENGINE_AS_VALUES),
     gain_decibels: 0.0,
+    made_for: None,
 };
 
 /// What shapes a span of sound outside this crate, in place, both sides at once: a plugin effect's process.
