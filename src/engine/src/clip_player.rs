@@ -11,7 +11,6 @@ use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::GeneratorKind;
-use llamatron_model::objects::clip::settings::MAX_CLIP_REPEAT;
 use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::generators::chords::{self, ChordsMode};
 use llamatron_model::objects::generators::musician::TUNE_FROM;
@@ -130,10 +129,8 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             scale_name: self.scale_name(),
             pattern_cache: self.realizer.pattern_cache(),
         })
-        .grabbing(scale, grab)
-        .redrawing(self.realizer.redrawing());
-        // A looping clip that a step of its pattern can stop is never cut to its scene nor made to fill it.
-        let looping = self.realizer.fills_its_scene(self.scene, self.track);
+        .grabbing(scale, grab);
+        let looping = self.clip_slot.get(&clip::LOOP);
         let fill = if looping { Some(self.realizer.scene_length(self.scene)?) } else { None };
         let PlayedPasses { clip, keyswitches: switched, plays } =
             self.play_passes(&player, scale, fill)?;
@@ -149,7 +146,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let controls = self.sent_controls(&controls, end)?;
         let keyswitches = self.switch_notes(&switched, end)?;
         let fades = if counting { Vec::new() } else { self.fades(&plays, end)? };
-        // A clip carries its pattern's own time signature, if it has one, for the bars a DAW draws.
+        // A clip has its pattern's own time signature, if it has one, for the bars a DAW draws.
         let signature = self.first_pattern()?.own(&TIME_SIGNATURE);
         let mut finished = Clip {
             name: Some(self.clip_slot.display_name()),
@@ -495,19 +492,12 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let mut target_order =
             StepOrder::new(SeededRandom::new(self.seed_for(MORPH_DIRECTION_SEED)));
         let repeat = self.clip_slot.get(&clip::REPEAT);
-        // A looping clip that a step of its pattern can stop plays until the step's statement holds, giving up after the
-        // most passes a clip can repeat.
-        let most = if fill.is_none() && self.clip_slot.get(&clip::LOOP) {
-            MAX_CLIP_REPEAT
-        } else {
-            repeat
-        };
         let mut so_far = ClipSoFar::default();
         let mut plays = Vec::new();
         let mut place = 0;
         loop {
             let going = match fill {
-                None => place < most,
+                None => place < repeat,
                 Some(fill) => so_far.length < fill,
             };
             if !going {
@@ -531,12 +521,8 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             }
             // Ties at the start of this pass hold the note the passes so far ended with.
             so_far.hold_ties(played.tied_from_before);
-            let done = played.done;
             so_far.add(played);
             place += 1;
-            if done {
-                break;
-            }
         }
         let clip = Clip::of(so_far.sounds, scale).with_controls(so_far.controls);
         let clip = match fill {
@@ -553,8 +539,8 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
     }
 
     /// A pass part way through the clip's morph into its target: the target, which continues from pass to pass where it
-    /// was, comes in further each repeat, from none of it on the first to all on the last. A pass a statement cut short,
-    /// or one with no positions, is left as it played.
+    /// was, comes in further each repeat, from none of it on the first to all on the last. A pass with no positions is left
+    /// as it played.
     fn morphed(
         &self,
         played: Pass,
@@ -566,12 +552,8 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let Some(target_name) = self.clip_slot.own(&clip::MORPH_TO) else {
             return Ok(played);
         };
-        let mut length = Rational::ZERO;
-        for name in self.clip_slot.get(&clip::PATTERNS) {
-            length = length + player.pattern_length(player.pattern(&name)?);
-        }
-        // A morph needs two repeats or more, which the file holds it to; one repeat has no pass to morph across.
-        if played.length != length || played.sounds.is_empty() || repeat < clip::MIN_MORPH_REPEAT {
+        // A morph needs two repeats or more, which the file is refused without; one repeat has no pass to morph across.
+        if played.sounds.is_empty() || repeat < clip::MIN_MORPH_REPEAT {
             return Ok(played);
         }
         let mode = self.clip_slot.get(&clip::MORPH_STYLE);
@@ -622,7 +604,6 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         }
         let mut so_far = ClipSoFar::default();
         let mut tied_from_before = Rational::ZERO;
-        let mut done = false;
         for (place, name) in names.iter().enumerate() {
             let call = PassCall {
                 pattern_name: name,
@@ -639,18 +620,12 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             } else {
                 so_far.hold_ties(played.tied_from_before);
             }
-            let (length, stopped) = (played.length, played.done);
             so_far.add(played);
-            if stopped || length != player.pattern_length(player.pattern(name)?) {
-                done = stopped;
-                break;
-            }
         }
         Ok(Pass {
             sounds: so_far.sounds,
             tied_from_before,
             length: so_far.length,
-            done,
             controls: so_far.controls,
             keyswitches: so_far.keyswitches,
             steps: Vec::new(),

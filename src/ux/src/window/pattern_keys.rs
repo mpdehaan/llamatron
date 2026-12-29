@@ -7,8 +7,8 @@
 //! `play_head` says), Home and End go to the first and last step, and PgUp and PgDn go to the section before and after
 //! on the steps and an octave up and down on the roll, the view moving with the cursor. On a row of the steps each key does what the row's kind does with it: `[` and
 //! `]` step its value, `Bksp` clears it, digits type a number (all of a number's digits one undo step), Space and ENTER
-//! flip a switch, step a choice or put a note, ENTER asks a number or a length in a box or a statement's part in a
-//! picker, and a drum's letters put its note. Each change is one step of the set's history, but `[` and `]` on the
+//! flip a switch, step a choice or put a note, ENTER asks a number or a length in a box, and a drum's letters put its
+//! note. Each change is one step of the set's history, but `[` and `]` on the
 //! Degree gauge, on a kit's hit and on a note of the roll, which are one step until the cursor leaves the cell or the
 //! note; a refusal is lit in the status.
 

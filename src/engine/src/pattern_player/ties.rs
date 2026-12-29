@@ -1,48 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Ties and sequences: a pass cut short, a tied step keeping what sounds before it, the sounds of a pass laid in
-//! a row, and the rests between them.
+//! Ties and sequences: a tied step lengthening what sounds before it, the sounds of a pass laid in a row, and the rests
+//! between them.
 
 use llamatron_math::Rational;
 
-use crate::error::Rendered;
-use crate::keyswitch::SwitchedSlots;
-use crate::pattern_player::Pass;
 use crate::positions::total_length;
 use crate::sound::Playable;
-
-/// What a pass played before a step's statement cut it at an end: a note still sounding cut there, and the CC messages,
-/// keyswitches and steps before it; nothing at all where it was cut at its start. Done says whether the statement ended the
-/// clip rather than only starting the pattern over.
-pub(super) fn cut_short(played: Pass, end: Rational, done: bool) -> Rendered<Pass> {
-    if end <= Rational::ZERO {
-        return Ok(Pass {
-            sounds: Vec::new(),
-            tied_from_before: Rational::ZERO,
-            length: Rational::ZERO,
-            done,
-            controls: Vec::new(),
-            keyswitches: Vec::new(),
-            steps: Vec::new(),
-        });
-    }
-    let cut = crate::clip::Clip::of(played.sounds, None).section(Rational::ZERO, end)?;
-    Ok(Pass {
-        sounds: cut.sounds,
-        tied_from_before: played.tied_from_before.min(end),
-        length: end,
-        done,
-        controls: played.controls.into_iter().filter(|control| control.time < end).collect(),
-        keyswitches: played
-            .keyswitches
-            .into_iter()
-            .filter(|slots| slots.start < end)
-            .map(|slots| SwitchedSlots { end: slots.end.min(end), ..slots })
-            .collect(),
-        steps: played.steps.into_iter().filter(|step| step.start < end).collect(),
-    })
-}
 
 /// What a step sounds, lasting exactly until end, for a tie on the step that ends there: the last piece lengthened, or
 /// where the gate reached past the tie, the pieces sharing the tied span equally, so that a ratchet keeps its count.

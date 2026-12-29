@@ -9,15 +9,14 @@ use llamatron_math::Rational;
 use crate::clip::ControlChange;
 use crate::keyswitch::SwitchedSlots;
 use crate::order::SeededRandom;
-use crate::pattern_player::step_values::{PatternSteps, StatementKind, StepValues};
+use crate::pattern_player::step_values::{PatternSteps, StepValues};
 use crate::pattern_player::ties::tied;
-use crate::registers::{holds, DrawAccess, StepDraws, Values};
+use crate::registers::{DrawAccess, StepDraws, Values};
 use crate::sound::Playable;
 use crate::units::DRAW_COUNT;
 
-/// What a pass keeps the same for every step: where it starts in the clip, the registers its statements read, its
-/// pattern's steps and what each one draws, how long a step and the whole pass last, and what the pass does and does not
-/// do.
+/// What is the same for every step of a pass: where it starts in the clip, the draws its steps use, its pattern's steps
+/// and what each one draws, how long a step and the whole pass last, and what the pass does and does not do.
 pub(super) struct PassPlan<'p> {
     pub(super) start: Rational,
     pub(super) registers: &'p DrawAccess,
@@ -34,10 +33,8 @@ pub(super) struct PassPlan<'p> {
     /// Whether the clip plays the pass, which then grabs and changes the registers; the pass a morph aims at does
     /// neither.
     pub(super) played: bool,
-    /// Whether the pass's steps add what the draws hold to their notes and velocities.
+    /// Whether the pass's steps add the draws' values to their notes and velocities.
     pub(super) draws: bool,
-    /// Whether any step reads the registers, for a statement or a draw.
-    pub(super) uses_registers: bool,
     /// Whether the pass only counts what its steps draw.
     pub(super) counting: bool,
 }
@@ -55,20 +52,6 @@ pub(super) struct StepNow<'v> {
     pub(super) moment: Rational,
 }
 
-impl StepNow<'_> {
-    /// Whether the step is the first the pass plays.
-    fn is_first(&self) -> bool {
-        self.slot == 0
-    }
-}
-
-/// How a step leaves the pass: going on to the next step, starting the pattern over, or stopping the clip.
-pub(super) enum StepEnd {
-    GoesOn,
-    Restarts,
-    Stops,
-}
-
 /// What the draws add to a step: scale notes to its note, and velocity.
 #[derive(Default)]
 pub(super) struct DrawsAdded {
@@ -83,47 +66,19 @@ impl PassPlan<'_> {
         StepNow { values: &self.steps.values[step], step, slot, time, moment: self.start + time }
     }
 
-    /// Take every draw a step takes, before its statements read the values: the step's one draw from each.
+    /// Take every draw a step takes: the step's one draw from each.
     pub(super) fn take_draws(&self, now: &StepNow<'_>) {
         let Some(drawing) = self.step_draws.as_ref().map(|steps| &steps[now.step]) else {
             return;
         };
         if !drawing.is_empty() {
-            self.registers.before_statements(now.moment, drawing, now.is_first());
+            self.registers.record_draws(now.moment, drawing);
         }
     }
 
-    /// Whether a step's statement of a kind holds, read before the step changes anything.
-    fn statement_holds(&self, now: &StepNow<'_>, kind: StatementKind) -> bool {
-        let Some(statement) = now.values.statement(kind) else {
-            return false;
-        };
-        holds(statement, self.registers.before_step(now.moment, now.is_first()))
-    }
-
-    /// How a step's statements cut the pass short, if they do: stop is read before restart; a morph's target is never
-    /// cut short, and the first step played never starts the pattern over, which would take no time.
-    pub(super) fn cut_by(&self, now: &StepNow<'_>) -> Option<StepEnd> {
-        if !self.played {
-            return None;
-        }
-        if self.statement_holds(now, StatementKind::Stop) {
-            return Some(StepEnd::Stops);
-        }
-        if !now.is_first() && self.statement_holds(now, StatementKind::Restart) {
-            return Some(StepEnd::Restarts);
-        }
-        None
-    }
-
-    /// Whether a step's statement mutes it; a pass that only counts plays every step.
-    pub(super) fn is_muted(&self, now: &StepNow<'_>) -> bool {
-        !self.counting && self.statement_holds(now, StatementKind::Mute)
-    }
-
-    /// What the draws hold as a step starts, or nothing for a pass no step of which reads them.
+    /// The draws' values as a step starts, or zeros for a pass no step of which reads them.
     pub(super) fn draws_at(&self, now: &StepNow<'_>) -> Values {
-        if self.uses_registers {
+        if self.draws {
             self.registers.at_step(now.moment)
         } else {
             [0; DRAW_COUNT]
@@ -202,7 +157,7 @@ impl<'r> PassSoFar<'r> {
     }
 
     /// The keyswitch slots of a step that plays, which last as long as its note is written, whatever the note's
-    /// probability or conditions decide; a step with none leaves no keyswitch for a tie to lengthen.
+    /// probability decides; a step with none leaves no keyswitch for a tie to lengthen.
     pub(super) fn switch_on(&mut self, now: &StepNow<'_>, gate: Rational) {
         self.switch_tied_to = None;
         if now.values.keyswitch.is_empty() {

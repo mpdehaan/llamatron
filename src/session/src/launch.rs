@@ -98,7 +98,7 @@ impl SetSession {
         now: Instant,
     ) -> Result<(), SessionError> {
         if launch.for_recording && launch.plays() {
-            let lines = loop_error_lines(self.document.setlist(), self.document.song());
+            let lines = loop_error_lines(self.document.song());
             if !lines.is_empty() {
                 return Err(SessionError::new(lines.join(MSG_LINE_JOIN)));
             }

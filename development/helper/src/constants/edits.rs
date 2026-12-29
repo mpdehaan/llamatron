@@ -13,7 +13,6 @@ pub(crate) const CLEAR_ALL_BUT_PITCH: &str = "clear_all_but_pitch";
 pub(crate) const CLEAR_CHORDS: &str = "clear_chords";
 pub(crate) const CLEAR_EVERY: &str = "clear_every";
 pub(crate) const CLEAR_SOUND: &str = "clear_sound";
-pub(crate) const CLEAR_STATEMENTS: &str = "clear_statements";
 pub(crate) const COPY_SCENE: &str = "copy_scene";
 pub(crate) const DELETE: &str = "delete";
 pub(crate) const DIVIDE_LONG_NOTES: &str = "divide_long_notes";

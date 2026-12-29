@@ -14,19 +14,11 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::{MersenneTwister, Rational};
 use llamatron_model::file::constants::file_format::DRAW_NAMES;
 use llamatron_model::objects::choices::step_direction::StepDirection;
-use llamatron_model::objects::song::draw_settings::{
-    DrawDirection, CONDITIONS_REDRAW, DIRECTION, SLOTS,
-};
+use llamatron_model::objects::song::draw_settings::{DrawDirection, DIRECTION, SLOTS};
 use llamatron_model::objects::song::Draw;
 
 use crate::order::{chosen_move, walk_order};
-use crate::statements::Statement;
 use crate::units::DRAW_COUNT;
-
-/// How far before a track's own change a step takes its draws, and its statements read the values, as numerators over
-/// denominators: for the first step of a pass, and for a later one.
-const DRAWS_PLACES: ((i128, i128), (i128, i128)) = ((2, 5), (3, 4));
-const READS_PLACES: ((i128, i128), (i128, i128)) = ((3, 10), (1, 2));
 
 /// Every draw's value, in the draws' order.
 pub(crate) type Values = [i64; DRAW_COUNT];
@@ -41,13 +33,12 @@ pub(crate) fn draw_place(name: &str) -> Option<usize> {
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct StepDrawEvent {
     pub(crate) time: Rational,
-    pub(crate) place: Rational,
+    pub(crate) place: i128,
     pub(crate) draws: Vec<usize>,
     pub(crate) resets: Vec<usize>,
 }
 
-/// What one step does to the song's draws, before its statements read the values: the draws it resets, then those it
-/// takes.
+/// What one step does to the song's draws: the draws it resets, then those it takes.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct StepDraws {
     pub(crate) resets: Vec<usize>,
@@ -66,16 +57,11 @@ impl StepDraws {
 pub(crate) struct DrawSlots {
     direction: DrawDirection,
     slots: Vec<Option<i64>>,
-    pub(crate) redraws_in_conditions: bool,
 }
 
 impl DrawSlots {
     pub(crate) fn of(draw: &Draw) -> DrawSlots {
-        DrawSlots {
-            direction: draw.get(&DIRECTION),
-            slots: draw.own(&SLOTS).unwrap_or_default(),
-            redraws_in_conditions: draw.get(&CONDITIONS_REDRAW),
-        }
+        DrawSlots { direction: draw.get(&DIRECTION), slots: draw.own(&SLOTS).unwrap_or_default() }
     }
 
     pub(crate) fn filled_places(&self) -> Vec<usize> {
@@ -167,7 +153,7 @@ impl DrawPositions {
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Timeline {
     start: Values,
-    moments: Vec<(Rational, Rational)>,
+    moments: Vec<(Rational, i128)>,
     values: Vec<Values>,
     draws: Option<DrawPositions>,
 }
@@ -203,7 +189,7 @@ impl Timeline {
     }
 
     /// Every draw's value as a track at a place sees it at a time, after any draw it takes then.
-    pub(crate) fn values_at(&self, time: Rational, place: Rational) -> Values {
+    pub(crate) fn values_at(&self, time: Rational, place: i128) -> Values {
         let found = self.moments.partition_point(|moment| *moment <= (time, place));
         if found == 0 {
             return self.start;
@@ -220,112 +206,45 @@ impl Timeline {
     }
 }
 
-/// How far before a track's own change a step takes its draws, and its statements read the values: the first step of a pass
-/// after any step before it, and after its own draws.
-fn draws_place(first: bool) -> Rational {
-    let (first_place, later_place) = DRAWS_PLACES;
-    let (numerator, denominator) = if first { first_place } else { later_place };
-    Rational::new(numerator, denominator)
-}
-
-fn reads_place(first: bool) -> Rational {
-    let (first_place, later_place) = READS_PLACES;
-    let (numerator, denominator) = if first { first_place } else { later_place };
-    Rational::new(numerator, denominator)
-}
-
 /// How a clip's steps meet the draws.
 pub(crate) enum DrawAccess {
     /// Played to note what its steps draw: every step sees no value, which doesn't matter, since what a step draws never
     /// depends on a value.
-    Recorder { place: Rational, changes: RefCell<Vec<StepDrawEvent>> },
+    Recorder { place: i128, changes: RefCell<Vec<StepDrawEvent>> },
     /// A finished clip, reading its scene's timeline.
-    Reader { place: Rational, timeline: Rc<Timeline> },
-    /// The first guess for a clip a statement can end: played as if no other track drew, keeping the values itself.
-    Solo {
-        place: Rational,
-        changes: RefCell<Vec<StepDrawEvent>>,
-        values: RefCell<Values>,
-        draws: RefCell<Option<Box<DrawPositions>>>,
-        chooser: Rc<RefCell<MersenneTwister>>,
-    },
-    /// A later guess, deciding whether it goes on from a guess at the scene's timeline.
-    Trial { place: Rational, changes: RefCell<Vec<StepDrawEvent>>, timeline: Rc<Timeline> },
+    Reader { place: i128, timeline: Rc<Timeline> },
 }
 
 impl DrawAccess {
     pub(crate) fn is_counting(&self) -> bool {
-        !matches!(self, DrawAccess::Reader { .. })
-    }
-
-    fn place(&self) -> Rational {
-        match self {
-            DrawAccess::Recorder { place, .. }
-            | DrawAccess::Reader { place, .. }
-            | DrawAccess::Solo { place, .. }
-            | DrawAccess::Trial { place, .. } => *place,
-        }
-    }
-
-    fn changes(&self) -> Option<&RefCell<Vec<StepDrawEvent>>> {
-        match self {
-            DrawAccess::Recorder { changes, .. }
-            | DrawAccess::Solo { changes, .. }
-            | DrawAccess::Trial { changes, .. } => Some(changes),
-            DrawAccess::Reader { .. } => None,
-        }
+        matches!(self, DrawAccess::Recorder { .. })
     }
 
     /// Every change noted, for a clip played to count them.
     pub(crate) fn recorded_changes(&self) -> Vec<StepDrawEvent> {
-        self.changes().map(|changes| changes.borrow().clone()).unwrap_or_default()
+        match self {
+            DrawAccess::Recorder { changes, .. } => changes.borrow().clone(),
+            DrawAccess::Reader { .. } => Vec::new(),
+        }
     }
 
     /// The values a step sees at a time in the scene.
     pub(crate) fn at_step(&self, time: Rational) -> Values {
         match self {
             DrawAccess::Reader { timeline, place } => timeline.values_at(time, *place),
-            _ => [0; DRAW_COUNT],
+            DrawAccess::Recorder { .. } => [0; DRAW_COUNT],
         }
     }
 
-    /// The values as a step's statements read them, after its own draws and every earlier track's then; None while nothing
-    /// is known of them.
-    pub(crate) fn before_step(&self, time: Rational, first: bool) -> Option<Values> {
-        match self {
-            DrawAccess::Recorder { .. } => None,
-            DrawAccess::Reader { timeline, place } | DrawAccess::Trial { timeline, place, .. } => {
-                Some(timeline.values_at(time, *place - reads_place(first)))
-            }
-            DrawAccess::Solo { values, .. } => Some(*values.borrow()),
+    /// Note the draws a step resets and then takes at a time in the scene, for a clip played to count them.
+    pub(crate) fn record_draws(&self, time: Rational, step: &StepDraws) {
+        if let DrawAccess::Recorder { place, changes } = self {
+            changes.borrow_mut().push(StepDrawEvent {
+                time,
+                place: *place,
+                draws: step.drawn.clone(),
+                resets: step.resets.clone(),
+            });
         }
     }
-
-    /// Note the draws a step resets and then takes at a time in the scene, just before its statements read the values.
-    pub(crate) fn before_statements(&self, time: Rational, step: &StepDraws, first: bool) {
-        let Some(changes) = self.changes() else {
-            return;
-        };
-        changes.borrow_mut().push(StepDrawEvent {
-            time,
-            place: self.place() - draws_place(first),
-            draws: step.drawn.clone(),
-            resets: step.resets.clone(),
-        });
-        if let DrawAccess::Solo { draws, values, chooser, .. } = self {
-            if let Some(draws) = draws.borrow_mut().as_mut() {
-                for name in &step.resets {
-                    draws.reset(*name);
-                }
-                for name in &step.drawn {
-                    values.borrow_mut()[*name] = draws.draw(*name, &mut chooser.borrow_mut());
-                }
-            }
-        }
-    }
-}
-
-/// Whether a step's statement holds for the values as the step is reached, which is never while they are not known.
-pub(crate) fn holds(statement: &Statement, values: Option<Values>) -> bool {
-    values.is_some_and(|values| statement.is_true(&values))
 }

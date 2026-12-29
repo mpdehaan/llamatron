@@ -76,21 +76,6 @@ impl PatternRowWords {
     pub(crate) const FD_RESET: &'static str = "fd_reset";
     pub(crate) const GD_RESET: &'static str = "gd_reset";
     pub(crate) const HD_RESET: &'static str = "hd_reset";
-    pub const STOP_C1: &'static str = "stop_c1";
-    pub(crate) const STOP_C2: &'static str = "stop_c2";
-    pub(crate) const STOP_C3: &'static str = "stop_c3";
-    pub(crate) const STOP_C4: &'static str = "stop_c4";
-    pub(crate) const STOP_C5: &'static str = "stop_c5";
-    pub const RESTART_C1: &'static str = "restart_c1";
-    pub(crate) const RESTART_C2: &'static str = "restart_c2";
-    pub(crate) const RESTART_C3: &'static str = "restart_c3";
-    pub(crate) const RESTART_C4: &'static str = "restart_c4";
-    pub(crate) const RESTART_C5: &'static str = "restart_c5";
-    pub const MUTE_C1: &'static str = "mute_c1";
-    pub const MUTE_C2: &'static str = "mute_c2";
-    pub const MUTE_C3: &'static str = "mute_c3";
-    pub(crate) const MUTE_C4: &'static str = "mute_c4";
-    pub(crate) const MUTE_C5: &'static str = "mute_c5";
 }
 
 pub struct StepDirectionWords;
@@ -202,21 +187,6 @@ pub static PATTERN_ROWS: &[&str] = &[
     "fd_reset",
     "gd_reset",
     "hd_reset",
-    "stop_c1",
-    "stop_c2",
-    "stop_c3",
-    "stop_c4",
-    "stop_c5",
-    "restart_c1",
-    "restart_c2",
-    "restart_c3",
-    "restart_c4",
-    "restart_c5",
-    "mute_c1",
-    "mute_c2",
-    "mute_c3",
-    "mute_c4",
-    "mute_c5",
 ];
 
 pub static CC_ROWS: &[&str] = &["cc1", "cc2", "cc3", "cc4"];

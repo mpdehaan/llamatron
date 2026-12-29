@@ -1384,6 +1384,24 @@ fn a_double_click_on_a_row_of_choices_leaves_its_picker_open_under_the_cell() {
     assert!(cell_dropdown(&window).is_some(), "the picker stands open under the cell");
 }
 
+/// OK in the picker of a row that the step does not use, on the choice it opened on, leaves the set as it was, so that
+/// the next undo takes back the edit made before.
+#[test]
+fn ok_with_nothing_changed_in_a_rows_picker_leaves_the_last_edit_to_undo() {
+    let (mut window, _, step) = on_grid_note();
+    let before = set(&window);
+    click_step(&mut window, PatternRowWords::GLIDE, step, UiClickCount::Single);
+    let edited = set(&window);
+    assert_ne!(edited, before, "the glide is turned");
+    click_step(&mut window, PatternRowWords::ACCIDENTAL, step, UiClickCount::Single);
+    assert!(window.session.picker().is_some(), "the picker opens");
+    press(&mut window, &[DOWN_KEY, Key::Up, ENTER_KEY]);
+    assert!(window.session.prompt().is_none(), "the picker is answered");
+    assert_eq!(set(&window), edited);
+    window.session.step_history(HistoryDirection::Undo);
+    assert_eq!(set(&window), before, "one undo takes back the glide");
+}
+
 /// One click on a chord's row only moves the cursor, and two open the Chord dialog, as before (3373 B leaves it).
 #[test]
 fn a_click_on_a_chords_row_moves_the_cursor_and_a_double_click_opens_the_chord_dialog() {

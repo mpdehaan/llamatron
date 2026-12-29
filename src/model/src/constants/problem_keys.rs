@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The keys of what a refused value's report holds, and of the comparison tool's records of one.
 
-pub(crate) const CHOICES: &str = "choices";
 pub const FOUND: &str = "found";
 pub(crate) const NAMES: &str = "names";
 pub const PROBLEM: &str = "problem";

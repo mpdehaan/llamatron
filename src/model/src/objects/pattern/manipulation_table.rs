@@ -144,7 +144,7 @@ pub static MANIPULATE: Operation = Operation::asks_each(
 );
 
 /// Every manipulation, one row each.
-pub static MANIPULATIONS: [Manipulation; 38] = [
+pub static MANIPULATIONS: [Manipulation; 37] = [
     Manipulation::changing(
         ManipulationTab::Clear,
         ManipulationLabel::CLEAR_ALL,
@@ -163,14 +163,6 @@ pub static MANIPULATIONS: [Manipulation; 38] = [
         ManipulationLabel::CLEAR_CHORDS,
         |pattern, _, _| {
             pattern.clear_chords();
-            Ok(())
-        },
-    ),
-    Manipulation::changing(
-        ManipulationTab::Clear,
-        ManipulationLabel::CLEAR_STATEMENTS,
-        |pattern, _, _| {
-            pattern.clear_statements();
             Ok(())
         },
     ),

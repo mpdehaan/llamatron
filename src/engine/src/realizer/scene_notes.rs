@@ -8,10 +8,9 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{
-    FileLayout, SceneWords, SongWords, TrackWords, STATEMENT_OF_ROW,
+    FileLayout, SceneWords, SongWords, TrackWords,
 };
 use llamatron_model::objects::groove::choice::GrooveChoice;
-use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::setlist::shown::exact_text;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::{self, Song};
@@ -24,7 +23,7 @@ use crate::realizer::tempo::{ramps_tempo, tempo_in};
 use crate::realizer::SongRealizer;
 use crate::timing::timed_events;
 
-/// Times are in whole notes from the scene's start. A note is marked if its clip reads the draws.
+/// Times are in whole notes from the scene's start.
 #[derive(Clone, Debug)]
 pub struct SceneNote {
     pub track: usize,
@@ -32,13 +31,11 @@ pub struct SceneNote {
     pub end: Rational,
     pub pitch: i64,
     pub drum: bool,
-    pub marked: bool,
 }
 
 pub struct SceneNotes {
     pub names: Vec<String>,
     pub notes: Vec<SceneNote>,
-    pub tracks_reading_draws: Vec<usize>,
     pub length: Rational,
     pub beat: Rational,
     pub bar: Rational,
@@ -75,8 +72,6 @@ fn remove_processing(set: &Data) -> Data {
         let mut changed = Vec::new();
         for (name, mut pattern) in patterns {
             remove_settings(&mut pattern, &[file_format::PatternRowWords::PROBABILITY]);
-            let statements: Vec<&str> = STATEMENT_OF_ROW.iter().map(|(row, _)| *row).collect();
-            remove_settings(&mut pattern, &statements);
             changed.push((name, pattern));
         }
         set.set(file_format::SetSectionWords::PATTERNS, Data::Map(changed));
@@ -117,26 +112,6 @@ fn remove_processing(set: &Data) -> Data {
     set
 }
 
-fn tracks_reading_draws(setlist: &Setlist, song: &Song, index: usize) -> Vec<TrackId> {
-    let Some(scene) = song.scene(index) else {
-        return Vec::new();
-    };
-    song.track_ids()
-        .into_iter()
-        .filter(|track| {
-            scene.clip_slot(*track).is_some_and(|clip| {
-                setlist.pattern(&clip.first_pattern_name()).is_some_and(|pattern| {
-                    STATEMENT_OF_ROW.iter().any(|(row, _)| {
-                        pattern
-                            .row(row)
-                            .is_some_and(|steps| steps.iter().any(|step| !step.is_null()))
-                    })
-                })
-            })
-        })
-        .collect()
-}
-
 /// Which scene's notes are asked for: the song, the scene's index, whether the notes come from the patterns alone or
 /// are as played, and the seed of the random parts, which differ on each call without one.
 #[derive(Clone, Copy)]
@@ -173,7 +148,6 @@ pub fn scene_notes(setlist: &Setlist, request: SceneNotesRequest<'_>) -> Rendere
     }
     let row_indexes = realizer.rows_of_scene(index);
     let tracks = song.track_ids();
-    let marked = tracks_reading_draws(setlist, song, index);
     let origin = row_indexes.first().map_or(Rational::ZERO, |row_index| starts[*row_index]);
     let mut notes = Vec::new();
     let mut end = origin;
@@ -200,7 +174,6 @@ pub fn scene_notes(setlist: &Setlist, request: SceneNotesRequest<'_>) -> Rendere
                     end: starts[*row_index] - origin + event.end,
                     pitch: event.midi_number,
                     drum,
-                    marked: marked.contains(&track),
                 });
             }
         }
@@ -208,10 +181,6 @@ pub fn scene_notes(setlist: &Setlist, request: SceneNotesRequest<'_>) -> Rendere
     }
     let signature = song.get(&song::TIME_SIGNATURE);
     Ok(SceneNotes {
-        tracks_reading_draws: marked
-            .iter()
-            .filter_map(|track| tracks.iter().position(|each| each == track))
-            .collect(),
         names: tracks.into_iter().map(|track| song.track_name(track)).collect(),
         notes,
         length: end - origin,

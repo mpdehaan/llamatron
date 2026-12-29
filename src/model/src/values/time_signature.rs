@@ -12,7 +12,6 @@ use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named, TemplateValue};
 
 use crate::constants::problem_keys;
-use crate::file::constants::file_format;
 use crate::values::tables::time_signature::{
     COMPOUND_GROUP, MAX_BEATS, MIN_BEATS, SMALLEST_COMPOUND, UNITS, UNITS_LISTED,
 };
@@ -63,7 +62,7 @@ impl TimeSignature {
                 (fill::LOWEST, MIN_BEATS.into()),
                 (fill::HIGHEST, MAX_BEATS.into()),
                 (problem_keys::UNITS, UNITS_LISTED.into()),
-                (file_format::StatementPart::VALUE, value),
+                (fill::VALUE, value),
             ],
         ))
     }

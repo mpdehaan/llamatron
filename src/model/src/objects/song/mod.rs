@@ -125,8 +125,7 @@ pub(crate) fn built_ins_passed_over(data: &Data, name: &str) -> Data {
     data
 }
 
-/// A draw: the order it takes its slots in, its slots, and whether a step's condition draws again, each reached through
-/// its declaration (`draw.get(&SLOTS)`).
+/// A draw: the order it takes its slots in, and its slots, each reached through its declaration (`draw.get(&SLOTS)`).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Draw {
     settings: Settings,

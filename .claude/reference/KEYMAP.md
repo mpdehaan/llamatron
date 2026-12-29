@@ -151,7 +151,7 @@ tabs, a scale's, a draw's and a mixer's page, a pattern's Details tab.
 
 A row of steps edited on a page of its own: a Timing part's steps, an Arp's offsets, an Accompaniment's bar and a
 Chords generator's progression, opened by `ENTER` on their fields, a groove's page, its cells, and the row of slots
-under a draw's settings, where Down from Conditions redraw and a click on a slot go.
+under a draw's settings, where Down from Slots and a click on a slot go.
 
 - Left and Right, `Home` and `End` move along the row, the cells shown scrolling sideways to keep the cursor's in view
 - `I` Insert step · `D` Remove step (never fewer than the row's fewest)
@@ -217,7 +217,7 @@ dragged from the sidebar onto Compare with is chosen.
   `Space` puts or takes a note, `ENTER` asks the number, and the steps of `[` and `]` are one undo step until the
   cursor leaves the cell or something else changes; a drum's Note: `A` to `G` type the note, `Space` or `ENTER` on
   an empty step a C; Octave: `ENTER` asks; a toggle or a
-  keyswitch slot: `Space` or `ENTER` flips; a row of choices: `Space` or `ENTER` steps on, and on Inversion a digit chooses (`0` none); Chord and a condition:
+  keyswitch slot: `Space` or `ENTER` flips; a row of choices: `Space` or `ENTER` steps on, and on Inversion a digit chooses (`0` none); Chord:
   `Space` steps on, `ENTER` chooses (the Chord dialog); Gate and a number: `ENTER` asks. Mouse: a click moves the
   cursor, and on the cell the cursor is on flips a toggle or steps a row of choices; a double click does what `ENTER`
   does, a row of choices opening a picker; a right click does what `Bksp` does; a click at a height of the Degree

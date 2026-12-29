@@ -1,27 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Draws: their names and settings, their rows in a pattern, and the statements a step holds.
-
-pub struct DrawName;
-
-impl DrawName {
-    pub(crate) const AD: &'static str = "AD";
-    pub(crate) const BD: &'static str = "BD";
-    pub(crate) const CD: &'static str = "CD";
-    pub(crate) const DD: &'static str = "DD";
-    pub(crate) const ED: &'static str = "ED";
-    pub(crate) const FD: &'static str = "FD";
-    pub(crate) const GD: &'static str = "GD";
-    pub(crate) const HD: &'static str = "HD";
-}
+//! The Draws: their names and settings, and their rows in a pattern.
 
 pub struct DrawWords;
 
 impl DrawWords {
     pub const DIRECTION: &'static str = "direction";
     pub(crate) const SLOTS: &'static str = "slots";
-    pub(crate) const CONDITIONS_REDRAW: &'static str = "conditions_redraw";
 }
 
 /// The directions a draw takes beside a pattern's step directions.
@@ -39,48 +25,7 @@ impl DrawUse {
     pub const SUBTRACT: i64 = -1;
 }
 
-pub struct StatementPart;
-
-impl StatementPart {
-    pub const REGISTER: &'static str = "register";
-    pub const OPERATOR: &'static str = "operator";
-    pub const VALUE: &'static str = "value";
-    pub const COMPARISON: &'static str = "comparison";
-    pub const AGAINST: &'static str = "against";
-}
-
-pub struct Operator;
-
-impl Operator {
-    pub const LESS: &'static str = "<";
-    pub(crate) const AT_MOST: &'static str = "<=";
-    pub const SAME: &'static str = "=";
-    pub(crate) const AT_LEAST: &'static str = ">=";
-    pub(crate) const MORE: &'static str = ">";
-    pub const ODD: &'static str = "odd";
-    pub const EVEN: &'static str = "even";
-    pub(crate) const DIFFERENT: &'static str = "!=";
-    pub(crate) const PLUS: &'static str = "+";
-    pub(crate) const MINUS: &'static str = "-";
-    pub(crate) const REMAINDER: &'static str = "%";
-    pub(crate) const TIMES: &'static str = "*";
-    pub(crate) const DIVIDED_BY: &'static str = "/";
-}
-
-pub static PARITY_OPERATORS: &[&str] = &["odd", "even"];
-
-pub static ARITHMETIC_OPERATORS: &[&str] = &["+", "-", "%", "*", "/"];
-
-pub static DIVIDING_OPERATORS: &[&str] = &["%", "/"];
-
-pub static OPERATORS: &[&str] =
-    &["<", "<=", "=", ">=", ">", "odd", "even", "!=", "+", "-", "%", "*", "/"];
-
-pub static RESULT_COMPARISONS: &[&str] = &["<=", "<", "=", ">", ">=", "!="];
-
 pub static DRAW_NAMES: &[&str] = &["AD", "BD", "CD", "DD", "ED", "FD", "GD", "HD"];
-
-pub static VALUE_NAMES: &[&str] = &["AD", "BD", "CD", "DD", "ED", "FD", "GD", "HD"];
 
 pub static DRAW_NOTE_ROWS: &[(&str, &str)] = &[
     ("AD", "ad_note"),
@@ -113,37 +58,4 @@ pub static DRAW_RESET_ROWS: &[(&str, &str)] = &[
     ("FD", "fd_reset"),
     ("GD", "gd_reset"),
     ("HD", "hd_reset"),
-];
-
-pub struct StepStatement;
-
-impl StepStatement {
-    pub const STOP: &'static str = "stop";
-    pub(crate) const RESTART: &'static str = "restart";
-}
-
-pub static STATEMENT_PARTS: &[&str] = &["register", "operator", "value", "comparison", "against"];
-
-pub static STATEMENT_ROWS: &[(&str, &[&str])] = &[
-    ("stop", &["stop_c1", "stop_c2", "stop_c3", "stop_c4", "stop_c5"]),
-    ("restart", &["restart_c1", "restart_c2", "restart_c3", "restart_c4", "restart_c5"]),
-    ("mute", &["mute_c1", "mute_c2", "mute_c3", "mute_c4", "mute_c5"]),
-];
-
-pub static STATEMENT_OF_ROW: &[(&str, &[&str])] = &[
-    ("stop_c1", &["stop", "register"]),
-    ("stop_c2", &["stop", "operator"]),
-    ("stop_c3", &["stop", "value"]),
-    ("stop_c4", &["stop", "comparison"]),
-    ("stop_c5", &["stop", "against"]),
-    ("restart_c1", &["restart", "register"]),
-    ("restart_c2", &["restart", "operator"]),
-    ("restart_c3", &["restart", "value"]),
-    ("restart_c4", &["restart", "comparison"]),
-    ("restart_c5", &["restart", "against"]),
-    ("mute_c1", &["mute", "register"]),
-    ("mute_c2", &["mute", "operator"]),
-    ("mute_c3", &["mute", "value"]),
-    ("mute_c4", &["mute", "comparison"]),
-    ("mute_c5", &["mute", "against"]),
 ];

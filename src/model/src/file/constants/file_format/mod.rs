@@ -24,10 +24,8 @@ pub use chords::{
 };
 pub use clip::{ClipSlotWords, FollowActionWords, MorphStyleWords, PatternOrderWords};
 pub use draws::{
-    DrawDirectionWords, DrawName, DrawUse, DrawWords, Operator, StatementPart, StepStatement,
-    ARITHMETIC_OPERATORS, DIVIDING_OPERATORS, DRAW_NAMES, DRAW_NOTE_ROWS, DRAW_RESET_ROWS,
-    DRAW_VELOCITY_ROWS, OPERATORS, PARITY_OPERATORS, RESULT_COMPARISONS, STATEMENT_OF_ROW,
-    STATEMENT_PARTS, STATEMENT_ROWS, VALUE_NAMES,
+    DrawDirectionWords, DrawUse, DrawWords, DRAW_NAMES, DRAW_NOTE_ROWS, DRAW_RESET_ROWS,
+    DRAW_VELOCITY_ROWS,
 };
 pub use generators::{
     AccompanimentStyle, AccompanimentWords, ChordQualityWords, GeneratorKind,

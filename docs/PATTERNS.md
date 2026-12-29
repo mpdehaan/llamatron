@@ -337,8 +337,7 @@ Type digits to enter a number. The other keys depend on the row. A row shows
 A click moves the cursor to the cell clicked, wherever the cursor was. A click
 on a row that is on or off turns it, as `Space` does. A click on a choice opens
 a list of its values right under the cell, and a click on a value there
-chooses it. On any other row a double click does what `ENTER` does, and a
-statement's part with choices also opens its list under the cell. A right
+chooses it. On any other row a double click does what `ENTER` does. A right
 click clears the value, as `Bksp` does.
 
 A click at a height of the Degree gauge puts the step's note at that degree.
@@ -467,7 +466,6 @@ F G H and the cursor is on C.
 | Clear | clear all | Clears every step's note, the pattern's length unchanged |
 | Clear | clear all except pitch | Clears everything but the notes, which become one step long |
 | Clear | clear chords | Clears every chord, leaving its root |
-| Clear | clear conditions | Clears every Stop When, Restart When and Mute When |
 | Clear | clear every Nth step (N) | Makes a rest of every Nth step |
 | Clear | crop (at cursor) | Removes every step after the cursor |
 | Copy | copy after to end (at cursor) | A B C D E F G H C D E F G H |
@@ -512,8 +510,7 @@ and after, and scroll the page to its heading. By default, Basics and Timing are
 | Keyswitch | A row for each slot of the instrument's Keyswitch Map |
 | Advanced | Probability, Ratchet, Ratchet Offset, Grab |
 | CCs | CC 1 to CC 4, Slide |
-| Use Draws | Rows for each draw that has numbers in it |
-| Stop When, Restart When, Mute When | Conditions on each step |
+| Draws | Rows for each draw that has numbers in it |
 
 ### Basic and Timing Rows
 
@@ -721,47 +718,11 @@ Each track chooses the CC number each row sends, on its
 CC values also work on rests. Probability does not drop them, and ratchets do
 not repeat them. They become clip envelopes in a Live set.
 
-## Use Draws
+## Draws
 
 [Draws](DRAWS.md) are lists of numbers that change notes and velocities each
 time a step plays. A draw's rows show here once it has numbers in it. See
-[Use Draws](DRAWS.md#use-draws).
-
-## Stop When, Restart When and Mute When
-
-A step can test a draw to end the clip, restart the pattern or stay silent,
-such as a fill every fourth bar.
-
-Each condition is written down the step's column in five rows. See
-[Statements About the Draws](DRAWS.md#statements-about-the-draws).
-
-| Row | What it holds | Example: `AD % 4 = 3` |
-| --- | --- | --- |
-| c1 | A draw, or blank for no condition | `AD` |
-| c2 | An operator: `<`, `<=`, `=`, `>=`, `>`, `odd`, `even`, `!=`, `+`, `-`, `%`, `*` or `/` | `%` |
-| c3 | A number or a draw | `4` |
-| c4 | How a result is compared | `=` |
-| c5 | The number or draw it is compared with | `3` |
-
-`ENTER` chooses a part from a list. `Bksp` removes the condition. A rest can
-have one.
-
-| Section | What happens when it is true |
-| --- | --- |
-| Stop When | The clip ends here, and its follow action takes over |
-| Restart When | The pattern starts again, which counts as a repeat. The first step cannot have one. |
-| Mute When | The step is silent |
-
-If several are true, Stop When is used first, then Restart When, then Mute
-When. They use the numbers taken on the same step.
-
-An export gives up on a looping clip whose Stop When never comes true, after
-9999 repeats.
-
-In an example scenario, the draw AD has the slots 1, 2 and 3 and moves
-forward, and the scene resets it. A 16-step pattern has Vel+=AD on step 8, a
-rest, and Stop When `AD >= 3` on step 9. The clip plays the pattern twice,
-then half of it, and ends.
+[The Draws Section](DRAWS.md#the-draws-section).
 
 ## Play Directions
 

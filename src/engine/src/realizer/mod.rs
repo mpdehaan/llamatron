@@ -203,13 +203,6 @@ impl<'a> SongRealizer<'a> {
         self
     }
 
-    /// Whether a track's clip in a scene of the song loops for as long as the scene lasts, as its first written-out play has it.
-    pub fn loops_through(&self, index: usize, track: TrackId) -> bool {
-        self.rows_of_scene(index)
-            .first()
-            .is_some_and(|place| self.fills_its_scene(&self.scenes[*place], track))
-    }
-
     /// The places among the written-out scenes of a scene of the song, one for each repeat, in order.
     pub fn rows_of_scene(&self, index: usize) -> Vec<usize> {
         let Some(scene) = self.song.scene(index) else {
@@ -536,7 +529,7 @@ impl<'a> SongRealizer<'a> {
             return Ok(Some(clip));
         }
         let registers = DrawAccess::Reader {
-            place: self.track_place(track),
+            place: self.track_index(track),
             timeline: self.draw_timeline(scene)?,
         };
         let clip = Rc::new(
@@ -547,17 +540,13 @@ impl<'a> SongRealizer<'a> {
         Ok(Some(clip))
     }
 
-    /// The refusal of a scene whose draws or length playing it did not find.
+    /// The refusal of a scene whose draws playing it did not find.
     fn cannot_be_played(scene: &SceneRepeat<'_>) -> RenderError {
         refused(errors::ERR_SCENE_CANNOT_BE_PLAYED, &[(fill::SCENE, &scene.describe())])
     }
 
-    /// A track's place in the song, which orders the changes to the draws made at one time.
-    fn track_place(&self, track: TrackId) -> Rational {
-        Rational::whole(self.track_index(track))
-    }
-
-    /// Where a track stands among the song's tracks, counted from zero, the first's place for a track the song has not.
+    /// A track's place among the song's tracks, counted from zero, the first's place for a track the song has not. The
+    /// changes that tracks make to the draws at one time are in this order.
     fn track_index(&self, track: TrackId) -> i128 {
         let names = self.song.track_ids();
         let found = names.iter().position(|name| *name == track);

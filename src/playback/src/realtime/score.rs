@@ -154,7 +154,7 @@ impl PlayableSong {
             let key = (index, track);
             self.events.insert(key, Vec::new());
             let clip_slot = scene.clip_slot(track);
-            self.loops.insert(key, clip_slot.is_some() && realizer.loops_through(index, track));
+            self.loops.insert(key, clip_slot.is_some_and(|clip_slot| clip_slot.get(&clip::LOOP)));
             let Some(clip_slot) = clip_slot else {
                 // An empty slot is done when its scene is done and counts as With Scene, so the track below starts as
                 // the export has it start.
@@ -378,8 +378,8 @@ impl PlayableSong {
     }
 
     /// When a clip next starts a pass of its patterns, in seconds from its scene's start, at or after a moment, through
-    /// its row's tempos, a looping clip's and a clip's the draws cut short as any other's; the row's end where its
-    /// patterns have no length; None for a slot with no clip.
+    /// its row's tempos, a looping clip's as any other's; the row's end where its patterns have no length; None for a
+    /// slot with no clip.
     pub(crate) fn next_pass_start(
         &self,
         scene: usize,

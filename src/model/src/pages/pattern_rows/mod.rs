@@ -7,7 +7,6 @@
 mod cell_marks;
 pub mod edits;
 pub mod shown;
-pub mod statements;
 
 use std::cell::OnceCell;
 use std::collections::BTreeSet;
@@ -16,13 +15,11 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_strings::reprs;
 use llamatron_strings::utils::pairs::lookup;
-use llamatron_synthesis::constants::file_format::LfoWords;
 
 use crate::addresses::scope::ReadScope;
 use crate::constants::row_sections::{DRAW_APPLY, KEYSWITCH_SECTION};
 use crate::file::constants::file_format::{
-    PatternRowWords, StepStatement, TrackWords, CC_ROWS, DRAW_NAMES, DRAW_NOTE_ROWS,
-    DRAW_RESET_ROWS, DRAW_VELOCITY_ROWS, STATEMENT_ROWS,
+    PatternRowWords, CC_ROWS, DRAW_NAMES, DRAW_NOTE_ROWS, DRAW_RESET_ROWS, DRAW_VELOCITY_ROWS,
 };
 use crate::objects::ids::TrackId;
 use crate::objects::pattern::keyswitches::{
@@ -109,7 +106,6 @@ fn applies_to_rests(name: &str) -> bool {
             .chain(DRAW_VELOCITY_ROWS)
             .chain(DRAW_RESET_ROWS)
             .any(|(_, row)| *row == name)
-        || STATEMENT_ROWS.iter().any(|(_, rows)| rows.contains(&name))
 }
 
 fn section_rows_of(section: &str) -> Vec<&'static str> {
@@ -124,8 +120,6 @@ fn section_rows_of(section: &str) -> Vec<&'static str> {
             .map(|(_, row)| *row)
             .collect()
     };
-    let statements =
-        |kind: &str| lookup(STATEMENT_ROWS, &kind).map_or(Vec::new(), |rows| rows.to_vec());
     match section {
         RowSection::Basics => {
             vec![PatternRowWords::ACCIDENTAL, PatternRowWords::VELOCITY, PatternRowWords::ACCENT]
@@ -160,10 +154,7 @@ fn section_rows_of(section: &str) -> Vec<&'static str> {
             rows.push(PatternRowWords::SLIDE);
             rows
         }
-        RowSection::UseDraws => draw_rows(),
-        RowSection::StopWhen => statements(StepStatement::STOP),
-        RowSection::RestartWhen => statements(LfoWords::RESTART),
-        RowSection::MuteWhen => statements(TrackWords::MUTE),
+        RowSection::Draws => draw_rows(),
     }
 }
 
@@ -370,21 +361,6 @@ impl<'a> PatternRows<'a> {
         notes::has_sound(self.pattern, step)
     }
 
-    pub fn statement_place(name: &str) -> Option<(&'static str, usize)> {
-        STATEMENT_ROWS.iter().find_map(|(kind, rows)| {
-            rows.iter().position(|row| *row == name).map(|place| (*kind, place))
-        })
-    }
-
-    /// The parts of a step's statement, or None if the step has no statement of this kind.
-    pub fn statement(&self, kind: &str, step: usize) -> Option<Vec<Option<&'a Data>>> {
-        let rows = lookup(STATEMENT_ROWS, &kind)?;
-        let parts: Vec<Option<&Data>> =
-            rows.iter().map(|row| value(self.pattern, row, step)).collect();
-        parts[0]?;
-        Some(parts)
-    }
-
     pub fn blocked(&self, name: &str, step: usize) -> bool {
         if name == PatternRowWords::TIE {
             return self.is_note(step);
@@ -396,15 +372,6 @@ impl<'a> PatternRows<'a> {
             let chorded = name == PatternRowWords::CHORD_SCALE
                 || value(self.pattern, PatternRowWords::CHORD, step).is_some();
             return !self.is_note(step) || !chorded;
-        }
-        if let Some((kind, place)) = Self::statement_place(name) {
-            if kind == LfoWords::RESTART && step == 0 {
-                return true;
-            }
-            if place == 0 {
-                return false;
-            }
-            return self.statement(kind, step).is_none_or(|parts| parts[place].is_none());
         }
         !(self.is_note(step) || applies_to_rests(name))
     }

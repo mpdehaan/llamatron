@@ -47,7 +47,6 @@ use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_math::Rational;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::window::ActionTitle;
-use llamatron_strings::utils::pairs::lookup;
 use llamatron_strings::{errors, messages, named};
 
 use crate::addresses::scope::{EditScope, ReadScope};
@@ -55,10 +54,8 @@ use crate::commands::dialog::{Answer, Check, Dialog};
 use crate::commands::operation::{Change, Operation, Request};
 use crate::commands::outcome::{FocusAfter, Outcome};
 use crate::constants::problem_keys;
-use crate::file::constants::file_format;
 use crate::file::constants::file_format::{
-    PatternRowWords, PatternWords, StepStatement, TrackWords, CC_ROWS, CHORD_ROWS, PATTERN_ROWS,
-    PITCH_ROWS, STATEMENT_OF_ROW, STATEMENT_ROWS,
+    PatternRowWords, PatternWords, TrackWords, CC_ROWS, CHORD_ROWS, PATTERN_ROWS, PITCH_ROWS,
 };
 use crate::objects::generators::constants::generators;
 use crate::objects::instrument::previews::preview_instrument;
@@ -103,11 +100,6 @@ fn kind_of(row: &str) -> RowStorage {
 /// Whether a rest still holds a row's value: its CC values, its slide and the draws' rows.
 pub(super) fn is_held_by_rest(row: &str) -> bool {
     described(row).is_some_and(|description| description.held_by_rest)
-}
-
-/// The rows of a statement that starts a pattern over.
-fn restart_rows() -> &'static [&'static str] {
-    lookup(STATEMENT_ROWS, &StepStatement::RESTART).copied().unwrap_or(&[])
 }
 
 /// Interleaving doubles a pattern's steps; and the half a smoothed value is rounded by.
@@ -185,10 +177,7 @@ impl Pattern {
             let found = data.get(PatternWords::STEPS).cloned().unwrap_or(Data::Null);
             return Err(NearestValueError::new(named(
                 errors::ERR_BAD_STEPS,
-                &[
-                    (fill::LOWEST, MIN_STEPS.into()),
-                    (file_format::StatementPart::VALUE, (&found).into()),
-                ],
+                &[(fill::LOWEST, MIN_STEPS.into()), (fill::VALUE, (&found).into())],
             )));
         };
         let settings = Pattern::settings_layout().settings_of(data);
@@ -215,7 +204,7 @@ impl Pattern {
                         &[
                             (problem_keys::ROW, (*row).into()),
                             (PatternWords::STEPS, (steps as i64).into()),
-                            (file_format::StatementPart::VALUE, found.into()),
+                            (fill::VALUE, found.into()),
                         ],
                     )));
                 }
@@ -436,10 +425,7 @@ impl Pattern {
         if steps < MIN_STEPS as i128 {
             return Err(NearestValueError::new(named(
                 errors::ERR_BAD_STEPS,
-                &[
-                    (fill::LOWEST, MIN_STEPS.into()),
-                    (file_format::StatementPart::VALUE, (steps as i64).into()),
-                ],
+                &[(fill::LOWEST, MIN_STEPS.into()), (fill::VALUE, (steps as i64).into())],
             )));
         }
         for (row, values) in PATTERN_ROWS.iter().zip(self.rows.iter_mut()) {
@@ -481,7 +467,7 @@ impl Pattern {
                 errors::ERR_BAD_STEPS,
                 &[
                     (fill::LOWEST, MIN_STEPS.into()),
-                    (file_format::StatementPart::VALUE, ((self.steps - 1) as i64).into()),
+                    (fill::VALUE, ((self.steps - 1) as i64).into()),
                 ],
             )));
         }
@@ -507,7 +493,7 @@ impl Pattern {
     }
 
     /// Make the pattern of its own steps in a new order, a step coming more than once where it is given more than once: the
-    /// pattern is then as long as the order. The first step never starts the pattern over, since it would never get past it.
+    /// pattern is then as long as the order.
     pub fn take_steps(&mut self, order: &[usize]) -> Result<(), NearestValueError> {
         if order.is_empty()
             || order.len() > MAX_STEPS as usize
@@ -523,11 +509,6 @@ impl Pattern {
         }
         self.hits.take_steps(order);
         self.steps = order.len() as i128;
-        for row in restart_rows() {
-            if let Some(Some(values)) = Self::place_of(row).map(|place| &mut self.rows[place]) {
-                values[0] = blank(row);
-            }
-        }
         Ok(())
     }
 
@@ -649,12 +630,6 @@ impl Pattern {
         self.clear_rows(CHORD_ROWS);
     }
 
-    /// Blank every step's statements about the draws.
-    pub fn clear_statements(&mut self) {
-        let rows: Vec<&str> = STATEMENT_OF_ROW.iter().map(|(row, _)| *row).collect();
-        self.clear_rows(&rows);
-    }
-
     /// The order of its steps, for the rearranging manipulations.
     fn every_step(&self) -> Vec<usize> {
         (0..self.steps as usize).collect()
@@ -770,35 +745,6 @@ fn number(value: &Data) -> f64 {
         Data::Whole(whole) => *whole as f64,
         Data::Float(float) => *float,
         _ => 0.0,
-    }
-}
-
-impl Pattern {
-    /// Give a step a statement of a kind about the draws, written across the kind's five rows, or None to take the step's
-    /// away; the first step never starts the pattern over.
-    pub fn set_statement(
-        &mut self,
-        kind: &str,
-        step: usize,
-        statement: Option<&Data>,
-    ) -> Result<(), NearestValueError> {
-        self.check_step(step as i128)?;
-        if statement.is_some() && kind == StepStatement::RESTART && step == 0 {
-            return Err(NearestValueError::new(errors::ERR_RESTART_ON_FIRST_STEP.to_string()));
-        }
-        let rows = lookup(STATEMENT_ROWS, &kind).copied().unwrap_or(&[]);
-        let parts = file_format::STATEMENT_PARTS;
-        for (row, part) in rows.iter().zip(parts) {
-            let value = statement.and_then(|statement| statement.get(part)).cloned();
-            let place = Self::place_of(row);
-            if value.is_none() && place.is_none_or(|place| self.rows[place].is_none()) {
-                continue;
-            }
-            if let Some(values) = self.row_mut(row) {
-                values[step] = value.unwrap_or(Data::Null);
-            }
-        }
-        Ok(())
     }
 }
 

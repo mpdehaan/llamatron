@@ -81,8 +81,8 @@ pub(crate) fn row_act(kind: RowKind, is_drum: bool, key: Key) -> Option<RowAct> 
         (RowKind::Degree, Key::Space) => RowAct::ToggleNote,
         (RowKind::Toggle | RowKind::KeyswitchSlot, Key::Space | Key::Enter) => RowAct::Toggle,
         (RowKind::Cycle | RowKind::NumberedCycle, Key::Space | Key::Enter)
-        | (RowKind::Chord(_) | RowKind::Statement, Key::Space) => RowAct::More,
-        (RowKind::Chord(_) | RowKind::Statement, Key::Enter) => RowAct::Choose,
+        | (RowKind::Chord(_), Key::Space) => RowAct::More,
+        (RowKind::Chord(_), Key::Enter) => RowAct::Choose,
         (RowKind::Gate | RowKind::Number, Key::Enter) => RowAct::Ask,
         _ => return None,
     })

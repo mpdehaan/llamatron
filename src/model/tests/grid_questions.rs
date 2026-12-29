@@ -6,9 +6,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_model::commands::dialog::{Answer, DialogInput};
-use llamatron_model::file::constants::file_format::{
-    ChordSymbol, Operator, PatternRowWords, StatementPart, DRAW_NAMES, STATEMENT_ROWS,
-};
+use llamatron_model::file::constants::file_format::{ChordSymbol, PatternRowWords};
 use llamatron_model::objects::pattern::notes::value;
 use llamatron_model::objects::pattern::step_rows::StepRows;
 use llamatron_model::objects::setlist::Setlist;
@@ -23,7 +21,7 @@ const START: &str = "the test's pattern";
 const WRITTEN: &str = "the step is written";
 /// The acts that ask something of a row: a picker, and a box.
 const ASKING: [RowAct; 2] = [RowAct::Choose, RowAct::Ask];
-/// The number a note's velocity has, and the one that each statement compares with.
+/// The number a note's velocity has.
 const OWN_NUMBER: i64 = 64;
 
 /// A number typed over the one that a row's box shows on a plain note, and the number the step then has.
@@ -47,8 +45,7 @@ fn plain_note() -> Option<Setlist> {
     Some(set)
 }
 
-/// The same with a velocity of the note's own, a chord and each kind of statement that the first step takes; none where
-/// it takes no statement.
+/// The same with a velocity of the note's own and a chord.
 fn full_note() -> Option<Setlist> {
     let mut set = plain_note()?;
     let rows = [
@@ -58,18 +55,7 @@ fn full_note() -> Option<Setlist> {
     for (row, value) in rows {
         write(&mut set, StepRows::write(row, Some(value))).ok()?;
     }
-    let statement = Data::map_of(vec![
-        (StatementPart::REGISTER, Data::text(DRAW_NAMES[1])),
-        (StatementPart::OPERATOR, Data::text(Operator::LESS)),
-        (StatementPart::VALUE, Data::whole(OWN_NUMBER)),
-    ]);
-    let mut written = 0;
-    for (kind, _) in STATEMENT_ROWS {
-        let statement = Some((*kind, Some(statement.clone())));
-        let rows = StepRows { statement, ..StepRows::default() };
-        written += usize::from(write(&mut set, rows).is_ok());
-    }
-    (written > 0).then_some(set)
+    Some(set)
 }
 
 /// Everything asked of the first step by ENTER on each row.
@@ -95,13 +81,13 @@ fn opening_answer(question: &RowQuestion) -> Option<Answer> {
 
 #[test]
 fn ok_with_nothing_changed_leaves_the_set_as_it_was_on_every_row() {
+    let (mut has_picker, mut has_box) = (false, false);
     for (start, before) in [
         ("no row used", blank_pattern()),
         ("a plain note", plain_note()),
         ("a full note", full_note()),
     ] {
         let before = before.expect(START);
-        let (mut has_picker, mut has_box) = (false, false);
         for (row, question) in questions(&before) {
             let Some(answer) = opening_answer(&question) else { continue };
             has_picker |= matches!(answer, Answer::Number(_));
@@ -112,8 +98,8 @@ fn ok_with_nothing_changed_leaves_the_set_as_it_was_on_every_row() {
             write(&mut set, edit.rows).expect(WRITTEN);
             assert!(set == before, "{start}: {row} has changed the set");
         }
-        assert!(has_picker && has_box, "{start}: a picker and a box are asked");
     }
+    assert!(has_picker && has_box, "a picker and a box are asked");
 }
 
 #[test]

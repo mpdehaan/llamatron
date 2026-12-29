@@ -1,15 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A step's values, and how a pattern's rows become them: the rows a step plays from, each draw's three rows and
-//! the statements' rows.
+//! A step's values, and how a pattern's rows become them: the rows a step plays from, and each draw's three rows.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::file::constants::file_format::{
     PatternRowWords, ACCIDENTALS, BASS_NOTES, CC_ROWS, DRAW_NOTE_ROWS, DRAW_RESET_ROWS,
-    DRAW_VELOCITY_ROWS, OMITTED_ROLES, STATEMENT_ROWS,
+    DRAW_VELOCITY_ROWS, OMITTED_ROLES,
 };
 use llamatron_model::objects::choices::note_doubling::NoteDoubling;
 use llamatron_model::objects::choices::step_dot::StepDot;
@@ -23,8 +22,8 @@ use llamatron_strings::text::fill;
 use llamatron_strings::utils::pairs::lookup;
 
 use crate::error::{refused, Rendered};
-use crate::statements::Statement;
-use crate::units::{DRAW_COUNT, STATEMENT_KINDS};
+use crate::registers::StepDraws;
+use crate::units::DRAW_COUNT;
 
 /// What a step holds on a row of words: nothing, a word that names none of the row's choices, or what its word
 /// names. A word that names nothing changes no note, and the step is still played as one with the row written.
@@ -129,14 +128,6 @@ fn scale_type_written(written: &str) -> Rendered<ScaleType> {
         .ok_or_else(|| refused(errors::ERR_NO_SUCH_SCALE_TYPE, &[(fill::KIND, &written)]))
 }
 
-/// The kinds of statement a step holds, in the order of the statements' rows.
-#[derive(Clone, Copy)]
-pub(super) enum StatementKind {
-    Stop,
-    Restart,
-    Mute,
-}
-
 /// The rows a pass plays; the draws' rows are read apart.
 const PLAYED_ROWS: &[&str] = &[
     PatternRowWords::DEGREE,
@@ -195,11 +186,10 @@ pub(crate) struct StepValues {
     pub(super) cc: [Option<i64>; CC_LANES],
     pub(super) slide: bool,
     pub(super) grab: bool,
-    // What the step adds of each draw's value to its note and its velocity, which draws it resets, and its statements.
+    // What the step adds of each draw's value to its note and its velocity, and which draws it resets.
     pub(super) note_adds: [i64; DRAW_COUNT],
     pub(super) velocity_adds: [i64; DRAW_COUNT],
     pub(super) resets: [bool; DRAW_COUNT],
-    pub(super) statements: [Option<Statement>; STATEMENT_KINDS],
     /// The step's hits in a kit pattern, each with its sound.
     pub(super) hits: Vec<(i64, KitHit)>,
 }
@@ -250,11 +240,6 @@ impl StepValues {
             Some(accidental) => accidental.half_steps,
             None => 0,
         }
-    }
-
-    /// The step's statement of a kind, where it holds one.
-    pub(super) fn statement(&self, kind: StatementKind) -> Option<&Statement> {
-        self.statements[kind as usize].as_ref()
     }
 }
 
@@ -316,8 +301,6 @@ pub(crate) struct PatternSteps {
     pub(super) values: Vec<StepValues>,
     /// Whether any step uses or resets a draw.
     pub(super) uses_draws: bool,
-    /// Whether any step holds a statement.
-    pub(super) has_statements: bool,
 }
 
 impl PatternSteps {
@@ -327,8 +310,15 @@ impl PatternSteps {
         let uses_draws = values
             .iter()
             .any(|step| !step.draws_used().is_empty() || !step.draws_reset().is_empty());
-        let has_statements = values.iter().any(|step| step.statements.iter().any(Option::is_some));
-        Ok(PatternSteps { values, uses_draws, has_statements })
+        Ok(PatternSteps { values, uses_draws })
+    }
+
+    /// What each step does to the song's draws: the draws it resets, then those its rows use.
+    pub(super) fn step_draws(&self) -> Vec<StepDraws> {
+        self.values
+            .iter()
+            .map(|step| StepDraws { resets: step.draws_reset(), drawn: step.draws_used() })
+            .collect()
     }
 }
 
@@ -345,9 +335,6 @@ fn every_step_values(pattern: &Pattern) -> Rendered<Vec<StepValues>> {
     }
     for name in 0..DRAW_COUNT {
         take_draw_rows(pattern, name, &mut steps);
-    }
-    for (kind, (_, rows)) in STATEMENT_ROWS.iter().enumerate() {
-        take_statements(pattern, kind, rows, &mut steps);
     }
     if pattern.get(&TRACK_TYPE) == TrackType::Kit {
         for (place, step) in steps.iter_mut().enumerate() {
@@ -372,24 +359,4 @@ fn take_draw_rows(pattern: &Pattern, name: usize, steps: &mut [StepValues]) {
             step.take_draw(kind, name, value);
         }
     }
-}
-
-/// Give every step its statement of one kind, where any step of the pattern names the kind's register.
-fn take_statements(pattern: &Pattern, kind: usize, rows: &[&str], steps: &mut [StepValues]) {
-    let held = pattern.row(rows[0]);
-    if !held.is_some_and(|values| values.iter().any(Data::is_truthy)) {
-        return;
-    }
-    let columns: Vec<Option<&[Data]>> = rows.iter().map(|row| pattern.row(row)).collect();
-    for (place, step) in steps.iter_mut().enumerate() {
-        let parts: Vec<Option<&Data>> =
-            columns.iter().map(|column| written_at(*column, place)).collect();
-        step.statements[kind] = Statement::of(&parts);
-    }
-}
-
-/// What a row holds at a step, or None where the pattern has no such row or the step is blank on it.
-fn written_at(column: Option<&[Data]>, place: usize) -> Option<&Data> {
-    let value = column?.get(place)?;
-    (!value.is_null()).then_some(value)
 }

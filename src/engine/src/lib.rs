@@ -27,7 +27,6 @@ pub mod row_clock;
 pub mod said_lines;
 pub mod song_events;
 pub mod sound;
-pub(crate) mod statements;
 pub mod timing;
 pub(crate) mod tune_source;
 pub mod units;

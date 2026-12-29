@@ -15,7 +15,6 @@ use llamatron_strings::text::fill;
 use llamatron_strings::utils::pairs::lookup;
 use llamatron_strings::{errors, named, reprs, TemplateValue};
 
-use crate::file::constants::file_format;
 use crate::values::tables::note::{FLAT_NAMES, FLAT_SIGN, SEMITONES_ABOVE_C, SHARP_NAMES};
 
 /// The lowest octave a note is written in.
@@ -92,7 +91,7 @@ fn checked_velocity(velocity: Option<i64>) -> Result<Option<i64>, ValueError> {
             Err(ValueError::new(named(
                 errors::ERR_BAD_VELOCITY,
                 &[
-                    (file_format::StatementPart::VALUE, value.into()),
+                    (fill::VALUE, value.into()),
                     (fill::LOWEST, MIN_VELOCITY.into()),
                     (fill::HIGHEST, MAX_VELOCITY.into()),
                 ],
@@ -151,7 +150,7 @@ impl Note {
             return Err(ValueError::new(named(
                 errors::ERR_NOTE_BAD_OCTAVE,
                 &[
-                    (file_format::StatementPart::VALUE, octave_number.into()),
+                    (fill::VALUE, octave_number.into()),
                     (fill::LOWEST, MIN_OCTAVE.into()),
                     (fill::HIGHEST, MAX_OCTAVE.into()),
                 ],

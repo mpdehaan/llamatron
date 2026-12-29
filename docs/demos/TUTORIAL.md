@@ -497,21 +497,14 @@ two patterns whose Step direction is backward.
 <a id="draws"></a>
 ## Draws: `28_draws.yml`
 
-Eleven scenes of draws. Every note is written as C in a chromatic scale, so the
+Nine scenes of draws. Every note is written as C in a chromatic scale, so the
 draws make all of the movement. A forward draw plays C, C#, D and D#. Four
 scenes use a serial draw, which plays every pitch before repeating one. Four
-scenes combine draws on alternate steps, added and subtracted. The last two use
-draws to decide which notes play.
+scenes combine draws on alternate steps, added and subtracted.
 
 [`examples/learning/28_draws.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/28_draws.yml)
-· C chromatic · 108 BPM · 2:58 · 11 scenes · 6 tracks
+· C chromatic · 108 BPM · 2:13 · 9 scenes · 5 tracks
 
-| FluidSynth | draws | conditional execution |
-| :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../DRAWS.md) | [✓](../PATTERNS.md#stop-when-restart-when-and-mute-when) |
-
-**New Features Introduced**
-
-| conditional execution |
-| :---: |
-| [✓](../PATTERNS.md#stop-when-restart-when-and-mute-when) |
+| FluidSynth | draws |
+| :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../DRAWS.md) |

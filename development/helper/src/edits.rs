@@ -442,7 +442,7 @@ pub(super) fn heard_chords_data(
     .collect()
 }
 
-/// A scene's notes, each its track, start, end, pitch, whether a drum's and whether marked, in that order.
+/// A scene's notes, each its track, start, end, pitch and whether a drum's, in that order.
 pub(super) fn note_rows_data(
     notes: &llamatron_engine::realizer::scene_notes::SceneNotes,
 ) -> Vec<Data> {
@@ -452,40 +452,28 @@ pub(super) fn note_rows_data(
         llamatron_math::Rational,
         i64,
         bool,
-        bool,
     )> = notes
         .notes
         .iter()
-        .map(|note| {
-            (
-                note.track,
-                note.start,
-                note.end,
-                note.pitch,
-                note.drum,
-                note.marked,
-            )
-        })
+        .map(|note| (note.track, note.start, note.end, note.pitch, note.drum))
         .collect();
     rows.sort_by(|a, b| {
-        (a.0, a.1.to_string(), a.2.to_string(), a.3, a.4, a.5).cmp(&(
+        (a.0, a.1.to_string(), a.2.to_string(), a.3, a.4).cmp(&(
             b.0,
             b.1.to_string(),
             b.2.to_string(),
             b.3,
             b.4,
-            b.5,
         ))
     });
     rows.into_iter()
-        .map(|(track, start, end, pitch, drum, marked)| {
+        .map(|(track, start, end, pitch, drum)| {
             Data::List(vec![
                 Data::Whole(track as i128),
                 Data::text(&start.to_string()),
                 Data::text(&end.to_string()),
                 Data::whole(pitch),
                 Data::Bool(drum),
-                Data::Bool(marked),
             ])
         })
         .collect()
@@ -636,7 +624,6 @@ const PATTERN_EDITS: &[(&str, PatternEdit)] = &[
     }),
     (edits::CLEAR_ALL_BUT_PITCH, unchecked_clear_all_but_pitch),
     (edits::CLEAR_CHORDS, unchecked_clear_chords),
-    (edits::CLEAR_STATEMENTS, unchecked_clear_statements),
     (edits::SMOOTH_CCS, unchecked_smooth_ccs),
     (edits::SMOOTH_VELOCITY, unchecked_smooth_velocity),
     (edits::MIRROR, |pattern, _| pattern.mirror()),
@@ -747,12 +734,6 @@ fn unchecked_clear_all_but_pitch(pattern: &mut Pattern, _: EditedFrom<'_>) -> Pa
 /// The pattern's clear chords, an edit that cannot be refused.
 fn unchecked_clear_chords(pattern: &mut Pattern, _: EditedFrom<'_>) -> PatternEditResult {
     pattern.clear_chords();
-    Ok(())
-}
-
-/// The pattern's clear statements, an edit that cannot be refused.
-fn unchecked_clear_statements(pattern: &mut Pattern, _: EditedFrom<'_>) -> PatternEditResult {
-    pattern.clear_statements();
     Ok(())
 }
 

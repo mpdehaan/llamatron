@@ -13,7 +13,6 @@ use llamatron_math::Rational;
 use llamatron_midi::MAX_MIDI_NUMBER;
 use llamatron_strings::{errors, fill, messages, named};
 
-use super::statements::StatementQuestion;
 use super::{data_text, described, PatternRows};
 use crate::commands::dialog::{Answer, Check, ChoiceRow, Dialog};
 use crate::file::constants::file_format::{PatternRowWords, CHORD_SYMBOLS, GATE_LENGTH_CHOICES};
@@ -73,15 +72,14 @@ pub struct RowEdit {
     pub question: Option<RowQuestion>,
 }
 
-/// What a row asks before it changes: a number in a range, a length up to a most, one of its choices in a picker, its
-/// chord in the Chord dialog, or a part of a statement.
+/// What a row asks before it changes: a number in a range, a length up to a most, one of its choices in a picker, or
+/// its chord in the Chord dialog.
 #[derive(Clone, Debug, PartialEq)]
 pub enum RowQuestion {
     Number(NumberQuestion),
     Length { row: String, title: String, value: String, most: Rational },
     Choice(ChoiceQuestion),
     Chord { opens_on: ChordList },
-    Statement(StatementQuestion),
 }
 
 /// A number a row asks: its title, its value and bounds as the row shows them, how much more the shown number is than
@@ -117,8 +115,7 @@ impl ChoiceQuestion {
 
 impl RowQuestion {
     /// The edit a text typed in answer makes: the number written to its row, one past its bounds taking the nearer, or
-    /// the length, or the statement's part; refused where the text is no such number or length, or a length lies
-    /// outside its bounds.
+    /// the length; refused where the text is no such number or length, or a length lies outside its bounds.
     fn answer(&self, text: &str) -> Result<RowEdit, Refused> {
         match self {
             RowQuestion::Number(asked) => {
@@ -133,13 +130,12 @@ impl RowQuestion {
                 let length = typed_length(text, *most)?;
                 Ok(RowEdit::write(row, Some(Data::fraction(length))))
             }
-            RowQuestion::Statement(statement) => statement.typed(text),
             RowQuestion::Choice(_) | RowQuestion::Chord { .. } => Ok(RowEdit::default()),
         }
     }
 
-    /// The dialog the question asks: a number or a length in a box holding its value, a row's choice in a picker, a
-    /// statement's part in a picker or in a box; none for a chord, which the Chord dialog asks.
+    /// The dialog the question asks: a number or a length in a box that contains its value, or a row's choice in a
+    /// picker; none for a chord, which the Chord dialog asks.
     pub fn prompt(&self) -> Option<Dialog> {
         let text_prompt = |title: &str, first_text: String| {
             Dialog::text_input(title.to_string(), first_text, Check::Text(TextLimit::ONE_LINE))
@@ -150,31 +146,18 @@ impl RowQuestion {
             RowQuestion::Choice(asked) => {
                 Some(choice_prompt(&asked.title, asked.shown.clone(), asked.current))
             }
-            RowQuestion::Statement(statement) if statement.choices.is_some() => {
-                Some(choice_prompt(
-                    &statement.title,
-                    statement.shown_choices(),
-                    statement.current_place(),
-                ))
-            }
-            RowQuestion::Statement(statement) => {
-                Some(text_prompt(&statement.title, statement.current_text()))
-            }
             RowQuestion::Chord { .. } => None,
         }
     }
 
-    /// The edit an answer to its prompt makes: the row's value or the statement's part chosen by its place, or the
-    /// text typed; none where the answer is the one the prompt opened on, and refused where the text is no such number
-    /// or length, or lies outside its bounds.
+    /// The edit an answer to its prompt makes: the row's value chosen by its place, or the text typed; none where the
+    /// answer is the one the prompt opened on, and refused where the text is no such number or length, or lies outside
+    /// its bounds.
     pub fn answered(&self, answer: &Answer) -> Result<RowEdit, Refused> {
         if self.prompt().is_some_and(|prompt| prompt.is_opening_answer(answer)) {
             return Ok(RowEdit::default());
         }
         match (self, answer) {
-            (RowQuestion::Statement(statement), Answer::Number(at)) => {
-                Ok(statement.chosen(usize::try_from(*at).unwrap_or_default()))
-            }
             (RowQuestion::Choice(asked), Answer::Number(at)) => {
                 Ok(asked.chosen(usize::try_from(*at).unwrap_or_default()))
             }
@@ -207,8 +190,8 @@ impl RowEdit {
 }
 
 impl RowKind {
-    /// The kind of a row by its word: a keyswitch's slot, else the kind its row declares, else a statement's part, a
-    /// toggle where it is kept as one, a cycle where it has choices, and else a number.
+    /// The kind of a row by its word: a keyswitch's slot, else the kind its row declares, else a toggle where it is
+    /// stored as one, a cycle where it has choices, and else a number.
     pub fn of(name: &str) -> RowKind {
         if slot_of_row(name).is_some() {
             return RowKind::KeyswitchSlot;
@@ -216,7 +199,6 @@ impl RowKind {
         let row = described(name);
         match row.edit_kind {
             Some(kind) => kind,
-            None if PatternRows::statement_place(name).is_some() => RowKind::Statement,
             None if row.is_toggle() => RowKind::Toggle,
             None if !row.choices.is_empty() => RowKind::cycle_of(name),
             None => RowKind::Number,
@@ -265,10 +247,7 @@ impl PatternRows<'_> {
             )
             | (RowKind::NumberedCycle, RowAct::Digit)
             | (RowKind::Toggle | RowKind::KeyswitchSlot, RowAct::Toggle | RowAct::Clear)
-            | (
-                RowKind::Chord(_) | RowKind::Statement,
-                RowAct::Choose | RowAct::Less | RowAct::More | RowAct::Clear,
-            )
+            | (RowKind::Chord(_), RowAct::Choose | RowAct::Less | RowAct::More | RowAct::Clear)
             | (RowKind::Gate, RowAct::Less | RowAct::More | RowAct::Ask | RowAct::Clear)
             | (
                 RowKind::Number,
@@ -306,8 +285,6 @@ impl PatternRows<'_> {
             (RowKind::Chord(opens_on), RowAct::Choose) => {
                 RowEdit::question(RowQuestion::Chord { opens_on })
             }
-            (RowKind::Statement, RowAct::Choose) => self.statement_prompt(place),
-            (RowKind::Statement, RowAct::Clear) => self.statement_part(row, step, None),
             (RowKind::Gate, RowAct::Ask) => self.gate_prompt(place),
             (RowKind::Number, RowAct::Ask) => self.number_prompt(place),
             (_, RowAct::Clear) => RowEdit::write(row, None),
@@ -501,7 +478,6 @@ impl PatternRows<'_> {
             RowKind::Gate => {
                 RowEdit::write(row, Some(Data::fraction(self.next_gate(held, offset))))
             }
-            RowKind::Statement => self.nudge_statement(row, step, offset),
             RowKind::Chord(list) => nudge_chord(row, list, held, offset),
             RowKind::Cycle | RowKind::NumberedCycle => {
                 let choices = row_choices(row);

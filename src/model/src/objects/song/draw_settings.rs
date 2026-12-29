@@ -1,15 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The settings of a draw, each declared once, in the file's order: the order it takes its slots in, its slots, and
-//! whether a step's condition draws again.
+//! The settings of a draw, each declared once, in the file's order: the order it takes its slots in, and its slots.
 
 use std::ops::RangeInclusive;
 
 use llamatron_core::editing::described::{HasSettings as _, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kind::ValueKind as _;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
-use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::optional_list::OptionalListKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::picker::PickerOrder;
@@ -86,10 +84,6 @@ pub static SLOTS: Setting<OptionalListKind<WholeKind>> = Setting::optional(
     ),
 )
 .error_text(errors::ERR_BAD_DRAW_SLOTS);
-/// Whether a step's condition draws again.
-pub static CONDITIONS_REDRAW: Setting<FlagKind> =
-    Setting::new(DrawWords::CONDITIONS_REDRAW, labels::MSG_DRAW_CONDITIONS_REDRAW_LABEL, FlagKind)
-        .error_text(errors::ERR_DRAW_CONDITIONS_REDRAW_NOT_TRUE_OR_FALSE);
 
 /// How many blank slots a draw that holds none starts with.
 pub(crate) const STARTING_SLOTS: usize = 8;
@@ -128,12 +122,11 @@ pub fn slot_values_setting() -> SettingId {
 /// A draw's settings in the file's order, which is the order its page's one tab shows them in, above the row of its
 /// slots, whose values no field shows.
 pub(crate) fn draw_layout() -> ObjectLayout<Draw> {
-    let fields = vec![DIRECTION.id(), SLOTS.id(), CONDITIONS_REDRAW.id()];
+    let fields = vec![DIRECTION.id(), SLOTS.id()];
     let filed = vec![
         ObjectSetting::of(&DIRECTION),
         ObjectSetting::with_access(&SLOTS, slot_count).ranged(slot_counts),
         ObjectSetting::with_access(&SLOTS, slot_values).again(),
-        ObjectSetting::of(&CONDITIONS_REDRAW),
     ];
     ObjectLayout::filed(filed).tab(tabs::DRAW, vec![(labels::MSG_SLOTS_HEADING, fields)])
 }

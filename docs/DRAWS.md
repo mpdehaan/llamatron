@@ -26,10 +26,9 @@ Press `ENTER` on one, or click it, to open its page.
 | --- | --- | --- |
 | Direction | forward | The order in which numbers are taken. See [How a Draw Moves](#how-a-draw-moves). |
 | Slots | 8 | How many numbers the draw can have |
-| Conditions redraw | off | Whether a condition takes a new number. See [Draws in Conditions](#draws-in-conditions). |
 
 The page shows the draw's numbers in a row of slots under its settings. Press
-Down from Conditions redraw to go to them, or click one.
+Down from Slots to go to them, or click one.
 
 | Key | What it does |
 | --- | --- |
@@ -58,10 +57,10 @@ Empty slots are skipped. A draw of 0, empty and 5 gives 0, 5, 0, 5.
 Every track that uses a draw takes numbers from the same list. A draw continues
 from scene to scene.
 
-## Use Draws
+## The Draws Section
 
-Once a draw has a number in it, the Use Draws section of a pattern's Grid
-shows three rows for it.
+Once a draw has a number in it, the Draws section of a pattern's Grid shows
+three rows for it.
 
 | Row | What a step does |
 | --- | --- |
@@ -73,38 +72,7 @@ Press `Space` or `ENTER` to change a Note+= or Vel+= step between `+`, `-` and
 blank.
 
 A step that uses one draw for both its note and its velocity takes one number
-for both. A step that is silenced by probability or a condition still takes
-its number.
-
-## Draws in Conditions
-
-Stop When, Restart When and Mute When can test a draw, so the numbers decide
-what plays.
-
-By default, a condition uses the last number taken. Turn on Conditions redraw
-to make it take a new one. All conditions and rows of one step use the same
-number.
-
-In an example scenario, a hi-hat has Vel+=CD on its steps and Mute When CD =
-0. It is silent each time it takes a 0.
-
-## Statements About the Draws
-
-| Statement | True when |
-| --- | --- |
-| `ignored` | Never |
-| `AD < 4` | AD is less than 4. The comparisons are `<`, `<=`, `=`, `>=`, `>` and `!=`. |
-| `AD odd`, `AD even` | AD is odd, or even |
-| `AD % 3 = 0` | The remainder of AD divided by 3 is 0. The operators are `+`, `-`, `%`, `*` and `/`. |
-| `AD + BD > CD` | A draw can be used in place of any number |
-
-Division rounds down. A statement that divides by a draw at 0 is false: with
-BD at 0, a step with Mute When `AD % BD = 0` plays. The number after `%` or
-`/` is never 0: `[` and `]` go from 1 to -1 and back, and a 0 typed becomes 1.
-
-[Stop When, Restart When and Mute
-When](PATTERNS.md#stop-when-restart-when-and-mute-when) describes what each
-one does.
+for both. A step that is silenced by probability still takes its number.
 
 ## Reset Draws on a Scene
 

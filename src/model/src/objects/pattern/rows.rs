@@ -30,8 +30,6 @@ const MAX_RATCHET: i64 = 16;
 const MAX_RATCHET_OFFSET: i64 = 24;
 /// The inversions a chord step may name.
 pub static INVERSIONS: &[i64] = &[1, 2, 3];
-/// The highest number a statement's row names.
-pub const MAX_STATEMENT_NUMBER: i64 = 9999;
 
 /// A value written in a table, such as a row's default or one of its choices: text, a whole number, or a list of them.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -83,7 +81,7 @@ pub struct RowDescription {
     pub blank: Plain,
     pub in_drum_patterns: bool,
     pub most: Option<i64>,
-    /// Whether a value on the row reads a draw: a draw's note, velocity or reset, or a statement.
+    /// Whether a value on the row reads a draw: a draw's note, velocity or reset.
     pub reads_draws: bool,
     /// The kind of row a key edits it as, where how it is kept and its choices do not say it.
     pub(crate) edit_kind: Option<RowKind>,
@@ -122,7 +120,6 @@ pub enum RowKind {
     Chord(ChordList),
     Gate,
     Number,
-    Statement,
 }
 
 impl RowDescription {
@@ -766,225 +763,6 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
         ..RowDescription::plain(
             file_format::PatternRowWords::HD_RESET,
             labels::MSG_HD_RESET_PATTERN_ROW_LABEL,
-        )
-    },
-    RowDescription {
-        choices: &[
-            Plain::Text(file_format::DrawName::AD),
-            Plain::Text(file_format::DrawName::BD),
-            Plain::Text(file_format::DrawName::CD),
-            Plain::Text(file_format::DrawName::DD),
-            Plain::Text(file_format::DrawName::ED),
-            Plain::Text(file_format::DrawName::FD),
-            Plain::Text(file_format::DrawName::GD),
-            Plain::Text(file_format::DrawName::HD),
-        ],
-        reads_draws: true,
-        held_by_rest: true,
-        ..RowDescription::plain(
-            file_format::PatternRowWords::STOP_C1,
-            labels::MSG_STOP_C1_PATTERN_ROW_LABEL,
-        )
-    },
-    RowDescription {
-        choices: &[
-            Plain::Text(file_format::Operator::LESS),
-            Plain::Text(file_format::Operator::AT_MOST),
-            Plain::Text(file_format::Operator::SAME),
-            Plain::Text(file_format::Operator::AT_LEAST),
-            Plain::Text(file_format::Operator::MORE),
-            Plain::Text(file_format::Operator::ODD),
-            Plain::Text(file_format::Operator::EVEN),
-            Plain::Text(file_format::Operator::DIFFERENT),
-            Plain::Text(file_format::Operator::PLUS),
-            Plain::Text(file_format::Operator::MINUS),
-            Plain::Text(file_format::Operator::REMAINDER),
-            Plain::Text(file_format::Operator::TIMES),
-            Plain::Text(file_format::Operator::DIVIDED_BY),
-        ],
-        reads_draws: true,
-        held_by_rest: true,
-        ..RowDescription::plain(
-            file_format::PatternRowWords::STOP_C2,
-            labels::MSG_STOP_C2_PATTERN_ROW_LABEL,
-        )
-    },
-    RowDescription {
-        reads_draws: true,
-        held_by_rest: true,
-        ..RowDescription::plain(
-            file_format::PatternRowWords::STOP_C3,
-            labels::MSG_STOP_C3_PATTERN_ROW_LABEL,
-        )
-    },
-    RowDescription {
-        choices: &[
-            Plain::Text(file_format::Operator::AT_MOST),
-            Plain::Text(file_format::Operator::LESS),
-            Plain::Text(file_format::Operator::SAME),
-            Plain::Text(file_format::Operator::MORE),
-            Plain::Text(file_format::Operator::AT_LEAST),
-            Plain::Text(file_format::Operator::DIFFERENT),
-        ],
-        reads_draws: true,
-        held_by_rest: true,
-        ..RowDescription::plain(
-            file_format::PatternRowWords::STOP_C4,
-            labels::MSG_STOP_C4_PATTERN_ROW_LABEL,
-        )
-    },
-    RowDescription {
-        reads_draws: true,
-        held_by_rest: true,
-        ..RowDescription::plain(
-            file_format::PatternRowWords::STOP_C5,
-            labels::MSG_STOP_C5_PATTERN_ROW_LABEL,
-        )
-    },
-    RowDescription {
-        choices: &[
-            Plain::Text(file_format::DrawName::AD),
-            Plain::Text(file_format::DrawName::BD),
-            Plain::Text(file_format::DrawName::CD),
-            Plain::Text(file_format::DrawName::DD),
-            Plain::Text(file_format::DrawName::ED),
-            Plain::Text(file_format::DrawName::FD),
-            Plain::Text(file_format::DrawName::GD),
-            Plain::Text(file_format::DrawName::HD),
-        ],
-        reads_draws: true,
-        held_by_rest: true,
-        ..RowDescription::plain(
-            file_format::PatternRowWords::RESTART_C1,
-            labels::MSG_RESTART_C1_PATTERN_ROW_LABEL,
-        )
-    },
-    RowDescription {
-        choices: &[
-            Plain::Text(file_format::Operator::LESS),
-            Plain::Text(file_format::Operator::AT_MOST),
-            Plain::Text(file_format::Operator::SAME),
-            Plain::Text(file_format::Operator::AT_LEAST),
-            Plain::Text(file_format::Operator::MORE),
-            Plain::Text(file_format::Operator::ODD),
-            Plain::Text(file_format::Operator::EVEN),
-            Plain::Text(file_format::Operator::DIFFERENT),
-            Plain::Text(file_format::Operator::PLUS),
-            Plain::Text(file_format::Operator::MINUS),
-            Plain::Text(file_format::Operator::REMAINDER),
-            Plain::Text(file_format::Operator::TIMES),
-            Plain::Text(file_format::Operator::DIVIDED_BY),
-        ],
-        reads_draws: true,
-        held_by_rest: true,
-        ..RowDescription::plain(
-            file_format::PatternRowWords::RESTART_C2,
-            labels::MSG_RESTART_C2_PATTERN_ROW_LABEL,
-        )
-    },
-    RowDescription {
-        reads_draws: true,
-        held_by_rest: true,
-        ..RowDescription::plain(
-            file_format::PatternRowWords::RESTART_C3,
-            labels::MSG_RESTART_C3_PATTERN_ROW_LABEL,
-        )
-    },
-    RowDescription {
-        choices: &[
-            Plain::Text(file_format::Operator::AT_MOST),
-            Plain::Text(file_format::Operator::LESS),
-            Plain::Text(file_format::Operator::SAME),
-            Plain::Text(file_format::Operator::MORE),
-            Plain::Text(file_format::Operator::AT_LEAST),
-            Plain::Text(file_format::Operator::DIFFERENT),
-        ],
-        reads_draws: true,
-        held_by_rest: true,
-        ..RowDescription::plain(
-            file_format::PatternRowWords::RESTART_C4,
-            labels::MSG_RESTART_C4_PATTERN_ROW_LABEL,
-        )
-    },
-    RowDescription {
-        reads_draws: true,
-        held_by_rest: true,
-        ..RowDescription::plain(
-            file_format::PatternRowWords::RESTART_C5,
-            labels::MSG_RESTART_C5_PATTERN_ROW_LABEL,
-        )
-    },
-    RowDescription {
-        choices: &[
-            Plain::Text(file_format::DrawName::AD),
-            Plain::Text(file_format::DrawName::BD),
-            Plain::Text(file_format::DrawName::CD),
-            Plain::Text(file_format::DrawName::DD),
-            Plain::Text(file_format::DrawName::ED),
-            Plain::Text(file_format::DrawName::FD),
-            Plain::Text(file_format::DrawName::GD),
-            Plain::Text(file_format::DrawName::HD),
-        ],
-        reads_draws: true,
-        held_by_rest: true,
-        ..RowDescription::plain(
-            file_format::PatternRowWords::MUTE_C1,
-            labels::MSG_MUTE_C1_PATTERN_ROW_LABEL,
-        )
-    },
-    RowDescription {
-        choices: &[
-            Plain::Text(file_format::Operator::LESS),
-            Plain::Text(file_format::Operator::AT_MOST),
-            Plain::Text(file_format::Operator::SAME),
-            Plain::Text(file_format::Operator::AT_LEAST),
-            Plain::Text(file_format::Operator::MORE),
-            Plain::Text(file_format::Operator::ODD),
-            Plain::Text(file_format::Operator::EVEN),
-            Plain::Text(file_format::Operator::DIFFERENT),
-            Plain::Text(file_format::Operator::PLUS),
-            Plain::Text(file_format::Operator::MINUS),
-            Plain::Text(file_format::Operator::REMAINDER),
-            Plain::Text(file_format::Operator::TIMES),
-            Plain::Text(file_format::Operator::DIVIDED_BY),
-        ],
-        reads_draws: true,
-        held_by_rest: true,
-        ..RowDescription::plain(
-            file_format::PatternRowWords::MUTE_C2,
-            labels::MSG_MUTE_C2_PATTERN_ROW_LABEL,
-        )
-    },
-    RowDescription {
-        reads_draws: true,
-        held_by_rest: true,
-        ..RowDescription::plain(
-            file_format::PatternRowWords::MUTE_C3,
-            labels::MSG_MUTE_C3_PATTERN_ROW_LABEL,
-        )
-    },
-    RowDescription {
-        choices: &[
-            Plain::Text(file_format::Operator::AT_MOST),
-            Plain::Text(file_format::Operator::LESS),
-            Plain::Text(file_format::Operator::SAME),
-            Plain::Text(file_format::Operator::MORE),
-            Plain::Text(file_format::Operator::AT_LEAST),
-            Plain::Text(file_format::Operator::DIFFERENT),
-        ],
-        reads_draws: true,
-        held_by_rest: true,
-        ..RowDescription::plain(
-            file_format::PatternRowWords::MUTE_C4,
-            labels::MSG_MUTE_C4_PATTERN_ROW_LABEL,
-        )
-    },
-    RowDescription {
-        reads_draws: true,
-        held_by_rest: true,
-        ..RowDescription::plain(
-            file_format::PatternRowWords::MUTE_C5,
-            labels::MSG_MUTE_C5_PATTERN_ROW_LABEL,
         )
     },
 ];

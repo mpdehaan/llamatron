@@ -31,7 +31,7 @@ use llamatron_strings::{errors, labels, marks, messages, named, TemplateValue};
 use super::Scene;
 use crate::constants::{problem_keys, tabs};
 use crate::file::constants::file_format::{
-    FadeWords, SceneWords, SetSectionWords, StatementPart, TrackWords, VelocityWords, DRAW_NAMES,
+    FadeWords, SceneWords, SetSectionWords, TrackWords, VelocityWords, DRAW_NAMES,
 };
 use crate::kinds::checked::CheckedKind;
 use crate::kinds::exact::ExactKind;
@@ -144,7 +144,7 @@ fn check_reset_draws(
     refused_unless(fits, errors::ERR_BAD_RESET_DRAWS, || {
         vec![
             (problem_keys::NAMES, listed(DRAW_NAMES).into()),
-            (StatementPart::VALUE, TemplateValue::from(value)),
+            (fill::VALUE, TemplateValue::from(value)),
         ]
     })
 }

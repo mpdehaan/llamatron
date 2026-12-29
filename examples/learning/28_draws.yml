@@ -1,10 +1,10 @@
 version: 1.0.615
 title: Draws
 description: |-
-  a count-in from a draw, twelve-tone rows dealt by a serial draw, melodies from draws added and pulled against each other, and notes gated by draws
+  a count-in from a draw, twelve-tone rows dealt by a serial draw, and melodies from draws added and pulled against each other
 
-  Draws: four lists of values, AD to DD, that a pattern's steps add to their notes and velocities, a
-  value each time a step uses one. Every note in this demo is written as the same C, in a chromatic
+  Draws: three lists of values, AD, BD and DD, that a pattern's steps add to their notes, a value
+  each time a step uses one. Every note in this demo is written as the same C, in a chromatic
   scale: everything that moves is a draw's doing.
   Run it with: llamatron examples/learning/28_draws.yml
 
@@ -32,17 +32,8 @@ description: |-
   - Pulling apart: DD on every note, and BD subtracted (-) on two steps, against DD.
   - All three: AD on the downbeats, BD and DD between.
 
-  Scenes 10 and 11, gates: Mute When reads a draw.
-  - Counted gate: the kick's downbeat takes the next of ED's slots, 0 to 11, a bar at a time, with
-    Vel+=ED, so it lands a little harder each bar, and the marimba's notes, Note+=AD, have Mute When:
-    AD > ED: in the first bar only a 0 gets through, and as ED counts up more of the row is heard.
-    The scene resets ED as it starts, so the count begins at 0 each time.
-  - Redrawn gate: BD has Conditions redraw on, so the bell's Mute When: BD < 2 draws from BD itself,
-    once a step. The pendulum's 1 and -1 are silent, and the steps that sound play the value too.
-
   Try it: on the Draws page, change AD's Direction to any, and the rows repeat pitches. Give DD a
-  fifth slot, and the count-in still counts four, then the melodies take the new value. Turn BD's
-  Conditions redraw off, and the last scene's gate only looks at BD, which nothing else draws there.
+  fifth slot, and the count-in still counts four, then the melodies take the new value.
 real_time: true
 protected: true
 
@@ -144,43 +135,6 @@ patterns:
     ad_note: [1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]
     bd_note: [0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0]
     dd_note: [0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0]
-  - name: kick
-    steps: 16
-    track_type: drum
-    group: kick
-    step_size: 1/16
-    degree: [C, ~, ~, ~, ~, ~, C, ~, C, ~, ~, C, ~, ~, ~, ~]
-    octave: [3, ~, ~, ~, ~, ~, 3, ~, 3, ~, ~, 3, ~, ~, ~, ~]
-    velocity: [79, ~, ~, ~, ~, ~, 71, ~, 79, ~, ~, 71, ~, ~, ~, ~]
-  - name: counting kick
-    steps: 16
-    track_type: drum
-    group: kick
-    step_size: 1/16
-    degree: [C, ~, ~, ~, ~, ~, C, ~, C, ~, ~, C, ~, ~, ~, ~]
-    octave: [3, ~, ~, ~, ~, ~, 3, ~, 3, ~, ~, 3, ~, ~, ~, ~]
-    velocity: [79, ~, ~, ~, ~, ~, 71, ~, 79, ~, ~, 71, ~, ~, ~, ~]
-    ed_velocity: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-  - name: counted gate
-    steps: 8
-    group: marimba
-    step_size: 1/8
-    degree: [1, 1, 1, 1, 1, 1, 1, 1]
-    octave: [5, 5, 5, 5, 5, 5, 5, 5]
-    ad_note: [1, 1, 1, 1, 1, 1, 1, 1]
-    mute_c1: [AD, AD, AD, AD, AD, AD, AD, AD]
-    mute_c2: [">", ">", ">", ">", ">", ">", ">", ">"]
-    mute_c3: [ED, ED, ED, ED, ED, ED, ED, ED]
-  - name: redrawn gate
-    steps: 16
-    group: bell
-    step_size: 1/16
-    degree: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
-    octave: [5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5]
-    bd_note: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
-    mute_c1: [BD, BD, BD, BD, BD, BD, BD, BD, BD, BD, BD, BD, BD, BD, BD, BD]
-    mute_c2: ["<", "<", "<", "<", "<", "<", "<", "<", "<", "<", "<", "<", "<", "<", "<", "<"]
-    mute_c3: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]
 
 songs:
   - name: draws
@@ -190,9 +144,8 @@ songs:
 
     draws:
       AD: { direction: serial, slots: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] }
-      BD: { direction: pendulum, slots: [1, 2, 3, 4, -1, 2], conditions_redraw: true }
+      BD: { direction: pendulum, slots: [1, 2, 3, 4, -1, 2] }
       DD: { slots: [0, 1, 2, 3] }
-      ED: { slots: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] }
 
     tracks:
       - { id: 1, name: bell, instrument: { sound_engine: fluidsynth, gm_sound: 14 } }
@@ -200,7 +153,6 @@ songs:
       - { id: 3, name: marimba, instrument: { sound_engine: fluidsynth, gm_sound: 12 } }
       - { id: 4, name: drone, instrument: { sound_engine: fluidsynth, gm_sound: 42 } }
       - { id: 5, name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 33 } }
-      - { id: 6, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
 
     scenes:
       - { id: 1, name: count in }
@@ -212,8 +164,6 @@ songs:
       - { id: 7, name: together }
       - { id: 8, name: pulling apart }
       - { id: 9, name: all three }
-      - { id: 10, name: counted gate, reset_draws: [ED] }
-      - { id: 11, name: redrawn gate }
 
     clips:
       - [1, 1, { patterns: [count in] }]
@@ -232,8 +182,3 @@ songs:
       - [8, 5, { patterns: [bass pulse], repeat: 8 }]
       - [9, 2, { patterns: [all three], repeat: 4 }]
       - [9, 5, { patterns: [bass pulse], repeat: 8 }]
-      - [10, 6, { patterns: [counting kick], repeat: 12 }]
-      - [10, 3, { patterns: [counted gate], repeat: 12 }]
-      - [10, 5, { patterns: [bass pulse], repeat: 12 }]
-      - [11, 1, { patterns: [redrawn gate], repeat: 8 }]
-      - [11, 6, { patterns: [kick], repeat: 8 }]

@@ -54,7 +54,6 @@ pub struct LfoWords;
 
 impl LfoWords {
     pub const ON: &'static str = "on";
-    pub const RESTART: &'static str = "restart";
 }
 
 pub(crate) struct DriveCurveWords;

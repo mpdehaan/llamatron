@@ -10,7 +10,7 @@ use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
-use llamatron_strings::labels::{MSG_DRAW_CONDITIONS_REDRAW_LABEL, MSG_DRAW_SLOTS_LABEL};
+use llamatron_strings::labels::MSG_DRAW_SLOTS_LABEL;
 
 use crate::testing::constants::{INSERT_STEP_KEY, REMOVE_STEP_KEY, UNDO_KEY};
 use crate::testing::{test_window, UiDescriptionReader};
@@ -33,7 +33,7 @@ const STEP_DOWN_KEY: Key = Key::Character('[');
 const STEP_UP_KEY: Key = Key::Character(']');
 const MINUS_KEY: Key = Key::Character('-');
 /// Presses of Down that pass every setting of a draw's page, from its tab into its slots.
-const DOWNS_TO_THE_SLOTS: usize = 4;
+const DOWNS_TO_THE_SLOTS: usize = 3;
 /// The lowest and the highest number of a slot.
 const SLOT_LIMITS: [i64; 2] = [-99, 99];
 /// A glass that has no room for a draw's every slot.
@@ -52,7 +52,7 @@ fn on_empty_draw() -> UiDescriptionReader {
 /// A reader in the slots, reached by Down from the last setting.
 pub(super) fn in_slots() -> UiDescriptionReader {
     let mut reader = on_empty_draw();
-    assert!(reader.move_to(MSG_DRAW_CONDITIONS_REDRAW_LABEL), "the last setting is reached");
+    assert!(reader.move_to(MSG_DRAW_SLOTS_LABEL), "the last setting is reached");
     reader.press(Key::Down);
     assert!(is_in_slots(&reader), "Down goes into the slots");
     reader
@@ -116,7 +116,7 @@ fn down_from_the_last_setting_goes_into_the_slots_and_up_comes_back() {
     reader.press(Key::Up);
     assert!(!is_in_slots(&reader));
     let cursor = reader.window().page_cursor_place();
-    let last = reader.field(MSG_DRAW_CONDITIONS_REDRAW_LABEL).and_then(|field| field.id().cloned());
+    let last = reader.field(MSG_DRAW_SLOTS_LABEL).and_then(|field| field.id().cloned());
     assert_eq!(cursor, last.map(Focus::Field), "Up goes to the last setting");
     let mut from_the_top = on_empty_draw();
     for _ in 0..DOWNS_TO_THE_SLOTS {

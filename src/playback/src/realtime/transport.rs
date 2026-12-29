@@ -180,7 +180,7 @@ impl Transport {
         {
             return Some(cannot_play(errors::ERR_FLUIDSYNTH_NOT_INSTALLED.to_string()));
         }
-        let lines = loop_error_lines(document.setlist(), document.song());
+        let lines = loop_error_lines(document.song());
         if !lines.is_empty() {
             return Some(Refused::shown(errors::ERR_LOOP_SCENES_TITLE, lines));
         }

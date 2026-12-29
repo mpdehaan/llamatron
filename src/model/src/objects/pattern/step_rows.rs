@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What is written to one step of a pattern's rows as one operation: its sound cleared, its rows written and its
-//! statement written, as a key on a row, the Chord dialog and the Keyswitch dialog write them.
+//! What is written to one step of a pattern's rows as one operation: its sound cleared and its rows written, as a key on
+//! a row, the Chord dialog and the Keyswitch dialog write them.
 
 use llamatron_core::data::Data;
 
@@ -10,13 +10,12 @@ use crate::commands::operation::{Operation, Target};
 use crate::commands::outcome::Outcome;
 use crate::file::constants::file_format::PatternRowWords;
 
-/// What is written to a step: whether its sound is cleared first, each row by its word with its value, none taking the
-/// value away, and a statement by its kind.
+/// What is written to a step: whether its sound is cleared first, and each row by its word with its value, none taking
+/// the value away.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct StepRows {
     pub clear_sound: bool,
     pub writes: Vec<(String, Option<Data>)>,
-    pub statement: Option<(&'static str, Option<Data>)>,
 }
 
 /// The step of a pattern a write is made to, with what is written.
@@ -27,8 +26,8 @@ pub struct StepWrite {
     pub rows: StepRows,
 }
 
-/// What a write makes of a step, as one change: its sound cleared, its rows written, its statement written, the note
-/// heard where its pitch was written; refused, the pattern as it was, where the pattern refuses any part.
+/// What a write makes of a step, as one change: its sound cleared, its rows written, the note heard where
+/// its pitch was written; refused, the pattern as it was, where the pattern refuses any part.
 pub static WRITE_STEP: Operation = Operation::on_cell(|scope, request, _| {
     let Target::Step(write) = &request.target else { return Ok(Outcome::default()) };
     let Some(pattern) = scope.setlist.pattern_mut(&write.name) else {
@@ -41,9 +40,6 @@ pub static WRITE_STEP: Operation = Operation::on_cell(|scope, request, _| {
         }
         for (row, value) in &rows.writes {
             pattern.set_value(row, step, value.clone())?;
-        }
-        if let Some((kind, statement)) = &rows.statement {
-            pattern.set_statement(kind, step, statement.as_ref())?;
         }
         Ok(())
     })
@@ -66,6 +62,6 @@ impl StepRows {
 
     /// Whether anything is written.
     pub fn changes(&self) -> bool {
-        !self.writes.is_empty() || self.clear_sound || self.statement.is_some()
+        !self.writes.is_empty() || self.clear_sound
     }
 }

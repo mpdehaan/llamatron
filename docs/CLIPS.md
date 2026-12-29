@@ -102,8 +102,6 @@ once each time. For a list of `a`, `b` and `c`:
 | random | random | random again |
 | first, then random | a, then random | a, then random again |
 
-Restart When or Stop When on a step restarts or stops the whole list.
-
 ## Morphing
 
 A clip that repeats can change gradually from its pattern into another one.

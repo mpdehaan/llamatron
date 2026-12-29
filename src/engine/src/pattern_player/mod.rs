@@ -51,15 +51,14 @@ use crate::keyswitch::SwitchedSlots;
 use crate::order::{SeededRandom, StepOrder};
 use crate::pattern_player::chords::{RootedScale, ScaleAsked, ScalePlace};
 use crate::pattern_player::kit::{HitAdditions, KitNotes};
-use crate::pattern_player::pass::{PassPlan, PassSoFar, StepEnd, StepNow};
+use crate::pattern_player::pass::{PassPlan, PassSoFar, StepNow};
 use crate::pattern_player::step_values::{PatternSteps, StepValues};
-use crate::pattern_player::ties::{cut_short, in_sequence};
+use crate::pattern_player::ties::in_sequence;
 use crate::pattern_plays::{played_steps, PlayedStep};
 use crate::realizer::SceneRepeat;
-use crate::registers::{DrawAccess, StepDraws};
+use crate::registers::DrawAccess;
 use crate::render_cache::PatternCache;
 use crate::sound::{along_scale, NoteGlide, NoteRangeError, NoteSound, Playable, ScaleNote};
-use crate::units::DRAW_COUNT;
 
 /// How many octaves away a moved note may go to find one that fits the MIDI range.
 const MAX_OCTAVE_CHANGE: i64 = 10;
@@ -70,7 +69,6 @@ pub(crate) struct Pass {
     pub(crate) sounds: Vec<Playable>,
     pub(crate) tied_from_before: Rational,
     pub(crate) length: Rational,
-    pub(crate) done: bool,
     pub(crate) controls: Vec<ControlChange>,
     /// The keyswitch slots its steps' notes are played with, in time order, which no morph or generator touches.
     pub(crate) keyswitches: Vec<SwitchedSlots>,
@@ -99,8 +97,8 @@ pub(crate) enum PassUse {
     Target,
 }
 
-/// What a clip asks of one pass through a pattern: the pattern by name, where the pass starts in the clip, the registers
-/// its statements read, and what the pass is for.
+/// What a clip asks of one pass through a pattern: the pattern by name, where the pass starts in the clip, the draws its
+/// steps use, and what the pass is for.
 #[derive(Clone, Copy)]
 pub(crate) struct PassCall<'a> {
     pub(crate) pattern_name: &'a str,
@@ -110,8 +108,8 @@ pub(crate) struct PassCall<'a> {
 }
 
 /// What a pass hands one step: its values, its gate, whether its pattern is a drum's and the octave it plays in where
-/// it names none, where it is in the song, the velocity and the degrees the draws add, the note a grab took, whether a
-/// statement lets it be heard, and whether the pass only counts its slices.
+/// it names none, where it is in the song, the velocity and the degrees the draws add, the note a grab took, and whether
+/// the pass only counts its slices.
 #[derive(Clone, Copy)]
 struct StepCall<'a> {
     values: &'a StepValues,
@@ -122,7 +120,6 @@ struct StepCall<'a> {
     velocity_added: i64,
     note_moved: i64,
     grabbed: Option<i64>,
-    heard: bool,
     counting: bool,
 }
 
@@ -165,8 +162,6 @@ pub(crate) struct PatternPlayer<'a> {
     played: RefCell<Vec<Rc<PlayedPattern>>>,
     // How many notes the clip's scale has, once a step has asked.
     scale_size: Cell<Option<i64>>,
-    // Which of the song's draws a statement reading them draws from.
-    redrawing: [bool; DRAW_COUNT],
     // The render's cache of its patterns' steps.
     pattern_cache: Rc<PatternCache>,
 }
@@ -240,7 +235,6 @@ impl<'a> PatternPlayer<'a> {
             rooted: RefCell::new(Vec::new()),
             played: RefCell::new(Vec::new()),
             scale_size: Cell::new(None),
-            redrawing: [false; DRAW_COUNT],
             pattern_cache,
             setlist,
             scene,
@@ -258,21 +252,6 @@ impl<'a> PatternPlayer<'a> {
         grab: Option<GrabSource>,
     ) -> PatternPlayer<'a> {
         PatternPlayer { clip_scale, grab, ..self }
-    }
-
-    /// The player knowing which of the song's draws redraw in conditions.
-    pub(crate) fn redrawing(self, redrawing: [bool; DRAW_COUNT]) -> PatternPlayer<'a> {
-        PatternPlayer { redrawing, ..self }
-    }
-
-    /// Whether any step's statement reads a draw that redraws in conditions.
-    fn redraws_in_statements(&self, values: &[StepValues]) -> bool {
-        values.iter().any(|step| {
-            step.statements
-                .iter()
-                .flatten()
-                .any(|statement| statement.draws_read().iter().any(|name| self.redrawing[*name]))
-        })
     }
 
     pub(crate) fn pattern(&self, name: &str) -> Rendered<&'a Pattern> {
@@ -318,18 +297,6 @@ impl<'a> PatternPlayer<'a> {
         self.setlist.pattern_length(pattern)
     }
 
-    /// What one step does to the song's draws: the draws it resets, then those its rows use and those its statements
-    /// read that redraw in conditions, each once.
-    fn draws_of(&self, step: &StepValues) -> StepDraws {
-        let mut drawn = step.draws_used();
-        for statement in step.statements.iter().flatten() {
-            drawn.extend(statement.draws_read().into_iter().filter(|name| self.redrawing[*name]));
-        }
-        drawn.sort();
-        drawn.dedup();
-        StepDraws { resets: step.draws_reset(), drawn }
-    }
-
     /// One pass through a pattern, its steps in the pattern's direction, starting where the call says in the clip, where a
     /// grab step looks.
     pub(crate) fn play_pass(
@@ -356,7 +323,7 @@ impl<'a> PatternPlayer<'a> {
             start,
             registers,
             steps: pattern_steps,
-            step_draws: self.step_draws(pattern_steps, played),
+            step_draws: draws.then(|| pattern_steps.step_draws()),
             step_length,
             pass_length,
             drum: pattern.drum,
@@ -364,78 +331,48 @@ impl<'a> PatternPlayer<'a> {
             where_: &where_,
             played,
             draws,
-            uses_registers: pattern_steps.has_statements || draws,
             counting: registers.is_counting(),
         };
         let mut so_far = PassSoFar::new(rolls);
-        // Where a step's statement cut the pass short, if one did, and whether it ended the clip or only started the
-        // pattern over.
-        let mut cut: Option<(usize, StepEnd)> = None;
         for (slot, ordered) in steps.iter().enumerate() {
-            let end = self.play_step(&plan, &mut so_far, plan.step_now(slot, ordered.step))?;
-            if !matches!(end, StepEnd::GoesOn) {
-                cut = Some((slot, end));
-                break;
-            }
+            self.play_step(&plan, &mut so_far, plan.step_now(slot, ordered.step))?;
         }
-        let sounds = in_sequence(&so_far.sounding, pass_length, step_length);
-        let played = Pass {
-            sounds,
+        Ok(Pass {
+            sounds: in_sequence(&so_far.sounding, pass_length, step_length),
             tied_from_before: step_length * Rational::whole(so_far.leading_ties as i128),
             length: pass_length,
-            done: false,
             controls: so_far.controls,
             keyswitches: so_far.keyswitches,
             steps: played_steps(&steps, step_length),
-        };
-        match cut {
-            Some((slot, end)) => {
-                let stops = matches!(end, StepEnd::Stops);
-                cut_short(played, step_length * Rational::whole(slot as i128), stops)
-            }
-            None => Ok(played),
-        }
+        })
     }
 
-    /// What each step of a pattern draws, for a pass the clip plays whose steps draw: the draws its rows use and those
-    /// its statements read that redraw in conditions.
-    fn step_draws(&self, steps: &PatternSteps, played: bool) -> Option<Vec<StepDraws>> {
-        let values = &steps.values;
-        let drawing = played && (steps.uses_draws || self.redraws_in_statements(values));
-        drawing.then(|| values.iter().map(|step| self.draws_of(step)).collect())
-    }
-
-    /// One step of a pass: its draws taken and its statements read, in the order stop, restart, mute, before it changes
-    /// anything; then its CC values, and its tie, its silence or its sounds.
-    // Kept inside the pass's loop: as a call a step, the render measured 0.7 ms in 36 slower; inline, the same.
+    /// One step of a pass: its draws taken, then its CC values, and its tie, its silence or its sounds.
+    // Inline in the pass's loop: as a call a step, the render measured 0.7 ms in 36 slower; inline, the same.
     #[inline(always)]
     fn play_step(
         &self,
         plan: &PassPlan<'_>,
         so_far: &mut PassSoFar<'_>,
         now: StepNow<'_>,
-    ) -> Rendered<StepEnd> {
+    ) -> Rendered<()> {
         let values = now.values;
         plan.take_draws(&now);
-        if let Some(cut) = plan.cut_by(&now) {
-            return Ok(cut);
-        }
-        let muted = plan.is_muted(&now);
         let current = plan.draws_at(&now);
         so_far.add_controls(&now);
         if values.tie {
             so_far.hold_tie(&now, now.time + plan.step_length);
-            return Ok(StepEnd::GoesOn);
+            return Ok(());
         }
         let grabbing = self.grab.as_ref().filter(|_| plan.played && values.grab);
         let grabbed = grabbing.and_then(|source| source.note_at(now.moment));
         // A step with no note of its own can still grab one; with nothing to grab yet, it's silence, like an empty step.
         if values.degree.is_none() && grabbed.is_none() {
             so_far.tied_to = None;
-            if !values.hits.is_empty() && !muted {
+            if !values.hits.is_empty() {
                 self.play_hits(plan, so_far, &now);
             }
-            return Ok(StepEnd::GoesOn);
+            return Ok(());
         }
         so_far.tied_to = Some(so_far.sounding.len());
         let added = plan.added_by_draws(values, &current);
@@ -452,12 +389,11 @@ impl<'a> PatternPlayer<'a> {
             velocity_added: accent + added.velocity,
             note_moved: added.note,
             grabbed,
-            heard: !muted,
             counting: plan.counting,
         };
         let step_sound = self.step(&step_call, so_far.rolls)?;
         so_far.sounding.push((now.time, step_sound));
-        Ok(StepEnd::GoesOn)
+        Ok(())
     }
 
     /// A kit's hits on a step, which last the step.
@@ -485,7 +421,6 @@ impl<'a> PatternPlayer<'a> {
             velocity_added,
             note_moved,
             grabbed,
-            heard,
             counting,
         } = *call;
         let octave = values.octave.unwrap_or(default_octave);
@@ -520,10 +455,7 @@ impl<'a> PatternPlayer<'a> {
             let marks = NoteMarks { accent: values.accent, glide, style };
             slices.push(sound.marked(marks));
         }
-        // A step whose statement mutes it isn't heard, so a ratchet sounds all its slices or none; counting plays every slice.
-        if !heard {
-            return Ok(slices.iter().map(|piece| Playable::Rest(piece.place())).collect());
-        }
+        // Counting plays every slice, whatever the step's probability.
         if counting {
             return Ok(slices);
         }

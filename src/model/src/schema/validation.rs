@@ -86,10 +86,7 @@ pub fn written_length(value: &Data, most: Rational) -> Result<Rational, NearestV
     if length > most {
         return Err(NearestValueError::new(named(
             errors::ERR_LENGTH_TOO_LONG,
-            &[
-                (fill::MOST, most.to_string().into()),
-                (file_format::StatementPart::VALUE, value.into()),
-            ],
+            &[(fill::MOST, most.to_string().into()), (fill::VALUE, value.into())],
         )));
     }
     Ok(length)
@@ -145,7 +142,7 @@ pub(crate) fn refused_unless(
 
 /// A value as the only field of a refusal.
 pub(crate) fn as_value_of(value: &Data) -> Vec<(&'static str, TemplateValue)> {
-    vec![(file_format::StatementPart::VALUE, TemplateValue::from(value))]
+    vec![(fill::VALUE, TemplateValue::from(value))]
 }
 
 /// Whether a check that looks a name up takes a value left blank.

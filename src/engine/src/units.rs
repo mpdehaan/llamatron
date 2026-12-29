@@ -35,6 +35,5 @@ pub(crate) fn milliseconds_as_whole_notes(
         / Rational::whole(MILLISECONDS_PER_WHOLE_NOTE_AT_ONE_BEAT_A_MINUTE)
 }
 
-/// The song's draws, AD to HD, and the kinds of statement a step holds.
+/// The song's draws, AD to HD.
 pub(crate) const DRAW_COUNT: usize = 8;
-pub(crate) const STATEMENT_KINDS: usize = 3;

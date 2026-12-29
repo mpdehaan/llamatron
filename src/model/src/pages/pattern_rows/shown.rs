@@ -76,9 +76,9 @@ impl PatternRows<'_> {
         }
     }
 
-    /// The value a step's cell on a row shows, whatever room the cell has: a keyswitch slot's toggle, a statement's part,
-    /// the Degree on the gauge, the Octave played, a value held, a toggle, a draw's use; nothing on a rest of a row that
-    /// takes no value on a rest.
+    /// The value a step's cell on a row shows, whatever room the cell has: a keyswitch slot's toggle, the Degree on
+    /// the gauge, the Octave played, the step's own value, a toggle, a draw's use; nothing on a rest of a row that takes
+    /// no value on a rest.
     pub fn shown_value(&self, name: &str, step: usize) -> String {
         let note = self.is_note(step);
         let shows_on_rest = note || super::applies_to_rests(name);
@@ -87,12 +87,6 @@ impl PatternRows<'_> {
                 toggle_text(self.slot_is_on(slot, step))
             } else {
                 String::new()
-            };
-        }
-        if let Some((kind, place)) = Self::statement_place(name) {
-            return match self.statement(kind, step) {
-                None => marks::MSG_UNSET_MARK.to_string(),
-                Some(parts) => parts[place].map(data_text).unwrap_or_default(),
             };
         }
         let held = value(self.pattern, name, step);

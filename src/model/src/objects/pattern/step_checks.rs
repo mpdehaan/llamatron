@@ -1,12 +1,11 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What a pattern's step may hold on each row, checked as a file opens: a Degree a scale degree, or a note letter in a
+//! What a pattern's step may have on each row, checked as a file opens: a Degree a scale degree, or a note letter in a
 //! drum pattern; a Gate a length; a number row a whole number within its limits; a choice row one of its choices; a
-//! chosen-set row a few of its choices, each once; an on or off row true or false, never blank; a draw's row 1, -1 or 0;
-//! a statement's row one of its parts' choices, or a number or a draw's name. A row that means nothing without a chord or
-//! a scale, such as Chord, Tension or a draw's Note row, is refused on a drum pattern. A blank step is never asked about,
-//! except on an on or off row.
+//! chosen-set row a few of its choices, each once; an on or off row true or false, never blank; a draw's row 1, -1 or 0.
+//! A row that means nothing without a chord or a scale, such as Chord, Tension or a draw's Note row, is refused on a drum
+//! pattern. A blank step is never asked about, except on an on or off row.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::value_error::NearestValueError;
@@ -14,26 +13,18 @@ use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::Rational;
 use llamatron_strings::shown::listed;
 use llamatron_strings::text::fill;
-use llamatron_strings::utils::pairs::lookup;
 use llamatron_strings::{errors, named};
 
 use crate::constants::problem_keys;
-use crate::file::constants::file_format;
 use crate::file::constants::file_format::{
     PatternRowWords, BASS_NOTES, CC_ROWS, CHORD_SYMBOLS, DRAW_NOTE_ROWS, DRAW_RESET_ROWS,
-    DRAW_VELOCITY_ROWS, KEYSWITCH_SLOTS, NOTE_LETTERS, OMISSIONS, STATEMENT_OF_ROW, TENSIONS,
-    VALUE_NAMES,
+    DRAW_VELOCITY_ROWS, KEYSWITCH_SLOTS, NOTE_LETTERS, OMISSIONS, TENSIONS,
 };
 use crate::objects::choices::note_doubling::NoteDoubling;
-use crate::objects::pattern::rows::{
-    described, plain_data, INVERSIONS, MAX_GATE, MAX_STATEMENT_NUMBER, MIN_DEGREE,
-};
+use crate::objects::pattern::rows::{described, plain_data, INVERSIONS, MAX_GATE, MIN_DEGREE};
 use crate::schema::validation::{positive_length, written_length};
 use crate::values::scale::ScaleType;
 
-/// The part of a statement a row holds that is a number or a draw's name, rather than a choice.
-const STATEMENT_VALUE_PARTS: [&str; 2] =
-    [file_format::StatementPart::VALUE, file_format::StatementPart::AGAINST];
 /// What a draw's row adds of the draw: the draw, its negative, or nothing.
 const DRAW_USES: [i128; 3] = [1, -1, 0];
 
@@ -62,7 +53,6 @@ enum StepCheck {
     DrawUse {
         moves_notes: bool,
     },
-    StatementValue,
 }
 
 /// The check of a row, by its name.
@@ -124,14 +114,10 @@ fn check_of(row: &str) -> StepCheck {
         }
         row if DRAW_RESET_ROWS.iter().any(|(_, name)| *name == row) => StepCheck::Toggle,
         row if CC_ROWS.contains(&row) => StepCheck::Number,
-        row => match lookup(STATEMENT_OF_ROW, &row) {
-            Some(parts) if STATEMENT_VALUE_PARTS.contains(&parts[1]) => StepCheck::StatementValue,
-            Some(_) => StepCheck::Choice { problem: String::new(), on_drums: None },
-            None if described(row).is_some_and(|description| description.lowest.is_some()) => {
-                StepCheck::Number
-            }
-            None => StepCheck::Toggle,
-        },
+        row if described(row).is_some_and(|description| description.lowest.is_some()) => {
+            StepCheck::Number
+        }
+        _ => StepCheck::Toggle,
     }
 }
 
@@ -167,7 +153,7 @@ pub(crate) fn check_step(row: &str, value: &Data, drum: bool) -> Result<(), Near
             &[
                 (problem_keys::ROW, row.into()),
                 (problem_keys::PROBLEM, problem.into()),
-                (file_format::StatementPart::VALUE, value.into()),
+                (fill::VALUE, value.into()),
             ],
         ))),
         None => Ok(()),
@@ -186,7 +172,7 @@ fn octave(value: &Data, (lowest, highest): (i64, i64)) -> Result<(), NearestValu
         &[
             (fill::LOWEST, lowest.into()),
             (fill::HIGHEST, highest.into()),
-            (file_format::StatementPart::VALUE, value.into()),
+            (fill::VALUE, value.into()),
         ],
     );
     Err(NearestValueError::new(message))
@@ -232,7 +218,6 @@ fn problem_of(check: StepCheck, row: &str, value: &Data, drum: bool) -> Option<S
             )
         }
         StepCheck::Choice { on_drums: Some(on_drums), .. } if drum => Some(on_drums.to_string()),
-        StepCheck::Choice { problem, .. } if problem.is_empty() => choice_problem(row, value),
         StepCheck::Choice { problem, .. } => unless(is_a_choice(row, value), problem),
         StepCheck::ChosenSet { on_drums: Some(on_drums), .. } if drum => Some(on_drums.to_string()),
         StepCheck::ChosenSet { problem, .. } => unless(is_chosen_set(row, value), problem),
@@ -241,20 +226,8 @@ fn problem_of(check: StepCheck, row: &str, value: &Data, drum: bool) -> Option<S
             errors::ERR_PATTERN_NOT_TRUE_OR_FALSE.to_string(),
         ),
         StepCheck::DrawUse { moves_notes } => draw_use_problem(value, moves_notes && drum),
-        StepCheck::StatementValue => statement_value_problem(value),
         StepCheck::Gate | StepCheck::Octave => None,
     }
-}
-
-/// What is wrong with a value of a row of choices whose problem is the row's choices themselves.
-fn choice_problem(row: &str, value: &Data) -> Option<String> {
-    let choices: Vec<String> = described(row).map_or(Vec::new(), |description| {
-        description.choices.iter().map(|choice| plain_data(choice).as_written()).collect()
-    });
-    unless(
-        is_a_choice(row, value),
-        named(errors::ERR_NOT_STATEMENT_CHOICE, &[(fill::CHOICES, listed(&choices).into())]),
-    )
 }
 
 /// What is wrong with a step's use of a draw: not a use at all, or a use that moves a note where notes cannot move, on a
@@ -272,20 +245,6 @@ fn draw_use_problem(value: &Data, notes_cannot_move: bool) -> Option<String> {
         }
         Some(_) => None,
     }
-}
-
-/// What is wrong with a statement's value: neither a draw's name nor a number within its bounds.
-fn statement_value_problem(value: &Data) -> Option<String> {
-    let named_draw = value.as_str().is_some_and(|name| VALUE_NAMES.contains(&name));
-    let number =
-        value.as_whole().is_some_and(|number| number.abs() <= MAX_STATEMENT_NUMBER as i128);
-    let choices = listed(VALUE_NAMES);
-    let bounds = [
-        (fill::LOWEST, (-MAX_STATEMENT_NUMBER).into()),
-        (fill::HIGHEST, MAX_STATEMENT_NUMBER.into()),
-        (problem_keys::CHOICES, choices.into()),
-    ];
-    unless(named_draw || number, named(errors::ERR_NOT_STATEMENT_VALUE, &bounds))
 }
 
 /// A step's value as a pattern takes it: as written where its row takes it, else the nearest value its row allows, else
@@ -368,10 +327,10 @@ fn unless(holds: bool, problem: String) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::file::constants::file_format;
 
     /// The made-up names these tests give what they make.
     mod test_names {
-        pub(super) const ABOUT: &str = "about";
         pub(super) const BANANA: &str = "banana";
     }
 
@@ -399,7 +358,6 @@ mod tests {
             (PatternRowWords::TIE, Data::Bool(true), false),
             (PatternRowWords::AD_NOTE, Data::Whole(-1), false),
             (PatternRowWords::AD_NOTE, Data::Whole(0), true),
-            (PatternRowWords::STOP_C3, Data::text("AD"), false),
         ];
         for (row, value, drum) in &taken {
             assert!(check_step(row, value, *drum).is_ok(), "{row} {value:?}");
@@ -413,7 +371,6 @@ mod tests {
             (PatternRowWords::TENSION, Data::List(vec![ninth(), ninth()]), false),
             (PatternRowWords::TIE, Data::Null, false),
             (PatternRowWords::AD_NOTE, Data::Whole(1), true),
-            (PatternRowWords::STOP_C2, Data::text(test_names::ABOUT), false),
         ];
         for (row, value, drum) in &refused {
             assert!(check_step(row, value, *drum).is_err(), "{row} {value:?}");

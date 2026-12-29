@@ -30,7 +30,7 @@ use llamatron_strings::{errors, labels, shown, TemplateValue};
 use crate::constants::tabs;
 use crate::file::constants::file_format::{
     self, Accidental, ChordQualityWords, ChordSymbol, NamedProgressionWords, PatternRowWords,
-    SetSectionWords, StatementPart,
+    SetSectionWords,
 };
 use crate::kinds::checked::CheckedDataKind;
 use crate::kinds::length::LengthKind;
@@ -315,7 +315,7 @@ fn check_progression(
             (fill::MOST, MAX_PROGRESSION_CHORDS.into()),
             (fill::LOWEST, MIN_PROGRESSION_DEGREE.into()),
             (fill::HIGHEST, MAX_PROGRESSION_DEGREE.into()),
-            (StatementPart::VALUE, TemplateValue::from(value)),
+            (fill::VALUE, TemplateValue::from(value)),
         ]
     })
 }

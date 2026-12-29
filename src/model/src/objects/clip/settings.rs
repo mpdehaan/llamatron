@@ -51,7 +51,7 @@ use crate::schema::validation::{
 /// How many times a clip plays where it names no repeat.
 pub const DEFAULT_REPEAT: i64 = 1;
 /// The most times a clip plays in a row.
-pub const MAX_CLIP_REPEAT: i64 = 9999;
+const MAX_CLIP_REPEAT: i64 = 9999;
 
 /// Where a clip stands: its set, its song, its scene's place in the song and its track.
 pub struct ClipContext<'a> {

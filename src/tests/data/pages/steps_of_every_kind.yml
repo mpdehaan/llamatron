@@ -1,5 +1,5 @@
-# llamatron: a tune of notes and rests, a chord on its first step and a mute statement on its third, so that every
-# kind of row has a cell on a note, on a rest, with a value and without.
+# llamatron: a tune of notes and rests, a chord on its first step, so that every kind of row has a cell on a note, on
+# a rest, with a value and without.
 scales:
   - { name: c_major, root: C, type: major }
 
@@ -8,9 +8,6 @@ patterns:
     steps: 4
     degree: [1, ~, 1, ~]
     chord: [M, ~, ~, ~]
-    mute_c1: [~, ~, BD, ~]
-    mute_c2: [~, ~, "<", ~]
-    mute_c3: [~, ~, 2, ~]
 
 songs:
   - name: song

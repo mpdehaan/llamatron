@@ -15,7 +15,7 @@ use llamatron_strings::utils::pairs::put;
 use llamatron_strings::{errors, messages, named};
 
 use crate::file::constants::file_format::{FileLayout, SceneWords, SetSectionWords, TrackWords};
-use crate::file::constants::{file_format, yaml_words};
+use crate::file::constants::yaml_words;
 use crate::objects::generators::registry::{GeneratorEntry, GENERATOR_REGISTRY};
 
 /// The key under which a clip, a scene or a track written by objects holds the names of the generators it runs.
@@ -215,11 +215,7 @@ pub fn as_object_layout(data: &Data) -> Result<Data, LayoutError> {
 /// A list of named items as the objects keep them, by name, each without its name.
 pub(crate) fn keyed(items: &Data, section: &str, key: &str) -> Result<Data, LayoutError> {
     let Some(listed) = items.as_list() else {
-        return Err(refusal(
-            section,
-            errors::ERR_EXPECTED_ITEMS,
-            &[(file_format::StatementPart::VALUE, items.into())],
-        ));
+        return Err(refusal(section, errors::ERR_EXPECTED_ITEMS, &[(fill::VALUE, items.into())]));
     };
     let mut by_name: Vec<(Data, Data)> = Vec::new();
     for item in listed {
@@ -232,7 +228,7 @@ pub(crate) fn keyed(items: &Data, section: &str, key: &str) -> Result<Data, Layo
             return Err(refusal(
                 section,
                 errors::ERR_ITEM_NEEDS_NAME,
-                &[(file_format::StatementPart::VALUE, item.into())],
+                &[(fill::VALUE, item.into())],
             ));
         };
         if by_name.iter().any(|(found, _)| *found == name) {
@@ -276,7 +272,7 @@ fn generators_by_kind(items: &Data) -> Result<Vec<(String, Data)>, LayoutError> 
                     (FileLayout::NAME, name.into()),
                     (yaml_words::KINDS, choices.join(messages::MSG_LIST_JOIN).into()),
                     (
-                        file_format::StatementPart::VALUE,
+                        fill::VALUE,
                         (&settings.get(FileLayout::KIND).cloned().unwrap_or(Data::Null)).into(),
                     ),
                 ],
@@ -308,7 +304,7 @@ fn names_of(references: &Data) -> Result<Vec<Data>, LayoutError> {
         refusal(
             FileLayout::GENERATORS,
             errors::ERR_EXPECTED_NAMES,
-            &[(file_format::StatementPart::VALUE, references.into())],
+            &[(fill::VALUE, references.into())],
         )
     };
     let Some(listed) = references.as_list() else {

@@ -130,15 +130,6 @@ impl<'a> SongRealizer<'a> {
         if let Some(length) = self.clip_cache.lengths.get(&scene.number) {
             return Ok(length);
         }
-        if self.is_decided_by_playing(scene) {
-            // A statement can cut one of its clips short, so its length is found by playing it, with its draws.
-            self.draw_timeline(scene)?;
-            return self
-                .clip_cache
-                .lengths
-                .get(&scene.number)
-                .ok_or_else(|| Self::cannot_be_played(scene));
-        }
         if scene.scene.every_clip_loops() {
             if !self.looping_scenes_go_round {
                 return Err(refused(
