@@ -25,7 +25,7 @@ import {
   SUBWINDOW,
   TOP_BAR,
 } from '../classNames';
-import { RoleValues } from '../generated/descriptions';
+import { RoleValues, UiLightStateValues } from '../generated/descriptions';
 import { ARTWORK_CLASS } from '../widgets/Artwork';
 import { LEGEND_ROOM } from '../shell/Legend';
 import { UNSEEN_TAB } from '../shell/Subwindow';
@@ -143,6 +143,7 @@ const RULE = {
   DarkBarsNameThePanel: 59,
   LinesBetweenTilesAlike: 60,
   TrackNamesOverClipNames: 61,
+  CursorAndPlayingToldApart: 62,
 } as const;
 type Rule = (typeof RULE)[keyof typeof RULE];
 /** The rules that have looked at nothing since the rules were last run. */
@@ -1527,6 +1528,7 @@ export function brokenRules(): string[] {
     ...drawingsAsTallAsTheirLines(glass),
     ...picturesInTheirRoom(),
     ...trackNamesOverClipNames(),
+    ...cursorAndPlayingToldApart(),
   ];
 }
 
@@ -1602,6 +1604,35 @@ function trackNamesOverClipNames(): string[] {
       .filter((name) => clipNames.some((clipName) => !isOneEdge([leftOf(name), leftOf(clipName)])))
       .map((name) => `61: the track's ${name.textContent} does not start where its clips' names do`);
   });
+}
+
+/** The lights of a scene or a clip that plays, until it stops. */
+const PLAYING_LIGHTS: readonly string[] = [
+  UiLightStateValues.Playing,
+  UiLightStateValues.Looping,
+  UiLightStateValues.QueuedToStop,
+];
+
+/** What a scene's or a clip's box of Arrange shows of its state: whether the cursor is on it and whether it plays. */
+function stateOfBox(box: HTMLElement): string {
+  const cursor = box.classList.contains(CURSOR) ? 'under the cursor' : 'not under the cursor';
+  return `${cursor}, ${PLAYING_LIGHTS.includes(box.dataset.state ?? '') ? 'playing' : 'not playing'}`;
+}
+
+/** How a box of Arrange is drawn: its fill, and the lines and the glow round it. */
+function lookOfBox(box: HTMLElement): string {
+  const { backgroundColor, boxShadow } = getComputedStyle(box, '::before');
+  return `${backgroundColor} ${boxShadow}`;
+}
+
+/** Rule 62: on Arrange, two boxes of a scene or a clip never look the same where one is under the cursor or plays and
+ * the other does not. */
+function cursorAndPlayingToldApart(): string[] {
+  const boxes = lookedAt(RULE.CursorAndPlayingToldApart, all(document.body, '.arrange-grid > .playable'));
+  const stateOfLook = new Map(boxes.map((box) => [lookOfBox(box), stateOfBox(box)]));
+  return boxes
+    .filter((box) => stateOfLook.get(lookOfBox(box)) !== stateOfBox(box))
+    .map((box) => `62: a box ${stateOfBox(box)} looks as one ${stateOfLook.get(lookOfBox(box))}`);
 }
 
 /** How much of its height a tab's upper left corner is cut by. */

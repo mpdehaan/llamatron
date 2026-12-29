@@ -12,7 +12,8 @@ settings of each. [Playing Live](PLAYING_LIVE.md) describes playing the song.
 
 llamatron opens on Arrange, and the llama's button, or `Ctrl+A`, comes back to
 it from any page. Move the cursor with the arrows, or click a place to put
-the cursor there.
+the cursor there. The place the cursor is on is lighter, with a heavy outline. A
+scene or a clip that plays is lighter too, with a white glow around it.
 
 The top left corner shows a gear, the song's name and its tempo, and opens the
 song's settings. Each track's header is at the top of its column. Its upper

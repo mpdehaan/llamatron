@@ -145,7 +145,7 @@ fn the_line_over_the_editor_is_the_one_over_the_instrument_page_its_field_is_on(
     reader.press(Key::Enter);
     assert!(is_on_editor(&reader), "ENTER opens the editor");
     let line_over_editor = reader.context_bar().map(|bar| bar.places.clone());
-    assert_eq!(line_over_editor, line, "the Instrument place is in reverse video");
+    assert_eq!(line_over_editor, line, "the Instrument place is lit");
 }
 
 #[test]

@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The line over the page, the same height on every page: at its left the llama with its word, a button that shows
-// Arrange, in reverse video while Arrange is shown; then a place for each kind of thing that can belong to the page,
+// Arrange, lit while Arrange is shown; then a place for each kind of thing that can belong to the page,
 // always at the same spot, blank where the page has none; and at its right end the clock, which the lights' loop writes
 // (lights.ts). A message is drawn over the places at the clock's left until the next input.
 import { CONTEXT_BAR, CONTEXT_CELL, CONTEXT_PLACE, CLOCK_TIME, CLOCK_WHAT, CURSOR, STATUS } from '../classNames';
@@ -23,7 +23,7 @@ function cellClass(own: string, isShown: boolean, isUnderCursor: boolean): strin
 
 type LlamaButton = { button: UiBarButton; word: string; isOnArrange: boolean; isUnderCursor: boolean };
 
-/** The llama's button, the llama and its word, in reverse video while Arrange is shown. */
+/** The llama's button, the llama and its word, lit while Arrange is shown. */
 function Llama({ button, word, isOnArrange, isUnderCursor }: LlamaButton) {
   return (
     <span class={cellClass('llama', isOnArrange, isUnderCursor)} data-action={button.action} title={button.hint}>

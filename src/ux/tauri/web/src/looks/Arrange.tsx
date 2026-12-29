@@ -38,7 +38,7 @@ import { AREA_END } from '../widgets/scrolling';
  * drum tracks stops above it. */
 const ADD_ROW_CELL = 'clip-cell add-row';
 
-/** The classes that mark the box of a target: inverted where the cursor is on it, and marked where a drag touches it.
+/** The classes that mark the box of a target: lit where the cursor is on it, and marked where a drag touches it.
  * Given to a box as one text, so that a box whose marks and description are those drawn before is not drawn again. */
 function boxMarks(target: UiTargetId, cursor: UiTargetId | null, drag: UiDragDescription | null): string {
   return [target === cursor && CURSOR, ...dragMarks(target, drag)].filter(Boolean).join(' ');
@@ -186,7 +186,7 @@ function Cell({
 /** The halves of a track's header, top to bottom, each the class of its half and of the symbol on it. */
 const HALVES = ['upper', 'lower'] as const;
 
-/** A track's header, two halves with a rule between them, each a place for the cursor, inverted where the cursor is on
+/** A track's header, two halves with a rule between them, each a place for the cursor, lit where the cursor is on
  * it: its light, its name and the music symbol over its instrument's name and its kind's symbol. The whole header
  * stands for its upper half, which a drag of the track starts from and lands on, so that the drag's marks are on the
  * whole header. */

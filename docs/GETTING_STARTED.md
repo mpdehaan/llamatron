@@ -70,14 +70,14 @@ At its right:
   it.
 
 **The line under the top bar.** The llama's button, `HOME`, shows Arrange
-from any page, as `Ctrl+A` does. It is in reverse video while Arrange is shown.
+from any page, as `Ctrl+A` does. It has a lighter color while Arrange is shown.
 After it, each thing the page belongs to has its own place, in this order:
 Clip, Scene, Track, Instrument and Pattern. Open a clip from Arrange, and its
 clip, scene, track and instrument are all there. Click one to show its page,
-and another to go on to that, as often as you like. The page shown is in
-reverse video. Scales, mixers, draws, generators and grooves share the place
-before Clip. A name too long for its place ends in `…`, and the whole name
-shows under the pointer.
+and another to go on to that, as often as you like. The place of the page
+shown has the lighter color. Scales, mixers, draws, generators and grooves
+share the place before Clip. A name too long for its place ends in `…`, and
+the whole name shows under the pointer.
 
 At the right end is the clock. It shows the time while something plays, with
 `(clip)` or `(preview)` under it where that is not the song, and is blank while

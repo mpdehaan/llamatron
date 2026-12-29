@@ -41,7 +41,7 @@ const OF_CLIP: [(&str, &str); 4] = [
 /// The most presses of Up from any place of a page to the line over it.
 const MOST_UPS: usize = 40;
 
-/// A page opened a way: the way, the words of the line's places over it, and the kind of the one in reverse video.
+/// A page opened a way: the way, the words of the line's places over it, and the kind of the one lit.
 struct UiLineCase {
     name: &'static str,
     open: UiReaderOpening,

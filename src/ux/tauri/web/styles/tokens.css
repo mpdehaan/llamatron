@@ -34,9 +34,10 @@
   /* A drawing's heavy line, such as a group's line or an octave's boundary, and its heaviest, a bar line. */
   --heavy-line: 2px;
   --heaviest-line: 3px;
-  /* A drawing's cursor outline; the play head's light and the soft glow around it, near and wide (the user,
-     2026-12-17). */
+  /* A cursor's outline, and the same drawn inside the edge of a row or a box; the play head's light and the soft glow
+     around it, near and wide (the user, 2026-12-17). */
   --cursor-outline: 2px;
+  --cursor-line: inset 0 0 0 var(--cursor-outline) var(--glass-ink);
   --play-head: rgb(255 255 255 / 95%);
   --play-glow: drop-shadow(0 0 3px rgb(255 255 255 / 100%)) drop-shadow(0 0 8px rgb(255 255 255 / 75%))
     drop-shadow(0 0 18px rgb(255 255 255 / 50%));
@@ -142,15 +143,16 @@
     var(--glass-lines-ink) var(--glass-lines-pitch)
   );
   /* A box on the glass, whatever is in it: its outline and its one small shadow; and what fills it, tints of the
-     backlight, lighter for a tab or a button, lightest for a button that is on and a box that plays. */
+     backlight, lighter for a tab or a button, lightest for a button that is on, the place of the page shown, and a box
+     of Arrange that plays or is under the cursor. */
   --box-line: 1.5px;
   --box-outline: var(--box-line) solid var(--glass-ink);
   --box-shadow: 0 2px 3px color-mix(in srgb, var(--glass-ink) 30%, transparent);
   --box-fill: color-mix(in srgb, white 8%, var(--glass-backlight));
   --button-fill: color-mix(in srgb, white 21%, var(--glass-backlight));
   --lit-fill: color-mix(in srgb, white 55%, var(--glass-backlight));
-  /* What the cursor is on and what is shown now, such as the open page's place: the text, icons and outlines of its
-     reverse video, or its fill in a box of settings; the glass's own color, nearly white. */
+  /* What the cursor is on and what is shown now, such as the sidebar's row of the open page: the text, icons and
+     outlines of its reverse video, or its fill in a box of settings; the glass's own color, nearly white. */
   --light-ink: color-mix(in srgb, white 85%, var(--glass-backlight));
   /* Text and lines over what else is filled dark; the ink's tints: a rule inside a box and the light one between its
      rows, a heading's ground, the strip at a box's side, a bar's part not filled, and the words of what does not apply. */
@@ -242,11 +244,9 @@
   --playing-glow: 0 0 13px 5px color-mix(in srgb, white 88%, var(--glass-backlight));
   --passes-height: 6px;
   --passes-gap: 3px;
-  /* A clip's picture: the tint of its notes and strikes, lighter than its words and signs, and on the dark box under
-     the cursor; the most room a row of it takes, a melody's, a lone sound's and a kit's; and its steps that are not
-     struck, a beat's first the darker. */
+  /* A clip's picture: the tint of its notes and strikes, lighter than its words and signs; the most room a row of it
+     takes, a melody's, a lone sound's and a kit's; and its steps that are not struck, a beat's first the darker. */
   --picture-ink: color-mix(in srgb, var(--glass-ink) 42%, var(--glass-backlight));
-  --picture-ink-under-cursor: color-mix(in srgb, var(--pale-ink) 70%, var(--glass-ink));
   --picture-note-row: calc(9px * var(--glass-scale));
   --picture-lone-row: calc(26px * var(--glass-scale));
   --picture-strike-row: calc(16px * var(--glass-scale));

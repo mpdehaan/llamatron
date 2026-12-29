@@ -54,8 +54,8 @@ export function Legend({ legend }: { legend: UiLegendDescription | null }) {
   );
 }
 
-/** The squares, each with its icon or else its letter, at the same spot whether the legend is shown or not, a second frame
- * inside that of one that is on. */
+/** The squares, each with its icon or else its letter, at the same spot whether the legend is shown or not, a second
+ * frame inside that of one that is on. */
 export function LegendSquares({ squares }: { squares: UiBarButton[] }) {
   return (
     <nav class="legend-squares">

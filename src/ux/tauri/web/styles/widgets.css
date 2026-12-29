@@ -1555,11 +1555,10 @@
 }
 
 /* The cursor's row or cell, wherever it is on the glass: inverted, but in a box of settings filled nearly white, its
-   text in the ink; the sidebar's list's row takes the heavy outline instead (LCD.8). */
+   text in the ink; the sidebar's list's row and Arrange's box take the heavy outline instead (LCD.8). */
 .field.cursor,
 .table-row.cursor:not(.sidebar-list *),
 .field-cell.cursor,
-.arrange-grid .cursor,
 .character-grid .role-Cursor {
   color: var(--light-ink);
 }
@@ -2176,10 +2175,11 @@
 }
 
 /* Arrange's grid, scrolling inside the glass: the corner and the tracks' headers stay at its top, the Scenes column at
-   its left; a move's bar is on its lines. A box's fill and ink are stated for the whole grid, and again only by a
-   box that has others. */
+   its left; a move's bar is on its lines. A box's fill, its ink and the outline inside its line, none but the cursor's,
+   are stated for the whole grid, and again only by a box that has others. */
 .arrange-grid {
   --arrange-fill: var(--box-fill);
+  --arrange-outline: 0 0 transparent;
   --arrange-ink: var(--glass-ink);
   --arrange-notes: var(--picture-ink);
   position: relative;
@@ -2197,7 +2197,7 @@
 /* Each place on the grid is a box with half the gap to the next round it, that room a border of its own, so that a
    press or a drop in it lands on the nearer box, and so that what stays in place covers what is scrolled under it. The
    box itself is the place's first layer, across the whole of the place's own grid, the place's words over it, light,
-   dark under the cursor or lit as it plays. Here and in a clip's picture a property that reads a token is written
+   and lit under the cursor and as it plays. Here and in a clip's picture a property that reads a token is written
    alone, never as part of a shorthand, which the web engine reads again for every box at a change of the type's
    size. */
 .arrange-grid > * {
@@ -2215,14 +2215,13 @@
   border-width: var(--box-line);
   border-color: var(--glass-ink);
   background-color: var(--arrange-fill);
-  box-shadow: var(--box-shadow);
+  box-shadow: var(--arrange-outline), var(--box-shadow);
 }
 
+/* The box under the cursor is lit, with a heavy outline inside its line, which tells it from a box that plays. */
 .arrange-grid > .cursor {
-  --arrange-fill: var(--glass-ink);
-  --arrange-ink: var(--light-ink);
-  --arrange-notes: var(--picture-ink-under-cursor);
-  color: var(--light-ink);
+  --arrange-fill: var(--lit-fill);
+  --arrange-outline: var(--cursor-line);
 }
 
 /* An empty cell and the places that add: a dashed box with nothing in it, a "+" in its middle in a place that adds, and
@@ -2339,9 +2338,9 @@
   line-height: var(--arrange-word-line);
 }
 
-/* A track's header: two halves one over the other with a rule between them, each a place for the cursor filled dark
-   under it: its light, its name and the music symbol over its instrument's name and its kind's symbol. The light is over
-   the clips' play buttons, and both names start where the clips' names do. */
+/* A track's header: two halves one over the other with a rule between them, each a place for the cursor, lit and
+   outlined under it: its light, its name and the music symbol over its instrument's name and its kind's symbol. The
+   light is over the clips' play buttons, and both names start where the clips' names do. */
 .track-header {
   grid-template: 1fr 1fr / minmax(0, 1fr);
 }
@@ -2366,7 +2365,8 @@
 }
 
 .track-half.cursor {
-  color: var(--light-ink);
+  background: var(--lit-fill);
+  box-shadow: var(--cursor-line);
 }
 
 .track-half > :is(.name, .instrument) {
@@ -2437,12 +2437,12 @@
   z-index: 1;
 }
 
-.arrange-grid > .playable:is([data-state='Playing'], [data-state='Looping'], [data-state='QueuedToStop']):not(.cursor) {
+.arrange-grid > .playable:is([data-state='Playing'], [data-state='Looping'], [data-state='QueuedToStop']) {
   --arrange-fill: var(--lit-fill);
 }
 
 .playable:is([data-state='Playing'], [data-state='Looping'], [data-state='QueuedToStop'])::before {
-  box-shadow: var(--playing-outline), var(--playing-glow);
+  box-shadow: var(--arrange-outline), var(--playing-outline), var(--playing-glow);
 }
 
 /* The mark of a scene or a clip looping by hand, beside its length or its repeats, only while it loops (LOOP-1.3). */
@@ -2659,7 +2659,6 @@
 .table-row.cursor:not(.sidebar-list *),
 .field-cell.cursor:not(.box *, .part-panel *, .tile-settings *),
 .section-heading.cursor .cell,
-.track-half.cursor,
 .character-grid .role-Cursor,
 .bar-button.cursor:not(.top-bar *),
 .page-legend-keys,
@@ -2702,6 +2701,7 @@
 .drag-from > .track-half.cursor,
 .box.drag-from .field.cursor {
   background: none;
+  box-shadow: none;
   color: inherit;
 }
 

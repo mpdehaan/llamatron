@@ -3,9 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The tour of every part the built-in synth offers, each chosen on a track's Instrument page as a person chooses it,
 //! with a stop showing its settings, each used there by the pointer and the keys; and pictures of the songs dropped down,
-//! Help's keys list, the Export dialog and an export's progress, and a stop on Arrange while the song plays. The parts are every kind's registry walked (the oscillator types,
-//! envelopes, filters, amps, effects, modulators and drum machines), each chosen in the first picker that offers it on
-//! a track of a kind: the tests' melodic track, and a track of each kind the drums' `+` offers, added.
+//! Help's keys list, the Export dialog and an export's progress, and stops on Arrange while the song plays. The parts
+//! are every kind's registry walked (the oscillator types, envelopes, filters, amps, effects, modulators and drum
+//! machines), each chosen in the first picker that offers it on a track of a kind: the tests' melodic track, and a
+//! track of each kind the drums' `+` offers, added.
 
 use std::collections::BTreeSet;
 use std::time::{Duration, Instant};
@@ -25,10 +26,11 @@ use llamatron_ux::testing::constants::{
     ENGINE_FIELD, KIND_FIELD, PRESET_FIELD, TEST_TRACK, WINDOW_TESTS_FOLDER,
 };
 use llamatron_ux::testing::UiDescriptionReader;
+use llamatron_ux::window::glass::UiGlassColor;
 use llamatron_ux::window::input::{UiChosenAction, UiChosenPath, UiClickCount, UiUserInput};
 use serde_json::Value;
 
-use crate::constants::{DOWN, ENTER, RIGHT, UNDO};
+use crate::constants::{DOWN, ENTER, NEXT_GLASS, RIGHT, UNDO, UP};
 use crate::dialog_tabs::hold_the_cursors_row_whole;
 use crate::tour::UiTour;
 use crate::{from_crate, UiDoorStep, UiSubwindowShown};
@@ -39,7 +41,7 @@ const ESCAPE: &str = "Escape";
 /// More presses of Right than Arrange has places along its tracks' names.
 const PAST_THE_LAST: usize = 40;
 /// The pictures' names of the songs dropped down, Help's keys list, the Export dialog and a drum voice's presets
-/// dropped down, and the stop's name of Arrange while the song plays.
+/// dropped down, and the stops' names of Arrange while the song plays, the cursor on the scene that plays and off it.
 const SONGS_PICTURE: &str = "Songs dropdown";
 const KEYS_LIST_PICTURE: &str = "Help keys list";
 const EXPORT_PICTURE: &str = "Export dialog";
@@ -48,6 +50,7 @@ const PROGRESS: &str = "Export WAV";
 const LONGEST_EXPORT: Duration = Duration::from_secs(120);
 const PRESETS_PICTURE: &str = "Drum voice presets dropdown";
 const PLAYING_STOP: &str = "Arrange playing";
+const CURSOR_OFF_PLAYING_STOP: &str = "Arrange playing, the cursor on the next scene";
 /// The part with more groups of settings than its panel shows at the window's least size, and the end of its stop's name
 /// at that size.
 const MANY_GROUPS: &str = "Drone";
@@ -362,7 +365,8 @@ fn every_group_of_a_part_is_reached_in_the_least_window(
 }
 
 /// From Arrange: pictures of the songs dropped down, Help's keys list and the Export dialog, each closed by ESC; and
-/// a stop on Arrange while the song plays, stopped after.
+/// on each glass color, stops on Arrange while the song plays, the cursor on the scene that plays and then on the next,
+/// stopped after.
 fn the_top_bars_dropdown_and_dialogs_and_arrange_playing_show(tour: &mut UiTour) {
     for (command, name) in [(Command::Songs, SONGS_PICTURE), (Command::Export, EXPORT_PICTURE)] {
         let _: Value = tour.ask(&UiDoorStep::Button { hint: hint(command) });
@@ -373,7 +377,14 @@ fn the_top_bars_dropdown_and_dialogs_and_arrange_playing_show(tour: &mut UiTour)
     tour.picture_named(KEYS_LIST_PICTURE);
     tour.press(&[ESCAPE]);
     let _: Value = tour.ask(&UiDoorStep::Button { hint: hint(Command::Play) });
-    tour.stop_named(PLAYING_STOP);
+    for glass in UiGlassColor::ALL {
+        let is_first = glass == UiGlassColor::default();
+        let on_glass = if is_first { String::new() } else { format!(" on {glass:?}") };
+        tour.stop_named(&format!("{PLAYING_STOP}{on_glass}"));
+        tour.press(&[DOWN]);
+        tour.stop_named(&format!("{CURSOR_OFF_PLAYING_STOP}{on_glass}"));
+        tour.press(&[UP, NEXT_GLASS]);
+    }
     let _: Value = tour.ask(&UiDoorStep::Button { hint: hint(Command::Stop) });
 }
 
