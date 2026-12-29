@@ -21,7 +21,7 @@ RELEASE := src/target/release
 RELEASE_PACKAGES := -p llamatron-ux-tauri -p llamatron-plugin-host -p llamatron-helper -p llamatron-checks
 
 # Prints the targets of the makefiles named after it, each under its group, a line that starts with "##@".
-LIST_TARGETS := awk -F ':.*\#\# ' '/^\#\#@ / { print "\n" substr($$0, 5) } /^[a-z-]+:.*\#\# / { printf "  %-32s %s\n", $$1, $$2 }'
+LIST_TARGETS := awk -F ':.*\#\# ' '/^\#\#@ / { print "\n" substr($$0, 5) } /^[a-z_-]+:.*\#\# / { printf "  %-32s %s\n", $$1, $$2 }'
 
 .PHONY: help setup check-build-tools build clean run record build-site serve-docs install-fluidsynth install-blackhole \
 	demos-midi demos-wav demos-live fetch-corpus build-app run-app build-plugin-programs

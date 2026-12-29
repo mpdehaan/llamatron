@@ -9,8 +9,9 @@
 #
 # A target's name is words joined by dashes: one that makes a file starts with build-, one that runs tests with test-,
 # one that checks something with check-, one that installs something with install-, and one that prints something about
-# the project with show-. ARGUMENTS= is what a target gives the subcommand of llamatron-helper or llamatron-analysis
-# that it runs, such as make -f Makefile.dev show-headroom ARGUMENTS=effects; ARGUMENTS=--help says what it takes.
+# the project with show-, except loc and loc_ts, which list the lines of code. ARGUMENTS= is what a target gives the
+# subcommand of llamatron-helper or llamatron-analysis that it runs, such as make -f Makefile.dev show-headroom
+# ARGUMENTS=effects; ARGUMENTS=--help says what it takes.
 
 include Makefile
 
@@ -200,7 +201,7 @@ show-picture-times:  ## how long each picture of the Instrument page takes to wo
 
 ##@ Reading the code
 
-.PHONY: build-diagrams commit-diagrams build-notices check-dead-code show-lines-of-code show-code-line-changes \
+.PHONY: build-diagrams commit-diagrams build-notices check-dead-code loc loc_ts show-code-line-changes \
 	sort-rust-imports check-bool-parameters check-duplicate-functions check-repeated-chains check-repeated-closures \
 	check-repeated-matches
 
@@ -216,8 +217,11 @@ build-notices: build-helper  ## rewrite the notices in docs/CREDITS.md of the li
 check-dead-code: build-helper build-test-page  ## list, by crate, the items nothing uses and those only tests reach, from rust-analyzer's code index
 	sh development/scripts/dead_code.sh
 
-show-lines-of-code:  ## list the lines of Rust in each crate, counted by tokei (offered for install where missing)
-	sh development/scripts/lines_of_code.sh
+loc:  ## list the lines of Rust in each crate, counted by tokei (offered for install where missing)
+	sh development/scripts/lines_of_code.sh rust
+
+loc_ts:  ## list the lines of TypeScript in each folder of the window's page, counted by tokei
+	sh development/scripts/lines_of_code.sh typescript
 
 show-code-line-changes: build-helper  ## the lines of code of each crate at two commits; ARGUMENTS= the older and the newer
 	$(HELPER) count-code-lines $(ARGUMENTS)

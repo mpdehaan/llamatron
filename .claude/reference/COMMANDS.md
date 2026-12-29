@@ -146,8 +146,11 @@ make -f Makefile.dev check-dead-code             # development/scripts/dead_code
                                                  #   then read by llamatron-helper check-dead-code; the commit check runs the script
                                                  #   with its own helper beside the tests in the integration tests, and it fails as
                                                  #   check-dead-code does
-make -f Makefile.dev show-lines-of-code          # development/scripts/lines_of_code.sh: the lines of Rust in each crate and in all, counted by
+make -f Makefile.dev loc                         # development/scripts/lines_of_code.sh rust: the lines of Rust in each crate and in all, counted by
                                                  #   tokei (code, comments, blanks); tokei offered for install where missing, only on a yes
+make -f Makefile.dev loc_ts                      # development/scripts/lines_of_code.sh typescript: the same counts of the TypeScript of the window's
+                                                 #   page (src/ux/tauri/web/src), .ts and .tsx together: each folder, the generated files a folder
+                                                 #   of their own, the files beside the folders, and all
 development/scripts/build_docs.sh                     # make build-site: the website from docs/GUIDE.md and docs/ into output/web_docs/ with VitePress,
                                                  #   the sidebar built from the guide's tables by its VitePress config, Node.js offered and VitePress kept in .cache/docs_site/;
                                                  #   make build-site makes the screenshots first (make -f Makefile.dev build-screenshots),
