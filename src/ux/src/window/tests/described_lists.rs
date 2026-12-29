@@ -29,12 +29,11 @@ const RESTARTS: [[&str; 2]; 3] = [
     [MSG_WHOLE_SONG_RESTART, MSG_WHOLE_SONG_RESTART_SAID],
 ];
 /// The generators that start over, an Accompaniment in guitar mode.
-const RESTARTING: [&str; 6] = [
+const RESTARTING: [&str; 5] = [
     generators::ACCOMPANIMENT,
     generators::ARP,
     generators::CHORDS,
     generators::HOCKET,
-    generators::SHAPES,
     generators::TIMING,
 ];
 /// Each choice of a Musician's Gives way, and what the list says beside it.

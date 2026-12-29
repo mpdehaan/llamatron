@@ -13,9 +13,7 @@ use llamatron_strings::text::window::{
     MSG_WINDOW_ROLL_TAB,
 };
 
-use crate::objects::generators::{
-    accompaniment, arp, chords, hocket, musician, phrasing, shapes, timing,
-};
+use crate::objects::generators::{accompaniment, arp, chords, hocket, musician, phrasing, timing};
 
 /// A scene's and a clip's first tab.
 pub const SETTINGS: TabName =
@@ -29,7 +27,6 @@ pub const VELOCITY_RAMPS: TabName =
 pub const FADES: TabName = TabName::new("fades", labels::MSG_FADES_TAB).with_icon(Icon::Volume);
 pub const TEMPO_RAMPS: TabName =
     TabName::new("tempo_ramps", labels::MSG_TEMPO_RAMPS_TAB).with_icon(Icon::SimpleGauge);
-pub const SHAPES: TabName = TabName::new("shapes", labels::MSG_SHAPES_TAB).with_icon(Icon::Curve);
 pub const RESET_DRAWS: TabName =
     TabName::new("reset_draws", labels::MSG_RESET_DRAWS_TAB).with_icon(Icon::RotateLeft);
 pub const SONG: TabName = TabName::new("song", labels::MSG_SONG_TAB).with_icon(Icon::Music);
@@ -55,8 +52,6 @@ pub const MUSICIAN: TabName =
     TabName::new("musician", musician::MSG_TAB_LABEL).with_icon(Icon::Person);
 pub const PHRASING: TabName =
     TabName::new("phrasing", phrasing::MSG_TAB_LABEL).with_icon(Icon::Paragraph);
-pub const SHAPES_GENERATOR: TabName =
-    TabName::new("shapes_generator", shapes::MSG_LABEL).with_icon(Icon::Curve);
 pub const TIMING: TabName = TabName::new("timing", timing::MSG_TAB_LABEL).with_icon(Icon::Clock);
 
 /// The tab that is a list: a track's, a scene's and a clip's More Generators.

@@ -27,9 +27,9 @@ use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::labels::{
     PageName, MSG_DETAILS_TAB, MSG_DIRECTION_LABEL, MSG_ENTRY_SIZE_LABEL, MSG_MIDI_ENGINE,
-    MSG_NAME_LABEL, MSG_NO_DRAWS_CONFIGURED, MSG_OFF_ENGINE, MSG_OVER_SHAPE_PART,
-    MSG_PATTERN_ORDER_LABEL, MSG_RESET_DRAWS_TAB, MSG_SHAPES_TAB, MSG_STEP_SIZE_LABEL,
-    MSG_TIME_SIGNATURE_LABEL, MSG_TRACK_SETTINGS_TAB,
+    MSG_NAME_LABEL, MSG_NO_DRAWS_CONFIGURED, MSG_OFF_ENGINE, MSG_OVER_RAMP_PART,
+    MSG_PATTERN_ORDER_LABEL, MSG_RESET_DRAWS_TAB, MSG_STEP_SIZE_LABEL, MSG_TIME_SIGNATURE_LABEL,
+    MSG_TRACK_SETTINGS_TAB, MSG_VELOCITY_RAMPS_TAB,
 };
 use llamatron_strings::marks::MSG_CONFIGURE_STEPS;
 use llamatron_strings::messages::MSG_PATTERN_FOR_CLIP_TITLE;
@@ -570,26 +570,20 @@ fn the_settings_tab_takes_the_same_lines_whatever_the_engine_adds() {
     assert!(off.is_some() && off == midi, "Off {off:?}, MIDI {midi:?}");
 }
 
-/// A shape's Over, on a scene's Shapes tab, steps from the length left out through the pattern's gate lengths up to 4
-/// bars, then each whole bar after them up to 64 bars (1503 B), and stops there (3312).
+/// A ramp's Over, on a scene's Velocity Ramps tab, steps from the length left out through the pattern's gate lengths up
+/// to 4 bars, then each whole bar after them up to 64 bars (1503 B), and stops there (3312).
 #[test]
-fn a_shapes_over_steps_through_the_gate_lengths_then_each_bar_up_to_64_bars() {
+fn a_ramps_over_steps_through_the_gate_lengths_then_each_bar_up_to_64_bars() {
     let mut reader = UiDescriptionReader::new();
     assert!(reader.click(TEST_SCENE, UiClickCount::Double));
-    let shapes = reader.tab_place(MSG_SHAPES_TAB);
-    assert!(reader.click_place(&shapes, UiClickCount::Single));
-    let columns = reader.details().map(|page| page.groups.clone()).unwrap_or_default();
-    let over = columns.iter().flat_map(|group| &group.columns).find_map(|column| {
-        let field = column.fields.iter().find(|field| field.label == MSG_OVER_SHAPE_PART)?;
-        field.id().cloned().map(Focus::Field)
-    });
-    assert!(reader.click_place(&over.expect("a shape's Over"), UiClickCount::Single));
-    // From the length left out, the shape then spanning the whole, `]` steps through each length to the longest.
+    assert!(reader.click(MSG_VELOCITY_RAMPS_TAB, UiClickCount::Single));
+    assert!(reader.move_to(MSG_OVER_RAMP_PART));
+    // From the length left out, `]` steps through each length to the longest.
     let offered = 2 * LONGEST_BARS;
     let mut rows: Vec<String> = Vec::new();
     for _ in 0..offered {
         reader.press(Key::Character(']'));
-        let shown = reader.value(MSG_OVER_SHAPE_PART).unwrap_or_default().to_string();
+        let shown = reader.value(MSG_OVER_RAMP_PART).unwrap_or_default().to_string();
         if rows.last() == Some(&shown) {
             break;
         }

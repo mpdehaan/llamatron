@@ -17,20 +17,18 @@ pub enum GeneratorKind {
     Hocket,
     Musician,
     Phrasing,
-    Shapes,
     Timing,
 }
 
 impl GeneratorKind {
     /// Every kind, in the order of their words.
-    pub const ALL: [GeneratorKind; 8] = [
+    pub const ALL: [GeneratorKind; 7] = [
         GeneratorKind::Accompaniment,
         GeneratorKind::Arp,
         GeneratorKind::Chords,
         GeneratorKind::Hocket,
         GeneratorKind::Musician,
         GeneratorKind::Phrasing,
-        GeneratorKind::Shapes,
         GeneratorKind::Timing,
     ];
 
@@ -43,7 +41,6 @@ impl GeneratorKind {
             GeneratorKind::Hocket => generators::HOCKET,
             GeneratorKind::Musician => generators::MUSICIAN,
             GeneratorKind::Phrasing => generators::PHRASING,
-            GeneratorKind::Shapes => generators::SHAPES,
             GeneratorKind::Timing => generators::TIMING,
         }
     }
@@ -267,24 +264,4 @@ impl ChordQualityWords {
     pub const MINOR: &'static str = "minor";
     pub const DIMINISHED: &'static str = "diminished";
     pub const AUGMENTED: &'static str = "augmented";
-}
-
-pub struct ShapeWords;
-
-impl ShapeWords {
-    pub const DENSITY: &'static str = "density";
-    pub const SWELL: &'static str = "swell";
-    pub const ARTICULATE: &'static str = "articulate";
-}
-
-pub static SHAPES: &[&str] = &["density", "swell", "articulate"];
-
-pub static PLACED_SHAPES: &[&str] = &["density", "articulate"];
-
-pub struct ShapeThenWords;
-
-impl ShapeThenWords {
-    pub const HOLD: &'static str = "hold";
-    pub const REPEAT: &'static str = "repeat";
-    pub const BOUNCE: &'static str = "bounce";
 }

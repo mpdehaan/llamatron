@@ -44,24 +44,13 @@ pub struct SceneNotes {
     pub bar: Rational,
 }
 
-const SHAPES_SETTINGS: [&str; 8] = [
-    SceneWords::DENSITY_START,
-    SceneWords::DENSITY_END,
-    SceneWords::DENSITY_OVER,
-    SceneWords::DENSITY_THEN,
-    SceneWords::ARTICULATE_START,
-    SceneWords::ARTICULATE_END,
-    SceneWords::ARTICULATE_OVER,
-    SceneWords::ARTICULATE_THEN,
-];
-
 fn remove_settings(item: &mut Data, names: &[&str]) {
     for name in names {
         item.remove(name);
     }
 }
 
-/// A song's clips without their generators and shapes, each entry its scene's id, its track's id, then the clip.
+/// A song's clips without their generators, each entry its scene's id, its track's id, then the clip.
 fn remove_from_clips(song: &mut Data) {
     let Some(Data::List(clips)) = song.get(FileLayout::CLIPS).cloned() else {
         return;
@@ -72,7 +61,6 @@ fn remove_from_clips(song: &mut Data) {
             if let Data::List(parts) = &mut entry {
                 if let Some(clip) = parts.last_mut() {
                     remove_settings(clip, &[SceneWords::CHAINS]);
-                    remove_settings(clip, &SHAPES_SETTINGS);
                 }
             }
             entry
@@ -117,7 +105,6 @@ fn remove_processing(set: &Data) -> Data {
                     .into_iter()
                     .map(|mut scene| {
                         remove_settings(&mut scene, &[SceneWords::CHAINS, SceneWords::GROOVE]);
-                        remove_settings(&mut scene, &SHAPES_SETTINGS);
                         scene
                     })
                     .collect();

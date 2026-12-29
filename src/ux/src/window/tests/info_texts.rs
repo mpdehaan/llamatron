@@ -8,17 +8,16 @@
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
 use llamatron_model::objects::generators::{
-    accompaniment, arp, chords, hocket, musician, phrasing, shapes, timing,
+    accompaniment, arp, chords, hocket, musician, phrasing, timing,
 };
 use llamatron_session::input::key::Key;
 use llamatron_strings::labels::{
-    MSG_CC_LANES_TAB, MSG_CLIP_GENERATORS_INFO, MSG_CLIP_RESET_DRAWS_INFO, MSG_CLIP_SHAPES_INFO,
+    MSG_CC_LANES_TAB, MSG_CLIP_GENERATORS_INFO, MSG_CLIP_RESET_DRAWS_INFO,
     MSG_CLIP_VELOCITY_RAMPS_INFO, MSG_FADES_TAB, MSG_PLAYING_HEADING, MSG_RESET_DRAWS_TAB,
     MSG_SCENE_FADES_INFO, MSG_SCENE_GENERATORS_INFO, MSG_SCENE_RESET_DRAWS_INFO,
-    MSG_SCENE_SHAPES_INFO, MSG_SCENE_TEMPO_RAMPS_INFO, MSG_SCENE_VELOCITY_RAMPS_INFO,
-    MSG_SETTINGS_TAB, MSG_SHAPES_TAB, MSG_START_RAMP_PART, MSG_TEMPO_RAMPS_TAB,
-    MSG_TRACK_CC_LANES_INFO, MSG_TRACK_GENERATORS_INFO, MSG_TRACK_SETTINGS_TAB, MSG_USER_TAB,
-    MSG_VELOCITY_PERCENT_LABEL, MSG_VELOCITY_RAMPS_TAB,
+    MSG_SCENE_TEMPO_RAMPS_INFO, MSG_SCENE_VELOCITY_RAMPS_INFO, MSG_SETTINGS_TAB,
+    MSG_START_RAMP_PART, MSG_TEMPO_RAMPS_TAB, MSG_TRACK_CC_LANES_INFO, MSG_TRACK_GENERATORS_INFO,
+    MSG_TRACK_SETTINGS_TAB, MSG_USER_TAB, MSG_VELOCITY_PERCENT_LABEL, MSG_VELOCITY_RAMPS_TAB,
 };
 
 use crate::description::details::{UiColumnDescription, UiColumnGroupDescription};
@@ -38,7 +37,7 @@ struct UiGeneratorInfos {
     by_mode: &'static [(Option<&'static str>, &'static str)],
 }
 
-const GENERATORS: [UiGeneratorInfos; 8] = [
+const GENERATORS: [UiGeneratorInfos; 7] = [
     UiGeneratorInfos {
         kind: generators::ACCOMPANIMENT,
         tab: accompaniment::MSG_TAB_LABEL,
@@ -79,11 +78,6 @@ const GENERATORS: [UiGeneratorInfos; 8] = [
         by_mode: &[(None, phrasing::MSG_INFO)],
     },
     UiGeneratorInfos {
-        kind: generators::SHAPES,
-        tab: shapes::MSG_LABEL,
-        by_mode: &[(None, shapes::MSG_INFO)],
-    },
-    UiGeneratorInfos {
         kind: generators::TIMING,
         tab: timing::MSG_TAB_LABEL,
         by_mode: &[(None, timing::MSG_INFO)],
@@ -92,19 +86,17 @@ const GENERATORS: [UiGeneratorInfos; 8] = [
 
 /// Every tab of a scene, a clip and a track that is no generator's, in their order, and what it says it does.
 type UiTabInfo = (&'static str, Option<&'static str>);
-const SCENE_TABS: [UiTabInfo; 7] = [
+const SCENE_TABS: [UiTabInfo; 6] = [
     (MSG_SETTINGS_TAB, None),
     (MSG_VELOCITY_RAMPS_TAB, Some(MSG_SCENE_VELOCITY_RAMPS_INFO)),
     (MSG_FADES_TAB, Some(MSG_SCENE_FADES_INFO)),
     (MSG_TEMPO_RAMPS_TAB, Some(MSG_SCENE_TEMPO_RAMPS_INFO)),
-    (MSG_SHAPES_TAB, Some(MSG_SCENE_SHAPES_INFO)),
     (MSG_RESET_DRAWS_TAB, Some(MSG_SCENE_RESET_DRAWS_INFO)),
     (MSG_USER_TAB, Some(MSG_SCENE_GENERATORS_INFO)),
 ];
-const CLIP_TABS: [UiTabInfo; 5] = [
+const CLIP_TABS: [UiTabInfo; 4] = [
     (MSG_SETTINGS_TAB, None),
     (MSG_VELOCITY_RAMPS_TAB, Some(MSG_CLIP_VELOCITY_RAMPS_INFO)),
-    (MSG_SHAPES_TAB, Some(MSG_CLIP_SHAPES_INFO)),
     (MSG_RESET_DRAWS_TAB, Some(MSG_CLIP_RESET_DRAWS_INFO)),
     (MSG_USER_TAB, Some(MSG_CLIP_GENERATORS_INFO)),
 ];

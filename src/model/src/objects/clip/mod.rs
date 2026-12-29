@@ -19,9 +19,9 @@ use llamatron_synthesis::synth::oscillators::NotePlacer;
 
 use self::settings::DEFAULT_REPEAT;
 pub use self::settings::{
-    ClipContext, ARTICULATE, BUILT_IN, DENSITY, DIRECTION, FOLLOW_ACTION, GENERATORS, GRAB_TRACK,
-    LOOP, MORPH_STYLE, MORPH_TO, NAME, PATTERNS, PATTERN_ORDER, REPEAT, RESET_DRAWS, SCALE,
-    VELOCITY, VELOCITY_IN, VELOCITY_OUT,
+    ClipContext, BUILT_IN, DIRECTION, FOLLOW_ACTION, GENERATORS, GRAB_TRACK, LOOP, MORPH_STYLE,
+    MORPH_TO, NAME, PATTERNS, PATTERN_ORDER, REPEAT, RESET_DRAWS, SCALE, VELOCITY, VELOCITY_IN,
+    VELOCITY_OUT,
 };
 use crate::file::constants::file_format::{ClipSlotWords, SetSectionWords};
 use crate::kinds::checked::{is_listed, is_taken_in, leave_out_listed, leave_out_unnamed};

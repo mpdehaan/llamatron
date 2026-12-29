@@ -96,7 +96,6 @@ patterns:
 generators:
   - { name: sequence, kind: arp, step: 1/16, step_unit: whole_notes, octave_range: 2 }
   - { name: drone, kind: chords, mode: progression, chords: [1, 1, 1, 1, 6, 6, 1, 1] }
-  - { name: rise, kind: shapes, swell_start: 60, swell_end: 120 }
 
 songs:
   - name: strange_woodworking
@@ -131,7 +130,7 @@ songs:
       - [3, 5, { patterns: [held], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 4, 5] } } }]
       - [3, 1, { patterns: [kick], loop: true }]
       - [3, 6, { patterns: [theme], loop: true }]
-      - [4, 3, { patterns: [chord], generators: [{ name: drone }, { name: sequence }, { name: rise }], repeat: 8 }]
+      - [4, 3, { patterns: [chord], generators: [{ name: drone }, { name: sequence }], repeat: 8, velocity_in_start: 60, velocity_in_over: 8 }]
       - [4, 4, { patterns: [pulse], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 6, 6, 1, 1] } } }]
       - [4, 5, { patterns: [held], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 6, 6, 1, 1] } } }]
       - [4, 1, { patterns: [kick], loop: true }]

@@ -104,6 +104,22 @@ patterns:
     degree: [C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C]
     octave: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
     velocity: [104, 93, 98, 93, 104, 93, 98, 93, 104, 93, 98, 93, 104, 93, 98, 93]
+  - name: roll quarters
+    steps: 16
+    track_type: drum
+    group: roll
+    step_size: 1/16
+    degree: [C, ~, ~, ~, C, ~, ~, ~, C, ~, ~, ~, C, ~, ~, ~]
+    octave: [3, ~, ~, ~, 3, ~, ~, ~, 3, ~, ~, ~, 3, ~, ~, ~]
+    velocity: [104, ~, ~, ~, 104, ~, ~, ~, 104, ~, ~, ~, 104, ~, ~, ~]
+  - name: roll eighths
+    steps: 16
+    track_type: drum
+    group: roll
+    step_size: 1/16
+    degree: [C, ~, C, ~, C, ~, C, ~, C, ~, C, ~, C, ~, C, ~]
+    octave: [3, ~, 3, ~, 3, ~, 3, ~, 3, ~, 3, ~, 3, ~, 3, ~]
+    velocity: [104, ~, 98, ~, 104, ~, 98, ~, 104, ~, 98, ~, 104, ~, 98, ~]
   - name: bass
     steps: 16
     group: bass
@@ -144,9 +160,6 @@ patterns:
     octave: [5, 5, ~, 5, 5, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
     velocity: [115, 109, ~, 101, 106, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
     tie: [false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false]
-
-generators:
-  - { name: rise, kind: shapes, density_start: 0, density_end: 100 }
 
 songs:
   - name: the_mineral
@@ -216,7 +229,7 @@ songs:
       - [6, 14, { patterns: [sample], loop: true }]
       - [7, 11, { patterns: [chord], repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 1, 1, 6, 7] }, arp: { enabled: true, step: 1/16, step_unit: whole_notes, order: up_down, octave_range: 2 } } }]
       - [7, 13, { patterns: [held], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 1, 1, 6, 7] } } }]
-      - [7, 8, { patterns: [roll], generators: [{ name: rise }], loop: true }]
+      - [7, 8, { patterns: [roll quarters, roll quarters, roll eighths, roll eighths, roll, roll, roll, roll] }]
       - [7, 12, { patterns: [acid], loop: true }]
       - [8, 1, { patterns: [kick], repeat: 8 }]
       - [8, 3, { patterns: [snare], loop: true }]

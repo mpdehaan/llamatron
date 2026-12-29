@@ -9,7 +9,6 @@ pub static DEPTH: Setting<WholeKind> = Setting::new(DEPTH_WORD, DEPTH_LABEL, Who
 pub static FORGOTTEN: Setting<FlagKind> = // flagged
     Setting::new(FORGOTTEN_WORD, FORGOTTEN_LABEL, FlagKind);
 pub static FADE_IN: RampSettings<WholeKind> = RampSettings::of(FADE_IN_WORDS, PERCENT);
-pub static SWELL: ShapeSettings = ShapeSettings::of(SWELL_WORDS, PERCENT);
 pub static TRIGGER_IN_AMP: Setting<FlagKind> =
     Setting::new(TRIGGER_WORD, TRIGGER_LABEL, FlagKind);
 pub static STYLE: Setting<ListedWordKind> = // flagged
@@ -31,7 +30,6 @@ impl HasLayout for Panel {
     fn layout() -> ObjectLayout<Panel> {
         let mut entries = vec![ObjectSetting::of(&LEVEL), ObjectSetting::of(&DEPTH), ObjectSetting::of(&STYLE)];
         entries.extend(ramp_entries(RAMPS[0]));
-        entries.extend(SWELL.ids().into_iter().map(shape_entry));
         entries.push(ObjectSetting::of(P::TRIGGER));
         ObjectLayout::column(PANEL_LABEL, entries)
     }

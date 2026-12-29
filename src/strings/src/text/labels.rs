@@ -187,14 +187,12 @@ pub const MSG_DRUM_KIT_KIND: &str = "Drum kit";
 /// The drum voice and drum kit kinds together, as a sentence names the tracks the drum tracks' `+` adds.
 pub const MSG_DRUM_KINDS: &str = "drum";
 pub const MSG_CHANCE_LANE: &str = "Chance";
-pub const MSG_WHOLE_SPAN: &str = "(whole)";
 pub const MSG_OWN_BAR: &str = "custom";
 pub const MSG_SETTINGS_TAB: &str = "Settings";
 /// The tab of a pattern's page that holds its name, its size and its settings.
 pub const MSG_DETAILS_TAB: &str = "Details";
 pub const MSG_TRACK_SETTINGS_TAB: &str = "Track Settings";
 pub const MSG_USER_TAB: &str = "More Generators";
-pub const MSG_SHAPES_TAB: &str = "Shapes";
 pub const MSG_VELOCITY_RAMPS_TAB: &str = "Velocity Ramps";
 /// What each tab of a scene, a clip and a track but its Settings does, as its first box tells a person.
 pub const MSG_SCENE_VELOCITY_RAMPS_INFO: &str =
@@ -205,8 +203,6 @@ pub const MSG_SCENE_FADES_INFO: &str =
     "Turns the volume up or down at the start and end of the scene.";
 pub const MSG_SCENE_TEMPO_RAMPS_INFO: &str =
     "Speeds up or slows down the start and end of the scene.";
-pub const MSG_SCENE_SHAPES_INFO: &str = "Changes note density and length over the scene.";
-pub const MSG_CLIP_SHAPES_INFO: &str = "Changes note density and length over the clip.";
 pub const MSG_SCENE_RESET_DRAWS_INFO: &str = "Restarts the chosen draws when the scene starts.";
 pub const MSG_CLIP_RESET_DRAWS_INFO: &str = "Restarts the chosen draws when the clip starts.";
 pub const MSG_SCENE_GENERATORS_INFO: &str =
@@ -547,25 +543,6 @@ pub const MSG_MUTE_C2_PATTERN_ROW_LABEL: &str = "c2";
 pub const MSG_MUTE_C3_PATTERN_ROW_LABEL: &str = "c3";
 pub const MSG_MUTE_C4_PATTERN_ROW_LABEL: &str = "c4";
 pub const MSG_MUTE_C5_PATTERN_ROW_LABEL: &str = "c5";
-pub const MSG_DENSITY_SHAPE: &str = "Density";
-pub const MSG_SWELL_SHAPE: &str = "Swell";
-pub const MSG_ARTICULATE_SHAPE: &str = "Articulate";
-pub const MSG_START_SHAPE_PART: &str = "Start";
-pub const MSG_END_SHAPE_PART: &str = "End";
-pub const MSG_OVER_SHAPE_PART: &str = "Over";
-pub const MSG_THEN_SHAPE_PART: &str = "Then";
-pub const MSG_DENSITY_START_LABEL: &str = "Density start";
-pub const MSG_DENSITY_END_LABEL: &str = "Density end";
-pub const MSG_DENSITY_OVER_LABEL: &str = "Density over";
-pub const MSG_DENSITY_THEN_LABEL: &str = "Density then";
-pub const MSG_SWELL_START_LABEL: &str = "Swell start";
-pub const MSG_SWELL_END_LABEL: &str = "Swell end";
-pub const MSG_SWELL_OVER_LABEL: &str = "Swell over";
-pub const MSG_SWELL_THEN_LABEL: &str = "Swell then";
-pub const MSG_ARTICULATE_START_LABEL: &str = "Articulate start";
-pub const MSG_ARTICULATE_END_LABEL: &str = "Articulate end";
-pub const MSG_ARTICULATE_OVER_LABEL: &str = "Articulate over";
-pub const MSG_ARTICULATE_THEN_LABEL: &str = "Articulate then";
 pub const MSG_RAMP_IN_HEADING: &str = "Ramp In";
 pub const MSG_RAMP_OUT_HEADING: &str = "Ramp Out";
 pub const MSG_START_RAMP_PART: &str = "Start";

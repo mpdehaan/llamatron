@@ -13,7 +13,6 @@ pub enum Icon {
     Clock,
     Computer,
     Cross,
-    Curve,
     Diamond,
     Dice,
     Divide,

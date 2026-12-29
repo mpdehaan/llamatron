@@ -101,7 +101,6 @@ A generator changes how a clip plays without changing its pattern.
 | Sharing a melody among tracks | [Hocket](generators/HOCKET.md) |
 | Playing a part as a player in a band would | [Musician](generators/MUSICIAN.md) |
 | Playing a tune in lines, with breaths, rises and falls | [Phrasing](generators/PHRASING.md) |
-| Changing how many notes play, how loud and how long, over a section | [Shapes](generators/SHAPES.md) |
 | Playing chosen steps early, late, short or sliding | [Timing](generators/TIMING.md) |
 
 ## Synthesizers

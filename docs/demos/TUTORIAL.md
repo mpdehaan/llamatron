@@ -15,8 +15,7 @@ time. Learn them in order. [About Demos](../DEMOS.md) lists the other demos.
 - [Directions](#mtn_king_direction): `10_mtn_king_direction.yml`
 - [Arpeggiator](#sailor_arpeggiator): `11_sailor_arpeggiator.yml`
 - [Glide and Shorten](#acid_glide): `12_acid_glide.yml`
-- [Articulate](#acid_articulate): `13_acid_articulate.yml`
-- [Swell](#bolero_swell): `14_bolero_swell.yml`
+- [Velocity Ramp](#velocity_ramp): `14_velocity_ramp.yml`
 - [More Generators](#complex_gifts): `15_complex_gifts.yml`
 - [Morphing](#techno_morph): `16_techno_morph.yml`
 - [Hocketing](#hocket_shanty): `17_hocket_shanty.yml`
@@ -246,48 +245,26 @@ rows of 5, 7 and 3 steps move the slides and short notes each bar.
 | :---: |
 | [✓](../generators/TIMING.md) |
 
-<a id="acid_articulate"></a>
-## Articulate: `13_acid_articulate.yml`
-
-An acid house line that goes from short blips to long, gliding notes in each
-scene. Articulate does this on the scenes, on the clips, and in a generator
-that goes back and forth every bar. In the build, the drop and the peak, a CC
-74 row opens the filter.
-
-[`examples/learning/13_acid_articulate.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/13_acid_articulate.yml)
-· A minor · 120 BPM · 3:00 · 9 scenes · 6 tracks
-
-| Synth | FluidSynth | chords | "More Generators" | ties | CCs | shapes |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| [✓](../SYNTHS.md) | [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../GENERATORS.md) | [✓](../PATTERNS.md#ties) | [✓](../PATTERNS.md#ccs) | [✓](../SCENES.md#section-shapes) |
-
-**New Features Introduced**
-
-| shapes |
-| :---: |
-| [✓](../SCENES.md#section-shapes) |
-
-<a id="bolero_swell"></a>
-## Swell: `14_bolero_swell.yml`
+<a id="velocity_ramp"></a>
+## Velocity Ramp: `14_velocity_ramp.yml`
 
 An original piece in three, with one tune, one snare rhythm and a crescendo
 over nine scenes. Each scene's Velocity Ramp In starts where the last one
-ended, so no pattern's velocity changes. In the last scene, Swell in a Shapes
-generator accents every downbeat of the timpani. It needs velocity-sensitive
+ended, so no pattern's velocity changes. It needs velocity-sensitive
 instruments.
 
-[`examples/learning/14_bolero_swell.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/14_bolero_swell.yml)
+[`examples/learning/14_velocity_ramp.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/14_velocity_ramp.yml)
 · C major · 72 BPM · 3:00 · 9 scenes · 7 tracks
 
-| FluidSynth | chords | "More Generators" | ties | velocity | shapes |
-| :---: | :---: | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../GENERATORS.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/SHAPES.md) |
+| FluidSynth | chords | ties | velocity |
+| :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#velocity-and-velocity-ramps) |
 
 **New Features Introduced**
 
 | velocity |
 | :---: |
-| [✓](../SCENES.md#scene-settings) |
+| [✓](../SCENES.md#velocity-and-velocity-ramps) |
 
 <a id="complex_gifts"></a>
 ## More Generators: `15_complex_gifts.yml`

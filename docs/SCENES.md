@@ -1,7 +1,7 @@
 # Scenes
 
 A scene is a row of Arrange, and is usually one section of a song. Use the
-Scene page to change its scale, tempo, loudness and density.
+Scene page to change its scale, tempo and loudness.
 
 ![The Settings tab of a scene's page](screenshots/scene.png)
 
@@ -45,7 +45,6 @@ The first box of each of these tabs says what the tab does.
 | Velocity Ramps | Fading the scene in and out. See [Velocity and Velocity Ramps](#velocity-and-velocity-ramps). |
 | Fades | Turning the scene's sound up and down. See [Fades](#fades). |
 | Tempo Ramps | Speeding up and slowing down. See [Tempo Ramps](#tempo-ramps). |
-| Shapes | Density and Articulate over the scene. See [Section Shapes](#section-shapes). |
 | Reset Draws | The draws to start again. See [Draws](DRAWS.md#reset-draws-on-a-scene-and-a-clip). |
 | More Generators | Generators that run on every clip of the scene, after the clip's own. See [Generators](GENERATORS.md). |
 
@@ -106,7 +105,7 @@ A clip has the same settings. Its Velocity multiplies with the scene's. A ramp
 setting on the clip replaces the scene's, and one left blank uses the scene's,
 shown as `50% (from scene)`.
 
-Open `examples/learning/14_bolero_swell.yml` to hear one long crescendo made
+Open `examples/learning/14_velocity_ramp.yml` to hear one long crescendo made
 this way.
 
 ![A scene's Velocity Ramps tab](screenshots/scene_velocity_ramps.png)
@@ -136,15 +135,3 @@ to MIDI and Ableton Live set exports, nor to
 tab's settings says.
 
 ![A scene's Fades tab](screenshots/scene_fades.png)
-
-## Section Shapes
-
-Density controls how many notes play, and Articulate controls how long they
-sound. Each can change across the scene, with its Start, End, Over and Then
-settings ([Shapes](generators/SHAPES.md)). A shape set on a clip, or by a
-generator the clip runs, replaces the scene's.
-
-In `examples/by_genre/electronic/edm_density.yml`, the intro's Density goes
-from 25 to 100 and fills in to a build.
-
-![A scene's Shapes tab](screenshots/scene_shapes.png)

@@ -3,9 +3,7 @@
 Demo songs in the electronic style. [About Demos](../DEMOS.md) lists the other
 demos.
 
-- [Articulate](#acid_articulate): `13_acid_articulate.yml`
 - [Glide and Shorten](#acid_glide): `12_acid_glide.yml`
-- [Density](#edm_density): `edm_density.yml`
 - [Synthesizer Hoedown](#mainstreet_hoedown): `mainstreet_hoedown.yml`
 - [Synthesizer Novelty Tune](#microwave_snacks): `microwave_snacks.yml`
 - [Minimal Techno](#minimal_techno): `minimal_techno.yml`
@@ -13,22 +11,11 @@ demos.
 - [Eurodance](#nomore_nomore): `nomore_nomore.yml`
 - [Dungeon Synth](#roll_d20): `roll_d20.yml`
 - [Arpeggiator](#sailor_arpeggiator): `11_sailor_arpeggiator.yml`
-- [Trance Builds by Density](#sandworm): `sandworm.yml`
+- [Trance](#sandworm): `sandworm.yml`
 - [Morphing](#techno_morph): `16_techno_morph.yml`
 - [Big Beat](#the_mineral): `the_mineral.yml`
 - [Ties](#tie): `08_tie.yml`
 
-
-<a id="acid_articulate"></a>
-## Articulate: `13_acid_articulate.yml`
-
-Described in [Tutorial Demos](TUTORIAL.md#acid_articulate).
-
-[`examples/learning/13_acid_articulate.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/13_acid_articulate.yml) · A minor · 120 BPM · 3:00 · 9 scenes · 6 tracks
-
-| Synth | FluidSynth | chords | "More Generators" | ties | CCs | shapes |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| [✓](../SYNTHS.md) | [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../GENERATORS.md) | [✓](../PATTERNS.md#ties) | [✓](../PATTERNS.md#ccs) | [✓](../SCENES.md#section-shapes) |
 
 <a id="acid_glide"></a>
 ## Glide and Shorten: `12_acid_glide.yml`
@@ -40,21 +27,6 @@ Described in [Tutorial Demos](TUTORIAL.md#acid_glide).
 | Synth | FluidSynth | feel |
 | :---: | :---: | :---: |
 | [✓](../SYNTHS.md) | [✓](../FLUIDSYNTH.md) | [✓](../generators/TIMING.md) |
-
-<a id="edm_density"></a>
-## Density: `edm_density.yml`
-
-A club track in F minor whose intro, builds, breakdown and drops all come from
-Density, which thins a clip's notes. The scenes share the same busy patterns,
-and only the densities change. Scene ramps fill the intro and builds, and thin
-the outro. Shapes generators thin the breakdown, make the drums half time, and
-swap the arp and the lead in the second drop.
-
-[`examples/by_genre/electronic/edm_density.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/electronic/edm_density.yml) · F minor · 128 BPM · 3:00 · 8 scenes · 7 tracks
-
-| Synth | FluidSynth | chords | "More Generators" | ties | shapes |
-| :---: | :---: | :---: | :---: | :---: | :---: |
-| [✓](../SYNTHS.md) | [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../GENERATORS.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#section-shapes) |
 
 <a id="mainstreet_hoedown"></a>
 ## Synthesizer Hoedown: `mainstreet_hoedown.yml`
@@ -127,9 +99,9 @@ instrument, and ends on a bell.
 
 [`examples/by_genre/electronic/roll_d20.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/electronic/roll_d20.yml) · D minor · 72 BPM · 5:05 · 8 scenes · 13 tracks
 
-| Synth | FluidSynth | chords | "More Generators" | ties | tempo changes | shapes | progressions |
+| Synth | FluidSynth | chords | "More Generators" | ties | tempo changes | velocity | progressions |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| [✓](../SYNTHS.md) | [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../GENERATORS.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/SHAPES.md) | [✓](../generators/CHORDS.md) |
+| [✓](../SYNTHS.md) | [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../GENERATORS.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../SCENES.md#velocity-and-velocity-ramps) | [✓](../generators/CHORDS.md) |
 
 <a id="sailor_arpeggiator"></a>
 ## Arpeggiator: `11_sailor_arpeggiator.yml`
@@ -143,18 +115,18 @@ Described in [Tutorial Demos](TUTORIAL.md#sailor_arpeggiator).
 | [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) |
 
 <a id="sandworm"></a>
-## Trance Builds by Density: `sandworm.yml`
+## Trance: `sandworm.yml`
 
-A late-nineties trance anthem with builds made by Density. A saw lead repeats
-one note in sixteenths, moved through i, iv, III and VII by a progression. The
-bass gallops between the kicks. Density thickens the riff before each drop, and
-a long breakdown plays on the pad.
+A late-nineties trance anthem. A saw lead repeats one note in sixteenths, moved
+through i, iv, III and VII by a progression. The bass gallops between the
+kicks. Before each drop, a snare roll and the riff fill in from quarters to
+eighths to sixteenths, and a long breakdown plays on the pad.
 
 [`examples/by_genre/electronic/sandworm.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/electronic/sandworm.yml) · G minor · 136 BPM · 3:04 · 10 scenes · 10 tracks
 
-| Synth | FluidSynth | chords | "More Generators" | ties | shapes | progressions |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| [✓](../SYNTHS.md) | [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../GENERATORS.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/SHAPES.md) | [✓](../generators/CHORDS.md) |
+| Synth | FluidSynth | chords | "More Generators" | ties | progressions |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| [✓](../SYNTHS.md) | [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../GENERATORS.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
 
 <a id="techno_morph"></a>
 ## Morphing: `16_techno_morph.yml`
@@ -174,9 +146,9 @@ A late-nineties big beat track.
 
 [`examples/by_genre/electronic/the_mineral.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/electronic/the_mineral.yml) · E minor · 126 BPM · 3:03 · 10 scenes · 14 tracks
 
-| Synth | FluidSynth | chords | arps | "More Generators" | ties | shapes | progressions |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| [✓](../SYNTHS.md) | [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../GENERATORS.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/SHAPES.md) | [✓](../generators/CHORDS.md) |
+| Synth | FluidSynth | chords | arps | ties | progressions |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| [✓](../SYNTHS.md) | [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
 
 <a id="tie"></a>
 ## Ties: `08_tie.yml`

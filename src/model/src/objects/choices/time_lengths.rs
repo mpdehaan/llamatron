@@ -29,7 +29,7 @@ fn bar_lengths() -> Vec<Rational> {
     gates.into_iter().chain(bars.filter(|bars| *bars > longest_gate)).collect()
 }
 
-/// How long a span takes, such as a shape's or a ramp's Over: a length in bars, drawn as a gauge that steps through the
+/// How long a span takes, such as a ramp's Over: a length in bars, drawn as a gauge that steps through the
 /// lengths in bars (`over_lengths`), its bar growing as times are heard, and a length typed.
 pub(crate) const fn over(name: &'static str, label: &'static str) -> Setting<LengthKind> {
     Setting::optional(name, label, IN_BARS)

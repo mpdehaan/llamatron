@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The scene's settings, each declared once as a key, and where they stand: in the file's order, and on the scene
 //! page's Settings tab, with the choices the set offers and the scale the song gives where the scene leaves it out. A
-//! clip holds the scene's loudness, shapes, generators and draws started again under the same words, through these.
+//! clip stores the scene's loudness, generators and draws started again under the same words, through these.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::LabeledChoice;
@@ -22,8 +22,7 @@ use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::NearestValueError;
-use llamatron_core::editing::word::ClosedSet;
-use llamatron_math::constants::units::{PERCENT, UNCHANGED_PERCENT};
+use llamatron_math::constants::units::UNCHANGED_PERCENT;
 use llamatron_math::rational::Rational;
 use llamatron_strings::shown::listed;
 use llamatron_strings::text::fill;
@@ -33,7 +32,6 @@ use super::Scene;
 use crate::constants::{problem_keys, tabs};
 use crate::file::constants::file_format::{
     FadeWords, SceneWords, SetSectionWords, StatementPart, TrackWords, VelocityWords, DRAW_NAMES,
-    PLACED_SHAPES,
 };
 use crate::kinds::checked::CheckedKind;
 use crate::kinds::exact::ExactKind;
@@ -42,9 +40,7 @@ use crate::objects::choices::ramp::{
     RAMPS_IN_A_TAB, RAMP_HEADINGS,
 };
 use crate::objects::choices::scene_section::SceneSection;
-use crate::objects::choices::shape::{Shape, ShapeSettings};
 use crate::objects::generators::registry::listed_generators;
-use crate::objects::generators::shapes::{shape_entries, shape_settings};
 use crate::objects::groove::choice::GrooveChoice;
 use crate::objects::ids::SceneId;
 use crate::objects::naming::{comment_name_refused, rename_prompt};
@@ -65,10 +61,6 @@ const MAX_SCENE_REPEAT: i64 = 999;
 pub const MIN_TEMPO_PERCENT: i64 = 10;
 /// The most a scene scales the song's tempo to, as a percent.
 pub const MAX_TEMPO_PERCENT: i64 = 400;
-/// The shortest a shape makes a note, as a percent of its length.
-const MIN_ARTICULATE: i64 = 10;
-/// The longest a shape makes a note, as a percent of its length.
-const MAX_ARTICULATE: i64 = 200;
 
 /// Where a scene stands: its set and its song.
 pub struct SceneContext<'a> {
@@ -196,24 +188,6 @@ pub static FADE_OUT: RampSettings<WholeKind> = RampSettings {
         .short(labels::MSG_END_RAMP_PART),
     over: ramp_over(FadeWords::OUT_OVER, labels::MSG_FADE_OUT_OVER_LABEL),
 };
-pub static DENSITY: ShapeSettings = ShapeSettings::of(
-    [
-        (SceneWords::DENSITY_START, labels::MSG_DENSITY_START_LABEL),
-        (SceneWords::DENSITY_END, labels::MSG_DENSITY_END_LABEL),
-        (SceneWords::DENSITY_OVER, labels::MSG_DENSITY_OVER_LABEL),
-        (SceneWords::DENSITY_THEN, labels::MSG_DENSITY_THEN_LABEL),
-    ],
-    WholeKind::between(0, PERCENT),
-);
-pub static ARTICULATE: ShapeSettings = ShapeSettings::of(
-    [
-        (SceneWords::ARTICULATE_START, labels::MSG_ARTICULATE_START_LABEL),
-        (SceneWords::ARTICULATE_END, labels::MSG_ARTICULATE_END_LABEL),
-        (SceneWords::ARTICULATE_OVER, labels::MSG_ARTICULATE_OVER_LABEL),
-        (SceneWords::ARTICULATE_THEN, labels::MSG_ARTICULATE_THEN_LABEL),
-    ],
-    WholeKind::between(MIN_ARTICULATE, MAX_ARTICULATE),
-);
 
 /// A tempo as a percentage, the scene's of its song's and a ramp's of the scene's, unchanged while it is left out and
 /// shown with the tempo it comes to.
@@ -257,13 +231,6 @@ pub(crate) fn no_draws(song: &Song) -> Option<String> {
 /// Whether the song's draw of a name holds values.
 fn has_values(song: &Song, name: &str) -> bool {
     song.draws().iter().any(|(found, draw)| found == name && draw.has_filled_slot())
-}
-
-/// The shapes tab a scene and a clip share: a column of each shape they place, under its name.
-pub fn shapes_tab() -> SettingsTab {
-    let column =
-        |word: &&str| Some((Shape::from_word(word)?.shown_name(), shape_settings(word)?.ids()));
-    SettingsTab::new(tabs::SHAPES, PLACED_SHAPES.iter().filter_map(column).collect())
 }
 
 /// The tempo ramps in and out, by their place.
@@ -357,8 +324,6 @@ impl<'a> HasLayout<SceneContext<'a>> for Scene {
         entries.extend(VELOCITY_OUT.entries());
         entries.extend(FADE_IN.entries());
         entries.extend(FADE_OUT.entries());
-        entries.extend(shape_entries::<_, _, { Shape::Density as usize }>());
-        entries.extend(shape_entries::<_, _, { Shape::Articulate as usize }>());
         let playing = vec![
             SECTION.id(),
             REPEAT.id(),
@@ -376,7 +341,6 @@ impl<'a> HasLayout<SceneContext<'a>> for Scene {
             .with_tab(velocity_ramps_tab().with_info(labels::MSG_SCENE_VELOCITY_RAMPS_INFO))
             .with_tab(fades.with_info(labels::MSG_SCENE_FADES_INFO))
             .with_tab(tempo_ramps.with_info(labels::MSG_SCENE_TEMPO_RAMPS_INFO))
-            .with_tab(shapes_tab().with_info(labels::MSG_SCENE_SHAPES_INFO))
             .with_tab(reset_draws_tab().with_info(labels::MSG_SCENE_RESET_DRAWS_INFO))
     }
 }

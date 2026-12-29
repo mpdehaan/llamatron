@@ -27,9 +27,8 @@ use crate::error::Rendered;
 use crate::generators::chords::follow;
 use crate::generators::parts::{parts_of, ClipEvent};
 use crate::generators::GeneratorContext;
-use crate::shapes::strength;
 use crate::tune_source::TuneSource;
-use crate::units::PERCENT;
+use crate::units::{HALVES, PERCENT, QUARTERS_A_WHOLE_NOTE};
 
 /// The velocity a note one step softer has left, in percent: about 6 dB under it, between the 4 dB of a built-in synth,
 /// whose level follows velocity evenly, and the 7 dB of a General MIDI sound. And what two steps leave, about 12 dB under.
@@ -57,6 +56,13 @@ const LOUDNESS_STEP: i64 = 7;
 /// Every second beat, a backbeat, and every other bar, which head-only plays.
 const BEATS_A_BACKBEAT: i128 = 2;
 const EVERY_OTHER: i128 = 2;
+/// The places in a bar by how strong they are, the bar's start the strongest.
+const BAR_START: i64 = 0;
+const BAR_MIDDLE: i64 = 1;
+const ON_A_BEAT: i64 = 2;
+const ON_AN_EIGHTH: i64 = 3;
+const ON_A_SIXTEENTH: i64 = 4;
+const FINER: i64 = 5;
 /// The stages a part is played through, in order.
 const STAGES: usize = 8;
 
@@ -325,6 +331,27 @@ impl Musician {
             part.louder_by(self.loudness * LOUDNESS_STEP + wander);
         })
     }
+}
+
+/// How strong a start's place in the bar is, the bar's start the strongest.
+fn strength(start: Rational, bar: Rational, beat: Rational) -> i64 {
+    let within = start - bar * Rational::whole((start / bar).floor());
+    if within == Rational::ZERO {
+        return BAR_START;
+    }
+    if within == bar / Rational::whole(HALVES) {
+        return BAR_MIDDLE;
+    }
+    for (level, unit) in [
+        (ON_A_BEAT, beat),
+        (ON_AN_EIGHTH, beat / Rational::whole(HALVES)),
+        (ON_A_SIXTEENTH, beat / Rational::whole(QUARTERS_A_WHOLE_NOTE)),
+    ] {
+        if (within / unit).is_whole() {
+            return level;
+        }
+    }
+    FINER
 }
 
 /// The places of the parts that are notes.

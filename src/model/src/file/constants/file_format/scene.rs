@@ -21,14 +21,6 @@ impl SceneWords {
     pub const LAUNCH_TOGETHER: &'static str = "launch_together";
     pub const SECTION: &'static str = "section";
     pub const CHAINS: &'static str = "chains";
-    pub const DENSITY_START: &'static str = "density_start";
-    pub const DENSITY_END: &'static str = "density_end";
-    pub const DENSITY_OVER: &'static str = "density_over";
-    pub const DENSITY_THEN: &'static str = "density_then";
-    pub const ARTICULATE_START: &'static str = "articulate_start";
-    pub const ARTICULATE_END: &'static str = "articulate_end";
-    pub const ARTICULATE_OVER: &'static str = "articulate_over";
-    pub const ARTICULATE_THEN: &'static str = "articulate_then";
 }
 
 pub struct VelocityWords;

@@ -20,7 +20,6 @@ pub mod ramp;
 pub(crate) mod restart;
 pub mod scene_section;
 pub mod set_section;
-pub mod shape;
 pub mod sound_engine;
 pub mod step_direction;
 pub mod step_dot;

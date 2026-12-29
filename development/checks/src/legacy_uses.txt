@@ -8,7 +8,6 @@ src/model/src/objects/generators/chords.rs MSG_CAPTION_WORD
 src/model/src/objects/generators/hocket.rs MSG_CAPTION_WORD
 src/model/src/objects/generators/musician.rs MSG_CAPTION_WORD
 src/model/src/objects/generators/phrasing.rs MSG_CAPTION_WORD
-src/model/src/objects/generators/shapes.rs MSG_CAPTION_WORD
 src/model/src/objects/generators/timing.rs MSG_CAPTION_WORD
 src/model/src/objects/setlist/generator_order.rs listed_names
 src/model/src/objects/song/mod.rs melodic_count

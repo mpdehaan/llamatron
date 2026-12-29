@@ -1,4 +1,4 @@
-# A generator of shapes whose Density lasts a text that is no length of time, which opens with its default.
+# A Chords generator whose Every is a text that is no length of time, which opens with its default.
 scales:
   - { name: c_major, root: C, type: major }
 
@@ -8,7 +8,7 @@ patterns:
     degree: [1, 2, 3, 4]
 
 generators:
-  - { name: rise, kind: shapes, density_start: 20, density_over: "(whole)" }
+  - { name: verse chords, kind: chords, mode: progression, chords: [1, 4], every: "(whole)" }
 
 songs:
   - name: song

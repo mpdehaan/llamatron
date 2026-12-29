@@ -18,7 +18,6 @@ pub mod progression;
 pub mod ready_bars;
 pub mod ready_progressions;
 pub mod registry;
-pub mod shapes;
 pub mod timing;
 
 use std::rc::Rc;

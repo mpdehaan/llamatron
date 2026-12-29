@@ -10,7 +10,7 @@ use crate::addresses::scope::ReadScope;
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::hand_playing::HandPlaying;
 use crate::objects::generators::{
-    accompaniment, arp, chords, hocket, musician, phrasing, shapes, timing, GeneratorSettings,
+    accompaniment, arp, chords, hocket, musician, phrasing, timing, GeneratorSettings,
     GeneratorSettingsContext,
 };
 use crate::objects::setlist::Setlist;
@@ -104,17 +104,6 @@ pub static GENERATOR_REGISTRY: &[GeneratorEntry] = &[
         label: phrasing::MSG_LABEL,
         info: |_| phrasing::MSG_INFO,
         layout: phrasing::layout,
-        hand_playing: None,
-        removed_settings: &[],
-        table: None,
-    },
-    GeneratorEntry {
-        name: generators::SHAPES,
-        section: generators::SHAPES,
-        built_in_place: None,
-        label: shapes::MSG_LABEL,
-        info: |_| shapes::MSG_INFO,
-        layout: shapes::layout,
         hand_playing: None,
         removed_settings: &[],
         table: None,

@@ -11,13 +11,12 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::{GeneratorKind, GeneratorRestart, ShapeWords};
+use llamatron_model::file::constants::file_format::{GeneratorKind, GeneratorRestart};
 use llamatron_model::objects::clip::settings::MAX_CLIP_REPEAT;
 use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::generators::chords::{self, ChordsMode};
 use llamatron_model::objects::generators::musician::TUNE_FROM;
-use llamatron_model::objects::generators::shapes::SWELL_ACCENT;
-use llamatron_model::objects::generators::{GeneratorSettings, CHORDS_FROM, RESTART};
+use llamatron_model::objects::generators::CHORDS_FROM;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_model::objects::instrument::Instrument;
@@ -29,6 +28,7 @@ use llamatron_synthesis::synth::oscillators::speech::SpeechCue;
 
 use crate::chord_source::ChordSource;
 use crate::clip::{Clip, ControlChange, Glides};
+use crate::clip_loudness::{ClipLoudness, PlacedRamp, PlacedVelocity, StoredLoudness};
 use crate::error::{refused, RenderError, Rendered};
 use crate::fades::{pattern_fades, ClipFade, ClipSpan, FadePair, PatternFades};
 use crate::generators::accompaniment::guitar::{ChordedGuitar, Guitar, GuitarPlace};
@@ -49,10 +49,6 @@ use crate::realizer::generator_steps::{GeneratorRunId, GeneratorStep};
 use crate::realizer::{ClipLocation, SceneRepeat, SongRealizer};
 use crate::registers::{draw_place, DrawAccess};
 use crate::said_lines::{count_said, line_cues, Cueing, LineCue, PassCounts, WordsLines};
-use crate::shapes::{
-    shape_values, ClipLoudness, ClipShapes, PlacedRamp, PlacedShape, PlacedVelocity, ShapeParts,
-    StoredLoudness, PLACED_SHAPES, SHAPES,
-};
 use crate::sound::Playable;
 use crate::timing::note_starts;
 
@@ -147,7 +143,8 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let PlayedPasses { clip, keyswitches: switched, plays } =
             self.play_passes(&player, scale, fill)?;
         let controls = clip.controls.clone();
-        let clip = if counting { clip } else { self.shaped(self.through_generators(clip)?)? };
+        let clip =
+            if counting { clip } else { self.with_loudness(self.through_generators(clip)?)? };
         let sounds = finished_sounds(&clip, looping, fill)?;
         // A looping clip is cut where its scene ends; one that doesn't loop sends all it played.
         let end = match fill {
@@ -331,9 +328,8 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                 let glides = Glides::of(self.realizer.glides_on(self.track));
                 Generator::Timing(timing.with_glides(glides))
             }
-            // A shape works on the finished clip and a Hocket deals its notes out as the clip is finished: neither runs as
-            // a step of the clip's generators.
-            GeneratorKind::Shapes | GeneratorKind::Hocket => return Ok(None),
+            // A Hocket deals its notes out as the clip is finished and does not run as a step of the clip's generators.
+            GeneratorKind::Hocket => return Ok(None),
             GeneratorKind::Arp => {
                 let seed =
                     self.realizer.generator_step_seed(self.scene, self.track, index as i128)?;
@@ -446,61 +442,15 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         self.realizer.continuation(self.clip_at(), key, step.restart())
     }
 
-    /// The clip with its Density, Swell and Articulate laid over it, the last Shapes generator of each its generators name, else
-    /// the clip's own Density or Articulate, else its scene's; and with how loud the clip and its scene play.
-    fn shaped(&self, clip: Clip) -> Rendered<Clip> {
-        let signature = self.realizer.time_signature();
-        let bar = signature.bar_length();
-        let mut named: HashMap<&str, GeneratorSettings> = HashMap::new();
-        for step in self.realizer.generator_steps(self.scene, self.track)?.iter() {
-            if step.kind != GeneratorKind::Shapes {
-                continue;
-            }
-            for shape in SHAPES {
-                if shape_values(ShapeParts::of(&step.settings, shape, bar), 0).is_some() {
-                    named.insert(shape, step.settings.clone());
-                }
-            }
-        }
+    /// The clip with its notes as loud as the clip, its scene and its track play them.
+    fn with_loudness(&self, clip: Clip) -> Rendered<Clip> {
+        let bar = self.realizer.time_signature().bar_length();
         let clip_length = clip.total_length()?;
         let scene_length = self.realizer.scene_length(self.scene)?;
-        let mut placed: HashMap<&str, PlacedShape> = HashMap::new();
-        for shape in SHAPES {
-            if let Some(settings) = named.get(shape) {
-                let accent = match *shape {
-                    ShapeWords::SWELL => settings.get(&SWELL_ACCENT),
-                    _ => 0,
-                };
-                let restart = settings.own(&RESTART);
-                let span = self.realizer.run_span(self.scene, restart, clip_length)?;
-                let offset = self.realizer.run_offset(self.scene, restart)?;
-                if let Some(values) = shape_values(ShapeParts::of(settings, shape, bar), accent) {
-                    placed.insert(shape, PlacedShape { values, span, offset });
-                }
-            } else if PLACED_SHAPES.contains(shape) {
-                if let Some(values) = shape_values(ShapeParts::of(self.clip_slot, shape, bar), 0) {
-                    placed.insert(shape, PlacedShape::from_the_start(values, clip_length));
-                } else if let Some(values) =
-                    shape_values(ShapeParts::of(self.scene.scene, shape, bar), 0)
-                {
-                    placed.insert(shape, PlacedShape::from_the_start(values, scene_length));
-                }
-            }
-        }
-        let velocity = self.placed_velocity(clip_length, scene_length, bar)?;
-        if placed.is_empty() && velocity.is_none() {
+        let Some(velocity) = self.placed_velocity(clip_length, scene_length, bar)? else {
             return Ok(clip);
-        }
-        let reshaping = ClipShapes {
-            density: placed.remove(ShapeWords::DENSITY),
-            swell: placed.remove(ShapeWords::SWELL),
-            articulate: placed.remove(ShapeWords::ARTICULATE),
-            velocity,
-            span: clip_length,
-            bar,
-            beat: signature.beat_length(),
         };
-        let sounds = reshaping.reshaped(&clip.resolved_sounds()?);
+        let sounds = velocity.applied_to(&clip.resolved_sounds()?);
         Ok(Clip { sounds, ..clip })
     }
 

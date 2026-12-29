@@ -69,7 +69,6 @@ The first box of each of these tabs says what the tab does.
 | Tab | What it is for |
 | --- | --- |
 | Velocity Ramps | Fading the clip in and out. See [Velocity and Velocity Ramps](SCENES.md#velocity-and-velocity-ramps). |
-| Shapes | Density and Articulate over the clip. A shape set here replaces the scene's. |
 | Reset Draws | The draws to start again when the clip starts. See [Draws](DRAWS.md#reset-draws-on-a-scene-and-a-clip). |
 | Chords, Arp, Accompaniment, Musician, Timing, Phrasing | Generators built into the clip, off by default. Turn one on with Enabled, or with a click on the square after the name of its tab: `□` is off, and `▣` is on. One that is on replaces the track's of the same kind. A drum track's clips have no Chords, Accompaniment or Phrasing tab, and a kit's no Arp. |
 | More Generators | Other generators. See [More Generators](#more-generators). |

@@ -6,6 +6,7 @@
 
 pub(crate) mod chord_source;
 pub mod clip;
+pub mod clip_loudness;
 pub(crate) mod clip_player;
 pub(crate) mod constants;
 pub mod error;
@@ -24,7 +25,6 @@ pub mod registers;
 pub(crate) mod render_cache;
 pub mod row_clock;
 pub mod said_lines;
-pub mod shapes;
 pub mod song_events;
 pub mod sound;
 pub(crate) mod statements;

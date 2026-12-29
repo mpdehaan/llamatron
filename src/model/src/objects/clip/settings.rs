@@ -3,8 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The clip's settings, each declared once, and where they stand: in the file's order, with the choices the set and the
 //! song offer, and the name, direction, follow action and scale a clip takes from above where it leaves them out. A
-//! clip's loudness, its shapes, its generators and the draws it starts again are the scene's settings, written under the
-//! same words.
+//! clip's loudness, its generators and the draws it starts again are the scene's settings, written under the same words.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::LabeledChoice;
@@ -35,18 +34,14 @@ use crate::objects::choices::follow_action::{FollowAction, FOLLOW_ACTION_NAMES};
 use crate::objects::choices::morph_style::MorphStyle;
 use crate::objects::choices::pattern_order::{PatternOrder, PATTERN_ORDER_NAMES};
 use crate::objects::choices::ramp::RampSettings;
-use crate::objects::choices::shape::Shape;
 use crate::objects::choices::step_direction::{StepDirection, STEP_DIRECTION_NAMES};
 use crate::objects::generators::registry::listed_generators;
-use crate::objects::generators::shapes::shape_entries;
 use crate::objects::ids::TrackId;
 use crate::objects::naming::rename_prompt;
 use crate::objects::pattern::DIRECTION as PATTERN_DIRECTION;
 use crate::objects::row_choices::{plain_choices, scale_choices};
 use crate::objects::scene::{self, draws_without_values, no_draws, resettable_draws};
-pub use crate::objects::scene::{
-    ARTICULATE, DENSITY, GENERATORS, RESET_DRAWS, VELOCITY, VELOCITY_IN, VELOCITY_OUT,
-};
+pub use crate::objects::scene::{GENERATORS, RESET_DRAWS, VELOCITY, VELOCITY_IN, VELOCITY_OUT};
 use crate::objects::setlist::{self, Setlist};
 use crate::objects::song::Song;
 use crate::objects::track_type::TrackType;
@@ -219,8 +214,6 @@ impl<'a> HasLayout<ClipContext<'a>> for ClipSlot {
         ];
         entries.extend(ramp_from_scene::<RAMP_IN>());
         entries.extend(ramp_from_scene::<RAMP_OUT>());
-        entries.extend(shape_entries::<_, _, { Shape::Density as usize }>());
-        entries.extend(shape_entries::<_, _, { Shape::Articulate as usize }>());
         entries.push(ObjectSetting::of(&BUILT_IN));
         entries.push(
             ObjectSetting::of(&RESET_DRAWS)
@@ -250,7 +243,6 @@ impl<'a> HasLayout<ClipContext<'a>> for ClipSlot {
         ObjectLayout::filed(entries)
             .with_tab(settings)
             .with_tab(scene::velocity_ramps_tab().with_info(labels::MSG_CLIP_VELOCITY_RAMPS_INFO))
-            .with_tab(scene::shapes_tab().with_info(labels::MSG_CLIP_SHAPES_INFO))
             .with_tab(scene::reset_draws_tab().with_info(labels::MSG_CLIP_RESET_DRAWS_INFO))
     }
 }

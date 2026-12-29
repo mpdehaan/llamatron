@@ -1,19 +1,22 @@
 version: 1.0.591
-title: Bolero swell
+title: Velocity ramp
 description: |-
-  one long crescendo in three, shaped by a scene's velocity and Swell
+  one long crescendo in three, made of each scene's Velocity and Velocity Ramp In
 
-  Bolero swell: an original piece: one tune and one snare rhythm, never changing, starting soft and
+  Velocity ramp: an original piece: one tune and one snare rhythm, never changing, starting soft and
   ending at full force, nine scenes of one unbroken crescendo, without one velocity changed in a
-  pattern. Run it with: llamatron examples/learning/14_bolero_swell.yml --to ableton --replace
+  pattern from scene to scene. Run it with: llamatron examples/learning/14_velocity_ramp.yml --to ableton --replace
 
-  A scene's Velocity scales each note's velocity by a percentage, and a scene's Velocity Ramp In
-  climbs to it across its bars from a start, itself a percentage of the scene's Velocity, so that
-  88% starts at 88% of it. The crescendo is a table of the scenes' own velocities, set on the Scene
-  page, each scene starting near where the one before ended. It starts soft but audible and climbs
-  evenly in loudness, each scene about 2 dB louder than the last: most instruments turn velocity
-  into loudness on a curve, so equal steps of velocity would sound slow at the start and sudden at
-  the end.
+  A scene's Velocity scales each note's velocity by a percentage. Its Velocity Ramps tab has two
+  boxes, Ramp In and Ramp Out, each with a Start, an End and an Over. Ramp In goes from its Start to
+  its End over the scene's first bars, as many as its Over says, and Ramp Out does the same over the
+  last bars. Start and End are percentages of the scene's Velocity, and one left empty is 100% of it.
+  Between the two the scene plays at its Velocity.
+
+  This piece uses Ramp In alone: each scene starts at 87% or 88% of its Velocity, near where the one
+  before ended, and climbs over 8 bars. It starts soft but audible and climbs evenly in loudness,
+  each scene about 2 dB louder than the last: most instruments turn velocity into loudness on a
+  curve, so equal steps of velocity would sound slow at the start and sudden at the end.
 
   scene  what plays                                       Velocity  Ramp In Start
   1      the snare's ostinato alone                        40%       88%
@@ -27,13 +30,12 @@ description: |-
   9      the final chords                                  100%
 
   The first three scenes keep the same instruments while only the loudness climbs, so you can
-  hear that the change is the velocity and not new parts. In the last scene the timpani run through
-  a Shapes generator called hits, its Swell at 100% with an accent of 30%, on top of the scene's velocity,
-  which makes every downbeat land harder.
+  hear that the change is the velocity and not new parts. In the last scene the timpani's notes are
+  written hard, at 125.
 
   All of this changes velocity, and how loud a velocity sounds is up to the instrument. Use
   velocity-sensitive instruments, such as most pianos, strings, brass and drum kits, or the
-  swell won't be heard: some synth presets ignore velocity.
+  crescendo won't be heard: some synth presets ignore velocity.
 real_time: true
 protected: true
 
@@ -97,13 +99,10 @@ patterns:
     step_size: 1/4
     degree: [1, ~, ~, 4, ~, ~, 1, ~, ~, 5, ~, ~, 1, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
     octave: [3, ~, ~, 3, ~, ~, 3, ~, ~, 3, ~, ~, 3, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
-    velocity: [96, ~, ~, 96, ~, ~, 96, ~, ~, 96, ~, ~, 96, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
-
-generators:
-  - { name: hits, kind: shapes, swell_start: 100, swell_end: 100, swell_accent: 30 }
+    velocity: [125, ~, ~, 125, ~, ~, 125, ~, ~, 125, ~, ~, 125, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
 
 songs:
-  - name: bolero_swell
+  - name: velocity_ramp
     tempo: 72
     time_signature: "3/4"
     scale: C Major
@@ -160,4 +159,4 @@ songs:
       - [9, 4, { patterns: [final_chords], loop: true }]
       - [9, 6, { patterns: [final_chords], loop: true }]
       - [9, 5, { patterns: [final_bass], loop: true }]
-      - [9, 7, { patterns: [timpani], generators: [{ name: hits }], loop: true }]
+      - [9, 7, { patterns: [timpani], loop: true }]

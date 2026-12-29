@@ -1,4 +1,4 @@
-song bolero_swell
+song velocity_ramp
 scene 0 tempo None
   snare length 6
     0 1/16 38 35

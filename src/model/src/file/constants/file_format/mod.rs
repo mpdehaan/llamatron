@@ -31,8 +31,7 @@ pub use draws::{
 };
 pub use generators::{
     AccompanimentStyle, AccompanimentWords, ChordQualityWords, GeneratorKind, GeneratorRestart,
-    NamedProgressionWords, ReadyBarWords, ShapeThenWords, ShapeWords, StrokeWords,
-    GENERATOR_ENABLED, GENERATOR_RESTART, PLACED_SHAPES, SHAPES,
+    NamedProgressionWords, ReadyBarWords, StrokeWords, GENERATOR_ENABLED, GENERATOR_RESTART,
 };
 pub(crate) use generators::{
     AccompanimentStyleWords, ApproachWords, ChordColorWords, SingleNotesWords, StrumDirectionWords,

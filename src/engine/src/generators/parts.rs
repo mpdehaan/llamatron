@@ -9,7 +9,7 @@ use llamatron_math::Rational;
 use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_synthesis::synth::note_details::NoteMarks;
 
-use crate::shapes::with_velocity;
+use crate::clip_loudness::with_velocity;
 use crate::sound::{NoteSound, Playable};
 
 #[derive(Clone, Debug)]

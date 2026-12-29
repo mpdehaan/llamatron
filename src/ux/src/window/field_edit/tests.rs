@@ -16,7 +16,6 @@ use llamatron_model::addresses::TrackRef;
 use llamatron_model::commands::command::Command;
 use llamatron_model::fields::shown_numbers::numbered;
 use llamatron_model::file::constants::file_format::SetSectionWords;
-use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::naming::MAX_NAME_LENGTH;
 use llamatron_model::objects::{pattern, setlist, track};
@@ -26,16 +25,16 @@ use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::text::labels::{
     MSG_ACCENT_LABEL, MSG_DEFAULT_WORDS, MSG_DESCRIPTION_LABEL, MSG_DETAILS_TAB,
-    MSG_LOWEST_OCTAVE_LABEL, MSG_OVER_SHAPE_PART, MSG_PROTECTED_LABEL, MSG_WORDS_LABEL,
-    MSG_WORDS_REMARK,
+    MSG_LOWEST_OCTAVE_LABEL, MSG_OVER_RAMP_PART, MSG_PROTECTED_LABEL, MSG_VELOCITY_RAMPS_TAB,
+    MSG_WORDS_LABEL, MSG_WORDS_REMARK,
 };
 use llamatron_strings::text::marks::MSG_NONE_SHOWN;
 use llamatron_strings::text::synths::{MSG_FILTER_TAB, MSG_OSCILLATORS_TAB};
 
 use super::*;
 use crate::description::subwindow::UiSubwindowDescription;
-use crate::testing::constants::{REDO_KEY, TEST_TRACK, UNDO_KEY, WINDOW_TESTS_FOLDER};
-use crate::testing::live_pages::{live_addresses, reader_on_generator};
+use crate::testing::constants::{REDO_KEY, TEST_SCENE, TEST_TRACK, UNDO_KEY, WINDOW_TESTS_FOLDER};
+use crate::testing::live_pages::live_addresses;
 use crate::testing::{
     gauge_drag_inputs, key_stroke, press_keys, UiDescriptionReader, UiReaderOpening,
 };
@@ -656,12 +655,17 @@ fn a_gauge_dragged_back_to_where_it_was_leaves_no_undo_step_and_nothing_unsaved(
 }
 
 /// While a gauge is dragged, the same spot gives the same value, whether the pointer comes to it straight or from further
-/// along the gauge: on Cutoff, whose steps are longer at higher values, and on a shape's Over, whose last bar length the
+/// along the gauge: on Cutoff, whose steps are longer at higher values, and on a ramp's Over, whose last bar length the
 /// longer drag goes past.
 #[test]
 fn a_spot_along_a_dragged_gauge_gives_the_same_value_from_either_side() {
-    let on_shape = || reader_on_generator(generators::SHAPES);
-    let cases: &[(UiReaderOpening, &str)] = &[(on_cutoff, CUTOFF), (on_shape, MSG_OVER_SHAPE_PART)];
+    let on_ramp = || {
+        let mut reader = UiDescriptionReader::new();
+        assert!(reader.click(TEST_SCENE, UiClickCount::Double));
+        assert!(reader.click(MSG_VELOCITY_RAMPS_TAB, UiClickCount::Single));
+        reader
+    };
+    let cases: &[(UiReaderOpening, &str)] = &[(on_cutoff, CUTOFF), (on_ramp, MSG_OVER_RAMP_PART)];
     for (open, label) in cases {
         let let_go_at_the_spot = |places: &[f64]| {
             let mut reader = open();

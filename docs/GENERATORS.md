@@ -1,7 +1,7 @@
 # Generators
 
 A generator changes how a clip's pattern plays. It can arpeggiate a chord,
-move a figure through a progression, strum, swell or share notes between
+move a figure through a progression, strum or share notes between
 tracks. The pattern itself does not change, and other clips that play it are
 not affected.
 
@@ -33,7 +33,6 @@ the set has no generators to add: make one first, in the sidebar's Generators.
 | [Hocket](generators/HOCKET.md) | Shares one track's notes among several tracks | `examples/learning/17_hocket_shanty.yml` |
 | [Musician](generators/MUSICIAN.md) | Plays a part as a band member would | `examples/learning/24_musician.yml` |
 | [Phrasing](generators/PHRASING.md) | Plays a tune in lines, with breaths | `examples/learning/23_phrasing.yml` |
-| [Shapes](generators/SHAPES.md) | Changes how many notes play, how loud and how long | `examples/by_genre/electronic/edm_density.yml` |
 | [Timing](generators/TIMING.md) | Plays chosen steps early, late, short or sliding | `examples/learning/12_acid_glide.yml` |
 
 [About Demos](DEMOS.md) shows which features every demo uses.
@@ -64,7 +63,7 @@ with `Space` or `ENTER`, or a click, to hear the part without it.
 
 Settings that are times, such as an arpeggiator's Step, choose from 1/64 up to
 16 bars, including triplet and dotted times. The first choice is the default,
-such as `(from pattern)` or `(whole)`.
+such as `(from pattern)`.
 
 ## Restart
 
@@ -77,8 +76,8 @@ choice.
 | "on new scene" | When a scene first plays, and not on its repeats |
 | "whole song" | Never. It continues from the top of the song. |
 
-With "whole song", a progression continues across scenes and a ramp can last
-the whole song. Each track has its own copy of the generator's progress.
+With "whole song", a progression continues across scenes. Each track has its
+own copy of the generator's progress.
 
 ## Rows of Steps
 
@@ -99,21 +98,6 @@ numbers over their switches. `ESC` goes back.
 
 Each edit is one undo step. When the steps do not fit, the page shows those
 around the cursor and says which, such as `‹ steps 1-15 ›`.
-
-## Shapes
-
-Density, Swell and Articulate each change from one percentage to another over
-time. Set Density and Articulate on a scene or a clip, or set all three with a
-[Shapes](generators/SHAPES.md) generator. A generator's is used first, then
-the clip's, then the scene's.
-
-![The Shapes tab of a clip](screenshots/shapes.png)
-
-| Setting | What it does |
-| --- | --- |
-| Start, End | The percentages at the start and at the end. `(none)` is 100%, which changes nothing. `Bksp` clears one. |
-| Over | How long the change takes, from 1/64 to 64 bars, shown as a gauge whose bar grows with the length. `[` and `]` step to the next shorter or longer length, and another length can be typed as a number of bars, such as 3/8. By default it is "(whole)", which is the whole scene or clip. |
-| Then | What happens after that. "hold" stays, "repeat" starts again and "bounce" goes back. |
 
 ## Chance
 

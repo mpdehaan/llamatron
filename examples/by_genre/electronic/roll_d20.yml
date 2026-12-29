@@ -262,8 +262,6 @@ patterns:
 generators:
   - { name: theme, kind: chords, mode: progression, chords: [1, 7, 6, 7, 1, 7, 5, 1] }
   - { name: crypt, kind: chords, mode: progression, chords: [1] }
-  - { name: fade, kind: shapes, swell_start: 100, swell_end: 40 }
-  - { name: grow, kind: shapes, swell_start: 50, swell_end: 110 }
 
 songs:
   - name: roll_d20
@@ -297,7 +295,7 @@ songs:
       - { id: 8, name: epilogue, tempo: 83 }
 
     clips:
-      - [1, 6, { patterns: [fifths], generators: [{ name: crypt }, { name: grow }], repeat: 8 }]
+      - [1, 6, { patterns: [fifths], generators: [{ name: crypt }], repeat: 8, velocity_in_start: 50, velocity_in_over: 8 }]
       - [1, 13, { patterns: [theme bells], loop: true }]
       - [2, 10, { patterns: [theme] }]
       - [2, 11, { patterns: [harp], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 7, 1, 7, 5, 1] } } }]
@@ -334,5 +332,5 @@ songs:
       - [7, 6, { patterns: [pedal], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 7, 1, 7, 5, 1] } } }]
       - [7, 1, { patterns: [march low], loop: true }]
       - [7, 13, { patterns: [toll], loop: true }]
-      - [8, 6, { patterns: [fifths], generators: [{ name: theme }, { name: fade }], repeat: 4 }]
+      - [8, 6, { patterns: [fifths], generators: [{ name: theme }], repeat: 4, velocity_out_end: 40, velocity_out_over: 4 }]
       - [8, 13, { patterns: [last bells], loop: true }]
