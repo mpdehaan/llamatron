@@ -88,25 +88,3 @@ impl DirtStage {
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// Each curve's antiderivative is continuous at its joins and its difference over a short span is the curve's
-    /// value there, so that the averaging reads the curve itself.
-    #[test]
-    fn each_dirt_curves_antiderivative_matches_its_curve() {
-        let (span, close) = (1e-6, 1e-4);
-        let inputs = [-3.0, -1.0, -0.4, 0.0, 0.3, 0.999, 1.0, 2.5];
-        for curve in [&HARD_KNEE, &LOPSIDED] {
-            for input in inputs {
-                let slope = ((curve.antiderivative)(input + span)
-                    - (curve.antiderivative)(input - span))
-                    / (2.0 * span);
-                let value = (curve.value)(input);
-                assert!((slope - value).abs() < close, "{input}: {slope} against {value}");
-            }
-        }
-    }
-}

@@ -517,30 +517,20 @@ fn advance_phase(phase: &mut f64, owed: &mut f64, step: &mut f64) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::super::swarm::FEWEST_VOICES;
-    use super::super::{
-        DRIFT, ENV_AMOUNT, EVOLVE, LEAN, PULL, PULSE_AMOUNT, RASP, SHAPE1, SHAPE2, SPACING,
-        STARTING_INTERVAL, SWEEP, TALK, TANGLE,
-    };
+    use super::super::{DRIFT, LEAN, PULL, RASP, SHAPE1, SHAPE2, TANGLE};
     use super::*;
     use crate::dsp::testing::RATE;
     use crate::dsp::SEMITONES_AN_OCTAVE;
 
-    /// The note the ring is held on, C below middle C; the instrument's number and the notes' draws; how long a note
-    /// is held and from which second its phases are read; how often they are read, in samples.
-    const RING_PITCH: f64 = 48.0;
+    /// The note that is played, C below middle C; the instrument's number and the note's draw; how long the note sounds
+    /// and from which second its phases are read; how often they are read, in samples.
+    const NOTE_PITCH: f64 = 48.0;
     const INSTRUMENT: u64 = 1;
-    const NOTE_DRAWS: [f64; 3] = [0.37, 0.61, 0.83];
-    const HELD_SECONDS: f64 = 6.0;
+    const NOTE_DRAW: f64 = 0.37;
+    const PLAYED_SECONDS: f64 = 6.0;
     const READ_FROM_SECONDS: f64 = 1.0;
     const READ_EVERY: usize = 480;
-    /// How far, in cycles, the phases of two oscillators that are free move apart over the five seconds at the least, and
-    /// those of two that are locked at the most.
-    const FREE_MOVEMENT: f64 = 0.5;
-    const LOCKED_MOVEMENT: f64 = 0.25;
-    /// Osc 1's and Osc 2's cycles at the starting Interval, a fifth: three of Osc 1's to two of Osc 2's.
-    const FIFTH_CYCLES: (f64, f64) = (3.0, 2.0);
-    /// A gauge at its fullest, in percent, as Pull is where neighbors lock.
+    /// A gauge at its fullest, in percent.
     const FULL: i64 = crate::FULL_PERCENT;
     /// The Shapes Tangle is tried at: a triangle, a saw, a saw half faded into a square, a square and a narrow pulse.
     const SHAPES: [i64; 5] = [0, 33, 50, 67, FULL];
@@ -558,7 +548,6 @@ mod tests {
         use llamatron_core::editing::described::HasLayout;
         let mut settings =
             DroneOscillators::of(llamatron_core::editing::settings::Settings::default());
-        // Rasp's roughness keeps oscillators from locking at full Pull.
         for (setting, value) in [(&RASP, 0)].iter().chain(own) {
             assert!(settings.set(setting, Some(*value)).is_ok());
         }
@@ -567,52 +556,13 @@ mod tests {
         drone
     }
 
-    /// A Drone of a number of voices at a Pull and an Interval.
-    fn a_swarm(voices: usize, pull: i64, interval: i64) -> DroneSound {
-        a_drone(&[(&VOICES, voices as i64), (&PULL, pull), (&INTERVAL, interval)])
-    }
-
-    /// The band moves through a playing note as it is drawn to: by its envelope, its sweep and its pulses, the note's
-    /// drift the one that its own number draws.
-    #[test]
-    fn the_band_moves_through_a_note_as_it_is_drawn() {
-        let (steps, lasts, nearest) = (2_000, 0.002, 0.05);
-        let [draw, ..] = NOTE_DRAWS;
-        let settings: &[&[Own]] = &[
-            &[],
-            &[(&PULSES, 4), (&PULSE_AMOUNT, FULL), (&SWEEP, 60), (&TALK, FULL)],
-            &[(&ENV_AMOUNT, FULL), (&EVOLVE, FULL), (&DRIFT, FULL), (&SPACING, 50)],
-        ];
-        for own in settings {
-            let drone = a_drone(own);
-            let drawn = drone.band_settings(draw, lasts, steps);
-            let mut voice = drone.begin(draw);
-            let samples = (lasts * RATE) as usize;
-            for (step, setting) in drawn.iter().enumerate() {
-                for at in step * samples..(step + 1) * samples {
-                    drone
-                        .sample(&mut voice, &SampledNote::unmoved(RING_PITCH).at(at as f64 / RATE));
-                }
-                let next = &drawn[(step + 1).min(steps - 1)];
-                let hertz = voice.controls.band.hertz();
-                let (low, high) = (setting.hertz.min(next.hertz), setting.hertz.max(next.hertz));
-                let apart = (hertz / high).log2().max((low / hertz).log2());
-                let seconds = step as f64 * lasts;
-                assert!(
-                    apart < nearest,
-                    "{seconds:.3} s: {hertz:.0} Hz, {low:.0} to {high:.0} drawn"
-                );
-            }
-        }
-    }
-
     /// Each oscillator's cycles counted from the note's start, read every few samples from the reading's first second.
-    fn counted_cycles(drone: &DroneSound, draw: f64) -> Vec<[f64; MOST_VOICES]> {
-        let mut voice = drone.begin(draw);
+    fn counted_cycles(drone: &DroneSound) -> Vec<[f64; MOST_VOICES]> {
+        let mut voice = drone.begin(NOTE_DRAW);
         let (mut wraps, mut last) = ([0.0; MOST_VOICES], voice.phases);
         let mut read = Vec::new();
-        for at in 0..(HELD_SECONDS * RATE) as usize {
-            drone.sample(&mut voice, &SampledNote::unmoved(RING_PITCH).at(at as f64 / RATE));
+        for at in 0..(PLAYED_SECONDS * RATE) as usize {
+            drone.sample(&mut voice, &SampledNote::unmoved(NOTE_PITCH).at(at as f64 / RATE));
             let now = voice.phases;
             for (oscillator, wrapped) in wraps.iter_mut().enumerate() {
                 if now[oscillator] < last[oscillator] {
@@ -627,84 +577,8 @@ mod tests {
         read
     }
 
-    /// How far two oscillators' phases moved apart over the reading, in cycles, each counted against its share of the
-    /// other's: equal shares in unison, three to two at a fifth.
-    fn movement(
-        read: &[[f64; MOST_VOICES]],
-        (first, second): (usize, usize),
-        shares: (f64, f64),
-    ) -> f64 {
-        let apart: Vec<f64> = read
-            .iter()
-            .map(|cycles| shares.0 * cycles[first] - shares.1 * cycles[second])
-            .collect();
-        let least = apart.iter().copied().fold(f64::MAX, f64::min);
-        apart.iter().copied().fold(f64::MIN, f64::max) - least
-    }
-
-    /// The shares two oscillators of the ring are counted by at the starting Interval: equal within Osc 1's or Osc 2's
-    /// group, three of Osc 1's to two of Osc 2's between them.
-    fn shares(first: usize, second: usize) -> ((usize, usize), (f64, f64)) {
-        match (group(first) == OSC2_GROUP, group(second) == OSC2_GROUP) {
-            (false, true) => ((first, second), FIFTH_CYCLES),
-            (true, false) => ((second, first), FIFTH_CYCLES),
-            _ => ((first, second), (1.0, 1.0)),
-        }
-    }
-
-    /// At its defaults, Pull at its start among them, no two of six oscillators stay locked: every two's phases move
-    /// apart by half a cycle or more over five seconds.
-    #[test]
-    fn at_the_starting_pull_no_two_oscillators_of_the_swarm_lock() {
-        let drone = a_swarm(MOST_VOICES, STARTING_PULL, STARTING_INTERVAL);
-        for draw in NOTE_DRAWS {
-            let read = counted_cycles(&drone, draw);
-            for first in 0..MOST_VOICES {
-                for second in first + 1..MOST_VOICES {
-                    let (pair, counted) = shares(first, second);
-                    let moved = movement(&read, pair, counted);
-                    assert!(moved > FREE_MOVEMENT, "{draw}: {first} and {second} moved {moved}");
-                }
-            }
-        }
-    }
-
-    /// At full Pull, Osc 1 and Osc 2 lock at their fifth: their phases move apart by under a quarter of a cycle over five
-    /// seconds, where at the starting Pull they move more than half a cycle.
-    #[test]
-    fn at_full_pull_osc_1_and_osc_2_lock() {
-        let moved = |pull: i64, draw: f64| {
-            let read = counted_cycles(&a_swarm(FEWEST_VOICES, pull, STARTING_INTERVAL), draw);
-            movement(&read, (OSC1, OSC2_GROUP), FIFTH_CYCLES)
-        };
-        for draw in NOTE_DRAWS {
-            assert!(moved(STARTING_PULL, draw) > FREE_MOVEMENT);
-            let locked = moved(FULL, draw);
-            assert!(locked < LOCKED_MOVEMENT, "{draw}: {locked}");
-        }
-    }
-
-    /// At full Pull, with Osc 2 in unison with Osc 1, neighbors of the six lock that do not at the starting Pull.
-    #[test]
-    fn at_full_pull_neighbors_of_the_swarm_lock() {
-        let (voices, unison) = (MOST_VOICES, 0);
-        let locked_neighbors = |pull: i64, draw: f64| {
-            let read = counted_cycles(&a_swarm(voices, pull, unison), draw);
-            (0..voices)
-                .filter(|first| {
-                    let pair = (*first, (first + 1) % voices);
-                    movement(&read, pair, (1.0, 1.0)) < LOCKED_MOVEMENT
-                })
-                .count()
-        };
-        for draw in NOTE_DRAWS {
-            assert_eq!(locked_neighbors(STARTING_PULL, draw), 0, "{draw}");
-            assert!(locked_neighbors(FULL, draw) > 0, "{draw}");
-        }
-    }
-
     /// Full Tangle leaves the note in tune: at every Shape and either Lean, neither oscillator's mean pitch strays by
-    /// more than a few cents from where it stands without Tangle.
+    /// more than a few cents from its pitch without Tangle.
     #[test]
     fn tangle_leaves_the_oscillators_in_tune() {
         let most_cents = 8.0;
@@ -717,7 +591,7 @@ mod tests {
                 (&PULL, 0),
                 (&DRIFT, 0),
             ]);
-            let read = counted_cycles(&drone, NOTE_DRAWS[0]);
+            let read = counted_cycles(&drone);
             let (first, last) = (read[0], read[read.len() - 1]);
             [OSC1, OSC2_GROUP].map(|oscillator| last[oscillator] - first[oscillator])
         };

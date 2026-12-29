@@ -138,10 +138,9 @@ fn slid(instrument: &Instrument, first: f64, second: f64) -> Vec<f32> {
 /// Speech's Note trigger, which changes what each note of a pattern says (`synths/speech.rs`), the Guitar's Palm mute
 /// depth, Bend amount and Bend time, which act only on a note with Palm mute or Bend (`synths/guitar.rs`), its Strum
 /// chords, which acts only on notes that start together (`synths/guitar_chords.rs`), its Pick noise, which sounds
-/// before a note as the hand lands (`synths/guitar_pick_noise.rs`), its Strings ring, which acts once a note has ended
-/// (`synths/guitar_ringing.rs`), its Ring time, which acts once no note is down (`synths/guitar_ring_time.rs`), the
-/// bass's Tuning, which acts only on a note its strings place apart (`synths/guitar_bass.rs`), and the drum's knobs,
-/// which a hit renders apart.
+/// before a note as the hand lands (`synths/guitar_pick_noise.rs`), its Strings ring, which acts once a note has ended,
+/// and its Ring time, which acts once no note is down (`synths/guitar_ringing.rs`), the bass's Tuning, which acts only
+/// on a note its strings place apart (`synths/guitar_bass.rs`), and the drum's knobs, which a hit renders apart.
 fn tried_apart(part_type: &str, setting: &str) -> bool {
     matches!(
         (part_type, setting),

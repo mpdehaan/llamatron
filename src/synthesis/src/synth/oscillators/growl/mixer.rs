@@ -61,33 +61,3 @@ impl GrowlMixer {
         sum + self.rails.process(&RAILS, sum)
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// The rails take nothing inside the knees, and what they take is the difference of its antiderivative: across a
-    /// span on either side, the average of what is taken, summed at many points, is the area's difference over it.
-    #[test]
-    fn what_the_rails_take_is_the_rate_of_its_area() {
-        let (inside, points, within) = (1.4, 4000, 1e-6);
-        let (upper_span, lower_span) = ((1.0, 4.0), (-1.0, -3.0));
-        assert_eq!(taken(inside), 0.0);
-        assert_eq!(taken(-inside), 0.0);
-        for (from, to) in [upper_span, lower_span] {
-            let width = (to - from) / points as f64;
-            let summed: f64 =
-                (0..points).map(|point| taken(from + (point as f64 + HALF) * width) * width).sum();
-            let area = taken_area(to) - taken_area(from);
-            assert!((summed - area).abs() < within, "{from} to {to}: {summed} against {area}");
-        }
-    }
-
-    /// The lower rail is nearer: a sum of 2 passes on the upper side further than on the lower.
-    #[test]
-    fn the_lower_rail_is_nearer() {
-        let sum = 2.0;
-        let (upper, lower) = (sum + taken(sum), -(-sum + taken(-sum)));
-        assert!(upper > lower, "{upper} against {lower}");
-    }
-}

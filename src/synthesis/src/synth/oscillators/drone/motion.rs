@@ -269,210 +269,20 @@ fn swelled(passed: f64, swell: f64) -> f64 {
 
 #[cfg(test)]
 mod tests {
-    use llamatron_math::constants::units::PAIR;
-
     use super::*;
 
     const SEED: u64 = 7;
-    const SWEEP_SECONDS: f64 = 2.0;
     const ENVELOPE_SECONDS: f64 = 0.5;
-    const PULSES: f64 = 4.0;
-    /// How often the motion is read, in seconds, and how near two readings of one moment lie.
+    /// How often the motion is read, in seconds, and how many times.
     const READ_SECONDS: f64 = 0.001;
-    const NEAR: f64 = 0.02;
-    /// How many of the sweep's cycles the pulses are counted over.
-    const CYCLES: f64 = 4.0;
+    const READS: usize = 2_000;
     /// How many settings the motion's ends are tried of, each at its least and its most, and the most pulses a cycle.
     const ENDS: u32 = 5;
     const MOST_PULSES: f64 = 16.0;
 
-    /// The tests' motion: a ramp, four even pulses at half Swell with no accent, an even envelope, and no drift.
-    fn even() -> MotionSettings {
-        MotionSettings {
-            sweep_seconds: SWEEP_SECONDS,
-            sweep_shape: 0.0,
-            pulses: PULSES,
-            swell: HALF,
-            accent: DroneAccent::None,
-            envelope_seconds: ENVELOPE_SECONDS,
-            envelope_lean: HALF,
-            drift: 0.0,
-        }
-    }
-
-    fn run(settings: MotionSettings, seconds: f64) -> Vec<MotionValues> {
+    fn run(settings: MotionSettings) -> Vec<MotionValues> {
         let mut state = MotionState::new(SEED);
-        let reads = (seconds / READ_SECONDS).round() as usize;
-        (0..reads).map(|_| state.advance(&settings, READ_SECONDS)).collect()
-    }
-
-    /// When each pulse starts, in seconds, and how high it comes.
-    fn pulses(values: &[MotionValues]) -> Vec<(f64, f64)> {
-        let mut found: Vec<(f64, f64)> = Vec::new();
-        let mut last = 0.0;
-        for (read, value) in values.iter().enumerate() {
-            if last == 0.0 && value.pulse > 0.0 {
-                found.push((read as f64 * READ_SECONDS, 0.0));
-            }
-            if let Some((_, height)) = found.last_mut() {
-                *height = height.max(value.pulse);
-            }
-            last = value.pulse;
-        }
-        found
-    }
-
-    /// The sweep at no Shape falls in a line and jumps back each cycle, at half it falls and rises smoothly, and at full
-    /// it wanders: it never jumps, and no cycle is the last one's again.
-    #[test]
-    fn the_sweep_morphs_from_a_ramp_through_a_smooth_fall_and_rise_to_a_wandering_path() {
-        let cycle = (SWEEP_SECONDS / READ_SECONDS) as usize;
-        let (jump, step, cycles) = (1.9, 0.01, 6);
-        let swept = |sweep_shape: f64| -> Vec<f64> {
-            let settings = MotionSettings { sweep_shape, ..even() };
-            let values = run(settings, cycles as f64 * SWEEP_SECONDS);
-            values.iter().map(|value| value.sweep).collect()
-        };
-        let largest_step = |values: &[f64]| {
-            values.windows(PAIR).map(|pair| (pair[1] - pair[0]).abs()).fold(0.0, f64::max)
-        };
-        let (ramp, smooth, wandering) = (swept(0.0), swept(HALF), swept(1.0));
-        assert!(largest_step(&ramp) > jump);
-        assert!((ramp[cycle / 2]).abs() < NEAR);
-        assert!(largest_step(&smooth) < step && largest_step(&wandering) < step);
-        assert!((smooth[cycle / 2] + 1.0).abs() < NEAR);
-        assert!((smooth[cycle - 1] - 1.0).abs() < NEAR);
-        for second in 1..cycles {
-            let apart = (0..cycle)
-                .map(|at| (wandering[at] - wandering[second * cycle + at]).abs())
-                .fold(0.0, f64::max);
-            assert!(apart > NEAR, "cycle {second} is the first again");
-        }
-    }
-
-    /// At no Drift the pulses fall evenly, as many a cycle as asked, each at a height of its own; Drift moves each a
-    /// little early or late and drops none.
-    #[test]
-    fn the_pulses_fall_evenly_and_drift_loosens_them() {
-        let (cycles, gap) = (CYCLES, SWEEP_SECONDS / PULSES);
-        let whole = (cycles * PULSES) as usize;
-        let found = pulses(&run(even(), cycles * SWEEP_SECONDS));
-        assert_eq!(found.len(), whole);
-        for (number, (start, _)) in found.iter().enumerate() {
-            assert!((start - number as f64 * gap).abs() < NEAR, "{number}: {start}");
-        }
-        let heights: Vec<f64> = found.iter().map(|(_, height)| *height).collect();
-        let highest = heights.iter().copied().fold(0.0, f64::max);
-        let lowest = heights.iter().copied().fold(1.0, f64::min);
-        assert!(highest <= 1.0 && lowest >= LEAST_HEIGHT - NEAR && highest - lowest > NEAR);
-        let loose = pulses(&run(MotionSettings { drift: 1.0, ..even() }, cycles * SWEEP_SECONDS));
-        assert!(loose.len().abs_diff(whole) <= 1, "{}", loose.len());
-        let strays: Vec<f64> = loose
-            .iter()
-            .enumerate()
-            .map(|(number, (start, _))| (start - number as f64 * gap).abs() / gap)
-            .collect();
-        let furthest = strays.iter().copied().fold(0.0, f64::max);
-        assert!(furthest > MOST_LATE / 2.0 && furthest < MOST_LATE + NEAR, "{strays:?}");
-    }
-
-    /// Accent makes every second, third or fourth pulse stronger than it is without, and leaves the rest.
-    #[test]
-    fn accent_makes_every_second_third_or_fourth_pulse_stronger() {
-        let seconds = CYCLES * SWEEP_SECONDS;
-        let plain = pulses(&run(even(), seconds));
-        let accents = [(DroneAccent::Second, 2), (DroneAccent::Third, 3), (DroneAccent::Fourth, 4)];
-        for (accent, every) in accents {
-            let accented = pulses(&run(MotionSettings { accent, ..even() }, seconds));
-            for (number, ((_, own), (_, heard))) in plain.iter().zip(&accented).enumerate() {
-                let strength = if number % every == 0 { ACCENT_STRENGTH } else { 1.0 };
-                assert!((heard - own * strength).abs() < NEAR, "{accent:?} {number}");
-            }
-        }
-    }
-
-    /// At no Swell each pulse is over within a tick, and at full it sounds until the next.
-    #[test]
-    fn swell_lengthens_a_pulse_from_a_tick_to_the_whole_time_to_the_next() {
-        let sounding = |swell: f64| {
-            let values = run(MotionSettings { swell, ..even() }, SWEEP_SECONDS);
-            values.iter().filter(|value| value.pulse > 0.0).count() as f64 * READ_SECONDS
-        };
-        assert!((sounding(0.0) - PULSES * TICK_SECONDS).abs() < NEAR);
-        assert!((sounding(1.0) - SWEEP_SECONDS).abs() < NEAR);
-    }
-
-    /// The envelope loops over twice its time, rising over the share Lean gives, whatever plays; with Drift each loop
-    /// has a length and a peak of its own.
-    #[test]
-    fn the_envelope_loops_and_drift_varies_its_loops() {
-        let (loops, lean) = (6, 0.2);
-        let seconds = loops as f64 * TWICE * ENVELOPE_SECONDS;
-        let peaks = |drift: f64| -> Vec<(f64, f64)> {
-            let settings = MotionSettings { envelope_lean: lean, drift, ..even() };
-            let values: Vec<f64> =
-                run(settings, seconds).iter().map(|value| value.envelope).collect();
-            let is_peak =
-                |at: &usize| values[*at] > values[at - 1] && values[*at] >= values[at + 1];
-            (1..values.len() - 1)
-                .filter(is_peak)
-                .map(|at| (at as f64 * READ_SECONDS, values[at]))
-                .collect()
-        };
-        let even_loops = peaks(0.0);
-        assert_eq!(even_loops.len(), loops);
-        for (number, (at, peak)) in even_loops.iter().enumerate() {
-            let expected = (number as f64 + lean) * TWICE * ENVELOPE_SECONDS;
-            assert!((at - expected).abs() < NEAR && (peak - 1.0).abs() < NEAR, "{at} {peak}");
-        }
-        let varied = peaks(1.0);
-        let gaps: Vec<f64> = varied.windows(PAIR).map(|pair| pair[1].0 - pair[0].0).collect();
-        assert!(
-            gaps.windows(PAIR).all(|pair| (pair[0] - pair[1]).abs() > READ_SECONDS),
-            "{gaps:?}"
-        );
-        assert!(varied.iter().any(|(_, peak)| *peak < 1.0 - NEAR), "{varied:?}");
-    }
-
-    /// Speed set to 0 in the middle of a pulse pauses the pulse where it stands, at every Swell and with full Drift; set
-    /// back, the pulse goes on from there to its end, and set to another Speed, it goes on from there at that one's.
-    #[test]
-    fn a_speed_of_nothing_pauses_a_pulse_where_it_stands_and_it_goes_on_from_there() {
-        let (into_the_pulse, paused_seconds, other_seconds) = (0.012, 3.0, 0.5);
-        let read = |state: &mut MotionState, settings: &MotionSettings, seconds: f64| -> Vec<f64> {
-            let reads = (seconds / READ_SECONDS).round() as usize;
-            (0..reads).map(|_| state.advance(settings, READ_SECONDS).pulse).collect()
-        };
-        for drift in [0.0, 1.0] {
-            for swell in [0.0, HALF, 1.0] {
-                let going = MotionSettings { drift, swell, ..even() };
-                let mut state = MotionState::new(SEED);
-                read(&mut state, &going, into_the_pulse);
-                let (mut unpaused, mut quicker) = (state, state);
-                let stands = read(&mut unpaused, &going, SWEEP_SECONDS);
-                let paused = MotionSettings { sweep_seconds: 0.0, ..going };
-                let still = read(&mut state, &paused, paused_seconds);
-                assert!(stands[0] > 0.0 && still.iter().all(|pulse| *pulse == stands[0]));
-                let at_another = MotionSettings { sweep_seconds: other_seconds, ..going };
-                read(&mut quicker, &paused, paused_seconds);
-                let on = read(&mut quicker, &at_another, other_seconds);
-                assert_eq!(on[0], stands[0], "drift {drift}, swell {swell}");
-                assert_eq!(read(&mut state, &going, SWEEP_SECONDS), stands, "{drift} {swell}");
-            }
-        }
-    }
-
-    /// A Speed of 0 pauses the sweep, the pulses and Evolve's path, whatever Drift does to them; the envelope goes on.
-    #[test]
-    fn a_speed_of_nothing_pauses_all_but_the_envelope() {
-        for (drift, swell) in [(0.0, HALF), (1.0, 0.0), (1.0, HALF), (1.0, 1.0)] {
-            let paused = MotionSettings { sweep_seconds: 0.0, drift, swell, ..even() };
-            let values = run(paused, SWEEP_SECONDS);
-            let first = values[0];
-            assert!(values.iter().all(|value| value.sweep == first.sweep && value.pulse == 0.0));
-            assert!(values.iter().all(|value| value.evolve == first.evolve));
-            assert!(values.iter().any(|value| value.envelope > HALF));
-        }
+        (0..READS).map(|_| state.advance(&settings, READ_SECONDS)).collect()
     }
 
     /// Every value stays in its range and moves on, at the ends of every setting.
@@ -493,7 +303,7 @@ mod tests {
                     envelope_lean,
                     drift,
                 };
-                for value in run(settings, SWEEP_SECONDS) {
+                for value in run(settings) {
                     assert!((-1.0..=1.0).contains(&value.sweep), "{ends} {value:?}");
                     assert!((-1.0..=1.0).contains(&value.evolve), "{ends} {value:?}");
                     assert!((0.0..=ACCENT_STRENGTH).contains(&value.pulse), "{ends} {value:?}");

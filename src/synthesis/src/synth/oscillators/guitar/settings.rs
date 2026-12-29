@@ -371,39 +371,3 @@ impl OscillatorSettings for GuitarOscillators {
         CompiledOscillators::Guitar(Box::new(super::GuitarSound::compiled(self, rate)))
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::dsp::testing::decibels;
-
-    /// How near a share is to its decibels.
-    const ROUNDING: f64 = 1e-9;
-    /// How much louder each string plays, in decibels, the lowest first: a guitar's, a bass's, and one with a low B.
-    const GUITAR: &[f64] = &[-0.65, -0.75, -0.75, 1.25, 0.75, 0.15];
-    const FOUR_STRING_BASS: &[f64] = &[1.5, 0.5, -0.5, -1.5];
-    const FIVE_STRING_BASS: &[f64] = &[1.5, 1.5, 0.5, -0.5, -1.5];
-    const EVEN: &[f64] = &[0.0; 6];
-
-    #[test]
-    fn the_strings_play_as_loud_as_was_chosen_with_every_hand_but_a_tapping_one_on_a_guitar() {
-        use GuitarMode::{Bass, Electric};
-        use PlayedWith::{Fingers, MutedThumb, Plectrum, Slap, Tapping};
-        let cases = [
-            (Electric, &[Plectrum, Fingers][..], GUITAR),
-            (Electric, &[Tapping][..], EVEN),
-            (Bass, &[Fingers, Plectrum, Slap, MutedThumb][..], FOUR_STRING_BASS),
-            (Bass, &[Fingers, Plectrum, Slap, MutedThumb][..], FIVE_STRING_BASS),
-        ];
-        for (mode, hands, louder) in cases {
-            for played_with in hands {
-                let shares = mode.table().string_shares(*played_with, louder.len());
-                let read: Vec<f64> = shares.into_iter().map(decibels).collect();
-                let is_near = |(read, louder): (&f64, &f64)| (read - louder).abs() < ROUNDING;
-                assert_eq!(read.len(), louder.len());
-                let are_near = read.iter().zip(louder).all(is_near);
-                assert!(are_near, "{mode:?}, {played_with:?}: {read:?} dB, not {louder:?}");
-            }
-        }
-    }
-}

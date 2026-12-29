@@ -28,7 +28,6 @@ use llamatron_synthesis::synth::oscillators::drone::constants as drone;
 use llamatron_synthesis::synth::oscillators::{self, Suitability};
 use llamatron_tests::sounds::{list, sent_spec, shown_rows};
 
-use crate::synths::drone_edits::SIDES;
 use crate::synths::testing::{
     differs, edit_turns, energy_of, held_through_edit, hertz_of, instrument, route, sound, text,
     typed, whole, EditPlayings, CHUNK, EDITED_AT, PITCH, RATE, VELOCITY,
@@ -36,7 +35,7 @@ use crate::synths::testing::{
 use crate::synths::tried::{effect_rows, effect_variants, stored, EffectRow, FULL_MIX};
 
 /// How many chunks are played before the edit, and in all.
-pub(super) const CHUNKS_BEFORE: usize = 40;
+const CHUNKS_BEFORE: usize = 40;
 const CHUNKS: usize = 80;
 /// The chord held: the test note, a major third and a fifth above.
 const CHORD: [f64; 3] = [PITCH, PITCH + 4.0, PITCH + 7.0];
@@ -47,7 +46,7 @@ const WHEEL_VALUE: f64 = 100.0;
 
 /// Whether the chord is held through the edit, or let go before it, so that only what the effects still ring is heard.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Chord {
+enum Chord {
     Held,
     LetGo,
 }
@@ -61,19 +60,9 @@ fn played_across(before: &Instrument, after: Option<&Instrument>) -> Vec<f32> {
     played_with(before, after, Chord::Held)
 }
 
-/// What `played_on_both_sides` plays on the left.
-fn played_with(before: &Instrument, after: Option<&Instrument>, chord: Chord) -> Vec<f32> {
-    let [left, _] = played_on_both_sides(before, after, chord);
-    left
-}
-
 /// A chord held or let go while one instrument plays, and the instrument the engine takes in its place partway, if any:
-/// its left and right.
-pub(super) fn played_on_both_sides(
-    before: &Instrument,
-    after: Option<&Instrument>,
-    chord: Chord,
-) -> [Vec<f32>; SIDES] {
+/// its left side.
+fn played_with(before: &Instrument, after: Option<&Instrument>, chord: Chord) -> Vec<f32> {
     let mut engine = AudioEngine::new(RATE, None);
     engine.set_instrument(0, Box::new(Patch::compiled(&sent_spec(before), RATE)));
     let event = |sample: i64, kind: i64, pitch: f64, velocity: f64| EngineEvent {
@@ -99,16 +88,15 @@ pub(super) fn played_on_both_sides(
         }
     }
     let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
-    let (mut lefts, mut rights) = (Vec::new(), Vec::new());
+    let mut lefts = Vec::new();
     for chunk in 0..CHUNKS {
         if let Some(after) = after.filter(|_| chunk == CHUNKS_BEFORE) {
             engine.set_instrument(0, Box::new(Patch::compiled(&sent_spec(after), RATE)));
         }
         engine.render((chunk * CHUNK) as i64, &mut left, &mut right);
         lefts.extend_from_slice(&left);
-        rights.extend_from_slice(&right);
     }
-    [lefts, rights]
+    lefts
 }
 
 /// An engine's sound moved by everything a sound remembers between samples apart from its voices: a free LFO and one
@@ -475,7 +463,7 @@ fn texture_space_size_edited_while_it_swells_glides_without_a_click() {
 
 /// The least share of the unedited tail's energy an edited tail keeps: an edit of Mix from all to nine tenths keeps
 /// about four fifths of it, a tail started again from silence almost none.
-pub(super) const LEAST_TAIL_SHARE: f64 = 0.5;
+const LEAST_TAIL_SHARE: f64 = 0.5;
 
 /// Every effect, walked from its registry in each combination of its choices it is tried in (an analog delay's bucket
 /// chain among them), edited while it still rings after a chord is let go goes on from its sound: with its Mix moved

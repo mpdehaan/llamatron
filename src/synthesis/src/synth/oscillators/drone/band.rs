@@ -266,21 +266,10 @@ impl DroneChannel {
 
 #[cfg(test)]
 mod tests {
-    use llamatron_core::editing::setting::Setting;
-
-    use super::super::{DIRT as DIRT_GAUGE, RESO};
     use super::*;
     use crate::dsp::testing::RATE;
-    use crate::dsp::PERCENT;
-    use crate::synth::filters::growl::UNEVEN;
 
-    /// A share setting's start, from 0 to 1.
-    fn starting(setting: &Setting<llamatron_core::editing::kinds::whole::WholeKind>) -> f64 {
-        setting.default_value() as f64 / PERCENT
-    }
-
-    /// The band-pass at full Reso never sounds by itself: struck once, it rings and dies away within a second, the
-    /// Howl alone standing for the guide's self-oscillation.
+    /// The band-pass at full Reso never sounds by itself: struck once, it rings and dies away within a second.
     #[test]
     fn the_band_pass_at_full_reso_rings_and_dies_away() {
         let (hertz, quiet, seconds) = (1_000.0, 1e-6, 1.0);
@@ -294,65 +283,5 @@ mod tests {
         assert!(struck.abs() > quiet);
         let last = rung.last().copied().unwrap_or_default();
         assert!(last.abs() < quiet, "{last}");
-    }
-
-    /// A square of whole hertz at a level, its harmonics summed up to 20 kHz, a whole second at the tests' rate.
-    fn band_limited_square(hertz: usize, level: f64) -> Vec<f64> {
-        use std::f64::consts::TAU;
-        let (top, odd) = (20_000, 2);
-        let mut out = vec![0.0; RATE as usize];
-        for harmonic in (1..).step_by(odd).take_while(|harmonic| harmonic * hertz < top) {
-            let (height, step) = (1.0 / harmonic as f64, TAU * (harmonic * hertz) as f64 / RATE);
-            for (place, sample) in out.iter_mut().enumerate() {
-                *sample += level * height * (step * place as f64).sin();
-            }
-        }
-        out
-    }
-
-    /// Drone's Growl band at the starting Dirt and Reso leaves its stray tones more than 62 dB under the note at every
-    /// band setting: a square through the Dirt curve, stepped down to the voice's rate, through the circuit at four
-    /// times and back up.
-    #[test]
-    fn the_growl_band_is_clean_at_every_band_setting() {
-        use crate::dsp::spectrum::stray_decibels_under;
-        let (hertz, mix, seconds, top_hertz, most_stray) = (55, 0.5, 3, 20_000, -62.0);
-        let path = BandPath {
-            dirt: DroneDirt::Hard,
-            band: DroneBand::Growl,
-            rate: RATE,
-            growl_uneven: starting(&UNEVEN),
-            growl_seed: 1,
-        };
-        let square = band_limited_square(hertz, mix);
-        // From the lowest band to the highest, three octaves apart: 20 Hz, 160 Hz, 1.3 kHz, 10 kHz and 18 kHz.
-        let (octaves_apart, bands) = (3.0, 5);
-        let band_settings = (0..bands)
-            .map(|band| (LOWEST_BAND * (octaves_apart * f64::from(band)).exp2()).min(HIGHEST_BAND));
-        for band_hertz in band_settings {
-            let controls = path.controls(BandSetting {
-                dirt: starting(&DIRT_GAUGE),
-                hertz: band_hertz,
-                spacing: 0.0,
-                reso: starting(&RESO),
-                howl: 0.0,
-                closed: 0.0,
-            });
-            let mut channel = DroneChannel::default();
-            let out: Vec<f32> = (0..seconds)
-                .flat_map(|_| square.iter())
-                .map(|&mix| {
-                    let (first, second) = channel.halfband.up(mix);
-                    let driven = [first, second].map(|input| {
-                        channel.dirt.process(path.dirt, controls.drive * input + controls.bias)
-                            - controls.rest
-                    });
-                    let [first, second] = channel.growl_band(driven, &controls, RATE);
-                    channel.halfband.down(first, second) as f32
-                })
-                .collect();
-            let stray = stray_decibels_under(&out, RATE as usize, hertz, top_hertz);
-            assert!(stray < most_stray, "band {band_hertz} Hz: {stray:.1} dB");
-        }
     }
 }

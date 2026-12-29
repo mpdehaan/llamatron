@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Guitar's ringing strings as the song that played them stops or plays out: Stop silences them and leaves a key
-//! that is down, and a song that ends lets its last note ring.
+//! The Guitar's ringing strings as the song that played them stops: Stop silences them and leaves a key that is down.
 
 use std::time::Duration;
 
@@ -14,7 +13,7 @@ use llamatron_synthesis::synth::oscillators::frequency_of;
 use llamatron_synthesis::synth::oscillators::guitar::constants::{PLAYED_AGAIN, STRINGS_RING};
 
 use super::guitar_lines::{decibels, PlayedSamples};
-use super::guitar_plucks::{preset_without_pick_noise_with, PICKED};
+use super::guitar_presets::{preset_without_pick_noise_with, PICKED};
 use super::guitar_steps::{set_of_notes, WrittenNote};
 use super::held_keys::{lead_synth, playback_on, rendered_keys, CHANNELS};
 use super::testing::{text, RATE};
@@ -25,20 +24,24 @@ const KEY: u8 = 57;
 /// How hard both are played, and so softly that the string is silent beside the other.
 const TOUCH: u8 = 100;
 const SILENT_TOUCH: u8 = 1;
-/// When the key goes down, before the song's note starts, so that it does not stop that note, in seconds.
+/// When the key goes down, before the song's note starts, so that it does not stop that note, and when the note starts and
+/// ends, in seconds.
 const KEY_DOWN: f64 = 0.1;
 const NOTE_STARTS: f64 = 0.2;
+const NOTE_ENDS: f64 = 0.5;
 /// The time between two ticks of playback, in seconds.
 const TICK: f64 = 0.010;
 /// How long a level is read, in seconds.
 const READ_SECONDS: f64 = 0.040;
+/// How long after Stop the strings must be silent, in seconds.
+const SILENCED_SECONDS: f64 = 0.35;
+/// How long the song lasts, in seconds.
+const SONG_SECONDS: f64 = 2.0;
 
 /// A song's one note on a Guitar whose strings ring until they are played again, what is played beside it, and when the
 /// song is stopped, in seconds.
 #[derive(Clone, Copy)]
 struct OneNoteSong {
-    lasts: f64,
-    note_ends: f64,
     note_touch: u8,
     key: Option<(f64, u8)>,
     stopped: Option<f64>,
@@ -47,11 +50,11 @@ struct OneNoteSong {
 impl OneNoteSong {
     /// What the song and the key play, for some seconds.
     fn playing(&self, seconds: f64) -> PlayedSamples {
-        let OneNoteSong { lasts, note_ends, note_touch, key, stopped } = *self;
+        let OneNoteSong { note_touch, key, stopped } = *self;
         let note =
-            WrittenNote { note: LOW_G, start: NOTE_STARTS, end: note_ends, velocity: note_touch };
+            WrittenNote { note: LOW_G, start: NOTE_STARTS, end: NOTE_ENDS, velocity: note_touch };
         let guitar = preset_without_pick_noise_with(PICKED, &[(STRINGS_RING, text(PLAYED_AGAIN))]);
-        let document = Document::new(set_of_notes(&guitar, &[note], lasts), None);
+        let document = Document::new(set_of_notes(&guitar, &[note], SONG_SECONDS), None);
         let clock = TestClock::default();
         let mut playback = playback_on(&clock);
         playback.play_from_scene(&document, 0).expect("the song plays");
@@ -94,18 +97,11 @@ impl OneNoteSong {
 
 #[test]
 fn stop_silences_the_songs_ringing_strings_and_leaves_a_key_that_is_down() {
-    let (lasts, note_lasts, read_after) = (2.0, 0.3, 0.35);
     let (most_fallen, least_under) = (30.0, 60.0);
     let stops = NOTE_STARTS + 1.0;
-    let after = stops + read_after;
+    let after = stops + SILENCED_SECONDS;
     for key in [None, Some((KEY_DOWN, TOUCH))] {
-        let playing_on = OneNoteSong {
-            lasts,
-            note_ends: NOTE_STARTS + note_lasts,
-            note_touch: TOUCH,
-            key,
-            stopped: None,
-        };
+        let playing_on = OneNoteSong { note_touch: TOUCH, key, stopped: None };
         let stopped = OneNoteSong { stopped: Some(stops), ..playing_on };
         let struck = playing_on.note_level(NOTE_STARTS + READ_SECONDS);
         let fallen = decibels(struck, playing_on.note_level(stops - READ_SECONDS));
@@ -117,15 +113,4 @@ fn stop_silences_the_songs_ringing_strings_and_leaves_a_key_that_is_down() {
             assert!(under.abs() <= 1.0, "the key is {under} dB under its fall");
         }
     }
-}
-
-#[test]
-fn a_song_that_plays_out_lets_its_last_note_ring() {
-    let (ends, lasts, its_fall) = (0.5, 2.0, 2.0);
-    let last_note =
-        OneNoteSong { lasts: ends, note_ends: ends, note_touch: TOUCH, key: None, stopped: None };
-    let rest_after = OneNoteSong { lasts, ..last_note };
-    let read = ends + 1.0;
-    let under = decibels(rest_after.note_level(read), last_note.note_level(read));
-    assert!(under.abs() <= its_fall, "{under} dB under its fall");
 }

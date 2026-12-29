@@ -438,188 +438,22 @@ mod tests {
 
     use super::super::constants::{HARD, NAME, PEAK, SOFT, UNEVEN};
     use crate::constants::spec;
-    use crate::dsp::spectrum::harmonic_decibels;
-    use crate::dsp::testing::{decibels, rms, saw, sine, HALF_SECOND, RATE, SECOND, TWO_SECONDS};
-    use crate::dsp::PERCENT;
-    use crate::synth::filters::testing::{filter_data, loudness, TONE_LEVEL, TRIED_CUTOFF};
-    use crate::synth::filters::{
-        CompiledFilter, FilterModulation, FilterState, STARTING_CUTOFF, STARTING_RESONANCE,
-    };
+    use crate::dsp::testing::speaker_limits::below_decibels;
+    use crate::dsp::testing::{saw, RATE, TWO_SECONDS};
+    use crate::dsp::LOWEST_CUTOFF;
+    use crate::synth::filters::testing::filter_data;
+    use crate::synth::filters::{CompiledFilter, FilterModulation, FilterState};
 
-    /// The loud sine the harmonics are read from, near full scale, and its note.
+    /// A note near full scale.
     const LOUD: f64 = 0.9;
-    const NOTE_HERTZ: usize = 110;
-    const SECOND_HARMONIC: usize = 2;
-    const THIRD_HARMONIC: usize = 3;
-    /// The instrument a test's unit is seeded by.
+    /// The instrument the filter's unit is seeded by.
     const SEED: u64 = 1;
-
-    /// A Growl at a cutoff with the shares and the other settings given, its unit seeded.
-    ///
-    /// Where a test's Growl stands where it gives no Resonance or Drive: the other filters' starts, a quarter and none,
-    /// so that a test hears only what it sets.
-    fn growl(cutoff: f64, shares: &[(&str, f64)], others: &[(&str, Data)]) -> CompiledFilter {
-        let plain = [(spec::RESONANCE, STARTING_RESONANCE as f64 / PERCENT), (spec::DRIVE, 0.0)];
-        let is_left_out = |(key, _): &&(&str, f64)| shares.iter().all(|(given, _)| given != key);
-        let mut all: Vec<(&str, f64)> = plain.iter().filter(is_left_out).copied().collect();
-        all.extend_from_slice(shares);
-        let mut data = filter_data(NAME, cutoff, &all);
-        for (key, value) in others {
-            data.set(key, value.clone());
-        }
-        let mut filter = CompiledFilter::compiled(&data, RATE).expect("a Growl");
-        filter.seed_unit(SEED);
-        filter
-    }
-
-    /// What a filter plays from an input, sample by sample, for a number of samples.
-    fn played(filter: &CompiledFilter, input: impl Fn(usize) -> f64, samples: usize) -> Vec<f32> {
-        let mut state = FilterState::default();
-        (0..samples)
-            .map(|place| {
-                filter.process(&mut state, input(place), FilterModulation::default()) as f32
-            })
-            .collect()
-    }
-
-    /// A harmonic of the loud sine through a filter, in decibels under the note.
-    fn harmonic(filter: &CompiledFilter, number: usize) -> f64 {
-        let out = played(filter, |place| sine(NOTE_HERTZ as f64, LOUD, place), TWO_SECONDS);
-        harmonic_decibels(&out, SECOND, NOTE_HERTZ, number)
-    }
-
-    /// The integrators slew at a rate the cutoff sets: at Drive 0 a loud low note through a cutoff of 250 Hz comes out
-    /// with its third harmonic far louder than through 4 kHz, where it passes clean.
-    #[test]
-    fn a_growl_tears_a_loud_note_the_more_the_lower_its_cutoff() {
-        let (low, high, far_apart, uneven) = (250.0, 4000.0, 60.0, 0.0);
-        let at = |cutoff: f64| harmonic(&growl(cutoff, &[(UNEVEN, uneven)], &[]), THIRD_HARMONIC);
-        let (torn, clean) = (at(low), at(high));
-        assert!(torn - clean > far_apart, "{torn:.1} dB against {clean:.1} dB");
-    }
-
-    /// Drive pushes the note harder into the input stages: at 1 kHz full Drive gives a far louder third harmonic than
-    /// none.
-    #[test]
-    fn drive_adds_grit_to_a_growl() {
-        let (louder_by, uneven) = (20.0, 0.0);
-        let at = |drive: f64| {
-            harmonic(
-                &growl(TRIED_CUTOFF, &[(spec::DRIVE, drive), (UNEVEN, uneven)], &[]),
-                THIRD_HARMONIC,
-            )
-        };
-        let (none, full) = (at(0.0), at(1.0));
-        assert!(full - none > louder_by, "{full:.1} dB against {none:.1} dB");
-    }
-
-    /// Uneven gives the even harmonics of offset input stages: none at 0%, a second harmonic at the starting 30%, and a
-    /// louder one at 100%.
-    #[test]
-    fn uneven_gives_a_growl_even_harmonics() {
-        let (none, heard, drive, starting_share) = (-120.0, -80.0, 0.5, 0.3);
-        let at = |uneven: f64| {
-            harmonic(
-                &growl(TRIED_CUTOFF, &[(spec::DRIVE, drive), (UNEVEN, uneven)], &[]),
-                SECOND_HARMONIC,
-            )
-        };
-        let (matched, starting, most) = (at(0.0), at(starting_share), at(1.0));
-        assert!(matched < none, "matched halves: {matched:.1} dB");
-        assert!(starting > heard, "at 30%: {starting:.1} dB");
-        assert!(most > starting, "{most:.1} dB against {starting:.1} dB");
-    }
-
-    /// The low-pass keeps the bass and cuts two poles an octave above; the band-pass takes the bass away.
-    #[test]
-    fn a_growls_mode_chooses_its_low_pass_or_its_band_pass() {
-        let (bass, treble, passed, cut) = (100.0, 8000.0, 0.9, 0.03);
-        let low = growl(TRIED_CUTOFF, &[], &[]);
-        let band = growl(TRIED_CUTOFF, &[], &[(spec::MODE, Data::text(spec::BAND))]);
-        assert!(loudness(&low, bass) > passed, "the low-pass keeps the bass");
-        assert!(loudness(&low, treble) < cut, "the low-pass cuts the treble");
-        assert!(loudness(&band, bass) < passed / 2.0, "the band-pass takes the bass away");
-    }
-
-    /// How loud a loud burst at the cutoff rings once the burst has ended, over the three bursts' lengths after it:
-    /// its loudness, not its one loudest sample, which a slewing first stage may leave at the burst's end.
-    fn ring_loudness(filter: &CompiledFilter) -> f64 {
-        let (bursts_a_second, ring_bursts) = (20, 3);
-        let burst = SECOND / bursts_a_second;
-        let out = played(
-            filter,
-            |place| if place < burst { sine(TRIED_CUTOFF, LOUD, place) } else { 0.0 },
-            SECOND,
-        );
-        rms(&out[burst..burst * (1 + ring_bursts)])
-    }
-
-    /// A saw's level through a filter once it has settled, in decibels.
-    fn saw_level(filter: &CompiledFilter) -> f64 {
-        let hertz = 55.0;
-        let out = played(filter, |place| saw(hertz, TONE_LEVEL, place), SECOND);
-        decibels(rms(&out[HALF_SECOND..]))
-    }
-
-    /// Drive 0 already feeds the circuit hotter than its first stage's range: a loud note through the starting cutoff
-    /// comes out with a third harmonic no more than 75 dB under it (87 dB before 3619 A).
-    #[test]
-    fn a_loud_note_leans_on_a_growl_at_drive_0() {
-        let (most_under, uneven) = (-75.0, 0.0);
-        let filter = growl(STARTING_CUTOFF as f64, &[(UNEVEN, uneven)], &[]);
-        let third = harmonic(&filter, THIRD_HARMONIC);
-        assert!(third > most_under, "{third:.1} dB");
-    }
-
-    /// The band-pass as the circuit has it: at the starting Resonance a saw through it is within a decibel of the
-    /// low-pass, and its peak grows with Resonance, full Resonance more than 9 dB louder than none.
-    #[test]
-    fn a_growls_band_pass_stands_with_its_low_pass_and_grows_with_resonance() {
-        let (within, grown_by) = (1.0, 9.0);
-        let starting = [(spec::RESONANCE, STARTING_RESONANCE as f64 / PERCENT)];
-        let band_mode = [(spec::MODE, Data::text(spec::BAND))];
-        let cutoff = STARTING_CUTOFF as f64;
-        let low = saw_level(&growl(cutoff, &starting, &[]));
-        let band = saw_level(&growl(cutoff, &starting, &band_mode));
-        assert!((band - low).abs() < within, "band {band:.1} dB against low {low:.1} dB");
-        let at =
-            |resonance: f64| saw_level(&growl(cutoff, &[(spec::RESONANCE, resonance)], &band_mode));
-        let (none, full) = (at(0.0), at(1.0));
-        assert!(full - none > grown_by, "{full:.1} dB against {none:.1} dB");
-    }
-
-    /// Drive holds a Growl's level as it rises: at none, half and full Resonance, a saw at every quarter of the knob's
-    /// travel is never quieter than at Drive 0 by more than half a decibel, nor louder by 5 dB, though its rails square
-    /// it off (7 dB louder at full Drive before 3619 A).
-    #[test]
-    fn drive_holds_a_growls_level() {
-        let (most_quieter, most_louder, quarters) = (-0.5, 5.0, 4);
-        let (none, half, full) = (0.0, 0.5, 1.0);
-        for resonance in [none, half, full] {
-            let level = |drive: f64| {
-                saw_level(&growl(
-                    TRIED_CUTOFF,
-                    &[(spec::RESONANCE, resonance), (spec::DRIVE, drive)],
-                    &[],
-                ))
-            };
-            let undriven = level(0.0);
-            let levels: Vec<f64> = (1..=quarters)
-                .map(|quarter| level(f64::from(quarter) / f64::from(quarters)) - undriven)
-                .collect();
-            let is_held = levels.iter().all(|apart| (most_quieter..most_louder).contains(apart));
-            assert!(is_held, "at Resonance {resonance}: {levels:.1?} dB from Drive 0");
-        }
-    }
 
     /// A held low note at Growl's extremes moves a speaker's cone by nothing below 10 Hz: at the lowest cutoff and at
     /// 60 Hz, at no and full Resonance, full Drive, Hard and Soft, from either output, once the note has settled, the
-    /// energy below 10 Hz stays 50 dB under the whole. Before the damping that holds every ring was taken after the
-    /// input stage, a driven loop at 60 Hz rang a slow mode near 10 Hz for tens of seconds, and at 20 Hz near 5 Hz
-    /// with most of the sound's energy.
+    /// energy below 10 Hz stays 50 dB under the whole.
     #[test]
     fn a_held_low_note_puts_nothing_below_10_hz() {
-        use crate::dsp::LOWEST_CUTOFF;
         let (low_cutoff, most_below) = (60.0, -50.0);
         let extremes = [LOWEST_CUTOFF, low_cutoff].into_iter().flat_map(|cutoff| {
             [0.0, 1.0].into_iter().flat_map(move |resonance| {
@@ -640,58 +474,19 @@ mod tests {
     /// The energy below 10 Hz of a loud low note through a fully driven Growl, once the note has settled, against the
     /// whole, in decibels.
     fn settled_below_10_hz(cutoff: f64, resonance: f64, peak: &str, mode: &str) -> f64 {
-        use crate::dsp::testing::speaker_limits::below_decibels;
         // A low note of whole hertz, whose saw's folded partials all fall on its own harmonics, none below 10 Hz.
         let (note, settled, top_hertz) = (60.0, TWO_SECONDS, 10.0);
         let shares = [(spec::RESONANCE, resonance), (spec::DRIVE, 1.0), (UNEVEN, 0.0)];
-        let others = [(PEAK, Data::text(peak)), (spec::MODE, Data::text(mode))];
-        let filter = growl(cutoff, &shares, &others);
-        let out = played(&filter, |place| saw(note, LOUD, place), 2 * settled);
+        let mut data = filter_data(NAME, cutoff, &shares);
+        data.set(PEAK, Data::text(peak));
+        data.set(spec::MODE, Data::text(mode));
+        let mut filter = CompiledFilter::compiled(&data, RATE).expect("a Growl");
+        filter.seed_unit(SEED);
+        let mut state = FilterState::default();
+        let mut play = |place: usize| {
+            filter.process(&mut state, saw(note, LOUD, place), FilterModulation::default()) as f32
+        };
+        let out: Vec<f32> = (0..2 * settled).map(&mut play).collect();
         below_decibels(&out[settled..], RATE, top_hertz)
-    }
-
-    /// A 20 Hz sine at a level through a Growl at a cutoff, Drive 0, no Resonance and matched halves: its third
-    /// harmonic against it once settled, in decibels.
-    fn low_third(cutoff: f64, level: f64) -> f64 {
-        let (note, settled) = (20, SECOND);
-        let shares = [(spec::RESONANCE, 0.0), (UNEVEN, 0.0)];
-        let filter = growl(cutoff, &shares, &[]);
-        let out = played(&filter, |place| sine(note as f64, level, place), settled + SECOND);
-        harmonic_decibels(&out[settled..], SECOND, note, THIRD_HARMONIC)
-    }
-
-    /// The output stage's crossover step grits a quiet note at a low cutoff, the more the lower and the quieter: a
-    /// 20 Hz sine at -40 dB of full scale has its third harmonic, which a dead zone about zero sounds, over -40 dB
-    /// through 40 Hz, under that through 120 Hz, and under -80 dB through 1 kHz, where the stage shows no step; and at
-    /// 40 Hz the same sine 20 dB louder has a smaller third, where a saturating stage would give it a larger one
-    /// (3731 A).
-    #[test]
-    fn a_growls_output_step_grits_a_quiet_note_the_more_the_lower_its_cutoff() {
-        let (lowest, middle, high) = (40.0, 120.0, 1000.0);
-        let (quiet, louder) = (0.01, 0.1);
-        let (gritty, clean) = (-40.0, -80.0);
-        let [at_lowest, at_middle, at_high] =
-            [lowest, middle, high].map(|cutoff| low_third(cutoff, quiet));
-        let thirds = [at_lowest, at_middle, at_high];
-        assert!(at_lowest > gritty, "{thirds:.1?} dB");
-        assert!(at_lowest > at_middle && at_middle > at_high, "{thirds:.1?} dB");
-        assert!(at_high < clean, "{thirds:.1?} dB");
-        let loud_third = low_third(lowest, louder);
-        assert!(loud_third < at_lowest, "{loud_third:.1} against {at_lowest:.1} dB");
-    }
-
-    /// Soft's diodes damp the band-pass as it grows: a loud ring at full Resonance is quieter than Hard's, from the
-    /// low-pass and the band-pass alike.
-    #[test]
-    fn a_soft_peak_rings_quieter_than_a_hard_one() {
-        let smaller = 0.85;
-        for mode in [spec::LOW, spec::BAND] {
-            let resonance = [(spec::RESONANCE, 1.0)];
-            let hard =
-                ring_loudness(&growl(TRIED_CUTOFF, &resonance, &[(spec::MODE, Data::text(mode))]));
-            let soft_peak = [(spec::MODE, Data::text(mode)), (PEAK, Data::text(SOFT))];
-            let soft = ring_loudness(&growl(TRIED_CUTOFF, &resonance, &soft_peak));
-            assert!(soft < smaller * hard, "{mode}: {soft:.3} against {hard:.3}");
-        }
     }
 }

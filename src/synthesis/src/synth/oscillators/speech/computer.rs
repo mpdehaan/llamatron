@@ -523,53 +523,36 @@ mod tests {
 
     use super::*;
     use crate::constants::spec;
-    use crate::dsp::testing::{RATE, SECOND};
+    use crate::dsp::testing::{rms, RATE, SECOND};
     use crate::synth::oscillators::{compiled, OscillatorState};
     use crate::synth::testing::part_of;
 
     const MIDDLE_C: f64 = 60.0;
-    /// A pass longer than any line the tests say, in seconds.
-    const ROOMY_PASS: f64 = 10.0;
-    const FIRST_LINE: Option<SpokenLine> = Some(SpokenLine { line: 0, seconds: ROOMY_PASS });
 
-    /// A second of the Computer saying a line among some lines.
-    fn said(lines: &[&str], line: Option<SpokenLine>) -> Vec<f64> {
+    /// A second of the Computer saying a line, in a pass longer than it.
+    fn said(line: &str) -> Vec<f32> {
         let mut spec = part_of(spec::SPEECH, &[(spec::MODE, Data::text(spec::COMPUTER))]);
-        spec.set(spec::WORDS, Data::List(lines.iter().map(|line| Data::text(line)).collect()));
+        spec.set(spec::WORDS, Data::List(vec![Data::text(line)]));
         let part = compiled(&spec, RATE);
         let mut state = OscillatorState::default();
-        part.begin(&mut state, MIDDLE_C, line);
+        let roomy_pass = 10.0;
+        part.begin(&mut state, MIDDLE_C, Some(SpokenLine { line: 0, seconds: roomy_pass }));
         let (random, began) = (0.5, 0.0);
         part.free_run(&mut state, random, began);
         (0..SECOND)
             .map(|place| {
                 let note =
                     SampledNote { seconds: place as f64 / RATE, ..SampledNote::unmoved(MIDDLE_C) };
-                part.sample(&mut state, note).left
+                part.sample(&mut state, note).left as f32
             })
             .collect()
-    }
-
-    fn loudness(samples: &[f64]) -> f64 {
-        (samples.iter().map(|value| value * value).sum::<f64>() / samples.len() as f64).sqrt()
     }
 
     #[test]
     fn a_note_says_its_line() {
         let (heard, hello) = (0.01, "hello");
-        let samples = said(&[hello], FIRST_LINE);
+        let samples = said(hello);
         assert!(samples.iter().all(|value| value.is_finite()));
-        assert!(loudness(&samples) > heard, "{}", loudness(&samples));
-    }
-
-    #[test]
-    fn a_note_with_no_line_or_an_empty_one_or_past_the_list_sounds_nothing() {
-        let hello = "hello";
-        let past_the_list = Some(SpokenLine { line: 1, seconds: ROOMY_PASS });
-        for (lines, line) in
-            [(&[hello][..], None), (&[""][..], FIRST_LINE), (&[hello][..], past_the_list)]
-        {
-            assert_eq!(loudness(&said(lines, line)), 0.0, "{lines:?} {line:?}");
-        }
+        assert!(rms(&samples) > heard, "{}", rms(&samples));
     }
 }

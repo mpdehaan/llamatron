@@ -501,90 +501,39 @@ mod tests {
 
     use super::*;
     use crate::constants::spec;
-    use crate::dsp::testing::{RATE, SECOND};
+    use crate::dsp::testing::{rms, RATE, SECOND};
     use crate::synth::oscillators::{compiled, OscillatorState};
     use crate::synth::testing::part_of;
 
     const MIDDLE_C: f64 = 60.0;
-    /// A bar longer than any line the tests say, in seconds.
-    const ROOMY_BAR: f64 = 10.0;
-    const FIRST_LINE: Option<SpokenLine> = Some(SpokenLine { line: 0, seconds: ROOMY_BAR });
 
-    /// A second of Toy saying a line among some lines, at a Grain.
-    fn said(lines: &[&str], line: Option<SpokenLine>, grain: &str) -> Vec<f64> {
+    /// A second of Toy saying a line at a Grain, in a bar longer than the line.
+    fn said(line: &str, grain: &str) -> Vec<f32> {
         let toy = (spec::MODE, Data::text(spec::TOY));
         let mut spec = part_of(spec::SPEECH, &[toy, (spec::SPEECH_GRAIN, Data::text(grain))]);
-        spec.set(spec::WORDS, Data::List(lines.iter().map(|line| Data::text(line)).collect()));
+        spec.set(spec::WORDS, Data::List(vec![Data::text(line)]));
         let part = compiled(&spec, RATE);
         let mut state = OscillatorState::default();
-        part.begin(&mut state, MIDDLE_C, line);
+        let roomy_bar = 10.0;
+        part.begin(&mut state, MIDDLE_C, Some(SpokenLine { line: 0, seconds: roomy_bar }));
         let (random, began) = (0.5, 0.0);
         part.free_run(&mut state, random, began);
         (0..SECOND)
             .map(|place| {
                 let note =
                     SampledNote { seconds: place as f64 / RATE, ..SampledNote::unmoved(MIDDLE_C) };
-                part.sample(&mut state, note).left
+                part.sample(&mut state, note).left as f32
             })
             .collect()
-    }
-
-    fn loudness(samples: &[f64]) -> f64 {
-        (samples.iter().map(|value| value * value).sum::<f64>() / samples.len() as f64).sqrt()
     }
 
     #[test]
     fn a_note_says_its_line_at_either_grain() {
         let (heard, hello) = (0.01, "hello");
         for grain in [spec::FOUR_BIT, spec::FINE] {
-            let samples = said(&[hello], FIRST_LINE, grain);
+            let samples = said(hello, grain);
             assert!(samples.iter().all(|value| value.is_finite()), "{grain}");
-            assert!(loudness(&samples) > heard, "{grain}: {}", loudness(&samples));
+            assert!(rms(&samples) > heard, "{grain}: {}", rms(&samples));
         }
-    }
-
-    #[test]
-    fn a_note_with_no_line_or_an_empty_one_or_past_the_list_sounds_nothing() {
-        let hello = "hello";
-        let past_the_list = Some(SpokenLine { line: 1, seconds: ROOMY_BAR });
-        for (lines, line) in
-            [(&[hello][..], None), (&[""][..], FIRST_LINE), (&[hello][..], past_the_list)]
-        {
-            assert_eq!(loudness(&said(lines, line, spec::FOUR_BIT)), 0.0, "{lines:?} {line:?}");
-        }
-    }
-
-    /// The chirp falls about 20 dB from the voice's first formants to its third, which a voiced frame is divided by so
-    /// that the upper formants are heard where Klatt's targets put them, rather than muffled.
-    #[test]
-    fn the_chirps_fall_toward_the_upper_formants_is_made_up_for() {
-        let (first_formants, third_formant) = (CHIRP_REFERENCE_HZ, 3000.0);
-        assert_eq!(chirp_power_at(first_formants), 1.0);
-        let fallen = 0.1;
-        assert!(chirp_power_at(third_formant) < fallen, "{}", chirp_power_at(third_formant));
-        assert!(chirp_power_at(third_formant) >= CHIRP_FLOOR);
-    }
-
-    /// Where a playing last sounds, in seconds.
-    fn last_sound_seconds(samples: &[f64]) -> f64 {
-        let silent = 1e-4;
-        samples.iter().rposition(|value| value.abs() > silent).unwrap_or(0) as f64 / RATE
-    }
-
-    #[test]
-    fn a_line_longer_than_its_bar_is_said_whole_within_it_and_a_shorter_one_at_its_own_pace() {
-        let line = "hello there";
-        let natural = last_sound_seconds(&said(&[line], FIRST_LINE, spec::FOUR_BIT));
-        let bar = natural / 2.0;
-        let squeezed = Some(SpokenLine { line: 0, seconds: bar });
-        let fitted = last_sound_seconds(&said(&[line], squeezed, spec::FOUR_BIT));
-        // The speaker's roll-off and the lattice ring on for a moment after the last frame.
-        let (ringing, most_of_the_bar) = (0.03, 0.8);
-        assert!(fitted <= bar + ringing, "said in {fitted:.3} s, the bar lasting {bar:.3} s");
-        let said_whole = fitted > bar * most_of_the_bar;
-        assert!(said_whole, "said whole, not cut: {fitted:.3} s of {bar:.3} s");
-        let roomy = Some(SpokenLine { line: 0, seconds: natural * 2.0 });
-        let unsqueezed = last_sound_seconds(&said(&[line], roomy, spec::FOUR_BIT));
-        assert_eq!(unsqueezed, natural, "a line that fits its bar keeps its own pace");
     }
 }

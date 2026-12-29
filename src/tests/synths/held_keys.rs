@@ -48,7 +48,7 @@ use llamatron_tests::sounds::{built_in, list, speech};
 use llamatron_tests::test_names::{AFTER, TRIED, TUNE};
 use llamatron_tests::track_id;
 
-use super::guitar_plucks::{
+use super::guitar_presets::{
     preset_named, preset_without_pick_noise, BASS_MUTED_THUMB, BASS_SLAPPED, FINGERSTYLE, PICKED,
     TAPPED,
 };

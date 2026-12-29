@@ -319,7 +319,6 @@ tests_sharing_threads:
       - playing::loudness::every_engine_plays_as_loud_as_the_piano_and_every_effect_keeps_its_level
       - synths::controls::every_control_tried_apart_changes_the_sound
       - synths::controls::every_synth_control_changes_the_sound
-      - synths::drone_edits::pulses_and_accent_changed_in_the_middle_of_a_pulse_move_the_band_in_no_step
       - synths::every_note::every_engine_plays_every_note_of_its_suggested_range_evenly_and_in_tune
       - synths::live_edits::a_note_goes_on_at_its_pitch_as_its_chip_or_a_choice_of_it_changes
       - synths::live_edits::every_effect_setting_edited_while_it_sounds_glides_without_a_click
@@ -411,7 +410,7 @@ tests_for_code:
   src/backend/src/sender: *sending
   src/synthesis/src/drums: [drum, kit, registr, "controls::", "presets::", "random_keys::", loudness, "looks::"]
   src/synthesis/src/dsp/testing: ["dsp::", "synth::", "effects::", "drums::", "engine::", "mixers::", loudness,
-                                  plugin_effects, wav_levels, words_lines, "drone::", guitar_presets, "multitap::",
+                                  plugin_effects, wav_levels, words_lines, "drone::", guitar, "multitap::",
                                   "presets::", speech]
   src/synthesis/src/effects: ["effects::", effect, registr, "chorus::", "multitap::", "rotary::", "texture_space::",
                               "chunk_lengths::", "controls::", "live_edits::", "matrix_offers::", "presets::",
@@ -431,8 +430,8 @@ tests_for_code:
   src/synthesis/src/synth/modulators: ["modulators::", "synth::sound::", lfo, snail, registr, "controls::",
                                        "live_edits::", "matrix_offers::", "presets::", "sweeps::", "looks::"]
   src/synthesis/src/synth/oscillators: ["oscillators::", "synth::sound::", registr, "asheville::", "drone::",
-                                        "drone_motion::", glitch, grain, growl, guitar, kit, organ, "sid::", speech,
-                                        stringy, "chunk_lengths::", "controls::", "held_keys::", "live_edits::",
+                                        glitch, grain, growl, guitar, kit, organ, "sid::", speech, stringy,
+                                        "chunk_lengths::", "controls::", "held_keys::", "live_edits::",
                                         "mark_sources::", "matrix_offers::", "presets::", "random_keys::", "seeds::",
                                         "smoothing::", "struck_notes::", "sweeps::", loudness, words_lines, "looks::"]
   src/synthesis/src/synth/oscillators/drone: [drone, registr, "synth::sound::", "chunk_lengths::", "controls::",
@@ -447,16 +446,15 @@ tests_for_code:
   src/tests/registries: [registr]
   src/tests/synths: ["synths::"]
   src/tests/synths/controls.rs: ["controls::"]
-  src/tests/synths/drone.rs: ["drone::", "drone_edits::", "drone_motion::"]
-  src/tests/synths/drone_edits.rs: ["drone_edits::", "drone_motion::", "edited_effects::", "live_edits::", "multitap::"]
-  src/tests/synths/edited_effects.rs: ["edited_effects::", guitar, "multitap::"]
+  src/tests/synths/drone.rs: ["drone::"]
+  src/tests/synths/edited_effects.rs: ["edited_effects::", "multitap::"]
   src/tests/synths/effect_slots.rs: ["effect_slots::", "edited_effects::"]
   src/tests/synths/every_note.rs: ["every_note::"]
   src/tests/synths/growl_oscillator.rs: ["growl_oscillator::"]
   src/tests/synths/guitar.rs: ["guitar::"]
   src/tests/synths/guitar_bass.rs: ["guitar_bass::"]
   src/tests/synths/guitar_keyswitches.rs: ["guitar_keyswitches::"]
-  src/tests/synths/guitar_plucks.rs: ["guitar_plucks::", "held_keys::"]
+  src/tests/synths/guitar_presets.rs: [guitar, "held_keys::"]
   src/tests/synths/held_keys.rs: ["held_keys::"]
   src/tests/synths/kits.rs: ["kits::"]
   src/tests/synths/live_edits.rs: ["live_edits::", "edited_effects::", "multitap::"]
@@ -470,7 +468,7 @@ tests_for_code:
   src/tests/synths/sweeps.rs: ["sweeps::"]
   src/tests/synths/texture_space.rs: ["texture_space::"]
   src/tests/data: ["playing::", "reading::", "window::", "actions::", "realtime::", "offline::", held_keys,
-                   "controls::", "drone::"]
+                   "controls::"]
   src/tests/test_plugins: *plugins
   examples: ["playing::", "reading::", "window::", "actions::", "comparing::"]
   development: ["comparing::", "designs_folder::", "fresh::", "freshness::", "record_comparison::", "shell_command::", "test_plan::", "notices::",

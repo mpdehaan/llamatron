@@ -3,8 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Amplifier: a guitar amplifier from its circuit, its speaker and the microphone before it.
 
-#[cfg(test)]
-mod breakup;
 mod cabinets;
 mod constants;
 #[cfg(test)]
@@ -14,14 +12,10 @@ mod microphone;
 pub(crate) mod models;
 mod pictures;
 mod power_stage;
-#[cfg(test)]
-mod reference;
 mod settings;
 mod sound;
 #[cfg(test)]
 mod sound_tests;
-#[cfg(test)]
-mod strays;
 mod supply;
 mod text;
 mod tone_filters;

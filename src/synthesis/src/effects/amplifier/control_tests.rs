@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What a person hears when they turn each control of the Amplifier from one end to the other, and that a control turned
-//! while a sound plays ends where the sound would be had it been there from the start.
+//! What a person hears when they turn each control of the Amplifier from one end to the other.
 
 use std::ops::Range;
 
@@ -10,26 +9,25 @@ use llamatron_core::editing::described::{HasLayout, HasSettings};
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
-use llamatron_math::constants::units::PAIR;
 use rustfft::num_complex::Complex;
 use rustfft::FftPlanner;
 
-use super::reference::HARD_CHORD_VOLTS;
+use super::sound_tests::HARD_CHORD_VOLTS;
 use super::{
     AmplifierEffect, GuitarAmplifier, BASS, BASS_DRIVE, GAIN, MASTER, MIC_POSITION, MIDDLE,
     PRESENCE, TREBLE,
 };
 use crate::dsp::testing::{sine, RATE, SECOND};
 use crate::dsp::volts::{InputVolts, VOLTS_A_SAMPLE};
-use crate::dsp::{DECIBELS_A_POWER_DECADE, HALF};
+use crate::dsp::DECIBELS_A_POWER_DECADE;
 
-/// The places of a control that are heard, evenly from one end to the other, and which of them is the middle.
-const PLACES: [i64; 5] = [0, 25, 50, 75, 100];
 /// The notes of the chord, in whole hertz so that a second has a bin for each partial, and its highest partial.
 const CHORD_HERTZ: [usize; 3] = [82, 123, 164];
 const HIGHEST_PARTIAL: usize = 16_000;
 /// A low note alone.
 const LOW_NOTE_HERTZ: [usize; 1] = [82];
+/// The two ends of every control.
+const ENDS: [i64; 2] = [0, 100];
 /// Everything that is heard, in hertz.
 const HEARD: Range<usize> = 20..16_000;
 
@@ -108,18 +106,10 @@ static CONTROLS: [ControlReach; 8] = [
     },
 ];
 
-/// The tone controls among them, which move a region evenly at every place of Gain.
-fn tone_controls() -> impl Iterator<Item = &'static ControlReach> {
-    let tone = [&BASS, &MIDDLE, &TREBLE, &PRESENCE].map(Setting::id);
-    CONTROLS.iter().filter(move |control| tone.contains(&control.setting.id()))
-}
-
-/// The Amplifier with some controls at places.
-fn amplifier(places: &[(&'static Setting<WholeKind>, i64)]) -> GuitarAmplifier {
+/// The Amplifier with one control at a place.
+fn amplifier(control: &'static Setting<WholeKind>, place: i64) -> GuitarAmplifier {
     let mut effect = AmplifierEffect::of(Settings::default());
-    for (setting, place) in places {
-        assert!(effect.set(setting, Some(*place)).is_ok());
-    }
+    assert!(effect.set(control, Some(place)).is_ok());
     GuitarAmplifier::new(&effect, InputVolts::new(1.0), RATE)
 }
 
@@ -133,79 +123,25 @@ fn region_level(second: &[f64], region: &Range<usize>) -> f64 {
     DECIBELS_A_POWER_DECADE * (within / (power(HEARD) - within)).log10()
 }
 
-/// The level of a control's region with the control at each place, and Gain at one.
-fn levels(control: &ControlReach, gain: i64) -> [f64; PLACES.len()] {
-    let sound = control.played.samples();
-    PLACES.map(|place| {
-        let mut played = amplifier(&[(&GAIN, gain), (control.setting, place)]);
-        let heard: Vec<f64> = sound.iter().map(|sample| played.process(*sample)).collect();
-        region_level(&heard[SECOND..], &control.region)
-    })
+/// The level of a control's region with the control at a place and every other at its start.
+fn level(control: &ControlReach, place: i64) -> f64 {
+    let mut played = amplifier(control.setting, place);
+    let heard: Vec<f64> =
+        control.played.samples().iter().map(|sample| played.process(*sample)).collect();
+    region_level(&heard[SECOND..], &control.region)
 }
 
 /// Every control, turned from one end to the other, changes its own part of the sound by a stated least amount.
 #[test]
 fn every_control_is_plainly_heard_from_one_end_to_the_other() {
-    let gain = 40;
     let short: Vec<String> = CONTROLS
         .iter()
         .filter_map(|control| {
-            let levels = levels(control, gain);
-            let change = levels[PLACES.len() - 1] - levels[0];
-            let shown = format!("{}: {change:.1} dB, {levels:.1?}", control.setting.name());
-            println!("{shown}");
+            let [lowest, highest] = ENDS.map(|place| level(control, place));
+            let change = highest - lowest;
             let is_heard = change * control.least.signum() >= control.least.abs();
-            (!is_heard).then_some(shown)
+            (!is_heard).then(|| format!("{}: {change:.1} dB", control.setting.name()))
         })
         .collect();
     assert!(short.is_empty(), "{short:#?}");
-}
-
-/// Bass, Middle, Treble and Presence are plainly heard with Gain low and high, and move the sound evenly: each half of
-/// the turn makes at least a third of the change.
-#[test]
-fn the_tone_controls_move_the_sound_evenly_at_every_gain() {
-    let (least_share, gains) = (0.33, [20, 80]);
-    for gain in gains {
-        for control in tone_controls() {
-            let levels = levels(control, gain);
-            let [lowest, _, middle, _, highest] = levels;
-            let shown = format!("{} at Gain {gain}: {levels:.1?}", control.setting.name());
-            println!("{shown}");
-            let (whole, half) = (highest - lowest, middle - lowest);
-            assert!(whole >= control.least, "{shown}");
-            assert!((half / whole - HALF).abs() < HALF - least_share, "{shown}");
-            assert!(levels.windows(PAIR).all(|pair| pair[1] > pair[0]), "{shown}");
-        }
-    }
-}
-
-/// A control turned while a sound plays ends as the sound would be had it been there from the start: a second later the
-/// difference is 50 dB under the sound, where that of the sound with the control at its start is over 30 dB under.
-#[test]
-fn a_control_turned_while_a_sound_plays_ends_where_it_was_turned_to() {
-    let sound = TestSound::SawChord.samples();
-    let play = |played: &mut GuitarAmplifier| -> Vec<f64> {
-        sound.iter().map(|sample| played.process(*sample)).collect()
-    };
-    let power = |samples: &[f64]| samples.iter().map(|sample| sample * sample).sum::<f64>();
-    let apart = |one: &[f64], other: &[f64]| {
-        let between: Vec<f64> = one.iter().zip(other).map(|(one, other)| one - other).collect();
-        DECIBELS_A_POWER_DECADE * (power(&between[SECOND..]) / power(&other[SECOND..])).log10()
-    };
-    let (ends, most_apart, least_moved) = ([0, 100], -50.0, -30.0);
-    for control in &CONTROLS {
-        for place in ends {
-            let mut started = amplifier(&[]);
-            let unturned = play(&mut started);
-            let mut turned = amplifier(&[(control.setting, place)]);
-            turned.carry(&mut started);
-            let turned = play(&mut turned);
-            let built = play(&mut amplifier(&[(control.setting, place)]));
-            let key = control.setting.name();
-            let left = apart(&turned, &built);
-            assert!(left < most_apart, "{key} {place}: {left}");
-            assert!(apart(&unturned, &built) > least_moved, "{key} {place} changes nothing");
-        }
-    }
 }

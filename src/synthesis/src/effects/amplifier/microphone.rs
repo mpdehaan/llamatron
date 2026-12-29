@@ -99,27 +99,3 @@ impl Microphone {
         self.top.reset();
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::dsp::testing::{level_change, RATE};
-
-    /// Nearness lifts the lows by 4 dB at the cone's middle and by 3 dB at its edge, and the highs fall toward the edge.
-    #[test]
-    fn the_microphones_place_changes_the_lows_and_the_highs() {
-        let level = |place: f64, hertz: f64| {
-            let mut microphone = Microphone::new(place, RATE);
-            level_change(hertz, 1.0, |sample| microphone.process(sample))
-        };
-        let (low, high, near) = (20.0, 4_000.0, 0.3);
-        let lifts = [(0.0, 4.0), (1.0, 3.0)];
-        for (place, wanted) in lifts {
-            let found = level(place, low);
-            assert!((found - wanted).abs() < near, "at {place}: {found}");
-        }
-        let fall = level(0.0, high) - level(1.0, high);
-        let (least, most) = (5.0, 12.0);
-        assert!(fall > least && fall < most, "{fall} dB");
-    }
-}

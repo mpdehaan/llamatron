@@ -38,58 +38,52 @@ pub(crate) struct WrittenNote {
     pub(crate) velocity: u8,
 }
 
-/// Set a row of a pattern on a step.
-pub(crate) fn set_step(pattern: &mut Pattern, row: &str, step: usize, value: Data) {
-    pattern.set_value(row, step, Some(value)).expect("the step's value");
-}
+impl WrittenNote {
+    /// The step it starts on.
+    fn step(&self) -> usize {
+        let step = (self.start * STEPS_A_SECOND as f64).round();
+        let is_on_step = (step / STEPS_A_SECOND as f64 - self.start).abs() < NEAR;
+        assert!(is_on_step, "{} s is on a step", self.start);
+        step as usize
+    }
 
-/// Write a note of C major on a step of a pattern, as long as a part of a whole note, at a velocity.
-pub(crate) fn write_note(
-    pattern: &mut Pattern,
-    step: usize,
-    (note, velocity): (u8, u8),
-    lasts: Rational,
-) {
-    let (degree, octave, sign) = key_degree(None, i64::from(note)).expect("a note of C major");
-    assert!(sign.is_none(), "{note} is a note of C major");
-    set_step(pattern, PatternRowWords::DEGREE, step, Data::whole(degree));
-    set_step(pattern, PatternRowWords::OCTAVE, step, Data::whole(octave));
-    set_step(pattern, PatternRowWords::VELOCITY, step, Data::whole(i64::from(velocity)));
-    set_step(pattern, PatternRowWords::GATE, step, Data::fraction(lasts));
-}
+    /// How long it lasts, as a part of a whole note.
+    fn length(&self) -> Rational {
+        let length = ((self.end - self.start) * LENGTHS_A_SECOND as f64).round() as i128;
+        Rational::new(length, LENGTHS_A_SECOND)
+    }
 
-/// Set a row of a pattern on every step that starts a note.
-pub(crate) fn set_on_every_note(pattern: &mut Pattern, row: &str, value: &Data) {
-    let steps = pattern.step_count() as usize;
-    for step in (0..steps).filter(|step| pattern.has_note(*step)).collect::<Vec<_>>() {
-        set_step(pattern, row, step, value.clone());
+    /// Write it, a note of C major, on its step of a pattern.
+    fn write_on(&self, pattern: &mut Pattern) {
+        let note = i64::from(self.note);
+        let (degree, octave, sign) = key_degree(None, note).expect("a note of C major");
+        assert!(sign.is_none(), "{note} is a note of C major");
+        for (row, value) in [
+            (PatternRowWords::DEGREE, Data::whole(degree)),
+            (PatternRowWords::OCTAVE, Data::whole(octave)),
+            (PatternRowWords::VELOCITY, Data::whole(i64::from(self.velocity))),
+            (PatternRowWords::GATE, Data::fraction(self.length())),
+        ] {
+            pattern.set_value(row, self.step(), Some(value)).expect("the step's value");
+        }
     }
 }
 
 /// A pattern of steps so many seconds long in all, at the tempo at which a whole note lasts a second, that plays notes at
 /// their times.
-pub(crate) fn pattern_of_notes(notes: &[WrittenNote], seconds: f64) -> Pattern {
+fn pattern_of_notes(notes: &[WrittenNote], seconds: f64) -> Pattern {
     let steps = (seconds * STEPS_A_SECOND as f64).ceil() as i64;
     let step_size = Rational::new(1, STEPS_A_SECOND);
     let mut pattern = Pattern::blank(steps, None, TrackType::Normal, step_size).expect("a pattern");
-    for WrittenNote { note, start, end, velocity } in notes {
-        let step = (start * STEPS_A_SECOND as f64).round();
-        let is_on_step = (step / STEPS_A_SECOND as f64 - start).abs() < NEAR;
-        assert!(is_on_step, "{start} s is on a step");
-        let length = ((end - start) * LENGTHS_A_SECOND as f64).round() as i128;
-        let lasts = Rational::new(length, LENGTHS_A_SECOND);
-        write_note(&mut pattern, step as usize, (*note, *velocity), lasts);
+    for note in notes {
+        note.write_on(&mut pattern);
     }
     pattern
 }
 
-/// A set whose one track, a Guitar, plays notes at their times, some seconds long.
+/// A set whose one track, a Guitar, plays notes at their times, some seconds long, a whole note lasting a second.
 pub(crate) fn set_of_notes(guitar: &Instrument, notes: &[WrittenNote], seconds: f64) -> Setlist {
-    at_whole_note_a_second(guitar, pattern_of_notes(notes, seconds))
-}
-
-/// A set whose one track, a Guitar, plays a pattern once, a whole note lasting a second.
-pub(crate) fn at_whole_note_a_second(guitar: &Instrument, pattern: Pattern) -> Setlist {
+    let pattern = pattern_of_notes(notes, seconds);
     let mut set = song_of_pattern(pattern, TrackType::Normal, guitar.clone());
     let tempo = Some(Rational::whole(WHOLE_NOTE_A_SECOND));
     set.song_mut(SONG).expect("the song").set(&song::TEMPO, tempo).expect("a tempo");

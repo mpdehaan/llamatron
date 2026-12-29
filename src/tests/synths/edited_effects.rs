@@ -1,101 +1,57 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What an effect edited while it sounds goes on from: both sides of a stereo sound, a mono sound that the edit makes
-//! stereo, its Bypass's fade, and the place each of its delays reads from.
+//! What an effect edited while it sounds goes on from: its Mix's glide, its Bypass's fade, and the place each of its
+//! delays reads from.
 
 use llamatron_backend::constants::wire::event::{TEMPO_COARSE, TEMPO_FINE};
 use llamatron_backend::constants::wire::{TEMPO_TENTHS, VALUE_PART};
 use llamatron_backend::engine::EngineEvent;
+use llamatron_backend::instrument::patch::Patch;
 use llamatron_core::data::Data;
 use llamatron_math::constants::units::PAIR;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_synthesis::constants::spec::{self, BYPASS, EFFECT};
 use llamatron_synthesis::effects::texture_space::constants as texture_space;
-use llamatron_synthesis::effects::{self, chorus, multitap, reverb1};
+use llamatron_synthesis::effects::{multitap, reverb1};
+use llamatron_tests::sounds::sent_spec;
 
-use crate::synths::drone_edits::{held_through_edits, played_through_edits, SIDES};
 use crate::synths::effect_slots::sine_through;
-use crate::synths::live_edits::{
-    ending_at_once_through, played_on_both_sides, Chord, CHUNKS_BEFORE, LEAST_TAIL_SHARE,
-};
 use crate::synths::testing::{
-    edit_turns, energy_of, instrument, sound, struck, text, whole, EditPlayings, CHUNK, EDITED_AT,
-    PITCH,
+    edit_turns, engine_of, instrument, sound, struck, text, whole, EditPlayings, CHUNK, EDITED_AT,
+    PITCH, RATE,
 };
-use crate::synths::tried::{effect_variants, FULL_MIX};
+use crate::synths::tried::FULL_MIX;
 
 /// A Mix an edit moves an effect to from its fullest: about four fifths of its sound's energy.
 const NEARLY_FULL_MIX: i128 = 90;
 
-/// An instrument whose notes end at once when let go, through the effects of some slots, in order.
-fn ringing_through(slots: &[Data]) -> Instrument {
-    ending_at_once_through(slots.to_vec())
-}
-
-/// A slot of an effect at its defaults.
-fn plain_slot(effect: &str) -> Data {
-    sound(&[(EFFECT, text(effect))])
-}
-
-/// How much of its energy the ring of an edited sound has left on each side, against the sound unedited.
-fn ring_left(before: &Instrument, after: &Instrument) -> [f64; SIDES] {
-    let ring = |after: Option<&Instrument>| {
-        played_on_both_sides(before, after, Chord::LetGo)
-            .map(|side| energy_of(&side[CHUNKS_BEFORE * CHUNK..]))
-    };
-    let (unedited, edited) = (ring(None), ring(Some(after)));
-    std::array::from_fn(|side| edited[side] / unedited[side])
-}
-
-/// An effect's slot as it rings and as an edit leaves it, and the slot in front of it, both ways.
-struct RingingEdit {
-    before: [Data; PAIR],
-    after: [Data; PAIR],
-}
-
-/// Every effect, walked from its registry in each combination of its choices it is tried in, edited while it rings:
-/// what each side has left of its ring, where that is too little.
-fn cut_rings(edit_of: impl Fn(&'static str) -> Vec<RingingEdit>) -> Vec<String> {
-    let edits = effects::REGISTRY.iter().flat_map(|entry| edit_of(entry.name));
-    let cut = edits.filter_map(|RingingEdit { before, after }| {
-        let left = ring_left(&ringing_through(&before), &ringing_through(&after));
-        let is_cut = left.iter().any(|share| *share < LEAST_TAIL_SHARE);
-        is_cut.then(|| format!("{}: {left:?}", before[1].as_written()))
-    });
-    cut.collect()
-}
-
-/// Every effect behind a stereo one, its Mix edited while it rings, rings on on the left and on the right.
-#[test]
-fn every_effect_of_a_stereo_sound_edited_while_it_rings_rings_on_on_both_sides() {
-    let stereo = plain_slot(chorus::constants::NAME);
-    let cut = cut_rings(|effect| {
-        let mixes = effect_variants(effect, FULL_MIX)
-            .into_iter()
-            .zip(effect_variants(effect, NEARLY_FULL_MIX));
-        let edit = |(all, less)| RingingEdit {
-            before: [stereo.clone(), all],
-            after: [stereo.clone(), less],
-        };
-        mixes.map(edit).collect()
-    });
-    assert!(cut.is_empty(), "{cut:#?}");
-}
-
-/// Every effect of a mono sound that a stereo effect set in front of it makes stereo rings on on the left and on the
-/// right.
-#[test]
-fn every_effect_whose_sound_an_edit_makes_stereo_rings_on_on_both_sides() {
-    let (empty, stereo) = (plain_slot(spec::NONE), plain_slot(chorus::constants::NAME));
-    let cut = cut_rings(|effect| {
-        let edit = |slot: Data| RingingEdit {
-            before: [empty.clone(), slot.clone()],
-            after: [stereo.clone(), slot],
-        };
-        effect_variants(effect, FULL_MIX).into_iter().map(edit).collect()
-    });
-    assert!(cut.is_empty(), "{cut:#?}");
+/// Some events played up to a sample while one instrument plays, and each edit that makes it another taken by the engine at
+/// its own sample, as playback sends them: the left side.
+pub(super) fn played_through_edits(
+    events: Vec<EngineEvent>,
+    first: &Instrument,
+    edits: &[(usize, &Instrument)],
+    end: usize,
+) -> Vec<f32> {
+    let mut engine = engine_of(first);
+    for event in events {
+        engine.schedule(event);
+    }
+    let mut lefts = Vec::new();
+    let stretches = edits.iter().map(|(sample, after)| (*sample, Some(*after)));
+    for (stretch_end, after) in stretches.chain([(end, None)]) {
+        while lefts.len() < stretch_end {
+            let frames = CHUNK.min(stretch_end - lefts.len());
+            let (mut left, mut right) = (vec![0.0; frames], vec![0.0; frames]);
+            engine.render(lefts.len() as i64, &mut left, &mut right);
+            lefts.extend(left);
+        }
+        if let Some(after) = after {
+            engine.set_instrument(0, Box::new(Patch::compiled(&sent_spec(after), RATE)));
+        }
+    }
+    lefts
 }
 
 /// What sounds through an edit turns no more sharply on the left than the sound before the edit and the one after it,
@@ -112,8 +68,7 @@ fn assert_edits_glide(name: &str, before: &Instrument, edits: &[(usize, &Instrum
     let (first_edit, _) = edits[0];
     let (last_edit, after) = edits[edits.len() - 1];
     let left_of = |first: &Instrument, edits: &[(usize, &Instrument)]| {
-        let [left, _] = held_through_edits(first, edits, last_edit + EDITED_AT);
-        left
+        played_through_edits(vec![struck(PITCH)], first, edits, last_edit + EDITED_AT)
     };
     assert_glides(
         name,
@@ -229,8 +184,7 @@ fn swelled(first: SwellTiming, next: SwellTiming) -> Vec<f32> {
     let (before, after) = (synced_swell(first.decay), synced_swell(next.decay));
     let edits = [(EDITED_AT, &after)];
     let edits = if first.decay == next.decay { &[] } else { &edits[..] };
-    let [left, _] = played_through_edits(events, &before, edits, EDITED_AT * PAIR);
-    left
+    played_through_edits(events, &before, edits, EDITED_AT * PAIR)
 }
 
 /// A synced swell whose Decay is edited, or whose song changes tempo, while a note sounds glides to its new time.

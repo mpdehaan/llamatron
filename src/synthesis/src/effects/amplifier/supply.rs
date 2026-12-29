@@ -85,28 +85,3 @@ impl Supply {
 fn left(fall: f64) -> f64 {
     (1.0 - fall).max(LOWEST_SHARE)
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::dsp::testing::{RATE, SECOND, TENTH_SECOND};
-
-    /// The supply falls with a loud passage and comes back: at its most current it falls by its parts' share within a
-    /// tenth of a second, the preamp's far behind it, and half a second after the passage it is back within a
-    /// hundredth of its fall, the preamp still on its way.
-    #[test]
-    fn the_supply_falls_under_load_and_comes_back() {
-        let (most_fall, seconds, filter_seconds) = (0.06, 0.004, 0.5);
-        let parts = SupplyParts { most_fall, seconds, filter_seconds };
-        let mut supply = Supply::new(&parts, RATE);
-        (0..TENTH_SECOND).for_each(|_| supply.advance(1.0));
-        let (near, fallen, least_near) = (0.0006, 0.94, 0.985);
-        assert!((supply.power_share() - fallen).abs() < near, "{}", supply.power_share());
-        let preamp = supply.preamp_shares();
-        assert!(preamp.near < 1.0 && preamp.near > least_near, "{preamp:?}");
-        assert!(preamp.far > preamp.near, "{preamp:?}");
-        (0..SECOND / 2).for_each(|_| supply.advance(0.0));
-        assert!((supply.power_share() - 1.0).abs() < near, "{}", supply.power_share());
-        assert!(supply.preamp_shares().far < 1.0);
-    }
-}

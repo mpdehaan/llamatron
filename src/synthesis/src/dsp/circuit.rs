@@ -448,16 +448,4 @@ impl Circuit {
             }
         }
     }
-
-    /// The list's stages, first to last.
-    #[cfg(test)]
-    pub(crate) fn stages(&self) -> Vec<&TubeStage> {
-        self.playing
-            .iter()
-            .filter_map(|element| match element {
-                PlayingElement::Stage(stage, _) => Some(stage.as_ref()),
-                _ => None,
-            })
-            .collect()
-    }
 }

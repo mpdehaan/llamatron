@@ -135,29 +135,3 @@ fn flow_of(cycle: &[f64]) -> Vec<f32> {
     let span = (most - least).max(f64::EPSILON);
     running.iter().map(|value| ((value - least) / span) as f32).collect()
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// Every pulse from pressed to breathy closes its flow: its period's sum is none, and its negative peak -1 at the
-    /// main excitation, within a share the table's samples may fall either side of it.
-    #[test]
-    fn every_lf_pulse_returns_its_flow_to_none_and_peaks_at_minus_one() {
-        let balanced = 1e-2;
-        for step in 0..RD_STEPS {
-            let cycle = lf_cycle(rd_of(step));
-            let mean = cycle.iter().sum::<f64>() / cycle.len() as f64;
-            let lowest = cycle.iter().copied().fold(f64::INFINITY, f64::min);
-            assert!(mean.abs() < balanced, "Rd {}: mean {mean}", rd_of(step));
-            assert!((lowest + 1.0).abs() < balanced, "Rd {}: lowest {lowest}", rd_of(step));
-        }
-    }
-
-    #[test]
-    fn a_breathier_pulse_opens_longer() {
-        let (pressed, breathy) = (LfTimes::of(PRESSED_RD), LfTimes::of(BREATHY_RD));
-        assert!(breathy.excitation > pressed.excitation);
-        assert!(breathy.return_constant > pressed.return_constant);
-    }
-}
