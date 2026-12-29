@@ -78,7 +78,7 @@ on IV, iii and ii, and long notes rise on V.
 
 Described in [Tutorial Demos](TUTORIAL.md#phrasing).
 
-[`examples/learning/23_phrasing.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/23_phrasing.yml) · A minor · 68 BPM · 3:46 · 8 scenes · 6 tracks
+[`examples/learning/23_phrasing.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/23_phrasing.yml) · A minor · 68 BPM · 2:21 · 5 scenes · 6 tracks
 
 | FluidSynth | chords | phrasing | ties |
 | :---: | :---: | :---: | :---: |

@@ -13,16 +13,17 @@ description: |-
   The organ's chord is 7 on the Chord row, the scale's seventh chord, so the progression gives
   each chord its own quality: A flat major seventh, F minor seventh, E flat seventh. In the
   turnaround the organ plays a pattern of named chords instead, M7, m6, M7 and dom7, for gospel's
-  minor iv. The bass is Grab steps on a track transposed down an octave, so it plays each chord's
-  root. The piano is Grab steps with 7 on the Chord row, its chords built on the grabbed root, and
-  named chords in the turnaround like the organ's. The lead is grabbed three ways, one a scene:
+  minor iv. The bass is Grab steps whose Note+=BD row subtracts the draw BD, which is always 7, an
+  octave of the scale, so it plays each chord's root an octave down. The piano is Grab steps with 7
+  on the Chord row, its chords built on the grabbed root, and named chords in the turnaround like
+  the organ's. The lead is grabbed three ways, one a scene:
   - from a draw: each step's Note+=AD row moves the grabbed root up the scale by AD's next slot,
-    0, 2, 4, 5, 4, 2, 4, 2, 0, 2 and 0 on the Draws page, so 2 plays the chord's third and 4 its
-    fifth, and Reset AD on the first step starts the tune again each pass;
-  - from the arpeggiator: each step builds a seventh chord on the grabbed root, and an
-    arpeggiator on the clip's Arp tab plays it one note at a time;
-  - from ratchets: four quick notes a beat, Ratchet Offset climbing a scale note each, then
-    descending.
+    7, 9, 11, 12, 11, 9, 11, 9, 7, 9 and 7 on the Draws page, so 7 plays the chord's root an octave
+    up, 9 its third and 11 its fifth, and Reset AD on the first step starts the tune again each pass;
+  - from the arpeggiator: each step builds a seventh chord on the grabbed root, an octave up by
+    its Note+=BD row, and an arpeggiator on the clip's Arp tab plays it one note at a time;
+  - from ratchets: four quick notes a beat, an octave up by the Note+=BD row, Ratchet Offset
+    climbing a scale note each, then descending.
   The last chorus goes up a half step, to A major, the gospel lift, by the scene's own scale,
   and every part follows.
 
@@ -61,6 +62,7 @@ patterns:
     group: bass
     step_size: 1/8
     grab: [true, false, false, true, true, false, true, false]
+    bd_note: [-1, 0, 0, -1, -1, 0, -1, 0]
   - name: piano
     steps: 8
     group: piano
@@ -91,6 +93,7 @@ patterns:
     chord: [7, ~, ~, ~, 7, ~, ~, ~]
     tie: [false, true, true, true, false, true, true, true]
     grab: [true, false, false, false, true, false, false, false]
+    bd_note: [1, 0, 0, 0, 1, 0, 0, 0]
   - name: lead from ratchets
     steps: 4
     group: lead
@@ -98,6 +101,7 @@ patterns:
     ratchet: [4, 4, 4, 4]
     ratchet_offset: [1, 1, -1, -1]
     grab: [true, true, true, true]
+    bd_note: [1, 1, 1, 1]
   - name: kick
     steps: 4
     track_type: drum
@@ -130,13 +134,14 @@ songs:
     genre: Gospel
 
     draws:
-      AD: { slots: [0, 2, 4, 5, 4, 2, 4, 2, 0, 2, 0] }
+      AD: { slots: [7, 9, 11, 12, 11, 9, 11, 9, 7, 9, 7] }
+      BD: { slots: [7] }
 
     tracks:
       - { id: 1, name: organ, instrument: { sound_engine: fluidsynth, gm_sound: 17 } }
-      - { id: 2, name: bass, transpose: -7, instrument: { sound_engine: fluidsynth, gm_sound: 34 } }
+      - { id: 2, name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 34 } }
       - { id: 3, name: piano, instrument: { sound_engine: fluidsynth, gm_sound: 1 } }
-      - { id: 4, name: lead, transpose: 7, instrument: { sound_engine: fluidsynth, gm_sound: 53 } }
+      - { id: 4, name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 53 } }
       - { id: 5, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
       - { id: 6, name: snare, track_type: drum, instrument: { sound_engine: other_track, track: 5 } }
       - { id: 7, name: hats, track_type: drum, instrument: { sound_engine: other_track, track: 5 } }

@@ -5,24 +5,19 @@ description: |-
 
   Phrasing: a slow ballad at 68 beats a minute in A minor. One tune is heard again and again, each
   time through a Phrasing generator that changes one thing, so that each setting can be heard
-  alone. The tune's pattern is the same in scenes 1 to 4 and 7: only its clip's Phrasing tab differs.
+  alone. The tune's pattern is the same in scenes 1 to 4: only its clip's Phrasing tab differs.
   Run it with: llamatron examples/learning/23_phrasing.yml --to ableton --replace
 
   Scene 1, as written: four lines of two bars, each ending on a note held for a bar. Every note
   is as loud as the next and there is no room for air between the lines.
   Scene 2, a deep breath: each line's last note stops a quarter note early. No note is left out.
   Scene 3, rise and fall: each line starts softer, grows to its held note and no further.
-  Scene 4, choppy: every note is short, with space after it.
-  Scene 5, short notes: the same tune written with its moving notes an eighth long and a gap
-  after each, with no Phrasing.
-  Scene 6, flowing: scene 5's pattern with each note held until the next, so the gaps close.
-  Flowing changes nothing in a tune whose notes already touch.
-  Scene 7, the verse sung: a quick breath, a little rise and fall, notes as written, which is
-  what a new Phrasing starts with.
-  Scene 8, the chorus sung: a deep breath, a lot of rise and fall, flowing.
+  Scene 4, the verse sung: a quick breath and a little rise and fall, which is what a new
+  Phrasing starts with.
+  Scene 5, the chorus sung: a deep breath and a lot of rise and fall.
 
-  Try it: open scene 7's lead clip, go to its Phrasing tab and change one setting at a time while
-  scene 7 plays.
+  Try it: open scene 4's lead clip, go to its Phrasing tab and change one setting at a time while
+  scene 4 plays.
 real_time: true
 protected: true
 
@@ -37,13 +32,6 @@ patterns:
     degree: [5, ~, 4, 3, 1, ~, 3, ~, 3, ~, ~, ~, ~, ~, ~, ~, 4, ~, 5, 6, 5, ~, 4, ~, 2, ~, ~, ~, ~, ~, ~, ~, 5, ~, 7, 1, 7, ~, 5, ~, 6, ~, ~, ~, ~, ~, ~, ~, 6, ~, 5, 4, 3, ~, 4, ~, 5, ~, ~, ~, ~, ~, ~, ~]
     octave: [4, ~, 4, 4, 4, ~, 4, ~, 4, ~, ~, ~, ~, ~, ~, ~, 4, ~, 4, 4, 4, ~, 4, ~, 4, ~, ~, ~, ~, ~, ~, ~, 4, ~, 4, 5, 4, ~, 4, ~, 4, ~, ~, ~, ~, ~, ~, ~, 4, ~, 4, 4, 4, ~, 4, ~, 4, ~, ~, ~, ~, ~, ~, ~]
     tie: [false, true, false, false, false, true, false, true, false, true, true, true, true, true, true, true, false, true, false, false, false, true, false, true, false, true, true, true, true, true, true, true, false, true, false, false, false, true, false, true, false, true, true, true, true, true, true, true, false, true, false, false, false, true, false, true, false, true, true, true, true, true, true, true]
-  - name: verse tune short
-    steps: 64
-    group: lead
-    step_size: 1/8
-    degree: [5, ~, 4, 3, 1, ~, 3, ~, 3, ~, ~, ~, ~, ~, ~, ~, 4, ~, 5, 6, 5, ~, 4, ~, 2, ~, ~, ~, ~, ~, ~, ~, 5, ~, 7, 1, 7, ~, 5, ~, 6, ~, ~, ~, ~, ~, ~, ~, 6, ~, 5, 4, 3, ~, 4, ~, 5, ~, ~, ~, ~, ~, ~, ~]
-    octave: [4, ~, 4, 4, 4, ~, 4, ~, 4, ~, ~, ~, ~, ~, ~, ~, 4, ~, 4, 4, 4, ~, 4, ~, 4, ~, ~, ~, ~, ~, ~, ~, 4, ~, 4, 5, 4, ~, 4, ~, 4, ~, ~, ~, ~, ~, ~, ~, 4, ~, 4, 4, 4, ~, 4, ~, 4, ~, ~, ~, ~, ~, ~, ~]
-    tie: [false, false, false, false, false, false, false, false, false, true, true, true, true, true, true, true, false, false, false, false, false, false, false, false, false, true, true, true, true, true, true, true, false, false, false, false, false, false, false, false, false, true, true, true, true, true, true, true, false, false, false, false, false, false, false, false, false, true, true, true, true, true, true, true]
   - name: chorus tune
     steps: 64
     group: lead
@@ -124,11 +112,8 @@ songs:
       - { id: 1, name: as written, section: verse }
       - { id: 2, name: "breath: deep", section: verse }
       - { id: 3, name: "rise and fall: a lot", section: verse }
-      - { id: 4, name: "notes: choppy", section: verse }
-      - { id: 5, name: "short notes, as written", section: verse }
-      - { id: 6, name: "notes: flowing", section: verse }
-      - { id: 7, name: "verse, sung", section: verse }
-      - { id: 8, name: "chorus, sung", section: chorus }
+      - { id: 4, name: "verse, sung", section: verse }
+      - { id: 5, name: "chorus, sung", section: chorus }
 
     clips:
       - [1, 1, { patterns: [verse tune] }]
@@ -149,33 +134,15 @@ songs:
       - [3, 4, { patterns: [kick], loop: true }]
       - [3, 5, { patterns: [snare], loop: true }]
       - [3, 6, { patterns: [hats], loop: true }]
-      - [4, 1, { patterns: [verse tune], built_in: { phrasing: { enabled: true, breath: none, rise_and_fall: none, notes: choppy } } }]
+      - [4, 1, { patterns: [verse tune], built_in: { phrasing: { enabled: true } } }]
       - [4, 2, { patterns: [verse keys] }]
       - [4, 3, { patterns: [verse bass] }]
       - [4, 4, { patterns: [kick], loop: true }]
       - [4, 5, { patterns: [snare], loop: true }]
       - [4, 6, { patterns: [hats], loop: true }]
-      - [5, 1, { patterns: [verse tune short] }]
-      - [5, 2, { patterns: [verse keys] }]
-      - [5, 3, { patterns: [verse bass] }]
+      - [5, 1, { patterns: [chorus tune], built_in: { phrasing: { enabled: true, breath: deep, rise_and_fall: a lot } } }]
+      - [5, 2, { patterns: [chorus keys] }]
+      - [5, 3, { patterns: [chorus bass] }]
       - [5, 4, { patterns: [kick], loop: true }]
       - [5, 5, { patterns: [snare], loop: true }]
       - [5, 6, { patterns: [hats], loop: true }]
-      - [6, 1, { patterns: [verse tune short], built_in: { phrasing: { enabled: true, breath: none, rise_and_fall: none, notes: flowing } } }]
-      - [6, 2, { patterns: [verse keys] }]
-      - [6, 3, { patterns: [verse bass] }]
-      - [6, 4, { patterns: [kick], loop: true }]
-      - [6, 5, { patterns: [snare], loop: true }]
-      - [6, 6, { patterns: [hats], loop: true }]
-      - [7, 1, { patterns: [verse tune], built_in: { phrasing: { enabled: true } } }]
-      - [7, 2, { patterns: [verse keys] }]
-      - [7, 3, { patterns: [verse bass] }]
-      - [7, 4, { patterns: [kick], loop: true }]
-      - [7, 5, { patterns: [snare], loop: true }]
-      - [7, 6, { patterns: [hats], loop: true }]
-      - [8, 1, { patterns: [chorus tune], built_in: { phrasing: { enabled: true, breath: deep, rise_and_fall: a lot, notes: flowing } } }]
-      - [8, 2, { patterns: [chorus keys] }]
-      - [8, 3, { patterns: [chorus bass] }]
-      - [8, 4, { patterns: [kick], loop: true }]
-      - [8, 5, { patterns: [snare], loop: true }]
-      - [8, 6, { patterns: [hats], loop: true }]

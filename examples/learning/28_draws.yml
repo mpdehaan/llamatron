@@ -189,7 +189,7 @@ songs:
     genre: Exercise
 
     draws:
-      AD: { direction: serial, slots: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], value_min: 0, value_max: 11 }
+      AD: { direction: serial, slots: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] }
       BD: { direction: pendulum, slots: [1, 2, 3, 4, -1, 2], conditions_redraw: true }
       DD: { slots: [0, 1, 2, 3] }
       ED: { slots: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] }

@@ -12,14 +12,12 @@ description: |-
 
   Each scene plays the theme twice. A direction changes the order the steps play in, but
   never how long a pass lasts: the last step is cut to fit, so every scene is the same
-  length. Positions carry on from the first pass into the second, which you can hear in
-  pendulum, random and brownian. Random directions choose differently each render unless the
+  length. Positions continue from the first pass into the second, which you can hear in
+  pendulum, random and brownian. Random directions choose differently each export unless the
   song sets a seed.
 
-  A direction can be set on a pattern, like theme_pendulum, or on a clip, and a clip's
-  direction overrides its pattern's, which the last scenes show. So "Pattern direction:
-  pendulum" sounds like "Clip direction: pendulum", and "Clip forward overrides pattern"
-  sounds like "Clip direction: forward", on purpose. The last scene reverses the pedal too.
+  Step direction is a setting of a pattern, so each scene plays a copy of the theme with its
+  own direction, such as theme_pendulum. The last scene reverses the pedal too.
 real_time: true
 protected: true
 
@@ -35,6 +33,33 @@ patterns:
     gate: [~, ~, ~, ~, ~, ~, 1/4, ~, ~, ~, 1/4, ~, ~, ~, 1/4, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 1/2, ~, ~, ~]
     accidental: [~, ~, ~, ~, ~, ~, ~, ~, b, ~, b, ~, ~, b, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
     octave: [4, 4, 4, 4, 4, 4, 4, ~, 4, 4, 4, ~, 4, 4, 4, ~, 4, 4, 4, 4, 4, 4, 4, 5, 4, 4, 4, 4, 4, ~, ~, ~]
+  - name: theme_reverse_a
+    steps: 32
+    group: theme
+    step_size: 1/8
+    direction: reverse_a
+    degree: [1, 2, 3, 4, 5, 3, 5, ~, 5, 2, 5, ~, 4, 2, 4, ~, 1, 2, 3, 4, 5, 3, 5, 1, 7, 5, 3, 5, 7, ~, ~, ~]
+    gate: [~, ~, ~, ~, ~, ~, 1/4, ~, ~, ~, 1/4, ~, ~, ~, 1/4, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 1/2, ~, ~, ~]
+    accidental: [~, ~, ~, ~, ~, ~, ~, ~, b, ~, b, ~, ~, b, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
+    octave: [4, 4, 4, 4, 4, 4, 4, ~, 4, 4, 4, ~, 4, 4, 4, ~, 4, 4, 4, 4, 4, 4, 4, 5, 4, 4, 4, 4, 4, ~, ~, ~]
+  - name: theme_reverse_b
+    steps: 32
+    group: theme
+    step_size: 1/8
+    direction: reverse_b
+    degree: [1, 2, 3, 4, 5, 3, 5, ~, 5, 2, 5, ~, 4, 2, 4, ~, 1, 2, 3, 4, 5, 3, 5, 1, 7, 5, 3, 5, 7, ~, ~, ~]
+    gate: [~, ~, ~, ~, ~, ~, 1/4, ~, ~, ~, 1/4, ~, ~, ~, 1/4, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 1/2, ~, ~, ~]
+    accidental: [~, ~, ~, ~, ~, ~, ~, ~, b, ~, b, ~, ~, b, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
+    octave: [4, 4, 4, 4, 4, 4, 4, ~, 4, 4, 4, ~, 4, 4, 4, ~, 4, 4, 4, 4, 4, 4, 4, 5, 4, 4, 4, 4, 4, ~, ~, ~]
+  - name: theme_alternate
+    steps: 32
+    group: theme
+    step_size: 1/8
+    direction: alternate
+    degree: [1, 2, 3, 4, 5, 3, 5, ~, 5, 2, 5, ~, 4, 2, 4, ~, 1, 2, 3, 4, 5, 3, 5, 1, 7, 5, 3, 5, 7, ~, ~, ~]
+    gate: [~, ~, ~, ~, ~, ~, 1/4, ~, ~, ~, 1/4, ~, ~, ~, 1/4, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 1/2, ~, ~, ~]
+    accidental: [~, ~, ~, ~, ~, ~, ~, ~, b, ~, b, ~, ~, b, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
+    octave: [4, 4, 4, 4, 4, 4, 4, ~, 4, 4, 4, ~, 4, 4, 4, ~, 4, 4, 4, 4, 4, 4, 4, 5, 4, 4, 4, 4, 4, ~, ~, ~]
   - name: theme_pendulum
     steps: 32
     group: theme
@@ -44,10 +69,44 @@ patterns:
     gate: [~, ~, ~, ~, ~, ~, 1/4, ~, ~, ~, 1/4, ~, ~, ~, 1/4, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 1/2, ~, ~, ~]
     accidental: [~, ~, ~, ~, ~, ~, ~, ~, b, ~, b, ~, ~, b, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
     octave: [4, 4, 4, 4, 4, 4, 4, ~, 4, 4, 4, ~, 4, 4, 4, ~, 4, 4, 4, 4, 4, 4, 4, 5, 4, 4, 4, 4, 4, ~, ~, ~]
+  - name: theme_random
+    steps: 32
+    group: theme
+    step_size: 1/8
+    direction: random
+    degree: [1, 2, 3, 4, 5, 3, 5, ~, 5, 2, 5, ~, 4, 2, 4, ~, 1, 2, 3, 4, 5, 3, 5, 1, 7, 5, 3, 5, 7, ~, ~, ~]
+    gate: [~, ~, ~, ~, ~, ~, 1/4, ~, ~, ~, 1/4, ~, ~, ~, 1/4, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 1/2, ~, ~, ~]
+    accidental: [~, ~, ~, ~, ~, ~, ~, ~, b, ~, b, ~, ~, b, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
+    octave: [4, 4, 4, 4, 4, 4, 4, ~, 4, 4, 4, ~, 4, 4, 4, ~, 4, 4, 4, 4, 4, 4, 4, 5, 4, 4, 4, 4, 4, ~, ~, ~]
+  - name: theme_brownian
+    steps: 32
+    group: theme
+    step_size: 1/8
+    direction: brownian
+    degree: [1, 2, 3, 4, 5, 3, 5, ~, 5, 2, 5, ~, 4, 2, 4, ~, 1, 2, 3, 4, 5, 3, 5, 1, 7, 5, 3, 5, 7, ~, ~, ~]
+    gate: [~, ~, ~, ~, ~, ~, 1/4, ~, ~, ~, 1/4, ~, ~, ~, 1/4, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 1/2, ~, ~, ~]
+    accidental: [~, ~, ~, ~, ~, ~, ~, ~, b, ~, b, ~, ~, b, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
+    octave: [4, 4, 4, 4, 4, 4, 4, ~, 4, 4, 4, ~, 4, 4, 4, ~, 4, 4, 4, 4, 4, 4, 4, 5, 4, 4, 4, 4, 4, ~, ~, ~]
+  - name: theme_eitherway
+    steps: 32
+    group: theme
+    step_size: 1/8
+    direction: eitherway
+    degree: [1, 2, 3, 4, 5, 3, 5, ~, 5, 2, 5, ~, 4, 2, 4, ~, 1, 2, 3, 4, 5, 3, 5, 1, 7, 5, 3, 5, 7, ~, ~, ~]
+    gate: [~, ~, ~, ~, ~, ~, 1/4, ~, ~, ~, 1/4, ~, ~, ~, 1/4, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 1/2, ~, ~, ~]
+    accidental: [~, ~, ~, ~, ~, ~, ~, ~, b, ~, b, ~, ~, b, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
+    octave: [4, 4, 4, 4, 4, 4, 4, ~, 4, 4, 4, ~, 4, 4, 4, ~, 4, 4, 4, 4, 4, 4, 4, 5, 4, 4, 4, 4, 4, ~, ~, ~]
   - name: pedal
     steps: 4
     group: pedal
     step_size: 1/4
+    degree: [1, 3, 5, 7]
+    octave: [3, 3, 2, 2]
+  - name: pedal_reverse_a
+    steps: 4
+    group: pedal
+    step_size: 1/4
+    direction: reverse_a
     degree: [1, 3, 5, 7]
     octave: [3, 3, 2, 2]
 
@@ -62,38 +121,32 @@ songs:
       - { id: 2, name: pedal, instrument: { sound_engine: fluidsynth, gm_sound: 43 } }
 
     scenes:
-      - { id: 1, name: "Clip direction: forward" }
-      - { id: 2, name: "Clip direction: reverse_a" }
-      - { id: 3, name: "Clip direction: reverse_b" }
-      - { id: 4, name: "Clip direction: alternate" }
-      - { id: 5, name: "Clip direction: pendulum" }
-      - { id: 6, name: "Clip direction: random" }
-      - { id: 7, name: "Clip direction: brownian" }
-      - { id: 8, name: "Clip direction: eitherway" }
-      - { id: 9, name: "Pattern direction: pendulum" }
-      - { id: 10, name: Clip forward overrides pattern }
-      - { id: 11, name: Theme and pedal both reverse_a }
+      - { id: 1, name: "Step direction: forward" }
+      - { id: 2, name: "Step direction: reverse a" }
+      - { id: 3, name: "Step direction: reverse b" }
+      - { id: 4, name: "Step direction: alternate" }
+      - { id: 5, name: "Step direction: pendulum" }
+      - { id: 6, name: "Step direction: random" }
+      - { id: 7, name: "Step direction: brownian" }
+      - { id: 8, name: "Step direction: eitherway" }
+      - { id: 9, name: Theme and pedal both reverse a }
 
     clips:
       - [1, 1, { patterns: [theme], repeat: 2 }]
       - [1, 2, { patterns: [pedal], loop: true }]
-      - [2, 1, { patterns: [theme], repeat: 2, direction: reverse_a }]
+      - [2, 1, { patterns: [theme_reverse_a], repeat: 2 }]
       - [2, 2, { patterns: [pedal], loop: true }]
-      - [3, 1, { patterns: [theme], repeat: 2, direction: reverse_b }]
+      - [3, 1, { patterns: [theme_reverse_b], repeat: 2 }]
       - [3, 2, { patterns: [pedal], loop: true }]
-      - [4, 1, { patterns: [theme], repeat: 2, direction: alternate }]
+      - [4, 1, { patterns: [theme_alternate], repeat: 2 }]
       - [4, 2, { patterns: [pedal], loop: true }]
-      - [5, 1, { patterns: [theme], repeat: 2, direction: pendulum }]
+      - [5, 1, { patterns: [theme_pendulum], repeat: 2 }]
       - [5, 2, { patterns: [pedal], loop: true }]
-      - [6, 1, { patterns: [theme], repeat: 2, direction: random }]
+      - [6, 1, { patterns: [theme_random], repeat: 2 }]
       - [6, 2, { patterns: [pedal], loop: true }]
-      - [7, 1, { patterns: [theme], repeat: 2, direction: brownian }]
+      - [7, 1, { patterns: [theme_brownian], repeat: 2 }]
       - [7, 2, { patterns: [pedal], loop: true }]
-      - [8, 1, { patterns: [theme], repeat: 2, direction: eitherway }]
+      - [8, 1, { patterns: [theme_eitherway], repeat: 2 }]
       - [8, 2, { patterns: [pedal], loop: true }]
-      - [9, 1, { patterns: [theme_pendulum], repeat: 2 }]
-      - [9, 2, { patterns: [pedal], loop: true }]
-      - [10, 1, { patterns: [theme_pendulum], repeat: 2, direction: forward }]
-      - [10, 2, { patterns: [pedal], loop: true }]
-      - [11, 1, { patterns: [theme], repeat: 2, direction: reverse_a }]
-      - [11, 2, { patterns: [pedal], loop: true, direction: reverse_a }]
+      - [9, 1, { patterns: [theme_reverse_a], repeat: 2 }]
+      - [9, 2, { patterns: [pedal_reverse_a], loop: true }]

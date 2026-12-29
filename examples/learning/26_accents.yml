@@ -3,9 +3,8 @@ title: Accents
 description: |-
   one funk groove played flat, then with accents switched on a part at a time
 
-  Accents: a funk groove at 100 beats a minute in E minor, written with no velocity typed on any
-  step. Every part plays at the Default velocity of its track, and a step whose Accent switch is
-  on plays louder by the Accent of the track.
+  Accents: a funk groove at 100 beats a minute in E minor, written with one velocity for every step
+  of a part. A step whose Accent switch is on plays louder by the Accent of its track.
   Run it with: llamatron examples/learning/26_accents.yml --to ableton --replace
 
   Scene 1, no accents: four bars of the groove with every Accent switch off. Each part plays at
@@ -13,15 +12,12 @@ description: |-
   Scene 2, hats on the beat: the hats accent the first sixteenth of every beat.
   Scene 3, hats off the beat: the same hats accent the "and" of every beat, and the groove leans
   the other way.
-  Scene 4, backbeat and ghost notes: the snare's track has a Default velocity of 38 and an Accent
+  Scene 4, backbeat and ghost notes: the snare's steps have a velocity of 38 and its track an Accent
   of 75, so its notes are ghost notes but for beats 2 and 4, which are accented.
   Scene 5, the bass and the keys: the bass accents its syncopations and the keys two of their stabs.
   Scene 6, hats in threes: the hats accent every third sixteenth, across the beat.
   Scene 7, no accents again: the first scene once more, to hear what the switches did.
   The first scene and the last are four bars each; the scenes between are ten bars.
-
-  The bass has no Default velocity of its own: the track editor shows the value of its
-  instrument, finger bass. The bass track's Accent is added to that instrument's Accent.
 
   Try it: open the track editor of the hats and raise Accent, or open the pattern hats on the beat
   and move the switches on the Accent row.
@@ -40,6 +36,7 @@ patterns:
     degree: [F, F, F, F, F, F, F, F, F, F, F, F, F, F, F, F]
     accidental: ["#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#"]
     octave: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+    velocity: [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58]
   - name: hats on the beat
     steps: 16
     track_type: drum
@@ -48,6 +45,7 @@ patterns:
     degree: [F, F, F, F, F, F, F, F, F, F, F, F, F, F, F, F]
     accidental: ["#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#"]
     octave: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+    velocity: [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58]
     accent: [true, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false]
   - name: hats off the beat
     steps: 16
@@ -57,6 +55,7 @@ patterns:
     degree: [F, F, F, F, F, F, F, F, F, F, F, F, F, F, F, F]
     accidental: ["#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#"]
     octave: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+    velocity: [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58]
     accent: [false, false, true, false, false, false, true, false, false, false, true, false, false, false, true, false]
   - name: hats in threes
     steps: 16
@@ -66,6 +65,7 @@ patterns:
     degree: [F, F, F, F, F, F, F, F, F, F, F, F, F, F, F, F]
     accidental: ["#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#"]
     octave: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+    velocity: [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58]
     accent: [true, false, false, true, false, false, true, false, false, true, false, false, true, false, true, false]
   - name: snare plain
     steps: 16
@@ -74,6 +74,7 @@ patterns:
     step_size: 1/16
     degree: [~, ~, D, ~, D, ~, ~, D, ~, D, ~, ~, D, ~, ~, D]
     octave: [~, ~, 3, ~, 3, ~, ~, 3, ~, 3, ~, ~, 3, ~, ~, 3]
+    velocity: [~, ~, 38, ~, 38, ~, ~, 38, ~, 38, ~, ~, 38, ~, ~, 38]
   - name: snare backbeat
     steps: 16
     track_type: drum
@@ -81,6 +82,7 @@ patterns:
     step_size: 1/16
     degree: [~, ~, D, ~, D, ~, ~, D, ~, D, ~, ~, D, ~, ~, D]
     octave: [~, ~, 3, ~, 3, ~, ~, 3, ~, 3, ~, ~, 3, ~, ~, 3]
+    velocity: [~, ~, 38, ~, 38, ~, ~, 38, ~, 38, ~, ~, 38, ~, ~, 38]
     accent: [false, false, false, false, true, false, false, false, false, false, false, false, true, false, false, false]
   - name: kick
     steps: 16
@@ -89,6 +91,7 @@ patterns:
     step_size: 1/16
     degree: [C, ~, ~, ~, ~, ~, C, ~, C, ~, ~, ~, ~, ~, ~, ~]
     octave: [3, ~, ~, ~, ~, ~, 3, ~, 3, ~, ~, ~, ~, ~, ~, ~]
+    velocity: [110, ~, ~, ~, ~, ~, 110, ~, 110, ~, ~, ~, ~, ~, ~, ~]
   - name: bass plain
     steps: 16
     group: bass
@@ -96,6 +99,7 @@ patterns:
     degree: [1, ~, 1, 1, ~, 1, 7, ~, 1, ~, 1, 1, ~, 5, 7, ~]
     gate: [1/16, ~, 1/16, 1/16, ~, 1/16, 1/16, ~, 1/16, ~, 1/16, 1/16, ~, 1/16, 1/16, ~]
     octave: [2, ~, 2, 2, ~, 2, 2, ~, 2, ~, 2, 2, ~, 2, 2, ~]
+    velocity: [84, ~, 84, 84, ~, 84, 84, ~, 84, ~, 84, 84, ~, 84, 84, ~]
   - name: bass accented
     steps: 16
     group: bass
@@ -103,6 +107,7 @@ patterns:
     degree: [1, ~, 1, 1, ~, 1, 7, ~, 1, ~, 1, 1, ~, 5, 7, ~]
     gate: [1/16, ~, 1/16, 1/16, ~, 1/16, 1/16, ~, 1/16, ~, 1/16, 1/16, ~, 1/16, 1/16, ~]
     octave: [2, ~, 2, 2, ~, 2, 2, ~, 2, ~, 2, 2, ~, 2, 2, ~]
+    velocity: [84, ~, 84, 84, ~, 84, 84, ~, 84, ~, 84, 84, ~, 84, 84, ~]
     accent: [true, false, false, false, false, false, true, false, false, false, false, false, false, true, false, false]
   - name: keys plain
     steps: 16
@@ -112,6 +117,7 @@ patterns:
     gate: [~, ~, 1/16, ~, ~, 1/16, ~, ~, ~, ~, 1/16, ~, ~, 1/16, ~, 1/16]
     octave: [~, ~, 4, ~, ~, 4, ~, ~, ~, ~, 4, ~, ~, 4, ~, 4]
     chord: [~, ~, 7, ~, ~, 7, ~, ~, ~, ~, 7, ~, ~, 7, ~, 7]
+    velocity: [~, ~, 66, ~, ~, 66, ~, ~, ~, ~, 66, ~, ~, 66, ~, 66]
   - name: keys accented
     steps: 16
     group: keys
@@ -120,6 +126,7 @@ patterns:
     gate: [~, ~, 1/16, ~, ~, 1/16, ~, ~, ~, ~, 1/16, ~, ~, 1/16, ~, 1/16]
     octave: [~, ~, 4, ~, ~, 4, ~, ~, ~, ~, 4, ~, ~, 4, ~, 4]
     chord: [~, ~, 7, ~, ~, 7, ~, ~, ~, ~, 7, ~, ~, 7, ~, 7]
+    velocity: [~, ~, 66, ~, ~, 66, ~, ~, ~, ~, 66, ~, ~, 66, ~, 66]
     accent: [false, false, false, false, false, true, false, false, false, false, false, false, false, true, false, false]
 
 songs:
@@ -129,11 +136,11 @@ songs:
     genre: Exercise
 
     tracks:
-      - { id: 1, name: kick, track_type: drum, velocity: 85, default_velocity: 110, instrument: { sound_engine: fluidsynth } }
-      - { id: 2, name: snare, track_type: drum, default_velocity: 38, accent: 75, instrument: { sound_engine: other_track, track: 1 } }
-      - { id: 3, name: hats, track_type: drum, default_velocity: 58, accent: 40, instrument: { sound_engine: other_track, track: 1 } }
-      - { id: 4, name: bass, default_velocity: 84, accent: 35, instrument: { sound_engine: fluidsynth, gm_sound: 34 } }
-      - { id: 5, name: keys, default_velocity: 66, accent: 40, instrument: { sound_engine: fluidsynth, gm_sound: 8 } }
+      - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { id: 2, name: snare, track_type: drum, accent: 75, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 3, name: hats, track_type: drum, accent: 40, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 4, name: bass, accent: 35, instrument: { sound_engine: fluidsynth, gm_sound: 34 } }
+      - { id: 5, name: keys, accent: 40, instrument: { sound_engine: fluidsynth, gm_sound: 8 } }
 
     scenes:
       - { id: 1, name: no accents }

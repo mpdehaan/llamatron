@@ -14,9 +14,9 @@ Described in [Tutorial Demos](TUTORIAL.md#arrangement_shanty).
 
 [`examples/learning/18_arrangement_shanty.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/18_arrangement_shanty.yml) · A minor · 100 BPM · 2:34 · 8 scenes · 8 tracks
 
-| FluidSynth | chords | arps | grabs |
-| :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../CLIPS.md#grabbing-notes) |
+| FluidSynth | chords | arps | grabs | draws |
+| :---: | :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../CLIPS.md#grabbing-notes) | [✓](../DRAWS.md) |
 
 <a id="complex_gifts"></a>
 ## More Generators: `15_complex_gifts.yml`

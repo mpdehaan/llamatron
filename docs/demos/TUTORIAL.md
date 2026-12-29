@@ -201,10 +201,11 @@ the scene's, and a scene's overrides the song's.
 ## Directions: `10_mtn_king_direction.yml`
 
 In the Hall of the Mountain King in each step direction, such as reverse,
-pendulum, random and brownian. A clip's direction overrides its pattern's.
+pendulum, random and brownian. Each scene plays a copy of the theme with its
+own Step direction.
 
 [`examples/learning/10_mtn_king_direction.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/10_mtn_king_direction.yml)
-· B minor · 138 BPM · 2:33 · 11 scenes · 2 tracks
+· B minor · 138 BPM · 2:05 · 9 scenes · 2 tracks
 
 | FluidSynth | directions |
 | :---: | :---: |
@@ -315,17 +316,17 @@ two, then a flute, clarinet, oboe and violin.
 <a id="arrangement_shanty"></a>
 ## Few Patterns: `18_arrangement_shanty.yml`
 
-The Wellerman, with eight parts from four patterns of notes. The harmony
-transposes the melody. The bass grabs the roots of the pad's chords, and a
-counter-line grabs the melody in another rhythm. Changing one pattern changes
-every part that follows it.
+The Wellerman, with eight parts from a melody and its chords. The harmony is
+the melody a third higher. The bass grabs the roots of the pad's chords, and a
+counter-line grabs the melody in another rhythm. Draws of one slot move both
+down. Changing a pattern changes every part that grabs it.
 
 [`examples/learning/18_arrangement_shanty.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/18_arrangement_shanty.yml)
 · A minor · 100 BPM · 2:34 · 8 scenes · 8 tracks
 
-| FluidSynth | chords | arps | grabs |
-| :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../CLIPS.md#grabbing-notes) |
+| FluidSynth | chords | arps | grabs | draws |
+| :---: | :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../CLIPS.md#grabbing-notes) | [✓](../DRAWS.md) |
 
 <a id="look_ma_no_notes"></a>
 ## Grabbed Parts: `19_look_ma_no_notes.yml`
@@ -392,12 +393,11 @@ progression made by a generator.
 ## Phrasing: `23_phrasing.yml`
 
 A slow ballad in A minor. The tune plays as written, then through a Phrasing
-generator. Each scene shows one setting: a breath after each line, a rise and
-fall of loudness, choppy notes, and flowing notes. The last two scenes use them
-together.
+generator. One scene shows a breath after each line, and one a rise and fall of
+loudness. The last two scenes use them together.
 
 [`examples/learning/23_phrasing.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/23_phrasing.yml)
-· A minor · 68 BPM · 3:46 · 8 scenes · 6 tracks
+· A minor · 68 BPM · 2:21 · 5 scenes · 6 tracks
 
 | FluidSynth | chords | phrasing | ties |
 | :---: | :---: | :---: | :---: |
@@ -460,11 +460,10 @@ A mild reverb is on every track and a warm drive on the loud ones.
 <a id="accents"></a>
 ## Accents: `26_accents.yml`
 
-A funk groove in E minor that uses accents in place of velocities. Notes play
-at the track's Default velocity, and accented notes are louder by the track's
-Accent. The first scene has no accents. Later scenes accent the hats, the
-snare's backbeat, the bass and the keys, then the hats in threes. The last
-scene repeats the first.
+A funk groove in E minor that uses accents. Every step of a part has the same
+velocity, and accented notes are louder by the track's Accent. The first scene
+has no accents. Later scenes accent the hats, the snare's backbeat, the bass
+and the keys, then the hats in threes. The last scene repeats the first.
 
 [`examples/learning/26_accents.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/26_accents.yml)
 · E minor · 100 BPM · 2:19 · 7 scenes · 5 tracks
@@ -485,8 +484,8 @@ scene repeats the first.
 A hard rock riff in E minor from four one-bar patterns: a figure, an answer, a
 run and a stop. Each section's clips play them in another order ([Pattern
 Lists](../CLIPS.md#pattern-lists)). Later scenes show the Pattern orders
-alternate, pendulum, and first, then random. The seventh scene uses Step
-direction to play each pattern backward.
+alternate, pendulum, and first, then random. The seventh scene plays copies of
+two patterns whose Step direction is backward.
 
 [`examples/learning/27_pattern_lists.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/27_pattern_lists.yml)
 · E minor · 120 BPM · 2:24 · 8 scenes · 5 tracks

@@ -70,7 +70,7 @@ A minimal techno piece, about three minutes long.
 
 Described in [Tutorial Demos](TUTORIAL.md#mtn_king_direction).
 
-[`examples/learning/10_mtn_king_direction.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/10_mtn_king_direction.yml) · B minor · 138 BPM · 2:33 · 11 scenes · 2 tracks
+[`examples/learning/10_mtn_king_direction.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/10_mtn_king_direction.yml) · B minor · 138 BPM · 2:05 · 9 scenes · 2 tracks
 
 | FluidSynth | directions |
 | :---: | :---: |
