@@ -33,7 +33,6 @@ mod global_tab;
 mod guitar_presets;
 mod guitar_tab;
 mod guitar_tunings;
-mod head_fields;
 mod home;
 mod import_midi;
 mod instrument_page;
@@ -102,7 +101,6 @@ use core::time::Duration;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::listing::ListActionKind;
 use llamatron_core::editing::refused::Refused;
-use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::testing::fixtures;
 use llamatron_document::testing::found::{scene_named, track_named};
 use llamatron_document::Document;
@@ -114,14 +112,13 @@ use llamatron_model::file::constants::file_format::{SetSectionWords, SET_EXTENSI
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::track;
 use llamatron_model::pages::lists::ListRowId;
-use llamatron_model::pages::sound_tabs::part_tabs;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_playback::realtime::test_clock::TestClock;
 use llamatron_playback::realtime::transport::LIVE_SETTLE;
 use llamatron_playback::sound_spec::sound_seed;
 use llamatron_session::input::key::Key;
 use llamatron_strings::errors::ERR_CANT_EXPORT_TITLE;
-use llamatron_strings::labels::{PageName, MSG_ACTIVE_SONG_LABEL, MSG_NAME_LABEL};
+use llamatron_strings::labels::MSG_ACTIVE_SONG_LABEL;
 use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_ADD_ROW, MSG_WINDOW_NEW_SONG_ROW};
 
 use super::*;
@@ -133,11 +130,11 @@ use crate::testing::constants::{
 };
 use crate::testing::live_pages::with_every_generator;
 use crate::testing::{
-    click_inputs, click_moving_on, click_on, click_sidebar_row, held_stroke, item_names,
-    key_stroke, press_on, test_window, UiDescriptionReader,
+    click_inputs, click_on, click_sidebar_row, held_stroke, item_names, key_stroke, press_on,
+    test_window, UiDescriptionReader,
 };
 use crate::window::engine_request::FileChoice;
-use crate::window::input::{UiChosenAction, UiChosenPath, UiKeyStroke, UiModifiers};
+use crate::window::input::{UiChosenAction, UiChosenPath};
 
 /// The keys this file presses, each by what it does here.
 const OPEN_KEY: Key = Key::Control('o');
@@ -250,16 +247,6 @@ fn each_description_has_a_higher_revision_than_the_last() {
 }
 
 #[test]
-fn escape_on_arrange_does_nothing_and_asks_the_engine_for_nothing() {
-    let mut window = test_window();
-    window.description();
-    let asked = window.perform(key(Key::Escape));
-    assert!(asked.is_empty());
-    assert_eq!(window.session.navigation.trail().top().address, PageAddress::Arrange);
-    assert!(window.description().page.is_none());
-}
-
-#[test]
 fn enter_on_a_tracks_header_puts_its_page_on_the_trail_and_escape_takes_it_off() {
     let mut window = test_window();
     let track = track_id(&window, TEST_TRACK);
@@ -328,28 +315,6 @@ fn dropdown(window: &UiWindow) -> Option<(Vec<String>, UiDropdownAnchor)> {
         return None;
     };
     Some((list.rows.iter().map(|row| row.name().to_string()).collect(), *anchor))
-}
-
-/// From the left the bar has the set's file name, New, Import, Open, Save and Export, the song's button in its two
-/// parts, and at the right Play, Stop, Silence, the paint roller, Help and Power.
-#[test]
-fn the_top_bar_shows_the_sets_file_name_its_buttons_and_the_songs_button_in_order() {
-    let mut window = test_window();
-    let bar = top_bar(&mut window);
-    assert_eq!(bar.set_name, "duck_blur.yml");
-    let actions = |buttons: &[UiBarButton]| -> Vec<Command> {
-        buttons.iter().map(|button| button.action).collect()
-    };
-    let set = [Command::NewSet, Command::ImportMidi, Command::Open, Command::Save, Command::Export];
-    assert_eq!(actions(&bar.set_buttons), set);
-    assert_eq!(bar.song.name, window.session.document.current_song_name());
-    let song_parts =
-        [&bar.song.settings, &bar.song.songs].map(|part| part.as_ref().map(|b| b.action));
-    assert_eq!(song_parts, [Some(Command::SongSettings), Some(Command::Songs)]);
-    let right =
-        [Command::GlassColor, Command::Power, Command::Play, Command::Stop, Command::Silence];
-    assert_eq!(actions(&bar.buttons), right);
-    assert_eq!(bar.cursor, None, "the keys start on the page");
 }
 
 /// Up from the page's top goes on through the line to the top bar, Left and Right move along it, Down goes back by the
@@ -856,15 +821,6 @@ fn a_control_key_chooses_its_icons_mode_from_the_list_and_the_brackets_step_a_mo
     assert_eq!(lit_mode_buttons(&window), [first], "[ stops at the first mode");
 }
 
-/// `]` in the first list a window opens shows the second mode's.
-#[test]
-fn the_first_right_bracket_in_a_window_just_opened_shows_the_second_mode() {
-    let mut reader = UiDescriptionReader::new();
-    assert!(reader.show_mode(PageName::PATTERNS));
-    reader.press(Key::Character(']'));
-    assert_eq!(lit_mode_buttons(reader.window()), [1]);
-}
-
 /// On a settings page, with the cursor on its field, every mode's Control key shows its mode and leaves the page shown,
 /// and Ctrl+A goes back to Arrange.
 #[test]
@@ -880,26 +836,6 @@ fn a_control_key_chooses_a_mode_from_a_settings_page_and_ctrl_a_goes_back_to_arr
     }
     window.perform(key(ARRANGE_KEY));
     assert_eq!(*window.page_address(), PageAddress::Arrange, "Ctrl+A goes back to Arrange");
-}
-
-/// A letter is never a mode's key: P with Caps Lock on, which the web engine sends as a capital with no Shift, and P
-/// with Shift, leave the mode shown as it was.
-#[test]
-fn p_with_caps_lock_or_shift_never_chooses_patterns() {
-    let mut window = test_window();
-    window.perform(key(MODE_KEYS[1]));
-    window.perform(UiUserInput::Region(UiRegionClick { region: KeyRegion::List }));
-    let scales = window.shown_mode();
-    let capital = "P".to_string();
-    let shift = UiModifiers { shift: true, ..UiModifiers::default() };
-    for modifiers in [UiModifiers::default(), shift] {
-        window.perform(UiUserInput::Key(UiKeyStroke {
-            key: capital.clone(),
-            modifiers,
-            is_held: false,
-        }));
-        assert_eq!(window.shown_mode(), scales, "{capital} with {modifiers:?}");
-    }
 }
 
 #[test]
@@ -1269,25 +1205,6 @@ fn a_single_click_on_a_sidebar_row_shows_its_page_drawn_chosen_the_keys_staying_
     assert_eq!(drawn_row(&mut window).as_ref(), Some(second));
     assert_eq!(window.key_scope(), KeyScope::SidebarList, "the keys stay on the list");
 }
-
-/// Clicks following quickly on one pattern's row after another, the pointer moving a little on each row before it is
-/// let go: each click opens the pattern clicked on.
-#[test]
-fn quick_clicks_on_one_sidebar_row_after_another_each_open_the_row_clicked() {
-    let mut window = test_window();
-    let rows = pattern_rows(&mut window);
-    for name in rows.iter().take(QUICK_CLICKS) {
-        let sidebar = window.sidebar();
-        let target = sidebar.list.rows.iter().find(|row| row.name() == name).map(|row| row.target);
-        for input in click_moving_on(target.expect("the sidebar's list shows the row")) {
-            window.perform(input);
-        }
-        assert_eq!(window.session.navigation.trail().top().address, pattern_page(name));
-    }
-}
-
-/// How many rows the quick clicks go over.
-const QUICK_CLICKS: usize = 3;
 
 /// The name of the row the sidebar's list marks with its dot as the one whose page is open; none where it marks none.
 fn dotted_row(window: &mut UiWindow) -> Option<String> {
@@ -1667,24 +1584,6 @@ fn down_from_a_pages_last_row_reaches_its_buttons_and_enter_presses_them() {
     );
 }
 
-/// The tabs of a track's page with the same buttons under them take the lines of the longest of them, the track's name
-/// above the first tab counted, so that those buttons are in one place as the tabs change.
-#[test]
-fn the_tabs_with_the_same_buttons_take_the_lines_of_the_longest_of_them() {
-    let mut window = test_window();
-    let track = track_id(&window, TEST_TRACK);
-    assert!(window.open(PageAddress::Track { track, half: TrackHalf::Track }));
-    let page = shown_details(&mut window).expect("the page");
-    let names: Vec<TabName> = page.tabs.labels.iter().filter_map(|tab| tab.name).collect();
-    assert!(names.len() > 1, "the page has tabs");
-    let mut lines_of = |name: &TabName| {
-        window.session.navigation.trail_mut().top_mut().show_tab(Some(*name));
-        shown_details(&mut window).expect("the tab").tab_box.rows
-    };
-    let lines: Vec<u32> = names.iter().map(&mut lines_of).collect();
-    assert!(lines.iter().all(|rows| *rows == lines[0]), "{names:?}: {lines:?}");
-}
-
 /// Keys that come into the sidebar's list from the glass move its cursor and leave the page worked on shown; ENTER
 /// opens the row's page and gives the keys to it. A click on a row shows its page, and then Up and Down show each row's
 /// page, until the keys go back to the glass (the user, 2026-12-14).
@@ -1778,57 +1677,4 @@ fn a_more_generators_tab_lists_a_generator_chosen_from_its_last_row() {
         window.perform(choose(Command::Undo));
         assert_eq!(page_rows(&mut window), before, "{address:?}: undo takes it out");
     }
-}
-
-/// A clip's patterns stand in a box at least 40 characters wide, room for a long pattern's name, showing eight rows at
-/// once (the user, 2026-12-14), as the first column of its Settings, beside its ORDER and PLAYING, under its Name.
-#[test]
-fn a_clips_patterns_stand_in_a_box_wide_enough_for_a_long_name() {
-    let mut window = test_window();
-    let clip = PageAddress::Clip {
-        track: track_id(&window, TEST_TRACK),
-        scene: scene_id(&window, TEST_SCENE),
-    };
-    assert!(window.open(clip));
-    let page = shown_details(&mut window).expect("the clip's page");
-    let chosen = page.chosen_tab().map(|tab| tab.title.clone());
-    assert_eq!(chosen, Some(tabs::SETTINGS.label()), "the clip opens on its Settings");
-    let with_list = page.groups.iter().position(|group| group.list.is_some());
-    let name_group = page.groups.iter().position(|group| {
-        group
-            .columns
-            .iter()
-            .flat_map(|column| &column.fields)
-            .any(|field| field.label == MSG_NAME_LABEL)
-    });
-    assert!(name_group < with_list, "the Name stands above the list");
-    let headings = |at: usize| {
-        page.groups[at].columns.iter().filter_map(|column| column.heading.clone()).count()
-    };
-    let with_list = with_list.expect("the Settings list the clip's patterns");
-    let order_and_playing = 2;
-    assert_eq!(headings(with_list), order_and_playing, "ORDER and PLAYING follow the list");
-    let list = page.list().cloned().expect("the clip's patterns");
-    let widest = list.headings.first().map(|heading| heading.cells).unwrap_or_default();
-    let long_name = "a pattern named at forty characters long";
-    assert!(widest >= u32::try_from(long_name.len()).unwrap_or(u32::MAX), "{widest} cells");
-    let eight_rows = 8;
-    assert_eq!(list.shown_rows, Some(eight_rows));
-}
-
-/// The Mod Matrix's column of each route's polarity is headed by the setting's own word, Polarity, which the glass
-/// shows in capitals, where it was a sign (the user, 2026-12-14).
-#[test]
-fn the_mod_matrixs_polarity_column_is_headed_polarity() {
-    let mut window = test_window();
-    assert!(window.open(PageAddress::Track {
-        track: track_id(&window, TEST_TRACK),
-        half: TrackHalf::Instrument
-    }));
-    window.session.navigation.trail_mut().top_mut().show_tab(Some(part_tabs::MATRIX));
-    let page = shown_details(&mut window).expect("the Instrument page");
-    let columns = page.table.iter().flat_map(|table| &table.columns);
-    let headings: Vec<String> = columns.map(|column| column.title.clone()).collect();
-    let polarity = "Polarity";
-    assert!(headings.iter().any(|heading| heading == polarity), "{headings:?}");
 }

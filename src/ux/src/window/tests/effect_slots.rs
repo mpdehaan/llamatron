@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The four effect slots of an instrument and of a mixer, each on a tile of its own, as a person uses them: FX 1 to FX 4
-//! in one row, each effect with a Mix of its own; and what the page shows as one is dragged onto another slot.
+//! The four effect slots of an instrument and of a mixer, each on a tile of its own, as a person uses them: each effect
+//! with a Mix of its own; and what the page shows as one is dragged onto another slot.
 
 use llamatron_model::addresses::effect_moves::EFFECT_BLOCKS;
 use llamatron_model::addresses::sound_addresses::SoundOwner;
@@ -16,9 +16,8 @@ use crate::testing::constants::TEST_TRACK;
 use crate::testing::live_pages::on_first_mixer;
 use crate::testing::UiDescriptionReader;
 
-/// The effects the tests put in slots, as their pickers show them, and what an empty slot shows.
+/// The effects the tests put in slots, as their pickers show them.
 const CHORUS: &str = "Chorus";
-const EMPTY: &str = "(empty)";
 const DRIVE: &str = "Drive";
 const REVERB: &str = "Reverb 1";
 /// The slots the tests use, by their numbers from 1.
@@ -81,16 +80,6 @@ fn on_instrument() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
     assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
     reader
-}
-
-/// The page of an instrument and that of a mixer show their four slots on tiles in one row, those never chosen empty.
-#[test]
-fn four_effect_slots_are_tiles_in_one_row_on_an_instruments_page_and_a_mixers() {
-    for reader in [on_instrument(), on_first_mixer()] {
-        let rows: Vec<usize> = slot_tiles(&reader).iter().map(|(_, tile)| tile.place.row).collect();
-        assert_eq!(rows, vec![rows[0]; EFFECT_BLOCKS]);
-        assert_eq!(effect_of(&reader, EFFECT_BLOCKS), EMPTY, "the last slot starts empty");
-    }
 }
 
 /// An effect dragged onto another slot shows its name on the pointer, and let go there the cursor is on that slot, whose

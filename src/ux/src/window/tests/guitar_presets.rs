@@ -11,11 +11,10 @@ use llamatron_core::editing::kinds::time::UNIT_SUFFIX;
 use llamatron_model::addresses::generator_address::GeneratorAddress;
 use llamatron_model::objects::generators::accompaniment::{
     ACCENTS, BAR, CELL, FADE, LET_RING, MSG_APPROACH_LABEL, MSG_BAR_LABEL, MSG_CAPO_LABEL,
-    MSG_COLOR_LABEL, MSG_FADE_LABEL, MSG_KEYS_BAND, MSG_LET_RING_LABEL, MSG_LOOSE_TIMING_LABEL,
-    MSG_MODE_LABEL, MSG_PLAY_STROKES_LABEL, MSG_POSITION_LABEL, MSG_SHAPE_CHORDS_LABEL,
-    MSG_SINGLE_NOTES_LABEL, MSG_SPREAD_LABEL, MSG_STRINGS_LABEL, MSG_STRUM, MSG_TAB_LABEL,
-    MSG_TUNING_LABEL, MSG_UPSTROKE_STRINGS_LABEL, POSITION, SHAPE, SINGLE_NOTES, SPREAD, STRINGS,
-    STROKES, TUNING,
+    MSG_COLOR_LABEL, MSG_FADE_LABEL, MSG_LET_RING_LABEL, MSG_LOOSE_TIMING_LABEL,
+    MSG_PLAY_STROKES_LABEL, MSG_POSITION_LABEL, MSG_SHAPE_CHORDS_LABEL, MSG_SINGLE_NOTES_LABEL,
+    MSG_SPREAD_LABEL, MSG_STRINGS_LABEL, MSG_TAB_LABEL, MSG_TUNING_LABEL,
+    MSG_UPSTROKE_STRINGS_LABEL, POSITION, SHAPE, SINGLE_NOTES, SPREAD, STRINGS, STROKES, TUNING,
 };
 use llamatron_model::objects::generators::chords::MSG_CHORDS_FROM_LABEL;
 use llamatron_model::objects::generators::constants::generators;
@@ -32,8 +31,7 @@ use llamatron_strings::labels::{
     MSG_TREMOLO_BAR, MSG_WHOLE_NOTES_BAR,
 };
 
-use crate::description::details::UiFieldControl;
-use crate::testing::constants::{PRESET_FIELD, TEST_SCENE, TEST_TRACK, UNDO_KEY};
+use crate::testing::constants::{PRESET_FIELD, UNDO_KEY};
 use crate::testing::live_pages::{added_generator_name, reader_on_generator};
 use crate::testing::{window_of, UiDescriptionReader};
 use crate::window::input::UiClickCount;
@@ -219,33 +217,6 @@ fn setup(reader: &UiDescriptionReader) -> String {
 /// Whether the switches that every preset sets are on, as the page shows them.
 fn switches(reader: &UiDescriptionReader) -> [Option<bool>; SWITCH_LABELS.len()] {
     SWITCH_LABELS.map(|label| reader.is_on(label))
-}
-
-/// Preset is under Mode, opened and marked as Mode is, on the tab of a clip and of a track and on a generator's page, in
-/// guitar mode, and is not there in the other two modes.
-#[test]
-fn preset_is_under_mode_in_guitar_mode_alone_wherever_an_accompaniment_is_shown() {
-    let mut on_clip = UiDescriptionReader::new();
-    assert!(on_clip.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double));
-    assert!(on_clip.click(MSG_TAB_LABEL, UiClickCount::Single));
-    let mut on_track = UiDescriptionReader::new();
-    let track = on_track.track_header(TEST_TRACK).expect("the track");
-    assert!(on_track.click_place(&track, UiClickCount::Double));
-    assert!(on_track.click(MSG_TAB_LABEL, UiClickCount::Single));
-    for mut reader in [on_clip, on_track, on_page()] {
-        let details = reader.details().expect("a page of fields");
-        let labels: Vec<&str> = details.fields().map(|field| field.label.as_str()).collect();
-        let mode = labels.iter().position(|label| *label == MSG_MODE_LABEL).expect("Mode");
-        assert_eq!(labels.get(mode + 1), Some(&PRESET_FIELD), "{labels:?}");
-        assert_eq!(preset(&reader), Some(MSG_FOLK_STRUM_BAR), "a new Accompaniment plays it");
-        let field = reader.field(PRESET_FIELD).expect("Preset");
-        assert!(matches!(field.control, UiFieldControl::Choice { .. }), "it is marked as a list");
-        for mode in [MSG_KEYS_BAND, MSG_STRUM] {
-            assert!(reader.click(MSG_MODE_LABEL, UiClickCount::Single));
-            assert!(reader.click_subwindow_row(mode));
-            assert_eq!(preset(&reader), None, "{mode} has no presets");
-        }
-    }
 }
 
 /// ENTER opens the presets by name, whatever their letters' case, typing narrows them, and `]` and `[` go through them

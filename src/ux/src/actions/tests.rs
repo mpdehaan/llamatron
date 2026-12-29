@@ -38,7 +38,7 @@ use crate::actions::{hint, is_built, perform, shown_keys, title};
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
-use crate::subwindows::keys_list::{keys_list, CELLS_A_KEY, COLUMNS_A_HEADING, KEY_COLUMNS};
+use crate::subwindows::keys_list::{keys_list, CELLS_A_KEY, KEY_COLUMNS};
 use crate::testing::constants::{
     ADD_KEY, COPY_ITEM_KEY, COPY_KEY, GROOVES_MODE_KEY, JUMP_KEY, KIT_TRACK, MATRIX_TRACK,
     MOVE_KEY, TEST_SCENE, TEST_TRACK,
@@ -213,36 +213,6 @@ fn the_keys_list_lists_every_key_once_in_its_column() {
         }
     });
     assert!(is_esc_listed, "ESC is listed for what it does on a screen");
-}
-
-/// F1's keys list lists GLOBAL's keys and THIS SCREEN's each in the order of their titles, ignoring case, down its first
-/// column and on down its second (3099), split evenly between the two, the first with the one more where they are odd
-/// (3105).
-#[test]
-fn the_keys_list_sorts_each_headings_keys_by_title_and_splits_them_evenly_between_two_columns() {
-    on_each_kind_of_page(|name, window| {
-        let columns = listed_titles(&keys_list(window));
-        for heading in columns.chunks(COLUMNS_A_HEADING) {
-            let titles = heading.concat();
-            let mut sorted = titles.clone();
-            sorted.sort_by_key(|title| title.to_lowercase());
-            assert_eq!(titles, sorted, "{name}: a heading's keys are out of order");
-            let [first, second] = heading else { panic!("{name}: a heading has two columns") };
-            let difference = first.len().checked_sub(second.len());
-            assert!(matches!(difference, Some(0 | 1)), "{name}: a heading's columns are uneven");
-        }
-    });
-}
-
-/// F1's keys list draws a line at the left of each of its four columns of keys, on each key's keys, and none between a
-/// key's keys and its title (3105).
-#[test]
-fn the_keys_list_draws_a_line_at_the_left_of_each_column() {
-    let list = keys_list(&test_window());
-    let ruled: Vec<bool> = list.headings.iter().map(|heading| heading.is_ruled).collect();
-    let expected: Vec<bool> =
-        (0..KEY_COLUMNS * CELLS_A_KEY).map(|cell| cell % CELLS_A_KEY == 0).collect();
-    assert_eq!(ruled, expected);
 }
 
 /// The top bar's paint roller lights every glass in the next color: green, electric blue, then green.

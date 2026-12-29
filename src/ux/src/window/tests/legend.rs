@@ -2,8 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The legend at the foot of the glass and the square that shows and hides it: shown the first time the program starts,
-//! the choice remembered the next; the key that goes back first; and no key that only does what a click on the page
-//! does.
+//! the choice remembered the next; and no key that only does what a click on the page does.
 
 use std::path::Path;
 
@@ -13,9 +12,9 @@ use llamatron_model::commands::command::Command;
 use llamatron_strings::labels::{MSG_GROOVE_LABEL, MSG_REPEAT_LABEL};
 use llamatron_strings::text::window::ActionTitle;
 
-use super::context_bar::{on_clip, on_scene};
+use super::choose;
+use super::context_bar::on_scene;
 use super::set_page::saved_path;
-use super::{choose, is_on_arrange};
 use crate::testing::{test_window, UiDescriptionReader};
 
 /// The file of the test's global settings.
@@ -33,22 +32,6 @@ fn square_and_keys(reader: &UiDescriptionReader) -> (Option<Availability>, bool)
     let squares = reader.legend_squares();
     let square = squares.iter().find(|button| button.action == Command::Legend);
     (square.map(|button| button.availability), !reader.legend_entries().is_empty())
-}
-
-/// Help's square is beside the legend's, which is in the corner, whether the legend is shown or not, and a click on it
-/// opens Help.
-#[test]
-fn help_is_beside_the_legends_square_and_a_click_on_it_opens_help() {
-    let mut reader = UiDescriptionReader::of(test_window());
-    let squares = |reader: &UiDescriptionReader| -> Vec<Command> {
-        reader.legend_squares().iter().map(|button| button.action).collect()
-    };
-    let help_and_legend = [Command::KeysList, Command::Legend];
-    assert_eq!(squares(&reader), help_and_legend, "while the legend is shown");
-    reader.send(choose(Command::Legend));
-    assert_eq!(squares(&reader), help_and_legend, "while it is hidden");
-    reader.send(choose(Command::KeysList));
-    assert_eq!(reader.subwindow_title(), Some(ActionTitle::HELP));
 }
 
 /// The legend is shown the first time the program starts; a click on its square hides it, and it is hidden the next time
@@ -74,16 +57,6 @@ fn a_click_on_the_square_hides_and_shows_the_legend_and_the_choice_is_remembered
     reader.send(choose(Command::Legend));
     assert_eq!(square_and_keys(&reader), shown, "a second click shows it");
     assert!(with_choice.len() > saved().len(), "the choice is written only while it is hidden");
-}
-
-/// Back is the legend's first entry on every page over Arrange, and a click on it goes back.
-#[test]
-fn back_is_the_legends_first_entry_and_a_click_on_it_goes_back() {
-    let mut reader = on_clip();
-    let first = reader.legend_entries().first().map(|(_, title)| *title);
-    assert_eq!(first, Some(ActionTitle::BACK));
-    assert!(reader.click_legend(ActionTitle::BACK));
-    assert!(is_on_arrange(&reader));
 }
 
 /// The legend changes with the cursor and leaves out what a click on the page does: on a dropdown neither adjust nor

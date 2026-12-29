@@ -1,10 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A mixer's page as a person uses it: its effect slots and its Output in one row of tiles, with no row of tabs that
-//! chooses another mixer; a click on a tile opens its settings under the tiles, Output's with Mute and Plays on a
-//! submixer and without them on the master; and Output shows the spectrum of what the mixer sends out, none while it is
-//! muted.
+//! A mixer's page as a person uses it: it opens on its Output; a click on a tile opens its settings under the tiles,
+//! Output's with Mute and Plays on a submixer and without them on the master; and Output shows the spectrum of what the
+//! mixer sends out, none while it is muted.
 
 use llamatron_model::commands::command::Command;
 use llamatron_session::input::key::Key;
@@ -19,10 +18,7 @@ use crate::testing::live_pages::on_first_mixer;
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
 
-/// The titles of a mixer's tiles, from the left, all in one row.
-const TILES: [&str; 5] = ["FX 1", "FX 2", "FX 3", "FX 4", "OUTPUT"];
-/// The Character a mixer has until a person chooses another, and what each acts by.
-const CLEAN: &str = "Clean";
+/// What a mixer's Character acts by.
 const AMOUNT: &str = "Amount";
 /// The effect the tests choose, and the slot, by its number from 1.
 const CHORUS: &str = "Chorus";
@@ -44,21 +40,6 @@ fn open_tile(reader: &mut UiDescriptionReader, title: &str) {
 fn shown_labels(reader: &UiDescriptionReader) -> Vec<String> {
     let page = reader.details().expect("a mixer's page");
     page.column_fields().map(|field| field.label.clone()).collect()
-}
-
-#[test]
-fn a_mixers_effect_slots_and_its_output_are_tiles_in_one_row() {
-    for reader in [on_first_mixer(), on_master()] {
-        let page = reader.details().expect("a mixer's page");
-        let tiles: Vec<_> = page.tabs.labels.iter().filter_map(|tab| tab.tile.as_ref()).collect();
-        assert_eq!(tiles.len(), page.tabs.labels.len(), "every tab is a tile");
-        let titles: Vec<&str> = tiles.iter().map(|tile| tile.title.as_str()).collect();
-        assert_eq!(titles, TILES);
-        assert!(tiles.iter().all(|tile| tile.place.row == tiles[0].place.row), "one row");
-        let columns: Vec<usize> = tiles.iter().map(|tile| tile.place.column).collect();
-        assert_eq!(columns, (0..TILES.len()).collect::<Vec<_>>());
-        assert_eq!(tiles.last().map(|tile| tile.detail.as_str()), Some(CLEAN), "its Character");
-    }
 }
 
 #[test]

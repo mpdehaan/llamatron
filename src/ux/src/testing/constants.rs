@@ -80,8 +80,6 @@ pub const GROOVES_MODE_KEY: Key = Key::Control('r');
 /// The keys that jump from a clip to its pattern and that ask how to manipulate it.
 pub const JUMP_KEY: Key = Key::Character('j');
 pub const MANIPULATE_KEY: Key = Key::Character('m');
-/// A text no picker's choice holds in its name.
-pub const NO_CHOICE: &str = "zzz";
 /// The key that picks up a row of a clip's patterns.
 pub const MOVE_KEY: Key = Key::Character('m');
 /// The words after each kind's name that name the generator of it a walk of every page adds.

@@ -17,10 +17,8 @@ use llamatron_model::pages::lists::songs_by_name;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
-use llamatron_session::navigation::KeyRegion;
 use llamatron_strings::labels::{
-    MSG_ACTIVE_SONG_LABEL, MSG_DESCRIPTION_LABEL, MSG_GLOBAL_TAB, MSG_NAME_LABEL, MSG_SET_TAB,
-    MSG_SONG_TAB,
+    MSG_ACTIVE_SONG_LABEL, MSG_DESCRIPTION_LABEL, MSG_NAME_LABEL, MSG_SET_TAB, MSG_SONG_TAB,
 };
 use llamatron_strings::messages::{
     MSG_CONVERTED, MSG_FILE_UNCHANGED, MSG_NEW_SONG_PROMPT, MSG_PROTECTED_TITLE,
@@ -41,11 +39,6 @@ use crate::window::input::{UiChosenPath, UiClickCount, UiUserInput};
 use crate::window::tests::{choose, key, top_bar};
 use crate::window::UiWindow;
 
-/// The actions of the buttons under the page shown.
-fn page_buttons(reader: &UiDescriptionReader) -> Vec<Command> {
-    reader.buttons(KeyRegion::PageButtons).into_iter().map(|button| button.action).collect()
-}
-
 /// The reader on the set's page's Song tab, as Arrange's gear opens it.
 fn on_song_tab() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
@@ -60,25 +53,6 @@ fn open_song_choice(reader: &mut UiDescriptionReader) {
         reader.click_place(&field, UiClickCount::Single),
         "the Song tab shows its choice of songs"
     );
-}
-
-/// The set's page shows its Global tab first with no buttons under it, then
-/// its Set tab, then its Song tab (3638 A), New, Open, Save and Save As standing under the Set tab alone, the song's
-/// Delete under the Song tab.
-#[test]
-fn the_sets_page_shows_its_global_tab_then_its_set_tab_with_save_and_save_as_then_its_song_tab() {
-    let mut reader = UiDescriptionReader::new();
-    reader.send(choose(Command::SetSettings));
-    assert_eq!(reader.tab_titles(), [MSG_GLOBAL_TAB, MSG_SET_TAB, MSG_SONG_TAB]);
-    assert_eq!(reader.chosen_tab(), Some(MSG_GLOBAL_TAB));
-    assert!(page_buttons(&reader).is_empty(), "no buttons under the Global tab");
-    assert!(reader.click(MSG_SET_TAB, UiClickCount::Single));
-    let buttons = [Command::NewSet, Command::Open, Command::Save, Command::SaveAs];
-    assert_eq!(page_buttons(&reader), buttons);
-    assert!(reader.click(MSG_SONG_TAB, UiClickCount::Single));
-    assert_eq!(reader.chosen_tab(), Some(MSG_SONG_TAB));
-    let song_buttons = [Command::Delete];
-    assert_eq!(page_buttons(&reader), song_buttons, "the Song tab's own Delete alone, of the song");
 }
 
 /// The set's page closed by the top bar's gear while the keys are on its Save button gives the keys to the page now

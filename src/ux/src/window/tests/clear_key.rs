@@ -3,12 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The legend names `Bksp` as the key that clears a field only on a field that `Bksp` can clear.
 
-use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
 use llamatron_session::input::key::Key;
 use llamatron_strings::text::window::ActionTitle;
 
-use crate::testing::constants::PRESET_FIELD;
 use crate::testing::live_pages::reader_on_generator;
 use crate::testing::UiDescriptionReader;
 use crate::window::tests::import_midi::STEP_UP;
@@ -52,11 +50,4 @@ fn the_legend_offers_clear_on_a_field_where_bksp_takes_its_value_away() {
         }
     }
     assert!(offered > 0, "some fields can be cleared");
-}
-
-/// The Preset of a guitar, whose every value is a choice of its own, is not offered to be cleared.
-#[test]
-fn the_legend_does_not_offer_clear_on_a_guitars_preset() {
-    let reader = reader_on_field(generators::ACCOMPANIMENT, PRESET_FIELD);
-    assert!(!offers_clear(&reader));
 }

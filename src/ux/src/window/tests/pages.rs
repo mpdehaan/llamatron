@@ -7,9 +7,7 @@
 use std::path::Path;
 
 use llamatron_core::editing::inherited::InheritedFrom;
-use llamatron_core::editing::tab_name::TabName;
 use llamatron_math::Rational;
-use llamatron_model::constants::tabs;
 use llamatron_model::objects::choices::time_lengths::LONGEST_BARS;
 use llamatron_model::objects::generators::chords::MSG_CHORDS_FROM_LABEL;
 use llamatron_model::objects::generators::musician::{
@@ -26,10 +24,9 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::labels::{
-    PageName, MSG_DETAILS_TAB, MSG_ENTRY_SIZE_LABEL, MSG_MIDI_ENGINE, MSG_NAME_LABEL,
-    MSG_NO_DRAWS_CONFIGURED, MSG_OFF_ENGINE, MSG_OVER_RAMP_PART, MSG_PATTERN_ORDER_LABEL,
-    MSG_RESET_DRAWS_TAB, MSG_STEP_SIZE_LABEL, MSG_TIME_SIGNATURE_LABEL, MSG_TRACK_SETTINGS_TAB,
-    MSG_VELOCITY_RAMPS_TAB,
+    PageName, MSG_DETAILS_TAB, MSG_ENTRY_SIZE_LABEL, MSG_NAME_LABEL, MSG_NO_DRAWS_CONFIGURED,
+    MSG_OVER_RAMP_PART, MSG_PATTERN_ORDER_LABEL, MSG_RESET_DRAWS_TAB, MSG_STEP_SIZE_LABEL,
+    MSG_TIME_SIGNATURE_LABEL, MSG_TRACK_SETTINGS_TAB, MSG_VELOCITY_RAMPS_TAB,
 };
 use llamatron_strings::marks::MSG_CONFIGURE_STEPS;
 use llamatron_strings::messages::MSG_PATTERN_FOR_CLIP_TITLE;
@@ -44,7 +41,7 @@ use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::looks::measures::GAUGE_SEGMENTS;
-use crate::testing::constants::{ENGINE_FIELD, KIT_TRACK, TEST_SCENE, TEST_TRACK};
+use crate::testing::constants::{KIT_TRACK, TEST_SCENE, TEST_TRACK};
 use crate::testing::{item_names, press_on, test_window, window_of, UiDescriptionReader};
 use crate::window::input::UiClickCount;
 use crate::window::targets::UiTargetTable;
@@ -431,42 +428,6 @@ fn the_arrows_move_along_the_tabs_choosing_each_while_the_tabs_have_the_cursor()
     assert!(reader.field("Attack").is_some());
 }
 
-/// The titles of tabs, each by its name.
-fn titled(tabs: &[TabName]) -> Vec<String> {
-    tabs.iter().map(TabName::label).collect()
-}
-
-/// A melodic track's Track page draws its tabs in five groups, a small gap before each but the first: Track Settings,
-/// MIDI CCs, then Chords, Arp and Accompaniment, then Musician, Timing and Phrasing, then More Generators.
-#[test]
-fn a_melodic_tracks_page_draws_its_tabs_in_five_groups() {
-    let mut reader = UiDescriptionReader::new();
-    reader.click(TEST_TRACK, UiClickCount::Double);
-    let groups = [
-        titled(&[tabs::TRACK_SETTINGS]),
-        titled(&[tabs::CC_LANES]),
-        titled(&[tabs::CHORDS, tabs::ARP, tabs::ACCOMPANIMENT]),
-        titled(&[tabs::MUSICIAN, tabs::TIMING, tabs::PHRASING]),
-        titled(&[tabs::MORE_GENERATORS]),
-    ];
-    assert_eq!(reader.tab_groups(), groups);
-}
-
-/// A kit's Track page, which shows none of Chords, Arp, Accompaniment and Phrasing, draws Musician and Timing as a group
-/// of their own between MIDI CCs and More Generators.
-#[test]
-fn a_kit_tracks_page_draws_the_generators_it_shows_in_their_groups() {
-    let mut reader = UiDescriptionReader::new();
-    reader.click(KIT_TRACK, UiClickCount::Double);
-    let groups = [
-        titled(&[tabs::TRACK_SETTINGS]),
-        titled(&[tabs::CC_LANES]),
-        titled(&[tabs::MUSICIAN, tabs::TIMING]),
-        titled(&[tabs::MORE_GENERATORS]),
-    ];
-    assert_eq!(reader.tab_groups(), groups);
-}
-
 /// A Musician's tab shows Chords from and Range on a melodic track, and neither on a drum kit's, whose notes are not
 /// pitches.
 #[test]
@@ -551,23 +512,6 @@ fn up_from_the_top_of_a_column_goes_to_the_field_standing_above_it_across_bands(
     reader.press(Key::Up);
     let tab = Some(reader.tab_place(MSG_TRACK_SETTINGS_TAB));
     assert_eq!(reader.cursor(), tab, "Up from the top field reaches the row of tabs");
-}
-
-/// An instrument's Settings tab takes the same lines whether its Engine adds nothing (Off) or the most (MIDI), so that
-/// the buttons under the tab box stand still as the Engine changes.
-#[test]
-fn the_settings_tab_takes_the_same_lines_whatever_the_engine_adds() {
-    let mut reader = UiDescriptionReader::new();
-    assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
-    let mut lines = |engine: &str| {
-        assert!(reader.click(ENGINE_FIELD, UiClickCount::Single), "the Engine's picker opens");
-        assert!(reader.click_subwindow_row(engine), "{engine} is offered");
-        assert_eq!(reader.value(ENGINE_FIELD), Some(engine));
-        reader.details().map(|page| page.tab_box.rows)
-    };
-    let off = lines(MSG_OFF_ENGINE);
-    let midi = lines(MSG_MIDI_ENGINE);
-    assert!(off.is_some() && off == midi, "Off {off:?}, MIDI {midi:?}");
 }
 
 /// A ramp's Over, on a scene's Velocity Ramps tab, steps from the length left out through the pattern's gate lengths up

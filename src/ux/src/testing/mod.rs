@@ -606,14 +606,6 @@ impl UiDescriptionReader {
         faces.map(|face| (face.icon, face.text.clone())).collect()
     }
 
-    /// The cells of room a mark of a command keeps for its word, the widest it can show; none where the page shows no
-    /// such mark.
-    pub fn mark_room(&self, command: Command) -> Option<u32> {
-        let marks = self.details().into_iter().flat_map(|details| &details.marks);
-        let mut marks = marks.filter(|mark| mark.action == command);
-        marks.find_map(|mark| mark.face.as_ref().map(|face| face.widest_cells))
-    }
-
     /// Whether the page shows a mark of a command dim, as what it shows is off.
     pub fn is_mark_dim(&self, command: Command) -> bool {
         let marks = self.details().into_iter().flat_map(|details| &details.marks);
@@ -904,19 +896,6 @@ impl UiDescriptionReader {
     pub fn tab_titles(&self) -> Vec<String> {
         let labels = self.details().into_iter().flat_map(|page| &page.tabs.labels);
         labels.map(|tab| tab.title.clone()).collect()
-    }
-
-    /// The titles of the tabs of the page shown, in order, in their groups, a small gap drawn before each but the first.
-    pub fn tab_groups(&self) -> Vec<Vec<String>> {
-        let labels = self.details().into_iter().flat_map(|page| &page.tabs.labels);
-        let mut groups: Vec<Vec<String>> = Vec::new();
-        for tab in labels {
-            match groups.last_mut() {
-                Some(group) if !tab.is_group_start => group.push(tab.title.clone()),
-                _ => groups.push(vec![tab.title.clone()]),
-            }
-        }
-        groups
     }
 
     /// The tab shown.
@@ -1429,15 +1408,6 @@ pub fn click_inputs(target: UiTargetId, clicks: UiClickCount) -> Vec<UiUserInput
     }
 }
 
-/// The inputs the page sends for one click whose pointer moves a little before it is let go, never leaving the target,
-/// as a hand clicking quickly moves it.
-pub fn click_moving_on(target: UiTargetId) -> Vec<UiUserInput> {
-    let moves = [UiDragPhase::Start, UiDragPhase::Move, UiDragPhase::End];
-    let steps = moves.into_iter().map(|phase| drag_step(target, phase, target));
-    std::iter::once(press_on(target, UiClickCount::Single)).chain(steps).collect()
-}
-
-/// A step of a drag begun on a target, the pointer over another.
 /// The inputs the page sends for a drag along a gauge's track: pressed on it, then the pointer at each place along it,
 /// as a share of its width, the drag starting at the first and let go at the last.
 pub fn gauge_drag_inputs(
@@ -1460,6 +1430,7 @@ pub fn gauge_drag_inputs(
     std::iter::once(press_on(target, UiClickCount::Single)).chain(steps).collect()
 }
 
+/// A step of a drag begun on a target, the pointer over another.
 pub(crate) fn drag_step(target: UiTargetId, phase: UiDragPhase, over: UiTargetId) -> UiUserInput {
     let modifiers = UiModifiers::default();
     UiUserInput::Drag(UiDragStep {

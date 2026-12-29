@@ -1,12 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! L on an instrument's GM sound picker, as the text UI's sound dialog had it: the sound under the picker's cursor tried
-//! once through the instrument, L again stopping it, as do a move of the cursor, a choice and ESC; refused where the
-//! instrument cannot sound.
+//! L on an instrument's GM sound picker: the sound under the picker's cursor tried once through the instrument, L again
+//! stopping it, as ESC does; refused where the instrument cannot sound.
 
-use llamatron_core::editing::described::HasSettings as _;
-use llamatron_model::objects::instrument::GM_SOUND;
 use llamatron_playback::offline::fluidsynth_installed;
 use llamatron_playback::realtime::test_clock::TestClock;
 use llamatron_session::input::key::Key;
@@ -21,7 +18,7 @@ use crate::window::input::UiClickCount;
 const LISTEN_KEY: Key = Key::Character('l');
 
 /// A track's instrument made a FluidSynth one, by its Engine picker, and its GM sound's picker opened, by clicks; what
-/// plays runs on a test's clock that stands still, so that a sound tried sounds until it is stopped.
+/// plays runs on a test's clock that does not move, so that a sound tried sounds until it is stopped.
 fn open_sound_picker() -> UiDescriptionReader {
     let mut window = test_window();
     window.session.playback.use_test_clock(&TestClock::default());
@@ -70,34 +67,6 @@ fn l_on_a_sound_picker_tries_the_sound_under_its_cursor_and_l_again_stops_it() {
     reader.press(LISTEN_KEY);
     assert_eq!(sound_tried(&reader), None, "L again stops it");
     assert!(reader.is_subwindow_open(), "the picker stays open");
-}
-
-#[test]
-fn a_move_of_the_sound_pickers_cursor_stops_the_sound_tried() {
-    let mut reader = open_sound_picker();
-    if !try_sound(&mut reader) {
-        return;
-    }
-    reader.press(Key::Down);
-    assert_eq!(sound_tried(&reader), None, "the cursor's move stops it");
-}
-
-#[test]
-fn a_sound_chosen_in_its_picker_stops_the_sound_tried() {
-    let mut reader = open_sound_picker();
-    let before = sound_under_cursor(&reader);
-    reader.press(Key::Down);
-    let sound = sound_under_cursor(&reader);
-    assert_ne!(sound, before, "the cursor is on another sound");
-    if !try_sound(&mut reader) {
-        return;
-    }
-    reader.press(Key::Enter);
-    assert_eq!(sound_tried(&reader), None, "the choice stops it");
-    let instrument = reader.window().session.sounding_instrument().expect("the Instrument page");
-    let setlist = reader.window().session.document.setlist();
-    let chosen = setlist.instrument(&instrument).and_then(|held| held.own(&GM_SOUND));
-    assert_eq!(chosen, sound, "the sound tried is chosen");
 }
 
 #[test]

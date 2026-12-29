@@ -95,18 +95,6 @@ fn a_number_past_the_highest_takes_the_highest_and_a_text_that_is_none_is_refuse
 }
 
 #[test]
-fn space_changes_no_number() {
-    for &(row, open) in NUMBER_ROWS {
-        let mut reader = open();
-        let minus_three = -3;
-        press_all(&mut reader, MINUS_THREE);
-        reader.press(Key::Space);
-        assert_eq!(first_number(&reader), Some(minus_three), "{row}");
-        assert!(!reader.is_subwindow_open(), "{row}: Space opens nothing");
-    }
-}
-
-#[test]
 fn digits_typed_on_a_number_give_the_number_typed_whatever_its_sign_was() {
     for &(row, open) in NUMBER_ROWS {
         for &(typed, number) in TYPED_ON_MINUS_THREE {

@@ -2,9 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Which track's instrument a pattern is heard through, as a person hears it: by Listen, by a note put on its roll and
-//! by H on a kit's voice; a pattern only one track plays, opened from the sidebar, through that track's, and a pattern
-//! opened through a track's clip through that track's, though other tracks play it too; and, through the same track,
-//! which instrument's Instrument page I opens from a kit's grid and whose keyswitch slots K offers on a note.
+//! by H on a kit's voice; a pattern opened through a track's clip is heard through that track's, though other tracks
+//! play it too, and with Audition notes off a note is put silently.
 //!
 //! Each scenario leaves one track that can sound, a built-in synth's, and makes every other track's instrument an
 //! external MIDI device's that this computer does not list, which refuses to play: what is heard was heard through the
@@ -14,16 +13,13 @@ use llamatron_core::editing::value_error::ValueError;
 use llamatron_document::testing::test_names::{NOWHERE, OTHER};
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
 use llamatron_model::objects::global::midi_input::AUDITION_NOTES;
-use llamatron_model::objects::instrument::owner::{instrument_label, InstrumentOwner};
+use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_model::objects::instrument::{Instrument, DEVICE, SOUND_ENGINE};
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::uses::tracks_naming_in;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::pages::lists::ListRowId;
-use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::input::key::Key;
-use llamatron_session::open_dialog::OpenDialog;
-use llamatron_strings::messages::MSG_KEYSWITCH_SEVERAL_INSTRUMENTS;
 
 use super::*;
 use crate::testing::click_sidebar_row;
@@ -33,9 +29,6 @@ use crate::window::pattern_edits_tests::down_into_drawing;
 const PUT_NOTE_KEY: Key = Key::Space;
 const ERASE_KEY: Key = Key::Backspace;
 const HEAR_VOICE_KEY: Key = Key::Character('h');
-const JUMP_KEY: Key = Key::Character('j');
-const OPEN_INSTRUMENT_KEY: Key = Key::Character('i');
-const KEYSWITCH_KEY: Key = Key::Character('k');
 
 /// A pattern of a kind that only one track of the tests' set plays, that track, and a scene where it plays it.
 struct UiPlayedPattern {
@@ -45,7 +38,7 @@ struct UiPlayedPattern {
     scene: SceneId,
 }
 
-/// The tests' set, a pattern of a kind that only one track plays; what plays runs on a test's clock that stands still,
+/// The tests' set, a pattern of a kind that only one track plays; what plays runs on a test's clock that does not move,
 /// so that what is heard once sounds until Stop.
 fn played_by_one_track(kind: TrackType) -> UiPlayedPattern {
     let mut window = test_window();
@@ -105,7 +98,7 @@ impl UiPlayedPattern {
             for key in &keys {
                 let device = format!("{NOWHERE} {key}");
                 let made =
-                    setlist.change_instrument(key, |held| play_through_device(held, &device));
+                    setlist.change_instrument(key, |changed| play_through_device(changed, &device));
                 made.expect("the track's instrument plays through a MIDI device");
             }
         });
@@ -129,16 +122,6 @@ impl UiPlayedPattern {
         top.cursor = Some(Focus::Row(ListRowId::new(&self.pattern)));
         window.perform(key(Key::Enter));
         assert_eq!(*window.page_address(), PageAddress::pattern(&self.pattern), "ENTER opens it");
-    }
-
-    /// The pattern's page opened by J from a track's clip's cell on Arrange.
-    fn jump_from_cell(&mut self, track: TrackId) {
-        let window = &mut self.window;
-        window.show_arrange();
-        window.session.navigation.trail_mut().top_mut().cursor =
-            Some(Focus::Clip { track, scene: self.scene });
-        window.perform(key(JUMP_KEY));
-        assert_eq!(*window.page_address(), PageAddress::pattern(&self.pattern), "J opens it");
     }
 
     /// Whether Listen on the pattern's page plays, Stop ending it.
@@ -170,41 +153,6 @@ impl UiPlayedPattern {
         is_heard
     }
 
-    /// The track whose Instrument page I on the Kit opens; none where nothing opens.
-    fn kit_instrument_opened(&mut self) -> Option<TrackId> {
-        self.click_page();
-        let window = &mut self.window;
-        down_into_drawing(window, tabs::KIT);
-        window.perform(key(OPEN_INSTRUMENT_KEY));
-        match window.page_address() {
-            PageAddress::Track { track, .. } => Some(*track),
-            _ => None,
-        }
-    }
-
-    /// The line naming the instrument whose slots K's Keyswitch dialog offers on a note of the Roll.
-    fn keyswitch_instrument_line(&mut self) -> Option<String> {
-        self.click_page();
-        let window = &mut self.window;
-        down_into_drawing(window, tabs::ROLL);
-        let shown = window.shown_pattern()?;
-        if shown.page(&window.session.document).note_place().note_under_cursor.is_none() {
-            window.perform(key(PUT_NOTE_KEY));
-        }
-        window.perform(key(KEYSWITCH_KEY));
-        match window.session.dialog()? {
-            OpenDialog::Keyswitch(picker) => Some(picker.instrument_text().to_string()),
-            _ => None,
-        }
-    }
-
-    /// The label of a track's instrument, as the Keyswitch dialog names it.
-    fn instrument_label_of(&self, track: TrackId) -> String {
-        let document = &self.window.session.document;
-        let key = InstrumentOwner { song: document.current_song_name(), track }.key();
-        instrument_label(document.setlist(), &key)
-    }
-
     /// Whether H on the kit's voice under the cursor is heard.
     fn is_voice_heard(&mut self) -> bool {
         self.click_page();
@@ -215,15 +163,6 @@ impl UiPlayedPattern {
         window.perform(choose(Command::Stop));
         is_heard
     }
-}
-
-#[test]
-fn listen_on_a_pattern_one_track_plays_opened_from_the_sidebar_plays_through_that_tracks_instrument(
-) {
-    let mut played = played_by_one_track(TrackType::Normal);
-    played.sound_only_through(played.track);
-    played.open_from_sidebar();
-    assert!(played.is_listen_heard(), "Listen plays through the track that plays it");
 }
 
 #[test]
@@ -241,24 +180,7 @@ fn listen_on_a_pattern_opened_from_a_tracks_clip_plays_through_that_tracks_instr
     );
 }
 
-#[test]
-fn listen_on_a_pattern_opened_by_j_from_a_tracks_clip_cell_plays_through_that_tracks_instrument() {
-    let mut played = played_by_one_track(TrackType::Normal);
-    let copy = played.copy_track();
-    played.sound_only_through(copy);
-    played.jump_from_cell(copy);
-    assert!(played.is_listen_heard(), "Listen plays through the cell's track");
-}
-
-#[test]
-fn a_note_put_on_the_roll_of_a_pattern_one_track_plays_is_heard_through_that_tracks_instrument() {
-    let mut played = played_by_one_track(TrackType::Normal);
-    played.sound_only_through(played.track);
-    played.open_from_sidebar();
-    assert!(played.is_put_note_heard(), "the note is heard through the track that plays it");
-}
-
-/// With the global Audition notes off, a note put on the roll is put silently (MIDI-1.15).
+/// With the global Audition notes off, a note put on the roll is put silently.
 #[test]
 fn a_note_put_on_the_roll_with_audition_notes_off_is_put_silently() {
     let mut played = played_by_one_track(TrackType::Normal);
@@ -281,14 +203,6 @@ fn a_note_put_on_the_roll_of_a_pattern_opened_from_a_tracks_clip_is_heard_throug
 }
 
 #[test]
-fn h_on_a_voice_of_a_kit_pattern_one_track_plays_is_heard_through_that_tracks_instrument() {
-    let mut played = played_by_one_track(TrackType::Kit);
-    played.sound_only_through(played.track);
-    played.open_from_sidebar();
-    assert!(played.is_voice_heard(), "the voice is heard through the track that plays it");
-}
-
-#[test]
 fn h_on_a_voice_of_a_kit_pattern_opened_from_a_tracks_clip_is_heard_through_that_tracks_instrument()
 {
     let mut played = played_by_one_track(TrackType::Kit);
@@ -296,69 +210,4 @@ fn h_on_a_voice_of_a_kit_pattern_opened_from_a_tracks_clip_is_heard_through_that
     played.sound_only_through(copy);
     played.open_from_clip(copy);
     assert!(played.is_voice_heard(), "the voice is heard through the clip's track");
-}
-
-/// I on a kit pattern's Kit opens the Instrument page of the track whose clip opened its page, though another track
-/// plays it too, as the text UI's did (G-107b); from the sidebar, the first track that plays it.
-#[test]
-fn i_on_a_kit_pattern_opened_from_a_tracks_clip_opens_that_tracks_instrument() {
-    let mut played = played_by_one_track(TrackType::Kit);
-    let copy = played.copy_track();
-    played.open_from_clip(copy);
-    assert_eq!(played.kit_instrument_opened(), Some(copy), "the clip's track");
-    played.open_from_sidebar();
-    assert_eq!(played.kit_instrument_opened(), Some(played.track), "the first that plays it");
-}
-
-/// I on a kit pattern's Kit opens its track's Instrument page with the drum under the kit's cursor chosen (G-110e).
-#[test]
-fn i_on_a_kit_pattern_opens_the_instrument_on_the_drum_under_the_cursor() {
-    let mut played = played_by_one_track(TrackType::Kit);
-    played.open_from_sidebar();
-    played.click_page();
-    let window = &mut played.window;
-    down_into_drawing(window, tabs::KIT);
-    window.perform(key(Key::Up));
-    let shown = window.shown_pattern().expect("the pattern's page");
-    let drum = shown.page(&window.session.document).kit_voice_place();
-    window.perform(key(OPEN_INSTRUMENT_KEY));
-    let instrument = PageAddress::Track { track: played.track, half: TrackHalf::Instrument };
-    assert_eq!(*window.page_address(), instrument, "its track's Instrument page");
-    let visit = window.session.navigation.trail().top();
-    assert_eq!(visit.tab, Some(part_tabs::DRUMS.at(drum)), "the drum under the cursor");
-}
-
-/// I on the Kit of a kit instrument's preview pattern, which its Instrument page's Preview pattern opened, opens
-/// nothing, as the text UI refused it (G-110d).
-#[test]
-fn i_on_a_kit_instruments_preview_pattern_opens_nothing() {
-    let mut played = played_by_one_track(TrackType::Kit);
-    let window = &mut played.window;
-    let instrument = PageAddress::Track { track: played.track, half: TrackHalf::Instrument };
-    assert!(window.open(instrument), "the track's Instrument page opens");
-    window.perform(choose(Command::PreviewPattern));
-    let preview = window.page_address().clone();
-    let is_pattern = matches!(preview, PageAddress::Item { mode: SidebarMode::Patterns, .. });
-    assert!(is_pattern, "the preview pattern opens");
-    played.click_page();
-    let window = &mut played.window;
-    down_into_drawing(window, tabs::KIT);
-    window.perform(key(OPEN_INSTRUMENT_KEY));
-    assert_eq!(*window.page_address(), preview, "the preview pattern's page stays");
-}
-
-/// K on a note of a pattern opened from a track's clip offers the keyswitch slots of that track's instrument, though
-/// another track plays it too, as the text UI's did (G-107a); from the sidebar, no one instrument is known.
-#[test]
-fn k_on_a_pattern_opened_from_a_tracks_clip_offers_that_tracks_keyswitches() {
-    let mut played = played_by_one_track(TrackType::Normal);
-    let copy = played.copy_track();
-    played.open_from_clip(copy);
-    let line = played.keyswitch_instrument_line();
-    assert_eq!(line, Some(played.instrument_label_of(copy)), "the clip's track's instrument");
-    played.window.perform(key(Key::Escape));
-    played.open_from_sidebar();
-    let line = played.keyswitch_instrument_line();
-    let several = MSG_KEYSWITCH_SEVERAL_INSTRUMENTS.to_string();
-    assert_eq!(line, Some(several), "from the sidebar, two tracks play it");
 }

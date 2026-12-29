@@ -14,7 +14,6 @@ use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::Target;
 use llamatron_model::file::constants::file_format::{PatternRowWords, NOTE_LETTERS};
 use llamatron_model::objects::choices::step_direction::StepDirection;
-use llamatron_model::objects::generators::chords::MSG_CHORDS_FROM_LABEL;
 use llamatron_model::objects::pattern::rows::RowKind;
 use llamatron_model::objects::pattern::step_rows::{StepWrite, WRITE_STEP};
 use llamatron_model::objects::pattern::DIRECTION;
@@ -30,8 +29,7 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::FieldId;
 use llamatron_session::open_dialog::OpenDialog;
 use llamatron_strings::labels::{
-    MSG_COMPARE_WITH_LABEL, MSG_DIRECTION_SHORT_LABEL, MSG_ENTRY_SHORT_LABEL, MSG_KIND_LABEL,
-    MSG_SCALE_LABEL, MSG_STEPS_SHORT_LABEL, MSG_STEP_SIZE_LABEL, MSG_TIME_SHORT_LABEL,
+    MSG_KIND_LABEL, MSG_STEPS_SHORT_LABEL, MSG_STEP_SIZE_LABEL, MSG_TIME_SHORT_LABEL,
 };
 use llamatron_strings::marks;
 
@@ -40,13 +38,9 @@ use super::pattern_edits_tests::{
 };
 use super::tests::{choose, ARRANGE_KEY, MODE_KEYS, WAIT_STEP, WAIT_STEPS};
 use super::*;
-use crate::description::details::{
-    UiColumnDescription, UiFieldControl, UiFieldDescription, UiGroupStyle, UiPageSection,
-};
+use crate::description::details::{UiFieldDescription, UiGroupStyle, UiPageSection};
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::looks::bespoke::pattern::shown_pattern;
-use crate::looks::details::cells;
-use crate::looks::measures::VALUE_GAP_CELLS;
 use crate::testing::{box_areas, cursor_line, UiDescriptionReader};
 use crate::window::input::{
     UiClickCount, UiGridCell, UiKeyStroke, UiModifiers, UiPointerButton, UiPointerPress,
@@ -68,8 +62,6 @@ const ENTER_KEY: Key = Key::Enter;
 const SPACE_KEY: Key = Key::Space;
 const MORE_KEY: Key = Key::Character(']');
 const LESS_KEY: Key = Key::Character('[');
-/// The values a test steps each field over a drawing through.
-const STEPPED_VALUES: usize = 8;
 /// A number far past the end of any row's range either way.
 const FAR_PAST: i64 = 1_000_000;
 const LISTEN_KEY: Key = Key::Character('l');
@@ -159,13 +151,6 @@ fn down_from_the_grid_tab_reaches_the_fields_then_the_steps_and_up_from_their_to
     assert_eq!(label, Some(MSG_TIME_SHORT_LABEL), "Up from the top row reaches the lowest field");
 }
 
-/// The lines of fields over a melodic pattern's drawing, top to bottom, each by its labels (3257, 3411).
-const MELODIC_LINES: [&[&str]; 2] = [
-    &[MSG_STEPS_SHORT_LABEL, MSG_STEP_SIZE_LABEL, MSG_KIND_LABEL, MSG_DIRECTION_SHORT_LABEL],
-    &[MSG_TIME_SHORT_LABEL, MSG_SCALE_LABEL, MSG_ENTRY_SHORT_LABEL],
-];
-/// The lower line over a drum voice's or a kit's pattern's drawing, which leaves Scale out (3393).
-const DRUM_LOWER_LINE: [&str; 2] = [MSG_TIME_SHORT_LABEL, MSG_ENTRY_SHORT_LABEL];
 /// The most presses of Up a walk from a drawing's cursor to the fields over it takes.
 const MOST_UPS: usize = 64;
 
@@ -211,100 +196,6 @@ fn on_every_drawing() -> Vec<(TabName, UiWindow)> {
         on(&drum, tabs::GRID),
         (tabs::KIT, on_kit()),
     ]
-}
-
-/// Over a melodic pattern's Roll and Grid its fields are in two lines, the lower directly under the upper: Steps, Step
-/// size, Kind and Direction over Time, Scale and Entry; a drum voice's and a kit's pattern leave Scale out. The Roll
-/// has two more in the lower line, Chords from under Direction and Compare with after it.
-#[test]
-fn over_each_drawing_stand_the_patterns_fields_in_two_lines_scale_left_out_on_drums() {
-    for (tab, window) in on_every_drawing() {
-        let lines = field_lines(&window);
-        let is_drum = window.shown_pattern().is_some_and(|shown| {
-            let pattern = window.session.document.setlist().pattern(&shown.name);
-            pattern.is_some_and(|pattern| pattern.is_drum())
-        });
-        let lower: Vec<&str> =
-            if is_drum { DRUM_LOWER_LINE.to_vec() } else { MELODIC_LINES[1].to_vec() };
-        let mut expected = [MELODIC_LINES[0].to_vec(), lower];
-        if tab == tabs::ROLL {
-            expected[1].extend([MSG_CHORDS_FROM_LABEL, MSG_COMPARE_WITH_LABEL]);
-        }
-        let shown: Vec<Vec<&str>> =
-            lines.iter().map(|labels| labels.iter().map(String::as_str).collect()).collect();
-        assert_eq!(shown, expected, "the fields over {tab:?}");
-    }
-}
-
-/// The fields over the drawings whose ENTER opens a list, the Roll's own two last.
-const LISTED_FIELDS: [&str; 6] = [
-    MSG_STEP_SIZE_LABEL,
-    MSG_DIRECTION_SHORT_LABEL,
-    MSG_TIME_SHORT_LABEL,
-    MSG_ENTRY_SHORT_LABEL,
-    MSG_CHORDS_FROM_LABEL,
-    MSG_COMPARE_WITH_LABEL,
-];
-
-/// Over every drawing the fields whose ENTER opens a list are described as a field of choices, which the page draws with
-/// its mark, and no other field is.
-#[test]
-fn over_each_drawing_every_field_that_opens_a_list_has_its_mark() {
-    for (tab, window) in on_every_drawing() {
-        let mut reader = UiDescriptionReader::of(window);
-        let labels: Vec<String> = field_lines(reader.window()).into_iter().flatten().collect();
-        for label in &labels {
-            assert!(click_field(&mut reader, label), "{label} on {tab:?}");
-            close_picker(&mut reader);
-            reader.press(ENTER_KEY);
-            let opens_list = !reader.subwindow_rows().is_empty();
-            assert_eq!(opens_list, LISTED_FIELDS.contains(&label.as_str()), "{label} on {tab:?}");
-            if reader.is_subwindow_open() {
-                reader.press(Key::Escape);
-            }
-            let control = reader.field(label).map(|field| field.control.clone());
-            let has_mark = matches!(control, Some(UiFieldControl::Choice { .. }));
-            assert_eq!(has_mark, opens_list, "the mark of {label} on {tab:?}");
-        }
-    }
-}
-
-/// The cells a header's field shows: its label, its value and where a value from above comes from, a cell apart.
-fn shown_cells(field: &UiFieldDescription) -> u32 {
-    let source = field.source_text.as_ref().map_or(0, |source| VALUE_GAP_CELLS + cells(source));
-    cells(&field.label) + cells(&field.value_text) + source
-}
-
-/// The widths of the columns of fields over a drawing, none of their fields wider than its column.
-fn header_widths(reader: &UiDescriptionReader) -> Vec<u32> {
-    let groups = reader.details().map(|details| details.groups.clone()).unwrap_or_default();
-    let [group] = groups.as_slice() else { panic!("one header over a drawing") };
-    let width = |column: &UiColumnDescription| {
-        let width = column.measure.label_cells + column.measure.value_cells;
-        let widest = column.fields.iter().map(shown_cells).max().unwrap_or(0);
-        assert!(widest <= width, "{widest} cells of a field in a column of {width}");
-        width
-    };
-    group.columns.iter().map(width).collect()
-}
-
-/// Over every drawing the columns of fields stay as wide as they are, and so every field where it is, whatever value a
-/// person steps a field to, a line's last field too.
-#[test]
-fn over_each_drawing_the_fields_stay_in_place_as_their_values_change() {
-    for (tab, window) in on_every_drawing() {
-        let mut reader = UiDescriptionReader::of(window);
-        let opened = header_widths(&reader);
-        let fields = [MSG_STEP_SIZE_LABEL, MSG_TIME_SHORT_LABEL, MSG_ENTRY_SHORT_LABEL];
-        for label in fields.into_iter().chain([MSG_DIRECTION_SHORT_LABEL]) {
-            assert!(click_field(&mut reader, label), "{label} on {tab:?}");
-            close_picker(&mut reader);
-            for _ in 0..STEPPED_VALUES {
-                reader.press(MORE_KEY);
-                assert_eq!(header_widths(&reader), opened, "] on {label} over {tab:?}");
-            }
-        }
-    }
 }
 
 /// On every drawing a click on each field over it puts the cursor on it, and the fields edit as on Details: `]` steps

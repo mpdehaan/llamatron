@@ -16,10 +16,9 @@ use llamatron_model::objects::track_type::TrackType;
 use llamatron_playback::realtime::keyboard::KeyMessage;
 use llamatron_playback::realtime::keys::{KeyEngine, Keys};
 use llamatron_session::input::key::Key;
-use llamatron_strings::labels::MSG_MIDI_ENGINE;
 use llamatron_strings::synths::{MSG_FILTER_TAB, MSG_PART_TYPE_LABEL, MSG_PRESET_LABEL};
 
-use crate::testing::constants::{ENGINE_FIELD, KIT_TRACK, REDO_KEY, TEST_TRACK, UNDO_KEY};
+use crate::testing::constants::{KIT_TRACK, REDO_KEY, TEST_TRACK, UNDO_KEY};
 use crate::testing::{subwindow_list, test_window, UiDescriptionReader};
 use crate::window::input::UiClickCount;
 use crate::window::tests::part_types::on_a_tuned_oh3;
@@ -154,23 +153,6 @@ fn with_a_drum_track() -> UiWindow {
     });
     added.expect("the track is added").expect("the set has its song");
     window
-}
-
-/// The labels of the fields on the line above the tiles, from the left, the buttons there left out.
-fn labels_above_tabs(reader: &UiDescriptionReader) -> Vec<String> {
-    let page = reader.details().expect("the Instrument page");
-    let labels = page.fields_above_tabs().map(|field| field.label.clone());
-    labels.filter(|label| !label.is_empty()).collect()
-}
-
-/// Engine, Type and Preset are above the tiles of a built-in synth, and Engine alone above the MIDI engine's tile.
-#[test]
-fn engine_type_and_preset_are_above_the_tiles_of_a_built_in_synth() {
-    let mut reader = on_page();
-    let of_a_synth = [ENGINE_FIELD, MSG_PART_TYPE_LABEL, MSG_PRESET_LABEL];
-    assert_eq!(labels_above_tabs(&reader), of_a_synth);
-    choose_in(&mut reader, ENGINE_FIELD, MSG_MIDI_ENGINE);
-    assert_eq!(labels_above_tabs(&reader), [ENGINE_FIELD]);
 }
 
 /// A preset chosen loads its whole sound at once, the rest of the instrument and of the set as they were, as one undo

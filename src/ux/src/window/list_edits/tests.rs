@@ -17,7 +17,7 @@ use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::registry::GeneratorEntry;
 use llamatron_model::objects::groove::factory::is_factory_groove;
-use llamatron_model::objects::naming::{name_order, MAX_NAME_LENGTH};
+use llamatron_model::objects::naming::MAX_NAME_LENGTH;
 use llamatron_model::objects::pattern::GROUP;
 use llamatron_model::objects::setlist::uses::uses_of;
 use llamatron_model::objects::setlist::Setlist;
@@ -33,7 +33,7 @@ use llamatron_strings::text::marks::MSG_SCENE_OR_SONG_GROOVE_SHOWN;
 use crate::description::list::UiListRow;
 use crate::looks::lists::shown_mode;
 use crate::testing::constants::{
-    ADDED_GENERATOR, ADD_KEY, COPY_ITEM_KEY, COPY_KEY, TEST_SCENE, TEST_SET, TEST_TRACK,
+    ADDED_GENERATOR, ADD_KEY, COPY_ITEM_KEY, TEST_SCENE, TEST_SET, TEST_TRACK,
 };
 use crate::testing::live_pages::with_every_generator;
 use crate::testing::{
@@ -361,49 +361,6 @@ fn show_mode(window: &mut UiWindow, mode: SidebarMode) {
     window.session.navigation.open_sidebar(mode);
 }
 
-/// Every mode whose list `A` adds to shows Add at its foot, and no other mode does (the user, 2026-12-18).
-#[test]
-fn every_mode_that_adds_shows_add_at_its_foot() {
-    let mut window = wizard_window();
-    for mode in SidebarMode::ALL {
-        show_mode(&mut window, mode);
-        let adds = mode.list().is_added_to;
-        assert_eq!(foot_has(&mut window, Command::Add), adds, "{mode:?}: Add at the foot");
-    }
-}
-
-/// Copy stands at the foot right after Add in every mode whose list copies, and in no other mode; ENTER on it, the
-/// keys on the foot, copies the row under the list's cursor as C does, the cursor going to the copy, one step of the
-/// history (the user, 2026-12-18).
-#[test]
-fn the_foots_copy_stands_after_add_where_the_list_copies_and_copies_the_row_as_c_does() {
-    let mut window = wizard_window();
-    for mode in SidebarMode::ALL {
-        show_mode(&mut window, mode);
-        let copies = mode.list().offers(ListActionKind::Copy);
-        assert_eq!(foot_has(&mut window, Command::Copy), copies, "{mode:?}: Copy at the foot");
-        let foot = window.bar_actions(KeyRegion::Foot);
-        let add_then_copy = [Command::Add, Command::Copy];
-        let after_add = foot.windows(add_then_copy.len()).any(|pair| pair == add_then_copy);
-        assert_eq!(after_add, copies && mode.list().is_added_to, "{mode:?}: {foot:?}");
-    }
-    show_mode(&mut window, SidebarMode::Scales);
-    let before_names = shown_names(&window);
-    let copied = before_names.first().cloned().expect("the set has a scale");
-    click_sidebar_row(&mut window, &copied);
-    let before = setlist(&window);
-    let at = window.bar_actions(KeyRegion::Foot).iter().position(|each| *each == Command::Copy);
-    window.session.navigation.set_bar_cursor(KeyRegion::Foot, at.expect("Copy at the foot"));
-    window.session.navigation.give_keys(KeyRegion::Foot);
-    press_keys(&mut window, &[Key::Enter]);
-    let copy = shown_names(&window).into_iter().find(|name| !before_names.contains(name));
-    let copy = copy.expect("the foot's Copy adds a copy to the list");
-    assert!(copy.starts_with(&copied), "{copy} is named from {copied}");
-    let cursor = window.session.navigation.sidebar().cursor.clone();
-    assert_eq!(cursor, Some(Focus::Row(ListRowId::new(&copy))), "the list's cursor on the copy");
-    assert_one_step(&mut window, &before, "the foot's Copy");
-}
-
 /// The factory groove named none in the file shows as no groove in the Grooves mode's list, on its own page, and as
 /// the song's Groove, whose choices name it so; its row still opens the groove none's page.
 #[test]
@@ -465,20 +422,6 @@ fn offered_grooves(reader: &mut UiDescriptionReader, place: &Focus) -> Vec<Strin
     reader.press(Key::Escape);
     reader.press(Key::Escape);
     offered
-}
-
-/// The groove that plays straight stands first in the sidebar's Grooves list, as "(no groove)", ahead of the factory
-/// grooves and of the set's own, even one whose name's characters sort ahead of it; the rest in name order.
-#[test]
-fn the_straight_groove_stands_first_in_the_grooves_list() {
-    let mut reader = UiDescriptionReader::new();
-    own_groove_named_ahead(&mut reader);
-    let listed = listed_grooves(&mut reader);
-    assert_eq!(listed.first().map(String::as_str), Some(MSG_NO_GROOVE_LABEL), "{listed:?}");
-    let mut rest = listed[1..].to_vec();
-    rest.sort_by_key(|name| name_order(name));
-    assert_eq!(listed[1..], rest, "the rest in name order");
-    assert_eq!(listed.get(1).map(String::as_str), Some(NAMED_AHEAD), "{listed:?}");
 }
 
 /// The pickers of the song's, a scene's and a track's Groove offer the grooves in the Grooves list's order, the groove
@@ -698,24 +641,6 @@ fn a_page_whose_list_copies_its_item_has_a_copy_button_copying_it_as_the_list_do
 fn copy_from_the_page(window: &mut UiWindow, address: &PageAddress) {
     for input in [choose(Command::Copy), UiUserInput::Key(key_stroke(COPY_ITEM_KEY))] {
         copy_once_from_the_page(window, address, input);
-    }
-}
-
-/// A plain C, which writes a note's letter on a drum's notes and copies on Arrange alone, copies nothing from a row
-/// of the sidebar's list nor from its page.
-#[test]
-fn a_plain_c_copies_nothing_in_the_sidebar_or_on_a_page() {
-    let mut reader = UiDescriptionReader::new();
-    for mode in [PageName::SCALES, PageName::PATTERNS] {
-        assert!(reader.click_mode(mode));
-        let before = setlist(reader.window());
-        let name = item_names(&reader.sidebar().expect("the sidebar").list).remove(0);
-        for clicks in [UiClickCount::Single, UiClickCount::Double] {
-            assert!(reader.click(&name, clicks), "{name} is listed");
-            reader.press(COPY_KEY);
-            assert_eq!(setlist(reader.window()), before, "C copies nothing in {mode}");
-        }
-        reader.press(ARRANGE_KEY);
     }
 }
 

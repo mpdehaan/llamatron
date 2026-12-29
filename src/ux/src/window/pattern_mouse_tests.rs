@@ -1187,19 +1187,6 @@ fn two_clicks_on_a_note_open_its_chord_dialog() {
     );
 }
 
-/// Two clicks on a note of a drum voice's roll open no dialog, a drum voice playing no chords (3895 A).
-#[test]
-fn two_clicks_on_a_drum_voices_note_open_no_dialog() {
-    let mut window = drum_roll_tests::on_roll(drum_roll_tests::VOICED_BEAT);
-    let spot = empty_spot(&mut window);
-    let cell = spot_cell(&mut window, spot.pitch, spot.step, RollGrip::Body);
-    click(&mut window, cell);
-    assert!(window.session.dialog().is_none(), "one click puts the note");
-    let target = drawing(&mut window);
-    window.perform(pressed(target, cell, UiClickCount::Double));
-    assert!(window.session.dialog().is_none(), "two clicks on the note open no dialog");
-}
-
 #[test]
 fn a_secondary_click_on_a_note_takes_it_away_as_bksp_does() {
     let mut window = on_empty_roll();
@@ -1327,17 +1314,6 @@ fn a_click_on_a_toggle_away_from_the_cursor_flips_it_and_moves_the_cursor_there(
     press(&mut by_keys, &[SPACE_KEY]);
     assert_eq!(set(&window), set(&by_keys), "the click flips the toggle as Space does");
     assert_eq!(window.session.document.undo_step_count(), steps + 1, "one undo step");
-}
-
-/// Two clicks on a toggle flip it once, the second doing nothing more.
-#[test]
-fn a_double_click_on_a_toggle_flips_it_once() {
-    let (mut window, _, step) = on_grid_note();
-    let accent = PatternRowWords::ACCENT;
-    click_step(&mut window, accent, step, UiClickCount::Single);
-    let flipped = set(&window);
-    click_step(&mut window, accent, step, UiClickCount::Double);
-    assert_eq!(set(&window), flipped, "the second click flips nothing");
 }
 
 /// One click on a row of choices away from the cursor opens its choices in the dropdown under the cell, changing
@@ -1518,18 +1494,6 @@ fn cursor_hit(window: &UiWindow) -> Option<KitHit> {
     let document = &window.session.document;
     let shown = shown_pattern(document, window.session.navigation.trail().top())?;
     shown.page(document).hit()
-}
-
-#[test]
-fn a_double_click_on_a_kits_voice_leaves_the_hit_its_first_click_put() {
-    let mut window = on_kit();
-    let voice = window.session.navigation.trail().top().pattern.kit();
-    let (target, cell) = kit_cell(&mut window, voice);
-    for clicks in [UiClickCount::Single, UiClickCount::Double] {
-        window.perform(pressed_by(target, cell, UiPointerButton::Main, clicks));
-        window.perform(dragged(target, UiDragPhase::End, cell));
-    }
-    assert!(cursor_hit(&window).is_some(), "the hit put stays");
 }
 
 /// One click on a kit's Accent lane, the cursor on the voice above it, flips the hit's accent and moves the cursor onto

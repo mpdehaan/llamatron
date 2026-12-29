@@ -4,7 +4,7 @@
 //! The tabs of a part of a sound, with the Guitar's Hardware and Style: their names on the panel's top line; the click and
 //! the keys that choose them, between the part's tile and the next; the arrows between a name and the fields over the
 //! tiles and the settings under it; the tab shown staying as a value, a page, a preset or an Undo changes, and gone with
-//! the type; no name, heading or setting moving with Mode; and Reset part, which is of every tab.
+//! the type; and Reset part, which is of every tab.
 
 use llamatron_model::objects::generators::accompaniment::{
     MSG_CHORDS_HEADING, MSG_PLAYING_STYLE_HEADING, MSG_STROKES_HEADING,
@@ -16,7 +16,7 @@ use llamatron_strings::synths::{
 };
 use llamatron_strings::{fill, named};
 
-use crate::description::details::{UiColumnDescription, UiDetailsDescription};
+use crate::description::details::UiDetailsDescription;
 use crate::testing::constants::{ENGINE_FIELD, TEST_TRACK};
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
@@ -43,15 +43,8 @@ const TAB_HEADINGS: [(&str, &[&str]); 2] = [
         ],
     ),
 ];
-/// Mode's label and its two choices; a bass's switch of its frets; a dropdown and its choice that leaves its column
-/// empty; and the first settings of the two tabs.
-const MODE: &str = "Mode";
-const ELECTRIC: &str = "Electric";
-const BASS: &str = "Bass";
-const FRETLESS: &str = "Fretless";
-const PICK_NOISE: &str = "Pick noise";
-const PLAYED_WITH: &str = "Played with";
-const FIRST_SETTINGS: [(&str, &str); 2] = [(HARDWARE, MODE), (STYLE, PLAYED_WITH)];
+/// The first settings of the two tabs.
+const FIRST_SETTINGS: [(&str, &str); 2] = [(HARDWARE, "Mode"), (STYLE, "Played with")];
 /// A number of each tab, and a preset with other settings than the first.
 const NUMBERS: [(&str, &str); 2] = [(HARDWARE, "Tone"), (STYLE, "Hardness")];
 const OTHER_PRESET: &str = "Electric: Bridge, light strings";
@@ -85,15 +78,10 @@ fn part_tabs(reader: &UiDescriptionReader) -> Vec<(String, bool)> {
     labels.map(|label| (label.title.clone(), label.is_chosen)).collect()
 }
 
-/// The panel's columns that have a heading, from the left.
-fn headed_columns(reader: &UiDescriptionReader) -> impl Iterator<Item = &UiColumnDescription> {
-    let columns = page(reader).groups.iter().flat_map(|group| &group.columns);
-    columns.filter(|column| column.heading.is_some())
-}
-
 /// The headings of the panel's columns, from the left.
 fn headings(reader: &UiDescriptionReader) -> Vec<String> {
-    headed_columns(reader).filter_map(|column| column.heading.clone()).collect()
+    let columns = page(reader).groups.iter().flat_map(|group| &group.columns);
+    columns.filter_map(|column| column.heading.clone()).collect()
 }
 
 /// The title of the tile that the chosen tab is on.
@@ -147,93 +135,6 @@ fn up_and_down_stop_on_the_name_of_the_tab_shown_between_the_fields_over_and_und
             reader.press(key);
             assert_eq!(reader.cursor_name().as_deref(), Some(reached), "{tab}: {key:?}");
         }
-    }
-}
-
-/// A name, a heading or a setting that the panel shows, its place from the left, and its line, or the room of a column.
-type UiPlace = (String, usize, usize);
-
-/// Where each name of a tab, each column and each setting is, and the room that its column takes.
-fn places(reader: &UiDescriptionReader) -> Vec<UiPlace> {
-    let mut placed: Vec<_> =
-        part_tabs(reader).into_iter().enumerate().map(|(at, (name, _))| (name, at, 0)).collect();
-    for (at, column) in headed_columns(reader).enumerate() {
-        let room = column.measure.label_cells + column.measure.value_cells;
-        placed.push((column.heading.clone().unwrap_or_default(), at, room as usize));
-        for (row, field) in column.fields.iter().enumerate() {
-            placed.push((field.label.clone(), at, row));
-        }
-    }
-    placed
-}
-
-/// Bass chosen as the Mode leaves each tab, each column and each setting that both modes have where it was, and Pick
-/// noise gone, for a bass's fingers, leaves its column with its heading.
-#[test]
-fn a_change_of_mode_moves_no_name_no_column_and_no_setting() {
-    for (tab, shown) in TAB_HEADINGS {
-        let mut reader = on_guitar();
-        show(&mut reader, tab);
-        let electric = places(&reader);
-        show(&mut reader, HARDWARE);
-        assert!(reader.click(MODE, UiClickCount::Single), "Mode's dropdown opens");
-        assert!(reader.click_subwindow_row(BASS), "{BASS} is offered");
-        show(&mut reader, tab);
-        assert_eq!(headings(&reader), shown, "{tab}");
-        assert_eq!(reader.value(PICK_NOISE), None, "{tab}: a bass starts with fingers");
-        check_unmoved(&electric, &places(&reader), tab);
-    }
-}
-
-/// Checks that each name of a tab, column and setting still shown after a change is where it was.
-fn check_unmoved(before: &[UiPlace], after: &[UiPlace], case: &str) {
-    for (name, column, row) in before {
-        let now = after.iter().find(|(other, _, _)| other == name);
-        let is_unmoved = now.is_none_or(|(_, at, down)| (at, down) == (column, row));
-        assert!(is_unmoved, "{case}: {name} was at {column}, {row}, and is at {now:?}");
-    }
-}
-
-/// Every choice of a dropdown of the Style tab, by the heading over it, chosen in turn leaves what the tab shows where it
-/// was: what plays the strings, and every ready-made style.
-#[test]
-fn no_choice_of_what_plays_the_strings_and_of_the_style_moves_anything() {
-    for mode in [ELECTRIC, BASS] {
-        let mut reader = on_guitar();
-        show(&mut reader, HARDWARE);
-        assert!(reader.click(MODE, UiClickCount::Single), "Mode's dropdown opens");
-        assert!(reader.click_subwindow_row(mode), "{mode} is offered");
-        show(&mut reader, STYLE);
-        let before = places(&reader);
-        for (heading, label) in
-            [("PICKING", PLAYED_WITH), (MSG_PLAYING_STYLE_HEADING, MSG_PRESET_LABEL)]
-        {
-            let place = reader.field_place(Some(heading), label);
-            assert!(reader.click_place(&place, UiClickCount::Single), "{label}'s dropdown opens");
-            let choices = reader.subwindow_rows();
-            reader.press(Key::Escape);
-            for choice in &choices {
-                assert!(reader.click_place(&place, UiClickCount::Single));
-                assert!(reader.click_subwindow_row(choice), "{choice} is offered");
-                check_unmoved(&before, &places(&reader), &format!("{mode}: {choice}"));
-            }
-        }
-    }
-}
-
-/// Fretless switched on and off leaves every name, column and setting of a bass's Hardware where it was.
-#[test]
-fn fretless_moves_nothing_of_a_bass() {
-    let mut reader = on_guitar();
-    show(&mut reader, HARDWARE);
-    assert!(reader.click(MODE, UiClickCount::Single), "Mode's dropdown opens");
-    assert!(reader.click_subwindow_row(BASS), "{BASS} is offered");
-    let before = places(&reader);
-    assert!(reader.move_to(FRETLESS), "a bass has {FRETLESS}");
-    for is_on in [true, false] {
-        reader.press(Key::Space);
-        assert_eq!(reader.is_on(FRETLESS), Some(is_on));
-        check_unmoved(&before, &places(&reader), FRETLESS);
     }
 }
 

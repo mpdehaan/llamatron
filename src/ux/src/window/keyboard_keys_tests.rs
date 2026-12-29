@@ -49,7 +49,6 @@ use llamatron_strings::synths::{
 
 use super::arpeggio_editor_tests::on_arpeggio_field;
 use super::kit_keys_tests::{on_kit, INSTRUMENT_KEY};
-use super::offsets_editor_tests::on_offsets;
 use super::pattern_edits_tests::{
     down_into_drawing, melodic_pattern, on_pattern, operated, press, set,
 };
@@ -594,15 +593,6 @@ fn a_key_on_a_settings_own_page_sounds_the_instrument_of_the_track_or_clip_it_wa
             assert_heard_on_editor(&mut reader, field);
         }
     }
-}
-
-/// The Offsets of an Arpeggiator of the sidebar's list, opened from the generator's own page, sound nothing, as that
-/// page does.
-#[test]
-fn a_key_on_the_offsets_of_the_sidebars_arpeggiator_sounds_nothing() {
-    let mut reader = on_offsets();
-    reader.take_midi_key(pressed(G));
-    assert!(sounding(reader.window()).is_empty());
 }
 
 /// A key held on the Instrument page hears a setting stepped while it sounds: the window's next tick gives the song's

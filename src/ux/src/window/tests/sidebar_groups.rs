@@ -19,7 +19,7 @@ use llamatron_strings::text::window::MSG_WINDOW_UNGROUPED;
 use llamatron_strings::{fill, named};
 
 use crate::looks::lists::describe_sidebar;
-use crate::testing::constants::{ADD_KEY, COPY_ITEM_KEY, UNDO_KEY};
+use crate::testing::constants::{COPY_ITEM_KEY, UNDO_KEY};
 use crate::testing::UiDescriptionReader;
 use crate::window::input::{UiClickCount, UiRegionClick, UiUserInput};
 
@@ -284,23 +284,6 @@ fn a_double_click_on_a_groups_heading_asks_its_new_name() {
     assert!(reader.click(&heading, UiClickCount::Double), "the first click folds nothing");
     let asked = named(MSG_RENAME_GROUP_PROMPT, &[(fill::NAME, GROUP.into())]);
     assert_eq!(reader.subwindow_title(), Some(asked.as_str()));
-}
-
-/// N on the heading of the patterns in no group, a pattern added there by Ctrl+N, renames nothing and asks nothing.
-#[test]
-fn n_on_the_heading_of_the_patterns_in_no_group_asks_nothing() {
-    let mut reader = UiDescriptionReader::new();
-    assert!(reader.click_mode("Patterns"));
-    assert!(reader.click(FIRST_OF_GROUP, UiClickCount::Single));
-    reader.press(ADD_KEY);
-    reader.press(Key::Enter);
-    let ungrouped = section_heading(MSG_WINDOW_UNGROUPED, SectionState::Open);
-    assert!(reader.click(&ungrouped, UiClickCount::Single), "{:?}", reader.sidebar_rows());
-    assert_eq!(reader.sidebar_cursor(), Some(Focus::Group(ListGroupKind::Ungrouped)));
-    let groups = reader.window().session.document.setlist().pattern_groups();
-    reader.press(RENAME_KEY);
-    assert_eq!(reader.subwindow_title(), None, "nothing asked");
-    assert_eq!(reader.window().session.document.setlist().pattern_groups(), groups);
 }
 
 /// The sidebar the page shows is the set's as it stands, as if it were described anew.

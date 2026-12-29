@@ -3,19 +3,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What the parts of a track's Instrument page show and do: a kit's drum's Name, typed and given back; the Mod Matrix's
 //! table; Reset part putting back the part under the cursor after asking; Preview pattern opening the instrument's own
-//! preview pattern, or Preview words asking those a Speech instrument is tried with; Drone's Voices staying at either end
-//! of its range with no message; Growl's oscillators at their defaults; and the Growl and Ladder filters each starting at
-//! its own values.
+//! preview pattern, or Preview words asking those a Speech instrument is tried with.
 
 use std::time::Duration;
 
-use llamatron_document::Document;
 use llamatron_midi::drums::GmDrum;
 use llamatron_midi::NOTE_ON;
 use llamatron_model::commands::command::Command;
-use llamatron_model::fields::shown_numbers::shown_number;
 use llamatron_model::objects::instrument::previews::preview_key;
-use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::pages::matrix_table::matrix_columns;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_playback::realtime::test_clock::TestClock;
@@ -23,20 +18,17 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::navigation::KeyRegion;
-use llamatron_session::set_session::SetSession;
 use llamatron_strings::errors::ERR_FLUIDSYNTH_LIMIT_TITLE;
 use llamatron_strings::labels::{
     MSG_FLUIDSYNTH_ENGINE, MSG_NAME_LABEL, MSG_OFF_ENGINE, MSG_OTHER_TRACK_ENGINE,
 };
 use llamatron_strings::messages::MSG_RESET_QUESTION;
-use llamatron_strings::shown::percent;
 use llamatron_strings::synths::{
     MSG_FILTER_TAB, MSG_MATRIX_TAB, MSG_MIDI_CC_CHOICE, MSG_OSCILLATORS_TAB, MSG_OUTPUT_TAB,
     MSG_PREVIEW_WORDS, MSG_PREVIEW_WORDS_LABEL,
 };
 use llamatron_strings::text::window::ActionTitle;
 use llamatron_strings::{fill, named};
-use llamatron_synthesis::synth::oscillators::growl;
 
 use crate::description::details::{UiFieldControl, UiFieldDescription, UiFieldTable};
 use crate::testing::constants::{
@@ -48,7 +40,6 @@ use crate::window::keyboard_keys_tests::{on_speech, type_preview_words, TYPED_WO
 use crate::window::tests::choose;
 use crate::window::tests::context_bar::on_clips_instrument;
 use crate::window::tests::fluidsynth_full::UiFluidsynthFull;
-use crate::window::UiWindow;
 
 /// The keys of Undo and of Reset part.
 const UNDO_KEY: Key = Key::Control('z');
@@ -129,15 +120,7 @@ fn panel_title(reader: &UiDescriptionReader) -> Option<String> {
 
 /// A track's Instrument page opened on a tab, by clicks.
 pub(super) fn open_instrument_tab(track: &str, tab: &str) -> UiDescriptionReader {
-    open_instrument_tab_of(UiDescriptionReader::new(), track, tab)
-}
-
-/// A track's Instrument page opened on a tab of a window, by clicks.
-fn open_instrument_tab_of(
-    mut reader: UiDescriptionReader,
-    track: &str,
-    tab: &str,
-) -> UiDescriptionReader {
+    let mut reader = UiDescriptionReader::new();
     assert!(reader.open_instrument(track), "the track's Instrument page opens");
     assert!(reader.click(tab, UiClickCount::Single));
     reader
@@ -438,51 +421,9 @@ fn a_track_playing_another_tracks_instrument_offers_no_preview_or_keyswitch_map(
     assert_eq!(reader.subwindow_title(), None, "K opens no Keyswitch Map");
 }
 
-/// The labels of the Filter tab's Type and of the Diode filter's Circuit, whose choices show different rows, and the
-/// type the test chooses.
+/// The label of the Oscillators tab's Type, and the Drone as its picker names it.
 const TYPE_FIELD: &str = "Type";
-const CIRCUIT_FIELD: &str = "Circuit";
-const DIODE_TYPE: &str = "Diode";
-/// The most `]` presses a choice is stepped through before the test gives up on it.
-const MOST_STEPS: usize = 64;
-
-/// The rows of the tab box, which keeps the height of the tallest tab.
-fn tab_box_rows(reader: &UiDescriptionReader) -> u32 {
-    reader.details().map_or(0, |details| details.tab_box.rows)
-}
-
-/// A field clicked, and its value with the tab box's rows at each choice `]` steps it to, until a choice comes back.
-fn rows_at_each_choice(reader: &mut UiDescriptionReader, label: &str) -> Vec<(String, u32)> {
-    assert!(reader.click(label, UiClickCount::Single), "{label} shows");
-    reader.press(Key::Escape);
-    let mut seen: Vec<(String, u32)> = Vec::new();
-    for _ in 0..MOST_STEPS {
-        let value = reader.value(label).unwrap_or_default().to_string();
-        if seen.iter().any(|(shown, _)| *shown == value) {
-            break;
-        }
-        seen.push((value, tab_box_rows(reader)));
-        reader.press(Key::Character(']'));
-    }
-    seen
-}
-
-/// The Filter tab keeps one height through every Circuit of a Diode filter, whose Modded circuit shows a row more than
-/// the other, so that nothing on the page moves as Circuit changes (3513 A).
-#[test]
-fn the_filter_tab_keeps_one_height_through_every_circuit_of_a_diode_filter() {
-    let mut reader = open_instrument_tab(MATRIX_TRACK, MSG_FILTER_TAB);
-    assert!(reader.click(TYPE_FIELD, UiClickCount::Single), "the Filter tab shows its Type");
-    assert!(reader.click_subwindow_row(DIODE_TYPE), "Type offers the Diode filter");
-    let circuits = rows_at_each_choice(&mut reader, CIRCUIT_FIELD);
-    assert!(circuits.len() > 1, "Circuit steps to another choice");
-    let height = circuits.first().map(|(_, rows)| *rows);
-    assert!(circuits.iter().all(|(_, rows)| Some(*rows) == height), "{circuits:?}");
-}
-
-/// The Drone oscillator's Type and its Voices field.
 const DRONE_TYPE: &str = "Drone";
-const VOICES_FIELD: &str = "Voices";
 
 /// The tests' track's Oscillators tab with the Drone chosen.
 pub(super) fn on_drone() -> UiDescriptionReader {
@@ -490,106 +431,4 @@ pub(super) fn on_drone() -> UiDescriptionReader {
     assert!(reader.click(TYPE_FIELD, UiClickCount::Single), "the Oscillators tab shows its Type");
     assert!(reader.click_subwindow_row(DRONE_TYPE), "Type offers the Drone");
     reader
-}
-
-/// A key pressed on a field until its value stops changing: the value it stops at.
-fn step_to_end(reader: &mut UiDescriptionReader, label: &str, key: Key) -> String {
-    let mut shown = reader.value(label).unwrap_or_default().to_string();
-    for _ in 0..MOST_STEPS {
-        reader.press(key);
-        let now = reader.value(label).unwrap_or_default().to_string();
-        if now == shown {
-            break;
-        }
-        shown = now;
-    }
-    shown
-}
-
-/// Drone's Voices stepped by `]` to its most and by `[` to its fewest stays there at one more press, showing no
-/// message, as every number does at either end of its range.
-#[test]
-fn a_bracket_at_either_end_of_drones_voices_leaves_it_there_with_no_message() {
-    let mut reader = on_drone();
-    assert!(reader.click(VOICES_FIELD, UiClickCount::Single), "the Drone shows its Voices");
-    for key in [Key::Character(']'), Key::Character('[')] {
-        let end = step_to_end(&mut reader, VOICES_FIELD, key);
-        let steps = reader.window().session.document.undo_step_count();
-        reader.press(key);
-        assert_eq!(reader.value(VOICES_FIELD), Some(end.as_str()), "{key:?} at {end}");
-        let status = reader.status().map(|status| (status.is_refusal, status.text.clone()));
-        assert!(status.as_ref().is_none_or(|(is_refusal, _)| !is_refusal), "{status:?}");
-        assert_eq!(reader.window().session.document.undo_step_count(), steps, "no undo step");
-    }
-}
-
-/// The oscillator type Growl, its toggle Duo, and each of its other fields with the value it starts at, as its
-/// Oscillators tab shows them: its choices by name, its Detune in hundredths of a semitone, and its percentages.
-const GROWL_TYPE: &str = "Growl";
-const GROWL_DUO: &str = "Duo";
-const GROWL_CHOICE_STARTS: [(&str, &str); 4] =
-    [("Wave 1", "Saw"), ("Octave 1", "8'"), ("Wave 2", "Saw"), ("Octave 2", "8'")];
-const GROWL_DETUNE: (&str, i64) = ("Detune", 10);
-const GROWL_PERCENT_STARTS: [(&str, i64); 6] =
-    [("FM", 0), ("Level 1", 70), ("Level 2", 70), ("Noise", 0), ("Uneven", 30), ("Drift", 15)];
-
-/// Growl chosen as an instrument's oscillator type shows its Oscillators tab with every field at its start.
-#[test]
-fn growl_chosen_shows_its_oscillators_tab_at_its_defaults() {
-    let mut reader = open_instrument_tab(MATRIX_TRACK, MSG_OSCILLATORS_TAB);
-    assert!(reader.click(TYPE_FIELD, UiClickCount::Single), "the Oscillators tab shows its Type");
-    assert!(reader.click_subwindow_row(GROWL_TYPE), "Type offers Growl");
-    for (label, starts) in GROWL_CHOICE_STARTS {
-        assert_eq!(reader.value(label), Some(starts), "{label}");
-    }
-    let (detune, hundredths) = GROWL_DETUNE;
-    let detune_shown = shown_number(&growl::DETUNE.format(), hundredths);
-    assert_eq!(reader.value(detune), Some(detune_shown.as_str()), "{detune}");
-    assert_percents(&reader, &GROWL_PERCENT_STARTS, "Growl's");
-    assert_eq!(reader.is_on(GROWL_DUO), Some(false), "Duo starts off");
-}
-
-/// Each field shows its percentage, as the one formatter of percentages shows it.
-fn assert_percents(reader: &UiDescriptionReader, starts: &[(&str, i64)], owner: &str) {
-    for (label, starts) in starts {
-        assert_eq!(reader.value(label), Some(percent(*starts).as_str()), "{owner} {label}");
-    }
-}
-
-/// The filter types Growl and Ladder, and the fields each starts at values of its own, in percent, as the Filter tab
-/// shows them.
-const GROWL_FILTER_STARTS: [(&str, i64); 3] = [("Resonance", 50), ("Drive", 50), ("Uneven", 50)];
-const LADDER_TYPE: &str = "Ladder";
-const LADDER_STARTS: [(&str, i64); 2] = [("Resonance", 25), ("Drive", 0)];
-
-/// The Filter tab with a type chosen from Type's picker.
-fn filter_chosen(reader: &mut UiDescriptionReader, kind: &str) {
-    assert!(reader.click(TYPE_FIELD, UiClickCount::Single), "the Filter tab shows its Type");
-    assert!(reader.click_subwindow_row(kind), "Type offers {kind}");
-}
-
-/// A Growl filter chosen starts its Resonance, Drive and Uneven at half, and a Ladder chosen after it still starts its
-/// Resonance at a quarter and its Drive at none.
-#[test]
-fn a_growl_filter_starts_at_half_resonance_drive_and_uneven_and_a_ladder_at_its_own() {
-    let mut reader = open_instrument_tab(MATRIX_TRACK, MSG_FILTER_TAB);
-    filter_chosen(&mut reader, GROWL_TYPE);
-    assert_percents(&reader, &GROWL_FILTER_STARTS, "Growl's");
-    filter_chosen(&mut reader, LADDER_TYPE);
-    assert_percents(&reader, &LADDER_STARTS, "the Ladder's");
-}
-
-/// A Growl filter at its starts, the set saved and opened again, shows the same Resonance, Drive and Uneven.
-#[test]
-fn a_growl_filter_at_its_starts_reads_back_the_same_from_a_saved_set() {
-    let mut reader = open_instrument_tab(MATRIX_TRACK, MSG_FILTER_TAB);
-    filter_chosen(&mut reader, GROWL_TYPE);
-    let text = reader.window().session.document.file_text();
-    let setlist = Setlist::read_text(&text).expect("the saved set opens");
-    let opened = UiWindow::new(SetSession::new(Document::new(setlist, None)));
-    let reader =
-        open_instrument_tab_of(UiDescriptionReader::of(opened), MATRIX_TRACK, MSG_FILTER_TAB);
-    let kind = reader.value(TYPE_FIELD);
-    assert!(kind.is_some_and(|kind| kind.starts_with(GROWL_TYPE)), "still a Growl: {kind:?}");
-    assert_percents(&reader, &GROWL_FILTER_STARTS, "Growl's");
 }

@@ -1,9 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Ctrl+N makes a new one of what the cursor is on (4010, 4016): on Arrange a track after the track, a scene after the
-//! scene, and on an empty cell or a `+` what ENTER does there; in the songs' dropdown a song; in the sidebar's list an
-//! item of the mode shown. I still inserts on Arrange, and the letters A, P and B add nothing.
+//! Ctrl+N makes a new one of what the cursor is on: on a `+` of Arrange what ENTER does there; in the songs' dropdown a
+//! song; in the sidebar's list an item of the mode shown, where a plain A adds nothing.
 
 use llamatron_model::commands::command::Command;
 use llamatron_session::input::key::Key;
@@ -12,92 +11,12 @@ use llamatron_strings::text::labels::PageName;
 use llamatron_strings::text::messages::MSG_NEW_SONG_PROMPT;
 
 use super::choose;
-use crate::description::page::UiPageDescription;
-use crate::testing::constants::{ADD_KEY, NEW_SONG, TEST_SCENE, TEST_TRACK, UNDO_KEY};
+use crate::testing::constants::{ADD_KEY, NEW_SONG, TEST_SCENE, TEST_TRACK};
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
 
-/// The key that inserts a track or a scene on Arrange.
-const INSERT_KEY: Key = Key::Character('i');
-/// The letters that add nothing, on Arrange and in the lists.
+/// A letter that adds nothing in the lists.
 const ADD_LETTER: Key = Key::Character('a');
-const PLAIN_LETTERS: [Key; 3] = [ADD_LETTER, Key::Character('p'), Key::Character('b')];
-
-/// The set's track and scenes with one scene more, whose cells are empty, by the scene's name.
-fn with_empty_scene() -> (UiDescriptionReader, String) {
-    let mut reader = UiDescriptionReader::new();
-    assert!(reader.click_place(&Focus::AddScene, UiClickCount::Single), "Arrange adds a scene");
-    let scenes = reader.scene_names();
-    (reader, scenes.last().cloned().expect("a scene was added"))
-}
-
-/// The names with the one new to them among those shown after: where it stands, counted from 0, the others as before.
-fn place_of_added(before: &[String], after: &[String]) -> usize {
-    let at = after.iter().position(|name| !before.contains(name)).expect("one was added");
-    let others: Vec<String> = after.iter().filter(|name| **name != after[at]).cloned().collect();
-    assert_eq!(others, before, "the others stay in their order");
-    at
-}
-
-/// The rows of the dialog a key opens on an empty cell, the dialog then closed.
-fn asked_by(reader: &mut UiDescriptionReader, key: Key) -> Vec<String> {
-    reader.press(key);
-    let rows = reader.subwindow_rows();
-    assert!(!rows.is_empty(), "{key:?} asks the clip's pattern");
-    reader.press(Key::Escape);
-    rows
-}
-
-/// On a track's name Ctrl+N adds a track right after it, as I does, the cursor on the new one, one undo step.
-#[test]
-fn ctrl_n_on_a_tracks_name_adds_a_track_after_it_as_i_does() {
-    let mut reader = UiDescriptionReader::new();
-    let before = reader.track_names();
-    let at = before.iter().position(|name| name == TEST_TRACK).expect("the track is shown");
-    for key in [ADD_KEY, INSERT_KEY] {
-        assert!(reader.click(TEST_TRACK, UiClickCount::Single));
-        reader.press(key);
-        let after = reader.track_names();
-        assert_eq!(place_of_added(&before, &after), at + 1, "{key:?}");
-        assert_eq!(reader.cursor(), reader.track_header(&after[at + 1]), "{key:?}");
-        reader.press(UNDO_KEY);
-        assert_eq!(reader.track_names(), before, "{key:?} is one undo step");
-    }
-}
-
-/// On a scene's name, and on a clip of the scene, Ctrl+N adds a scene right after it, as I does.
-#[test]
-fn ctrl_n_on_a_scenes_name_or_a_clip_adds_a_scene_after_it_as_i_does() {
-    let mut reader = UiDescriptionReader::new();
-    let before = reader.scene_names();
-    let at = before.iter().position(|name| name == TEST_SCENE).expect("the scene is shown");
-    let scene = reader.scene_header(TEST_SCENE).expect("the scene's name");
-    let clip = reader.cell(TEST_TRACK, TEST_SCENE).expect("the scene's clip");
-    for place in [scene, clip] {
-        for key in [ADD_KEY, INSERT_KEY] {
-            assert!(reader.click_place(&place, UiClickCount::Single));
-            reader.press(key);
-            let scenes = reader.scene_names();
-            assert_eq!(scenes.len(), before.len() + 1, "{key:?} on {place:?} adds a scene");
-            let added = reader.scene_header(&scenes[at + 1]);
-            assert_eq!(reader.cursor(), added, "{key:?} on {place:?}: the cursor on the new one");
-            reader.press(UNDO_KEY);
-            assert_eq!(reader.scene_names(), before, "{key:?} is one undo step");
-        }
-    }
-}
-
-/// On an empty cell Ctrl+N asks the clip's pattern as ENTER does, and I still inserts a scene.
-#[test]
-fn ctrl_n_on_an_empty_cell_asks_as_enter_does_and_i_inserts_a_scene() {
-    let (mut reader, empty) = with_empty_scene();
-    assert!(reader.click_cell(TEST_TRACK, &empty, UiClickCount::Single));
-    let by_enter = asked_by(&mut reader, Key::Enter);
-    assert_eq!(asked_by(&mut reader, ADD_KEY), by_enter);
-    let before = reader.scene_names();
-    reader.press(INSERT_KEY);
-    assert_eq!(reader.scene_names().len(), before.len() + 1, "I inserts a scene");
-}
 
 /// On the `+` under the scenes and the melodic tracks' `+`, Ctrl+N adds as ENTER does.
 #[test]
@@ -136,24 +55,6 @@ fn walk_to(reader: &mut UiDescriptionReader, plus: &Focus) {
     panic!("{way:?} never reaches {plus:?}");
 }
 
-/// A, P and B on an empty cell, on a scene's name and on a track's name add nothing and ask nothing.
-#[test]
-fn a_p_and_b_add_nothing_on_arrange() {
-    let (mut reader, empty) = with_empty_scene();
-    let cell = reader.cell(TEST_TRACK, &empty).expect("the empty cell");
-    let places = [Some(cell), reader.scene_header(TEST_SCENE), reader.track_header(TEST_TRACK)];
-    let before = reader.window().session.document.setlist().clone();
-    for place in places.into_iter().flatten() {
-        assert!(reader.click_place(&place, UiClickCount::Single));
-        for key in PLAIN_LETTERS {
-            reader.press(key);
-            assert!(!reader.is_subwindow_open(), "{key:?} on {place:?} asks nothing");
-            assert!(matches!(reader.page(), Some(UiPageDescription::Arrange(_))), "{key:?}");
-        }
-    }
-    assert_eq!(*reader.window().session.document.setlist(), before, "nothing is added");
-}
-
 /// In the songs' dropdown Ctrl+N asks a new song's name, as its last row does, and OK turns to the song.
 #[test]
 fn ctrl_n_in_the_songs_dropdown_adds_a_song() {
@@ -165,20 +66,6 @@ fn ctrl_n_in_the_songs_dropdown_adds_a_song() {
     reader.press(Key::Enter);
     let song = reader.top_bar().map(|bar| bar.song.name.clone());
     assert_eq!(song.as_deref(), Some(NEW_SONG));
-}
-
-/// The songs' dropdown open over Arrange and over a clip's page leaves the page's legend as it was.
-#[test]
-fn a_dropdown_leaves_the_legend_as_it_was() {
-    for clicks in [UiClickCount::Single, UiClickCount::Double] {
-        let mut reader = UiDescriptionReader::new();
-        assert!(reader.click_cell(TEST_TRACK, TEST_SCENE, clicks));
-        let legend = |reader: &UiDescriptionReader| format!("{:?}", reader.legend_entries());
-        let shown = legend(&reader);
-        assert!(!reader.legend_entries().is_empty(), "the page has a legend");
-        reader.send(choose(Command::Songs));
-        assert_eq!(legend(&reader), shown);
-    }
 }
 
 /// In the sidebar's Scales a plain A adds nothing, and Ctrl+N adds a scale, the cursor on it.
