@@ -952,10 +952,9 @@ body {
 }
 
 /* A dropdown: a box drawn on the glass over everything, with a box's outline and shadow and no bezel; as wide as its
-   longest choice and never narrower than
-   the thing it opened from, its left edge on that thing's, or its right edge on the glass's where it would not fit,
-   just below it or just above it, never taller than the room on that side, scrolling where its choices need more
-   (3120); the anchor's box and the glass's edge come from where they are drawn. */
+   longest choice and never narrower than the thing it opened from; across the window where its placed edge is, just
+   below that thing or just above it, never taller than the room on that side, scrolling where its choices need more
+   (3120); the anchor's box, the glass's edge and the placed edge come from where they are drawn. */
 .dropdown {
   position: fixed;
   z-index: 1;
@@ -1043,11 +1042,11 @@ body {
 }
 
 .dropdown[data-end='left'] {
-  left: var(--anchor-left);
+  left: var(--dropdown-edge);
 }
 
 .dropdown[data-end='right'] {
-  right: calc(100vw - var(--anchor-glass-right));
+  right: calc(100vw - var(--dropdown-edge));
 }
 
 .dropdown[data-side='below'] {

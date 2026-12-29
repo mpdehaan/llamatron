@@ -27,7 +27,7 @@ import {
 } from '../classNames';
 import { LandingKindValues, type Role, RoleValues } from '../generated/descriptions';
 import { targetElement } from '../input';
-import { SHADE, UNSEEN_TAB, anchorBox, anchorOf, rightEdgeOf } from '../shell/Subwindow';
+import { SHADE, UNSEEN_TAB, anchorBox, anchorOf, blockOf, leftEdgeOf, rightEdgeOf } from '../shell/Subwindow';
 import { cellDots, roleClass } from '../widgets/Drawing';
 import { ACROSS, DRAG_ONTO } from '../widgets/dragMarks';
 import { PANEL_HEAD } from '../widgets/PartPanel';
@@ -572,9 +572,8 @@ function subwindowUnderKeys(): HTMLElement | null {
 
 /** The subwindow over the page, a dialog or a dropdown: its title (a dropdown's is the words of the thing it opened
  * from), its shown rows' words, its size, what of it shows cut (layout rule 16), and whether it stands where it
- * belongs: a dropdown just below or just above the thing it opened from, less than that thing's height away, its left
- * edge on that thing's, or left of it with its right edge on the glass's where it would not fit, and at least as wide;
- * a dialog boxed inside the page's glass. None where no subwindow is open. */
+ * belongs: a dropdown just below or just above the thing it opened from, less than that thing's height away, lined up
+ * with it, and at least as wide; a dialog boxed inside the page's glass. None where no subwindow is open. */
 export function subwindow(): SubwindowShown | null {
   const frame = subwindowUnderKeys();
   if (!frame) {
@@ -593,11 +592,24 @@ export function subwindow(): SubwindowShown | null {
   const under = anchorBox(anchor);
   const isWithin = (gap: number) => gap >= 0 && gap < under.height;
   const isNext = isWithin(box.top - under.bottom) || isWithin(under.top - box.bottom);
-  const isAtItsLeft = Math.abs(box.left - under.left) < EDGE_GRAIN;
-  const isAtGlassRight = box.left < under.left && Math.abs(box.right - rightEdgeOf(anchor)) < EDGE_GRAIN;
-  const isLinedUp = (isAtItsLeft || isAtGlassRight) && box.width > under.width - EDGE_GRAIN;
+  const isAsWide = box.width > under.width - EDGE_GRAIN;
   const title = words(anchor) ?? anchor.textContent;
-  return { title, is_in_place: isNext && isLinedUp, ...shown };
+  return { title, is_in_place: isNext && isAsWide && isLinedUp(box, anchor), ...shown };
+}
+
+/** Whether two edges are at one place. */
+const isSameEdge = (one: number, other: number) => Math.abs(one - other) < EDGE_GRAIN;
+
+/** Whether a dropdown is lined up with the thing it opened from: its left edge on that thing's, or left of it with its
+ * right edge on the glass's where it would not fit; one of a block's types with its right edge on the block's, or past
+ * it with its left edge on the glass's where it would not fit. */
+function isLinedUp(box: DOMRect, anchor: Element): boolean {
+  const block = blockOf(anchor)?.getBoundingClientRect();
+  if (block) {
+    return isSameEdge(box.right, block.right) || (box.right > block.right && isSameEdge(box.left, leftEdgeOf(anchor)));
+  }
+  const { left } = anchorBox(anchor);
+  return isSameEdge(box.left, left) || (box.left < left && isSameEdge(box.right, rightEdgeOf(anchor)));
 }
 
 /** The middle of a box, where a pointer is aimed at it. */

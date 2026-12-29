@@ -24,7 +24,7 @@ use crate::midi_device::stop_at_each_size;
 use crate::tour::UiTour;
 use crate::window::EDGE_GRAIN;
 use crate::wizard_steps::{check_and_picture, LEAST_SIZE};
-use crate::UiDoorStep;
+use crate::{UiDoorStep, UiSubwindowShown};
 
 /// The type of synth whose tiles are pictured, by the name its picker shows, and its preset, whose sound has a filter
 /// that an envelope sweeps, an effect and routes of the Mod Matrix.
@@ -51,9 +51,9 @@ const TABS: [&str; 2] = ["Hardware", "Style"];
 const MODE_FIELD: &str = "Mode";
 const STARTING_MODE: &str = "Electric";
 const OTHER_MODE: &str = "Bass";
-/// The tiles whose lists of types are pictured on an instrument's page: one of a part alone and one of a tile that parts
-/// share.
-const WITH_THEIR_TYPES: [&str; 2] = ["Filter", "Mod 1"];
+/// The tiles whose lists of types are pictured on an instrument's page: of parts alone, one at the glass's left edge among
+/// them, and two of a tile that parts share.
+const WITH_THEIR_TYPES: [&str; 5] = ["Filter", "Amp", "Mod 1", "Mod 2", FIRST_EFFECT];
 /// The tile that shows the route that the cursor is on, and the name of its picture then.
 const ROUTES: &str = "Mod Matrix";
 const ROUTE_AT_THE_CURSOR: &str = "Mod Matrix route at the cursor";
@@ -179,11 +179,15 @@ fn choose_on_tile(tour: &mut UiTour, (tile, choice): (&str, &str)) {
     tour.click(choice);
 }
 
-/// The list of the types of a part open under its tile, at both sizes, and closed by ESC.
-fn show_the_types_on(tour: &mut UiTour, tile: &str) {
+/// The list of the types of a part of a page open under its type, at both sizes, lined up with the part's block, and
+/// closed by ESC.
+fn show_the_types_on(tour: &mut UiTour, (page, tile): (&str, &str)) {
     let show = |tour: &mut UiTour, size: &str| {
         tour.click_type_on_tile(tile);
-        check_and_picture(tour, &format!("{tile} types{size}"));
+        let list: Option<UiSubwindowShown> = tour.ask(&UiDoorStep::Subwindow);
+        let is_in_place = list.as_ref().is_some_and(|list| list.is_in_place);
+        tour.expect(is_in_place, format!("{tile}: its types are not at its block: {list:?}"));
+        check_and_picture(tour, &format!("{page} {tile} types{size}"));
         tour.press(&[ESCAPE]);
     };
     show(tour, "");
@@ -353,7 +357,7 @@ pub(crate) fn every_tile_of_a_synth_and_of_a_kit_shows_its_part_at_both_sizes(to
     show_parts_drawn_their_own_way(tour);
     show_a_parts_tabs(tour);
     for tile in WITH_THEIR_TYPES {
-        show_the_types_on(tour, tile);
+        show_the_types_on(tour, (SYNTH, tile));
     }
     show_what_moves(tour, "");
     tour.at_least_size(|tour| show_what_moves(tour, LEAST_SIZE));
@@ -370,6 +374,7 @@ fn show_the_types_on_a_mixer(tour: &mut UiTour) {
     let mixers = rows_of_mode(UiDescriptionReader::new(), SidebarMode::Mixers);
     let (hint, names) = mixers.unwrap_or_default();
     let _: Value = tour.ask(&UiDoorStep::Button { hint });
-    tour.click_row(names.first().map(String::as_str).unwrap_or_default());
-    show_the_types_on(tour, FIRST_EFFECT);
+    let mixer = names.first().map(String::as_str).unwrap_or_default();
+    tour.click_row(mixer);
+    show_the_types_on(tour, (mixer, FIRST_EFFECT));
 }

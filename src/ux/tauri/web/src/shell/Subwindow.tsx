@@ -27,6 +27,7 @@ import { List } from '../looks/List';
 import { ButtonBar } from '../widgets/ButtonBar';
 import { SHAPES_CLASS, roleClass } from '../widgets/Drawing';
 import { GlassTabs } from '../widgets/GlassTabs';
+import { TILE_CELL, TILE_TYPE } from '../widgets/PartTiles';
 import { ScrollFrame } from '../widgets/ScrollFrame';
 import { AREA_END, SCROLL_AREA } from '../widgets/scrolling';
 
@@ -224,9 +225,36 @@ export function rightEdgeOf(anchor: Element): number {
   return anchor.closest(`.${GLASS_STACK}`)?.getBoundingClientRect().right ?? window.innerWidth;
 }
 
-/** The anchor's box handed to the style sheet, which places the dropdown from it. The dropdown stands with its left edge
- * on the anchor's, or with its right edge on the glass's where the room between the two cannot hold it; and it goes
- * above where the room below cannot hold it and the room above is larger. */
+/** The left edge of the glass its anchor is on, or the window's for an anchor off the page's glass. */
+export function leftEdgeOf(anchor: Element): number {
+  return anchor.closest(`.${GLASS_STACK}`)?.getBoundingClientRect().left ?? 0;
+}
+
+/** The block whose type a dropdown changes: the tile, or the tab's own part of a shared tile, that the type it opened
+ * from is on; none for a dropdown of any other thing. */
+export function blockOf(anchor: Element): Element | null {
+  return anchor.classList.contains(TILE_TYPE) ? anchor.closest(`.${TILE_CELL}`) : null;
+}
+
+/** Which edge of a dropdown is placed, and where across the window. */
+type PlacedEdge = { end: 'left' | 'right'; at: number };
+
+/** Where a dropdown of a width is across the window: its left edge on its anchor's, or its right edge on the glass's
+ * where the room between the two is too narrow; one that changes a block's type has its right edge on the block's, or
+ * its left edge on the glass's where that room is too narrow. */
+function edgeFor(anchor: Element, width: number): PlacedEdge {
+  const block = blockOf(anchor)?.getBoundingClientRect();
+  if (block) {
+    const glassLeft = leftEdgeOf(anchor);
+    return block.right - width < glassLeft ? { end: 'left', at: glassLeft } : { end: 'right', at: block.right };
+  }
+  const { left } = anchorBox(anchor);
+  const glassRight = rightEdgeOf(anchor);
+  return left + width > glassRight ? { end: 'right', at: glassRight } : { end: 'left', at: left };
+}
+
+/** The anchor's box handed to the style sheet, which places the dropdown from it: across the window as `edgeFor` says,
+ * and below the anchor, or above it where the room below cannot contain it and the room above is larger. */
 function placeDropdown(dropdown: HTMLElement, anchor: Element): void {
   const box = anchorBox(anchor);
   const below = window.innerHeight - box.bottom;
@@ -235,19 +263,20 @@ function placeDropdown(dropdown: HTMLElement, anchor: Element): void {
   const wanted = area ? area.scrollHeight + dropdown.offsetHeight - area.clientHeight : dropdown.scrollHeight;
   const isAbove = wanted > below && box.top > below;
   dropdown.dataset.side = isAbove ? 'above' : 'below';
-  const right = rightEdgeOf(anchor);
   const at = {
-    left: box.left,
     top: box.top,
     bottom: box.bottom,
     width: box.width,
     room: isAbove ? box.top : below,
-    'glass-right': right,
+    'glass-right': rightEdgeOf(anchor),
   };
   for (const [name, pixels] of Object.entries(at)) {
     dropdown.style.setProperty(`--anchor-${name}`, `${pixels}px`);
   }
-  dropdown.dataset.end = box.left + dropdown.offsetWidth > right ? 'right' : 'left';
+  // After the limits of its width are given, which its own width follows.
+  const edge = edgeFor(anchor, dropdown.offsetWidth);
+  dropdown.dataset.end = edge.end;
+  dropdown.style.setProperty('--dropdown-edge', `${edge.at}px`);
 }
 
 /** The dropdown a description has: itself, or the one open from a field of its dialog. */
