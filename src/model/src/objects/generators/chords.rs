@@ -58,10 +58,10 @@ pub const MAX_PROGRESSION_INVERSION: i64 = 2;
 
 pub const MSG_LABEL: &str = "Chords";
 pub const MSG_CAPTION_WORD: &str = "chords";
-pub const MSG_VOICING_INFO: &str = "Inverts chords for smaller jumps between them.";
-pub const MSG_PROGRESSION_INFO: &str = "Moves the clip through a list of chords.";
-pub const MSG_FOLLOW_PROGRESSION_INFO: &str = "Moves the clip to the chords of another track.";
-pub const MSG_AUTOCHORD_INFO: &str = "Turns single notes into chords.";
+pub const MSG_VOICING_SAID: &str = "Inverts chords for smaller jumps between them.";
+pub const MSG_PROGRESSION_SAID: &str = "Moves the clip through a list of chords.";
+pub const MSG_FOLLOW_PROGRESSION_SAID: &str = "Moves the clip to the chords of another track.";
+pub const MSG_AUTOCHORD_SAID: &str = "Turns single notes into chords.";
 pub const MSG_TAB_LABEL: &str = "Chords";
 pub const MSG_PROGRESSION_HEADING: &str = "Progression";
 pub const MSG_FOLLOW_HEADING: &str = "Follow";
@@ -116,10 +116,10 @@ impl ClosedSet for ChordsMode {
 impl DescribedSet for ChordsMode {
     fn description(self) -> &'static str {
         match self {
-            ChordsMode::Voicing => MSG_VOICING_INFO,
-            ChordsMode::Progression => MSG_PROGRESSION_INFO,
-            ChordsMode::FollowProgression => MSG_FOLLOW_PROGRESSION_INFO,
-            ChordsMode::AutoChord => MSG_AUTOCHORD_INFO,
+            ChordsMode::Voicing => MSG_VOICING_SAID,
+            ChordsMode::Progression => MSG_PROGRESSION_SAID,
+            ChordsMode::FollowProgression => MSG_FOLLOW_PROGRESSION_SAID,
+            ChordsMode::AutoChord => MSG_AUTOCHORD_SAID,
         }
     }
 }
@@ -406,11 +406,6 @@ fn every_lengths(held: &PlainValue) -> Vec<LabeledChoice> {
     let mut choices = over_lengths(held);
     choices.retain(|choice| choice.value != one_bar);
     choices
-}
-
-/// What a Chords does in its mode, as its page tells a person.
-pub(crate) fn info(chords: &GeneratorSettings) -> &'static str {
-    chords.get(&MODE).description()
 }
 
 /// Whether it voices each chord nearest the one before: as set, else in Voicing mode alone.

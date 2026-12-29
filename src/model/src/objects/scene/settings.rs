@@ -338,10 +338,10 @@ impl<'a> HasLayout<SceneContext<'a>> for Scene {
             ramps_tab(tabs::TEMPO_RAMPS, RAMP_HEADINGS, TEMPO_RAMPS.map(RampSettings::ids));
         ObjectLayout::filed(entries)
             .tab(tabs::SETTINGS, vec![(labels::MSG_PLAYING_HEADING, playing)])
-            .with_tab(velocity_ramps_tab().with_info(labels::MSG_SCENE_VELOCITY_RAMPS_INFO))
-            .with_tab(fades.with_info(labels::MSG_SCENE_FADES_INFO))
-            .with_tab(tempo_ramps.with_info(labels::MSG_SCENE_TEMPO_RAMPS_INFO))
-            .with_tab(reset_draws_tab().with_info(labels::MSG_SCENE_RESET_DRAWS_INFO))
+            .with_tab(velocity_ramps_tab())
+            .with_tab(fades)
+            .with_tab(tempo_ramps)
+            .with_tab(reset_draws_tab())
     }
 }
 

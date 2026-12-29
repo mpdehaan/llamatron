@@ -10,7 +10,6 @@ pub mod context_bar;
 pub mod details;
 pub mod drag;
 pub mod gauges;
-mod info_box;
 pub mod lists;
 pub mod measures;
 pub mod own_editor;

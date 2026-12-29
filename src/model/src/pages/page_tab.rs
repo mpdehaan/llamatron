@@ -204,12 +204,11 @@ pub struct TabSwitch {
 
 /// A tab of a page: its name, the title it shows in place of its name's label where its object names it, as a kit's
 /// drum, the tile it is chosen on where its page has tiles, the row of the setting that chooses what its part is, such as
-/// a filter's type, which its tile shows, the settings above the tabs, what is above its rows, its
-/// lines of fields side by side above everything else, as over a pattern's drawing, its rows above its columns, the
-/// sentence under them that tells a person what the tab is for, where it has one, its columns in rows, the rows that its first column can have as the object's
-/// settings change, whose labels it has room for, where it names them, its table
-/// under them, its list in their place, its remarks under everything, the bar of buttons of its own at the foot of its
-/// settings, where it has one, as a plugin's Open, the bars of buttons under the page, its mark where it has one,
+/// a filter's type, which its tile shows, the settings above the tabs, what is above its rows, its lines of fields side
+/// by side above everything else, as over a pattern's drawing, its rows above its columns, its columns in rows, the rows
+/// that its first column can have as the object's settings change, which it has room for, where it names them, its
+/// table under them, its list in their place, its remarks under everything, the bar of buttons of its own at the foot of
+/// its settings, where it has one, as a plugin's Open, the bars of buttons under the page, its mark where it has one,
 /// whether it starts a group of tabs, as a page's first tab always does, and the picture printed under the glass while
 /// it is shown, where there is one. Where it is one of several tabs of one part of the page, which all have the part's
 /// tile and title, it has what it is called among them, as the Guitar's Hardware, and its columns are placed as its
@@ -225,7 +224,6 @@ pub struct PageTab {
     pub head: Option<TabHead>,
     pub lines: Vec<Vec<PageField>>,
     pub top: Vec<PageRow>,
-    pub info: Option<&'static str>,
     pub columns: Vec<PageColumn>,
     pub first_rows: Vec<PageRow>,
     pub table: Option<PageTable>,
@@ -262,7 +260,6 @@ impl PageTab {
             head: None,
             lines: Vec::new(),
             top: Vec::new(),
-            info: None,
             columns: Vec::new(),
             first_rows: Vec::new(),
             table: None,
@@ -307,7 +304,6 @@ impl PageTab {
         }
         PageTab {
             top: PageRow::settings(rows, &placed.top),
-            info: placed.info,
             columns,
             remarks: placed.remarks,
             ..PageTab::new(placed.name)

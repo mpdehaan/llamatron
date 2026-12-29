@@ -1170,7 +1170,7 @@ function tablePartsRowsLevel(): string[] {
 
 /** What an area that scrolls contains that a person sees, as against its blank room: a column's heading, a text area's
  * lines and the panel of a part's settings, whose outline ends at its foot, among them. */
-const HELD_THINGS = `[data-target], .table-row, .field, .info, .${COLUMN_HEADING}, .${CHARACTER_GRID}, .${TEXT_LINES}, .${PART_PANEL}`;
+const HELD_THINGS = `[data-target], .table-row, .field, .${COLUMN_HEADING}, .${CHARACTER_GRID}, .${TEXT_LINES}, .${PART_PANEL}`;
 
 /** Rule 28: every area's scroll mark, the tab box's, a boxed list's, the sidebar list's and every other, shows only
  * where something it holds stands past its room, never for blank lines alone. */

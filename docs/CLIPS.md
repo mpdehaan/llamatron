@@ -63,8 +63,6 @@ installed.
 
 **Other tabs**
 
-The first box of each of these tabs says what the tab does.
-
 | Tab | What it is for |
 | --- | --- |
 | Velocity Ramps | Fading the clip in and out. See [Velocity and Velocity Ramps](SCENES.md#velocity-and-velocity-ramps). |

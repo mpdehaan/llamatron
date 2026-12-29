@@ -92,11 +92,6 @@ const PIANO_KEYBOARD: Drawing = {
   ],
 };
 
-/** A small letter i in a square frame, the mark before a tab's info text, on the set's square. */
-const BOXED_I: Drawing = {
-  icon: [SQUARE, SQUARE, [], '', 'M0 0H512V512H0Z M48 48V464H464V48Z M228 128H284V184H228Z M228 220H284V384H228Z'],
-};
-
 /** A round five-pin MIDI socket, in the set's solid style on its square: a ring, the key's notch inside it at the
  * foot, and five pins on an arc over the middle, so that it shows the port a MIDI keyboard plugs into (MIDI-1.2). */
 const MIDI_PORT: Drawing = {
@@ -151,7 +146,6 @@ export const ICONS = {
   muted: faBan,
   before: faChevronLeft,
   after: faChevronRight,
-  info: BOXED_I,
 } as const;
 
 /** What each icon is drawn from; which command, tab or sidebar mode shows which is declared with it in Rust (answers

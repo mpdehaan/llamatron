@@ -213,9 +213,7 @@ impl<'a> HasLayout<ClipContext<'a>> for ClipSlot {
                 ],
             )
         };
-        ObjectLayout::filed(entries)
-            .with_tab(settings)
-            .with_tab(scene::velocity_ramps_tab().with_info(labels::MSG_CLIP_VELOCITY_RAMPS_INFO))
+        ObjectLayout::filed(entries).with_tab(settings).with_tab(scene::velocity_ramps_tab())
     }
 }
 

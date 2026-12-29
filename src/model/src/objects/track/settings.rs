@@ -5,9 +5,7 @@
 //! page.
 
 use llamatron_core::editing::control::ControlKind;
-use llamatron_core::editing::described::{
-    HasLayout, HasSettings, ObjectLayout, ObjectSetting, SettingsTab,
-};
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_core::editing::kinds::flag::FlagKind;
@@ -160,14 +158,12 @@ impl<'a> HasLayout<TrackContext<'a>> for Track {
             ObjectSetting::of(&GENERATORS).shown_by(generators_shown),
             ObjectSetting::of(&BUILT_IN),
         ]);
-        let cc_lanes =
-            SettingsTab::new(tabs::CC_LANES, vec![(labels::MSG_LANES_HEADING, lane_ids)]);
         ObjectLayout::filed(entries)
             .tab(
                 tabs::TRACK_SETTINGS,
                 vec![(labels::MSG_ROUTING_HEADING, routing), (labels::MSG_NOTES_HEADING, notes)],
             )
-            .with_tab(cc_lanes.with_info(labels::MSG_TRACK_CC_LANES_INFO))
+            .tab(tabs::CC_LANES, vec![(labels::MSG_LANES_HEADING, lane_ids)])
     }
 }
 

@@ -25,10 +25,10 @@ const GIVING_WAY: [[&str; 2]; 4] = [
 ];
 /// Each mode of a Chords in its list's order, and what the list says beside it.
 const CHORDS_MODES: [[&str; 2]; 4] = [
-    [chords::MSG_AUTOCHORD_NAME, chords::MSG_AUTOCHORD_INFO],
-    [chords::MSG_FOLLOW_PROGRESSION_NAME, chords::MSG_FOLLOW_PROGRESSION_INFO],
-    [chords::MSG_PROGRESSION_NAME, chords::MSG_PROGRESSION_INFO],
-    [chords::MSG_VOICING_NAME, chords::MSG_VOICING_INFO],
+    [chords::MSG_AUTOCHORD_NAME, chords::MSG_AUTOCHORD_SAID],
+    [chords::MSG_FOLLOW_PROGRESSION_NAME, chords::MSG_FOLLOW_PROGRESSION_SAID],
+    [chords::MSG_PROGRESSION_NAME, chords::MSG_PROGRESSION_SAID],
+    [chords::MSG_VOICING_NAME, chords::MSG_VOICING_SAID],
 ];
 
 /// The open list of a field, each row by its choice and the words beside it.
@@ -50,7 +50,7 @@ fn a_musicians_gives_way_list_says_what_each_choice_plays() {
     assert_eq!(shown.as_deref(), Some(generators::OFTEN));
 }
 
-/// A Chords' Mode says beside each mode what its page says once the mode is chosen.
+/// A Chords' Mode says beside each mode what it does.
 #[test]
 fn a_chords_mode_list_says_what_each_mode_does() {
     let mut reader = reader_on_generator(generators::CHORDS);

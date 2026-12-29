@@ -38,8 +38,6 @@ the page plays the song from this scene.
 
 **Other tabs**
 
-The first box of each of these tabs says what the tab does.
-
 | Tab | What it is for |
 | --- | --- |
 | Velocity Ramps | Fading the scene in and out. See [Velocity and Velocity Ramps](#velocity-and-velocity-ramps). |

@@ -121,8 +121,8 @@ impl GeneratorAddress {
         Some(first)
     }
 
-    /// The generator's tab as it is now, on its own rows, with the info text and the table that its kind declares, the
-    /// room for the labels of its first column in each of its modes, marked on or off as it plays; None for no kind.
+    /// The generator's tab as it is now, on its own rows, with the table that its kind declares, the rows of its first
+    /// column in each of its modes, marked on or off as it plays; None for no kind.
     pub fn tab(&self, scope: ReadScope<'_>) -> Option<PageTab> {
         let (placed, rows) = (self.shown_tab(scope)?, self.shared());
         let first_rows = PageRow::settings(&rows, &self.first_settings(scope)?);
@@ -130,9 +130,8 @@ impl GeneratorAddress {
         let flips = (!self.context(scope).is_always_on).then_some(enabled);
         let switch = Some(TabSwitch { flips, is_on: self.is_enabled(scope) });
         let entry = self.kind().and_then(GeneratorEntry::of_kind)?;
-        let info = Some((entry.info)(&self.settings(scope)?));
         let table = entry.table.and_then(|table| table(scope, self));
-        Some(PageTab { info, first_rows, switch, table, ..PageTab::from_placed(placed, &rows) })
+        Some(PageTab { first_rows, switch, table, ..PageTab::from_placed(placed, &rows) })
     }
 
     /// The name the set holds the generator by; None for one built in.

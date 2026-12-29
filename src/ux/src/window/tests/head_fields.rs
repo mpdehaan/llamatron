@@ -13,14 +13,15 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::labels::{
     MSG_ACTIVE_SONG_LABEL, MSG_DESCRIPTION_LABEL, MSG_ENABLED_LABEL, MSG_EVERY_LABEL,
-    MSG_GENRE_LABEL, MSG_NAME_LABEL, MSG_SONG_TAB, MSG_SUBGENRE_LABEL, MSG_TEMPO_LABEL,
+    MSG_GENRE_LABEL, MSG_NAME_LABEL, MSG_PLAYING_HEADING, MSG_SONG_TAB, MSG_SUBGENRE_LABEL,
+    MSG_TEMPO_LABEL, MSG_VELOCITY_PERCENT_LABEL,
 };
 use llamatron_strings::synths::MSG_PRESET_LABEL;
 
 use crate::description::details::{UiColumnGroupDescription, UiColumnMeasure};
 use crate::testing::constants::{TEST_SCENE, TEST_TRACK};
 use crate::testing::live_pages::{
-    added_generator_name, click_tab, open_page, window_with_every_generator,
+    added_generator_name, click_tab, open_page, reader_on_generator, window_with_every_generator,
 };
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
@@ -30,6 +31,23 @@ const UNDER_ENABLED: [(&str, &str); 3] = [
     (generators::CHORDS, chords::MSG_MODE_LABEL),
     (generators::ACCOMPANIMENT, accompaniment::MSG_MODE_LABEL),
     (generators::ACCOMPANIMENT, MSG_PRESET_LABEL),
+];
+
+/// The kinds of generator that have a Mode, and each mode in its list.
+const MODES: [(&str, &[&str]); 2] = [
+    (
+        generators::ACCOMPANIMENT,
+        &[accompaniment::MSG_GUITAR, accompaniment::MSG_KEYS_BAND, accompaniment::MSG_STRUM],
+    ),
+    (
+        generators::CHORDS,
+        &[
+            chords::MSG_AUTOCHORD_NAME,
+            chords::MSG_FOLLOW_PROGRESSION_NAME,
+            chords::MSG_PROGRESSION_NAME,
+            chords::MSG_VOICING_NAME,
+        ],
+    ),
 ];
 
 /// The labels of each box of a row of boxes.
@@ -115,6 +133,39 @@ fn a_chords_mode_is_right_below_enabled_over_the_columns() {
             reader.press(Key::Up);
             assert_eq!(reader.cursor_name().as_deref(), Some(label));
         }
+    }
+}
+
+/// Choosing another mode moves nothing in the first box of a generator: its labels and its values start where they did,
+/// and the values of the box under it start in line with them.
+#[test]
+fn a_mode_chosen_leaves_the_first_box_where_it_is() {
+    for (kind, modes) in MODES {
+        let mut reader = reader_on_generator(kind);
+        let before = above_and_first(&reader, chords::MSG_MODE_LABEL).map(|(above, _)| above);
+        for mode in modes {
+            assert!(reader.click(chords::MSG_MODE_LABEL, UiClickCount::Single));
+            assert!(reader.click_subwindow_row(mode), "{mode} is offered");
+            let shown = above_and_first(&reader, chords::MSG_MODE_LABEL).map(|(above, _)| above);
+            assert_eq!(shown, before, "{kind} in {mode}");
+            assert_value_starts_with_first_columns(&reader, chords::MSG_MODE_LABEL);
+        }
+    }
+}
+
+/// Velocity is the last setting of Playing on a scene's and a clip's Settings.
+#[test]
+fn velocity_is_the_last_of_playing_on_settings() {
+    let mut on_scene = UiDescriptionReader::new();
+    assert!(on_scene.click(TEST_SCENE, UiClickCount::Double), "the scene opens");
+    let mut on_clip = UiDescriptionReader::new();
+    on_clip.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double);
+    for reader in [on_scene, on_clip] {
+        let groups = reader.details().map(|page| &page.groups).into_iter().flatten();
+        let mut columns = groups.flat_map(|group| &group.columns);
+        let playing = columns.find(|column| column.heading.as_deref() == Some(MSG_PLAYING_HEADING));
+        let last = playing.and_then(|column| column.fields.last()).expect("Playing");
+        assert_eq!(last.label, MSG_VELOCITY_PERCENT_LABEL);
     }
 }
 

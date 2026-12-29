@@ -37,7 +37,6 @@ mod guitar_tunings;
 mod head_fields;
 mod home;
 mod import_midi;
-mod info_texts;
 mod instrument_page;
 mod kit_scrolling;
 mod large_song;

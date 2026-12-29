@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// A column of fields, in a box of its own or in none: its heading, its fields, and the info text at its foot, with the
-// marks of the drag under way on its rows; drawn one way wherever a column is, in a tab's box, above the tabs, or in a
-// tile that shows its tab's settings.
+// A column of fields, in a box of its own or in none: its heading and its fields, with the marks of the drag under way
+// on its rows; drawn one way wherever a column is, in a tab's box, above the tabs, or in a tile that shows its tab's
+// settings.
 import { memo } from 'preact/compat';
 import {
   type UiColumnDescription,
@@ -14,7 +14,6 @@ import {
 } from '../generated/descriptions';
 import { ColumnHeading, FieldRow } from './FieldRow';
 import { gaugeTextCells } from './Gauge';
-import { InfoRow } from './InfoRow';
 
 /** A column of fields, in a box of its own or in none, as over a pattern's drawing; and the drag under way that touches
  * it. */
@@ -44,16 +43,14 @@ function Column({ column, cursor, isBoxed, drag }: UiColumnShown) {
     ...gaugeTextCells(gaugeText),
     '--blank-lines': column.blank_lines_above,
   };
-  const spanned = column.info && { '--spanned-boxes': column.info.spanned_boxes };
   const rowDrag = isOfSlots(drag) ? null : drag;
   const field = (each: UiFieldDescription) => <FieldRow field={each} cursor={cursor} drag={rowDrag} />;
   const { heading } = column;
   const classes = ['column', isBoxed && 'box'].filter(Boolean);
   return (
-    <div class={classes.join(' ')} style={{ ...cells, ...spanned }}>
+    <div class={classes.join(' ')} style={cells}>
       {heading !== null && <ColumnHeading heading={heading} />}
       {column.fields.map(field)}
-      {column.info && <InfoRow text={column.info.text} />}
     </div>
   );
 }

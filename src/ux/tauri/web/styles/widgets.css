@@ -1433,7 +1433,7 @@
 .column {
   flex: none;
   box-sizing: border-box;
-  --box-outlines: calc(2 * var(--box-line) * var(--spanned-boxes, 1));
+  --box-outlines: calc(2 * var(--box-line));
   --column-width: calc(
     (var(--label-cells) + var(--value-cells)) * var(--glass-cell) + var(--label-value-gap) + var(--box-paddings) +
       var(--box-outlines)
@@ -1493,23 +1493,7 @@
   border-top: var(--row-rule);
 }
 
-/* A tab's info text, the last row of the box at its top or the only one: a boxed i as large as a toggle, then the text,
-   on as many lines as it takes inside its box. */
-.info {
-  --icon-size: var(--toggle-size);
-  display: flex;
-  align-items: center;
-  gap: var(--value-gap);
-  box-sizing: border-box;
-  min-height: var(--setting-line);
-  padding: 0 calc(var(--box-paddings) / 2);
-}
-
-.field + .info {
-  border-top: var(--row-rule);
-}
-
-:is(.field > .label, .info > span) {
+.field > .label {
   font-family: var(--font-labels);
   font-weight: var(--heading-weight);
   word-spacing: var(--label-word-spacing);
