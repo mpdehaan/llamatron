@@ -6,7 +6,7 @@ paths:
 
 # Testing
 
-How each check works, and which tests run at which level, is in `development/developer_docs/TESTING.md`; the check, the landing and the push run them.
+How each check works, and which tests run at which level, is in `development/developer_docs/TESTING.md`; the check and the landing run them.
 
 ## Every test
 
@@ -14,7 +14,7 @@ How each check works, and which tests run at which level, is in `development/dev
 - Tests MUST describe ideal behavior and proper error handling. They MUST NOT test that things are not an old way that was changed or removed.
 - A test MUST check something the program must go on doing for a person, and be named for that behavior. A rule with many cases (what an edit stores, where a note ends, which choices a list offers) MUST be tested with every case in the crate that decides it, and through the window with one case, which shows that a key or a click reaches it.
 - The cases of one rule MUST be one table, a row a case, with the expected value written in the row; a test MUST reach its start through the one table of starts.
-- A test MUST be written from a sentence of the agreed design or of the user, before the code. A test that compares the program's result with the same code's own result (a picture with the function that draws it) MUST NOT be the only test of that result.
+- A change the user asks for does not need a test of its own. Claude MUST write a new test only where a person would notice the fault and no other test would find it, and MUST first look for a test to change instead. Tuning how something sounds or looks MUST NOT add a test. A test MUST check what a person hears, sees or gets, not a number inside the code. A test that compares the program's result with the same code's own result (a picture with the function that draws it) MUST NOT be the only test of that result.
 - A behavior every component of a kind has MUST be one test that walks the kind's registry, placed with the kind; a test of one component MUST sit with that component.
 - A test MUST start from a test scenario built through the model's own operations, as a person's edits are; only a test of reading or writing a file MAY start from a file's data.
 - A new test MUST go to the model, the session or the window.
