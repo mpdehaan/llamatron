@@ -21,6 +21,7 @@ use llamatron_synthesis::dsp::threads::cores_to_use;
 use crate::constants::test_plan::{DATE, TEST_THREADS, TIMED_STEP, TIMED_TEST};
 use crate::constants::worktrees::{MAIN_BRANCH, MOVES_OF_MAIN};
 use crate::program_output::{git, output_of};
+use crate::recorded_passes::RunningTest;
 use crate::records::file_names;
 use crate::text::{
     ERR_NOT_DAYS, ERR_NOT_TEST_TIMES, ERR_NO_MOVE_OF_MAIN, ERR_NO_TEST_TIMES, MSG_COMPARED_TIMES,
@@ -97,8 +98,7 @@ impl RunTimes {
     }
 
     fn add(&self, (program, test): (&str, &str), (clock, processor): (f64, f64)) {
-        let own_lane = WorkLanes::of_this_build().lane_of(Path::new(env!("CARGO_MANIFEST_DIR")));
-        let lane = own_lane.as_deref().unwrap_or(MAIN_BRANCH);
+        let lane = WorkLanes::lane_of_this_build();
         let RunTimes { started, cores, .. } = self;
         let times = format!("{clock:.2}\t{processor:.2}\t{cores}");
         let line = format!("{started}\t{lane}\t{program}\t{test}\t{times}\n");
@@ -241,23 +241,38 @@ pub(crate) fn times_folder() -> PathBuf {
     WorkLanes::of_this_build().main().join(TEST_TIMES)
 }
 
-/// Run a test through the system's time program and record its times; its exit code, also where they could not be
-/// recorded, which is said.
+/// Run the test that a test program is given, its times and its pass recorded, or count it as passed where it has
+/// passed on what its program reads; its exit code.
 fn run_test(program: &str, given: &[String]) -> Result<ExitCode, String> {
+    let test = given.iter().skip_while(|word| *word != "--exact").nth(1);
+    let test = test.map_or("", String::as_str);
+    let running = RunningTest::from_variables(test);
+    if let Some(running) = running.as_ref().filter(|running| running.has_passed()) {
+        running.count_as_reused()?;
+        return Ok(ExitCode::SUCCESS);
+    }
+    let code = time_one_test(program, test, given)?;
+    if let Some(running) = running.filter(|_| code == 0) {
+        running.add_pass()?;
+    }
+    Ok(ExitCode::from(code))
+}
+
+/// Run a test through the system's time program and record its times; its exit code, also where they could not be
+/// recorded, which is said, and 1 for a test that a signal ended.
+fn time_one_test(program: &str, test: &str, given: &[String]) -> Result<u8, String> {
     let run = RunTimes::from_variables()?;
     let measured = run.folder.join(process::id().to_string());
     let mut timed = Command::new(TIME);
     timed.args(TIMES_INTO).arg(&measured);
     let ended = timed.arg(program).args(given).status();
     let ended = ended.map_err(problem_at(TIME))?;
-    let test = given.iter().skip_while(|word| *word != "--exact").nth(1);
-    let test = test.map_or("", String::as_str);
     match take_times(&measured) {
         Ok(times) => run.add((program_name(program), test), times),
         Err(problem) => eprintln!("{problem}"),
     }
     let code = ended.code().and_then(|code| u8::try_from(code).ok());
-    Ok(code.map_or(ExitCode::FAILURE, ExitCode::from))
+    Ok(code.unwrap_or(1))
 }
 
 /// The clock and processor seconds that end what the time program wrote into a file, which is then removed.
@@ -284,13 +299,16 @@ fn program_name(program: &str) -> &str {
     file.rsplit_once('-').map_or(file, |(name, _)| name)
 }
 
-/// Add a line to the file of the day it starts with, in one write, so that the lines of tests that end together stay
-/// whole.
+/// Add a line to the file of the day it starts with.
 fn append_line(folder: &Path, line: &str) -> Result<(), String> {
     let day = line.split(' ').next().unwrap_or_default();
-    let file = folder.join(format!("{day}{RECORD_END}"));
-    let opened = fs::OpenOptions::new().create(true).append(true).open(&file);
-    let written = opened.and_then(|mut lines| lines.write_all(line.as_bytes()));
+    append_text(&folder.join(format!("{day}{RECORD_END}")), line)
+}
+
+/// Add lines to the end of a file, in one write, so that the lines of tests that end together stay whole.
+pub(crate) fn append_text(file: &Path, lines: &str) -> Result<(), String> {
+    let opened = fs::OpenOptions::new().create(true).append(true).open(file);
+    let written = opened.and_then(|mut file| file.write_all(lines.as_bytes()));
     written.map_err(problem_at(file.display()))
 }
 

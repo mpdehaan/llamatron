@@ -1,71 +1,128 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What a stage of the test plan runs for the files changed now: each step with its command as it will run, or why it
-//! is left out.
+//! What a stage of the test plan runs for the files as they are now: each step with its command as it will run, or why
+//! it is left out.
 
 use std::collections::BTreeSet;
-use std::path::Path;
-use std::process::Command;
+use std::path::{Path, PathBuf};
+use std::process::{self, Command};
+use std::time::SystemTime;
 use std::{env, fs};
 
-use super::needed_tests::{asked_words, is_under, named_with, needed_by, EVERY_TEST};
+use super::needed_tests::{asked_words, named_with, needed_by, EVERY_TEST};
 use super::plan::{placeholder, ChangedFiles, Plan, PlanStep, Stage};
+use super::read_digests::ReadDigests;
 use super::NEXTEST_CONFIG;
 use crate::constants::shell_command::SCRATCH;
 use crate::constants::subcommands::TIME_TEST;
 use crate::constants::test_plan::{self as keys, DIFF, RUST_COMPILER, TEST_THREADS};
 use crate::constants::worktrees::MAIN_BRANCH;
 use crate::program_output::{git, output_of};
+use crate::recorded_passes::{recorded_pass, RUN_FOLDER};
 use crate::test_times::{problem_at, time_now, CORES, STARTED};
-use crate::text::{MSG_NO_FILE_CHANGED, MSG_NO_TEST_NEEDED};
+use crate::text::{MSG_NO_TEST_NEEDED, MSG_PASSED_BEFORE};
 
-/// A step, and its command as it runs or why it is left out.
+/// The start of the name of each run's folder in the scratch folder.
+const RUN_FOLDER_START: &str = "check_steps.";
+
+/// A run of a stage in a copy of the repository: its folder, which no other run writes into, and the digests of what
+/// its steps and tests read, where it uses the passes recorded.
+pub(super) struct StageRun<'plan> {
+    pub(super) plan: &'plan Plan,
+    pub(super) stage: &'plan Stage,
+    pub(super) top: &'plan Path,
+    pub(super) folder: PathBuf,
+    pub(super) digests: Option<ReadDigests<'plan>>,
+}
+
+/// A step, its command as it runs or why it is left out, and the digest of what it reads, where its run uses the
+/// passes recorded and the plan says what it reads.
 pub(super) struct StepChoice<'plan> {
     pub(super) step: &'plan PlanStep,
     pub(super) command: Result<String, String>,
+    pub(super) digest: Option<String>,
 }
 
-/// What each step of a stage does for the files changed now in a copy of the repository.
-pub(super) fn choose<'plan>(
-    plan: &'plan Plan,
-    stage: &Stage,
-    steps: Vec<&'plan PlanStep>,
-    top: &Path,
-) -> Result<Vec<StepChoice<'plan>>, String> {
-    let changed = changed_files(plan, stage, top)?;
-    let tests = tests_to_run(plan, stage, &changed, &asked_words());
-    let words = [
-        (keys::FEATURES, plan.features.clone()),
-        (keys::PROFILE, stage.profile.clone()),
-        (keys::HELPER, helper_of(stage)),
-        (keys::NEXTEST_CONFIG, NEXTEST_CONFIG.to_string()),
-        (keys::TIME_EACH_TEST, test_timer(stage, top)?),
-        (keys::TESTS, tests.clone().unwrap_or_default()),
-    ];
-    let command_of = |step: &PlanStep| {
-        if let Some(why) = why_left_out(step, &changed, top) {
-            return Err(why);
+impl<'plan> StageRun<'plan> {
+    /// A run that starts now and uses no pass recorded.
+    pub(super) fn new(plan: &'plan Plan, stage: &'plan Stage, top: &'plan Path) -> Self {
+        let now = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH);
+        let seconds = now.unwrap_or_default().as_secs();
+        let name = format!("{RUN_FOLDER_START}{seconds}_{}", process::id());
+        StageRun {
+            plan,
+            stage,
+            top,
+            folder: top.join(SCRATCH).join(name),
+            digests: None,
         }
-        if tests.is_none() && step.command.contains(&placeholder(keys::TESTS)) {
-            return Err(MSG_NO_TEST_NEEDED.to_string());
+    }
+
+    /// What each of some steps does for the files as they are now.
+    pub(super) fn choose(
+        &self,
+        steps: Vec<&'plan PlanStep>,
+    ) -> Result<Vec<StepChoice<'plan>>, String> {
+        let StageRun { plan, stage, .. } = self;
+        let changed = changed_files(plan, stage, self.top)?;
+        let tests = tests_to_run(plan, stage, &changed, &asked_words());
+        let words = [
+            (keys::FEATURES, plan.features.clone()),
+            (keys::PROFILE, stage.profile.clone()),
+            (keys::HELPER, helper_of(stage)),
+            (keys::NEXTEST_CONFIG, NEXTEST_CONFIG.to_string()),
+            (keys::TIME_EACH_TEST, self.test_timer()?),
+            (keys::TESTS, tests.clone().unwrap_or_default()),
+        ];
+        let command_of = |step: &PlanStep| {
+            if tests.is_none() && step.command.contains(&placeholder(keys::TESTS)) {
+                return Err(MSG_NO_TEST_NEEDED.to_string());
+            }
+            let must_pass = (
+                keys::TESTS_THAT_MUST_PASS,
+                step.tests_that_must_pass.join(" "),
+            );
+            let filled = words.iter().chain([&must_pass]);
+            Ok(filled.fold(step.command.clone(), |command, (name, word)| {
+                command.replace(&placeholder(name), word)
+            }))
+        };
+        let mut choices = Vec::new();
+        for step in steps {
+            let digest = self.digests.as_ref().map(|digests| digests.of_step(step));
+            let digest = digest.transpose()?.flatten();
+            let command = match digest.as_deref().and_then(recorded_pass) {
+                Some(passed) => Err(format!("{MSG_PASSED_BEFORE}{passed}")),
+                None => command_of(step),
+            };
+            choices.push(StepChoice {
+                step,
+                command,
+                digest,
+            });
         }
-        let must_pass = (
-            keys::TESTS_THAT_MUST_PASS,
-            step.tests_that_must_pass.join(" "),
-        );
-        let filled = words.iter().chain([&must_pass]);
-        Ok(filled.fold(step.command.clone(), |command, (name, word)| {
-            command.replace(&placeholder(name), word)
-        }))
-    };
-    Ok(steps
-        .into_iter()
-        .map(|step| StepChoice {
-            step,
-            command: command_of(step),
-        })
-        .collect())
+        Ok(choices)
+    }
+
+    /// The variables under which every test runs through the helper's time-test, which records how long it took, and
+    /// that it passed: cargo's name for what starts a target's programs is made of this computer's own target.
+    fn test_timer(&self) -> Result<String, String> {
+        let compiler = output_of(Command::new(RUST_COMPILER).arg("-vV"))?;
+        let target = compiler
+            .lines()
+            .find_map(|line| line.strip_prefix("host: "))
+            .unwrap_or_default();
+        let target = target.to_uppercase().replace(['-', '.'], "_");
+        let started = time_now()?;
+        let cores = env::var(TEST_THREADS).map_err(problem_at(TEST_THREADS))?;
+        let helper = self.top.join(helper_of(self.stage));
+        let runner = format!("{} {TIME_TEST}", helper.display());
+        let folder = self.folder.display();
+        Ok(format!(
+            "'CARGO_TARGET_{target}_RUNNER={runner}' '{STARTED}={started}' {CORES}={cores} '{RUN_FOLDER}={folder}'"
+        ))
+    }
 }
 
 /// llamatron-helper as a stage's profile builds it, from the top folder.
@@ -99,17 +156,6 @@ fn changed_files(plan: &Plan, stage: &Stage, top: &Path) -> Result<Vec<String>, 
     Ok(files.into_iter().map(str::to_string).collect())
 }
 
-/// Why a step is left out for the files changed; none where it runs.
-fn why_left_out(step: &PlanStep, changed: &[String], top: &Path) -> Option<String> {
-    let paths = step.only_when_changed.as_ref()?;
-    let is_touched = |file: &String| paths.iter().any(|path| is_under(file, path));
-    let is_missing = |file: &String| !changed.is_empty() && !top.join(file).exists();
-    if changed.iter().any(is_touched) || step.or_when_missing.as_ref().is_some_and(is_missing) {
-        return None;
-    }
-    Some(format!("{MSG_NO_FILE_CHANGED}{}", paths.join(", ")))
-}
-
 /// The tests a stage runs, as a filter of cargo-nextest: those the files changed need, without the groups that other
 /// stages alone run, and each whose name contains a word asked for; none where there is no such test.
 fn tests_to_run(
@@ -136,23 +182,6 @@ fn tests_to_run(
     });
     let filters: Vec<String> = needed.into_iter().chain(named_with(asked)).collect();
     (!filters.is_empty()).then(|| filters.join(" | "))
-}
-
-/// The variables under which every test runs through the helper's time-test, which records how long it took: cargo's
-/// name for what starts a target's programs is made of this computer's own target.
-fn test_timer(stage: &Stage, top: &Path) -> Result<String, String> {
-    let compiler = output_of(Command::new(RUST_COMPILER).arg("-vV"))?;
-    let target = compiler
-        .lines()
-        .find_map(|line| line.strip_prefix("host: "))
-        .unwrap_or_default();
-    let target = target.to_uppercase().replace(['-', '.'], "_");
-    let started = time_now()?;
-    let cores = env::var(TEST_THREADS).map_err(problem_at(TEST_THREADS))?;
-    let runner = format!("{}/{} {TIME_TEST}", top.display(), helper_of(stage));
-    Ok(format!(
-        "'CARGO_TARGET_{target}_RUNNER={runner}' '{STARTED}={started}' {CORES}={cores}"
-    ))
 }
 
 /// Write how cargo-nextest runs the tests: each test's time in its junit file, and the tests that share their work
@@ -224,33 +253,5 @@ mod tests {
             let filter = tests_to_run(&plan, check, &words(changed), &words(asked));
             assert_eq!(filter.as_deref(), runs, "{changed}, TESTS={asked}");
         }
-    }
-
-    fn step(or_when_missing: Option<&str>) -> PlanStep {
-        PlanStep {
-            only_when_changed: Some(vec!["src/ux".to_string(), "Makefile".to_string()]),
-            or_when_missing: or_when_missing.map(str::to_string),
-            ..PlanStep::default()
-        }
-    }
-
-    #[test]
-    fn a_step_runs_where_a_file_at_or_under_its_paths_changed_and_else_says_which_paths_did_not() {
-        let top = Path::new(env!("CARGO_MANIFEST_DIR"));
-        let why = |step: &PlanStep, changed: &str| {
-            let changed: Vec<String> = changed.split_whitespace().map(str::to_string).collect();
-            why_left_out(step, &changed, top)
-        };
-        let left_out = Some("no file changed under src/ux, Makefile".to_string());
-        assert_eq!(why(&step(None), "README.md src/ux/src/lib.rs"), None);
-        assert_eq!(why(&step(None), "Makefile"), None);
-        assert_eq!(why(&step(None), "src/uxtra/lib.rs"), left_out);
-        assert_eq!(why(&step(Some("no file")), "src/model/src/lib.rs"), None);
-        assert_eq!(why(&step(Some("no file")), ""), left_out);
-        assert_eq!(
-            why(&step(Some("Cargo.toml")), "src/model/src/lib.rs"),
-            left_out
-        );
-        assert_eq!(why(&PlanStep::default(), ""), None);
     }
 }

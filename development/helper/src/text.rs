@@ -375,8 +375,10 @@ list of tests that cargo-nextest prints as JSON, read from the standard input.";
 pub(crate) const MSG_PLAN_DIFFERS: &str = "the test plan differs from main: ";
 pub(crate) const MSG_RUNS: &str = ": runs: ";
 pub(crate) const MSG_LEFT_OUT: &str = ": left out: ";
-pub(crate) const MSG_NO_FILE_CHANGED: &str = "no file changed under ";
+pub(crate) const MSG_PASSED_BEFORE: &str = "passed on the same files: ";
 pub(crate) const MSG_NO_TEST_NEEDED: &str = "no test uses what changed";
+/// What a run says of the tests that it did not run again, after how many they are.
+pub(crate) const MSG_TESTS_PASSED_BEFORE: &str = " tests passed on the same files before";
 pub(crate) const MSG_CHECK_TIMES: &str = "check times: ";
 pub(crate) const MSG_STEP_FAILED: &str = " failed: ";
 pub(crate) const MSG_STEP_EXIT_CODE: &str = "its exit code is ";
@@ -400,6 +402,9 @@ pub(crate) const ERR_PLAN_MISSING: &str = "it must be given";
 pub(crate) const ERR_PLAN_NAME: &str = "no stage or step has this name: ";
 pub(crate) const ERR_PLAN_NOT_LIST: &str = "not a list of texts";
 pub(crate) const ERR_PLAN_NOT_MAP: &str = "not a mapping";
+/// What is said of a path or a crate that the plan says is read, before its name, where there is none.
+pub(crate) const ERR_NO_CHECKED_FILE: &str = "no checked file is at or under ";
+pub(crate) const ERR_NO_SUCH_CRATE: &str = "the workspace has no crate of this name: ";
 /// Why a run did not start or pass.
 pub(crate) const ERR_NO_SUCH_STAGE: &str = "no such stage or step run by hand; there are: ";
 pub(crate) const ERR_CHECKED_FILE_CHANGED: &str =

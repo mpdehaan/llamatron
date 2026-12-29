@@ -5,16 +5,18 @@
 //! steps by hand; what a stage would run; whether a check passed on the files as they are now, which the commit script
 //! asks; and the check of the tests and the code the file names.
 
+mod checked_files;
 mod landing;
 mod needed_tests;
 mod plan;
+mod read_digests;
 mod selection;
 mod step_runs;
 mod test_names;
+mod workspace_crates;
 
 use std::path::Path;
-use std::process::{self, Command, ExitCode};
-use std::time::SystemTime;
+use std::process::{Command, ExitCode};
 use std::{env, fs, io};
 
 use llamatron_checks::command_line::MISUSED;
@@ -22,32 +24,34 @@ use llamatron_math::Rational;
 use llamatron_model::file::data::loading::load;
 use llamatron_synthesis::dsp::threads::{cores_to_use, BUILD_JOBS};
 
+use self::checked_files::CheckedFiles;
 use self::needed_tests::{asked_words, has_asked_for_every};
 use self::plan::{Plan, PlanStep, Stage};
-use self::selection::{choose, helper_of, write_nextest_config, StepChoice};
+use self::read_digests::ReadDigests;
+use self::selection::{helper_of, write_nextest_config, StageRun, StepChoice};
 use self::step_runs::StepRuns;
-use crate::constants::shell_command::{GIT, HOME, SCRATCH};
+use crate::constants::shell_command::HOME;
 use crate::constants::subcommands::{CHECK_TEST_NAMES, RUN};
 use crate::constants::test_plan::{
     ASKED_TESTS, BY_HAND, DIFF, LAND, LINE_COUNTS, MAKE, TEST_THREADS,
 };
-use crate::constants::worktrees::{ADD, MAIN_BRANCH};
-use crate::program_output::{git, output_of, run_shown};
+use crate::constants::worktrees::MAIN_BRANCH;
+use crate::program_output::{git, run_shown};
+use crate::recorded_passes::{record_pass, record_test_passes, write_test_digests};
 use crate::shell_command::repository;
 use crate::test_times::{exit_code, problem_at, times_folder, RunTimes};
 use crate::text::{
     ERR_CHECKED_FILE_CHANGED, ERR_NO_SUCH_STAGE, MSG_LEFT_OUT, MSG_PLAN_DIFFERS, MSG_RUNS,
-    MSG_WORD_UNKNOWN,
+    MSG_TESTS_PASSED_BEFORE, MSG_WORD_UNKNOWN,
 };
 
 const PLAN_FILE: &str = "development/test_plan.yml";
 /// The word that runs a landing's steps alone.
 const WITHOUT_LANDING: &str = "--without-landing";
-/// The file that says how cargo-nextest runs the tests, the one that names the last stage that passed with the files
-/// it checked, and the start of the name of each run's folder in the scratch folder.
+/// The file that says how cargo-nextest runs the tests, and the one that names the last stage that passed with the
+/// files it checked.
 const NEXTEST_CONFIG: &str = "scratch/nextest.toml";
 const PASSED: &str = "scratch/check_passed_stamp";
-const RUN_FOLDER: &str = "check_steps.";
 /// Where programs are looked for.
 const PATH: &str = "PATH";
 
@@ -73,12 +77,12 @@ pub(crate) fn explain(arguments: &[String]) -> ExitCode {
     };
     with_plan(|top, plan| {
         let stage = stage_here(plan, name, top, &asked_words())?;
-        for StepChoice { step, command } in choose(plan, stage, plan.steps_of(&stage.name), top)? {
-            let (does, what) = match command {
-                Ok(command) => (MSG_RUNS, command),
-                Err(why) => (MSG_LEFT_OUT, why),
-            };
-            println!("{}{does}{what}", step.name);
+        let run = run_with_passes(plan, stage, top)?;
+        for StepChoice { step, command, .. } in run.choose(plan.steps_of(&stage.name))? {
+            match command {
+                Ok(command) => println!("{}{MSG_RUNS}{command}", step.name),
+                Err(why) => say_left_out(step, &why),
+            }
         }
         Ok(ExitCode::SUCCESS)
     })
@@ -170,27 +174,35 @@ fn is_on_main(top: &Path) -> Result<bool, String> {
 fn run_stage(top: &Path, plan: &Plan, name: &str) -> Result<ExitCode, String> {
     say_plan_difference(top)?;
     let stage = stage_here(plan, name, top, &asked_words())?;
-    let files_before = files_stamp(plan, top)?;
     let runs_here = |step: &&PlanStep| stage.name != LAND || !step.runs_in_main_checkout;
     let steps = plan.steps_of(&stage.name).into_iter().filter(runs_here);
-    let commands = commands(plan, stage, steps.collect(), top)?;
-    let has_passed = steps_in(top, stage)?.run(&commands)?;
-    if stage.lets_commit && files_stamp(plan, top)? != files_before {
-        return Err(ERR_CHECKED_FILE_CHANGED.to_string());
-    }
-    if stage.lets_commit && has_passed {
-        let stamp = format!("{} {files_before}\n", stage.name);
+    let run = run_with_passes(plan, stage, top)?;
+    let has_passed = run_steps(&run, steps.collect())?;
+    if let Some(digests) = run.digests.filter(|_| has_passed) {
+        let stamp = format!("{} {}\n", stage.name, digests.stamp());
         fs::write(top.join(PASSED), stamp).map_err(problem_at(PASSED))?;
     }
     Ok(ended(has_passed))
+}
+
+/// A run of a stage that uses the passes recorded, where the stage's own pass lets the files it checked be committed.
+fn run_with_passes<'plan>(
+    plan: &'plan Plan,
+    stage: &'plan Stage,
+    top: &'plan Path,
+) -> Result<StageRun<'plan>, String> {
+    let mut run = StageRun::new(plan, stage, top);
+    if stage.lets_commit {
+        run.digests = Some(ReadDigests::new(plan, stage, top)?);
+    }
+    Ok(run)
 }
 
 /// Run a step by hand, after those it waits for.
 fn run_by_hand(top: &Path, plan: &Plan, steps: Vec<&PlanStep>) -> Result<ExitCode, String> {
     say_plan_difference(top)?;
     let stage = stage_named(plan, BY_HAND)?;
-    let commands = commands(plan, stage, steps, top)?;
-    steps_in(top, stage)?.run(&commands).map(ended)
+    run_steps(&StageRun::new(plan, stage, top), steps).map(ended)
 }
 
 /// Land the branch: its landing's steps run by the helper as the rebased branch's own code builds it, and the steps of
@@ -214,39 +226,58 @@ fn land(top: &Path, plan: &Plan) -> Result<ExitCode, String> {
     let stage = stage_named(plan, LAND)?;
     let mut steps = plan.steps_of(LAND);
     steps.retain(|step| step.runs_in_main_checkout);
-    let commands = commands(plan, stage, steps, main)?;
-    steps_in(main, stage)?.run(&commands).map(ended)
+    run_steps(&StageRun::new(plan, stage, main), steps).map(ended)
 }
 
-/// The steps that run for the files changed now, each with its command, how cargo-nextest runs the tests written first.
-fn commands<'plan>(
-    plan: &'plan Plan,
-    stage: &Stage,
-    steps: Vec<&'plan PlanStep>,
-    top: &Path,
-) -> Result<Vec<(&'plan PlanStep, String)>, String> {
-    write_nextest_config(plan, top)?;
-    let mut runs = Vec::new();
-    for choice in choose(plan, stage, steps, top)? {
-        if let Ok(command) = choice.command {
-            runs.push((choice.step, command));
-        }
+/// Do some steps of a run, saying which are left out and why, how cargo-nextest runs the tests written first; whether
+/// every one that ran passed. The output of those run by hand shows as it comes.
+fn run_steps<'plan>(run: &StageRun<'plan>, steps: Vec<&'plan PlanStep>) -> Result<bool, String> {
+    write_nextest_config(run.plan, run.top)?;
+    if let Some(digests) = &run.digests {
+        write_test_digests(&run.folder, &digests.of_test_programs()?)?;
     }
-    Ok(runs)
+    let mut commands = Vec::new();
+    let mut read: Vec<(&PlanStep, String)> = Vec::new();
+    for choice in run.choose(steps)? {
+        match choice.command {
+            Ok(command) => commands.push((choice.step, command)),
+            Err(why) => say_left_out(choice.step, &why),
+        }
+        read.extend(choice.digest.map(|digest| (choice.step, digest)));
+    }
+    let steps = StepRuns {
+        works_in: run.top,
+        folder: run.folder.clone(),
+        shows_output: run.stage.name == BY_HAND,
+        times: RunTimes::new(times_folder())?,
+    };
+    let passed = steps.run(&commands)?;
+    read.retain(|(step, _)| passed.contains(&step.name));
+    record_passes(run, &read)?;
+    Ok(passed.len() == commands.len())
 }
 
-/// A stage's steps in a copy of the repository, into a folder of this run's own, so that two runs never read each
-/// other's output; the output of those run by hand shows as it comes.
-fn steps_in<'run>(top: &'run Path, stage: &Stage) -> Result<StepRuns<'run>, String> {
-    let now = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH);
-    let seconds = now.unwrap_or_default().as_secs();
-    let name = format!("{RUN_FOLDER}{seconds}_{}", process::id());
-    Ok(StepRuns {
-        works_in: top,
-        folder: top.join(SCRATCH).join(name),
-        shows_output: stage.name == BY_HAND,
-        times: RunTimes::new(times_folder())?,
-    })
+/// Record the steps that passed, each with the digest of what it read, and the tests that did, where the run uses the
+/// passes recorded; an error where a checked file changed while they ran.
+fn record_passes(run: &StageRun<'_>, passed: &[(&PlanStep, String)]) -> Result<(), String> {
+    let Some(digests) = &run.digests else {
+        return Ok(());
+    };
+    if CheckedFiles::from_disk(run.plan, run.top)?.stamp != digests.stamp() {
+        return Err(ERR_CHECKED_FILE_CHANGED.to_string());
+    }
+    for (_, digest) in passed {
+        record_pass(digest)?;
+    }
+    let reused = record_test_passes(&run.folder)?;
+    if reused > 0 {
+        println!("{reused}{MSG_TESTS_PASSED_BEFORE}");
+    }
+    Ok(())
+}
+
+fn say_left_out(step: &PlanStep, why: &str) {
+    println!("{}{MSG_LEFT_OUT}{why}", step.name);
 }
 
 fn ended(has_passed: bool) -> ExitCode {
@@ -270,25 +301,6 @@ fn say_plan_difference(top: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// The hash of the tree that the checked files on disk make, tracked or not, through an index of its own, so that the
-/// repository's index does not change.
-fn files_stamp(plan: &Plan, top: &Path) -> Result<String, String> {
-    let index = top
-        .join(SCRATCH)
-        .join(format!("stamp_index_{}", process::id()));
-    fs::create_dir_all(top.join(SCRATCH)).map_err(problem_at(SCRATCH))?;
-    let with_index = |arguments: &[&str], files: &[String]| {
-        let mut command = Command::new(GIT);
-        command.args(arguments).args(files).current_dir(top);
-        output_of(command.env("GIT_INDEX_FILE", &index))
-    };
-    let add = [ADD, "--all", "--"];
-    let stamp =
-        with_index(&add, &plan.checked_files).and_then(|_| with_index(&["write-tree"], &[]));
-    fs::remove_file(&index).map_err(problem_at(index.display()))?;
-    stamp
-}
-
 /// Whether the last stage that passed lets the files be committed, was run on them as they are now, and is, on main,
 /// one main itself runs.
 fn has_passed(plan: &Plan, top: &Path) -> Result<bool, String> {
@@ -301,7 +313,7 @@ fn has_passed(plan: &Plan, top: &Path) -> Result<bool, String> {
         return Ok(false);
     };
     let runs_here = stage.on_main.is_none() || !is_on_main(top)?;
-    Ok(runs_here && stamp == files_stamp(plan, top)?)
+    Ok(runs_here && stamp == CheckedFiles::from_disk(plan, top)?.stamp)
 }
 
 #[cfg(test)]
@@ -309,6 +321,7 @@ mod testing {
     use std::path::PathBuf;
 
     use super::*;
+    use crate::constants::shell_command::SCRATCH;
 
     /// A plan with a stage of each kind and a step of each kind of name.
     pub(super) const PLAN: &str = r#"
@@ -322,7 +335,7 @@ stages:
 steps:
   build-page: {command: make page, stages: [branch-check, land, by_hand]}
   style: {command: "{helper} {each}", each: [check-names --all, check-types], stages: [land], after: [build-page]}
-  sounds: {command: "{each}", each: {low-notes: [], high-notes: [src/high]}, stages: [land], only_when_changed: [src/low]}
+  sounds: {command: "{each}", each: [low-notes, high-notes], stages: [land], reads: [src/low]}
   one-tour: {command: tour, stages: [by_hand], after: [build-page], tests_that_must_pass: ["tour::arrange"]}
   by-itself: {command: alone, stages: [by_hand]}
 test_groups:
@@ -357,6 +370,7 @@ tests_for_code:
 mod tests {
     use super::testing::plan;
     use super::*;
+    use crate::constants::shell_command::SCRATCH;
     use crate::constants::test_plan::EVERY_ASKED;
     use crate::constants::worktrees::BRANCHES;
     use crate::shell_command::testing::{commit_once, run_git, test_repository};
@@ -383,8 +397,9 @@ mod tests {
         fs::create_dir(top.join(SCRATCH)).expect("the folder is made");
         let plan = plan();
         let pass = |stage: &str| {
-            let stamp = files_stamp(&plan, &top).expect("the files have a stamp");
-            fs::write(top.join(PASSED), format!("{stage} {stamp}\n")).expect("the pass is written");
+            let files = CheckedFiles::from_disk(&plan, &top).expect("the files are read");
+            let pass = format!("{stage} {}\n", files.stamp);
+            fs::write(top.join(PASSED), pass).expect("the pass is written");
         };
         let is_passed = || has_passed(&plan, &top).expect("the repository is read");
         assert!(!is_passed());

@@ -52,8 +52,8 @@ struct Ended {
 }
 
 impl StepRuns<'_> {
-    /// Run some steps, each with its command, and report them: whether every one passed.
-    pub(super) fn run(&self, steps: &[(&PlanStep, String)]) -> Result<bool, String> {
+    /// Run some steps, each with its command, and report them; the names of those that passed.
+    pub(super) fn run(&self, steps: &[(&PlanStep, String)]) -> Result<Vec<String>, String> {
         fs::create_dir_all(&self.folder)
             .map_err(|problem| format!("{}: {problem}", self.folder.display()))?;
         let started = Instant::now();
@@ -73,7 +73,8 @@ impl StepRuns<'_> {
             .collect();
         println!("{MSG_CHECK_TIMES}{}", times.join(" · "));
         println!("check took {} s", started.elapsed().as_secs());
-        Ok(has_passed)
+        let passed = ended.into_iter().filter(|step| step.problem.is_none());
+        Ok(passed.map(|step| step.name).collect())
     }
 
     /// Show a failed step's output, that a step's limit was not judged, or, once all passed, the lines of a step's
@@ -309,7 +310,7 @@ mod tests {
             .collect();
         let passed = runs.run(&steps).expect("the steps run");
         (
-            passed,
+            passed.len() == steps.len(),
             fs::read_to_string(folder.join(WRITTEN)).unwrap_or_default(),
         )
     }

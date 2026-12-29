@@ -34,6 +34,17 @@ pub(super) struct Plan {
     pub(super) run_by_hand: Vec<(String, String)>,
     /// Which tests a change of the code needs, a line a file or folder.
     pub(super) tests_for_code: Vec<CodeTests>,
+    /// What the tests read besides the files of their crates.
+    pub(super) test_programs_read: Vec<ProgramReads>,
+    /// The commands that say the versions of the tools that a step or a test uses.
+    pub(super) tool_versions: Vec<String>,
+}
+
+/// The paths that the tests of a program read, by its name for cargo-nextest, those of a package's programs, or those
+/// of every program.
+pub(super) struct ProgramReads {
+    pub(super) program: String,
+    pub(super) paths: Vec<String>,
 }
 
 /// The tests that a change of a file, or of what a folder contains, needs: by its path from the top folder, those whose
@@ -65,7 +76,7 @@ pub(super) struct TestGroup {
     pub(super) stages: Vec<String>,
 }
 
-#[derive(Clone, Default)]
+#[derive(Clone, Debug, Default)]
 pub(super) struct PlanStep {
     pub(super) name: String,
     /// The step of the file it is one of, whose name `after` may name.
@@ -74,8 +85,9 @@ pub(super) struct PlanStep {
     pub(super) stages: Vec<String>,
     pub(super) after: Vec<String>,
     pub(super) in_turn: Option<String>,
-    pub(super) only_when_changed: Option<Vec<String>>,
-    pub(super) or_when_missing: Option<String>,
+    /// The files and folders it reads, and the crates it reads with all that they use.
+    pub(super) reads: Vec<String>,
+    pub(super) reads_crates: Vec<String>,
     pub(super) clock_seconds_limit: Option<i64>,
     pub(super) tests_that_must_pass: Vec<String>,
     pub(super) compiles_nothing: bool,
@@ -131,6 +143,13 @@ impl Plan {
                     words: texts(path, words)?,
                 })
             })?,
+            test_programs_read: file.read_each(keys::TEST_PROGRAMS_READ, |program, paths| {
+                Ok(ProgramReads {
+                    program: program.to_string(),
+                    paths: texts(program, paths)?,
+                })
+            })?,
+            tool_versions: file.texts(keys::TOOL_VERSIONS)?,
         };
         plan.refuse_unknown_names()?;
         Ok(plan)
@@ -202,7 +221,6 @@ fn read_stage(name: &str, data: &Data) -> Result<Stage, String> {
 /// The steps of one entry of the file: itself, or one for each item of its `each`.
 fn read_steps(name: &str, data: &Data) -> Result<Vec<PlanStep>, String> {
     let entry = PlanEntry::new(name, data, &keys::STEP)?;
-    let paths = |key| entry.get(key).map(|_| entry.texts(key)).transpose();
     let step = PlanStep {
         name: name.to_string(),
         group: name.to_string(),
@@ -210,35 +228,23 @@ fn read_steps(name: &str, data: &Data) -> Result<Vec<PlanStep>, String> {
         stages: entry.texts(keys::STAGES)?,
         after: entry.texts(keys::AFTER)?,
         in_turn: entry.text(keys::IN_TURN)?,
-        only_when_changed: paths(keys::ONLY_WHEN_CHANGED)?,
-        or_when_missing: entry.text(keys::OR_WHEN_MISSING)?,
+        reads: entry.texts(keys::READS)?,
+        reads_crates: entry.texts(keys::READS_CRATES)?,
         clock_seconds_limit: entry.whole(keys::CLOCK_SECONDS_LIMIT)?,
         tests_that_must_pass: entry.texts(keys::TESTS_THAT_MUST_PASS)?,
         compiles_nothing: entry.is_true(keys::COMPILES_NOTHING)?,
         shows_lines_with: entry.texts(keys::SHOWS_LINES_WITH)?,
         runs_in_main_checkout: entry.is_true(keys::RUNS_IN_MAIN_CHECKOUT)?,
     };
-    let items: Vec<(String, Vec<String>)> = match entry.get(keys::EACH) {
-        None => return Ok(vec![step]),
-        Some(Data::Map(_)) => entry.read_each(keys::EACH, |item, more_paths| {
-            Ok((item.to_string(), texts(item, more_paths)?))
-        })?,
-        Some(_) => entry
-            .texts(keys::EACH)?
-            .into_iter()
-            .map(|item| (item, Vec::new()))
-            .collect(),
-    };
-    let one = |(item, more_paths): (String, Vec<String>)| PlanStep {
+    if entry.get(keys::EACH).is_none() {
+        return Ok(vec![step]);
+    }
+    let one = |item: &String| PlanStep {
         name: item.split(' ').next().unwrap_or_default().to_string(),
-        command: step.command.replace(&placeholder(keys::EACH), &item),
-        only_when_changed: step
-            .only_when_changed
-            .as_ref()
-            .map(|paths| [&paths[..], &more_paths].concat()),
+        command: step.command.replace(&placeholder(keys::EACH), item),
         ..step.clone()
     };
-    Ok(items.into_iter().map(one).collect())
+    Ok(entry.texts(keys::EACH)?.iter().map(one).collect())
 }
 
 /// What stands for a value in a command, by the value's name.
@@ -359,20 +365,19 @@ mod tests {
     use crate::constants::test_plan::LAND;
 
     #[test]
-    fn a_step_for_each_item_is_named_by_its_first_word_and_has_the_items_own_paths_too() {
+    fn a_step_for_each_item_is_named_by_its_first_word_and_reads_what_its_entry_says() {
         let plan = plan();
         let mut read = Vec::new();
         for step in plan.steps_of(LAND) {
-            let paths = step.only_when_changed.clone();
-            read.push((step.name.as_str(), step.command.as_str(), paths));
+            let reads: Vec<&str> = step.reads.iter().map(String::as_str).collect();
+            read.push((step.name.as_str(), step.command.as_str(), reads));
         }
-        let paths = |paths: &[&str]| Some(paths.iter().map(ToString::to_string).collect());
         let expected = [
-            ("build-page", "make page", None),
-            ("check-names", "{helper} check-names --all", None),
-            ("check-types", "{helper} check-types", None),
-            ("low-notes", "low-notes", paths(&["src/low"])),
-            ("high-notes", "high-notes", paths(&["src/low", "src/high"])),
+            ("build-page", "make page", vec![]),
+            ("check-names", "{helper} check-names --all", vec![]),
+            ("check-types", "{helper} check-types", vec![]),
+            ("low-notes", "low-notes", vec!["src/low"]),
+            ("high-notes", "high-notes", vec!["src/low"]),
         ];
         assert_eq!(read, expected);
     }

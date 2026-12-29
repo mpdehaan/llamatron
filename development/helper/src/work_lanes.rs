@@ -102,6 +102,13 @@ impl WorkLanes {
         WorkLanes::new(main_checkout(Path::new(env!("CARGO_MANIFEST_DIR"))))
     }
 
+    /// The lane whose worktree this program was built in, or main's name where it was built in the main checkout.
+    pub(crate) fn lane_of_this_build() -> String {
+        let lanes = WorkLanes::of_this_build();
+        let own_lane = lanes.lane_of(Path::new(env!("CARGO_MANIFEST_DIR")));
+        own_lane.unwrap_or_else(|| MAIN_BRANCH.to_string())
+    }
+
     /// The main checkout.
     pub(crate) fn main(&self) -> &Path {
         &self.main

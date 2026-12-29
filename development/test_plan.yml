@@ -12,13 +12,14 @@
 #                           that tests_for_code names for the changed files and those that TESTS= asks for, or every
 #                           test for a file that no line covers, {time_each_test} what records each test's time, and
 #                           {nextest_config} the file written from tests_sharing_threads
-#   each                    one step for each item, named by its first word, which fills {each}; an item's paths are more
-#                           paths of only_when_changed
+#   each                    one step for each item, named by its first word, which fills {each}
 #   stages                  the stages that run it; one of by_hand runs by its name
 #   after                   the steps that must pass first, of those the stage runs
 #   in_turn                 the steps with the same word run one at a time, each also where the one before it failed
-#   only_when_changed       it is left out where no file at or under these paths changed; with no such line it always runs
-#   or_when_missing         it runs also where another checked file changed and this file is missing
+#   reads                   the files and folders it reads: where it has passed on them as they are now, with the same
+#                           command, text here and tools, the check and a landing do not run it again
+#   reads_crates            the same for every file of these crates and of the workspace's crates that they use, as cargo
+#                           lists them; a step with neither line runs every time
 #   clock_seconds_limit     a step that takes longer fails the run, where its processor seconds are over the limit too
 #   tests_that_must_pass    it fails where its output does not say that each of these tests passed; they also fill
 #                           {tests_that_must_pass}
@@ -31,8 +32,8 @@ checked_files: &checked_files [src, development, examples, .claude/core/CODE.md,
 # The features the tests are built with, everywhere the same, so that no crate is compiled twice.
 features: llamatron-ux-tauri/end-to-end
 
-# A stage: its build's profile (src/Cargo.toml); whether only the files changed since the branch left main count as
-# changed, committed or not, or every checked file; the stage that main itself runs in its place; and whether its pass
+# A stage: its build's profile (src/Cargo.toml); whether {tests} names the tests that the files changed since the branch
+# left main need, committed or not, or every test; the stage that main itself runs in its place; and whether its pass
 # lets development/scripts/commit.sh commit the files as they are.
 stages:
   commit:   # make -f Makefile.dev check
@@ -62,7 +63,6 @@ steps:
       { echo 'the check needs its tools: run sh development/scripts/install_check_tools.sh'; exit 1; }
     stages: [commit, land]
     after: [repository]
-    only_when_changed: *checked_files
 
   # The window's page, which the window's program contains once it is compiled.
   page_packages:
@@ -71,45 +71,37 @@ steps:
       npm --prefix src/ux/tauri/web ci --no-audit --no-fund --loglevel=error
     stages: [commit, land]
     after: [tools]
-    only_when_changed: &window [src/ux]
-    or_when_missing: &built_page src/ux/tauri/web/dist/index.html
     clock_seconds_limit: 120
   page_build:
     command: make -f Makefile.dev build-test-page
     stages: [commit, land, by_hand]
     after: [page_packages]
-    only_when_changed: *window
-    or_when_missing: *built_page
     clock_seconds_limit: 20
   page_browser:
     command: make -f Makefile.dev install-page-browser
     stages: [commit, land, by_hand]
     after: [page_build]
-    only_when_changed: *window
     clock_seconds_limit: 300
   page_types:
     command: npm --prefix src/ux/tauri/web run --silent check
     stages: [commit, land]
     after: [page_build]
     in_turn: source
-    only_when_changed: *window
-    or_when_missing: *built_page
+    reads: [src/ux/tauri/web]
     clock_seconds_limit: 30
   page_lint:
     command: npm --prefix src/ux/tauri/web run --silent lint
     stages: [commit, land]
     after: [page_build]
     in_turn: source
-    only_when_changed: *window
-    or_when_missing: *built_page
+    reads: [src/ux/tauri/web]
     clock_seconds_limit: 90
   page_layout:
     command: npm --prefix src/ux/tauri/web run --silent format-check
     stages: [commit, land]
     after: [page_build]
     in_turn: source
-    only_when_changed: *window
-    or_when_missing: *built_page
+    reads: [src/ux/tauri/web]
     clock_seconds_limit: 30
 
   # The Rust's source, and one build of every crate and every test program, which every step after it uses.
@@ -118,21 +110,18 @@ steps:
     stages: [commit, land]
     after: [tools, page_build]
     in_turn: source
-    only_when_changed: *checked_files
     clock_seconds_limit: 40
   licenses:
     command: cargo deny --manifest-path src/Cargo.toml --log-level error check licenses bans sources
     stages: [commit, land]
     after: [tools, page_build]
     in_turn: source
-    only_when_changed: *checked_files
     clock_seconds_limit: 20
   unused_dependencies:
     command: cargo machete src development
     stages: [commit, land]
     after: [tools, page_build]
     in_turn: source
-    only_when_changed: *checked_files
     clock_seconds_limit: 10
   clippy:
     command: >-
@@ -140,7 +129,6 @@ steps:
       --target-dir src/target/clippy --quiet -- -D warnings
     stages: [commit, land]
     after: [tools, page_build]
-    only_when_changed: *checked_files
     clock_seconds_limit: 300
   build:
     command: >-
@@ -148,14 +136,12 @@ steps:
       --quiet
     stages: [commit, land]
     after: [tools, page_build]
-    only_when_changed: *checked_files
     clock_seconds_limit: 400
   # The program that runs a plugin built for Intel, and the test plugins built for Intel, which the tests load.
   intel_plugin_host:
     command: sh development/scripts/build_intel_plugin_host.sh {profile} llamatron-test-plugins
     stages: [commit, land]
     after: [tools]
-    only_when_changed: *checked_files
     clock_seconds_limit: 120
 
   test_names:
@@ -164,7 +150,6 @@ steps:
       --cargo-quiet --message-format json | {helper} check-test-names
     stages: [commit, land]
     after: [build]
-    only_when_changed: *checked_files
     clock_seconds_limit: 60
   tests:
     command: >-
@@ -173,7 +158,6 @@ steps:
       --status-level fail --final-status-level fail --no-tests pass
     stages: [commit, land]
     after: [build, intel_plugin_host]
-    only_when_changed: *checked_files
     compiles_nothing: true
   window_main_paths:
     command: >-
@@ -181,7 +165,8 @@ steps:
       -- {tests_that_must_pass} --skip tour::the_boot_left_alone_draws_each_frame_within_its_budget
     stages: [commit]
     after: [build, page_browser]
-    only_when_changed: *window
+    reads_crates: [llamatron-ux-tauri]
+    reads: [examples, src/tests/data]
     tests_that_must_pass: &main_paths
       - tour::every_kind_of_page_opens_by_each_way_in_and_is_left_for_arrange
       - tour::every_region_of_the_window_is_reached_by_the_arrows_alone
@@ -194,40 +179,27 @@ steps:
       -- --skip tour::the_boot_left_alone_draws_each_frame_within_its_budget
     stages: [land]
     after: [build, page_browser]
-    only_when_changed: *window
+    reads_crates: [llamatron-ux-tauri]
+    reads: [examples, src/tests/data]
     tests_that_must_pass: *main_paths
     clock_seconds_limit: 420
   style_checks:
     command: "{helper} check-style"
     stages: [commit, land]
     after: [build]
-    only_when_changed: *checked_files
     clock_seconds_limit: 60
   comparisons:
     command: "{helper} compare-{each}"
-    each:
-      load: []
-      layout: []
-      migrate: []
-      save: []
-      edits: []
-      pattern-edits: []
-      render: [src/engine]
-      timeline: [src/engine, src/playback]
-      player: [src/engine, src/playback]
-      midi: [src/engine, src/exporters]
-      import: [src/engine, src/importers]
-      wav: [src/engine, src/backend, src/exporters, src/playback]
+    each: [load, layout, migrate, save, edits, pattern-edits, render, timeline, player, midi, import, wav]
     stages: [commit, land]
     after: [build]
     in_turn: helper
-    only_when_changed: [src/model, src/math, src/core, src/strings, src/midi, src/music_theory, src/synthesis,
-                        src/Cargo.toml, src/Cargo.lock, examples, development/helper, development/comparisons,
-                        development/scripts, development/test_plan.yml]
+    reads_crates: [llamatron-helper]
+    reads: [examples, development/comparisons]
     shows_lines_with: [sets differ, stops differ]
     clock_seconds_limit: 90
 
-  # The release, which a landing builds on main and the push tests and sends. The push's steps run one after another.
+  # The release, which a landing builds on main and the push sends. The push's steps run one after another.
   main_alone:
     command: >-
       test "$(git rev-parse --abbrev-ref HEAD)" = main ||
@@ -342,6 +314,18 @@ tests_sharing_threads:
       - window::tests::page_walk::every_kind_of_mixers_page_is_walked
       - window::tests::page_walk::every_kind_of_scene_page_is_walked
       - window::tests::page_walk::every_kind_of_set_page_is_walked
+
+# What a test reads while it runs besides the files of its own crate and of the workspace's crates that one uses, by its
+# package or its test program; every, for all of them. A test that has passed on all its files as they are now, with the
+# same tools, is not run again.
+test_programs_read:
+  every: [examples, src/tests/data, development/scripts/build_intel_plugin_host.sh]
+  llamatron-synthesis::no_page_names_a_part: [src/ux/src, src/session/src]
+  llamatron-checks: *checked_files
+  llamatron-helper: *checked_files
+
+# What says which tools the steps and the tests run with: where one of these prints something else, all of them run again.
+tool_versions: [rustc -vV, node --version, fluidsynth --version]
 
 # Every test marked #[ignore], by its package, with why no stage runs it.
 tests_run_by_hand:

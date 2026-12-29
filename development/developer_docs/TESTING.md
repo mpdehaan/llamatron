@@ -15,8 +15,8 @@ make -f Makefile.dev compare STEP=render                   # one comparison step
 ```
 
 `development/test_plan.yml` says what each of these runs: every step with its
-command, the stages that run it, the steps it waits for, the paths a change
-must touch for it to run, and how many seconds it may take.
+command, the stages that run it, the steps it waits for, the files it reads,
+and how many seconds it may take.
 `llamatron-helper` runs the file. `make -f Makefile.dev` lists every command of
 this page:
 
@@ -96,6 +96,22 @@ test. `TESTS='gauge undo'` adds the tests whose names contain one of those words
 and never leaves one out, and `TESTS=all` runs what a landing runs. A new file
 or folder whose tests differ from those of the folder it is in gets a line, and
 a renamed test its new word.
+
+What has passed does not run again on the same files. The check and a landing
+record each step and each test that passes, and a later run, in any lane, leaves
+it out where all that it reads is the same: the files it reads as they are on
+disk, committed or not, its command, how it is built, and the versions of Rust,
+Node and FluidSynth. So a landing right after a check of the same files runs
+only what the check left out. A test reads every file of its crate and of the
+workspace's crates that its crate uses, as cargo lists them, and the paths that
+the plan's `test_programs_read` names. A step reads what its lines `reads` and
+`reads_crates` name, and a step with neither line runs every time. A run says of
+each step it leaves out when it passed and in which lane, and how many tests it
+left out. The passes are in the main checkout's `scratch/check_passes/`, for 14
+days; deleting that folder makes the next run do everything. A step or a test
+run by hand always runs. A test that begins to read a file outside its crates
+needs a line in `test_programs_read`: without it, a change of that file alone
+does not run the test.
 
 The walk of every engine's every note runs only in the integration tests: each
 engine at its defaults playing each note of its

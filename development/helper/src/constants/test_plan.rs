@@ -14,7 +14,9 @@ pub(crate) const TEST_GROUPS: &str = "test_groups";
 pub(crate) const SHARING_THREADS: &str = "tests_sharing_threads";
 pub(crate) const RUN_BY_HAND: &str = "tests_run_by_hand";
 pub(crate) const TESTS_FOR_CODE: &str = "tests_for_code";
-pub(crate) const PLAN: [&str; 8] = [
+pub(crate) const TEST_PROGRAMS_READ: &str = "test_programs_read";
+pub(crate) const TOOL_VERSIONS: &str = "tool_versions";
+pub(crate) const PLAN: [&str; 10] = [
     CHECKED_FILES,
     FEATURES,
     STAGES,
@@ -23,6 +25,8 @@ pub(crate) const PLAN: [&str; 8] = [
     SHARING_THREADS,
     RUN_BY_HAND,
     TESTS_FOR_CODE,
+    TEST_PROGRAMS_READ,
+    TOOL_VERSIONS,
 ];
 
 pub(crate) const PLACES: &str = "places";
@@ -41,8 +45,8 @@ pub(crate) const COMMAND: &str = "command";
 pub(crate) const EACH: &str = "each";
 pub(crate) const AFTER: &str = "after";
 pub(crate) const IN_TURN: &str = "in_turn";
-pub(crate) const ONLY_WHEN_CHANGED: &str = "only_when_changed";
-pub(crate) const OR_WHEN_MISSING: &str = "or_when_missing";
+pub(crate) const READS: &str = "reads";
+pub(crate) const READS_CRATES: &str = "reads_crates";
 pub(crate) const CLOCK_SECONDS_LIMIT: &str = "clock_seconds_limit";
 pub(crate) const TESTS_THAT_MUST_PASS: &str = "tests_that_must_pass";
 pub(crate) const COMPILES_NOTHING: &str = "compiles_nothing";
@@ -54,8 +58,8 @@ pub(crate) const STEP: [&str; 12] = [
     STAGES,
     AFTER,
     IN_TURN,
-    ONLY_WHEN_CHANGED,
-    OR_WHEN_MISSING,
+    READS,
+    READS_CRATES,
     CLOCK_SECONDS_LIMIT,
     TESTS_THAT_MUST_PASS,
     COMPILES_NOTHING,
@@ -89,6 +93,11 @@ pub(crate) const OWNER: &str = "owner";
 pub(crate) const CODE_FILE: &str = "code";
 pub(crate) const SECONDS_FILE: &str = "seconds";
 pub(crate) const TIMES_FILE: &str = "times";
+/// The files of a run's folder that its tests read and write: the digest of each test program, a line for each test
+/// that passed, after its digest, and one for each that did not run again.
+pub(crate) const TEST_DIGESTS: &str = "test_digests";
+pub(crate) const PASSED_TESTS: &str = "passed_tests";
+pub(crate) const REUSED_TESTS: &str = "reused_tests";
 /// What a step's line in the record of the times says in the place of a test program, and what the table of the
 /// tests' times calls each of its rows.
 pub(crate) const TIMED_STEP: &str = "step";
@@ -98,6 +107,14 @@ pub(crate) const MAKE: &str = "make";
 pub(crate) const RUST_COMPILER: &str = "rustc";
 pub(crate) const DATE: &str = "date";
 pub(crate) const LIST_PROCESSES: &str = "ps";
+/// How cargo is asked for the workspace's own crates.
+pub(crate) const LIST_CRATES: [&str; 5] = [
+    "metadata",
+    "--format-version=1",
+    "--no-deps",
+    "--manifest-path",
+    "src/Cargo.toml",
+];
 
 /// The words of git's commands.
 pub(crate) const DIFF: &str = "diff";
