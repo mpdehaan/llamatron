@@ -51,7 +51,7 @@ device. A plugin is loaded once, however many tracks use it. On a synth that
 plays one note at a time, a new note from either track cuts off the other's.
 Where two tracks play the same note, it ends when the last one lets go.
 
-Mute, Solo, Transpose and Velocity are each track's own. A fade on one track
+Mute, Solo and Velocity are each track's own. A fade on one track
 fades the whole instrument, the notes of the other tracks included. Where the
 instrument is a [Guitar](synths/oscillators/GUITAR.md), its playing style is
 its own track's: a track that uses it turns on an
@@ -265,7 +265,7 @@ A click puts the cursor on a slot's name or note, and a double click opens it.
 ### How Keyswitches Play
 
 A keyswitch starts with its step's note, or earlier by the Keyswitch lead, and
-lasts as long as the note is written. Transpose, scales and generators do not
+lasts as long as the note is written. Scales and generators do not
 change it, and its velocity is always 100.
 
 Keyswitches go to tracks on a MIDI device, on the device's port and

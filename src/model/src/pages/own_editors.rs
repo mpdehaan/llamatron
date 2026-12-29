@@ -45,7 +45,7 @@ use crate::objects::generators::timing::{
 };
 use crate::objects::groove::{self, CELLS, CELL_LENGTH, MAX_GROOVE_CELLS, MIN_GROOVE_CELLS};
 use crate::objects::song::draw_settings::{
-    slot_values_setting, HIGHEST, LOWEST, MAX_DRAW_SLOTS, MIN_DRAW_SLOTS, SLOTS,
+    slot_values_setting, MAX_DRAW_SLOTS, MIN_DRAW_SLOTS, SLOTS,
 };
 use crate::pages::pattern_rows::edits::{choice_prompt, number_title};
 use crate::pages::pattern_rows::PatternRows;
@@ -114,7 +114,7 @@ pub struct CellLengths {
 /// What an editor edits a setting's value as: a row of switches, one a step, kept as its data, such as a Timing part's
 /// steps; a row of numbers, each blank or between its kind's limits, drawn as a vertical gauge, such as an Arp's
 /// offsets; a row of numbers never blank, each between its kind's limits, drawn as a line of them, such as a groove's
-/// cells; a draw's slots, each blank or between the draw's own lowest and highest values, drawn as a line of them; an
+/// cells; a draw's slots, each blank or between its kind's limits, drawn as a line of them; an
 /// Accompaniment's bar, a cell a stroke each accented or not, its Bar and its Accents; or a Chords generator's
 /// progression, a chord a step with a line for each of its parts.
 #[derive(Clone, Copy)]
@@ -134,7 +134,7 @@ pub enum HeldSteps {
     Switches(Vec<bool>),
     Numbers(Vec<Option<i64>>),
     Amounts(HeldAmounts),
-    Slots(HeldSlots),
+    Slots(Vec<Option<i64>>),
     Bar(HeldBar),
     Progression(HeldProgression),
 }
@@ -151,13 +151,6 @@ pub struct CellLength {
 pub struct HeldAmounts {
     pub amounts: Vec<i64>,
     pub cell: CellLength,
-}
-
-/// A draw's slots, each a number or blank, and the lowest and the highest number the draw takes.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct HeldSlots {
-    pub values: Vec<Option<i64>>,
-    pub limits: (i64, i64),
 }
 
 /// A guitar's bar as an Accompaniment plays it: its cells' strokes, and the length each cell lasts.
@@ -368,10 +361,7 @@ impl OwnEditor {
                 amounts: setting.kind().value_of(&row.effective).unwrap_or_default(),
                 cell: self.held_cell(rows, scope)?,
             }),
-            EditedRow::Slots => HeldSteps::Slots(HeldSlots {
-                values: SLOTS.kind().value_of(&row.effective)?,
-                limits: (number_of(rows, scope, &LOWEST)?, number_of(rows, scope, &HIGHEST)?),
-            }),
+            EditedRow::Slots => HeldSteps::Slots(SLOTS.kind().value_of(&row.effective)?),
             EditedRow::Bar => HeldSteps::Bar(held_bar(rows, scope, self.held_cell(rows, scope)?)),
             EditedRow::Progression => {
                 let chords = progression_of(|setting| rows.data(scope, setting));
@@ -440,12 +430,12 @@ impl OwnEditor {
 
     /// The lowest and highest number a step of a row of numbers takes; none for a row of switches, a bar or a
     /// progression.
-    fn limits(&self, held: &HeldSteps) -> Option<(i64, i64)> {
-        let offered = match (self.row, held) {
-            (EditedRow::Gauge(setting), _) => setting.kind().offered(),
-            (EditedRow::Amounts(setting), _) => setting.kind().offered(),
-            (EditedRow::Slots, HeldSteps::Slots(slots)) => return Some(slots.limits),
-            _ => return None,
+    fn limits(&self) -> Option<(i64, i64)> {
+        let offered = match self.row {
+            EditedRow::Gauge(setting) => setting.kind().offered(),
+            EditedRow::Amounts(setting) => setting.kind().offered(),
+            EditedRow::Slots => SLOTS.kind().offered(),
+            EditedRow::Switches(_) | EditedRow::Bar | EditedRow::Progression => return None,
         };
         match offered {
             KindValues::Between(lowest, highest) => Some((lowest, highest)),
@@ -463,19 +453,19 @@ impl OwnEditor {
                     .map(HeldSteps::Switches)
             }
             HeldSteps::Numbers(steps) => {
-                let limits = self.limits(held)?;
+                let limits = self.limits()?;
                 let changed = |number: &_| edited_number(*number, limits, edit);
                 edited_steps(steps, (self.counts, edit), Some(NEW_NUMBER), changed)
                     .map(HeldSteps::Numbers)
             }
-            HeldSteps::Slots(HeldSlots { values, limits }) => {
+            HeldSteps::Slots(slots) => {
+                let limits = self.limits()?;
                 // A slot put in is blank, which a draw skips, as those the count of its slots adds.
-                let changed = |value: &_| edited_number(*value, *limits, edit);
-                let values = edited_steps(values, (self.counts, edit), None, changed)?;
-                Some(HeldSteps::Slots(HeldSlots { values, limits: *limits }))
+                let changed = |value: &_| edited_number(*value, limits, edit);
+                edited_steps(slots, (self.counts, edit), None, changed).map(HeldSteps::Slots)
             }
             HeldSteps::Amounts(HeldAmounts { amounts, cell }) => {
-                let limits = self.limits(held)?;
+                let limits = self.limits()?;
                 let changed = |amount: &_| edited_amount(*amount, limits, edit);
                 let amounts = edited_steps(amounts, (self.counts, edit), NEW_NUMBER, changed)?;
                 Some(HeldSteps::Amounts(HeldAmounts { amounts, cell: cell.clone() }))
@@ -502,7 +492,7 @@ impl OwnEditor {
         step: usize,
         (before, character): (&str, char),
     ) -> Option<(String, Option<i64>)> {
-        let (lowest, highest) = self.limits(held)?;
+        let (lowest, highest) = self.limits()?;
         let number = held.number(step)?;
         let digits = before.trim_start_matches(MINUS);
         let is_below_zero = before.starts_with(MINUS);
@@ -531,7 +521,7 @@ impl OwnEditor {
     /// the row's end.
     pub fn number_dialog(&self, held: &HeldSteps, step: usize) -> Option<Dialog> {
         let number = held.number(step)?.map_or_else(String::new, |number| number.to_string());
-        let title = number_title(self.label.trim(), self.limits(held)?);
+        let title = number_title(self.label.trim(), self.limits()?);
         Some(Dialog::text_input(title, number, Check::Text(TextLimit::ONE_LINE)))
     }
 
@@ -550,7 +540,7 @@ impl OwnEditor {
                 Ok(choice.map(|choice| StepRowEdit::Choose(place, choice)))
             }
             Answer::Text(text) => {
-                let asked = self.number_dialog(held, place.step).zip(self.limits(held));
+                let asked = self.number_dialog(held, place.step).zip(self.limits());
                 let Some((dialog, (lowest, highest))) = asked else { return Ok(None) };
                 if dialog.is_opening_answer(answer) {
                     return Ok(None);
@@ -609,7 +599,7 @@ impl OwnEditor {
                 rows.write(edited, setting.id(), Some(setting.kind().written(&held.amounts)))
             }
             (EditedRow::Slots, HeldSteps::Slots(slots)) => {
-                let written = SLOTS.kind().to_plain(&slots.values).into_data();
+                let written = SLOTS.kind().to_plain(&slots).into_data();
                 rows.write(edited, slot_values_setting(), written)
             }
             (EditedRow::Bar, HeldSteps::Bar(bar)) => {
@@ -653,11 +643,6 @@ fn edited_amount(amount: i64, (lowest, highest): (i64, i64), edit: StepRowEdit) 
         _ => return None,
     };
     Some(edited.clamp(lowest, highest))
-}
-
-/// The number a setting of the rows plays; none where there is no such row.
-fn number_of(rows: &SharedRows, scope: ReadScope<'_>, setting: &Setting<WholeKind>) -> Option<i64> {
-    setting.kind().value_of(&rows.row(scope, setting.id())?.effective)
 }
 
 /// A progression's chords with an edit made: a part of a chord, the one on the edit's line, stepped, typed, cleared
@@ -710,7 +695,7 @@ impl HeldSteps {
         match self {
             HeldSteps::Switches(steps) => steps.len(),
             HeldSteps::Numbers(steps) => steps.len(),
-            HeldSteps::Slots(slots) => slots.values.len(),
+            HeldSteps::Slots(slots) => slots.len(),
             HeldSteps::Amounts(held) => held.amounts.len(),
             HeldSteps::Bar(bar) => bar.strokes.len(),
             HeldSteps::Progression(held) => held.chords.len(),
@@ -760,7 +745,7 @@ impl HeldSteps {
     fn number(&self, step: usize) -> Option<Option<i64>> {
         match self {
             HeldSteps::Numbers(numbers) => numbers.get(step).copied(),
-            HeldSteps::Slots(slots) => slots.values.get(step).copied(),
+            HeldSteps::Slots(slots) => slots.get(step).copied(),
             HeldSteps::Amounts(held) => held.amounts.get(step).copied().map(Some),
             HeldSteps::Switches(_) | HeldSteps::Bar(_) | HeldSteps::Progression(_) => None,
         }
@@ -855,10 +840,7 @@ mod tests {
         let only_line = 0;
         let rows = [
             (HeldSteps::Numbers(Vec::new()), UndoGrouping::Steps),
-            (
-                HeldSteps::Slots(HeldSlots { values: Vec::new(), limits: (0, 0) }),
-                UndoGrouping::Steps,
-            ),
+            (HeldSteps::Slots(Vec::new()), UndoGrouping::Steps),
             (
                 HeldSteps::Amounts(HeldAmounts { amounts: Vec::new(), cell: cell() }),
                 UndoGrouping::Steps,
@@ -1029,17 +1011,11 @@ mod tests {
         assert_eq!(on(Some(-1), "", three), made(three_alone), "the number typed, not -3");
     }
 
-    /// A draw's row of slots between the limits given, and what a character typed on a slot makes.
-    fn slot_row(values: &[Option<i64>], limits: (i64, i64)) -> HeldSteps {
-        HeldSteps::Slots(HeldSlots { values: values.to_vec(), limits })
-    }
-
     #[test]
     fn a_minus_typed_first_makes_a_number_negative_and_one_typed_after_turns_its_sign() {
         let slots = editor(slot_values_setting());
-        let most = 20;
         let on = |number: Option<i64>, before: &str, character: char| {
-            slots.typed(&slot_row(&[number], (-most, most)), 0, (before, character))
+            slots.typed(&HeldSteps::Slots(vec![number]), 0, (before, character))
         };
         let made = |text: &str, number: Option<i64>| Some((text.to_string(), number));
         let made_number = |number: i64| made(&number.to_string(), Some(number));
@@ -1061,22 +1037,19 @@ mod tests {
         assert_eq!(on(Some(-seven), "", MINUS), typed_over, "-12 typed over -7 makes -12");
         let turned_back = made("", Some(seven));
         assert_eq!(on(Some(-seven), "-", MINUS), turned_back, "a second minus turns it back");
-        let never_below = slot_row(&[Some(seven)], (0, most));
-        assert_eq!(slots.typed(&never_below, 0, ("", MINUS)), None, "no number below zero");
     }
 
     #[test]
-    fn a_slot_put_in_is_blank_and_a_number_stays_within_the_draws_values() {
+    fn a_slot_put_in_is_blank_and_a_number_stays_within_the_limits_of_a_draws_slots() {
         let slots = editor(slot_values_setting());
-        let (least, most, between, past) = (2, 5, 3, 9);
-        let row = |values: &[Option<i64>]| slot_row(values, (least, most));
-        let (one, blank, first) = (row(&[Some(between)]), row(&[None]), StepPlace::from_step(0));
+        let (most, between, past) = (99, 3, 100);
+        let row = |values: &[Option<i64>]| HeldSteps::Slots(values.to_vec());
+        let (one, first) = (row(&[Some(between)]), StepPlace::from_step(0));
         let edited = |held: &HeldSteps, edit: StepRowEdit| slots.edited(held, edit);
         assert_eq!(edited(&one, StepRowEdit::Insert(0)), Some(row(&[None, Some(between)])));
         assert_eq!(edited(&one, StepRowEdit::Remove(0)), None, "a draw has a slot at least");
         assert_eq!(edited(&one, StepRowEdit::Set(first, Some(past))), Some(row(&[Some(most)])));
+        assert_eq!(edited(&one, StepRowEdit::Set(first, Some(-past))), Some(row(&[Some(-most)])));
         assert_eq!(edited(&one, StepRowEdit::Set(first, None)), Some(row(&[None])));
-        let nearest_none = Some(row(&[Some(least)]));
-        assert_eq!(edited(&blank, StepRowEdit::Step(first, 1)), nearest_none);
     }
 }

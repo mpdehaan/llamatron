@@ -127,7 +127,6 @@ pub const MSG_ROLL_LEFT_PROMPT: &str = "Roll left how many steps";
 pub const MSG_ROLL_RIGHT_PROMPT: &str = "Roll right how many steps";
 pub const MSG_NEW_DRUM_TRACK_TITLE: &str = "New drum track";
 pub const MSG_NUMBER_PROMPT: &str = "{row} ({low} to {high})";
-pub const MSG_PLAY_DIRECTION_TITLE: &str = "Play direction";
 pub const MSG_LOAD_OVER_CHOICE_TITLE: &str = "Load over {name}";
 pub const MSG_LOAD_OVER_QUESTION: &str = "Replace everything in ({name}) with a copy of ({other})?";
 pub const MSG_STEPS_PROMPT: &str = "Number of steps";

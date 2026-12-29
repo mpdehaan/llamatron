@@ -11,7 +11,6 @@ use crate::editing::plain::PlainValue;
 /// The object of the set that a setting left out takes its value from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum InheritedFrom {
-    Pattern,
     /// A clip's first pattern, which gives the clip its name.
     FirstPattern,
     Scene,
@@ -40,7 +39,6 @@ impl InheritedFrom {
     /// The template a value from here is shown by; None for a value shown alone: the name of a clip's first pattern.
     fn template(self) -> Option<&'static str> {
         match self {
-            InheritedFrom::Pattern => Some(marks::MSG_FROM_PATTERN_SHOWN),
             InheritedFrom::Scene => Some(marks::MSG_FROM_SCENE_SHOWN),
             InheritedFrom::Song => Some(marks::MSG_FROM_SONG_VALUE_SHOWN),
             InheritedFrom::Set => Some(marks::MSG_FROM_SET_SHOWN),

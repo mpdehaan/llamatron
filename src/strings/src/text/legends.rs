@@ -45,6 +45,5 @@ pub const MSG_SONG_WHAT: &str = "song ({name})";
 pub const MSG_PATTERN_WHAT: &str = "pattern ({name})";
 pub const MSG_SCALE_WHAT: &str = "scale ({name})";
 pub const MSG_GENERATOR_WHAT: &str = "{label} ({{name}})";
-pub const MSG_PATTERN_DIRECTION_WHAT: &str = "use each pattern's direction";
 pub const MSG_GROOVE_WHAT: &str = "groove ({name})";
 pub const MSG_CELL_LENGTH_WHAT: &str = "cell length";

@@ -20,6 +20,7 @@ use llamatron_model::objects::choices::morph_style::MorphStyle;
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
 use llamatron_model::objects::clip::{self, MORPH_STYLE, MORPH_TO};
 use llamatron_model::objects::generators::chords;
+use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::instrument::{SOUND, SOUND_ENGINE};
 use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::scene;
@@ -27,7 +28,6 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::constants::genres::{ARENA_ROCK, ROCK};
 use llamatron_model::objects::song::draw_settings::SLOTS;
 use llamatron_model::objects::song::{Song, GENRE, SUBGENRE};
-use llamatron_model::objects::track::{HIGHEST_OCTAVE, LOWEST_OCTAVE};
 use llamatron_playback::testing::rendered_song;
 use llamatron_strings::messages;
 use llamatron_strings::utils::pairs::lookup;
@@ -149,21 +149,12 @@ fn a_kit_with_too_few_voices_opens_with_its_missing_slots_filled() {
     assert_eq!(voices[listed..], starting.as_list().expect("the starting voices")[listed..]);
 }
 
-/// A track whose Lowest octave is above its Highest opens with both at their defaults.
-#[test]
-fn a_tracks_crossed_octaves_both_open_at_their_defaults() {
-    let setlist = opened("track_octaves_backwards.yml");
-    let song = song_of(&setlist);
-    let lead = song.track(track_id(song, test_names::LEAD)).expect("the track");
-    assert_eq!((lead.own(&LOWEST_OCTAVE), lead.own(&HIGHEST_OCTAVE)), (None, None));
-}
-
 /// A set whose file says how octaves are numbered, in either word of the versions that had that setting, opens as the
 /// same set without it: it plays the same notes, its saved file does not say it, and the C its tune starts on, middle
 /// C, is C3.
 #[test]
 fn a_set_that_says_how_octaves_are_numbered_opens_as_one_that_does_not() {
-    let file = "track_octaves_backwards.yml";
+    let file = "tune_from_middle_c.yml";
     let played = |set: &Setlist| {
         let mut document = Document::new(set.clone(), None);
         document.select_song(test_names::SONG);
@@ -192,8 +183,7 @@ fn a_set_that_says_how_octaves_are_numbered_opens_as_one_that_does_not() {
 fn a_chords_generators_crossed_octaves_both_open_at_their_defaults() {
     let setlist = opened("chords_octaves_backwards.yml");
     let high = generator_data(&setlist, GeneratorKind::Chords, test_names::HIGH);
-    for octave in [file_format::TrackWords::LOWEST_OCTAVE, file_format::TrackWords::HIGHEST_OCTAVE]
-    {
+    for octave in [generators::LOWEST_OCTAVE, generators::HIGHEST_OCTAVE] {
         assert_eq!(high.get(octave), None, "{octave}");
     }
 }
@@ -226,12 +216,12 @@ fn a_morph_that_cannot_play_opens_at_its_defaults_and_one_without_its_style_play
     assert_eq!(without_style.get(&MORPH_STYLE), MorphStyle::Left);
 }
 
-/// A draw's slot past its highest value opens at the highest.
+/// A draw's slot past the highest number of a slot opens at the highest.
 #[test]
-fn a_draw_slot_past_its_values_opens_at_the_nearest() {
+fn a_draw_slot_past_the_limits_opens_at_the_nearest() {
     let setlist = opened("draw_slot_out_of_range.yml");
     let (_, draw) = song_of(&setlist).draws().first().expect("the draw");
-    let highest = 11;
+    let highest = 99;
     assert_eq!(draw.own(&SLOTS), Some(vec![Some(0), Some(1), Some(highest)]));
 }
 

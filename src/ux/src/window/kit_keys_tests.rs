@@ -4,6 +4,7 @@
 //! A kit pattern's grid by keys on its Kit tab, on a new set: a hit put, its velocity stepped and taken away,
 //! each as the model's own edit and one undo step; H plays the voice; I opens the instrument's page on its Oscillators tab.
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::testing::fixtures;
 use llamatron_drawing::drawn::{Primitive, Role};
 use llamatron_model::commands::command::Command;
@@ -11,6 +12,7 @@ use llamatron_model::commands::operation::{Operation, Target};
 use llamatron_model::objects::pattern::hit_edits::{ERASE_HIT, PUT_OR_TAKE_HIT};
 use llamatron_model::objects::pattern::kit_hits::{HitVelocity, KitHit, NEW_HIT};
 use llamatron_model::objects::pattern::kit_lanes::{KitLane, LANES};
+use llamatron_model::objects::song::DEFAULT_VELOCITY;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::pages::pattern_cursor::KitCursorRow;
 use llamatron_model::pages::sound_tabs::part_tabs::DRUMS;
@@ -91,28 +93,22 @@ fn h_plays_the_voice_and_i_opens_the_instrument_on_the_drum() {
     assert_eq!(window.session.navigation.trail().top().tab, Some(DRUMS.at(0)));
 }
 
-/// The velocity H plays at (2569 A, 3256): a hit at the Default velocity at the Default velocity of the kit's track,
-/// not the velocity last stepped to; a hit of its own velocity at it; no hit at the velocity last stepped to.
+/// The velocity H plays at: a hit at the Default velocity at the song's, not the velocity last stepped to; a hit of its
+/// own velocity at it; no hit at the velocity last stepped to.
 #[test]
-fn h_plays_a_hit_at_the_default_velocity_at_the_tracks_default_velocity() {
+fn h_plays_a_hit_at_the_default_velocity_at_the_songs_default_velocity() {
     let mut window = on_kit();
     let heard = |window: &UiWindow| {
         let document = &window.session.document;
         let top = window.session.navigation.trail().top();
         shown_pattern(document, top).expect("a pattern's page").page(document).heard_velocity()
     };
-    let track_default = {
-        let document = &window.session.document;
-        let top = window.session.navigation.trail().top();
-        let track =
-            shown_pattern(document, top).expect("a pattern's page").page(document).kit_track();
-        document.song().default_velocity_of(track)
-    };
-    let stepped = track_default - KitLane::Velocity.stride();
+    let songs_default = window.session.document.song().get(&DEFAULT_VELOCITY);
+    let stepped = songs_default - KitLane::Velocity.stride();
     window.session.navigation.trail_mut().top_mut().pattern.keep_velocity(stepped);
     assert_eq!(heard(&window), stepped, "no hit plays at the velocity last stepped to");
     press(&mut window, &[SPACE_KEY]);
-    assert_eq!(heard(&window), track_default, "a hit at the Default velocity plays at the track's");
+    assert_eq!(heard(&window), songs_default, "a hit at the Default velocity plays at the song's");
     press(&mut window, &[Key::Character(']')]);
     let Some(HitVelocity::Own(own)) = hit(&window).map(|hit| hit.velocity) else {
         panic!("] gives the hit a velocity of its own");

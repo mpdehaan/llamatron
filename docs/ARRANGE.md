@@ -167,7 +167,6 @@ A clip's marks are together at the top right of its cell.
 | `×3` | Repeats 3 times. While it plays, the repeats left. |
 | `∞` | Loops |
 | `~` | Morphs to another pattern |
-| `d` | Has its own play direction |
 | `g` | Grabs notes from another track |
 
 ## Fracture

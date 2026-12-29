@@ -30,10 +30,11 @@ use llamatron_strings::{errors, labels, shown, TemplateValue};
 use crate::constants::tabs;
 use crate::file::constants::file_format::{
     self, Accidental, ChordQualityWords, ChordSymbol, NamedProgressionWords, PatternRowWords,
-    SetSectionWords, StatementPart, TrackWords,
+    SetSectionWords, StatementPart,
 };
 use crate::kinds::checked::CheckedDataKind;
 use crate::kinds::length::LengthKind;
+use crate::kinds::octave::octave;
 use crate::objects::choices::time_lengths::{over_lengths, IN_BARS};
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::progression::{progression_of, ProgressionChord};
@@ -42,7 +43,6 @@ use crate::objects::generators::{
     GeneratorSettingsContext, CHORDS_FROM, RESTART,
 };
 use crate::objects::pattern::rows::{plain_data, Plain};
-use crate::objects::track::settings::octave;
 use crate::schema::validation::{as_value_of, refused_unless, KnownNames};
 use crate::values::note::{MAX_OCTAVE, MIN_OCTAVE};
 
@@ -376,9 +376,9 @@ pub(crate) static VOICE_LEADING: Setting<FlagKind> =
         .error_text(errors::ERR_VOICE_LEADING_NOT_TRUE_OR_FALSE);
 /// The lowest and the highest octave a voiced chord reaches.
 pub static LOWEST_OCTAVE: Setting<WholeKind> =
-    octave(TrackWords::LOWEST_OCTAVE, labels::MSG_LOWEST_OCTAVE_LABEL, DEFAULT_LOWEST_OCTAVE);
+    octave(generators::LOWEST_OCTAVE, labels::MSG_LOWEST_OCTAVE_LABEL, DEFAULT_LOWEST_OCTAVE);
 pub static HIGHEST_OCTAVE: Setting<WholeKind> =
-    octave(TrackWords::HIGHEST_OCTAVE, labels::MSG_HIGHEST_OCTAVE_LABEL, DEFAULT_HIGHEST_OCTAVE);
+    octave(generators::HIGHEST_OCTAVE, labels::MSG_HIGHEST_OCTAVE_LABEL, DEFAULT_HIGHEST_OCTAVE);
 /// Whether a voiced chord keeps its root in the bass; not where left out.
 pub static ROOT_IN_BASS: Setting<FlagKind> =
     Setting::new(generators::ROOT_IN_BASS, MSG_KEEP_THE_ROOT_IN_THE_BASS_LABEL, FlagKind)

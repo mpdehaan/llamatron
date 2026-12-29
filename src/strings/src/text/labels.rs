@@ -204,7 +204,6 @@ pub const MSG_SCENE_FADES_INFO: &str =
 pub const MSG_SCENE_TEMPO_RAMPS_INFO: &str =
     "Speeds up or slows down the start and end of the scene.";
 pub const MSG_SCENE_RESET_DRAWS_INFO: &str = "Restarts the chosen draws when the scene starts.";
-pub const MSG_CLIP_RESET_DRAWS_INFO: &str = "Restarts the chosen draws when the clip starts.";
 pub const MSG_SCENE_GENERATORS_INFO: &str =
     "Runs generators on all clips in the scene, after those of the clip.";
 pub const MSG_CLIP_GENERATORS_INFO: &str =
@@ -280,7 +279,6 @@ pub const MSG_CONTINUOUS_STEP_RECORDING_MARK: &str = "STEP+";
 pub const MSG_CURSOR_RECORDING_MARK: &str = "CURSOR";
 /// The headphones mark shows its picture alone, no word after it.
 pub const MSG_AUDITION_MARK: &str = "";
-pub const MSG_TRANSPOSE_LABEL: &str = "Transpose";
 pub const MSG_LOWEST_OCTAVE_LABEL: &str = "Lowest octave";
 pub const MSG_HIGHEST_OCTAVE_LABEL: &str = "Highest octave";
 pub const MSG_CC_LABEL: &str = "CC {number}";
@@ -289,8 +287,6 @@ pub const MSG_KIND_LABEL: &str = "Kind";
 pub static MSG_COPY_PATTERNS_CHOICES: &[&str] = &["the same patterns", "copies of the patterns"];
 pub const MSG_DRAW_DIRECTION_LABEL: &str = "Direction";
 pub const MSG_DRAW_SLOTS_LABEL: &str = "Slots";
-pub const MSG_DRAW_VALUE_MIN_LABEL: &str = "Value Min";
-pub const MSG_DRAW_VALUE_MAX_LABEL: &str = "Value Max";
 pub const MSG_DRAW_CONDITIONS_REDRAW_LABEL: &str = "Conditions redraw";
 pub const MSG_DRAW_STRIP_SLOT_ROW: &str = "slot";
 pub const MSG_DRAW_STRIP_VALUE_ROW: &str = "value";
@@ -370,7 +366,6 @@ impl ManipulationLabel {
     pub const VOICE_LEADING: &'static str = "apply voice leading (no octave shift)";
     pub const VOICE_LEADING_OCTAVES: &'static str = "apply voice leading (octave shift)";
 }
-pub const MSG_PATTERN_DIRECTION_OPTION: &str = "from pattern";
 pub const MSG_CELL_ROW_LABEL: &str = " Cell";
 pub const MSG_AMOUNT_ROW_LABEL: &str = " Amount";
 pub const MSG_STEP_NUMBER_ROW_LABEL: &str = "Step";

@@ -14,6 +14,7 @@ use llamatron_model::file::layout::as_file_layout;
 use llamatron_model::file::writing::dump_file_layout;
 use llamatron_model::objects::pattern::kit_hits::{KitHit, NEW_HIT};
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::objects::song::DEFAULT_VELOCITY;
 use llamatron_model::objects::track::ACCENT;
 use llamatron_tests::test_names::{GROOVE, KIT, SONG};
 use llamatron_tests::{read_set, track_id};
@@ -53,10 +54,10 @@ fn the_hits_of_a_step_sound_together_and_a_hit_with_no_chance_never_does() {
     );
 }
 
-/// A hit with no velocity of its own plays at the Default velocity its track inherits, an accent adding the track's
-/// Accent to it (2583 A); a saved set reads it back the same.
+/// A hit with no velocity of its own plays at the song's Default velocity, an accent adding the track's Accent to it; a
+/// saved set reads it back the same.
 #[test]
-fn a_hit_at_the_default_velocity_plays_at_its_tracks_and_reads_back_the_same() {
+fn a_hit_at_the_default_velocity_plays_at_its_songs_and_reads_back_the_same() {
     let (empty_step, accented_step) = (1, 3);
     let mut setlist = read_set(A_KIT_PATTERN);
     let groove = setlist.pattern_mut(GROOVE).expect("the groove");
@@ -66,7 +67,7 @@ fn a_hit_at_the_default_velocity_plays_at_its_tracks_and_reads_back_the_same() {
     }
     let song = setlist.song(SONG).expect("the song");
     let kit = track_id(song, KIT);
-    let default = song.default_velocity_of(Some(kit));
+    let default = song.get(&DEFAULT_VELOCITY);
     let accent = song.track(kit).map(|track| track.get(&ACCENT)).expect("the kit track");
     let at = |step: usize| Rational::new(step as i128, QUARTERS_A_WHOLE_NOTE);
     let kicks: Vec<(Rational, i64)> = exported_notes(&setlist)

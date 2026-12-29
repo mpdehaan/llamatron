@@ -10,13 +10,13 @@ use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::clip::PATTERNS;
 use llamatron_model::objects::pattern::kit_hits::HitVelocity;
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::objects::track::{Track, DEFAULT_VELOCITY, VELOCITY};
+use llamatron_model::objects::track::{Track, VELOCITY};
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 
 use super::drums::{drum_name, DrumHits};
 use super::levels::{SongLevels, TrackLevels};
-use super::text::{MSG_FROM_PATTERN, MSG_FROM_SONG, MSG_FROM_TRACK_DEFAULT, MSG_FROM_WITH_PERCENT};
+use super::text::{MSG_FROM_PATTERN, MSG_FROM_SONG, MSG_FROM_WITH_PERCENT};
 
 /// A track's Velocity, in percent, that leaves what its patterns write as it is.
 const AS_WRITTEN: i64 = 100;
@@ -77,8 +77,8 @@ fn row(
         .join(BETWEEN_COLUMNS)
 }
 
-/// What sets how hard a track plays a drum in a scene: the pattern, the track or the song, with the track's Velocity
-/// where it is not at 100 percent.
+/// What sets how hard a track plays a drum in a scene: the pattern or the song, with the track's Velocity where it is not
+/// at 100 percent.
 fn velocity_source(document: &Document, name: &str, scene: &str, drum: &str) -> String {
     let song = document.song();
     let is_named = |track: &&Track| song.track_name(track.id()) == name;
@@ -87,10 +87,10 @@ fn velocity_source(document: &Document, name: &str, scene: &str, drum: &str) -> 
     };
     let patterns = patterns_in(document, track, scene);
     let writes_velocity = |pattern: &&Pattern| writes_velocity_of(pattern, drum);
-    let source = match track.own(&DEFAULT_VELOCITY) {
-        _ if patterns.iter().any(writes_velocity) => MSG_FROM_PATTERN,
-        Some(_) => MSG_FROM_TRACK_DEFAULT,
-        None => MSG_FROM_SONG,
+    let source = if patterns.iter().any(writes_velocity) {
+        MSG_FROM_PATTERN
+    } else {
+        MSG_FROM_SONG
     };
     with_percent(source, track)
 }

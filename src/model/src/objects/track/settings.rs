@@ -1,11 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The track's settings, each declared once, and where they stand: in the file's order, and on the track page's
-//! Settings tab, with the octaves that keep the Lowest at or under the Highest, a transposition fixed on a drum track,
-//! and the default velocity the track's instrument gives where the track leaves it out.
-
-use std::ops::RangeInclusive;
+//! The track's settings, each declared once, and where they are: in the file's order, and on the tabs of the track's
+//! page.
 
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{
@@ -23,7 +20,7 @@ use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_math::constants::units::UNCHANGED_PERCENT;
-use llamatron_midi::{MAX_CC_NUMBER, MAX_VELOCITY, MIN_CC_NUMBER, MIN_VELOCITY};
+use llamatron_midi::{MAX_CC_NUMBER, MAX_VELOCITY, MIN_CC_NUMBER};
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, labels, marks, messages};
 
@@ -43,10 +40,8 @@ use crate::objects::setlist::Setlist;
 use crate::objects::song::{self, Song};
 use crate::objects::track_type::{type_lock, TRACK_TYPE};
 use crate::schema::validation::{check_generator_names, check_groove_choice, check_settings_map};
-use crate::values::note::{MAX_OCTAVE, MAX_VELOCITY_PERCENT, MIN_OCTAVE, MIN_VELOCITY_PERCENT};
+use crate::values::note::{MAX_VELOCITY_PERCENT, MIN_VELOCITY_PERCENT};
 
-/// The most semitones a track moves its notes, either way.
-const MAX_TRANSPOSE: i64 = 24;
 /// How many controller lanes a track has.
 pub const CC_LANES: usize = 4;
 
@@ -75,22 +70,6 @@ pub static SOLO: Setting<FlagKind> =
     Setting::new(TrackWords::SOLO, labels::MSG_SOLO_LABEL, FlagKind)
         .defaulting_to(false)
         .error_text(errors::ERR_TRACK_NOT_TRUE_OR_FALSE);
-const DEFAULT_TRANSPOSE: i64 = 0;
-/// How many notes of the scale its notes move; a drum track's never move.
-pub static TRANSPOSE: Setting<WholeKind> = Setting::new(
-    TrackWords::TRANSPOSE,
-    labels::MSG_TRANSPOSE_LABEL,
-    WholeKind::between(-MAX_TRANSPOSE, MAX_TRANSPOSE),
-)
-.defaulting_to(DEFAULT_TRANSPOSE)
-.error_text(errors::ERR_BAD_TRANSPOSE)
-.formatted_as(Format::signed());
-/// The lowest octave its notes may reach.
-pub static LOWEST_OCTAVE: Setting<WholeKind> =
-    octave(TrackWords::LOWEST_OCTAVE, labels::MSG_LOWEST_OCTAVE_LABEL, MIN_OCTAVE);
-/// The highest octave its notes may reach.
-pub static HIGHEST_OCTAVE: Setting<WholeKind> =
-    octave(TrackWords::HIGHEST_OCTAVE, labels::MSG_HIGHEST_OCTAVE_LABEL, MAX_OCTAVE);
 /// The CC number each of the pattern editor's CC rows sends on it, blank where a row sends none; left out where no row
 /// sends one.
 pub static CC: Setting<OptionalListKind<WholeKind>> = Setting::new(
@@ -109,14 +88,6 @@ pub static GROOVE: Setting<CheckedKind<GrooveChoice>> = Setting::optional(
     CheckedKind::by(check_groove_choice),
 )
 .drawn(ControlKind::Chosen);
-/// What a step with no velocity typed plays at; its song's where it is left out.
-pub static DEFAULT_VELOCITY: Setting<WholeKind> = Setting::optional(
-    TrackWords::DEFAULT_VELOCITY,
-    labels::MSG_DEFAULT_VELOCITY_LABEL,
-    WholeKind::between(MIN_VELOCITY, MAX_VELOCITY),
-)
-.error_text(errors::ERR_BAD_DEFAULT_VELOCITY)
-.drawn(ControlKind::GAUGE);
 const DEFAULT_TRACK_ACCENT: i64 = 15;
 /// What an accented step adds.
 pub static ACCENT: Setting<WholeKind> =
@@ -147,18 +118,6 @@ pub static BUILT_IN: Setting<CheckedDataKind> = Setting::optional(
     CheckedDataKind::by(check_settings_map),
 );
 
-/// One end of the octaves notes may reach, shown as the set numbers octaves, the octave given where it is left out, such
-/// as a track's or a Chords voicing's.
-pub(crate) const fn octave(
-    name: &'static str,
-    label: &'static str,
-    left_out: i64,
-) -> Setting<WholeKind> {
-    Setting::new(name, label, WholeKind::between(MIN_OCTAVE, MAX_OCTAVE))
-        .defaulting_to(left_out)
-        .formatted_as(Format::octave())
-}
-
 impl HasSettings for Track {
     fn settings(&self) -> &Settings {
         &self.settings
@@ -178,14 +137,7 @@ impl<'a> HasLayout<TrackContext<'a>> for Track {
     /// The track's settings in the file's order, and its page's Settings tab.
     fn layout() -> ObjectLayout<Track, TrackContext<'a>> {
         let routing = vec![TRACK_TYPE.id(), MUTE.id(), GROOVE.id()];
-        let notes = vec![
-            TRANSPOSE.id(),
-            LOWEST_OCTAVE.id(),
-            HIGHEST_OCTAVE.id(),
-            DEFAULT_VELOCITY.id(),
-            ACCENT.id(),
-            VELOCITY.id(),
-        ];
+        let notes = vec![ACCENT.id(), VELOCITY.id()];
         let lanes: Vec<_> = (0..CC_LANES).map(cc_lane).collect();
         let lane_ids = lanes.iter().map(ObjectSetting::id).collect();
         let mut entries = vec![
@@ -193,15 +145,6 @@ impl<'a> HasLayout<TrackContext<'a>> for Track {
             ObjectSetting::of(&TRACK_TYPE).locked(type_lock),
             ObjectSetting::of(&MUTE).refusing(unmute_refusal),
             ObjectSetting::of(&SOLO),
-            ObjectSetting::of(&TRANSPOSE).locked(drum_track_lock),
-            ObjectSetting::through(&LOWEST_OCTAVE, |track: &mut Track, octave| {
-                track.set_octave(&LOWEST_OCTAVE, octave)
-            })
-            .ranged(lowest_octaves),
-            ObjectSetting::through(&HIGHEST_OCTAVE, |track: &mut Track, octave| {
-                track.set_octave(&HIGHEST_OCTAVE, octave)
-            })
-            .ranged(highest_octaves),
         ];
         entries.extend(lanes);
         entries.extend([
@@ -212,7 +155,6 @@ impl<'a> HasLayout<TrackContext<'a>> for Track {
                 .unset_label(scene_or_song_groove)
                 .titled(messages::MSG_TRACK_GROOVE_TITLE.to_string())
                 .resetting(ResetChoice::labeled(marks::MSG_SCENE_OR_SONG_GROOVE_SHOWN)),
-            ObjectSetting::of(&DEFAULT_VELOCITY).inherited_from(InheritedFrom::Song, song_velocity),
             ObjectSetting::of(&ACCENT),
             ObjectSetting::of(&VELOCITY),
             ObjectSetting::of(&GENERATORS).shown_by(generators_shown),
@@ -237,7 +179,6 @@ fn cc_lane<'a>(lane: usize) -> ObjectSetting<Track, TrackContext<'a>> {
         .unset_label(no_cc_number)
 }
 
-/// What a CC lane that sends no number shows.
 /// The song's groove, which a track plays where neither it nor its scene chooses one.
 fn song_groove(_track: &Track, around: &TrackContext<'_>) -> PlainValue {
     PlainValue::Text(around.song.get(&song::GROOVE))
@@ -251,28 +192,9 @@ fn scene_or_song_groove(_track: &Track, around: &TrackContext<'_>) -> Option<Str
     scenes_choose.then(|| marks::MSG_SCENE_OR_SONG_GROOVE_SHOWN.to_string())
 }
 
+/// What a CC lane that sends no number shows.
 fn no_cc_number(_track: &Track, _around: &TrackContext<'_>) -> Option<String> {
     Some(marks::MSG_NONE_SHOWN.to_string())
-}
-
-/// What a setting that means nothing on a drum track shows there in place of its value.
-fn drum_track_lock(track: &Track, _around: &TrackContext<'_>) -> Option<&'static str> {
-    track.is_drum().then_some(marks::MSG_DRUM_TRACK_SHOWN)
-}
-
-/// The octaves the track's Lowest may take: up to its Highest, so that the two never cross.
-fn lowest_octaves(track: &Track, _around: &TrackContext<'_>) -> RangeInclusive<i64> {
-    MIN_OCTAVE..=track.get(&HIGHEST_OCTAVE)
-}
-
-/// The octaves the track's Highest may take: down to its Lowest, so that the two never cross.
-fn highest_octaves(track: &Track, _around: &TrackContext<'_>) -> RangeInclusive<i64> {
-    track.get(&LOWEST_OCTAVE)..=MAX_OCTAVE
-}
-
-/// The song's Default velocity, which a track plays at where it names none.
-fn song_velocity(_track: &Track, around: &TrackContext<'_>) -> PlainValue {
-    PlainValue::Whole(around.song.get(&song::DEFAULT_VELOCITY))
 }
 
 /// The generators it lists, each by its kind and name, else none.

@@ -22,8 +22,8 @@ tracks, each plays every fourth note. Rests do not count as turns. A chord
 goes to one track.
 
 Notes keep their pitch, timing, length and velocity. The sharing track's
-groove, Rush and Drag move them. Its Transpose, and generators after the
-hocket in its clip's list, do not change them.
+groove, Rush and Drag move them. Generators after the hocket in its clip's
+list do not change them.
 
 A sharing track also plays the notes of its own pattern, so use a pattern of
 rests to hear only the hocket.

@@ -16,11 +16,10 @@ use llamatron_core::editing::value_error::{NearestValueError, ValueError};
 use llamatron_strings::utils::pairs::{lookup, lookup_mut, put};
 use llamatron_strings::{errors, fill, named};
 
-pub(crate) use self::settings::{draws_without_values, no_draws, resettable_draws};
 pub use self::settings::{
-    reset_draws_tab, velocity_ramps_tab, SceneContext, FADE_IN, FADE_OUT, GENERATORS, GROOVE,
-    LAUNCH_TOGETHER, NAME, REPEAT, RESET_DRAWS, SCALE, SECTION, TEMPO, TEMPO_IN, TEMPO_OUT,
-    VELOCITY, VELOCITY_IN, VELOCITY_OUT,
+    velocity_ramps_tab, SceneContext, FADE_IN, FADE_OUT, GENERATORS, GROOVE, LAUNCH_TOGETHER, NAME,
+    REPEAT, RESET_DRAWS, SCALE, SECTION, TEMPO, TEMPO_IN, TEMPO_OUT, VELOCITY, VELOCITY_IN,
+    VELOCITY_OUT,
 };
 use crate::file::constants::file_format::SetSectionWords;
 use crate::kinds::checked::{leave_out_listed, leave_out_unnamed};

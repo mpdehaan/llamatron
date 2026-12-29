@@ -1,4 +1,4 @@
-# A draw with a slot above its highest value, which opens at the highest.
+# A draw with a slot above the highest number of a slot, which opens at the highest.
 scales:
   - { name: c_major, root: C, type: major }
 
@@ -12,7 +12,7 @@ songs:
     scale: c_major
 
     draws:
-      AD: { slots: [0, 1, 12], value_min: 0, value_max: 11 }
+      AD: { slots: [0, 1, 120] }
 
     tracks:
       - { id: 1, name: lead }

@@ -13,6 +13,7 @@ use std::cell::OnceCell;
 use std::collections::BTreeSet;
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_strings::reprs;
 use llamatron_strings::utils::pairs::lookup;
 use llamatron_synthesis::constants::file_format::LfoWords;
@@ -32,7 +33,7 @@ use crate::objects::pattern::playing_clips::PlayingClips;
 use crate::objects::pattern::rows::{Plain, RowDescription, MIN_DEGREE, ROW_DESCRIPTIONS};
 use crate::objects::pattern::Pattern;
 use crate::objects::setlist::Setlist;
-use crate::objects::song::Song;
+use crate::objects::song::{self, Song};
 use crate::pages::row_sections::RowSection;
 
 /// The Degree gauge's rows where the pattern plays in no scale: the seven degrees of a diatonic scale.
@@ -195,7 +196,7 @@ impl<'a> PatternRows<'a> {
             scale: PlayingClips::of(setlist, name).scale(song),
             open,
             default_octave: setlist.pattern_default_octave(pattern),
-            default_velocity: song.default_velocity_of(opened_track),
+            default_velocity: song.get(&song::DEFAULT_VELOCITY),
             keyswitch_slots,
             slot_names,
             players: OnceCell::new(),
@@ -216,8 +217,7 @@ impl<'a> PatternRows<'a> {
     }
 
     /// The number a blank step of a number row plays at, which stepping or typing it starts from: the row's default; for
-    /// the row whose blank plays its track's value, Velocity, the Default velocity of the track the page was opened
-    /// from, else the song's; else 0.
+    /// the row whose blank plays its song's value, Velocity, the song's Default velocity; else 0.
     pub fn blank_number(&self, row: &str) -> i64 {
         let described = described(row);
         match described.default {
@@ -227,8 +227,8 @@ impl<'a> PatternRows<'a> {
         }
     }
 
-    /// Whether a step's cell on a row shows that it plays the value its track or song gives: a sounding step, or a rest
-    /// on a row that applies to rests, with no value of its own on a row whose blank plays it.
+    /// Whether a step's cell on a row shows that it plays the value its song gives: a sounding step, or a rest on
+    /// a row that applies to rests, with no value of its own on a row whose blank plays it.
     pub fn is_inherited(&self, name: &str, step: usize) -> bool {
         described(name).inherited
             && value(self.pattern, name, step).is_none()

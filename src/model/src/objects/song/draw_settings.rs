@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The settings of a draw, each declared once, in the file's order: the order it takes its slots in, its slots, the
-//! lowest and highest value a slot may hold, and whether a step's condition draws again.
+//! The settings of a draw, each declared once, in the file's order: the order it takes its slots in, its slots, and
+//! whether a step's condition draws again.
 
 use std::ops::RangeInclusive;
 
@@ -24,9 +24,9 @@ use crate::file::constants::file_format::{DrawDirectionWords, DrawWords, StepDir
 use crate::objects::choices::step_direction::StepDirection;
 use crate::objects::song::Draw;
 
-/// The lowest value a draw's slot holds.
+/// The lowest value of a draw's slot.
 const MIN_DRAW_VALUE: i64 = -99;
-/// The highest value a draw's slot holds.
+/// The highest value of a draw's slot.
 const MAX_DRAW_VALUE: i64 = 99;
 /// The fewest slots a draw has.
 pub const MIN_DRAW_SLOTS: i64 = 1;
@@ -86,20 +86,6 @@ pub static SLOTS: Setting<OptionalListKind<WholeKind>> = Setting::optional(
     ),
 )
 .error_text(errors::ERR_BAD_DRAW_SLOTS);
-/// The lowest value a slot may hold.
-pub static LOWEST: Setting<WholeKind> = Setting::new(
-    DrawWords::VALUE_MIN,
-    labels::MSG_DRAW_VALUE_MIN_LABEL,
-    WholeKind::between(MIN_DRAW_VALUE, MAX_DRAW_VALUE),
-)
-.defaulting_to(MIN_DRAW_VALUE);
-/// The highest value a slot may hold.
-pub static HIGHEST: Setting<WholeKind> = Setting::new(
-    DrawWords::VALUE_MAX,
-    labels::MSG_DRAW_VALUE_MAX_LABEL,
-    WholeKind::between(MIN_DRAW_VALUE, MAX_DRAW_VALUE),
-)
-.defaulting_to(MAX_DRAW_VALUE);
 /// Whether a step's condition draws again.
 pub static CONDITIONS_REDRAW: Setting<FlagKind> =
     Setting::new(DrawWords::CONDITIONS_REDRAW, labels::MSG_DRAW_CONDITIONS_REDRAW_LABEL, FlagKind)
@@ -142,14 +128,11 @@ pub fn slot_values_setting() -> SettingId {
 /// A draw's settings in the file's order, which is the order its page's one tab shows them in, above the row of its
 /// slots, whose values no field shows.
 pub(crate) fn draw_layout() -> ObjectLayout<Draw> {
-    let fields =
-        vec![DIRECTION.id(), SLOTS.id(), LOWEST.id(), HIGHEST.id(), CONDITIONS_REDRAW.id()];
+    let fields = vec![DIRECTION.id(), SLOTS.id(), CONDITIONS_REDRAW.id()];
     let filed = vec![
         ObjectSetting::of(&DIRECTION),
         ObjectSetting::with_access(&SLOTS, slot_count).ranged(slot_counts),
         ObjectSetting::with_access(&SLOTS, slot_values).again(),
-        ObjectSetting::of(&LOWEST),
-        ObjectSetting::of(&HIGHEST),
         ObjectSetting::of(&CONDITIONS_REDRAW),
     ];
     ObjectLayout::filed(filed).tab(tabs::DRAW, vec![(labels::MSG_SLOTS_HEADING, fields)])

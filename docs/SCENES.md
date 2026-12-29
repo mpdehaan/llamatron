@@ -45,7 +45,7 @@ The first box of each of these tabs says what the tab does.
 | Velocity Ramps | Fading the scene in and out. See [Velocity and Velocity Ramps](#velocity-and-velocity-ramps). |
 | Fades | Turning the scene's sound up and down. See [Fades](#fades). |
 | Tempo Ramps | Speeding up and slowing down. See [Tempo Ramps](#tempo-ramps). |
-| Reset Draws | The draws to start again. See [Draws](DRAWS.md#reset-draws-on-a-scene-and-a-clip). |
+| Reset Draws | The draws to start again. See [Draws](DRAWS.md#reset-draws-on-a-scene). |
 | More Generators | Generators that run on every clip of the scene, after the clip's own. See [Generators](GENERATORS.md). |
 
 ## Tempo Ramps

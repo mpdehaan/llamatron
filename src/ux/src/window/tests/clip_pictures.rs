@@ -21,7 +21,7 @@ use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
-use llamatron_strings::labels::{MSG_DEFAULT_VELOCITY_LABEL, MSG_LOOP_LABEL, MSG_REPEAT_LABEL};
+use llamatron_strings::labels::{MSG_ACCENT_LABEL, MSG_LOOP_LABEL, MSG_REPEAT_LABEL};
 use llamatron_tests::sets::every_demo;
 
 use crate::testing::constants::{TEST_SCENE, TEST_TRACK};
@@ -245,7 +245,7 @@ fn a_move_of_the_cursor_and_a_changed_setting_bring_no_picture() {
         assert!(reader.brought_pictures().is_empty(), "{arrow:?} brings none");
     }
     assert!(reader.click(TEST_TRACK, UiClickCount::Double));
-    assert!(reader.move_to(MSG_DEFAULT_VELOCITY_LABEL));
+    assert!(reader.move_to(MSG_ACCENT_LABEL));
     let steps = reader.window().session.document.undo_step_count();
     reader.press(STEP_UP);
     assert!(reader.window().session.document.undo_step_count() > steps, "the setting changes");

@@ -11,8 +11,7 @@ use llamatron_engine::realizer::TEST_SEED;
 use llamatron_math::constants::units::PAIR;
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_model::objects::instrument::settings::SOUND;
-use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::track::settings::TRANSPOSE;
+use llamatron_model::objects::setlist::{Setlist, DEFAULT_OCTAVE};
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_playback::constants::spec::SONG;
 use llamatron_playback::export_progress::ExportProgress;
@@ -41,8 +40,6 @@ const SYNTH_GROOVES: (&str, &str) =
 /// Each scene's seconds, and how many scenes the piano plays before an engine plays as many.
 const SCENE_SECONDS: f64 = 4.0;
 pub const PIANO_SCENES: usize = 2;
-/// The notes of the set's scale, which a track's Transpose counts, in an octave.
-const SCALE_NOTES: i64 = 7;
 
 /// A set's song played offline as the WAV export plays it, before the export writes it: its rate, and its samples
 /// from -1 to 1, two to a frame.
@@ -92,9 +89,8 @@ pub fn exported_preset(entry: &OscillatorEntry, preset: &SoundPreset) -> (f64, V
 pub fn exported_sound(entry: &OscillatorEntry, sound: &SynthSound) -> (f64, Vec<f64>) {
     let mut set = Setlist::read_text(&engine_set_text(entry)).expect("the set is valid");
     let track = track_id(set.song(SONG).expect("the set's song"), SYNTH);
-    let moved = (entry.register_octaves)(&sound.part(OSCILLATORS)) * SCALE_NOTES;
-    let played = set.song_mut(SONG).and_then(|song| song.track_mut(track)).expect("the track");
-    played.set(&TRANSPOSE, Some(moved)).expect("a track moves by octaves");
+    let octave = set.get(&DEFAULT_OCTAVE) + (entry.register_octaves)(&sound.part(OSCILLATORS));
+    set.set(&DEFAULT_OCTAVE, Some(octave)).expect("an octave of a type's register");
     let loaded = set.change_instrument(&InstrumentOwner { song: SONG, track }.key(), |held| {
         held.set(&SOUND, Some(sound.clone()))
     });

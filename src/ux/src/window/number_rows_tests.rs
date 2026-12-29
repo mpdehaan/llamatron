@@ -42,7 +42,7 @@ fn first_number(reader: &UiDescriptionReader) -> Option<i64> {
     let page = EditorPage { document: &window.session.document, edited: &edited, place };
     match page.held()? {
         HeldSteps::Numbers(numbers) => *numbers.first()?,
-        HeldSteps::Slots(slots) => *slots.values.first()?,
+        HeldSteps::Slots(slots) => *slots.first()?,
         HeldSteps::Amounts(held) => held.amounts.first().copied(),
         held => panic!("a row of numbers, not {held:?}"),
     }

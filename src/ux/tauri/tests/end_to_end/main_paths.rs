@@ -414,6 +414,11 @@ fn sidebar_heading(walk: &mut UiMainPaths<'_>) -> String {
     sidebar.heading
 }
 
+/// Whether a digit types a number into a field.
+fn is_number_field(field: &&UiFieldDescription) -> bool {
+    matches!(field.control, UiFieldControl::Gauge { .. } | UiFieldControl::Stepped)
+}
+
 /// Ctrl+L pressed on Arrange's glass, the cursor on a clip, shows the second mode; Ctrl+M on the first track's page with
 /// the cursor on a field a digit types into shows the third, and the page stays, and a digit there types into the
 /// field, the mode staying.
@@ -429,10 +434,7 @@ fn a_control_key_chooses_a_mode_from_the_glass_and_from_a_number_field(walk: &mu
     let heading = sidebar_heading(walk);
     walk.tour.expect(heading == second_heading, format!("Ctrl+L on a clip shows {heading:?}"));
     let first_tab = first_track_tab();
-    let is_number = |field: &&UiFieldDescription| {
-        matches!(field.control, UiFieldControl::Gauge { .. } | UiFieldControl::Stepped)
-    };
-    let typed = first_tab.as_ref().and_then(|tab| tab.fields().find(is_number));
+    let typed = first_tab.as_ref().and_then(|tab| tab.fields().find(is_number_field));
     let label = typed.map(|field| field.label.clone()).unwrap_or_default();
     walk.tour
         .expect(!label.is_empty(), "the first track's first tab has no field a digit types into");
@@ -468,9 +470,7 @@ pub(crate) struct UiFieldShown {
 /// value with no refusal in the status.
 fn a_number_field_is_stepped_cleared_typed_and_kept_at_its_end(walk: &mut UiMainPaths<'_>) {
     let first_tab = first_track_tab();
-    let number = first_tab
-        .as_ref()
-        .and_then(|tab| tab.fields().find(|field| field.control == UiFieldControl::Stepped));
+    let number = first_tab.as_ref().and_then(|tab| tab.fields().find(is_number_field));
     let label = number.map(|field| field.label.clone()).unwrap_or_default();
     walk.tour.expect(!label.is_empty(), "the first track's first tab has no number field");
     let _: Value = walk.tour.ask(&UiDoorStep::Open { text: first_track() });

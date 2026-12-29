@@ -21,8 +21,6 @@ pub struct DrawWords;
 impl DrawWords {
     pub const DIRECTION: &'static str = "direction";
     pub(crate) const SLOTS: &'static str = "slots";
-    pub(crate) const VALUE_MIN: &'static str = "value_min";
-    pub(crate) const VALUE_MAX: &'static str = "value_max";
     pub(crate) const CONDITIONS_REDRAW: &'static str = "conditions_redraw";
 }
 

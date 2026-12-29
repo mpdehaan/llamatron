@@ -181,7 +181,7 @@ impl StepRowDrawing<'_> {
             }
             HeldSteps::Numbers(numbers) => self.gauge(numbers),
             HeldSteps::Slots(slots) => {
-                let shown = |step: usize| slots.values[step].map(|value| value.to_string());
+                let shown = |step: usize| slots[step].map(|value| value.to_string());
                 vec![self.row(StepLine::Own, |step| shown(step).unwrap_or_default())]
             }
             HeldSteps::Amounts(held) => {

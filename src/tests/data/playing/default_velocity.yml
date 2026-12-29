@@ -1,5 +1,5 @@
-# llamatron: a set for the tests of the Default velocity: one pattern whose first step has no velocity of its own and
-# whose second has 110, played by a track with no Default velocity of its own and by one whose Default velocity is 70.
+# llamatron: a set for the tests of the Default velocity: one track that plays one pattern, whose first step has no
+# velocity of its own and whose second has 110.
 scales:
   - { name: c_major, root: C, type: major }
 
@@ -15,11 +15,9 @@ songs:
 
     tracks:
       - { id: 1, name: plain }
-      - { id: 2, name: soft, default_velocity: 70 }
 
     scenes:
       - { id: 1, name: one }
 
     clips:
       - [1, 1, { patterns: [tune] }]
-      - [1, 2, { patterns: [tune] }]

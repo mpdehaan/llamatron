@@ -277,7 +277,6 @@ you let the button go. A chord's note that has no row shows only then.
 | A row such as `D#3` | A note outside the scale, a flat such as `Eb3` in a scale that has flats. The row shows only while a note uses it. |
 | A bar marked `G` | A note that grabs its pitch |
 | `◆` at the top | A step with keyswitches |
-| Dim rows | Notes outside the track's octaves |
 
 Set velocity, probability and other values on the [Grid](#grid). Insert and
 remove steps there also.
@@ -363,7 +362,7 @@ drums of General MIDI, the lowest note at the bottom.
 
 A hit fills its cell with a box. A light box is a soft hit, a half-dark box a
 medium hit, and a solid box a hard hit. A hit added by `Space` plays at the
-track's Default velocity until its own velocity is set. Such a hit shows a
+song's Default velocity until its own velocity is set. Such a hit shows a
 solid box, and its Velocity lane shows `?`.
 
 | Key | What it does |
@@ -391,14 +390,14 @@ over other drums does not change it.
 
 | Lane | What it does | Keys |
 | --- | --- | --- |
-| Velocity | How hard the hit is, from 1 to 127; `?` is the track's Default velocity | `[`, `]`, `ENTER` to type |
+| Velocity | How hard the hit is, from 1 to 127; `?` is the song's Default velocity | `[`, `]`, `ENTER` to type |
 | Accent | Adds the track's Accent to the velocity, and is a source of the [Mod Matrix](synths/MOD_MATRIX.md#accent-and-glide) | `Space` or `ENTER` |
 | Chance | How often the hit plays, in percent. Empty is always. | `[`, `]`, `ENTER` to type, `Bksp` for always |
 
 On a step with no hit, `Space` or a click on the Velocity or Chance lane adds
 a hit at the Default velocity, and a Velocity, an Accent or a Chance set there
 adds one with it. `H` plays the cursor's drum once, at the velocity of its hit
-on that step. A hit at the Default velocity plays at the track's Default
+on that step. A hit at the Default velocity plays at the song's Default
 velocity.
 
 ## Fades
@@ -524,7 +523,7 @@ and after, and scroll the page to its heading. By default, Basics and Timing are
 | Note (Drum patterns) | The note, as a letter from A to G |
 | Octave | The note's octave |
 | #/b | Raises or lowers the note a half step |
-| Velocity | How hard the note plays, from 1 to 127. A blank velocity shows `?` and plays at the track's Default velocity, else the song's. `Bksp` blanks it. |
+| Velocity | How hard the note plays, from 1 to 127. A blank velocity shows `?` and plays at the song's Default velocity. `Bksp` blanks it. |
 | Accent | Adds the track's Accent to the velocity ([Tracks](TRACKS.md)), and is a source of a built-in synth's [Mod Matrix](synths/MOD_MATRIX.md#accent-and-glide) |
 | Tie | Holds the note before it through this step. See [Ties](#ties). |
 | Gate | How long the note sounds, as a fraction of a whole note, such as 1/16, up to 4 whole notes. By default it is one step. |
@@ -766,8 +765,7 @@ then half of it, and ends.
 
 ## Play Directions
 
-Set Step direction on the pattern's Details tab. A clip can use another direction
-on its page.
+Set Step direction on the pattern's Details tab.
 
 | Direction | Order |
 | --- | --- |

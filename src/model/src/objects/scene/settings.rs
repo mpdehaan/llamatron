@@ -203,13 +203,13 @@ pub fn velocity_ramps_tab() -> SettingsTab {
     ramps_tab(tabs::VELOCITY_RAMPS, RAMP_HEADINGS, [VELOCITY_IN.ids(), VELOCITY_OUT.ids()])
 }
 
-/// The tab of the draws a scene and a clip start again.
-pub fn reset_draws_tab() -> SettingsTab {
+/// The tab of the draws a scene starts again.
+fn reset_draws_tab() -> SettingsTab {
     SettingsTab::new(tabs::RESET_DRAWS, vec![(labels::MSG_DRAWS_HEADING, vec![RESET_DRAWS.id()])])
 }
 
-/// The draws a scene or a clip may start again, each under its switch's label.
-pub(crate) fn resettable_draws<O, C>(_: &O, _: &C) -> Vec<LabeledChoice> {
+/// The draws a scene may start again, each under its switch's label.
+fn resettable_draws(_scene: &Scene, _around: &SceneContext<'_>) -> Vec<LabeledChoice> {
     let choice = |name: &&str| {
         LabeledChoice::word(name, named(labels::MSG_RESET_LABEL, &[(fill::NAME, (*name).into())]))
     };
@@ -217,14 +217,14 @@ pub(crate) fn resettable_draws<O, C>(_: &O, _: &C) -> Vec<LabeledChoice> {
 }
 
 /// The draws of a song that hold no values, which there is nothing to start again of.
-pub(crate) fn draws_without_values(song: &Song) -> Vec<PlainValue> {
-    let empty = DRAW_NAMES.iter().filter(|name| !has_values(song, name));
+fn draws_without_values(_scene: &Scene, around: &SceneContext<'_>) -> Vec<PlainValue> {
+    let empty = DRAW_NAMES.iter().filter(|name| !has_values(around.song, name));
     empty.map(|name| PlainValue::Text(name.to_string())).collect()
 }
 
-/// What the draws a scene or a clip starts again show where no draw of the song holds values.
-pub(crate) fn no_draws(song: &Song) -> Option<String> {
-    let none = DRAW_NAMES.iter().all(|name| !has_values(song, name));
+/// What the draws a scene starts again show where no draw of the song has values.
+fn no_draws(_scene: &Scene, around: &SceneContext<'_>) -> Option<String> {
+    let none = DRAW_NAMES.iter().all(|name| !has_values(around.song, name));
     none.then(|| labels::MSG_NO_DRAWS_CONFIGURED.to_string())
 }
 
@@ -306,8 +306,8 @@ impl<'a> HasLayout<SceneContext<'a>> for Scene {
         entries.push(
             ObjectSetting::of(&RESET_DRAWS)
                 .offering(resettable_draws)
-                .unavailable(|_, around: &SceneContext<'_>| draws_without_values(around.song))
-                .unset_label(|_, around: &SceneContext<'_>| no_draws(around.song)),
+                .unavailable(draws_without_values)
+                .unset_label(no_draws),
         );
         entries.push(
             ObjectSetting::of(&GROOVE)

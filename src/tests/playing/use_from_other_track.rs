@@ -18,7 +18,7 @@ use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_model::objects::instrument::{Instrument, SOUND_ENGINE};
 use llamatron_model::objects::pattern::{Pattern, FADE_IN, FADE_OUT};
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::track::{Track, MUTE, SOLO, TRANSPOSE, VELOCITY};
+use llamatron_model::objects::track::{Track, MUTE, SOLO, VELOCITY};
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_playback::constants::spec::SONG;
 use llamatron_playback::offline::fluidsynth_installed;
@@ -46,13 +46,11 @@ const SAMPLES_A_STEP: usize = 44_100;
 /// A step's length and a whole tune's, in steps.
 const SHORT: i64 = 1;
 const LONG: i64 = 4;
-/// The scale's degrees that the lead plays, those that the second track plays between them, both tracks' as one track
-/// plays them, and the same with the second track an octave up, which Transpose counts in notes of the scale.
+/// The scale's degrees that the lead plays, those that the second track plays between them, and both tracks' as one track
+/// plays them.
 const LEADS_NOTES: [Option<i64>; STEPS_A_BAR] = [Some(1), None, Some(5), None];
 const SECONDS_NOTES: [Option<i64>; STEPS_A_BAR] = [None, Some(3), None, Some(2)];
 const BOTH_TRACKS_NOTES: [Option<i64>; STEPS_A_BAR] = [Some(1), Some(3), Some(5), Some(2)];
-const SECOND_AN_OCTAVE_UP: [Option<i64>; STEPS_A_BAR] = [Some(1), Some(10), Some(5), Some(9)];
-const OCTAVE: i64 = 7;
 /// The velocity that every note is typed at, and a track's Velocity of half of it, in percent.
 const PLAYED: i64 = 100;
 const HALF: i64 = 50;
@@ -189,7 +187,7 @@ struct SharedTrackCase {
 }
 
 /// The changes of a track's own settings, each beside what is heard after it.
-const TRACK_CHANGES: [SharedTrackCase; 5] = [
+const TRACK_CHANGES: [SharedTrackCase; 4] = [
     SharedTrackCase {
         track: test_names::LEAD,
         change: |track| track.set(&MUTE, Some(true)),
@@ -210,22 +208,16 @@ const TRACK_CHANGES: [SharedTrackCase; 5] = [
     },
     SharedTrackCase {
         track: test_names::TRIED,
-        change: |track| track.set(&TRANSPOSE, Some(OCTAVE)),
-        heard: SECOND_AN_OCTAVE_UP,
-        seconds_velocity: PLAYED,
-    },
-    SharedTrackCase {
-        track: test_names::TRIED,
         change: |track| track.set(&VELOCITY, Some(HALF)),
         heard: BOTH_TRACKS_NOTES,
         seconds_velocity: PLAYED / 2,
     },
 ];
 
-/// Mute, Solo, Transpose and Velocity are each track's own: a silenced track leaves the other's notes sounding,
-/// whichever track the instrument belongs to, and a track transposed or played softer changes its own notes alone.
+/// Mute, Solo and Velocity are each track's own: a silenced track leaves the other's notes sounding, whichever track the
+/// instrument belongs to, and a track played softer changes its own notes alone.
 #[test]
-fn mute_solo_transpose_and_velocity_work_for_each_track_of_one_instrument() {
+fn mute_solo_and_velocity_work_for_each_track_of_one_instrument() {
     for (name, instrument) in instruments() {
         for SharedTrackCase { track, change, heard, seconds_velocity } in TRACK_CHANGES {
             let (lead, second) = (notes(&LEADS_NOTES, SHORT), notes(&SECONDS_NOTES, SHORT));

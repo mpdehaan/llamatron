@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The clip's settings, each declared once, and where they stand: in the file's order, with the choices the set and the
-//! song offer, and the name, direction, follow action and scale a clip takes from above where it leaves them out. A
-//! clip's loudness, its generators and the draws it starts again are the scene's settings, written under the same words.
+//! song offer, and the name, follow action and scale a clip takes from above where it leaves them out. A clip's
+//! loudness and its generators are the scene's settings, written under the same words.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::LabeledChoice;
@@ -24,7 +24,7 @@ use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::text::fill;
-use llamatron_strings::{errors, labels, legends, marks, messages, named, TemplateValue};
+use llamatron_strings::{errors, labels, marks, messages, named, TemplateValue};
 
 use super::ClipSlot;
 use crate::constants::tabs;
@@ -34,14 +34,12 @@ use crate::objects::choices::follow_action::{FollowAction, FOLLOW_ACTION_NAMES};
 use crate::objects::choices::morph_style::MorphStyle;
 use crate::objects::choices::pattern_order::{PatternOrder, PATTERN_ORDER_NAMES};
 use crate::objects::choices::ramp::RampSettings;
-use crate::objects::choices::step_direction::{StepDirection, STEP_DIRECTION_NAMES};
 use crate::objects::generators::registry::listed_generators;
 use crate::objects::ids::TrackId;
 use crate::objects::naming::rename_prompt;
-use crate::objects::pattern::DIRECTION as PATTERN_DIRECTION;
 use crate::objects::row_choices::{plain_choices, scale_choices};
-use crate::objects::scene::{self, draws_without_values, no_draws, resettable_draws};
-pub use crate::objects::scene::{GENERATORS, RESET_DRAWS, VELOCITY, VELOCITY_IN, VELOCITY_OUT};
+use crate::objects::scene;
+pub use crate::objects::scene::{GENERATORS, VELOCITY, VELOCITY_IN, VELOCITY_OUT};
 use crate::objects::setlist::{self, Setlist};
 use crate::objects::song::Song;
 use crate::objects::track_type::TrackType;
@@ -91,13 +89,6 @@ pub static REPEAT: Setting<WholeKind> = Setting::new(
 )
 .defaulting_to(DEFAULT_REPEAT)
 .error_text(errors::ERR_BAD_REPEAT);
-/// The order its patterns play their steps in; each pattern's own where it is left out.
-pub static DIRECTION: Setting<ChoiceKind<StepDirection>> = Setting::optional(
-    ClipSlotWords::DIRECTION,
-    labels::MSG_DIRECTION_LABEL,
-    ChoiceKind::named(STEP_DIRECTION_NAMES),
-)
-.error_text(errors::ERR_BAD_DIRECTION);
 /// The pattern it morphs into across its repeats; none where it does not morph.
 pub static MORPH_TO: Setting<CheckedKind<String>> = Setting::optional(
     ClipSlotWords::MORPH_TO,
@@ -149,11 +140,6 @@ impl HasSettings for ClipSlot {
 
 /// The first choice of a clip's Name, which gives the clip back its pattern's name: no word of its own.
 const PATTERNS_NAME: &str = "";
-/// The first choice of a clip's Direction, which gives the clip back its pattern's direction.
-const PATTERNS_DIRECTION: ResetChoice = ResetChoice {
-    label: labels::MSG_PATTERN_DIRECTION_OPTION,
-    description: legends::MSG_PATTERN_DIRECTION_WHAT,
-};
 /// The first choice of a clip's Morph and Grab track, which takes the clip's away.
 const TO_NONE: ResetChoice = ResetChoice::labeled(marks::MSG_NONE_SHOWN);
 const NO_OTHER_PATTERNS: EmptyPicker = EmptyPicker {
@@ -181,12 +167,6 @@ impl<'a> HasLayout<ClipContext<'a>> for ClipSlot {
             ObjectSetting::of(&LOOP),
             ObjectSetting::of(&PATTERN_ORDER),
             ObjectSetting::through(&REPEAT, ClipSlot::set_repeat),
-            ObjectSetting::of(&DIRECTION)
-                .inherited_from(InheritedFrom::Pattern, pattern_direction)
-                .unset_label(several_directions)
-                .titled(messages::MSG_PLAY_DIRECTION_TITLE.to_string())
-                .described_by::<StepDirection>()
-                .resetting(PATTERNS_DIRECTION),
             ObjectSetting::through(&MORPH_TO, ClipSlot::set_morph_to)
                 .offering(morph_targets)
                 .in_name_order()
@@ -215,15 +195,8 @@ impl<'a> HasLayout<ClipContext<'a>> for ClipSlot {
         entries.extend(ramp_from_scene::<RAMP_IN>());
         entries.extend(ramp_from_scene::<RAMP_OUT>());
         entries.push(ObjectSetting::of(&BUILT_IN));
-        entries.push(
-            ObjectSetting::of(&RESET_DRAWS)
-                .offering(resettable_draws)
-                .unavailable(|_, around: &ClipContext<'_>| draws_without_values(around.song))
-                .unset_label(|_, around: &ClipContext<'_>| no_draws(around.song)),
-        );
         let order = vec![
             PATTERN_ORDER.id(),
-            DIRECTION.id(),
             REPEAT.id(),
             LOOP.id(),
             MORPH_TO.id(),
@@ -243,7 +216,6 @@ impl<'a> HasLayout<ClipContext<'a>> for ClipSlot {
         ObjectLayout::filed(entries)
             .with_tab(settings)
             .with_tab(scene::velocity_ramps_tab().with_info(labels::MSG_CLIP_VELOCITY_RAMPS_INFO))
-            .with_tab(scene::reset_draws_tab().with_info(labels::MSG_CLIP_RESET_DRAWS_INFO))
     }
 }
 
@@ -329,20 +301,6 @@ fn rename_title(clip: &ClipSlot, _around: &ClipContext<'_>) -> String {
 
 fn first_pattern(clip: &ClipSlot, _around: &ClipContext<'_>) -> PlainValue {
     PlainValue::Text(clip.first_pattern_name())
-}
-
-/// The first pattern's direction, forward where it names none.
-fn pattern_direction(clip: &ClipSlot, around: &ClipContext<'_>) -> PlainValue {
-    let pattern = around.set.pattern(&clip.first_pattern_name());
-    let direction = pattern
-        .map_or(PATTERN_DIRECTION.default_value(), |pattern| pattern.get(&PATTERN_DIRECTION));
-    PlainValue::Text(direction.word().into())
-}
-
-/// What a clip of several patterns shows of a direction it leaves out: each pattern plays its own.
-fn several_directions(clip: &ClipSlot, _around: &ClipContext<'_>) -> Option<String> {
-    let is_several = clip.get(&PATTERNS).len() > 1;
-    is_several.then(|| marks::MSG_EACH_PATTERN_DIRECTION_SHOWN.to_string())
 }
 
 fn set_follow_action(_clip: &ClipSlot, around: &ClipContext<'_>) -> PlainValue {

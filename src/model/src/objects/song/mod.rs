@@ -59,7 +59,7 @@ use crate::objects::naming::{display_name, name_order, new_track_name};
 use crate::objects::rename::Rename;
 use crate::objects::scene::{self, Scene};
 use crate::objects::song::draw_settings::{
-    draw_layout, HIGHEST, LOWEST, MAX_DRAW_SLOTS, MIN_DRAW_SLOTS, SLOTS, STARTING_SLOTS,
+    draw_layout, MAX_DRAW_SLOTS, MIN_DRAW_SLOTS, SLOTS, STARTING_SLOTS,
 };
 use crate::objects::song::genres::{GENRES, MASHUP, MASHUP_SUFFIX, SUBGENRES};
 use crate::objects::track::{self, Track};
@@ -125,16 +125,15 @@ pub(crate) fn built_ins_passed_over(data: &Data, name: &str) -> Data {
     data
 }
 
-/// A draw: the order it takes its slots in, its slots, the lowest and highest value a slot may hold, and whether a
-/// step's condition draws again, each reached through its declaration (`draw.get(&SLOTS)`).
+/// A draw: the order it takes its slots in, its slots, and whether a step's condition draws again, each reached through
+/// its declaration (`draw.get(&SLOTS)`).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Draw {
     settings: Settings,
 }
 
 impl Draw {
-    /// A draw read from its data: its lowest and highest values both left out where they cross, then each slot past
-    /// them taking the nearer; refused where its data holds no settings.
+    /// A draw read from its data; refused where its data has no settings.
     pub(crate) fn from_data(data: &Data) -> Result<Draw, NearestValueError> {
         if !data.is_null() && !matches!(data, Data::Map(_)) {
             return Err(NearestValueError::new(named(
@@ -142,13 +141,7 @@ impl Draw {
                 &[(fill::DATA, data.into())],
             )));
         }
-        let mut draw = Draw { settings: Draw::settings_layout().settings_of(data) };
-        if draw.get(&LOWEST) > draw.get(&HIGHEST) {
-            draw.unset(&LOWEST);
-            draw.unset(&HIGHEST);
-        }
-        draw.hold_slots_within_values()?;
-        Ok(draw)
+        Ok(Draw { settings: Draw::settings_layout().settings_of(data) })
     }
 
     pub(crate) fn to_data(&self) -> Data {
@@ -181,22 +174,6 @@ impl Draw {
     /// Whether the draw writes no setting, every one left at what it plays when left out.
     pub fn is_empty(&self) -> bool {
         Draw::settings_layout().written(&self.settings).is_empty()
-    }
-
-    /// Holds every slot's value within the draw's values, or refuses values out of order.
-    fn hold_slots_within_values(&mut self) -> Result<(), ValueError> {
-        let (lowest, highest) = (self.get(&LOWEST), self.get(&HIGHEST));
-        if lowest > highest {
-            return Err(ValueError::new(named(
-                errors::ERR_DRAW_VALUES_OUT_OF_ORDER,
-                &[(fill::LOWEST, lowest.into()), (fill::HIGHEST, highest.into())],
-            )));
-        }
-        let Some(slots) = self.own(&SLOTS) else {
-            return Ok(());
-        };
-        let held = slots.into_iter().map(|slot| slot.map(|value| value.clamp(lowest, highest)));
-        self.set(&SLOTS, Some(held.collect()))
     }
 }
 
@@ -275,9 +252,8 @@ fn sensible_style(
 }
 
 impl Song {
-    /// Change one of the song's draws, AD to HD, through its own setters: its slots are then held within its values, and
-    /// values out of order are refused. The file names only the draws whose settings differ from the default, in their
-    /// order.
+    /// Change one of the song's draws, AD to HD, through its own setters. The file names only the draws whose settings
+    /// differ from the default, in their order.
     pub fn change_draw(
         &mut self,
         name: &str,
@@ -285,7 +261,6 @@ impl Song {
     ) -> Result<(), ValueError> {
         let mut draw = self.draw(name);
         change(&mut draw)?;
-        draw.hold_slots_within_values()?;
         let draws = self.draws.get_or_insert_with(Vec::new);
         draws.retain(|(found, _)| found != name);
         if !draw.is_empty() {
@@ -938,15 +913,6 @@ impl Song {
         let can_make_sound =
             |track| self.instrument_of(track).is_some_and(Instrument::can_make_sound);
         self.tracks.iter().any(can_make_sound)
-    }
-
-    /// What a step with no velocity typed plays at on one of its tracks: the track's own Default velocity, else the
-    /// song's; the song's where no track of the song is given, as for a pattern heard alone.
-    pub fn default_velocity_of(&self, track: Option<TrackId>) -> i64 {
-        track
-            .and_then(|id| self.track(id))
-            .and_then(|track| track.own(&track::DEFAULT_VELOCITY))
-            .unwrap_or_else(|| self.get(&DEFAULT_VELOCITY))
     }
 
     /// The instrument a track plays through: its own, or another track's.

@@ -14,7 +14,7 @@ use llamatron_tests::{read_set, test_names};
 
 use super::midi_file;
 
-/// The scenario: a pattern of two notes, played by two tracks.
+/// The scenario: a pattern of two notes, played by one track.
 const SCENARIO: &str = "playing/default_velocity.yml";
 
 /// The starts of the first track's notes in the set's MIDI export, with the pattern's Step size set to a length.

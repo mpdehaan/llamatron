@@ -22,10 +22,12 @@ use llamatron_strings::errors;
 use llamatron_strings::text::fill;
 
 use crate::clip::Clip;
-use crate::clip_player::{draw_places, ClipSlotPlayer};
+use crate::clip_player::ClipSlotPlayer;
 use crate::error::{refused, Rendered};
 use crate::realizer::{ClipLocation, SceneRepeat, SongRealizer};
-use crate::registers::{DrawAccess, DrawPositions, DrawSlots, StepDrawEvent, Timeline, Values};
+use crate::registers::{
+    draw_place, DrawAccess, DrawPositions, DrawSlots, StepDrawEvent, Timeline, Values,
+};
 use crate::render_cache::{CountingRun, Guess};
 use crate::units::DRAW_COUNT;
 
@@ -77,6 +79,14 @@ pub(super) fn takes_draws(setlist: &Setlist) -> bool {
                 .any(|draw| draw.redraws_in_conditions && !draw.filled_places().is_empty()),
             _ => false,
         })
+}
+
+/// The places of the draws named, each once, in order.
+fn draw_places(names: &[String]) -> Vec<usize> {
+    let mut places: Vec<usize> = names.iter().filter_map(|name| draw_place(name)).collect();
+    places.sort();
+    places.dedup();
+    places
 }
 
 /// Reset the draws a scene names to reset, on the scene's first play.

@@ -399,8 +399,7 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
         ObjectSetting { range: Some(range), ..self }
     }
 
-    /// The entry, standing fixed under the text the object gives where it stands, such as a transposition on a drum
-    /// track.
+    /// The entry, fixed at the text the object gives where it is, such as the type of a track with clips.
     pub fn locked(self, text: LockRule<O, C>) -> ObjectSetting<O, C> {
         ObjectSetting { locked: Some(text), ..self }
     }

@@ -26,8 +26,6 @@ Press `ENTER` on one, or click it, to open its page.
 | --- | --- | --- |
 | Direction | forward | The order in which numbers are taken. See [How a Draw Moves](#how-a-draw-moves). |
 | Slots | 8 | How many numbers the draw can have |
-| Value Min | -99 | The lowest number allowed. Lower ones are raised to it. |
-| Value Max | 99 | The highest number allowed. Higher ones are lowered to it. |
 | Conditions redraw | off | Whether a condition takes a new number. See [Draws in Conditions](#draws-in-conditions). |
 
 The page shows the draw's numbers in a row of slots under its settings. Press
@@ -44,9 +42,8 @@ Down from Conditions redraw to go to them, or click one.
 | `I` | Inserts an empty slot, up to 64 slots |
 | `D` | Removes a slot, down to 1 |
 
-A number stays between Value Min and Value Max. Each edit is one undo step, and
-one `Ctrl+Z` takes back every step of `[` and `]` you took on a slot since the
-cursor came to it.
+A number is from -99 to 99. Each edit is one undo step, and one `Ctrl+Z` takes
+back every step of `[` and `]` you took on a slot since the cursor came to it.
 
 ## How a Draw Moves
 
@@ -109,9 +106,8 @@ BD at 0, a step with Mute When `AD % BD = 0` plays. The number after `%` or
 When](PATTERNS.md#stop-when-restart-when-and-mute-when) describes what each
 one does.
 
-## Reset Draws on a Scene and a Clip
+## Reset Draws on a Scene
 
-The Reset Draws tab on the Scene page and the clip page sends draws back to
-their first slot, so that a verse starts the same way each time. A scene
-resets a draw when it first starts, and not on its repeats. A clip resets a
-draw when it starts, on the scene's first play only.
+The Reset Draws tab on the Scene page sends draws back to their first slot, so
+that a verse starts the same way each time. A scene resets a draw when it
+first starts, and not on its repeats.

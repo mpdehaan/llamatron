@@ -45,7 +45,7 @@ use llamatron_model::objects::plugin_places::PluginPlace;
 use llamatron_model::objects::scale::NamedScale;
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::song::{NewTrack, Song, LIVE_RESPONSIVENESS};
-use llamatron_model::objects::track::{Track, DEFAULT_VELOCITY};
+use llamatron_model::objects::track::Track;
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::{errors, fill, named, names};
@@ -608,7 +608,6 @@ fn pattern_copy(
         pattern,
         passes,
         scale: scale.as_deref(),
-        default_velocity: Some(document.song().default_velocity_of(listened.opened_track)),
     };
     let (copy, track) = one_clip_set(document, setlist.clone(), &clip)?;
     Ok(OneClip { copy, track, scale })
@@ -683,7 +682,6 @@ fn one_clip_copy(document: &Document, trial: &TrialPattern<'_>) -> Result<OneCli
         pattern: &pattern_name,
         passes,
         scale: scale.as_deref(),
-        default_velocity: None,
     };
     let (copy, track) = one_clip_set(document, copy, &clip)?;
     Ok(OneClip { copy, track, scale })
@@ -695,8 +693,8 @@ fn preview_track_name(document: &Document) -> String {
     unique_name(names::MSG_PREVIEW_TRACK_NAME, &names)
 }
 
-/// The one clip a preview's song plays: its new track, the track's instrument, the track's kind, the pattern, its
-/// passes, its scale, and the track's Default velocity if it names one.
+/// The one clip a preview's song plays: its new track, the track's instrument, the track's kind, the pattern, its passes
+/// and its scale.
 struct PreviewClip<'a> {
     track: &'a str,
     instrument: &'a Instrument,
@@ -704,7 +702,6 @@ struct PreviewClip<'a> {
     pattern: &'a str,
     passes: i64,
     scale: Option<&'a str>,
-    default_velocity: Option<i64>,
 }
 
 /// The instrument of a preview's track: a use of the track that has the instrument, a new track's, or the one a MIDI
@@ -736,12 +733,8 @@ fn one_clip_set(
 /// Make a song hold one scene of a preview's clip, on a new track after its own, an edit heard at the clip's restart;
 /// the new track's id.
 fn one_clip_song(song: &mut Song, preview: &PreviewClip<'_>) -> Result<TrackId, ValueError> {
-    let PreviewClip { track, instrument, kind, pattern, passes, scale, default_velocity } =
-        *preview;
+    let PreviewClip { track, instrument, kind, pattern, passes, scale } = *preview;
     let id = song.add_track(&NewTrack { name: track, place: None, kind }, instrument.clone());
-    if let (Some(added), Some(velocity)) = (song.track_mut(id), default_velocity) {
-        added.set(&DEFAULT_VELOCITY, Some(velocity))?;
-    }
     while !song.scenes().is_empty() {
         song.remove_scene(PREVIEW_SCENE);
     }
@@ -896,7 +889,6 @@ mod tests {
     use llamatron_model::objects::instrument::{DEVICE, PREVIEW_WORDS, SOUND, SOUND_ENGINE};
     use llamatron_model::objects::pattern::{load_pattern_over, FADE_IN};
     use llamatron_model::objects::setlist::Item;
-    use llamatron_model::objects::song;
     use llamatron_strings::synths::MSG_PREVIEW_WORDS;
     use llamatron_synthesis::constants::spec;
     use llamatron_synthesis::synth::oscillators::speech::SpeechCue;
@@ -912,29 +904,6 @@ mod tests {
     /// G, and G major's notes on the way up from the G above middle C, as MIDI numbers.
     const G: &str = "G";
     const G_MAJOR_RUN: [i64; 8] = [67, 69, 71, 72, 74, 76, 78, 79];
-
-    /// Listen on a pattern's page opened from a track plays its blank velocities at that track's Default velocity, and
-    /// from no track at the song's (1586 A).
-    #[test]
-    fn listen_plays_at_the_opened_tracks_default_velocity_else_the_songs() {
-        let (pattern, softer) = ("shared tune", 60);
-        let mut set = read_set("pages/listening.yml");
-        let song_name = Document::new(set.clone(), None).current_song_name().to_string();
-        let song = set.song_mut(&song_name).expect("the song");
-        let lead = track_named(song, LEAD).expect("the lead");
-        let track = song.track_mut(lead).expect("the lead");
-        track.set(&DEFAULT_VELOCITY, Some(softer)).expect("a velocity");
-        let document = Document::new(set, None);
-        let heard = |opened_track| {
-            let listened = PatternToHear { pattern: pattern.to_string(), opened_track };
-            let instrument = listened.instrument(&document);
-            let OneClip { copy, track, .. } =
-                pattern_copy(&document, &listened, &instrument).expect("the pattern is in the set");
-            copy.song().default_velocity_of(Some(track))
-        };
-        assert_eq!(heard(Some(lead)), softer, "from the lead's clip");
-        assert_eq!(heard(None), document.song().get(&song::DEFAULT_VELOCITY), "from no track");
-    }
 
     /// Listening plays what is listened to: an instrument's preview copy and a pattern's each hold its clip in their one
     /// scene.

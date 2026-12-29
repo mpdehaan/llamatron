@@ -16,6 +16,8 @@ use llamatron_model::addresses::TrackRef;
 use llamatron_model::commands::command::Command;
 use llamatron_model::fields::shown_numbers::numbered;
 use llamatron_model::file::constants::file_format::SetSectionWords;
+use llamatron_model::objects::generators::arp::MSG_OCTAVE_RANGE_LABEL;
+use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::naming::MAX_NAME_LENGTH;
 use llamatron_model::objects::{pattern, setlist, track};
@@ -25,8 +27,8 @@ use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::text::labels::{
     MSG_ACCENT_LABEL, MSG_DEFAULT_WORDS, MSG_DESCRIPTION_LABEL, MSG_DETAILS_TAB,
-    MSG_LOWEST_OCTAVE_LABEL, MSG_OVER_RAMP_PART, MSG_PROTECTED_LABEL, MSG_VELOCITY_RAMPS_TAB,
-    MSG_WORDS_LABEL, MSG_WORDS_REMARK,
+    MSG_OVER_RAMP_PART, MSG_PROTECTED_LABEL, MSG_VELOCITY_RAMPS_TAB, MSG_WORDS_LABEL,
+    MSG_WORDS_REMARK,
 };
 use llamatron_strings::text::marks::MSG_NONE_SHOWN;
 use llamatron_strings::text::synths::{MSG_FILTER_TAB, MSG_OSCILLATORS_TAB};
@@ -34,7 +36,7 @@ use llamatron_strings::text::synths::{MSG_FILTER_TAB, MSG_OSCILLATORS_TAB};
 use super::*;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::testing::constants::{REDO_KEY, TEST_SCENE, TEST_TRACK, UNDO_KEY, WINDOW_TESTS_FOLDER};
-use crate::testing::live_pages::live_addresses;
+use crate::testing::live_pages::{live_addresses, reader_on_generator};
 use crate::testing::{
     gauge_drag_inputs, key_stroke, press_keys, UiDescriptionReader, UiReaderOpening,
 };
@@ -162,7 +164,10 @@ fn field_named(window: &UiWindow, label: &str) -> FieldId {
 /// undo step (3090 A).
 #[test]
 fn a_step_that_leaves_a_number_as_it_was_leaves_nothing_unsaved() {
-    let (window, _) = on_track_page();
+    let document = fixtures::wizard_song();
+    let scene = document.song().scenes()[0].id();
+    let mut window = UiWindow::new(SetSession::new(document));
+    assert!(window.open(PageAddress::Scene { scene }));
     let mut walk = UiFieldEditWalk { window };
     assert!(!walk.window.session.document.is_dirty(), "the set opens with nothing unsaved");
     let at_lowest = walked_fields(&walk.window).into_iter().find(|field| {
@@ -170,7 +175,7 @@ fn a_step_that_leaves_a_number_as_it_was_leaves_nothing_unsaved() {
             matches!((row.effective, row.range), (PlainValue::Whole(held), Some((lowest, _))) if held == lowest)
         })
     });
-    let field = at_lowest.expect("a number at the lowest of its range on the track's page");
+    let field = at_lowest.expect("a number at the lowest of its range on the scene's page");
     let steps = walk.steps();
     walk.put_cursor(&field);
     press_keys(&mut walk.window, &[STEP_DOWN]);
@@ -759,20 +764,19 @@ fn saving_with_the_cursor_on_a_gauge_saves_the_value_shown() {
     assert_eq!(shown_value(&reader, CUTOFF), saved, "the presses after the save are one step");
 }
 
-/// On a number that is not a gauge, a track's Lowest octave, each press of `]` is an undo step of its own.
+/// On a number that is not a gauge, an Arp's Octave range, each press of `]` is an undo step of its own.
 #[test]
 fn each_press_on_a_number_that_is_no_gauge_is_an_undo_step_of_its_own() {
-    let (window, _) = on_track_page();
-    let mut reader = UiDescriptionReader::of(window);
-    assert!(reader.move_to(MSG_LOWEST_OCTAVE_LABEL));
+    let mut reader = reader_on_generator(generators::ARP);
+    assert!(reader.move_to(MSG_OCTAVE_RANGE_LABEL));
     let mut values = Vec::new();
     for _ in 0..PRESSES {
-        values.push(shown_value(&reader, MSG_LOWEST_OCTAVE_LABEL));
+        values.push(shown_value(&reader, MSG_OCTAVE_RANGE_LABEL));
         reader.press(STEP_UP);
-        assert_ne!(Some(&shown_value(&reader, MSG_LOWEST_OCTAVE_LABEL)), values.last());
+        assert_ne!(Some(&shown_value(&reader, MSG_OCTAVE_RANGE_LABEL)), values.last());
     }
     for before in values.iter().rev() {
         reader.press(UNDO_KEY);
-        assert_eq!(&shown_value(&reader, MSG_LOWEST_OCTAVE_LABEL), before);
+        assert_eq!(&shown_value(&reader, MSG_OCTAVE_RANGE_LABEL), before);
     }
 }

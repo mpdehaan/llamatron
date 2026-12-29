@@ -10,13 +10,9 @@ impl TrackWords {
     pub const TRACK_TYPE: &'static str = "track_type";
     pub const MUTE: &'static str = "mute";
     pub const SOLO: &'static str = "solo";
-    pub const TRANSPOSE: &'static str = "transpose";
-    pub const LOWEST_OCTAVE: &'static str = "lowest_octave";
-    pub const HIGHEST_OCTAVE: &'static str = "highest_octave";
     pub const CC: &'static str = "cc";
     pub const GROOVE: &'static str = "groove";
     pub const INSTRUMENT: &'static str = "instrument";
-    pub const DEFAULT_VELOCITY: &'static str = "default_velocity";
     pub const ACCENT: &'static str = "accent";
     pub const VELOCITY: &'static str = "velocity";
     pub const CHAINS: &'static str = "chains";

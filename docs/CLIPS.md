@@ -53,7 +53,6 @@ installed.
 | --- | --- |
 | Name | A name for the clip, shown on Arrange and used in Live. By default it is the pattern's name. `Bksp` clears it. |
 | Pattern order | The order in which several patterns play. See [Pattern Lists](#pattern-lists). |
-| Step direction | The direction each pattern's steps play. By default it is the pattern's own, shown as `forward (from pattern)`. |
 | Repeat | How many times the clip plays, from 1 to 9999. It is then silent until the scene ends. |
 | Loop | Plays the clip until the scene ends. |
 | Morph to, Morph direction | A pattern to change into. These show when Repeat is above 1. See [Morphing](#morphing). |
@@ -69,7 +68,6 @@ The first box of each of these tabs says what the tab does.
 | Tab | What it is for |
 | --- | --- |
 | Velocity Ramps | Fading the clip in and out. See [Velocity and Velocity Ramps](SCENES.md#velocity-and-velocity-ramps). |
-| Reset Draws | The draws to start again when the clip starts. See [Draws](DRAWS.md#reset-draws-on-a-scene-and-a-clip). |
 | Chords, Arp, Accompaniment, Musician, Timing, Phrasing | Generators built into the clip, off by default. Turn one on with Enabled, or with a click on the square after the name of its tab: `□` is off, and `▣` is on. One that is on replaces the track's of the same kind. A drum track's clips have no Chords, Accompaniment or Phrasing tab, and a kit's no Arp. |
 | More Generators | Other generators. See [More Generators](#more-generators). |
 
@@ -115,9 +113,9 @@ Set Repeat above 1, choose a pattern with Morph to, and choose where the
 change starts with Morph direction. `left`, `right` and `middle` are the
 choices.
 
-The second pattern is looped or cut to the clip's length. It plays in the
-clip's Step direction if one is set, and otherwise in its own. CC values also
-morph. Grab steps in the second pattern are ignored.
+The second pattern is looped or cut to the clip's length. It plays in its own
+Step direction. CC values also morph. Grab steps in the second pattern are
+ignored.
 
 ## Grabbing Notes
 
@@ -135,7 +133,7 @@ arpeggio takes the arpeggio's notes.
 If the other track plays a chord, the step takes its root. If the step has a
 chord of its own, that chord is built on the grabbed note. When the bass plays
 D and the step's chord is `m7`, the step plays D, F, A and C. The chords `3`
-to `13` add notes from the clip's scale. The track's Transpose still applies.
+to `13` add notes from the clip's scale.
 
 A track can grab from a track that also grabs. Two tracks cannot grab from
 each other, and the clip page says which clips to change.

@@ -26,10 +26,10 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::labels::{
-    PageName, MSG_DETAILS_TAB, MSG_DIRECTION_LABEL, MSG_ENTRY_SIZE_LABEL, MSG_MIDI_ENGINE,
-    MSG_NAME_LABEL, MSG_NO_DRAWS_CONFIGURED, MSG_OFF_ENGINE, MSG_OVER_RAMP_PART,
-    MSG_PATTERN_ORDER_LABEL, MSG_RESET_DRAWS_TAB, MSG_STEP_SIZE_LABEL, MSG_TIME_SIGNATURE_LABEL,
-    MSG_TRACK_SETTINGS_TAB, MSG_VELOCITY_RAMPS_TAB,
+    PageName, MSG_DETAILS_TAB, MSG_ENTRY_SIZE_LABEL, MSG_MIDI_ENGINE, MSG_NAME_LABEL,
+    MSG_NO_DRAWS_CONFIGURED, MSG_OFF_ENGINE, MSG_OVER_RAMP_PART, MSG_PATTERN_ORDER_LABEL,
+    MSG_RESET_DRAWS_TAB, MSG_STEP_SIZE_LABEL, MSG_TIME_SIGNATURE_LABEL, MSG_TRACK_SETTINGS_TAB,
+    MSG_VELOCITY_RAMPS_TAB,
 };
 use llamatron_strings::marks::MSG_CONFIGURE_STEPS;
 use llamatron_strings::messages::MSG_PATTERN_FOR_CLIP_TITLE;
@@ -547,7 +547,7 @@ fn up_from_the_top_of_a_column_goes_to_the_field_standing_above_it_across_bands(
         reader.cursor()
     };
     let name = reader.field_place(None, "Name");
-    assert_eq!(up_from(&mut reader, "Notes", "Transpose"), Some(name));
+    assert_eq!(up_from(&mut reader, "Notes", "Accent"), Some(name));
     reader.press(Key::Up);
     let tab = Some(reader.tab_place(MSG_TRACK_SETTINGS_TAB));
     assert_eq!(reader.cursor(), tab, "Up from the top field reaches the row of tabs");
@@ -831,7 +831,7 @@ fn a_scenes_reset_draws_tab_says_no_draws_are_configured_where_no_draw_holds_val
 }
 
 /// A clip with no name of its own shows its first pattern's name alone, also once the pattern is renamed; a name typed
-/// replaces it, and Bksp gives the pattern's back. A step direction left out still says where it comes from.
+/// replaces it, and Bksp gives the pattern's back.
 #[test]
 fn a_clip_with_no_name_of_its_own_shows_only_its_patterns_name() {
     let (pattern, renamed, typed) = ("stabs", "stabs again", "hits");
@@ -843,8 +843,6 @@ fn a_clip_with_no_name_of_its_own_shows_only_its_patterns_name() {
     };
     let alone = |name: &str| (name.to_string(), None);
     assert_eq!(shown(&reader, MSG_NAME_LABEL), alone(pattern));
-    let (_, source) = shown(&reader, MSG_DIRECTION_LABEL);
-    assert_eq!(source, InheritedFrom::Pattern.source_text());
 
     let type_name = |reader: &mut UiDescriptionReader, name: &str| {
         assert!(reader.move_to(MSG_NAME_LABEL));

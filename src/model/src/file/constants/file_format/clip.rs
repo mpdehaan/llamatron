@@ -11,7 +11,6 @@ impl ClipSlotWords {
     pub const PATTERN_ORDER: &'static str = "pattern_order";
     pub const LOOP: &'static str = "loop";
     pub const REPEAT: &'static str = "repeat";
-    pub const DIRECTION: &'static str = "direction";
     pub const MORPH_TO: &'static str = "morph_to";
     pub const MORPH_STYLE: &'static str = "morph_style";
     pub const GRAB_TRACK: &'static str = "grab_track";

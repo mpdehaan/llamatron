@@ -1,4 +1,4 @@
-# A track whose Lowest octave is above its Highest; both open at their defaults.
+# A tune whose first note is middle C, in a set that does not say how its octaves are numbered.
 scales:
   - { name: c_major, root: C, type: major }
 
@@ -12,7 +12,7 @@ songs:
     scale: c_major
 
     tracks:
-      - { id: 1, name: lead, lowest_octave: 6, highest_octave: 3 }
+      - { id: 1, name: lead }
 
     scenes:
       - { id: 1, name: one }

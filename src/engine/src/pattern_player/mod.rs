@@ -33,7 +33,7 @@ use llamatron_model::objects::pattern::rows::{
 use llamatron_model::objects::pattern::{Pattern, DIRECTION};
 use llamatron_model::objects::setlist::shown::note_error_text;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::song::Song;
+use llamatron_model::objects::song::{self, Song};
 use llamatron_model::objects::track::{self, Track};
 use llamatron_model::values::note::{NoteError, Spelling, MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_model::values::scale::Scale;
@@ -99,12 +99,11 @@ pub(crate) enum PassUse {
     Target,
 }
 
-/// What a clip asks of one pass through a pattern: the pattern by name, the direction it overrides the pattern's
-/// with, where the pass starts in the clip, the registers its statements read, and what the pass is for.
+/// What a clip asks of one pass through a pattern: the pattern by name, where the pass starts in the clip, the registers
+/// its statements read, and what the pass is for.
 #[derive(Clone, Copy)]
 pub(crate) struct PassCall<'a> {
     pub(crate) pattern_name: &'a str,
-    pub(crate) direction: Option<StepDirection>,
     pub(crate) start: Rational,
     pub(crate) registers: &'a DrawAccess,
     pub(crate) pass_use: PassUse,
@@ -142,7 +141,6 @@ struct PlayedPattern {
     steps: Rc<PatternSteps>,
     step_length: Rational,
     pass_length: Rational,
-    /// The direction the pattern's steps are played in where the clip names none.
     direction: StepDirection,
     drum: bool,
     /// The octave a step plays in where it names none.
@@ -154,7 +152,6 @@ pub(crate) struct PatternPlayer<'a> {
     setlist: &'a Setlist,
     scene: &'a SceneRepeat<'a>,
     scale_name: Option<String>,
-    transpose: i64,
     default_velocity: i64,
     accent: i64,
     kit_notes: KitNotes,
@@ -248,8 +245,7 @@ impl<'a> PatternPlayer<'a> {
             setlist,
             scene,
             scale_name,
-            transpose: track.transpose(),
-            default_velocity: song.default_velocity_of(Some(track.id())),
+            default_velocity: song.get(&song::DEFAULT_VELOCITY),
             accent: track.get(&track::ACCENT),
             kit_notes: KitNotes::of(song, track),
         }
@@ -334,25 +330,24 @@ impl<'a> PatternPlayer<'a> {
         StepDraws { resets: step.draws_reset(), drawn }
     }
 
-    /// One pass through a pattern, its steps in the pattern's direction unless the call's direction overrides it,
-    /// starting where the call says in the clip, where a grab step looks.
+    /// One pass through a pattern, its steps in the pattern's direction, starting where the call says in the clip, where a
+    /// grab step looks.
     pub(crate) fn play_pass(
         &self,
         call: &PassCall<'_>,
         rolls: &mut SeededRandom,
         order: &mut StepOrder,
     ) -> Rendered<Pass> {
-        let PassCall { pattern_name, direction, start, registers, pass_use } = *call;
+        let PassCall { pattern_name, start, registers, pass_use } = *call;
         let pattern = self.played_pattern(pattern_name)?;
         let step_length = pattern.step_length;
         let pass_length = pattern.pass_length;
         let where_ = named(errors::ERR_WHERE_PATTERN, &[(fill::NAME, pattern_name.into())]);
         let pattern_steps = &pattern.steps;
-        let direction = direction.unwrap_or(pattern.direction);
         let steps = order.next_steps(
             &crate::constants::name_templates::step_order_seed(pattern_name),
             pattern_steps.values.len(),
-            direction,
+            pattern.direction,
         );
         // Only a pass the clip plays grabs and changes the registers; the pass a morph aims at does neither.
         let played = pass_use == PassUse::Played;
@@ -498,12 +493,11 @@ impl<'a> PatternPlayer<'a> {
             .clamp(MIN_VELOCITY, MAX_VELOCITY);
         let ratchet = values.ratchet.filter(|ratchet| *ratchet != 0).unwrap_or(DEFAULT_RATCHET);
         let offset = values.ratchet_offset.unwrap_or(0);
-        let transpose = if drum { 0 } else { self.transpose };
         let slice_length = length / Rational::whole(ratchet as i128);
         let play = StepInputs { values, length: slice_length, velocity, octave, drum, where_ };
         let mut slices = Vec::new();
         for place in 0..ratchet {
-            let shift = transpose + note_moved + place * offset;
+            let shift = note_moved + place * offset;
             // Only the last slice glides into what follows the step.
             let glide = if values.glide && place == ratchet - 1 {
                 NoteGlide::IntoNext

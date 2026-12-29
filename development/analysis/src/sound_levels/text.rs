@@ -23,6 +23,5 @@ pub(super) const MSG_THE_BAND: &str = "the band";
 
 /// What sets a velocity.
 pub(super) const MSG_FROM_PATTERN: &str = "the pattern";
-pub(super) const MSG_FROM_TRACK_DEFAULT: &str = "the track's Default velocity";
 pub(super) const MSG_FROM_SONG: &str = "the song's Default velocity";
 pub(super) const MSG_FROM_WITH_PERCENT: &str = "{what}, the track's Velocity at {percent}%";

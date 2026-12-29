@@ -560,15 +560,14 @@ pub enum CellEdge {
     Covered,
 }
 
-/// What a cell of the piano roll holds: a note of the pitch, a note whose chord's root is moved or left out, one of a
-/// chord's other notes, nothing, or nothing where the pitch is outside the pattern's range.
+/// What is on a cell of the piano roll: a note of the pitch, a note whose chord's root is moved or left out, one of a
+/// chord's other notes, or nothing.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum CellKind {
     Note,
     Hollow,
     Ghost,
     Empty,
-    OutOfRange,
 }
 
 impl CellKind {
@@ -578,7 +577,7 @@ impl CellKind {
             CellKind::Note => Some(Role::Note),
             CellKind::Hollow => Some(Role::HollowNote),
             CellKind::Ghost => Some(Role::ChordNote),
-            CellKind::Empty | CellKind::OutOfRange => None,
+            CellKind::Empty => None,
         }
     }
 }
@@ -660,15 +659,11 @@ pub fn roll_row_line(row: &RollRow, label_width: usize) -> Text {
     row.label_kind.append_label(&mut line, &row.label, label_width);
     for (_, _, cell) in &row.steps {
         line.append(SPACE, Styles::PLAIN);
-        if cell.kind == CellKind::OutOfRange {
-            line.append(marks::MSG_OUT_OF_RANGE_CELL, Styles::DIM);
-        } else {
-            let mut characters = vec![SPACE.to_string(); CELL_WIDTH];
-            if let Some(mark) = &cell.mark {
-                characters[cell.mark_column()] = mark.clone();
-            }
-            line.append(&fit(&characters.concat(), CELL_WIDTH), Styles::PLAIN);
+        let mut characters = vec![SPACE.to_string(); CELL_WIDTH];
+        if let Some(mark) = &cell.mark {
+            characters[cell.mark_column()] = mark.clone();
         }
+        line.append(&fit(&characters.concat(), CELL_WIDTH), Styles::PLAIN);
     }
     line.append(SPACE, Styles::PLAIN);
     line

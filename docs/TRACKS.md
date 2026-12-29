@@ -53,9 +53,6 @@ of the same kind. The tab lists the clips that do.
 | Kind | Shows whether the track is `Melodic`, `Drum voice` or `Drum kit`. The kind is chosen when the track is made, and cannot be changed. |
 | Mute | Silences the track in playback and in the MIDI and WAV exports. It is switched off in a Live set. Other tracks can still grab its notes. |
 | Groove | Plays the track's clips with a groove, in place of the scene's or the song's. `off` plays them straight. `Bksp` goes back to the scene's or the song's. See [Grooves](GROOVES.md). |
-| Transpose | Moves every note along the scale, from -24 to 24. In a seven-note scale, 7 is an octave. It has no effect on drum patterns. |
-| Lowest octave, Highest octave | The octaves the instrument can play. The piano roll marks notes outside them, when only this track plays the pattern. By default the range is all of MIDI. |
-| Default velocity | The velocity of a step that has none of its own, from 1 to 127. By default it comes from the song, shown as `100 (from song)`. `Bksp` gives it back to the song. |
 | Accent | How much a step's Accent adds to its velocity, from 0 to 127. The default is `+15`. |
 | Velocity | How loud the track plays, from 0% to 200%. The default is 100%. It combines with the velocity of the scene and the clip. See [Velocity and Velocity Ramps](SCENES.md#velocity-and-velocity-ramps). |
 

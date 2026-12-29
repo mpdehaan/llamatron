@@ -5,7 +5,7 @@
 //! glass: Up and Down first to the next field of the field's own column, and
 //! only where the column ends there, across to the band above or below: to the column at the same place in its row where there is
 //! one (Drone's OSCILLATORS and TONE, whatever their widths); else to its nearest field that overlaps the field across,
-//! else to its nearest field (as Up from Transpose reaches the track's Name), never to another column of the field's own
+//! else to its nearest field (as Up from Accent reaches the track's Name), never to another column of the field's own
 //! band. A group's list, such as a clip's patterns, is its first column, crossed to as any column is: Down arrives on
 //! its first row, as from a clip's Name, and Up on its last. Left
 //! and Right first to the nearest field on the field's own line, and only where none stands there, to the row nearest

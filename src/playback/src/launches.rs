@@ -28,7 +28,7 @@ use llamatron_model::objects::midi_devices::MidiDevice;
 use llamatron_model::objects::pattern::notes::note_span;
 use llamatron_model::objects::plugin_effects::track_plugin_effects;
 use llamatron_model::objects::plugin_places::PluginPlace;
-use llamatron_model::objects::song::TEMPO;
+use llamatron_model::objects::song::{DEFAULT_VELOCITY, TEMPO};
 #[cfg(feature = "testing")]
 use llamatron_plugin_host::shared_block::SharedBlock;
 use llamatron_strings::{fill, messages, named};
@@ -710,8 +710,7 @@ impl Playback {
     }
 
     /// Listen to one drum of a kit once, by its General MIDI number, through the kit's instrument, by its key, at the
-    /// Default velocity of the instrument's track, in place of the song where it plays; refused where the instrument
-    /// cannot sound.
+    /// song's Default velocity, in place of the song where it plays; refused where the instrument cannot sound.
     pub fn listen_to_drum(
         &mut self,
         document: &Document,
@@ -722,9 +721,7 @@ impl Playback {
             return Err(refusal);
         }
         self.stop_song();
-        let track = InstrumentOwner::of_key(instrument).map(|owner| owner.track);
-        let velocity = document.song().default_velocity_of(track);
-        let drum = (drum, velocity);
+        let drum = (drum, document.song().get(&DEFAULT_VELOCITY));
         Ok(self.listen(document, Some(instrument), |preview| {
             preview.play_drum(document, instrument, drum)
         })?)

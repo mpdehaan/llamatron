@@ -55,9 +55,8 @@ enum RollPitches {
     HalfSteps,
 }
 
-/// What a piano roll reads of the set around its pattern: what its rows stand for, how long a step is, the octaves its
-/// notes are in, and whether they sound for as long as they last. A pattern draws the same notes wherever this is the
-/// same.
+/// What a piano roll reads of the set around its pattern: what its rows stand for, how long a step is, and whether its
+/// notes sound for as long as they last. A pattern draws the same notes wherever this is the same.
 #[derive(Clone, PartialEq)]
 pub struct RollContext {
     pitches: RollPitches,
@@ -70,7 +69,6 @@ pub struct RollContext {
     scale_steps: Vec<i64>,
     pub step_size: Rational,
     pub default_octave: i64,
-    octaves: Option<(i64, i64)>,
     plays_lengths: bool,
 }
 
@@ -136,7 +134,6 @@ impl RollContext {
             scale_steps,
             step_size,
             default_octave: setlist.pattern_default_octave(pattern),
-            octaves: clips.octave_range(),
             plays_lengths: listened_among(scope, clips, None).plays_lengths(setlist),
         }
     }
@@ -598,15 +595,6 @@ impl<'a> Roll<'a> {
 
     pub fn starts_an_octave(&self, pitch: i64) -> bool {
         pitch.rem_euclid(self.context.per_octave) == 0
-    }
-
-    pub fn in_range(&self, pitch: i64) -> bool {
-        match self.context.octaves {
-            None => true,
-            Some((lowest, highest)) => {
-                (lowest..=highest).contains(&pitch.div_euclid(self.context.per_octave))
-            }
-        }
     }
 
     /// Whether a step sounds and switches its instrument's keys.

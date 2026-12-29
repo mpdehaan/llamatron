@@ -39,14 +39,12 @@ const OVERVIEW_TOP: usize = 1;
 /// The lines between a grid and the line under it that describes the cursor's step.
 const LINES_AFTER_GRID: usize = 2;
 
-/// A cell of the roll: its pitch and step, the cursor's step where the cursor is on its row, and whether its pitch is
-/// in the pattern's range.
+/// A cell of the roll: its pitch and step, and the cursor's step where the cursor is on its row.
 #[derive(Clone, Copy)]
 struct RollStep {
     pitch: i64,
     step: usize,
     cursor_step: Option<usize>,
-    in_range: bool,
 }
 
 /// The steps on screen, from the first to before the last, the steps that start a beat, and the cursor's pitch.
@@ -219,17 +217,13 @@ impl<'a> PatternDrawing<'a> {
     fn pitch_row(&self, roll: &Roll<'_>, pitch: i64, window: &VisibleSteps) -> RollPart {
         let (first, last, beats) = (window.first, window.last, &window.beats);
         let on_row = pitch == window.cursor_pitch;
-        let in_range = roll.in_range(pitch);
         let step = self.cursor.step;
-        let label_kind = if on_row || (in_range && roll.is_degree(pitch)) {
-            LabelKind::Plain
-        } else {
-            LabelKind::Dim
-        };
+        let label_kind =
+            if on_row || roll.is_degree(pitch) { LabelKind::Plain } else { LabelKind::Dim };
         let cursor_step = on_row.then_some(step);
         let steps = (first..last)
             .map(|each| {
-                let at = RollStep { pitch, step: each, cursor_step, in_range };
+                let at = RollStep { pitch, step: each, cursor_step };
                 let (edge, cell) = step_cell(roll, &at, first);
                 (each, edge, cell)
             })
@@ -302,11 +296,10 @@ fn note_mark(roll: &Roll<'_>, start: usize) -> Option<String> {
 
 /// A cell of the roll on a step and the edge before it, the first step on screen being `first`.
 fn step_cell(roll: &Roll<'_>, at: &RollStep, first: usize) -> (CellEdge, RollCell) {
-    let RollStep { pitch, step, cursor_step, in_range } = *at;
+    let RollStep { pitch, step, cursor_step } = *at;
     let Some(note) = roll.note_on(pitch, step) else {
         let selected = cursor_step == Some(step);
-        let kind = if selected || in_range { CellKind::Empty } else { CellKind::OutOfRange };
-        return (CellEdge::Divider, RollCell::of(kind, selected));
+        return (CellEdge::Divider, RollCell::of(CellKind::Empty, selected));
     };
     let is_inside = note.first_step() < step && step > first;
     (if is_inside { CellEdge::Covered } else { CellEdge::Divider }, covered_cell(roll, at, note))

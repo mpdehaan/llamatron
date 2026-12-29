@@ -6,12 +6,14 @@
 
 use llamatron_math::Rational;
 use llamatron_model::commands::command::Command;
+use llamatron_model::objects::generators::arp::{
+    MSG_AFTER_CHORD_NAME, MSG_AFTER_EACH_NOTE_NAME, MSG_OCTAVE_JUMP_LABEL, MSG_OCTAVE_RANGE_LABEL,
+};
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_session::input::key::Key;
 use llamatron_strings::text::labels::{
-    MSG_ACCENT_LABEL, MSG_DESCRIPTION_LABEL, MSG_EVERY_CLIP_RESTART, MSG_MUTE_LABEL,
-    MSG_NAME_LABEL, MSG_ON_NEW_SCENE_RESTART, MSG_RESTART_LABEL, MSG_TRANSPOSE_LABEL,
-    MSG_VELOCITY_PERCENT_LABEL, MSG_WHOLE_SONG_RESTART,
+    MSG_ACCENT_LABEL, MSG_DESCRIPTION_LABEL, MSG_MUTE_LABEL, MSG_NAME_LABEL,
+    MSG_VELOCITY_PERCENT_LABEL,
 };
 use llamatron_strings::text::marks::MSG_NONE_SHOWN;
 
@@ -23,11 +25,13 @@ use crate::testing::live_pages::reader_on_generator;
 use crate::testing::{UiDescriptionReader, UiReaderOpening};
 use crate::window::input::UiClickCount;
 
-/// What a track's Accent and Transpose are at first, their ends, a number between, and one past either's highest.
+/// What a track's Accent and an Arp's Octave range are at first, the highest of each and a number between, and one past
+/// either's highest.
 const FIRST_ACCENT: i64 = 15;
 const HIGHEST_ACCENT: i64 = 127;
-const FIRST_TRANSPOSE: i64 = 0;
-const HIGHEST_TRANSPOSE: i64 = 24;
+const FIRST_OCTAVE_RANGE: i64 = 1;
+const HIGHEST_OCTAVE_RANGE: i64 = 4;
+const TYPED_OCTAVE_RANGE: i64 = 3;
 /// A track's Velocity at first, a percentage from 0 to 200, and a twentieth of that range.
 const FIRST_VELOCITY: i64 = 100;
 const VELOCITY_STEP: i64 = 10;
@@ -127,10 +131,10 @@ fn double_click(reader: &mut UiDescriptionReader, label: &str) {
     assert!(reader.click(label, UiClickCount::Double), "the page shows {label}");
 }
 
-/// The last of an Arp's Restart's choices, picked by the pointer in the list a click opens.
-fn click_whole_song(reader: &mut UiDescriptionReader, label: &str) {
+/// The last of an Arp's Octave jump's choices, picked by the pointer in the list a click opens.
+fn click_after_each_note(reader: &mut UiDescriptionReader, label: &str) {
     assert!(reader.click(label, UiClickCount::Single), "the page shows {label}");
-    assert!(reader.click_subwindow_row(MSG_WHOLE_SONG_RESTART), "a click opens the list");
+    assert!(reader.click_subwindow_row(MSG_AFTER_EACH_NOTE_NAME), "a click opens the list");
 }
 
 const NUMBER_TYPED: UiOutcome = UiOutcome::Shows(UiControlValue::Number(TYPED_NUMBER));
@@ -220,39 +224,41 @@ const PERCENTAGE: UiUsedControl = UiUsedControl {
     ],
 };
 
+const OCTAVE_RANGE_TYPED: UiOutcome = UiOutcome::Shows(UiControlValue::Number(TYPED_OCTAVE_RANGE));
+
 const NUMBER: UiUsedControl = UiUsedControl {
-    open: on_track,
-    label: MSG_TRANSPOSE_LABEL,
-    first: UiControlValue::Number(FIRST_TRANSPOSE),
+    open: on_arp,
+    label: MSG_OCTAVE_RANGE_LABEL,
+    first: UiControlValue::Number(FIRST_OCTAVE_RANGE),
     ways: &[
         (
             "] pressed",
             |reader, _| drop(reader.press(STEP_UP)),
-            UiOutcome::Shows(UiControlValue::Number(FIRST_TRANSPOSE + 1)),
+            UiOutcome::Shows(UiControlValue::Number(FIRST_OCTAVE_RANGE + 1)),
         ),
         (
-            "[ pressed",
+            "[ pressed on its lowest",
             |reader, _| drop(reader.press(STEP_DOWN)),
-            UiOutcome::Shows(UiControlValue::Number(FIRST_TRANSPOSE - 1)),
+            UiOutcome::ChangesNothing,
         ),
-        ("digits typed", |reader, _| type_digits(reader, TYPED_NUMBER), NUMBER_TYPED),
+        ("a digit typed", |reader, _| type_digits(reader, TYPED_OCTAVE_RANGE), OCTAVE_RANGE_TYPED),
         (
             "a number typed in the box ENTER opens",
-            |reader, _| answer_enter(reader, &TYPED_NUMBER.to_string()),
-            NUMBER_TYPED,
+            |reader, _| answer_enter(reader, &TYPED_OCTAVE_RANGE.to_string()),
+            OCTAVE_RANGE_TYPED,
         ),
         (
             "a number typed in the box a double click opens",
             |reader, label| {
                 double_click(reader, label);
-                answer_box(reader, &TYPED_NUMBER.to_string());
+                answer_box(reader, &TYPED_OCTAVE_RANGE.to_string());
             },
-            NUMBER_TYPED,
+            OCTAVE_RANGE_TYPED,
         ),
         (
             "a number past its highest typed",
             |reader, _| answer_enter(reader, &PAST_THE_HIGHEST.to_string()),
-            UiOutcome::Shows(UiControlValue::Number(HIGHEST_TRANSPOSE)),
+            UiOutcome::Shows(UiControlValue::Number(HIGHEST_OCTAVE_RANGE)),
         ),
         ("a word typed", |reader, _| answer_enter(reader, TYPED_NAME), UiOutcome::IsRefused),
     ],
@@ -260,23 +266,23 @@ const NUMBER: UiUsedControl = UiUsedControl {
 
 const CHOICE: UiUsedControl = UiUsedControl {
     open: on_arp,
-    label: MSG_RESTART_LABEL,
-    first: UiControlValue::Text(MSG_EVERY_CLIP_RESTART),
+    label: MSG_OCTAVE_JUMP_LABEL,
+    first: UiControlValue::Text(MSG_AFTER_CHORD_NAME),
     ways: &[
         (
             "] pressed",
             |reader, _| drop(reader.press(STEP_UP)),
-            UiOutcome::Shows(UiControlValue::Text(MSG_ON_NEW_SCENE_RESTART)),
+            UiOutcome::Shows(UiControlValue::Text(MSG_AFTER_EACH_NOTE_NAME)),
         ),
         (
             "[ pressed on the first choice, which goes round to the last",
             |reader, _| drop(reader.press(STEP_DOWN)),
-            UiOutcome::Shows(UiControlValue::Text(MSG_WHOLE_SONG_RESTART)),
+            UiOutcome::Shows(UiControlValue::Text(MSG_AFTER_EACH_NOTE_NAME)),
         ),
         (
             "a row clicked",
-            click_whole_song,
-            UiOutcome::Shows(UiControlValue::Text(MSG_WHOLE_SONG_RESTART)),
+            click_after_each_note,
+            UiOutcome::Shows(UiControlValue::Text(MSG_AFTER_EACH_NOTE_NAME)),
         ),
         (
             "a row chosen by keys",
@@ -285,7 +291,7 @@ const CHOICE: UiUsedControl = UiUsedControl {
                     reader.press(key);
                 }
             },
-            UiOutcome::Shows(UiControlValue::Text(MSG_ON_NEW_SCENE_RESTART)),
+            UiOutcome::Shows(UiControlValue::Text(MSG_AFTER_EACH_NOTE_NAME)),
         ),
         (
             "ENTER on the row the list opens on",

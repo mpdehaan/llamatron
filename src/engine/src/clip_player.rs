@@ -47,7 +47,7 @@ use crate::pattern_player::{Pass, PassCall, PassUse, PatternPlayer, PatternPlaye
 use crate::pattern_plays::{PatternPlay, PatternPlays};
 use crate::realizer::generator_steps::{GeneratorRunId, GeneratorStep};
 use crate::realizer::{ClipLocation, SceneRepeat, SongRealizer};
-use crate::registers::{draw_place, DrawAccess};
+use crate::registers::DrawAccess;
 use crate::said_lines::{count_said, line_cues, Cueing, LineCue, PassCounts, WordsLines};
 use crate::sound::Playable;
 use crate::timing::note_starts;
@@ -116,10 +116,6 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let track = self.realizer.track(self.track)?;
         let scale = self.clip_scale()?;
         let counting = self.registers.is_counting();
-        let resets = draw_places(&self.clip_slot.get(&clip::RESET_DRAWS));
-        if !resets.is_empty() && self.scene.first_play {
-            self.registers.as_clip_starts(&resets);
-        }
         // A clip played to count its draws grabs nothing and runs through no generator or shape, none of which changes what
         // its steps draw or how long it lasts.
         let grab_track = self.clip_slot.own(&clip::GRAB_TRACK).filter(|_| !counting);
@@ -610,9 +606,9 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         Ok(PlayedPasses { clip, keyswitches: so_far.keyswitches, plays })
     }
 
-    /// A pass part way through the clip's morph into its target: the target, played in the clip's direction or its own and
-    /// keeping its place from pass to pass, comes in further each repeat, from none of it on the first to all on the last. A
-    /// pass a statement cut short, or one with no positions, is left as it played.
+    /// A pass part way through the clip's morph into its target: the target, which continues from pass to pass where it
+    /// was, comes in further each repeat, from none of it on the first to all on the last. A pass a statement cut short,
+    /// or one with no positions, is left as it played.
     fn morphed(
         &self,
         played: Pass,
@@ -633,10 +629,8 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             return Ok(played);
         }
         let mode = self.clip_slot.get(&clip::MORPH_STYLE);
-        let direction = self.clip_slot.own(&clip::DIRECTION);
         let target_call = PassCall {
             pattern_name: &target_name,
-            direction,
             start,
             registers: self.registers,
             pass_use: PassUse::Target,
@@ -664,7 +658,6 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
     ) -> Rendered<Pass> {
         let (names, start) = (&pass.names, pass.start);
         let player = passing.player;
-        let direction = self.clip_slot.own(&clip::DIRECTION);
         let place_of = |name: &str, start: Rational, played: &Pass| PatternPlay {
             name: name.to_string(),
             place: ClipSpan { start, end: start + played.length },
@@ -673,7 +666,6 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         if names.len() == 1 {
             let call = PassCall {
                 pattern_name: &names[0],
-                direction,
                 start,
                 registers: self.registers,
                 pass_use: PassUse::Played,
@@ -688,7 +680,6 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         for (place, name) in names.iter().enumerate() {
             let call = PassCall {
                 pattern_name: name,
-                direction,
                 start: start + so_far.length,
                 registers: self.registers,
                 pass_use: PassUse::Played,
@@ -836,14 +827,6 @@ fn held_through_rests(mut sounds: Vec<Playable>, extra: Rational) -> Vec<Playabl
     }
     sounds[first_rest - 1] = Playable::held(sound.lasting(Some(sound.place() + extra)), *length);
     sounds
-}
-
-/// The places of the draws named, each once, in order.
-pub(crate) fn draw_places(names: &[String]) -> Vec<usize> {
-    let mut places: Vec<usize> = names.iter().filter_map(|name| draw_place(name)).collect();
-    places.sort();
-    places.dedup();
-    places
 }
 
 /// A keyswitch still held where the passes so far ended, lengthened by the ties a new pass starts with, as its note is.

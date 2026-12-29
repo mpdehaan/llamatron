@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The clips of a set that play a pattern, found once for all that follows from them: the scales the pattern plays in,
-//! the octaves of the track that plays it, and the track it is listened to through.
+//! and the track it is listened to through.
 
 use std::collections::HashMap;
 
@@ -18,7 +18,7 @@ use crate::objects::pattern::notes::{
 use crate::objects::scene::Scene;
 use crate::objects::setlist::Setlist;
 use crate::objects::song::{self, Song};
-use crate::objects::track::{self, Track};
+use crate::objects::track::Track;
 
 /// A clip and its place: its song and the song's name, its scene and its track.
 #[derive(Clone, Copy)]
@@ -118,16 +118,6 @@ impl<'a> PlayingClips<'a> {
         let names = song.own(&song::SCALE).into_iter().chain(self.scales());
         let sizes = names.map(|scale| scale_half_steps(self.setlist, &scale).len());
         sizes.max().unwrap_or(DEGREE_LIMIT_WITHOUT_A_SCALE)
-    }
-
-    /// The octaves of the track that plays the pattern; none where several tracks do, or none.
-    pub fn octave_range(&self) -> Option<(i64, i64)> {
-        let first = self.clips.first()?;
-        let is_first = |other: &PlacedClip<'_>| {
-            (other.song_name, other.track) == (first.song_name, first.track)
-        };
-        let track = first.song.track(first.track).filter(|_| self.clips.iter().all(is_first))?;
-        Some((track.get(&track::LOWEST_OCTAVE), track.get(&track::HIGHEST_OCTAVE)))
     }
 
     /// The first clip of a scope's song that plays the pattern, by its scene from the top of Arrange, then by its track

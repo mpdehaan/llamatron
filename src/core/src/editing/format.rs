@@ -148,11 +148,6 @@ impl Format {
         Format { template: Some(Template { text: "", field }), zones, ..Format::plain() }
     }
 
-    /// A number shown with its plus sign above zero, such as a transposition.
-    pub const fn signed() -> Format {
-        Format { sign: Sign::Always, ..Format::plain() }
-    }
-
     /// An octave, shown in the set's numbering of octaves.
     pub const fn octave() -> Format {
         Format { numbering: Numbering::Octave, ..Format::plain() }

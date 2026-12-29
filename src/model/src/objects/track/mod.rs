@@ -11,8 +11,6 @@ mod tests;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings};
-use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::{NearestValueError, ValueError};
 use llamatron_strings::text::fill;
@@ -20,8 +18,7 @@ use llamatron_strings::{errors, named};
 use llamatron_synthesis::synth::oscillators::NotePlacer;
 
 pub use self::settings::{
-    TrackContext, ACCENT, BUILT_IN, CC, DEFAULT_VELOCITY, GENERATORS, GROOVE, HIGHEST_OCTAVE,
-    LOWEST_OCTAVE, MUTE, NAME, SOLO, TRANSPOSE, VELOCITY,
+    TrackContext, ACCENT, BUILT_IN, CC, GENERATORS, GROOVE, MUTE, NAME, SOLO, VELOCITY,
 };
 use crate::file::constants::file_format::{SetSectionWords, TrackWords};
 use crate::kinds::checked::{leave_out_listed, leave_out_unnamed};
@@ -46,8 +43,8 @@ pub struct Track {
 
 impl Track {
     /// A track read from its data in the set its names are looked up in: its id, every setting taken by its
-    /// declaration, a groove or generator the set lacks left out, and both octaves where they cross; then its
-    /// instrument, its sound fitted to the track's type.
+    /// declaration, a groove or generator the set lacks left out; then its instrument, its sound fitted to the track's
+    /// type.
     pub(crate) fn from_data(
         data: &Data,
         names: &dyn KnownNames,
@@ -68,11 +65,6 @@ impl Track {
         leave_out_unnamed(&mut settings, &GROOVE, names);
         leave_out_unnamed(&mut settings, &GENERATORS, names);
         let mut track = Track { id, settings, instrument };
-        if track.has_crossed_octaves() {
-            for end in [&LOWEST_OCTAVE, &HIGHEST_OCTAVE] {
-                track.unset(end);
-            }
-        }
         track.instrument.fit_sound(track.get(&TRACK_TYPE));
         Ok(track)
     }
@@ -127,36 +119,6 @@ impl Track {
     /// Whether it plays drums: one drum, or a kit.
     pub fn is_drum(&self) -> bool {
         self.get(&TRACK_TYPE).is_drum()
-    }
-
-    /// How many notes of the scale its notes move: none on a drum track, whatever it holds.
-    pub fn transpose(&self) -> i64 {
-        match self.is_drum() {
-            true => TRANSPOSE.default_value(),
-            false => self.get(&TRANSPOSE),
-        }
-    }
-
-    /// Stores one end of the octaves the track's notes may reach; refused, and the track unchanged, where the Lowest
-    /// would stand above the Highest.
-    pub(crate) fn set_octave(
-        &mut self,
-        end: &Setting<WholeKind>,
-        octave: Option<i64>,
-    ) -> Result<(), ValueError> {
-        let before = self.settings.clone();
-        self.set(end, octave)?;
-        let (lowest, highest) = (self.get(&LOWEST_OCTAVE), self.get(&HIGHEST_OCTAVE));
-        if lowest <= highest {
-            return Ok(());
-        }
-        self.settings = before;
-        let ends = [(fill::LOWEST, lowest.into()), (fill::HIGHEST, highest.into())];
-        Err(ValueError::new(named(errors::ERR_OCTAVE_RANGE_BACKWARDS, &ends)))
-    }
-
-    fn has_crossed_octaves(&self) -> bool {
-        self.get(&LOWEST_OCTAVE) > self.get(&HIGHEST_OCTAVE)
     }
 
     /// The settings of the generator of a kind built into the track; None where the track builds in none.

@@ -8,7 +8,6 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::control::{ControlKind, TextArea};
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
-use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
@@ -25,11 +24,12 @@ use crate::constants::characters::VERSION_SEPARATOR;
 use crate::constants::tabs;
 use crate::file::constants::file_format::SetlistWords;
 use crate::kinds::checked::{CheckedDataKind, CheckedKind};
+use crate::kinds::octave::octave;
 use crate::kinds::step_length::StepLengthKind;
 use crate::objects::choices::follow_action::{FollowAction, FOLLOW_ACTION_NAMES};
 use crate::objects::pattern::MAX_STEP_SIZE;
 use crate::schema::validation::{accept_anything, as_value_of, refused_unless, KnownNames};
-use crate::values::note::{self, MAX_OCTAVE, MIN_OCTAVE};
+use crate::values::note;
 
 /// The step size a set plays where it chooses none.
 pub const DEFAULT_STEP_SIZE: Rational = Rational::from_lowest_terms(1, 16);
@@ -61,10 +61,13 @@ pub static STEP_SIZE: Setting<StepLengthKind> = Setting::new(
 )
 .defaulting_to(DEFAULT_STEP_SIZE);
 /// The octave a melodic note is entered in.
-pub static DEFAULT_OCTAVE: Setting<WholeKind> =
-    octave(SetlistWords::DEFAULT_OCTAVE, labels::MSG_DEFAULT_OCTAVE_LABEL, note::DEFAULT_OCTAVE);
+pub static DEFAULT_OCTAVE: Setting<WholeKind> = entry_octave(
+    SetlistWords::DEFAULT_OCTAVE,
+    labels::MSG_DEFAULT_OCTAVE_LABEL,
+    note::DEFAULT_OCTAVE,
+);
 /// The octave a drum note is entered in.
-pub static DEFAULT_DRUM_OCTAVE: Setting<WholeKind> = octave(
+pub static DEFAULT_DRUM_OCTAVE: Setting<WholeKind> = entry_octave(
     SetlistWords::DEFAULT_DRUM_OCTAVE,
     labels::MSG_DEFAULT_DRUM_OCTAVE_LABEL,
     note::DEFAULT_DRUM_OCTAVE,
@@ -98,14 +101,11 @@ pub static PROTECTED: Setting<FlagKind> =
     Setting::new(SetlistWords::PROTECTED, labels::MSG_PROTECTED_LABEL, FlagKind)
         .error_text(errors::ERR_PROTECTED_NOT_TRUE_OR_FALSE);
 
-/// The octave a note of a kind is entered in, stepped between the octaves a note may have and shown as every page
-/// numbers them.
-const fn octave(name: &'static str, label: &'static str, default: i64) -> Setting<WholeKind> {
-    Setting::new(name, label, WholeKind::between(MIN_OCTAVE, MAX_OCTAVE))
-        .defaulting_to(default)
+/// The octave a note of a kind is entered in, stepped between the octaves a note may have.
+const fn entry_octave(name: &'static str, label: &'static str, default: i64) -> Setting<WholeKind> {
+    octave(name, label, default)
         .error_text(errors::ERR_NOTE_BAD_OCTAVE)
         .drawn(ControlKind::StepOnly)
-        .formatted_as(Format::octave())
 }
 
 impl HasSettings for Setlist {

@@ -3,18 +3,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A draw's slots as a person edits them, on the draw's page under its settings: Down from the last setting goes into
 //! them and Up comes back; a click anywhere over a slot puts the cursor in it; digits and a minus type its number, one
-//! undo step, `[` and `]` step it, a double click asks it in a box, and `Bksp` and a right click empty it;
-//! Insert step and Remove step change the count that the Slots setting shows, and the setting the row; and a number
-//! stays between Value Min and Value Max.
+//! undo step, `[` and `]` step it, a double click asks it in a box, and `Bksp` and a right click empty it; and Insert
+//! step and Remove step change the count that the Slots setting shows, and the setting the row.
 
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
-use llamatron_strings::labels::{
-    MSG_DRAW_CONDITIONS_REDRAW_LABEL, MSG_DRAW_SLOTS_LABEL, MSG_DRAW_VALUE_MAX_LABEL,
-    MSG_DRAW_VALUE_MIN_LABEL,
-};
+use llamatron_strings::labels::{MSG_DRAW_CONDITIONS_REDRAW_LABEL, MSG_DRAW_SLOTS_LABEL};
 
 use crate::testing::constants::{INSERT_STEP_KEY, REMOVE_STEP_KEY, UNDO_KEY};
 use crate::testing::{test_window, UiDescriptionReader};
@@ -37,7 +33,9 @@ const STEP_DOWN_KEY: Key = Key::Character('[');
 const STEP_UP_KEY: Key = Key::Character(']');
 const MINUS_KEY: Key = Key::Character('-');
 /// Presses of Down that pass every setting of a draw's page, from its tab into its slots.
-const DOWNS_TO_THE_SLOTS: usize = 6;
+const DOWNS_TO_THE_SLOTS: usize = 4;
+/// The lowest and the highest number of a slot.
+const SLOT_LIMITS: [i64; 2] = [-99, 99];
 /// A glass that has no room for a draw's every slot.
 const NARROW: UiGlassRoom = UiGlassRoom { lines: 40, columns: 60 };
 
@@ -163,7 +161,7 @@ fn digits_and_a_minus_type_a_number_as_one_undo_step() {
     assert_eq!(first_slots(&reader), [Some(seven), Some(five), None], "a move ends the number");
 }
 
-/// Two clicks on a slot ask its number in a box titled with the draw's limits, empty where the slot is.
+/// Two clicks on a slot ask its number in a box titled with a slot's limits, empty where the slot is.
 #[test]
 fn a_double_click_on_a_slot_asks_its_number_in_a_box() {
     let mut reader = on_empty_draw();
@@ -176,9 +174,8 @@ fn a_double_click_on_a_slot_asks_its_number_in_a_box() {
     ask(&mut reader);
     assert_eq!(reader.box_text(), Some(""), "an empty slot has no number");
     let title = reader.subwindow_title().unwrap_or_default();
-    let limits = [MSG_DRAW_VALUE_MIN_LABEL, MSG_DRAW_VALUE_MAX_LABEL];
-    for limit in limits.map(|label| reader.value(label).expect("the limit is shown")) {
-        assert!(title.contains(limit), "{title} names {limit}");
+    for limit in SLOT_LIMITS {
+        assert!(title.contains(&limit.to_string()), "{title} names {limit}");
     }
     assert!(reader.type_in_box(&twelve.to_string()));
     reader.press(Key::Enter);
@@ -225,34 +222,6 @@ fn a_slot_put_in_or_taken_out_changes_the_slots_setting_and_the_setting_the_row(
     let last = |number: usize| numbers.contains(&format!(" {number} "));
     assert!(last(STARTING_SLOTS - 1) && !last(STARTING_SLOTS), "the row has one less: {numbers}");
     assert_eq!(slots(&reader)[0], Some(four), "the numbers stay");
-}
-
-#[test]
-fn a_number_stays_between_value_min_and_value_max_and_a_change_of_either_moves_those_past_it() {
-    let mut reader = in_slots();
-    press_all(&mut reader, "30");
-    reader.press(Key::Right);
-    press_all(&mut reader, "-30");
-    let limit = |reader: &mut UiDescriptionReader, label: &str, key: Key, presses: usize| {
-        assert!(reader.move_to(label), "{label} is reached");
-        (0..presses).for_each(|_| {
-            reader.press(key);
-        });
-    };
-    let (presses_to_twenty, presses_to_none, twenty, thirty) = (79, 99, 20, 30);
-    limit(&mut reader, MSG_DRAW_VALUE_MAX_LABEL, STEP_DOWN_KEY, presses_to_twenty);
-    let highest = [Some(twenty), Some(-thirty), None];
-    assert_eq!(first_slots(&reader), highest, "the highest is 20");
-    limit(&mut reader, MSG_DRAW_VALUE_MIN_LABEL, STEP_UP_KEY, presses_to_none);
-    assert_eq!(first_slots(&reader), [Some(twenty), Some(0), None], "the lowest is 0");
-    let mut typed = reader;
-    let (third, five) = (3, 5);
-    click_slot(&mut typed, third, VALUES_LINE, UiPointerButton::Main);
-    press_all(&mut typed, "25");
-    let begun_again = [Some(twenty), Some(0), Some(five)];
-    assert_eq!(first_slots(&typed), begun_again, "25 is past the highest: 5 starts a new number");
-    typed.press(MINUS_KEY);
-    assert_eq!(first_slots(&typed), begun_again, "no slot goes below 0");
 }
 
 #[test]

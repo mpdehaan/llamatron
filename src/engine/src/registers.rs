@@ -24,10 +24,9 @@ use crate::statements::Statement;
 use crate::units::DRAW_COUNT;
 
 /// How far before a track's own change a step takes its draws, and its statements read the values, as numerators over
-/// denominators: for the first step of a pass, and for a later one; and how far before a clip's start its resets fall.
+/// denominators: for the first step of a pass, and for a later one.
 const DRAWS_PLACES: ((i128, i128), (i128, i128)) = ((2, 5), (3, 4));
 const READS_PLACES: ((i128, i128), (i128, i128)) = ((3, 10), (1, 2));
-const CLIP_START_PLACE: (i128, i128) = (9, 10);
 
 /// Every draw's value, in the draws' order.
 pub(crate) type Values = [i64; DRAW_COUNT];
@@ -299,26 +298,6 @@ impl DrawAccess {
                 Some(timeline.values_at(time, *place - reads_place(first)))
             }
             DrawAccess::Solo { values, .. } => Some(*values.borrow()),
-        }
-    }
-
-    /// Note the draws a clip resets as it starts.
-    pub(crate) fn as_clip_starts(&self, resets: &[usize]) {
-        let Some(changes) = self.changes() else {
-            return;
-        };
-        changes.borrow_mut().push(StepDrawEvent {
-            time: Rational::ZERO,
-            place: self.place() - Rational::new(CLIP_START_PLACE.0, CLIP_START_PLACE.1),
-            draws: Vec::new(),
-            resets: resets.to_vec(),
-        });
-        if let DrawAccess::Solo { draws, .. } = self {
-            if let Some(draws) = draws.borrow_mut().as_mut() {
-                for name in resets {
-                    draws.reset(*name);
-                }
-            }
         }
     }
 

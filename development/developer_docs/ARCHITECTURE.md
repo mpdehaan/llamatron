@@ -264,11 +264,11 @@ to the current layout through the migrations
 
 The engine crate makes a song into music. The Realizer
 (`src/engine/src/realizer/`) walks each scene and plays each clip's pattern
-as many times as it repeats, applying the scale, the track's transpose,
-probability, ratchets, ties, glide, play directions, grabs from other tracks,
-draws and morphs. One clip is played by `src/engine/src/clip_player.rs` and
-one pass through a pattern by `src/engine/src/pattern_player/`, the place to
-read what a tie or a ratchet does.
+as many times as it repeats, applying the scale, probability, ratchets, ties,
+glide, step directions, grabs from other tracks, draws and morphs. One clip is
+played by `src/engine/src/clip_player.rs` and one pass through a pattern by
+`src/engine/src/pattern_player/`, the place to read what a tie or a ratchet
+does.
 
 The generators change a clip's notes after the Realizer has played them, so an
 arpeggiator doesn't care whether its chords came from degrees, grabs or draws.
