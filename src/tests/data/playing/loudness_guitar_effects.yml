@@ -19,8 +19,8 @@ songs:
     scale: g_major
 
     tracks:
-      - { id: 1, name: dry, instrument: { sound_engine: built_in, sound: { oscillators: { type: guitar, mode: electric, guitar_played_with: plectrum, guitar_pick_position: 90, guitar_hardness: 70, guitar_strum_chords: true, guitar_pick_noise: 50, guitar_finger_noise: 20, guitar_strings_ring: next_note, guitar_pickups: neck, guitar_pickup_type: single_coil, guitar_tone: 100, guitar_position: 5 }, filter: { type: none }, amp: { type: clean } } } }
-      - { id: 2, name: wet, instrument: { sound_engine: built_in, sound: { oscillators: { type: guitar, mode: electric, guitar_played_with: plectrum, guitar_pick_position: 90, guitar_hardness: 70, guitar_strum_chords: true, guitar_pick_noise: 50, guitar_finger_noise: 20, guitar_strings_ring: next_note, guitar_pickups: neck, guitar_pickup_type: single_coil, guitar_tone: 100, guitar_position: 5 }, filter: { type: none }, amp: { type: clean }, effects: [{ effect: drive }] } } }
+      - { id: 1, name: dry, instrument: { sound_engine: built_in, sound: { oscillators: { type: guitar, mode: electric, guitar_played_with: plectrum, guitar_pick_position: 90, guitar_hardness: 70, guitar_strum_chords: true, guitar_pick_noise: 50, guitar_strings_ring: next_note, guitar_pickups: neck, guitar_pickup_type: single_coil, guitar_tone: 100, guitar_position: 5 }, filter: { type: none }, amp: { type: clean } } } }
+      - { id: 2, name: wet, instrument: { sound_engine: built_in, sound: { oscillators: { type: guitar, mode: electric, guitar_played_with: plectrum, guitar_pick_position: 90, guitar_hardness: 70, guitar_strum_chords: true, guitar_pick_noise: 50, guitar_strings_ring: next_note, guitar_pickups: neck, guitar_pickup_type: single_coil, guitar_tone: 100, guitar_position: 5 }, filter: { type: none }, amp: { type: clean }, effects: [{ effect: drive }] } } }
 
     scenes:
       - { id: 1, name: dry }
