@@ -45,8 +45,7 @@ use crate::objects::generators::ready_bars::{
     ReadyBar, AS_WRITTEN_BAR, DEFAULT_READY_BAR, READY_BARS,
 };
 use crate::objects::generators::{
-    enabled_entry, followed_track_entry, restart_entry, GeneratorSettings,
-    GeneratorSettingsContext, CHORDS_FROM, RESTART,
+    enabled_entry, followed_track_entry, GeneratorSettings, GeneratorSettingsContext, CHORDS_FROM,
 };
 use crate::schema::validation::{as_value_of, refused_unless, KnownNames};
 
@@ -528,14 +527,7 @@ pub fn cell(accompaniment: &GeneratorSettings) -> Result<Time, NearestValueError
 /// column of its mode: keys/band's Style, a strum's settings, or a guitar's chords beside its strokes.
 pub fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext> {
     let keys_band = vec![STYLE.id(), CHORDS_FROM.id()];
-    let strum = vec![
-        DIRECTION.id(),
-        SPREAD.id(),
-        FADE.id(),
-        LOOSE_TIMING.id(),
-        UPSTROKE.id(),
-        RESTART.id(),
-    ];
+    let strum = vec![DIRECTION.id(), SPREAD.id(), FADE.id(), LOOSE_TIMING.id(), UPSTROKE.id()];
     let chords = vec![
         CHORDS_FROM.id(),
         SHAPE.id(),
@@ -555,7 +547,6 @@ pub fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext> {
         LOOSE_TIMING.id(),
         UPSTROKE.id(),
         APPROACH.id(),
-        RESTART.id(),
     ];
     ObjectLayout::filed(vec![
         enabled_entry(),
@@ -585,7 +576,6 @@ pub fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext> {
         ObjectSetting::of(&LOOSE_TIMING).when(plays_strings),
         ObjectSetting::of(&UPSTROKE).when(plays_strings),
         ObjectSetting::of(&APPROACH).when(plays_a_guitar),
-        restart_entry().when(plays_strings),
     ])
     .with_tab(SettingsTab {
         top: vec![MODE.id(), PRESET.id().again()],

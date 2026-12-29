@@ -39,8 +39,8 @@ fn glide_overlap() -> Rational {
 }
 
 /// How a finished clip strums its chords: its direction, the gap between two strings in whole notes at its scene's tempo, its
-/// fade and loose timing as percentages, how many top notes an upstroke catches, the beat, the seed its loose timing draws
-/// from, how far into its run the clip starts, and how many chords its track strummed earlier in the run.
+/// fade and loose timing as percentages, how many top notes an upstroke catches, the beat, and the seed its loose timing
+/// draws from.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct StrumPlan {
     pub(crate) direction: StrumDirection,
@@ -50,11 +50,9 @@ pub(crate) struct StrumPlan {
     pub(crate) upstroke_count: Option<i64>,
     pub(crate) beat: Rational,
     pub(crate) seed: Option<i128>,
-    pub(crate) offset: Rational,
-    pub(crate) chords_before: i64,
 }
 
-/// A chord a strum plays: its notes with their MIDI numbers, when it starts, how many chords the run has strummed
+/// A chord a strum plays: its notes with their MIDI numbers, when it starts, how many chords the clip has strummed
 /// before it, and its place among the clip's steps, which seeds its loose timing.
 #[derive(Clone, Copy)]
 struct StrummedChord<'n> {
@@ -67,14 +65,14 @@ struct StrummedChord<'n> {
 impl StrumPlan {
     /// A chord's notes as the strum plays them: each with how much later it starts than the first and how far through the
     /// strum it is. Down is low to high and up high to low; by the beat is down on a beat and up between, down up alternates
-    /// from the run's first chord; an upstroke that catches only the top strings leaves the rest out.
+    /// from the clip's first chord; an upstroke that catches only the top strings leaves the rest out.
     fn strummed(&self, chord: StrummedChord<'_>) -> Vec<(NoteSound, Rational, Rational)> {
         let StrummedChord { notes, time, count, place } = chord;
         let mut pitches: Vec<(i64, NoteSound)> = notes.to_vec();
         pitches.sort_by_key(|(midi, _)| *midi);
         let down = match self.direction {
-            StrumDirection::ByTheBeat => ((time + self.offset) / self.beat).is_whole(),
-            StrumDirection::DownUp => (count + self.chords_before) % STRUMS_A_TURN == 0,
+            StrumDirection::ByTheBeat => (time / self.beat).is_whole(),
+            StrumDirection::DownUp => count % STRUMS_A_TURN == 0,
             StrumDirection::Down => true,
             StrumDirection::Up => false,
         };

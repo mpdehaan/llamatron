@@ -123,7 +123,7 @@ such as stride or oom-pah, can clash with a bass part playing something else.
 | Setting | What it does |
 | --- | --- |
 | Direction | "by the beat" strums down on beats and up between them, and is the default. "down", "up" and "down up" are the others. |
-| Spread, Fade, Loose timing, Upstroke strings, Restart | The same as for [Style: Strokes](#style-strokes) |
+| Spread, Fade, Loose timing, Upstroke strings | The same as for [Style: Strokes](#style-strokes) |
 
 The last Accompaniment in strum mode on a clip strums it, after every other
 generator has played. Single notes are not strummed.
@@ -186,7 +186,6 @@ chord ringing under it is strummed on the other strings. Single notes under
 | Loose timing | How much the timing varies, up to 50% |
 | Upstroke strings | How many strings an upstroke plays, or "all" |
 | Approach | Slides into each new chord. "off", "from below" or "from above". |
-| Restart | When the bar starts over, and in strum mode when the strums' count of downs and ups starts over. See [Restart](../GENERATORS.md#restart). |
 
 ## Bar Editor
 

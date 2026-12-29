@@ -7,7 +7,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::control::ControlKind;
-use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting, SettingsTab};
+use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::listed_rational::ListedRationalKind;
 use llamatron_core::editing::kinds::time::{Time, TimeKind};
 use llamatron_core::editing::kinds::whole::WholeKind;
@@ -21,9 +21,7 @@ use llamatron_strings::{errors, marks};
 use crate::constants::tabs;
 use crate::kinds::checked::CheckedDataKind;
 use crate::objects::generators::constants::generators;
-use crate::objects::generators::{
-    enabled_entry, restart_entry, GeneratorSettings, GeneratorSettingsContext, RESTART,
-};
+use crate::objects::generators::{enabled_entry, GeneratorSettings, GeneratorSettingsContext};
 use crate::schema::validation::{as_value_of, refused_unless, KnownNames};
 
 /// The first step a timing generator's step rows name.
@@ -231,8 +229,8 @@ pub fn part_share(timing: &GeneratorSettings, part: TimingPart) -> Rational {
     Rational::new(i128::from(percent), PERCENT)
 }
 
-/// A Timing's settings in its file's order, each part's row, step and amount; its page showing its Restart over the
-/// columns, and in them each part under its heading, its step and amount above its row.
+/// A Timing's settings in its file's order, each part's row, step and amount; its page showing each part under its
+/// heading, its step and amount above its row.
 pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext> {
     let parts = [
         (
@@ -266,7 +264,5 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
         columns.push((heading, vec![step.id(), amount.id(), steps.id()]));
         entries.extend([steps, step, amount]);
     }
-    entries.push(restart_entry());
-    let shown = SettingsTab { top: vec![RESTART.id()], ..SettingsTab::new(tabs::TIMING, columns) };
-    ObjectLayout::filed(entries).with_tab(shown)
+    ObjectLayout::filed(entries).tab(tabs::TIMING, columns)
 }

@@ -5,20 +5,20 @@
 //! another track plays, then voiced nearest the chord before where voice leading is on.
 //!
 //! A progression takes the clip's pattern as written over chord I. Each chord lasts every, a bar unless set, counted from the
-//! clip's start, or from its run's where it carries on, and the progression loops. A plain degree moves every note that many
-//! scale steps up, less one; a degree with a sharp or flat moves every note by exact half steps. A chord may borrow a scale
-//! type on the clip's root, or name a quality or tensions, which set the figure's third, fifth, seventh and the notes between.
+//! clip's start, and the progression loops. A plain degree moves every note that many scale steps up, less one; a degree
+//! with a sharp or flat moves every note by exact half steps. A chord may borrow a scale type on the clip's root, or name a
+//! quality or tensions, which set the figure's third, fifth, seventh and the notes between.
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_math::Rational;
 use llamatron_midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::{GeneratorRestart, ACCIDENTALS, TENSIONS};
+use llamatron_model::file::constants::file_format::{ACCIDENTALS, TENSIONS};
 use llamatron_model::fundamentals::fixed_chords::fixed_chord;
 use llamatron_model::fundamentals::voice_leading;
 use llamatron_model::objects::generators::chords::{self, ChordsMode};
-use llamatron_model::objects::generators::{GeneratorSettings, CHORDS_FROM, RESTART};
+use llamatron_model::objects::generators::{GeneratorSettings, CHORDS_FROM};
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::values::scale::{Scale, ScaleType};
 use llamatron_music_theory::constants::units::{
@@ -47,14 +47,6 @@ const MAJOR_SHAPE: &[i64] = &[0, 2, 4, 5, 7, 9, 11];
 /// The octaves away a voicing is tried at, either way.
 const OCTAVES_TRIED: i64 = 4;
 
-/// Where a generator carries on from: how far into its run the clip starts, and the state the same track's clip before left
-/// it in, a voicing's last chord.
-#[derive(Clone, Debug, Default)]
-pub(crate) struct Continuation {
-    pub(crate) offset: Rational,
-    pub(crate) state: Option<super::GeneratorState>,
-}
-
 /// What a Chords generator's settings make at a clip's place: its progression, its voicing and its Auto chord.
 pub(crate) struct ChordsPlan<'a> {
     settings: &'a GeneratorSettings,
@@ -63,10 +55,6 @@ pub(crate) struct ChordsPlan<'a> {
 impl<'a> ChordsPlan<'a> {
     pub(crate) fn of(settings: &'a GeneratorSettings) -> ChordsPlan<'a> {
         ChordsPlan { settings }
-    }
-
-    pub(crate) fn restart(&self) -> Option<GeneratorRestart> {
-        self.settings.own(&RESTART)
     }
 
     pub(crate) fn chords_from(&self) -> Option<TrackId> {
@@ -78,7 +66,7 @@ impl<'a> ChordsPlan<'a> {
         chords::voices(self.settings)
     }
 
-    fn progression(&self, bar: Rational, continuation: &Continuation) -> Progression {
+    fn progression(&self, bar: Rational) -> Progression {
         let every = chords::every(self.settings, bar);
         let chords = chords::progression(self.settings);
         let accidentals = chords
@@ -113,19 +101,14 @@ impl<'a> ChordsPlan<'a> {
             replaced,
             plain,
             every,
-            offset: continuation.offset,
         }
     }
 
-    fn voicing(&self, continuation: &Continuation) -> VoiceLeading {
+    fn voicing(&self) -> VoiceLeading {
         VoiceLeading {
             lowest_octave: self.settings.get(&chords::LOWEST_OCTAVE),
             highest_octave: self.settings.get(&chords::HIGHEST_OCTAVE),
             root_in_bass: self.settings.get(&chords::ROOT_IN_BASS),
-            before: match &continuation.state {
-                Some(super::GeneratorState::Voicing(before)) => Some(before.clone()),
-                _ => None,
-            },
         }
     }
 
@@ -133,13 +116,10 @@ impl<'a> ChordsPlan<'a> {
     pub(crate) fn make_generator(
         &self,
         bar: Rational,
-        continuation: &Continuation,
         followed: Option<ChordSource>,
     ) -> ChordsGenerator {
         let moving = match self.settings.get(&chords::MODE) {
-            ChordsMode::Progression => {
-                Some(ChordsAction::Progression(self.progression(bar, continuation)))
-            }
+            ChordsMode::Progression => Some(ChordsAction::Progression(self.progression(bar))),
             ChordsMode::FollowProgression => Some(ChordsAction::Follow(followed)),
             ChordsMode::AutoChord => Some(ChordsAction::Auto(AutoChord {
                 chord: self.settings.get(&chords::AUTO_CHORD).word().to_string(),
@@ -147,7 +127,7 @@ impl<'a> ChordsPlan<'a> {
             })),
             ChordsMode::Voicing => None,
         };
-        let voicing = self.voices().then(|| self.voicing(continuation));
+        let voicing = self.voices().then(|| self.voicing());
         ChordsGenerator { moving, voicing }
     }
 }
@@ -226,7 +206,7 @@ pub(crate) struct ChordsGenerator {
 }
 
 impl ChordsGenerator {
-    pub(crate) fn generate(&mut self, clip: &Clip) -> Rendered<Clip> {
+    pub(crate) fn generate(&self, clip: &Clip) -> Rendered<Clip> {
         let mut clip = clip.clone();
         clip.sounds = clip.resolved_sounds()?;
         if let Some(moving) = &self.moving {
@@ -236,15 +216,10 @@ impl ChordsGenerator {
                 ChordsAction::Auto(auto_chord) => auto_chord.generate(&clip)?,
             };
         }
-        if let Some(voicing) = &mut self.voicing {
+        if let Some(voicing) = &self.voicing {
             clip = voicing.generate(&clip)?;
         }
         Ok(clip)
-    }
-
-    /// The state the next clip carries on from: its voicing's last chord.
-    pub(crate) fn end_state(&self) -> Option<Vec<i64>> {
-        self.voicing.as_ref().and_then(|voicing| voicing.before.clone())
     }
 }
 
@@ -262,13 +237,12 @@ pub(crate) struct Progression {
     replaced: Vec<Vec<(i64, i64)>>,
     plain: bool,
     every: Rational,
-    offset: Rational,
 }
 
 impl Progression {
     /// Which chord of the progression plays at a time from the clip's start, counted from 0.
     fn chord_at(&self, time: Rational) -> usize {
-        ((time + self.offset) / self.every).floor().rem_euclid(self.chords.len() as i128) as usize
+        (time / self.every).floor().rem_euclid(self.chords.len() as i128) as usize
     }
 
     fn generate(&self, clip: &Clip) -> Rendered<Clip> {
@@ -504,12 +478,11 @@ pub(crate) struct VoiceLeading {
     lowest_octave: i64,
     highest_octave: i64,
     root_in_bass: bool,
-    before: Option<Vec<i64>>,
 }
 
 impl VoiceLeading {
-    fn generate(&mut self, clip: &Clip) -> Rendered<Clip> {
-        let mut before = self.before.clone();
+    fn generate(&self, clip: &Clip) -> Rendered<Clip> {
+        let mut before: Option<Vec<i64>> = None;
         let mut result = Vec::new();
         for sound in clip.resolved_sounds()? {
             let (chord, held) = match &sound {
@@ -534,7 +507,6 @@ impl VoiceLeading {
                 None => voiced,
             });
         }
-        self.before = before;
         Ok(remade(clip, result))
     }
 

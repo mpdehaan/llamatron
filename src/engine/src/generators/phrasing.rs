@@ -2,14 +2,13 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Phrasing generator: a tune delivered as a singer or a horn player delivers it,
-//! in lines, each growing toward its main note and falling away, a breath after it, its notes run together or apart. No note
-//! is left out, no pitch changes and nothing is drawn by chance.
+//! in lines, each growing toward its main note and falling away, a breath after it. No note is left out, no pitch changes
+//! and nothing is drawn by chance.
 
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_math::constants::units::PAIR;
 use llamatron_math::Rational;
 use llamatron_model::objects::generators::phrasing::{
-    Breath, NoteJoin, RiseAndFall, BREATH, LINE_BARS, NOTES, RISE_AND_FALL,
+    Breath, RiseAndFall, BREATH, LINE_BARS, RISE_AND_FALL,
 };
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_strings::errors;
@@ -22,15 +21,11 @@ use crate::units::HALVES;
 
 /// A deep breath's length, a quarter of a whole note.
 const DEEP_BREATH_DIVISOR: i128 = 4;
-/// A quick breath, an eighth note; how much louder a line's main note stands, a lot and a little, in velocity; a note
-/// short enough to be halved when choppy, a quarter, and the eighth a longer one gives up; the thirty-second left
-/// before a repeated note when flowing; and the line's loudness, in fifths of its depth, at its first note and its last.
+/// A quick breath, an eighth note; how much louder a line's main note is, a lot and a little, in velocity; and the line's
+/// loudness, in fifths of its depth, at its first note and its last.
 const QUICK_BREATH_DIVISOR: i128 = 8;
 const DEEP_RISE: i128 = 22;
 const GENTLE_RISE: i128 = 10;
-const SHORT_NOTE_DIVISOR: i128 = 4;
-const CHOPPED_DIVISOR: i128 = 8;
-const REPEATED_GAP_DIVISOR: i128 = 32;
 const FIFTHS: i128 = 5;
 const START_HEIGHT: i128 = -2;
 const END_HEIGHT: i128 = -4;
@@ -40,7 +35,6 @@ pub(crate) struct Phrasing {
     bar: Rational,
     breath: Rational,
     depth: i128,
-    join: NoteJoin,
 }
 
 impl Phrasing {
@@ -59,13 +53,7 @@ impl Phrasing {
         if line_bars <= 0 {
             return Err(RenderError::Refused(errors::ERR_PHRASING_LINES_TOO_SHORT.to_string()));
         }
-        Ok(Phrasing {
-            line: bar * Rational::whole(line_bars),
-            bar,
-            breath,
-            depth,
-            join: settings.get(&NOTES),
-        })
+        Ok(Phrasing { line: bar * Rational::whole(line_bars), bar, breath, depth })
     }
 
     pub(crate) fn generate(&self, clip: &Clip) -> Rendered<Clip> {
@@ -78,39 +66,11 @@ impl Phrasing {
         }
         lines.sort_by_key(|(number, _)| *number);
         for (_, line) in &lines {
-            self.join_notes(&mut parts, line);
             self.take_breath(&mut parts[line[line.len() - 1]]);
             self.shape_loudness(&mut parts, line);
         }
         let sounds = parts.iter().flat_map(ClipEvent::sounds).collect();
         Ok(Clip { sounds, time_signature: None, looping: true, ..clip.clone() })
-    }
-
-    /// A line's notes choppy or flowing: all but its last when flowing, which the breath follows.
-    fn join_notes(&self, parts: &mut [ClipEvent], line: &[usize]) {
-        if self.join == NoteJoin::Choppy {
-            for place in line {
-                let heard = parts[*place].heard;
-                parts[*place].heard = if heard <= Rational::new(1, SHORT_NOTE_DIVISOR) {
-                    heard / Rational::whole(HALVES)
-                } else {
-                    heard - Rational::new(1, CHOPPED_DIVISOR)
-                };
-            }
-        } else if self.join == NoteJoin::Flowing {
-            for pair in line.windows(PAIR) {
-                let (part, after) = (&parts[pair[0]], &parts[pair[1]]);
-                let reach = after.start - part.start;
-                let heard = if reach <= part.heard {
-                    part.heard
-                } else if after.pitch() == part.pitch() {
-                    reach - Rational::new(1, REPEATED_GAP_DIVISOR)
-                } else {
-                    reach
-                };
-                parts[pair[0]].heard = heard;
-            }
-        }
     }
 
     /// A line's last note shortened for the breath after it, by no more than half the note, and by nothing where the tune

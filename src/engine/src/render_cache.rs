@@ -16,7 +16,7 @@ use llamatron_model::objects::ids::TrackId;
 
 use crate::clip::Clip;
 use crate::pattern_player::step_values::PatternSteps;
-use crate::realizer::generator_steps::{EndState, GeneratorRunId, GeneratorStep};
+use crate::realizer::generator_steps::GeneratorStep;
 use crate::registers::{DrawPositions, StepDrawEvent, Timeline, Values};
 use crate::timing::NoteEvent;
 
@@ -139,15 +139,12 @@ impl DrawCache {
     }
 }
 
-/// The cache of the clips: each finished clip, the state each generator left it in, what each Hocket deals
-/// out, how many chords each finished clip holds, the generators each clip runs its notes through, and how long each
-/// scene lasts; nothing at first.
+/// The cache of the clips: each finished clip, what each Hocket deals out, the generators each clip runs its notes
+/// through, and how long each scene lasts; nothing at first.
 #[derive(Default)]
 pub(crate) struct ClipCache {
     pub(crate) clips: Memo<SceneTrack, Rc<Clip>>,
-    pub(crate) end_states: Memo<(i64, TrackId, GeneratorRunId), EndState>,
     pub(crate) dealt: Memo<(i64, String), HocketParts>,
-    pub(crate) chord_counts: Memo<SceneTrack, i64>,
     pub(crate) generator_steps: Memo<SceneTrack, Rc<Vec<GeneratorStep>>>,
     pub(crate) lengths: Memo<i64, Rational>,
 }

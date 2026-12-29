@@ -19,9 +19,7 @@ use llamatron_strings::{errors, marks};
 use crate::constants::tabs;
 use crate::file::constants::file_format::{StepDirectionWords, StrumDirectionWords};
 use crate::objects::generators::constants::generators;
-use crate::objects::generators::{
-    enabled_entry, restart_entry, GeneratorSettings, GeneratorSettingsContext,
-};
+use crate::objects::generators::{enabled_entry, GeneratorSettings, GeneratorSettingsContext};
 
 /// The most octaves an arpeggio climbs.
 const MAX_OCTAVE_RANGE: i64 = 4;
@@ -127,7 +125,6 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
         ObjectSetting::of(&OCTAVE_RANGE),
         ObjectSetting::of(&OCTAVE_JUMP),
         ObjectSetting::of(&OFFSETS),
-        restart_entry(),
     ];
     let placed = notes.iter().map(ObjectSetting::id).collect();
     let mut entries = vec![enabled_entry()];

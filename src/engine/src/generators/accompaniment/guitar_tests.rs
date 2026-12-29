@@ -62,7 +62,6 @@ fn guitar_through(guitar: &GeneratorSettings, instrument: Option<FrettingHand>) 
         bar_length: Rational::whole(1),
         tempo: TEMPO.into(),
         seed: Some(SEED),
-        offset: Rational::ZERO,
         instrument,
     };
     Guitar::of(guitar, &place).expect("the settings can be played")

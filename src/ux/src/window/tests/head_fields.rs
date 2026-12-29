@@ -1,18 +1,19 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The fields above a settings page's labeled columns (a scene's and a track's Name, a Timing's Restart): their values start where the first column's values start, a page's name is in one box with the rows under
-//! it, and the arrows go through them to the columns.
+//! The fields above a settings page's labeled columns (a scene's and a track's Name, a Chords' Mode): their values start
+//! where the first column's values start, a page's name is in one box with the rows under it, and the arrows go through
+//! them to the columns.
 
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
-use llamatron_model::objects::generators::{accompaniment, chords, timing};
+use llamatron_model::objects::generators::{accompaniment, chords};
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::labels::{
-    MSG_ACTIVE_SONG_LABEL, MSG_DESCRIPTION_LABEL, MSG_ENABLED_LABEL, MSG_GENRE_LABEL,
-    MSG_NAME_LABEL, MSG_RESTART_LABEL, MSG_SONG_TAB, MSG_SUBGENRE_LABEL, MSG_TEMPO_LABEL,
+    MSG_ACTIVE_SONG_LABEL, MSG_DESCRIPTION_LABEL, MSG_ENABLED_LABEL, MSG_EVERY_LABEL,
+    MSG_GENRE_LABEL, MSG_NAME_LABEL, MSG_SONG_TAB, MSG_SUBGENRE_LABEL, MSG_TEMPO_LABEL,
 };
 use llamatron_strings::synths::MSG_PRESET_LABEL;
 
@@ -25,8 +26,7 @@ use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
 
 /// The kinds of generator that have rows under Enabled over their columns, and each of those rows in order.
-const UNDER_ENABLED: [(&str, &str); 4] = [
-    (generators::TIMING, MSG_RESTART_LABEL),
+const UNDER_ENABLED: [(&str, &str); 3] = [
     (generators::CHORDS, chords::MSG_MODE_LABEL),
     (generators::ACCOMPANIMENT, accompaniment::MSG_MODE_LABEL),
     (generators::ACCOMPANIMENT, MSG_PRESET_LABEL),
@@ -95,22 +95,23 @@ fn a_tracks_name_starts_its_value_where_the_first_columns_values_start() {
     assert_value_starts_with_first_columns(&reader, MSG_NAME_LABEL);
 }
 
-/// On a clip's and on a track's Timing tab, Down goes from Enabled to Restart and from there to Rush, the first of the
-/// columns, and Up back the same way.
+/// On a clip's and on a track's Chords tab, Down goes from Enabled to Mode and from there to the first setting of
+/// the columns, Every in Progression mode and Voice leading in Voicing mode, and Up back the same way.
 #[test]
-fn a_timings_restart_is_right_below_enabled_over_the_columns() {
+fn a_chords_mode_is_right_below_enabled_over_the_columns() {
     let mut on_clip = UiDescriptionReader::new();
     on_clip.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double);
     let mut on_track = UiDescriptionReader::new();
     assert!(on_track.click(TEST_TRACK, UiClickCount::Double), "the track opens");
-    for mut reader in [on_clip, on_track] {
-        assert!(reader.click(timing::MSG_TAB_LABEL, UiClickCount::Single));
+    let pages = [(on_clip, MSG_EVERY_LABEL), (on_track, chords::MSG_VOICE_LEADING_LABEL)];
+    for (mut reader, first_of_columns) in pages {
+        assert!(reader.click(chords::MSG_TAB_LABEL, UiClickCount::Single));
         assert!(reader.move_to(MSG_ENABLED_LABEL), "the cursor reaches Enabled");
-        for label in [MSG_RESTART_LABEL, timing::MSG_RUSH_STEP_LABEL] {
+        for label in [chords::MSG_MODE_LABEL, first_of_columns] {
             reader.press(Key::Down);
             assert_eq!(reader.cursor_name().as_deref(), Some(label));
         }
-        for label in [MSG_RESTART_LABEL, MSG_ENABLED_LABEL] {
+        for label in [chords::MSG_MODE_LABEL, MSG_ENABLED_LABEL] {
             reader.press(Key::Up);
             assert_eq!(reader.cursor_name().as_deref(), Some(label));
         }

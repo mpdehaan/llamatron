@@ -10,8 +10,8 @@ pub(crate) mod draws;
 pub mod estimates;
 pub(crate) mod generator_steps;
 pub mod grid;
+pub(crate) mod launches;
 pub mod lengths;
-pub(crate) mod runs;
 pub mod scene_notes;
 pub mod tempo;
 
@@ -55,7 +55,6 @@ use crate::realizer::tempo::own_tempo;
 use crate::registers::{DrawAccess, DrawSlots};
 use crate::render_cache::{ClipCache, DrawCache, HocketParts, PatternCache};
 use crate::song_events::Keyswitches;
-use crate::sound::Playable;
 use crate::timing::{note_starts, NoteEvent, StrumPlan};
 use crate::tune_source::TuneSource;
 use crate::units::milliseconds_as_whole_notes;
@@ -119,8 +118,8 @@ pub struct SongRealizer<'a> {
     time_signature: TimeSignature,
     seed: Option<i64>,
     scenes: Vec<SceneRepeat<'a>>,
-    // Each finished clip, played once, since another clip can ask for it (one that follows its chords, or one that carries
-    // on from it), and what other clips ask of it.
+    // Each finished clip, played once, since another clip can ask for it (one that follows its chords), and what other clips
+    // ask of it.
     clip_cache: ClipCache,
     pattern_cache: Rc<PatternCache>,
     // The clips being made that wait on another's chords, so that tracks that follow each other in a circle are refused.
@@ -149,17 +148,6 @@ pub(crate) struct ClipLocation<'s, 'a> {
 const STRUM_SEED_OFFSET: i128 = 977;
 
 const STRUM_SEEDS: i128 = 1_000_000;
-
-/// How many chords a clip holds, a held chord counted.
-fn chords_in(clip: &Clip) -> i64 {
-    clip.sounds
-        .iter()
-        .filter(|sound| match sound {
-            Playable::Held { sound, .. } => matches!(sound.as_ref(), Playable::Chord { .. }),
-            other => matches!(other, Playable::Chord { .. }),
-        })
-        .count() as i64
-}
 
 /// The fixed seeds a check plays a song from, so that its random parts make the same take on every run; playing or
 /// exporting for a person draws a fresh one, and every take differs. Every test, and the helper's view of a scene's notes, plays
@@ -342,32 +330,21 @@ impl<'a> SongRealizer<'a> {
     }
 
     /// What a Hocket deals out in a written-out scene: each turn, the source's notes that start together, going round the
-    /// tracks naming it from the first, carrying on from the scenes before in its run as its Restart says.
+    /// tracks naming it from the first.
     fn notes_dealt(&self, scene: &SceneRepeat<'a>, step: &GeneratorStep) -> Rendered<HocketParts> {
         if let Some(found) = self.clip_cache.dealt.get(&(scene.number, step.name.to_string())) {
             return Ok(found);
         }
         let source = step.settings.own(&hocket::SOURCE).unwrap_or_default();
-        let restart = step.restart();
         let mut dealt: HocketParts = Vec::new();
         let pool = self.pool(scene, &step.name, source)?;
         if !pool.is_empty() && self.plays_source(scene, source) {
-            let mut turn = 0;
-            let start = self.run_start(scene, restart);
-            for written in &self.scenes[start..(scene.number - 1) as usize] {
-                if !self.pool(written, &step.name, source)?.is_empty()
-                    && self.plays_source(written, source)
-                {
-                    turn += self.source_turns(written, source)?.len();
-                }
-            }
-            for notes in self.source_turns(scene, source)? {
+            for (turn, notes) in self.source_turns(scene, source)?.into_iter().enumerate() {
                 let taker = pool[turn % pool.len()];
                 match dealt.iter_mut().find(|(each, _)| *each == taker) {
                     Some((_, held)) => held.extend(notes),
                     None => dealt.push((taker, notes)),
                 }
-                turn += 1;
             }
         }
         self.clip_cache.dealt.put((scene.number, step.name.to_string()), dealt.clone());
@@ -418,21 +395,14 @@ impl<'a> SongRealizer<'a> {
         let mut found = None;
         for step in self.generator_steps(scene, track)?.iter() {
             if step.kind == GeneratorKind::Accompaniment {
-                if let Some(values) = strum_values(&step.settings) {
-                    found = Some((values, step.restart()));
-                }
+                found = strum_values(&step.settings).or(found);
             }
         }
-        let Some((strum, restart)) = found else {
+        let Some(strum) = found else {
             return Ok(None);
         };
         let tempo = self.scene_tempo(scene);
         let gap = milliseconds_as_whole_notes(strum.spread, tempo);
-        let start = self.run_start(scene, restart);
-        let chords_before = self.scenes[start..(scene.number - 1) as usize]
-            .iter()
-            .map(|written| self.clip_cache.chord_counts.get(&(written.number, track)).unwrap_or(0))
-            .sum();
         Ok(Some(StrumPlan {
             direction: strum.direction,
             gap,
@@ -441,8 +411,6 @@ impl<'a> SongRealizer<'a> {
             upstroke_count: strum.upstroke_count,
             beat: self.time_signature.beat_length(),
             seed: self.strum_seed(scene, track),
-            offset: self.run_offset(scene, restart)?,
-            chords_before,
         }))
     }
 
@@ -485,10 +453,9 @@ impl<'a> SongRealizer<'a> {
         for (index, step) in self.generator_steps(scene, track)?.iter().enumerate() {
             match step.kind {
                 GeneratorKind::Timing => {
-                    let offset = self.run_offset(scene, step.restart())?;
                     let pattern_step = self.first_step_size(scene, track);
                     let bar = self.time_signature.bar_length();
-                    plan.rows.extend(MovingRow::of(&step.settings, pattern_step, bar, offset)?);
+                    plan.rows.extend(MovingRow::of(&step.settings, pattern_step, bar)?);
                 }
                 GeneratorKind::Musician if step.settings.get(&LOOSENESS) != 0 => {
                     let seed = self.generator_step_seed(scene, track, index as i128)?;
@@ -527,7 +494,6 @@ impl<'a> SongRealizer<'a> {
         // The timing stands beside the clip, never on it, so that generators, grabs and lengths never see it.
         let groove = self.groove_at(scene, track)?;
         let strum = self.strum_plan(scene, track)?;
-        self.clip_cache.chord_counts.put((scene.number, track), chords_in(&clip));
         let nudge = self.nudge_plan(scene, track, &clip)?;
         let handed = self.handed_notes(scene, track)?;
         let keyswitch_lead =

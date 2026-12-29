@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The clip's settings, each declared once, and where they stand: in the file's order, with the choices the set and the
+//! The clip's settings, each declared once, and where they are: in the file's order, with the choices the set and the
 //! song offer, and the name, follow action and scale a clip takes from above where it leaves them out. A clip's
 //! loudness and its generators are the scene's settings, written under the same words.
 

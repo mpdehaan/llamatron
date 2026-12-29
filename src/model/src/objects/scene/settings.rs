@@ -216,7 +216,7 @@ fn resettable_draws(_scene: &Scene, _around: &SceneContext<'_>) -> Vec<LabeledCh
     DRAW_NAMES.iter().map(choice).collect()
 }
 
-/// The draws of a song that hold no values, which there is nothing to start again of.
+/// The draws of a song that have no values, which there is nothing to start again of.
 fn draws_without_values(_scene: &Scene, around: &SceneContext<'_>) -> Vec<PlainValue> {
     let empty = DRAW_NAMES.iter().filter(|name| !has_values(around.song, name));
     empty.map(|name| PlainValue::Text(name.to_string())).collect()

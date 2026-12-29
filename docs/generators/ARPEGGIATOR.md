@@ -24,7 +24,6 @@ order and octave setting.
 | Octave range | Repeats the chord over 1 to 4 octaves. The default is 1. |
 | Octave jump | With `after chord`, C E G becomes C E G C E G. With `after each note`, it becomes C C E E G G. |
 | Offsets | Moves notes along the scale in a rhythm of its own. See [Offsets](#offsets). `Bksp` removes them. |
-| Restart | When it starts over. See [Restart](../GENERATORS.md#restart). |
 
 Rests stay rests. A single note changes only if there are offsets or an octave
 range above 1.

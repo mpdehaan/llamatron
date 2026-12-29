@@ -19,6 +19,7 @@ use crate::generators::loose_timing::LooseTiming;
 use crate::sound::{NoteSound, Playable};
 
 /// A part's row of steps, on or off, and how long each step is.
+#[derive(Clone, Debug, PartialEq)]
 struct StepRow {
     steps: Vec<bool>,
     step: Rational,
@@ -39,10 +40,9 @@ impl StepRow {
         Some(StepRow { steps, step })
     }
 
-    /// Whether the step a time from the clip's start falls in is on, the row carried on from offset into its run.
-    fn is_on(&self, time: Rational, offset: Rational) -> bool {
-        self.steps
-            [((time + offset) / self.step).floor().rem_euclid(self.steps.len() as i128) as usize]
+    /// Whether the step a time from the clip's start falls in is on.
+    fn is_on(&self, time: Rational) -> bool {
+        self.steps[(time / self.step).floor().rem_euclid(self.steps.len() as i128) as usize]
     }
 }
 
@@ -54,7 +54,6 @@ enum NoteChange {
 /// Glide and then Shorten, the parts that change notes, each a lit row, and whether the track's instrument plays glides.
 pub(crate) struct TimingGenerator {
     rows: Vec<(StepRow, NoteChange)>,
-    offset: Rational,
     glides: Glides,
 }
 
@@ -63,7 +62,6 @@ impl TimingGenerator {
         settings: &GeneratorSettings,
         pattern_step: Rational,
         bar: Rational,
-        offset: Rational,
     ) -> Rendered<TimingGenerator> {
         let mut rows = Vec::new();
         if let Some(row) = StepRow::of(settings, TimingPart::Glide, pattern_step, bar) {
@@ -73,7 +71,7 @@ impl TimingGenerator {
             let shorten = part_share(settings, TimingPart::Shorten);
             rows.push((row, NoteChange::Shorten(shorten)));
         }
-        Ok(TimingGenerator { rows, offset, glides: Glides::Played })
+        Ok(TimingGenerator { rows, glides: Glides::Played })
     }
 
     /// The generator for a track whose instrument plays glides or ignores them, where a glide only marks its notes.
@@ -85,7 +83,7 @@ impl TimingGenerator {
         let mut sounds = clip.resolved_sounds()?;
         for (row, change) in &self.rows {
             if let NoteChange::Glide(_) = change {
-                sounds = self.glide_marked(row, sounds);
+                sounds = glide_marked(row, sounds);
                 if self.glides == Glides::Ignored {
                     continue;
                 }
@@ -94,7 +92,7 @@ impl TimingGenerator {
             let mut now = Rational::ZERO;
             for (place, sound) in sounds.iter().enumerate() {
                 match sound {
-                    Playable::Note(note) if row.is_on(now, self.offset) => {
+                    Playable::Note(note) if row.is_on(now) => {
                         result.extend(changed(note, change, &sounds[place + 1..]));
                     }
                     other => result.push(other.clone()),
@@ -105,19 +103,18 @@ impl TimingGenerator {
         }
         Ok(Clip { sounds, time_signature: None, looping: true, ..clip.clone() })
     }
+}
 
-    /// The sounds with every note starting on a lit step of the Glide row marked as gliding.
-    fn glide_marked(&self, row: &StepRow, sounds: Vec<Playable>) -> Vec<Playable> {
-        let marks_at =
-            |time| NoteMarks { glide: row.is_on(time, self.offset), ..NoteMarks::default() };
-        let mut now = Rational::ZERO;
-        let marked = |sound: Playable| {
-            let start = now;
-            now = now + sound.place();
-            sound.marked_by(start, &marks_at)
-        };
-        sounds.into_iter().map(marked).collect()
-    }
+/// The sounds with every note starting on a lit step of the Glide row marked as gliding.
+fn glide_marked(row: &StepRow, sounds: Vec<Playable>) -> Vec<Playable> {
+    let marks_at = |time| NoteMarks { glide: row.is_on(time), ..NoteMarks::default() };
+    let mut now = Rational::ZERO;
+    let marked = |sound: Playable| {
+        let start = now;
+        now = now + sound.place();
+        sound.marked_by(start, &marks_at)
+    };
+    sounds.into_iter().map(marked).collect()
 }
 
 /// The positions a note starting on a lit step becomes.
@@ -150,19 +147,16 @@ fn changed(note: &NoteSound, change: &NoteChange, following: &[Playable]) -> Vec
 /// One Rush's or Drag's row: how far a note on one of its lit steps moves, later for a drag and earlier for a rush.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct MovingRow {
-    steps: Vec<bool>,
-    step: Rational,
+    row: StepRow,
     amount: Rational,
-    offset: Rational,
 }
 
 impl MovingRow {
-    /// A Timing generator's lit Rush and Drag rows, carried on from offset into their run.
+    /// A Timing generator's lit Rush and Drag rows.
     pub(crate) fn of(
         settings: &GeneratorSettings,
         pattern_step: Rational,
         bar: Rational,
-        offset: Rational,
     ) -> Rendered<Vec<MovingRow>> {
         let mut rows = Vec::new();
         for (part, later) in [(TimingPart::Rush, false), (TimingPart::Drag, true)] {
@@ -171,18 +165,16 @@ impl MovingRow {
             };
             let share = part_share(settings, part);
             let amount = if later { share } else { Rational::ZERO - share };
-            rows.push(MovingRow { steps: row.steps, step: row.step, amount, offset });
+            rows.push(MovingRow { row, amount });
         }
         Ok(rows)
     }
 
     fn moved(&self, time: Rational) -> Rational {
-        let place = ((time + self.offset) / self.step).floor().rem_euclid(self.steps.len() as i128)
-            as usize;
-        if !self.steps[place] {
+        if !self.row.is_on(time) {
             return Rational::ZERO;
         }
-        self.step * self.amount
+        self.row.step * self.amount
     }
 }
 

@@ -39,8 +39,7 @@ use crate::objects::choices::time_lengths::{over_lengths, IN_BARS};
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::progression::{progression_of, ProgressionChord};
 use crate::objects::generators::{
-    enabled_entry, followed_track_entry, restart_entry, GeneratorSettings,
-    GeneratorSettingsContext, CHORDS_FROM, RESTART,
+    enabled_entry, followed_track_entry, GeneratorSettings, GeneratorSettingsContext, CHORDS_FROM,
 };
 use crate::objects::pattern::rows::{plain_data, Plain};
 use crate::schema::validation::{as_value_of, refused_unless, KnownNames};
@@ -463,13 +462,8 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
     let voices_left_out = |chords: &GeneratorSettings, _: &GeneratorSettingsContext| {
         PlainValue::Flag(voices_in_its_mode(chords))
     };
-    let voicing = vec![
-        VOICE_LEADING.id(),
-        LOWEST_OCTAVE.id(),
-        HIGHEST_OCTAVE.id(),
-        ROOT_IN_BASS.id(),
-        RESTART.id(),
-    ];
+    let voicing =
+        vec![VOICE_LEADING.id(), LOWEST_OCTAVE.id(), HIGHEST_OCTAVE.id(), ROOT_IN_BASS.id()];
     ObjectLayout::filed(vec![
         enabled_entry(),
         ObjectSetting::of(&MODE).described_by::<ChordsMode>(),
@@ -490,7 +484,6 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
         ObjectSetting::of(&LOWEST_OCTAVE).ranged(lowest_octaves),
         ObjectSetting::of(&HIGHEST_OCTAVE).ranged(highest_octaves),
         ObjectSetting::of(&ROOT_IN_BASS),
-        restart_entry(),
     ])
     .with_tab(SettingsTab {
         top: vec![MODE.id()],

@@ -20,7 +20,6 @@ Open `examples/learning/23_phrasing.yml` to hear each setting.
 | Line | "1 bar", "2 bars", "4 bars" | "2 bars" |
 | Breath | "none", "quick", "deep" | "quick" |
 | Rise and fall | "none", "a little", "a lot" | "a little" |
-| Notes | "choppy", "as written", "flowing" | "as written" |
 
 **Line** is how long one line of the tune is, counted from the clip's start.
 
@@ -31,7 +30,3 @@ of the note.
 **Rise and fall** makes each line grow toward its main note, which is the
 longest note on a strong beat in the line's second half. The notes after it
 get softer.
-
-**Notes** sets how notes are joined. "choppy" leaves a space after each note.
-"flowing" holds each note until the next one starts. A tune whose notes
-already touch sounds the same with "flowing" as with "as written".

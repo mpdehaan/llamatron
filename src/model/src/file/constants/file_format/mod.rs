@@ -30,8 +30,8 @@ pub use draws::{
     STATEMENT_PARTS, STATEMENT_ROWS, VALUE_NAMES,
 };
 pub use generators::{
-    AccompanimentStyle, AccompanimentWords, ChordQualityWords, GeneratorKind, GeneratorRestart,
-    NamedProgressionWords, ReadyBarWords, StrokeWords, GENERATOR_ENABLED, GENERATOR_RESTART,
+    AccompanimentStyle, AccompanimentWords, ChordQualityWords, GeneratorKind,
+    NamedProgressionWords, ReadyBarWords, StrokeWords, GENERATOR_ENABLED,
 };
 pub(crate) use generators::{
     AccompanimentStyleWords, ApproachWords, ChordColorWords, SingleNotesWords, StrumDirectionWords,

@@ -202,7 +202,6 @@ pub(crate) struct Guitar {
     loose_timing: i64,
     upstroke: Option<i64>,
     seed: Option<i128>,
-    offset: Rational,
 }
 
 fn refused<T>(message: &str) -> Rendered<T> {
@@ -215,21 +214,20 @@ fn moved(note: &NoteSound, midi: i64) -> Rendered<NoteSound> {
         .ok_or_else(|| RenderError::Refused(errors::ERR_GUITAR_NOTE_LEAVES_MIDI_RANGE.to_string()))
 }
 
-/// Where a guitar plays: its song's bar and tempo, the seed of its place in the clip's generators, how far into its run
-/// the clip starts, and the hand that frets the track's instrument, tuned as the clip is, where one does.
+/// Where a guitar plays: its song's bar and tempo, the seed of its place in the clip's generators, and the hand that frets
+/// the track's instrument, tuned as the clip is, where one does.
 #[derive(Clone, Copy)]
 pub(crate) struct GuitarPlace {
     pub(crate) bar_length: Rational,
     pub(crate) tempo: Number,
     pub(crate) seed: Option<i128>,
-    pub(crate) offset: Rational,
     pub(crate) instrument: Option<FrettingHand>,
 }
 
 impl Guitar {
     /// A guitar from an Accompaniment's settings at a clip's place, or why its settings cannot be played.
     pub(crate) fn of(settings: &GeneratorSettings, place: &GuitarPlace) -> Rendered<Guitar> {
-        let GuitarPlace { bar_length, tempo, seed, offset, instrument } = *place;
+        let GuitarPlace { bar_length, tempo, seed, instrument } = *place;
         let bar = bar(settings);
         let cell = cell(settings)
             .map_err(|problem| RenderError::Refused(problem.error.into_message()))?
@@ -261,7 +259,6 @@ impl Guitar {
             loose_timing: settings.get(&LOOSE_TIMING),
             upstroke: (upstroke != 0).then_some(upstroke),
             seed,
-            offset,
         })
     }
 
@@ -634,21 +631,20 @@ impl Guitar {
 
     /// The number of the bar's cell that a time from the clip's start is in.
     fn cell_at(&self, time: Rational) -> usize {
-        let number = ((self.offset + time) / self.cell).floor();
+        let number = (time / self.cell).floor();
         number.rem_euclid(self.bar.len() as i128) as usize
     }
 
     /// Where a sound starts and every cell that starts while it sounds, each with its cell of the bar.
     fn cells(&self, start: Rational, end: Rational) -> Vec<(Rational, usize)> {
-        let whole = self.offset + start;
-        let mut number = (whole / self.cell).floor();
+        let mut number = (start / self.cell).floor();
         let count = self.bar.len() as i128;
         let mut found = Vec::new();
         let mut time = start;
-        if self.cell * Rational::whole(number) != whole {
+        if self.cell * Rational::whole(number) != start {
             found.push((start, number.rem_euclid(count) as usize));
             number += 1;
-            time = self.cell * Rational::whole(number) - self.offset;
+            time = self.cell * Rational::whole(number);
         }
         while time < end {
             found.push((time, number.rem_euclid(count) as usize));

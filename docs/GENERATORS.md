@@ -65,20 +65,6 @@ Settings that are times, such as an arpeggiator's Step, choose from 1/64 up to
 16 bars, including triplet and dotted times. The first choice is the default,
 such as `(from pattern)`.
 
-## Restart
-
-Restart sets when a generator starts over. The open list says it beside each
-choice.
-
-| Choice | When it starts over |
-| --- | --- |
-| "every clip" | With every clip. This is the default. |
-| "on new scene" | When a scene first plays, and not on its repeats |
-| "whole song" | Never. It continues from the top of the song. |
-
-With "whole song", a progression continues across scenes. Each track has its
-own copy of the generator's progress.
-
 ## Rows of Steps
 
 [Timing](generators/TIMING.md) uses rows of 1 to 16 steps, and changes notes

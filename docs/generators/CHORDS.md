@@ -43,7 +43,6 @@ Generators field.
 | Voice leading | All | Voices each chord close to the one before. See [Voice Leading](#voice-leading). It is on by default in Voicing mode only. |
 | Lowest octave, Highest octave | All | The range chords are voiced in. A chord that does not fit plays as written. |
 | Keep the root in the bass | All | Voices only the notes above the lowest one. It is off by default. |
-| Restart | All | When it starts over. See [Restart](../GENERATORS.md#restart). |
 
 ## Progression
 

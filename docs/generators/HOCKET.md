@@ -19,7 +19,8 @@ Open `examples/learning/17_hocket_shanty.yml` to hear four voices.
 
 Tracks take turns from left to right, as they are in the song. With four
 tracks, each plays every fourth note. Rests do not count as turns. A chord
-goes to one track.
+goes to one track. The turns start again with the first track in each clip of
+the source track.
 
 Notes keep their pitch, timing, length and velocity. The sharing track's
 groove, Rush and Drag move them. Generators after the hocket in its clip's
@@ -33,4 +34,3 @@ rests to hear only the hocket.
 | Setting | What it does |
 | --- | --- |
 | Source track | The track whose notes are shared |
-| Restart | When the turns start again with the first track. "every clip" is the default, and starts again with each clip of the source track. See [Restart](../GENERATORS.md#restart). |

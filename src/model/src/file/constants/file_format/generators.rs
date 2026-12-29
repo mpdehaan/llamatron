@@ -117,31 +117,6 @@ impl ReadyBarWords {
     pub const BACKBEAT: &'static str = "backbeat";
 }
 
-/// When a generator starts its run over, a closed set: each knows the word a set's file writes it as.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum GeneratorRestart {
-    EveryClip,
-    OnNewScene,
-    WholeSong,
-}
-
-impl GeneratorRestart {
-    /// Every Restart, in the order a page offers them.
-    pub(crate) const ALL: [GeneratorRestart; 3] =
-        [GeneratorRestart::EveryClip, GeneratorRestart::OnNewScene, GeneratorRestart::WholeSong];
-
-    /// The word a set's file writes the Restart as.
-    pub(crate) const fn word(self) -> &'static str {
-        match self {
-            GeneratorRestart::EveryClip => "every_clip",
-            GeneratorRestart::OnNewScene => "on_new_scene",
-            GeneratorRestart::WholeSong => "whole_song",
-        }
-    }
-}
-
-pub const GENERATOR_RESTART: &str = "restart";
-
 pub const GENERATOR_ENABLED: &str = "enabled";
 
 pub struct AccompanimentWords;

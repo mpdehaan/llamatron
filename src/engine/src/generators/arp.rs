@@ -5,8 +5,6 @@
 //! the chord lasts, in its order, climbing through its octave range, each note moved along the scale by its offsets, a
 //! silent offset a rest that uses up no note. With offsets or an octave range a single note is a chord of one.
 
-use std::cell::RefCell;
-
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::{MersenneTwister, Rational, Seed};
 use llamatron_model::objects::generators::arp::{
@@ -19,7 +17,7 @@ use llamatron_strings::errors;
 
 use crate::clip::Clip;
 use crate::error::{RenderError, Rendered};
-use crate::generators::{GeneratorContext, GeneratorState};
+use crate::generators::GeneratorContext;
 use crate::positions::{fit_to_length, total_length};
 use crate::sound::{along_scale, NoteSound, Playable};
 
@@ -39,9 +37,6 @@ pub(crate) struct Arp {
     octave_range: i64,
     after_each_note: bool,
     offsets: Option<Vec<Option<i64>>>,
-    // Where the draws of the same track's clip before in the run reached, for an Arp that carries on, and where this one's do.
-    start_state: Option<MersenneTwister>,
-    end_state: RefCell<Option<MersenneTwister>>,
 }
 
 impl Arp {
@@ -51,7 +46,6 @@ impl Arp {
         settings: &GeneratorSettings,
         pattern_step: Rational,
         place: &GeneratorContext,
-        start_state: Option<GeneratorState>,
     ) -> Rendered<Arp> {
         let GeneratorContext { bar, seed, .. } = *place;
         let step = settings.own(&STEP).map_or(pattern_step, |step| step.to_whole_notes(bar));
@@ -62,19 +56,13 @@ impl Arp {
             octave_range: settings.get(&OCTAVE_RANGE),
             after_each_note: settings.get(&OCTAVE_JUMP) == OctaveJump::AfterEachNote,
             offsets: settings.own(&OFFSETS),
-            start_state: match start_state {
-                Some(GeneratorState::Random(random)) => Some(*random),
-                _ => None,
-            },
-            end_state: RefCell::new(None),
         })
     }
 
     pub(crate) fn generate(&self, clip: &Clip) -> Rendered<Clip> {
-        let random = match (self.seed, &self.start_state) {
-            (Some(_), Some(state)) => state.clone(),
-            (Some(seed), None) => MersenneTwister::new(Seed::Whole(seed)),
-            (None, _) => MersenneTwister::unseeded(),
+        let random = match self.seed {
+            Some(seed) => MersenneTwister::new(Seed::Whole(seed)),
+            None => MersenneTwister::unseeded(),
         };
         let original = clip.resolved_sounds()?;
         let mut pass = ArpPass { random, scale: clip.scale.as_ref() };
@@ -88,15 +76,7 @@ impl Arp {
             }
             positions = fit_to_length(&positions, wanted);
         }
-        if self.seed.is_some() {
-            *self.end_state.borrow_mut() = Some(pass.random);
-        }
         Ok(Clip { sounds: positions, time_signature: None, looping: true, ..clip.clone() })
-    }
-
-    /// Where its draws reached, for the same track's next clip in its run to carry on from.
-    pub(crate) fn end_state(&self) -> Option<GeneratorState> {
-        self.end_state.borrow().clone().map(|random| GeneratorState::Random(Box::new(random)))
     }
 
     fn plays_single_notes(&self) -> bool {
@@ -246,7 +226,7 @@ mod tests {
         let mut settings = GeneratorSettings::of_kind(ARP).expect("an Arp");
         settings.set(&STEP, Some(time)).expect("the step");
         let place = GeneratorContext { bar, beat: bar, seed: None };
-        Arp::of(&settings, Rational::ZERO, &place, None).expect("an Arp plays").step
+        Arp::of(&settings, Rational::ZERO, &place).expect("an Arp plays").step
     }
 
     /// A step of 2 bars plays two bars of the meter, two bars of 3/4 in 3/4, and after the meter changes to 5/4 two of

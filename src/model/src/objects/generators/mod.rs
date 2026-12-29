@@ -26,7 +26,6 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting};
-use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::{Setting, SettingId};
@@ -37,9 +36,8 @@ use llamatron_strings::text::fill;
 use llamatron_strings::{errors, labels, marks, named};
 use llamatron_synthesis::synth::oscillators::NotePlacer;
 
-use crate::file::constants::file_format::{GeneratorRestart, GENERATOR_ENABLED, GENERATOR_RESTART};
+use crate::file::constants::file_format::GENERATOR_ENABLED;
 use crate::kinds::checked::CheckedKind;
-use crate::objects::choices::restart::GENERATOR_RESTART_NAMES;
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::registry::GeneratorEntry;
 use crate::objects::ids::TrackId;
@@ -51,12 +49,6 @@ use crate::schema::validation::{check_track_id, Blank, KnownNames};
 /// written on; left out of the file unless set.
 pub static ENABLED: Setting<FlagKind> =
     Setting::optional(GENERATOR_ENABLED, labels::MSG_ENABLED_LABEL, FlagKind);
-/// When the generator starts its run over; every clip where left out.
-pub static RESTART: Setting<ChoiceKind<GeneratorRestart>> = Setting::new(
-    GENERATOR_RESTART,
-    labels::MSG_RESTART_LABEL,
-    ChoiceKind::named(GENERATOR_RESTART_NAMES),
-);
 /// The track whose chords the generator follows; left out, none.
 pub static CHORDS_FROM: Setting<CheckedKind<TrackId>> =
     followed_track(generators::CHORDS_FROM, chords::MSG_CHORDS_FROM_LABEL);
@@ -117,11 +109,6 @@ pub(crate) fn enabled_entry() -> ObjectSetting<GeneratorSettings, GeneratorSetti
     ObjectSetting::of(&ENABLED)
         .when_in(|_, context: &GeneratorSettingsContext| !context.is_always_on)
         .defaulting_by(|_, context| PlainValue::Flag(!context.is_built_in))
-}
-
-/// Its Restart's entry, its picker saying beside each choice when the generator starts over.
-pub(crate) fn restart_entry() -> ObjectSetting<GeneratorSettings, GeneratorSettingsContext> {
-    ObjectSetting::of(&RESTART).described_by::<GeneratorRestart>()
 }
 
 /// A generator's settings, held in its store by its kind's declarations.
