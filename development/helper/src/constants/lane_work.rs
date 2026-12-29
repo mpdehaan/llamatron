@@ -2,9 +2,11 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The commands that build, test, check, compare or land, which the hook refuses from a lane that is not open, and the
-//! words that start another command.
+//! programs and words that start another command.
 
+use crate::constants::shell_command::INTERPRETERS;
 use crate::shell_command::lane_work::{DoneWhen, LaneWork};
+use crate::shell_command::started_commands::{CommandStarter, Started};
 
 /// Every program that builds, tests, checks, compares or lands, with what it is given to do so: cargo's subcommands,
 /// the makefiles' targets, each word for every one that starts with it but `push`, which is one target, the scripts,
@@ -45,17 +47,41 @@ pub(crate) const LANE_WORK: [LaneWork; 8] = [
         DoneWhen::Given(&["compare", "generate", "record", "show"]),
     ),
 ];
-/// The shells, which run the script or, by an option, the command line handed to them; and the letters of that option
-/// and of the one that takes a value, such as `-o pipefail`, each alone or last in a group.
-pub(crate) const SHELLS: [&str; 3] = ["sh", "bash", "zsh"];
-pub(crate) const COMMAND_OPTION: char = 'c';
-pub(crate) const VALUE_OPTION: char = 'o';
-/// The words that start the command after them: what times, outlasts or only runs one, and the words of a shell's
-/// loops, conditions and groups.
-pub(crate) const LEADING_WORDS: [&str; 15] = [
-    "env", "time", "nohup", "exec", "command", "sudo", "xargs", "if", "while", "until", "then",
-    "else", "do", "!", "{",
+/// Every program and word of the shell that starts another command: the words of its loops, conditions and groups, and
+/// the `-` that env takes for no variables; the programs that run a command, each with its options that take a value;
+/// the interpreters and the shells, which run a script; and `eval`.
+pub(crate) const STARTERS: [CommandStarter; 10] = [
+    CommandStarter::new(
+        &[
+            "if", "while", "until", "then", "else", "do", "!", "{", "-", "nohup", "command",
+        ],
+        &[],
+        Started::WordsAfter(0),
+    ),
+    CommandStarter::new(
+        &["env"],
+        &["-u", "--unset", "-C", "--chdir", "-P"],
+        Started::WordsAfter(0),
+    ),
+    CommandStarter::new(&["exec"], &["-a"], Started::WordsAfter(0)),
+    CommandStarter::new(&["time"], &["-o"], Started::WordsAfter(0)),
+    CommandStarter::new(&["sudo"], &["-u", "-g"], Started::WordsAfter(0)),
+    CommandStarter::new(
+        &["xargs"],
+        &["-E", "-I", "-J", "-L", "-n", "-P", "-R", "-s"],
+        Started::WordsAfter(0),
+    ),
+    CommandStarter::new(
+        &["timeout"],
+        &["-k", "--kill-after", "-s", "--signal"],
+        Started::WordsAfter(1),
+    ),
+    CommandStarter::new(&INTERPRETERS, &[], Started::WordsAfter(0)),
+    CommandStarter::new(&["sh", "bash", "zsh"], &["-o"], Started::LineOrScript),
+    CommandStarter::new(&["eval"], &[], Started::JoinedWords),
 ];
+/// The letter of the option that hands a shell a command line, alone or in a group.
+pub(crate) const COMMAND_OPTION: char = 'c';
 /// The end of a Python script's name; every other script is read as a shell's.
 pub(crate) const PYTHON_ENDING: &str = ".py";
 /// What joins a line of a command to the next.

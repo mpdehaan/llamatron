@@ -117,7 +117,8 @@ pub(crate) const THE_CHECK: [&str; 3] = [
 /// The characters that separate one command from the next, or from the parentheses or backquotes it is in, the shell a
 /// script is handed to, and the sign of a variable set for one command, such as `PATH=...`, before which a command
 /// still starts.
-pub(crate) const COMMAND_BREAKS: [char; 7] = [';', '&', '|', '(', ')', '`', '\n'];
+pub(crate) const COMMAND_BREAKS: [char; 7] =
+    [';', '&', '|', GROUP_START, GROUP_END, BACKQUOTE, '\n'];
 pub(crate) const SHELL: &str = "sh";
 pub(crate) const ASSIGNMENT: char = '=';
 /// A heredoc, whose body is text handed to the command, never commands; the character after its mark that makes it a
@@ -162,10 +163,18 @@ pub(crate) const WRITES: [&str; 8] = [
     "unlink(",
     "print {",
 ];
-/// The quotes a command's words may stand in, and the escape inside double quotes.
+/// The quotes a command's words may be in, and the escape outside single quotes.
 pub(crate) const SINGLE_QUOTE: char = '\'';
 pub(crate) const DOUBLE_QUOTE: char = '"';
 pub(crate) const ESCAPE: char = '\\';
+/// The start and the end of a group of commands; the sign before a group that makes it a command substitution; the
+/// character that starts and ends one written the other way; and the mark that is in a line in a substitution's place,
+/// which Unicode reserves for something put in a text.
+pub(crate) const GROUP_START: char = '(';
+pub(crate) const GROUP_END: char = ')';
+pub(crate) const VARIABLE: char = '$';
+pub(crate) const BACKQUOTE: char = '`';
+pub(crate) const SUBSTITUTED: char = '\u{FFFC}';
 /// The folder under the top folder, ignored by git, where the project's tools and Claude keep their temporary files:
 /// the one place inside the repository a command may write into.
 pub(crate) const SCRATCH: &str = "scratch";

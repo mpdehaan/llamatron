@@ -128,8 +128,9 @@ its worktree and its branch as they are. The open lane's name is in the main che
 `scratch/open_lane`. The hook that reads
 each of Claude's shell commands before it runs
 (`llamatron-helper check-shell-command`) refuses a build, a test, a check, a
-comparison, a landing or `make -f Makefile.dev push` started from the worktree of a lane that is not open,
-typed as a command, handed to a shell with `sh -c`, or started by a script in
+comparison, a landing or `make -f Makefile.dev push` started from the worktree
+of a lane that is not open, typed as a command or in a command substitution,
+handed to a shell with `sh -c` or to `eval`, or started by a script in
 `scratch/`, a shell's or Python's, that the command runs; it also refuses a
 `git worktree add` or `git worktree move` that would put a worktree outside
 the main checkout's `scratch/worktrees/`.

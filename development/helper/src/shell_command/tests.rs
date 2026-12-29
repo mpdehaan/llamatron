@@ -31,7 +31,7 @@ type Refusal = (&'static str, Option<(&'static str, &'static str)>);
 const PUSH_REFUSED: Option<Refusal> = Some((MSG_GIT_PUSH, None));
 
 /// Each command, where it is typed, and the refusal it gets, or none where it passes.
-const ANSWERS: [(&str, TypedIn, Option<Refusal>); 51] = [
+const ANSWERS: [(&str, TypedIn, Option<Refusal>); 69] = [
     ("git add src/lib.rs", TopFolder, Some((MSG_GIT_ADD, None))),
     ("git add src/lib.rs", StoppedRebase, None),
     ("git rm src/lib.rs", TopFolder, Some((MSG_GIT_RM, None))),
@@ -59,6 +59,48 @@ const ANSWERS: [(&str, TypedIn, Option<Refusal>); 51] = [
     ("echo `git push`", TopFolder, PUSH_REFUSED),
     ("GIT_TRACE=1 command git push", TopFolder, PUSH_REFUSED),
     ("echo main | xargs git push origin", TopFolder, PUSH_REFUSED),
+    ("timeout 60 git push", TopFolder, PUSH_REFUSED),
+    ("timeout -s KILL 60 git push", TopFolder, PUSH_REFUSED),
+    ("env -u NAME git push", TopFolder, PUSH_REFUSED),
+    ("eval \"git push\"", TopFolder, PUSH_REFUSED),
+    ("echo \"a\\\"b\"; git push", TopFolder, PUSH_REFUSED),
+    ("echo \"$(git push)\"", TopFolder, PUSH_REFUSED),
+    ("echo \"`git push`\"", TopFolder, PUSH_REFUSED),
+    ("echo \"$(echo \"$(git push)\")\"", TopFolder, PUSH_REFUSED),
+    ("git -C $(pwd) push", TopFolder, PUSH_REFUSED),
+    ("git -C \"$(pwd)\" push", TopFolder, PUSH_REFUSED),
+    (
+        "echo \"$(cat <<'M'\nText.\nM\n)\" && git push",
+        TopFolder,
+        PUSH_REFUSED,
+    ),
+    ("echo \"$((1 << 2))\"\ngit push", TopFolder, PUSH_REFUSED),
+    (
+        "echo 'git push, $(git push) and `git push`'",
+        TopFolder,
+        None,
+    ),
+    ("echo \"git push and \\$(git push)\"", TopFolder, None),
+    (
+        "cat <<'M'\nThen $(git push) or `git push`.\nM",
+        TopFolder,
+        None,
+    ),
+    (
+        "echo \"$(cat <<'M'\nIt isn't `git push`; git push\nM\n)\"",
+        TopFolder,
+        None,
+    ),
+    (
+        "development/scripts/commit.sh src/lib.rs <<'M'\nRefuses `git push`; $(git push)\nM",
+        TopFolder,
+        None,
+    ),
+    (
+        "echo \"$(cargo build)\"",
+        ClosedLane,
+        Some((MSG_LANE_NOT_OPEN, Some((fill::NAME, LANES[1])))),
+    ),
     ("bash -lc 'git status; git push'", TopFolder, PUSH_REFUSED),
     ("git log --grep push", TopFolder, None),
     ("git -C push status", TopFolder, None),

@@ -12,7 +12,8 @@
 mod folder_change;
 pub(crate) mod lane_work;
 mod scripts;
-mod started_commands;
+pub(crate) mod started_commands;
+mod substitutions;
 #[cfg(test)]
 mod tests;
 mod worktree_place;
@@ -31,16 +32,17 @@ use llamatron_strings::text::fill;
 use self::folder_change::left_open_lane;
 use self::lane_work::closed_lane;
 use self::started_commands::commands_started_by;
+use self::substitutions::split_substitutions;
 use self::worktree_place::misplaced_worktree;
 use crate::constants::shell_command::{
     ALONE, ASSIGNMENT, BOTH_OUTPUTS, CHANGE_FOLDER, CLOSED_DESCRIPTOR, COMMAND, COMMAND_BREAKS,
     COMMIT_SCRIPT, COMMIT_SCRIPT_PATH, DECISION, DENY, DOUBLE_QUOTE, ESCAPE, EVENT, FOLDER,
-    FOLDER_OPTION, FOLLOWERS, FORBIDDEN, GIT, GIT_PATH, HEREDOC, HERE_STRING, HOME, HOME_START,
-    INLINE_OPTIONS, INTERPRETERS, IN_PLACE_EDITORS, IN_PLACE_OPTION, NOT_FILES, NOT_IN_A_COMMIT,
-    NOT_RULE_FILES, OPTION_START, OUTPUT, PIPE, PRE_TOOL_USE, PRINTERS, READ_ONLY_OPTIONS, REASON,
-    REBASE_FOLDERS, REDIRECT, REDIRECT_MARKS, RULE_COMMIT_CALL, RULE_FILE, RULE_FOLDER, SCRATCH,
-    SCRIPTS, SHELL, SINGLE_QUOTE, TABS_ALLOWED, TARGET_ENDS, TEE, TEE_APPEND, THE_CHECK,
-    TOOL_INPUT, VALUE_OPTIONS, WORD_AND_NEXT, WORKTREES, WRITES,
+    FOLDER_OPTION, FOLLOWERS, FORBIDDEN, GIT, GIT_PATH, GROUP_START, HEREDOC, HERE_STRING, HOME,
+    HOME_START, INLINE_OPTIONS, INTERPRETERS, IN_PLACE_EDITORS, IN_PLACE_OPTION, NOT_FILES,
+    NOT_IN_A_COMMIT, NOT_RULE_FILES, OPTION_START, OUTPUT, PIPE, PRE_TOOL_USE, PRINTERS,
+    READ_ONLY_OPTIONS, REASON, REBASE_FOLDERS, REDIRECT, REDIRECT_MARKS, RULE_COMMIT_CALL,
+    RULE_FILE, RULE_FOLDER, SCRATCH, SCRIPTS, SHELL, SINGLE_QUOTE, TABS_ALLOWED, TARGET_ENDS, TEE,
+    TEE_APPEND, THE_CHECK, TOOL_INPUT, VALUE_OPTIONS, WORD_AND_NEXT, WORKTREES, WRITES,
 };
 use crate::text::{
     MSG_COMMIT_FORM, MSG_EDITS_IN_PLACE, MSG_FOLLOWED, MSG_INLINE_WRITES, MSG_PRINTED_INTO,
@@ -77,7 +79,7 @@ impl Program {
         match arguments {
             [] => false,
             [first, ..] if first == word => true,
-            [option, rest @ ..] if self.value_options.contains(&option.as_str()) => {
+            [option, rest @ ..] if takes_value(option, self.value_options) => {
                 self.has_leading_word(rest.get(1..).unwrap_or_default(), word)
             }
             [option, rest @ ..] => {
@@ -289,9 +291,23 @@ fn without_heredoc_bodies(command: &str) -> String {
     kept.join("\n")
 }
 
-/// The words that end the bodies of the heredocs a line opens, in order, their quotes taken off: `EOF` of `<<'EOF'`.
-/// A mark inside quotes is text, and a here-string (`<<<`) has no body.
+/// The words that end the bodies of the heredocs a line opens, then of those its command substitutions open, in order,
+/// their quotes taken off: `EOF` of `<<'EOF'`. A mark inside quotes is text, as it is in arithmetic, `$((1 << 2))`,
+/// and a here-string (`<<<`) has no body.
 fn heredoc_terminators(line: &str) -> Vec<String> {
+    let split = split_substitutions(line);
+    let inside = split
+        .substitutions
+        .iter()
+        .filter(|substitution| !substitution.starts_with(GROUP_START))
+        .flat_map(|substitution| heredoc_terminators(substitution));
+    let mut terminators = terminators_outside_substitutions(&split.line);
+    terminators.extend(inside);
+    terminators
+}
+
+/// The words that end the bodies of the heredocs opened by a line without command substitutions.
+fn terminators_outside_substitutions(line: &str) -> Vec<String> {
     let bare = unquoted(line);
     // The quote-blanked line has a character for each of the line's, so a mark's place is counted in characters.
     let starts: Vec<usize> = line.char_indices().map(|(at, _)| at).collect();
@@ -310,15 +326,22 @@ fn heredoc_terminators(line: &str) -> Vec<String> {
         .collect()
 }
 
-/// The command with what its quotes hold blanked, since a `>`, a `;` or a `|` inside quotes is text, such as a
-/// pattern to search for, and never a redirect or another command.
+/// The command with what is inside its quotes blanked, and each character after a backslash outside single quotes, since
+/// a `>`, a `;` or a `|` there is text, such as a pattern to search for, and never a redirect or another command, and
+/// a quote there neither opens nor closes.
 fn unquoted(line: &str) -> String {
     let mut bare = String::new();
     let mut quote = None;
+    let mut escaped = false;
     for character in line.chars() {
-        quote = next_quote(quote, character);
-        let in_quotes = quote.is_some() || character == SINGLE_QUOTE || character == DOUBLE_QUOTE;
-        bare.push(if in_quotes { ' ' } else { character });
+        let is_text = escaped;
+        escaped = !escaped && character == ESCAPE && quote != Some(SINGLE_QUOTE);
+        if !is_text {
+            quote = next_quote(quote, character);
+        }
+        let is_quote = character == SINGLE_QUOTE || character == DOUBLE_QUOTE;
+        let is_blank = is_text || quote.is_some() || is_quote;
+        bare.push(if is_blank { ' ' } else { character });
     }
     bare
 }
@@ -643,12 +666,21 @@ fn is_inline_option(option: &str) -> bool {
         .any(|inline| letters.ends_with(inline.trim_start_matches(OPTION_START)))
 }
 
+/// Whether an option takes the word after it as its value: it is one of those that do, or a group of letters that ends
+/// with one, such as the `-euo` of `bash -euo pipefail`.
+fn takes_value(option: &str, value_options: &[&str]) -> bool {
+    value_options.iter().any(|value_option| {
+        let letter = letters_of(value_option);
+        option == *value_option || (letter.len() == 1 && letters_of(option).ends_with(letter))
+    })
+}
+
 /// How many of a program's arguments are its options before its first other word (an interpreter's script, git's
 /// command), each of the options that take a value with that value; `-` alone is no option, as it names standard
 /// input.
 fn option_count(arguments: &[String], value_options: &[&str]) -> usize {
     match arguments {
-        [option, _, rest @ ..] if value_options.contains(&option.as_str()) => {
+        [option, _, rest @ ..] if takes_value(option, value_options) => {
             WORD_AND_NEXT + option_count(rest, value_options)
         }
         [option, rest @ ..] if option.len() > 1 && option.starts_with(OPTION_START) => {
