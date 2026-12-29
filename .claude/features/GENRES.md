@@ -3,8 +3,7 @@
 The standing rules for the genre library, each stated once, in Claude's words. The library is not part of the program:
 its code, which measured a song's style for research, was retired with the Python program, and is in git history at
 `py_legacy/internal_tools/analysis_and_generation/measuring/`, beside the corpus tools that used it, before the
-commit that removed it (`git log --grep "The retired Python program's code is removed"`). The corpus downloader,
-`user_scripts/fetch_corpus.sh`, stays for future work. Claude MUST read
+commit that removed it (`git log --grep "The retired Python program's code is removed"`). Claude MUST read
 this file before working on the library, a demo or a generator. This file MUST NOT name a band, an artist or a
 composer, and MUST NOT quote the user.
 
@@ -23,7 +22,7 @@ composer, and MUST NOT quote the user.
 
 | Id | Rule | |
 | --- | --- | --- |
-| GL7 | The corpus | The corpus MUST live in `output/corpus/`, where `user_scripts/fetch_corpus.sh` puts it, ignored by git. Nothing of it MAY be committed or shipped: no MIDI, no chart, no list of pieces. A source MUST be legal to use in the United States and in Europe, and MUST record its terms. |
+| GL7 | The corpus | The corpus MUST live in `output/corpus/`, ignored by git. Nothing of it MAY be committed or shipped: no MIDI, no chart, no list of pieces. A source MUST be legal to use in the United States and in Europe, and MUST record its terms. |
 | GL8 | Downloads | Claude MUST propose a download to the user first, with the site, the size and the terms. Downloads MUST be sparing, and SHOULD be archives, not crawls. Claude MUST NOT fetch a MIDI of a copyrighted work anew. |
 | GL9 | Copyrighted works | Copyrighted works already in the corpus MAY be read for general statistics pooled across many works, at low trust. Their melodies MUST NOT be read: no pitch of a lead, a hook or a sung line. Notes that are plainly chords MAY be read, and the progression inferred. A lead's rhythm, density and place in the song MAY be read. Chords, drums, bass, tempo, meter, form and texture MAY be measured freely. |
 | GL10 | Melodic figures | Melodic figures MUST come only from sources that are clearly in the public domain. |
