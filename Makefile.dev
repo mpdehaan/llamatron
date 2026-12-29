@@ -264,6 +264,20 @@ prune-builds:  ## remove the builds in src/target/ that a newer build of the sam
 clean-files:  ## the build folder, the tools' caches, the examples' exports, the compiled files and the scratch folder with its worktrees, removed (make clean)
 	sh development/scripts/clean.sh
 
+##@ The designs folder
+
+# The designs folder is a git repository of its own beside the main checkout. The helper of the main checkout works on
+# it from every worktree, and nothing is built first. The shell splits FILES at its spaces and puts nothing in the place
+# of a pattern, which the helper then refuses.
+.PHONY: commit-designs push-designs pull-designs
+commit-designs:  ## commit the files in FILES= of the designs folder, with the message read from standard input
+	@set -f; $(MAIN_CHECKOUT)$(HELPER) $@ $$FILES
+
+push-designs:  ## push the designs folder's branch to the one it follows, never by force
+pull-designs:  ## merge the commits of the branch that the designs folder's branch follows into it
+push-designs pull-designs:
+	@$(MAIN_CHECKOUT)$(HELPER) $@
+
 ##@ Releasing
 
 .PHONY: show-version bump bump-now build-download publish push

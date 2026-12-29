@@ -502,7 +502,7 @@ tests_for_code:
                    "controls::", "drone::"]
   src/tests/test_plugins: *plugins
   examples: ["playing::", "reading::", "window::", "actions::", "comparing::"]
-  development: ["comparing::", "fresh::", "freshness::", "record_comparison::", "shell_command::", "test_plan::", "notices::",
+  development: ["comparing::", "designs_folder::", "fresh::", "freshness::", "record_comparison::", "shell_command::", "test_plan::", "notices::",
                 accepted_findings, changed_lines, "chains::", code_forms, "code_lines::", crate_lines,
                 dead_code, error_types, import_groups, "import_sorting::", lint_limits, main_paths, named_values,
                 object_privacy, "preludes::", rename_only, repeated_code, retired_names, setting_keys, sound_outputs,

@@ -5,6 +5,7 @@
 
 pub(crate) mod board;
 pub(crate) mod commands;
+pub(crate) mod designs_folder;
 pub(crate) mod edits;
 pub(crate) mod lane_work;
 pub(crate) mod mockup_picture;

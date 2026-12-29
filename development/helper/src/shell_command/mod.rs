@@ -705,7 +705,7 @@ pub(crate) fn is_in_copy(path: &Path, top: &Path) -> bool {
 
 /// A path as the command means it: the home folder for `~/`, the command's folder for a relative path, with `.` and
 /// `..` worked out.
-fn resolved(target: &str, folder: &Path) -> PathBuf {
+pub(crate) fn resolved(target: &str, folder: &Path) -> PathBuf {
     let home = std::env::var(HOME).unwrap_or_default();
     let expanded = match target.strip_prefix(HOME_START) {
         Some(rest) => Path::new(&home).join(rest),

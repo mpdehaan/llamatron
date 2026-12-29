@@ -9,7 +9,8 @@ use std::process::Command;
 
 use crate::constants::shell_command::{FOLDER_OPTION, GIT};
 
-/// What a program prints, without the space around it; where it cannot be started or fails, what it says of it.
+/// What a program prints, without the space around it; where it cannot be started or fails, what it says of it: its
+/// errors, or what it prints where it gives none, as git does where nothing named has changed.
 pub(crate) fn output_of(command: &mut Command) -> Result<String, String> {
     let program = command.get_program().to_string_lossy().into_owned();
     let ran = command
@@ -18,6 +19,8 @@ pub(crate) fn output_of(command: &mut Command) -> Result<String, String> {
     let said = |bytes: &[u8]| String::from_utf8_lossy(bytes).trim().to_string();
     if ran.status.success() {
         Ok(said(&ran.stdout))
+    } else if ran.stderr.is_empty() {
+        Err(said(&ran.stdout))
     } else {
         Err(said(&ran.stderr))
     }

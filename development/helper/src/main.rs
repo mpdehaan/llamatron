@@ -7,6 +7,7 @@
 mod circuit_board;
 mod comparing;
 mod constants;
+mod designs_folder;
 mod digests;
 mod edits;
 mod fresh;

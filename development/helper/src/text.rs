@@ -156,6 +156,39 @@ pub(crate) const MSG_LANE_UNMADE: &str =
 pub(crate) const MSG_WORKTREE_OUTSIDE: &str = "git worktree puts a worktree in {path}, outside \
 scratch/worktrees/: make a lane's worktree with llamatron-helper open-lane LANE";
 
+pub(crate) const MSG_COMMIT_DESIGNS_ARGUMENTS: &str = "FILE ...";
+pub(crate) const MSG_COMMIT_DESIGNS: &str = "Commits the files named of the designs folder, the git repository \
+llamatron_designs beside the main checkout, with the message read from standard input: new files and removed ones too, \
+and no other file, whatever else is changed or staged. A file is named by its path from the designs folder or its full \
+path; a call that names no file, a folder, a pattern or a file outside commits nothing.";
+pub(crate) const MSG_PUSH_DESIGNS: &str =
+    "Pushes the branch checked out in the designs folder to the one it follows, \
+never by force; where the remote has commits that are not here, it says so and changes nothing.";
+pub(crate) const MSG_PULL_DESIGNS: &str = "Merges into the branch checked out in the designs folder the commits of the \
+one it follows. Where changes not committed are in the way, or both sides changed the same lines, it names the files \
+and leaves the folder as it was.";
+pub(crate) const MSG_DESIGNS_PUSHED: &str = "pushed to {name}: {text}";
+pub(crate) const MSG_DESIGNS_PULLED: &str = "pulled from {name}: {text}";
+/// Why nothing was committed, pushed or pulled in the designs folder.
+pub(crate) const ERR_DESIGNS_NOT_A_REPOSITORY: &str = "{path} is not a git repository of its own";
+pub(crate) const ERR_DESIGNS_NO_FILES: &str =
+    "nothing is committed: name each file of the designs folder to commit";
+pub(crate) const ERR_DESIGNS_NO_MESSAGE: &str =
+    "nothing is committed: give the commit's message on standard input";
+pub(crate) const ERR_DESIGNS_OUTSIDE: &str =
+    "nothing is committed: {file} is outside the designs folder";
+pub(crate) const ERR_DESIGNS_NOT_A_FILE: &str =
+    "nothing is committed: {file} is not a file of the designs folder: name each file, not a folder or a pattern";
+pub(crate) const ERR_DESIGNS_FOLLOWS_NONE: &str =
+    "the branch checked out in the designs folder follows no branch of a remote";
+pub(crate) const ERR_DESIGNS_REMOTE_HAS_MORE: &str =
+    "nothing is pushed: {name} has commits that the designs folder does not have";
+pub(crate) const ERR_DESIGNS_MERGE_UNFINISHED: &str =
+    "nothing is pulled: a merge in the designs folder is not finished";
+pub(crate) const ERR_DESIGNS_NOT_PULLED: &str =
+    "nothing is pulled, and the designs folder is as it was: {error}";
+pub(crate) const ERR_DESIGNS_CONFLICT: &str = "both sides changed the same part of {file}";
+
 pub(crate) const MSG_GENERATE_BOOT_ART_ARGUMENTS: &str = "[FOLDER]";
 pub(crate) const MSG_GENERATE_BOOT_ART: &str =
     "The window's boot's art: the circuit board it shows under its \
