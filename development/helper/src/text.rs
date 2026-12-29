@@ -252,23 +252,42 @@ pub(crate) const MSG_COMPARE_ALL: &str =
     "Every compare- step in turn, as the push runs them, stopping at the first \
 that fails.";
 
-pub(crate) const MSG_RECORD_WINDOW_ARGUMENTS: &str = "FOLDER";
 pub(crate) const MSG_RECORD_WINDOW: &str =
-    "The record of the window, made of the code in the folder it runs in (the shell's, or the one -C names), into the \
-folder named, made anew: in descriptions/, each window test's descriptions, lights and engine requests in order, one \
-file a test; in pictures/, the picture of each look the tours stop at, once a tour, one folder \
-a tour; never committed.";
-pub(crate) const MSG_COMPARE_WINDOW_RECORDS_ARGUMENTS: &str = "BEFORE AFTER";
+    "The record of the window, made of the code in the folder it runs in (the shell's, or the one -C names): in \
+descriptions/, each window test's descriptions, lights and engine requests in order, one file a test; in pictures/, \
+the picture of each look the tours stop at, once a tour, one folder a tour; never committed. It goes into the main \
+checkout's scratch/records/, in a folder it names itself: main_COMMIT for a commit of main, branch_COMMIT for one that \
+main does not have, and branch_COMMIT_changed where files have changes that are not committed. Once it is whole, it \
+replaces the last record of main or of the branch, whichever it is of, which is deleted with every record of another \
+name and what a record that failed or was stopped left; where it fails, the last ones stay. Nothing but a record is \
+deleted.";
+pub(crate) const MSG_RECORD_MAIN: &str =
+    "The record of the window of main's newest commit, made once a commit; where main is now the commit that the branch's \
+record was made of, that record becomes main's and none is made. Else it is made in the main checkout, and refused \
+where code, a set or a makefile there has changes that are not committed; a changed document does not matter.";
+pub(crate) const MSG_RECORD_WINDOW_FOR_ARGUMENTS: &str = "PROGRAM [ARGUMENT ...]";
+pub(crate) const MSG_RECORD_WINDOW_FOR: &str =
+    "Makes a record of the window for one program, as record-window does, runs the program with the record's folder after \
+its arguments, and deletes the record; the records of main and of the branch stay.";
 pub(crate) const MSG_COMPARE_WINDOW_RECORDS: &str =
-    "What differs between two records of record-window: each test whose descriptions or engine requests differ, and one \
-whose lights alone do, since they follow playback in real time; how many tests are left out because they differ only in \
-when a picture of a sound's part arrived; each value that differs, by its path, with how many tests differ there and \
-the first of them; and each look's picture, by its colors but for the web engine's own rounding of them, with where on \
-it. Two records of one commit differ in the few pictures of something playing. It fails only where descriptions or \
-requests differ.";
+    "What differs between the records of main and of the branch: each test whose descriptions or engine requests \
+differ, and one whose lights alone do, since they follow playback in real time; how many tests are left out because \
+they differ only in when a picture of a sound's part arrived; each value that differs, by its path, with how many tests \
+differ there and the first of them; and each look's picture, by its colors but for the web engine's own rounding of \
+them, with where on it. Two records of one commit differ in the few pictures of something playing. It fails only where \
+descriptions or requests differ, or one of the two is missing.";
 pub(crate) const MSG_RECORD_FAILED: &str = "the tests failed: {file}";
 pub(crate) const MSG_RECORD_EMPTY: &str = "no record of the window: {file}";
+pub(crate) const ERR_NO_RECORD_OF_MAIN: &str =
+    "main has no record of the window: run make -f Makefile.dev record-main";
+pub(crate) const ERR_NO_RECORD_OF_BRANCH: &str =
+    "the branch has no record of the window: run make -f Makefile.dev record-window";
+pub(crate) const ERR_MAIN_CHANGED: &str =
+    "main is not recorded: {path} is not at main's newest commit, or code, a set or a makefile there has changes that \
+are not committed";
 pub(crate) const MSG_RECORDED: &str = "recorded: {count} tests, {total} pictures";
+pub(crate) const MSG_RECORD_IS_IN: &str = "the record is in {path}";
+pub(crate) const MSG_RECORDS_COMPARED: &str = "{before} compared with {after}";
 pub(crate) const MSG_RECORD_DESCRIPTIONS_DIFFER: &str = "descriptions differ: {name}";
 pub(crate) const MSG_RECORD_LIGHTS_DIFFER: &str = "lights alone differ: {name}";
 pub(crate) const MSG_RECORD_ONLY_BEFORE: &str = "only before: {name}";
@@ -294,13 +313,18 @@ pub(crate) const MSG_TIME_TEST: &str =
 checkout's scratch/test_times/, as the check does for each test; given --list, it records nothing.";
 pub(crate) const MSG_SHOW_TIMES_ARGUMENTS: &str = "[DAYS]";
 pub(crate) const MSG_SHOW_TIMES: &str =
-    "The test times of the last DAYS days recorded, or of the last one: each test over one second of the processor, \
-its least, middle and greatest seconds and their ratio, and each run of the check with the sum of its tests' seconds.";
-/// The head of the table of the tests' times, and a test's row, its numbers of the processor and by the clock.
-pub(crate) const MSG_TEST_TIMES_COLUMNS: &str = "\
+    "The times of the last DAYS days recorded, or of the last one: each step over one second by the clock (a build, a \
+record of the window, a comparison, a step of the check), then each test over one second of the processor, with its \
+least, middle and greatest seconds and their ratio, and each run of the check with the sum of its tests' seconds.";
+pub(crate) const MSG_RECORD_STEP_TIME_ARGUMENTS: &str = "STEP FILE";
+pub(crate) const MSG_RECORD_STEP_TIME: &str =
+    "Records how long a step took beside the tests' times, from the FILE that /usr/bin/time -p -o FILE wrote, and \
+removes the file; make -f Makefile.dev runs it after each build, record of the window and comparison of two records.";
+/// The head of a table of times, and a row of it, its numbers of the processor and by the clock.
+pub(crate) const MSG_TIMES_COLUMNS: &str = "\
 processor seconds                     clock seconds
-   least   middle  greatest   ratio      least   middle  greatest   ratio   test";
-pub(crate) const MSG_TEST_TIMES: &str = "\
+   least   middle  greatest   ratio      least   middle  greatest   ratio   {kind}";
+pub(crate) const MSG_TIMES: &str = "\
 {:8.2f} {:8.2f}  {:8.2f}  {:6.1f}   {:8.2f} {:8.2f}  {:8.2f}  {:6.1f}   {name}";
 pub(crate) const MSG_RUN_TIMES: &str =
     "{name}: tests {:.0f}, processor seconds {:.1f}, clock seconds {:.1f}";

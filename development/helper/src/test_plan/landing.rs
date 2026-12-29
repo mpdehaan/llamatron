@@ -13,10 +13,10 @@ use std::process::{self, Child, Command, Stdio};
 use super::plan::Plan;
 use crate::constants::shell_command::{SCRATCH, SHELL};
 use crate::constants::test_plan::{
-    FILES_NOT_COMMITTED, LIST_PROCESSES, LIST_WORKTREES, LOCK, MOVE_FORWARD, OWNER, REBASE,
+    FILES_NOT_COMMITTED, LIST_WORKTREES, LOCK, MOVE_FORWARD, OWNER, REBASE,
 };
 use crate::constants::worktrees::{BRANCHES, MAIN_BRANCH};
-use crate::program_output::{git, output_of};
+use crate::program_output::{git, is_running};
 use crate::test_times::problem_at;
 use crate::text::{
     ERR_LAND_CONFLICT, ERR_LAND_LOCKED, ERR_LAND_MAIN_MOVED, ERR_LAND_NOT_COMMITTED,
@@ -138,9 +138,8 @@ fn make_or_take_over(lock: &Path) -> Result<(), String> {
 
 /// Whether the process that ends the name of a landing no longer runs.
 fn was_killed(owner: &str) -> bool {
-    owner.split_whitespace().last().is_some_and(|process| {
-        output_of(Command::new(LIST_PROCESSES).args(["-p", process])).is_err()
-    })
+    let process = owner.split_whitespace().last();
+    process.is_some_and(|process| !is_running(process))
 }
 
 #[cfg(test)]

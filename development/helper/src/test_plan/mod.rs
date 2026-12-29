@@ -32,12 +32,12 @@ use crate::constants::test_plan::{
     ASKED_TESTS, BY_HAND, DIFF, LAND, LINE_COUNTS, MAKE, TEST_THREADS,
 };
 use crate::constants::worktrees::{ADD, MAIN_BRANCH};
-use crate::program_output::{git, output_of};
+use crate::program_output::{git, output_of, run_shown};
 use crate::shell_command::repository;
-use crate::test_times::{exit_code, problem_at};
+use crate::test_times::{exit_code, problem_at, times_folder, RunTimes};
 use crate::text::{
-    ERR_CHECKED_FILE_CHANGED, ERR_NO_SUCH_STAGE, ERR_PROGRAM_FAILED, MSG_LEFT_OUT,
-    MSG_PLAN_DIFFERS, MSG_RUNS, MSG_WORD_UNKNOWN,
+    ERR_CHECKED_FILE_CHANGED, ERR_NO_SUCH_STAGE, MSG_LEFT_OUT, MSG_PLAN_DIFFERS, MSG_RUNS,
+    MSG_WORD_UNKNOWN,
 };
 
 const PLAN_FILE: &str = "development/test_plan.yml";
@@ -174,7 +174,7 @@ fn run_stage(top: &Path, plan: &Plan, name: &str) -> Result<ExitCode, String> {
     let runs_here = |step: &&PlanStep| stage.name != LAND || !step.runs_in_main_checkout;
     let steps = plan.steps_of(&stage.name).into_iter().filter(runs_here);
     let commands = commands(plan, stage, steps.collect(), top)?;
-    let has_passed = steps_in(top, stage).run(&commands)?;
+    let has_passed = steps_in(top, stage)?.run(&commands)?;
     if stage.lets_commit && files_stamp(plan, top)? != files_before {
         return Err(ERR_CHECKED_FILE_CHANGED.to_string());
     }
@@ -190,7 +190,7 @@ fn run_by_hand(top: &Path, plan: &Plan, steps: Vec<&PlanStep>) -> Result<ExitCod
     say_plan_difference(top)?;
     let stage = stage_named(plan, BY_HAND)?;
     let commands = commands(plan, stage, steps, top)?;
-    steps_in(top, stage).run(&commands).map(ended)
+    steps_in(top, stage)?.run(&commands).map(ended)
 }
 
 /// Land the branch: its landing's steps run by the helper as the rebased branch's own code builds it, and the steps of
@@ -215,15 +215,7 @@ fn land(top: &Path, plan: &Plan) -> Result<ExitCode, String> {
     let mut steps = plan.steps_of(LAND);
     steps.retain(|step| step.runs_in_main_checkout);
     let commands = commands(plan, stage, steps, main)?;
-    steps_in(main, stage).run(&commands).map(ended)
-}
-
-/// Run a program whose output shows as it comes; an error where it fails.
-fn run_shown(command: &mut Command) -> Result<(), String> {
-    let program = command.get_program().to_string_lossy().into_owned();
-    let status = command.status().map_err(problem_at(&program))?;
-    let failed = || format!("{program}{ERR_PROGRAM_FAILED}");
-    status.success().then_some(()).ok_or_else(failed)
+    steps_in(main, stage)?.run(&commands).map(ended)
 }
 
 /// The steps that run for the files changed now, each with its command, how cargo-nextest runs the tests written first.
@@ -245,15 +237,16 @@ fn commands<'plan>(
 
 /// A stage's steps in a copy of the repository, into a folder of this run's own, so that two runs never read each
 /// other's output; the output of those run by hand shows as it comes.
-fn steps_in<'run>(top: &'run Path, stage: &Stage) -> StepRuns<'run> {
+fn steps_in<'run>(top: &'run Path, stage: &Stage) -> Result<StepRuns<'run>, String> {
     let now = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH);
     let seconds = now.unwrap_or_default().as_secs();
     let name = format!("{RUN_FOLDER}{seconds}_{}", process::id());
-    StepRuns {
+    Ok(StepRuns {
         works_in: top,
         folder: top.join(SCRATCH).join(name),
         shows_output: stage.name == BY_HAND,
-    }
+        times: RunTimes::new(times_folder())?,
+    })
 }
 
 fn ended(has_passed: bool) -> ExitCode {

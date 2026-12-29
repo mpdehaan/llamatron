@@ -154,11 +154,12 @@ development/scripts/build_docs.sh                     # make build-site: the web
                                                  #   the sidebar built from the guide's tables by its VitePress config, Node.js offered and VitePress kept in .cache/docs_site/;
                                                  #   make build-site makes the screenshots first (make -f Makefile.dev build-screenshots),
                                                  #   and the build writes the commit it was made from into output/web_docs/built_from_commit
-make -f Makefile.dev build-screenshots           # docs/screenshots/, the user guide's pictures: a record of the window into scratch/records/screenshots
-                                                 #   (record-window), from which development/scripts/make_screenshots.sh copies the pictures that
-                                                 #   development/scripts/docs_site/screenshots.txt names
-make -f Makefile.dev record-window FOLDER=...    # the record of this copy's window into the folder, with everything it needs built first as the
-                                                 #   check builds it: the page, its browser, every crate and test, the test plugins for Intel
+make -f Makefile.dev build-screenshots           # docs/screenshots/, the user guide's pictures: a new record of the window (record-window-for), from which
+                                                 #   development/scripts/make_screenshots.sh copies the pictures that
+                                                 #   development/scripts/docs_site/screenshots.txt names, and which is then deleted
+make -f Makefile.dev record-window               # the record of this copy's window, in place of the branch's last one, with everything it needs
+                                                 #   built first as the check builds it: the page, its browser, every crate and test, the test
+                                                 #   plugins for Intel
 make record SET=examples/learning/08_tie.yml     # user_scripts/record.sh: a video of llamatron playing a set, OPTIONS= as docs/RECORDING.md says
 development/scripts/publish_docs.sh                   # make -f Makefile.dev publish: output/web_docs/ pushed as the whole of the gh-pages branch; refuses while main is ahead
                                                  #   and, through check_site_commit.sh, a website built from another commit
@@ -176,9 +177,10 @@ sh development/scripts/prune_builds.sh [--dry-run]               # make -f Makef
                                                  #   removed, and every build built from a removed or missing one, the newest of each kept
                                                  #   however old; commit.sh runs it after each commit that holds code, and the push runs it last
 make -f Makefile.dev record-main                 # the record of the window of main's newest commit, made once a commit into
-                                                 #   scratch/records/main_<commit> by record-window in the worktree that is always at main
-                                                 #   (scratch/worktrees/before, made where it is missing); a lane records itself with
-                                                 #   make -f Makefile.dev record-window FOLDER=...
+                                                 #   scratch/records/main_<commit>; where main is now the commit that the branch's record was
+                                                 #   made of, that record becomes main's and nothing is recorded; else record-window runs in the
+                                                 #   main checkout, refused where code, a set or a makefile there has changes that are not
+                                                 #   committed; a lane records itself with make -f Makefile.dev record-window
 make -f Makefile.dev commit-diagrams             # make -f Makefile.dev build-diagrams, committing the diagram where the code changed it; the push runs it
 sh development/scripts/make_diagrams.sh [--check]               # make -f Makefile.dev build-diagrams: the crates diagram in development/developer_docs/ARCHITECTURE.md from the code
 make -f Makefile.dev test                        # every crate's tests, in the quick build, run by cargo-nextest, each test in a process
@@ -229,21 +231,25 @@ llamatron-helper explain STAGE                   # make -f Makefile.dev show-tes
 llamatron-helper passed                          # by its exit code, whether a check passed on the files as they are now, for commit.sh
 llamatron-helper check-test-names                # the check's own step: each test the plan names is there, and each ignored test is listed
 llamatron-helper compare-all [--only TEXT]       # every compare- step in turn, stopping at the first that fails
-llamatron-helper record-window FOLDER            # the record of the window that proves a step changed nothing a person sees, made of
-                                                 #   the code of the folder it runs in (the shell's, or the one -C names) into the folder
-                                                 #   named, made anew: each window
+llamatron-helper record-window                   # the record of the window that shows that a step changed nothing a person sees, made of
+                                                 #   the code of the folder it runs in (the shell's, or the one -C names): each window
                                                  #   test's descriptions, lights and engine requests (descriptions/), and the picture
-                                                 #   of each look the tours stop at, once a tour (pictures/), built as the check builds; main is recorded
-                                                 #   once a commit by make -f Makefile.dev record-main, and a run records its own
-                                                 #   into scratch/records/ with the check's helper, never committed
-llamatron-helper compare-window-records BEFORE AFTER
-                                                 # what differs between two records of the window: the tests whose descriptions or requests
+                                                 #   of each look the tours stop at, once a tour (pictures/), built as the check builds; never
+                                                 #   committed. It names its folder in the main checkout's scratch/records/ itself:
+                                                 #   main_COMMIT, branch_COMMIT, or branch_COMMIT_changed where files have changes that are not
+                                                 #   committed; once whole, it replaces the last record of main or of the branch, and deletes
+                                                 #   that one, each record of another name and what a failed or stopped record left
+llamatron-helper record-main                     # make -f Makefile.dev record-main
+llamatron-helper record-window-for PROGRAM [ARGUMENT ...]
+                                                 # a record of the window for one program: the program run with the record's folder after its
+                                                 #   arguments, then the record deleted; make -f Makefile.dev build-screenshots runs it
+llamatron-helper compare-window-records          # what differs between the records of main and of the branch: the tests whose descriptions or requests
                                                  #   differ, or whose lights alone do; how many tests are left out because they differ only in
                                                  #   when a picture of a sound's part arrived; each value that differs, by its path, with how
                                                  #   many tests differ there; and the pictures, by their colors but for the web engine's own
                                                  #   rounding of them, with where on each (the few of something playing differ between two
-                                                 #   records of one commit); fails only where descriptions or requests differ or a folder
-                                                 #   contains no record
+                                                 #   records of one commit); fails only where descriptions or requests differ or one of the
+                                                 #   two records is missing
 llamatron-helper draw-mockup-picture FILE.svg    # make -f Makefile.dev build-mockup-picture: a mockup as a picture beside it, FILE.png, two pixels to a point, in the fonts of the
                                                  #   window's page, drawn by the check's own web engine with no window
 llamatron-helper generate-boot-art [FOLDER]      # make -f Makefile.dev build-boot-art: the window's boot art, from a fixed seed: the circuit board (board.jpg), its lights,
@@ -270,9 +276,13 @@ llamatron-helper show-picture-times [SET]        # how many milliseconds each pi
                                                  #   of every preset and of the set's tracks; a formula may take 5, a measured one 15,
                                                  #   and one over 30 lags; in the release build
 llamatron-helper show-step STEP SET              # what one comparison step makes of a set, as the comparisons read it
-llamatron-helper show-times [DAYS]               # the test times of the last DAYS days recorded, or of the last one: each test over one
-                                                 #   second of the processor with its least, middle and greatest seconds, and each run of
-                                                 #   the check with the sum of its tests' seconds
+llamatron-helper show-times [DAYS]               # the times of the last DAYS days recorded, or of the last one: each step over one second by
+                                                 #   the clock (a build, a record of the window, a comparison, a step of the check), then each
+                                                 #   test over one second of the processor, with its least, middle and greatest seconds, and each
+                                                 #   run of the check with the sum of its tests' seconds
+llamatron-helper record-step-time STEP FILE      # how long a step took, from the FILE that /usr/bin/time -p -o FILE wrote, recorded beside the
+                                                 #   tests' times; Makefile.dev runs it after each build, record of the window and comparison
+                                                 #   of two records
 llamatron-helper compare-test-times TEST ...     # the processor seconds of each test whose name contains a TEST, before the change in the
                                                  #   folder it runs in and since: the middle of the last five times that the check recorded
                                                  #   before main came to the commit the change starts from, the middle of the last five since,

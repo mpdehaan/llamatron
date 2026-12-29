@@ -20,11 +20,14 @@ use serde_json::Value;
 use crate::constants::records::{
     DESCRIPTIONS, ENTRIES, PICTURES, ROUNDED_BY, SHOWN_LENGTH, UNNAMED, WORKTREE, WORKTREES,
 };
+use crate::record_folders::RecordFolders;
 use crate::records::{file_names, pictures, sizes};
+use crate::test_times::exit_code;
 use crate::text::{
-    MSG_PICTURE_OF_ANOTHER_SIZE, MSG_PICTURE_ONLY_AFTER, MSG_PICTURE_ONLY_BEFORE,
-    MSG_PICTURE_PIXELS, MSG_RECORD_DESCRIPTIONS_DIFFER, MSG_RECORD_DESCRIPTIONS_SAME,
-    MSG_RECORD_EMPTY, MSG_RECORD_LIGHTS_DIFFER, MSG_RECORD_ONLY_AFTER, MSG_RECORD_ONLY_BEFORE,
+    ERR_NO_RECORD_OF_BRANCH, ERR_NO_RECORD_OF_MAIN, MSG_PICTURE_OF_ANOTHER_SIZE,
+    MSG_PICTURE_ONLY_AFTER, MSG_PICTURE_ONLY_BEFORE, MSG_PICTURE_PIXELS, MSG_RECORDS_COMPARED,
+    MSG_RECORD_DESCRIPTIONS_DIFFER, MSG_RECORD_DESCRIPTIONS_SAME, MSG_RECORD_EMPTY,
+    MSG_RECORD_LIGHTS_DIFFER, MSG_RECORD_ONLY_AFTER, MSG_RECORD_ONLY_BEFORE,
     MSG_RECORD_PICTURE_DIFFERS, MSG_RECORD_PICTURE_TIMES, MSG_RECORD_PLACE, MSG_RECORD_PLACES,
     MSG_RECORD_SIZES,
 };
@@ -54,12 +57,23 @@ enum TestDifference {
     PictureTimes,
 }
 
-/// Compares two records and prints what differs. It fails only where descriptions or requests differ.
+/// Compares the record of main with that of the branch.
 pub(crate) fn compare_window_records(arguments: &[String]) -> ExitCode {
-    let [before, after] = arguments else {
+    if !arguments.is_empty() {
         return ExitCode::from(MISUSED);
-    };
-    let (before, after) = (Path::new(before), Path::new(after));
+    }
+    let folders = RecordFolders::of_this_build();
+    let main = folders.of_main().ok_or(ERR_NO_RECORD_OF_MAIN);
+    let branch = folders.of_branch().ok_or(ERR_NO_RECORD_OF_BRANCH);
+    let compared = main.and_then(|main| Ok(compare_records(&main, &branch?)));
+    exit_code(compared.map_err(str::to_string))
+}
+
+/// Compares two records and prints what differs. It fails only where descriptions or requests differ.
+fn compare_records(before: &Path, after: &Path) -> ExitCode {
+    let [older, newer] = [before, after].map(|record| record.display().to_string());
+    let folders = [(fill::BEFORE, older.into()), (fill::AFTER, newer.into())];
+    println!("{}", named(MSG_RECORDS_COMPARED, &folders));
     if let Some(empty) = [before, after]
         .into_iter()
         .find(|record| is_empty_record(record))
@@ -391,8 +405,8 @@ mod tests {
 
     #[test]
     fn two_folders_with_no_record_do_not_compare_as_the_same() {
-        let missing = "scratch/no record of the window".to_string();
-        let code = compare_window_records(&[missing.clone(), missing]);
+        let missing = Path::new("scratch/no record of the window");
+        let code = compare_records(missing, missing);
         assert_eq!(format!("{code:?}"), format!("{:?}", ExitCode::FAILURE));
     }
 

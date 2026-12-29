@@ -25,9 +25,9 @@ use crate::mockup_picture::draw_mockup_picture;
 use crate::notices::generate_notices;
 use crate::pictures::{show_picture_times, show_pictures};
 use crate::record_comparison::compare_window_records;
-use crate::records::record_window;
+use crate::records::{record_main, record_window, record_window_for};
 use crate::test_plan::{check_test_names, explain, passed, run};
-use crate::test_times::{compare_test_times, show_times, time_test};
+use crate::test_times::{compare_test_times, record_step_time, show_times, time_test};
 use crate::text::{
     ERR_HEADROOM_WORD, MSG_CHECK_BOOL_PARAMETERS, MSG_CHECK_CODE_FORMS, MSG_CHECK_CRATE_LINES,
     MSG_CHECK_CRATE_LINES_ARGUMENTS, MSG_CHECK_DEAD_CODE, MSG_CHECK_DEAD_CODE_ARGUMENTS,
@@ -40,17 +40,17 @@ use crate::text::{
     MSG_CHECK_TOUCHED_FUNCTIONS, MSG_CHECK_TYPE_NAMES, MSG_CHECK_UNUSED_ITEMS, MSG_CLOSE_LANE_HELP,
     MSG_COMMIT_DESIGNS, MSG_COMMIT_DESIGNS_ARGUMENTS, MSG_COMPARE_ALL, MSG_COMPARE_ALL_ARGUMENTS,
     MSG_COMPARE_ARGUMENTS, MSG_COMPARE_STEP, MSG_COMPARE_TEST_TIMES,
-    MSG_COMPARE_TEST_TIMES_ARGUMENTS, MSG_COMPARE_WINDOW_RECORDS,
-    MSG_COMPARE_WINDOW_RECORDS_ARGUMENTS, MSG_COUNT_CODE_LINES, MSG_COUNT_CODE_LINES_ARGUMENTS,
-    MSG_DRAW_MOCKUP_PICTURE, MSG_DRAW_MOCKUP_PICTURE_ARGUMENTS, MSG_EXPLAIN, MSG_EXPLAIN_ARGUMENTS,
-    MSG_FILES_ARGUMENTS, MSG_GENERATE_BOOT_ART, MSG_GENERATE_BOOT_ART_ARGUMENTS,
-    MSG_GENERATE_NOTICES, MSG_GENERATE_NOTICES_ARGUMENTS, MSG_LANE_ARGUMENTS, MSG_NO_ARGUMENTS,
-    MSG_OPEN_LANE_HELP, MSG_PASSED, MSG_PULL_DESIGNS, MSG_PUSH_DESIGNS, MSG_RECORD_WINDOW,
-    MSG_RECORD_WINDOW_ARGUMENTS, MSG_RUN, MSG_RUN_ARGUMENTS, MSG_SHOW_HEADROOM,
-    MSG_SHOW_HEADROOM_ARGUMENTS, MSG_SHOW_PICTURES, MSG_SHOW_PICTURES_ARGUMENTS,
-    MSG_SHOW_PICTURE_TIMES, MSG_SHOW_PICTURE_TIMES_ARGUMENTS, MSG_SHOW_STEP,
-    MSG_SHOW_STEP_ARGUMENTS, MSG_SHOW_TIMES, MSG_SHOW_TIMES_ARGUMENTS, MSG_SORT_RUST_IMPORTS,
-    MSG_SORT_RUST_IMPORTS_ARGUMENTS, MSG_TIME_TEST, MSG_TIME_TEST_ARGUMENTS,
+    MSG_COMPARE_TEST_TIMES_ARGUMENTS, MSG_COMPARE_WINDOW_RECORDS, MSG_COUNT_CODE_LINES,
+    MSG_COUNT_CODE_LINES_ARGUMENTS, MSG_DRAW_MOCKUP_PICTURE, MSG_DRAW_MOCKUP_PICTURE_ARGUMENTS,
+    MSG_EXPLAIN, MSG_EXPLAIN_ARGUMENTS, MSG_FILES_ARGUMENTS, MSG_GENERATE_BOOT_ART,
+    MSG_GENERATE_BOOT_ART_ARGUMENTS, MSG_GENERATE_NOTICES, MSG_GENERATE_NOTICES_ARGUMENTS,
+    MSG_LANE_ARGUMENTS, MSG_NO_ARGUMENTS, MSG_OPEN_LANE_HELP, MSG_PASSED, MSG_PULL_DESIGNS,
+    MSG_PUSH_DESIGNS, MSG_RECORD_MAIN, MSG_RECORD_STEP_TIME, MSG_RECORD_STEP_TIME_ARGUMENTS,
+    MSG_RECORD_WINDOW, MSG_RECORD_WINDOW_FOR, MSG_RECORD_WINDOW_FOR_ARGUMENTS, MSG_RUN,
+    MSG_RUN_ARGUMENTS, MSG_SHOW_HEADROOM, MSG_SHOW_HEADROOM_ARGUMENTS, MSG_SHOW_PICTURES,
+    MSG_SHOW_PICTURES_ARGUMENTS, MSG_SHOW_PICTURE_TIMES, MSG_SHOW_PICTURE_TIMES_ARGUMENTS,
+    MSG_SHOW_STEP, MSG_SHOW_STEP_ARGUMENTS, MSG_SHOW_TIMES, MSG_SHOW_TIMES_ARGUMENTS,
+    MSG_SORT_RUST_IMPORTS, MSG_SORT_RUST_IMPORTS_ARGUMENTS, MSG_TIME_TEST, MSG_TIME_TEST_ARGUMENTS,
 };
 use crate::work_lanes::{close_lane, open_lane};
 use crate::{headroom, shell_command, show_step, stale_build};
@@ -126,11 +126,18 @@ const fn comparison(name: &'static str, step: &'static str) -> Subcommand<Helper
     )
 }
 
-/// Whether the subcommand of a name runs the program: each that needs the helper's build current, and the record of the
-/// window, which builds the tests it runs itself.
+/// The subcommands that make a record of the window, each of which builds the tests it runs itself.
+const RECORDING_WINDOW: [&str; 3] = [
+    subcommands::RECORD_MAIN,
+    subcommands::RECORD_WINDOW,
+    subcommands::RECORD_WINDOW_FOR,
+];
+
+/// Whether the subcommand of a name runs the program: each that needs the helper's build current, and each that makes a
+/// record of the window.
 pub(crate) fn is_running_program(name: &str) -> bool {
     TOOL.subcommand(name).is_some_and(|subcommand| {
-        subcommand.build() == Build::Current || name == subcommands::RECORD_WINDOW
+        subcommand.build() == Build::Current || RECORDING_WINDOW.contains(&name)
     })
 }
 
@@ -308,7 +315,7 @@ static SUBCOMMANDS: &[Subcommand<HelperAction>] = &[
     ),
     tool(
         subcommands::COMPARE_WINDOW_RECORDS,
-        MSG_COMPARE_WINDOW_RECORDS_ARGUMENTS,
+        "",
         MSG_COMPARE_WINDOW_RECORDS,
         compare_window_records,
     ),
@@ -373,11 +380,24 @@ static SUBCOMMANDS: &[Subcommand<HelperAction>] = &[
         MSG_PUSH_DESIGNS,
         push_designs,
     ),
+    tool(subcommands::RECORD_MAIN, "", MSG_RECORD_MAIN, record_main),
+    tool(
+        subcommands::RECORD_STEP_TIME,
+        MSG_RECORD_STEP_TIME_ARGUMENTS,
+        MSG_RECORD_STEP_TIME,
+        record_step_time,
+    ),
     tool(
         subcommands::RECORD_WINDOW,
-        MSG_RECORD_WINDOW_ARGUMENTS,
+        "",
         MSG_RECORD_WINDOW,
         record_window,
+    ),
+    tool(
+        subcommands::RECORD_WINDOW_FOR,
+        MSG_RECORD_WINDOW_FOR_ARGUMENTS,
+        MSG_RECORD_WINDOW_FOR,
+        record_window_for,
     ),
     program(subcommands::RUN, MSG_RUN_ARGUMENTS, MSG_RUN, run),
     program(

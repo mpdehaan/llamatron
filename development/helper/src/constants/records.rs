@@ -1,10 +1,36 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The names a record of the window is made under: its folders and logs, the commands that run the tests it records,
-//! and what its comparison leaves aside.
+//! The names a record of the window is made under: the folder of the records, a record's name, its folders and logs,
+//! the commands that run the tests it records, and what its comparison leaves aside.
 
-use crate::constants::subcommands::RUN;
+use crate::constants::subcommands::{RECORD_WINDOW, RUN};
+
+/// The folder of the records in the main checkout.
+pub(crate) const RECORDS: &str = "scratch/records";
+/// The words of a record's name: whose code it is of, that this code had changes that were not committed, and the start
+/// of the name of one that is being made.
+pub(crate) const OF_MAIN: &str = "main";
+pub(crate) const OF_BRANCH: &str = "branch";
+pub(crate) const CHANGED: &str = "changed";
+pub(crate) const UNFINISHED: &str = "unfinished";
+/// A file that the system's file browser leaves in a folder a person opened.
+pub(crate) const BROWSED: &str = ".DS_Store";
+/// git's question for the newest commit of a branch or of the folder it is asked in, as short as a record's name says
+/// it, and the name of the latter.
+pub(crate) const SHORT_COMMIT: [&str; 2] = ["rev-parse", "--short=9"];
+pub(crate) const HEAD: &str = "HEAD";
+/// The files a record is made from, as git's paths: the code, the sets and the makefiles, but no document.
+pub(crate) const RECORDED_FILES: [&str; 6] = [
+    "src",
+    "development",
+    "examples",
+    "Makefile",
+    "Makefile.dev",
+    ":!*.md",
+];
+/// What makes a record in another copy of the repository, by that copy's own makefile.
+pub(crate) const MAKE_RECORD: [&str; 3] = ["-f", "Makefile.dev", RECORD_WINDOW];
 
 /// A record's folders of descriptions and of pictures, and the logs of its two runs.
 pub(crate) const DESCRIPTIONS: &str = "descriptions";

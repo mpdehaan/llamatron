@@ -89,6 +89,10 @@ pub(crate) const OWNER: &str = "owner";
 pub(crate) const CODE_FILE: &str = "code";
 pub(crate) const SECONDS_FILE: &str = "seconds";
 pub(crate) const TIMES_FILE: &str = "times";
+/// What a step's line in the record of the times says in the place of a test program, and what the table of the
+/// tests' times calls each of its rows.
+pub(crate) const TIMED_STEP: &str = "step";
+pub(crate) const TIMED_TEST: &str = "test";
 
 pub(crate) const MAKE: &str = "make";
 pub(crate) const RUST_COMPILER: &str = "rustc";

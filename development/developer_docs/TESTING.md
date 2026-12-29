@@ -69,9 +69,13 @@ The check also records how long each of these tests takes, in a file a day in
 the main checkout's `scratch/test_times/`, which every lane's checks share. A
 test is a line of fields parted by tabs: when the check started, the lane
 (`main` in the main checkout), the test program, the test, its seconds by the
-clock and of the processor, and how many tests ran side by side.
+clock and of the processor, and how many tests ran side by side. Each step of
+the check, a landing or the push has a line too, with the word `step` in place
+of the test program, and so has each build, record of the window and comparison
+of two records that `Makefile.dev` runs.
 `make -f Makefile.dev show-times ARGUMENTS=3` shows the last three days recorded,
-and with no number the last one: the least, middle and greatest seconds of each test over
+and with no number the last one: the least, middle and greatest seconds of each step over
+one second by the clock, the same of each test over
 one second of the processor, and the sum of each run of the check.
 `make -f Makefile.dev compare-test-times ARGUMENTS=page_walk` compares the
 seconds of each test whose name contains `page_walk` before and after the change in the folder it runs
@@ -314,16 +318,34 @@ page a set has, by the model's own list of pages, and press each place of it in
 its middle, at both window sizes; and change a value of every kind by keys and
 by the pointer, every setting edited as a row of cells in each of its cells.
 
-`make -f Makefile.dev record-window FOLDER=...` records the application: each
+`make -f Makefile.dev record-window` records the application: each
 of those tests' lights and requests, and a picture of each look the tours
 stop at, once a tour, named by what it shows. No other run of the tours saves
 a picture. The target first builds all that the tests need, as the commit check
 builds it, so nothing is compiled twice. It records the code of the
 copy of the repository it runs in, which `make -C COPY` names from any folder.
-`make -f Makefile.dev record-main` records main's newest
-commit once, into `scratch/records/main_<commit>`, in a worktree that is always
-at main. `make -f Makefile.dev compare-window-records ARGUMENTS="BEFORE AFTER"`
-prints what differs between two records, so that a change meant to change
+
+The main checkout's `scratch/records/` contains one record of `main` and one of
+the branch, about 1 GB each. The command names a record's folder itself:
+`main_<commit>` where `main` contains the commit, `branch_<commit>` where it
+does not, and `branch_<commit>_changed` where files have changes that are not
+committed. A record is made in a folder of its own, `unfinished_<process>`. Once
+it is whole, it replaces the last one of `main` or of the branch, and the
+command deletes that one, every record of any other name, and what a record that
+failed or was stopped left. Where its tests fail, the last whole record stays. A
+folder is a record only where it contains a record's two folders,
+`descriptions` and `pictures`, and besides them nothing but its two logs, so no
+other file or folder is deleted.
+
+`make -f Makefile.dev record-main` gives `main`'s newest commit its record, once
+a commit. Where a landing has moved `main` to the very commit that the branch's
+record was made of, that folder is renamed and nothing is recorded. A record of
+changes that were not committed never becomes `main`'s. Else `main` is recorded
+in the main checkout, and the command refuses where code, a set or a makefile
+there has changes that are not committed. A changed document does not matter.
+
+`make -f Makefile.dev compare-window-records`
+prints what differs between the two records, so that a change meant to change
 nothing a person sees can be shown to do so: each test that differs, each value
 that differs by its path in the description (`described.page.tabs[].label`) with
 how many tests differ there, and each picture with where on it. It passes over
@@ -345,7 +367,8 @@ not listed: one line says how many such tests there are.
 The user guide's screenshots are pictures of the tours' stops.
 `make -f Makefile.dev build-screenshots` makes `docs/screenshots/` from a new
 record, through the table (`development/scripts/docs_site/screenshots.txt`) of
-each picture and the screenshot it becomes. The website's build runs it first,
+each picture and the screenshot it becomes, and then deletes that record. The
+records of `main` and of the branch stay. The website's build runs it first,
 so the screenshots are never committed to `main`.
 
 ## Rules for Tests

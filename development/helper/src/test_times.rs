@@ -1,7 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The record of how long the check's tests take, a line a test in a file a day: written as each test runs, and shown.
+//! The record of how long the check's tests and the steps of the work take (a build, a record of the window, a
+//! comparison), a line a test or step in a file a day: written as each runs, and shown.
 
 use std::collections::BTreeMap;
 use std::fmt::Display;
@@ -15,14 +16,16 @@ use llamatron_checks::command_line::MISUSED;
 use llamatron_math::Rational;
 use llamatron_strings::text::fill;
 use llamatron_strings::{named, template};
+use llamatron_synthesis::dsp::threads::cores_to_use;
 
+use crate::constants::test_plan::{DATE, TEST_THREADS, TIMED_STEP, TIMED_TEST};
 use crate::constants::worktrees::{MAIN_BRANCH, MOVES_OF_MAIN};
-use crate::program_output::git;
+use crate::program_output::{git, output_of};
 use crate::records::file_names;
 use crate::text::{
     ERR_NOT_DAYS, ERR_NOT_TEST_TIMES, ERR_NO_MOVE_OF_MAIN, ERR_NO_TEST_TIMES, MSG_COMPARED_TIMES,
-    MSG_COMPARED_TIMES_COLUMNS, MSG_RUN_TIMES, MSG_TEST_TIMES, MSG_TEST_TIMES_COLUMNS,
-    MSG_TIMED_AFTER, MSG_TIMED_BEFORE,
+    MSG_COMPARED_TIMES_COLUMNS, MSG_RUN_TIMES, MSG_TIMED_AFTER, MSG_TIMED_BEFORE, MSG_TIMES,
+    MSG_TIMES_COLUMNS,
 };
 use crate::work_lanes::WorkLanes;
 
@@ -36,21 +39,90 @@ pub(crate) const CORES: &str = "LLAMATRON_CHECK_CORES";
 /// processor in the program, and of the processor in the system for it.
 pub(crate) const TIME: &str = "/usr/bin/time";
 pub(crate) const TIMES_INTO: [&str; 2] = ["-p", "-o"];
-/// The processor seconds a test is shown above; the shortest time measured, which a ratio takes for none; and where a
-/// spread's middle and greatest times are.
+/// The seconds a test or a step is shown above; the shortest time measured, which a ratio takes for none; where a
+/// spread's middle and greatest times are; and where a row's greatest time by the clock is, after the spread of its
+/// processor seconds.
 const SHOWN_ABOVE: f64 = 1.0;
 const SHORTEST: f64 = 0.01;
 const MIDDLE: usize = 1;
 const GREATEST: usize = 2;
+const SPREAD: usize = 4;
+const GREATEST_BY_THE_CLOCK: usize = SPREAD + GREATEST;
 /// The last runs of a test that a comparison reads on each side of a change.
 const RUNS_COMPARED: usize = 5;
 
-/// One test's times: the run of the check, the test program with the test, and its seconds.
+/// One test's or step's times: the run of the check, the test program with the test, and its seconds.
 struct TestTime {
     run: String,
+    program: String,
     test: String,
     processor: f64,
     clock: f64,
+}
+
+/// The times of one run as they are recorded: the folder of the record, and when the run started and how many cores it
+/// uses, which each of its lines says.
+pub(crate) struct RunTimes {
+    folder: PathBuf,
+    started: String,
+    cores: String,
+}
+
+impl RunTimes {
+    /// The times of a run that starts now, recorded in a folder.
+    pub(crate) fn new(folder: PathBuf) -> Result<RunTimes, String> {
+        let cores = env::var(TEST_THREADS).unwrap_or_else(|_| cores_to_use().to_string());
+        let started = time_now()?;
+        RunTimes::in_folder(folder, started, cores)
+    }
+
+    /// The times of the check's run that started this program.
+    fn from_variables() -> Result<RunTimes, String> {
+        let variable = |name: &str| env::var(name).map_err(problem_at(name));
+        RunTimes::in_folder(times_folder(), variable(STARTED)?, variable(CORES)?)
+    }
+
+    fn in_folder(folder: PathBuf, started: String, cores: String) -> Result<RunTimes, String> {
+        fs::create_dir_all(&folder).map_err(problem_at(folder.display()))?;
+        Ok(RunTimes {
+            folder,
+            started,
+            cores,
+        })
+    }
+
+    /// Record a step's seconds by the clock and of the processor, saying so where they cannot be recorded.
+    pub(crate) fn add_step(&self, step: &str, times: (f64, f64)) {
+        self.add((TIMED_STEP, step), times);
+    }
+
+    fn add(&self, (program, test): (&str, &str), (clock, processor): (f64, f64)) {
+        let own_lane = WorkLanes::of_this_build().lane_of(Path::new(env!("CARGO_MANIFEST_DIR")));
+        let lane = own_lane.as_deref().unwrap_or(MAIN_BRANCH);
+        let RunTimes { started, cores, .. } = self;
+        let times = format!("{clock:.2}\t{processor:.2}\t{cores}");
+        let line = format!("{started}\t{lane}\t{program}\t{test}\t{times}\n");
+        if let Err(problem) = append_line(&self.folder, &line) {
+            eprintln!("{problem}");
+        }
+    }
+}
+
+/// The day and time now, as a run's lines write when it started.
+pub(crate) fn time_now() -> Result<String, String> {
+    output_of(Command::new(DATE).arg("+%Y-%m-%d %H:%M:%S"))
+}
+
+/// Record a step's times from the file that the system's time program wrote as the step ran, which is then removed.
+pub(crate) fn record_step_time(arguments: &[String]) -> ExitCode {
+    let [step, file] = arguments else {
+        return ExitCode::from(MISUSED);
+    };
+    let recorded = take_times(Path::new(file)).and_then(|times| {
+        RunTimes::new(times_folder())?.add_step(step, times);
+        Ok(ExitCode::SUCCESS)
+    });
+    exit_code(recorded)
 }
 
 /// Run a test program, its output and its exit code its own, and record how long the test it is given took; one asked
@@ -72,7 +144,7 @@ pub(crate) fn show_times(arguments: &[String]) -> ExitCode {
     let days = days.map_or(Ok(1), |days| {
         Rational::parse_whole(days).map_err(|_| format!("{ERR_NOT_DAYS}{days}"))
     });
-    let times = days.and_then(|days| recorded_times(&records(), days));
+    let times = days.and_then(|days| recorded_times(&times_folder(), days));
     exit_code(times.map(|times| {
         println!("{}", shown_times(times).join("\n"));
         ExitCode::SUCCESS
@@ -87,7 +159,7 @@ pub(crate) fn compare_test_times(words: &[String]) -> ExitCode {
     }
     let left_main = moment_left_main(Path::new("."));
     let compared = left_main.and_then(|moment| {
-        let times = recorded_times(&records(), usize::MAX)?;
+        let times = recorded_times(&times_folder(), usize::MAX)?;
         compared_times(times, words, &moment)
     });
     exit_code(compared.map(|lines| {
@@ -164,35 +236,25 @@ pub(crate) fn problem_at<P: Display>(place: impl Display) -> impl FnOnce(P) -> S
     move |problem| format!("{place}: {problem}")
 }
 
-fn records() -> PathBuf {
+/// The folder of the record.
+pub(crate) fn times_folder() -> PathBuf {
     WorkLanes::of_this_build().main().join(TEST_TIMES)
 }
 
 /// Run a test through the system's time program and record its times; its exit code, also where they could not be
 /// recorded, which is said.
 fn run_test(program: &str, given: &[String]) -> Result<ExitCode, String> {
-    let variable = |name: &str| env::var(name).map_err(problem_at(name));
-    let (started, cores) = (variable(STARTED)?, variable(CORES)?);
-    let folder = records();
-    fs::create_dir_all(&folder).map_err(problem_at(folder.display()))?;
-    let times = folder.join(process::id().to_string());
+    let run = RunTimes::from_variables()?;
+    let measured = run.folder.join(process::id().to_string());
     let mut timed = Command::new(TIME);
-    timed.args(TIMES_INTO).arg(&times).arg(program).args(given);
-    let ended = timed.status().map_err(problem_at(TIME))?;
-    let own_lane = WorkLanes::of_this_build().lane_of(Path::new(env!("CARGO_MANIFEST_DIR")));
-    let lane = own_lane.as_deref().unwrap_or(MAIN_BRANCH);
-    let name = program_name(program);
+    timed.args(TIMES_INTO).arg(&measured);
+    let ended = timed.arg(program).args(given).status();
+    let ended = ended.map_err(problem_at(TIME))?;
     let test = given.iter().skip_while(|word| *word != "--exact").nth(1);
     let test = test.map_or("", String::as_str);
-    let recorded = take_times(&times).and_then(|(clock, processor)| {
-        let times = format!("{clock:.2}\t{processor:.2}\t{cores}");
-        append_line(
-            &folder,
-            &format!("{started}\t{lane}\t{name}\t{test}\t{times}\n"),
-        )
-    });
-    if let Err(problem) = recorded {
-        eprintln!("{problem}");
+    match take_times(&measured) {
+        Ok(times) => run.add((program_name(program), test), times),
+        Err(problem) => eprintln!("{problem}"),
     }
     let code = ended.code().and_then(|code| u8::try_from(code).ok());
     Ok(code.map_or(ExitCode::FAILURE, ExitCode::from))
@@ -257,37 +319,55 @@ fn read_line(line: &str) -> Option<TestTime> {
     };
     Some(TestTime {
         run: format!("{started}, {lane}, {cores} cores"),
+        program: program.to_string(),
         test: format!("{program} {test}"),
         processor: seconds_in(processor)?,
         clock: seconds_in(clock)?,
     })
 }
 
-/// The table of the tests over a second of the processor, the one that took the most first, then a line for each run.
+/// The table of the steps over a second by the clock, then that of the tests over a second of the processor, the one
+/// that took the most first, then a line for each run of the check with the sum of its tests' times.
 fn shown_times(times: Vec<TestTime>) -> Vec<String> {
-    let mut tests: BTreeMap<String, (Vec<f64>, Vec<f64>)> = BTreeMap::new();
-    let mut runs = tests.clone();
-    for time in times {
-        for (names, name) in [(&mut tests, time.test), (&mut runs, time.run)] {
-            let (processor, clock) = names.entry(name).or_default();
-            processor.push(time.processor);
-            clock.push(time.clock);
-        }
-    }
-    let mut rows: Vec<(String, Vec<f64>)> = Vec::new();
-    for (test, (processor, clock)) in tests {
-        rows.push((test, [spread(processor), spread(clock)].concat()));
-    }
-    rows.retain(|(_, seconds)| seconds[GREATEST] > SHOWN_ABOVE);
-    rows.sort_by(|(_, one), (_, other)| other[GREATEST].total_cmp(&one[GREATEST]));
-    let mut lines = vec![MSG_TEST_TIMES_COLUMNS.to_string()];
-    for (test, seconds) in rows {
-        lines.push(filled(MSG_TEST_TIMES, &test, &seconds));
-    }
-    for (run, (processor, clock)) in runs {
+    let (steps, tests): (Vec<_>, Vec<_>) = times
+        .into_iter()
+        .partition(|time| time.program == TIMED_STEP);
+    let mut lines = table(TIMED_STEP, &steps, GREATEST_BY_THE_CLOCK);
+    lines.extend(table(TIMED_TEST, &tests, GREATEST));
+    for (run, (processor, clock)) in seconds_by(&tests, |time| &time.run) {
         let sums = [&processor, &clock].map(|seconds| seconds.iter().sum());
         let numbers = [&[processor.len() as f64], &sums[..]].concat();
-        lines.push(filled(MSG_RUN_TIMES, &run, &numbers));
+        lines.push(filled(MSG_RUN_TIMES, run, &numbers));
+    }
+    lines
+}
+
+/// The seconds of the processor and by the clock of all the times that share a name.
+fn seconds_by(
+    times: &[TestTime],
+    name: fn(&TestTime) -> &str,
+) -> BTreeMap<&str, (Vec<f64>, Vec<f64>)> {
+    let mut names: BTreeMap<&str, (Vec<f64>, Vec<f64>)> = BTreeMap::new();
+    for time in times {
+        let (processor, clock) = names.entry(name(time)).or_default();
+        processor.push(time.processor);
+        clock.push(time.clock);
+    }
+    names
+}
+
+/// A row for each test or step whose number at one place of the row is over a second, the greatest there first, under
+/// a line that names the columns.
+fn table(kind: &str, times: &[TestTime], place: usize) -> Vec<String> {
+    let mut rows: Vec<(&str, Vec<f64>)> = Vec::new();
+    for (name, (processor, clock)) in seconds_by(times, |time| &time.test) {
+        rows.push((name, [spread(processor), spread(clock)].concat()));
+    }
+    rows.retain(|(_, seconds)| seconds[place] > SHOWN_ABOVE);
+    rows.sort_by(|(_, one), (_, other)| other[place].total_cmp(&one[place]));
+    let mut lines = vec![named(MSG_TIMES_COLUMNS, &[(fill::KIND, kind.into())])];
+    for (name, seconds) in rows {
+        lines.push(filled(MSG_TIMES, name, &seconds));
     }
     lines
 }

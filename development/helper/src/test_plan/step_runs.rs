@@ -14,7 +14,7 @@ use std::{io, thread};
 use super::plan::PlanStep;
 use crate::constants::shell_command::SHELL;
 use crate::constants::test_plan::{CODE_FILE, SECONDS_FILE, TIMES_FILE};
-use crate::test_times::{problem_at, take_times, TIME, TIMES_INTO};
+use crate::test_times::{problem_at, take_times, RunTimes, TIME, TIMES_INTO};
 use crate::text::{
     MSG_CHECK_TIMES, MSG_STEP_COMPILED, MSG_STEP_EXIT_CODE, MSG_STEP_FAILED, MSG_STEP_NOT_JUDGED,
     MSG_STEP_NOT_RUN, MSG_STEP_OVER_LIMIT, MSG_STEP_TEST_NOT_PASSED,
@@ -26,11 +26,13 @@ const ASKED_EVERY: Duration = Duration::from_millis(20);
 const COMPILING: &str = "Compiling ";
 const PASSED: &str = " ... ok";
 
-/// Where a run's steps work and save what they print, and whether they also show it as they go.
+/// Where a run's steps work and save what they print, whether they also show it as they go, and the record of their
+/// times.
 pub(super) struct StepRuns<'run> {
     pub(super) works_in: &'run Path,
     pub(super) folder: PathBuf,
     pub(super) shows_output: bool,
+    pub(super) times: RunTimes,
 }
 
 /// The whole seconds a step took by the clock, and of the processors in the programs it ran.
@@ -134,7 +136,7 @@ impl StepRuns<'_> {
         let measured = file.with_extension(TIMES_FILE);
         let code = self.run_command(command, &file, &measured);
         let clock = started.elapsed().as_secs();
-        let processor = processor_seconds(&measured);
+        let processor = self.record_times(&step.name, &measured);
         let output = fs::read(&file).map(|bytes| String::from_utf8_lossy(&bytes).into_owned());
         let output = output.unwrap_or_else(|problem| problem.to_string());
         let shown_code = code
@@ -163,6 +165,17 @@ impl StepRuns<'_> {
         }
     }
 
+    /// Record the times that a step's file of measured times ends with, and remove the file; the whole seconds of the
+    /// processors.
+    fn record_times(&self, step: &str, measured: &Path) -> Result<u64, String> {
+        let times = take_times(measured)?;
+        self.times.add_step(step, times);
+        let (_, processor) = times;
+        let processor =
+            Duration::try_from_secs_f64(processor).map_err(problem_at(measured.display()))?;
+        Ok(processor.as_secs())
+    }
+
     /// Run a command with its output into a file, shown as it is written where the run shows it, and its times into
     /// another; its exit code, and 1 for one that a signal ended.
     fn run_command(&self, command: &str, file: &Path, measured: &Path) -> io::Result<i32> {
@@ -185,14 +198,6 @@ impl StepRuns<'_> {
             thread::sleep(ASKED_EVERY);
         }
     }
-}
-
-/// The whole seconds of the processors that a file of measured times ends with; the file is then removed.
-fn processor_seconds(measured: &Path) -> Result<u64, String> {
-    let (_, processor) = take_times(measured)?;
-    let processor =
-        Duration::try_from_secs_f64(processor).map_err(problem_at(measured.display()))?;
-    Ok(processor.as_secs())
 }
 
 /// Whether a step may start: every step of the run it waits for has passed, and no step in turn with it runs.
@@ -296,6 +301,7 @@ mod tests {
             works_in: &folder,
             folder: folder.join("the-steps"),
             shows_output: false,
+            times: RunTimes::new(folder.join("the-times")).expect("the times' folder is made"),
         };
         let steps: Vec<(&PlanStep, String)> = steps
             .iter()

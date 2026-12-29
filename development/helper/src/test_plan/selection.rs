@@ -14,10 +14,10 @@ use super::plan::{placeholder, ChangedFiles, Plan, PlanStep, Stage};
 use super::NEXTEST_CONFIG;
 use crate::constants::shell_command::SCRATCH;
 use crate::constants::subcommands::TIME_TEST;
-use crate::constants::test_plan::{self as keys, DATE, DIFF, RUST_COMPILER, TEST_THREADS};
+use crate::constants::test_plan::{self as keys, DIFF, RUST_COMPILER, TEST_THREADS};
 use crate::constants::worktrees::MAIN_BRANCH;
 use crate::program_output::{git, output_of};
-use crate::test_times::{problem_at, CORES, STARTED};
+use crate::test_times::{problem_at, time_now, CORES, STARTED};
 use crate::text::{MSG_NO_FILE_CHANGED, MSG_NO_TEST_NEEDED};
 
 /// A step, and its command as it runs or why it is left out.
@@ -147,7 +147,7 @@ fn test_timer(stage: &Stage, top: &Path) -> Result<String, String> {
         .find_map(|line| line.strip_prefix("host: "))
         .unwrap_or_default();
     let target = target.to_uppercase().replace(['-', '.'], "_");
-    let started = output_of(Command::new(DATE).arg("+%Y-%m-%d %H:%M:%S"))?;
+    let started = time_now()?;
     let cores = env::var(TEST_THREADS).map_err(problem_at(TEST_THREADS))?;
     let runner = format!("{}/{} {TIME_TEST}", top.display(), helper_of(stage));
     Ok(format!(

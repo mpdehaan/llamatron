@@ -35,6 +35,10 @@ ANALYSIS := $(RELEASE)/llamatron-analysis
 CHECK_HELPER := src/target/commit-check/llamatron-helper
 # How the check builds every crate, which each build beside it repeats, so that nothing is compiled twice.
 CHECK_BUILD := $(CARGO) build $(MANIFEST) --workspace --profile commit-check --features llamatron-ux-tauri/end-to-end --quiet
+# Runs the command $(2) and records how long it took, whether it passed or failed, as the step $(1) beside the tests'
+# times, which show-times prints; by the helper $(3), which the command itself may have just built.
+timed = mkdir -p scratch; /usr/bin/time -p -o scratch/$(1).times env $(2); ended=$$?; \
+	[ ! -x $(3) ] || $(3) record-step-time $(1) scratch/$(1).times; exit $$ended
 
 # Lists the targets of both makefiles.
 .PHONY: targets
@@ -46,11 +50,11 @@ targets:
 .PHONY: build-helper build-analysis install-check-tools build-check-helper build-tests build-test-page install-page-browser
 
 build-helper:  ## build llamatron-helper, the development tool; run with no arguments it lists its subcommands
-	$(CARGO) build $(MANIFEST) --release --quiet $(RELEASE_PACKAGES) --bin llamatron-helper
+	@$(call timed,$@,$(CARGO) build $(MANIFEST) --release --quiet $(RELEASE_PACKAGES) --bin llamatron-helper,$(HELPER))
 
 # Built apart from the release's packages, since it uses the tests' code, which cargo would then build into them too.
 build-analysis:  ## build llamatron-analysis, which measures songs and sounds; run with no arguments it lists its subcommands
-	$(CARGO) build $(MANIFEST) --release --quiet -p llamatron-analysis
+	@$(call timed,$@,$(CARGO) build $(MANIFEST) --release --quiet -p llamatron-analysis,$(CHECK_HELPER))
 
 install-check-tools:  ## offer to install the commit check's own tools, each on a yes
 	sh development/scripts/install_check_tools.sh
@@ -58,16 +62,16 @@ install-check-tools:  ## offer to install the commit check's own tools, each on 
 # The helper built as the check's own build builds it: a test program asked for beside it gives it the features that the
 # tests turn on.
 build-check-helper:
-	$(CHECK_BUILD) --bin llamatron-helper --test mersenne_twister
+	@$(call timed,$@,$(CHECK_BUILD) --bin llamatron-helper --test mersenne_twister,$(CHECK_HELPER))
 
 # Every crate and every test program, as the check builds them, with the page the window's program embeds.
 build-tests: build-test-page
-	$(CHECK_BUILD) --all-targets
+	@$(call timed,$@,$(CHECK_BUILD) --all-targets,$(CHECK_HELPER))
 
 # The test plugins and the program that runs plugins, built for Intel in the profile that ends the target's name, which
 # the tests load on a Mac with Apple Silicon.
 build-intel-test-plugins-%:
-	sh development/scripts/build_intel_plugin_host.sh $* llamatron-test-plugins
+	@$(call timed,$@,sh development/scripts/build_intel_plugin_host.sh $* llamatron-test-plugins,$(CHECK_HELPER))
 
 # The page built with the tests' door, into dist/, which the program embeds when it compiles with that door.
 TEST_PAGE := $(PAGE)/dist/.built_for_tests
@@ -129,7 +133,7 @@ show-test-plan: build-helper  ## what each step of a stage of the test plan woul
 test-time: build-helper  ## run one test program and record its time; ARGUMENTS= the program and what it is given
 	$(HELPER) time-test $(ARGUMENTS)
 
-show-times:  ## the test times recorded, the slowest tests first; ARGUMENTS= how many days
+show-times:  ## the times recorded of the builds, the records, the comparisons, the check's steps and the tests, the slowest first; ARGUMENTS= how many days
 compare-test-times:  ## how much slower or faster tests are since this change; ARGUMENTS= words of their names
 
 check-stale-build:  ## say whether the program is older than the code; printing nothing means that it is not
@@ -151,28 +155,23 @@ show-step:  ## what one comparison makes of a set; ARGUMENTS= the step and the s
 
 .PHONY: record-window record-main compare-window-records build-screenshots build-mockup-picture build-boot-art
 
-# Everything the record's two runs of tests use is built before them, in one build, so that they compile nothing.
-record-window: build-test-page install-page-browser build-tests build-intel-test-plugins-commit-check  ## a record of the window, FOLDER= where: every description its tests see and every picture of its tours
-	$(CHECK_HELPER) record-window "$(FOLDER)"
+# Everything a record's two runs of tests use is built before them, in one build, so that they compile nothing.
+RECORD_BUILDS := build-test-page install-page-browser build-tests build-intel-test-plugins-commit-check
 
-build-screenshots: FOLDER := scratch/records/screenshots
-build-screenshots: record-window  ## make docs/screenshots/, the user guide's pictures, from a new record of the window
-	sh development/scripts/make_screenshots.sh $(FOLDER)
+# The main checkout's scratch/records has one record of main and one of the branch, in folders that the helper names by
+# their commits: a new one that is whole replaces the last one, which is deleted. compare-window-records compares the
+# two with the helper that the record built.
+record-window: $(RECORD_BUILDS)  ## the record of this branch's window, in place of its last one: every description its tests see and every picture of its tours
+	@$(call timed,$@,$(CHECK_HELPER) $@,$(CHECK_HELPER))
 
-# The record of main's newest commit, made once a commit, in the main checkout's scratch folder, so that every work lane
-# compares its own record with it. It is made in the one worktree that stays at main, by that worktree's own makefile. A
-# record that fails leaves nothing under the commit's name, so that the next run makes it again.
-MAIN_TREE := $(MAIN_CHECKOUT)scratch/worktrees/before
-MAIN_RECORD := $(MAIN_CHECKOUT)scratch/records/main_$(shell git rev-parse --short=9 main)
-record-main: $(MAIN_RECORD)  ## the record of the window of main's newest commit, made once a commit into scratch/records/main_<commit>
-	@echo "record main: $(MAIN_RECORD)"
-$(MAIN_RECORD):
-	[ -d $(MAIN_TREE) ] || git -C $(MAIN_CHECKOUT) worktree add --detach $(MAIN_TREE) main
-	git -C $(MAIN_TREE) switch --detach main
-	$(MAKE) -C $(MAIN_TREE) -f Makefile.dev record-window FOLDER=$@.making
-	mv $@.making $@
+record-main: build-check-helper  ## the record of the window of main's newest commit, made once a commit, in the main checkout; the branch's, where main is now its commit
+	$(CHECK_HELPER) $@
 
-compare-window-records:  ## what differs between two records of the window; ARGUMENTS= the older and the newer folder
+compare-window-records: build-check-helper  ## what differs between the records of the window of main and of the branch
+	@$(call timed,$@,$(CHECK_HELPER) $@,$(CHECK_HELPER))
+
+build-screenshots: $(RECORD_BUILDS)  ## make docs/screenshots/, the user guide's pictures, from a new record of the window, which is then deleted
+	$(CHECK_HELPER) record-window-for sh development/scripts/make_screenshots.sh
 
 # A mockup's picture is taken by the headless WebKit.
 build-mockup-picture: build-helper install-page-browser  ## a mockup as a picture beside it, with no window; ARGUMENTS= the SVG file
@@ -286,9 +285,9 @@ push: build-helper  ## check everything, push main, publish the website
 	$(HELPER) run push
 
 # The subcommands of llamatron-helper that a target of the same name runs, each in its group above.
-HELPER_COMMANDS := show-times compare-test-times compare-all show-step compare-window-records show-headroom \
-	show-pictures show-picture-times sort-rust-imports check-bool-parameters check-duplicate-functions \
-	check-repeated-chains check-repeated-closures check-repeated-matches open-lane close-lane
+HELPER_COMMANDS := show-times compare-test-times compare-all show-step show-headroom show-pictures show-picture-times \
+	sort-rust-imports check-bool-parameters check-duplicate-functions check-repeated-chains check-repeated-closures \
+	check-repeated-matches open-lane close-lane
 .PHONY: $(HELPER_COMMANDS)
 $(HELPER_COMMANDS): build-helper
 	$(HELPER) $@ $(ARGUMENTS)
