@@ -9,6 +9,7 @@ pub mod arp;
 pub mod chords;
 pub mod constants;
 pub mod guitar_presets;
+pub(crate) mod hand_playing;
 pub mod hocket;
 pub mod musician;
 pub mod new_generator;
@@ -35,6 +36,7 @@ use llamatron_core::editing::settings_layout::SettingsLayout;
 use llamatron_core::editing::value_error::{NearestValueError, ValueError};
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, labels, marks, named};
+use llamatron_synthesis::synth::oscillators::NotePlacer;
 
 use crate::file::constants::file_format::{GeneratorRestart, GENERATOR_ENABLED, GENERATOR_RESTART};
 use crate::kinds::checked::CheckedKind;
@@ -86,12 +88,15 @@ pub(crate) fn followed_track_entry(
         .none_labeled(marks::MSG_NONE_SHOWN)
 }
 
-/// Where a generator stands: the set's own, or built into a track, a scene or a clip; the kind of the track it is on, a
-/// normal one for the set's own; and the tracks it may follow.
+/// Where a generator is: the set's own, or built into a track, a scene or a clip; the kind of the track it is on, a
+/// normal one for the set's own; the tracks it may follow; what places the notes of that track's instrument, where a
+/// hand frets it; and whether it is always on, as the one built into such a track that plays its instrument.
 pub struct GeneratorSettingsContext {
     pub is_built_in: bool,
     pub track_type: TrackType,
     pub tracks: Vec<LabeledChoice>,
+    pub placer: Option<NotePlacer>,
+    pub is_always_on: bool,
 }
 
 impl GeneratorSettingsContext {
@@ -101,13 +106,18 @@ impl GeneratorSettingsContext {
             is_built_in: false,
             track_type: TrackType::Normal,
             tracks: song.map_or_else(Vec::new, |song| song.track_choices(|_| true)),
+            placer: None,
+            is_always_on: false,
         }
     }
 }
 
-/// Its Enabled's entry: on where left out for a generator of the set, off for a built-in one.
+/// Its Enabled's entry: on where left out for a generator of the set, off for a built-in one, and not shown for one that
+/// is always on.
 pub(crate) fn enabled_entry() -> ObjectSetting<GeneratorSettings, GeneratorSettingsContext> {
-    ObjectSetting::of(&ENABLED).defaulting_by(|_, context| PlainValue::Flag(!context.is_built_in))
+    ObjectSetting::of(&ENABLED)
+        .when_in(|_, context: &GeneratorSettingsContext| !context.is_always_on)
+        .defaulting_by(|_, context| PlainValue::Flag(!context.is_built_in))
 }
 
 /// Its Restart's entry, its picker saying beside each choice when the generator starts over.

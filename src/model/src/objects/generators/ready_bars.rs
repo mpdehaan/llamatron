@@ -156,9 +156,19 @@ pub const DEFAULT_READY_BAR: ReadyBar = ReadyBar {
     accents: &[true, false, false, false, false, false, true, false],
 };
 
+/// The bar in which nothing is struck, whose preset plays the notes and the chords as they are written.
+pub(crate) const AS_WRITTEN_BAR: ReadyBar = ReadyBar {
+    shown: labels::MSG_AS_WRITTEN_BAR,
+    setup: Some(GuitarSetup { shape: Some(false), strokes: Some(false), ..GuitarSetup::DEFAULTS }),
+    cell: Time::whole_notes(1, 4),
+    strokes: &[file_format::StrokeWords::NOTHING],
+    accents: &[false],
+};
+
 /// Each ready-made bar of strokes an Accompaniment offers, by its name, with the settings that make it a preset. Where
 /// presets share a bar, the bar has the name of the first of them.
 pub static READY_BARS: &[ReadyBar] = &[
+    AS_WRITTEN_BAR,
     DEFAULT_READY_BAR,
     ReadyBar {
         shown: labels::MSG_OPEN_G_STRUM,

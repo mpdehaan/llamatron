@@ -21,6 +21,7 @@ mod fluidsynth_tracks;
 pub(crate) mod fluidsynth_wav;
 mod glides;
 mod guitar_bass_places;
+mod guitar_clip_tunings;
 mod guitar_places;
 mod guitar_single_notes;
 mod guitar_strokes;

@@ -51,6 +51,9 @@ use std::sync::Arc;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
+use llamatron_core::editing::kinds::choice::{ChoiceKind, NamedWords};
+use llamatron_core::editing::setting::Setting;
+use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_math::Rational;
 
 use self::tables::{Waveform, TABLE_MASK, TABLE_SIZE};
@@ -69,6 +72,7 @@ use crate::registry::{self, Registered};
 use crate::synth::note_details::{
     LanePlace, NoteMarks, NoteStyle, NoteToPlace, PickStroke, StrumPlace, Techniques,
 };
+use crate::synth::oscillators::guitar::fingering::{FrettingHand, OpenTuning};
 use crate::synth::oscillators::guitar::strokes::JoiningKey;
 use crate::synth::presets::SoundPreset;
 use crate::synth::sound::settings::MAX_VOICES;
@@ -360,14 +364,17 @@ pub enum Polyphony {
 
 /// How a type that plays in lanes plays, as a guitar plays on its strings: a voice in each of so many lanes, each note
 /// placed in one before it is played by the type's own placing, a note in a lane another voice sounds taking that voice
-/// over; how long before each note the hand that plays it lands on its lane; and when the hand reaches the lane of a key
-/// that joins the chord of the keys pressed just before it.
+/// over; how long before each note the hand that plays it lands on its lane; when the hand reaches the lane of a key
+/// that joins the chord of the keys pressed just before it; the hand that frets the lanes; and the setting that tunes
+/// them.
 #[derive(Clone, Copy, Debug)]
 pub struct LaneLayout {
     pub count: i64,
     pub(crate) place: PlaceNotes,
     pub(crate) lands_before: LandsBefore,
     pub(crate) strum_key: StrumKey,
+    pub(crate) hand: fn(&Data) -> FrettingHand,
+    pub(crate) tuning: fn(&Data) -> &'static TuningSetting,
 }
 
 /// What ends the sound of a lane once the note it plays has ended: that end itself; the next note of the instrument that
@@ -385,6 +392,8 @@ pub(crate) type PlaceNotes = fn(&Data, &mut [NoteToPlace]);
 pub(crate) type LandsBefore = fn(&Data, &NoteStyle) -> f64;
 /// When a type's hand reaches the lane of a key that joins a chord, by its spec.
 pub(crate) type StrumKey = fn(&Data, JoiningKey) -> StrumPlace;
+/// The setting that a type that plays in lanes is tuned by.
+pub type TuningSetting = Setting<ChoiceKind<OpenTuning, NamedWords>>;
 
 impl PartialEq for LaneLayout {
     fn eq(&self, other: &LaneLayout) -> bool {
@@ -392,31 +401,79 @@ impl PartialEq for LaneLayout {
             && std::ptr::fn_addr_eq(self.place, other.place)
             && std::ptr::fn_addr_eq(self.lands_before, other.lands_before)
             && std::ptr::fn_addr_eq(self.strum_key, other.strum_key)
+            && std::ptr::fn_addr_eq(self.hand, other.hand)
+            && std::ptr::fn_addr_eq(self.tuning, other.tuning)
     }
 }
 
 impl Eq for LaneLayout {}
 
-/// The oscillators of a type that plays in lanes, as a spec describes them, which place the notes they are to play.
+/// The oscillators of a type that plays in lanes, as a spec describes them, which place the notes they are to play, and
+/// how far each lane is tuned from the instrument's own tuning, in half steps, none where every lane is in it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct NotePlacer {
     spec: Data,
     lanes: LaneLayout,
+    retuned: Vec<i64>,
 }
 
 impl NotePlacer {
     /// The placer of the oscillators a spec describes; none where their type plays in no lanes.
     pub fn from_spec(spec: &Data) -> Option<NotePlacer> {
         match plays_of(spec) {
-            Polyphony::Lanes(lanes) => Some(NotePlacer { spec: spec.clone(), lanes }),
+            Polyphony::Lanes(lanes) => {
+                Some(NotePlacer { spec: spec.clone(), lanes, retuned: Vec::new() })
+            }
             _ => None,
         }
+    }
+
+    /// The same instrument with its lanes tuned to a tuning, every note it places marked with how far its lane is from
+    /// the instrument's own; as it is where the instrument cannot be in that tuning.
+    pub fn with_tuning(self, tuning: OpenTuning) -> NotePlacer {
+        let own = self.hand().tuning;
+        if tuning == own || !self.can_be_in(tuning) {
+            return self;
+        }
+        let strings = tuning.open_strings().iter().zip(own.open_strings());
+        let retuned = strings.map(|(open, own)| open - own).collect();
+        let (key, word) = self.tuning_data(tuning);
+        let mut spec = self.spec;
+        spec.set(key, word);
+        NotePlacer { spec, retuned, ..self }
+    }
+
+    /// The hand that frets the lanes.
+    pub fn hand(&self) -> FrettingHand {
+        (self.lanes.hand)(&self.spec)
+    }
+
+    /// The name of the instrument's type, as its picker shows it.
+    pub fn shown_name(&self) -> &'static str {
+        shown_name(&OSCILLATORS_TYPE.value_in(&self.spec))
+    }
+
+    /// Whether the instrument can be in a tuning: one that it offers, of as many strings as it has.
+    pub fn can_be_in(&self, tuning: OpenTuning) -> bool {
+        let setting = (self.lanes.tuning)(&self.spec);
+        let has_as_many = tuning.strings() == self.hand().tuning.strings();
+        has_as_many && setting.taken(&Data::text(tuning.word())).is_ok()
+    }
+
+    /// The setting's word and value in the data of the instrument's oscillators that tune it to a tuning.
+    pub fn tuning_data(&self, tuning: OpenTuning) -> (&'static str, Data) {
+        ((self.lanes.tuning)(&self.spec).name(), Data::text(tuning.word()))
     }
 
     /// Every note of a list that has no place yet given one, in time order, by the type's own placing; a note none of
     /// its lanes reaches stays with no place, and is silent.
     pub fn place(&self, notes: &mut [NoteToPlace]) {
         (self.lanes.place)(&self.spec, notes);
+        for place in notes.iter_mut().filter_map(|note| note.marks.style.place.as_mut()) {
+            if let Some(half_steps) = self.retuned.get(place.lane()) {
+                *place = place.retuned_by(*half_steps);
+            }
+        }
     }
 
     /// How long before a note of a style the hand that plays it lands on its lane, in seconds; none where no hand

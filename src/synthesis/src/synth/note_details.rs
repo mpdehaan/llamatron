@@ -29,22 +29,36 @@ impl NoteMarks {
     }
 }
 
-/// Where a synth whose notes play in lanes of its own plays a note: its lane, counted from the first, and its position
-/// in the lane, as the synth reads them (a guitar's string and fret).
+/// Where a synth whose notes play in lanes of its own plays a note: its lane, counted from the first, its position in the
+/// lane, as the synth reads them (a guitar's string and fret), and how far the lane is tuned from the instrument's own
+/// tuning, in half steps, 0 where it is as the instrument tunes it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub struct LanePlace {
     lane: u8,
     position: u8,
+    retuned: i8,
 }
 
 impl LanePlace {
-    /// The place in a lane at a position.
+    /// The place in a lane at a position, the lane tuned as the instrument tunes it.
     pub fn new(lane: usize, position: i64) -> LanePlace {
         let most = i64::from(u8::MAX);
         LanePlace {
             lane: lane.min(usize::from(u8::MAX)) as u8,
             position: position.clamp(0, most) as u8,
+            retuned: 0,
         }
+    }
+
+    /// The same place in a lane that is tuned a number of half steps from the instrument's own tuning.
+    pub fn retuned_by(self, half_steps: i64) -> LanePlace {
+        let (lowest, highest) = (i64::from(i8::MIN), i64::from(i8::MAX));
+        LanePlace { retuned: half_steps.clamp(lowest, highest) as i8, ..self }
+    }
+
+    /// How far its lane is tuned from the instrument's own tuning, in half steps.
+    pub fn retuned(self) -> i64 {
+        i64::from(self.retuned)
     }
 
     /// Its lane.

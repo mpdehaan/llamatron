@@ -29,6 +29,7 @@ mod touches;
 use std::ops::RangeInclusive;
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::edited::{SavedObject as _, SavedObjectAccess};
 use llamatron_core::editing::kinds::choice::{ChoiceKind, NamedWords};
 use llamatron_core::editing::kinds::flag::FlagKind;
@@ -42,7 +43,7 @@ use self::settings::{GuitarMode, PlayedWith, RingLength};
 pub(crate) use self::sound::{GuitarSound, GuitarVoice};
 use self::strings::{GuitarBody, StringSet};
 use self::strokes::JoiningKey;
-pub use self::text::MSG_TUNING_NAMES;
+pub use self::text::{MSG_EVERY_TUNING_NAME, MSG_TUNING_NAMES};
 pub use self::touches::{squeal_semitones, GuitarTechnique, TechniqueSlots, BEND, PALM_MUTE};
 use super::pictures::note;
 use super::{
@@ -203,6 +204,7 @@ pub(crate) static TUNING: Setting<ChoiceKind<OpenTuning, NamedWords>> =
         .defaulting_to(OpenTuning::Standard);
 pub(crate) static POSITION: Setting<WholeKind> =
     Setting::new(constants::POSITION, text::MSG_POSITION, WholeKind::between(0, HIGHEST_POSITION))
+        .drawn(ControlKind::GAUGE)
         .defaulting_to(0);
 
 /// A new Guitar has no filter after its strings and its Amp unhooked, its strings decaying by themselves.
@@ -248,6 +250,8 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
         place: place_notes,
         lands_before,
         strum_key,
+        hand: |spec| settings::GuitarOscillators::from_data(spec).fretting_hand(),
+        tuning: |spec| settings::GuitarOscillators::from_data(spec).table().tuning,
     }),
     count: OscillatorCount::Several,
     range: Suitability::Chords,
@@ -290,8 +294,8 @@ fn suggested_range_of(spec: &Data) -> Option<RangeInclusive<u8>> {
 /// How far the Guitar's sound is turned, in decibels, to play as loud as the General MIDI piano.
 const PIANO_LEVEL_DECIBELS: f64 = -2.3;
 
-/// Every note of a list that has no place yet placed by the fretting hand a spec's Fingering column sets, and every one
-/// that has no stroke yet given one by the hand that plays it, which strums the notes that start together.
+/// Every note of a list that has no place yet placed by the fretting hand that a spec's Tuning and Position set, and every
+/// one that has no stroke yet given one by the hand that plays it, which strums the notes that start together.
 fn place_notes(spec: &Data, notes: &mut [NoteToPlace]) {
     let guitar = settings::GuitarOscillators::from_data(spec);
     guitar.fretting_hand().place_notes(notes);

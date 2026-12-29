@@ -14,16 +14,17 @@ use llamatron_model::objects::generators::accompaniment::{
     MSG_COLOR_LABEL, MSG_FADE_LABEL, MSG_KEYS_BAND, MSG_LET_RING_LABEL, MSG_LOOSE_TIMING_LABEL,
     MSG_MODE_LABEL, MSG_PLAY_STROKES_LABEL, MSG_POSITION_LABEL, MSG_SHAPE_CHORDS_LABEL,
     MSG_SINGLE_NOTES_LABEL, MSG_SPREAD_LABEL, MSG_STRINGS_LABEL, MSG_STRUM, MSG_TAB_LABEL,
-    MSG_TUNING_LABEL, MSG_UPSTROKE_STRINGS_LABEL, POSITION, SINGLE_NOTES, SPREAD, STRINGS, TUNING,
+    MSG_TUNING_LABEL, MSG_UPSTROKE_STRINGS_LABEL, POSITION, SHAPE, SINGLE_NOTES, SPREAD, STRINGS,
+    STROKES, TUNING,
 };
 use llamatron_model::objects::generators::chords::MSG_CHORDS_FROM_LABEL;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::registry::GeneratorEntry;
 use llamatron_session::input::key::Key;
 use llamatron_strings::labels::{
-    MSG_ALL_DOWN_BAR, MSG_ARENA_BAR, MSG_BACKBEAT_BAR, MSG_BACKBEAT_EIGHTHS_BAR,
-    MSG_BOOM_CHICK_BAR, MSG_CHIME_BAR, MSG_CHUG_BAR, MSG_CROSSPICK_BAR, MSG_DADGAD_STRUM,
-    MSG_DISCO_BAR, MSG_FIVE_BEAT_BAR, MSG_FOLK_STRUM_BAR, MSG_FOUR_STOMPS_BAR,
+    MSG_ALL_DOWN_BAR, MSG_ARENA_BAR, MSG_AS_WRITTEN_BAR, MSG_BACKBEAT_BAR,
+    MSG_BACKBEAT_EIGHTHS_BAR, MSG_BOOM_CHICK_BAR, MSG_CHIME_BAR, MSG_CHUG_BAR, MSG_CROSSPICK_BAR,
+    MSG_DADGAD_STRUM, MSG_DISCO_BAR, MSG_FIVE_BEAT_BAR, MSG_FOLK_STRUM_BAR, MSG_FOUR_STOMPS_BAR,
     MSG_FOUR_TO_THE_BAR_BAR, MSG_GALLOP_BAR, MSG_OFFBEAT_STABS_BAR, MSG_OPEN_D_STRUM,
     MSG_OPEN_G_STRUM, MSG_OWN_BAR, MSG_PEDAL_RIFF_BAR, MSG_PICK_THEN_STRUM_BAR,
     MSG_POWER_GROOVE_BAR, MSG_RESTART_LABEL, MSG_ROLL_DOWN_BAR, MSG_ROLL_UP_BAR, MSG_SCRATCH_BAR,
@@ -42,9 +43,10 @@ use crate::window::tests::picker_search::type_text;
 const GUITAR_SET: &str =
     concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/learning/21_guitarify.yml");
 /// Every preset, in the order of its list.
-const PRESETS: [&str; 31] = [
+const PRESETS: [&str; 32] = [
     MSG_ALL_DOWN_BAR,
     MSG_ARENA_BAR,
+    MSG_AS_WRITTEN_BAR,
     MSG_BACKBEAT_BAR,
     MSG_BACKBEAT_EIGHTHS_BAR,
     MSG_BOOM_CHICK_BAR,
@@ -98,6 +100,8 @@ const SETUP_LABELS: [&str; 7] = [
     MSG_SPREAD_LABEL,
     MSG_FADE_LABEL,
 ];
+/// The switches that every preset sets: both on, but for the preset that plays what is written.
+const SWITCH_LABELS: [&str; 2] = [MSG_SHAPE_CHORDS_LABEL, MSG_PLAY_STROKES_LABEL];
 /// What a test reads of a switch, and what is between the values of two settings.
 const ON: &str = "is on";
 const OFF: &str = "is off";
@@ -106,7 +110,8 @@ const JOINER: &str = ", ";
 const DEFAULTS: &str = "standard, open, 6, leave, is off, 8 ms, 20";
 const RINGING: &str = "standard, open, 6, leave, is on, 8 ms, 20";
 const HEAVY: &str = "standard, open, 6, power chord, is off, 2 ms, 0";
-const SETUPS: [(&str, &str); 21] = [
+const SETUPS: [(&str, &str); 22] = [
+    (MSG_AS_WRITTEN_BAR, DEFAULTS),
     (MSG_FOLK_STRUM_BAR, DEFAULTS),
     (MSG_BOOM_CHICK_BAR, DEFAULTS),
     (MSG_TRAVIS_PICK_BAR, RINGING),
@@ -130,12 +135,10 @@ const SETUPS: [(&str, &str); 21] = [
     (MSG_DADGAD_STRUM, "DADGAD, open, 6, leave, is on, 14 ms, 20"),
 ];
 /// The settings that no preset sets.
-const LEFT_ALONE: [&str; 9] = [
+const LEFT_ALONE: [&str; 7] = [
     MSG_CHORDS_FROM_LABEL,
-    MSG_SHAPE_CHORDS_LABEL,
     MSG_CAPO_LABEL,
     MSG_COLOR_LABEL,
-    MSG_PLAY_STROKES_LABEL,
     MSG_LOOSE_TIMING_LABEL,
     MSG_UPSTROKE_STRINGS_LABEL,
     MSG_APPROACH_LABEL,
@@ -212,6 +215,11 @@ fn shown<'r>(reader: &'r UiDescriptionReader, label: &str) -> &'r str {
 /// The settings that a preset sets besides its bar, as the page shows them.
 fn setup(reader: &UiDescriptionReader) -> String {
     SETUP_LABELS.map(|label| shown(reader, label)).join(JOINER)
+}
+
+/// Whether the switches that every preset sets are on, as the page shows them.
+fn switches(reader: &UiDescriptionReader) -> [Option<bool>; SWITCH_LABELS.len()] {
+    SWITCH_LABELS.map(|label| reader.is_on(label))
 }
 
 /// Preset is under Mode, opened and marked as Mode is, on the tab of a clip and of a track and on a generator's page, in
@@ -334,7 +342,7 @@ fn without(settings: &Data, names: &[&str]) -> Data {
 fn preset_is_blank_while_a_setting_it_sets_differs() {
     let mut reader = on_page();
     choose(&mut reader, MSG_GALLOP_BAR);
-    for label in SETUP_LABELS {
+    for label in SETUP_LABELS.into_iter().chain(SWITCH_LABELS) {
         let place = shown(&reader, label).to_string();
         change(&mut reader, label);
         assert_eq!(preset(&reader), Some(""), "{label} differs");
@@ -348,6 +356,24 @@ fn preset_is_blank_while_a_setting_it_sets_differs() {
     for label in LEFT_ALONE.iter().chain(&SETUP_LABELS) {
         change(&mut reader, label);
         assert_eq!(preset(&reader), Some(MSG_DISCO_BAR), "{label} is no part of the preset");
+    }
+}
+
+/// A preset chosen shapes the chords and plays the strokes, whatever the two switches were, and the preset that plays
+/// what is written does neither.
+#[test]
+fn a_preset_chosen_turns_shaping_and_strokes_on_and_as_written_turns_both_off() {
+    let mut reader = on_page();
+    for name in PRESETS {
+        for label in SWITCH_LABELS {
+            change(&mut reader, label);
+        }
+        choose(&mut reader, name);
+        let is_on = Some(name != MSG_AS_WRITTEN_BAR);
+        assert_eq!(
+            (preset(&reader), switches(&reader)),
+            (Some(name), SWITCH_LABELS.map(|_| is_on))
+        );
     }
 }
 
@@ -385,6 +411,8 @@ fn a_preset_leaves_every_other_setting_as_it_is() {
         LET_RING.name(),
         SPREAD.name(),
         FADE.name(),
+        SHAPE.name(),
+        STROKES.name(),
     ];
     let before = without(&saved(&reader), &set);
     assert_eq!(before.pairs().len(), LEFT_ALONE.len(), "each differs from its default");

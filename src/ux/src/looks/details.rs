@@ -540,9 +540,9 @@ fn tab_labels(
     document: &Document,
     numbers: &mut UiDetailsNumbers,
 ) -> Vec<UiTabLabel> {
-    let flipped = |switch: &TabSwitch| FieldId::Setting {
-        rows: switch.flips.rows.address(),
-        setting: switch.flips.setting,
+    let flipped = |switch: &TabSwitch| {
+        let flips = switch.flips.as_ref()?;
+        Some(FieldId::Setting { rows: flips.rows.address(), setting: flips.setting })
     };
     let part_of = |tab: &PageTab| tab.name.with_index_in_part(0);
     let chosen_part = page.tabs.get(chosen).map(part_of);
@@ -565,7 +565,7 @@ fn tab_labels(
         tile: tab.tile.clone(),
         settings: None,
         name: Some(tab.name),
-        flips: tab.switch.as_ref().map(flipped),
+        flips: tab.switch.as_ref().and_then(flipped),
     };
     page.tabs.iter().enumerate().zip(types).map(label).collect()
 }

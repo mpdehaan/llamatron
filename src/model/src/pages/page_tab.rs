@@ -261,11 +261,11 @@ impl TabTile {
     }
 }
 
-/// The switch a tab shows beside its name, such as a generator's: the setting of the tab's that it flips, and whether it
-/// is on.
+/// The mark a tab shows beside its name, such as a generator's: the setting of the tab's that a click on it flips, none
+/// where the generator is always on, and whether it is on.
 #[derive(Clone, Debug)]
 pub struct TabSwitch {
-    pub flips: EditedSetting,
+    pub flips: Option<EditedSetting>,
     pub is_on: bool,
 }
 

@@ -36,6 +36,7 @@ pub use llamatron_synthesis::instrument_spec::{MIXER, PAN};
 use llamatron_synthesis::plugins;
 pub use llamatron_synthesis::plugins::SavedPluginState;
 use llamatron_synthesis::synth::oscillators;
+use llamatron_synthesis::synth::oscillators::guitar::fingering::OpenTuning;
 use llamatron_synthesis::synth::oscillators::kit::{self, Kit, KitVoiceSettings};
 use llamatron_synthesis::synth::oscillators::{NotePlacer, Polyphony};
 use llamatron_synthesis::synth::presets::SoundPreset;
@@ -477,6 +478,17 @@ impl Instrument {
     pub fn note_placer(&self) -> Option<NotePlacer> {
         let sound = Sound::of(self);
         self.is_built_in().then(|| NotePlacer::from_spec(&sound.part(spec::OSCILLATORS))).flatten()
+    }
+
+    /// Tunes the instrument that a hand frets, in its oscillators' own setting; nothing for one that no hand frets or
+    /// that cannot be in the tuning.
+    pub(crate) fn tune(&mut self, tuning: OpenTuning) -> Result<(), ValueError> {
+        let Some(placer) = self.note_placer().filter(|placer| placer.can_be_in(tuning)) else {
+            return Ok(());
+        };
+        let (name, value) = placer.tuning_data(tuning);
+        let sound = Sound::of(self).with_part_value(spec::OSCILLATORS, name, value);
+        self.set(&SOUND, Some(SynthSound::from_data(&sound)))
     }
 
     /// The note a key of a MIDI keyboard plays on it, on a track of a kind, whatever the key's octave where the track

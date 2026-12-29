@@ -230,6 +230,11 @@ impl GuitarOscillators {
         self.get(self.table().played_with)
     }
 
+    /// Whether the picking hand plays where Pick position says: a tapping and a slapping hand have a place of their own.
+    fn has_pick_position(&self) -> bool {
+        !matches!(self.played_with(), PlayedWith::Tapping | PlayedWith::Slap)
+    }
+
     /// Whether a plectrum plays its strings.
     fn has_plectrum(&self) -> bool {
         self.played_with() == PlayedWith::Plectrum
@@ -287,7 +292,7 @@ impl HasLayout for GuitarOscillators {
             ObjectSetting::of(&MODE),
             ObjectSetting::of(&PLAYED_WITH).when(|guitar| guitar.shows(PLAYED_WITH.id())),
             ObjectSetting::of(&BASS_PLAYED_WITH).when(|bass| bass.shows(BASS_PLAYED_WITH.id())),
-            ObjectSetting::of(&PICK_POSITION),
+            ObjectSetting::of(&PICK_POSITION).when(GuitarOscillators::has_pick_position),
             ObjectSetting::of(&HARDNESS),
             ObjectSetting::of(&STRUM_CHORDS),
             ObjectSetting::of(&PICK_NOISE).when(GuitarOscillators::has_plectrum),

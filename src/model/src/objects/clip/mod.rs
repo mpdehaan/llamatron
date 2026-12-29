@@ -15,6 +15,7 @@ use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::{NearestValueError, ValueError};
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, marks, named, shown};
+use llamatron_synthesis::synth::oscillators::NotePlacer;
 
 use self::settings::DEFAULT_REPEAT;
 pub use self::settings::{
@@ -26,7 +27,7 @@ use crate::file::constants::file_format::{ClipSlotWords, SetSectionWords};
 use crate::kinds::checked::{is_listed, is_taken_in, leave_out_listed, leave_out_unnamed};
 use crate::objects::built_ins::{built_in_of, with_built_in};
 use crate::objects::choices::morph_style::MorphStyle;
-use crate::objects::generators::registry::GENERATOR_REGISTRY;
+use crate::objects::generators::registry::{GeneratorEntry, GENERATOR_REGISTRY};
 use crate::objects::generators::GeneratorSettings;
 use crate::objects::ids::TrackId;
 use crate::objects::rename::{step_kind, Rename};
@@ -103,7 +104,7 @@ impl ClipSlot {
     }
 
     /// The built-in generators the clip plays through on its track, in the order their tabs run, each its kind and
-    /// its settings: of each kind the clip's own where it is switched on, otherwise the track's where that is.
+    /// its settings: of each kind the clip's own where it is switched on, otherwise the one the track plays through.
     pub fn built_ins_played(&self, track: &Track) -> Vec<(&'static str, GeneratorSettings)> {
         let mut kinds: Vec<_> =
             GENERATOR_REGISTRY.iter().filter(|entry| entry.built_in_place.is_some()).collect();
@@ -111,16 +112,27 @@ impl ClipSlot {
         kinds.into_iter().filter_map(|entry| self.built_in_played(track, entry.name)).collect()
     }
 
-    /// The clip's own built-in generator of a kind where it is switched on, otherwise its track's where that is.
+    /// The clip's own built-in generator of a kind where it is switched on, otherwise the one its track plays through.
     fn built_in_played(
         &self,
         track: &Track,
         kind: &'static str,
     ) -> Option<(&'static str, GeneratorSettings)> {
         let own = self.built_in(kind).filter(GeneratorSettings::is_switched_on);
-        let played =
-            own.or_else(|| track.built_in(kind).filter(GeneratorSettings::is_switched_on))?;
-        Some((kind, played))
+        let own = own.map(|settings| track.tuned_to_instrument(kind, settings));
+        Some((kind, own.or_else(|| track.built_in_played(kind))?))
+    }
+
+    /// What gives the clip's notes their strings and frets on its track's own instrument, tuned as the clip is; None
+    /// where no hand frets that instrument.
+    pub fn note_placer(&self, track: &Track) -> Option<NotePlacer> {
+        let tuned = |entry: &GeneratorEntry| {
+            let (playing, placer) = track.hand_playing(entry.name)?;
+            let (_, settings) = self.built_in_played(track, entry.name)?;
+            Some(placer.with_tuning((playing.tuning_played)(&settings)?))
+        };
+        let own = track.own_instrument().note_placer()?;
+        Some(GENERATOR_REGISTRY.iter().find_map(tuned).unwrap_or(own))
     }
 
     /// The clip's own name, where it has one.

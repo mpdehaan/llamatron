@@ -103,8 +103,8 @@ pub const MSG_FROM_SET_SHOWN: &str = "{value} (from set)";
 pub const MSG_FROM_ENERGY_CURVE_SHOWN: &str = "{value} (from energy curve)";
 pub const MSG_FROM_ENERGY_SHOWN: &str = "{value} (from energy)";
 pub const MSG_FROM_TYPE_SHOWN: &str = "{value} (from type)";
-/// A value a row takes from another row of its page, by that row's label.
-pub const MSG_FROM_ROW_SHOWN: &str = "{value} (from {label})";
+/// A value a row takes from another row of its page, by that row's label, or from its track's instrument, by its type.
+pub const MSG_FROM_NAMED_SHOWN: &str = "{value} (from {label})";
 pub const MSG_SCENE_OR_SONG_GROOVE_SHOWN: &str = "(from scene or song)";
 pub const MSG_UNNAMED_CHORD_SUFFIX: &str = "?";
 pub const MSG_KEYSWITCH_NOTE: &str = "{name} ({number})";

@@ -5,6 +5,7 @@
 //! plays is worked out from its settings, which alone the set saves, so that a preset chosen is its settings written,
 //! and a guitar whose settings a person changed plays none.
 
+use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::described::{HasSettings, ObjectSetting};
 use llamatron_core::editing::kinds::text::TypedTextKind;
@@ -14,11 +15,12 @@ use llamatron_core::editing::value::ValueAccess;
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_strings::synths::MSG_PRESET_LABEL;
 use llamatron_synthesis::synth::oscillators::guitar::fingering::OpenTuning;
+use llamatron_synthesis::synth::oscillators::NotePlacer;
 
 use crate::file::constants::file_format::AccompanimentWords;
 use crate::objects::choices::guitar::SingleNotes;
 use crate::objects::generators::accompaniment::{
-    ready_bar, FADE, LET_RING, POSITION, SINGLE_NOTES, SPREAD, STRINGS, TUNING,
+    ready_bar, FADE, LET_RING, POSITION, SHAPE, SINGLE_NOTES, SPREAD, STRINGS, STROKES, TUNING,
 };
 use crate::objects::generators::ready_bars::{ReadyBar, READY_BARS};
 use crate::objects::generators::{GeneratorSettings, GeneratorSettingsContext};
@@ -38,6 +40,8 @@ pub struct GuitarSetup {
     pub let_ring: Option<bool>,
     pub spread: Option<i64>,
     pub fade: Option<i64>,
+    pub shape: Option<bool>,
+    pub strokes: Option<bool>,
 }
 
 impl GuitarSetup {
@@ -50,6 +54,8 @@ impl GuitarSetup {
         let_ring: None,
         spread: None,
         fade: None,
+        shape: None,
+        strokes: None,
     };
 
     /// Sets a guitar's settings to these.
@@ -60,14 +66,33 @@ impl GuitarSetup {
         guitar.set(&SINGLE_NOTES, self.single_notes)?;
         guitar.set(&LET_RING, self.let_ring)?;
         guitar.set(&SPREAD, self.spread)?;
-        guitar.set(&FADE, self.fade)
+        guitar.set(&FADE, self.fade)?;
+        guitar.set(&SHAPE, self.shape)?;
+        guitar.set(&STROKES, self.strokes)
     }
 
-    /// Whether a guitar's settings are these already, so that setting them changes nothing.
+    /// Whether a guitar plays by these settings already, so that setting them changes nothing that it plays.
     fn is_loaded(&self, guitar: &GeneratorSettings) -> bool {
         let mut loaded = guitar.clone();
-        self.load(&mut loaded).is_ok() && loaded.to_data() == guitar.to_data()
+        self.load(&mut loaded).is_ok()
+            && loaded.get(&TUNING) == guitar.get(&TUNING)
+            && data_without_tuning(loaded) == data_without_tuning(guitar.clone())
     }
+
+    /// Whether a guitar may be set to these where its notes are placed as given: whether the instrument can be in the
+    /// tuning, where the settings name one.
+    fn fits(&self, placer: Option<&NotePlacer>) -> bool {
+        match (self.tuning, placer) {
+            (Some(tuning), Some(placer)) => placer.can_be_in(tuning),
+            _ => true,
+        }
+    }
+}
+
+/// A guitar's settings as its file writes them, the tuning left out.
+fn data_without_tuning(mut guitar: GeneratorSettings) -> Data {
+    guitar.unset(&TUNING);
+    guitar.to_data()
 }
 
 /// The preset that a guitar plays: the one whose bar it plays, with the settings that go with it where the preset has
@@ -80,10 +105,21 @@ fn played_preset(guitar: &GeneratorSettings) -> Option<&'static ReadyBar> {
     READY_BARS.iter().find(is_played)
 }
 
-/// Sets a guitar to a preset: its bar, and the settings that go with it where the preset has some.
-fn load_preset(guitar: &mut GeneratorSettings, preset: &ReadyBar) -> Result<(), ValueError> {
+/// Sets a guitar to a preset: its bar, and the settings that go with it where the preset has some, else the chords shaped
+/// and the strokes played, without which the bar is not heard.
+pub(crate) fn load_preset(
+    guitar: &mut GeneratorSettings,
+    preset: &ReadyBar,
+) -> Result<(), ValueError> {
     preset.load(guitar)?;
-    preset.setup.map_or(Ok(()), |setup| setup.load(guitar))
+    match preset.setup {
+        Some(setup) => setup.load(guitar)?,
+        None => {
+            guitar.unset(&SHAPE);
+            guitar.unset(&STROKES);
+        }
+    }
+    Ok(())
 }
 
 /// Preset's entry: the presets by name, the one chosen loaded, those stepped through one undo step.
@@ -110,8 +146,13 @@ fn preset_access() -> ValueAccess<GeneratorSettings> {
     ValueAccess::plain(own, store, own)
 }
 
-/// Every preset, by its name.
-fn presets_offered(_: &GeneratorSettings, _: &GeneratorSettingsContext) -> Vec<LabeledChoice> {
+/// Every preset that the track's instrument can play, by its name.
+fn presets_offered(
+    _: &GeneratorSettings,
+    context: &GeneratorSettingsContext,
+) -> Vec<LabeledChoice> {
+    let fits =
+        |preset: &&ReadyBar| preset.setup.is_none_or(|setup| setup.fits(context.placer.as_ref()));
     let offered = |preset: &ReadyBar| LabeledChoice::word(preset.shown, preset.shown.to_string());
-    READY_BARS.iter().map(offered).collect()
+    READY_BARS.iter().filter(fits).map(offered).collect()
 }

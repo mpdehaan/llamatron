@@ -51,6 +51,13 @@ impl Settings {
         Settings { starts: starts.values, ..self }
     }
 
+    /// Sets the value that plays where a setting is left out, in place of the setting's default, such as the tuning that
+    /// a playing style takes from its instrument.
+    pub fn set_start<K: ValueKind>(&mut self, setting: &Setting<K>, value: &K::Value) {
+        self.starts.retain(|(name, _)| *name != setting.name());
+        self.starts.push((setting.name(), setting.kind().written(value)));
+    }
+
     /// The value as the data writes it, under a setting's word; None where the setting is left out.
     pub fn held(&self, name: &str) -> Option<&Data> {
         lookup(&self.values, &name)
@@ -163,6 +170,17 @@ mod tests {
         assert_eq!(settings.set(&LEVEL, Some(LEVEL_DEFAULT)), Ok(()));
         assert_eq!(settings.own(&LEVEL), Some(LEVEL_DEFAULT));
         assert_eq!(settings.default_value(&LEVEL), LEVEL_IN_PART_CONFIG);
+    }
+
+    /// A setting left out plays the start last set for it, which the file does not save.
+    #[test]
+    fn a_setting_left_out_plays_the_start_last_set_and_saves_nothing() {
+        let mut settings = Settings::default();
+        settings.set_start(&LEVEL, &LEVEL_HIGHEST);
+        settings.set_start(&LEVEL, &LEVEL_IN_PART_CONFIG);
+        assert_eq!(settings.get(&LEVEL), LEVEL_IN_PART_CONFIG);
+        assert_eq!(settings.own(&LEVEL), None);
+        assert_eq!(settings.to_data(), Data::map_of(Vec::new()));
     }
 
     /// A store keeps the order its data wrote its values in, and a value set again stays in its place.

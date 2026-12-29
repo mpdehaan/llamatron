@@ -71,12 +71,6 @@ pub(crate) static MSG_STRINGS_RING_NAMES: &[(&str, &str)] = &[
 ];
 pub(crate) static MSG_BASS_STRINGS_NAMES: &[(&str, &str)] =
     &[(words::ROUND_WOUND, "Round wound"), (words::FLAT_WOUND, "Flat wound")];
-pub(crate) static MSG_BASS_TUNING_NAMES: &[(&str, &str)] = &[
-    (words::FOUR_STRING, "4-string (E A D G)"),
-    (words::FOUR_STRING_DROP_D, "4-string drop D (D A D G)"),
-    (words::FOUR_STRING_HALF_STEP_DOWN, "4-string half step down (Eb Ab Db Gb)"),
-    (words::FIVE_STRING, "5-string (B E A D G)"),
-];
 pub(crate) static MSG_STRINGS_NAMES: &[(&str, &str)] = &[
     (words::LIGHT, "Light"),
     (words::REGULAR, "Regular"),
@@ -99,9 +93,9 @@ pub(crate) static MSG_PICKUP_TYPE_NAMES: &[(&str, &str)] = &[
 ];
 pub(crate) static MSG_BODY_NAMES: &[(&str, &str)] =
     &[(words::SOLID, "Solid"), (words::SEMI_HOLLOW, "Semi-hollow"), (words::HOLLOW, "Hollow")];
-/// The tunings a guitar's open strings may be in, each by the name a page shows it by, for the Guitar's Tuning and the
-/// Accompaniment's.
-pub static MSG_TUNING_NAMES: &[(&str, &str)] = &[
+/// The tunings that open strings may be in, a guitar's first and then a bass's, each by the name a page shows it by, for
+/// the Accompaniment's Tuning.
+pub const MSG_EVERY_TUNING_NAME: &[(&str, &str)] = &[
     (words::STANDARD, "standard"),
     (words::DROP_D, "drop D"),
     (words::OPEN_G, "open G"),
@@ -112,7 +106,17 @@ pub static MSG_TUNING_NAMES: &[(&str, &str)] = &[
     (words::DROP_C_SHARP, "drop C sharp"),
     (words::DROP_C, "drop C"),
     (words::OPEN_E, "open E"),
+    (words::FOUR_STRING, "4-string (E A D G)"),
+    (words::FOUR_STRING_DROP_D, "4-string drop D (D A D G)"),
+    (words::FOUR_STRING_HALF_STEP_DOWN, "4-string half step down (Eb Ab Db Gb)"),
+    (words::FIVE_STRING, "5-string (B E A D G)"),
 ];
+/// How many of them are a guitar's.
+const GUITAR_TUNINGS: usize = 10;
+/// The names of a guitar's tunings, for the Guitar's Tuning, and of a bass's, for the Bass's.
+pub static MSG_TUNING_NAMES: &[(&str, &str)] = MSG_EVERY_TUNING_NAME.split_at(GUITAR_TUNINGS).0;
+pub(crate) static MSG_BASS_TUNING_NAMES: &[(&str, &str)] =
+    MSG_EVERY_TUNING_NAME.split_at(GUITAR_TUNINGS).1;
 
 /// The presets' names, each its setup, an electric guitar's starting "Electric: " and a bass's "Bass: ".
 pub(crate) const MSG_NECK_SINGLE_COIL_PRESET: &str = "Electric: Neck single coil";

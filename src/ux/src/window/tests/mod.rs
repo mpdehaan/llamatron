@@ -65,6 +65,7 @@ mod part_types;
 mod path;
 mod picker_search;
 mod play_buttons;
+mod playing_style;
 #[cfg(target_os = "macos")]
 mod plugin_effects;
 #[cfg(target_os = "macos")]

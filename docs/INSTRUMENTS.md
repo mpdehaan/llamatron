@@ -51,7 +51,10 @@ plays one note at a time, a new note from either track cuts off the other's.
 Where two tracks play the same note, it ends when the last one lets go.
 
 Mute, Solo, Transpose and Velocity are each track's own. A fade on one track
-fades the whole instrument, the notes of the other tracks included.
+fades the whole instrument, the notes of the other tracks included. Where the
+instrument is a [Guitar](synths/oscillators/GUITAR.md), its playing style is
+its own track's: a track that uses it turns on an
+[Accompaniment](generators/ACCOMPANIMENT.md) of its own.
 
 ### MIDI
 

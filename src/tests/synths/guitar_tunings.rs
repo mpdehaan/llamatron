@@ -1,14 +1,15 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The tunings of the Guitar's open strings: each open string sounds the note its tuning gives it, on its own string,
-//! and the suggested range starts at the lowest and ends at the highest string's last fret.
+//! The tunings of the Guitar's open strings: each open string sounds the note its tuning gives it, on its own string, also
+//! where a note tunes it from the Guitar's own tuning, and the suggested range starts at the lowest and ends at the
+//! highest string's last fret.
 
 use llamatron_core::data::Data;
 use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_synthesis::constants::spec::{self, OSCILLATORS};
-use llamatron_synthesis::synth::note_details::{LanePlace, NoteMarks};
+use llamatron_synthesis::synth::note_details::{LanePlace, NoteMarks, NoteStyle};
 use llamatron_synthesis::synth::oscillators::guitar::constants::{
     BASS, BASS_TUNING, DADGAD, DROP_C, DROP_C_SHARP, DROP_D, ELECTRIC, FIVE_STRING, FOUR_STRING,
     FOUR_STRING_DROP_D, FOUR_STRING_HALF_STEP_DOWN, HALF_STEP_DOWN, NAME, OPEN_D, OPEN_E, OPEN_G,
@@ -17,8 +18,13 @@ use llamatron_synthesis::synth::oscillators::guitar::constants::{
 use llamatron_synthesis::synth::oscillators::guitar::fingering::HIGHEST_FRET;
 use llamatron_synthesis::synth::oscillators::{frequency_of, REGISTRY};
 
-use crate::synths::guitar_lines::{between, line_note, played_line, SIXTEENTH};
-use crate::synths::testing::{cents, instrument, pitch_near, placed_marks, sound, text};
+use crate::synths::guitar_lines::{
+    between, decibels, line_note, played_line, PLAYED_VELOCITY, SIXTEENTH,
+};
+use crate::synths::testing::{
+    cents, engine_of, instrument, pitch_near, placed_marks, power_at, rendered, schedule_notes,
+    sound, text, NoteAtSample, RATE,
+};
 
 /// A mode of the Guitar, its Tuning's file key, a tuning, and the notes of its open strings by MIDI number, the lowest
 /// string's first.
@@ -48,6 +54,11 @@ const SETTLED_FROM: f64 = 0.8;
 const SETTLED_TO: f64 = 1.1;
 /// How near its note a string must sound, in cents.
 const IN_TUNE_CENTS: f64 = 10.0;
+/// The half steps from a low E string to one in drop D; when its first partial is read first, in seconds; and how near
+/// two falls of it must be, in decibels.
+const DROPPED: i64 = -2;
+const EARLY: (f64, f64) = (0.1, 0.4);
+const FALLS_ALIKE: f64 = 0.5;
 
 /// The Guitar in a mode with a tuning.
 fn tuned((mode, setting, tuning, _): TunedStrings) -> Instrument {
@@ -71,6 +82,55 @@ fn each_open_string_of_each_tuning_sounds_its_note() {
             assert!(heard.abs() < IN_TUNE_CENTS, "{tuning}, {pitch}: {heard} cents");
         }
     }
+}
+
+/// What a Guitar plays of open strings tuned for the notes they play, each by its string, its note and the half steps from
+/// the Guitar's own tuning, all started together and down for as long as a test's notes are.
+fn retuned_strings(played: &Instrument, strings: &[(usize, f64, i64)]) -> Vec<f32> {
+    let end = (DOWN_SECONDS * RATE) as usize;
+    let struck = |(string, pitch, half_steps): &(usize, f64, i64)| {
+        let place = Some(LanePlace::new(*string, 0).retuned_by(*half_steps));
+        let style = NoteStyle { place, ..NoteStyle::NONE };
+        let marks = NoteMarks { style, ..NoteMarks::default() };
+        NoteAtSample { pitch: *pitch, marks, start: 0, end, velocity: PLAYED_VELOCITY }
+    };
+    let mut engine = engine_of(played);
+    schedule_notes(&mut engine, &strings.iter().map(struck).collect::<Vec<_>>());
+    rendered(&mut engine, (PLAYED_SECONDS * RATE) as i64).0
+}
+
+/// A clip in another tuning of as many strings plays each open string of the Guitar at that tuning's note.
+#[test]
+fn an_open_string_tuned_for_a_note_sounds_that_tunings_note() {
+    for row in TUNINGS {
+        let (mode, setting, tuning, open) = row;
+        let own =
+            TUNINGS.iter().find(|(of, _, _, strings)| *of == mode && strings.len() == open.len());
+        let own = *own.expect("the mode's first tuning of as many strings");
+        for (string, (pitch, from)) in open.iter().zip(own.3).enumerate() {
+            let half_steps = i64::from(*pitch) - i64::from(*from);
+            let hertz = frequency_of(f64::from(*pitch));
+            let playing = retuned_strings(&tuned(own), &[(string, f64::from(*pitch), half_steps)]);
+            let settled = between(&playing, SETTLED_FROM, SETTLED_TO);
+            let heard = cents(pitch_near(settled, hertz), hertz);
+            assert!(heard.abs() < IN_TUNE_CENTS, "{setting} {tuning}, {pitch}: {heard} cents");
+        }
+    }
+}
+
+/// The lowest string tuned to D for a note loses its first partial as fast as that of a guitar in drop D.
+#[test]
+fn a_string_tuned_down_for_a_note_falls_as_one_of_a_guitar_in_that_tuning() {
+    let [standard, drop_d, ..] = TUNINGS;
+    let low_d = f64::from(drop_d.3[0]);
+    let fall = |guitar: TunedStrings, half_steps: i64| {
+        let playing = retuned_strings(&tuned(guitar), &[(0, low_d, half_steps)]);
+        let power = |(from, to)| power_at(between(&playing, from, to), frequency_of(low_d));
+        decibels(power(EARLY), power((SETTLED_FROM, SETTLED_TO)))
+    };
+    let (for_a_note, in_drop_d) = (fall(standard, DROPPED), fall(drop_d, 0));
+    let apart = (for_a_note - in_drop_d).abs();
+    assert!(apart < FALLS_ALIKE, "{for_a_note} dB tuned for the note, {in_drop_d} dB in drop D");
 }
 
 #[test]

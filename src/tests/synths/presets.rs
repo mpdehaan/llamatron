@@ -33,7 +33,6 @@ use llamatron_synthesis::synth::sound::list_item::SoundListItem as _;
 use llamatron_synthesis::synth::sound::modulator_slot::ModulatorSlot;
 use llamatron_synthesis::synth::sound::{editor, SoundContext, SynthSound, VOICE_PARTS};
 use llamatron_tests::exported_sound::exported_preset;
-use llamatron_tests::sounds::shown_rows;
 
 use crate::synths::matrix_offers::picked;
 use crate::synths::testing::{held_for, instrument, RATE};
@@ -266,10 +265,15 @@ fn listed_rows<O: HasLayout<C>, C>(object: &O, around: &C) -> Vec<ResolvedRow> {
     settings.iter().map(|setting| ResolvedRow::of(setting, object, around, object)).collect()
 }
 
-/// The rows the page shows for a part or an item of a type, as its data stands.
+/// The rows that the page has for a part or an item of a type, as its data is, those that it does not show among them.
 fn part_rows(slot: &str, kind: &str, data: &Data) -> Vec<ResolvedRow> {
-    let rows = editor(slot, kind).map(|editor| shown_rows(&editor, data)).unwrap_or_default();
-    rows.into_iter().map(|row| row.facts).collect()
+    let columns = editor(slot, kind).map(|editor| (editor.columns)(data, &Data::Null));
+    let mut rows = Vec::new();
+    for column in columns.unwrap_or_default() {
+        rows.extend(column.rows.into_iter().map(|row| row.facts));
+        rows.extend(column.hidden_rows.into_iter().map(|row| row.facts));
+    }
+    rows
 }
 
 /// Every item a sound lists, with the list it stands in and its rows: Basic's oscillators and a kit's voices, the

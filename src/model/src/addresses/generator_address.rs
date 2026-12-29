@@ -39,9 +39,7 @@ impl GeneratorAddress {
             GeneratorAddress::Named { section, name } => {
                 scope.setlist().generator(section, name).cloned()
             }
-            GeneratorAddress::BuiltIn { holder, kind } => {
-                holder.built_in(scope.song(), kind).or_else(|| GeneratorSettings::of_kind(kind))
-            }
+            GeneratorAddress::BuiltIn { holder, kind } => holder.shown_built_in(scope.song(), kind),
         }
     }
 
@@ -55,16 +53,18 @@ impl GeneratorAddress {
         }
     }
 
-    /// Where the generator stands.
+    /// Where the generator is.
     pub fn context(&self, scope: ReadScope<'_>) -> GeneratorSettingsContext {
         let of_the_set = GeneratorSettingsContext::new(Some(scope.song()));
-        match self {
-            GeneratorAddress::Named { .. } => of_the_set,
-            GeneratorAddress::BuiltIn { holder, .. } => GeneratorSettingsContext {
-                is_built_in: true,
-                track_type: holder.track_kind(scope.song()),
-                ..of_the_set
-            },
+        let GeneratorAddress::BuiltIn { holder, kind } = self else { return of_the_set };
+        let track = holder.track_in(scope.song());
+        let playing = track.and_then(|track| track.hand_playing(kind));
+        GeneratorSettingsContext {
+            is_built_in: true,
+            track_type: holder.track_kind(scope.song()),
+            is_always_on: playing.is_some() && matches!(holder, GeneratorOwner::Track(_)),
+            placer: playing.map(|(_, placer)| placer),
+            ..of_the_set
         }
     }
 
@@ -75,10 +75,10 @@ impl GeneratorAddress {
         Some(ResolvedRow::of(&row, &settings, &self.context(scope), &settings))
     }
 
-    /// The generator's tab as it stands: its Enabled at its top, standing in for the tab's mark, above the settings its
-    /// layout draws there that show, then its columns of the others that show, a column left out where it shows none of
-    /// its own, only settings another column holds too, so that a setting two modes' columns hold shows in the column of
-    /// the mode in force; None for no kind.
+    /// The generator's tab as it is now: at its top its Enabled, where that shows, in place of the tab's mark, and the
+    /// settings its layout draws there that show, then its columns of the others that show, a column left out where it
+    /// shows none of its own, only settings that another column has too, so that a setting in two modes' columns shows in
+    /// the column of the mode in force; None for no kind.
     fn shown_tab(&self, scope: ReadScope<'_>) -> Option<SettingsTab> {
         let settings = self.settings(scope)?;
         let layout = settings.layout()?;
@@ -99,8 +99,8 @@ impl GeneratorAddress {
             .collect()
         };
         placed.column_groups = placed.column_groups.iter().map(shown).collect();
-        let on_top = placed.top.iter().copied().filter(is_shown);
-        placed.top = std::iter::once(ENABLED.id()).chain(on_top).collect();
+        let on_top = std::iter::once(ENABLED.id()).chain(placed.top);
+        placed.top = on_top.filter(is_shown).collect();
         Some(placed)
     }
 
@@ -126,7 +126,8 @@ impl GeneratorAddress {
     pub fn tab(&self, scope: ReadScope<'_>) -> Option<PageTab> {
         let (placed, rows) = (self.shown_tab(scope)?, self.shared());
         let first_rows = PageRow::settings(&rows, &self.first_settings(scope)?);
-        let flips = EditedSetting { rows: self.shared(), setting: ENABLED.id() };
+        let enabled = EditedSetting { rows: self.shared(), setting: ENABLED.id() };
+        let flips = (!self.context(scope).is_always_on).then_some(enabled);
         let switch = Some(TabSwitch { flips, is_on: self.is_enabled(scope) });
         let entry = self.kind().and_then(GeneratorEntry::of_kind)?;
         let info = Some((entry.info)(&self.settings(scope)?));
@@ -142,8 +143,11 @@ impl GeneratorAddress {
         }
     }
 
-    /// Whether the generator plays: as it is written, else as its Enabled plays where it stands.
+    /// Whether the generator plays: always on where it is, else as it is written, else as its Enabled plays there.
     pub fn is_enabled(&self, scope: ReadScope<'_>) -> bool {
+        if self.context(scope).is_always_on {
+            return true;
+        }
         let Some(facts) = self.row_facts(scope, ENABLED.id()) else { return false };
         let in_effect = match facts.own {
             PlainValue::Nothing => facts.default,
@@ -182,8 +186,7 @@ impl GeneratorAddress {
                 let Some(song) = edited.song() else {
                     return Ok(());
                 };
-                let held = holder.built_in(song, kind);
-                let Some(mut changed) = held.or_else(|| GeneratorSettings::of_kind(kind)) else {
+                let Some(mut changed) = holder.shown_built_in(song, kind) else {
                     return Ok(());
                 };
                 change(&mut changed)?;

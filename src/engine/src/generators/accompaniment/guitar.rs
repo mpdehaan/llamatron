@@ -10,7 +10,8 @@
 //! a few milliseconds apart, fading, each gap a little loose, all on an exact grid; with Let ring a string sounds until it
 //! is struck again or its chord ends. A struck string is a held note, so that the strings of a strum overlap as on a guitar.
 //! Each note is given the string and fret the Guitar's fretting hand plays it at, in this guitar's own tuning, position
-//! and capo, and a muted stroke marks its notes palm-muted, for a synth that plays notes at their places.
+//! and capo, and a muted stroke marks its notes palm-muted, for a synth that plays notes at their places. On a track whose
+//! instrument a hand frets, what is left as written is played by that hand, at its own position.
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::{MersenneTwister, Number, Rational, Seed};
@@ -31,11 +32,11 @@ use llamatron_music_theory::constants::units::{
 use llamatron_strings::errors;
 use llamatron_strings::utils::pairs::{lookup, push_onto};
 use llamatron_synthesis::synth::note_details::{
-    LanePlace, NoteMarks, NoteStyle, PickStroke, Techniques,
+    LanePlace, NoteMarks, NoteStyle, NoteToPlace, PickStroke, Techniques,
 };
 use llamatron_synthesis::synth::oscillators::guitar::fingering::FrettingHand;
 use llamatron_synthesis::synth::oscillators::guitar::{
-    squeal_semitones, GuitarTechnique, TechniqueSlots, PALM_MUTE,
+    squeal_semitones, GuitarTechnique, TechniqueSlots,
 };
 
 use crate::chord_source::{nearest, pitch_classes, ChordSource, HeardChord};
@@ -44,7 +45,7 @@ use crate::error::{RenderError, Rendered};
 use crate::generators::accompaniment::clip_parts::{clip_parts, ClipPart, PartRole};
 use crate::generators::accompaniment::Technique;
 use crate::generators::parts::{lasting, ClipEvent};
-use crate::positions::total_length;
+use crate::positions::{notes_of, total_length};
 use crate::sound::{triad_above, NoteSound, Playable};
 use crate::units::{milliseconds_as_whole_notes, HALVES, PERCENT};
 
@@ -103,9 +104,9 @@ struct StruckCell {
 
 /// What a stroke marks its notes with for a synth that reads techniques: a palm mute for Mute and Muted bass, and a
 /// pinched harmonic for Squeal, whose note is played at the place of the chord's lowest note, two octaves below it
-/// (4481 B); and the way the hand moves, up for Up, down for every other stroke of a chord or its lowest strings, and
-/// left to the synth for one string plucked alone.
-fn stroke_style(stroke: GuitarStroke) -> NoteStyle {
+/// (4481 B), by the techniques that the hand plays; and the way the hand moves, up for Up, down for every other stroke of
+/// a chord or its lowest strings, and left to the synth for one string plucked alone.
+fn stroke_style(stroke: GuitarStroke, played: TechniqueSlots) -> NoteStyle {
     let pick = match stroke {
         GuitarStroke::Up => PickStroke::Up,
         GuitarStroke::Down
@@ -122,8 +123,8 @@ fn stroke_style(stroke: GuitarStroke) -> NoteStyle {
         | GuitarStroke::String4 => PickStroke::Unset,
     };
     let techniques = match stroke {
-        GuitarStroke::Mute | GuitarStroke::MutedBass => Techniques::default().with(PALM_MUTE),
-        GuitarStroke::Squeal => TechniqueSlots::ELECTRIC.marking(GuitarTechnique::Squeal),
+        GuitarStroke::Mute | GuitarStroke::MutedBass => played.marking(GuitarTechnique::PalmMute),
+        GuitarStroke::Squeal => played.marking(GuitarTechnique::Squeal),
         _ => Techniques::default(),
     };
     NoteStyle { techniques, stroke: pick, ..NoteStyle::NONE }
@@ -181,10 +182,12 @@ impl GuitarEvent {
 
 type Timed = (Rational, GuitarEvent, Rational);
 
-/// An Accompaniment in guitar mode, fretted and struck: its fretting hand, its strokes and its strum.
+/// An Accompaniment in guitar mode, fretted and struck: its fretting hand, the hand that frets the track's instrument,
+/// where one does, its strokes and its strum.
 pub(crate) struct Guitar {
     shape: bool,
     hand: FrettingHand,
+    instrument: Option<FrettingHand>,
     strings: usize,
     single_notes: SingleNotes,
     color: ChordColor,
@@ -212,20 +215,21 @@ fn moved(note: &NoteSound, midi: i64) -> Rendered<NoteSound> {
         .ok_or_else(|| RenderError::Refused(errors::ERR_GUITAR_NOTE_LEAVES_MIDI_RANGE.to_string()))
 }
 
-/// Where a guitar plays: its song's bar and tempo, the seed of its place in the clip's generators, and how far into its
-/// run the clip starts.
+/// Where a guitar plays: its song's bar and tempo, the seed of its place in the clip's generators, how far into its run
+/// the clip starts, and the hand that frets the track's instrument, tuned as the clip is, where one does.
 #[derive(Clone, Copy)]
 pub(crate) struct GuitarPlace {
     pub(crate) bar_length: Rational,
     pub(crate) tempo: Number,
     pub(crate) seed: Option<i128>,
     pub(crate) offset: Rational,
+    pub(crate) instrument: Option<FrettingHand>,
 }
 
 impl Guitar {
     /// A guitar from an Accompaniment's settings at a clip's place, or why its settings cannot be played.
     pub(crate) fn of(settings: &GeneratorSettings, place: &GuitarPlace) -> Rendered<Guitar> {
-        let GuitarPlace { bar_length, tempo, seed, offset } = *place;
+        let GuitarPlace { bar_length, tempo, seed, offset, instrument } = *place;
         let bar = bar(settings);
         let cell = cell(settings)
             .map_err(|problem| RenderError::Refused(problem.error.into_message()))?
@@ -234,14 +238,15 @@ impl Guitar {
             tuning: settings.get(&TUNING),
             capo: settings.get(&CAPO),
             position: settings.get(&POSITION),
-            techniques: TechniqueSlots::ELECTRIC,
-            taps_all: false,
+            techniques: instrument.map_or(TechniqueSlots::ELECTRIC, |hand| hand.techniques),
+            taps_all: instrument.is_some_and(|hand| hand.taps_all),
         };
         let gap = milliseconds_as_whole_notes(settings.get(&SPREAD), tempo.to_rational());
         let upstroke = settings.get(&UPSTROKE);
         Ok(Guitar {
             shape: settings.get(&SHAPE),
             hand,
+            instrument,
             strings: (settings.get(&STRINGS) as usize).min(hand.tuning.strings()),
             single_notes: settings.get(&SINGLE_NOTES),
             color: settings.get(&COLOR),
@@ -260,26 +265,39 @@ impl Guitar {
         })
     }
 
+    /// A clip as the guitar plays it: as it is where a hand frets the track's instrument and the style shapes and strikes
+    /// nothing.
     pub(crate) fn generate(&self, clip: &Clip) -> Rendered<Clip> {
+        if self.instrument.is_some() && !self.shape && !self.strokes {
+            return Ok(clip.clone());
+        }
         let scale = clip.scale.as_ref();
         let mut sounds = Vec::new();
         for sound in clip.resolved_sounds()? {
             sounds.push(self.shaped_position(&sound, scale)?);
         }
         if self.strokes {
+            if let Some(hand) = &self.instrument {
+                sounds = placed_by(hand, sounds);
+            }
             sounds = self.struck(&sounds)?;
         }
         Ok(Clip { sounds, time_signature: None, looping: true, ..clip.clone() })
     }
 
-    /// A position as the fretting hand shapes it, each of its notes at the string and fret the hand plays it at.
+    /// A position as the style's fretting hand shapes it, each of its notes at the string and fret that hand plays it at;
+    /// one left as it is written with no places where the track's instrument has a hand of its own, which gives them.
     fn shaped_position(&self, sound: &Playable, scale: Option<&Scale>) -> Rendered<Playable> {
         Ok(match sound {
             Playable::Held { length, sound } => Playable::Held {
                 length: *length,
-                sound: Box::new(self.fingered(self.shaped(sound, scale)?)),
+                sound: Box::new(self.shaped_position(sound, scale)?),
             },
-            Playable::Note(_) | Playable::Chord { .. } => self.fingered(self.shaped(sound, scale)?),
+            Playable::Note(_) | Playable::Chord { .. } => match self.shaped(sound, scale)? {
+                Some(shaped) => self.fingered(shaped),
+                None if self.instrument.is_some() => sound.clone(),
+                None => self.fingered(sound.clone()),
+            },
             other => other.clone(),
         })
     }
@@ -322,45 +340,42 @@ impl Guitar {
         }
     }
 
-    fn shaped(&self, sound: &Playable, scale: Option<&Scale>) -> Rendered<Playable> {
+    /// A note or chord as the hand shapes it; None for one that the style leaves as it is written.
+    fn shaped(&self, sound: &Playable, scale: Option<&Scale>) -> Rendered<Option<Playable>> {
         if !self.shape {
-            return Ok(sound.clone());
+            return Ok(None);
         }
-        if let Playable::Chord { notes, .. } = sound {
-            if notes.len() > 1 {
-                return self.voiced(sound);
-            }
+        match notes_of(sound).as_slice() {
+            [] => Ok(None),
+            [note] => self.shaped_note(note, scale),
+            _ => self.voiced(sound),
         }
-        let note = match sound {
-            Playable::Chord { notes, .. } => notes[0],
-            Playable::Note(note) => *note,
-            _ => return Ok(sound.clone()),
+    }
+
+    /// A single note as Single notes plays it; None where it leaves the note as it is written.
+    fn shaped_note(&self, note: &NoteSound, scale: Option<&Scale>) -> Rendered<Option<Playable>> {
+        let chord_above = |above: &[i64]| -> Rendered<Option<Playable>> {
+            let is_in_range = above.iter().all(|above| note.midi + above <= MAX_MIDI_NUMBER);
+            Ok(if is_in_range { Some(Playable::chord_above(*note, above)?) } else { None })
         };
-        let chord_above =
-            |above: &[i64]| -> Rendered<Playable> { Ok(Playable::chord_above(note, above)?) };
+        let triad = || scale.and_then(|scale| triad_above(note, scale));
         match self.single_notes {
-            SingleNotes::PowerChord => return self.power_chord(&note),
-            SingleNotes::ScaleChord => {
-                if let Some(above) = scale.and_then(|scale| triad_above(&note, scale)) {
-                    return self.voiced(&chord_above(&above)?);
+            SingleNotes::PowerChord => Ok(Some(self.power_chord(note)?)),
+            SingleNotes::ScaleChord => match triad() {
+                Some(above) => {
+                    let chord = Playable::chord_above(*note, &above)?;
+                    Ok(self.voiced(&chord)?.or(Some(chord)))
                 }
-            }
-            SingleNotes::Octave if note.midi + HALF_STEPS_PER_OCTAVE <= MAX_MIDI_NUMBER => {
-                return chord_above(&[HALF_STEPS_PER_OCTAVE])
-            }
-            SingleNotes::ThirdAbove => {
-                if let Some(above) = scale.and_then(|scale| triad_above(&note, scale)) {
-                    if note.midi + above[0] <= MAX_MIDI_NUMBER {
-                        return chord_above(&above[..1]);
-                    }
-                }
-            }
+                None => Ok(None),
+            },
+            SingleNotes::Octave => chord_above(&[HALF_STEPS_PER_OCTAVE]),
+            SingleNotes::ThirdAbove => triad().map_or(Ok(None), |above| chord_above(&above[..1])),
             SingleNotes::DoubleStop if note.midi >= FOURTH_BELOW => {
-                return Ok(Playable::chord(vec![moved(&note, note.midi - FOURTH_BELOW)?, note]))
+                let below = moved(note, note.midi - FOURTH_BELOW)?;
+                Ok(Some(Playable::chord(vec![below, *note])))
             }
-            _ => {}
+            SingleNotes::DoubleStop | SingleNotes::Leave => Ok(None),
         }
-        Ok(sound.clone())
     }
 
     /// A chord's notes, lowest first, as the color voices them: a ninth added, or the third moved or left out.
@@ -408,18 +423,15 @@ impl Guitar {
     }
 
     /// A chord as the hand shapes it on the strings, from the lowest string up, each note the chord's own nearest of its
-    /// class, at the string and fret the shape plays it at.
-    fn voiced(&self, chord: &Playable) -> Rendered<Playable> {
-        let Playable::Chord { notes, .. } = chord else {
-            return Ok(chord.clone());
-        };
-        let mut sorted = notes.clone();
+    /// class, at the string and fret the shape plays it at; None where the hand has no shape for it.
+    fn voiced(&self, chord: &Playable) -> Rendered<Option<Playable>> {
+        let mut sorted = notes_of(chord);
         sorted.sort_by_key(|note| note.midi);
         let notes = self.colored(sorted)?;
         let root = notes[0].midi.rem_euclid(HALF_STEPS_PER_OCTAVE);
         let shape = self.hand.shape_chord(self.strings, &pitch_classes(&notes), root);
         if shape.is_empty() {
-            return Ok(chord.clone());
+            return Ok(None);
         }
         let mut voiced = Vec::new();
         for shaped in shape {
@@ -431,7 +443,7 @@ impl Guitar {
             };
             voiced.push(at_place(moved(note, shaped.pitch)?, Some(shaped.place)));
         }
-        Ok(Playable::chord(voiced))
+        Ok(Some(Playable::chord(voiced)))
     }
 
     /// The positions the bar of strokes makes of the shaped ones: a single note is played as written, and a chord is
@@ -485,7 +497,7 @@ impl Guitar {
         let any_accent = self.accents.iter().any(|accent| *accent);
         let accented = any_accent.then_some(cell.accent);
         let accent = accented.unwrap_or(note.marks.accent);
-        let style = note.marks.style.with(stroke_style(cell.stroke));
+        let style = note.marks.style.with(stroke_style(cell.stroke, self.hand.techniques));
         let marks = NoteMarks { accent, style, ..note.marks };
         softened(NoteSound { marks, ..*note }, stroke_share(cell.stroke, accented) * share)
     }
@@ -497,7 +509,7 @@ impl Guitar {
             Rational::new(1, APPROACH_DIVISOR).min((end - start) / Rational::whole(HALVES));
         let lands = start + moment;
         let from_fret = if self.approach == Approach::FromBelow { -1 } else { 1 };
-        let strings = crate::positions::notes_of(played);
+        let strings = notes_of(played);
         if !strings
             .iter()
             .all(|note| (MIN_MIDI_NUMBER..=MAX_MIDI_NUMBER).contains(&(note.midi + from_fret)))
@@ -542,7 +554,7 @@ impl Guitar {
         single_notes: &[FrettedSpan],
     ) -> Rendered<Vec<StruckCell>> {
         let SoundingSpan { played, start, end } = sounding;
-        let mut strings = crate::positions::notes_of(played);
+        let mut strings = notes_of(played);
         strings.sort_by_key(|note| note.midi);
         let mut struck: Vec<StruckCell> = Vec::new();
         for (time, number) in self.cells(start, end) {
@@ -646,7 +658,13 @@ impl Guitar {
         found
     }
 
-    /// The notes a stroke strikes, in the order it strikes them, from a chord's notes given lowest first.
+    /// Whether the hand plays a pinched harmonic, which a bass's does not.
+    fn can_squeal(&self) -> bool {
+        self.hand.techniques.marking(GuitarTechnique::Squeal) != Techniques::default()
+    }
+
+    /// The notes a stroke strikes, in the order it strikes them, from a chord's notes given lowest first; the lowest
+    /// alone for a squeal that the hand does not play.
     fn strings_of(&self, stroke: GuitarStroke, strings: &[NoteSound]) -> Rendered<Vec<NoteSound>> {
         Ok(match stroke {
             GuitarStroke::Nothing => Vec::new(),
@@ -659,6 +677,7 @@ impl Guitar {
                 top.iter().rev().copied().collect()
             }
             GuitarStroke::Bass | GuitarStroke::MutedBass => strings[..1].to_vec(),
+            GuitarStroke::Squeal if !self.can_squeal() => strings[..1].to_vec(),
             GuitarStroke::Squeal => {
                 let high = strings[0].midi + squeal_semitones();
                 if high > MAX_MIDI_NUMBER {
@@ -754,6 +773,35 @@ fn spans_of(sounds: &[Playable]) -> Vec<SoundingSpan<'_>> {
     spans
 }
 
+/// A clip's sounds with each note that has no place yet at the string and fret that a hand plays it at, along the clip,
+/// among the notes that have one.
+fn placed_by(hand: &FrettingHand, mut sounds: Vec<Playable>) -> Vec<Playable> {
+    let mut notes = Vec::new();
+    for SoundingSpan { played, start, end } in spans_of(&sounds) {
+        let to_place = |note: NoteSound| {
+            let (pitch, marks) = (note.midi, note.marks);
+            NoteToPlace { start, end, written: start, pitch, marks, stays: None }
+        };
+        notes.extend(notes_of(played).into_iter().map(to_place));
+    }
+    hand.place_notes(&mut notes);
+    let written = sounds.iter_mut().flat_map(notes_in);
+    for (note, placed) in written.zip(notes) {
+        note.marks = placed.marks;
+    }
+    sounds
+}
+
+/// The notes of a position's note or chord, to change.
+fn notes_in(sound: &mut Playable) -> &mut [NoteSound] {
+    match sound {
+        Playable::Note(note) => std::slice::from_mut(note),
+        Playable::Chord { notes, .. } => notes,
+        Playable::Held { sound, .. } => notes_in(sound),
+        Playable::Rest(_) | Playable::Phrase { .. } => &mut [],
+    }
+}
+
 /// The single notes among a clip's sounds that the hand plays on a string, each with its string and its time.
 fn fretted_notes_of(spans: &[SoundingSpan<'_>]) -> Vec<FrettedSpan> {
     let fretted = |span: &SoundingSpan<'_>| match span.played {
@@ -782,8 +830,7 @@ fn free_strings(
 }
 
 fn pitches_of(played: &Playable) -> Vec<i64> {
-    let mut pitches: Vec<i64> =
-        crate::positions::notes_of(played).iter().map(|note| note.midi).collect();
+    let mut pitches: Vec<i64> = notes_of(played).iter().map(|note| note.midi).collect();
     pitches.sort();
     pitches
 }

@@ -11,6 +11,7 @@ use llamatron_model::file::constants::file_format::{GeneratorKind, GeneratorRest
 use llamatron_model::objects::generators::registry::{kind_of, GeneratorEntry};
 use llamatron_model::objects::generators::{GeneratorSettings, RESTART};
 use llamatron_model::objects::ids::TrackId;
+use llamatron_model::objects::track::Track;
 use llamatron_model::objects::{clip, scene, track};
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, names};
@@ -97,18 +98,21 @@ impl<'a> SongRealizer<'a> {
         names.extend(scene.scene.get(&scene::GENERATORS));
         names.extend(on_track.get(&track::GENERATORS));
         for name in names {
-            steps.extend(self.named_step(&name)?);
+            steps.extend(self.named_step(&name, on_track)?);
         }
         Ok(steps)
     }
 
-    /// The step of a generator the set names, or None where it is switched off.
-    fn named_step(&self, name: &str) -> Rendered<Option<GeneratorStep>> {
+    /// The step of a generator the set names as it plays on a track, or None where it is switched off.
+    fn named_step(&self, name: &str, on_track: &Track) -> Rendered<Option<GeneratorStep>> {
         let Some(entry) = kind_of(self.setlist, name) else {
             return Err(refused(errors::ERR_NO_GENERATOR_CALLED, &[(fill::NAME, &name)]));
         };
         match self.generator_settings(entry, name)? {
-            Some(settings) => Ok(Some(generator_step(entry.name, name, settings)?)),
+            Some(settings) => {
+                let settings = on_track.tuned_to_instrument(entry.name, settings);
+                Ok(Some(generator_step(entry.name, name, settings)?))
+            }
             None => Ok(None),
         }
     }

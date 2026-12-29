@@ -688,6 +688,7 @@ pub const MSG_STRING_1_STROKE: &str = "string 1";
 pub const MSG_STRING_2_STROKE: &str = "string 2";
 pub const MSG_STRING_3_STROKE: &str = "string 3";
 pub const MSG_STRING_4_STROKE: &str = "string 4";
+pub const MSG_AS_WRITTEN_BAR: &str = "as written";
 pub const MSG_FOLK_STRUM_BAR: &str = "folk strum";
 pub const MSG_BOOM_CHICK_BAR: &str = "boom-chick";
 pub const MSG_TRAVIS_PICK_BAR: &str = "travis pick";

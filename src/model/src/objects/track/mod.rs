@@ -17,6 +17,7 @@ use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::{NearestValueError, ValueError};
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
+use llamatron_synthesis::synth::oscillators::NotePlacer;
 
 pub use self::settings::{
     TrackContext, ACCENT, BUILT_IN, CC, DEFAULT_VELOCITY, GENERATORS, GROOVE, HIGHEST_OCTAVE,
@@ -25,6 +26,8 @@ pub use self::settings::{
 use crate::file::constants::file_format::{SetSectionWords, TrackWords};
 use crate::kinds::checked::{leave_out_listed, leave_out_unnamed};
 use crate::objects::built_ins::{built_in_of, with_built_in};
+use crate::objects::generators::hand_playing::HandPlaying;
+use crate::objects::generators::registry::GeneratorEntry;
 use crate::objects::generators::GeneratorSettings;
 use crate::objects::ids::{item_id, with_id, TrackId};
 use crate::objects::instrument::Instrument;
@@ -159,6 +162,45 @@ impl Track {
     /// The settings of the generator of a kind built into the track; None where the track builds in none.
     pub fn built_in(&self, kind: &str) -> Option<GeneratorSettings> {
         built_in_of(self.own(&BUILT_IN).as_ref(), kind)
+    }
+
+    /// How a kind of generator plays the track's own instrument, and what places that instrument's notes; None for a
+    /// kind that plays it as any other, and for an instrument that no hand frets.
+    pub(crate) fn hand_playing(&self, kind: &str) -> Option<(HandPlaying, NotePlacer)> {
+        let playing = GeneratorEntry::of_kind(kind)?.hand_playing?;
+        Some((playing, self.own_instrument().note_placer()?))
+    }
+
+    /// The settings of the generator of a kind that a page shows for the track: those stored, else those that one
+    /// starts as there, in the instrument's own tuning where a hand frets it; None for no kind.
+    pub(crate) fn shown_built_in(&self, kind: &str) -> Option<GeneratorSettings> {
+        let stored = self.built_in(kind);
+        match self.hand_playing(kind) {
+            Some((playing, placer)) => playing.of_track(stored, &placer),
+            None => stored.or_else(|| GeneratorSettings::of_kind(kind)),
+        }
+    }
+
+    /// The generator of a kind that the track plays its clips through: the one built into it where it is switched on,
+    /// or where a hand frets the track's instrument and the kind is always on there.
+    pub(crate) fn built_in_played(&self, kind: &str) -> Option<GeneratorSettings> {
+        match self.hand_playing(kind) {
+            Some(_) => self.shown_built_in(kind),
+            None => self.built_in(kind).filter(GeneratorSettings::is_switched_on),
+        }
+    }
+
+    /// The settings of a generator of a kind that is not the track's own, such as a clip's, as they play on the track: in
+    /// its instrument's tuning where a hand frets it and they name none that it can be in.
+    pub fn tuned_to_instrument(
+        &self,
+        kind: &str,
+        settings: GeneratorSettings,
+    ) -> GeneratorSettings {
+        match self.hand_playing(kind) {
+            Some((playing, placer)) => playing.tuned_by(settings, &placer),
+            None => settings,
+        }
     }
 
     /// Stores the settings of the generator of a kind built into the track, or takes it out with None.

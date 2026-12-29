@@ -326,6 +326,19 @@ pub(crate) fn wound_strung(
 }
 
 impl StringPhysics {
+    /// The string tuned a number of half steps from its open note: its tension with it, its mass and its core as they are.
+    pub(crate) fn tuned_by(self, half_steps: i64) -> StringPhysics {
+        if half_steps == 0 {
+            return self;
+        }
+        let retuned = half_steps as f64 / SEMITONES_AN_OCTAVE;
+        StringPhysics {
+            open_pitch: self.open_pitch + half_steps as f64,
+            tension: self.tension * OCTAVE.powf(2.0 * retuned),
+            ..self
+        }
+    }
+
     /// The length of the string stopped at a fret, its open length at fret 0.
     pub(crate) fn length_at(&self, fret: i64) -> f64 {
         self.scale * OCTAVE.powf(-fret as f64 / SEMITONES_AN_OCTAVE)
@@ -446,6 +459,17 @@ mod tests {
         assert!((product - 1.0).abs() < PRODUCT_NEAR, "{levels:?} multiply to {product}");
         let low_over_high = levels[0] / levels[GAUGED - 1];
         assert!((low_over_high - LOW_OVER_HIGH).abs() < LEVEL_NEAR, "{low_over_high}");
+    }
+
+    #[test]
+    fn a_string_tuned_down_is_as_slack_as_one_strung_to_that_note() {
+        const DROPPED: i64 = -2;
+        let low_e = |tuning| strung(StringSet::Regular, GuitarBody::Solid, tuning)[0];
+        let (tuned, dropped) =
+            (low_e(OpenTuning::Standard).tuned_by(DROPPED), low_e(OpenTuning::DropD));
+        assert_eq!(tuned.open_pitch, dropped.open_pitch);
+        assert!((tuned.tension / dropped.tension - 1.0).abs() < PRODUCT_NEAR, "{tuned:?}");
+        assert!((tuned.mass / dropped.mass - 1.0).abs() < PRODUCT_NEAR, "{tuned:?}");
     }
 
     #[test]

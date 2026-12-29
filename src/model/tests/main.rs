@@ -20,6 +20,7 @@ mod pattern_degrees;
 mod pattern_edits;
 mod pattern_gates;
 mod pattern_words;
+mod playing_style;
 mod plugin_instrument;
 mod scale_names;
 mod set_items;

@@ -8,6 +8,7 @@ use llamatron_strings::{fill, labels, messages, named};
 use crate::addresses::generator_address::GeneratorAddress;
 use crate::addresses::scope::ReadScope;
 use crate::objects::generators::constants::generators;
+use crate::objects::generators::hand_playing::HandPlaying;
 use crate::objects::generators::{
     accompaniment, arp, chords, hocket, musician, phrasing, shapes, timing, GeneratorSettings,
     GeneratorSettingsContext,
@@ -29,6 +30,8 @@ pub struct GeneratorEntry {
     pub(crate) info: fn(&GeneratorSettings) -> &'static str,
     /// Its settings in its file's order and where its page places them.
     pub(crate) layout: fn() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext>,
+    /// How it plays through an instrument that a hand frets; None for a kind that plays there as through any other.
+    pub(crate) hand_playing: Option<HandPlaying>,
     /// The settings it had in earlier versions and has no more, by their keys, which a file holding one is refused for.
     pub(crate) removed_settings: &'static [&'static str],
     /// The table its tab shows under its columns, where it declares one, such as a Musician's sections.
@@ -46,6 +49,7 @@ pub static GENERATOR_REGISTRY: &[GeneratorEntry] = &[
         label: arp::MSG_LABEL,
         info: |_| arp::MSG_INFO,
         layout: arp::layout,
+        hand_playing: None,
         removed_settings: &[],
         table: None,
     },
@@ -56,6 +60,7 @@ pub static GENERATOR_REGISTRY: &[GeneratorEntry] = &[
         label: chords::MSG_LABEL,
         info: chords::info,
         layout: chords::layout,
+        hand_playing: None,
         removed_settings: &[],
         table: None,
     },
@@ -66,6 +71,7 @@ pub static GENERATOR_REGISTRY: &[GeneratorEntry] = &[
         label: accompaniment::MSG_LABEL,
         info: accompaniment::info,
         layout: accompaniment::layout,
+        hand_playing: Some(accompaniment::HAND_PLAYING),
         removed_settings: &[],
         table: None,
     },
@@ -76,6 +82,7 @@ pub static GENERATOR_REGISTRY: &[GeneratorEntry] = &[
         label: hocket::MSG_LABEL,
         info: |_| hocket::MSG_INFO,
         layout: hocket::layout,
+        hand_playing: None,
         removed_settings: &[],
         table: None,
     },
@@ -86,6 +93,7 @@ pub static GENERATOR_REGISTRY: &[GeneratorEntry] = &[
         label: musician::MSG_LABEL,
         info: |_| musician::MSG_INFO,
         layout: musician::layout,
+        hand_playing: None,
         removed_settings: musician::REMOVED_SETTINGS,
         table: Some(musician_table),
     },
@@ -96,6 +104,7 @@ pub static GENERATOR_REGISTRY: &[GeneratorEntry] = &[
         label: phrasing::MSG_LABEL,
         info: |_| phrasing::MSG_INFO,
         layout: phrasing::layout,
+        hand_playing: None,
         removed_settings: &[],
         table: None,
     },
@@ -106,6 +115,7 @@ pub static GENERATOR_REGISTRY: &[GeneratorEntry] = &[
         label: shapes::MSG_LABEL,
         info: |_| shapes::MSG_INFO,
         layout: shapes::layout,
+        hand_playing: None,
         removed_settings: &[],
         table: None,
     },
@@ -116,6 +126,7 @@ pub static GENERATOR_REGISTRY: &[GeneratorEntry] = &[
         label: timing::MSG_LABEL,
         info: |_| timing::MSG_INFO,
         layout: timing::layout,
+        hand_playing: None,
         removed_settings: &[],
         table: None,
     },

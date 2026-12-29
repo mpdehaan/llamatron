@@ -37,6 +37,7 @@ use llamatron_strings::marks::MSG_CIRCLE_ARROW;
 use llamatron_strings::text::fill;
 use llamatron_strings::utils::pairs::lookup;
 use llamatron_strings::{errors, messages};
+use llamatron_synthesis::synth::oscillators::NotePlacer;
 
 use crate::chord_source::ChordSource;
 use crate::clip::{Clip, ClipTiming, FinishedClip, Glides};
@@ -538,9 +539,17 @@ impl<'a> SongRealizer<'a> {
             handed,
             keyswitch_lead,
             glides: Glides::of(self.glides_on(track)),
-            placer: self.song.track_instrument(track).and_then(Instrument::note_placer),
+            placer: self.note_placer(scene, track),
         };
         Ok(Some(FinishedClip::timed(clip, timing)))
+    }
+
+    /// What gives a clip's notes their strings and frets: its track's own instrument, tuned as the clip is, else the
+    /// instrument of another track that it plays through; None where no hand frets it.
+    fn note_placer(&self, scene: &SceneRepeat<'a>, track: TrackId) -> Option<NotePlacer> {
+        let clip = scene.scene.clip_slot(track).zip(self.song.track(track));
+        let own = clip.and_then(|(clip, track)| clip.note_placer(track));
+        own.or_else(|| self.song.track_instrument(track).and_then(Instrument::note_placer))
     }
 
     /// Whether a track's instrument has Glide on, so that its glided steps run on into the next note.

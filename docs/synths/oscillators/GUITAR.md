@@ -15,10 +15,10 @@ twenty-one guitar styles; see
 ## Which notes to give it
 
 > [!TIP]
-> For chords, strumming, picked arpeggios and bass notes that follow the
-> chords, turn on the track's [Accompaniment](../../generators/ACCOMPANIMENT.md)
-> tab in guitar mode. For tunes, riffs, lead lines and bass lines, write the
-> notes by hand in the pattern.
+> For strumming, picked arpeggios and bass notes that follow the chords, write
+> the chords in the pattern and choose a ready-made style in Preset under
+> [Playing style](#playing-style), such as folk strum. For tunes, riffs, lead
+> lines and bass lines, write the notes by hand in the pattern.
 
 The Guitar plays from E1, its open low E string, to D5, the twenty-second fret
 of its high E string, in standard tuning; the lowest tuning, drop C, reaches
@@ -56,13 +56,28 @@ played.
 | Palm mute depth | How far the picking hand's edge rests on the strings in a palm-muted note. Deeper is shorter and darker. |
 | Always palm mute | When on, every note is palm-muted, at Palm mute depth, with no keyswitch. |
 | Strum chords | When on, the hand crosses the strings of a chord one after another: a plectrum or a thumb sweeps them, fingers pluck them nearly together. When off, every string of a chord starts at once. |
-| Pick position | How far from the bridge the string is struck, from 20 to 200 mm. Near the bridge is thin and bright, near the neck full and round. Tapping does not use it: the finger strikes the string at the note's own fret. |
+| Pick position | How far from the bridge the string is struck, from 20 to 200 mm. Near the bridge is thin and bright, near the neck full and round. Tapping hides it: the finger strikes the string at the note's own fret. |
 | Strings ring | How long a string sounds once its note has ended. Until the next note: until a note a step away, or one that moves the hand up or down the neck, starts; the strings of a broken chord ring together. Until played again: until the same string is played. As long as written: the string stops where its note ends. |
-| Position | The fret the fretting hand stays at, from 0 to 12. |
+| Position | The fret the fretting hand stays at for the notes written by hand, from 0 to 12. The chords that the playing style shapes have their own Chord position. |
 | Bend amount | How far a bent note rises, from 0 to 300 cents: 100 is a half step, 200 a whole step (where it starts) and 300 a step and a half. A Mod Matrix route to Osc / Bend amount moves it. |
 | Bend time | How long a bent note takes to reach the top of its bend. A Mod Matrix route to Osc / Bend time moves it. |
 | Ring time | Shown at Until the next note: a string rings until a later note stops it. When no key is down any more, the hand comes to rest on the strings and they die away under it, the high strings first. The open lowest string is heard for this time, from 150 to 5000 ms, to a hundredth of its level. |
 | Pick noise | Shown with Plectrum: how loud the pick scrapes the string just before each note. A Mod Matrix route to Osc / Pick noise moves it. |
+
+#### Playing style
+
+The columns to the right of these, Playing style, Style: Chords and Style:
+Strokes, are how the track plays what is written in its patterns. Where the
+window is too narrow for all of them, move right through the columns to reach
+them. They are the settings of the track's
+[Accompaniment](../../generators/ACCOMPANIMENT.md), which is always on for a
+Guitar: change them here or on the track's Accompaniment tab.
+
+A new Guitar's Preset is as written: tunes and chords sound as they are in the
+pattern. Choose another, such as folk strum, travis pick or gallop, and each
+chord is fingered and played in that style's rhythm, while the single notes
+between the chords still sound where they are written. Notes from a MIDI
+keyboard sound as you play them, whatever the style is.
 
 ## Techniques
 
@@ -115,11 +130,11 @@ song is played from and in the WAV export. When you stop the song, its strings
 stop; when it plays to its end, the last notes die away as Strings ring and
 Ring time say.
 
-The Accompaniment in guitar mode chooses the string and fret of every note it
-plays with its own Tuning, Position and Capo, and the Guitar plays each note
-there, whatever the Guitar's own Tuning and Position say. Its Mute and Muted
-bass strokes are palm-muted on the Guitar: dark from just after the attack, and
-shorter and darker as Palm mute depth rises.
+A [playing style](#playing-style) that shapes chords chooses the string and
+fret of each of their notes with its own Chord position and Capo, in the
+Guitar's Tuning. Its mute and muted bass strokes are palm-muted on the Guitar:
+dark from just after the attack, and shorter and darker as Palm mute depth
+rises.
 
 A new Guitar instrument starts with no filter and with its envelopes at (none),
 since its strings die away by themselves.
@@ -175,6 +190,7 @@ note marked Pop is popped with a finger, whatever Played with says. The
 Keyswitch Map names them so on a bass's track.
 
 > [!TIP]
-> Write bass lines by hand, or turn on the track's
-> [Accompaniment](../../generators/ACCOMPANIMENT.md) in keys/band mode with a
-> bass style: the bass places every note on its own strings either way.
+> Write bass lines by hand, or choose keys/band as the Mode under
+> [Playing style](#playing-style) and a bass's
+> [Style](../../generators/ACCOMPANIMENT.md#keysband-styles), such as walking
+> bass: the bass places every note on its own strings either way.

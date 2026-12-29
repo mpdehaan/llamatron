@@ -89,19 +89,20 @@ struct ComingHand {
     seed: f64,
 }
 
-/// One voice's string: the string it plays, as it vibrates, the fret its note was started at, whose level it has, and
-/// that level, the pickups' circuit's state, the stroke of a note that has moved from another string, as long as it comes
-/// in, the samples until the hand that strums its chord reaches it and the seconds it had to wait for it, below 0 where
-/// it was plucked before it came here, how its stroke differs from the last, a pick's scrape on it, whether its note is
-/// bent, the techniques that move its pitch as it sounds, the semitones its note sounds above its stopped string as a
-/// harmonic, the fret its note's place names, the semitones a slide into it starts from and the seconds it takes, whether
-/// it has been let go, how far the hand has eased onto it to stop it and how far it eases, as shares, the samples since
-/// it was struck, the hand on its way to it for the next note, and the samples until its pitch and contacts are worked
-/// out again.
+/// One voice's string: the string it plays, as it vibrates, how far that is tuned from the Guitar's own tuning, in half
+/// steps, the fret its note was started at, whose level it has, and that level, the pickups' circuit's state, the stroke
+/// of a note that has moved from another string, as long as it comes in, the samples until the hand that strums its chord
+/// reaches it and the seconds it had to wait for it, below 0 where it was plucked before it came here, how its stroke
+/// differs from the last, a pick's scrape on it, whether its note is bent, the techniques that move its pitch as it
+/// sounds, the semitones its note sounds above its stopped string as a harmonic, the fret its note's place names, the
+/// semitones a slide into it starts from and the seconds it takes, whether it has been let go, how far the hand has eased
+/// onto it to stop it and how far it eases, as shares, the samples since it was struck, the hand on its way to it for the
+/// next note, and the samples until its pitch and contacts are worked out again.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct GuitarVoice {
     string: ModalString,
     string_index: Option<usize>,
+    retuned: i64,
     leveled_fret: i64,
     level: Smoother,
     circuit: CircuitState,
@@ -170,9 +171,9 @@ impl GuitarSound {
         }
     }
 
-    /// The semitones a pitch is from what a string's fret sounds.
-    fn moved(&self, string: usize, fret: i64, pitch: f64) -> f64 {
-        pitch - (self.strings[string].open_pitch + fret as f64)
+    /// A string as it is tuned a number of half steps from the Guitar's own tuning.
+    fn tuned_string(&self, string: usize, half_steps: i64) -> StringPhysics {
+        self.strings[string].tuned_by(half_steps)
     }
 
     /// The string a place is on, counted from 0: its lane's, or the last where the Guitar has fewer; none where it has
@@ -190,9 +191,11 @@ impl GuitarSound {
 
     /// Whether the hand that lands for a note of a style is heard before the note.
     pub(crate) fn is_heard_landing(&self, style: &NoteStyle) -> bool {
-        let string = style.place.and_then(|place| self.string_at(place));
-        let scrape = |string: usize| self.hands.scrape(style, 1.0, &self.strings[string]);
-        string.and_then(scrape).is_some()
+        let scrape = |place: LanePlace| {
+            let string = self.tuned_string(self.string_at(place)?, place.retuned());
+            self.hands.scrape(style, 1.0, &string)
+        };
+        style.place.and_then(scrape).is_some()
     }
 
     /// What ends the sound of a string once its note has ended.
@@ -226,7 +229,7 @@ impl GuitarSound {
         let Some(place) = style.place else { return };
         let Some(string) = self.string_at(place) else { return };
         if voice.string_index.is_none() {
-            self.give_string(voice, string, place.position());
+            self.give_string(voice, string, place);
             voice.fret = place.position();
             voice.string.change_length(voice.fret);
             voice.since_strike = u32::MAX;
@@ -240,25 +243,39 @@ impl GuitarSound {
         let rests = as_samples(rest.seconds_after(since)).min(samples);
         let waits = style.strum.seconds();
         let latest = style.strum.latest_seconds();
+        let tuned = self.tuned_string(string, voice.retuned);
         voice.coming = Some(ComingHand {
             style,
             lands_in: samples + as_samples(waits) - rests,
             rests,
             late: as_samples(latest - waits),
-            scrape: self.hands.scrape(&style, velocity, &self.strings[string]),
+            scrape: self.hands.scrape(&style, velocity, &tuned),
             seed: drawn(random, DRAW_SCRAPE + string),
         });
         self.bring_hand(voice);
     }
 
-    /// Give a voice a string at rest, open, for a note at a fret of it.
-    fn give_string(&self, voice: &mut GuitarVoice, string: usize, fret: i64) {
-        voice.string = ModalString::new(self.strings[string], self.pickups[string], self.rate);
+    /// Give a voice a string at rest, open, tuned as a note at a place on it needs.
+    fn give_string(&self, voice: &mut GuitarVoice, string: usize, place: LanePlace) {
+        voice.retuned = place.retuned();
+        let tuned = self.tuned_string(string, voice.retuned);
+        voice.string = ModalString::new(tuned, self.pickups[string], self.rate);
         voice.string_index = Some(string);
-        voice.leveled_fret = fret;
-        voice.level = self.level_smoother(string, fret);
+        voice.leveled_fret = place.position();
+        voice.level = self.level_smoother(string, voice.leveled_fret);
         voice.circuit = CircuitState::default();
         voice.scrape = None;
+    }
+
+    /// Tune a voice's string as the note that starts on it needs, where it is tuned another way, vibrating as it is, with
+    /// as many partials as a string of that pitch has.
+    fn tune_string(&self, voice: &mut GuitarVoice, string: usize, half_steps: i64) {
+        if voice.retuned != half_steps {
+            voice.retuned = half_steps;
+            let tuned = self.tuned_string(string, half_steps);
+            voice.string.restring(tuned, self.pickups[string]);
+            voice.string.change_length(voice.string.fret());
+        }
     }
 
     /// The scrape on a voice's string ends, where there is one.
@@ -355,7 +372,7 @@ impl GuitarSound {
         };
         let voice = &mut state.guitar;
         if voice.string_index != Some(index) {
-            self.give_string(voice, index, note.place.position());
+            self.give_string(voice, index, note.place);
             voice.coming = None;
         }
         voice.waited =
@@ -387,7 +404,8 @@ impl GuitarSound {
         voice.slid_from = if is_slide { voice.string.sounded_pitch() - note.pitch } else { 0.0 };
         voice.slide_seconds = sixteenth_seconds(note.tempo);
         voice.fret = note.place.position();
-        let stopped_pitch = self.strings[index].open_pitch as i64 + note.place.position();
+        self.tune_string(voice, index, note.place.retuned());
+        let stopped_pitch = voice.string.pitch_at(voice.fret) as i64;
         let harmonic = (!is_slide).then(|| self.hands.harmonic(note, stopped_pitch)).flatten();
         voice.above = harmonic.map_or(0.0, |partial| harmonic_semitones(partial) as f64);
         if is_slide {
@@ -395,10 +413,11 @@ impl GuitarSound {
             if self.is_fretless {
                 voice.string.lower_fingertip();
             }
-            voice.string.move_pitch(self.moved(index, fret, note.pitch + voice.slid_from));
+            let slid_from = note.pitch + voice.slid_from;
+            voice.string.move_pitch(slid_from - voice.string.pitch_at(fret));
         } else {
             let stopped = note.pitch - voice.above;
-            voice.string.move_pitch(self.moved(index, note.place.position(), stopped));
+            voice.string.move_pitch(stopped - voice.string.pitch_at(voice.fret));
             if self.hands.moves_string(note, &voice.string) {
                 voice.leveled_fret = note.place.position();
                 voice.level = self.level_smoother(index, voice.leveled_fret);
@@ -464,7 +483,9 @@ impl GuitarSound {
         };
         voice.level.set_target(self.level_at(index, voice.leveled_fret));
         match (self.strings.get(index), self.pickups.get(index)) {
-            (Some(physics), Some(pickups)) => voice.string.restring(*physics, *pickups),
+            (Some(physics), Some(pickups)) => {
+                voice.string.restring(physics.tuned_by(voice.retuned), *pickups);
+            }
             _ => voice.string_index = None,
         }
     }
@@ -498,7 +519,7 @@ impl GuitarSound {
 
     /// Move the pitch of a voice's string, and the fret it is stopped at, to where its note's slide, bend and vibratos
     /// have them now.
-    fn follow_pitch(&self, voice: &mut GuitarVoice, note: &SampledNote, index: usize) {
+    fn follow_pitch(&self, voice: &mut GuitarVoice, note: &SampledNote) {
         let seconds = note.seconds - voice.waited;
         let slide = self.slide_left(voice, seconds);
         let fretless = self.fretless_vibrato(voice, seconds);
@@ -512,7 +533,7 @@ impl GuitarSound {
         let vibrato = voice.pitch_techniques.moved_at(seconds);
         let moves = note.moves.pitch + bent + slide + fretless + vibrato;
         let pitch = note.pitch - voice.above + moves;
-        voice.string.move_pitch(self.moved(index, fret, pitch));
+        voice.string.move_pitch(pitch - voice.string.pitch_at(fret));
     }
 
     /// Whether a voice's string is silent for good: at rest, and nothing about to sound it.
@@ -557,7 +578,7 @@ impl GuitarSound {
             voice.string.follow(SPAN);
             self.ease_hand(voice);
             if voice.plucks_in == 0 {
-                self.follow_pitch(voice, &note, index);
+                self.follow_pitch(voice, &note);
                 Self::follow_finger(voice, &note);
             }
             voice.is_silent = Self::is_at_rest(voice);

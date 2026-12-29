@@ -451,11 +451,16 @@
     padding-left: calc(var(--tile-padding) / 2);
   }
 
-  .panel-groups {
+  /* The most room for the names of a part's groups beside those of its tabs: its own name is on its tile's dark bar. */
+  .part-panel:has(.column-row:is([data-more-before], [data-more-after])) .panel-head:has(> .tab-row) > .tile-title {
+    display: none;
+  }
+
+  .panel-head > .panel-groups {
     margin-left: 0;
   }
 
-  .panel-group {
+  .panel-groups > .panel-group {
     padding: 0 calc(var(--tile-padding) * 0.5);
     letter-spacing: 0;
   }

@@ -14,7 +14,7 @@ use crate::editing::column::{Column, ColumnHeading};
 use crate::editing::column_group::ColumnGroup;
 use crate::editing::control::ControlKind;
 use crate::editing::format::Format;
-use crate::editing::inherited::{InheritedFrom, InheritedValue, ValueOfRow};
+use crate::editing::inherited::{InheritedFrom, InheritedValue, NamedValue};
 use crate::editing::kind::{TakesEveryValue, ValueKind};
 use crate::editing::kinds::whole_list::NumberList;
 use crate::editing::picker::{EmptyPicker, PickerOrder, PickerPage, PickerText, ResetChoice};
@@ -474,10 +474,10 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
         self
     }
 
-    /// The entry, taking its value from another row of the page where the object leaves it out and stands under one, by
-    /// that row's label.
-    pub fn inherited_from_row(mut self, value: ValueOfRow<O, C>) -> ObjectSetting<O, C> {
-        self.inherited.push(InheritedValue::OfRow(value));
+    /// The entry, taking its value where the object leaves it out from what is shown by its name: another row of the page
+    /// by its label, or the track's instrument by its type.
+    pub fn inherited_from_named(mut self, value: NamedValue<O, C>) -> ObjectSetting<O, C> {
+        self.inherited.push(InheritedValue::OfNamed(value));
         self
     }
 

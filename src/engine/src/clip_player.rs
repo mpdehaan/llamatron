@@ -390,11 +390,13 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
     ) -> Rendered<Generator> {
         let seed = self.realizer.generator_step_seed(self.scene, self.track, index as i128)?;
         let continuation = self.continuation_of(step, key)?;
+        let placer = self.clip_slot.note_placer(self.realizer.track(self.track)?);
         let place = GuitarPlace {
             bar_length: self.realizer.time_signature().bar_length(),
             tempo: self.tempo(),
             seed,
             offset: continuation.offset,
+            instrument: placer.map(|placer| placer.hand()),
         };
         let guitar = Guitar::of(&step.settings, &place)?;
         Ok(Generator::Guitar(ChordedGuitar { guitar, chords: self.chords_named_by(step)? }))

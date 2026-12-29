@@ -36,15 +36,17 @@ use llamatron_synthesis::synth::sound::{part_type_setting, ENVELOPE_PARTS};
 use llamatron_synthesis::synth::text::{MSG_PART_HEADINGS, MSG_PART_NAMES};
 
 use crate::addresses::addressed::{SettingRows as _, SharedRows};
+use crate::addresses::generator_address::GeneratorAddress;
 use crate::addresses::scope::ReadScope;
 use crate::addresses::sound_addresses::{
     kit_of, plays_a_kit, SoundItemRef, SoundOwner, SoundRef, VoicePartRef, VoicePlace,
 };
-use crate::addresses::{DeviceRef, InstrumentRef, PresetRef};
+use crate::addresses::{DeviceRef, GeneratorOwner, InstrumentRef, PresetRef, TrackRef};
 use crate::commands::bars::{Bar, LATENCY_BUTTONS, MIDI_DEVICE_BUTTONS, PLUGIN_BUTTONS};
 use crate::constants::tabs::{FLUIDSYNTH, MIDI, OTHER_TRACK, PLUGIN};
 use crate::fields::shown_rows::shown_row;
 use crate::objects::choices::sound_engine::SoundEngine;
+use crate::objects::generators::registry::{GeneratorEntry, GENERATOR_REGISTRY};
 use crate::objects::instrument::preset_choice::{PRESET, TYPE};
 use crate::objects::instrument::sound::Sound;
 use crate::objects::instrument::{
@@ -184,6 +186,7 @@ impl SoundTabs<'_> {
             false => {
                 let oscillators = (part_tabs::OSCILLATORS, VoicePlace::Part(OSCILLATORS));
                 self.add_part_tabs(tabs, oscillators, || self.oscillators_tab(room));
+                self.add_playing_style(tabs);
             }
         }
         let filter = (part_tabs::FILTER, VoicePlace::Part(SoundWords::FILTER));
@@ -265,6 +268,33 @@ impl SoundTabs<'_> {
         let label = name.label();
         let columns = part.columns_of_tab(index, &label);
         PageTab { label_in_part: Some(label), top, columns, ..whole }
+    }
+
+    /// Adds to the last tab added, that of the oscillators, the columns of each generator that is always on where a hand
+    /// frets the instrument, after the tab's own; nothing where the tab is not built.
+    fn add_playing_style(&self, tabs: &mut TabBuilder) {
+        let last = tabs.names().last().copied();
+        if let Some(tab) = last.and_then(|name| tabs.tab_mut(name)) {
+            tab.columns.extend(self.playing_style_columns());
+        }
+    }
+
+    /// The columns of the generators that play the instrument's track as a hand does, read and changed through the track's
+    /// own; none for an instrument that no hand frets, and for one of a track of another song.
+    fn playing_style_columns(&self) -> Vec<PageColumn> {
+        let SoundOwner::Instrument(key) = &self.owner else { return Vec::new() };
+        let of_track = self.scope.setlist().instrument_track(key);
+        let id = of_track.filter(|(song, _)| std::ptr::eq(*song, self.scope.song()));
+        let Some(track) = id.and_then(|(song, id)| song.track(id)) else { return Vec::new() };
+        let holder = GeneratorOwner::Track(TrackRef { id: track.id() });
+        let columns = |entry: &GeneratorEntry| {
+            let (playing, _) = track.hand_playing(entry.name)?;
+            let address = GeneratorAddress::BuiltIn { holder: holder.clone(), kind: entry.name };
+            let tab = address.tab(self.scope)?;
+            let first = PageColumn::new(playing.heading.to_string(), tab.top);
+            Some(std::iter::once(first).chain(tab.columns))
+        };
+        GENERATOR_REGISTRY.iter().filter_map(columns).flatten().collect()
     }
 
     /// The tab of what makes a sound outside the built-in synth, as its source declares it: its tile showing the setting

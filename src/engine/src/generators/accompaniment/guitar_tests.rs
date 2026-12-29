@@ -11,15 +11,16 @@ use llamatron_math::Rational;
 use llamatron_model::objects::choices::guitar::{Approach, SingleNotes};
 use llamatron_model::objects::choices::guitar_stroke::GuitarStroke;
 use llamatron_model::objects::generators::accompaniment::{
-    ACCENTS, APPROACH, BAR, CELL, FADE, LET_RING, POSITION, SHAPE, SINGLE_NOTES, SPREAD, STRINGS,
-    TUNING,
+    as_written, ACCENTS, APPROACH, BAR, CELL, FADE, LET_RING, POSITION, SHAPE, SINGLE_NOTES,
+    SPREAD, STRINGS, STROKES, TUNING,
 };
 use llamatron_model::objects::generators::constants::generators::ACCOMPANIMENT;
-use llamatron_model::objects::generators::ready_bars::{ReadyBar, READY_BARS};
+use llamatron_model::objects::generators::ready_bars::{ReadyBar, DEFAULT_READY_BAR, READY_BARS};
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_synthesis::synth::note_details::PickStroke;
-use llamatron_synthesis::synth::oscillators::guitar::PALM_MUTE;
+use llamatron_synthesis::synth::note_details::{LanePlace, PickStroke};
+use llamatron_synthesis::synth::oscillators::guitar::fingering::{FrettingHand, OpenTuning};
+use llamatron_synthesis::synth::oscillators::guitar::{TechniqueSlots, PALM_MUTE};
 
 use crate::chord_source::ChordSource;
 use crate::generators::accompaniment::guitar::{ChordedGuitar, Guitar, GuitarPlace};
@@ -50,16 +51,21 @@ pub(super) fn guitar_over(
     guitar: &GeneratorSettings,
     followed: Option<&[Written]>,
 ) -> ChordedGuitar {
+    let chords =
+        followed.map(|clip| ChordSource::of(&clip_written(clip)).expect("the followed clip's"));
+    ChordedGuitar { guitar: guitar_through(guitar, None), chords }
+}
+
+/// A guitar with some settings, on a track whose instrument a hand frets where one is given.
+fn guitar_through(guitar: &GeneratorSettings, instrument: Option<FrettingHand>) -> Guitar {
     let place = GuitarPlace {
         bar_length: Rational::whole(1),
         tempo: TEMPO.into(),
         seed: Some(SEED),
         offset: Rational::ZERO,
+        instrument,
     };
-    let chords =
-        followed.map(|clip| ChordSource::of(&clip_written(clip)).expect("the followed clip's"));
-    let guitar = Guitar::of(guitar, &place).expect("the settings can be played");
-    ChordedGuitar { guitar, chords }
+    Guitar::of(guitar, &place).expect("the settings can be played")
 }
 
 /// What a guitar plays of a clip.
@@ -411,7 +417,80 @@ fn guitar_in_style(style: &ReadyBar) -> GeneratorSettings {
     guitar.set(&LET_RING, setup.let_ring).expect("its ringing");
     guitar.set(&SPREAD, setup.spread).expect("its spread");
     guitar.set(&FADE, setup.fade).expect("its fade");
+    guitar.set(&SHAPE, setup.shape).expect("its chords shaped or as written");
+    guitar.set(&STROKES, setup.strokes).expect("its strokes played or not");
     guitar
+}
+
+/// The fret that the Guitar's own hand is at in the tests of a style that it plays.
+const FIFTH_FRET: i64 = 5;
+/// The strings of a guitar, lowest first.
+const LOW_E: usize = 0;
+const A_STRING: usize = 1;
+const D_STRING: usize = 2;
+const G_STRING: usize = 3;
+const B_STRING: usize = 4;
+const HIGH_E: usize = 5;
+/// The E that the open high string plays, in half steps above the C of the clips.
+const HIGH_E_ABOVE: i64 = 16;
+/// A bar of the chord of C, then a bar of that E alone; and the chord alone.
+const A_CHORD_THEN_A_TUNE: [Written; 2] =
+    [Written::Chord(C_TRIAD, 8), Written::Note(HIGH_E_ABOVE, 8)];
+const A_CHORD: [Written; 1] = [Written::Chord(C_TRIAD, 2)];
+
+/// The hand of a Guitar in standard tuning, at the fifth fret.
+fn hand_at_the_fifth_fret() -> FrettingHand {
+    FrettingHand {
+        tuning: OpenTuning::Standard,
+        capo: 0,
+        position: FIFTH_FRET,
+        techniques: TechniqueSlots::ELECTRIC,
+        taps_all: false,
+    }
+}
+
+/// The strings and frets of each stroke or note that a style plays of a chord and a single note through a Guitar's hand.
+fn places_through_a_hand(style: &GeneratorSettings, written: &[Written]) -> Vec<Vec<LanePlace>> {
+    let guitar = guitar_through(style, Some(hand_at_the_fifth_fret()));
+    let played = guitar.generate(&clip_written(written)).expect("the guitar plays");
+    let places = |part: ClipEvent| -> Vec<LanePlace> {
+        part.notes().iter().filter_map(|note| note.marks.style.place).collect()
+    };
+    parts_of(&played.sounds).into_iter().filter(ClipEvent::is_note).map(places).collect()
+}
+
+/// A style's chords are at its own Position, the open strings, and a tune between them is at the Guitar's.
+#[test]
+fn a_style_shapes_its_chords_at_its_own_position_and_a_tune_is_at_the_guitars() {
+    let folk_strum = guitar_in_style(&DEFAULT_READY_BAR);
+    let played = places_through_a_hand(&folk_strum, &A_CHORD_THEN_A_TUNE).concat();
+    let c_at_the_nut = [(A_STRING, 3), (D_STRING, 2), (G_STRING, 0), (B_STRING, 1), (HIGH_E, 0)];
+    for (string, fret) in c_at_the_nut {
+        assert!(played.contains(&LanePlace::new(string, fret)), "string {string}, fret {fret}");
+    }
+    assert_eq!(played.last(), Some(&LanePlace::new(B_STRING, FIFTH_FRET)));
+}
+
+/// A chord that a strumming style leaves as it is written is struck at the Guitar's Position.
+#[test]
+fn a_chord_that_a_style_does_not_shape_is_at_the_guitars_position() {
+    let as_written = guitar_of(&[D], &[]);
+    let played = places_through_a_hand(&as_written, &A_CHORD);
+    let at_the_fifth_fret = [(LOW_E, 8), (A_STRING, 7), (D_STRING, 5)];
+    let expected: Vec<LanePlace> =
+        at_the_fifth_fret.iter().map(|(string, fret)| LanePlace::new(*string, *fret)).collect();
+    assert_eq!(played.concat(), expected);
+}
+
+/// The style that plays what is written changes nothing of a clip on a Guitar's track, and gives no note a place.
+#[test]
+fn the_style_that_plays_what_is_written_leaves_a_clip_as_it_is() {
+    let style = as_written().expect("a style");
+    let guitar = guitar_through(&style, Some(hand_at_the_fifth_fret()));
+    let clip = clip_written(&CHORDS_AND_A_TUNE);
+    let played = guitar.generate(&clip).expect("the guitar plays");
+    assert_eq!(played.sounds, clip.sounds);
+    assert_eq!(played.looping, clip.looping);
 }
 
 /// Two bars of chords and single notes, on and off the beats, short and long.

@@ -410,7 +410,12 @@ impl ModalString {
 
     /// The pitch its fret and its moves sound, in semitones.
     pub(crate) fn sounded_pitch(&self) -> f64 {
-        self.physics.open_pitch + self.fret as f64 + self.moved
+        self.pitch_at(self.fret) + self.moved
+    }
+
+    /// The pitch it sounds stopped at a fret, in semitones, with nothing moving it.
+    pub(crate) fn pitch_at(&self, fret: i64) -> f64 {
+        self.physics.open_pitch + fret as f64
     }
 
     /// The fret and length it is stopped at, and so how many partials it has.

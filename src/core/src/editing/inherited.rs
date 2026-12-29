@@ -21,8 +21,8 @@ pub enum InheritedFrom {
     EnergyCurve,
     Energy,
     Type,
-    /// Another row of the page, by its label.
-    Row(&'static str),
+    /// Another row of the page, by its label, or the track's instrument, by its type.
+    Named(&'static str),
 }
 
 impl InheritedFrom {
@@ -35,7 +35,7 @@ impl InheritedFrom {
     /// A value from here as a list shows it, such as A Minor (from scene); None for a value shown alone.
     pub fn marked(self, value: &str) -> Option<String> {
         let mut slots = vec![(fill::VALUE, value.into())];
-        if let InheritedFrom::Row(label) = self {
+        if let InheritedFrom::Named(label) = self {
             slots.push((fill::LABEL, label.into()));
         }
         Some(named(self.template()?, &slots))
@@ -52,20 +52,21 @@ impl InheritedFrom {
             InheritedFrom::Scene => Some(marks::MSG_FROM_SCENE_SHOWN),
             InheritedFrom::Song => Some(marks::MSG_FROM_SONG_VALUE_SHOWN),
             InheritedFrom::Set => Some(marks::MSG_FROM_SET_SHOWN),
-            InheritedFrom::Row(_) => Some(marks::MSG_FROM_ROW_SHOWN),
+            InheritedFrom::Named(_) => Some(marks::MSG_FROM_NAMED_SHOWN),
             InheritedFrom::Subgenre | InheritedFrom::FirstPattern => None,
         }
     }
 }
 
-/// The label of another row of the page and the value it gives, for an object where it stands; None where none gives one.
-pub(crate) type ValueOfRow<O, C> = fn(&O, &C) -> Option<(&'static str, PlainValue)>;
+/// The name of what gives an object a value where it is, such as another row of the page by its label, and the value;
+/// None where nothing gives one.
+pub(crate) type NamedValue<O, C> = fn(&O, &C) -> Option<(&'static str, PlainValue)>;
 
-/// A setting's value from above: from one place, or from another row of the page, which row it is depending on where the
-/// object stands.
+/// A setting's value from above: from one place, or from something that is shown by its name, which depends on where the
+/// object is.
 pub(crate) enum InheritedValue<O, C> {
     Of(InheritedFrom, fn(&O, &C) -> PlainValue),
-    OfRow(ValueOfRow<O, C>),
+    OfNamed(NamedValue<O, C>),
 }
 
 impl<O, C> InheritedValue<O, C> {
@@ -74,9 +75,9 @@ impl<O, C> InheritedValue<O, C> {
     pub(crate) fn value_for(&self, object: &O, context: &C) -> Option<(InheritedFrom, PlainValue)> {
         let given = match self {
             InheritedValue::Of(source, value) => (*source, value(object, context)),
-            InheritedValue::OfRow(value) => {
+            InheritedValue::OfNamed(value) => {
                 let (label, value) = value(object, context)?;
-                (InheritedFrom::Row(label), value)
+                (InheritedFrom::Named(label), value)
             }
         };
         (given.1 != PlainValue::Nothing).then_some(given)

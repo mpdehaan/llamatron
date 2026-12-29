@@ -4,10 +4,13 @@
 //! The tiles of an instrument's page, a synth's and a kit's, each chosen in turn with its pictures arrived, in the
 //! pictures' window and in the least, there also in the largest type with the cursor among its settings; and an effect's
 //! tile dragged by the pointer onto another and onto an empty one; the parts that are drawn in ways of their own; the
-//! tabs of a part that has several, in two modes; and the list of a part's types open under its tile.
+//! tabs of a part that has several, in two modes, with the playing style of its track, and that style on the track's own
+//! tab; and the list of a part's types open under its tile.
 
+use llamatron_model::objects::generators::accompaniment::{MSG_STROKES_HEADING, MSG_TAB_LABEL};
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_model::pages::track_half::TrackHalf;
+use llamatron_strings::labels::MSG_FOLK_STRUM_BAR;
 use llamatron_ux::lights::UiOutputReading;
 use llamatron_ux::testing::constants::{ENGINE_FIELD, KIT_TRACK, MATRIX_TRACK, TYPE_FIELD};
 use llamatron_ux::testing::UiDescriptionReader;
@@ -16,7 +19,8 @@ use serde_json::Value;
 
 use crate::arrange::UiDragShown;
 use crate::constants::{
-    DOWN, ESCAPE, LARGER_TYPE, LISTEN, MOST_ANSWERS, SMALLER_TYPE, STEPS_TO_THE_LARGEST_TYPE, UNDO,
+    DOWN, ENTER, ESCAPE, LARGER_TYPE, LISTEN, MOST_ANSWERS, SMALLER_TYPE,
+    STEPS_TO_THE_LARGEST_TYPE, UNDO,
 };
 use crate::details::UiFieldBoxes;
 use crate::main_paths::rows_of_mode;
@@ -51,6 +55,8 @@ const TABS: [&str; 2] = ["Hardware", "Style"];
 const MODE_FIELD: &str = "Mode";
 const STARTING_MODE: &str = "Electric";
 const OTHER_MODE: &str = "Bass";
+/// The switch of the other mode, on the first of the tabs, that gives a column one more setting.
+const FRETLESS_FIELD: &str = "Fretless";
 /// The tiles whose lists of types are pictured on an instrument's page: of parts alone, one at the glass's left edge among
 /// them, and two of a tile that parts share.
 const WITH_THEIR_TYPES: [&str; 5] = ["Filter", "Amp", "Mod 1", "Mod 2", FIRST_EFFECT];
@@ -215,17 +221,53 @@ fn show_parts_drawn_their_own_way(tour: &mut UiTour) {
     tour.press(&[UNDO; DRAWN_THEIR_OWN_WAY.len()]);
 }
 
-/// Each tab of the part that has several, by a click on its name, in each of two modes, at both sizes; the synth as it
-/// was after.
+/// Each tab of the part that has several, by a click on its name, in each of two modes, at both sizes, and its playing
+/// style; the synth as it was after.
 fn show_a_parts_tabs(tour: &mut UiTour) {
     choose_on_tile(tour, WITH_TABS);
     show_each_tab(tour, STARTING_MODE);
+    show_the_playing_style(tour, STARTING_MODE);
+    show_a_strumming_style(tour);
     let [first, _] = TABS;
     tour.click(first);
     tour.click(MODE_FIELD);
     tour.click(OTHER_MODE);
+    tour.click(FRETLESS_FIELD);
+    tour.press(&[ENTER]);
     show_each_tab(tour, OTHER_MODE);
-    tour.press(&[UNDO, UNDO]);
+    show_the_playing_style(tour, OTHER_MODE);
+    tour.press(&[UNDO, UNDO, UNDO]);
+}
+
+/// The columns of the playing style, at the right of the part's last tab, reached by the name of the last of them, at both
+/// sizes.
+fn show_the_playing_style(tour: &mut UiTour, shown: &str) {
+    let (_, part) = WITH_TABS;
+    let [_, last] = TABS;
+    let name = format!("{part} {shown} playing style");
+    let show = |tour: &mut UiTour, size: &str| {
+        tour.click(last);
+        tour.click(MSG_STROKES_HEADING);
+        check_and_picture(tour, &format!("{name}{size}"));
+    };
+    show(tour, "");
+    tour.at_least_size(|tour| show(tour, LEAST_SIZE));
+}
+
+/// A strumming style chosen on the track's tab of the playing style, there and on the instrument's page, at both sizes; as
+/// it was after.
+fn show_a_strumming_style(tour: &mut UiTour) {
+    tour.open_track_page(MATRIX_TRACK, TrackHalf::Track);
+    tour.click(MSG_TAB_LABEL);
+    tour.click(PRESET_FIELD);
+    tour.click(MSG_FOLK_STRUM_BAR);
+    let (_, part) = WITH_TABS;
+    let name = format!("{part} {MSG_TAB_LABEL} tab");
+    check_and_picture(tour, &name);
+    tour.at_least_size(|tour| check_and_picture(tour, &format!("{name}{LEAST_SIZE}")));
+    tour.open_track_page(MATRIX_TRACK, TrackHalf::Instrument);
+    show_the_playing_style(tour, MSG_FOLK_STRUM_BAR);
+    tour.press(&[UNDO]);
 }
 
 fn show_each_tab(tour: &mut UiTour, mode: &str) {

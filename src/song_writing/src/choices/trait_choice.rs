@@ -76,7 +76,7 @@ fn trait_entries<'a>() -> Vec<ObjectSetting<TraitChoice, WizardChoicesContext<'a
         .offering(row_traits)
         .unavailable(traits_of_another_grid)
         .refusing(trait_refusal)
-        .inherited_from_row(|_, at| at.followed_word(at.unchosen()?.of.key))
+        .inherited_from_named(|_, at| at.followed_word(at.unchosen()?.of.key))
         .inherited_from(InheritedFrom::Subgenre, |_, at| {
             at.unchosen().map_or(PlainValue::Nothing, |rhythm| word(rhythm.of.key))
         })
@@ -110,7 +110,7 @@ fn rhythm_entries<'a>() -> Vec<ObjectSetting<TraitChoice, WizardChoicesContext<'
         .offering(trait_rhythms)
         .unavailable(rhythms_of_another_grid)
         .refusing(rhythm_refusal)
-        .inherited_from_row(|_, at| at.followed_word(at.unchosen_of_trait()?.key))
+        .inherited_from_named(|_, at| at.followed_word(at.unchosen_of_trait()?.key))
         .inherited_from(InheritedFrom::Subgenre, |_, at| {
             at.unchosen_of_trait().map_or(PlainValue::Nothing, |rhythm| word(rhythm.key))
         })

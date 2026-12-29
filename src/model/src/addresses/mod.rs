@@ -115,15 +115,25 @@ pub struct ClipRef {
 }
 
 impl TrackRef {
-    /// Stores the settings of the track's built-in generator of a kind, or takes it out with None.
+    /// Stores the settings of the track's built-in generator of a kind, or takes it out with None; a tuning that they name
+    /// for an instrument that a hand frets is stored in the instrument in place of the generator.
     pub fn write_built_in_in(
         &self,
         edited: &mut EditScope<'_>,
         kind: &str,
         settings: Option<&GeneratorSettings>,
     ) -> Result<(), ValueError> {
-        let track = edited.song().and_then(|song| song.track_mut(self.id));
-        changed(track, |track| track.set_built_in(kind, settings))
+        let Some(song) = edited.song() else { return Ok(()) };
+        let playing = self.track_in(song).and_then(|track| track.hand_playing(kind));
+        let tuning_setting = playing.map(|(playing, _)| (playing.tuning)());
+        let mut stored = settings.cloned();
+        if let Some((setting, settings)) = tuning_setting.zip(stored.as_mut()) {
+            if let Some(tuning) = settings.own(setting) {
+                settings.unset(setting);
+                song.change_instrument(self.id, |instrument| instrument.tune(tuning))?;
+            }
+        }
+        changed(song.track_mut(self.id), |track| track.set_built_in(kind, stored.as_ref()))
     }
 
     pub fn track_in<'a>(&self, song: &'a Song) -> Option<&'a Track> {
@@ -547,12 +557,29 @@ impl GeneratorOwner {
         }
     }
 
-    /// The settings of the holder's built-in generator of a kind; None where it builds in none, as a scene never does.
-    pub fn built_in(&self, song: &Song, kind: &str) -> Option<GeneratorSettings> {
+    /// The settings of the holder's built-in generator of a kind as its page shows them: those stored, else those that
+    /// one starts as there; None for no kind.
+    pub fn shown_built_in(&self, song: &Song, kind: &str) -> Option<GeneratorSettings> {
+        if let GeneratorOwner::Track(track) = self {
+            return track.track_in(song)?.shown_built_in(kind);
+        }
+        let stored = match self {
+            GeneratorOwner::Clip(clip) => clip.clip_in(song).and_then(|clip| clip.built_in(kind)),
+            GeneratorOwner::Track(_) | GeneratorOwner::Scene(_) => None,
+        };
+        let settings = stored.or_else(|| GeneratorSettings::of_kind(kind))?;
+        Some(match self.track_in(song) {
+            Some(track) => track.tuned_to_instrument(kind, settings),
+            None => settings,
+        })
+    }
+
+    /// The track that it is, or that it is on; None for a scene, which is on every track.
+    pub fn track_in<'a>(&self, song: &'a Song) -> Option<&'a Track> {
         match self {
-            GeneratorOwner::Track(track) => track.track_in(song)?.built_in(kind),
+            GeneratorOwner::Track(track) => track.track_in(song),
+            GeneratorOwner::Clip(clip) => song.track(clip.track),
             GeneratorOwner::Scene(_) => None,
-            GeneratorOwner::Clip(clip) => clip.clip_in(song)?.built_in(kind),
         }
     }
 

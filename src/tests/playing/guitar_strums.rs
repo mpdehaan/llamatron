@@ -2,9 +2,9 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! An Accompaniment in guitar mode on a Guitar track: each string it strums is played at the string and fret its
-//! fretting hand chose, in its own Tuning, Position and Capo whatever the Guitar's Fingering column says, two notes of
-//! one strum never on one string, its Mute stroke reaches the Guitar palm-muted, dark soon after the attack, and its
-//! Squeal stroke reaches it marked Squeal, two octaves above the place it is played at.
+//! fretting hand chose, in the Guitar's Tuning and its own position and Capo, two notes of one strum never on one string,
+//! its Mute stroke reaches the Guitar palm-muted, dark soon after the attack, and its Squeal stroke reaches it marked
+//! Squeal, two octaves above the place it is played at.
 
 use std::collections::BTreeSet;
 
@@ -26,7 +26,9 @@ use llamatron_playback::constants::spec;
 use llamatron_playback::realtime::timeline::{song_timeline, TimelineEvent};
 use llamatron_synthesis::constants::spec::{OSCILLATORS, TYPE};
 use llamatron_synthesis::synth::note_details::{LanePlace, NoteStyle};
-use llamatron_synthesis::synth::oscillators::guitar::constants::{NAME, PALM_MUTE_DEPTH, POSITION};
+use llamatron_synthesis::synth::oscillators::guitar::constants::{
+    NAME, PALM_MUTE_DEPTH, POSITION, TUNING,
+};
 use llamatron_synthesis::synth::oscillators::guitar::fingering::{OpenTuning, MOST_STRINGS};
 use llamatron_synthesis::synth::oscillators::guitar::{
     squeal_semitones, GuitarTechnique, TechniqueSlots, PALM_MUTE,
@@ -189,11 +191,11 @@ fn two_notes_of_one_strum_never_share_a_string() {
 }
 
 #[test]
-fn the_accompaniments_own_tuning_and_capo_apply_and_not_the_guitars_position() {
+fn a_style_plays_in_the_guitars_tuning_with_its_own_capo_and_not_at_the_guitars_position() {
     let mut guitar = strumming(GuitarStroke::Down);
-    guitar.set(&accompaniment::TUNING, Some(OpenTuning::DropD)).expect("drop D");
     guitar.set(&accompaniment::CAPO, Some(CAPO)).expect("a capo");
-    let own = [(POSITION, Data::whole(GUITAR_POSITION))];
+    let drop_d = Data::text(OpenTuning::DropD.word());
+    let own = [(POSITION, Data::whole(GUITAR_POSITION)), (TUNING, drop_d)];
     let notes = sent_notes(&strummed_song(&guitar, &own));
     assert!(!notes.is_empty(), "the Accompaniment strums");
     let open = OpenTuning::DropD.open_strings();
@@ -208,9 +210,8 @@ fn the_accompaniments_own_tuning_and_capo_apply_and_not_the_guitars_position() {
 fn a_strum_in_every_tuning_is_the_chords_own_notes_within_the_hands_reach() {
     let guitars = OpenTuning::ALL.iter().filter(|tuning| tuning.strings() == MOST_STRINGS);
     for tuning in guitars {
-        let mut guitar = strumming(GuitarStroke::Down);
-        guitar.set(&accompaniment::TUNING, Some(*tuning)).expect("a guitar's tuning");
-        let strums = strums(&strummed_song(&guitar, &[]));
+        let own = [(TUNING, Data::text(tuning.word()))];
+        let strums = strums(&strummed_song(&strumming(GuitarStroke::Down), &own));
         assert!(!strums.is_empty(), "the Accompaniment strums in {tuning:?}");
         for strum in &strums {
             assert_plays_chord(strum, *tuning);
