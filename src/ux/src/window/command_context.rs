@@ -251,6 +251,7 @@ impl UiWindow {
             .chain(self.values_facts())
             .chain(self.sidebar_facts()),
         )
+        .with_open_mode(self.session.navigation.open_mode())
     }
 
     /// The facts of what plays, and of what the page shown can play.
@@ -342,7 +343,6 @@ impl UiWindow {
         let mode = self.shown_mode();
         vec![
             (Fact::InPatternsMode, mode == SidebarMode::Patterns),
-            (Fact::OnModeIcons, self.is_on_mode_icons()),
             (Fact::OffersRename, self.offers(ListActionKind::Rename)),
             (Fact::OnGroupHeading, self.group_under_cursor().is_some()),
         ]

@@ -77,7 +77,6 @@ impl CommandHost for UiWindow {
             Move::SetPage => self.open_or_close_set_settings(),
             Move::SongPage => self.open_song_settings(),
             Move::Mode(mode) => self.session.navigation.open_sidebar(mode),
-            Move::ModeUnderCursor => self.press_tag_under_cursor(),
             Move::PreviousMode => self.step_mode(BACK_ONE),
             Move::NextMode => self.step_mode(ON_ONE),
             Move::Section => {

@@ -242,7 +242,8 @@ impl UiTour {
         self.press(&[ENTER]);
     }
 
-    /// A row of the sidebar or a mode icon pressed as a person's mouse presses it, held while the page answers.
+    /// A row of the sidebar or the button of one of its lists pressed as a person's mouse presses it, held while the page
+    /// answers.
     pub(crate) fn press_in_sidebar(&mut self, text: &str) {
         self.click_by(&UiDoorStep::PressInSidebar { text: text.to_string() });
     }
@@ -682,7 +683,7 @@ fn a_tour_of_the_sidebar_and_its_pages_keeps_every_rule_of_the_window_at_every_s
     );
     lists::a_dialogs_list_shows_the_cursors_row_whole_down_to_its_last(&mut tour);
     lists::a_list_of_groups_ends_on_a_whole_row_wherever_its_cursor_stands(&mut tour);
-    lists::the_arrows_move_the_keys_between_the_page_the_sidebars_list_its_tags_and_its_search_box(
+    lists::the_arrows_move_the_keys_between_the_page_the_sidebars_list_and_its_search_box(
         &mut tour,
     );
     lists::a_control_key_chooses_its_icons_mode_and_the_brackets_step_a_mode(&mut tour);

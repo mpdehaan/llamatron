@@ -78,15 +78,15 @@ shown.
 | Sets and songs | The gear in Arrange's top left corner, and the song's name at the top | [Model](MODEL.md) |
 | Where the sound comes out | The gear in Arrange's top left corner, on the Global tab | [Audio Output](MODEL.md#audio-output) |
 | The arrangement | Arrange, the page llamatron opens on | [Arrange](ARRANGE.md) |
-| Patterns | The sidebar's Patterns tag, `Ctrl+P` | [Patterns](PATTERNS.md) |
+| Patterns | Patterns in the top bar, `Ctrl+P` | [Patterns](PATTERNS.md) |
 | Scenes | A scene's name on Arrange | [Scenes](SCENES.md) |
 | Tracks | A track's name on Arrange | [Tracks](TRACKS.md) |
 | Instruments | A track's Instrument page | [Instruments](INSTRUMENTS.md) |
 | Clips | A clip on Arrange | [Clips](CLIPS.md) |
-| Scales | The sidebar's Scales tag, `Ctrl+L` | [Scales](SCALES.md) |
-| Draws | The sidebar's Draws tag, `Ctrl+D` | [Draws](DRAWS.md) |
-| Grooves | The sidebar's Grooves tag, `Ctrl+R` | [Grooves](GROOVES.md) |
-| Mixers | The sidebar's Mixers tag, `Ctrl+M` | [Mixers](MIXERS.md) |
+| Scales | Scales in the top bar, `Ctrl+L` | [Scales](SCALES.md) |
+| Draws | Draws in the top bar, `Ctrl+D` | [Draws](DRAWS.md) |
+| Grooves | Grooves in the top bar, `Ctrl+R` | [Grooves](GROOVES.md) |
+| Mixers | Mixers in the top bar, `Ctrl+M` | [Mixers](MIXERS.md) |
 
 ## Generators
 

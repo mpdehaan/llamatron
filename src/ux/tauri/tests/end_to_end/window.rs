@@ -121,7 +121,7 @@ impl UiBaseline {
     /// The first stop as the baseline, with what is wrong with it: a region not shown.
     pub(crate) fn of(first: &UiStopReport) -> (UiBaseline, Vec<String>) {
         let regions = &first.regions;
-        let each = [regions.top_bar, regions.context_bar, regions.sidebar, regions.glass];
+        let each = [regions.top_bar, regions.context_bar, regions.glass];
         let is_each_shown = each.iter().all(|region| region.is_some_and(|box_| box_.width > 0.0));
         let problems = if is_each_shown {
             Vec::new()

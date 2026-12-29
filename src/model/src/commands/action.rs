@@ -56,10 +56,10 @@ pub enum TargetKind {
 }
 
 /// A move of where the person is: the topmost thing closed; every page over Arrange closed; the page of what the
-/// cursor is on opened; the set's page opened or closed; the set's page opened on its Song tab; a sidebar mode chosen,
-/// or the one whose icon is under its cursor; the mode before or after the one shown; the section under the cursor
-/// opened or closed; the page's tab before or after the one shown, or what is shown scrolled up or down,
-/// as the key pressed says; the row picked up carried up or down, as it says; the cursor put on the first
+/// cursor is on opened; the set's page opened or closed; the set's page opened on its Song tab; a sidebar mode's
+/// list opened, or closed where its button is pressed while it is open; the mode before or after the one shown; the
+/// section under the cursor opened or closed; the page's tab before or after the one shown, or what is shown scrolled
+/// up or down, as the key pressed says; the row picked up carried up or down, as it says; the cursor put on the first
 /// step of the pattern editor shown; the cursor put on the first thing of the region the keys are in, the one closest
 /// to its upper left (3536 B).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -70,7 +70,6 @@ pub enum Move {
     SetPage,
     SongPage,
     Mode(SidebarMode),
-    ModeUnderCursor,
     PreviousMode,
     NextMode,
     Section,

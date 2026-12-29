@@ -41,7 +41,7 @@ impl UiWindow {
                 self.adding_on_arrange().map(UiAdding::Arranged)
             }
             KeyScope::Page => self.can_add_to_page_list().then_some(UiAdding::PageItem),
-            KeyScope::SidebarList | KeyScope::AboveList | KeyScope::Bar => {
+            KeyScope::SidebarList | KeyScope::Filter | KeyScope::Bar => {
                 let is_added_to = is_in_sidebar && self.shown_mode().list().is_added_to;
                 is_added_to.then_some(UiAdding::SidebarItem)
             }

@@ -24,7 +24,7 @@ is fixed.
 - `Home` Home, wherever no dialog is open: the cursor to the first thing of the region the keys are in, its topmost
   (Arrange's corner; a page's first side, shown, as Track on a track's page; else its first tab, shown; else the
   leftmost field of its topmost row, or its first row; the sidebar's first row, a bar's first button, the llama on
-  the line over the page, the first tag); in a pattern's drawing or a page of steps of its own, the first step
+  the line over the page); in a pattern's drawing or a page of steps of its own, the first step
 - `J` Jump: from a clip on Arrange to its pattern (to the clip's page where it plays several); from a clip's page to
   the pattern under the cursor in its list, else its first
 - The sidebar's modes, wherever no dialog is open: `Ctrl+P` Patterns · `Ctrl+L` Scales · `Ctrl+M` Mixers · `Ctrl+D`
@@ -45,17 +45,16 @@ is fixed.
 
 ## Regions
 
-- The page: Left from its left edge goes to the sidebar's open list, or to its tags where no list is open; Up from its
+- The page: Left from its left edge goes to the sidebar's list while one is open; Up from its
   top to the line over the page; Down from its bottom to the page's own buttons (the Set tab's New, Open…, Save, Save
   As, and Copy and Delete). On an instrument's page they are at the top: Right from Preset goes to them, Left from the
   first back, Down to the tiles.
 - The line over the page (the llama and the places of the page's clip, scene, track, instrument and pattern): Left and
   Right move, `ENTER` shows the thing's page, Up goes to the top bar and Down to the page.
 - The sidebar's list, from the top: the search box, the list, the foot's buttons. Up and Down step between them,
-  passing a list of no rows; Right goes to the page, and Left to the tags.
-- The sidebar's tags: Up and Down move, `ENTER` or `Space` opens a tag's list or closes it, `[` and `]` the previous and
-  next mode, Right goes to the open list, or to the page.
-- The top bar: Left and Right move, stopping at its ends, `ENTER` presses, Down goes to the line over the page.
+  passing a list of no rows; Right goes to the page; `[` and `]` the previous and next mode.
+- The top bar: Left and Right move, stopping at its ends, `ENTER` presses, on a mode's button opening its list or closing
+  it, Down goes to the line over the page.
 - A bar of buttons: Left and Right move, `ENTER` presses.
 
 ## Arrange

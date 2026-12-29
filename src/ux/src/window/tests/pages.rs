@@ -353,13 +353,9 @@ fn every_row_of_every_sidebar_mode_opens_its_page_on_enter_on_its_first_field() 
     let Some(UiPageDescription::Arrange(arrange)) = reader.page().cloned() else {
         panic!("the window starts on Arrange");
     };
-    let modes: Vec<(SidebarMode, String)> = reader
-        .sidebar()
-        .map(|sidebar| sidebar.modes.iter().map(|mode| (mode.id, mode.title.clone())).collect())
-        .unwrap_or_default();
     let mut problems = Vec::new();
-    for (mode, title) in modes {
-        assert!(reader.click_mode(&title));
+    for mode in SidebarMode::ALL {
+        assert!(reader.click_mode(mode.title()));
         // The groups' headings open no page.
         let shown = reader.sidebar().map(|sidebar| item_names(&sidebar.list)).unwrap_or_default();
         if shown.is_empty() != (mode == SidebarMode::Generators) {
@@ -371,7 +367,7 @@ fn every_row_of_every_sidebar_mode_opens_its_page_on_enter_on_its_first_field() 
             reader.press(Key::Enter);
             problems.extend(page_problems(&reader, &address, &arrange));
             reader.press(Key::Escape);
-            reader.click_mode(&title);
+            reader.click_mode(mode.title());
         }
     }
     assert!(problems.is_empty(), "{problems:#?}");
@@ -754,13 +750,9 @@ fn escape_from_a_clips_pattern_comes_back_to_the_clip_on_the_patterns_row() {
 #[test]
 fn j_on_a_sidebar_row_opens_its_page() {
     let mut reader = UiDescriptionReader::new();
-    let modes: Vec<(SidebarMode, String)> = reader
-        .sidebar()
-        .map(|sidebar| sidebar.modes.iter().map(|mode| (mode.id, mode.title.clone())).collect())
-        .unwrap_or_default();
     let mut problems = Vec::new();
-    for (mode, title) in modes {
-        assert!(reader.click_mode(&title));
+    for mode in SidebarMode::ALL {
+        assert!(reader.click_mode(mode.title()));
         let names = reader.sidebar().map(|sidebar| item_names(&sidebar.list)).unwrap_or_default();
         for name in &names {
             let address = PageAddress::Item { mode, name: name.clone() };
@@ -774,7 +766,7 @@ fn j_on_a_sidebar_row_opens_its_page() {
             if !matches!(reader.page(), Some(UiPageDescription::Arrange(_))) {
                 problems.push(format!("ESC from {address:?} does not go back to Arrange"));
             }
-            reader.click_mode(&title);
+            reader.click_mode(mode.title());
         }
     }
     assert!(problems.is_empty(), "{problems:#?}");

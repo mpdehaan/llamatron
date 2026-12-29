@@ -1,10 +1,10 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The sidebar's lists on the tour: a click on each mode's icon shows its heading and its own list; the first row of
-//! each kind of page a list opens opens it on ENTER, which names it; the search box stands still from mode to mode, alone in its row;
-//! a click on a group's heading folds it; the list keeps its cursor in view as it moves down; a pattern dragged over
-//! another group's heading outlines the heading.
+//! The sidebar's lists on the tour: a click on each mode's button shows its heading and its own list; the first row of
+//! each kind of page a list opens opens it on ENTER, which names it; the search box is at the same place in every mode,
+//! alone in its row; a click on a group's heading folds it; the list scrolls with its cursor in view as it moves down; a
+//! pattern dragged over another group's heading outlines the heading.
 
 use std::collections::BTreeSet;
 
@@ -59,16 +59,15 @@ const DOWNS_PAST_A_GROOVE: usize = 40;
 const SWINGING_GROOVE: &str = "8th swing 58";
 
 /// The words of the glass's cursor and of the sidebar's, whether the glass's is in view inside the area it scrolls in,
-/// whether the sidebar's row is in view inside the list's area, what the tag under the tags' cursor says under the
-/// pointer, where the keys are on the tags, whether they are in the filter box, the action of the top bar's, the foot's
-/// or the page's button they are on, and the words of the place of the line over the page they are on.
+/// whether the sidebar's row is in view inside the list's area, whether the keys are in the filter box, the action of
+/// the top bar's, the foot's or the page's button they are on, and the words of the place of the line over the page they
+/// are on.
 #[derive(Deserialize, Debug, PartialEq, Clone)]
 pub(crate) struct UiCursorWords {
     pub(crate) text: Option<String>,
     pub(crate) is_in_view: bool,
     pub(crate) sidebar: Option<String>,
     is_sidebar_in_view: bool,
-    pub(crate) mode: Option<String>,
     pub(crate) is_in_box: bool,
     pub(crate) top_bar: Option<String>,
     pub(crate) context_bar: Option<String>,
@@ -76,18 +75,20 @@ pub(crate) struct UiCursorWords {
     page_button: Option<String>,
 }
 
-/// The sidebar's modes with what each says under the pointer.
+/// The sidebar's modes with what the button of each says under the pointer.
 pub(crate) fn modes() -> Vec<(String, String)> {
-    crate::first_sidebar().modes.into_iter().map(|mode| (mode.hint, mode.title)).collect()
+    let reader = UiDescriptionReader::new();
+    let buttons = reader.top_bar().map(|bar| bar.list_buttons.clone()).unwrap_or_default();
+    buttons.into_iter().map(|button| (button.hint, button.title)).collect()
 }
 
-/// A mode's tag clicked, by what it says under the pointer: the sidebar it then shows.
+/// The button of a mode's list clicked, by what it says under the pointer: the sidebar it then shows.
 fn click_mode(tour: &mut UiTour, hint: &str) -> UiSidebarShown {
     let _: serde_json::Value = tour.ask(&UiDoorStep::Button { hint: hint.to_string() });
     tour.ask(&UiDoorStep::Sidebar)
 }
 
-/// The list of the mode with this title open, by a click on its tag where it is not: the list's rows.
+/// The list of the mode with this title open, by a click on its button where it is not: the list's rows.
 pub(crate) fn choose_mode(tour: &mut UiTour, title: &str) -> Vec<String> {
     let shown: UiSidebarShown = tour.ask(&UiDoorStep::Sidebar);
     if shown.heading == title {
@@ -97,7 +98,7 @@ pub(crate) fn choose_mode(tour: &mut UiTour, title: &str) -> Vec<String> {
     click_mode(tour, &hint.unwrap_or_default()).rows
 }
 
-/// The list open, whichever mode's it is, closed by a second click on its tag.
+/// The list open, whichever mode's it is, closed by a second click on its button.
 pub(crate) fn close_list(tour: &mut UiTour) {
     let shown: UiSidebarShown = tour.ask(&UiDoorStep::Sidebar);
     if let Some((hint, _)) = modes().into_iter().find(|(_, title)| *title == shown.heading) {
@@ -254,9 +255,8 @@ pub(crate) fn cursor_after(tour: &mut UiTour, keys: &[&str]) -> UiCursorWords {
 }
 
 /// Left past the page's left edge goes to the open list, the page's cursor staying where it is (1454 A, the user's rule
-/// of 2026-12-14), and Right back to the page; Left from the list goes to the tags, whose Down and Up move among them, and
-/// Right from them to the list; and Up from the list's top goes to the filter box, which has the caret.
-pub(crate) fn the_arrows_move_the_keys_between_the_page_the_sidebars_list_its_tags_and_its_search_box(
+/// of 2026-12-14), and Right back to the page; and Up from the list's top goes to the filter box, which has the caret.
+pub(crate) fn the_arrows_move_the_keys_between_the_page_the_sidebars_list_and_its_search_box(
     tour: &mut UiTour,
 ) {
     choose_mode(tour, PATTERNS);
@@ -264,29 +264,19 @@ pub(crate) fn the_arrows_move_the_keys_between_the_page_the_sidebars_list_its_ta
     let on_page: UiCursorWords = tour.ask(&UiDoorStep::Cursor);
     let in_list = cursor_after(tour, &[LEFT]);
     tour.expect(
-        in_list.mode.is_none() && in_list.sidebar.is_some(),
+        in_list.sidebar.is_some(),
         format!("Left past the page goes to the sidebar's list: {in_list:?}"),
     );
     let page_again = cursor_after(tour, &[RIGHT]);
     tour.expect(page_again.text == on_page.text, "the page's cursor moved while away");
-    let on_tags = cursor_after(tour, &[LEFT, LEFT]);
-    tour.expect(on_tags.mode.is_some(), format!("Left from the list goes to {on_tags:?}"));
-    let below = cursor_after(tour, &[DOWN]);
-    let is_moved = below.mode.is_some() && below.mode != on_tags.mode;
-    tour.expect(is_moved, format!("Down on the tags moves to {:?}", below.mode));
-    let list_again = cursor_after(tour, &[RIGHT]);
-    tour.expect(
-        list_again.mode.is_none() && list_again.sidebar.is_some(),
-        format!("Right from the tags: {list_again:?}"),
-    );
-    let in_box = cursor_after(tour, &[UP]);
+    let in_box = cursor_after(tour, &[LEFT, UP]);
     tour.expect(in_box.is_in_box, format!("Up from the list's top: {in_box:?}"));
     tour.press(&[DOWN]);
     tour.stop();
 }
 
-/// Ctrl+L and Ctrl+P open the lists of their tags (Scales second, Patterns first of the six) from the tags
-/// and from the list alike, the keys then in the list; `[` and `]` show the mode before and after.
+/// Ctrl+L and Ctrl+P show the lists of their buttons (Scales second, Patterns first of the six) from the list, the keys
+/// staying in it; `[` and `]` show the mode before and after.
 pub(crate) fn a_control_key_chooses_its_icons_mode_and_the_brackets_step_a_mode(tour: &mut UiTour) {
     let titles: Vec<String> = modes().into_iter().map(|(_, title)| title).collect();
     choose_mode(tour, PATTERNS);
@@ -298,7 +288,7 @@ pub(crate) fn a_control_key_chooses_its_icons_mode_and_the_brackets_step_a_mode(
     tour.stop();
 }
 
-/// In every mode, the mode chosen by a press on its tag, which shows that mode's heading, then one press on its
+/// In every mode, the mode chosen by a press on its button, which shows that mode's heading, then one press on its
 /// first row, each pressed as a person's mouse presses it, shows that row's page at once; ESC goes back.
 pub(crate) fn one_click_on_a_row_just_after_a_mode_changes_shows_its_page(tour: &mut UiTour) {
     close_list(tour);

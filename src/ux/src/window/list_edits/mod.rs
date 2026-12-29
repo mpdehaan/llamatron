@@ -40,7 +40,7 @@ impl UiWindow {
             let (_, cursor) = self.session.picker()?;
             return Some(ListedItem::song(songs_by_name(document.setlist()).get(cursor)?));
         }
-        if self.has_subwindow() || self.key_scope() == KeyScope::AboveList {
+        if self.has_subwindow() || self.key_scope() == KeyScope::Filter {
             return None;
         }
         self.list_row_item()

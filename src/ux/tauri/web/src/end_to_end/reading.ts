@@ -18,7 +18,6 @@ import {
   LEAVING,
   SIDEBAR_HEADING,
   SIDEBAR_LIST,
-  SIDEBAR_TAG,
   STATUS,
   SUBWINDOW,
   TOGGLE,
@@ -281,15 +280,13 @@ export function field(label: string): object {
 }
 
 /** The words of whatever the cursor is on, on the glass (else of the box of Arrange it stands in, as a half of a track's
- * header does) and in the sidebar, whether the glass's is in view inside the
- * area it scrolls in, where it stands in one, and the sidebar's inside the area its list scrolls in, and what the mode
- * icon under the icons' cursor says under the pointer, where the keys are on the icons; whether the keys are on the
- * group's name, and whether the filter box has the caret. */
+ * header does) and in the sidebar, whether the glass's is in view inside the area it scrolls in, where it is in one, and
+ * the sidebar's inside the area its list scrolls in; whether the filter box has the caret; and what the cursor of each
+ * bar of buttons is on. */
 export function cursor(): { text: string | null; arrange_cell: object | null; [part: string]: unknown } {
   const row = document.querySelector(`.${SIDEBAR_LIST} .${CURSOR}`);
   const area = row?.closest(`.${SCROLL_AREA}`);
   const isInView = row && area ? isInside(row.getBoundingClientRect(), area.getBoundingClientRect()) : false;
-  const mode = document.querySelector<HTMLElement>(`.${SIDEBAR_TAG}.${CURSOR}`)?.title ?? null;
   const onLine = document.querySelector<HTMLElement>(`.${CONTEXT_BAR} .${CURSOR}`);
   const grid = shownGlass()?.querySelector<HTMLElement>('.arrange-grid');
   const cell = grid?.querySelector<HTMLElement>(`.${CURSOR}`);
@@ -308,7 +305,6 @@ export function cursor(): { text: string | null; arrange_cell: object | null; [p
         : null,
     sidebar: words(row),
     is_sidebar_in_view: isInView,
-    mode,
     is_in_box: document.activeElement?.classList.contains(FILTER) ?? false,
     top_bar: topBarCursor(),
     context_bar: onLine && (onLine.textContent || onLine.title),

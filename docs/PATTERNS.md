@@ -5,7 +5,7 @@ play patterns, and many clips can play the same one.
 
 ## Patterns List
 
-Click the sidebar's Patterns tag, or press `Ctrl+P`, to list the set's patterns. A
+Click Patterns in the top bar, or press `Ctrl+P`, to list the set's patterns. A
 pattern's icon shows its kind. Where the set has groups, each group's patterns
 are under its shaded heading, such as `▾ BASS`, the patterns in no group last
 under `▾ UNGROUPED`. `ENTER`, or a click on the `▾` at a heading's left, folds

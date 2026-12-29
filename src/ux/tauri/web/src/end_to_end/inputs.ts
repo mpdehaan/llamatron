@@ -518,13 +518,13 @@ export async function button(hint: string): Promise<object> {
 /** How long a person holds the mouse's button down in a click, after the page has answered the press. */
 const PRESS_TIME = 80;
 
-/** A row of the sidebar by its words, or a mode icon by what it says under the pointer, pressed as a person presses it:
- * the button down on its middle, held while the page answers and draws and a moment more, then let go on whatever
- * is drawn under the pointer by then; the page's answer awaited. */
+/** A row of the sidebar by its words, or the button of one of its lists by what it says under the pointer, pressed as a
+ * person presses it: the mouse's button down on its middle, held while the page answers and draws and a moment more,
+ * then let go on whatever is drawn under the pointer by then; the page's answer awaited. */
 export async function pressInSidebar(text: string): Promise<object> {
   const found = named(text, 'sidebar') ?? titled(text);
   if (!found) {
-    return { error: `nothing in the sidebar or its mode icons says ${text}` };
+    return { error: `nothing in the sidebar and no button of its lists says ${text}` };
   }
   const [x, y] = middle(found);
   pointer('pointerdown', found, x, y);

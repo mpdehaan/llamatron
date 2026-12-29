@@ -91,7 +91,7 @@ fn the_keys_land_where_the_layout_says(tour: &mut UiTour, after: &str) {
     let is_in_sidebar =
         in_sidebar.sidebar.is_some() || in_sidebar.foot.is_some() || in_sidebar.is_in_box;
     tour.expect(
-        in_sidebar.mode.is_none() && is_in_sidebar,
+        is_in_sidebar,
         format!("after {after}, Left from the glass's left edge: {in_sidebar:?}"),
     );
     let (Some(first), Some(last)) = (places.first_row, places.last_row) else {
@@ -150,8 +150,7 @@ fn the_keys_leave_the_lists_last_row_through_the_foot(tour: &mut UiTour, last: &
     );
     tour.press(&vec![RIGHT; foot - 1]);
     let on_glass: UiCursorWords = cursor_after(tour, &[RIGHT]);
-    let is_on_glass =
-        on_glass.foot.is_none() && on_glass.mode.is_none() && on_glass.top_bar.is_none();
+    let is_on_glass = on_glass.foot.is_none() && on_glass.top_bar.is_none();
     tour.expect(
         is_on_glass,
         format!("after {after}, Right from the foot's last button: {on_glass:?}"),

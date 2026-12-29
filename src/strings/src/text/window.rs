@@ -61,7 +61,6 @@ impl ActionTitle {
     pub const PASTE: &'static str = "Paste";
     pub const DELETE: &'static str = "Delete";
     pub const BACK: &'static str = "Back";
-    pub const CHOOSE: &'static str = "Choose";
     pub const PREVIOUS_MODE: &'static str = "Previous mode";
     pub const NEXT_MODE: &'static str = "Next mode";
     pub const JUMP: &'static str = "Jump";

@@ -116,9 +116,8 @@ fn section_of(window: &UiWindow, name: &str) -> Option<&'static str> {
 #[test]
 fn every_modes_list_adds_renames_copies_and_deletes_each_as_one_undo_step_in_name_order() {
     let mut window = wizard_window();
-    let modes: Vec<SidebarMode> = window.sidebar().modes.iter().map(|mode| mode.id).collect();
     let mut refused = Vec::new();
-    for mode in modes {
+    for mode in SidebarMode::ALL {
         show_mode(&mut window, mode);
         if !mode.list().is_added_to {
             let before = setlist(&window);
@@ -366,7 +365,7 @@ fn show_mode(window: &mut UiWindow, mode: SidebarMode) {
 #[test]
 fn every_mode_that_adds_shows_add_at_its_foot() {
     let mut window = wizard_window();
-    for mode in window.modes() {
+    for mode in SidebarMode::ALL {
         show_mode(&mut window, mode);
         let adds = mode.list().is_added_to;
         assert_eq!(foot_has(&mut window, Command::Add), adds, "{mode:?}: Add at the foot");
@@ -379,7 +378,7 @@ fn every_mode_that_adds_shows_add_at_its_foot() {
 #[test]
 fn the_foots_copy_stands_after_add_where_the_list_copies_and_copies_the_row_as_c_does() {
     let mut window = wizard_window();
-    for mode in window.modes() {
+    for mode in SidebarMode::ALL {
         show_mode(&mut window, mode);
         let copies = mode.list().offers(ListActionKind::Copy);
         assert_eq!(foot_has(&mut window, Command::Copy), copies, "{mode:?}: Copy at the foot");
@@ -656,7 +655,7 @@ fn a_page_whose_list_copies_its_item_has_a_copy_button_copying_it_as_the_list_do
     let document = fixtures::wizard_song(fixtures::arena_rock(), WIZARD_SEED);
     let mut window = UiWindow::new(SetSession::new(with_every_generator(document)));
     let (mut copied, mut walked) = (Vec::new(), Vec::new());
-    for mode in window.modes() {
+    for mode in SidebarMode::ALL {
         show_mode(&mut window, mode);
         let mut kinds = Vec::new();
         for name in shown_names(&window) {

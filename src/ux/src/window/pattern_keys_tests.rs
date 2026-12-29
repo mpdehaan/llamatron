@@ -881,7 +881,7 @@ fn on_the_degree_row_letters_type_notes_and_the_control_keys_choose_modes_and_ar
         }
     }
     let page = window.page_address().clone();
-    for (pressed, mode) in MODE_KEYS.iter().zip(window.modes()) {
+    for (pressed, mode) in MODE_KEYS.iter().zip(SidebarMode::ALL) {
         press(&mut window, &[*pressed]);
         assert_eq!(window.shown_mode(), mode, "{pressed:?}");
         assert_eq!(*window.page_address(), page, "{pressed:?} leaves the pattern's page shown");

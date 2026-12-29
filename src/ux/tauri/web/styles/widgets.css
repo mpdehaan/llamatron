@@ -169,7 +169,7 @@
 }
 
 .tab.cursor {
-  color: var(--amber-light);
+  color: var(--light-ink);
 }
 
 /* A details page fills its glass: its tabs, then its tab box. */
@@ -404,14 +404,14 @@
 }
 
 /* The bar of the panel and that of the tile whose settings it shows, its head or its name in a tile that parts share,
-   filled dark; and the cursor on a tile, that bar filled amber. */
+   filled dark; and the cursor on a tile, that bar filled nearly white. */
 .panel-head,
 .tile-cell.in-panel > :is(.tile-head, .tile-label) {
   color: var(--pale-ink);
 }
 
 .tile-cell.cursor > :is(.tile-head, .tile-label) {
-  background: var(--amber-light);
+  background: var(--light-ink);
   color: var(--glass-ink);
 }
 
@@ -556,8 +556,9 @@
 }
 
 /* The canvas that a part's pictures are drawn on fills its room and never sizes it, and is a little larger on every side,
-   so that a point at the pictures' edge is whole. Its script reads its ink, its ground and the amber from its color, its
-   outline's and its caret's, the size of the texts on it from its type, and how much larger it is from its margin. */
+   so that a point at the pictures' edge is whole. Its script reads its ink, its ground and the cursor's color from its
+   color, its outline's and its caret's, the size of the texts on it from its type, and how much larger it is from its
+   margin. */
 .part-canvas-room {
   position: relative;
   flex: 1;
@@ -573,7 +574,7 @@
   margin: calc(-1 * var(--beyond));
   outline: 0 solid var(--glass-backlight);
   color: var(--glass-ink);
-  caret-color: var(--amber-light);
+  caret-color: var(--light-ink);
   font-family: var(--font-numbers);
   font-size: var(--box-heading-size);
 }
@@ -739,7 +740,7 @@
 }
 
 .panel-head .tab.cursor {
-  background: var(--amber-light);
+  background: var(--light-ink);
   color: var(--tab-ground);
 }
 
@@ -1553,18 +1554,18 @@
   word-spacing: var(--label-word-spacing);
 }
 
-/* The cursor's row or cell, wherever it is on the glass: inverted, its text amber, but in a box of settings filled
-   amber, its text in the ink; the sidebar's list's row takes the heavy outline instead (LCD.8). */
+/* The cursor's row or cell, wherever it is on the glass: inverted, but in a box of settings filled nearly white, its
+   text in the ink; the sidebar's list's row takes the heavy outline instead (LCD.8). */
 .field.cursor,
 .table-row.cursor:not(.sidebar-list *),
 .field-cell.cursor,
 .arrange-grid .cursor,
 .character-grid .role-Cursor {
-  color: var(--amber-light);
+  color: var(--light-ink);
 }
 
 :is(.box, .tile-settings, .part-panel) :is(.field, .field-cell).cursor {
-  background: var(--amber-light);
+  background: var(--light-ink);
   color: var(--glass-ink);
 }
 
@@ -1894,7 +1895,7 @@
 
 /* The cursor on a heading inverts its marked title alone, as the tracker draws it, the box's sides left as they are. */
 .section-heading.cursor .cell {
-  color: var(--amber-light);
+  color: var(--light-ink);
 }
 
 /* The mark before a heading that folds, ▾ open or ▸ folded, about as tall as the heading's capitals: the number type
@@ -2216,9 +2217,9 @@
 
 .arrange-grid > .cursor {
   --arrange-fill: var(--glass-ink);
-  --arrange-ink: var(--pale-ink);
+  --arrange-ink: var(--light-ink);
   --arrange-notes: var(--picture-ink-under-cursor);
-  color: var(--amber-light);
+  color: var(--light-ink);
 }
 
 /* An empty cell and the places that add: a dashed box with nothing in it, a "+" in its middle in a place that adds, and
@@ -2362,7 +2363,7 @@
 }
 
 .track-half.cursor {
-  color: var(--amber-light);
+  color: var(--light-ink);
 }
 
 .track-half > :is(.name, .instrument) {

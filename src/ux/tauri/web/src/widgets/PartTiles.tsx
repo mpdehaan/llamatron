@@ -222,7 +222,7 @@ function TileHead({ tile, type }: { tile: TabTile; type?: UiFieldDescription | u
 /** Where the cursor is, the pictures of the page's parts, and the drag under way. */
 type Shown = { cursor: UiTargetId | null; pictures: PicturesByPart; drag: UiDragDescription | null } & ChosenShown;
 /** The chosen tab's settings, which its tile shows where it shows its settings, and the slot of the Mod Matrix that the
- * cursor is on, which its tile shows in amber; none for a tile of no tab chosen. */
+ * cursor is on, which its tile shows in the cursor's color; none for a tile of no tab chosen. */
 type ChosenShown = { chosen: UiTileSettings | null; slot: number | null };
 /** One tab of a tile, and whether others share the tile. */
 type CellShown = Shown & { tiled: TiledTab; isShared: boolean };

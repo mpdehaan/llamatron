@@ -27,7 +27,6 @@ use llamatron_model::commands::command::Command;
 use llamatron_model::pages::artwork::{Artwork, PageArtwork};
 use llamatron_model::pages::lists::ListGroupKind;
 use llamatron_model::pages::page_tab::{TabTile, TilePlace};
-use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::dragging::LandingKind;
 use llamatron_session::navigation::open_pages::VisitId;
 use llamatron_session::navigation::KeyRegion;
@@ -55,7 +54,7 @@ use crate::description::list::{
     UiListDescription, UiListHeading, UiListMark, UiListRow, UiRowTint,
 };
 use crate::description::page::{UiPageCursor, UiPageDescription};
-use crate::description::sidebar::{UiSidebarCursor, UiSidebarDescription, UiSidebarMode};
+use crate::description::sidebar::{UiSidebarCursor, UiSidebarDescription};
 use crate::description::subwindow::{
     UiDropdownAnchor, UiDropdownFoot, UiSearchLine, UiSubwindowDescription, UiSubwindowStyle,
     UiTextBox,
@@ -88,7 +87,7 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 137] = [
+const DECLARATIONS: [fn(&Config) -> String; 135] = [
     UiWindowDescription::decl,
     UiScroll::decl,
     UiDragDescription::decl,
@@ -107,9 +106,7 @@ const DECLARATIONS: [fn(&Config) -> String; 137] = [
     Icon::decl,
     Availability::decl,
     UiSidebarDescription::decl,
-    UiSidebarMode::decl,
     UiSidebarCursor::decl,
-    SidebarMode::decl,
     ListGroupKind::decl,
     StatusMessage::decl,
     UiPageDescription::decl,

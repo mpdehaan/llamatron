@@ -4,9 +4,10 @@
 // The bar of buttons across the top of the glass, from its left: the set's file name, in a frame of its own width cut at
 // its right with "…", the whole name under the pointer, so that nothing after it moves; the set's buttons, as the model
 // lists them (TOP_BAR_SET); the song's button, in two parts, the song's name, which opens the song's settings, and its
-// ▾, which drops down the set's songs; and at the bar's right end the buttons that play and the program's own
-// (TOP_BAR). Each button is its icon alone, its words under the pointer (the style sheet's). While the keys are on the
-// bar, the button under their cursor has the cursor's outline.
+// ▾, which drops down the set's songs; the buttons of the sidebar's lists (TOP_BAR_LISTS), that of the open list lit;
+// and at the bar's right end the buttons that play and the program's own (TOP_BAR). Each button is its icon alone, its
+// words under the pointer (the style sheet's). While the keys are on the bar, the button under their cursor has the
+// cursor's outline.
 import type { ComponentChildren } from 'preact';
 import { CURSOR, SONG_BUTTON, TOP_BAR } from '../classNames';
 import type { Command, UiBarButton, UiSongButton, UiTopBarDescription } from '../generated/descriptions';
@@ -59,6 +60,7 @@ export function TopBar({ bar }: { bar: UiTopBarDescription | null }) {
           </span>
           <ButtonBar buttons={bar.set_buttons} cursor={bar.cursor} />
           <Song song={bar.song} cursor={bar.cursor} />
+          <ButtonBar buttons={bar.list_buttons} cursor={bar.cursor} />
           <ButtonBar buttons={bar.buttons} cursor={bar.cursor} />
         </>
       )}

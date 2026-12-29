@@ -18,7 +18,7 @@ use llamatron_strings::text::messages::MSG_RENAME_GROUP_PROMPT;
 use llamatron_strings::text::window::MSG_WINDOW_UNGROUPED;
 use llamatron_strings::{fill, named};
 
-use crate::looks::lists::{describe_sidebar, place_cursors};
+use crate::looks::lists::describe_sidebar;
 use crate::testing::constants::{ADD_KEY, COPY_ITEM_KEY, UNDO_KEY};
 use crate::testing::UiDescriptionReader;
 use crate::window::input::{UiClickCount, UiRegionClick, UiUserInput};
@@ -307,11 +307,10 @@ fn n_on_the_heading_of_the_patterns_in_no_group_asks_nothing() {
 fn assert_sidebar_is_current(reader: &UiDescriptionReader, after: &str) {
     let window = reader.window();
     let state = window.session.navigation.sidebar();
-    let mut anew = describe_sidebar(&window.session.document, state);
-    place_cursors(&mut anew, state);
+    let anew = describe_sidebar(&window.session.document, state);
     let shown = reader.sidebar().expect("the sidebar");
     assert_eq!(shown.list.rows, anew.list.rows, "{after}: the rows");
-    assert_eq!(shown.modes, anew.modes, "{after}: the modes");
+    assert_eq!(shown.title, anew.title, "{after}: the title");
 }
 
 /// The sidebar's list is described again only where the set or the sidebar changed, and is never out of date: after its

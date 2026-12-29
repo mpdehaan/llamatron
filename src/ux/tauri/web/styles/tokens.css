@@ -114,8 +114,7 @@
      mockup's (3316 A), a step being as wide as its characters of the drawing's own type, its cell and its line. */
   --note-row-line: round(calc(var(--step-cells) * 1ch * 30 / 55), 1px);
 
-  /* Color means something: amber for the cursor and the selection, green for on or playing, red only for hot. */
-  --amber-light: #ffd08a;
+  /* Color means something: amber for what waits to stop, green for what plays or waits to start, red only for hot. */
   --amber-dark: #ff9a2e;
   --amber-border: #ffb347;
   /* Near pure green, so that a playing light stands out on the green-tinted glass (the user, 2026-12-12). */
@@ -143,15 +142,18 @@
     var(--glass-lines-ink) var(--glass-lines-pitch)
   );
   /* A box on the glass, whatever is in it: its outline and its one small shadow; and what fills it, tints of the
-     backlight, lighter for a tab or a button, lightest for a box that plays. */
+     backlight, lighter for a tab or a button, lightest for a button that is on and a box that plays. */
   --box-line: 1.5px;
   --box-outline: var(--box-line) solid var(--glass-ink);
   --box-shadow: 0 2px 3px color-mix(in srgb, var(--glass-ink) 30%, transparent);
   --box-fill: color-mix(in srgb, white 8%, var(--glass-backlight));
   --button-fill: color-mix(in srgb, white 21%, var(--glass-backlight));
   --lit-fill: color-mix(in srgb, white 55%, var(--glass-backlight));
-  /* Text and lines over what is filled dark; the ink's tints: a rule inside a box and the light one between its rows, a
-     heading's ground, the strip at a box's side, a bar's part not filled, and the words of what does not apply. */
+  /* What the cursor is on and what is shown now, such as the open page's place: the text, icons and outlines of its
+     reverse video, or its fill in a box of settings; the glass's own color, nearly white. */
+  --light-ink: color-mix(in srgb, white 85%, var(--glass-backlight));
+  /* Text and lines over what else is filled dark; the ink's tints: a rule inside a box and the light one between its
+     rows, a heading's ground, the strip at a box's side, a bar's part not filled, and the words of what does not apply. */
   --pale-ink: color-mix(in srgb, white 40%, var(--glass-backlight));
   --box-rule: var(--hairline) solid color-mix(in srgb, var(--glass-ink) 45%, transparent);
   --row-rule: var(--hairline) solid color-mix(in srgb, var(--glass-ink) 16%, transparent);
@@ -175,8 +177,8 @@
   --cursor-mark-width: var(--glass-cell);
   /* The line at the left edge of a table's part, which shows where it starts. */
   --column-rule: var(--hairline) solid var(--glass-ink);
-  /* The margin of the glass each side of a page, where the chevrons of a row of tabs or of boxes are, and the gap a
-     chevron leaves in it to the row and to the glass's edge. */
+  /* The margin of the glass each side of a page and of the bars over it, where the chevrons of a row of tabs or of boxes
+     are, and the gap a chevron leaves in it to the row and to the glass's edge. */
   --chevron-margin: 24px;
   --chevron-gap: 3px;
   --mark-size: 0.4em;
@@ -273,12 +275,11 @@
   --case-margin: 25px;
   --part-line: var(--heavy-line) solid var(--glass-ink);
   --part-line-inset: 10px;
-  /* The bar of buttons: its height and the room at its ends; its buttons, which touch, their icons, and the gap between
-     two groups; and the set's file name's frame and the song's button, each one width in every window, of whole pixels,
-     so that nothing after them moves and the icons stand on whole pixels: the frame has room for a name such as
-     "duck_blur.yml", and a longer one is cut (3925 C). */
+  /* The bar of buttons: its height; its buttons, which touch, their icons, and the gap between two groups; and the set's
+     file name's frame and the song's button, each one width, of whole pixels, so that nothing after them moves and the
+     icons are on whole pixels: the frame has room for a name such as "duck_blur.yml", and a longer one is cut
+     (3925 C). */
   --top-bar-height: 46px;
-  --top-bar-end-room: 14px;
   --bar-button-width: 38px;
   --bar-button-height: 32px;
   --bar-icon-size: 16px;
@@ -308,15 +309,12 @@
   --clock-size: 16px;
   --clock-line: 19px;
   --clock-width: 62px;
-  /* The sidebar: the room its tags take, a tag's size, the gap between two and the room over the first; the open list's
-     width, its heading's height, the box it is filtered by, and the room at the ends of its rows. */
-  --sidebar-row-room: 4px;
-  --sidebar-tags-width: 52px;
-  --sidebar-tag-width: 38px;
-  --sidebar-tag-height: 32px;
-  --sidebar-tag-gap: 9px;
+  /* The open sidebar: its width, the room over its heading and between its list and the line before the page, the
+     heading's height, the box the list is filtered by, and the room at the ends of the list's rows. */
+  --sidebar-width: 272px;
   --sidebar-top-room: 12px;
-  --sidebar-list-width: 262px;
+  --sidebar-page-room: 12px;
+  --sidebar-row-room: 4px;
   --sidebar-heading-line: 28px;
   --filter-height: 30px;
   /* The square that shows and hides the legend, and how far it is from the page's right edge and its foot. */
@@ -334,7 +332,7 @@
      foot, inside the picture. */
   --artwork-ink: color-mix(in srgb, var(--glass-ink) 22%, var(--glass-backlight));
   --artwork-shade: color-mix(in srgb, var(--glass-ink) 11%, var(--glass-backlight));
-  --sidebar-artwork-size: calc(var(--sidebar-list-width) / 2);
+  --sidebar-artwork-size: calc(var(--sidebar-width) / 2);
   --page-artwork-width: calc(round(calc(24px * var(--glass-scale)), 1px) * 10);
   --page-artwork-rise: calc(var(--page-artwork-width) * 10 / 300);
   --artwork-label-size: calc(var(--page-artwork-width) * 43 / 300);
@@ -408,6 +406,7 @@
   .drag-block {
     --glass-size: calc(14px * var(--glass-scale));
     --glass-line: round(calc(20px * var(--glass-scale)), 1px);
+    --chevron-margin: 14px;
     --context-gap: 5px;
     --context-room: 5px;
     --context-icon-size: 19px;
@@ -454,7 +453,6 @@
   /* Such a page's edges are nearer the glass's, and its legend set closer, so that its keys are on one line. */
   .glass-stack > .glass:has(.whole-page) {
     --glass-padding: 8px;
-    --chevron-margin: 14px;
     --box-heading-size: var(--tile-type);
     --page-legend-size: var(--tile-type);
     --page-legend-gap: calc(10px * var(--glass-scale));

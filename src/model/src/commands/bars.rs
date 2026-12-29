@@ -10,6 +10,7 @@ use llamatron_core::editing::listing::ListActionKind;
 
 use crate::commands::availability::Fact;
 use crate::commands::command::Command;
+use crate::pages::sidebar_modes::SidebarMode;
 
 /// A bar of buttons: its commands in order, group by group.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -55,9 +56,12 @@ pub static TOP_BAR: Bar = Bar::new(&[
     &[Command::GlassColor, Command::KeysList, Command::Power],
 ]);
 
-/// The top bar's buttons from its left, after the set's file name: the set's buttons, the song's button's two parts, then
-/// those filling from its right.
-pub const TOP_BAR_ORDER: [Bar; 3] = [TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR];
+/// The top bar's buttons after the song's, one for each mode of the sidebar, which opens and closes its list.
+pub static TOP_BAR_LISTS: Bar = Bar::new(&[&SidebarMode::COMMANDS]);
+
+/// The top bar's buttons from its left, after the set's file name: the set's buttons, the song's button's two parts, the
+/// sidebar's lists', then those filling from its right.
+pub const TOP_BAR_ORDER: [Bar; 4] = [TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR_LISTS, TOP_BAR];
 
 /// The square at the bottom right of the glass, which shows and hides the legend.
 pub static LEGEND_BUTTONS: Bar = Bar::new(&[&[Command::Legend]]);

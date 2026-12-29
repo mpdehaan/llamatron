@@ -21,13 +21,12 @@ use crate::navigation::page_context::PageContext;
 use crate::navigation::sidebar::SidebarState;
 use crate::pattern_page::roll_behind::RollChoices;
 
-/// The regions that take the keys: the sidebar's, its tags, its filter box, its list and the buttons at its foot; the
-/// page; the top bar's buttons; the llama and the cells of the line over the page; and the page's own buttons under its
-/// tab box, such as Copy.
+/// The regions that take the keys: the sidebar's, its filter box, its list and the buttons at its foot; the page; the
+/// top bar's buttons; the llama and the cells of the line over the page; and the page's own buttons under its tab box,
+/// such as Copy.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "typescript", derive(serde::Serialize, serde::Deserialize, ts_rs::TS))]
 pub enum KeyRegion {
-    Modes,
     Filter,
     List,
     Page,
@@ -40,7 +39,7 @@ pub enum KeyRegion {
 impl KeyRegion {
     /// Whether the region is part of the sidebar.
     pub fn is_in_sidebar(self) -> bool {
-        matches!(self, KeyRegion::Modes | KeyRegion::Filter | KeyRegion::List | KeyRegion::Foot)
+        matches!(self, KeyRegion::Filter | KeyRegion::List | KeyRegion::Foot)
     }
 
     /// Whether the keys in the region copy and delete the item the page shows: on the page and on its own buttons.
@@ -137,14 +136,15 @@ impl Navigation {
         self.sidebar.is_browsing = true;
     }
 
-    /// Where Left from the page's left edge takes the keys: the part of the open sidebar they last left it from, its list
-    /// where that was its tags, which are at the list's left; the tags where the sidebar is closed.
-    pub fn sidebar_return(&self) -> KeyRegion {
-        match self.sidebar.region {
-            _ if !self.sidebar.is_open => KeyRegion::Modes,
-            KeyRegion::Modes => KeyRegion::List,
-            region => region,
-        }
+    /// Where Left from the page's left edge takes the keys: the part of the open sidebar they last left it from; nowhere
+    /// while it is closed.
+    pub fn sidebar_return(&self) -> Option<KeyRegion> {
+        self.sidebar.is_open.then_some(self.sidebar.region)
+    }
+
+    /// The mode whose list the sidebar has open; none while it is closed.
+    pub fn open_mode(&self) -> Option<SidebarMode> {
+        self.sidebar.mode.filter(|_| self.sidebar.is_open)
     }
 
     /// Open the sidebar on a mode's list, the keys going to it.
@@ -154,16 +154,16 @@ impl Navigation {
         self.give_keys(KeyRegion::List);
     }
 
-    /// Press a mode's tag: its list opens, or closes where it is the one open.
-    pub fn press_sidebar_tag(&mut self, mode: SidebarMode) {
-        if self.sidebar.is_open && self.sidebar.mode == Some(mode) {
+    /// Press a mode's button: its list opens, or closes where it is the one open.
+    pub fn press_mode_button(&mut self, mode: SidebarMode) {
+        if self.open_mode() == Some(mode) {
             self.close_sidebar();
         } else {
             self.open_sidebar(mode);
         }
     }
 
-    /// Close the sidebar, its tags alone left, the keys going back to the page where they were in it.
+    /// Close the sidebar, the keys going back to the page where they were in it.
     fn close_sidebar(&mut self) {
         self.sidebar.is_open = false;
         if self.region.is_in_sidebar() {

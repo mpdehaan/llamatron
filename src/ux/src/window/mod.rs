@@ -115,7 +115,7 @@ use llamatron_drawing::pattern::PatternScroll;
 use llamatron_model::addresses::listed_item::ListedItem;
 use llamatron_model::commands::availability::{Availability, CommandContext};
 use llamatron_model::commands::bars::{
-    Bar, ITEM_BUTTONS, ITEM_EDITS, TOP_BAR, TOP_BAR_ORDER, TOP_BAR_SET, TOP_BAR_SONG,
+    Bar, ITEM_BUTTONS, ITEM_EDITS, TOP_BAR, TOP_BAR_LISTS, TOP_BAR_ORDER, TOP_BAR_SET, TOP_BAR_SONG,
 };
 use llamatron_model::commands::command::Command;
 use llamatron_model::constants::tabs;
@@ -171,7 +171,7 @@ use crate::looks::bespoke::pattern;
 use crate::looks::clip_pictures::UiClipPictures;
 use crate::looks::context_bar::{cell_of, describe_places};
 use crate::looks::drag::describe_drag;
-use crate::looks::lists::{describe_sidebar, mode_of, place_cursors, row_columns};
+use crate::looks::lists::{describe_sidebar, place_cursor, row_columns};
 use crate::looks::pages::{describe_live_page, UiShownVisit};
 use crate::looks::stress_table::describe_stress_table;
 use crate::subwindows::help::UiHelpDialog;
@@ -190,17 +190,11 @@ use crate::window::page_moves::{perform_on_arrange, sidebar_step, UiPageMove};
 use crate::window::part_pictures::{UiPartPictures, UiPicturesByPart};
 use crate::window::targets::{UiTargetId, UiTargetRange, UiTargetTable};
 
-/// A step to the sidebar's region above, or below.
-const UPWARD: isize = -1;
-const DOWNWARD: isize = 1;
-/// The open sidebar's regions from its top: its filter box and its list.
-const SIDEBAR_REGIONS: [KeyRegion; 2] = [KeyRegion::Filter, KeyRegion::List];
 /// The llama's place on the line over the page, before every cell.
 const LLAMA_PLACE: usize = 0;
 
-/// What the sidebar's cursors are placed from: what it shows, the place its list's cursor is on and its icons'
-/// cursor.
-type UiSidebarPlacing = (SidebarShown, Option<Focus>, usize);
+/// What the sidebar's cursor is placed from: what it shows and the place its list's cursor is on.
+type UiSidebarPlacing = (SidebarShown, Option<Focus>);
 
 /// What reaches a page: a key by its name, a click on a place, a click on a place with the secondary
 /// button, or a step of a drag on a place.
@@ -595,7 +589,6 @@ impl UiWindow {
         let region = self.session.navigation.region();
         UiSidebarCursor {
             keys_in: region.is_in_sidebar().then_some(region),
-            mode_cursor: sidebar.mode_cursor,
             cursor: sidebar.list.cursor.filter(|_| region == KeyRegion::List),
             chosen: self.shown_sidebar_row(sidebar),
             buttons: self.foot_buttons(),
@@ -642,6 +635,7 @@ impl UiWindow {
             set_name: self.set_name(),
             set_buttons: bar_buttons(&dispatcher, &[TOP_BAR_SET]),
             song,
+            list_buttons: bar_buttons(&dispatcher, &[TOP_BAR_LISTS]),
             buttons: bar_buttons(&dispatcher, &[TOP_BAR]),
             cursor: (self.session.navigation.region() == KeyRegion::TopBar)
                 .then(|| self.bar_action(KeyRegion::TopBar))
@@ -813,20 +807,20 @@ impl UiWindow {
         &self.session.navigation.trail().top().address
     }
 
-    /// The sidebar as it shows now, filtered, its cursors on its row and its mode icon; its foot's buttons are the
-    /// description's. Its rows are built again only once the set, the mode, the filter or a folded group changes, and
-    /// its cursors placed on them again only once those or the cursors change.
+    /// The sidebar as it shows now, filtered, its cursor on its row; its foot's buttons are the description's. Its rows
+    /// are built again only once the set, the mode, the filter or a folded group changes, and its cursor placed on them
+    /// again only once those or the cursor change.
     pub(crate) fn sidebar(&self) -> Arc<UiSidebarDescription> {
         let state = self.session.navigation.sidebar();
         let revision = self.session.document.revision();
         let shown = state.shown();
-        let placing: UiSidebarPlacing = (shown.clone(), state.cursor.clone(), state.mode_cursor);
+        let placing: UiSidebarPlacing = (shown.clone(), state.cursor.clone());
         self.placed_sidebar_cache.description(revision, &placing, || {
             let rows = self
                 .sidebar_cache
                 .description(revision, &shown, || describe_sidebar(&self.session.document, state));
             let mut sidebar = UiSidebarDescription::clone(&rows);
-            place_cursors(&mut sidebar, state);
+            place_cursor(&mut sidebar.list, state);
             sidebar
         })
     }
@@ -885,19 +879,9 @@ impl UiWindow {
         let place = match self.key_scope() {
             KeyScope::Page => self.page_cursor_place(),
             KeyScope::SidebarList => self.sidebar_cursor_place(),
-            KeyScope::Dialog | KeyScope::CarriedRow | KeyScope::AboveList | KeyScope::Bar => None,
+            KeyScope::Dialog | KeyScope::CarriedRow | KeyScope::Filter | KeyScope::Bar => None,
         };
         place.filter(|place| matches!(place, Focus::Section(_) | Focus::Group(_)))
-    }
-
-    /// Give the keys to the sidebar's region above or below the one they are in, where there is one.
-    fn step_sidebar_region(&mut self, by: isize) {
-        let regions = SIDEBAR_REGIONS;
-        let at = regions.iter().position(|region| *region == self.session.navigation.region());
-        let stepped = at.and_then(|at| at.checked_add_signed(by)).and_then(|at| regions.get(at));
-        if let Some(region) = stepped.copied() {
-            self.session.navigation.give_keys(region);
-        }
     }
 
     /// The power button, which is only a cosmetic simulation (3402 A): the box's look switches off, the page playing
@@ -1004,8 +988,8 @@ impl UiWindow {
     /// the page's own move, Up where the page's cursor has nothing above it giving the keys to the line over the page and
     /// the arrow that leads to the page's own buttons to them, where it has any, Down off the end of the sidebar's list to
     /// its foot's buttons; and, pressed fresh, Left where the page's cursor has nothing to its left giving the keys back
-    /// to the sidebar where they were, Left from the sidebar's list to its tags, and Right where the sidebar's has nothing
-    /// to its right giving them to the page (1454 A).
+    /// to the open sidebar where they were, and Right where the sidebar's has nothing to its right giving them to the page
+    /// (1454 A).
     fn press(&mut self, key: Key, crossing: UiEdgeCrossing) {
         if let Some(command) = self.dispatcher().command_for(key) {
             return perform(self, command, Some(key));
@@ -1022,19 +1006,16 @@ impl UiWindow {
                 self.press_on_context_bar(key);
             }
             KeyScope::Bar => self.press_on_bar(key),
-            KeyScope::AboveList => self.press_above_list(key),
+            KeyScope::Filter => self.press_in_filter(key),
             KeyScope::SidebarList if key == Key::Enter => self.open_sidebar_row(),
             KeyScope::SidebarList => match sidebar_step(&self.sidebar().list, key) {
                 UiPageMove::Cursor(place) => self.browse_sidebar(place),
-                _ if key == Key::Up => self.step_sidebar_region(UPWARD),
+                _ if key == Key::Up => self.session.navigation.give_keys(KeyRegion::Filter),
                 _ if key == Key::Down && !self.bar_actions(KeyRegion::Foot).is_empty() => {
                     self.session.navigation.give_keys(KeyRegion::Foot);
                 }
                 _ if key == Key::Right && crossing == UiEdgeCrossing::Crosses => {
                     self.session.navigation.give_keys(KeyRegion::Page);
-                }
-                _ if key == Key::Left && crossing == UiEdgeCrossing::Crosses => {
-                    self.session.navigation.give_keys(KeyRegion::Modes);
                 }
                 _ => {}
             },
@@ -1047,10 +1028,7 @@ impl UiWindow {
                         self.session.navigation.give_keys(KeyRegion::PageButtons);
                     }
                     Key::Left if !is_moved && crossing == UiEdgeCrossing::Crosses => {
-                        // A list whose mode was just chosen has no row chosen yet: its first is, so that the keys
-                        // land on a row, the page worked on staying.
-                        self.session.navigation.give_keys(self.session.navigation.sidebar_return());
-                        self.enter_sidebar_list();
+                        self.return_to_sidebar();
                     }
                     _ => {}
                 }
@@ -1085,17 +1063,11 @@ impl UiWindow {
             || self.perform_on_page(&UiPageInput::Key(key))
     }
 
-    /// A key on the sidebar's tags, or in the sidebar above its list: the arrows on the tags move their cursor; Down on
-    /// the filter box goes to the list.
-    fn press_above_list(&mut self, key: Key) {
-        match (self.session.navigation.region(), key) {
-            (KeyRegion::Modes, _) => self.move_mode_cursor(key),
-            (_, Key::Up) => self.step_sidebar_region(UPWARD),
-            (_, Key::Down) => {
-                self.step_sidebar_region(DOWNWARD);
-                self.enter_sidebar_list();
-            }
-            _ => {}
+    /// A key in the sidebar's filter box: Down goes to the list.
+    fn press_in_filter(&mut self, key: Key) {
+        if key == Key::Down {
+            self.session.navigation.give_keys(KeyRegion::List);
+            self.enter_sidebar_list();
         }
     }
 
@@ -1118,12 +1090,12 @@ impl UiWindow {
     /// A click with the main button while a dialog is shown goes to the session's dialog at the place of it under the
     /// pointer (`dialog_spot`), any reply it gives answering the prompt; with the secondary button it does nothing.
     /// A click with the main button: on a cell of the line over the page it shows that cell's page as a person left it; on
-    /// a tag of the sidebar it opens or closes its list; on the sidebar's list it moves the sidebar's cursor, showing the
-    /// row's page as Up and Down there do, a double-click doing what ENTER does, and sends keys there; on the page it reaches the
-    /// page, and sends keys there, as the arrows had moved the cursor to what was clicked, once the press is let go
-    /// unmoved where a drag from that place carries something, so that a drag leaves the page as it is. On a cell of a pattern's
-    /// drawing either button does what the session says a press there does; on a place of the page the secondary
-    /// button does what the page says (`press_page_with_secondary`), and anywhere else nothing.
+    /// the sidebar's list it moves the sidebar's cursor, showing the row's page as Up and Down there do, a double-click
+    /// doing what ENTER does, and sends keys there; on the page it reaches the page, and sends keys there, as the arrows
+    /// had moved the cursor to what was clicked, once the press is let go unmoved where a drag can start from that place,
+    /// so that a drag leaves the page as it is. On a cell of a pattern's drawing either button does what the session says
+    /// a press there does; on a place of the page the secondary button does what the page says
+    /// (`press_page_with_secondary`), and anywhere else nothing.
     fn point(&mut self, press: &UiPointerPress) {
         if self.is_second_click_let_be(press) {
             return;
@@ -1148,8 +1120,6 @@ impl UiWindow {
         }
         if let Some(cell) = self.context_cell(press.target) {
             self.open_context_cell(cell);
-        } else if let Some(mode) = mode_of(press.target) {
-            self.session.navigation.press_sidebar_tag(mode);
         } else if let Some(heading) = self.sidebar().list.marked_group(press.target) {
             self.press_sidebar_mark(heading, press.clicks);
         } else if let Some(place) = self.sidebar_place(press.target) {
@@ -1276,7 +1246,7 @@ impl UiWindow {
                 let cursor = self.page_cursor_place();
                 self.page_address().jump_target(self.session.document.song(), cursor.as_ref())
             }
-            KeyScope::Dialog | KeyScope::CarriedRow | KeyScope::AboveList | KeyScope::Bar => None,
+            KeyScope::Dialog | KeyScope::CarriedRow | KeyScope::Filter | KeyScope::Bar => None,
         }
     }
 
@@ -1306,50 +1276,15 @@ impl UiWindow {
         self.open_as(PageOpening::new(address, PageOpener::Command));
     }
 
-    /// The sidebar's modes, in the order of their icons.
-    fn modes(&self) -> Vec<SidebarMode> {
-        self.sidebar().modes.iter().map(|mode| mode.id).collect()
-    }
-
-    /// Whether the keys are on the sidebar's tags.
-    pub(crate) fn is_on_mode_icons(&self) -> bool {
-        self.session.navigation.region() == KeyRegion::Modes && !self.has_subwindow()
-    }
-
-    /// Press the tag that the tags' cursor is on, as a click does.
-    pub(crate) fn press_tag_under_cursor(&mut self) {
-        let at = self.session.navigation.sidebar().mode_cursor;
-        if let Some(mode) = self.modes().get(at) {
-            self.session.navigation.press_sidebar_tag(*mode);
-        }
-    }
-
-    /// Show the mode before or after the one shown, by its tags' order, stopping at either end; the first where none is
-    /// shown yet.
+    /// Show the mode before or after the one shown, by its buttons' order, stopping at either end; the first where none
+    /// is shown yet.
     pub(crate) fn step_mode(&mut self, by: isize) {
-        let modes = self.modes();
+        let modes = SidebarMode::ALL;
         let shown = modes.iter().position(|mode| *mode == self.shown_mode());
         let last = modes.len().saturating_sub(1);
         let at = shown.map_or(0, |at| at.saturating_add_signed(by).min(last));
         if let Some(mode) = modes.get(at) {
             self.session.navigation.sidebar_mut().choose_mode(*mode);
-        }
-    }
-
-    /// An arrow on the sidebar's tags: Up and Down move their cursor along them, stopping at either end, and Right goes
-    /// on to the open list, or to the page where none is open.
-    fn move_mode_cursor(&mut self, key: Key) {
-        let last = self.modes().len().saturating_sub(1);
-        let sidebar = self.session.navigation.sidebar_mut();
-        match key {
-            Key::Up => sidebar.mode_cursor = sidebar.mode_cursor.saturating_sub(1),
-            Key::Down => sidebar.mode_cursor = (sidebar.mode_cursor + 1).min(last),
-            Key::Right if sidebar.is_open => {
-                self.session.navigation.give_keys(KeyRegion::List);
-                self.enter_sidebar_list();
-            }
-            Key::Right => self.session.navigation.give_keys(KeyRegion::Page),
-            _ => {}
         }
     }
 
@@ -1683,6 +1618,14 @@ impl UiWindow {
         }
     }
 
+    /// Give the keys to the open sidebar where they were in it, the page worked on staying; nothing while it is closed.
+    fn return_to_sidebar(&mut self) {
+        if let Some(region) = self.session.navigation.sidebar_return() {
+            self.session.navigation.give_keys(region);
+            self.enter_sidebar_list();
+        }
+    }
+
     /// The keys come into the sidebar's list from above it or from the page, where no row is chosen yet: the first row
     /// is chosen, and shown while the sidebar browses; a list of no rows passes them on to its foot's first button,
     /// where the foot has any.
@@ -1699,11 +1642,10 @@ impl UiWindow {
         }
     }
 
-    /// Up from the sidebar's foot: the keys go to its list, or past a list of no rows to the region above it.
+    /// Up from the sidebar's foot: the keys go to its list, or past a list of no rows to the filter box.
     fn leave_sidebar_foot_upward(&mut self) {
-        self.session.navigation.give_keys(KeyRegion::List);
-        if self.sidebar().list.rows.is_empty() {
-            self.step_sidebar_region(UPWARD);
-        }
+        let is_empty = self.sidebar().list.rows.is_empty();
+        let region = if is_empty { KeyRegion::Filter } else { KeyRegion::List };
+        self.session.navigation.give_keys(region);
     }
 }

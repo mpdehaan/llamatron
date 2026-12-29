@@ -292,7 +292,6 @@ impl UiArrangeFirsts {
 /// Each sidebar mode's title, and its first row, where it has one.
 fn sidebar_rows() -> Vec<(String, Option<String>)> {
     let mut reader = UiDescriptionReader::new();
-    let modes = crate::first_sidebar().modes;
     let first_row = |reader: &mut UiDescriptionReader, title: &str| {
         reader.show_mode(title);
         let rows = reader.sidebar().map(|sidebar| sidebar.list.rows.clone()).unwrap_or_default();
@@ -300,11 +299,11 @@ fn sidebar_rows() -> Vec<(String, Option<String>)> {
         let first = rows.into_iter().find(|row| row.group.is_none())?;
         first.cells.first().cloned()
     };
-    let with_first_row = |title: String| {
-        let row = first_row(&mut reader, &title);
-        (title, row)
+    let with_first_row = |mode: SidebarMode| {
+        let row = first_row(&mut reader, mode.title());
+        (mode.title().to_string(), row)
     };
-    modes.into_iter().map(|mode| mode.title).map(with_first_row).collect()
+    SidebarMode::ALL.into_iter().map(with_first_row).collect()
 }
 
 /// The first track's first tab, as its page opens on it.
@@ -419,7 +418,7 @@ fn sidebar_heading(walk: &mut UiMainPaths<'_>) -> String {
 /// the cursor on a field a digit types into shows the third, and the page stays, and a digit there types into the
 /// field, the mode staying.
 fn a_control_key_chooses_a_mode_from_the_glass_and_from_a_number_field(walk: &mut UiMainPaths<'_>) {
-    let mut titles = crate::first_sidebar().modes.into_iter().map(|mode| mode.title).skip(1);
+    let mut titles = SidebarMode::ALL.into_iter().map(SidebarMode::title).skip(1);
     let second_heading = titles.next().unwrap_or_default();
     let third_heading = titles.next().unwrap_or_default();
     let Some(UiArrangeFirsts { clip, .. }) = UiArrangeFirsts::needed(walk) else {
@@ -582,10 +581,8 @@ pub(crate) fn open_mode(
     mut reader: UiDescriptionReader,
     shown: SidebarMode,
 ) -> Vec<String> {
-    let mode = crate::first_sidebar().modes.into_iter().find(|mode| mode.id == shown);
-    let title = mode.map(|mode| mode.title).unwrap_or_default();
-    choose_mode(tour, &title);
-    reader.show_mode(&title);
+    choose_mode(tour, shown.title());
+    reader.show_mode(shown.title());
     reader.sidebar().map(|sidebar| item_names(&sidebar.list)).unwrap_or_default()
 }
 
@@ -873,13 +870,11 @@ fn first_shown(row: &UiColumnRow) -> Option<usize> {
     row.columns.iter().position(|column| column.is_shown)
 }
 
-/// Where the keys' cursor stands outside the glass: on a top-bar button or a sidebar foot's button, by its action, or
-/// on a sidebar's mode key, by its words under the pointer.
+/// Where the keys' cursor is outside the glass: on a button of the top bar or of the sidebar's foot, by its action.
 #[derive(Deserialize, Debug)]
 struct UiKeysCursor {
     top_bar: Option<String>,
     foot: Option<String>,
-    mode: Option<String>,
 }
 
 /// The most presses it takes to cross the window's widest bar or longest list to its end.
@@ -900,13 +895,6 @@ impl UiMainPaths<'_> {
 /// The buttons of the bar that the keys' cursor is on, from its first to its last by Right.
 fn walk_along(tour: &mut UiTour, read: fn(&UiKeysCursor) -> Option<String>) -> Vec<String> {
     tour.press(&[LEFT; PRESSES_TO_AN_EDGE]);
-    // Left from a foot's first button goes on to the sidebar's tags, from which Right comes back.
-    for _ in 0..PRESSES_TO_AN_EDGE {
-        if read(&tour.ask(&UiDoorStep::Cursor)).is_some() {
-            break;
-        }
-        tour.press(&[RIGHT]);
-    }
     let mut walked: Vec<String> = Vec::new();
     while let Some(on) = read(&tour.ask(&UiDoorStep::Cursor)) {
         if walked.last() == Some(&on) || walked.len() > PRESSES_TO_AN_EDGE {
@@ -1011,8 +999,7 @@ fn top_bar_actions(tour: &mut UiTour) -> Vec<String> {
 
 /// The whole window by the arrows alone, from Arrange: Up past the page's top reaches the line over it and then the top
 /// bar, whose every button Left and Right reach and whose every button but those never pressed ENTER presses, whatever it
-/// opens closed by ESC; Left past the page's left edge reaches the sidebar's tags, each of which Down reaches, and Right
-/// from them the page; then the foot of a list opened.
+/// opens closed by ESC; then the foot of a list opened.
 fn the_whole_window_is_reached_by_the_arrows_alone(walk: &mut UiMainPaths<'_>) {
     let buttons = top_bar_actions(walk.tour);
     walk.press_times(UP, PRESSES_TO_AN_EDGE);
@@ -1034,25 +1021,7 @@ fn the_whole_window_is_reached_by_the_arrows_alone(walk: &mut UiMainPaths<'_>) {
     }
     // Down from the top bar, over the line, to the page.
     walk.tour.press(&[DOWN, DOWN]);
-    the_sidebars_tags_are_reached_by_the_arrows_alone(walk);
     the_sidebars_foot_is_reached_by_the_arrows_alone(walk);
-}
-
-/// From Arrange, every list of the sidebar closed: Left past the page's left edge reaches the tags, Up and Down reach
-/// each of them, and Right goes back to the page.
-fn the_sidebars_tags_are_reached_by_the_arrows_alone(walk: &mut UiMainPaths<'_>) {
-    walk.press_times(LEFT, PRESSES_TO_AN_EDGE);
-    walk.press_times(UP, PRESSES_TO_AN_EDGE);
-    let modes = crate::first_sidebar().modes;
-    for mode in &modes {
-        let on = walk.keys_cursor().mode;
-        let is_on = on.as_deref() == Some(&mode.hint);
-        walk.tour.expect(is_on, format!("the arrows reach the tag {on:?}, not {}", mode.hint));
-        walk.tour.press(&[DOWN]);
-    }
-    walk.tour.press(&[RIGHT]);
-    let back = walk.keys_cursor().mode;
-    walk.tour.expect(back.is_none(), format!("Right from the tags stays on {back:?}"));
 }
 
 /// From a scene's header the keys cross Left to the sidebar and back, climb Up to the top bar and run Right to the
@@ -1357,16 +1326,11 @@ fn first_field(walk: &mut UiMainPaths<'_>) -> String {
 /// picker where it opens one, and Left reach a row of the patterns, nothing but a text box typed into holding the web
 /// engine's focus at each step (the user, 2026-12-14). Arrange still opens a track after.
 fn left_from_a_field_reaches_the_rows_of_a_mode_just_chosen(walk: &mut UiMainPaths<'_>) {
-    let sidebar = crate::first_sidebar();
-    let title = |id: SidebarMode| {
-        let mode = sidebar.modes.iter().find(|mode| mode.id == id);
-        mode.map(|mode| mode.title.clone()).unwrap_or_default()
-    };
-    choose_mode(walk.tour, &title(SidebarMode::Scales));
+    choose_mode(walk.tour, SidebarMode::Scales.title());
     let scale = sidebar_rows_shown(walk).into_iter().next().unwrap_or_default();
     walk.tour.click_row(&scale);
     walk.tour.stop();
-    choose_mode(walk.tour, &title(SidebarMode::Patterns));
+    choose_mode(walk.tour, SidebarMode::Patterns.title());
     walk.tour.stop();
     let first = first_field(walk);
     walk.tour.click(&first);
@@ -1391,9 +1355,7 @@ fn left_from_a_field_reaches_the_rows_of_a_mode_just_chosen(walk: &mut UiMainPat
 /// name, typed into the dialog's box, ENTER renames it; Backspace deletes it, nothing using it, without a question,
 /// the list's cursor going to the next scale, whose page shows. Arrange still opens a track after.
 fn a_scale_is_added_renamed_and_deleted_from_the_sidebar(walk: &mut UiMainPaths<'_>) {
-    let sidebar = crate::first_sidebar();
-    let scales = sidebar.modes.into_iter().find(|mode| mode.id == SidebarMode::Scales);
-    choose_mode(walk.tour, &scales.map(|mode| mode.title).unwrap_or_default());
+    choose_mode(walk.tour, SidebarMode::Scales.title());
     let before = sidebar_rows_shown(walk);
     let foot = walk.tour.door_window(|window| window.foot_buttons());
     let add = foot.into_iter().find(|button| button.action == Command::Add);

@@ -68,6 +68,11 @@ body {
   background: var(--lit-fill);
 }
 
+/* A button that is on, as that of the sidebar's open list is, lighter than the others, in no reverse video. */
+.bar-button.lit {
+  background: var(--lit-fill);
+}
+
 /* A button that does not apply or is idle, its word and box in a light tint of the ink. */
 .bar-button:is(.greyed, .idle) {
   border-color: var(--off-ink);
@@ -80,7 +85,7 @@ body {
 }
 
 .bar-button.cursor:not(.top-bar *) {
-  color: var(--amber-light);
+  color: var(--light-ink);
 }
 
 /* The scroll mark, the one way every area that scrolls shows it (LCD.8, 3387 A): at the area's right edge, or under it

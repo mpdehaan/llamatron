@@ -265,8 +265,8 @@ const FILE_SETTINGS_KEY: Key = Key::Control('f');
 const EXPORT_KEY: Key = Key::Control('x');
 
 /// The buttons' Control keys do what the buttons do (3096, 3104 A): Ctrl+K lights the glass in the next color, Ctrl+F
-/// opens the set's file settings, and Ctrl+X opens Export's dialog; each button's hint names its key, as every mode's
-/// tag's does: "Patterns (Ctrl+P)".
+/// opens the set's file settings, and Ctrl+X opens Export's dialog; each button's hint names its key, as the button of
+/// each of the sidebar's lists does: "Patterns (Ctrl+P)".
 #[test]
 fn the_top_bars_control_keys_do_what_its_buttons_do_and_their_hints_name_them() {
     let mut reader = UiDescriptionReader::new();
@@ -694,7 +694,7 @@ fn a_click_on_a_sidebar_mode_shows_its_heading_and_its_own_list() {
     let mut reader = UiDescriptionReader::new();
     assert!(reader.click_mode("Grooves"));
     let sidebar = reader.sidebar().expect("the sidebar is described");
-    assert!(sidebar.modes.iter().any(|mode| mode.is_chosen && mode.title == "Grooves"));
+    assert_eq!(sidebar.title, PageName::GROOVES);
     assert!(sidebar.list.rows.iter().any(|row| row.name() == "swing 54"));
 }
 

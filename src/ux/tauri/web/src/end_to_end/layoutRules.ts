@@ -36,7 +36,8 @@ import { TEXT_LINES } from '../widgets/FieldRow';
 import { FOLD_MARK } from '../widgets/MarkedText';
 import { PANEL_HEAD, PART_PANEL } from '../widgets/PartPanel';
 import { IN_PANEL, PART_TILE, TILE_CELL, TILE_HEAD, TILE_LABEL, TILE_SETTINGS, TILE_TYPE } from '../widgets/PartTiles';
-import { HALF } from '../widgets/sheet';
+import { FULL_CHANNEL, HALF, channelsOf } from '../widgets/sheet';
+import type { Channels } from '../widgets/sheet';
 import {
   ACROSS_MARK,
   COLUMN_HEADING,
@@ -611,11 +612,19 @@ function foldMarksAsTallAsLetters(region: HTMLElement): string[] {
 /** An element's box; none where it is not on the page. */
 const boxShown = (selector: string) => document.querySelector(selector)?.getBoundingClientRect();
 
-/** Rule 11: the page's glass is just right of the sidebar, its list open or not, the two of one height. */
+/** Rule 11: the page's glass is just right of the open sidebar, the two of one height, and what it shows starts under
+ * the llama's button while the sidebar is closed. */
 function pageBesideSidebar(): string[] {
   const [sidebar, page] = [boxShown('.sidebar'), boxShown(`.${GLASS_STACK}`)];
-  if (!sidebar || !page) {
+  const [shown, llama] = [shownGlass()?.querySelector(`.${GLASS_PAGE}`)?.getBoundingClientRect(), boxShown('.llama')];
+  if (!page || !shown || !llama) {
     return [];
+  }
+  if (!sidebar) {
+    const starts: [string, number[]][] = [
+      ["the page does not start under the llama's button", [llama.left, shown.left]],
+    ];
+    return unevenEdges(lookedAt(RULE.PageBesideSidebar, starts)).map((problem) => `11: ${problem}`);
   }
   const edges: [string, number[]][] = [
     ['the sidebar and the page start on different lines', [sidebar.top, page.top]],
@@ -648,8 +657,8 @@ function barsEndOnOneEdge(): string[] {
   return [`14: the top bar's last button ends at ${last.right}, the clock at ${clock.right}`];
 }
 
-/** Rule 15: the llama and the places of the line over the page, blank or not, are on one line and of one height, the
- * places of one width and one gap apart, and each thing fills its place. */
+/** Rule 15: the llama's button and the places of the line over the page, blank or not, are on one line and of one
+ * height, the places of one width and one gap apart, and each thing fills its place. */
 function placesLineUp(): string[] {
   const boxes = (selector: string) => all(document.body, selector).map((element) => element.getBoundingClientRect());
   const places = lookedAt(RULE.PlacesLineUp, boxes(`.${CONTEXT_PLACE}`));
@@ -1380,10 +1389,6 @@ function textLargeEnough(glass: HTMLElement): string[] {
  * large text. */
 const LEAST_CONTRAST = 3;
 
-/** A color's red, green and blue, from 0 to `CHANNEL_TOP`, and its opacity, from 0 to 1, as the engine writes them. */
-type Rgba = { red: number; green: number; blue: number; opacity: number };
-const CHANNEL_TOP = 255;
-
 /** The web's relative luminance (its accessibility guidelines' definition): a channel at or under the linear limit is
  * divided by the slope, one over it raised by the power after the offset; the channels weighed by how bright each
  * looks; and the flare a screen adds to both colors a contrast compares. */
@@ -1396,23 +1401,18 @@ const GREEN_WEIGHT = 0.7152;
 const BLUE_WEIGHT = 0.0722;
 const FLARE = 0.05;
 
-function rgba(color: string): Rgba {
-  const [red = 0, green = 0, blue = 0, opacity = 1] = color.match(/[\d.]+/g)?.map(Number) ?? [];
-  return { red, green, blue, opacity };
-}
-
 /** A color's relative luminance, painted over another where it lets that through. */
-function luminance(color: Rgba, under: Rgba): number {
+function luminance(color: Channels, under: Channels): number {
   const channel = (part: 'red' | 'green' | 'blue') => {
-    const mixed = (color[part] * color.opacity + under[part] * (1 - color.opacity)) / CHANNEL_TOP;
+    const mixed = (color[part] * color.opacity + under[part] * (1 - color.opacity)) / FULL_CHANNEL;
     return mixed <= LINEAR_LIMIT ? mixed / LINEAR_SLOPE : ((mixed + GAMMA_OFFSET) / (1 + GAMMA_OFFSET)) ** GAMMA_POWER;
   };
   return RED_WEIGHT * channel('red') + GREEN_WEIGHT * channel('green') + BLUE_WEIGHT * channel('blue');
 }
 
 function contrast(color: string, background: string): number {
-  const under = rgba(background);
-  const [one, other] = [luminance(rgba(color), under), luminance(under, under)];
+  const under = channelsOf(background);
+  const [one, other] = [luminance(channelsOf(color), under), luminance(under, under)];
   return (Math.max(one, other) + FLARE) / (Math.min(one, other) + FLARE);
 }
 
@@ -1448,11 +1448,9 @@ export function brokenRules(): string[] {
   Object.values(RULE).forEach((rule) => idle.add(rule));
   const glass = shownGlass();
   const sidebar = document.querySelector<HTMLElement>('.sidebar');
-  if (!glass || !sidebar) {
-    return ['the glass or the sidebar is not shown'];
+  if (!glass) {
+    return ['the glass is not shown'];
   }
-  // The sidebar's cursor stands in its list, which an empty mode leaves with nothing to stand on.
-  const list = sidebar.querySelector<HTMLElement>(`.${SIDEBAR_LIST}`) ?? sidebar;
   const everywhere = (region: HTMLElement, cursorRegion: HTMLElement, fewestCursors: number) => [
     ...nothingOverlapsOrRunsPast(region),
     ...tablesTouch(region),
@@ -1460,7 +1458,14 @@ export function brokenRules(): string[] {
     ...foldMarksAsTallAsLetters(region),
     ...oneCursor(cursorRegion, fewestCursors),
   ];
-  const onSidebar = everywhere(sidebar, list, LIST_FEWEST_CURSORS).map((problem) => `sidebar: ${problem}`);
+  // The sidebar's cursor is in its list, which an empty mode leaves with nothing for it to be on.
+  const list = sidebar?.querySelector<HTMLElement>(`.${SIDEBAR_LIST}`);
+  const onSidebar =
+    sidebar && list
+      ? [...everywhere(sidebar, list, LIST_FEWEST_CURSORS), ...sidebarEndsOnWholeRow(sidebar)].map(
+          (problem) => `sidebar: ${problem}`,
+        )
+      : [];
   const topBar = document.querySelector<HTMLElement>(`.${TOP_BAR}`);
   const onTopBar = topBar
     ? [
@@ -1473,7 +1478,7 @@ export function brokenRules(): string[] {
   const drawn = [...drawingsSitInOneGrid(glass), ...charactersFitOneCell(glass), ...scrollMarksClear(glass)];
   // The page shows the keys' cursor only while the keys are on it: not in the sidebar, on the top bar or on the line.
   const isOnBars = document.querySelector(`:is(.${TOP_BAR}, .${CONTEXT_BAR}) .${CURSOR}`) !== null;
-  const isKeysOnPage = !sidebar.dataset.keysIn && !isOnBars;
+  const isKeysOnPage = !sidebar?.dataset.keysIn && !isOnBars;
   const onGlass = everywhere(glass, glass, isKeysOnPage ? MOST_CURSORS : 0);
   const across = [
     ...pageBesideSidebar(),
@@ -1510,7 +1515,6 @@ export function brokenRules(): string[] {
     ...scrollBoxesEndOnWholeLines(glass),
     ...cursorsRowWhole(),
     ...valuesWholeAcross(glass),
-    ...sidebarEndsOnWholeRow(sidebar),
     ...shapesInsideTheirDrawing(glass),
     ...textOnItsShapes(glass),
     ...textLargeEnough(glass),
@@ -1725,7 +1729,7 @@ const PART_BARS = `.${PANEL_HEAD}, .${TILE_CELL} > :is(.${TILE_HEAD}, .${TILE_LA
 /** The tab in a tile whose settings the panel shows, while the cursor is not on it. */
 const NAMED_IN_PANEL = `.${IN_PANEL}:not(.${CURSOR})`;
 
-/** Rule 59: the bars that are dark are the panel's own and that of the tab whose settings it shows, amber while the cursor
+/** Rule 59: the bars that are dark are the panel's own and that of the tab whose settings it shows, light while the cursor
  * is on it; none is on a page without that panel, as where the chosen tile shows its settings itself. A light bar's words
  * are in the ink of the glass. */
 function darkBarsNameThePanel(glass: HTMLElement): string[] {

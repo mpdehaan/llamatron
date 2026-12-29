@@ -13,7 +13,7 @@
   flex-shrink: 0;
   align-items: center;
   box-sizing: border-box;
-  padding: 0 var(--top-bar-end-room);
+  padding: 0 var(--chevron-margin);
 }
 
 .top-bar {
@@ -58,8 +58,9 @@
   padding: 0 var(--bar-word-room);
 }
 
+/* The song's button alone gives way where the bar has no room for all of it. */
 .song-button {
-  flex: 0 0 var(--song-button-width);
+  flex: 0 1 var(--song-button-width);
   background: var(--button-fill);
 }
 
@@ -138,11 +139,15 @@
 }
 
 /* While something plays, Play's triangle glows, its button as Stop's beside it. */
+.top-bar .bar-button[data-action='Play'].lit:not(:hover) {
+  background: var(--button-fill);
+}
+
 .top-bar .bar-button[data-action='Play'].lit .icon {
   filter: drop-shadow(var(--light-glow) var(--green-glow)) drop-shadow(var(--light-glow) var(--green-glow));
 }
 
-/* What the keys' cursor is on, on the bar, on the line and among the sidebar's tags: a heavy outline round it. */
+/* What the keys' cursor is on, on the bar and on the line: a heavy outline round it. */
 .top-bar .cursor,
 .context-bar .cursor {
   z-index: 1;
@@ -216,7 +221,7 @@
 
 :is(.llama, .context-cell).shown {
   background: var(--glass-ink);
-  color: var(--amber-light);
+  color: var(--light-ink);
 }
 
 .context-cell > .icon {
@@ -266,7 +271,7 @@
    room is too narrow; a refusal in reverse video, with its mark, until the next input. */
 .status {
   position: absolute;
-  right: calc(var(--top-bar-end-room) + var(--clock-width) + 2 * var(--context-gap));
+  right: calc(var(--chevron-margin) + var(--clock-width) + 2 * var(--context-gap));
   z-index: 2;
   display: flex;
   align-items: center;
@@ -280,7 +285,7 @@
 }
 
 .status.refusal {
-  color: var(--amber-light);
+  color: var(--light-ink);
 }
 
 /* A text too long for its place, cut at its right with "…". */
@@ -290,7 +295,7 @@
   text-overflow: ellipsis;
 }
 
-/* The sidebar beside the page. */
+/* The sidebar beside the page while a list is open, its left edge on the bar's lines' left end. */
 .middle {
   display: flex;
   flex: 1;
@@ -300,8 +305,11 @@
 .sidebar {
   position: relative;
   display: flex;
+  flex-direction: column;
   flex-shrink: 0;
-  padding-right: var(--heavy-line);
+  width: var(--sidebar-width);
+  padding: var(--sidebar-top-room) var(--sidebar-page-room) var(--part-line-inset) var(--part-line-inset);
+  box-sizing: border-box;
 }
 
 .sidebar::after {
@@ -311,73 +319,6 @@
   right: 0;
   bottom: var(--part-line-inset);
   border-right: var(--part-line);
-}
-
-/* The tags, their left edge on the bar's lines' left end. */
-.sidebar-tags {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sidebar-tag-gap);
-  width: var(--sidebar-tags-width);
-  padding: var(--sidebar-top-room) 0 0 var(--part-line-inset);
-  box-sizing: border-box;
-}
-
-.sidebar-tag {
-  position: relative;
-  display: flex;
-  align-items: center;
-  width: var(--sidebar-tag-width);
-  height: var(--sidebar-tag-height);
-  cursor: pointer;
-}
-
-.tag-shape {
-  position: absolute;
-  inset: 0;
-  overflow: visible;
-  fill: var(--button-fill);
-  stroke: var(--glass-ink);
-  stroke-width: var(--box-line);
-}
-
-.sidebar-tag:hover > .tag-shape {
-  fill: var(--lit-fill);
-}
-
-.sidebar-tag.chosen {
-  color: var(--amber-light);
-}
-
-.sidebar-tag.chosen > .tag-shape {
-  fill: var(--glass-ink);
-}
-
-/* The keys' cursor on a tag: its own shape outlined heavily, and inside that, on the tag of the open list, a line in
-   the color of its icon. */
-.sidebar-tag.cursor > .tag-shape {
-  stroke-width: calc(2 * var(--frame-cursor-line));
-}
-
-.sidebar-tag.chosen.cursor > .tag-shape {
-  stroke: var(--amber-light);
-  stroke-width: var(--frame-cursor-line);
-}
-
-.sidebar-tag > .icon {
-  position: relative;
-  width: var(--bar-icon-size);
-  height: var(--bar-icon-size);
-  margin-left: calc((var(--sidebar-tag-width) * 0.7 - var(--bar-icon-size)) / 2);
-}
-
-/* The open list. */
-.sidebar-open {
-  display: flex;
-  flex-direction: column;
-  width: var(--sidebar-list-width);
-  padding: var(--sidebar-top-room) calc(var(--gap) + var(--heavy-line)) var(--part-line-inset) calc(var(--gap) / 2);
-  box-sizing: border-box;
 }
 
 .sidebar-heading {
@@ -448,11 +389,11 @@
    its words. */
 .sidebar-list .table-row.chosen {
   background: var(--glass-ink);
-  color: var(--amber-light);
+  color: var(--light-ink);
 }
 
 .sidebar-list .table-row.chosen.cursor {
-  box-shadow: inset 0 0 0 var(--cursor-outline) var(--amber-light);
+  box-shadow: inset 0 0 0 var(--cursor-outline) var(--light-ink);
 }
 
 /* A group's heading in the list, "▾ BEATS" open or "▸ TUNES" folded (LCD.8): its title in capitals from the row's left

@@ -11,7 +11,6 @@ export const CONTEXT_CELL = 'context-cell';
 export const CLOCK_TIME = 'clock-time';
 export const CLOCK_WHAT = 'clock-what';
 export const SCENE_TIME = 'scene-time';
-export const SIDEBAR_TAG = 'sidebar-tag';
 export const SIDEBAR_HEADING = 'sidebar-heading';
 export const SIDEBAR_LIST = 'sidebar-list';
 export const FILTER = 'filter';

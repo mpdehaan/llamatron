@@ -5,7 +5,7 @@
 //! program's own, the command a key gives there, and performing a command's action.
 
 use llamatron_exporters::constants::export_kinds::ExportKind;
-use llamatron_model::commands::action::{CommandAction, PlaybackRequest, TargetKind};
+use llamatron_model::commands::action::{CommandAction, Move, PlaybackRequest, TargetKind};
 use llamatron_model::commands::availability::{Availability, CommandContext, CommandScope, Fact};
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::{Request, Target};
@@ -22,14 +22,15 @@ pub const BACK_ONE: isize = -1;
 pub const ON_ONE: isize = 1;
 
 /// Where the keys go: to a dialog open over the page, where only the program's own commands and the lists' take them;
-/// to a row picked up on the page, which only its own commands and the program's own reach; to the page; to the sidebar's list; to the sidebar above its list (its mode icons, its filter box); or to a bar of buttons: the top bar's, the page's or the sidebar's foot.
+/// to a row picked up on the page, which only its own commands and the program's own reach; to the page; to the
+/// sidebar's list; to its filter box; or to a bar of buttons: the top bar's, the page's or the sidebar's foot.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum KeyScope {
     Dialog,
     CarriedRow,
     Page,
     SidebarList,
-    AboveList,
+    Filter,
     Bar,
 }
 
@@ -37,7 +38,7 @@ impl KeyScope {
     /// Where the keys go from the region that has them, as if no dialog were open: what the page under a dialog offers.
     pub fn of_region(region: KeyRegion) -> KeyScope {
         match region {
-            KeyRegion::Modes | KeyRegion::Filter => KeyScope::AboveList,
+            KeyRegion::Filter => KeyScope::Filter,
             KeyRegion::List => KeyScope::SidebarList,
             KeyRegion::Page => KeyScope::Page,
             KeyRegion::TopBar
@@ -63,10 +64,10 @@ impl KeyScope {
             CommandScope::Sections => matches!(self, KeyScope::Page | KeyScope::SidebarList),
             CommandScope::SidebarList => self == KeyScope::SidebarList,
             CommandScope::SidebarModes => {
-                matches!(self, KeyScope::SidebarList | KeyScope::AboveList)
+                matches!(self, KeyScope::SidebarList | KeyScope::Filter)
             }
             CommandScope::Lists => {
-                matches!(self, KeyScope::SidebarList | KeyScope::AboveList | KeyScope::Dialog)
+                matches!(self, KeyScope::SidebarList | KeyScope::Filter | KeyScope::Dialog)
             }
             CommandScope::Items => {
                 matches!(self, KeyScope::Page | KeyScope::SidebarList | KeyScope::Dialog)
@@ -228,7 +229,8 @@ impl CommandDispatcher {
         Self::perform_action(host, command, command.second_click_action(), None);
     }
 
-    /// Perform an action of a command, pressed with a key or chosen without one.
+    /// Perform an action of a command, pressed with a key or chosen without one. A key of a mode of the sidebar goes to
+    /// its list, and its button opens the list or closes it.
     fn perform_action(
         host: &mut impl CommandHost,
         command: Command,
@@ -245,6 +247,9 @@ impl CommandDispatcher {
                 if let Some(target) = target(host, kind) {
                     host.run_operation(operation, Request::new(target));
                 }
+            }
+            CommandAction::Navigate(Move::Mode(mode)) if key.is_none() => {
+                host.session().navigation.press_mode_button(mode);
             }
             CommandAction::Navigate(to) => host.navigate(to, step_by(key)),
             CommandAction::Playback(request) if host.session().is_on(request) => {

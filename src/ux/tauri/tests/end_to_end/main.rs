@@ -125,13 +125,11 @@ pub fn test_arrange() -> UiArrangeDescription {
     }
 }
 
-/// The sidebar on the tests' set, the list of its first mode open.
+/// The sidebar on the tests' set, the list of its patterns open.
 #[cfg(test)]
 pub fn first_sidebar() -> UiSidebarDescription {
     let mut reader = UiDescriptionReader::new();
-    let modes = reader.sidebar().into_iter().flat_map(|sidebar| &sidebar.modes);
-    let first = modes.map(|mode| mode.title.clone()).next().unwrap_or_default();
-    reader.show_mode(&first);
+    reader.show_mode(lists::PATTERNS);
     reader.sidebar().cloned().expect("the window describes the sidebar")
 }
 
@@ -278,7 +276,7 @@ pub fn least_window() -> (u32, u32) {
 /// target names a number of times in a row; drag a field's gauge to a share of its width; report the tab
 /// box's size and each field's place; report every element's box; say what the status tells; say what the cursor is on; scroll Arrange's grid to its far corner; click a
 /// scroll arrow of the tab box a number of times; report every name on the glass; click the button that says a hint
-/// under the pointer; press a row of the sidebar or a mode icon and hold it while the page answers, then let go;
+/// under the pointer; press a row of the sidebar or a list's button and hold it while the page answers, then let go;
 /// type into the sidebar's filter box; select the filter box's text and say it; raise a system's
 /// Edit item as the web engine does, by its clipboard event, in the filter box or on the page; say which of the top
 /// bar's things are shown; say what the line over the page names; say what the subwindow

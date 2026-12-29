@@ -4,6 +4,8 @@
 //! Whether a command can be used where the person is: the facts of where the person is that a command's availability
 //! reads, the part of the program whose commands a command is one of, and the rule each command declares.
 
+use crate::pages::sidebar_modes::SidebarMode;
+
 /// Whether a command can be used: it can; it is on already, shown lit and taking no key, such as Play while playing;
 /// it can, shown dim as a greyed one is because nothing waits for it, such as Save while nothing is unsaved; it cannot
 /// until what it acts on has loaded, a turning mark shown in place of its word, such as Open while a plugin loads; it
@@ -102,7 +104,6 @@ pub enum Fact {
     CanAdd,
     AddKeyReaches,
     InPatternsMode,
-    OnModeIcons,
     OffersRename,
     OnGroupHeading,
     OnNotePattern,
@@ -122,20 +123,27 @@ pub enum Fact {
     OnPending,
 }
 
-/// The facts that hold where the person is, which a front end gathers once for every command it asks of.
+/// The facts that are true where the person is, and which mode's list the sidebar has open, which a front end gathers
+/// once for every command it asks of.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct CommandContext {
     facts: u128,
+    open_mode: Option<SidebarMode>,
 }
 
 impl CommandContext {
-    /// Where the given facts hold, and no other.
+    /// Where the given facts are true, and no other, no list of the sidebar open.
     pub fn of(facts: impl IntoIterator<Item = (Fact, bool)>) -> CommandContext {
         let facts = facts
             .into_iter()
-            .filter(|(_, holds)| *holds)
-            .fold(0, |held, (fact, _)| held | fact.bit());
-        CommandContext { facts }
+            .filter(|(_, is_true)| *is_true)
+            .fold(0, |bits, (fact, _)| bits | fact.bit());
+        CommandContext { facts, open_mode: None }
+    }
+
+    /// The same facts, with the list of a mode of the sidebar open, or none.
+    pub fn with_open_mode(self, open_mode: Option<SidebarMode>) -> CommandContext {
+        CommandContext { open_mode, ..self }
     }
 
     /// Whether a fact holds.
@@ -146,7 +154,7 @@ impl CommandContext {
     /// The same facts, but one holding or not as given.
     pub fn with(self, fact: Fact, holds: bool) -> CommandContext {
         let facts = if holds { self.facts | fact.bit() } else { self.facts & !fact.bit() };
-        CommandContext { facts }
+        CommandContext { facts, ..self }
     }
 }
 
@@ -162,7 +170,7 @@ impl Fact {
 /// instrument's Plugin tab or a plugin effect's slot; a pattern's page's; a page's with a row of steps, a
 /// pattern's or a setting's own editor's; the headings that open and close, a page's sections and the sidebar's list's
 /// groups; a page's with other tabs; a page's of values, its fields or a row of steps; a page's list whose rows move; the sidebar's list's; the
-/// sidebar's modes', reached from its mode icons and its list alike; the lists' edits of their rows, reached from
+/// sidebar's modes', reached from its filter box and its list alike; the lists' edits of their rows, reached from
 /// the sidebar and from the songs' dropdown; and the edits of an item of the page or of a list, reached from either.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CommandScope {
@@ -208,13 +216,15 @@ impl CommandScope {
 
 /// A command's rule of availability where its scope is shown: enabled; enabled where a fact holds and hidden where it
 /// does not; enabled where a fact holds and disabled where it does not; hidden where the first of two facts does not
-/// hold, else enabled or disabled as the second does; disabled until it is built; or decided by its own function.
+/// hold, else enabled or disabled as the second does; on while the list of a mode of the sidebar is open, else enabled;
+/// disabled until it is built; or decided by its own function.
 #[derive(Clone, Copy)]
 pub enum AvailabilityRule {
     Always,
     ShownWhen(Fact),
     EnabledWhen(Fact),
     OfferedWhen { shown: Fact, enabled: Fact },
+    OnWhileOpen(SidebarMode),
     NotYet,
     Decided(fn(&CommandContext) -> Availability),
 }
@@ -231,6 +241,9 @@ impl AvailabilityRule {
             }
             AvailabilityRule::OfferedWhen { enabled, .. } => {
                 Availability::enabled_if(context.has(enabled))
+            }
+            AvailabilityRule::OnWhileOpen(mode) => {
+                Availability::active_if(context.open_mode == Some(mode))
             }
             AvailabilityRule::NotYet => Availability::Disabled,
             AvailabilityRule::Decided(decide) => decide(context),

@@ -14,13 +14,13 @@ use crate::window::field_arrows::upper_left_field;
 use crate::window::live_page::show;
 use crate::window::UiWindow;
 
-/// The first button of a bar, and the first of the sidebar's mode icons.
+/// The first button of a bar.
 const FIRST: usize = 0;
 
 impl UiWindow {
     /// Home where the keys are: on the page, a drawing's or a page of its own's first step where the cursor is in one,
-    /// else the page's topmost place; in the sidebar's list its first row; on a bar its first button; on the mode icons
-    /// the first; nothing in the filter box, which is its only place.
+    /// else the page's topmost place; in the sidebar's list its first row; on a bar its first button; nothing in the
+    /// filter box, which is its only place.
     pub(crate) fn go_home(&mut self) {
         let region = self.session.navigation.region();
         match region {
@@ -37,7 +37,6 @@ impl UiWindow {
             | KeyRegion::PageButtons => {
                 self.session.navigation.set_bar_cursor(region, FIRST);
             }
-            KeyRegion::Modes => self.session.navigation.sidebar_mut().mode_cursor = FIRST,
             KeyRegion::Filter => {}
         }
     }

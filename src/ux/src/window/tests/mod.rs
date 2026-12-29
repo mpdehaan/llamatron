@@ -636,7 +636,7 @@ fn the_keys_list_closes_every_way_from_every_area() {
     let keys_button = || UiUserInput::Action(UiChosenAction { action: Command::KeysList });
     let click_round = UiUserInput::Action(UiChosenAction { action: Command::Back });
     let closers = [key(Key::Escape), key(Key::F1), keys_button(), click_round];
-    let regions = [KeyRegion::Page, KeyRegion::TopBar, KeyRegion::List, KeyRegion::Modes];
+    let regions = [KeyRegion::Page, KeyRegion::TopBar, KeyRegion::List, KeyRegion::ContextBar];
     for region in regions {
         let openers = [key(Key::F1), keys_button()].into_iter().cycle();
         for (opener, closer) in openers.zip(closers.clone()) {
@@ -769,40 +769,57 @@ fn held(key: Key) -> UiUserInput {
     UiUserInput::Key(held_stroke(key))
 }
 
-/// Left pressed fresh at the page's left edge goes to the tags where the sidebar is closed, as the window opens, and a
-/// held one stops at the edge. On the tags Up and Down move, Right goes back to the page, and ENTER opens the list of the
-/// tag under the cursor, the keys going to it; Left from the list goes back to the tags, where ENTER on the same tag
-/// closes it. Each tag's list opens and closes the same way by a click.
+/// Which buttons of the top bar's for the sidebar's lists are lit, by their places among them.
+fn lit_mode_buttons(window: &UiWindow) -> Vec<usize> {
+    let buttons = window.top_bar().list_buttons;
+    let states = buttons.iter().map(|button| button.availability);
+    states
+        .enumerate()
+        .filter(|(_, state)| *state == Availability::Active)
+        .map(|(at, _)| at)
+        .collect()
+}
+
+/// The sidebar is closed as the window opens. A click on the button of each list opens it, the keys going to it and its
+/// button alone lit, over the list open before; a click on the same button closes it, whether the keys are in the list
+/// or on the page, and the page then has them.
 #[test]
-fn the_arrows_reach_the_sidebars_tags_and_enter_opens_and_closes_a_tags_list() {
+fn a_click_on_a_lists_button_opens_it_lit_and_a_click_on_the_same_button_closes_it() {
     let mut window = test_window();
-    let is_open = |window: &UiWindow| window.sidebar().is_open;
-    assert!(!is_open(&window), "the window opens with the sidebar closed");
-    window.perform(held(Key::Left));
-    assert_eq!(window.key_scope(), KeyScope::Page, "a held Left stops at the page's edge");
-    window.perform(key(Key::Left));
-    assert!(window.is_on_mode_icons(), "Left past the page's edge goes to the tags");
-    window.perform(key(Key::Right));
-    assert_eq!(window.key_scope(), KeyScope::Page, "Right goes back to the page");
-    for pressed in [Key::Left, Key::Down, Key::Enter] {
-        window.perform(key(pressed));
+    assert!(!window.sidebar().is_open, "the window opens with the sidebar closed");
+    for (at, mode) in SidebarMode::ALL.into_iter().enumerate() {
+        click_mode(&mut window, mode);
+        assert!(window.sidebar().is_open, "{mode:?}");
+        assert_eq!(window.sidebar().title, mode.title());
+        assert_eq!(lit_mode_buttons(&window), [at], "{mode:?}");
+        assert_eq!(window.key_scope(), KeyScope::SidebarList, "{mode:?}: the keys are in the list");
     }
-    let chosen = window.sidebar().modes.iter().position(|mode| mode.is_chosen);
-    assert_eq!((is_open(&window), chosen), (true, Some(1)), "ENTER opens the second tag's list");
-    assert_eq!(window.key_scope(), KeyScope::SidebarList);
-    window.perform(key(Key::Left));
-    assert!(window.is_on_mode_icons(), "Left from the list goes to the tags");
-    window.perform(key(Key::Enter));
-    assert!(!is_open(&window), "ENTER on the open list's tag closes it");
-    for mode in window.sidebar().modes.clone() {
-        for expected in [true, false] {
-            click_on(&mut window, mode.target, UiClickCount::Single);
-            assert_eq!(is_open(&window), expected, "a click on {}", mode.title);
-        }
+    for region in [KeyRegion::List, KeyRegion::Page] {
+        window.session.navigation.open_sidebar(SidebarMode::Patterns);
+        window.session.navigation.give_keys(region);
+        click_mode(&mut window, SidebarMode::Patterns);
+        assert!(!window.sidebar().is_open, "the keys in {region:?}");
+        assert!(lit_mode_buttons(&window).is_empty(), "no list is open");
+        assert_eq!(window.key_scope(), KeyScope::Page, "the keys in {region:?}");
     }
 }
 
-/// The Control keys that choose the sidebar's modes, in their icons' order, and the one that goes back to Arrange
+/// Left pressed fresh at the page's left edge goes to the list of the open sidebar; a repeat of one held down stops at
+/// the edge, and so does every Left while the sidebar is closed.
+#[test]
+fn left_from_the_pages_edge_goes_to_the_open_list_and_nowhere_while_none_is_open() {
+    let mut window = test_window();
+    window.perform(key(Key::Left));
+    assert_eq!(window.key_scope(), KeyScope::Page, "no list is open");
+    window.session.navigation.open_sidebar(SidebarMode::Patterns);
+    window.session.navigation.give_keys(KeyRegion::Page);
+    window.perform(held(Key::Left));
+    assert_eq!(window.key_scope(), KeyScope::Page, "a held Left stops at the page's edge");
+    window.perform(key(Key::Left));
+    assert_eq!(window.key_scope(), KeyScope::SidebarList);
+}
+
+/// The Control keys that choose the sidebar's modes, in their buttons' order, and the one that goes back to Arrange
 /// (3104 A).
 pub(super) const MODE_KEYS: [Key; 6] = [
     Key::Control('p'),
@@ -827,10 +844,10 @@ fn patterns_stand_first_and_show_as_the_window_opens_and_the_control_keys_follow
         SidebarMode::Generators,
         SidebarMode::Grooves,
     ];
-    assert_eq!(window.modes(), order);
+    let buttons: Vec<Command> =
+        window.top_bar().list_buttons.iter().map(|button| button.action).collect();
+    assert_eq!(buttons, order.map(SidebarMode::command));
     assert_eq!(window.shown_mode(), SidebarMode::Patterns);
-    let cursor = window.sidebar().mode_cursor;
-    assert_eq!(cursor, 0, "the tags' cursor starts on the mode shown");
     for (pressed, mode) in MODE_KEYS.iter().zip(order).rev() {
         window.perform(key(*pressed));
         assert_eq!(window.shown_mode(), mode, "{pressed:?}");
@@ -842,20 +859,19 @@ fn patterns_stand_first_and_show_as_the_window_opens_and_the_control_keys_follow
 #[test]
 fn a_control_key_chooses_its_icons_mode_from_the_list_and_the_brackets_step_a_mode() {
     let mut window = test_window();
-    let chosen = |window: &UiWindow| window.sidebar().modes.iter().position(|mode| mode.is_chosen);
     let (first, third) = (0, 2);
     window.perform(UiUserInput::Region(UiRegionClick { region: KeyRegion::List }));
     for (at, pressed) in MODE_KEYS.iter().enumerate() {
         window.perform(key(*pressed));
-        assert_eq!(chosen(&window), Some(at), "{pressed:?} in the list");
+        assert_eq!(lit_mode_buttons(&window), [at], "{pressed:?} in the list");
         assert_eq!(window.key_scope(), KeyScope::SidebarList, "{pressed:?} leaves the keys there");
     }
     window.perform(key(MODE_KEYS[third]));
     window.perform(key(Key::Character(']')));
-    assert_eq!(chosen(&window), Some(third + 1));
+    assert_eq!(lit_mode_buttons(&window), [third + 1]);
     window.perform(key(MODE_KEYS[first]));
     window.perform(key(Key::Character('[')));
-    assert_eq!(chosen(&window), Some(first), "[ stops at the first mode");
+    assert_eq!(lit_mode_buttons(&window), [first], "[ stops at the first mode");
 }
 
 /// `]` in the first list a window opens shows the second mode's.
@@ -864,8 +880,7 @@ fn the_first_right_bracket_in_a_window_just_opened_shows_the_second_mode() {
     let mut reader = UiDescriptionReader::new();
     assert!(reader.show_mode(PageName::PATTERNS));
     reader.press(Key::Character(']'));
-    let sidebar = reader.sidebar().expect("the sidebar");
-    assert_eq!(sidebar.modes.iter().position(|mode| mode.is_chosen), Some(1));
+    assert_eq!(lit_mode_buttons(reader.window()), [1]);
 }
 
 /// On a settings page, with the cursor on its field, every mode's Control key shows its mode and leaves the page shown,
@@ -876,7 +891,7 @@ fn a_control_key_chooses_a_mode_from_a_settings_page_and_ctrl_a_goes_back_to_arr
     window.perform(choose(Command::SongSettings));
     let page = window.page_address().clone();
     assert_ne!(page, PageAddress::Arrange, "the song's settings page is open");
-    for (pressed, mode) in MODE_KEYS.iter().zip(window.modes()) {
+    for (pressed, mode) in MODE_KEYS.iter().zip(SidebarMode::ALL) {
         window.perform(key(*pressed));
         assert_eq!(window.shown_mode(), mode, "{pressed:?}");
         assert_eq!(*window.page_address(), page, "{pressed:?} leaves the page shown");
@@ -1213,12 +1228,9 @@ fn play_where_the_song_cannot_be_played_shows_the_plain_reason() {
     assert!(!window.is_playing());
 }
 
-/// The sidebar's mode chosen by a click on its icon.
+/// The sidebar's mode chosen by a click on its button.
 fn click_mode(window: &mut UiWindow, mode: SidebarMode) {
-    let modes = window.sidebar().modes.clone();
-    let target =
-        modes.iter().find(|shown| shown.id == mode).expect("the sidebar has the mode").target;
-    click(window, target);
+    window.perform(choose(mode.command()));
 }
 
 /// A single click with the main button on a target.
@@ -1387,9 +1399,9 @@ fn walked_along(window: &mut UiWindow, region: KeyRegion) -> Vec<Command> {
 }
 
 /// The whole window by the arrows alone: Up from the page's top reaches the top bar, and Left and Right every button of
-/// it, the power key last. Left from the page's edge reaches the sidebar's tags where its list is closed. With the list
-/// open, Down off its end reaches its foot's buttons, Left and Right reach each, Right from the last goes to the page,
-/// Left from the page's edge comes back to the foot, and Up from the foot goes back to the list.
+/// it, the power key last. With the sidebar open, Down off its list's end reaches its foot's buttons, Left and Right
+/// reach each, Right from the last goes to the page, Left from the page's edge comes back to the foot, and Up from the
+/// foot goes back to the list.
 #[test]
 fn the_arrows_reach_every_top_bar_button_every_foot_button_and_both_panels() {
     let mut window = test_window();
@@ -1399,7 +1411,6 @@ fn the_arrows_reach_every_top_bar_button_every_foot_button_and_both_panels() {
     assert_eq!(along, every, "Left and Right reach every top-bar button");
     assert_eq!(along.last(), Some(&Command::Power), "the power key is the bar's last");
     assert!(press_until(&mut window, Key::Down, KeyRegion::Page), "Down from the bar");
-    assert!(press_until(&mut window, Key::Left, KeyRegion::Modes), "Left from the page's edge");
 
     window.session.navigation.open_sidebar(SidebarMode::Patterns);
     assert!(press_until(&mut window, Key::Down, KeyRegion::Foot), "Down off the list's end");
@@ -1503,7 +1514,7 @@ fn shown_cursors(window: &mut UiWindow) -> (bool, bool, Option<Command>) {
 }
 
 /// One thing at a time shows the keys' cursor, where the keys are: from a scene's header, Left gives the keys to the
-/// sidebar and the header goes dark; Up to the power button lights it alone, so ENTER presses only what shows the
+/// open sidebar and the header goes dark; Up to the power button lights it alone, so ENTER presses only what shows the
 /// cursor; Down and Right back to the page light the header again.
 #[test]
 fn only_where_the_keys_are_does_the_window_show_their_cursor() {
@@ -1511,6 +1522,7 @@ fn only_where_the_keys_are_does_the_window_show_their_cursor() {
     let Some(UiPageDescription::Arrange(arrange)) = window.description().page else {
         panic!("the window opens on Arrange");
     };
+    click_mode(&mut window, SidebarMode::Patterns);
     click(&mut window, arrange.scenes[0].header.target);
     assert_eq!(shown_cursors(&mut window), (true, false, None), "on the scene's header");
     window.perform(key(Key::Left));
@@ -1587,13 +1599,12 @@ fn a_click_on_arranges_play_button_plays_and_a_click_on_its_stop_stops() {
     }
 }
 
-/// Left from the glass's left edge always lands in the sidebar itself, even just after a mode key was chosen at the
-/// top bar's left: on the list, or on the foot past a list of no rows; the mode keys are reached only by Up (the user,
-/// 2026-12-14).
+/// Left from the page's left edge goes to the open sidebar just after its list's button was pressed: to the list, or to
+/// the foot past a list of no rows.
 #[test]
-fn left_from_the_glass_lands_in_the_sidebar_never_on_the_mode_keys() {
+fn left_from_the_page_lands_in_the_sidebar_just_opened() {
     let mut window = test_window();
-    for mode in window.sidebar().modes.iter().map(|mode| mode.id).collect::<Vec<_>>() {
+    for mode in SidebarMode::ALL {
         click_mode(&mut window, mode);
         window.show_arrange();
         window.perform(UiUserInput::Region(UiRegionClick { region: KeyRegion::Page }));

@@ -102,7 +102,7 @@ function withCursor(page: UiPageDescription | null, cursor: UiPageCursor | null)
   return page && cursor ? { ...page, cursor: cursor.target } : page;
 }
 
-/** The sidebar shown with its cursors and its foot's buttons where a description that gives them alone puts them,
+/** The sidebar shown with its cursor and its foot's buttons where a description that gives them alone puts them,
  * its list's rows and every other part the very ones shown before. */
 function withSidebarCursor(
   sidebar: UiSidebarDescription | null,
@@ -112,8 +112,8 @@ function withSidebarCursor(
     return sidebar;
   }
   const list = { ...sidebar.list, cursor: cursor.cursor, chosen: cursor.chosen };
-  const { keys_in, mode_cursor, buttons, foot_cursor } = cursor;
-  return { ...sidebar, keys_in, mode_cursor, buttons, foot_cursor, list };
+  const { keys_in, buttons, foot_cursor } = cursor;
+  return { ...sidebar, keys_in, buttons, foot_cursor, list };
 }
 
 /** A page's description of the parts shown the last time in its look that are the same. */

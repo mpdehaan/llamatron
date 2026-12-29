@@ -23,8 +23,8 @@ use crate::commands::action::CommandAction::{
 use crate::commands::action::DialogAnswer::{Choose, No, Yes};
 use crate::commands::action::Modal::{self, Help, Songs};
 use crate::commands::action::Move::{
-    Back, CarriedRow, FirstStep, Home, Jump, Mode, ModeUnderCursor, NextMode, PreviousMode, Scroll,
-    Section, SetPage, SongPage, Tab, ToArrange,
+    Back, CarriedRow, FirstStep, Home, Jump, Mode, NextMode, PreviousMode, Scroll, Section,
+    SetPage, SongPage, Tab, ToArrange,
 };
 use crate::commands::action::PlaybackRequest::{Listen, Loop, OpenPlugin, Play, Silence, Stop};
 use crate::commands::action::TargetKind::{
@@ -33,7 +33,7 @@ use crate::commands::action::TargetKind::{
 };
 use crate::commands::action::{CommandAction, EditRequest, PlaybackRequest};
 use crate::commands::availability::AvailabilityRule::{
-    Decided, EnabledWhen, NotYet, OfferedWhen, ShownWhen,
+    Decided, EnabledWhen, NotYet, OfferedWhen, OnWhileOpen, ShownWhen,
 };
 use crate::commands::availability::CommandScope::{
     Arrange, Everywhere, InstrumentPage, Items, Lists, MovedRows, Pattern, Sections, SidebarList,
@@ -147,7 +147,6 @@ pub enum Command {
     Add,
     AddGroup,
     OpenOrCloseSection,
-    ChooseIcon,
     PatternsMode,
     ScalesMode,
     MixersMode,
@@ -253,9 +252,14 @@ const fn everywhere(
     CommandDefinition::new(text, icon, Everywhere, action)
 }
 
-/// A sidebar mode shown, titled as the mode (2470 A, 3104 A).
-const fn mode(text: &'static str, action: &'static CommandAction) -> CommandDefinition {
-    everywhere(text, None, action)
+/// A sidebar mode shown, titled as the mode (2470 A, 3104 A), with the icon of what its list lists, and on while its
+/// list is open.
+const fn mode(
+    text: &'static str,
+    mode: SidebarMode,
+    action: &'static CommandAction,
+) -> CommandDefinition {
+    everywhere(text, Some(mode.icon()), action).when(OnWhileOpen(mode))
 }
 
 /// A command of the piano roll alone: on the Roll tab, disabled on the others, its keys reaching it there alone; what
@@ -279,7 +283,7 @@ const fn on_values(text: &'static str, takes: Fact) -> CommandDefinition {
 
 /// The one table of every command's definition, in the order a key is matched: by scope, and within one where two
 /// commands share a key, the one listed first (Toggle and Play both Space: on a switch, Toggle).
-static DEFINITIONS: [(Command, CommandDefinition); 110] = [
+static DEFINITIONS: [(Command, CommandDefinition); 109] = [
     (
         Command::About,
         everywhere(MSG_ABOUT_TITLE, None, &OpenModal(Help(ABOUT))).in_dialog_when(Fact::HelpOpen),
@@ -512,12 +516,34 @@ static DEFINITIONS: [(Command, CommandDefinition); 110] = [
         everywhere(ActionTitle::SILENCE, Some(Icon::Cross), &Playback(Silence))
             .in_dialog_when(Fact::KeysTaken),
     ),
-    (Command::PatternsMode, mode(PageName::PATTERNS, &Navigate(Mode(SidebarMode::Patterns)))),
-    (Command::ScalesMode, mode(PageName::SCALES, &Navigate(Mode(SidebarMode::Scales)))),
-    (Command::MixersMode, mode(PageName::MIXERS, &Navigate(Mode(SidebarMode::Mixers)))),
-    (Command::DrawsMode, mode(PageName::DRAWS, &Navigate(Mode(SidebarMode::Draws)))),
-    (Command::GeneratorsMode, mode(PageName::GENERATORS, &Navigate(Mode(SidebarMode::Generators)))),
-    (Command::GroovesMode, mode(PageName::GROOVES, &Navigate(Mode(SidebarMode::Grooves)))),
+    (
+        Command::PatternsMode,
+        mode(PageName::PATTERNS, SidebarMode::Patterns, &Navigate(Mode(SidebarMode::Patterns))),
+    ),
+    (
+        Command::ScalesMode,
+        mode(PageName::SCALES, SidebarMode::Scales, &Navigate(Mode(SidebarMode::Scales))),
+    ),
+    (
+        Command::MixersMode,
+        mode(PageName::MIXERS, SidebarMode::Mixers, &Navigate(Mode(SidebarMode::Mixers))),
+    ),
+    (
+        Command::DrawsMode,
+        mode(PageName::DRAWS, SidebarMode::Draws, &Navigate(Mode(SidebarMode::Draws))),
+    ),
+    (
+        Command::GeneratorsMode,
+        mode(
+            PageName::GENERATORS,
+            SidebarMode::Generators,
+            &Navigate(Mode(SidebarMode::Generators)),
+        ),
+    ),
+    (
+        Command::GroovesMode,
+        mode(PageName::GROOVES, SidebarMode::Grooves, &Navigate(Mode(SidebarMode::Grooves))),
+    ),
     (
         Command::BackToArrange,
         everywhere(ActionTitle::BACK_TO_ARRANGE, Some(Icon::Llama), &Navigate(ToArrange))
@@ -854,11 +880,6 @@ static DEFINITIONS: [(Command, CommandDefinition); 110] = [
             &Operation(&ADD_GROUP, Song),
         )
         .when(ShownWhen(Fact::InPatternsMode)),
-    ),
-    (
-        Command::ChooseIcon,
-        CommandDefinition::new(ActionTitle::CHOOSE, None, SidebarModes, &Navigate(ModeUnderCursor))
-            .when(ShownWhen(Fact::OnModeIcons)),
     ),
     (
         Command::PreviousMode,

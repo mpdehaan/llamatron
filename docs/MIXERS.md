@@ -5,7 +5,7 @@ through four submixers into a master mixer.
 Grouping instruments lets one setting color them together, such as drums
 sharing a reverb or a bass and a lead driven through the same Character.
 
-Click the sidebar's Mixers tag, or press `Ctrl+M`, for the mixers. The sidebar
+Click Mixers in the top bar, or press `Ctrl+M`, for the mixers. The sidebar
 lists the submixers, Mixer 1 to Mixer 4, and the Master. A click on one opens
 its page. Each instrument chooses its submixer with Mixer No. on its Output
 tile. By default, every instrument plays into Mixer 1. The four submixers feed

@@ -478,20 +478,27 @@ impl UiDescriptionReader {
         true
     }
 
-    /// Click the tag of one of the sidebar's modes by its title, which opens its list, or closes it where it is open;
-    /// false where the sidebar has no such mode.
-    pub fn click_mode(&mut self, title: &str) -> bool {
-        let modes = self.sidebar.iter().flat_map(|sidebar| &sidebar.modes);
-        let target = modes.into_iter().find(|mode| mode.title == title).map(|mode| mode.target);
-        self.click_target(target, UiClickCount::Single)
+    /// The top bar's button of the list of one of the sidebar's modes, by the mode's title.
+    fn mode_button(&self, title: &str) -> Option<&UiBarButton> {
+        let buttons = self.top_bar().into_iter().flat_map(|bar| &bar.list_buttons);
+        buttons.into_iter().find(|button| button.title == title)
     }
 
-    /// Show the list of one of the sidebar's modes by its title, by a click on its tag where another list is open or
-    /// none is; false where the sidebar has no such mode.
+    /// Click the button of the list of one of the sidebar's modes by its title, which opens the list, or closes it where
+    /// it is open; false where the top bar has no such button.
+    pub fn click_mode(&mut self, title: &str) -> bool {
+        let action = self.mode_button(title).map(|button| button.action);
+        if let Some(action) = action {
+            self.send(UiUserInput::Action(UiChosenAction { action }));
+        }
+        action.is_some()
+    }
+
+    /// Show the list of one of the sidebar's modes by its title, by a click on its button where another list is open or
+    /// none is; false where the top bar has no such button.
     pub fn show_mode(&mut self, title: &str) -> bool {
-        let sidebar = self.sidebar.iter().find(|sidebar| sidebar.is_open);
-        let mut modes = sidebar.into_iter().flat_map(|sidebar| &sidebar.modes);
-        modes.any(|mode| mode.title == title && mode.is_chosen) || self.click_mode(title)
+        let is_lit = |button: &UiBarButton| button.availability == Availability::Active;
+        self.mode_button(title).is_some_and(is_lit) || self.click_mode(title)
     }
 
     /// The entries of the page's legend, each its keys and its title as they show.
@@ -526,7 +533,7 @@ impl UiDescriptionReader {
     /// page's own; none in any other region.
     pub fn buttons(&self, region: KeyRegion) -> Vec<&UiBarButton> {
         match region {
-            KeyRegion::TopBar => self.top_bar().into_iter().flat_map(|bar| &bar.buttons).collect(),
+            KeyRegion::TopBar => self.top_bar().map(top_bar_buttons).unwrap_or_default(),
             KeyRegion::ContextBar => {
                 self.context_bar().into_iter().flat_map(|bar| &bar.llama).collect()
             }
@@ -1536,6 +1543,11 @@ pub fn menu_items() -> impl Iterator<Item = UiMenuItem> {
         MenuEntry::Item(command) => Some(UiMenuItem::of(*command)),
         MenuEntry::System(_) => None,
     })
+}
+
+/// Every button of the top bar, from its left.
+fn top_bar_buttons(bar: &UiTopBarDescription) -> Vec<&UiBarButton> {
+    [&bar.set_buttons, &bar.list_buttons, &bar.buttons].into_iter().flatten().collect()
 }
 
 /// The key the web engine sends for a key the session names, held down.

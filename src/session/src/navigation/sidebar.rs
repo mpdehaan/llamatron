@@ -15,22 +15,20 @@ use crate::navigation::KeyRegion;
 /// What the filter's box takes.
 pub const FILTER_LIMIT: TextLimit = TextLimit::ONE_LINE;
 
-/// What the sidebar's tags and rows are described from: whether it is open, its mode, the text of its filter and the
+/// What the sidebar's rows are described from: whether it is open, its mode, the text of its filter and the
 /// groups folded under their headings.
 pub type SidebarShown = (bool, Option<SidebarMode>, String, BTreeSet<ListGroupKind>);
 
-/// Whether the sidebar is open, its list beside its tags; its mode, none until one is chosen; the row its cursor is on,
-/// none until it is put on one; the text its list is filtered by; and which of its tags the cursor of the tags is on,
-/// where it stays while the keys are elsewhere; which of its foot's buttons the keys' cursor is on there, counted from
-/// the first; the part of the sidebar the keys were last in, where Left from the page's left edge brings them back to;
-/// and whether the arrows on its list show each row's page, as they do after a click in the sidebar until the keys leave
-/// it; and the groups of its list folded under their headings.
+/// Whether the sidebar is open, its list at the left of the page; its mode, none until one is chosen; the row its cursor
+/// is on, none until it is put on one; the text its list is filtered by; which of its foot's buttons the keys' cursor is
+/// on there, counted from the first; the part of the sidebar the keys were last in, where Left from the page's left edge
+/// brings them back to; whether the arrows on its list show each row's page, as they do after a click in the sidebar
+/// until the keys leave it; and the groups of its list folded under their headings.
 pub struct SidebarState {
     pub is_open: bool,
     pub mode: Option<SidebarMode>,
     pub cursor: Option<Focus>,
     pub filter: String,
-    pub mode_cursor: usize,
     pub foot_cursor: usize,
     pub region: KeyRegion,
     pub is_browsing: bool,
@@ -45,7 +43,6 @@ impl Default for SidebarState {
             mode: None,
             cursor: None,
             filter: String::new(),
-            mode_cursor: 0,
             foot_cursor: 0,
             region: KeyRegion::List,
             is_browsing: false,
@@ -62,12 +59,10 @@ impl SidebarState {
         *self = SidebarState { is_open, mode, ..SidebarState::default() };
     }
 
-    /// Show a mode's list, no row chosen, the tags' cursor on its tag.
+    /// Show a mode's list, no row chosen.
     pub fn choose_mode(&mut self, mode: SidebarMode) {
         self.mode = Some(mode);
         self.cursor = None;
-        let tag = SidebarMode::ALL.iter().position(|each| *each == mode);
-        self.mode_cursor = tag.unwrap_or(self.mode_cursor);
     }
 
     /// Filter the list by a text typed or pasted into its box.
@@ -75,7 +70,7 @@ impl SidebarState {
         self.filter = FILTER_LIMIT.fit(text);
     }
 
-    /// What the sidebar's tags and rows are described from now.
+    /// What the sidebar's rows are described from now.
     pub fn shown(&self) -> SidebarShown {
         (self.is_open, self.mode, self.filter.clone(), self.folded.clone())
     }

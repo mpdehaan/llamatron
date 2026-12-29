@@ -40,7 +40,7 @@ the set has no generators to add: make one first, in the sidebar's Generators.
 
 ## Generators Page
 
-Click the sidebar's Generators tag, or press `Ctrl+G`, to list the set's
+Click Generators in the top bar, or press `Ctrl+G`, to list the set's
 generators, each with its kind. Typing in the search box above the list narrows
 it.
 

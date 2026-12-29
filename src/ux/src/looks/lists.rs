@@ -16,9 +16,8 @@ use llamatron_strings::text::messages::MSG_LIST_JOIN;
 use llamatron_strings::text::window::{MSG_WINDOW_FILTER_PLACEHOLDER, MSG_WINDOW_ROW_COLUMN};
 use llamatron_strings::{fill, named, shown};
 
-use crate::actions::hint;
 use crate::description::list::{UiListDescription, UiListMark};
-use crate::description::sidebar::{UiSidebarDescription, UiSidebarMode};
+use crate::description::sidebar::UiSidebarDescription;
 use crate::window::targets::{UiTargetId, UiTargetRange, UiTargetTable};
 
 /// The mode shown before one is chosen.
@@ -32,22 +31,6 @@ pub fn shown_mode(state: &SidebarState) -> SidebarMode {
 /// The rows of the mode shown.
 fn shown_rows(document: &Document, state: &SidebarState) -> ModeRows {
     shown_mode(state).rows(document.scope())
-}
-
-/// The sidebar's tags in the model's order, each with its icon, title, its command's hint under the pointer and picture,
-/// the one whose list is open chosen.
-fn sidebar_modes(open: Option<SidebarMode>) -> Vec<UiSidebarMode> {
-    let first = UiTargetRange::SidebarModes.first();
-    let modes = SidebarMode::ALL.iter().zip(first..).map(|(mode, target)| UiSidebarMode {
-        target: UiTargetId(target),
-        id: *mode,
-        icon: mode.icon(),
-        title: mode.title().to_string(),
-        hint: mode.command().map(hint).unwrap_or_default(),
-        is_chosen: Some(*mode) == open,
-        artwork: mode.artwork(),
-    });
-    modes.collect()
 }
 
 /// A line of the sidebar's list: a group's heading, open or folded, or an item's row.
@@ -85,7 +68,7 @@ fn sidebar_lines<'a>(
 }
 
 /// The sidebar as it shows now: the mode chosen, its rows whose name holds the filter's text whatever its letters'
-/// case, under their groups' headings where it heads them, and its cursors placed.
+/// case, under their groups' headings where it heads them, and its cursor placed.
 pub fn describe_sidebar(document: &Document, state: &SidebarState) -> UiSidebarDescription {
     let mode = shown_mode(state);
     let mode_rows = shown_rows(document, state);
@@ -117,29 +100,25 @@ pub fn describe_sidebar(document: &Document, state: &SidebarState) -> UiSidebarD
             }
         }
     }
-    let mut sidebar = UiSidebarDescription {
+    place_cursor(&mut list, state);
+    UiSidebarDescription {
         keys_in: None,
         is_open: state.is_open,
-        modes: sidebar_modes(state.is_open.then_some(mode)),
-        mode_cursor: 0,
+        title: mode.title().to_string(),
+        artwork: mode.artwork(),
         filter: UiTargetId(UiTargetRange::SidebarFilter.first()),
         filter_placeholder: MSG_WINDOW_FILTER_PLACEHOLDER.to_string(),
         filter_longest: FILTER_LIMIT.longest(),
         list,
         buttons: Vec::new(),
         foot_cursor: None,
-    };
-    place_cursors(&mut sidebar, state);
-    sidebar
+    }
 }
 
-/// The sidebar's cursors where the person put them: its list's on the row given, none where the list shows none, and
-/// its tags'.
-pub fn place_cursors(sidebar: &mut UiSidebarDescription, state: &SidebarState) {
-    let list = &mut sidebar.list;
+/// The cursor of the sidebar's list where the person put it, none where the list does not show its row.
+pub fn place_cursor(list: &mut UiListDescription, state: &SidebarState) {
     list.cursor =
         state.cursor.as_ref().and_then(|place| UiTargetTable::of(list.places()).target(place));
-    sidebar.mode_cursor = state.mode_cursor;
 }
 
 /// The columns of the row under the sidebar's cursor past its name, each by its heading, as the status shows them;
@@ -162,11 +141,6 @@ pub fn row_columns(
     });
     let columns: Vec<String> = columns.collect();
     (!columns.is_empty()).then(|| columns.join(MSG_LIST_JOIN))
-}
-
-/// The mode a target stands for.
-pub fn mode_of(target: UiTargetId) -> Option<SidebarMode> {
-    SidebarMode::ALL.get(UiTargetRange::SidebarModes.place_of(target)?).copied()
 }
 
 #[cfg(test)]

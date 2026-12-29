@@ -1,13 +1,12 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The sidebar's modes, each declared once for every front end, in the order of their tags: the kind of thing it lists,
-//! the list it shows and its picture; its title is the text of the command that shows it.
+//! The sidebar's modes, each declared once for every front end, in the order of their buttons: the command that shows it,
+//! whose text is its title, the kind of thing it lists, the list it shows and its picture.
 
 use llamatron_core::editing::icon::Icon;
 
 use crate::addresses::scope::ReadScope;
-use crate::commands::action::{CommandAction, Move};
 use crate::commands::command::Command;
 use crate::pages::artwork::Artwork;
 use crate::pages::lists::{self, ItemList, ListGroup, ListGroupKind, ListRows, ListedRow};
@@ -15,7 +14,6 @@ use crate::pages::page_kind::{self, PageKind};
 
 /// A mode of the sidebar, by which every front end names it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "typescript", derive(serde::Serialize, serde::Deserialize, ts_rs::TS))]
 pub enum SidebarMode {
     Patterns,
     Scales,
@@ -25,32 +23,51 @@ pub enum SidebarMode {
     Grooves,
 }
 
-/// What a mode is: the kind of thing it lists, whose icon is its own, the list it shows, and the picture printed behind
-/// the list; the command that shows it, whose text is its title, names it in the commands' table.
+/// What a mode is: the command that shows it, whose text is its title; the kind of thing it lists, whose icon is its
+/// own; the list it shows; and the picture printed behind the list.
 struct ModeDeclaration {
+    command: Command,
     kind: &'static PageKind,
     list: &'static ItemList,
     artwork: Artwork,
 }
 
 static PATTERNS_MODE: ModeDeclaration = ModeDeclaration {
+    command: Command::PatternsMode,
     kind: &page_kind::PATTERN,
     list: &lists::PATTERNS,
     artwork: Artwork::SquareOfRectangles,
 };
-static SCALES_MODE: ModeDeclaration =
-    ModeDeclaration { kind: &page_kind::SCALE, list: &lists::SCALES, artwork: Artwork::Fishbowl };
-static MIXERS_MODE: ModeDeclaration =
-    ModeDeclaration { kind: &page_kind::MIXER, list: &lists::MIXERS, artwork: Artwork::Cabinet };
-static DRAWS_MODE: ModeDeclaration =
-    ModeDeclaration { kind: &page_kind::DRAW, list: &lists::DRAWS, artwork: Artwork::Spade };
+static SCALES_MODE: ModeDeclaration = ModeDeclaration {
+    command: Command::ScalesMode,
+    kind: &page_kind::SCALE,
+    list: &lists::SCALES,
+    artwork: Artwork::Fishbowl,
+};
+static MIXERS_MODE: ModeDeclaration = ModeDeclaration {
+    command: Command::MixersMode,
+    kind: &page_kind::MIXER,
+    list: &lists::MIXERS,
+    artwork: Artwork::Cabinet,
+};
+static DRAWS_MODE: ModeDeclaration = ModeDeclaration {
+    command: Command::DrawsMode,
+    kind: &page_kind::DRAW,
+    list: &lists::DRAWS,
+    artwork: Artwork::Spade,
+};
 static GENERATORS_MODE: ModeDeclaration = ModeDeclaration {
+    command: Command::GeneratorsMode,
     kind: &page_kind::GENERATOR,
     list: &lists::GENERATORS,
     artwork: Artwork::Sierpinski,
 };
-static GROOVES_MODE: ModeDeclaration =
-    ModeDeclaration { kind: &page_kind::GROOVE, list: &lists::GROOVES, artwork: Artwork::Record };
+static GROOVES_MODE: ModeDeclaration = ModeDeclaration {
+    command: Command::GroovesMode,
+    kind: &page_kind::GROOVE,
+    list: &lists::GROOVES,
+    artwork: Artwork::Record,
+};
 
 impl SidebarMode {
     /// Every mode, in the order of their icons, the patterns, the most used, first (the user, 2026-12-14).
@@ -63,8 +80,22 @@ impl SidebarMode {
         SidebarMode::Grooves,
     ];
 
+    /// The commands that show the modes, in the modes' order.
+    pub(crate) const COMMANDS: [Command; SidebarMode::ALL.len()] = SidebarMode::commands();
+
+    /// The command of each mode, in the modes' order.
+    const fn commands() -> [Command; SidebarMode::ALL.len()] {
+        let mut commands = [SidebarMode::ALL[0].command(); SidebarMode::ALL.len()];
+        let mut at = 0;
+        while at < commands.len() {
+            commands[at] = SidebarMode::ALL[at].command();
+            at += 1;
+        }
+        commands
+    }
+
     /// The mode's icon.
-    pub fn icon(self) -> Icon {
+    pub const fn icon(self) -> Icon {
         self.declaration().kind.icon
     }
 
@@ -74,7 +105,7 @@ impl SidebarMode {
     }
 
     /// What the mode is declared to be.
-    fn declaration(self) -> &'static ModeDeclaration {
+    const fn declaration(self) -> &'static ModeDeclaration {
         match self {
             SidebarMode::Patterns => &PATTERNS_MODE,
             SidebarMode::Scales => &SCALES_MODE,
@@ -85,15 +116,14 @@ impl SidebarMode {
         }
     }
 
-    /// The command that shows the mode, as the commands' table names it.
-    pub fn command(self) -> Option<Command> {
-        let shows = |command: &Command| matches!(command.action(), Some(CommandAction::Navigate(Move::Mode(mode))) if *mode == self);
-        Command::in_key_order().find(shows)
+    /// The command that shows the mode.
+    pub const fn command(self) -> Command {
+        self.declaration().command
     }
 
     /// The mode's title: its command's text.
     pub fn title(self) -> &'static str {
-        let definition = self.command().and_then(Command::definition);
+        let definition = self.command().definition();
         definition.map_or("", |definition| definition.text)
     }
 

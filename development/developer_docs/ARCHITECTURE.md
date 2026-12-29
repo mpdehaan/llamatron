@@ -428,19 +428,21 @@ into a flat black case. Every color, size and shadow is named once in
 scanlines, and has rounded corners. Everything in the window is on it, thin
 lines of its ink between the parts: the bar of buttons at the top, the line
 over the page with the llama, the things the page belongs to and the clock, the
-sidebar's tags and its list, the page, and the legend. `styles/frame.css` draws
-what is around the page.
+sidebar while its list is open, the page, and the legend. `styles/frame.css`
+draws what is around the page.
 
 Everything on the display is drawn in its own ink and tints, its scanlines
 showing through all of it: labels and headings in the label font, values and
-lists in the number font. A button, a tab, a tag of the sidebar, a box of
-settings, a clip, a dropdown and a dialog are flat boxes with square corners,
-one outline and at most one small shadow. The buttons of a group touch. What is
-chosen or shown is in reverse video. Play and Stop have their own colors, and
-Play's triangle glows while something plays. A dropdown
-opens touching the field it opened from. A dialog has no button of its own in
-its corner and closes by ESC or by its own buttons. The display has no raised
-button, smooth panel or dimming.
+lists in the number font. A button, a tab, a box of settings, a clip, a dropdown
+and a dialog are flat boxes with square corners, one outline and at most one
+small shadow. The buttons of a group touch. What is chosen or shown is in
+reverse video, its text nearly white. In a box of settings and on the tiles of a
+sound's parts, the cursor is a fill of that same light tint. A button that is on
+is filled with a much lighter shade of the display. Play and Stop have their own
+colors, and Play's triangle glows while something plays. A dropdown opens
+touching the field it opened from. A dialog has no button of its own in its
+corner and closes by ESC or by its own buttons. The display has no raised button,
+smooth panel or dimming.
 
 A clip on Arrange shows a picture of its pattern
 (`src/drawing/src/clip_picture.rs`), one shape whatever the number of notes. The

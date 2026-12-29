@@ -51,6 +51,9 @@ groove, tracks, draws and scenes.
   unsaved changes. A click on Save saves even while it is dim.
 - The current song's name, which opens the song's settings. Its `▾` drops
   down the set's songs, to choose another or to add one with `+ Add`.
+- Patterns (`Ctrl+P`), Scales (`Ctrl+L`), Mixers (`Ctrl+M`), Draws
+  (`Ctrl+D`), Generators (`Ctrl+G`) and Grooves (`Ctrl+R`), each of which
+  opens its list in the sidebar.
 
 At its right:
 
@@ -83,14 +86,13 @@ nothing plays. Point at it to see how long the song lasts, or what loops. A
 message at the clock's left says what the last key or click did, or why it did
 nothing. The next key or click takes it away.
 
-**The sidebar.** Six tags at the left edge open the lists of the set's
-Patterns, Scales, Mixers, Draws, Generators and Grooves, also opened with
-`Ctrl+P`, `Ctrl+L`, `Ctrl+M`, `Ctrl+D`, `Ctrl+G` and `Ctrl+R`. Click a tag to
-open its list, which moves the page over, and click it again to close the
-list. llamatron starts with every list closed. A list has a search box over it
-and buttons under it. In Patterns, the patterns of each group
-are under the group's heading, which starts with `▾`. Click the `▾` to fold
-the group, and the `▸` to open it again. Click a row, or press
+**The sidebar.** Click Patterns, Scales, Mixers, Draws, Generators or Grooves
+in the top bar to open its list at the left, which moves the page over. The
+button is lit while its list is open. Click it again to close the list, or
+click another to show that list. llamatron starts with every list closed. A
+list has a search box over it and buttons under it. In Patterns, the patterns
+of each group are under the group's heading, which starts with `▾`. Click the
+`▾` to fold the group, and the `▸` to open it again. Click a row, or press
 `ENTER` on it, to open its page. Drag a pattern onto a cell of Arrange to put
 a clip of it there. When the list has more rows than fit, a thin track at
 its right edge shows how far down the list you are.
@@ -109,7 +111,7 @@ it starts, and after that as you left it.
 ## Basic Keys and Clicks
 
 - The arrows move the cursor. Left from the page's left edge goes to the
-  sidebar's list, or to its tags while no list is open, and Right comes back.
+  sidebar's list while one is open, and Right comes back.
   Up from the top of the page goes to the line over it, where Left and Right
   move along the llama and the names and `ENTER` shows the page of one. Up
   again goes to the top bar's buttons. Down from the bottom of the page goes to

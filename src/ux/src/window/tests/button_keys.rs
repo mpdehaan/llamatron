@@ -30,7 +30,7 @@ fn on_page_with_keys(address: &PageAddress, region: KeyRegion) -> UiDescriptionR
     window.session.playback.use_test_clock(&TestClock::default());
     if let PageAddress::Item { mode, name } = address {
         assert!(window.open(PageAddress::Item { mode: *mode, name: name.clone() }));
-        window.perform(choose(mode.command().expect("each mode is chosen by a command")));
+        window.perform(choose(mode.command()));
         click_sidebar_row(&mut window, name);
     } else {
         assert!(window.open(address.clone()), "{address:?} opens");

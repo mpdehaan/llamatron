@@ -17,11 +17,14 @@ export type Place = [number, number];
 /** A part of a sheet, in pixels. */
 export type Area = { x: number; y: number; width: number; height: number };
 
-/** A color as a canvas mixes it with a strength: its red, green and blue. */
-type Channels = string;
+/** A color's red, green and blue, from 0 to `FULL_CHANNEL`, and its opacity, from 0 to 1. */
+export type Channels = { red: number; green: number; blue: number; opacity: number };
 
-/** The colors a sheet is drawn in. */
-type SheetColors = { ink: Channels; ground: Channels; amber: Channels };
+/** A color as a canvas mixes it with a strength: its red, green and blue. */
+type MixedColor = string;
+
+/** The colors a sheet is drawn in: its ink, its ground, and that of what the cursor is on. */
+type SheetColors = { ink: MixedColor; ground: MixedColor; cursor: MixedColor };
 
 /** How a line is drawn: its strength from 0 to 1, its width in pixels, its dashes, and whether it is above the ground. */
 export type Stroke = { alpha: number; width: number; dash?: number[]; isRaised?: boolean };
@@ -40,7 +43,7 @@ type Shade = { from: number; to: number };
 const STOP = { start: 0, middle: 0.5, end: 1 };
 
 /** The most a channel of a color can be. */
-const FULL_CHANNEL = 255;
+export const FULL_CHANNEL = 255;
 /** How a browser writes a color that it mixed, each channel as a share of its most. */
 const MIXED_COLOR = 'color(';
 /** The fewest dots a pixel is drawn with, so that thin lines are smooth on every screen. */
@@ -56,16 +59,21 @@ const BODY_EDGE = 0.9;
 const FULL_CIRCLE = TWICE * Math.PI;
 
 /** The channels of a color as a browser gives it. */
-function channelsOf(color: string): Channels {
-  const numbers = (color.match(/[\d.]+/g) ?? []).map(Number);
-  const isMixed = color.startsWith(MIXED_COLOR);
-  const channels = [numbers[0] ?? 0, numbers[1] ?? 0, numbers.at(isMixed ? -1 : 1 + 1) ?? 0];
-  return channels.map((channel) => Math.round(isMixed ? channel * FULL_CHANNEL : channel)).join(',');
+export function channelsOf(color: string): Channels {
+  const [red = 0, green = 0, blue = 0, opacity = 1] = (color.match(/[\d.]+/g) ?? []).map(Number);
+  const scale = color.startsWith(MIXED_COLOR) ? FULL_CHANNEL : 1;
+  return { red: red * scale, green: green * scale, blue: blue * scale, opacity };
 }
 
-/** The colors a canvas's style gives: its ink, its ground and the amber of what the cursor is on. */
+/** A color a browser gives, as a canvas mixes it. */
+function mixedColorOf(color: string): MixedColor {
+  const { red, green, blue } = channelsOf(color);
+  return [red, green, blue].map(Math.round).join(',');
+}
+
+/** The colors a canvas's style gives, each by the property that has it. */
 function colorsOf({ color, outlineColor, caretColor }: CSSStyleDeclaration): SheetColors {
-  return { ink: channelsOf(color), ground: channelsOf(outlineColor), amber: channelsOf(caretColor) };
+  return { ink: mixedColorOf(color), ground: mixedColorOf(outlineColor), cursor: mixedColorOf(caretColor) };
 }
 
 /** The room a text takes, as those written before it on a sheet left it. */
@@ -164,9 +172,9 @@ export class Sheet {
     context.drawImage(canvas, -beyond, -beyond, this.width + TWICE * beyond, this.height + TWICE * beyond);
   }
 
-  private ink(alpha: number, isAmber = false): string {
-    const { ink, amber } = this.pen.colors;
-    return `rgba(${isAmber ? amber : ink},${alpha * this.strength})`;
+  private ink(alpha: number, isUnderCursor = false): string {
+    const { ink, cursor } = this.pen.colors;
+    return `rgba(${isUnderCursor ? cursor : ink},${alpha * this.strength})`;
   }
 
   private ground(alpha: number): string {
@@ -299,13 +307,13 @@ export class Sheet {
     [left, right]: [number, number],
     [from, to]: [number, number],
     thickness: number,
-    shade: Shade & { edge: number; isAmber: boolean },
+    shade: Shade & { edge: number; isUnderCursor: boolean },
   ): void {
     const { context } = this.pen;
     const [middle, half] = [(left + right) * HALF, thickness * HALF];
     const color = context.createLinearGradient(left, 0, right, 0);
-    color.addColorStop(STOP.start, this.ink(shade.from, shade.isAmber));
-    color.addColorStop(STOP.end, this.ink(shade.to, shade.isAmber));
+    color.addColorStop(STOP.start, this.ink(shade.from, shade.isUnderCursor));
+    color.addColorStop(STOP.end, this.ink(shade.to, shade.isUnderCursor));
     this.raised(() => {
       context.beginPath();
       context.moveTo(left, from - half);
@@ -320,10 +328,10 @@ export class Sheet {
   }
 
   /** A filled box. */
-  box({ x, y, width, height }: Area, alpha: number, look: { isRaised?: boolean; isAmber?: boolean } = {}): void {
+  box({ x, y, width, height }: Area, alpha: number, look: { isRaised?: boolean; isUnderCursor?: boolean } = {}): void {
     const { context } = this.pen;
     const draw = () => {
-      context.fillStyle = this.ink(alpha, look.isAmber);
+      context.fillStyle = this.ink(alpha, look.isUnderCursor);
       context.fillRect(x, y, width, height);
     };
     if (look.isRaised) {
