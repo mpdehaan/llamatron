@@ -30,9 +30,9 @@ const DOOR_EVENT = 'door-step';
 const PICTURE = 'Picture';
 const SIZE = 'Size';
 const SAVED = 'saved';
-/** How long a glass slides in or out on the headless page: no step looks at a slide halfway, and each waits for the
- * slides to end, so they end at once; the real window keeps the page's own time. */
-const SLIDE_TIME = '1ms';
+/** How long a glass slides in or out on the headless page: no step looks at a slide halfway, so they take no time; the
+ * real window has the page's own time. */
+const SLIDE_TIME = '0ms';
 
 const [dist, width, height] = process.argv.slice(2);
 const browser = await webkit.launch({ headless: true });
