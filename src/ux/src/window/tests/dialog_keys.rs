@@ -117,11 +117,13 @@ fn no_command_reaches_past_an_open_dialog() {
     }
 }
 
-/// Space chooses in a dropdown over a scene's page, where it plays from the scene while none is open, and starts nothing.
+/// Space chooses in a dropdown over a scene's page, where it plays from the scene while none is open, and starts nothing:
+/// the first groove after no groove, which the song has too.
 #[test]
 fn space_chooses_in_a_dropdown_and_plays_nothing_behind_it() {
     let mut reader = on_dropdown();
     let before = reader.value(MSG_GROOVE_LABEL).map(str::to_string);
+    reader.press(Key::Down);
     reader.press(Key::Down);
     reader.press(Key::Space);
     assert!(!reader.is_subwindow_open(), "Space chooses");

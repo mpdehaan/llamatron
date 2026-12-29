@@ -7,7 +7,6 @@
 use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::plain::AsPlain as _;
 use llamatron_strings::spoken::as_words;
-use llamatron_strings::{labels, marks};
 
 use crate::file::constants::file_format::SetSectionWords;
 use crate::objects::groove::choice::{groove_label, groove_place, GrooveChoice};
@@ -45,23 +44,23 @@ pub(crate) fn scale_choices(set: &Setlist) -> Vec<LabeledChoice> {
     plain_choices(&set.names_in(SetSectionWords::SCALES))
 }
 
-/// Every groove, the factory grooves' and the set's own, each by its label in its place among the grooves.
-pub(crate) fn groove_choices(set: &Setlist) -> Vec<LabeledChoice> {
+/// The names of every groove, the factory grooves' and the set's own, each in its place among the grooves.
+fn groove_names(set: &Setlist) -> Vec<&str> {
     let own = set.names_in(SetSectionWords::GROOVES);
     let mut names: Vec<&str> = FACTORY_GROOVE_NAMES.iter().copied().chain(own).collect();
     names.sort_by_key(|name| groove_place(name));
     names
-        .into_iter()
-        .map(|name| LabeledChoice::word(name, groove_label(name).to_string()))
-        .collect()
 }
 
-/// The choices of a Groove that may be off: no groove here, whatever else chooses one, then every groove.
-pub(crate) fn groove_or_off_choices(set: &Setlist) -> Vec<LabeledChoice> {
-    let off = LabeledChoice::of(
-        GrooveChoice::Without.to_plain(),
-        labels::MSG_GROOVE_OFF_OPTION.to_string(),
-    )
-    .with_short(marks::MSG_GROOVE_OFF_SHOWN.to_string());
-    std::iter::once(off).chain(groove_choices(set)).collect()
+/// Every groove a song may play, each by its label.
+pub(crate) fn song_groove_choices(set: &Setlist) -> Vec<LabeledChoice> {
+    let choice = |name| LabeledChoice::word(name, groove_label(name).to_string());
+    groove_names(set).into_iter().map(choice).collect()
+}
+
+/// Every groove a scene or a track may choose, each by its label, the one that plays straight as no groove at all.
+pub(crate) fn groove_choices(set: &Setlist) -> Vec<LabeledChoice> {
+    let plain = |name| GrooveChoice::from_name(name).to_plain();
+    let choice = |name| LabeledChoice::of(plain(name), groove_label(name).to_string());
+    groove_names(set).into_iter().map(choice).collect()
 }

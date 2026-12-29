@@ -32,7 +32,7 @@ the page plays the song from this scene.
 | Repeat | How many times the scene plays, from 1 to 999. |
 | Launch together | Starts every clip of the scene together in live playback. It is on by default. When it is off, each clip starts only when the clip above it passes on a start. See [Playing Live](PLAYING_LIVE.md). |
 | Scale | A scale for this scene, in place of the song's. `Bksp` goes back to the song's. |
-| Groove | A groove for this scene, in place of the song's. `off` plays it straight. `Bksp` goes back to the song's. See [Choosing a Groove](GROOVES.md#choosing-a-groove). |
+| Groove | A groove for this scene, in place of the song's. `(no groove)` plays it straight. `Bksp` goes back to the song's. See [Choosing a Groove](GROOVES.md#choosing-a-groove). |
 | Tempo | A percentage of the song's tempo, from 10% to 400%, shown as `125% (150 BPM)`. A scene that sets none shows `100% (120 BPM)`. `Bksp` goes back to the song's. The result stays between 20 and 999 BPM. |
 | Velocity | How loud the scene is, from 0% to 200%. The default is 100%. See [Velocity and Velocity Ramps](#velocity-and-velocity-ramps). |
 

@@ -35,7 +35,7 @@ use crate::objects::choices::live_responsiveness::{LiveResponsiveness, LIVE_RESP
 use crate::objects::ids::TrackId;
 use crate::objects::pattern::settings::grouping_choices;
 pub use crate::objects::pattern::settings::{ENTRY_SIZE, GROUPING, TIME_SIGNATURE};
-use crate::objects::row_choices::{groove_choices, plain_choices, scale_choices};
+use crate::objects::row_choices::{plain_choices, scale_choices, song_groove_choices};
 use crate::objects::setlist::Setlist;
 pub use crate::objects::setlist::DESCRIPTION;
 use crate::objects::song::genres::{GENRES, SUBGENRES};
@@ -216,7 +216,7 @@ fn scales(_song: &Song, around: &SongContext<'_>) -> Vec<LabeledChoice> {
 
 /// Every groove, in its place among the grooves.
 fn grooves(_song: &Song, around: &SongContext<'_>) -> Vec<LabeledChoice> {
-    groove_choices(around.set)
+    song_groove_choices(around.set)
 }
 
 fn genres(_song: &Song, _around: &SongContext<'_>) -> Vec<LabeledChoice> {

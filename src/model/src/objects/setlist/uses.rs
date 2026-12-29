@@ -39,7 +39,7 @@ fn scene_mentions(scene: &Scene, section: &str, name: &str) -> bool {
     match section {
         SetSectionWords::SCALES => scene.own(&scene::SCALE).as_deref() == Some(name),
         SetSectionWords::GROOVES => {
-            scene.own(&scene::GROOVE) == Some(GrooveChoice::Named(name.to_string()))
+            scene.own(&scene::GROOVE) == Some(GrooveChoice::from_name(name))
         }
         _ => {
             is_generator_section(section)
@@ -52,7 +52,7 @@ fn scene_mentions(scene: &Scene, section: &str, name: &str) -> bool {
 fn track_mentions(track: &Track, section: &str, name: &str) -> bool {
     match section {
         SetSectionWords::GROOVES => {
-            track.own(&track::GROOVE) == Some(GrooveChoice::Named(name.to_string()))
+            track.own(&track::GROOVE) == Some(GrooveChoice::from_name(name))
         }
         _ => {
             is_generator_section(section)

@@ -16,12 +16,10 @@ use llamatron_engine::realizer::TEST_SEED;
 use llamatron_engine::said_lines::line_notes;
 use llamatron_engine::timing::timed_events;
 use llamatron_math::Rational;
-use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::clip::ClipSlot;
-use llamatron_model::objects::groove::Groove;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::pattern::WORDS;
-use llamatron_model::objects::setlist::{Item, Setlist};
+use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::objects::{scene, song};
 use llamatron_playback::constants::spec;
@@ -30,7 +28,9 @@ use llamatron_playback::offline::{render_song, SongToRender};
 use llamatron_strings::labels::MSG_DEFAULT_WORDS;
 use llamatron_synthesis::dsp::testing::loudest_of;
 use llamatron_synthesis::synth::oscillators::speech::{LineFit, SpeechCue};
-use llamatron_tests::scenarios::{first_clip, pattern_of, rendered, song_of_pattern, STEP_SIZE};
+use llamatron_tests::scenarios::{
+    first_clip, pattern_of, rendered, song_of_pattern, swung, STEP_SIZE,
+};
 use llamatron_tests::sounds::speech;
 use llamatron_tests::{test_names, track_id};
 
@@ -288,20 +288,6 @@ fn under_note_trigger_a_scenes_repeat_goes_on_and_a_scene_launched_afresh_says_t
     let (first_play, repeat, next_scene) = (0, BAR_STEPS as u16, 0);
     let expected = vec![Some(first_play), Some(repeat), Some(next_scene)];
     assert_eq!(first_line_of_each_play(&played.set()), expected);
-}
-
-/// A groove of quarter-note cells moving every second quarter later by half a quarter, and its name.
-const SWING_CELLS: [i64; 2] = [0, 50];
-const SWING: &str = "quarter swing";
-
-/// The set with its song playing the swing groove.
-fn swung(mut set: Setlist) -> Setlist {
-    let quarter = Rational::new(STEP_SIZE.0, STEP_SIZE.1);
-    let groove = Groove::of_cells(&SWING_CELLS, quarter).expect("the groove");
-    set.add_item(SetSectionWords::GROOVES, SWING, Item::Groove(groove)).expect("the groove");
-    let song = set.song_mut(spec::SONG).expect("the song");
-    song.set(&song::GROOVE, Some(SWING.to_string())).expect("the groove just added");
-    set
 }
 
 /// Where each piece the first scene's clip says is heard, in whole notes, as playback sends it.

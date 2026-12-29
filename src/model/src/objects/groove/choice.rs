@@ -39,6 +39,17 @@ pub enum GrooveChoice {
     Without,
 }
 
+impl GrooveChoice {
+    /// The choice of a groove of a name: no groove at all for the factory groove that plays straight.
+    pub(crate) fn from_name(name: &str) -> GrooveChoice {
+        if name == GrooveWords::NO_GROOVE {
+            GrooveChoice::Without
+        } else {
+            GrooveChoice::Named(name.to_string())
+        }
+    }
+}
+
 impl NamesItems for GrooveChoice {
     fn renamed(self, rename: &Rename<'_>) -> GrooveChoice {
         match self {
@@ -59,7 +70,7 @@ impl AsPlain for GrooveChoice {
 
     fn from_plain(plain: &PlainValue) -> Option<GrooveChoice> {
         match plain {
-            PlainValue::Text(name) => Some(GrooveChoice::Named(name.clone())),
+            PlainValue::Text(name) => Some(GrooveChoice::from_name(name)),
             PlainValue::Flag(false) => Some(GrooveChoice::Without),
             _ => None,
         }

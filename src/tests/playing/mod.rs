@@ -13,6 +13,7 @@ mod accompaniment_strum;
 mod arranged_length;
 #[cfg(target_os = "macos")]
 mod buffer_sizes;
+mod chosen_grooves;
 mod default_velocity;
 mod empty_scene;
 mod every_set;

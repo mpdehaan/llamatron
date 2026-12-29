@@ -186,9 +186,9 @@ from another track, and a CC moves a filter.
 
 A twelve-bar organ shuffle in G minor, in the style of a sixties organ trio.
 The song uses the groove `8th swing 66`. The pedals and pads have other
-grooves, and the drums are `off`, so they play on the grid. Scenes play it
-straight, behind the beat and with a harder shuffle. A track's groove overrides
-the scene's, and a scene's overrides the song's.
+grooves, and the drums have `(no groove)`, so they play on the grid. Scenes
+play it straight, behind the beat and with a harder shuffle. A track's groove
+overrides the scene's, and a scene's overrides the song's.
 
 [`examples/learning/09_groove.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/09_groove.yml)
 · G minor · 130 BPM · 1:51 · 5 scenes · 5 tracks

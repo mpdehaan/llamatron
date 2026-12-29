@@ -26,8 +26,9 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_strings::text::errors::ERR_CANT_DELETE_TITLE;
 use llamatron_strings::text::labels::{
-    PageName, MSG_GROOVE_LABEL, MSG_NAME_LABEL, MSG_NO_GROOVE_LABEL,
+    PageName, MSG_GROOVE_LABEL, MSG_NAME_LABEL, MSG_NO_GROOVE_LABEL, MSG_SONG_OPTION,
 };
+use llamatron_strings::text::marks::MSG_SCENE_OR_SONG_GROOVE_SHOWN;
 
 use crate::description::list::UiListRow;
 use crate::looks::lists::shown_mode;
@@ -452,19 +453,15 @@ fn listed_grooves(reader: &mut UiDescriptionReader) -> Vec<String> {
     items.filter_map(|row| row.cells.first().cloned()).collect()
 }
 
-/// The grooves the picker of a page's Groove offers, by their labels, in its order: the page opened by a double click
-/// on a place of Arrange, the picker by a click on its Groove; the picker and the page closed after.
-fn offered_grooves(
-    reader: &mut UiDescriptionReader,
-    place: &Focus,
-    grooves: &[String],
-) -> Vec<String> {
+/// What the picker of a page's Groove offers, by its labels, in its order: the page opened by a double click on a place
+/// of Arrange, the picker by a click on its Groove; the picker and the page closed after.
+fn offered_grooves(reader: &mut UiDescriptionReader, place: &Focus) -> Vec<String> {
     assert!(reader.click_place(place, UiClickCount::Double), "{place:?} opens its page");
     assert!(
         reader.click(MSG_GROOVE_LABEL, UiClickCount::Single),
         "the page of {place:?} shows a Groove"
     );
-    let offered = reader.subwindow_rows().into_iter().filter(|row| grooves.contains(row)).collect();
+    let offered = reader.subwindow_rows();
     reader.press(Key::Escape);
     reader.press(Key::Escape);
     offered
@@ -485,21 +482,24 @@ fn the_straight_groove_stands_first_in_the_grooves_list() {
 }
 
 /// The pickers of the song's, a scene's and a track's Groove offer the grooves in the Grooves list's order, the groove
-/// that plays straight first, after the choices that stand for no groove of their own.
+/// that plays straight first, as the one choice of no groove; a scene's after the song's groove, and a track's after its
+/// scene's or its song's.
 #[test]
-fn the_straight_groove_stands_first_in_every_groove_picker() {
+fn a_groove_picker_offers_no_groove_once_then_the_grooves_by_name() {
     let mut reader = UiDescriptionReader::new();
     own_groove_named_ahead(&mut reader);
     let listed = listed_grooves(&mut reader);
     assert_eq!(listed.first().map(String::as_str), Some(MSG_NO_GROOVE_LABEL), "{listed:?}");
     let scene = reader.scene_header(TEST_SCENE).expect("Arrange shows the scene");
     let track = reader.track_header(TEST_TRACK).expect("Arrange shows the track");
-    for place in [Focus::Corner, scene, track] {
-        assert_eq!(
-            offered_grooves(&mut reader, &place, &listed),
-            listed,
-            "the picker of {place:?}"
-        );
+    for (place, from_above) in [
+        (Focus::Corner, None),
+        (scene, Some(MSG_SONG_OPTION)),
+        (track, Some(MSG_SCENE_OR_SONG_GROOVE_SHOWN)),
+    ] {
+        let above: Vec<String> = from_above.map(str::to_string).into_iter().collect();
+        let expected = [above, listed.clone()].concat();
+        assert_eq!(offered_grooves(&mut reader, &place), expected, "the picker of {place:?}");
     }
 }
 

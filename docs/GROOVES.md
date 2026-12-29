@@ -6,13 +6,14 @@ playback and in every export.
 ## Choosing a Groove
 
 Choose a groove for the whole song on the [Song tab](MODEL.md#song-tab).
-Choose another for one scene or track on its own page, or `off` to play it
-straight. Dragging a groove from the sidebar onto a scene, a track's name or
+Choose another for one scene or track on its own page, or `(no groove)` to play
+it straight. Dragging a groove from the sidebar onto a scene, a track's name or
 Arrange's top left corner, which is the song's, also sets its Groove.
 
 A track's groove is used before the scene's, and the scene's before the
-song's. `off` on either always plays straight. A kick track set to `off` stays
-straight in a swung scene.
+song's. `(no groove)` on either always plays straight: a kick track set to it
+stays straight in a swung scene, and a scene set to it plays its tracks with
+grooves of their own straight too.
 
 ## Factory Grooves
 
@@ -30,8 +31,9 @@ its page to make a version that can. A copy of `8th swing 58` is named
 ## Grooves List
 
 Click Grooves in the top bar, or press `Ctrl+R`, to list the factory grooves
-and the set's own. `(no groove)` is first in the list and in every
-Groove's picker. The other grooves follow by name.
+and the set's own. `(no groove)` is first in the list, and the other grooves
+follow by name. A Groove's picker lists them in the same order, after
+`(song)` for a scene and `(from scene or song)` for a track.
 
 | Key | What it does |
 | --- | --- |

@@ -6,8 +6,9 @@
 use llamatron_core::editing::described::HasSettings as _;
 
 use super::*;
-use crate::file::constants::file_format::{FileLayout, SceneWords};
+use crate::file::constants::file_format::{FileLayout, GrooveWords, SceneWords};
 use crate::objects::generators::constants::generators;
+use crate::objects::groove::choice::GrooveChoice;
 use crate::objects::track_type::TrackType;
 
 /// The made-up set's names.
@@ -84,6 +85,16 @@ fn a_scale_groove_or_generator_the_set_lacks_is_left_out_and_one_it_has_kept() {
         vec![(SceneWords::SCALE, Data::text(MINOR)), (SceneWords::GROOVE, Data::text(SWING))];
     let scene = read(known).expect("the scene opens");
     assert_eq!(scene.to_data().get(SceneWords::SCALE), Some(&Data::text(MINOR)));
+}
+
+/// A scene's file says no groove as false or by the name of the factory groove that plays straight, and both open as one
+/// choice.
+#[test]
+fn no_groove_is_one_choice_however_the_file_says_it() {
+    for written in [Data::Bool(false), Data::text(GrooveWords::NO_GROOVE)] {
+        let scene = read(vec![(SceneWords::GROOVE, written)]).expect("the scene opens");
+        assert_eq!(scene.own(&GROOVE), Some(GrooveChoice::Without));
+    }
 }
 
 #[test]

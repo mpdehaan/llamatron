@@ -11,11 +11,12 @@ use llamatron_model::objects::track_type::TrackType;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::set_session::SetSession;
-use llamatron_strings::text::labels::MSG_GROOVE_LABEL;
+use llamatron_strings::text::labels::{PageName, MSG_GROOVE_LABEL};
 use llamatron_strings::text::window::MSG_WINDOW_FILTER_PLACEHOLDER;
 
+use super::ARRANGE_KEY;
 use crate::testing::constants::{
-    JUMP_KEY, KIT_TRACK, MANIPULATE_KEY, NO_CHOICE, TEST_SCENE, TEST_TRACK,
+    COPY_ITEM_KEY, JUMP_KEY, KIT_TRACK, MANIPULATE_KEY, NO_CHOICE, TEST_SCENE, TEST_TRACK,
 };
 use crate::testing::{subwindow_tabs, UiDescriptionReader};
 use crate::window::input::{UiChosenAction, UiClickCount, UiUserInput};
@@ -28,6 +29,8 @@ const MOST_NOT_SEARCHED: usize = 9;
 /// The word the patterns a test adds are named from, which no other has, and their steps.
 const ADDED_PATTERN: &str = "q-z";
 const ADDED_STEPS: i64 = 16;
+/// The factory groove that a test copies.
+const COPIED_GROOVE: &str = "8th swing 58";
 
 /// Type a text a key at a time.
 pub(super) fn type_text(reader: &mut UiDescriptionReader, text: &str) {
@@ -48,9 +51,14 @@ fn holding(names: &[String], text: &str) -> Vec<String> {
     names.iter().filter(|name| name.to_lowercase().contains(text)).cloned().collect()
 }
 
-/// The reader with the dropdown of a scene's Groove open, and its rows.
+/// The reader with the dropdown of a scene's Groove open, and its rows, in a set with a groove of its own, the copy of a
+/// factory groove, so that the dropdown is long enough to be searched.
 fn on_groove_dropdown() -> (UiDescriptionReader, Vec<String>) {
     let mut reader = UiDescriptionReader::new();
+    assert!(reader.click_mode(PageName::GROOVES));
+    assert!(reader.click(COPIED_GROOVE, UiClickCount::Single));
+    reader.press(COPY_ITEM_KEY);
+    reader.press(ARRANGE_KEY);
     let scene = reader.scene_header(TEST_SCENE).expect("Arrange shows the scene");
     assert!(reader.click_place(&scene, UiClickCount::Double));
     assert!(reader.move_to(MSG_GROOVE_LABEL));

@@ -8,8 +8,8 @@ description: |-
 
   A groove is a row of timing amounts, chosen on the Grooves page, that moves notes off the
   grid when the song is exported: swing, a shuffle, a push, or a lazy feel behind the beat.
-  The song chooses one, a scene or a track can choose another, and off anywhere plays
-  straight. The track's choice wins, then the scene's, then the song's.
+  The song chooses one, a scene or a track can choose another, and (no groove) on either
+  plays straight. The track's choice wins, then the scene's, then the song's.
 
   The tune is llamatron's own, in the spirit of a sixties organ trio: a two-bar tonewheel organ lick
   over a minor blues, with the organ's pedals walking root and fifth underneath and seventh
@@ -20,16 +20,16 @@ description: |-
   The song's groove is the factory shuffle 8th swing 66, and the tracks choose like this:
   the lead and the hats choose nothing, so they take the scene's or the song's; the pedals
   always play the lighter 8th swing 58, so they sit a little tighter than the lead; the pads
-  always play swing 62 on 16ths, which swings the arpeggio; and the drums are off, which
+  always play swing 62 on 16ths, which swings the arpeggio; and the drums have (no groove), which
   changes nothing while they play on the beat but keeps the kick and snare on the grid when a
   scene drags everything else late.
 
   Scene 1, The shuffle: everything as above.
-  Scene 2, Straight: the scene's groove is off, so every track plays straight, the pedals and
+  Scene 2, Straight: the scene has (no groove), so every track plays straight, the pedals and
   pads included.
   Scene 3, Behind the beat: the scene chooses behind the beat, a groove of the set's own that
   plays on-beats 12% of an eighth late and off-beats 44% late. The lead and hats drag behind
-  the kick and snare, which stay on the grid because the drums are off, while the pedals and
+  the kick and snare, which stay on the grid as the drums have (no groove), while the pedals and
   pads keep their own grooves.
   Scene 4, Hard shuffle: the scene chooses hard shuffle, another of the set's own, heavier
   than the factory 8th swing 66.

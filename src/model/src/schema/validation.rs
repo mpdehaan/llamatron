@@ -234,7 +234,7 @@ pub(crate) fn check_generator_names(
     }
 }
 
-/// A groove chosen: blank, off, or a groove the song has.
+/// A groove chosen: blank, no groove, or a groove the song has.
 pub(crate) fn check_groove_choice(
     value: &Data,
     names: Option<&dyn KnownNames>,

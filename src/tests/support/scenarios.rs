@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A scenario's pattern built step by step, the song that plays it, a generator listed for its clip, and that song as
-//! the tests hear it: played into clips with the tests' seed, the clip a track plays in its first scene, the chords a
-//! clip sounds, a MIDI device it plays through, and a player of the song.
+//! A scenario's pattern built step by step, the song that plays it, a generator listed for its clip, a groove the song
+//! plays with, and that song as the tests hear it: played into clips with the tests' seed, the clip a track plays in
+//! its first scene, the chords a clip sounds, a MIDI device it plays through, and a player of the song.
 
 use std::collections::BTreeSet;
 
@@ -22,6 +22,7 @@ use llamatron_model::file::constants::file_format::{
 use llamatron_model::objects::clip::{ClipSlot, GENERATORS};
 use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
 use llamatron_model::objects::generators::GeneratorSettings;
+use llamatron_model::objects::groove::Groove;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::{Instrument, DEVICE};
 use llamatron_model::objects::pattern::{Pattern, WORDS};
@@ -110,6 +111,20 @@ pub fn list_generator(set: &mut Setlist, track: &str, kind: &str, settings: Gene
     let clip = song.scene_mut(0).and_then(|scene| scene.clip_slot_mut(track)).expect("the clip");
     clip.set(&GENERATORS, Some(vec![test_names::TRIED.to_string()])).expect("it listed");
     set.check_references().expect("the song reads");
+}
+
+/// A groove of quarter-note cells moving every second quarter later by half a quarter, and its name.
+const SWING_CELLS: [i64; 2] = [0, 50];
+pub const SWING: &str = "quarter swing";
+
+/// The set with its song playing the swing groove.
+pub fn swung(mut set: Setlist) -> Setlist {
+    let quarter = Rational::new(STEP_SIZE.0, STEP_SIZE.1);
+    let groove = Groove::of_cells(&SWING_CELLS, quarter).expect("the groove");
+    set.add_item(SetSectionWords::GROOVES, SWING, Item::Groove(groove)).expect("the groove");
+    let song = set.song_mut(spec::SONG).expect("the song");
+    song.set(&song::GROOVE, Some(SWING.to_string())).expect("the groove just added");
+    set
 }
 
 /// Where a track that plays a MIDI device sends its events.

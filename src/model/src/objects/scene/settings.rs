@@ -18,7 +18,7 @@ use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::picker::ResetChoice;
-use llamatron_core::editing::plain::PlainValue;
+use llamatron_core::editing::plain::{AsPlain as _, PlainValue};
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::NearestValueError;
@@ -44,7 +44,7 @@ use crate::objects::generators::registry::listed_generators;
 use crate::objects::groove::choice::GrooveChoice;
 use crate::objects::ids::SceneId;
 use crate::objects::naming::{comment_name_refused, rename_prompt};
-use crate::objects::row_choices::{groove_or_off_choices, scale_choices};
+use crate::objects::row_choices::{groove_choices, scale_choices};
 use crate::objects::setlist::Setlist;
 use crate::objects::song::{self, Song};
 use crate::schema::validation::{
@@ -350,12 +350,12 @@ fn scales(_scene: &Scene, around: &SceneContext<'_>) -> Vec<LabeledChoice> {
 }
 
 fn grooves(_scene: &Scene, around: &SceneContext<'_>) -> Vec<LabeledChoice> {
-    groove_or_off_choices(around.set)
+    groove_choices(around.set)
 }
 
 /// The song's groove, which a scene plays where it chooses none.
 fn song_groove(_scene: &Scene, around: &SceneContext<'_>) -> PlainValue {
-    PlainValue::Text(around.song.get(&song::GROOVE))
+    GrooveChoice::from_name(&around.song.get(&song::GROOVE)).to_plain()
 }
 
 /// The title of the box that the scene is renamed in, by the name it is shown by among the song's scenes.

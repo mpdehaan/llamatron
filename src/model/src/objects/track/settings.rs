@@ -13,7 +13,7 @@ use llamatron_core::editing::kinds::optional_list::OptionalListKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::picker::ResetChoice;
-use llamatron_core::editing::plain::PlainValue;
+use llamatron_core::editing::plain::{AsPlain as _, PlainValue};
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
@@ -32,7 +32,7 @@ use crate::objects::groove::choice::GrooveChoice;
 use crate::objects::ids::TrackId;
 use crate::objects::instrument::Instrument;
 use crate::objects::naming::comment_name_refused;
-use crate::objects::row_choices::groove_or_off_choices;
+use crate::objects::row_choices::groove_choices;
 use crate::objects::scene;
 use crate::objects::setlist::Setlist;
 use crate::objects::song::{self, Song};
@@ -147,7 +147,7 @@ impl<'a> HasLayout<TrackContext<'a>> for Track {
         entries.extend(lanes);
         entries.extend([
             ObjectSetting::of(&GROOVE)
-                .offering(|_, around: &TrackContext<'_>| groove_or_off_choices(around.set))
+                .offering(|_, around: &TrackContext<'_>| groove_choices(around.set))
                 .naming(SetSectionWords::GROOVES)
                 .inherited_from(InheritedFrom::Song, song_groove)
                 .unset_label(scene_or_song_groove)
@@ -177,7 +177,7 @@ fn cc_lane<'a>(lane: usize) -> ObjectSetting<Track, TrackContext<'a>> {
 
 /// The song's groove, which a track plays where neither it nor its scene chooses one.
 fn song_groove(_track: &Track, around: &TrackContext<'_>) -> PlainValue {
-    PlainValue::Text(around.song.get(&song::GROOVE))
+    GrooveChoice::from_name(&around.song.get(&song::GROOVE)).to_plain()
 }
 
 /// What a track's Groove shows while it chooses none and some scene of its song chooses one: that the scene's or the
