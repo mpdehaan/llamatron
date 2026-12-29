@@ -295,7 +295,7 @@
   text-overflow: ellipsis;
 }
 
-/* The sidebar beside the page while a list is open, its left edge on the bar's lines' left end. */
+/* The sidebar beside the page while a list is open, its list starting under the llama's button. */
 .middle {
   display: flex;
   flex: 1;
@@ -308,7 +308,7 @@
   flex-direction: column;
   flex-shrink: 0;
   width: var(--sidebar-width);
-  padding: var(--sidebar-top-room) var(--sidebar-page-room) var(--part-line-inset) var(--part-line-inset);
+  padding: var(--sidebar-top-room) var(--sidebar-page-room) var(--part-line-inset) var(--chevron-margin);
   box-sizing: border-box;
 }
 
@@ -444,11 +444,16 @@
   display: none;
 }
 
-/* The legend's square, a frame with its letter in it, and a second frame inside the first while the legend is shown. */
-.legend-square {
+/* The squares at the page's lower right corner, which touch: each a frame with its letter in it, and a second frame
+   inside the first while what it shows is shown. A letter drawn as an icon is as heavy as the label font's. */
+.legend-squares {
   position: absolute;
   right: var(--legend-square-right);
   bottom: var(--legend-square-foot);
+  display: flex;
+}
+
+.legend-square {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -462,7 +467,17 @@
   cursor: pointer;
 }
 
-.legend-square.shown {
+.legend-square > .icon {
+  overflow: visible;
+  stroke: currentColor;
+  stroke-width: 45;
+}
+
+.legend-square:not(:first-child) {
+  margin-left: calc(-1 * var(--heavy-line));
+}
+
+.legend-square.lit {
   box-shadow:
     inset 0 0 0 var(--heavy-line) var(--glass-backlight),
     inset 0 0 0 calc(2 * var(--heavy-line)) var(--glass-ink);

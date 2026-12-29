@@ -502,14 +502,14 @@ export async function dropFile(path: string): Promise<null> {
   return null;
 }
 
-/** The button or icon a person would point at by what it says under the pointer, clicked: its classes after the
- * answer. */
+/** The button or icon a person would point at by what it says under the pointer, clicked at its middle, where the glass
+ * around an open dialog may be drawn over it: its classes after the answer. */
 export async function button(hint: string): Promise<object> {
   const found = titled(hint);
   if (!found) {
     return { error: `no button says ${hint}` };
   }
-  clickOn(found);
+  clickOn(document.elementFromPoint(...middle(found)) ?? found);
   await lastAnswer;
   await painted();
   return { classes: titled(hint)?.className ?? null };

@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The legend at the foot of the glass: the key that goes back, then the page's own commands whose keys act where its
-//! cursor is and do what no click on the page does; and the square that shows and hides it (LOOP-1.2).
+//! cursor is and do what no click on the page does; and the squares beside it (LOOP-1.2).
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::commands::availability::CommandScope;
@@ -22,15 +22,16 @@ const GLOBAL_SCOPES: [CommandScope; 3] =
     [CommandScope::Everywhere, CommandScope::SidebarList, CommandScope::SidebarModes];
 
 impl UiWindow {
-    /// The legend and its square: no keys, and no room for any, while it is hidden. A dialog or a dropdown open over the
-    /// page leaves its keys as they were, so that the page under it never changes.
+    /// The legend and the squares beside it: no keys, and no room for any, while it is hidden. A dialog or a dropdown
+    /// open over the page leaves its keys as they were, so that the page under it never changes.
     pub(crate) fn legend(&self) -> UiLegendDescription {
-        let square = bar_buttons(&self.dispatcher(), &[LEGEND_BUTTONS]).pop();
-        if self.session.document.global().get(&LEGEND) {
+        let squares = bar_buttons(&self.dispatcher(), &[LEGEND_BUTTONS]);
+        let is_shown = self.session.document.global().get(&LEGEND);
+        if is_shown {
             let keys = legend_of(&self.page_dispatcher());
-            UiLegendDescription { square, keys, rooms: self.legend_rooms() }
+            UiLegendDescription { squares, is_shown, keys, rooms: self.legend_rooms() }
         } else {
-            UiLegendDescription { square, ..UiLegendDescription::default() }
+            UiLegendDescription { squares, ..UiLegendDescription::default() }
         }
     }
 }

@@ -10,7 +10,7 @@
 //! by Arrange's keys; the first row of every sidebar mode, opened the same three ways; a track's number field stepped,
 //! cleared, typed and kept at its end; every button of the top bar but those that sound or ask the system for a file;
 //! the power button, the box switched off and woken by a click on a cell and by a key, the window then as before; the
-//! keys from a scene's header to the power button, and at every step one thing at most under the keys' cursor and no
+//! keys from a scene's header to the top bar's last button, and at every step one thing at most under the cursor and no
 //! button holding the web engine's focus; the keys list opened and closed, Help's two tabs whole at the least size and
 //! a large one, its keys list reached whole by its chevrons at the least size; the top bar whole at the least size,
 //! every button of it reached by the arrows there; a scale added from the sidebar, renamed and deleted. Each page is
@@ -338,7 +338,7 @@ pub(crate) fn open_and_leave_every_kind_of_page(tour: &mut UiTour) {
 pub(crate) fn reach_every_region_by_the_arrows(tour: &mut UiTour) {
     let mut walk = UiMainPaths::new(tour);
     the_whole_window_is_reached_by_the_arrows_alone(&mut walk);
-    the_keys_leave_a_scene_for_the_power_button_one_thing_under_the_cursor_at_each_step(&mut walk);
+    the_keys_leave_a_scene_for_silence_one_thing_under_the_cursor_at_each_step(&mut walk);
 }
 
 /// A pattern's drawings, the top bar, the status, the Instrument page's tab box, a track's boxes, a mixer's
@@ -1024,10 +1024,10 @@ fn the_whole_window_is_reached_by_the_arrows_alone(walk: &mut UiMainPaths<'_>) {
     the_sidebars_foot_is_reached_by_the_arrows_alone(walk);
 }
 
-/// From a scene's header the keys cross Left to the sidebar and back, climb Up to the top bar and run Right to the
-/// power button, its last key, and at each step one thing at most shows the keys' cursor, so that ENTER never presses
-/// what the person cannot see is chosen (the scene's header stayed lit while the power button took ENTER).
-fn the_keys_leave_a_scene_for_the_power_button_one_thing_under_the_cursor_at_each_step(
+/// From a scene's header the keys cross Left to the sidebar and back, climb Up to the top bar and run Right to Silence,
+/// its last button, and at each step one thing at most shows the keys' cursor, so that ENTER never presses what the
+/// person cannot see is chosen.
+fn the_keys_leave_a_scene_for_silence_one_thing_under_the_cursor_at_each_step(
     walk: &mut UiMainPaths<'_>,
 ) {
     let Some(UiArrangeFirsts { scene, .. }) = UiArrangeFirsts::needed(walk) else {
@@ -1045,10 +1045,11 @@ fn the_keys_leave_a_scene_for_the_power_button_one_thing_under_the_cursor_at_eac
         }
     }
     let on = walk.keys_cursor().top_bar;
-    walk.tour.expect(on.as_deref() == Some("Power"), format!("the top bar's last key is {on:?}"));
+    let last = format!("{:?}", Command::Silence);
+    walk.tour.expect(on.as_ref() == Some(&last), format!("the top bar's last button is {on:?}"));
     walk.tour.press(&[DOWN]);
     walk.back_to_arrange();
-    walk.arrange_still_opens("the keys' climb from a scene to the power button");
+    walk.arrange_still_opens("the keys' climb from a scene to Silence");
 }
 
 /// In the Patterns mode, Down off its list's end reaches the foot's buttons, every one of which Left and Right reach,

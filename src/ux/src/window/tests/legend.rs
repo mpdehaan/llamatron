@@ -31,8 +31,25 @@ fn start(settings: &Path) -> UiDescriptionReader {
 
 /// The state the legend's square shows, and whether the legend has keys.
 fn square_and_keys(reader: &UiDescriptionReader) -> (Option<Availability>, bool) {
-    let square = reader.legend_square().map(|button| button.availability);
-    (square, !reader.legend_entries().is_empty())
+    let squares = reader.legend_squares();
+    let square = squares.iter().find(|button| button.action == Command::Legend);
+    (square.map(|button| button.availability), !reader.legend_entries().is_empty())
+}
+
+/// Help's square is beside the legend's, which is in the corner, whether the legend is shown or not, and a click on it
+/// opens Help.
+#[test]
+fn help_is_beside_the_legends_square_and_a_click_on_it_opens_help() {
+    let mut reader = UiDescriptionReader::of(test_window());
+    let squares = |reader: &UiDescriptionReader| -> Vec<Command> {
+        reader.legend_squares().iter().map(|button| button.action).collect()
+    };
+    let help_and_legend = [Command::KeysList, Command::Legend];
+    assert_eq!(squares(&reader), help_and_legend, "while the legend is shown");
+    reader.send(choose(Command::Legend));
+    assert_eq!(squares(&reader), help_and_legend, "while it is hidden");
+    reader.send(choose(Command::KeysList));
+    assert_eq!(reader.subwindow_title(), Some(ActionTitle::HELP));
 }
 
 /// The legend is shown the first time the program starts; a click on its square hides it, and it is hidden the next time

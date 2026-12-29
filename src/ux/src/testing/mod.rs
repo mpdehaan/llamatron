@@ -507,9 +507,9 @@ impl UiDescriptionReader {
         keys.map(|key| (key.keys.as_str(), key.title.as_str())).collect()
     }
 
-    /// The square that shows and hides the legend.
-    pub fn legend_square(&self) -> Option<&UiBarButton> {
-        self.legend.as_ref()?.square.as_ref()
+    /// The squares at the bottom right of the glass, from the left.
+    pub fn legend_squares(&self) -> &[UiBarButton] {
+        self.legend.as_ref().map_or(&[], |legend| &legend.squares)
     }
 
     /// Click a button that stands in the page or the sidebar, by its region and its command.

@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The legend at the foot of the page, and the square at the page's lower right corner that shows and hides it: the
-// page's own keys that act where its cursor is, each its keys in reverse video beside its title, a click on it giving
-// its command as its keys do (2474, LOOP-1.2). While it is hidden it takes no room.
+// The legend at the foot of the page, and the squares at the page's lower right corner, the last of which shows and
+// hides it: the page's own keys that act where its cursor is, each its keys in reverse video beside its title, a click
+// on it giving its command as its keys do (2474, LOOP-1.2). While it is hidden it takes no room.
 import { LEGEND_SQUARE } from '../classNames';
 import {
   AvailabilityValues,
@@ -11,6 +11,7 @@ import {
   type UiLegendDescription,
   type UiLegendKey,
 } from '../generated/descriptions';
+import { ICON_DRAWINGS, Icon } from '../icons';
 import { characters } from '../widgets/characters';
 
 /** The class of the room a legend takes. */
@@ -26,28 +27,23 @@ function roomText(keys: UiLegendKey[]): string {
   return keys.map((key) => ROOM_CHARACTER.repeat(cells(key))).join(' ');
 }
 
-/** Whether a legend's square says that the legend is shown. */
-function isShown(square: UiBarButton | null | undefined): boolean {
-  return square?.availability === AvailabilityValues.Active;
-}
-
 /** The legend at the glass's foot, its keys one after another, wrapped onto further lines rather than be cut; as tall as
  * the longest that any place of the page can have in the glass's width, the room of each of them under it as one text
  * not seen, so that what the glass shows above it stays where it is as the cursor moves, and the room follows the
  * window's size. */
 export function Legend({ legend }: { legend: UiLegendDescription | null }) {
-  if (!isShown(legend?.square)) {
+  if (!legend?.is_shown) {
     return null;
   }
   return (
     <div class="page-legend">
-      {legend?.rooms.map((keys, place) => (
+      {legend.rooms.map((keys, place) => (
         <div class={LEGEND_ROOM} aria-hidden={true} key={place}>
           {roomText(keys)}
         </div>
       ))}
       <div class="page-legend-line" key="shown">
-        {legend?.keys.map((key) => (
+        {legend.keys.map((key) => (
           <span class="page-legend-key" data-action={key.command} key={key.command}>
             <span class="page-legend-keys">{key.keys}</span>
             <span class="page-legend-title">{key.title}</span>
@@ -58,19 +54,21 @@ export function Legend({ legend }: { legend: UiLegendDescription | null }) {
   );
 }
 
-/** The square with its letter, at the same spot whether the legend is shown or not, a second frame inside its own while
- * it is. */
-export function LegendSquare({ square }: { square: UiBarButton | null }) {
-  if (!square) {
-    return null;
-  }
+/** The squares, each with its icon or else its letter, at the same spot whether the legend is shown or not, a second frame
+ * inside that of one that is on. */
+export function LegendSquares({ squares }: { squares: UiBarButton[] }) {
   return (
-    <span
-      class={isShown(square) ? `${LEGEND_SQUARE} shown` : LEGEND_SQUARE}
-      data-action={square.action}
-      title={square.hint}
-    >
-      {square.title}
-    </span>
+    <nav class="legend-squares">
+      {squares.map((square) => (
+        <span
+          class={square.availability === AvailabilityValues.Active ? `${LEGEND_SQUARE} lit` : LEGEND_SQUARE}
+          data-action={square.action}
+          title={square.hint}
+          key={square.action}
+        >
+          {square.icon ? <Icon icon={ICON_DRAWINGS[square.icon]} /> : square.title}
+        </span>
+      ))}
+    </nav>
   );
 }

@@ -49,11 +49,11 @@ pub static TOP_BAR_SET: Bar = Bar::new(&[&[
 /// in Arrange's corner too), and its ▾, which drops down the set's songs.
 pub static TOP_BAR_SONG: Bar = Bar::new(&[&[Command::SongSettings, Command::Songs]]);
 
-/// The top bar's buttons filling from its right, on every page: those that play, then the glass's paint roller, the keys
-/// list and the box's power key, the bar's last.
+/// The top bar's buttons filling from its right, on every page: the glass's paint roller and the box's power key, then
+/// those that play, in the corner.
 pub static TOP_BAR: Bar = Bar::new(&[
+    &[Command::GlassColor, Command::Power],
     &[Command::Play, Command::Stop, Command::Silence],
-    &[Command::GlassColor, Command::KeysList, Command::Power],
 ]);
 
 /// The top bar's buttons after the song's, one for each mode of the sidebar, which opens and closes its list.
@@ -63,8 +63,9 @@ pub static TOP_BAR_LISTS: Bar = Bar::new(&[&SidebarMode::COMMANDS]);
 /// sidebar's lists', then those filling from its right.
 pub const TOP_BAR_ORDER: [Bar; 4] = [TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR_LISTS, TOP_BAR];
 
-/// The square at the bottom right of the glass, which shows and hides the legend.
-pub static LEGEND_BUTTONS: Bar = Bar::new(&[&[Command::Legend]]);
+/// The squares at the bottom right of the glass, on every page: the keys list, then the one that shows and hides the
+/// legend, in the corner.
+pub static LEGEND_BUTTONS: Bar = Bar::new(&[&[Command::KeysList, Command::Legend]]);
 
 /// The sidebar's foot's, each shown in the modes it belongs to: Add first, in every mode whose list adds; Copy, in
 /// every mode whose list copies, dimmed where the row under the cursor cannot be copied; the Patterns mode's Add

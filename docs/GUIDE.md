@@ -70,8 +70,8 @@ FluidSynth.
 
 ## Model
 
-Press `F1`, or click the `?` button at the top, for the keys of the page
-shown.
+Press `F1`, or click the `?` square at the lower right corner, for the keys of
+the page shown.
 
 | Object | Where to find it | Page |
 | --- | --- | --- |

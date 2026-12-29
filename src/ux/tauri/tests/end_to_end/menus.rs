@@ -29,7 +29,7 @@ use crate::{UiDoorStep, UiMarkScroll, UiPageDoor, UiScrolledPlace, UiSubwindowSh
 
 /// The title of Help, whose first tab is the keys list.
 const KEYS_LIST: &str = "Help";
-/// What the top bar's Help button says under the pointer.
+/// What Help's square says under the pointer.
 const KEYS_BUTTON: &str = "Help (F1)";
 /// More presses of Up than any page has rows, past its top onto the top bar.
 const PAST_THE_TOP: usize = 40;

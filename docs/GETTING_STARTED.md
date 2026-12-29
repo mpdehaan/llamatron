@@ -57,18 +57,17 @@ groove, tracks, draws and scenes.
 
 At its right:
 
-- Play, Stop, and Silence, the red cross, which stops every sound at once.
+- The paint roller, which changes the color of the display between green and
+  blue, also with `Ctrl+K`.
+- The power button, which is only a cosmetic simulation. It darkens the
+  display as if the box were switched off, while the program runs on and
+  nothing is lost. Any key or click switches it back on.
+- Play, Stop, and Silence, the cross, which stops every sound at once.
   Play plays what the page shows: the song on Arrange, the song from its
   scene on a scene's page, and the clip, pattern, scale or instrument on its
   own page, over and over. The pages of a clip's pattern and instrument play
   the clip. Play glows while something plays, and a click on it then stops
   it.
-- The paint roller, which changes the color of the display between green and
-  blue, also with `Ctrl+K`.
-- Help, the `?`, which lists the keys of the page shown and shows About.
-- The power button, which is only a cosmetic simulation. It darkens the
-  display as if the box were switched off, while the program runs on and
-  nothing is lost. Any key or click switches it back on.
 
 **The line under the top bar.** The llama's button, `HOME`, shows Arrange
 from any page, as `Ctrl+A` does. It is in reverse video while Arrange is shown.
@@ -107,6 +106,9 @@ such as `L Loop` on a scene's name on Arrange. It starts with `ESC Back`. Keys
 that work on every page, such as `Ctrl+S`, are left to Help. Click an entry to
 give its command, as its key does. llamatron shows the legend the first time
 it starts, and after that as you left it.
+
+**Help.** The square marked `?` beside it opens Help, as `F1` does. Help lists
+the keys of the page shown and shows About.
 
 ## Basic Keys and Clicks
 

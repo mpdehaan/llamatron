@@ -612,15 +612,16 @@ function foldMarksAsTallAsLetters(region: HTMLElement): string[] {
 /** An element's box; none where it is not on the page. */
 const boxShown = (selector: string) => document.querySelector(selector)?.getBoundingClientRect();
 
-/** Rule 11: the page's glass is just right of the open sidebar, the two of one height, and what it shows starts under
- * the llama's button while the sidebar is closed. */
+/** Rule 11: the page's glass is just right of the open sidebar, the two of one height, and the sidebar's list, or what
+ * the page shows while the sidebar is closed, starts under the llama's button. */
 function pageBesideSidebar(): string[] {
   const [sidebar, page] = [boxShown('.sidebar'), boxShown(`.${GLASS_STACK}`)];
   const [shown, llama] = [shownGlass()?.querySelector(`.${GLASS_PAGE}`)?.getBoundingClientRect(), boxShown('.llama')];
+  const list = boxShown(`.${SIDEBAR_LIST}`);
   if (!page || !shown || !llama) {
     return [];
   }
-  if (!sidebar) {
+  if (!sidebar || !list) {
     const starts: [string, number[]][] = [
       ["the page does not start under the llama's button", [llama.left, shown.left]],
     ];
@@ -630,6 +631,7 @@ function pageBesideSidebar(): string[] {
     ['the sidebar and the page start on different lines', [sidebar.top, page.top]],
     ['the sidebar and the page end on different lines', [sidebar.bottom, page.bottom]],
     ['the page does not start where the sidebar ends', [sidebar.right, page.left]],
+    ["the sidebar's list does not start under the llama's button", [llama.left, list.left]],
   ];
   return unevenEdges(lookedAt(RULE.PageBesideSidebar, edges)).map((problem) => `11: ${problem}`);
 }
@@ -873,17 +875,14 @@ function buttonsClearOfLegend(glass: HTMLElement): string[] {
   return gap + SAME_EDGE >= line ? [] : ["20: the page's buttons stand less than a line above the legend"];
 }
 
-/** Rule 35: every key of the legend shows its keys and its whole title inside the glass, none cut, with "…" or
- * without, nor standing past the glass's foot (3622 A). */
+/** Rule 35: every key of the legend shows its keys and its whole title inside the glass and left of the squares at its
+ * corner, none cut, with "…" or without, nor past the glass's foot (3622 A). */
 function legendKeysWhole(glass: HTMLElement): string[] {
   const style = getComputedStyle(glass);
   const box = glass.getBoundingClientRect();
-  const room = new DOMRect(
-    box.left + parseFloat(style.paddingLeft),
-    box.top + parseFloat(style.paddingTop),
-    box.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight),
-    box.height - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom),
-  );
+  const [left, top] = [box.left + parseFloat(style.paddingLeft), box.top + parseFloat(style.paddingTop)];
+  const right = boxShown(`.${LEGEND_SQUARE}`)?.left ?? box.right - parseFloat(style.paddingRight);
+  const room = new DOMRect(left, top, right - left, box.bottom - parseFloat(style.paddingBottom) - top);
   return lookedAt(RULE.LegendKeysWhole, all(glass, '.page-legend-key'))
     .filter((key) => {
       const parts = [key, ...all(key, '*')];

@@ -358,14 +358,8 @@ fn the_top_bar_shows_the_sets_file_name_its_buttons_and_the_songs_button_in_orde
     let song_parts =
         [&bar.song.settings, &bar.song.songs].map(|part| part.as_ref().map(|b| b.action));
     assert_eq!(song_parts, [Some(Command::SongSettings), Some(Command::Songs)]);
-    let right = [
-        Command::Play,
-        Command::Stop,
-        Command::Silence,
-        Command::GlassColor,
-        Command::KeysList,
-        Command::Power,
-    ];
+    let right =
+        [Command::GlassColor, Command::Power, Command::Play, Command::Stop, Command::Silence];
     assert_eq!(actions(&bar.buttons), right);
     assert_eq!(bar.cursor, None, "the keys start on the page");
 }
@@ -1399,7 +1393,7 @@ fn walked_along(window: &mut UiWindow, region: KeyRegion) -> Vec<Command> {
 }
 
 /// The whole window by the arrows alone: Up from the page's top reaches the top bar, and Left and Right every button of
-/// it, the power key last. With the sidebar open, Down off its list's end reaches its foot's buttons, Left and Right
+/// it, Silence last. With the sidebar open, Down off its list's end reaches its foot's buttons, Left and Right
 /// reach each, Right from the last goes to the page, Left from the page's edge comes back to the foot, and Up from the
 /// foot goes back to the list.
 #[test]
@@ -1409,7 +1403,7 @@ fn the_arrows_reach_every_top_bar_button_every_foot_button_and_both_panels() {
     let along = walked_along(&mut window, KeyRegion::TopBar);
     let every = window.bar_actions(KeyRegion::TopBar);
     assert_eq!(along, every, "Left and Right reach every top-bar button");
-    assert_eq!(along.last(), Some(&Command::Power), "the power key is the bar's last");
+    assert_eq!(along.last(), Some(&Command::Silence), "Silence is the bar's last");
     assert!(press_until(&mut window, Key::Down, KeyRegion::Page), "Down from the bar");
 
     window.session.navigation.open_sidebar(SidebarMode::Patterns);
@@ -1533,11 +1527,7 @@ fn only_where_the_keys_are_does_the_window_show_their_cursor() {
     while shown_cursors(&mut window).2 != Some(Command::Power) {
         let before = shown_cursors(&mut window).2;
         window.perform(key(Key::Right));
-        assert_ne!(
-            shown_cursors(&mut window).2,
-            before,
-            "Right reaches the power key, the top bar's last"
-        );
+        assert_ne!(shown_cursors(&mut window).2, before, "Right reaches the power button");
     }
     assert_eq!(shown_cursors(&mut window), (false, false, Some(Command::Power)));
     assert!(press_until(&mut window, Key::Down, KeyRegion::Page));

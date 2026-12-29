@@ -10,13 +10,15 @@ use ts_rs::TS;
 
 use crate::description::button_bar::UiBarButton;
 
-/// The legend at the foot of the page shown: the square that shows and hides it; its keys, the one that goes back first;
-/// and the legends the page's places can have, whose longest its lines have room for, so that nothing over it moves as
-/// the cursor does; no keys and no room while it is hidden.
+/// The legend at the foot of the page shown: the squares beside it, the one that shows and hides it in the corner;
+/// whether it is shown; its keys, the one that goes back first; and the legends the page's places can have, whose
+/// longest its lines have room for, so that nothing over it moves as the cursor does; no keys and no room while it is
+/// hidden.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq, Default)]
 #[serde(deny_unknown_fields)]
 pub struct UiLegendDescription {
-    pub square: Option<UiBarButton>,
+    pub squares: Vec<UiBarButton>,
+    pub is_shown: bool,
     pub keys: Vec<UiLegendKey>,
     pub rooms: Vec<Vec<UiLegendKey>>,
 }

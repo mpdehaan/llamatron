@@ -309,16 +309,18 @@
   --clock-size: 16px;
   --clock-line: 19px;
   --clock-width: 62px;
-  /* The open sidebar: its width, the room over its heading and between its list and the line before the page, the
-     heading's height, the box the list is filtered by, and the room at the ends of the list's rows. */
-  --sidebar-width: 272px;
+  /* The open sidebar: the room over its heading and between its list and the line before the page, its width, its list
+     250 pixels of it, the heading's height, the box the list is filtered by, and the room at the ends of the list's rows. */
   --sidebar-top-room: 12px;
   --sidebar-page-room: 12px;
+  --sidebar-width: calc(var(--chevron-margin) + 250px + var(--sidebar-page-room));
   --sidebar-row-room: 4px;
   --sidebar-heading-line: 28px;
   --filter-height: 30px;
-  /* The square that shows and hides the legend, and how far it is from the page's right edge and its foot. */
+  /* The squares of Help and of the legend: the side of one, the width of the two, which share a line, and how far they
+     are from the page's right edge and its foot. */
   --legend-square-size: round(calc(30px * var(--glass-scale)), 1px);
+  --legend-squares-width: calc(2 * var(--legend-square-size) - var(--heavy-line));
   --legend-square-right: var(--chevron-margin);
   --legend-square-foot: 10px;
   /* An icon as tall as the capitals of the text beside it. */
