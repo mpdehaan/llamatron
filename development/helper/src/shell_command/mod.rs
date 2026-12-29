@@ -12,6 +12,7 @@
 mod folder_change;
 pub(crate) mod lane_work;
 mod scripts;
+mod started_commands;
 #[cfg(test)]
 mod tests;
 mod worktree_place;
@@ -29,6 +30,7 @@ use llamatron_strings::text::fill;
 
 use self::folder_change::left_open_lane;
 use self::lane_work::closed_lane;
+use self::started_commands::commands_started_by;
 use self::worktree_place::misplaced_worktree;
 use crate::constants::shell_command::{
     ALONE, ASSIGNMENT, BOTH_OUTPUTS, CHANGE_FOLDER, CLOSED_DESCRIPTOR, COMMAND, COMMAND_BREAKS,
@@ -46,18 +48,49 @@ use crate::text::{
 };
 use crate::work_lanes::WorkLanes;
 
-/// When a forbidden command is refused: always, or only while no rebase stands stopped in its repository, since a
-/// rebase stopped at a conflict is finished by staging the files resolved by hand (1969 A).
+/// When a forbidden command is refused: always, or only while no rebase is stopped in its repository, since a rebase
+/// stopped at a conflict is finished by staging the files resolved by hand (1969 A).
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) enum RefusedWhen {
     Always,
     OutsideRebase,
 }
 
-/// A command refused wherever it stands on a line: its program, the word that makes it the command (`add` of `git`),
-/// or none where the program alone is refused, when it is refused, and why.
+/// A program as its words are read: its name without its path, and its options that take the word after them as their
+/// value.
+pub(crate) struct Program {
+    name: &'static str,
+    value_options: &'static [&'static str],
+}
+
+impl Program {
+    pub(crate) const fn new(name: &'static str, value_options: &'static [&'static str]) -> Self {
+        Self {
+            name,
+            value_options,
+        }
+    }
+
+    /// Whether a word is one of the options at the start of this program's arguments or the first argument after them,
+    /// the value of each option that takes one skipped.
+    fn has_leading_word(&self, arguments: &[String], word: &str) -> bool {
+        match arguments {
+            [] => false,
+            [first, ..] if first == word => true,
+            [option, rest @ ..] if self.value_options.contains(&option.as_str()) => {
+                self.has_leading_word(rest.get(1..).unwrap_or_default(), word)
+            }
+            [option, rest @ ..] => {
+                option.starts_with(OPTION_START) && self.has_leading_word(rest, word)
+            }
+        }
+    }
+}
+
+/// A command refused anywhere on a line: its program, the word that makes it the command (`add` of `git`), or none
+/// where the program alone is refused, when it is refused, and why.
 pub(crate) struct ForbiddenCommand {
-    program: &'static str,
+    program: Program,
     word: Option<&'static str>,
     when: RefusedWhen,
     message: &'static str,
@@ -65,7 +98,7 @@ pub(crate) struct ForbiddenCommand {
 
 impl ForbiddenCommand {
     pub(crate) const fn new(
-        program: &'static str,
+        program: Program,
         word: Option<&'static str>,
         when: RefusedWhen,
         message: &'static str,
@@ -85,30 +118,16 @@ impl ForbiddenCommand {
             && (self.when == RefusedWhen::Always || !is_rebasing(&command_folder(words, folder)))
     }
 
-    /// Whether one command's words run this command: its program, after any variables set for it, then its word as one
-    /// of the options or as the first word that is not an option, the folder option `-C` skipped with its folder.
+    /// Whether one command's words run this command: its program, by its name or its path, after any variables set for
+    /// it, then its word as one of the options or as the first word after them.
     fn is_run_by(&self, words: &[String]) -> bool {
         let Some((program, arguments)) = program_and_arguments(words) else {
             return false;
         };
-        program == self.program
+        file_name(program) == self.program.name
             && self
                 .word
-                .is_none_or(|word| is_leading_word(arguments, word))
-    }
-}
-
-/// Whether a word is one of the options at the start of a command's arguments or the first argument after them, the
-/// folder option `-C` skipped with its folder.
-fn is_leading_word(arguments: &[String], word: &str) -> bool {
-    match arguments {
-        [] => false,
-        [first, rest @ ..] if first == FOLDER_OPTION => {
-            is_leading_word(rest.get(1..).unwrap_or_default(), word)
-        }
-        [first, rest @ ..] => {
-            first == word || (first.starts_with(OPTION_START) && is_leading_word(rest, word))
-        }
+                .is_none_or(|word| self.program.has_leading_word(arguments, word))
     }
 }
 
@@ -184,7 +203,7 @@ pub(crate) fn refusal(command: &str, folder: &Path) -> Option<String> {
         .or_else(|| inline_writes(command, &commands))
 }
 
-/// Why a line runs a command the shell rule refuses wherever it stands: a commit in another form than its own, one
+/// Why a line runs a command the shell rule refuses anywhere on it: a commit in another form than its own, one
 /// followed after it ran, or a forbidden one, but for a commit of rule files alone in its one form.
 fn run_refusal(line: &str, folder: &Path) -> Option<String> {
     misformed_commit(line)
@@ -369,9 +388,10 @@ fn is_space(character: char) -> bool {
     character.is_whitespace() && !COMMAND_BREAKS.contains(&character)
 }
 
-/// Why one of a line's commands, run from a folder, is a forbidden command where it is refused; None where none is.
+/// Why one of the commands that a line run from a folder starts is a forbidden command where it is refused; None where
+/// none is.
 fn forbidden(line: &str, folder: &Path) -> Option<String> {
-    let commands = commands_in_folders(line, folder);
+    let commands = commands_started_by(line, folder);
     let found = commands.iter().find_map(|command| {
         FORBIDDEN
             .iter()
@@ -661,8 +681,8 @@ fn file_name(program: &str) -> &str {
     program.rsplit('/').next().unwrap_or(program)
 }
 
-/// A command's words as the shell splits them: quotes keep their spaces and are taken off, and a backslash in double
-/// quotes keeps the character after it.
+/// A command's words as the shell splits them: quotes are taken off and the spaces inside them are part of the word; a
+/// backslash outside single quotes is taken off, and the character after it is part of the word, whatever it is.
 fn words_of(line: &str) -> Vec<String> {
     let mut words = Vec::new();
     let mut word = String::new();
@@ -672,7 +692,7 @@ fn words_of(line: &str) -> Vec<String> {
         if escaped {
             word.push(character);
             escaped = false;
-        } else if character == ESCAPE && quote == Some(DOUBLE_QUOTE) {
+        } else if character == ESCAPE && quote != Some(SINGLE_QUOTE) {
             escaped = true;
         } else if quote.is_none() && character.is_whitespace() {
             words.extend((!word.is_empty()).then(|| std::mem::take(&mut word)));

@@ -117,6 +117,9 @@ pub(crate) const MSG_GIT_ADD: &str =
 pub(crate) const MSG_COMMIT_FORM: &str = "a commit is a call that starts with \
 development/scripts/commit.sh, or with git commit -F - -- for rule files alone, the path of each file typed out after \
 it with no $(...), variable or *, its message in a heredoc and nothing joined to it";
+pub(crate) const MSG_GIT_PUSH: &str =
+    "git push is never typed: a push is one of two targets, each run only when the \
+user asks for it: make -f Makefile.dev push for this repository, make -f Makefile.dev push-designs for the designs folder";
 pub(crate) const MSG_GIT_RM: &str =
     "git rm stages a removal: remove the file with rm on its exact path";
 pub(crate) const MSG_GIT_RESET: &str =

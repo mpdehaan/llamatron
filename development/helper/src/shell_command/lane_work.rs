@@ -10,14 +10,9 @@ use llamatron_strings::named;
 use llamatron_strings::text::fill;
 
 use super::scripts::script_lines;
-use super::{
-    command_folder, commands_in_folders, file_name, letters_of, program_and_arguments, resolved,
-    without_heredoc_bodies,
-};
-use crate::constants::lane_work::{
-    COMMAND_OPTION, ENDS_GROUP, LANE_WORK, LEADING_WORDS, LINE_JOIN, SHELLS, VALUE_OPTION,
-};
-use crate::constants::shell_command::{INTERPRETERS, OPTION_START, WORD_AND_NEXT};
+use super::started_commands::commands_started_by;
+use super::{command_folder, file_name, program_and_arguments, resolved, without_heredoc_bodies};
+use crate::constants::lane_work::LANE_WORK;
 use crate::subcommands::is_running_program;
 use crate::text::MSG_LANE_NOT_OPEN;
 use crate::work_lanes::WorkLanes;
@@ -28,11 +23,12 @@ pub(crate) struct LaneWork {
     when: DoneWhen,
 }
 
-/// When a program does such work: whatever it is given, where an argument starts with one of some words, or where an
-/// argument is one of this tool's subcommands that run the program.
+/// When a program does such work: whatever it is given, where an argument starts with one of some words, where an
+/// argument is one of some words exactly, or where an argument is one of this tool's subcommands that run the program.
 pub(crate) enum DoneWhen {
     Always,
     Given(&'static [&'static str]),
+    GivenExactly(&'static [&'static str]),
     RunsProgram,
 }
 
@@ -49,6 +45,9 @@ impl LaneWork {
                 DoneWhen::Given(words) => arguments
                     .iter()
                     .any(|argument| words.iter().any(|word| argument.starts_with(word))),
+                DoneWhen::GivenExactly(words) => arguments
+                    .iter()
+                    .any(|argument| words.contains(&argument.as_str())),
                 DoneWhen::RunsProgram => arguments
                     .iter()
                     .any(|argument| is_running_program(argument)),
@@ -86,30 +85,20 @@ impl<'lanes> FoundWork<'lanes> {
         }
     }
 
-    /// Read each command of a line run from a folder, a line ending in a backslash going on in the next.
+    /// Read each command that a line run from a folder starts.
     fn read_line(&mut self, line: &str, folder: &Path) {
-        let line = without_heredoc_bodies(&line.replace(LINE_JOIN, " "));
-        for command in commands_in_folders(&line, folder) {
+        for command in commands_started_by(&without_heredoc_bodies(line), folder) {
             self.read_command(&command.words, &command.folder);
         }
     }
 
-    /// Read one command's words: such work itself, a script, or what starts another command, such as `sh`, `time` or
-    /// the `do` of a loop, with its options.
+    /// Read one command's words: such work itself, or a script.
     fn read_command(&mut self, words: &[String], folder: &Path) {
         let Some((program, arguments)) = program_and_arguments(words) else {
             return;
         };
-        let program = program.trim_end_matches(ENDS_GROUP);
         let name = file_name(program);
-        if starts_another(name) {
-            let (options, rest) = arguments.split_at(option_count(arguments));
-            let has_line = SHELLS.contains(&name) && options.iter().any(|word| hands_a_line(word));
-            match rest.first() {
-                Some(line) if has_line => self.read_line(line, folder),
-                _ => self.read_command(rest, folder),
-            }
-        } else if LANE_WORK
+        if LANE_WORK
             .iter()
             .any(|work| work.is_started_by(name, arguments))
         {
@@ -132,28 +121,4 @@ impl<'lanes> FoundWork<'lanes> {
             self.read_line(&line, folder);
         }
     }
-}
-
-/// Whether a program starts the command, or runs the script, handed to it.
-fn starts_another(name: &str) -> bool {
-    [&LEADING_WORDS[..], &SHELLS, &INTERPRETERS]
-        .iter()
-        .any(|names| names.contains(&name))
-}
-
-/// How many of a program's arguments are its options, each with its value where it takes one.
-fn option_count(arguments: &[String]) -> usize {
-    match arguments {
-        [option, _, rest @ ..] if letters_of(option).ends_with(VALUE_OPTION) => {
-            WORD_AND_NEXT + option_count(rest)
-        }
-        [option, rest @ ..] if option.starts_with(OPTION_START) => 1 + option_count(rest),
-        _ => 0,
-    }
-}
-
-/// Whether an option hands a shell a command line, not a script: `-c`, or a group of letters holding it, such as
-/// `-lc`.
-fn hands_a_line(option: &str) -> bool {
-    letters_of(option).contains(COMMAND_OPTION)
 }

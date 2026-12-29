@@ -14,10 +14,8 @@ use super::{
     command_folder, commands_in_folders, file_name, option_count, program_and_arguments, resolved,
     without_heredoc_bodies,
 };
-use crate::constants::shell_command::{GIT, OPTION_START};
-use crate::constants::worktrees::{
-    GIT_VALUE_OPTIONS, OPTIONS_END, PLACING, PLACING_VALUE_OPTIONS, WORKTREE,
-};
+use crate::constants::shell_command::{GIT, GIT_VALUE_OPTIONS, OPTION_START};
+use crate::constants::worktrees::{OPTIONS_END, PLACING, PLACING_VALUE_OPTIONS, WORKTREE};
 use crate::text::MSG_WORKTREE_OUTSIDE;
 use crate::work_lanes::WorkLanes;
 

@@ -2,26 +2,65 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The words of the shell-command hook: the commands that run in a call of their own, what may follow them, what marks
-//! a write, the commands refused wherever they stand, and the keys of what Claude Code hands a hook and reads back from
+//! a write, the commands refused anywhere on a line, and the keys of what Claude Code hands a hook and reads back from
 //! it.
 
-use crate::shell_command::{ForbiddenCommand, RefusedWhen};
+use crate::shell_command::{ForbiddenCommand, Program, RefusedWhen};
 use crate::text::{
-    MSG_COMMIT_FORM, MSG_GIT_ADD, MSG_GIT_RESET, MSG_GIT_RM, MSG_PGREP, MSG_PYTHON_INLINE,
+    MSG_COMMIT_FORM, MSG_GIT_ADD, MSG_GIT_PUSH, MSG_GIT_RESET, MSG_GIT_RM, MSG_PGREP,
+    MSG_PYTHON_INLINE,
 };
 
-/// The commands refused wherever they stand on a line: a program, the word among its options or first after them that
-/// makes it the command, when it is refused, and why.
-pub(crate) const FORBIDDEN: [ForbiddenCommand; 6] = [
-    ForbiddenCommand::new(GIT, Some("add"), RefusedWhen::OutsideRebase, MSG_GIT_ADD),
-    ForbiddenCommand::new(GIT, Some("commit"), RefusedWhen::Always, MSG_COMMIT_FORM),
-    ForbiddenCommand::new(GIT, Some("rm"), RefusedWhen::Always, MSG_GIT_RM),
-    ForbiddenCommand::new(GIT, Some("reset"), RefusedWhen::Always, MSG_GIT_RESET),
-    ForbiddenCommand::new(PYTHON3, Some("-c"), RefusedWhen::Always, MSG_PYTHON_INLINE),
-    ForbiddenCommand::new("pgrep", None, RefusedWhen::Always, MSG_PGREP),
+/// The commands refused anywhere on a line: a program, the word among its options or first after them that makes it the
+/// command, when it is refused, and why.
+pub(crate) const FORBIDDEN: [ForbiddenCommand; 7] = [
+    ForbiddenCommand::new(
+        GIT_PROGRAM,
+        Some("add"),
+        RefusedWhen::OutsideRebase,
+        MSG_GIT_ADD,
+    ),
+    ForbiddenCommand::new(
+        GIT_PROGRAM,
+        Some("commit"),
+        RefusedWhen::Always,
+        MSG_COMMIT_FORM,
+    ),
+    ForbiddenCommand::new(GIT_PROGRAM, Some("push"), RefusedWhen::Always, MSG_GIT_PUSH),
+    ForbiddenCommand::new(GIT_PROGRAM, Some("rm"), RefusedWhen::Always, MSG_GIT_RM),
+    ForbiddenCommand::new(
+        GIT_PROGRAM,
+        Some("reset"),
+        RefusedWhen::Always,
+        MSG_GIT_RESET,
+    ),
+    ForbiddenCommand::new(
+        Program::new(PYTHON3, &VALUE_OPTIONS),
+        Some("-c"),
+        RefusedWhen::Always,
+        MSG_PYTHON_INLINE,
+    ),
+    ForbiddenCommand::new(
+        Program::new("pgrep", &[]),
+        None,
+        RefusedWhen::Always,
+        MSG_PGREP,
+    ),
 ];
-/// The program asked where a repository's git folder holds a path, and the folders a rebase leaves there while it
-/// stands stopped.
+/// git as the forbidden commands read it, and its options before its command that take the word after them as their
+/// value: the folder it works in, a setting, the repository's folders, and where names and settings come from.
+const GIT_PROGRAM: Program = Program::new(GIT, &GIT_VALUE_OPTIONS);
+pub(crate) const GIT_VALUE_OPTIONS: [&str; 7] = [
+    FOLDER_OPTION,
+    "-c",
+    "--git-dir",
+    "--work-tree",
+    "--namespace",
+    "--config-env",
+    "--attr-source",
+];
+/// The program asked where a path is in a repository's git folder, and the folders a rebase leaves there while it is
+/// stopped.
 pub(crate) const GIT: &str = "git";
 pub(crate) const GIT_PATH: [&str; 2] = ["rev-parse", "--git-path"];
 pub(crate) const REBASE_FOLDERS: [&str; 2] = ["rebase-merge", "rebase-apply"];
@@ -75,9 +114,10 @@ pub(crate) const THE_CHECK: [&str; 3] = [
     "make check",
     "make -f Makefile.dev check",
 ];
-/// The characters that separate one command from the next, the shell a script is handed to, and the sign of a
-/// variable set for one command, such as `PATH=...`, before which a command still starts.
-pub(crate) const COMMAND_BREAKS: [char; 5] = [';', '&', '|', '(', '\n'];
+/// The characters that separate one command from the next, or from the parentheses or backquotes it is in, the shell a
+/// script is handed to, and the sign of a variable set for one command, such as `PATH=...`, before which a command
+/// still starts.
+pub(crate) const COMMAND_BREAKS: [char; 7] = [';', '&', '|', '(', ')', '`', '\n'];
 pub(crate) const SHELL: &str = "sh";
 pub(crate) const ASSIGNMENT: char = '=';
 /// A heredoc, whose body is text handed to the command, never commands; the character after its mark that makes it a

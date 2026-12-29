@@ -9,8 +9,8 @@ use super::testing::{run_git, test_repository};
 use super::*;
 use crate::constants::shell_command::PYTHON3;
 use crate::text::{
-    MSG_FOLDER_OUTSIDE_LANE, MSG_GIT_ADD, MSG_GIT_RESET, MSG_GIT_RM, MSG_LANE_NOT_OPEN, MSG_PGREP,
-    MSG_PYTHON_INLINE, MSG_WORKTREE_OUTSIDE,
+    MSG_FOLDER_OUTSIDE_LANE, MSG_GIT_ADD, MSG_GIT_PUSH, MSG_GIT_RESET, MSG_GIT_RM,
+    MSG_LANE_NOT_OPEN, MSG_PGREP, MSG_PYTHON_INLINE, MSG_WORKTREE_OUTSIDE,
 };
 use crate::work_lanes::testing::{test_lanes, LANES};
 
@@ -27,13 +27,49 @@ enum TypedIn {
 /// A refusal's text, and what fills its place, where it has one.
 type Refusal = (&'static str, Option<(&'static str, &'static str)>);
 
+/// The refusal of a push in each form it is typed in.
+const PUSH_REFUSED: Option<Refusal> = Some((MSG_GIT_PUSH, None));
+
 /// Each command, where it is typed, and the refusal it gets, or none where it passes.
-const ANSWERS: [(&str, TypedIn, Option<Refusal>); 30] = [
+const ANSWERS: [(&str, TypedIn, Option<Refusal>); 51] = [
     ("git add src/lib.rs", TopFolder, Some((MSG_GIT_ADD, None))),
     ("git add src/lib.rs", StoppedRebase, None),
     ("git rm src/lib.rs", TopFolder, Some((MSG_GIT_RM, None))),
     ("git reset --hard", TopFolder, Some((MSG_GIT_RESET, None))),
     ("git log --grep add", TopFolder, None),
+    (
+        "git --git-dir .git reset --hard",
+        TopFolder,
+        Some((MSG_GIT_RESET, None)),
+    ),
+    ("git push", TopFolder, PUSH_REFUSED),
+    ("git push --force origin main", OpenLane, PUSH_REFUSED),
+    ("git -C ../llamatron_designs push", TopFolder, PUSH_REFUSED),
+    ("git -c push.default=current push", TopFolder, PUSH_REFUSED),
+    (
+        "git --git-dir .git --work-tree . push",
+        TopFolder,
+        PUSH_REFUSED,
+    ),
+    ("git --no-pager push", TopFolder, PUSH_REFUSED),
+    ("git \\\n  push", TopFolder, PUSH_REFUSED),
+    ("/usr/bin/git push", TopFolder, PUSH_REFUSED),
+    ("\\git push", TopFolder, PUSH_REFUSED),
+    ("git status && (git push)", TopFolder, PUSH_REFUSED),
+    ("echo `git push`", TopFolder, PUSH_REFUSED),
+    ("GIT_TRACE=1 command git push", TopFolder, PUSH_REFUSED),
+    ("echo main | xargs git push origin", TopFolder, PUSH_REFUSED),
+    ("bash -lc 'git status; git push'", TopFolder, PUSH_REFUSED),
+    ("git log --grep push", TopFolder, None),
+    ("git -C push status", TopFolder, None),
+    ("sh development/scripts/publish_docs.sh", TopFolder, None),
+    ("make -f Makefile.dev push", TopFolder, None),
+    (
+        "make -f Makefile.dev push",
+        ClosedLane,
+        Some((MSG_LANE_NOT_OPEN, Some((fill::NAME, LANES[1])))),
+    ),
+    ("make -f Makefile.dev push-designs", ClosedLane, None),
     (
         "git commit -m text -- src/lib.rs",
         TopFolder,
