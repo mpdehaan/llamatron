@@ -54,7 +54,6 @@ llamatron-core = { path = "../../core" }
 llamatron-document = { path = "../../document", features = ["testing"] }
 llamatron-exporters = { path = "../../exporters" }
 llamatron-math = { path = "../../math" }
-llamatron-midi = { path = "../../midi" }
 llamatron-model = { path = "../../model" }
 llamatron-playback = { path = "../../playback", features = ["testing"] }
 llamatron-session = { path = "../../session" }

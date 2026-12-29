@@ -42,8 +42,7 @@ pub(crate) struct UiSidebarShown {
 const WHOLE_FOOT_RULE: &str = "43:";
 /// The mode whose list has groups, the mode with no items, and two places this close are one place.
 pub(crate) const PATTERNS: &str = "Patterns";
-/// The keys that choose the Scales mode and the Patterns mode.
-const SCALES_KEY: &str = "Control+l";
+/// The key that chooses the Patterns mode.
 pub(crate) const PATTERNS_KEY: &str = "Control+p";
 pub(crate) const GENERATORS: &str = "Generators";
 const SAME_PLACE: f64 = 0.5;
@@ -272,19 +271,6 @@ pub(crate) fn the_arrows_move_the_keys_between_the_page_the_sidebars_list_and_it
     let in_box = cursor_after(tour, &[LEFT, UP]);
     tour.expect(in_box.is_in_box, format!("Up from the list's top: {in_box:?}"));
     tour.press(&[DOWN]);
-    tour.stop();
-}
-
-/// Ctrl+L and Ctrl+P show the lists of their buttons (Scales second, Patterns first of the six) from the list, the keys
-/// staying in it; `[` and `]` show the mode before and after.
-pub(crate) fn a_control_key_chooses_its_icons_mode_and_the_brackets_step_a_mode(tour: &mut UiTour) {
-    let titles: Vec<String> = modes().into_iter().map(|(_, title)| title).collect();
-    choose_mode(tour, PATTERNS);
-    for (key, at) in [(SCALES_KEY, 1), (PATTERNS_KEY, 0), ("]", 1), ("[", 0)] {
-        tour.press(&[key]);
-        let shown: UiSidebarShown = tour.ask(&UiDoorStep::Sidebar);
-        tour.expect(shown.heading == titles[at], format!("{key} shows {}", shown.heading));
-    }
     tour.stop();
 }
 

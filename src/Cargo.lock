@@ -2303,7 +2303,6 @@ dependencies = [
  "llamatron-document",
  "llamatron-exporters",
  "llamatron-math",
- "llamatron-midi",
  "llamatron-model",
  "llamatron-playback",
  "llamatron-session",

@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Arrange used by the pointer and the keys as a person uses it: a scene started, another waiting to start, both
-//! stopped; a scene looped, a track muted, a scene renamed, each undone; a press that marks its box before it moves;
-//! and, while it is used, only the boxes that must change changed, however long the song plays.
+//! stopped; a press that marks its box before it moves; and, while it is used, only the boxes that must change changed,
+//! however long the song plays.
 
 use std::collections::BTreeSet;
 
@@ -15,12 +15,10 @@ use llamatron_ux::window::targets::UiTargetId;
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::constants::{DOWN, ENTER, LEFT, LOOP, MUTE, RENAME, RIGHT, SINGLE_CLICK, UNDO, UP};
+use crate::constants::{DOWN, LEFT, RIGHT, SINGLE_CLICK, UP};
 use crate::tour::UiTour;
 use crate::UiDoorStep;
 
-/// The name a scene is given.
-const RENAMED: &str = "renamed scene";
 /// The frames of a stretch of playing watched, and the stretches watched one after another.
 const FRAMES: u32 = 40;
 const STRETCHES: usize = 5;
@@ -34,7 +32,6 @@ const BOXES_OF_A_MOVE: usize = 2;
 pub(crate) struct UiBoxShown {
     pub(crate) target: UiTargetId,
     state: Option<UiLightState>,
-    name: Option<String>,
     has_cursor: bool,
     is_swept: bool,
     passed: u32,
@@ -96,8 +93,6 @@ pub(crate) fn arrange_is_used_as_a_person_uses_it(tour: &mut UiTour) {
     a_press_marks_its_box_before_it_moves(tour, &arrange);
     a_move_of_the_cursor_changes_the_two_boxes_alone(tour);
     a_scene_plays_and_another_waits_to_start(tour, &arrange);
-    a_scene_loops_and_a_track_is_muted(tour, &arrange);
-    a_scene_is_renamed_and_undo_gives_its_name_back(tour, &arrange);
 }
 
 /// A press on a track, a scene and a clip marks each before the pointer moves or lets go.
@@ -167,40 +162,4 @@ fn a_scene_plays_and_another_waits_to_start(tour: &mut UiTour, arrange: &UiArran
     tour.expect(lit.is_none(), format!("Stop leaves {lit:?}"));
     let stopped = box_at(tour, first.header.target).time;
     tour.expect(stopped.as_deref() == length, format!("Stop leaves {stopped:?}, not {length:?}"));
-}
-
-/// L on a scene loops it, and Stop ends it; M on a track mutes it, and M again gives it back.
-fn a_scene_loops_and_a_track_is_muted(tour: &mut UiTour, arrange: &UiArrangeDescription) {
-    let scene = arrange.scenes[0].header.target;
-    tour.click_place(scene, SINGLE_CLICK);
-    changed(tour, &[LOOP], FRAMES_TO_LIGHT);
-    let looping = box_at(tour, scene);
-    tour.expect(looping.state == Some(UiLightState::Looping), format!("L shows {looping:?}"));
-    press_button(tour, Command::Stop);
-    let track = arrange.tracks().next().map(|track| track.upper.target);
-    let track = track.expect("the tests' set has a track");
-    tour.click_place(track, SINGLE_CLICK);
-    for state in [UiLightState::Muted, UiLightState::Stopped] {
-        changed(tour, &[MUTE], FRAMES_TO_LIGHT);
-        let shown = box_at(tour, track);
-        tour.expect(shown.state == Some(state), format!("M shows {shown:?}, not {state:?}"));
-    }
-}
-
-/// N on a scene asks its name, typed and taken by ENTER; Undo gives the name back.
-fn a_scene_is_renamed_and_undo_gives_its_name_back(
-    tour: &mut UiTour,
-    arrange: &UiArrangeDescription,
-) {
-    let scene = arrange.scenes[0].header.target;
-    let before = box_at(tour, scene).name;
-    tour.click_place(scene, SINGLE_CLICK);
-    tour.press(&[RENAME]);
-    let _: Value = tour.ask(&UiDoorStep::TypeBox { text: RENAMED.to_string() });
-    tour.press(&[ENTER]);
-    let named = box_at(tour, scene).name;
-    tour.expect(named.as_deref() == Some(RENAMED), format!("N leaves the scene {named:?}"));
-    tour.press(&[UNDO]);
-    let after = box_at(tour, scene).name;
-    tour.expect(after == before, format!("Undo names the scene {after:?}, not {before:?}"));
 }

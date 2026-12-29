@@ -76,23 +76,16 @@ pub(crate) const SYSTEM_ITEM_EVENTS: [&str; 3] = ["copy", "cut", "paste"];
 pub(crate) const TRACK_TABS: usize = 9;
 /// The key that renames a list's row, as the web engine names it.
 pub(crate) const RENAME: &str = "n";
-/// The keys that loop a scene and mute a track on Arrange.
-pub(crate) const LOOP: &str = "l";
-pub(crate) const MUTE: &str = "m";
 /// The keys that open the Chord dialog and the Keyswitch dialog on a pattern's Roll.
 pub(crate) const CHORD_KEY: &str = "h";
 pub(crate) const KEYSWITCH_KEY: &str = "k";
 /// The key that opens Manipulate on a pattern's page.
 pub(crate) const MANIPULATE_KEY: &str = "m";
-/// The key that picks up a row of a list, which the arrows then move.
-pub(crate) const MOVE_ROW: &str = "m";
 /// The key that offers the ready-made bars on an Accompaniment's Bar.
 pub(crate) const READY_MADE_KEY: &str = "r";
-/// The keys of Jump, and of Arrange's Insert, Copy and Paste, by the web engine's names.
+/// The keys of Jump and of Insert, by the web engine's names.
 pub(crate) const JUMP: &str = "j";
 pub(crate) const INSERT: &str = "i";
-pub(crate) const COPY: &str = "c";
-pub(crate) const PASTE: &str = "v";
 /// The keys that make the glass's type a size larger and smaller, by the web engine's names, and the steps from its
 /// first size to its largest, which makes a track's tallest tab taller than its glass in the window's least size, the
 /// window never shorter.

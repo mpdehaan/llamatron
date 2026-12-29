@@ -23,15 +23,14 @@ function stateOf(box: Element): string | null {
   return light?.dataset.state ?? null;
 }
 
-/** Each box of Arrange's grid a drop can land on: its target, its light's state, its name, whether the cursor is on it
- * or a half of it, whether its play head shows, how many of its passes' boxes are filled, whether it draws a picture,
+/** Each box of Arrange's grid a drop can land on: its target, its light's state, whether the cursor is on it or a half of
+ * it, whether its play head shows, how many of its passes' boxes are filled, whether it draws a picture,
  * and the time in it, none but in a scene's header. */
 export function boxesShown(): object[] {
   const boxes = [...(shownGlass()?.querySelectorAll<HTMLElement>(`${GRID} > [data-target]`) ?? [])];
   return boxes.map((box) => ({
     target: Number(box.dataset.target),
     state: stateOf(box),
-    name: box.querySelector('.name')?.textContent ?? null,
     has_cursor: box.classList.contains(CURSOR) || box.querySelector(`.${CURSOR}`) !== null,
     is_swept: box.querySelector(`.${BOX_PLAY_HEAD_CLASS}[data-shown]`) !== null,
     passed: Number(box.querySelector<HTMLElement>(`.${PASSES_CLASS}`)?.style.getPropertyValue(PASSED_TOKEN) ?? 0),

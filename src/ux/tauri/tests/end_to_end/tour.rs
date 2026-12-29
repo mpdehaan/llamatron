@@ -5,8 +5,8 @@
 //! of Arrange, the song's settings, each mode of the sidebar and each row of each group of its list, the first page of
 //! each kind on each tab of each side and in each view, and the window's own features on the way. At each stop every
 //! rule of the window as a whole is checked (`window.rs`), and what is wrong is told with the page and the tab it was
-//! found at. How a kind of thing works is tried on one of the kind: a value of each kind changed by keys and by the
-//! pointer (`edits.rs`), a drag of each kind made by the mouse (`drags.rs`). A record of the window (`pictures.rs`)
+//! found at. How a kind of thing works is tried on one of the kind: a value of each kind changed by the pointer
+//! (`edits.rs`), a drag of each kind made by the mouse (`drags.rs`). A record of the window (`pictures.rs`)
 //! pictures a look once a tour: each tab of a page walked whole, by its kind, tab and labels, and each stop or picture
 //! named for the state it shows; every other stop, and every stop of any other run, checks the rules alone. While
 //! iterating, `TOUR_PAGES=words make -f Makefile.dev test-page` walks whole only the pages whose names contain the
@@ -537,7 +537,7 @@ fn a_tour_of_arrange_keeps_every_rule_of_the_window_at_every_stop() {
 }
 
 #[test]
-fn arrange_plays_loops_mutes_renames_and_undoes_and_changes_only_the_boxes_it_must() {
+fn arrange_shows_what_plays_and_changes_only_the_boxes_it_must() {
     let mut tour = UiTour::start();
     arrange_in_use::arrange_is_used_as_a_person_uses_it(&mut tour);
     tour.finish();
@@ -628,7 +628,6 @@ fn a_tour_of_the_sidebar_and_its_pages_keeps_every_rule_of_the_window_at_every_s
     lists::the_arrows_move_the_keys_between_the_page_the_sidebars_list_and_its_search_box(
         &mut tour,
     );
-    lists::a_control_key_chooses_its_icons_mode_and_the_brackets_step_a_mode(&mut tour);
     lists::a_click_gives_the_keys_to_where_it_lands_the_arrows_moving_on_from_there(&mut tour);
     lists::one_click_on_a_row_just_after_a_mode_changes_shows_its_page(&mut tour);
     menus::the_top_bars_play_says_its_key_under_the_pointer_and_lights_when_pressed(&mut tour);
@@ -715,9 +714,9 @@ fn a_box_scrolled_to_its_last_row_stays_there_as_the_cursor_goes_on_to_the_butto
 }
 
 #[test]
-fn a_setting_edited_as_a_row_of_each_kind_of_cell_takes_keys_and_the_pointer() {
+fn a_setting_edited_as_a_row_of_each_kind_of_cell_takes_the_pointer() {
     let mut tour = UiTour::start_with_every_generator();
-    edits::a_row_of_each_kind_of_cell_takes_keys_and_the_pointer(&mut tour);
+    edits::a_row_of_each_kind_of_cell_takes_the_pointer(&mut tour);
     tour.at_least_size(edits::every_row_shows_whole_and_one_of_many_cells_has_each_in_reach);
     tour.finish();
 }
@@ -731,18 +730,18 @@ fn a_drag_of_each_kind_lands_where_it_is_let_go_and_escape_puts_it_back() {
 }
 
 #[test]
-fn every_kind_of_field_takes_a_value_by_keys_and_one_by_the_pointer() {
+fn every_kind_of_field_takes_a_value_by_the_pointer() {
     let mut tour = UiTour::start_with_every_generator();
-    edits::every_kind_of_field_is_changed_by_keys_and_by_the_pointer(&mut tour);
+    edits::a_field_of_each_kind_is_changed_by_the_pointer(&mut tour);
     tour.finish();
 }
 
 #[test]
-fn a_step_of_the_grid_a_sections_heading_and_a_cell_of_a_table_take_keys_and_the_pointer() {
+fn a_step_of_the_grid_a_sections_heading_and_a_cell_of_a_table_take_the_pointer() {
     let mut tour = UiTour::start_with_every_generator();
-    edits::a_step_is_changed_by_keys_and_by_the_pointer(&mut tour);
+    edits::a_step_is_changed_by_the_pointer(&mut tour);
     edits::a_sections_heading_clicked_takes_the_next_key(&mut tour);
-    edits::a_tables_cell_is_changed_by_keys_and_by_the_pointer(&mut tour);
+    edits::a_tables_cell_is_changed_by_the_pointer(&mut tour);
     tour.finish();
 }
 

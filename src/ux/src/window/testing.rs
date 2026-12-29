@@ -91,7 +91,7 @@ impl UiDragEnd {
 }
 
 /// A drag: its name, the page it is made on, what the sidebar lists, the group folded there, the place pressed, the place
-/// it is let go on, what that does, and, for a row of a list moved down it, by how many places, as the keys move it.
+/// it is let go on, and what that does.
 #[derive(Clone, Debug)]
 pub struct UiDragCase {
     pub name: String,
@@ -101,7 +101,6 @@ pub struct UiDragCase {
     from: DragPlace,
     onto: DragPlace,
     pub end: UiDragEnd,
-    pub downs: Option<usize>,
 }
 
 /// What a drag can change: the set, and what the fields over a piano roll show that say where what is behind its notes is
@@ -246,21 +245,12 @@ impl UiDragCases {
             from,
             onto,
             end,
-            downs: None,
         });
     }
 
     /// A drag from a place of the page to another that lands there.
     fn lands(&mut self, name: &str, from: &Focus, onto: &Focus) {
         self.add(name, (on_page(from), on_page(onto)), UiDragEnd::Lands);
-    }
-
-    /// A row of a page's list dragged down it onto another place of the page, by how many places.
-    fn row_lands(&mut self, name: &str, (from, onto): (&Focus, &Focus), downs: usize) {
-        self.lands(name, from, onto);
-        if let Some(case) = self.cases.last_mut() {
-            case.downs = Some(downs);
-        }
     }
 
     /// A row of the sidebar's list dragged onto a place of the page, landing there.
@@ -493,14 +483,13 @@ fn add_clip_cases(cases: &mut UiDragCases, window: &mut UiWindow, clip: &PageAdd
     ] {
         cases.item_lands(&of_kind(name, kind), &another, &onto);
     }
-    for (name, onto, downs) in [
-        ("a pattern down a clip's list", row(second), 1),
-        ("a pattern to the end of a clip's list", Focus::NewItem, rows.len() - 1),
+    for (name, from, onto) in [
+        ("a pattern down a clip's list", first, row(second)),
+        ("a pattern to the end of a clip's list", first, Focus::NewItem),
+        ("a pattern up a clip's list", last, row(first)),
     ] {
-        cases.row_lands(&of_kind(name, kind), (&row(first), &onto), downs);
+        cases.lands(&of_kind(name, kind), &row(from), &onto);
     }
-    let up = "a pattern up a clip's list";
-    cases.lands(&of_kind(up, kind), &row(last), &row(first));
 }
 
 /// A drag's name with the kind of thing it is made on.

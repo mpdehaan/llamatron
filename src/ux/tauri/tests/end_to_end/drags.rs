@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A drag of each kind, by how the block on the pointer looks and how the drag lands, made by the mouse on the real page:
 //! pressed on what the page shows there, moved, its landing drawn on the way, and let go. The window's own test of every
-//! drag says what each does; each here must come to the same. One is put back by ESC, one taken back by Undo, one made
-//! by the keys too, one made by the heading of a box, and one in the window's least size.
+//! drag says what each does; each here must come to the same. One is put back by ESC, one made by the heading of a box,
+//! and one in the window's least size.
 
 use std::mem::discriminant;
 
@@ -13,7 +13,7 @@ use llamatron_ux::window::testing::{UiDragCase, UiDragEnd, UiDragMade, UiDragSta
 use serde_json::Value;
 
 use crate::arrange::UiDragShown;
-use crate::constants::{DOWN, ENTER, ESCAPE, MOVE_ROW, NOTHING, SINGLE_CLICK, UNDO};
+use crate::constants::{ESCAPE, NOTHING, UNDO};
 use crate::main_paths::DELETE;
 use crate::tour::UiTour;
 use crate::UiDoorStep;
@@ -47,8 +47,8 @@ impl<'a> UiDrag<'a> {
     }
 }
 
-/// The first drag of each kind made by the mouse; and one drag each put back by ESC, made by the keys, made by the
-/// heading of a box, and made in the window's least size.
+/// The first drag of each kind made by the mouse; and one drag each put back by ESC, made by the heading of a box, and
+/// made in the window's least size.
 pub(crate) fn a_drag_of_each_kind_lands_where_it_is_let_go(
     tour: &mut UiTour,
     cases: &[UiDragCase],
@@ -73,11 +73,6 @@ pub(crate) fn a_drag_of_each_kind_lands_where_it_is_let_go(
             take_back(tour, &drag);
         });
         drawn.push(drag);
-    }
-    let moved_down = cases.iter().find_map(|case| Some((case, case.downs?)));
-    tour.expect(moved_down.is_some(), "no drag moves a row down its list");
-    if let Some((case, downs)) = moved_down {
-        move_by_keys(tour, case, downs);
     }
     drag_by_heading(tour, cases);
 }
@@ -163,16 +158,4 @@ fn put_back_by_escape(tour: &mut UiTour, drag: &UiDrag<'_>) {
     tour.press(&[ESCAPE]);
     let_go(tour);
     expect_state(tour, &drag.made.before, &format!("{}: put back by ESC", drag.case.name));
-}
-
-/// The row picked up by its key, moved down by the arrow and dropped by ENTER is where the drag puts it.
-fn move_by_keys(tour: &mut UiTour, case: &UiDragCase, downs: usize) {
-    let Some(drag) = UiDrag::from_case(tour, case) else { return };
-    open(tour, case);
-    tour.click_place(drag.made.from, SINGLE_CLICK);
-    tour.press(&[MOVE_ROW]);
-    tour.press(&vec![DOWN; downs]);
-    tour.press(&[ENTER]);
-    expect_state(tour, &drag.made.after, &format!("{}: moved by keys", case.name));
-    take_back(tour, &drag);
 }

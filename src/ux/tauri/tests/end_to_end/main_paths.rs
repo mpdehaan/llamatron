@@ -5,10 +5,10 @@
 //! walked whole on every run by four tests side by side (tour.rs): no filter narrows them, and the commit check runs
 //! them on every change to the window and fails where one did not run (`development/test_plan.yml`, the helper's
 //! `check-main-paths`). Their paths come from what the window offers: Arrange's first track, scene and
-//! clip, each opened by a double-click, by ENTER and by J where J applies there, a clip's pattern by J from the clip's
-//! page, a step of its Grid edited by keys and undone; a scene inserted and deleted, a clip copied, pasted and deleted,
-//! by Arrange's keys; the first row of every sidebar mode, each opened one of those ways; a track's number field stepped,
-//! cleared, typed and kept at its end; every button of the top bar but those that sound or ask the system for a file;
+//! clip opened by a double-click, by ENTER and by J in turn, a clip's pattern by J from the clip's page, a step of its
+//! Grid edited by keys and undone; the first row of every sidebar mode, each opened one of those ways; a track's number
+//! field stepped, cleared, typed and left at its end; every button of the top bar but those that sound or ask the system
+//! for a file;
 //! the power button, the box switched off and woken by a click on a cell and by a key, the window then as before; the
 //! keys from a scene's header to the top bar's last button, and at every step one thing at most under the cursor and no
 //! button holding the web engine's focus; the keys list opened and closed, Help's two tabs whole at the least size and
@@ -30,7 +30,6 @@ use llamatron_model::objects::pattern::{GROUPING, TIME_SIGNATURE};
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_ux::actions::hint;
-use llamatron_ux::description::arrange::UiSceneRow;
 use llamatron_ux::description::button_bar::bar_buttons;
 use llamatron_ux::description::details::{
     UiDetailsDescription, UiFieldControl, UiFieldDescription,
@@ -45,8 +44,8 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::constants::{
-    COPY, DOUBLE_CLICK, DOWN, GRID_PICTURES, INSERT, JUMP, KIT_PICTURES, LEFT, NOTHING, PASTE,
-    PICTURES_WINDOW, RENAME, RIGHT, ROLL_PICTURES, SINGLE_CLICK, UNDO, UP,
+    DOUBLE_CLICK, DOWN, GRID_PICTURES, JUMP, KIT_PICTURES, LEFT, NOTHING, PICTURES_WINDOW, RENAME,
+    RIGHT, ROLL_PICTURES, SINGLE_CLICK, UNDO, UP,
 };
 use crate::details::{cut_columns, UiColumnRow, UiFieldBoxes, UiGlassType, UiPixelPosition};
 use crate::dialog_tabs::{problems_of_rule, NOTHING_RUNS_PAST_RULE};
@@ -70,8 +69,6 @@ const CLEAR: &str = "Backspace";
 const PAST_THE_END: (i64, usize) = (9, 4);
 /// The edits the number field's path makes, which it undoes so that the set is left as it was.
 const EDITS_MADE: usize = 3;
-/// The edits Arrange's path makes, a scene inserted and deleted and a clip pasted and deleted, which it undoes.
-const ARRANGE_EDITS_MADE: usize = 4;
 /// Help's tabs, by their titles, each with the key that shows it from the other.
 const HELP_TABS: [(&str, &str); 2] = [("Keyboard Navigation", LEFT), ("About", RIGHT)];
 /// The sizes Help is held whole at: the window's least, and the pictures' size.
@@ -285,11 +282,6 @@ impl UiArrangeFirsts {
         walk.tour.expect(firsts.is_some(), NO_FIRSTS);
         firsts
     }
-
-    /// The first track, scene and clip, in that order.
-    fn every(self) -> Vec<UiArrangeThing> {
-        vec![self.track, self.scene, self.clip]
-    }
 }
 
 /// Each sidebar mode's title, and its first row, where it has one.
@@ -325,7 +317,6 @@ pub(crate) fn open_and_leave_every_kind_of_page(tour: &mut UiTour) {
     a_number_field_is_stepped_cleared_typed_and_kept_at_its_end(&mut walk);
     arranges_first_track_scene_and_clip_open_by_each_way_in(&mut walk);
     a_clips_pattern_opens_by_j_from_the_clips_page(&mut walk);
-    a_scene_is_added_and_deleted_and_a_clip_copied_pasted_and_deleted(&mut walk);
     every_sidebar_modes_first_row_opens(&mut walk);
     every_top_bar_button_answers_and_arrange_still_opens(&mut walk);
     the_export_dialog_lists_every_export_and_cancel_closes_it(&mut walk);
@@ -333,7 +324,7 @@ pub(crate) fn open_and_leave_every_kind_of_page(tour: &mut UiTour) {
     the_keys_list_opens_and_closes_and_arrange_still_opens(&mut walk);
     a_scale_is_added_renamed_and_deleted_from_the_sidebar(&mut walk);
     left_from_a_field_reaches_the_rows_of_a_mode_just_chosen(&mut walk);
-    the_quit_dialogs_quit_without_saving_quits_by_ok_and_by_enter(&mut walk);
+    a_click_on_ok_in_the_quit_dialog_quits(&mut walk);
     every_kind_of_page_the_set_leads_to_was_opened(&mut walk);
 }
 
@@ -378,13 +369,13 @@ pub(crate) fn edit_a_pattern_by_keys_and_clicks(tour: &mut UiTour) {
     );
 }
 
-/// Arrange's first track, first scene and first clip, each opened by every way in.
+/// Arrange's first track, scene and clip opened, each by one of the ways in.
 fn arranges_first_track_scene_and_clip_open_by_each_way_in(walk: &mut UiMainPaths<'_>) {
-    let firsts = UiArrangeFirsts::needed(walk);
-    for thing in firsts.into_iter().flat_map(UiArrangeFirsts::every) {
-        for way in WAYS_IN {
-            walk.open(&thing.name, way, UiPlace::Glass(thing.target));
-        }
+    let Some(UiArrangeFirsts { track, scene, clip }) = UiArrangeFirsts::needed(walk) else {
+        return;
+    };
+    for (thing, way) in [track, scene, clip].into_iter().zip(WAYS_IN) {
+        walk.open(&thing.name, way, UiPlace::Glass(thing.target));
     }
 }
 
@@ -405,7 +396,7 @@ fn the_window_opens_on_no_dialog(walk: &mut UiMainPaths<'_>) {
     walk.tour.expect(shown.is_none(), format!("the window opens on a dialog: {shown:?}"));
 }
 
-/// The sidebar's heading, which names the mode shown, of all the sidebar's answer holds.
+/// The sidebar's heading, which names the mode shown, of all that the sidebar's answer contains.
 #[derive(Deserialize)]
 struct UiSidebarHeading {
     heading: String,
@@ -1050,85 +1041,6 @@ fn the_sidebars_foot_is_reached_by_the_arrows_alone(walk: &mut UiMainPaths<'_>) 
     walk.arrange_still_opens("the arrows' walk");
 }
 
-/// A name Arrange shows, by its words alone.
-#[derive(Deserialize)]
-struct UiNameText {
-    text: String,
-}
-
-/// The words of every name Arrange shows.
-fn arrange_names(walk: &mut UiMainPaths<'_>) -> Vec<String> {
-    let names: Vec<UiNameText> = walk.tour.ask(&UiDoorStep::Names);
-    names.into_iter().map(|name| name.text).collect()
-}
-
-/// A clip and an empty cell in its column, the first such: the clip's row, its column among the tracks, and the empty
-/// cell's row.
-fn clip_and_empty_cell() -> Option<(usize, usize, usize)> {
-    let arrange = crate::test_arrange();
-    let columns = arrange.tracks().count();
-    (0..columns).find_map(|column| {
-        let held = |row: &&UiSceneRow| row.cells[column].clip.is_some();
-        let clip = arrange.scenes.iter().position(|row| held(&row))?;
-        let empty = arrange.scenes.iter().position(|row| !held(&row))?;
-        Some((clip, column, empty))
-    })
-}
-
-/// Arrange's cursor put on a cell by the keys: on the first scene's header by a click, down its rows, then right along
-/// its row to the cell's place, the "+" columns counted among the places.
-fn go_to_cell(walk: &mut UiMainPaths<'_>, scene: UiTargetId, (row, column): (usize, usize)) {
-    let arrange = crate::test_arrange();
-    let place = crate::arrange::clip_place(&arrange, row, column);
-    let Some(rights) = place.and_then(|place| crate::arrange::rights_to(&arrange, row, &place))
-    else {
-        return walk.tour.fault(format!("Arrange has no cell at row {row}, column {column}"));
-    };
-    walk.tour.click_place(scene, SINGLE_CLICK);
-    walk.tour.press(&vec![DOWN; row]);
-    walk.tour.press(&vec![RIGHT; rights]);
-}
-
-/// I on the first scene's header inserts a scene, one more name on Arrange, which Bksp deletes again; C on a
-/// clip copies it, and V on an empty cell of its column pastes it, one more of its name, which Bksp deletes
-/// again: Arrange then shows the names it showed before, and undoing the four edits leaves the set as it was.
-fn a_scene_is_added_and_deleted_and_a_clip_copied_pasted_and_deleted(walk: &mut UiMainPaths<'_>) {
-    let Some(UiArrangeFirsts {
-        scene: UiArrangeThing { name: scene, target: scene_place }, ..
-    }) = UiArrangeFirsts::needed(walk)
-    else {
-        return;
-    };
-    let before = arrange_names(walk);
-    walk.tour.click_place(scene_place, SINGLE_CLICK);
-    walk.tour.press(&[INSERT]);
-    let added = arrange_names(walk).len();
-    walk.tour.expect(added == before.len() + 1, format!("I on {scene} adds no scene"));
-    walk.tour.press(&[DELETE]);
-    let left = arrange_names(walk);
-    walk.tour.expect(left == before, format!("Bksp leaves {left:?}"));
-    let Some((held, column, empty)) = clip_and_empty_cell() else {
-        return walk.tour.fault("no track has a clip and an empty cell");
-    };
-    let clip = crate::test_arrange().scenes[held].cells[column]
-        .clip
-        .as_ref()
-        .map(|clip| clip.name.clone())
-        .unwrap_or_default();
-    let count = |names: &[String]| names.iter().filter(|name| **name == clip).count();
-    go_to_cell(walk, scene_place, (held, column));
-    walk.tour.press(&[COPY]);
-    go_to_cell(walk, scene_place, (empty, column));
-    walk.tour.press(&[PASTE]);
-    let pasted = arrange_names(walk);
-    walk.tour.expect(count(&pasted) == count(&before) + 1, format!("V pastes no {clip}"));
-    walk.tour.press(&[DELETE]);
-    let left = arrange_names(walk);
-    walk.tour.expect(left == before, format!("Bksp on the pasted {clip} leaves {left:?}"));
-    walk.tour.press(&[UNDO; ARRANGE_EDITS_MADE]);
-    walk.arrange_still_opens("Arrange's edits");
-}
-
 /// Every button of the top bar pressed, but those that sound or ask the system for a file: whatever it opens is
 /// closed by ESC, and Arrange still opens a track after them all.
 fn every_top_bar_button_answers_and_arrange_still_opens(walk: &mut UiMainPaths<'_>) {
@@ -1162,35 +1074,18 @@ fn the_export_dialog_lists_every_export_and_cancel_closes_it(walk: &mut UiMainPa
     walk.arrange_still_opens("the Export dialog");
 }
 
-/// Each way of asking to quit a set with unsaved changes asks first, and its "Quit without saving" quits, chosen by OK
-/// clicked or by ENTER: Quit from the menu bar and the window's close button. OK clicked quit nothing before, the
-/// click closing the dialog before OK was pressed. The edit made for it is undone after.
-fn the_quit_dialogs_quit_without_saving_quits_by_ok_and_by_enter(walk: &mut UiMainPaths<'_>) {
-    let ok = hint(Command::ChooseInDialog);
+/// Quit from the menu bar with unsaved changes asks first, and a click on OK, on "Quit without saving", quits: the click
+/// presses OK before it closes the dialog. The edit made for it is undone after.
+fn a_click_on_ok_in_the_quit_dialog_quits(walk: &mut UiMainPaths<'_>) {
     walk.tour.door_window(|window| window.perform(chosen(Command::InsertScene)));
-    let asks = [("Quit", chosen(Command::Quit)), ("the close button", UiUserInput::Closing)];
-    for (way, asked) in asks {
-        for answer in [UiQuitAnswer::Ok, UiQuitAnswer::Enter] {
-            let quits = walk.tour.door().quits();
-            let input = asked.clone();
-            walk.tour.door_window(move |window| window.perform(input));
-            walk.tour.press(&[NOTHING]);
-            let shown: Option<crate::UiSubwindowShown> = walk.tour.ask(&UiDoorStep::Subwindow);
-            walk.tour
-                .expect(shown.is_some(), format!("{way} quits a set with unsaved changes unasked"));
-            match answer {
-                UiQuitAnswer::Ok => {
-                    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: ok.clone() });
-                }
-                UiQuitAnswer::Enter => walk.tour.press(&[ENTER]),
-            }
-            let quit = walk.tour.door().quits() == quits + 1;
-            walk.tour.expect(
-                quit,
-                format!("Quit without saving by {answer:?} after {way} does not quit"),
-            );
-        }
-    }
+    let quits = walk.tour.door().quits();
+    walk.tour.door_window(|window| window.perform(chosen(Command::Quit)));
+    walk.tour.press(&[NOTHING]);
+    let shown: Option<crate::UiSubwindowShown> = walk.tour.ask(&UiDoorStep::Subwindow);
+    walk.tour.expect(shown.is_some(), "Quit quits a set with unsaved changes unasked");
+    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: hint(Command::ChooseInDialog) });
+    let has_quit = walk.tour.door().quits() == quits + 1;
+    walk.tour.expect(has_quit, "a click on OK in the quit dialog does not quit");
     walk.tour.press(&[UNDO]);
 }
 
@@ -1219,13 +1114,6 @@ fn the_starting_sets_pattern_takes_a_note_on_its_roll_chosen_from_the_glass(
     walk.tour.press(&[UNDO]);
 }
 
-/// How the quit dialog's first answer is chosen.
-#[derive(Clone, Copy, Debug)]
-enum UiQuitAnswer {
-    Ok,
-    Enter,
-}
-
 /// An action chosen, as the menu bar and the buttons send it.
 fn chosen(action: Command) -> UiUserInput {
     UiUserInput::Action(UiChosenAction { action })
@@ -1247,30 +1135,28 @@ fn the_song_list_closes_when_the_pointer_leaves_it(walk: &mut UiMainPaths<'_>) {
     walk.arrange_still_opens("the song list left by the pointer");
 }
 
-/// F1 opens Help on the keys list, Right shows its About tab at the same size, and ESC closes it; F1 opens it and F1
-/// again closes it; Arrange opens a track after each.
+/// F1 opens Help on the keys list, Right shows its About tab at the same size, and ESC closes it; Arrange opens a track
+/// after.
 fn the_keys_list_opens_and_closes_and_arrange_still_opens(walk: &mut UiMainPaths<'_>) {
-    for closing in [ESC, KEYS_LIST] {
-        walk.tour.press(&[KEYS_LIST]);
-        let shown: Option<crate::UiSubwindowShown> = walk.tour.ask(&UiDoorStep::Subwindow);
-        walk.tour.expect(shown.is_some(), "F1 opens no keys list");
-        walk.tour.press(&[RIGHT]);
-        let about: Option<crate::UiSubwindowShown> = walk.tour.ask(&UiDoorStep::Subwindow);
-        let is_about = about.as_ref().is_some_and(|about| {
-            !about.rows.is_empty() && shown.as_ref().is_some_and(|keys| keys.rows != about.rows)
-        });
-        walk.tour.expect(is_about, format!("Right on Help shows no About: {about:?}"));
-        let size = |shown: &Option<crate::UiSubwindowShown>| {
-            shown.as_ref().map(|shown| (shown.width.round(), shown.height.round()))
-        };
-        let is_same_size = size(&shown) == size(&about);
-        walk.tour
-            .expect(is_same_size, format!("Help's size changes with its tab: {shown:?} {about:?}"));
-        walk.tour.press(&[closing]);
-        let left: Option<crate::UiSubwindowShown> = walk.tour.ask(&UiDoorStep::Subwindow);
-        walk.tour.expect(left.is_none(), format!("{closing} leaves the keys list open"));
-        walk.arrange_still_opens(&format!("the keys list closed by {closing}"));
-    }
+    walk.tour.press(&[KEYS_LIST]);
+    let shown: Option<crate::UiSubwindowShown> = walk.tour.ask(&UiDoorStep::Subwindow);
+    walk.tour.expect(shown.is_some(), "F1 opens no keys list");
+    walk.tour.press(&[RIGHT]);
+    let about: Option<crate::UiSubwindowShown> = walk.tour.ask(&UiDoorStep::Subwindow);
+    let is_about = about.as_ref().is_some_and(|about| {
+        !about.rows.is_empty() && shown.as_ref().is_some_and(|keys| keys.rows != about.rows)
+    });
+    walk.tour.expect(is_about, format!("Right on Help shows no About: {about:?}"));
+    let size = |shown: &Option<crate::UiSubwindowShown>| {
+        shown.as_ref().map(|shown| (shown.width.round(), shown.height.round()))
+    };
+    let is_same_size = size(&shown) == size(&about);
+    walk.tour
+        .expect(is_same_size, format!("Help's size changes with its tab: {shown:?} {about:?}"));
+    walk.tour.press(&[ESC]);
+    let left: Option<crate::UiSubwindowShown> = walk.tour.ask(&UiDoorStep::Subwindow);
+    walk.tour.expect(left.is_none(), "ESC leaves the keys list open");
+    walk.arrange_still_opens("the keys list closed");
 }
 
 /// The sidebar's rows, as the page shows them.

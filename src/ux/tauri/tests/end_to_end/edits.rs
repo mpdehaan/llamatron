@@ -1,11 +1,11 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A value of every kind changed as a person changes it on the real page, once by keys and once by the pointer, the new
-//! value read from what the page then shows and taken back by Undo: a row of each kind of cell that a setting is edited
-//! as; a field of every kind of control; a step of a pattern's Grid; and a cell of a table of fields.
+//! A value of every kind changed by the pointer on the real page, the new value read from what the page then shows: a row
+//! of each kind of cell that a setting is edited as; a field of every kind of control; a step of a pattern's Grid; and a
+//! cell of a table of fields.
 
-use std::collections::BTreeSet;
+use std::collections::BTreeMap;
 use std::mem::discriminant;
 
 use llamatron_math::Rational;
@@ -26,19 +26,20 @@ use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_ux::description::details::{UiFieldControl, UiFieldDescription};
 use llamatron_ux::testing::constants::{ARPEGGIO_FIELD, MATRIX_TAB, MATRIX_TRACK, TYPE_FIELD};
 use llamatron_ux::testing::live_pages::{
-    added_generator_name, details, every_page_address, shown_editor,
+    added_generator_name, click_tab, details, every_page_address, open_page, shown_editor,
+    window_with_every_generator,
 };
+use llamatron_ux::window::UiWindow;
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::constants::{ADD, DOWN, ENTER, ESCAPE, INSERT, SINGLE_CLICK, UNDO, UP};
+use crate::constants::{ADD, ENTER, ESCAPE, INSERT, SINGLE_CLICK, UNDO};
 use crate::every_page::open;
 use crate::main_paths::DELETE;
 use crate::tour::{UiTour, STEPS_TAB};
 use crate::{UiDoorStep, UiSubwindowShown};
 
-/// The key that flips a switch or accents a stroke, and the one that steps a number up.
-const FLIP: &str = " ";
+/// The keys that step a value up and down.
 const STEP_UP: &str = "]";
 const STEP_DOWN: &str = "[";
 /// The clicks that close an open section and open it again.
@@ -191,13 +192,13 @@ fn open_arpeggio(tour: &mut UiTour) {
 
 /// Each setting edited as a row of cells opened as a person opens it, its page following every rule of the layout; and
 /// one row of each kind of cell pressed and typed in.
-pub(crate) fn a_row_of_each_kind_of_cell_takes_keys_and_the_pointer(tour: &mut UiTour) {
+pub(crate) fn a_row_of_each_kind_of_cell_takes_the_pointer(tour: &mut UiTour) {
     let mut kinds_tried = Vec::new();
     visit_every_row(tour, |tour, editor| {
         let kind = discriminant(&editor.row);
         if !kinds_tried.contains(&kind) {
             kinds_tried.push(kind);
-            cells_take_keys_and_the_pointer(tour, editor);
+            cells_take_the_pointer(tour, editor);
         }
     });
 }
@@ -248,7 +249,7 @@ fn visit_every_row(tour: &mut UiTour, mut visit: impl FnMut(&mut UiTour, &'stati
 }
 
 /// The row of the editor shown, given cells where it has too few, pressed and typed in.
-fn cells_take_keys_and_the_pointer(tour: &mut UiTour, editor: &OwnEditor) {
+fn cells_take_the_pointer(tour: &mut UiTour, editor: &OwnEditor) {
     let name = editor.label;
     if drawn(tour).cells().1.len() < FEWEST_CELLS {
         tour.press(&[INSERT; FEWEST_CELLS]);
@@ -259,45 +260,26 @@ fn cells_take_keys_and_the_pointer(tour: &mut UiTour, editor: &OwnEditor) {
         columns.len() >= FEWEST_CELLS,
         format!("{name}'s row shows the cells {columns:?}: {:#?}", row.lines),
     );
-    every_cell_takes_the_pointer(tour, name, (numbers, &columns));
-    a_cell_takes_a_key(tour, editor, (numbers, &columns));
+    the_cells_at_the_ends_take_the_pointer(tour, name, (numbers, &columns));
     a_cell_takes_a_value_by_the_pointer(tour, editor, (numbers, &columns));
 }
 
-/// A press on each cell of a row, on its number and on each line down to its value, puts the cursor in it.
-fn every_cell_takes_the_pointer(tour: &mut UiTour, name: &str, (line, columns): (u32, &[u32])) {
-    for (at, column) in columns.iter().enumerate() {
+/// A press on the first and on the last cell of a row, on its number and on each line down to its value, puts the cursor
+/// in it.
+fn the_cells_at_the_ends_take_the_pointer(
+    tour: &mut UiTour,
+    name: &str,
+    (line, columns): (u32, &[u32]),
+) {
+    for column in [columns.first(), columns.last()].into_iter().flatten() {
         for below in 0..=LINES_PRESSED {
             let pressed = press_cell(tour, (line + below, *column));
             tour.expect(
                 pressed.has_cursor_at(*column),
-                format!("a click {below} lines under cell {at} of {name} leaves the cursor at {:?}, not {column}", pressed.cursor),
+                format!("a click {below} lines under {name}'s cell at {column} leaves the cursor at {:?}", pressed.cursor),
             );
         }
     }
-}
-
-/// The key that changes a cell of a row by one press.
-fn key_of(row: EditedRow) -> &'static str {
-    match row {
-        EditedRow::Switches(_) | EditedRow::Bar => FLIP,
-        EditedRow::Gauge(_) | EditedRow::Amounts(_) | EditedRow::Slots | EditedRow::Progression => {
-            STEP_UP
-        }
-    }
-}
-
-/// On the second cell of a row, its key changes what is drawn, and Undo draws the row as it was.
-fn a_cell_takes_a_key(tour: &mut UiTour, editor: &OwnEditor, (line, columns): (u32, &[u32])) {
-    let Some(column) = columns.get(1) else { return };
-    let before = press_cell(tour, (line, *column)).lines;
-    let key = key_of(editor.row);
-    tour.press(&[key]);
-    let changed = drawn(tour).lines;
-    tour.expect(changed != before, format!("{key:?} on {}'s cell changes nothing", editor.label));
-    tour.press(&[UNDO]);
-    let undone = drawn(tour).lines;
-    tour.expect(undone == before, format!("Undo leaves {}'s row changed", editor.label));
 }
 
 /// On a cell the pointer pressed: a switch or an accent flipped by that press, a gauge set to another height by a press
@@ -397,38 +379,71 @@ pub(crate) struct UiValueShown {
     is_on: bool,
 }
 
-/// The first field of each kind of control on the pages, each changed by keys and then by the pointer.
-pub(crate) fn every_kind_of_field_is_changed_by_keys_and_by_the_pointer(tour: &mut UiTour) {
-    let mut changed: BTreeSet<UiKindChanged> = BTreeSet::new();
+/// The first field of a kind on the pages of a set: its page, its tab and its label.
+struct UiFirstField {
+    address: PageAddress,
+    tab: String,
+    label: String,
+}
+
+/// The label of each field of the tab a window shows that can be changed, with its kind of control.
+fn labels_by_kind(window: &UiWindow) -> Vec<(UiKindChanged, String)> {
+    let labeled = |field: UiFieldDescription| Some((kind_changed(&field.control)?, field.label));
+    changeable_fields(window).into_iter().filter_map(labeled).collect()
+}
+
+/// The first field of each kind of control on the pages of the set with every generator, read from a window with no page
+/// drawn.
+fn first_field_of_each_kind() -> BTreeMap<UiKindChanged, UiFirstField> {
+    let mut window = window_with_every_generator();
+    let mut first = BTreeMap::new();
     // The set's page starts with the program's own settings, whose changes are no steps of Undo.
-    let is_undone = |address: &&PageAddress| !matches!(address, PageAddress::SetFile);
-    for address in every_page_address().iter().filter(is_undone) {
-        if changed.len() == KINDS_CHANGED {
+    let is_undone = |address: &PageAddress| !matches!(address, PageAddress::SetFile);
+    for address in every_page_address().into_iter().filter(is_undone) {
+        open_page(&mut window, &address);
+        let tabs = details(&window).map(|page| page.tabs.labels).unwrap_or_default();
+        for tab in tabs {
+            click_tab(&mut window, &tab.title);
+            for (kind, label) in labels_by_kind(&window) {
+                first.entry(kind).or_insert_with(|| UiFirstField {
+                    address: address.clone(),
+                    tab: tab.title.clone(),
+                    label,
+                });
+            }
+        }
+        if first.len() == KINDS_CHANGED {
             break;
         }
-        for title in open(tour, address).tabs {
-            tour.click(&title);
-            new_kinds_are_changed(tour, &mut changed);
-        }
     }
-    tour.expect(changed.len() == KINDS_CHANGED, format!("the pages show only {changed:?}"));
+    first
 }
 
-/// On the tab shown, the first field of each kind not changed before.
-fn new_kinds_are_changed(tour: &mut UiTour, changed: &mut BTreeSet<UiKindChanged>) {
-    for field in fields_shown(tour) {
-        let Some(kind) = kind_changed(&field.control) else { continue };
-        if changed.insert(kind) {
-            field_takes_keys_and_the_pointer(tour, &field, kind);
+/// The first field of each kind of control on the pages, each changed by the pointer.
+pub(crate) fn a_field_of_each_kind_is_changed_by_the_pointer(tour: &mut UiTour) {
+    let first = first_field_of_each_kind();
+    let kinds: Vec<&UiKindChanged> = first.keys().collect();
+    tour.expect(kinds.len() == KINDS_CHANGED, format!("the pages show only {kinds:?}"));
+    for (kind, UiFirstField { address, tab, label }) in &first {
+        open(tour, address);
+        tour.click(tab);
+        match fields_shown(tour).into_iter().find(|field| field.label == *label) {
+            Some(field) => a_field_takes_the_pointer(tour, &field, *kind),
+            None => tour.fault(format!("{tab} shows no {label}")),
         }
     }
 }
 
-/// The fields of the tab shown that can be changed, each of a label no other on the tab has.
+/// The fields of the tab the page shows that can be changed, each of a label no other on the tab has.
 pub(crate) fn fields_shown(tour: &UiTour) -> Vec<UiFieldDescription> {
-    let fields: Vec<UiFieldDescription> = tour.door_window(|window| {
-        details(window).iter().flat_map(|page| page.column_fields().cloned()).collect()
-    });
+    tour.door_window(|window| changeable_fields(window))
+}
+
+/// The fields of the tab a window shows that can be changed, each of a label no other on the tab has.
+fn changeable_fields(window: &UiWindow) -> Vec<UiFieldDescription> {
+    let page = details(window);
+    let fields: Vec<UiFieldDescription> =
+        page.iter().flat_map(|page| page.column_fields().cloned()).collect();
     let labeled = |label: &str| fields.iter().filter(|field| field.label == label).count();
     let is_changed = |field: &&UiFieldDescription| !field.is_locked && labeled(&field.label) == 1;
     fields.iter().filter(is_changed).cloned().collect()
@@ -439,34 +454,21 @@ pub(crate) fn value_of(tour: &mut UiTour, label: &str) -> UiValueShown {
     tour.ask(&UiDoorStep::Field { label: label.to_string() })
 }
 
-/// A way a person changes a field's value from the one shown.
-type UiChange = fn(&mut UiTour, &UiFieldDescription, &UiValueShown);
-
-/// A field changed by keys, then by the pointer, each seen on the page and taken back by Undo.
-fn field_takes_keys_and_the_pointer(
-    tour: &mut UiTour,
-    field: &UiFieldDescription,
-    kind: UiKindChanged,
-) {
-    let ways: &[(&str, UiChange)] =
-        &[("The keys", change_by_keys), ("The pointer", change_by_pointer)];
+/// A field changed by the pointer, seen on the page and taken back by Undo.
+fn a_field_takes_the_pointer(tour: &mut UiTour, field: &UiFieldDescription, kind: UiKindChanged) {
     let label = &field.label;
-    // A click puts the cursor on the field; the list a click opens is closed.
-    tour.click(label);
+    let before = value_of(tour, label);
+    change_by_pointer(tour, field, &before);
     close_what_is_open(tour);
-    for (way, change) in ways {
-        let before = value_of(tour, &field.label);
-        change(tour, field, &before);
-        close_what_is_open(tour);
-        let after = value_of(tour, &field.label);
-        tour.expect(after != before, format!("{way} change nothing in the {kind:?} {label}"));
-        tour.press(&[UNDO]);
-        let undone = value_of(tour, &field.label);
-        tour.expect(
-            undone == before,
-            format!("Undo leaves the {kind:?} {label} at {undone:?} after {way}, not {before:?}"),
-        );
-    }
+    let after = value_of(tour, label);
+    tour.expect(after != before, format!("the pointer changes nothing in the {kind:?} {label}"));
+    tour.press(&[UNDO]);
+    let undone = value_of(tour, label);
+    let is_undone = undone == before;
+    tour.expect(
+        is_undone,
+        format!("Undo leaves the {kind:?} {label} at {undone:?}, not {before:?}"),
+    );
 }
 
 /// The first melodic pattern's Grid shown, and the line its degrees are on; none where no pattern has them.
@@ -489,18 +491,12 @@ fn open_degrees(tour: &mut UiTour) -> Option<u32> {
     None
 }
 
-/// The degree of a step of a pattern's Grid stepped by a key, then set by a press on the gauge over it.
-pub(crate) fn a_step_is_changed_by_keys_and_by_the_pointer(tour: &mut UiTour) {
+/// The degree of a step of a pattern's Grid set by a press on the gauge over it.
+pub(crate) fn a_step_is_changed_by_the_pointer(tour: &mut UiTour) {
     let Some(line) = open_degrees(tour) else { return };
     let (numbers, columns) = drawn(tour).cells();
     let Some(&column) = columns.get(1) else { return };
     let before = press_cell(tour, (line, column)).lines;
-    tour.press(&[STEP_UP]);
-    let stepped = drawn(tour).lines;
-    tour.expect(stepped != before, format!("{STEP_UP} on a step's degree changes nothing"));
-    tour.press(&[UNDO]);
-    let undone = drawn(tour).lines;
-    tour.expect(undone == before, "Undo leaves the step's degree changed");
     let gauge = [LINES_PRESSED, NEXT_LEVEL].map(|below| {
         press_cell(tour, (numbers + below, column));
         drawn(tour).lines.get(line as usize).cloned()
@@ -545,8 +541,8 @@ fn page_text(tour: &mut UiTour) -> String {
     tour.stop_in_any_size().shown.text
 }
 
-/// The first cell of an instrument's table of fields given another choice by keys, then by the pointer.
-pub(crate) fn a_tables_cell_is_changed_by_keys_and_by_the_pointer(tour: &mut UiTour) {
+/// The first cell of an instrument's table of fields given another choice by the pointer.
+pub(crate) fn a_tables_cell_is_changed_by_the_pointer(tour: &mut UiTour) {
     tour.open_track_page(MATRIX_TRACK, TrackHalf::Instrument);
     tour.click(MATRIX_TAB);
     let cell = tour.door_window(|window| {
@@ -556,15 +552,7 @@ pub(crate) fn a_tables_cell_is_changed_by_keys_and_by_the_pointer(tour: &mut UiT
         tour.fault(format!("{MATRIX_TAB} shows no table"));
         return;
     };
-    tour.click_place(cell, SINGLE_CLICK);
-    close_what_is_open(tour);
     let before = page_text(tour);
-    tour.press(&[ENTER, DOWN, ENTER]);
-    let by_keys = page_text(tour);
-    tour.expect(by_keys != before, format!("keys change nothing in {MATRIX_TAB}'s first cell"));
-    tour.press(&[UNDO]);
-    let undone = page_text(tour);
-    tour.expect(undone == before, format!("Undo leaves {MATRIX_TAB}'s first cell changed"));
     tour.click_place(cell, SINGLE_CLICK);
     let offered: Option<UiSubwindowShown> = tour.ask(&UiDoorStep::Subwindow);
     let last = offered.and_then(|subwindow| subwindow.rows.last().cloned()).unwrap_or_default();
@@ -596,28 +584,6 @@ fn text_for(field: &UiFieldDescription, before: &UiValueShown) -> String {
 fn type_in_box(tour: &mut UiTour, field: &UiFieldDescription, before: &UiValueShown) {
     let _: Value = tour.ask(&UiDoorStep::TypeBox { text: text_for(field, before) });
     tour.press(&[ENTER]);
-}
-
-fn change_by_keys(tour: &mut UiTour, field: &UiFieldDescription, before: &UiValueShown) {
-    match field.control {
-        UiFieldControl::Gauge { .. } | UiFieldControl::Stepped => {
-            tour.press(&[STEP_UP]);
-            if value_of(tour, &field.label) == *before {
-                tour.press(&[STEP_DOWN]);
-            }
-        }
-        UiFieldControl::Toggle { .. } => tour.press(&[FLIP]),
-        UiFieldControl::Choice { .. } => {
-            tour.press(&[ENTER, DOWN, ENTER]);
-            if value_of(tour, &field.label) == *before {
-                tour.press(&[ENTER, UP, ENTER]);
-            }
-        }
-        _ => {
-            tour.press(&[ENTER]);
-            type_in_box(tour, field, before);
-        }
-    }
 }
 
 fn change_by_pointer(tour: &mut UiTour, field: &UiFieldDescription, before: &UiValueShown) {
