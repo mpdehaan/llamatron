@@ -108,6 +108,7 @@ This section comes before every rule but the section above.
 
 **MUST**
 - One lane MUST do all code work, one run at a time. The main conversation talks with the user, writes the queue and the designs, and gives the lane its work. It MUST NOT change, build or test code.
+- `scratch/worktrees/` MUST contain only `lane`, the one open lane, and `before`, main as it was, for comparisons. Claude MUST NOT make a worktree with another name there. The next work uses `lane` again.
 - While it works, a run MUST choose its tests by what its change can affect, as a careful programmer would. It MAY run every test whenever it sees a reason to.
 - Before a job reaches `main`, every check and every test MUST pass on the code exactly as it will be on `main`.
 - Before designing or changing what a song, a demo, a generator or the song wizard plays, Claude MUST read the file on that subject in `.claude/notes/music_theory/` (its `README.md` lists them). Claude MUST recommend the result a musician would expect, and name the convention it follows.
