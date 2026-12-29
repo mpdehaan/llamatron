@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-llamatron composes and plays electronic music, with strong MIDI interoperation for Ableton Live and later other DAWs; `docs/WHY_LLAMATRON.md` says what it is for, and features are judged against it. It is Rust: one Cargo workspace in `src/`, tools in `development/`.
+llamatron composes and plays electronic music, with strong MIDI interoperation for hardware synthesizers and DAWs; `docs/WHY_LLAMATRON.md` says what it is for, and features are judged against it. It is Rust: one Cargo workspace in `src/`, tools in `development/`.
 
 MUST, MUST NOT, SHOULD and MAY mean what RFC 2119 says. *The user* is whom Claude works for; *a person* plays llamatron or reads its documents. Each section lists what to do, then what not to do.
 
