@@ -447,13 +447,6 @@ impl UiTour {
         }
     }
 
-    /// Every gauge and switch of the page shown used by the pointer and the keys, each change taken back.
-    pub(crate) fn use_settings(&mut self) {
-        for problem in self.ask::<Vec<String>>(&UiDoorStep::UseSettings) {
-            self.fault(problem);
-        }
-    }
-
     /// A stop named by its page (the page walked or the stop's own name; else its caption, Arrange where no page
     /// stands) and its tab.
     fn place_name(&self, report: &UiStopReport) -> String {

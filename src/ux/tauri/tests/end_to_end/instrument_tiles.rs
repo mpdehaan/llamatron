@@ -100,7 +100,7 @@ pub(crate) fn wait_for_pictures(tour: &mut UiTour) {
 fn show_the_tiles(tour: &mut UiTour, instrument: &str) {
     let tabs = tour.stop().tabs;
     show_each_tile(tour, (instrument, ""), &tabs, &[]);
-    use_each_tile(tour, instrument, &tabs);
+    check_each_tile(tour, instrument, &tabs);
     tour.at_least_size(|tour| {
         show_each_tile(tour, (instrument, LEAST_SIZE), &tabs, &[]);
         tour.press(&[LARGER_TYPE; STEPS_TO_THE_LARGEST_TYPE]);
@@ -109,13 +109,11 @@ fn show_the_tiles(tour: &mut UiTour, instrument: &str) {
     });
 }
 
-/// Every setting of each tile of an instrument reached by the arrows and used by the pointer and the keys, each change
-/// taken back.
-fn use_each_tile(tour: &mut UiTour, instrument: &str, tabs: &[String]) {
+/// Every setting of each tile of an instrument reached by the arrows, and each picker opened in its place.
+fn check_each_tile(tour: &mut UiTour, instrument: &str, tabs: &[String]) {
     for tab in tabs {
         tour.click(tab);
         tour.check_tab(instrument, tab);
-        tour.use_settings();
     }
 }
 

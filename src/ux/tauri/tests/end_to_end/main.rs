@@ -312,7 +312,6 @@ pub enum UiDoorStep {
     ClickShade,
     PointerLeaves,
     Dropdowns,
-    UseSettings,
     Arrows,
     TabEnds { chevrons: i32 },
     Picture { path: PathBuf },

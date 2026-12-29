@@ -21,14 +21,13 @@ import { PartDrawn } from './PartDrawing';
 import type { PicturesByPart } from './PartTiles';
 import { RUN_AREA } from './scrolling';
 
-/** The class of the panel, of its bar, of the names of its groups of settings, and of a panel's room with nothing drawn in
- * it. */
+/** The class of the panel, of its bar, and of a panel's room with nothing drawn in it. */
 export const PART_PANEL = 'part-panel';
 export const PANEL_HEAD = 'panel-head';
-export const PANEL_GROUP = 'panel-group';
 export const PANEL_ROOM = 'panel-room';
-/** The class of a panel's settings. */
+/** The class of a panel's settings, and of the names of its groups of settings. */
 const PANEL_SETTINGS = 'panel-settings';
+const PANEL_GROUP = 'panel-group';
 /** The mark on a group's name that the panel shows the group's first settings. */
 const SHOWN = 'data-shown';
 /** What a group's name says of its group: its first setting, by the setting's place. */

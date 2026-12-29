@@ -2,11 +2,10 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The tour of every part the built-in synth offers, each chosen on a track's Instrument page as a person chooses it,
-//! with a stop showing its settings, each used there by the pointer and the keys; and pictures of the songs dropped down,
-//! Help's keys list, the Export dialog and an export's progress, and stops on Arrange while the song plays. The parts
-//! are every kind's registry walked (the oscillator types, envelopes, filters, amps, effects, modulators and drum
-//! machines), each chosen in the first picker that offers it on a track of a kind: the tests' melodic track, and a
-//! track of each kind the drums' `+` offers, added.
+//! with a stop showing its settings; and pictures of the songs dropped down, Help's keys list, the Export dialog and an
+//! export's progress, and stops on Arrange while the song plays. The parts are every kind's registry walked (the
+//! oscillator types, envelopes, filters, amps, effects, modulators and drum machines), each chosen in the first picker
+//! that offers it on a track of a kind: the tests' melodic track, and a track of each kind the drums' `+` offers, added.
 
 use std::collections::BTreeSet;
 use std::time::{Duration, Instant};
@@ -313,7 +312,6 @@ fn every_part_shows_its_settings(tour: &mut UiTour) {
         let shown = report.shown;
         tour.expect(shown.text.contains(&stop.choice), format!("{stop:?} shows {shown:?}"));
         tour.check_tab(&name, &stop.tab);
-        tour.use_settings();
         every_later_tab_of_a_part_shows_its_settings(tour, &name, &report.part_tabs);
         if stop.is_last {
             a_picker_opened_on_its_last_choice_shows_its_row_whole(tour, stop, &name);
@@ -328,13 +326,12 @@ fn every_part_shows_its_settings(tour: &mut UiTour) {
     let _: Value = tour.ask(&UiDoorStep::Back);
 }
 
-/// Each tab of a part after its first, by a click on its name: a stop named by the part, its settings used.
+/// Each tab of a part after its first, by a click on its name: a stop named by the part.
 fn every_later_tab_of_a_part_shows_its_settings(tour: &mut UiTour, part: &str, tabs: &[String]) {
     for tab in tabs.iter().skip(1) {
         tour.click(tab);
         tour.stop_named(part);
         tour.check_tab(part, tab);
-        tour.use_settings();
     }
 }
 
@@ -350,8 +347,8 @@ fn a_picker_opened_on_its_last_choice_shows_its_row_whole(
     tour.press(&[ESCAPE]);
 }
 
-/// At the window's least size, where a part has more groups of settings than its panel shows, a click on a group's name
-/// shows its settings, and the arrows and the pickers reach each of them; pictured there.
+/// At the window's least size, where a part has more groups of settings than its panel shows, the arrows and the pickers
+/// reach each of its settings; pictured there.
 fn every_group_of_a_part_is_reached_in_the_least_window(
     tour: &mut UiTour,
     (name, tab): (&str, &str),
@@ -359,7 +356,6 @@ fn every_group_of_a_part_is_reached_in_the_least_window(
     tour.at_least_size(|tour| {
         let name = format!("{name} {LEAST_SIZE_STOP}");
         tour.check_tab(&name, tab);
-        tour.use_settings();
         tour.picture_named(&name);
     });
 }

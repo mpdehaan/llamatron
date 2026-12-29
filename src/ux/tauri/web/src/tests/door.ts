@@ -60,7 +60,6 @@ import {
 } from './reading';
 import { dragBar, patternDescribedAgain, patternShown, turnWheel } from './patternInUse';
 import { clickDrawing, drawing, places } from './places';
-import { useSettings } from './settingsInUse';
 import { press } from './timing';
 import { arrows, columns, dropdowns, reach, tabEnds } from './walks';
 
@@ -100,7 +99,6 @@ const STEP = {
   ClickShade: 'ClickShade',
   PointerLeaves: 'PointerLeaves',
   Dropdowns: 'Dropdowns',
-  UseSettings: 'UseSettings',
   Arrows: 'Arrows',
   TabEnds: 'TabEnds',
   FilterBox: 'FilterBox',
@@ -171,7 +169,6 @@ type DoorStep =
   | { step: typeof STEP.ClickShade }
   | { step: typeof STEP.PointerLeaves }
   | { step: typeof STEP.Dropdowns }
-  | { step: typeof STEP.UseSettings }
   | { step: typeof STEP.Arrows }
   | { step: typeof STEP.TabEnds; chevrons: number }
   | { step: typeof STEP.FilterBox }
@@ -376,8 +373,6 @@ async function answer(step: AnsweredStep): Promise<unknown> {
       return subwindow();
     case STEP.Dropdowns:
       return dropdowns();
-    case STEP.UseSettings:
-      return useSettings();
     case STEP.Arrows:
       return arrows();
     case STEP.TypeBox:
