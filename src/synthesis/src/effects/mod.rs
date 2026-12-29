@@ -7,6 +7,7 @@
 //! Each effect is a module of its own, such as Bitcrush (`bitcrush`), Drive (`drive`), the equalizers (`cut_filter`,
 //! `program_eq`, `shelf_eq` and `tilt_eq`) and MultiTap (`multitap`).
 
+pub(crate) mod amplifier;
 pub(crate) mod bitcrush;
 pub mod chain;
 pub mod chorus;
@@ -34,6 +35,7 @@ use llamatron_core::editing::edited::SavedObjectAccess;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
 
+use self::amplifier::GuitarAmplifier;
 use self::bitcrush::Bitcrush;
 use self::chorus::Chorus;
 use self::cut_filter::CutFilter;
@@ -63,6 +65,7 @@ use crate::{declared, MatrixOffers, Part, FULL_PERCENT};
 
 /// What an effect is, as its entry builds it.
 pub(crate) enum CompiledEffect {
+    Amplifier(Box<GuitarAmplifier>),
     Bitcrush(Box<Bitcrush>),
     Chorus(Box<Chorus>),
     CutFilter(Box<CutFilter>),
@@ -140,6 +143,15 @@ pub struct EffectEntry {
     pub(crate) compiled: fn(&Data, f64) -> CompiledEffect,
     pub(crate) pictures: PicturePlan,
     pub(crate) gain_decibels: f64,
+    /// What the effect is made for, whose loudness it leaves as it came in; None for a saw's chord, by which every effect
+    /// for any sound is matched.
+    pub made_for: Option<MadeFor>,
+}
+
+/// The sound that an effect is made for, where it is not any sound.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MadeFor {
+    GuitarChords,
 }
 
 impl Registered for EffectEntry {
@@ -170,6 +182,7 @@ impl Registered for EffectEntry {
 
 /// Every effect, the one list of them.
 pub static REGISTRY: &[EffectEntry] = &[
+    amplifier::ENTRY,
     bitcrush::ENTRY,
     chorus::ENTRY,
     cut_filter::ENTRY,
@@ -238,6 +251,7 @@ impl Effect {
     /// How many samples the effect keeps sounding after its input falls silent.
     pub(crate) fn tail_samples(&self) -> usize {
         match &self.kind {
+            CompiledEffect::Amplifier(amplifier) => amplifier.tail_samples(),
             CompiledEffect::MultiTap(delay) => delay.tail_samples(),
             CompiledEffect::Reverb1(reverb) => reverb.tail_samples(),
             CompiledEffect::Reverb2(reverb) => reverb.tail_samples(),
@@ -253,6 +267,13 @@ impl Effect {
     pub(crate) fn apply(&mut self, buffer: &mut [f32]) {
         let mix = &mut self.mix;
         match &mut self.kind {
+            CompiledEffect::Amplifier(amplifier) => {
+                for sample in buffer.iter_mut() {
+                    let dry = *sample as f64;
+                    let wet = amplifier.process(dry);
+                    *sample = (dry + (wet - dry) * mix.next_value()) as f32;
+                }
+            }
             CompiledEffect::Bitcrush(crusher) => {
                 for sample in buffer.iter_mut() {
                     let dry = *sample as f64;
@@ -432,6 +453,9 @@ impl Effect {
     pub(crate) fn carry(&mut self, from: &mut Effect) {
         self.mix.carry(&from.mix);
         match (&mut self.kind, &mut from.kind) {
+            (CompiledEffect::Amplifier(amplifier), CompiledEffect::Amplifier(old)) => {
+                amplifier.carry(old);
+            }
             (CompiledEffect::Rotary(rotary), CompiledEffect::Rotary(old)) => rotary.carry(old),
             (CompiledEffect::Chorus(chorus), CompiledEffect::Chorus(old)) => chorus.carry(old),
             (CompiledEffect::TextureSpace(space), CompiledEffect::TextureSpace(old)) => {
@@ -502,6 +526,14 @@ impl Effect {
         }
     }
 
+    /// Tells it the gain that its sound has after the effects, as an amplitude, where what it does follows how loud the
+    /// sound is heard.
+    pub(crate) fn set_gain_after(&mut self, gain: f64) {
+        if let CompiledEffect::Amplifier(amplifier) = &mut self.kind {
+            amplifier.set_gain_after(gain);
+        }
+    }
+
     /// Seed what wanders or hisses in it by its instrument's number.
     pub(crate) fn seed(&mut self, number: u64) {
         match &mut self.kind {
@@ -519,6 +551,7 @@ impl Effect {
     /// Back to rest.
     pub(crate) fn reset(&mut self) {
         match &mut self.kind {
+            CompiledEffect::Amplifier(amplifier) => amplifier.reset(),
             CompiledEffect::Bitcrush(crusher) => crusher.reset(),
             CompiledEffect::Chorus(chorus) => chorus.reset(),
             CompiledEffect::CutFilter(filter) => filter.reset(),

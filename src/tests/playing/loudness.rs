@@ -13,15 +13,16 @@ use llamatron_playback::offline::fluidsynth_installed;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::dsp::testing::loudness::integrated_loudness;
 use llamatron_synthesis::dsp::threads::map_on_threads;
-use llamatron_synthesis::effects;
+use llamatron_synthesis::effects::{self, MadeFor};
 use llamatron_synthesis::synth::oscillators::{self, OscillatorEntry};
 use llamatron_synthesis::synth::sound::settings::FULL_VOLUME;
 use llamatron_tests::exported_sound::{engine_set_text, exported_halves, ENGINES, PIANO_SCENES};
 use llamatron_tests::{set_text, with_replaced};
 
-/// The set of a saw's chord then the same through Drive; what the test writes over in it; and how far apart two
-/// loudnesses may be, in LU.
+/// The set of a saw's chord then the same through Drive, and that of a guitar's strummed chords; what the test writes
+/// over in them; and how far apart two loudnesses may be, in LU.
 const EFFECTS: &str = "playing/loudness_effects.yml";
+const GUITAR_EFFECTS: &str = "playing/loudness_guitar_effects.yml";
 const EFFECT: &str = "effect: drive";
 const MOST_APART: f64 = 1.0;
 /// The piano's sound, after which the test writes its Volume.
@@ -50,21 +51,28 @@ fn engine_loudness(entry: &OscillatorEntry) -> f64 {
     loudness_before_and_after(&engine_set_text(entry), PIANO_SCENES).1
 }
 
-/// How much louder a saw's chord comes out of an effect at its defaults than it goes in, in LU.
-fn effect_apart(name: &str) -> f64 {
-    let text = with_replaced(set_text(EFFECTS), &[(EFFECT, &format!("effect: {name}"))]);
+/// How much louder a saw's chord, or the chords of the instrument that an effect is made for, come out of the effect at
+/// its defaults than they go in, in LU.
+fn effect_apart(name: &str, made_for: Option<MadeFor>) -> f64 {
+    let set = match made_for {
+        Some(MadeFor::GuitarChords) => GUITAR_EFFECTS,
+        None => EFFECTS,
+    };
+    let text = with_replaced(set_text(set), &[(EFFECT, &format!("effect: {name}"))]);
     let (dry, wet) = loudness_before_and_after(&text, DRY_SCENES);
     wet - dry
 }
 
 /// Every engine at its defaults plays the tune and the chord as loud as the General MIDI piano, a kit a groove, and
-/// every effect at its defaults leaves a saw's chord as loud as it came in, each within 1 LU. Before the match, by the
-/// same measure, the SID played 5.5 LU over the piano and Asheville 4.9 under; Drive took 3.8 LU off and Rotary 3.6.
-/// The piano is measured once, and the exports of the engines and of the effects are shared among threads.
+/// every effect at its defaults leaves what it is made for as loud as it came in, a saw's chord or a guitar's chords,
+/// each within 1 LU. Before the match, by the same measure, the SID played 5.5 LU over the piano and Asheville 4.9
+/// under; Drive took 3.8 LU off and Rotary 3.6. The piano is measured once, and the exports of the engines and of the
+/// effects are shared among threads.
 #[test]
 fn every_engine_plays_as_loud_as_the_piano_and_every_effect_keeps_its_level() {
-    let mut apart: Vec<(&str, f64)> =
-        map_on_threads(effects::REGISTRY, |entry| (entry.name, effect_apart(entry.name)));
+    let mut apart: Vec<(&str, f64)> = map_on_threads(effects::REGISTRY, |entry| {
+        (entry.name, effect_apart(entry.name, entry.made_for))
+    });
     if fluidsynth_installed() {
         let piano = piano_loudness();
         let engine_apart = |entry: &OscillatorEntry| (entry.name, engine_loudness(entry) - piano);
@@ -87,7 +95,7 @@ fn every_chorus_circuit_keeps_its_level() {
         .iter()
         .map(|circuit| {
             let block = format!("{chorus}, {}: {circuit}", effects::chorus::constants::CIRCUIT);
-            (*circuit, effect_apart(&block))
+            (*circuit, effect_apart(&block, None))
         })
         .collect();
     let far: Vec<&(&str, f64)> = apart.iter().filter(|(_, lu)| lu.abs() > MOST_APART).collect();

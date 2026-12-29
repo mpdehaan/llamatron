@@ -8,6 +8,7 @@ pub const ACTION: &str = "action";
 pub const AFTER: &str = "after";
 pub const AMOUNT: &str = "amount";
 pub const ANSWER: &str = "answer";
+pub const APP: &str = "app";
 pub const ARGUMENTS: &str = "arguments";
 pub const AT: &str = "at";
 pub const BAR: &str = "bar";

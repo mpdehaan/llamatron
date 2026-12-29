@@ -45,6 +45,7 @@ pub(crate) const ENTRY: EffectEntry = EffectEntry {
     compiled,
     pictures: pictures::PLAN,
     gain_decibels: 3.8,
+    made_for: None,
 };
 
 /// Drive as a block plays it: its Curve, pushed as hard as its Amount says.

@@ -1,0 +1,31 @@
+# llamatron: a set for the loudness match of the effects made for a guitar. An electric guitar strums four open chords
+# in a plain bar of strokes, then strums them again through one effect at its defaults; the test writes each effect over
+# the Drive.
+step_size: 1/2
+
+scales:
+  - { name: g_major, root: G, type: major }
+
+patterns:
+  - name: open_chords
+    steps: 4
+    degree: [1, 5, 6, 4]
+    octave: [3, 3, 3, 3]
+    chord: [3, 3, 3, 3]
+
+songs:
+  - name: song
+    tempo: 92
+    scale: g_major
+
+    tracks:
+      - { id: 1, name: dry, instrument: { sound_engine: built_in, sound: { oscillators: { type: guitar, mode: electric, guitar_played_with: plectrum, guitar_pick_position: 90, guitar_hardness: 70, guitar_strum_chords: true, guitar_pick_noise: 50, guitar_finger_noise: 20, guitar_strings_ring: next_note, guitar_pickups: neck, guitar_pickup_type: single_coil, guitar_tone: 100, guitar_position: 5 }, filter: { type: none }, amp: { type: clean } } } }
+      - { id: 2, name: wet, instrument: { sound_engine: built_in, sound: { oscillators: { type: guitar, mode: electric, guitar_played_with: plectrum, guitar_pick_position: 90, guitar_hardness: 70, guitar_strum_chords: true, guitar_pick_noise: 50, guitar_finger_noise: 20, guitar_strings_ring: next_note, guitar_pickups: neck, guitar_pickup_type: single_coil, guitar_tone: 100, guitar_position: 5 }, filter: { type: none }, amp: { type: clean }, effects: [{ effect: drive }] } } }
+
+    scenes:
+      - { id: 1, name: dry }
+      - { id: 2, name: wet }
+
+    clips:
+      - [1, 1, { patterns: [open_chords], built_in: { accompaniment: { enabled: true, bar: [down, nothing, down, up], accents: [true, false, false, false], cell: 1/8, cell_unit: whole_notes, let_ring: true } } }]
+      - [2, 2, { patterns: [open_chords], built_in: { accompaniment: { enabled: true, bar: [down, nothing, down, up], accents: [true, false, false, false], cell: 1/8, cell_unit: whole_notes, let_ring: true } } }]

@@ -99,6 +99,11 @@ impl TwoPoleSmoother {
         self.second.value()
     }
 
+    /// Glide to a new place.
+    pub(crate) fn set_target(&mut self, target: f64) {
+        self.first.set_target(target);
+    }
+
     /// Stand at a place at once, still gliding to its target from there.
     pub(crate) fn stand_at(&mut self, value: f64) {
         self.first.value = value;

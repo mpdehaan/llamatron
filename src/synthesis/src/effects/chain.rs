@@ -77,6 +77,14 @@ impl EffectChain {
         chain
     }
 
+    /// The chain for a sound that is multiplied by a gain after its effects, to be as loud as other instruments.
+    pub fn with_gain_after(mut self, gain: f64) -> EffectChain {
+        for effect in self.left.iter_mut().chain(&mut self.right) {
+            effect.set_gain_after(gain);
+        }
+        self
+    }
+
     /// Whether the effect at a place plays each side of the sound by a copy of its own, with that side's parts, as one
     /// that is not stereo itself does once the sound is stereo.
     fn has_sides(&self, place: usize) -> bool {

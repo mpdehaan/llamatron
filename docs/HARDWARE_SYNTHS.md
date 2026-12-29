@@ -37,14 +37,17 @@ with the song. The other tracks play the device as it was last saved.
 | --- | --- |
 | Give every track the change | Click **Save**. It can be clicked only while something is changed. |
 | Drop your changes | Choose the device again under **Device**. |
-| Rename the device | Change its **Name** and click **Save**. |
+| Save your changes as another device | Change the **Name** and click **Save**. This track then plays the new device. The old one stays as it was saved, and the other tracks still play it. |
+| Rename the device | Save it under the new name. Then choose the old device again and click **Delete**, and choose the new one on this track and on the others that played the old one. |
 | Set up another synth | Click **New Device**. It clears the block, and changes no saved device. |
 | Delete the device | Click **Delete** and answer YES. Device is then `(none)` on every track of the open set that used it, in all of its songs. |
 
-A name that another device has is refused.
+A name that another device has is refused. A name that
+differs only in capitals, such as `bass synth` for `Bass synth`, is the same
+device, which Save then spells as you typed it.
 
-A set that is not open while you rename or delete a device still has the old
-name, and shows it as `Bass synth (not set up)`. Choose the device again there.
+A set that is not open while you delete a device still has its name, and shows
+it as `Bass synth (not set up)`. Choose another device there.
 
 When you delete a device, a song that is playing continues without its tracks,
 from the moment that its [Live response](PLAYING_LIVE.md#live-editing) says. Undo
@@ -55,7 +58,9 @@ until you fill in its settings and click **Save**.
 > The first time an audio input is used, macOS asks whether llamatron may use
 > the microphone. This includes every audio input. If you said no, turn it on
 > in System Settings, under Privacy & Security, Microphone, and start llamatron
-> again.
+> again. If you start llamatron from a terminal, macOS asks for the terminal's
+> app instead, and that app, such as Terminal, is the one to turn on in the
+> list. macOS asks only once for each app.
 
 ## Device Settings
 
@@ -138,7 +143,7 @@ dialog says so. Closing other programs helps.
 | A dialog says that an audio input is not connected. | Plug the interface in. MIDI is still sent to the synth, and WAV export is refused until the input is back. |
 | A dialog says that a MIDI device is not connected. | Plug it in, or choose another **MIDI device** and click **Save**. |
 | A message says that a device is already in use, naming a track. | Choose **Use from other track** on this track, or another Device. |
-| The synth is not heard, and its MIDI light blinks. | Check the Input number, the synth's volume, and that llamatron may use the microphone. |
+| The synth is not heard, and its MIDI light blinks. | Check the Input number, the synth's volume, and that llamatron, or the terminal that you start it from, may use the microphone. |
 | The synth is heard twice. | Turn off the interface's own path from its inputs to its outputs. |
 | The synth is late or early. | Click **Measure Latency** again. |
 
