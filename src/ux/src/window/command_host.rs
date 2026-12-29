@@ -117,7 +117,6 @@ impl CommandHost for UiWindow {
             ProgramRequest::TurnToSong(name) => self.turn_to_song(&name),
             ProgramRequest::NewSet => self.start_new_set(),
             ProgramRequest::Open(path) => self.open_set_now(&path),
-            ProgramRequest::WriteExport { key, folder } => self.write_export(key, &folder),
         }
     }
 

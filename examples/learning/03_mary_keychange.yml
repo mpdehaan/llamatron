@@ -4,7 +4,7 @@ description: |-
   Mary Had a Little Lamb in four keys
 
   Mary keychange: Mary Had a Little Lamb, the same two patterns played in four keys, one a scene.
-  Run it with: llamatron examples/learning/03_mary_keychange.yml --to ableton --replace
+  Run it with: llamatron examples/learning/03_mary_keychange.yml
 
   The patterns hold scale degrees, not notes: degree 3 is the scale's third note, whatever the
   scale is. Each scene chooses its own scale on the Scene page, and the degrees take their notes

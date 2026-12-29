@@ -6,7 +6,7 @@ description: |-
   Tie demo: an original piece, warm, slow and nostalgic, like the theme of a 1980s television
   special played on synthesizers, in the spirit of late-1990s downtempo records, whose chords
   are drawn with the Tie row rather than with gates.
-  Run it with: llamatron examples/learning/08_tie.yml --to ableton --replace
+  Run it with: llamatron examples/learning/08_tie.yml
 
   It's in D Mixolydian, so the home chord carries a flat seventh, and the same four chords run
   underneath everything: I for six beats, IV for two, v for three and the flat VII for five. The

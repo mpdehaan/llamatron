@@ -4,7 +4,7 @@
 //! What the program's command line asks for: the set the window opens, a new set where it names none, its sound sent
 //! to the output `--sound-output` names, and its launch as the text UI's launch options took it; for the speed harness, the stress table over a new set; a listing of the
 //! computer's sound outputs or MIDI output ports, printed without opening the window; or, with `--to`, the set exported
-//! without opening the window, as the text UI's command line took it: `--to KIND` (the first kind where none is named),
+//! without opening the window, as the text UI's command line took it: `--to KIND` (a WAV file where none is named),
 //! `--out FOLDER` and `--replace`.
 
 use std::iter::Peekable;
@@ -197,10 +197,9 @@ impl UiCommandLine {
     }
 }
 
-/// The kind of export a word names, the first kind where none is named; refused for a word naming none, listing the
-/// kinds.
+/// The kind of export a word names, a WAV file where none is named; refused for a word naming none, listing the kinds.
 fn kind_named(word: Option<&str>) -> Result<ExportKind, UiError> {
-    let Some(word) = word else { return Ok(ExportKind::ALL[0]) };
+    let Some(word) = word else { return Ok(ExportKind::Wav) };
     ExportKind::of_key(word).ok_or_else(|| {
         let kinds = ExportKind::ALL.map(ExportKind::key).join(MSG_LIST_JOIN);
         let words = [(fill::KIND, word.into()), (fill::KINDS, kinds.as_str().into())];
@@ -271,13 +270,13 @@ mod tests {
         assert_eq!(after, Ok(UiStartRequest::Export(export)));
     }
 
-    /// `--to` naming no kind exports the first; naming one the program does not know is refused, listing the kinds.
+    /// `--to` naming no kind exports a WAV file; naming one the program does not know is refused, listing the kinds.
     #[test]
-    fn to_with_no_kind_exports_the_first_and_an_unknown_kind_is_refused() {
-        let first = UiStartRequest::read(&words(&[SET, TO_OPTION]));
+    fn to_with_no_kind_exports_a_wav_file_and_an_unknown_kind_is_refused() {
+        let unnamed = UiStartRequest::read(&words(&[SET, TO_OPTION]));
         let export =
-            SetExport { set: SET.into(), kind: ExportKind::ALL[0], folder: None, replace: false };
-        assert_eq!(first, Ok(UiStartRequest::Export(export)));
+            SetExport { set: SET.into(), kind: ExportKind::Wav, folder: None, replace: false };
+        assert_eq!(unnamed, Ok(UiStartRequest::Export(export)));
         let unknown = "mp3";
         let refused =
             UiStartRequest::read(&words(&[SET, TO_OPTION, unknown])).unwrap_err().to_string();

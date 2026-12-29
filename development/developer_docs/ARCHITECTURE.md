@@ -21,8 +21,7 @@ such as the tempo and scale. The application edits that file and plays it. Playi
 finished clips of notes, and arranges the clips in a grid of scenes by tracks.
 Real time sends those notes as the song plays, and again as it is edited, to
 the built-in synths and FluidSynth inside llamatron, or to a synthesizer or
-DAW over MIDI. Exporting writes the same grid as an Ableton Live set, MIDI
-files or a WAV file.
+DAW over MIDI. Exporting writes the same grid as MIDI files or a WAV file.
 
 ## Conceptual Structure
 
@@ -39,7 +38,7 @@ erDiagram
     SET ||--o{ PATTERN : "names"
     SET ||--o{ GENERATOR : "names, each of a kind: arpeggiator, chords, timing and the rest"
     SET ||--o{ GROOVE : "names, beside the factory ones"
-    SONG ||--o{ TRACK : "has, in Live's order"
+    SONG ||--o{ TRACK : "has, in order"
     SONG ||--o{ SCENE : "plays, top to bottom"
     SONG ||--|| DRAWS : "has eight: AD to HD"
     SONG }o--o| SCALE : "is in"
@@ -232,7 +231,7 @@ flowchart TD
 | importers | `src/importers/` | llamatron's importers: files in, a MIDI file made into a song of a set, with the patterns, scales and instruments it needs. | `constants`, `import`, `import_choices`, `import_dialog`, `reading`, `voices`, `writing` |
 | playback | `src/playback/` | llamatron's playback: the open set turned into sound, read from the document and never changing it, in real time through the transport, the player and the pattern preview, or offline through the renderer of the WAV export. | `app_files`, `chords_under`, `clock`, `constants`, `deleted_scenes_tests`, `engine_setup`, `error`, `launches`, `offline`, `plugins`, `realtime`, `shared_instrument`, `song_recording`, `song_start`, `sound_spec`, `testing`, `unplayable_tracks` |
 | analysis | `development/analysis/` | llamatron-analysis: measures what llamatron plays, a subcommand for how loud a set plays and one for a synth's presets, listed when it is run with no arguments; each answers --help. | `sound_levels`, `subcommands`, `synth_presets`, `text` |
-| exporters | `src/exporters/` | llamatron's exporters: a rendered song written as MIDI files, a file per clip, the whole song, a file per track and a General MIDI file, as an Ableton Live set, and as a WAV file of the song played offline; each kind written into a folder. | `constants`, `error`, `file_names`, `live`, `midi`, `running_export`, `set_export`, `wav`, `writing`, `xml` |
+| exporters | `src/exporters/` | llamatron's exporters: a rendered song written as MIDI files, the whole song, a file per track and a General MIDI file, and as a WAV file of the song played offline; each kind written into a folder. | `constants`, `error`, `file_names`, `midi`, `running_export`, `set_export`, `wav`, `writing` |
 | session | `src/session/` | llamatron's session, shared by every front end: the open set with its playback, where the person is in it, and what a page shows worked out from the set. | `carried_row`, `chord_dialog`, `clipboard`, `commands`, `constants`, `dialog_values`, `dragging`, `dragging_tests`, `editing`, `error`, `exporting`, `file_chooser`, `history`, `input`, `keyboard`, `keyswitch_dialog`, `keyswitch_map`, `keyswitch_map_tests`, `launch`, `movable_rows`, `navigation`, `open_dialog`, `own_editor`, `page_opening`, `pattern_page`, `picker_search`, `playing`, `plugin_load`, `program_start`, `prompts`, `set_session`, `settings_dialog`, `shown_device`, `status`, `step_dialog_tests`, `testing` |
 | test-plugins | `src/tests/test_plugins/` | A test synth and a test effect as VST3 plugins, and the making of their bundles in a test's folder, so that no test of plugin hosting depends on what a computer has installed. | `bundles`, `constants`, `loading_pause`, `plugin`, `received` |
 | ux | `src/ux/` | The window's behavior and the descriptions of what it draws, with no display engine. | `actions`, `description`, `error`, `keys`, `lights`, `looks`, `subwindows`, `terminal_export`, `testing`, `window` |
@@ -281,13 +280,10 @@ both take their notes from there, so a song plays the same in a file and live.
 
 ### Files In and Out
 
-The exporters write a played song's grid: a Live set with the clips in Session
-View and the scenes laid out in Arrangement View
-(`src/exporters/src/live.rs`), and one MIDI file, a file per track, a file per
-clip for other DAWs, or a General MIDI file (`src/exporters/src/midi.rs`).
-They know only the grid, which is why every kind lays the scenes out the same
-way. The grid carries the time signature, and the writers put it in each file,
-so a DAW draws its bars where the song's beats are. The WAV export plays the
+The exporters write a played song's grid: one MIDI file, a file per track, or a
+General MIDI file (`src/exporters/src/midi.rs`). They know only the grid, which
+is why every kind lays the scenes out the same way. The grid contains the time
+signature, and the writers put it in each file, so a DAW draws its bars where the song's beats are. The WAV export plays the
 song through the built-in synths and FluidSynth
 (`src/playback/src/offline.rs`), then writes the samples as a 16-bit file
 (`src/exporters/src/wav.rs`).

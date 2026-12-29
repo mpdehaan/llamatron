@@ -13,7 +13,7 @@ const sidebar = sidebarOf(readFileSync(new URL('../index.md', import.meta.url), 
 
 export default withMermaid({
   title: 'llamatron',
-  description: 'A tracker for composing music in MIDI, played live, recorded, or exported to Ableton Live.',
+  description: 'A tracker for composing music in MIDI, played live, recorded, or exported as MIDI and WAV files.',
   // GitHub Pages serves the repository's site under its name.
   base: '/llamatron/',
   outDir: process.env.LLAMATRON_SITE_OUT,

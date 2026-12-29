@@ -118,12 +118,11 @@ fn percent_of(done: Duration, length: Duration) -> i64 {
 }
 
 impl SetSession {
-    /// Write the current song's export of a kind into a folder, a file there written over and not asked about again in
-    /// this session: what came of it; none for a file of sound, whose export continues on its own thread with its
-    /// progress in a dialog, until `tick_export` gives what came of it. A song recorded as it is heard has the sound
-    /// output, the audio inputs and the MIDI devices to itself until its export has ended.
+    /// Write the current song's export of a kind into a folder, a file there written over: what came of it; none for a
+    /// file of sound, whose export continues on its own thread with its progress in a dialog, until `tick_export` gives
+    /// what came of it. A song recorded as it is heard has the sound output, the audio inputs and the MIDI devices to
+    /// itself until its export has ended.
     pub fn write_export(&mut self, kind: ExportKind, folder: &Path) -> Option<EndedExport> {
-        self.overwritten_exports.extend(kind.existing(&self.document, folder));
         let ended = |written| Some(EndedExport { kind, folder: folder.to_path_buf(), written });
         if !kind.is_sound() {
             return ended(kind.write(&self.document, folder, &ExportProgress::default()));

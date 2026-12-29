@@ -5,7 +5,7 @@ description: |-
   Scott Joplin's The Entertainer
 
   The Entertainer: the whole of Scott Joplin's 1902 rag, as the MIDI import makes it.
-  Run it with: llamatron examples/by_genre/ragtime/entertainer.yml --to ableton --replace
+  Run it with: llamatron examples/by_genre/ragtime/entertainer.yml
 
   This is a longer piece, to get a feel for a full composition in the tracker. The notes,
   velocities and tempo come from the Mutopia Project's public domain typesetting of the

@@ -4,7 +4,7 @@ description: |-
   The Wellerman
 
   Arrangement demo: eight parts of The Wellerman built from its melody and its chords.
-  Run it with: llamatron examples/learning/18_arrangement_shanty.yml --to ableton --replace
+  Run it with: llamatron examples/learning/18_arrangement_shanty.yml
 
   The tune is the same sung setting of The Wellerman as 17_hocket_shanty.yml uses, in A minor at an
   estimated 100 BPM. The point here is how little an arrangement needs. Its notes are a melody

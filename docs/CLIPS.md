@@ -51,7 +51,7 @@ installed.
 
 | Setting | What it does |
 | --- | --- |
-| Name | A name for the clip, shown on Arrange and used in Live. By default it is the pattern's name. `Bksp` clears it. |
+| Name | A name for the clip, shown on Arrange. By default it is the pattern's name. `Bksp` clears it. |
 | Pattern order | The order in which several patterns play. See [Pattern Lists](#pattern-lists). |
 | Repeat | How many times the clip plays, from 1 to 9999. It is then silent until the scene ends. |
 | Loop | Plays the clip until the scene ends. |

@@ -125,8 +125,6 @@ impl Musician {
     pub(crate) fn generate(&self, clip: &Clip) -> Rendered<Clip> {
         let finished = |parts: Vec<ClipEvent>| Clip {
             sounds: parts.iter().flat_map(ClipEvent::sounds).collect(),
-            time_signature: None,
-            looping: true,
             ..clip.clone()
         };
         if !self.plays {

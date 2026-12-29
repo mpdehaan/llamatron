@@ -489,7 +489,6 @@ fn the_style_that_plays_what_is_written_leaves_a_clip_as_it_is() {
     let clip = clip_written(&CHORDS_AND_A_TUNE);
     let played = guitar.generate(&clip).expect("the guitar plays");
     assert_eq!(played.sounds, clip.sounds);
-    assert_eq!(played.looping, clip.looping);
 }
 
 /// Two bars of chords and single notes, on and off the beats, short and long.

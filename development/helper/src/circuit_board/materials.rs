@@ -8,10 +8,10 @@
 //! copper under it, cast the parts' shadows, grain the epoxy, and bloom the display's lit
 //! segments.
 
-use llamatron_exporters::xml::Element;
 use llamatron_math::constants::units::PAIR;
 
 use super::svg::number;
+use super::xml::Element;
 use crate::constants::board::{
     ALUMINUM, ARITHMETIC, AZIMUTH, BARREL, BASE_FREQUENCY, BLACK, BLOOM, BLOTCHED, BLOTCHES,
     CERAMIC, COLOR_MATRIX, COMPONENT_TRANSFER, COMPOSITE, CRYSTAL_METAL, CX, CY, DARK, DEFS,

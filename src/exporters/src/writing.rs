@@ -12,7 +12,6 @@ use llamatron_document::saving::save_as_offer;
 use llamatron_document::Document;
 use llamatron_engine::realizer::{draw_seed, SongRealizer};
 use llamatron_math::MersenneTwister;
-use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::song::Song;
 use llamatron_playback::export_progress::ExportProgress;
 use llamatron_playback::offline::SongToRender;
@@ -23,8 +22,7 @@ use crate::constants::export_kinds::ExportKind;
 use crate::constants::name_templates::{ANY_PART, EXPORT_NAME};
 use crate::error::ExportError;
 use crate::file_names::safe_file_name;
-use crate::live::{live_set, zipped, DEFAULT_TEMPLATE};
-use crate::midi::{clip_tree, song_file, stems, MidiExport, SongFileKind};
+use crate::midi::{song_file, stems, MidiExport, SongFileKind};
 use crate::wav;
 
 impl ExportKind {
@@ -43,14 +41,8 @@ impl ExportKind {
         let grid = SongRealizer::new(document.setlist(), song, Some(seed)).render()?;
         let name = export_name(document);
         let files: Vec<MidiExport> = match self {
-            ExportKind::LiveSet => {
-                refuse_plugin_tracks(song)?;
-                let xml = live_set(&grid, DEFAULT_TEMPLATE)?;
-                vec![(self.file_name(&name), zipped(&xml)?)]
-            }
             ExportKind::Stems => stems(&grid, &name)?,
             ExportKind::Multitrack => vec![song_file(&grid, &name, SongFileKind::Plain)?],
-            ExportKind::Clips => clip_tree(&grid, &name)?,
             ExportKind::GeneralMidi => vec![song_file(&grid, &name, SongFileKind::GeneralMidi)?],
             ExportKind::Wav => {
                 let played = SongToRender::new(document, &grid, seed);
@@ -73,7 +65,7 @@ impl ExportKind {
 
     /// The path a person is shown for the current song's export of this kind where one is in a folder already; none
     /// where nothing of it is there.
-    pub fn existing(self, document: &Document, folder: &Path) -> Option<PathBuf> {
+    pub(crate) fn existing(self, document: &Document, folder: &Path) -> Option<PathBuf> {
         let shown = self.shown_path(document, folder);
         has_files_like(&shown).then_some(shown)
     }
@@ -88,16 +80,6 @@ impl ExportKind {
 pub(crate) fn refuse_empty(song: &Song) -> Result<(), ExportError> {
     if song.track_names().is_empty() || song.scenes().is_empty() {
         return Err(ExportError::new(errors::ERR_NOTHING_TO_EXPORT.to_string()));
-    }
-    Ok(())
-}
-
-/// Refuses a song with a track that plays through a plugin, whose sound a Live set does not have.
-fn refuse_plugin_tracks(song: &Song) -> Result<(), ExportError> {
-    let plays_a_plugin =
-        |track| song.track_instrument(track).and_then(Instrument::played_plugin).is_some();
-    if song.track_ids().into_iter().any(plays_a_plugin) {
-        return Err(ExportError::new(errors::ERR_LIVE_SET_HAS_PLUGIN_TRACKS.to_string()));
     }
     Ok(())
 }

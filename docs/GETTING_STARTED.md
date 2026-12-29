@@ -319,8 +319,8 @@ on any page, to stop.
 
 Press `Ctrl+S` and choose a name such as `songs/first.yml`.
 
-To finish the song in a DAW, click Export at the top, choose Ableton Live set
-and then a folder ([Exporting](EXPORTING.md)).
+To finish the song in a DAW, click Export at the top, choose Stems, a file for
+each track, and then a folder ([Exporting](EXPORTING.md)).
 
 The demos in `examples/learning/` are numbered in learning order, and
 [About Demos](DEMOS.md) lists them.

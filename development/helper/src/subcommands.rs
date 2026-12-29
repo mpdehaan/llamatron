@@ -298,7 +298,6 @@ static SUBCOMMANDS: &[Subcommand<HelperAction>] = &[
     comparison(subcommands::COMPARE_TIMELINE, commands::TIMELINE),
     comparison(subcommands::COMPARE_PLAYER, generators::PLAYER),
     comparison(subcommands::COMPARE_MIDI, commands::MIDI),
-    comparison(subcommands::COMPARE_LIVE, commands::LIVE),
     comparison(subcommands::COMPARE_IMPORT, commands::IMPORT),
     comparison(subcommands::COMPARE_WAV, commands::WAV),
     program(
@@ -443,7 +442,7 @@ fn show_headroom(arguments: &[String]) -> ExitCode {
 }
 
 /// Every comparison step, in the order compare-all and the push run them.
-const EVERY_STEP: [&str; 13] = [
+const EVERY_STEP: [&str; 12] = [
     commands::LOAD,
     commands::LAYOUT,
     commands::MIGRATE,
@@ -454,7 +453,6 @@ const EVERY_STEP: [&str; 13] = [
     commands::TIMELINE,
     generators::PLAYER,
     commands::MIDI,
-    commands::LIVE,
     commands::IMPORT,
     commands::WAV,
 ];

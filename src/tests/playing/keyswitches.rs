@@ -171,22 +171,3 @@ fn real_time_sends_a_plugin_track_its_keyswitch_before_its_note() {
     let first_on = events.iter().find(|event| event.value > 0).expect("a note on");
     assert!(first_on.switch && first_on.number == SUSTAIN_NOTE, "{first_on:?}");
 }
-
-/// The Ableton Live set holds each keyswitch note in its clip, beside the notes it changes.
-#[test]
-fn the_live_set_holds_keyswitches_in_its_clips() {
-    let grid = keyswitched();
-    let xml =
-        llamatron_exporters::live::live_set(&grid, llamatron_exporters::live::DEFAULT_TEMPLATE)
-            .expect("the set writes");
-    let text = String::from_utf8(xml).expect("the set is text");
-    let set = llamatron_exporters::xml::parse(&text).expect("the set reads back");
-    let mut found = Vec::new();
-    set.each(&mut found);
-    let keys: Vec<i64> = found
-        .iter()
-        .filter(|element| element.tag == "MidiKey")
-        .filter_map(|element| Rational::parse_whole(element.get("Value")?).ok())
-        .collect();
-    assert!(keys.contains(&SUSTAIN_NOTE) && keys.contains(&STACCATO_NOTE), "{keys:?}");
-}

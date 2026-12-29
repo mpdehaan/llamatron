@@ -7,12 +7,12 @@
 //! the open board, kept a gap from all other copper. A run is placed only where it keeps its gap
 //! from every trace, via and part already there, so that no two traces of the top side cross.
 
-use llamatron_exporters::xml::Element;
 use llamatron_math::constants::units::PAIR;
 use llamatron_synthesis::dsp::Random;
 
 use super::plan::Point;
 use super::svg::{circle, group, polygon, polyline, rect, round, url, LineStroke, Rect};
+use super::xml::Element;
 use super::WHOLE;
 use crate::constants::board::{
     ACROSS_SHARE, BARE_VIAS, BEVELED_CORNERS, BLACK, CLEARANCE, EDGE, EVEN, FILTER_NAME, GAP,

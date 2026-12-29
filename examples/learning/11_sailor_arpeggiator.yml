@@ -4,11 +4,11 @@ description: |-
   one chord, arpeggiated
 
   Arpeggiator demo: one chord pattern played through a different arpeggiator in each scene.
-  Run it with: llamatron examples/learning/11_sailor_arpeggiator.yml --to ableton --replace
+  Run it with: llamatron examples/learning/11_sailor_arpeggiator.yml
 
   The tune is the verse of What Shall We Do With the Drunken Sailor, a traditional sea shanty,
   in D Dorian at 112 BPM as the flutetunes.com transcription has it. The tune track plays it
-  plainly in every scene for reference, so mute it in Live to hear only the arpeggio.
+  plainly in every scene for reference, so mute it to hear only the arpeggio.
 
   The chords pattern is Dm, C, Dm for a whole note each, then C for a half note and a single D.
   An arpeggiator plays each chord for the chord's full length, so the shorter C gets fewer

@@ -7,10 +7,8 @@
 use std::ops::RangeInclusive;
 
 use llamatron_core::data::Data;
-use llamatron_engine::realizer::grid::ExportedSong;
 use llamatron_engine::timing::keyswitch_events;
-use llamatron_exporters::live::{live_set, DEFAULT_TEMPLATE};
-use llamatron_exporters::midi::{clip_tree, song_file, stems, SongFileKind};
+use llamatron_exporters::midi::{song_file, stems, SongFileKind};
 use llamatron_importers::reading::read_midi;
 use llamatron_math::constants::units::PAIR;
 use llamatron_math::rational::Rational;
@@ -261,20 +259,9 @@ fn pitches_in(files: &[(String, Vec<u8>)]) -> Vec<i64> {
     parts.iter().flat_map(|part| &part.notes).map(|note| note.pitch).collect()
 }
 
-/// The MIDI keys of every note of the Live set, read back.
-fn keys_in_live_set(grid: &ExportedSong) -> Vec<i64> {
-    let xml = live_set(grid, DEFAULT_TEMPLATE).expect("the set writes");
-    let text = String::from_utf8(xml).expect("the set is text");
-    let set = llamatron_exporters::xml::parse(&text).expect("the set reads back");
-    let mut found = Vec::new();
-    set.each(&mut found);
-    let keys = found.iter().filter(|element| element.tag == "MidiKey");
-    keys.filter_map(|element| Rational::parse_whole(element.get("Value")?).ok()).collect()
-}
-
 /// A Guitar step marked Palm mute, whose keyswitch is MIDI note 0 in the Guitar's Keyswitch Map, sends no keyswitch note
-/// live, whatever route the track takes, and writes no note 0 in the MIDI file, the stems, the clip files or the Live
-/// set, since only the Guitar reads it as Palm mute (4371, 4373 A).
+/// live, whatever route the track takes, and writes no note 0 in the MIDI file or the stems, since only the Guitar reads
+/// it as Palm mute (4371, 4373 A).
 #[test]
 fn a_guitar_step_marked_palm_mute_sends_and_exports_no_keyswitch_note() {
     let grid = rendered(&marked_song(&[PALM_MUTE as i64], &[]));
@@ -288,9 +275,7 @@ fn a_guitar_step_marked_palm_mute_sends_and_exports_no_keyswitch_note() {
     assert!(timeline.iter().all(|event| !event.switch), "no keyswitch is sent live");
     let mut files = vec![song_file(&grid, SONG, SongFileKind::Plain).expect("the MIDI file")];
     files.extend(stems(&grid, SONG).expect("the stems"));
-    files.extend(clip_tree(&grid, SONG).expect("the clip files"));
     let exported = pitches_in(&files);
     assert!(!exported.is_empty(), "the step's note is exported");
     assert!(!exported.contains(&palm_mute), "{exported:?}");
-    assert!(!keys_in_live_set(&grid).contains(&palm_mute), "the Live set");
 }

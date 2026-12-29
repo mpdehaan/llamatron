@@ -1,16 +1,15 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! One cell of the grid a song renders into: the sounds it plays in order, the scale its
-//! degrees take, and whether it loops. A clip of no length of its own ends after its last position. A finished clip
-//! is the clip its generators left together with how the Realizer times it.
+//! One cell of the grid a song renders into: the sounds it plays in order, and the scale its degrees take. A clip of no
+//! length of its own ends after its last position. A finished clip is the clip its generators left together with how the
+//! Realizer times it.
 
 use std::ops::Deref;
 use std::rc::Rc;
 
 use llamatron_math::Rational;
 use llamatron_model::values::scale::Scale;
-use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_strings::errors;
 use llamatron_strings::text::fill;
 use llamatron_synthesis::synth::oscillators::NotePlacer;
@@ -44,13 +43,10 @@ impl ControlChange {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Clip {
-    pub name: Option<String>,
     pub sounds: Vec<Playable>,
     pub scale: Option<Scale>,
     pub(crate) length: Option<Rational>,
     pub(crate) note_length: Option<Rational>,
-    pub looping: bool,
-    pub time_signature: Option<TimeSignature>,
     /// The CC values the clip sends, in time order.
     pub controls: Vec<ControlChange>,
     /// The keyswitch notes the clip sends, in time order, which only the timing of what reaches an instrument plugin reads.
@@ -151,13 +147,10 @@ impl Clip {
     /// A clip of sounds in a scale, of no length of its own.
     pub(crate) fn of(sounds: Vec<Playable>, scale: Option<Scale>) -> Clip {
         Clip {
-            name: None,
             sounds,
             scale,
             length: None,
             note_length: None,
-            looping: true,
-            time_signature: None,
             controls: Vec::new(),
             keyswitches: Vec::new(),
             fades: Vec::new(),
@@ -299,13 +292,10 @@ impl Clip {
             sounds.push(Playable::Rest(end - sound_start.max(start)));
         }
         Ok(Clip {
-            name: self.name.clone(),
             sounds,
             scale: self.scale,
             length: None,
             note_length: self.note_length,
-            looping: true,
-            time_signature: None,
             keyswitches: Vec::new(),
             fades: Vec::new(),
             plays: PatternPlays::default(),

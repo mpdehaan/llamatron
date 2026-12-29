@@ -40,7 +40,7 @@ Llamatron's save format is a YAML file, though it is not intended to be edited
 by humans.  This does, however, make it fairly easy to store in git and see 
 how it evolves over time.
 
-llamatron can play a song or set in real time but also exports a song as a Live set or MIDI
+llamatron can play a song or set in real time but also exports a song as MIDI
 files in seconds. 
 
 ## Shared Patterns

@@ -53,7 +53,7 @@ pub fn ticks(length: Rational) -> i128 {
     (length * Rational::whole(BEATS_PER_WHOLE_NOTE * TICKS_PER_BEAT)).round()
 }
 
-pub fn time_signature_event(tick: i128, signature: &TimeSignature) -> SongEvent {
+fn time_signature_event(tick: i128, signature: &TimeSignature) -> SongEvent {
     SongEvent {
         tick,
         kind: SongEventKind::TimeSignature,
@@ -64,7 +64,7 @@ pub fn time_signature_event(tick: i128, signature: &TimeSignature) -> SongEvent 
 }
 
 /// A tempo's event, its value microseconds a quarter note, worked out as mido's bpm2tempo works it out.
-pub fn tempo_event(tick: i128, tempo: f64) -> SongEvent {
+fn tempo_event(tick: i128, tempo: f64) -> SongEvent {
     SongEvent {
         tick,
         kind: SongEventKind::SetTempo,
@@ -75,11 +75,11 @@ pub fn tempo_event(tick: i128, tempo: f64) -> SongEvent {
 }
 
 /// One value a CC lane takes: when, the value, and whether it slides to the next.
-pub type ControlPoint = (Rational, i64, bool);
+type ControlPoint = (Rational, i64, bool);
 
 /// A clip's CC values by number, each lane's in time order, a later value at a time replacing an earlier, the groove moving
 /// each with its step, those at or after the clip's length left out.
-pub fn control_points(clip: &FinishedClip, length: Rational) -> Vec<(i64, Vec<ControlPoint>)> {
+fn control_points(clip: &FinishedClip, length: Rational) -> Vec<(i64, Vec<ControlPoint>)> {
     let mut lanes: Vec<(i64, Vec<ControlPoint>)> = Vec::new();
     for control in &clip.controls {
         let time = match &clip.timing.groove {
@@ -198,7 +198,7 @@ fn line_events(clip: &FinishedClip, start: i128) -> Rendered<Vec<SongEvent>> {
 
 /// A clip's notes, its keyswitch notes where asked, and its CC values as events from a start tick. A file a General MIDI
 /// player plays leaves the keyswitch notes out, since it would sound each as a note.
-pub fn clip_events(
+fn clip_events(
     clip: &FinishedClip,
     start: i128,
     keyswitches: Keyswitches,
@@ -226,7 +226,7 @@ pub fn clip_events(
 }
 
 /// A row's tempos: its own, or the song's, at its start, then its changes.
-pub fn tempos_in(grid: &ExportedSong, row: &ExportedScene) -> Vec<(Rational, f64)> {
+pub(crate) fn tempos_in(grid: &ExportedSong, row: &ExportedScene) -> Vec<(Rational, f64)> {
     let mut tempos = vec![(Rational::ZERO, row.tempo.unwrap_or(grid.tempo))];
     tempos.extend(row.tempo_changes.iter().copied());
     tempos

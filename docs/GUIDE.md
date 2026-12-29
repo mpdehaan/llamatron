@@ -191,7 +191,7 @@ llamatron's built-in synthesizers.
 | Page | What it covers |
 | --- | --- |
 | [Importing](IMPORTING.md) | Importing a MIDI file as a new song. |
-| [Exporting](EXPORTING.md) | Exporting Ableton Live sets, MIDI files and WAV audio. |
+| [Exporting](EXPORTING.md) | Exporting MIDI files and WAV audio. |
 
 ## MIDI & Performance
 

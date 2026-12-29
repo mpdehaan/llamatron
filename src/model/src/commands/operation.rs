@@ -18,7 +18,7 @@ use crate::commands::dialog::{Answer, Dialog};
 use crate::commands::outcome::Outcome;
 use crate::commands::pending_object::SharedPending;
 use crate::fields::field_edits::FieldEdit;
-use crate::file::exports::{ExportOffer, FolderExport};
+use crate::file::exports::ExportOffer;
 use crate::file::set_file::{SavedCopy, SetFile};
 use crate::objects::ids::{SceneId, TrackId};
 use crate::objects::pattern::hit_edits::KitPlace;
@@ -68,7 +68,6 @@ pub enum Target {
     Opening { file: SetFile, path: String },
     SavingCopy(SavedCopy),
     Exports(Vec<ExportOffer>),
-    Exporting(FolderExport),
     Generators(GeneratorOwner),
     Edited(EditedSetting),
     Pending(SharedPending),

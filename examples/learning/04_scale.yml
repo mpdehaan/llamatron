@@ -4,9 +4,9 @@ description: |-
   every scale, run up and down
 
   Scale demo: every scale llamatron knows, run up an octave and back down from D.
-  Run it with: llamatron examples/learning/04_scale.yml --to ableton --replace
+  Run it with: llamatron examples/learning/04_scale.yml
 
-  Each scene sets its own scale and is named after it, so Live's scene names say which scale
+  Each scene sets its own scale and is named after it, so the scene names say which scale
   each one plays, and each clip is named after the run it plays. Launch them one at a time to compare.
   The scales come in the order the scale picker shows them. Names that are the same scale
   (Major and Ionian, Minor, Aeolian and Natural Minor) share one scene.

@@ -4,7 +4,7 @@ description: |-
   Pachelbel's Canon
 
   Basic classical demo: the opening of Pachelbel's Canon in D, with only patterns and scenes.
-  Run it with: llamatron examples/learning/02_pachelbel.yml --to ableton --replace
+  Run it with: llamatron examples/learning/02_pachelbel.yml
 
   This uses no generators, grabs or ratchets: just named patterns on four tracks, the way you
   might copy a score in. The notes and the tempo of 44 come from the flutetunes.com

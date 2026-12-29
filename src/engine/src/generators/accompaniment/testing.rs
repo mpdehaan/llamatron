@@ -58,7 +58,7 @@ pub(super) fn chord_above(c: NoteSound, above: &[i64], length: Rational) -> Play
 
 /// A clip in the key of C that plays sounds one after another.
 pub(super) fn clip_of(sounds: Vec<Playable>) -> Clip {
-    Clip { looping: false, ..Clip::of(sounds, Some(c_major_key())) }
+    Clip::of(sounds, Some(c_major_key()))
 }
 
 /// A sound of a clip: a chord or a single note, in half steps above a C, or a rest, and how many sixteenths it lasts; or

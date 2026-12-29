@@ -4,7 +4,7 @@ description: |-
   one theme in every step direction
 
   Direction demo: one theme played in each of llamatron's step directions.
-  Run it with: llamatron examples/learning/10_mtn_king_direction.yml --to ableton --replace
+  Run it with: llamatron examples/learning/10_mtn_king_direction.yml
 
   The theme is the opening of Grieg's In the Hall of the Mountain King (1875), in B minor at
   138 BPM as the flutetunes.com transcription has it, with its short detached notes written

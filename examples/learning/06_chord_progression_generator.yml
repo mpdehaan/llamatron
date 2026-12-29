@@ -6,7 +6,7 @@ description: |-
   Chord progression generator: a pop song at 96 beats a minute in C major, made from three
   patterns one bar long, an arpeggio, a bass figure and a chord pad, each written over chord I
   and played through a progression, a different one in every scene.
-  Run it with: llamatron examples/learning/06_chord_progression_generator.yml --to ableton --replace
+  Run it with: llamatron examples/learning/06_chord_progression_generator.yml
 
   A Progression moves a clip's notes to each of its chords in turn, a chord a bar here. A plain
   degree moves the notes along the scale, so the scale decides whether the chord is major or

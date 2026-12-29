@@ -76,7 +76,7 @@ impl Arp {
             }
             positions = fit_to_length(&positions, wanted);
         }
-        Ok(Clip { sounds: positions, time_signature: None, looping: true, ..clip.clone() })
+        Ok(Clip { sounds: positions, ..clip.clone() })
     }
 
     fn plays_single_notes(&self) -> bool {

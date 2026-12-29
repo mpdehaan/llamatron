@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The render steps: the timelines, the clips and the songs rendered, and the MIDI and Live exports.
+//! The render steps: the timelines, the clips and the songs rendered, and the MIDI exports.
 
 use llamatron_engine::realizer::COMPARISON_SEED;
 use llamatron_strings::characters;
@@ -123,8 +123,7 @@ pub(super) fn exported_midi(
             llamatron_engine::realizer::SongRealizer::new(setlist, song, Some(COMPARISON_SEED))
                 .render()?;
         let base = format!("{stem}_{name}");
-        let mut files = midi::clip_tree(&grid, &base)?;
-        files.push(midi::song_file(&grid, &base, midi::SongFileKind::Plain)?);
+        let mut files = vec![midi::song_file(&grid, &base, midi::SongFileKind::Plain)?];
         files.extend(midi::stems(&grid, &base)?);
         files.push(midi::song_file(
             &grid,
@@ -134,34 +133,6 @@ pub(super) fn exported_midi(
         for (filename, bytes) in files {
             let digest = sha512_hex(&bytes);
             lines.push(format!("{filename} {digest}"));
-        }
-    }
-    Ok(lines.join("\n"))
-}
-
-/// Each song of a set as a Live set from one seed, the SHA-512 of its XML before it is zipped, or that it is refused.
-pub(super) fn exported_live(
-    setlist: &llamatron_model::objects::setlist::Setlist,
-) -> llamatron_engine::error::Rendered<String> {
-    let mut lines = Vec::new();
-    for name in setlist.song_names() {
-        let Some(song) = setlist.song(name) else {
-            continue;
-        };
-        let grid =
-            llamatron_engine::realizer::SongRealizer::new(setlist, song, Some(COMPARISON_SEED))
-                .render()?;
-        match llamatron_exporters::live::live_set(
-            &grid,
-            llamatron_exporters::live::DEFAULT_TEMPLATE,
-        ) {
-            Ok(xml) => {
-                let digest = sha512_hex(&xml);
-                lines.push(format!("{name} {digest}"));
-            }
-            Err(llamatron_engine::error::RenderError::Refused(_)) => {
-                lines.push(format!("{name} refused"));
-            }
         }
     }
     Ok(lines.join("\n"))

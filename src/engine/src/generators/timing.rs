@@ -101,7 +101,7 @@ impl TimingGenerator {
             }
             sounds = result;
         }
-        Ok(Clip { sounds, time_signature: None, looping: true, ..clip.clone() })
+        Ok(Clip { sounds, ..clip.clone() })
     }
 }
 

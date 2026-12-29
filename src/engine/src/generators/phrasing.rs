@@ -70,7 +70,7 @@ impl Phrasing {
             self.shape_loudness(&mut parts, line);
         }
         let sounds = parts.iter().flat_map(ClipEvent::sounds).collect();
-        Ok(Clip { sounds, time_signature: None, looping: true, ..clip.clone() })
+        Ok(Clip { sounds, ..clip.clone() })
     }
 
     /// A line's last note shortened for the breath after it, by no more than half the note, and by nothing where the tune

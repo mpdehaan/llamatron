@@ -5,7 +5,7 @@ description: |-
 
   Velocity ramp: an original piece: one tune and one snare rhythm, never changing, starting soft and
   ending at full force, nine scenes of one unbroken crescendo, without one velocity changed in a
-  pattern from scene to scene. Run it with: llamatron examples/learning/14_velocity_ramp.yml --to ableton --replace
+  pattern from scene to scene. Run it with: llamatron examples/learning/14_velocity_ramp.yml
 
   A scene's Velocity scales each note's velocity by a percentage. Its Velocity Ramps tab has two
   boxes, Ramp In and Ramp Out, each with a Start, an End and an Over. Ramp In goes from its Start to

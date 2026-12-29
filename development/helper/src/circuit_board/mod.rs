@@ -17,6 +17,7 @@ mod materials;
 mod parts;
 pub(crate) mod plan;
 mod svg;
+mod xml;
 
 use std::collections::HashMap;
 use std::io::Error;
@@ -24,7 +25,6 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use jpeg_encoder::{ColorType, Encoder};
-use llamatron_exporters::xml::Element;
 use llamatron_synthesis::dsp::Random;
 use resvg::tiny_skia::{Pixmap, Transform};
 use resvg::usvg::{Options, Resolvers, Tree};
@@ -32,6 +32,7 @@ use resvg::usvg::{Options, Resolvers, Tree};
 use self::copper::{Copper, LeadSide};
 use self::plan::Placed;
 use self::svg::{group, number, rect, url, Rect};
+use self::xml::Element;
 use crate::constants::board::{
     ART_FOLDER, ASPECT, ASPECT_SLICE, COMMENT_END, COMMENT_START, DISPLAY_MODULE_CLASS,
     FILTER_NAME, FULL, GLOWS_CLASS, HEADER, HEIGHT, HEIGHT_NAME, LIVE_FILE, MASK, PADS_CLASS,

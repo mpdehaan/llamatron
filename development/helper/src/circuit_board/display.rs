@@ -5,13 +5,13 @@
 //! segment and point is drawn unlit, faintly seen through the window; the page lights a segment
 //! by its class, and the lit ones bloom through the window's red.
 
-use llamatron_exporters::xml::Element;
 use llamatron_strings::text::window::MSG_BOARD_DISPLAY;
 
 use super::copper::BoardArea;
 use super::parts::SILK_STROKE;
 use super::plan::Point;
 use super::svg::{circle, group, number, outline, polygon, rect, url, Rect, Round};
+use super::xml::Element;
 use super::CircuitBoard;
 use crate::constants::board::{
     BLOOM, BODY_CORNER, CLASS, DIGITS, DIGIT_CLASS, DIGIT_HEIGHT, DIGIT_PITCH, DIGIT_WIDTH,

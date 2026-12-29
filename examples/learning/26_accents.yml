@@ -5,7 +5,7 @@ description: |-
 
   Accents: a funk groove at 100 beats a minute in E minor, written with one velocity for every step
   of a part. A step whose Accent switch is on plays louder by the Accent of its track.
-  Run it with: llamatron examples/learning/26_accents.yml --to ableton --replace
+  Run it with: llamatron examples/learning/26_accents.yml
 
   Scene 1, no accents: four bars of the groove with every Accent switch off. Each part plays at
   one loudness, and the groove sounds typed.

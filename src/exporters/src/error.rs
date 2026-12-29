@@ -32,7 +32,7 @@ impl ExportError {
 }
 
 impl From<std::io::Error> for ExportError {
-    /// A Live set that could not be compressed, as the system says it.
+    /// An export whose thread the system could not start, as the system says it.
     fn from(problem: std::io::Error) -> ExportError {
         ExportError::new(problem.to_string())
     }

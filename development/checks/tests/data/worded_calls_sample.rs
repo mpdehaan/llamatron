@@ -6,13 +6,13 @@
 //! tests' folders and to test files.
 
 fn sample(template: &Element, path: &str) -> Result<(), String> {
-    let found = template.find("LiveSet"); // flagged
+    let found = template.find("SongFile"); // flagged
     let refused = refusal("the template has no scenes"); // flagged
     let reference = show(&"the song is empty"); // flagged
-    let typed = template.find("live_set"); // flagged everywhere
+    let typed = template.find("song_file"); // flagged everywhere
     let word = template.find("scenes"); // flagged everywhere
-    let named = template.find(live_xml::LIVE_SET);
-    let shown = refusal(errors::ERR_LIVE_TEMPLATE_LACKS);
+    let named = template.find(export_keys::STEMS);
+    let shown = refusal(errors::ERR_NOTHING_TO_EXPORT);
     let lowered = template.find_mut(path);
     let value = template.get("").unwrap_or_default();
     let held = template.expect("the template is read");

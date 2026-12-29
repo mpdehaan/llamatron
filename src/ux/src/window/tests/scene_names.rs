@@ -1,16 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A scene is called by its name wherever something says it, and by its place, such as scene-3, where it has none: what
-//! loops, and the files of its clips.
+//! A scene that loops is called by its name, and by its place, such as scene-3, where it has none.
 
 use llamatron_model::objects::scene;
 use llamatron_strings::text::marks;
 use llamatron_strings::{fill, messages, named};
 
 use super::*;
-use crate::testing::constants::SCENE_NAMES_FOLDER;
-use crate::window::tests::exporting::{empty_folder, export_into, files_in};
 
 const LOOP_KEY: Key = Key::Character('l');
 /// The scenes the tests take the names of, by their places from zero, and what the second is then called; the first
@@ -20,10 +17,6 @@ const PLAYED_ONCE: usize = 2;
 pub(super) const PLAYED_ONCE_NAME: &str = "scene-3";
 /// How many times each of the song's first scenes plays, by its place from zero.
 const PLAYS: [(usize, i64); 3] = [(0, 1), (PLAYED_TWICE, 2), (PLAYED_ONCE, 1)];
-/// The files' names of the two plays of the scene played twice, a space written as an underscore.
-const EACH_PLAY_IN_FILES: [&str; 2] = ["-scene-2_1", "-scene-2_2"];
-/// The file's name of the scene played once: the fourth play of the song.
-const FOURTH_PLAY_IN_FILES: &str = "s_004-scene-3";
 
 /// The window on the wizard's song, two of its scenes without a name, the first of them played twice.
 pub(super) fn window_with_unnamed_scenes() -> UiWindow {
@@ -60,18 +53,4 @@ fn a_loop_of_a_scene_without_a_name_names_it_by_its_place() {
     let hint = window.lights().clock.map(|clock| clock.hint);
     assert_eq!(hint, Some(clock), "the clock's hint names it too");
     window.perform(choose(Command::Stop));
-}
-
-/// The files of a scene without a name are named by its place in the song, however often the scenes before it play,
-/// each play of one that repeats numbered as a named scene's are.
-#[test]
-fn the_clip_files_of_a_scene_without_a_name_are_named_by_its_place() {
-    let kind = ExportKind::Clips;
-    let folder = empty_folder(SCENE_NAMES_FOLDER, kind);
-    let mut reader = UiDescriptionReader::of(window_with_unnamed_scenes());
-    export_into(&mut reader, kind, &folder);
-    let files = files_in(&folder);
-    for part in EACH_PLAY_IN_FILES.into_iter().chain([FOURTH_PLAY_IN_FILES]) {
-        assert!(files.iter().any(|file| file.contains(part)), "{part}: {files:?}");
-    }
 }

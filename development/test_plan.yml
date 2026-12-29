@@ -227,7 +227,6 @@ steps:
       timeline: [src/engine, src/playback]
       player: [src/engine, src/playback]
       midi: [src/engine, src/exporters]
-      live: [src/engine, src/exporters]
       import: [src/engine, src/importers]
       wav: [src/engine, src/backend, src/exporters, src/playback]
     stages: [commit, land, push]

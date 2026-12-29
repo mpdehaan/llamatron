@@ -47,7 +47,7 @@ use crate::commands::outcome::ProgramRequest::{
     SmallerType,
 };
 use crate::constants::tabs::{ABOUT, HELP_KEYS};
-use crate::file::constants::export_keys::{CLIPS, GENERAL_MIDI, LIVE_SET, MULTITRACK, STEMS, WAV};
+use crate::file::constants::export_keys::{GENERAL_MIDI, MULTITRACK, STEMS, WAV};
 use crate::file::exports::EXPORT;
 use crate::file::set_file::{NEW_SET, QUIT, SAVE};
 use crate::objects::global::legend::TOGGLE_LEGEND;
@@ -71,10 +71,8 @@ pub enum Command {
     Open,
     ImportMidi,
     Save,
-    ExportLiveSet,
     ExportStems,
     ExportMultitrack,
-    ExportClips,
     ExportGeneralMidi,
     ExportWav,
     KeysList,
@@ -280,7 +278,7 @@ const fn on_values(text: &'static str, takes: Fact) -> CommandDefinition {
 
 /// The one table of every command's definition, in the order a key is matched: by scope, and within one where two
 /// commands share a key, the one listed first (Toggle and Play both Space: on a switch, Toggle).
-static DEFINITIONS: [(Command, CommandDefinition); 107] = [
+static DEFINITIONS: [(Command, CommandDefinition); 105] = [
     (
         Command::About,
         everywhere(MSG_ABOUT_TITLE, None, &OpenModal(Help(ABOUT))).in_dialog_when(Fact::HelpOpen),
@@ -307,16 +305,11 @@ static DEFINITIONS: [(Command, CommandDefinition); 107] = [
         everywhere(MSG_NEW_SET_BUTTON, Some(Icon::Plus), &Operation(&NEW_SET, SetFile)),
     ),
     (Command::SaveAs, everywhere(MSG_SAVE_AS_BUTTON, None, &HostRequest(ChooseSavePath))),
-    (
-        Command::ExportLiveSet,
-        everywhere(ExportLabel::LIVE_SET, None, &HostRequest(Export(LIVE_SET))),
-    ),
     (Command::ExportStems, everywhere(ExportLabel::STEMS, None, &HostRequest(Export(STEMS)))),
     (
         Command::ExportMultitrack,
         everywhere(ExportLabel::MULTITRACK, None, &HostRequest(Export(MULTITRACK))),
     ),
-    (Command::ExportClips, everywhere(ExportLabel::CLIPS, None, &HostRequest(Export(CLIPS)))),
     (
         Command::ExportGeneralMidi,
         everywhere(ExportLabel::GENERAL_MIDI, None, &HostRequest(Export(GENERAL_MIDI))),

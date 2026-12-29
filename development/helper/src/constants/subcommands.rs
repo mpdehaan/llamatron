@@ -35,7 +35,6 @@ pub(crate) const COMPARE_ALL: &str = "compare-all";
 pub(crate) const COMPARE_EDITS: &str = "compare-edits";
 pub(crate) const COMPARE_IMPORT: &str = "compare-import";
 pub(crate) const COMPARE_LAYOUT: &str = "compare-layout";
-pub(crate) const COMPARE_LIVE: &str = "compare-live";
 pub(crate) const COMPARE_LOAD: &str = "compare-load";
 pub(crate) const COMPARE_MIDI: &str = "compare-midi";
 pub(crate) const COMPARE_MIGRATE: &str = "compare-migrate";

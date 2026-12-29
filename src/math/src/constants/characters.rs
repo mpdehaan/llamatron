@@ -16,8 +16,6 @@ pub const EXPONENT_MARK_CAPITAL: char = 'E';
 /// A number's signs.
 pub const MINUS_SIGN: char = '-';
 pub const PLUS_SIGN: char = '+';
-/// A zero after a fraction's last significant digit, left off a number written out.
-pub const TRAILING_ZERO: char = '0';
 /// The underscore a number may group its digits with, such as 1_000.
 pub const DIGIT_GROUPING: char = '_';
 /// The slash between a fraction's top and bottom, such as 1/16, and between a time signature's numbers.

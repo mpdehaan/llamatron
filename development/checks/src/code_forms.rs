@@ -43,9 +43,9 @@ const CALLS_THE_SYSTEM: [&str; 11] = [
 ];
 /// The files that read or write numbers as text, the only ones that write a number as text outside what a person
 /// types, and the reason each does: math's one parser and printer of numbers, the set file's reader and writer, the
-/// reader of what a person types, the writers of formats this project does not control (the Live set, the circuit
-/// board's picture), and the chord-name table, whose names are degrees of the scale (4452).
-const WRITES_NUMBER_TEXT: [&str; 13] = [
+/// reader of what a person types, the writer of a format this project does not control (the circuit board's picture),
+/// and the chord-name table, whose names are degrees of the scale (4452).
+const WRITES_NUMBER_TEXT: [&str; 11] = [
     // Python's way of writing a number, and of reading a rational.
     "src/math/src/number.rs",
     "src/math/src/rational.rs",
@@ -55,9 +55,6 @@ const WRITES_NUMBER_TEXT: [&str; 13] = [
     "src/model/src/file/writing.rs",
     // A typed value of each kind.
     "src/core/src/editing/typed.rs",
-    // The Live set's XML.
-    "src/exporters/src/live.rs",
-    "src/exporters/src/constants/live_xml.rs",
     // The circuit board picture's SVG.
     "development/helper/src/circuit_board/materials.rs",
     "development/helper/src/circuit_board/copper.rs",

@@ -90,12 +90,7 @@ impl KeysBand {
             first_bar,
         };
         let played = player.play(&clip_parts(clip, self.beat, self.chords.as_ref())?);
-        Ok(Clip {
-            sounds: played.iter().flat_map(ClipEvent::sounds).collect(),
-            time_signature: None,
-            looping: true,
-            ..clip.clone()
-        })
+        Ok(Clip { sounds: played.iter().flat_map(ClipEvent::sounds).collect(), ..clip.clone() })
     }
 
     /// The time from which chords are played as the figure: the second bar, where the first bar is the figure and the

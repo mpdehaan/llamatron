@@ -6,7 +6,7 @@ name = "llamatron-exporters"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "llamatron's exporters: a rendered song as MIDI files, a Live set and a WAV file"
+description = "llamatron's exporters: a rendered song as MIDI files and a WAV file"
 publish = false
 
 [lib]
@@ -21,7 +21,6 @@ llamatron-engine = { path = "../engine" }
 llamatron-document = { path = "../document" }
 llamatron-playback = { path = "../playback" }
 llamatron-synthesis = { path = "../synthesis" }
-flate2 = "1"
 
 [lints]
 workspace = true

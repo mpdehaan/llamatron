@@ -32,12 +32,10 @@ left corner, then the Set tab, where the Description shows it.
 The demos are protected, so `Ctrl+S` offers to save a copy under another name.
 Protected, on the Set tab, turns this off.
 
-## Exporting a Demo to Live
+## Exporting a Demo
 
-Open the demo, click Export at the top, choose Ableton Live set and then a
-folder. From the command line, `make demos-live` exports every demo beside it
-([Exporting](EXPORTING.md#command-line-export)). Open the exported set in Live
-and add an instrument to each track. Launch the scenes from the top.
+Open the demo, click Export at the top, choose a kind of export and then a
+folder ([Exporting](EXPORTING.md)).
 
 A track with SILENT in its name is muted. Other tracks grab notes from it.
 Turn it on to hear it.

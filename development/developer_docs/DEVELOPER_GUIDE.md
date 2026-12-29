@@ -22,8 +22,7 @@ since a crate can reach only what its manifest names:
   objects, their settings and layouts, the pages, lists, bars, commands and
   dialogs.
 - `engine`: a song played into clips, with its generators and timing.
-- `exporters` and `importers`: MIDI files, Live sets and WAV files out, MIDI
-  files in.
+- `exporters` and `importers`: MIDI files and WAV files out, MIDI files in.
 - `backend`: the sound and the timing of real-time playback: the built-in
   synths, FluidSynth and the MIDI sender, on threads of their own.
 - `drawing`: what no standard widget shows, drawn in character cells.

@@ -162,10 +162,8 @@ pub const MSG_DESCRIPTION_LABEL: &str = "Description";
 pub struct ExportLabel;
 
 impl ExportLabel {
-    pub const LIVE_SET: &'static str = "Ableton Live set";
     pub const STEMS: &'static str = "Stems, a file for each track";
     pub const MULTITRACK: &'static str = "Multitrack, one file";
-    pub const CLIPS: &'static str = "Clips, a file for each clip";
     pub const GENERAL_MIDI: &'static str = "General MIDI, one file with sounds";
     pub const WAV: &'static str = "WAV";
 }
@@ -174,10 +172,8 @@ impl ExportLabel {
 pub struct ExportWord;
 
 impl ExportWord {
-    pub const LIVE_SET: &'static str = "Live set";
     pub const STEMS: &'static str = "stems";
     pub const MULTITRACK: &'static str = "MIDI file";
-    pub const CLIPS: &'static str = "clips";
     pub const GENERAL_MIDI: &'static str = "General MIDI file";
     pub const WAV: &'static str = "WAV file";
 }

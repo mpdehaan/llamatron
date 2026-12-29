@@ -75,14 +75,13 @@ the port rebuilds them.
 ## User Scripts
 
 Each runs from `Makefile`, as the documents show it, its arguments in `OPTIONS=` and a set in `SET=`: `make
-demos-midi`, `make demos-wav`, `make demos-live`, `make fetch-corpus`, `make install-fluidsynth`, `make
+demos-midi`, `make demos-wav`, `make fetch-corpus`, `make install-fluidsynth`, `make
 install-blackhole`, `make serve-docs` and `make record`.
 
 ```
 sh user_scripts/demos_to_midi.sh [SET ...]       # every example, or the sets named, as one General MIDI file each in output/previews/ (--to gm)
 sh user_scripts/demos_to_wavs.sh [MIDI ...]      # those previews played through FluidSynth into WAV files beside them, made first where missing,
                                                  #   saying how many are done; Ctrl+C cancels it, leaving no part of a file
-sh user_scripts/demos_to_live_sets.sh            # every example as a Live set beside it (--to ableton --replace)
 sh user_scripts/fetch_corpus.sh [COLLECTION ...] [--all]   # the public domain corpus into output/corpus/, with curl
                                                  #   and jq, asking before each category
 sh user_scripts/install_fluidsynth.sh            # FluidSynth and the GeneralUser GS SoundFont on a Mac, offering Homebrew first

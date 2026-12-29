@@ -8,7 +8,6 @@
 //! inductor; headers of gold posts; a mounting hole, fiducials and test points; the lights; and
 //! the silkscreen's outlines, references and title. Each part keeps the copper out of its place.
 
-use llamatron_exporters::xml::Element;
 use llamatron_strings::text::window::{
     MSG_BOARD_CAPACITOR, MSG_BOARD_CHIP, MSG_BOARD_HEADER, MSG_BOARD_INDUCTOR, MSG_BOARD_LIGHT,
     MSG_BOARD_MARKINGS, MSG_BOARD_REVISION, MSG_BOARD_SITE, MSG_BOARD_TEST_POINT, MSG_BOARD_TITLE,
@@ -20,6 +19,7 @@ use super::svg::{
     circle, group, left_segment, number, outline, polygon, polyline, rect, ring, round, url, words,
     LineStroke, Print, Rect, Round,
 };
+use super::xml::Element;
 use super::CircuitBoard;
 use crate::constants::board::{
     ALUMINUM, BARREL, BEVEL, BODY_CORNER, CAN_BASE, CAN_CHAMFER, CAN_STRIPE, CAN_TERMINAL, CAVITY,

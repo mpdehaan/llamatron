@@ -6,7 +6,7 @@ description: |-
   Hello world: the smallest set there is, to see and hear the tracker working. A C major scale
   runs up in the first scene and down in the second, and in the third it runs up again while a
   second track holds a C chord for a quarter note. Every note is a sixteenth.
-  Run it with: llamatron examples/learning/01_hello_world.yml --to ableton --replace
+  Run it with: llamatron examples/learning/01_hello_world.yml
 
   It is the set to record first (docs/RECORDING.md), and the set to open when something seems
   wrong with playback, since there is nothing in it to wonder about: two tracks, three patterns,

@@ -4,7 +4,7 @@ description: |-
   a twelve-bar organ shuffle
 
   Groove demo: a twelve-bar organ shuffle in G minor, swung, straightened and dragged by grooves.
-  Run it with: llamatron examples/learning/09_groove.yml --to ableton --replace
+  Run it with: llamatron examples/learning/09_groove.yml
 
   A groove is a row of timing amounts, chosen on the Grooves page, that moves notes off the
   grid when the song is exported: swing, a shuffle, a push, or a lazy feel behind the beat.

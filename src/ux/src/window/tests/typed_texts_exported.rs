@@ -4,11 +4,9 @@
 //! A song, a track and a scene named with marks a path or a file gives a meaning are exported in every format: each
 //! file's name has an underscore for each mark a file's name cannot hold, and each file reads back.
 
-use std::io::Read;
 use std::path::{Path, PathBuf};
 
 use llamatron_exporters::constants::export_kinds::ExportKind;
-use llamatron_exporters::xml::{parse, Element};
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_strings::errors::ERR_MIDI_NO_NOTES;
@@ -21,7 +19,7 @@ use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
 
 /// The folder these exports go to; the names a person types for a song, and how a file's name writes each; and the name
-/// of its track, which a Live set writes, and its scene.
+/// of its track and its scene.
 mod test_names {
     pub(super) const TYPED_FOLDER: &str = "typed_exports";
     const SLASHED: &str = "verse a/b";
@@ -38,8 +36,7 @@ use test_names::{SONG_NAMES, TRACK_NAME, TYPED_FOLDER};
 
 /// The key that renames what Arrange's cursor is on.
 const RENAME_KEY: Key = Key::Character('n');
-/// The attribute of a Live set's name, and how a WAV file starts, then the bytes its header says follow.
-const LIVE_NAME: &str = "Value";
+/// How a WAV file starts, then the bytes its header says follow.
 const WAV_START: &[u8] = b"RIFF";
 const WAV_SIZE_END: usize = 8;
 
@@ -68,19 +65,6 @@ fn named_song_reader(song: &str) -> UiDescriptionReader {
     reader
 }
 
-/// A Live set unzipped and read: one of its names is the track's, as typed.
-fn assert_live_set_reads(file: &Path) {
-    let zipped = std::fs::File::open(file).expect("the Live set opens");
-    let mut text = String::new();
-    flate2::read::GzDecoder::new(zipped).read_to_string(&mut text).expect("the Live set unzips");
-    let root: Element =
-        parse(&text).unwrap_or_else(|error| panic!("the Live set reads: {error:?}"));
-    let mut elements = Vec::new();
-    root.each(&mut elements);
-    let mut names = elements.iter().filter_map(|element| element.get(LIVE_NAME));
-    assert!(names.any(|name| name == TRACK_NAME), "the track's name is in the Live set");
-}
-
 /// Import MIDI reads a MIDI file: its dialog opens, or says the file plays no notes, as the stem of a track without
 /// clips does.
 fn assert_midi_reads(file: &Path) {
@@ -102,12 +86,10 @@ fn assert_wav_reads(file: &Path) {
 /// A file an export of a kind wrote reads back.
 fn assert_reads(kind: ExportKind, file: &Path) {
     match kind {
-        ExportKind::LiveSet => assert_live_set_reads(file),
         ExportKind::Wav => assert_wav_reads(file),
-        ExportKind::Stems
-        | ExportKind::Multitrack
-        | ExportKind::Clips
-        | ExportKind::GeneralMidi => assert_midi_reads(file),
+        ExportKind::Stems | ExportKind::Multitrack | ExportKind::GeneralMidi => {
+            assert_midi_reads(file);
+        }
     }
 }
 

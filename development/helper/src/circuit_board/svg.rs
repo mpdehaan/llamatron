@@ -4,9 +4,8 @@
 //! The shapes the board is drawn with, each added to the element it stands in, its lengths
 //! written as SVG reads them.
 
-use llamatron_exporters::xml::Element;
-
 use super::plan::Point;
+use super::xml::Element;
 use crate::constants::board::{
     ANCHOR, CIRCLE, CLASS, CX, CY, D, FILL, FONT_SIZE, GROUP, HEIGHT_NAME, LINE_CAP, LINE_JOIN,
     MIDDLE, NONE, PATH, POINTS, POINTS_JOIN, POINT_JOIN, POLYGON, POLYLINE, R, RECT, ROUND, RX,

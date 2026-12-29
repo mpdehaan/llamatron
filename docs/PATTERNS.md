@@ -716,7 +716,7 @@ Each track chooses the CC number each row sends, on its
 `(off)` sends nothing, and `(?)` means the tracks differ.
 
 CC values also work on rests. Probability does not drop them, and ratchets do
-not repeat them. They become clip envelopes in a Live set.
+not repeat them.
 
 ## Draws
 

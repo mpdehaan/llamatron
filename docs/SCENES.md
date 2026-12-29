@@ -71,9 +71,6 @@ through bar 8.
 Open `examples/by_genre/electronic/minimal_techno.yml` to hear ramps that climb
 from 126 to 132 BPM, and slow to about 100 BPM at the end.
 
-A Live set follows tempo ramps only in Arrangement View. See
-[Exporting](EXPORTING.md#export-contents).
-
 ## Velocity and Velocity Ramps
 
 Velocity, on the Settings tab, sets how loud the scene is, as a percentage of
@@ -126,7 +123,7 @@ fade and a pattern's multiply: 50% and 50% play at 25%. See
 [Fades](PATTERNS.md#fades) on a pattern.
 
 Fades are heard in live playback, Listen and the WAV export. They do not apply
-to MIDI and Ableton Live set exports, nor to
+to MIDI exports, nor to
 [MIDI devices](HARDWARE_SYNTHS.md) without an audio input, as the line under the
 tab's settings says.
 

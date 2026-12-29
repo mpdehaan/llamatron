@@ -9,7 +9,6 @@ use std::path::Path;
 use llamatron_core::editing::refused::Refused;
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::operation::{Operation, Request, Target};
-use llamatron_model::file::exports::EXPORT_TO_FOLDER;
 use llamatron_model::file::set_file::{QUIT, SAVE, SAVE_COPY};
 use llamatron_session::file_chooser::Chosen;
 
@@ -52,9 +51,7 @@ impl UiWindow {
                 self.run_operation(&SAVE_COPY, Request::new(Target::SavingCopy(copy)));
             }
             Some(Chosen::Refused(refused)) => self.session.show_refusal(refused),
-            Some(Chosen::Export(export)) => {
-                self.run_operation(&EXPORT_TO_FOLDER, Request::new(Target::Exporting(export)));
-            }
+            Some(Chosen::Export { kind, folder }) => self.write_export(kind, &folder),
             Some(Chosen::SetFile(path)) => self.open_set_file(path),
             None => {}
         }
@@ -72,10 +69,9 @@ impl UiWindow {
         self.tell_saved(written);
     }
 
-    /// Write an export of a kind, by its key, into a folder; one that takes time ends in a later tick, which says so.
-    pub(in crate::window) fn write_export(&mut self, key: &str, folder: &str) {
-        let Some(kind) = ExportKind::of_key(key) else { return };
-        if let Some(ended) = self.session.write_export(kind, Path::new(folder)) {
+    /// Write an export of a kind into a folder; one that takes time ends in a later tick, which says so.
+    fn write_export(&mut self, kind: ExportKind, folder: &Path) {
+        if let Some(ended) = self.session.write_export(kind, folder) {
             self.tell_saved(ended.into_status());
         }
     }

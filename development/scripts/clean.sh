@@ -29,7 +29,7 @@ rm -rf scratch
 # Cargo never removes a build it has replaced, so its folder only grows until it is cleaned.
 PATH="$HOME/.cargo/bin:$PATH" cargo clean --manifest-path src/Cargo.toml
 rm -rf .cache tests/.cache .sample_profiles
-rm -f examples/*.als examples/*.mid
+rm -f examples/*.mid
 rm -rf src/llamatron src/llamatron.egg-info
 find . -path ./.venv -prune -o -type d -name __pycache__ -prune -exec rm -rf {} +
 find . -path ./.venv -prune -o -type f -name .DS_Store -exec rm -f {} +

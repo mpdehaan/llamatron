@@ -18,7 +18,7 @@ use llamatron_model::objects::generators::CHORDS_FROM;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_model::objects::pattern::{Pattern, TIME_SIGNATURE};
+use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::{scene, setlist, track};
 use llamatron_model::values::scale::Scale;
 use llamatron_strings::errors;
@@ -146,16 +146,11 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let controls = self.sent_controls(&controls, end)?;
         let keyswitches = self.switch_notes(&switched, end)?;
         let fades = if counting { Vec::new() } else { self.fades(&plays, end)? };
-        // A clip has its pattern's own time signature, if it has one, for the bars a DAW draws.
-        let signature = self.first_pattern()?.own(&TIME_SIGNATURE);
         let mut finished = Clip {
-            name: Some(self.clip_slot.display_name()),
             sounds,
             scale,
             length: None,
             note_length: None,
-            looping,
-            time_signature: signature,
             controls,
             keyswitches,
             fades,

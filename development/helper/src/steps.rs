@@ -16,7 +16,7 @@ use llamatron_playback::offline::SongToRender;
 use super::edits::{edits_of, pattern_edits_of};
 use super::import::imported;
 use super::players::players;
-use super::renders::{exported_live, exported_midi, rendered_songs, timelines};
+use super::renders::{exported_midi, rendered_songs, timelines};
 use super::DOES_NOT_APPLY;
 use crate::constants::commands;
 use crate::digests::sha512_hex;
@@ -130,9 +130,6 @@ pub(super) fn answer_of(command: &str, path: &str, text: &str) -> Result<String,
         generators::PLAYER => Ok(line(&players(&setlist_of(text)?).map_err(render_refusal)?)),
         commands::TIMELINE => Ok(line(
             &timelines(&setlist_of(text)?).map_err(render_refusal)?,
-        )),
-        commands::LIVE => Ok(line(
-            &exported_live(&setlist_of(text)?).map_err(render_refusal)?,
         )),
         commands::MIDI => {
             let stem = std::path::Path::new(path)

@@ -60,8 +60,6 @@ pub const AT_ONCE_FOLDERS: [&str; 2] = ["at_once_first", "at_once_second"];
 pub const FRESH_FOLDERS: [&str; 2] = ["fresh_first", "fresh_second"];
 /// The folder under the exports' that the WAV of a mix far too loud would go to.
 pub const SILENCED_FOLDER: &str = "silenced";
-/// The folder under the exports' that the clips of scenes without a name go to.
-pub const SCENE_NAMES_FOLDER: &str = "scene_names";
 /// The folder under it the MIDI files Import MIDI's tests import are written to, one a test.
 pub const IMPORT_FOLDER: &str = "import_midi";
 /// The folders under that one the undo tests write their MIDI files to, one a test.

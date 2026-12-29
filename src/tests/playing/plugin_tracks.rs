@@ -1,17 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The sound and exports of a song with a track that plays through a plugin, the test synth in place of one installed:
-//! the WAV export contains its sound, in time with the song whatever delay the plugin reports, through the effects of
-//! FX 1 to FX 4 and into the submixer its Output chose; and the Live set export is refused.
-
-use std::path::Path;
+//! The sound of a song with a track that plays through a plugin, the test synth in place of one installed: the WAV
+//! export contains its sound, in time with the song whatever delay the plugin reports, through the effects of FX 1 to
+//! FX 4 and into the submixer its Output chose.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::Document;
 use llamatron_engine::realizer::TEST_SEED;
-use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::file::constants::file_format::{
     FileLayout, InstrumentWords, SoundEngineWords,
 };
@@ -25,7 +22,6 @@ use llamatron_playback::offline::{render_song, SongToRender};
 use llamatron_playback::plugins::find_plugins_in;
 use llamatron_playback::realtime::transport::routes;
 use llamatron_playback::sound_spec::PluginBlocks;
-use llamatron_strings::errors;
 use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, MIX, PLUGIN};
 use llamatron_synthesis::effects::multitap;
 use llamatron_synthesis::instrument_spec::MIXER;
@@ -154,15 +150,4 @@ fn a_plugin_built_for_intel_is_heard_in_the_wav_export_as_one_built_for_apple_si
     let is_alike = |(one, other): (&f64, &f64)| (one - other).abs() < HEARD;
     assert!(heard.iter().zip(&expected).all(is_alike), "the two exports sound alike");
     assert!(heard.iter().any(|sample| sample.abs() > HEARD), "the track is heard");
-}
-
-/// The Live set export of a song with a plugin track is refused, saying why.
-#[test]
-fn a_song_with_a_plugin_track_is_not_exported_as_a_live_set() {
-    let document = Document::new(plugin_song(NO_DELAY), None);
-    let folder = test_folder();
-    let refused =
-        ExportKind::LiveSet.write(&document, Path::new(&folder), &ExportProgress::default());
-    let message = refused.expect_err("the Live set is refused").into_message();
-    assert_eq!(message, errors::ERR_LIVE_SET_HAS_PLUGIN_TRACKS);
 }

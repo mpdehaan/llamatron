@@ -24,11 +24,11 @@ pub struct Outcome {
 }
 
 /// What only the program can do, asked of it by an operation once applied: the system's chooser asking where to save
-/// a copy of the set; the set written to its file, or as a copy at a path; the set marked saved, its file holding it as
-/// it stands; quitting, at once or once the set is saved; a song of the set turned to, by its name; a new set started; a set file opened, by
-/// its path; an export of a kind, by its key, into the folder the system's chooser is asked for; that export written
-/// into the folder; and, asked by a command, the box switched off, the system's chooser asked for a set file to open or
-/// a MIDI file to import, the glass's next color, its type a size larger or smaller.
+/// a copy of the set; the set written to its file, or as a copy at a path; the set marked saved, its file containing it
+/// as it is now; quitting, at once or once the set is saved; a song of the set turned to, by its name; a new set
+/// started; a set file opened, by its path; an export of a kind, by its key, into the folder the system's chooser is
+/// asked for; and, asked by a command, the box switched off, the system's chooser asked for a set file to open or a
+/// MIDI file to import, the glass's next color, its type a size larger or smaller.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ProgramRequest {
     PowerOff,
@@ -47,7 +47,6 @@ pub enum ProgramRequest {
     NewSet,
     Open(String),
     Export(&'static str),
-    WriteExport { key: &'static str, folder: String },
 }
 
 /// Where the focus goes after an operation: a step of the pattern it changed, counted from 0, so that it stays on the

@@ -101,15 +101,6 @@ make demos-wav
 make demos-wav OPTIONS=output/previews/02_pachelbel_pachelbel_gm.mid
 ```
 
-### `make demos-live`
-
-Exports every demo as an Ableton Live set beside it, replacing earlier
-exports.
-
-```
-make demos-live
-```
-
 ## The Corpus
 
 ### `make fetch-corpus`

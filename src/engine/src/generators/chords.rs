@@ -223,9 +223,9 @@ impl ChordsGenerator {
     }
 }
 
-/// A clip made from another with new sounds, keeping its name, scale, length and note length.
+/// A clip made from another with new sounds, everything else of it copied.
 fn remade(clip: &Clip, sounds: Vec<Playable>) -> Clip {
-    Clip { sounds, time_signature: None, looping: true, ..clip.clone() }
+    Clip { sounds, ..clip.clone() }
 }
 
 pub(crate) struct Progression {

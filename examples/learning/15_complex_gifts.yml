@@ -4,7 +4,7 @@ description: |-
   Simple Gifts
 
   Complex gifts: Simple Gifts on one track, turned from a plain tune into ornaments and arpeggiated triads by generators.
-  Run it with: llamatron examples/learning/15_complex_gifts.yml --to ableton --replace
+  Run it with: llamatron examples/learning/15_complex_gifts.yml
 
   The tune is the first strain of Simple Gifts, the Shaker song by Joseph Brackett from 1848,
   in A major at 120 BPM as the flutetunes.com transcription has it, with its two-note pickup

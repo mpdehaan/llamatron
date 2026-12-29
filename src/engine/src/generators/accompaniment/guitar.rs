@@ -279,7 +279,7 @@ impl Guitar {
             }
             sounds = self.struck(&sounds)?;
         }
-        Ok(Clip { sounds, time_signature: None, looping: true, ..clip.clone() })
+        Ok(Clip { sounds, ..clip.clone() })
     }
 
     /// A position as the style's fretting hand shapes it, each of its notes at the string and fret that hand plays it at;

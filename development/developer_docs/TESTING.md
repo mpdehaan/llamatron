@@ -241,7 +241,7 @@ file:
 | `edits`, `pattern_edits` | Each kind of edit made to a set and to its patterns. |
 | `render` | Every song played into clips from one seed, each clip's notes. |
 | `timeline`, `player` | Real-time playback's events, played from the top and through launches, stops and edits made while playing. |
-| `midi`, `live` | Every MIDI file and each Live set, byte for byte. |
+| `midi` | Every MIDI file, byte for byte. |
 | `import` | Each MIDI export and each MIDI example imported again. |
 | `wav` | The WAV export of each song played only on the built-in synths, byte for byte, run when the synths, playback, the exporters or the examples change. |
 

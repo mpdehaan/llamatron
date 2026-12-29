@@ -270,7 +270,7 @@ change it, and its velocity is always 100.
 
 Keyswitches go to tracks on a MIDI device, on the device's port and
 channel, and to tracks on a VST3 plugin, as the song plays and as Listen
-plays. The MIDI and Ableton Live exports include those of tracks on a MIDI
+plays. The MIDI exports include those of tracks on a MIDI
 device or a VST3 plugin, and the WAV export plays a plugin track's through its
 plugin. They are not sent to FluidSynth, or included in General MIDI exports.
 A built-in synth's keyswitch slots choose its techniques, such as the Guitar's

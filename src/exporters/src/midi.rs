@@ -5,26 +5,22 @@
 //! byte as the mido library writes them: events at ticks, 480 to a quarter note, sorted by tick and then kind, each track's
 //! messages with the gaps between them as delta times, running status kept between channel messages.
 //!
-//! The clip tree writes a file per clip; the song is one file of type 1, a tempo track and a track per unmuted track, its
-//! scenes laid end to end; the stems are a file per unmuted track, each the song's length; the General MIDI file is the song
-//! with each track on a channel of its own and a program change giving it its instrument's sound.
+//! The song is one file of type 1, a tempo track and a track per unmuted track, its scenes laid end to end; the stems are
+//! a file per unmuted track, each the song's length; the General MIDI file is the song with each track on a channel of its
+//! own and a program change giving it its instrument's sound.
 
-use llamatron_engine::clip::FinishedClip;
 use llamatron_engine::error::Rendered;
-use llamatron_engine::realizer::grid::{ExportedScene, ExportedSong, ExportedTrack};
+use llamatron_engine::realizer::grid::{ExportedSong, ExportedTrack};
 use llamatron_engine::song_events::{
-    clip_events, conductor_events, file_row_starts, tempo_event, tempos_in, ticks,
-    time_signature_event, track_events, Keyswitches, SongEvent, SongEventKind, TICKS_PER_BEAT,
+    conductor_events, file_row_starts, ticks, track_events, Keyswitches, SongEvent, SongEventKind,
+    TICKS_PER_BEAT,
 };
-use llamatron_engine::timing::timed_events;
 use llamatron_math::Rational;
 use llamatron_midi::{midi_file, DRUM_CHANNEL, MELODIC_CHANNELS, PAN_CONTROL, PROGRAM_CHANGE};
-use llamatron_model::file::constants::file_format;
 use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 
-use crate::constants::export_kinds;
 use crate::file_names::safe_file_name;
 
 const SINGLE_TRACK_FILE: u16 = 0;
@@ -196,73 +192,6 @@ fn midi_file(format: u16, tracks: Vec<Vec<u8>>) -> Vec<u8> {
 
 /// A file's name and its bytes.
 pub(crate) type MidiExport = (String, Vec<u8>);
-
-/// A scene's or a track's part of a clip file's name: its kind's letter and its number from 1, then its name where it
-/// has one.
-fn file_name_part(kind: &str, number: usize, named: &str) -> String {
-    let numbered = format!("{kind}_{:03}", number + 1);
-    if named.is_empty() {
-        return numbered;
-    }
-    format!("{numbered}-{}", safe_file_name(named))
-}
-
-/// One clip of a track as a file of its own: its time signature, its row's tempos while it lasts, then its notes, the
-/// keyswitch notes the track's export writes, and its CC values.
-fn clip_file(
-    grid: &ExportedSong,
-    (row, column): (&ExportedScene, &ExportedTrack),
-    clip: &FinishedClip,
-    filename: String,
-) -> Rendered<MidiExport> {
-    let (_, clip_length) = timed_events(clip)?;
-    let signature = clip.time_signature.unwrap_or(grid.time_signature);
-    let mut events = vec![time_signature_event(0, &signature)];
-    for (time, tempo) in tempos_in(grid, row) {
-        if time == Rational::ZERO || time < clip_length {
-            events.push(tempo_event(ticks(time), tempo));
-        }
-    }
-    events.extend(clip_events(clip, 0, column.keyswitches)?);
-    let track = MidiFileTrack::of(
-        filename.trim_end_matches(".mid"),
-        events,
-        ticks(clip_length),
-        TrackPreamble::default(),
-    );
-    let file = midi_file(SINGLE_TRACK_FILE, vec![track]);
-    Ok((filename, file))
-}
-
-/// A file per clip, named after the song and the clip's scene and track, numbered from 1.
-pub fn clip_tree(grid: &ExportedSong, name: &str) -> Rendered<Vec<MidiExport>> {
-    let mut files = Vec::new();
-    for (row_number, row) in grid.rows.iter().enumerate() {
-        for (track_number, column) in grid.columns.iter().enumerate() {
-            let Some(clip) = row.clip_of(column.id) else {
-                continue;
-            };
-            let filename = named(
-                crate::constants::name_templates::MIDI_CLIP_FILE,
-                &[
-                    (fill::NAME, (name).to_string().into()),
-                    (fill::SCENE, (file_name_part(export_kinds::S, row_number, &row.name)).into()),
-                    (
-                        fill::TRACK,
-                        (file_name_part(
-                            file_format::GateModifier::TRIPLET,
-                            track_number,
-                            &column.name,
-                        ))
-                        .into(),
-                    ),
-                ],
-            );
-            files.push(clip_file(grid, (row, column), clip, filename)?);
-        }
-    }
-    Ok(files)
-}
 
 fn sounding(grid: &ExportedSong) -> Vec<&ExportedTrack> {
     grid.columns.iter().filter(|column| !column.mute).collect()

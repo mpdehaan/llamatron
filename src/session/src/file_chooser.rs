@@ -14,7 +14,6 @@ use llamatron_importers::import_dialog::ImportDialog;
 use llamatron_model::commands::outcome::ProgramRequest;
 use llamatron_model::commands::pending_object::SharedPending;
 use llamatron_model::file::constants::file_format::SET_EXTENSIONS;
-use llamatron_model::file::exports::FolderExport;
 use llamatron_model::file::set_file::SavedCopy;
 use llamatron_strings::errors::{ERR_CANT_IMPORT_TITLE, ERR_CANT_READ_MIDI};
 use llamatron_strings::named;
@@ -38,7 +37,7 @@ pub enum FileChoice {
 pub enum Chosen {
     Copy(SavedCopy),
     Refused(Refused),
-    Export(FolderExport),
+    Export { kind: ExportKind, folder: PathBuf },
     SetFile(String),
 }
 
@@ -85,7 +84,7 @@ impl SetSession {
                 Some(refused.unwrap_or_else(|| Chosen::Copy(copy_at(&path, &typed))))
             }
             (Some(FileChoice::ExportFolder(kind)), folder) => {
-                Some(Chosen::Export(self.folder_export(kind, folder)))
+                Some(Chosen::Export { kind, folder: PathBuf::from(folder) })
             }
             (_, path) => Some(Chosen::SetFile(path)),
         }
@@ -99,17 +98,6 @@ impl SetSession {
             return None;
         }
         Some(Chosen::SetFile(path))
-    }
-
-    /// The current song's export of a kind into a folder, with the file it writes over where a person is asked about
-    /// it: a kind they work in, in a file not yet written over in this session (3691 A).
-    fn folder_export(&self, kind: ExportKind, folder: String) -> FolderExport {
-        let is_asked = |file: &PathBuf| {
-            kind.asks_before_overwriting() && !self.overwritten_exports.contains(file)
-        };
-        let existing = kind.existing(&self.document, Path::new(&folder)).filter(is_asked);
-        let overwritten = existing.map(|file| file.display().to_string());
-        FolderExport { key: kind.key(), folder, overwritten }
     }
 
     /// Open the Import MIDI dialog on a MIDI file, its song named by the file's name without its extension, as the text

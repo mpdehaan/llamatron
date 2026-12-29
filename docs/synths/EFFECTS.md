@@ -89,8 +89,8 @@ and Redo do not change them. A plugin effect's own delay is made up for
 automatically, so every track plays in time with the others, live, while
 Listen plays and in a WAV export. If the plugin stops working, what passes
 through it falls silent and the status line says so, as "Plugin stopped (Surge
-XT Effects on bass)". A WAV export has the plugin's sound; a MIDI file and a Live
-set have the notes only, as with every effect.
+XT Effects on bass)". A WAV export has the plugin's sound; a MIDI file
+has the notes only, as with every effect.
 
 ## Program EQ
 

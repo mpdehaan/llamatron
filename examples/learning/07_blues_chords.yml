@@ -6,7 +6,7 @@ description: |-
   Blues chords: a shuffle blues at 96 beats a minute in G, six choruses of twelve bars, where
   the walking bass, the comping chords and the riff are each one bar long, written over chord I
   and played through a twelve-bar Progression.
-  Run it with: llamatron examples/learning/07_blues_chords.yml --to ableton --replace
+  Run it with: llamatron examples/learning/07_blues_chords.yml
 
   A blues needs a dominant seventh on I, IV and V, which no scale's own chords give. The comp
   writes its chord as dom7 on G, G B D F, and the F, which isn't in G major, keeps its distance

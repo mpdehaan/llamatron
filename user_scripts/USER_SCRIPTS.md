@@ -12,7 +12,7 @@ that run them.
 | Set up llamatron | `setup.sh`, `make build`, `install_fluidsynth.sh`, `install_blackhole.sh` |
 | Read the documentation | `launch_docs.sh` |
 | Hear the demos | `demos_to_wavs.sh` |
-| Take the demos elsewhere | `demos_to_midi.sh`, `demos_to_live_sets.sh` |
+| Take the demos elsewhere | `demos_to_midi.sh` |
 | Record a video | `record.sh` |
 
 ## Setting Up
@@ -91,15 +91,6 @@ player. `demos_to_wavs.sh` runs it for you.
 ```
 sh user_scripts/demos_to_midi.sh
 sh user_scripts/demos_to_midi.sh examples/by_genre/ragtime/entertainer.yml
-```
-
-### `demos_to_live_sets.sh`
-
-Exports every demo as an Ableton Live set beside it, replacing earlier
-exports.
-
-```
-sh user_scripts/demos_to_live_sets.sh
 ```
 
 ## Recording Videos
