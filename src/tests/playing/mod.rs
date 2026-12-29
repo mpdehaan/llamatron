@@ -15,6 +15,7 @@ mod arranged_length;
 mod buffer_sizes;
 mod chosen_grooves;
 mod default_velocity;
+mod draws_at_a_scenes_end;
 mod empty_scene;
 mod every_set;
 mod every_setting;

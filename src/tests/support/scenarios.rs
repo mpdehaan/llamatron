@@ -83,7 +83,7 @@ pub fn song_of_pattern(pattern: Pattern, kind: TrackType, instrument: Instrument
 }
 
 /// A clip playing a pattern once.
-pub(crate) fn played_once(pattern: &str) -> ClipSlot {
+pub fn played_once(pattern: &str) -> ClipSlot {
     let mut clip = ClipSlot::playing(pattern).expect("a clip plays a pattern");
     clip.set_repeat(Some(1)).expect("played once");
     clip

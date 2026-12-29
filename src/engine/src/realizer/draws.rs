@@ -113,8 +113,8 @@ impl<'a> SongRealizer<'a> {
         Ok(self.draw_cache.timeline_from(start, &changes, draws))
     }
 
-    /// Every change a scene's clips make up to the scene's end, with those of a step that a looping clip reaches at the
-    /// very end.
+    /// Every change the steps of a scene's clips make before the scene's end, since a looping clip's step at the end
+    /// itself is not heard.
     fn scene_changes(&self, scene: &SceneRepeat<'a>) -> Rendered<Vec<StepDrawEvent>> {
         if !self.changes_registers {
             return Ok(Vec::new());
@@ -123,7 +123,7 @@ impl<'a> SongRealizer<'a> {
         let mut changes = Vec::new();
         for track in scene.scene.track_ids() {
             let counted = self.counted_draws(scene, track)?;
-            changes.extend(counted.into_iter().filter(|change| change.time <= length));
+            changes.extend(counted.into_iter().filter(|change| change.time < length));
         }
         Ok(changes)
     }
