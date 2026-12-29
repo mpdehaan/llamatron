@@ -30,6 +30,8 @@ const DOOR_EVENT = 'door-step';
 const PICTURE = 'Picture';
 const SIZE = 'Size';
 const SAVED = 'saved';
+/** The answer to a call that nothing answers. */
+const NOTHING = JSON.stringify({ ok: null });
 /** How long a glass slides in or out on the headless page: no step looks at a slide halfway, so they take no time; the
  * real window has the page's own time. */
 const SLIDE_TIME = '0ms';
@@ -45,23 +47,30 @@ const waiting = [];
 /** Settled once the page has its first description, before which no step is given. */
 let markDescribed;
 const described = new Promise((resolve) => (markDescribed = resolve));
-/** Settled once the first description is drawn. */
-const drawn = described.then(() => page.evaluate(() => new Promise((frame) => requestAnimationFrame(frame))));
+/** Settled once the first description is drawn in the page's own types, all of them loaded: the page draws the whole
+ * window again when a type loads, which no step may meet. */
+const drawn = described.then(() =>
+  page.evaluate(async () => {
+    await Promise.all([...document.fonts].map((type) => type.load()));
+    await new Promise((frame) => requestAnimationFrame(frame));
+  }),
+);
 /** Settled once the page has registered its door, which it loads apart from the rest of the page and may register
  * after the first description is drawn; no door step is given before. */
 let markDoorOpen;
 const doorOpen = new Promise((resolve) => (markDoorOpen = resolve));
 await page.exposeFunction('llamatronDoorOpened', () => markDoorOpen());
+/** Rust's answer to a call goes to the page as the text it came as, since Playwright would copy each value of a
+ * description one by one. */
 await page.exposeFunction('llamatronCall', async (cmd, args) => {
   if (cmd === DOOR_ANSWER) {
     process.stdout.write(`${ANSWER_MARK}${args.text}\n`);
-    return null;
+    return NOTHING;
   }
   process.stdout.write(`${CALL_MARK}${JSON.stringify({ cmd, args })}\n`);
   const result = await new Promise((answered) => waiting.push(answered));
   if (cmd === DESCRIBE) setTimeout(markDescribed);
-  if ('error' in result) throw new Error(JSON.stringify(result.error));
-  return result.ok;
+  return result;
 });
 
 /** The engine's half of the bridge, as the window's web engine gives it to the page. */
@@ -75,7 +84,11 @@ await page.addInitScript(
         return id;
       },
       async invoke(cmd, args) {
-        if (cmd !== listen) return window.llamatronCall(cmd, args ?? {});
+        if (cmd !== listen) {
+          const result = JSON.parse(await window.llamatronCall(cmd, args ?? {}));
+          if ('error' in result) throw new Error(JSON.stringify(result.error));
+          return result.ok;
+        }
         if (args.event === doorEvent) {
           window.llamatronDoor = callbacks.get(args.handler);
           void window.llamatronDoorOpened();
@@ -112,7 +125,7 @@ async function step(line) {
 
 const lines = createInterface({ input: process.stdin });
 lines.on('line', (line) => {
-  if (line.startsWith(RESULT_MARK)) waiting.shift()?.(JSON.parse(line.slice(RESULT_MARK.length)));
+  if (line.startsWith(RESULT_MARK)) waiting.shift()?.(line.slice(RESULT_MARK.length));
   else void step(line);
 });
 lines.on('close', () => void browser.close());

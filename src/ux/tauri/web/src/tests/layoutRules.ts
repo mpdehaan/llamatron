@@ -157,17 +157,15 @@ function lookedAt<Thing>(rule: Rule, things: Thing[]): Thing[] {
   return things;
 }
 
-/** A text's whole width in an element's font, laid out on one line, whatever box holds it: a measure WebKit's
+/** The width of each text measured in each font, cached: each measure has the engine lay out the whole page. */
+const measuredWidths = new Map<string, number>();
+
+/** A text's whole width in an element's font, laid out on one line, whatever box it is in: a measure WebKit's
  * scrollWidth does not give of a text it cuts with an ellipsis. */
 function widthInFontOf(element: HTMLElement, text: string): number {
   const style = getComputedStyle(element);
-  const measure = document.createElement('span');
-  measure.textContent = text;
-  Object.assign(measure.style, {
-    position: 'absolute',
-    visibility: 'hidden',
-    whiteSpace: 'pre',
-    // Each part of the font by itself: the engine gives the whole font as no text while its ligatures are off.
+  // Each part of the font by itself: the engine gives the whole font as no text while its ligatures are off.
+  const font = {
     fontFamily: style.fontFamily,
     fontSize: style.fontSize,
     fontStyle: style.fontStyle,
@@ -175,7 +173,18 @@ function widthInFontOf(element: HTMLElement, text: string): number {
     letterSpacing: style.letterSpacing,
     textTransform: style.textTransform,
     fontFeatureSettings: style.fontFeatureSettings,
-  });
+  };
+  const key = JSON.stringify([font, text]);
+  const width = measuredWidths.get(key) ?? layOutWidth(font, text);
+  measuredWidths.set(key, width);
+  return width;
+}
+
+/** The width a text has when the engine lays it out in a font, on one line and out of sight. */
+function layOutWidth(font: Partial<CSSStyleDeclaration>, text: string): number {
+  const measure = document.createElement('span');
+  measure.textContent = text;
+  Object.assign(measure.style, font, { position: 'absolute', visibility: 'hidden', whiteSpace: 'pre' });
   document.body.append(measure);
   const width = measure.getBoundingClientRect().width;
   measure.remove();
@@ -337,12 +346,11 @@ function columnsMeasure(glass: HTMLElement): string[] {
   });
 }
 
-/** Whether an element is inside an area of the region that contains more than it shows, where it may be out of
+/** The things that are inside no area of the region that contains more than it shows, where they may be out of
  * sight. */
-function isScrolledAway(element: HTMLElement, region: HTMLElement): boolean {
-  return all(region, `.${SCROLL_AREA}`).some(
-    (area) => area !== element && area.contains(element) && (holdsMoreDown(area) || holdsMoreAcross(area)),
-  );
+function clearOfScrolling(things: HTMLElement[], region: HTMLElement): HTMLElement[] {
+  const areas = all(region, `.${SCROLL_AREA}`).filter((area) => holdsMoreDown(area) || holdsMoreAcross(area));
+  return things.filter((thing) => !areas.some((area) => area !== thing && area.contains(thing)));
 }
 
 /** Whether one box lies wholly inside another. */
@@ -415,18 +423,20 @@ function nothingOverlapsOrRunsPast(region: HTMLElement): string[] {
  * region. */
 function nothingPlacedOverlapsOrRunsPast(region: HTMLElement): string[] {
   const box = region.getBoundingClientRect();
-  const placed = all(region, `[data-target], [data-action], .${SCROLL_AREA}`).filter(
-    (element) => !isScrolledAway(element, region),
-  );
-  const outside = lookedAt(RULE.NothingOverlaps, placed)
-    .filter((element) => !isInside(element.getBoundingClientRect(), box))
-    .map((element) => `3: "${element.textContent}" runs past its region`);
-  const overlapping = placed.flatMap((element, at) =>
+  const pointedAt = clearOfScrolling(all(region, `[data-target], [data-action], .${SCROLL_AREA}`), region);
+  const placed = lookedAt(RULE.NothingOverlaps, pointedAt).map((element) => ({
+    element,
+    place: element.getBoundingClientRect(),
+  }));
+  const outside = placed
+    .filter(({ place }) => !isInside(place, box))
+    .map(({ element }) => `3: "${element.textContent}" runs past its region`);
+  const overlapping = placed.flatMap(({ element, place }, at) =>
     placed
       .slice(at + 1)
-      .filter((other) => !element.contains(other) && !other.contains(element))
-      .filter((other) => overlaps(element.getBoundingClientRect(), other.getBoundingClientRect()))
-      .map((other) => `3: "${element.textContent}" overlaps "${other.textContent}"`),
+      .filter((other) => overlaps(place, other.place))
+      .filter((other) => !element.contains(other.element) && !other.element.contains(element))
+      .map((other) => `3: "${element.textContent}" overlaps "${other.element.textContent}"`),
   );
   return [...outside, ...overlapping];
 }
@@ -990,9 +1000,10 @@ const SCROLL_MARKS = `[data-scroll-run], .${SCROLL_MARK}`;
 /** Rule 23: every scroll mark shown on the glass, a scroll mark's track and a row's chevrons, overlaps no other shown
  * mark and no target shown, a drawing's target being its grid, so that nothing a person clicks is over another (3126). */
 function scrollMarksClear(glass: HTMLElement): string[] {
-  const isShown = (element: HTMLElement) => element.getClientRects().length > 0 && !isScrolledAway(element, glass);
-  const marks = all(glass, SCROLL_MARKS).filter(isShown);
-  const targets = all(glass, '[data-target]').filter(isShown);
+  const shown = (selector: string) =>
+    clearOfScrolling(all(glass, selector), glass).filter((element) => element.getClientRects().length > 0);
+  const marks = shown(SCROLL_MARKS);
+  const targets = shown('[data-target]');
   return lookedAt(RULE.ScrollMarksClear, marks).flatMap((mark, at) =>
     [...marks.slice(at + 1), ...targets]
       .filter((other) => !other.contains(mark) && !mark.contains(other))
@@ -1695,7 +1706,7 @@ const legendTops = new Map<string, number>();
 /** Rule 54: the legend's line is at one place on a page wherever the page's cursor is, on each of its tabs, while the
  * glass and its type have the same size; and the legend is as tall as the longest legend of the page's places, a line
  * at least, and no taller, but where the square beside it is. */
-export function legendInPlace(glass: HTMLElement): string[] {
+function legendInPlace(glass: HTMLElement): string[] {
   const [legend] = lookedAt(RULE.LegendStaysInPlace, all(glass, '.page-legend'));
   if (!legend) {
     return [];

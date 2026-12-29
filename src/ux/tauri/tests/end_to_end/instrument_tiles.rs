@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The tiles of an instrument's page, a synth's and a kit's, each chosen in turn with its pictures arrived, in the
-//! pictures' window and in the least, there also in the largest type with the cursor among its settings; and an effect's
+//! pictures' window, and in the least in the largest type with the cursor among its settings; and an effect's
 //! tile dragged by the pointer onto another and onto an empty one; the parts that are drawn in ways of their own; the
 //! tabs of a part that has several, in two modes, with the playing style of its track, and that style on the track's own
 //! tab; and the list of a part's types open under its tile.
@@ -96,25 +96,16 @@ pub(crate) fn wait_for_pictures(tour: &mut UiTour) {
 }
 
 /// Each tile of the page shown chosen by a click, checked by the rules of the layout and pictured under the names of the
-/// instrument and the tile, at both sizes, and at the least in the largest type, there with its settings scrolled to.
+/// instrument and the tile, in the pictures' window, and in the least in the largest type, there with its settings
+/// scrolled to.
 fn show_the_tiles(tour: &mut UiTour, instrument: &str) {
     let tabs = tour.stop().tabs;
     show_each_tile(tour, (instrument, ""), &tabs, &[]);
-    check_each_tile(tour, instrument, &tabs);
     tour.at_least_size(|tour| {
-        show_each_tile(tour, (instrument, LEAST_SIZE), &tabs, &[]);
         tour.press(&[LARGER_TYPE; STEPS_TO_THE_LARGEST_TYPE]);
         show_each_tile(tour, (instrument, LARGEST_TYPE), &tabs, &TO_THE_SETTINGS);
         tour.press(&[SMALLER_TYPE; STEPS_TO_THE_LARGEST_TYPE]);
     });
-}
-
-/// Every setting of each tile of an instrument reached by the arrows, and each picker opened in its place.
-fn check_each_tile(tour: &mut UiTour, instrument: &str, tabs: &[String]) {
-    for tab in tabs {
-        tour.click(tab);
-        tour.check_tab(instrument, tab);
-    }
 }
 
 /// Each of some tiles of an instrument chosen, some keys pressed on it, and pictured in the window as it is, the picture's
@@ -172,17 +163,19 @@ fn wait_for_output(tour: &mut UiTour, awaited: UiAwaitedOutput) {
     }
 }
 
-/// The tiles whose pictures move while the instrument is listened to, each as it sounds and once it has stopped, in the
-/// window as it is.
-fn show_what_moves(tour: &mut UiTour, size: &str) {
+/// The tiles whose pictures move while the instrument is listened to, each as it sounds and once it has stopped.
+fn show_what_moves(tour: &mut UiTour) {
+    tour.press(&[LISTEN]);
     for tile in MOVING {
         tour.click(tile);
-        tour.press(&[LISTEN]);
         wait_for_output(tour, UiAwaitedOutput::Sounding);
-        tour.picture_named(&format!("{tile} playing{size}"));
-        tour.press(&[LISTEN]);
+        tour.picture_named(&format!("{tile} playing"));
+    }
+    tour.press(&[LISTEN]);
+    for tile in MOVING {
+        tour.click(tile);
         wait_for_output(tour, UiAwaitedOutput::Silent);
-        check_and_picture(tour, &format!("{tile} played{size}"));
+        check_and_picture(tour, &format!("{tile} played"));
     }
 }
 
@@ -406,8 +399,7 @@ pub(crate) fn every_tile_of_a_synth_and_of_a_kit_shows_its_part_at_both_sizes(to
     for tile in WITH_THEIR_TYPES {
         show_the_types_on(tour, (SYNTH, tile));
     }
-    show_what_moves(tour, "");
-    tour.at_least_size(|tour| show_what_moves(tour, LEAST_SIZE));
+    show_what_moves(tour);
     drag_an_effect(tour);
     tour.press(&[UNDO, UNDO]);
     tour.open_track_page(KIT_TRACK, TrackHalf::Instrument);

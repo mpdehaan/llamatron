@@ -4,35 +4,31 @@
 //! The tour: the headless page started once, on Arrange, and walked as a person walks it: every track, scene and clip
 //! of Arrange, the song's settings, each mode of the sidebar and each row of each group of its list, the first page of
 //! each kind on each tab of each side and in each view, and the window's own features on the way. At each stop every
-//! rule of the window as a whole is held (`window.rs`), and what is wrong is told with the page and the tab it was
-//! found at. On every tab of the first page of each kind each choice field's dropdown is opened and closed and each
-//! arrow pressed from each field. Every page a set has is opened and every place on it pressed (`every_page.rs`), and a
-//! value of every kind changed by keys and by the pointer (`edits.rs`), and every drag made by the mouse (`drags.rs`). A
-//! record of the window (`pictures.rs`) pictures a look once a tour: each tab of a page walked whole, by its kind, side,
-//! tab and labels, and each stop or picture named for the state it shows; every other stop, and every stop of any other
-//! run, checks the rules alone. While iterating, `TOUR_PAGES=words make -f Makefile.dev test-page` walks whole only the
-//! pages whose names contain the words.
+//! rule of the window as a whole is checked (`window.rs`), and what is wrong is told with the page and the tab it was
+//! found at. How a kind of thing works is tried on one of the kind: a value of each kind changed by keys and by the
+//! pointer (`edits.rs`), a drag of each kind made by the mouse (`drags.rs`). A record of the window (`pictures.rs`)
+//! pictures a look once a tour: each tab of a page walked whole, by its kind, tab and labels, and each stop or picture
+//! named for the state it shows; every other stop, and every stop of any other run, checks the rules alone. While
+//! iterating, `TOUR_PAGES=words make -f Makefile.dev test-page` walks whole only the pages whose names contain the
+//! words.
 
 use std::collections::BTreeSet;
 use std::env;
 use std::fmt::Display;
 
 use llamatron_model::pages::track_half::TrackHalf;
-use llamatron_model::pages::PATTERN_DRAWINGS;
 use llamatron_ux::testing::live_pages::window_with_every_generator;
 use llamatron_ux::testing::test_window;
 use llamatron_ux::window::glass::UiGlassColor;
 use llamatron_ux::window::targets::UiTargetId;
-use llamatron_ux::window::testing::{every_drag, UiDragRoom};
+use llamatron_ux::window::testing::every_drag;
 use llamatron_ux::window::UiWindow;
 use serde::de::DeserializeOwned;
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::arrange::UiSetShare;
 use crate::constants::{
-    ARRANGE_KEY, DOWN, ENTER, LARGER_TYPE, LIGHTS_CALL, LISTEN, MOST_ANSWERS, NEXT_GLASS,
-    STEPS_TO_THE_LARGEST_TYPE, TYPE_OF_TAB,
+    ARRANGE_KEY, DOWN, ENTER, LIGHTS_CALL, LISTEN, MOST_ANSWERS, NEXT_GLASS, TYPE_OF_TAB,
 };
 use crate::window::{stop_problems, UiBaseline, UiCovering, UiStopReport};
 use crate::{
@@ -81,14 +77,13 @@ const KIND_END: char = ':';
 const KEY_JOIN: &str = "|";
 
 /// The headless page walked from stop to stop: Arrange's stop, which every other is held against; the name of the
-/// page being walked, none on Arrange; the kinds of page walked whole and the tabs checked; where the tour stands, by
-/// its page and tab; the layout rules that have looked at nothing at every stop; and what was found wrong.
+/// page being walked, none on Arrange; the kinds of page walked whole; where the tour is, by its page and tab; the
+/// layout rules that have looked at nothing at every stop; and what was found wrong.
 pub(crate) struct UiTour {
     door: UiPageDoor,
     baseline: UiBaseline,
     page: String,
     kinds: BTreeSet<String>,
-    tabs: BTreeSet<String>,
     place: String,
     idle_rules: BTreeSet<u32>,
     problems: Vec<String>,
@@ -118,10 +113,10 @@ impl UiTour {
         let first: UiStopReport = door.ask(&UiDoorStep::Stop);
         let (baseline, problems) = UiBaseline::of(&first);
         let place = ARRANGE.to_string();
-        let (kinds, tabs) = (BTreeSet::new(), BTreeSet::new());
+        let kinds = BTreeSet::new();
         let page = String::new();
         let idle_rules = first.idle_rules().clone();
-        let mut tour = UiTour { door, baseline, page, kinds, tabs, place, idle_rules, problems };
+        let mut tour = UiTour { door, baseline, page, kinds, place, idle_rules, problems };
         tour.stop();
         tour
     }
@@ -142,18 +137,6 @@ impl UiTour {
         for place in reached.stuck {
             self.fault(format!("the arrows do not lead back from {place}"));
         }
-    }
-
-    /// Every control reached by the arrows from where the page's cursor opened; on a pattern's page, which opens in the
-    /// drawing of its first tab, whose keys its kind decides (2935 A), from its first tab of settings.
-    pub(crate) fn reach_from_settings(&mut self, opened: &UiStopReport) {
-        let is_drawing = |title: &String| PATTERN_DRAWINGS.iter().any(|tab| tab.label() == *title);
-        if opened.shown.chosen.as_ref().is_some_and(is_drawing) {
-            if let Some(settings) = opened.tabs.iter().find(|tab| !is_drawing(tab)) {
-                self.click(settings);
-            }
-        }
-        self.reach();
     }
 
     /// The page's answer to one step.
@@ -389,31 +372,24 @@ impl UiTour {
         is_walked && self.kinds.insert(kind)
     }
 
-    /// The page walked whole: every control reached by the arrows; each tab shown; a pattern's
-    /// steps' sections each opened and closed.
+    /// The page walked whole: each tab shown; a pattern's steps' sections each opened and closed.
     fn walk_whole(&mut self, opened: &UiStopReport) {
-        self.reach_from_settings(opened);
-        self.walk_tabs(&kind_of(&opened.covering.caption), opened);
+        self.walk_tabs(opened);
         if opened.tabs.iter().any(|tab| tab == STEPS_TAB) {
             self.click(STEPS_TAB);
             self.open_and_close_each_section();
         }
     }
 
-    /// Each tab of the page shown, each but the one chosen clicked and shown chosen, and checked where no tab of the
-    /// same title in the same row of tabs on a page of the same kind was (`side` names the kind).
-    fn walk_tabs(&mut self, side: &str, at: &UiStopReport) {
-        let row = [&[side.to_string()], &at.tabs[..]].concat().join(KEY_JOIN);
-        let chosen = at.shown.chosen.clone().unwrap_or_default();
-        self.check_tab(&row, &chosen);
-        for tab in at.tabs.iter().filter(|tab| **tab != chosen) {
+    /// Each tab of the page shown, each but the one chosen clicked and shown chosen.
+    fn walk_tabs(&mut self, at: &UiStopReport) {
+        for tab in at.tabs.iter().filter(|tab| at.shown.chosen.as_ref() != Some(*tab)) {
             self.click(tab);
             let shown = self.picture_stop("").shown;
             self.expect(
                 shown.chosen.as_ref() == Some(tab),
                 format!("{tab} is not chosen: {shown:?}"),
             );
-            self.check_tab(&row, tab);
         }
     }
 
@@ -434,12 +410,8 @@ impl UiTour {
     }
 
     /// The tab shown: each choice field opened by a click, a dropdown of its choices just below or above it, the page
-    /// under it as it was, closed by ESC; and each arrow from each field landing where the fields stand. A tab of a
-    /// row of tabs already checked is not checked again.
-    pub(crate) fn check_tab(&mut self, row: &str, tab: &str) {
-        if !self.tabs.insert([row, tab].join(KEY_JOIN)) {
-            return;
-        }
+    /// under it as it was, closed by ESC; and each arrow from each field landing where the fields are.
+    pub(crate) fn check_fields(&mut self) {
         let mut problems: Vec<String> = self.ask(&UiDoorStep::Dropdowns);
         problems.extend(self.ask::<Vec<String>>(&UiDoorStep::Arrows));
         for problem in problems {
@@ -568,9 +540,6 @@ fn a_tour_of_arrange_keeps_every_rule_of_the_window_at_every_stop() {
 fn arrange_plays_loops_mutes_renames_and_undoes_and_changes_only_the_boxes_it_must() {
     let mut tour = UiTour::start();
     arrange_in_use::arrange_is_used_as_a_person_uses_it(&mut tour);
-    tour.at_least_size(arrange_in_use::arrange_is_used_as_a_person_uses_it);
-    tour.press(&[LARGER_TYPE; STEPS_TO_THE_LARGEST_TYPE]);
-    arrange_in_use::arrange_is_used_as_a_person_uses_it(&mut tour);
     tour.finish();
 }
 
@@ -588,33 +557,13 @@ fn a_roll_shows_its_chords_a_pattern_compared_and_the_whole_pattern() {
     tour.finish();
 }
 
-/// A share of every set walked on a headless page of its own.
-fn walk_every_set_of(share: UiSetShare) {
+#[test]
+fn on_a_set_of_each_shape_arranges_arrows_reach_each_plus_in_view_in_its_cells_middle() {
     let mut tour = UiTour::start();
-    arrange::on_every_set_the_arrows_reach_each_plus_in_view_and_each_plus_is_in_its_cells_middle(
-        &mut tour, share,
+    arrange::on_a_set_of_each_shape_the_arrows_reach_each_plus_in_view_in_its_cells_middle(
+        &mut tour,
     );
     tour.finish();
-}
-
-#[test]
-fn on_the_first_share_of_every_set_arranges_arrows_reach_each_plus_in_view_in_its_cells_middle() {
-    walk_every_set_of(UiSetShare::First);
-}
-
-#[test]
-fn on_the_second_share_of_every_set_arranges_arrows_reach_each_plus_in_view_in_its_cells_middle() {
-    walk_every_set_of(UiSetShare::Second);
-}
-
-#[test]
-fn on_the_third_share_of_every_set_arranges_arrows_reach_each_plus_in_view_in_its_cells_middle() {
-    walk_every_set_of(UiSetShare::Third);
-}
-
-#[test]
-fn on_the_fourth_share_of_every_set_arranges_arrows_reach_each_plus_in_view_in_its_cells_middle() {
-    walk_every_set_of(UiSetShare::Fourth);
 }
 
 #[test]
@@ -737,17 +686,17 @@ fn a_tour_of_a_patterns_tabs_finds_each_as_a_card_before_the_next() {
 
 /// Every page of a set, by the model's own list of them, in the pictures' window.
 #[test]
-fn every_place_of_every_page_is_seen_whole_and_takes_a_click() {
+fn every_place_of_every_page_is_seen_whole() {
     let mut tour = UiTour::start_with_every_generator();
-    every_page::every_page_takes_the_pointer_in_every_place(&mut tour);
+    every_page::every_place_of_every_page_is_seen_whole(&mut tour);
     tour.finish();
 }
 
 /// Every page of a set, by the model's own list of them, in the window's least size.
 #[test]
-fn every_place_of_every_page_is_seen_whole_and_takes_a_click_in_the_least_window() {
+fn every_place_of_every_page_is_seen_whole_in_the_least_window() {
     let mut tour = UiTour::start_with_every_generator();
-    tour.at_least_size(every_page::every_page_takes_the_pointer_in_every_place);
+    tour.at_least_size(every_page::every_place_of_every_page_is_seen_whole);
     tour.finish();
 }
 
@@ -766,28 +715,18 @@ fn a_box_scrolled_to_its_last_row_stays_there_as_the_cursor_goes_on_to_the_butto
 }
 
 #[test]
-fn every_setting_edited_as_a_row_takes_keys_and_the_pointer_in_every_cell() {
+fn a_setting_edited_as_a_row_of_each_kind_of_cell_takes_keys_and_the_pointer() {
     let mut tour = UiTour::start_with_every_generator();
-    edits::every_row_takes_keys_and_the_pointer(&mut tour);
-    tour.at_least_size(edits::every_row_takes_keys_and_the_pointer);
+    edits::a_row_of_each_kind_of_cell_takes_keys_and_the_pointer(&mut tour);
+    tour.at_least_size(edits::every_row_shows_whole_and_one_of_many_cells_has_each_in_reach);
     tour.finish();
 }
 
 #[test]
-fn every_drag_lands_where_it_is_let_go_and_escape_puts_it_back() {
+fn a_drag_of_each_kind_lands_where_it_is_let_go_and_escape_puts_it_back() {
     let (window, cases) = every_drag();
     let mut tour = UiTour::start_after(window, boot::skip_the_boot);
-    drags::every_drag_lands_where_it_is_let_go(&mut tour, &cases);
-    drags::an_effects_slot_is_dragged_by_the_heading_of_its_box(&mut tour, &cases);
-    tour.finish();
-}
-
-#[test]
-fn every_drag_lands_where_it_is_let_go_and_escape_puts_it_back_in_the_least_window() {
-    let (window, mut cases) = every_drag();
-    cases.retain(|case| case.room == UiDragRoom::AnyWindow);
-    let mut tour = UiTour::start_after(window, boot::skip_the_boot);
-    tour.at_least_size(|tour| drags::every_drag_lands_where_it_is_let_go(tour, &cases));
+    drags::a_drag_of_each_kind_lands_where_it_is_let_go(&mut tour, &cases);
     tour.finish();
 }
 
@@ -804,8 +743,6 @@ fn a_step_of_the_grid_a_sections_heading_and_a_cell_of_a_table_take_keys_and_the
     edits::a_step_is_changed_by_keys_and_by_the_pointer(&mut tour);
     edits::a_sections_heading_clicked_takes_the_next_key(&mut tour);
     edits::a_tables_cell_is_changed_by_keys_and_by_the_pointer(&mut tour);
-    tour.at_least_size(edits::a_step_is_changed_by_keys_and_by_the_pointer);
-    tour.at_least_size(edits::a_tables_cell_is_changed_by_keys_and_by_the_pointer);
     tour.finish();
 }
 

@@ -45,7 +45,7 @@ pub(crate) const PATTERNS: &str = "Patterns";
 /// The keys that choose the Scales mode and the Patterns mode.
 const SCALES_KEY: &str = "Control+l";
 pub(crate) const PATTERNS_KEY: &str = "Control+p";
-const GENERATORS: &str = "Generators";
+pub(crate) const GENERATORS: &str = "Generators";
 const SAME_PLACE: f64 = 0.5;
 /// The most a scroll mark's block stands from where it belongs, its place and height rounded to whole pixels.
 const WHOLE_PIXEL: f64 = 1.0;

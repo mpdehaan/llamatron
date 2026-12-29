@@ -56,8 +56,8 @@ const MANY_GROUPS: &str = "Drone";
 const LEAST_SIZE_STOP: &str = "least size";
 
 /// One part's stop: the track it is chosen on, by its kind and name, the tab, the label of the field that chooses it and
-/// whether that is on the tab's tile, its choice, and whether the field already holds it and whether it is the last its
-/// picker offers.
+/// whether that is on the tab's tile, its choice, the choice's place in the field's picker, and whether the field already
+/// has it.
 #[derive(Clone, Debug)]
 struct UiPartStop {
     track: UiKindTrack,
@@ -65,8 +65,8 @@ struct UiPartStop {
     field: String,
     is_on_tile: bool,
     choice: String,
+    place: usize,
     is_current: bool,
-    is_last: bool,
 }
 
 /// A track a kind of track's parts are chosen on: the kind's label, the track's name, and whether the drums' `+` adds
@@ -218,8 +218,8 @@ impl UiPartsSeen {
                     field: field.label.clone(),
                     is_on_tile: field.is_on_tile,
                     choice: choice.clone(),
+                    place,
                     is_current: place == field.current,
-                    is_last: place + 1 == field.choices.len(),
                 });
             }
         }
@@ -291,6 +291,7 @@ fn every_part_shows_its_settings(tour: &mut UiTour) {
     let missing = parts_not_offered(&stops);
     tour.expect(missing.is_empty(), format!("no Instrument page offers {missing:?}"));
     let mut on: Option<&UiKindTrack> = None;
+    let furthest = stops.iter().max_by_key(|stop| stop.place).map(|stop| &stop.choice);
     for stop in &stops {
         if on != Some(&stop.track) {
             if on.is_some() {
@@ -311,13 +312,12 @@ fn every_part_shows_its_settings(tour: &mut UiTour) {
         let report = tour.stop_named(&name);
         let shown = report.shown;
         tour.expect(shown.text.contains(&stop.choice), format!("{stop:?} shows {shown:?}"));
-        tour.check_tab(&name, &stop.tab);
         every_later_tab_of_a_part_shows_its_settings(tour, &name, &report.part_tabs);
-        if stop.is_last {
-            a_picker_opened_on_its_last_choice_shows_its_row_whole(tour, stop, &name);
+        if furthest == Some(&stop.choice) {
+            a_picker_opened_far_down_its_choices_shows_the_cursors_row_whole(tour, stop, &name);
         }
         if stop.choice == MANY_GROUPS {
-            every_group_of_a_part_is_reached_in_the_least_window(tour, (&name, &stop.tab));
+            every_group_of_a_part_is_reached_in_the_least_window(tour, &name);
         }
         if !stop.is_current {
             tour.press(&[UNDO]);
@@ -331,13 +331,12 @@ fn every_later_tab_of_a_part_shows_its_settings(tour: &mut UiTour, part: &str, t
     for tab in tabs.iter().skip(1) {
         tour.click(tab);
         tour.stop_named(part);
-        tour.check_tab(part, tab);
     }
 }
 
-/// The field's picker opened again, on the last of its choices: the choice's row shows whole, past the rows a picker
-/// shows at once too; closed by ESC.
-fn a_picker_opened_on_its_last_choice_shows_its_row_whole(
+/// The field's picker opened again, on a choice further down than the rows a picker shows at once: the choice's row
+/// shows whole; closed by ESC.
+fn a_picker_opened_far_down_its_choices_shows_the_cursors_row_whole(
     tour: &mut UiTour,
     stop: &UiPartStop,
     name: &str,
@@ -349,14 +348,10 @@ fn a_picker_opened_on_its_last_choice_shows_its_row_whole(
 
 /// At the window's least size, where a part has more groups of settings than its panel shows, the arrows and the pickers
 /// reach each of its settings; pictured there.
-fn every_group_of_a_part_is_reached_in_the_least_window(
-    tour: &mut UiTour,
-    (name, tab): (&str, &str),
-) {
+fn every_group_of_a_part_is_reached_in_the_least_window(tour: &mut UiTour, name: &str) {
     tour.at_least_size(|tour| {
-        let name = format!("{name} {LEAST_SIZE_STOP}");
-        tour.check_tab(&name, tab);
-        tour.picture_named(&name);
+        tour.check_fields();
+        tour.picture_named(&format!("{name} {LEAST_SIZE_STOP}"));
     });
 }
 

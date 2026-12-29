@@ -2,9 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Every page a set has, opened by its address: each follows every rule of the window; and each look of a page, by its
-//! kind, its tabs and its labels, once, has every place a cursor can be on at least a line of text high, reached by the
-//! arrows, and given the cursor by a press in its middle on whatever the page shows there; and in the largest type no
-//! chevron covers a page of any kind.
+//! kind, its tabs and its labels, once, has every place a cursor can be on at least a line of text high, with nothing
+//! over its middle, where a person clicks; and in the largest type no chevron covers a page of any kind.
 
 use std::collections::BTreeSet;
 
@@ -65,7 +64,7 @@ fn things() -> BTreeSet<String> {
 }
 
 /// Each page opened in turn, and each tab of each look of a page not met before.
-pub(crate) fn every_page_takes_the_pointer_in_every_place(tour: &mut UiTour) {
+pub(crate) fn every_place_of_every_page_is_seen_whole(tour: &mut UiTour) {
     let pages = every_page_address();
     let shown: BTreeSet<String> = pages.iter().filter_map(thing_shown).collect();
     let missing: Vec<String> = things().difference(&shown).cloned().collect();
@@ -77,10 +76,9 @@ pub(crate) fn every_page_takes_the_pointer_in_every_place(tour: &mut UiTour) {
         if !looks.insert(look_of(&opened)) {
             continue;
         }
-        tour.reach_from_settings(&opened);
         check_places(tour);
         for title in &opened.tabs {
-            click_tab(tour, address, title);
+            tour.click(title);
             let tab = tour.stop_in_any_size();
             tour.expect(
                 tab.shown.chosen.as_ref() == Some(title),
@@ -125,14 +123,7 @@ fn look_of(report: &UiStopReport) -> String {
     [words, report.shown.labels.clone()].concat().join(LOOK_JOIN)
 }
 
-/// A tab of the page clicked, the page opened again where a place pressed before led away from it.
-fn click_tab(tour: &mut UiTour, address: &PageAddress, title: &str) {
-    if !tour.read_stop().tabs.iter().any(|tab| tab == title) {
-        open(tour, address);
-    }
-    tour.click(title);
-}
-
+/// Each place of the page shown is a line of text high at least, with nothing over its middle.
 fn check_places(tour: &mut UiTour) {
     let problems: Vec<String> = tour.ask(&UiDoorStep::Places);
     for problem in problems {

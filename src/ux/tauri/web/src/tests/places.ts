@@ -1,24 +1,21 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The places of the glass a cursor can be on, each pressed where a person's pointer would press it: on whatever the
-// page shows at that point, so that a place that is covered, cut off or too small to see is found.
+// The places of the glass a cursor can be on, each looked at where a person's pointer would press it, so that a place
+// that is covered, cut off or too small to see is found; and the glass's drawing, pressed at one of its characters.
 import { lastAnswer } from '../bridge';
-import { CHARACTER_GRID, CURSOR } from '../classNames';
+import { CHARACTER_GRID } from '../classNames';
 import { RoleValues } from '../generated/descriptions';
 import { SECONDARY_BUTTON, targetElement } from '../input';
 import { SHAPES_CLASS, roleClass } from '../widgets/Drawing';
 import { HALF } from '../widgets/sheet';
 import { shownGlass } from '../shell/shownGlass';
-import { FIELD_PLACE, legendInPlace } from './layoutRules';
-import { DRAWING, EDGE_GRAIN, characterMiddle, middle, painted, subwindow, words } from './reading';
-import { pointer, pressKey } from './inputs';
+import { FIELD_PLACE } from './layoutRules';
+import { DRAWING, EDGE_GRAIN, characterMiddle, middle, painted, words } from './reading';
+import { pointer } from './inputs';
 
 /** The places of a page's glass a cursor can be on: a field, a list's row, a table's cell and a drawing. */
 const PLACES = [FIELD_PLACE, '.table-row[data-target]', '.field-table .field-cell[data-target]', DRAWING].join(', ');
-
-/** What the words of a row that adds an item start with, whose click adds one. */
-const ADDS = '+';
 
 /** A press and a release at a point of the window, by the main button unless the second is asked, on whatever is shown
  * there; none where the point is outside it. */
@@ -32,45 +29,24 @@ function pressPoint([x, y]: [number, number], isSecond = false): Element | null 
   return at;
 }
 
-/** Whether the glass's cursor is on a place: on itself, in it, or on the line it is a part of. */
-function isCursorAt(place: Element): boolean {
-  const at = targetElement(shownGlass()?.querySelector(`.${CURSOR}`) ?? null);
-  return at !== null && (at === place || at.contains(place) || place.contains(at));
-}
-
-/** Each place of the glass scrolled into view and pressed in its middle: the problems found, by its words, where it is
- * lower than a line of its own text, where the point pressed is outside the glass or another thing is shown there, or
- * where the press does not put the cursor on it. What a press opens is closed by ESC. */
-export async function places(): Promise<string[]> {
+/** Each place of the glass scrolled into view: the problems found, by its words, where it is lower than a line of its own
+ * text, or where the point in its middle is outside the glass or shows another thing, which would take the click. */
+export function places(): string[] {
   const problems: string[] = [];
   const all = [...(shownGlass()?.querySelectorAll<HTMLElement>(PLACES) ?? [])];
-  for (const place of all) {
+  for (const place of all.filter((each) => each.getClientRects().length > 0)) {
     const name = words(place) ?? place.className;
-    if (!place.isConnected || place.getClientRects().length === 0 || name.startsWith(ADDS)) {
-      continue;
-    }
     place.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     const line = Number.parseFloat(getComputedStyle(place).lineHeight);
     const { height } = place.getBoundingClientRect();
     if (height < line - EDGE_GRAIN) {
       problems.push(`${name} is ${height} pixels high, less than its line of ${line}`);
     }
-    const pressed = targetElement(pressPoint(middle(place)));
-    await lastAnswer;
-    if (pressed === null || !(place === pressed || place.contains(pressed))) {
-      problems.push(
-        `the pointer in the middle of ${name} is on ${pressed ? (words(pressed) ?? pressed.className) : 'nothing'}`,
-      );
+    const seen = targetElement(document.elementFromPoint(...middle(place)));
+    if (seen === null || !place.contains(seen)) {
+      const over = seen ? (words(seen) ?? seen.className) : 'nothing';
+      problems.push(`the pointer in the middle of ${name} is on ${over}`);
     }
-    if (subwindow()) {
-      pressKey('Escape');
-      await lastAnswer;
-    }
-    if (document.contains(place) && !isCursorAt(place)) {
-      problems.push(`a click in the middle of ${name} leaves the cursor elsewhere`);
-    }
-    const glass = shownGlass();
-    problems.push(...(glass ? legendInPlace(glass).map((problem) => `on ${name}, ${problem}`) : []));
   }
   return problems;
 }

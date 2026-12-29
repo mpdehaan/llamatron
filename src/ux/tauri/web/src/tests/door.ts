@@ -235,7 +235,6 @@ const POINTER_STEPS = [
   STEP.LetGo,
   STEP.DragDrawing,
   STEP.ClickDrawing,
-  STEP.Places,
   STEP.ClickRowCell,
   STEP.DoubleClick,
   STEP.ClickToggle,
@@ -282,8 +281,6 @@ async function answerPointer(step: PointerStep): Promise<unknown> {
       return dragDrawing(step.from, step.to);
     case STEP.ClickDrawing:
       return clickDrawing(step.at, step.is_second);
-    case STEP.Places:
-      return places();
     case STEP.ClickRowCell:
       return clickRowCell(step.label);
     case STEP.DoubleClick:
@@ -325,6 +322,8 @@ async function answer(step: AnsweredStep): Promise<unknown> {
       return pressUntilStopped(step.key);
     case STEP.Drawing:
       return drawing();
+    case STEP.Places:
+      return places();
     case STEP.Boxes:
       return fieldBoxes();
     case STEP.Cursor:

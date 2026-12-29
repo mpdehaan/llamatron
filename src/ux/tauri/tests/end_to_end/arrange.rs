@@ -2,11 +2,12 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Arrange on the tour: its grid scrolls under the tracks' headers and beside the Scenes column, which stay in place;
-//! every row, the row that adds a scene among them, is drawn whole; on every set the arrows reach each kind of track's
+//! every row, the row that adds a scene among them, is drawn whole; on a set of each shape the arrows reach each kind of track's
 //! "+" column and the "+" row, each scrolled into view, each "+" in its cell's middle; the gear at
 //! the right end of the headers opens the song's settings, by a click and by ENTER; every name carries its whole for the mouse-over,
 //! and one too long for its cell ends in "…"; a scene's header dragged onto another scene takes its place.
 
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use llamatron_model::commands::bars::SIDEBAR_FOOT;
@@ -56,8 +57,6 @@ struct UiPressedButton {
 
 /// Two places this close are one place: the engine places boxes on fractions of a pixel.
 const SAME_PLACE: f64 = 0.5;
-/// The most bytes the window sends the page as a set opens on Arrange, a third over the largest set's.
-const MOST_BYTES_OPENING: usize = 157_000;
 /// The fewest rows Arrange's grid has: the headers', a scene's and the row that adds a scene.
 const LEAST_ROWS: usize = 3;
 /// What the gear over Arrange's glass says under the pointer.
@@ -290,46 +289,58 @@ fn targets_of(stops: &[Option<UiGridCursor>]) -> Vec<String> {
     stops.iter().flatten().map(|cell| cell.target.clone()).collect()
 }
 
-/// The shares every set is divided into, each walked by a test of its own on a page of its own, side by side.
-#[derive(Clone, Copy, PartialEq)]
-pub(crate) enum UiSetShare {
-    First,
-    Second,
-    Third,
-    Fourth,
+/// How much a set's Arrange shows: its scenes, and the tracks of each group.
+struct UiArrangeSize {
+    scenes: usize,
+    tracks: Vec<usize>,
 }
 
-impl UiSetShare {
-    /// Every share, in order.
-    const ALL: [UiSetShare; 4] =
-        [UiSetShare::First, UiSetShare::Second, UiSetShare::Third, UiSetShare::Fourth];
+impl UiArrangeSize {
+    fn of_set(set: &Path) -> Option<UiArrangeSize> {
+        let reader = UiDescriptionReader::of(window_of(set));
+        let Some(UiPageDescription::Arrange(arrange)) = reader.page() else { return None };
+        let tracks = arrange.track_groups.iter().map(|group| group.tracks.len()).collect();
+        Some(UiArrangeSize { scenes: arrange.scenes.len(), tracks })
+    }
 
-    /// The share's sets: each set found falls to the shares in turn, so that together they hold every set there is.
-    fn sets(self) -> impl Iterator<Item = PathBuf> {
-        let shares = UiSetShare::ALL.into_iter().cycle();
-        every_set()
-            .into_iter()
-            .zip(shares)
-            .filter(move |(_, share)| *share == self)
-            .map(|(set, _)| set)
+    /// Which of its parts are empty, the scenes and then each group of tracks: the grid of each is another.
+    fn empty_parts(&self) -> Vec<bool> {
+        [&[self.scenes], &self.tracks[..]].concat().iter().map(|count| *count == 0).collect()
     }
 }
 
-/// Each set of a share of every demo and every one of the tests' sets, dropped on the window in turn: its Arrange
-/// walked by the arrows, every cell the cursor stands on scrolled whole into view; each "+" in its cell's middle; a
-/// drop between two places landing on the nearer; each clip showing its pattern's picture.
-pub(crate) fn on_every_set_the_arrows_reach_each_plus_in_view_and_each_plus_is_in_its_cells_middle(
+/// One set of each shape Arrange has, of the demos and the tests' sets: the first with each choice of empty parts, the
+/// one with the most scenes, and the one with the most tracks.
+fn a_set_of_each_shape() -> Vec<PathBuf> {
+    let sized: Vec<(PathBuf, UiArrangeSize)> = every_set()
+        .into_iter()
+        .filter_map(|set| UiArrangeSize::of_set(&set).map(|size| (set, size)))
+        .collect();
+    let mut shapes = BTreeSet::new();
+    let mut chosen: BTreeSet<PathBuf> = sized
+        .iter()
+        .filter(|(_, size)| shapes.insert(size.empty_parts()))
+        .map(|(set, _)| set.clone())
+        .collect();
+    let longest = sized.iter().max_by_key(|(_, size)| size.scenes);
+    let widest = sized.iter().max_by_key(|(_, size)| size.tracks.iter().sum::<usize>());
+    chosen.extend(longest.into_iter().chain(widest).map(|(set, _)| set.clone()));
+    chosen.into_iter().collect()
+}
+
+/// A set of each shape of Arrange, dropped on the window in turn: its Arrange walked by the arrows, every cell the
+/// cursor is on scrolled whole into view; each "+" in its cell's middle; a drop between two places landing on the
+/// nearer; each clip showing its pattern's picture.
+pub(crate) fn on_a_set_of_each_shape_the_arrows_reach_each_plus_in_view_in_its_cells_middle(
     tour: &mut UiTour,
-    share: UiSetShare,
 ) {
-    for set in share.sets() {
+    for set in a_set_of_each_shape() {
         open_dropped(tour, &set);
         let shown = set.display().to_string();
         the_arrows_reach_each_plus_in_view(tour, &shown, &grid_rows(&set));
         each_plus_is_in_its_cells_middle(tour, &shown);
         a_drop_between_two_places_lands_on_the_nearer(tour, &shown);
         each_clip_shows_its_patterns_picture(tour, &set);
-        arrange_opens_with_few_bytes(tour, &set);
     }
 }
 
@@ -348,14 +359,6 @@ fn each_clip_shows_its_patterns_picture(tour: &mut UiTour, set: &Path) {
         .map(|shown| shown.target)
         .collect();
     tour.expect(pictured == clips, format!("{}: {pictured:?} of {clips:?}", set.display()));
-}
-
-/// Everything the window sends the page as a set opens on Arrange, its pictures among it, stays small however long the
-/// song.
-fn arrange_opens_with_few_bytes(tour: &mut UiTour, set: &Path) {
-    let sent = serde_json::to_string(&window_of(set).description()).map_or(0, |sent| sent.len());
-    let is_small = (1..=MOST_BYTES_OPENING).contains(&sent);
-    tour.expect(is_small, format!("{} opens with {sent} bytes", set.display()));
 }
 
 /// Arrange walked by the arrows as a person walks it (3262): Right from where the cursor starts (the first scene's

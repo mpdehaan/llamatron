@@ -90,18 +90,8 @@ impl UiDragEnd {
     }
 }
 
-/// The windows a drag can be made in: every size, or only one wide enough to show both its places, as the slots of
-/// effects, which a narrow window shows one at a time, or the last of the fields over a piano roll, which it shows once
-/// the cursor is on one.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum UiDragRoom {
-    AnyWindow,
-    WideWindow,
-}
-
 /// A drag: its name, the page it is made on, what the sidebar lists, the group folded there, the place pressed, the place
-/// it is let go on, what that does, the windows it can be made in, and, for a row of a list moved down it, by how many
-/// places, as the keys move it.
+/// it is let go on, what that does, and, for a row of a list moved down it, by how many places, as the keys move it.
 #[derive(Clone, Debug)]
 pub struct UiDragCase {
     pub name: String,
@@ -111,7 +101,6 @@ pub struct UiDragCase {
     from: DragPlace,
     onto: DragPlace,
     pub end: UiDragEnd,
-    pub room: UiDragRoom,
     pub downs: Option<usize>,
 }
 
@@ -229,14 +218,12 @@ fn fold(window: &mut UiWindow, group: &ListGroupKind) {
     }
 }
 
-/// The drags as they are listed: the page, the sidebar's list, the group folded and the windows the next ones are made
-/// with.
+/// The drags as they are listed: the page, the sidebar's list and the group folded that the next ones are made with.
 struct UiDragCases {
     cases: Vec<UiDragCase>,
     page: PageAddress,
     sidebar: &'static str,
     folded: Option<ListGroupKind>,
-    room: UiDragRoom,
 }
 
 impl UiDragCases {
@@ -247,7 +234,6 @@ impl UiDragCases {
             page: PageAddress::Arrange,
             sidebar: PageName::PATTERNS,
             folded: None,
-            room: UiDragRoom::AnyWindow,
         }
     }
 
@@ -260,7 +246,6 @@ impl UiDragCases {
             from,
             onto,
             end,
-            room: self.room,
             downs: None,
         });
     }
@@ -532,11 +517,9 @@ fn add_roll_cases(cases: &mut UiDragCases) {
     let (compared, chords) = (field(RollSource::CompareWith), field(RollSource::ChordsFrom));
     let [melodic, kit, onto_chords] =
         ["a pattern onto Compare with", "a kit's onto Compare with", "a pattern onto Chords from"];
-    cases.room = UiDragRoom::WideWindow;
     cases.item_is_chosen(melodic, UNGROUPED, &compared);
     cases.item_is_refused(kit, KIT_PATTERN, &compared);
     cases.item_is_refused(onto_chords, UNGROUPED, &chords);
-    cases.room = UiDragRoom::AnyWindow;
 }
 
 /// The drags in the sidebar's list of patterns: a pattern onto the heading of another group, open and folded, among its
@@ -561,8 +544,7 @@ fn add_group_cases(cases: &mut UiDragCases, window: &UiWindow) {
     cases.folded = None;
 }
 
-/// The drags of an effect's slot of an instrument or of a mixer: onto the slot of another effect and onto an empty one,
-/// where the window shows both.
+/// The drags of an effect's slot of an instrument or of a mixer: onto the slot of another effect and onto an empty one.
 fn add_slot_cases(cases: &mut UiDragCases, window: &mut UiWindow, page: PageAddress, kind: &str) {
     open_page(window, &page);
     cases.page = page;
@@ -570,13 +552,11 @@ fn add_slot_cases(cases: &mut UiDragCases, window: &mut UiWindow, page: PageAddr
         choose_effect(window, number, effect);
     }
     let first = slot(FIRST_SLOT);
-    cases.room = UiDragRoom::WideWindow;
     for (name, number) in
         [("an effect onto another", OTHER_SLOT), ("an effect onto an empty slot", EMPTY_SLOT)]
     {
         cases.lands(&of_kind(name, kind), &first, &slot(number));
     }
-    cases.room = UiDragRoom::AnyWindow;
 }
 
 /// The window on the drags' set, and every drag of it.

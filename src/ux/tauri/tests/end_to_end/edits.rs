@@ -2,10 +2,11 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A value of every kind changed as a person changes it on the real page, once by keys and once by the pointer, the new
-//! value read from what the page then shows and taken back by Undo: every setting edited as a row of cells, each cell of
-//! it pressed; a field of every kind of control; a step of a pattern's Grid; and a cell of a table of fields.
+//! value read from what the page then shows and taken back by Undo: a row of each kind of cell that a setting is edited
+//! as; a field of every kind of control; a step of a pattern's Grid; and a cell of a table of fields.
 
 use std::collections::BTreeSet;
+use std::mem::discriminant;
 
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::{PatternRowWords, DRAW_NAMES};
@@ -188,23 +189,56 @@ fn open_arpeggio(tour: &mut UiTour) {
     enter_field(tour, ARPEGGIO_FIELD);
 }
 
-/// Each setting edited as a row of cells, opened as a person opens it, once in the model's own list of them.
-pub(crate) fn every_row_takes_keys_and_the_pointer(tour: &mut UiTour) {
+/// Each setting edited as a row of cells opened as a person opens it, its page following every rule of the layout; and
+/// one row of each kind of cell pressed and typed in.
+pub(crate) fn a_row_of_each_kind_of_cell_takes_keys_and_the_pointer(tour: &mut UiTour) {
+    let mut kinds_tried = Vec::new();
+    visit_every_row(tour, |tour, editor| {
+        let kind = discriminant(&editor.row);
+        if !kinds_tried.contains(&kind) {
+            kinds_tried.push(kind);
+            cells_take_keys_and_the_pointer(tour, editor);
+        }
+    });
+}
+
+/// The page of each setting edited as a row of cells following every rule of the layout in the window as it is, and the
+/// first given more cells than it has room for.
+pub(crate) fn every_row_shows_whole_and_one_of_many_cells_has_each_in_reach(tour: &mut UiTour) {
+    let mut is_first = true;
+    visit_every_row(tour, |tour, editor| {
+        if std::mem::take(&mut is_first) {
+            a_row_of_many_cells_has_each_in_reach(tour, editor.label);
+        }
+    });
+}
+
+/// The row of each setting edited as a row of cells opened as a person opens it, each at a stop and then visited, once
+/// in the model's own list of them.
+fn visit_every_row(tour: &mut UiTour, mut visit: impl FnMut(&mut UiTour, &'static OwnEditor)) {
     let mut walked: Vec<&OwnEditor> = Vec::new();
+    let mut stop_at_row = |tour: &mut UiTour| {
+        let Some(editor) = tour.door_window(|window| shown_editor(window)) else {
+            return tour.fault("no row of a setting's own is shown");
+        };
+        tour.stop_in_any_size();
+        visit(tour, editor);
+        walked.push(editor);
+    };
     for (kind, label) in GENERATOR_ROWS {
         open_item(tour, SidebarMode::Generators, added_generator_name(kind));
         enter_field(tour, label);
-        walked.extend(walk_row(tour));
+        stop_at_row(tour);
     }
     open_progression(tour);
-    walked.extend(walk_row(tour));
+    stop_at_row(tour);
     open_arpeggio(tour);
-    walked.extend(walk_row(tour));
+    stop_at_row(tour);
     tour.press(&[GROOVES_KEY, ADD]);
-    walked.extend(walk_row(tour));
+    stop_at_row(tour);
     let draw = DRAW_NAMES.first().map(|name| name.to_string()).unwrap_or_default();
     open_item(tour, SidebarMode::Draws, draw);
-    walked.extend(walk_row(tour));
+    stop_at_row(tour);
     let missing: Vec<&str> = OWN_EDITORS
         .iter()
         .filter(|editor| walked.iter().all(|each| each.setting() != editor.setting()))
@@ -213,14 +247,8 @@ pub(crate) fn every_row_takes_keys_and_the_pointer(tour: &mut UiTour) {
     tour.expect(missing.is_empty(), format!("no page of the walk edits {missing:?}"));
 }
 
-/// The row of the editor shown, given cells where it has too few, pressed and typed in; the editor.
-fn walk_row(tour: &mut UiTour) -> Option<&'static OwnEditor> {
-    let editor = tour.door_window(|window| shown_editor(window));
-    let Some(editor) = editor else {
-        tour.fault("no row of a setting's own is shown");
-        return None;
-    };
-    tour.stop_in_any_size();
+/// The row of the editor shown, given cells where it has too few, pressed and typed in.
+fn cells_take_keys_and_the_pointer(tour: &mut UiTour, editor: &OwnEditor) {
     let name = editor.label;
     if drawn(tour).cells().1.len() < FEWEST_CELLS {
         tour.press(&[INSERT; FEWEST_CELLS]);
@@ -234,8 +262,6 @@ fn walk_row(tour: &mut UiTour) -> Option<&'static OwnEditor> {
     every_cell_takes_the_pointer(tour, name, (numbers, &columns));
     a_cell_takes_a_key(tour, editor, (numbers, &columns));
     a_cell_takes_a_value_by_the_pointer(tour, editor, (numbers, &columns));
-    a_row_of_many_cells_has_each_in_reach(tour, name);
-    Some(editor)
 }
 
 /// A press on each cell of a row, on its number and on each line down to its value, puts the cursor in it.

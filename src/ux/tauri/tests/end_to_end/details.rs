@@ -150,6 +150,8 @@ pub(crate) fn a_tracks_page(tour: &mut UiTour) {
     let (track, tabs) = crate::first_track_tabs();
     let _: UiShown = tour.ask(&UiDoorStep::Open { text: track.clone() });
     tour.stop();
+    tour.reach();
+    tour.check_fields();
     tour.at_least_size(
         menus::tabs_that_do_not_fit_scroll_sideways_behind_a_chevron_at_each_end_that_has_more,
     );

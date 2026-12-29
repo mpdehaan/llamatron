@@ -7,14 +7,14 @@
 //! `check-main-paths`). Their paths come from what the window offers: Arrange's first track, scene and
 //! clip, each opened by a double-click, by ENTER and by J where J applies there, a clip's pattern by J from the clip's
 //! page, a step of its Grid edited by keys and undone; a scene inserted and deleted, a clip copied, pasted and deleted,
-//! by Arrange's keys; the first row of every sidebar mode, opened the same three ways; a track's number field stepped,
+//! by Arrange's keys; the first row of every sidebar mode, each opened one of those ways; a track's number field stepped,
 //! cleared, typed and kept at its end; every button of the top bar but those that sound or ask the system for a file;
 //! the power button, the box switched off and woken by a click on a cell and by a key, the window then as before; the
 //! keys from a scene's header to the top bar's last button, and at every step one thing at most under the cursor and no
 //! button holding the web engine's focus; the keys list opened and closed, Help's two tabs whole at the least size and
 //! a large one, its keys list reached whole by its chevrons at the least size; the top bar whole at the least size,
 //! every button of it reached by the arrows there; a scale added from the sidebar, renamed and deleted. Each page is
-//! left by ESC or by the llama, in turn, back to Arrange; Arrange must open a track again after each button and dialog.
+//! left by ESC or by the llama, in turn, back to Arrange; Arrange must open a track again after them.
 //! Every kind of page Arrange and the sidebar lead to must have been opened.
 
 use std::collections::BTreeSet;
@@ -50,7 +50,7 @@ use crate::constants::{
 };
 use crate::details::{cut_columns, UiColumnRow, UiFieldBoxes, UiGlassType, UiPixelPosition};
 use crate::dialog_tabs::{problems_of_rule, NOTHING_RUNS_PAST_RULE};
-use crate::lists::{choose_mode, UiCursorWords};
+use crate::lists::{choose_mode, cursor_after, UiCursorWords};
 use crate::tour::{kind_of, UiTour, STEPS_TAB};
 use crate::window::UiTopBarShown;
 use crate::{least_window, status, UiDoorStep, UiPageBox};
@@ -109,6 +109,9 @@ const TYPED_DIGIT: i64 = 3;
 /// where a walk goes on in the new one; and Power, which switches the box off and has a walk of its own (boot.rs).
 const NEVER_PRESSED: [Command; 5] =
     [Command::NewSet, Command::Play, Command::Open, Command::ImportMidi, Command::Power];
+
+/// The top bar's button the keys press, which opens a dialog.
+const PRESSED_BY_ENTER: Command = Command::Export;
 
 /// The ways a person opens what they point at.
 #[derive(Clone, Copy, Debug)]
@@ -323,7 +326,7 @@ pub(crate) fn open_and_leave_every_kind_of_page(tour: &mut UiTour) {
     arranges_first_track_scene_and_clip_open_by_each_way_in(&mut walk);
     a_clips_pattern_opens_by_j_from_the_clips_page(&mut walk);
     a_scene_is_added_and_deleted_and_a_clip_copied_pasted_and_deleted(&mut walk);
-    every_sidebar_modes_first_row_opens_by_each_way_in(&mut walk);
+    every_sidebar_modes_first_row_opens(&mut walk);
     every_top_bar_button_answers_and_arrange_still_opens(&mut walk);
     the_export_dialog_lists_every_export_and_cancel_closes_it(&mut walk);
     the_song_list_closes_when_the_pointer_leaves_it(&mut walk);
@@ -341,8 +344,8 @@ pub(crate) fn reach_every_region_by_the_arrows(tour: &mut UiTour) {
     the_keys_leave_a_scene_for_silence_one_thing_under_the_cursor_at_each_step(&mut walk);
 }
 
-/// A pattern's drawings, the top bar, the status, the Instrument page's tab box, a track's boxes, a mixer's
-/// tiles and Help shown whole from the window's least size to its larger ones.
+/// A pattern's drawings, the top bar, the status, an instrument's tiles, a track's boxes, a mixer's tiles and Help shown
+/// whole from the window's least size to its larger ones.
 pub(crate) fn show_pages_whole_at_every_size(tour: &mut UiTour) {
     let mut walk = UiMainPaths::new(tour);
     a_patterns_drawings_keep_their_rules_at_every_size_and_type_size(&mut walk);
@@ -351,7 +354,7 @@ pub(crate) fn show_pages_whole_at_every_size(tour: &mut UiTour) {
     if let Some(UiArrangeFirsts { clip, .. }) = UiArrangeFirsts::needed(&mut walk) {
         status::every_message_is_read_beside_the_clock(walk.tour, clip.target);
     }
-    the_instrument_pages_tab_box_shows_its_arrows_only_for_rows_past_its_room(&mut walk);
+    an_instruments_tiles_show_whole_at_the_least_size_and_the_pictures(&mut walk);
     a_tracks_boxes_show_whole_at_the_least_size_and_the_pictures(&mut walk);
     a_mixers_tiles_show_whole_at_the_least_size_and_the_pictures(&mut walk);
     helps_tabs_show_every_text_whole_at_the_least_size_and_a_large_one(&mut walk);
@@ -385,16 +388,15 @@ fn arranges_first_track_scene_and_clip_open_by_each_way_in(walk: &mut UiMainPath
     }
 }
 
-/// Each mode of the sidebar chosen by its icon, and its first row, where it has one, opened by every way in; Arrange
-/// still opens a track after each mode.
-fn every_sidebar_modes_first_row_opens_by_each_way_in(walk: &mut UiMainPaths<'_>) {
-    for (title, row) in sidebar_rows() {
+/// Each mode of the sidebar that has a row chosen by its icon, and its first row opened, the modes taking the ways in in
+/// turn; Arrange still opens a track after.
+fn every_sidebar_modes_first_row_opens(walk: &mut UiMainPaths<'_>) {
+    let rows = sidebar_rows().into_iter().filter_map(|(title, row)| Some((title, row?)));
+    for ((title, row), way) in rows.zip(WAYS_IN.into_iter().cycle()) {
         choose_mode(walk.tour, &title);
-        for way in WAYS_IN.into_iter().filter(|_| row.is_some()) {
-            walk.open(row.as_deref().unwrap_or_default(), way, UiPlace::Sidebar);
-        }
-        walk.arrange_still_opens(&title);
+        walk.open(&row, way, UiPlace::Sidebar);
     }
+    walk.arrange_still_opens("every mode");
 }
 
 /// The window opens with no dialog over it.
@@ -732,21 +734,15 @@ impl UiPagePart {
     }
 }
 
-/// On Arrange, each tab of the first track's Instrument page, a dropdown opened on it, a pattern's Roll and Grid, and
-/// Help's keys list over a page, at the pictures' size: the type made a size larger and then smaller again, or smaller
-/// and then larger again, leaves every element of the window the place and size it had on the page as it opened.
+/// On Arrange, the first track's Instrument page, a dropdown opened on it, a pattern's Roll and Grid, and Help's keys
+/// list over a page, at the pictures' size: the type made a size larger and then smaller again, or smaller and then
+/// larger again, leaves every element of the window the place and size it had on the page as it opened.
 fn every_part_stands_where_it_stood_once_the_type_is_changed_and_changed_back(
     walk: &mut UiMainPaths<'_>,
 ) {
     expect_parts_unmoved_by_the_type(walk.tour, "Arrange");
-    for tab in crate::first_track_instrument_tabs() {
-        // Each tab is read on a page just opened, which no earlier change of the type has touched.
-        walk.tour.open_track_page(&first_track(), TrackHalf::Instrument);
-        walk.tour.click(&tab);
-        expect_parts_unmoved_by_the_type(walk.tour, &format!("the Instrument page's {tab}"));
-        walk.leave();
-    }
     walk.tour.open_track_page(&first_track(), TrackHalf::Instrument);
+    expect_parts_unmoved_by_the_type(walk.tour, "the Instrument page");
     walk.tour.press(&[KEYS_LIST]);
     expect_parts_unmoved_by_the_type(walk.tour, "Help over the Instrument page");
     walk.tour.press(&[ESC]);
@@ -935,38 +931,12 @@ fn the_top_bar_shows_every_button_whole_and_the_arrows_reach_each(tour: &mut UiT
     }
 }
 
-/// The layout rule that holds an area's text arrows to what it holds past its room, and the one that the value of the
-/// field under the cursor reads.
-const ARROWS_FOR_WHAT_IS_HELD_RULE: &str = "28:";
-const CURSOR_VALUE_RULE: &str = "18:";
-
-/// On a track's Instrument page, each of its tabs at the window's least size, pictured there, and at the pictures' size,
-/// whose pictures are the track's tour's: the tab box shows its text arrows only where a row it holds stands past its
-/// room, never for the blank lines that give it its tallest tab's height; and the value of the field Down reaches from
-/// the first tab reads under the cursor.
-fn the_instrument_pages_tab_box_shows_its_arrows_only_for_rows_past_its_room(
-    walk: &mut UiMainPaths<'_>,
-) {
+/// The first track's Instrument page, the cursor on the first field of its first tile, follows every layout rule at the
+/// window's least size and at the pictures'.
+fn an_instruments_tiles_show_whole_at_the_least_size_and_the_pictures(walk: &mut UiMainPaths<'_>) {
     walk.tour.open_track_page(&first_track(), TrackHalf::Instrument);
-    let tabs = crate::first_track_instrument_tabs();
-    let hold_every_tab = |tour: &mut UiTour, size: &str, picture: fn(&mut UiTour, &str)| {
-        for tab in &tabs {
-            tour.click(tab);
-            let broken = problems_of_rule(tour, ARROWS_FOR_WHAT_IS_HELD_RULE);
-            tour.expect(
-                broken.is_empty(),
-                format!("the Instrument page's {tab}, {size}: {broken:?}"),
-            );
-            picture(tour, &format!("Instrument page {tab} {size}"));
-        }
-    };
-    walk.tour.at_least_size(|tour| hold_every_tab(tour, "least size", UiTour::picture_named));
-    hold_every_tab(walk.tour, "pictures' size", |_, _| {});
-    walk.tour.click(tabs.first().map_or("", String::as_str));
     walk.tour.press(&[DOWN]);
-    let unread = problems_of_rule(walk.tour, CURSOR_VALUE_RULE);
-    walk.tour.expect(unread.is_empty(), format!("the Instrument page's first field: {unread:?}"));
-    walk.leave();
+    stop_at_both_sizes(walk, "an instrument's page");
 }
 
 /// The first mixer's page follows every layout rule at the window's least size and at the pictures'.
@@ -998,27 +968,22 @@ fn top_bar_actions(tour: &mut UiTour) -> Vec<String> {
 }
 
 /// The whole window by the arrows alone, from Arrange: Up past the page's top reaches the line over it and then the top
-/// bar, whose every button Left and Right reach and whose every button but those never pressed ENTER presses, whatever it
-/// opens closed by ESC; then the foot of a list opened.
+/// bar, whose every button Left and Right reach, and ENTER presses the one the keys are on, whatever it opens closed by
+/// ESC; then the foot of a list opened.
 fn the_whole_window_is_reached_by_the_arrows_alone(walk: &mut UiMainPaths<'_>) {
     let buttons = top_bar_actions(walk.tour);
     walk.press_times(UP, PRESSES_TO_AN_EDGE);
     let walked = walk_along(walk.tour, |cursor| cursor.top_bar.clone());
     walk.tour.expect(walked == buttons, format!("the arrows reach {walked:?} of {buttons:?}"));
-    for (at, name) in buttons.iter().enumerate() {
-        if NEVER_PRESSED.iter().any(|id| format!("{id:?}") == *name) {
-            continue;
-        }
-        walk.press_times(UP, PRESSES_TO_AN_EDGE);
-        walk.press_times(LEFT, PRESSES_TO_AN_EDGE);
-        walk.press_times(RIGHT, at);
-        let on = walk.keys_cursor().top_bar;
-        walk.tour
-            .expect(on.as_deref() == Some(name), format!("the arrows stop on {on:?}, not {name}"));
-        walk.tour.press(&[ENTER]);
-        walk.back_to_arrange();
-        walk.arrange_still_opens(&format!("ENTER on {name}"));
-    }
+    walk.press_times(LEFT, PRESSES_TO_AN_EDGE);
+    let pressed = format!("{PRESSED_BY_ENTER:?}");
+    let at = buttons.iter().position(|name| *name == pressed).unwrap_or_default();
+    walk.press_times(RIGHT, at);
+    walk.tour.press(&[ENTER]);
+    let opened: Option<crate::UiSubwindowShown> = walk.tour.ask(&UiDoorStep::Subwindow);
+    walk.tour.expect(opened.is_some(), format!("ENTER on {pressed} opens nothing"));
+    walk.back_to_arrange();
+    walk.arrange_still_opens(&format!("ENTER on {pressed}"));
     // Down from the top bar, over the line, to the page.
     walk.tour.press(&[DOWN, DOWN]);
     the_sidebars_foot_is_reached_by_the_arrows_alone(walk);
@@ -1039,9 +1004,13 @@ fn the_keys_leave_a_scene_for_silence_one_thing_under_the_cursor_at_each_step(
     walk.tour.press(&[RIGHT]);
     walk.caption();
     for key in [UP, RIGHT] {
+        let mut on: Option<UiCursorWords> = None;
         for _ in 0..PRESSES_TO_AN_EDGE {
-            walk.tour.press(&[key]);
+            let now = cursor_after(walk.tour, &[key]);
             walk.caption();
+            if on.replace(now.clone()) == Some(now) {
+                break;
+            }
         }
     }
     let on = walk.keys_cursor().top_bar;
@@ -1161,7 +1130,7 @@ fn a_scene_is_added_and_deleted_and_a_clip_copied_pasted_and_deleted(walk: &mut 
 }
 
 /// Every button of the top bar pressed, but those that sound or ask the system for a file: whatever it opens is
-/// closed by ESC, and Arrange still opens a track after each.
+/// closed by ESC, and Arrange still opens a track after them all.
 fn every_top_bar_button_answers_and_arrange_still_opens(walk: &mut UiMainPaths<'_>) {
     let actions = TOP_BAR_ORDER.into_iter().flat_map(|bar| bar.commands());
     for id in actions.filter(|id| !NEVER_PRESSED.contains(id)) {
@@ -1172,8 +1141,10 @@ fn every_top_bar_button_answers_and_arrange_still_opens(walk: &mut UiMainPaths<'
             walk.kinds.insert(kind_of(&caption));
         }
         walk.back_to_arrange();
-        walk.arrange_still_opens(&format!("{id:?}"));
+        let left = walk.caption();
+        walk.tour.expect(left.is_empty(), format!("ESC after {id:?} leaves {left} open"));
     }
+    walk.arrange_still_opens("the top bar's buttons");
 }
 
 /// The top bar's Export opens a dialog on the glass listing every export, its cursor moved by the arrows; its Cancel

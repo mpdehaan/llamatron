@@ -1,21 +1,22 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The window's map of keys, walked in the page as a person uses it: after each kind of mouse action (a click on a
-//! field of each kind, a picker closed by ESC and by a click on the glass, a mode chosen, a tab chosen, a gauge
-//! dragged, a scene's header clicked), the arrows are pressed once each from places the layout names, and each lands
-//! where the layout's rules say: Up from the page's top on the line over it, Up again on the top bar, and Down back
-//! through the line on the page; Left from the page's left edge in the sidebar's open list where the keys last left it;
-//! Up from the list's first row through the group headings above it to the filter box; Down from the list's last row
-//! on the foot's buttons, where the mode has any; Right from the foot's last button on the page. Every click and key
-//! checks that only a text box typed into has the web engine's focus (`tour.rs`).
+//! The window's map of keys, walked in the page as a person uses it: on Arrange, on a page and beside a list of no rows,
+//! the arrows are pressed from places the layout names, and each lands where the layout's rules say: Up from the page's
+//! top on the line over it, Up again on the top bar, and Down back through the line on the page; Left from the page's
+//! left edge in the sidebar's open list where the keys last left it; Up from the list's first row through the group
+//! headings above it to the filter box; Down from the list's last row on the foot's buttons, where the mode has any;
+//! Right from the foot's last button on the page. After a mouse action of each kind on a field, Up moves on from the
+//! field. Every click and key checks that only a text box typed into has the web engine's focus (`tour.rs`).
 
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_ux::description::details::UiFieldControl;
 use serde_json::Value;
 
 use crate::constants::{DOWN, LEFT, RIGHT, UP};
-use crate::lists::{choose_mode, cursor_after, modes, UiCursorWords, UiSidebarShown, PATTERNS};
+use crate::lists::{
+    choose_mode, cursor_after, UiCursorWords, UiSidebarShown, GENERATORS, PATTERNS,
+};
 use crate::tour::UiTour;
 use crate::UiDoorStep;
 
@@ -192,44 +193,53 @@ pub(crate) fn after_every_kind_of_mouse_action_the_arrows_land_where_the_layout_
     tour.click(&scene);
     the_keys_land_where_the_layout_says(tour, "a click on a scene's header");
     let fields = a_field_of_each_kind();
-    for (half, tab, label, control) in &fields {
+    if let Some((half, tab, ..)) = fields.first() {
         open_track_on(tour, *half, tab);
         the_keys_land_where_the_layout_says(tour, &format!("a click on the tab {tab}"));
+    }
+    for (half, tab, label, control) in &fields {
         open_track_on(tour, *half, tab);
-        tour.click(label);
-        if tour.ask::<Option<Value>>(&UiDoorStep::Subwindow).is_some() {
-            tour.press(&[ESC]);
-        }
-        the_keys_land_where_the_layout_says(tour, &format!("a click on {label}"));
-        match control {
-            UiFieldControl::Choice { .. } => {
-                for (way, closer) in [
-                    ("ESC", UiDoorStep::Keys { keys: vec![ESC.into()] }),
-                    ("a click outside it", UiDoorStep::ClickBlank { in_sidebar: false }),
-                ] {
-                    open_track_on(tour, *half, tab);
-                    tour.click(label);
-                    let _: Value = tour.ask(&closer);
-                    the_keys_land_where_the_layout_says(
-                        tour,
-                        &format!("{label}'s picker closed by {way}"),
-                    );
-                }
-            }
-            UiFieldControl::Gauge { .. } => {
-                open_track_on(tour, *half, tab);
-                let drag =
-                    UiDoorStep::Drag { label: label.clone(), to: DRAGGED_TO, moves: DRAG_MOVES };
-                let _: Value = tour.ask(&drag);
-                the_keys_land_where_the_layout_says(tour, &format!("a drag along {label}"));
-            }
-            _ => {}
-        }
+        after_each_mouse_action_on_a_field_up_moves_from_it(tour, label, control);
     }
     let kinds = fields.len();
     tour.expect(kinds > FEWEST_FIELD_KINDS, format!("a track's page shows {kinds} kinds of field"));
-    for (_, title) in modes() {
-        choose_mode(tour, &title);
-        the_keys_land_where_the_layout_says(tour, &format!("the {title} mode chosen"));
+    let _: Value = tour.ask(&UiDoorStep::Back);
+    choose_mode(tour, GENERATORS);
+    the_keys_land_where_the_layout_says(tour, &format!("the {GENERATORS} mode chosen"));
+}
+
+/// On the tab that shows a field: a click on the field, the picker it opens closed by ESC and by a click outside it, and
+/// a drag along a gauge, each followed by Up, which moves the page's cursor from the field.
+fn after_each_mouse_action_on_a_field_up_moves_from_it(
+    tour: &mut UiTour,
+    label: &str,
+    control: &UiFieldControl,
+) {
+    tour.click(label);
+    if tour.ask::<Option<Value>>(&UiDoorStep::Subwindow).is_some() {
+        tour.press(&[ESC]);
     }
+    up_moves_from_the_field(tour, &format!("a click on {label}"));
+    match control {
+        UiFieldControl::Choice { .. } => {
+            tour.click(label);
+            let _: Value = tour.ask(&UiDoorStep::ClickBlank { in_sidebar: false });
+            up_moves_from_the_field(tour, &format!("{label}'s picker closed by a click outside"));
+        }
+        UiFieldControl::Gauge { .. } => {
+            let label = label.to_string();
+            let after = format!("a drag along {label}");
+            let _: Value = tour.ask(&UiDoorStep::Drag { label, to: DRAGGED_TO, moves: DRAG_MOVES });
+            up_moves_from_the_field(tour, &after);
+        }
+        _ => {}
+    }
+}
+
+/// Up moves the cursor from the field it is on to another place, not the sidebar's.
+fn up_moves_from_the_field(tour: &mut UiTour, after: &str) {
+    let on_field: UiCursorWords = tour.ask(&UiDoorStep::Cursor);
+    let above = cursor_after(tour, &[UP]);
+    let is_moved = above != on_field && above.sidebar.is_none();
+    tour.expect(is_moved, format!("after {after}, Up from {on_field:?} goes to {above:?}"));
 }

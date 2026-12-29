@@ -179,12 +179,6 @@ fn tab_titles(reader: &UiDescriptionReader) -> Vec<String> {
     titles.map(|tab| tab.title.clone()).collect()
 }
 
-/// The tabs the first track's Instrument page shows, on the engine it plays on.
-#[cfg(test)]
-pub fn first_track_instrument_tabs() -> Vec<String> {
-    tab_titles(&on_first_track_instrument())
-}
-
 /// Each engine the first track's Engine offers but the one it plays on, with the tabs its Instrument page then shows.
 #[cfg(test)]
 pub fn first_track_engines() -> Vec<(String, Vec<String>)> {

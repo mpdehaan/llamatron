@@ -43,6 +43,8 @@ const TUNE: [(usize, i64); 4] = [(0, 1), (3, 5), (6, 3), (8, 8)];
 const LONG_STEP: usize = 8;
 const QUARTER: Rational = Rational::from_lowest_terms(1, 4);
 
+/// The most bytes the window sends the page as a demo opens on Arrange, a third over the largest demo's.
+const MOST_BYTES_OPENING: usize = 157_000;
 /// A melody of one pitch, by the steps its notes start on, and the most of its picture's height one of them takes.
 const ONE_PITCH: [(usize, i64); 2] = [(0, 1), (6, 1)];
 const MOST_OF_THE_HEIGHT: u16 = PICTURE_DOWN / 4;
@@ -218,6 +220,17 @@ fn every_demos_clips_show_the_notes_of_their_patterns() {
     let has_every_kind = TrackType::ALL.iter().all(|kind| kinds.contains(kind));
     assert!(has_every_kind, "the demos have patterns of each kind of track");
     assert!(problems.is_empty(), "{}", problems.join("\n"));
+}
+
+/// Everything the window sends the page as a demo opens on Arrange, its clips' pictures among it, stays small however
+/// long the song.
+#[test]
+fn every_demo_opens_on_arrange_with_few_bytes() {
+    for demo in every_demo() {
+        let sent = serde_json::to_string(&window_of(&demo).description()).expect("it is written");
+        let count = sent.len();
+        assert!(count <= MOST_BYTES_OPENING, "{} opens with {count} bytes", demo.display());
+    }
 }
 
 #[test]

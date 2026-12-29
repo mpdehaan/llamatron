@@ -309,12 +309,14 @@ the main paths a person takes, walked by four tests side by side, and the
 tours, which stop on every page, tab and dialog and check the layout rules at
 each stop (text inside its lines, nothing cut, the cursor visible). A rule that
 looked at nothing at every stop of the main path that shows pages at every size
-fails it, so that a renamed class cannot silence a rule. Four of the tours walk
-Arrange by the arrows on every set and demo, each taking every fourth set found
-in their folders, so that a set added later is walked too. Others open every
-page a set has, by the model's own list of pages, and press each place of it in
-its middle, at both window sizes; and change a value of every kind by keys and
-by the pointer, every setting edited as a row of cells in each of its cells.
+fails it, so that a renamed class cannot silence a rule. A tour uses one of each
+kind of thing: one field of each kind and one row of each kind of cell, changed
+by keys and by the pointer, and one drag of each kind. The tests in `src/ux/`
+use the others without the page. One tour walks Arrange by the arrows on a set
+of each shape, chosen from all the sets and demos: each choice of empty parts,
+the most scenes and the most tracks. Others open every page a set has, by the
+model's own list of pages, and look at the middle of each place of it, at both
+window sizes: the place is on the glass there, with nothing over it.
 
 `make -f Makefile.dev record-window` records the application: each
 of those tests' lights and requests, and a picture of each look the tours
