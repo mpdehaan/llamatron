@@ -11,6 +11,7 @@ use llamatron_ux::testing::constants::{KIT_TRACK, MATRIX_TRACK};
 use serde::Deserialize;
 
 use crate::constants::{DOWN, ENTER, ESCAPE, TAB};
+use crate::instrument_tiles::wait_for_pictures;
 use crate::tour::UiTour;
 use crate::UiDoorStep;
 
@@ -64,6 +65,8 @@ fn work_of(tour: &mut UiTour, key: &str) -> UiKeyWork {
 pub(crate) fn a_page_draws_only_what_a_key_changes(tour: &mut UiTour) {
     for track in [MATRIX_TRACK, KIT_TRACK] {
         tour.open_track_page(track, TrackHalf::Instrument);
+        // A picture that arrives has the page described again, which would be counted with the key pressed then.
+        wait_for_pictures(tour);
         tour.press(&[DOWN; ARROWS_TO_THE_PANEL]);
         for (key, most_tiles) in TILES_DRAWN {
             let work = work_of(tour, key);
