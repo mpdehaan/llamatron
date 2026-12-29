@@ -54,7 +54,7 @@ if ! command -v make >/dev/null 2>&1; then
     echo "Or install make with your system's packages: sudo apt install make (on Fedora: sudo dnf install make)." >&2
     exit 1
 fi
-# jq reads the JSON that the corpus download and the build pruner read.
+# jq reads the JSON that the build pruner reads.
 install_missing jq jq jq
 # Node.js, whose npm installs the packages of the window's page and builds it.
 install_missing npm Node.js node

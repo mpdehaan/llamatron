@@ -3,8 +3,7 @@ __pycache__/
 *.py[cod]
 *$py.class
 .venv/
-# What the tools make for a person to look at and keep: output/previews/, output/recordings/, and output/corpus/, the
-# public domain corpus user_scripts/fetch_corpus.sh downloads, never committed.
+# What the tools make for a person to look at, such as output/previews/ and output/recordings/, never committed.
 output/
 examples/**/*.mid
 *.mid

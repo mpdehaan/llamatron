@@ -101,25 +101,6 @@ make demos-wav
 make demos-wav OPTIONS=output/previews/02_pachelbel_pachelbel_gm.mid
 ```
 
-## The Corpus
-
-### `make fetch-corpus`
-
-Downloads public domain scores and tunes into `output/corpus/`, asking before
-each category of collections. It needs `jq`, which `sh setup.sh` installs.
-[Credits](CREDITS.md) lists the collections.
-
-```
-make fetch-corpus
-make fetch-corpus OPTIONS="joplin thesession"
-make fetch-corpus OPTIONS=--all
-```
-
-| Option | What it does |
-| --- | --- |
-| `COLLECTION ...` | The collections to download, such as `joplin` |
-| `--all` | Downloads every collection without asking |
-
 ## Recording Videos
 
 Set up recording first ([Recording](INSTALLING_RECORDING.md), under

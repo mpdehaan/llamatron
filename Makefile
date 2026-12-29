@@ -24,7 +24,7 @@ RELEASE_PACKAGES := -p llamatron-ux-tauri -p llamatron-plugin-host -p llamatron-
 LIST_TARGETS := awk -F ':.*\#\# ' '/^\#\#@ / { print "\n" substr($$0, 5) } /^[a-z_-]+:.*\#\# / { printf "  %-32s %s\n", $$1, $$2 }'
 
 .PHONY: help setup check-build-tools build clean run record build-site serve-docs install-fluidsynth install-blackhole \
-	demos-midi demos-wav fetch-corpus build-app run-app build-plugin-programs
+	demos-midi demos-wav build-app run-app build-plugin-programs
 
 help:  ## list the commands for playing llamatron
 	@$(LIST_TARGETS) Makefile
@@ -93,9 +93,6 @@ demos-midi:  ## export every demo, or the sets in OPTIONS=, as General MIDI into
 
 demos-wav:  ## export every demo, or the files in OPTIONS=, as WAV through FluidSynth
 	sh user_scripts/demos_to_wavs.sh $(OPTIONS)
-
-fetch-corpus:  ## download the public domain tune collections, asking for each, or those in OPTIONS=
-	sh user_scripts/fetch_corpus.sh $(OPTIONS)
 
 install-blackhole:  ## install BlackHole, the audio device the recorder takes the sound from, on a yes
 	sh user_scripts/install_blackhole.sh
