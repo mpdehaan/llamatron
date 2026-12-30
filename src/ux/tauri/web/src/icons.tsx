@@ -7,6 +7,7 @@
 // of the text around it, and one icon means one thing wherever it stands.
 import {
   faPaintRoller,
+  faArrowLeft,
   faArrowRotateLeft,
   faArrowTrendUp,
   faArrowTurnDown,
@@ -146,6 +147,7 @@ export const ICONS = {
 /** What each icon is drawn from; which command, tab or sidebar mode shows which is declared with it in Rust (answers
  * 1069 to 1071, 1118, 1120, 1123, 1125). */
 export const ICON_DRAWINGS: Readonly<Record<IconName, Drawing>> = {
+  ArrowLeft: faArrowLeft,
   ArrowUp: faArrowUp,
   Burst: faBurst,
   ChartLine: faChartLine,

@@ -15,15 +15,17 @@ use crate::description::window::UiCursorRegion;
 use crate::window::targets::UiTargetId;
 
 /// The sidebar: the part of it the keys are in, none while they are elsewhere; whether it is open; the title of the mode
-/// shown, over its list, and the picture printed behind it; the box its list is filtered by, what that box shows while it
-/// is empty and the most characters it takes, the list, and at its foot the mode's buttons, the one the keys' cursor is
-/// on while the keys are there.
+/// shown, over its list, the button beside the title, which closes the list as the mode's button in the top bar does, and
+/// the picture printed behind the list; the box its list is filtered by, what that box shows while it is empty and the
+/// most characters it takes, the list, and at its foot the mode's buttons, the one the keys' cursor is on while the keys
+/// are there.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiSidebarDescription {
     pub keys_in: Option<KeyRegion>,
     pub is_open: bool,
     pub title: String,
+    pub close_button: UiBarButton,
     pub artwork: Artwork,
     pub filter: UiTargetId,
     pub filter_placeholder: String,

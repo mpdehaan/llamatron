@@ -333,7 +333,9 @@
 }
 
 .sidebar-heading {
+  display: flex;
   flex-shrink: 0;
+  justify-content: space-between;
   height: var(--sidebar-heading-line);
   font-family: var(--font-labels);
   font-size: var(--heading-size);
@@ -342,6 +344,20 @@
   word-spacing: var(--label-word-spacing);
   text-transform: uppercase;
   white-space: pre;
+}
+
+.sidebar-close {
+  width: var(--sidebar-heading-line);
+  text-align: right;
+  cursor: pointer;
+}
+
+/* The drawing is blank in the lowest and the highest eighth of its square, so its square is larger than the capitals and
+   starts that much below the line they are on. */
+.sidebar-close > .icon {
+  width: var(--heading-arrow-size);
+  height: var(--heading-arrow-size);
+  vertical-align: calc(var(--heading-arrow-size) / -8);
 }
 
 /* The box the list is filtered by, as wide as the list in every mode, outlined in the glass's ink (LCD.8); while the

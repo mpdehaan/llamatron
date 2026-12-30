@@ -92,11 +92,11 @@ click takes it away.
 
 **The sidebar.** Click Patterns, Scales, Mixers, Draws or Grooves
 in the top bar to open its list at the left, which moves the page over. The
-button is lit while its list is open. Click it again to close the list, or
-click another to show that list. While the page shows an item opened from a
-list, another list shows the item you last opened from it, or its first. On
-Arrange, and on a page opened from Arrange, the page does not change.
-llamatron starts with every list closed. A
+button is lit while its list is open. Click it again, or the arrow beside the
+name of the list, to close the list, or click another to show that list. While
+the page shows an item opened from a list, another list shows the item you
+last opened from it, or its first. On Arrange, and on a page opened from
+Arrange, the page does not change. llamatron starts with every list closed. A
 list has a search box over it and buttons under it. In Patterns, the patterns
 of each group are under the group's heading, which starts with `▾`. Click the
 `▾` to fold the group, and the `▸` to open it again. Click a row, or press

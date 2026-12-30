@@ -360,6 +360,8 @@
   --legend-square-foot: 18px;
   /* An icon as tall as the capitals of the text beside it. */
   --icon-size: 0.7em;
+  /* The square of an arrow whose drawing, three quarters of it high, is as high as the capitals of a heading. */
+  --heading-arrow-size: calc(var(--icon-size) * 4 / 3);
   --placeholder-tint: 50%;
   /* The pictures printed under the glass (UX-96): their dim ink and the lighter shade of it, each solid, never
      see-through, 35% lighter than the approved mockup's (3947 B); a sidebar mode's square, half the open list wide, its

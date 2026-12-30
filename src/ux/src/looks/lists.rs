@@ -5,7 +5,9 @@
 //! as the text UI's list pages list it (the session's lists): the patterns by group, the scales, the mixers, the draws
 //! and the grooves.
 
+use llamatron_core::editing::icon::Icon;
 use llamatron_document::Document;
+use llamatron_model::commands::availability::Availability;
 use llamatron_model::pages::lists::{ListGroup, ListedRow};
 use llamatron_model::pages::sidebar_modes::{ModeRows, SidebarMode};
 use llamatron_session::navigation::sidebar::{SidebarState, FILTER_LIMIT};
@@ -13,6 +15,7 @@ use llamatron_strings::shown;
 use llamatron_strings::shown::SectionState;
 use llamatron_strings::text::window::MSG_WINDOW_FILTER_PLACEHOLDER;
 
+use crate::description::button_bar::UiBarButton;
 use crate::description::list::{UiListDescription, UiListMark};
 use crate::description::sidebar::UiSidebarDescription;
 use crate::window::targets::{UiTargetId, UiTargetRange, UiTargetTable};
@@ -102,6 +105,10 @@ pub fn describe_sidebar(document: &Document, state: &SidebarState) -> UiSidebarD
         keys_in: None,
         is_open: state.is_open,
         title: mode.title().to_string(),
+        close_button: UiBarButton {
+            icon: Some(Icon::ArrowLeft),
+            ..UiBarButton::of(mode.command(), Availability::Active)
+        },
         artwork: mode.artwork(),
         filter: UiTargetId(UiTargetRange::SidebarFilter.first()),
         filter_placeholder: MSG_WINDOW_FILTER_PLACEHOLDER.to_string(),
