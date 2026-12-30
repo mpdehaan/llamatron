@@ -12,8 +12,7 @@ use llamatron_synthesis::constants::spec::{self, DRIFT, ENVELOPES, OSCILLATORS};
 use llamatron_synthesis::dsp::DECIBELS_A_DECADE;
 use llamatron_synthesis::synth::oscillators::frequency_of;
 use llamatron_tests::sounds::list;
-
-use crate::synths::testing::{
+use llamatron_tests::synth_playing::{
     energy_of, energy_of_bin, held_for, instrument, mono, played, sound, text, typed, whole,
     HELD_SECONDS, PITCH, RATE,
 };

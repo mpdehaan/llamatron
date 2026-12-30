@@ -10,11 +10,12 @@ use llamatron_math::Rational;
 use llamatron_synthesis::constants::spec::{self, ANALOG, DIGITAL, EFFECT, MODE};
 use llamatron_synthesis::dsp::testing::SECOND;
 use llamatron_synthesis::effects::multitap::constants as multitap;
+use llamatron_tests::synth_playing::{
+    ending_at_once_through, energy_of, sound, struck, text, whole, CHUNK, PITCH,
+};
+use llamatron_tests::tried_settings::FULL_MIX;
 
 use crate::synths::edited_effects::{played_through_edits, tempo_at};
-use crate::synths::live_edits::ending_at_once_through;
-use crate::synths::testing::{energy_of, sound, struck, text, whole, CHUNK, PITCH};
-use crate::synths::tried::FULL_MIX;
 
 /// One echo a half note after the sound, in a mode, with no feedback and no noise to ring on under it.
 fn one_long_echo(mode: &str) -> Data {

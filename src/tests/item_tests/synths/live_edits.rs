@@ -3,8 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! An instrument's sound edited while its notes sound, as playback writes the sound and the engine takes each edit:
 //! the edit's new sound goes on from everything the old one remembered, so that what was not edited plays on as it was,
-//! and a voice keeps nothing of the old sound's settings, so that what was edited is heard on the notes sounding.
+//! and a voice caches nothing of the old sound's settings, so that what was edited is heard on the notes sounding.
 
+use libtest_mimic::Trial;
 use llamatron_backend::constants::wire::event::{
     CONTROL, NOTE_OFF, NOTE_ON, TEMPO_COARSE, TEMPO_FINE,
 };
@@ -16,10 +17,7 @@ use llamatron_core::editing::edited::{RowIndex, SavedObjectAccess};
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_synthesis::constants::file_format::{FilterSharingWords, SoundWords};
-use llamatron_synthesis::constants::spec::{
-    self, EFFECT, EFFECTS, ENVELOPES, FILTER_SHARING, LFOS, OSCILLATORS,
-};
-use llamatron_synthesis::dsp::threads::map_on_threads;
+use llamatron_synthesis::constants::spec::{self, EFFECT, FILTER_SHARING, LFOS, OSCILLATORS};
 use llamatron_synthesis::dsp::MAX_VELOCITY;
 use llamatron_synthesis::effects;
 use llamatron_synthesis::effects::texture_space::constants as texture_space;
@@ -27,12 +25,14 @@ use llamatron_synthesis::synth::note_details::NoteDetails;
 use llamatron_synthesis::synth::oscillators::drone::constants as drone;
 use llamatron_synthesis::synth::oscillators::{self, Suitability};
 use llamatron_tests::sounds::{list, sent_spec, shown_rows};
-
-use crate::synths::testing::{
-    differs, edit_turns, energy_of, held_through_edit, hertz_of, instrument, route, sound, text,
-    typed, whole, EditPlayings, CHUNK, EDITED_AT, PITCH, RATE, VELOCITY,
+use llamatron_tests::synth_playing::{
+    differs, edit_turns, ending_at_once_through, energy_of, held_through_edit, hertz_of,
+    instrument, route, sound, text, typed, whole, EditPlayings, CHUNK, EDITED_AT, PITCH, RATE,
+    VELOCITY,
 };
-use crate::synths::tried::{effect_rows, effect_variants, stored, EffectRow, FULL_MIX};
+use llamatron_tests::tried_settings::{effect_rows, effect_variants, stored, EffectRow, FULL_MIX};
+
+use crate::item_test::{test, test_of_each};
 
 /// How many chunks are played before the edit, and in all.
 const CHUNKS_BEFORE: usize = 40;
@@ -43,6 +43,30 @@ const CHORD: [f64; 3] = [PITCH, PITCH + 4.0, PITCH + 7.0];
 const TEMPO: i64 = 128;
 const MOD_WHEEL: f64 = 1.0;
 const WHEEL_VALUE: f64 = 100.0;
+
+/// The tests of this file, those of every effect's settings and of its tail one for each effect.
+pub(super) fn tests() -> Vec<Trial> {
+    let effect_names = || effects::REGISTRY.iter().map(|entry| entry.name).collect();
+    let mut tests = test_of_each(
+        effect_names(),
+        |effect| effect.to_string(),
+        every_effect_setting_edited_while_it_sounds_glides_without_a_click,
+    );
+    tests.extend(test_of_each(
+        effect_names(),
+        |effect| effect.to_string(),
+        every_effect_edited_while_it_rings_rings_on,
+    ));
+    tests.extend([
+        test(a_sound_sent_again_while_its_chord_sounds_plays_on_as_it_was),
+        test(tuning_and_the_swarm_edited_on_a_held_chord_are_heard),
+        test(a_note_goes_on_at_its_pitch_as_its_chip_or_a_choice_of_it_changes),
+        test(a_sweep_goes_on_from_the_pitch_a_sounding_note_is_at),
+        test(every_effects_mix_moved_while_it_rings_glides_without_a_click),
+        test(texture_space_size_edited_while_it_swells_glides_without_a_click),
+    ]);
+    tests
+}
 
 /// Whether the chord is held through the edit, or let go before it, so that only what the effects still ring is heard.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -130,8 +154,7 @@ fn remembering(engine: &str) -> Instrument {
 
 /// On every engine a track takes, walked from their registry, a held chord's sound sent again unchanged, as an edit
 /// that leaves the sound as it was sends it, plays on sample for sample as it would have: no LFO starts its cycle
-/// again or loses the tempo, the mod wheel keeps its place, and the shared filter keeps its sweep and its memory.
-#[test]
+/// again or loses the tempo, and the mod wheel's place and the shared filter's sweep and state do not change.
 fn a_sound_sent_again_while_its_chord_sounds_plays_on_as_it_was() {
     let taken = |name: &&str| oscillators::is_taken(name, Suitability::Any);
     for engine in oscillators::REGISTRY.iter().map(|entry| entry.name).filter(taken) {
@@ -152,9 +175,8 @@ fn is_heard_on_a_held_chord(before: &Data, after: &Data) -> bool {
     unedited[..edit] == edited[..edit] && differs(&unedited[edit..], &edited[edit..])
 }
 
-/// A voice keeps nothing it worked out from a setting: Basic's Detune and Fine, which its oscillators' speeds are
+/// A voice caches nothing it worked out from a setting: Basic's Detune and Fine, which its oscillators' speeds are
 /// worked out from, and Drone's Voices and Spread, which its drift reads, are each heard on a chord already sounding.
-#[test]
 fn tuning_and_the_swarm_edited_on_a_held_chord_are_heard() {
     let (semitone, cents) = (1, 30);
     let saw = |setting: &str, value: i128| {
@@ -249,23 +271,21 @@ fn chip_and_acid_sounds() -> Vec<(&'static str, Instrument)> {
 
 /// A note sounding as its SID, Pocket, PowerCart or Oh3 is changed to any other of them, or has its Wave, Voice, Ring,
 /// Sync, Arpeggio, Speed or Frame rate changed, goes on at the pitch, or the color of noise, the changed sound gives
-/// it. The limit stands between an octave, which halves the rises or doubles them, and how far a short stretch of
-/// noise strays.
-#[test]
+/// it. The limit is between an octave, which halves the rises or doubles them, and how far a short stretch of noise
+/// strays.
 fn a_note_goes_on_at_its_pitch_as_its_chip_or_a_choice_of_it_changes() {
     let sounds = chip_and_acid_sounds();
     let most_apart = 0.35;
     let after = EDITED_AT + EDIT_LEFT_OUT;
-    let faults = map_on_threads(&sounds, |(name, sound)| {
+    let mut faults: Vec<String> = Vec::new();
+    for (name, sound) in &sounds {
         let alone = rises_a_second(&held_through_edit(sound, sound)[after..]);
-        let from_each = sounds.iter().filter_map(|(old_name, old)| {
+        faults.extend(sounds.iter().filter_map(|(old_name, old)| {
             let edited = rises_a_second(&held_through_edit(old, sound)[after..]);
             let is_apart = (edited / alone - 1.0).abs() > most_apart;
             is_apart.then(|| format!("{old_name} to {name}: {edited:.0} Hz, not {alone:.0}"))
-        });
-        from_each.collect::<Vec<String>>()
-    });
-    let faults: Vec<String> = faults.into_iter().flatten().collect();
+        }));
+    }
     assert!(faults.is_empty(), "{}", faults.join("\n"));
 }
 
@@ -281,10 +301,9 @@ fn sweeping_down(voice: &str, pace: i128, step: i128) -> Instrument {
     unfiltered(spec::POCKET, &settings)
 }
 
-/// Pocket's Sweep goes on from the pitch a sounding note stands at as its Voice or its Sweep pace changes, as the Sweep
-/// is switched on, and as another engine's note becomes Pocket's.
-#[test]
-fn a_sweep_goes_on_from_where_a_sounding_note_stands() {
+/// Pocket's Sweep goes on from the pitch a sounding note is at as its Voice or its Sweep pace changes, as the Sweep is
+/// switched on, and as another engine's note becomes Pocket's.
+fn a_sweep_goes_on_from_the_pitch_a_sounding_note_is_at() {
     let (off, quick, slow) = (0, 1, 2);
     let (wide, middling, narrow) = (5, 6, 7);
     let pulse = sweeping_down(spec::PULSE, slow, wide);
@@ -305,8 +324,8 @@ fn a_sweep_goes_on_from_where_a_sounding_note_stands() {
     let faults: Vec<String> = edits
         .into_iter()
         .map(|(edit, before, after)| (edit, pitch_of(before, before), pitch_of(before, after)))
-        .filter(|(_, stands, goes_on)| (goes_on / stands - 1.0).abs() > most_apart)
-        .map(|(edit, stands, goes_on)| format!("{edit}: {goes_on:.1} Hz, from {stands:.1}"))
+        .filter(|(_, sounding, goes_on)| (goes_on / sounding - 1.0).abs() > most_apart)
+        .map(|(edit, sounding, goes_on)| format!("{edit}: {goes_on:.1} Hz, from {sounding:.1}"))
         .collect();
     assert!(faults.is_empty(), "{}", faults.join("\n"));
 }
@@ -317,17 +336,9 @@ fn ringing_through(effect: &str, mix: i128) -> Instrument {
     ending_at_once_through(vec![sound(&[(EFFECT, text(effect)), (spec::MIX, whole(mix))])])
 }
 
-/// An instrument whose notes end at once when let go, through effect blocks in order.
-pub(super) fn ending_at_once_through(blocks: Vec<Data>) -> Instrument {
-    let at_once = 0;
-    let ending_at_once = sound(&[(spec::TYPE, text(spec::ADSR)), (spec::RELEASE, whole(at_once))]);
-    instrument(sound(&[(EFFECTS, list(blocks)), (ENVELOPES, list(vec![ending_at_once]))]))
-}
-
 /// Every effect, walked from its registry, its Mix moved from all to none while it rings after a chord is let go,
 /// fades its echoes or its tail out over the glide with no click, wherever a cut from the one sound to the other would
 /// click.
-#[test]
 fn every_effects_mix_moved_while_it_rings_glides_without_a_click() {
     let (all, none) = (100, 0);
     let (mut could_click, mut clicking) = (0, Vec::new());
@@ -379,6 +390,14 @@ impl EffectTrial {
             .collect()
     }
 
+    /// What is wrong with the setting's edits, each way, while a chord is held and while it rings after it is let go.
+    fn unglided_edits(&self) -> Vec<String> {
+        let edits = [Chord::Held, Chord::LetGo]
+            .into_iter()
+            .flat_map(|chord| [EditDirection::Up, EditDirection::Down].map(|way| (chord, way)));
+        edits.filter_map(|(chord, way)| self.unglided_edit(chord, way)).collect()
+    }
+
     /// What is wrong with an edit of the setting from the lowest of its range to the highest while a chord is held or
     /// rings after it is let go: a click, where a cut from the old sound to the new would click.
     fn unglided_edit(&self, chord: Chord, way: EditDirection) -> Option<String> {
@@ -414,31 +433,19 @@ enum EditDirection {
     Down,
 }
 
-/// Every setting of a number of every effect, walked from its registry, edited from the lowest of its range to the
-/// highest and back while a chord is held and while it rings after the chord is let go, glides there: no delay's read point
-/// jumps, no echo or tail starts again from silence, and the sound turns no sharper across the edit than CLICK_MARGIN
-/// times either sound alone, or a thousandth of what a cut from the old sound to the new makes, where a cut clicks.
-/// The settings are tried side by side, shared among threads.
-#[test]
-fn every_effect_setting_edited_while_it_sounds_glides_without_a_click() {
-    let trials: Vec<EffectTrial> =
-        effects::REGISTRY.iter().flat_map(|entry| EffectTrial::every_one_of(entry.name)).collect();
-    let edits: Vec<(&EffectTrial, Chord, EditDirection)> = trials
-        .iter()
-        .flat_map(|trial| [(trial, Chord::Held), (trial, Chord::LetGo)])
-        .flat_map(|(trial, chord)| {
-            [EditDirection::Up, EditDirection::Down].map(|way| (trial, chord, way))
-        })
-        .collect();
-    let unglided = map_on_threads(&edits, |(trial, chord, way)| trial.unglided_edit(*chord, *way));
-    let failures: Vec<String> = unglided.into_iter().flatten().collect();
+/// Every setting of a number of an effect, edited from the lowest of its range to the highest and back while a chord is
+/// held and while it rings after the chord is let go, glides there: no delay's read point jumps, no echo or tail starts
+/// again from silence, and the sound turns no sharper across the edit than CLICK_MARGIN times either sound alone, or a
+/// thousandth of what a cut from the old sound to the new makes, where a cut clicks.
+fn every_effect_setting_edited_while_it_sounds_glides_without_a_click(effect: &&'static str) {
+    let trials = EffectTrial::every_one_of(effect);
+    let failures: Vec<String> = trials.iter().flat_map(EffectTrial::unglided_edits).collect();
     assert!(failures.is_empty(), "{} edits: {failures:#?}", failures.len());
 }
 
 /// Texture Space's Size, edited from the least to the most and back while a swell sounds, as a chord is held and as it
 /// rings after, glides there: the swell's taps, which Size draws earlier or later, fade from their old places to their
 /// new.
-#[test]
 fn texture_space_size_edited_while_it_swells_glides_without_a_click() {
     let swell_milliseconds = 1000;
     let trials = EffectTrial::every_one_of(texture_space::NAME);
@@ -453,39 +460,32 @@ fn texture_space_size_edited_while_it_swells_glides_without_a_click() {
     let swelling = PlainValue::Whole(-swell_milliseconds);
     size.block =
         stored(&size.editor, &size.block, decay.key, &swelling).expect("a swell is stored");
-    let edits = [Chord::Held, Chord::LetGo]
-        .into_iter()
-        .flat_map(|chord| [EditDirection::Up, EditDirection::Down].map(|way| (chord, way)));
-    let failures: Vec<String> =
-        edits.filter_map(|(chord, way)| size.unglided_edit(chord, way)).collect();
+    let failures = size.unglided_edits();
     assert!(failures.is_empty(), "{failures:#?}");
 }
 
-/// The least share of the unedited tail's energy an edited tail keeps: an edit of Mix from all to nine tenths keeps
-/// about four fifths of it, a tail started again from silence almost none.
+/// The least of the unedited tail's energy that is left in an edited tail: after an edit of Mix from all to nine tenths
+/// about four fifths of it is left, and of a tail started again from silence almost none.
 const LEAST_TAIL_SHARE: f64 = 0.5;
 
-/// Every effect, walked from its registry in each combination of its choices it is tried in (an analog delay's bucket
-/// chain among them), edited while it still rings after a chord is let go goes on from its sound: with its Mix moved
-/// from all to nine tenths, its echoes or its tail ring on through the edit, about nine tenths as loud, never cut.
-#[test]
-fn every_effect_edited_while_it_rings_rings_on() {
+/// An effect in each combination of its choices it is tried in (an analog delay's bucket chain among them), edited
+/// while it still rings after a chord is let go, goes on from its sound: with its Mix moved from all to nine tenths,
+/// its echoes or its tail ring on through the edit, about nine tenths as loud, never cut.
+fn every_effect_edited_while_it_rings_rings_on(effect: &&'static str) {
     let nine_tenths = 90;
     let edit = CHUNKS_BEFORE * CHUNK;
-    for effect in effects::REGISTRY.iter().map(|entry| entry.name) {
-        let pairs =
-            effect_variants(effect, FULL_MIX).into_iter().zip(effect_variants(effect, nine_tenths));
-        for (all, less) in pairs {
-            let variant = all.as_written();
-            let [before, after] = [all, less].map(|block| ending_at_once_through(vec![block]));
-            let unedited = played_with(&before, None, Chord::LetGo);
-            let edited = played_with(&before, Some(&after), Chord::LetGo);
-            let (tail, edited_tail) = (energy_of(&unedited[edit..]), energy_of(&edited[edit..]));
-            assert!(tail > 0.0, "{effect} as {variant} is heard after the chord is let go");
-            assert!(
-                edited_tail >= LEAST_TAIL_SHARE * tail,
-                "{effect} as {variant} rings on: {edited_tail} of {tail}"
-            );
-        }
+    let pairs =
+        effect_variants(effect, FULL_MIX).into_iter().zip(effect_variants(effect, nine_tenths));
+    for (all, less) in pairs {
+        let variant = all.as_written();
+        let [before, after] = [all, less].map(|block| ending_at_once_through(vec![block]));
+        let unedited = played_with(&before, None, Chord::LetGo);
+        let edited = played_with(&before, Some(&after), Chord::LetGo);
+        let (tail, edited_tail) = (energy_of(&unedited[edit..]), energy_of(&edited[edit..]));
+        assert!(tail > 0.0, "{variant} is heard after the chord is let go");
+        assert!(
+            edited_tail >= LEAST_TAIL_SHARE * tail,
+            "{variant} rings on: {edited_tail} of {tail}"
+        );
     }
 }

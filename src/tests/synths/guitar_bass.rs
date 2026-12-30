@@ -12,12 +12,12 @@ use llamatron_synthesis::synth::oscillators::frequency_of;
 use llamatron_synthesis::synth::oscillators::guitar::constants::{
     BASS, BASS_PLAYED_WITH, BASS_TUNING, FINGERS, FIVE_STRING, NAME, PICK_POSITION, SLAP,
 };
-
-use crate::synths::guitar_lines::{between, highs_of, line_note, played_line, LineNote, SIXTEENTH};
-use crate::synths::testing::{
+use llamatron_tests::synth_playing::{
     cents, energy_of, instrument, largest_difference, pitch_near, placed_marks, slot_named, sound,
     text, whole, LEAST_CHANGE,
 };
+
+use crate::synths::guitar_lines::{between, highs_of, line_note, played_line, LineNote, SIXTEENTH};
 
 /// E1, the open low E string of a four-string bass, B0, the open low B of a five-string, G1, fretted on the E string,
 /// and C3, high on the G string.

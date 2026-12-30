@@ -13,8 +13,7 @@ use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::dsp::{PlaySeed, MAX_VELOCITY};
 use llamatron_synthesis::synth::note_details::NoteDetails;
 use llamatron_tests::sounds::sent_spec;
-
-use crate::synths::testing::{
+use llamatron_tests::synth_playing::{
     differs, instrument, sound, text, with_sound, CHUNK, PITCH, RATE, VELOCITY,
 };
 

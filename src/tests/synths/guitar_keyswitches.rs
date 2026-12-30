@@ -18,9 +18,8 @@ use llamatron_synthesis::synth::oscillators::guitar::BEND;
 use llamatron_tests::exported_sound::exported_set;
 use llamatron_tests::scenarios::{midi_device, pattern_of, rendered, song_of_pattern};
 use llamatron_tests::sounds::{built_in, settings};
+use llamatron_tests::synth_playing::{energy_of_bin, RATE};
 use llamatron_tests::{exported_track_id, test_names};
-
-use crate::synths::testing::{energy_of_bin, RATE};
 
 /// The bar's steps: the scale's first degree, middle C, then rests that let it ring.
 const STEPS: [Option<i64>; 4] = [Some(1), None, None, None];

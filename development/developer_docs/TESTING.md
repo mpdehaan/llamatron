@@ -176,6 +176,7 @@ subject:
 | `src/tests/reading/` | Set files as they are read: what is refused, and what opens corrected. |
 | `src/tests/playing/` | Sets played into clips: every set and demo, every setting, and songs made to hold one thing each. |
 | `src/tests/synths/` | The built-in synths, played as the session writes their sounds. |
+| `src/tests/item_tests/` | A program of its own, for tests that go through a list of the code, such as every effect: each item is shown as a test of its own, with its name (`synths::controls::every_synth_control_changes_the_sound::effects::chorus`), and the items run side by side. |
 | `src/tests/registries/` | Every part of a sound, known to each layer that uses it. |
 | `src/tests/support/` | What the tests share: finding and reading a set, and making a sound. |
 | `src/tests/data/` | The sets, in folders by what reads them; the tests of the pages start from those in `src/tests/data/pages/`. |

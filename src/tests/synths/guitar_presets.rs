@@ -9,8 +9,7 @@ use llamatron_model::objects::instrument::Instrument;
 use llamatron_synthesis::constants::spec::{OSCILLATORS, VOLUME};
 use llamatron_synthesis::synth::oscillators::guitar::constants::{NAME, PICK_NOISE};
 use llamatron_synthesis::synth::oscillators::presets;
-
-use crate::synths::testing::{
+use llamatron_tests::synth_playing::{
     engine_of, instrument, rendered, schedule_notes, whole, NoteAtSample, UNDER_THE_LIMITER,
 };
 

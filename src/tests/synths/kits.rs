@@ -24,8 +24,7 @@ use llamatron_synthesis::synth::matrix::Source;
 use llamatron_synthesis::synth::note_details::NoteDetails;
 use llamatron_synthesis::synth::oscillators::kit::{Kit, KitVoiceSettings};
 use llamatron_tests::sounds::{built_in, moved, sent_spec, settings, shown_rows, source_word};
-
-use crate::synths::testing::{energy_apart, energy_of, route};
+use llamatron_tests::synth_playing::{energy_apart, energy_of, route};
 
 const RATE: f64 = 48000.0;
 const FRAMES: usize = 4096;

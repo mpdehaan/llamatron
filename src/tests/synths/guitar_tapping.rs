@@ -9,10 +9,10 @@ use llamatron_synthesis::synth::note_details::{LanePlace, NoteMarks, NoteStyle};
 use llamatron_synthesis::synth::oscillators::frequency_of;
 use llamatron_synthesis::synth::oscillators::guitar::constants::{PLAYED_WITH, POSITION, TAPPING};
 use llamatron_synthesis::synth::oscillators::guitar::fingering::OpenTuning;
+use llamatron_tests::synth_playing::{cents, partial_near, text, whole, NoteAtSample, RATE};
 
 use super::guitar_lines::between;
 use super::guitar_presets::{played, preset_without_pick_noise_with, PICKED};
-use super::testing::{cents, partial_near, text, whole, NoteAtSample, RATE};
 
 /// The strings that are tapped, by their places, the lowest first.
 const LOW_E: usize = 0;

@@ -12,8 +12,7 @@ use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec::{self, ENVELOPES, OSCILLATORS};
 use llamatron_synthesis::synth::oscillators::growl::constants as growl;
 use llamatron_tests::sounds::list;
-
-use crate::synths::testing::{
+use llamatron_tests::synth_playing::{
     cents, engine_of, hertz_of, instrument, mono, rendered, sound, squared, struck, text, typed,
     whole, RATE,
 };

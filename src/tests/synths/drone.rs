@@ -8,8 +8,7 @@ use llamatron_backend::constants::wire::event::{ALL_OFF, NOTE_OFF, NOTE_ON};
 use llamatron_backend::engine::EngineEvent;
 use llamatron_synthesis::constants::spec::OSCILLATORS;
 use llamatron_synthesis::synth::oscillators::drone::constants as drone;
-
-use crate::synths::testing::{
+use llamatron_tests::synth_playing::{
     engine_of, instrument, rendered, sound, struck, typed, HELD_SECONDS, PITCH, RATE,
 };
 

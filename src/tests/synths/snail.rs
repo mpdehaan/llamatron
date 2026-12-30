@@ -15,9 +15,8 @@ use llamatron_synthesis::constants::spec::LFOS;
 use llamatron_synthesis::constants::{file_format, spec};
 use llamatron_synthesis::synth::matrix::{Destination, Source};
 use llamatron_tests::sounds::{destination_word, sent_spec, settings, source_word};
+use llamatron_tests::synth_playing::{differs, first_note, played, route, RATE};
 use llamatron_tests::test_names;
-
-use crate::synths::testing::{differs, first_note, played, route, RATE};
 
 /// An instrument of the basic engine whose first Modulators slot holds a Snail weighted as given, and whose Mod Matrix
 /// routes as the slots given say.

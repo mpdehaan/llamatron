@@ -45,6 +45,9 @@ use llamatron_synthesis::synth::oscillators::speech::SpeechCue;
 use llamatron_tests::exported_sound::exported_set;
 use llamatron_tests::scenarios::{add_playing_track, pattern_of, song_of_pattern};
 use llamatron_tests::sounds::{built_in, list, speech};
+use llamatron_tests::synth_playing::{
+    energy_of, energy_of_bin, power_at, route, sound, text, typed, RATE,
+};
 use llamatron_tests::test_names::{AFTER, TRIED, TUNE};
 use llamatron_tests::track_id;
 
@@ -52,7 +55,6 @@ use super::guitar_presets::{
     preset_named, preset_without_pick_noise, BASS_MUTED_THUMB, BASS_SLAPPED, FINGERSTYLE, PICKED,
     TAPPED,
 };
-use super::testing::{energy_of, energy_of_bin, power_at, route, sound, text, typed, RATE};
 
 /// The key struck, middle C, and the C over it; how long a key is held, longer than any step, and how long it rings
 /// after.

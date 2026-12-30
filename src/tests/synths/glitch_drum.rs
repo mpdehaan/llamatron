@@ -7,8 +7,7 @@ use llamatron_core::data::Data;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_music_theory::constants::units::PERFECT_FIFTH;
 use llamatron_synthesis::constants::spec::{self, GLITCH_DRUM, OSCILLATORS};
-
-use crate::synths::testing::{
+use llamatron_tests::synth_playing::{
     edit_turns, engine_of, instrument, rendered, sound, struck, text, whole, EditPlayings, PITCH,
     UNDER_THE_LIMITER,
 };

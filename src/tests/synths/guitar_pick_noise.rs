@@ -9,10 +9,10 @@ use llamatron_playback::realtime::keys::{KeyEngine, SoundingKey};
 use llamatron_playback::realtime::test_clock::TestClock;
 use llamatron_synthesis::constants::spec::{OSCILLATORS, TYPE};
 use llamatron_synthesis::synth::oscillators::guitar::constants::{NAME, PICK_NOISE};
+use llamatron_tests::synth_playing::{energy_of, instrument, sound, text, whole};
 
 use crate::synths::guitar_lines::between;
 use crate::synths::held_keys::{guitar_set, lead_synth, playback_on, rendered_keys, CHANNELS};
-use crate::synths::testing::{energy_of, instrument, sound, text, whole};
 
 /// The open low E string, how hard its key is struck, and how long it is down, in seconds.
 const LOW_E: u8 = 40;

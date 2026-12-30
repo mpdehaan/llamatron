@@ -5,6 +5,9 @@
 //! destination played with a route from it, scaled by it or to it, each picker of every type read for the names it
 //! shows, and a type's oscillators moved one by one.
 
+use std::iter::once_with;
+
+use libtest_mimic::Trial;
 use llamatron_core::data::Data;
 use llamatron_core::editing::edited::{ObjectRow, SavedObjectAccess};
 use llamatron_core::editing::plain::PlainValue;
@@ -13,7 +16,6 @@ use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec::{self, EFFECTS, LFOS, MATRIX, OSCILLATORS};
-use llamatron_synthesis::dsp::threads::map_on_threads;
 use llamatron_synthesis::synth::matrix::offered::offered;
 use llamatron_synthesis::synth::matrix::settings::MatrixRoute;
 use llamatron_synthesis::synth::matrix::{Destination, Source, DESTINATION, SOURCE, VIA};
@@ -25,13 +27,14 @@ use llamatron_synthesis::synth::sound::list_item::SoundListItem as _;
 use llamatron_synthesis::synth::sound::{editor, offered_types, ENVELOPE_PARTS};
 use llamatron_synthesis::{effects, synth::modulators};
 use llamatron_tests::sounds::{destination_word, list, moved, shown_rows, source_word};
-
-use crate::synths::testing::{
+use llamatron_tests::synth_playing::{
     differs, instrument, played, route, sound, text, typed, whole, PlayedAs,
 };
-use crate::synths::tried::{
-    effect_rows, effect_variants, every_tried_setting, stored, tried_in, TriedRow, FULL_MIX,
+use llamatron_tests::tried_settings::{
+    effect_rows, effect_variants, stored, tried_in, tried_settings, TriedRow, FULL_MIX,
 };
+
+use crate::item_test::{test, test_of_each};
 
 /// The routes' Amount, in percent, and the Rate of the LFO that moves each destination, fast enough to swing both ways
 /// within a note and slow enough that a slow circuit follows it.
@@ -45,6 +48,21 @@ const TRIED_BLOCK: usize = 0;
 const SLOW_OUTPUT: usize = 0;
 const SLOWER_OUTPUT: usize = 3;
 const LISTENING_AMOUNT: i128 = 30;
+
+/// The tests of this file, that of every route a part offers one for each route.
+pub(super) fn tests() -> Vec<Trial> {
+    let mut tests =
+        test_of_each(every_route(), RouteTrial::name, every_route_a_part_offers_is_heard);
+    tests.extend([
+        test(every_type_that_plays_voices_offers_its_wave_its_pitch_and_its_tuning),
+        test(every_type_offers_all_its_oscillators_and_the_only_one_as_osc_1),
+        test(a_type_of_several_oscillators_offers_osc_1_only_where_it_plays_it_alone),
+        test(every_synth_lists_accent_and_glide_under_source_and_under_via),
+        test(no_picker_of_a_route_shows_a_name_twice),
+        test(a_route_to_one_oscillator_leaves_the_other_where_it_is),
+    ]);
+    tests
+}
 
 /// A place in a sound whose types offer the matrix something: a part of the voice, the tried slot or the tried block.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -97,19 +115,19 @@ impl OfferingPlace {
         types.into_iter().map(|(kind, _)| kind).collect()
     }
 
-    /// The sounds a type is tried in here: the one its settings are tried in, then each with one of them moved, since
-    /// what a route moves may be heard only with another setting moved.
-    fn sounds(self, kind: &'static str) -> Vec<Data> {
+    /// The sounds a type is tried in here, each made as it is asked for: the one its settings are tried in, then each
+    /// with one of them moved, since what a route moves may be heard only with another setting moved.
+    fn sounds(self, kind: &'static str) -> Box<dyn Iterator<Item = Data>> {
         match self {
-            OfferingPlace::Part(part) => sounds_of_part(part, kind),
-            OfferingPlace::Slot => modulator_slots(kind)
-                .into_iter()
-                .map(|slot| with_setting(LFOS, list(vec![moving_lfo(), slot])))
-                .collect(),
-            OfferingPlace::Block => effect_blocks(kind)
-                .into_iter()
-                .map(|block| with_setting(EFFECTS, list(vec![block])))
-                .collect(),
+            OfferingPlace::Part(part) => Box::new(sounds_of_part(part, kind)),
+            OfferingPlace::Slot => {
+                let with_slot = |slot| with_setting(LFOS, list(vec![moving_lfo(), slot]));
+                Box::new(modulator_slots(kind).into_iter().map(with_slot))
+            }
+            OfferingPlace::Block => {
+                let with_block = |block| with_setting(EFFECTS, list(vec![block]));
+                Box::new(effect_blocks(kind).into_iter().map(with_block))
+            }
         }
     }
 
@@ -142,19 +160,14 @@ fn with_setting(key: &str, value: Data) -> Data {
 
 /// The sound a type of a voice's part is tried in, then that sound with each of the type's settings at each value its
 /// page moves it to.
-fn sounds_of_part(part: &'static str, kind: &'static str) -> Vec<Data> {
-    let mut sounds = vec![tried_in(part, kind)];
-    for (of_part, of_kind, setting) in every_tried_setting() {
-        if (of_part, of_kind) != (part, kind) {
-            continue;
-        }
-        let Some(Ok(row)) = TriedRow::of(part, kind, setting) else { continue };
-        for value in row.values() {
-            let changed = row.with_value(&value);
-            sounds.extend(changed.map(|instrument| Sound::of(&instrument).synth().to_data()));
-        }
-    }
-    sounds
+fn sounds_of_part(part: &'static str, kind: &'static str) -> impl Iterator<Item = Data> {
+    let row_of = move |setting| TriedRow::of(part, kind, setting)?.ok();
+    let at_each_value =
+        |row: TriedRow| row.values().into_iter().filter_map(move |value| row.with_value(&value));
+    let settings = once_with(move || tried_settings(part, kind)).flatten();
+    let moved = settings.filter_map(row_of).flat_map(at_each_value);
+    let moved_sounds = moved.map(|instrument| Sound::of(&instrument).synth().to_data());
+    once_with(move || tried_in(part, kind)).chain(moved_sounds)
 }
 
 /// A Modulators slot of a type, on, then with each of its settings moved; the slot alone where it has no modulator.
@@ -207,8 +220,8 @@ fn with_routes(sound: &Data, routes: Vec<Data>) -> Instrument {
     instrument(routed)
 }
 
-/// Whether a sound still holds a route it is opened with, or has dropped it.
-fn holds_route(sound: &Data, route: &Data) -> bool {
+/// Whether a sound still has a route it is opened with, or has dropped it.
+fn has_route(sound: &Data, route: &Data) -> bool {
     let opened = with_routes(sound, vec![route.clone()]);
     let routes = Sound::of(&opened).synth().items(MATRIX);
     routes.iter().any(|held| held.get(spec::SOURCE).is_some())
@@ -223,29 +236,28 @@ struct RouteTrial {
 }
 
 impl RouteTrial {
-    /// The first type of the place that offers the route, and the sounds that the type is tried in.
-    fn first_offering_type(&self) -> Option<(&'static str, Vec<Data>)> {
-        let mut types = self.place.types().into_iter().map(|kind| (kind, self.place.sounds(kind)));
-        types.find(|(_, sounds)| holds_route(&sounds[0], &self.route))
+    /// The route's Source, Via and Destination, as a set file names them.
+    fn name(&self) -> String {
+        let word = |end: &str| self.route.get(end).and_then(Data::as_str).unwrap_or_default();
+        [spec::SOURCE, spec::VIA, spec::DESTINATION].map(word).join(" ")
     }
 
-    /// The route, named by its place and the type it is tried on, where no sound of that type plays it, or where no
-    /// type offers it.
-    fn unheard(&self) -> Option<String> {
-        let RouteTrial { place, route, listening } = self;
-        let Some((kind, sounds)) = self.first_offering_type() else {
-            return Some(format!("{place:?}, no type: {route:?}"));
+    /// The first type of the place that offers the route.
+    fn first_offering_type(&self) -> Option<&'static str> {
+        let is_offered = |kind: &&'static str| {
+            self.place.sounds(kind).next().is_some_and(|sound| has_route(&sound, &self.route))
         };
-        let is_heard = |sound: &Data| {
-            let routed = listening.iter().chain([route]).cloned().collect();
-            let (without, with) =
-                (with_routes(sound, listening.clone()), with_routes(sound, routed));
-            ways_played(sound).into_iter().any(|(way, techniques)| {
-                differs(&way.played(&without, techniques), &way.played(&with, techniques))
-            })
-        };
-        let is_unheard = !sounds.iter().any(is_heard);
-        is_unheard.then(|| format!("{place:?} {kind}: {route:?}"))
+        self.place.types().into_iter().find(is_offered)
+    }
+
+    /// Whether a sound plays differently with the route than without it, in one of the ways it plays.
+    fn is_heard_in(&self, sound: &Data) -> bool {
+        let RouteTrial { route, listening, .. } = self;
+        let routed = listening.iter().chain([route]).cloned().collect();
+        let (without, with) = (with_routes(sound, listening.clone()), with_routes(sound, routed));
+        ways_played(sound).into_iter().any(|(way, techniques)| {
+            differs(&way.played(&without, techniques), &way.played(&with, techniques))
+        })
     }
 }
 
@@ -273,19 +285,15 @@ fn every_route() -> Vec<RouteTrial> {
 }
 
 /// Each source a part offers, as a route's Source and as its Via, and each destination changes the sound that a type
-/// offering it plays, plainly or with one of its techniques. Each is tried on one type, the first that offers it. The
-/// routes are shared among threads.
-#[test]
-fn every_route_a_part_offers_is_heard() {
-    let unheard = map_on_threads(&every_route(), RouteTrial::unheard);
-    let unheard: Vec<String> = unheard.into_iter().flatten().collect();
-    assert!(unheard.is_empty(), "offered, and heard in no sound: {unheard:#?}");
+/// offering it plays, plainly or with one of its techniques. Each is tried on one type, the first that offers it.
+fn every_route_a_part_offers_is_heard(trial: &RouteTrial) {
+    let kind = trial.first_offering_type().expect("a type that offers the route");
+    let is_heard = trial.place.sounds(kind).any(|sound| trial.is_heard_in(&sound));
+    assert!(is_heard, "{kind} offers it, and it is heard in no sound");
 }
 
-/// A sound of a type of oscillators holds a route from its wave, to its pitch, its Detune and its Fine wherever the
-/// type plays voices, whose pitch and wave are the voice's own, and nowhere else: a drum's and a kit's hits have
-/// neither.
-#[test]
+/// A sound of a type of oscillators has a route from its wave, to its pitch, its Detune and its Fine wherever the type
+/// plays voices, whose pitch and wave are the voice's own, and nowhere else: a drum's and a kit's hits have neither.
 fn every_type_that_plays_voices_offers_its_wave_its_pitch_and_its_tuning() {
     let tuned = [Destination::Pitch, Destination::Detune, Destination::Fine];
     let to_tuning = tuned.map(|moves| route(spec::VELOCITY, destination_word(moves), FULL_AMOUNT));
@@ -293,8 +301,8 @@ fn every_type_that_plays_voices_offers_its_wave_its_pitch_and_its_tuning() {
     for entry in oscillators::REGISTRY {
         let sound = tried_in(OSCILLATORS, entry.name);
         for route in to_tuning.iter().chain([&from_wave]) {
-            let holds = holds_route(&sound, route);
-            assert_eq!(holds, entry.plays.has_voices(), "{}: {route:?}", entry.name);
+            let is_offered = has_route(&sound, route);
+            assert_eq!(is_offered, entry.plays.has_voices(), "{}: {route:?}", entry.name);
         }
     }
 }
@@ -355,7 +363,6 @@ impl OfferedNames {
 
 /// Every type that plays voices offers Osc (All) to read, and its Pitch, Detune and Fine to move. A type of one
 /// oscillator offers the same again as Osc 1, so that a route made to either goes on under it.
-#[test]
 fn every_type_offers_all_its_oscillators_and_the_only_one_as_osc_1() {
     for entry in oscillators::REGISTRY {
         let names = OfferedNames::of(entry.name);
@@ -370,7 +377,6 @@ fn every_type_offers_all_its_oscillators_and_the_only_one_as_osc_1() {
 
 /// Of the types with several oscillators, Asheville, Drone and Growl offer by number those they tune one by one, Osc 1
 /// to read among them; the others tune none alone, and offer no Osc 1.
-#[test]
 fn a_type_of_several_oscillators_offers_osc_1_only_where_it_plays_it_alone() {
     let several = oscillators::REGISTRY.iter().filter(|it| it.count == OscillatorCount::Several);
     for entry in several {
@@ -386,7 +392,6 @@ fn a_type_of_several_oscillators_offers_osc_1_only_where_it_plays_it_alone() {
 }
 
 /// Every synth lists a note's Accent and its Glide under a route's Source and under its Via, whatever its oscillators.
-#[test]
 fn every_synth_lists_accent_and_glide_under_source_and_under_via() {
     let unrouted = Data::map_of(Vec::new());
     for entry in oscillators::REGISTRY {
@@ -401,29 +406,28 @@ fn every_synth_lists_accent_and_glide_under_source_and_under_via() {
     }
 }
 
-/// The names that stand more than once among some.
+/// The names that are more than once among some.
 fn repeated(names: &[String]) -> Vec<String> {
     let is_repeated = |(at, name): &(usize, &String)| names[..*at].contains(name);
     names.iter().enumerate().filter(is_repeated).map(|(_, name)| name.clone()).collect()
 }
 
-/// The names the pickers of a type's sounds show twice, over every way its settings stand, and where a route moves
+/// The names the pickers of a type's sounds show twice, with each of its settings moved, and where a route moves
 /// something the type plays, listed or not.
 fn repeated_in_pickers(place: OfferingPlace, kind: &'static str) -> Vec<String> {
-    let sounds = place.sounds(kind);
+    let sounds: Vec<Data> = place.sounds(kind).collect();
     let unrouted = Data::map_of(Vec::new());
     let as_set = sounds.iter().flat_map(|sound| ENDS.map(|end| picked(sound, &unrouted, end)));
     let every_route =
         offered().destinations.iter().map(|to| route(spec::VELOCITY, &to.word, FULL_AMOUNT));
     let routed = every_route
-        .filter(|route| holds_route(&sounds[0], route))
+        .filter(|route| has_route(&sounds[0], route))
         .map(|route| picked(&sounds[0], &route, DESTINATION.id()));
     let repeats = as_set.chain(routed).flat_map(|names| repeated(&names));
     repeats.map(|name| format!("{place:?} {kind}: {name}")).collect()
 }
 
 /// No Source, Via or Moves picker shows one name twice, whatever type each part of the sound is.
-#[test]
 fn no_picker_of_a_route_shows_a_name_twice() {
     let parts = [OSCILLATORS, SoundWords::FILTER, spec::AMP].into_iter().chain(ENVELOPE_PARTS);
     let places = parts.map(OfferingPlace::Part).chain([OfferingPlace::Slot, OfferingPlace::Block]);
@@ -489,9 +493,9 @@ impl TunedAlone {
         with_setting(OSCILLATORS, sound(&typed.collect::<Vec<_>>()))
     }
 
-    /// Holds that a route to one oscillator's Pitch, Detune or Fine is heard on that oscillator and leaves the other the
-    /// same sample for sample.
-    fn hold_apart(&self, moved: usize, tuning: &str) {
+    /// Asserts that a route to one oscillator's Pitch, Detune or Fine is heard on that oscillator and leaves the other
+    /// the same sample for sample.
+    fn assert_only_one_moves(&self, moved: usize, tuning: &str) {
         let to_it = route(
             spec::VELOCITY,
             &format!("osc{}_{}", moved + 1, tuning.to_lowercase()),
@@ -511,12 +515,11 @@ impl TunedAlone {
 
 /// On Asheville, Drone and Growl a route to one oscillator's Pitch, Detune or Fine moves that oscillator and leaves the
 /// other where it is: Drone's further voices each follow the oscillator they play as.
-#[test]
 fn a_route_to_one_oscillator_leaves_the_other_where_it_is() {
     let moves = [0, 1].into_iter().flat_map(|moved| TUNING_NAMES.map(|tuning| (moved, tuning)));
     for (moved, tuning) in moves {
         for kind in &TUNED_ALONE {
-            kind.hold_apart(moved, tuning);
+            kind.assert_only_one_moves(moved, tuning);
         }
     }
 }

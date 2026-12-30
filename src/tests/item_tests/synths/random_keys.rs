@@ -5,6 +5,7 @@
 //! them on each oscillator, filter and amp type: the sound plays the same worked out in spans as one sample at a time,
 //! and never jumps from one sample to the next by a click.
 
+use libtest_mimic::Trial;
 use llamatron_backend::constants::wire::event::{
     CONTROL, NOTE_OFF, NOTE_ON, TEMPO_COARSE, TEMPO_FINE,
 };
@@ -15,16 +16,16 @@ use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
 use llamatron_synthesis::constants::file_format::{FilterSharingWords, SoundWords};
 use llamatron_synthesis::constants::spec::{self, ENVELOPES, FILTER_SHARING, LFOS, OSCILLATORS};
 use llamatron_synthesis::dsp::testing::{largest_jump, CLICK_ABOVE};
-use llamatron_synthesis::dsp::threads::map_on_threads;
 use llamatron_synthesis::synth::note_details::NoteDetails;
 use llamatron_synthesis::synth::oscillators::{self, Suitability};
 use llamatron_synthesis::synth::{amp, filters};
 use llamatron_tests::sounds::list;
-
-use crate::synths::testing::{
+use llamatron_tests::synth_playing::{
     largest_difference, played_in_spans, route, shares_source, sound, text, typed, whole, CHUNK,
     ONE_SAMPLE, SAME_WITHIN, UNDER_THE_LIMITER,
 };
+
+use crate::item_test::test_of_each;
 
 /// How long the keys are played, in chunks, how many keys are pressed, and in how many chunks from the start, so that
 /// the last rings out.
@@ -60,8 +61,25 @@ const SHARED_SOURCE_APART: f32 = 0.15;
 /// How many envelopes a sound has.
 const ENVELOPE_COUNT: usize = 3;
 
-/// One patch of the walk: its name for a failure's message, its sound, and whether its keys sound from one tone source
-/// they share, which plays in spans of its own.
+/// The tests of this file, one for each engine that the moves are played on and one for each patch.
+pub(super) fn tests() -> Vec<Trial> {
+    let taken = |name: &&str| oscillators::is_taken(name, Suitability::Any) && !shares_source(name);
+    let engines = oscillators::REGISTRY.iter().map(|entry| entry.name).filter(taken);
+    let mut tests = test_of_each(
+        engines.collect(),
+        |engine| engine.to_string(),
+        every_event_takes_effect_at_its_own_sample,
+    );
+    tests.extend(test_of_each(
+        every_patch(),
+        |patch| patch.name.clone(),
+        random_keys_play_the_same_in_spans_as_one_sample_at_a_time_and_never_click,
+    ));
+    tests
+}
+
+/// One patch of the walk: its name, its sound, and whether its keys sound from one tone source they share, which plays
+/// in spans of its own.
 struct WalkedPatch {
     name: String,
     sound: Data,
@@ -70,7 +88,7 @@ struct WalkedPatch {
 
 /// The types a walked patch is made of: its oscillators', its filter's, its amp's, and the one that all its envelopes
 /// are, or none where they are its oscillators' own.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy)]
 struct PatchTypes {
     engine: &'static str,
     filter: &'static str,
@@ -86,6 +104,15 @@ const PLAIN: PatchTypes = PatchTypes {
     envelopes: None,
 };
 
+impl PatchTypes {
+    /// The types' names, those of its envelopes where the patch gives them.
+    fn name(self) -> String {
+        let PatchTypes { engine, filter, amp, envelopes } = self;
+        let given = [Some(engine), Some(filter), Some(amp), envelopes].into_iter().flatten();
+        given.collect::<Vec<_>>().join(" ")
+    }
+}
+
 impl WalkedPatch {
     /// The patch of some types, each at its defaults.
     fn from_types(types: PatchTypes) -> WalkedPatch {
@@ -98,7 +125,7 @@ impl WalkedPatch {
         let all_of = |kind| list(vec![typed(kind); ENVELOPE_COUNT]);
         pairs.extend(types.envelopes.map(|kind| (ENVELOPES, all_of(kind))));
         WalkedPatch {
-            name: format!("{types:?}"),
+            name: types.name(),
             sound: sound(&pairs),
             shares_source: shares_source(types.engine),
         }
@@ -218,21 +245,12 @@ fn moved_sound(engine: &str, sharing: &str) -> Data {
 /// the notes share with an LFO on the pitch: a note let go, a CC and a tempo each take effect at their own sample, as a
 /// note starting does, never from the start of the span they fall in; a shared filter rings on through spans where
 /// no voice sounds; and the table's band moves at the same samples however the spans are cut.
-#[test]
-fn every_event_takes_effect_at_its_own_sample() {
-    let taken = |name: &&str| oscillators::is_taken(name, Suitability::Any) && !shares_source(name);
-    let mut failures = Vec::new();
-    for engine in oscillators::REGISTRY.iter().map(|entry| entry.name).filter(taken) {
-        for sharing in [FilterSharingWords::PER_NOTE, FilterSharingWords::SHARED] {
-            let (in_spans, exact) =
-                in_spans_and_exact(&moved_sound(engine, sharing), keys_and_moves);
-            let difference = largest_difference(&in_spans, &exact);
-            if difference > SAME_WITHIN {
-                failures.push(format!("{engine}, {sharing}: apart by {difference}"));
-            }
-        }
+fn every_event_takes_effect_at_its_own_sample(engine: &&'static str) {
+    for sharing in [FilterSharingWords::PER_NOTE, FilterSharingWords::SHARED] {
+        let (in_spans, exact) = in_spans_and_exact(&moved_sound(engine, sharing), keys_and_moves);
+        let difference = largest_difference(&in_spans, &exact);
+        assert!(difference <= SAME_WITHIN, "{engine}, {sharing}: apart by {difference}");
     }
-    assert!(failures.is_empty(), "{failures:#?}");
 }
 
 /// How far a patch's keys sound apart in spans from one sample at a time, where that is further than SAME_WITHIN. An
@@ -260,15 +278,10 @@ fn click_in_spans(patch: &WalkedPatch, in_spans: &[f32], exact: &[f32]) -> Optio
 /// there), and never click, on each oscillator, filter and amp type and with the envelopes as Vactrols, each tried once
 /// with plain types for the other parts; an engine whose keys share one tone source is checked for clicks alone. Each
 /// patch is played once for both, and a failure names which of the two it is.
-#[test]
-fn random_keys_play_the_same_in_spans_as_one_sample_at_a_time_and_never_click() {
-    let failures_of = |patch: &WalkedPatch| {
-        let (in_spans, exact) = in_spans_and_exact(&patch.sound, keys);
-        let difference = difference_in_spans(patch, &in_spans, &exact);
-        let click = click_in_spans(patch, &in_spans, &exact);
-        let found = [difference, click].into_iter().flatten();
-        found.map(|failure| format!("{}: {failure}", patch.name)).collect::<Vec<_>>()
-    };
-    let failures = map_on_threads(&every_patch(), failures_of).concat();
-    assert!(failures.is_empty(), "{failures:#?}");
+fn random_keys_play_the_same_in_spans_as_one_sample_at_a_time_and_never_click(patch: &WalkedPatch) {
+    let (in_spans, exact) = in_spans_and_exact(&patch.sound, keys);
+    let difference = difference_in_spans(patch, &in_spans, &exact);
+    let click = click_in_spans(patch, &in_spans, &exact);
+    let failures: Vec<String> = [difference, click].into_iter().flatten().collect();
+    assert!(failures.is_empty(), "{}: {failures:#?}", patch.name);
 }

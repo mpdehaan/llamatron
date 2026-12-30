@@ -7,8 +7,7 @@ use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::OSCILLATORS;
 use llamatron_synthesis::synth::oscillators::organ::constants as organ;
 use llamatron_tests::sounds::list;
-
-use crate::synths::testing::{differs, instrument, played, route, sound, typed};
+use llamatron_tests::synth_playing::{differs, instrument, played, route, sound, typed};
 
 /// An Organ whose Mod Matrix routes velocity to a destination by an amount in percent.
 fn organ_moved(destination: &str, amount: i128) -> Vec<f32> {

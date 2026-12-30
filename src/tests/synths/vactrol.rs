@@ -9,8 +9,7 @@ use llamatron_backend::instrument::patch::Patch;
 use llamatron_core::data::Data;
 use llamatron_synthesis::constants::spec::{self, ENVELOPES, OSCILLATORS};
 use llamatron_tests::sounds::{list, sent_spec};
-
-use crate::synths::testing::{
+use llamatron_tests::synth_playing::{
     energy_of, first_note, instrument, sound, text, typed, whole, CHUNK, RATE,
 };
 

@@ -111,6 +111,7 @@ Other tools used include:
 | [toml_edit](https://github.com/toml-rs/toml) | the toml-rs contributors | MIT or Apache-2.0 | Reading the crates' manifests and the lint limits for those checks (`development/checks/src/crate_lines.rs`) |
 | [sha2](https://github.com/RustCrypto/hashes) | the RustCrypto Developers | MIT or Apache-2.0 | The checksums of the comparisons' recorded answers (`development/helper/src/digests.rs`) |
 | [assert_no_alloc](https://github.com/Windfisch/rust-assert-no-alloc) | Florian Jung | BSD-1-Clause | The tests that the audio callback allocates nothing (`src/backend/src/engine/tests.rs`) |
+| [libtest-mimic](https://github.com/LukasKalbertodt/libtest-mimic) | Lukas Kalbertodt | MIT or Apache-2.0 | Showing each item of a list as a test of its own, with the item's name (`src/tests/item_tests/`) |
 | [cargo-nextest](https://github.com/nextest-rs/nextest) | the nextest contributors | MIT or Apache-2.0 | Running the tests, each in a process of its own (`make -f Makefile.dev check`) |
 | [cargo-deny](https://github.com/EmbarkStudios/cargo-deny) | Embark Studios and Jake Shadle | MIT or Apache-2.0 | Checking that the license of every library is compatible with llamatron's (`src/deny.toml`) |
 | [cargo-machete](https://github.com/bnjbvr/cargo-machete) | Benjamin Bouvier | MIT | Finding libraries a crate names and does not use |

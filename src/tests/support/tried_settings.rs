@@ -20,9 +20,9 @@ use llamatron_synthesis::synth::oscillators::guitar::constants as guitar;
 use llamatron_synthesis::synth::oscillators::organ::constants as organ;
 use llamatron_synthesis::synth::oscillators::{plays, Polyphony};
 use llamatron_synthesis::synth::sound::{editor, offered_types, VOICE_PARTS};
-use llamatron_tests::sounds::{list, modded_only, moved, shown_rows};
 
-use crate::synths::testing::{instrument, route, sound, text, typed, whole, with_sound};
+use crate::sounds::{list, modded_only, moved, shown_rows};
+use crate::synth_playing::{instrument, route, sound, text, typed, whole, with_sound};
 
 /// Drone's Tangle, up so that its oscillators bend each other, where Lean sets which is bent harder.
 const DRONE_TANGLE: i128 = 80;
@@ -63,24 +63,45 @@ const TRIED_PITCH_AMOUNT_PERCENT: i128 = 20;
 /// The basic oscillator's detune, in cents, so that its tried pulse beats.
 const TRIED_DETUNE_CENTS: i128 = 7;
 
-/// Every setting tried of every type of every part: its part, the part's type and the setting.
-pub(crate) fn every_tried_setting() -> Vec<(&'static str, &'static str, &'static str)> {
-    VOICE_PARTS
-        .iter()
-        .flat_map(|part| {
-            offered_types(part).into_iter().map(move |(part_type, _)| (*part, part_type))
-        })
-        .flat_map(|(part, part_type)| {
-            tried_settings(part, part_type)
-                .into_iter()
-                .map(move |setting| (part, part_type, setting))
-        })
-        .collect()
+/// A type of a voice's part whose settings are tried.
+pub struct TriedType {
+    pub part: &'static str,
+    pub part_type: &'static str,
+}
+
+impl TriedType {
+    /// Every type of every part that has settings to try.
+    pub fn every() -> Vec<TriedType> {
+        let types_of = |part: &'static str| {
+            offered_types(part).into_iter().map(move |(part_type, _)| TriedType { part, part_type })
+        };
+        VOICE_PARTS
+            .into_iter()
+            .flat_map(types_of)
+            .filter(|tried| edited_type(tried.part, tried.part_type).is_some())
+            .collect()
+    }
+
+    /// The part's name and the type's.
+    pub fn name(&self) -> String {
+        format!("{} {}", self.part, self.part_type)
+    }
+
+    /// The problems that a function finds with the type's settings, given the part, the type and each setting.
+    pub fn problems(
+        &self,
+        problem_of: impl Fn(&'static str, &str, &str) -> Option<String>,
+    ) -> Vec<String> {
+        tried_settings(self.part, self.part_type)
+            .into_iter()
+            .filter_map(|setting| problem_of(self.part, self.part_type, setting))
+            .collect()
+    }
 }
 
 /// The sound a type of part is tried in: a synth whose other parts let the part be heard, such as a held envelope's
 /// sustain or a filter at a cutoff Env2 moves.
-pub(crate) fn tried_in(part: &str, part_type: &str) -> Data {
+pub fn tried_in(part: &str, part_type: &str) -> Data {
     let oscillators =
         if part == OSCILLATORS { oscillators_of(part_type) } else { one_saw_oscillator() };
     let filter = if part == SoundWords::FILTER {
@@ -246,12 +267,16 @@ fn switched_on() -> Data {
     Data::Bool(true)
 }
 
+/// The object that edits a type whose settings are tried: none for a type no object edits, nor for a kit's oscillators,
+/// which show no row of their own, since the kit's tests try its voices.
+fn edited_type(part: &str, part_type: &str) -> Option<SavedObjectAccess> {
+    editor(part, part_type).filter(|_| plays(part_type) != Polyphony::Kit)
+}
+
 /// The settings of a type tried: each its object writes, but a list it holds, and each a row of its page shows in the
-/// sound it is tried in, such as the first of Basic's oscillators'. None for a type no object edits, nor for a kit's
-/// oscillators, which show no row of their own: the kit's tests try its voices.
-fn tried_settings(part: &str, part_type: &str) -> Vec<&'static str> {
-    let Some(editor) = editor(part, part_type).filter(|_| plays(part_type) != Polyphony::Kit)
-    else {
+/// sound it is tried in, such as the first of Basic's oscillators'.
+pub fn tried_settings(part: &str, part_type: &str) -> Vec<&'static str> {
+    let Some(editor) = edited_type(part, part_type) else {
         return Vec::new();
     };
     let held = Sound::of(&instrument(tried_in(part, part_type))).part(part);
@@ -268,18 +293,18 @@ fn tried_settings(part: &str, part_type: &str) -> Vec<&'static str> {
 
 /// A setting of one type of part as it is tried: the instrument with the settings the setting needs to be heard, its
 /// part's data, the row its page shows for it and the part's object, which stores a value through the row.
-pub(crate) struct TriedRow {
-    pub(crate) base: Instrument,
+pub struct TriedRow {
+    pub base: Instrument,
     part: &'static str,
     held: Data,
-    pub(crate) row: ObjectRow,
+    pub row: ObjectRow,
     editor: SavedObjectAccess,
 }
 
 impl TriedRow {
     /// A setting of a type of part, named by its part, type and setting, with the settings it needs to be heard; an
     /// error naming it where its page shows no row for it there, and None for a type no object edits.
-    pub(crate) fn of(
+    pub fn of(
         part: &'static str,
         part_type: &str,
         setting: &str,
@@ -300,12 +325,12 @@ impl TriedRow {
     }
 
     /// The values the row is moved to: each of its choices, the ends of its range, or a switch each way.
-    pub(crate) fn values(&self) -> Vec<PlainValue> {
+    pub fn values(&self) -> Vec<PlainValue> {
         moved(&self.row.facts)
     }
 
     /// The instrument with the setting at a value, as the page stores it; None where the part refuses the value.
-    pub(crate) fn with_value(&self, value: &PlainValue) -> Option<Instrument> {
+    pub fn with_value(&self, value: &PlainValue) -> Option<Instrument> {
         let changed = (self.editor.store)(&self.held, &Data::Null, self.row.key, value).ok()?;
         let mut synth = Sound::of(&self.base).synth().clone();
         synth.set_part(self.part, changed);
@@ -314,11 +339,11 @@ impl TriedRow {
 }
 
 /// An effect's Mix at its fullest.
-pub(crate) const FULL_MIX: i128 = 100;
+pub const FULL_MIX: i128 = 100;
 
 /// An effect's block at a Mix in each combination of its choices it is tried in: at its defaults, and at each choice of
 /// each of its settings of choices, as the page stores it (an analog delay's start in the Analog mode).
-pub(crate) fn effect_variants(effect: &str, mix: i128) -> Vec<Data> {
+pub fn effect_variants(effect: &str, mix: i128) -> Vec<Data> {
     let plain = sound(&[(spec::EFFECT, text(effect)), (spec::MIX, whole(mix))]);
     let Some(editor) = editor(spec::EFFECTS, effect) else {
         return vec![plain];
@@ -332,7 +357,7 @@ pub(crate) fn effect_variants(effect: &str, mix: i128) -> Vec<Data> {
 }
 
 /// An effect's block with one of its rows at a value, as the page stores it; None where the effect refuses the value.
-pub(crate) fn stored(
+pub fn stored(
     editor: &SavedObjectAccess,
     block: &Data,
     key: RowIndex,
@@ -346,15 +371,15 @@ pub(crate) fn stored(
 
 /// A setting of an effect as it is tried: the effect's object, its block at full Mix in the first combination of its
 /// choices the setting shows in, and the setting's row there.
-pub(crate) struct EffectRow {
-    pub(crate) editor: SavedObjectAccess,
-    pub(crate) block: Data,
-    pub(crate) row: ObjectRow,
+pub struct EffectRow {
+    pub editor: SavedObjectAccess,
+    pub block: Data,
+    pub row: ObjectRow,
 }
 
 /// Every setting an effect's page shows, each once, in the first combination of the effect's choices it shows in; none
 /// for an effect no object edits.
-pub(crate) fn effect_rows(effect: &str) -> Vec<EffectRow> {
+pub fn effect_rows(effect: &str) -> Vec<EffectRow> {
     let Some(editor) = editor(spec::EFFECTS, effect) else {
         return Vec::new();
     };

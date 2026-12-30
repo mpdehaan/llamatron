@@ -12,9 +12,9 @@ use llamatron_synthesis::synth::oscillators::guitar::constants::{
     FOUR_STRING_DROP_D, FOUR_STRING_HALF_STEP_DOWN, HALF_STEP_DOWN, NAME, OPEN_D, OPEN_E, OPEN_G,
     STANDARD, TUNING, WHOLE_STEP_DOWN,
 };
+use llamatron_tests::synth_playing::{cents, instrument, pitch_near, placed_marks, sound, text};
 
 use crate::synths::guitar_lines::{between, line_note, played_line, SIXTEENTH};
-use crate::synths::testing::{cents, instrument, pitch_near, placed_marks, sound, text};
 
 /// A mode of the Guitar, its Tuning's file key, a tuning, and the notes of its open strings by MIDI number, the lowest
 /// string's first.

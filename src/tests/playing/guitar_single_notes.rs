@@ -19,10 +19,10 @@ use llamatron_synthesis::synth::oscillators::guitar::constants::NAME;
 use llamatron_tests::exported_sound::exported_set;
 use llamatron_tests::scenarios::pattern_of;
 use llamatron_tests::sounds::{built_in, settings};
+use llamatron_tests::synth_playing::{power_at, RATE};
 
 use super::guitar_strums::{accompanied_song_of, strums, style_of};
 use crate::synths::guitar_lines::decibels;
-use crate::synths::testing::{power_at, RATE};
 
 /// The clip's quarter notes, as degrees of C major and octaves: a C major triad that sounds for the whole bar, and a D,
 /// an F and an A over it, none of them a note of the chord or an octave of one.

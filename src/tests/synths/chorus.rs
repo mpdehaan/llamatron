@@ -9,8 +9,9 @@ use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, OSCILLATORS};
 use llamatron_synthesis::effects::chorus::constants;
 use llamatron_tests::sounds::list;
-
-use crate::synths::testing::{differs, instrument, played, sound, text, whole, HELD_SECONDS, RATE};
+use llamatron_tests::synth_playing::{
+    differs, instrument, played, sound, text, whole, HELD_SECONDS, RATE,
+};
 
 /// Basic's one sine, alone or through the effects given.
 fn sine_through(effects: Vec<Data>) -> Vec<f32> {

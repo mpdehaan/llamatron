@@ -18,8 +18,7 @@ use llamatron_synthesis::synth::note_details::{NoteDetails, NoteMarks};
 use llamatron_synthesis::synth::oscillators::speech::{LineFit, SaidLine};
 use llamatron_synthesis::synth::oscillators::{self, Suitability};
 use llamatron_tests::sounds::list;
-
-use crate::synths::testing::{
+use llamatron_tests::synth_playing::{
     energy_of, engine_of, instrument, placed_chord, route, sound, struck, text, typed, whole, PITCH,
 };
 

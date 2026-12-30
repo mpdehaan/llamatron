@@ -2,8 +2,8 @@
 # Copyright (C) 2026  Michael DeHaan
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# The tests that read a set or use several crates (.claude/rules/TESTING.md, "The kinds of test"), a test program a
-# subject, each in a folder of its own. No part of it is built into llamatron.
+# The tests that read a set or use several crates (.claude/rules/TESTING.md, "The kinds of test"), each subject in a
+# folder of its own. No part of it is built into llamatron.
 [package]
 name = "llamatron-tests"
 version = "0.1.0"
@@ -23,6 +23,13 @@ doctest = false
 name = "tests"
 path = "main.rs"
 
+# Each item of a list that a test goes through is a test of its own here, which Rust's own test harness has no way to
+# make.
+[[test]]
+name = "item_tests"
+path = "item_tests/main.rs"
+harness = false
+
 [dependencies]
 # The synthesis crate's testing feature gives the limits and the readings that the synths' tests check a sound with.
 llamatron-synthesis = { path = "../synthesis", features = ["testing"] }
@@ -39,6 +46,7 @@ llamatron-music-theory = { path = "../music_theory" }
 
 # Only the tests read MIDI files and an import's choices and write exports; the shared support does not.
 [dev-dependencies]
+libtest-mimic = "0.8"
 llamatron-exporters = { path = "../exporters" }
 llamatron-importers = { path = "../importers" }
 llamatron-test-plugins = { path = "test_plugins" }

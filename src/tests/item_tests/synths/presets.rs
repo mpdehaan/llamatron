@@ -8,6 +8,7 @@
 
 use std::collections::BTreeSet;
 
+use libtest_mimic::Trial;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings as _};
 use llamatron_core::editing::edited::SavedObject as _;
@@ -19,7 +20,6 @@ use llamatron_synthesis::constants::spec::{self, EFFECTS, KIT_VOICES, LFOS, MATR
 use llamatron_synthesis::dsp::testing::decibels;
 use llamatron_synthesis::dsp::testing::loudness::integrated_loudness;
 use llamatron_synthesis::dsp::testing::speaker_limits::SpeakerLimit;
-use llamatron_synthesis::dsp::threads::map_on_threads;
 use llamatron_synthesis::synth::matrix::settings::MatrixRoute;
 use llamatron_synthesis::synth::matrix::{SOURCE, VIA};
 use llamatron_synthesis::synth::modulators::LFO_COUNT;
@@ -33,9 +33,10 @@ use llamatron_synthesis::synth::sound::list_item::SoundListItem as _;
 use llamatron_synthesis::synth::sound::modulator_slot::ModulatorSlot;
 use llamatron_synthesis::synth::sound::{editor, SoundContext, SynthSound, VOICE_PARTS};
 use llamatron_tests::exported_sound::exported_preset;
+use llamatron_tests::synth_playing::{held_for, instrument, RATE};
 
+use crate::item_test::test_of_each;
 use crate::synths::matrix_offers::picked;
-use crate::synths::testing::{held_for, instrument, RATE};
 
 /// The most a preset's level may stand from the first's, in decibels: twice or half its amplitude.
 const MOST_APART_DECIBELS: f64 = 6.0;
@@ -59,6 +60,15 @@ const CENTS_AN_OCTAVE: f64 = 1200.0;
 const PITCHED: f64 = 0.8;
 const LESS_ALIKE: f64 = 0.05;
 
+/// The tests of this file, one for each type of oscillators.
+pub(super) fn tests() -> Vec<Trial> {
+    test_of_each(
+        oscillators::REGISTRY.iter().collect(),
+        |entry| entry.name.to_string(),
+        every_preset_is_a_sound_of_its_type_in_tune_and_as_loud_as_its_first,
+    )
+}
+
 /// A preset with the type it is of.
 struct TypePreset {
     entry: &'static OscillatorEntry,
@@ -79,14 +89,6 @@ struct PlayedPreset {
 }
 
 impl TypePreset {
-    /// Every preset of every type, in the registry's order.
-    fn every() -> Vec<TypePreset> {
-        let of = |entry: &'static OscillatorEntry| {
-            entry.presets.iter().map(move |preset| TypePreset { entry, preset })
-        };
-        oscillators::REGISTRY.iter().flat_map(of).collect()
-    }
-
     /// What of the preset's data is not a sound its type plays, and what its playing breaks.
     fn play(&self) -> PlayedPreset {
         let mut failures = self.stray_words();
@@ -363,28 +365,35 @@ fn decibels_apart(level: &PresetLevel, first: &PresetLevel) -> f64 {
     by_loudness.min((level.loudest - first.loudest).abs())
 }
 
-/// Every preset of every type is named once in its type and is a sound its type plays, heard, under the ceiling, in tune
+/// What is wrong with a preset as it is heard beside the first of its heading: what its playing broke, a note out of
+/// tune where the first's are in tune, and a level far from the first's.
+fn problems_beside(heard: &PlayedPreset, first: &PlayedPreset) -> Vec<String> {
+    let mut problems = heard.failures.clone();
+    if first.out_of_tune.is_empty() {
+        problems.extend(heard.out_of_tune.iter().cloned());
+    }
+    let apart = decibels_apart(&heard.level, &first.level);
+    if apart > MOST_APART_DECIBELS {
+        problems.push(format!("{apart:.1} dB from the first"));
+    }
+    problems
+}
+
+/// Every preset of a type is named once in its type and is a sound its type plays, heard, under the ceiling, in tune
 /// where its type's plain sound is, and about as loud as the first of its type, or of its heading where the type's
-/// presets stand under headings.
-#[test]
-fn every_preset_is_a_sound_of_its_type_in_tune_and_as_loud_as_its_first() {
-    let every = TypePreset::every();
-    let played = map_on_threads(&every, TypePreset::play);
-    let mut failures: Vec<String> = oscillators::REGISTRY.iter().flat_map(list_problems).collect();
-    let list = |of: &TypePreset| (of.entry.name, of.preset.heading());
-    let mut first = 0;
-    for (place, (of, heard)) in every.iter().zip(&played).enumerate() {
-        if list(of) != list(&every[first]) {
-            first = place;
-        }
-        let name = format!("{}, {}", of.entry.name, of.preset.name());
-        failures.extend(heard.failures.iter().map(|problem| format!("{name}: {problem}")));
-        if played[first].out_of_tune.is_empty() {
-            failures.extend(heard.out_of_tune.iter().map(|problem| format!("{name}: {problem}")));
-        }
-        let apart = decibels_apart(&heard.level, &played[first].level);
-        if apart > MOST_APART_DECIBELS {
-            failures.push(format!("{name}: {apart:.1} dB from the first"));
+/// presets are under headings.
+fn every_preset_is_a_sound_of_its_type_in_tune_and_as_loud_as_its_first(
+    entry: &&'static OscillatorEntry,
+) {
+    let mut failures = list_problems(entry);
+    let is_one_heading = |one: &SoundPreset, next: &SoundPreset| one.heading() == next.heading();
+    for under_heading in entry.presets.chunk_by(is_one_heading) {
+        let played: Vec<PlayedPreset> =
+            under_heading.iter().map(|preset| TypePreset { entry, preset }.play()).collect();
+        for (preset, heard) in under_heading.iter().zip(&played) {
+            for problem in problems_beside(heard, &played[0]) {
+                failures.push(format!("{}: {problem}", preset.name()));
+            }
         }
     }
     assert!(failures.is_empty(), "{failures:#?}");

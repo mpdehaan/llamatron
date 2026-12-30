@@ -13,12 +13,12 @@ use llamatron_synthesis::synth::oscillators::guitar::constants::{
     BEND_AMOUNT, BEND_TIME, NAME, PALM_MUTE_DEPTH,
 };
 use llamatron_synthesis::synth::oscillators::guitar::{BEND, PALM_MUTE};
-
-use crate::synths::guitar_lines::{between, decibels};
-use crate::synths::testing::{
+use llamatron_tests::synth_playing::{
     cents, energy_of, energy_of_bin, engine_of, instrument, pitch_near, placed_marks, rendered,
     slot_named, sound, struck, text, whole, RATE,
 };
+
+use crate::synths::guitar_lines::{between, decibels};
 
 /// The note played: A below middle C, fretted on the G string at Position 0, so that it can be bent.
 const PITCH: f64 = 57.0;

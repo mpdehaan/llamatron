@@ -5,22 +5,23 @@
 //! envelope and filter, in the one voice of a synth, in the oldest of its busy voices and through a filter its notes
 //! share.
 
+use libtest_mimic::Trial;
 use llamatron_backend::constants::wire::event::NOTE_OFF;
 use llamatron_backend::engine::EngineEvent;
 use llamatron_core::data::Data;
 use llamatron_synthesis::constants::file_format::{FilterSharingWords, SoundWords};
 use llamatron_synthesis::constants::spec::{self, ENVELOPES, MATRIX, OSCILLATORS};
-use llamatron_synthesis::dsp::threads::map_on_threads;
 use llamatron_synthesis::synth::matrix::Source;
 use llamatron_synthesis::synth::note_details::NoteMarks;
 use llamatron_synthesis::synth::oscillators::REGISTRY;
 use llamatron_synthesis::synth::sound::offered_types;
 use llamatron_tests::sounds::{list, source_word};
-
-use crate::synths::testing::{
+use llamatron_tests::synth_playing::{
     engine_of, instrument, rendered, route, sent_details, sound, struck, text, typed, whole, CHUNK,
     PITCH, UNDER_THE_LIMITER,
 };
+
+use crate::item_test::{test, test_of_each};
 
 /// The sample the second note is first struck at, how many moments it is tried at and how far apart they are, so that
 /// one falls where the wave stands away from its middle; and how long after it the sounds are compared.
@@ -49,6 +50,14 @@ const ENVELOPES_TRIED: usize = 3;
 const BUSY_VOICES: i128 = 2;
 /// The least the loudest sample of a first note must reach, so that no trial compares silence.
 const LEAST_HEARD: f64 = 1e-3;
+
+/// The tests of this file, that of a note struck over another one for each sound.
+pub(super) fn tests() -> Vec<Trial> {
+    let mut tests =
+        test_of_each(struck_sounds(), StruckSound::name, a_note_struck_over_another_makes_no_click);
+    tests.push(test(a_gate_struck_again_opens_the_amp_with_no_click));
+    tests
+}
 
 /// What a second note is struck over.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -107,34 +116,32 @@ const PAIRS: [StruckPair; 3] = [
 ];
 const ALIKE: StruckPair = StruckPair { first: SOFT, second: SOFT, against: None };
 
-/// The types a trial's sound is made of, the routes of its Mod Matrix and what its second note is struck over.
-#[derive(Clone)]
-struct StruckTrial {
+/// The types a tried sound is made of and the route of its Mod Matrix, by its Source and Destination, or none.
+#[derive(Clone, Copy)]
+struct StruckSound {
     oscillators: &'static str,
     envelope: &'static str,
     filter: &'static str,
-    routes: Vec<Data>,
-    over: StruckOver,
+    route: Option<(&'static str, &'static str)>,
 }
 
-impl StruckTrial {
-    /// One saw through an ADSR and a Ladder, with no route.
-    fn plain(over: StruckOver) -> StruckTrial {
-        StruckTrial {
-            oscillators: spec::BASIC,
-            envelope: spec::ADSR,
-            filter: spec::LADDER,
-            routes: Vec::new(),
-            over,
-        }
-    }
+/// One saw through an ADSR and a Ladder, with no route.
+const PLAIN: StruckSound = StruckSound {
+    oscillators: spec::BASIC,
+    envelope: spec::ADSR,
+    filter: spec::LADDER,
+    route: None,
+};
 
+impl StruckSound {
     fn name(&self) -> String {
-        let StruckTrial { oscillators, envelope, filter, routes, over } = self;
-        format!("{oscillators}, {envelope}, {filter}, {routes:?}, {over:?}")
+        let StruckSound { oscillators, envelope, filter, route } = self;
+        let routed = route.map(|(source, destination)| format!(" {source} to {destination}"));
+        format!("{oscillators} {envelope} {filter}{}", routed.unwrap_or_default())
     }
 
-    fn sound(&self) -> Data {
+    /// The sound's data, with the voices and the filter that what a note is struck over needs.
+    fn data(&self, over: StruckOver) -> Data {
         let mut oscillators = typed(self.oscillators);
         if self.oscillators == spec::SPEECH {
             oscillators.set(spec::NOTE_TRIGGER, Data::Bool(true));
@@ -145,14 +152,15 @@ impl StruckTrial {
             (spec::RESONANCE, whole(RESONANCE_PERCENT)),
             (spec::ENV_AMOUNT, whole(0)),
         ]);
+        let routed = |(source, destination)| route(source, destination, ROUTED_AMOUNT);
         sound(&[
             (spec::VOLUME, whole(UNDER_THE_LIMITER)),
-            (spec::VOICES, whole(self.over.voices())),
-            (spec::FILTER_SHARING, text(self.over.sharing())),
+            (spec::VOICES, whole(over.voices())),
+            (spec::FILTER_SHARING, text(over.sharing())),
             (OSCILLATORS, oscillators),
             (ENVELOPES, list(vec![typed(self.envelope); ENVELOPES_TRIED])),
             (SoundWords::FILTER, filter),
-            (MATRIX, list(self.routes.clone())),
+            (MATRIX, list(self.route.map(routed).into_iter().collect())),
         ])
     }
 }
@@ -206,76 +214,52 @@ fn most_at_once(made: &Data, over: StruckOver, pair: StruckPair) -> f64 {
     shares.fold(0.0, f64::max)
 }
 
-/// No trial's second note makes a jump, louder than the first, softer or alike, and every trial's first is heard.
-fn assert_no_click(trials: &[StruckTrial]) {
-    let failures = map_on_threads(trials, |trial| {
-        let made = trial.sound();
-        let alone = played(&made, trial.over, SOFT, None);
-        let loudest = alone.iter().fold(0.0, |most: f64, sample| most.max(sample.abs()));
-        assert!(loudest > LEAST_HEARD, "{} is not heard: {loudest}", trial.name());
-        PAIRS
-            .iter()
-            .map(|pair| (pair, most_at_once(&made, trial.over, *pair)))
-            .filter(|(_, share)| *share > trial.over.most_at_once())
-            .map(|(pair, share)| format!("{} {pair:?}: {share:.3}", trial.name()))
-            .collect()
-    });
-    let failures: Vec<String> = failures.into_iter().flat_map(|each: Vec<String>| each).collect();
-    assert!(failures.is_empty(), "{} click: {failures:#?}", failures.len());
-}
-
-/// A trial of each change over each thing a note is struck over.
-fn over_each(change: impl Fn(StruckTrial) -> StruckTrial) -> impl Iterator<Item = StruckTrial> {
-    StruckOver::ALL.map(|over| change(StruckTrial::plain(over))).into_iter()
-}
-
-/// On every type of oscillators that plays voices, a note struck while another sounds, at another velocity or the same,
-/// makes no click.
-#[test]
-fn a_note_struck_over_another_makes_no_click_on_any_oscillators() {
+/// Every sound tried, each once: each type of oscillators that plays voices, each type of envelope and of filter, and
+/// each route from what a struck note changes at once to the filter or the level.
+fn struck_sounds() -> Vec<StruckSound> {
     let types = REGISTRY.iter().filter(|entry| entry.plays.has_voices());
-    let trials: Vec<StruckTrial> = types
-        .flat_map(|entry| over_each(|plain| StruckTrial { oscillators: entry.name, ..plain }))
-        .collect();
-    assert_no_click(&trials);
-}
-
-/// Nor through any type of envelope or of filter.
-#[test]
-fn a_note_struck_over_another_makes_no_click_through_any_envelope_or_filter() {
-    let envelopes = offered_types(spec::ENV1);
-    let filters = offered_types(SoundWords::FILTER);
-    let mut trials: Vec<StruckTrial> = Vec::new();
-    for (envelope, _) in envelopes {
-        trials.extend(over_each(|plain| StruckTrial { envelope, ..plain }));
-    }
-    for (filter, _) in filters {
-        trials.extend(over_each(|plain| StruckTrial { filter, ..plain }));
-    }
-    assert_no_click(&trials);
-}
-
-/// Nor through a route from what a struck note changes at once to the filter or the level.
-#[test]
-fn what_a_struck_note_changes_in_the_mod_matrix_makes_no_click() {
-    let sources = [Source::Velocity, Source::Random, Source::Lfo(0)];
+    let of_oscillators = types.map(|entry| StruckSound { oscillators: entry.name, ..PLAIN });
+    let envelopes = offered_types(spec::ENV1).into_iter().map(|(envelope, _)| envelope);
+    let of_envelopes = envelopes
+        .filter(|envelope| *envelope != PLAIN.envelope)
+        .map(|envelope| StruckSound { envelope, ..PLAIN });
+    let filters = offered_types(SoundWords::FILTER).into_iter().map(|(filter, _)| filter);
+    let of_filters = filters
+        .filter(|filter| *filter != PLAIN.filter)
+        .map(|filter| StruckSound { filter, ..PLAIN });
+    let sources = [Source::Velocity, Source::Random, Source::Lfo(0)].map(source_word);
     let destinations = [spec::CUTOFF, spec::RESONANCE, spec::AMP];
-    let trials: Vec<StruckTrial> = sources
-        .into_iter()
-        .flat_map(|source| destinations.map(|to| route(source_word(source), to, ROUTED_AMOUNT)))
-        .flat_map(|routed| {
-            over_each(move |plain| StruckTrial { routes: vec![routed.clone()], ..plain })
-        })
-        .collect();
-    assert_no_click(&trials);
+    let routes = sources.into_iter().flat_map(|from| destinations.map(|to| (from, to)));
+    let of_routes = routes.map(|route| StruckSound { route: Some(route), ..PLAIN });
+    of_oscillators.chain(of_envelopes).chain(of_filters).chain(of_routes).collect()
+}
+
+/// What clicks where a sound's second note is struck over something, louder than the first, softer or alike.
+fn clicks(tried: &StruckSound, over: StruckOver) -> Vec<String> {
+    let made = tried.data(over);
+    let alone = played(&made, over, SOFT, None);
+    let loudest = alone.iter().fold(0.0, |most: f64, sample| most.max(sample.abs()));
+    assert!(loudest > LEAST_HEARD, "{over:?}: the first note is not heard: {loudest}");
+    PAIRS
+        .iter()
+        .map(|pair| (pair, most_at_once(&made, over, *pair)))
+        .filter(|(_, share)| *share > over.most_at_once())
+        .map(|(pair, share)| format!("{over:?} {pair:?}: {share:.3}"))
+        .collect()
+}
+
+/// A note struck while another sounds, at another velocity or the same, makes no click.
+fn a_note_struck_over_another_makes_no_click(tried: &StruckSound) {
+    let clicks: Vec<String> =
+        StruckOver::ALL.into_iter().flat_map(|over| clicks(tried, over)).collect();
+    assert!(clicks.is_empty(), "{clicks:#?}");
 }
 
 /// Where the note's gate opens the Amp, To Amp being off, a note struck in a sounding voice opens it from where the last
-/// note's stood.
-#[test]
+/// note's was.
 fn a_gate_struck_again_opens_the_amp_with_no_click() {
     for over in [StruckOver::OneVoice, StruckOver::OldestVoice] {
-        let mut made = StruckTrial::plain(over).sound();
+        let mut made = PLAIN.data(over);
         made.set(spec::DISCONNECT_AMP, Data::Bool(true));
         let share = most_at_once(&made, over, ALIKE);
         assert!(share < MOST_AT_ONCE, "{over:?}: {share:.3}");

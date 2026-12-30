@@ -10,12 +10,12 @@ use llamatron_synthesis::constants::spec::{MODE, OSCILLATORS, TYPE, VOLUME};
 use llamatron_synthesis::synth::oscillators::guitar::constants::{
     BASS, BASS_PLAYED_WITH, FINGERS, MUTED_THUMB, NAME, PICK_NOISE, PLAYED_WITH, SLAP, STRUM_CHORDS,
 };
+use llamatron_tests::synth_playing::{
+    instrument, sound, text, whole, NoteAtSample, RATE, UNDER_THE_LIMITER,
+};
 
 use crate::synths::guitar_lines::{line_note, placed_line, sample_at, LineNote};
 use crate::synths::guitar_presets::played;
-use crate::synths::testing::{
-    instrument, sound, text, whole, NoteAtSample, RATE, UNDER_THE_LIMITER,
-};
 
 /// The six open strings; and a bass's four open strings and two notes of it.
 const OPEN_STRINGS: [f64; 6] = [40.0, 45.0, 50.0, 55.0, 59.0, 64.0];

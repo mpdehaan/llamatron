@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What the tests share: where the sets are and a set read from its file, the small set every setting is written into,
-//! the built-in sounds made as data, and a set's sound as its export plays it.
+//! the built-in sounds made as data and played, the settings tried of each, and a set's sound as its export plays it.
 
 use std::path::{Path, PathBuf};
 
@@ -20,7 +20,9 @@ pub mod scenarios;
 pub mod sets;
 pub mod small_set;
 pub mod sounds;
+pub mod synth_playing;
 pub mod test_names;
+pub mod tried_settings;
 
 /// The id of a song's track by the name a person sees it by.
 pub fn track_id(song: &Song, name: &str) -> TrackId {

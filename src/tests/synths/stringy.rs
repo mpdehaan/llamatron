@@ -9,8 +9,7 @@ use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, OSCILLATORS};
 use llamatron_synthesis::effects::chorus::constants as chorus;
 use llamatron_synthesis::synth::oscillators::stringy::constants as stringy;
 use llamatron_tests::sounds::sent_spec;
-
-use crate::synths::testing::{
+use llamatron_tests::synth_playing::{
     energy_of, instrument, played, sound, typed, HELD_SECONDS, RATE, RINGING_SECONDS,
 };
 

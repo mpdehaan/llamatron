@@ -17,7 +17,6 @@ use crate::dsp::Biquad;
 /// The offset the standard adds to a block's power in decibels, and the decibels of a power decade.
 const LOUDNESS_OFFSET: f64 = -0.691;
 const DECIBELS_A_POWER_DECADE: f64 = 10.0;
-const DECIBEL_BASE: f64 = 10.0;
 /// A block's length and the step between blocks, in seconds; the absolute gate in LUFS and the relative gate in LU.
 const BLOCK_SECONDS: f64 = 0.4;
 const STEP_SECONDS: f64 = 0.1;
@@ -52,11 +51,6 @@ pub fn lufs(power: f64) -> f64 {
         return SILENCE;
     }
     LOUDNESS_OFFSET + DECIBELS_A_POWER_DECADE * power.log10()
-}
-
-/// The weighted power a loudness in LUFS stands for.
-pub fn power_at(loudness: f64) -> f64 {
-    DECIBEL_BASE.powf((loudness - LOUDNESS_OFFSET) / DECIBELS_A_POWER_DECADE)
 }
 
 /// A stereo sound through the K weighting: how much sound has passed before each moment of it, from which any stretch's

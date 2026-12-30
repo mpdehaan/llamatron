@@ -19,11 +19,11 @@ use llamatron_synthesis::synth::oscillators::speech::lengths::{SpeechTiming, PLA
 use llamatron_synthesis::synth::oscillators::speech::line::Phrase;
 use llamatron_synthesis::synth::oscillators::speech::{LineFit, SaidLine};
 use llamatron_tests::sounds::said_spec;
-
-use crate::synths::guitar_lines::between;
-use crate::synths::testing::{
+use llamatron_tests::synth_playing::{
     differs, energy_of, instrument, rendered, sound, squared, struck, text, typed, PITCH, RATE,
 };
+
+use crate::synths::guitar_lines::between;
 
 /// How long a note that says a line is held, in seconds, and the length the line is given, in whole notes, which one said
 /// at its own speed does not follow.

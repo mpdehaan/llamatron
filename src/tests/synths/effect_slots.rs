@@ -10,8 +10,7 @@ use llamatron_synthesis::constants::spec::{self, BYPASS, EFFECT, EFFECTS, OSCILL
 use llamatron_synthesis::effects::{chorus, multitap};
 use llamatron_synthesis::synth::sound::SynthSound;
 use llamatron_tests::sounds::list;
-
-use crate::synths::testing::{
+use llamatron_tests::synth_playing::{
     held_through_edit, instrument, sharpest_turn_about, sound, text, turns_of_edit, whole,
     EDITED_AT,
 };

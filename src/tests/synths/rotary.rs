@@ -13,8 +13,7 @@ use llamatron_synthesis::effects::knobs::Knob;
 use llamatron_synthesis::effects::rotary;
 use llamatron_synthesis::synth::matrix::{Destination, Source};
 use llamatron_tests::sounds::{destination_word, list, sent_spec, source_word};
-
-use crate::synths::testing::{
+use llamatron_tests::synth_playing::{
     differs, first_note, instrument, route, sound, text, whole, CHUNK, HELD_SECONDS, RATE,
 };
 

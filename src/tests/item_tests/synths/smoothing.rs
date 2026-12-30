@@ -4,6 +4,7 @@
 //! Values that move while a note sounds, as playback writes the sound and the engine plays it: each glides to its new
 //! place, so that no move is heard as a click or a zipper.
 
+use libtest_mimic::Trial;
 use llamatron_backend::constants::wire::event::{CONTROL, NOTE_OFF};
 use llamatron_backend::engine::EngineEvent;
 use llamatron_core::data::Data;
@@ -14,18 +15,19 @@ use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_model::objects::instrument::{Instrument, PAN};
 use llamatron_synthesis::constants::file_format::{FilterSharingWords, SoundWords};
 use llamatron_synthesis::constants::spec::{self, OSCILLATORS};
-use llamatron_synthesis::dsp::threads::map_on_threads;
 use llamatron_synthesis::dsp::MAX_CC_VALUE;
 use llamatron_synthesis::instrument_spec::RIGHTMOST_PAN;
 use llamatron_synthesis::synth::matrix::Source;
 use llamatron_synthesis::synth::note_details::NoteMarks;
+use llamatron_synthesis::synth::sound::offered_types;
 use llamatron_tests::sounds::{list, source_word};
-
-use crate::synths::testing::{
+use llamatron_tests::synth_playing::{
     energy_of, engine_of, instrument, rendered, route, sharpest_turn, sound, struck, text,
     turns_of_edit, whole, with_sound, CHUNK, PITCH,
 };
-use crate::synths::tried::{every_tried_setting, TriedRow};
+use llamatron_tests::tried_settings::{tried_settings, TriedRow, TriedType};
+
+use crate::item_test::{test, test_of_each};
 
 /// How many chunks a note is held, and the sample a move comes at, inside a chunk.
 const HELD_CHUNKS: usize = 40;
@@ -51,6 +53,23 @@ const LOW_CUTOFF: i128 = 100;
 const OPENING: i128 = 33;
 const TWO_VOICES: i128 = 2;
 const UNHEARD: f64 = 0.01;
+
+/// The tests of this file, that of every setting a test for each type of part.
+pub(super) fn tests() -> Vec<Trial> {
+    let mut tests = test_of_each(
+        TriedType::every(),
+        TriedType::name,
+        every_setting_edited_on_a_held_note_glides_without_a_click,
+    );
+    tests.extend([
+        test(the_mod_wheel_moved_on_a_held_note_glides_without_a_step),
+        test(an_accent_that_comes_or_goes_in_a_sounding_voice_glides_without_a_step),
+        test(an_accent_glides_the_filter_the_notes_share),
+        test(an_instruments_volume_and_pan_edited_on_a_held_note_glide_without_a_click),
+        test(a_filters_drive_and_fm_edited_on_a_held_sine_glide_without_a_click),
+    ]);
+    tests
+}
 
 /// Basic's oscillators: one sine.
 fn one_sine() -> Data {
@@ -81,7 +100,6 @@ fn held_with_wheel(instrument: &Instrument, at: Option<usize>) -> Vec<f32> {
 /// The mod wheel moved at once from its bottom to its top on a held note glides the level it moves, inside a chunk:
 /// the sound turns no sharper than a twentieth of what a step from the old level to the new makes there, and it
 /// settles at the level the wheel at its top plays.
-#[test]
 fn the_mod_wheel_moved_on_a_held_note_glides_without_a_step() {
     let wheel_source = "cc1";
     let wheel = sine_moved_by(wheel_source);
@@ -126,7 +144,6 @@ fn struck_twice(accented: [bool; PAIR]) -> Vec<f32> {
 
 /// An accented note struck in a voice that sounds an unaccented one, and an unaccented one after an accented, glides
 /// what its Accent moves: the sound turns no sharper than two notes alike do.
-#[test]
 fn an_accent_that_comes_or_goes_in_a_sounding_voice_glides_without_a_step() {
     for second in [true, false] {
         let moved = struck_twice([!second, second]);
@@ -158,7 +175,6 @@ fn struck_over(accented: [bool; PAIR]) -> Vec<f32> {
 
 /// An accented note over one that rings through the filter they share, and an unaccented one after an accented, glides
 /// the filter from where the first left it: the sound turns no sharper than two notes alike do.
-#[test]
 fn an_accent_glides_the_filter_the_notes_share() {
     for second in [true, false] {
         let moved = struck_over([!second, second]);
@@ -170,7 +186,6 @@ fn an_accent_glides_the_filter_the_notes_share() {
 /// An instrument's Volume turned from its top to its bottom, and its Pan from its left end to its right, while a note
 /// sounds glide: the left side turns no sharper across the edit than either sound alone does, where a step from the old
 /// level to the new would click.
-#[test]
 fn an_instruments_volume_and_pan_edited_on_a_held_note_glide_without_a_click() {
     let (highest, left_end) = (100, 0);
     let at_volume = |percent: i128| {
@@ -214,17 +229,11 @@ fn unglided_edit(part: &'static str, part_type: &str, setting: &str) -> Option<S
     })
 }
 
-/// Every setting of a number of every type of every part, walked from the registries, edited on a held note from the
-/// lowest of its range to the highest, glides there: the note turns no sharper across the edit than CLICK_MARGIN
-/// times either sound alone, or a thousandth of what a cut from the old sound to the new makes, where a cut clicks.
-/// The settings are tried side by side, shared among threads.
-#[test]
-fn every_setting_edited_on_a_held_note_glides_without_a_click() {
-    let trials = every_tried_setting();
-    let unglided = map_on_threads(&trials, |(part, part_type, setting)| {
-        unglided_edit(part, part_type, setting)
-    });
-    let failures: Vec<String> = unglided.into_iter().flatten().collect();
+/// Every setting of a number of a type of part, edited on a held note from the lowest of its range to the highest,
+/// glides there: the note turns no sharper across the edit than CLICK_MARGIN times either sound alone, or a thousandth
+/// of what a cut from the old sound to the new makes, where a cut clicks.
+fn every_setting_edited_on_a_held_note_glides_without_a_click(tried: &TriedType) {
+    let failures = tried.problems(unglided_edit);
     assert!(failures.is_empty(), "{} edits: {failures:#?}", failures.len());
 }
 
@@ -237,15 +246,17 @@ fn playing_a_sine(instrument: &Instrument) -> Instrument {
 
 /// Every filter's Drive and Filter FM, walked from the registry, edited on a held low sine from none to a tenth, which
 /// adds too few overtones to hide a step, glide there.
-#[test]
 fn a_filters_drive_and_fm_edited_on_a_held_sine_glide_without_a_click() {
     let (none, a_tenth) = (0, 10);
-    let is_pushed = |setting: &str| [spec::DRIVE, spec::FILTER_FM].contains(&setting);
-    for (part, part_type, setting) in every_tried_setting() {
-        if part != SoundWords::FILTER || !is_pushed(setting) {
-            continue;
-        }
-        let tried = TriedRow::of(part, part_type, setting)
+    let is_pushed = |setting: &&str| [spec::DRIVE, spec::FILTER_FM].contains(setting);
+    let pushed_of = |(filter, _): (&'static str, &'static str)| {
+        tried_settings(SoundWords::FILTER, filter)
+            .into_iter()
+            .filter(is_pushed)
+            .map(move |setting| (filter, setting))
+    };
+    for (filter, setting) in offered_types(SoundWords::FILTER).into_iter().flat_map(pushed_of) {
+        let tried = TriedRow::of(SoundWords::FILTER, filter, setting)
             .expect("a filter's object")
             .expect("a row the page shows");
         let at = |percent: i64| {
@@ -254,7 +265,7 @@ fn a_filters_drive_and_fm_edited_on_a_held_sine_glide_without_a_click() {
         };
         let turns = turns_of_edit(&at(none), &at(a_tenth));
         let (across, alone) = (turns.across, turns.alone);
-        assert!(turns.can_click(), "{part_type} {setting}: a cut {} in {alone}", turns.cut);
-        assert!(!turns.is_unglided(), "{part_type} {setting}: {across} against {alone} alone");
+        assert!(turns.can_click(), "{filter} {setting}: a cut {} in {alone}", turns.cut);
+        assert!(!turns.is_unglided(), "{filter} {setting}: {across} against {alone} alone");
     }
 }

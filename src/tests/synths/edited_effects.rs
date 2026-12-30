@@ -15,13 +15,13 @@ use llamatron_synthesis::constants::spec::{self, BYPASS, EFFECT};
 use llamatron_synthesis::effects::texture_space::constants as texture_space;
 use llamatron_synthesis::effects::{multitap, reverb1};
 use llamatron_tests::sounds::sent_spec;
-
-use crate::synths::effect_slots::sine_through;
-use crate::synths::testing::{
+use llamatron_tests::synth_playing::{
     edit_turns, engine_of, instrument, sound, struck, text, whole, EditPlayings, CHUNK, EDITED_AT,
     PITCH, RATE,
 };
-use crate::synths::tried::FULL_MIX;
+use llamatron_tests::tried_settings::FULL_MIX;
+
+use crate::synths::effect_slots::sine_through;
 
 /// A Mix an edit moves an effect to from its fullest: about four fifths of its sound's energy.
 const NEARLY_FULL_MIX: i128 = 90;

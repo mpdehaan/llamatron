@@ -5,6 +5,7 @@
 //! held to the largest level jump between neighboring notes, its middle tuning, the energy folded back under it and
 //! the pitch limits. Run only by a landing (development/test_plan.yml), since it plays every note of every engine.
 
+use libtest_mimic::Trial;
 use llamatron_backend::instrument::patch::voice::{NoteStart, Voice};
 use llamatron_backend::instrument::patch::Patch;
 use llamatron_core::data::Data;
@@ -12,14 +13,16 @@ use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec::{self, OSCILLATORS};
 use llamatron_synthesis::dsp::testing::note_readings::NoteSpectrum;
 use llamatron_synthesis::dsp::testing::{decibels, rms};
-use llamatron_synthesis::dsp::threads::map_on_threads;
 use llamatron_synthesis::synth::note_details::NoteMarks;
 use llamatron_synthesis::synth::oscillators::{
     self, frequency_of, Aliasing, OscillatorEntry, Tracking,
 };
 use llamatron_tests::sounds::sent_spec;
+use llamatron_tests::synth_playing::{
+    first_note, instrument, placed_marks, sound, typed, CHUNK, RATE,
+};
 
-use crate::synths::testing::{first_note, instrument, placed_marks, sound, typed, CHUNK, RATE};
+use crate::item_test::test_of_each;
 
 /// How long each note is played, in seconds, and the samples at its end it is read over, about a sixth of a second.
 const NOTE_SECONDS: f64 = 0.25;
@@ -31,11 +34,20 @@ const NEIGHBORS: usize = 2;
 /// quarter second resolves a note's harmonics (3863 A).
 const MOST_MIDDLE_CENTS: f64 = 5.0;
 const TUNED_NOTES: std::ops::RangeInclusive<u8> = 36..=108;
-/// The engines that suggest no range: the drums and Speech, in the registry's order.
+/// The engines that suggest no range: the drums and Speech.
 const WITHOUT_A_RANGE: [&str; 4] = [spec::DRUM, spec::KIT, spec::GLITCH_DRUM, spec::SPEECH];
 /// The most energy that may fold back under a note, against the whole, in decibels, unless its aliasing is the
 /// engine's own sound (3863 A).
 const MOST_FOLDED_DECIBELS: f64 = -40.0;
+
+/// The tests of this file, one for each engine.
+pub(super) fn tests() -> Vec<Trial> {
+    test_of_each(
+        oscillators::REGISTRY.iter().collect(),
+        |entry| entry.name.to_string(),
+        every_engine_plays_every_note_of_its_suggested_range_evenly_and_in_tune,
+    )
+}
 
 /// What one note of an engine reads: its number, its level in decibels of full scale, how far it stands from where it
 /// belongs in cents, the energy folded under it, and its strongest frequency.
@@ -187,14 +199,12 @@ fn outside_pitch_limits(notes: &[NoteReading]) -> Vec<String> {
 /// each: no two neighboring notes more than 3 dB apart in level, its middle tuning within 5 cents over C2 to C8 unless
 /// its tracking is its own sound, nothing folded back under a note louder than -40 dB of the whole, read with its
 /// Filter slot empty, unless its aliasing is its own sound, and every note's strongest frequency within the pitch
-/// limits. The engines are shared among threads.
-#[test]
-fn every_engine_plays_every_note_of_its_suggested_range_evenly_and_in_tune() {
-    let (entries, without): (Vec<&OscillatorEntry>, Vec<&OscillatorEntry>) =
-        oscillators::REGISTRY.iter().partition(|entry| suggested_range(entry).is_some());
-    let without: Vec<&str> = without.iter().map(|entry| entry.name).collect();
-    assert_eq!(without, WITHOUT_A_RANGE, "every other engine has a range to walk");
-    let failures: Vec<String> =
-        map_on_threads(&entries, |entry| failures(entry)).into_iter().flatten().collect();
-    assert!(failures.is_empty(), "{} notes or engines: {failures:#?}", failures.len());
+/// limits.
+fn every_engine_plays_every_note_of_its_suggested_range_evenly_and_in_tune(
+    entry: &&'static OscillatorEntry,
+) {
+    let has_range = suggested_range(entry).is_some();
+    assert_ne!(has_range, WITHOUT_A_RANGE.contains(&entry.name), "whether it has a range to walk");
+    let failures = failures(entry);
+    assert!(failures.is_empty(), "{} failures: {failures:#?}", failures.len());
 }

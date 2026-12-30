@@ -17,12 +17,12 @@ use llamatron_synthesis::synth::oscillators::frequency_of;
 use llamatron_synthesis::synth::oscillators::guitar::constants::{
     BASS_RING_TIME, NAME, NEXT_NOTE, PLAYED_AGAIN, RING_TIME, STRINGS_RING, WRITTEN,
 };
+use llamatron_tests::synth_playing::{instrument, sound, text, whole, RATE, UNDER_THE_LIMITER};
 
 use crate::synths::guitar_lines::{decibels, PlayedSamples};
 use crate::synths::guitar_presets::{preset_without_pick_noise_with, BASS_FINGERSTYLE, PICKED};
 use crate::synths::guitar_steps::{exported, set_of_notes, WrittenNote};
 use crate::synths::held_keys::{guitar_set, lead_synth, playback_on, rendered_keys, CHANNELS};
-use crate::synths::testing::{instrument, sound, text, whole, RATE, UNDER_THE_LIMITER};
 
 /// The notes the keys play, A2 and B2 on the G and B strings.
 const A: u8 = 57;

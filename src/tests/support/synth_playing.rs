@@ -25,17 +25,18 @@ use llamatron_synthesis::synth::note_details::{NoteDetails, NoteMarks, NoteStyle
 use llamatron_synthesis::synth::oscillators;
 use llamatron_synthesis::synth::oscillators::speech::{LineFit, SaidLine};
 use llamatron_synthesis::synth::sound::SynthSound;
-use llamatron_tests::sounds::{built_in, sent_spec, settings, SAID_LINE_PLACE};
+
+use crate::sounds::{built_in, list, sent_spec, settings, SAID_LINE_PLACE};
 
 /// The sample rate the notes are played at, the note, its velocity, how long it is held and how long it rings after.
-pub(crate) const RATE: f64 = 48000.0;
+pub const RATE: f64 = 48000.0;
 
-pub(crate) const PITCH: f64 = 45.0;
+pub const PITCH: f64 = 45.0;
 
-pub(crate) const VELOCITY: f64 = 0.9;
+pub const VELOCITY: f64 = 0.9;
 
 /// The scenario's first note: the test pitch struck at the very start, at the test velocity, on the first instrument.
-pub(crate) fn first_note() -> NoteStart {
+pub fn first_note() -> NoteStart {
     let words_line = SAID_LINE_PLACE;
     NoteStart {
         id: 1,
@@ -49,9 +50,9 @@ pub(crate) fn first_note() -> NoteStart {
     }
 }
 
-pub(crate) const HELD_SECONDS: f64 = 0.5;
+pub const HELD_SECONDS: f64 = 0.5;
 
-pub(crate) const RINGING_SECONDS: f64 = 0.5;
+pub const RINGING_SECONDS: f64 = 0.5;
 
 /// When the notes of a phrase start, how long each is held and how long the phrase is heard, in seconds: none starts as
 /// playing does, so that a hand lands before each, and no LFO of a rate a person can set is at one place of its cycle at
@@ -60,43 +61,43 @@ const PHRASE_STARTS: [f64; 3] = [0.137, 0.408, 0.731];
 const PHRASE_NOTE_SECONDS: f64 = 0.2;
 const PHRASE_SECONDS: f64 = 1.2;
 
-pub(crate) const CHUNK: usize = 256;
+pub const CHUNK: usize = 256;
 
 /// How different two playings must be, as a share of the louder's energy, to count as a different sound.
-pub(crate) const LEAST_CHANGE: f64 = 1e-6;
+pub const LEAST_CHANGE: f64 = 1e-6;
 
 /// An instrument playing a sound built as data.
-pub(crate) fn instrument(sound: Data) -> Instrument {
+pub fn instrument(sound: Data) -> Instrument {
     built_in(sound)
 }
 
 /// A sound's settings, each a name and a value.
-pub(crate) fn sound(pairs: &[(&str, Data)]) -> Data {
+pub fn sound(pairs: &[(&str, Data)]) -> Data {
     settings(pairs)
 }
 
 /// A setting's text value.
-pub(crate) fn text(value: &str) -> Data {
+pub fn text(value: &str) -> Data {
     Data::text(value)
 }
 
 /// A setting's whole-number value.
-pub(crate) fn whole(value: i128) -> Data {
+pub fn whole(value: i128) -> Data {
     Data::Whole(value)
 }
 
 /// A setting switched off.
-pub(crate) fn switched_off() -> Data {
+pub fn switched_off() -> Data {
     Data::Bool(false)
 }
 
 /// A part of a sound by its type alone.
-pub(crate) fn typed(kind: &str) -> Data {
+pub fn typed(kind: &str) -> Data {
     sound(&[(spec::TYPE, text(kind))])
 }
 
 /// A Mod Matrix slot from a source to a destination at an amount in percent, with no via.
-pub(crate) fn route(source: &str, destination: &str, amount: i128) -> Data {
+pub fn route(source: &str, destination: &str, amount: i128) -> Data {
     sound(&[
         (spec::SOURCE, text(source)),
         (spec::VIA, text(spec::NONE)),
@@ -105,8 +106,16 @@ pub(crate) fn route(source: &str, destination: &str, amount: i128) -> Data {
     ])
 }
 
+/// An instrument whose notes end at once when let go, through effect blocks in order.
+pub fn ending_at_once_through(blocks: Vec<Data>) -> Instrument {
+    let at_once = 0;
+    let ending_at_once = sound(&[(spec::TYPE, text(spec::ADSR)), (spec::RELEASE, whole(at_once))]);
+    let envelopes = list(vec![ending_at_once]);
+    instrument(sound(&[(spec::EFFECTS, list(blocks)), (spec::ENVELOPES, envelopes)]))
+}
+
 /// The instrument with its sound replaced.
-pub(crate) fn with_sound(instrument: &Instrument, sound: &Data) -> Instrument {
+pub fn with_sound(instrument: &Instrument, sound: &Data) -> Instrument {
     let mut changed = instrument.clone();
     changed.set(&SOUND, Some(SynthSound::from_data(sound))).expect("a sound the synth plays");
     changed
@@ -140,7 +149,7 @@ fn band_passed(samples: &[f32], hertz: f64) -> Vec<f32> {
 
 /// The pitch of samples near a frequency, in hertz: the partial there alone, the lag within 3% of its period at
 /// which it best matches itself, between samples by the parabola through its neighbors.
-pub(crate) fn pitch_near(samples: &[f32], hertz: f64) -> f64 {
+pub fn pitch_near(samples: &[f32], hertz: f64) -> f64 {
     let samples = &band_passed(samples, hertz)[(RATE / hertz) as usize * SETTLING_CYCLES..];
     let period = RATE / hertz;
     let span = (period * SEARCHED_SHARE).ceil() as usize + 1;
@@ -170,7 +179,7 @@ fn phase_of(samples: &[f32], hertz: f64) -> f64 {
 
 /// The mean frequency of the one partial near a frequency in a few hundredths of a second, by how far its phase turns
 /// between two windows a quarter of the samples apart.
-pub(crate) fn partial_near(samples: &[f32], hertz: f64) -> f64 {
+pub fn partial_near(samples: &[f32], hertz: f64) -> f64 {
     let apart = samples.len() / PHASES_APART;
     let length = samples.len() - apart;
     let [earlier, later] = [0, apart].map(|from| phase_of(&samples[from..from + length], hertz));
@@ -180,12 +189,12 @@ pub(crate) fn partial_near(samples: &[f32], hertz: f64) -> f64 {
 }
 
 /// How far one frequency is above another, in cents.
-pub(crate) fn cents(higher: f64, lower: f64) -> f64 {
+pub fn cents(higher: f64, lower: f64) -> f64 {
     CENTS_A_SEMITONE * SEMITONES_AN_OCTAVE * (higher / lower).log2()
 }
 
 /// The slot of a technique an instrument's Keyswitch Map names.
-pub(crate) fn slot_named(played: &Instrument, name: &str) -> usize {
+pub fn slot_named(played: &Instrument, name: &str) -> usize {
     let is_named = |slot: &Option<NamedKeyswitch>| {
         slot.as_ref().and_then(|keyswitch| keyswitch.own(&KEYSWITCH_NAME)).as_deref() == Some(name)
     };
@@ -194,19 +203,19 @@ pub(crate) fn slot_named(played: &Instrument, name: &str) -> usize {
 
 /// The marks a note of a pitch is sent to an instrument with: placed by the instrument's own placing, alone, as the
 /// realizer places a clip's note, where it plays in lanes; else as given.
-pub(crate) fn placed_marks(instrument: &Instrument, pitch: f64, marks: NoteMarks) -> NoteMarks {
+pub fn placed_marks(instrument: &Instrument, pitch: f64, marks: NoteMarks) -> NoteMarks {
     placed_chord(instrument, &[(pitch, marks)])[0]
 }
 
 /// The marks notes started together are sent to an instrument with: placed as one chord by the instrument's own
 /// placing where it plays in lanes; else as given.
-pub(crate) fn placed_chord(instrument: &Instrument, notes: &[(f64, NoteMarks)]) -> Vec<NoteMarks> {
+pub fn placed_chord(instrument: &Instrument, notes: &[(f64, NoteMarks)]) -> Vec<NoteMarks> {
     oscillators::placed_together(&Sound::of(instrument).part(spec::OSCILLATORS), notes)
 }
 
 /// What a note of a pitch with marks carries to an instrument: the line of Words it says to a speech synth, and its
 /// marks, placed.
-pub(crate) fn sent_details(instrument: &Instrument, pitch: f64, marks: NoteMarks) -> NoteDetails {
+pub fn sent_details(instrument: &Instrument, pitch: f64, marks: NoteMarks) -> NoteDetails {
     let part = Sound::of(instrument).part(spec::OSCILLATORS);
     let is_speech = part.get(spec::TYPE) == Some(&text(spec::SPEECH));
     let line = SaidLine { line: 0, length: Rational::from(1), fit: LineFit::Natural };
@@ -215,29 +224,29 @@ pub(crate) fn sent_details(instrument: &Instrument, pitch: f64, marks: NoteMarks
 }
 
 /// A note struck at the start on an instrument, for the engine to play, placed as playback places it.
-pub(crate) fn struck_on(instrument: &Instrument, pitch: f64) -> EngineEvent {
+pub fn struck_on(instrument: &Instrument, pitch: f64) -> EngineEvent {
     let marks = placed_marks(instrument, pitch, NoteMarks::default());
     EngineEvent { details: marks.into(), ..struck(pitch) }
 }
 
 /// One note of an instrument, held and released, sample by sample.
-pub(crate) fn played(instrument: &Instrument) -> Vec<f32> {
+pub fn played(instrument: &Instrument) -> Vec<f32> {
     played_notes(instrument, &[PITCH])
 }
 
 /// How an instrument is played to hear what a route moves: one held note, which a slow move adds up over, or a phrase,
 /// each of whose notes a hand lands before.
 #[derive(Clone, Copy, Debug)]
-pub(crate) enum PlayedAs {
+pub enum PlayedAs {
     HeldNote,
     Phrase,
 }
 
 impl PlayedAs {
-    pub(crate) const ALL: [PlayedAs; 2] = [PlayedAs::HeldNote, PlayedAs::Phrase];
+    pub const ALL: [PlayedAs; 2] = [PlayedAs::HeldNote, PlayedAs::Phrase];
 
     /// What an instrument plays so, its notes marked with techniques.
-    pub(crate) fn played(self, instrument: &Instrument, techniques: Techniques) -> Vec<f32> {
+    pub fn played(self, instrument: &Instrument, techniques: Techniques) -> Vec<f32> {
         match self {
             PlayedAs::HeldNote => played_marked(instrument, techniques),
             PlayedAs::Phrase => played_phrase(instrument, techniques),
@@ -266,7 +275,7 @@ fn played_phrase(instrument: &Instrument, techniques: Techniques) -> Vec<f32> {
 
 /// Notes of an instrument one after another, each held and released, the next starting as the last ends, sample by
 /// sample, so that what one note leaves the next can be heard.
-pub(crate) fn played_notes(instrument: &Instrument, pitches: &[f64]) -> Vec<f32> {
+pub fn played_notes(instrument: &Instrument, pitches: &[f64]) -> Vec<f32> {
     played_notes_marked(instrument, pitches, NoteMarks::default())
 }
 
@@ -305,7 +314,7 @@ fn played_notes_marked(instrument: &Instrument, pitches: &[f64], marks: NoteMark
 }
 
 /// An engine playing an instrument as playback sends it.
-pub(crate) fn engine_of(instrument: &Instrument) -> AudioEngine {
+pub fn engine_of(instrument: &Instrument) -> AudioEngine {
     let mut engine = AudioEngine::new(RATE, None);
     engine.set_instrument(0, Box::new(Patch::compiled(&sent_spec(instrument), RATE)));
     engine
@@ -314,12 +323,12 @@ pub(crate) fn engine_of(instrument: &Instrument) -> AudioEngine {
 /// A note as the engine is sent it: its pitch and marks, the samples it starts and ends at, and how hard it is struck,
 /// from 0 to 1.
 #[derive(Clone, Copy)]
-pub(crate) struct NoteAtSample {
-    pub(crate) pitch: f64,
-    pub(crate) marks: NoteMarks,
-    pub(crate) start: usize,
-    pub(crate) end: usize,
-    pub(crate) velocity: f64,
+pub struct NoteAtSample {
+    pub pitch: f64,
+    pub marks: NoteMarks,
+    pub start: usize,
+    pub end: usize,
+    pub velocity: f64,
 }
 
 /// Send an engine a note's start, and its end at a sample.
@@ -331,7 +340,7 @@ fn schedule_note(engine: &mut AudioEngine, starts: EngineEvent, end: i64) {
 }
 
 /// Send an engine the start and the end of each note.
-pub(crate) fn schedule_notes(engine: &mut AudioEngine, notes: &[NoteAtSample]) {
+pub fn schedule_notes(engine: &mut AudioEngine, notes: &[NoteAtSample]) {
     for note in notes {
         let starts = EngineEvent {
             sample: note.start as i64,
@@ -344,14 +353,14 @@ pub(crate) fn schedule_notes(engine: &mut AudioEngine, notes: &[NoteAtSample]) {
 }
 
 /// What the engine plays of an instrument holding a note for some seconds: its left and right.
-pub(crate) fn held_for(instrument: &Instrument, pitch: f64, seconds: f64) -> (Vec<f32>, Vec<f32>) {
+pub fn held_for(instrument: &Instrument, pitch: f64, seconds: f64) -> (Vec<f32>, Vec<f32>) {
     let mut engine = engine_of(instrument);
     engine.schedule(struck_on(instrument, pitch));
     rendered(&mut engine, (seconds * RATE) as i64)
 }
 
 /// A note struck at the start, for the engine to play.
-pub(crate) fn struck(pitch: f64) -> EngineEvent {
+pub fn struck(pitch: f64) -> EngineEvent {
     EngineEvent {
         sample: 0,
         order: 0,
@@ -366,7 +375,7 @@ pub(crate) fn struck(pitch: f64) -> EngineEvent {
 }
 
 /// What an engine plays up to a sample, a chunk at a time: its left and right.
-pub(crate) fn rendered(engine: &mut AudioEngine, end: i64) -> (Vec<f32>, Vec<f32>) {
+pub fn rendered(engine: &mut AudioEngine, end: i64) -> (Vec<f32>, Vec<f32>) {
     let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
     let (mut lefts, mut rights) = (Vec::new(), Vec::new());
     let mut start = 0;
@@ -381,17 +390,17 @@ pub(crate) fn rendered(engine: &mut AudioEngine, end: i64) -> (Vec<f32>, Vec<f32
 
 /// An instrument's Volume, in percent, low enough that the output's limiter, which looks a span ahead and so plays a
 /// span's peaks as the span's length has them, never acts.
-pub(crate) const UNDER_THE_LIMITER: i128 = 25;
+pub const UNDER_THE_LIMITER: i128 = 25;
 
 /// How far apart a sound worked out in spans and one sample at a time may be, sample by sample: the rounding of the float
 /// arithmetic, a millionth of full scale.
-pub(crate) const SAME_WITHIN: f32 = 1e-6;
+pub const SAME_WITHIN: f32 = 1e-6;
 
 /// One span a sample long: a sound worked out one sample at a time.
-pub(crate) const ONE_SAMPLE: usize = 1;
+pub const ONE_SAMPLE: usize = 1;
 
 /// The left channel of events played on a sound by the engine for a number of samples, worked out in spans of a length.
-pub(crate) fn played_in_spans(
+pub fn played_in_spans(
     sound: &Data,
     events: Vec<EngineEvent>,
     span: usize,
@@ -409,22 +418,22 @@ pub(crate) fn played_in_spans(
 
 /// Whether an engine's keys sound from one tone source they share, whose sound depends on the span's length from a
 /// fresh note's start on.
-pub(crate) fn shares_source(engine: &str) -> bool {
+pub fn shares_source(engine: &str) -> bool {
     oscillators::compiled(&typed(engine), RATE).has_shared_source()
 }
 
 /// The largest difference between two playings, sample by sample.
-pub(crate) fn largest_difference(one: &[f32], other: &[f32]) -> f32 {
+pub fn largest_difference(one: &[f32], other: &[f32]) -> f32 {
     one.iter().zip(other).map(|(a, b)| (a - b).abs()).fold(0.0, f32::max)
 }
 
 /// The left and right summed, as a mono speaker plays them.
-pub(crate) fn mono(left: &[f32], right: &[f32]) -> Vec<f64> {
+pub fn mono(left: &[f32], right: &[f32]) -> Vec<f64> {
     left.iter().zip(right).map(|(left, right)| f64::from(*left) + f64::from(*right)).collect()
 }
 
 /// The times, in samples, at which a sound rises through zero, each placed between its two samples.
-pub(crate) fn rises(samples: &[f64]) -> Vec<f64> {
+pub fn rises(samples: &[f64]) -> Vec<f64> {
     let pair_length = 2;
     samples
         .windows(pair_length)
@@ -435,14 +444,14 @@ pub(crate) fn rises(samples: &[f64]) -> Vec<f64> {
 }
 
 /// The frequency of a wave that rises through zero once a cycle, from its first and last rises, in hertz.
-pub(crate) fn hertz_of(samples: &[f64]) -> f64 {
+pub fn hertz_of(samples: &[f64]) -> f64 {
     let times = rises(samples);
     let (first, last) = (times[0], times[times.len() - 1]);
     (times.len() - 1) as f64 * RATE / (last - first)
 }
 
 /// The energy of samples at one frequency, read by one bin of a Fourier transform.
-pub(crate) fn energy_of_bin(samples: &[f64], hertz: f64) -> f64 {
+pub fn energy_of_bin(samples: &[f64], hertz: f64) -> f64 {
     goertzel_energy(samples.iter().copied(), hertz)
 }
 
@@ -457,12 +466,12 @@ fn goertzel_energy(samples: impl Iterator<Item = f64>, hertz: f64) -> f64 {
 }
 
 /// A value squared.
-pub(crate) fn squared(value: f64) -> f64 {
+pub fn squared(value: f64) -> f64 {
     value * value
 }
 
 /// The energy of some samples: the sum of their squares.
-pub(crate) fn energy_of(samples: &[f32]) -> f64 {
+pub fn energy_of(samples: &[f32]) -> f64 {
     samples.iter().map(|sample| squared(*sample as f64)).sum()
 }
 
@@ -471,7 +480,7 @@ const THIRD_DIFFERENCE: [f32; 4] = [-1.0, 3.0, -3.0, 1.0];
 
 /// The sharpest turn of some samples: their largest third difference, which a slow tone hardly moves and a step or a cut
 /// moves by its whole jump.
-pub(crate) fn sharpest_turn(samples: &[f32]) -> f64 {
+pub fn sharpest_turn(samples: &[f32]) -> f64 {
     let turn = |four: &[f32]| {
         let weighted = four.iter().zip(THIRD_DIFFERENCE).map(|(sample, weight)| sample * weight);
         f64::from(weighted.sum::<f32>().abs())
@@ -485,7 +494,7 @@ const AFTER_EDIT: usize = 2048;
 
 /// How much sharper than either sound alone the sound across an edit may turn: a fade's or a glide's blend of the two,
 /// and the echoes and copies its effects then ring with, stay within it; a cut from one to the other does not.
-pub(crate) const CLICK_MARGIN: f64 = 3.0;
+pub const CLICK_MARGIN: f64 = 3.0;
 
 /// The sharpest an edit's glide may turn the sound past CLICK_MARGIN times either sound alone, as a share of the turn
 /// a cut from the old sound to the new makes: a resonant filter's own peak rings a little as its Resonance glides up in
@@ -503,29 +512,29 @@ const CUTS: usize = 4;
 const CUT_SPACING: usize = 55;
 
 /// A sound edited at a sample, played three ways: with the edit, without it, and as the edit leaves it from the start.
-pub(crate) struct EditPlayings<'p> {
-    pub(crate) edited: &'p [f32],
-    pub(crate) unedited: &'p [f32],
-    pub(crate) edited_alone: &'p [f32],
-    pub(crate) edit: usize,
+pub struct EditPlayings<'p> {
+    pub edited: &'p [f32],
+    pub unedited: &'p [f32],
+    pub edited_alone: &'p [f32],
+    pub edit: usize,
 }
 
 /// How sharply a sound turns about an edit: across the edit, either sound alone there, and the sharpest of the cuts
 /// from the unedited sound to the edited one about it.
-pub(crate) struct EditTurns {
-    pub(crate) across: f64,
-    pub(crate) alone: f64,
-    pub(crate) cut: f64,
+pub struct EditTurns {
+    pub across: f64,
+    pub alone: f64,
+    pub cut: f64,
 }
 
 /// How many chunks a note is held before an edit, and in all; and the sample the edit is taken at.
 const CHUNKS_BEFORE_EDIT: usize = 40;
 const EDITED_CHUNKS: usize = 80;
-pub(crate) const EDITED_AT: usize = CHUNKS_BEFORE_EDIT * CHUNK;
+pub const EDITED_AT: usize = CHUNKS_BEFORE_EDIT * CHUNK;
 
 /// A note held while one instrument plays, and the edit that makes it another taken by the engine at EDITED_AT, as
 /// playback sends both, sample by sample.
-pub(crate) fn held_through_edit(before: &Instrument, after: &Instrument) -> Vec<f32> {
+pub fn held_through_edit(before: &Instrument, after: &Instrument) -> Vec<f32> {
     let mut engine = engine_of(before);
     engine.schedule(struck_on(before, PITCH));
     let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
@@ -541,7 +550,7 @@ pub(crate) fn held_through_edit(before: &Instrument, after: &Instrument) -> Vec<
 }
 
 /// How sharply a held note's sound turns about an edit from one instrument to another.
-pub(crate) fn turns_of_edit(before: &Instrument, after: &Instrument) -> EditTurns {
+pub fn turns_of_edit(before: &Instrument, after: &Instrument) -> EditTurns {
     let edited = held_through_edit(before, after);
     let unedited = held_through_edit(before, before);
     let edited_alone = held_through_edit(after, after);
@@ -554,12 +563,12 @@ pub(crate) fn turns_of_edit(before: &Instrument, after: &Instrument) -> EditTurn
 }
 
 /// The sharpest turn of a playing about an edit at a sample.
-pub(crate) fn sharpest_turn_about(playing: &[f32], edit: usize) -> f64 {
+pub fn sharpest_turn_about(playing: &[f32], edit: usize) -> f64 {
     sharpest_turn(&playing[edit - BEFORE_EDIT..edit + AFTER_EDIT])
 }
 
 /// How sharply a sound edited while it plays turns about the edit, played three ways.
-pub(crate) fn edit_turns(playings: &EditPlayings<'_>) -> EditTurns {
+pub fn edit_turns(playings: &EditPlayings<'_>) -> EditTurns {
     let EditPlayings { edited, unedited, edited_alone, edit } = *playings;
     let alone = sharpest_turn_about(unedited, edit).max(sharpest_turn_about(edited_alone, edit));
     let cut_at = |place: usize| -> Vec<f32> {
@@ -573,18 +582,18 @@ pub(crate) fn edit_turns(playings: &EditPlayings<'_>) -> EditTurns {
 
 impl EditTurns {
     /// Whether a cut from one sound to the other clicks there, and so whether the edit could.
-    pub(crate) fn can_click(&self) -> bool {
+    pub fn can_click(&self) -> bool {
         self.cut > self.alone * CLICK_MARGIN
     }
 
     /// Whether the edit clicks: turns the sound sharper than CLICK_MARGIN times either sound alone.
-    pub(crate) fn clicks(&self) -> bool {
+    pub fn clicks(&self) -> bool {
         self.across > self.alone * CLICK_MARGIN
     }
 
     /// Whether the edit clicks where a cut would, by more than CLICK_UNDER_CUT of the cut's turn and louder than
     /// QUIETEST_HEARD_TURN: not glided.
-    pub(crate) fn is_unglided(&self) -> bool {
+    pub fn is_unglided(&self) -> bool {
         let heard = self.across > QUIETEST_HEARD_TURN;
         self.can_click() && self.clicks() && self.across > CLICK_UNDER_CUT * self.cut && heard
     }
@@ -599,14 +608,14 @@ fn hann_weight(share: f64) -> f64 {
 }
 
 /// The power of one frequency in a window of samples, Hann-weighted.
-pub(crate) fn power_at(samples: &[f32], hertz: f64) -> f64 {
+pub fn power_at(samples: &[f32], hertz: f64) -> f64 {
     let length = samples.len() as f64;
     let weighted = |(at, value): (usize, &f32)| f64::from(*value) * hann_weight(at as f64 / length);
     goertzel_energy(samples.iter().enumerate().map(weighted), hertz) / squared(length)
 }
 
 /// How far apart two playings are: the energy of their difference as a share of the louder's, none between two silences.
-pub(crate) fn energy_apart(first: &[f32], second: &[f32]) -> f64 {
+pub fn energy_apart(first: &[f32], second: &[f32]) -> f64 {
     let difference: f64 =
         first.iter().zip(second).map(|(a, b)| squared(*a as f64 - *b as f64)).sum();
     let louder = energy_of(first).max(energy_of(second));
@@ -614,12 +623,12 @@ pub(crate) fn energy_apart(first: &[f32], second: &[f32]) -> f64 {
 }
 
 /// Whether two playings differ by more than LEAST_CHANGE of the louder's energy.
-pub(crate) fn differs(first: &[f32], second: &[f32]) -> bool {
+pub fn differs(first: &[f32], second: &[f32]) -> bool {
     energy_apart(first, second) > LEAST_CHANGE
 }
 
 /// Whether moving an envelope's Attack changes how a sound plays: whether the envelope reaches anything heard.
-pub(crate) fn envelope_heard(base: &Data, envelope: &str) -> bool {
+pub fn envelope_heard(base: &Data, envelope: &str) -> bool {
     let slow_attack = 400;
     let adsr = llamatron_synthesis::synth::envelopes::adsr::ADSR.name;
     let plain = instrument(base.clone());
@@ -630,7 +639,7 @@ pub(crate) fn envelope_heard(base: &Data, envelope: &str) -> bool {
 }
 
 /// A sound of the basic engine with its Filter and Amp of the given types, and its connections as given.
-pub(crate) fn routed(filter: &str, amp: &str, connections: &[(&str, Data)]) -> Data {
+pub fn routed(filter: &str, amp: &str, connections: &[(&str, Data)]) -> Data {
     let mut pairs = vec![(SoundWords::FILTER, typed(filter)), (spec::AMP, typed(amp))];
     pairs.extend(connections.iter().cloned());
     sound(&pairs)

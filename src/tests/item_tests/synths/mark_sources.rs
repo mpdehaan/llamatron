@@ -5,6 +5,7 @@
 //! whose step has it on and on no other, the Acid Gate swells an accented note, and what plays live carries the marks a
 //! WAV export plays.
 
+use libtest_mimic::Trial;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::Document;
@@ -26,20 +27,20 @@ use llamatron_playback::offline::{render_song, SongToRender};
 use llamatron_playback::realtime::player::Sender;
 use llamatron_playback::realtime::timeline::{ClipTag, TimelineEvent};
 use llamatron_synthesis::constants::spec::{self, ENVELOPES, MATRIX, OSCILLATORS};
-use llamatron_synthesis::dsp::threads::map_on_threads;
 use llamatron_synthesis::synth::matrix::Source;
 use llamatron_synthesis::synth::note_details::NoteMarks;
 use llamatron_synthesis::synth::oscillators::guitar::constants as guitar;
 use llamatron_synthesis::synth::oscillators::{self, OscillatorEntry, Polyphony};
 use llamatron_tests::scenarios::{pattern_of, player_of, rendered, song_of_pattern, STEP_SIZE};
 use llamatron_tests::sounds::{built_in, list, source_word};
-use llamatron_tests::test_names::{LEAD, SAID_LINE};
-use llamatron_tests::track_id;
-
-use crate::synths::testing::{
+use llamatron_tests::synth_playing::{
     differs, energy_of, route, sound, switched_off, text, typed, whole, UNDER_THE_LIMITER,
 };
-use crate::synths::tried::tried_in;
+use llamatron_tests::test_names::{LEAD, SAID_LINE};
+use llamatron_tests::track_id;
+use llamatron_tests::tried_settings::tried_in;
+
+use crate::item_test::{test, test_of_each};
 
 /// The steps of the tests' pattern that play, each half a second long, the notes far enough apart that each has died away
 /// before the next, and how many steps the pattern has. The second note is the marked one.
@@ -59,6 +60,22 @@ const FOUR_VOICES: i128 = 4;
 const GLIDE_MS: i128 = 80;
 /// The Acid Gate's Accent level at its top, in percent.
 const FULL_ACCENT: i128 = 100;
+
+/// The tests of this file, that of Accent to the Cutoff one for each type of oscillators.
+pub(super) fn tests() -> Vec<Trial> {
+    let mut tests = test_of_each(
+        oscillators::REGISTRY.iter().collect(),
+        |entry| entry.name.to_string(),
+        accent_to_cutoff_opens_the_filter_on_the_accented_note_alone,
+    );
+    tests.extend([
+        test(glide_to_resonance_plays_on_the_glided_chord_alone_whether_or_not_the_synth_glides),
+        test(a_note_slid_into_goes_on_with_the_accent_of_the_note_that_started_the_voice),
+        test(the_acid_gate_swells_a_note_its_step_accents),
+        test(a_song_played_live_has_the_marks_its_export_plays),
+    ]);
+    tests
+}
 
 /// The tests' pattern: a note, or a chord of so many, on each step that plays, a row turned on for the marked one.
 fn pattern_marking(row: &str, chord: Option<i64>) -> Pattern {
@@ -124,9 +141,9 @@ fn by_note(export: &[f32]) -> [&[f32]; PLAYED.len()] {
     PLAYED.map(|step| &export[step * STEP_SAMPLES..(step + PLAYED[MARKED]) * STEP_SAMPLES])
 }
 
-/// Holds that a route changes the marked note of a song and leaves the others as they are, given the song's export
+/// Asserts that a route changes the marked note of a song and leaves the others as they are, given the song's export
 /// without the route and with it.
-fn hold_marked_alone(without: &[f32], with_route: &[f32], what: &str) {
+fn assert_only_marked_changed(without: &[f32], with_route: &[f32], what: &str) {
     let notes = by_note(without).into_iter().zip(by_note(with_route));
     for (place, (before, after)) in notes.enumerate() {
         assert!(energy_of(before) > 0.0, "{what}: note {place} is silent");
@@ -157,21 +174,16 @@ fn accented_on(entry: &OscillatorEntry) -> (Data, TrackType, Pattern) {
 
 /// On every type of oscillators, a route from Accent to the Cutoff opens the filter on the accented note and leaves the
 /// others as they are, a kit's hits as a synth's notes.
-#[test]
-fn accent_to_cutoff_opens_the_filter_on_the_accented_note_alone() {
-    let types: Vec<&OscillatorEntry> = oscillators::REGISTRY.iter().collect();
-    map_on_threads(&types, |entry| {
-        let (sound, kind, pattern) = accented_on(entry);
-        let export = |sound: &Data| exported(&song_on(sound, kind, pattern.clone()));
-        let without = export(&with(&sound, MATRIX, list(Vec::new())));
-        let opened = export(&routed(&sound, Source::Accent, spec::CUTOFF));
-        hold_marked_alone(&without, &opened, entry.name);
-    });
+fn accent_to_cutoff_opens_the_filter_on_the_accented_note_alone(entry: &&'static OscillatorEntry) {
+    let (sound, kind, pattern) = accented_on(entry);
+    let export = |sound: &Data| exported(&song_on(sound, kind, pattern.clone()));
+    let without = export(&with(&sound, MATRIX, list(Vec::new())));
+    let opened = export(&routed(&sound, Source::Accent, spec::CUTOFF));
+    assert_only_marked_changed(&without, &opened, entry.name);
 }
 
 /// A route from Glide to the Resonance plays on every note of the chord whose step has Glide on and on no other, with
 /// the synth's own Glide off and on.
-#[test]
 fn glide_to_resonance_plays_on_the_glided_chord_alone_whether_or_not_the_synth_glides() {
     let sound = with(&tried_in(spec::AMP, spec::CLEAN), spec::VOICES, whole(FOUR_VOICES));
     for glides in [Data::Bool(true), switched_off()] {
@@ -183,7 +195,7 @@ fn glide_to_resonance_plays_on_the_glided_chord_alone_whether_or_not_the_synth_g
         };
         let without = export(&with(&sound, MATRIX, list(Vec::new())));
         let rung = export(&routed(&sound, Source::Glide, spec::RESONANCE));
-        hold_marked_alone(&without, &rung, &named);
+        assert_only_marked_changed(&without, &rung, &named);
     }
 }
 
@@ -207,7 +219,6 @@ fn is_moved_by_accent(accented: usize) -> [bool; PAIR] {
 
 /// A note slid into on a one-voice synth goes on with the marks of the note that started the voice, as with its
 /// velocity: accented where that one is, and not where only the note slid into is.
-#[test]
 fn a_note_slid_into_goes_on_with_the_accent_of_the_note_that_started_the_voice() {
     let (started, slid_into) = (0, 1);
     assert_eq!(is_moved_by_accent(started), [true, true], "the note that started it accented");
@@ -216,7 +227,6 @@ fn a_note_slid_into_goes_on_with_the_accent_of_the_note_that_started_the_voice()
 
 /// The Acid Gate swells a note whose step has Accent on though its velocity stays under its Accent at, the track's
 /// Accent at 0 so that both notes are struck alike.
-#[test]
 fn the_acid_gate_swells_a_note_its_step_accents() {
     let accent_level = "accent";
     let gate = sound(&[(spec::TYPE, text(spec::ACID_GATE)), (accent_level, whole(FULL_ACCENT))]);
@@ -261,9 +271,8 @@ impl Sender for NoteRecorder {
     fn stop_all(&mut self) {}
 }
 
-/// The notes the live player hands the synths of a song carry the marks the notes of its WAV export do.
-#[test]
-fn a_song_played_live_carries_the_marks_its_export_plays() {
+/// The notes the live player sends to the synths of a song have the marks that the notes of its WAV export have.
+fn a_song_played_live_has_the_marks_its_export_plays() {
     let mut pattern = pattern_marking(PatternRowWords::ACCENT, Some(TRIAD));
     turn_on(&mut pattern, PatternRowWords::GLIDE, PLAYED[MARKED + 1]);
     let set = song_on(&tried_in(spec::AMP, spec::CLEAN), TrackType::Normal, pattern);

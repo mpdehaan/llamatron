@@ -8,8 +8,9 @@ use llamatron_core::data::Data;
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec::{self, OSCILLATORS};
 use llamatron_tests::sounds::list;
-
-use crate::synths::testing::{energy_of, instrument, played, sound, text, typed, whole, RATE};
+use llamatron_tests::synth_playing::{
+    energy_of, instrument, played, sound, text, typed, whole, RATE,
+};
 
 /// Every Speed, in frames a step, and every Frame rate, in frames a second.
 const SPEEDS: std::ops::RangeInclusive<i128> = 1..=4;

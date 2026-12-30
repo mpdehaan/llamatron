@@ -8,8 +8,9 @@ use llamatron_synthesis::constants::spec::{
     self, GLITCH_COMPUTER, GLITCH_DRUM, GRAIN, OSCILLATORS,
 };
 use llamatron_synthesis::dsp::DECIBELS_A_DECADE;
-
-use crate::synths::testing::{held_for, instrument, mono, sound, squared, text, whole, RATE};
+use llamatron_tests::synth_playing::{
+    held_for, instrument, mono, sound, squared, text, whole, RATE,
+};
 
 /// How long a note is held to be measured, and how long its start is left out, in seconds.
 const MEASURED_SECONDS: f64 = 0.5;

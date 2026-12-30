@@ -10,11 +10,11 @@ use llamatron_synthesis::constants::spec::{self, OSCILLATORS};
 use llamatron_synthesis::synth::note_details::{LanePlace, Techniques};
 use llamatron_synthesis::synth::oscillators::frequency_of;
 use llamatron_synthesis::synth::oscillators::guitar::constants::NAME;
+use llamatron_tests::synth_playing::{cents, energy_of_bin, instrument, slot_named, sound, text};
 
 use crate::synths::guitar_lines::{
     between, decibels, line_note, pitch_at, placed_line, played_line, LineNote, SIXTEENTH,
 };
-use crate::synths::testing::{cents, energy_of_bin, instrument, slot_named, sound, text};
 
 /// The names of the techniques, as the Keyswitch Map shows them.
 const LEGATO: &str = "Legato";

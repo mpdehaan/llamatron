@@ -21,7 +21,7 @@ How each check works, and which tests run at which level, is in `development/dev
 - A test of the window MUST check what a key, a click or a setting does, never where a thing is or how it looks.
 - A test that fails because of a change the user asked for is changed or deleted in that change.
 - A test MUST check what a person hears, sees or gets, not a number inside the code. A test that compares the program's result with the same code's own result (a picture with the function that draws it) MUST NOT be the only test of that result.
-- A behavior every component of a kind has MUST be one test that walks the kind's registry, placed with the kind; a test of one component MUST sit with that component.
+- Where a test checks the same thing for every item of a list in the code, such as every effect, every filter or every preset, it MUST be written once and go through that list, and each item MUST be shown as a test of its own, with the name of the item. A test of one item alone MUST be in the folder of that item.
 - A test MUST start from a test scenario built through the model's own operations, as a person's edits are; only a test of reading or writing a file MAY start from a file's data.
 - A new test MUST go to the model, the session or the window.
 - Claude MUST work out what a failing test protected before changing it.

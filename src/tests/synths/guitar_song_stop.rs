@@ -11,12 +11,12 @@ use llamatron_playback::realtime::keys::{KeyEngine, SoundingKey};
 use llamatron_playback::realtime::test_clock::TestClock;
 use llamatron_synthesis::synth::oscillators::frequency_of;
 use llamatron_synthesis::synth::oscillators::guitar::constants::{PLAYED_AGAIN, STRINGS_RING};
+use llamatron_tests::synth_playing::{text, RATE};
 
 use super::guitar_lines::{decibels, PlayedSamples};
 use super::guitar_presets::{preset_without_pick_noise_with, PICKED};
 use super::guitar_steps::{set_of_notes, WrittenNote};
 use super::held_keys::{lead_synth, playback_on, rendered_keys, CHANNELS};
-use super::testing::{text, RATE};
 
 /// The note the song plays, on the low E string, and the key pressed while it rings.
 const LOW_G: u8 = 43;

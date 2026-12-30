@@ -11,8 +11,7 @@ use llamatron_synthesis::constants::file_format::{FilterSharingWords, SoundWords
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::synth::matrix::Source;
 use llamatron_tests::sounds::{list, source_word};
-
-use crate::synths::testing::{
+use llamatron_tests::synth_playing::{
     energy_apart, engine_of, instrument, rendered, route, sound, struck, text, whole, PITCH, RATE,
 };
 

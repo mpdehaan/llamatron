@@ -12,11 +12,11 @@ use llamatron_synthesis::constants::spec::OSCILLATORS;
 use llamatron_synthesis::dsp::DECIBELS_A_DECADE;
 use llamatron_synthesis::synth::note_details::{NoteMarks, NoteStyle, NoteToPlace, Techniques};
 use llamatron_synthesis::synth::oscillators::NotePlacer;
-
-use crate::synths::edited_effects::tempo_at;
-use crate::synths::testing::{
+use llamatron_tests::synth_playing::{
     energy_of, engine_of, pitch_near, power_at, rendered, schedule_notes, NoteAtSample, RATE,
 };
+
+use crate::synths::edited_effects::tempo_at;
 
 /// The tempo the lines are played at, in quarter notes a minute, and a sixteenth at it, in seconds.
 const LINE_TEMPO: i64 = 100;

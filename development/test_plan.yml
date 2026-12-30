@@ -289,20 +289,6 @@ tests_sharing_threads:
     llamatron-tests:
       - playing::every_set::every_set_opens_and_plays
       - playing::loudness::every_engine_plays_as_loud_as_the_piano_and_every_effect_keeps_its_level
-      - synths::controls::every_control_tried_apart_changes_the_sound
-      - synths::controls::every_synth_control_changes_the_sound
-      - synths::every_note::every_engine_plays_every_note_of_its_suggested_range_evenly_and_in_tune
-      - synths::live_edits::a_note_goes_on_at_its_pitch_as_its_chip_or_a_choice_of_it_changes
-      - synths::live_edits::every_effect_setting_edited_while_it_sounds_glides_without_a_click
-      - synths::mark_sources::accent_to_cutoff_opens_the_filter_on_the_accented_note_alone
-      - synths::matrix_offers::every_route_a_part_offers_is_heard
-      - synths::presets::every_preset_is_a_sound_of_its_type_in_tune_and_as_loud_as_its_first
-      - synths::random_keys::random_keys_play_the_same_in_spans_as_one_sample_at_a_time_and_never_click
-      - synths::smoothing::every_setting_edited_on_a_held_note_glides_without_a_click
-      - synths::struck_notes::a_note_struck_over_another_makes_no_click_on_any_oscillators
-      - synths::struck_notes::a_note_struck_over_another_makes_no_click_through_any_envelope_or_filter
-      - synths::struck_notes::what_a_struck_note_changes_in_the_mod_matrix_makes_no_click
-      - synths::sweeps::every_destination_swept_fast_moves_without_steps_or_clicks
     llamatron-ux:
       - window::tests::page_walk::every_kind_of_drum_clips_page_is_walked
       - window::tests::page_walk::every_kind_of_drum_tracks_page_is_walked
@@ -425,15 +411,25 @@ tests_for_code:
   src/synthesis/tests: [no_page_of]
 
   # The tests' own files, the sets they read, and the tools.
+  src/tests/item_tests/synths: ["synths::"]
+  src/tests/item_tests/synths/controls.rs: ["controls::"]
+  src/tests/item_tests/synths/every_note.rs: ["every_note::"]
+  src/tests/item_tests/synths/live_edits.rs: ["live_edits::"]
+  src/tests/item_tests/synths/mark_sources.rs: ["mark_sources::"]
+  src/tests/item_tests/synths/matrix_offers.rs: ["matrix_offers::", "presets::"]
+  src/tests/item_tests/synths/presets.rs: ["presets::"]
+  src/tests/item_tests/synths/random_keys.rs: ["random_keys::"]
+  src/tests/item_tests/synths/smoothing.rs: ["smoothing::"]
+  src/tests/item_tests/synths/struck_notes.rs: ["struck_notes::"]
+  src/tests/item_tests/synths/sweeps.rs: ["sweeps::"]
+  src/tests/item_tests/synths/texture_space.rs: ["texture_space::"]
   src/tests/playing: ["playing::"]
   src/tests/reading: ["reading::"]
   src/tests/registries: [registr]
   src/tests/synths: ["synths::"]
-  src/tests/synths/controls.rs: ["controls::"]
   src/tests/synths/drone.rs: ["drone::"]
   src/tests/synths/edited_effects.rs: ["edited_effects::", "multitap::"]
   src/tests/synths/effect_slots.rs: ["effect_slots::", "edited_effects::"]
-  src/tests/synths/every_note.rs: ["every_note::"]
   src/tests/synths/growl_oscillator.rs: ["growl_oscillator::"]
   src/tests/synths/guitar.rs: ["guitar::"]
   src/tests/synths/guitar_bass.rs: ["guitar_bass::"]
@@ -441,16 +437,8 @@ tests_for_code:
   src/tests/synths/guitar_presets.rs: [guitar, "held_keys::"]
   src/tests/synths/held_keys.rs: ["held_keys::"]
   src/tests/synths/kits.rs: ["kits::"]
-  src/tests/synths/live_edits.rs: ["live_edits::", "edited_effects::", "multitap::"]
-  src/tests/synths/matrix_offers.rs: ["matrix_offers::"]
-  src/tests/synths/presets.rs: ["presets::"]
-  src/tests/synths/random_keys.rs: ["random_keys::"]
   src/tests/synths/seeds.rs: ["seeds::"]
-  src/tests/synths/smoothing.rs: ["smoothing::"]
   src/tests/synths/speech.rs: ["speech::"]
-  src/tests/synths/struck_notes.rs: ["struck_notes::"]
-  src/tests/synths/sweeps.rs: ["sweeps::"]
-  src/tests/synths/texture_space.rs: ["texture_space::"]
   src/tests/data: ["playing::", "reading::", "window::", "actions::", "realtime::", "offline::", held_keys,
                    "controls::"]
   src/tests/test_plugins: *plugins

@@ -5,6 +5,7 @@
 //! held and released, and played again with each of its settings moved across its range, the two compared sample for
 //! sample, all without a sound card. A setting that changes nothing is a control wired to nothing.
 
+use libtest_mimic::Trial;
 use llamatron_backend::instrument::patch::voice::Voice;
 use llamatron_backend::instrument::patch::Patch;
 use llamatron_core::data::Data;
@@ -21,7 +22,6 @@ use llamatron_synthesis::constants::spec::{
     BYPASS, DRIFT, EFFECT, EFFECTS, ENVELOPES, GLIDES, GLIDE_SHAPE, LFOS, OSCILLATORS, VOLUME,
 };
 use llamatron_synthesis::drums::{render_hit, DrumNote, REGISTRY};
-use llamatron_synthesis::dsp::threads::map_on_threads;
 use llamatron_synthesis::dsp::{PlaySeed, MAX_VELOCITY};
 use llamatron_synthesis::instrument_spec::{CENTER_PAN, RIGHTMOST_PAN};
 use llamatron_synthesis::synth::matrix::Source;
@@ -31,13 +31,14 @@ use llamatron_synthesis::synth::oscillators::guitar::constants as guitar;
 use llamatron_synthesis::synth::oscillators::{self, offers_glide, Suitability};
 use llamatron_synthesis::synth::sound::settings::GlideShape;
 use llamatron_tests::sounds::{list, sent_spec, settings, source_word};
-use llamatron_tests::{set_text, test_names};
-
-use crate::synths::testing::{
+use llamatron_tests::synth_playing::{
     differs, energy_of, envelope_heard, first_note, instrument, played, played_notes, route,
     routed, sound, switched_off, text, typed, whole, CHUNK, HELD_SECONDS, PITCH, RATE, VELOCITY,
 };
-use crate::synths::tried::{every_tried_setting, TriedRow};
+use llamatron_tests::tried_settings::{TriedRow, TriedType};
+use llamatron_tests::{set_text, test_names};
+
+use crate::item_test::{test, test_of_each};
 
 /// The knobs a drum machine's voice has.
 const DRUM_KNOBS: usize = 5;
@@ -66,6 +67,25 @@ const OVERLAPS_PLAYED: i64 = 2;
 
 /// The data file of the trials of the controls tried apart, beside the tests, and its keys.
 const TRIALS_FILE: &str = "sounds/synth_trials.yml";
+
+/// The tests of this file, that of every setting a test for each type of part.
+pub(super) fn tests() -> Vec<Trial> {
+    let mut tests =
+        test_of_each(TriedType::every(), TriedType::name, every_synth_control_changes_the_sound);
+    tests.extend([
+        test(every_control_tried_apart_changes_the_sound),
+        test(an_instruments_mixer_and_pan_reach_the_engine),
+        test(every_effect_at_full_mix_sounds),
+        test(every_effect_bypassed_leaves_the_sound_as_it_was),
+        test(every_drum_knob_changes_the_hit),
+        test(a_midi_cc_in_the_matrix_moves_its_destination),
+        test(every_engine_slides_a_glided_step_without_striking_it_again),
+        test(oscillators_in_tune_mix_rather_than_lock),
+        test(every_engine_plays_the_same_twice_within_its_headroom),
+        test(to_amp_off_opens_the_amp_by_the_notes_gate_without_a_click),
+    ]);
+    tests
+}
 
 /// A setting switched on.
 fn switched_on() -> Data {
@@ -156,14 +176,9 @@ fn tried_apart(part_type: &str, setting: &str) -> bool {
     )
 }
 
-/// Every setting of every type of every part: moved across its range, at least two of its values sound different. The
-/// settings are shared among threads, since each plays many notes.
-#[test]
-fn every_synth_control_changes_the_sound() {
-    let tried = map_on_threads(&every_tried_setting(), |(part, part_type, setting)| {
-        unwired_control(part, part_type, setting)
-    });
-    let unwired: Vec<String> = tried.into_iter().flatten().collect();
+/// Every setting of a type of part: moved across its range, at least two of its values sound different.
+fn every_synth_control_changes_the_sound(tried: &TriedType) {
+    let unwired = tried.problems(unwired_control);
     assert!(unwired.is_empty(), "these controls change nothing: {unwired:#?}");
 }
 
@@ -193,14 +208,13 @@ fn unwired_control(part: &'static str, part_type: &str, setting: &str) -> Option
     (!any_differ).then(|| format!("{part} {part_type} {setting}"))
 }
 
-/// The trials' controls that change nothing: each trial plays a note with the control at two settings, the trials
-/// shared among threads, since each plays a note twice.
+/// The trials' controls that change nothing: each trial plays a note with the control at two settings.
 fn unheard_trials() -> Vec<String> {
-    let played_with = |setting: &Data| played(&instrument(setting.clone()));
-    let tried = map_on_threads(&trials(), |(control, first, second)| {
-        (!differs(&played_with(first), &played_with(second))).then(|| control.clone())
-    });
-    tried.into_iter().flatten().collect()
+    let played_with = |setting: Data| played(&instrument(setting));
+    let is_unheard =
+        |first: Data, second: Data| !differs(&played_with(first), &played_with(second));
+    let unheard = |(control, first, second)| is_unheard(first, second).then_some(control);
+    trials().into_iter().filter_map(unheard).collect()
 }
 
 /// The controls with a memory or a restart that change nothing over two notes: the vactrol's Memory and
@@ -306,7 +320,6 @@ fn unheard_glide_shapes() -> Vec<String> {
 
 /// The controls tried apart each change the sound, and the vactrol's Memory, how far its cell's past lengthens its
 /// fall, is heard over two notes.
-#[test]
 fn every_control_tried_apart_changes_the_sound() {
     let mut unwired = unheard_trials();
     unwired.extend(unheard_memories());
@@ -322,7 +335,6 @@ fn energy_after(playing: &[f32], seconds: f64) -> f64 {
 
 /// An instrument's Mixer and Pan, as the Engine tab writes them, reach the engine: the submixer it plays into and where
 /// it stands between the speakers.
-#[test]
 fn an_instruments_mixer_and_pan_reach_the_engine() {
     let (last_mixer, hard_left) = (3, 0);
     let placed = |pairs: &[(&str, Data)]| {
@@ -349,7 +361,6 @@ fn an_instruments_mixer_and_pan_reach_the_engine() {
 
 /// An effect heard alone at a Mix of 100 still sounds, as a person hears it on an engine's defaults: MultiTap's echoes
 /// ring on after the note, and every other effect plays the note through it.
-#[test]
 fn every_effect_at_full_mix_sounds() {
     let after_the_note = HELD_SECONDS + TAIL_AFTER_SECONDS;
     let full_mix = 100;
@@ -375,7 +386,6 @@ fn every_effect_at_full_mix_sounds() {
 }
 
 /// Every effect, bypassed, lets the sound through untouched, as if its slot were empty; switched back on, it is heard.
-#[test]
 fn every_effect_bypassed_leaves_the_sound_as_it_was() {
     let full_mix = 100;
     let asheville = (OSCILLATORS, typed(spec::ASHEVILLE));
@@ -397,7 +407,6 @@ fn every_effect_bypassed_leaves_the_sound_as_it_was() {
 
 /// Each of MechaDrum's five knobs changes each drum's hit, moved from its lowest to its highest with the others in the
 /// middle.
-#[test]
 fn every_drum_knob_changes_the_hit() {
     let knob_names = ["pitch", "decay", "color", "shape", "sweep"];
     let middle = 64.0;
@@ -435,7 +444,6 @@ fn every_drum_knob_changes_the_hit() {
 
 /// A MIDI CC routed through the Mod Matrix moves what it is routed to: the same note with CC 74 at its lowest and at its
 /// highest, routed to the cutoff, sounds different, and a CC the matrix does not read changes nothing.
-#[test]
 fn a_midi_cc_in_the_matrix_moves_its_destination() {
     let (cutoff_cc, other_cc, lowest, highest, amount) = (74, 20, 0.0, 127.0, 80);
     let control = format!("{}{cutoff_cc}", spec::CC);
@@ -470,7 +478,6 @@ fn a_midi_cc_in_the_matrix_moves_its_destination() {
 /// the amp envelope or the filter's. The first note's voice is the one still sounding, at the second note's pitch. A
 /// type that offers no Glide strikes the second note afresh, unless its notes that touch are one held note (Drone's),
 /// which takes the voice on too.
-#[test]
 fn every_engine_slides_a_glided_step_without_striking_it_again() {
     let (first, second) = (PITCH, PITCH + FIFTH);
     let held = (HELD_SECONDS * RATE) as i64;
@@ -527,7 +534,6 @@ fn every_engine_slides_a_glided_step_without_striking_it_again() {
 /// an octave up, no louder than the saw alone, while running free they are on average far louder, as two unrelated
 /// waves are, and each note starts them differently. Asheville's, with Drift at nothing, so that only their phases
 /// differ.
-#[test]
 fn oscillators_in_tune_mix_rather_than_lock() {
     let notes = [PITCH; NOTES_PLAYED];
     let (eight_foot, quiet_mix) = (8, 100);
@@ -576,7 +582,6 @@ fn oscillators_in_tune_mix_rather_than_lock() {
 /// Every type of oscillators a normal track takes, walked from their registry, plays the same note the same way every time, so that every
 /// render is the same, and keeps within its headroom: its voice, before the instrument's Volume and the engine's safety,
 /// peaks under half as much again as full scale. The drum machines are held by their own tests.
-#[test]
 fn every_engine_plays_the_same_twice_within_its_headroom() {
     let headroom = 1.5f32;
     let taken = |name: &&str| oscillators::is_taken(name, Suitability::Any);
@@ -593,7 +598,6 @@ fn every_engine_plays_the_same_twice_within_its_headroom() {
 /// With To Amp off, the note's gate opens the Amp, as a gate patched into an amp
 /// would: Env 1 shapes nothing heard, the note starts without a click, sounds while held and falls silent just after
 /// its release.
-#[test]
 fn to_amp_off_opens_the_amp_by_the_notes_gate_without_a_click() {
     use llamatron_synthesis::synth::{amp, filters};
     let gated = routed(
