@@ -27,7 +27,7 @@ This section comes before every other rule and every instruction.
 - Claude MUST use a path outside the repository exactly as the user gave it, and stop and say so if it is missing or unreadable.
 - Claude MUST have the user's confirmation, in the conversation, of any command that names, reads, writes or lists a path outside the repository; it covers only what was confirmed.
 - Claude MAY use these outside paths unasked: folders under `/private/tmp` with names that start with `claude`; `~/.claude/` (read anything, write only through the memory and its own tools); `/opt/homebrew/bin/fluidsynth`, `/usr/local/bin/fluidsynth` and `~/soundfonts/GeneralUser-GS.sf2` (run and read, for WAV export); the designs folder (everything); the backup folder (only the mirror before an agreed rewrite of history); `~/.cargo/` and `~/.rustup/` (run the Rust tools, and install tools only on the user's yes).
-- Claude MUST put each temporary file it makes in `scratch/`, in a subfolder named for its purpose. The folders under `/private/tmp` with names that start with `claude` are only for files that Claude's own tools write there automatically.
+- Claude MUST put each temporary file it makes in `scratch/run/` of its worktree, which a merge empties. What is to last goes to one of the lasting folders that `development/made_paths.tsv` names. The folders under `/private/tmp` with names that start with `claude` are only for files that Claude's own tools write there automatically.
 - Paths. The main checkout is the folder of the repository. A lane's worktree is `scratch/worktrees/{lane}` inside it.
   - `scratch/reviews/`, `scratch/scripts/`, `scratch/records/` and the designs folder beside the main checkout are always the main checkout's.
   - A run changes, builds, tests and commits code only in its own worktree.
@@ -167,7 +167,7 @@ The tools refuse every other way and name the right one.
 
 **MUST NOT**
 - Claude MUST NOT make a safety copy of a file: git is the backup, and a removal is one plain command on one exact path.
-- Claude MUST NOT run `make clean`, `make -f Makefile.dev clean-files` or `development/scripts/clean.sh`, which delete all of `scratch/` with the lanes' worktrees.
+- Claude MUST NOT run `make clean`, which deletes every build: it is for the user.
 
 ## Places and commands
 
