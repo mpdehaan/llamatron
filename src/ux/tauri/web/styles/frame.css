@@ -447,13 +447,15 @@
   display: none;
 }
 
-/* The squares at the page's lower right corner, which touch: each a frame with its letter in it, and a second frame
-   inside the first while what it shows is shown. A letter drawn as an icon is as heavy as the label font's. */
+/* The squares at the page's lower right corner, on the last row of the legend, which touch: each a frame with its letter
+   in it, and a second frame inside the first while what it shows is shown. A letter drawn as an icon is as heavy as the
+   label font's. */
 .legend-squares {
   position: absolute;
   right: var(--legend-square-right);
   bottom: var(--legend-square-foot);
   display: flex;
+  font-size: var(--legend-square-sign);
 }
 
 .legend-square {

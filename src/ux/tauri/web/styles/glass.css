@@ -62,8 +62,10 @@
   overflow: clip;
 }
 
-/* A page is over the legend at its foot, taking the room the legend leaves. */
+/* A page is over the legend at its foot, taking the room the legend leaves. The legend's last row is as far from the
+   glass's foot as the squares beside it. */
 .glass-stack > .glass {
+  padding-bottom: var(--legend-square-foot);
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
 }

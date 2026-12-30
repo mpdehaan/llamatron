@@ -351,12 +351,13 @@
   --sidebar-row-room: 4px;
   --sidebar-heading-line: 28px;
   --filter-height: 30px;
-  /* The squares of Help and of the legend: the side of one, the width of the two, which share a line, and how far they
-     are from the page's right edge and its foot. */
-  --legend-square-size: round(calc(30px * var(--glass-scale)), 1px);
+  /* The squares of Help and of the legend: the side of one, a row of the legend high, the size of their signs, the width
+     of the two, which share a line, and how far they are from the page's right edge and its foot. */
+  --legend-square-size: var(--glass-line);
+  --legend-square-sign: calc(var(--legend-square-size) * 0.55);
   --legend-squares-width: calc(2 * var(--legend-square-size) - var(--heavy-line));
   --legend-square-right: var(--chevron-margin);
-  --legend-square-foot: 10px;
+  --legend-square-foot: 18px;
   /* An icon as tall as the capitals of the text beside it. */
   --icon-size: 0.7em;
   --placeholder-tint: 50%;

@@ -1702,7 +1702,7 @@ const legendTops = new Map<string, number>();
 
 /** Rule 54: the legend's line is at one place on a page wherever the page's cursor is, on each of its tabs, while the
  * glass and its type have the same size; and the legend is as tall as the longest legend of the page's places, a line
- * at least, and no taller, but where the square beside it is. */
+ * at least, and no taller. */
 function legendInPlace(glass: HTMLElement): string[] {
   const [legend] = lookedAt(RULE.LegendStaysInPlace, all(glass, '.page-legend'));
   if (!legend) {
@@ -1719,8 +1719,7 @@ function legendInPlace(glass: HTMLElement): string[] {
     top + line,
     ...all(legend, `.page-legend-key, .${LEGEND_ROOM}`).map((part) => part.getBoundingClientRect().bottom),
   );
-  const square = document.querySelector(`.${LEGEND_SQUARE}`)?.getBoundingClientRect();
-  const isRoomUsed = bottom - lowest < line * HALF || isOneEdge([top, square?.top ?? 0]);
+  const isRoomUsed = bottom - lowest < line * HALF;
   return [
     ...(isOneEdge([was, top]) ? [] : [`54: the legend's line moved from ${was} to ${top}`]),
     ...(isRoomUsed ? [] : ['54: the legend has a line that no legend of the page fills']),
