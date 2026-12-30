@@ -1,5 +1,5 @@
 version: 1.1.1
-title: Synths
+name: Synths
 description: "the documents' screenshots of the built-in synths: an instrument for each type of oscillators, and a lead using every part"
 real_time: true
 

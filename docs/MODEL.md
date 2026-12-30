@@ -75,7 +75,7 @@ Song Info.
 
 | Setting | What it does |
 | --- | --- |
-| Title, Author | The set's name, and who wrote it. `Bksp` clears either. |
+| Name, Author | The set's name, and who wrote it. `Bksp` clears either. |
 | Description | What the set is, in any number of lines. See [Description](#description). |
 | Protected | Prevents the file from being saved over. The demos are protected. Saving one offers an unprotected copy instead. It is off by default for a new set. |
 

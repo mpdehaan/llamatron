@@ -40,8 +40,8 @@ pub static VERSION: Setting<CheckedKind<String>> = Setting::optional(
     labels::MSG_VERSION_LABEL,
     CheckedKind::by(check_version),
 );
-pub static TITLE: Setting<TypedTextKind> =
-    Setting::optional(SetlistWords::TITLE, labels::MSG_TITLE_LABEL, TypedTextKind)
+pub static NAME: Setting<TypedTextKind> =
+    Setting::optional(SetlistWords::NAME, labels::MSG_NAME_LABEL, TypedTextKind)
         .error_text(errors::ERR_NOT_TEXT);
 pub static AUTHOR: Setting<TypedTextKind> =
     Setting::optional(SetlistWords::AUTHOR, labels::MSG_AUTHOR_LABEL, TypedTextKind)
@@ -121,7 +121,7 @@ impl HasLayout for Setlist {
     /// The set's settings in the file's order, and their tabs: what the set is, and what its patterns and clips take
     /// where they say nothing.
     fn layout() -> ObjectLayout<Setlist> {
-        let general = vec![TITLE.id(), AUTHOR.id(), DESCRIPTION.id(), PROTECTED.id()];
+        let general = vec![NAME.id(), AUTHOR.id(), DESCRIPTION.id(), PROTECTED.id()];
         let starting = vec![
             DEFAULT_FOLLOW_ACTION.id(),
             DEFAULT_DRUM_OCTAVE.id(),
@@ -130,7 +130,7 @@ impl HasLayout for Setlist {
         ];
         let entries = vec![
             ObjectSetting::of(&VERSION),
-            ObjectSetting::of(&TITLE),
+            ObjectSetting::of(&NAME),
             ObjectSetting::of(&AUTHOR),
             ObjectSetting::of(&DESCRIPTION),
             ObjectSetting::of(&STEP_SIZE),

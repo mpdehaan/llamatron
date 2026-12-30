@@ -1,5 +1,5 @@
 version: 1.0.591
-title: A chord arpeggiated
+name: A chord arpeggiated
 description: "one chord held for a bar, played plain in the first scene and through an Arp in the second and third"
 
 scales:

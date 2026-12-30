@@ -33,7 +33,7 @@ use llamatron_strings::{errors, named};
 pub use self::list_actions::UsedItemDeletion;
 pub use self::settings::{
     AUTHOR, DEFAULT_DRUM_OCTAVE, DEFAULT_FOLLOW_ACTION, DEFAULT_OCTAVE, DEFAULT_STEP_SIZE,
-    DESCRIPTION, PROTECTED, REAL_TIME, STEP_SIZE, TITLE, VERSION,
+    DESCRIPTION, NAME, PROTECTED, REAL_TIME, STEP_SIZE, VERSION,
 };
 use crate::constants::problem_keys;
 use crate::file::constants::file_format::SetSectionWords;

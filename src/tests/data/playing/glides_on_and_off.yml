@@ -1,5 +1,5 @@
 version: 1.0.591
-title: Glides on and off
+name: Glides on and off
 description: "one pattern whose first step glides, played by a MIDI track with Glide on and by one with Glide off"
 
 scales:

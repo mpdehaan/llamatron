@@ -1,5 +1,5 @@
 version: 1.0.615
-title: Draws
+name: Draws
 description: |-
   a count-in from a draw, twelve-tone rows dealt by a serial draw, and melodies from draws added and pulled against each other
 

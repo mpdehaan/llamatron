@@ -119,7 +119,6 @@ pub const MSG_SUBGENRE_LABEL: &str = "Subgenre";
 pub const MSG_LIVE_RESPONSIVENESS_LABEL: &str = "Live response";
 pub const MSG_PREVIEW_INSTRUMENT_LABEL: &str = "Default Preview Instrument";
 pub const MSG_PREVIEW_INSTRUMENT_UNSET: &str = "(Basic)";
-pub const MSG_TITLE_LABEL: &str = "Title";
 pub const MSG_AUTHOR_LABEL: &str = "Author";
 pub const MSG_STEP_SIZE_LABEL: &str = "Step size";
 pub const MSG_DEFAULT_OCTAVE_LABEL: &str = "Octave";

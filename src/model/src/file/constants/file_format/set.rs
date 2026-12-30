@@ -23,7 +23,7 @@ pub struct SetlistWords;
 
 impl SetlistWords {
     pub const VERSION: &'static str = "version";
-    pub const TITLE: &'static str = "title";
+    pub const NAME: &'static str = "name";
     pub const AUTHOR: &'static str = "author";
     pub const DESCRIPTION: &'static str = "description";
     pub const STEP_SIZE: &'static str = "step_size";

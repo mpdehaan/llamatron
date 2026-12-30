@@ -113,7 +113,6 @@ pub const TENSIONS: &str = "tensions";
 pub const TEXT: &str = "text";
 pub const TIME: &str = "time";
 pub const TIME_SIGNATURE: &str = "time_signature";
-pub const TITLE: &str = "title";
 pub const TOGGLE: &str = "toggle";
 pub const TOTAL: &str = "total";
 pub const TRACK: &str = "track";

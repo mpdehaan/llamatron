@@ -1,5 +1,5 @@
 version: 1.0.591
-title: Guitarify Plugin
+name: Guitarify Plugin
 description: |-
   twenty-one short scenes of guitar playing, from a strum as written to an arena, on the built-in Guitar's presets
 
