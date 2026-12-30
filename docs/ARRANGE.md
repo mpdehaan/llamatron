@@ -141,6 +141,7 @@ A song needs at least one scene, so the last scene cannot be deleted.
 | Where | Click | What it does |
 | --- | --- | --- |
 | Anything | Click | Puts the cursor there |
+| An empty cell where the cursor is | Click | Adds a clip, as `ENTER` does |
 | A clip, a track's or a scene's name, the corner | Double click | Opens its page, as `ENTER` does |
 | A scene's or a clip's play button | Click | Plays it, as `Space` does there, or stops it while it plays |
 | The play button in the corner | Click | Plays the song from the first scene, or stops it while it plays |

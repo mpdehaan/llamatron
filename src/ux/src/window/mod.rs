@@ -189,11 +189,12 @@ const LLAMA_PLACE: usize = 0;
 /// What the sidebar's cursor is placed from: what it shows and the place its list's cursor is on.
 type UiSidebarPlacing = (SidebarShown, Option<Focus>);
 
-/// What reaches a page: a key by its name, a click on a place, a click on a place with the secondary
-/// button, or a step of a drag on a place.
+/// What reaches a page: a key by its name, a click on a place, a click that ended on a place where the cursor was before
+/// it, after the click itself, a click on a place with the secondary button, or a step of a drag on a place.
 pub enum UiPageInput {
     Key(Key),
     Click(Focus, UiClickCount),
+    ClickOnCursor(Focus),
     SecondaryClick(Focus),
     Drag(Focus, UiDragStep),
 }
@@ -1171,17 +1172,18 @@ impl UiWindow {
     /// does, at once, or, for a single press on a place a drag starts from, once it is let go unmoved, the cursor
     /// going there at the press; a tab, whose tile a drag may start from, is shown at once.
     fn press_page_place(&mut self, place: Focus, clicks: UiClickCount) {
-        self.session.navigation.give_keys(KeyRegion::Page);
+        let origin = self.page_origin(place.clone());
+        let waits_for_release =
+            clicks == UiClickCount::Single && origin.can_carry() && !matches!(place, Focus::Tab(_));
         if clicks == UiClickCount::Single {
-            let origin = self.page_origin(place.clone());
-            let can_carry = origin.can_carry();
             self.begin_press(origin);
-            if can_carry && !matches!(place, Focus::Tab(_)) {
-                self.session.navigation.trail_mut().top_mut().cursor = Some(place);
-                return;
-            }
         }
-        self.perform_on_page(&UiPageInput::Click(place, clicks));
+        self.session.navigation.give_keys(KeyRegion::Page);
+        if waits_for_release {
+            self.session.navigation.trail_mut().top_mut().cursor = Some(place);
+        } else {
+            self.perform_on_page(&UiPageInput::Click(place, clicks));
+        }
     }
 
     /// A press of the secondary button on a target: on a place of the page, nothing open over it, the page does what

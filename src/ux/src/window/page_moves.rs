@@ -107,7 +107,8 @@ fn opened(arrange: &UiArrangeDescription, place: &Focus) -> UiPageMove {
 
 /// What an input does on Arrange, with the cursor on a place: the arrows move the cursor, ENTER or a double-click opens
 /// the set's page on Song Info (from the song's square), a track's, a scene's or a clip's, a click puts the cursor on
-/// what was clicked, and one click on a `+` cell does what ENTER does there.
+/// what was clicked, and one click on a `+` cell, or on an empty cell where the cursor was already, does what ENTER does
+/// there.
 pub fn perform_on_arrange(
     arrange: &UiArrangeDescription,
     current: Option<&Focus>,
@@ -120,8 +121,15 @@ pub fn perform_on_arrange(
         (UiPageInput::Click(place, _), _) if adding(place).is_some() => opened(arrange, place),
         (UiPageInput::Click(place, UiClickCount::Double), _) => opened(arrange, place),
         (UiPageInput::Click(place, UiClickCount::Single), _) => UiPageMove::Cursor(place.clone()),
+        (UiPageInput::ClickOnCursor(place), _) if is_empty_cell(arrange, place) => {
+            opened(arrange, place)
+        }
         _ => UiPageMove::Nothing,
     }
+}
+
+fn is_empty_cell(arrange: &UiArrangeDescription, place: &Focus) -> bool {
+    matches!(place, &Focus::Clip { track, scene } if arrange.clip_at(track, scene).is_none())
 }
 
 /// The place Up or Down moves the cursor to along a page's places in their order; nothing at either end.

@@ -83,7 +83,7 @@ pub fn perform_on_live(
         UiPageInput::SecondaryClick(Focus::Field(name)) => field_key(details, name, Key::Backspace),
         UiPageInput::SecondaryClick(_) => UiPageMove::Nothing,
         UiPageInput::Drag(Focus::Field(name), step) => edit(name, UiFieldInput::Drag(*step)),
-        UiPageInput::Drag(..) => UiPageMove::Nothing,
+        UiPageInput::Drag(..) | UiPageInput::ClickOnCursor(_) => UiPageMove::Nothing,
     }
 }
 

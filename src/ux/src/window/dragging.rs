@@ -20,9 +20,12 @@ use crate::window::pattern_mouse::UiRollPress;
 use crate::window::targets::UiTargetId;
 use crate::window::{KeyRegion, UiPageInput, UiWindow};
 
-/// A press of the main button not yet let go: what it was pressed on, and whether it has moved.
+/// A press of the main button not yet let go: what it was pressed on, whether the page's cursor was there before it, and
+/// whether it has moved.
+#[derive(Clone)]
 pub struct UiPress {
     origin: UiPressOrigin,
+    was_on_cursor: bool,
     has_moved: bool,
 }
 
@@ -86,8 +89,8 @@ pub struct UiClickedPlace {
 }
 
 impl UiWindow {
-    /// Whether a press is the second of two clicks on a target whose first acted there: opening something over what was
-    /// shown, as a field of choices opens its list under it; or, on a place of the page, showing another page or
+    /// Whether a press is the second of two clicks whose first acted: opening something over what was shown, which is
+    /// then under the pointer; or, on a place of the page, showing another page or
     /// putting something else in the place, as a `+` of Arrange adds a track where the `+` stood. It is let be, so that
     /// two clicks do what ENTER does. A first click is noted.
     pub(crate) fn is_second_click_let_be(&mut self, press: &UiPointerPress) -> bool {
@@ -104,8 +107,8 @@ impl UiWindow {
         }
         first.is_some_and(|first| {
             let has_opened = first.subwindows < shown.subwindows;
-            let has_acted = first.place.is_some() && first != shown;
-            first.target == press.target && (has_opened || has_acted)
+            let is_same_target = first.target == press.target;
+            has_opened || (is_same_target && first.place.is_some() && first != shown)
         })
     }
 
@@ -118,9 +121,13 @@ impl UiWindow {
         }
     }
 
-    /// A press on a place of the page or a row of the sidebar begins.
+    /// A press on a place of the page or a row of the sidebar begins, before the press moves the cursor or the keys.
     pub(crate) fn begin_press(&mut self, origin: UiPressOrigin) {
-        self.press = Some(UiPress { origin, has_moved: false });
+        let is_on_page = self.session.navigation.region() == KeyRegion::Page;
+        let cursor = self.page_cursor_place().filter(|_| is_on_page);
+        let was_on_cursor =
+            matches!(&origin, UiPressOrigin::Page(place) if cursor.as_ref() == Some(place));
+        self.press = Some(UiPress { origin, was_on_cursor, has_moved: false });
     }
 
     /// A step of a drag: a press on something that can be dragged goes to the session's drag; a note of the piano roll
@@ -148,12 +155,13 @@ impl UiWindow {
         let has_left = carried.is_none() || step.over != Some(step.target);
         let had_moved = press.has_moved;
         press.has_moved |= is_moving && has_left;
-        let (has_moved, origin) = (press.has_moved, press.origin.clone());
+        let press = press.clone();
         if step.phase.ends_press() {
             self.press = None;
         }
+        let has_moved = press.has_moved;
         let is_dragged = has_moved && step.phase != UiDragPhase::Cancel;
-        match (&origin, carried) {
+        match (&press.origin, carried) {
             (UiPressOrigin::RollNote(press), _) if is_dragged => self.drag_roll_note(press, step),
             (UiPressOrigin::GaugeStep, _) if is_dragged => self.drag_on_own_editor(step),
             (UiPressOrigin::Overview { offset }, _) if is_dragged => {
@@ -165,7 +173,7 @@ impl UiWindow {
                 | UiPressOrigin::GaugeStep,
                 _,
             ) => {}
-            _ if step.phase == UiDragPhase::End && !has_moved => self.let_go(origin),
+            _ if step.phase == UiDragPhase::End && !has_moved => self.let_go(press),
             (_, Some(carried)) => self.carry(carried, step, has_moved && !had_moved),
             _ if step.phase != UiDragPhase::Cancel => self.drag_on_page(step),
             _ => {}
@@ -208,13 +216,16 @@ impl UiWindow {
     }
 
     /// A press let go where it began: on the sidebar's row, its page shows; on a place of the page a drag carries from,
-    /// the page does what a click there does.
-    fn let_go(&mut self, origin: UiPressOrigin) {
-        let can_carry = origin.can_carry();
-        match origin {
+    /// the page does what a click there does, then what one does where the cursor was already.
+    fn let_go(&mut self, press: UiPress) {
+        let can_carry = press.origin.can_carry();
+        match press.origin {
             UiPressOrigin::Sidebar { place, .. } => self.browse_sidebar(place),
             UiPressOrigin::Page(place) | UiPressOrigin::EffectBlock { place, .. } if can_carry => {
-                self.perform_on_page(&UiPageInput::Click(place, UiClickCount::Single));
+                self.perform_on_page(&UiPageInput::Click(place.clone(), UiClickCount::Single));
+                if press.was_on_cursor {
+                    self.perform_on_page(&UiPageInput::ClickOnCursor(place));
+                }
             }
             _ => {}
         }

@@ -78,8 +78,8 @@ is fixed.
 - `F` Fracture on the corner, a track's name, a scene's name or a clip: the song's, the track's or the
   scene's clips, asking first, or the clip at once
 - Anywhere, while something plays: `L` stops it, and loops nothing until pressed again
-- Mouse: a click puts the cursor; a double click opens; a click on a scene's or a clip's play button plays it, or
-  stops it while it plays; a click on the corner's play triangle plays the song from its first scene, or stops it while
+- Mouse: a click puts the cursor; a click on an empty cell where the cursor is does what `ENTER` does; a double click
+  opens; a click on a scene's or a clip's play button plays it, or stops it while it plays; a click on the corner's play triangle plays the song from its first scene, or stops it while
   it plays, and one on its eighth notes opens the song's page; a scene's or a track's name dragged onto another of its kind moves it; a clip dragged onto an
   empty cell of a track of its kind moves there; a pattern dragged
   from the sidebar onto a cell puts a clip of it there or has the cell's clip play it; a scale dragged onto a clip, a
