@@ -13,8 +13,9 @@ import { type Command, type UiBarButton, type UiTopBarDescription, UiUserInputKi
 import { ButtonBar } from '../widgets/ButtonBar';
 import { CutText } from '../widgets/CutText';
 
-/** The style sheet's token of the least width of a window that has room for the program's own buttons. */
-const PROGRAM_BUTTONS_WIDTH_TOKEN = '--program-buttons-window-width';
+/** The least width of a window that has room for the program's own buttons, here and not in the style sheet, which may
+ * load after the page is first drawn. */
+const WINDOW_WITH_PROGRAM_BUTTONS = '(min-width: 1100px)';
 /** The event of a width the window crossed. */
 const WIDTH_CROSSED = 'change';
 
@@ -63,8 +64,7 @@ function Clock() {
 /** Tells Rust whether the window is wide enough for the program's own buttons, now and whenever that changes. */
 function useTopBarRoom(): void {
   useLayoutEffect(() => {
-    const style = getComputedStyle(document.documentElement);
-    const wide = window.matchMedia(`(min-width: ${style.getPropertyValue(PROGRAM_BUTTONS_WIDTH_TOKEN)})`);
+    const wide = window.matchMedia(WINDOW_WITH_PROGRAM_BUTTONS);
     const tell = () => {
       send({ kind: UiUserInputKinds.TopBarRoom, has_program_buttons: wide.matches });
     };

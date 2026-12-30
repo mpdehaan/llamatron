@@ -342,12 +342,11 @@
   --clock-line: 16px;
   --clock-what-size: 11px;
   --clock-what-line: 11px;
-  /* How wide a window is without the gaps between the bar's groups, how many the gaps are, and the least width of one;
-     and the least width of a window that has room for the program's own buttons. */
+  /* How wide a window is without the gaps between the bar's groups, how many the gaps are, and the least width of
+     one. */
   --top-bar-contents: 1206px;
   --top-bar-gaps: 8;
   --least-bar-gap: 11px;
-  --program-buttons-window-width: 1100px;
   /* The line over the page: the room between the bar's buttons and its own, and between those and the line at its foot;
      the gap between two of its buttons, a button's height and its most width, the room at its ends, its icon, and its
      two lines' type; and the llama. */
