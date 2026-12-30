@@ -280,7 +280,7 @@ you let the button go. A chord's note that has no row shows only then.
 | `k` in a circle at the upper right | A note with keyswitches |
 | Dice in a circle at the lower right | A note that uses a [draw](DRAWS.md) |
 | A bar of dots | A note with a Probability under 100 |
-| A curved line to the next note | A glide |
+| A curved line to the next note | A glide. There is no line where the note ends before the next one starts, since it does not slide there. |
 | Slanted cuts | A ratchet, one part a repeat |
 
 If the pattern plays in more than one scale, the rows show degrees without

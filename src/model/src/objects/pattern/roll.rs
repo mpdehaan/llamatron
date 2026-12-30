@@ -590,8 +590,8 @@ impl<'a> Roll<'a> {
         self.plays_lengths() && notes::is_tied(self.pattern, start)
     }
 
-    /// The notes that glide into the next one, which is of another pitch, each pair as the steps they start on with the
-    /// rows they are written on.
+    /// The notes that glide into the next one, which is of another pitch and starts by the time they end, each pair as
+    /// the steps they start on with the rows they are written on.
     pub fn glides(&self) -> Vec<[(usize, i64); PAIR]> {
         let written = |start: usize| Some((start, self.pitch_of(start)?));
         let starts: Vec<(usize, i64)> =
@@ -601,9 +601,16 @@ impl<'a> Roll<'a> {
         };
         starts
             .array_windows()
-            .filter(|[from, to]| glides(from.0) && from.1 != to.1)
+            .filter(|[from, to]| {
+                glides(from.0) && from.1 != to.1 && self.sounds_to_step(from.0, to.0)
+            })
             .copied()
             .collect()
+    }
+
+    fn sounds_to_step(&self, start: usize, step: usize) -> bool {
+        let length = notes::note_length(self.pattern, start, self.context.step_size);
+        length >= notes::length_of_steps(step - start, self.context.step_size)
     }
 
     /// Whether a step sounds and switches its instrument's keys.

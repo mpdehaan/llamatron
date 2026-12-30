@@ -64,7 +64,7 @@ pub(super) fn is_tied(pattern: &Pattern, step: usize) -> bool {
 }
 
 /// So many steps as a length.
-fn length_of_steps(steps: usize, step_size: Rational) -> Rational {
+pub(super) fn length_of_steps(steps: usize, step_size: Rational) -> Rational {
     step_size * Rational::whole(steps as i128)
 }
 
