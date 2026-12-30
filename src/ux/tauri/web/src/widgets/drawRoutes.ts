@@ -7,7 +7,7 @@
 import type { FlowEnd, RouteFlow, RouteFlows } from '../generated/descriptions';
 import { HALF, TWICE, type Sheet } from './sheet';
 
-/** The routes to draw; the slot that the cursor is on, in the cursor's color; and the parts the drawing's height is
+/** The routes to draw; the slot that the cursor is on, whose band is the darkest; and the parts the drawing's height is
  * counted in. */
 export type DrawnRoutes = { flows: RouteFlows; slot: number | null; side: number };
 
@@ -42,10 +42,9 @@ function drawBand(
   alpha: number,
 ): void {
   const down = (place: number) => (place / side) * sheet.height;
-  const isUnderCursor = slot === flow.slot;
-  const shade = isUnderCursor ? CURSOR_BAND : BAND;
+  const shade = slot === flow.slot ? CURSOR_BAND : BAND;
   const [from, to, edge] = [shade.from * alpha, shade.to * alpha, shade.edge * alpha];
-  sheet.band([left, right], [down(flow.from), down(flow.to)], down(flow.thickness), { from, to, edge, isUnderCursor });
+  sheet.band([left, right], [down(flow.from), down(flow.to)], down(flow.thickness), { from, to, edge });
 }
 
 export function drawRoutes(sheet: Sheet, drawn: DrawnRoutes): void {
@@ -55,12 +54,12 @@ export function drawRoutes(sheet: Sheet, drawn: DrawnRoutes): void {
   const down = (place: number) => (place / side) * sheet.height;
   for (const flow of flows.flows) {
     drawBand(sheet, drawn, room, flow, 1);
-    const [half, isUnderCursor] = [down(flow.thickness) * HALF, drawn.slot === flow.slot];
+    const half = down(flow.thickness) * HALF;
     for (const [x, middle] of [
       [left - END_MARK, down(flow.from)],
       [right, down(flow.to)],
     ] as const) {
-      sheet.box({ x, y: middle - half, width: END_MARK, height: TWICE * half }, 1, { isUnderCursor });
+      sheet.box({ x, y: middle - half, width: END_MARK, height: TWICE * half }, 1);
     }
   }
   if (isNamed) {

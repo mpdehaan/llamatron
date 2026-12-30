@@ -181,7 +181,7 @@
   --folder-date-cells: 16;
   --folder-size-cells: 6;
   --question-width: calc(640px * var(--glass-scale));
-  /* The words of a refusal, and in a part's picture what the cursor is on: the glass's own color, nearly white. */
+  /* The words of a refusal: the glass's own color, nearly white. */
   --light-ink: color-mix(in srgb, white 85%, var(--glass-backlight));
   /* Text and lines over what else is filled dark; the ink's tints: a rule inside a box and the light one between its
      rows, a heading's ground, the strip at a box's side, a bar's part not filled, and the words of what does not apply. */

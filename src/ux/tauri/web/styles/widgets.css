@@ -579,9 +579,8 @@
 }
 
 /* The canvas that a part's pictures are drawn on fills its room and never sizes it, and is a little larger on every side,
-   so that a point at the pictures' edge is whole. Its script reads its ink, its ground and the cursor's color from its
-   color, its outline's and its caret's, the size of the texts on it from its type, and how much larger it is from its
-   margin. */
+   so that a point at the pictures' edge is whole. Its script reads its ink and its ground from its color and its
+   outline's, the size of the texts on it from its type, and how much larger it is from its margin. */
 .part-canvas-room {
   position: relative;
   flex: 1;
@@ -597,7 +596,6 @@
   margin: calc(-1 * var(--beyond));
   outline: 0 solid var(--glass-backlight);
   color: var(--glass-ink);
-  caret-color: var(--light-ink);
   font-family: var(--font-numbers);
   font-size: var(--box-heading-size);
 }

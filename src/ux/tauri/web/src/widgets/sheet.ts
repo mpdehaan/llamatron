@@ -23,8 +23,8 @@ export type Channels = { red: number; green: number; blue: number; opacity: numb
 /** A color as a canvas mixes it with a strength: its red, green and blue. */
 type MixedColor = string;
 
-/** The colors a sheet is drawn in: its ink, its ground, and that of what the cursor is on. */
-type SheetColors = { ink: MixedColor; ground: MixedColor; cursor: MixedColor };
+/** The colors a sheet is drawn in. */
+type SheetColors = { ink: MixedColor; ground: MixedColor };
 
 /** How a line is drawn: its strength from 0 to 1, its width in pixels, its dashes, and whether it is above the ground. */
 export type Stroke = { alpha: number; width: number; dash?: number[]; isRaised?: boolean };
@@ -72,8 +72,8 @@ function mixedColorOf(color: string): MixedColor {
 }
 
 /** The colors a canvas's style gives, each by the property that has it. */
-function colorsOf({ color, outlineColor, caretColor }: CSSStyleDeclaration): SheetColors {
-  return { ink: mixedColorOf(color), ground: mixedColorOf(outlineColor), cursor: mixedColorOf(caretColor) };
+function colorsOf({ color, outlineColor }: CSSStyleDeclaration): SheetColors {
+  return { ink: mixedColorOf(color), ground: mixedColorOf(outlineColor) };
 }
 
 /** The room a text takes, as those written before it on a sheet left it. */
@@ -172,9 +172,8 @@ export class Sheet {
     context.drawImage(canvas, -beyond, -beyond, this.width + TWICE * beyond, this.height + TWICE * beyond);
   }
 
-  private ink(alpha: number, isUnderCursor = false): string {
-    const { ink, cursor } = this.pen.colors;
-    return `rgba(${isUnderCursor ? cursor : ink},${alpha * this.strength})`;
+  private ink(alpha: number): string {
+    return `rgba(${this.pen.colors.ink},${alpha * this.strength})`;
   }
 
   private ground(alpha: number): string {
@@ -307,13 +306,13 @@ export class Sheet {
     [left, right]: [number, number],
     [from, to]: [number, number],
     thickness: number,
-    shade: Shade & { edge: number; isUnderCursor: boolean },
+    shade: Shade & { edge: number },
   ): void {
     const { context } = this.pen;
     const [middle, half] = [(left + right) * HALF, thickness * HALF];
     const color = context.createLinearGradient(left, 0, right, 0);
-    color.addColorStop(STOP.start, this.ink(shade.from, shade.isUnderCursor));
-    color.addColorStop(STOP.end, this.ink(shade.to, shade.isUnderCursor));
+    color.addColorStop(STOP.start, this.ink(shade.from));
+    color.addColorStop(STOP.end, this.ink(shade.to));
     this.raised(() => {
       context.beginPath();
       context.moveTo(left, from - half);
@@ -328,10 +327,10 @@ export class Sheet {
   }
 
   /** A filled box. */
-  box({ x, y, width, height }: Area, alpha: number, look: { isRaised?: boolean; isUnderCursor?: boolean } = {}): void {
+  box({ x, y, width, height }: Area, alpha: number, look: { isRaised?: boolean } = {}): void {
     const { context } = this.pen;
     const draw = () => {
-      context.fillStyle = this.ink(alpha, look.isUnderCursor);
+      context.fillStyle = this.ink(alpha);
       context.fillRect(x, y, width, height);
     };
     if (look.isRaised) {
