@@ -186,12 +186,13 @@ pub struct CellSpan {
     pub width: u32,
 }
 
-/// The slanted lines that cut a note's bar into even parts, from the bar's left over a width in dots.
+/// The slanted lines, solid or dashed, that cut a note's bar into even parts, from the bar's left over a width in dots.
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct BarCuts {
     pub count: u32,
     pub width: u32,
+    pub is_dashed: bool,
 }
 
 /// How a note's bar is drawn: how dark it is, from 0, the glass, to 100, the ink; whether it is filled with dots; and

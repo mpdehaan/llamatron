@@ -532,6 +532,7 @@ mod tests {
         velocity: 100,
         probability: 100,
         ratchet: 1,
+        ratchet_offset: 0,
         is_accented: false,
         switches_keys: false,
         uses_draw: false,

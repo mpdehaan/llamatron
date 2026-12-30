@@ -282,6 +282,7 @@ you let the button go. A chord's note that has no row shows only then.
 | A bar of dots | A note with a Probability under 100 |
 | A curved line to the next note | A glide. There is no line where the note ends before the next one starts, since it does not slide there. |
 | Slanted cuts | A ratchet, one part a repeat |
+| Dashed slanted cuts | A ratchet with a Ratchet Offset, each repeat at another pitch |
 
 If the pattern plays in more than one scale, the rows show degrees without
 note names.

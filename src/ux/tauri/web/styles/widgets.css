@@ -1140,7 +1140,8 @@
 
 /* A note's bar, as dark as its velocity makes it, from the glass's color to the ink: solid, or of dots inside its
    outline where the note does not always play; one of a chord's other notes, and one whose chord's root is moved or
-   left out (3275 A), an outline alone; and the slanted cuts of a repeated note, in the glass's color on a solid bar. */
+   left out (3275 A), an outline alone; and the slanted cuts of a repeated note, in the glass's color on a solid bar,
+   dashed where each repeat plays another pitch. */
 .drawing-shapes .note-bar,
 .drawing-shapes .bar-outline {
   --bar-ink: color-mix(in srgb, var(--glass-ink) var(--bar-darkness), var(--glass-backlight));
@@ -1170,6 +1171,10 @@
 
 .drawing-shapes .bar-cut.on-ink {
   stroke: var(--glass-backlight);
+}
+
+.drawing-shapes .bar-cut.is-dashed {
+  stroke-dasharray: var(--bar-cut-dashes);
 }
 
 /* The line from a note to the one it glides into. */

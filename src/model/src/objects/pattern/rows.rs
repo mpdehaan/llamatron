@@ -25,6 +25,7 @@ pub const MAX_GATE: i64 = 4;
 pub const DEFAULT_RATCHET: i64 = 1;
 /// The most notes a ratchet plays in a step.
 const MAX_RATCHET: i64 = 16;
+pub const DEFAULT_RATCHET_OFFSET: i64 = 0;
 /// The most semitones each note of a ratchet steps from the one before, either way.
 const MAX_RATCHET_OFFSET: i64 = 24;
 /// The inversions a chord step may name.
@@ -463,7 +464,7 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
     RowDescription {
         lowest: Some(-MAX_RATCHET_OFFSET),
         highest: Some(MAX_RATCHET_OFFSET),
-        default: Some(Plain::Whole(0)),
+        default: Some(Plain::Whole(DEFAULT_RATCHET_OFFSET)),
         quiet: true,
         ..RowDescription::plain(
             file_format::PatternRowWords::RATCHET_OFFSET,

@@ -27,11 +27,12 @@ function Cuts({ area, cuts, isOnInk }: { area: DotArea; cuts: BarCuts; isOnInk: 
   const { left, top, height } = area;
   const { count, width } = cuts;
   const middles = Array.from({ length: count }, (_, at) => left + (width * (at + 1)) / (count + 1));
+  const kind = `bar-cut${isOnInk ? ' on-ink' : ''}${cuts.is_dashed ? ' is-dashed' : ''}`;
   return (
     <>
       {middles.map((middle) => (
         <line
-          class={isOnInk ? 'bar-cut on-ink' : 'bar-cut'}
+          class={kind}
           x1={middle - CUT_LEAN}
           y1={top + height - CUT_MARGIN}
           x2={middle + CUT_LEAN}

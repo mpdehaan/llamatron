@@ -14,17 +14,18 @@ use crate::file::constants::file_format::{
 use crate::objects::pattern::kit_hits::KitHit;
 use crate::objects::pattern::notes::value;
 use crate::objects::pattern::roll::Roll;
-use crate::objects::pattern::rows::{DEFAULT_PROBABILITY, DEFAULT_RATCHET};
+use crate::objects::pattern::rows::{DEFAULT_PROBABILITY, DEFAULT_RATCHET, DEFAULT_RATCHET_OFFSET};
 use crate::objects::pattern::Pattern;
 
 /// The settings of a note or a hit that its drawing tells: the velocity it plays at, the chance in percent that it
-/// plays, how many times it repeats within its length, and whether it is accented, switches its instrument's keys and
-/// uses a Draw.
+/// plays, how many times it repeats within its length and how far each repeat moves along the scale, and whether it is
+/// accented, switches its instrument's keys and uses a Draw.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct NoteSettings {
     pub velocity: i64,
     pub probability: i64,
     pub ratchet: i64,
+    pub ratchet_offset: i64,
     pub is_accented: bool,
     pub switches_keys: bool,
     pub uses_draw: bool,
@@ -52,6 +53,8 @@ impl NoteSettings {
             velocity: number(PatternRowWords::VELOCITY).unwrap_or(default_velocity),
             probability: number(PatternRowWords::PROBABILITY).unwrap_or(DEFAULT_PROBABILITY),
             ratchet: number(PatternRowWords::RATCHET).unwrap_or(DEFAULT_RATCHET),
+            ratchet_offset: number(PatternRowWords::RATCHET_OFFSET)
+                .unwrap_or(DEFAULT_RATCHET_OFFSET),
             is_accented: value(roll.pattern, PatternRowWords::ACCENT, step)
                 .is_some_and(Data::is_true),
             switches_keys: roll.switches_keys(step),
@@ -65,6 +68,7 @@ impl NoteSettings {
             velocity: hit.velocity.or_default(default_velocity),
             probability: hit.chance.unwrap_or(DEFAULT_PROBABILITY),
             ratchet: DEFAULT_RATCHET,
+            ratchet_offset: DEFAULT_RATCHET_OFFSET,
             is_accented: hit.accent,
             switches_keys: false,
             uses_draw: false,

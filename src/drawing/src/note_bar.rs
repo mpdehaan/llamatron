@@ -27,8 +27,9 @@ fn darkness(settings: &NoteSettings) -> u32 {
     SOFTEST_DARKNESS + louder.round() as u32
 }
 
-/// The bar of a note in an area, the repeats of its ratchet over a width from its left; one of a chord's other notes is
-/// as dark as the chord's written note, which alone tells the rest.
+/// The bar of a note in an area, the repeats of its ratchet over a width from its left, with dashed cuts where
+/// each repeat plays another pitch; one of a chord's other notes is as dark as the chord's written note, which alone
+/// tells the rest.
 pub fn note_bar(
     area: DotArea,
     repeats_width: u32,
@@ -41,7 +42,7 @@ pub fn note_bar(
     let look = BarLook {
         darkness: darkness(settings),
         is_dotted: is_written && settings.probability < MAX_PROBABILITY,
-        cuts: BarCuts { count, width: repeats_width },
+        cuts: BarCuts { count, width: repeats_width, is_dashed: settings.ratchet_offset != 0 },
     };
     Primitive::Bar { area, look, role }
 }

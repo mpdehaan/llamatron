@@ -34,10 +34,11 @@
   /* A drawing's heavy line, such as a group's line or an octave's boundary, and its heaviest, a bar line. */
   --heavy-line: 2px;
   --heaviest-line: 3px;
-  /* The lines of a note: a hollow or a dotted bar's outline, a cut of a repeated note, a tie or a glide, and the circle
-     and the sign at a corner. */
+  /* The lines of a note: a hollow or a dotted bar's outline, a cut of a repeated note and its dashes with their gaps, a
+     glide, and the circle and the sign at a corner. */
   --note-outline: 1.5px;
   --bar-cut: 2px;
+  --bar-cut-dashes: 4px 3px;
   --note-curve: 2px;
   --sign-line: 1.3px;
   /* A cursor's outline, and the same drawn inside the edge of a row or a box; the play head's light and the soft glow
