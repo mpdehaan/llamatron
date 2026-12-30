@@ -2802,6 +2802,7 @@
 .character-grid .role-Cursor,
 :is(.llama, .context-cell).shown,
 .name-box:focus,
+.legend-square.lit,
 .bar-button.lit:not(.page-marks *),
 .bar-button.cursor:not(.top-bar *) {
   background-color: var(--lit-fill);
