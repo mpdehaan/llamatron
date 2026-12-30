@@ -33,16 +33,16 @@ cd llamatron
 sh setup.sh
 ```
 
-The script checks for Apple's command line tools on a Mac, `make`, jq, Node.js,
+The script checks for Apple's command line tools on a Mac, `make`, Node.js,
 Rust and the tools that check a change to llamatron's code, and installs
 whichever is missing, asking nothing. Apple's own installer opens a window that
 asks you to confirm. When it has finished, run `sh setup.sh` again. The script
 then builds llamatron. See [Building llamatron](BUILDING_THE_BACKEND.md) if the
 build stops with a message.
 
-On Linux, `make`, jq and Node.js are installed with
+On Linux, `make` and Node.js are installed with
 [Homebrew](https://brew.sh). Without Homebrew, install them with your system's
-packages first, such as `sudo apt install make jq nodejs npm`.
+packages first, such as `sudo apt install make nodejs npm`.
 
 Run llamatron from the project folder:
 

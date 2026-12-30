@@ -24,8 +24,9 @@ pub(crate) const TAKE_PICTURE: [&str; 5] = [
     "Desktop Safari",
 ];
 pub(crate) const VIEWPORT: &str = "--viewport-size";
-/// The page the mockup is put on, and what the page says before its fonts and between them and the mockup.
-pub(crate) const PAGE: &str = "scratch/mockup_picture/page.html";
+/// The page the mockup is put on, deleted once its picture is taken, and what the page says before its fonts and between
+/// them and the mockup.
+pub(crate) const PAGE: &str = "scratch/run/mockup_picture.html";
 pub(crate) const PAGE_START: &str = "<!doctype html><meta charset=\"utf-8\"><style>";
 pub(crate) const PAGE_RULES: &str = "body{margin:0}svg{display:block}text{white-space:pre}</style>";
 /// The kind of file the picture is.

@@ -51,6 +51,7 @@ pub(crate) const GENERATE_BOOT_ART: &str = "generate-boot-art";
 pub(crate) const GENERATE_NOTICES: &str = "generate-notices";
 pub(crate) const OPEN_LANE: &str = "open-lane";
 pub(crate) const PASSED: &str = "passed";
+pub(crate) const PRUNE_BUILDS: &str = "prune-builds";
 pub(crate) const PULL_DESIGNS: &str = "pull-designs";
 pub(crate) const PUSH_DESIGNS: &str = "push-designs";
 pub(crate) const RECORD_STEP_TIME: &str = "record-step-time";

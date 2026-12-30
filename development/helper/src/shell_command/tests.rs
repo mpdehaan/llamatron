@@ -176,7 +176,7 @@ const ANSWERS: [(&str, TypedIn, Option<Refusal>); 77] = [
     (
         "cargo build --manifest-path scratch/trials/one/Cargo.toml",
         TopFolder,
-        None,
+        Some((MSG_CARGO, None)),
     ),
     (
         "make build",

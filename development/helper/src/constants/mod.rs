@@ -4,6 +4,7 @@
 //! The constants this folder's code shares, each group in a file of its own.
 
 pub(crate) mod board;
+pub(crate) mod builds;
 pub(crate) mod commands;
 pub(crate) mod designs_folder;
 pub(crate) mod edits;

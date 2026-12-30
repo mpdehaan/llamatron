@@ -25,6 +25,7 @@ use crate::mockup_picture::draw_mockup_picture;
 use crate::notices::{check_notices, generate_notices};
 use crate::pictures::{show_picture_times, show_pictures};
 use crate::records::record_window_for;
+use crate::replaced_builds::prune_builds;
 use crate::style_checks::{run_side_by_side, Reader, StyleCheck};
 use crate::test_plan::{check_test_names, explain, passed, run};
 use crate::test_times::{record_step_time, show_times, time_test};
@@ -42,13 +43,13 @@ use crate::text::{
     MSG_COUNT_CODE_LINES, MSG_COUNT_CODE_LINES_ARGUMENTS, MSG_DRAW_MOCKUP_PICTURE,
     MSG_DRAW_MOCKUP_PICTURE_ARGUMENTS, MSG_EXPLAIN, MSG_EXPLAIN_ARGUMENTS, MSG_FILES_ARGUMENTS,
     MSG_GENERATE_BOOT_ART, MSG_GENERATE_BOOT_ART_ARGUMENTS, MSG_GENERATE_NOTICES,
-    MSG_LANE_ARGUMENTS, MSG_OPEN_LANE_HELP, MSG_PASSED, MSG_PULL_DESIGNS, MSG_PUSH_DESIGNS,
-    MSG_RECORD_STEP_TIME, MSG_RECORD_STEP_TIME_ARGUMENTS, MSG_RECORD_WINDOW_FOR,
-    MSG_RECORD_WINDOW_FOR_ARGUMENTS, MSG_RUN, MSG_RUN_ARGUMENTS, MSG_SHOW_HEADROOM,
-    MSG_SHOW_HEADROOM_ARGUMENTS, MSG_SHOW_PICTURES, MSG_SHOW_PICTURES_ARGUMENTS,
-    MSG_SHOW_PICTURE_TIMES, MSG_SHOW_PICTURE_TIMES_ARGUMENTS, MSG_SHOW_STEP,
-    MSG_SHOW_STEP_ARGUMENTS, MSG_SHOW_TIMES, MSG_SHOW_TIMES_ARGUMENTS, MSG_SORT_RUST_IMPORTS,
-    MSG_SORT_RUST_IMPORTS_ARGUMENTS, MSG_TIME_TEST, MSG_TIME_TEST_ARGUMENTS,
+    MSG_LANE_ARGUMENTS, MSG_OPEN_LANE_HELP, MSG_PASSED, MSG_PRUNE_BUILDS,
+    MSG_PRUNE_BUILDS_ARGUMENTS, MSG_PULL_DESIGNS, MSG_PUSH_DESIGNS, MSG_RECORD_STEP_TIME,
+    MSG_RECORD_STEP_TIME_ARGUMENTS, MSG_RECORD_WINDOW_FOR, MSG_RECORD_WINDOW_FOR_ARGUMENTS,
+    MSG_RUN, MSG_RUN_ARGUMENTS, MSG_SHOW_HEADROOM, MSG_SHOW_HEADROOM_ARGUMENTS, MSG_SHOW_PICTURES,
+    MSG_SHOW_PICTURES_ARGUMENTS, MSG_SHOW_PICTURE_TIMES, MSG_SHOW_PICTURE_TIMES_ARGUMENTS,
+    MSG_SHOW_STEP, MSG_SHOW_STEP_ARGUMENTS, MSG_SHOW_TIMES, MSG_SHOW_TIMES_ARGUMENTS,
+    MSG_SORT_RUST_IMPORTS, MSG_SORT_RUST_IMPORTS_ARGUMENTS, MSG_TIME_TEST, MSG_TIME_TEST_ARGUMENTS,
 };
 use crate::work_lanes::{close_lane, open_lane};
 use crate::{headroom, shell_command, show_step, stale_build};
@@ -358,6 +359,12 @@ static SUBCOMMANDS: &[Subcommand<HelperAction>] = &[
         open_lane,
     ),
     tool(subcommands::PASSED, "", MSG_PASSED, passed),
+    tool(
+        subcommands::PRUNE_BUILDS,
+        MSG_PRUNE_BUILDS_ARGUMENTS,
+        MSG_PRUNE_BUILDS,
+        prune_builds,
+    ),
     tool(
         subcommands::PULL_DESIGNS,
         "",

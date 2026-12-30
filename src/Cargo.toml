@@ -8,42 +8,26 @@
 resolver = "2"
 members = ["midi", "core", "../development/checks", "synthesis", "audio_thread", "plugin_host", "tests/test_plugins", "backend", "math", "strings", "model", "music_theory", "drawing", "engine", "exporters", "importers", "document", "playback", "session", "../development/helper", "../development/analysis", "tests", "ux", "ux/tauri"]
 
-# The release's debug information is written to a file of its own beside the program (llamatron.dSYM on macOS), and the
-# program itself is stripped of it: a crash's report still finds its lines there, and the program is smaller to ship.
+# No build has debug information, which was larger than the programs themselves: a panic still says its file and its line.
+# The release is also stripped of that of Rust's own library.
 [profile.release]
 opt-level = 3
 lto = "thin"
 codegen-units = 1
 panic = "unwind"
-debug = 1
-split-debuginfo = "packed"
 strip = "debuginfo"
 
-# The quick build the tests run in has no debug information, as the commit check's has none (3934 A): kept in the
-# object files a program was linked from, every earlier build's stayed beside the new ones, never removed; a failing
-# test's panic still says where.
 [profile.dev]
-debug = false
-
-# The outside libraries are built with no debug information in every profile (the commit check's and the tests' inherit
-# these), so that their builds are smaller and quicker to write; llamatron's own crates keep theirs.
-[profile.release.package."*"]
-debug = false
-
-[profile.dev.package."*"]
 debug = false
 
 # The commit check's build: as optimized as the release, but compiled on many threads, without link-time optimization
 # and reusing earlier work, so that a small change builds in seconds. Every export it makes is compared byte for byte with
-# the committed answers; make build makes the release itself. It has no debug information: with it, the compiled files of
-# every earlier build stayed beside the new ones under new names, never removed, so that one crate's test build grew
-# past seven gigabytes in two days (3923 A); a failing test still says where it panicked.
+# the committed answers; make build makes the release itself.
 [profile.commit-check]
 inherits = "release"
 lto = false
 codegen-units = 16
 incremental = true
-debug = false
 strip = "none"
 
 # The synths and the spectrum they are measured by are compiled optimized even in the quick build the tests use, since

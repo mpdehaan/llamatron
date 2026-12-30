@@ -53,7 +53,9 @@ fn draw_picture(mockup: &Path) -> Result<PathBuf, String> {
         .arg(format!("{},{}", size.width(), size.height()))
         .arg(format!("file://{}", page.display()))
         .arg(&picture);
-    output_of(&mut playwright)?;
+    let taken = output_of(&mut playwright);
+    fs::remove_file(&page).map_err(|problem| problem.to_string())?;
+    taken?;
     Ok(picture)
 }
 

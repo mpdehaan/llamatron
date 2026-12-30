@@ -49,6 +49,7 @@ use crate::recorded_passes::{
     has_every_test_passed, record_every_test, record_pass, record_test_passes, recorded_pass,
     write_test_digests,
 };
+use crate::replaced_builds::delete_replaced_builds;
 use crate::shell_command::repository;
 use crate::test_times::{exit_code, problem_at, time_now, times_folder, RunTimes};
 use crate::text::{
@@ -261,6 +262,9 @@ fn run_steps<'plan>(run: &StageRun<'plan>, steps: Vec<&'plan PlanStep>) -> Resul
     let end = steps.run(&commands)?;
     if let Some(passes) = &run.passes {
         record_passes(run, passes, (&choices, &end))?;
+        if let Some(said) = delete_replaced_builds(run.top, Some(&run.plan.profile))? {
+            println!("{said}");
+        }
     }
     Ok(end)
 }

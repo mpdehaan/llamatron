@@ -88,7 +88,7 @@ pub(crate) const MSG_CHECK_SHELL_COMMAND: &str =
     "Claude Code's hook before every shell command: refuses a build, the \
 check or a push followed by ; or ||, the check piped, a commit in any form but a call of the commit target with each \
 file's path typed out, git add outside a rebase stopped mid-way, git rm, git reset, git stash, git restore and git \
-checkout of a file, cargo's build, test, nextest, clippy and fmt outside a trial's own crate, python3 -c and pgrep, \
+checkout of a file, cargo's build, run, test, nextest, clippy and fmt, python3 -c and pgrep, \
 echo, printf or a heredoc writing into a file, a write into the repository from the shell, an edit in place of its \
 files, an inline script that writes files, and a build, a test, a check, a comparison or a landing started from the \
 worktree of a lane that is not open; reads the command as JSON on standard input.";
@@ -121,7 +121,8 @@ pub(crate) const MSG_GIT_UNDO: &str =
 editing tool; git switch changes the branch";
 pub(crate) const MSG_CARGO: &str =
     "cargo would build everything a second time, beside the check's own build: run \
-make -f Makefile.dev check, with TESTS='WORD ...' for some tests, or make build";
+make -f Makefile.dev check, with TESTS='WORD ...' for some tests, or make build; and for a crate of scratch/trials/ or \
+scratch/throwaway/ make -f Makefile.dev run-trial TRIAL=FOLDER ARGUMENTS='run --release'";
 pub(crate) const MSG_CARGO_FORMAT: &str =
     "cargo fmt writes files that are not yours: run make -f Makefile.dev \
 sort-rust-imports ARGUMENTS='FILE ...', which writes each of them as rustfmt does";
@@ -299,6 +300,14 @@ pub(crate) const MSG_RECORD_STEP_TIME_ARGUMENTS: &str = "STEP FILE";
 pub(crate) const MSG_RECORD_STEP_TIME: &str =
     "Records how long a step took beside the tests' times, from the FILE that /usr/bin/time -p -o FILE wrote, and \
 removes the file; make -f Makefile.dev runs it after each build.";
+pub(crate) const MSG_PRUNE_BUILDS_ARGUMENTS: &str = "[PROFILE]";
+pub(crate) const MSG_PRUNE_BUILDS: &str =
+    "Deletes the builds of llamatron's own crates that a newer build of the same thing replaced, in src/target/ and in \
+scratch/cargo/ of the main checkout: of each crate the newest is left for each name, set of features, profile and \
+target. Only the PROFILE named, or else every one. The check and make build do this for what they build.";
+/// What is said of the replaced builds, before their number and size, and where there is none.
+pub(crate) const MSG_BUILDS_DELETED: &str = "replaced builds deleted: ";
+pub(crate) const MSG_NO_BUILD_REPLACED: &str = "no build is replaced";
 /// The head of a table of times, and a row of it, its numbers of the processor and by the clock.
 pub(crate) const MSG_TIMES_COLUMNS: &str = "\
 processor seconds                     clock seconds

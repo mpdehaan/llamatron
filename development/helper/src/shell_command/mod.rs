@@ -41,11 +41,11 @@ use crate::constants::shell_command::{
     COMMIT_FILES, COMMIT_SCRIPT, COMMIT_TARGET, DECISION, DENY, DOUBLE_QUOTE, ESCAPE, EVENT,
     FOLDER, FOLDER_OPTION, FOLLOWERS, FORBIDDEN, GIT, GIT_PATH, GROUP_START, HEREDOC, HERE_STRING,
     HOME, HOME_START, INLINE_OPTIONS, INTERPRETERS, IN_PLACE_EDITORS, IN_PLACE_OPTION, MAKE_CALL,
-    MAKE_IN_FOLDER, MANIFEST_OPTION, NOT_FILES, NOT_IN_A_COMMIT, NOT_RULE_FILES, ONCE_PASSED,
-    OPTION_START, OUTPUT, PIPE, PRE_TOOL_USE, PRINTERS, READ_ONLY_OPTIONS, REASON, REBASE_FOLDERS,
-    REDIRECT, REDIRECT_MARKS, RULE_COMMIT_CALL, RULE_FILE, RULE_FOLDER, SCRATCH, SCRIPTS, SHELL,
-    SINGLE_QUOTE, TABS_ALLOWED, TARGET_ENDS, TEE, TEE_APPEND, THE_CHECK, TOOL_INPUT, TRIAL_FOLDERS,
-    VALUE_OPTIONS, WORD_AND_NEXT, WORKTREES, WRITES,
+    MAKE_IN_FOLDER, NOT_FILES, NOT_IN_A_COMMIT, NOT_RULE_FILES, ONCE_PASSED, OPTION_START, OUTPUT,
+    PIPE, PRE_TOOL_USE, PRINTERS, READ_ONLY_OPTIONS, REASON, REBASE_FOLDERS, REDIRECT,
+    REDIRECT_MARKS, RULE_COMMIT_CALL, RULE_FILE, RULE_FOLDER, SCRATCH, SCRIPTS, SHELL,
+    SINGLE_QUOTE, TABS_ALLOWED, TARGET_ENDS, TEE, TEE_APPEND, THE_CHECK, TOOL_INPUT, VALUE_OPTIONS,
+    WORD_AND_NEXT, WORKTREES, WRITES,
 };
 use crate::constants::worktrees::OPTIONS_END;
 use crate::text::{
@@ -56,14 +56,13 @@ use crate::work_lanes::WorkLanes;
 use crate::workspace::{BUILD_OUTPUT, PROGRAM_SOURCE};
 
 /// When a forbidden command is refused: always; only while no rebase is stopped in its repository, since a rebase
-/// stopped at a conflict is finished by staging the files resolved by hand (1969 A); only where it is given a file or a
-/// folder; or only where the crate it works on is none of a trial's own.
+/// stopped at a conflict is finished by staging the files resolved by hand (1969 A); or only where it is given a file
+/// or a folder.
 #[derive(Clone, Copy)]
 pub(crate) enum RefusedWhen {
     Always,
     OutsideRebase,
     GivenAFile,
-    OutsideATrial,
 }
 
 /// A program as its words are read: its name without its path, and its options that take the word after them as their
@@ -131,7 +130,6 @@ impl ForbiddenCommand {
             RefusedWhen::Always => true,
             RefusedWhen::OutsideRebase => !is_rebasing(&works_in),
             RefusedWhen::GivenAFile => self.is_given_a_file(words, &works_in),
-            RefusedWhen::OutsideATrial => !is_in_a_trial(words, &works_in),
         }
     }
 
@@ -161,24 +159,9 @@ impl ForbiddenCommand {
 
 /// The folder a command works in: the one its `-C` names, from the folder it runs in, or that folder.
 fn command_folder(words: &[String], folder: &Path) -> PathBuf {
-    path_after(FOLDER_OPTION, words, folder).unwrap_or_else(|| folder.to_path_buf())
-}
-
-/// The path that the word after an option names, from a folder; none where the option is not given.
-fn path_after(option: &str, words: &[String], folder: &Path) -> Option<PathBuf> {
     let mut pairs = words.windows(WORD_AND_NEXT);
-    let given = pairs.find(|pair| pair[0] == option)?;
-    Some(resolved(&given[1], folder))
-}
-
-/// Whether cargo's words, run from a folder, work on a trial's own crate: by the manifest they name, or by the folder.
-fn is_in_a_trial(words: &[String], folder: &Path) -> bool {
-    let manifest = path_after(MANIFEST_OPTION, words, folder);
-    let crate_path = manifest.unwrap_or_else(|| folder.join(""));
-    let crate_path = crate_path.to_string_lossy();
-    TRIAL_FOLDERS
-        .iter()
-        .any(|trials| crate_path.contains(trials))
+    let given = pairs.find(|pair| pair[0] == FOLDER_OPTION);
+    given.map_or_else(|| folder.to_path_buf(), |pair| resolved(&pair[1], folder))
 }
 
 /// Whether a rebase stands stopped in the repository a folder lies in: its git folder holds one of the folders a

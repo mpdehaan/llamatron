@@ -11,7 +11,7 @@
 #
 # Run it once; after that, make build builds llamatron again. It asks no question: whatever is missing is installed.
 # On a Mac it first checks Apple's command line tools, and starts Apple's installer where they are missing, whose window
-# asks for its own confirmation. It installs make, which runs every other command, jq, and Node.js, which builds the
+# asks for its own confirmation. It installs make, which runs every other command, and Node.js, which builds the
 # window's page, through Homebrew. It installs Rust from the Rust project, with its support for Intel Macs on a Mac with
 # Apple Silicon, and the tools the commit check runs. Last it runs make build. FluidSynth, for General MIDI sound, is
 # installed apart, by make install-fluidsynth.
@@ -54,8 +54,6 @@ if ! command -v make >/dev/null 2>&1; then
     echo "Or install make with your system's packages: sudo apt install make (on Fedora: sudo dnf install make)." >&2
     exit 1
 fi
-# jq reads the JSON that the build pruner reads.
-install_missing jq jq jq
 # Node.js, whose npm installs the packages of the window's page and builds it.
 install_missing npm Node.js node
 

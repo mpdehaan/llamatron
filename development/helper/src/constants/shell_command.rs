@@ -13,7 +13,7 @@ use crate::text::{
 
 /// The commands refused anywhere on a line: a program, the word among its options or first after them that makes it the
 /// command, when it is refused, and why.
-pub(crate) const FORBIDDEN: [ForbiddenCommand; 15] = [
+pub(crate) const FORBIDDEN: [ForbiddenCommand; 16] = [
     ForbiddenCommand::new(
         GIT_PROGRAM,
         Some("add"),
@@ -52,34 +52,25 @@ pub(crate) const FORBIDDEN: [ForbiddenCommand; 15] = [
         RefusedWhen::GivenAFile,
         MSG_GIT_UNDO,
     ),
-    ForbiddenCommand::new(
-        CARGO_PROGRAM,
-        Some("build"),
-        RefusedWhen::OutsideATrial,
-        MSG_CARGO,
-    ),
-    ForbiddenCommand::new(
-        CARGO_PROGRAM,
-        Some("test"),
-        RefusedWhen::OutsideATrial,
-        MSG_CARGO,
-    ),
+    ForbiddenCommand::new(CARGO_PROGRAM, Some("build"), RefusedWhen::Always, MSG_CARGO),
+    ForbiddenCommand::new(CARGO_PROGRAM, Some("run"), RefusedWhen::Always, MSG_CARGO),
+    ForbiddenCommand::new(CARGO_PROGRAM, Some("test"), RefusedWhen::Always, MSG_CARGO),
     ForbiddenCommand::new(
         CARGO_PROGRAM,
         Some("nextest"),
-        RefusedWhen::OutsideATrial,
+        RefusedWhen::Always,
         MSG_CARGO,
     ),
     ForbiddenCommand::new(
         CARGO_PROGRAM,
         Some("clippy"),
-        RefusedWhen::OutsideATrial,
+        RefusedWhen::Always,
         MSG_CARGO,
     ),
     ForbiddenCommand::new(
         CARGO_PROGRAM,
         Some("fmt"),
-        RefusedWhen::OutsideATrial,
+        RefusedWhen::Always,
         MSG_CARGO_FORMAT,
     ),
     ForbiddenCommand::new(
@@ -107,12 +98,11 @@ pub(crate) const GIT_VALUE_OPTIONS: [&str; 7] = [
     "--config-env",
     "--attr-source",
 ];
-/// cargo as the forbidden commands read it, its option that names the crate it works on, and what the path of a
-/// trial's own crate contains, which cargo builds in a build folder of its own.
-const CARGO_PROGRAM: Program =
-    Program::new("cargo", &[MANIFEST_OPTION, FOLDER_OPTION, "--config", "-Z"]);
-pub(crate) const MANIFEST_OPTION: &str = "--manifest-path";
-pub(crate) const TRIAL_FOLDERS: [&str; 2] = ["/scratch/trials/", "/scratch/throwaway/"];
+/// cargo as the forbidden commands read it.
+const CARGO_PROGRAM: Program = Program::new(
+    "cargo",
+    &["--manifest-path", FOLDER_OPTION, "--config", "-Z"],
+);
 /// The program asked where a path is in a repository's git folder, and the folders a rebase leaves there while it is
 /// stopped.
 pub(crate) const GIT: &str = "git";

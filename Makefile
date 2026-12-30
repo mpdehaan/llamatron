@@ -64,6 +64,7 @@ build: check-build-tools $(APP_PAGE)  ## build llamatron and its development too
 	$(CARGO) build $(MANIFEST) --release $(RELEASE_PACKAGES)
 	sh development/scripts/build_intel_plugin_host.sh release
 	mv $(RELEASE)/build_started $(RELEASE)/built_at
+	@$(RELEASE)/llamatron-helper prune-builds release
 	@echo 'llamatron is built: ./llamatron.sh opens it.'
 
 run: build  ## open llamatron, on SET= where given
