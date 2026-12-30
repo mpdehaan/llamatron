@@ -30,7 +30,8 @@ is fixed.
   the pattern under the cursor in its list, else its first
 - The sidebar's modes, wherever no dialog is open: `Ctrl+P` Patterns · `Ctrl+L` Scales · `Ctrl+M` Mixers · `Ctrl+D`
   Draws · `Ctrl+R` Grooves (a plain or Shift letter keeps its page's meaning; the digits choose
-  no mode)
+  no mode); while the page shows a row's page, the item last opened from the list chosen shows in its place, else the
+  list's first
 - Wherever no dialog is open: `Ctrl+A` Back to Arrange, as a click on the llama does ·
   `Ctrl+F` the window Global, opened or closed (the gear in the top bar) ·
   `Ctrl+X` Export (the top bar's button); and `Ctrl+K` the next glass color (the paint roller) everywhere;

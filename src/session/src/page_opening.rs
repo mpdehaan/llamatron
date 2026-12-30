@@ -6,6 +6,7 @@
 
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::pages::page::Page;
+use llamatron_model::pages::sidebar_modes::SidebarMode;
 
 use crate::navigation::page_address::PageAddress;
 use crate::navigation::KeyRegion;
@@ -62,6 +63,14 @@ impl SetSession {
             self.show_opened(opening);
         }
         is_shown
+    }
+
+    /// The item that a list of the sidebar comes back to, by its name: the one last opened from it, where the list still
+    /// has it, else its first; none where the list is empty.
+    pub fn item_to_reopen(&self, mode: SidebarMode) -> Option<String> {
+        let rows = mode.rows(self.document.scope());
+        let last = self.navigation.sidebar().last_opened(mode).and_then(|name| rows.row(name));
+        last.or_else(|| rows.first()).map(|row| row.name.clone())
     }
 
     /// Show a page opened, on its tab, in a window of settings where it is shown in one, or as a person left it from a

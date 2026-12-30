@@ -74,7 +74,7 @@ impl CommandHost for UiWindow {
             Move::Global => self.open_or_close_page_window(PageAddress::Global),
             Move::Window(tab) => self.open_or_close_tab_window(tab),
             Move::SongPage => self.open_song_settings(),
-            Move::Mode(mode) => self.session.navigation.open_sidebar(mode),
+            Move::Mode(mode) => self.open_list(mode),
             Move::PreviousMode => self.step_mode(BACK_ONE),
             Move::NextMode => self.step_mode(ON_ONE),
             Move::Section => {

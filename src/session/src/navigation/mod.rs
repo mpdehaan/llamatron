@@ -155,17 +155,8 @@ impl Navigation {
         self.give_keys(KeyRegion::List);
     }
 
-    /// Press a mode's button: its list opens, or closes where it is the one open.
-    pub fn press_mode_button(&mut self, mode: SidebarMode) {
-        if self.open_mode() == Some(mode) {
-            self.close_sidebar();
-        } else {
-            self.open_sidebar(mode);
-        }
-    }
-
     /// Close the sidebar, the keys going back to the page where they were in it.
-    fn close_sidebar(&mut self) {
+    pub(crate) fn close_sidebar(&mut self) {
         self.sidebar.is_open = false;
         if self.region.is_in_sidebar() {
             self.give_keys(KeyRegion::Page);
@@ -207,6 +198,9 @@ impl Navigation {
         let of_row = PageContext::from_row(&address).filter(|_| self.region.is_in_sidebar());
         let context = of_row.unwrap_or_else(of_shown);
         self.open_pages.show(address, context);
+        if let Some((mode, name)) = self.open_pages.on_glass().opened_row() {
+            self.sidebar.set_last_opened(mode, name.to_string());
+        }
         self.open_pages.top_mut().show_tab(None);
     }
 
@@ -227,10 +221,11 @@ impl Navigation {
         self.open_pages.pages().any(|visit| visit.address == *address)
     }
 
-    /// Every page open on what it showed under its new name, and every pattern a person chose something for, where a
-    /// change of the set renamed it.
+    /// Every page open on what it showed under its new name, every pattern a person chose something for, and the item last
+    /// opened from each list of the sidebar, where a change of the set renamed it.
     pub fn follow_renames(&mut self, renames: &Renames) {
         self.roll_choices.follow_renames(renames);
+        self.sidebar.follow_renames(renames);
         self.open_pages.pages_mut().for_each(|visit| {
             visit.address.follow_renames(renames);
             visit.context.follow_renames(renames);

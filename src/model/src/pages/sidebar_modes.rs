@@ -13,7 +13,7 @@ use crate::pages::lists::{self, ItemList, ListGroup, ListGroupKind, ListRows, Li
 use crate::pages::page_kind::{self, PageKind};
 
 /// A mode of the sidebar, by which every front end names it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum SidebarMode {
     Patterns,
     Scales,
@@ -128,6 +128,19 @@ impl SidebarMode {
 pub struct ModeRows {
     pub rows: Vec<ListedRow>,
     pub headings: Vec<ListGroup>,
+}
+
+impl ModeRows {
+    pub fn row(&self, name: &str) -> Option<&ListedRow> {
+        self.rows.iter().find(|row| row.name == name)
+    }
+
+    /// The row at the top of the list, under the first heading that has one where the rows are under headings.
+    pub fn first(&self) -> Option<&ListedRow> {
+        let first_under =
+            |group: &ListGroup| self.rows.iter().find(|row| group.names.contains(&row.name));
+        self.headings.iter().find_map(first_under).or_else(|| self.rows.first())
+    }
 }
 
 /// The groups the rows stand under, each under its heading (LCD.8): the set's named groups in order, then the group of

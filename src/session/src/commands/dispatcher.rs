@@ -239,8 +239,10 @@ impl CommandDispatcher {
                     host.run_operation(operation, Request::new(target));
                 }
             }
-            CommandAction::Navigate(Move::Mode(mode)) if key.is_none() => {
-                host.session().navigation.press_mode_button(mode);
+            CommandAction::Navigate(Move::Mode(mode))
+                if key.is_none() && host.session().navigation.open_mode() == Some(mode) =>
+            {
+                host.session().navigation.close_sidebar();
             }
             CommandAction::Navigate(Move::Back)
                 if key.is_none() && host.session().has_settings_window() =>

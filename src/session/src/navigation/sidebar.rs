@@ -3,9 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Where the person is in the sidebar.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use llamatron_core::editing::text_limit::TextLimit;
+use llamatron_document::history::Renames;
 use llamatron_model::pages::lists::ListGroupKind;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 
@@ -23,7 +24,8 @@ pub type SidebarShown = (bool, Option<SidebarMode>, String, BTreeSet<ListGroupKi
 /// is on, none until it is put on one; the text its list is filtered by; which of its foot's buttons the keys' cursor is
 /// on there, counted from the first; the part of the sidebar the keys were last in, where Left from the page's left edge
 /// brings them back to; whether the arrows on its list show each row's page, as they do after a click in the sidebar
-/// until the keys leave it; and the groups of its list folded under their headings.
+/// until the keys leave it; the groups of its list folded under their headings; and the item last opened from each
+/// mode's list, by its name.
 pub struct SidebarState {
     pub is_open: bool,
     pub mode: Option<SidebarMode>,
@@ -33,6 +35,7 @@ pub struct SidebarState {
     pub region: KeyRegion,
     pub is_browsing: bool,
     folded: BTreeSet<ListGroupKind>,
+    last_opened: BTreeMap<SidebarMode, String>,
 }
 
 /// The sidebar as the window opens: closed, no mode chosen yet, the keys coming back to its list.
@@ -47,13 +50,14 @@ impl Default for SidebarState {
             region: KeyRegion::List,
             is_browsing: false,
             folded: BTreeSet::new(),
+            last_opened: BTreeMap::new(),
         }
     }
 }
 
 impl SidebarState {
-    /// The sidebar as another set opens: open or closed and on the mode it was, no row chosen, its filter empty and every
-    /// group unfolded.
+    /// The sidebar as another set opens: open or closed and on the mode it was, no row chosen, its filter empty, every
+    /// group unfolded and no item opened yet.
     pub(super) fn start_over(&mut self) {
         let SidebarState { is_open, mode, .. } = *self;
         *self = SidebarState { is_open, mode, ..SidebarState::default() };
@@ -63,6 +67,22 @@ impl SidebarState {
     pub fn choose_mode(&mut self, mode: SidebarMode) {
         self.mode = Some(mode);
         self.cursor = None;
+    }
+
+    pub(super) fn set_last_opened(&mut self, mode: SidebarMode, name: String) {
+        self.last_opened.insert(mode, name);
+    }
+
+    pub(crate) fn last_opened(&self, mode: SidebarMode) -> Option<&str> {
+        self.last_opened.get(&mode).map(String::as_str)
+    }
+
+    pub(super) fn follow_renames(&mut self, renames: &Renames) {
+        for (mode, name) in &mut self.last_opened {
+            if let Some(section) = mode.list().section {
+                renames.follow(name, section);
+            }
+        }
     }
 
     /// Filter the list by a text typed or pasted into its box.

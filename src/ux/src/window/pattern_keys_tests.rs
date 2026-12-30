@@ -15,6 +15,8 @@ use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::Target;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::choices::step_order::StepOrder;
+use llamatron_model::objects::ids::ClipId;
+use llamatron_model::objects::pattern::playing_clips::PlayingClips;
 use llamatron_model::objects::pattern::rows::RowKind;
 use llamatron_model::objects::pattern::step_rows::{StepWrite, WRITE_STEP};
 use llamatron_model::objects::pattern::STEP_ORDER;
@@ -640,13 +642,19 @@ fn drum_pattern(document: &Document) -> String {
     names.into_iter().next().expect("the drum track plays a pattern")
 }
 
-/// In a pattern's notes every mode's Control key shows its mode and leaves the pattern's page shown, and Ctrl+A goes back
-/// to Arrange.
+/// In the notes of a pattern opened from Arrange every mode's Control key shows its mode and leaves the pattern's page
+/// shown, and Ctrl+A goes back to Arrange.
 #[test]
 fn in_a_patterns_notes_the_control_keys_choose_modes_and_arrange() {
-    let mut window = on_pattern(&drum_pattern(&wizard_song()));
+    let mut window = UiWindow::new(SetSession::new(wizard_song()));
+    let document = &window.session.document;
+    let name = drum_pattern(document);
+    let clip = PlayingClips::of(document.setlist(), &name).first_clip(document.scope());
+    let on_clip = clip.map(|ClipId { scene, track }| Focus::Clip { track, scene });
+    window.session.navigation.trail_mut().top_mut().cursor = on_clip;
+    let page = PageAddress::pattern(&name);
+    assert!(window.open(page.clone()));
     down_into_drawing(&mut window, tabs::ROLL);
-    let page = window.page_address().clone();
     for (pressed, mode) in MODE_KEYS.iter().zip(SidebarMode::ALL) {
         press(&mut window, &[*pressed]);
         assert_eq!(window.shown_mode(), mode, "{pressed:?}");

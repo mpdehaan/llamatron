@@ -1201,19 +1201,28 @@ fn the_sidebars_dot_marks_the_open_patterns_row_wherever_the_cursor_stands() {
     assert_eq!(dotted_row(&mut window).as_ref(), Some(last), "the open pattern keeps its dot");
 }
 
+/// On Arrange a list opens with no row chosen. While a row's page shows, another list shows its first item in place of it,
+/// and a list a person comes back to shows the item last opened from it, its row chosen.
 #[test]
-fn after_a_mode_changes_no_row_is_drawn_chosen_until_down_chooses_the_first_and_shows_it() {
+fn another_list_shows_the_item_last_opened_from_it_or_its_first_in_place_of_a_rows_page() {
     let mut window = test_window();
     let rows = browsed_rows(&mut window);
     window.perform(UiUserInput::Region(UiRegionClick { region: KeyRegion::List }));
-    assert_eq!(drawn_row(&mut window), None, "a mode just chosen draws no row chosen");
+    assert_eq!(drawn_row(&mut window), None, "a list opened on Arrange draws no row chosen");
+    let shown = |window: &UiWindow| window.session.navigation.trail().top().address.clone();
+    let second = &rows[1];
     window.perform(key(Key::Down));
-    assert_eq!(window.session.navigation.trail().top().address, browsed_page(&rows[0]));
-    assert_eq!(drawn_row(&mut window).as_ref(), rows.first());
+    window.perform(key(Key::Down));
+    assert_eq!(shown(&window), browsed_page(second));
+    assert_eq!(drawn_row(&mut window).as_ref(), Some(second));
     click_mode(&mut window, SidebarMode::Scales);
-    assert_eq!(drawn_row(&mut window), None, "a new mode draws no row chosen");
+    let first = item_names(&window.sidebar().list).swap_remove(0);
+    let page = PageAddress::Item { mode: SidebarMode::Scales, name: first.clone() };
+    assert_eq!(shown(&window), page, "a list nothing was opened from shows its first");
+    assert_eq!(drawn_row(&mut window), Some(first));
     click_mode(&mut window, BROWSED_MODE);
-    assert_eq!(drawn_row(&mut window), None, "coming back draws none either");
+    assert_eq!(shown(&window), browsed_page(second), "the item last opened from the list");
+    assert_eq!(drawn_row(&mut window).as_ref(), Some(second));
 }
 
 #[test]
@@ -1486,17 +1495,16 @@ fn left_from_the_page_lands_in_the_sidebar_just_opened() {
     }
 }
 
-/// With a scale's page open and the Patterns mode just chosen, a click on the scale's first field and Left put the
-/// sidebar's cursor on the first pattern's row, the scale's page staying (the user, 2026-12-14).
+/// With a track's page opened from Arrange and the Patterns mode just chosen, a click on the track's first field and Left
+/// put the sidebar's cursor on the list's first row, the track's page staying.
 #[test]
 fn left_from_a_field_lands_on_a_row_of_a_mode_just_chosen_and_the_page_stays() {
     let mut window = test_window();
-    let scale = window.session.document.setlist().names_of(SetSectionWords::SCALES).remove(0);
-    let page = PageAddress::Item { mode: SidebarMode::Scales, name: scale };
+    let page = PageAddress::Track { track: track_id(&window, TEST_TRACK), half: TrackHalf::Track };
     assert!(window.open(page.clone()));
     click_mode(&mut window, SidebarMode::Patterns);
     let field = shown_details(&mut window).and_then(|details| details.fields().next().cloned());
-    click(&mut window, field.expect("the scale's page has a field").target);
+    click(&mut window, field.expect("the track's page has a field").target);
     if window.has_subwindow() {
         window.perform(key(Key::Escape));
     }
@@ -1504,7 +1512,7 @@ fn left_from_a_field_lands_on_a_row_of_a_mode_just_chosen_and_the_page_stays() {
     assert_eq!(window.session.navigation.region(), KeyRegion::List, "Left from the field");
     let first = window.sidebar().list.places().into_iter().next().map(|(_, place)| place);
     assert_eq!(window.sidebar().list.cursor_place(), first, "the cursor is on the first row");
-    assert_eq!(*window.page_address(), page, "the scale's page stays");
+    assert_eq!(*window.page_address(), page, "the track's page stays");
 }
 
 /// The page's details as the window describes them now; none on a page of no details.

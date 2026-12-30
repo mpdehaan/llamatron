@@ -1175,9 +1175,9 @@ fn first_field(walk: &mut UiMainPaths<'_>) -> String {
     fields.into_iter().next().map(|(label, _)| label).unwrap_or_default()
 }
 
-/// With a scale's page open and the Patterns mode then chosen, a click on the scale's first field, ESC closing the
-/// picker where it opens one, and Left reach a row of the patterns, nothing but a text box typed into holding the web
-/// engine's focus at each step (the user, 2026-12-14). Arrange still opens a track after.
+/// With a scale's page open and the Patterns mode then chosen, which shows a pattern's page, a click on the page's first
+/// field, ESC closing the picker where it opens one, and Left reach a row of the patterns, nothing but a text box typed
+/// into having the web engine's focus at each step. Arrange still opens a track after.
 fn left_from_a_field_reaches_the_rows_of_a_mode_just_chosen(walk: &mut UiMainPaths<'_>) {
     choose_mode(walk.tour, SidebarMode::Scales.title());
     let scale = sidebar_rows_shown(walk).into_iter().next().unwrap_or_default();
@@ -1197,7 +1197,7 @@ fn left_from_a_field_reaches_the_rows_of_a_mode_just_chosen(walk: &mut UiMainPat
     let cursor: UiCursorWords = walk.tour.ask(&UiDoorStep::Cursor);
     walk.tour.expect(
         cursor.sidebar.is_some(),
-        format!("Left from {first}, the scale's first field, reaches no pattern: {cursor:?}"),
+        format!("Left from {first}, the page's first field, reaches no pattern: {cursor:?}"),
     );
     walk.tour.stop();
     walk.leave();

@@ -54,6 +54,8 @@ const WHOLE_PIXEL: f64 = 1.0;
 /// the window's least size.
 const GROOVES: &str = "Grooves";
 const ADDED_ITEMS: usize = 24;
+/// The key that goes to a list's first row.
+const TO_FIRST: &str = "Home";
 /// Presses of Down from a groove's page's tab that pass its last row, more than its rows.
 const DOWNS_PAST_A_GROOVE: usize = 40;
 /// A factory groove whose every second cell is late.
@@ -418,7 +420,8 @@ pub(crate) fn a_list_of_groups_ends_on_a_whole_row_wherever_its_cursor_stands(to
             let is_long = shown.track.is_some() && shown.headings_above > 0;
             tour.expect(is_long, format!("{size:?} shows no long list of groups: {shown:?}"));
             hold_the_foot_whole(tour, &format!("{size:?}, as the list opens"));
-            for at in 1..=rows {
+            tour.press(&[TO_FIRST]);
+            for at in 1..rows {
                 tour.press(&[DOWN]);
                 hold_the_foot_whole(tour, &format!("{size:?}, {at} down"));
             }

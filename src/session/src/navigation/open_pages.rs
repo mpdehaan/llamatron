@@ -17,6 +17,7 @@ use llamatron_model::pages::page_kind::ContextPlace;
 use llamatron_model::pages::page_object::PageObject;
 use llamatron_model::pages::page_tab::PageTab;
 use llamatron_model::pages::part_tiles::drum_on_tab;
+use llamatron_model::pages::sidebar_modes::SidebarMode;
 
 use crate::carried_row::CarriedRow;
 use crate::chord_page::ChordCursor;
@@ -118,7 +119,19 @@ impl PageVisit {
 
     /// Whether the page is that of a row of the sidebar's list, opened from there.
     pub fn is_row_opened(&self) -> bool {
-        PageContext::from_row(&self.address).is_some_and(|row| row == self.context)
+        self.opened_row().is_some()
+    }
+
+    /// The row of the sidebar's lists whose page this is, opened from there, by its mode and its name.
+    pub(crate) fn opened_row(&self) -> Option<(SidebarMode, &str)> {
+        match (&self.address, &self.context) {
+            (PageAddress::Item { mode, name }, PageContext::Row { mode: list, name: row })
+                if (mode, name) == (list, row) =>
+            {
+                Some((*mode, name))
+            }
+            _ => None,
+        }
     }
 
     /// Whether the page is one that a setting is edited on of its own.

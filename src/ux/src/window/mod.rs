@@ -1287,8 +1287,25 @@ impl UiWindow {
         let last = modes.len().saturating_sub(1);
         let at = shown.map_or(0, |at| at.saturating_add_signed(by).min(last));
         if let Some(mode) = modes.get(at) {
-            self.session.navigation.sidebar_mut().choose_mode(*mode);
+            self.open_list(*mode);
         }
+    }
+
+    /// Open a mode's list in the sidebar, the keys going to it. Where the page shown was opened from a row of a list, the
+    /// item that this list comes back to shows in its place, as a click on its row shows it, though the search or a
+    /// folded group hides the row; where the list is empty, the page closes.
+    pub(crate) fn open_list(&mut self, mode: SidebarMode) {
+        self.session.navigation.open_sidebar(mode);
+        if !self.session.navigation.trail().top().is_row_opened() {
+            return;
+        }
+        let Some(name) = self.session.item_to_reopen(mode) else {
+            self.session.navigation.close_page();
+            return;
+        };
+        self.session.navigation.click_sidebar(KeyRegion::List);
+        self.session.navigation.sidebar_mut().cursor = Some(Focus::Row(ListRowId::new(&name)));
+        self.show_browsed_page(PageAddress::Item { mode, name });
     }
 
     /// Open a page over the others, on its first tab, the keys staying where they are; whether it opened.
@@ -1582,16 +1599,19 @@ impl UiWindow {
     /// Put the sidebar's cursor on a row, and, while the sidebar browses, show the row's page on the glass at once, in
     /// place of a sidebar's page shown, the keys staying on the list, so that moving along the list browses its items;
     /// a group's heading shows nothing; a pattern's Listen playing goes on with the pattern shown (3550 A). Keys that
-    /// came into the sidebar from the page only move its cursor, so
-    /// that the page worked on stays until a click or ENTER (the user, 2026-12-14).
+    /// came into the sidebar from the page only move its cursor, so that the page worked on stays until a click or ENTER.
     fn browse_sidebar(&mut self, place: Focus) {
         self.session.navigation.sidebar_mut().cursor = Some(place);
         if !self.session.navigation.sidebar().is_browsing {
             return;
         }
-        let Some(row) = self.sidebar_row() else {
-            return;
-        };
+        if let Some(row) = self.sidebar_row() {
+            self.show_browsed_page(row);
+        }
+    }
+
+    /// Show the page of a row of the sidebar's list, where another is shown, the keys staying on the list.
+    fn show_browsed_page(&mut self, row: PageAddress) {
         if *self.page_address() != row {
             self.open_as(PageOpening::new(row, PageOpener::Browsing));
         }
