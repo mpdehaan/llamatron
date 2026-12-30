@@ -30,7 +30,7 @@ use llamatron_strings::messages::MSG_LIVE_EDIT_NOT_HEARD;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 
-use crate::testing::constants::{TEST_SCENE, TEST_TRACK};
+use crate::testing::constants::{CUT_KEY, TEST_SCENE, TEST_TRACK};
 use crate::testing::{key_stroke, test_window, window_of, UiDescriptionReader};
 use crate::window::input::{UiClickCount, UiUserInput};
 use crate::window::keyboard_keys_tests::{on_filter_gauge, step_up};
@@ -183,12 +183,12 @@ fn a_launch_right_after_an_edit_knows_the_scene_that_plays() {
 }
 
 /// The keys that delete a scene with clips, each with its name: Bksp and then ENTER, which presses Delete in its
-/// question, and X, which cuts it unasked.
+/// question, and Ctrl+X, which cuts it unasked.
 const DELETING_KEYS: [(&str, &[Key]); 2] =
-    [("Bksp, Delete", &[Key::Backspace, Key::Enter]), ("X", &[Key::Character('x')])];
+    [("Bksp, Delete", &[Key::Backspace, Key::Enter]), ("Ctrl+X", &[CUT_KEY])];
 
-/// A scene played with Space and deleted while it plays, by Bksp and Delete or by X, leaves Arrange and stops at the
-/// window's next tick, nothing of it still to come.
+/// A scene played with Space and deleted while it plays, by Bksp and Delete or by Ctrl+X, leaves Arrange and stops at
+/// the window's next tick, nothing of it still to come.
 #[test]
 fn a_scene_deleted_while_it_plays_stops_at_the_next_tick() {
     for (way, keys) in DELETING_KEYS {

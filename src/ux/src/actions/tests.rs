@@ -41,8 +41,8 @@ use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::subwindows::keys_list::{keys_list, CELLS_A_KEY, KEY_COLUMNS};
 use crate::testing::constants::{
-    ADD_KEY, COPY_ITEM_KEY, COPY_KEY, GROOVES_MODE_KEY, JUMP_KEY, KIT_TRACK, MATRIX_TRACK,
-    MOVE_KEY, NEW_SONG, TEST_SCENE, TEST_TRACK,
+    ADD_KEY, COPY_KEY, GROOVES_MODE_KEY, JUMP_KEY, KIT_TRACK, MATRIX_TRACK, MOVE_KEY, NEW_SONG,
+    TEST_SCENE, TEST_TRACK,
 };
 use crate::testing::live_pages::window_on_each_kind_of_page;
 use crate::testing::{test_window, UiDescriptionReader};
@@ -119,7 +119,7 @@ fn every_action_a_bar_or_menu_lists_is_listed_once_and_every_other_has_a_key() {
     }
     for command in Command::in_key_order() {
         let is_listed = listed.contains(&command);
-        let has_keys = !command_keys(command).keys.is_empty();
+        let has_keys = !command_keys(command).is_empty();
         assert!(is_listed || has_keys, "{command:?} cannot be reached");
     }
 }
@@ -138,9 +138,7 @@ fn no_two_actions_share_a_name_and_every_one_has_a_title() {
 fn no_two_actions_that_a_key_reaches_at_once_share_the_key() {
     on_each_kind_of_page(|name, window| {
         let mut taken = HashSet::new();
-        let dispatcher = window.dispatcher();
-        let taking = dispatcher.taking_keys();
-        for key in taking.into_iter().flat_map(|command| dispatcher.keys(command)) {
+        for key in window.dispatcher().taking_keys().into_iter().flat_map(command_keys) {
             assert!(taken.insert(*key), "{name}: two actions take {key:?}");
         }
     });
@@ -183,9 +181,9 @@ fn the_keys_list_lists_every_key_once_in_its_column() {
         let dispatcher = window.dispatcher();
         let screens = dispatcher.screens_keys(is_built);
         let taking = dispatcher.taking_keys();
-        let is_shown = |command: &Command| shown_keys(dispatcher.keys(*command)).is_some();
+        let is_shown = |command: &Command| shown_keys(command_keys(*command)).is_some();
         for command in screens.iter().copied().filter(is_shown) {
-            let keys = dispatcher.keys(command);
+            let keys = command_keys(command);
             if keys.contains(&Key::Enter) && !taking.contains(&command) {
                 // ENTER is listed once, as what it does where the cursor is (1508 A).
                 continue;
@@ -208,7 +206,7 @@ fn the_keys_list_lists_every_key_once_in_its_column() {
         let is_enter_listed = screen.iter().any(|title| {
             [MSG_WINDOW_KEYS_OPEN, MSG_WINDOW_KEYS_EDIT].contains(&title.as_str())
                 || screens.iter().any(|command| {
-                    command_keys(*command).keys.contains(&Key::Enter)
+                    command_keys(*command).contains(&Key::Enter)
                         && self::title(*command) == title.as_str()
                 })
         });
@@ -231,14 +229,10 @@ fn the_paint_roller_steps_the_glass_between_green_and_blue() {
     }
 }
 
-/// The buttons' Control keys: the glass color, the global settings and Export.
 const GLASS_COLOR_KEY: Key = Key::Control('k');
 const GLOBAL_KEY: Key = Key::Control('f');
-const EXPORT_KEY: Key = Key::Control('x');
+const EXPORT_KEY: Key = Key::Control('e');
 
-/// The buttons' Control keys do what the buttons do (3096, 3104 A): Ctrl+K lights the glass in the next color, Ctrl+F
-/// opens the window Global and closes it, and Ctrl+X opens Export's dialog; each button's hint names its key, as the
-/// button of each of the sidebar's lists does: "Patterns (Ctrl+P)".
 #[test]
 fn the_top_bars_control_keys_do_what_its_buttons_do_and_their_hints_name_them() {
     let mut reader = UiDescriptionReader::new();
@@ -250,11 +244,11 @@ fn the_top_bars_control_keys_do_what_its_buttons_do_and_their_hints_name_them() 
     reader.press(GLOBAL_KEY);
     assert_eq!(*reader.window().page_address(), PageAddress::Arrange, "Ctrl+F again");
     reader.press(EXPORT_KEY);
-    assert!(reader.window().has_subwindow(), "Ctrl+X opens Export's dialog");
+    assert!(reader.window().has_subwindow(), "Ctrl+E opens Export's dialog");
     let hints = [
         (Command::GlassColor, "Ctrl+K"),
         (Command::GlobalSettings, "Ctrl+F"),
-        (Command::Export, "Ctrl+X"),
+        (Command::Export, "Ctrl+E"),
         (Command::PatternsMode, "Ctrl+P"),
         (Command::BackToArrange, "Ctrl+A"),
     ];
@@ -332,7 +326,7 @@ fn arranges_keys_list_lists_every_key_of_arrange_on_a_scene() {
 /// not on Arrange, which has no tabs.
 #[test]
 fn the_keys_list_lists_next_tab_with_tab_and_shift_tab_on_a_page_with_other_tabs() {
-    let keys = shown_keys(command_keys(Command::SwitchTab).keys).expect("Next tab's keys show");
+    let keys = shown_keys(command_keys(Command::SwitchTab)).expect("Next tab's keys show");
     let tab_keys = [KeyName::TAB, KeyName::SHIFT_TAB].join(MSG_WINDOW_KEYS_JOINED);
     assert_eq!(keys, tab_keys);
     let mut reader = on_arranges(TEST_SCENE);
@@ -361,7 +355,7 @@ fn ctrl_n_adds_and_ctrl_j_adds_a_group_in_the_sidebar_and_the_keys_list_names_th
         assert!(reader.click_mode("Patterns"));
         assert!(reader.click(pattern_row, UiClickCount::Single));
         let list = opened_keys_list(&mut reader);
-        let keys = shown_keys(command_keys(command).keys).expect("its keys show");
+        let keys = shown_keys(command_keys(command)).expect("its keys show");
         assert!(keys.contains(&key.shown().unwrap_or_default()), "{keys}");
         let is_listed = is_key_listed(&list, &keys, title(command));
         assert!(is_listed, "the keys list names {keys} for {}", title(command));
@@ -532,17 +526,16 @@ fn a_click_on_adjust_in_the_legend_steps_the_value_on_as_its_second_key_does() {
     assert_eq!(clicked, pressed);
 }
 
-/// F1's keys list names Copy by the key that copies where the cursor is: Ctrl+C in the sidebar's list, C on Arrange.
 #[test]
-fn the_keys_list_names_copy_by_the_key_that_copies_where_the_cursor_is() {
+fn the_keys_list_names_copy_with_its_key_in_the_sidebars_list_and_on_arrange() {
     let mut in_list = UiDescriptionReader::new();
     assert!(in_list.click_mode(PageName::SCALES));
     let scale = in_list.sidebar_rows().first().cloned().expect("the set has a scale");
     assert!(in_list.click(&scale, UiClickCount::Single));
     let on_scene = on_arranges(TEST_SCENE);
-    for (mut reader, key) in [(in_list, COPY_ITEM_KEY), (on_scene, COPY_KEY)] {
+    let shown = COPY_KEY.shown().expect("the key shows");
+    for mut reader in [in_list, on_scene] {
         let list = opened_keys_list(&mut reader);
-        let shown = key.shown().expect("the key shows");
         assert!(is_key_listed(&list, &shown, ActionTitle::COPY), "{shown}");
     }
 }

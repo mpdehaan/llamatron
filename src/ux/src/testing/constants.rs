@@ -68,11 +68,10 @@ pub const EVERY_DIALOG_FOLDER: &str = "every_dialog";
 /// The keys of Undo, Redo, Insert step and Remove step.
 pub const UNDO_KEY: Key = Key::Control('z');
 pub const REDO_KEY: Key = Key::Control('y');
-/// The keys that add to what the cursor is on, that copy a list's item from its row or its page, and that copy what
-/// Arrange's cursor is on.
 pub const ADD_KEY: Key = Key::Control('n');
-pub const COPY_ITEM_KEY: Key = Key::Control('c');
-pub const COPY_KEY: Key = Key::Character('c');
+pub const CUT_KEY: Key = Key::Control('x');
+pub const COPY_KEY: Key = Key::Control('c');
+pub const PASTE_KEY: Key = Key::Control('v');
 pub const INSERT_STEP_KEY: Key = Key::Character('i');
 pub const REMOVE_STEP_KEY: Key = Key::Character('d');
 /// The key that shows the Grooves mode's list.

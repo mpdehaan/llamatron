@@ -25,7 +25,7 @@ pub struct UiShortcut {
 impl UiShortcut {
     /// A command's shortcut: its key with Command; none where it has none.
     pub fn of(command: Command) -> Option<UiShortcut> {
-        command_keys(command).keys.iter().find_map(|key| UiShortcut::from_key(*key))
+        command_keys(command).iter().find_map(|key| UiShortcut::from_key(*key))
     }
 
     /// The shortcut a key pressed is; none for a key without Command.

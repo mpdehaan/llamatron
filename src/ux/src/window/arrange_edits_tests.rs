@@ -23,16 +23,14 @@ use llamatron_strings::{fill, named};
 
 use super::*;
 use crate::testing::constants::{
-    COPY_KEY, MELODIC_ON_DRUM_VOICE_REFUSED, RENAMED_SCENE, RENAMED_TRACK,
+    COPY_KEY, CUT_KEY, MELODIC_ON_DRUM_VOICE_REFUSED, PASTE_KEY, RENAMED_SCENE, RENAMED_TRACK,
 };
 use crate::testing::press_keys;
 use crate::window::tests::type_and_answer;
 
 /// The keys this file presses, each by what it does here.
-const CUT_KEY: Key = Key::Character('x');
 const INSERT_KEY: Key = Key::Character('i');
 const MUTE_KEY: Key = Key::Character('m');
-const PASTE_KEY: Key = Key::Character('v');
 const RENAME_KEY: Key = Key::Character('n');
 const SOLO_KEY: Key = Key::Character('s');
 /// The keys that put a new blank pattern in an empty cell: ENTER asks the clip's pattern, a new one first.
@@ -172,8 +170,8 @@ fn c_copies_a_scene_and_v_pastes_it_asking_whether_its_clips_play_the_same_patte
     let place = scene_header(&window, 0);
     put(&mut window, place);
     press_keys(&mut window, &[COPY_KEY]);
-    assert_eq!(set(&window), before, "C changes nothing");
-    assert!(window.session.picker().is_none(), "C asks nothing");
+    assert_eq!(set(&window), before, "Ctrl+C changes nothing");
+    assert!(window.session.picker().is_none(), "Ctrl+C asks nothing");
     let place = scene_header(&window, PASTED_AFTER);
     put(&mut window, place);
     press_keys(&mut window, &[PASTE_KEY]);
@@ -202,7 +200,7 @@ fn x_cuts_a_scene_at_once_and_v_pastes_it_after_the_one_under_the_cursor_each_an
     let place = scene_header(&window, 0);
     put(&mut window, place);
     press_keys(&mut window, &[CUT_KEY]);
-    assert_eq!(song(&window).scenes().len(), count - 1, "X takes the scene out at once");
+    assert_eq!(song(&window).scenes().len(), count - 1, "Ctrl+X takes the scene out at once");
     let cut = set(&window);
     let place = scene_header(&window, PASTED_AFTER);
     put(&mut window, place);
@@ -295,7 +293,7 @@ fn c_copies_a_track_v_pastes_it_after_a_track_of_its_kind_and_bksp_deletes_it_af
     let track = melodic_track(&window);
     put(&mut window, Focus::TrackHeader(track));
     press_keys(&mut window, &[COPY_KEY]);
-    assert_eq!(set(&window), before, "C changes nothing");
+    assert_eq!(set(&window), before, "Ctrl+C changes nothing");
     let melodic = melodic_tracks(&window);
     let last = melodic[melodic.len() - 1];
     put(&mut window, Focus::TrackHeader(last));
@@ -325,7 +323,7 @@ fn x_cuts_a_track_and_v_pastes_it_among_its_kind_refusing_the_other_kind() {
     let (first, last) = (melodic[0], melodic[melodic.len() - 1]);
     put(&mut window, Focus::TrackHeader(first));
     press_keys(&mut window, &[CUT_KEY]);
-    assert!(song(&window).track(first).is_none(), "X takes the track out at once");
+    assert!(song(&window).track(first).is_none(), "Ctrl+X takes the track out at once");
     let cut = set(&window);
     let place = Focus::TrackHeader(drum_track(&window));
     put(&mut window, place);
@@ -365,7 +363,7 @@ fn a_clip_copied_pastes_on_its_kind_of_track_and_one_cut_pastes_into_another_cel
     let place = cell(&window, with_clip, track);
     put(&mut window, place);
     press_keys(&mut window, &[CUT_KEY]);
-    assert!(!has_clip(&window, with_clip, track), "X takes the clip out at once");
+    assert!(!has_clip(&window, with_clip, track), "Ctrl+X takes the clip out at once");
     let cut = set(&window);
     let place = cell(&window, empty, track);
     put(&mut window, place);

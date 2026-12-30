@@ -4,6 +4,7 @@
 //! The keys the buttons under a page and under the sidebar's list name under the pointer: a button names its key only
 //! where pressing the key does what a click on the button does.
 
+use llamatron_session::commands::keys::command_keys;
 use llamatron_strings::text::legends::KeyName;
 use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_ACTION_HINT};
 use llamatron_strings::{fill, named};
@@ -84,7 +85,7 @@ fn a_key_a_button_names_does_what_a_click_on_the_button_does_on_every_kind_of_pa
         for (region, keys_region) in button_and_key_regions() {
             let shown = on_page_with_keys(&address, keys_region);
             for button in shown.buttons(region).into_iter().filter(|button| names_own_key(button)) {
-                let keys = shown.window().dispatcher().keys(button.action);
+                let keys = command_keys(button.action);
                 let mut by_key = on_page_with_keys(&address, keys_region);
                 by_key.press(*keys.first().expect("a button whose hint names a key has one"));
                 let mut clicked = on_page_with_keys(&address, keys_region);

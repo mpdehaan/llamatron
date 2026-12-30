@@ -8,13 +8,11 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::set_session::SetSession;
 
-use crate::testing::constants::COPY_KEY;
+use crate::testing::constants::{COPY_KEY, PASTE_KEY};
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
 use crate::window::UiWindow;
 
-/// The key that pastes what was copied on Arrange.
-const PASTE_KEY: Key = Key::Character('v');
 /// More scenes than any song that comes with the program has.
 const MANY_SCENES: usize = 45;
 

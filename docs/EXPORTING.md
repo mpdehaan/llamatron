@@ -5,7 +5,7 @@ share it.
 
 ## Export Dialog
 
-Click Export at the top, or press `Ctrl+X`. A list titled Export offers each
+Click Export at the top, or press `Ctrl+E`. A list titled Export offers each
 kind of export.
 Choose one with the arrow keys and `ENTER`, or by clicking it. Then choose the
 folder the stems go to, or the name of the file, which is typed in already

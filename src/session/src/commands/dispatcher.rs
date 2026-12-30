@@ -110,21 +110,11 @@ impl CommandDispatcher {
         self.keys_in.reaches(part) && part.is_shown(&self.context)
     }
 
-    /// The keys a command is pressed with here: those of the part of the program the keys reach, where the command has
-    /// other keys there, else its own.
-    pub fn keys(&self, command: Command) -> &'static [Key] {
-        let keys = command_keys(command);
-        match keys.on_part {
-            Some((part, others)) if self.reaches(part) => others,
-            _ => keys.keys,
-        }
-    }
-
     /// The keys that reach a command from where the keys go, which its button names; none where pressing them there does
     /// something else or nothing.
     pub fn reaching_keys(&self, command: Command) -> &'static [Key] {
         if self.is_keyed(command) {
-            self.keys(command)
+            command_keys(command)
         } else {
             &[]
         }
@@ -146,19 +136,13 @@ impl CommandDispatcher {
         self.is_reached(command) && self.availability(command).can_act()
     }
 
-    /// Whether a key presses a command here.
-    fn presses(&self, command: Command, key: Key) -> bool {
-        self.keys(command).contains(&key)
-    }
-
     /// Whether a program's own command takes no keys here: a page's own command that takes keys here presses one of
     /// its keys, as the Draws page's Space does Play's.
     fn is_overridden(&self, command: Command) -> bool {
-        let is_taken = |key: Key| {
-            let mut pressed = pressed_by(key).filter(|other| self.presses(*other, key));
-            pressed.any(|other| !is_everywhere(other) && self.is_taking(other))
+        let is_taken = |key: &Key| {
+            pressed_by(*key).any(|other| !is_everywhere(other) && self.is_taking(other))
         };
-        is_everywhere(command) && self.keys(command).iter().any(|key| is_taken(*key))
+        is_everywhere(command) && command_keys(command).iter().any(is_taken)
     }
 
     /// Some commands that take the keys here in the order a key is matched and the keys list lists them: those of the
@@ -194,9 +178,8 @@ impl CommandDispatcher {
             })
             .collect();
         for command in elsewhere {
-            let is_taken = listed
-                .iter()
-                .any(|each| self.keys(command).iter().any(|key| self.presses(*each, *key)));
+            let mut keys_listed = listed.iter().flat_map(|each| command_keys(*each));
+            let is_taken = keys_listed.any(|key| command_keys(command).contains(key));
             if !is_taken {
                 listed.push(command);
             }
@@ -207,8 +190,7 @@ impl CommandDispatcher {
     /// The command a key gives here: the first the keys reach that it presses and that takes it, only the commands it
     /// presses checked.
     pub fn command_for(&self, key: Key) -> Option<Command> {
-        let pressed: Vec<Command> =
-            pressed_by(key).filter(|command| self.presses(*command, key)).collect();
+        let pressed: Vec<Command> = pressed_by(key).collect();
         let in_order = Command::in_key_order().filter(|command| pressed.contains(command));
         self.in_taking_order(in_order).first().copied()
     }
@@ -284,7 +266,7 @@ impl CommandDispatcher {
             CommandAction::Edit(edit) => host.edit_under_cursor(edit),
             CommandAction::PressHere => {
                 // Chosen without a key, its last, the one that goes on, as `]` steps a value up.
-                if let Some(key) = key.or_else(|| command_keys(command).keys.last().copied()) {
+                if let Some(key) = key.or_else(|| command_keys(command).last().copied()) {
                     host.press_under_cursor(key);
                 }
             }

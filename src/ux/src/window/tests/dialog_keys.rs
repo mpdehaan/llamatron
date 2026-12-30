@@ -101,7 +101,7 @@ fn no_command_reaches_past_an_open_dialog() {
         let before = state(&reader);
         let is_waiting = |command: &Command| !COMMANDS_OVER_DIALOGS.contains(command);
         for command in Command::in_key_order().filter(is_waiting) {
-            let mut keys = command_keys(command).keys.to_vec();
+            let mut keys = command_keys(command).to_vec();
             keys.retain(|key| !dialog.answering.contains(key));
             for key in keys {
                 let asked = reader.press(key);

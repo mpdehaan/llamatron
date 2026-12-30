@@ -14,10 +14,9 @@ is fixed.
   choices made there; in any other dialog, nothing
 - `Ctrl+N` Add: a new one of what the cursor is on, wherever a person can make one (the sidebar's list, a page's list,
   the window Songs, Arrange); `Cmd+N` is New Set
-- `Ctrl+C` Copy, in the sidebar's list, in the window Songs and on the page of the thing copied; `C` on Arrange (in a
-  text box, `Ctrl+C` is the box's own)
-- `X` Cut · `V` Paste · `Bksp` Delete, where the cursor is on something they act on (a page's own key of the same letter
-  comes first)
+- `Ctrl+C` Copy, on Arrange, in the sidebar's list, in the window Songs and on the page of the thing copied · `Ctrl+X`
+  Cut and `Ctrl+V` Paste, on Arrange · `Bksp` Delete: each where the cursor is on something it acts on (in a text box,
+  they are the box's own)
 - `F1`, `Shift+Cmd+/` Help (the keys list) · `F3` About
 - `Ctrl+T` Silence · `Ctrl++`, `Cmd++` Larger Type · `Ctrl+-`, `Cmd+-` Smaller Type
 - `ESC` Back: closes the topmost dialog or picker, else shows the page shown before, each page once, Arrange at the end;
@@ -34,7 +33,7 @@ is fixed.
   list's first
 - Wherever no dialog is open: `Ctrl+A` Back to Arrange, as a click on the llama does ·
   `Ctrl+F` the window Global, opened or closed (the gear in the top bar) ·
-  `Ctrl+X` Export (the top bar's button); and `Ctrl+K` the next glass color (the paint roller) everywhere;
+  `Ctrl+E` Export (the top bar's button); and `Ctrl+K` the next glass color (the paint roller) everywhere;
   a button's tooltip names its key where pressing the key does what the button does, such as "Patterns (Ctrl+P)";
   under a pattern's page Delete says "Delete" alone, since `Bksp` clears a note there, and under the sidebar's list
   "Delete (Bksp)" while the keys are on the list
@@ -65,15 +64,15 @@ is fixed.
   page, on Song Info · `Space` play from the first scene ·
   `L` Loop the song
   · `F` Fracture
-- **track's name**: `ENTER` the track's page · `I` Insert track, `Ctrl+N` the same · `N` Rename track · `M` Mute · `S` Solo · `C`, `X`,
-  `V`, `Bksp` · `Space` play from the first scene
+- **track's name**: `ENTER` the track's page · `I` Insert track, `Ctrl+N` the same · `N` Rename track · `M` Mute · `S` Solo · `Ctrl+C`,
+  `Ctrl+X`, `Ctrl+V`, `Bksp` · `Space` play from the first scene
 - **`+` column after a group of tracks, on any row**: `ENTER` or `Ctrl+N` Add track (a drum group's asks Drum voice or Drum kit)
 - **scene's name**: `ENTER` the scene's page · `Space` play from this scene · `L` Loop the scene's clips · `I` Insert
-  scene, `Ctrl+N` the same · `N` Rename scene · `C`, `X`, `V`, `Bksp`
+  scene, `Ctrl+N` the same · `N` Rename scene · `Ctrl+C`, `Ctrl+X`, `Ctrl+V`, `Bksp`
 - **clip**: `ENTER` the clip's page · `Space` play the clip once on its own · `L` Loop the clip · `J` · `M` Mute ·
-  `S` Solo · `I` Insert scene, `Ctrl+N` the same · `C`, `X`, `V`, `Bksp`
+  `S` Solo · `I` Insert scene, `Ctrl+N` the same · `Ctrl+C`, `Ctrl+X`, `Ctrl+V`, `Bksp`
 - **empty cell**: `ENTER` or `Ctrl+N` Add clip (a picker: a new blank pattern first, then the track's kind's; a new
-  one's page opens) · `M`, `S` · `I` Insert scene · `V`
+  one's page opens) · `M`, `S` · `I` Insert scene · `Ctrl+V`
 - **row after the scenes**: `ENTER` or `Ctrl+N` Add scene
 - `F` Fracture on the corner, a track's name, a scene's name or a clip: the song's, the track's or the
   scene's clips, asking first, or the clip at once

@@ -43,11 +43,11 @@ pub fn keys_list(window: &UiWindow) -> UiListDescription {
     let (screen, global): (Vec<Command>, Vec<Command>) = dispatcher
         .screens_keys(is_built)
         .into_iter()
-        .filter(|command| shown_keys(dispatcher.keys(*command)).is_some())
+        .filter(|command| shown_keys(command_keys(*command)).is_some())
         .partition(|command| is_screens(*command));
     let cells = |commands: &[Command]| -> Vec<UiKeyCells> {
         let cell = |command: &Command| {
-            let keys = shown_keys(dispatcher.keys(*command)).unwrap_or_default();
+            let keys = shown_keys(command_keys(*command)).unwrap_or_default();
             [keys, title(*command).to_string()]
         };
         commands.iter().map(cell).collect()
@@ -116,10 +116,10 @@ fn headings() -> [&'static str; KEY_COLUMNS * CELLS_A_KEY] {
 /// whose act depends on the screen.
 fn is_screens(command: Command) -> bool {
     let is_everywhere = command.scope() == Some(CommandScope::Everywhere);
-    !is_everywhere || command_keys(command).keys.iter().any(|key| SCREENS_KEYS.contains(key))
+    !is_everywhere || command_keys(command).iter().any(|key| SCREENS_KEYS.contains(key))
 }
 
 /// Whether ENTER presses a command.
 fn is_entered(command: Command) -> bool {
-    command_keys(command).keys.contains(&Key::Enter)
+    command_keys(command).contains(&Key::Enter)
 }

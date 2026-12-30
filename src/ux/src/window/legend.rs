@@ -10,6 +10,7 @@ use llamatron_model::commands::bars::LEGEND_BUTTONS;
 use llamatron_model::commands::command::Command;
 use llamatron_model::objects::global::legend::LEGEND;
 use llamatron_session::commands::dispatcher::CommandDispatcher;
+use llamatron_session::commands::keys::command_keys;
 
 use crate::actions::{shown_keys, title};
 use crate::description::button_bar::bar_buttons;
@@ -47,7 +48,7 @@ pub(super) fn legend_of(dispatcher: &CommandDispatcher) -> Vec<UiLegendKey> {
     let back = taking.iter().filter(|command| **command == Command::Back);
     let of_page = taking.iter().filter(|command| is_shown(command));
     let entry = |command: &Command| {
-        let keys = shown_keys(dispatcher.keys(*command))?;
+        let keys = shown_keys(command_keys(*command))?;
         Some(UiLegendKey { command: *command, keys, title: title(*command).to_string() })
     };
     back.chain(of_page).filter_map(entry).collect()

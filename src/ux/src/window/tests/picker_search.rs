@@ -10,7 +10,7 @@ use llamatron_strings::text::window::MSG_WINDOW_FILTER_PLACEHOLDER;
 
 use super::ARRANGE_KEY;
 use crate::testing::constants::{
-    COPY_ITEM_KEY, JUMP_KEY, KIT_TRACK, MANIPULATE_KEY, TEST_SCENE, TEST_TRACK,
+    COPY_KEY, JUMP_KEY, KIT_TRACK, MANIPULATE_KEY, TEST_SCENE, TEST_TRACK,
 };
 use crate::testing::{subwindow_tabs, UiDescriptionReader};
 use crate::window::input::UiClickCount;
@@ -45,7 +45,7 @@ fn on_groove_dropdown() -> (UiDescriptionReader, Vec<String>) {
     let mut reader = UiDescriptionReader::new();
     assert!(reader.click_mode(PageName::GROOVES));
     assert!(reader.click(COPIED_GROOVE, UiClickCount::Single));
-    reader.press(COPY_ITEM_KEY);
+    reader.press(COPY_KEY);
     reader.press(ARRANGE_KEY);
     let scene = reader.scene_header(TEST_SCENE).expect("Arrange shows the scene");
     assert!(reader.click_place(&scene, UiClickCount::Double));

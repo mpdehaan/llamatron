@@ -49,7 +49,7 @@ groove, tracks, draws and scenes.
   shows `(unsaved set)`. Save also saves a copy of a set that is saved already.
 - The gear (`Ctrl+F`), which opens the
   [Global window](MODEL.md#global-settings).
-- Import MIDI (`Ctrl+I`) and Export (`Ctrl+X`).
+- Import MIDI (`Ctrl+I`) and Export (`Ctrl+E`).
 - The eighth notes, which open the page of the current song, with its tempo and
   scale on the Song Settings tab ([Song Settings](MODEL.md#song-settings)).
 - The current song's name with a `▼`. Click it to open the window Songs, to
@@ -326,8 +326,8 @@ Arrange shows `×4` after a clip that repeats and `∞` after a clip that
 loops. A scene lasts as long as its longest clip that does not loop
 ([Scene Length](SCENES.md#scene-length)).
 
-To make a second section, press `C` on the scene's name to copy it, then
-`V` to paste it, and change its clips. [Arrange](ARRANGE.md) describes the
+To make a second section, press `Ctrl+C` on the scene's name to copy it, then
+`Ctrl+V` to paste it, and change its clips. [Arrange](ARRANGE.md) describes the
 page in full.
 
 ### 6. Playing, Saving and Exporting

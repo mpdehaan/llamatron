@@ -83,7 +83,7 @@ pub fn shown_keys(keys: &[Key]) -> Option<String> {
 /// What the command's button says under the pointer: its title and its keys, and that it is not built yet where it is
 /// not.
 pub fn hint(command: Command) -> String {
-    hint_with_keys(command, command_keys(command).keys)
+    hint_with_keys(command, command_keys(command))
 }
 
 /// What the command's button says under the pointer with the keys given.

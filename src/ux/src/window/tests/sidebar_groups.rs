@@ -17,7 +17,7 @@ use llamatron_strings::text::window::MSG_WINDOW_UNGROUPED;
 use llamatron_strings::{fill, named};
 
 use crate::looks::lists::describe_sidebar;
-use crate::testing::constants::{COPY_ITEM_KEY, UNDO_KEY};
+use crate::testing::constants::{COPY_KEY, UNDO_KEY};
 use crate::testing::UiDescriptionReader;
 use crate::window::input::{UiClickCount, UiRegionClick, UiUserInput};
 
@@ -73,7 +73,7 @@ fn the_foots_copy_is_lit_on_a_patterns_row_and_dimmed_on_a_groups_heading() {
     assert_eq!(reader.sidebar_cursor(), Some(heading_place()));
     assert_eq!(foots_copy(&reader), Some(Availability::Disabled), "dimmed on a heading");
     let rows = reader.sidebar_rows();
-    reader.press(COPY_ITEM_KEY);
+    reader.press(COPY_KEY);
     assert_eq!(reader.sidebar_rows(), rows, "Ctrl+C on a heading copies nothing");
 }
 
@@ -313,7 +313,7 @@ fn the_sidebars_list_is_current_after_every_change_of_the_set_or_the_sidebar() {
     assert!(reader.click(FIRST_OF_GROUP, UiClickCount::Single));
     assert_sidebar_is_current(&reader, "a pattern clicked");
     let rows = reader.sidebar_rows().len();
-    reader.press(COPY_ITEM_KEY);
+    reader.press(COPY_KEY);
     assert_eq!(reader.sidebar_rows().len(), rows + 1, "the copy shows");
     assert_sidebar_is_current(&reader, "a pattern copied");
     reader.press(UNDO_KEY);
