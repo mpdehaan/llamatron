@@ -373,7 +373,7 @@ fn the_groove_named_none_shows_as_no_groove_in_the_list_on_its_page_and_as_a_son
     press_keys(&mut window, &[Key::Enter]);
     let address = PageAddress::Item { mode: SidebarMode::Grooves, name };
     assert_eq!(*window.page_address(), address, "its row opens the groove's own page");
-    let shown = window.context_bar().places.into_iter().flatten().find(|cell| cell.is_shown);
+    let shown = window.context_bar().places.into_iter().find(|cell| cell.is_shown);
     let name = shown.map(|cell| cell.name);
     assert_eq!(name.as_deref(), Some(MSG_NO_GROOVE_LABEL), "the groove's place on the line");
     window.show_arrange();

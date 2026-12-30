@@ -744,12 +744,11 @@ impl UiDescriptionReader {
         self.context_bar.as_ref()
     }
 
-    /// The places of the line over the page that are not blank, from the left.
     fn context_cells(&self) -> impl Iterator<Item = &UiContextCell> {
-        self.context_bar.iter().flat_map(|bar| bar.places.iter().flatten())
+        self.context_bar.iter().flat_map(|bar| &bar.places)
     }
 
-    /// The words of each place of the line over the page that is not blank, from the left: its kind, then its name.
+    /// The words of each button of the line over the page after the llama, from the left: its kind, then its name.
     pub fn context(&self) -> Vec<(&str, &str)> {
         self.context_cells().map(|cell| (cell.kind.as_str(), cell.name.as_str())).collect()
     }
@@ -761,7 +760,7 @@ impl UiDescriptionReader {
         shown.map(|cell| (cell.kind.as_str(), cell.name.as_str()))
     }
 
-    /// Click the place of a kind of thing on the line over the page, by the kind's word; false where it is blank.
+    /// Click the button of a kind of thing on the line over the page, by the kind's word; false where there is none.
     pub fn click_context(&mut self, kind: &str) -> bool {
         let target = self.context_cells().find(|cell| cell.kind == kind).map(|cell| cell.target);
         self.click_target(target, UiClickCount::Single)

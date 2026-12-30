@@ -2,10 +2,9 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The line over the page, the same height on every page: at its left the llama with its word, a button that shows
-// Arrange, lit while Arrange is shown; then a place for each kind of thing that can belong to the page,
-// always at the same spot, blank where the page has none; and at its right end the clock, which the lights' loop writes
-// (lights.ts).
-import { CONTEXT_BAR, CONTEXT_CELL, CONTEXT_PLACE, CLOCK_TIME, CLOCK_WHAT, CURSOR } from '../classNames';
+// Arrange, lit while Arrange is shown; in its middle a button for each thing that belongs to the page; and at its right
+// end the clock, which the lights' loop writes (lights.ts).
+import { CONTEXT_BAR, CONTEXT_CELL, CLOCK_TIME, CLOCK_WHAT, CURSOR } from '../classNames';
 import {
   KeyRegionValues,
   type UiBarButton,
@@ -32,8 +31,8 @@ function Llama({ button, word, isOnArrange, isUnderCursor }: LlamaButton) {
   );
 }
 
-/** A thing in its place: its icon as tall as both of its lines, the word of its kind, and its name under it, cut at its
- * right with "…", the whole name under the pointer. */
+/** A thing's button: its icon as tall as both of its lines, the word of its kind, and its name under it, cut at its right
+ * with "…", the whole name under the pointer. */
 function Cell({ cell, isUnderCursor }: { cell: UiContextCell; isUnderCursor: boolean }) {
   return (
     <span class={cellClass(CONTEXT_CELL, cell.is_shown, isUnderCursor)} data-target={cell.target}>
@@ -46,14 +45,15 @@ function Cell({ cell, isUnderCursor }: { cell: UiContextCell; isUnderCursor: boo
   );
 }
 
-/** The places of the line, one for each kind in the order given, the cursor counted over the llama and the filled ones. */
-function Places({ places, cursor }: Pick<UiContextBarDescription, 'places' | 'cursor'>) {
-  const filled = places.filter((cell) => cell !== null);
-  return places.map((cell, place) => (
-    <span class={CONTEXT_PLACE} key={place}>
-      {cell && <Cell cell={cell} isUnderCursor={cursor === filled.indexOf(cell) + 1} />}
+/** The things' buttons, in the order given, the cursor counted over the llama and them. */
+function Cells({ places, cursor }: Pick<UiContextBarDescription, 'places' | 'cursor'>) {
+  return (
+    <span class="context-cells">
+      {places.map((cell, place) => (
+        <Cell cell={cell} isUnderCursor={cursor === place + 1} key={cell.target} />
+      ))}
     </span>
-  ));
+  );
 }
 
 export function ContextBar({ bar }: { bar: UiContextBarDescription | null }) {
@@ -67,7 +67,7 @@ export function ContextBar({ bar }: { bar: UiContextBarDescription | null }) {
           isUnderCursor={bar.cursor === 0}
         />
       )}
-      {bar && <Places places={bar.places} cursor={bar.cursor} />}
+      {bar && <Cells places={bar.places} cursor={bar.cursor} />}
       <span class="clock">
         <span class={CLOCK_TIME} />
         <span class={CLOCK_WHAT} />

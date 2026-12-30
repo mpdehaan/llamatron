@@ -36,7 +36,7 @@ const MISSING_FILE: &str = "a_set_file_that_is_not_there_";
 const MISSING_FILE_REPEATS: usize = 8;
 /// A pattern's name of the most characters a name has, too long for a place at the window's least size.
 const LONGEST_NAME: &str = "a pattern named at full length";
-/// The place of the clip on the line, after the one that is not always the same thing's.
+/// The place of the clip in the order of the line, after the one that several kinds share.
 const CLIPS_PLACE: u32 = 1;
 
 /// The status as the door reads it: its words, the whole of them under the pointer, whether it is a refusal, whether
@@ -50,7 +50,7 @@ struct UiStatusShown {
     is_seen: bool,
 }
 
-/// A place of the line that names a thing, as the door reads it: the word of its kind, the name shown and the whole of
+/// A button of the line that names a thing, as the door reads it: the word of its kind, the name shown and the whole of
 /// it under the pointer, whether it is cut, and whether its page is the page shown.
 #[derive(Deserialize, Debug, PartialEq, Clone)]
 struct UiPlaceShown {
@@ -61,10 +61,9 @@ struct UiPlaceShown {
     is_shown: bool,
 }
 
-/// The places of the line that name a thing, from its left.
+/// The buttons of the line that name a thing, from its left.
 fn places(tour: &mut UiTour) -> Vec<UiPlaceShown> {
-    let places: Vec<Option<UiPlaceShown>> = tour.ask(&UiDoorStep::ContextBar);
-    places.into_iter().flatten().collect()
+    tour.ask(&UiDoorStep::ContextBar)
 }
 
 /// Every kind of message at the pictures' size and at the window's least, and a name too long for its place.

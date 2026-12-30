@@ -7,7 +7,6 @@ export const TOP_BAR = 'top-bar';
 export const SET_NAME = 'set-name';
 export const SONG_BUTTON = 'song-button';
 export const CONTEXT_BAR = 'context-bar';
-export const CONTEXT_PLACE = 'context-place';
 export const CONTEXT_CELL = 'context-cell';
 export const CLOCK_TIME = 'clock-time';
 export const CLOCK_WHAT = 'clock-what';

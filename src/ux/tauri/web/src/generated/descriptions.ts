@@ -126,7 +126,7 @@ tab_buttons: Array<UiPlacedButton>, cursor: UiTargetId | null, buttons: Array<Ui
 export type PageArtwork = { picture: Artwork, label: string, };
 export type Artwork = "SquareOfRectangles" | "Record" | "Cabinet" | "Spade" | "Fishbowl" | "Chip" | "SlipperyRoad" | "Rectangles" | "Paperclip" | "SpeakerWaves" | "Mountains" | "Staff" | "School" | "RecordPlayer" | "Cards" | "TalkingComputer" | "RobotWithAntenna" | "WindUpRobot";
 export const ArtworkValues = { SquareOfRectangles: "SquareOfRectangles", Record: "Record", Cabinet: "Cabinet", Spade: "Spade", Fishbowl: "Fishbowl", Chip: "Chip", SlipperyRoad: "SlipperyRoad", Rectangles: "Rectangles", Paperclip: "Paperclip", SpeakerWaves: "SpeakerWaves", Mountains: "Mountains", Staff: "Staff", School: "School", RecordPlayer: "RecordPlayer", Cards: "Cards", TalkingComputer: "TalkingComputer", RobotWithAntenna: "RobotWithAntenna", WindUpRobot: "WindUpRobot", } as const;
-export type UiContextBarDescription = { visit: VisitId, llama: UiBarButton | null, llama_word: string, is_on_arrange: boolean, places: Array<UiContextCell | null>, cursor: number | null, };
+export type UiContextBarDescription = { visit: VisitId, llama: UiBarButton | null, llama_word: string, is_on_arrange: boolean, places: Array<UiContextCell>, cursor: number | null, };
 export type UiContextCell = { target: UiTargetId, icon: Icon, kind: string, name: string, is_shown: boolean, };
 export type VisitId = number;
 export type UiDrawing = { target: UiTargetId | null, height: UiDrawingHeight, drawing: Drawing, };

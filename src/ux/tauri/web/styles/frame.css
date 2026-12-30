@@ -5,30 +5,21 @@
    buttons, the line over the page, the sidebar at the page's left, and the legend's square at the page's lower right
    corner. */
 
-/* The bar of buttons over the line over the page, a line under each. */
+/* The bar of buttons over the line over the page, one shaded area from edge to edge of the glass with a line at its
+   foot. */
 .top-bar,
 .context-bar {
   position: relative;
-  display: flex;
   flex-shrink: 0;
   align-items: center;
   box-sizing: border-box;
-  padding: 0 var(--chevron-margin);
+  background: var(--heading-tint);
 }
 
 .top-bar {
+  display: flex;
   gap: var(--bar-group-gap);
-  height: var(--top-bar-height);
-}
-
-.top-bar::after,
-.context-bar::after {
-  content: '';
-  position: absolute;
-  right: var(--part-line-inset);
-  bottom: 0;
-  left: var(--part-line-inset);
-  border-bottom: var(--part-line);
+  padding: var(--top-bar-room) var(--chevron-margin) 0;
 }
 
 .top-bar > .button-bar:last-child {
@@ -165,16 +156,21 @@
   position: relative;
 }
 
-/* The line over the page. */
+/* The line over the page. The columns of the llama and of the clock share the room left over evenly, so that the buttons
+   between them are in the middle of the line, and each is as wide as what it contains at least, so that where the
+   middle is too near to the llama the buttons start beside it. */
 .context-bar {
-  gap: var(--context-gap);
-  height: var(--context-bar-height);
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, max-content) minmax(max-content, 1fr);
+  column-gap: var(--context-gap);
+  padding: var(--context-bar-room) var(--chevron-margin);
+  border-bottom: var(--part-line);
 }
 
-/* The llama's button with its word, as high as the places beside it, its dots the glass's own, drawn sharp (UX-96). */
+/* The llama's button with its word, as high as the buttons beside it, its dots the glass's own, drawn sharp (UX-96). */
 .llama {
   display: flex;
-  flex: none;
+  justify-self: start;
   align-items: center;
   gap: var(--gap);
   height: var(--context-place-height);
@@ -195,20 +191,21 @@
   shape-rendering: crispEdges;
 }
 
-/* A place has its room whether it is filled or blank, so that every kind of thing is always at the same spot. */
-.context-place {
-  flex: 1 1 0;
+.context-cells {
+  display: flex;
+  grid-column: 2;
+  gap: var(--context-gap);
   min-width: 0;
-  max-width: var(--context-place-width);
-  height: var(--context-place-height);
 }
 
-/* A place filled, shaded as a clip of Arrange is. */
+/* The button of a thing, shaded as a clip of Arrange is, each as wide as the next. */
 .context-cell {
   display: flex;
   align-items: center;
   gap: var(--context-room);
-  height: 100%;
+  width: var(--context-place-width);
+  min-width: 0;
+  height: var(--context-place-height);
   padding: 0 var(--context-room);
   box-sizing: border-box;
   border: var(--box-outline);
@@ -249,10 +246,10 @@
 .clock {
   display: flex;
   flex-direction: column;
-  flex-shrink: 0;
+  grid-column: 3;
   align-items: flex-end;
+  justify-self: end;
   min-width: var(--clock-width);
-  margin-left: auto;
   font-size: var(--clock-size);
   line-height: var(--clock-line);
   white-space: pre;

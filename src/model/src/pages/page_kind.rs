@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The kinds of things that the line over every page names, each declared once: its word, its icon, which the sidebar
-//! shows too, and its place on that line; and the name of a thing there.
+//! shows too, and its place in the order of that line; and the name of a thing there.
 
 use llamatron_core::editing::icon::Icon;
 use llamatron_strings::labels::PageName;
@@ -11,8 +11,8 @@ use crate::addresses::scope::ReadScope;
 use crate::addresses::GeneratorOwner;
 use crate::pages::page_object::PageObject;
 
-/// A place on the line over the page, which is blank while nothing of its kind belongs to the page shown: the first is
-/// shared by the kinds that only the sidebar lists, and each of the others is reserved for one kind.
+/// A place in the order of the line over the page, which shows only the things that belong to the page shown: the kinds
+/// that only the sidebar lists share the first, and each of the others is reserved for one kind.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "typescript", derive(serde::Serialize, serde::Deserialize, ts_rs::TS))]
 pub enum ContextPlace {
@@ -36,7 +36,7 @@ impl ContextPlace {
     ];
 }
 
-/// A kind of thing that has a page: its word, its icon and its place on the line over the page.
+/// A kind of thing that has a page: its word, its icon and its place in the order of the line over the page.
 #[derive(Debug, PartialEq, Eq)]
 pub struct PageKind {
     pub word: &'static str,

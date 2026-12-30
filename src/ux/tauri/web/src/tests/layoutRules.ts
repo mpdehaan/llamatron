@@ -10,7 +10,6 @@ import {
   CHARACTER_GRID,
   CONTEXT_BAR,
   CONTEXT_CELL,
-  CONTEXT_PLACE,
   CURSOR,
   CUT_TEXT,
   DROPDOWN,
@@ -103,7 +102,7 @@ const RULE = {
   PageBesideSidebar: 11,
   BarsStartOnOneEdge: 13,
   BarsEndOnOneEdge: 14,
-  PlacesLineUp: 15,
+  ContextButtonsLineUp: 15,
   DialogTabsWhole: 16,
   FieldsAboveDrawing: 17,
   CursorValueReads: 18,
@@ -681,24 +680,27 @@ function barsEndOnOneEdge(): string[] {
   return [`14: the top bar's last button ends at ${last.right}, the clock at ${clock.right}`];
 }
 
-/** Rule 15: the llama's button and the places of the line over the page, blank or not, are on one line and of one
- * height, the places of one width and one gap apart, and each thing fills its place. */
-function placesLineUp(): string[] {
+/** Rule 15: the llama's button and the other buttons of the line over the page are on one line and of one height; the
+ * others are of one width and one gap apart, and in the middle of the line, or else one gap from the llama. */
+function contextButtonsLineUp(): string[] {
   const boxes = (selector: string) => all(document.body, selector).map((element) => element.getBoundingClientRect());
-  const places = lookedAt(RULE.PlacesLineUp, boxes(`.${CONTEXT_PLACE}`));
-  const line = [...boxes('.llama'), ...places];
-  const cells = all(document.body, `.${CONTEXT_CELL}`);
-  const isFilled = (cell: HTMLElement) =>
-    isOneEdge([cell.offsetWidth, cell.parentElement?.offsetWidth ?? 0]) &&
-    isOneEdge([cell.offsetHeight, cell.parentElement?.offsetHeight ?? 0]);
+  const cells = lookedAt(RULE.ContextButtonsLineUp, boxes(`.${CONTEXT_CELL}`));
+  const [line, llama] = [document.querySelector<HTMLElement>(`.${CONTEXT_BAR}`), boxShown('.llama')];
+  const [first, last] = [cells[0], cells[cells.length - 1]];
+  if (!line || !llama || !first || !last) {
+    return [];
+  }
+  const gap = parseFloat(getComputedStyle(line).columnGap);
+  const bar = line.getBoundingClientRect();
+  const inTheMiddle = (bar.left + bar.right - (last.right - first.left)) * HALF;
   const problems = unevenEdges([
-    ['the places start on different lines', line.map((box) => box.top)],
-    ['the places end on different lines', line.map((box) => box.bottom)],
-    ['the places are of different widths', places.map((box) => box.width)],
-    ['the places are different gaps apart', pairs(line).map(([one, next]) => next.left - one.right)],
+    ['the buttons start on different lines', [llama, ...cells].map((box) => box.top)],
+    ['the buttons end on different lines', [llama, ...cells].map((box) => box.bottom)],
+    ['the buttons are of different widths', cells.map((box) => box.width)],
+    ['the buttons are different gaps apart', [gap, ...pairs(cells).map(([one, next]) => next.left - one.right)]],
+    ['the buttons are not in the middle', [first.left, Math.max(inTheMiddle, llama.right + gap)]],
   ]);
-  const unfilled = cells.filter((cell) => !isFilled(cell)).map((cell) => `${cell.textContent} does not fill its place`);
-  return [...problems, ...unfilled].map((problem) => `15: ${problem}`);
+  return problems.map((problem) => `15: ${problem}`);
 }
 
 /** Rule 45: the status, where one is told, is in the middle of the page's part of the window, covers no button and no
@@ -1488,7 +1490,7 @@ export function brokenRules(): string[] {
     ...pageBesideSidebar(),
     ...barsStartOnOneEdge(),
     ...barsEndOnOneEdge(),
-    ...placesLineUp(),
+    ...contextButtonsLineUp(),
     ...statusOverNoButton(),
   ];
   return [

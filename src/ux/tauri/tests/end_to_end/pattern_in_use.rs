@@ -46,8 +46,9 @@ const OVERVIEW_BARS: &str = " bars ";
 pub(crate) const ROLL_TAB: &str = "Roll";
 /// More presses than a pattern's Roll has octaves.
 const MOST_PRESSES: usize = 20;
-/// The rows a person's one turn of the wheel scrolls in the test, and the quick turns it is made of.
-const TURNED_ROWS: usize = 3;
+/// The rows a person's one turn of the wheel scrolls in the test, no more than a kit has out of view at the least size,
+/// and the quick turns it is made of.
+const TURNED_ROWS: usize = 2;
 const QUICK_TURNS: u32 = 6;
 /// Turned past the rows, so that a row's exact height does not decide how many scroll.
 const HALF_A_ROW: f64 = 0.5;

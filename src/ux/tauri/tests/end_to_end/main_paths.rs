@@ -27,6 +27,7 @@ use llamatron_model::objects::pattern::{GROUPING, TIME_SIGNATURE};
 use llamatron_model::pages::row_sections::RowSection;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_model::pages::track_half::TrackHalf;
+use llamatron_strings::text::labels::MSG_KIND_LABEL;
 use llamatron_ux::actions::hint;
 use llamatron_ux::description::button_bar::bar_buttons;
 use llamatron_ux::description::details::{
@@ -943,11 +944,17 @@ fn a_scenes_fades_show_whole_at_the_least_size_and_the_pictures(walk: &mut UiMai
     walk.leave();
 }
 
-/// The page of the sidebar's first scale, its notes on a keyboard, at the window's least size and at the pictures'.
+/// The page of the sidebar's first scale, its notes on a keyboard, at the window's least size and at the pictures',
+/// with the list of its kinds of scale, which scrolls, open and then closed.
 fn a_scales_page_shows_whole_at_the_least_size_and_the_pictures(walk: &mut UiMainPaths<'_>) {
     choose_mode(walk.tour, SidebarMode::Scales.title());
     let scale = sidebar_rows_shown(walk).into_iter().next().unwrap_or_default();
     walk.tour.click_row(&scale);
+    walk.tour.click(MSG_KIND_LABEL);
+    walk.tour.at_least_size(|tour| {
+        tour.stop_in_any_size();
+    });
+    walk.tour.press(&[ESC]);
     stop_at_both_sizes(walk, "a scale's page");
 }
 

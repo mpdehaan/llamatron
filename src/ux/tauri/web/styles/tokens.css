@@ -310,11 +310,11 @@
   --case-margin: 25px;
   --part-line: var(--heavy-line) solid var(--glass-ink);
   --part-line-inset: 10px;
-  /* The bar of buttons: its height; its buttons, which touch, their icons, and the gap between two groups, one button
+  /* The bar of buttons: the room over its buttons; its buttons, which touch, their icons, and the gap between two groups, one button
      wide at least; and the set's file name's frame and the song's button, each one width, of whole pixels, so that
      nothing after them moves and the icons are on whole pixels: the frame has room for a name such as "duck_blur.yml",
      and a longer one is cut (3925 C). */
-  --top-bar-height: 46px;
+  --top-bar-room: 7px;
   --bar-button-width: 38px;
   --bar-button-height: 32px;
   --bar-icon-size: 21px;
@@ -327,9 +327,10 @@
   --frame-cursor-gap: 2px;
   --set-name-width: 138px;
   --song-button-width: 192px;
-  /* The line over the page: its height, the gap between two places, a place's height and its most width, the room at
-     its ends, its icon, and its two lines' type; the llama; and the clock's type and the least room it takes. */
-  --context-bar-height: 60px;
+  /* The line over the page: the room between the bar's buttons and its own, and between those and the line at its foot;
+     the gap between two of its buttons, a button's height and its most width, the room at its ends, its icon, and its
+     two lines' type; the llama; and the clock's type and the least room it takes. */
+  --context-bar-room: 6px;
   --context-gap: 8px;
   --context-place-height: 44px;
   --context-place-width: 226px;

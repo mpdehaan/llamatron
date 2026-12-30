@@ -931,8 +931,7 @@ impl UiWindow {
     pub(crate) fn context_bar(&self) -> UiContextBarDescription {
         let navigation = &self.session.navigation;
         let places = describe_places(navigation.trail(), self.session.document.scope());
-        let last_place = places.iter().flatten().count();
-        let cursor = navigation.bar_cursor(KeyRegion::ContextBar).min(last_place);
+        let cursor = navigation.bar_cursor(KeyRegion::ContextBar).min(places.len());
         UiContextBarDescription {
             visit: navigation.trail().top().id,
             llama: action_button(&self.dispatcher(), Command::BackToArrange),
@@ -957,7 +956,7 @@ impl UiWindow {
     /// none.
     fn enter_context_bar(&mut self) {
         let cells = self.context_bar().places;
-        let shown = cells.iter().flatten().position(|cell| cell.is_shown);
+        let shown = cells.iter().position(|cell| cell.is_shown);
         self.session
             .navigation
             .set_bar_cursor(KeyRegion::ContextBar, shown.map_or(LLAMA_PLACE, |at| at + 1));
@@ -968,7 +967,7 @@ impl UiWindow {
     /// end; Up goes on to the top bar and Down to the page; ENTER does what a click there does.
     fn press_on_context_bar(&mut self, key: Key) {
         let targets: Vec<UiTargetId> =
-            self.context_bar().places.iter().flatten().map(|cell| cell.target).collect();
+            self.context_bar().places.iter().map(|cell| cell.target).collect();
         let navigation = &mut self.session.navigation;
         let at = navigation.bar_cursor(KeyRegion::ContextBar).min(targets.len());
         match key {

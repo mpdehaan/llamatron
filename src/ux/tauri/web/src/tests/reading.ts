@@ -8,7 +8,6 @@ import {
   CHARACTER_GRID,
   CONTEXT_BAR,
   CONTEXT_CELL,
-  CONTEXT_PLACE,
   CURSOR,
   CUT_PATH,
   CUT_TEXT,
@@ -261,20 +260,18 @@ function isDrawnOver(thing: HTMLElement): boolean {
   return onTop?.closest(`.${DROPDOWN}`) === null;
 }
 
-/** The places of the line over the page from its left, a blank one none: the word of its thing's kind, the thing's name,
- * the whole of it under the pointer, whether that is cut, and whether the thing's page is the page shown. */
-export function contextBar(): (object | null)[] {
-  return [...document.querySelectorAll<HTMLElement>(`.${CONTEXT_PLACE}`)].map((place) => {
-    const name = place.querySelector<HTMLElement>(`.${CUT_TEXT}`);
-    return (
-      name && {
-        kind: place.querySelector('.context-kind')?.textContent ?? '',
-        name: name.textContent,
-        title: name.title,
-        is_cut: name.scrollWidth > name.clientWidth,
-        is_shown: place.querySelector(`.${CONTEXT_CELL}.shown`) !== null,
-      }
-    );
+/** The buttons of the line over the page after the llama, from its left: the word of a thing's kind, the thing's name, the
+ * whole of it under the pointer, whether that is cut, and whether the thing's page is the page shown. */
+export function contextBar(): object[] {
+  return [...document.querySelectorAll<HTMLElement>(`.${CONTEXT_CELL}`)].map((cell) => {
+    const name = cell.querySelector<HTMLElement>(`.${CUT_TEXT}`);
+    return {
+      kind: cell.querySelector('.context-kind')?.textContent ?? '',
+      name: name?.textContent ?? '',
+      title: name?.title ?? '',
+      is_cut: name !== null && name.scrollWidth > name.clientWidth,
+      is_shown: cell.classList.contains('shown'),
+    };
   });
 }
 
@@ -376,7 +373,7 @@ export const COLUMN_NAME = '.column-heading, .label, .table-row:not(.heading) .c
  * nothing under the pointer, a text box not one; then every bar's button that shows no word beside its icon. */
 function untitled(): string[] {
   // The words of the things on the line over the page and in the sidebar's list say what they are.
-  const worded = `.glass, .${SIDEBAR_LIST}, .${CONTEXT_PLACE}`;
+  const worded = `.glass, .${SIDEBAR_LIST}, .${CONTEXT_CELL}`;
   const clickable = [...document.querySelectorAll<HTMLElement>('[data-action], [data-target]')];
   const silent = clickable
     .filter((element) => !element.closest(worded) && !(element instanceof HTMLInputElement) && !element.title)

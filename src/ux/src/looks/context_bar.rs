@@ -11,17 +11,17 @@ use llamatron_session::navigation::open_pages::{ContextCell, OpenPages};
 use crate::description::context_bar::UiContextCell;
 use crate::window::targets::{UiTargetId, UiTargetRange};
 
-/// Every place of the line from the left, each with the thing it names or blank.
-pub fn describe_places(open_pages: &OpenPages, scope: ReadScope<'_>) -> Vec<Option<UiContextCell>> {
+/// The buttons of the line that show, from the left, each with a target that goes by its place in the order of the kinds.
+pub fn describe_places(open_pages: &OpenPages, scope: ReadScope<'_>) -> Vec<UiContextCell> {
     let cells = open_pages.context_cells(scope);
     let at_place = |(target, place): (u32, ContextPlace)| {
         let cell = cells.iter().find(|cell| cell.place == place)?;
         describe_cell(cell, UiTargetId(target), scope)
     };
-    (UiTargetRange::ContextBar.first()..).zip(ContextPlace::ALL).map(at_place).collect()
+    (UiTargetRange::ContextBar.first()..).zip(ContextPlace::ALL).filter_map(at_place).collect()
 }
 
-/// The place that names a thing; none for a thing with no name.
+/// The button that names a thing; none for a thing with no name.
 fn describe_cell(
     cell: &ContextCell,
     target: UiTargetId,

@@ -248,7 +248,7 @@ fn a_row_of_the_sidebar_is_shown_open_only_where_its_page_was_opened_from_it() {
 }
 
 /// Up from the top of a page goes on to the line, its cursor on the place of the page shown; Left and Right move along
-/// the llama and the places that are not blank; ENTER shows the page there; and Down goes back to the page.
+/// the llama and the buttons; ENTER shows the page there; and Down goes back to the page.
 #[test]
 fn the_keys_reach_the_line_by_up_and_move_along_it() {
     let mut reader = on_clip();
