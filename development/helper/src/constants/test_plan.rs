@@ -105,9 +105,17 @@ pub(crate) const LIST_CRATES: [&str; 5] = [
 /// The words of git's commands.
 pub(crate) const DIFF: &str = "diff";
 pub(crate) const REBASE: &str = "rebase";
-pub(crate) const MOVE_FORWARD: [&str; 2] = ["merge", "--ff-only"];
-pub(crate) const FILES_NOT_COMMITTED: [&str; 3] = ["status", "--porcelain", "--"];
 pub(crate) const LIST_WORKTREES: [&str; 3] = [WORKTREE, "list", "--porcelain"];
+/// The commits that a branch has and main has not, oldest first: each one's short id, time and first line, cut where it
+/// is long, and on the next line how many lines it adds and removes.
+pub(crate) const COMMITS_ABOVE_MAIN: [&str; 6] = [
+    "log",
+    "--reverse",
+    "--date=format:%Y-%m-%d %H:%M",
+    "--format=%h %cd %<(100,trunc)%s",
+    "--shortstat",
+    "main..HEAD",
+];
 
 /// The names in cargo-nextest's list of a test program's tests.
 pub(crate) const LISTED_TESTS: &str = "testcases";

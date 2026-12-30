@@ -6,7 +6,7 @@
 
 use crate::constants::subcommands::{
     CHECK_SHELL_COMMAND, CHECK_STALE_BUILD, CHECK_STYLE, CHECK_TEST_NAMES, EXPLAIN, PASSED,
-    PROGRAM, SHOW_TIMES,
+    PROGRAM, SHOW_LANE, SHOW_TIMES,
 };
 use crate::shell_command::allowed_programs::{AllowedProgram, AllowedUse, RefusedProgram};
 use crate::shell_command::git_calls::git_refusal;
@@ -211,18 +211,22 @@ pub(crate) const AWK_FILE_OPTION: &str = "-f";
 /// The function with which awk runs a command.
 pub(crate) const AWK_SYSTEM: &str = "system";
 
+/// The programs whose first argument that is no option is a pattern or a program, and no file.
+pub(crate) const PATTERN_FIRST: [&str; 5] = ["awk", "grep", "jq", "rg", "sed"];
+
 /// The program that changes nothing at the paths it is given but the last.
 pub(crate) const COPIER: &str = "cp";
 /// The start of the folders that Claude's own tools write in.
 pub(crate) const TOOL_FOLDERS: [&str; 2] = ["/private/tmp/claude", "/tmp/claude"];
 
 /// The subcommands of the helper that only read, beside those that read the code.
-pub(crate) const READING_SUBCOMMANDS: [&str; 7] = [
+pub(crate) const READING_SUBCOMMANDS: [&str; 8] = [
     CHECK_SHELL_COMMAND,
     CHECK_STALE_BUILD,
     CHECK_STYLE,
     CHECK_TEST_NAMES,
     EXPLAIN,
     PASSED,
+    SHOW_LANE,
     SHOW_TIMES,
 ];

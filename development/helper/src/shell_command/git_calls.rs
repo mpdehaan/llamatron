@@ -7,12 +7,15 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use super::command_reader::ShellCommand;
-use super::program_options::{split_options, value_of};
+use super::program_options::{has_option, plain_arguments, split_options, value_of};
+use super::throwaway_worktree::changes_throwaway;
 use super::{file_name, resolved};
 use crate::constants::git_calls::{GIT_PATH, GIT_VALUE_OPTIONS, REBASE_FOLDERS, REFUSED_COMMANDS};
 use crate::constants::shell_command::{FOLDER_OPTION, GIT};
 use crate::constants::shell_text::UNREAD;
-use crate::constants::worktrees::OPTIONS_END;
+use crate::constants::worktrees::{
+    BRANCH_CHANGES, BRANCH_LISTS, BRANCH_VALUE_OPTIONS, OPTIONS_END,
+};
 use crate::text::MSG_NOT_WRITTEN_OUT;
 use crate::work_lanes::WorkLanes;
 
@@ -22,6 +25,8 @@ pub(crate) enum RefusedWhen {
     /// A rebase stopped at a conflict is finished by staging the files resolved by hand.
     OutsideRebase,
     GivenAFile,
+    ChangingBranches,
+    OutsideThrowaway,
 }
 
 pub(crate) struct RefusedGitCommand {
@@ -39,12 +44,14 @@ impl RefusedGitCommand {
         }
     }
 
-    fn is_refused(&self, call: &GitCall<'_>) -> bool {
+    fn is_refused(&self, call: &GitCall<'_>, lanes: &WorkLanes) -> bool {
         call.name == self.name
             && match self.when {
                 RefusedWhen::Always => true,
                 RefusedWhen::OutsideRebase => !is_rebasing(&call.folder),
                 RefusedWhen::GivenAFile => call.is_given_a_file(),
+                RefusedWhen::ChangingBranches => call.is_changing_branches(),
+                RefusedWhen::OutsideThrowaway => !changes_throwaway(call, lanes),
             }
     }
 }
@@ -77,6 +84,17 @@ impl<'command> GitCall<'command> {
             .iter()
             .any(|word| word == OPTIONS_END || resolved(word, &self.folder).exists())
     }
+
+    /// `git branch` makes a branch where it is given a name and no option by which it lists.
+    fn is_changing_branches(&self) -> bool {
+        let has_any = |options: &[&str]| {
+            options
+                .iter()
+                .any(|option| has_option(self.arguments, option))
+        };
+        let is_named = !plain_arguments(self.arguments, &BRANCH_VALUE_OPTIONS).is_empty();
+        has_any(&BRANCH_CHANGES) || (is_named && !has_any(&BRANCH_LISTS))
+    }
 }
 
 /// Whether a rebase is stopped in the repository that a folder is in: its git folder, which for a worktree is one of its
@@ -97,13 +115,13 @@ fn is_rebasing(folder: &Path) -> bool {
     })
 }
 
-pub(crate) fn git_refusal(command: &ShellCommand, _: &WorkLanes) -> Option<String> {
+pub(crate) fn git_refusal(command: &ShellCommand, lanes: &WorkLanes) -> Option<String> {
     let call = GitCall::from_command(command)?;
     if call.name.contains(UNREAD) {
         return Some(MSG_NOT_WRITTEN_OUT.to_string());
     }
     let refused = REFUSED_COMMANDS
         .iter()
-        .find(|refused| refused.is_refused(&call))?;
+        .find(|refused| refused.is_refused(&call, lanes))?;
     Some(refused.refusal.to_string())
 }

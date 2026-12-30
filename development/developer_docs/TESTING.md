@@ -127,11 +127,15 @@ and publishes the website. It stops where one of these fails.
 
 Claude's work on code runs in the work lane, a git worktree at
 `scratch/worktrees/lane`. `make -f Makefile.dev open-lane ARGUMENTS=lane` opens
-it, making its worktree where it has none; it makes no worktree with another
-name, and is refused while another lane is open.
-`make -f Makefile.dev close-lane ARGUMENTS=lane` closes it and leaves its
-worktree and its branch as they are. The open lane's name is in the main
-checkout's `scratch/open_lane`.
+it, making its worktree where it has none, and moves a branch that has no work of
+its own forward to `main`. It closes the lane that was open, and is refused where
+that one has files not committed or commits that `main` has not. It makes no
+worktree with another name. `make -f Makefile.dev close-lane ARGUMENTS=lane`
+closes the lane and leaves its worktree and its branch as they are.
+
+`make -f Makefile.dev show-lane` says the state of the open lane and of the main
+checkout, as a landing would judge them, and in its last line what may be done
+now: the merge, or the one thing that prevents it. It changes nothing.
 
 A hook (`llamatron-helper check-shell-command`) reads each of Claude's shell
 commands before it runs, with every script that the command starts, and each
@@ -142,9 +146,11 @@ and the page's tools are not in it, so each of their jobs is a target of a
 makefile: `make -f Makefile.dev check-compiles` says whether the code compiles,
 and `make -f Makefile.dev check-page-types` checks the types of the window's
 page. The hook also refuses a build, a test, a check, a comparison, a landing or
-a push that is started from the worktree of a lane that is not open, a worktree
-anywhere but at the main checkout's `scratch/worktrees/lane`, and a new folder
-or file directly in `scratch/` that `development/made_paths.tsv` does not list.
+a push that is started from the worktree of a lane that is not open, a new folder
+or file directly in `scratch/` that `development/made_paths.tsv` does not list,
+and a call of git that makes, moves or deletes a worktree or a branch, which
+`open-lane` does, but for a throwaway worktree in the lane's
+`scratch/throwaway/`.
 
 That file is the one list of what the tools make in a copy of the repository and
 what Claude writes there, with what each thing is. `make clean` deletes what it

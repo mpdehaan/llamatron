@@ -16,19 +16,20 @@ use llamatron_strings::text::fill;
 
 use crate::constants::shell_command::{OPEN_LANE_FILE, SCRATCH, WORKTREES};
 use crate::constants::worktrees::{
-    ADD, BRANCHES, BRANCH_IS_THERE, LANE, MAIN_BRANCH, NEW_BRANCH, QUIET, WORKTREE,
+    ADD, BRANCHES, BRANCH_IS_THERE, COUNT_COMMITS_APART, FILES_NOT_COMMITTED, LANE, MAIN_BRANCH,
+    MOVE_FORWARD, NEW_BRANCH, QUIET, WORKTREE,
 };
 use crate::program_output::git;
 use crate::shell_command::repository;
 use crate::text::{
     MSG_LANE_CLOSED, MSG_LANE_NOT_A_NAME, MSG_LANE_OPEN, MSG_LANE_OTHER_NAME, MSG_LANE_UNMADE,
-    MSG_OTHER_LANE_OPEN,
+    MSG_LANE_UNMERGED,
 };
 
 /// The file git leaves at the top of each worktree.
 const GIT_FILE: &str = ".git";
 
-/// Open the lane named, where no other is open, making its worktree where it has none.
+/// Open the lane named in the place of the one that is open, making its worktree where it has none.
 pub(crate) fn open_lane(arguments: &[String]) -> ExitCode {
     change_lane(arguments, WorkLanes::open, MSG_LANE_OPEN)
 }
@@ -59,11 +60,31 @@ fn change_lane(
     }
 }
 
+/// How many commits main has that the branch of a worktree has not, and how many that branch has that main has not.
+pub(crate) struct CommitsApart {
+    pub(crate) on_main: usize,
+    pub(crate) above_main: usize,
+}
+
+impl CommitsApart {
+    pub(crate) fn from_git(worktree: &Path) -> Result<CommitsApart, String> {
+        let counted = git(worktree, &COUNT_COMMITS_APART)?;
+        let mut counts = counted.split_whitespace().map(str::parse);
+        let mut count = || counts.next().and_then(Result::ok);
+        let on_main = count().ok_or_else(|| counted.clone())?;
+        let above_main = count().ok_or_else(|| counted.clone())?;
+        Ok(CommitsApart {
+            on_main,
+            above_main,
+        })
+    }
+}
+
 /// Why a lane was not opened or closed.
 #[derive(Debug)]
 pub(crate) enum LaneError {
-    /// The lane that is open.
-    OtherOpen(String),
+    /// The open lane, whose worktree has this many commits that main has not, and this many files not committed.
+    Unmerged(String, usize, usize),
     NotAName,
     /// It has no worktree, and its name is not the one that a new one has.
     OtherName,
@@ -76,9 +97,14 @@ impl LaneError {
     fn message(&self, lane: &str) -> String {
         let name = (fill::NAME, lane.into());
         match self {
-            LaneError::OtherOpen(open) => named(
-                MSG_OTHER_LANE_OPEN,
-                &[name, (fill::OTHER, open.as_str().into())],
+            LaneError::Unmerged(open, commits, files) => named(
+                MSG_LANE_UNMERGED,
+                &[
+                    name,
+                    (fill::OTHER, open.as_str().into()),
+                    (fill::COUNT, (*commits).into()),
+                    (fill::MORE, (*files).into()),
+                ],
             ),
             LaneError::NotAName => named(MSG_LANE_NOT_A_NAME, &[name]),
             LaneError::OtherName => named(MSG_LANE_OTHER_NAME, &[name]),
@@ -153,23 +179,39 @@ impl WorkLanes {
     }
 
     /// The name of the open lane.
-    fn open_name(&self) -> Option<String> {
+    pub(crate) fn open_name(&self) -> Option<String> {
         fs::read_to_string(self.record()).ok()
     }
 
-    /// Open a lane named as one folder, where no other is open, making its worktree where it has none; one that is
-    /// open already stays open.
+    /// Open a lane named as one folder, making its worktree where it has none, in the place of the one that is open,
+    /// which is refused where main has not all of that one's work. A branch with no work of its own is moved forward to
+    /// main; one with work of its own is left as it is.
     pub(crate) fn open(&self, lane: &str) -> Result<(), LaneError> {
         if !is_lane_name(lane) {
             return Err(LaneError::NotAName);
         }
-        if let Some(open) = self.open_name().filter(|open| open != lane) {
-            return Err(LaneError::OtherOpen(open));
+        if let Some(open) = self.open_name().filter(|open| self.has_worktree(open)) {
+            self.refuse_unmerged(&open)?;
         }
         if !self.has_worktree(lane) {
             self.make_worktree(lane)?;
         }
+        if self.refuse_unmerged(lane).is_ok() {
+            let forward = [&MOVE_FORWARD[..], &[MAIN_BRANCH]].concat();
+            git(&self.worktree(lane), &forward).map_err(LaneError::Unmade)?;
+        }
         fs::write(self.record(), lane).map_err(LaneError::Unwritten)
+    }
+
+    /// Refuse a lane whose worktree has commits that main has not, or files that are not committed.
+    fn refuse_unmerged(&self, lane: &str) -> Result<(), LaneError> {
+        let worktree = self.worktree(lane);
+        let commits = CommitsApart::from_git(&worktree).map_err(LaneError::Unmade)?;
+        let files = git(&worktree, &FILES_NOT_COMMITTED).map_err(LaneError::Unmade)?;
+        match (commits.above_main, files.lines().count()) {
+            (0, 0) => Ok(()),
+            (commits, files) => Err(LaneError::Unmerged(lane.to_string(), commits, files)),
+        }
     }
 
     /// Close a lane; one that is not open stays closed.
@@ -215,7 +257,8 @@ impl WorkLanes {
         self.main.join(SCRATCH).join(WORKTREES)
     }
 
-    fn record(&self) -> PathBuf {
+    /// The file that names the open lane.
+    pub(crate) fn record(&self) -> PathBuf {
         self.main.join(SCRATCH).join(OPEN_LANE_FILE)
     }
 }
@@ -274,5 +317,10 @@ pub(crate) mod testing {
             fs::write(worktree.join(GIT_FILE), "").expect("the worktree's git file is made");
         }
         lanes
+    }
+
+    /// Record a lane as open whose worktree is not one of git's.
+    pub(crate) fn record_open(lanes: &WorkLanes, lane: &str) {
+        fs::write(lanes.record(), lane).expect("the open lane is recorded");
     }
 }

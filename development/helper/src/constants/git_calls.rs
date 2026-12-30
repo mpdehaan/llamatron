@@ -4,14 +4,18 @@
 //! The commands of git that the hook refuses, and the words by which it reads a call of git.
 
 use crate::constants::shell_command::FOLDER_OPTION;
+use crate::constants::worktrees::{BRANCH, WORKTREE};
 use crate::shell_command::git_calls::{RefusedGitCommand, RefusedWhen};
 use crate::text::{
-    MSG_GIT_ADD, MSG_GIT_PUSH, MSG_GIT_RESET, MSG_GIT_RM, MSG_GIT_STASH, MSG_GIT_UNDO,
+    MSG_GIT_ADD, MSG_GIT_BRANCH, MSG_GIT_PUSH, MSG_GIT_RESET, MSG_GIT_RM, MSG_GIT_STASH,
+    MSG_GIT_UNDO, MSG_GIT_WORKTREE,
 };
 
 /// `commit` is not among them: `commit_form` judges it with the whole line that it is on.
-pub(crate) const REFUSED_COMMANDS: [RefusedGitCommand; 7] = [
+pub(crate) const REFUSED_COMMANDS: [RefusedGitCommand; 9] = [
     RefusedGitCommand::new("add", RefusedWhen::OutsideRebase, MSG_GIT_ADD),
+    RefusedGitCommand::new(BRANCH, RefusedWhen::ChangingBranches, MSG_GIT_BRANCH),
+    RefusedGitCommand::new(WORKTREE, RefusedWhen::OutsideThrowaway, MSG_GIT_WORKTREE),
     RefusedGitCommand::new("push", RefusedWhen::Always, MSG_GIT_PUSH),
     RefusedGitCommand::new("rm", RefusedWhen::Always, MSG_GIT_RM),
     RefusedGitCommand::new("reset", RefusedWhen::Always, MSG_GIT_RESET),

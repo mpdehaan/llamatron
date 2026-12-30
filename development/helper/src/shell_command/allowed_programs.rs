@@ -10,7 +10,7 @@ use llamatron_strings::named;
 use llamatron_strings::text::fill;
 
 use super::command_reader::{ShellCommand, StartedCommands};
-use super::program_options::letters_of;
+use super::program_options::has_option;
 use super::program_starts::{ProgramStart, StartedBy};
 use super::{file_name, resolved};
 use crate::constants::allowed_programs::{
@@ -79,15 +79,6 @@ impl AllowedProgram {
 
 fn is_option(word: &str) -> bool {
     word.starts_with(OPTION_START)
-}
-
-/// Whether an option is among the arguments, alone, with its value after a `=`, or, where it is one letter, in a group.
-fn has_option(arguments: &[String], option: &str) -> bool {
-    let letter = Some(letters_of(option)).filter(|letters| letters.len() == 1);
-    arguments.iter().any(|argument| {
-        let name = argument.split('=').next().unwrap_or_default();
-        name == option || letter.is_some_and(|letter| letters_of(argument).contains(letter))
-    })
 }
 
 /// A program or a script that is refused by its name, with one of these words as its first argument, or with any where

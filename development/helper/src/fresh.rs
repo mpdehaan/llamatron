@@ -9,7 +9,6 @@ use std::time::SystemTime;
 
 use llamatron_checks::command_line::freshness::modified;
 
-use super::shell_command::repository;
 use super::workspace::{
     ANALYSIS, BUILD_OUTPUT, BUILD_STAMP, MANIFEST, PROGRAM_SOURCE, RELEASE, RUST_EXTENSION,
     TESTING, TESTS, TESTS_FILE_END, TOOLS_SOURCE,
@@ -21,10 +20,9 @@ use super::workspace::{
 const NOT_BUILT_FROM: [&str; 4] = [BUILD_OUTPUT, TESTS, TESTING, ANALYSIS];
 const HIDDEN_START: char = '.';
 
-/// The first file of the program's code or of the development tools changed after the last whole build started, as
-/// the stamp `make build` leaves records it; the stamp itself where there was no build.
-pub(super) fn newer_than_build() -> Option<PathBuf> {
-    let top = repository();
+/// The first file of the program's code or of the development tools of a copy of the repository changed after its last
+/// whole build started, as the stamp `make build` leaves records it; the stamp itself where there was no build.
+pub(super) fn newer_than_build(top: &Path) -> Option<PathBuf> {
     let program = top.join(PROGRAM_SOURCE);
     let stamp = program.join(BUILD_OUTPUT).join(RELEASE).join(BUILD_STAMP);
     let Some(built) = modified(&stamp) else {

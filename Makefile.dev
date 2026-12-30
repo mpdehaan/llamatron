@@ -250,8 +250,11 @@ check-repeated-matches:  ## list the groups of an enum's cases written in severa
 
 ##@ Work lanes, trials and old builds
 
-.PHONY: open-lane close-lane run-trial prune-builds
-open-lane:  ## open the work lane, making its worktree where it has none; ARGUMENTS=lane
+.PHONY: show-lane open-lane close-lane run-trial prune-builds
+show-lane:  ## say the state of the open lane and of main, and what may be done now; it changes nothing
+	@$(MAIN_CHECKOUT)$(HELPER) $@
+
+open-lane:  ## open the work lane in the place of the open one, making its worktree where it has none; ARGUMENTS=lane
 close-lane:  ## close a work lane; ARGUMENTS= its name
 
 # Every trial is compiled into one folder of the main checkout, so that what they share is compiled once. A copy of

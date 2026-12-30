@@ -15,8 +15,9 @@ pub(crate) const TEMPORARY: &str = "temporary";
 pub(crate) const TRIALS: &str = "trials";
 pub(crate) const WORK: &str = "work";
 
-/// The folder of the temporary files of the tools.
+/// The folder of the temporary files of the tools, and that of the copies of the code that try a change of it.
 pub(crate) const RUN_FILES: &str = "scratch/run";
+pub(crate) const THROWAWAY: &str = "scratch/throwaway";
 
 /// The programs that make each file or folder they are given, those that make the last one, and the one that removes
 /// each.

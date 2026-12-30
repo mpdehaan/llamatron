@@ -14,6 +14,7 @@ use llamatron_model::file::data::loading::load;
 
 use crate::constants::shell_command::{BLOCK, REFUSED_ALREADY, STOP_DECISION, STOP_REASON};
 use crate::fresh::newer_than_build;
+use crate::shell_command::repository;
 use crate::text::MSG_BUILD_OLDER;
 
 /// Refuse to let the turn end while a file of code changed after the last whole build, once.
@@ -26,7 +27,7 @@ pub(crate) fn run(_arguments: &[String]) -> ExitCode {
         return ExitCode::SUCCESS;
     };
     let refused_already = asked.get(REFUSED_ALREADY).is_some_and(Data::is_true);
-    if refused_already || newer_than_build().is_none() {
+    if refused_already || newer_than_build(&repository()).is_none() {
         return ExitCode::SUCCESS;
     }
     let answer = Data::map_of(vec![

@@ -28,3 +28,9 @@ pub(super) fn take_lock(top: &Path, lock: &str, waits: &str) -> Result<File, Str
     locked.map_err(problem_at(path.display()))?;
     Ok(file)
 }
+
+/// Whether another process has a lock of a copy of the repository.
+pub(super) fn is_taken(top: &Path, lock: &str) -> bool {
+    let file = File::open(top.join(SCRATCH).join(lock));
+    file.is_ok_and(|file| matches!(file.try_lock_shared(), Err(TryLockError::WouldBlock)))
+}

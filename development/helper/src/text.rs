@@ -94,7 +94,7 @@ it, a script of scratch/scripts/ or another program starts, runs only a program 
 (development/helper/src/constants/allowed_programs.rs), for the uses that the table allows. It refuses also a commit \
 in another form than its two, a build, the check or a push followed by ; or ||, the check piped, a build, a test, a \
 check, a comparison or a landing started from the worktree of a lane that is not open, a cd out of the open lane's \
-worktree, a worktree anywhere but at scratch/worktrees/lane, echo, printf or a heredoc writing into a file, a write \
+worktree, git worktree and git branch where they change one, echo, printf or a heredoc writing into a file, a write \
 into the repository from the shell, an edit in place of its files, and a new folder or file directly in scratch/ that \
 development/made_paths.tsv does not list. It reads the command as JSON on standard input.";
 /// Why the hook refuses each kind of command.
@@ -214,26 +214,61 @@ pub(crate) const MSG_LANE_NOT_OPEN: &str =
 pub(crate) const MSG_LANE_ARGUMENTS: &str = "LANE";
 pub(crate) const MSG_OPEN_LANE_HELP: &str = "Opens a work lane for work on code, named as its folder in \
 scratch/worktrees/, making its worktree there (branch lane, from main, or the branch lane where it is there \
-already) where it has none; makes no worktree with a name other than lane, and refuses a lane where another is open, \
-naming that one. The open lane is recorded in the main \
-checkout's scratch/open_lane.";
+already) where it has none, and moving a branch with no work of its own forward to main; makes no worktree with a name \
+other than lane. It closes the lane that is open, and refuses where that one has files not committed or commits that \
+main has not.";
 pub(crate) const MSG_CLOSE_LANE_HELP: &str =
     "Closes a work lane, whose builds, tests, checks, comparisons and \
 landings the hook before every shell command then refuses.";
 pub(crate) const MSG_LANE_OPEN: &str = "{name} is open";
 pub(crate) const MSG_LANE_CLOSED: &str = "{name} is closed";
-pub(crate) const MSG_OTHER_LANE_OPEN: &str =
-    "{name} is not opened: {other} is open; close it first";
+pub(crate) const MSG_LANE_UNMERGED: &str =
+    "{name} is not opened: the open lane {other} has {count} commit(s) that main has \
+not and {more} file(s) not committed, which make -f Makefile.dev show-lane lists";
+pub(crate) const MSG_SHOW_LANE: &str = "Says the state of the open lane and of the main checkout, as a landing would \
+judge them: the commits that main has not, the files not committed, whether the whole check has passed on them, how much \
+the builds take, and what runs; and in its last line what may be done now. It changes nothing.";
+pub(crate) const MSG_NO_LANE_OPEN: &str =
+    "no lane is open: make -f Makefile.dev open-lane ARGUMENTS=lane opens one";
+pub(crate) const MSG_OPEN_LANE_IS: &str = "open lane: {path}, on the branch {name}";
+pub(crate) const MSG_BRANCH_HAS_MAIN: &str = "the branch has every commit of main";
+pub(crate) const MSG_MAIN_MOVED: &str = "main has {count} commit(s) that the branch has not";
+pub(crate) const MSG_ABOVE_MAIN: &str = "commits that main has not: {count}";
+pub(crate) const MSG_LANE_FILES: &str = "files of the lane not committed: {count}";
+pub(crate) const MSG_CHECK_NOT_PASSED: &str = "the whole check has not passed on these files";
+pub(crate) const MSG_PROGRAM_IS_NEW: &str =
+    "the program in the main checkout is as new as its code";
+pub(crate) const MSG_PROGRAM_OLDER: &str =
+    "the program in the main checkout is older than its code, such as {file}";
+pub(crate) const MSG_MAIN_FILES: &str = "files of the main checkout not committed: {count}";
+pub(crate) const MSG_MADE_FILES_SIZE: &str = "what builds and tools made takes ";
+pub(crate) const MSG_AT_MOST: &str = " of at most ";
+pub(crate) const MSG_LANDING_RUNS: &str = "a landing runs";
+pub(crate) const MSG_CHECK_RUNS: &str = "a check runs in the lane";
+pub(crate) const MSG_NOTHING_RUNS: &str = "no check and no landing runs";
+/// The last line of what show-lane says.
+pub(crate) const MSG_NOTHING_TO_MERGE: &str = "nothing to merge: the lane has no commit of its own";
+pub(crate) const MSG_LANDING_REBASES: &str =
+    "to merge: main has moved, so make -f Makefile.dev land rebases the branch onto \
+it and checks it again, and stops at a conflict";
+pub(crate) const MSG_CHECK_FIRST: &str =
+    "to check: make -f Makefile.dev check has not passed on these files";
+pub(crate) const MSG_READY_TO_MERGE: &str = "ready to merge: make -f Makefile.dev land";
 pub(crate) const MSG_LANE_NOT_A_NAME: &str =
     "{name} is not opened: a lane is named as one folder in scratch/worktrees/";
 pub(crate) const MSG_LANE_UNMADE: &str =
     "{name} is not opened: its worktree in scratch/worktrees/ is not made: {error}";
 pub(crate) const MSG_LANE_OTHER_NAME: &str =
     "{name} is not opened: it has no worktree, and a new one is named lane: open-lane lane";
-pub(crate) const MSG_WORKTREE_OUTSIDE: &str = "git worktree puts a worktree in {path}, outside \
-scratch/worktrees/: make a lane's worktree with make -f Makefile.dev open-lane ARGUMENTS=lane";
-pub(crate) const MSG_WORKTREE_OTHER_NAME: &str = "git worktree puts a worktree in {path}: the one \
-worktree of the work is scratch/worktrees/lane, which make -f Makefile.dev open-lane ARGUMENTS=lane makes";
+pub(crate) const MSG_GIT_WORKTREE: &str =
+    "git worktree only adds, moves and removes a throwaway worktree here, in \
+scratch/throwaway/ of the lane's worktree: make -f Makefile.dev show-lane says the state of the open lane, and make -f \
+Makefile.dev open-lane ARGUMENTS=lane makes its worktree";
+pub(crate) const MSG_GIT_BRANCH: &str = "git branch only lists branches here: make -f Makefile.dev open-lane \
+ARGUMENTS=lane makes the lane's branch or moves it forward to main, and make -f Makefile.dev show-lane says how far it is";
+pub(crate) const MSG_LANE_RECORD: &str =
+    "scratch/open_lane is the tool's own record: make -f Makefile.dev show-lane says \
+which lane is open, and make -f Makefile.dev open-lane ARGUMENTS=lane opens one";
 pub(crate) const MSG_NOT_LISTED: &str = "{path} would be new in scratch/ and is not in \
 development/made_paths.tsv: what is temporary goes in scratch/run/, and what is to last in one of the lasting folders \
 that the file names";

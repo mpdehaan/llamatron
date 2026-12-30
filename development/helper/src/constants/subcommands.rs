@@ -59,6 +59,7 @@ pub(crate) const RECORD_STEP_TIME: &str = "record-step-time";
 pub(crate) const RECORD_WINDOW_FOR: &str = "record-window-for";
 pub(crate) const RUN: &str = "run";
 pub(crate) const SHOW_HEADROOM: &str = "show-headroom";
+pub(crate) const SHOW_LANE: &str = "show-lane";
 pub(crate) const SHOW_PICTURES: &str = "show-pictures";
 pub(crate) const SHOW_PICTURE_TIMES: &str = "show-picture-times";
 pub(crate) const SHOW_STEP: &str = "show-step";

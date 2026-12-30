@@ -16,29 +16,56 @@ use crate::made_paths::{is_listed, paths_where};
 use crate::records::file_names;
 use crate::replaced_builds::deletable_folders;
 use crate::text::{
-    ERR_LAND_TOO_LARGE, MSG_LAND_DELETE_BUILDS, MSG_LAND_FOLDER_SIZE, MSG_LAND_TRIALS_LEFT,
+    ERR_LAND_TOO_LARGE, MSG_AT_MOST, MSG_LAND_DELETE_BUILDS, MSG_LAND_FOLDER_SIZE,
+    MSG_LAND_TRIALS_LEFT,
 };
 
 /// Four times what everything built once takes.
 const MOST_GIGABYTES: u64 = 56;
 const LARGEST_NAMED: usize = 10;
 
-pub(super) fn refuse_too_large(main: &Path, worktree: &Path) -> Result<(), String> {
-    let whole = whole_size(&[main, worktree].map(made_in).concat())?;
-    let most = MOST_GIGABYTES * GIGABYTE;
-    if whole <= most {
-        return Ok(());
+/// The bytes of what was made in the main checkout and in the worktree of the branch to land.
+pub(super) struct MadeSize<'folders> {
+    main: &'folders Path,
+    worktree: &'folders Path,
+    bytes: u64,
+}
+
+impl<'folders> MadeSize<'folders> {
+    pub(super) fn from_disk(
+        main: &'folders Path,
+        worktree: &'folders Path,
+    ) -> Result<MadeSize<'folders>, String> {
+        let bytes = whole_size(&[main, worktree].map(made_in).concat())?;
+        Ok(MadeSize {
+            main,
+            worktree,
+            bytes,
+        })
     }
-    let mut builds = sizes(&[main, worktree].map(deletable_folders).concat())?;
-    builds.sort_by_key(|(_, bytes)| Reverse(*bytes));
-    let largest = builds.iter().take(LARGEST_NAMED);
-    let named: String = largest
-        .map(|(path, bytes)| format!("\n{} {}", gigabytes(*bytes), path.display()))
-        .collect();
-    let (whole, most) = (gigabytes(whole), gigabytes(most));
-    Err(format!(
-        "{ERR_LAND_TOO_LARGE}{whole} > {most}{MSG_LAND_DELETE_BUILDS}{named}"
-    ))
+
+    pub(super) fn text(&self) -> String {
+        let most = gigabytes(MOST_GIGABYTES * GIGABYTE);
+        format!("{}{MSG_AT_MOST}{most}", gigabytes(self.bytes))
+    }
+
+    pub(super) fn refuse_too_large(&self) -> Result<(), String> {
+        if self.bytes <= MOST_GIGABYTES * GIGABYTE {
+            return Ok(());
+        }
+        let copies = [self.main, self.worktree];
+        let mut builds = sizes(&copies.map(deletable_folders).concat())?;
+        builds.sort_by_key(|(_, bytes)| Reverse(*bytes));
+        let named: String = builds
+            .iter()
+            .take(LARGEST_NAMED)
+            .map(|(path, bytes)| format!("\n{} {}", gigabytes(*bytes), path.display()))
+            .collect();
+        let size = self.text();
+        Err(format!(
+            "{ERR_LAND_TOO_LARGE}{size}{MSG_LAND_DELETE_BUILDS}{named}"
+        ))
+    }
 }
 
 /// The paths of what the tools and Claude made in a copy of the repository: those of the list but the worktrees, the

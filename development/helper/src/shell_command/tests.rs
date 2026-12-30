@@ -14,12 +14,12 @@ use crate::constants::git_calls::{GIT_PATH, REBASE_FOLDERS};
 use crate::constants::shell_command::SHELL;
 use crate::text::{
     MSG_CARGO, MSG_CARGO_FORMAT, MSG_COMMIT_FORM, MSG_EDITS_IN_PLACE, MSG_FOLDER_OUTSIDE_LANE,
-    MSG_FOLLOWED, MSG_GIT_ADD, MSG_GIT_PUSH, MSG_GIT_RESET, MSG_GIT_RM, MSG_GIT_STASH,
-    MSG_GIT_UNDO, MSG_LANE_NOT_OPEN, MSG_NOT_ALLOWED, MSG_NOT_LISTED, MSG_OTHER_LANGUAGE,
-    MSG_PGREP, MSG_PRINTED_INTO, MSG_PYTHON_INLINE, MSG_SCRIPT_NOT_READ, MSG_UNSAVED_SCRIPT,
-    MSG_WORKTREE_OTHER_NAME, MSG_WORKTREE_OUTSIDE, MSG_WRITES_INTO,
+    MSG_FOLLOWED, MSG_GIT_ADD, MSG_GIT_BRANCH, MSG_GIT_PUSH, MSG_GIT_RESET, MSG_GIT_RM,
+    MSG_GIT_STASH, MSG_GIT_UNDO, MSG_GIT_WORKTREE, MSG_LANE_NOT_OPEN, MSG_LANE_RECORD,
+    MSG_NOT_ALLOWED, MSG_NOT_LISTED, MSG_OTHER_LANGUAGE, MSG_PGREP, MSG_PRINTED_INTO,
+    MSG_PYTHON_INLINE, MSG_SCRIPT_NOT_READ, MSG_UNSAVED_SCRIPT, MSG_WRITES_INTO,
 };
-use crate::work_lanes::testing::{test_lanes, LANES};
+use crate::work_lanes::testing::{record_open, test_lanes, LANES};
 
 mod test_names {
     pub(super) const PERL: &str = "perl";
@@ -45,7 +45,7 @@ type Refusal = (&'static str, Option<(&'static str, &'static str)>);
 const PUSH_REFUSED: Option<Refusal> = Some((MSG_GIT_PUSH, None));
 
 /// Each command, where it is typed, and the refusal it gets, or none where it passes.
-const ANSWERS: [(&str, TypedIn, Option<Refusal>); 80] = [
+const ANSWERS: [(&str, TypedIn, Option<Refusal>); 84] = [
     ("git add src/lib.rs", TopFolder, Some((MSG_GIT_ADD, None))),
     ("git add src/lib.rs", StoppedRebase, None),
     ("git rm src/lib.rs", TopFolder, Some((MSG_GIT_RM, None))),
@@ -163,24 +163,33 @@ const ANSWERS: [(&str, TypedIn, Option<Refusal>); 80] = [
         Some((MSG_COMMIT_FORM, None)),
     ),
     (
-        "git worktree add ../elsewhere",
+        "git worktree add scratch/worktrees/lane",
         TopFolder,
-        Some((MSG_WORKTREE_OUTSIDE, Some((fill::PATH, "../elsewhere")))),
+        Some((MSG_GIT_WORKTREE, None)),
     ),
     (
-        "git worktree move scratch/worktrees/lane ../elsewhere",
-        TopFolder,
-        Some((MSG_WORKTREE_OUTSIDE, Some((fill::PATH, "../elsewhere")))),
+        "git worktree move scratch/throwaway/idea ../elsewhere",
+        OpenLane,
+        Some((MSG_GIT_WORKTREE, None)),
     ),
-    ("git worktree add scratch/worktrees/lane", TopFolder, None),
     (
-        "git worktree add scratch/worktrees/other",
-        TopFolder,
-        Some((
-            MSG_WORKTREE_OTHER_NAME,
-            Some((fill::PATH, "scratch/worktrees/other")),
-        )),
+        "git worktree add -b idea scratch/throwaway/idea main",
+        OpenLane,
+        None,
     ),
+    (
+        "git branch -f lane main",
+        TopFolder,
+        Some((MSG_GIT_BRANCH, None)),
+    ),
+    ("git branch other", TopFolder, Some((MSG_GIT_BRANCH, None))),
+    ("git branch -vv --contains main", TopFolder, None),
+    (
+        "cat scratch/open_lane",
+        TopFolder,
+        Some((MSG_LANE_RECORD, None)),
+    ),
+    ("grep -rn open_lane development", TopFolder, None),
     (
         "cd scratch && mkdir -p found/pictures",
         TopFolder,
@@ -295,7 +304,7 @@ fn rebasing_repository() -> PathBuf {
 fn each_forbidden_command_is_refused_with_its_reason_and_the_allowed_ones_nearest_to_it_pass() {
     let [open, closed] = LANES;
     let lanes = test_lanes("shell-command-lanes");
-    lanes.open(open).expect("the lane opens");
+    record_open(&lanes, open);
     let rebasing = rebasing_repository();
     for (command, typed_in, refused) in ANSWERS {
         let (folder, lanes) = match typed_in {

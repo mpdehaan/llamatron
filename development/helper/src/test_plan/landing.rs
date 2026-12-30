@@ -11,10 +11,8 @@ use std::path::{Path, PathBuf};
 use super::plan::Plan;
 use super::run_lock::take_lock;
 use crate::constants::made_paths::TEMPORARY;
-use crate::constants::test_plan::{
-    FILES_NOT_COMMITTED, LANDING_LOCK, LIST_WORKTREES, MOVE_FORWARD, REBASE,
-};
-use crate::constants::worktrees::{BRANCHES, MAIN_BRANCH};
+use crate::constants::test_plan::{LANDING_LOCK, LIST_WORKTREES, REBASE};
+use crate::constants::worktrees::{BRANCHES, FILES_NOT_COMMITTED, MAIN_BRANCH, MOVE_FORWARD};
 use crate::made_paths::paths_where;
 use crate::program_output::git;
 use crate::test_times::problem_at;
@@ -38,15 +36,8 @@ pub(super) fn land<T>(
     plan: &Plan,
     check: impl FnOnce() -> Result<T, String>,
 ) -> Result<Landed<T>, String> {
-    let branch = git(top, &["rev-parse", "--abbrev-ref", "HEAD"])?;
-    if branch == MAIN_BRANCH {
-        return Err(ERR_LAND_ON_MAIN.to_string());
-    }
-    let mut status = FILES_NOT_COMMITTED.to_vec();
-    status.extend(plan.checked_files.iter().map(String::as_str));
-    if !git(top, &status)?.is_empty() {
-        return Err(ERR_LAND_NOT_COMMITTED.to_string());
-    }
+    let branch = checked_out_branch(top)?;
+    refuse_unready(top, plan)?;
     let main_checkout = main_checkout(top)?;
     let lock = take_lock(&main_checkout, LANDING_LOCK, MSG_LAND_WAITS)?;
     let main_commit = || git(top, &["rev-parse", MAIN_BRANCH]);
@@ -67,6 +58,23 @@ pub(super) fn land<T>(
         checked,
         _lock: lock,
     })
+}
+
+/// Refuse a folder that main is checked out in, or where a file that the check reads is not committed.
+pub(super) fn refuse_unready(top: &Path, plan: &Plan) -> Result<(), String> {
+    if checked_out_branch(top)? == MAIN_BRANCH {
+        return Err(ERR_LAND_ON_MAIN.to_string());
+    }
+    let mut status = FILES_NOT_COMMITTED.to_vec();
+    status.extend(plan.checked_files.iter().map(String::as_str));
+    if !git(top, &status)?.is_empty() {
+        return Err(ERR_LAND_NOT_COMMITTED.to_string());
+    }
+    Ok(())
+}
+
+pub(super) fn checked_out_branch(top: &Path) -> Result<String, String> {
+    git(top, &["rev-parse", "--abbrev-ref", "HEAD"])
 }
 
 /// Delete the temporary files of a copy of the repository.

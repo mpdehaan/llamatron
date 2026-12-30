@@ -9,6 +9,7 @@ mod changes;
 mod checked_files;
 mod disk_use;
 mod landing;
+mod lane_state;
 mod plan;
 mod read_digests;
 mod run_lock;
@@ -30,7 +31,8 @@ use llamatron_synthesis::dsp::threads::{cores_to_use, BUILD_JOBS};
 
 use self::changes::{said_changes, said_steps, windows_record};
 use self::checked_files::CheckedFiles;
-use self::disk_use::{refuse_too_large, say_what_is_left};
+use self::disk_use::{say_what_is_left, MadeSize};
+pub(crate) use self::lane_state::show_lane;
 use self::plan::{Plan, PlanStep};
 use self::read_digests::ReadDigests;
 use self::run_lock::take_lock;
@@ -138,15 +140,22 @@ pub(crate) fn check_test_names(_: &[String]) -> ExitCode {
     })
 }
 
-/// Do something with the plan of the repository this program was built in, by its top folder, Rust's own tools first
-/// among the programs it starts, each of which is told how many cores to use; the exit code of what was done.
+/// Do something with the plan of the repository this program was built in.
 fn with_plan(work: impl FnOnce(&Path, &Plan) -> Result<ExitCode, String>) -> ExitCode {
+    with_plan_of(&repository(), work)
+}
+
+/// Do something with the plan of a copy of the repository, by its top folder, Rust's own tools first among the programs
+/// it starts, each of which is told how many cores to use; the exit code of what was done.
+fn with_plan_of(
+    top: &Path,
+    work: impl FnOnce(&Path, &Plan) -> Result<ExitCode, String>,
+) -> ExitCode {
     let own_path = env::var(PATH).unwrap_or_default();
     let home = env::var(HOME).unwrap_or_default();
     env::set_var(PATH, format!("{home}/.cargo/bin:{own_path}"));
     set_cores_to_use();
-    let top = repository();
-    exit_code(Plan::from_repository(&top).and_then(|plan| work(&top, &plan)))
+    exit_code(Plan::from_repository(top).and_then(|plan| work(top, &plan)))
 }
 
 /// Set the variables that say how many jobs cargo builds with and how many tests run side by side, each where a person
@@ -322,7 +331,7 @@ fn land(top: &Path, plan: &Plan) -> Result<bool, String> {
         let window = windows_record(&plan, top, &ReadDigests::new(&plan, top)?)?;
         Ok((plan, window))
     };
-    refuse_too_large(WorkLanes::of_this_build().main(), top)?;
+    MadeSize::from_disk(WorkLanes::of_this_build().main(), top)?.refuse_too_large()?;
     let landed = landing::land(top, plan, check)?;
     let ((plan, window), main) = (&landed.checked, &landed.main_checkout);
     window.save_as_mains(&git(main, &["rev-parse", "--short", "HEAD"])?)?;
