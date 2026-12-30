@@ -323,7 +323,7 @@ pub(crate) fn open_and_leave_every_kind_of_page(tour: &mut UiTour) {
     the_keys_list_opens_and_closes_and_arrange_still_opens(&mut walk);
     a_scale_is_added_renamed_and_deleted_from_the_sidebar(&mut walk);
     left_from_a_field_reaches_the_rows_of_a_mode_just_chosen(&mut walk);
-    a_click_on_quit_without_saving_quits(&mut walk);
+    a_click_on_the_questions_quit_quits(&mut walk);
     every_kind_of_page_the_set_leads_to_was_opened(&mut walk);
 }
 
@@ -1089,18 +1089,18 @@ fn the_export_dialog_lists_every_export_and_cancel_closes_it(walk: &mut UiMainPa
     walk.arrange_still_opens("the Export dialog");
 }
 
-/// Quit from the menu bar with unsaved changes asks first, and a click on "Quit without saving" quits: the click
-/// presses the button before it closes the dialog. The edit made for it is undone after.
-fn a_click_on_quit_without_saving_quits(walk: &mut UiMainPaths<'_>) {
+/// Quit from the menu bar with unsaved changes asks first, and a click on the question's Quit quits: the click presses
+/// the button before it closes the dialog. The edit made for it is undone after.
+fn a_click_on_the_questions_quit_quits(walk: &mut UiMainPaths<'_>) {
     walk.tour.door_window(|window| window.perform(chosen(Command::InsertScene)));
     let quits = walk.tour.door().quits();
     walk.tour.door_window(|window| window.perform(chosen(Command::Quit)));
     walk.tour.press(&[NOTHING]);
     let shown: Option<crate::UiSubwindowShown> = walk.tour.ask(&UiDoorStep::Subwindow);
     walk.tour.expect(shown.is_some(), "Quit quits a set with unsaved changes unasked");
-    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: hint(Command::Discard) });
+    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: hint(Command::Yes) });
     let has_quit = walk.tour.door().quits() == quits + 1;
-    walk.tour.expect(has_quit, "a click on Quit without saving does not quit");
+    walk.tour.expect(has_quit, "a click on the question's Quit does not quit");
     walk.tour.press(&[UNDO]);
 }
 
@@ -1112,11 +1112,7 @@ fn the_starting_sets_pattern_takes_a_note_on_its_roll_chosen_from_the_glass(
     walk: &mut UiMainPaths<'_>,
 ) {
     let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: hint(Command::NewSet) });
-    // The edits the walk undid leave the set changed since it opened, so that New asks first.
-    let asked: Option<crate::UiSubwindowShown> = walk.tour.ask(&UiDoorStep::Subwindow);
-    if asked.is_some() {
-        let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: hint(Command::Discard) });
-    }
+    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: hint(Command::Yes) });
     let window = UiWindow::on_set(None).expect("a new set opens");
     let patterns = open_mode(walk.tour, UiDescriptionReader::of(window), SidebarMode::Patterns);
     walk.tour.click_row(patterns.first().map_or("", String::as_str));

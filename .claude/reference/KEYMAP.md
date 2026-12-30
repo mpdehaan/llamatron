@@ -8,12 +8,12 @@ is fixed.
 
 ## Everywhere
 
-- `Ctrl+S`, `Cmd+S` Save · `Ctrl+O`, `Cmd+O` Open… · `Ctrl+I`, `Cmd+I` Import MIDI · `Cmd+N` New set · `Cmd+Q` Quit
+- `Ctrl+S`, `Cmd+S` Save · `Ctrl+O`, `Cmd+O` Open… · `Ctrl+I`, `Cmd+I` Import MIDI · `Cmd+N` New Set · `Cmd+Q` Quit
 - `Ctrl+Z`, `Cmd+Z` Undo · `Ctrl+Y`, `Shift+Cmd+Z` Redo: the set's changes, on every page and in a window
   of settings (Chord, Keyswitch Map), but not while a slot's name is typed; in the Import MIDI dialog, the
   choices made there; in any other dialog, nothing
 - `Ctrl+N` Add: a new one of what the cursor is on, wherever a person can make one (the sidebar's list, a page's list,
-  the window Songs, Arrange); `Cmd+N` is New set
+  the window Songs, Arrange); `Cmd+N` is New Set
 - `Ctrl+C` Copy, in the sidebar's list, in the window Songs and on the page of the thing copied; `C` on Arrange (in a
   text box, `Ctrl+C` is the box's own)
 - `X` Cut · `V` Paste · `Bksp` Delete, where the cursor is on something they act on (a page's own key of the same letter
@@ -240,8 +240,8 @@ dragged from the sidebar onto Compare with is chosen.
   one · `Ctrl+N` adds a song · `N` renames · `Ctrl+C` copies · `Bksp` deletes, asking first, as a click on the row's
   `del` does · a click on a song turns to it · `ESC`, its X or a click outside it closes it
 - A question: Left and Right move between YES and NO, or, of one that deletes, Delete and Cancel · `ENTER` answers · `ESC` refuses
-- The question before quitting or a new set, and the one before a file is replaced: Left and Right move along its buttons
-  · `ENTER` presses the one the cursor is on · `ESC` Cancel
+- The question before quitting, New Set or Open, and the one before a file is replaced: Left and Right move along its
+  buttons · `ENTER` presses the one the cursor is on · `ESC` Cancel
 - The dialog that chooses a file or a folder (Open, Save, Import MIDI, an export): typing goes to Name · Up and Down move
   along the rows · `ENTER` opens the folder chosen, shows the folder typed, or presses the main button · `Tab` and
   `Shift+Tab` move between Name and the buttons, Left and Right along the buttons · `ESC` Cancel

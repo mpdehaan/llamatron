@@ -125,7 +125,6 @@ use llamatron_playback::realtime::keyboard::input_port_names;
 use llamatron_playback::realtime::sound_devices::{connected_inputs, connected_outputs};
 use llamatron_playback::realtime::sound_output::choose_sound_output;
 use llamatron_session::commands::dispatcher::KeyScope;
-use llamatron_session::commands::host::CommandHost as _;
 use llamatron_session::exporting::ProgressDialog;
 use llamatron_session::input::key::Key;
 use llamatron_session::launch::LaunchOptions;
@@ -306,9 +305,6 @@ impl UiWindow {
         // A pattern's page closed forgets its scroll, so that it opens again scrolled as a page newly opened.
         let trail = self.session.navigation.trail();
         self.pattern_scrolls.retain(|(visit, _)| trail.pages().any(|open| open.id == *visit));
-        if let Some(after) = self.session.take_after_saving() {
-            self.carry_out(after.into_request());
-        }
         let requests = self.take_asked();
         #[cfg(test)]
         crate::testing::record::record_requests(&requests);

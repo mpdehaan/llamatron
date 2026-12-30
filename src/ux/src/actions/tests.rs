@@ -10,8 +10,7 @@ use llamatron_model::commands::availability::{Availability, CommandScope};
 use llamatron_model::commands::bars::{
     Bar, CANCEL_FIRST_BUTTONS, CONFIRM_BUTTONS, DIALOG_BUTTONS, INSTRUMENT_BUTTONS, ITEM_BUTTONS,
     LATENCY_BUTTONS, LEGEND_BUTTONS, MIDI_DEVICE_BUTTONS, NOTICE_BUTTONS, PLUGIN_BUTTONS,
-    PROGRESS_BUTTONS, SIDEBAR_FOOT, TAB_WINDOW_BUTTONS, TOP_BAR_ORDER, UNSAVED_SET_BUTTONS,
-    WRITE_FILE_BUTTONS,
+    PROGRESS_BUTTONS, SIDEBAR_FOOT, TAB_WINDOW_BUTTONS, TOP_BAR_ORDER, WRITE_FILE_BUTTONS,
 };
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::menus::{Menu, MenuEntry, SystemMenuItem, MENU_BAR};
@@ -77,7 +76,6 @@ fn all_bars() -> impl Iterator<Item = Bar> {
         CONFIRM_BUTTONS,
         CANCEL_FIRST_BUTTONS,
         WRITE_FILE_BUTTONS,
-        UNSAVED_SET_BUTTONS,
         INSTRUMENT_BUTTONS,
         LEGEND_BUTTONS,
         PLUGIN_BUTTONS,
@@ -109,13 +107,7 @@ fn listed() -> Vec<Command> {
 #[test]
 fn every_action_a_bar_or_menu_lists_is_listed_once_and_every_other_has_a_key() {
     let listed = listed();
-    let repeats = [
-        ITEM_BUTTONS,
-        PROGRESS_BUTTONS,
-        CANCEL_FIRST_BUTTONS,
-        WRITE_FILE_BUTTONS,
-        UNSAVED_SET_BUTTONS,
-    ];
+    let repeats = [ITEM_BUTTONS, PROGRESS_BUTTONS, CANCEL_FIRST_BUTTONS, WRITE_FILE_BUTTONS];
     let bars: Vec<Command> =
         all_bars().filter(|bar| !repeats.contains(bar)).flat_map(Bar::commands).collect();
     let menus: Vec<Command> = MENU_BAR.iter().flat_map(Menu::commands).collect();

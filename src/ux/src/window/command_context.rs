@@ -314,12 +314,7 @@ impl UiWindow {
         let has_picker = self.session.picker().is_some();
         let is_on_page_in_window = !self.has_subwindow() && self.has_page_window();
         let takes_history = dialog.is_some_and(OpenDialog::takes_history_steps);
-        let question = self.session.prompt().filter(|_| dialog.is_none()).map(PromptState::dialog);
-        let can_discard = question
-            .and_then(|asked| asked.file.as_ref())
-            .is_some_and(|file| file.discard.is_some());
         vec![
-            (Fact::CanDiscard, can_discard),
             (
                 Fact::CanMakeFolder,
                 self.session.file_dialog().is_some_and(FileDialog::makes_folders),

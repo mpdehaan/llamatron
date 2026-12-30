@@ -240,8 +240,9 @@ was changed and its size. The line above the list names the folder shown.
 | Make a folder | Click New folder. |
 | Leave without choosing | Press `ESC`, or click Cancel. |
 
-Saving or exporting over another file asks first. Opening, starting a new set
-and quitting ask first when there are unsaved changes.
+Saving or exporting over another file asks first. Opening a set and quitting
+ask first when there are unsaved changes, and starting a new set always asks.
+All three lose the unsaved changes, so save first.
 
 The demos are protected and cannot be saved over. Type another name to save a
 copy. Protect any other set with Protected on the Set Info tab.

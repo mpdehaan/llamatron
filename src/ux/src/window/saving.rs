@@ -8,26 +8,20 @@ use std::path::Path;
 
 use llamatron_core::editing::refused::Refused;
 use llamatron_model::commands::operation::{Operation, Request, Target};
-use llamatron_model::file::set_file::{QUIT, SAVE};
+use llamatron_model::file::set_file::QUIT;
 
 use crate::window::UiWindow;
 
 impl UiWindow {
-    /// Quit, asking first where the set has unsaved changes: save and then quit, or quit without saving; Cancel leaves
-    /// the window as it was.
+    /// Quit, asking first where the set has unsaved changes; Cancel leaves the window as it was.
     pub(crate) fn quit(&mut self) {
         self.run_on_set_file(&QUIT);
     }
 
-    /// Run an operation on the set's file, such as Save or Quit, a scale previewed taken back first.
+    /// Run an operation on the set's file, such as New Set or Quit, a scale previewed taken back first.
     pub(crate) fn run_on_set_file(&mut self, operation: &'static Operation) {
         self.session.end_gesture();
         self.run_operation(operation, Request::new(Target::File(self.session.document.set_file())));
-    }
-
-    /// Save the set, asking first as its file stands.
-    pub(crate) fn save(&mut self) {
-        self.run_on_set_file(&SAVE);
     }
 
     /// A file dropped on the window.

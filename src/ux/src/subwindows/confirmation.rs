@@ -69,11 +69,6 @@ fn plain_dialog(
 fn file_question(dialog: &Dialog, file: &FileQuestion) -> UiSubwindowDescription {
     let mut buttons = enabled_buttons(dialog.buttons);
     title_answers(&mut buttons, file.titles);
-    for button in &mut buttons {
-        if let (Command::Discard, Some(title)) = (button.action, file.discard) {
-            button.title = title.to_string();
-        }
-    }
     let (style, look) = (UiSubwindowStyle::Question, lines_look(&[]));
     UiSubwindowDescription::dialog(&dialog.title, style, look, buttons).with_files(UiFilesPart {
         icon: file.icon,

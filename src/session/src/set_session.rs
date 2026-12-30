@@ -7,7 +7,6 @@
 //! asked for.
 
 use llamatron_document::Document;
-use llamatron_model::commands::outcome::AfterSaving;
 use llamatron_playback::launches::Playback;
 
 use crate::clipboard::Clipboard;
@@ -45,8 +44,6 @@ pub struct SetSession {
     pub(crate) files: FileFolders,
     /// The export under way, or cancelled and not yet ended; none at any other time.
     pub(crate) export: Option<ExportUnderWay>,
-    /// What waits until the set is saved, where something does.
-    pub(crate) after_saving: Option<AfterSaving>,
     /// The launch the command line asked for, under way; none where it asked for none.
     pub(crate) launch: Option<LaunchProgress>,
     /// The MIDI keyboard: the input opened and the keys held down.
@@ -69,7 +66,6 @@ impl SetSession {
             gesture: None,
             files: FileFolders::default(),
             export: None,
-            after_saving: None,
             launch: None,
             keyboard: MidiKeyboard::default(),
             roll_behind_from: None,
@@ -77,12 +73,10 @@ impl SetSession {
     }
 
     /// Open a set in place of the one open, under the same global settings, whatever played of it stopped, the dialog
-    /// that asked for its file closed and what waited until it was saved given up, the person back on Arrange of its
-    /// first song.
+    /// that asked for its file closed, the person back on Arrange of its first song.
     pub fn open_set(&mut self, mut document: Document) {
         self.playback.stop();
         self.close_file_dialog();
-        self.after_saving = None;
         document.copy_global_file_from(&self.document);
         self.document = document;
         self.navigation.start_over();

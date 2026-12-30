@@ -13,11 +13,11 @@ use llamatron_strings::text::window::ActionTitle;
 use llamatron_strings::{fill, messages, named};
 
 use crate::addresses::scope::ReadScope;
-use crate::commands::bars::{CANCEL_FIRST_BUTTONS, UNSAVED_SET_BUTTONS};
+use crate::commands::bars::CANCEL_FIRST_BUTTONS;
 use crate::commands::command::Command;
-use crate::commands::dialog::{Answer, Dialog, FileQuestion};
+use crate::commands::dialog::{Dialog, FileQuestion};
 use crate::commands::operation::{Change, Operation, Request, Target};
-use crate::commands::outcome::{AfterSaving, Outcome, ProgramRequest, Status};
+use crate::commands::outcome::{Outcome, ProgramRequest, Status};
 use crate::commands::pending_object::AnswerTitles;
 use crate::file::file_job::ListedFiles;
 
@@ -43,49 +43,39 @@ pub static WRITE_FILE: Operation =
 pub static SAVE: Operation =
     Operation::asks_once(PageName::SAVE, save_question, Change::Request(save));
 
-/// Open: asked first, where the set has unsaved changes, whether to save them; then the set file opened.
+/// Open: asked first where the set has unsaved changes, which are then lost; then the set file opened.
 pub static OPEN: Operation =
     Operation::asks_once(PageName::OPEN, open_question, Change::Request(open));
 
-/// New: asked first, where the set has unsaved changes, whether to save them; then a new set started.
+/// New Set: always asked first; then a new set started.
 pub static NEW_SET: Operation =
     Operation::asks_once(MSG_NEW_SET_BUTTON, new_set_question, Change::Request(new_set));
 
-/// Quit: asked first, where the set has unsaved changes, whether to save them; then the program quits.
+/// Quit: asked first where the set has unsaved changes, which are then lost; then the program quits.
 pub static QUIT: Operation =
     Operation::asks_once(PageName::QUIT, quit_question, Change::Request(quit));
 
-/// The words a person who leaves a set with unsaved changes is asked by: the question's title, the command it is asked
-/// for, and the titles of the answers that save the set first and that discard its changes.
+/// The words a person who leaves a set is asked by: the question's title, the command it is asked for, and the title of
+/// the answer that leaves the set.
 struct LeavingWords {
     title: &'static str,
     command: Command,
-    save: &'static str,
-    discard: &'static str,
+    leave: &'static str,
 }
 
-/// Quit's words.
-const QUIT_WORDS: LeavingWords = LeavingWords {
-    title: files::MSG_QUIT_TITLE,
-    command: Command::Quit,
-    save: files::MSG_SAVE_THEN_QUIT_BUTTON,
-    discard: files::MSG_QUIT_WITHOUT_SAVING_BUTTON,
-};
+const QUIT_WORDS: LeavingWords =
+    LeavingWords { title: files::MSG_QUIT_TITLE, command: Command::Quit, leave: PageName::QUIT };
 
-/// New's words.
 const NEW_SET_WORDS: LeavingWords = LeavingWords {
     title: files::MSG_NEW_SET_TITLE,
     command: Command::NewSet,
-    save: files::MSG_SAVE_THEN_NEW_SET_BUTTON,
-    discard: files::MSG_NEW_SET_WITHOUT_SAVING_BUTTON,
+    leave: MSG_NEW_SET_BUTTON,
 };
 
-/// Open's words.
 const OPEN_WORDS: LeavingWords = LeavingWords {
     title: files::MSG_OPEN_ANOTHER_SET_TITLE,
     command: Command::Open,
-    save: files::MSG_SAVE_THEN_OPEN_BUTTON,
-    discard: files::MSG_OPEN_WITHOUT_SAVING_BUTTON,
+    leave: PageName::OPEN,
 };
 
 /// The set's file a request acts on.
@@ -119,7 +109,7 @@ fn save_question(_: ReadScope<'_>, target: &Target) -> Result<Option<Dialog>, Re
 /// What a question whether to replace the file or folder at a path shows, for a command: Replace, or Cancel.
 fn replacing_file(path: &str, command: Command) -> FileQuestion {
     let titles = AnswerTitles { accept: files::MSG_REPLACE_BUTTON, refuse: ActionTitle::CANCEL };
-    FileQuestion { icon: command.icon(), name: name_at(path), titles, discard: None }
+    FileQuestion { icon: command.icon(), name: name_at(path), titles }
 }
 
 /// Save, as the file is now: where a set with no file or a copy of a protected one goes asked; a file containing the
@@ -157,52 +147,42 @@ fn write_file(request: &Request) -> Outcome {
     Outcome::requesting(ProgramRequest::WriteTo(file.path.clone()))
 }
 
-/// Whether to save a set with unsaved changes before it is left, naming its file; none where it has none.
-fn leaving_question(target: &Target, words: &LeavingWords) -> Option<Dialog> {
-    let file = set_file(target).filter(|file| file.is_dirty)?;
+/// Whether to leave a set, naming its file: that its unsaved changes will be lost, or that it will be closed.
+fn leaving_question(file: &SetFile, words: &LeavingWords) -> Dialog {
     let name = file.path.as_deref().map_or_else(|| files::MSG_THIS_SET.to_string(), name_at);
-    let titles = AnswerTitles { accept: words.save, refuse: ActionTitle::CANCEL };
-    let icon = words.command.icon();
-    let question = FileQuestion { icon, name, titles, discard: Some(words.discard) };
-    let line = files::MSG_SET_HAS_CHANGES;
-    Some(Dialog::about_file(words.title, line, question, UNSAVED_SET_BUTTONS))
+    let titles = AnswerTitles { accept: words.leave, refuse: ActionTitle::CANCEL };
+    let question = FileQuestion { icon: words.command.icon(), name, titles };
+    let line =
+        if file.is_dirty { files::MSG_CHANGES_WILL_BE_LOST } else { files::MSG_SET_WILL_BE_CLOSED };
+    Dialog::about_file(words.title, line, question, CANCEL_FIRST_BUTTONS)
 }
 
-/// New's question.
+/// The set's file a request acts on, where the set has unsaved changes.
+fn unsaved_set_file(target: &Target) -> Option<&SetFile> {
+    set_file(target).filter(|file| file.is_dirty)
+}
+
 fn new_set_question(_: ReadScope<'_>, target: &Target) -> Result<Option<Dialog>, Refused> {
-    Ok(leaving_question(target, &NEW_SET_WORDS))
+    Ok(set_file(target).map(|file| leaving_question(file, &NEW_SET_WORDS)))
 }
 
-/// Quit's question.
 fn quit_question(_: ReadScope<'_>, target: &Target) -> Result<Option<Dialog>, Refused> {
-    Ok(leaving_question(target, &QUIT_WORDS))
+    Ok(unsaved_set_file(target).map(|file| leaving_question(file, &QUIT_WORDS)))
 }
 
-/// Open's question.
 fn open_question(_: ReadScope<'_>, target: &Target) -> Result<Option<Dialog>, Refused> {
-    Ok(leaving_question(target, &OPEN_WORDS))
+    Ok(unsaved_set_file(target).map(|file| leaving_question(file, &OPEN_WORDS)))
 }
 
-/// The set left: once it is saved where that was answered, else at once.
-fn leave_set(request: &Request, after: AfterSaving) -> Outcome {
-    Outcome::requesting(match request.answers.first() {
-        Some(Answer::Yes) => ProgramRequest::SaveThen(after),
-        _ => after.into_request(),
-    })
+fn new_set(_: &Request) -> Outcome {
+    Outcome::requesting(ProgramRequest::NewSet)
 }
 
-/// A new set started.
-fn new_set(request: &Request) -> Outcome {
-    leave_set(request, AfterSaving::NewSet)
+fn quit(_: &Request) -> Outcome {
+    Outcome::requesting(ProgramRequest::Quit)
 }
 
-/// Quitting.
-fn quit(request: &Request) -> Outcome {
-    leave_set(request, AfterSaving::Quit)
-}
-
-/// The set file of the request opened.
 fn open(request: &Request) -> Outcome {
     let Target::Opening { path, .. } = &request.target else { return Outcome::default() };
-    leave_set(request, AfterSaving::Open(path.clone()))
+    Outcome::requesting(ProgramRequest::Open(path.clone()))
 }

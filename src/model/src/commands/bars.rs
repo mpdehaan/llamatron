@@ -114,11 +114,6 @@ pub static CANCEL_FIRST_BUTTONS: Bar = Bar::new(&[&[Command::No, Command::Yes]])
 pub static WRITE_FILE_BUTTONS: Bar =
     Bar::new(&[&[Command::NewFolder], &[Command::No, Command::Yes]]);
 
-/// The answers of a person who leaves a set with changes that are not saved: saving it first and discarding its changes
-/// at the left, then Cancel.
-pub static UNSAVED_SET_BUTTONS: Bar =
-    Bar::new(&[&[Command::Yes, Command::Discard], &[Command::No]]);
-
 /// The buttons under a track's Instrument page: Preview pattern, or Preview words in its place, and Keyswitch map.
 pub static INSTRUMENT_BUTTONS: Bar =
     Bar::new(&[&[Command::PreviewPattern, Command::PreviewWords, Command::KeyswitchMap]]);

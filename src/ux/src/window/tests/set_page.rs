@@ -17,14 +17,14 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::labels::{MSG_DESCRIPTION_LABEL, MSG_NAME_LABEL, MSG_SONG_INFO_TAB};
 use llamatron_strings::messages::{MSG_CONVERTED, MSG_FILE_UNCHANGED, MSG_SAVED, MSG_STARTED_NEW};
-use llamatron_strings::text::files::{ERR_SET_PROTECTED, MSG_QUIT_TITLE, MSG_SAVE_SET_TITLE};
+use llamatron_strings::text::files::{
+    ERR_SET_PROTECTED, MSG_NEW_SET_TITLE, MSG_QUIT_TITLE, MSG_SAVE_SET_TITLE,
+};
 use llamatron_strings::{fill, named};
 
 use crate::description::details::UiFieldControl;
 use crate::description::page::UiPageDescription;
-use crate::testing::constants::{
-    GIVEN_UP_QUIT_FILE, NEW_SET_FILE, NEW_SONG, UNDO_KEY, WINDOW_TESTS_FOLDER,
-};
+use crate::testing::constants::{NEW_SET_FILE, NEW_SONG, UNDO_KEY, WINDOW_TESTS_FOLDER};
 use crate::testing::{test_window, UiDescriptionReader};
 use crate::window::engine_request::UiEngineRequest;
 use crate::window::input::UiUserInput;
@@ -185,10 +185,9 @@ fn a_protected_sets_save_refuses_its_own_name_and_saves_a_copy_by_another() {
 }
 
 /// Quit, and the window's close button, quit at once where the set has no unsaved changes; where it has, they ask
-/// first: Cancel leaves the window open, "Quit without saving" quits, and "Save, then Quit" saves, asking where a new
-/// set goes, and quits once it is saved.
+/// first: Cancel leaves the window open, and Quit quits.
 #[test]
-fn quit_asks_first_where_the_set_has_unsaved_changes_and_saves_then_quits_when_asked() {
+fn quit_asks_first_where_the_set_has_unsaved_changes() {
     let mut reader = on_new_set();
     let quits = [UiEngineRequest::Quit];
     assert_eq!(reader.send(UiUserInput::Closing), quits, "a set with no changes quits");
@@ -200,40 +199,18 @@ fn quit_asks_first_where_the_set_has_unsaved_changes_and_saves_then_quits_when_a
         assert!(!reader.is_subwindow_open(), "Cancel leaves the window open");
     }
     reader.send(choose(Command::Quit));
-    assert_eq!(reader.send(choose(Command::Discard)), quits, "quit without saving");
-    reader.send(choose(Command::Quit));
-    assert_eq!(reader.press(Key::Enter), [], "ENTER saves first");
-    assert_eq!(reader.subwindow_title(), Some(MSG_SAVE_SET_TITLE), "where is asked");
-    let typed = saved_path(NEW_SONG);
-    std::fs::write(file_of_typed(&typed), "").expect("the file writes");
-    assert_eq!(reader.choose_path(&typed), [], "a set there already is asked about first");
-    assert_eq!(reader.press(Key::Enter), quits, "saved, then quit");
+    assert_eq!(reader.send(choose(Command::Yes)), quits, "Quit quits");
 }
 
-/// "Save, then Quit" is given up where the dialog that asks where the set goes is cancelled: the window stays, and a
-/// Save afterwards saves without quitting.
+/// New Set asks first, also where the set open has no unsaved changes: Cancel leaves the set open, and New Set starts
+/// the new one, the status saying so.
 #[test]
-fn save_then_quit_is_given_up_where_its_dialog_is_cancelled() {
-    let mut reader = on_new_set();
-    reader.change_window(rename_song);
-    reader.send(choose(Command::Quit));
-    reader.press(Key::Enter);
-    assert_eq!(reader.press(Key::Escape), [], "the window stays");
-    assert!(!reader.is_subwindow_open(), "the dialog closes");
-    assert!(reader.window().session.document.is_dirty(), "nothing is saved");
-    reader.send(choose(Command::Save));
-    let file = file_of_typed(&saved_path(GIVEN_UP_QUIT_FILE));
-    assert_eq!(reader.choose_path(&file), [], "saved, the window staying");
-    assert!(!reader.window().session.document.is_dirty(), "the set is saved");
-}
-
-/// New starts a new set at once where the set open has no unsaved changes; where it has, it asks first: Cancel leaves
-/// the set open, and "New set without saving" starts the new one, the status saying so.
-#[test]
-fn new_starts_a_new_set_asking_first_over_unsaved_changes() {
+fn new_set_always_asks_first() {
     let mut reader = UiDescriptionReader::new();
     reader.send(choose(Command::NewSet));
-    assert_eq!(reader.window().session.document.path(), None, "at once with no changes");
+    assert_eq!(reader.subwindow_title(), Some(MSG_NEW_SET_TITLE), "with no unsaved changes");
+    reader.send(choose(Command::Yes));
+    assert_eq!(reader.window().session.document.path(), None, "a new set is started");
     assert_eq!(reader.window().session.status().text, MSG_STARTED_NEW);
     reader.change_window(rename_song);
     reader.send(choose(Command::NewSet));
@@ -243,7 +220,7 @@ fn new_starts_a_new_set_asking_first_over_unsaved_changes() {
     };
     assert!(has_song(&reader), "Cancel leaves the set open");
     reader.send(choose(Command::NewSet));
-    reader.send(choose(Command::Discard));
+    reader.send(choose(Command::Yes));
     assert!(!has_song(&reader), "a new set is started");
     assert!(!reader.window().session.document.is_dirty());
 }

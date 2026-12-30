@@ -109,10 +109,6 @@ impl CommandHost for UiWindow {
                 self.session.close_file_dialog();
             }
             ProgramRequest::Quit => self.asked.push(UiEngineRequest::Quit),
-            ProgramRequest::SaveThen(after) => {
-                self.session.wait_for_saving(after);
-                self.save();
-            }
             ProgramRequest::TurnToSong(name) => self.turn_to_song(&name),
             ProgramRequest::NewSet => self.start_new_set(),
             ProgramRequest::Open(path) => self.open_set_now(&path),

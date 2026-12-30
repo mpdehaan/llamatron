@@ -77,27 +77,23 @@ impl OpenDialog {
     }
 }
 
-/// An answer button of a dialog: YES (or OK, or its main button), NO (or Cancel), the one that discards the set's
-/// changes, and the one that makes a new folder.
+/// An answer button of a dialog: YES (or OK, or its main button), NO (or Cancel), and the one that makes a new folder.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AnswerButton {
     Yes,
     No,
-    Discard,
     NewFolder,
 }
 
 impl AnswerButton {
     /// Every answer button.
-    const ALL: [AnswerButton; 4] =
-        [AnswerButton::Yes, AnswerButton::No, AnswerButton::Discard, AnswerButton::NewFolder];
+    const ALL: [AnswerButton; 3] = [AnswerButton::Yes, AnswerButton::No, AnswerButton::NewFolder];
 
     /// The command it runs.
     pub fn command(self) -> Command {
         match self {
             AnswerButton::Yes => Command::Yes,
             AnswerButton::No => Command::No,
-            AnswerButton::Discard => Command::Discard,
             AnswerButton::NewFolder => Command::NewFolder,
         }
     }
@@ -417,7 +413,6 @@ impl SetSession {
         let reply = match answer {
             DialogAnswer::Yes => self.answer_with(AnswerButton::Yes),
             DialogAnswer::No => self.answer_with(AnswerButton::No),
-            DialogAnswer::Discard => self.answer_with(AnswerButton::Discard),
             DialogAnswer::NewFolder => self.answer_with(AnswerButton::NewFolder),
             DialogAnswer::Choose if self.dialog.is_none() => self.press_on_prompt(Key::Enter),
             DialogAnswer::Choose => None,
@@ -438,7 +433,6 @@ impl SetSession {
                 self.prompt.as_ref()?;
                 match button {
                     AnswerButton::Yes => return Some(Reply::Yes),
-                    AnswerButton::Discard => return Some(Reply::Discard),
                     AnswerButton::No | AnswerButton::NewFolder => self.close_prompt(),
                 }
             }

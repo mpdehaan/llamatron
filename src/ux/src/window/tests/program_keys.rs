@@ -167,11 +167,12 @@ fn the_type_size_is_the_same_the_next_time_the_program_starts() {
     assert!(each_and_next.all(|(each, next)| each != next), "each step is saved: {sizes:?}");
 }
 
-/// With nothing unsaved, Cmd+N starts a new set, which has no file, and Cmd+Q quits.
+/// With nothing unsaved, Cmd+N and ENTER start a new set, which has no file, and Cmd+Q quits.
 #[test]
 fn cmd_n_starts_a_new_set_and_cmd_q_quits() {
     let mut reader = UiDescriptionReader::new();
     reader.press(NEW_SET_KEY);
+    reader.press(Key::Enter);
     assert_eq!(reader.window().session.document.path(), None, "the new set has no file");
     assert_eq!(reader.status().map(|status| status.text.as_str()), Some(MSG_STARTED_NEW));
     assert_eq!(reader.press(QUIT_KEY), [UiEngineRequest::Quit]);

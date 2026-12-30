@@ -35,13 +35,12 @@ pub struct Dialog {
 }
 
 /// What a question about a file shows besides its lines: the icon in its title, the file's name, which its lines say,
-/// and the titles of its answers, with that of the answer that discards the set's changes where it has one.
+/// and the titles of its answers.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FileQuestion {
     pub icon: Option<Icon>,
     pub name: String,
     pub titles: AnswerTitles,
-    pub discard: Option<&'static str>,
 }
 
 /// What a dialog asks for: a choice among rows, a text typed in a box, or a setting of the operation's target asked
@@ -113,8 +112,8 @@ impl ChoiceRow {
     }
 }
 
-/// An answer to a dialog: a word of a fixed set, a name, a whole number, a text as typed, YES, the set's changes
-/// discarded, or a field's choice by the key it stores, none for the choice that leaves the setting out.
+/// An answer to a dialog: a word of a fixed set, a name, a whole number, a text as typed, YES, or a field's choice by the
+/// key it stores, none for the choice that leaves the setting out.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Answer {
     Word(&'static str),
@@ -122,7 +121,6 @@ pub enum Answer {
     Number(i64),
     Text(String),
     Yes,
-    Discard,
     Choice(Option<String>),
 }
 

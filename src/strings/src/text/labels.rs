@@ -136,7 +136,7 @@ pub const MSG_AUTHOR_LABEL: &str = "Author";
 pub const MSG_STEP_SIZE_LABEL: &str = "Step size";
 pub const MSG_DEFAULT_OCTAVE_LABEL: &str = "Octave";
 pub const MSG_DEFAULT_DRUM_OCTAVE_LABEL: &str = "Drum octave";
-pub const MSG_NEW_SET_BUTTON: &str = "New";
+pub const MSG_NEW_SET_BUTTON: &str = "New Set";
 /// The tabs of the page of the song: the set's two, then the song's two.
 pub const MSG_SET_INFO_TAB: &str = "Set Info";
 pub const MSG_SET_DEFAULTS_TAB: &str = "Set Defaults";

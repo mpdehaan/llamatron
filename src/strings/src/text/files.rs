@@ -53,19 +53,14 @@ pub const MSG_FILE_CHANGED_ELSEWHERE_TITLE: &str = "Write over the changed file?
 pub const MSG_FILE_CHANGED_ELSEWHERE: &str =
     "{name} has changed since it was opened or saved here.";
 
-/// The questions before the program quits, starts a new set, or opens another one, with changes that are not saved, and
-/// their buttons.
+/// The questions before the program quits, starts a new set, or opens another one, and what their lines say of a set
+/// with unsaved changes and of one with none.
 pub const MSG_QUIT_TITLE: &str = "Quit llamatron?";
 pub const MSG_NEW_SET_TITLE: &str = "Start a new set?";
 pub const MSG_OPEN_ANOTHER_SET_TITLE: &str = "Open another set?";
-pub const MSG_SET_HAS_CHANGES: &str = "{name} has changes that are not saved.";
+pub const MSG_CHANGES_WILL_BE_LOST: &str = "{name} has unsaved changes. They will be lost.";
+pub const MSG_SET_WILL_BE_CLOSED: &str = "{name} will be closed.";
 pub const MSG_THIS_SET: &str = "This set";
-pub const MSG_SAVE_THEN_QUIT_BUTTON: &str = "Save, then Quit";
-pub const MSG_QUIT_WITHOUT_SAVING_BUTTON: &str = "Quit without saving";
-pub const MSG_SAVE_THEN_NEW_SET_BUTTON: &str = "Save, then New set";
-pub const MSG_NEW_SET_WITHOUT_SAVING_BUTTON: &str = "New set without saving";
-pub const MSG_SAVE_THEN_OPEN_BUTTON: &str = "Save, then Open";
-pub const MSG_OPEN_WITHOUT_SAVING_BUTTON: &str = "Open without saving";
 
 /// Why the dialog cannot do what is asked.
 pub const ERR_NAME_MISSING: &str = "{action} requires a name";

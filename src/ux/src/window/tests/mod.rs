@@ -691,6 +691,7 @@ fn open_starts_in_the_folder_of_the_set_last_opened() {
     let test_set = std::path::absolute(TEST_SET).expect("the tests' set has a path");
     reader.choose_path(&test_set);
     reader.send(choose(Command::NewSet));
+    reader.press(Key::Enter);
     reader.press(OPEN_KEY);
     let shown = reader.shown_folder().map(std::path::PathBuf::from);
     let folder = test_set.parent().and_then(|folder| folder.canonicalize().ok());

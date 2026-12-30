@@ -82,14 +82,13 @@ pub enum CursorAfter {
     NextField,
 }
 
-/// A reply to the prompt shown: YES, with the text its box contains where it has one; the set's changes discarded; a
-/// box of several lines left by ESC or Tab, its text saved as YES does (3502 A), with where the cursor then goes; a
-/// choice of its picker by the key it stores, none for the choice that leaves a field's setting out; or a dialog of its
-/// own answered, its change applied, with the outcome to follow.
+/// A reply to the prompt shown: YES, with the text its box contains where it has one; a box of several lines left by ESC
+/// or Tab, its text saved as YES does (3502 A), with where the cursor then goes; a choice of its picker by the key it
+/// stores, none for the choice that leaves a field's setting out; or a dialog of its own answered, its change applied,
+/// with the outcome to follow.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Reply {
     Yes,
-    Discard,
     Leave(CursorAfter),
     Choice(Option<String>),
     Applied(Box<Outcome>),
@@ -201,7 +200,6 @@ impl PromptState {
                 self.values.answer(&self.dialog, FieldEdit::Type(&text))
             }
             (None, Reply::Yes) => Some(Ok(Answer::Yes)),
-            (None, Reply::Discard) => Some(Ok(Answer::Discard)),
             (Some(DialogInput::Field { .. }), Reply::Yes | Reply::Leave(_)) => {
                 Some(Ok(Answer::Text(text)))
             }

@@ -421,7 +421,7 @@ fn a_drop_between_two_places_lands_on_the_nearer(tour: &mut UiTour, shown: &str)
 pub(crate) fn open_dropped(tour: &mut UiTour, set: &Path) {
     let _: Value = tour.ask(&UiDoorStep::DropFile { path: set.to_path_buf() });
     if tour.ask::<Option<Value>>(&UiDoorStep::Subwindow).is_some() {
-        let _: Value = tour.ask(&UiDoorStep::Button { hint: hint(Command::Discard) });
+        let _: Value = tour.ask(&UiDoorStep::Button { hint: hint(Command::Yes) });
     }
 }
 

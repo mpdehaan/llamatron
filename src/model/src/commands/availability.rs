@@ -120,7 +120,6 @@ pub enum Fact {
     HasName,
     OnMovableRow,
     CarryingRow,
-    CanDiscard,
     CanMakeFolder,
 }
 

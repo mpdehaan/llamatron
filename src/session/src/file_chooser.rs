@@ -16,7 +16,7 @@ use llamatron_importers::import_dialog::ImportDialog;
 use llamatron_model::commands::bars::CANCEL_FIRST_BUTTONS;
 use llamatron_model::commands::dialog::{Check, Dialog, FileQuestion};
 use llamatron_model::commands::operation::{Request, Target};
-use llamatron_model::commands::outcome::{AfterSaving, Outcome, ProgramRequest};
+use llamatron_model::commands::outcome::{Outcome, ProgramRequest};
 use llamatron_model::commands::pending_object::{AnswerTitles, SharedPending};
 use llamatron_model::file::file_job::{FileUse, WrittenFile, MIDI_FILES};
 use llamatron_model::file::set_file::{OPEN, SAVE, WRITE_FILE};
@@ -27,7 +27,7 @@ use llamatron_strings::text::{files, fill};
 use crate::file_dialog::{ChosenPath, FileAction, FileDialog};
 use crate::open_dialog::{AnswerButton, OpenDialog};
 use crate::program_start::terminal_folder;
-use crate::prompts::{PromptState, Reply};
+use crate::prompts::Reply;
 use crate::set_session::SetSession;
 
 /// The working folder, as a path names it.
@@ -70,7 +70,6 @@ fn new_folder_dialog() -> Dialog {
         icon: Some(Icon::FolderPlus),
         name: String::new(),
         titles: AnswerTitles::default(),
-        discard: None,
     };
     Dialog {
         file: Some(question),
@@ -317,26 +316,6 @@ impl SetSession {
                 self.show_refusal(Refused::shown(ERR_CANT_IMPORT_TITLE, vec![said]));
             }
         }
-    }
-
-    /// Do something once the set is saved.
-    pub fn wait_for_saving(&mut self, after: AfterSaving) {
-        self.after_saving = Some(after);
-    }
-
-    /// Whether Quit asks its question, or the program quits once the set is saved.
-    pub fn is_quitting(&self) -> bool {
-        self.prompt().is_some_and(PromptState::is_quit_question)
-            || self.after_saving == Some(AfterSaving::Quit)
-    }
-
-    /// After an input: what waited until the set was saved, once it is saved. It is given up where saving stopped
-    /// short, with no dialog left open to answer.
-    pub fn take_after_saving(&mut self) -> Option<AfterSaving> {
-        let is_saved = !self.document.is_dirty();
-        let is_asking = self.dialog.is_some() || self.prompt.is_some();
-        let after = self.after_saving.take_if(|_| is_saved || !is_asking);
-        after.filter(|_| is_saved)
     }
 }
 

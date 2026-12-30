@@ -119,10 +119,10 @@ impl UiSubwindowDescription {
         self
     }
 
-    /// The dialog alone on the window's glass, or over the page.
-    pub fn with_alone(mut self, alone: bool) -> UiSubwindowDescription {
+    /// The dialog on the window's glass with nothing else on it.
+    pub fn alone_on_glass(mut self) -> UiSubwindowDescription {
         if let UiSubwindowDescription::Open { is_alone, .. } = &mut self {
-            *is_alone = alone;
+            *is_alone = true;
         }
         self
     }

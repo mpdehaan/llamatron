@@ -6,7 +6,7 @@
 
 use llamatron_core::editing::icon::Icon;
 use llamatron_strings::text::about::MSG_ABOUT_TITLE;
-use llamatron_strings::text::files::{MSG_NEW_FOLDER_BUTTON, MSG_QUIT_WITHOUT_SAVING_BUTTON};
+use llamatron_strings::text::files::MSG_NEW_FOLDER_BUTTON;
 use llamatron_strings::text::labels::{
     self, ExportLabel, PageName, MSG_FADES_TAB, MSG_NEW_SET_BUTTON, MSG_NO_BUTTON, MSG_YES_BUTTON,
 };
@@ -21,7 +21,7 @@ use crate::commands::action::CommandAction::{
     Answer, Edit, HostRequest, Navigate, NotBuilt, OpenModal, Operation, Playback, PressHere, Redo,
     Undo,
 };
-use crate::commands::action::DialogAnswer::{Choose, Discard, NewFolder, No, Yes};
+use crate::commands::action::DialogAnswer::{Choose, NewFolder, No, Yes};
 use crate::commands::action::Modal::{self, Help, Songs};
 use crate::commands::action::Move::{
     Back, CarriedRow, FirstStep, Global, Home, Jump, Mode, NextMode, PreviousMode, Scroll, Section,
@@ -135,7 +135,6 @@ pub enum Command {
     NewSet,
     Yes,
     No,
-    Discard,
     NewFolder,
     Add,
     AddGroup,
@@ -280,7 +279,7 @@ const fn on_values(text: &'static str, takes: Fact) -> CommandDefinition {
 
 /// The one table of every command's definition, in the order a key is matched: by scope, and within one where two
 /// commands share a key, the one listed first (Toggle and Play both Space: on a switch, Toggle).
-static DEFINITIONS: [(Command, CommandDefinition); 100] = [
+static DEFINITIONS: [(Command, CommandDefinition); 99] = [
     (
         Command::About,
         everywhere(MSG_ABOUT_TITLE, None, &OpenModal(Help(ABOUT))).in_dialog_when(Fact::HelpOpen),
@@ -343,12 +342,6 @@ static DEFINITIONS: [(Command, CommandDefinition); 100] = [
         everywhere(MSG_NO_BUTTON, None, &Answer(No))
             .when(ShownWhen(Fact::DialogAsks))
             .in_dialog_when(Fact::DialogAsks),
-    ),
-    (
-        Command::Discard,
-        everywhere(MSG_QUIT_WITHOUT_SAVING_BUTTON, None, &Answer(Discard))
-            .when(ShownWhen(Fact::CanDiscard))
-            .in_dialog_when(Fact::CanDiscard),
     ),
     (
         Command::NewFolder,

@@ -66,8 +66,7 @@ impl UiWindow {
     }
 
     /// A prompt's subwindow over the dialog or the window of settings that it was asked from; a dropdown already is in
-    /// the one its field is in. What is asked before the program quits is over nothing but the dialog that asks where the
-    /// set is saved.
+    /// the one its field is in. What is asked before the program quits is over nothing.
     fn shown_over(
         &self,
         prompt: &PromptState,
@@ -76,15 +75,16 @@ impl UiWindow {
         if prompt.dropdown().is_some() {
             return asked;
         }
-        let is_quitting = self.session.is_quitting();
+        if prompt.is_quit_question() {
+            return asked.alone_on_glass();
+        }
         let under = match prompt.asked_over() {
-            Some(dialog) if !prompt.is_quit_question() => self.dialog_subwindow(dialog),
-            None if !is_quitting => self.page_window(),
-            _ => None,
+            Some(dialog) => self.dialog_subwindow(dialog),
+            None => self.page_window(),
         };
         match under {
             Some(under) => under.with_question(asked),
-            None => asked.with_alone(is_quitting),
+            None => asked,
         }
     }
 
