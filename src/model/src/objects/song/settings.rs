@@ -2,8 +2,9 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The song's settings, each declared once, and where they stand: in the file's order, and on the song page's Song
-//! tab, with the choices its set and its own tracks offer. Its time signature, grouping and entry size are a pattern's settings,
-//! and its description the set's, written under the same words; its wizard's choices and its mixers are kept as their data.
+//! tab, with the choices its set and its own tracks offer. Its time signature, grouping and entry size are a pattern's
+//! settings, and its author and description the set's, written under the same words; its wizard's choices and its mixers
+//! are stored as their data.
 
 use std::ops::RangeInclusive;
 
@@ -37,7 +38,7 @@ use crate::objects::pattern::settings::grouping_choices;
 pub use crate::objects::pattern::settings::{ENTRY_SIZE, GROUPING, TIME_SIGNATURE};
 use crate::objects::row_choices::{plain_choices, scale_choices, song_groove_choices};
 use crate::objects::setlist::Setlist;
-pub use crate::objects::setlist::DESCRIPTION;
+pub use crate::objects::setlist::{AUTHOR, DESCRIPTION};
 use crate::objects::song::genres::{GENRES, SUBGENRES};
 use crate::schema::validation::{
     as_value_of, check_number, check_track_id, refused_unless, Blank, KnownNames, Lookup,
@@ -129,13 +130,14 @@ impl<'a> HasLayout<SongContext<'a>> for Song {
         Song::from_settings(settings)
     }
 
-    /// The song's settings in the file's order, and their tabs: what describes it, its description, genre and subgenre,
-    /// and the settings that change the music.
+    /// The song's settings in the file's order, and their tabs: what describes it, its author, description, genre and
+    /// subgenre, and the settings that change the music.
     fn layout() -> ObjectLayout<Song, SongContext<'a>> {
         let timing = vec![TEMPO.id(), TIME_SIGNATURE.id(), GROUPING.id(), GROOVE.id()];
         let notes = vec![SCALE.id(), ENTRY_SIZE.id(), DEFAULT_VELOCITY.id()];
         let performance = vec![LIVE_RESPONSIVENESS.id(), PREVIEW_INSTRUMENT.id()];
         ObjectLayout::filed(vec![
+            ObjectSetting::of(&AUTHOR),
             ObjectSetting::of(&DESCRIPTION),
             ObjectSetting::of(&TEMPO).ranged(tempos),
             ObjectSetting::of(&TIME_SIGNATURE).defaulting_by(time_signature_played),
@@ -175,7 +177,7 @@ impl<'a> HasLayout<SongContext<'a>> for Song {
             ObjectSetting::of(&MASTER),
         ])
         .with_tab(SettingsTab {
-            top: vec![DESCRIPTION.id(), GENRE.id(), SUBGENRE.id()],
+            top: vec![AUTHOR.id(), DESCRIPTION.id(), GENRE.id(), SUBGENRE.id()],
             ..SettingsTab::new(tabs::SONG_INFO, Vec::new())
         })
         .tab(

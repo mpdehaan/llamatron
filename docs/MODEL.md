@@ -132,6 +132,7 @@ describes the current song.
 | Setting | What it does |
 | --- | --- |
 | Name | The song's name. `ENTER` renames it. |
+| Author | Who wrote the song. `Bksp` clears it. |
 | Description | What the song is, in any number of lines. See [Description](#description). |
 | Genre, Subgenre | What kind of music the song is. [About Demos](DEMOS.md) groups the demos by genre. |
 

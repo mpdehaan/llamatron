@@ -602,6 +602,7 @@ patterns:
 
 songs:
   - name: entertainer
+    author: Scott Joplin
     tempo: 72
     time_signature: "2/4"
     scale: S01_C_major

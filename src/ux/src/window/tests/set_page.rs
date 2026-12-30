@@ -15,7 +15,9 @@ use llamatron_model::file::file_job::SET_FILES;
 use llamatron_model::objects::song;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::page_address::PageAddress;
-use llamatron_strings::labels::{MSG_DESCRIPTION_LABEL, MSG_NAME_LABEL, MSG_SONG_INFO_TAB};
+use llamatron_strings::labels::{
+    MSG_AUTHOR_LABEL, MSG_DESCRIPTION_LABEL, MSG_NAME_LABEL, MSG_SONG_INFO_TAB,
+};
 use llamatron_strings::messages::{MSG_CONVERTED, MSG_FILE_UNCHANGED, MSG_SAVED, MSG_STARTED_NEW};
 use llamatron_strings::text::files::{
     ERR_SET_PROTECTED, MSG_NEW_SET_TITLE, MSG_QUIT_TITLE, MSG_SAVE_SET_TITLE,
@@ -50,15 +52,15 @@ fn the_eighth_notes_on_arrange_open_the_sets_page_on_song_info() {
     assert!(matches!(reader.page(), Some(UiPageDescription::Arrange(_))));
 }
 
-/// Song Info's Description is right after its Name, an area of several lines: the lines typed into the box ENTER opens
-/// are stored on the current song and shown whole, and one undo takes them back.
+/// Song Info's Author and Description are right after its Name, the Description an area of several lines: the lines typed
+/// into the box ENTER opens are stored on the current song and shown whole, and one undo takes them back.
 #[test]
-fn the_songs_description_follows_its_name_and_takes_several_lines() {
+fn the_songs_author_and_description_follow_its_name_and_the_description_takes_several_lines() {
     let mut reader = on_song_info();
     let fields = reader.details().into_iter().flat_map(|page| page.fields());
     let labels: Vec<&str> = fields.map(|field| field.label.as_str()).collect();
-    let name = labels.iter().position(|label| *label == MSG_NAME_LABEL).expect("Name is shown");
-    assert_eq!(labels.get(name + 1), Some(&MSG_DESCRIPTION_LABEL), "{labels:?}");
+    let first = [MSG_NAME_LABEL, MSG_AUTHOR_LABEL, MSG_DESCRIPTION_LABEL];
+    assert!(labels.windows(first.len()).any(|shown| shown == first), "{labels:?}");
     let control = reader.field(MSG_DESCRIPTION_LABEL).map(|field| field.control.clone());
     assert!(matches!(control, Some(UiFieldControl::TextArea(_))), "drawn as {control:?}");
     assert!(reader.move_to(MSG_DESCRIPTION_LABEL));
