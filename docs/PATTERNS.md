@@ -69,7 +69,7 @@ a tab shows it.
 | Step size | How long a step is. By default it is the set's, on the [Set Defaults](MODEL.md#set-defaults) tab, shown with `(from set)`. |
 | Time signature | The pattern's own time signature. By default it is the song's, shown with `(from song)`. |
 | Grouping | How the beats of a bar gather into groups of 2 and 3, such as 2+2+3 or 3+2+2 in 7/8. While the pattern plays in the song's time signature, it is by default the song's, shown with `(from song)`. In a time signature of its own, it is by default the meter's usual grouping. |
-| Entry size | How long a note placed on the roll is. By default it is the song's, shown with `(from song)`, else one step. |
+| Entry size | How long a note placed on the roll is. By default it is the set's, on the [Set Defaults](MODEL.md#set-defaults) tab, shown with `(from set)`, else one step. |
 | Step order | The order the steps play in. See [Play Directions](#play-directions). |
 | Words | The lines a [Speech](synths/oscillators/SPEECH.md#words) instrument says, the next line each time the pattern plays, or the next word at each note under Note trigger. A new pattern says "test 1 2 3 4". Words cleared in their box say nothing, and `Bksp` on the field gives "test 1 2 3 4" back. Words stands in a column of its own, marked `* Speech synth only` under its box. `ENTER` opens the box to type in, and OK, `ESC` or `Tab` keeps the lines. |
 

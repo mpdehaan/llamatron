@@ -32,8 +32,8 @@ use llamatron_strings::{errors, named};
 
 pub use self::list_actions::UsedItemDeletion;
 pub use self::settings::{
-    AUTHOR, DEFAULT_DRUM_OCTAVE, DEFAULT_STEP_SIZE, DESCRIPTION, NAME, PROTECTED, REAL_TIME,
-    STEP_SIZE, VERSION,
+    AUTHOR, DEFAULT_DRUM_OCTAVE, DEFAULT_STEP_SIZE, DESCRIPTION, ENTRY_SIZE, NAME, PROTECTED,
+    REAL_TIME, STEP_SIZE, VERSION,
 };
 use crate::constants::problem_keys;
 use crate::file::constants::file_format::SetSectionWords;
@@ -634,6 +634,12 @@ impl Setlist {
     /// How long each step of a pattern is: its own step size, or else the set's.
     pub fn pattern_step_size(&self, pattern: &Pattern) -> Rational {
         pattern.own(&pattern::STEP_SIZE).unwrap_or_else(|| self.get(&STEP_SIZE))
+    }
+
+    /// How long a note entered in a pattern is: the pattern's own entry size, else the set's, else one step.
+    pub fn pattern_entry_size(&self, pattern: &Pattern) -> Rational {
+        let chosen = pattern.own(&ENTRY_SIZE).or_else(|| self.own(&ENTRY_SIZE));
+        chosen.unwrap_or_else(|| self.pattern_step_size(pattern))
     }
 
     /// The octave a pattern's step plays in where it names none: the set's drum octave for a drum pattern.

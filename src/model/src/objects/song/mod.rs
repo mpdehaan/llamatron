@@ -33,8 +33,8 @@ use llamatron_synthesis::mixers::{MixerChannel, MixerPlace};
 use llamatron_synthesis::song_mixers;
 
 pub use self::settings::{
-    SongContext, DEFAULT_SONG_VELOCITY, DEFAULT_VELOCITY, DESCRIPTION, ENTRY_SIZE, GROOVE,
-    LIVE_RESPONSIVENESS, MASTER, MIXERS, PREVIEW_INSTRUMENT, SCALE, TEMPO, TIME_SIGNATURE, WIZARD,
+    SongContext, DEFAULT_SONG_VELOCITY, DEFAULT_VELOCITY, DESCRIPTION, GROOVE, LIVE_RESPONSIVENESS,
+    MASTER, MIXERS, PREVIEW_INSTRUMENT, SCALE, TEMPO, TIME_SIGNATURE, WIZARD,
 };
 use crate::addresses::scope::{EditScope, ReadScope};
 use crate::commands::dialog::{Answer, Dialog};

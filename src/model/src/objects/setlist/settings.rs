@@ -16,7 +16,7 @@ use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_math::Rational;
-use llamatron_strings::{errors, labels};
+use llamatron_strings::{errors, labels, marks};
 
 use super::Setlist;
 use crate::constants::characters::VERSION_SEPARATOR;
@@ -25,6 +25,7 @@ use crate::file::constants::file_format::SetlistWords;
 use crate::kinds::checked::CheckedKind;
 use crate::kinds::octave::octave;
 use crate::kinds::step_length::StepLengthKind;
+pub use crate::objects::pattern::ENTRY_SIZE;
 use crate::objects::pattern::MAX_STEP_SIZE;
 use crate::schema::validation::{as_value_of, refused_unless, KnownNames};
 use crate::values::note;
@@ -100,13 +101,14 @@ impl HasLayout for Setlist {
     /// where they say nothing.
     fn layout() -> ObjectLayout<Setlist> {
         let general = vec![NAME.id(), AUTHOR.id(), DESCRIPTION.id(), PROTECTED.id()];
-        let starting = vec![DEFAULT_DRUM_OCTAVE.id(), STEP_SIZE.id()];
+        let starting = vec![STEP_SIZE.id(), ENTRY_SIZE.id(), DEFAULT_DRUM_OCTAVE.id()];
         let entries = vec![
             ObjectSetting::of(&VERSION),
             ObjectSetting::of(&NAME),
             ObjectSetting::of(&AUTHOR),
             ObjectSetting::of(&DESCRIPTION),
             ObjectSetting::of(&STEP_SIZE),
+            ObjectSetting::of(&ENTRY_SIZE).none_labeled(marks::MSG_ONE_STEP_SHOWN),
             ObjectSetting::of(&DEFAULT_DRUM_OCTAVE),
             ObjectSetting::of(&REAL_TIME),
             ObjectSetting::of(&EMPTY_PATTERN_GROUPS),

@@ -2,9 +2,9 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The song's settings, each declared once, and where they stand: in the file's order, and on the song page's Song
-//! tab, with the choices its set and its own tracks offer. Its time signature, grouping and entry size are a pattern's
-//! settings, its follow action a clip's, and its author and description the set's, written under the same words; its
-//! wizard's choices and its mixers are stored as their data.
+//! tab, with the choices its set and its own tracks offer. Its time signature and grouping are a pattern's settings, its
+//! follow action a clip's, and its author and description the set's, written under the same words; its wizard's choices
+//! and its mixers are stored as their data.
 
 use std::ops::RangeInclusive;
 
@@ -35,7 +35,7 @@ use crate::objects::choices::live_responsiveness::{LiveResponsiveness, LIVE_RESP
 pub use crate::objects::clip::FOLLOW_ACTION;
 use crate::objects::ids::TrackId;
 use crate::objects::pattern::settings::grouping_choices;
-pub use crate::objects::pattern::settings::{ENTRY_SIZE, GROUPING, TIME_SIGNATURE};
+pub use crate::objects::pattern::settings::{GROUPING, TIME_SIGNATURE};
 use crate::objects::row_choices::{scale_choices, song_groove_choices};
 use crate::objects::setlist::Setlist;
 pub use crate::objects::setlist::{AUTHOR, DESCRIPTION};
@@ -124,7 +124,7 @@ impl<'a> HasLayout<SongContext<'a>> for Song {
     /// The song's settings in the file's order, and their tabs: what describes it, and the settings that change the music.
     fn layout() -> ObjectLayout<Song, SongContext<'a>> {
         let timing = vec![TEMPO.id(), TIME_SIGNATURE.id(), GROUPING.id(), GROOVE.id()];
-        let notes = vec![SCALE.id(), ENTRY_SIZE.id(), DEFAULT_VELOCITY.id()];
+        let notes = vec![SCALE.id(), DEFAULT_VELOCITY.id()];
         let performance =
             vec![FOLLOW_ACTION.id(), LIVE_RESPONSIVENESS.id(), PREVIEW_INSTRUMENT.id()];
         ObjectLayout::filed(vec![
@@ -133,7 +133,6 @@ impl<'a> HasLayout<SongContext<'a>> for Song {
             ObjectSetting::of(&TEMPO).ranged(tempos),
             ObjectSetting::of(&TIME_SIGNATURE).defaulting_by(time_signature_played),
             ObjectSetting::of(&GROUPING).offering(groupings).defaulting_by(usual_grouping),
-            ObjectSetting::of(&ENTRY_SIZE).none_labeled(marks::MSG_ONE_STEP_SHOWN),
             ObjectSetting::of(&SCALE)
                 .offering(scales)
                 .in_name_order()

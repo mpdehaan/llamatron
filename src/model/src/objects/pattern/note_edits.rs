@@ -6,7 +6,6 @@
 
 use std::ops::Range;
 
-use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_math::Rational;
@@ -18,7 +17,7 @@ use crate::commands::operation::{Change, Operation, Request, Target};
 use crate::commands::outcome::Outcome;
 use crate::objects::pattern::notes::{self, NoteEnd, NoteMove, NoteSpan, StepNote};
 use crate::objects::pattern::roll::{self, Roll};
-use crate::objects::pattern::{entry_size_above, Pattern, ENTRY_SIZE};
+use crate::objects::pattern::Pattern;
 
 /// Where the piano roll's cursor is on a pattern: its step, the start of the note whose row it is on, the start of the
 /// note or chord drawn under it, else of the note sounding on its step on another row, and the note a note put there
@@ -135,13 +134,9 @@ pub(crate) struct NoteSizes {
 /// rings out on its own whatever its length; none where the set holds no such pattern.
 pub(crate) fn note_sizes(scope: &mut EditScope<'_>, name: &str) -> Option<NoteSizes> {
     let held = scope.setlist.pattern(name)?;
-    let (step, own_entry) = (scope.setlist.pattern_step_size(held), held.own(&ENTRY_SIZE));
+    let step = scope.setlist.pattern_step_size(held);
     let plays_lengths = scope.read_scope().is_none_or(|read| roll::plays_lengths(read, name));
-    let entry = match own_entry {
-        _ if !plays_lengths => step,
-        Some(entry) => entry,
-        None => scope.song().map_or(step, |song| entry_size_above(song, step)),
-    };
+    let entry = if plays_lengths { scope.setlist.pattern_entry_size(held) } else { step };
     Some(NoteSizes { step, entry })
 }
 

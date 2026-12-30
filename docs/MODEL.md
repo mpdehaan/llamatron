@@ -85,8 +85,9 @@ Song Info.
 
 | Setting | What it does |
 | --- | --- |
-| Drum octave | The octave a new drum note goes in. |
 | Step size | How long a step is, from 1/64 to 4 whole notes, with the triplet lengths 1/48, 1/24 and 1/12. Change it for one pattern on the pattern's Details tab. |
+| Entry size | How long a note placed on the piano roll is. By default it is `(one step)`. A pattern can set its own. |
+| Drum octave | The octave a new drum note goes in. |
 
 ### Description
 
@@ -153,7 +154,6 @@ The tab beside Song Info has the settings that change the current song's music.
 | Setting | What it does |
 | --- | --- |
 | Scale | The song's scale. A scene or a clip can use another. Patterns that use degrees need a scale to play. `Bksp` sets none. |
-| Entry size | How long a note placed on the piano roll is. By default it is `(one step)`. A pattern can set its own. |
 | Default velocity | The velocity of a step that has none of its own, from 1 to 127. The default is 100, which leaves room above it for accents. |
 
 **Performance**

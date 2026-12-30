@@ -18,7 +18,6 @@ use llamatron_core::editing::plain::{AsPlain as _, PlainValue};
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::value_error::NearestValueError;
-use llamatron_math::Rational;
 use llamatron_strings::{errors, fill, labels, messages, named};
 use llamatron_synthesis::synth::oscillators::speech::line::Phrase;
 
@@ -60,7 +59,7 @@ pub static GROUPING: Setting<CheckedKind<Grouping>> = Setting::optional(
     CheckedKind::by(check_grouping),
 )
 .drawn(ControlKind::Chosen);
-/// How far the cursor moves after a note is entered; the song's plays where it is left out.
+/// How long an entered note is; the set's plays where it is left out, else one step.
 pub static ENTRY_SIZE: Setting<StepLengthKind> = Setting::optional(
     PatternWords::ENTRY_SIZE,
     labels::MSG_ENTRY_SIZE_LABEL,
@@ -98,8 +97,8 @@ pub(crate) fn words_refusal<O, C>(_: &O, _: &C, words: &PlainValue) -> Option<Re
 /// The area the words are typed in, in characters: a line a word or a phrase.
 pub(crate) const WORDS_AREA: TextArea = TextArea { rows: 8, columns: 30 };
 
-/// Where a pattern's page shows it: the pattern by its name in its set, and the current song, whose time signature and
-/// entry size it plays where it leaves its own out.
+/// Where a pattern's page shows it: the pattern by its name in its set, and the current song, whose time signature it
+/// plays where it leaves its own out.
 pub struct PatternContext<'a> {
     pub scope: ReadScope<'a>,
     pub name: &'a str,
@@ -128,7 +127,7 @@ pub(crate) fn pattern_layout<'a>() -> ObjectLayout<Pattern, PatternContext<'a>> 
             .inherited_from(InheritedFrom::Song, song_grouping)
             .defaulting_by(usual_pattern_grouping),
         ObjectSetting::of(&ENTRY_SIZE)
-            .inherited_from(InheritedFrom::Song, song_entry_size)
+            .inherited_from(InheritedFrom::Set, set_entry_size)
             .when_in(has_entry_size),
         ObjectSetting::of(&STEP_ORDER),
         ObjectSetting::of(&WORDS).refusing(words_refusal),
@@ -212,15 +211,9 @@ fn usual_pattern_grouping(pattern: &Pattern, around: &PatternContext<'_>) -> Pla
     Grouping::usual(time_signature_played(pattern, around.song())).to_plain()
 }
 
-/// The entry size a pattern plays where it leaves its own out: the song's, else one of its steps.
-fn song_entry_size(pattern: &Pattern, around: &PatternContext<'_>) -> PlainValue {
-    let step_size = around.set().pattern_step_size(pattern);
-    ENTRY_SIZE.kind().to_plain(&entry_size_above(around.song(), step_size))
-}
-
-/// The entry size of a song a pattern leaves its own out in: the song's own, else one step of a step size.
-pub fn entry_size_above(song: &Song, step_size: Rational) -> Rational {
-    song.own(&ENTRY_SIZE).unwrap_or(step_size)
+/// The entry size a pattern plays where it leaves its own out: the set's, else one of its steps.
+fn set_entry_size(pattern: &Pattern, around: &PatternContext<'_>) -> PlainValue {
+    ENTRY_SIZE.kind().to_plain(&around.set().pattern_entry_size(pattern))
 }
 
 /// A time signature written like 6/8.
