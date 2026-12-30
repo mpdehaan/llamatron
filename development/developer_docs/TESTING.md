@@ -131,16 +131,20 @@ it, making its worktree where it has none; it makes no worktree with another
 name, and is refused while another lane is open.
 `make -f Makefile.dev close-lane ARGUMENTS=lane` closes it and leaves its
 worktree and its branch as they are. The open lane's name is in the main
-checkout's `scratch/open_lane`. The hook that reads each of Claude's shell
-commands before it runs, and each file that Claude's editing tools are to write,
-(`llamatron-helper check-shell-command`) refuses a build, a test, a check, a
-comparison, a landing or `make -f Makefile.dev push` started from the worktree
-of a lane that is not open, typed as a command or in a command substitution,
-handed to a shell with `sh -c` or to `eval`, or started by a script in
-`scratch/`, a shell's or Python's, that the command runs; it also refuses a
-`git worktree add` or `git worktree move` that would put a worktree anywhere but
-at the main checkout's `scratch/worktrees/lane`, and a new folder or file
-directly in `scratch/` that `development/made_paths.tsv` does not list.
+checkout's `scratch/open_lane`.
+
+A hook (`llamatron-helper check-shell-command`) reads each of Claude's shell
+commands before it runs, with every script that the command starts, and each
+file that Claude's editing tools are to write. One table lists the programs that
+may run, `ALLOWED_PROGRAMS` in
+`development/helper/src/constants/allowed_programs.rs`. The compiler, the tests
+and the page's tools are not in it, so each of their jobs is a target of a
+makefile: `make -f Makefile.dev check-compiles` says whether the code compiles,
+and `make -f Makefile.dev check-page-types` checks the types of the window's
+page. The hook also refuses a build, a test, a check, a comparison, a landing or
+a push that is started from the worktree of a lane that is not open, a worktree
+anywhere but at the main checkout's `scratch/worktrees/lane`, and a new folder
+or file directly in `scratch/` that `development/made_paths.tsv` does not list.
 
 That file is the one list of what the tools make in a copy of the repository and
 what Claude writes there, with what each thing is. `make clean` deletes what it

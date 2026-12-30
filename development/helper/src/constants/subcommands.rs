@@ -28,6 +28,7 @@ pub(crate) const CHECK_STALE_BUILD: &str = "check-stale-build";
 pub(crate) const CHECK_STYLE: &str = "check-style";
 pub(crate) const CHECK_TEST_NAMES: &str = "check-test-names";
 pub(crate) const CHECK_TOUCHED_FUNCTIONS: &str = "check-touched-functions";
+pub(crate) const CHECK_TRIAL: &str = "check-trial";
 pub(crate) const CHECK_TYPE_NAMES: &str = "check-type-names";
 pub(crate) const CHECK_UNUSED_ITEMS: &str = "check-unused-items";
 pub(crate) const CLOSE_LANE: &str = "close-lane";

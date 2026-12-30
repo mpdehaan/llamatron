@@ -19,7 +19,7 @@ use crate::constants::worktrees::{
     ADD, BRANCHES, BRANCH_IS_THERE, LANE, MAIN_BRANCH, NEW_BRANCH, QUIET, WORKTREE,
 };
 use crate::program_output::git;
-use crate::shell_command::{is_in_copy, repository};
+use crate::shell_command::repository;
 use crate::text::{
     MSG_LANE_CLOSED, MSG_LANE_NOT_A_NAME, MSG_LANE_OPEN, MSG_LANE_OTHER_NAME, MSG_LANE_UNMADE,
     MSG_OTHER_LANE_OPEN,
@@ -136,11 +136,6 @@ impl WorkLanes {
     /// A lane's worktree.
     pub(crate) fn worktree(&self, lane: &str) -> PathBuf {
         self.worktrees().join(lane)
-    }
-
-    /// Whether a path is in the scratch folder of the main checkout or of a worktree, which git ignores.
-    pub(crate) fn is_in_scratch(&self, path: &Path) -> bool {
-        path.starts_with(&self.main) && !is_in_copy(path, &self.main)
     }
 
     pub(crate) fn is_open(&self, lane: &str) -> bool {

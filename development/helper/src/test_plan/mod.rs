@@ -39,7 +39,7 @@ use self::selection::{
 };
 use self::step_runs::{RunEnd, StepRuns};
 use self::test_order::write_test_order;
-use crate::constants::shell_command::HOME;
+use crate::constants::shell_text::HOME;
 use crate::constants::subcommands::{CHECK_TEST_NAMES, RUN};
 use crate::constants::test_plan::{
     self as keys, ASKED_TESTS, ASKED_WORDS, BY_HAND, CHECK, CHECK_LOCK, DIFF, LAND, MAKE, PUSH,

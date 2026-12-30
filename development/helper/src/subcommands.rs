@@ -6,12 +6,12 @@
 
 use std::process::ExitCode;
 
-use llamatron_checks::command_line::{Action, Build, CommandLine, Function, Subcommand, MISUSED};
+use llamatron_checks::command_line::{Action, CommandLine, Function, Subcommand, MISUSED};
 use llamatron_checks::{
     bool_parameters, code_forms, code_lines, crate_lines, dead_code, duplicate_functions,
     error_types, import_groups, import_sorting, lint_limits, named_values, object_privacy,
     repeated_chains, repeated_closures, repeated_matches, retired_names, setting_keys,
-    sound_outputs, touched_functions, type_names, unused_items,
+    sound_outputs, started_programs, touched_functions, type_names, unused_items,
 };
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_strings::named;
@@ -38,12 +38,12 @@ use crate::text::{
     MSG_CHECK_REPEATED_CHAINS, MSG_CHECK_REPEATED_CLOSURES, MSG_CHECK_REPEATED_MATCHES,
     MSG_CHECK_RETIRED_NAMES, MSG_CHECK_SETTING_KEYS, MSG_CHECK_SHELL_COMMAND,
     MSG_CHECK_SOUND_OUTPUTS, MSG_CHECK_STALE_BUILD, MSG_CHECK_STYLE, MSG_CHECK_TEST_NAMES,
-    MSG_CHECK_TOUCHED_FUNCTIONS, MSG_CHECK_TYPE_NAMES, MSG_CHECK_UNUSED_ITEMS, MSG_CLOSE_LANE_HELP,
-    MSG_COMMIT_DESIGNS, MSG_COMMIT_DESIGNS_ARGUMENTS, MSG_COMPARE_ARGUMENTS, MSG_COMPARE_STEP,
-    MSG_COUNT_CODE_LINES, MSG_COUNT_CODE_LINES_ARGUMENTS, MSG_DRAW_MOCKUP_PICTURE,
-    MSG_DRAW_MOCKUP_PICTURE_ARGUMENTS, MSG_EXPLAIN, MSG_EXPLAIN_ARGUMENTS, MSG_FILES_ARGUMENTS,
-    MSG_GENERATE_BOOT_ART, MSG_GENERATE_BOOT_ART_ARGUMENTS, MSG_GENERATE_NOTICES,
-    MSG_LANE_ARGUMENTS, MSG_OPEN_LANE_HELP, MSG_PASSED, MSG_PRUNE_BUILDS,
+    MSG_CHECK_TOUCHED_FUNCTIONS, MSG_CHECK_TRIAL, MSG_CHECK_TRIAL_ARGUMENTS, MSG_CHECK_TYPE_NAMES,
+    MSG_CHECK_UNUSED_ITEMS, MSG_CLOSE_LANE_HELP, MSG_COMMIT_DESIGNS, MSG_COMMIT_DESIGNS_ARGUMENTS,
+    MSG_COMPARE_ARGUMENTS, MSG_COMPARE_STEP, MSG_COUNT_CODE_LINES, MSG_COUNT_CODE_LINES_ARGUMENTS,
+    MSG_DRAW_MOCKUP_PICTURE, MSG_DRAW_MOCKUP_PICTURE_ARGUMENTS, MSG_EXPLAIN, MSG_EXPLAIN_ARGUMENTS,
+    MSG_FILES_ARGUMENTS, MSG_GENERATE_BOOT_ART, MSG_GENERATE_BOOT_ART_ARGUMENTS,
+    MSG_GENERATE_NOTICES, MSG_LANE_ARGUMENTS, MSG_OPEN_LANE_HELP, MSG_PASSED, MSG_PRUNE_BUILDS,
     MSG_PRUNE_BUILDS_ARGUMENTS, MSG_PULL_DESIGNS, MSG_PUSH_DESIGNS, MSG_RECORD_STEP_TIME,
     MSG_RECORD_STEP_TIME_ARGUMENTS, MSG_RECORD_WINDOW_FOR, MSG_RECORD_WINDOW_FOR_ARGUMENTS,
     MSG_RUN, MSG_RUN_ARGUMENTS, MSG_SHOW_HEADROOM, MSG_SHOW_HEADROOM_ARGUMENTS, MSG_SHOW_PICTURES,
@@ -141,12 +141,13 @@ const fn comparison(name: &'static str, step: &'static str) -> Subcommand<Helper
     )
 }
 
-/// Whether the subcommand of a name runs the program: each that needs the helper's build current, and the one that runs
-/// the walks of the window.
-pub(crate) fn is_running_program(name: &str) -> bool {
-    TOOL.subcommand(name).is_some_and(|subcommand| {
-        subcommand.build() == Build::Current || name == subcommands::RECORD_WINDOW_FOR
-    })
+/// Whether the subcommand of a name reads the code and prints what it finds.
+pub(crate) fn is_reader(name: &str) -> bool {
+    let action = TOOL.subcommand(name).map(Subcommand::action);
+    matches!(
+        action,
+        Some(HelperAction::Reader(_) | HelperAction::StyleCheck(_))
+    )
 }
 
 /// The helper's command line.
@@ -280,6 +281,12 @@ static SUBCOMMANDS: &[Subcommand<HelperAction>] = &[
         MSG_CHECK_TOUCHED_FUNCTIONS,
         StyleCheck::new(touched_functions::run),
     ),
+    reader(
+        subcommands::CHECK_TRIAL,
+        MSG_CHECK_TRIAL_ARGUMENTS,
+        MSG_CHECK_TRIAL,
+        started_programs::run,
+    ),
     style_check(
         subcommands::CHECK_TYPE_NAMES,
         MSG_FILES_ARGUMENTS,
@@ -322,11 +329,11 @@ static SUBCOMMANDS: &[Subcommand<HelperAction>] = &[
         MSG_COUNT_CODE_LINES,
         code_lines::run,
     ),
-    reader(
+    tool(
         subcommands::SORT_RUST_IMPORTS,
         MSG_SORT_RUST_IMPORTS_ARGUMENTS,
         MSG_SORT_RUST_IMPORTS,
-        import_sorting::run,
+        |arguments| print_reading(import_sorting::run, arguments),
     ),
     tool(
         subcommands::DRAW_MOCKUP_PICTURE,

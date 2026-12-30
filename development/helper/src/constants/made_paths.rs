@@ -18,6 +18,8 @@ pub(crate) const WORK: &str = "work";
 /// The folder of the temporary files of the tools.
 pub(crate) const RUN_FILES: &str = "scratch/run";
 
-/// The programs that make each file or folder they are given, and those that make the last one.
+/// The programs that make each file or folder they are given, those that make the last one, and the one that removes
+/// each.
 pub(crate) const MAKES_EACH: [&str; 2] = ["mkdir", "touch"];
-pub(crate) const MAKES_LAST: [&str; 5] = ["cp", "mv", "ln", "ditto", "rsync"];
+pub(crate) const MAKES_LAST: [&str; 2] = ["cp", "mv"];
+pub(crate) const REMOVER: &str = "rm";

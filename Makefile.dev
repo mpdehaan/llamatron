@@ -117,7 +117,8 @@ $(PAGE_BROWSER): $(PAGE_PACKAGES)
 
 ##@ Checking, committing and landing
 
-.PHONY: check land commit check-repository test-boot-frames test-window measure-window
+.PHONY: check land commit check-compiles check-page-types check-page-lint check-page-layout format-page \
+	build-page-types check-repository test-boot-frames test-window measure-window
 
 check: build-check-helper  ## the one way to test: everything that what changed can affect, or only the tests and walks with a word of TESTS='gauge undo' in their names; RECORD='wav midi' writes new answers of these comparisons instead
 	@$(CHECK_HELPER) run $(if $(RECORD),new_answers,$(if $(TESTS),asked_tests,check))
@@ -127,6 +128,27 @@ land: build-check-helper  ## the only way onto main, one landing at a time: the 
 
 commit: check-repository  ## commit the files in FILES=, with the message read from standard input, once check-repository has passed; on main the whole check must have passed too
 	@development/scripts/commit.sh $(FILES)
+
+# Compiled into clippy's folder, whose libraries are the ones that this needs, and always every crate: one alone has not
+# the features that its tests need, which other crates turn on.
+check-compiles: build-test-page  ## say whether every crate compiles, tests included, running none
+	@$(CARGO) check $(MANIFEST) --profile commit-check --all-targets --target-dir src/target/clippy --quiet \
+		--workspace --features llamatron-ux-tauri/end-to-end
+
+check-page-types: $(PAGE_PACKAGES)  ## check the types of the window's page
+	@npm --prefix $(PAGE) run --silent check
+
+check-page-lint: $(PAGE_PACKAGES)  ## check the TypeScript of the window's page with its lint
+	@npm --prefix $(PAGE) run --silent lint
+
+check-page-layout: $(PAGE_PACKAGES)  ## say which files of the window's page format-page would change
+	@npm --prefix $(PAGE) run --silent format-check
+
+format-page: $(PAGE_PACKAGES)  ## lay out every file of the window's page as its check asks
+	@npm --prefix $(PAGE) run --silent format
+
+build-page-types: build-check-helper  ## write the types and the measures of the window's page from the Rust that declares them
+	@$(CHECK_HELPER) run write_page_types
 
 # Its input is not read, so that commit still finds its message there.
 check-repository:  ## the check's first step alone: what the repository's files promise, in a few seconds
@@ -192,7 +214,7 @@ show-picture-times:  ## how long each picture of the Instrument page takes to wo
 ##@ Reading the code
 
 .PHONY: build-diagrams commit-diagrams build-notices unused-code-scan loc loc_ts show-code-line-changes \
-	sort-rust-imports check-bool-parameters check-duplicate-functions check-repeated-chains check-repeated-closures \
+	show-library-users sort-rust-imports check-bool-parameters check-duplicate-functions check-repeated-chains check-repeated-closures \
 	check-repeated-matches
 
 build-diagrams:  ## rewrite the architecture diagram from the code
@@ -216,6 +238,9 @@ loc_ts:  ## list the lines of TypeScript in each folder of the window's page, co
 show-code-line-changes: build-helper  ## the lines of code of each crate at two commits; ARGUMENTS= the older and the newer
 	$(HELPER) count-code-lines $(ARGUMENTS)
 
+show-library-users:  ## which crates of the program use a library, and through which others; LIBRARY= its name
+	@$(CARGO) tree $(MANIFEST) --workspace --invert $(LIBRARY)
+
 sort-rust-imports:  ## put the imports of Rust files in order; ARGUMENTS= the files
 check-bool-parameters:  ## list the functions with a parameter that is a yes or no; ARGUMENTS= files, or none for all
 check-duplicate-functions:  ## list the functions that repeat another; ARGUMENTS= files, or none for all
@@ -233,9 +258,12 @@ close-lane:  ## close a work lane; ARGUMENTS= its name
 # llamatron's own workspace has a folder of its own there, since cargo takes two copies of a crate of one workspace for
 # the same crate.
 TRIAL_BUILDS := $(MAIN_CHECKOUT)scratch/cargo
-COPY_OF_WORKSPACE = $(filter %/scratch/throwaway,$(patsubst %/,%,$(dir $(patsubst %/src,%,$(abspath $(TRIAL))))))
-run-trial:  ## compile or run a crate of scratch/trials/ or scratch/throwaway/; TRIAL= its folder, ARGUMENTS= cargo's command with its options
-	CARGO_TARGET_DIR=$(TRIAL_BUILDS)$(if $(COPY_OF_WORKSPACE),/$(notdir $(patsubst %/src,%,$(abspath $(TRIAL))))) \
+TRIAL_FOLDER = $(patsubst %/src,%,$(abspath $(TRIAL)))
+COPY_OF_WORKSPACE = $(filter %/scratch/throwaway,$(patsubst %/,%,$(dir $(TRIAL_FOLDER))))
+# The helper prints its help and checks nothing where it is given --help, which may be for the trial's own program.
+run-trial: build-check-helper  ## compile or run a crate of scratch/trials/ or scratch/throwaway/, which starts no other program; TRIAL= its folder, ARGUMENTS= cargo's command with its options
+	@$(CHECK_HELPER) check-trial $(TRIAL_FOLDER) $(filter-out --help,$(ARGUMENTS))
+	CARGO_TARGET_DIR=$(TRIAL_BUILDS)$(if $(COPY_OF_WORKSPACE),/$(notdir $(TRIAL_FOLDER))) \
 		$(CARGO) $(firstword $(ARGUMENTS)) --manifest-path $(TRIAL)/Cargo.toml $(wordlist 2,$(words $(ARGUMENTS)),$(ARGUMENTS))
 
 prune-builds:  ## delete the builds of llamatron's own crates that a newer build of the same thing replaced; ARGUMENTS= the profile, or none for every one

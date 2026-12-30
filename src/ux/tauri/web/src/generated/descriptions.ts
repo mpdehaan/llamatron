@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Written by `cargo test -p llamatron-ux -- --ignored write_page_types` from the description types of src/ux/src/; never edited by hand.
+// Written by `make -f Makefile.dev build-page-types` from the description types of src/ux/src/; never edited by hand.
 
 export type UiWindowDescription = { 
 /**

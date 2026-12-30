@@ -70,6 +70,10 @@ every Rust file of src/ and development/.";
 pub(crate) const MSG_CHECK_TOUCHED_FUNCTIONS: &str =
     "Every function the working tree changes held whole to the counted \
 rules of a function's shape; the files named, or else the changed files.";
+pub(crate) const MSG_CHECK_TRIAL: &str = "No file of a trial that starts another program, before make -f Makefile.dev \
+run-trial compiles it: its Rust, its manifest and its files for the window's page; and cargo asked only to build, \
+check, run or test it.";
+pub(crate) const MSG_CHECK_TRIAL_ARGUMENTS: &str = "FOLDER [CARGO'S ARGUMENTS]";
 pub(crate) const MSG_CHECK_TYPE_NAMES: &str =
     "No two structs, enums or traits sharing a name, test code included; the \
 files named, or else every Rust file of src/ and development/.";
@@ -85,14 +89,14 @@ pub(crate) const MSG_SORT_RUST_IMPORTS: &str =
     "Puts the imports of the files named in the order check-import-groups asks for, the names of one module in one \
 line, and writes each file as rustfmt does; prints each file it changes.";
 pub(crate) const MSG_CHECK_SHELL_COMMAND: &str =
-    "Claude Code's hook before every shell command and every write of an editing tool: refuses a build, the \
-check or a push followed by ; or ||, the check piped, a commit in any form but a call of the commit target with each \
-file's path typed out, git add outside a rebase stopped mid-way, git rm, git reset, git stash, git restore and git \
-checkout of a file, cargo's build, run, test, nextest, clippy and fmt, python3 -c and pgrep, \
-echo, printf or a heredoc writing into a file, a write into the repository from the shell, an edit in place of its \
-files, an inline script that writes files, a build, a test, a check, a comparison or a landing started from the \
-worktree of a lane that is not open, a worktree anywhere but at scratch/worktrees/lane, and a new folder or file \
-directly in scratch/ that development/made_paths.tsv does not list; reads the command as JSON on standard input.";
+    "Claude Code's hook before every shell command and every write of an editing tool. A command, and each command that \
+it, a script of scratch/scripts/ or another program starts, runs only a program of the one table \
+(development/helper/src/constants/allowed_programs.rs), for the uses that the table allows. It refuses also a commit \
+in another form than its two, a build, the check or a push followed by ; or ||, the check piped, a build, a test, a \
+check, a comparison or a landing started from the worktree of a lane that is not open, a cd out of the open lane's \
+worktree, a worktree anywhere but at scratch/worktrees/lane, echo, printf or a heredoc writing into a file, a write \
+into the repository from the shell, an edit in place of its files, and a new folder or file directly in scratch/ that \
+development/made_paths.tsv does not list. It reads the command as JSON on standard input.";
 /// Why the hook refuses each kind of command.
 pub(crate) const MSG_FOLLOWED: &str =
     "what follows '{name}' hides whether it failed: join the next command with \
@@ -106,9 +110,64 @@ the turn going, once, while the program is older than the code; reads Claude Cod
 /// Why the end-of-turn hook keeps the turn going.
 pub(crate) const MSG_BUILD_OLDER: &str =
     "the built program is older than the code: run make build first";
-pub(crate) const MSG_INLINE_WRITES: &str =
-    "an inline script writes files: to change a file, use the \
-editing tool; a script in scratch/scripts/ may only read or measure";
+pub(crate) const MSG_NOT_ALLOWED: &str = "{name} is not in the table of the programs that may run, \
+ALLOWED_PROGRAMS in development/helper/src/constants/allowed_programs.rs: use one that is, or ask the user whether \
+{name} joins them, saying what it is for";
+pub(crate) const MSG_NOT_WRITTEN_OUT: &str = "the program that this starts, or what it is told to do, is not written \
+out: a variable, the output of another command or a value of the script is in its place. Write the command out, its \
+program and its subcommand as text";
+pub(crate) const MSG_SCRIPT_NOT_READ: &str =
+    "{path} is not there to be read, so what it starts cannot be judged: save it first, and run it in a call of its own";
+pub(crate) const MSG_BUILT_PROGRAM: &str =
+    "{name} is a built program, which make alone starts: make -f Makefile.dev \
+check TESTS='WORD ...' runs a test, make -f Makefile.dev run-trial TRIAL=FOLDER ARGUMENTS='run --release' a trial, and \
+make -f Makefile.dev lists the other targets";
+pub(crate) const MSG_SCRIPT_BY_PATH: &str = "{name} is run by its path, so that its own first line names what runs it: \
+write bash scratch/scripts/NAME.sh or python3 scratch/scripts/NAME.py; a script of development/scripts/ is run by its \
+target, which make -f Makefile.dev lists";
+pub(crate) const MSG_MAKE_FORM: &str =
+    "make runs only the targets of Makefile and Makefile.dev, from the top folder \
+of a copy of the repository: make -f Makefile.dev TARGET, with -C FOLDER for another copy";
+pub(crate) const MSG_MAKE_VARIABLE: &str = "{name}= is no variable that a target takes, or its value has a mark that \
+the target's shell would read as a command: make -f Makefile.dev lists the targets and their variables";
+pub(crate) const MSG_HELPER_CHANGES: &str =
+    "llamatron-helper {name} does more than read, so make runs it: \
+make -f Makefile.dev lists the targets";
+pub(crate) const MSG_OUTSIDE_PLACES: &str =
+    "{name} changes {path}, which is not in the repository, the designs folder \
+or a folder of /private/tmp whose name starts with claude: use a path in one of them, such as scratch/run/";
+pub(crate) const MSG_KILL_FORM: &str =
+    "kill stops a process by its id: kill ID, for one that you started; kill -0 ID \
+says whether it runs";
+pub(crate) const MSG_FIND_CHANGES: &str =
+    "find only finds and prints here: remove a file with rm on its exact path, \
+and write a list with > scratch/run/NAME";
+pub(crate) const MSG_SORT_WRITES: &str =
+    "sort only prints here: write what it prints with > scratch/run/NAME";
+pub(crate) const MSG_PREPROCESSOR: &str =
+    "rg only searches here, and this option starts another program: write that \
+program before a pipe to rg";
+pub(crate) const MSG_SPLIT_ENVIRONMENT: &str =
+    "env -S reads a command from one text: write its words out after env";
+pub(crate) const MSG_PICTURE_CHANGED: &str =
+    "sips only reads a picture here: sips -g pixelWidth -g pixelHeight FILE";
+pub(crate) const MSG_AWK_RUNS: &str =
+    "awk only reads and prints here, and this program starts a command with system() \
+or |: write that command in a pipe before or after awk";
+pub(crate) const MSG_OTHER_LANGUAGE: &str = "{name} runs a language that no script is written in: print with sed or \
+awk, change a file with the editing tool, and write a script for the shell or python3 in scratch/scripts/";
+pub(crate) const MSG_OPENS_WINDOW: &str =
+    "{name} opens a window or plays a sound on the user's computer: give the \
+user the command to run";
+pub(crate) const MSG_PAGE_TOOL: &str = "{name} is run by the target of one named task on the window's page: make -f \
+Makefile.dev check-page-types, check-page-lint, check-page-layout, format-page or build-test-page; a trial that drives \
+the page is a crate, which run-trial runs";
+pub(crate) const MSG_CARGO_CHECK: &str =
+    "cargo check would compile everything a second time, beside the check's own \
+build: run make -f Makefile.dev check-compiles";
+pub(crate) const MSG_CARGO_TREE: &str =
+    "cargo's list of libraries has a target of its own: make -f Makefile.dev \
+show-library-users LIBRARY=NAME, which crates use a library";
 pub(crate) const MSG_GIT_ADD: &str =
     "git add stages files outside a rebase stopped mid-way: make -f Makefile.dev commit stages the files in FILES=";
 pub(crate) const MSG_COMMIT_FORM: &str = "a commit is make -f Makefile.dev commit FILES='FILE ...', or git commit -F \
@@ -125,7 +184,7 @@ pub(crate) const MSG_CARGO: &str =
 make -f Makefile.dev check, with TESTS='WORD ...' for some tests, or make build; and for a crate of scratch/trials/ or \
 scratch/throwaway/ make -f Makefile.dev run-trial TRIAL=FOLDER ARGUMENTS='run --release'";
 pub(crate) const MSG_CARGO_FORMAT: &str =
-    "cargo fmt writes files that are not yours: run make -f Makefile.dev \
+    "cargo fmt and rustfmt write files that are not yours: run make -f Makefile.dev \
 sort-rust-imports ARGUMENTS='FILE ...', which writes each of them as rustfmt does";
 pub(crate) const MSG_GIT_PUSH: &str =
     "git push is never typed: a push is one of two targets, each run only when the \
@@ -137,11 +196,13 @@ pub(crate) const MSG_GIT_RESET: &str =
 pub(crate) const MSG_PYTHON_INLINE: &str =
     "python3 -c runs an inline script: to change a file, use the \
 editing tool; a script in scratch/scripts/ may only read or measure";
-pub(crate) const MSG_UNSAVED_SCRIPT: &str = "{name} runs a script from standard input or from outside \
-scratch/scripts/: to change a file, use the editing tool; a script in scratch/scripts/ may only read or measure";
+pub(crate) const MSG_UNSAVED_SCRIPT: &str = "{name} runs only a script saved in scratch/scripts/, a shell's ending in \
+.sh and Python's in .py, never one from standard input: to change a file, use the editing tool; a script in \
+scratch/scripts/ may only read or measure; a script of development/scripts/ is run by its target, which make -f \
+Makefile.dev lists";
 pub(crate) const MSG_PGREP: &str =
-    "pgrep looks for a process by polling: wait for a background job \
-by its completion notice, or by its process id with kill -0";
+    "{name} finds a process by its name, which may be another's: wait for a background job \
+by its completion notice, or by its process id with kill -0; ps lists what runs";
 pub(crate) const MSG_PRINTED_INTO: &str =
     "echo, printf or a heredoc writes {file}: write a file with the editing tool";
 
@@ -170,9 +231,9 @@ pub(crate) const MSG_LANE_UNMADE: &str =
 pub(crate) const MSG_LANE_OTHER_NAME: &str =
     "{name} is not opened: it has no worktree, and a new one is named lane: open-lane lane";
 pub(crate) const MSG_WORKTREE_OUTSIDE: &str = "git worktree puts a worktree in {path}, outside \
-scratch/worktrees/: make a lane's worktree with llamatron-helper open-lane lane";
+scratch/worktrees/: make a lane's worktree with make -f Makefile.dev open-lane ARGUMENTS=lane";
 pub(crate) const MSG_WORKTREE_OTHER_NAME: &str = "git worktree puts a worktree in {path}: the one \
-worktree of the work is scratch/worktrees/lane, which llamatron-helper open-lane lane makes";
+worktree of the work is scratch/worktrees/lane, which make -f Makefile.dev open-lane ARGUMENTS=lane makes";
 pub(crate) const MSG_NOT_LISTED: &str = "{path} would be new in scratch/ and is not in \
 development/made_paths.tsv: what is temporary goes in scratch/run/, and what is to last in one of the lasting folders \
 that the file names";

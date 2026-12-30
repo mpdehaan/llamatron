@@ -38,6 +38,7 @@ pub(crate) mod rust_names;
 pub(crate) mod scip;
 pub mod setting_keys;
 pub mod sound_outputs;
+pub mod started_programs;
 pub(crate) mod test_modules;
 pub mod touched_functions;
 pub mod type_names;

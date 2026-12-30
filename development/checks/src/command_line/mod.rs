@@ -15,7 +15,7 @@ pub const MISUSED: u8 = 2;
 /// The option naming the folder a program works in, as git's and make's do.
 const FOLDER_OPTION: &str = "-C";
 /// The option every subcommand answers with its usage.
-const HELP_OPTION: &str = "--help";
+pub const HELP_OPTION: &str = "--help";
 
 const USAGE: &str = "usage:";
 const FOLDER_ARGUMENT: &str = "[-C FOLDER]";
@@ -89,10 +89,6 @@ impl<A: Action> Subcommand<A> {
 
     pub fn action(&self) -> A {
         self.action
-    }
-
-    pub fn build(&self) -> Build {
-        self.build
     }
 }
 

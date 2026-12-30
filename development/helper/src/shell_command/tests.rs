@@ -4,16 +4,29 @@
 //! What the hook answers to a command, in one table: a row for each command it refuses, in its plain form, with the
 //! refusal, and a row for each allowed command nearest to one of those.
 
+use llamatron_strings::named;
+use llamatron_strings::text::fill;
+
 use self::TypedIn::{ClosedLane, OpenLane, StoppedRebase, TopFolder};
 use super::testing::{run_git, test_repository};
 use super::*;
-use crate::constants::shell_command::PYTHON3;
+use crate::constants::git_calls::{GIT_PATH, REBASE_FOLDERS};
+use crate::constants::shell_command::SHELL;
 use crate::text::{
-    MSG_CARGO, MSG_CARGO_FORMAT, MSG_FOLDER_OUTSIDE_LANE, MSG_GIT_ADD, MSG_GIT_PUSH, MSG_GIT_RESET,
-    MSG_GIT_RM, MSG_GIT_STASH, MSG_GIT_UNDO, MSG_LANE_NOT_OPEN, MSG_NOT_LISTED, MSG_PGREP,
-    MSG_PYTHON_INLINE, MSG_WORKTREE_OTHER_NAME, MSG_WORKTREE_OUTSIDE,
+    MSG_CARGO, MSG_CARGO_FORMAT, MSG_COMMIT_FORM, MSG_EDITS_IN_PLACE, MSG_FOLDER_OUTSIDE_LANE,
+    MSG_FOLLOWED, MSG_GIT_ADD, MSG_GIT_PUSH, MSG_GIT_RESET, MSG_GIT_RM, MSG_GIT_STASH,
+    MSG_GIT_UNDO, MSG_LANE_NOT_OPEN, MSG_NOT_ALLOWED, MSG_NOT_LISTED, MSG_OTHER_LANGUAGE,
+    MSG_PGREP, MSG_PRINTED_INTO, MSG_PYTHON_INLINE, MSG_SCRIPT_NOT_READ, MSG_UNSAVED_SCRIPT,
+    MSG_WORKTREE_OTHER_NAME, MSG_WORKTREE_OUTSIDE, MSG_WRITES_INTO,
 };
 use crate::work_lanes::testing::{test_lanes, LANES};
+
+mod test_names {
+    pub(super) const PERL: &str = "perl";
+    pub(super) const PGREP: &str = "pgrep";
+    pub(super) const PYTHON: &str = "python3";
+    pub(super) const TEE: &str = "tee";
+}
 
 /// Where a command is typed: the repository's top folder, the worktree of the open lane or of one that is not open, or
 /// a repository whose rebase is stopped at a conflict.
@@ -117,7 +130,11 @@ const ANSWERS: [(&str, TypedIn, Option<Refusal>); 80] = [
     ("bash -lc 'git status; git push'", TopFolder, PUSH_REFUSED),
     ("git log --grep push", TopFolder, None),
     ("git -C push status", TopFolder, None),
-    ("sh development/scripts/publish_docs.sh", TopFolder, None),
+    (
+        "sh development/scripts/publish_docs.sh",
+        TopFolder,
+        Some((MSG_UNSAVED_SCRIPT, Some((fill::NAME, SHELL)))),
+    ),
     ("make -f Makefile.dev push", TopFolder, None),
     (
         "make -f Makefile.dev push",
@@ -131,7 +148,7 @@ const ANSWERS: [(&str, TypedIn, Option<Refusal>); 80] = [
         Some((MSG_COMMIT_FORM, None)),
     ),
     (
-        "git commit -F - -- CLAUDE.md <<'M'\nText.\nM",
+        "git commit -F - -- CLAUDE.md development/test_plan.yml <<'M'\nText.\nM",
         TopFolder,
         None,
     ),
@@ -204,7 +221,11 @@ const ANSWERS: [(&str, TypedIn, Option<Refusal>); 80] = [
     ),
     ("make -f Makefile.dev show-version", ClosedLane, None),
     ("cd ..", OpenLane, Some((MSG_FOLDER_OUTSIDE_LANE, None))),
-    ("pgrep nextest", TopFolder, Some((MSG_PGREP, None))),
+    (
+        "pgrep nextest",
+        TopFolder,
+        Some((MSG_PGREP, Some((fill::NAME, test_names::PGREP)))),
+    ),
     (
         "python3 -c \"print(1)\"",
         TopFolder,
@@ -213,14 +234,21 @@ const ANSWERS: [(&str, TypedIn, Option<Refusal>); 80] = [
     (
         "perl -e \"unlink('README.md')\"",
         TopFolder,
-        Some((MSG_INLINE_WRITES, None)),
+        Some((MSG_OTHER_LANGUAGE, Some((fill::NAME, test_names::PERL)))),
     ),
     (
         "python3 src/rename.py",
         TopFolder,
-        Some((MSG_UNSAVED_SCRIPT, Some((fill::NAME, PYTHON3)))),
+        Some((MSG_UNSAVED_SCRIPT, Some((fill::NAME, test_names::PYTHON)))),
     ),
-    ("python3 scratch/scripts/rename.py", TopFolder, None),
+    (
+        "python3 scratch/scripts/not_saved_yet.py",
+        TopFolder,
+        Some((
+            MSG_SCRIPT_NOT_READ,
+            Some((fill::PATH, "scratch/scripts/not_saved_yet.py")),
+        )),
+    ),
     (
         "echo text > scratch/run/notes.txt",
         TopFolder,
@@ -245,7 +273,7 @@ const ANSWERS: [(&str, TypedIn, Option<Refusal>); 80] = [
     (
         "ls | tee src/written.rs",
         TopFolder,
-        Some((MSG_WRITES_INTO, Some((fill::FILE, "src/written.rs")))),
+        Some((MSG_NOT_ALLOWED, Some((fill::NAME, test_names::TEE)))),
     ),
     ("ls > scratch/run/found.txt", TopFolder, None),
     (
@@ -276,18 +304,13 @@ fn each_forbidden_command_is_refused_with_its_reason_and_the_allowed_ones_neares
             ClosedLane => (lanes.worktree(closed), &lanes),
             StoppedRebase => (rebasing.clone(), &lanes),
         };
-        let answers = [
-            refusal(command, &folder),
-            closed_lane(command, &folder, lanes),
-            left_open_lane(command, &folder, lanes),
-            misplaced_worktree(command, &folder, lanes),
-            unlisted_target(command, &folder, lanes),
-        ];
+        let started = StartedCommands::from_text(command, &folder);
+        let answers = RULES.iter().filter_map(|rule| rule(&started, lanes));
         let expected = refused.map(|(text, filled)| {
             let filled = filled.map(|(place, word)| (place, word.into()));
             named(text, filled.as_slice())
         });
-        let answers: Vec<String> = answers.into_iter().flatten().collect();
+        let answers: Vec<String> = answers.collect();
         assert_eq!(answers, Vec::from_iter(expected), "{command}");
     }
 }

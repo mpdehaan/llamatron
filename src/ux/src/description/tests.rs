@@ -85,7 +85,7 @@ const COMMITTED_TYPES: &str = include_str!("../../tauri/web/src/generated/descri
 const GENERATED_PATH: &str =
     concat!(env!("CARGO_MANIFEST_DIR"), "/tauri/web/src/generated/descriptions.ts");
 const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Michael DeHaan\n\
-// SPDX-License-Identifier: GPL-3.0-or-later\n// Written by `cargo test -p llamatron-ux -- --ignored write_page_types` \
+// SPDX-License-Identifier: GPL-3.0-or-later\n// Written by `make -f Makefile.dev build-page-types` \
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
@@ -304,9 +304,10 @@ fn value_constants(name: &str, union: &str) -> String {
 const COMMITTED_MEASURES: &str = include_str!("../../tauri/web/src/generated/measures.css");
 const MEASURES_PATH: &str =
     concat!(env!("CARGO_MANIFEST_DIR"), "/tauri/web/src/generated/measures.css");
-const MEASURES_HEADER: &str = "/* llamatron: a music program */\n/* Copyright (C) 2026  Michael DeHaan */\n\
-/* SPDX-License-Identifier: GPL-3.0-or-later */\n/* Written by `cargo test -p llamatron-ux -- --ignored \
-write_page_types` from src/ux/src/looks/measures.rs; never edited by hand. */\n\n";
+const MEASURES_HEADER: &str =
+    "/* llamatron: a music program */\n/* Copyright (C) 2026  Michael DeHaan */\n\
+/* SPDX-License-Identifier: GPL-3.0-or-later */\n/* Written by `make -f Makefile.dev \
+build-page-types` from src/ux/src/looks/measures.rs; never edited by hand. */\n\n";
 /// The unit of the style sheet's measures in character cells, and what stands around the tokens: every token is declared
 /// on the page and again on its glass.
 mod test_names {
@@ -354,7 +355,7 @@ fn measures_css() -> String {
 
 #[test]
 fn the_page_types_and_measures_are_the_ones_generated_from_the_rust() {
-    let hint = "run: cargo test -p llamatron-ux -- --ignored write_page_types";
+    let hint = "run: make -f Makefile.dev build-page-types";
     assert_eq!(page_types(), COMMITTED_TYPES, "{hint}");
     assert_eq!(measures_css(), COMMITTED_MEASURES, "{hint}");
 }
