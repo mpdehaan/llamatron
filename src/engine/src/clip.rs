@@ -23,7 +23,7 @@ use crate::pattern_plays::PatternPlays;
 use crate::positions::{fit_to_length, piece_of};
 use crate::said_lines::LineCue;
 use crate::sound::{NoteSound, Playable};
-use crate::timing::{NoteEvent, StrumPlan};
+use crate::timing::StrumPlan;
 
 /// A CC value a clip sends: when, its number (a lane until the clip is finished, then the track's CC number), its value, and
 /// whether it slides to the next value for the same number rather than holding.
@@ -65,12 +65,10 @@ pub struct Clip {
 pub struct ClipTiming {
     /// The groove the clip plays with.
     pub groove: Option<GrooveOffsets>,
-    /// How the clip's notes are rushed and dragged, and moved by loose musicians, or None.
+    /// How the clip's notes are rushed and dragged, or None.
     pub(crate) nudge: Option<NudgePlan>,
     /// How the clip strums its chords at the very end, or None.
     pub(crate) strum: Option<StrumPlan>,
-    /// The notes a Hocket hands the clip from another track, which the timing plays with its own.
-    pub(crate) handed: Vec<NoteEvent>,
     /// How much earlier than its note each keyswitch is sent, in whole notes, worked out from the instrument's
     /// milliseconds at the clip's tempo, or None for at the same moment.
     pub(crate) keyswitch_lead: Option<Rational>,
@@ -127,11 +125,6 @@ impl FinishedClip {
     /// A clip with its timing on it.
     pub(crate) fn timed(clip: Rc<Clip>, timing: ClipTiming) -> FinishedClip {
         FinishedClip { clip, timing }
-    }
-
-    /// A clip as its generators left it, its notes where they are written.
-    pub(crate) fn untimed(clip: Rc<Clip>) -> FinishedClip {
-        FinishedClip::timed(clip, ClipTiming::default())
     }
 }
 

@@ -109,11 +109,11 @@ songs:
       - { id: 6, name: hats, track_type: drum, instrument: { sound_engine: other_track, track: 4 } }
 
     scenes:
-      - { id: 1, name: as written, section: verse }
-      - { id: 2, name: "breath: deep", section: verse }
-      - { id: 3, name: "rise and fall: a lot", section: verse }
-      - { id: 4, name: "verse, sung", section: verse }
-      - { id: 5, name: "chorus, sung", section: chorus }
+      - { id: 1, name: as written }
+      - { id: 2, name: "breath: deep" }
+      - { id: 3, name: "rise and fall: a lot" }
+      - { id: 4, name: "verse, sung" }
+      - { id: 5, name: "chorus, sung" }
 
     clips:
       - [1, 1, { patterns: [verse tune] }]

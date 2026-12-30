@@ -15,7 +15,6 @@ use llamatron_synthesis::synth::note_details::NoteMarks;
 
 use crate::clip::{Clip, Glides};
 use crate::error::Rendered;
-use crate::generators::loose_timing::LooseTiming;
 use crate::sound::{NoteSound, Playable};
 
 /// A part's row of steps, on or off, and how long each step is.
@@ -178,24 +177,20 @@ impl MovingRow {
     }
 }
 
-/// A clip's rushes and drags and its loose musicians' moves together, those of every row and Musician its generators name
-/// added up.
+/// A clip's rushes and drags together, those of every row added up.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct NudgePlan {
     pub(crate) rows: Vec<MovingRow>,
-    pub(crate) loose: Vec<LooseTiming>,
 }
 
 impl NudgePlan {
     /// Whether it moves no note.
     pub(crate) fn is_empty(&self) -> bool {
-        self.rows.is_empty() && self.loose.is_empty()
+        self.rows.is_empty()
     }
 
     /// How much later a note starting at a time from the clip's start plays, early being less than nothing.
     pub(crate) fn moved(&self, time: Rational) -> Rational {
-        let rows = self.rows.iter().map(|row| row.moved(time));
-        let loose = self.loose.iter().map(|loose| loose.moved(time));
-        rows.chain(loose).fold(Rational::ZERO, |total, moved| total + moved)
+        self.rows.iter().fold(Rational::ZERO, |total, row| total + row.moved(time))
     }
 }

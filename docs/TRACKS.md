@@ -32,14 +32,14 @@ track from either half.
 The Track page is divided into tabs. Where some do not fit, a black arrow at
 the right end of the row shows the next one with each click, and one at the
 left end the one before. A small gap sets the tabs apart in five groups: Track
-Settings, MIDI CCs, Chords to Accompaniment, Musician to Phrasing, and More
+Settings, MIDI CCs, Chords to Accompaniment, Timing and Phrasing, and More
 Generators.
 
 | Tab | What it holds |
 | --- | --- |
 | Track Settings | Name, Routing and Notes |
 | MIDI CCs | The CC numbers the track sends |
-| Chords, Arp, Accompaniment, Musician, Timing, Phrasing | Generators built into the track, off by default. Turn one on with Enabled, or with a click on the square after the name of its tab: `□` is off, and `▣` is on. A track that plays the built-in [Guitar](synths/oscillators/GUITAR.md#playing-style) has its Accompaniment always on. A drum track has no Chords, Accompaniment or Phrasing tab, and a kit no Arp. |
+| Chords, Arp, Accompaniment, Timing, Phrasing | Generators built into the track, off by default. Turn one on with Enabled, or with a click on the square after the name of its tab: `□` is off, and `▣` is on. A track that plays the built-in [Guitar](synths/oscillators/GUITAR.md#playing-style) has its Accompaniment always on. A drum track has no Chords, Accompaniment or Phrasing tab, and a kit no Arp. |
 | More Generators | Other generators, which run last |
 
 A generator built into the track plays on every clip that does not use its own

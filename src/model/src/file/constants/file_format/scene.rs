@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A scene: its settings, its tempo and velocity ramps, and the kinds of section.
+//! A scene: its settings, and its tempo and velocity ramps.
 
 pub struct SceneWords;
 
@@ -19,7 +19,6 @@ impl SceneWords {
     pub const RESET_DRAWS: &'static str = "reset_draws";
     pub const GROOVE: &'static str = "groove";
     pub const LAUNCH_TOGETHER: &'static str = "launch_together";
-    pub const SECTION: &'static str = "section";
     pub const CHAINS: &'static str = "chains";
 }
 
@@ -48,25 +47,4 @@ impl FadeWords {
     pub(crate) const OUT_APPLY: &'static str = "fade_out_apply";
     pub(crate) const ONCE: &'static str = "once";
     pub(crate) const EACH_TIME: &'static str = "each_time";
-}
-
-pub struct SectionKindWords;
-
-impl SectionKindWords {
-    pub const INTRO: &'static str = "intro";
-    pub const VERSE: &'static str = "verse";
-    pub const PRE_CHORUS: &'static str = "pre-chorus";
-    pub const CHORUS: &'static str = "chorus";
-    pub(crate) const POST_CHORUS: &'static str = "post-chorus";
-    pub const BRIDGE: &'static str = "bridge";
-    pub const SOLO: &'static str = "solo";
-    pub(crate) const BREAKDOWN: &'static str = "breakdown";
-    pub(crate) const BUILD: &'static str = "build";
-    pub(crate) const DROP: &'static str = "drop";
-    pub const GROOVE: &'static str = "groove";
-    pub(crate) const INTERLUDE: &'static str = "interlude";
-    pub(crate) const THEME: &'static str = "theme";
-    pub(crate) const VARIATION: &'static str = "variation";
-    pub(crate) const DEVELOPMENT: &'static str = "development";
-    pub const ENDING: &'static str = "ending";
 }

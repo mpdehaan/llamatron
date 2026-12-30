@@ -28,8 +28,8 @@ pub use draws::{
     DRAW_VELOCITY_ROWS,
 };
 pub use generators::{
-    AccompanimentStyle, AccompanimentWords, ChordQualityWords, GeneratorKind, ReadyBarWords,
-    StrokeWords, GENERATOR_ENABLED,
+    AccompanimentStyle, AccompanimentWords, ChordQualityWords, GeneratorKind, StrokeWords,
+    GENERATOR_ENABLED,
 };
 pub(crate) use generators::{
     AccompanimentStyleWords, ApproachWords, ChordColorWords, SingleNotesWords, StrumDirectionWords,
@@ -44,7 +44,7 @@ pub use pattern::{
     Accidental, GateModifier, PatternRowWords, PatternWords, StepDirectionWords, ACCIDENTALS,
     CC_ROWS, CHORD_ROWS, GATE_LENGTH_CHOICES, NOTE_LETTERS, PATTERN_ROWS, PITCH_ROWS,
 };
-pub use scene::{FadeWords, SceneWords, SectionKindWords, VelocityWords};
+pub use scene::{FadeWords, SceneWords, VelocityWords};
 pub use set::{FileLayout, SetSectionWords, SetlistWords, SET_EXTENSIONS};
 pub use song::{
     LiveResponsivenessWords, SongWords, BARS_WRITTEN, BAR_WRITTEN, TIME_SIGNATURE_CHOICES,

@@ -19,11 +19,6 @@ use crate::window::UiWindow;
 const NATURAL_ORDERS: &[&str] = &[
     "low, medium, high, audio",
     "low, medium, high, very high",
-    "none, some, often, plays in the gaps",
-    "sparse, light, as written, busy, very busy",
-    "low, as written, high",
-    "short, as written, held",
-    "whole, softer, thinned, head only, muted, hits",
     "none, quick, deep",
     "none, a little, a lot",
     "off, light, deep",
@@ -35,7 +30,6 @@ const NATURAL_ORDERS: &[&str] = &[
 /// Lists of names with no order of their own, by name after the one that turns the thing off, where they have one.
 const NAME_ORDERS: &[&str] = &[
     "off, pulse, saw, sine, square, triangle",
-    "none, backbeat, downbeat, offbeats",
     "leave, double stop, octave, power chord, scale chord, third above",
     "dadgad, drop c, drop c sharp, drop d, half step down, open d, open e, open g, standard, whole step down",
 ];

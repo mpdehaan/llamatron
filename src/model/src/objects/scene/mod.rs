@@ -18,8 +18,7 @@ use llamatron_strings::{errors, fill, named};
 
 pub use self::settings::{
     velocity_ramps_tab, SceneContext, FADE_IN, FADE_OUT, GENERATORS, GROOVE, LAUNCH_TOGETHER, NAME,
-    REPEAT, RESET_DRAWS, SCALE, SECTION, TEMPO, TEMPO_IN, TEMPO_OUT, VELOCITY, VELOCITY_IN,
-    VELOCITY_OUT,
+    REPEAT, RESET_DRAWS, SCALE, TEMPO, TEMPO_IN, TEMPO_OUT, VELOCITY, VELOCITY_IN, VELOCITY_OUT,
 };
 use crate::file::constants::file_format::SetSectionWords;
 use crate::kinds::checked::{leave_out_listed, leave_out_unnamed};

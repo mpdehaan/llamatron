@@ -58,8 +58,8 @@ const CHEVRON_CLICKS: i32 = 5;
 /// The wide tab's columns before its last.
 const COLUMNS_BEFORE_THE_LAST: usize = 3;
 /// The tab of a track's page with a gauge, and that gauge's label.
-const GAUGE_TAB: &str = "Musician";
-const GAUGE: &str = "Loudness";
+const GAUGE_TAB: &str = "Timing";
+const GAUGE: &str = "Rush amount";
 /// The label of the switch on a generator's tab.
 const ENABLED: &str = "Enabled";
 /// Numbers of the set's page, each by its tab and label: the song's Tempo, stepped or typed, and the set's Octave, only

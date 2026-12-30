@@ -14,13 +14,10 @@ use llamatron_math::Rational;
 use llamatron_midi::drums::GmDrum;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::choices::guitar_stroke::GuitarStroke;
-use llamatron_model::objects::choices::musician::AccentedBeats;
-use llamatron_model::objects::generators::constants::generators::{
-    ACCOMPANIMENT, MUSICIAN, TIMING,
-};
+use llamatron_model::objects::generators::constants::generators::{ACCOMPANIMENT, TIMING};
 use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
 use llamatron_model::objects::generators::timing::{set_part_steps, TimingPart};
-use llamatron_model::objects::generators::{accompaniment, musician, GeneratorSettings};
+use llamatron_model::objects::generators::{accompaniment, GeneratorSettings};
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::pattern::kit_hits::{KitHit, NEW_HIT};
 use llamatron_model::objects::pattern::Pattern;
@@ -180,20 +177,6 @@ fn a_guitars_accented_strokes_are_marked_and_its_others_are_not() {
     let unplaced: Vec<NoteMarks> =
         marks.iter().map(|marks| NoteMarks { style: NoteStyle::NONE, ..*marks }).collect();
     assert!(unplaced.contains(&ACCENTED) && unplaced.contains(&PLAIN), "{marks:?}");
-}
-
-#[test]
-fn the_notes_a_musician_leans_on_are_accented() {
-    let mut player = generator(MUSICIAN);
-    player.set(&musician::ACCENTS, Some(AccentedBeats::Downbeat)).expect("the downbeat");
-    let notes = notes_of(&unmarked_through(MUSICIAN, player));
-    let mut downbeats = 0;
-    for (start, number, marks) in notes {
-        let is_first = start < Rational::new(1, (STEPS * STEPS) as i128);
-        downbeats += usize::from(is_first);
-        assert_eq!(marks, if is_first { ACCENTED } else { PLAIN }, "note {number} at {start}");
-    }
-    assert!(downbeats > 0, "the downbeat sounds");
 }
 
 /// The Timing's Glide steps mark their notes, chords too, on an instrument with Glide off, whose notes last as they did.

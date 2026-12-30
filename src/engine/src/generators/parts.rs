@@ -2,14 +2,12 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The sounds of a clip as parts a generator reshapes one by one: where each starts,
-//! how long its place is and how long it is heard. A generator that delivers a tune, or plays a part as a musician would,
-//! changes how long a note is heard inside its place and how loud it is, and leaves where it starts alone.
+//! how long its place is and how long it is heard. A generator that delivers a tune changes how long a note is heard
+//! inside its place and how loud it is, and leaves where it starts alone.
 
 use llamatron_math::Rational;
 use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
-use llamatron_synthesis::synth::note_details::NoteMarks;
 
-use crate::clip_loudness::with_velocity;
 use crate::sound::{NoteSound, Playable};
 
 #[derive(Clone, Debug)]
@@ -42,25 +40,6 @@ impl ClipEvent {
         ClipEvent { start, place, heard: place, sound: Playable::Rest(place) }
     }
 
-    /// The part struck a number of times, evenly over the time it is heard within its place, the last strike filling what
-    /// is left of the place and sounding on for what is left of the note.
-    pub(crate) fn struck_again(&self, count: i128) -> Vec<ClipEvent> {
-        let spacing = self.heard.min(self.place) / Rational::whole(count);
-        let before = |strike: i128| spacing * Rational::whole(strike);
-        let strike_at = |strike: i128| ClipEvent {
-            start: self.start + before(strike),
-            place: spacing,
-            heard: spacing,
-            sound: self.sound.clone(),
-        };
-        let mut strikes: Vec<ClipEvent> = (0..count).map(strike_at).collect();
-        if let Some(last) = strikes.last_mut() {
-            last.place = self.place - before(count - 1);
-            last.heard = self.heard - before(count - 1);
-        }
-        strikes
-    }
-
     /// Whether the sound is a note or a chord, which a generator reshapes; a rest and a phrase are left as they are.
     pub fn is_note(&self) -> bool {
         matches!(self.sound, Playable::Note(_) | Playable::Chord { .. })
@@ -85,23 +64,6 @@ impl ClipEvent {
         self.notes().iter().map(|note| note.midi).min()
     }
 
-    /// Make the sound a rest as long as its place.
-    pub(crate) fn silence(&mut self) {
-        self.sound = Playable::Rest(self.place);
-        self.heard = self.place;
-    }
-
-    /// Move every note of the sound some half steps, or leave it where any note would pass out of the MIDI range.
-    pub(crate) fn moved_by(&mut self, half_steps: i64) {
-        let moved: Option<Vec<NoteSound>> =
-            self.notes().iter().map(|note| note.half_step(half_steps)).collect();
-        match (&self.sound, moved) {
-            (Playable::Chord { .. }, Some(notes)) => self.sound = Playable::chord(notes),
-            (Playable::Note(_), Some(notes)) => self.sound = Playable::Note(notes[0]),
-            _ => {}
-        }
-    }
-
     /// Make the sound louder or softer by steps of velocity, held to what MIDI allows.
     pub(crate) fn louder_by(&mut self, steps: i64) {
         self.sound = match &self.sound {
@@ -111,17 +73,6 @@ impl ClipEvent {
             Playable::Note(note) => Playable::Note(louder(note, steps)),
             other => other.clone(),
         };
-    }
-
-    /// Make the sound play at a percentage of its loudness, held to what MIDI allows.
-    pub(crate) fn scale_velocity(&mut self, percent: Rational) {
-        self.sound = with_velocity(&self.sound, percent);
-    }
-
-    /// Mark every note of the sound accented.
-    pub(crate) fn accent(&mut self) {
-        let accented = NoteMarks { accent: true, ..NoteMarks::default() };
-        self.sound = self.sound.clone().marked(accented);
     }
 
     /// The sounds that take this one's place: itself as heard, held where it outlasts its place and followed by a rest where

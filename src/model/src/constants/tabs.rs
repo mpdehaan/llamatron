@@ -13,7 +13,7 @@ use llamatron_strings::text::window::{
     MSG_WINDOW_ROLL_TAB,
 };
 
-use crate::objects::generators::{accompaniment, arp, chords, hocket, musician, phrasing, timing};
+use crate::objects::generators::{accompaniment, arp, chords, phrasing, timing};
 
 /// A scene's and a clip's first tab.
 pub const SETTINGS: TabName =
@@ -47,9 +47,6 @@ pub const ACCOMPANIMENT: TabName =
     TabName::new("accompaniment", accompaniment::MSG_TAB_LABEL).with_icon(Icon::Guitar);
 pub const ARP: TabName = TabName::new("arp", arp::MSG_TAB_LABEL).with_icon(Icon::TrendUp);
 pub const CHORDS: TabName = TabName::new("chords", chords::MSG_TAB_LABEL).with_icon(Icon::Layers);
-pub const HOCKET: TabName = TabName::new("hocket", hocket::MSG_LABEL).with_icon(Icon::PeopleArrows);
-pub const MUSICIAN: TabName =
-    TabName::new("musician", musician::MSG_TAB_LABEL).with_icon(Icon::Person);
 pub const PHRASING: TabName =
     TabName::new("phrasing", phrasing::MSG_TAB_LABEL).with_icon(Icon::Paragraph);
 pub const TIMING: TabName = TabName::new("timing", timing::MSG_TAB_LABEL).with_icon(Icon::Clock);

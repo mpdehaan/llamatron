@@ -82,7 +82,7 @@ impl<'a> ClipSurroundings<'a> {
     }
 
     /// The chords a track plays under a pattern the first time the clip plays it, each over the steps it sounds on, and
-    /// its name from the step a musician reads it at; none under a step the clip never comes to.
+    /// its name from the step a player reads it at; none under a step the clip never comes to.
     pub fn chords_under(&self, pattern: &str, source: TrackId) -> Vec<SoundingChord> {
         let Some(chords) = self.chords_of(source) else { return Vec::new() };
         let Ok(Some(clip)) = self.realizer.realized_clip(self.scene(), self.track) else {

@@ -80,7 +80,6 @@ pub const MSG_GRAB_TRACK_LABEL: &str = "Grab track";
 pub const MSG_FOLLOW_ACTION_LABEL: &str = "Follow action";
 pub const MSG_DEFAULT_FOLLOW_ACTION_LABEL: &str = "Follow action";
 pub const MSG_LAUNCH_TOGETHER_LABEL: &str = "Launch together";
-pub const MSG_SCENE_SECTION_LABEL: &str = "Section";
 pub const MSG_NO_FILE_CRUMB: &str = "(unsaved set)";
 pub struct PageName;
 

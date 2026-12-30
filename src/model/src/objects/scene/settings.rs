@@ -13,7 +13,6 @@ use llamatron_core::editing::described::{
 };
 use llamatron_core::editing::format::{Format, ReadoutKind};
 use llamatron_core::editing::inherited::InheritedFrom;
-use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
@@ -39,7 +38,6 @@ use crate::objects::choices::ramp::{
     fades_tab, loudness, ramp_over, ramps_tab, RampSettings, LOUDNESS_PERCENT, PERCENT_SHOWN,
     RAMPS_IN_A_TAB, RAMP_HEADINGS,
 };
-use crate::objects::choices::scene_section::SceneSection;
 use crate::objects::generators::registry::listed_generators;
 use crate::objects::groove::choice::GrooveChoice;
 use crate::objects::ids::SceneId;
@@ -75,12 +73,6 @@ const TEMPO_SHOWN: Format = Format::filled(marks::MSG_TEMPO_PERCENT_SHOWN, fill:
 pub static NAME: Setting<TypedTextKind> =
     Setting::optional(SceneWords::NAME, labels::MSG_NAME_LABEL, TypedTextKind)
         .error_text(errors::ERR_NAME_NOT_TEXT);
-pub static SECTION: Setting<ChoiceKind<SceneSection>> = Setting::optional(
-    SceneWords::SECTION,
-    labels::MSG_SCENE_SECTION_LABEL,
-    ChoiceKind::as_written(),
-)
-.error_text(errors::ERR_BAD_SECTION);
 pub static REPEAT: Setting<WholeKind> = Setting::new(
     SceneWords::REPEAT,
     labels::MSG_REPEAT_LABEL,
@@ -285,7 +277,6 @@ impl<'a> HasLayout<SceneContext<'a>> for Scene {
             ObjectSetting::of(&NAME)
                 .refusing(|_, _, name| comment_name_refused(name))
                 .titled_by(rename_title),
-            ObjectSetting::of(&SECTION).none_labeled(marks::MSG_NONE_SHOWN),
             ObjectSetting::of(&REPEAT),
         ];
         entries.push(
@@ -325,7 +316,6 @@ impl<'a> HasLayout<SceneContext<'a>> for Scene {
         entries.extend(FADE_IN.entries());
         entries.extend(FADE_OUT.entries());
         let playing = vec![
-            SECTION.id(),
             REPEAT.id(),
             LAUNCH_TOGETHER.id(),
             SCALE.id(),

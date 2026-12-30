@@ -7,8 +7,6 @@ pub(crate) mod accompaniment;
 pub(crate) mod arp;
 pub(crate) mod auto_chord;
 pub(crate) mod chords;
-pub(crate) mod loose_timing;
-pub(crate) mod musician;
 pub mod parts;
 pub(crate) mod phrasing;
 pub(crate) mod timing;
@@ -35,7 +33,6 @@ pub(crate) enum Generator {
     KeysBand(accompaniment::keys_band::KeysBand),
     Timing(timing::TimingGenerator),
     Phrasing(phrasing::Phrasing),
-    Musician(Box<musician::Musician>),
     /// A generator whose settings change no notes in the clip's generators.
     Unchanged,
 }
@@ -49,7 +46,6 @@ impl Generator {
             Generator::KeysBand(generator) => generator.generate(clip),
             Generator::Timing(generator) => generator.generate(clip),
             Generator::Phrasing(generator) => generator.generate(clip),
-            Generator::Musician(generator) => generator.generate(clip),
             Generator::Unchanged => Ok(Clip { sounds: clip.resolved_sounds()?, ..clip.clone() }),
         }
     }

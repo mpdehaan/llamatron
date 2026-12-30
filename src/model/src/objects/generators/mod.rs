@@ -10,8 +10,6 @@ pub mod chords;
 pub mod constants;
 pub mod guitar_presets;
 pub(crate) mod hand_playing;
-pub mod hocket;
-pub mod musician;
 pub mod new_generator;
 pub mod phrasing;
 pub mod ready_bars;

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! One word of a list, such as a scene's kind of section, the list's own code turning the word into what it means.
+//! One word of a list, such as a route's destination, the list's own code turning the word into what it means.
 
 use crate::data::Data;
 use crate::editing::allowed::{KindValues, LabeledChoice};

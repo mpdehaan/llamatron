@@ -23,8 +23,6 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::{MersenneTwister, Rational, Seed};
 use llamatron_model::constants::problem_keys;
 use llamatron_model::file::constants::file_format::{ClipSlotWords, GeneratorKind};
-use llamatron_model::objects::generators::hocket;
-use llamatron_model::objects::generators::musician::LOOSENESS;
 use llamatron_model::objects::groove::choice::GrooveChoice;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::{Instrument, GM_SOUND, KEYSWITCH_LEAD};
@@ -35,7 +33,6 @@ use llamatron_model::objects::track::{self, Track};
 use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_strings::marks::MSG_CIRCLE_ARROW;
 use llamatron_strings::text::fill;
-use llamatron_strings::utils::pairs::lookup;
 use llamatron_strings::{errors, messages};
 use llamatron_synthesis::synth::oscillators::NotePlacer;
 
@@ -44,19 +41,16 @@ use crate::clip::{Clip, ClipTiming, FinishedClip, Glides};
 use crate::clip_player::ClipSlotPlayer;
 use crate::error::{refused, RenderError, Rendered};
 use crate::generators::accompaniment::guitar::strum_values;
-use crate::generators::loose_timing::LooseTiming;
 use crate::generators::timing::{MovingRow, NudgePlan};
 use crate::grab_source::GrabSource;
 use crate::groove::{groove_for, GrooveOffsets};
 use crate::realizer::draws::{song_draws, takes_draws, REGISTER_SEED_OFFSET};
-use crate::realizer::generator_steps::GeneratorStep;
 use crate::realizer::grid::{ExportedScene, ExportedSong, ExportedTrack};
 use crate::realizer::tempo::own_tempo;
 use crate::registers::{DrawAccess, DrawSlots};
-use crate::render_cache::{ClipCache, DrawCache, HocketParts, PatternCache};
+use crate::render_cache::{ClipCache, DrawCache, PatternCache};
 use crate::song_events::Keyswitches;
-use crate::timing::{note_starts, NoteEvent, StrumPlan};
-use crate::tune_source::TuneSource;
+use crate::timing::StrumPlan;
 use crate::units::milliseconds_as_whole_notes;
 
 /// One play of a scene: where it stands among the plays of every scene, with the name and scale it plays with.
@@ -300,89 +294,6 @@ impl<'a> SongRealizer<'a> {
         groove_for(self.setlist, &choices)
     }
 
-    /// The notes the Hockets a track's clip names hand it in a written-out scene, in time order.
-    fn handed_notes(&self, scene: &SceneRepeat<'a>, track: TrackId) -> Rendered<Vec<NoteEvent>> {
-        let steps = self.generator_steps(scene, track)?;
-        let mut named: Vec<&GeneratorStep> = Vec::new();
-        for step in steps.iter() {
-            if step.kind == GeneratorKind::Hocket
-                && !named.iter().any(|found| found.name == step.name)
-            {
-                named.push(step);
-            }
-        }
-        let mut handed = Vec::new();
-        for step in named {
-            let dealt = self.notes_dealt(scene, step)?;
-            if let Some(notes) = lookup(&dealt, &track) {
-                handed.extend(notes.iter().copied());
-            }
-        }
-        handed.sort_by_key(|note| (note.start, note.end, note.midi_number, note.velocity));
-        Ok(handed)
-    }
-
-    /// What a Hocket deals out in a written-out scene: each turn, the source's notes that start together, going round the
-    /// tracks naming it from the first.
-    fn notes_dealt(&self, scene: &SceneRepeat<'a>, step: &GeneratorStep) -> Rendered<HocketParts> {
-        if let Some(found) = self.clip_cache.dealt.get(&(scene.number, step.name.to_string())) {
-            return Ok(found);
-        }
-        let source = step.settings.own(&hocket::SOURCE).unwrap_or_default();
-        let mut dealt: HocketParts = Vec::new();
-        let pool = self.pool(scene, &step.name, source)?;
-        if !pool.is_empty() && self.plays_source(scene, source) {
-            for (turn, notes) in self.source_turns(scene, source)?.into_iter().enumerate() {
-                let taker = pool[turn % pool.len()];
-                match dealt.iter_mut().find(|(each, _)| *each == taker) {
-                    Some((_, held)) => held.extend(notes),
-                    None => dealt.push((taker, notes)),
-                }
-            }
-        }
-        self.clip_cache.dealt.put((scene.number, step.name.to_string()), dealt.clone());
-        Ok(dealt)
-    }
-
-    /// The tracks of the song whose clips name a generator in a written-out scene, but the source.
-    fn pool(&self, scene: &SceneRepeat<'a>, name: &str, source: TrackId) -> Rendered<Vec<TrackId>> {
-        let mut pool = Vec::new();
-        for track in self.song.track_ids() {
-            if track != source
-                && self.generator_steps(scene, track)?.iter().any(|step| step.name == name)
-            {
-                pool.push(track);
-            }
-        }
-        Ok(pool)
-    }
-
-    fn plays_source(&self, scene: &SceneRepeat<'_>, source: TrackId) -> bool {
-        self.song.track(source).is_some() && scene.scene.clip_slot(source).is_some()
-    }
-
-    /// A source track's notes in a written-out scene, where the grid puts them, in turns of the notes that start together.
-    fn source_turns(
-        &self,
-        scene: &SceneRepeat<'a>,
-        source: TrackId,
-    ) -> Rendered<Vec<Vec<NoteEvent>>> {
-        let Some(clip) = self.realized_clip(scene, source)? else {
-            return Ok(Vec::new());
-        };
-        let clip = FinishedClip::untimed(clip);
-        let (mut notes, _) = crate::timing::timed_events(&clip)?;
-        notes.sort_by_key(|note| (note.start, note.end, note.midi_number, note.velocity));
-        let mut turns: Vec<(Rational, Vec<NoteEvent>)> = Vec::new();
-        for note in notes {
-            match turns.last_mut() {
-                Some((start, held)) if *start == note.start => held.push(note),
-                _ => turns.push((note.start, vec![note])),
-            }
-        }
-        Ok(turns.into_iter().map(|(_, notes)| notes).collect())
-    }
-
     /// How a clip strums its chords at its scene's tempo, from the last Accompaniment that strums among those its generators name, or None.
     fn strum_plan(&self, scene: &SceneRepeat<'a>, track: TrackId) -> Rendered<Option<StrumPlan>> {
         let mut found = None;
@@ -434,32 +345,15 @@ impl<'a> SongRealizer<'a> {
         Ok(Some(milliseconds_as_whole_notes(milliseconds, tempo)))
     }
 
-    /// How a clip's notes are moved early or late: by every lit Rush and Drag of the Timing generators its generators name,
-    /// and by every loose Musician; or None where nothing moves them.
-    fn nudge_plan(
-        &self,
-        scene: &SceneRepeat<'a>,
-        track: TrackId,
-        clip: &Clip,
-    ) -> Rendered<Option<NudgePlan>> {
+    /// How a clip's notes are moved early or late, by every lit Rush and Drag of the Timing generators its generators name,
+    /// or None where nothing moves them.
+    fn nudge_plan(&self, scene: &SceneRepeat<'a>, track: TrackId) -> Rendered<Option<NudgePlan>> {
         let mut plan = NudgePlan::default();
-        for (index, step) in self.generator_steps(scene, track)?.iter().enumerate() {
-            match step.kind {
-                GeneratorKind::Timing => {
-                    let pattern_step = self.first_step_size(scene, track);
-                    let bar = self.time_signature.bar_length();
-                    plan.rows.extend(MovingRow::of(&step.settings, pattern_step, bar)?);
-                }
-                GeneratorKind::Musician if step.settings.get(&LOOSENESS) != 0 => {
-                    let seed = self.generator_step_seed(scene, track, index as i128)?;
-                    plan.loose.push(LooseTiming::of(
-                        step.settings.get(&LOOSENESS),
-                        &note_starts(clip)?,
-                        self.scene_tempo(scene),
-                        seed.unwrap_or_default(),
-                    ));
-                }
-                _ => {}
+        for step in self.generator_steps(scene, track)?.iter() {
+            if step.kind == GeneratorKind::Timing {
+                let pattern_step = self.first_step_size(scene, track);
+                let bar = self.time_signature.bar_length();
+                plan.rows.extend(MovingRow::of(&step.settings, pattern_step, bar)?);
             }
         }
         Ok((!plan.is_empty()).then_some(plan))
@@ -487,15 +381,13 @@ impl<'a> SongRealizer<'a> {
         // The timing stands beside the clip, never on it, so that generators, grabs and lengths never see it.
         let groove = self.groove_at(scene, track)?;
         let strum = self.strum_plan(scene, track)?;
-        let nudge = self.nudge_plan(scene, track, &clip)?;
-        let handed = self.handed_notes(scene, track)?;
+        let nudge = self.nudge_plan(scene, track)?;
         let keyswitch_lead =
             if clip.keyswitches.is_empty() { None } else { self.keyswitch_lead(scene, track)? };
         let timing = ClipTiming {
             groove,
             nudge,
             strum,
-            handed,
             keyswitch_lead,
             glides: Glides::of(self.glides_on(track)),
             placer: self.note_placer(scene, track),
@@ -623,16 +515,6 @@ impl<'a> SongRealizer<'a> {
         source: Option<TrackId>,
     ) -> Rendered<Option<ChordSource>> {
         self.followed_clip(scene, track, source)?.map(|clip| ChordSource::of(&clip)).transpose()
-    }
-
-    /// When the tune sounds on the track a musician reads it from, in a written-out scene, or None.
-    pub(crate) fn tune_heard(
-        &self,
-        scene: &SceneRepeat<'a>,
-        track: TrackId,
-        source: Option<TrackId>,
-    ) -> Rendered<Option<TuneSource>> {
-        self.followed_clip(scene, track, source)?.map(|clip| TuneSource::of(&clip)).transpose()
     }
 
     /// Whether a track's clip in a written-out scene plays a drum pattern.

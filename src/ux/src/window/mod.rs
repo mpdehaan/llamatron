@@ -73,8 +73,6 @@ mod legend_tests;
 #[cfg(test)]
 mod midi_marks_tests;
 #[cfg(test)]
-mod musician_sections_tests;
-#[cfg(test)]
 mod note_names_tests;
 #[cfg(test)]
 mod number_rows_tests;

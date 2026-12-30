@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A repeated note sounds for its full length: a note ends where the same pitch starts again, so that its end never
-//! stops the note after it, under a groove, with a long Gate, strummed, handed over by a Hocket, from one repeat of a
-//! clip to the next and from one scene to the next, the same in playing as in the MIDI file.
+//! stops the note after it, under a groove, with a long Gate, strummed, from one repeat of a clip to the next and from
+//! one scene to the next, the same in playing as in the MIDI file.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
@@ -12,19 +12,15 @@ use llamatron_exporters::midi::SongFileKind;
 use llamatron_importers::reading::{read_midi, PartNote};
 use llamatron_math::Rational;
 use llamatron_midi::{NOTE_OFF, NOTE_ON};
-use llamatron_model::file::constants::file_format::{PatternRowWords, SetSectionWords};
+use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::choices::guitar::StrumDirection;
-use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::generators::accompaniment::DIRECTION;
-use llamatron_model::objects::generators::constants::generators::{ACCOMPANIMENT, HOCKET};
-use llamatron_model::objects::generators::hocket::SOURCE;
-use llamatron_model::objects::generators::GeneratorSettings;
+use llamatron_model::objects::generators::constants::generators::ACCOMPANIMENT;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::pattern::{self, Pattern};
-use llamatron_model::objects::scene;
-use llamatron_model::objects::setlist::{Item, Setlist};
-use llamatron_model::objects::song::{self, NewTrack};
+use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
+use llamatron_model::objects::{scene, song};
 use llamatron_playback::constants::spec;
 use llamatron_playback::realtime::timeline::song_timeline;
 use llamatron_tests::accompaniments::strum;
@@ -42,9 +38,8 @@ const HALF: (i128, i128) = (1, 2);
 const SWING: &str = "8th swing 66";
 const LONG_GATE: Rational = Rational::from_lowest_terms(1, 2);
 const EIGHTH_GATE: Rational = Rational::from_lowest_terms(1, 8);
-/// The scale's root, C, and the third above it.
+/// The scale's root, C.
 const ROOT: i64 = 1;
-const THIRD: i64 = 3;
 const TRIAD: i64 = 3;
 /// How many repeated notes a tests' pattern holds, and how often its clip or its scene plays.
 const REPEATED_NOTES: usize = 8;
@@ -225,33 +220,6 @@ fn a_strummed_chord_played_again_sounds_in_full() {
         let ends = next.map_or(second_chord_ends, |next| next.start);
         assert_eq!(note.end, ends, "it ends where its pitch starts again, or with its Gate");
     }
-}
-
-/// A Hocket hands the keys a C of a quarter where their own pattern plays a C of an eighth: one C sounds, the longer,
-/// and the third after it.
-#[test]
-fn of_two_notes_of_a_pitch_starting_together_the_longer_sounds() {
-    let mut set = song_playing(pattern_of(&[Some(ROOT), Some(THIRD)], &[]));
-    let mut own = pattern_of(&[Some(ROOT), None], &[]);
-    set_step(&mut own, PatternRowWords::GATE, 0, Data::fraction(EIGHTH_GATE));
-    set.add_item(SetSectionWords::PATTERNS, test_names::KEYS, Item::Pattern(own))
-        .expect("the keys' pattern");
-    let song = set.song_mut(spec::SONG).expect("the song");
-    let lead = track_id(song, test_names::LEAD);
-    let instrument = Instrument::through_midi_device(test_names::KEYS);
-    let keys = NewTrack { name: test_names::KEYS, place: None, kind: TrackType::Normal };
-    song.add_track(&keys, instrument);
-    let keys = track_id(song, test_names::KEYS);
-    let mut clip = ClipSlot::playing(test_names::KEYS).expect("a clip plays the pattern");
-    clip.set_repeat(Some(1)).expect("played once");
-    song.replace_or_add_clip(0, keys, clip);
-    let mut hocket = GeneratorSettings::of_kind(HOCKET).expect("a Hocket");
-    hocket.set(&SOURCE, Some(lead)).expect("the lead as its source");
-    list_generator(&mut set, test_names::KEYS, HOCKET, hocket);
-    let bounds: Vec<(Rational, Rational)> =
-        heard(&set, test_names::KEYS).iter().map(|note| (note.start, note.end)).collect();
-    let quarter = length(QUARTER);
-    assert_eq!(bounds, [(Rational::ZERO, quarter), (quarter, quarter + quarter)]);
 }
 
 #[test]

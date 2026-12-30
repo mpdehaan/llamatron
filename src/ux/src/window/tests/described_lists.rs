@@ -1,28 +1,16 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A few words beside each choice in an open list of a generator's setting, that say what the choice does: Gives way of
-//! a Musician, and a Chords' Mode.
+//! A few words beside each choice in an open list of a generator's setting, that say what the choice does, as the Mode
+//! of a Chords has them.
 
 use llamatron_model::objects::generators::chords;
 use llamatron_model::objects::generators::constants::generators;
-use llamatron_model::objects::generators::musician::{
-    MSG_GIVES_WAY_LABEL, MSG_NONE_SAID, MSG_OFTEN_SAID, MSG_PLAYS_IN_THE_GAPS_SAID, MSG_SOME_SAID,
-    MSG_TUNE_FROM_LABEL,
-};
 
-use crate::testing::constants::TEST_TRACK;
 use crate::testing::live_pages::reader_on_generator;
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
 
-/// Each choice of a Musician's Gives way, and what the list says beside it.
-const GIVING_WAY: [[&str; 2]; 4] = [
-    [generators::NONE, MSG_NONE_SAID],
-    [generators::SOME, MSG_SOME_SAID],
-    [generators::OFTEN, MSG_OFTEN_SAID],
-    [generators::PLAYS_IN_THE_GAPS, MSG_PLAYS_IN_THE_GAPS_SAID],
-];
 /// Each mode of a Chords in its list's order, and what the list says beside it.
 const CHORDS_MODES: [[&str; 2]; 3] = [
     [chords::MSG_AUTOCHORD_NAME, chords::MSG_AUTOCHORD_SAID],
@@ -36,22 +24,13 @@ fn opened_list(reader: &mut UiDescriptionReader, label: &str) -> Vec<Vec<String>
     reader.subwindow_cells()
 }
 
-/// A Musician that hears a tune says beside each choice of Gives way what it plays under the tune, and a choice picked
-/// from the list is the field's value without those words.
-#[test]
-fn a_musicians_gives_way_list_says_what_each_choice_plays() {
-    let mut reader = reader_on_generator(generators::MUSICIAN);
-    opened_list(&mut reader, MSG_TUNE_FROM_LABEL);
-    assert!(reader.click_subwindow_row(TEST_TRACK));
-    assert_eq!(opened_list(&mut reader, MSG_GIVES_WAY_LABEL), GIVING_WAY);
-    assert!(reader.click_subwindow_row(generators::OFTEN));
-    let shown = reader.field(MSG_GIVES_WAY_LABEL).map(|field| field.value_text.clone());
-    assert_eq!(shown.as_deref(), Some(generators::OFTEN));
-}
-
-/// A Chords' Mode says beside each mode what it does.
+/// A Chords' Mode says beside each mode what it does, and a mode picked from the list is the field's value without those
+/// words.
 #[test]
 fn a_chords_mode_list_says_what_each_mode_does() {
     let mut reader = reader_on_generator(generators::CHORDS);
     assert_eq!(opened_list(&mut reader, chords::MSG_MODE_LABEL), CHORDS_MODES);
+    assert!(reader.click_subwindow_row(chords::MSG_AUTOCHORD_NAME));
+    let shown = reader.field(chords::MSG_MODE_LABEL).map(|field| field.value_text.clone());
+    assert_eq!(shown.as_deref(), Some(chords::MSG_AUTOCHORD_NAME));
 }

@@ -66,7 +66,7 @@ others.
 
 | Source | The notes that have it |
 | --- | --- |
-| Accent | Every note of a step with [Accent](../PATTERNS.md#basic-and-timing-rows) on, the hits of a kit with Accent on, and the notes that the [Accompaniment](../generators/ACCOMPANIMENT.md) and the [Musician](../generators/MUSICIAN.md) accent |
+| Accent | Every note of a step with [Accent](../PATTERNS.md#basic-and-timing-rows) on, the hits of a kit with Accent on, and the notes that the [Accompaniment](../generators/ACCOMPANIMENT.md) accents |
 | Glide | Every note of a step with Glide on, and of a [Timing](../generators/TIMING.md) generator's Glide steps, whether or not the synth's own Glide is on |
 
 To brighten accents and make them no louder, set the track's Accent to 0 on

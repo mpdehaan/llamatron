@@ -18,10 +18,6 @@ use crate::clip::Clip;
 use crate::pattern_player::step_values::PatternSteps;
 use crate::realizer::generator_steps::GeneratorStep;
 use crate::registers::{DrawPositions, StepDrawEvent, Timeline, Values};
-use crate::timing::NoteEvent;
-
-/// What a Hocket deals out in a scene: the notes each track takes, by the track.
-pub(crate) type HocketParts = Vec<(TrackId, Vec<NoteEvent>)>;
 
 /// A written scene's number and a track's id: the key of most cache entries.
 pub(crate) type SceneTrack = (i64, TrackId);
@@ -89,12 +85,11 @@ impl DrawCache {
     }
 }
 
-/// The cache of the clips: each finished clip, what each Hocket deals out, the generators each clip runs its notes
-/// through, and how long each scene lasts; nothing at first.
+/// The cache of the clips: each finished clip, the generators each clip runs its notes through, and how long each scene
+/// lasts; nothing at first.
 #[derive(Default)]
 pub(crate) struct ClipCache {
     pub(crate) clips: Memo<SceneTrack, Rc<Clip>>,
-    pub(crate) dealt: Memo<(i64, String), HocketParts>,
     pub(crate) generator_steps: Memo<SceneTrack, Rc<Vec<GeneratorStep>>>,
     pub(crate) lengths: Memo<i64, Rational>,
 }

@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Constants kept by hand, in the layout a generator first wrote them in.
 
-
 pub const MSG_CIRCLE_ARROW: &str = " → ";
 pub const MSG_NONE_SHOWN: &str = "(none)";
 /// A setting edited on a page of its own, such as a row of steps, once it holds something.
@@ -39,7 +38,6 @@ pub const MSG_NO_TIME: &str = "--:--";
 pub const MSG_CLOCK: &str = "{minutes}:{seconds:02}";
 pub const MSG_CONFIGURE_STEPS: &str = "[configure]";
 pub const MSG_NO_NUMBER_MARK: &str = "-";
-pub const MSG_SITS_OUT_SHOWN: &str = "·";
 pub const MSG_PATTERN_STEP_SHOWN: &str = "(from pattern)";
 pub const MSG_SONG_SCALE_MARK: &str = " (song)";
 pub const MSG_KEY_IN_SCALE: &str = "███";

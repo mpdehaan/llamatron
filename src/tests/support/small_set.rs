@@ -41,7 +41,7 @@ const A_QUARTER: &str = "1/4";
 const A_NUMBER: PlainValue = PlainValue::Whole(100);
 /// The settings no single value the small set could hold stands for, by where each is written. Each is tested with its
 /// own feature.
-const WITHOUT_ONE_VALUE: [(SettingLevel, &[&str]); 9] = [
+const WITHOUT_ONE_VALUE: [(SettingLevel, &[&str]); 8] = [
     (SettingLevel::Set, &unsampled::OF_THE_SET),
     (SettingLevel::Song, &unsampled::OF_A_SONG),
     (SettingLevel::Track, &unsampled::OF_A_TRACK),
@@ -49,7 +49,6 @@ const WITHOUT_ONE_VALUE: [(SettingLevel, &[&str]); 9] = [
     (SettingLevel::Clip, &unsampled::OF_A_CLIP),
     (SettingLevel::Instrument, &unsampled::OF_AN_INSTRUMENT),
     (SettingLevel::Generator(generators::ACCOMPANIMENT), &unsampled::OF_AN_ACCOMPANIMENT),
-    (SettingLevel::Generator(generators::MUSICIAN), &unsampled::OF_A_MUSICIAN),
     (SettingLevel::Generator(generators::TIMING), &unsampled::OF_TIMING),
 ];
 

@@ -37,9 +37,6 @@ mod long_wav;
 mod looping;
 pub(crate) mod loudness;
 mod mixers;
-mod musician;
-mod musician_over_accompaniment;
-mod musician_touch;
 mod note_marks;
 mod outside_volumes;
 #[cfg(target_os = "macos")]

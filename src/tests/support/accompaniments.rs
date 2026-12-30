@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Songs whose clip plays through Accompaniments, built through the model's own operations as the window's pages
-//! build them: in keys/band mode over the chords another track plays or over the chords the clip writes itself, in
-//! any list of Accompaniments over the clip's own chords, and built into the clip ahead of the track's Musician.
+//! build them: in keys/band mode over the chords another track plays or over the chords the clip writes itself, and in
+//! any list of Accompaniments over the clip's own chords.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
@@ -14,9 +14,7 @@ use llamatron_model::file::constants::file_format::{
 };
 use llamatron_model::objects::clip::GENERATORS;
 use llamatron_model::objects::generators::accompaniment::{AccompanimentMode, MODE, SPREAD, STYLE};
-use llamatron_model::objects::generators::constants::generators::{
-    ACCOMPANIMENT, ACCOMPANIMENTS, MUSICIAN,
-};
+use llamatron_model::objects::generators::constants::generators::{ACCOMPANIMENT, ACCOMPANIMENTS};
 use llamatron_model::objects::generators::{GeneratorSettings, CHORDS_FROM, ENABLED};
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::Instrument;
@@ -140,30 +138,6 @@ pub fn accompanied_c_then_f(
     set
 }
 
-/// A song in C major whose player's clip writes a bar of C and a bar of F in an octave and plays them through an
-/// Accompaniment built into the clip, then the Musician on the player's track's Musician tab.
-pub fn played_by_musician_c_then_f(
-    accompaniment: &GeneratorSettings,
-    musician: &GeneratorSettings,
-    octave: i64,
-) -> Setlist {
-    let mut set = song_of_two_tracks(ClipContent::OwnChords, octave);
-    let song = the_song(&mut set);
-    let player = track_id(song, PLAYER_TRACK);
-    song.track_mut(player)
-        .expect("the player's track")
-        .set_built_in(MUSICIAN, Some(&switched_on(musician)))
-        .expect("the player's Musician");
-    song.add_scene(FIRST_SCENE, test_names::ONE);
-    let mut played = played_once(PLAYER_TRACK);
-    played
-        .set_built_in(ACCOMPANIMENT, Some(&switched_on(accompaniment)))
-        .expect("the clip's Accompaniment");
-    song.replace_or_add_clip(FIRST_SCENE, player, played);
-    set.check_references().expect("the song reads");
-    set
-}
-
 /// A song in C major with a chords track playing a bar of C and then a bar of F, and the player's track and its
 /// pattern as the clip writes it, in an octave.
 fn song_of_two_tracks(written: ClipContent, octave: i64) -> Setlist {
@@ -192,13 +166,6 @@ fn song_of_two_tracks(written: ClipContent, octave: i64) -> Setlist {
 /// The scenario's song.
 fn the_song(set: &mut Setlist) -> &mut Song {
     set.song_mut(spec::SONG).expect("the scenario's song")
-}
-
-/// A built-in generator's settings switched on, as a track or a clip holds them.
-fn switched_on(settings: &GeneratorSettings) -> GeneratorSettings {
-    let mut on = settings.clone();
-    on.set(&ENABLED, Some(true)).expect("switched on");
-    on
 }
 
 /// A triad on each of the chord degrees in an octave, a bar each.

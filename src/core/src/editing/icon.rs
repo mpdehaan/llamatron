@@ -44,8 +44,6 @@ pub enum Icon {
     PaintRoller,
     Paperclip,
     Paragraph,
-    PeopleArrows,
-    Person,
     Play,
     PlayCircle,
     Plus,

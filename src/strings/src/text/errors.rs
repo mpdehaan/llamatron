@@ -25,7 +25,6 @@ pub const ERR_MORPH_NEEDS_BOTH: &str = "a morph needs both morph_to and morph_st
 pub const ERR_MORPH_TOO_FEW_REPEATS: &str = "a morph needs a repeat of {lowest} or more";
 pub const ERR_BAD_MORPH_STYLE: &str = "morph_style must be one of: {choices}, got {value!r}";
 pub const ERR_BAD_FOLLOW_ACTION: &str = "follow_action must be one of: {choices}, got {value!r}";
-pub const ERR_BAD_SECTION: &str = "section must be one of: {choices}, got {value!r}";
 pub const ERR_BAD_LIVE_RESPONSIVENESS: &str =
     "live_responsiveness must be one of: {choices}, got {value!r}";
 pub const ERR_EXPECTED_ITEMS: &str = "expected a list, each item with a name, got {value!r}";
@@ -355,7 +354,6 @@ pub const ERR_SHIFTED_NOTE_LEAVES_MIDI_RANGE: &str =
     "{name} moved {shift} half steps leaves the MIDI range";
 pub const ERR_SCENE_CANNOT_BE_PLAYED: &str = "{scene} cannot be played";
 pub const ERR_NO_SUCH_GENERATOR_OF_KIND: &str = "no {kind} generator called ({name})";
-pub const ERR_GENERATOR_HAS_NO_SETTING: &str = "a {kind} generator has no setting called ({name})";
 pub const ERR_NOTE_ABOVE_LEAVES_MIDI_RANGE: &str =
     "a note {above} half steps above {root} leaves the MIDI range";
 pub const ERR_DEGREE_LEAVES_MIDI_RANGE: &str = "degree {degree} of the scale leaves the MIDI range";

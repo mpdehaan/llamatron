@@ -592,7 +592,7 @@ fn change_by_pointer(tour: &mut UiTour, field: &UiFieldDescription, before: &UiV
             let offered: Option<UiSubwindowShown> = tour.ask(&UiDoorStep::Subwindow);
             let rows = offered.map(|subwindow| subwindow.rows).unwrap_or_default();
             let shown = before.value.clone().unwrap_or_default();
-            let other = rows.into_iter().find(|row| *row != shown);
+            let other = rows.into_iter().rfind(|row| *row != shown);
             tour.click(&other.unwrap_or_default());
         }
         _ => {

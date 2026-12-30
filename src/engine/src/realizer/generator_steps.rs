@@ -21,11 +21,10 @@ use crate::realizer::{
     SceneRepeat, SongRealizer, SEED_SCENE_FACTOR, SEED_SONG_FACTOR, SEED_TRACK_FACTOR,
 };
 
-/// A step of a clip's generators: its generator's kind, the name it goes by, and its settings, a built-in's its own and a
-/// named generator's the set's.
+/// A step of a clip's generators: its generator's kind and its settings, a built-in's its own and a named generator's the
+/// set's.
 pub(crate) struct GeneratorStep {
     pub(crate) kind: GeneratorKind,
-    pub(crate) name: String,
     pub(crate) settings: GeneratorSettings,
 }
 
@@ -38,7 +37,7 @@ fn generator_step(kind: &str, name: &str, settings: GeneratorSettings) -> Render
             &[(fill::KIND, &kind), (fill::NAME, &name)],
         ));
     };
-    Ok(GeneratorStep { kind, name: name.to_string(), settings })
+    Ok(GeneratorStep { kind, settings })
 }
 
 impl<'a> SongRealizer<'a> {

@@ -6,8 +6,7 @@
 //! track, is checked against the song or the set it is read in, through `KnownNames`.
 //!
 //! The checks refuse what the recorded answers refuse, with their messages where they are at hand; the deepest
-//! ones (a built-in sound's own settings, a musician's settings by section) check the value's shape alone for now, as
-//! far as the comparisons need.
+//! ones (a built-in sound's own settings) check the value's shape alone for now, as far as the comparisons need.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::value_error::NearestValueError;
@@ -201,7 +200,7 @@ pub(crate) fn check_number(
     number(value).map(drop)
 }
 
-/// Settings kept as their data, such as a clip's built-in generators' or a Musician's by section: a map.
+/// Settings stored as their data, such as a clip's built-in generators': a map.
 pub(crate) fn check_settings_map(
     value: &Data,
     _names: Option<&dyn KnownNames>,

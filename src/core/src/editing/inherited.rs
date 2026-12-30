@@ -60,8 +60,8 @@ pub(crate) enum InheritedValue<O, C> {
 }
 
 impl<O, C> InheritedValue<O, C> {
-    /// Where the setting takes its value from, and the value, for an object where it stands; None where nothing there
-    /// gives one, such as a player's type that sets none of a Musician's touch.
+    /// Where the setting takes its value from, and the value, for an object where it is; None where nothing there gives
+    /// one, such as an instrument that has no tuning of its own.
     pub(crate) fn value_for(&self, object: &O, context: &C) -> Option<(InheritedFrom, PlainValue)> {
         let given = match self {
             InheritedValue::Of(source, value) => (*source, value(object, context)),

@@ -8,7 +8,6 @@ demos.
 - [Funky Hard Rock](#gain_distance_pedestrian): `gain_distance_pedestrian.yml`
 - [Pop-Punk Strumming](#green_men): `green_men.yml`
 - [Indie Rock](#know_your_slang): `know_your_slang.yml`
-- [Musician](#musician): `24_musician.yml`
 - [Outlaw Piano Rock](#not_werewolves): `not_werewolves.yml`
 - [Power-Pop](#spot_over_there): `spot_over_there.yml`
 - [Arena-Rock](#training_montage): `training_montage.yml`
@@ -81,17 +80,6 @@ is faster, with a jangling electric guitar.
 | FluidSynth | chords | accompaniment | ties | tempo changes |
 | :---: | :---: | :---: | :---: | :---: |
 | [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ACCOMPANIMENT.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) |
-
-<a id="musician"></a>
-## Musician: `24_musician.yml`
-
-Described in [Tutorial Demos](TUTORIAL.md#musician).
-
-[`examples/learning/24_musician.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/24_musician.yml) · G major · 104 BPM · 2:09 · 7 scenes · 9 tracks
-
-| FluidSynth | chords | follow chords | musician | ties |
-| :---: | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/CHORDS.md) | [✓](../generators/MUSICIAN.md) | [✓](../PATTERNS.md#ties) |
 
 <a id="not_werewolves"></a>
 ## Outlaw Piano Rock: `not_werewolves.yml`

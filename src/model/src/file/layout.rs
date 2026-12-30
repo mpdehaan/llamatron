@@ -14,7 +14,7 @@ use llamatron_strings::text::fill;
 use llamatron_strings::utils::pairs::put;
 use llamatron_strings::{errors, messages, named};
 
-use crate::file::constants::file_format::{FileLayout, SceneWords, SetSectionWords, TrackWords};
+use crate::file::constants::file_format::{FileLayout, SceneWords, SetSectionWords};
 use crate::file::constants::yaml_words;
 use crate::objects::generators::registry::{GeneratorEntry, GENERATOR_REGISTRY};
 
@@ -245,19 +245,6 @@ pub(crate) fn keyed(items: &Data, section: &str, key: &str) -> Result<Data, Layo
     Ok(map(by_name))
 }
 
-/// Refuses a generator's settings that hold one its kind had in earlier versions and has no more, naming it.
-fn without_removed_settings(kind: &str, settings: &Data) -> Result<(), LayoutError> {
-    let removed = GeneratorEntry::of_kind(kind).map_or(&[][..], |entry| entry.removed_settings);
-    match removed.iter().find(|name| settings.get(name).is_some()) {
-        None => Ok(()),
-        Some(name) => Err(refusal(
-            FileLayout::GENERATORS,
-            errors::ERR_GENERATOR_HAS_NO_SETTING,
-            &[(fill::KIND, kind.into()), (fill::NAME, (*name).into())],
-        )),
-    }
-}
-
 /// The list of generators as the objects keep them, each kind's under its section.
 fn generators_by_kind(items: &Data) -> Result<Vec<(String, Data)>, LayoutError> {
     let by_name = keyed(items, FileLayout::GENERATORS, FileLayout::NAME)?;
@@ -278,7 +265,6 @@ fn generators_by_kind(items: &Data) -> Result<Vec<(String, Data)>, LayoutError> 
                 ],
             ));
         };
-        without_removed_settings(kind, settings)?;
         let own: Vec<(Data, Data)> = settings
             .pairs()
             .iter()
@@ -356,9 +342,6 @@ fn item_of_file(item: &Data) -> Result<Data, LayoutError> {
 
 /// A track's, a scene's or a clip's settings as the objects read them, the generators it runs named by name alone.
 fn references_of_file(settings: &Data) -> Result<Data, LayoutError> {
-    for (kind, own) in settings.get(TrackWords::BUILT_IN).map(Data::pairs).unwrap_or_default() {
-        without_removed_settings(kind.as_str().unwrap_or_default(), own)?;
-    }
     let Some(references) =
         settings.get(FileLayout::GENERATORS).filter(|_| matches!(settings, Data::Map(_)))
     else {

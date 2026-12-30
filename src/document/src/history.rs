@@ -36,14 +36,12 @@ pub struct History<T> {
     gesture: Option<Gesture<T>>,
 }
 
-const SETLIST_SECTIONS: [&str; 11] = [
+const SETLIST_SECTIONS: [&str; 9] = [
     file_format::SetSectionWords::SCALES,
     file_format::SetSectionWords::PATTERNS,
     generators::ARPS,
     generators::CHORDS,
     generators::ACCOMPANIMENTS,
-    generators::HOCKETS,
-    generators::MUSICIANS,
     generators::PHRASINGS,
     generators::TIMINGS,
     file_format::SetSectionWords::GROOVES,

@@ -14,20 +14,16 @@ pub enum GeneratorKind {
     Accompaniment,
     Arp,
     Chords,
-    Hocket,
-    Musician,
     Phrasing,
     Timing,
 }
 
 impl GeneratorKind {
     /// Every kind, in the order of their words.
-    pub const ALL: [GeneratorKind; 7] = [
+    pub const ALL: [GeneratorKind; 5] = [
         GeneratorKind::Accompaniment,
         GeneratorKind::Arp,
         GeneratorKind::Chords,
-        GeneratorKind::Hocket,
-        GeneratorKind::Musician,
         GeneratorKind::Phrasing,
         GeneratorKind::Timing,
     ];
@@ -38,8 +34,6 @@ impl GeneratorKind {
             GeneratorKind::Accompaniment => generators::ACCOMPANIMENT,
             GeneratorKind::Arp => generators::ARP,
             GeneratorKind::Chords => generators::CHORDS,
-            GeneratorKind::Hocket => generators::HOCKET,
-            GeneratorKind::Musician => generators::MUSICIAN,
             GeneratorKind::Phrasing => generators::PHRASING,
             GeneratorKind::Timing => generators::TIMING,
         }
@@ -105,12 +99,6 @@ impl StrokeWords {
     pub const STRING_4: &'static str = "string_4";
 }
 
-pub struct ReadyBarWords;
-
-impl ReadyBarWords {
-    pub const BACKBEAT: &'static str = "backbeat";
-}
-
 pub const GENERATOR_ENABLED: &str = "enabled";
 
 pub struct AccompanimentWords;
@@ -129,7 +117,6 @@ impl AccompanimentWords {
     pub const STROKES: &'static str = "strokes";
     pub(crate) const BAR: &'static str = "bar";
     pub(crate) const ACCENTS: &'static str = "accents";
-    pub const NOTES: &'static str = "notes";
     pub(crate) const CELL: &'static str = "cell";
     pub(crate) const LET_RING: &'static str = "let_ring";
     pub(crate) const SPREAD: &'static str = "spread";

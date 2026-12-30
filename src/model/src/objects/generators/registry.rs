@@ -5,20 +5,15 @@
 use llamatron_core::editing::described::ObjectLayout;
 use llamatron_strings::{fill, labels, messages, named};
 
-use crate::addresses::generator_address::GeneratorAddress;
-use crate::addresses::scope::ReadScope;
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::hand_playing::HandPlaying;
 use crate::objects::generators::{
-    accompaniment, arp, chords, hocket, musician, phrasing, timing, GeneratorSettings,
-    GeneratorSettingsContext,
+    accompaniment, arp, chords, phrasing, timing, GeneratorSettings, GeneratorSettingsContext,
 };
 use crate::objects::setlist::Setlist;
-use crate::pages::musician_table::musician_table;
-use crate::pages::page_tab::PageTable;
 
-/// A generator kind as the model knows it: its name, its section of a set, where its built-in one runs, or None, its
-/// layout, and the table its tab shows, where it declares one.
+/// A generator kind as the model knows it: its name, its section of a set, where its built-in one runs, or None, and its
+/// layout.
 #[derive(Clone, Copy, Debug)]
 pub struct GeneratorEntry {
     pub name: &'static str,
@@ -30,14 +25,7 @@ pub struct GeneratorEntry {
     pub(crate) layout: fn() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext>,
     /// How it plays through an instrument that a hand frets; None for a kind that plays there as through any other.
     pub(crate) hand_playing: Option<HandPlaying>,
-    /// The settings it had in earlier versions and has no more, by their keys, which a file holding one is refused for.
-    pub(crate) removed_settings: &'static [&'static str],
-    /// The table its tab shows under its columns, where it declares one, such as a Musician's sections.
-    pub(crate) table: Option<GeneratorTable>,
 }
-
-/// The table a generator's tab shows, where it stands; None where it has no rows there.
-pub(crate) type GeneratorTable = fn(ReadScope<'_>, &GeneratorAddress) -> Option<PageTable>;
 
 pub static GENERATOR_REGISTRY: &[GeneratorEntry] = &[
     GeneratorEntry {
@@ -47,8 +35,6 @@ pub static GENERATOR_REGISTRY: &[GeneratorEntry] = &[
         label: arp::MSG_LABEL,
         layout: arp::layout,
         hand_playing: None,
-        removed_settings: &[],
-        table: None,
     },
     GeneratorEntry {
         name: generators::CHORDS,
@@ -57,8 +43,6 @@ pub static GENERATOR_REGISTRY: &[GeneratorEntry] = &[
         label: chords::MSG_LABEL,
         layout: chords::layout,
         hand_playing: None,
-        removed_settings: &[],
-        table: None,
     },
     GeneratorEntry {
         name: generators::ACCOMPANIMENT,
@@ -67,28 +51,6 @@ pub static GENERATOR_REGISTRY: &[GeneratorEntry] = &[
         label: accompaniment::MSG_LABEL,
         layout: accompaniment::layout,
         hand_playing: Some(accompaniment::HAND_PLAYING),
-        removed_settings: &[],
-        table: None,
-    },
-    GeneratorEntry {
-        name: generators::HOCKET,
-        section: generators::HOCKETS,
-        built_in_place: None,
-        label: hocket::MSG_LABEL,
-        layout: hocket::layout,
-        hand_playing: None,
-        removed_settings: &[],
-        table: None,
-    },
-    GeneratorEntry {
-        name: generators::MUSICIAN,
-        section: generators::MUSICIANS,
-        built_in_place: Some(40),
-        label: musician::MSG_LABEL,
-        layout: musician::layout,
-        hand_playing: None,
-        removed_settings: musician::REMOVED_SETTINGS,
-        table: Some(musician_table),
     },
     GeneratorEntry {
         name: generators::PHRASING,
@@ -97,8 +59,6 @@ pub static GENERATOR_REGISTRY: &[GeneratorEntry] = &[
         label: phrasing::MSG_LABEL,
         layout: phrasing::layout,
         hand_playing: None,
-        removed_settings: &[],
-        table: None,
     },
     GeneratorEntry {
         name: generators::TIMING,
@@ -107,8 +67,6 @@ pub static GENERATOR_REGISTRY: &[GeneratorEntry] = &[
         label: timing::MSG_LABEL,
         layout: timing::layout,
         hand_playing: None,
-        removed_settings: &[],
-        table: None,
     },
 ];
 

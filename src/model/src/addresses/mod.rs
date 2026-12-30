@@ -9,7 +9,6 @@ pub mod effect_moves;
 pub mod generator_address;
 pub mod listed_generators;
 pub mod listed_item;
-pub mod musician_section;
 pub mod pending_rows;
 pub mod rows_address;
 pub mod scope;

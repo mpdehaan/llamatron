@@ -6,7 +6,8 @@ description: |-
   Arrangement demo: eight parts of The Wellerman built from its melody and its chords.
   Run it with: llamatron examples/learning/18_arrangement_shanty.yml
 
-  The tune is the same sung setting of The Wellerman as 17_hocket_shanty.yml uses, in A minor at an
+  The tune is The Wellerman, a New Zealand whaling song from the 19th century, in A minor as
+  the sung setting on thesession.org (tune 20383, setting 8) has it, an octave higher, at an
   estimated 100 BPM. The point here is how little an arrangement needs. Its notes are a melody
   and its chords, each written for the verse and for the chorus. Every other part copies them
   or grabs them:

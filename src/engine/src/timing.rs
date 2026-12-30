@@ -148,15 +148,13 @@ impl EndedNote for NoteEvent {
     }
 }
 
-/// A clip's notes as NoteEvents, its own and those a Hocket hands it, in time order, each ending by the time its pitch
-/// starts again, and the clip's total length.
+/// A clip's notes as NoteEvents, in time order, each ending by the time its pitch starts again, and the clip's total
+/// length.
 pub fn timed_events(clip: &FinishedClip) -> Rendered<(Vec<NoteEvent>, Rational)> {
     let positions = clip.resolved_sounds()?;
     let clip_length = clip.length.unwrap_or_else(|| total_length(&positions));
     let slots = slots_of(&positions);
-    let mut timed = timed_slots(clip, &slots, clip_length);
-    timed.extend(timed_handed(clip, clip_length));
-    let mut events = without_overlaps(timed);
+    let mut events = without_overlaps(timed_slots(clip, &slots, clip_length));
     if let Some(placer) = &clip.timing.placer {
         place_events(placer, &mut events);
     }
@@ -291,21 +289,6 @@ fn strummed_events(
     events
 }
 
-/// The notes a Hocket hands the clip, moved by the clip's onset as its own are, keeping their length, held within the
-/// clip.
-fn timed_handed(clip: &FinishedClip, clip_length: Rational) -> Vec<NoteEvent> {
-    let mut timed = Vec::new();
-    for note in &clip.timing.handed {
-        let onset = clip.timing.onset_at(note.start);
-        let start = onset.min(clip_length);
-        let end = (onset + (note.end - note.start)).min(clip_length);
-        if end > start {
-            timed.push(NoteEvent { start, end, ..*note });
-        }
-    }
-    timed
-}
-
 type OnsetNotes = (Rational, Vec<(i64, NoteSound)>);
 
 /// The notes one position sounds by MIDI number, in the order it holds them, keeping the longest of any pitch in the place of
@@ -333,7 +316,7 @@ fn sounding_notes(position: &Playable) -> Vec<(i64, NoteSound)> {
 /// Each moves with the note it belongs to, by the clip's groove and its rushes and drags, keeps its length, starts earlier
 /// by the clip's keyswitch lead where the instrument has one, never before the clip, and is cut at the clip's end, or where
 /// the same keyswitch starts again. Its velocity is always the same. They are kept apart from timed_events, so that nothing
-/// that reads a clip's music, a grab, a Hocket or Scene View, ever meets one.
+/// that reads a clip's music, a grab or Scene View, ever meets one.
 pub fn keyswitch_events(clip: &FinishedClip, clip_length: Rational) -> Vec<NoteEvent> {
     let mut events = Vec::new();
     for note in &clip.keyswitches {

@@ -5,7 +5,6 @@ demos.
 
 - [Few Patterns](#arrangement_shanty): `18_arrangement_shanty.yml`
 - [Complex Gifts](#complex_gifts): `15_complex_gifts.yml`
-- [Hocketing](#hocket_shanty): `17_hocket_shanty.yml`
 
 <a id="arrangement_shanty"></a>
 ## Few Patterns: `18_arrangement_shanty.yml`
@@ -28,14 +27,3 @@ Described in [Tutorial Demos](TUTORIAL.md#complex_gifts).
 | FluidSynth | chords | arps | ratchets |
 | :---: | :---: | :---: | :---: |
 | [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../PATTERNS.md#advanced) |
-
-<a id="hocket_shanty"></a>
-## Hocketing: `17_hocket_shanty.yml`
-
-Described in [Tutorial Demos](TUTORIAL.md#hocket_shanty).
-
-[`examples/learning/17_hocket_shanty.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/17_hocket_shanty.yml) · A minor · 100 BPM · 2:14 · 7 scenes · 5 tracks
-
-| FluidSynth | hocket |
-| :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../generators/HOCKET.md) |

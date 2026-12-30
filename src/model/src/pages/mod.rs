@@ -10,7 +10,6 @@ pub mod artwork;
 pub mod chord_lists;
 pub mod lists;
 pub mod matrix_table;
-pub mod musician_table;
 pub mod own_editors;
 pub mod page;
 pub mod page_kind;
@@ -71,7 +70,7 @@ pub static TRACK_PAGE: Page = Page::new(
         &[tabs::TRACK_SETTINGS],
         &[tabs::CC_LANES],
         &[tabs::CHORDS, tabs::ARP, tabs::ACCOMPANIMENT],
-        &[tabs::MUSICIAN, tabs::TIMING, tabs::PHRASING],
+        &[tabs::TIMING, tabs::PHRASING],
         &[tabs::MORE_GENERATORS],
     ]),
     Some(PageArtwork::new(Artwork::SlipperyRoad, PageName::TRACK)),

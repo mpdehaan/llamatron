@@ -13,7 +13,6 @@ use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::GeneratorKind;
 use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::generators::chords::{self, ChordsMode};
-use llamatron_model::objects::generators::musician::TUNE_FROM;
 use llamatron_model::objects::generators::CHORDS_FROM;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::sound::Sound;
@@ -34,7 +33,6 @@ use crate::generators::accompaniment::keys_band::KeysBand;
 use crate::generators::accompaniment::Technique;
 use crate::generators::arp::Arp;
 use crate::generators::chords::ChordsPlan;
-use crate::generators::musician::{Musician, MusicianContext};
 use crate::generators::phrasing::Phrasing;
 use crate::generators::timing::TimingGenerator;
 use crate::generators::{Generator, GeneratorContext};
@@ -287,15 +285,12 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                 Generator::Chords(settings.make_generator(followed))
             }
             GeneratorKind::Accompaniment => self.accompaniment_of(step, index)?,
-            GeneratorKind::Musician => self.musician_of(step, index, bar)?,
             GeneratorKind::Phrasing => Generator::Phrasing(Phrasing::of(&step.settings, bar)?),
             GeneratorKind::Timing => {
                 let timing = TimingGenerator::of(&step.settings, self.pattern_step()?, bar)?;
                 let glides = Glides::of(self.realizer.glides_on(self.track));
                 Generator::Timing(timing.with_glides(glides))
             }
-            // A Hocket deals its notes out as the clip is finished and does not run as a step of the clip's generators.
-            GeneratorKind::Hocket => return Ok(None),
             GeneratorKind::Arp => {
                 let seed =
                     self.realizer.generator_step_seed(self.scene, self.track, index as i128)?;
@@ -353,27 +348,6 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         }
         let chords_from = step.settings.own(&CHORDS_FROM);
         self.realizer.chords_followed(self.scene, self.track, chords_from)
-    }
-
-    /// A Musician step's generator: its section, the chords it follows unless it plays drums, the tune it hears, and its
-    /// seed along the clip's generators.
-    fn musician_of(
-        &self,
-        step: &GeneratorStep,
-        index: usize,
-        bar: Rational,
-    ) -> Rendered<Generator> {
-        let tune_from = step.settings.own(&TUNE_FROM);
-        let surroundings = MusicianContext {
-            section: self.scene.scene.own(&scene::SECTION).map(|kind| kind.word().to_string()),
-            chords: self.chords_named_by(step)?,
-            plays_drums: self.realizer.plays_drums(self.scene, self.track),
-            tune: self.realizer.tune_heard(self.scene, self.track, tune_from)?,
-        };
-        let seed = self.realizer.generator_step_seed(self.scene, self.track, index as i128)?;
-        let place =
-            GeneratorContext { bar, beat: self.realizer.time_signature().beat_length(), seed };
-        Ok(Generator::Musician(Box::new(Musician::of(&step.settings, &place, surroundings))))
     }
 
     /// The clip with its notes as loud as the clip, its scene and its track play them.

@@ -37,15 +37,13 @@ const TONES_OCTAVE: i64 = 3;
 
 /// The sections whose first item the edits step renames, copies, deletes, moves and sorts, and what a renamed item's name
 /// adds.
-const EDITED_SECTIONS: [&str; 11] = [
+const EDITED_SECTIONS: [&str; 9] = [
     file_format::SetSectionWords::SCALES,
     file_format::SetSectionWords::PATTERNS,
     file_format::SetSectionWords::GROOVES,
     generators::ARPS,
     generators::CHORDS,
     generators::ACCOMPANIMENTS,
-    generators::HOCKETS,
-    generators::MUSICIANS,
     generators::PHRASINGS,
     generators::TIMINGS,
     file_format::SetSectionWords::SONGS,

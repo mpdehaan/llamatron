@@ -26,7 +26,6 @@ the page plays the song from this scene.
 | Setting | What it does |
 | --- | --- |
 | Name | Renames the scene. |
-| Section | What kind of section it is, such as verse or chorus. It does not change the sound. |
 | Repeat | How many times the scene plays, from 1 to 999. |
 | Launch together | Starts every clip of the scene together in live playback. It is on by default. When it is off, each clip starts only when the clip above it passes on a start. See [Playing Live](PLAYING_LIVE.md). |
 | Scale | A scale for this scene, in place of the song's. `Bksp` goes back to the song's. |

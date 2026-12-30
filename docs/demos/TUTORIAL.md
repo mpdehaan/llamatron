@@ -17,13 +17,11 @@ time. Learn them in order. [About Demos](../DEMOS.md) lists the other demos.
 - [Velocity Ramp](#velocity_ramp): `14_velocity_ramp.yml`
 - [Complex Gifts](#complex_gifts): `15_complex_gifts.yml`
 - [Morphing](#techno_morph): `16_techno_morph.yml`
-- [Hocketing](#hocket_shanty): `17_hocket_shanty.yml`
 - [Few Patterns](#arrangement_shanty): `18_arrangement_shanty.yml`
 - [Grabbed Parts](#look_ma_no_notes): `19_look_ma_no_notes.yml`
 - [Guitarify](#guitarify): `21_guitarify.yml`
 - [Follow Chords](#follow_chords): `22_follow_chords.yml`
 - [Phrasing](#phrasing): `23_phrasing.yml`
-- [Musician](#musician): `24_musician.yml`
 - [Guitarify Plugin](#guitarify_plugin): `25_guitarify_plugin.yml`
 - [Accents](#accents): `26_accents.yml`
 - [Pattern Lists](#pattern_lists): `27_pattern_lists.yml`
@@ -276,26 +274,6 @@ A minimal techno groove. The bass and lead turn into other patterns over 8 or
 | :---: | :---: | :---: |
 | [✓](../FLUIDSYNTH.md) | [✓](../CLIPS.md#morphing) | [✓](../PATTERNS.md#ccs) |
 
-<a id="hocket_shanty"></a>
-## Hocketing: `17_hocket_shanty.yml`
-
-The Wellerman, shared by up to four instruments. The melody is on a muted track
-called SILENT melody. The Hocket generator deals its notes to one voice, then
-two, then a flute, clarinet, oboe and violin.
-
-[`examples/learning/17_hocket_shanty.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/17_hocket_shanty.yml)
-· A minor · 100 BPM · 2:14 · 7 scenes · 5 tracks
-
-| FluidSynth | hocket |
-| :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../generators/HOCKET.md) |
-
-**New Features Introduced**
-
-| hocket |
-| :---: |
-| [✓](../generators/HOCKET.md) |
-
 <a id="arrangement_shanty"></a>
 ## Few Patterns: `18_arrangement_shanty.yml`
 
@@ -391,28 +369,6 @@ loudness. The last two scenes use them together.
 | phrasing |
 | :---: |
 | [✓](../generators/PHRASING.md) |
-
-<a id="musician"></a>
-## Musician: `24_musician.yml`
-
-A band in G major with one bar for each player. The first scene plays the
-patterns as written, and the rest use Musician generators. In the verse, the
-rhythm guitar is softer, the organ rests and the lead guitar fills the tune's
-gaps. In the chorus, everyone plays. In the breakdown, the bass plays one note
-a bar and the rhythm guitar is muted.
-
-[`examples/learning/24_musician.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/24_musician.yml)
-· G major · 104 BPM · 2:09 · 7 scenes · 9 tracks
-
-| FluidSynth | chords | follow chords | musician | ties |
-| :---: | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/CHORDS.md) | [✓](../generators/MUSICIAN.md) | [✓](../PATTERNS.md#ties) |
-
-**New Features Introduced**
-
-| musician |
-| :---: |
-| [✓](../generators/MUSICIAN.md) |
 
 <a id="guitarify_plugin"></a>
 ## Guitarify Plugin: `25_guitarify_plugin.yml`

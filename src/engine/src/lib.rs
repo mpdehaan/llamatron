@@ -28,5 +28,4 @@ pub mod said_lines;
 pub mod song_events;
 pub mod sound;
 pub mod timing;
-pub(crate) mod tune_source;
 pub mod units;

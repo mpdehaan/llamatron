@@ -9,10 +9,6 @@ use std::path::Path;
 use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_math::Rational;
 use llamatron_model::objects::choices::time_lengths::LONGEST_BARS;
-use llamatron_model::objects::generators::chords::MSG_CHORDS_FROM_LABEL;
-use llamatron_model::objects::generators::musician::{
-    MSG_LOUDNESS_LABEL, MSG_RANGE_LABEL, MSG_TAB_LABEL, MSG_TUNE_FROM_LABEL,
-};
 use llamatron_model::objects::generators::{accompaniment, timing};
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::track_type::TrackType;
@@ -41,7 +37,7 @@ use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::looks::measures::GAUGE_SEGMENTS;
-use crate::testing::constants::{KIT_TRACK, TEST_SCENE, TEST_TRACK};
+use crate::testing::constants::{TEST_SCENE, TEST_TRACK};
 use crate::testing::{item_names, press_on, test_window, window_of, UiDescriptionReader};
 use crate::window::input::UiClickCount;
 use crate::window::targets::UiTargetTable;
@@ -404,8 +400,8 @@ fn tab_and_a_click_on_a_tab_show_that_tab() {
     assert_eq!(reader.chosen_tab(), Some("MIDI CCs"));
     reader.press(Key::ShiftTab);
     assert_eq!(reader.chosen_tab(), Some("Track Settings"));
-    reader.click("Musician", UiClickCount::Single);
-    assert_eq!(reader.chosen_tab(), Some("Musician"));
+    reader.click("Arp", UiClickCount::Single);
+    assert_eq!(reader.chosen_tab(), Some("Arp"));
     reader.click("Track Settings", UiClickCount::Single);
     reader.press(Key::ShiftTab);
     assert_eq!(reader.chosen_tab(), Some("More Generators"), "round to the last");
@@ -428,36 +424,23 @@ fn the_arrows_move_along_the_tabs_choosing_each_while_the_tabs_have_the_cursor()
     assert!(reader.field("Attack").is_some());
 }
 
-/// A Musician's tab shows Chords from and Range on a melodic track, and neither on a drum kit's, whose notes are not
-/// pitches.
-#[test]
-fn a_musicians_tab_shows_chords_from_and_range_only_where_the_track_plays_pitches() {
-    for (track, plays_pitches) in [(TEST_TRACK, true), (KIT_TRACK, false)] {
-        let mut reader = UiDescriptionReader::new();
-        reader.click(track, UiClickCount::Double);
-        reader.click(MSG_TAB_LABEL, UiClickCount::Single);
-        for label in [MSG_CHORDS_FROM_LABEL, MSG_RANGE_LABEL] {
-            assert_eq!(reader.field(label).is_some(), plays_pitches, "{label} on {track}");
-        }
-        assert!(reader.field(MSG_TUNE_FROM_LABEL).is_some(), "Tune from on {track}");
-    }
-}
-
 /// The middle of a gauge's segments, where a range as far below zero as above it has its zero.
 const MIDDLE_SEGMENT: u32 = GAUGE_SEGMENTS / 2;
 
-/// A Musician's Loudness, which goes as far below zero as above it, is a gauge with a mark at zero whatever it says: no
+/// An oscillator's Tune, which goes as far below zero as above it, is a gauge with a mark at zero whatever it says: no
 /// segment lit at 0, those to the right of the mark lit above it and those to its left below it.
 #[test]
 fn a_gauge_of_values_below_and_above_zero_marks_zero_and_lights_to_either_side_of_it() {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click(TEST_TRACK, UiClickCount::Double));
-    assert!(reader.click(MSG_TAB_LABEL, UiClickCount::Single));
-    assert!(reader.move_to(MSG_LOUDNESS_LABEL));
+    assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
+    assert!(reader.move_to("Tune"));
+    reader.press(Key::Enter);
+    assert!(reader.type_in_box("0"), "ENTER opens the box of Tune");
+    reader.press(Key::Enter);
     let gauge = |reader: &UiDescriptionReader| {
-        let control = reader.field(MSG_LOUDNESS_LABEL).map(|field| field.control.clone());
+        let control = reader.field("Tune").map(|field| field.control.clone());
         let Some(UiFieldControl::Gauge { lit_from, lit_to, zero_at, .. }) = control else {
-            panic!("Loudness is a gauge, not {control:?}")
+            panic!("Tune is a gauge, not {control:?}")
         };
         assert_eq!(zero_at, Some(MIDDLE_SEGMENT), "the mark is at zero");
         (lit_from, lit_to)

@@ -570,6 +570,7 @@ fn only_the_play_head_shows_the_step_playing_on_the_grid_and_the_roll() {
     window.session.playback.use_test_clock(&clock);
     let silent = [tabs::GRID, tabs::ROLL].map(|tab| {
         window.session.navigation.trail_mut().top_mut().show_tab(Some(tab));
+        let _ = window.description();
         window.live_page().and_then(|page| page.grid)
     });
     window.perform(choose(Command::Listen));
