@@ -23,7 +23,7 @@ use llamatron_core::editing::setting::Setting;
 use llamatron_strings::{errors, marks, shown, synths};
 
 pub(crate) use self::sound::*;
-use super::pictures::note;
+use super::pictures::sound_entry;
 use super::{
     built, no_techniques, offers, tuned, Aliasing, GlideSupport, OscillatorCount, OscillatorEntry,
     Polyphony, SidWave, Suitability, Tracking,
@@ -118,7 +118,10 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     glide: GlideSupport::Never,
     part_config: Some(&super::ONE_VOICE),
     presets: presets::PRESETS,
-    pictures: PicturePlan::Pictures(&[note(MovedBy::Every), pictures::ARPEGGIO_STEPS]),
+    pictures: PicturePlan::Pictures(&[
+        sound_entry(MovedBy::Every, pictures::wave_drawn),
+        pictures::ARPEGGIO_STEPS,
+    ]),
     gain_decibels: -5.5,
     techniques: no_techniques,
 };

@@ -21,6 +21,9 @@ const BASS_NOTE: f64 = 36.0;
 const MIDDLE_NOTE: f64 = 48.0;
 /// How many of the note's periods its wave is drawn over.
 const DRAWN_PERIODS: f64 = 2.0;
+/// How many shifts of a chip's noise register its wave is drawn over, and how many go by before them.
+const DRAWN_SHIFTS: f64 = 64.0;
+const SETTLING_SHIFTS: f64 = 512.0;
 /// How many samples of the note its harmonics are read from, and how many for a type whose sound repeats slowly.
 const HEARD: usize = 4_096;
 const HEARD_LONGER: usize = 8_192;
@@ -30,7 +33,7 @@ const LEAST_SWEPT: f64 = SEMITONES_AN_OCTAVE;
 
 /// A note's wave and harmonics.
 pub(crate) const fn note(moved_by: MovedBy) -> PictureEntry {
-    sound_entry(moved_by, |inputs| DrawnSound { is_steady: true, ..drawn_note(inputs, HEARD) })
+    sound_entry(moved_by, steady_note)
 }
 
 /// A note's wave and harmonics, for a type whose sound repeats slowly, with frequencies between its harmonics.
@@ -38,7 +41,7 @@ pub(crate) const fn long_note(moved_by: MovedBy) -> PictureEntry {
     sound_entry(moved_by, |inputs| drawn_note(inputs, HEARD_LONGER))
 }
 
-const fn sound_entry(
+pub(crate) const fn sound_entry(
     moved_by: MovedBy,
     draw: fn(&PictureInputs<'_>) -> DrawnSound,
 ) -> PictureEntry {
@@ -72,18 +75,46 @@ pub(crate) fn drawn_pitch(inputs: &PictureInputs<'_>) -> f64 {
     written + tuning_cents(inputs.part) / CENTS_A_SEMITONE
 }
 
+/// The wave and the harmonics of a note whose sound repeats every period.
+pub(crate) fn steady_note(inputs: &PictureInputs<'_>) -> DrawnSound {
+    DrawnSound { is_steady: true, ..drawn_note(inputs, HEARD) }
+}
+
+/// The wave and every frequency of a chip's noise, whose register shifts some times in each cycle of the note. The
+/// register starts almost empty and changes slowly at first, so the noise is drawn from after its first shifts.
+pub(crate) fn drawn_noise(inputs: &PictureInputs<'_>, shifts_a_cycle: f64) -> DrawnSound {
+    let samples_a_shift = inputs.rate / (frequency_of(drawn_pitch(inputs)) * shifts_a_cycle);
+    let first = (SETTLING_SHIFTS * samples_a_shift) as usize;
+    let sounding: Vec<f64> = drawn_run(inputs)
+        .take(first + HEARD_LONGER)
+        .take_while(|sample| !sample.is_over)
+        .map(middle)
+        .collect();
+    // A chip's sweep can silence the note before then: its last samples are drawn.
+    let first = first.min(sounding.len().saturating_sub(HEARD_LONGER));
+    drawn_sound(sounding[first..].to_vec(), DRAWN_SHIFTS * samples_a_shift, inputs.rate)
+}
+
 fn drawn_note(inputs: &PictureInputs<'_>, heard: usize) -> DrawnSound {
-    let pitch = drawn_pitch(inputs);
-    let mut run = KeyRun::new(inputs.part, &[pitch], 0.0, inputs.rate).past_swell();
-    let samples: Vec<f64> =
-        (0..heard).flat_map(|_| run.next_samples().map(middle).collect::<Vec<f64>>()).collect();
-    let periods = (DRAWN_PERIODS * inputs.rate / frequency_of(pitch)) as usize;
-    let drawn = &samples[..periods.min(samples.len())];
+    let samples = drawn_run(inputs).take(heard).map(middle).collect();
+    let period = inputs.rate / frequency_of(drawn_pitch(inputs));
+    drawn_sound(samples, DRAWN_PERIODS * period, inputs.rate)
+}
+
+/// The samples of the note that a type's part is drawn playing.
+fn drawn_run(inputs: &PictureInputs<'_>) -> impl Iterator<Item = OscillatorSample> {
+    let mut run = KeyRun::new(inputs.part, &[drawn_pitch(inputs)], 0.0, inputs.rate).past_swell();
+    std::iter::from_fn(move || run.next_samples().next())
+}
+
+/// Some samples, with the picture of the first of them.
+fn drawn_sound(samples: Vec<f64>, drawn: f64, rate: f64) -> DrawnSound {
+    let drawn = &samples[..samples.len().min(drawn as usize)];
     let highest = drawn.iter().map(|sample| sample.abs()).fold(1.0, f64::max);
-    let across = PictureAxis::time(drawn.len() as f64 / inputs.rate);
-    let curve = wave_curve(MSG_ONLY_CURVE, drawn, inputs.rate);
+    let across = PictureAxis::time(drawn.len() as f64 / rate);
+    let curve = wave_curve(MSG_ONLY_CURVE, drawn, rate);
     let picture = Picture::new(across, PictureAxis::wave(highest), vec![curve]);
-    DrawnSound { picture, samples, rate: inputs.rate, is_steady: false }
+    DrawnSound { picture, samples, rate, is_steady: false }
 }
 
 /// What a sample's two sides add up to in the middle.

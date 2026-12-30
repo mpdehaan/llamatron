@@ -1,22 +1,24 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The SID's own picture: the pitch that each frame of one pass of its arpeggio plays, from the step that the sound
-//! reads.
+//! The SID's pictures: its wave, or its noise, and the pitch that each frame of one pass of its arpeggio plays, from
+//! the step that the sound reads.
 
 use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::edited::SavedObject;
 
+use super::noise::SHIFTS_A_CYCLE;
 use super::settings::SidOscillators;
 use super::sound::Arpeggio;
-use super::{text, ARPEGGIO, ARPEGGIO_SPEED, FRAME_RATE};
+use super::{text, ARPEGGIO, ARPEGGIO_SPEED, FRAME_RATE, WAVE};
 use crate::dsp::HALF;
 use crate::pictures::text::MSG_ONLY_CURVE;
 use crate::pictures::{
-    DrawFunction, MovedBy, Picture, PictureAxis, PictureCurve, PictureEntry, PictureInputs,
-    PictureRoom, PointsSource, CURVE_POINTS,
+    DrawFunction, DrawnSound, MovedBy, Picture, PictureAxis, PictureCurve, PictureEntry,
+    PictureInputs, PictureRoom, PointsSource, CURVE_POINTS,
 };
-use crate::synth::oscillators::pictures::pitch_axis;
+use crate::synth::oscillators::pictures::{drawn_noise, pitch_axis, steady_note};
+use crate::synth::oscillators::SidWave;
 
 pub(super) const ARPEGGIO_STEPS: PictureEntry = PictureEntry {
     heading: text::MSG_ARPEGGIO_PICTURE,
@@ -25,6 +27,13 @@ pub(super) const ARPEGGIO_STEPS: PictureEntry = PictureEntry {
     room: PictureRoom::Tile,
     draw: DrawFunction::Curves(arpeggio_steps),
 };
+
+pub(super) fn wave_drawn(inputs: &PictureInputs<'_>) -> DrawnSound {
+    match WAVE.value_in(inputs.part) {
+        SidWave::Noise => drawn_noise(inputs, SHIFTS_A_CYCLE),
+        SidWave::Triangle | SidWave::Saw | SidWave::Pulse => steady_note(inputs),
+    }
+}
 
 /// A mark for each frame, none where the step is blank, up to as many as a picture's points.
 fn arpeggio_steps(inputs: &PictureInputs<'_>) -> Picture {

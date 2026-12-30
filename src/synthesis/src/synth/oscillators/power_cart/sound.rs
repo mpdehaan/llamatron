@@ -12,11 +12,11 @@ use super::settings::{CartChannel, PowerCartOscillators};
 use super::{CHANNEL, CHIP_TUNING, CONSOLE_TONE, DIRECTION, FIRST_CHANNEL, PACE, STEP, VOICE};
 use crate::dsp::blep::pulse;
 use crate::dsp::flushed;
-use crate::pictures::{Picture, PictureInputs};
+use crate::pictures::{DrawnSound, Picture, PictureInputs};
 use crate::synth::oscillators::chip::{
     duty_share, nearest_clock, NoiseLength, SweepDirection, DUTY, NOISE,
 };
-use crate::synth::oscillators::pictures::{drawn_pitch, sweep_picture};
+use crate::synth::oscillators::pictures::{drawn_noise, drawn_pitch, steady_note, sweep_picture};
 use crate::synth::oscillators::tables::{self, Tables};
 use crate::synth::oscillators::{
     free_phase, frequency_of, read, CompiledOscillators, OscillatorState, SampledNote, Sweep,
@@ -181,6 +181,13 @@ fn triangle_chip_frequency(frequency: f64) -> f64 {
     let period = (CPU_CLOCK / (TRIANGLE_CLOCKS * frequency) - 1.0).round() as i64;
     let held = period.clamp(SHORTEST_TRIANGLE_PERIOD, LONGEST_PERIOD);
     CPU_CLOCK / (TRIANGLE_CLOCKS * (held + 1) as f64)
+}
+
+pub(super) fn wave_drawn(inputs: &PictureInputs<'_>) -> DrawnSound {
+    match VOICE.value_in(inputs.part) {
+        CartChannel::Noise => drawn_noise(inputs, NOISE_STEPS_A_CYCLE),
+        CartChannel::Pulse | CartChannel::Triangle => steady_note(inputs),
+    }
 }
 
 /// The picture of how the sweep moves a note's pitch: the pulse's alone, as the chip has no other.

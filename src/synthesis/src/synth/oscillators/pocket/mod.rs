@@ -20,7 +20,7 @@ use llamatron_strings::{marks, synths};
 use self::settings::WaveShape;
 pub(crate) use self::sound::*;
 use super::chip::{SweepDirection, DUTY, NOISE};
-use super::pictures::{note, sweep};
+use super::pictures::{sound_entry, sweep};
 use super::{
     built, no_techniques, text as shared, tuned, Aliasing, ChipChannel, GlideSupport,
     OscillatorCount, OscillatorEntry, Polyphony, Suitability, Tracking,
@@ -92,7 +92,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     part_config: Some(&super::ONE_VOICE),
     presets: presets::PRESETS,
     pictures: PicturePlan::Pictures(&[
-        note(MovedBy::Every),
+        sound_entry(MovedBy::Every, wave_drawn),
         sweep(MovedBy::EveryBut(const { &[DUTY.id(), WAVE_SHAPE.id(), NOISE.id()] }), sweep_drawn),
     ]),
     gain_decibels: 0.2,

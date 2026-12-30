@@ -14,10 +14,10 @@ use super::settings::PocketOscillators;
 use super::{noise, CHIP_VOICE, SWEEP_DIRECTION, SWEEP_PACE, SWEEP_STEP, WAVE_SHAPE};
 use crate::dsp::steps::StepKernel;
 use crate::dsp::{OCTAVE, SEMITONES_AN_OCTAVE};
-use crate::pictures::{Picture, PictureInputs};
+use crate::pictures::{DrawnSound, Picture, PictureInputs};
 use crate::synth::oscillators::chip::{duty_share, nearest_clock, SweepDirection, DUTY, NOISE};
 use crate::synth::oscillators::phases::{Paces, PhaseEdge, Phases};
-use crate::synth::oscillators::pictures::{drawn_pitch, sweep_picture};
+use crate::synth::oscillators::pictures::{drawn_noise, drawn_pitch, steady_note, sweep_picture};
 use crate::synth::oscillators::wave_tables::WaveTables;
 use crate::synth::oscillators::{
     frequency_of, tables, wrapped, ChipChannel, CompiledOscillators, OscillatorState, SampledNote,
@@ -106,6 +106,13 @@ pub(crate) fn register_of(clock: f64, pitch: f64) -> i64 {
 /// The nearest value the register can take.
 fn nearest_register(period: f64) -> i64 {
     (period.round() as i64).clamp(0, LONGEST_PERIOD)
+}
+
+pub(super) fn wave_drawn(inputs: &PictureInputs<'_>) -> DrawnSound {
+    match CHIP_VOICE.value_in(inputs.part) {
+        ChipChannel::Noise => drawn_noise(inputs, NOISE_STEPS_PER_CYCLE),
+        ChipChannel::Pulse | ChipChannel::Wave => steady_note(inputs),
+    }
 }
 
 /// The picture of how the sweep moves a note's pitch.
