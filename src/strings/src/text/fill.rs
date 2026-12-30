@@ -38,6 +38,7 @@ pub const DOUBLED: &str = "doubled";
 pub const DROPOUTS: &str = "dropouts";
 pub const DRUM: &str = "drum";
 pub const END: &str = "end";
+pub const ENDINGS: &str = "endings";
 pub const ERROR: &str = "error";
 pub const FEWEST: &str = "fewest";
 pub const FILE: &str = "file";

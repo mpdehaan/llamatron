@@ -2575,7 +2575,7 @@
    no other background clears it; each one's own rule gives its text's color. */
 .chevron,
 .panel-head,
-.settings-window > .subwindow-head,
+.with-title-bar > .subwindow-head,
 .page-legend-keys,
 .status.refusal {
   background: var(--glass-ink);
@@ -2593,6 +2593,7 @@
 .character-grid .role-Cursor,
 .track-half.cursor,
 :is(.llama, .context-cell).shown,
+.name-box:focus,
 .bar-button.lit:not(.page-marks *),
 .bar-button.cursor:not(.top-bar *) {
   background-color: var(--lit-fill);
@@ -2607,6 +2608,7 @@
 .section-heading.cursor .cell,
 .character-grid .role-Cursor,
 .track-half.cursor,
+.name-box:focus,
 .bar-button.cursor:not(.top-bar *) {
   box-shadow: var(--cursor-line);
 }

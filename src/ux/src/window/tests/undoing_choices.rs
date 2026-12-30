@@ -19,16 +19,18 @@ use llamatron_strings::labels;
 use llamatron_strings::text::window::MSG_WINDOW_NEW_SONG_ROW;
 
 use crate::testing::constants::{
-    EVERY_DIALOG_FOLDER, JUMP_KEY, MANIPULATE_KEY, NEW_SONG, REDO_KEY, TEST_SCENE, TEST_SET,
-    TEST_TRACK, UNDO_FOLDER, UNDO_KEY,
+    EVERY_DIALOG_FOLDER, JUMP_KEY, MANIPULATE_KEY, NEW_SONG, REDO_KEY, TEST_SCENE, TEST_TRACK,
+    UNDO_FOLDER, UNDO_KEY,
 };
 use crate::testing::live_pages::address_of_each_kind;
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
 use crate::window::tests::adding_groups::setlist;
 use crate::window::tests::choose;
-use crate::window::tests::import_midi::{chosen, move_to_field, open_import, STEP_UP};
+use crate::window::tests::import_midi::{dropped, move_to_field, open_import, STEP_UP};
 
+/// A MIDI file that is nowhere, whose import is refused in a notice.
+const NO_SUCH_MIDI: &str = "no_such_file.mid";
 /// The other key of Redo.
 const REDO_KEY_ON_MAC: Key = Key::ShiftCommand('z');
 /// The key that names what a page shows.
@@ -241,8 +243,7 @@ const DIALOGS: [UiDialogOpening; 7] = [
         reader.press(Key::F1);
     }),
     ("a notice", |reader| {
-        reader.send(choose(Command::ImportMidi));
-        reader.send(chosen(Path::new(TEST_SET)));
+        reader.send(dropped(Path::new(NO_SUCH_MIDI)));
     }),
     ("an import", |reader| {
         open_import(reader, EVERY_DIALOG_FOLDER);

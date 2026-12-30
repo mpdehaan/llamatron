@@ -19,7 +19,8 @@ use crate::commands::outcome::Outcome;
 use crate::commands::pending_object::SharedPending;
 use crate::fields::field_edits::FieldEdit;
 use crate::file::exports::ExportOffer;
-use crate::file::set_file::{SavedCopy, SetFile};
+use crate::file::file_job::WrittenFile;
+use crate::file::set_file::SetFile;
 use crate::objects::ids::{SceneId, TrackId};
 use crate::objects::pattern::hit_edits::KitPlace;
 use crate::objects::pattern::note_edits::{NoteDrag, NotePlace};
@@ -30,18 +31,17 @@ use crate::objects::song::clip_patterns::DropPlace;
 use crate::objects::song::clipboard::{ArrangeItem, ArrangePlace, Taking};
 use crate::pages::own_editors::EditedSetting;
 
-/// What an operation acts on: the current song; a pattern as its page stands, the cursor on a step; what Arrange's
-/// cursor is on, with whether the song is playing; a place on Arrange to paste what the clipboard holds, with how it
+/// What an operation acts on: the current song; a pattern as its page is now, the cursor on a step; what Arrange's
+/// cursor is on, with whether the song is playing; a place on Arrange to paste what the clipboard contains, with how it
 /// came there; an item a list shows, with whether the song is playing; a scene or a track dragged onto another of its
 /// kind; a clip dragged from its cell onto another; the place of Arrange a pattern is dragged onto; a row of the list a
-/// target shows, counted from 0; the place of a new track, after a track or last, with
-/// whether it goes among the drums; the place of a new scene, after a scene or last; a part of a sound to put back; a
-/// kit's voice of a sound, counted from 1; an instrument, by its key; the set's file as the program holds it; a set file to open over it, by its
-/// path; a copy of the set to save at a path; a group of patterns by its name; the kinds of export the program
-/// offers; the note the piano roll's cursor is on; a note
-/// dragged on the piano roll; the hit a kit's grid's cursor is on; a step of a pattern with what is written to its
-/// rows; a setting edited on its own editor, or typed in a box where no page shows it; or an object a person fills in
-/// before it changes the set.
+/// target shows, counted from 0; the place of a new track, after a track or last, with whether it goes among the drums;
+/// the place of a new scene, after a scene or last; a part of a sound to put back; a kit's voice of a sound, counted
+/// from 1; an instrument, by its key; the set's file as the program knows it; a set file to open over it, by its path; a
+/// file, or a folder of files, to write at a path; a group of patterns by its name; the kinds of export the program
+/// offers; the note the piano roll's cursor is on; a note dragged on the piano roll; the hit a kit's grid's cursor is
+/// on; a step of a pattern with what is written to its rows; a setting edited on its own editor, or typed in a box where
+/// no page shows it; or an object a person fills in before it changes the set.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Target {
     Song,
@@ -66,7 +66,7 @@ pub enum Target {
     Reset(SoundReset),
     File(SetFile),
     Opening { file: SetFile, path: String },
-    SavingCopy(SavedCopy),
+    Writing(WrittenFile),
     Exports(Vec<ExportOffer>),
     Edited(EditedSetting),
     Pending(SharedPending),

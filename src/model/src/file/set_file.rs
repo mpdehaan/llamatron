@@ -1,22 +1,27 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The set's file as the program holds it, and the operations on it that only the program carries out: Save, Open,
-//! New and Quit, each asking first as the file stands.
+//! The set's file as the program knows it, and the operations on files that only the program can do: Save, the writing
+//! of a file chosen, Open, New and Quit, each asking first where the set or its file needs it.
+
+use std::path::Path;
 
 use llamatron_core::editing::refused::Refused;
-use llamatron_strings::text::labels::{
-    PageName, MSG_NEW_SET_BUTTON, MSG_QUIT_WITHOUT_SAVING_BUTTON, MSG_SAVE_AS_BUTTON,
-    MSG_SAVE_THEN_QUIT_BUTTON,
-};
+use llamatron_strings::text::files;
+use llamatron_strings::text::labels::{PageName, MSG_NEW_SET_BUTTON};
+use llamatron_strings::text::window::ActionTitle;
 use llamatron_strings::{fill, messages, named};
 
 use crate::addresses::scope::ReadScope;
-use crate::commands::dialog::{Answer, Dialog};
+use crate::commands::bars::{CANCEL_FIRST_BUTTONS, UNSAVED_SET_BUTTONS};
+use crate::commands::command::Command;
+use crate::commands::dialog::{Answer, Dialog, FileQuestion};
 use crate::commands::operation::{Change, Operation, Request, Target};
-use crate::commands::outcome::{Outcome, ProgramRequest, Status};
+use crate::commands::outcome::{AfterSaving, Outcome, ProgramRequest, Status};
+use crate::commands::pending_object::AnswerTitles;
+use crate::file::file_job::ListedFiles;
 
-/// The set's file as the program holds it: its path, none before it is first saved; whether the set has changes not
+/// The set's file as the program knows it: its path, none before it is first saved; whether the set has changes not
 /// saved; whether the file is protected; whether it contains the set as it is now; and whether it was changed elsewhere
 /// since it was opened or saved here.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -28,20 +33,13 @@ pub struct SetFile {
     pub is_changed_elsewhere: bool,
 }
 
-/// A copy of the set to save at a path, and whether a file is there that a person has not been asked about.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct SavedCopy {
-    pub path: String,
-    pub overwrites: bool,
-}
+/// Write what a job writes at the path chosen: asked first where it replaces something that is there, then written.
+pub static WRITE_FILE: Operation =
+    Operation::asks_once(PageName::SAVE, replacing_question, Change::Request(write_file));
 
-/// Save a copy at the path chosen: asked first where it writes over a file nothing asked about yet, then written.
-pub static SAVE_COPY: Operation =
-    Operation::asks_once(MSG_SAVE_AS_BUTTON, copy_question, Change::Request(save_copy));
-
-/// Save: asked first, of a protected file, whether to save a copy, and of a file changed elsewhere, whether to write
-/// over it; then the system's chooser asked where a set with no file or a copy goes, the set marked saved where its file
-/// already contains it, as the status says, or else written to its file.
+/// Save the set in its own file: asked first, of a file changed elsewhere, whether to write over it; then the set marked
+/// saved where its file already contains it, as the status says, or else written to its file. Where a set with no file,
+/// or with a protected one, goes is asked.
 pub static SAVE: Operation =
     Operation::asks_once(PageName::SAVE, save_question, Change::Request(save));
 
@@ -49,13 +47,38 @@ pub static SAVE: Operation =
 pub static OPEN: Operation =
     Operation::asks_once(PageName::OPEN, unsaved_question, Change::Request(open));
 
-/// New: asked first where the set has unsaved changes, then a new set started.
+/// New: asked first, where the set has unsaved changes, whether to save them; then a new set started.
 pub static NEW_SET: Operation =
-    Operation::asks_once(MSG_NEW_SET_BUTTON, unsaved_question, Change::Request(new_set));
+    Operation::asks_once(MSG_NEW_SET_BUTTON, new_set_question, Change::Request(new_set));
 
-/// Quit: where the set has unsaved changes, a choice between quitting without saving and saving first; then quitting.
+/// Quit: asked first, where the set has unsaved changes, whether to save them; then the program quits.
 pub static QUIT: Operation =
-    Operation::asks_once(PageName::QUIT, quit_choice, Change::Request(quit));
+    Operation::asks_once(PageName::QUIT, quit_question, Change::Request(quit));
+
+/// The words a person who leaves a set with unsaved changes is asked by: the question's title, the command it is asked
+/// for, and the titles of the answers that save the set first and that discard its changes.
+struct LeavingWords {
+    title: &'static str,
+    command: Command,
+    save: &'static str,
+    discard: &'static str,
+}
+
+/// Quit's words.
+const QUIT_WORDS: LeavingWords = LeavingWords {
+    title: files::MSG_QUIT_TITLE,
+    command: Command::Quit,
+    save: files::MSG_SAVE_THEN_QUIT_BUTTON,
+    discard: files::MSG_QUIT_WITHOUT_SAVING_BUTTON,
+};
+
+/// New's words.
+const NEW_SET_WORDS: LeavingWords = LeavingWords {
+    title: files::MSG_NEW_SET_TITLE,
+    command: Command::NewSet,
+    save: files::MSG_SAVE_THEN_NEW_SET_BUTTON,
+    discard: files::MSG_NEW_SET_WITHOUT_SAVING_BUTTON,
+};
 
 /// The set's file a request acts on.
 fn set_file(target: &Target) -> Option<&SetFile> {
@@ -65,29 +88,33 @@ fn set_file(target: &Target) -> Option<&SetFile> {
     }
 }
 
-/// Save's question, as the file is now: whether to save a copy of a protected file, or to write over one changed
-/// elsewhere; none where it saves without asking.
+/// The name of the file or folder at a path; the path where it has no name.
+fn name_at(path: &str) -> String {
+    let name = Path::new(path).file_name();
+    name.map_or_else(|| path.to_string(), |name| name.to_string_lossy().to_string())
+}
+
+/// Save's question, as the file is now: whether to write over one changed elsewhere; none where it saves without asking.
 fn save_question(_: ReadScope<'_>, target: &Target) -> Result<Option<Dialog>, Refused> {
     let Some(file) = set_file(target) else { return Ok(None) };
     let Some(path) = &file.path else { return Ok(None) };
-    let words = [(fill::PATH, path.as_str().into())];
-    let question = if file.is_protected {
-        let lines = vec![
-            named(messages::MSG_PROTECTED_EXPLAINED, &words),
-            messages::MSG_PROTECTED_SAVE_COPY_QUESTION.to_string(),
-        ];
-        Dialog::yes_no(messages::MSG_PROTECTED_TITLE.to_string(), lines)
-    } else if file.is_changed_elsewhere && !file.holds_set {
-        let lines = vec![named(messages::MSG_FILE_CHANGED_ELSEWHERE_QUESTION, &words)];
-        Dialog::yes_no(messages::MSG_FILE_CHANGED_ELSEWHERE_TITLE.to_string(), lines)
-    } else {
+    if file.is_protected || !file.is_changed_elsewhere || file.holds_set {
         return Ok(None);
-    };
-    Ok(Some(question))
+    }
+    let line = files::MSG_FILE_CHANGED_ELSEWHERE;
+    let question = replacing_file(path, Command::Save);
+    let title = files::MSG_FILE_CHANGED_ELSEWHERE_TITLE;
+    Ok(Some(Dialog::about_file(title, line, question, CANCEL_FIRST_BUTTONS)))
 }
 
-/// Save, as the file stands: where a set with no file or a copy of a protected one goes asked of the system's chooser;
-/// a file holding the set marked saved, the status saying so; else the set written to its file.
+/// What a question whether to replace the file or folder at a path shows, for a command: Replace, or Cancel.
+fn replacing_file(path: &str, command: Command) -> FileQuestion {
+    let titles = AnswerTitles { accept: files::MSG_REPLACE_BUTTON, refuse: ActionTitle::CANCEL };
+    FileQuestion { icon: command.icon(), name: name_at(path), titles, discard: None }
+}
+
+/// Save, as the file is now: where a set with no file or a copy of a protected one goes asked; a file containing the set
+/// marked saved, the status saying so; else the set written to its file.
 fn save(request: &Request) -> Outcome {
     let Some(file) = set_file(&request.target) else { return Outcome::default() };
     match &file.path {
@@ -101,17 +128,24 @@ fn save(request: &Request) -> Outcome {
     }
 }
 
-/// Whether to write a copy over the file at its path; none where there is nothing to ask about.
-fn copy_question(_: ReadScope<'_>, target: &Target) -> Result<Option<Dialog>, Refused> {
-    let Target::SavingCopy(copy) = target else { return Ok(None) };
-    let question = Dialog::overwrite(messages::MSG_OVERWRITE_FILE_TITLE, &copy.path);
-    Ok(copy.overwrites.then_some(question))
+/// Whether to replace the file, or the files in the folder, that is there already; none where nothing is.
+fn replacing_question(_: ReadScope<'_>, target: &Target) -> Result<Option<Dialog>, Refused> {
+    let Target::Writing(file) = target else { return Ok(None) };
+    if !file.exists {
+        return Ok(None);
+    }
+    let line = match file.job.listed {
+        ListedFiles::OfKind(_) => files::MSG_FILE_EXISTS,
+        ListedFiles::None => files::MSG_STEMS_EXIST,
+    };
+    let question = replacing_file(&file.path, file.job.command);
+    Ok(Some(Dialog::about_file(file.job.title, line, question, CANCEL_FIRST_BUTTONS)))
 }
 
-/// The program asked to write the copy at its path.
-fn save_copy(request: &Request) -> Outcome {
-    let Target::SavingCopy(copy) = &request.target else { return Outcome::default() };
-    Outcome::requesting(ProgramRequest::WriteCopy(copy.path.clone()))
+/// The program asked to write at the path chosen.
+fn write_file(request: &Request) -> Outcome {
+    let Target::Writing(file) = &request.target else { return Outcome::default() };
+    Outcome::requesting(ProgramRequest::WriteTo(file.path.clone()))
 }
 
 /// Whether to go on where the set has unsaved changes, which would be lost; none where it has none.
@@ -130,21 +164,39 @@ fn open(request: &Request) -> Outcome {
     Outcome::requesting(ProgramRequest::Open(path.clone()))
 }
 
-/// A new set started.
-fn new_set(_: &Request) -> Outcome {
-    Outcome::requesting(ProgramRequest::NewSet)
+/// Whether to save a set with unsaved changes before it is left, naming its file; none where it has none.
+fn leaving_question(target: &Target, words: &LeavingWords) -> Option<Dialog> {
+    let file = set_file(target).filter(|file| file.is_dirty)?;
+    let name = file.path.as_deref().map_or_else(|| files::MSG_THIS_SET.to_string(), name_at);
+    let titles = AnswerTitles { accept: words.save, refuse: ActionTitle::CANCEL };
+    let icon = words.command.icon();
+    let question = FileQuestion { icon, name, titles, discard: Some(words.discard) };
+    let line = files::MSG_SET_HAS_CHANGES;
+    Some(Dialog::about_file(words.title, line, question, UNSAVED_SET_BUTTONS))
 }
 
-/// Quit's choice where the set has unsaved changes: quitting without saving, or saving first.
-fn quit_choice(_: ReadScope<'_>, target: &Target) -> Result<Option<Dialog>, Refused> {
-    let is_dirty = set_file(target).is_some_and(|file| file.is_dirty);
-    let answers = [MSG_QUIT_WITHOUT_SAVING_BUTTON, MSG_SAVE_THEN_QUIT_BUTTON];
-    Ok(is_dirty.then(|| Dialog::of_words(messages::MSG_QUIT_WITHOUT_SAVING_TITLE, answers)))
+/// New's question.
+fn new_set_question(_: ReadScope<'_>, target: &Target) -> Result<Option<Dialog>, Refused> {
+    Ok(leaving_question(target, &NEW_SET_WORDS))
 }
 
-/// Quitting, once the set is saved where that was chosen, else at once.
+/// Quit's question.
+fn quit_question(_: ReadScope<'_>, target: &Target) -> Result<Option<Dialog>, Refused> {
+    Ok(leaving_question(target, &QUIT_WORDS))
+}
+
+/// A new set started, once the set is saved where that was answered, else at once.
+fn new_set(request: &Request) -> Outcome {
+    Outcome::requesting(match request.answers.first() {
+        Some(Answer::Yes) => ProgramRequest::SaveThen(AfterSaving::NewSet),
+        _ => ProgramRequest::NewSet,
+    })
+}
+
+/// Quitting, once the set is saved where that was answered, else at once.
 fn quit(request: &Request) -> Outcome {
-    let saves_first = request.answers.first() == Some(&Answer::Word(MSG_SAVE_THEN_QUIT_BUTTON));
-    let quitting = if saves_first { ProgramRequest::SaveThenQuit } else { ProgramRequest::Quit };
-    Outcome::requesting(quitting)
+    Outcome::requesting(match request.answers.first() {
+        Some(Answer::Yes) => ProgramRequest::SaveThen(AfterSaving::Quit),
+        _ => ProgramRequest::Quit,
+    })
 }

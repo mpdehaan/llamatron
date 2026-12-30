@@ -164,6 +164,14 @@
   /* The title bar of a window of settings, and the X at its right end. */
   --window-title-height: round(calc(36px * var(--glass-scale)), 1px);
   --window-close-size: round(calc(24px * var(--glass-scale)), 1px);
+  /* The dialog that asks for a file: its share of the window's width and of its height, a row of its list, and the
+     cells of a row's date and time and of its size; and the width of a question about a file. */
+  --folder-dialog-width: 61%;
+  --folder-dialog-height: 60%;
+  --folder-row-line: round(calc(29px * var(--glass-scale)), 1px);
+  --folder-date-cells: 16;
+  --folder-size-cells: 6;
+  --question-width: calc(640px * var(--glass-scale));
   /* The words of a refusal, and in a part's picture what the cursor is on: the glass's own color, nearly white. */
   --light-ink: color-mix(in srgb, white 85%, var(--glass-backlight));
   /* Text and lines over what else is filled dark; the ink's tints: a rule inside a box and the light one between its
@@ -433,6 +441,7 @@
     --setting-line: round(calc(29px * var(--glass-scale)), 1px);
     --tiled-setting-line: var(--setting-line);
     --box-gap-down: round(calc(10px * var(--glass-scale)), 1px);
+    --folder-dialog-width: 75%;
     /* The values are a cell nearer to their labels than in a wider window. */
     --label-value-gap: 2ch;
     --page-legend-size: calc(14px * var(--glass-scale));

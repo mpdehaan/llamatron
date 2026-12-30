@@ -65,9 +65,8 @@ The application's code is compiled with these libraries:
 | [thiserror](https://github.com/dtolnay/thiserror) | David Tolnay | MIT or Apache-2.0 | The error types of the sound output, the MIDI outputs and FluidSynth (`src/backend/src/`) |
 | [log](https://github.com/rust-lang/log) | the Rust Project Developers | MIT or Apache-2.0 | The warnings of the sound output and the MIDI outputs (`src/backend/src/`) |
 | [Tauri](https://github.com/tauri-apps/tauri), with its [wry](https://github.com/tauri-apps/wry) and [tao](https://github.com/tauri-apps/tao) | the Tauri Programme within The Commons Conservancy; tao with the winit contributors | MIT or Apache-2.0 (tao Apache-2.0) | The application itself: the system's web engine showing the page, and the calls between the page and llamatron (`src/ux/tauri/`) |
-| [Tauri's dialog plugin](https://github.com/tauri-apps/plugins-workspace), with its file system plugin | the Tauri Programme within The Commons Conservancy | MIT or Apache-2.0 | The system's own chooser of files and folders, from Open… and Export (`src/ux/tauri/src/file_chooser.rs`) |
-| [rfd](https://github.com/PolyMeilex/rfd) | Bartłomiej Maryńczak | MIT | The dialog plugin's way to the system's chooser |
-| [objc2](https://github.com/madsmtm/objc2), with objc2-app-kit and objc2-uniform-type-identifiers | Mads Marquart | MIT (objc2-app-kit and objc2-uniform-type-identifiers Zlib, Apache-2.0 or MIT) | Asking macOS for its own About panel (`src/ux/tauri/src/platform.rs`), and the chooser's file kinds; a VST3 plugin's own window (`src/plugin_host/src/hosting/window.rs`) |
+| [chrono](https://github.com/chronotope/chrono) | Kang Seonghoon and contributors | MIT or Apache-2.0 | The date and time of each file, as the dialogs that choose a file show it (`src/strings/src/file_text.rs`) |
+| [objc2](https://github.com/madsmtm/objc2), with objc2-app-kit | Mads Marquart | MIT (objc2-app-kit Zlib, Apache-2.0 or MIT) | Asking macOS for its own About panel (`src/ux/tauri/src/platform.rs`); a VST3 plugin's own window (`src/plugin_host/src/hosting/window.rs`) |
 | [vst3](https://github.com/coupler-rs/vst3-rs), with com-scrape-types | Micah Johnston | MIT or Apache-2.0 | The VST3 interfaces, generated from Steinberg's headers, that llamatron's own hosting of a plugin calls and implements (`src/plugin_host/src/hosting/`) |
 | [core-foundation](https://github.com/servo/core-foundation-rs) | the Servo Project Developers | MIT or Apache-2.0 | Opening a VST3 plugin's bundle on macOS (`src/plugin_host/src/hosting/module.rs`) |
 | [option-ext](https://github.com/soc/option-ext) | Simon Ochsenreither | MPL-2.0 | A helper of the library that finds the system's folders for Tauri, built into the application's program; its source is on crates.io under its license |
@@ -737,8 +736,6 @@ objc2-io-surface 0.3.2, Zlib OR Apache-2.0 OR MIT, https://github.com/madsmtm/ob
     (its package names nobody; see its address)
 objc2-quartz-core 0.3.2, Zlib OR Apache-2.0 OR MIT, https://github.com/madsmtm/objc2
     (its package names nobody; see its address)
-objc2-uniform-type-identifiers 0.3.2, Zlib OR Apache-2.0 OR MIT, https://github.com/madsmtm/objc2
-    (its package names nobody; see its address)
 objc2-web-kit 0.3.2, Zlib OR Apache-2.0 OR MIT, https://github.com/madsmtm/objc2
     (its package names nobody; see its address)
 parking_lot 0.12.5, MIT OR Apache-2.0, https://github.com/Amanieu/parking_lot
@@ -780,8 +777,6 @@ regex-automata 0.4.19, MIT OR Apache-2.0, https://github.com/rust-lang/regex
     Copyright (c) 2014 The Rust Project Developers
 regex-syntax 0.8.12, MIT OR Apache-2.0, https://github.com/rust-lang/regex
     Copyright (c) 2014 The Rust Project Developers
-rfd 0.18.0, MIT, https://github.com/PolyMeilex/rfd
-    Copyright (c) 2022 Bartłomiej Maryńczak
 rtrb 0.3.6, MIT OR Apache-2.0, https://github.com/mgeier/rtrb
 rustc-hash 2.1.4, Apache-2.0 OR MIT, https://github.com/rust-lang/rustc-hash
 rustfft 6.4.1, MIT OR Apache-2.0, https://github.com/ejmahler/RustFFT
@@ -854,10 +849,6 @@ tauri 2.13.0, Apache-2.0 OR MIT, https://github.com/tauri-apps/tauri
 tauri-codegen 2.8.0, Apache-2.0 OR MIT, https://github.com/tauri-apps/tauri
     Copyright (c) 2017 - Present Tauri Apps Contributors
 tauri-macros 2.8.0, Apache-2.0 OR MIT, https://github.com/tauri-apps/tauri
-    Copyright (c) 2017 - Present Tauri Apps Contributors
-tauri-plugin-dialog 2.9.0, Apache-2.0 OR MIT, https://github.com/tauri-apps/plugins-workspace
-    Copyright (c) 2017 - Present Tauri Apps Contributors
-tauri-plugin-fs 2.8.0, Apache-2.0 OR MIT, https://github.com/tauri-apps/plugins-workspace
     Copyright (c) 2017 - Present Tauri Apps Contributors
 tauri-runtime 2.13.0, Apache-2.0 OR MIT, https://github.com/tauri-apps/tauri
     Copyright (c) 2017 - Present Tauri Apps Contributors

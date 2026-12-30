@@ -4,6 +4,7 @@
 //! Whether a command can be used where the person is: the facts of where the person is that a command's availability
 //! reads, the part of the program whose commands a command is one of, and the rule each command declares.
 
+use crate::commands::command::Command;
 use crate::pages::sidebar_modes::SidebarMode;
 
 /// Whether a command can be used: it can; it is on already, shown lit and taking no key, such as Play while playing;
@@ -120,24 +121,37 @@ pub enum Fact {
     HasName,
     OnMovableRow,
     CarryingRow,
+    CanDiscard,
+    CanMakeFolder,
 }
 
-/// The facts that are true where the person is, and which mode's list the sidebar has open, which a front end gathers
-/// once for every command it asks of.
+/// The facts that are true where the person is, which mode's list the sidebar has open, and which command the dialog
+/// open asks a file for, which a front end gathers once for every command it asks of.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct CommandContext {
     facts: u128,
     open_mode: Option<SidebarMode>,
+    asking_file: Option<Command>,
 }
 
 impl CommandContext {
-    /// Where the given facts are true, and no other, no list of the sidebar open.
+    /// Where the given facts are true, and no other, no list of the sidebar open and no file asked for.
     pub fn of(facts: impl IntoIterator<Item = (Fact, bool)>) -> CommandContext {
         let facts = facts
             .into_iter()
             .filter(|(_, is_true)| *is_true)
             .fold(0, |bits, (fact, _)| bits | fact.bit());
-        CommandContext { facts, open_mode: None }
+        CommandContext { facts, open_mode: None, asking_file: None }
+    }
+
+    /// The same facts, with the dialog open that a command asks a file by, or none.
+    pub fn with_file_asked_for(self, asking_file: Option<Command>) -> CommandContext {
+        CommandContext { asking_file, ..self }
+    }
+
+    /// Whether the dialog open asks a file for a command.
+    pub fn asks_file_for(&self, command: Command) -> bool {
+        self.asking_file == Some(command)
     }
 
     /// The same facts, with the list of a mode of the sidebar open, or none.

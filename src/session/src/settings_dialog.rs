@@ -324,8 +324,9 @@ mod tests {
         let mut session = SetSession::new(wizard_song());
         let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join(WORKING_FOLDER);
         std::fs::create_dir_all(&folder).expect("the folder is made");
-        let file =
-            ExportKind::GeneralMidi.write(&session.document, &folder, &ExportProgress::default());
+        let kind = ExportKind::GeneralMidi;
+        let target = kind.target_in(&session.document, &folder);
+        let file = kind.write(&session.document, &target, &ExportProgress::default());
         let file = file.expect("the song exports").display().to_string();
         assert!(session.take_dropped(file).is_none(), "a MIDI file asks for its import");
         session

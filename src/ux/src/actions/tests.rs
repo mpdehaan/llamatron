@@ -8,9 +8,10 @@ use std::collections::HashSet;
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::availability::{Availability, CommandScope};
 use llamatron_model::commands::bars::{
-    Bar, CONFIRM_BUTTONS, DIALOG_BUTTONS, INSTRUMENT_BUTTONS, ITEM_BUTTONS, LATENCY_BUTTONS,
-    LEGEND_BUTTONS, MIDI_DEVICE_BUTTONS, NOTICE_BUTTONS, PLUGIN_BUTTONS, PROGRESS_BUTTONS,
-    SET_PAGE_BUTTONS, SIDEBAR_FOOT, TOP_BAR_ORDER,
+    Bar, CANCEL_FIRST_BUTTONS, CONFIRM_BUTTONS, DIALOG_BUTTONS, INSTRUMENT_BUTTONS, ITEM_BUTTONS,
+    LATENCY_BUTTONS, LEGEND_BUTTONS, MIDI_DEVICE_BUTTONS, NOTICE_BUTTONS, PLUGIN_BUTTONS,
+    PROGRESS_BUTTONS, SET_PAGE_BUTTONS, SIDEBAR_FOOT, TOP_BAR_ORDER, UNSAVED_SET_BUTTONS,
+    WRITE_FILE_BUTTONS,
 };
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::menus::{Menu, MenuEntry, SystemMenuItem, MENU_BAR};
@@ -75,6 +76,9 @@ fn all_bars() -> impl Iterator<Item = Bar> {
         DIALOG_BUTTONS,
         SET_PAGE_BUTTONS,
         CONFIRM_BUTTONS,
+        CANCEL_FIRST_BUTTONS,
+        WRITE_FILE_BUTTONS,
+        UNSAVED_SET_BUTTONS,
         INSTRUMENT_BUTTONS,
         LEGEND_BUTTONS,
         PLUGIN_BUTTONS,
@@ -99,11 +103,19 @@ fn listed() -> Vec<Command> {
 /// Every action a bar or a menu lists is in the table, and listed once among the bars and once among the menus (the
 /// keys list is both the top bar's Keys button and the Help menu's item, 1269); the New, Open and Save under the set's
 /// page's Set tab repeat the top bar's on purpose, and the Copy and Delete under an item's page the sidebar's foot's,
-/// each acting on its own region's item (3439); and Cancel is under an export's progress as in a dialog that asks.
+/// each acting on its own region's item (3439); Cancel is under an export's progress as in a dialog that asks; and the
+/// dialogs about files have the answers of a dialog that asks to confirm, each in its own order.
 #[test]
 fn every_action_a_bar_or_menu_lists_is_listed_once_and_every_other_has_a_key() {
     let listed = listed();
-    let repeats = [SET_PAGE_BUTTONS, ITEM_BUTTONS, PROGRESS_BUTTONS];
+    let repeats = [
+        SET_PAGE_BUTTONS,
+        ITEM_BUTTONS,
+        PROGRESS_BUTTONS,
+        CANCEL_FIRST_BUTTONS,
+        WRITE_FILE_BUTTONS,
+        UNSAVED_SET_BUTTONS,
+    ];
     let bars: Vec<Command> =
         all_bars().filter(|bar| !repeats.contains(bar)).flat_map(Bar::commands).collect();
     let menus: Vec<Command> = MENU_BAR.iter().flat_map(Menu::commands).collect();

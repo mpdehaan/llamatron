@@ -236,6 +236,11 @@ dragged from the sidebar onto Compare with is chosen.
   at either end, `Tab` and `Shift+Tab` the tab after and before, round past either end, as on Help, and a click on a tab
   shows it
 - A question: Left and Right move between YES and NO · `ENTER` answers · `ESC` refuses
+- The question before quitting or a new set, and the one before a file is replaced: Left and Right move along its buttons
+  · `ENTER` presses the one the cursor is on · `ESC` Cancel
+- The dialog that chooses a file or a folder (Open, Save, Import MIDI, an export): typing goes to Name · Up and Down move
+  along the rows · `ENTER` opens the folder chosen, shows the folder typed, or presses the main button · `Tab` and
+  `Shift+Tab` move between Name and the buttons, Left and Right along the buttons · `ESC` Cancel
 - A box to type in: typing · `ENTER` OK · `ESC` Cancel
 - A box of several lines (a pattern's Words, the Description of the set and of a song): typing, `ENTER` a new line · `ESC` and
   a click outside it keep what is typed, the cursor staying on the field · `Tab` keeps what is typed, the cursor moving

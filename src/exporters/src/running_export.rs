@@ -23,22 +23,22 @@ pub struct RunningExport {
 }
 
 impl RunningExport {
-    /// Start writing the current song's export of a kind into a folder, from a copy of the set as it is now, once an
+    /// Start writing the current song's export of a kind to its target, from a copy of the set as it is now, once an
     /// export cancelled before it has ended; refused where the system cannot start its thread.
     pub fn start(
         kind: ExportKind,
         document: &Document,
-        folder: &Path,
+        target: &Path,
         cancelled: Option<RunningExport>,
     ) -> Result<RunningExport, ExportError> {
         let progress = ExportProgress::default();
-        let (copy, folder, shown) = (document.to_copy(), folder.to_path_buf(), progress.clone());
+        let (copy, target, shown) = (document.to_copy(), target.to_path_buf(), progress.clone());
         let thread = Builder::new().name(THREAD_NAME.to_string()).spawn(move || {
             if let Some(cancelled) = cancelled {
                 // What a cancelled export says of itself is not told.
                 let _ = cancelled.thread.join();
             }
-            kind.write(&copy, &folder, &shown)
+            kind.write(&copy, &target, &shown)
         })?;
         Ok(RunningExport { progress, thread })
     }

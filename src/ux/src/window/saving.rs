@@ -1,22 +1,20 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Save, Save As and Quit in the window, run as the model's operations on the set's file, and the system chooser's
-//! answer: what a save or an export says stands in the status; why one could not, in a dialog on the glass.
+//! Save and Quit in the window, run as the model's operations on the set's file, and a file dropped on it: what a save
+//! or an export says is shown in the status; why one could not, in a dialog on the glass.
 
 use std::path::Path;
 
 use llamatron_core::editing::refused::Refused;
-use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::operation::{Operation, Request, Target};
-use llamatron_model::file::set_file::{QUIT, SAVE, SAVE_COPY};
-use llamatron_session::file_chooser::Chosen;
+use llamatron_model::file::set_file::{QUIT, SAVE};
 
 use crate::window::UiWindow;
 
 impl UiWindow {
-    /// Quit, asking first where the set has unsaved changes: quit without saving, or save and then quit; the picker's
-    /// Cancel keeps the window.
+    /// Quit, asking first where the set has unsaved changes: save and then quit, or quit without saving; Cancel leaves the
+    /// window as it was.
     pub(crate) fn quit(&mut self) {
         self.run_on_set_file(&QUIT);
     }
@@ -31,29 +29,10 @@ impl UiWindow {
         self.run_on_set_file(&SAVE);
     }
 
-    /// A file chosen in the system's chooser.
-    pub(crate) fn take_chosen(&mut self, path: Option<String>) {
-        let chosen = self.session.take_chosen(path);
-        self.act_on_file(chosen);
-    }
-
     /// A file dropped on the window.
     pub(crate) fn take_dropped(&mut self, path: String) {
-        let dropped = self.session.take_dropped(path);
-        self.act_on_file(dropped);
-    }
-
-    /// Do what a file chosen or dropped led to: a copy of the set saved, or why it cannot be; an export written; or the
-    /// set file opened.
-    fn act_on_file(&mut self, chosen: Option<Chosen>) {
-        match chosen {
-            Some(Chosen::Copy(copy)) => {
-                self.run_operation(&SAVE_COPY, Request::new(Target::SavingCopy(copy)));
-            }
-            Some(Chosen::Refused(refused)) => self.session.show_refusal(refused),
-            Some(Chosen::Export { kind, folder }) => self.write_export(kind, &folder),
-            Some(Chosen::SetFile(path)) => self.open_set_file(path),
-            None => {}
+        if let Some(set_file) = self.session.take_dropped(path) {
+            self.open_set_file(set_file);
         }
     }
 
@@ -63,23 +42,21 @@ impl UiWindow {
         self.tell_saved(written);
     }
 
-    /// Write the set as a copy at a path.
-    pub(in crate::window) fn write_copy(&mut self, path: &str) {
-        let written = self.session.document.save_copy(Path::new(path));
-        self.tell_saved(written);
-    }
-
-    /// Write an export of a kind into a folder; one that takes time ends in a later tick, which says so.
-    fn write_export(&mut self, kind: ExportKind, folder: &Path) {
-        if let Some(ended) = self.session.write_export(kind, folder) {
-            self.tell_saved(ended.into_status());
+    /// Write at a path what the dialog open asks a file for; an export that takes time ends in a later tick, which says
+    /// so.
+    pub(in crate::window) fn write_chosen(&mut self, path: &str) {
+        if let Some(written) = self.session.write_chosen(Path::new(path)) {
+            self.tell_saved(written);
         }
     }
 
-    /// Say what a save or an export said in the status, or why it could not in a dialog.
+    /// Say what a save or an export said in the status, the dialog that asked for its file closed, or why it could not.
     pub(in crate::window) fn tell_saved(&mut self, written: Result<String, Refused>) {
         match written {
-            Ok(said) => self.session.tell(said),
+            Ok(said) => {
+                self.session.close_file_dialog();
+                self.session.tell(said);
+            }
             Err(failure) => self.session.show_refusal(failure),
         }
     }

@@ -67,7 +67,7 @@ impl SetExport {
     /// to be written over.
     fn check_song(&self, document: &Document, folder: &Path) -> Result<(), ExportError> {
         refuse_empty(document.song())?;
-        match self.kind.existing(document, folder) {
+        match self.kind.existing(document, &self.kind.target_in(document, folder)) {
             Some(existing) if !self.replace => {
                 let path = existing.display().to_string();
                 let words = [(fill::PATH, path.as_str().into())];

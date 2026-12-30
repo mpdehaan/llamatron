@@ -2,9 +2,9 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The three calls the page makes: what the window shows, what an input does, and the lights; and the inputs that
-//! come from outside the page (a menu item chosen, a file chosen in the system's chooser, a file dropped, a MIDI
-//! keyboard's key), whose answer is sent to the page unasked. A description is turned into text on the session thread, so the whole of
-//! Rust's part of an answer is spent there.
+//! come from outside the page (a menu item chosen, a file dropped, a MIDI keyboard's key), whose answer is sent to the
+//! page unasked. A description is turned into text on the session thread, so the whole of Rust's part of an answer is
+//! spent there.
 
 use llamatron_ux::lights::UiLightReport;
 use llamatron_ux::window::input::UiUserInput;

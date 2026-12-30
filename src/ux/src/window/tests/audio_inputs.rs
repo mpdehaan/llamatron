@@ -421,8 +421,8 @@ fn a_recording_that_is_ended_leaves_no_file_and_no_note() {
         ("recording unplugged", |_| unplug_interface()),
         ("recording closed", |reader| {
             reader.send(UiUserInput::Closing);
-            // The question about unsaved changes, its first answer to quit without saving.
-            assert_eq!(reader.press(Key::Enter), [UiEngineRequest::Quit]);
+            // The question about unsaved changes, answered to quit without saving.
+            assert_eq!(reader.send(choose(Command::Discard)), [UiEngineRequest::Quit]);
         }),
     ];
     for (way, end) in ends {

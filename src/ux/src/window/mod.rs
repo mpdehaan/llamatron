@@ -110,6 +110,7 @@ use llamatron_model::commands::bars::{
     Bar, ITEM_BUTTONS, ITEM_EDITS, TOP_BAR, TOP_BAR_LISTS, TOP_BAR_ORDER, TOP_BAR_SET, TOP_BAR_SONG,
 };
 use llamatron_model::commands::command::Command;
+use llamatron_model::commands::outcome::AfterSaving;
 use llamatron_model::constants::tabs;
 use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::objects::computer_devices::{
@@ -173,9 +174,8 @@ use crate::window::dragging::{sidebar_origin, UiClickedPlace, UiPress};
 use crate::window::engine_request::UiEngineRequest;
 use crate::window::glass::UiGlassColor;
 use crate::window::input::{
-    UiChosenAction, UiChosenPath, UiClickCount, UiDragPhase, UiDragStep, UiDroppedFile,
-    UiEdgeCrossing, UiGlassRoom, UiPointerButton, UiPointerPress, UiRegionClick, UiTextEntry,
-    UiUserInput,
+    UiChosenAction, UiClickCount, UiDragPhase, UiDragStep, UiDroppedFile, UiEdgeCrossing,
+    UiGlassRoom, UiPointerButton, UiPointerPress, UiRegionClick, UiTextEntry, UiUserInput,
 };
 use crate::window::live_page::{perform_on_live, show_tab_round};
 use crate::window::page_moves::{perform_on_arrange, sidebar_step, UiPageMove};
@@ -203,9 +203,8 @@ pub enum UiPageInput {
 /// laid out; Help's lists as Help last opened; what the status tells until the
 /// next input, what was last described of each
 /// region, the boot, until it is described, and whether the box's look is switched off; the facts of where the person
-/// is as the last description found them, until the next input; what the system's chooser was
-/// last asked for, the way the page scrolls until it is described, what an input asks of the display
-/// engine besides its action's own requests, and whether it quits once the set is saved.
+/// is as the last description found them, until the next input; the way the page scrolls until it is described, and what
+/// an input asks of the display engine besides its action's own requests.
 pub struct UiWindow {
     session: SetSession,
     room: Option<UiGlassRoom>,
@@ -298,8 +297,8 @@ impl UiWindow {
         }
     }
 
-    /// What an input does: the window changes, and the engine is asked for what only it can do. A refusal, or a file
-    /// chosen or dropped, shows until the next input. While the box is switched off, only the power button chosen
+    /// What an input does: the window changes, and the engine is asked for what only it can do. A refusal shows until the
+    /// next input. While the box is switched off, only the power button chosen
     /// again switches it back on.
     pub fn perform(&mut self, input: UiUserInput) -> Vec<UiEngineRequest> {
         self.forget_context();
@@ -308,8 +307,10 @@ impl UiWindow {
         // A pattern's page closed forgets its scroll, so that it opens again scrolled as a page newly opened.
         let trail = self.session.navigation.trail();
         self.pattern_scrolls.retain(|(visit, _)| trail.pages().any(|open| open.id == *visit));
-        if self.session.go_on_quitting() {
-            self.asked.push(UiEngineRequest::Quit);
+        match self.session.take_after_saving() {
+            Some(AfterSaving::Quit) => self.asked.push(UiEngineRequest::Quit),
+            Some(AfterSaving::NewSet) => self.start_new_set(),
+            None => {}
         }
         let requests = self.take_asked();
         #[cfg(test)]
@@ -362,7 +363,6 @@ impl UiWindow {
             UiUserInput::Drag(step) => self.drag(&step),
             UiUserInput::Text(entry) => self.type_into(&entry),
             UiUserInput::Dropped(UiDroppedFile { path }) => self.take_dropped(path),
-            UiUserInput::Chosen(UiChosenPath { path }) => self.take_chosen(path),
             UiUserInput::Room(room) => self.room = Some(room),
             UiUserInput::Rows(rows) => self.scroll_rows(rows),
             UiUserInput::Closing => self.quit(),
@@ -1190,7 +1190,7 @@ impl UiWindow {
         }
     }
 
-    /// Text typed into a box: the sidebar's filter, or a confirmation's box, such as Save As's file name.
+    /// Text typed into a box: the sidebar's filter, or a dialog's box, such as a file's name.
     fn type_into(&mut self, entry: &UiTextEntry) {
         if entry.target == self.sidebar().filter {
             self.session.navigation.sidebar_mut().type_filter(&entry.text);
@@ -1397,10 +1397,10 @@ impl UiWindow {
 
 impl UiWindow {
     /// The window as the program starts it, on the set named, else a new set, under the global settings of the home
-    /// folder's settings file, the run's sound sent to the sound output
-    /// named, else the one those settings choose, Open's chooser starting in the folder the program was started in
-    /// from a terminal, and the launch asked for begun, a recording opening without the boot; refused where the set
-    /// does not open or the launch is refused.
+    /// folder's settings file, the run's sound sent to the sound output named, else the one those settings choose, the
+    /// dialog that asks for a file starting in the folder the program was started in from a terminal, and the launch
+    /// asked for begun, a recording opening without the boot; refused where the set does not open or the launch is
+    /// refused.
     pub fn at_start(
         path: Option<&std::path::Path>,
         sound_output: Option<String>,
@@ -1410,7 +1410,7 @@ impl UiWindow {
         choose_sound_output(sound_output);
         let mut window = UiWindow::on_set(path)?;
         window.session.use_home_global_settings();
-        window.session.start_open_in_terminal_folder();
+        window.session.start_files_in_terminal_folder();
         window.begin_launch(launch)?;
         MIDI_INPUTS.list_with(input_port_names);
         MIDI_OUTPUTS.list_with(output_port_names);

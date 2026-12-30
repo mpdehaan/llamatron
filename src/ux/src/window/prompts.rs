@@ -37,7 +37,7 @@ impl UiWindow {
         let neighbours = self.sidebar_neighbours();
         match self.session.answer(reply) {
             Some(Answered::Operation(outcome)) => {
-                self.follow_outcome(outcome);
+                self.follow_outcome(*outcome);
                 self.keep_sidebar_cursor(&neighbours);
             }
             Some(Answered::Page(question, answer)) => self.answer_on_page(question, &answer),

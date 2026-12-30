@@ -55,8 +55,8 @@ use crate::description::list::{
 use crate::description::page::{UiPageCursor, UiPageDescription};
 use crate::description::sidebar::{UiSidebarCursor, UiSidebarDescription};
 use crate::description::subwindow::{
-    UiDropdownAnchor, UiDropdownFoot, UiSearchLine, UiSubwindowDescription, UiSubwindowStyle,
-    UiTextBox,
+    UiDropdownAnchor, UiDropdownFoot, UiFileLine, UiFilesPart, UiSearchLine, UiShownFolder,
+    UiSubwindowDescription, UiSubwindowStyle, UiTextBox,
 };
 use crate::description::top_bar::{UiSongButton, UiTopBarDescription};
 use crate::description::window::{UiScroll, UiWindowDescription};
@@ -70,9 +70,9 @@ use crate::looks::measures::{
 };
 use crate::window::glass::UiGlassColor;
 use crate::window::input::{
-    UiChosenAction, UiChosenPath, UiClickCount, UiDragPhase, UiDragStep, UiDroppedFile,
-    UiGlassRoom, UiGridCell, UiKeyStroke, UiModifiers, UiOutsidePress, UiPointerButton,
-    UiPointerPress, UiRegionClick, UiRowsScroll, UiTextEntry, UiUserInput,
+    UiChosenAction, UiClickCount, UiDragPhase, UiDragStep, UiDroppedFile, UiGlassRoom, UiGridCell,
+    UiKeyStroke, UiModifiers, UiOutsidePress, UiPointerButton, UiPointerPress, UiRegionClick,
+    UiRowsScroll, UiTextEntry, UiUserInput,
 };
 use crate::window::targets::UiTargetId;
 
@@ -85,7 +85,7 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 132] = [
+const DECLARATIONS: [fn(&Config) -> String; 134] = [
     UiWindowDescription::decl,
     UiScroll::decl,
     UiDragDescription::decl,
@@ -130,6 +130,9 @@ const DECLARATIONS: [fn(&Config) -> String; 132] = [
     PartCurveShape::decl,
     UiSubwindowDescription::decl,
     UiSubwindowStyle::decl,
+    UiFilesPart::decl,
+    UiShownFolder::decl,
+    UiFileLine::decl,
     UiDropdownAnchor::decl,
     UiDropdownFoot::decl,
     UiTextBox::decl,
@@ -215,7 +218,6 @@ const DECLARATIONS: [fn(&Config) -> String; 132] = [
     UiTextEntry::decl,
     UiChosenAction::decl,
     UiDroppedFile::decl,
-    UiChosenPath::decl,
     UiGlassRoom::decl,
     UiRowsScroll::decl,
 ];

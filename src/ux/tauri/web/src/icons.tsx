@@ -10,6 +10,7 @@ import {
   faArrowRotateLeft,
   faArrowTrendUp,
   faArrowTurnDown,
+  faArrowUp,
   faBan,
   faBorderAll,
   faBurst,
@@ -27,6 +28,7 @@ import {
   faFileExport,
   faFileImport,
   faFloppyDisk,
+  faFolder,
   faFolderOpen,
   faFolderPlus,
   faGaugeHigh,
@@ -147,6 +149,7 @@ export const ICONS = {
 /** What each icon is drawn from; which command, tab or sidebar mode shows which is declared with it in Rust (answers
  * 1069 to 1071, 1118, 1120, 1123, 1125). */
 export const ICON_DRAWINGS: Readonly<Record<IconName, Drawing>> = {
+  ArrowUp: faArrowUp,
   Burst: faBurst,
   ChartLine: faChartLine,
   Clock: faClock,
@@ -160,6 +163,7 @@ export const ICON_DRAWINGS: Readonly<Record<IconName, Drawing>> = {
   FileExport: faFileExport,
   FileImport: faFileImport,
   Floppy: faFloppyDisk,
+  Folder: faFolder,
   FolderOpen: faFolderOpen,
   FolderPlus: faFolderPlus,
   Gauge: faGaugeHigh,

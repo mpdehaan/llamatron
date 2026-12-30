@@ -23,12 +23,19 @@ pub struct Outcome {
     pub heard_note: Option<usize>,
 }
 
-/// What only the program can do, asked of it by an operation once applied: the system's chooser asking where to save
-/// a copy of the set; the set written to its file, or as a copy at a path; the set marked saved, its file containing it
-/// as it is now; quitting, at once or once the set is saved; a song of the set turned to, by its name; a new set
-/// started; a set file opened, by its path; an export of a kind, by its key, into the folder the system's chooser is
-/// asked for; and, asked by a command, the box switched off, the system's chooser asked for a set file to open or a
-/// MIDI file to import, the glass's next color, its type a size larger or smaller.
+/// What a person asked for that waits until the set is saved: the program quitting, or a new set started.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AfterSaving {
+    Quit,
+    NewSet,
+}
+
+/// What only the program can do, asked of it by an operation once applied: the dialog that asks for a file opened, for
+/// the file the set is saved in, a set file to open, a MIDI file to import, or what an export of a kind writes, by the
+/// kind's key; what that dialog is open for written at a path; the set written to its own file; the set marked saved,
+/// its file containing it as it is now; quitting, or a new set started, at once or once the set is saved; a song of the
+/// set turned to, by its name; a set file opened, by its path; and, asked by a command, the box switched off, the
+/// glass's next color, its type a size larger or smaller.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ProgramRequest {
     PowerOff,
@@ -39,10 +46,10 @@ pub enum ProgramRequest {
     SmallerType,
     ChooseSavePath,
     Write,
-    WriteCopy(String),
+    WriteTo(String),
     MarkSaved,
     Quit,
-    SaveThenQuit,
+    SaveThen(AfterSaving),
     TurnToSong(String),
     NewSet,
     Open(String),

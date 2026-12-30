@@ -16,15 +16,16 @@ use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::window::targets::UiTargetId;
 
-/// Whether a subwindow is open: a dialog with its title, its style, the action a click on the glass round it closes it
-/// by, the button in its upper right corner that closes it where it has one, its tabs where it has them, what it
-/// contains, in one of the looks, the looks of its other tabs, drawn unseen under it so that the dialog's size is that
-/// of its largest tab, a box to type into where it asks for a text, such as Save As's file name, and the buttons under
-/// that, such as OK and Cancel, with the one the keys' cursor is on where it has one; a picker's with the line its
-/// search is typed on, over its list; and, where one is open, the dropdown of a field of the dialog, which alone takes
-/// the keys then; or a dropdown, a list touching the thing it opened from, just below it (or, with no room there, above
-/// it), the page under it as it was, with the action that closes it once the pointer leaves it and that thing, where
-/// leaving closes it, its title over its list and the text at its foot, where it has them.
+/// Whether a subwindow is open: a dialog with its title, its style, whether it is alone on the window's glass, nothing
+/// else drawn there, the action a click on the glass round it closes it by, the button in its upper right corner that
+/// closes it where it has one, its tabs where it has them, what it contains, in one of the looks, the looks of its other
+/// tabs, drawn unseen under it so that the dialog's size is that of its largest tab, a box to type into where it asks for
+/// a text, such as a file's name, and the buttons under that, such as OK and Cancel, with the one the keys' cursor is on
+/// where it has one; a picker's with the line its search is typed on, over its list; where one is open, the dropdown of a
+/// field of the dialog, which alone takes the keys then; and what a dialog about files shows besides; or a dropdown, a
+/// list touching the thing it opened from, just below it (or, with no room there, above it), the page under it as it was,
+/// with the action that closes it once the pointer leaves it and that thing, where leaving closes it, its title over its
+/// list and the text at its foot, where it has them.
 #[derive(Serialize, TS, Clone, Debug, PartialEq)]
 #[serde(tag = "state")]
 pub enum UiSubwindowDescription {
@@ -32,6 +33,7 @@ pub enum UiSubwindowDescription {
     Open {
         title: String,
         style: UiSubwindowStyle,
+        is_alone: bool,
         close: Option<Command>,
         close_button: Option<UiBarButton>,
         tabs: UiTabRow,
@@ -44,6 +46,9 @@ pub enum UiSubwindowDescription {
         #[serde(skip_serializing_if = "Option::is_none")]
         #[ts(optional)]
         dropdown: Option<Box<UiSubwindowDescription>>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        files: Option<Box<UiFilesPart>>,
     },
     Dropdown {
         anchor: UiDropdownAnchor,
@@ -87,6 +92,7 @@ impl UiSubwindowDescription {
         UiSubwindowDescription::Open {
             title: title.to_string(),
             style,
+            is_alone: false,
             close: Some(Command::Back),
             close_button: None,
             tabs: UiTabRow::new(Vec::new()),
@@ -97,7 +103,32 @@ impl UiSubwindowDescription {
             button_cursor: None,
             search: None,
             dropdown: None,
+            files: None,
         }
+    }
+
+    /// The dialog alone on the window's glass, or over the page.
+    pub fn with_alone(mut self, alone: bool) -> UiSubwindowDescription {
+        if let UiSubwindowDescription::Open { is_alone, .. } = &mut self {
+            *is_alone = alone;
+        }
+        self
+    }
+
+    /// The dialog with what one about files shows besides.
+    pub fn with_files(mut self, part: UiFilesPart) -> UiSubwindowDescription {
+        if let UiSubwindowDescription::Open { files, .. } = &mut self {
+            *files = Some(Box::new(part));
+        }
+        self
+    }
+
+    /// The dialog about files with a question asked over it, which alone takes the keys and the clicks.
+    pub fn with_question(mut self, asked: UiSubwindowDescription) -> UiSubwindowDescription {
+        if let UiSubwindowDescription::Open { files: Some(files), .. } = &mut self {
+            files.question = Some(Box::new(asked));
+        }
+        self
     }
 
     /// The dialog closed by its buttons and ESC alone, a click on the glass round it doing nothing.
@@ -203,19 +234,60 @@ pub struct UiSearchLine {
 }
 
 /// How a dialog looks: with plain margins at its left and right, or with the wide ones that Help's two tabs are in
-/// (3098); or as a window of settings, its name centered in a dark title bar and a band of the glass's color around its
-/// outline.
+/// (3098); as a window of settings, its name centered in a dark title bar and a band of the glass's color around its
+/// outline; or as a dialog about files, its icon and its title at the left of a dark title bar: the folder one, which has
+/// one size whatever it lists, or the question one, as large as what it asks.
 #[derive(Serialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UiSubwindowStyle {
     Plain,
     Wide,
     Settings,
+    Folder,
+    Question,
+}
+
+/// What a dialog about files shows besides its title, its look, its box and its buttons: its icon, before its title; the
+/// folder it shows, where it asks for a file; the line it says, where it is a question; and the question asked over it.
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+pub struct UiFilesPart {
+    pub icon: Option<Icon>,
+    pub folder: Option<UiShownFolder>,
+    pub line: Option<UiFileLine>,
+    pub question: Option<Box<UiSubwindowDescription>>,
+}
+
+/// The folder a dialog shows: its whole path over its list; what its list says where it has no file; the line at the foot
+/// of the list; the label of the box a name is typed in; and whether the keys are in that box, rather than on a button.
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+pub struct UiShownFolder {
+    pub path: String,
+    pub empty: Option<String>,
+    pub foot: String,
+    pub name_label: String,
+    pub has_name_keys: bool,
+}
+
+/// A line that says a file's name, which is drawn underlined, with the text before it and after it.
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+pub struct UiFileLine {
+    pub before: String,
+    pub name: String,
+    pub after: String,
+}
+
+impl UiFileLine {
+    /// A line with the first place it says a name set apart; the whole line, with no name, where it does not say it.
+    pub fn new(line: &str, name: &str) -> UiFileLine {
+        let (before, name, after) =
+            line.split_once(name).map_or((line, "", ""), |(before, after)| (before, name, after));
+        UiFileLine { before: before.to_string(), name: name.to_string(), after: after.to_string() }
+    }
 }
 
 /// A box in a dialog to type a text into: its target, which the text typed names, its text now, its size where it is
-/// an area of several lines rather than one line, the most characters it takes, and
-/// whether it stands on its dialog's drawing's last line, which the drawing leaves blank for it, so that the dialog
-/// keeps its size as the box comes and goes, rather than under the drawing.
+/// an area of several lines rather than one line, the most characters it takes, and whether it is on the last line of its
+/// dialog's drawing, which the drawing leaves blank for it, so that the size of the dialog does not change as the box
+/// comes and goes, rather than under the drawing.
 #[derive(Serialize, TS, Clone, Debug, PartialEq)]
 pub struct UiTextBox {
     pub target: UiTargetId,

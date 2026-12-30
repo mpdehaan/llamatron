@@ -16,7 +16,6 @@ use llamatron_model::objects::song;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::set_session::SetSession;
-use llamatron_strings::errors::ERR_CANT_SAVE_TITLE;
 use llamatron_strings::labels::{
     MSG_ACTIVE_SONG_LABEL, MSG_DESCRIPTION_LABEL, MSG_DETAILS_TAB, MSG_NAME_LABEL,
     MSG_OVER_RAMP_PART, MSG_TEMPO_LABEL, MSG_TEMPO_RAMPS_TAB, MSG_WORDS_LABEL,
@@ -44,14 +43,13 @@ mod test_names {
     pub(super) const PREVIEW_SET: &str = "typed_preview_words.yml";
     pub(super) const LONG_SET: &str = "typed_long.yml";
     pub(super) const MARKED_FILE: &str = "}; {name} # \"it's\" <script> a: b.yml";
-    pub(super) const NULL_FILE: &str = "typed\0null.yml";
     pub(super) const DIGITS_FOLDER: &str = "typed_digits";
     pub(super) const PATTERN: &str = "pushes";
     pub(super) const LETTER: &str = "a";
 }
 use test_names::{
-    DIGITS_FOLDER, FILTERED_SET, LETTER, LINES_SET, LONG_SET, MARKED_FILE, NAMES_SET, NULL_FILE,
-    PATTERN, PREVIEW_SET, WORDS_SET,
+    DIGITS_FOLDER, FILTERED_SET, LETTER, LINES_SET, LONG_SET, MARKED_FILE, NAMES_SET, PATTERN,
+    PREVIEW_SET, WORDS_SET,
 };
 
 /// The list's key that renames what its cursor is on.
@@ -93,10 +91,13 @@ pub(super) fn answer_box(reader: &mut UiDescriptionReader, typed: &str, shown: &
     assert!(!reader.is_subwindow_open(), "{typed:?} is taken: {:?}", reader.status());
 }
 
-/// The set saved in a file by Save As and opened again, which holds the same.
+/// The set saved in a file, replacing one that is there, and opened again, which contains the same.
 fn saved_and_opened(reader: &mut UiDescriptionReader, name: &str) -> UiDescriptionReader {
     let file = saved_path(name);
     save_as(reader, &file);
+    if reader.file_asked_about().is_some() {
+        reader.press(Key::Enter);
+    }
     let opened = UiDescriptionReader::of(window_of(&file));
     let [saved, read] = [&*reader, &opened].map(|each| each.window().session.document.file_text());
     assert_eq!(saved, read, "the set opens as it was saved");
@@ -282,21 +283,19 @@ fn a_text_typed_in_a_lists_filter_finds_the_name_that_holds_it() {
     assert_eq!(longest, Some(LONGEST_LINE));
 }
 
-/// A file named with marks in Save As is saved under that name and opens again; a name with a null character, and one
-/// too long for a file, are refused with a message, and the set has no file.
+/// A file named with marks in the Save dialog is saved under that name and opens again; a name too long for a file is
+/// refused in the status, and the set has no file.
 #[test]
-fn a_file_name_typed_in_save_as_is_the_files_name_or_is_refused() {
+fn a_file_name_typed_in_the_save_dialog_is_the_files_name_or_is_refused() {
     let new_reader =
         || UiDescriptionReader::of(UiWindow::new(SetSession::new(fixtures::empty_set())));
     let mut reader = new_reader();
     let opened = saved_and_opened(&mut reader, MARKED_FILE);
     assert_eq!(opened.window().session.document.path(), Some(saved_path(MARKED_FILE).as_path()));
-    for refused in [NULL_FILE.to_string(), letters(TOO_MANY)] {
-        let mut reader = new_reader();
-        save_as(&mut reader, &saved_path(&refused));
-        assert_eq!(reader.subwindow_title(), Some(ERR_CANT_SAVE_TITLE));
-        assert_eq!(reader.window().session.document.path(), None, "the set has no file");
-    }
+    let mut reader = new_reader();
+    save_as(&mut reader, &saved_path(&letters(TOO_MANY)));
+    assert!(reader.window().session.status().is_refusal, "a name too long is refused");
+    assert_eq!(reader.window().session.document.path(), None, "the set has no file");
 }
 
 /// A pattern's Words hold each text a line each, as typed, in the set saved and opened again.

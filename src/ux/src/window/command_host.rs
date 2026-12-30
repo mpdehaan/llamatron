@@ -85,33 +85,30 @@ impl CommandHost for UiWindow {
         }
     }
 
-    /// Carry out what only the program can do: the box's look switched off (only a cosmetic simulation); the system's
-    /// chooser asked for a set file, a MIDI file to import, where to save a copy or the folder an export of a kind goes
-    /// to; the glass's color and type size stepped; the set written to its file or as a copy, or marked saved where
-    /// its file holds it; quitting, at once or once the set is saved; a song turned to; a new set started; a set file opened; an export
-    /// written.
+    /// Carry out what only the program can do: the box's look switched off (only a cosmetic simulation); the dialog
+    /// opened that asks for a set file, a MIDI file to import, the file the set is saved in or what an export of a kind
+    /// writes; the glass's color and type size stepped; the set written to its file, or marked saved where its file
+    /// contains it; what the dialog asked a file for written there; quitting, or a new set started, at once or once the
+    /// set is saved; a song turned to; a set file opened.
     fn carry_out(&mut self, request: ProgramRequest) {
         match request {
             ProgramRequest::PowerOff => self.power_off(),
             ProgramRequest::ChooseSetFile
             | ProgramRequest::ChooseMidiFile
             | ProgramRequest::ChooseSavePath
-            | ProgramRequest::Export(_) => {
-                if let Some(choice) = self.session.choose_file(&request) {
-                    self.asked.push(UiEngineRequest::ChooseFile(choice));
-                }
-            }
+            | ProgramRequest::Export(_) => self.session.choose_file(&request),
             ProgramRequest::NextGlassColor => self.step_glass_color(),
             ProgramRequest::LargerType => self.step_type_size(UiTypeSizeStep::Larger),
             ProgramRequest::SmallerType => self.step_type_size(UiTypeSizeStep::Smaller),
             ProgramRequest::Write => self.write_in_place(),
-            ProgramRequest::WriteCopy(path) => self.write_copy(&path),
+            ProgramRequest::WriteTo(path) => self.write_chosen(&path),
             ProgramRequest::MarkSaved => {
                 self.session.document.mark_saved_if_file_matches();
+                self.session.close_file_dialog();
             }
             ProgramRequest::Quit => self.asked.push(UiEngineRequest::Quit),
-            ProgramRequest::SaveThenQuit => {
-                self.session.quit_once_saved();
+            ProgramRequest::SaveThen(after) => {
+                self.session.wait_for_saving(after);
                 self.save();
             }
             ProgramRequest::TurnToSong(name) => self.turn_to_song(&name),

@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Import MIDI, as the text UI's dialog had it: the top bar's button, the File menu's item or Ctrl+I asks the system's
-//! chooser for a MIDI file, and a file dropped on the window needs no chooser; a file that is not MIDI is refused under
-//! its title; the dialog shows what the file contains above its choices and what they make below them, `[` and `]`
+//! Import MIDI, as the text UI's dialog had it: the top bar's button, the File menu's item or Ctrl+I opens the dialog
+//! that asks for a MIDI file, and a file dropped on the window needs none; a file that is not MIDI is refused; the
+//! import's own dialog shows what the file contains above its choices and what they make below them, `[` and `]`
 //! stepping a choice, Space flipping a switch, ENTER typing the song's name in its box and listing the choices of a
 //! field that has them, which a click on the field lists too; Import adds the song, makes it current and says what it
 //! made, and Cancel or ESC adds nothing.
@@ -19,13 +19,13 @@ use llamatron_strings::importing::{
     MSG_IMPORTED_TITLE, MSG_IMPORT_AS_TRACKS, MSG_IMPORT_CHORDS, MSG_IMPORT_FOUND,
     MSG_IMPORT_LONGEST, MSG_IMPORT_MAKES, MSG_IMPORT_SONG_NAME, MSG_IMPORT_TITLE,
 };
+use llamatron_strings::text::files::MSG_IMPORT_MIDI_TITLE;
 use llamatron_strings::text::window::ActionTitle;
 
 use crate::description::page::UiPageDescription;
 use crate::testing::constants::{IMPORT_FOLDER, TEST_SET, UNDO_KEY, WINDOW_TESTS_FOLDER};
 use crate::testing::{menu_items, test_window, UiDescriptionReader};
-use crate::window::engine_request::{FileChoice, UiEngineRequest};
-use crate::window::input::{UiChosenPath, UiClickCount, UiDroppedFile, UiUserInput};
+use crate::window::input::{UiClickCount, UiDroppedFile, UiUserInput};
 use crate::window::tests::choose;
 
 /// The keys that step a choice down and up.
@@ -50,25 +50,19 @@ fn midi_file(test: &str) -> PathBuf {
     let _ = std::fs::remove_dir_all(&folder);
     std::fs::create_dir_all(&folder).expect("the test's folder is made");
     let window = test_window();
-    let progress = ExportProgress::default();
-    ExportKind::GeneralMidi
-        .write(&window.session.document, &folder, &progress)
-        .expect("the song exports")
-}
-
-/// A path chosen in the system's chooser.
-pub(super) fn chosen(path: &Path) -> UiUserInput {
-    UiUserInput::Chosen(UiChosenPath { path: Some(path.display().to_string()) })
+    let (document, kind) = (&window.session.document, ExportKind::GeneralMidi);
+    let target = kind.target_in(document, &folder);
+    kind.write(document, &target, &ExportProgress::default()).expect("the song exports")
 }
 
 /// A file dropped on the window.
-fn dropped(path: &Path) -> UiUserInput {
+pub(super) fn dropped(path: &Path) -> UiUserInput {
     UiUserInput::Dropped(UiDroppedFile { path: path.display().to_string() })
 }
 
-/// Whether the window asked the system's chooser for a MIDI file.
-fn asks_for_midi_file(asked: &[UiEngineRequest]) -> bool {
-    matches!(asked, [UiEngineRequest::ChooseFile(FileChoice::Import { .. })])
+/// Whether the dialog that asks for a MIDI file is open.
+fn asks_for_midi_file(reader: &UiDescriptionReader) -> bool {
+    reader.subwindow_title() == Some(MSG_IMPORT_MIDI_TITLE)
 }
 
 /// The words a line of a text starts with, before its first number.
@@ -86,7 +80,7 @@ pub(super) fn import_dialog(test: &str) -> UiDescriptionReader {
 /// The same dialog opened over whatever a window shows.
 pub(super) fn open_import(reader: &mut UiDescriptionReader, test: &str) {
     reader.send(choose(Command::ImportMidi));
-    reader.send(chosen(&midi_file(test)));
+    reader.choose_path(&midi_file(test));
     assert_eq!(reader.subwindow_title(), Some(MSG_IMPORT_TITLE), "the dialog opens");
 }
 
@@ -112,9 +106,9 @@ fn song_names(reader: &UiDescriptionReader) -> Vec<String> {
     setlist.song_names().into_iter().map(str::to_string).collect()
 }
 
-/// The top bar's Import MIDI button, before Open, asks the system's chooser for a file of MIDI's extensions.
+/// The top bar's Import MIDI button, before Open, asks for a MIDI file.
 #[test]
-fn the_top_bars_import_midi_button_asks_the_chooser_for_a_midi_file() {
+fn the_top_bars_import_midi_button_asks_for_a_midi_file() {
     let mut reader = UiDescriptionReader::new();
     let set_buttons = &reader.top_bar().expect("the top bar is shown").set_buttons;
     let titles: Vec<&str> = set_buttons.iter().map(|button| button.title.as_str()).collect();
@@ -123,33 +117,38 @@ fn the_top_bars_import_midi_button_asks_the_chooser_for_a_midi_file() {
     assert_eq!(before_open.and_then(|at| titles.get(at)), Some(&ActionTitle::IMPORT_MIDI));
     let button = set_buttons.iter().find(|button| button.title == ActionTitle::IMPORT_MIDI);
     let action = button.expect("the button is shown").action;
-    assert!(asks_for_midi_file(&reader.send(choose(action))));
+    reader.send(choose(action));
+    assert!(asks_for_midi_file(&reader));
 }
 
-/// The File menu's Import MIDI item asks the system's chooser for a MIDI file too.
+/// The File menu's Import MIDI item asks for a MIDI file too.
 #[test]
-fn the_file_menus_import_midi_item_asks_the_chooser_for_a_midi_file() {
+fn the_file_menus_import_midi_item_asks_for_a_midi_file() {
     let mut reader = UiDescriptionReader::new();
     let item = menu_items().find(|item| item.title == ActionTitle::IMPORT_MIDI);
     let item = item.expect("File offers it");
-    assert!(asks_for_midi_file(&reader.send(item.chosen())));
+    reader.send(item.chosen());
+    assert!(asks_for_midi_file(&reader));
 }
 
-/// Ctrl+I, a key that works everywhere, asks the system's chooser for a MIDI file from Arrange and from another page.
+/// Ctrl+I, a key that works everywhere, asks for a MIDI file from Arrange and from another page.
 #[test]
-fn ctrl_i_asks_the_chooser_for_a_midi_file_from_arrange_and_from_another_page() {
+fn ctrl_i_asks_for_a_midi_file_from_arrange_and_from_another_page() {
     let mut reader = UiDescriptionReader::new();
     assert!(
         matches!(reader.page(), Some(UiPageDescription::Arrange(_))),
         "the window opens on Arrange"
     );
-    assert!(asks_for_midi_file(&reader.press(IMPORT_MIDI_KEY)), "from Arrange");
+    reader.press(IMPORT_MIDI_KEY);
+    assert!(asks_for_midi_file(&reader), "from Arrange");
+    reader.press(Key::Escape);
     reader.send(choose(Command::SetSettings));
     assert!(
         matches!(reader.page(), Some(UiPageDescription::Details(_))),
         "the set's page is shown"
     );
-    assert!(asks_for_midi_file(&reader.press(IMPORT_MIDI_KEY)), "from the set's page");
+    reader.press(IMPORT_MIDI_KEY);
+    assert!(asks_for_midi_file(&reader), "from the set's page");
 }
 
 /// A MIDI file dropped on the window opens the dialog on it, as one chosen does, its extension in capitals or not, with
@@ -190,14 +189,15 @@ fn a_dropped_file_that_is_not_midi_is_refused_under_the_imports_title() {
     assert_eq!(song_names(&reader), songs, "no song is added");
 }
 
-/// A file that is not MIDI is refused under its title, and no song is added.
+/// A file that is not MIDI is refused in the status, the dialog open for another, and no song is added.
 #[test]
-fn a_file_that_is_not_midi_is_refused_under_its_title() {
+fn a_file_that_is_not_midi_is_refused_and_another_can_be_chosen() {
     let mut reader = UiDescriptionReader::new();
     let songs = song_names(&reader);
     reader.send(choose(Command::ImportMidi));
-    reader.send(chosen(Path::new(TEST_SET)));
-    assert_eq!(reader.subwindow_title(), Some(ERR_CANT_IMPORT_TITLE));
+    reader.choose_path(Path::new(TEST_SET));
+    assert!(reader.window().session.status().is_refusal, "it is refused");
+    assert!(asks_for_midi_file(&reader), "the dialog stays open");
     assert_eq!(song_names(&reader), songs, "no song is added");
 }
 

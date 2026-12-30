@@ -66,7 +66,8 @@ impl<'a> UiTerminal<'a> {
         let mut session = SetSession::new(document);
         for song in &songs {
             session.document.select_song(song);
-            let ended = match session.write_export(export.kind, &folder) {
+            let target = export.kind.target_in(&session.document, &folder);
+            let ended = match session.write_export(export.kind, &target) {
                 Some(ended) => ended,
                 None => self.follow(&mut session, |percent| export.progress_line(song, percent))?,
             };

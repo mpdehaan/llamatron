@@ -117,10 +117,13 @@ pub enum EditRequest {
     DropRow,
 }
 
-/// An answer to the dialog open: YES, NO, or the row under its cursor chosen.
+/// An answer to the dialog open: YES, NO, the set's changes discarded, a new folder made in the folder shown, or the row
+/// under its cursor chosen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DialogAnswer {
     Yes,
     No,
+    Discard,
+    NewFolder,
     Choose,
 }

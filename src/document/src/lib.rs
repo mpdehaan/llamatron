@@ -6,12 +6,14 @@
 
 pub mod error;
 pub mod file_replacing;
+pub mod folder;
 pub mod global_file;
 pub mod history;
 pub mod saving;
 #[cfg(any(test, feature = "testing"))]
 #[expect(clippy::expect_used, reason = "a test set that cannot be read fails the test reading it")]
 pub mod testing;
+pub mod typed_path;
 pub mod whole_pattern;
 
 use std::path::{Path, PathBuf};
@@ -150,7 +152,7 @@ impl Document {
     }
 
     /// Whether a path names the set's own file, however either is written.
-    fn is_own_file(&self, path: &Path) -> bool {
+    pub fn is_own_file(&self, path: &Path) -> bool {
         let is_same = |own: &Path| match (own.canonicalize(), path.canonicalize()) {
             (Ok(own), Ok(path)) => own == path,
             _ => own == path,

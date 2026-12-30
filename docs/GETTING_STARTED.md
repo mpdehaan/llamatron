@@ -48,7 +48,7 @@ groove, tracks, draws and scenes.
 - `+`, which starts a new set.
 - Import MIDI (`Ctrl+I`), Open… (`Ctrl+O`), Save (`Ctrl+S`) and Export
   (`Ctrl+X`). Save is dim while everything is saved and lit once there are
-  unsaved changes. A click on Save saves even while it is dim.
+  unsaved changes. Save works even while it is dim.
 - The current song's name, which opens the song's settings. Its `▾` drops
   down the set's songs, to choose another or to add one with `+ Add`.
 - Patterns (`Ctrl+P`), Scales (`Ctrl+L`), Mixers (`Ctrl+M`), Draws
@@ -215,19 +215,29 @@ flowchart TD
 
 | To | Do this |
 | --- | --- |
-| Save | Press `Ctrl+S`, or click Save. A new set asks where to save it. |
-| Save under another name | Click the gear in Arrange's top left corner and choose **Save As** on the Set tab. |
-| Open | Press `Ctrl+O`, or click Open…, and choose a set file, which ends in `.yml`. The chooser starts in the folder of the set last opened, else in the folder llamatron was started from in a terminal. A set file dropped on llamatron also opens. |
+| Save | Press `Ctrl+S`, or click Save, and press `ENTER`. |
+| Save under another name | Press `Ctrl+S`, or click Save, type the name and press `ENTER`. |
+| Open | Press `Ctrl+O`, or click Open…, and choose a set file, which ends in `.yml`. A set file dropped on llamatron also opens. |
 | Start a new set | Click `+` at the top. |
-| Export | Click Export, choose a kind and then a folder ([Exporting](EXPORTING.md)). |
+| Export | Click Export, choose a kind and then a name or a folder ([Exporting](EXPORTING.md)). |
 | Import a MIDI file | Press `Ctrl+I`, or click Import MIDI, and choose a file ending in `.mid` or `.midi`, or drop it on the window ([Importing](IMPORTING.md)). |
 
-Opening, starting a new set and quitting ask first when there are unsaved
-changes.
+Each of these shows the folders and the files it can use, with the date each
+was changed and its size. The line above the list names the folder shown.
 
-The demos are protected and cannot be saved over. Saving one offers to save a
-copy under another name. Protect any other set with the Protected setting on
-the Set tab.
+| To | Do this |
+| --- | --- |
+| Choose a file | Go to it with Up and Down and press `ENTER`, or double click it. |
+| Show another folder | Choose it in the list, or `..` for the folder above, and press `ENTER`. Or type its path in Name, such as `../exports/` or `~/Music`, and press `ENTER`. |
+| Name a file in another folder | Type its whole path in Name, such as `~/Desktop/test.yml`. |
+| Make a folder | Click New folder. |
+| Leave without choosing | Press `ESC`, or click Cancel. |
+
+Saving or exporting over another file asks first. Opening, starting a new set
+and quitting ask first when there are unsaved changes.
+
+The demos are protected and cannot be saved over. Type another name to save a
+copy. Protect any other set with the Protected setting on the Set tab.
 
 If another program changed the file since it was opened, saving asks first.
 A file that cannot be opened is refused in the message over the page, and the

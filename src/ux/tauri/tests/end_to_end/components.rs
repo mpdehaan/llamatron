@@ -24,9 +24,9 @@ use llamatron_ux::description::details::{UiFieldControl, UiFieldDescription};
 use llamatron_ux::testing::constants::{
     ENGINE_FIELD, KIND_FIELD, PRESET_FIELD, TEST_TRACK, WINDOW_TESTS_FOLDER,
 };
-use llamatron_ux::testing::UiDescriptionReader;
+use llamatron_ux::testing::{choose_path, UiDescriptionReader};
 use llamatron_ux::window::glass::UiGlassColor;
-use llamatron_ux::window::input::{UiChosenAction, UiChosenPath, UiClickCount, UiUserInput};
+use llamatron_ux::window::input::{UiChosenAction, UiClickCount, UiUserInput};
 use serde_json::Value;
 
 use crate::constants::{DOWN, ENTER, NEXT_GLASS, RIGHT, UNDO, UP};
@@ -44,8 +44,9 @@ const PAST_THE_LAST: usize = 40;
 const SONGS_PICTURE: &str = "Songs dropdown";
 const KEYS_LIST_PICTURE: &str = "Help keys list";
 const EXPORT_PICTURE: &str = "Export dialog";
-/// The title of an export's progress, and the longest the page may take to follow it to its end.
+/// The title of an export's progress, the file exported, and the longest the page may take to follow it to its end.
 const PROGRESS: &str = "Export WAV";
+const PROGRESS_FILE: &str = "tour_progress.wav";
 const LONGEST_EXPORT: Duration = Duration::from_secs(120);
 const PRESETS_PICTURE: &str = "Drum voice presets dropdown";
 const PLAYING_STOP: &str = "Arrange playing";
@@ -384,12 +385,14 @@ fn the_top_bars_dropdown_and_dialogs_and_arrange_playing_show(tour: &mut UiTour)
 fn an_exports_progress_is_followed_to_its_end(tour: &mut UiTour) {
     let folder = from_crate("..").join(WINDOW_TESTS_FOLDER);
     std::fs::create_dir_all(&folder).expect("the export's folder is made");
-    let folder = folder.display().to_string();
+    let file = folder.join(PROGRESS_FILE);
+    // An earlier run of the tour may have left it.
+    let _ = std::fs::remove_file(&file);
     tour.door_window(move |window| {
         window.perform(UiUserInput::Action(UiChosenAction { action: ExportKind::Wav.command() }));
-        window.perform(UiUserInput::Chosen(UiChosenPath { path: Some(folder) }));
+        choose_path(window, &file);
     });
-    // The page describes the window again after a key, as it does after a folder is chosen.
+    // The page describes the window again after a key, as it does after a file is chosen.
     tour.press(&[DOWN]);
     let shown: Option<UiSubwindowShown> = tour.ask(&UiDoorStep::Subwindow);
     let is_whole = shown

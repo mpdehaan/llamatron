@@ -21,6 +21,7 @@ use llamatron_model::pages::lists::songs_by_name;
 use llamatron_strings::text::window::MSG_WINDOW_ADD_ROW;
 
 use crate::dialog_values::DialogValues;
+use crate::file_dialog::FileDialog;
 use crate::navigation::focus::FieldId;
 use crate::open_dialog::{AnswerButton, OpenDialog};
 use crate::pattern_page::questions::PageQuestion;
@@ -29,8 +30,9 @@ use crate::set_session::SetSession;
 use crate::settings_dialog::SettingsDialog;
 
 /// What waits on a dialog, the dialog shown, its values, the row of its choices its cursor is on (none until it
-/// moves, on the choice it opens on), the text its choices are searched by, the answer button its cursor is on, and the
-/// area its box takes where it has several lines.
+/// moves, on the choice it opens on), the text its choices are searched by, the answer button its cursor is on, the
+/// area its box takes where it has several lines, and the dialog that asks for a file where it was asked over that one,
+/// which is open again once it is answered or closed.
 #[derive(Clone)]
 pub struct PromptState {
     asking: Asking,
@@ -40,16 +42,18 @@ pub struct PromptState {
     pub(crate) search: PickerSearch,
     pub(crate) button: AnswerButton,
     area: Option<TextArea>,
+    files: Option<Box<FileDialog>>,
 }
 
 /// What waits on a prompt: an operation with its request so far, a pattern page's question, a page's field typed in
-/// its box, or a choice in a dropdown, with the rows its field reads where it is a setting's, whose edit the front end
-/// makes once answered.
+/// its box, the name of a folder to make in the one the dialog that asks for a file shows, or a choice in a dropdown,
+/// with the rows its field reads where it is a setting's, whose edit the front end makes once answered.
 #[derive(Clone)]
 enum Asking {
     Operation { operation: &'static Operation, request: Request },
     Page(PageQuestion),
     Field(FieldId),
+    NewFolder,
     Dropdown(Dropdown, Option<SharedRows>),
 }
 
@@ -67,7 +71,7 @@ pub enum Dropdown {
 /// What a reply to the prompt led to: the operation's outcome, its result applied, a pattern page's question with its
 /// answer, or a page's field with the text typed in its box or the place of the choice chosen in its dropdown.
 pub enum Answered {
-    Operation(Outcome),
+    Operation(Box<Outcome>),
     Page(PageQuestion, Answer),
     Field(FieldId, Answer, CursorAfter),
 }
@@ -80,13 +84,14 @@ pub enum CursorAfter {
     NextField,
 }
 
-/// A reply to the prompt shown: YES, with the text its box holds where it has one; a box of several lines left by ESC
-/// or Tab, keeping what it holds as YES does (3502 A), with where the cursor then goes; a choice of its picker by the
-/// key it stores, none for the choice that leaves a field's setting out; or a dialog of its own answered, its change
-/// applied, with the outcome to follow.
+/// A reply to the prompt shown: YES, with the text its box contains where it has one; the set's changes discarded; a box
+/// of several lines left by ESC or Tab, its text saved as YES does (3502 A), with where the cursor then goes; a choice
+/// of its picker by the key it stores, none for the choice that leaves a field's setting out; or a dialog of its own
+/// answered, its change applied, with the outcome to follow.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Reply {
     Yes,
+    Discard,
     Leave(CursorAfter),
     Choice(Option<String>),
     Applied(Box<Outcome>),
@@ -109,7 +114,12 @@ impl PromptState {
         let values = DialogValues::of(&dialog);
         let button = AnswerButton::Yes;
         let search = PickerSearch::default();
-        PromptState { asking, dialog, values, cursor: None, search, button, area }
+        PromptState { asking, dialog, values, cursor: None, search, button, area, files: None }
+    }
+
+    /// The dialog that asks for a file the prompt was asked over, where it was.
+    pub fn file_dialog(&self) -> Option<&FileDialog> {
+        self.files.as_deref()
     }
 
     /// The dialog shown.
@@ -165,7 +175,7 @@ impl PromptState {
         match &self.asking {
             Asking::Operation { request, .. } => request.target.rows(),
             Asking::Dropdown(_, rows) => rows.clone(),
-            Asking::Page(_) | Asking::Field(_) => None,
+            Asking::Page(_) | Asking::Field(_) | Asking::NewFolder => None,
         }
     }
 
@@ -186,6 +196,7 @@ impl PromptState {
                 self.values.answer(&self.dialog, FieldEdit::Type(&text))
             }
             (None, Reply::Yes) => Some(Ok(Answer::Yes)),
+            (None, Reply::Discard) => Some(Ok(Answer::Discard)),
             (Some(DialogInput::Field { .. }), Reply::Yes | Reply::Leave(_)) => {
                 Some(Ok(Answer::Text(text)))
             }
@@ -280,18 +291,29 @@ impl SetSession {
     }
 
     /// Close the prompt waiting unanswered, as ESC refuses it: what waited on it is not done, and the dialog whose field
-    /// asked a choice is shown again.
+    /// asked a choice, or that asked for a file, is shown again.
     pub fn close_prompt(&mut self) {
-        let asking = self.prompt.take().map(|state| state.asking);
-        if let Some(Asking::Dropdown(Dropdown::DialogField(dialog), _)) = asking {
-            self.dialog = Some(OpenDialog::Settings(dialog));
-        }
+        let Some(state) = self.prompt.take() else { return };
+        self.dialog = match (state.asking, state.files) {
+            (Asking::Dropdown(Dropdown::DialogField(dialog), _), _) => {
+                Some(OpenDialog::Settings(dialog))
+            }
+            (_, Some(files)) => Some(OpenDialog::Files(files)),
+            _ => self.dialog.take(),
+        };
     }
 
-    /// Ask a dialog, waiting on its answer, in place of any dialog open.
+    /// Ask a dialog, waiting on its answer, in place of any dialog open, one that asks for a file being open again once
+    /// it is answered or closed.
     fn ask(&mut self, asking: Asking, dialog: Dialog, area: Option<TextArea>) {
+        let files = self.take_file_dialog();
         self.close_dialog();
-        self.prompt = Some(PromptState::new(asking, dialog, area));
+        self.prompt = Some(PromptState { files, ..PromptState::new(asking, dialog, area) });
+    }
+
+    /// Ask the name of a folder to make in the one the dialog that asks for a file shows.
+    pub(crate) fn ask_new_folder(&mut self, dialog: Dialog) {
+        self.ask(Asking::NewFolder, dialog, None);
     }
 
     /// Ask a pattern page's question by its dialog, waiting on the answer: a choice in a dropdown under the cell under
@@ -357,9 +379,12 @@ impl SetSession {
     /// answered, its change applied, hands its outcome on.
     pub fn answer(&mut self, reply: Reply) -> Option<Answered> {
         if let Reply::Applied(outcome) = reply {
-            return Some(Answered::Operation(*outcome));
+            return Some(Answered::Operation(outcome));
         }
         let mut state = self.prompt.take()?;
+        if let Some(files) = state.files.take() {
+            self.dialog = Some(OpenDialog::Files(files));
+        }
         let after = reply.cursor_after();
         let answer = match state.answer(reply)? {
             Ok(answer) => answer,
@@ -371,10 +396,15 @@ impl SetSession {
         match state.asking {
             Asking::Operation { operation, mut request } => {
                 request.answers.push(answer);
-                self.run(operation, request).map(Answered::Operation)
+                self.run(operation, request).map(|outcome| Answered::Operation(Box::new(outcome)))
             }
             Asking::Page(question) | Asking::Dropdown(Dropdown::Cell(question), _) => {
                 Some(Answered::Page(question, answer))
+            }
+            Asking::NewFolder => {
+                let Answer::Text(name) = answer else { return None };
+                self.make_folder(&name);
+                None
             }
             Asking::Field(field) | Asking::Dropdown(Dropdown::Field(field), _) => {
                 Some(Answered::Field(field, answer, after))

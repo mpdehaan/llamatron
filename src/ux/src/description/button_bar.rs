@@ -52,22 +52,28 @@ impl UiButtonFace {
 /// The buttons of some bars where the person is, in each bar's order: a button for each command not hidden, the first
 /// of each group after a bar's first beginning a group.
 pub fn bar_buttons(dispatcher: &CommandDispatcher, bars: &[Bar]) -> Vec<UiBarButton> {
+    bars.iter().flat_map(|bar| grouped_buttons(*bar, |id| action_button(dispatcher, id))).collect()
+}
+
+/// A dialog's bar's buttons, each enabled, the first of each group after the first beginning a group.
+pub fn enabled_buttons(bar: Bar) -> Vec<UiBarButton> {
+    grouped_buttons(bar, |id| Some(UiBarButton::of(id, Availability::Enabled)))
+}
+
+/// The buttons that a bar's commands have, in its order, the first of each group after the first beginning a group.
+fn grouped_buttons(
+    bar: Bar,
+    button_of: impl Fn(Command) -> Option<UiBarButton>,
+) -> Vec<UiBarButton> {
     let mut buttons = Vec::new();
-    for bar in bars {
-        for (at, group) in bar.groups().iter().enumerate() {
-            let shown = group.iter().filter_map(|id| action_button(dispatcher, *id));
-            for (place, mut button) in shown.enumerate() {
-                button.starts_group = at > 0 && place == 0;
-                buttons.push(button);
-            }
+    for (at, group) in bar.groups().iter().enumerate() {
+        let shown = group.iter().filter_map(|id| button_of(*id));
+        for (place, mut button) in shown.enumerate() {
+            button.starts_group = at > 0 && place == 0;
+            buttons.push(button);
         }
     }
     buttons
-}
-
-/// A dialog's bar's buttons, each enabled, beginning no group.
-pub fn enabled_buttons(bar: Bar) -> Vec<UiBarButton> {
-    bar.commands().map(|command| UiBarButton::of(command, Availability::Enabled)).collect()
 }
 
 /// A command's button where the person is, beginning no group, its hint naming the keys that reach the command there;

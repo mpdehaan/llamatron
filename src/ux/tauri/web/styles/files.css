@@ -1,0 +1,184 @@
+/* llamatron: a music program */
+/* Copyright (C) 2026  Michael DeHaan */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* A dialog about files: the one that asks for a file, one size whatever folder it shows, and the questions about a
+   file. */
+
+.folder-dialog,
+.question-dialog {
+  --subwindow-side: calc(2 * var(--gap));
+  padding-bottom: calc(2 * var(--gap));
+}
+
+.folder-dialog {
+  width: var(--folder-dialog-width);
+  height: var(--folder-dialog-height);
+}
+
+.question-dialog {
+  width: var(--question-width);
+}
+
+/* Its icon and its title at the left of its title bar. */
+:is(.folder-dialog, .question-dialog) > .subwindow-head {
+  justify-content: flex-start;
+  gap: calc(1.5 * var(--gap));
+  padding-inline: var(--subwindow-side);
+}
+
+:is(.folder-dialog, .question-dialog) > .subwindow-head > .icon {
+  width: var(--glass-size);
+  height: var(--glass-size);
+}
+
+/* The first group of its buttons at its left and the last at its right. */
+:is(.folder-dialog, .question-dialog) .bar-button.group-start:not(:first-child) {
+  margin-left: auto;
+}
+
+/* The page's room is blank round the dialog that asks for a file, and the window's whole glass round one that is alone:
+   what is under it takes no press. */
+.glass-stack:has(> .subwindow-shade > .folder-dialog) > :not(.subwindow-shade),
+.window-glass:has(.subwindow-shade.alone) > :not(.middle),
+.window-glass:has(.subwindow-shade.alone) > .middle > :not(.glass-stack),
+.glass-stack:has(> .subwindow-shade.alone) > :not(.subwindow-shade) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* A dialog under a question takes no press. */
+.subwindow-shade:has(+ .subwindow-shade) > .subwindow > * {
+  pointer-events: none;
+}
+
+.folder-path {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: calc(1.5 * var(--gap));
+}
+
+.folder-path > .icon,
+.folder-rows .row-icon > .icon {
+  width: var(--glass-size);
+  height: var(--glass-size);
+}
+
+/* Written from the right, a line too narrow for the path leaves out the path's start. */
+.path-end {
+  flex: 1;
+  min-width: 0;
+  direction: rtl;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.folder-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  border: var(--box-outline);
+}
+
+.folder-rows {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.folder-rows > .scroll-area {
+  flex: 1;
+  min-width: 0;
+}
+
+.folder-rows > .scroll-mark {
+  margin-right: var(--gap);
+}
+
+.folder-rows .table {
+  margin-bottom: 0;
+}
+
+/* A row: its icon, its name in the room left, cut at its right, its date and time, and its size, which ends at the
+   row's right edge. The row marked is lit, and has no outline: the keys are in the box of the name. */
+.folder-rows .table-row {
+  grid-template-columns:
+    var(--glass-size) minmax(0, 1fr) round(up, var(--folder-date-cells) * var(--glass-cell) + 0.1px, 1px)
+    round(up, var(--folder-size-cells) * var(--glass-cell) + 0.1px, 1px);
+  height: var(--folder-row-line);
+  padding-inline: calc(1.5 * var(--gap));
+  border-bottom: var(--row-rule);
+}
+
+.folder-rows .table-row.cursor {
+  box-shadow: none;
+}
+
+.folder-rows .cursor-mark {
+  display: none;
+}
+
+.folder-rows .row-icon {
+  order: -1;
+}
+
+.folder-rows .cell:nth-last-child(2) {
+  text-align: right;
+}
+
+.folder-empty,
+.folder-foot {
+  padding-inline: calc(1.5 * var(--gap));
+  opacity: var(--placeholder-tint);
+}
+
+.folder-empty {
+  margin-top: calc(2 * var(--gap));
+}
+
+.folder-foot {
+  flex: none;
+  overflow: hidden;
+  height: var(--folder-row-line);
+  border-top: var(--hairline) solid var(--glass-ink);
+  line-height: var(--folder-row-line);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name-line {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: calc(1.5 * var(--gap));
+}
+
+.name-label {
+  font-family: var(--font-labels);
+  font-size: var(--tab-size);
+  font-weight: var(--heading-weight);
+}
+
+.name-box {
+  flex: 1;
+  min-width: 0;
+  height: var(--setting-line);
+  box-sizing: border-box;
+}
+
+.question {
+  display: flex;
+  flex-direction: column;
+  gap: calc(1.5 * var(--gap));
+  padding-block: calc(2 * var(--gap));
+}
+
+.file-name {
+  text-decoration: underline;
+  text-decoration-thickness: var(--box-line);
+  text-underline-offset: 0.25em;
+  word-break: break-all;
+}

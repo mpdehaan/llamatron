@@ -7,25 +7,38 @@
 use std::ops::Range;
 
 use llamatron_core::editing::facts::ResolvedRow;
+use llamatron_core::editing::icon::Icon;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::text_limit::TextLimit;
 use llamatron_core::editing::typed::WholeRange;
-use llamatron_strings::{fill, messages, named};
+use llamatron_strings::{fill, named};
 
 use crate::commands::bars::{Bar, CONFIRM_BUTTONS, DIALOG_BUTTONS, NOTICE_BUTTONS};
+use crate::commands::pending_object::AnswerTitles;
 use crate::fields::shown_numbers::typed_number;
 use crate::objects::naming::NAME_LIMIT;
 
-/// A dialog: its title, the lines under it, what it asks for, none for a question answered by its buttons alone, and
-/// its buttons.
+/// A dialog: its title, the lines under it, what it asks for, none for a question answered by its buttons alone, its
+/// buttons, and what it shows of a file where it is a question about one.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Dialog {
     pub title: String,
     pub message: Vec<String>,
     pub inputs: Vec<DialogInput>,
     pub buttons: Bar,
+    pub file: Option<FileQuestion>,
+}
+
+/// What a question about a file shows besides its lines: the icon in its title, the file's name, which its lines say, and
+/// the titles of its answers, with that of the answer that discards the set's changes where it has one.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FileQuestion {
+    pub icon: Option<Icon>,
+    pub name: String,
+    pub titles: AnswerTitles,
+    pub discard: Option<&'static str>,
 }
 
 /// What a dialog asks for: a choice among rows, a text typed in a box, or a setting of the operation's target asked
@@ -97,8 +110,8 @@ impl ChoiceRow {
     }
 }
 
-/// An answer to a dialog: a word of a fixed set, a name, a whole number, a text as typed, YES, or a field's choice by
-/// the key it stores, none for the choice that leaves the setting out.
+/// An answer to a dialog: a word of a fixed set, a name, a whole number, a text as typed, YES, the set's changes
+/// discarded, or a field's choice by the key it stores, none for the choice that leaves the setting out.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Answer {
     Word(&'static str),
@@ -106,6 +119,7 @@ pub enum Answer {
     Number(i64),
     Text(String),
     Yes,
+    Discard,
     Choice(Option<String>),
 }
 
@@ -140,7 +154,7 @@ impl Check {
 impl Dialog {
     /// A dialog of a title, lines, inputs and buttons.
     fn new(title: String, message: Vec<String>, inputs: Vec<DialogInput>, buttons: Bar) -> Dialog {
-        Dialog { title, message, inputs, buttons }
+        Dialog { title, message, inputs, buttons, file: None }
     }
 
     /// A question under a title, with lines under it, answered YES or NO.
@@ -148,10 +162,11 @@ impl Dialog {
         Dialog::new(title, message, Vec::new(), CONFIRM_BUTTONS)
     }
 
-    /// A question under a title, whether to write over a file that is there already, naming it.
-    pub(crate) fn overwrite(title: &str, path: &str) -> Dialog {
-        let line = named(messages::MSG_FILE_IS_THERE, &[(fill::PATH, path.into())]);
-        Dialog::yes_no(title.to_string(), vec![line])
+    /// A question about a file under a title, its line a text filled with the file's name.
+    pub(crate) fn about_file(title: &str, line: &str, file: FileQuestion, buttons: Bar) -> Dialog {
+        let message = vec![named(line, &[(fill::NAME, file.name.as_str().into())])];
+        let dialog = Dialog::new(title.to_string(), message, Vec::new(), buttons);
+        Dialog { file: Some(file), ..dialog }
     }
 
     /// A notice under a title, a titled refusal included, its lines under it, asking nothing.

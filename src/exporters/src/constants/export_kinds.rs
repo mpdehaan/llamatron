@@ -1,13 +1,15 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The kinds of export, each with its key, its command, whose text is its label in the Export dialog, and the files it
-//! writes.
+//! The kinds of export, each with its key, its command, whose text is its label in the Export dialog, what its file is
+//! asked by, and the files it writes.
 
 use llamatron_model::commands::command::Command;
 use llamatron_model::file::constants::export_keys as keys;
 use llamatron_model::file::exports::ExportOffer;
-use llamatron_strings::labels::ExportWord;
+use llamatron_model::file::file_job::{FileJob, FileKind, FileUse, ListedFiles, MIDI_FILES};
+use llamatron_strings::labels::{ExportWord, PageName};
+use llamatron_strings::text::files;
 
 use crate::constants::name_templates;
 
@@ -29,14 +31,46 @@ enum ExportSource {
     Sound,
 }
 
-/// A kind of export as the table stores it: its key, its command, the file it writes, by the song's name, or its files'
-/// pattern where it writes several, the word the status names it by, and what it is made from.
+/// A kind of export as the table stores it: its key, its command, the job its file or its folder is asked by, the file it
+/// writes, by the song's name, or its files' pattern where it writes several, the word the status names it by, and what
+/// it is made from.
 struct ExportRow {
     key: &'static str,
     command: Command,
+    job: &'static FileJob,
     files: &'static str,
     word: &'static str,
     source: ExportSource,
+}
+
+/// The WAV files.
+static WAV_FILES: FileKind = FileKind {
+    name: files::MSG_WAV,
+    extensions: &["wav"],
+    none_in_folder: files::MSG_NO_WAV_IN_FOLDER,
+};
+
+/// The folder the stems are written into.
+static STEMS_JOB: FileJob = FileJob {
+    accept: files::MSG_EXPORT_HERE_BUTTON,
+    ..export_job(files::MSG_EXPORT_STEMS_TITLE, ListedFiles::None)
+};
+
+/// The file the multitrack MIDI is written to.
+static MULTITRACK_JOB: FileJob =
+    export_job(files::MSG_EXPORT_MULTITRACK_TITLE, ListedFiles::OfKind(&MIDI_FILES));
+
+/// The file the General MIDI is written to.
+static GENERAL_MIDI_JOB: FileJob =
+    export_job(files::MSG_EXPORT_GENERAL_MIDI_TITLE, ListedFiles::OfKind(&MIDI_FILES));
+
+/// The file the sound is written to.
+static WAV_JOB: FileJob = export_job(files::MSG_EXPORT_WAV_TITLE, ListedFiles::OfKind(&WAV_FILES));
+
+/// The job of an export by its title and the files it lists.
+const fn export_job(title: &'static str, listed: ListedFiles) -> FileJob {
+    let (command, accept) = (Command::Export, PageName::EXPORT);
+    FileJob { command, title, listed, accept, usage: FileUse::Writes }
 }
 
 impl ExportKind {
@@ -57,10 +91,11 @@ impl ExportKind {
 
     /// The table: each kind's row.
     const fn row(self) -> ExportRow {
-        let (key, command, files, word, source) = match self {
+        let (key, command, job, files, word, source) = match self {
             ExportKind::Stems => (
                 keys::STEMS,
                 Command::ExportStems,
+                &STEMS_JOB,
                 name_templates::MIDI_STEM_FILES,
                 ExportWord::STEMS,
                 ExportSource::Notes,
@@ -68,6 +103,7 @@ impl ExportKind {
             ExportKind::Multitrack => (
                 keys::MULTITRACK,
                 Command::ExportMultitrack,
+                &MULTITRACK_JOB,
                 name_templates::MIDI_SONG_FILE,
                 ExportWord::MULTITRACK,
                 ExportSource::Notes,
@@ -75,6 +111,7 @@ impl ExportKind {
             ExportKind::GeneralMidi => (
                 keys::GENERAL_MIDI,
                 Command::ExportGeneralMidi,
+                &GENERAL_MIDI_JOB,
                 name_templates::MIDI_GM_FILE,
                 ExportWord::GENERAL_MIDI,
                 ExportSource::Notes,
@@ -82,12 +119,23 @@ impl ExportKind {
             ExportKind::Wav => (
                 keys::WAV,
                 Command::ExportWav,
+                &WAV_JOB,
                 name_templates::WAV_FILE,
                 ExportWord::WAV,
                 ExportSource::Sound,
             ),
         };
-        ExportRow { key, command, files, word, source }
+        ExportRow { key, command, job, files, word, source }
+    }
+
+    /// What its file, or the folder of its files, is asked by.
+    pub const fn job(self) -> &'static FileJob {
+        self.row().job
+    }
+
+    /// Whether the kind writes several files, into a folder.
+    pub(crate) fn has_several_files(self) -> bool {
+        self.job().listed == ListedFiles::None
     }
 
     /// The word the status names the kind by, after an export of it.

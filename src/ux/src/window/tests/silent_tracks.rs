@@ -34,9 +34,9 @@ use llamatron_strings::errors::{
 use super::choose;
 use super::exporting::{empty_folder, export_into, files_in};
 use super::listening::play_through_device;
-use crate::testing::constants::{NEW_SONG, TEST_SET, WINDOW_TESTS_FOLDER};
+use super::set_page::saved_path;
+use crate::testing::constants::{NEW_SONG, TEST_SET};
 use crate::testing::UiDescriptionReader;
-use crate::window::input::{UiChosenPath, UiUserInput};
 use crate::window::UiWindow;
 
 /// The variables FluidSynth is found by: what switches it off, and where its library and its SoundFont are.
@@ -144,7 +144,7 @@ pub(super) fn copy_song(document: &mut Document) {
 
 /// A set saved to a file of its own.
 fn saved(mut document: Document, file: &str) -> PathBuf {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(WINDOW_TESTS_FOLDER).join(file);
+    let path = saved_path(file);
     document.save(&path).expect("the set saves");
     path
 }
@@ -158,7 +158,7 @@ fn open(path: &Path) -> UiDescriptionReader {
 fn open_in(window: UiWindow, path: &Path) -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::of(window);
     reader.send(choose(Command::Open));
-    reader.send(UiUserInput::Chosen(UiChosenPath { path: Some(path.display().to_string()) }));
+    reader.choose_path(path);
     assert_eq!(reader.window().session.document.path(), Some(path), "the set is open");
     reader
 }

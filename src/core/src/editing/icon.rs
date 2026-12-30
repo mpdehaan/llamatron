@@ -8,6 +8,7 @@
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "typescript", derive(serde::Serialize, serde::Deserialize, ts_rs::TS))]
 pub enum Icon {
+    ArrowUp,
     Burst,
     ChartLine,
     Clock,
@@ -21,6 +22,7 @@ pub enum Icon {
     FileExport,
     FileImport,
     Floppy,
+    Folder,
     FolderOpen,
     FolderPlus,
     Gauge,

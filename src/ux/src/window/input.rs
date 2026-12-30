@@ -14,9 +14,8 @@ use crate::window::targets::UiTargetId;
 /// One input: a key, a click or a drag on a target, a press outside the window of settings open, sent before what the
 /// press does itself, a click on a region where nothing is to be clicked, the region of a button clicked, sent before
 /// the button's action, text typed into a target, an action chosen from the menu bar or a button, the second click of a
-/// double click on a button, its first having chosen its action, a file dropped on the window, a file chosen in the
-/// system's chooser, the room the page's glass has for a drawing, the rows of a drawing scrolled by the wheel or by its
-/// scroll bar, or the window's close button.
+/// double click on a button, its first having chosen its action, a file dropped on the window, the room the page's glass
+/// has for a drawing, the rows of a drawing scrolled by the wheel or by its scroll bar, or the window's close button.
 #[derive(Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(tag = "kind", deny_unknown_fields)]
 pub enum UiUserInput {
@@ -30,7 +29,6 @@ pub enum UiUserInput {
     Action(UiChosenAction),
     SecondClick(UiChosenAction),
     Dropped(UiDroppedFile),
-    Chosen(UiChosenPath),
     Room(UiGlassRoom),
     Rows(UiRowsScroll),
     Closing,
@@ -219,11 +217,4 @@ pub struct UiTextEntry {
 #[serde(deny_unknown_fields)]
 pub struct UiDroppedFile {
     pub path: String,
-}
-
-/// The file or folder chosen in the system's chooser, none where it was cancelled.
-#[derive(Deserialize, TS, Clone, Debug, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct UiChosenPath {
-    pub path: Option<String>,
 }

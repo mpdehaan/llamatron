@@ -27,13 +27,13 @@ use crate::set_session::SetSession;
 /// The whole of an export, in percent.
 pub const WHOLE_PERCENT: i64 = 100;
 
-/// An export under way: its kind, what it does, whether it records the song as it is heard, the folder it goes to, and
-/// its thread.
+/// An export under way: its kind, what it does, whether it records the song as it is heard, the file or the folder it
+/// goes to, and its thread.
 pub(crate) struct ExportUnderWay {
     kind: ExportKind,
     action: String,
     is_recorded: bool,
-    folder: PathBuf,
+    target: PathBuf,
     running: RunningExport,
 }
 
@@ -44,20 +44,20 @@ impl ExportUnderWay {
     }
 }
 
-/// An export that has ended: its kind, the folder it went to, and the path a person is shown for it, or why it was not
-/// written.
+/// An export that has ended: its kind, the file or the folder it went to, and the path a person is shown for it, or why
+/// it was not written.
 pub struct EndedExport {
     kind: ExportKind,
-    folder: PathBuf,
+    target: PathBuf,
     pub written: Result<PathBuf, ExportError>,
 }
 
 impl EndedExport {
-    /// What the window says of it: the kind and the folder it went to, or its refusal.
+    /// What the window says of it: the kind and the file or the folder it went to, or its refusal.
     pub fn into_status(self) -> Result<String, Refused> {
-        let EndedExport { kind, folder, written } = self;
-        let folder = folder.display().to_string();
-        let words = [(fill::KIND, kind.word().into()), (fill::PATH, folder.as_str().into())];
+        let EndedExport { kind, target, written } = self;
+        let target = target.display().to_string();
+        let words = [(fill::KIND, kind.word().into()), (fill::PATH, target.as_str().into())];
         written
             .map(|_| named(MSG_EXPORTED, &words))
             .map_err(|problem| Refused::shown(ERR_CANT_EXPORT_TITLE, vec![problem.into_message()]))
@@ -118,25 +118,25 @@ fn percent_of(done: Duration, length: Duration) -> i64 {
 }
 
 impl SetSession {
-    /// Write the current song's export of a kind into a folder, a file there written over: what came of it; none for a
+    /// Write the current song's export of a kind to its target, a file there written over: what came of it; none for a
     /// file of sound, whose export continues on its own thread with its progress in a dialog, until `tick_export` gives
     /// what came of it. A song recorded as it is heard has the sound output, the audio inputs and the MIDI devices to
     /// itself until its export has ended.
-    pub fn write_export(&mut self, kind: ExportKind, folder: &Path) -> Option<EndedExport> {
-        let ended = |written| Some(EndedExport { kind, folder: folder.to_path_buf(), written });
+    pub fn write_export(&mut self, kind: ExportKind, target: &Path) -> Option<EndedExport> {
+        let ended = |written| Some(EndedExport { kind, target: target.to_path_buf(), written });
         if !kind.is_sound() {
-            return ended(kind.write(&self.document, folder, &ExportProgress::default()));
+            return ended(kind.write(&self.document, target, &ExportProgress::default()));
         }
         let is_recorded = has_heard_inputs(&self.document);
         if is_recorded {
             self.playback.close();
         }
         let cancelled = self.export.take().map(|export| export.running);
-        match RunningExport::start(kind, &self.document, folder, cancelled) {
+        match RunningExport::start(kind, &self.document, target, cancelled) {
             Ok(running) => {
                 let action = export_action(&self.document);
-                let folder = folder.to_path_buf();
-                let export = ExportUnderWay { kind, action, is_recorded, folder, running };
+                let target = target.to_path_buf();
+                let export = ExportUnderWay { kind, action, is_recorded, target, running };
                 self.open_dialog(OpenDialog::Progress(export.shown()));
                 self.export = Some(export);
                 None
@@ -170,7 +170,7 @@ impl SetSession {
                 self.dialog = Some(OpenDialog::Progress(progress));
             }
         }
-        let ExportUnderWay { kind, folder, running, .. } =
+        let ExportUnderWay { kind, target, running, .. } =
             self.export.take_if(|export| export.running.has_ended())?;
         if running.progress().is_cancelled() {
             return None;
@@ -178,7 +178,7 @@ impl SetSession {
         if self.shown_progress().is_some() {
             self.close_dialog();
         }
-        Some(EndedExport { kind, folder, written: running.wait() })
+        Some(EndedExport { kind, target, written: running.wait() })
     }
 
     /// The progress the dialog open shows, where it is an export's.

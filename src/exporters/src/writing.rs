@@ -2,13 +2,12 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! An export written: the open set's current song played into clips from a seed drawn afresh, which its sound also
-//! takes, and written into a folder as a kind of export, its files named from the set's file and the song, a file of
-//! the same name written over.
+//! takes, and written as a kind of export: the kind's one file at a path, or its several files into a folder, each named
+//! from the set's file and the song; a file of the same name written over.
 
 use std::path::{Path, PathBuf};
 
 use llamatron_document::file_replacing::replace_file;
-use llamatron_document::saving::save_as_offer;
 use llamatron_document::Document;
 use llamatron_engine::realizer::{draw_seed, SongRealizer};
 use llamatron_math::MersenneTwister;
@@ -26,13 +25,13 @@ use crate::midi::{song_file, stems, MidiExport, SongFileKind};
 use crate::wav;
 
 impl ExportKind {
-    /// Write the current song's export of this kind into a folder, and the path a person is shown for it: its file, or
-    /// its files' pattern, a kind that plays the song saying how far it has got; refused where the song has nothing to
-    /// export, a file cannot be written, or a kind that plays the song is cancelled.
+    /// Write the current song's export of this kind to a target, its file or the folder of its files, and the path a
+    /// person is shown for it, a kind that plays the song saying how far it has got; refused where the song has nothing
+    /// to export, a file cannot be written, or a kind that plays the song is cancelled.
     pub fn write(
         self,
         document: &Document,
-        folder: &Path,
+        target: &Path,
         progress: &ExportProgress,
     ) -> Result<PathBuf, ExportError> {
         let song = document.song();
@@ -45,34 +44,48 @@ impl ExportKind {
             ExportKind::Multitrack => vec![song_file(&grid, &name, SongFileKind::Plain)?],
             ExportKind::GeneralMidi => vec![song_file(&grid, &name, SongFileKind::GeneralMidi)?],
             ExportKind::Wav => {
-                let played = SongToRender::new(document, &grid, seed);
-                wav::export(&played, &folder.join(self.file_name(&name)), progress)?;
+                wav::export(&SongToRender::new(document, &grid, seed), target, progress)?;
                 Vec::new()
             }
         };
         for (file, bytes) in files {
-            let path = folder.join(file);
+            let path =
+                if self.has_several_files() { target.join(file) } else { target.to_path_buf() };
             replace_file(&path, &bytes).map_err(|problem| ExportError::of_file(&path, &problem))?;
         }
-        Ok(self.shown_path(document, folder))
+        Ok(self.shown_path(document, target))
     }
 
-    /// The path a person is shown for the current song's export of this kind in a folder: its file, or its files'
+    /// The target of the current song's export of this kind in a folder: its file by the name it is offered, or the
+    /// folder itself for a kind of several files.
+    pub fn target_in(self, document: &Document, folder: &Path) -> PathBuf {
+        if self.has_several_files() {
+            folder.to_path_buf()
+        } else {
+            folder.join(self.offered_name(document))
+        }
+    }
+
+    /// The path a person is shown for the current song's export of this kind at a target: its file, or its files'
     /// pattern.
-    fn shown_path(self, document: &Document, folder: &Path) -> PathBuf {
-        folder.join(self.file_name(&export_name(document)))
+    fn shown_path(self, document: &Document, target: &Path) -> PathBuf {
+        if self.has_several_files() {
+            target.join(self.offered_name(document))
+        } else {
+            target.to_path_buf()
+        }
     }
 
-    /// The path a person is shown for the current song's export of this kind where one is in a folder already; none
+    /// The path a person is shown for the current song's export of this kind where one is at a target already; none
     /// where nothing of it is there.
-    pub(crate) fn existing(self, document: &Document, folder: &Path) -> Option<PathBuf> {
-        let shown = self.shown_path(document, folder);
+    pub fn existing(self, document: &Document, target: &Path) -> Option<PathBuf> {
+        let shown = self.shown_path(document, target);
         has_files_like(&shown).then_some(shown)
     }
 
-    /// The kind's file, or its files' pattern, for an export's name.
-    fn file_name(self, name: &str) -> String {
-        named(self.files(), &[(fill::NAME, name.into())])
+    /// The name the current song's export of this kind is offered for its file, or its files' pattern.
+    pub fn offered_name(self, document: &Document) -> String {
+        named(self.files(), &[(fill::NAME, export_name(document).as_str().into())])
     }
 }
 
@@ -100,11 +113,12 @@ fn has_files_like(shown: &Path) -> bool {
     })
 }
 
-/// The name an export's files take: the set's file's name, or the untitled set's Save As offers, and the song's, made
-/// safe in a file's name.
+/// The name an export's files take: the set's file's name, or the one a set with no file is offered, and the song's,
+/// made safe in a file's name.
 fn export_name(document: &Document) -> String {
-    let offer = save_as_offer(document.path());
-    let set = offer.file_stem().map(|stem| stem.to_string_lossy().to_string()).unwrap_or_default();
+    let offered = document.offered_name();
+    let set = Path::new(&offered).file_stem().map(|stem| stem.to_string_lossy().to_string());
+    let set = set.unwrap_or_default();
     let words =
         [(fill::NAME, set.as_str().into()), (fill::SONG, document.current_song_name().into())];
     safe_file_name(&named(EXPORT_NAME, &words))

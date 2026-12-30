@@ -11,6 +11,7 @@ use std::ops::Range;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::commands::action::DialogAnswer;
+use llamatron_model::commands::bars::Bar;
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::dialog::{ChoiceTab, Dialog};
 use llamatron_model::commands::operation::{Request, Target};
@@ -24,6 +25,7 @@ use crate::chord_dialog::open::ChordDialog;
 use crate::chord_dialog::step::ChordStep;
 use crate::commands::dispatcher::{place_round, BACK_ONE, ON_ONE};
 use crate::exporting::ProgressDialog;
+use crate::file_dialog::FileDialog;
 use crate::input::key::Key;
 use crate::keyswitch_dialog::KeyswitchPicker;
 use crate::keyswitch_map::{KeyswitchMap, MapPlace};
@@ -35,8 +37,8 @@ use crate::settings_dialog::SettingsDialog;
 pub const HELP_TABS: [TabName; 2] = [HELP_KEYS, ABOUT];
 
 /// A dialog open of its own, over the prompt's: Help on a tab, a notice, a window of settings (a pattern's step's Chord
-/// or Keyswitch, an instrument's Keyswitch Map), a dialog that fills in an object's settings, such as Import MIDI, or
-/// how far an export has got.
+/// or Keyswitch, an instrument's Keyswitch Map), a dialog that fills in an object's settings, such as Import MIDI, how
+/// far an export has got, or the dialog that asks for a file.
 #[derive(Clone, Debug, PartialEq)]
 pub enum OpenDialog {
     Help(TabName),
@@ -46,6 +48,7 @@ pub enum OpenDialog {
     KeyswitchMap(Box<KeyswitchMap>),
     Settings(Box<SettingsDialog>),
     Progress(ProgressDialog),
+    Files(Box<FileDialog>),
 }
 
 impl OpenDialog {
@@ -57,7 +60,8 @@ impl OpenDialog {
             OpenDialog::Help(_)
             | OpenDialog::Notice(_)
             | OpenDialog::Settings(_)
-            | OpenDialog::Progress(_) => false,
+            | OpenDialog::Progress(_)
+            | OpenDialog::Files(_) => false,
         }
     }
 
@@ -79,27 +83,55 @@ pub enum WindowAfterKey {
     Closes,
 }
 
-/// An answer button of a dialog: YES (or OK) and NO (or Cancel).
+/// An answer button of a dialog: YES (or OK, or its main button), NO (or Cancel), the one that discards the set's
+/// changes, and the one that makes a new folder.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AnswerButton {
     Yes,
     No,
+    Discard,
+    NewFolder,
 }
 
 impl AnswerButton {
+    /// Every answer button.
+    const ALL: [AnswerButton; 4] =
+        [AnswerButton::Yes, AnswerButton::No, AnswerButton::Discard, AnswerButton::NewFolder];
+
     /// The command it runs.
     pub fn command(self) -> Command {
         match self {
             AnswerButton::Yes => Command::Yes,
             AnswerButton::No => Command::No,
+            AnswerButton::Discard => Command::Discard,
+            AnswerButton::NewFolder => Command::NewFolder,
         }
+    }
+
+    /// The button that runs a command; none for a command no answer button runs.
+    pub(crate) fn of_command(command: Command) -> Option<AnswerButton> {
+        Self::ALL.into_iter().find(|button| button.command() == command)
+    }
+
+    /// The button before this one along a dialog's bar for Left, or after it for Right, stopping at either end; the
+    /// button itself for any other key.
+    pub(crate) fn beside(self, bar: Bar, key: Key) -> AnswerButton {
+        let buttons: Vec<AnswerButton> = bar.commands().filter_map(Self::of_command).collect();
+        let at = buttons.iter().position(|button| *button == self).unwrap_or_default();
+        let to = match key {
+            Key::Left => at.saturating_sub(1),
+            Key::Right => at + 1,
+            _ => at,
+        };
+        buttons.get(to).copied().unwrap_or(self)
     }
 }
 
 /// A place of the dialog shown under the pointer, as the view found it: a tab of its row of tabs, a row of a picker, a
 /// row of a list of the Chord window or of its fly-out, a slot of the Keyswitch window, a slot's cell of the Keyswitch
 /// Map clicked once or twice, a key of its note picker by its pitch class, a settings dialog's field by its setting
-/// clicked once or twice, or elsewhere on a drawn dialog's drawing.
+/// clicked once or twice, a row of a folder clicked once or twice, the box a file's name is typed in, or elsewhere on a
+/// drawn dialog's drawing.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum DialogSpot {
     Tab(usize),
@@ -112,6 +144,9 @@ pub enum DialogSpot {
     NoteKey(i64),
     Field(SettingId),
     OpenField(SettingId),
+    FolderRow(usize),
+    OpenFolderRow(usize),
+    FileName,
     Drawing,
 }
 
@@ -270,8 +305,8 @@ impl SetSession {
     }
 
     /// A key on the dialog shown: on Help, the keys that show another tab; on a window of settings, its own; on a settings
-    /// dialog, its own, an edit it refuses shown; on the prompt's, its picker's or its answer buttons'
-    /// (`press_on_prompt`); nothing on a notice or an export's progress.
+    /// dialog, its own, an edit it refuses shown; on the one that asks for a file, its own; on the prompt's, its picker's
+    /// or its answer buttons' (`press_on_prompt`); nothing on a notice or an export's progress.
     fn press_on_dialog(&mut self, key: Key) -> Option<Reply> {
         match self.dialog.as_mut() {
             None => return self.press_on_prompt(key),
@@ -282,6 +317,10 @@ impl SetSession {
             Some(OpenDialog::Help(shown)) => {
                 let at = HELP_TABS.iter().position(|tab| tab == shown).unwrap_or_default();
                 *shown = *HELP_TABS.get(stepped_tab(key, at, HELP_TABS.len())?)?;
+            }
+            Some(OpenDialog::Files(dialog)) => {
+                let button = dialog.press(key)?;
+                return self.answer_with(button);
             }
             Some(_) => self.press_on_settings_window(key),
         }
@@ -308,15 +347,16 @@ impl SetSession {
     }
 
     /// A key on the prompt's dialog: on its picker, one that types its search, else one that moves its cursor or
-    /// chooses; on a question or a box, Left and Right put the cursor on YES and NO, and ENTER answers with it; Tab
+    /// chooses; on a question or a box, Left and Right go along its buttons, and ENTER answers with the one reached; Tab
     /// leaves a box of several lines with its text as typed, the cursor moving on to the next field (3502 A).
     fn press_on_prompt(&mut self, key: Key) -> Option<Reply> {
         let Some(choices) = self.prompt_choices() else {
             let state = self.prompt.as_mut()?;
             match key {
                 Key::Tab if state.is_area() => return Some(Reply::Leave(CursorAfter::NextField)),
-                Key::Left => state.button = AnswerButton::Yes,
-                Key::Right => state.button = AnswerButton::No,
+                Key::Left | Key::Right => {
+                    state.button = state.button.beside(state.dialog().buttons, key);
+                }
                 Key::Enter => {
                     let button = state.button;
                     return self.answer_with(button);
@@ -380,34 +420,48 @@ impl SetSession {
             (Some(OpenDialog::Chord(_)), DialogSpot::FlyoutRow(row)) => {
                 self.with_chord(|chord, session| chord.click_flyout_row(session, row));
             }
+            (Some(OpenDialog::Files(dialog)), DialogSpot::FolderRow(row)) => dialog.mark(row),
+            (Some(OpenDialog::Files(_)), DialogSpot::OpenFolderRow(row)) => {
+                return self.open_folder_row(row);
+            }
+            (Some(OpenDialog::Files(dialog)), DialogSpot::FileName) => dialog.enter_name(),
             _ => {}
         }
         self.write_settings_window();
         None
     }
 
-    /// An answer given the dialog shown by its button or its key: YES or NO, or a picker's row under its cursor chosen;
-    /// a sound's trial on the picker stopped.
+    /// An answer given the dialog shown by its button or its key: that of one of its buttons, or a picker's row under its
+    /// cursor chosen; a sound's trial on the picker stopped.
     pub fn answer_dialog(&mut self, answer: DialogAnswer) -> Option<Reply> {
         let reply = match answer {
             DialogAnswer::Yes => self.answer_with(AnswerButton::Yes),
             DialogAnswer::No => self.answer_with(AnswerButton::No),
+            DialogAnswer::Discard => self.answer_with(AnswerButton::Discard),
+            DialogAnswer::NewFolder => self.answer_with(AnswerButton::NewFolder),
             DialogAnswer::Choose if self.dialog.is_none() => self.press_on_prompt(Key::Enter),
             DialogAnswer::Choose => None,
         };
         self.stop_sound_trial_left(reply)
     }
 
-    /// The dialog shown answered with a button, which closes it: a settings dialog as `answer_settings` says; on the
-    /// prompt's question or box YES is the reply and NO refuses it; a picker and a dialog with no answers take no such
-    /// answer.
+    /// The dialog shown answered with a button, which closes it: a settings dialog as `answer_settings` says; the one that
+    /// asks for a file as `answer_files` says; on the prompt's question or box NO refuses it and any other is the reply; a
+    /// picker and a dialog with no answers take no such answer.
     pub(crate) fn answer_with(&mut self, button: AnswerButton) -> Option<Reply> {
         match self.dialog.take() {
             Some(OpenDialog::Settings(dialog)) => return self.answer_settings(dialog, button),
+            Some(OpenDialog::Files(dialog)) => return self.answer_files(dialog, button),
             Some(other) => self.dialog = Some(other),
             None if self.prompt_choices().is_some() => {}
-            None if button == AnswerButton::Yes => return self.prompt.as_ref().map(|_| Reply::Yes),
-            None => self.close_prompt(),
+            None => {
+                self.prompt.as_ref()?;
+                match button {
+                    AnswerButton::Yes => return Some(Reply::Yes),
+                    AnswerButton::Discard => return Some(Reply::Discard),
+                    AnswerButton::No | AnswerButton::NewFolder => self.close_prompt(),
+                }
+            }
         }
         None
     }
@@ -464,11 +518,12 @@ impl SetSession {
     }
 
     /// A text typed or pasted into the box of the dialog shown: the Keyswitch Map's slot being renamed, a settings
-    /// dialog's field, else the prompt waiting's (`type_in_box`).
+    /// dialog's field, the name of a file asked for, else the prompt waiting's (`type_in_box`).
     pub fn type_in_dialog(&mut self, text: &str) {
         match self.dialog.as_mut() {
             Some(OpenDialog::KeyswitchMap(map)) => map.type_name(text),
             Some(OpenDialog::Settings(dialog)) => dialog.type_text(text, self.document.scope()),
+            Some(OpenDialog::Files(dialog)) => dialog.type_name(text),
             _ => self.type_in_box(text),
         }
     }

@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Export from the window: the kind chosen in the Export dialog, then the folder chosen in the system's chooser, which
-//! receives the current song's export of that kind.
+//! Export from the window: the kind chosen in the Export dialog, then the file or the folder that the current song's
+//! export of that kind is written to.
 
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -11,6 +11,8 @@ use llamatron_document::testing::fixtures;
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_exporters::set_export::SetExport;
 use llamatron_model::commands::command::Command;
+use llamatron_model::file::file_job::ListedFiles;
+use llamatron_session::input::key::Key;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::errors::{
     ERR_CANT_EXPORT_TITLE, ERR_NOTHING_TO_EXPORT, ERR_WAV_EXPORT_RUNNING,
@@ -22,7 +24,6 @@ use crate::testing::constants::{
     WINDOW_TESTS_FOLDER,
 };
 use crate::testing::{test_window, UiDescriptionReader};
-use crate::window::input::{UiChosenPath, UiUserInput};
 use crate::window::tests::choose;
 use crate::window::tests::export_progress::wait_until_part_is_made;
 use crate::window::UiWindow;
@@ -47,7 +48,7 @@ pub(super) fn empty_folder(way: &str, kind: ExportKind) -> PathBuf {
     // The folder may not be there yet.
     let _ = std::fs::remove_dir_all(&folder);
     std::fs::create_dir_all(&folder).expect("the export's folder is made");
-    folder
+    folder.canonicalize().expect("the folder has a whole path")
 }
 
 /// The names of the files a folder holds.
@@ -59,12 +60,20 @@ pub(super) fn files_in(folder: &Path) -> Vec<String> {
         .collect()
 }
 
-/// Choose a kind in the Export dialog, then a folder in the chooser, the export of a kind that takes time under way
-/// after.
+/// Choose a kind in the Export dialog, then the name offered in a folder, or the folder itself for a kind of several
+/// files, replacing what is there; the export of a kind that takes time is under way after.
 pub(super) fn begin_export(reader: &mut UiDescriptionReader, kind: ExportKind, folder: &Path) {
     reader.send(choose(Command::Export));
     assert!(reader.click_subwindow_row(kind.label()), "Export offers {kind:?}");
-    reader.send(UiUserInput::Chosen(UiChosenPath { path: Some(folder.display().to_string()) }));
+    let offered = reader.box_text().unwrap_or_default().to_string();
+    reader.choose_path(&folder.join(offered));
+    if kind.job().listed == ListedFiles::None {
+        assert_eq!(reader.shown_folder().map(Path::new), Some(folder), "the folder is shown");
+        reader.press(Key::Enter);
+    }
+    if reader.file_asked_about().is_some() {
+        reader.press(Key::Enter);
+    }
 }
 
 /// The window ticking until no export is under way, a cancelled one ended too.
@@ -96,8 +105,8 @@ pub(super) fn short_song_reader() -> UiDescriptionReader {
     UiDescriptionReader::of(UiWindow::new(SetSession::new(fixtures::empty_set())))
 }
 
-/// Each kind chosen in the Export dialog, then a folder chosen, writes the current song's export of that kind into the
-/// folder, and the status names the kind by its short word and the folder it went to.
+/// Each kind chosen in the Export dialog, then its file or its folder chosen, writes the current song's export of that
+/// kind there, and the status names the kind by its short word and where it went.
 #[test]
 fn an_export_of_each_kind_writes_its_files_into_the_folder_chosen() {
     for kind in ExportKind::ALL {
@@ -110,9 +119,9 @@ fn an_export_of_each_kind_writes_its_files_into_the_folder_chosen() {
         assert!(!files_in(&folder).is_empty(), "{kind:?} writes its files into the folder");
         let session = &reader.window().session;
         assert!(!session.status().is_refusal, "{kind:?} is not refused");
-        let folder = folder.display().to_string();
+        let target = kind.target_in(&session.document, &folder).display().to_string();
         let said = &session.status().text;
-        assert!(said.contains(kind.word()) && said.ends_with(&folder), "{kind:?} says {said}");
+        assert!(said.contains(kind.word()) && said.ends_with(&target), "{kind:?} says {said}");
         assert_eq!(session.document.path(), Some(set.as_path()), "no set is opened");
     }
 }

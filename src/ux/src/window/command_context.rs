@@ -18,11 +18,13 @@ use llamatron_model::objects::global::legend::LEGEND;
 use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::commands::dispatcher::{CommandDispatcher, KeyScope};
+use llamatron_session::file_dialog::FileDialog;
 use llamatron_session::history::HistoryDirection;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::open_dialog::OpenDialog;
+use llamatron_session::prompts::PromptState;
 
 use crate::description::button_bar::{bar_buttons, UiBarButton};
 use crate::description::details::UiFieldDescription;
@@ -249,6 +251,13 @@ impl UiWindow {
             .chain(self.sidebar_facts()),
         )
         .with_open_mode(self.session.navigation.open_mode())
+        .with_file_asked_for(self.shown_file_dialog().map(|dialog| dialog.job().command))
+    }
+
+    /// The dialog that asks for a file, open or under a question asked over it.
+    fn shown_file_dialog(&self) -> Option<&FileDialog> {
+        let asked_over = self.session.prompt().and_then(PromptState::file_dialog);
+        self.session.file_dialog().or(asked_over)
     }
 
     /// The facts of what plays, and of what the page shown can play.
@@ -295,7 +304,16 @@ impl UiWindow {
     fn dialog_facts(&self) -> Vec<(Fact, bool)> {
         let dialog = self.session.dialog();
         let has_picker = self.session.picker().is_some();
+        let question = self.session.prompt().filter(|_| dialog.is_none()).map(PromptState::dialog);
+        let can_discard = question
+            .and_then(|asked| asked.file.as_ref())
+            .is_some_and(|file| file.discard.is_some());
         vec![
+            (Fact::CanDiscard, can_discard),
+            (
+                Fact::CanMakeFolder,
+                self.session.file_dialog().is_some_and(FileDialog::makes_folders),
+            ),
             (Fact::HelpOpen, matches!(dialog, Some(OpenDialog::Help(_)))),
             (Fact::SongsOpen, self.is_songs_dropdown_open()),
             (Fact::OnPickedSound, self.session.sound_under_cursor().is_some()),

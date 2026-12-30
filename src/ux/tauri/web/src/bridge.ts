@@ -5,7 +5,12 @@
 // and the test door's steps and answers. A description older than the last applied is dropped.
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import type { UiLightReport, UiUserInput, UiWindowDescription } from './generated/descriptions';
+import {
+  type UiLightReport,
+  type UiUserInput,
+  UiUserInputKinds,
+  type UiWindowDescription,
+} from './generated/descriptions';
 
 export type Apply = (description: UiWindowDescription) => void;
 
@@ -21,8 +26,7 @@ function receive(description: UiWindowDescription): void {
 }
 
 /** Asks for the whole window once, and applies every description from then on: each answer to an input, and each
- * description sent unasked when something outside the page changed the window (a menu item chosen, a file chosen or
- * dropped). */
+ * description sent unasked when something outside the page changed the window (a menu item chosen, a file dropped). */
 export async function connect(applyDescription: Apply): Promise<void> {
   apply = applyDescription;
   void listen<string>('description', (event) => {
@@ -31,9 +35,22 @@ export async function connect(applyDescription: Apply): Promise<void> {
   receive(await invoke<UiWindowDescription>('describe'));
 }
 
+/** How many texts typed into a box were sent and are not answered yet. */
+let waitingTexts = 0;
+
+/** Whether a text was typed after the input whose answer is being applied. */
+export function hasLaterText(): boolean {
+  return waitingTexts > 0;
+}
+
 /** Sends an input; resolves when its answer has been applied, at the time it was. */
 export async function perform(input: UiUserInput): Promise<number> {
-  receive(await invoke<UiWindowDescription>('perform', { input }));
+  const texts = input.kind === UiUserInputKinds.Text ? 1 : 0;
+  waitingTexts += texts;
+  const answer = invoke<UiWindowDescription>('perform', { input }).finally(() => {
+    waitingTexts -= texts;
+  });
+  receive(await answer);
   return performance.now();
 }
 

@@ -11,12 +11,14 @@
 // does its own work. The web engine's own handling of a key is stopped (moving focus, scrolling, going back), except a
 // Command chord's, which the menu bar acts on only when the page lets it go, and a key typed into a text box, which goes
 // to the box, but for the keys Rust says it takes with Control or Command wherever the caret is; a click elsewhere
-// leaves the box. The system's Edit items Cut, Copy and Paste reach the page as the web engine's clipboard events: they
-// go to a text box, and anywhere else each goes to Rust as llamatron's action of the same name, not greyed only where
-// Rust says that action applies. The system's Delete raises no event outside a text box. The pointer moving off
-// both a dropdown marked to close so and the thing it opened from, the gap between them counted as on them, sends the
-// dropdown's closing action. The pointer's place during a press is where a drag's block is drawn.
+// leaves the box, but for the box of a file's name, whose caret goes where Rust says. The system's Edit items Cut, Copy
+// and Paste reach the page as the web engine's clipboard events: they go to a text box, and anywhere else each goes to
+// Rust as llamatron's action of the same name, not greyed only where Rust says that action applies. The system's Delete
+// raises no event outside a text box. The pointer moving off both a dropdown marked to close so and the thing it opened
+// from, the gap between them counted as on them, sends the dropdown's closing action. The pointer's place during a
+// press is where a drag's block is drawn.
 import { lastAnswer, send } from './bridge';
+import { NAME_BOX } from './classNames';
 import {
   type Command,
   CommandValues,
@@ -95,23 +97,30 @@ const LEAVING_KEYS = ['ArrowUp', 'ArrowDown'];
 
 /** ESC, which closes a dialog or a dropdown open over the page even while a text box has the caret. */
 const CLOSING_KEY = 'Escape';
-/** ENTER, which answers a dialog even while its box, such as Save As's file name, has the caret. */
+/** ENTER, which answers a dialog even while its box, such as a file's name, has the caret. */
 const ANSWERING_KEY = 'Enter';
 
-/** Tab, which leaves an area of several lines, where ENTER types a new line and the arrows move along the lines, sent
- * to Rust as ESC is. */
-const AREA_LEAVING_KEY = 'Tab';
+/** Tab, which leaves an area of several lines, where ENTER types a new line and the arrows move along the lines, and the
+ * box of a file's name, sent to Rust as ESC is. */
+const TAB_KEY = 'Tab';
 
-/** Whether a key pressed in a text box leaves it for Rust. */
+/** Whether an element is the box a file's name is typed in, whose caret comes and goes only as Rust says that the keys
+ * are in it. */
+function isNameBox(element: EventTarget | null): element is HTMLInputElement {
+  return element instanceof HTMLInputElement && element.classList.contains(NAME_BOX);
+}
+
+/** Whether a key pressed in a text box is Rust's rather than the box's own. */
 function isLeavingBox(event: KeyboardEvent): boolean {
   const isDialogOpen = taken.subwindow?.state === UiSubwindowDescriptionStates.Open;
   const isDropdownOpen = taken.subwindow?.state === UiSubwindowDescriptionStates.Dropdown;
   const isClosing = event.key === CLOSING_KEY && (isDialogOpen || isDropdownOpen);
   if (event.target instanceof HTMLTextAreaElement) {
-    return isClosing || event.key === AREA_LEAVING_KEY;
+    return isClosing || event.key === TAB_KEY;
   }
   const isAnswering = event.key === ANSWERING_KEY && isDialogOpen;
-  return isClosing || isAnswering || LEAVING_KEYS.includes(event.key);
+  const isToButtons = event.key === TAB_KEY && isNameBox(event.target);
+  return isClosing || isAnswering || isToButtons || LEAVING_KEYS.includes(event.key);
 }
 
 function sendKey(event: KeyboardEvent): void {
@@ -127,7 +136,7 @@ function onKey(event: KeyboardEvent): void {
   if (event.metaKey || (isTextBox(event.target) && !isLeavingBox(event))) {
     return;
   }
-  if (isTextBox(event.target)) {
+  if (isTextBox(event.target) && !isNameBox(event.target)) {
     event.target.blur();
   }
   sendKey(event);
@@ -236,10 +245,11 @@ function pressButton(element: Element, clicks: number): boolean {
   return true;
 }
 
-/** The text box with the caret left by a press anywhere else. */
+/** The text box with the caret left by a press anywhere else, the box of a file's name by none. */
 function leaveTextBox(target: Element): void {
-  if (isTextBox(document.activeElement) && target !== document.activeElement) {
-    document.activeElement.blur();
+  const box = document.activeElement;
+  if (isTextBox(box) && !isNameBox(box) && target !== box) {
+    box.blur();
   }
 }
 
@@ -307,6 +317,9 @@ function onPointerDown(event: PointerEvent): void {
     return;
   }
   sendRegion(event, target);
+  if (isNameBox(target)) {
+    pressTarget(target, event);
+  }
   if (isTextBox(target)) {
     return;
   }
@@ -325,6 +338,13 @@ function onPointerDown(event: PointerEvent): void {
     pressButton(target, event.detail);
   } else {
     startDrag(element, event);
+  }
+}
+
+/** The web engine's own way of taking the caret from a box on a press elsewhere, stopped for the box of a file's name. */
+function onMouseDown(event: MouseEvent): void {
+  if (isNameBox(document.activeElement) && event.target !== document.activeElement) {
+    event.preventDefault();
   }
 }
 
@@ -387,6 +407,7 @@ export function listenForInputs(): void {
   window.addEventListener('keydown', onKey, { capture: true });
   window.addEventListener('input', onTyped);
   window.addEventListener('pointerdown', onPointerDown);
+  window.addEventListener('mousedown', onMouseDown);
   window.addEventListener('pointermove', onPointerMove);
   window.addEventListener('pointerup', onPointerEnd);
   window.addEventListener('pointercancel', onPointerEnd);

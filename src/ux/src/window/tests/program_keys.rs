@@ -9,15 +9,15 @@ use llamatron_document::Document;
 use llamatron_model::commands::command::Command;
 use llamatron_session::input::key::Key;
 use llamatron_strings::messages::MSG_STARTED_NEW;
+use llamatron_strings::text::files::{MSG_IMPORT_MIDI_TITLE, MSG_OPEN_SET_TITLE};
 
-use super::choose;
 use super::set_page::saved_path;
 use crate::description::menu_bar::UiShortcut;
 use crate::keys::key_names::key_of;
 use crate::testing::constants::{TEST_SCENE, UNDO_KEY};
 use crate::testing::{key_stroke, menu_items, test_window, UiDescriptionReader};
-use crate::window::engine_request::{FileChoice, UiEngineRequest};
-use crate::window::input::{UiChosenPath, UiClickCount, UiUserInput};
+use crate::window::engine_request::UiEngineRequest;
+use crate::window::input::UiClickCount;
 
 /// The keys that save, each with the file its test saves to.
 const SAVE_KEYS: [(Key, &str); 2] =
@@ -59,42 +59,35 @@ fn every_command_key_is_on_the_menu_bar_or_taken_by_the_page() {
     }
 }
 
-/// Ctrl+S and Cmd+S write an edit to the set's file, which reads back the same.
+/// Ctrl+S and Cmd+S, then ENTER on the set's own name, write an edit to the set's file, which reads back the same.
 #[test]
 fn ctrl_s_and_cmd_s_write_the_set_to_its_file() {
     for (save, name) in SAVE_KEYS {
         let mut reader = UiDescriptionReader::new();
-        reader.send(choose(Command::SaveAs));
         let file = saved_path(name);
-        let path = Some(file.display().to_string());
-        reader.send(UiUserInput::Chosen(UiChosenPath { path }));
+        // An earlier run of the test may have left it.
+        let _ = std::fs::remove_file(&file);
+        reader.press(save);
+        reader.choose_path(&file);
         insert_scene(&mut reader);
         assert!(reader.window().session.document.is_dirty(), "the scene put in is unsaved");
-        let asked = reader.press(save);
-        assert!(asked.is_empty(), "{save:?} asks {asked:?}");
+        reader.press(save);
+        reader.press(Key::Enter);
         assert!(!reader.window().session.document.is_dirty(), "{save:?} saves");
         let read = Document::open(&file).expect("the saved set opens");
         assert_eq!(read.file_text(), reader.window().session.document.file_text(), "{save:?}");
     }
 }
 
-/// Ctrl+O and Cmd+O ask the system's chooser for a set, and Ctrl+I and Cmd+I for a MIDI file.
+/// Ctrl+O and Cmd+O open the dialog that asks for a set, and Ctrl+I and Cmd+I the one that asks for a MIDI file.
 #[test]
-fn the_keys_of_open_and_import_midi_ask_the_systems_chooser() {
-    let mut reader = UiDescriptionReader::new();
-    for key in OPEN_KEYS {
-        let asked = reader.press(key);
-        assert!(
-            matches!(asked[..], [UiEngineRequest::ChooseFile(FileChoice::Open { .. })]),
-            "{key:?} asks {asked:?}"
-        );
-    }
-    for key in IMPORT_KEYS {
-        let asked = reader.press(key);
-        assert!(
-            matches!(asked[..], [UiEngineRequest::ChooseFile(FileChoice::Import { .. })]),
-            "{key:?} asks {asked:?}"
-        );
+fn the_keys_of_open_and_import_midi_ask_for_a_file() {
+    for (keys, title) in [(OPEN_KEYS, MSG_OPEN_SET_TITLE), (IMPORT_KEYS, MSG_IMPORT_MIDI_TITLE)] {
+        for key in keys {
+            let mut reader = UiDescriptionReader::new();
+            reader.press(key);
+            assert_eq!(reader.subwindow_title(), Some(title), "{key:?}");
+        }
     }
 }
 

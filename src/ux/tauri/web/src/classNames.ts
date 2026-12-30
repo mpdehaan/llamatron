@@ -22,6 +22,7 @@ export const GLASS_PAGE = 'glass-page';
 export const ARRIVING = 'arriving';
 export const LEAVING = 'leaving';
 export const SUBWINDOW = 'subwindow';
+export const NAME_BOX = 'name-box';
 export const DROPDOWN = 'dropdown';
 export const CHARACTER_GRID = 'character-grid';
 export const TOGGLE = 'toggle';

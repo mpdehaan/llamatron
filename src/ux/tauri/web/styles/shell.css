@@ -207,21 +207,28 @@ body {
   --subwindow-side: calc(8 * var(--glass-cell));
 }
 
-/* A window of settings: the plain color of the glass in a band around its outline, and its name in the middle of its
-   title bar, which reaches its edges, the X at the bar's right end in the bar's pale ink. */
-.settings-window {
+/* A dialog whose title is in a dark bar, which reaches its edges, in the bar's pale ink. */
+.with-title-bar {
   padding-top: 0;
-  box-shadow: 0 0 0 var(--window-band) var(--glass-backlight);
 }
 
-.settings-window > .subwindow-head {
+.with-title-bar > .subwindow-head {
   position: relative;
   flex: none;
-  justify-content: center;
   height: var(--window-title-height);
   margin-inline: calc(-1 * var(--subwindow-side));
   margin-bottom: var(--gap);
   color: var(--pale-ink);
+}
+
+/* A window of settings: the plain color of the glass in a band around its outline, and its name in the middle of its
+   title bar, the X at the bar's right end. */
+.settings-window {
+  box-shadow: 0 0 0 var(--window-band) var(--glass-backlight);
+}
+
+.settings-window > .subwindow-head {
+  justify-content: center;
 }
 
 .settings-window .close-corner {
@@ -251,7 +258,7 @@ body {
   background: none;
 }
 
-/* A dialog's box to type into, such as Save As's file name: the glass's type, outlined in its ink. */
+/* A dialog's box to type into, such as a file's name: the glass's type, outlined in its ink. */
 .dialog-box {
   padding: 0 var(--gap);
   border: var(--box-outline);
@@ -260,6 +267,10 @@ body {
   color: var(--glass-ink);
   font-family: var(--font-numbers);
   font-size: var(--glass-size);
+}
+
+.dialog-box::selection {
+  background: var(--thin-rule-ink);
 }
 
 /* A dialog's box on its drawing's last line, such as the Keyswitch Map's slot's name: laid over that line, which the

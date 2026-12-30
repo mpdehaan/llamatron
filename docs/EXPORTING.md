@@ -7,14 +7,17 @@ share it.
 
 Click Export at the top, or press `Ctrl+X`. A list titled Export offers each
 kind of export.
-Choose one with the arrow keys and `ENTER`, or by clicking it, and then choose
-the folder the files go to. `ESC` closes the list without exporting.
+Choose one with the arrow keys and `ENTER`, or by clicking it. Then choose the
+folder the stems go to, or the name of the file, which is typed in already
+([Opening and Saving](GETTING_STARTED.md#opening-and-saving)). `ESC` closes the
+list without exporting.
 
 ![The Export dialog over Arrange, listing each kind of export](screenshots/export_dialog.png)
 
-The current song is exported into that folder, and a file of the same name
-there is replaced. The message above the page then names the kind and the
-folder, such as `exported stems to /Users/me/exports`. The kinds are named
+The current song is exported there. A dialog asks before a file of the same
+name, or stems of the same song, are replaced. The message above the page then
+names the kind and the place, such as `exported stems to /Users/me/exports`.
+The kinds are named
 `stems`, `MIDI file`, `General MIDI file` and `WAV file`. A song with no track
 or no scene is not exported, and a dialog titled Cannot export says why.
 

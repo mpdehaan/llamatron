@@ -17,6 +17,7 @@ pub mod editing;
 pub mod error;
 pub mod exporting;
 pub mod file_chooser;
+pub mod file_dialog;
 pub mod history;
 pub mod input;
 pub mod keyboard;

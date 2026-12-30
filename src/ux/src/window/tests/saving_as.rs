@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Save As: it asks before it writes over a file the system's chooser did not ask about, a copy of a protected set is
-//! not protected, one that cannot be written changes nothing, a protected set's own file is known however its path is
-//! written, and Save on every demo offers a copy.
+//! Saving the set by another name: it asks before it writes over a file, a copy of a protected set is not protected, one
+//! that cannot be written changes nothing, a protected set's own file is known however its path is written, and Save on
+//! every demo refuses the demo's own file.
 
 use std::path::{Path, PathBuf};
 
@@ -12,18 +12,14 @@ use llamatron_document::Document;
 use llamatron_model::commands::command::Command;
 use llamatron_model::objects::setlist::PROTECTED;
 use llamatron_session::input::key::Key;
-use llamatron_strings::errors::ERR_CANT_SAVE_TITLE;
-use llamatron_strings::messages::{
-    MSG_FILE_IS_THERE, MSG_OVERWRITE_FILE_TITLE, MSG_PROTECTED_TITLE,
-};
+use llamatron_strings::text::files::{ERR_SET_PROTECTED, MSG_SAVE_SET_TITLE};
 use llamatron_strings::{fill, named};
 use llamatron_tests::sets::every_demo;
 
 use super::exporting::short_song_reader;
-use super::set_page::saved_path;
+use super::set_page::{save_own_name, saved_path};
 use crate::testing::constants::{TEST_SET, UNDO_KEY};
 use crate::testing::{window_of, UiDescriptionReader};
-use crate::window::input::{UiChosenPath, UiUserInput};
 use crate::window::tests::choose;
 
 /// The files these tests save.
@@ -41,16 +37,22 @@ use test_names::{
     COPY, DEMO_SET, IN_NO_FOLDER, PROTECTED_SET, REWRITTEN_PATH_SET, TAKEN_NAME, TAKEN_SET,
 };
 
-/// The key that saves the set.
-const SAVE_KEY: Key = Key::Control('s');
-
 /// The parent folder, as a path names it.
 const PARENT_FOLDER: &str = "..";
 
-/// Save As, answered in the system's chooser with a path.
+/// Save, answered in its dialog with a path.
 pub(super) fn save_as(reader: &mut UiDescriptionReader, path: &Path) {
-    reader.send(choose(Command::SaveAs));
-    reader.send(UiUserInput::Chosen(UiChosenPath { path: Some(path.display().to_string()) }));
+    reader.send(choose(Command::Save));
+    reader.choose_path(path);
+}
+
+/// That the save just asked for was refused, since the set's own file is protected, the dialog open for another name.
+fn assert_refused_as_protected(reader: &UiDescriptionReader, what: &str) {
+    let session = &reader.window().session;
+    let name = session.document.file_name().unwrap_or_default();
+    let refused = named(ERR_SET_PROTECTED, &[(fill::NAME, name.as_str().into())]);
+    assert_eq!(session.status().text, refused, "{what}");
+    assert_eq!(reader.subwindow_title(), Some(MSG_SAVE_SET_TITLE), "{what}");
 }
 
 /// What a file holds, as text.
@@ -65,16 +67,16 @@ fn copied_set(set: &Path, name: &str) -> PathBuf {
     file
 }
 
-/// Ctrl+S on every demo in `examples/`, pressed on a copy of it, asks to save a copy, and writes nothing over it.
+/// Save on every demo in `examples/`, done on a copy of it, refuses the demo's own name, and writes nothing over it.
 #[test]
-fn ctrl_s_on_every_demo_offers_a_copy() {
+fn save_on_every_demo_refuses_its_own_name() {
     let demos = every_demo();
     assert!(!demos.is_empty(), "the demos are found");
     for demo in demos {
         let file = copied_set(&demo, DEMO_SET);
         let mut reader = UiDescriptionReader::of(window_of(&file));
-        reader.press(SAVE_KEY);
-        assert_eq!(reader.subwindow_title(), Some(MSG_PROTECTED_TITLE), "{}", demo.display());
+        save_own_name(&mut reader);
+        assert_refused_as_protected(&reader, &demo.display().to_string());
         assert_eq!(text_of(&file), text_of(&demo), "{} is as it was", demo.display());
     }
 }
@@ -87,8 +89,8 @@ fn protected_set(name: &str) -> PathBuf {
     file
 }
 
-/// A name typed without its suffix, where a set of that name is in the folder: the system's chooser finds no file of
-/// the typed name and asks nothing, so the window asks; ESC writes nothing, and ENTER writes over it.
+/// A name typed without its suffix, where a set of that name is in the folder, asks about that set first: ESC writes
+/// nothing and goes back to the dialog, and ENTER writes over it.
 #[test]
 fn a_name_typed_without_its_suffix_asks_before_it_writes_over_a_set() {
     let file = saved_path(TAKEN_SET);
@@ -97,59 +99,49 @@ fn a_name_typed_without_its_suffix_asks_before_it_writes_over_a_set() {
     let typed = saved_path(TAKEN_NAME);
     let mut reader = short_song_reader();
     save_as(&mut reader, &typed);
-    assert_eq!(reader.subwindow_title(), Some(MSG_OVERWRITE_FILE_TITLE));
-    let path = file.display().to_string();
-    let line = named(MSG_FILE_IS_THERE, &[(fill::PATH, path.as_str().into())]);
-    assert_eq!(reader.subwindow_rows(), [line]);
+    assert_eq!(reader.file_asked_about(), Some(TAKEN_SET));
     reader.press(Key::Escape);
     assert_eq!(text_of(&file), older, "ESC writes nothing");
     assert_eq!(reader.window().session.document.path(), None, "the set has no file yet");
+    let typed = typed.display().to_string();
+    assert_eq!(reader.box_text(), Some(typed.as_str()), "the dialog is as it was");
 
-    save_as(&mut reader, &typed);
+    reader.press(Key::Enter);
     reader.press(Key::Enter);
     assert_eq!(text_of(&file), reader.window().session.document.file_text());
     assert_eq!(reader.window().session.document.path(), Some(file.as_path()));
 }
 
-/// A file the system's chooser named whole was asked about there, and is written over with no second question.
+/// A protected set saved where it cannot be written says so, and the set is protected still, its file never written
+/// over. Once a copy is saved it is not protected, and an undo of an edit made before it does not protect it again.
 #[test]
-fn a_file_the_chooser_asked_about_is_written_over_with_no_second_question() {
-    let file = saved_path(COPY);
-    std::fs::write(&file, "").expect("the file writes");
-    let mut reader = short_song_reader();
-    save_as(&mut reader, &file);
-    assert!(!reader.is_subwindow_open(), "nothing is asked again");
-    assert_eq!(text_of(&file), reader.window().session.document.file_text());
-}
-
-/// Save As of a protected set where it cannot be written says so, and the set is protected still: Save asks to save a
-/// copy, and never writes over the file. Once a copy is saved it is not protected, and an undo of an edit made before it
-/// does not protect it again.
-#[test]
-fn a_save_as_that_fails_leaves_a_protected_set_protected() {
+fn a_copy_that_cannot_be_written_leaves_a_protected_set_protected() {
     let original = protected_set(PROTECTED_SET);
     let before = text_of(&original);
     let mut reader = UiDescriptionReader::of(window_of(&original));
     reader.send(choose(Command::InsertScene));
     save_as(&mut reader, &saved_path(IN_NO_FOLDER));
-    assert_eq!(reader.subwindow_title(), Some(ERR_CANT_SAVE_TITLE));
+    assert!(reader.window().session.status().is_refusal, "it says so");
+    assert_eq!(reader.subwindow_title(), Some(MSG_SAVE_SET_TITLE), "another name can be typed");
     reader.press(Key::Escape);
-    reader.send(choose(Command::Save));
-    assert_eq!(reader.subwindow_title(), Some(MSG_PROTECTED_TITLE), "Save asks first");
+    save_own_name(&mut reader);
+    assert_refused_as_protected(&reader, "the set is protected still");
     reader.press(Key::Escape);
     assert_eq!(text_of(&original), before, "the protected file is as it was");
 
     let copy = saved_path(COPY);
+    // An earlier run of the test may have left it.
+    let _ = std::fs::remove_file(&copy);
     save_as(&mut reader, &copy);
     reader.press(UNDO_KEY);
-    reader.send(choose(Command::Save));
+    save_own_name(&mut reader);
     assert!(!reader.is_subwindow_open(), "the copy is saved with no question");
     assert_eq!(text_of(&copy), reader.window().session.document.file_text());
     assert_eq!(text_of(&original), before, "the protected file is as it was");
 }
 
-/// A protected set opened by one path is known by another: Save As onto the same file, named through the folder over
-/// it, is refused.
+/// A protected set opened by one path is known by another: saving to the same file, named through the folder over it, is
+/// refused.
 #[test]
 fn a_protected_sets_own_file_is_refused_however_its_path_is_written() {
     let file = protected_set(REWRITTEN_PATH_SET);
@@ -159,6 +151,6 @@ fn a_protected_sets_own_file_is_refused_however_its_path_is_written() {
     let another_way = folder.join(PARENT_FOLDER).join(name).join(REWRITTEN_PATH_SET);
     let mut reader = UiDescriptionReader::of(window_of(&another_way));
     save_as(&mut reader, &file);
-    assert_eq!(reader.subwindow_title(), Some(MSG_PROTECTED_TITLE));
+    assert_refused_as_protected(&reader, "by another path");
     assert_eq!(text_of(&file), before, "the protected file is as it was");
 }

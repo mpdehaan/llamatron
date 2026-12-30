@@ -6,7 +6,6 @@
 pub const MSG_NO_SCALE: &str = "no scale";
 pub const MSG_CHORD_NOT_RECOGNIZED: &str = "chord not recognized";
 pub const MSG_PATTERN_AT_MOST_STEPS: &str = "pattern is at its most steps ({steps})";
-pub const MSG_QUIT_WITHOUT_SAVING_TITLE: &str = "Quit without saving?";
 pub const MSG_DELETE_SCENE_QUESTION: &str = "Delete scene ({name})?";
 pub const MSG_DELETE_TRACK_QUESTION: &str = "Delete track ({name})?";
 pub const MSG_GRABBERS_STOP: &str = "{count} clip(s) that grab from it will stop grabbing.";
@@ -47,16 +46,6 @@ pub const MSG_EXPORT_LINE: &str = "{action}  {clock} / {length}";
 /// What an export that plays the song in the program does, and one that records MIDI devices, by their names.
 pub const MSG_EXPORTING: &str = "Exporting";
 pub const MSG_RECORDING_DEVICES: &str = "Recording {names}";
-pub const MSG_OVERWRITE_FILE_TITLE: &str = "Overwrite the file?";
-pub const MSG_FILE_IS_THERE: &str = "{path} is there already.";
-pub const MSG_FILE_CHANGED_ELSEWHERE_TITLE: &str = "Write over the changed file?";
-pub const MSG_FILE_CHANGED_ELSEWHERE_QUESTION: &str =
-    "{path} has changed since it was opened or saved here.";
-pub const MSG_PROTECTED_TITLE: &str = "Protected set";
-pub const MSG_PROTECTED_EXPLAINED: &str =
-    "{path} is protected, so it is not written over. Protected on the Set tab turns that off.";
-pub const MSG_PROTECTED_SAVE_COPY_QUESTION: &str = "Save a copy under another name?";
-pub const MSG_PROTECTED_CHOOSE_ANOTHER_NAME: &str = "Choose another name for the copy.";
 pub const MSG_RENAME_SONG_PROMPT: &str = "Rename song ({name})";
 pub const MSG_RENAME_TRACK_PROMPT: &str = "Rename track ({name})";
 pub const MSG_RENAME_VOICE_PROMPT: &str = "Rename voice ({name})";

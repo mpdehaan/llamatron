@@ -14,7 +14,7 @@ use llamatron_model::addresses::listed_item::ListedItem;
 use llamatron_model::addresses::scope::{EditScope, ReadScope};
 use llamatron_model::commands::dialog::{Answer, Dialog, DialogInput};
 use llamatron_model::commands::operation::{Operation, Request, Target};
-use llamatron_model::commands::outcome::{FocusAfter, Outcome, ProgramRequest};
+use llamatron_model::commands::outcome::{AfterSaving, FocusAfter, Outcome, ProgramRequest};
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::file::exports::{ExportOffer, EXPORT};
 use llamatron_model::file::set_file::{SetFile, OPEN, QUIT, SAVE};
@@ -32,7 +32,6 @@ use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 use llamatron_strings::named;
 use llamatron_strings::text::errors::ERR_NAME_RESERVED;
 use llamatron_strings::text::fill;
-use llamatron_strings::text::labels::MSG_SAVE_THEN_QUIT_BUTTON;
 use llamatron_strings::text::window::MSG_WINDOW_UNGROUPED;
 
 use crate::list_operations::add_track;
@@ -257,14 +256,15 @@ fn save_of_a_set_with_no_file_asks_the_program_where_it_goes() {
 fn quit_with_unsaved_changes_chooses_between_quitting_and_saving_first() {
     let mut set = one_song_set().expect("a set of one song");
     let asked = first_prompt(&set, &QUIT, unsaved_set()).expect("not refused");
-    let Some(DialogInput::Choice(choice)) = asked.as_ref().and_then(Dialog::input) else {
-        panic!("Quit asks first")
-    };
-    let saving =
-        choice.rows.iter().find(|row| row.answer == Answer::Word(MSG_SAVE_THEN_QUIT_BUTTON));
-    let saving = vec![saving.expect("a row that saves first").answer.clone()];
-    let outcome = apply(&mut set, &QUIT, unsaved_set(), saving).expect("a quit asked");
-    assert_eq!(outcome.request, Some(ProgramRequest::SaveThenQuit));
+    assert!(asked.is_some(), "Quit asks first");
+    let requests = [
+        (Answer::Yes, ProgramRequest::SaveThen(AfterSaving::Quit)),
+        (Answer::Discard, ProgramRequest::Quit),
+    ];
+    for (answer, request) in requests {
+        let outcome = apply(&mut set, &QUIT, unsaved_set(), vec![answer]).expect("a quit asked");
+        assert_eq!(outcome.request, Some(request));
+    }
 }
 
 #[test]

@@ -6,6 +6,7 @@
 pub mod constants;
 pub mod data;
 pub mod exports;
+pub mod file_job;
 pub mod layout;
 pub mod migrations;
 pub mod set_file;

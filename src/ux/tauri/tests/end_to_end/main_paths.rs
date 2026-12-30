@@ -99,7 +99,7 @@ const SECOND_MODE: &str = "Control+l";
 const THIRD_MODE: &str = "Control+m";
 const TYPED_DIGIT: i64 = 3;
 /// The top bar's buttons these walks never press: those that sound (no test plays through the speakers); Open and Import
-/// MIDI, which show the system's chooser of files, a window of its own; New, which starts another set, and is pressed
+/// MIDI, which list the files of a folder of the computer; New, which starts another set, and is pressed
 /// where a walk goes on in the new one; and Power, which switches the box off and has a walk of its own (boot.rs).
 const NEVER_PRESSED: [Command; 5] =
     [Command::NewSet, Command::Play, Command::Open, Command::ImportMidi, Command::Power];
@@ -321,7 +321,7 @@ pub(crate) fn open_and_leave_every_kind_of_page(tour: &mut UiTour) {
     the_keys_list_opens_and_closes_and_arrange_still_opens(&mut walk);
     a_scale_is_added_renamed_and_deleted_from_the_sidebar(&mut walk);
     left_from_a_field_reaches_the_rows_of_a_mode_just_chosen(&mut walk);
-    a_click_on_ok_in_the_quit_dialog_quits(&mut walk);
+    a_click_on_quit_without_saving_quits(&mut walk);
     every_kind_of_page_the_set_leads_to_was_opened(&mut walk);
 }
 
@@ -1057,7 +1057,7 @@ fn every_top_bar_button_answers_and_arrange_still_opens(walk: &mut UiMainPaths<'
 }
 
 /// The top bar's Export opens a dialog on the glass listing every export, its cursor moved by the arrows; its Cancel
-/// button closes it (OK is never pressed: it asks the system for a folder).
+/// button closes it (OK is never pressed: it lists a folder of the computer).
 fn the_export_dialog_lists_every_export_and_cancel_closes_it(walk: &mut UiMainPaths<'_>) {
     let hint_of = hint;
     let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: hint_of(Command::Export) });
@@ -1071,18 +1071,18 @@ fn the_export_dialog_lists_every_export_and_cancel_closes_it(walk: &mut UiMainPa
     walk.arrange_still_opens("the Export dialog");
 }
 
-/// Quit from the menu bar with unsaved changes asks first, and a click on OK, on "Quit without saving", quits: the click
-/// presses OK before it closes the dialog. The edit made for it is undone after.
-fn a_click_on_ok_in_the_quit_dialog_quits(walk: &mut UiMainPaths<'_>) {
+/// Quit from the menu bar with unsaved changes asks first, and a click on "Quit without saving" quits: the click presses
+/// the button before it closes the dialog. The edit made for it is undone after.
+fn a_click_on_quit_without_saving_quits(walk: &mut UiMainPaths<'_>) {
     walk.tour.door_window(|window| window.perform(chosen(Command::InsertScene)));
     let quits = walk.tour.door().quits();
     walk.tour.door_window(|window| window.perform(chosen(Command::Quit)));
     walk.tour.press(&[NOTHING]);
     let shown: Option<crate::UiSubwindowShown> = walk.tour.ask(&UiDoorStep::Subwindow);
     walk.tour.expect(shown.is_some(), "Quit quits a set with unsaved changes unasked");
-    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: hint(Command::ChooseInDialog) });
+    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: hint(Command::Discard) });
     let has_quit = walk.tour.door().quits() == quits + 1;
-    walk.tour.expect(has_quit, "a click on OK in the quit dialog does not quit");
+    walk.tour.expect(has_quit, "a click on Quit without saving does not quit");
     walk.tour.press(&[UNDO]);
 }
 
@@ -1094,10 +1094,10 @@ fn the_starting_sets_pattern_takes_a_note_on_its_roll_chosen_from_the_glass(
     walk: &mut UiMainPaths<'_>,
 ) {
     let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: hint(Command::NewSet) });
-    // The edits the walk undid leave the set changed since it opened, so that New asks first; YES starts it.
+    // The edits the walk undid leave the set changed since it opened, so that New asks first.
     let asked: Option<crate::UiSubwindowShown> = walk.tour.ask(&UiDoorStep::Subwindow);
     if asked.is_some() {
-        walk.tour.press(&[ENTER]);
+        let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: hint(Command::Discard) });
     }
     let window = UiWindow::on_set(None).expect("a new set opens");
     let patterns = open_mode(walk.tour, UiDescriptionReader::of(window), SidebarMode::Patterns);

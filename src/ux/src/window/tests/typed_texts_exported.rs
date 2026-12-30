@@ -69,9 +69,9 @@ fn named_song_reader(song: &str) -> UiDescriptionReader {
 /// clips does.
 fn assert_midi_reads(file: &Path) {
     let reader = import(file);
-    let is_silent = reader.subwindow_rows().iter().any(|line| line.contains(ERR_MIDI_NO_NOTES));
+    let status = &reader.window().session.status().text;
     let is_open = reader.subwindow_title() == Some(MSG_IMPORT_TITLE);
-    assert!(is_open || is_silent, "{}: {:?}", file.display(), reader.subwindow_rows());
+    assert!(is_open || status.contains(ERR_MIDI_NO_NOTES), "{}: {status}", file.display());
 }
 
 /// A WAV file's header says how many bytes follow it.

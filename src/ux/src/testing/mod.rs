@@ -625,7 +625,7 @@ impl UiDescriptionReader {
 
     /// The rows of the list the subwindow shows, by their first cell's words; none where no list is open.
     pub fn subwindow_rows(&self) -> Vec<String> {
-        self.subwindow.as_ref().map(subwindow_rows).unwrap_or_default()
+        self.subwindow().map(subwindow_rows).unwrap_or_default()
     }
 
     /// The row the cursor is on in the list the subwindow shows, by its first cell's words.
@@ -635,7 +635,7 @@ impl UiDescriptionReader {
 
     /// The rows of the list the subwindow shows, each by all its cells' words.
     pub fn subwindow_cells(&self) -> Vec<Vec<String>> {
-        let list = self.subwindow.as_ref().and_then(subwindow_list);
+        let list = self.subwindow().and_then(subwindow_list);
         list.map(|list| list.rows.iter().map(|row| row.cells.clone()).collect()).unwrap_or_default()
     }
 
@@ -658,11 +658,38 @@ impl UiDescriptionReader {
 
     /// Text typed into the box of the dialog open, as a person types it whole; false where no dialog with a box is open.
     pub fn type_in_box(&mut self, text: &str) -> bool {
-        let Some(input) = self.subwindow.as_ref().and_then(|open| box_input(open, text)) else {
+        let Some(input) = self.subwindow().and_then(|open| box_input(open, text)) else {
             return false;
         };
         self.send(input);
         true
+    }
+
+    /// Choose a path in the dialog that asks for a file, as a person does: typed whole into its box, then ENTER; what
+    /// the engine is asked for.
+    pub fn choose_path(&mut self, path: &Path) -> Vec<UiEngineRequest> {
+        assert!(self.type_in_box(&path.display().to_string()), "a dialog asks for a file");
+        self.press(Key::Enter)
+    }
+
+    /// The name of the file that the question open asks about; none where it asks about no file.
+    pub fn file_asked_about(&self) -> Option<&str> {
+        match self.subwindow()? {
+            UiSubwindowDescription::Open { files: Some(files), .. } => {
+                files.line.as_ref().map(|line| line.name.as_str())
+            }
+            _ => None,
+        }
+    }
+
+    /// The path of the folder that the dialog open shows; none where it shows no folder.
+    pub fn shown_folder(&self) -> Option<&str> {
+        match self.subwindow()? {
+            UiSubwindowDescription::Open { files: Some(files), .. } => {
+                files.folder.as_ref().map(|folder| folder.path.as_str())
+            }
+            _ => None,
+        }
     }
 
     /// Whether the box of the dialog open is an area of several lines.
@@ -693,7 +720,7 @@ impl UiDescriptionReader {
 
     /// Click a row of the list the subwindow shows, by its words; false where no such row is shown.
     pub fn click_subwindow_row(&mut self, name: &str) -> bool {
-        let rows = self.subwindow.as_ref().and_then(subwindow_list);
+        let rows = self.subwindow().and_then(subwindow_list);
         let rows = rows.map(|list| list.rows.clone()).unwrap_or_default();
         let target = rows.iter().find(|row| row.name() == name).map(|row| row.target);
         self.click_target(target, UiClickCount::Single)
@@ -701,7 +728,7 @@ impl UiDescriptionReader {
 
     /// Click a tab of the subwindow by its title; false where it shows no such tab.
     pub fn click_subwindow_tab(&mut self, title: &str) -> bool {
-        let target = self.subwindow.as_ref().and_then(|open| subwindow_tab_target(open, title));
+        let target = self.subwindow().and_then(|open| subwindow_tab_target(open, title));
         self.click_target(target, UiClickCount::Single)
     }
 
@@ -972,9 +999,9 @@ impl UiDescriptionReader {
         page.into_iter().chain(sidebar).collect()
     }
 
-    /// The subwindow over the page, as last shown.
+    /// The subwindow over the page, as last shown: the question over a dialog, where one is asked there.
     pub fn subwindow(&self) -> Option<&UiSubwindowDescription> {
-        self.subwindow.as_ref()
+        self.subwindow.as_ref().map(topmost)
     }
 
     /// Whether a dialog or a picker stands open over the page.
@@ -1373,9 +1400,29 @@ pub fn press_keys(window: &mut UiWindow, keys: &[Key]) {
     }
 }
 
+/// The subwindow that the keys go to: the question over a dialog, where one is asked there, else the dialog itself.
+fn topmost(subwindow: &UiSubwindowDescription) -> &UiSubwindowDescription {
+    match subwindow {
+        UiSubwindowDescription::Open { files: Some(files), .. } => {
+            files.question.as_deref().unwrap_or(subwindow)
+        }
+        _ => subwindow,
+    }
+}
+
+/// Choose a path in the dialog of a window that asks for a file, as `UiDescriptionReader::choose_path` does; what the
+/// engine is asked for; nothing where no dialog asks for one.
+pub fn choose_path(window: &mut UiWindow, path: &Path) -> Vec<UiEngineRequest> {
+    let Some(typed) = box_input(&window.subwindow(), &path.display().to_string()) else {
+        return Vec::new();
+    };
+    window.perform(typed);
+    window.perform(UiUserInput::Key(key_stroke(Key::Enter)))
+}
+
 /// The input that types a text whole into the box of a dialog, as the page sends it; None where the dialog has no box.
 pub fn box_input(subwindow: &UiSubwindowDescription, text: &str) -> Option<UiUserInput> {
-    let UiSubwindowDescription::Open { text_box: Some(text_box), .. } = subwindow else {
+    let UiSubwindowDescription::Open { text_box: Some(text_box), .. } = topmost(subwindow) else {
         return None;
     };
     Some(UiUserInput::Text(UiTextEntry { target: text_box.target, text: text.to_string() }))

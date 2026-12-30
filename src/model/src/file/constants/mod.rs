@@ -5,4 +5,5 @@
 
 pub mod export_keys;
 pub mod file_format;
+pub mod midi_extensions;
 pub mod yaml_words;

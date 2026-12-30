@@ -8,6 +8,7 @@ import '../styles/tokens.css';
 import '../styles/glass.css';
 import '../styles/shell.css';
 import '../styles/frame.css';
+import '../styles/files.css';
 import '../styles/widgets.css';
 import '../styles/boot.css';
 import { app } from '../../tauri.conf.json';

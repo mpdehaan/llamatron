@@ -10,13 +10,13 @@ use llamatron_document::global_file::GlobalFile;
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::command::Command;
 use llamatron_session::input::key::Key;
-use llamatron_strings::errors::ERR_CANT_SAVE_TITLE;
 use llamatron_strings::synths::MSG_CHANNEL_LABEL;
 
 use super::exporting::{empty_folder, export_into, files_in, short_song_reader};
-use super::set_page::saved_path;
+use super::saving_as::save_as;
+use super::set_page::{save_own_name, saved_path};
 use crate::testing::UiDescriptionReader;
-use crate::window::input::{UiChosenPath, UiClickCount, UiUserInput};
+use crate::window::input::UiClickCount;
 use crate::window::tests::choose;
 
 /// The files these tests write over, and the folder they export into.
@@ -61,9 +61,7 @@ fn edited_after_saving(name: &str) -> (UiDescriptionReader, PathBuf) {
     // An earlier run of the test may have left it.
     let _ = std::fs::remove_file(&file);
     let mut reader = short_song_reader();
-    reader.send(choose(Command::SaveAs));
-    let path = Some(file.display().to_string());
-    reader.send(UiUserInput::Chosen(UiChosenPath { path }));
+    save_as(&mut reader, &file);
     reader.send(choose(Command::InsertScene));
     assert!(reader.window().session.document.is_dirty(), "the scene put in is unsaved");
     (reader, file)
@@ -85,9 +83,7 @@ fn assert_replaces_whole(file: &Path, write_over: impl FnOnce()) {
 #[test]
 fn a_file_written_over_stays_whole_until_the_new_one_takes_its_place() {
     let (mut reader, set) = edited_after_saving(SAVED_SET);
-    assert_replaces_whole(&set, || {
-        reader.send(choose(Command::Save));
-    });
+    assert_replaces_whole(&set, || save_own_name(&mut reader));
 
     let kind = ExportKind::Multitrack;
     let folder = empty_folder(EXPORT_FOLDER, kind);
@@ -118,9 +114,9 @@ fn a_save_that_fails_leaves_the_file_as_it_was() {
     let before = held_by(&set);
     let in_the_way = beside(&set, PARTIAL_SUFFIX);
     std::fs::create_dir_all(&in_the_way).expect("the folder is made");
-    reader.send(choose(Command::Save));
+    save_own_name(&mut reader);
     std::fs::remove_dir(&in_the_way).expect("the folder is removed");
-    assert_eq!(reader.subwindow_title(), Some(ERR_CANT_SAVE_TITLE));
+    assert!(reader.window().session.status().is_refusal, "it says so");
     assert_eq!(held_by(&set), before, "the file stays as it was");
     assert!(reader.window().session.document.is_dirty(), "the set is still unsaved");
 }

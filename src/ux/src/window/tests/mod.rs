@@ -106,7 +106,7 @@ use llamatron_engine::realizer::SongRealizer;
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::constants::tabs::{ABOUT, HELP_KEYS};
-use llamatron_model::file::constants::file_format::{SetSectionWords, SET_EXTENSIONS};
+use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::track;
 use llamatron_model::pages::lists::ListRowId;
@@ -114,6 +114,7 @@ use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_playback::realtime::test_clock::TestClock;
 use llamatron_playback::realtime::transport::LIVE_SETTLE;
 use llamatron_playback::sound_spec::sound_seed;
+use llamatron_session::file_dialog::{FileAction, FileDialog};
 use llamatron_session::input::key::Key;
 use llamatron_strings::errors::ERR_CANT_EXPORT_TITLE;
 use llamatron_strings::labels::MSG_ACTIVE_SONG_LABEL;
@@ -130,8 +131,7 @@ use crate::testing::{
     click_inputs, click_on, click_sidebar_row, held_stroke, item_names, key_stroke, press_on,
     test_window, UiDescriptionReader,
 };
-use crate::window::engine_request::FileChoice;
-use crate::window::input::{UiChosenAction, UiChosenPath};
+use crate::window::input::UiChosenAction;
 
 /// The keys this file presses, each by what it does here.
 const OPEN_KEY: Key = Key::Control('o');
@@ -430,7 +430,7 @@ fn the_songs_button_drops_down_the_songs_by_name_then_add_under_the_songs_name()
 }
 
 #[test]
-fn export_opens_a_dialog_of_the_export_menus_choices_whose_ok_space_or_enter_asks_for_its_folder() {
+fn export_opens_a_dialog_of_the_export_menus_choices_whose_ok_space_or_enter_asks_for_its_file() {
     let mut window = test_window();
     window.perform(choose(Command::Export));
     let UiSubwindowDescription::Open { look, buttons, .. } = window.subwindow() else {
@@ -448,11 +448,10 @@ fn export_opens_a_dialog_of_the_export_menus_choices_whose_ok_space_or_enter_ask
         for _ in 0..export {
             window.perform(key(Key::Down));
         }
-        assert_eq!(
-            window.perform(key(ok)),
-            [UiEngineRequest::ChooseFile(FileChoice::ExportFolder(ExportKind::ALL[export]))]
-        );
-        assert!(!window.has_subwindow(), "{ok:?} chooses and closes the dialog");
+        window.perform(key(ok));
+        let asked = window.session.file_dialog().map(FileDialog::action);
+        assert_eq!(asked, Some(FileAction::Export(ExportKind::ALL[export])), "{ok:?} chooses");
+        window.perform(key(Key::Escape));
     }
 }
 
@@ -671,15 +670,11 @@ fn help_closes_by_a_click_outside_it_and_by_its_x() {
     }
 }
 
+/// F3 opens Help on About, Left shows the tab beside it, the keys, and F1 closes Help.
 #[test]
-fn open_and_an_export_ask_the_engine_for_its_chooser() {
+fn f3_opens_help_on_about_and_f1_closes_it() {
     let mut window = test_window();
-    let control_o = key(OPEN_KEY);
-    let open = FileChoice::Open { folder: None, extension: SET_EXTENSIONS[0] };
-    assert_eq!(window.perform(control_o), [UiEngineRequest::ChooseFile(open)]);
-    let wav = window.perform(choose(Command::ExportWav));
-    assert_eq!(wav, [UiEngineRequest::ChooseFile(FileChoice::ExportFolder(ExportKind::Wav))]);
-    assert_eq!(window.perform(key(Key::F3)), Vec::new(), "F3 opens Help on About");
+    window.perform(key(Key::F3));
     let Some(UiSubwindowDescription::Open { title, tabs, .. }) = window.description().subwindow
     else {
         panic!("F3 opens Help");
@@ -697,15 +692,18 @@ fn open_and_an_export_ask_the_engine_for_its_chooser() {
     assert!(!window.has_subwindow(), "F1 closes Help");
 }
 
-/// Once a set file is chosen through Open, Open's chooser starts next in that set's folder, taking only a set file;
-/// before any is, it starts where the system starts it (the test above).
+/// Once a set file is chosen through Open, Open shows that set's folder next, also after New.
 #[test]
 fn open_starts_in_the_folder_of_the_set_last_opened() {
-    let mut window = test_window();
-    window.perform(UiUserInput::Chosen(UiChosenPath { path: Some(TEST_SET.to_string()) }));
-    let folder = std::path::Path::new(TEST_SET).parent().map(std::path::Path::to_path_buf);
-    let open = FileChoice::Open { folder, extension: SET_EXTENSIONS[0] };
-    assert_eq!(window.perform(key(OPEN_KEY)), [UiEngineRequest::ChooseFile(open)]);
+    let mut reader = UiDescriptionReader::of(UiWindow::on_set(None).expect("a new set opens"));
+    reader.press(OPEN_KEY);
+    let test_set = std::path::absolute(TEST_SET).expect("the tests' set has a path");
+    reader.choose_path(&test_set);
+    reader.send(choose(Command::NewSet));
+    reader.press(OPEN_KEY);
+    let shown = reader.shown_folder().map(std::path::PathBuf::from);
+    let folder = test_set.parent().and_then(|folder| folder.canonicalize().ok());
+    assert_eq!(shown.and_then(|shown| shown.canonicalize().ok()), folder);
 }
 
 /// The same key held down: the web engine's repeat of it.
@@ -1558,10 +1556,10 @@ fn down_from_a_pages_last_row_reaches_its_buttons_and_enter_presses_them() {
         window.perform(key(Key::Right));
         assert_eq!(button_cursor(&mut window), Some(*button), "Right stops at the last");
     }
-    let asked = window.perform(key(Key::Enter));
-    let is_save_as =
-        matches!(asked.as_slice(), [UiEngineRequest::ChooseFile(FileChoice::SaveAs { .. })]);
-    assert!(is_save_as, "ENTER on Save As asks the file: {asked:?}");
+    window.perform(key(Key::Enter));
+    let asked = window.session.file_dialog().map(FileDialog::action);
+    assert_eq!(asked, Some(FileAction::Save), "ENTER on the last asks the file");
+    window.perform(key(Key::Escape));
     window.perform(key(Key::Up));
     assert_eq!(window.session.navigation.region(), KeyRegion::Page, "Up goes back to the page");
     let cursor = shown_details(&mut window).and_then(|page| page.cursor);

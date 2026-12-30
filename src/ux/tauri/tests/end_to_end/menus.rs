@@ -4,7 +4,7 @@
 //! The table of actions as the page shows it, on the tour: the keys list on `F1`, a button of a bar, a letter typed
 //! into a text box, the system's Edit items as the web engine raises them, and the row of tabs that scrolls. The
 //! system's Cut and Paste acting on a text box's text need the real window; choosing one of llamatron's own menu
-//! items, the system's chooser and a file dropped need a person too.
+//! items and a file dropped need a person too.
 
 use std::collections::BTreeSet;
 

@@ -87,13 +87,13 @@ fn a_key_gives_back_only_the_regions_it_changed() {
 }
 
 #[test]
-fn a_file_chosen_in_the_systems_chooser_arrives_as_an_input_and_is_opened() {
+fn a_file_dropped_on_the_window_arrives_as_an_input_and_is_opened() {
     let (_app, window) = program();
     let _: UiWindowAnswer = call(&window, DESCRIBE, json!({}));
     let path = "/Users/someone/sets/duck_blur.yml";
-    let chosen = json!({"input": {"kind": "Chosen", "path": path}});
-    let answered: UiWindowAnswer = call(&window, PERFORM, chosen);
-    let bar = answered.status.expect("the status answers the file chosen");
+    let dropped = json!({"input": {"kind": "Dropped", "path": path}});
+    let answered: UiWindowAnswer = call(&window, PERFORM, dropped);
+    let bar = answered.status.expect("the status answers the file dropped");
     assert!(
         bar.is_refusal && bar.text.starts_with(path),
         "a file that is nowhere is refused by its path"

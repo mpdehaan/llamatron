@@ -100,13 +100,26 @@ pub static NOTICE_BUTTONS: Bar = Bar::new(&[&[Command::CloseNotice]]);
 /// The button under an export's progress: Cancel, which cancels it as ESC does.
 pub static PROGRESS_BUTTONS: Bar = Bar::new(&[&[Command::Cancel]]);
 
-/// The buttons under the set's page's Set tab, as the text UI's File page has them: New, Open and Save, as the top
-/// bar's, and Save As (the user, 2026-12-14).
+/// The buttons under the set's page's Set tab: New, Open and Save, as the top bar's, and Save As, which opens the dialog
+/// that Save opens.
 pub static SET_PAGE_BUTTONS: Bar =
     Bar::new(&[&[Command::NewSet, Command::Open, Command::Save, Command::SaveAs]]);
 
 /// The answers under a dialog that asks to confirm: YES, then NO.
 pub static CONFIRM_BUTTONS: Bar = Bar::new(&[&[Command::Yes, Command::No]]);
+
+/// The answers under a dialog about a file: Cancel, then the main button.
+pub static CANCEL_FIRST_BUTTONS: Bar = Bar::new(&[&[Command::No, Command::Yes]]);
+
+/// The buttons under the dialog that asks where a file is written: New folder at the left, then Cancel and the main
+/// button.
+pub static WRITE_FILE_BUTTONS: Bar =
+    Bar::new(&[&[Command::NewFolder], &[Command::No, Command::Yes]]);
+
+/// The answers of a person who leaves a set with changes that are not saved: saving it first and discarding its changes
+/// at the left, then Cancel.
+pub static UNSAVED_SET_BUTTONS: Bar =
+    Bar::new(&[&[Command::Yes, Command::Discard], &[Command::No]]);
 
 /// The buttons under a track's Instrument page: Preview pattern, or Preview words in its place, and Keyswitch map.
 pub static INSTRUMENT_BUTTONS: Bar =

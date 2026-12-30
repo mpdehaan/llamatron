@@ -17,14 +17,13 @@ use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_session::input::key::Key;
 use llamatron_strings::errors::{
-    ERR_CANT_IMPORT_TITLE, ERR_MIDI_LENGTH_TOO_LONG, ERR_MIDI_NO_TICKS, ERR_MIDI_TIMED_IN_FRAMES,
-    ERR_MIDI_TOO_MANY_BARS,
+    ERR_MIDI_LENGTH_TOO_LONG, ERR_MIDI_NO_TICKS, ERR_MIDI_TIMED_IN_FRAMES, ERR_MIDI_TOO_MANY_BARS,
 };
 use llamatron_strings::importing::{
     MSG_IMPORTED_TITLE, MSG_IMPORT_LONGEST, MSG_IMPORT_SONG_NAME, MSG_IMPORT_TITLE,
 };
 
-use super::import_midi::{chosen, move_to_field, STEP_UP};
+use super::import_midi::{move_to_field, STEP_UP};
 use super::set_page::saved_path;
 use crate::testing::constants::{INVISIBLE_TEXT, NEW_SONG, VISIBLE_TEXT};
 use crate::testing::UiDescriptionReader;
@@ -86,11 +85,11 @@ fn midi_of(name: &str, ticks: u16, events: &[Vec<u8>]) -> PathBuf {
     file
 }
 
-/// Import MIDI, a file chosen in the system's chooser.
+/// Import MIDI, a file chosen in its dialog.
 pub(super) fn import(file: &Path) -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
     reader.send(choose(Command::ImportMidi));
-    reader.send(chosen(file));
+    reader.choose_path(file);
     reader
 }
 
@@ -133,7 +132,7 @@ fn a_time_signature_or_a_tempo_no_music_has_is_passed_over() {
 }
 
 /// A file whose header gives a beat no ticks, or times it in frames, one that writes a length in more bytes than MIDI
-/// allows, and one that says it lasts millions of bars are refused under the import's title, each saying why.
+/// allows, and one that says it lasts millions of bars are refused in the status, each saying why.
 #[test]
 fn a_file_whose_times_cannot_be_read_is_refused_and_says_why() {
     let short = [TICKS as u8];
@@ -145,7 +144,9 @@ fn a_file_whose_times_cannot_be_read_is_refused_and_says_why() {
     ];
     for (file, why) in files {
         let why = why.split('{').next().expect("a text has a start");
-        assert_says(&import(&file), ERR_CANT_IMPORT_TITLE, why);
+        let reader = import(&file);
+        let status = reader.window().session.status();
+        assert!(status.is_refusal && status.text.contains(why), "{:?}", status.text);
     }
 }
 

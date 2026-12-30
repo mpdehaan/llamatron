@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The program with the window, the only code that names Tauri: the session thread that owns the window, the three
-//! calls the page makes, what only the engine does (the menu bar, the system's chooser, a file dropped, the system's
-//! About), and, built with the feature `end-to-end`, the test door.
+//! calls the page makes, what only the engine does (the menu bar, a file dropped, quitting, the system's About), and,
+//! built with the feature `end-to-end`, the test door.
 
 mod commands;
 pub mod constants;
@@ -11,7 +11,6 @@ pub mod constants;
 mod end_to_end;
 mod engine;
 mod error;
-mod file_chooser;
 mod menu_bar;
 pub mod platform;
 pub mod session_thread;
@@ -40,13 +39,11 @@ pub fn with_commands<R: Runtime>(builder: Builder<R>, session: UiSessionThread) 
     ])
 }
 
-/// The window, shown once the program has started under the program's name, with the menu bar, the system's chooser and the files dropped on
-/// it, the first of which the window is told of, its close button asking the window first, and what the session
-/// thread's ticks ask of the engine carried out; in a build with the test door, off the visible screen with the door
-/// open.
+/// The window, shown once the program has started under the program's name, with the menu bar and the files dropped on it,
+/// the first of which the window is told of, its close button asking the window first, and what the session thread's
+/// ticks ask of the engine carried out; in a build with the test door, off the visible screen with the door open.
 pub fn with_window<R: Runtime>(builder: Builder<R>) -> Builder<R> {
     builder
-        .plugin(tauri_plugin_dialog::init())
         .on_menu_event(|app, event| choose_menu_item(app, &event))
         .on_window_event(|window, event| match event {
             WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) => {

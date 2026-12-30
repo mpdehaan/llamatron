@@ -16,6 +16,7 @@ use crate::description::subwindow::{UiDropdownAnchor, UiSubwindowDescription};
 use crate::subwindows::chord::chord_subwindow;
 use crate::subwindows::confirmation::{confirmation_subwindow, notice_subwindow};
 use crate::subwindows::dialog_tab_at;
+use crate::subwindows::files::{folder_spot, folder_subwindow};
 use crate::subwindows::help::UiHelpDialog;
 use crate::subwindows::keyswitch::keyswitch_subwindow;
 use crate::subwindows::keyswitch_map::keyswitch_map_subwindow;
@@ -33,22 +34,24 @@ impl UiWindow {
     }
 
     /// How many dialogs and dropdowns are open one over another over the page: one of the session's own, the prompt
-    /// waiting's, and the dialog whose field that prompt's dropdown is of.
+    /// waiting's, and the dialog whose field that prompt's dropdown is of, or that the prompt was asked over.
     pub(crate) fn subwindows(&self) -> usize {
-        let dropdown = self.session.prompt().and_then(PromptState::dropdown);
+        let prompt = self.session.prompt();
+        let dropdown = prompt.and_then(PromptState::dropdown);
         let open = [
             self.session.dialog().is_some(),
-            self.session.prompt().is_some(),
+            prompt.is_some(),
             matches!(dropdown, Some(Dropdown::DialogField(_))),
+            prompt.and_then(PromptState::file_dialog).is_some(),
         ];
         open.into_iter().filter(|is_open| *is_open).count()
     }
 
-    /// Whether the dialog shown takes an answer, YES or NO, OK or Cancel: one that fills in an object's settings, or the
-    /// prompt's question or box.
+    /// Whether the dialog shown takes an answer, YES or NO, OK or Cancel: one that fills in an object's settings, one that
+    /// asks for a file, or the prompt's question or box.
     pub(crate) fn has_answer(&self) -> bool {
         match self.session.dialog() {
-            Some(dialog) => matches!(dialog, OpenDialog::Settings(_)),
+            Some(dialog) => matches!(dialog, OpenDialog::Settings(_) | OpenDialog::Files(_)),
             None => self.session.prompt().is_some() && self.session.picker().is_none(),
         }
     }
@@ -69,10 +72,23 @@ impl UiWindow {
                 Some(settings_subwindow(dialog, &self.session.document))
             }
             (Some(OpenDialog::Progress(progress)), _) => Some(progress_subwindow(progress)),
-            (None, Some(prompt)) => self.prompt_subwindow(prompt),
+            (Some(OpenDialog::Files(dialog)), _) => Some(folder_subwindow(dialog)),
+            (None, Some(prompt)) => {
+                self.prompt_subwindow(prompt).map(|asked| match prompt.file_dialog() {
+                    Some(dialog) => folder_subwindow(dialog).with_question(asked),
+                    None => asked.with_alone(self.is_leaving_set(prompt)),
+                })
+            }
             (None, None) => None,
         };
         described.unwrap_or(UiSubwindowDescription::Closed)
+    }
+
+    /// Whether a prompt is asked as a person leaves the set, by quitting or for a new one: whether to save it, or what
+    /// saving it asks first.
+    fn is_leaving_set(&self, prompt: &PromptState) -> bool {
+        let can_discard = prompt.dialog().file.as_ref().is_some_and(|file| file.discard.is_some());
+        can_discard || self.session.after_saving().is_some()
     }
 
     /// The prompt waiting described: a question under its title with its lines; a field asked by its picker, in a
@@ -158,6 +174,7 @@ impl UiWindow {
             Some(OpenDialog::Settings(dialog)) => {
                 settings_dialog_spot(dialog, &self.session.document, press)
             }
+            Some(OpenDialog::Files(_)) => folder_spot(press),
             Some(dialog) => step_dialog_spot(dialog, press),
             None => {
                 let (choices, _) = self.session.picker()?;

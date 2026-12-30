@@ -40,9 +40,7 @@ use crate::testing::live_pages::{live_addresses, reader_on_generator};
 use crate::testing::{
     gauge_drag_inputs, key_stroke, press_keys, UiDescriptionReader, UiReaderOpening,
 };
-use crate::window::input::{
-    UiChosenAction, UiChosenPath, UiClickCount, UiModifiers, UiTextEntry, UiUserInput,
-};
+use crate::window::input::{UiChosenAction, UiClickCount, UiModifiers, UiTextEntry, UiUserInput};
 use crate::window::targets::{UiTargetId, UiTargetTable};
 
 /// The keys this file presses, each by what it does here.
@@ -741,19 +739,22 @@ fn a_change_made_with_the_cursor_on_a_gauge_is_an_undo_step_of_its_own() {
     }
 }
 
-/// Ctrl+S with the cursor still on the gauge just stepped saves the value shown, and the presses after it are an undo
-/// step of their own.
+/// Ctrl+S with the cursor still on the gauge just stepped, and ENTER on the set's own name, saves the value shown, and
+/// the presses after it are an undo step of their own.
 #[test]
 fn saving_with_the_cursor_on_a_gauge_saves_the_value_shown() {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join(WINDOW_TESTS_FOLDER);
     std::fs::create_dir_all(&folder).expect("the tests' folder is made");
     let file = folder.join(STEPPED_SET);
     let mut reader = on_cutoff();
-    reader.send(UiUserInput::Action(UiChosenAction { action: Command::SaveAs }));
-    reader.send(UiUserInput::Chosen(UiChosenPath { path: Some(file.display().to_string()) }));
+    // An earlier run of the test may have left it.
+    let _ = std::fs::remove_file(&file);
+    reader.press(SAVE_KEY);
+    reader.choose_path(&file);
     perform_on_filter(&mut reader, UiGaugeAct::PressUp(PRESSES));
     let saved = shown_value(&reader, CUTOFF);
     reader.press(SAVE_KEY);
+    reader.press(ENTER);
     let document = &reader.window().session.document;
     assert!(!document.is_dirty(), "the set is saved");
     let read = Document::open(&file).expect("the saved set opens");

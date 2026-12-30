@@ -4,8 +4,6 @@
 //! The MIDI import: a MIDI file made into a song for a set, with the import dialog's
 //! choices left as they first stand, every note played by the song for as long as the file plays it.
 
-use std::path::Path;
-
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
@@ -16,7 +14,7 @@ use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 
-pub use crate::constants::MIDI_EXTENSIONS;
+pub use crate::constants::IMPORT_MIDI;
 use crate::cutting::{
     auto_step_sizes, bar_lines, bar_starts, finest_step_size, grid_for, last_note_end, snapped,
     step_size_for, CutSong, Cutter, PatternLengthLimit, UncutSong,
@@ -38,13 +36,6 @@ impl From<SongFileError> for ImportError {
     fn from(problem: SongFileError) -> ImportError {
         ImportError(problem.message)
     }
-}
-
-/// Whether a file is a MIDI file by its name's extension, in capitals or not.
-pub fn is_midi_file(path: &Path) -> bool {
-    let extension = path.extension().map(|extension| extension.to_string_lossy());
-    extension
-        .is_some_and(|named| MIDI_EXTENSIONS.iter().any(|each| named.eq_ignore_ascii_case(each)))
 }
 
 impl From<ImportError> for Refused {

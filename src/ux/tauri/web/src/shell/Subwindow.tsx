@@ -8,7 +8,8 @@
 // or a dropdown, a box on the glass touching the thing it opened from, just below it, or above it where there is more
 // room there, the page under it left as it was, marked with the action that closes it once the pointer leaves both where
 // Rust says leaving closes it. A dialog's tabs not shown are drawn unseen under the one shown, so that the dialog's size
-// is its largest tab's. One at a time, but for the dropdown of a dialog's field, which is over its dialog.
+// is its largest tab's. One at a time, but for the dropdown of a dialog's field, which is over its dialog, and a question
+// that a dialog asking for a file asks, which is over that one.
 import { DROPDOWN, GLASS_STACK, LEAVING, SONG_BUTTON, SUBWINDOW, WINDOW_GLASS } from '../classNames';
 import {
   type UiDropdownAnchor,
@@ -19,9 +20,9 @@ import {
   UiSubwindowDescriptionStates,
   type UiSubwindowStyle,
   UiSubwindowStyleValues,
-  type UiTextBox,
   RoleValues,
 } from '../generated/descriptions';
+import { ICON_DRAWINGS, Icon } from '../icons';
 import { Look } from '../looks/Look';
 import { List } from '../looks/List';
 import { ButtonBar } from '../widgets/ButtonBar';
@@ -30,55 +31,88 @@ import { GlassTabs } from '../widgets/GlassTabs';
 import { TILE_CELL, TILE_TYPE } from '../widgets/PartTiles';
 import { ScrollFrame } from '../widgets/ScrollFrame';
 import { AREA_END, SCROLL_AREA } from '../widgets/scrolling';
+import { DialogBox } from './DialogBox';
+import { FolderPart, QuestionPart } from './FilesPart';
 
 /** The glass around a dialog, a click on which closes the dialog as ESC does. */
 export const SHADE = 'subwindow-shade';
 /** The same while a dropdown is open from a field of the dialog: a click on the dialog closes the dropdown alone. */
 const UNDER_DROPDOWN = 'under-dropdown';
+/** The same around a dialog that nothing else is drawn on the window's glass with. */
+const ALONE = 'alone';
 /** The upper right corner of a dialog's title line, where the X that closes it is, its icon alone. */
 const CLOSE_CORNER = 'close-corner';
-/** A window of settings, whose title bar is dark and which a press outside it closes. */
+/** A dialog whose title is in a dark bar that reaches its edges. */
+const TITLE_BAR = 'with-title-bar';
+/** A window of settings, which a press outside it closes. */
 export const SETTINGS_WINDOW = 'settings-window';
 /** A tab's look drawn unseen under the one shown, holding the dialog to its largest tab's size. */
 export const UNSEEN_TAB = 'unseen-tab';
-/** A dialog's box standing on its drawing's last line. */
-const ON_LAST_LINE = 'on-last-line';
 /** The line over a picker's list its search is typed on. */
 export const SEARCH_LINE = 'search-line';
-/** A dialog's class for its style: with plain margins, with Help's wide ones, or a window of settings. */
+/** A dialog's class for its style: with plain margins, with Help's wide ones, a window of settings, one that asks for a
+ * file, or a question about a file. */
 const STYLE_CLASSES: Record<UiSubwindowStyle, string> = {
   [UiSubwindowStyleValues.Plain]: SUBWINDOW,
   [UiSubwindowStyleValues.Wide]: `${SUBWINDOW} wide`,
-  [UiSubwindowStyleValues.Settings]: `${SUBWINDOW} ${SETTINGS_WINDOW}`,
+  [UiSubwindowStyleValues.Settings]: `${SUBWINDOW} ${TITLE_BAR} ${SETTINGS_WINDOW}`,
+  [UiSubwindowStyleValues.Folder]: `${SUBWINDOW} ${TITLE_BAR} folder-dialog`,
+  [UiSubwindowStyleValues.Question]: `${SUBWINDOW} ${TITLE_BAR} question-dialog`,
 };
 /** A subwindow open as a dialog, and one open as a dropdown. */
 type UiOpenDialog = Extract<UiSubwindowDescription, { state: typeof UiSubwindowDescriptionStates.Open }>;
 type UiOpenDropdown = Extract<UiSubwindowDescription, { state: typeof UiSubwindowDescriptionStates.Dropdown }>;
 
+/** The dialog open, and the question asked over it where one is. */
 export function Subwindow({ subwindow }: { subwindow: UiSubwindowDescription | null }) {
   if (subwindow?.state !== UiSubwindowDescriptionStates.Open) {
     return null;
   }
   return (
-    <div
-      class={subwindow.dropdown ? `${SHADE} ${UNDER_DROPDOWN}` : SHADE}
-      data-closing-action={subwindow.close ?? undefined}
-    >
-      <div class={STYLE_CLASSES[subwindow.style]}>
+    <>
+      <Dialog dialog={subwindow} />
+      <Subwindow subwindow={subwindow.files?.question ?? null} />
+    </>
+  );
+}
+
+/** A dialog on the glass around it. */
+function Dialog({ dialog }: { dialog: UiOpenDialog }) {
+  const shade = [SHADE, dialog.dropdown && UNDER_DROPDOWN, dialog.is_alone && ALONE].filter(Boolean).join(' ');
+  return (
+    <div class={shade} data-closing-action={dialog.close ?? undefined}>
+      <div class={STYLE_CLASSES[dialog.style]}>
         <div class="subwindow-head">
-          <div class="subwindow-title">{subwindow.title}</div>
-          {subwindow.close_button && (
+          {dialog.files?.icon && <Icon icon={ICON_DRAWINGS[dialog.files.icon]} />}
+          <div class="subwindow-title">{dialog.title}</div>
+          {dialog.close_button && (
             <span class={CLOSE_CORNER}>
-              <ButtonBar buttons={[subwindow.close_button]} />
+              <ButtonBar buttons={[dialog.close_button]} />
             </span>
           )}
         </div>
-        {subwindow.tabs.labels.length > 0 && <GlassTabs tabs={subwindow.tabs} cursor={null} />}
-        <TabLooks subwindow={subwindow} />
-        {subwindow.text_box && !subwindow.text_box.is_on_last_line && <DialogBox box={subwindow.text_box} />}
-        {subwindow.buttons.length > 0 && <ButtonBar buttons={subwindow.buttons} cursor={subwindow.button_cursor} />}
+        <Body dialog={dialog} />
+        {dialog.buttons.length > 0 && <ButtonBar buttons={dialog.buttons} cursor={dialog.button_cursor} />}
       </div>
     </div>
+  );
+}
+
+/** What a dialog shows between its title and its buttons: its tabs, its look and its box, or what one about files does. */
+function Body({ dialog }: { dialog: UiOpenDialog }) {
+  const { files, look, text_box: box } = dialog;
+  if (files?.folder) {
+    return <FolderPart folder={files.folder} look={look} box={box} isUnderQuestion={files.question !== null} />;
+  }
+  if (files) {
+    return <QuestionPart line={files.line} box={box} />;
+  }
+  return (
+    <>
+      {dialog.tabs.labels.length > 0 && <GlassTabs tabs={dialog.tabs} cursor={null} />}
+      <TabLooks subwindow={dialog} />
+      {box && !box.is_on_last_line && <DialogBox box={box} />}
+    </>
   );
 }
 
@@ -132,43 +166,6 @@ function Foot({ foot }: { foot: UiDropdownFoot | undefined }) {
         {foot.text}
       </div>
     )
-  );
-}
-
-/** The caret given to a dialog's box as the dialog opens. */
-function giveCaret(box: HTMLElement | null): void {
-  box?.focus();
-}
-
-/** A dialog's box to type into, such as Save As's file name, or an area of several lines of its own size, such as the
- * set's description: it has the caret while the dialog is open, its text Rust's, every change sent as the sidebar's
- * filter's is, and it takes no character, typed or pasted, past the most its value declares. A box on its drawing's
- * last line stands over that line, which the drawing leaves blank, so that the dialog keeps its size. */
-function DialogBox({ box }: { box: UiTextBox }) {
-  if (box.area) {
-    const size = { '--area-rows': box.area.rows, '--area-columns': box.area.columns };
-    return (
-      <textarea
-        class="dialog-box area"
-        spellcheck={false}
-        data-target={box.target}
-        value={box.text}
-        maxLength={box.longest}
-        ref={giveCaret}
-        style={size}
-      />
-    );
-  }
-  return (
-    <input
-      class={box.is_on_last_line ? `dialog-box ${ON_LAST_LINE}` : 'dialog-box'}
-      type="text"
-      spellcheck={false}
-      data-target={box.target}
-      value={box.text}
-      maxLength={box.longest}
-      ref={giveCaret}
-    />
   );
 }
 

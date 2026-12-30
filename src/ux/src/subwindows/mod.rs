@@ -5,6 +5,7 @@
 
 pub mod chord;
 pub mod confirmation;
+pub mod files;
 pub mod help;
 pub mod keys_list;
 pub mod keyswitch;

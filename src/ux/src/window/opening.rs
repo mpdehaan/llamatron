@@ -54,20 +54,23 @@ mod tests {
 
     use llamatron_document::Document;
     use llamatron_model::commands::action::DialogAnswer;
+    use llamatron_model::commands::command::Command;
     use llamatron_session::commands::host::CommandHost as _;
 
     use crate::description::page::UiPageDescription;
     use crate::description::subwindow::UiSubwindowDescription;
+    use crate::testing::choose_path;
     use crate::testing::constants::TEST_SET;
-    use crate::window::input::{UiChosenPath, UiDroppedFile, UiUserInput};
+    use crate::window::input::{UiChosenAction, UiDroppedFile, UiUserInput};
     use crate::window::UiWindow;
 
     /// A set file that is nowhere.
     const NO_SUCH_SET: &str = "no such set.yml";
 
-    /// A set file chosen through Open.
-    fn chosen(path: &str) -> UiUserInput {
-        UiUserInput::Chosen(UiChosenPath { path: Some(path.to_string()) })
+    /// The tests' set chosen through Open.
+    fn open_test_set(window: &mut UiWindow) {
+        window.perform(UiUserInput::Action(UiChosenAction { action: Command::Open }));
+        choose_path(window, Path::new(TEST_SET));
     }
 
     /// Arrange's scenes as the window shows them now, by name.
@@ -90,7 +93,7 @@ mod tests {
             (0..song.scenes().len()).map(|index| song.scene_name(index)).collect();
         let mut window = UiWindow::on_set(None).expect("a new set opens");
         assert_ne!(scene_names(&mut window), scenes, "a new set's song is not the one opened");
-        window.perform(chosen(TEST_SET));
+        open_test_set(&mut window);
         assert_eq!(scene_names(&mut window), scenes, "Arrange shows the opened set's first song");
         let file = opened.file_name().expect("the set has a file");
         assert_eq!(window.set_name(), file, "the top bar names the opened file");
@@ -111,11 +114,11 @@ mod tests {
         let mut window = UiWindow::on_set(None).expect("a new set opens");
         let before = scene_names(&mut window);
         window.session.document.change_set(|_| {});
-        window.perform(chosen(TEST_SET));
-        assert!(window.has_answer(), "unsaved changes are asked about first");
+        open_test_set(&mut window);
+        assert!(window.session.prompt().is_some(), "unsaved changes are asked about first");
         window.answer_dialog(DialogAnswer::No);
         assert_eq!(scene_names(&mut window), before, "NO keeps the set open");
-        window.perform(chosen(TEST_SET));
+        open_test_set(&mut window);
         window.answer_dialog(DialogAnswer::Yes);
         assert_ne!(scene_names(&mut window), before, "YES opens the file");
         let opened = scene_names(&mut window);

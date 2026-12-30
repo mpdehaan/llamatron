@@ -2,26 +2,24 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The set a person has open, as every front end uses it: the document, its playback, where the person is in it, the
-//! operation waiting on a prompt, the dialog open, the drag under way, the clipboard, the status message, the folder
-//! Open's chooser starts in, what the chooser waits to answer, the export under way, quitting once saved, and the launch
-//! the command line asked for.
-
-use std::path::{Path, PathBuf};
+//! operation waiting on a prompt, the dialog open, the drag under way, the clipboard, the status message, the folders
+//! files are asked for in, the export under way, what waits until the set is saved, and the launch the command line
+//! asked for.
 
 use llamatron_document::Document;
+use llamatron_model::commands::outcome::AfterSaving;
 use llamatron_playback::launches::Playback;
 
 use crate::clipboard::Clipboard;
 use crate::dragging::Drag;
 use crate::exporting::ExportUnderWay;
-use crate::file_chooser::FileChoice;
+use crate::file_chooser::FileFolders;
 use crate::keyboard::MidiKeyboard;
 use crate::launch::LaunchProgress;
 use crate::navigation::gesture::OpenGesture;
 use crate::navigation::Navigation;
 use crate::open_dialog::OpenDialog;
 use crate::pattern_page::roll_behind::RollBehindFrom;
-use crate::program_start::terminal_folder;
 use crate::prompts::PromptState;
 use crate::status::StatusMessage;
 
@@ -43,14 +41,12 @@ pub struct SetSession {
     pub(crate) drag: Option<Drag>,
     /// The gesture whose changes are one undo step, from its first change until it ends; none before one.
     pub(crate) gesture: Option<OpenGesture>,
-    /// The folder Open's chooser starts in while the program runs: the folder of the set last opened in place of
-    /// another, else the one the program was started in from a terminal; none where the system chooses.
-    pub(crate) open_folder: Option<PathBuf>,
-    /// What the system's chooser was asked for, while it waits on its answer.
-    pub(crate) choosing: Option<FileChoice>,
+    /// The folders the dialog that asks for a file opens in.
+    pub(crate) files: FileFolders,
     /// The export under way, or cancelled and not yet ended; none at any other time.
     pub(crate) export: Option<ExportUnderWay>,
-    pub(crate) is_quitting: bool,
+    /// What waits until the set is saved, where something does.
+    pub(crate) after_saving: Option<AfterSaving>,
     /// The launch the command line asked for, under way; none where it asked for none.
     pub(crate) launch: Option<LaunchProgress>,
     /// The MIDI keyboard: the input opened and the keys held down.
@@ -71,30 +67,22 @@ impl SetSession {
             dialog: None,
             drag: None,
             gesture: None,
-            open_folder: None,
-            choosing: None,
+            files: FileFolders::default(),
             export: None,
-            is_quitting: false,
+            after_saving: None,
             launch: None,
             keyboard: MidiKeyboard::default(),
             roll_behind_from: None,
         }
     }
 
-    /// Open a set in place of the one open, under the same global settings, whatever played of it stopped, the person
-    /// back on Arrange of its first song, and Open's chooser starting next in the set's folder where it has a file.
+    /// Open a set in place of the one open, under the same global settings, whatever played of it stopped and the dialog
+    /// that asked for its file closed, the person back on Arrange of its first song.
     pub fn open_set(&mut self, mut document: Document) {
         self.playback.stop();
-        if let Some(folder) = document.path().and_then(Path::parent) {
-            self.open_folder = Some(folder.to_path_buf());
-        }
+        self.close_file_dialog();
         document.copy_global_file_from(&self.document);
         self.document = document;
         self.navigation.start_over();
-    }
-
-    /// Open's chooser starting in the folder the program was started in, where a terminal started it.
-    pub fn start_open_in_terminal_folder(&mut self) {
-        self.open_folder = terminal_folder();
     }
 }

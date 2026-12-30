@@ -6,6 +6,7 @@
 
 use llamatron_core::editing::icon::Icon;
 use llamatron_strings::text::about::MSG_ABOUT_TITLE;
+use llamatron_strings::text::files::{MSG_NEW_FOLDER_BUTTON, MSG_QUIT_WITHOUT_SAVING_BUTTON};
 use llamatron_strings::text::labels::{
     self, ExportLabel, PageName, MSG_NEW_SET_BUTTON, MSG_NO_BUTTON, MSG_SAVE_AS_BUTTON,
     MSG_YES_BUTTON,
@@ -21,7 +22,7 @@ use crate::commands::action::CommandAction::{
     Answer, Edit, HostRequest, Navigate, NotBuilt, OpenModal, Operation, Playback, PressHere, Redo,
     Undo,
 };
-use crate::commands::action::DialogAnswer::{Choose, No, Yes};
+use crate::commands::action::DialogAnswer::{Choose, Discard, NewFolder, No, Yes};
 use crate::commands::action::Modal::{self, Help, Songs};
 use crate::commands::action::Move::{
     Back, CarriedRow, FirstStep, Home, Jump, Mode, NextMode, PreviousMode, Scroll, Section,
@@ -50,7 +51,7 @@ use crate::commands::outcome::ProgramRequest::{
 use crate::constants::tabs::{ABOUT, HELP_KEYS};
 use crate::file::constants::export_keys::{GENERAL_MIDI, MULTITRACK, STEMS, WAV};
 use crate::file::exports::EXPORT;
-use crate::file::set_file::{NEW_SET, QUIT, SAVE};
+use crate::file::set_file::{NEW_SET, QUIT};
 use crate::objects::global::legend::TOGGLE_LEGEND;
 use crate::objects::global::midi_marks::{CYCLE_MIDI_RECORDING, TOGGLE_AUDITION_NOTES};
 use crate::objects::instrument::previews::{ASK_PREVIEW_WORDS, OPEN_PREVIEW};
@@ -139,6 +140,8 @@ pub enum Command {
     NewSet,
     Yes,
     No,
+    Discard,
+    NewFolder,
     Add,
     AddGroup,
     OpenOrCloseSection,
@@ -277,7 +280,7 @@ const fn on_values(text: &'static str, takes: Fact) -> CommandDefinition {
 
 /// The one table of every command's definition, in the order a key is matched: by scope, and within one where two
 /// commands share a key, the one listed first (Toggle and Play both Space: on a switch, Toggle).
-static DEFINITIONS: [(Command, CommandDefinition); 103] = [
+static DEFINITIONS: [(Command, CommandDefinition); 105] = [
     (
         Command::About,
         everywhere(MSG_ABOUT_TITLE, None, &OpenModal(Help(ABOUT))).in_dialog_when(Fact::HelpOpen),
@@ -285,7 +288,7 @@ static DEFINITIONS: [(Command, CommandDefinition); 103] = [
     // The power button is only a cosmetic simulation (3402 A): it switches the box's look off and back on, never
     // quitting the program, asking about saving or changing the set.
     (Command::Power, everywhere(ActionTitle::POWER, Some(Icon::Power), &HostRequest(PowerOff))),
-    (Command::Quit, everywhere(PageName::QUIT, None, &Operation(&QUIT, SetFile))),
+    (Command::Quit, everywhere(PageName::QUIT, Some(Icon::Power), &Operation(&QUIT, SetFile))),
     (
         Command::Open,
         everywhere(ActionTitle::OPEN, Some(Icon::FolderOpen), &HostRequest(ChooseSetFile)),
@@ -296,7 +299,7 @@ static DEFINITIONS: [(Command, CommandDefinition); 103] = [
     ),
     (
         Command::Save,
-        everywhere(PageName::SAVE, Some(Icon::Floppy), &Operation(&SAVE, SetFile))
+        everywhere(PageName::SAVE, Some(Icon::Floppy), &HostRequest(ChooseSavePath))
             .when(Decided(save)),
     ),
     (
@@ -338,6 +341,18 @@ static DEFINITIONS: [(Command, CommandDefinition); 103] = [
         everywhere(MSG_NO_BUTTON, None, &Answer(No))
             .when(ShownWhen(Fact::DialogAsks))
             .in_dialog_when(Fact::DialogAsks),
+    ),
+    (
+        Command::Discard,
+        everywhere(MSG_QUIT_WITHOUT_SAVING_BUTTON, None, &Answer(Discard))
+            .when(ShownWhen(Fact::CanDiscard))
+            .in_dialog_when(Fact::CanDiscard),
+    ),
+    (
+        Command::NewFolder,
+        everywhere(MSG_NEW_FOLDER_BUTTON, None, &Answer(NewFolder))
+            .when(ShownWhen(Fact::CanMakeFolder))
+            .in_dialog_when(Fact::CanMakeFolder),
     ),
     // Before Play, which Space presses elsewhere: in a dialog's list, Space chooses as ENTER does.
     (
@@ -927,10 +942,16 @@ impl Command {
         DEFINITIONS.iter().map(|(command, _)| *command)
     }
 
-    /// Whether the command can be used where the person is: hidden where its part of the program is not shown, else
-    /// as its rule says.
+    /// The icon its button shows, where it has one.
+    pub fn icon(self) -> Option<Icon> {
+        self.definition().and_then(|definition| definition.icon)
+    }
+
+    /// Whether the command can be used where the person is: on while the dialog it asks a file by is open, hidden where
+    /// its part of the program is not shown, else as its rule says.
     pub fn availability(self, context: &CommandContext) -> Availability {
         match self.definition() {
+            _ if context.asks_file_for(self) => Availability::Active,
             Some(definition) if definition.scope.is_shown(context) => {
                 definition.availability.availability(context)
             }
@@ -1028,9 +1049,9 @@ fn loops(context: &CommandContext) -> Availability {
     }
 }
 
-/// Save's availability: always available, its key, button and menu item saving wherever it is pressed; only its look
-/// follows whether the set has unsaved changes, shown dim while it has none and in its own ink once it has some, so
-/// that Save is the one button shown dim that still acts (the user, 2026-12-18).
+/// Save's availability: always available, its key, button and menu item opening its dialog; only its look follows
+/// whether the set has unsaved changes, shown dim while it has none and in its own ink once it has some, so that Save is
+/// the one button shown dim that still acts (the user, 2026-12-18).
 fn save(context: &CommandContext) -> Availability {
     if context.has(Fact::HasUnsavedChanges) {
         Availability::Enabled
