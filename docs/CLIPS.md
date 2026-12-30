@@ -111,11 +111,12 @@ ignored.
 A clip can play another track's notes with its own rhythm, such as a pad that
 follows the bass.
 
-1. In the pattern, press `E` on each note that should grab, and turn on Grab in
-   the part Grab of [Edit note](PATTERNS.md#edit-note). On an empty step, `E`
-   puts a note there first.
-2. Choose the track to grab from with Grab track, on the clip page or in the part
-   Grab of a pattern opened from the clip.
+1. Open the pattern from the clip, and open the box
+   [Advanced](PATTERNS.md#advanced) under its notes.
+2. In the row Grab, press `Space` or click on each step that should grab. A step
+   with no note can grab too.
+3. Choose the track to grab from with Grab track, right under that row or on the
+   clip page.
 
 Each grab step plays the note that the other track started most recently. A
 step keeps its own note if the other track has not played yet. Grabs use the

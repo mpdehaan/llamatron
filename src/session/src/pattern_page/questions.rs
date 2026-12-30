@@ -7,15 +7,18 @@
 
 use llamatron_core::editing::text_limit::TextLimit;
 use llamatron_model::commands::dialog::{Check, Dialog};
+use llamatron_model::pages::pattern_rows::box_lines::ClipSetting;
 use llamatron_model::pages::pattern_rows::edits::RowQuestion;
 
 use crate::pattern_page::PatternPage;
 
-/// A question of a page of steps waiting on its prompt: a row of a pattern's step's, the number in the lane under a
-/// kit's cursor, or the number of a step of a setting's own editor, by the step's place from 0.
+/// A question of a page of steps waiting on its prompt: a row of a pattern's step's, a setting of the clip that the
+/// pattern was opened from, the number in the lane under a kit's cursor, or the number of a step of a setting's own
+/// editor, by the step's place from 0.
 #[derive(Clone, Debug, PartialEq)]
 pub enum PageQuestion {
     Row { at: StepRowPlace, question: Box<RowQuestion> },
+    Clip(ClipSetting),
     Lane,
     EditorStep(usize),
 }

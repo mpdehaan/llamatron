@@ -63,7 +63,7 @@ fn on_two_velocities() -> UiDescriptionReader {
     let mut window = on_roll_of(&[note(0), note(1)]);
     let visit = window.session.navigation.trail_mut().top_mut();
     visit.cursor = Some(Focus::BoxButton(RowSection::Velocity));
-    after_keys(UiDescriptionReader::of(window), &[Key::Space, Key::Up, Key::Up, Key::Up])
+    after_keys(UiDescriptionReader::of(window), &[Key::Space, Key::Up, Key::Up])
 }
 
 /// A page after some keys pressed on it.

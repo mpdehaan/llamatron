@@ -317,14 +317,15 @@ the part you last used.
 | Part | Its settings |
 | --- | --- |
 | Chord | Chord, Inversion, Doubling, Borrowed scale, Omit, Bass, Bass Octave and the Tensions ([Chords](#chords)) |
-| Velocity | Velocity, Accent and Probability ([Velocity](#velocity)) |
+| Velocity | Velocity and Accent ([Velocity](#velocity)) |
 | Timing | Dot, Tie, Glide, Ratchet and Ratchet Offset ([Timing](#timing)) |
 | Keyswitch | A switch for each slot of the instrument's Keyswitch Map ([Keyswitches](#keyswitches)) |
 | CCs | CC 1 to CC 4 and Slide ([CCs](#ccs)) |
 | Draws | How the note uses each draw that has numbers in it ([Draws](#draws)) |
-| Grab | Grab, and the clip's Grab track ([Grab](#grab)) |
+| Advanced | Probability, Grab, and the clip's Grab track ([Advanced](#advanced)) |
 
-A drum voice's note has no Chord. A kit's hit has only the settings of Velocity.
+A drum voice's note has no Chord. A kit's hit has only Velocity, Accent and
+Probability.
 
 | Key | What it does |
 | --- | --- |
@@ -340,9 +341,9 @@ leave the window open, so you can change a note while you listen.
 
 ## Boxes under the Notes
 
-The buttons under the roll, Velocity, Timing, Keyswitch, CCs and Draws, each open
-a box under the notes with a row for each setting and a column for each step.
-Use a box to write the same setting along many steps. One box is open at a time,
+The buttons under the roll, Velocity, Timing, Keyswitch, CCs, Draws and Advanced,
+each open a box under the notes with a row for each setting and a column for each
+step. Use a box to write the same setting along many steps. One box is open at a time,
 and its button is lit. Open it with a click, or with `Space` or `ENTER` on its
 button, and close it the same way. Keyswitch is there once the instrument has
 keyswitches, and Draws once a draw has numbers in it.
@@ -365,6 +366,10 @@ A click on a choice opens a list of its values right under the cell. On any
 other row a double click does what `ENTER` does. A right click clears the value,
 as `Bksp` does. One `Ctrl+Z` takes back every step of `[` and `]` you took on a
 cell since the cursor came to it.
+
+In the box Advanced of a pattern opened from a clip, the line Grab track is one
+choice for the whole clip. `Space`, `ENTER` or a click opens the list of tracks,
+`[` and `]` step through it, and `Bksp` chooses none.
 
 ## Kit Grid
 
@@ -508,7 +513,6 @@ each.
 | --- | --- |
 | Velocity | How hard the note plays, from 1 to 127. With none of its own, it plays at the song's Default velocity, shown with `(from song)` in Edit note and as `?` in the box. `Bksp` gives that back. |
 | Accent | Adds the track's Accent to the velocity ([Tracks](TRACKS.md)), and is a source of a built-in synth's [Mod Matrix](synths/MOD_MATRIX.md#accent-and-glide) |
-| Probability | The chance that the step plays, from 0 to 100. The default is 100. See [Glide and Probability](#glide-and-probability). |
 
 ### Timing
 
@@ -679,12 +683,6 @@ Where tracks with different instruments play the pattern, only the slots it uses
 already are shown, by number. Open the pattern from a clip to see the slots of
 that clip's track. A slot with no note in the map sends nothing.
 
-### Grab
-
-Grab plays the note another track played most recently, in place of the step's
-own. On a pattern opened from a clip, Grab track is beside it, to choose the
-track. See [Grabbing Notes](CLIPS.md#grabbing-notes).
-
 ### CCs
 
 | Setting | What it does |
@@ -704,6 +702,14 @@ not repeat them.
 [Draws](DRAWS.md) are lists of numbers that change notes and velocities each
 time a step plays. The part Draws shows once a draw has numbers in it. See
 [A Draw on a Step](DRAWS.md#a-draw-on-a-step).
+
+### Advanced
+
+| Setting | What it does |
+| --- | --- |
+| Probability | The chance that the step plays, from 0 to 100. The default is 100. See [Glide and Probability](#glide-and-probability). |
+| Grab | Plays the note another track played most recently, in place of the step's own. It also works on an empty step. |
+| Grab track | The track to grab from, for the whole clip. It is there for a pattern opened from a clip. See [Grabbing Notes](CLIPS.md#grabbing-notes). |
 
 ## Play Directions
 

@@ -13,9 +13,9 @@ pub mod scroll;
 pub mod step_box;
 
 use llamatron_model::addresses::scope::ReadScope;
-use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::pattern::roll_backdrop::RollBackdrop;
+use llamatron_model::pages::opened_from::OpenedFrom;
 use llamatron_model::pages::pattern_cursor::{MovedView, PatternCursor};
 use llamatron_model::pages::pattern_rows::PatternRows;
 use llamatron_model::pages::row_sections::RowSection;
@@ -45,7 +45,7 @@ pub struct PatternScroll {
 pub struct PatternDrawing<'a> {
     pub scope: ReadScope<'a>,
     pub name: &'a str,
-    pub opened_track: Option<TrackId>,
+    pub opened_from: OpenedFrom,
     pub cursor: PatternCursor,
     pub moved: MovedView,
     pub lanes_voice: usize,
@@ -63,7 +63,7 @@ impl<'a> PatternDrawing<'a> {
         reason = "a front end closes a pattern's page when its pattern is gone, and follows its renames"
     )]
     fn rows(&self) -> PatternRows<'a> {
-        PatternRows::new(self.scope, (self.name, self.opened_track))
+        PatternRows::new(self.scope, (self.name, self.opened_from))
             .expect("the page's pattern is in the set")
     }
 
@@ -75,10 +75,9 @@ impl<'a> PatternDrawing<'a> {
     /// The width of the labels of the roll and of the rows of every box that opens under it, the gap after them counted,
     /// so that the steps of both are in line and opening a box moves none.
     fn label_width(&self, rows: &PatternRows<'_>, roll: &Roll<'_>) -> usize {
-        let sections = rows.boxed_sections();
-        let settings: Vec<&str> =
-            sections.into_iter().flat_map(|section| rows.section_rows(section)).collect();
-        let widest_setting = settings.iter().map(|row| cell_width(&rows.label(row))).max();
+        let lines: Vec<_> =
+            rows.boxed_sections().into_iter().flat_map(|section| rows.box_lines(section)).collect();
+        let widest_setting = lines.iter().map(|line| cell_width(&rows.line_label(*line))).max();
         let pitches = roll.widest_row_labels();
         let widest_pitch = pitches.iter().map(|label| cell_width(label)).max();
         widest_setting.max(widest_pitch).unwrap_or(0) + LABEL_GAP

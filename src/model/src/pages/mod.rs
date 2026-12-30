@@ -9,6 +9,7 @@ pub mod about;
 pub mod artwork;
 pub mod lists;
 pub mod matrix_table;
+pub mod opened_from;
 pub mod own_editors;
 pub mod page;
 pub mod page_kind;

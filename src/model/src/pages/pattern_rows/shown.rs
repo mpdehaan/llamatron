@@ -100,8 +100,8 @@ impl PatternRows<'_> {
     fn players(&self) -> &[(String, TrackId)] {
         self.players.get_or_init(|| {
             let mut plays: Vec<(String, TrackId)> = Vec::new();
-            for (song, _, track) in
-                clip_slots_naming(self.setlist, SetSectionWords::PATTERNS, self.name)
+            let setlist = self.scope.setlist();
+            for (song, _, track) in clip_slots_naming(setlist, SetSectionWords::PATTERNS, self.name)
             {
                 if !plays.contains(&(song.clone(), track)) {
                     plays.push((song, track));
@@ -119,7 +119,8 @@ impl PatternRows<'_> {
         let mut numbers: Vec<Option<i64>> = Vec::new();
         for (song, track) in self.players() {
             let number = self
-                .setlist
+                .scope
+                .setlist()
                 .song(song)
                 .and_then(|song| song.track(*track))
                 .and_then(|held| held.get(&track::CC).get(lane).copied().flatten());

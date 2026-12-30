@@ -9,6 +9,7 @@ use llamatron_model::addresses::scope::ReadScope;
 use llamatron_model::commands::operation::Target;
 use llamatron_model::objects::pattern::step_rows::{StepRows, StepWrite, WRITE_STEP};
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::pages::opened_from::OpenedFrom;
 use llamatron_model::pages::pattern_rows::edits::{RowAct, RowCell, RowEdit, RowInput};
 use llamatron_model::pages::pattern_rows::PatternRows;
 
@@ -26,7 +27,7 @@ pub(crate) fn write(set: &mut Setlist, rows: StepRows) -> Result<(), Refused> {
 /// Something read from the pattern's rows; none where the set has no such pattern.
 pub(crate) fn from_rows<T>(set: &Setlist, read: impl FnOnce(&PatternRows<'_>) -> T) -> Option<T> {
     let scope = ReadScope::new(set, &GLOBAL, SONG)?;
-    PatternRows::new(scope, (RIFF, None)).as_ref().map(read)
+    PatternRows::new(scope, (RIFF, OpenedFrom::Elsewhere)).as_ref().map(read)
 }
 
 /// What an act on a row's cell does, made by a key that types no character.

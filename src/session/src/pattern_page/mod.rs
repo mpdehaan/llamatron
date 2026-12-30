@@ -16,9 +16,9 @@ use std::sync::Arc;
 
 use llamatron_document::Document;
 use llamatron_model::addresses::note_ref::NotePosition;
-use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track_type::TrackType;
+use llamatron_model::pages::opened_from::OpenedFrom;
 use llamatron_model::pages::pattern_cursor::{KitCursorRow, MovedView, PatternCursor};
 use llamatron_model::pages::pattern_rows::PatternRows;
 use llamatron_model::pages::row_sections::RowSection;
@@ -213,13 +213,13 @@ impl PatternView {
     }
 }
 
-/// A pattern's page read from the set: the pattern by name, its view, and the track whose clip opened it, where one did.
+/// The page of a pattern of the set, by its name.
 #[derive(Clone, Copy)]
 pub struct PatternPage<'a> {
     pub document: &'a Document,
     pub name: &'a str,
     pub view: &'a PatternView,
-    pub opened_track: Option<TrackId>,
+    pub opened_from: OpenedFrom,
 }
 
 impl<'a> PatternPage<'a> {
@@ -275,7 +275,7 @@ impl<'a> PatternPage<'a> {
         reason = "a front end closes a pattern's page when its pattern is gone, and follows its renames"
     )]
     pub fn rows(&self) -> PatternRows<'a> {
-        PatternRows::new(self.document.scope(), (self.name, self.opened_track))
+        PatternRows::new(self.document.scope(), (self.name, self.opened_from))
             .expect("the page's pattern is in the set")
     }
 

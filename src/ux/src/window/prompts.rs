@@ -59,9 +59,12 @@ impl UiWindow {
                 Ok(edit) => self.make_row_edit(&at, edit),
                 Err(refusal) => self.session.show_refusal(refusal),
             },
+            (PageQuestion::Clip(of_clip), Answer::Number(row)) => {
+                self.choose_for_clip(of_clip, usize::try_from(*row).unwrap_or_default());
+            }
             (PageQuestion::Lane, Answer::Text(text)) => self.type_lane_number(text),
             (PageQuestion::EditorStep(step), answer) => self.answer_own_step(step, answer),
-            (PageQuestion::Lane, _) => {}
+            (PageQuestion::Lane | PageQuestion::Clip(_), _) => {}
         }
     }
 

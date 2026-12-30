@@ -20,6 +20,7 @@ use llamatron_model::objects::pattern::step_rows::{StepWrite, WRITE_STEP};
 use llamatron_model::objects::pattern::STEP_ORDER;
 use llamatron_model::objects::song::clip_patterns::patterns_for_track;
 use llamatron_model::objects::song::DEFAULT_VELOCITY;
+use llamatron_model::pages::pattern_rows::box_lines::BoxLine;
 use llamatron_model::pages::pattern_rows::edits::{RowAct, RowCell, RowInput};
 use llamatron_model::pages::row_sections::RowSection;
 use llamatron_playback::realtime::test_clock::TestClock;
@@ -90,11 +91,15 @@ pub(super) fn in_box(section: RowSection) -> (UiWindow, String) {
 pub(super) fn cursor_row(window: &UiWindow) -> (Option<&'static str>, usize) {
     let shown = window.shown_pattern().expect("a pattern's page");
     let page = shown.page(&window.session.document);
-    let row = match page.cursor_grid() {
-        CursorGrid::Box(section) => page.rows().row_at(section, page.view.row()),
+    let line = match page.cursor_grid() {
+        CursorGrid::Box(section) => page.rows().box_line_at(section, page.view.row()),
         CursorGrid::Roll | CursorGrid::Kit => None,
     };
-    (row.map(|(_, row)| row), page.cursor_step())
+    let row = line.and_then(|line| match line {
+        BoxLine::Steps(row) => Some(row),
+        BoxLine::Clip(_) => None,
+    });
+    (row, page.cursor_step())
 }
 
 /// Up pressed until the cursor is on a row of the box it is in.

@@ -8,6 +8,7 @@ use llamatron_document::testing::test_names;
 use llamatron_document::Document;
 use llamatron_model::file::constants::file_format::DRAW_NOTE_ROWS;
 use llamatron_model::objects::pattern::rows::RowKind;
+use llamatron_model::pages::opened_from::OpenedFrom;
 use llamatron_model::pages::pattern_rows::edits::{RowAct, RowCell};
 use llamatron_strings::text::marks;
 
@@ -15,7 +16,8 @@ use crate::pattern_page::{PatternPage, PatternView};
 
 /// A set's tune, as its page reads it.
 fn tune_page<'a>(document: &'a Document, view: &'a PatternView) -> PatternPage<'a> {
-    PatternPage { document, name: test_names::TUNE, view, opened_track: None }
+    let opened_from = OpenedFrom::Elsewhere;
+    PatternPage { document, name: test_names::TUNE, view, opened_from }
 }
 
 #[test]

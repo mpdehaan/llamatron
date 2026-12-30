@@ -16,6 +16,7 @@ use llamatron_model::objects::scale::NamedScale;
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::song;
 use llamatron_model::pages::lists::{ListRows, SCALES};
+use llamatron_model::pages::opened_from::OpenedFrom;
 use llamatron_music_theory::constants::scales::ScaleTypeWords;
 
 use crate::list_operations::add_pattern;
@@ -51,8 +52,7 @@ fn shown(set: &Setlist) -> Option<(Vec<String>, Vec<String>)> {
     let note = NoteRef {
         pattern: RIFF.to_string(),
         position: NotePosition::Step(STEP),
-        opened_clip: None,
-        opened_track: None,
+        opened_from: OpenedFrom::Elsewhere,
     };
     let names = note.chord(scope)?.note_names();
     let counts =

@@ -675,7 +675,7 @@ pub const MSG_TIMING_SECTION_NAME: &str = "Timing";
 pub const MSG_KEYSWITCH_SECTION_NAME: &str = "Keyswitch";
 pub const MSG_CCS_SECTION_NAME: &str = "CCs";
 pub const MSG_DRAWS_SECTION_NAME: &str = "Draws";
-pub const MSG_GRAB_SECTION_NAME: &str = "Grab";
+pub const MSG_ADVANCED_SECTION_NAME: &str = "Advanced";
 /// What the window of a note shows for an inversion of none, and for a draw's value added or taken away.
 pub const MSG_ROOT_POSITION: &str = "root position";
 pub const MSG_ADDS_DRAW: &str = "add";

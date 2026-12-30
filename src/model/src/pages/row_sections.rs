@@ -18,7 +18,7 @@ pub enum RowSection {
     Keyswitch,
     Ccs,
     Draws,
-    Grab,
+    Advanced,
 }
 
 impl RowSection {
@@ -30,16 +30,17 @@ impl RowSection {
         RowSection::Keyswitch,
         RowSection::Ccs,
         RowSection::Draws,
-        RowSection::Grab,
+        RowSection::Advanced,
     ];
 
     /// The sections that have a box under the notes, which shows their settings for every step, a row each.
-    pub const UNDER_NOTES: [RowSection; 5] = [
+    pub const UNDER_NOTES: [RowSection; 6] = [
         RowSection::Velocity,
         RowSection::Timing,
         RowSection::Keyswitch,
         RowSection::Ccs,
         RowSection::Draws,
+        RowSection::Advanced,
     ];
 
     /// The section's tab in the window of a note.
@@ -51,7 +52,7 @@ impl RowSection {
             RowSection::Keyswitch => tabs::NOTE_KEYSWITCH,
             RowSection::Ccs => tabs::NOTE_CCS,
             RowSection::Draws => tabs::NOTE_DRAWS,
-            RowSection::Grab => tabs::NOTE_GRAB,
+            RowSection::Advanced => tabs::NOTE_ADVANCED,
         }
     }
 }

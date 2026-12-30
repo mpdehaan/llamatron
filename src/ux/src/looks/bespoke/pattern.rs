@@ -10,8 +10,8 @@ use llamatron_document::Document;
 use llamatron_drawing::geometry::Size;
 use llamatron_drawing::pattern::{PatternDrawing, PatternScroll};
 use llamatron_model::constants::tabs;
-use llamatron_model::objects::ids::ClipId;
 use llamatron_model::pages::is_pattern_drawing;
+use llamatron_model::pages::opened_from::OpenedFrom;
 use llamatron_model::pages::page::Page;
 use llamatron_model::pages::row_sections::RowSection;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
@@ -58,21 +58,19 @@ fn pattern_name<'a>(document: &Document, visit: &'a PageVisit) -> Option<&'a str
     }
 }
 
-/// A pattern's page as a visit shows it: the pattern's name, the tab shown, the page's view of the pattern, and the clip
-/// that opened the page, where one did.
+/// The page of a pattern as a visit shows it.
 pub(crate) struct UiShownPattern {
     pub(crate) name: String,
     pub(crate) tab: TabName,
     pub(crate) view: PatternView,
-    pub(crate) opened_clip: Option<ClipId>,
+    pub(crate) opened_from: OpenedFrom,
 }
 
 impl UiShownPattern {
     /// The pattern's page shown, read from the set.
     pub(crate) fn page<'a>(&'a self, document: &'a Document) -> PatternPage<'a> {
-        let opened_track = self.opened_clip.map(|clip| clip.track);
         let (name, view) = (&self.name, &self.view);
-        PatternPage { document, name, view, opened_track }
+        PatternPage { document, name, view, opened_from: self.opened_from }
     }
 
     /// The pattern's drawing as the tab shown draws it, scrolled as given.
@@ -87,11 +85,11 @@ impl UiShownPattern {
 
 /// The drawing of a pattern's page, scrolled as given.
 fn drawing_of<'a>(page: &PatternPage<'a>, scroll: PatternScroll) -> PatternDrawing<'a> {
-    let PatternPage { document, name, view, opened_track } = *page;
+    let PatternPage { document, name, view, opened_from } = *page;
     PatternDrawing {
         scope: document.scope(),
         name,
-        opened_track,
+        opened_from,
         cursor: view.cursor(),
         moved: view.moved(),
         lanes_voice: view.lanes_voice(),
@@ -123,8 +121,8 @@ pub(crate) fn lay_out_roll(
 pub(crate) fn shown_pattern(document: &Document, visit: &PageVisit) -> Option<UiShownPattern> {
     let name = pattern_name(document, visit)?.to_string();
     let tab = shown_tab(document, visit)?;
-    let opened_clip = visit.context.clip();
-    Some(UiShownPattern { name, tab, view: visit.pattern.clone(), opened_clip })
+    let opened_from = visit.context.opened_from();
+    Some(UiShownPattern { name, tab, view: visit.pattern.clone(), opened_from })
 }
 
 /// The tab of a pattern's page a visit shows; none for another page.
@@ -143,7 +141,7 @@ fn describe(
     let visit = &shown.visit;
     let tab = shown_tab(document, visit)?;
     let view = &visit.pattern;
-    let page = PatternPage { document, name, view, opened_track: visit.opened_track() };
+    let page = PatternPage { document, name, view, opened_from: visit.context.opened_from() };
     let mut described = describe_sourced_page(layout, Some(tab), document)?;
     let size_target = described.next_target();
     let size = size_field(&page, tab, size_target);

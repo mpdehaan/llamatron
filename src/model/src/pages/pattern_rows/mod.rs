@@ -4,6 +4,7 @@
 //! The settings of a pattern's steps, a row each, as the box of a section under the notes and the window of a note list
 //! them: which rows a section has for the pattern, and what they read from it.
 
+pub mod box_lines;
 pub mod edits;
 pub mod shown;
 
@@ -25,20 +26,20 @@ use crate::objects::pattern::keyswitches::{
 use crate::objects::pattern::notes::{self, value};
 use crate::objects::pattern::rows::{Plain, RowDescription, ROW_DESCRIPTIONS};
 use crate::objects::pattern::Pattern;
-use crate::objects::setlist::Setlist;
-use crate::objects::song::{self, Song};
+use crate::objects::song;
+use crate::pages::opened_from::OpenedFrom;
 use crate::pages::row_sections::RowSection;
 
 /// The rows of the draws of a pattern's steps: a draw's note, its velocity and its reset, each by the draw's name.
 const DRAW_ROWS: [&[(&str, &str)]; 3] = [DRAW_NOTE_ROWS, DRAW_VELOCITY_ROWS, DRAW_RESET_ROWS];
 
-/// A pattern's rows read from the set: the pattern, the velocity a step without its own plays at, and the keyswitch
-/// slots its instrument offers, with their names.
+/// The settings of a pattern's steps, with the velocity that a step without its own plays at, and the keyswitch slots
+/// of the pattern's instrument with their names.
 pub struct PatternRows<'a> {
-    setlist: &'a Setlist,
-    song: &'a Song,
+    scope: ReadScope<'a>,
     pattern: &'a Pattern,
     name: &'a str,
+    opened_from: OpenedFrom,
     default_velocity: i64,
     keyswitch_slots: Vec<usize>,
     slot_names: Vec<String>,
@@ -67,34 +68,31 @@ pub fn data_text(value: &Data) -> String {
     }
 }
 
-/// Whether a row takes a value on a rest as well as on a note.
 fn applies_to_rests(name: &str) -> bool {
     name == PatternRowWords::TIE
+        || name == PatternRowWords::GRAB
         || name == PatternRowWords::SLIDE
         || CC_ROWS.contains(&name)
         || DRAW_ROWS.iter().any(|by_draw| by_draw.iter().any(|(_, row)| *row == name))
 }
 
 impl<'a> PatternRows<'a> {
-    /// A pattern's rows, read on a song of the set, as the pattern plays on the track its page was opened from, where
-    /// it was; none where the set has no pattern of that name.
+    /// None where the set has no pattern of that name.
     pub fn new(
         scope: ReadScope<'a>,
-        (name, opened_track): (&'a str, Option<TrackId>),
+        (name, opened_from): (&'a str, OpenedFrom),
     ) -> Option<PatternRows<'a>> {
-        let setlist = scope.setlist();
-        let song = scope.song();
-        let pattern = setlist.pattern(name)?;
-        let instrument = keyswitch_instrument(scope, name, opened_track);
+        let pattern = scope.setlist().pattern(name)?;
+        let instrument = keyswitch_instrument(scope, name, opened_from.track());
         let keyswitch_slots = slot_rows(scope, name, instrument.as_deref());
         let keyswitches = instrument_keyswitches(scope, instrument.as_deref());
         let slot_names = (0..keyswitches.len()).map(|slot| slot_name(&keyswitches, slot)).collect();
         Some(PatternRows {
-            setlist,
-            song,
+            scope,
             pattern,
             name,
-            default_velocity: song.get(&song::DEFAULT_VELOCITY),
+            opened_from,
+            default_velocity: scope.song().get(&song::DEFAULT_VELOCITY),
             keyswitch_slots,
             slot_names,
             players: OnceCell::new(),
@@ -126,9 +124,9 @@ impl<'a> PatternRows<'a> {
 
     /// The rows of the draws that the song has filled in, each draw's note, then its velocity, then its reset.
     fn draw_rows(&self) -> Vec<&'static str> {
-        let is_filled = |draw: &&str| {
-            self.song.draws().iter().any(|(name, slots)| name == draw && slots.has_filled_slot())
-        };
+        let draws = self.scope.song().draws();
+        let is_filled =
+            |draw: &&str| draws.iter().any(|(name, slots)| name == draw && slots.has_filled_slot());
         let filled: Vec<&str> = DRAW_NAMES.iter().copied().filter(is_filled).collect();
         DRAW_ROWS
             .iter()
@@ -149,11 +147,7 @@ impl<'a> PatternRows<'a> {
                 PatternRowWords::BASS_OCTAVE,
                 PatternRowWords::TENSION,
             ],
-            RowSection::Velocity => vec![
-                PatternRowWords::VELOCITY,
-                PatternRowWords::ACCENT,
-                PatternRowWords::PROBABILITY,
-            ],
+            RowSection::Velocity => vec![PatternRowWords::VELOCITY, PatternRowWords::ACCENT],
             RowSection::Timing => vec![
                 PatternRowWords::DOT,
                 PatternRowWords::TIE,
@@ -166,7 +160,7 @@ impl<'a> PatternRows<'a> {
             }
             RowSection::Ccs => CC_ROWS.iter().copied().chain([PatternRowWords::SLIDE]).collect(),
             RowSection::Draws => self.draw_rows(),
-            RowSection::Grab => vec![PatternRowWords::GRAB],
+            RowSection::Advanced => vec![PatternRowWords::PROBABILITY, PatternRowWords::GRAB],
         };
         let is_drum = self.pattern.is_drum();
         rows.into_iter().filter(|row| !is_drum || described(row).in_drum_patterns).collect()
@@ -188,14 +182,6 @@ impl<'a> PatternRows<'a> {
     pub fn boxed_sections(&self) -> Vec<RowSection> {
         let has_row = |section: &RowSection| !self.section_rows(*section).is_empty();
         RowSection::UNDER_NOTES.into_iter().filter(has_row).collect()
-    }
-
-    /// The row the cursor is on in a section's box, by its place among the box's rows, limited to the last, with that
-    /// place; none for a section with no row.
-    pub fn row_at(&self, section: RowSection, place: usize) -> Option<(usize, &'static str)> {
-        let rows = self.section_rows(section);
-        let place = place.min(rows.len().checked_sub(1)?);
-        Some((place, rows[place]))
     }
 
     pub fn slot_is_on(&self, slot: usize, step: usize) -> bool {

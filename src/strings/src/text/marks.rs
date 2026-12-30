@@ -63,6 +63,7 @@ pub const MSG_CC_LANE_OFF: &str = "off";
 pub const MSG_CC_LANE_VARIES: &str = "?";
 pub const MSG_TOGGLE_OFF: &str = " ";
 pub const MSG_PICKER_MARK: &str = "▾";
+pub const MSG_CHOICE_SHOWN: &str = "{value} ▼";
 pub const MSG_REGISTER_ADDS: &str = "+";
 pub const MSG_REGISTER_SUBTRACTS: &str = "-";
 pub const MSG_UNSET_MARK: &str = ".";

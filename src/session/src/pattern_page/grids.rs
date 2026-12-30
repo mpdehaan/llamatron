@@ -6,6 +6,7 @@
 //! the top over the lanes of the voice a hit was last put on, whose cells contain hits and the lanes' numbers.
 
 use llamatron_model::commands::operation::{Operation, Target};
+use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::objects::pattern::hit_edits::{
     KitPlace, CLEAR_CHANCE, ERASE_HIT, FLIP_ACCENT, PUT_HIT,
 };
@@ -16,6 +17,7 @@ use llamatron_model::objects::pattern::notes::note_steps;
 use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::pattern::rows::RowKind;
 use llamatron_model::pages::pattern_cursor::{KitCursorRow, PatternCursor};
+use llamatron_model::pages::pattern_rows::box_lines::{BoxLine, ClipSetting};
 use llamatron_model::pages::pattern_rows::edits::{RowAct, RowCell, RowEdit, RowInput};
 use llamatron_model::pages::row_sections::RowSection;
 
@@ -31,6 +33,8 @@ use crate::pattern_page::{CellPlace, CursorGrid, PatternPage, PatternView};
 /// hit's number in a lane stepped, up as a positive number; or the number in the lane under the cursor asked.
 pub enum CellAct {
     Row(StepRowPlace, Box<RowEdit>),
+    EditClip(ClipSetting, FieldEdit<'static>),
+    ChooseForClip(ClipSetting),
     PlaceNote,
     EditNote,
     EditTakenHit,
@@ -97,22 +101,27 @@ pub(crate) fn row_click_act(kind: RowKind, click: CellClick) -> Option<RowAct> {
     }
 }
 
+fn clip_act(of_clip: ClipSetting, key: Key) -> Option<CellAct> {
+    Some(match key {
+        Key::Space | Key::Enter => CellAct::ChooseForClip(of_clip),
+        Key::Character('[') => CellAct::EditClip(of_clip, FieldEdit::Step(-1)),
+        Key::Character(']') => CellAct::EditClip(of_clip, FieldEdit::Step(1)),
+        Key::Backspace => CellAct::EditClip(of_clip, FieldEdit::Clear),
+        _ => return None,
+    })
+}
+
 impl BoxCells<'_> {
-    /// The edit of the cursor's step that the act its row's kind makes does, with the character a key types.
-    fn row_edit(
-        &self,
-        act_of: impl FnOnce(RowKind) -> Option<RowAct>,
-        character: Option<char>,
-        typed: &str,
-    ) -> Option<CellAct> {
-        let rows = self.page.rows();
-        let (_, row) = rows.row_at(self.section, self.page.view.row())?;
-        let act = act_of(RowKind::of(row))?;
+    fn cursor_line(&self) -> Option<BoxLine> {
+        self.page.rows().box_line_at(self.section, self.page.view.row())
+    }
+
+    fn row_edit(&self, row: &str, input: &RowInput<'_>) -> CellAct {
         let cell = RowCell { row, step: self.page.cursor_step() };
-        let edit = rows.edit(cell, &RowInput { act, character, typed });
+        let edit = self.page.rows().edit(cell, input);
         let name = self.page.name.to_string();
         let at = StepRowPlace { name, step: cell.step, row: row.to_string() };
-        Some(CellAct::Row(at, Box::new(edit)))
+        CellAct::Row(at, Box::new(edit))
     }
 }
 
@@ -125,7 +134,7 @@ impl Grid for BoxCells<'_> {
     }
 
     fn line_count(&self) -> usize {
-        self.page.rows().section_rows(self.section).len()
+        self.page.rows().box_lines(self.section).len()
     }
 
     fn place(&self) -> GridPlace {
@@ -137,14 +146,25 @@ impl Grid for BoxCells<'_> {
         PatternCursor { step: place.step, row: place.line, ..self.page.view.cursor() }
     }
 
-    /// What the cursor's row's kind does with the key, on the cursor's step.
     fn act(&self, key: Key, typed: &str) -> Option<CellAct> {
-        self.row_edit(|kind| row_act(kind, key), key.character(), typed)
+        match self.cursor_line()? {
+            BoxLine::Steps(row) => {
+                let act = row_act(RowKind::of(row), key)?;
+                Some(self.row_edit(row, &RowInput { act, character: key.character(), typed }))
+            }
+            BoxLine::Clip(of_clip) => clip_act(of_clip, key),
+        }
     }
 
-    /// What the clicked row's kind does with the click, on the step clicked.
     fn click(&self, click: CellClick) -> Option<CellAct> {
-        self.row_edit(|kind| row_click_act(kind, click), None, "")
+        match (self.cursor_line()?, click) {
+            (BoxLine::Steps(row), click) => {
+                let act = row_click_act(RowKind::of(row), click)?;
+                Some(self.row_edit(row, &RowInput { act, character: None, typed: "" }))
+            }
+            (BoxLine::Clip(of_clip), CellClick::Single) => Some(CellAct::ChooseForClip(of_clip)),
+            (BoxLine::Clip(_), CellClick::Double) => None,
+        }
     }
 }
 

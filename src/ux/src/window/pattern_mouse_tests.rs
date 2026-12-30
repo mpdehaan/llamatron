@@ -31,6 +31,7 @@ use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::pattern::rows::MAX_GATE;
 use llamatron_model::objects::pattern::{ENTRY_SIZE, STEP_SIZE};
 use llamatron_model::pages::pattern_cursor::KitCursorRow;
+use llamatron_model::pages::pattern_rows::box_lines::BoxLine;
 use llamatron_model::pages::row_sections::RowSection;
 use llamatron_playback::realtime::preview::PreviewSource;
 use llamatron_session::history::HistoryDirection;
@@ -1238,8 +1239,9 @@ fn step_cell(window: &mut UiWindow, row: &str, step: usize) -> (UiTargetId, UiGr
         let shown = window.shown_pattern().expect("a pattern");
         let page = shown.page(&window.session.document);
         let section = page.open_box().filter(|_| at.is_in_box);
-        let found = section.and_then(|section| page.rows().row_at(section, at.cursor.row));
-        at.cursor.step == step && found.is_some_and(|(_, name)| name == row)
+        let found = section.and_then(|section| page.rows().box_line_at(section, at.cursor.row));
+        at.cursor.step == step
+            && found.is_some_and(|line| matches!(line, BoxLine::Steps(name) if name == row))
     })
 }
 

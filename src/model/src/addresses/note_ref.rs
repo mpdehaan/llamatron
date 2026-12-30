@@ -20,7 +20,6 @@ use crate::addresses::scope::{EditScope, ReadScope};
 use crate::addresses::ClipRef;
 use crate::file::constants::file_format::PatternRowWords;
 use crate::fundamentals::chord_text::ChordInWords;
-use crate::objects::ids::{ClipId, TrackId};
 use crate::objects::pattern::chord_tones::value_text;
 use crate::objects::pattern::keyswitches::{
     instrument_keyswitches, keyswitch_instrument, numbered_slot_name, slot_rows,
@@ -30,6 +29,7 @@ use crate::objects::pattern::rows::{row_label, MIN_DEGREE, ROW_DESCRIPTIONS};
 use crate::objects::pattern::step_settings::{row_setting_id, NoteContext, StepSettings};
 use crate::objects::pattern::Pattern;
 use crate::objects::{clip, song};
+use crate::pages::opened_from::OpenedFrom;
 use crate::pages::page_tab::{PageColumn, PageRow, PageTab};
 use crate::pages::pattern_rows::PatternRows;
 use crate::pages::row_sections::RowSection;
@@ -45,14 +45,12 @@ pub enum NotePosition {
     Hit { sound: i64, step: usize },
 }
 
-/// A note of a pattern, by the pattern's name and where in it the note is; and the clip, and the track, that the
-/// pattern's page was opened from, each where it was opened from one.
+/// A note of a pattern, by the pattern's name and where in it the note is.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct NoteRef {
     pub pattern: String,
     pub position: NotePosition,
-    pub opened_clip: Option<ClipId>,
-    pub opened_track: Option<TrackId>,
+    pub opened_from: OpenedFrom,
 }
 
 /// Writes a value to a row of the note that starts on a step, the chord's other rows blank where it has a chord no
@@ -105,7 +103,7 @@ impl NoteRef {
     /// The song's Default velocity, and the keyswitch slots of the instrument that plays the note, each by its number and
     /// its name.
     fn context(&self, scope: ReadScope<'_>) -> NoteContext {
-        let instrument = keyswitch_instrument(scope, &self.pattern, self.opened_track);
+        let instrument = keyswitch_instrument(scope, &self.pattern, self.opened_from.track());
         let keyswitches = instrument_keyswitches(scope, instrument.as_deref());
         let choice = |slot: usize| {
             let name = numbered_slot_name(&keyswitches, slot);
@@ -120,7 +118,7 @@ impl NoteRef {
 
     /// The pattern's rows of steps.
     fn pattern_rows<'a>(&'a self, scope: ReadScope<'a>) -> Option<PatternRows<'a>> {
-        PatternRows::new(scope, (&self.pattern, self.opened_track))
+        PatternRows::new(scope, (&self.pattern, self.opened_from))
     }
 
     /// The name of a row: the row's own, or the name and the number of the CC that a CC's row sends.
@@ -140,7 +138,7 @@ impl NoteRef {
     /// The column of the clip's track to grab from, for the part of a note that grabs; none for a pattern whose page was
     /// opened from no clip.
     fn grab_track(&self, scope: ReadScope<'_>) -> Option<PageRow> {
-        let from = self.opened_clip?;
+        let from = self.opened_from.clip()?;
         let clip = ClipRef { scene: scope.song().scene_index(from.scene)?, track: from.track };
         Some(PageRow::Setting { rows: clip.shared(), setting: clip::GRAB_TRACK.id() })
     }
@@ -159,7 +157,7 @@ impl NoteRef {
         };
         let (tensions, others) = rows.into_iter().partition(|row| *row == PatternRowWords::TENSION);
         let mut first = settings(others);
-        if section == RowSection::Grab {
+        if section == RowSection::Advanced {
             first.extend(self.grab_track(scope));
         }
         let mut columns = vec![PageColumn::new(section.tab().label(), first)];

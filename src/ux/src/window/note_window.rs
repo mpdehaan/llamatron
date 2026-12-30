@@ -30,9 +30,8 @@ impl UiWindow {
         let document = &self.session.document;
         let kind = document.setlist().pattern_type(&shown.name)?;
         let position = shown.page(document).note_position()?;
-        let opened_track = shown.opened_clip.map(|clip| clip.track);
-        let (pattern, opened_clip) = (shown.name, shown.opened_clip);
-        let note = NoteRef { pattern, position, opened_clip, opened_track };
+        let (pattern, opened_from) = (shown.name, shown.opened_from);
+        let note = NoteRef { pattern, position, opened_from };
         Some(PageAddress::Note { note, kind })
     }
 

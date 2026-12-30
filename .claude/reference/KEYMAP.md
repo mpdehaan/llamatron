@@ -184,8 +184,8 @@ every page with tabs. Down from the tab goes to the pattern's fields over the dr
 Time, Scale, Entry; on the Roll also Chords from and Compare with after Entry), each edited as on Details, and Down
 from their lower row into the drawing; Up from the drawing's top goes to the fields, from their upper row to the tab, and
 from there to the line over the page; Left from the drawing's first step to the sidebar. Down from the Roll's lowest row
-goes into the box open under it, else to the buttons under the notes (Velocity, Timing, Keyswitch, CCs, Draws, then Copy
-and Delete), and Up goes back; on such a button `Space`, `ENTER` or a click opens its box, or closes it, one box open at a
+goes into the box open under it, else to the buttons under the notes (Velocity, Timing, Keyswitch, CCs, Draws, Advanced,
+then Copy and Delete), and Up goes back; on such a button `Space`, `ENTER` or a click opens its box, or closes it, one box open at a
 time. `Home`, `End` the first and last step; `PgUp`, `PgDn`
 in the Roll an octave up and down, the rows on screen moving with the cursor; in the Kit the first voice from the top and
 the lanes under the voices; elsewhere Scroll. In the Roll and the Kit the mouse
@@ -210,9 +210,10 @@ dragged from the sidebar onto Compare with is chosen.
   drawing by a drag or stretching, each note one step long.
 - **A box under the Roll's notes**, by row: digits type a number; `[`, `]` step, the steps one undo step until the cursor
   leaves the cell or something else changes; `Bksp` clears; a toggle or a keyswitch slot: `Space` or `ENTER` flips; a row
-  of choices: `Space` or `ENTER` steps on; a number: `ENTER` asks. Mouse: a click moves the cursor there, flips a toggle
-  and opens a row of choices' picker under the cell; a double click on a number does what `ENTER` does; a right click does
-  what `Bksp` does.
+  of choices: `Space` or `ENTER` steps on; a number: `ENTER` asks; Advanced's Grab track, one choice for the clip:
+  `Space` or `ENTER` opens its picker. Mouse: a click moves the cursor there, flips a toggle and opens a row of choices'
+  picker under the cell, or Grab track's; a double click on a number does what `ENTER` does; a right click does what
+  `Bksp` does.
 - **Kit**: `Space` or `ENTER` puts a hit at the Default velocity or takes it · `[`, `]` softer, harder (a hit at the
   Default velocity from the velocity last stepped to), the steps one undo step until the cursor leaves the hit or
   something else changes · `Bksp` erases · on the lanes: Accent `Space` or `ENTER` flips,

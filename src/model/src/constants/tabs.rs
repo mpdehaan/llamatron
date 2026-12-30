@@ -72,8 +72,8 @@ pub const NOTE_CCS: TabName =
     TabName::new("note_ccs", labels::MSG_CCS_SECTION_NAME).with_icon(Icon::ChartLine);
 pub const NOTE_DRAWS: TabName =
     TabName::new("note_draws", labels::MSG_DRAWS_SECTION_NAME).with_icon(Icon::Dice);
-pub const NOTE_GRAB: TabName =
-    TabName::new("note_grab", labels::MSG_GRAB_SECTION_NAME).with_icon(Icon::Hand);
+pub const NOTE_ADVANCED: TabName =
+    TabName::new("note_advanced", labels::MSG_ADVANCED_SECTION_NAME).with_icon(Icon::Hand);
 
 /// The one tab a scale's page places its settings on, and the one a draw's does.
 pub const SCALE: TabName = TabName::new("scale", labels::PageName::SCALE);

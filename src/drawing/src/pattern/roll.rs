@@ -17,6 +17,7 @@ use llamatron_model::objects::pattern::roll_notes::RollNote;
 use llamatron_model::objects::pattern::rows::DEFAULT_RATCHET;
 use llamatron_model::objects::pattern::step_description::step_description;
 use llamatron_model::objects::song::DEFAULT_VELOCITY;
+use llamatron_model::pages::pattern_rows::box_lines::BoxLine;
 use llamatron_model::pages::pattern_rows::PatternRows;
 use llamatron_strings::marks;
 
@@ -72,9 +73,9 @@ struct VisibleSteps {
     default_velocity: i64,
 }
 
-/// The settings of the box open under the roll, by their rows' words, and which of them are on screen.
+/// The lines of the box open under the roll, and which of them are on screen.
 struct BoxRows {
-    names: Vec<&'static str>,
+    lines: Vec<BoxLine>,
     shown: ScrollingList,
 }
 
@@ -138,15 +139,15 @@ impl<'a> PatternDrawing<'a> {
     /// The settings of the box open under the roll in a body of a height: as many as leave the roll its fewest pitch rows,
     /// scrolled only as far as shows the cursor's; none where no box is open.
     fn box_rows(&self, rows: &PatternRows<'_>, height: usize) -> Option<BoxRows> {
-        let names = rows.section_rows(self.open_box?);
+        let lines = rows.box_lines(self.open_box?);
         let room = height.saturating_sub(LINES_AROUND_ROWS + LEAST_PITCH_ROWS + FRAME_LINES).max(1);
         let shown = ScrollingList {
-            item_count: names.len(),
+            item_count: lines.len(),
             visible_count: room,
             previous_first: self.scroll.first_box_row,
-            cursor: self.cursor.row.min(names.len().saturating_sub(1)),
+            cursor: self.cursor.row.min(lines.len().saturating_sub(1)),
         };
-        Some(BoxRows { names, shown })
+        Some(BoxRows { lines, shown })
     }
 
     /// The part of a body of a size that the roll is laid out in, over the box open under it.
@@ -321,12 +322,12 @@ impl<'a> PatternDrawing<'a> {
 
     /// The box open under the roll in a body of a height, its steps those of the roll's grid; none where none is open.
     fn step_box(&self, rows: &PatternRows<'_>, grid: &RollGrid, height: usize) -> Option<StepBox> {
-        let BoxRows { names, shown } = self.box_rows(rows, height)?;
+        let BoxRows { lines, shown } = self.box_rows(rows, height)?;
         let steps = StepSpan { first: grid.first, last: grid.last, beats: &grid.beats };
         let widths = PatternGridWidths::with_label(grid.label_width);
         let row = self.is_in_box.then_some(shown.cursor);
         let cursor = BoxCursor { step: self.cursor.step, row };
-        Some(StepBox::new(rows, (&names, shown), (steps, widths), cursor))
+        Some(StepBox::new(rows, (&lines, shown), (steps, widths), cursor))
     }
 
     /// The piano roll and the box under it in the room a window has, drawn from its pattern's roll.

@@ -4,6 +4,7 @@
 //! Draws the box of a section's settings under a piano roll: a row a setting with a cell a step, under the roll's own
 //! steps, as many of its rows as there is room for; and finds the setting and step under a character.
 
+use llamatron_model::pages::pattern_rows::box_lines::BoxLine;
 use llamatron_model::pages::pattern_rows::PatternRows;
 use llamatron_strings::marks;
 
@@ -13,6 +14,7 @@ use crate::pattern_grid::{LabelKind, PatternGridWidths, StepGridRow, StepSpan};
 use crate::step_grid::{StepGrid, StepGridPart};
 use crate::text::Text;
 use crate::viewport::ScrollingList;
+use crate::whole_row_choice::WholeRowChoice;
 
 /// The line of the box's frame over its rows.
 pub const FRAME_LINES: usize = 1;
@@ -57,15 +59,31 @@ fn setting_row(
     }
 }
 
+fn box_part(
+    rows: &PatternRows<'_>,
+    line: BoxLine,
+    steps: StepSpan<'_>,
+    is_selected: bool,
+) -> StepGridPart {
+    match line {
+        BoxLine::Steps(name) => setting_row(rows, name, steps, is_selected).into(),
+        BoxLine::Clip(setting) => StepGridPart::Choice(WholeRowChoice {
+            label: rows.line_label(line),
+            value: rows.clip_value(setting),
+            is_selected,
+        }),
+    }
+}
+
 impl StepBox {
-    /// The box of some settings, by their rows' words, across the steps on screen, a part of its rows shown.
+    /// The box of some lines across the steps on screen, a part of its lines shown.
     pub fn new(
         rows: &PatternRows<'_>,
-        (names, shown): (&[&str], ScrollingList),
+        (box_lines, shown): (&[BoxLine], ScrollingList),
         (steps, widths): (StepSpan<'_>, PatternGridWidths),
         cursor: BoxCursor,
     ) -> StepBox {
-        let row = |place: usize| setting_row(rows, names[place], steps, cursor.row == Some(place));
+        let row = |place: usize| box_part(rows, box_lines[place], steps, cursor.row == Some(place));
         let grid = StepGrid {
             parts: StepGridPart::framed(shown.visible_items().map(row)),
             first: steps.first,

@@ -511,8 +511,8 @@ fn a_clips_pattern_opens_by_j_from_the_clips_page(walk: &mut UiMainPaths<'_>) {
 }
 
 /// A clip's pattern's steps edited in the box Velocity under its Roll: Up from the box's button puts the cursor on the
-/// box's lowest row, Probability, where [ steps the cursor's step's value, and undo puts it back; F1's keys list is
-/// pictured over it.
+/// box's lowest row, Accent, and Up again on Velocity, where [ steps the cursor's step's value, and undo puts it back;
+/// F1's keys list is pictured over it.
 fn a_patterns_step_is_edited_by_keys_in_a_box_under_its_notes(walk: &mut UiMainPaths<'_>) {
     let Some(UiArrangeFirsts { clip, .. }) = UiArrangeFirsts::needed(walk) else {
         return;
@@ -520,12 +520,12 @@ fn a_patterns_step_is_edited_by_keys_in_a_box_under_its_notes(walk: &mut UiMainP
     walk.tour.click_place(clip.target, SINGLE_CLICK);
     walk.tour.press(&[ENTER, JUMP]);
     walk.tour.click(&RowSection::Velocity.tab().label());
-    walk.tour.press(&[UP]);
+    walk.tour.press(&[UP, UP]);
     let shown = |walk: &mut UiMainPaths<'_>| walk.tour.stop().shown.text;
     let before = shown(walk);
     walk.tour.press(&[STEP_DOWN]);
     let edited = shown(walk);
-    walk.tour.expect(edited != before, "[ on a step's Probability changes nothing shown");
+    walk.tour.expect(edited != before, "[ on a step's Velocity changes nothing shown");
     walk.tour.press(&[UNDO]);
     let undone = shown(walk);
     walk.tour.expect(undone == before, "undo on a pattern's steps leaves them changed");

@@ -70,7 +70,7 @@ impl UiWindow {
             name: shown.name.clone(),
             step,
             keys: document.global().written_keys(played),
-            scale: played_scale(setlist, document.song(), &shown.name, shown.opened_clip),
+            scale: played_scale(setlist, document.song(), &shown.name, shown.opened_from.clip()),
             grows: recording == MidiRecording::ContinuousStepRecording,
         };
         let is_written = self.run_on_cell(&WRITE_PLAYED_KEYS, Target::Played(played));

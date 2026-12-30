@@ -18,7 +18,7 @@ const PARTS: [RowSection; 5] = [
     RowSection::Velocity,
     RowSection::Timing,
     RowSection::Ccs,
-    RowSection::Grab,
+    RowSection::Advanced,
 ];
 
 fn window_shown(tour: &mut UiTour) -> Option<UiSubwindowShown> {

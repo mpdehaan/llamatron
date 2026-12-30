@@ -8,6 +8,7 @@ use llamatron_document::history::Renames;
 use llamatron_model::addresses::scope::ReadScope;
 use llamatron_model::objects::ids::{ClipId, SceneId, TrackId};
 use llamatron_model::objects::pattern::playing_clips::PlayingClips;
+use llamatron_model::pages::opened_from::OpenedFrom;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_model::pages::track_half::TrackHalf;
 
@@ -85,6 +86,16 @@ impl PageContext {
             PageContext::Clip(clip) => Some(clip.track),
             PageContext::Track(track) => Some(*track),
             _ => None,
+        }
+    }
+
+    pub fn opened_from(&self) -> OpenedFrom {
+        match self {
+            PageContext::Clip(clip) => OpenedFrom::Clip(*clip),
+            PageContext::Track(track) => OpenedFrom::Track(*track),
+            PageContext::Nothing | PageContext::Scene(_) | PageContext::Row { .. } => {
+                OpenedFrom::Elsewhere
+            }
         }
     }
 

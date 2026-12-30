@@ -118,7 +118,7 @@ impl LabelKind {
         }
     }
 
-    fn append_label(self, line: &mut Text, label: &str, width: usize) {
+    pub(crate) fn append_label(self, line: &mut Text, label: &str, width: usize) {
         line.append(&fit(&format!("{}{label}", self.mark()), width), self.style());
     }
 }
@@ -183,6 +183,14 @@ pub fn outline(across: (u32, u32), line: u32) -> Primitive {
 /// a bottom.
 pub fn cell_outline(across: (u32, u32), down: (u32, u32)) -> Primitive {
     Primitive::Box { area: cell_area(across, down), role: Role::Cursor }
+}
+
+/// The cursor's frame, with clear glass just inside it, around the dots across from a left to a right and down from a
+/// top to a bottom.
+fn cursor_frame_around(across: (u32, u32), down: (u32, u32)) -> Vec<Primitive> {
+    let mut frame = inner_edges(cell_area(across, down), Role::CursorGap);
+    frame.push(cell_outline(across, down));
+    frame
 }
 
 /// The spans down from a dot to a dot that leave out each of some spans, given in order from the top.
@@ -341,12 +349,18 @@ impl StepColumns<'_> {
         Some((left, left + self.cell_dots()))
     }
 
-    /// The cursor's frame around a step's cell, down from a dot to a dot, over the glass left clear just inside it;
-    /// nothing for a step off screen.
+    /// The cursor's frame around a step's cell; none for a step off screen.
     pub fn cursor_frame(&self, step: usize, down: (u32, u32)) -> Vec<Primitive> {
-        let gap = self.cell_across(step).map(|across| cell_area(across, down));
-        let gap = gap.into_iter().flat_map(|area| inner_edges(area, Role::CursorGap));
-        gap.chain(self.cursor_outline(step, down)).collect()
+        let across = self.cell_across(step);
+        across.map_or_else(Vec::new, |across| cursor_frame_around(across, down))
+    }
+
+    /// The cursor's frame around some columns from the first step on screen.
+    pub fn cursor_frame_from_start(&self, width: usize, down: (u32, u32)) -> Vec<Primitive> {
+        let left = self.cell_dot(self.span.first);
+        left.map_or_else(Vec::new, |left| {
+            cursor_frame_around((left, left + width as u32 * DOTS_ACROSS), down)
+        })
     }
 
     /// The cursor's frame alone, around a step's cell, down from a dot to a dot; none for a step off screen.
