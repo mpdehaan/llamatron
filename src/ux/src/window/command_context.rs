@@ -333,6 +333,7 @@ impl UiWindow {
             (Fact::SettingsWindowOpen, self.session.has_settings_window()),
             (Fact::OnPageInWindow, is_on_page_in_window),
             (Fact::HasNextPart, self.session.has_next_part()),
+            (Fact::NotePickerOpen, dialog.is_some_and(OpenDialog::has_note_picker)),
             (Fact::HasFades, self.session.tab_window(tabs::FADES).is_some()),
         ]
     }

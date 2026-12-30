@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! An instrument's Keyswitch Map, the session's (`KeyswitchMap`), drawn on the glass: the table of its slots, each slot
 //! after its number, the cursor on a slot's name or note; while a slot is renamed, the line asking its name over the box
-//! it is typed in; the one-octave note picker laid over it as a fly-out with its keys' legend; and the slot's cell or the
-//! picker's key a click lands on.
+//! it is typed in; the one-octave note picker laid over it as a fly-out; and the slot's cell or the picker's key a click
+//! lands on.
 
 use llamatron_drawing::drawn::{Drawing, DOTS_ACROSS};
 use llamatron_drawing::keyboard::Keyboard;
@@ -12,11 +12,10 @@ use llamatron_drawing::text::{cell_width, Text};
 use llamatron_drawing::{fit, Styles, SPACE};
 use llamatron_model::objects::naming::{MAX_NAME_LENGTH, NAME_LIMIT};
 use llamatron_model::objects::pattern::keyswitches::{note_octave, note_text};
-use llamatron_session::keyswitch_map::{KeyswitchMap, MapColumn, MapPlace, NOTE_PICKER_LEGEND};
+use llamatron_session::keyswitch_map::{KeyswitchMap, MapColumn, MapPlace};
 use llamatron_session::keyswitch_slots::KeyswitchSlots;
 use llamatron_session::open_dialog::DialogSpot;
 use llamatron_strings::labels::ColumnHeadings;
-use llamatron_strings::text::legends;
 use llamatron_strings::{fill, marks, messages, named};
 
 use crate::description::subwindow::{UiSubwindowDescription, UiTextBox};
@@ -136,9 +135,7 @@ fn table(map: &KeyswitchMap) -> UiSlotTable {
     slot_table(&rows)
 }
 
-/// The note picker's lines: its title naming the slot, those its keyboard is drawn over, the note and its octave, a blank
-/// line and its keys' legend broken to the room inside its box.
-fn note_picker_lines(map: &KeyswitchMap, note: i64, width: usize) -> Vec<Text> {
+fn note_picker_lines(map: &KeyswitchMap, note: i64) -> Vec<Text> {
     let slot = map.place().slot;
     let title = match map.slot_name() {
         None => named(messages::MSG_KEYSWITCH_NOTE_TITLE, &[(fill::SLOT, slot.into())]),
@@ -157,27 +154,6 @@ fn note_picker_lines(map: &KeyswitchMap, note: i64, width: usize) -> Vec<Text> {
     let octave_line =
         named(messages::MSG_KEYSWITCH_PICKED_OCTAVE, &[(fill::OCTAVE, octave.into())]);
     lines.push(Text::plain(&octave_line));
-    lines.push(Text::default());
-    lines.extend(legend_lines(&NOTE_PICKER_LEGEND, width - PICKER_AROUND));
-    lines
-}
-
-/// A legend of some keys, each key's name and what it does, as the text UI draws one at a dialog's foot, the lines
-/// broken where the next key would pass a width. The names are plain: a drawing's inverted cells are its cursor's.
-fn legend_lines(keys: &[(&str, &str)], width: usize) -> Vec<Text> {
-    let mut lines = Vec::new();
-    let mut line = Text::plain(SPACE);
-    for (name, what) in keys {
-        let label = named(legends::MSG_LEGEND_LABEL, &[(fill::LABEL, (*name).into())]);
-        let what = named(legends::MSG_LEGEND_WHAT, &[(fill::WHAT, (*what).into())]);
-        if line.cell_len() + cell_width(&label) + cell_width(&what) > width
-            && line.cell_len() > SPACE.len()
-        {
-            lines.push(std::mem::replace(&mut line, Text::plain(SPACE)));
-        }
-        line.append(&format!("{label}{what}"), Styles::PLAIN);
-    }
-    lines.push(line);
     lines
 }
 
@@ -213,7 +189,7 @@ fn drawn_cursor(map: &KeyswitchMap, table: &UiSlotTable, width: usize) -> Option
 pub fn keyswitch_map_subwindow(map: &KeyswitchMap) -> UiSubwindowDescription {
     let table = table(map);
     let width = table.lines.iter().map(Text::cell_len).max().unwrap_or(0);
-    let picker = note_picker_lines(map, map.picked_note().unwrap_or_default(), width);
+    let picker = note_picker_lines(map, map.picked_note().unwrap_or_default());
     let picker_box = picker.len() + BOX_SIDES;
     let mut lines = table.lines.clone();
     lines.resize((table.lines.len() + PROMPT_LINES).max(picker_box), Text::default());

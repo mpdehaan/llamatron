@@ -81,6 +81,9 @@ pub enum Command {
     Cancel,
     CloseNotice,
     NextPart,
+    StepNote,
+    StepOctave,
+    ChooseNote,
     Back,
     Jump,
     Home,
@@ -283,9 +286,16 @@ const fn on_values(text: &'static str, takes: Fact) -> CommandDefinition {
         .in_dialog_when(Fact::HasValues)
 }
 
+/// A command of the note picker of the Keyswitch Map, whose key the picker takes.
+const fn on_note_picker(text: &'static str) -> CommandDefinition {
+    everywhere(text, None, &PressHere)
+        .when(ShownWhen(Fact::NotePickerOpen))
+        .in_dialog_when(Fact::NotePickerOpen)
+}
+
 /// The one table of every command's definition, in the order a key is matched: by scope, and within one where two
 /// commands share a key, the one listed first (Toggle and Play both Space: on a switch, Toggle).
-static DEFINITIONS: [(Command, CommandDefinition); 100] = [
+static DEFINITIONS: [(Command, CommandDefinition); 103] = [
     (
         Command::About,
         everywhere(MSG_ABOUT_TITLE, None, &OpenModal(Help(ABOUT))).in_dialog_when(Fact::HelpOpen),
@@ -381,6 +391,9 @@ static DEFINITIONS: [(Command, CommandDefinition); 100] = [
             .when(ShownWhen(Fact::HasNextPart))
             .in_dialog_when(Fact::HasNextPart),
     ),
+    (Command::StepNote, on_note_picker(ActionTitle::NOTE)),
+    (Command::StepOctave, on_note_picker(ActionTitle::OCTAVE)),
+    (Command::ChooseNote, on_note_picker(ActionTitle::CHOOSE)),
     (
         Command::GlassColor,
         everywhere(ActionTitle::GLASS_COLOR, Some(Icon::PaintRoller), &HostRequest(NextGlassColor)),

@@ -38,7 +38,7 @@ pub enum Key {
 }
 
 /// The name a person reads for each key named by a word that has one.
-const KEY_NAMES: [(Key, &str); 13] = [
+const KEY_NAMES: [(Key, &str); 15] = [
     (Key::Enter, KeyName::ENTER),
     (Key::Escape, KeyName::ESCAPE),
     (Key::Backspace, KeyName::BACKSPACE),
@@ -52,11 +52,13 @@ const KEY_NAMES: [(Key, &str); 13] = [
     (Key::Home, KeyName::HOME),
     (Key::Up, KeyName::UP),
     (Key::Down, KeyName::DOWN),
+    (Key::Left, KeyName::LEFT),
+    (Key::Right, KeyName::RIGHT),
 ];
 
 impl Key {
     /// The name a person reads for the key: a letter, digit or mark as itself, a letter in capitals, and Control's
-    /// with Control's word before it; none for a key with Command, which the menu bar shows, or Left or Right.
+    /// with Control's word before it; none for a key with Command, which the menu bar shows.
     pub fn shown(self) -> Option<String> {
         match self {
             Key::Character(character) => Some(character.to_ascii_uppercase().to_string()),

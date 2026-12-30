@@ -53,6 +53,7 @@ pub enum Fact {
     SettingsWindowOpen,
     OnPageInWindow,
     HasNextPart,
+    NotePickerOpen,
     HasFades,
     CanGoBack,
     LegendShown,
@@ -185,6 +186,7 @@ impl Fact {
                 | Fact::PickerOpen
                 | Fact::NoticeOpen
                 | Fact::HasNextPart
+                | Fact::NotePickerOpen
         )
     }
 

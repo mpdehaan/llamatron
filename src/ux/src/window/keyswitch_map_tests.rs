@@ -90,14 +90,13 @@ fn the_keyswitch_map_stays_the_size_it_opened_at_whatever_is_typed_or_picked_in_
 }
 
 #[test]
-fn the_keyswitch_map_shows_an_empty_slot_as_none_and_the_keys_its_note_picker_takes() {
+fn the_keyswitch_map_shows_an_empty_slot_as_none_and_the_legend_the_keys_its_note_picker_takes() {
     let lines = reader_after(KeyswitchMap, &[K]).dialog_lines();
     let first_slot: Vec<&str> = lines[1].split_whitespace().collect();
     assert_eq!(first_slot, ["0", "(none)", "(none)", "▾"]);
-    let picker = reader_after(KeyswitchMap, &[K, ENTER]).dialog_lines().join("\n");
-    for key in ["ESC  close", "←→  note", "↑↓  octave", "ENTER  choose"] {
-        assert!(picker.contains(key), "{key} in {picker}");
-    }
+    let picker = reader_after(KeyswitchMap, &[K, ENTER]);
+    let keys = [("ESC", "Close"), ("←/→", "Note"), ("↑/↓", "Octave"), ("ENTER", "Choose")];
+    assert_eq!(picker.legend_entries(), keys);
 }
 
 #[test]

@@ -67,7 +67,7 @@ The conventions every page, dialog and message follows. What one page does is in
 
 ## Dialogs
 
-- Dialogs SHOULD look and work alike: a title that says what the dialog is for, its choices, and its buttons, with no legend. ENTER presses the main button, and ESC closes the dialog without changing anything.
+- Dialogs SHOULD look and work alike: a title that says what the dialog is for, its choices, and its buttons, with no legend inside it: the legend at the foot of the page lists its keys while it is open. ENTER presses the main button, and ESC closes the dialog without changing anything.
 - A window of settings MUST have its name in the title bar and an X, and no other button. Each change applies at once. ESC, the X or a click outside closes it, and that click still does its own work.
 - No dialog opens over another, except a question or a box for a name, which shows the dialog under it again when it closes.
 - A question that deletes something MUST name it and have the buttons Delete and Cancel.

@@ -101,6 +101,8 @@ impl ActionTitle {
     pub const NEXT_PART: &'static str = "Next part";
     pub const SCROLL: &'static str = "Scroll";
     pub const OCTAVE: &'static str = "Octave";
+    pub const NOTE: &'static str = "Note";
+    pub const CHOOSE: &'static str = "Choose";
     pub const SECTION: &'static str = "Section";
     pub const INSERT_STEP: &'static str = "Insert step";
     pub const REMOVE_STEP: &'static str = "Remove step";

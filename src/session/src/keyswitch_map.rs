@@ -13,7 +13,6 @@ use llamatron_model::objects::pattern::keyswitches::{
     instrument_keyswitches, next_keyswitch_note, note_at_pitch_class, note_by_octaves,
     note_within_octave,
 };
-use llamatron_strings::text::legends::{self, KeyName, LegendWord};
 
 use crate::input::key::Key;
 use crate::keyswitch_slots::KeyswitchSlots;
@@ -25,13 +24,6 @@ const RENAME_KEY: Key = Key::Character('n');
 /// A step of the note picker up and down, by a semitone or an octave.
 const UPWARD: i64 = 1;
 const DOWNWARD: i64 = -1;
-/// The note picker's keys as its legend shows them: each key's name and what it does.
-pub const NOTE_PICKER_LEGEND: [(&str, &str); 4] = [
-    (KeyName::ESCAPE, LegendWord::CLOSE),
-    (KeyName::LEFT_RIGHT, legends::MSG_PLACE_NOTE_WHAT),
-    (KeyName::UP_DOWN, legends::MSG_KEYSWITCH_OCTAVE_WHAT),
-    (KeyName::ENTER, LegendWord::CHOOSE),
-];
 
 /// A column of the map's table: a slot's name or its note.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

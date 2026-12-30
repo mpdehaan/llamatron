@@ -70,6 +70,10 @@ impl OpenDialog {
         }
     }
 
+    pub fn has_note_picker(&self) -> bool {
+        matches!(self, OpenDialog::KeyswitchMap(map) if map.picked_note().is_some())
+    }
+
     /// Whether a question is asked over it, so that it is shown under the question and is open again once that is
     /// answered or closed: the one that asks for a file, and the window of the songs.
     fn shows_under_question(&self) -> bool {
