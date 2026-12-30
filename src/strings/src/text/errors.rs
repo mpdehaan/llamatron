@@ -268,11 +268,6 @@ pub const ERR_WAV_SILENCED: &str = "the output was silenced because the mix was 
 /// Why a song recorded in real time was not written.
 pub const ERR_WAV_SOUND_LOST: &str = "Sound was lost in all {count} recordings, so no file was written";
 pub const ERR_WAV_OUTPUT_LOST: &str = "The sound output has gone, so no file was written";
-/// How many notes a WAV export would leave out, one and more.
-pub static ERR_WAV_NOTES_MISSING: &[&str] = &[
-    "{count} note would be missing from the WAV file, because too many notes sound at once, so no file was written",
-    "{count} notes would be missing from the WAV file, because too many notes sound at once, so no file was written",
-];
 pub const ERR_WAV_SYNTH_FAILED: &str = "a synth stopped working during the export and would be silent in the WAV file, so no file was written";
 pub const ERR_NO_FLUIDSYNTH_TRACKS: &str = "no track plays through Sampled (FluidSynth) or Synth, so the WAV export would be silent: choose Sampled (FluidSynth) or Synth on a track's Instrument page";
 pub const ERR_MIDI_NO_NOTES: &str = "the MIDI file plays no notes";

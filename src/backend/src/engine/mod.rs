@@ -66,7 +66,6 @@ pub(crate) struct Counts {
     pub(crate) runaways: u64,
     /// How many times an instrument failed as it was worked out.
     pub(crate) failures: u64,
-    pub(crate) dropped_notes: u64,
     pub(crate) voices: u64,
 }
 

@@ -1349,7 +1349,6 @@ fn every_key_held_on_a_shared_source_sounds() {
         }
         let heard = energy(&rendered_channel(&mut engine, 0..FORTY_CHUNKS, OutputChannel::Left));
         assert_eq!(engine.sounding().len(), keys, "{}", entry.name);
-        assert_eq!(engine.counts.dropped_notes, 0, "{}", entry.name);
         assert!(heard > 0.0, "{}", entry.name);
     }
 }

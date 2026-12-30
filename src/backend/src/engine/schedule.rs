@@ -153,7 +153,6 @@ impl AudioEngine {
     /// Schedule a MIDI message for FluidSynth or a plugin at an exact sample.
     pub(crate) fn schedule_midi(&mut self, mut event: MidiEvent) {
         if !self.rendering.has_room_after(self.midi.len()) {
-            self.counts.dropped_notes += 1;
             return;
         }
         self.order += 1;
@@ -178,7 +177,6 @@ impl AudioEngine {
     /// Schedule an event at an exact sample.
     pub fn schedule(&mut self, mut event: EngineEvent) {
         if !self.rendering.has_room_after(self.events.len()) {
-            self.counts.dropped_notes += 1;
             self.throw_away_hit(event.hit.take());
             return;
         }

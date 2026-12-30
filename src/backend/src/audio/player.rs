@@ -177,7 +177,6 @@ pub(crate) struct Statistics {
     pub(crate) failures: AtomicU64,
     pub(crate) late: AtomicU64,
     pub(crate) runaways: AtomicU64,
-    pub(crate) dropped: AtomicU64,
     pub(crate) faults: AtomicU64,
     pub(crate) voices: AtomicU64,
     pub(crate) busy_ns: AtomicU64,
@@ -202,7 +201,6 @@ impl Statistics {
             failures: AtomicU64::new(0),
             late: AtomicU64::new(0),
             runaways: AtomicU64::new(0),
-            dropped: AtomicU64::new(0),
             faults: AtomicU64::new(0),
             voices: AtomicU64::new(0),
             busy_ns: AtomicU64::new(0),
@@ -710,7 +708,6 @@ impl Callback {
         statistics.chunks.fetch_add(1, Ordering::Relaxed);
         statistics.late.store(counts.late, Ordering::Relaxed);
         statistics.runaways.store(counts.runaways, Ordering::Relaxed);
-        statistics.dropped.store(counts.dropped_notes, Ordering::Relaxed);
         statistics.voices.store(counts.voices, Ordering::Relaxed);
         statistics.faults.store(self.engine.guard.faults, Ordering::Relaxed);
         let is_muted = self.engine.guard.is_muted();

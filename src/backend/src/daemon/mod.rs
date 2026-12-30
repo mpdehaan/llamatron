@@ -223,7 +223,6 @@ pub(crate) fn statistics_of(player: &AudioStream) -> PlayStatistics {
         failures: count(&statistics.failures),
         runaways: count(&statistics.runaways),
         faults: count(&statistics.faults),
-        dropped_notes: count(&statistics.dropped),
     }
 }
 
@@ -391,7 +390,6 @@ fn render_seconds(
         runaways: engine.counts.runaways,
         faults: engine.guard.faults,
         failures: engine.counts.failures,
-        dropped_notes: engine.counts.dropped_notes,
         is_muted: engine.guard.is_muted(),
         samples,
     })

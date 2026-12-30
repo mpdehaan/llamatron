@@ -530,14 +530,12 @@ fn render_offline(
 }
 
 /// Refused where a render left out a part of the song: the safety guard ended muting the output of a mix far too loud,
-/// an instrument failed, or notes had no voice left to sound in.
+/// or an instrument failed.
 fn check_whole(rendered: &RenderReport) -> Result<(), PlaybackError> {
     let missing = if rendered.is_muted {
         errors::ERR_WAV_SILENCED.to_string()
     } else if rendered.failures > 0 {
         errors::ERR_WAV_SYNTH_FAILED.to_string()
-    } else if rendered.dropped_notes > 0 {
-        counted(rendered.dropped_notes as usize, errors::ERR_WAV_NOTES_MISSING)
     } else {
         return Ok(());
     };

@@ -228,7 +228,6 @@ impl AudioEngine {
             return;
         }
         if playing.is_full() || self.voice_count() + playing.len() >= MOST_VOICES {
-            self.counts.dropped_notes += 1;
             self.throw_away_hit(event.hit.take());
             return;
         }
@@ -257,7 +256,6 @@ impl AudioEngine {
         }
         // The list was not full above, so a voice is never handed back; were it, its hit would go off the audio thread.
         if let Err(refused) = playing.push(voice) {
-            self.counts.dropped_notes += 1;
             self.throw_away_hit(refused);
         }
     }
