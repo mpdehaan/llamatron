@@ -298,21 +298,22 @@ impl SnailCircuit {
     }
 }
 
-/// The path that a circuit of a Snail with some settings takes over some of its trips, the same at any speed, as points
-/// evenly spaced in time: its X and its Y, each from -1 to 1.
-pub(super) fn path(
+/// The Y of a circuit of a Snail with some settings over some seconds, from -1 to 1, as points evenly spaced in time.
+pub(super) fn movement(
     snail: &CompiledSnail,
     lane: usize,
-    trips: f64,
+    seconds: f64,
     points: usize,
 ) -> Vec<(f64, f64)> {
     let parts = &CIRCUITS[lane];
-    let mut circuit = SnailCircuit::seeded(parts, UNSEEDED, parts.trip);
+    let trip = snail.trips[lane].unwrap_or(parts.trip);
+    let mut circuit = SnailCircuit::seeded(parts, UNSEEDED, trip);
     let weighting = snail.weightings.get(lane).copied().unwrap_or_default();
-    let mut point = |_| {
+    let apart = seconds / points as f64;
+    let mut point = |place: usize| {
         let mut outputs = [0.0; OUTPUTS_A_CIRCUIT];
-        circuit.advance(trips * parts.trip / points as f64, weighting, &mut outputs);
-        (outputs[0], outputs[1])
+        circuit.advance(apart, weighting, &mut outputs);
+        (apart * (place + 1) as f64, outputs[1])
     };
     (0..points).map(&mut point).collect()
 }

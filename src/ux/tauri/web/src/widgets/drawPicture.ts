@@ -69,9 +69,6 @@ const MOMENT_ROW = { alpha: 1, width: 2.6, isRaised: true };
 const RING = { radius: 4, width: 2 };
 const POINT_BESIDE = { across: 11, over: 9, scale: 1.08 };
 const MOVING_POINT = 3.6;
-/** A path: its thin line, and the room left round it. */
-const PATH_LINE = { alpha: 0.3, width: 0.8 };
-const PATH_ROOM = 1.5;
 
 /** The height of a sheet's line for nothing or its foot: over the texts of the marks, or its end where it has none. */
 export const footOf = (sheet: Sheet, isPlain: boolean) =>
@@ -284,17 +281,6 @@ function drawSurface(sheet: Sheet, drawn: DrawnPicture): void {
   }
 }
 
-/** The places of a path's points about a middle, as wide as they are high. */
-function pathPlaces(sheet: Sheet, { picture, side }: DrawnPicture): Place[] {
-  const size = Math.max(1, Math.min(sheet.width, sheet.height) - TWICE * PATH_ROOM);
-  const [left, top] = [(sheet.width - size) * HALF, (sheet.height - size) * HALF];
-  const points = picture.curves[0]?.points ?? [];
-  return points.map(([across, down]) => [left + (across / side) * size, top + (down / side) * size]);
-}
-
-/** Whether a picture is of a path. */
-export const isPath = ({ kind }: PartPicture) => kind === PartPictureKindValues.Path;
-
 /** What of a picture stays as it is until its settings change; `isMoved`, whether the note that sounds now is drawn in
  * place of the part's own curve. */
 export function drawStill(sheet: Sheet, drawn: DrawnPicture, isMoved: boolean): void {
@@ -313,9 +299,6 @@ export function drawStill(sheet: Sheet, drawn: DrawnPicture, isMoved: boolean): 
       return;
     case PartPictureKindValues.Outline:
       drawOutline(sheet, drawn);
-      return;
-    case PartPictureKindValues.Path:
-      sheet.line(pathPlaces(sheet, drawn), PATH_LINE);
   }
 }
 

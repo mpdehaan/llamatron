@@ -7,7 +7,7 @@
 
 use llamatron_math::constants::units::PAIR;
 use llamatron_model::fields::shown_numbers::shown_number;
-use llamatron_strings::synths::{MSG_MILLISECONDS_SHOWN, MSG_SECONDS_SHOWN};
+use llamatron_strings::synths::{MSG_MILLISECONDS_SHOWN, MSG_MINUTES_SHOWN, MSG_SECONDS_SHOWN};
 use llamatron_strings::{fill, named, shown};
 use llamatron_synthesis::pictures::movement::PictureMoment;
 use llamatron_synthesis::pictures::{
@@ -42,16 +42,20 @@ const KIT_SECONDS: f64 = 0.6;
 /// How many digits a time on a picture has after its point where it is written in seconds.
 const SECONDS_ROUNDING: f64 = 10.0;
 /// The times apart that marks of time may be, in milliseconds, the most marks that a picture has, and from how many
-/// milliseconds apart they are written in seconds.
-const TIMES_APART: [u32; 14] =
-    [1, 2, 5, 10, 20, 50, 100, 200, 500, 1_000, 2_000, 5_000, 10_000, 20_000];
+/// milliseconds apart they are written in seconds, and in minutes.
+const TIMES_APART: [u32; 19] = [
+    1, 2, 5, 10, 20, 50, 100, 200, 500, 1_000, 2_000, 5_000, 10_000, 20_000, 60_000, 120_000,
+    300_000, 600_000, 1_200_000,
+];
 const MOST_TIME_MARKS: f64 = 6.0;
 const LEAST_IN_SECONDS: u32 = 500;
+const LEAST_IN_MINUTES: u32 = 60_000;
 const MILLISECONDS_A_SECOND: f64 = 1_000.0;
+const SECONDS_A_MINUTE: f64 = 60.0;
 /// How far past the end of the axis a mark may be from rounding, in marks.
 const MARK_ROUNDING: f64 = 0.001;
 
-/// A picture of a part: its heading; how it is drawn, and whether in the panel or on the tile; the height of the line for
+/// A picture of a part: its heading; how it is drawn, and whether on the tile and in the panel; the height of the line for
 /// nothing, where it is inside the picture, and of the other lines of level; its marks and its curves, the last drawn
 /// over the others; the points marked on it; what is written at its foot; and how much of a kit's common time it lasts,
 /// in the parts of a picture's width, all of it for any other.
@@ -59,6 +63,7 @@ const MARK_ROUNDING: f64 = 0.001;
 pub struct PartPicture {
     pub heading: &'static str,
     pub kind: PartPictureKind,
+    pub is_on_tile: bool,
     pub is_in_panel: bool,
     pub base: Option<u16>,
     pub levels: Vec<u16>,
@@ -70,8 +75,7 @@ pub struct PartPicture {
 }
 
 /// How a picture's curves are drawn together: over one another; one behind another, the first at the back; mirrored
-/// about the middle, as bands; as the bars of echoes; as the two edges of an outline; or as a path, drawn as wide as it
-/// is high.
+/// about the middle, as bands; as the bars of echoes; or as the two edges of an outline.
 #[derive(Serialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PartPictureKind {
     Curves,
@@ -79,7 +83,6 @@ pub enum PartPictureKind {
     Bands,
     Echoes,
     Outline,
-    Path,
 }
 
 /// A mark along a picture's foot: where it is from the left, and what it says, empty for one that is only a line.
@@ -154,6 +157,7 @@ impl PartPicture {
         PartPicture {
             heading: headed.heading,
             kind: kind_of(picture.kind),
+            is_on_tile: headed.is_on_tile,
             is_in_panel: headed.is_in_panel,
             base: axes.base(),
             levels: axes.levels(),
@@ -275,7 +279,6 @@ fn kind_of(kind: PictureKind) -> PartPictureKind {
         PictureKind::Bands => PartPictureKind::Bands,
         PictureKind::Echoes => PartPictureKind::Echoes,
         PictureKind::Outline => PartPictureKind::Outline,
-        PictureKind::Path => PartPictureKind::Path,
     }
 }
 
@@ -359,13 +362,14 @@ fn time_marks(axis: &PictureAxis) -> Vec<PartPictureMark> {
         return Vec::new();
     };
     let mark = |number: u32| {
-        let time = number * apart;
-        let seconds = f64::from(time) / MILLISECONDS_A_SECOND;
-        let text = if apart < LEAST_IN_SECONDS {
-            named(MSG_MILLISECONDS_SHOWN, &[(fill::NUMBER, i64::from(time).into())])
-        } else {
-            named(MSG_SECONDS_SHOWN, &[(fill::NUMBER, seconds.to_string().as_str().into())])
+        let time = f64::from(number * apart);
+        let seconds = time / MILLISECONDS_A_SECOND;
+        let (template, shown) = match apart {
+            ..LEAST_IN_SECONDS => (MSG_MILLISECONDS_SHOWN, time),
+            LEAST_IN_SECONDS..LEAST_IN_MINUTES => (MSG_SECONDS_SHOWN, seconds),
+            LEAST_IN_MINUTES.. => (MSG_MINUTES_SHOWN, seconds / SECONDS_A_MINUTE),
         };
+        let text = named(template, &[(fill::NUMBER, shown.to_string().as_str().into())]);
         PartPictureMark { across: place_across(axis, seconds.min(axis.high)), text }
     };
     (1..=(marks_at(apart) + MARK_ROUNDING) as u32).map(mark).collect()

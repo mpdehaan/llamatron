@@ -9,7 +9,7 @@ import { type DrawnPart, drawPartMovement, drawPartStill, movedCurves, type Part
 import { placeOf, Sheet, type SheetPlace } from './sheet';
 
 /** The strength of a part that nothing uses. */
-const UNUSED_STRENGTH = 0.4;
+const UNUSED_STRENGTH = 0.6;
 
 /** What a canvas shows: the key of its part, what is drawn of it, and whether nothing uses it. */
 export type CanvasPart = { key: string; part: DrawnPart; isUnused: boolean };

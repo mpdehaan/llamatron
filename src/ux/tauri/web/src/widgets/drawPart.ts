@@ -14,7 +14,7 @@ import {
   type UiOutputReading,
 } from '../generated/descriptions';
 import { type DrawnOutput, drawOutput, drawOutputLevels } from './drawOutput';
-import { type DrawnPicture, drawMoment, drawStill, isPath, type PartLook } from './drawPicture';
+import { type DrawnPicture, drawMoment, drawStill, type PartLook } from './drawPicture';
 import { type DrawnRoutes, drawRouteLevels, drawRoutes } from './drawRoutes';
 import { HALF, type Area, type Sheet } from './sheet';
 
@@ -36,10 +36,10 @@ export type PartMovement = {
   output: UiOutputReading | null;
 };
 
-/** The room between two paths and between any other pictures, and the least width of a surface, of a path and of any
- * other, in the sheet's type sizes. */
-const GAP = { paths: 0.2, others: 1.1 };
-const LEAST_WIDTHS = { surface: 11, path: 1.4, other: 4.8 };
+/** The room between two pictures drawn without marks and between any others, and the least width of a surface, of a
+ * picture drawn without marks and of any other, in the sheet's type sizes. */
+const GAP = { plain: 0.6, others: 1.1 };
+const LEAST_WIDTHS = { surface: 11, plain: 1.4, other: 4.8 };
 /** How much of the width the first of two pictures takes: a filter's curves before its surface, and a drum's hit before
  * its harmonics. */
 const FIRST_SHARES = { surface: 0.55, outline: 0.66 };
@@ -53,24 +53,21 @@ const isSurface = ({ kind }: PartPicture) => kind === PartPictureKindValues.Surf
 type Pane = { at: number; picture: PartPicture; area: Area };
 
 /** The least width that a picture is drawn in. */
-function leastWidth(sheet: Sheet, picture: PartPicture): number {
-  const least = isPath(picture) ? LEAST_WIDTHS.path : LEAST_WIDTHS.other;
+function leastWidth(sheet: Sheet, picture: PartPicture, { isPlain }: PartLook): number {
+  const least = isPlain ? LEAST_WIDTHS.plain : LEAST_WIDTHS.other;
   return sheet.textSize * (isSurface(picture) ? LEAST_WIDTHS.surface : least);
 }
 
-/** The room between two pictures: little between two paths, each with room of its own about it. */
-const gapOf = (sheet: Sheet, pictures: PartPicture[]) =>
-  sheet.textSize * (pictures.every(isPath) ? GAP.paths : GAP.others);
+/** The room between two pictures. */
+const gapOf = (sheet: Sheet, { isPlain }: PartLook) => sheet.textSize * (isPlain ? GAP.plain : GAP.others);
 
 /** The pictures that a sheet has the width for: without a surface where it does not fit, then without the first ones,
  * which say least alone; one at least on a tile, and none in a panel where not one fits beside the settings. */
-function fitting(sheet: Sheet, pictures: { at: number; picture: PartPicture }[], { isLarge }: PartLook) {
-  const fewest = isLarge ? 0 : 1;
-  const taken = (shown: typeof pictures) => {
-    const placed = shown.map(({ picture }) => picture);
-    const gap = gapOf(sheet, placed);
-    return placed.reduce((width, picture) => width + leastWidth(sheet, picture) + gap, -gap);
-  };
+function fitting(sheet: Sheet, pictures: { at: number; picture: PartPicture }[], look: PartLook) {
+  const fewest = look.isLarge ? 0 : 1;
+  const gap = gapOf(sheet, look);
+  const taken = (shown: typeof pictures) =>
+    shown.reduce((width, { picture }) => width + leastWidth(sheet, picture, look) + gap, -gap);
   let shown = pictures;
   while (shown.length > fewest && taken(shown) > sheet.width) {
     const withoutSurface = shown.filter(({ picture }) => !isSurface(picture));
@@ -83,7 +80,7 @@ function fitting(sheet: Sheet, pictures: { at: number; picture: PartPicture }[],
 /** The share of the width that each of some pictures takes. */
 function sharesOf(pictures: PartPicture[]): number[] {
   const [first, second] = pictures;
-  if (!first || !second || pictures.length > 1 + 1 || isPath(first)) {
+  if (!first || !second || pictures.length > 1 + 1) {
     return pictures.map(() => 1 / pictures.length);
   }
   const isOutline = first.kind === PartPictureKindValues.Outline;
@@ -95,10 +92,9 @@ function sharesOf(pictures: PartPicture[]): number[] {
  * its tile where it is not. */
 function panesOf(sheet: Sheet, { made }: PartPictures, look: PartLook): Pane[] {
   const numbered = made.map((picture, at) => ({ at, picture }));
-  const placed = numbered.filter(({ picture }) => picture.is_in_panel === look.isLarge);
+  const placed = numbered.filter(({ picture }) => (look.isLarge ? picture.is_in_panel : picture.is_on_tile));
   const fitted = fitting(sheet, placed, look);
-  const drawn = fitted.map(({ picture }) => picture);
-  const [shares, gap] = [sharesOf(drawn), gapOf(sheet, drawn)];
+  const [shares, gap] = [sharesOf(fitted.map(({ picture }) => picture)), gapOf(sheet, look)];
   const room = sheet.width - gap * (fitted.length - 1);
   let x = 0;
   return fitted.map((pane, place) => {

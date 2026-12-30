@@ -1,46 +1,69 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The pictures of a Snail: the path that each of its circuits takes, its X across and its Y up, as the circuit itself
-//! steps it.
+//! The pictures of a Snail: the Y of each of its circuits over time, as the circuit itself steps it.
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::edited::SavedObject as _;
+use llamatron_core::editing::setting::SettingId;
 
 use super::settings::SnailModulator;
-use super::sound::{path, CIRCUIT_COUNT};
-use super::{text, SLOWER_SPEED, SLOWEST_SPEED, SLOW_SPEED};
+use super::sound::movement;
+use super::{text, LANES, SLOW, SLOWER, SLOWER_SPEED, SLOWEST_SPEED, SLOW_SPEED};
 use crate::pictures::text::MSG_ONLY_CURVE;
 use crate::pictures::{
     DrawFunction, MovedBy, Picture, PictureAxis, PictureCurve, PictureEntry, PictureInputs,
-    PictureKind, PicturePlan, PictureRoom, PointsSource,
+    PicturePlan, PictureRoom, PointsSource,
 };
 use crate::synth::modulators::ON;
 
-/// How many trips between two switches of side a path is drawn over, and how many points it has.
-const DRAWN_TRIPS: f64 = 6.0;
-const PATH_POINTS: usize = 900;
+/// How many trips from one side to the other a circuit is drawn over at its longest speed: a faster one makes more of
+/// them in the same time.
+const LEAST_TRIPS: f64 = 2.0;
+const MOVEMENT_POINTS: usize = 900;
 
-pub(crate) const PICTURES: PicturePlan = PicturePlan::Pictures(&[PictureEntry {
-    heading: text::MSG_PATH_PICTURE,
-    source: PointsSource::Measured,
-    moved_by: MovedBy::EveryBut(&[SLOW_SPEED.id(), SLOWER_SPEED.id(), SLOWEST_SPEED.id()]),
-    room: PictureRoom::Tile,
-    draw: DrawFunction::Several(path_pictures),
-}]);
+pub(crate) const PICTURES: PicturePlan = PicturePlan::Pictures(&[
+    circuit(
+        text::MSG_SLOW_PICTURE,
+        const { &[SLOW.id(), SLOW_SPEED.id(), ON.id()] },
+        DrawFunction::Curves(|inputs| movement_picture(inputs, 0)),
+    ),
+    circuit(
+        text::MSG_SLOWER_PICTURE,
+        const { &[SLOWER.id(), SLOWER_SPEED.id(), ON.id()] },
+        DrawFunction::Curves(|inputs| movement_picture(inputs, 1)),
+    ),
+    circuit(
+        text::MSG_SLOWEST_PICTURE,
+        const { &[SLOWEST_SPEED.id(), ON.id()] },
+        DrawFunction::Curves(|inputs| movement_picture(inputs, 2)),
+    ),
+]);
 
-/// The path of each circuit; for a Snail that is off, the place at nothing where each stays.
-fn path_pictures(inputs: &PictureInputs<'_>) -> Vec<Picture> {
+const fn circuit(
+    heading: &'static str,
+    moved_by: &'static [SettingId],
+    draw: DrawFunction,
+) -> PictureEntry {
+    PictureEntry {
+        heading,
+        source: PointsSource::Measured,
+        moved_by: MovedBy::Only(moved_by),
+        room: PictureRoom::TileAndPanel,
+        draw,
+    }
+}
+
+/// A circuit's Y over time, a level line at nothing for a Snail that is off.
+fn movement_picture(inputs: &PictureInputs<'_>, lane: usize) -> Picture {
     let modulator = SnailModulator::from_data(inputs.part);
-    let snail = modulator.compiled();
-    let picture = |lane: usize| {
-        let points = match modulator.get(&ON) {
-            true => path(&snail, lane, DRAWN_TRIPS, PATH_POINTS),
-            false => vec![(0.0, 0.0)],
-        };
-        let curves = vec![PictureCurve::line(MSG_ONLY_CURVE, points)];
-        Picture::new(PictureAxis::level(-1.0, 1.0), PictureAxis::wave(1.0), curves)
-            .drawn_as(PictureKind::Path)
+    let (speed, unit_seconds) = LANES[lane];
+    let (_, longest_trip) = speed.kind().limits();
+    let seconds = LEAST_TRIPS * longest_trip as f64 * unit_seconds;
+    let points = match modulator.get(&ON) {
+        true => movement(&modulator.compiled(), lane, seconds, MOVEMENT_POINTS),
+        false => vec![(0.0, 0.0), (seconds, 0.0)],
     };
-    (0..CIRCUIT_COUNT).map(picture).collect()
+    let curve = PictureCurve::line(MSG_ONLY_CURVE, points);
+    Picture::new(PictureAxis::time(seconds), PictureAxis::wave(1.0), vec![curve])
 }

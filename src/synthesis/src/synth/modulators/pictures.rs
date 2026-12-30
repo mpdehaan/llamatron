@@ -27,7 +27,7 @@ pub(crate) const fn cycles(moved_by: MovedBy) -> PictureEntry {
         heading: text::MSG_CYCLES_PICTURE,
         source: PointsSource::Formula,
         moved_by,
-        room: PictureRoom::Tile,
+        room: PictureRoom::TileAndPanel,
         draw: DrawFunction::Curves(lfo_picture),
     }
 }

@@ -91,6 +91,7 @@ pub const MSG_MILLISECONDS_SHOWN: &str = "{number} ms";
 pub const MSG_MILLIMETERS_SHOWN: &str = "{number} mm";
 pub const MSG_CENTS_SHOWN: &str = "{number} ct";
 pub const MSG_SECONDS_SHOWN: &str = "{number} s";
+pub const MSG_MINUTES_SHOWN: &str = "{number} min";
 /// A mark along the foot of a picture over frequency at a kilohertz or more, in kilohertz: "10k".
 pub(crate) const MSG_KILOHERTZ_MARK: &str = "{number}k";
 /// The marks of the two speakers, at the ends of the line that shows where an instrument is between them.

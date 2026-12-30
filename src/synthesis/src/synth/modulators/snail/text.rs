@@ -4,8 +4,9 @@
 //! The texts of Snail.
 
 pub(crate) const MSG_SNAIL_NAME: &str = "Snail";
-/// The pictures of the paths that its circuits take.
-pub(super) const MSG_PATH_PICTURE: &str = "Movement";
+pub(super) const MSG_SLOW_PICTURE: &str = "Slow";
+pub(super) const MSG_SLOWER_PICTURE: &str = "Slower";
+pub(super) const MSG_SLOWEST_PICTURE: &str = "Slowest";
 pub(crate) const MSG_SHORT_SLOW: &str = "A";
 pub(crate) const MSG_SLOWER: &str = "LFO {number} slower";
 pub(crate) const MSG_SHORT_SLOWER: &str = "B";
@@ -16,7 +17,6 @@ pub(crate) const MSG_SHORT_SLOWER_SPEED: &str = "Slower speed";
 pub(crate) const MSG_SLOWEST_SPEED: &str = "LFO {number} slowest speed";
 pub(crate) const MSG_SHORT_SLOWEST_SPEED: &str = "Slowest speed";
 pub(crate) const MSG_TENTH_MINUTES: &str = "{number:.1f} min";
-pub(crate) const MSG_MINUTES: &str = "{number} min";
 /// What the Snail offers the Mod Matrix, after its slot's name: its outputs and its weightings.
 pub(crate) const MSG_SLOW_X_OFFER: &str = "Slow X";
 pub(crate) const MSG_SLOW_Y_OFFER: &str = "Slow Y";

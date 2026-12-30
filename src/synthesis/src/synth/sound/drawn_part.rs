@@ -282,7 +282,7 @@ mod tests {
         for preset in presets {
             for part in preset.sound().drawn_parts() {
                 let pictures = part.pictures(AT);
-                let is_on_tile = |picture: &HeadedPicture| !picture.is_in_panel;
+                let is_on_tile = |picture: &HeadedPicture| picture.is_on_tile;
                 let has_one = pictures.is_empty() || pictures.iter().any(is_on_tile);
                 assert!(has_one, "{}: {}", preset.name(), part.component());
             }

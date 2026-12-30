@@ -64,12 +64,13 @@ pub struct PictureEntry {
     pub(crate) draw: DrawFunction,
 }
 
-/// Where the pictures of an entry are shown, each at one place: on the part's tile; in the panel, large beside the part's
-/// settings; or the first on the tile and the others in the panel.
+/// Where the pictures of an entry are shown: on the part's tile; in the panel, large beside the part's settings; each at
+/// both places; or the first on the tile and the others in the panel.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PictureRoom {
     Tile,
     Panel,
+    TileAndPanel,
     TileThenPanel,
 }
 
@@ -92,10 +93,11 @@ pub(crate) struct DrawnSound {
     pub(crate) is_steady: bool,
 }
 
-/// A picture under its heading, with where its points come from and whether it is shown in the panel or on the tile.
+/// A picture under its heading, with where its points come from and whether it is shown on the tile and in the panel.
 pub struct HeadedPicture {
     pub heading: &'static str,
     pub source: PointsSource,
+    pub is_on_tile: bool,
     pub is_in_panel: bool,
     pub picture: Picture,
 }
@@ -103,14 +105,23 @@ pub struct HeadedPicture {
 impl PictureRoom {
     /// Whether an entry shown there has a picture in the panel.
     pub const fn has_panel_picture(self) -> bool {
-        matches!(self, PictureRoom::Panel | PictureRoom::TileThenPanel)
+        !matches!(self, PictureRoom::Tile)
+    }
+
+    /// Whether an entry's picture is on the tile, by its place among the entry's.
+    const fn is_on_tile(self, place: usize) -> bool {
+        match self {
+            PictureRoom::Tile | PictureRoom::TileAndPanel => true,
+            PictureRoom::Panel => false,
+            PictureRoom::TileThenPanel => place == 0,
+        }
     }
 
     /// Whether an entry's picture is in the panel, by its place among the entry's.
     const fn is_in_panel(self, place: usize) -> bool {
         match self {
             PictureRoom::Tile => false,
-            PictureRoom::Panel => true,
+            PictureRoom::Panel | PictureRoom::TileAndPanel => true,
             PictureRoom::TileThenPanel => place > 0,
         }
     }
@@ -145,9 +156,12 @@ impl PictureEntry {
                 [tail.bands(), tail.surface()].map(|picture| (self.heading, picture)).into()
             }
         };
-        let headed = |(place, (heading, picture))| {
-            let is_in_panel = self.room.is_in_panel(place);
-            HeadedPicture { heading, source: self.source, is_in_panel, picture }
+        let headed = |(place, (heading, picture))| HeadedPicture {
+            heading,
+            source: self.source,
+            is_on_tile: self.room.is_on_tile(place),
+            is_in_panel: self.room.is_in_panel(place),
+            picture,
         };
         let is_drawn = |headed: &HeadedPicture| !headed.picture.curves.is_empty();
         drawn.into_iter().enumerate().map(headed).filter(is_drawn).collect()
@@ -279,7 +293,7 @@ impl PictureInputs<'_> {
 
 /// How a picture's curves are drawn together: over one another; one behind another, each at a moment of the axis from
 /// the first at the back; as far above a line as under it, each a band of a tail's frequencies; as the bars of echoes;
-/// as the outline of a sound; or as a path over a plane, drawn as wide as it is high.
+/// or as the outline of a sound.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PictureKind {
     Curves,
@@ -287,7 +301,6 @@ pub enum PictureKind {
     Bands,
     Echoes,
     Outline,
-    Path,
 }
 
 /// A text with a value in it, such as the time that a picture lasts: the text, whose value is under the name VALUE.

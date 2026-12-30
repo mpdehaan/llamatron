@@ -12,7 +12,7 @@ pub(crate) mod text;
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
-use llamatron_strings::synths::MSG_SECONDS_SHOWN;
+use llamatron_strings::synths::{MSG_MINUTES_SHOWN, MSG_SECONDS_SHOWN};
 use llamatron_strings::text::fill;
 
 pub(crate) use self::pictures::PICTURES;
@@ -55,7 +55,7 @@ pub(crate) static SLOWEST_SPEED: Setting<WholeKind> = declared::bounded(
     spec::SLOWEST_SPEED,
     text::MSG_SLOWEST_SPEED,
     SLOWEST_MINUTES,
-    text::MSG_MINUTES,
+    MSG_MINUTES_SHOWN,
 )
 .defaulting_to(STARTING_SLOWEST_MINUTES)
 .short(text::MSG_SHORT_SLOWEST_SPEED);
