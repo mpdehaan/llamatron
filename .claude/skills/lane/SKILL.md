@@ -31,7 +31,7 @@ A *lane* is one agent at a time working in its own git worktree, `scratch/worktr
 **MUST NOT**
 - The coordinator MUST NOT run two runs in one worktree.
 - The coordinator MUST NOT run `make build`, cargo, the check or a landing, and MUST NOT edit a file under `src/`, `development/` or `examples/`.
-- The coordinator MUST NOT commit to `main` while a landing holds the landing lock.
+- The coordinator MUST NOT commit to `main` while a landing runs.
 - The coordinator MUST NOT make a worktree by hand: `llamatron-helper open-lane {lane}` makes a lane's worktree at `scratch/worktrees/{lane}` the first time the lane is opened, on the branch `{lane}` where it is there already and else on a new branch `{lane}` from `main`, and the hook refuses a `git worktree add` or `git worktree move` outside `scratch/worktrees/`.
 - The coordinator MUST NOT start a run with the Agent tool's own worktree option (`isolation: "worktree"`): a run works only in its lane's worktree, which `llamatron-helper open-lane` makes.
 ## A run
@@ -40,12 +40,9 @@ A *lane* is one agent at a time working in its own git worktree, `scratch/worktr
 - A run MUST work only in its worktree, and reread the rule files.
 - At its start, before any other work, a run MUST bring its branch up to date with `main`: it runs `git rebase main` on its branch, which moves the branch to `main`'s newest commit and puts the branch's own commits back after it. Where the last run left uncommitted changes in the worktree, the run MUST first finish and commit them, as `scratch/reviews/{lane}_left.md` says, and bring the branch up to date right after that commit.
 - A run MUST take its work from the brief, the queue, the designs and its messages with the coordinator, and work its items in order.
-- The check works out how many cores to use from the computer it runs on: every core up to 8, and on a larger computer all but 3, never fewer than 8. It passes that number to its jobs in `CARGO_BUILD_JOBS` and `NEXTEST_TEST_THREADS`. A run MUST NOT choose a number of its own.
-- A run MUST prove that each step changed nothing a person sees but what it requires: by every export comparison, byte for byte, where it changed a file that the exports are made from, and by comparing records of the window (`make -f Makefile.dev compare-window-records`) where it changed a file that the window is made from.
-- A run MUST name its worktree in every command, and MUST commit by calling its own worktree's `development/scripts/commit.sh` by its full path; the folder its shell happens to be in does not matter.
 - Every commit stays on the lane's branch until the user says to merge.
 - A run MUST set aside an item a question for the user blocks, and go on with the next.
-- A run that stops before its item is done MUST commit what passed, leave unfinished work in the worktree as it is, and write in `scratch/reviews/{lane}_left.md` what is done, what is written but unchecked, which records still apply (their paths and commit), and the next command to run.
+- A run that stops before its item is done MUST commit what passed, leave unfinished work in the worktree as it is, and write in `scratch/reviews/{lane}_left.md` what is done, what is written but unchecked, and the next command to run.
 - A run MUST continue from that file where it says a step is part done.
 - A hand-back MUST give what landed (commit ids, measured lines), how it was proven, numbered gaps, decisions, questions with A recommended, and rules caught broken.
 - A run MUST write its scripts in `scratch/scripts/{lane}/run{N}/`, and its hand-back MUST list each one with its purpose in one line.
@@ -60,8 +57,7 @@ A *lane* is one agent at a time working in its own git worktree, `scratch/worktr
 
 ```
 You are the work lane {lane} of the llamatron repository ({repository root}), run {N}. Work only in your worktree
-scratch/worktrees/{lane} (branch {lane}); rebase it onto main first. The check works
-out how many cores to use. Do not choose a number yourself. Reread CLAUDE.md, every file it
+scratch/worktrees/{lane} (branch {lane}); rebase it onto main first. Reread CLAUDE.md, every file it
 loads, .claude/rules/SYNTHS.md, .claude/rules/DOCS.md and .claude/skills/lane/SKILL.md: every rule applies to you,
 above all "A run" in the skill.
 

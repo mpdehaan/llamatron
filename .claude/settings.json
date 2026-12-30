@@ -8,9 +8,6 @@
       "Bash(git add .)",
       "Bash(git add .:*)",
       "Bash(git push:*)"
-    ],
-    "allow": [
-      "Bash(development/scripts/commit.sh:*)"
     ]
   },
   "hooks": {
@@ -31,7 +28,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "[ -d \"$CLAUDE_PROJECT_DIR/scratch/landing_lock\" ] || pgrep -qf 'llamatron-helper run|make build' || \"$CLAUDE_PROJECT_DIR/src/target/release/llamatron-helper\" check-stale-build",
+            "command": "pgrep -qf 'llamatron-helper run|make build' || \"$CLAUDE_PROJECT_DIR/src/target/release/llamatron-helper\" check-stale-build",
             "timeout": 10
           }
         ]

@@ -41,7 +41,7 @@ How each check works, and which tests run at which level, is in `development/dev
 - A test that visits every page MUST be a check of the page walk, or MUST visit one page of each kind.
 - A test of a picture MUST say what a person reads from it: what it shows, which axis does not change, and the least change a person can see.
 - A written file MUST be checked by reading it back.
-- A recorded answer MUST change only through `--record-approved-export-change`, in the commit that makes the change the user asked for.
+- A recorded answer MUST change only through `make -f Makefile.dev check RECORD='STEP ...'`, in the commit that makes the change the user asked for.
 
 **MUST NOT**
 - A unit test MUST NOT reach beyond its own module's private parts.

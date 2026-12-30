@@ -58,7 +58,7 @@ This section comes before every rule but the section above.
 ## The rules
 
 **MUST**
-- A rule file is `CLAUDE.md`, `development/test_plan.yml` or any file under `.claude/`, except `COMMANDS.md` and `KEYMAP.md` in `.claude/reference/`. The `tests_for_code` section of `development/test_plan.yml` MAY change with the code it names; the hand-back lists each change. Claude MUST show the user the exact wording of a change to a rule file, and write it only after the user's yes to that wording. `COMMANDS.md` and `KEYMAP.md` MUST change in the same commit as the scripts and keys they describe.
+- A rule file is `CLAUDE.md`, `development/test_plan.yml` or any file under `.claude/`, except `COMMANDS.md` and `KEYMAP.md` in `.claude/reference/`. Claude MUST show the user the exact wording of a change to a rule file, and write it only after the user's yes to that wording. `COMMANDS.md` and `KEYMAP.md` MUST change in the same commit as the scripts and keys they describe.
 - Where something the user asks for would break a rule, Claude MUST stop and ask the user whether to set the rule aside for that one request or for the rest of the session, and MUST NOT decide this itself.
 - Claude MUST bring to the user, with the measured cost, two rules that disagree, or a rule that makes code break a point of "Architecture".
 - Claude MUST propose a correction of how it works as wording for the rule file of its subject.
@@ -109,8 +109,6 @@ This section comes before every rule but the section above.
 **MUST**
 - One lane MUST do all code work, one run at a time. The main conversation talks with the user, writes the queue and the designs, and gives the lane its work. It MUST NOT change, build or test code.
 - `scratch/worktrees/` MUST contain only `lane`, the one open lane. Claude MUST NOT make a worktree with another name there. The next work uses `lane` again.
-- While it works, a run MUST choose its tests by what its change can affect, as a careful programmer would. It MAY run every test whenever it sees a reason to.
-- Before a job reaches `main`, every check and every test that its changes can affect MUST pass on the code exactly as it will be on `main`. A push runs no check and no test: it builds the program and the documents, then sends `main` as it is.
 - Before designing or changing what a song, a demo, a generator or the song wizard plays, Claude MUST read the file on that subject in `.claude/notes/music_theory/` (its `README.md` lists them). Claude MUST recommend the result a musician would expect, and name the convention it follows.
 - Before a design for the screen, Claude MUST read `.claude/rules/INTERFACE.md`.
 - An ideas file MUST contain only ideas the user asked to add, with no status; Claude checks an idea is still there before building it and deletes it once built.
@@ -141,24 +139,33 @@ This section comes before every rule but the section above.
 
 ## The check, commits and pushes
 
+| Job | The one way |
+| --- | --- |
+| test a change | `make -f Makefile.dev check` |
+| try only some tests | `make -f Makefile.dev check TESTS='WORD ...'` |
+| write new answers of the exports, for a change of the music the user asked for | `make -f Makefile.dev check RECORD='STEP ...'` |
+| commit | `make -f Makefile.dev commit FILES='FILE ...'`, the message in a heredoc |
+| commit rule files alone | `git commit -F - -- FILE ...`, the message in a heredoc |
+| merge, on the user's yes | `make -f Makefile.dev land` |
+| push, when the user asks | `make -f Makefile.dev push` |
+| build the program | `make build` |
+| the designs folder | `make -f Makefile.dev commit-designs`, `push-designs`, `pull-designs` |
+
+The tools refuse every other way and name the right one.
+
 **MUST**
-- Claude MUST do each job with the project's own tool for it: change files with the editing tool; check with `make -f Makefile.dev check`; commit with `development/scripts/commit.sh`, naming each file Claude changed, except a commit of rule files alone, which Claude makes with `git commit`, naming each file; build with `make build`; remove replaced builds with `sh development/scripts/prune_builds.sh`; push with `make -f Makefile.dev push`, only when asked; land a lane with `make -f Makefile.dev land`; commit, push and pull the designs folder with `make -f Makefile.dev commit-designs`, `push-designs` and `pull-designs`.
-- Claude MUST change every file with the editing tool, however many files change, and never with a script. Claude MAY rename a Rust item with `rust-analyzer`.
 - Before writing a script for another job, Claude MUST look in `llamatron-helper` and `scratch/scripts/` for one that does it. When a job is needed a second time, Claude MUST NOT write another script for it or add a command to the helper before the user has answered; a lane's run goes on without it and brings the question in its hand-back.
 - A commit message MUST say only what the code does, with lines added and removed, and tests added and deleted.
 - Before a commit, Claude MUST look up each number and name in its message.
 - Before the user tests, the program MUST be built from the newest commit of what they test: `main`, or the lane's branch where the work is not merged yet.
 - A change meant to leave the music alone MUST leave every export the same byte for byte; what no comparison covers is compared against the program built in the main checkout, which is the starting commit.
 - Claude MUST rewrite history only on the user's order, after a full mirror to the backup folder.
-- Outside the designs folder, Claude MUST show the user each change to a document or a rule file, and commit it only after the user's yes; a page of `docs/` or `development/developer_docs/` that changes with the code of the same commit goes in with that code. A commit of such files alone needs only `development/scripts/check_repository.sh`.
+- Outside the designs folder, Claude MUST show the user each change to a document or a rule file, and commit it only after the user's yes; a page of `docs/` or `development/developer_docs/` that changes with the code of the same commit goes in with that code.
 - Claude MUST commit its own work in the designs folder (designs, ideas, the queue, notes and prototypes) without asking, naming each file.
 - Claude MUST push or pull the designs folder only when the user says so.
 - Claude MUST run `make -f Makefile.dev unused-code-scan` only when the user asks for it, then fix what it finds and test the fixes.
-- Claude MUST run each build and development job through its makefile target where it has one. A new script or tool command that a person or Claude starts by itself MUST get a target, with its line in the list that `make -f Makefile.dev` prints, in the same change. A target MAY run a script; a script MUST NOT run a target, except `setup.sh`.
 
 **MUST NOT**
-- Claude MUST NOT use `git stash`, nor `git checkout` or `git restore` to undo an edit.
-- Claude MUST NOT write to `src/`, `development/` or `examples/` while a check runs.
 - Claude MUST NOT make a safety copy of a file: git is the backup, and a removal is one plain command on one exact path.
 - Claude MUST NOT run `make clean`, `make -f Makefile.dev clean-files` or `development/scripts/clean.sh`, which delete all of `scratch/` with the lanes' worktrees.
 

@@ -6,7 +6,7 @@ paths:
 
 # How the built-in synths sound
 
-For every built-in engine, effect, filter and modulator, here called a device. Tests in `src/tests/synths/` and beside the devices measure the level, the difference between devices, the oscillators' phases and the filters' ringing.
+For every built-in engine, effect, filter and modulator, here called a device. Tests in `src/tests/synths/`, in `src/tests/item_tests/synths/` and beside the devices measure the level, the difference between devices, the oscillators' phases and the filters' ringing.
 
 ## The work
 
