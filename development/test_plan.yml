@@ -127,6 +127,14 @@ steps:
     stages: [check, asked_tests]
     after: [tools, page_build]
     clock_seconds_limit: 400
+  # The program as make build compiles it, without the code that only the tests have.
+  program_alone:
+    command: >-
+      cargo check --manifest-path src/Cargo.toml -p llamatron-ux-tauri -p llamatron-plugin-host -p llamatron-helper
+      -p llamatron-checks --profile {profile} --target-dir src/target/clippy --quiet
+    stages: [check]
+    after: [tools, page_build, clippy]
+    clock_seconds_limit: 300
   # The program that runs a plugin built for Intel, and the test plugins built for Intel, which the tests load.
   intel_plugin_host:
     command: sh development/scripts/build_intel_plugin_host.sh {profile} llamatron-test-plugins
