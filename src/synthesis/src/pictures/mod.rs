@@ -22,7 +22,7 @@ use llamatron_core::editing::format::Format;
 use llamatron_core::editing::setting::SettingId;
 
 use self::figure::FigurePlan;
-use self::measures::{harmonic_bars, harmonics_picture};
+use self::measures::{harmonic_bars, harmonics_picture, hit_harmonics_picture};
 use self::movement::Follows;
 use crate::effects::pictures::TailTimes;
 
@@ -84,13 +84,21 @@ pub(crate) enum DrawFunction {
     Tail(fn(&PictureInputs<'_>) -> TailTimes),
 }
 
-/// A sound made for a picture: its samples at their rate, the picture of them over time, and whether they repeat, so
-/// that each of their harmonics is a bar.
+/// A sound made for a picture: its samples at their rate, the picture of them over time, and how they go on.
 pub(crate) struct DrawnSound {
     pub(crate) picture: Picture,
     pub(crate) samples: Vec<f64>,
     pub(crate) rate: f64,
-    pub(crate) is_steady: bool,
+    pub(crate) course: SoundCourse,
+}
+
+/// How a drawn sound goes on, which its harmonics are read by: it repeats every period, so that each harmonic is a bar;
+/// it changes as it goes on; or it is loudest as it starts and dies away.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum SoundCourse {
+    Repeats,
+    Changes,
+    DiesAway,
 }
 
 /// A picture under its heading, with where its points come from and whether it is shown on the tile and in the panel.
@@ -145,10 +153,12 @@ impl PictureEntry {
             }
             DrawFunction::Sound(draw) => {
                 let sound = draw(inputs);
-                let harmonics = match sound.is_steady {
-                    true => harmonic_bars(&sound.samples, sound.rate),
-                    false => harmonics_picture(&sound.samples, sound.rate),
+                let draw_harmonics = match sound.course {
+                    SoundCourse::Repeats => harmonic_bars,
+                    SoundCourse::Changes => harmonics_picture,
+                    SoundCourse::DiesAway => hit_harmonics_picture,
                 };
+                let harmonics = draw_harmonics(&sound.samples, sound.rate);
                 vec![(self.heading, sound.picture), (text::MSG_HARMONICS, harmonics)]
             }
             DrawFunction::Tail(draw) => {

@@ -9,7 +9,7 @@ use super::text;
 use crate::pictures::measures::outline_picture;
 use crate::pictures::{
     DrawFunction, DrawnSound, MovedBy, PictureEntry, PictureInputs, PicturePlan, PictureRoom,
-    PointsSource,
+    PointsSource, SoundCourse,
 };
 use crate::synth::oscillators::key_run::KeyRun;
 use crate::synth::oscillators::pictures::middle;
@@ -36,5 +36,5 @@ fn hit(inputs: &PictureInputs<'_>) -> DrawnSound {
         }
     }
     let picture = outline_picture(&samples, inputs.rate);
-    DrawnSound { picture, samples, rate: inputs.rate, is_steady: false }
+    DrawnSound { picture, samples, rate: inputs.rate, course: SoundCourse::DiesAway }
 }

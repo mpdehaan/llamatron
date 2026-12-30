@@ -209,6 +209,16 @@ pub(super) fn harmonics_picture(samples: &[f64], rate: f64) -> Picture {
     Picture::new(FREQUENCY, HARMONICS_LEVEL, vec![curve])
 }
 
+/// The picture of the level of each frequency in a hit. The window that a sound is read through is 0 at its start, where a
+/// hit has its click and most of its high frequencies: as long a silence goes before the hit, so that the window is at
+/// its highest as the hit begins.
+pub(super) fn hit_harmonics_picture(samples: &[f64], rate: f64) -> Picture {
+    let read = &samples[..samples.len().min(HARMONICS_SAMPLES / 2)];
+    let after_silence: Vec<f64> =
+        std::iter::repeat_n(0.0, read.len()).chain(read.iter().copied()).collect();
+    harmonics_picture(&after_silence, rate)
+}
+
 /// The picture of the frequencies in a sound that repeats: a bar at each, as high as it is loud.
 pub(super) fn harmonic_bars(samples: &[f64], rate: f64) -> Picture {
     let lines = SoundLines::new(samples, rate);

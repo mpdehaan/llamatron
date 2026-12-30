@@ -12,7 +12,7 @@ use crate::dsp::{PlaySeed, MAX_VELOCITY, MIDDLE_C};
 use crate::pictures::measures::outline_picture;
 use crate::pictures::{
     DrawFunction, DrawnSound, MovedBy, PictureEntry, PictureInputs, PicturePlan, PictureRoom,
-    PointsSource,
+    PointsSource, SoundCourse,
 };
 use crate::synth::oscillators::drum::DrumOscillators;
 use crate::synth::oscillators::drum_voice::{recipe_of, CHOKE, KNOBS, OVERLAP};
@@ -27,7 +27,7 @@ pub(crate) const HIT: PictureEntry = PictureEntry {
         let hit = hit_of(&DrumOscillators::from_data(inputs.part), inputs);
         let samples: Vec<f64> = hit.iter().map(|sample| f64::from(*sample)).collect();
         let picture = outline_picture(&samples, inputs.rate);
-        DrawnSound { picture, samples, rate: inputs.rate, is_steady: false }
+        DrawnSound { picture, samples, rate: inputs.rate, course: SoundCourse::DiesAway }
     }),
 };
 

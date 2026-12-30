@@ -13,7 +13,7 @@ use crate::pictures::measures::wave_curve;
 use crate::pictures::text::{MSG_ONLY_CURVE, MSG_WAVE};
 use crate::pictures::{
     AxisUnit, DrawFunction, DrawnSound, MovedBy, Picture, PictureAxis, PictureCurve, PictureEntry,
-    PictureInputs, PictureRoom, PointsSource, CURVE_POINTS,
+    PictureInputs, PictureRoom, PointsSource, SoundCourse, CURVE_POINTS,
 };
 
 /// The notes drawn, C2 for a type made for bass and C3 for any other.
@@ -77,7 +77,7 @@ pub(crate) fn drawn_pitch(inputs: &PictureInputs<'_>) -> f64 {
 
 /// The wave and the harmonics of a note whose sound repeats every period.
 pub(crate) fn steady_note(inputs: &PictureInputs<'_>) -> DrawnSound {
-    DrawnSound { is_steady: true, ..drawn_note(inputs, HEARD) }
+    DrawnSound { course: SoundCourse::Repeats, ..drawn_note(inputs, HEARD) }
 }
 
 /// The wave and every frequency of a chip's noise, whose register shifts some times in each cycle of the note. The
@@ -114,7 +114,7 @@ fn drawn_sound(samples: Vec<f64>, drawn: f64, rate: f64) -> DrawnSound {
     let across = PictureAxis::time(drawn.len() as f64 / rate);
     let curve = wave_curve(MSG_ONLY_CURVE, drawn, rate);
     let picture = Picture::new(across, PictureAxis::wave(highest), vec![curve]);
-    DrawnSound { picture, samples, rate, is_steady: false }
+    DrawnSound { picture, samples, rate, course: SoundCourse::Changes }
 }
 
 /// What a sample's two sides add up to in the middle.
