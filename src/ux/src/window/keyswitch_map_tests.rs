@@ -95,7 +95,7 @@ fn the_keyswitch_map_shows_an_empty_slot_as_none_and_the_legend_the_keys_its_not
     let first_slot: Vec<&str> = lines[1].split_whitespace().collect();
     assert_eq!(first_slot, ["0", "(none)", "(none)", "▾"]);
     let picker = reader_after(KeyswitchMap, &[K, ENTER]);
-    let keys = [("ESC", "Close"), ("←/→", "Note"), ("↑/↓", "Octave"), ("ENTER", "Choose")];
+    let keys = [("ESC", "Close"), ("ENTER", "Choose"), ("←/→", "Note"), ("↑/↓", "Octave")];
     assert_eq!(picker.legend_entries(), keys);
 }
 

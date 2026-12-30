@@ -16,7 +16,7 @@ static KEY_TABLE: [(Command, &[Key]); 84] = [
     (Command::ImportMidi, &[Key::Control('i'), Key::Command('i')]),
     (Command::Save, &[Key::Control('s'), Key::Command('s')]),
     (Command::NewSet, &[Key::Command('n')]),
-    (Command::ChooseInDialog, &[Key::Enter, Key::Space]),
+    (Command::ChooseInDialog, &[Key::Space, Key::Enter]),
     (Command::CloseNotice, &[Key::Enter]),
     (Command::NextPart, &[Key::Tab]),
     (Command::StepNote, &[Key::Left, Key::Right]),

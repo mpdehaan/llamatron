@@ -126,10 +126,10 @@ tabs, a scale's, a draw's and a mixer's page, a pattern's Details tab.
 - Up and Down pick a field; Left and Right move along a line, then to the column beside it
 - `Tab` and `Shift+Tab` Next tab: the tab after and before, round past either end, on every page of more than one tab
 - `PgDn` and `PgUp` Scroll: the page down and up by what its area shows, on every page while the keys are on it
-- `[` and `]` step a value (adjust); the steps of a gauge, and those through the presets of an instrument or of a
+- `[` and `]` step a value (Adjust); the steps of a gauge, and those through the presets of an instrument or of a
   Style's guitar, are one undo step until the cursor leaves the field or something else changes · digits type a
   number · `ENTER` types or opens a choice's picker · `Space` or `ENTER` flips a toggle · `Bksp` gives the setting back
-  to its default or to the level above (clear)
+  to its default or to the level above (Clear)
 - `N` Rename, on a page that shows a name: the box that names what the page shows, wherever its cursor is
 - A click puts the cursor on a field; a click on a field of choices opens its picker; a right click does what `Bksp`
   does; a gauge drags, Shift moving it a tenth as far; a click on the switch after a generator's tab's name turns the
@@ -222,6 +222,8 @@ dragged from the sidebar onto Compare with is chosen.
   none, `ENTER` asks the number (a velocity or a probability on a step with none putting a hit, `[` and `]` too);
   Velocity `Bksp` gives the Default velocity, and Probability `Bksp` clears · `H` Hear voice. Mouse: a click does what `Space`
   does, a double click on a lane what `ENTER` does, a right click what `Bksp` does.
+- The legend lists its keys in this order: `ESC`; `Space` and `ENTER`; the other keys that have a name, by the alphabet;
+  the signs, such as `[]`; the digits; the letters by the alphabet, a letter with `Ctrl` right after the letter alone
 - A click on an entry of the legend at the foot presses its key, of two keys the one that goes on: Adjust steps up, Next
   tab goes on, Scroll goes down. An entry names only the keys that act where the cursor is: on a tension of a chord
   `Space Edit`, since `ENTER` closes the window there.

@@ -28,8 +28,8 @@ impl KeyName {
 pub struct LegendWord;
 
 impl LegendWord {
-    pub const CARRY: &'static str = "carry";
-    pub const DROP: &'static str = "drop";
+    pub const CARRY: &'static str = "Carry";
+    pub const DROP: &'static str = "Drop";
 }
 
 pub const MSG_SONG_WHAT: &str = "song ({name})";

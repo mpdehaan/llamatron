@@ -114,8 +114,8 @@ impl ActionTitle {
     pub const LOAD_OVER: &'static str = "Load over";
     pub const SPLIT: &'static str = "Split";
     pub const SHARP_OR_FLAT: &'static str = "sharp/flat";
-    pub const ADJUST: &'static str = "adjust";
-    pub const CLEAR: &'static str = "clear";
+    pub const ADJUST: &'static str = "Adjust";
+    pub const CLEAR: &'static str = "Clear";
     pub const GROUP: &'static str = "Group";
     pub const ADD: &'static str = "Add";
     pub const APPLY: &'static str = "Apply";
@@ -123,13 +123,13 @@ impl ActionTitle {
     pub const OK: &'static str = "OK";
     pub const CANCEL: &'static str = "Cancel";
     pub const POWER: &'static str = "Power";
-    pub const OPEN_OR_CLOSE_SECTION: &'static str = "open/close";
+    pub const OPEN_OR_CLOSE_SECTION: &'static str = "Open/close";
     pub const RENAME: &'static str = "Rename";
-    pub const MOVE_ROW: &'static str = "move";
+    pub const MOVE_ROW: &'static str = "Move";
     pub const ADD_GROUP: &'static str = "Add Group";
     pub const RENAME_GROUP: &'static str = "Rename group";
     pub const DELETE_GROUP: &'static str = "Delete group";
-    pub const TOGGLE: &'static str = "toggle";
+    pub const TOGGLE: &'static str = "Toggle";
     pub const ADD_CLIP: &'static str = "Add clip";
     pub const ADD_PATTERN: &'static str = "Add pattern";
     pub const ADD_TRACK: &'static str = "Add track";
