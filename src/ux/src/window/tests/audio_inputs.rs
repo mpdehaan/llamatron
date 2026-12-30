@@ -29,7 +29,7 @@ use llamatron_strings::errors::ERR_CANT_EXPORT_TITLE;
 use llamatron_strings::midi_devices::{
     ERR_INPUT_TITLE, MSG_AUDIO_INPUT_LABEL, MSG_MIDI_DEVICE_LABEL,
 };
-use llamatron_strings::synths::{MSG_DEVICE_LABEL, MSG_ENGINE_LABEL};
+use llamatron_strings::synths::{MSG_DEVICE_LABEL, MSG_ENGINE_LABEL, MSG_LATENCY_LABEL};
 use llamatron_strings::text::labels::{MSG_NAME_LABEL, MSG_OTHER_TRACK_ENGINE};
 use llamatron_strings::text::marks::MSG_NONE_SHOWN;
 use llamatron_synthesis::constants::spec::{self, OSCILLATORS};
@@ -108,9 +108,33 @@ fn song_of_beats(beats: &[Option<i64>], built_in_pan: Option<i64>, hardware_pan:
     Document::new(set, None)
 }
 
-/// The window on a song whose hardware track plays through a synth set up as a person sets it up: on the first port,
-/// into the interface's first input, its latency measured.
+/// The window on a song whose hardware track plays through a synth set up as a person sets it up, its latency typed.
 fn reader_with_synth(document: Document) -> UiDescriptionReader {
+    let mut reader = reader_at_new_synth(document);
+    type_in(&mut reader, MSG_LATENCY_LABEL, SYNTH_MILLISECONDS);
+    save_synth(&mut reader);
+    reader
+}
+
+/// The window on a song whose hardware track plays through a synth whose latency is measured, so that its notes are
+/// recorded at their own times.
+fn reader_with_measured_synth(document: Document) -> UiDescriptionReader {
+    let mut reader = reader_at_new_synth(document);
+    press_measure(&mut reader);
+    wait_for_measurement(&mut reader);
+    save_synth(&mut reader);
+    reader
+}
+
+/// The synth on the page saved, the hardware track then playing through it.
+fn save_synth(reader: &mut UiDescriptionReader) {
+    press_button(reader, Command::SaveDevice);
+    assert_eq!(reader.value(MSG_DEVICE_LABEL), Some(BASS_SYNTH), "{:?}", reader.status());
+}
+
+/// The window where a new synth is set up on a song's hardware track: on the first port, into the interface's first
+/// input.
+fn reader_at_new_synth(document: Document) -> UiDescriptionReader {
     let folder = fresh_folder();
     plug_in_interface(Some(SYNTH_MILLISECONDS));
     let mut reader = start_window(UiWindow::new(SetSession::new(document)), &folder);
@@ -118,10 +142,6 @@ fn reader_with_synth(document: Document) -> UiDescriptionReader {
     type_in(&mut reader, MSG_NAME_LABEL, BASS_SYNTH);
     choose_in(&mut reader, MSG_MIDI_DEVICE_LABEL, PORT);
     choose_in(&mut reader, MSG_AUDIO_INPUT_LABEL, INTERFACE.0);
-    press_measure(&mut reader);
-    wait_for_measurement(&mut reader);
-    press_button(&mut reader, Command::SaveDevice);
-    assert_eq!(reader.value(MSG_DEVICE_LABEL), Some(BASS_SYNTH), "{:?}", reader.status());
     reader
 }
 
@@ -182,12 +202,12 @@ impl UiWrittenSound {
     }
 }
 
-/// A song with a synth on an audio input is recorded once in real time, the dialog naming the synth; the file has the
-/// built-in track and the synth, each on its side, starting together at the song's start.
+/// A song with a synth on an audio input, its latency measured, is recorded once in real time, the dialog naming the
+/// synth; the file has the built-in track and the synth, each on its side, starting together at the song's start.
 #[test]
 fn a_song_with_an_audio_input_is_recorded_in_time_with_its_built_in_tracks() {
     let (left, right) = (0, 100);
-    let mut reader = reader_with_synth(song(Some(left), right));
+    let mut reader = reader_with_measured_synth(song(Some(left), right));
     let folder = empty_folder("recorded in time", ExportKind::Wav);
     let began = Instant::now();
     begin_export(&mut reader, ExportKind::Wav, &folder);
@@ -202,25 +222,17 @@ fn a_song_with_an_audio_input_is_recorded_in_time_with_its_built_in_tracks() {
     assert!(starts[1] < TOGETHER_SECONDS * 2.0, "at the song's start: {starts:?}");
 }
 
-/// A mono input plays in the center, and an effect in the track's first slot is heard on it in the export: after the
-/// note has ended the synth is silent without the effect, and heard with it.
+/// An effect in the first slot of an input's track is heard on it in the export: it rings on after the note has ended,
+/// when the synth itself is silent.
 #[test]
-fn a_mono_input_plays_in_the_center_and_its_tracks_effects_are_in_the_export() {
+fn the_effects_of_an_inputs_track_are_in_the_export() {
     let mut reader = reader_with_synth(hardware_song());
-    let export = |reader: &mut UiDescriptionReader, way: &str| {
-        let folder = empty_folder(way, ExportKind::Wav);
-        begin_export(reader, ExportKind::Wav, &folder);
-        end_export(reader);
-        UiWrittenSound::read(&folder)
-    };
-    let dry = export(&mut reader, "recorded dry");
-    assert!(dry.start_of(0) < TOGETHER_SECONDS * 2.0);
-    let widest = dry.frames.iter().map(|[left, right]| (left - right).abs()).fold(0.0, f64::max);
-    assert!(widest < HEARD, "both sides are the same: {widest}");
-    assert!(dry.peak_after(LONG_AFTER_NOTE) < HEARD);
     let first = 1;
     choose_effect(&mut reader, first, REVERB);
-    let wet = export(&mut reader, "recorded with an effect");
+    let folder = empty_folder("recorded with an effect", ExportKind::Wav);
+    begin_export(&mut reader, ExportKind::Wav, &folder);
+    end_export(&mut reader);
+    let wet = UiWrittenSound::read(&folder);
     assert!(wet.peak_after(LONG_AFTER_NOTE) > HEARD, "the reverb rings on");
 }
 
@@ -298,8 +310,10 @@ fn a_device_taken_off_its_track_while_it_plays_ends_its_notes() {
         wait_until(&mut reader, "both tracks play", |_| notes_sent() >= sent + tracks);
         take_off(&mut reader);
         let taken_off = Instant::now();
-        wait_until(&mut reader, "the second bar has passed", |_| {
-            taken_off.elapsed().as_secs_f64() > SONG_SECONDS * 2.0
+        // A note sent on the second beat of the next bar, the first that must not be, has begun and ended by then.
+        let next_bar_half_played = SONG_SECONDS + 2.0 * beat_seconds;
+        wait_until(&mut reader, "half of the next bar has passed", |_| {
+            taken_off.elapsed().as_secs_f64() > next_bar_half_played
         });
 
         let played = stand_in::sent_messages().split_off(before);
@@ -357,10 +371,11 @@ fn lose_some_sound(reader: &mut UiDescriptionReader) {
     stand_in::drop_out(&interface_id());
 }
 
-/// A recording that loses some of its sound starts again from the song's start, and the file is written.
+/// A recording that loses some of its sound starts again from the song's start, and the file written has the synth's
+/// note at its start, a mono input's in the center, and silence once the note has ended.
 #[test]
-fn a_recording_that_loses_sound_starts_again() {
-    let mut reader = reader_with_synth(hardware_song());
+fn a_recording_that_loses_sound_starts_again_and_has_a_mono_input_in_the_center() {
+    let mut reader = reader_with_measured_synth(hardware_song());
     let folder = empty_folder("recorded again", ExportKind::Wav);
     begin_export(&mut reader, ExportKind::Wav, &folder);
     wait_until_part_is_made(&mut reader);
@@ -368,7 +383,11 @@ fn a_recording_that_loses_sound_starts_again() {
     lose_some_sound(&mut reader);
     wait_until(&mut reader, "the note is played again", |_| notes_sent() > sent);
     end_export(&mut reader);
-    assert!(UiWrittenSound::read(&folder).start_of(0) < TOGETHER_SECONDS * 2.0);
+    let dry = UiWrittenSound::read(&folder);
+    assert!(dry.start_of(0) < TOGETHER_SECONDS * 2.0);
+    let widest = dry.frames.iter().map(|[left, right]| (left - right).abs()).fold(0.0, f64::max);
+    assert!(widest < HEARD, "both sides are the same: {widest}");
+    assert!(dry.peak_after(LONG_AFTER_NOTE) < HEARD);
 }
 
 /// Where each recording loses some of its sound, the export says so and writes no file.
