@@ -2,9 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The line over the page, the same height on every page: at its left the llama with its word, a button that shows
-// Arrange, lit while Arrange is shown; in its middle a button for each thing that belongs to the page; and at its right
-// end the clock, which the lights' loop writes (lights.ts).
-import { CONTEXT_BAR, CONTEXT_CELL, CLOCK_TIME, CLOCK_WHAT, CURSOR } from '../classNames';
+// Arrange, lit while Arrange is shown; and in its middle a button for each thing that belongs to the page.
+import { CONTEXT_BAR, CONTEXT_CELL, CURSOR } from '../classNames';
 import {
   KeyRegionValues,
   type UiBarButton,
@@ -68,10 +67,6 @@ export function ContextBar({ bar }: { bar: UiContextBarDescription | null }) {
         />
       )}
       {bar && <Cells places={bar.places} cursor={bar.cursor} />}
-      <span class="clock">
-        <span class={CLOCK_TIME} />
-        <span class={CLOCK_WHAT} />
-      </span>
     </nav>
   );
 }

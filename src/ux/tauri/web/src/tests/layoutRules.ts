@@ -8,6 +8,7 @@
 // no characters join, once a text is typed into a dialog's box.
 import {
   CHARACTER_GRID,
+  CLOCK,
   CONTEXT_BAR,
   CONTEXT_CELL,
   CURSOR,
@@ -24,6 +25,7 @@ import {
   SONG_BUTTON,
   STATUS,
   SUBWINDOW,
+  TEMPO_BUTTON,
   TOP_BAR,
 } from '../classNames';
 import { RoleValues, UiLightStateValues } from '../generated/descriptions';
@@ -102,7 +104,7 @@ const RULE = {
   DrawingsInOneGrid: 9,
   PageBesideSidebar: 11,
   BarsStartOnOneEdge: 13,
-  BarsEndOnOneEdge: 14,
+  TopBarFillsItsWidth: 14,
   ContextButtonsLineUp: 15,
   DialogTabsWhole: 16,
   FieldsAboveDrawing: 17,
@@ -268,10 +270,10 @@ function pickerMarksAlign(glass: HTMLElement): string[] {
   });
 }
 
-/** Rule 33: the set's name, the song's button and every other button of the top bar have one top and one bottom, so that
- * all are one height on one line. */
+/** Rule 33: the set's name, the clock, the song's buttons and every other button of the top bar have one top and one
+ * bottom, so that all are one height on one line. */
 function topBarButtonsLevel(bar: HTMLElement): string[] {
-  const buttons = all(bar, `.${SET_NAME}, .bar-button, .${SONG_BUTTON}`);
+  const buttons = all(bar, `.${SET_NAME}, .${CLOCK}, .bar-button, .${SONG_BUTTON}, .${TEMPO_BUTTON}`);
   const first = buttons.at(0)?.getBoundingClientRect();
   if (!first) {
     return [];
@@ -672,13 +674,15 @@ function barsStartOnOneEdge(): string[] {
   return [`13: the top bar's first button starts at ${first.left}, the llama at ${llama.left}`];
 }
 
-/** Rule 14: the top bar's last button and the clock under it end on one edge. */
-function barsEndOnOneEdge(): string[] {
-  const [last, clock] = [boxShown(`.${TOP_BAR} > .button-bar:last-child`), boxShown('.clock')];
-  if (!last || !clock || isOneEdge(lookedAt(RULE.BarsEndOnOneEdge, [last.right, clock.right]))) {
+/** Rule 14: the top bar's last button ends as far from the bar's right end as its first starts from its left end. */
+function topBarFillsItsWidth(): string[] {
+  const bar = boxShown(`.${TOP_BAR}`);
+  const [first, last] = ['first', 'last'].map((at) => boxShown(`.${TOP_BAR} > .button-bar:${at}-child`));
+  if (!bar || !first || !last) {
     return [];
   }
-  return [`14: the top bar's last button ends at ${last.right}, the clock at ${clock.right}`];
+  const rooms = lookedAt(RULE.TopBarFillsItsWidth, [first.left - bar.left, bar.right - last.right]);
+  return isOneEdge(rooms) ? [] : [`14: the top bar has ${rooms.join(' and ')} pixels at its ends`];
 }
 
 /** Rule 15: the llama's button and the other buttons of the line over the page are on one line and of one height; the
@@ -1490,7 +1494,7 @@ export function brokenRules(): string[] {
   const across = [
     ...pageBesideSidebar(),
     ...barsStartOnOneEdge(),
-    ...barsEndOnOneEdge(),
+    ...topBarFillsItsWidth(),
     ...contextButtonsLineUp(),
     ...statusOverNoButton(),
   ];

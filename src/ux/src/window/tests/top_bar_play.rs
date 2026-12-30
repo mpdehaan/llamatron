@@ -81,7 +81,7 @@ fn space_on_the_mixers_page_starts_nothing_and_plays_hint_names_it_only_where_it
 /// Play plays what the page shows, lit while it plays, the clock saying what under the time where that is not the song: a
 /// clip on its page and on its instrument's and its pattern's; the preview on a track's two pages opened from its
 /// header, on a pattern of the sidebar and on a scale; and the song on Arrange, a scene and a mixer. Stop stops each,
-/// Play dark and the clock blank again.
+/// Play dark and the clock at the length of the song again.
 #[test]
 fn play_plays_what_the_page_shows_and_the_clock_says_what() {
     let song = "";
@@ -100,14 +100,13 @@ fn play_plays_what_the_page_shows_and_the_clock_says_what() {
     for (name, open, what) in cases {
         let mut reader = open();
         let shown = reader.window().page_address().clone();
-        assert_eq!(reader.frame().clock, None, "{name}: the clock is blank before");
+        let song_length = reader.frame().clock;
         click_top_bar(&mut reader, Command::Play);
-        let played = reader.frame().clock.map(|clock| clock.what_text);
-        assert_eq!(played.as_deref(), Some(what), "{name}");
+        assert_eq!(reader.frame().clock.what_text, what, "{name}");
         assert_eq!(play_state(&reader), Some(Availability::Active), "{name}: Play is lit");
         assert_eq!(*reader.window().page_address(), shown, "{name}: the page stays shown");
         click_top_bar(&mut reader, Command::Stop);
-        assert_eq!(reader.frame().clock, None, "{name}: Stop stops it");
+        assert_eq!(reader.frame().clock, song_length, "{name}: Stop stops it");
         assert_eq!(play_state(&reader), Some(Availability::Enabled), "{name}: Play is dark");
     }
 }

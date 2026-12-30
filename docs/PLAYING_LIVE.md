@@ -53,8 +53,8 @@ The play buttons of scenes and clips show what plays: a green square while
 playing, a green triangle blinking while waiting to start, and an amber square
 blinking while waiting to stop. A track's light is green while a note of
 the track sounds, red for a muted track and blue for a soloed one.
-[Lights](ARRANGE.md#lights) describes them in full. The clock at the right of
-the line over the page shows the time.
+[Lights](ARRANGE.md#lights) describes them in full. The clock on the top bar,
+left of Play, shows the time.
 
 ![Arrange as the song starts, the first scene and its clips lit green and the clock at 0:00](screenshots/arrange_playing.png)
 

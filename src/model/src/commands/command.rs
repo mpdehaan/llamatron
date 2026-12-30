@@ -58,6 +58,7 @@ use crate::objects::midi_devices::operations::{DELETE_DEVICE, SAVE_DEVICE, START
 use crate::objects::scene::new_scene::INSERT_SCENE;
 use crate::objects::setlist::pattern_groups::{ADD_GROUP, DELETE_GROUP, RENAME_GROUP};
 use crate::objects::song::clip_patterns::ADD_CLIP;
+use crate::objects::song::settings::ASK_TEMPO;
 use crate::objects::song::{ADD_TRACK, FRACTURE};
 use crate::objects::track::solo::SOLO_TRACK;
 use crate::pages::sidebar_modes::SidebarMode;
@@ -136,6 +137,7 @@ pub enum Command {
     GlobalSettings,
     Export,
     Songs,
+    Tempo,
     NewSet,
     Yes,
     No,
@@ -295,7 +297,7 @@ const fn on_note_picker(text: &'static str) -> CommandDefinition {
 
 /// The one table of every command's definition, in the order a key is matched: by scope, and within one where two
 /// commands share a key, the one listed first (Toggle and Play both Space: on a switch, Toggle).
-static DEFINITIONS: [(Command, CommandDefinition); 103] = [
+static DEFINITIONS: [(Command, CommandDefinition); 104] = [
     (
         Command::About,
         everywhere(MSG_ABOUT_TITLE, None, &OpenModal(Help(ABOUT))).in_dialog_when(Fact::HelpOpen),
@@ -347,6 +349,7 @@ static DEFINITIONS: [(Command, CommandDefinition); 103] = [
             .in_dialog_when(Fact::SettingsWindowOpen)
             .turning_on_and_off(),
     ),
+    (Command::Tempo, everywhere(labels::MSG_TEMPO_LABEL, None, &Operation(&ASK_TEMPO, Song))),
     (
         Command::Yes,
         everywhere(MSG_YES_BUTTON, None, &Answer(Yes))

@@ -52,7 +52,7 @@ use crate::description::subwindow::{UiDropdownAnchor, UiSearchLine, UiSubwindowD
 use crate::description::top_bar::UiTopBarDescription;
 use crate::description::window::{UiCursorRegion, UiScroll};
 use crate::keys::key_names::{NAMED_KEYS, SPACE_BAR};
-use crate::lights::UiLightReport;
+use crate::lights::{UiLightReport, UiLightState};
 use crate::testing::constants::TEST_SET;
 use crate::window::engine_request::UiEngineRequest;
 use crate::window::input::{
@@ -511,9 +511,9 @@ impl UiDescriptionReader {
         self.click_button(KeyRegion::TopBar, Command::Play);
     }
 
-    /// Whether the song plays, by the clock, which names what else plays under the time.
+    /// Whether the song plays, by its light, the first of all.
     pub fn is_song_playing(&mut self) -> bool {
-        self.frame().clock.is_some_and(|clock| clock.what_text.is_empty())
+        self.frame().lights.first().is_some_and(|song| song.state != UiLightState::Stopped)
     }
 
     /// The buttons of a region's bars: the top bar's, the llama on the line over the page, the sidebar's foot's or the

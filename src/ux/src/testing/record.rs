@@ -69,7 +69,7 @@ impl UiWindowRecord {
         if !names.is_empty() {
             write_entry(PICTURE_NAMES_ENTRY, &as_json(&names));
         }
-        if lights.clock.is_none() && !lights.is_moving {
+        if !lights.is_moving {
             write_entry(LIGHTS_ENTRY, &as_json(lights));
         }
         self.system_items_taken = described.system_items_taken;

@@ -940,7 +940,7 @@ fn row_lights(row: &UiSceneRow) -> Vec<UiLightId> {
 
 /// Space on a scene plays the song from it: its light is queued to start or plays at once, then plays with its clips,
 /// and the clock shows the time, the status saying nothing of where it plays from; Space again stops it, every light put
-/// out, the clock blank and the status saying so.
+/// out, the clock at the length of the song and the status saying so.
 #[test]
 fn space_on_a_scene_plays_the_song_from_it_lights_it_and_space_again_stops_it() {
     let (mut window, arrange) = wizard_window();
@@ -948,6 +948,7 @@ fn space_on_a_scene_plays_the_song_from_it_lights_it_and_space_again_stops_it() 
     window.session.playback.use_test_clock(&clock);
     let row = &arrange.scenes[1];
     let lit = row_lights(row);
+    let song_length = window.lights().clock;
     assert!(lit.iter().all(|light| light_state(&window, *light) == Some(UiLightState::Stopped)));
     window.session.navigation.trail_mut().top_mut().cursor =
         Some(Focus::SceneHeader(row.header.id));
@@ -966,11 +967,11 @@ fn space_on_a_scene_plays_the_song_from_it_lights_it_and_space_again_stops_it() 
     assert!(playing.count() > 1, "the scene's clips play with it");
     let first = arrange.scenes[0].header.light;
     assert_eq!(light_state(&window, first), Some(UiLightState::Stopped));
-    assert!(window.lights().clock.is_some(), "the clock shows the time");
+    assert_ne!(window.lights().clock, song_length, "the clock shows the time");
     window.perform(key(Key::Space));
     assert!(!window.is_playing());
     assert!(lit.iter().all(|light| light_state(&window, *light) == Some(UiLightState::Stopped)));
-    assert_eq!(window.lights().clock, None, "the clock is blank while nothing plays");
+    assert_eq!(window.lights().clock, song_length, "the clock shows the length of the song");
 }
 
 /// Where a light's box's play head stands across the box in the window's report now, if it stands anywhere.

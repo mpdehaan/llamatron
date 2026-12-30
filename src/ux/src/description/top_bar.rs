@@ -11,7 +11,8 @@ use crate::description::button_bar::UiBarButton;
 use crate::window::glass::UiGlassColor;
 
 /// Whether the box's look is switched off by its power key; and what is on the bar, from its left, those that play at
-/// its right end. The keys' cursor is on the button of an action while the keys are on the bar.
+/// its right end. The keys' cursor is on the button of an action while the keys are on the bar. There are no program
+/// buttons in a window too narrow for them.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiTopBarDescription {
@@ -32,14 +33,16 @@ pub struct UiTopBarDescription {
     pub type_size_percent: i64,
 }
 
-/// The current song's two buttons: the one that opens its page, and the one with its name, which opens the window of the
-/// set's songs.
+/// The current song's three buttons: the one that opens its page, the one with its name, which opens the window of the
+/// set's songs, and the one with its tempo, such as "156 BPM", which asks for another.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiCurrentSong {
     pub page_button: Option<UiBarButton>,
     pub name: String,
     pub songs_button: Option<UiBarButton>,
+    pub tempo_text: String,
+    pub tempo_button: Option<UiBarButton>,
 }
 
 impl UiTopBarDescription {
@@ -47,7 +50,7 @@ impl UiTopBarDescription {
     pub fn buttons(&self) -> impl Iterator<Item = &UiBarButton> {
         let song = &self.song;
         let after_name = self.save_button.iter().chain(&self.global_button);
-        let of_song = song.page_button.iter().chain(&song.songs_button);
+        let of_song = song.page_button.iter().chain(&song.songs_button).chain(&song.tempo_button);
         let after_song = self.list_buttons.iter().chain(&self.program_buttons);
         self.set_buttons
             .iter()

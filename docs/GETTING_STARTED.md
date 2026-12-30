@@ -54,6 +54,7 @@ groove, tracks, draws and scenes.
   scale on the Song Settings tab ([Song Settings](MODEL.md#song-settings)).
 - The current song's name with a `▼`. Click it to open the window Songs, to
   choose another song, add one or delete one ([Songs](MODEL.md#songs)).
+- The current song's tempo, such as `120 BPM`. Click it to type another.
 - Patterns (`Ctrl+P`), Scales (`Ctrl+L`), Mixers (`Ctrl+M`), Draws
   (`Ctrl+D`) and Grooves (`Ctrl+R`), each of which opens its list in the
   sidebar.
@@ -63,8 +64,14 @@ groove, tracks, draws and scenes.
   display as if the box were switched off, while the program runs on and
   nothing is lost. Any key or click switches it back on.
 
+A window narrower than 1100 pixels has no room for the paint roller and the
+power button, and shows neither. `Ctrl+K` still changes the color.
+
 In the right corner:
 
+- The clock. It shows the length of the song, and the time while something
+  plays, with `(clip)` or `(preview)` under it where that is not the song.
+  Point at it while the song plays to see how long it lasts, or what loops.
 - Play, Stop, and Silence, the cross, which stops every sound at once.
   Play plays what the page shows: the song on Arrange, the song from its
   scene on a scene's page, and the clip, pattern, scale or instrument on its
@@ -81,10 +88,6 @@ and another to go on to that, as often as you like. The button of the page
 shown has the lighter color. The button of a scale, a mixer, a draw or a groove
 comes before Clip. A name too long for its button ends in `…`, and
 the whole name shows under the pointer.
-
-At the right end is the clock. It shows the time while something plays, with
-`(clip)` or `(preview)` under it where that is not the song, and is blank while
-nothing plays. Point at it to see how long the song lasts, or what loops.
 
 **Messages.** A message in a small box at the bottom, in the middle of the page,
 says what the last key or click did, or why it did nothing. The next key or

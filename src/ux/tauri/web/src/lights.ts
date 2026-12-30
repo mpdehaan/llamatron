@@ -12,7 +12,7 @@
 // report says that what the page shows changed, as where its drawing scrolled to follow the play head or a picture
 // arrived, it asks for the description again first.
 import { describeAgain, lights } from './bridge';
-import { CLOCK_TIME, CLOCK_WHAT, SCENE_TIME } from './classNames';
+import { CLOCK, CLOCK_TIME, CLOCK_WHAT, SCENE_TIME } from './classNames';
 import type { UiClock, UiLightReport, UiLightState } from './generated/descriptions';
 import { INPUT_LEVEL_ATTRIBUTE } from './widgets/FieldRow';
 import { moveCanvases } from './widgets/partCanvases';
@@ -49,13 +49,14 @@ interface UiPlayedPart {
 }
 /** Each light's elements on the page and the parts of its box that show how much has played, the time in each scene's
  * header by the scene's light, the drawings' play heads, the bars of the audio inputs' levels by the input, and the
- * clock's two lines, the time and what plays; and the state each light was last given. */
+ * clock with its two lines, the time and what plays; and the state each light was last given. */
 let elements = new Map<number, HTMLElement[]>();
 let playedParts = new Map<number, UiPlayedPart[]>();
 let drawingPlayHeads: HTMLElement[] = [];
 let overviewPlayHeads: HTMLElement[] = [];
 let inputLevels = new Map<number, HTMLElement[]>();
 let sceneTimes = new Map<number, Element>();
+let clock: HTMLElement | null = null;
 let clockTime: HTMLElement | null = null;
 let clockWhat: HTMLElement | null = null;
 let lastStates = new Map<number, UiLightState>();
@@ -98,6 +99,7 @@ function findLights(): void {
   sceneTimes = new Map(
     times.map((time) => [Number(time.closest(`[${LIGHT_ATTRIBUTE}]`)?.getAttribute(LIGHT_ATTRIBUTE)), time]),
   );
+  clock = document.querySelector(`.${CLOCK}`);
   clockTime = document.querySelector(`.${CLOCK_TIME}`);
   clockWhat = document.querySelector(`.${CLOCK_WHAT}`);
   lastStates = new Map();
@@ -110,13 +112,12 @@ function showText(element: Element | null | undefined, text: string): void {
   }
 }
 
-/** The clock as Rust reports it, blank while nothing plays, its words under the pointer over its time. */
-function showClock(clock: UiClock | null): void {
-  showText(clockTime, clock?.time_text ?? '');
-  showText(clockWhat, clock?.what_text ?? '');
-  const hint = clock?.hint ?? '';
-  if (clockTime && clockTime.title !== hint) {
-    clockTime.title = hint;
+/** The clock as Rust reports it, its words under the pointer over its whole box. */
+function showClock(shown: UiClock): void {
+  showText(clockTime, shown.time_text);
+  showText(clockWhat, shown.what_text);
+  if (clock && clock.title !== shown.hint) {
+    clock.title = shown.hint;
   }
 }
 

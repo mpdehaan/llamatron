@@ -32,6 +32,7 @@ pub enum UiUserInput {
     Legend(UiLegendClick),
     Dropped(UiDroppedFile),
     Room(UiGlassRoom),
+    TopBarRoom(UiTopBarRoom),
     Rows(UiRowsScroll),
     Closing,
 }
@@ -47,11 +48,19 @@ impl UiUserInput {
         }
     }
 
-    /// Whether the input is the page's measure of the glass's room, which no person made, so that it leaves the status and
+    /// Whether the input is a measure the page took of its room, which no person made, so that it leaves the status and
     /// a first click as they were.
     pub fn is_measure(&self) -> bool {
-        matches!(self, UiUserInput::Room(_))
+        matches!(self, UiUserInput::Room(_) | UiUserInput::TopBarRoom(_))
     }
+}
+
+/// Whether the window is wide enough for the top bar to show the program's own buttons, told by the page as it opens
+/// and whenever that changes.
+#[derive(Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct UiTopBarRoom {
+    pub has_program_buttons: bool,
 }
 
 /// The room the page's glass has for a drawing, such as the piano roll, in its cells: the lines and the characters of

@@ -59,9 +59,9 @@ impl UiLightState {
     }
 }
 
-/// The clock at the right end of the line over the page while something plays: the time, what plays under it where that is
-/// not the song, and what it says under the pointer.
-#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq, Eq)]
+/// The clock on the top bar: the time while something plays, what plays under it where that is not the song, and what it
+/// says under the pointer; and the length of the song alone while nothing plays.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, Default, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct UiClock {
     pub time_text: String,
@@ -69,7 +69,7 @@ pub struct UiClock {
     pub hint: String,
 }
 
-/// The clock, blank while nothing plays, every light's state, the time in every scene's header, whether anything plays or
+/// The clock, every light's state, the time in every scene's header, whether anything plays or
 /// blinks, the dot across the page's drawing, a part of a dot included, where its play head is, the dot across the whole
 /// pattern drawn small where that one's is, and whether what the page shows changed with no input, as where the drawing
 /// scrolled to follow the play head or a picture arrived, so that the page asks for its description again; and what the
@@ -79,7 +79,7 @@ pub struct UiClock {
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiLightReport {
-    pub clock: Option<UiClock>,
+    pub clock: UiClock,
     pub lights: Vec<UiLightReading>,
     pub scene_times: Vec<UiSceneTime>,
     pub is_moving: bool,
@@ -195,7 +195,7 @@ impl UiLightReport {
         let is_moving =
             session.playback.is_playing() || lights.iter().any(|reading| reading.state.is_moving());
         UiLightReport {
-            clock: UiClock::of(session),
+            clock: UiClock::of(session, &arrangement.length_text),
             lights,
             scene_times,
             is_moving,
@@ -210,19 +210,21 @@ impl UiLightReport {
 }
 
 impl UiClock {
-    /// The clock while something plays; none while nothing does.
-    fn of(session: &SetSession) -> Option<UiClock> {
-        let playing = session.playback.playing_time()?;
+    /// The clock now, by the length of the song as the clock shows it while nothing plays.
+    fn of(session: &SetSession, length_text: &str) -> UiClock {
+        let Some(playing) = session.playback.playing_time() else {
+            return UiClock { time_text: length_text.to_string(), ..UiClock::default() };
+        };
         let what_text = match playing.kind {
             PlayedKind::Song => "",
             PlayedKind::Clip => MSG_WINDOW_CLIP_PLAYS,
             PlayedKind::Preview => MSG_WINDOW_PREVIEW_PLAYS,
         };
-        Some(UiClock {
+        UiClock {
             time_text: clock(Some(playing.seconds)),
             what_text: what_text.to_string(),
             hint: clock_hint(session).unwrap_or_default(),
-        })
+        }
     }
 }
 

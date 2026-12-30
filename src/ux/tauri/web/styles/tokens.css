@@ -332,10 +332,25 @@
   --frame-cursor-line: 3px;
   --frame-cursor-gap: 2px;
   --set-name-width: 138px;
-  --song-button-width: 192px;
+  --song-buttons-width: 310px;
+  /* The tempo's room at its ends, and its least width, for a tempo such as "120.5 BPM". */
+  --tempo-room: 6px;
+  --least-tempo-width: 90px;
+  /* The clock, wide enough for "(preview)" under its time. */
+  --clock-width: 72px;
+  --clock-size: 15px;
+  --clock-line: 16px;
+  --clock-what-size: 11px;
+  --clock-what-line: 11px;
+  /* How wide a window is without the gaps between the bar's groups, how many the gaps are, and the least width of one;
+     and the least width of a window that has room for the program's own buttons. */
+  --top-bar-contents: 1206px;
+  --top-bar-gaps: 8;
+  --least-bar-gap: 11px;
+  --program-buttons-window-width: 1100px;
   /* The line over the page: the room between the bar's buttons and its own, and between those and the line at its foot;
      the gap between two of its buttons, a button's height and its most width, the room at its ends, its icon, and its
-     two lines' type; the llama; and the clock's type and the least room it takes. */
+     two lines' type; and the llama. */
   --context-bar-room: 6px;
   --context-gap: 8px;
   --context-place-height: 44px;
@@ -346,9 +361,6 @@
   --context-name-size: 14px;
   --context-line: 17px;
   --llama-size: 36px;
-  --clock-size: 16px;
-  --clock-line: 19px;
-  --clock-width: 62px;
   /* The open sidebar: the room over its heading and between its list and the line before the page, its width, its list
      250 pixels of it, the heading's height, the box the list is filtered by, and the room at the ends of the list's rows. */
   --sidebar-top-room: 12px;
@@ -449,6 +461,7 @@
     --chevron-margin: 14px;
     /* The bar's buttons are square. */
     --bar-button-width: var(--bar-button-height);
+    --top-bar-contents: 1098px;
     --context-gap: 5px;
     --context-room: 5px;
     --context-icon-size: 19px;

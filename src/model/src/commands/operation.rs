@@ -13,7 +13,7 @@ use crate::addresses::listed_item::ListedItem;
 use crate::addresses::scope::{EditScope, ReadScope};
 use crate::addresses::sound_addresses::SoundOwner;
 use crate::addresses::sound_resets::SoundReset;
-use crate::addresses::{InstrumentRef, PatternRef};
+use crate::addresses::{InstrumentRef, PatternRef, SongRef};
 use crate::commands::dialog::{Answer, Dialog};
 use crate::commands::outcome::Outcome;
 use crate::commands::pending_object::SharedPending;
@@ -215,6 +215,7 @@ impl Target {
     /// The rows of settings the target's fields show; none for a target with no settings of its own.
     pub fn rows(&self) -> Option<SharedRows> {
         match self {
+            Target::Song => Some(SongRef.shared()),
             Target::Pattern(pattern) => Some(PatternRef { name: pattern.name.clone() }.shared()),
             Target::Instrument(key) => Some(InstrumentRef { name: key.clone() }.shared()),
             Target::Edited(edited) => Some(edited.rows.clone()),

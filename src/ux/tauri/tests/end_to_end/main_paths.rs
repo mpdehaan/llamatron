@@ -43,8 +43,8 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::constants::{
-    DOUBLE_CLICK, DOWN, JUMP, KIT_PICTURES, LEFT, NOTHING, PICTURES_WINDOW, REMOVE_STEP_KEY,
-    RENAME, RIGHT, ROLL_PICTURES, SINGLE_CLICK, UNDO, UP,
+    DOUBLE_CLICK, DOWN, JUMP, KIT_PICTURES, LEFT, NEXT_GLASS, NOTHING, PICTURES_WINDOW,
+    REMOVE_STEP_KEY, RENAME, RIGHT, ROLL_PICTURES, SINGLE_CLICK, UNDO, UP,
 };
 use crate::details::{cut_columns, UiColumnRow, UiFieldBoxes, UiGlassType, UiPixelPosition};
 use crate::dialog_tabs::{problems_of_rule, NOTHING_RUNS_PAST_RULE};
@@ -885,7 +885,7 @@ fn walk_along(tour: &mut UiTour, read: fn(&UiKeysCursor) -> Option<String>) -> V
 const WHOLE_TOP_BAR_RULES: [&str; 4] = [NOTHING_RUNS_PAST_RULE, "13:", "14:", "33:"];
 
 /// On Arrange at the window's size as it is: the top bar shows every button the window offers and follows its layout
-/// rules, the arrows reach each button in its order, and the paint roller shows the next glass color.
+/// rules, the arrows reach each button in its order, and the glass has its next color by its key.
 fn the_top_bar_shows_every_button_whole_and_the_arrows_reach_each(tour: &mut UiTour) {
     let offered = top_bar_actions(tour);
     let shown: UiTopBarShown = tour.ask(&UiDoorStep::TopBar);
@@ -899,13 +899,10 @@ fn the_top_bar_shows_every_button_whole_and_the_arrows_reach_each(tour: &mut UiT
     let walked = walk_along(tour, |cursor| cursor.top_bar.clone());
     tour.expect(walked == offered, format!("the arrows reach {walked:?}, not {offered:?}"));
     tour.press(&[DOWN, DOWN]);
-    let roller = UiDoorStep::Button { hint: hint(Command::GlassColor) };
-    let _: Value = tour.ask(&roller);
+    tour.press(&[NEXT_GLASS]);
     let after: UiTopBarShown = tour.ask(&UiDoorStep::TopBar);
-    tour.expect(shown.glass != after.glass, "the paint roller changes no glass color");
-    for _ in 1..UiGlassColor::ALL.len() {
-        let _: Value = tour.ask(&roller);
-    }
+    tour.expect(shown.glass != after.glass, "the key of the next glass color changes none");
+    tour.press(&vec![NEXT_GLASS; UiGlassColor::ALL.len() - 1]);
 }
 
 /// The first track's Instrument page, the cursor on the first field of its first tile, follows every layout rule at the
@@ -963,7 +960,8 @@ fn stop_at_both_sizes(walk: &mut UiMainPaths<'_>, name: &str) {
 
 /// The top bar's buttons where the person is, by their actions' names, from its left.
 fn top_bar_actions(tour: &mut UiTour) -> Vec<String> {
-    let shown = tour.door_window(|window| bar_buttons(&window.dispatcher(), &TOP_BAR_ORDER));
+    let shown =
+        tour.door_window(|window| bar_buttons(&window.dispatcher(), &window.shown_top_bars()));
     shown.into_iter().map(|button| format!("{:?}", button.action)).collect()
 }
 

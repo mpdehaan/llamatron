@@ -28,6 +28,7 @@ use llamatron_strings::{errors, labels, marks, messages};
 pub use llamatron_synthesis::song_mixers::{MASTER, MIXERS};
 
 use super::Song;
+use crate::commands::operation::Operation;
 use crate::constants::tabs;
 use crate::file::constants::file_format::{GrooveWords, SetSectionWords, SongWords};
 use crate::kinds::checked::{CheckedDataKind, CheckedKind};
@@ -63,6 +64,7 @@ pub static TEMPO: Setting<CheckedKind<Rational>> =
         .defaulting_to(|| Rational::whole(DEFAULT_TEMPO.into()))
         .drawn(ControlKind::Stepped)
         .formatted_as(Format::filled(marks::MSG_TEMPO_SHOWN, fill::TEMPO));
+pub static ASK_TEMPO: Operation = Operation::asks_field(labels::MSG_TEMPO_LABEL, TEMPO.id());
 /// The scale it plays in; none where it is left out.
 pub static SCALE: Setting<CheckedKind<String>> =
     Setting::optional(SongWords::SCALE, labels::MSG_SCALE_LABEL, CheckedKind::by(check_scale))

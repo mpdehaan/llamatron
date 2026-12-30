@@ -16,32 +16,30 @@
   background: var(--heading-tint);
 }
 
+/* The gaps share the room that the bar's contents leave. */
 .top-bar {
+  --bar-gap-share: round(down, (100vw - var(--top-bar-contents)) / var(--top-bar-gaps), 1px);
   display: flex;
-  gap: var(--bar-group-gap);
+  gap: clamp(var(--least-bar-gap), var(--bar-gap-share), var(--bar-group-gap));
   padding: var(--top-bar-room) var(--chevron-margin) 0;
 }
 
-/* In a window too narrow for all of the bar, its gaps and the box of the set's file name are narrower, so that the
-   song's name shows more. */
+/* In a narrow window the box of the set's file name is narrower too, so that the song's name shows more. */
 @media (max-width: 1159px) {
   .top-bar {
-    --bar-group-gap: 20px;
     --set-name-width: 122px;
   }
 }
 
-.top-bar > .button-bar:last-child {
-  margin-left: auto;
-}
-
-/* A name and the button that touches it, one outline between the two. The song's alone gives way where the bar has no
-   room for all of it. */
+/* A name and the buttons that touch it, one outline between two. The song's alone are narrower where the bar has no room
+   for all of it: its name gives way, and to a longer tempo as well, so that nothing after them moves. */
 .joined {
   display: flex;
 }
 
 .joined:has(> .song-button) {
+  flex: 0 1 auto;
+  width: var(--song-buttons-width);
   min-width: 0;
 }
 
@@ -50,7 +48,9 @@
 }
 
 .set-name,
-.song-button {
+.song-button,
+.tempo-button {
+  position: relative;
   display: flex;
   align-items: center;
   min-width: 0;
@@ -71,19 +71,29 @@
   width: var(--set-name-width);
 }
 
-.song-button {
-  flex: 0 1 auto;
-  width: var(--song-button-width);
-  gap: var(--gap);
+.song-button,
+.tempo-button {
   background: var(--button-fill);
   cursor: pointer;
+}
+
+.song-button {
+  flex: 1;
+  gap: var(--gap);
 }
 
 .song-button > .cut-text {
   flex: 1;
 }
 
-.song-button:hover {
+.tempo-button {
+  flex: none;
+  min-width: var(--least-tempo-width);
+  justify-content: center;
+  padding: 0 var(--tempo-room);
+}
+
+:is(.song-button, .tempo-button):hover {
   background: var(--hover-fill);
 }
 
@@ -164,12 +174,41 @@
   position: relative;
 }
 
-/* The line over the page. The columns of the llama and of the clock share the room left over evenly, so that the buttons
-   between them are in the middle of the line, and each is as wide as what it contains at least, so that where the
-   middle is too near to the llama the buttons start beside it. */
+/* The clock, a box as high as the buttons and as dark as the box of the set's file name: its time, and under it what
+   plays where that is not the song. It is at the right end of the bar, with the buttons after it. */
+.clock {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: var(--clock-width);
+  height: var(--bar-button-height);
+  margin-left: auto;
+  box-sizing: border-box;
+  border: var(--box-outline);
+  font-size: var(--clock-size);
+  line-height: var(--clock-line);
+  white-space: pre;
+}
+
+.clock-what {
+  font-family: var(--font-labels);
+  font-size: var(--clock-what-size);
+  font-weight: var(--heading-weight);
+  line-height: var(--clock-what-line);
+}
+
+.clock-what:empty {
+  display: none;
+}
+
+/* The line over the page. The columns beside the buttons share the room left over evenly, so that the buttons are in the
+   middle of the line, and the first is as wide as the llama at least, so that where the middle is too near to the llama
+   the buttons start beside it. */
 .context-bar {
   display: grid;
-  grid-template-columns: minmax(max-content, 1fr) minmax(0, max-content) minmax(max-content, 1fr);
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, max-content) 1fr;
   column-gap: var(--context-gap);
   padding: var(--context-bar-room) var(--chevron-margin);
   border-bottom: var(--part-line);
@@ -238,8 +277,7 @@
   white-space: pre;
 }
 
-.context-kind,
-.clock-what {
+.context-kind {
   font-family: var(--font-labels);
   font-size: var(--context-kind-size);
   font-weight: var(--heading-weight);
@@ -248,24 +286,6 @@
 
 .context-words > .cut-text {
   font-size: var(--context-name-size);
-}
-
-/* The clock, its time over what plays, both ending at the line's right end. */
-.clock {
-  display: flex;
-  flex-direction: column;
-  grid-column: 3;
-  align-items: flex-end;
-  justify-self: end;
-  min-width: var(--clock-width);
-  font-size: var(--clock-size);
-  line-height: var(--clock-line);
-  white-space: pre;
-}
-
-.clock-time,
-.clock-what {
-  height: var(--clock-line);
 }
 
 /* What the last input told, in a small box in the middle of the page, on the line of the legend and as tall as its

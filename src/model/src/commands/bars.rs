@@ -44,9 +44,8 @@ pub static TOP_BAR_GLOBAL: Bar = Bar::new(&[&[Command::GlobalSettings]]);
 
 pub static TOP_BAR_FILES: Bar = Bar::new(&[&[Command::ImportMidi, Command::Export]]);
 
-/// The button that opens the page of the current song, and the one with the song's name, which opens the window of the
-/// set's songs.
-pub static TOP_BAR_SONG: Bar = Bar::new(&[&[Command::SongSettings, Command::Songs]]);
+pub static TOP_BAR_SONG: Bar =
+    Bar::new(&[&[Command::SongSettings, Command::Songs, Command::Tempo]]);
 
 pub static TOP_BAR_LISTS: Bar = Bar::new(&[&SidebarMode::COMMANDS]);
 

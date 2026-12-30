@@ -115,7 +115,7 @@ fn the_lights_give_the_clock_and_each_light() {
     let pressed = json!({"input": {"kind": "Action", "action": "Play"}});
     let _: UiWindowAnswer = call(&window, PERFORM, pressed);
     let report: UiLightReport = call(&window, LIGHTS, json!({}));
-    assert!(report.clock.is_some_and(|clock| !clock.time_text.is_empty()));
+    assert!(!report.clock.time_text.is_empty());
     assert!(!report.lights.is_empty());
 }
 

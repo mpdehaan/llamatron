@@ -159,7 +159,7 @@ use crate::description::window::{UiCursorRegion, UiScroll, UiWindowDescription};
 use crate::error::UiError;
 use crate::keys::key_names::{chord_keys, key_of};
 use crate::lights::{UiLightReport, UiPatternPlayHead};
-use crate::looks::arrange::{describe_arrange, UiArrangement};
+use crate::looks::arrange::{describe_arrange, tempo_text, UiArrangement};
 use crate::looks::bespoke::pattern;
 use crate::looks::clip_pictures::UiClipPictures;
 use crate::looks::context_bar::{cell_of, describe_places};
@@ -176,7 +176,7 @@ use crate::window::glass::UiGlassColor;
 use crate::window::input::{
     UiChosenAction, UiClickCount, UiDragPhase, UiDragStep, UiDroppedFile, UiEdgeCrossing,
     UiGlassRoom, UiLegendClick, UiPointerButton, UiPointerPress, UiRegionClick, UiTextEntry,
-    UiUserInput,
+    UiTopBarRoom, UiUserInput,
 };
 use crate::window::live_page::{perform_on_live, show_tab_round};
 use crate::window::page_moves::{perform_on_arrange, sidebar_step, UiPageMove};
@@ -198,16 +198,10 @@ pub enum UiPageInput {
     Drag(Focus, UiDragStep),
 }
 
-/// One window: the session, with where the person is; the room the glass has for a drawing, as the page measured it,
-/// the step of the pattern shown that sounded as the window last described it, and how far each pattern's page open
-/// has its drawing scrolled, by the page's address; the set's revision and the page shown as the piano roll was last
-/// laid out; Help's lists as Help last opened; what the status tells until the next input, what was last described of
-/// each region, the boot, until it is described, and whether the box's look is switched off; the facts of where the
-/// person is as the last description found them, until the next input; the way the page scrolls until it is described,
-/// and what an input asks of the display engine besides its action's own requests.
 pub struct UiWindow {
     session: SetSession,
     room: Option<UiGlassRoom>,
+    top_bar_room: UiTopBarRoom,
     pattern_scrolls: Vec<(VisitId, PatternScroll)>,
     roll_laid_from: Option<(u64, UiShownVisit)>,
     help_lists: Option<UiHelpDialog>,
@@ -264,6 +258,7 @@ impl UiWindow {
         UiWindow {
             session,
             room: None,
+            top_bar_room: UiTopBarRoom { has_program_buttons: true },
             pattern_scrolls: Vec::new(),
             roll_laid_from: None,
             help_lists: None,
@@ -359,6 +354,7 @@ impl UiWindow {
             UiUserInput::Text(entry) => self.type_into(&entry),
             UiUserInput::Dropped(UiDroppedFile { path }) => self.take_dropped(path),
             UiUserInput::Room(room) => self.room = Some(room),
+            UiUserInput::TopBarRoom(room) => self.top_bar_room = room,
             UiUserInput::Rows(rows) => self.scroll_rows(rows),
             UiUserInput::Closing => self.quit(),
         }
@@ -621,7 +617,11 @@ impl UiWindow {
 
     fn top_bar(&self) -> UiTopBarDescription {
         let dispatcher = self.dispatcher();
-        let buttons_of = |bar: Bar| bar_buttons(&dispatcher, &[bar]);
+        let shown = self.shown_top_bars();
+        let buttons_of = |bar: Bar| match shown.contains(&bar) {
+            true => bar_buttons(&dispatcher, &[bar]),
+            false => Vec::new(),
+        };
         UiTopBarDescription {
             is_off: self.is_off,
             set_buttons: buttons_of(TOP_BAR_SET),
@@ -629,7 +629,7 @@ impl UiWindow {
             save_button: buttons_of(TOP_BAR_SAVE).pop(),
             global_button: buttons_of(TOP_BAR_GLOBAL).pop(),
             file_buttons: buttons_of(TOP_BAR_FILES),
-            song: self.current_song(buttons_of(TOP_BAR_SONG)),
+            song: self.current_song(&buttons_of(TOP_BAR_SONG)),
             list_buttons: buttons_of(TOP_BAR_LISTS),
             program_buttons: buttons_of(TOP_BAR_PROGRAM),
             play_buttons: buttons_of(TOP_BAR_PLAY),
@@ -641,14 +641,23 @@ impl UiWindow {
         }
     }
 
-    fn current_song(&self, buttons: Vec<UiBarButton>) -> UiCurrentSong {
-        let (mut songs, mut page): (Vec<UiBarButton>, Vec<UiBarButton>) =
-            buttons.into_iter().partition(|button| button.action == Command::Songs);
+    fn current_song(&self, buttons: &[UiBarButton]) -> UiCurrentSong {
+        let button_of =
+            |action: Command| buttons.iter().find(|button| button.action == action).cloned();
+        let document = &self.session.document;
         UiCurrentSong {
-            page_button: page.pop(),
-            name: self.session.document.current_song_name().to_string(),
-            songs_button: songs.pop(),
+            page_button: button_of(Command::SongSettings),
+            name: document.current_song_name().to_string(),
+            songs_button: button_of(Command::Songs),
+            tempo_text: tempo_text(document.song()),
+            tempo_button: button_of(Command::Tempo),
         }
+    }
+
+    /// The bars of the top bar that the window has room for, from its left.
+    pub fn shown_top_bars(&self) -> Vec<Bar> {
+        let is_shown = |bar: &Bar| self.top_bar_room.has_program_buttons || *bar != TOP_BAR_PROGRAM;
+        TOP_BAR_ORDER.into_iter().filter(is_shown).collect()
     }
 
     /// The bars of the page's own buttons under its tab box, Copy and Delete only where the page is of an item that
@@ -663,7 +672,7 @@ impl UiWindow {
     /// page's own; none in any other region.
     fn bar_actions(&self, region: KeyRegion) -> Vec<Command> {
         let buttons = match region {
-            KeyRegion::TopBar => bar_buttons(&self.dispatcher(), &TOP_BAR_ORDER),
+            KeyRegion::TopBar => bar_buttons(&self.dispatcher(), &self.shown_top_bars()),
             KeyRegion::Foot => self.foot_buttons(),
             KeyRegion::PageButtons => self.page_buttons(),
             _ => Vec::new(),
@@ -908,6 +917,7 @@ impl UiWindow {
                 self.is_off = false;
                 self.quit();
             }
+            UiUserInput::TopBarRoom(room) => self.top_bar_room = *room,
             _ => {}
         }
     }
