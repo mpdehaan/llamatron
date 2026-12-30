@@ -7,7 +7,7 @@
 //! from Arrange and is heard over it.
 //!
 //! What it plays is a copy of the set whose current song holds one scene: the pattern's clip, on a track made for it,
-//! for as many passes as the pattern's direction takes to come round, in the scale of the first clip that uses the
+//! for as many passes as the pattern's Step order takes to come round, in the scale of the first clip that uses the
 //! pattern, or the song's. It sounds through the instrument that `listened_instrument` finds for the pattern.
 
 use llamatron_backend::engine::metering::OutputReading;
@@ -26,7 +26,7 @@ use llamatron_model::file::constants::file_format::{
     LiveResponsivenessWords, PatternWords, SetSectionWords,
 };
 use llamatron_model::fundamentals::tables::scale_shapes::MAJOR;
-use llamatron_model::objects::choices::step_direction::StepDirection;
+use llamatron_model::objects::choices::step_order::StepOrder;
 use llamatron_model::objects::clip::{ClipSlot, SCALE as CLIP_SCALE};
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::listened_instrument::{
@@ -40,7 +40,7 @@ use llamatron_model::objects::instrument::settings::MIN_GM_SOUND;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::naming::unique_name;
 use llamatron_model::objects::pattern::notes::{scale_run, scales_of_pattern};
-use llamatron_model::objects::pattern::{Pattern, DIRECTION};
+use llamatron_model::objects::pattern::{Pattern, STEP_ORDER};
 use llamatron_model::objects::plugin_places::PluginPlace;
 use llamatron_model::objects::scale::NamedScale;
 use llamatron_model::objects::setlist::{Item, Setlist};
@@ -580,9 +580,9 @@ pub(crate) fn trial_instrument() -> Instrument {
     }
 }
 
-/// A copy of the set whose current song holds one scene, the pattern's clip on a track made for it, for as many passes
-/// as its direction takes to come round, in the scale of the first clip that uses it or the song's, at the Default
-/// velocity of the track its page was opened from, else the song's (1586 A); with the track's name and the scale.
+/// A copy of the set whose current song has one scene, the pattern's clip on a track made for it, for as many passes as
+/// its Step order takes to come round, in the scale of the first clip that uses it or the song's, at the Default
+/// velocity of the track its page was opened from, else the song's; with the track's name and the scale.
 fn pattern_copy(
     document: &Document,
     listened: &PatternToHear,
@@ -598,7 +598,7 @@ fn pattern_copy(
         scales_of_pattern(setlist, document.song(), pattern)
     };
     let scale = scales.first().cloned();
-    let passes = passes_to_come_round(held.step_count() as usize, held.get(&DIRECTION));
+    let passes = passes_to_come_round(held.step_count() as usize, held.get(&STEP_ORDER));
     let track = preview_track_name(document);
     let setting = instrument_setting(instrument);
     let clip = PreviewClip {
@@ -846,20 +846,20 @@ pub(crate) fn outside_route(
     }
 }
 
-/// How many passes of a pattern a direction takes to come back to where it started.
-fn passes_to_come_round(steps: usize, direction: StepDirection) -> i64 {
-    let Some(order) = walk_order(steps, direction) else {
+/// How many passes of a pattern a Step order takes to come back to where it started.
+fn passes_to_come_round(steps: usize, order: StepOrder) -> i64 {
+    let Some(walk) = walk_order(steps, order) else {
         return ONE_PASS;
     };
     if steps == 0 {
         return ONE_PASS;
     }
-    let (mut a, mut b) = (order.len(), steps);
+    let (mut a, mut b) = (walk.len(), steps);
     while b != 0 {
         (a, b) = (b, a % b);
     }
-    // lcm(passes, steps) / steps, the passes the order's length takes to line up with the pattern's steps again.
-    (order.len() / a) as i64
+    // lcm(walk, steps) / steps, the passes the walk's length takes to line up with the pattern's steps again.
+    (walk.len() / a) as i64
 }
 
 /// The route a pattern's copy plays through, on its track.

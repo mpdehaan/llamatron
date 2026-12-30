@@ -35,7 +35,7 @@ use llamatron_model::pages::lists::ListRowId;
 use llamatron_strings::text::labels::MSG_EXISTING_PATTERN_CHOICE;
 use llamatron_strings::text::legends::MSG_PATTERN_WHAT;
 use llamatron_strings::text::messages::{
-    MSG_CLIPS_COUNTED, MSG_COPIED_TO, MSG_DELETE_QUESTION, MSG_USED_IN,
+    MSG_CLIPS_COUNTED, MSG_COPIED_TO, MSG_DELETE_PATTERN_TITLE, MSG_DELETE_QUESTION, MSG_USED_IN,
 };
 use llamatron_strings::text::names::{MSG_NEW_GROOVE_WORD, MSG_NEW_SCALE_WORD, MSG_NEW_SCENE_WORD};
 use llamatron_strings::{fill, named};
@@ -309,7 +309,7 @@ fn bksp_on_a_clips_pattern_takes_it_out_and_its_last_pattern_is_refused() {
 }
 
 /// Delete on a pattern no clip plays asks nothing; on a pattern clips play it asks, naming it and counting the clips,
-/// and YES takes it out of each: a clip of two patterns keeps the other, a clip of it alone goes.
+/// and Delete takes it out of each: the other pattern of a clip of two stays, a clip of it alone goes.
 #[test]
 fn deleting_a_pattern_counts_its_clips_and_takes_it_out_a_clip_of_it_alone_going() {
     let (mut set, _) = clip_of_two_patterns().expect("a clip of two patterns");
@@ -322,11 +322,13 @@ fn deleting_a_pattern_counts_its_clips_and_takes_it_out_a_clip_of_it_alone_going
     let asked = first_prompt(&set, &DELETE, listed_pattern(RIFF)).expect("not refused");
     let asked = asked.expect("a pattern clips play is asked about");
     let what = named(MSG_PATTERN_WHAT, &[(fill::NAME, RIFF.into())]);
-    assert_eq!(asked.title, named(MSG_DELETE_QUESTION, &[(fill::WHAT, what.as_str().into())]));
+    assert_eq!(asked.title, MSG_DELETE_PATTERN_TITLE);
     let two_clips = 2;
     let uses = counted(two_clips, MSG_CLIPS_COUNTED);
-    assert_eq!(asked.message, [named(MSG_USED_IN, &[(fill::USES, uses.as_str().into())])]);
-    apply(&mut set, &DELETE, listed_pattern(RIFF), vec![Answer::Yes]).expect("YES deletes it");
+    let question = named(MSG_DELETE_QUESTION, &[(fill::WHAT, what.as_str().into())]);
+    let used_in = named(MSG_USED_IN, &[(fill::USES, uses.as_str().into())]);
+    assert_eq!(asked.message, [question, used_in]);
+    apply(&mut set, &DELETE, listed_pattern(RIFF), vec![Answer::Yes]).expect("it is deleted");
     assert!(set.pattern(RIFF).is_none());
     assert_eq!(clip_patterns(&set, scene, track), [SECOND_RIFF], "the other pattern stays");
     assert!(clip_patterns(&set, second, track).is_empty(), "the clip of the riff alone goes");

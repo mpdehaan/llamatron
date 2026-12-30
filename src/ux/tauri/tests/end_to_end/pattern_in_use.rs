@@ -32,7 +32,7 @@ const FIELD_COLUMNS: [(&str, &str); 3] =
     [("Steps", TIME_FIELD), ("Step size", "Scale"), ("Kind", ENTRY_FIELD)];
 const TIME_FIELD: &str = "Time";
 const ENTRY_FIELD: &str = "Entry";
-const DIRECTION_FIELD: &str = "Direction";
+const STEP_ORDER_FIELD: &str = "Step order";
 const CHORDS_FIELD: &str = "Chords from";
 const COMPARE_FIELD: &str = "Compare with";
 const STEPPED_VALUES: usize = 4;
@@ -259,7 +259,7 @@ fn field_starts(tour: &mut UiTour) -> BTreeMap<String, f64> {
     shown.map(|(label, place)| (label, place.left)).collect()
 }
 
-/// Each field of the lower line starts where the one over it starts, Direction in a column of its own after them; and a
+/// Each field of the lower line starts where the one over it starts, Step order in a column of its own after them; and a
 /// value stepped, however long it is, moves no field.
 fn the_fields_over_the_drawing_are_in_columns(tour: &mut UiTour, size: &str) {
     let opened = field_starts(tour);
@@ -268,8 +268,8 @@ fn the_fields_over_the_drawing_are_in_columns(tour: &mut UiTour, size: &str) {
         let is_lined_up = above == below;
         tour.expect(is_lined_up, format!("{upper} starts at {above:?}, {lower} at {below:?}"));
     }
-    let is_apart = opened.get(DIRECTION_FIELD) != opened.get(ENTRY_FIELD);
-    tour.expect(is_apart || size == LEAST_SIZE, format!("Direction has no column: {opened:?}"));
+    let is_apart = opened.get(STEP_ORDER_FIELD) != opened.get(ENTRY_FIELD);
+    tour.expect(is_apart || size == LEAST_SIZE, format!("Step order has no column: {opened:?}"));
     if size != LEAST_SIZE {
         the_rolls_own_fields_are_on_the_lower_line(tour);
     }

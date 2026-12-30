@@ -6,8 +6,6 @@
 pub const MSG_NO_SCALE: &str = "no scale";
 pub const MSG_CHORD_NOT_RECOGNIZED: &str = "chord not recognized";
 pub const MSG_PATTERN_AT_MOST_STEPS: &str = "pattern is at its most steps ({steps})";
-pub const MSG_DELETE_SCENE_QUESTION: &str = "Delete scene ({name})?";
-pub const MSG_DELETE_TRACK_QUESTION: &str = "Delete track ({name})?";
 pub const MSG_GRABBERS_STOP: &str = "{count} clip(s) that grab from it will stop grabbing.";
 pub const MSG_PATTERN_FOR_CLIP_TITLE: &str = "Pattern for this clip";
 pub const MSG_NEW_PATTERN_CHOICE: &str = "(new pattern)";
@@ -25,10 +23,14 @@ pub const MSG_FRACTURE_TITLE: &str = "Uniqueify patterns in indicated clips ({co
 pub const MSG_FRACTURED: &str = "fractured: {count} patterns copied";
 pub const MSG_NOTHING_TO_FRACTURE: &str = "every clip already has its own pattern";
 pub const MSG_DELETE_QUESTION: &str = "Delete {what}?";
+/// The titles of the questions whether to delete something, by its kind.
 pub const MSG_DELETE_SONG_TITLE: &str = "Delete song";
+pub const MSG_DELETE_SCENE_TITLE: &str = "Delete scene";
+pub const MSG_DELETE_TRACK_TITLE: &str = "Delete track";
+pub const MSG_DELETE_PATTERN_TITLE: &str = "Delete pattern";
+pub const MSG_DELETE_DEVICE_TITLE: &str = "Delete device";
 pub const MSG_RESET_QUESTION: &str = "Reset {what}?";
 pub const MSG_USED_IN: &str = "Used in {uses}";
-pub const MSG_DELETE_GROUP_QUESTION: &str = "DELETE Pattern Group ({name})?";
 pub static MSG_GROUP_USED_IN_CLIPS: &[&str] =
     &["Warning: patterns are used in {count} clip", "Warning: patterns are used in {count} clips"];
 pub const MSG_ALSO_DELETES_CLIPS: &str = "This also deletes its {count} clip(s).";

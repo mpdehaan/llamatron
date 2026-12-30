@@ -24,13 +24,13 @@ use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_model::constants::problem_keys;
 use llamatron_model::file::constants::file_format::SCALE_CHORDS;
 use llamatron_model::fundamentals::fixed_chords::fixed_chord;
-use llamatron_model::objects::choices::step_direction::StepDirection;
+use llamatron_model::objects::choices::step_order::StepOrder;
 use llamatron_model::objects::pattern::gate_dots::dotted_gate;
 use llamatron_model::objects::pattern::notes::letter_name;
 use llamatron_model::objects::pattern::rows::{
     DEFAULT_PROBABILITY, DEFAULT_RATCHET, MAX_PROBABILITY,
 };
-use llamatron_model::objects::pattern::{Pattern, DIRECTION};
+use llamatron_model::objects::pattern::{Pattern, STEP_ORDER};
 use llamatron_model::objects::setlist::shown::note_error_text;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::{self, Song};
@@ -48,7 +48,7 @@ use crate::clip::ControlChange;
 use crate::error::{refused, Rendered};
 use crate::grab_source::GrabSource;
 use crate::keyswitch::SwitchedSlots;
-use crate::order::{SeededRandom, StepOrder};
+use crate::order::{SeededRandom, StepPlaces};
 use crate::pattern_player::chords::{RootedScale, ScaleAsked, ScalePlace};
 use crate::pattern_player::kit::{HitAdditions, KitNotes};
 use crate::pattern_player::pass::{PassPlan, PassSoFar, StepNow};
@@ -138,7 +138,7 @@ struct PlayedPattern {
     steps: Rc<PatternSteps>,
     step_length: Rational,
     pass_length: Rational,
-    direction: StepDirection,
+    step_order: StepOrder,
     drum: bool,
     /// The octave a step plays in where it names none.
     default_octave: i64,
@@ -284,7 +284,7 @@ impl<'a> PatternPlayer<'a> {
             step_length: self.setlist.pattern_step_size(pattern),
             pass_length: self.pattern_length(pattern),
             steps: self.pattern_steps(name, pattern)?,
-            direction: pattern.get(&DIRECTION),
+            step_order: pattern.get(&STEP_ORDER),
             drum: pattern.is_drum(),
             default_octave: self.setlist.pattern_default_octave(pattern),
         });
@@ -297,13 +297,13 @@ impl<'a> PatternPlayer<'a> {
         self.setlist.pattern_length(pattern)
     }
 
-    /// One pass through a pattern, its steps in the pattern's direction, starting where the call says in the clip, where a
-    /// grab step looks.
+    /// One pass through a pattern, its steps in the pattern's Step order, from the places the passes before it came to,
+    /// starting where the call says in the clip, where a grab step looks.
     pub(crate) fn play_pass(
         &self,
         call: &PassCall<'_>,
         rolls: &mut SeededRandom,
-        order: &mut StepOrder,
+        places: &mut StepPlaces,
     ) -> Rendered<Pass> {
         let PassCall { pattern_name, start, registers, pass_use } = *call;
         let pattern = self.played_pattern(pattern_name)?;
@@ -311,10 +311,10 @@ impl<'a> PatternPlayer<'a> {
         let pass_length = pattern.pass_length;
         let where_ = named(errors::ERR_WHERE_PATTERN, &[(fill::NAME, pattern_name.into())]);
         let pattern_steps = &pattern.steps;
-        let steps = order.next_steps(
+        let steps = places.next_steps(
             &crate::constants::name_templates::step_order_seed(pattern_name),
             pattern_steps.values.len(),
-            pattern.direction,
+            pattern.step_order,
         );
         // Only a pass the clip plays grabs and changes the registers; the pass a morph aims at does neither.
         let played = pass_use == PassUse::Played;

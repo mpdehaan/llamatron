@@ -41,7 +41,7 @@ with the song. The other tracks play the device as it was last saved.
 | Save your changes as another device | Change the **Name** and click **Save**. This track then plays the new device. The old one stays as it was saved, and the other tracks still play it. |
 | Rename the device | Save it under the new name. Then choose the old device again and click **Delete**, and choose the new one on this track and on the others that played the old one. |
 | Set up another synth | Click **New Device**. It clears the block, and changes no saved device. |
-| Delete the device | Click **Delete** and answer YES. Device is then `(none)` on every track of the open set that used it, in all of its songs. |
+| Delete the device | Click **Delete**, and **Delete** again in the question. Device is then `(none)` on every track of the open set that used it, in all of its songs. |
 
 A name that another device has is refused. A name that
 differs only in capitals, such as `bass synth` for `Bass synth`, is the same

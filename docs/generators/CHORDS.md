@@ -32,7 +32,7 @@ Turn on the Chords tab of a clip or a track.
 | --- | --- | --- |
 | Mode | All | How chords are chosen |
 | Chords from | Follow Progression | The track to follow |
-| Chord | AutoChord | The chord to build. The default, From scale, uses the clip's scale. The others are Major, Minor, Augmented, Diminished and Power. |
+| Chord | AutoChord | The chord to build. The default, Triad from scale, uses the clip's scale. The others are Major, Minor, Augmented, Diminished and Power. |
 | Note on top | AutoChord | Puts the written note at the top of the chord, so that a melody stays the same. It is off by default. |
 | Voice leading | All | Voices each chord close to the one before. See [Voice Leading](#voice-leading). It is on by default in Voicing mode only. |
 | Lowest octave, Highest octave | All | The range chords are voiced in. A chord that does not fit plays as written. |

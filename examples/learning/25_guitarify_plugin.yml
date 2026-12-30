@@ -10,7 +10,7 @@ description: |-
   Run it with: llamatron examples/learning/25_guitarify_plugin.yml
 
   Every pattern here is only a row of chords or low notes, one a bar or two a bar. The playing is the
-  Accompaniment generator's, in guitar mode, one for each scene, as in Guitarify. Each note it plays
+  Style generator's, in guitar mode, one for each scene, as in Guitarify. Each note it plays
   then lands on a string and a fret of the Guitar, and rings, darkens and dies away as a string does.
 
   Scene 1: the chords as written, strummed by the beat, on the neck single coil.

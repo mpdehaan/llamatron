@@ -14,7 +14,7 @@ impl PatternWords {
     pub const GROUPING: &'static str = "grouping";
     pub const ENTRY_SIZE: &'static str = "entry_size";
     pub const VOICES: &'static str = "voices";
-    pub const DIRECTION: &'static str = "direction";
+    pub const STEP_ORDER: &'static str = "step_order";
     pub const GROUP: &'static str = "group";
     pub const WORDS: &'static str = "words";
     /// The scale length a pattern was written for, which files saved before 1.1.24 may carry and only their migration
@@ -78,9 +78,9 @@ impl PatternRowWords {
     pub(crate) const HD_RESET: &'static str = "hd_reset";
 }
 
-pub struct StepDirectionWords;
+pub struct StepOrderWords;
 
-impl StepDirectionWords {
+impl StepOrderWords {
     pub const FORWARD: &'static str = "forward";
     pub const REVERSE_A: &'static str = "reverse_a";
     pub const REVERSE_B: &'static str = "reverse_b";

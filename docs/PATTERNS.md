@@ -24,7 +24,7 @@ listed](screenshots/pattern_details.png)
 | `N` | Renames it |
 | `Ctrl+C` | Copies it |
 | `Ctrl+J`, or the Add Group button under the list | Adds an empty group by the name typed, its heading shown in the list. The pattern stays in its own group. |
-| `Bksp` | Deletes it. A pattern no clip plays goes at once. For a pattern clips play, a dialog asks first and says how many clips use it, such as `Used in 3 clips`. YES also takes the pattern out of those clips, and a clip left with no pattern is deleted. |
+| `Bksp` | Deletes it. A pattern no clip plays goes at once. For a pattern clips play, a dialog asks first and says how many clips use it, such as `Used in 3 clips`. Delete also takes the pattern out of those clips, and a clip left with no pattern is deleted. |
 
 The buttons under the list, Add, Copy, Add Group and Delete, do the same as
 `Ctrl+N`, `Ctrl+C`, `Ctrl+J` and `Bksp`. Copy is dimmed on a group's heading, which cannot be
@@ -47,7 +47,7 @@ before where none follows. Once the list is empty, it goes to the Add button.
 | --- | --- |
 | `ENTER` or `Space` | Folds the group, or opens it again |
 | `N` | Renames the group. A double click on the group's name does the same. |
-| `Bksp` | Deletes the group and every pattern in it, after asking. Where clips play them, the dialog warns how many, such as `Warning: patterns are used in 4 clips`, and YES also takes the patterns out of those clips. |
+| `Bksp` | Deletes the group and every pattern in it, after asking. Where clips play them, the dialog warns how many, such as `Warning: patterns are used in 4 clips`, and Delete also takes the patterns out of those clips. |
 
 A pattern made on Arrange or on a clip's page goes in a group named after its
 track. A drum pattern is made on Arrange, from a drum track's empty cell.
@@ -70,11 +70,11 @@ settings, and the last holds its [Fades](#fades). `Tab` shows the next tab,
 | Time signature | The pattern's own time signature. By default it is the song's, shown with `(from song)`. |
 | Grouping | How the beats of a bar gather into groups of 2 and 3, such as 2+2+3 or 3+2+2 in 7/8. While the pattern plays in the song's time signature, it is by default the song's, shown with `(from song)`. In a time signature of its own, it is by default the meter's usual grouping. |
 | Entry size | How long a note placed on the roll is. By default it is the song's, shown with `(from song)`, else one step. |
-| Step direction | The order the steps play in. See [Play Directions](#play-directions). |
+| Step order | The order the steps play in. See [Play Directions](#play-directions). |
 | Words | The lines a [Speech](synths/oscillators/SPEECH.md#words) instrument says, the next line each time the pattern plays, or the next word at each note under Note trigger. A new pattern says "test 1 2 3 4". Words cleared in their box say nothing, and `Bksp` on the field gives "test 1 2 3 4" back. Words stands in a column of its own, marked `* Speech synth only` under its box. `ENTER` opens the box to type in, and OK, `ESC` or `Tab` keeps the lines. |
 
 Over the Roll, the Grid and the Kit stand the pattern's fields in two rows:
-Steps, Step size, Kind and Direction over Time, Scale and Entry. They are
+Steps, Step size, Kind and Step order over Time, Scale and Entry. They are
 the same settings Details shows and edit the same way; Steps opens Size.
 Kind is shown only. Scale shows the scale the pattern plays in, and is left
 out on a drum voice's or a kit's pattern. Down from the lower row goes into
@@ -728,9 +728,9 @@ time a step plays. A draw's rows show here once it has numbers in it. See
 
 ## Play Directions
 
-Set Step direction on the pattern's Details tab.
+Set Step order on the pattern's Details tab, or over its drawing.
 
-| Direction | Order |
+| Step order | How the steps play |
 | --- | --- |
 | forward | First step to last |
 | reverse a | Step 1, then backward from the last |
@@ -741,7 +741,7 @@ Set Step direction on the pattern's Details tab.
 | brownian | Forward half the time, back a quarter, and the same step a quarter |
 | eitherway | Forward or back, equally often |
 
-A direction does not change how long the pattern lasts.
+A step order does not change how long the pattern lasts.
 
 ## Chord Dialog
 

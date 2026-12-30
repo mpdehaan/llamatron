@@ -14,6 +14,7 @@ use llamatron_model::objects::song::ADD_TRACK;
 use llamatron_model::objects::track::Track;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
+use llamatron_strings::text::messages::MSG_DELETE_TRACK_TITLE;
 
 use crate::testing::constants::{INSERT_STEP_KEY, TEST_SCENE, TEST_TRACK, UNDO_KEY};
 use crate::testing::{test_window, UiDescriptionReader};
@@ -93,7 +94,9 @@ fn bksp_on_a_track_with_no_clips_that_a_clip_grabs_from_asks_first() {
     let before = set(&reader);
     reader.press(Key::Backspace);
     assert!(reader.subwindow_title().is_some(), "asked first");
-    assert_eq!(reader.subwindow_rows().len(), 1, "one line, of the clip that stops grabbing");
+    let rows = reader.subwindow_rows();
+    let [question, _clip_that_stops_grabbing] = rows.as_slice() else { panic!("{rows:?}") };
+    assert!(question.starts_with(MSG_DELETE_TRACK_TITLE), "{question}");
     reader.press(Key::Escape);
     assert_eq!(set(&reader), before, "ESC deletes nothing");
 }

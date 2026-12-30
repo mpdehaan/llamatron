@@ -13,7 +13,8 @@ settings of each. [Playing Live](PLAYING_LIVE.md) describes playing the song.
 llamatron opens on Arrange, and the llama's button, or `Ctrl+A`, comes back to
 it from any page. Move the cursor with the arrows, or click a place to put
 the cursor there. The place the cursor is on is lighter, with a heavy outline. A
-scene or a clip that plays is lighter too, with a white glow around it.
+scene or a clip that plays is lighter too, with a white glow around it, and so
+is the top left corner while the song plays.
 
 The top left corner is the song's. It has a play button, the song's name and
 tempo, and eighth notes, which open the song's page. Each track's header is at
@@ -47,7 +48,7 @@ cursor is on it.
 
 ## Lights
 
-The play button of a scene or a clip shows whether it plays.
+The play button of the song, a scene or a clip shows whether it plays.
 
 | Play button | Meaning |
 | --- | --- |
@@ -140,7 +141,7 @@ A song needs at least one scene, so the last scene cannot be deleted.
 | Anything | Click | Puts the cursor there |
 | A clip, a track's or a scene's name, the corner | Double click | Opens its page, as `ENTER` does |
 | A scene's or a clip's play button | Click | Plays it, as `Space` does there, or stops it while it plays |
-| The play button in the corner | Click | Plays the song from the first scene |
+| The play button in the corner | Click | Plays the song from the first scene, or stops it while it plays |
 | The eighth notes in the corner | Click | Opens the song's page |
 | A scene's name | Drag onto another scene | Moves the scene to that place |
 | A track's name | Drag onto another track of its kind | Moves the track to that place |

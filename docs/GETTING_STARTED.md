@@ -35,7 +35,7 @@ melodic track `main1`, a drum kit track `drum1` and one scene, `scene-1`. The
 scene plays a starter pattern, `pattern-1`, on `main1`.
 
 A set is one file, and can hold several songs. Its songs share patterns,
-scales, generators and grooves. Each song has its own tempo, scale,
+scales, mixers and grooves. Each song has its own tempo, scale,
 groove, tracks, draws and scenes.
 
 ## Screen Layout
@@ -76,7 +76,7 @@ After it, each thing the page belongs to has its own place, in this order:
 Clip, Scene, Track, Instrument and Pattern. Open a clip from Arrange, and its
 clip, scene, track and instrument are all there. Click one to show its page,
 and another to go on to that, as often as you like. The place of the page
-shown has the lighter color. Scales, mixers, draws, generators and grooves
+shown has the lighter color. Scales, mixers, draws and grooves
 share the place before Clip. A name too long for its place ends in `…`, and
 the whole name shows under the pointer.
 
@@ -88,7 +88,7 @@ nothing plays. Point at it to see how long the song lasts, or what loops.
 says what the last key or click did, or why it did nothing. The next key or
 click takes it away.
 
-**The sidebar.** Click Patterns, Scales, Mixers, Draws, Generators or Grooves
+**The sidebar.** Click Patterns, Scales, Mixers, Draws or Grooves
 in the top bar to open its list at the left, which moves the page over. The
 button is lit while its list is open. Click it again to close the list, or
 click another to show that list. llamatron starts with every list closed. A

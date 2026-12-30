@@ -22,8 +22,8 @@ use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_session::input::key::Key;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::text::labels::{
-    PageName, MSG_DETAILS_TAB, MSG_DIRECTION_LABEL, MSG_ENTRY_SIZE_LABEL, MSG_FADES_TAB,
-    MSG_GROUPING_LABEL, MSG_NAME_LABEL, MSG_STEP_HEADING, MSG_STEP_SIZE_LABEL,
+    PageName, MSG_DETAILS_TAB, MSG_ENTRY_SIZE_LABEL, MSG_FADES_TAB, MSG_GROUPING_LABEL,
+    MSG_NAME_LABEL, MSG_STEP_HEADING, MSG_STEP_ORDER_LABEL, MSG_STEP_SIZE_LABEL,
     MSG_TIME_SIGNATURE_LABEL,
 };
 use llamatron_strings::text::window::{
@@ -95,7 +95,7 @@ fn a_patterns_details_show_its_name_and_size_first_then_its_settings() {
     let first = [MSG_NAME_LABEL, ActionTitle::SIZE, MSG_STEP_SIZE_LABEL, MSG_TIME_SIGNATURE_LABEL];
     assert_eq!(labels[..first.len()], first);
     assert!(labels.iter().any(|label| label == MSG_ENTRY_SIZE_LABEL));
-    assert!(labels.iter().any(|label| label == MSG_DIRECTION_LABEL));
+    assert!(labels.iter().any(|label| label == MSG_STEP_ORDER_LABEL));
     assert_eq!(reader.value(ActionTitle::SIZE), Some(pattern.step_count().to_string().as_str()));
 }
 
@@ -113,10 +113,10 @@ fn details_fields_change_the_pattern_its_size_and_its_name() {
     let grown =
         reader.value(ActionTitle::SIZE).and_then(|text| Rational::parse_whole::<usize>(text).ok());
     assert_eq!(grown, steps.map(|steps| steps + 1));
-    assert!(reader.move_to(MSG_DIRECTION_LABEL));
-    let before = reader.value(MSG_DIRECTION_LABEL).map(str::to_string);
+    assert!(reader.move_to(MSG_STEP_ORDER_LABEL));
+    let before = reader.value(MSG_STEP_ORDER_LABEL).map(str::to_string);
     reader.press(Key::Character(']'));
-    assert_ne!(reader.value(MSG_DIRECTION_LABEL).map(str::to_string), before);
+    assert_ne!(reader.value(MSG_STEP_ORDER_LABEL).map(str::to_string), before);
     assert!(reader.move_to(MSG_NAME_LABEL));
     reader.press(Key::Enter);
     let is_asked = matches!(reader.subwindow(), Some(UiSubwindowDescription::Open { .. }));

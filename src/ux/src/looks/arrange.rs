@@ -67,6 +67,7 @@ pub fn describe_arrange(document: &Document) -> UiArrangement {
         target: numbers.target(),
         play: numbers.target(),
         tempo_text: tempo_text(song),
+        light: numbers.light(),
     };
     let track_groups = track_groups(song, &mut numbers);
     let tracks: Vec<TrackId> =
@@ -235,7 +236,8 @@ mod tests {
         let places: Vec<UiTargetId> =
             arrange.places().into_iter().map(|(target, _)| target).collect();
         assert_eq!(places.iter().collect::<HashSet<_>>().len(), places.len());
-        let mut lights: Vec<UiLightId> = arrange.tracks().map(|track| track.light).collect();
+        let mut lights = vec![arrange.corner.light];
+        lights.extend(arrange.tracks().map(|track| track.light));
         for row in &arrange.scenes {
             lights.push(row.header.light);
             lights.extend(

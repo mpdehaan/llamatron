@@ -39,7 +39,7 @@ use crate::objects::clip::settings::ClipContext;
 use crate::objects::clip::ClipSlot;
 use crate::objects::global::GlobalSettings;
 use crate::objects::pattern::{
-    Pattern, PatternContext, DIRECTION, ENTRY_SIZE, STEP_SIZE, TIME_SIGNATURE,
+    Pattern, PatternContext, ENTRY_SIZE, STEP_ORDER, STEP_SIZE, TIME_SIGNATURE,
 };
 use crate::objects::scale::NamedScale;
 use crate::objects::scene::settings::SceneContext;
@@ -199,9 +199,9 @@ pub fn is_pattern_drawing(tab: TabName) -> bool {
     PATTERN_DRAWINGS.contains(&tab)
 }
 
-/// The lines of fields over a pattern's drawing, in the order the text UI's header stood (3257, 3411): Step size, Kind
-/// and Direction over Time, Scale and Entry, Scale left out on a drum voice's or a kit's pattern (3393); none for
-/// another object. A front end puts the pattern's count of steps first.
+/// The lines of fields over a pattern's drawing: Step size, Kind and Step order over Time, Scale and Entry, Scale left
+/// out on a drum voice's or a kit's pattern; none for another object. A front end puts the pattern's count of steps
+/// first.
 fn pattern_lines(object: &PageObject, scope: ReadScope<'_>) -> Vec<Vec<PageField>> {
     let (PageObject::Pattern(pattern), Some(kind)) = (object, pattern_kind(object, scope)) else {
         return Vec::new();
@@ -214,7 +214,7 @@ fn pattern_lines(object: &PageObject, scope: ReadScope<'_>) -> Vec<Vec<PageField
     let top = vec![
         field(STEP_SIZE.id(), None),
         field(TRACK_TYPE.id(), None),
-        field(DIRECTION.id(), Some(labels::MSG_DIRECTION_SHORT_LABEL)),
+        field(STEP_ORDER.id(), None),
     ];
     let mut bottom = vec![field(TIME_SIGNATURE.id(), Some(labels::MSG_TIME_SHORT_LABEL))];
     if !kind.is_drum() {

@@ -120,13 +120,14 @@ pub struct UiAddSceneDrops {
 }
 
 /// The song's square, at the grid's upper left: one place for the cursor, with the button that plays the song from its
-/// first scene and the song's tempo under its name.
+/// first scene, and stops it while it plays, and the song's tempo under its name. Its light says whether the song plays.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiArrangeCorner {
     pub target: UiTargetId,
     pub play: UiTargetId,
     pub tempo_text: String,
+    pub light: UiLightId,
 }
 
 /// Tracks side by side, whether they are drum tracks, and the column after them that adds a track of their kind.

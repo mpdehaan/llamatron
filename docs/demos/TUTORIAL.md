@@ -181,9 +181,9 @@ overrides the scene's, and a scene's overrides the song's.
 <a id="mtn_king_direction"></a>
 ## Directions: `10_mtn_king_direction.yml`
 
-In the Hall of the Mountain King in each step direction, such as reverse,
+In the Hall of the Mountain King in each step order, such as reverse,
 pendulum, random and brownian. Each scene plays a copy of the theme with its
-own Step direction.
+own Step order.
 
 [`examples/learning/10_mtn_king_direction.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/10_mtn_king_direction.yml)
 · B minor · 138 BPM · 2:05 · 9 scenes · 2 tracks
@@ -311,21 +311,21 @@ chorus goes up a half step, and every part follows.
 Twenty-one short scenes of guitar styles on seven guitars, such as strumming,
 country picking, crosspicking, jazz comping, power chords, surf tremolo, funk
 scratching and metal gallops. Each pattern is only a row of chords or low
-notes. The Accompaniment generator plays them as a guitarist would, in strum
+notes. The Style generator plays them as a guitarist would, in strum
 mode and in guitar mode with the settings of Style: Chords and Style: Strokes.
 
 [`examples/learning/21_guitarify.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/21_guitarify.yml)
 · G major · 104 BPM · 3:19 · 21 scenes · 7 tracks
 
-| FluidSynth | chords | accompaniment | key changes | tempo changes | progressions | strum |
+| FluidSynth | chords | style | key changes | tempo changes | progressions | strum |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ACCOMPANIMENT.md) | [✓](../SCENES.md#scene-settings) | [✓](../SCENES.md#scene-settings) | [✓](../PATTERNS.md#chords) | [✓](../generators/ACCOMPANIMENT.md) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/STYLE.md) | [✓](../SCENES.md#scene-settings) | [✓](../SCENES.md#scene-settings) | [✓](../PATTERNS.md#chords) | [✓](../generators/STYLE.md) |
 
 **New Features Introduced**
 
-| accompaniment | strum |
+| style | strum |
 | :---: | :---: |
-| [✓](../generators/ACCOMPANIMENT.md) | [✓](../generators/ACCOMPANIMENT.md) |
+| [✓](../generators/STYLE.md) | [✓](../generators/STYLE.md) |
 
 <a id="follow_chords"></a>
 ## Follow Chords: `22_follow_chords.yml`
@@ -377,7 +377,7 @@ Guitarify's twenty-one guitar styles played on the built-in Guitar synth, one
 track for each of its thirteen presets: a strum on the neck single coil,
 country on the middle and bridge coils, jazz on a hollow body with flat-wound
 strings, funk deeply muted at the bridge, metal on heavy strings in drop D, and
-an alternative song tapped. The Accompaniment generator plays the chords as a
+an alternative song tapped. The Style generator plays the chords as a
 guitarist would, and the Guitar plays each note on a string and a fret. For two
 clips the player changes guitars: open g is played on strings tuned to open G,
 and low and slow on strings in drop D, which those clips' own Tuning asks for.
@@ -386,9 +386,9 @@ A mild reverb is on every track and a warm drive on the loud ones.
 [`examples/learning/25_guitarify_plugin.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/25_guitarify_plugin.yml)
 · G major · 104 BPM · 3:21 · 21 scenes · 13 tracks
 
-| built-in synth | Guitar | chords | accompaniment | key changes | tempo changes | effects |
+| built-in synth | Guitar | chords | style | key changes | tempo changes | effects |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| [✓](../INSTRUMENTS.md) | [✓](../synths/oscillators/GUITAR.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ACCOMPANIMENT.md) | [✓](../SCENES.md#scene-settings) | [✓](../SCENES.md#scene-settings) | [✓](../synths/EFFECTS.md) |
+| [✓](../INSTRUMENTS.md) | [✓](../synths/oscillators/GUITAR.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/STYLE.md) | [✓](../SCENES.md#scene-settings) | [✓](../SCENES.md#scene-settings) | [✓](../synths/EFFECTS.md) |
 
 **New Features Introduced**
 
@@ -424,14 +424,14 @@ A hard rock riff in E minor from four one-bar patterns: a figure, an answer, a
 run and a stop. Each section's clips play them in another order ([Pattern
 Lists](../CLIPS.md#pattern-lists)). Later scenes show the Pattern orders
 alternate, pendulum, and first, then random. The seventh scene plays copies of
-two patterns whose Step direction is backward.
+two patterns whose Step order is backward.
 
 [`examples/learning/27_pattern_lists.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/27_pattern_lists.yml)
 · E minor · 120 BPM · 2:24 · 8 scenes · 5 tracks
 
-| FluidSynth | accompaniment | directions |
+| FluidSynth | style | directions |
 | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../generators/ACCOMPANIMENT.md) | [✓](../PATTERNS.md#play-directions) |
+| [✓](../FLUIDSYNTH.md) | [✓](../generators/STYLE.md) | [✓](../PATTERNS.md#play-directions) |
 
 <a id="draws"></a>
 ## Draws: `28_draws.yml`

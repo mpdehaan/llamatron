@@ -12,9 +12,9 @@ use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_strings::errors::ERR_NAME_RESERVED;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
+use llamatron_strings::text::legends::MSG_PATTERN_GROUP_WHAT;
 use llamatron_strings::text::messages::{
-    MSG_DELETE_GROUP_QUESTION, MSG_GROUP_USED_IN_CLIPS, MSG_NEW_GROUP_PROMPT,
-    MSG_NEW_PATTERN_PROMPT, MSG_RENAME_GROUP_PROMPT,
+    MSG_GROUP_USED_IN_CLIPS, MSG_NEW_GROUP_PROMPT, MSG_NEW_PATTERN_PROMPT, MSG_RENAME_GROUP_PROMPT,
 };
 use llamatron_strings::text::names::{MSG_NEW_GROUP_WORD, MSG_NEW_PATTERN_WORD};
 use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_UNGROUPED};
@@ -201,8 +201,8 @@ pub fn joining_answer(setlist: &Setlist, pattern: &str, group: &ListGroupKind) -
 pub static RENAME_GROUP: Operation =
     Operation::asks_once(ActionTitle::RENAME_GROUP, rename_group_box, Change::Edit(rename_group));
 
-/// Delete group: asked first, warning of the clips its patterns play in; YES deletes every pattern of the group, each
-/// taken out of the clips that play it.
+/// Delete group: asked first, warning of the clips its patterns play in; then every pattern of the group is deleted,
+/// each taken out of the clips that play it.
 pub static DELETE_GROUP: Operation = Operation::asks_once(
     ActionTitle::DELETE_GROUP,
     delete_group_question,
@@ -305,15 +305,15 @@ fn rename_group_box(_: ReadScope<'_>, target: &Target) -> Result<Option<Dialog>,
     Ok(name_box(rename_prompt(MSG_RENAME_GROUP_PROMPT, group), group.clone()))
 }
 
-/// Whether to delete the group and every pattern in it, a second line warning of how many clips play them where any
-/// does.
+/// Whether to delete the group and every pattern in it, with a warning of how many clips play them where any does.
 fn delete_group_question(scope: ReadScope<'_>, target: &Target) -> Result<Option<Dialog>, Refused> {
     let Target::Group(group) = target else { return Ok(None) };
     let setlist = scope.setlist();
     let clips = clips_playing(setlist, &setlist.patterns_in(Some(group)));
-    let title = named(MSG_DELETE_GROUP_QUESTION, &[(fill::NAME, group.as_str().into())]);
+    let what = named(MSG_PATTERN_GROUP_WHAT, &[(fill::NAME, group.as_str().into())]);
     let warning = (clips > 0).then(|| counted(clips, MSG_GROUP_USED_IN_CLIPS));
-    Ok(Some(Dialog::yes_no(title, warning.into_iter().collect())))
+    let warnings = warning.into_iter().collect();
+    Ok(Some(Dialog::deletion(ActionTitle::DELETE_GROUP, &what, warnings)))
 }
 
 /// Every pattern of the group deleted, each taken out of the clips that play it.

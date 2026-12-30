@@ -41,8 +41,8 @@ pub use instrument::{
 pub use midi_device::{InputWidthWords, MidiDeviceWords};
 pub use named::{GrooveWords, ScaleWords};
 pub use pattern::{
-    Accidental, GateModifier, PatternRowWords, PatternWords, StepDirectionWords, ACCIDENTALS,
-    CC_ROWS, CHORD_ROWS, GATE_LENGTH_CHOICES, NOTE_LETTERS, PATTERN_ROWS, PITCH_ROWS,
+    Accidental, GateModifier, PatternRowWords, PatternWords, StepOrderWords, ACCIDENTALS, CC_ROWS,
+    CHORD_ROWS, GATE_LENGTH_CHOICES, NOTE_LETTERS, PATTERN_ROWS, PITCH_ROWS,
 };
 pub use scene::{FadeWords, SceneWords, VelocityWords};
 pub use set::{FileLayout, SetSectionWords, SetlistWords, SET_EXTENSIONS};

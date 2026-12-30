@@ -197,12 +197,12 @@ function TrackHeader({ track, base, marks }: { track: UiTrackHeader; base: strin
   );
 }
 
-/** The song's square: the button that plays the song, the song's name over its tempo, and the button that opens the
- * song's page. */
+/** The song's square: the button that plays the song and stops it, the song's name over its tempo, and the button that
+ * opens the song's page. */
 function Corner({ arrange, marks }: { arrange: UiArrangeDescription; marks: string }) {
   const { corner, song_settings: settings } = arrange;
   return (
-    <div class={`corner ${marks}`} data-target={corner.target}>
+    <div class={`corner playable ${marks}`} data-target={corner.target} data-light={corner.light}>
       <PlayButton target={corner.play} hint={arrange.play_hint} />
       <Name text={arrange.song_name} />
       <span class="tempo">{corner.tempo_text}</span>

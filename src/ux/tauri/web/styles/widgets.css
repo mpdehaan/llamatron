@@ -2375,9 +2375,9 @@
 }
 
 /* A play button, a strip at the left of the song's square, a scene's header or a clip, a rule parting it from the
-   words. Its sign shows the state of a scene or a clip in the lights' colors: a triangle, dark; a square in glowing
-   green as it plays; a triangle blinking in the same green until it starts; and a square blinking in glowing amber
-   until it stops. */
+   words. Its sign shows the state of the song, a scene or a clip in the lights' colors: a triangle, dark; a square in
+   glowing green as it plays; a triangle blinking in the same green until it starts; and a square blinking in glowing
+   amber until it stops. */
 .play-button {
   display: grid;
   place-items: center;
@@ -2417,8 +2417,8 @@
   animation: light-blinks var(--blink-time) steps(2, jump-none) infinite;
 }
 
-/* A scene's header and a clip that play, until they stop: lit, with a plain bright line and one glow round them, over
-   the boxes beside them. */
+/* The song's square, a scene's header and a clip that play, until they stop: lit, with a plain bright line and one glow
+   round them, over the boxes beside them. */
 .clip-cell:is([data-state='Playing'], [data-state='Looping'], [data-state='QueuedToStop']) {
   position: relative;
   z-index: 1;

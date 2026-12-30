@@ -10,7 +10,7 @@ impl DrawWords {
     pub(crate) const SLOTS: &'static str = "slots";
 }
 
-/// The directions a draw takes beside a pattern's step directions.
+/// The directions a draw takes beside a pattern's step orders.
 pub struct DrawDirectionWords;
 
 impl DrawDirectionWords {

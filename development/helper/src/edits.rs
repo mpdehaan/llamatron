@@ -13,9 +13,9 @@ use llamatron_model::constants::problem_keys;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{PatternRowWords, DRAW_NOTE_ROWS, PITCH_ROWS};
 use llamatron_model::file::data::json::json;
-use llamatron_model::objects::choices::step_direction::StepDirection;
+use llamatron_model::objects::choices::step_order::StepOrder;
 use llamatron_model::objects::fracturing::FracturedClips;
-use llamatron_model::objects::pattern::{DIRECTION, GROUP};
+use llamatron_model::objects::pattern::{GROUP, STEP_ORDER};
 use llamatron_model::objects::setlist::SETLIST_SECTIONS;
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 use llamatron_music_theory::constants::units::{HALF_STEPS_PER_OCTAVE, MAJOR_THIRD};
@@ -305,10 +305,10 @@ fn track_additions(setlist: &llamatron_model::objects::setlist::Setlist, song: &
     vec![added(at_the_end), added(at_the_start)]
 }
 
-/// How many of a set's patterns the pattern_edits step edits, and the direction and group it gives them.
+/// How many of a set's patterns the pattern_edits step edits, and the step order and group it gives them.
 pub(super) const EDITED_PATTERNS: usize = 3;
-/// The direction the step gives each edited pattern.
-pub(super) const EDITED_DIRECTION: StepDirection = StepDirection::Pendulum;
+/// The step order the step gives each edited pattern.
+pub(super) const EDITED_STEP_ORDER: StepOrder = StepOrder::Pendulum;
 /// The group the step gives each edited pattern.
 pub(super) const EDITED_GROUP: &str = edits::EDITED;
 pub(super) const DRUM_DEGREE: &str = "C";
@@ -578,7 +578,7 @@ const PATTERN_EDITS: &[(&str, PatternEdit)] = &[
         pattern.insert_step(from.steps)
     }),
     (edits::SET_GROUP, set_edited_group),
-    (edits::SET_DIRECTION, set_edited_direction),
+    (edits::SET_STEP_ORDER, set_edited_step_order),
     (styles::REVERSE, |pattern, _| pattern.reverse()),
     (edits::ROLL, |pattern, _| pattern.roll(1)),
     (edits::ROLL, |pattern, _| pattern.roll(-1)),
@@ -669,11 +669,11 @@ fn set_edited_group(pattern: &mut Pattern, _: EditedFrom<'_>) -> PatternEditResu
         .map_err(NearestValueError::without_nearest)
 }
 
-/// The pattern's direction changed.
-fn set_edited_direction(pattern: &mut Pattern, _: EditedFrom<'_>) -> PatternEditResult {
-    let direction = Some(EDITED_DIRECTION);
+/// The pattern's step order changed.
+fn set_edited_step_order(pattern: &mut Pattern, _: EditedFrom<'_>) -> PatternEditResult {
+    let step_order = Some(EDITED_STEP_ORDER);
     pattern
-        .set(&DIRECTION, direction)
+        .set(&STEP_ORDER, step_order)
         .map_err(NearestValueError::without_nearest)
 }
 

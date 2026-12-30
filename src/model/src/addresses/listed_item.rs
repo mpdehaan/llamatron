@@ -326,18 +326,17 @@ fn apply_move(
 /// scene's being the song's last.
 fn delete_question(scope: ReadScope<'_>, target: &Target) -> Result<Option<Dialog>, Refused> {
     let song = scope.song();
-    let question = match target {
+    match target {
         Target::Listed { item: ListedItem::Named { section, name }, .. } => {
-            return named_question(scope.setlist(), section, name);
+            named_question(scope.setlist(), section, name)
         }
-        Target::Listed { item, is_playing } => arranged_question(song, item, *is_playing)?,
+        Target::Listed { item, is_playing } => arranged_question(song, item, *is_playing),
         Target::Arranged { place, is_playing } => match place.listed_item() {
-            Some(item) => arranged_question(song, &item, *is_playing)?,
-            None => None,
+            Some(item) => arranged_question(song, &item, *is_playing),
+            None => Ok(None),
         },
-        _ => None,
-    };
-    Ok(question.map(|(title, lines)| Dialog::yes_no(title, lines)))
+        _ => Ok(None),
+    }
 }
 
 /// A refusal of a deletion under its dialog's title, with lines saying why.
@@ -359,24 +358,23 @@ pub(crate) fn check_deletable(
 }
 
 /// Refused where the scene or the track cannot go now; else the question, saying how many clips go with it and, for a
-/// track, how many clips stop grabbing it; none where neither happens, so that it goes without a question (3689 A).
+/// track, how many clips stop grabbing it; none where neither happens, so that it goes without a question.
 fn arranged_question(
     song: &Song,
     item: &ListedItem,
     is_playing: bool,
-) -> Result<Option<(String, Vec<String>)>, Refused> {
+) -> Result<Option<Dialog>, Refused> {
     check_deletable(song, item, is_playing)?;
-    let (question, lines) = match item {
+    let (title, what, effects) = match item {
         ListedItem::Scene(id) => {
             let index = song.scene_index(*id).unwrap_or_default();
-            let name = song.scene_name(index);
-            let question = named(messages::MSG_DELETE_SCENE_QUESTION, &[(fill::NAME, name.into())]);
+            let what =
+                named(legends::MSG_SCENE_WHAT, &[(fill::NAME, song.scene_name(index).into())]);
             let count = song.scene(index).map_or(0, |scene| scene.clip_slots().len());
-            (question, also_deleted(count))
+            (messages::MSG_DELETE_SCENE_TITLE, what, also_deleted(count))
         }
         ListedItem::Track(id) => {
-            let name = song.track_name(*id);
-            let question = named(messages::MSG_DELETE_TRACK_QUESTION, &[(fill::NAME, name.into())]);
+            let what = named(legends::MSG_TRACK_WHAT, &[(fill::NAME, song.track_name(*id).into())]);
             let mut lines = also_deleted(song.track_clip_count(*id));
             let grabbing = (song.scenes().iter().flat_map(|scene| scene.clip_slots()))
                 .filter(|(_, clip)| clip.own(&clip::GRAB_TRACK) == Some(*id))
@@ -384,26 +382,25 @@ fn arranged_question(
             if grabbing > 0 {
                 lines.push(named(messages::MSG_GRABBERS_STOP, &[(fill::COUNT, grabbing.into())]));
             }
-            (question, lines)
+            (messages::MSG_DELETE_TRACK_TITLE, what, lines)
         }
         ListedItem::Named { .. } => return Ok(None),
     };
-    Ok((!lines.is_empty()).then_some((question, lines)))
+    Ok((!effects.is_empty()).then(|| Dialog::deletion(title, &what, effects)))
 }
 
 /// Refused where the set refuses it, or where things use it and the set refuses deleting a used item; none where
-/// nothing uses it, so that it goes without a question (3456), but for a song, under the title of its own; else the
-/// question, counting the uses it is taken out of (3455 A, 3690 A).
+/// nothing uses it, so that it goes without a question, but for a song; else the question, counting the uses it is
+/// taken out of.
 fn named_question(setlist: &Setlist, section: &str, name: &str) -> Result<Option<Dialog>, Refused> {
     if let Some(refusal) = setlist.refusal(section, ListActionKind::Delete, Some(name)) {
         return Err(refusal.into());
     }
     let uses = uses_of(setlist, section, name);
     let what = named(&section_words(section).1, &[(fill::NAME, name.into())]);
-    let question = named(messages::MSG_DELETE_QUESTION, &[(fill::WHAT, what.as_str().into())]);
+    let question = |effects| Dialog::deletion(Setlist::deletion_title(section), &what, effects);
     if uses.is_empty() {
-        let title = Setlist::unused_deletion_title(section);
-        return Ok(title.map(|title| Dialog::deletion(title, question)));
+        return Ok(Setlist::is_unused_deletion_asked(section).then(|| question(Vec::new())));
     }
     match Setlist::deletion_of_used(section) {
         UsedItemDeletion::Refused => {
@@ -413,7 +410,7 @@ fn named_question(setlist: &Setlist, section: &str, name: &str) -> Result<Option
         UsedItemDeletion::TakenOut => {
             let uses = uses_counted(setlist, section, name);
             let line = named(messages::MSG_USED_IN, &[(fill::USES, uses.as_str().into())]);
-            Ok(Some(Dialog::yes_no(question, vec![line])))
+            Ok(Some(question(vec![line])))
         }
     }
 }
@@ -437,7 +434,7 @@ fn also_deleted(count: usize) -> Vec<String> {
         .collect()
 }
 
-/// The item deleted, answered YES: a list's, or what Arrange's cursor is on, taken out as Cut takes it.
+/// The item deleted: a list's, or what Arrange's cursor is on, taken out as Cut takes it.
 fn apply_delete(
     scope: &mut EditScope<'_>,
     request: &Request,

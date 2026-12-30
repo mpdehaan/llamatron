@@ -189,7 +189,7 @@ export type UiArrangeDescription = { song_name: string, add_text: string, play_h
  * The mark a box shows while it loops by hand (LOOP-1.3).
  */
 looping_mark: string, corner: UiArrangeCorner, track_groups: Array<UiTrackGroup>, scenes: Array<UiSceneRow>, add_scene: UiTargetId, add_scene_drops: UiAddSceneDrops, cursor: UiTargetId | null, song_settings: UiBarButton | null, };
-export type UiArrangeCorner = { target: UiTargetId, play: UiTargetId, tempo_text: string, };
+export type UiArrangeCorner = { target: UiTargetId, play: UiTargetId, tempo_text: string, light: UiLightId, };
 export type UiTrackGroup = { tracks: Array<UiTrackHeader>, is_drums: boolean, add_track: UiTargetId, };
 export type UiTrackHeader = { target: UiTargetId, name: string, instrument: string, icon: Icon, light: UiLightId, };
 export type UiSceneRow = { header: UiSceneHeader, cells: Array<UiArrangeCell>, add_tracks: Array<UiTargetId>, };

@@ -104,9 +104,9 @@ VI VII v i, iv VII i. The lines of the refrain are answered.
 
 [`examples/by_genre/tv_theme/not_painless.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/tv_theme/not_painless.yml) · G minor · 90 BPM · 1:04 · 4 scenes · 8 tracks
 
-| FluidSynth | chords | accompaniment | ties |
+| FluidSynth | chords | style | ties |
 | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ACCOMPANIMENT.md) | [✓](../PATTERNS.md#ties) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/STYLE.md) | [✓](../PATTERNS.md#ties) |
 
 <a id="phoenix_foundation"></a>
 ## Action-Show Theme: `phoenix_foundation.yml`
@@ -149,16 +149,16 @@ low eighths. Brass swells over it, with a trumpet tune in long blue notes.
 <a id="three_hour_tour"></a>
 ## Sea-Shanty Sitcom Theme: `three_hour_tour.yml`
 
-A sixties sea-shanty sitcom theme, about a minute long. The Accompaniment
+A sixties sea-shanty sitcom theme, about a minute long. The Style
 generator strums an acoustic guitar on i and VII. Men answer the singer in the
 refrain, and a turnaround plays VI, III, iv and V. Each verse is a half step
 higher, from D minor to E minor.
 
 [`examples/by_genre/tv_theme/three_hour_tour.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/tv_theme/three_hour_tour.yml) · D minor · 132 BPM · 1:05 · 6 scenes · 9 tracks
 
-| FluidSynth | chords | accompaniment | ties | key changes |
+| FluidSynth | chords | style | ties | key changes |
 | :---: | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ACCOMPANIMENT.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/STYLE.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) |
 
 <a id="tropical_51"></a>
 ## Big-Band Police Theme: `tropical_51.yml`

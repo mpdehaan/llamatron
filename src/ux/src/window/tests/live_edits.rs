@@ -182,12 +182,12 @@ fn a_launch_right_after_an_edit_knows_the_scene_that_plays() {
     assert_eq!(window.session.playback.transport().playing_scenes(), [SECOND]);
 }
 
-/// The keys that delete a scene with clips, each with its name: Bksp and then ENTER, which answers its question YES, and
-/// X, which cuts it unasked.
+/// The keys that delete a scene with clips, each with its name: Bksp and then ENTER, which presses Delete in its
+/// question, and X, which cuts it unasked.
 const DELETING_KEYS: [(&str, &[Key]); 2] =
-    [("Bksp, YES", &[Key::Backspace, Key::Enter]), ("X", &[Key::Character('x')])];
+    [("Bksp, Delete", &[Key::Backspace, Key::Enter]), ("X", &[Key::Character('x')])];
 
-/// A scene played with Space and deleted while it plays, by Bksp and YES or by X, leaves Arrange and stops at the
+/// A scene played with Space and deleted while it plays, by Bksp and Delete or by X, leaves Arrange and stops at the
 /// window's next tick, nothing of it still to come.
 #[test]
 fn a_scene_deleted_while_it_plays_stops_at_the_next_tick() {

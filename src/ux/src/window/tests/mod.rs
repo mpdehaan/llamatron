@@ -1437,8 +1437,8 @@ fn a_groove_added_in_the_sidebar_is_shown_by_a_click_and_reached_by_the_arrows()
     }
 }
 
-/// A click on a scene's play button on Arrange plays the song from that scene, and a click on it again, its stop while
-/// it plays, stops it; a clip's button plays the clip and stops it the same way.
+/// A click on the song's play button on Arrange plays the song, and a click on it again, its stop while it plays, stops
+/// it; a scene's button plays the song from that scene, and a clip's plays the clip, and each stops it the same way.
 #[test]
 fn a_click_on_arranges_play_button_plays_and_a_click_on_its_stop_stops() {
     let mut window = test_window();
@@ -1449,7 +1449,7 @@ fn a_click_on_arranges_play_button_plays_and_a_click_on_its_stop_stops() {
     let row = &arrange.scenes[0];
     let clip =
         row.cells.iter().find_map(|cell| cell.clip.as_ref()).expect("the first scene has a clip");
-    for target in [row.header.play, clip.play] {
+    for target in [arrange.corner.play, row.header.play, clip.play] {
         click(&mut window, target);
         assert!(window.is_playing(), "a click on the play button plays");
         click(&mut window, target);

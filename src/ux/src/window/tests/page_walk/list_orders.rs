@@ -19,8 +19,6 @@ use crate::window::UiWindow;
 const NATURAL_ORDERS: &[&str] = &[
     "low, medium, high, audio",
     "low, medium, high, very high",
-    "none, quick, deep",
-    "none, a little, a lot",
     "off, light, deep",
     "mono, half, wide",
     "soft, warm, hard, fold, wrap",

@@ -38,7 +38,7 @@ use crate::generators::timing::TimingGenerator;
 use crate::generators::{Generator, GeneratorContext};
 use crate::keyswitch::{switch_notes, SwitchNote, SwitchedSlots};
 use crate::morph::{morph_controls, Blend};
-use crate::order::{ordered_patterns, SeededRandom, StepOrder};
+use crate::order::{ordered_patterns, SeededRandom, StepPlaces};
 use crate::pattern_player::{Pass, PassCall, PassUse, PatternPlayer, PatternPlayerContext};
 use crate::pattern_plays::{PatternPlay, PatternPlays};
 use crate::realizer::generator_steps::GeneratorStep;
@@ -49,9 +49,9 @@ use crate::sound::Playable;
 use crate::timing::note_starts;
 
 const PROBABILITY_SEED: &str = "{seed}/{scene}/{track}";
-const DIRECTION_SEED: &str = "{seed}/{scene}/{track}/direction";
+const STEP_ORDER_SEED: &str = "{seed}/{scene}/{track}/direction";
 const PATTERN_ORDER_SEED: &str = "{seed}/{scene}/{track}/pattern order";
-const MORPH_DIRECTION_SEED: &str = "{seed}/{scene}/{track}/morph direction";
+const MORPH_STEP_ORDER_SEED: &str = "{seed}/{scene}/{track}/morph direction";
 /// A morph's amount on its last repeat: all of the target.
 const FULL_MORPH: i128 = 100;
 
@@ -456,10 +456,10 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         fill: Option<Rational>,
     ) -> Rendered<PlayedPasses> {
         let mut rolls = SeededRandom::new(self.seed_for(PROBABILITY_SEED));
-        let mut order = StepOrder::new(SeededRandom::new(self.seed_for(DIRECTION_SEED)));
+        let mut places = StepPlaces::new(SeededRandom::new(self.seed_for(STEP_ORDER_SEED)));
         let mut pattern_rolls = SeededRandom::new(self.seed_for(PATTERN_ORDER_SEED));
-        let mut target_order =
-            StepOrder::new(SeededRandom::new(self.seed_for(MORPH_DIRECTION_SEED)));
+        let mut target_places =
+            StepPlaces::new(SeededRandom::new(self.seed_for(MORPH_STEP_ORDER_SEED)));
         let repeat = self.clip_slot.get(&clip::REPEAT);
         let mut so_far = ClipSoFar::default();
         let mut plays = Vec::new();
@@ -480,9 +480,9 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             );
             let start = so_far.length;
             let pass = PassPatterns { names, start };
-            let mut passing = PassTools { player, rolls: &mut rolls, order: &mut order };
+            let mut passing = PassTools { player, rolls: &mut rolls, places: &mut places };
             let played = self.play_patterns(&mut passing, &pass, &mut plays)?;
-            let mut aiming = PassTools { player, rolls: &mut rolls, order: &mut target_order };
+            let mut aiming = PassTools { player, rolls: &mut rolls, places: &mut target_places };
             let morph = MorphPosition { place: place % repeat, repeat, scale, start };
             let played = self.morphed(played, &mut aiming, &morph)?;
             if played.length == Rational::ZERO {
@@ -532,7 +532,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             registers: self.registers,
             pass_use: PassUse::Target,
         };
-        let aimed = player.play_pass(&target_call, aiming.rolls, aiming.order)?;
+        let aimed = player.play_pass(&target_call, aiming.rolls, aiming.places)?;
         let target =
             Clip::of(aimed.sounds, scale).with_controls(aimed.controls).looped_to(played.length)?;
         let clip = Clip::of(played.sounds.clone(), scale).with_controls(played.controls.clone());
@@ -567,7 +567,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                 registers: self.registers,
                 pass_use: PassUse::Played,
             };
-            let played = player.play_pass(&call, passing.rolls, passing.order)?;
+            let played = player.play_pass(&call, passing.rolls, passing.places)?;
             plays.push(place_of(&names[0], start, &played));
             return Ok(played);
         }
@@ -580,7 +580,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                 registers: self.registers,
                 pass_use: PassUse::Played,
             };
-            let played = player.play_pass(&call, passing.rolls, passing.order)?;
+            let played = player.play_pass(&call, passing.rolls, passing.places)?;
             plays.push(place_of(name, call.start, &played));
             // The first pattern's ties belong to whatever played before the whole pass; a later one's hold the note
             // the patterns so far ended with.
@@ -615,11 +615,12 @@ struct PassPatterns {
     start: Rational,
 }
 
-/// What plays a pass: the pattern player, the draws of its steps' Probability, and the order it walks its steps in.
+/// What plays a pass: the pattern player, the draws of its steps' Probability, and where each pattern's walk through its
+/// steps is.
 struct PassTools<'p, 'd> {
     player: &'d PatternPlayer<'p>,
     rolls: &'d mut SeededRandom,
-    order: &'d mut StepOrder,
+    places: &'d mut StepPlaces,
 }
 
 /// Where a pass stands in the clip's morph: its place among the clip's repeats and how many there are, the clip's

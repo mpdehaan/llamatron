@@ -70,8 +70,8 @@ The columns to the right of these, Playing style, Style: Chords and Style:
 Strokes, are how the track plays what is written in its patterns. Where the
 window is too narrow for all of them, move right through the columns to reach
 them. They are the settings of the track's
-[Accompaniment](../../generators/ACCOMPANIMENT.md), which is always on for a
-Guitar: change them here or on the track's Accompaniment tab.
+[Style](../../generators/STYLE.md), which is always on for a
+Guitar: change them here or on the track's Style tab.
 
 A new Guitar's Preset is as written: tunes and chords sound as they are in the
 pattern. Choose another, such as folk strum, travis pick or gallop, and each
@@ -192,5 +192,5 @@ Keyswitch Map names them so on a bass's track.
 > [!TIP]
 > Write bass lines by hand, or choose keys/band as the Mode under
 > [Playing style](#playing-style) and a bass's
-> [Style](../../generators/ACCOMPANIMENT.md#keysband-styles), such as walking
+> [Style](../../generators/STYLE.md#keysband-styles), such as walking
 > bass: the bass places every note on its own strings either way.

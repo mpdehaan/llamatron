@@ -30,7 +30,7 @@ use crate::kinds::checked::CheckedKind;
 use crate::kinds::step_length::StepLengthKind;
 use crate::objects::choices::fade_apply::{FadeApply, FADE_APPLY_NAMES};
 use crate::objects::choices::ramp::{fades_tab, loudness, ramp_over, RampSettings};
-use crate::objects::choices::step_direction::{StepDirection, STEP_DIRECTION_NAMES};
+use crate::objects::choices::step_order::{StepOrder, STEP_ORDER_NAMES};
 use crate::objects::pattern::roll::plays_lengths;
 use crate::objects::pattern::Pattern;
 use crate::objects::setlist::{self, Setlist};
@@ -70,12 +70,12 @@ pub static ENTRY_SIZE: Setting<StepLengthKind> = Setting::optional(
     StepLengthKind::at_most(MAX_STEP_SIZE),
 );
 /// The order the steps play in, forward where it is left out.
-pub static DIRECTION: Setting<ChoiceKind<StepDirection>> = Setting::new(
-    PatternWords::DIRECTION,
-    labels::MSG_DIRECTION_LABEL,
-    ChoiceKind::named(STEP_DIRECTION_NAMES),
+pub static STEP_ORDER: Setting<ChoiceKind<StepOrder>> = Setting::new(
+    PatternWords::STEP_ORDER,
+    labels::MSG_STEP_ORDER_LABEL,
+    ChoiceKind::named(STEP_ORDER_NAMES),
 )
-.error_text(errors::ERR_BAD_DIRECTION);
+.error_text(errors::ERR_BAD_STEP_ORDER);
 /// The group the Patterns page lists the pattern under; none where it is left out.
 pub static GROUP: Setting<TypedTextKind> =
     Setting::optional(PatternWords::GROUP, messages::MSG_GROUP_TITLE, TypedTextKind);
@@ -162,7 +162,7 @@ pub(crate) fn pattern_layout<'a>() -> ObjectLayout<Pattern, PatternContext<'a>> 
         ObjectSetting::of(&ENTRY_SIZE)
             .inherited_from(InheritedFrom::Song, song_entry_size)
             .when_in(has_entry_size),
-        ObjectSetting::of(&DIRECTION),
+        ObjectSetting::of(&STEP_ORDER),
         ObjectSetting::of(&WORDS).refusing(words_refusal),
     ];
     entries.extend(FADE_IN.entries());
@@ -172,7 +172,7 @@ pub(crate) fn pattern_layout<'a>() -> ObjectLayout<Pattern, PatternContext<'a>> 
     let fades =
         [[FADE_IN.ids(), vec![FADE_IN_APPLY.id()]], [FADE_OUT.ids(), vec![FADE_OUT_APPLY.id()]]];
     let timing =
-        vec![STEP_SIZE.id(), TIME_SIGNATURE.id(), GROUPING.id(), ENTRY_SIZE.id(), DIRECTION.id()];
+        vec![STEP_SIZE.id(), TIME_SIGNATURE.id(), GROUPING.id(), ENTRY_SIZE.id(), STEP_ORDER.id()];
     ObjectLayout::filed(entries)
         .tab(
             tabs::DETAILS,

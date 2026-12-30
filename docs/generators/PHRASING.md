@@ -17,15 +17,17 @@ Open `examples/learning/23_phrasing.yml` to hear each setting.
 | Setting | Choices | Default |
 | --- | --- | --- |
 | Line | "1 bar", "2 bars", "4 bars" | "2 bars" |
-| Breath | "none", "quick", "deep" | "quick" |
-| Rise and fall | "none", "a little", "a lot" | "a little" |
+| Breath | "(none)", "1/64", "1/32", "1/16", "1/8", "1/4", "1/2" | "1/8" |
+| Rise and fall | 0 to 60 | 18 |
 
 **Line** is how long one line of the tune is, counted from the clip's start.
 
-**Breath** shortens the last note of each line to leave a silence. "quick"
-takes an eighth note and "deep" takes a quarter note, but never more than half
-of the note.
+**Breath** is how long the silence after each line lasts. The last note of the
+line ends sooner to make room for it, but never loses more than half of its
+length. An eighth note is a quick breath, and a quarter note a deep one.
 
 **Rise and fall** makes each line grow toward its main note, which is the
 longest note on a strong beat in the line's second half. The notes after it
-get softer.
+get softer. The number is how much louder, in steps of velocity, the main note
+is than the softest note at the line's end. 18 is a little, 40 is a lot, and 0
+plays the notes as loud as they are written.

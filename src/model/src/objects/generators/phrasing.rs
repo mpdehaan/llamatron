@@ -5,14 +5,14 @@
 //! how long a line lasts, the breath after it, and how far its loudness rises and falls; and its layout, in its file's
 //! order.
 
+use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{ObjectLayout, ObjectSetting};
-use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::listed_number::ListedNumberKind;
-use llamatron_core::editing::picker::PickerOrder;
+use llamatron_core::editing::kinds::listed_rational::ListedRationalKind;
+use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
-use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::Rational;
-use llamatron_strings::shown;
+use llamatron_strings::{marks, shown};
 
 use crate::constants::tabs;
 use crate::objects::generators::constants::generators;
@@ -29,34 +29,31 @@ const TWO_BARS: i64 = 2;
 const FOUR_BARS: i64 = 4;
 const LINE_LENGTHS: [i64; 3] = [1, TWO_BARS, FOUR_BARS];
 
-/// The breath taken after a line.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Breath {
-    NoBreath,
-    Quick,
-    Deep,
+/// The breath a Phrasing starts with, an eighth note; and the breaths there are, in whole notes, the first none.
+const STARTING_BREATH: Rational = Rational::from_lowest_terms(1, 8);
+static BREATHS: [Rational; 7] = [
+    Rational::ZERO,
+    Rational::from_lowest_terms(1, 64),
+    Rational::from_lowest_terms(1, 32),
+    Rational::from_lowest_terms(1, 16),
+    STARTING_BREATH,
+    Rational::from_lowest_terms(1, 4),
+    Rational::from_lowest_terms(1, 2),
+];
+/// The rise and fall a Phrasing starts with, and the most there is, in velocity.
+const STARTING_RISE_AND_FALL: i64 = 18;
+const MAX_RISE_AND_FALL: i64 = 60;
+
+fn breaths() -> &'static [Rational] {
+    &BREATHS
 }
 
-impl ClosedSet for Breath {
-    const ALL: &'static [Breath] = &[Breath::NoBreath, Breath::Quick, Breath::Deep];
-    const WORDS: &'static [&'static str] = &[generators::NONE, generators::QUICK, generators::DEEP];
-    const ORDER: PickerOrder = PickerOrder::AsOffered;
-}
-
-/// How far a line's loudness rises toward its main note and falls away.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum RiseAndFall {
-    Flat,
-    ALittle,
-    ALot,
-}
-
-impl ClosedSet for RiseAndFall {
-    const ALL: &'static [RiseAndFall] =
-        &[RiseAndFall::Flat, RiseAndFall::ALittle, RiseAndFall::ALot];
-    const WORDS: &'static [&'static str] =
-        &[generators::NONE, generators::A_LITTLE, generators::A_LOT];
-    const ORDER: PickerOrder = PickerOrder::AsOffered;
+/// The text a breath is shown as: none, or its note length.
+fn breath_shown(breath: Rational) -> String {
+    match breath == Rational::ZERO {
+        true => marks::MSG_NONE_SHOWN.to_string(),
+        false => breath.to_string(),
+    }
 }
 
 /// The name a page shows a line's length by.
@@ -71,14 +68,22 @@ pub static LINE_BARS: Setting<ListedNumberKind> = Setting::new(
     ListedNumberKind::shown_by(&LINE_LENGTHS, line_shown),
 )
 .defaulting_to(TWO_BARS);
-/// The breath after a line, each shown as the file writes it; a quick one where left out.
-pub static BREATH: Setting<ChoiceKind<Breath>> =
-    Setting::new(generators::BREATH, MSG_BREATH_LABEL, ChoiceKind::named(&[]))
-        .defaulting_to(Breath::Quick);
-/// How far a line's loudness rises and falls; a little where left out.
-pub static RISE_AND_FALL: Setting<ChoiceKind<RiseAndFall>> =
-    Setting::new(generators::RISE_AND_FALL, MSG_RISE_AND_FALL_LABEL, ChoiceKind::named(&[]))
-        .defaulting_to(RiseAndFall::ALittle);
+/// The breath after a line, a note length.
+pub static BREATH: Setting<ListedRationalKind> = Setting::new(
+    generators::BREATH,
+    MSG_BREATH_LABEL,
+    ListedRationalKind::shown_by(breaths, breath_shown),
+)
+.defaulting_to(STARTING_BREATH)
+.drawn(ControlKind::GAUGE);
+/// How far a line's loudness rises to its main note and falls away: how much softer its last note is, in velocity.
+pub static RISE_AND_FALL: Setting<WholeKind> = Setting::new(
+    generators::RISE_AND_FALL,
+    MSG_RISE_AND_FALL_LABEL,
+    WholeKind::between(0, MAX_RISE_AND_FALL),
+)
+.defaulting_to(STARTING_RISE_AND_FALL)
+.drawn(ControlKind::GAUGE);
 
 /// A Phrasing's settings in its file's order, its page showing all but Enabled under its lines' heading.
 pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext> {

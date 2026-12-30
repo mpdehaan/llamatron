@@ -44,4 +44,7 @@ pub const MSG_SONG_WHAT: &str = "song ({name})";
 pub const MSG_PATTERN_WHAT: &str = "pattern ({name})";
 pub const MSG_SCALE_WHAT: &str = "scale ({name})";
 pub const MSG_GROOVE_WHAT: &str = "groove ({name})";
+pub const MSG_SCENE_WHAT: &str = "scene ({name})";
+pub const MSG_TRACK_WHAT: &str = "track ({name})";
+pub const MSG_PATTERN_GROUP_WHAT: &str = "pattern group ({name})";
 pub const MSG_CELL_LENGTH_WHAT: &str = "cell length";

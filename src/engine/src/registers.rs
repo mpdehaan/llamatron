@@ -13,7 +13,7 @@ use std::rc::Rc;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::{MersenneTwister, Rational};
 use llamatron_model::file::constants::file_format::DRAW_NAMES;
-use llamatron_model::objects::choices::step_direction::StepDirection;
+use llamatron_model::objects::choices::step_order::StepOrder;
 use llamatron_model::objects::song::draw_settings::{DrawDirection, DIRECTION, SLOTS};
 use llamatron_model::objects::song::Draw;
 
@@ -114,7 +114,7 @@ impl DrawPositions {
     fn next_of(&mut self, name: usize, count: usize, chooser: &mut MersenneTwister) -> usize {
         let DrawPositions { draws, rounds, taken, places, .. } = self;
         let direction = match draws[name].direction {
-            DrawDirection::Any | DrawDirection::Walk(StepDirection::Random) => {
+            DrawDirection::Any | DrawDirection::Walk(StepOrder::Random) => {
                 return chooser.randrange_to(count as i128) as usize;
             }
             DrawDirection::Serial => {

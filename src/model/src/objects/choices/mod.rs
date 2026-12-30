@@ -18,7 +18,7 @@ pub mod pattern_order;
 pub mod ramp;
 pub mod set_section;
 pub mod sound_engine;
-pub mod step_direction;
 pub mod step_dot;
+pub mod step_order;
 pub mod time_lengths;
 pub mod written_chord;

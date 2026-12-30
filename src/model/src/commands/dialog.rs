@@ -14,7 +14,7 @@ use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::text_limit::TextLimit;
 use llamatron_core::editing::typed::WholeRange;
 use llamatron_strings::text::window::ActionTitle;
-use llamatron_strings::{fill, named};
+use llamatron_strings::{fill, messages, named};
 
 use crate::commands::bars::{Bar, CONFIRM_BUTTONS, DIALOG_BUTTONS, NOTICE_BUTTONS};
 use crate::commands::pending_object::AnswerTitles;
@@ -165,11 +165,14 @@ impl Dialog {
         Dialog::new(title, message, Vec::new(), CONFIRM_BUTTONS)
     }
 
-    /// The question whether to delete something, its line under a title, answered Delete or Cancel.
-    pub(crate) fn deletion(title: &str, question: String) -> Dialog {
+    /// The question whether to delete something under a title that says its kind, such as "Delete song": a line that
+    /// asks it of the thing by its name, then a line for each thing the deletion does besides; answered Delete or
+    /// Cancel.
+    pub(crate) fn deletion(title: &str, what: &str, effects: Vec<String>) -> Dialog {
         let titles = AnswerTitles { accept: ActionTitle::DELETE, refuse: ActionTitle::CANCEL };
-        let dialog = Dialog::yes_no(title.to_string(), vec![question]);
-        Dialog { titles: Some(titles), ..dialog }
+        let question = named(messages::MSG_DELETE_QUESTION, &[(fill::WHAT, what.into())]);
+        let lines = std::iter::once(question).chain(effects).collect();
+        Dialog { titles: Some(titles), ..Dialog::yes_no(title.to_string(), lines) }
     }
 
     /// A question about a file under a title, its line a text filled with the file's name.

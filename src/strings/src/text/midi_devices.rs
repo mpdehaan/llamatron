@@ -18,19 +18,23 @@ pub const MSG_MONO: &str = "Mono";
 pub const MSG_STEREO: &str = "Stereo";
 /// The live level of one of the inputs a device plays into, by the input's number.
 pub const MSG_INPUT_LEVEL_LABEL: &str = "Level {number}";
-/// Whether to take a device out of this computer's.
-pub const MSG_DELETE_DEVICE_QUESTION: &str = "Delete global settings for {name}?";
+/// What a device deleted from this computer's is.
+pub const MSG_DEVICE_WHAT: &str = "global settings for {name}";
 /// A track's Device where this computer has no device of that name.
 pub const MSG_NOT_SET_UP: &str = "{name} (not set up)";
 
 /// What the file of the devices says of a value or a layout it cannot read.
 pub const ERR_NOT_DEVICES: &str = "expected a list of devices under devices at the top of the file";
 pub const ERR_NOT_A_DEVICE: &str = "expected a device's settings, got {data!r}";
-pub const ERR_MIDI_DEVICE_NOT_TEXT: &str = "midi_device must be the name of a MIDI output port, got {value!r}";
-pub const ERR_BAD_MIDI_CHANNEL: &str = "midi_channel must be an integer from {lowest} to {highest}, got {value!r}";
-pub const ERR_AUDIO_INPUT_NOT_TEXT: &str = "audio_input must be the name of a sound input, got {value!r}";
+pub const ERR_MIDI_DEVICE_NOT_TEXT: &str =
+    "midi_device must be the name of a MIDI output port, got {value!r}";
+pub const ERR_BAD_MIDI_CHANNEL: &str =
+    "midi_channel must be an integer from {lowest} to {highest}, got {value!r}";
+pub const ERR_AUDIO_INPUT_NOT_TEXT: &str =
+    "audio_input must be the name of a sound input, got {value!r}";
 pub const ERR_BAD_INPUTS: &str = "inputs must be one of: {choices}, got {value!r}";
-pub const ERR_BAD_FIRST_INPUT: &str = "first_input must be an integer from {lowest} to {highest}, got {value!r}";
+pub const ERR_BAD_FIRST_INPUT: &str =
+    "first_input must be an integer from {lowest} to {highest}, got {value!r}";
 pub const ERR_BAD_GAIN: &str = "gain must be an integer from {lowest} to {highest}, got {value!r}";
 /// Why an audio input is not heard, and the title of the dialog that says so.
 pub const ERR_INPUT_TITLE: &str = "Audio input not heard";
@@ -40,9 +44,11 @@ pub const ERR_MIDI_NOT_CONNECTED: &str = "MIDI device is not connected: {device}
 /// What Measure Latency says while its notes play, and where none of them is heard.
 pub const MSG_MEASURING: &str = "Measuring latency";
 pub const MSG_NOTHING_HEARD: &str = "No sound at the audio input";
-pub const ERR_INPUT_LACKS_CHANNELS: &str = "Maximum audio input exceeded on {device} (maximum {count})";
+pub const ERR_INPUT_LACKS_CHANNELS: &str =
+    "Maximum audio input exceeded on {device} (maximum {count})";
 pub const ERR_INPUT_NOT_OPENED: &str = "Audio input cannot be opened ({device}): {problem}";
-pub const ERR_INPUTS_NOT_ALLOWED: &str = "Audio inputs require Microphone access for llamatron (System Settings, Privacy & Security)";
+pub const ERR_INPUTS_NOT_ALLOWED: &str =
+    "Audio inputs require Microphone access for llamatron (System Settings, Privacy & Security)";
 pub const MSG_INPUT_IS_SILENT: &str = "Complete silence from audio input ({device}): Microphone access for llamatron may be off (System Settings, Privacy & Security)";
 /// The same two, where llamatron was started from another app, which is the one to allow.
 pub const ERR_INPUTS_NOT_ALLOWED_TO_APP: &str = "Audio inputs require Microphone access for {app}, which started llamatron (System Settings, Privacy & Security)";
@@ -56,4 +62,5 @@ pub static ERR_TRACKS_NEED_AUDIO_INPUT: &[&str] = &[
 pub const ERR_NO_MIDI_DEVICE: &str = "Device requires a MIDI device";
 /// Why a device cannot be saved, chosen or deleted.
 pub const ERR_DEVICE_USED_BY_TRACK: &str = "Device already in use: track ({name})";
-pub const ERR_DEVICES_NOT_READ: &str = "Devices cannot be changed, {path} is not readable: {problem}";
+pub const ERR_DEVICES_NOT_READ: &str =
+    "Devices cannot be changed, {path} is not readable: {problem}";

@@ -86,9 +86,9 @@ impl UiWindow {
         self.session.document.song().scene_index(scene)
     }
 
-    /// A click on one of Arrange's play buttons: where its light shows its scene or clip playing or waiting to start,
-    /// the button is its stop, and it stops; else the cursor goes to its scene or clip, or to the song's square, which
-    /// plays as Space plays it there.
+    /// A click on one of Arrange's play buttons: where its light shows its song, scene or clip playing or waiting to
+    /// start, the button is its stop, and it stops; else the cursor goes to its place, which plays as Space plays it
+    /// there.
     pub(crate) fn press_play_button(&mut self, place: Focus) {
         if self.play_light(&place).is_some_and(|state| state != UiLightState::Stopped) {
             self.session.stop();
@@ -99,10 +99,11 @@ impl UiWindow {
         }
     }
 
-    /// What the light of a scene's or a clip's play button shows; none for any other place.
+    /// What the light of the song's, a scene's or a clip's play button shows; none for any other place.
     fn play_light(&self, place: &Focus) -> Option<UiLightState> {
         let playing = UiPlayingNow::of(&self.session);
         match *place {
+            Focus::Corner => Some(playing.song_state()),
             Focus::SceneHeader(scene) => Some(playing.scene_state(self.scene_index(scene)?)),
             Focus::Clip { track, scene } => {
                 let index = self.session.document.song().clip_scene(scene, track)?;

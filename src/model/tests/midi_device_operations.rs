@@ -144,7 +144,7 @@ impl Studio {
         let scope = ReadScope::new(&self.set, &self.global, SONG)?;
         let request = Request::new(Target::Instrument(self.tracks[track].clone()));
         let asked = DELETE_DEVICE.dialog(scope, &request).expect("not refused");
-        asked.map(|dialog| dialog.title)
+        asked.map(|dialog| dialog.message.concat())
     }
 }
 

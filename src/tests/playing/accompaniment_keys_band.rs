@@ -89,8 +89,8 @@ fn short_beat_chords_strike_the_clips_own_chords_on_every_beat() {
     assert_eq!(played, expected);
 }
 
-/// An Accompaniment built into the player's track, as the track's Accompaniment tab sets one, walks the held chord
-/// through the chords track's chords as one built into the clip does (3543 A).
+/// An Accompaniment built into the player's track, as the track's Style tab sets one, walks the held chord through the
+/// chords track's chords as one built into the clip does.
 #[test]
 fn walking_bass_built_into_the_track_walks_through_the_chords_tracks_chords() {
     let style = AccompanimentStyle::WalkingBass;

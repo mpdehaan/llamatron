@@ -27,13 +27,13 @@ before, and `Ctrl+A` to Arrange.
 The Track page is divided into tabs. Where some do not fit, a black arrow at
 the right end of the row shows the next one with each click, and one at the
 left end the one before. A small gap sets the tabs apart in four groups: Track
-Settings, MIDI CCs, Chords to Accompaniment, and Timing and Phrasing.
+Settings, MIDI CCs, Chords to Style, and Timing and Phrasing.
 
 | Tab | What it holds |
 | --- | --- |
 | Track Settings | Name, Routing and Notes |
 | MIDI CCs | The CC numbers the track sends |
-| Chords, Arp, Accompaniment, Timing, Phrasing | Generators built into the track, off by default. Turn one on with Enabled, or with a click on the switch after the name of its tab: right and light is on, and left and black is off. A track that plays the built-in [Guitar](synths/oscillators/GUITAR.md#playing-style) has its Accompaniment always on. A drum track has no Chords, Accompaniment or Phrasing tab, and a kit no Arp. |
+| Chords, Arp, Style, Timing, Phrasing | Generators built into the track, off by default. Turn one on with Enabled, or with a click on the switch after the name of its tab: right and light is on, and left and black is off. A track that plays the built-in [Guitar](synths/oscillators/GUITAR.md#playing-style) has its Style always on. A drum track has no Chords, Style or Phrasing tab, and a kit no Arp. |
 
 A generator built into the track plays on every clip that does not use its own
 of the same kind. The tab lists the clips that do. See

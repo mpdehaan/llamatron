@@ -115,7 +115,7 @@ fn can_press(reader: &UiDescriptionReader, command: Command) -> bool {
     button.availability == Availability::Enabled
 }
 
-/// Delete pressed and its question answered with YES.
+/// Delete pressed, and Delete in its question.
 pub(super) fn delete_device(reader: &mut UiDescriptionReader) {
     press_button(reader, Command::DeleteDevice);
     reader.send(choose(Command::Yes));
@@ -507,7 +507,7 @@ fn delete_asks_and_changes_nothing_when_refused() {
     ];
     for refuse in answers {
         press_button(&mut reader, Command::DeleteDevice);
-        assert_eq!(reader.subwindow_title(), Some("Delete global settings for Bass synth?"));
+        assert_eq!(reader.subwindow_rows(), ["Delete global settings for Bass synth?"]);
         refuse(&mut reader);
         assert!(!reader.is_subwindow_open());
         assert_eq!(shown(&reader, MSG_DEVICE_LABEL), BASS_SYNTH);
@@ -516,9 +516,9 @@ fn delete_asks_and_changes_nothing_when_refused() {
     }
 }
 
-/// Delete answered with YES takes a device out of the list and leaves every track that uses it, in each of the set's
-/// songs, with none, a track on another device as it was. Undo gives the tracks their device's name back, not set up
-/// until its settings are saved again.
+/// Delete, and Delete in its question, takes a device out of the list and leaves every track that uses it, in each of
+/// the set's songs, with none, a track on another device as it was. Undo gives the tracks their device's name back, not
+/// set up until its settings are saved again.
 #[test]
 fn delete_takes_a_device_out_of_the_list_and_off_every_track() {
     let folder = fresh_folder();

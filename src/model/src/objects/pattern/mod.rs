@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A pattern as a set stores it: its count of steps, its settings, reached through their declarations
-//! (`pattern.get(&DIRECTION)`, `pattern.set(&GROUP, value)`), and its rows, each a list of a value a step, kept as
-//! each row's kind keeps them and written back leaving out the rows with nothing in them, so that files stay short; and
+//! (`pattern.get(&STEP_ORDER)`, `pattern.set(&GROUP, value)`), and its rows, each a list of a value a step, stored as
+//! each row's kind stores them and written back leaving out the rows with nothing in them, so that files stay short; and
 //! its operations of the whole pattern but its manipulations: Size, Load over, Entry size, asked as its field asks it,
 //! and Insert step and Remove step.
 
@@ -64,9 +64,9 @@ use crate::objects::pattern::notes::{scales_of_pattern, shown_pattern_name, valu
 use crate::objects::pattern::rows::{described, plain_data, Plain, RowStorage};
 use crate::objects::pattern::settings::pattern_layout;
 pub use crate::objects::pattern::settings::{
-    entry_size_above, grouping_played, time_signature_played, PatternContext, DIRECTION,
-    ENTRY_SIZE, FADE_IN, FADE_IN_APPLY, FADE_OUT, FADE_OUT_APPLY, GROUP, GROUPING, MAX_STEP_SIZE,
-    STEP_SIZE, TIME_SIGNATURE, WORDS,
+    entry_size_above, grouping_played, time_signature_played, PatternContext, ENTRY_SIZE, FADE_IN,
+    FADE_IN_APPLY, FADE_OUT, FADE_OUT_APPLY, GROUP, GROUPING, MAX_STEP_SIZE, STEP_ORDER, STEP_SIZE,
+    TIME_SIGNATURE, WORDS,
 };
 use crate::objects::pattern::step_checks::taken_step_at;
 use crate::objects::pattern::whole_pattern::{

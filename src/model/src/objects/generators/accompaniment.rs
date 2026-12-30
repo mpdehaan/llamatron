@@ -63,7 +63,7 @@ const MIN_GUITAR_STRINGS: i64 = 3;
 const MAX_GUITAR_STRINGS: i64 = 6;
 
 pub const MSG_DIRECTION_LABEL: &str = "Direction";
-pub const MSG_TAB_LABEL: &str = "Accompaniment";
+pub const MSG_TAB_LABEL: &str = "Style";
 pub const MSG_MODE_LABEL: &str = "Mode";
 pub const MSG_GUITAR: &str = "guitar";
 pub const MSG_STRUM: &str = "strum";

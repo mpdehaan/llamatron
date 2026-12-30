@@ -10,11 +10,11 @@ description: |-
 
   Scene 1, as written: four lines of two bars, each ending on a note held for a bar. Every note
   is as loud as the next and there is no room for air between the lines.
-  Scene 2, a deep breath: each line's last note stops a quarter note early. No note is left out.
-  Scene 3, rise and fall: each line starts softer, grows to its held note and no further.
-  Scene 4, the verse sung: a quick breath and a little rise and fall, which is what a new
-  Phrasing starts with.
-  Scene 5, the chorus sung: a deep breath and a lot of rise and fall.
+  Scene 2, Breath at 1/4: each line's last note stops a quarter note early. No note is left out.
+  Scene 3, Rise and fall at 39: each line starts softer, grows to its held note and no further.
+  Scene 4, the verse sung: Breath at 1/8 and Rise and fall at 18, which is what a new Phrasing
+  starts with.
+  Scene 5, the chorus sung: Breath at 1/4 and Rise and fall at 39.
 
   Try it: open scene 4's lead clip, go to its Phrasing tab and change one setting at a time while
   scene 4 plays.
@@ -110,8 +110,8 @@ songs:
 
     scenes:
       - { id: 1, name: as written }
-      - { id: 2, name: "breath: deep" }
-      - { id: 3, name: "rise and fall: a lot" }
+      - { id: 2, name: "breath: 1/4" }
+      - { id: 3, name: "rise and fall: 39" }
       - { id: 4, name: "verse, sung" }
       - { id: 5, name: "chorus, sung" }
 
@@ -122,13 +122,13 @@ songs:
       - [1, 4, { patterns: [kick], loop: true }]
       - [1, 5, { patterns: [snare], loop: true }]
       - [1, 6, { patterns: [hats], loop: true }]
-      - [2, 1, { patterns: [verse tune], built_in: { phrasing: { enabled: true, breath: deep, rise_and_fall: none } } }]
+      - [2, 1, { patterns: [verse tune], built_in: { phrasing: { enabled: true, breath: 1/4, rise_and_fall: 0 } } }]
       - [2, 2, { patterns: [verse keys] }]
       - [2, 3, { patterns: [verse bass] }]
       - [2, 4, { patterns: [kick], loop: true }]
       - [2, 5, { patterns: [snare], loop: true }]
       - [2, 6, { patterns: [hats], loop: true }]
-      - [3, 1, { patterns: [verse tune], built_in: { phrasing: { enabled: true, breath: none, rise_and_fall: a lot } } }]
+      - [3, 1, { patterns: [verse tune], built_in: { phrasing: { enabled: true, breath: 0, rise_and_fall: 39 } } }]
       - [3, 2, { patterns: [verse keys] }]
       - [3, 3, { patterns: [verse bass] }]
       - [3, 4, { patterns: [kick], loop: true }]
@@ -140,7 +140,7 @@ songs:
       - [4, 4, { patterns: [kick], loop: true }]
       - [4, 5, { patterns: [snare], loop: true }]
       - [4, 6, { patterns: [hats], loop: true }]
-      - [5, 1, { patterns: [chorus tune], built_in: { phrasing: { enabled: true, breath: deep, rise_and_fall: a lot } } }]
+      - [5, 1, { patterns: [chorus tune], built_in: { phrasing: { enabled: true, breath: 1/4, rise_and_fall: 39 } } }]
       - [5, 2, { patterns: [chorus keys] }]
       - [5, 3, { patterns: [chorus bass] }]
       - [5, 4, { patterns: [kick], loop: true }]

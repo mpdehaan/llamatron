@@ -20,8 +20,8 @@ use llamatron_session::dragging::LandingKind;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::text::labels::{
-    MSG_DETAILS_TAB, MSG_DIRECTION_LABEL, MSG_SET_DEFAULTS_TAB, MSG_SET_INFO_TAB,
-    MSG_SONG_SETTINGS_TAB,
+    MSG_DETAILS_TAB, MSG_SET_DEFAULTS_TAB, MSG_SET_INFO_TAB, MSG_SONG_SETTINGS_TAB,
+    MSG_STEP_ORDER_LABEL,
 };
 use llamatron_ux::description::details::UiDetailsDescription;
 use llamatron_ux::testing::constants::{ENGINE_FIELD, TEST_SCENE, TEST_TRACK};
@@ -248,7 +248,7 @@ pub(crate) fn a_scrolled_box_stays_where_it_is_as_the_cursor_leaves_it(tour: &mu
     tour.press(&[LARGER_TYPE; STEPS_TO_THE_LARGEST_TYPE]);
     tour.click(MSG_DETAILS_TAB);
     // The click opens the row's picker, which ESC closes.
-    tour.click(MSG_DIRECTION_LABEL);
+    tour.click(MSG_STEP_ORDER_LABEL);
     tour.press(&[ESCAPE]);
     let with_cursor = tab_box_scrolled(tour);
     tour.press(&[UP, DOWN, DOWN]);

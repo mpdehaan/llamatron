@@ -18,8 +18,8 @@ use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::{errors, labels};
 
 use crate::constants::tabs;
-use crate::file::constants::file_format::{DrawDirectionWords, DrawWords, StepDirectionWords};
-use crate::objects::choices::step_direction::StepDirection;
+use crate::file::constants::file_format::{DrawDirectionWords, DrawWords, StepOrderWords};
+use crate::objects::choices::step_order::StepOrder;
 use crate::objects::song::Draw;
 
 /// The lowest value of a draw's slot.
@@ -34,8 +34,8 @@ pub const MAX_DRAW_SLOTS: i64 = 64;
 /// The order a draw takes its slots in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DrawDirection {
-    /// In the order a pattern's steps would play in that direction.
-    Walk(StepDirection),
+    /// As a pattern's steps would play in that order.
+    Walk(StepOrder),
     /// Each filled slot once, in a random order, before any again.
     Serial,
     /// Any filled slot, each time.
@@ -44,26 +44,26 @@ pub enum DrawDirection {
 
 impl ClosedSet for DrawDirection {
     const ALL: &'static [DrawDirection] = &[
-        DrawDirection::Walk(StepDirection::Forward),
-        DrawDirection::Walk(StepDirection::ReverseA),
-        DrawDirection::Walk(StepDirection::ReverseB),
-        DrawDirection::Walk(StepDirection::Alternate),
-        DrawDirection::Walk(StepDirection::Pendulum),
-        DrawDirection::Walk(StepDirection::Random),
-        DrawDirection::Walk(StepDirection::Brownian),
-        DrawDirection::Walk(StepDirection::Eitherway),
+        DrawDirection::Walk(StepOrder::Forward),
+        DrawDirection::Walk(StepOrder::ReverseA),
+        DrawDirection::Walk(StepOrder::ReverseB),
+        DrawDirection::Walk(StepOrder::Alternate),
+        DrawDirection::Walk(StepOrder::Pendulum),
+        DrawDirection::Walk(StepOrder::Random),
+        DrawDirection::Walk(StepOrder::Brownian),
+        DrawDirection::Walk(StepOrder::Eitherway),
         DrawDirection::Serial,
         DrawDirection::Any,
     ];
     const WORDS: &'static [&'static str] = &[
-        StepDirectionWords::FORWARD,
-        StepDirectionWords::REVERSE_A,
-        StepDirectionWords::REVERSE_B,
-        StepDirectionWords::ALTERNATE,
-        StepDirectionWords::PENDULUM,
-        StepDirectionWords::RANDOM,
-        StepDirectionWords::BROWNIAN,
-        StepDirectionWords::EITHERWAY,
+        StepOrderWords::FORWARD,
+        StepOrderWords::REVERSE_A,
+        StepOrderWords::REVERSE_B,
+        StepOrderWords::ALTERNATE,
+        StepOrderWords::PENDULUM,
+        StepOrderWords::RANDOM,
+        StepOrderWords::BROWNIAN,
+        StepOrderWords::EITHERWAY,
         DrawDirectionWords::SERIAL,
         DrawDirectionWords::ANY,
     ];

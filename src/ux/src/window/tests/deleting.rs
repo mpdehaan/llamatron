@@ -1,10 +1,10 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! How a person deletes in the sidebar's lists: a pattern no clip plays goes at once (3456); a pattern clips play is
-//! asked about first, the question counting the clips, YES taking it out of them (3455 A); Bksp on a group's heading
-//! asks to delete every pattern of the group, warning of the clips they play in; and the cursor then stands on the
-//! next row, else the row before, else the foot's Add.
+//! How a person deletes in the sidebar's lists: a pattern no clip plays goes at once; a pattern clips play is asked
+//! about first, the question counting the clips, Delete taking it out of them; Bksp on a group's heading asks to delete
+//! every pattern of the group, warning of the clips they play in; and the cursor is then on the next row, else the row
+//! before, else the foot's Add.
 
 use llamatron_model::commands::command::Command;
 use llamatron_model::objects::setlist::uses::{clips_playing, counted};
@@ -14,11 +14,12 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::KeyRegion;
 use llamatron_strings::shown::{section_heading, SectionState};
-use llamatron_strings::text::legends::MSG_PATTERN_WHAT;
+use llamatron_strings::text::legends::{MSG_PATTERN_GROUP_WHAT, MSG_PATTERN_WHAT};
 use llamatron_strings::text::messages::{
-    MSG_CLIPS_COUNTED, MSG_DELETE_GROUP_QUESTION, MSG_DELETE_QUESTION, MSG_GROUP_USED_IN_CLIPS,
+    MSG_CLIPS_COUNTED, MSG_DELETE_PATTERN_TITLE, MSG_DELETE_QUESTION, MSG_GROUP_USED_IN_CLIPS,
     MSG_USED_IN,
 };
+use llamatron_strings::text::window::ActionTitle;
 use llamatron_strings::{fill, named};
 
 use crate::testing::constants::{ADD_KEY, UNDO_KEY};
@@ -69,15 +70,10 @@ fn played_pattern(reader: &UiDescriptionReader) -> (String, usize) {
     played.expect("a clip of the tests' set plays a pattern")
 }
 
-/// The question deleting a pattern asks, naming it.
-fn pattern_question(name: &str) -> String {
-    let what = named(MSG_PATTERN_WHAT, &[(fill::NAME, name.into())]);
+/// The line that asks whether to delete a thing of a kind, by the words for one of the kind and its name.
+fn question(kind: &str, name: &str) -> String {
+    let what = named(kind, &[(fill::NAME, name.into())]);
     named(MSG_DELETE_QUESTION, &[(fill::WHAT, what.as_str().into())])
-}
-
-/// The question deleting a group asks, naming it.
-fn group_question(group: &str) -> String {
-    named(MSG_DELETE_GROUP_QUESTION, &[(fill::NAME, group.into())])
 }
 
 /// Bksp on a pattern no clip plays deletes it at once, asking nothing, as one undo step.
@@ -92,7 +88,7 @@ fn bksp_on_a_pattern_no_clip_plays_deletes_it_without_a_question_as_one_undo_ste
     assert!(setlist(&reader).pattern(FIRST_ADDED).is_some(), "one undo brings it back");
 }
 
-/// Bksp on a pattern clips play asks first, naming it, its second line counting the clips; YES deletes it and takes
+/// Bksp on a pattern clips play asks first, naming it, its second line counting the clips; Delete deletes it and takes
 /// it out of every clip, as one undo step.
 #[test]
 fn bksp_on_a_pattern_clips_play_asks_counting_its_clips_and_yes_takes_it_out_of_them() {
@@ -100,13 +96,13 @@ fn bksp_on_a_pattern_clips_play_asks_counting_its_clips_and_yes_takes_it_out_of_
     let (played, clips) = played_pattern(&reader);
     assert!(reader.click(&played, UiClickCount::Single));
     reader.press(Key::Backspace);
-    assert_eq!(reader.subwindow_title(), Some(pattern_question(&played).as_str()));
+    assert_eq!(reader.subwindow_title(), Some(MSG_DELETE_PATTERN_TITLE));
     let uses = counted(clips, MSG_CLIPS_COUNTED);
     let line = named(MSG_USED_IN, &[(fill::USES, uses.as_str().into())]);
-    assert_eq!(reader.subwindow_rows(), [line]);
+    assert_eq!(reader.subwindow_rows(), [question(MSG_PATTERN_WHAT, &played), line]);
     reader.press(Key::Enter);
     let names = std::slice::from_ref(&played);
-    assert!(setlist(&reader).pattern(&played).is_none(), "YES deletes the pattern");
+    assert!(setlist(&reader).pattern(&played).is_none(), "Delete deletes the pattern");
     assert_eq!(clips_playing(setlist(&reader), names), 0, "no clip plays it");
     assert_eq!(setlist(&reader).check_references(), Ok(()), "nothing names it");
     reader.press(UNDO_KEY);
@@ -127,7 +123,7 @@ fn esc_on_the_question_about_a_pattern_clips_play_deletes_nothing() {
     assert_eq!(*setlist(&reader), before, "the set stays as it was");
 }
 
-/// Bksp on a group's heading asks to delete the group, naming it, warning of the clips its patterns play in; YES
+/// Bksp on a group's heading asks to delete the group, naming it, warning of the clips its patterns play in; Delete
 /// deletes every pattern of the group, taking each out of its clips, as one undo step.
 #[test]
 fn bksp_on_a_groups_heading_asks_warning_of_its_clips_and_yes_deletes_its_patterns() {
@@ -138,10 +134,11 @@ fn bksp_on_a_groups_heading_asks_warning_of_its_clips_and_yes_deletes_its_patter
     let clips = clips_playing(setlist(&reader), &patterns);
     assert!(clips > 0, "the group's patterns play in clips");
     reader.press(Key::Backspace);
-    assert_eq!(reader.subwindow_title(), Some(group_question(GROUP).as_str()));
-    assert_eq!(reader.subwindow_rows(), [counted(clips, MSG_GROUP_USED_IN_CLIPS)]);
+    assert_eq!(reader.subwindow_title(), Some(ActionTitle::DELETE_GROUP));
+    let warning = counted(clips, MSG_GROUP_USED_IN_CLIPS);
+    assert_eq!(reader.subwindow_rows(), [question(MSG_PATTERN_GROUP_WHAT, GROUP), warning]);
     reader.press(Key::Enter);
-    assert!(setlist(&reader).patterns_in(Some(GROUP)).is_empty(), "YES deletes its patterns");
+    assert!(setlist(&reader).patterns_in(Some(GROUP)).is_empty(), "Delete deletes its patterns");
     assert_eq!(clips_playing(setlist(&reader), &patterns), 0, "no clip plays them");
     assert!(!setlist(&reader).pattern_groups().iter().any(|group| group == GROUP));
     reader.press(UNDO_KEY);
@@ -159,8 +156,8 @@ fn bksp_on_a_group_no_clip_plays_asks_without_a_warning_and_esc_deletes_nothing(
     assert!(reader.click(&section_heading(NEW_GROUP, SectionState::Open), UiClickCount::Single));
     let before = setlist(&reader).clone();
     reader.press(Key::Backspace);
-    assert_eq!(reader.subwindow_title(), Some(group_question(NEW_GROUP).as_str()));
-    assert!(reader.subwindow_rows().is_empty(), "no warning: {:?}", reader.subwindow_rows());
+    let asked = question(MSG_PATTERN_GROUP_WHAT, NEW_GROUP);
+    assert_eq!(reader.subwindow_rows(), [asked], "the question, and no warning");
     reader.press(Key::Escape);
     assert_eq!(*setlist(&reader), before, "the set stays as it was");
 }

@@ -7,7 +7,7 @@
 use llamatron_core::editing::listing::{ListAction, ListActionKind, ListActionRequest};
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_strings::errors;
-use llamatron_strings::text::messages::MSG_DELETE_SONG_TITLE;
+use llamatron_strings::text::messages::{MSG_DELETE_PATTERN_TITLE, MSG_DELETE_SONG_TITLE};
 
 use super::Setlist;
 use crate::file::constants::file_format::SetSectionWords;
@@ -17,7 +17,7 @@ use crate::file::constants::file_format::SetSectionWords;
 pub enum UsedItemDeletion {
     /// Refused until nothing uses the item.
     Refused,
-    /// The item is taken out of everything that uses it, the question counting what does (3455 A, 3690 A).
+    /// The item is taken out of everything that uses it, the question counting what does.
     TakenOut,
 }
 
@@ -80,8 +80,7 @@ impl Setlist {
     }
 
     /// What deleting an item of a section that something uses does: a pattern is taken out of the clips that play it,
-    /// and anything else is refused until nothing uses it. An item nothing uses is deleted without a question (3456).
-    /// A pattern is used where a clip of any song plays it: the patterns every song shares (Global) are not built yet,
+    /// and anything else is refused until nothing uses it. An item nothing uses is deleted without a question. A pattern is used where a clip of any song plays it: the patterns every song shares (Global) are not built yet,
     /// so no pattern is used by being global.
     pub fn deletion_of_used(section: &str) -> UsedItemDeletion {
         match section {
@@ -90,11 +89,18 @@ impl Setlist {
         }
     }
 
-    /// The title of the question asked before an item of a section that nothing uses is deleted: a song's, which
-    /// contains a whole arrangement; none for the sections of the sidebar's lists, whose unused items go without a
-    /// question (3456).
-    pub fn unused_deletion_title(section: &str) -> Option<&'static str> {
-        (section == SetSectionWords::SONGS).then_some(MSG_DELETE_SONG_TITLE)
+    /// Whether an item of a section that nothing uses is asked about before it is deleted: a song is, which contains a
+    /// whole arrangement; an unused item of the sidebar's lists goes without a question.
+    pub fn is_unused_deletion_asked(section: &str) -> bool {
+        section == SetSectionWords::SONGS
+    }
+
+    /// The title of the question whether to delete an item of a section: a pattern's, else a song's.
+    pub fn deletion_title(section: &str) -> &'static str {
+        match section {
+            SetSectionWords::PATTERNS => MSG_DELETE_PATTERN_TITLE,
+            _ => MSG_DELETE_SONG_TITLE,
+        }
     }
 
     /// Whether a list of a section offers an action.

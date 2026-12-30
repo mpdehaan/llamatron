@@ -7,9 +7,7 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::Rational;
-use llamatron_model::objects::generators::phrasing::{
-    Breath, RiseAndFall, BREATH, LINE_BARS, RISE_AND_FALL,
-};
+use llamatron_model::objects::generators::phrasing::{BREATH, LINE_BARS, RISE_AND_FALL};
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_strings::errors;
 use llamatron_strings::utils::pairs::push_onto;
@@ -19,41 +17,35 @@ use crate::error::{RenderError, Rendered};
 use crate::generators::parts::{parts_of, ClipEvent};
 use crate::units::HALVES;
 
-/// A deep breath's length, a quarter of a whole note.
-const DEEP_BREATH_DIVISOR: i128 = 4;
-/// A quick breath, an eighth note; how much louder a line's main note is, a lot and a little, in velocity; and the line's
-/// loudness, in fifths of its depth, at its first note and its last.
-const QUICK_BREATH_DIVISOR: i128 = 8;
-const DEEP_RISE: i128 = 22;
-const GENTLE_RISE: i128 = 10;
-const FIFTHS: i128 = 5;
-const START_HEIGHT: i128 = -2;
-const END_HEIGHT: i128 = -4;
+/// A line's loudness, as a share of its depth: at its first note, at its last, at its main note, and what a note on a
+/// bar's start adds.
+const START_HEIGHT: Rational = Rational::from_lowest_terms(-2, 5);
+const END_HEIGHT: Rational = Rational::from_lowest_terms(-4, 5);
+const MAIN_HEIGHT: Rational = Rational::whole(1);
+const BAR_START_RISE: Rational = Rational::from_lowest_terms(1, 5);
 
 pub(crate) struct Phrasing {
     line: Rational,
     bar: Rational,
     breath: Rational,
-    depth: i128,
+    /// The velocity that a height of one stands for.
+    depth: Rational,
 }
 
 impl Phrasing {
     pub(crate) fn of(settings: &GeneratorSettings, bar: Rational) -> Rendered<Phrasing> {
         let line_bars = i128::from(settings.get(&LINE_BARS));
-        let breath = match settings.get(&BREATH) {
-            Breath::NoBreath => Rational::ZERO,
-            Breath::Deep => Rational::new(1, DEEP_BREATH_DIVISOR),
-            Breath::Quick => Rational::new(1, QUICK_BREATH_DIVISOR),
-        };
-        let depth = match settings.get(&RISE_AND_FALL) {
-            RiseAndFall::Flat => 0,
-            RiseAndFall::ALot => DEEP_RISE,
-            RiseAndFall::ALittle => GENTLE_RISE,
-        };
         if line_bars <= 0 {
             return Err(RenderError::Refused(errors::ERR_PHRASING_LINES_TOO_SHORT.to_string()));
         }
-        Ok(Phrasing { line: bar * Rational::whole(line_bars), bar, breath, depth })
+        // Rise and fall is how much softer the last note is than the main one.
+        let fall = Rational::whole(settings.get(&RISE_AND_FALL).into());
+        Ok(Phrasing {
+            line: bar * Rational::whole(line_bars),
+            bar,
+            breath: settings.get(&BREATH),
+            depth: fall / (MAIN_HEIGHT - END_HEIGHT),
+        })
     }
 
     pub(crate) fn generate(&self, clip: &Clip) -> Rendered<Clip> {
@@ -86,7 +78,7 @@ impl Phrasing {
 
     /// A line risen to its main note and fallen away, a note on a bar's start a little louder.
     fn shape_loudness(&self, parts: &mut [ClipEvent], line: &[usize]) {
-        if self.depth == 0 {
+        if self.depth == Rational::ZERO {
             return;
         }
         let main = parts[self.main_note(parts, line)].start;
@@ -99,19 +91,17 @@ impl Phrasing {
                 (start - first) / (last - first)
             }
         };
-        let one = Rational::whole(1);
         for place in line {
             let start = parts[*place].start;
             let mut height = if start <= main {
-                let starting = Rational::new(START_HEIGHT, FIFTHS);
-                starting + (one - starting) * share(start, first, main)
+                START_HEIGHT + (MAIN_HEIGHT - START_HEIGHT) * share(start, first, main)
             } else {
-                one + (Rational::new(END_HEIGHT, FIFTHS) - one) * share(start, main, last)
+                MAIN_HEIGHT + (END_HEIGHT - MAIN_HEIGHT) * share(start, main, last)
             };
             if (start / self.bar).is_whole() {
-                height = height + Rational::new(1, FIFTHS);
+                height = height + BAR_START_RISE;
             }
-            parts[*place].louder_by(((height - one) * Rational::whole(self.depth)).round() as i64);
+            parts[*place].louder_by(((height - MAIN_HEIGHT) * self.depth).round() as i64);
         }
     }
 

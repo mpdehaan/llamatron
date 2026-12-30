@@ -13,10 +13,10 @@ use llamatron_engine::realizer::TEST_SEED;
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::Target;
 use llamatron_model::file::constants::file_format::{PatternRowWords, NOTE_LETTERS};
-use llamatron_model::objects::choices::step_direction::StepDirection;
+use llamatron_model::objects::choices::step_order::StepOrder;
 use llamatron_model::objects::pattern::rows::RowKind;
 use llamatron_model::objects::pattern::step_rows::{StepWrite, WRITE_STEP};
-use llamatron_model::objects::pattern::DIRECTION;
+use llamatron_model::objects::pattern::STEP_ORDER;
 use llamatron_model::objects::song::clip_patterns::patterns_for_track;
 use llamatron_model::objects::song::DEFAULT_VELOCITY;
 use llamatron_model::pages::chord_lists::ChordList;
@@ -604,17 +604,17 @@ const FRAMES_READ: usize = 100;
 /// Two readings one after the other.
 const READINGS_SIDE_BY_SIDE: usize = 2;
 
-/// A pattern in Brownian, which chooses each next step as it plays: while its Listen plays, the play head stands on
-/// the step playing, wherever the walk jumps, and sweeps forward across each step as it plays (the user, 2026-12-17).
+/// A pattern in Brownian, which chooses each next step as it plays: while its Listen plays, the play head is on the step
+/// playing, wherever the walk jumps, and sweeps forward across each step as it plays.
 #[test]
-fn the_play_head_follows_a_jumping_direction_step_by_step() {
+fn the_play_head_follows_a_jumping_step_order_step_by_step() {
     let (mut window, name) = on_grid();
     let clock = TestClock::default();
     window.session.playback.use_test_clock(&clock);
     window.session.playback.seed_plays(TEST_SEED);
     window.session.document.change_set(|setlist| {
         let pattern = setlist.pattern_mut(&name).expect("the pattern");
-        pattern.set(&DIRECTION, Some(StepDirection::Brownian)).expect("a direction it takes");
+        pattern.set(&STEP_ORDER, Some(StepOrder::Brownian)).expect("an order it takes");
     });
     window.perform(choose(Command::Listen));
     let mut read = Vec::new();

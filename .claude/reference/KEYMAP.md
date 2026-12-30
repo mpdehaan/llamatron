@@ -77,8 +77,8 @@ is fixed.
   scene's clips, asking first, or the clip at once
 - Anywhere, while something plays: `L` stops it, and loops nothing until pressed again
 - Mouse: a click puts the cursor; a double click opens; a click on a scene's or a clip's play button plays it, or
-  stops it while it plays; a click on the corner's play triangle plays the song from its first scene, and one on its
-  eighth notes opens the song's page; a scene's or a track's name dragged onto another of its kind moves it; a clip dragged onto an
+  stops it while it plays; a click on the corner's play triangle plays the song from its first scene, or stops it while
+  it plays, and one on its eighth notes opens the song's page; a scene's or a track's name dragged onto another of its kind moves it; a clip dragged onto an
   empty cell of a track of its kind moves there; a pattern dragged
   from the sidebar onto a cell puts a clip of it there or has the cell's clip play it; a scale dragged onto a clip, a
   scene or the corner sets its Scale, and a groove dragged onto a scene, a track or the corner its Groove.
@@ -91,7 +91,7 @@ is fixed.
 - `ENTER` opens the row's page · Up and Down move, after a click showing each row's page as they go · `Ctrl+N`
   (3404; in the search box, the box's own) or the foot's Add adds (Patterns: a melodic pattern by the name typed, in no group; Scales: a scale; Grooves: a
   groove) · `N` Rename · `Ctrl+C` Copy · `Bksp` Delete (an item nothing uses
-  at once, 3456; a pattern clips play asks first, its second line `Used in N clips`, YES taking it out of them, a clip
+  at once, 3456; a pattern clips play asks first, its second line `Used in N clips`, Delete taking it out of them, a clip
   left with no pattern going, 3455 A; anything else
   in use refused, listing its uses); after a deletion the list's cursor goes to the next row, else the row before,
   else, the list empty, the keys to the foot's Add · typing in the search box narrows the list
@@ -99,8 +99,8 @@ is fixed.
   pattern under the cursor left in its own; a name another group has refused, and `ungrouped`, "the name
   (ungrouped) is reserved", 3403 A) · on a group's heading in the
   list, `Space` or `ENTER` open/close, as a click on its `▾` or `▸` mark does, `N` Rename group, as a double click on
-  its name does (a click on the name only moves the cursor there), `Bksp` Delete group (asks `DELETE Pattern Group
-  (name)?`, warning `Warning: patterns are used in N clips` where clips play them; YES deletes every pattern of the
+  its name does (a click on the name only moves the cursor there), `Bksp` Delete group (asks `Delete pattern group
+  (name)?`, warning `Warning: patterns are used in N clips` where clips play them; Delete deletes every pattern of the
   group, taking each out of its clips); a pattern dragged onto a group's heading, folded or
   open, or among its patterns joins that group, and under `ungrouped` leaves its own, the heading outlined heavy while
   it is carried
@@ -124,8 +124,8 @@ tabs, a scale's, a draw's and a mixer's page, a pattern's Details tab.
 - Up and Down pick a field; Left and Right move along a line, then to the column beside it
 - `Tab` and `Shift+Tab` Next tab: the tab after and before, round past either end, on every page of more than one tab
 - `PgDn` and `PgUp` Scroll: the page down and up by what its area shows, on every page while the keys are on it
-- `[` and `]` step a value (adjust); the steps of a gauge, and those through the presets of an instrument or of an
-  Accompaniment's guitar, are one undo step until the cursor leaves the field or something else changes · digits type a
+- `[` and `]` step a value (adjust); the steps of a gauge, and those through the presets of an instrument or of a
+  Style's guitar, are one undo step until the cursor leaves the field or something else changes · digits type a
   number · `ENTER` types or opens a choice's picker · `Space` or `ENTER` flips a toggle · `Bksp` gives the setting back
   to its default or to the level above (clear)
 - `N` Rename, on a page that shows a name: the box that names what the page shows, wherever its cursor is
@@ -150,7 +150,7 @@ tabs, a scale's, a draw's and a mixer's page, a pattern's Details tab.
 
 ## Own Editors
 
-A row of steps edited on a page of its own: a Timing part's steps, an Arp's offsets and an Accompaniment's bar, opened
+A row of steps edited on a page of its own: a Timing part's steps, an Arp's offsets and a Style's bar, opened
 by `ENTER` on their fields, a groove's page, its cells, and the row of slots under a draw's settings, where Down from
 Slots and a click on a slot go.
 
@@ -180,7 +180,7 @@ Slots and a click on a slot go.
 ## Pattern Page
 
 Tabs: Roll and Grid (melodic and drum voice) or Kit (drum kit), then Details and Fades. `Tab` and `Shift+Tab` Next tab, as on
-every page with tabs. Down from the tab goes to the pattern's fields over the drawing (Steps, Step size, Kind, Direction over
+every page with tabs. Down from the tab goes to the pattern's fields over the drawing (Steps, Step size, Kind, Step order over
 Time, Scale, Entry; on the Roll also Chords from and Compare with after Entry), each edited as on Details, and Down
 from their lower row into the drawing; Up from the drawing's top goes to the fields, from their upper row to the tab;
 Left from the drawing's first step to the sidebar. `Home`, `End` the first and last step; in the Grid `PgUp`, `PgDn` the
@@ -238,7 +238,7 @@ dragged from the sidebar onto Compare with is chosen.
 - The window Songs: Up and Down move along the songs, then to `+ Song` · `ENTER` turns to the song, or on `+ Song` adds
   one · `Ctrl+N` adds a song · `N` renames · `Ctrl+C` copies · `Bksp` deletes, asking first, as a click on the row's
   `del` does · a click on a song turns to it · `ESC`, its X or a click outside it closes it
-- A question: Left and Right move between YES and NO, or Delete and Cancel · `ENTER` answers · `ESC` refuses
+- A question: Left and Right move between YES and NO, or, of one that deletes, Delete and Cancel · `ENTER` answers · `ESC` refuses
 - The question before quitting or a new set, and the one before a file is replaced: Left and Right move along its buttons
   · `ENTER` presses the one the cursor is on · `ESC` Cancel
 - The dialog that chooses a file or a folder (Open, Save, Import MIDI, an export): typing goes to Name · Up and Down move

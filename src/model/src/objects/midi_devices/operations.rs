@@ -7,7 +7,7 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
 use llamatron_strings::text::window::ActionTitle;
-use llamatron_strings::{fill, midi_devices, named};
+use llamatron_strings::{fill, messages, midi_devices, named};
 
 use super::settings::NAME;
 use super::MidiDevice;
@@ -47,8 +47,8 @@ fn delete_device_question(
 ) -> Result<Option<Dialog>, Refused> {
     let Target::Instrument(instrument) = target else { return Ok(None) };
     let question = |name: String| {
-        let title = named(midi_devices::MSG_DELETE_DEVICE_QUESTION, &[(fill::NAME, name.into())]);
-        Dialog::yes_no(title, Vec::new())
+        let what = named(midi_devices::MSG_DEVICE_WHAT, &[(fill::NAME, name.into())]);
+        Dialog::deletion(messages::MSG_DELETE_DEVICE_TITLE, &what, Vec::new())
     };
     Ok(device_name(scope.setlist(), instrument).map(question))
 }

@@ -2,13 +2,13 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A clip that lists a brownian pattern three times and then a forward one wanders through the first for three passes
-//! and ends with the second in order, as each pattern plays in its own Step direction.
+//! and ends with the second in order, as each pattern plays in its own Step order.
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::SetSectionWords;
-use llamatron_model::objects::choices::step_direction::StepDirection;
+use llamatron_model::objects::choices::step_order::StepOrder;
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_model::objects::pattern::DIRECTION;
+use llamatron_model::objects::pattern::STEP_ORDER;
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_playback::constants::spec;
@@ -28,7 +28,7 @@ const PAIR: usize = 2;
 #[test]
 fn a_brownian_pattern_listed_three_times_wanders_and_a_forward_one_after_it_ends_in_order() {
     let mut wandering = pattern_of(&WANDERING_DEGREES, &[]);
-    wandering.set(&DIRECTION, Some(StepDirection::Brownian)).expect("a direction it takes");
+    wandering.set(&STEP_ORDER, Some(StepOrder::Brownian)).expect("an order it takes");
     let mut set = song_of_pattern(wandering, TrackType::Normal, Instrument::off());
     let ending = Item::Pattern(pattern_of(&ENDING_DEGREES, &[]));
     set.add_item(SetSectionWords::PATTERNS, test_names::AFTER, ending).expect("the ending");

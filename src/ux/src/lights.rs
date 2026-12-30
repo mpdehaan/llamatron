@@ -69,13 +69,13 @@ pub struct UiClock {
     pub hint: String,
 }
 
-/// The clock, blank while nothing plays, every light's state, the time in every scene's header, whether anything plays or blinks, the dot
-/// across the page's drawing, a part of a dot included, where its play head is, the dot across the whole pattern drawn
-/// small where that one's is, and whether what the page shows changed with no input, as where the drawing scrolled to
-/// follow the play head or a picture arrived, so that the page asks for its description again; and what the instrument
-/// whose page is shown plays, none where it has played nothing or another page is shown, with how many segments of the
-/// bar of each of its audio inputs are lit, and where its newest note is on the pictures of its parts, none while no
-/// note sounds.
+/// The clock, blank while nothing plays, every light's state, the time in every scene's header, whether anything plays or
+/// blinks, the dot across the page's drawing, a part of a dot included, where its play head is, the dot across the whole
+/// pattern drawn small where that one's is, and whether what the page shows changed with no input, as where the drawing
+/// scrolled to follow the play head or a picture arrived, so that the page asks for its description again; and what the
+/// instrument whose page is shown plays, none where it has played nothing or another page is shown, with how many
+/// segments of the bar of each of its audio inputs are lit, and where its newest note is on the pictures of its parts,
+/// none while no note sounds.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiLightReport {
@@ -151,8 +151,8 @@ pub struct UiSceneTime {
 
 impl UiLightReport {
     /// Every light of Arrange as the session plays, with the play head of each scene and clip playing, and the time each
-    /// scene's header shows; the clock; whether anything plays or blinks; and where the play head is across the drawing of the pattern shown, where it
-    /// plays now, in its Listen or in a playing clip.
+    /// scene's header shows; the clock; whether anything plays or blinks; and where the play head is across the drawing
+    /// of the pattern shown, where it plays now, in its Listen or in a playing clip.
     pub fn of(
         session: &SetSession,
         arrangement: &UiArrangement,
@@ -166,7 +166,9 @@ impl UiLightReport {
             state: playing.track_state(header.id),
             play_head: None,
         });
-        let mut lights: Vec<UiLightReading> = tracks.collect();
+        let song = arrange.corner.light;
+        let song = UiLightReading { light: song, state: playing.song_state(), play_head: None };
+        let mut lights: Vec<UiLightReading> = std::iter::once(song).chain(tracks).collect();
         let mut scene_times = Vec::with_capacity(arrange.scenes.len());
         for (index, row) in arrange.scenes.iter().enumerate() {
             let light = row.header.light;
@@ -273,6 +275,19 @@ impl<'s> UiPlayingNow<'s> {
         } else if is_playing && self.is_looping(place) {
             UiLightState::Looping
         } else if is_playing {
+            UiLightState::Playing
+        } else {
+            UiLightState::Stopped
+        }
+    }
+
+    /// The song's light: looping where the song loops, else playing while it plays or is about to, from any of its
+    /// scenes; stopped while a clip started on its own plays, or a preview.
+    pub(crate) fn song_state(&self) -> UiLightState {
+        let playing = self.session.playback.playing_time();
+        if self.session.playback.transport().is_song_looping() {
+            UiLightState::Looping
+        } else if playing.is_some_and(|playing| playing.kind == PlayedKind::Song) {
             UiLightState::Playing
         } else {
             UiLightState::Stopped

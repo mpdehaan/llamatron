@@ -19,7 +19,7 @@ description: |-
   Scene 6, shuffled: Pattern order is first, then random: riff-a starts every pass and the
   other three follow in an order drawn anew each pass.
   Scene 7, backward steps: Pattern order is forward, and the clip lists riff-a backward and riff-b
-  backward, copies of the two bars whose Step direction is reverse b, so the patterns come in list
+  backward, copies of the two bars whose Step order is reverse b, so the patterns come in list
   order while the steps inside each pattern play last to first.
   Scene 8, chorus again.
 
@@ -54,7 +54,7 @@ patterns:
     steps: 16
     group: riff
     step_size: 1/16
-    direction: reverse_b
+    step_order: reverse_b
     degree: [1, ~, 1, ~, 3, ~, 1, ~, ~, 1, 4, ~, 3, ~, 1, ~]
     gate: [1/16, ~, 1/16, ~, 1/16, ~, 1/16, ~, ~, 1/16, 1/16, ~, 1/16, ~, 1/16, ~]
     octave: [3, ~, 3, ~, 3, ~, 3, ~, ~, 3, 3, ~, 3, ~, 3, ~]
@@ -63,7 +63,7 @@ patterns:
     steps: 16
     group: riff
     step_size: 1/16
-    direction: reverse_b
+    step_order: reverse_b
     degree: [1, ~, 1, ~, 3, ~, 1, ~, ~, 1, 4, ~, 5, ~, 7, ~]
     gate: [1/16, ~, 1/16, ~, 1/16, ~, 1/16, ~, ~, 1/16, 1/16, ~, 1/16, ~, 1/16, ~]
     octave: [3, ~, 3, ~, 3, ~, 3, ~, ~, 3, 3, ~, 3, ~, 3, ~]

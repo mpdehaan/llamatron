@@ -1,6 +1,6 @@
-# Accompaniment
+# Style
 
-Accompaniment turns written chords into a part under the tune. In guitar mode
+Style turns written chords into a part under the tune. In guitar mode
 it plays chords and notes as a guitar would, with a guitarist's fingerings and
 a rhythm of strums, mutes, bass notes and picked strings. In strum mode it
 strums each chord as it is written. In keys/band mode it plays each chord in a
@@ -9,20 +9,19 @@ walking bass line. Any instrument can play the result.
 
 ## Applying the Generator
 
-Turn on the Accompaniment tab of a clip or a track. Write the chords in the
-clip.
+Turn on the Style tab of a clip or a track. Write the chords in the clip.
 
 On a track that plays the built-in [Guitar](../synths/oscillators/GUITAR.md),
-the track's Accompaniment is always on, with no switch, and starts on the
+the track's Style is always on, with no switch, and starts on the
 preset [as written](#presets). Its settings are also on the Guitar's page, on
 the Style tab, under Playing style. Change them in either place. A clip can
-still turn on its own Accompaniment, which then plays in place of the track's.
+still turn on its own Style, which then plays in place of the track's.
 
-Chords from names another track whose chords the Accompaniment follows, in
+Chords from names another track whose chords the Style follows, in
 guitar and keys/band mode. A chord in the clip then plays as the other track's
 chord, and a single note plays as you wrote it. If the clip has any chord in
-it, its chords say where the Accompaniment plays, and its rests are silent. If
-the clip has no chord, only single notes or nothing at all, the Accompaniment
+it, its chords say where the Style plays, and its rests are silent. If
+the clip has no chord, only single notes or nothing at all, the Style
 plays wherever nothing is written while a chord of the other track is down: a
 guitar strums that chord with its bar, and a keys/band style plays its figure.
 So an empty bass clip set to a walking bass walks through the chords of the
@@ -35,7 +34,7 @@ in [Settings by Genre](#settings-by-genre).
 
 ## Modes
 
-![The Accompaniment tab of a track](../screenshots/accompaniment.png)
+![The Style tab of a track](../screenshots/style.png)
 
 | Mode | What it does |
 | --- | --- |
@@ -44,7 +43,7 @@ in [Settings by Genre](#settings-by-genre).
 | strum | [Strums](#style-strum) each chord as it is written |
 
 By default, the Mode is guitar. Change it with `[` and `]` on the Mode field
-of the Accompaniment's page or tab. The settings under the Mode change with
+of the Style tab. The settings under the Mode change with
 it. In guitar mode they are in two columns, Style: Chords and Style: Strokes.
 
 ## Presets
@@ -124,8 +123,7 @@ such as stride or oom-pah, can clash with a bass part playing something else.
 | Direction | "by the beat" strums down on beats and up between them, and is the default. "down", "up" and "down up" are the others. |
 | Spread, Fade, Loose timing, Upstroke strings | The same as for [Style: Strokes](#style-strokes) |
 
-The last Accompaniment in strum mode on a clip strums it, after every other
-generator has played. Single notes are not strummed.
+A Style in strum mode strums a clip after every other generator has played. Single notes are not strummed.
 
 ## Style: Chords
 
@@ -153,10 +151,10 @@ and play a tune around the fifth fret between them.
 
 ### Tuning on a Guitar
 
-The track's Accompaniment has no Tuning on a track of the Guitar: it plays in
+The track's Style has no Tuning on a track of the Guitar: it plays in
 the Tuning of the Guitar's Hardware tab, and its shapes change with it.
 
-A clip's own Accompaniment has a Tuning, which shows the Guitar's, such as
+A clip's own Style has a Tuning, which shows the Guitar's, such as
 "standard (from Guitar)", until you choose another. The clip is then played on
 strings tuned that way, its chords and the tune written in it alike: in drop D
 the lowest string sounds an open D. The next clip is in the Guitar's tuning
@@ -193,7 +191,7 @@ one length. Cells without an accent play softer than accented ones. An upstroke
 is played a little lighter than a downstroke.
 
 Press `ENTER` on Bar, or double click it, to edit the bar on a page of its
-own. It opens on the bar the Accompaniment plays, which by default is a folk
+own. It opens on the bar the Style plays, which by default is a folk
 strum. The page names the cells' length, and the line under it the cursor's
 cell, such as `cell 3: down, accented`. The cells' numbers stand over a Stroke
 row of the strokes' marks and an Accent row. `ESC` goes back.

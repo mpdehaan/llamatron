@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The playing style of a Guitar's track, by clicks and keys: one style shown and changed on the Guitar's page and on the
-//! track's Accompaniment tab, which is marked on with no switch and no Tuning; Undo from either page; and the switch back,
+//! track's Style tab, which is marked on with no switch and no Tuning; Undo from either page; and the switch back,
 //! with the style as it was left, on an instrument that no hand frets.
 
 use llamatron_model::objects::generators::accompaniment::{
@@ -47,7 +47,7 @@ fn open_guitars_page(reader: &mut UiDescriptionReader) {
     assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
 }
 
-/// Opens the Accompaniment tab of the track's page from the page shown.
+/// Opens the Style tab of the track's page from the page shown.
 fn open_tracks_tab(reader: &mut UiDescriptionReader) {
     reader.press(ARRANGE_KEY);
     let track = reader.track_header(TEST_TRACK).expect("the track");
@@ -84,7 +84,7 @@ fn choose_style(reader: &mut UiDescriptionReader, style: &str) {
     assert!(reader.click_subwindow_row(style), "{style} is offered");
 }
 
-/// A style chosen on the Guitar's page is the style of the track's Accompaniment tab, a Spread changed there is the
+/// A style chosen on the Guitar's page is the style of the track's Style tab, a Spread changed there is the
 /// Spread of the Guitar's page, and Undo takes each back from either page.
 #[test]
 fn the_guitars_page_and_the_tracks_tab_show_and_change_one_style() {

@@ -4,8 +4,8 @@
 //! Auto chord: the Chords generator's mode that turns each single note of a clip into a chord, so that an instrument needs
 //! no chords of its own to play them.
 //!
-//! From scale builds the triad the note's place in the clip's scale builds, major, minor, diminished or augmented as the
-//! scale says, and leaves a note outside the scale a single note, a passing note staying a passing note. Major, Minor,
+//! Triad from scale builds the triad the note's place in the clip's scale builds, major, minor, diminished or augmented as
+//! the scale says, and leaves a note outside the scale a single note, a passing note staying a passing note. Major, Minor,
 //! Augmented, Diminished and Power build that chord on the note whatever the scale. The note is the chord's root, or, with
 //! Note on top, the chord's top, its other notes an octave down, so that a melody keeps its line. A sound already a chord of
 //! more than one note is left as it is, and rests, rhythm, velocity and gates stay as written.
@@ -66,7 +66,7 @@ impl AutoChord {
         })
     }
 
-    /// A single note's chord, or the note itself where From scale finds it outside the scale, or there is no scale.
+    /// A single note's chord, or the note itself where Triad from scale finds it outside the scale, or there is no scale.
     fn built(&self, note: &NoteSound, scale: Option<&Scale>) -> Playable {
         let fixed = lookup(&FIXED_CHORDS, &self.chord).map(|above| above.to_vec());
         let above = match fixed {
@@ -135,8 +135,8 @@ mod tests {
         }
     }
 
-    /// From scale builds the note's triad in the scale; Major builds a major triad whatever the scale; Note on top ends the
-    /// chord on the note, the others an octave down; a note outside the scale stays a single note.
+    /// Triad from scale builds the note's triad in the scale; Major builds a major triad whatever the scale; Note on top
+    /// ends the chord on the note, the others an octave down; a note outside the scale stays a single note.
     #[test]
     fn auto_chord_builds_the_chord_asked_for() {
         let middle_c = Spelling { name: "C", octave: MIDDLE_OCTAVE };
