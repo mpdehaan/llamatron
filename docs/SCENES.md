@@ -95,7 +95,7 @@ scene fades in over 2 bars to 80%, then falls to 40% through the last bar. Open
 `examples/learning/14_velocity_ramp.yml` to hear one long crescendo made with
 Velocity.
 
-The tempo changes smoothly, at every step. The next scene starts at its own
+The tempo changes smoothly, every 1/16. The next scene starts at its own
 tempo, so set that scene's Tempo to stay at the tempo that an Out reached. In an
 example scenario, a song plays at 120 BPM and a scene is 8 bars long. In has
 Start at 50% and Over at 2 bars. Out has End at 75% and Over at 1 bar. The scene

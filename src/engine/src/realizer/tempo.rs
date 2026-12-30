@@ -8,7 +8,6 @@ use llamatron_math::constants::units::PAIR;
 use llamatron_math::Rational;
 use llamatron_model::kinds::length::LengthKind;
 use llamatron_model::objects::scene::{self, Scene};
-use llamatron_model::objects::setlist;
 use llamatron_model::objects::song::settings::{MAX_TEMPO, MIN_TEMPO};
 use llamatron_model::objects::song::{self, Song};
 
@@ -67,21 +66,23 @@ fn between(ramp: &TempoRamp, share: Rational) -> f64 {
     rounded(ramp.start + (ramp.end - ramp.start) * share.to_float(), TEMPO_PLACES)
 }
 
-/// A scene's tempo across its whole play: its tempo, the ramps into and out of it, how long the play lasts, the
-/// song's bar, and the step the tempo changes by.
+/// How often a ramp changes the tempo, in whole notes.
+const RAMP_STEP: Rational = Rational::from_lowest_terms(1, 16);
+
+/// A scene's tempo across its whole play: its tempo, the ramps into and out of it, how long the play lasts and the
+/// song's bar.
 struct RampedPlay {
     base: Rational,
     ramp_in: Option<TempoRamp>,
     ramp_out: Option<TempoRamp>,
     length: Rational,
     bar: Rational,
-    step: Rational,
 }
 
 impl RampedPlay {
     /// The play's tempos, step by step, each change of tempo with when it starts.
     fn tempos(&self) -> Vec<(Rational, f64)> {
-        let (length, step) = (self.length, self.step);
+        let length = self.length;
         let base_float = self.base.to_float();
         let span = |ramp: &Option<TempoRamp>| match ramp {
             Some(ramp) => ramp.over_kind.to_whole_notes(ramp.over, self.bar),
@@ -96,7 +97,7 @@ impl RampedPlay {
             let tempo = match (&self.ramp_in, &self.ramp_out) {
                 (Some(ramp), _) if time < in_span => between(ramp, time / in_span),
                 (_, Some(ramp)) if time >= out_from => {
-                    let share = (time - out_from + step) / out_span;
+                    let share = (time - out_from + RAMP_STEP) / out_span;
                     between(ramp, share.min(Rational::whole(1)))
                 }
                 _ => base_float,
@@ -104,7 +105,7 @@ impl RampedPlay {
             if tempos.last().is_none_or(|(_, last)| *last != tempo) {
                 tempos.push((time, tempo));
             }
-            time = time + step;
+            time = time + RAMP_STEP;
         }
         tempos
     }
@@ -148,14 +149,7 @@ impl<'a> SongRealizer<'a> {
             length = length + own;
         }
         let bar = self.time_signature.bar_length();
-        let play = RampedPlay {
-            base,
-            ramp_in,
-            ramp_out,
-            length,
-            bar,
-            step: self.setlist.get(&setlist::STEP_SIZE),
-        };
+        let play = RampedPlay { base, ramp_in, ramp_out, length, bar };
         let tempos = play.tempos();
         let (start, end) = here;
         let before = latest_started(&tempos, start)
