@@ -27,8 +27,8 @@ and how many seconds it may take. `llamatron-helper` runs the file.
 `make -f Makefile.dev show-test-plan ARGUMENTS=check` prints the command of each
 step for the files as they are now, or why it is left out, and starts none.
 
-A run saves what each step prints in a folder of its own, `scratch/check_steps.*`,
-which is deleted once the run has passed, or else by the next check. It fails
+A run saves what each step prints in a folder of its own,
+`scratch/run/check_steps.*`, which is deleted once the run has passed, or else by the next check. It fails
 where a step fails, where a step is over its
 `clock_seconds_limit` both by the clock and in processor seconds, where the
 tests step compiles a crate that the build should have compiled, where `TESTS=`
@@ -63,7 +63,8 @@ more cores than the number. The first build of the helper itself, which works
 the number out, uses every core.
 
 The check also records how long each of these tests takes, in a file a day in
-the main checkout's `scratch/test_times/`, which every lane's checks share. A
+the main checkout's `scratch/test_times/`, which every lane's checks share, and
+deletes a file that is 14 days old. A
 test is a line of fields parted by tabs: when the check started, the lane
 (`main` in the main checkout), the test program, the test, its seconds by the
 clock and of the processor, and how many tests ran side by side. Each step of
@@ -124,21 +125,31 @@ where the Rust changed, builds the release, commits the architecture diagram
 where it changed, builds the website from the documents, pushes `main` as it is
 and publishes the website. It stops where one of these fails.
 
-Claude's work on code runs in a work lane, a git worktree in
-`scratch/worktrees/`, and one lane is open at a time.
-`make -f Makefile.dev open-lane ARGUMENTS=LANE` opens it, making its worktree at
-`scratch/worktrees/LANE` where it has none, and is refused while another lane
-is open. `make -f Makefile.dev close-lane ARGUMENTS=LANE` closes it and leaves
-its worktree and its branch as they are. The open lane's name is in the main checkout's
-`scratch/open_lane`. The hook that reads
-each of Claude's shell commands before it runs
+Claude's work on code runs in the work lane, a git worktree at
+`scratch/worktrees/lane`. `make -f Makefile.dev open-lane ARGUMENTS=lane` opens
+it, making its worktree where it has none; it makes no worktree with another
+name, and is refused while another lane is open.
+`make -f Makefile.dev close-lane ARGUMENTS=lane` closes it and leaves its
+worktree and its branch as they are. The open lane's name is in the main
+checkout's `scratch/open_lane`. The hook that reads each of Claude's shell
+commands before it runs, and each file that Claude's editing tools are to write,
 (`llamatron-helper check-shell-command`) refuses a build, a test, a check, a
 comparison, a landing or `make -f Makefile.dev push` started from the worktree
 of a lane that is not open, typed as a command or in a command substitution,
 handed to a shell with `sh -c` or to `eval`, or started by a script in
 `scratch/`, a shell's or Python's, that the command runs; it also refuses a
-`git worktree add` or `git worktree move` that would put a worktree outside
-the main checkout's `scratch/worktrees/`.
+`git worktree add` or `git worktree move` that would put a worktree anywhere but
+at the main checkout's `scratch/worktrees/lane`, and a new folder or file
+directly in `scratch/` that `development/made_paths.tsv` does not list.
+
+That file is the one list of what the tools make in a copy of the repository and
+what Claude writes there, with what each thing is. `make clean` deletes what it
+lists as made by a build or a tool. A merge deletes the worktree's temporary
+files, `scratch/run/` and `scratch/tests/`, once `main` has moved. It does not
+start where what was made in the main checkout and the worktree takes more than
+28 GB, and names the ten largest things; `output/` and the other worktrees do
+not count. At its end it names the trials that are left in the worktree, and
+says how much the whole folder of the repository takes.
 
 ## The Rust's Own Tests
 

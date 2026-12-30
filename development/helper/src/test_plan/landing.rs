@@ -2,19 +2,22 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The landing of a branch onto main, the only way code reaches main: the branch rebased onto main and checked as it
-//! then is, and main moved forward to it where main did not move meanwhile. A landing has the lock from before its
-//! rebase until it ends.
+//! then is, main moved forward to it where main did not move meanwhile, and the worktree's temporary files deleted. A
+//! landing has the lock from before its rebase until it ends.
 
-use std::fs::File;
+use std::fs::{self, File};
 use std::path::{Path, PathBuf};
 
 use super::plan::Plan;
 use super::run_lock::take_lock;
+use crate::constants::made_paths::TEMPORARY;
 use crate::constants::test_plan::{
     FILES_NOT_COMMITTED, LANDING_LOCK, LIST_WORKTREES, MOVE_FORWARD, REBASE,
 };
 use crate::constants::worktrees::{BRANCHES, MAIN_BRANCH};
+use crate::made_paths::paths_where;
 use crate::program_output::git;
+use crate::test_times::problem_at;
 use crate::text::{
     ERR_LAND_CONFLICT, ERR_LAND_MAIN_MOVED, ERR_LAND_NOT_COMMITTED, ERR_LAND_NO_MAIN,
     ERR_LAND_ON_MAIN, MSG_LAND_WAITS,
@@ -58,11 +61,23 @@ pub(super) fn land<T>(
     }
     let forward = [&MOVE_FORWARD[..], &[&branch]].concat();
     println!("{}", git(&main_checkout, &forward)?);
+    delete_temporary(top)?;
     Ok(Landed {
         main_checkout,
         checked,
         _lock: lock,
     })
+}
+
+/// Delete the temporary files of a copy of the repository.
+fn delete_temporary(top: &Path) -> Result<(), String> {
+    for folder in paths_where(|kind| kind == TEMPORARY) {
+        let folder = top.join(folder);
+        if folder.exists() {
+            fs::remove_dir_all(&folder).map_err(problem_at(folder.display()))?;
+        }
+    }
+    Ok(())
 }
 
 /// The folder that main is checked out in, as git lists a repository's worktrees.
@@ -80,8 +95,6 @@ fn main_checkout(top: &Path) -> Result<PathBuf, String> {
 
 #[cfg(test)]
 mod tests {
-    use std::fs;
-
     use super::super::testing::plan;
     use super::*;
     use crate::constants::shell_command::SCRATCH;
@@ -89,11 +102,14 @@ mod tests {
     use crate::shell_command::testing::{commit_once, run_git, test_repository};
     use crate::workspace::PROGRAM_SOURCE;
 
-    /// The branch the tests land, and the file it adds.
+    /// The branch the tests land, the file it adds, and a temporary file of its worktree and one that lasts.
     const BRANCH: &str = "a-lane";
     const ADDED: &str = "src/added.txt";
+    const TEMPORARY_FILE: &str = "scratch/run/notes.txt";
+    const LASTING_FILE: &str = "scratch/reviews/plan.md";
 
-    /// A main checkout with main in it, and a worktree of the branch to land, which adds one file.
+    /// A main checkout with main in it, and a worktree of the branch to land, which adds one file, with a temporary file
+    /// and one that lasts beside it.
     fn checkout_and_worktree(name: &str) -> (PathBuf, PathBuf) {
         let main = test_repository(name);
         commit_once(&main);
@@ -101,7 +117,17 @@ mod tests {
         let place = worktree.to_string_lossy();
         run_git(&main, &[WORKTREE, ADD, QUIET, NEW_BRANCH, BRANCH, &place]);
         commit_file(&worktree, "the branch's text");
+        for file in [TEMPORARY_FILE, LASTING_FILE].map(|file| worktree.join(file)) {
+            fs::create_dir_all(file.with_file_name("")).expect("the folder is made");
+            fs::write(file, BRANCH).expect("the file is written");
+        }
         (main, worktree)
+    }
+
+    /// Whether a worktree has its temporary file and the one that lasts.
+    fn has_made_files(worktree: &Path) -> (bool, bool) {
+        let is_there = |file: &str| worktree.join(file).exists();
+        (is_there(TEMPORARY_FILE), is_there(LASTING_FILE))
     }
 
     /// Commit the added file with a text, on the branch a folder is on.
@@ -133,6 +159,7 @@ mod tests {
         };
         land(&worktree, &plan(), check).expect("the branch lands");
         assert_eq!(commit_of(&main), commit_of(&worktree));
+        assert_eq!(has_made_files(&worktree), (false, true));
     }
 
     #[test]
@@ -159,5 +186,6 @@ mod tests {
         let conflict = refused(&worktree, || panic!("it checks"));
         assert!(conflict.ends_with(ERR_LAND_CONFLICT), "{conflict}");
         assert_eq!((commit_of(&main), commit_of(&worktree)), commits);
+        assert_eq!(has_made_files(&worktree), (true, true));
     }
 }

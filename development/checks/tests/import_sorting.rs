@@ -13,7 +13,7 @@ use crate::read_with;
 
 const SORTING_FOLDER: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
-    "/../../scratch/import_sorting_tests"
+    "/../../scratch/tests/import_sorting"
 );
 const MIXED: &str = "//! A file.
 

@@ -32,7 +32,7 @@ pub const TYPE_FIELD: &str = MSG_PART_TYPE_LABEL;
 pub const PRESET_FIELD: &str = MSG_PRESET_LABEL;
 /// Where the window's tests save the sets they open, in the top folder's scratch folder, which git ignores, and the
 /// wizard song's file there.
-pub const WINDOW_TESTS_FOLDER: &str = "../../scratch/window_tests";
+pub const WINDOW_TESTS_FOLDER: &str = "../../scratch/tests/window";
 pub const WIZARD_SET: &str = "wizard_song.yml";
 /// The folder under it the window's tests export into.
 pub const EXPORTS_FOLDER: &str = "exports";

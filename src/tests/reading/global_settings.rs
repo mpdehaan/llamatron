@@ -28,7 +28,7 @@ use llamatron_model::objects::global::GlobalSettings;
 use llamatron_model::objects::setlist::Setlist;
 
 /// Where the tests write global settings' files, in the top folder's scratch folder, which git ignores.
-const WORKING_FOLDER: &str = "../../scratch/global_settings_tests";
+const WORKING_FOLDER: &str = "../../scratch/tests/global_settings";
 const SONG: &str = "a song";
 /// The input a keyboard plays through, by its name, and the channel it is heard on, from 1.
 const INPUT: &str = "a keyboard";

@@ -438,7 +438,7 @@ mod tests {
 
     #[test]
     fn two_folders_with_no_record_do_not_compare_as_the_same() {
-        let missing = Path::new("scratch/no record of the window");
+        let missing = Path::new("scratch/tests/no record of the window");
         assert!(!compare_descriptions(missing, missing));
     }
 

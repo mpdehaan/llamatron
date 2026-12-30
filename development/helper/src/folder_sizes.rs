@@ -11,7 +11,7 @@ use crate::program_output::output_of;
 
 const KILOBYTE: u64 = 1024;
 /// The bytes of a gigabyte, as the disk's own sizes are shown.
-const GIGABYTE: f64 = 1e9;
+pub(crate) const GIGABYTE: u64 = 1_000_000_000;
 
 /// The bytes that each of some folders and files takes, in the order given; those that are not there are left out.
 pub(crate) fn sizes(paths: &[PathBuf]) -> Result<Vec<(PathBuf, u64)>, String> {
@@ -38,5 +38,5 @@ fn size_of_line(line: &str) -> Option<(PathBuf, u64)> {
 
 /// Bytes as gigabytes for a person to read, with one digit after the point.
 pub(crate) fn gigabytes(bytes: u64) -> String {
-    format!("{:.1} GB", bytes as f64 / GIGABYTE)
+    format!("{:.1} GB", bytes as f64 / GIGABYTE as f64)
 }

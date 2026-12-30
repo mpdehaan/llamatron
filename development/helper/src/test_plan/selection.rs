@@ -12,7 +12,7 @@ use std::{env, fs};
 use super::plan::{placeholder, Plan, PlanStep};
 use super::read_digests::ReadDigests;
 use super::NEXTEST_CONFIG;
-use crate::constants::shell_command::SCRATCH;
+use crate::constants::made_paths::RUN_FILES;
 use crate::constants::subcommands::TIME_TEST;
 use crate::constants::test_plan::{
     self as keys, ASKED_TESTS, ASKED_WORDS, RUST_COMPILER, TEST_THREADS,
@@ -25,7 +25,7 @@ use crate::records::{file_names, WindowRecord};
 use crate::test_times::{problem_at, time_now, CORES, STARTED};
 use crate::text::{MSG_NO_TEST_NEEDED, MSG_PASSED_BEFORE};
 
-/// The start of the name of each run's folder in the scratch folder, and what is between the parts of the name.
+/// The start of the name of each run's folder, and what is between the parts of the name.
 const RUN_FOLDER_START: &str = "check_steps.";
 const BETWEEN_PARTS: char = '_';
 
@@ -67,7 +67,7 @@ impl<'plan> StageRun<'plan> {
             plan,
             stage,
             top,
-            folder: top.join(SCRATCH).join(name),
+            folder: top.join(RUN_FILES).join(name),
             passes: None,
         }
     }
@@ -203,13 +203,13 @@ pub(super) fn helper_of(plan: &Plan) -> String {
 /// Delete the folder of each run that has ended without deleting it, once the tests that passed in it on the files as
 /// they are now are recorded.
 pub(super) fn clean_left_folders(top: &Path, digests: &ReadDigests<'_>) -> Result<(), String> {
-    let scratch = top.join(SCRATCH);
-    for name in file_names(&scratch) {
+    let run_files = top.join(RUN_FILES);
+    for name in file_names(&run_files) {
         let process = name
             .strip_prefix(RUN_FOLDER_START)
             .and_then(|rest| rest.rsplit(BETWEEN_PARTS).next());
         if process.is_some_and(|process| !is_running(process)) {
-            let folder = scratch.join(&name);
+            let folder = run_files.join(&name);
             record_test_passes(&folder, digests.of_test_programs())?;
             fs::remove_dir_all(&folder).map_err(problem_at(folder.display()))?;
         }

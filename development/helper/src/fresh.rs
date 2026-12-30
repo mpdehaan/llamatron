@@ -78,8 +78,8 @@ mod tests {
 
     use super::*;
 
-    /// A folder of the top folder's scratch folder, two above this crate's.
-    const TEST_FOLDER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../scratch/fresh_test");
+    /// A folder in the one that the tests write in, from the top folder, two above this crate's.
+    const TEST_FOLDER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../scratch/tests/fresh");
     const CODE_FILE: &str = "code.rs";
     const TESTS_FILE: &str = "code_tests.rs";
     /// Seconds after the epoch: when the code changed, and a build before and after it.

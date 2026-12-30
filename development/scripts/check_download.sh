@@ -22,7 +22,7 @@ set -eu
 cd "$(dirname "$0")/../.."
 
 DOWNLOAD='output/download'
-CHECK='scratch/download_check'
+CHECK='scratch/run/download_check'
 DEMO='examples/learning/02_pachelbel.yml'
 LICENSES='llamatron FluidSynth GCE-Math GCE-Math-NOTICE GeneralUser-GS'
 APP_LIBRARY='llamatron.app/Contents/Frameworks/libfluidsynth'

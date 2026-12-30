@@ -235,6 +235,7 @@ pub(crate) const HOME: &str = "HOME";
 /// The keys of what Claude Code hands the hook, and of its answer that refuses a command.
 pub(crate) const TOOL_INPUT: &str = "tool_input";
 pub(crate) const COMMAND: &str = "command";
+pub(crate) const WRITTEN_FILE: &str = "file_path";
 pub(crate) const FOLDER: &str = "cwd";
 pub(crate) const OUTPUT: &str = "hookSpecificOutput";
 pub(crate) const EVENT: &str = "hookEventName";

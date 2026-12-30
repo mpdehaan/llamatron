@@ -9,7 +9,8 @@ use std::path::Path;
 use std::process::{self, Command};
 
 use super::plan::Plan;
-use crate::constants::shell_command::{GIT, SCRATCH};
+use crate::constants::made_paths::RUN_FILES;
+use crate::constants::shell_command::GIT;
 use crate::constants::worktrees::ADD;
 use crate::program_output::{git, output_of};
 use crate::test_times::problem_at;
@@ -79,9 +80,9 @@ fn is_under(path: &str, folder: &str) -> bool {
 /// its own, so that the repository's index does not change.
 fn stamp_on_disk(top: &Path) -> Result<String, String> {
     let index = top
-        .join(SCRATCH)
+        .join(RUN_FILES)
         .join(format!("stamp_index_{}", process::id()));
-    fs::create_dir_all(top.join(SCRATCH)).map_err(problem_at(SCRATCH))?;
+    fs::create_dir_all(top.join(RUN_FILES)).map_err(problem_at(RUN_FILES))?;
     let with_index = |arguments: &[&str]| {
         let mut command = Command::new(GIT);
         command.args(arguments).current_dir(top);

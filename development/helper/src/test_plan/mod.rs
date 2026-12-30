@@ -7,6 +7,7 @@
 
 mod changes;
 mod checked_files;
+mod disk_use;
 mod landing;
 mod plan;
 mod read_digests;
@@ -29,6 +30,7 @@ use llamatron_synthesis::dsp::threads::{cores_to_use, BUILD_JOBS};
 
 use self::changes::{said_changes, said_steps, windows_record};
 use self::checked_files::CheckedFiles;
+use self::disk_use::{refuse_too_large, say_what_is_left};
 use self::plan::{Plan, PlanStep};
 use self::read_digests::ReadDigests;
 use self::run_lock::take_lock;
@@ -56,10 +58,11 @@ use crate::text::{
     ERR_CHECKED_FILE_CHANGED, ERR_LAND_NO_PROGRAM, ERR_NO_SUCH_STAGE, MSG_CHECK_WAITS,
     MSG_EVERYTHING_PASSED, MSG_LEFT_OUT, MSG_ONLY_ASKED, MSG_RUNS, MSG_WORD_UNKNOWN,
 };
+use crate::work_lanes::WorkLanes;
 
 const PLAN_FILE: &str = "development/test_plan.yml";
 /// The file that says in which order cargo-nextest starts the tests.
-const NEXTEST_CONFIG: &str = "scratch/nextest.toml";
+const NEXTEST_CONFIG: &str = "scratch/run/nextest.toml";
 /// Where programs are looked for.
 const PATH: &str = "PATH";
 
@@ -319,10 +322,13 @@ fn land(top: &Path, plan: &Plan) -> Result<bool, String> {
         let window = windows_record(&plan, top, &ReadDigests::new(&plan, top)?)?;
         Ok((plan, window))
     };
+    refuse_too_large(WorkLanes::of_this_build().main(), top)?;
     let landed = landing::land(top, plan, check)?;
     let ((plan, window), main) = (&landed.checked, &landed.main_checkout);
     window.save_as_mains(&git(main, &["rev-parse", "--short", "HEAD"])?)?;
-    run_landing_steps(plan, main, |step| step.runs_in_main_checkout)
+    let has_passed = run_landing_steps(plan, main, |step| step.runs_in_main_checkout)?;
+    say_what_is_left(main, top)?;
+    Ok(has_passed)
 }
 
 /// Run in a folder the steps of a landing that belong there; whether they passed.
@@ -349,7 +355,7 @@ mod testing {
     use std::path::PathBuf;
 
     use super::*;
-    use crate::constants::shell_command::SCRATCH;
+    use crate::shell_command::testing::tests_folder;
 
     /// A plan with a step of each kind of name.
     pub(super) const PLAN: &str = r#"
@@ -371,9 +377,9 @@ tests_run_by_hand:
         Plan::from_text(PLAN).expect("the plan is read")
     }
 
-    /// A folder of a test's own in the scratch folder, made anew.
+    /// A folder of a test's own, made anew.
     pub(super) fn test_folder(name: &str) -> PathBuf {
-        let folder = repository().join(SCRATCH).join(name);
+        let folder = tests_folder().join(name);
         if folder.exists() {
             fs::remove_dir_all(&folder).expect("the last run's folder is removed");
         }

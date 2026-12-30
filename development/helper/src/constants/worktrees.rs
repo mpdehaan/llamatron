@@ -18,6 +18,8 @@ pub(crate) const NEW_BRANCH: &str = "-b";
 pub(crate) const PLACING_VALUE_OPTIONS: [&str; 3] = [NEW_BRANCH, "-B", "--reason"];
 /// The word after which no word is an option.
 pub(crate) const OPTIONS_END: &str = "--";
+/// The name of the one lane that a worktree is made for.
+pub(crate) const LANE: &str = "lane";
 /// The branch a lane's new branch starts from.
 pub(crate) const MAIN_BRANCH: &str = "main";
 /// git's question whether a branch is there, and the start of a branch's full name.

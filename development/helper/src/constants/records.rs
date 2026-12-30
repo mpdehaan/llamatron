@@ -19,7 +19,7 @@ pub(crate) const WINDOW_PACKAGE: &str = "llamatron-ux";
 pub(crate) const PAGE_FILES: &str = "src/ux/tauri";
 
 /// The folder of the pictures made for one program, and the folder in it, or in a run's own, that the walks write into.
-pub(crate) const PICTURES_FOR_PROGRAM: &str = "scratch/pictures_for_program";
+pub(crate) const PICTURES_FOR_PROGRAM: &str = "scratch/run/pictures_for_program";
 pub(crate) const TAKEN_PICTURES: &str = "pictures";
 /// How the walks of the page run by themselves.
 pub(crate) const RUN_WALKS: [&str; 2] = [RUN, "walks"];

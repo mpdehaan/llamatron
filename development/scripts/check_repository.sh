@@ -20,6 +20,8 @@
 # - every script of development/scripts/ is run by a target of a makefile or by another script, so that no script is
 #   known only to the person who wrote it; and no script but setup.sh runs a target.
 # - the release's packages (RELEASE_PACKAGES in Makefile) are built with no code of the tests in them.
+# - every folder or file of scratch/ that code names is in development/made_paths.tsv, by which make clean, a merge and
+#   the hook know what each is.
 #
 # It prints each problem on a line and fails where it prints any.
 
@@ -27,8 +29,8 @@ set -eu
 # Run from the top folder, the one above this script's folder's, wherever it is started from.
 cd "$(dirname "$0")/../.."
 
-mkdir -p scratch
-problems=$(mktemp scratch/repository.XXXXXX)
+mkdir -p scratch/run
+problems=$(mktemp scratch/run/repository.XXXXXX)
 trap 'rm -f "$problems"' EXIT
 
 # The license header and the scripts' first line, every file read in one pass; a file deleted but not yet committed is
@@ -120,6 +122,14 @@ done
 grep -nE '^[^#]*(^|[;&|(]|then|else|do|if|!)[[:space:]]*make[[:space:]]' ./*.sh development/scripts/*.sh user_scripts/*.sh \
     | grep -v '^\./setup\.sh:' \
     | sed 's/$/: a script runs no target of a makefile: the target that runs it has what it needs as a prerequisite/' >> "$problems" || true
+
+# Every folder or file directly in scratch/ that code names is in the list of what is made; a name at the end of a
+# sentence has a full stop after it.
+made_paths='development/made_paths.tsv'
+git grep --untracked -oE 'scratch/[A-Za-z0-9_.-]+' -- '*.rs' '*.sh' '*.ts' '*.json' '*.toml' '*.yml' 'Makefile*' \
+    | sed 's/\.$//' | sort -u | while IFS=: read -r file named; do
+        cut -f 2 "$made_paths" | grep -qxF "$named" || echo "$file: names $named, which $made_paths does not list"
+done >> "$problems"
 
 # No code of the tests is in the release: cargo gives every crate the features that all the packages named together ask
 # for, so that one package that asks for the tests' code would build it into llamatron.

@@ -16,7 +16,8 @@ use crate::records::{descriptions_folder, file_names};
 use crate::test_times::{append_text, problem_at, time_now};
 use crate::work_lanes::WorkLanes;
 
-/// The folder of the record in the main checkout, which every lane's checks share, and how long a file of it stays.
+/// The folder of the record in the main checkout, which every lane's checks share, and how long a file of this record or
+/// of that of the times stays.
 const PASSES: &str = "scratch/check_passes";
 const STAYS_FOR: Duration = Duration::from_hours(14 * 24);
 /// The variable that gives a test the folder of the run that started it, and the one in which cargo-nextest gives it
@@ -95,7 +96,7 @@ pub(crate) fn record_test_passes(
     for (digest, tests) in passed {
         record(digest, &format!("{}\n", tests.join("\n")))?;
     }
-    remove_old_passes()
+    delete_old_files(&passes_folder())
 }
 
 /// A test that a run of the check starts, by its program's name and its own, with the digest of what its program reads.
@@ -173,9 +174,9 @@ fn record(digest: &str, lines: &str) -> Result<(), String> {
     append_text(&folder.join(digest), lines)
 }
 
-fn remove_old_passes() -> Result<(), String> {
-    let folder = passes_folder();
-    for file in file_names(&folder).iter().map(|name| folder.join(name)) {
+/// Delete the files of a record that were last written longer ago than a file of a record stays.
+pub(crate) fn delete_old_files(folder: &Path) -> Result<(), String> {
+    for file in file_names(folder).iter().map(|name| folder.join(name)) {
         let written = fs::metadata(&file).and_then(|file| file.modified());
         let written = written.map_err(problem_at(file.display()))?;
         let age = SystemTime::now().duration_since(written);

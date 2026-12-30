@@ -26,7 +26,7 @@ use llamatron_tests::sounds::{built_in, settings};
 use llamatron_tests::{test_names, track_id};
 
 /// Where the tests write their WAV files, in the top folder's scratch folder, which git ignores.
-const WORKING_FOLDER: &str = "../../scratch/wav_levels_tests";
+const WORKING_FOLDER: &str = "../../scratch/tests/wav_levels";
 /// The bytes of a WAV file before its samples.
 const HEADER_BYTES: usize = 44;
 const HIGHEST_SAMPLE: f64 = 32767.0;

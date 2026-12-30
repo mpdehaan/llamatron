@@ -11,6 +11,7 @@
 
 mod folder_change;
 pub(crate) mod lane_work;
+mod scratch_folder;
 mod scripts;
 pub(crate) mod started_commands;
 mod substitutions;
@@ -33,6 +34,7 @@ use llamatron_strings::text::fill;
 
 use self::folder_change::left_open_lane;
 use self::lane_work::closed_lane;
+use self::scratch_folder::{unlisted_path, unlisted_target};
 use self::started_commands::commands_started_by;
 use self::substitutions::split_substitutions;
 use self::worktree_place::misplaced_worktree;
@@ -45,7 +47,7 @@ use crate::constants::shell_command::{
     PIPE, PRE_TOOL_USE, PRINTERS, READ_ONLY_OPTIONS, REASON, REBASE_FOLDERS, REDIRECT,
     REDIRECT_MARKS, RULE_COMMIT_CALL, RULE_FILE, RULE_FOLDER, SCRATCH, SCRIPTS, SHELL,
     SINGLE_QUOTE, TABS_ALLOWED, TARGET_ENDS, TEE, TEE_APPEND, THE_CHECK, TOOL_INPUT, VALUE_OPTIONS,
-    WORD_AND_NEXT, WORKTREES, WRITES,
+    WORD_AND_NEXT, WORKTREES, WRITES, WRITTEN_FILE,
 };
 use crate::constants::worktrees::OPTIONS_END;
 use crate::text::{
@@ -182,8 +184,8 @@ fn is_rebasing(folder: &Path) -> bool {
     })
 }
 
-/// Read the command Claude Code hands over and answer with a denial where the shell rule refuses it; anything unreadable passes,
-/// since a hook must never stop work it cannot judge.
+/// Read the command that Claude Code gives, or the file that its editing tool is to write, and answer with a denial where
+/// a rule refuses it; anything unreadable passes, since a hook must never stop work it cannot judge.
 pub(crate) fn run(_arguments: &[String]) -> ExitCode {
     let mut asked = String::new();
     if std::io::stdin().read_to_string(&mut asked).is_err() {
@@ -192,21 +194,38 @@ pub(crate) fn run(_arguments: &[String]) -> ExitCode {
     let Ok(asked) = load(&asked) else {
         return ExitCode::SUCCESS;
     };
-    let given = asked.get(TOOL_INPUT).and_then(|input| input.get(COMMAND));
-    let command = given.and_then(Data::as_str).unwrap_or_default();
+    let given = |name: &str| asked.get(TOOL_INPUT)?.get(name)?.as_str();
+    let command = given(COMMAND).unwrap_or_default();
     let named_folder = asked.get(FOLDER).and_then(Data::as_str).map(PathBuf::from);
     let folder = named_folder
         .or_else(|| std::env::current_dir().ok())
         .unwrap_or_default();
     let lanes = WorkLanes::of_this_build();
-    let refused = refusal(command, &folder)
-        .or_else(|| closed_lane(command, &folder, &lanes))
-        .or_else(|| left_open_lane(command, &folder, &lanes))
-        .or_else(|| misplaced_worktree(command, &folder, &lanes));
+    let refused = match given(WRITTEN_FILE) {
+        Some(file) => unlisted_path(file, &folder, &lanes),
+        None => refused_by_rules(command, &folder, &lanes),
+    };
     if let Some(why) = refused {
         println!("{}", json(&denial(&why)));
     }
     ExitCode::SUCCESS
+}
+
+/// Why a rule refuses a command run from a folder, or None where it lets it pass.
+type FolderRule = fn(&str, &Path, &WorkLanes) -> Option<String>;
+
+/// The rules of the lanes and of the scratch folder.
+const FOLDER_RULES: [FolderRule; 4] = [
+    closed_lane,
+    left_open_lane,
+    misplaced_worktree,
+    unlisted_target,
+];
+
+/// Why a command run from a folder is refused, or None where every rule lets it pass.
+fn refused_by_rules(command: &str, folder: &Path, lanes: &WorkLanes) -> Option<String> {
+    let refused = |rule: &FolderRule| rule(command, folder, lanes);
+    refusal(command, folder).or_else(|| FOLDER_RULES.iter().find_map(refused))
 }
 
 /// The answer that refuses a command, saying why.
@@ -822,9 +841,14 @@ pub(crate) mod testing {
     use crate::constants::worktrees::MAIN_BRANCH;
     use crate::program_output::git;
 
-    /// A repository the test makes anew in the scratch folder, under a folder name of its own, its first branch main.
+    /// The folder that the tests write in, each in a folder with a name of its own.
+    pub(crate) fn tests_folder() -> PathBuf {
+        repository().join("scratch/tests")
+    }
+
+    /// A repository the test makes anew, under a folder name of its own, its first branch main.
     pub(crate) fn test_repository(name: &str) -> PathBuf {
-        let folder = repository().join(SCRATCH).join(name);
+        let folder = tests_folder().join(name);
         if folder.exists() {
             std::fs::remove_dir_all(&folder).expect("the last run's repository is removed");
         }

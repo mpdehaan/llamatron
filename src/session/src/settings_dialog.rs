@@ -317,7 +317,7 @@ mod tests {
     use crate::set_session::SetSession;
 
     /// Where the test saves the MIDI file it imports, in the top folder's scratch folder, which git ignores.
-    const WORKING_FOLDER: &str = "../../scratch/settings_dialog_tests";
+    const WORKING_FOLDER: &str = "../../scratch/tests/settings_dialog";
 
     /// A session with the Import MIDI dialog open on its own song, exported as a MIDI file.
     fn importing_session() -> SetSession {

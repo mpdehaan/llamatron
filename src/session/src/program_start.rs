@@ -77,7 +77,7 @@ mod tests {
     use crate::error::SessionError;
 
     /// Where the tests save the sets they open, in the top folder's scratch folder, which git ignores.
-    const WORKING_FOLDER: &str = "../../scratch/program_start_tests";
+    const WORKING_FOLDER: &str = "../../scratch/tests/program_start";
 
     fn saved_path(name: &str) -> PathBuf {
         Path::new(env!("CARGO_MANIFEST_DIR")).join(WORKING_FOLDER).join(name)

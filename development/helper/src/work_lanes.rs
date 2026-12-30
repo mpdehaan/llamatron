@@ -16,12 +16,13 @@ use llamatron_strings::text::fill;
 
 use crate::constants::shell_command::{OPEN_LANE_FILE, SCRATCH, WORKTREES};
 use crate::constants::worktrees::{
-    ADD, BRANCHES, BRANCH_IS_THERE, MAIN_BRANCH, NEW_BRANCH, QUIET, WORKTREE,
+    ADD, BRANCHES, BRANCH_IS_THERE, LANE, MAIN_BRANCH, NEW_BRANCH, QUIET, WORKTREE,
 };
 use crate::program_output::git;
 use crate::shell_command::{is_in_copy, repository};
 use crate::text::{
-    MSG_LANE_CLOSED, MSG_LANE_NOT_A_NAME, MSG_LANE_OPEN, MSG_LANE_UNMADE, MSG_OTHER_LANE_OPEN,
+    MSG_LANE_CLOSED, MSG_LANE_NOT_A_NAME, MSG_LANE_OPEN, MSG_LANE_OTHER_NAME, MSG_LANE_UNMADE,
+    MSG_OTHER_LANE_OPEN,
 };
 
 /// The file git leaves at the top of each worktree.
@@ -64,6 +65,8 @@ pub(crate) enum LaneError {
     /// The lane that is open.
     OtherOpen(String),
     NotAName,
+    /// It has no worktree, and its name is not the one that a new one has.
+    OtherName,
     Unmade(String),
     Unwritten(std::io::Error),
 }
@@ -78,6 +81,7 @@ impl LaneError {
                 &[name, (fill::OTHER, open.as_str().into())],
             ),
             LaneError::NotAName => named(MSG_LANE_NOT_A_NAME, &[name]),
+            LaneError::OtherName => named(MSG_LANE_OTHER_NAME, &[name]),
             LaneError::Unmade(said) => named(
                 MSG_LANE_UNMADE,
                 &[name, (fill::ERROR, said.as_str().into())],
@@ -121,6 +125,17 @@ impl WorkLanes {
         let inside = folder.strip_prefix(self.worktrees()).ok()?;
         let lane = inside.components().next()?;
         Some(lane.as_os_str().to_string_lossy().to_string())
+    }
+
+    /// The copy of the repository that a path is in: the worktree of a lane, or else the main checkout.
+    pub(crate) fn copy_of(&self, path: &Path) -> PathBuf {
+        let worktree = self.lane_of(path).map(|lane| self.worktree(&lane));
+        worktree.unwrap_or_else(|| self.main.clone())
+    }
+
+    /// A lane's worktree.
+    pub(crate) fn worktree(&self, lane: &str) -> PathBuf {
+        self.worktrees().join(lane)
     }
 
     /// Whether a path is in the scratch folder of the main checkout or of a worktree, which git ignores.
@@ -175,10 +190,13 @@ impl WorkLanes {
             && self.worktrees().join(lane).join(GIT_FILE).exists()
     }
 
-    /// Make a lane's worktree in scratch/worktrees/, on the lane's branch where it is there already, or else on a new
-    /// branch of the lane's name, made from main.
+    /// Make the worktree of the one lane that has a name for it, in scratch/worktrees/, on the lane's branch where it is
+    /// there already, or else on a new branch of the lane's name, made from main.
     fn make_worktree(&self, lane: &str) -> Result<(), LaneError> {
-        let place = self.worktrees().join(lane);
+        if lane != LANE {
+            return Err(LaneError::OtherName);
+        }
+        let place = self.worktree(lane);
         let branch = format!("{BRANCHES}{lane}");
         let mut arguments: Vec<&OsStr> = vec![WORKTREE.as_ref(), ADD.as_ref(), QUIET.as_ref()];
         if self.has_branch(&branch) {
@@ -237,6 +255,7 @@ fn names_in(folder: &Path) -> Vec<String> {
 #[cfg(test)]
 pub(crate) mod testing {
     use super::*;
+    use crate::shell_command::testing::tests_folder;
 
     mod test_names {
         pub(super) const FIRST: &str = "lane";
@@ -247,10 +266,9 @@ pub(crate) mod testing {
     /// The lanes a test's main checkout has worktrees for.
     pub(crate) const LANES: [&str; 2] = [FIRST, SECOND];
 
-    /// A main checkout a test makes anew in the scratch folder, under a folder name of its own, with a worktree for
-    /// each lane and none open.
+    /// A main checkout a test makes anew, under a folder name of its own, with a worktree for each lane and none open.
     pub(crate) fn test_lanes(name: &str) -> WorkLanes {
-        let main = repository().join(SCRATCH).join(name);
+        let main = tests_folder().join(name);
         if main.exists() {
             fs::remove_dir_all(&main).expect("the last run's checkout is removed");
         }
@@ -261,12 +279,5 @@ pub(crate) mod testing {
             fs::write(worktree.join(GIT_FILE), "").expect("the worktree's git file is made");
         }
         lanes
-    }
-
-    impl WorkLanes {
-        /// A lane's worktree.
-        pub(crate) fn worktree(&self, lane: &str) -> PathBuf {
-            self.worktrees().join(lane)
-        }
     }
 }

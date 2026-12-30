@@ -39,7 +39,7 @@ pub(crate) mod tests {
     }
 
     /// Where these tests make their apps, in the scratch folder, which git ignores.
-    const APPS_FOLDER: &str = "../../scratch/app_files_tests";
+    const APPS_FOLDER: &str = "../../scratch/tests/app_files";
     const CONTENTS: &str = "llamatron.app/Contents";
 
     /// The program of an app made in a folder of this name, the app's copies of the files at these places being empty

@@ -10,8 +10,8 @@ use super::*;
 use crate::constants::shell_command::PYTHON3;
 use crate::text::{
     MSG_CARGO, MSG_CARGO_FORMAT, MSG_FOLDER_OUTSIDE_LANE, MSG_GIT_ADD, MSG_GIT_PUSH, MSG_GIT_RESET,
-    MSG_GIT_RM, MSG_GIT_STASH, MSG_GIT_UNDO, MSG_LANE_NOT_OPEN, MSG_PGREP, MSG_PYTHON_INLINE,
-    MSG_WORKTREE_OUTSIDE,
+    MSG_GIT_RM, MSG_GIT_STASH, MSG_GIT_UNDO, MSG_LANE_NOT_OPEN, MSG_NOT_LISTED, MSG_PGREP,
+    MSG_PYTHON_INLINE, MSG_WORKTREE_OTHER_NAME, MSG_WORKTREE_OUTSIDE,
 };
 use crate::work_lanes::testing::{test_lanes, LANES};
 
@@ -32,7 +32,7 @@ type Refusal = (&'static str, Option<(&'static str, &'static str)>);
 const PUSH_REFUSED: Option<Refusal> = Some((MSG_GIT_PUSH, None));
 
 /// Each command, where it is typed, and the refusal it gets, or none where it passes.
-const ANSWERS: [(&str, TypedIn, Option<Refusal>); 77] = [
+const ANSWERS: [(&str, TypedIn, Option<Refusal>); 80] = [
     ("git add src/lib.rs", TopFolder, Some((MSG_GIT_ADD, None))),
     ("git add src/lib.rs", StoppedRebase, None),
     ("git rm src/lib.rs", TopFolder, Some((MSG_GIT_RM, None))),
@@ -136,7 +136,7 @@ const ANSWERS: [(&str, TypedIn, Option<Refusal>); 77] = [
         None,
     ),
     (
-        "make -f Makefile.dev commit FILES=src/lib.rs < scratch/message.txt",
+        "make -f Makefile.dev commit FILES=src/lib.rs < scratch/run/message.txt",
         TopFolder,
         Some((MSG_COMMIT_FORM, None)),
     ),
@@ -157,12 +157,26 @@ const ANSWERS: [(&str, TypedIn, Option<Refusal>); 77] = [
     ),
     ("git worktree add scratch/worktrees/lane", TopFolder, None),
     (
+        "git worktree add scratch/worktrees/other",
+        TopFolder,
+        Some((
+            MSG_WORKTREE_OTHER_NAME,
+            Some((fill::PATH, "scratch/worktrees/other")),
+        )),
+    ),
+    (
+        "cd scratch && mkdir -p found/pictures",
+        TopFolder,
+        Some((MSG_NOT_LISTED, Some((fill::PATH, "found/pictures")))),
+    ),
+    ("mkdir -p scratch/run/pictures", TopFolder, None),
+    (
         "make build; git status",
         TopFolder,
         Some((MSG_FOLLOWED, Some((fill::NAME, "make build")))),
     ),
     ("make build && git status", TopFolder, None),
-    ("make build > scratch/build.log 2>&1", TopFolder, None),
+    ("make build > scratch/run/build.log 2>&1", TopFolder, None),
     (
         "make build && make -f Makefile.dev check | tail -5",
         TopFolder,
@@ -208,14 +222,20 @@ const ANSWERS: [(&str, TypedIn, Option<Refusal>); 77] = [
     ),
     ("python3 scratch/scripts/rename.py", TopFolder, None),
     (
-        "echo text > scratch/notes.txt",
+        "echo text > scratch/run/notes.txt",
         TopFolder,
-        Some((MSG_PRINTED_INTO, Some((fill::FILE, "scratch/notes.txt")))),
+        Some((
+            MSG_PRINTED_INTO,
+            Some((fill::FILE, "scratch/run/notes.txt")),
+        )),
     ),
     (
-        "cat <<'EOF' > scratch/notes.txt\ntext\nEOF",
+        "cat <<'EOF' > scratch/run/notes.txt\ntext\nEOF",
         TopFolder,
-        Some((MSG_PRINTED_INTO, Some((fill::FILE, "scratch/notes.txt")))),
+        Some((
+            MSG_PRINTED_INTO,
+            Some((fill::FILE, "scratch/run/notes.txt")),
+        )),
     ),
     (
         "ls > src/written.rs",
@@ -227,7 +247,7 @@ const ANSWERS: [(&str, TypedIn, Option<Refusal>); 77] = [
         TopFolder,
         Some((MSG_WRITES_INTO, Some((fill::FILE, "src/written.rs")))),
     ),
-    ("ls > scratch/found.txt", TopFolder, None),
+    ("ls > scratch/run/found.txt", TopFolder, None),
     (
         "sed -i '' 's/old/new/' README.md",
         TopFolder,
@@ -261,6 +281,7 @@ fn each_forbidden_command_is_refused_with_its_reason_and_the_allowed_ones_neares
             closed_lane(command, &folder, lanes),
             left_open_lane(command, &folder, lanes),
             misplaced_worktree(command, &folder, lanes),
+            unlisted_target(command, &folder, lanes),
         ];
         let expected = refused.map(|(text, filled)| {
             let filled = filled.map(|(place, word)| (place, word.into()));

@@ -21,7 +21,7 @@ use llamatron_ux::window::constants::RECORD_VARIABLE;
 
 use crate::constants::test_plan::{DATE, TEST_THREADS, TIMED_STEP, TIMED_TEST};
 use crate::program_output::output_of;
-use crate::recorded_passes::RunningTest;
+use crate::recorded_passes::{delete_old_files, RunningTest};
 use crate::records::file_names;
 use crate::text::{
     ERR_NOT_DAYS, ERR_NOT_TEST_TIMES, ERR_NO_TEST_TIMES, MSG_RUN_TIMES, MSG_TIMES,
@@ -68,10 +68,11 @@ pub(crate) struct RunTimes {
 }
 
 impl RunTimes {
-    /// The times of a run that starts now, recorded in a folder.
+    /// The times of a run that starts now, recorded in a folder, whose old files are deleted.
     pub(crate) fn new(folder: PathBuf) -> Result<RunTimes, String> {
         let cores = env::var(TEST_THREADS).unwrap_or_else(|_| cores_to_use().to_string());
         let started = time_now()?;
+        delete_old_files(&folder)?;
         RunTimes::in_folder(folder, started, cores)
     }
 

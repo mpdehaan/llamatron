@@ -57,7 +57,7 @@ mod tests {
     /// A crate's folder in the top folder's scratch folder, two above this crate's.
     const LISTED_CRATE: &str = concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../scratch/fresh_test_crate"
+        "/../../scratch/tests/fresh_crate"
     );
     const CODE_FILE: &str = "code.rs";
     const PROGRAM: &str = "built/program";

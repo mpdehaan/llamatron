@@ -8,7 +8,7 @@ use std::fs;
 use std::path::Path;
 
 use super::NEXTEST_CONFIG;
-use crate::constants::shell_command::SCRATCH;
+use crate::constants::made_paths::RUN_FILES;
 use crate::test_times::{last_slow_tests, problem_at};
 
 /// cargo-nextest's highest priority of a test; one with none has 0.
@@ -28,6 +28,6 @@ pub(super) fn write_test_order(top: &Path) -> Result<(), String> {
             "[[profile.default.overrides]]\nfilter = '{filter}'\npriority = {priority}\n"
         ));
     }
-    fs::create_dir_all(top.join(SCRATCH)).map_err(problem_at(SCRATCH))?;
+    fs::create_dir_all(top.join(RUN_FILES)).map_err(problem_at(RUN_FILES))?;
     fs::write(top.join(NEXTEST_CONFIG), config).map_err(problem_at(NEXTEST_CONFIG))
 }

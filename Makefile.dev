@@ -28,8 +28,8 @@ CHECK_HELPER := src/target/commit-check/llamatron-helper
 CHECK_BUILD := $(CARGO) build $(MANIFEST) --workspace --profile commit-check --features llamatron-ux-tauri/end-to-end --quiet
 # Runs the command $(2) and records how long it took, whether it passed or failed, as the step $(1) beside the tests'
 # times, which show-times prints; by the helper $(3), which the command itself may have just built.
-timed = mkdir -p scratch; /usr/bin/time -p -o scratch/$(1).times env $(2); ended=$$?; \
-	[ ! -x $(3) ] || $(3) record-step-time $(1) scratch/$(1).times; exit $$ended
+timed = mkdir -p scratch/run; /usr/bin/time -p -o scratch/run/$(1).times env $(2); ended=$$?; \
+	[ ! -x $(3) ] || $(3) record-step-time $(1) scratch/run/$(1).times; exit $$ended
 
 # Lists the targets of both makefiles.
 .PHONY: targets
@@ -225,8 +225,8 @@ check-repeated-matches:  ## list the groups of an enum's cases written in severa
 
 ##@ Work lanes, trials and old builds
 
-.PHONY: open-lane close-lane run-trial prune-builds clean-files
-open-lane:  ## open a work lane, making its worktree where it has none; ARGUMENTS= its name
+.PHONY: open-lane close-lane run-trial prune-builds
+open-lane:  ## open the work lane, making its worktree where it has none; ARGUMENTS=lane
 close-lane:  ## close a work lane; ARGUMENTS= its name
 
 # Every trial is compiled into one folder of the main checkout, so that what they share is compiled once. A copy of
@@ -239,9 +239,6 @@ run-trial:  ## compile or run a crate of scratch/trials/ or scratch/throwaway/; 
 		$(CARGO) $(firstword $(ARGUMENTS)) --manifest-path $(TRIAL)/Cargo.toml $(wordlist 2,$(words $(ARGUMENTS)),$(ARGUMENTS))
 
 prune-builds:  ## delete the builds of llamatron's own crates that a newer build of the same thing replaced; ARGUMENTS= the profile, or none for every one
-
-clean-files:  ## the build folder, the tools' caches, the examples' exports, the compiled files and the scratch folder with its worktrees, removed (make clean)
-	sh development/scripts/clean.sh
 
 ##@ The designs folder
 

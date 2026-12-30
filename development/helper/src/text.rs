@@ -85,13 +85,14 @@ pub(crate) const MSG_SORT_RUST_IMPORTS: &str =
     "Puts the imports of the files named in the order check-import-groups asks for, the names of one module in one \
 line, and writes each file as rustfmt does; prints each file it changes.";
 pub(crate) const MSG_CHECK_SHELL_COMMAND: &str =
-    "Claude Code's hook before every shell command: refuses a build, the \
+    "Claude Code's hook before every shell command and every write of an editing tool: refuses a build, the \
 check or a push followed by ; or ||, the check piped, a commit in any form but a call of the commit target with each \
 file's path typed out, git add outside a rebase stopped mid-way, git rm, git reset, git stash, git restore and git \
 checkout of a file, cargo's build, run, test, nextest, clippy and fmt, python3 -c and pgrep, \
 echo, printf or a heredoc writing into a file, a write into the repository from the shell, an edit in place of its \
-files, an inline script that writes files, and a build, a test, a check, a comparison or a landing started from the \
-worktree of a lane that is not open; reads the command as JSON on standard input.";
+files, an inline script that writes files, a build, a test, a check, a comparison or a landing started from the \
+worktree of a lane that is not open, a worktree anywhere but at scratch/worktrees/lane, and a new folder or file \
+directly in scratch/ that development/made_paths.tsv does not list; reads the command as JSON on standard input.";
 /// Why the hook refuses each kind of command.
 pub(crate) const MSG_FOLLOWED: &str =
     "what follows '{name}' hides whether it failed: join the next command with \
@@ -151,8 +152,9 @@ pub(crate) const MSG_LANE_NOT_OPEN: &str =
 
 pub(crate) const MSG_LANE_ARGUMENTS: &str = "LANE";
 pub(crate) const MSG_OPEN_LANE_HELP: &str = "Opens a work lane for work on code, named as its folder in \
-scratch/worktrees/, making its worktree there (branch LANE, from main, or the branch LANE where it is there \
-already) where it has none; refuses it where another is open, naming that one. The open lane is recorded in the main \
+scratch/worktrees/, making its worktree there (branch lane, from main, or the branch lane where it is there \
+already) where it has none; makes no worktree with a name other than lane, and refuses a lane where another is open, \
+naming that one. The open lane is recorded in the main \
 checkout's scratch/open_lane.";
 pub(crate) const MSG_CLOSE_LANE_HELP: &str =
     "Closes a work lane, whose builds, tests, checks, comparisons and \
@@ -165,8 +167,15 @@ pub(crate) const MSG_LANE_NOT_A_NAME: &str =
     "{name} is not opened: a lane is named as one folder in scratch/worktrees/";
 pub(crate) const MSG_LANE_UNMADE: &str =
     "{name} is not opened: its worktree in scratch/worktrees/ is not made: {error}";
+pub(crate) const MSG_LANE_OTHER_NAME: &str =
+    "{name} is not opened: it has no worktree, and a new one is named lane: open-lane lane";
 pub(crate) const MSG_WORKTREE_OUTSIDE: &str = "git worktree puts a worktree in {path}, outside \
-scratch/worktrees/: make a lane's worktree with llamatron-helper open-lane LANE";
+scratch/worktrees/: make a lane's worktree with llamatron-helper open-lane lane";
+pub(crate) const MSG_WORKTREE_OTHER_NAME: &str = "git worktree puts a worktree in {path}: the one \
+worktree of the work is scratch/worktrees/lane, which llamatron-helper open-lane lane makes";
+pub(crate) const MSG_NOT_LISTED: &str = "{path} would be new in scratch/ and is not in \
+development/made_paths.tsv: what is temporary goes in scratch/run/, and what is to last in one of the lasting folders \
+that the file names";
 
 pub(crate) const MSG_COMMIT_DESIGNS_ARGUMENTS: &str = "FILE ...";
 pub(crate) const MSG_COMMIT_DESIGNS: &str = "Commits the files named of the designs folder, the git repository \
@@ -404,6 +413,12 @@ pub(crate) const ERR_LAND_CONFLICT: &str =
     "land: the rebase onto main meets a conflict: resolve it by hand, then land again";
 pub(crate) const ERR_LAND_MAIN_MOVED: &str =
     "land: main moved during the check, so what was checked is not what would land: land again";
+/// The start of the refusal of a landing by the size of what was made, before that size and the most it may be.
+pub(crate) const ERR_LAND_TOO_LARGE: &str =
+    "land: delete what is not needed first, such as with make clean; what was made takes ";
+/// What a landing says at its end, before the names of the trials left and before the size of the whole folder.
+pub(crate) const MSG_LAND_TRIALS_LEFT: &str = "left in ";
+pub(crate) const MSG_LAND_FOLDER_SIZE: &str = "the whole folder of the repository takes ";
 
 pub(crate) const MSG_COMPARE_RECORDED: &str =
     "{count} sets had llamatron's answers recorded as approved";

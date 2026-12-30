@@ -436,7 +436,7 @@ fn a_set_naming_a_subgenre_by_its_former_name_opens_without_it_and_plays_the_sam
 }
 
 /// Where the test of a set opened and saved writes it, in the top folder's scratch folder, which git ignores.
-const WORKING_FOLDER: &str = "../../scratch/opening_tests";
+const WORKING_FOLDER: &str = "../../scratch/tests/opening";
 
 /// The settings the Mod Matrix of a set's bass moves, by its lanes, none for an empty one.
 fn moved_by_bass(setlist: &Setlist) -> Vec<Option<String>> {

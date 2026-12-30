@@ -14,6 +14,7 @@ mod folder_sizes;
 mod fresh;
 mod headroom;
 mod import;
+mod made_paths;
 mod mockup_picture;
 mod notices;
 mod pictures;

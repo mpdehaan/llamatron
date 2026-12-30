@@ -10,7 +10,7 @@ use llamatron_engine::realizer::TEST_SEED;
 use llamatron_playback::testing::rendered_song;
 
 /// Where the walk saves each fixture, in the top folder's scratch folder, which git ignores.
-const WORKING_FOLDER: &str = "../../scratch/fixtures_tests";
+const WORKING_FOLDER: &str = "../../scratch/tests/fixtures";
 
 fn saved_path(name: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join(WORKING_FOLDER).join(format!("{name}.yml"))

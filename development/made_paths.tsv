@@ -1,0 +1,35 @@
+# What the tools make in a copy of the repository and what Claude writes there, all of it ignored by git: a name; the path;
+# whether each copy has one, or only the main checkout (main); its kind; and what it is. The kinds: build, what make clean
+# deletes and a build makes again; tool, whose tool deletes its own older output, and make clean all of it; temporary,
+# what a merge empties; trials, code to try something with, which no tool deletes; lasting, which no tool deletes; and
+# work, the worktrees, the locks and what llamatron exports, which no tool deletes.
+builds	src/target	each	build	the builds of llamatron and of its check
+trial-builds	scratch/cargo	main	build	the builds of the trials
+page-packages	src/ux/tauri/web/node_modules	each	build	the packages of the window's page
+page	src/ux/tauri/web/dist_app	each	build	the window's page
+test-page	src/ux/tauri/web/dist	each	build	the window's page as the tests open it
+app-settings	src/ux/tauri/gen	each	build	what Tauri writes of the window program's settings
+browser	scratch/playwright-browsers	each	build	the browser that the tests of the page run in
+app	scratch/llamatron.app	each	build	the Mac app
+app-parts	scratch/app_parts	each	build	the parts of the Mac app that are not llamatron's own
+screenshots	docs/screenshots	each	build	the pictures of the documents
+site	.cache/docs_site	each	build	the site of the documents, with its packages
+records	scratch/records	main	tool	what the window showed
+test-times	scratch/test_times	main	tool	how long the tests and the builds took
+check-passes	scratch/check_passes	main	tool	what the check has passed
+run	scratch/run	each	temporary	the temporary files of the tools and of a run
+tests	scratch/tests	each	temporary	the files that the tests write
+trials	scratch/trials	each	trials	small programs that try something
+throwaway	scratch/throwaway	each	trials	copies of the code that try a change of it
+reviews	scratch/reviews	each	lasting	reports and plans
+scripts	scratch/scripts	each	lasting	Claude's scripts
+sounds	scratch/sounds	each	lasting	sounds to listen to
+prototypes	scratch/prototypes	each	lasting	prototypes
+mockups	scratch/mockups	each	lasting	drawings of the window, with their pictures
+briefs	scratch/briefs	each	lasting	what each run was given to do
+questions	scratch/questions	each	lasting	the pages with the pictures of a question
+worktrees	scratch/worktrees	main	work	the worktrees
+open-lane	scratch/open_lane	main	work	the name of the open lane
+check-lock	scratch/check.lock	each	work	the lock of a check
+merge-lock	scratch/landing.lock	main	work	the lock of a merge
+output	output	each	work	what llamatron exported and recorded

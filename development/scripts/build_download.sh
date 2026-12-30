@@ -23,14 +23,14 @@
 # build needs dmgbuild. Where an icon is added, renamed or moved, change arrangement.json, eject any disk named
 # llamatron, and make the file again with these commands, which open no window:
 #
-#     python3 -m venv scratch/dmgbuild
-#     scratch/dmgbuild/bin/pip install dmgbuild==1.6.5
-#     scratch/dmgbuild/bin/dmgbuild -s src/ux/tauri/disk_image/arrangement.json llamatron scratch/dmgbuild/window.dmg
-#     mkdir scratch/dmgbuild/disk
-#     hdiutil attach -nobrowse -mountpoint scratch/dmgbuild/disk scratch/dmgbuild/window.dmg
-#     cp scratch/dmgbuild/disk/.DS_Store src/ux/tauri/disk_image/arrangement.ds_store
-#     hdiutil detach scratch/dmgbuild/disk
-#     scratch/dmgbuild/bin/python -c "from ds_store import DSStore
+#     python3 -m venv scratch/run/dmgbuild
+#     scratch/run/dmgbuild/bin/pip install dmgbuild==1.6.5
+#     scratch/run/dmgbuild/bin/dmgbuild -s src/ux/tauri/disk_image/arrangement.json llamatron scratch/run/dmgbuild/window.dmg
+#     mkdir scratch/run/dmgbuild/disk
+#     hdiutil attach -nobrowse -mountpoint scratch/run/dmgbuild/disk scratch/run/dmgbuild/window.dmg
+#     cp scratch/run/dmgbuild/disk/.DS_Store src/ux/tauri/disk_image/arrangement.ds_store
+#     hdiutil detach scratch/run/dmgbuild/disk
+#     scratch/run/dmgbuild/bin/python -c "from ds_store import DSStore
 #     store = DSStore.open('src/ux/tauri/disk_image/arrangement.ds_store', 'r+')
 #     del store['.'][b'pBBk']
 #     store.close()"
@@ -44,7 +44,7 @@ cd "$(dirname "$0")/../.."
 
 DOWNLOAD='output/download'
 # What the disk image contains, put together first.
-DISK='scratch/download_disk'
+DISK='scratch/run/download_disk'
 MAKE_DISK_IMAGE='src/target/app/release/bundle/dmg/bundle_dmg.sh'
 WINDOW='src/ux/tauri/disk_image'
 

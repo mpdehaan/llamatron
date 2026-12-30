@@ -84,8 +84,8 @@ run-app:  ## open the Mac app make build-app built, on a sample named in OPTIONS
 install-fluidsynth:  ## install FluidSynth and a General MIDI SoundFont, each on a yes
 	sh user_scripts/install_fluidsynth.sh
 
-clean:  ## remove what the builds and the tools make and can make again, the scratch folder and its worktrees, leaving output/
-	$(MAKE) -f Makefile.dev clean-files
+clean:  ## delete what the builds and the tools made and can make again, here and in the worktree lane, and say what is left
+	sh development/scripts/clean.sh
 
 ##@ Exporting and recording sets
 
