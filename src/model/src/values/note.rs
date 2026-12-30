@@ -21,7 +21,7 @@ use crate::values::tables::note::{FLAT_NAMES, FLAT_SIGN, SEMITONES_ABOVE_C, SHAR
 pub const MIN_OCTAVE: i64 = 0;
 /// The highest octave a note is written in.
 pub const MAX_OCTAVE: i64 = 10;
-/// The octave a melodic note is entered in, until a set chooses another.
+/// The octave a melodic step plays in where it names none, and the one the roll of a blank pattern opens on.
 pub const DEFAULT_OCTAVE: i64 = 5;
 /// The octave a drum note is entered in, until a set chooses another.
 pub const DEFAULT_DRUM_OCTAVE: i64 = 3;

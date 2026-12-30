@@ -86,7 +86,6 @@ Song Info.
 | Setting | What it does |
 | --- | --- |
 | Drum octave | The octave a new drum note goes in. |
-| Octave | The octave a new note goes in. |
 | Step size | How long a step is, from 1/64 to 4 whole notes, with the triplet lengths 1/48, 1/24 and 1/12. Change it for one pattern on the pattern's Details tab. |
 
 ### Description

@@ -118,7 +118,6 @@ pub const MSG_PREVIEW_INSTRUMENT_LABEL: &str = "Default Preview Instrument";
 pub const MSG_PREVIEW_INSTRUMENT_UNSET: &str = "(Basic)";
 pub const MSG_AUTHOR_LABEL: &str = "Author";
 pub const MSG_STEP_SIZE_LABEL: &str = "Step size";
-pub const MSG_DEFAULT_OCTAVE_LABEL: &str = "Octave";
 pub const MSG_DEFAULT_DRUM_OCTAVE_LABEL: &str = "Drum octave";
 pub const MSG_NEW_SET_BUTTON: &str = "New Set";
 /// The tabs of the page of the song: the set's two, then the song's two.

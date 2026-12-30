@@ -1,5 +1,4 @@
 step_size: 1/16
-default_octave: 5
 default_drum_octave: 3
 
 scales:

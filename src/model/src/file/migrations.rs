@@ -193,10 +193,8 @@ pub fn migrated(data: Data) -> (Data, Conversion) {
 fn live_octaves(data: Data) -> Data {
     const OFFSET: i128 = 2;
     let mut moved = data;
-    for name in [SetlistWords::DEFAULT_OCTAVE, SetlistWords::DEFAULT_DRUM_OCTAVE] {
-        if let Some(Data::Whole(octave)) = moved.get(name).cloned() {
-            moved.set(name, Data::Whole(octave + OFFSET));
-        }
+    if let Some(Data::Whole(octave)) = moved.get(SetlistWords::DEFAULT_DRUM_OCTAVE).cloned() {
+        moved.set(SetlistWords::DEFAULT_DRUM_OCTAVE, Data::Whole(octave + OFFSET));
     }
     with_each_pattern(moved, |pattern| {
         if let Some(Data::List(octaves)) = pattern.get(PatternRowWords::OCTAVE).cloned() {

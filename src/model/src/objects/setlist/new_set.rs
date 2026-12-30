@@ -18,7 +18,7 @@ use crate::objects::instrument::Instrument;
 use crate::objects::setlist::{Setlist, SongFileError, DEFAULT_STEP_SIZE};
 use crate::objects::song::settings::DEFAULT_TEMPO;
 use crate::objects::track_type::TrackType;
-use crate::values::note::{self, DEFAULT_OCTAVE};
+use crate::values::note;
 
 const DEFAULT_DRUM_OCTAVE: i128 = note::DEFAULT_DRUM_OCTAVE as i128;
 const ROOT: &str = "C";
@@ -108,7 +108,6 @@ pub fn new_set() -> Result<Setlist, SongFileError> {
     let song = new_song(&song_names);
     let set = Data::map_of(vec![
         (SetlistWords::STEP_SIZE, Data::fraction(DEFAULT_STEP_SIZE)),
-        (SetlistWords::DEFAULT_OCTAVE, Data::Whole(i128::from(DEFAULT_OCTAVE))),
         (SetlistWords::DEFAULT_DRUM_OCTAVE, Data::Whole(DEFAULT_DRUM_OCTAVE)),
         (
             SetSectionWords::SCALES,

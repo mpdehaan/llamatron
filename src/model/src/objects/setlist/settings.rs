@@ -58,18 +58,13 @@ pub static STEP_SIZE: Setting<StepLengthKind> = Setting::new(
     StepLengthKind::at_most(MAX_STEP_SIZE),
 )
 .defaulting_to(DEFAULT_STEP_SIZE);
-/// The octave a melodic note is entered in.
-pub static DEFAULT_OCTAVE: Setting<WholeKind> = entry_octave(
-    SetlistWords::DEFAULT_OCTAVE,
-    labels::MSG_DEFAULT_OCTAVE_LABEL,
-    note::DEFAULT_OCTAVE,
-);
-/// The octave a drum note is entered in.
-pub static DEFAULT_DRUM_OCTAVE: Setting<WholeKind> = entry_octave(
+pub static DEFAULT_DRUM_OCTAVE: Setting<WholeKind> = octave(
     SetlistWords::DEFAULT_DRUM_OCTAVE,
     labels::MSG_DEFAULT_DRUM_OCTAVE_LABEL,
     note::DEFAULT_DRUM_OCTAVE,
-);
+)
+.error_text(errors::ERR_NOTE_BAD_OCTAVE)
+.drawn(ControlKind::StepOnly);
 pub static REAL_TIME: Setting<FlagKind> =
     Setting::new(SetlistWords::REAL_TIME, labels::MSG_REAL_TIME_LABEL, FlagKind)
         .error_text(errors::ERR_REAL_TIME_NOT_TRUE_OR_FALSE);
@@ -84,13 +79,6 @@ pub(crate) static EMPTY_PATTERN_GROUPS: Setting<TextLinesKind> = Setting::option
 pub static PROTECTED: Setting<FlagKind> =
     Setting::new(SetlistWords::PROTECTED, labels::MSG_PROTECTED_LABEL, FlagKind)
         .error_text(errors::ERR_PROTECTED_NOT_TRUE_OR_FALSE);
-
-/// The octave a note of a kind is entered in, stepped between the octaves a note may have.
-const fn entry_octave(name: &'static str, label: &'static str, default: i64) -> Setting<WholeKind> {
-    octave(name, label, default)
-        .error_text(errors::ERR_NOTE_BAD_OCTAVE)
-        .drawn(ControlKind::StepOnly)
-}
 
 impl HasSettings for Setlist {
     fn settings(&self) -> &Settings {
@@ -112,14 +100,13 @@ impl HasLayout for Setlist {
     /// where they say nothing.
     fn layout() -> ObjectLayout<Setlist> {
         let general = vec![NAME.id(), AUTHOR.id(), DESCRIPTION.id(), PROTECTED.id()];
-        let starting = vec![DEFAULT_DRUM_OCTAVE.id(), DEFAULT_OCTAVE.id(), STEP_SIZE.id()];
+        let starting = vec![DEFAULT_DRUM_OCTAVE.id(), STEP_SIZE.id()];
         let entries = vec![
             ObjectSetting::of(&VERSION),
             ObjectSetting::of(&NAME),
             ObjectSetting::of(&AUTHOR),
             ObjectSetting::of(&DESCRIPTION),
             ObjectSetting::of(&STEP_SIZE),
-            ObjectSetting::of(&DEFAULT_OCTAVE),
             ObjectSetting::of(&DEFAULT_DRUM_OCTAVE),
             ObjectSetting::of(&REAL_TIME),
             ObjectSetting::of(&EMPTY_PATTERN_GROUPS),

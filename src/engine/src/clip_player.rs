@@ -18,7 +18,8 @@ use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::objects::{scene, setlist, track};
+use llamatron_model::objects::{scene, track};
+use llamatron_model::values::note::DEFAULT_OCTAVE;
 use llamatron_model::values::scale::Scale;
 use llamatron_strings::errors;
 use llamatron_synthesis::synth::oscillators::speech::SpeechCue;
@@ -433,7 +434,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             refused(errors::ERR_SCENE_NO_SUCH_SCALE, &[(file_format::SongWords::SCALE, &name)])
         })?;
         let pattern = self.first_pattern()?;
-        let octave = pattern.first_octave().unwrap_or(setlist.get(&setlist::DEFAULT_OCTAVE));
+        let octave = pattern.first_octave().unwrap_or(DEFAULT_OCTAVE);
         Ok(Some(named.scale_at(octave)?))
     }
 

@@ -32,8 +32,8 @@ use llamatron_strings::{errors, named};
 
 pub use self::list_actions::UsedItemDeletion;
 pub use self::settings::{
-    AUTHOR, DEFAULT_DRUM_OCTAVE, DEFAULT_OCTAVE, DEFAULT_STEP_SIZE, DESCRIPTION, NAME, PROTECTED,
-    REAL_TIME, STEP_SIZE, VERSION,
+    AUTHOR, DEFAULT_DRUM_OCTAVE, DEFAULT_STEP_SIZE, DESCRIPTION, NAME, PROTECTED, REAL_TIME,
+    STEP_SIZE, VERSION,
 };
 use crate::constants::problem_keys;
 use crate::file::constants::file_format::SetSectionWords;
@@ -57,6 +57,7 @@ use crate::objects::song::Song;
 use crate::objects::track;
 use crate::objects::track_type::{TrackType, TRACK_TYPE};
 use crate::schema::validation::KnownNames;
+use crate::values::note::DEFAULT_OCTAVE;
 use crate::values::tables::lists::FACTORY_GROOVE_NAMES;
 
 /// An item of one of the set's sections.
@@ -635,13 +636,12 @@ impl Setlist {
         pattern.own(&pattern::STEP_SIZE).unwrap_or_else(|| self.get(&STEP_SIZE))
     }
 
-    /// The octave a pattern's step plays in where it names none: the set's drum octave for a drum pattern, else its
-    /// octave.
+    /// The octave a pattern's step plays in where it names none: the set's drum octave for a drum pattern.
     pub fn pattern_default_octave(&self, pattern: &Pattern) -> i64 {
         if pattern.is_drum() {
             self.get(&DEFAULT_DRUM_OCTAVE)
         } else {
-            self.get(&DEFAULT_OCTAVE)
+            DEFAULT_OCTAVE
         }
     }
 

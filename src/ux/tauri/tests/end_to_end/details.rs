@@ -65,10 +65,10 @@ const GAUGE_TAB: &str = "Timing";
 const GAUGE: &str = "Rush amount";
 /// The label of the switch on a generator's tab.
 const ENABLED: &str = "Enabled";
-/// Numbers of the set's page, each by its tab and label: the song's Tempo, stepped or typed, and the set's Octave, only
-/// stepped.
+/// Numbers of the set's page, each by its tab and label: the song's Tempo, stepped or typed, and the set's Drum
+/// octave, only stepped.
 const SET_PAGE_NUMBERS: [(&str, &str); 2] =
-    [(MSG_SONG_SETTINGS_TAB, "Tempo"), (MSG_SET_DEFAULTS_TAB, "Octave")];
+    [(MSG_SONG_SETTINGS_TAB, "Tempo"), (MSG_SET_DEFAULTS_TAB, "Drum octave")];
 /// The set's Description, a box of several lines, and a text typed into it that contains each pair of letters a type
 /// joins into one sign: "ff", "fl" and "fi".
 const DESCRIPTION: &str = "Description";
