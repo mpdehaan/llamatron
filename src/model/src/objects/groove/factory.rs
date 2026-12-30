@@ -6,11 +6,10 @@
 
 use std::borrow::Cow;
 
-use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::Rational;
 
 use crate::objects::generators::constants::generators;
-use crate::objects::groove::{Groove, CELLS, CELL_LENGTH};
+use crate::objects::groove::Groove;
 use crate::objects::setlist::Setlist;
 
 /// How many cells a factory groove has.
@@ -33,15 +32,6 @@ pub const FACTORY_GROOVES: &[FactoryGroove] = &[
 
 pub fn is_factory_groove(name: &str) -> bool {
     FACTORY_GROOVES.iter().any(|(found, _, _)| *found == name)
-}
-
-/// A groove's cells, a factory one's or the set's, and how long each is, as written; none and the default length for a
-/// name the set has no groove by.
-pub fn groove_cells(setlist: &Setlist, name: &str) -> (Vec<Option<i64>>, String) {
-    let Some(groove) = named_groove(setlist, name) else {
-        return (Vec::new(), CELL_LENGTH.default_value().to_string());
-    };
-    (groove.get(&CELLS).into_iter().map(Some).collect(), groove.get(&CELL_LENGTH).to_string())
 }
 
 /// The groove the set names: its own, or a factory groove, which cannot be changed; none where it names none.

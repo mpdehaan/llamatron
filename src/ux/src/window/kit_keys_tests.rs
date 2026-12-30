@@ -83,7 +83,8 @@ fn each_key_of_a_kits_voices_makes_the_models_edit_as_one_undo_step() {
 fn h_plays_the_voice() {
     let mut window = on_kit();
     press(&mut window, &[HEAR_VOICE_KEY]);
-    assert!(!window.status().is_refusal, "H plays the voice: {}", window.status().text);
+    let status = window.session.status();
+    assert!(!status.is_refusal, "H plays the voice: {}", status.text);
 }
 
 /// The velocity H plays at: a hit at the Default velocity at the song's, not the velocity last stepped to; a hit of its

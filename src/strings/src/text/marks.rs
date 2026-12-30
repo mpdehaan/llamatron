@@ -37,9 +37,7 @@ pub(crate) const MSG_SCALE_NOTES_TEXT: &str = "{root} {kind}";
 pub const MSG_NO_TIME: &str = "--:--";
 pub const MSG_CLOCK: &str = "{minutes}:{seconds:02}";
 pub const MSG_CONFIGURE_STEPS: &str = "[configure]";
-pub const MSG_NO_NUMBER_MARK: &str = "-";
 pub const MSG_PATTERN_STEP_SHOWN: &str = "(from pattern)";
-pub const MSG_SONG_SCALE_MARK: &str = " (song)";
 pub const MSG_SECTION_CLOSED_MARK: &str = "▸";
 pub const MSG_SECTION_OPEN_MARK: &str = "▾";
 /// The gap between the steps and the voices or the settings on screen, in the line over a pattern's drawing.
@@ -75,7 +73,6 @@ pub const MSG_UNSET_MARK: &str = ".";
 pub const MSG_BLOCKED_CELL: &str = "/";
 /// A step's cell on a row whose blank plays the value its track or song gives, such as Velocity with none typed.
 pub const MSG_INHERITED_CELL: &str = "?";
-pub const MSG_FACTORY_GROOVE_SHOWN: &str = "factory";
 pub const MSG_PLAYING_CLOCK: &str = "▶ {at} / {total}";
 /// The clock while something loops by hand, naming it (LOOP-1.3).
 pub const MSG_LOOPING_CLOCK: &str = "↻ {what}";
@@ -84,7 +81,6 @@ pub const MSG_LOOPING_CLOCK: &str = "↻ {what}";
 pub const MSG_LOOPING_MARK: &str = "↻";
 pub const MSG_SYNTH_LOAD: &str = "{clock}  synth {percent}%";
 pub const MSG_SYNTH_LOAD_AND_DROPOUTS: &str = "{clock}  synth {percent}%, {dropouts} dropouts";
-pub const MSG_OWN_GROOVE_SHOWN: &str = "yours";
 pub const MSG_FROM_SONG_VALUE_SHOWN: &str = "{value} (from song)";
 pub const MSG_FROM_SET_SHOWN: &str = "{value} (from set)";
 /// A value a row takes from another row of its page, by that row's label, or from its track's instrument, by its type.
@@ -105,7 +101,6 @@ pub const MSG_CHORD_SYMBOL_NAMED: &str = "{symbol:<6}{name}";
 pub const MSG_SHARP_SPELLED: &str = "#";
 pub const MSG_FLAT_SPELLED: &str = "b";
 pub(crate) const MSG_NAME_WORDS_GAP: &str = " ";
-pub const MSG_NUMBER_ROW_GAP: &str = " ";
 pub const MSG_SCALE_NOTES_GAP: &str = " ";
 pub const MSG_NOTHING_STROKE_MARK: &str = "—";
 pub const MSG_DOWN_STROKE_MARK: &str = "↓";

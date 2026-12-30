@@ -3,18 +3,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The list look: the sidebar's modes and each mode's list, worked out from the open set every time it is described,
 //! as the text UI's list pages list it (the session's lists): the patterns by group, the scales, the mixers, the draws
-//! and the grooves; the columns of the row under the cursor, which the status shows; and the set's songs, which the top
-//! bar's song button drops down.
+//! and the grooves.
 
 use llamatron_document::Document;
 use llamatron_model::pages::lists::{ListGroup, ListedRow};
 use llamatron_model::pages::sidebar_modes::{ModeRows, SidebarMode};
-use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::sidebar::{SidebarState, FILTER_LIMIT};
+use llamatron_strings::shown;
 use llamatron_strings::shown::SectionState;
-use llamatron_strings::text::messages::MSG_LIST_JOIN;
-use llamatron_strings::text::window::{MSG_WINDOW_FILTER_PLACEHOLDER, MSG_WINDOW_ROW_COLUMN};
-use llamatron_strings::{fill, named, shown};
+use llamatron_strings::text::window::MSG_WINDOW_FILTER_PLACEHOLDER;
 
 use crate::description::list::{UiListDescription, UiListMark};
 use crate::description::sidebar::UiSidebarDescription;
@@ -121,34 +118,9 @@ pub fn place_cursor(list: &mut UiListDescription, state: &SidebarState) {
         state.cursor.as_ref().and_then(|place| UiTargetTable::of(list.places()).target(place));
 }
 
-/// The columns of the row under the sidebar's cursor past its name, each by its heading, as the status shows them;
-/// none on a row of a name alone.
-pub fn row_columns(
-    document: &Document,
-    state: &SidebarState,
-    sidebar: &UiSidebarDescription,
-) -> Option<String> {
-    let mode = shown_mode(state);
-    let Some(Focus::Row(on)) = sidebar.list.cursor_place() else {
-        return None;
-    };
-    let row = shown_rows(document, state).rows.into_iter().find(|row| row.name == on.name())?;
-    let columns = mode.list().headings.iter().zip(&row.cells).skip(1).map(|(heading, value)| {
-        named(
-            MSG_WINDOW_ROW_COLUMN,
-            &[(fill::LABEL, (*heading).into()), (fill::VALUE, value.as_str().into())],
-        )
-    });
-    let columns: Vec<String> = columns.collect();
-    (!columns.is_empty()).then(|| columns.join(MSG_LIST_JOIN))
-}
-
 #[cfg(test)]
 mod tests {
     use std::path::Path;
-
-    use llamatron_model::file::constants::file_format::SetSectionWords;
-    use llamatron_model::pages::lists::ListRowId;
 
     use super::*;
     use crate::description::list::UiListRow;
@@ -159,30 +131,6 @@ mod tests {
         let mut state = SidebarState::default();
         state.choose_mode(mode);
         state
-    }
-
-    /// The status's columns of the row under the sidebar's cursor: each by its heading, past the name; none on a row
-    /// of a name alone.
-    #[test]
-    fn the_row_under_the_cursor_shows_its_columns_by_their_headings() {
-        let document = Document::open(Path::new(TEST_SET)).expect("the tests' set opens");
-        let on_first_row = |mode: SidebarMode| {
-            let mode_rows = mode.rows(document.scope());
-            let first = mode_rows.rows.first().expect("the mode lists a row");
-            let cursor = Some(Focus::Row(ListRowId::new(&first.name)));
-            let mut state = state_of(mode);
-            state.cursor = cursor;
-            (state, first.clone())
-        };
-        let (state, row) = on_first_row(SidebarMode::Scales);
-        let columns = |state: &SidebarState| {
-            row_columns(&document, state, &describe_sidebar(&document, state))
-        };
-        let shown = columns(&state).expect("a scale's row has columns");
-        assert!(shown.starts_with(SidebarMode::Scales.list().headings[1]), "{shown}");
-        assert!(shown.contains(&row.cells[1]), "{shown}");
-        let (draws, _) = on_first_row(SidebarMode::Draws);
-        assert_eq!(columns(&draws), None, "a draw's row is its name alone");
     }
 
     /// The Patterns list heads each group of the set's by its name, open, and the patterns in no
@@ -210,19 +158,5 @@ mod tests {
         assert_eq!(headings, expected);
         let last = rows.last().map(UiListRow::name);
         assert_eq!(last, Some(taken_out), "the pattern in no group stands last");
-    }
-
-    /// Each pattern's Uses column counts the uses a pattern still in use is refused deletion for: each clip that plays
-    /// it or morphs into it, once.
-    #[test]
-    fn a_patterns_uses_column_counts_each_clip_that_plays_it_once() {
-        use llamatron_model::objects::setlist::uses::uses_of;
-        let document = Document::open(Path::new(TEST_SET)).expect("the tests' set opens");
-        let every = SidebarMode::Patterns.rows(document.scope());
-        assert!(!every.rows.is_empty(), "the tests' set has patterns");
-        for row in every.rows {
-            let uses = uses_of(document.setlist(), SetSectionWords::PATTERNS, &row.name).len();
-            assert_eq!(row.cells.last(), Some(&uses.to_string()), "{}", row.name);
-        }
     }
 }

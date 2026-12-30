@@ -26,11 +26,6 @@ pub fn clock_text(seconds: i64) -> String {
     )
 }
 
-/// A time in seconds as a clock shows it, rounded half to even.
-pub fn clock_from_rational(seconds: Rational) -> String {
-    clock_text(i64::try_from(seconds.round()).unwrap_or(i64::MAX))
-}
-
 /// A number as the field shows it, from the number the object stores.
 pub fn shown_number(format: &Format, held: i64) -> String {
     shown_measured(format, ReadoutNumber { held, measured: None }).whole()

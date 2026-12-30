@@ -2,11 +2,10 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A scale whose type a set file writes in any spelling the file may use, natural minor as well as natural_minor, is
-//! the same scale everywhere: in the Scales list and in the name of a note of a pattern that plays in it.
+//! the same scale in the name of a note of a pattern that plays in it.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_math::Rational;
 use llamatron_model::addresses::chord_ref::ChordRef;
 use llamatron_model::addresses::scope::ReadScope;
 use llamatron_model::commands::operation::Target;
@@ -15,7 +14,6 @@ use llamatron_model::objects::pattern::step_rows::{StepRows, StepWrite, WRITE_ST
 use llamatron_model::objects::scale::NamedScale;
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::song;
-use llamatron_model::pages::lists::{ListRows, SCALES};
 use llamatron_music_theory::constants::scales::ScaleTypeWords;
 
 use crate::list_operations::add_pattern;
@@ -43,23 +41,17 @@ fn set_in_scale(kind: &str) -> Option<Setlist> {
     Some(set)
 }
 
-/// The scale's cells in the Scales list, its type's own spelling aside, then the name of the note.
-fn shown(set: &Setlist) -> Option<(Vec<String>, Vec<String>)> {
-    let scope = ReadScope::new(set, &GLOBAL, SONG)?;
-    let ListRows::Every(rows) = SCALES.rows else { return None };
-    let listed = rows(scope).into_iter().find(|row| row.name == SCALE)?;
+/// The name of the note.
+fn shown(set: &Setlist) -> Option<Vec<String>> {
     let chord = ChordRef { pattern: RIFF.to_string(), step: STEP };
-    let names = chord.words(scope)?.note_names();
-    let counts =
-        listed.cells.into_iter().skip_while(|cell| Rational::parse_whole::<usize>(cell).is_err());
-    Some((counts.collect(), names))
+    Some(chord.words(ReadScope::new(set, &GLOBAL, SONG)?)?.note_names())
 }
 
 #[test]
 fn a_scale_type_in_any_spelling_a_file_may_write_is_the_same_scale() {
-    let written = shown(&set_in_scale(WRITTEN).expect("a set")).expect("the scale and the note");
+    let written = shown(&set_in_scale(WRITTEN).expect("a set")).expect("the note");
     for spelling in SPELLINGS {
         let set = set_in_scale(spelling).expect("the spelling is taken");
-        assert_eq!(shown(&set).as_ref(), Some(&written), "{spelling:?}");
+        assert_eq!(shown(&set), Some(written.clone()), "{spelling:?}");
     }
 }

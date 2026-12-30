@@ -142,9 +142,6 @@ impl ActionTitle {
     pub const SMALLER_TYPE: &'static str = "Smaller Type";
 }
 
-/// A column of the sidebar's row under its cursor, as the status shows it: its heading in the text UI's list, then
-/// its value; the columns are joined as a list is.
-pub const MSG_WINDOW_ROW_COLUMN: &str = "{label} {value}";
 /// What Arrange's places that add show: the `+` column after each group of tracks, the `+` row under the scenes, and
 /// an empty cell, where a clip would be added.
 pub const MSG_WINDOW_ARRANGE_ADD: &str = "+";

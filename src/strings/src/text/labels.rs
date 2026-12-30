@@ -107,23 +107,11 @@ pub struct ColumnHeadings;
 impl ColumnHeadings {
     pub const NAME: &'static str = "NAME";
     pub const NOTE: &'static str = "NOTE";
-    pub const TYPE: &'static str = "TYPE";
     pub const SELECT_QUALITY: &'static str = "SELECT QUALITY";
     pub const INVERSION: &'static str = "INV.";
     pub const DOUBLE: &'static str = "DOUBLE";
     pub const TENSIONS: &'static str = "TENS.";
     pub const BORROW_SCALE: &'static str = "BORROW FROM SCALE";
-    pub const STEPS: &'static str = "STEPS";
-    pub const TIME: &'static str = "TIME";
-    pub const USED: &'static str = "USED";
-    pub const SCALE: &'static str = "SCALE";
-    pub const NOTES: &'static str = "NOTES";
-    pub const CELLS: &'static str = "CELLS";
-    pub const CELL: &'static str = "CELL";
-    pub const FROM: &'static str = "FROM";
-    pub const SELECT_PATTERN: &'static str = "SELECT PATTERN";
-    pub const SELECT_SCALE: &'static str = "SELECT SCALE";
-    pub const SELECT_GROOVE: &'static str = "SELECT GROOVE";
 }
 
 pub const MSG_GENRE_LABEL: &str = "Genre";

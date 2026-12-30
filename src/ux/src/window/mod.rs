@@ -164,7 +164,7 @@ use crate::looks::bespoke::pattern;
 use crate::looks::clip_pictures::UiClipPictures;
 use crate::looks::context_bar::{cell_of, describe_places};
 use crate::looks::drag::describe_drag;
-use crate::looks::lists::{describe_sidebar, place_cursor, row_columns};
+use crate::looks::lists::{describe_sidebar, place_cursor};
 use crate::looks::pages::{describe_live_page, UiShownVisit};
 use crate::looks::stress_table::describe_stress_table;
 use crate::subwindows::help::UiHelpDialog;
@@ -418,7 +418,7 @@ impl UiWindow {
         let top_bar = self.top_bar();
         let context_bar = self.context_bar();
         let legend = self.legend();
-        let status = self.status();
+        let status = self.session.status().clone();
         let described = &mut self.described;
         described.set_revision = self.session.document.revision();
         described.export_progress = self.session.shown_progress().cloned();
@@ -1577,22 +1577,6 @@ impl UiWindow {
         if was_on_set_page {
             self.open_song_settings();
         }
-    }
-
-    /// What the top bar's stripe tells: what the last input told, else, while the keys are on the sidebar's list, the
-    /// columns of the row under its cursor (1035).
-    fn status(&self) -> StatusMessage {
-        let columns = (self.session.status().text.is_empty()
-            && self.session.navigation.region() == KeyRegion::List)
-            .then(|| {
-                row_columns(
-                    &self.session.document,
-                    self.session.navigation.sidebar(),
-                    &self.sidebar(),
-                )
-            })
-            .flatten();
-        columns.map_or_else(|| self.session.status().clone(), StatusMessage::new)
     }
 
     /// Put the sidebar's cursor on a row, and, while the sidebar browses, show the row's page on the glass at once, in

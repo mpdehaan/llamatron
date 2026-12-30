@@ -6,4 +6,3 @@
 
 pub mod constants;
 pub mod numeral;
-pub mod tempo;
