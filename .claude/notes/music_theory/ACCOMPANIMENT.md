@@ -1,6 +1,6 @@
 # Accompaniment Styles
 
-How each instrument turns a song's chords into a figure under the tune: the catalog the Accompaniment generator's
+How each instrument turns a song's chords into a figure under the tune: the catalog the Style generator's
 keys/band styles and the song wizard's subgenres draw on. Each style says what it plays exactly enough to program, what
 it needs, where it fits and where it sounds wrong, how it grows from light to full, and which of llamatron's tools
 plays it.
@@ -16,7 +16,7 @@ or recording is named; a style named after a person is named as players name it.
 - Needs: N the next chord's root; 7 sevenths, sixths or extensions the triad does not hold; M3 a 3/4, 6/8 or 12/8
   meter; S swing or a triplet grid; 16 a sixteenth grid; 2B a two-bar pattern; K the kick's pattern; T the tune's
   notes; KEY the key or scale rather than the chord.
-- By: M the Musician turning the chord into a figure; G a bar of the Accompaniment's guitar mode; W written notes; F the wizard's form or
+- By: M a generator turning the chord into a figure; G a bar of Style's guitar mode; W written notes; F the wizard's form or
   harmony; X a controller on the sound (volume, timbre, speed), not notes.
 - States: L light, M medium, S strong, F full.
 
@@ -277,13 +277,13 @@ judgment, built on the entries above.
 | electronic | none | 83, 84, 85, 86, 90, 34 | 82, 26, 87, 88, 89 | 64, 65 on synths |
 | classical | 135, 136, 137, 9 | 6, 7, 43 | Alberti, 10, 11, 5, 8, 70, 149 to 160 | 64, 65, 156, 157, 158, 159, 11 |
 
-## What the Musician Would Need
+## What a Generator Would Need
 
-What the styles ask of the Musician beyond moving a written pattern onto each chord, read from its code and document
+What the styles ask of a generator beyond moving a written pattern onto each chord, read from its code and document
 (not run):
 
 - A figure made from the chord itself (its root, third and fifth by register and order): every M entry and all of
-  the starting eight. This is the base capability of the Accompaniment Style setting.
+  the starting eight. This is the base capability of the Style generator's Style setting.
 - The next chord's root: walking bass and 3, 15, 20, 22, 27, 29, 34, 35, 36, 38, 39, 41, 47, 49, 50, 51, 69, 109,
   110, 141, 142.
 - Sevenths, sixths and extensions the triad does not hold: shell voicings and 1, 2, 15, 17, 18, 19, 21, 22, 25,

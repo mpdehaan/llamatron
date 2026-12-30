@@ -97,9 +97,8 @@ hooks under transformation; groove; the energy curve, honest only as relative.
   transformations.
 - The generators in `src/engine/src/generators/`: the Chords generator's
   following and voicing (`chords.rs`, `auto_chord.rs`) are chord-scale theory
-  and nearest-voice motion; the arpeggiator (`arp.rs`), the Accompaniment's guitar mode
-  (`accompaniment/guitar.rs`) and phrasing (`phrasing.rs`) shape a part; the Musician
-  generator's backing off (`musician.rs`) is interplay.
+  and nearest-voice motion; the arpeggiator (`arp.rs`), Style's guitar mode
+  (`accompaniment/guitar.rs`) and phrasing (`phrasing.rs`) shape a part.
 - The song wizard is not yet in the Rust. The retired wizard a port reads
   holds theory that belongs in the package: unstable degrees for open endings,
   long notes against the chord and short ones passing, feels and beat levels,

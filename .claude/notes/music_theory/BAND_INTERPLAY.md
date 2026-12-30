@@ -180,7 +180,7 @@ pianists do it alone, with the hands trading bass and chord.
 ## Making Room for the Singer
 
 A professor's review, asked whether a singer gets an octave to themselves and
-whether the Musician makes room as a player does. Every source was cited from
+whether an accompanist makes room. Every source was cited from
 memory, without pages; "judgment" marks the professor's own opinion.
 
 - **The singer does not get an octave.** A pop male lead sits about MIDI 48 to
@@ -234,12 +234,6 @@ memory, without pages; "judgment" marks the professor's own opinion.
   phrase ends. (practice: Aldwell and Schachter, *Harmony and Voice Leading*,
   for the voice leading; Friedland, *Building Walking Bass Lines*; the rest
   judgment from practice)
-- **llamatron's Musician, read in its code:** it knows only whether the tune
-  sounds at the instant a note starts, not its pitches, and can only play a
-  note softer or silence it; any rest counts as a gap; held players lengthen
-  their last gap note under the whole next line, since holding comes after
-  giving way; accents after giving way put a softened note back at full
-  loudness; one amount in every section. (judgment, from reading)
 - **A smart player, in order of what matters:** place the part's top below the
   tune's usual notes once a section (above or level in a chorus); choose each
   chord's inversion against the tune's current note; thin the voicing and keep

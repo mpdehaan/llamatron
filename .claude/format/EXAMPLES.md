@@ -26,7 +26,7 @@ The rules for the sets in `examples/`, each with its ID.
 | EX13 | No names | A demo's description MUST NOT reference another song or an artist. A heading MUST name the style ("Synth-Pop"), and a description MUST name the genre and the style. |
 | EX14 | Length | A new example SHOULD aim at three minutes, and MAY run from two to four. It MAY be shorter where shorter is better, though several named scenes that show different options are usually worth their time. Another length is the user's to ask for. Existing demos MUST NOT change their length. Claude checks this rule by reading each demo's summary, not by a test. |
 | EX15 | A demo for a feature | Claude MUST ask the user every time whether a new feature gets a demo (`F4`). |
-| EX33 | Built-in generator tabs | A demo MUST put each generator on a track's, a scene's or a clip's built-in generator tab, and MUST use the "More Generators" section only as a last resort, when no built-in tab can do what it needs. |
+| EX33 | Built-in generator tabs | A demo MUST put each generator on the tab of its kind of a track or a clip. |
 | EX34 | True to its notes | When Claude edits a demo or an example, the result MUST stay true to the notes in its file, unless the user asks otherwise. |
 
 ## What may be taken from a work
@@ -45,7 +45,7 @@ The rules for the sets in `examples/`, each with its ID.
 | --- | --- | --- |
 | EX21 | Composed | Claude MUST compose a tune, and MUST NOT make it at random. Phrases MUST rise and fall with a shape; a motif MUST come back varied; a leap MUST be answered by steps the other way; note lengths MUST make a rhythm that repeats; a phrase MUST end on a longer note of the chord; the manner MUST be the genre's own. Claude MUST use an effect only where the style has it: a baroque or novelty tune MUST NOT get a modern club build (Shapes' Density or Swell). |
 | EX23 | Drums first | Claude MUST write the drums first. A genre demo with the wrong drum style has failed whatever else is right; the kick's rhythm and weight matter above all. Claude MUST write the bass's rhythm next. |
-| EX25 | The generators | A genre demo that Claude writes or rewrites MUST use the generators that fit. It MUST use Chords heavily: a part is one written bar that the Progression mode moves through the song's chords, with voice leading on keyboard and pad chords. It MUST use the Accompaniment in guitar mode on guitar parts, and in strum mode on plucked parts that are not guitars. It MUST use a Hocket where two instruments trade a line, and Shapes for builds. A demo MUST NOT use Keyswitches while the demos play through FluidSynth. |
+| EX25 | The generators | A genre demo that Claude writes or rewrites MUST use the generators that fit. It MUST use Chords heavily: a part is one written bar that the Follow Progression mode moves to the chords that another track plays, with voice leading on keyboard and pad chords. It MUST use Style in guitar mode on guitar parts, and in strum mode on plucked parts that are not guitars. A demo MUST NOT use Keyswitches while the demos play through FluidSynth. |
 
 ## A sung lead
 

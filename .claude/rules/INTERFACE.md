@@ -67,8 +67,11 @@ The conventions every page, dialog and message follows. What one page does is in
 
 ## Dialogs
 
-- Dialogs SHOULD look and work alike: a title that says what the dialog is for, its settings or choices, and its buttons. ENTER presses the main button, and ESC closes the dialog without changing anything.
-- No dialog opens over another.
+- Dialogs SHOULD look and work alike: a title that says what the dialog is for, its choices, and its buttons, with no legend. ENTER presses the main button, and ESC closes the dialog without changing anything.
+- A window of settings MUST have its name in the title bar and an X, and no other button. Each change applies at once. ESC, the X or a click outside closes it, and that click still does its own work.
+- No dialog opens over another, except a question or a box for a name, which shows the dialog under it again when it closes.
+- A question that deletes something MUST name it and have the buttons Delete and Cancel.
+- A question asked before the program quits, starts a new set or opens another MUST be alone on a blank glass.
 - The window MUST save or export only when asked, ask before saving and before quitting with unsaved changes, and never change a file by opening it.
 
 ## Wording
@@ -79,6 +82,7 @@ The conventions every page, dialog and message follows. What one page does is in
 ## Messages
 
 - A message MUST say what is wrong in one short statement, using the names the window shows.
+- A message MUST show in a small box at the bottom center, over no button, and go away at the next key, click or message.
 - A message MUST follow the pattern for its kind:
 
 | Kind | Pattern | Example |

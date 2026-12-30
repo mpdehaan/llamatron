@@ -42,7 +42,7 @@ cursor enters Move mode), `carry` (moves the row), `put_down` (leaves it), `adva
 | entry size | Entry size, how long a note drawn on the piano roll lasts |
 | grab | the Grab row of a pattern and the Grab track of a clip |
 | munge, manipulate | Manipulate, `M` in the pattern editor |
-| generators, arps | Generators, one list by name with each one's kind |
+| generators, arps | the Chords, Arp, Style, Timing and Phrasing tabs of a clip or a track |
 | groove, swing | Grooves, with the factory grooves first |
 | kind, of a scale | Kind on the Scale page, and scale type in a message |
 | export, render | export, always |
@@ -54,17 +54,17 @@ cursor enters Move mode), `carry` (moves the row), `put_down` (leaves it), `adva
 | the crumbs | the path at the left of every header |
 | a picker | a dialog with a list of choices |
 | a settings page, a list page | a page of fields, and a page of rows with a `+` row at the bottom |
-| protected | the Protected toggle on the Set tab of the Global/File Settings page |
+| protected | the Protected toggle on the Set Info tab of the song's page |
 | the demos, the examples | the sets in `examples/` |
 | the ideas files | the `*_IDEAS.md` files of `../llamatron_designs/`, one a topic |
-| follow action, advance | Follow action on the clip page ("With Scene", "Next" or "Off"), and Default follow action on the Set tab of the Global/File Settings page |
+| follow action, advance | Follow action on the clip page ("With Scene", "Next" or "Off"), and Follow action on the Set Defaults tab of the song's page |
 | launch together, advance together | Launch together on the Scene page, and `┆` after a scene's name on Arrange when off |
 | an instrument, a device | a track's Instrument page, with its Device and Channel |
 | the sender | nothing on screen: the backend's thread that sends every event of real-time playback at its moment |
 | the player | nothing on screen: what launches scenes and clips and follows the follow actions |
 | the Realizer | nothing on screen: what plays a song into clips, drawing the draws and testing the statements |
 | the transport | nothing on screen: the program's side of real-time playback, which every page asks what plays |
-| play, stop, the corner | Space on Arrange, the `▶ song` and `■ song` cell over the scene names, the `▶` and `■` beside each clip |
+| play, stop, the corner | Space on Arrange, and the `▶` or `■` in the song's square, in each scene and in each clip |
 | listen, preview | `L` (Listen) on the clip page and in the pattern editor, and the clip page's Play and Stop buttons |
 | the lights | the red `■`, the green `●` after a track's name, the scene bar and each playing clip's bar filling as read heads, the clock `▶ 0:22 / 3:00` |
 | silence, the emergency stop, Ctrl+T | Ctrl+T on every page, `SILENCE` in the F1 dialog |

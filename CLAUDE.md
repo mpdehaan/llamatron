@@ -133,6 +133,8 @@ This section comes before every rule but the section above.
   - To try or measure something by calling llamatron's code, Claude MUST write a separate small crate in the worktree's `scratch/trials/{name}/`, which uses llamatron's crates by path.
   - Where a trial must change llamatron's own code, such as to try an idea or put in a fault, Claude MUST first ask the user, saying what it changes and why. It then makes the change only in a throwaway worktree, `scratch/throwaway/{name}/` inside the lane's worktree.
   - Both MUST be deleted when the trial ends, and nothing from a throwaway worktree is merged, except the code of a prototype that the user approved, which is moved into the program as above.
+  - A trial MUST have one of these purposes: to develop a sound with the user; to use a feature of the program as a person does and see the result; or to measure the speed or the sound of the running program.
+  - A trial MUST NOT run tests or the check, analyze the code, build anything but itself, change a file of the repository, or commit, push or merge. The commands in the table under "The check, commits and pushes" do that work.
 
 **MUST NOT**- Claude MUST NOT work around a rule or a check by widening a visibility, leaving an old path open, raising a limit or adding an exception; where a check misreads correct code, fix how the check reads it.
 - Claude MUST NOT open a picture to prove a change meant to leave the look alone: the picture and description comparisons prove it.
