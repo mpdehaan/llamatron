@@ -73,11 +73,16 @@ pub fn title(command: Command) -> &'static str {
     command.definition().map_or("", |definition| definition.text)
 }
 
-/// A command's keys as a person reads them; none where it has no key that shows.
+/// A command's keys as a person reads them, signs that follow each other as one word ("[]"); none where it has no key
+/// that shows.
 pub fn shown_keys(keys: &[Key]) -> Option<String> {
-    let mut shown: Vec<String> = keys.iter().filter_map(|key| key.shown()).collect();
-    shown.dedup();
-    (!shown.is_empty()).then(|| shown.join(MSG_WINDOW_KEYS_JOINED))
+    let mut keys = keys.to_vec();
+    keys.retain(|key| key.shown().is_some());
+    keys.dedup_by_key(|key| key.shown());
+    let words = keys.chunk_by(|key, next| key.is_sign() && next.is_sign());
+    let words: Vec<String> =
+        words.map(|word| word.iter().filter_map(|key| key.shown()).collect()).collect();
+    (!words.is_empty()).then(|| words.join(MSG_WINDOW_KEYS_JOINED))
 }
 
 /// What the command's button says under the pointer: its title and its keys, and that it is not built yet where it is

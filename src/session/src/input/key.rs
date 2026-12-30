@@ -76,4 +76,9 @@ impl Key {
             _ => None,
         }
     }
+
+    /// Whether the key types a sign, such as `[`: neither a letter nor a digit.
+    pub fn is_sign(self) -> bool {
+        self.character().is_some_and(|character| !character.is_alphanumeric())
+    }
 }
