@@ -343,7 +343,7 @@ impl<'a> PatternDrawing<'a> {
         let (top, span) = self.pitch_span(roll, (&rows, pitch), height);
         let pitches = visible_pitches(top, &span);
         let first_row = rows.iter().position(|row| pitches.first() == Some(row)).unwrap_or(0);
-        let beats = BeatSteps::of(roll.pattern, self.scope);
+        let beats = BeatSteps::of(roll.pattern);
         let box_rows = self.box_rows(&settings, body.height);
         let settings_shown =
             box_rows.map_or_else(String::new, |rows| settings_shown_text(&rows.shown));

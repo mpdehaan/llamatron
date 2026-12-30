@@ -27,8 +27,9 @@ use llamatron_model::file::constants::file_format::{ClipSlotWords, GeneratorKind
 use llamatron_model::objects::groove::choice::GrooveChoice;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::{Instrument, GM_SOUND, KEYSWITCH_LEAD};
+use llamatron_model::objects::pattern::{DEFAULT_STEP_SIZE, STEP_SIZE};
 use llamatron_model::objects::scene::{self, Scene};
-use llamatron_model::objects::setlist::{self, Setlist};
+use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::{self, Song};
 use llamatron_model::objects::track::{self, Track};
 use llamatron_model::values::time_signature::TimeSignature;
@@ -360,13 +361,11 @@ impl<'a> SongRealizer<'a> {
         Ok((!plan.is_empty()).then_some(plan))
     }
 
-    /// The step size of the first pattern a track's clip plays in a scene, the set's where it plays none.
+    /// The step size of the first pattern a track's clip plays in a scene, the default where it plays none.
     fn first_step_size(&self, scene: &SceneRepeat<'a>, track: TrackId) -> Rational {
         let name = scene.scene.clip_slot(track).map(|clip| clip.first_pattern_name());
         let pattern = self.setlist.pattern(&name.unwrap_or_default());
-        pattern
-            .map(|pattern| self.setlist.pattern_step_size(pattern))
-            .unwrap_or(self.setlist.get(&setlist::STEP_SIZE))
+        pattern.map_or(DEFAULT_STEP_SIZE, |pattern| pattern.get(&STEP_SIZE))
     }
 
     /// A track's clip in a scene, with its groove, strum, nudge, hands and keyswitch lead on it, or None where the

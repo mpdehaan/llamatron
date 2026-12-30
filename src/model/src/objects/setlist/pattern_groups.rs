@@ -25,9 +25,10 @@ use crate::addresses::scope::{EditScope, ReadScope};
 use crate::commands::dialog::{Answer, Check, Dialog};
 use crate::commands::operation::{Change, Operation, Request, Target};
 use crate::commands::outcome::{FocusAfter, Outcome};
+use crate::fields::field_edits::copy_values_above;
 use crate::file::constants::file_format::SetSectionWords;
 use crate::objects::naming::{check_name, name_order, new_name, rename_prompt, same_name};
-use crate::objects::pattern::{Pattern, GROUP};
+use crate::objects::pattern::{Pattern, PatternContext, GROUP};
 use crate::objects::setlist::uses::{clips_playing, counted};
 use crate::objects::setlist::{self, Item, Setlist};
 use crate::objects::song::{self, Song};
@@ -36,14 +37,6 @@ use crate::pages::lists::ListGroupKind;
 
 /// The steps a new pattern has where a bar is not a whole number of steps.
 const NEW_PATTERN_STEPS: i64 = 16;
-
-/// A blank pattern to add: its name, its steps, its group where it has one, and the kind of track it is for.
-pub struct BlankPattern<'a> {
-    pub name: &'a str,
-    pub steps: i64,
-    pub group: Option<&'a str>,
-    pub kind: TrackType,
-}
 
 impl Setlist {
     /// The groups of patterns, by name, each once, in the order of names: those the patterns stand in and the empty
@@ -133,11 +126,9 @@ impl Setlist {
         Ok(())
     }
 
-    /// Adds a blank pattern; refused, nothing added, where a pattern has its name or the set would name something it
-    /// does not hold.
-    pub fn add_blank_pattern(&mut self, blank: &BlankPattern<'_>) -> Result<(), Refused> {
-        let BlankPattern { name, steps, group, kind } = *blank;
-        let pattern = Pattern::blank_of_kind(steps, group, kind)?;
+    /// Adds a pattern; refused, nothing added, where a pattern has its name or the set would name something it does not
+    /// contain.
+    pub fn add_pattern(&mut self, name: &str, pattern: Pattern) -> Result<(), Refused> {
         let mut changed = self.clone();
         changed.add_item(SetSectionWords::PATTERNS, name, Item::Pattern(pattern))?;
         changed.check_references()?;
@@ -148,11 +139,26 @@ impl Setlist {
 
     /// The steps a new pattern of a song has: a bar's worth at the set's step size, else, where a bar is not a whole
     /// number of steps, a fixed count.
-    pub fn new_pattern_steps(&self, song: &Song) -> i64 {
+    fn new_pattern_steps(&self, song: &Song) -> i64 {
         let bar = song.get(&song::TIME_SIGNATURE).bar_length() / self.get(&setlist::STEP_SIZE);
         let whole = (bar.denominator() == 1).then(|| i64::try_from(bar.numerator()).ok());
         whole.flatten().unwrap_or(NEW_PATTERN_STEPS)
     }
+}
+
+/// Adds a blank pattern as long as a bar of the current song, with the values that a new pattern copies from the set
+/// and the song.
+pub(crate) fn add_new_pattern(
+    scope: &mut EditScope<'_>,
+    name: &str,
+    group: Option<&str>,
+    kind: TrackType,
+) -> Result<(), Refused> {
+    let Some(read) = scope.read_scope() else { return Ok(()) };
+    let steps = read.setlist().new_pattern_steps(read.song());
+    let mut pattern = Pattern::blank_of_kind(steps, group, kind)?;
+    copy_values_above(&mut pattern, &PatternContext { scope: read, name })?;
+    scope.setlist.add_pattern(name, pattern)
 }
 
 /// The group of a pattern, where it has one; none for any other item.
@@ -246,11 +252,7 @@ fn add_pattern(
         return Ok(Outcome::default());
     };
     check_name(name, &scope.setlist.names_of(SetSectionWords::PATTERNS))?;
-    let steps = scope
-        .read_scope()
-        .map_or(NEW_PATTERN_STEPS, |read| read.setlist().new_pattern_steps(read.song()));
-    let blank = BlankPattern { name, steps, group: None, kind: TrackType::Normal };
-    scope.setlist.add_blank_pattern(&blank)?;
+    add_new_pattern(scope, name, None, TrackType::Normal)?;
     Ok(Outcome::at(FocusAfter::NewRow(name.to_string())))
 }
 

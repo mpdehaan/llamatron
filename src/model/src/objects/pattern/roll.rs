@@ -8,6 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_math::constants::units::PAIR;
 use llamatron_math::Rational;
@@ -32,7 +33,7 @@ use crate::objects::pattern::playing_clips::PlayingClips;
 use crate::objects::pattern::roll_backdrop::{RollBackdrop, EMPTY_BACKDROP};
 use crate::objects::pattern::roll_notes::{RollNote, RollNotes};
 use crate::objects::pattern::rows::MIN_DEGREE;
-use crate::objects::pattern::Pattern;
+use crate::objects::pattern::{Pattern, STEP_SIZE};
 use crate::objects::scale::NamedScale;
 use crate::objects::setlist::shown::{
     drum_key, drums_from, shown_key_name, shown_note_name, shown_octave,
@@ -125,7 +126,6 @@ impl RollContext {
         };
         let size = scale_steps.len() as i64;
         let per_octave = if pitches == RollPitches::Degrees { size } else { HALF_STEPS_PER_OCTAVE };
-        let step_size = setlist.pattern_step_size(pattern);
         RollContext {
             pitches,
             chord_scale,
@@ -133,7 +133,7 @@ impl RollContext {
             size,
             per_octave,
             scale_steps,
-            step_size,
+            step_size: pattern.get(&STEP_SIZE),
             default_octave: setlist.pattern_default_octave(pattern),
             plays_lengths: listened_among(scope, clips, None).plays_lengths(setlist),
         }

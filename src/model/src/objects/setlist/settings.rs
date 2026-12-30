@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The set's settings, each declared once, and where they are placed: in the file's order, and on two tabs, those that
-//! describe the set separate from the defaults its patterns and clips take. The set is in nothing else, so its rows
-//! need nothing around it.
+//! describe the set separate from the defaults of its patterns. The set is in nothing else, so its rows need nothing
+//! around it.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::control::{ControlKind, TextArea};
@@ -15,7 +15,6 @@ use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::NearestValueError;
-use llamatron_math::Rational;
 use llamatron_strings::{errors, labels, marks};
 
 use super::Setlist;
@@ -24,14 +23,9 @@ use crate::constants::tabs;
 use crate::file::constants::file_format::SetlistWords;
 use crate::kinds::checked::CheckedKind;
 use crate::kinds::octave::octave;
-use crate::kinds::step_length::StepLengthKind;
-pub use crate::objects::pattern::ENTRY_SIZE;
-use crate::objects::pattern::MAX_STEP_SIZE;
+pub use crate::objects::pattern::{ENTRY_SIZE, STEP_SIZE};
 use crate::schema::validation::{as_value_of, refused_unless, KnownNames};
 use crate::values::note;
-
-/// The step size a set plays where it chooses none.
-pub const DEFAULT_STEP_SIZE: Rational = Rational::from_lowest_terms(1, 16);
 
 /// The version of the program that wrote the file.
 pub static VERSION: Setting<CheckedKind<String>> = Setting::optional(
@@ -52,13 +46,6 @@ pub static DESCRIPTION: Setting<TypedTextKind> =
         .drawn(ControlKind::TextArea(DESCRIPTION_AREA));
 /// The area a description is typed in, in characters.
 const DESCRIPTION_AREA: TextArea = TextArea { rows: 10, columns: 60 };
-/// How long each step of a pattern is where the pattern leaves its own out.
-pub static STEP_SIZE: Setting<StepLengthKind> = Setting::new(
-    SetlistWords::STEP_SIZE,
-    labels::MSG_STEP_SIZE_LABEL,
-    StepLengthKind::at_most(MAX_STEP_SIZE),
-)
-.defaulting_to(DEFAULT_STEP_SIZE);
 pub static DEFAULT_DRUM_OCTAVE: Setting<WholeKind> = octave(
     SetlistWords::DEFAULT_DRUM_OCTAVE,
     labels::MSG_DEFAULT_DRUM_OCTAVE_LABEL,
@@ -97,8 +84,7 @@ impl HasLayout for Setlist {
         Setlist { settings, sections: Vec::new() }
     }
 
-    /// The set's settings in the file's order, and their tabs: what the set is, and what its patterns and clips take
-    /// where they say nothing.
+    /// The set's settings in the file's order, and their tabs: what the set is, and what a new pattern copies.
     fn layout() -> ObjectLayout<Setlist> {
         let general = vec![NAME.id(), AUTHOR.id(), DESCRIPTION.id(), PROTECTED.id()];
         let starting = vec![STEP_SIZE.id(), ENTRY_SIZE.id(), DEFAULT_DRUM_OCTAVE.id()];

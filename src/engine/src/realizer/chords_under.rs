@@ -13,6 +13,7 @@ use llamatron_model::objects::generators::CHORDS_FROM;
 use llamatron_model::objects::ids::{ClipId, TrackId};
 use llamatron_model::objects::pattern::beat_steps::BeatSteps;
 use llamatron_model::objects::pattern::chord_spans::SoundingChord;
+use llamatron_model::objects::pattern::STEP_SIZE;
 use llamatron_model::objects::track::Track;
 
 use crate::chord_source::{ChordSource, HeardChord};
@@ -93,12 +94,12 @@ impl<'a> ClipSurroundings<'a> {
         else {
             return Vec::new();
         };
-        let half = self.scope.setlist().pattern_step_size(pattern) / Rational::whole(HALVES);
+        let half = pattern.get(&STEP_SIZE) / Rational::whole(HALVES);
         let step_count = pattern.step_count() as usize;
         let steps = chord_of_each_step(play, step_count, |start| chords.chord_at(start + half));
         let late =
             chord_of_each_step(play, step_count, |start| chords.chord_after_silence(start, half));
-        spans(&steps, |step| name_step(step, (&steps, &late), &BeatSteps::of(pattern, self.scope)))
+        spans(&steps, |step| name_step(step, (&steps, &late), &BeatSteps::of(pattern)))
     }
 }
 

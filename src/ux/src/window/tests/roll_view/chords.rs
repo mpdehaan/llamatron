@@ -301,9 +301,8 @@ fn chords_from_starts_on_none_where_no_other_tracks_chords_sound_under_the_patte
 
     let mut window = test_window();
     let name = "unplayed tune";
-    let kind = TrackType::Normal;
-    let blank = BlankPattern { name, steps: BAR as i64, group: None, kind };
-    window.session.document.change_set(|set| set.add_blank_pattern(&blank).expect("it is added"));
+    let blank = Pattern::blank_of_kind(BAR as i64, None, TrackType::Normal).expect("blank steps");
+    window.session.document.change_set(|set| set.add_pattern(name, blank).expect("it is added"));
     assert!(window.open(PageAddress::pattern(name)));
     assert_no_chords(&UiDescriptionReader::of(window), "a pattern no clip plays");
 

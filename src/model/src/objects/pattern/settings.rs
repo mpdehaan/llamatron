@@ -9,7 +9,6 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::control::{ControlKind, TextArea};
 use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting};
-use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_core::editing::kind::ValueKind;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
@@ -18,7 +17,8 @@ use llamatron_core::editing::plain::{AsPlain as _, PlainValue};
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::value_error::NearestValueError;
-use llamatron_strings::{errors, fill, labels, messages, named};
+use llamatron_math::Rational;
+use llamatron_strings::{errors, fill, labels, marks, messages, named};
 use llamatron_synthesis::synth::oscillators::speech::line::Phrase;
 
 use crate::addresses::scope::ReadScope;
@@ -29,7 +29,7 @@ use crate::kinds::step_length::StepLengthKind;
 use crate::objects::choices::step_order::{StepOrder, STEP_ORDER_NAMES};
 use crate::objects::pattern::roll::plays_lengths;
 use crate::objects::pattern::Pattern;
-use crate::objects::setlist::{self, Setlist};
+use crate::objects::setlist::Setlist;
 use crate::objects::song::Song;
 use crate::objects::track_type::{type_lock, TrackType, TRACK_TYPE};
 use crate::schema::validation::{time_signature, KnownNames};
@@ -39,27 +39,29 @@ use crate::values::time_signature::TimeSignature;
 /// The longest a step is, in whole notes.
 pub const MAX_STEP_SIZE: i64 = 4;
 
-/// How long each step is; the set's step size plays where it is left out.
-pub static STEP_SIZE: Setting<StepLengthKind> = Setting::optional(
+/// The step size a pattern plays where it chooses none.
+pub const DEFAULT_STEP_SIZE: Rational = Rational::from_lowest_terms(1, 16);
+
+pub static STEP_SIZE: Setting<StepLengthKind> = Setting::new(
     PatternWords::STEP_SIZE,
     labels::MSG_STEP_SIZE_LABEL,
     StepLengthKind::at_most(MAX_STEP_SIZE),
-);
-/// The pattern's time signature; the song's plays where it is left out.
-pub static TIME_SIGNATURE: Setting<CheckedKind<TimeSignature>> = Setting::optional(
+)
+.defaulting_to(DEFAULT_STEP_SIZE);
+pub static TIME_SIGNATURE: Setting<CheckedKind<TimeSignature>> = Setting::new(
     PatternWords::TIME_SIGNATURE,
     labels::MSG_TIME_SIGNATURE_LABEL,
     CheckedKind::by(check_time_signature).listing(TIME_SIGNATURE_CHOICES),
 );
-/// How the pattern's bars gather their beats into groups, such as 2+2+3; where it is left out, the song's plays while
-/// the pattern plays in the song's time signature, else its time signature's usual grouping.
+/// How the bars gather their beats into groups, such as 2+2+3; where it is left out, the time signature's usual
+/// grouping plays.
 pub static GROUPING: Setting<CheckedKind<Grouping>> = Setting::optional(
     PatternWords::GROUPING,
     labels::MSG_GROUPING_LABEL,
     CheckedKind::by(check_grouping),
 )
 .drawn(ControlKind::Chosen);
-/// How long an entered note is; the set's plays where it is left out, else one step.
+/// How long an entered note is; one step where it is left out.
 pub static ENTRY_SIZE: Setting<StepLengthKind> = Setting::optional(
     PatternWords::ENTRY_SIZE,
     labels::MSG_ENTRY_SIZE_LABEL,
@@ -97,8 +99,8 @@ pub(crate) fn words_refusal<O, C>(_: &O, _: &C, words: &PlainValue) -> Option<Re
 /// The area the words are typed in, in characters: a line a word or a phrase.
 pub(crate) const WORDS_AREA: TextArea = TextArea { rows: 8, columns: 30 };
 
-/// Where a pattern's page shows it: the pattern by its name in its set, and the current song, whose time signature it
-/// plays where it leaves its own out.
+/// Where a pattern's page shows it: the pattern by its name in its set, and the current song, whose time signature and
+/// grouping a new pattern copies.
 pub struct PatternContext<'a> {
     pub scope: ReadScope<'a>,
     pub name: &'a str,
@@ -114,20 +116,20 @@ impl<'a> PatternContext<'a> {
     }
 }
 
-/// A pattern's settings in the file's order, each it may leave out taking its value from the set or the song; its
-/// page's Details tab shows those a person changes on the pattern.
+/// A pattern's settings in the file's order; its page's Details tab shows those a person changes on the pattern.
 pub(crate) fn pattern_layout<'a>() -> ObjectLayout<Pattern, PatternContext<'a>> {
     let entries = vec![
         ObjectSetting::of(&TRACK_TYPE).locked(type_lock),
         ObjectSetting::of(&GROUP),
-        ObjectSetting::of(&STEP_SIZE).inherited_from(InheritedFrom::Set, set_step_size),
-        ObjectSetting::of(&TIME_SIGNATURE).inherited_from(InheritedFrom::Song, song_time_signature),
+        ObjectSetting::of(&STEP_SIZE).copied_from(set_step_size),
+        ObjectSetting::of(&TIME_SIGNATURE).copied_from(song_time_signature),
         ObjectSetting::of(&GROUPING)
             .offering(pattern_groupings)
-            .inherited_from(InheritedFrom::Song, song_grouping)
+            .copied_from(song_grouping)
             .defaulting_by(usual_pattern_grouping),
         ObjectSetting::of(&ENTRY_SIZE)
-            .inherited_from(InheritedFrom::Set, set_entry_size)
+            .copied_from(set_entry_size)
+            .none_labeled(marks::MSG_ONE_STEP_SHOWN)
             .when_in(has_entry_size),
         ObjectSetting::of(&STEP_ORDER),
         ObjectSetting::of(&WORDS).refusing(words_refusal),
@@ -146,40 +148,12 @@ fn has_entry_size(pattern: &Pattern, around: &PatternContext<'_>) -> bool {
     pattern.get(&TRACK_TYPE) == TrackType::Kit || plays_lengths(around.scope, around.name)
 }
 
-/// The set's step size, which a pattern plays where it leaves its own out.
 fn set_step_size(_pattern: &Pattern, around: &PatternContext<'_>) -> PlainValue {
-    STEP_SIZE.kind().to_plain(&around.set().get(&setlist::STEP_SIZE))
+    STEP_SIZE.kind().to_plain(&around.set().get(&STEP_SIZE))
 }
 
-/// The song's time signature, which a pattern plays where it leaves its own out.
 fn song_time_signature(_pattern: &Pattern, around: &PatternContext<'_>) -> PlainValue {
-    TIME_SIGNATURE.kind().to_plain(&around.song().get(&TIME_SIGNATURE))
-}
-
-/// The time signature a pattern plays in a song: its own, else the song's.
-pub fn time_signature_played(pattern: &Pattern, song: &Song) -> TimeSignature {
-    pattern.own(&TIME_SIGNATURE).unwrap_or_else(|| song.get(&TIME_SIGNATURE))
-}
-
-/// The grouping a song or a pattern of its own chooses, where it fills a bar of the time signature played, else that
-/// time signature's usual grouping.
-fn grouping_or_usual(own: Option<Grouping>, signature: TimeSignature) -> Grouping {
-    own.filter(|grouping| grouping.fits(signature)).unwrap_or_else(|| Grouping::usual(signature))
-}
-
-/// The grouping a song's bars play in: its own, else its time signature's usual one.
-fn song_grouping_played(song: &Song) -> Grouping {
-    grouping_or_usual(song.own(&GROUPING), song.get(&TIME_SIGNATURE))
-}
-
-/// The grouping a pattern plays in a song: its own, else the song's while the pattern plays in the song's time
-/// signature, else its time signature's usual one.
-pub fn grouping_played(pattern: &Pattern, song: &Song) -> Grouping {
-    let signature = time_signature_played(pattern, song);
-    match pattern.own(&GROUPING) {
-        None if signature == song.get(&TIME_SIGNATURE) => song_grouping_played(song),
-        own => grouping_or_usual(own, signature),
-    }
+    around.song().get(&TIME_SIGNATURE).to_plain()
 }
 
 /// Every grouping of a time signature, as a picker offers them.
@@ -189,31 +163,25 @@ pub(crate) fn grouping_choices(signature: TimeSignature) -> Vec<LabeledChoice> {
     Grouping::every_split(signature).into_iter().map(text).map(choice).collect()
 }
 
-/// The groupings of the time signature a pattern plays in.
-fn pattern_groupings(pattern: &Pattern, around: &PatternContext<'_>) -> Vec<LabeledChoice> {
-    grouping_choices(time_signature_played(pattern, around.song()))
+fn pattern_groupings(pattern: &Pattern, _around: &PatternContext<'_>) -> Vec<LabeledChoice> {
+    grouping_choices(pattern.get(&TIME_SIGNATURE))
 }
 
-/// The song's own grouping, which a pattern plays where it leaves its own out while it plays in the song's time
-/// signature; nothing where the song chooses none or the pattern plays in another time signature.
+/// The song's own grouping; nothing where the pattern plays in another time signature, which it does not fit.
 fn song_grouping(pattern: &Pattern, around: &PatternContext<'_>) -> PlainValue {
-    let signature = around.song().get(&TIME_SIGNATURE);
-    match around.song().own(&GROUPING) {
-        Some(grouping) if time_signature_played(pattern, around.song()) == signature => {
-            GROUPING.kind().to_plain(&grouping)
-        }
-        _ => PlainValue::Nothing,
-    }
+    let song = around.song();
+    let grouping =
+        song.own(&GROUPING).filter(|_| pattern.get(&TIME_SIGNATURE) == song.get(&TIME_SIGNATURE));
+    grouping.map_or(PlainValue::Nothing, |grouping| grouping.to_plain())
 }
 
-/// The usual grouping of the time signature a pattern plays in, which plays where neither it nor its song chooses one.
-fn usual_pattern_grouping(pattern: &Pattern, around: &PatternContext<'_>) -> PlainValue {
-    Grouping::usual(time_signature_played(pattern, around.song())).to_plain()
+fn usual_pattern_grouping(pattern: &Pattern, _around: &PatternContext<'_>) -> PlainValue {
+    Grouping::usual(pattern.get(&TIME_SIGNATURE)).to_plain()
 }
 
-/// The entry size a pattern plays where it leaves its own out: the set's, else one of its steps.
-fn set_entry_size(pattern: &Pattern, around: &PatternContext<'_>) -> PlainValue {
-    ENTRY_SIZE.kind().to_plain(&around.set().pattern_entry_size(pattern))
+fn set_entry_size(_pattern: &Pattern, around: &PatternContext<'_>) -> PlainValue {
+    let size = around.set().own(&ENTRY_SIZE);
+    size.map_or(PlainValue::Nothing, |size| ENTRY_SIZE.kind().to_plain(&size))
 }
 
 /// A time signature written like 6/8.

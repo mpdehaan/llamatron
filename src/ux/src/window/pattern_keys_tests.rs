@@ -201,7 +201,7 @@ fn on_every_drawing() -> Vec<(&'static str, UiWindow)> {
 }
 
 /// On every drawing a click on each field over it puts the cursor on it, and the fields edit as on Details: `]` steps
-/// Step size, Bksp gives Time back to the song's, ENTER on Steps asks the count of steps, and Kind does not change.
+/// Step size, Bksp on Time copies the song's, ENTER on Steps asks the count of steps, and Kind does not change.
 #[test]
 fn the_fields_over_each_drawing_take_a_click_and_edit_as_on_details() {
     for (drawing, window) in on_every_drawing() {
@@ -224,12 +224,13 @@ fn the_fields_over_each_drawing_take_a_click_and_edit_as_on_details() {
         assert_ne!(shown(&reader), before, "] steps Step size on {drawing}");
         assert!(click_field(&mut reader, MSG_TIME_SHORT_LABEL));
         close_picker(&mut reader);
+        let songs = reader.value(MSG_TIME_SHORT_LABEL).map(str::to_string);
         reader.press(MORE_KEY);
-        let own = reader.field(MSG_TIME_SHORT_LABEL).and_then(|field| field.source_text.clone());
-        assert_eq!(own, None, "] gives the pattern its own time on {drawing}");
+        let own = reader.value(MSG_TIME_SHORT_LABEL).map(str::to_string);
+        assert_ne!(own, songs, "] steps Time on {drawing}");
         reader.press(Key::Backspace);
-        let source = reader.field(MSG_TIME_SHORT_LABEL).and_then(|field| field.source_text.clone());
-        assert!(source.is_some(), "Bksp gives Time back to the song's on {drawing}");
+        let copied = reader.value(MSG_TIME_SHORT_LABEL).map(str::to_string);
+        assert_eq!(copied, songs, "Bksp copies the song's Time on {drawing}");
         let kind = reader.value(MSG_KIND_LABEL).map(str::to_string);
         assert!(click_field(&mut reader, MSG_KIND_LABEL));
         reader.press(MORE_KEY);

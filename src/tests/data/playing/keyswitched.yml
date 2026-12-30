@@ -10,6 +10,7 @@ scales:
 patterns:
   - name: tune
     steps: 4
+    step_size: 1/4
     degree: [1, ~, 1, 1]
     tie: [false, true, false, false]
     keyswitch: [[0], ~, [1], [2]]

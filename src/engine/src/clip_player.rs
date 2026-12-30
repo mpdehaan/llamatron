@@ -17,7 +17,7 @@ use llamatron_model::objects::generators::CHORDS_FROM;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::objects::pattern::{Pattern, STEP_SIZE};
 use llamatron_model::objects::{scene, track};
 use llamatron_model::values::note::DEFAULT_OCTAVE;
 use llamatron_model::values::scale::Scale;
@@ -415,8 +415,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
 
     /// The step size of the pattern the clip plays.
     pub(crate) fn pattern_step(&self) -> Rendered<Rational> {
-        let setlist = self.realizer.setlist();
-        Ok(setlist.pattern_step_size(self.first_pattern()?))
+        Ok(self.first_pattern()?.get(&STEP_SIZE))
     }
 
     /// The scale the clip plays in: its own, or else its scene's, which is the song's when the scene has none.

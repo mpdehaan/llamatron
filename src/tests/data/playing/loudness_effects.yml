@@ -8,6 +8,7 @@ scales:
 patterns:
   - name: chord
     steps: 8
+    step_size: 1/4
     degree: [1, ~, ~, ~, ~, ~, ~, ~]
     gate: [8, ~, ~, ~, ~, ~, ~, ~]
     chord: [M, ~, ~, ~, ~, ~, ~, ~]

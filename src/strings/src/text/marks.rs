@@ -82,7 +82,6 @@ pub const MSG_LOOPING_MARK: &str = "↻";
 pub const MSG_SYNTH_LOAD: &str = "{clock}  synth {percent}%";
 pub const MSG_SYNTH_LOAD_AND_DROPOUTS: &str = "{clock}  synth {percent}%, {dropouts} dropouts";
 pub const MSG_FROM_SONG_VALUE_SHOWN: &str = "{value} (from song)";
-pub const MSG_FROM_SET_SHOWN: &str = "{value} (from set)";
 /// A value a row takes from another row of its page, by that row's label, or from its track's instrument, by its type.
 pub const MSG_FROM_NAMED_SHOWN: &str = "{value} (from {label})";
 pub const MSG_SCENE_OR_SONG_GROOVE_SHOWN: &str = "(from scene or song)";

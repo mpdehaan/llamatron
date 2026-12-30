@@ -14,7 +14,7 @@ use crate::addresses::scope::ReadScope;
 use crate::commands::dialog::{Answer, ChoiceRow, Dialog};
 use crate::file::constants::file_format::SetSectionWords;
 use crate::objects::pattern::notes::{scale_half_steps, scales_of_pattern};
-use crate::objects::pattern::Pattern;
+use crate::objects::pattern::{Pattern, STEP_SIZE};
 use crate::objects::setlist::shown::sorted_names;
 use crate::objects::setlist::Setlist;
 use crate::objects::track_type::{TrackType, TRACK_TYPE};
@@ -51,7 +51,7 @@ impl WholePattern {
             kind,
             default_octave: setlist.pattern_default_octave(pattern),
             scale_size,
-            step_size: setlist.pattern_step_size(pattern),
+            step_size: pattern.get(&STEP_SIZE),
         })
     }
 }

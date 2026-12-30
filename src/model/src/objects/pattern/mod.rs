@@ -67,8 +67,8 @@ use crate::objects::pattern::notes::{scales_of_pattern, shown_pattern_name, valu
 use crate::objects::pattern::rows::{described, plain_data, Plain, RowStorage};
 use crate::objects::pattern::settings::pattern_layout;
 pub use crate::objects::pattern::settings::{
-    grouping_played, time_signature_played, PatternContext, ENTRY_SIZE, GROUP, GROUPING,
-    MAX_STEP_SIZE, STEP_ORDER, STEP_SIZE, TIME_SIGNATURE, WORDS,
+    PatternContext, DEFAULT_STEP_SIZE, ENTRY_SIZE, GROUP, GROUPING, MAX_STEP_SIZE, STEP_ORDER,
+    STEP_SIZE, TIME_SIGNATURE, WORDS,
 };
 use crate::objects::pattern::step_checks::taken_step_at;
 use crate::objects::pattern::whole_pattern::{
@@ -77,6 +77,7 @@ use crate::objects::pattern::whole_pattern::{
 use crate::objects::setlist::uses::counted;
 use crate::objects::setlist::Setlist;
 use crate::objects::track_type::{TrackType, TRACK_TYPE};
+use crate::values::grouping::Grouping;
 
 /// The fewest steps a pattern has.
 pub const MIN_STEPS: i64 = 1;
@@ -238,6 +239,23 @@ impl Pattern {
 
     pub fn step_count(&self) -> i128 {
         self.steps
+    }
+
+    /// How long one pass lasts, whatever the steps hold.
+    pub fn length(&self) -> Rational {
+        Rational::whole(self.steps) * self.get(&STEP_SIZE)
+    }
+
+    /// How long an entered note is.
+    pub(crate) fn entry_size(&self) -> Rational {
+        self.own(&ENTRY_SIZE).unwrap_or_else(|| self.get(&STEP_SIZE))
+    }
+
+    /// The grouping its bars play in: its own where it fills a bar, else its time signature's usual one.
+    pub(crate) fn grouping(&self) -> Grouping {
+        let signature = self.get(&TIME_SIGNATURE);
+        let own = self.own(&GROUPING).filter(|grouping| grouping.fits(signature));
+        own.unwrap_or_else(|| Grouping::usual(signature))
     }
 
     /// Whether it plays drums: one drum, or a kit.

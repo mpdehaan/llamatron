@@ -26,6 +26,7 @@ use llamatron_model::objects::instrument::owner::{instrument_label, InstrumentOw
 use llamatron_model::objects::instrument::previews::preview_instrument;
 use llamatron_model::objects::midi_devices::MidiDevice;
 use llamatron_model::objects::pattern::notes::note_span;
+use llamatron_model::objects::pattern::STEP_SIZE;
 use llamatron_model::objects::plugin_effects::track_plugin_effects;
 use llamatron_model::objects::plugin_places::PluginPlace;
 use llamatron_model::objects::song::{DEFAULT_VELOCITY, TEMPO};
@@ -666,10 +667,8 @@ impl Playback {
         if self.preview.playing().is_some_and(|source| !source.is_heard_once()) {
             return Ok(());
         }
-        let setlist = document.setlist();
-        let span = setlist
-            .pattern(&listened.pattern)
-            .map_or(1, |pattern| note_span(pattern, start, setlist.pattern_step_size(pattern)));
+        let pattern = document.setlist().pattern(&listened.pattern);
+        let span = pattern.map_or(1, |pattern| note_span(pattern, start, pattern.get(&STEP_SIZE)));
         let steps: Vec<usize> = (start..start + span).collect();
         let key = listened.instrument(document);
         Ok(self

@@ -27,7 +27,7 @@ use crate::file::constants::file_format::SetSectionWords;
 use crate::objects::clip::{ClipContext, ClipSlot};
 use crate::objects::ids::{SceneId, TrackId};
 use crate::objects::scene::new_scene::add_named_scene;
-use crate::objects::setlist::pattern_groups::BlankPattern;
+use crate::objects::setlist::pattern_groups::add_new_pattern;
 use crate::objects::setlist::shown::sorted_names;
 use crate::objects::setlist::Item;
 use crate::objects::song::add_starting_track;
@@ -323,9 +323,7 @@ fn put_blank_clip(
     let group = read.song().track_own_name(track);
     let kind = read.song().track_type(track);
     let name = read.setlist().new_name(SetSectionWords::PATTERNS, &group);
-    let steps = read.setlist().new_pattern_steps(read.song());
-    let blank = BlankPattern { name: &name, steps, group: Some(&group), kind };
-    scope.setlist.add_blank_pattern(&blank)?;
+    add_new_pattern(scope, &name, Some(&group), kind)?;
     put_new_clip(scope, index, track, &name)?;
     Ok(name)
 }
@@ -376,14 +374,9 @@ fn add_to_clip(
             let name = typed.trim().to_string();
             let first = names.first().and_then(|first| read.setlist().pattern(first));
             let Some(first) = first else { return Ok(Outcome::default()) };
+            let kind = first.get(&TRACK_TYPE);
             let group = read.song().track_own_name(track);
-            let blank = BlankPattern {
-                name: &name,
-                steps: read.setlist().new_pattern_steps(read.song()),
-                group: Some(&group),
-                kind: first.get(&TRACK_TYPE),
-            };
-            scope.setlist.add_blank_pattern(&blank)?;
+            add_new_pattern(scope, &name, Some(&group), kind)?;
             name
         }
         _ => return Ok(Outcome::default()),

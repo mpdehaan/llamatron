@@ -15,7 +15,8 @@ use crate::file::constants::file_format::{
 };
 use crate::objects::ids::{SceneId, TrackId};
 use crate::objects::instrument::Instrument;
-use crate::objects::setlist::{Setlist, SongFileError, DEFAULT_STEP_SIZE};
+use crate::objects::pattern::DEFAULT_STEP_SIZE;
+use crate::objects::setlist::{Setlist, SongFileError};
 use crate::objects::song::settings::DEFAULT_TEMPO;
 use crate::objects::track_type::TrackType;
 use crate::values::note;

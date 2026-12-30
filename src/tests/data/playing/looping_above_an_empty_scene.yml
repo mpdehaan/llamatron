@@ -8,6 +8,7 @@ scales:
 patterns:
   - name: tune
     steps: 2
+    step_size: 1/4
     degree: [1, 1]
 
 songs:

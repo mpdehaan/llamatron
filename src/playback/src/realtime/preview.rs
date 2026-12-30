@@ -797,7 +797,7 @@ fn sound_run() -> Vec<i64> {
 fn run_pattern(numbers: &[i64], step_size: Rational) -> Data {
     let mut data = Data::Map(Vec::new());
     data.set(PatternWords::STEPS, Data::Whole(numbers.len() as i128));
-    data.set(file_format::SetlistWords::STEP_SIZE, Data::fraction(step_size));
+    data.set(PatternWords::STEP_SIZE, Data::fraction(step_size));
     let degrees =
         numbers.iter().map(|number| Data::whole(number.rem_euclid(HALF_STEPS_PER_OCTAVE) + 1));
     data.set(file_format::PatternRowWords::DEGREE, Data::List(degrees.collect()));

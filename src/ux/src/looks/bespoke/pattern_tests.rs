@@ -7,7 +7,6 @@
 use std::collections::HashMap;
 
 use llamatron_core::editing::described::HasSettings;
-use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_document::testing::fixtures::wizard_song;
 use llamatron_document::testing::test_names::MADE_BY_THE_WIZARD;
 use llamatron_document::Document;
@@ -374,17 +373,20 @@ const SONG_GROUPING_CASE: UiMeterCase = UiMeterCase {
     beats: &[3, 5, 9, 13],
 };
 
-/// A pattern that leaves its time signature and grouping out takes the song's grouping: its Details show the song's
-/// 3+2+2 from the song, and its views draw its groups at steps 7 and 11.
+/// Bksp on a pattern's Time signature and then on its Grouping copies the song's: its Details show 3+2+2 as its own, and
+/// its views draw its groups at steps 7 and 11.
 #[test]
-fn a_pattern_in_the_songs_time_signature_takes_the_songs_grouping() {
+fn a_pattern_in_the_songs_time_signature_copies_the_songs_grouping() {
     let (signature, grouping) = SONG_METER;
     let in_song_meter = |song: &mut Song| set_meter(song, signature, Some(grouping));
     let mut reader = on_one_bar_patterns(in_song_meter, |_| {}, SONG_GROUPING_CASE.bar_steps);
     assert!(reader.click(MSG_DETAILS_TAB, UiClickCount::Single));
+    for label in [MSG_TIME_SIGNATURE_LABEL, MSG_GROUPING_LABEL] {
+        assert!(reader.move_to(label));
+        reader.press(Key::Backspace);
+    }
     let field = reader.field(MSG_GROUPING_LABEL).expect("Details's Grouping");
-    let source = InheritedFrom::Song.source_text();
-    assert_eq!((field.value_text.as_str(), field.source_text.clone()), (grouping, source));
+    assert_eq!((field.value_text.as_str(), field.source_text.clone()), (grouping, None));
     assert!(views_held_to(&mut reader, &SONG_GROUPING_CASE) > 0);
 }
 

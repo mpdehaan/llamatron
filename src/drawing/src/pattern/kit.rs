@@ -262,7 +262,7 @@ impl<'a> PatternDrawing<'a> {
         let widths = self.kit_widths();
         let count = pattern.step_count() as usize;
         let (first, last) = self.shown_steps(count, widths.steps_across(size.width));
-        let beats = BeatSteps::of(pattern, self.scope);
+        let beats = BeatSteps::of(pattern);
         let steps = StepSpan { first, last, beats: &beats };
         let height = size.height;
         let grid = |parts| StepGrid {

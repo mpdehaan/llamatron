@@ -15,7 +15,6 @@ pub enum InheritedFrom {
     FirstPattern,
     Scene,
     Song,
-    Set,
     /// Another row of the page, by its label, or the track's instrument, by its type.
     Named(&'static str),
 }
@@ -41,7 +40,6 @@ impl InheritedFrom {
         match self {
             InheritedFrom::Scene => Some(marks::MSG_FROM_SCENE_SHOWN),
             InheritedFrom::Song => Some(marks::MSG_FROM_SONG_VALUE_SHOWN),
-            InheritedFrom::Set => Some(marks::MSG_FROM_SET_SHOWN),
             InheritedFrom::Named(_) => Some(marks::MSG_FROM_NAMED_SHOWN),
             InheritedFrom::FirstPattern => None,
         }

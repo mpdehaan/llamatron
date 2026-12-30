@@ -15,10 +15,9 @@ use llamatron_model::objects::pattern::kit_hits::{HitStrength, HitVelocity, KitH
 use llamatron_model::objects::pattern::notes::value;
 use llamatron_model::objects::pattern::playing_clips::PlayingClips;
 use llamatron_model::objects::pattern::roll::{Roll, RollContext};
-use llamatron_model::objects::pattern::{time_signature_played, Pattern};
+use llamatron_model::objects::pattern::{Pattern, TIME_SIGNATURE};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
-use llamatron_model::values::time_signature::TimeSignature;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -95,7 +94,6 @@ pub struct ClipPicture {
 pub struct PictureSource<'a> {
     setlist: &'a Setlist,
     pattern: &'a Pattern,
-    signature: TimeSignature,
     context: RollContext,
 }
 
@@ -105,16 +103,14 @@ impl<'a> PictureSource<'a> {
     pub fn of(scope: ReadScope<'a>, clips: &PlayingClips<'_>) -> Option<PictureSource<'a>> {
         let setlist = scope.setlist();
         let pattern = setlist.pattern(clips.pattern())?;
-        let signature = time_signature_played(pattern, scope.song());
         let context = RollContext::of(scope, clips, pattern);
-        Some(PictureSource { setlist, pattern, signature, context })
+        Some(PictureSource { setlist, pattern, context })
     }
 }
 
 /// A picture beside a copy of what it was made from, so that it is made again only where that changed.
 pub struct DrawnPicture {
     pattern: Pattern,
-    signature: TimeSignature,
     context: RollContext,
     picture: ClipPicture,
 }
@@ -123,7 +119,6 @@ impl DrawnPicture {
     pub fn new(source: &PictureSource<'_>) -> DrawnPicture {
         DrawnPicture {
             pattern: source.pattern.clone(),
-            signature: source.signature,
             context: source.context.clone(),
             picture: ClipPicture::of(source),
         }
@@ -131,9 +126,7 @@ impl DrawnPicture {
 
     /// Whether a source is the same as the one it was made from.
     pub fn is_of(&self, source: &PictureSource<'_>) -> bool {
-        self.signature == source.signature
-            && self.context == source.context
-            && self.pattern == *source.pattern
+        self.context == source.context && self.pattern == *source.pattern
     }
 
     pub fn picture(&self) -> &ClipPicture {
@@ -155,7 +148,8 @@ pub fn whole_pattern_boxes(roll: &Roll<'_>, steps_a_bar: Rational) -> Vec<Pictur
 impl ClipPicture {
     /// The picture made from a source.
     fn of(source: &PictureSource<'_>) -> ClipPicture {
-        let PictureSource { setlist, pattern, signature, context } = source;
+        let PictureSource { setlist, pattern, context } = source;
+        let signature = pattern.get(&TIME_SIGNATURE);
         let beat = Rational::new(1, signature.unit().into()) / context.step_size;
         let bar = beat * Rational::whole(signature.beats().into());
         let steps = pattern.step_count().min((bar * Rational::whole(MOST_BARS)).ceil()).max(1);

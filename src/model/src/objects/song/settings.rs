@@ -131,7 +131,7 @@ impl<'a> HasLayout<SongContext<'a>> for Song {
             ObjectSetting::of(&AUTHOR),
             ObjectSetting::of(&DESCRIPTION),
             ObjectSetting::of(&TEMPO).ranged(tempos),
-            ObjectSetting::of(&TIME_SIGNATURE).defaulting_by(time_signature_played),
+            ObjectSetting::of(&TIME_SIGNATURE),
             ObjectSetting::of(&GROUPING).offering(groupings).defaulting_by(usual_grouping),
             ObjectSetting::of(&SCALE)
                 .offering(scales)
@@ -173,11 +173,6 @@ impl<'a> HasLayout<SongContext<'a>> for Song {
 /// The tempos a page steps the song's between.
 fn tempos(_song: &Song, _around: &SongContext<'_>) -> RangeInclusive<i64> {
     MIN_TEMPO..=MAX_TEMPO
-}
-
-/// The time signature a song plays where it leaves its own out.
-fn time_signature_played(song: &Song, _around: &SongContext<'_>) -> PlainValue {
-    song.get(&TIME_SIGNATURE).to_plain()
 }
 
 /// Every grouping of the song's time signature.

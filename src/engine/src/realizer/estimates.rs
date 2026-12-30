@@ -51,7 +51,7 @@ impl<'a> SongRealizer<'a> {
             let pattern = self.setlist.pattern(&name).ok_or_else(|| {
                 refused(errors::ERR_CLIP_SLOT_NO_SUCH_PATTERN, &[(fill::NAME, &name)])
             })?;
-            one_pass = one_pass + self.setlist.pattern_length(pattern);
+            one_pass = one_pass + pattern.length();
         }
         Ok(one_pass)
     }

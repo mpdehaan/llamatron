@@ -4,10 +4,10 @@
 //! What each step of a pattern starts in its time signature and grouping at its step size (a bar, a group of beats, a
 //! beat, or only itself), which every view of the pattern draws its lines by, and the bar each step is in.
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::Rational;
 
-use crate::addresses::scope::ReadScope;
-use crate::objects::pattern::{grouping_played, time_signature_played, Pattern};
+use crate::objects::pattern::{Pattern, STEP_SIZE, TIME_SIGNATURE};
 
 /// The largest of the meter's parts a step starts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -27,11 +27,11 @@ pub struct BeatSteps {
 }
 
 impl BeatSteps {
-    /// A pattern's, in the time signature and grouping it plays in the song of a scope, at its step size.
-    pub fn of(pattern: &Pattern, scope: ReadScope<'_>) -> BeatSteps {
-        let signature = time_signature_played(pattern, scope.song());
-        let group_starts = grouping_played(pattern, scope.song()).starts();
-        let step_size = scope.setlist().pattern_step_size(pattern);
+    /// A pattern's, in its time signature and grouping, at its step size.
+    pub fn of(pattern: &Pattern) -> BeatSteps {
+        let signature = pattern.get(&TIME_SIGNATURE);
+        let group_starts = pattern.grouping().starts();
+        let step_size = pattern.get(&STEP_SIZE);
         let beat_length = Rational::new(1, signature.unit() as i128);
         let place = |step: usize| {
             let beats = step_size * Rational::whole(step as i128) / beat_length;

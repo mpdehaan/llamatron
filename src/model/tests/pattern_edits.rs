@@ -31,9 +31,9 @@ use llamatron_model::objects::pattern::notes::{has_sound, note_span, note_steps,
 use llamatron_model::objects::pattern::step_rows::{StepRows, StepWrite, WRITE_STEP};
 use llamatron_model::objects::pattern::whole_pattern::WholePattern;
 use llamatron_model::objects::pattern::{
-    GROUPING, INSERT_STEP, MAX_STEP_SIZE, MIN_STEPS, REMOVE_STEP, STEP_SIZE, TIME_SIGNATURE,
+    Pattern, GROUPING, INSERT_STEP, MAX_STEP_SIZE, MIN_STEPS, REMOVE_STEP, STEP_SIZE,
+    TIME_SIGNATURE,
 };
-use llamatron_model::objects::setlist::pattern_groups::BlankPattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_strings::labels::ManipulationLabel;
@@ -57,8 +57,7 @@ const REFUSED: &str = "the edit is refused";
 fn one_pattern(kind: TrackType, steps: i64) -> Option<Setlist> {
     let mut set = Setlist::empty().ok()?;
     set.add_starting_song(SONG).ok()?;
-    let blank = BlankPattern { name: PATTERN, steps, group: None, kind };
-    set.add_blank_pattern(&blank).ok()?;
+    set.add_pattern(PATTERN, Pattern::blank_of_kind(steps, None, kind).ok()?).ok()?;
     Some(set)
 }
 
@@ -342,7 +341,7 @@ fn write_rows(set: &mut Setlist, step: usize, rows: Vec<(&str, Data)>) -> Result
 /// The steps each note of the test's pattern starts on and lasts.
 fn notes_shown(set: &Setlist) -> Option<Vec<(usize, usize)>> {
     let pattern = set.pattern(PATTERN)?;
-    let span = |step| (step, note_span(pattern, step, set.pattern_step_size(pattern)));
+    let span = |step| (step, note_span(pattern, step, pattern.get(&STEP_SIZE)));
     Some(note_steps(pattern).into_iter().map(span).collect())
 }
 
@@ -367,7 +366,7 @@ type StepValue = (usize, &'static str, Data);
 fn lengthenings(set: &Setlist) -> Option<Vec<Vec<StepValue>>> {
     let ties =
         (FIRST_STEP + 1..LONG_NOTE).map(|step| (step, PatternRowWords::TIE, Data::Bool(true)));
-    let gate = set.pattern_step_size(set.pattern(PATTERN)?) * Rational::whole(LONG_NOTE as i128);
+    let gate = set.pattern(PATTERN)?.get(&STEP_SIZE) * Rational::whole(LONG_NOTE as i128);
     let by_gate = (FIRST_STEP, PatternRowWords::GATE, Data::fraction(gate));
     Some(vec![ties.collect(), vec![by_gate]])
 }
@@ -410,8 +409,8 @@ fn interleave_and_splice_list_only_the_patterns_they_can_take() {
         ("another kit part", TrackType::Kit),
     ];
     for (name, kind) in others {
-        let blank = BlankPattern { name, steps: STEPS, group: None, kind };
-        set.add_blank_pattern(&blank).expect("a pattern added");
+        let blank = Pattern::blank_of_kind(STEPS, None, kind).expect("blank steps");
+        set.add_pattern(name, blank).expect("a pattern added");
     }
     let combining = [
         ManipulationLabel::INTERLEAVE,

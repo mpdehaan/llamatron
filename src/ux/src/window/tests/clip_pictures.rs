@@ -16,7 +16,7 @@ use llamatron_model::addresses::scope::ReadScope;
 use llamatron_model::constants::tabs;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::pattern::roll::Roll;
-use llamatron_model::objects::pattern::{time_signature_played, Pattern};
+use llamatron_model::objects::pattern::{Pattern, TIME_SIGNATURE};
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
@@ -182,7 +182,7 @@ fn picture_problem(
     let steps = usize::from(picture.steps);
     let notes = written_notes(scope, pattern, steps);
     let boxes = seen_boxes(picture);
-    let beats = time_signature_played(pattern.1, scope.song()).beats() as usize;
+    let beats = pattern.1.get(&TIME_SIGNATURE).beats() as usize;
     let bar = usize::from(picture.beat) * beats;
     if bar * steps > MOST_STEPS_TOLD_APART * usize::from(PICTURE_ACROSS) {
         let stands =

@@ -56,9 +56,8 @@ fn write_spare_notes(pattern: &mut Pattern) -> Result<(), Refused> {
 fn window_with_spare() -> UiWindow {
     let mut window = test_window();
     let document = &mut window.session.document;
-    let kind = TrackType::Normal;
-    let blank = BlankPattern { name: SPARE, steps: SPARE_STEPS, group: None, kind };
-    document.change_set(|set| set.add_blank_pattern(&blank).expect("the pattern is added"));
+    let blank = Pattern::blank_of_kind(SPARE_STEPS, None, TrackType::Normal).expect("blank steps");
+    document.change_set(|set| set.add_pattern(SPARE, blank).expect("the pattern is added"));
     document.change_pattern(SPARE, write_spare_notes).expect("its notes are written");
     document.record_edit();
     window

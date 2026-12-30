@@ -25,15 +25,14 @@ use llamatron_core::editing::listing::move_in_list;
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::{NearestValueError, ValueError};
-use llamatron_math::Rational;
 use llamatron_strings::text::fill;
 use llamatron_strings::utils::pairs::{lookup, lookup_mut};
 use llamatron_strings::{errors, named};
 
 pub use self::list_actions::UsedItemDeletion;
 pub use self::settings::{
-    AUTHOR, DEFAULT_DRUM_OCTAVE, DEFAULT_STEP_SIZE, DESCRIPTION, ENTRY_SIZE, NAME, PROTECTED,
-    REAL_TIME, STEP_SIZE, VERSION,
+    AUTHOR, DEFAULT_DRUM_OCTAVE, DESCRIPTION, ENTRY_SIZE, NAME, PROTECTED, REAL_TIME, STEP_SIZE,
+    VERSION,
 };
 use crate::constants::problem_keys;
 use crate::file::constants::file_format::SetSectionWords;
@@ -50,7 +49,7 @@ use crate::objects::instrument::previews::preview_scale_instrument;
 use crate::objects::instrument::Instrument;
 use crate::objects::named_list::sort_named;
 use crate::objects::naming::is_taken;
-use crate::objects::pattern::{self, Pattern};
+use crate::objects::pattern::Pattern;
 use crate::objects::rename::{rename_named, Rename};
 use crate::objects::scale::NamedScale;
 use crate::objects::song::Song;
@@ -631,17 +630,6 @@ impl Setlist {
         }
     }
 
-    /// How long each step of a pattern is: its own step size, or else the set's.
-    pub fn pattern_step_size(&self, pattern: &Pattern) -> Rational {
-        pattern.own(&pattern::STEP_SIZE).unwrap_or_else(|| self.get(&STEP_SIZE))
-    }
-
-    /// How long a note entered in a pattern is: the pattern's own entry size, else the set's, else one step.
-    pub fn pattern_entry_size(&self, pattern: &Pattern) -> Rational {
-        let chosen = pattern.own(&ENTRY_SIZE).or_else(|| self.own(&ENTRY_SIZE));
-        chosen.unwrap_or_else(|| self.pattern_step_size(pattern))
-    }
-
     /// The octave a pattern's step plays in where it names none: the set's drum octave for a drum pattern.
     pub fn pattern_default_octave(&self, pattern: &Pattern) -> i64 {
         if pattern.is_drum() {
@@ -649,10 +637,5 @@ impl Setlist {
         } else {
             DEFAULT_OCTAVE
         }
-    }
-
-    /// How long one pass through a pattern lasts: its steps times its step size, whatever the steps hold.
-    pub fn pattern_length(&self, pattern: &Pattern) -> Rational {
-        Rational::whole(pattern.step_count()) * self.pattern_step_size(pattern)
     }
 }

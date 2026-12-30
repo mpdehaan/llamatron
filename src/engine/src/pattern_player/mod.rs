@@ -30,7 +30,7 @@ use llamatron_model::objects::pattern::notes::letter_name;
 use llamatron_model::objects::pattern::rows::{
     DEFAULT_PROBABILITY, DEFAULT_RATCHET, MAX_PROBABILITY,
 };
-use llamatron_model::objects::pattern::{Pattern, STEP_ORDER};
+use llamatron_model::objects::pattern::{Pattern, STEP_ORDER, STEP_SIZE};
 use llamatron_model::objects::setlist::shown::note_error_text;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::{self, Song};
@@ -281,8 +281,8 @@ impl<'a> PatternPlayer<'a> {
         let pattern = self.pattern(name)?;
         let played = Rc::new(PlayedPattern {
             name: name.to_string(),
-            step_length: self.setlist.pattern_step_size(pattern),
-            pass_length: self.pattern_length(pattern),
+            step_length: pattern.get(&STEP_SIZE),
+            pass_length: pattern.length(),
             steps: self.pattern_steps(name, pattern)?,
             step_order: pattern.get(&STEP_ORDER),
             drum: pattern.is_drum(),
@@ -290,11 +290,6 @@ impl<'a> PatternPlayer<'a> {
         });
         self.played.borrow_mut().push(Rc::clone(&played));
         Ok(played)
-    }
-
-    /// How long one pass through a pattern lasts.
-    pub(crate) fn pattern_length(&self, pattern: &Pattern) -> Rational {
-        self.setlist.pattern_length(pattern)
     }
 
     /// One pass through a pattern, its steps in the pattern's Step order, from the places the passes before it came to,

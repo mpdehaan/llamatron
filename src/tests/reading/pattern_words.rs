@@ -12,8 +12,7 @@ use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::file::layout::as_file_layout;
 use llamatron_model::file::writing::dump_file_layout;
 use llamatron_model::objects::global::GlobalSettings;
-use llamatron_model::objects::pattern::WORDS;
-use llamatron_model::objects::setlist::pattern_groups::BlankPattern;
+use llamatron_model::objects::pattern::{Pattern, WORDS};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
 
@@ -27,8 +26,8 @@ const TYPED: &str = "3\n2\n1\n\ntrue\n/h EH l OW/\ngo, now: \"go\"";
 fn words_typed(typed: &str) -> Setlist {
     let mut set = Setlist::empty().expect("an empty set");
     set.add_starting_song(SONG).expect("a song");
-    let blank = BlankPattern { name: PATTERN, steps: STEPS, group: None, kind: TrackType::Normal };
-    set.add_blank_pattern(&blank).expect("a pattern");
+    let blank = Pattern::blank_of_kind(STEPS, None, TrackType::Normal).expect("blank steps");
+    set.add_pattern(PATTERN, blank).expect("a pattern");
     let rows = PatternRef { name: PATTERN.to_string() };
     let mut global = GlobalSettings::new();
     let mut scope = EditScope::new(&mut set, &mut global, SONG.to_string());

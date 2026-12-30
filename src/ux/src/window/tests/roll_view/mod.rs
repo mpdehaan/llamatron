@@ -25,7 +25,6 @@ use llamatron_model::objects::generators::chords::{self as chords_generator, Cho
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::ENABLED;
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::objects::setlist::pattern_groups::BlankPattern;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;

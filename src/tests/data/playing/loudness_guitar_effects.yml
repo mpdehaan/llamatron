@@ -9,6 +9,7 @@ scales:
 patterns:
   - name: open_chords
     steps: 4
+    step_size: 1/2
     degree: [1, 5, 6, 4]
     octave: [3, 3, 3, 3]
     chord: [3, 3, 3, 3]

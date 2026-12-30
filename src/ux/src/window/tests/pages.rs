@@ -6,18 +6,21 @@
 
 use std::path::Path;
 
-use llamatron_core::editing::inherited::InheritedFrom;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::Rational;
 use llamatron_model::commands::command::Command;
 use llamatron_model::file::constants::file_format::DRAW_NAMES;
 use llamatron_model::objects::choices::time_lengths::LONGEST_BARS;
 use llamatron_model::objects::generators::{accompaniment, timing};
 use llamatron_model::objects::ids::{SceneId, TrackId};
+use llamatron_model::objects::pattern::{ENTRY_SIZE, STEP_SIZE, TIME_SIGNATURE};
+use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::pages::is_pattern_drawing;
 use llamatron_model::pages::lists::ListRowId;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_model::pages::track_half::TrackHalf;
+use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
@@ -800,25 +803,36 @@ fn a_clip_with_no_name_of_its_own_shows_only_its_patterns_name() {
     assert_eq!(shown(&reader, MSG_NAME_LABEL), alone(renamed));
 }
 
-/// A pattern's Details tab shows the Step size, Time signature and Entry size it leaves out as the set's and the
-/// song's, each with where it comes from: its own Step size cleared by Bksp shows the tests' set's 1/16, its song's
-/// 4/4, its entry size one step.
+/// A pattern's Step size, Entry size and Time signature stay the same while those of the set and the song change, and
+/// Bksp on one copies the value that the set or the song has then; the page shows each value alone.
 #[test]
-fn a_patterns_details_show_what_it_leaves_out_from_the_set_and_the_song() {
-    let (pattern, step_size, signature) = ("verse tune", "1/16", "4/4");
+fn a_patterns_timing_does_not_change_with_the_set_or_the_song_and_bksp_copies_theirs() {
+    let (step_size, signature) = ("1/4", "3/4");
+    let size = STEP_SIZE.kind().lengths().into_iter().find(|size| size.to_string() == step_size);
     let mut window = test_window();
-    assert!(window.open(PageAddress::pattern(pattern)));
+    assert!(window.open(PageAddress::pattern("verse tune")));
     let mut reader = UiDescriptionReader::of(window);
     assert!(reader.click(MSG_DETAILS_TAB, UiClickCount::Single));
-    assert_eq!(reader.field(MSG_STEP_SIZE_LABEL).and_then(|field| field.source_text.clone()), None);
-    assert!(reader.move_to(MSG_STEP_SIZE_LABEL));
-    reader.press(Key::Backspace);
-    let shown = |label: &str| {
-        let field = reader.field(label);
-        field.map(|field| (field.value_text.clone(), field.source_text.clone()))
+    let labels = [MSG_STEP_SIZE_LABEL, MSG_ENTRY_SIZE_LABEL, MSG_TIME_SIGNATURE_LABEL];
+    let shown = |reader: &UiDescriptionReader| {
+        let fields = labels.map(|label| reader.field(label).cloned());
+        fields.map(|field| field.map(|field| (field.value_text, field.source_text)))
     };
-    let from = |value: &str, source: InheritedFrom| Some((value.into(), source.source_text()));
-    assert_eq!(shown(MSG_STEP_SIZE_LABEL), from(step_size, InheritedFrom::Set));
-    assert_eq!(shown(MSG_TIME_SIGNATURE_LABEL), from(signature, InheritedFrom::Song));
-    assert_eq!(shown(MSG_ENTRY_SIZE_LABEL), from(step_size, InheritedFrom::Set));
+    let own = shown(&reader);
+    let song = reader.song_name().to_string();
+    let change_defaults = |set: &mut Setlist| {
+        set.set(&STEP_SIZE, size).expect("the set's step size");
+        set.set(&ENTRY_SIZE, size).expect("the set's entry size");
+        let signature = TimeSignature::from_text(signature).expect("a time signature");
+        let song = set.song_mut(&song).expect("the current song");
+        song.set(&TIME_SIGNATURE, Some(signature)).expect("the song's time signature");
+    };
+    reader.change_window(|window| window.session.document.change_set(change_defaults));
+    assert_eq!(shown(&reader), own);
+    for label in labels {
+        assert!(reader.move_to(label));
+        reader.press(Key::Backspace);
+    }
+    let copied = [step_size, step_size, signature];
+    assert_eq!(shown(&reader), copied.map(|value| Some((value.into(), None))));
 }

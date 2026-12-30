@@ -4,7 +4,6 @@
 //! The set's own behavior beyond one setting: the last song is never deleted; a clip whose track or pattern is missing is
 //! refused.
 
-use super::pattern_groups::BlankPattern;
 use super::*;
 use crate::objects::clip::{self, ClipSlot};
 use crate::objects::ids::TrackId;
@@ -46,8 +45,8 @@ fn set_of_clip(on: Option<TrackId>, change: impl Fn(&mut ClipSlot)) -> Setlist {
     const STEPS: i64 = 16;
     let mut set = Setlist::empty().expect("an empty set");
     for (name, kind) in [(RIFF, TrackType::Normal), (BEAT, TrackType::Drum)] {
-        let blank = BlankPattern { name, steps: STEPS, group: None, kind };
-        set.add_blank_pattern(&blank).expect("a blank pattern");
+        let blank = Pattern::blank_of_kind(STEPS, None, kind).expect("blank steps");
+        set.add_pattern(name, blank).expect("a blank pattern");
     }
     set.add_song(TUNE, TEMPO).expect("a song");
     let song = set.song_mut(TUNE).expect("the song just added");

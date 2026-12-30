@@ -14,16 +14,18 @@ use llamatron_engine::units::PERCENT;
 use llamatron_math::Rational;
 use llamatron_midi::midi_file;
 use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::{FileLayout, SetSectionWords, TrackTypeWords};
+use llamatron_model::file::constants::file_format::{
+    FileLayout, PatternWords, SetSectionWords, TrackTypeWords,
+};
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
 use llamatron_model::objects::clip::PATTERNS;
 use llamatron_model::objects::fluidsynth_tracks::MOST_FLUIDSYNTH_TRACKS;
 use llamatron_model::objects::instrument::{Instrument, SOUND_ENGINE};
 use llamatron_model::objects::naming::{new_name, unique_name};
-use llamatron_model::objects::pattern::GROUP;
+use llamatron_model::objects::pattern::{DEFAULT_STEP_SIZE, GROUP};
 use llamatron_model::objects::scale::{KIND, ROOT};
 use llamatron_model::objects::scene::settings::{MAX_TEMPO_PERCENT, MIN_TEMPO_PERCENT};
-use llamatron_model::objects::setlist::{self, Item, Setlist};
+use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_strings::spoken::{as_title, as_words};
 use llamatron_strings::text::fill;
@@ -126,13 +128,17 @@ fn note_values(step: &NoteStep) -> Vec<(&'static str, Data)> {
     ]
 }
 
-/// A pattern's data: its steps, its step size where it isn't the set's, whether it is a drum's, and each row holding a value.
-fn pattern_data(pattern: &CutPattern, set_step_size: Rational) -> Data {
+/// A pattern's data: its steps, its step size and the time signature of the imported song where they are not the usual
+/// ones, whether it is a drum's, and each row that has a value.
+fn pattern_data(pattern: &CutPattern, time_signature: TimeSignature) -> Data {
     let (drum, step_size, steps, controls) = pattern;
     let rows = step_rows(steps);
-    let mut data = vec![(text(file_format::PatternWords::STEPS), Data::Whole(steps.len() as i128))];
-    if *step_size != set_step_size {
-        data.push((text(file_format::SetlistWords::STEP_SIZE), Data::fraction(*step_size)));
+    let mut data = vec![(text(PatternWords::STEPS), Data::Whole(steps.len() as i128))];
+    if *step_size != DEFAULT_STEP_SIZE {
+        data.push((text(PatternWords::STEP_SIZE), Data::fraction(*step_size)));
+    }
+    if time_signature != TimeSignature::default() {
+        data.push((text(PatternWords::TIME_SIGNATURE), text(&time_signature.to_text())));
     }
     if *drum {
         data.push((text(file_format::TrackWords::TRACK_TYPE), text(TrackTypeWords::DRUM)));
@@ -220,7 +226,7 @@ fn without_group(data: &Data) -> Data {
         Data::Map(pairs) => Data::Map(
             pairs
                 .iter()
-                .filter(|(key, _)| key.as_str() != Some(file_format::PatternWords::GROUP))
+                .filter(|(key, _)| key.as_str() != Some(PatternWords::GROUP))
                 .cloned()
                 .collect(),
         ),
@@ -345,7 +351,7 @@ impl ImportedSongBuilder<'_> {
 
     pub(crate) fn written(&self, name: &str, time_signature: TimeSignature) -> ImportedSong {
         let track_names = self.track_names();
-        let (patterns, shared, pattern_names) = self.patterns(&track_names);
+        let (patterns, shared, pattern_names) = self.patterns(&track_names, time_signature);
         let (scales, scale_names) = self.scales();
         let mut song = vec![
             (file_format::SongWords::TEMPO, tempo_of(self.song_microseconds())),
@@ -434,8 +440,11 @@ impl ImportedSongBuilder<'_> {
     }
 
     /// The patterns the song adds by name, how many it shares with the set instead, and every pattern's name.
-    fn patterns(&self, track_names: &[String]) -> (Named, i64, Vec<(CutPattern, String)>) {
-        let set_step_size = self.setlist.get(&setlist::STEP_SIZE);
+    fn patterns(
+        &self,
+        track_names: &[String],
+        time_signature: TimeSignature,
+    ) -> (Named, i64, Vec<(CutPattern, String)>) {
         let existing = self.existing_patterns();
         let mut shared = 0;
         let mut taken: Vec<String> = self
@@ -456,7 +465,7 @@ impl ImportedSongBuilder<'_> {
         let mut added = Vec::new();
         let mut names = Vec::new();
         for pattern in &self.cut.patterns {
-            let data = pattern_data(pattern, set_step_size);
+            let data = pattern_data(pattern, time_signature);
             let written = llamatron_model::objects::pattern::Pattern::from_data(&data)
                 .ok()
                 .map(|read| read.to_data());
@@ -614,7 +623,7 @@ pub fn add_imported(setlist: &Setlist, imported: &ImportedSong) -> Result<Setlis
                 let group =
                     name.as_str().and_then(|name| groups.iter().find(|(found, _)| found == name));
                 if let Some((_, track)) = group {
-                    pattern.set(file_format::PatternWords::GROUP, text(track));
+                    pattern.set(PatternWords::GROUP, text(track));
                 }
                 (name, pattern)
             })

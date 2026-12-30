@@ -21,8 +21,7 @@ use llamatron_model::objects::pattern::manipulation_table::{
     Manipulation, ManipulationInput, MANIPULATIONS,
 };
 use llamatron_model::objects::pattern::whole_pattern::WholePattern;
-use llamatron_model::objects::pattern::WORDS;
-use llamatron_model::objects::setlist::pattern_groups::BlankPattern;
+use llamatron_model::objects::pattern::{Pattern, WORDS};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_strings::labels::{ManipulationLabel, MSG_DEFAULT_WORDS};
@@ -48,8 +47,8 @@ fn two_patterns() -> Option<Setlist> {
     let mut set = Setlist::empty().ok()?;
     set.add_starting_song(SONG).ok()?;
     for name in [PATTERN, OTHER] {
-        let blank = BlankPattern { name, steps: STEPS, group: None, kind: TrackType::Normal };
-        set.add_blank_pattern(&blank).ok()?;
+        let blank = Pattern::blank_of_kind(STEPS, None, TrackType::Normal).ok()?;
+        set.add_pattern(name, blank).ok()?;
     }
     Some(set)
 }

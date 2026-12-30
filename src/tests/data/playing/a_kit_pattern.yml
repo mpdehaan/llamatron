@@ -5,6 +5,7 @@ step_size: 1/4
 patterns:
   - name: groove
     steps: 4
+    step_size: 1/4
     track_type: kit
     voices:
       - { sound: 36, velocity: [100, ~, ~, ~] }
