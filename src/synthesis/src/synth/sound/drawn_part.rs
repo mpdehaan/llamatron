@@ -8,14 +8,15 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::edited::{ObjectRow, SavedObject as _, SavedObjectAccess};
 use llamatron_core::editing::setting::SettingId;
 
-use super::settings::{DISCONNECT_FILTER, GLIDE, GLIDES, GLIDE_SHAPE};
+use super::settings::{GLIDE, GLIDES, GLIDE_SHAPE};
 use super::{component_in, glide, SynthSound, VOICE_PARTS};
 use crate::constants::file_format::SoundWords;
 use crate::constants::spec;
 use crate::pictures::figure::{share_of_range, Figure};
 use crate::pictures::{
-    DrawnAt, FilterSweep, HeadedPicture, PictureEntry, PictureInputs, PicturePlan,
+    DrawnAt, EnvelopeReach, HeadedPicture, PictureEntry, PictureInputs, PicturePlan,
 };
+use crate::synth::envelopes;
 use crate::synth::oscillators::kit::pictures::VOICE_PLAN;
 use crate::synth::oscillators::kit::{Kit, KitVoiceSettings};
 
@@ -27,7 +28,7 @@ pub struct DrawnPart {
     editor: Option<SavedObjectAccess>,
     settings: Vec<SettingId>,
     part: Data,
-    sweep: FilterSweep,
+    reach: EnvelopeReach,
 }
 
 impl DrawnPart {
@@ -38,8 +39,8 @@ impl DrawnPart {
         let editor = component.editor();
         let settings = editor.map(|editor| shown_settings(editor, &part)).unwrap_or_default();
         let plan = component.picture_plan()?;
-        let sweep = FilterSweep::full(Data::Null);
-        Some(DrawnPart { component: component.name(), plan, editor, settings, part, sweep })
+        let reach = EnvelopeReach::full(Data::Null);
+        Some(DrawnPart { component: component.name(), plan, editor, settings, part, reach })
     }
 
     /// The glide of a sound by its settings, drawn beside the oscillators that slide.
@@ -50,7 +51,7 @@ impl DrawnPart {
             editor: None,
             settings: vec![GLIDES.id(), GLIDE.id(), GLIDE_SHAPE.id()],
             part,
-            sweep: FilterSweep::none(),
+            reach: EnvelopeReach::none(),
         }
     }
 
@@ -65,7 +66,7 @@ impl DrawnPart {
             editor: Some(editor),
             settings: shown_settings(editor, &part),
             part,
-            sweep: FilterSweep::none(),
+            reach: EnvelopeReach::none(),
         }
     }
 
@@ -87,9 +88,9 @@ impl DrawnPart {
         Some(Figure::new((plan.portrait)(&self.part), &shares))
     }
 
-    /// What Env 2 gives it, where it is the filter.
-    pub(super) fn sweep(&self) -> &FilterSweep {
-        &self.sweep
+    /// What the envelope connected to it gives it.
+    pub(super) fn reach(&self) -> &EnvelopeReach {
+        &self.reach
     }
 
     /// Its data without the settings that do not move an entry of its pictures, of which the entry makes the same
@@ -111,7 +112,7 @@ impl DrawnPart {
 
     /// What its pictures are worked out from.
     pub fn inputs(&self, at: DrawnAt) -> PictureInputs<'_> {
-        PictureInputs::new(&self.part, at, &self.sweep)
+        PictureInputs::new(&self.part, at, &self.reach)
     }
 
     /// Its pictures; none for a part drawn otherwise or not at all.
@@ -132,14 +133,17 @@ fn shown_rows(editor: SavedObjectAccess, part: &Data) -> impl Iterator<Item = Ob
 }
 
 impl SynthSound {
-    /// One of the parts of its voices as it is drawn, its filter as its own Env 2 sweeps it; none for a word that names
-    /// no part.
+    /// One of the parts of its voices as it is drawn, with what the envelope connected to it gives it; none for a word
+    /// that names no part.
     pub fn drawn_part(&self, part: &str) -> Option<DrawnPart> {
         let named = VOICE_PARTS.contains(&part).then(|| self.played_part(part))?;
         let drawn = DrawnPart::from_data(part, named)?;
-        let is_filter = part == SoundWords::FILTER;
-        let sweep = if is_filter { self.filter_sweep() } else { FilterSweep::none() };
-        Some(DrawnPart { sweep, ..drawn })
+        let reach = match part {
+            spec::AMP => self.amp_opening(),
+            SoundWords::FILTER => self.filter_sweep(),
+            _ => EnvelopeReach::none(),
+        };
+        Some(DrawnPart { reach, ..drawn })
     }
 
     /// Its glide as it is drawn; none for oscillators that never slide.
@@ -173,15 +177,24 @@ impl SynthSound {
         parts.chain(self.drawn_glide()).chain(voices).chain(items).collect()
     }
 
+    /// What Env 1 gives the Amp: nothing where it does not reach it. The Amp's picture is drawn against its level, so
+    /// that it is the same whatever its data are.
+    fn amp_opening(&self) -> EnvelopeReach {
+        let has_env1 = self.has_envelopes() && self.part_type(spec::ENV1) != envelopes::OFF;
+        match has_env1 && !self.is_disconnected(spec::ENV1) {
+            true => EnvelopeReach::full(Data::Null),
+            false => EnvelopeReach::none(),
+        }
+    }
+
     /// What Env 2 gives the filter: nothing where it does not reach it.
-    fn filter_sweep(&self) -> FilterSweep {
-        let reaches = self.has_envelopes()
-            && self.reaches_filter()
-            && !self.connection_off(&DISCONNECT_FILTER);
+    fn filter_sweep(&self) -> EnvelopeReach {
+        let reaches =
+            self.has_envelopes() && self.reaches_filter() && !self.is_disconnected(spec::ENV2);
         if reaches {
-            FilterSweep::full(self.played_part(spec::ENV2))
+            EnvelopeReach::full(self.played_part(spec::ENV2))
         } else {
-            FilterSweep::none()
+            EnvelopeReach::none()
         }
     }
 }

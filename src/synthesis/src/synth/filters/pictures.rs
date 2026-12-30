@@ -58,7 +58,7 @@ impl SweptFilter {
     /// The filter of a picture's part, swept as the picture's sound sweeps it.
     fn new(inputs: &PictureInputs<'_>) -> Option<SweptFilter> {
         let filter = CompiledFilter::compiled(inputs.part, inputs.rate)?;
-        let octaves = filter.swept_octaves(inputs.sweep(), SETTLED);
+        let octaves = filter.swept_octaves(inputs.highest_envelope_level(), SETTLED);
         Some(SweptFilter { filter, octaves, cutoff: CUTOFF.value_in(inputs.part) as f64 })
     }
 
@@ -106,7 +106,7 @@ fn response_pictures(inputs: &PictureInputs<'_>) -> Vec<Picture> {
 
 /// The response of a swept filter at each of many moments of a note of Env 2, the first at the back.
 fn surface_picture(swept: &SweptFilter, inputs: &PictureInputs<'_>) -> Picture {
-    let levels = drawn_levels(inputs.sweeping_envelope(), SURFACE_CURVES);
+    let levels = drawn_levels(inputs.envelope(), SURFACE_CURVES);
     let seconds = TextValue::Seconds(levels.seconds());
     let curves = levels.levels.iter().map(|(_, level)| {
         swept.curve(MSG_ONLY_CURVE, SURFACE_POINTS, swept.moves_at(level.clamp(0.0, 1.0)))
@@ -175,7 +175,7 @@ mod tests {
             let pictures = response_pictures(&inputs);
             let [_, surface] = &pictures[..] else { panic!("{}: no surface", entry.name) };
             let filter = CompiledFilter::compiled(&data, inputs.rate).expect("a filter");
-            let levels = drawn_levels(inputs.sweeping_envelope(), SURFACE_CURVES);
+            let levels = drawn_levels(inputs.envelope(), SURFACE_CURVES);
             assert_eq!(surface.curves.len(), levels.levels.len());
             for (curve, (_, level)) in surface.curves.iter().zip(&levels.levels) {
                 let octaves = filter.swept_octaves(*level, SETTLED);

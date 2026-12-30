@@ -30,7 +30,7 @@ pub static MSG_PART_NAMES: &[(&str, &str)] = &[
     (file_format::SoundWords::FILTER, "Filter"),
     (file_format::MatrixDestination::AMP, "Amp"),
 ];
-pub static MSG_PART_HEADINGS: &[(&str, &str)] = &[
+pub(crate) static MSG_PART_HEADINGS: &[(&str, &str)] = &[
     (OSCILLATORS, MSG_OSCILLATORS_HEADING),
     (file_format::SoundPart::ENV1, "Env 1 (amp)"),
     (file_format::SoundPart::ENV2, "Env 2 (filter)"),

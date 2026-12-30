@@ -541,7 +541,7 @@
 }
 
 /* A part that nothing uses is pale. */
-.tile-cell.unused:not(.in-panel) > .tile-label {
+.tile-cell.unused:not(.in-panel) > :is(.tile-label, .tile-head > *) {
   opacity: 0.6;
 }
 

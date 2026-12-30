@@ -143,7 +143,7 @@ fn a_second_click_on_the_same_place_puts_an_envelopes_connection_back() {
     let cases = [
         ("Basic", None, ENV_1, MSG_TO_AMP_LABEL, true),
         ("Basic", None, ENV_2, MSG_TO_FILTER_LABEL, true),
-        ("Guitar", None, ENV_1, MSG_TO_AMP_LABEL, false),
+        ("Guitar", None, "Env 1", MSG_TO_AMP_LABEL, false),
         ("Guitar", Some("Ladder"), ENV_2, MSG_TO_FILTER_LABEL, true),
     ];
     for (synth, filter, envelope, switch, is_on) in cases {

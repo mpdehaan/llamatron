@@ -9,8 +9,8 @@ use crate::dsp::smoother::SETTLED;
 use crate::pictures::measures::Tone;
 use crate::pictures::text::{MSG_LEVEL, MSG_ONLY_CURVE};
 use crate::pictures::{
-    AxisUnit, DrawFunction, MovedBy, Picture, PictureAxis, PictureCurve, PictureEntry, PictureRoom,
-    PointsSource, CURVE_POINTS,
+    AxisUnit, DrawFunction, MovedBy, Picture, PictureAxis, PictureCurve, PictureEntry,
+    PictureInputs, PictureRoom, PointsSource, CURVE_POINTS,
 };
 
 /// The level of Env 1, which the opening is drawn against.
@@ -18,20 +18,23 @@ const ENV1_LEVEL: PictureAxis =
     PictureAxis::even(text::MSG_ENV1_LEVEL, AxisUnit::FullScale, 0.0, 1.0);
 const OPENING: PictureAxis = PictureAxis::even(MSG_LEVEL, AxisUnit::FullScale, 0.0, 1.0);
 
-/// The picture of how far each level of Env 1 opens the Amp.
+/// The picture of how far each level of Env 1 opens the Amp, none where Env 1 does not reach it.
 pub(crate) const fn opening(moved_by: MovedBy) -> PictureEntry {
     PictureEntry {
         heading: text::MSG_OPENING_PICTURE,
         source: PointsSource::Formula,
         moved_by,
         room: PictureRoom::Tile,
-        draw: DrawFunction::Curves(|inputs| {
-            let amp = compiled(inputs.part);
-            let gain = |level: f64| amp.gain(AmpLevel { level, ..AmpLevel::OPEN });
-            let curve = PictureCurve::along(MSG_ONLY_CURVE, &ENV1_LEVEL, CURVE_POINTS, gain);
-            Picture::new(ENV1_LEVEL, OPENING, vec![curve])
-        }),
+        draw: DrawFunction::Curves(opening_picture),
     }
+}
+
+fn opening_picture(inputs: &PictureInputs<'_>) -> Picture {
+    let amp = compiled(inputs.part);
+    let gain = |level: f64| amp.gain(AmpLevel { level, ..AmpLevel::OPEN });
+    let curve = || PictureCurve::along(MSG_ONLY_CURVE, &ENV1_LEVEL, CURVE_POINTS, gain);
+    let is_reached = inputs.highest_envelope_level() > 0.0;
+    Picture::new(ENV1_LEVEL, OPENING, is_reached.then(curve).into_iter().collect())
 }
 
 /// The picture of a sine at full level through the open Amp.
@@ -58,7 +61,6 @@ impl AmpLevel {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::pictures::PictureInputs;
     use crate::registry::Registered;
     use crate::synth::amp::REGISTRY;
     use crate::synth::testing::part_of;

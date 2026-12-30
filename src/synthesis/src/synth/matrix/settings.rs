@@ -76,6 +76,11 @@ impl MatrixRoute {
         is_of_modulator(&self.get(&SOURCE)) || is_of_modulator(&self.get(&VIA))
     }
 
+    /// Whether it reads a part of the voice, such as an envelope, as its Source or its Via.
+    pub fn reads_part(&self, part: &str) -> bool {
+        self.get(&SOURCE) == part || self.get(&VIA) == part
+    }
+
     /// Whether some offers hold all it names: what it reads, what scales it and what it moves, each of them a MIDI CC,
     /// which every sound hears, nothing, or one of the offers.
     pub(crate) fn is_offered_by(&self, offers: &OfferTable) -> bool {

@@ -31,10 +31,11 @@ use llamatron_synthesis::synth::oscillators::kit::{KitVoiceSettings, LEVEL};
 use llamatron_synthesis::synth::sound::block::{EffectBlock, EFFECT};
 use llamatron_synthesis::synth::sound::modulator_slot::ModulatorSlot;
 use llamatron_synthesis::synth::sound::settings::{
-    DISCONNECT_AMP, DISCONNECT_FILTER, FILTER_SHARING, GLIDE, GLIDES, GLIDE_SHAPE, VOICES,
+    FILTER_SHARING, GLIDE, GLIDES, GLIDE_SHAPE, VOICES,
 };
+use llamatron_synthesis::synth::sound::uses::envelope_connection;
 use llamatron_synthesis::synth::sound::{part_type_setting, ENVELOPE_PARTS};
-use llamatron_synthesis::synth::text::{MSG_PART_HEADINGS, MSG_PART_NAMES};
+use llamatron_synthesis::synth::text::MSG_PART_NAMES;
 
 use crate::addresses::addressed::{SettingRows as _, SharedRows};
 use crate::addresses::generator_address::GeneratorAddress;
@@ -358,14 +359,14 @@ impl SoundTabs<'_> {
     /// loads a whole sound, then Voices and Glide, or Pitch glide, and the oscillators' settings.
     fn oscillators_tab(&self, room: OscillatorRoom) -> PageTab {
         let voice = [VOICES.id(), GLIDES.id(), GLIDE.id(), GLIDE.id().again(), GLIDE_SHAPE.id()];
-        let title = named_in(MSG_PART_HEADINGS, OSCILLATORS);
+        let title = self.sound.synth().part_title(OSCILLATORS);
         let place = VoicePlace::Part(OSCILLATORS);
         let type_row = self.type_row(OSCILLATORS);
-        let columns = self.part_boxes(&title, self.sound_rows(&voice), place);
+        let columns = self.part_boxes(title, self.sound_rows(&voice), place);
         let tile = TabTile {
             detail: self.shown_value(type_row.as_ref()),
             part: Some(place.key()),
-            ..TabTile::new(part_tiles::oscillators(room), &title)
+            ..TabTile::new(part_tiles::oscillators(room), title)
         };
         PageTab { tile: Some(tile), type_row, columns, ..PageTab::new(part_tabs::OSCILLATORS) }
     }
@@ -388,7 +389,7 @@ impl SoundTabs<'_> {
     ) -> PageTab {
         let NamedObject { name, object } = drum;
         let voice = VoicePlace::KitVoice { number: place + 1 };
-        let title = named_in(MSG_PART_HEADINGS, OSCILLATORS);
+        let title = self.sound.synth().part_title(OSCILLATORS);
         let tile = TabTile {
             detail: kit_type.to_string(),
             tabs_across: part_tiles::DRUMS_ACROSS,
@@ -396,7 +397,7 @@ impl SoundTabs<'_> {
             label_detail: Some(shown_model_of(&object).to_string()),
             part: Some(voice.key()),
             level_percent: u32::try_from(object.get(&LEVEL)).unwrap_or_default(),
-            ..TabTile::new(part_tiles::DRUMS, &title)
+            ..TabTile::new(part_tiles::DRUMS, title)
         };
         PageTab {
             columns: self.part_boxes(&name, Vec::new(), voice),
@@ -409,13 +410,17 @@ impl SoundTabs<'_> {
     /// The tab of an envelope, by its place among the voice's: where it is wired, and its type's settings, so that a
     /// switch of its wiring stays in its place whatever the type's settings are.
     fn envelope_tab(&self, place: usize, part: &'static str) -> PageTab {
-        let connection = match part {
-            spec::ENV1 => vec![DISCONNECT_AMP.id()],
-            spec::ENV2 => vec![DISCONNECT_FILTER.id()],
-            _ => Vec::new(),
-        };
+        let connection: Vec<_> =
+            envelope_connection(part).into_iter().map(|connection| connection.id()).collect();
         let name = part_tabs::ENVELOPES.at(place);
         self.part_tab(name, part_tiles::envelope(place), (part, &connection))
+    }
+
+    /// Whether a part is an envelope that moves nothing, its own connection switched off and no route of the Mod Matrix
+    /// reading it.
+    fn is_idle_envelope(&self, part: &str) -> bool {
+        self.sound.synth().is_disconnected(part)
+            && !connected_routes(&self.sound).iter().any(|route| route.reads_part(part))
     }
 
     /// The Filter tab: whether the notes share one filter, and its type's settings.
@@ -429,26 +434,28 @@ impl SoundTabs<'_> {
         self.part_tab(part_tabs::AMP, part_tiles::AMP, (AMP, &[]))
     }
 
-    /// The tab of a part of the voice, its type chosen on its tile: the settings of the sound's own that are over its
-    /// type's, and its type's settings.
+    /// The tab of a part of the voice, its type chosen on its tile, pale for an envelope that moves nothing: the settings
+    /// of the sound's own that are over its type's, and its type's settings.
     fn part_tab(
         &self,
         name: TabName,
         place: TilePlace,
         (part, over_type): (&'static str, &[SettingId]),
     ) -> PageTab {
-        let title = named_in(MSG_PART_HEADINGS, part);
+        let title = self.sound.synth().part_title(part);
         let voice = VoicePlace::Part(part);
         let type_row = self.type_row(part);
         let tile = TabTile {
             detail: self.shown_value(type_row.as_ref()),
             part: Some(voice.key()),
             is_empty: self.sound.synth().part_type(part) == spec::NONE,
+            is_unused: self.is_idle_envelope(part),
             short_title: named_in(MSG_PART_NAMES, part).to_uppercase(),
-            ..TabTile::new(place, &title)
+            ..TabTile::new(place, title)
         };
-        let columns = self.part_boxes(&title, self.sound_rows(over_type), voice);
-        PageTab { title: Some(title), tile: Some(tile), type_row, columns, ..PageTab::new(name) }
+        let columns = self.part_boxes(title, self.sound_rows(over_type), voice);
+        let title = Some(title.to_string());
+        PageTab { title, tile: Some(tile), type_row, columns, ..PageTab::new(name) }
     }
 
     /// The tab of a modulator, by its place among the sound's, on the tile that they share, which counts those that a

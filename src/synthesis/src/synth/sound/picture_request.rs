@@ -8,7 +8,9 @@ use llamatron_core::data::Data;
 
 use super::drawn_part::DrawnPart;
 use crate::pictures::movement::{Follows, NoteOnPictures, PictureMoment, SoundingPlace};
-use crate::pictures::{DrawnAt, FilterSweep, HeadedPicture, Picture, PictureEntry, PictureInputs};
+use crate::pictures::{
+    DrawnAt, EnvelopeReach, HeadedPicture, Picture, PictureEntry, PictureInputs,
+};
 use crate::synth::filters::CompiledFilter;
 
 /// An entry of a part's pictures asked for: the component's name, the entry, the part's data without the settings that
@@ -19,7 +21,7 @@ pub struct PictureRequest {
     entry: PictureEntry,
     part: Data,
     at: DrawnAt,
-    sweep: FilterSweep,
+    reach: EnvelopeReach,
 }
 
 /// What a request made: its pictures, beside the request and whether they are made from the song's tempo and from Env
@@ -39,7 +41,7 @@ impl PictureRequest {
             entry: *entry,
             part: part.moving_data(entry),
             at,
-            sweep: part.sweep().clone(),
+            reach: part.reach().clone(),
         };
         part.plan().entries().iter().map(request).collect()
     }
@@ -66,7 +68,7 @@ impl PictureRequest {
     }
 
     fn is_under_same_envelope(&self, other: &PictureRequest) -> bool {
-        self.sweep.envelope == other.sweep.envelope
+        self.reach.envelope == other.reach.envelope
     }
 
     /// Whether another request makes the same pictures wherever the tempo and Env 2 are the same.
@@ -74,13 +76,13 @@ impl PictureRequest {
         self.component == other.component
             && self.heading() == other.heading()
             && self.at.rate == other.at.rate
-            && self.sweep.highest == other.sweep.highest
+            && self.reach.highest == other.reach.highest
             && self.part == other.part
     }
 
     /// Makes the pictures asked for.
     pub fn make(self) -> MadePictures {
-        let inputs = PictureInputs::new(&self.part, self.at, &self.sweep);
+        let inputs = PictureInputs::new(&self.part, self.at, &self.reach);
         let pictures = self.entry.pictures(&inputs);
         let (is_from_tempo, is_from_envelope) = (inputs.is_tempo_read(), inputs.is_envelope_read());
         MadePictures { request: self, pictures, is_from_tempo, is_from_envelope }

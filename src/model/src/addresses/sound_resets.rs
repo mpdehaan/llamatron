@@ -16,7 +16,6 @@ use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec::{self, EFFECT, EFFECTS, KIT_VOICES, LFOS, OSCILLATORS};
 use llamatron_synthesis::effects::text::MSG_EFFECT_BLOCK_LABEL;
 use llamatron_synthesis::synth::sound::{part_type_setting, settings, VOICE_PARTS};
-use llamatron_synthesis::synth::text::MSG_PART_HEADINGS;
 
 use crate::addresses::scope::{EditScope, ReadScope};
 use crate::addresses::sound_addresses::{kit_of, plays_a_kit, voice_name, SoundOwner, VoicePlace};
@@ -24,7 +23,6 @@ use crate::commands::dialog::Dialog;
 use crate::commands::operation::{Change, Operation, Request, Target};
 use crate::commands::outcome::Outcome;
 use crate::objects::instrument::sound::Sound;
-use crate::objects::setlist::shown::named_in;
 
 /// Reset part: asked first, naming the part, then the part put back as its type starts.
 pub static RESET_PART: Operation =
@@ -66,7 +64,7 @@ impl ResetTarget {
     /// What the question before the reset calls it.
     fn name(self, sound: &Sound) -> String {
         match self {
-            ResetTarget::Part(part) => named_in(MSG_PART_HEADINGS, part),
+            ResetTarget::Part(part) => sound.synth().part_title(part).to_string(),
             ResetTarget::Voice(number) => voice_name(sound, number).unwrap_or_default(),
             ResetTarget::Slot(list, number) => {
                 let template = match list {

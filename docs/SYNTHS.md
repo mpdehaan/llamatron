@@ -75,7 +75,8 @@ buttons to their right. The [Guitar](synths/oscillators/GUITAR.md#settings) has
 its settings on two tabs, whose names are at the top of the panel: the same keys
 go to each of them before the next tile. A picture follows the settings it shows
 as you change them. A modulator is drawn pale until the Mod Matrix uses it, and
-an effect slot with no effect is pale with a `+`.
+so are Env 1 with To Amp off and Env 2 with To Filter off. An effect slot with
+no effect is pale with a `+`.
 
 While the instrument sounds, the filter's curve follows the cutoff, a point moves
 along Env 2 and Env 3, and a band of the Mod Matrix is brighter while its source

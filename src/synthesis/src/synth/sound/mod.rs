@@ -20,7 +20,7 @@ pub mod settings;
 pub mod testing;
 #[cfg(test)]
 mod tests;
-mod uses;
+pub mod uses;
 
 use std::sync::OnceLock;
 

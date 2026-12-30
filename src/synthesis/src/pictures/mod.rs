@@ -199,56 +199,56 @@ pub struct DrawnAt {
     pub tempo: f64,
 }
 
-/// What a sound's Env 2 gives its filter: the highest level it sends there, none where it does not reach the filter,
-/// and its own data, an unset envelope's where the sound has none.
+/// What the envelope connected to a part gives it, Env 1 the Amp and Env 2 the filter: the highest level it sends there,
+/// none where it does not reach the part, and its own data, an unset envelope's where the sound has none.
 #[derive(Clone, Debug, PartialEq)]
-pub struct FilterSweep {
+pub struct EnvelopeReach {
     pub(crate) highest: f64,
     pub(crate) envelope: Data,
 }
 
-impl FilterSweep {
-    /// The sweep of a filter that Env 2 reaches at its highest, by an envelope's data.
-    pub(crate) fn full(envelope: Data) -> FilterSweep {
-        FilterSweep { highest: 1.0, envelope }
+impl EnvelopeReach {
+    /// An envelope that reaches its part at its highest, by its data.
+    pub(crate) fn full(envelope: Data) -> EnvelopeReach {
+        EnvelopeReach { highest: 1.0, envelope }
     }
 
-    /// The sweep of what no envelope moves.
-    pub(crate) fn none() -> FilterSweep {
-        FilterSweep { highest: 0.0, envelope: Data::Null }
+    /// What no envelope moves.
+    pub(crate) fn none() -> EnvelopeReach {
+        EnvelopeReach { highest: 0.0, envelope: Data::Null }
     }
 }
 
 /// What a picture is worked out from: the component's data, the sample rate it would play at, the song's tempo and
-/// Env 2 as it sweeps the filter, each with whether the picture asked for it.
+/// the envelope connected to it, each with whether the picture asked for it.
 pub struct PictureInputs<'a> {
     pub part: &'a Data,
     pub rate: f64,
-    sweep: &'a FilterSweep,
+    reach: &'a EnvelopeReach,
     tempo: f64,
     is_tempo_read: Cell<bool>,
     is_envelope_read: Cell<bool>,
 }
 
 impl<'a> PictureInputs<'a> {
-    pub(crate) fn new(part: &'a Data, at: DrawnAt, sweep: &'a FilterSweep) -> PictureInputs<'a> {
+    pub(crate) fn new(part: &'a Data, at: DrawnAt, reach: &'a EnvelopeReach) -> PictureInputs<'a> {
         let DrawnAt { rate, tempo } = at;
         let (is_tempo_read, is_envelope_read) = (Cell::new(false), Cell::new(false));
-        PictureInputs { part, rate, sweep, tempo, is_tempo_read, is_envelope_read }
+        PictureInputs { part, rate, reach, tempo, is_tempo_read, is_envelope_read }
     }
 
-    /// The highest level that Env 2 sends to the filter, none where nothing sweeps it.
-    pub(crate) fn sweep(&self) -> f64 {
-        self.sweep.highest
+    /// The highest level that the envelope connected to the part sends there, none where no envelope reaches it.
+    pub(crate) fn highest_envelope_level(&self) -> f64 {
+        self.reach.highest
     }
 
-    /// Env 2's own data, of which the picture is then made.
-    pub(crate) fn sweeping_envelope(&self) -> &Data {
+    /// The data of the envelope connected to the part, of which the picture is then made.
+    pub(crate) fn envelope(&self) -> &Data {
         self.is_envelope_read.set(true);
-        &self.sweep.envelope
+        &self.reach.envelope
     }
 
-    /// Whether a picture worked out from these asked for Env 2's data.
+    /// Whether a picture worked out from these asked for the envelope's data.
     pub(crate) fn is_envelope_read(&self) -> bool {
         self.is_envelope_read.get()
     }
@@ -270,10 +270,10 @@ impl PictureInputs<'_> {
     /// What the tests draw a component's data from: the tests' rate, a new song's tempo and an Env 2 as it starts, at
     /// its highest.
     pub(crate) fn testing(part: &Data) -> PictureInputs<'_> {
-        static SWEEP: std::sync::OnceLock<FilterSweep> = std::sync::OnceLock::new();
+        static REACH: std::sync::OnceLock<EnvelopeReach> = std::sync::OnceLock::new();
         let envelope = || crate::synth::testing::part_of(crate::constants::spec::ADSR, &[]);
         let at = DrawnAt { rate: crate::dsp::testing::RATE, tempo: crate::dsp::FIRST_TEMPO };
-        PictureInputs::new(part, at, SWEEP.get_or_init(|| FilterSweep::full(envelope())))
+        PictureInputs::new(part, at, REACH.get_or_init(|| EnvelopeReach::full(envelope())))
     }
 }
 
