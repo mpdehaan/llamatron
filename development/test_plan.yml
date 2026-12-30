@@ -139,7 +139,7 @@ steps:
     command: >-
       env {time_each_test} cargo nextest run --manifest-path src/Cargo.toml --config-file {nextest_config} --workspace
       --features {features} -E "({tests}) - binary_id(llamatron-ux-tauri::end_to_end)" --cargo-profile {profile}
-      --status-level fail --final-status-level fail --no-tests pass
+      --no-fail-fast --status-level fail --final-status-level fail --no-tests pass
     stages: [check, asked_tests]
     after: [build, intel_plugin_host]
     compiles_nothing: true
