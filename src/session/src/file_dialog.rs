@@ -179,8 +179,8 @@ impl FileDialog {
     }
 
     /// A key: Up and Down mark the row before and after, the first where none is marked; Tab and Shift+Tab go round the
-    /// name's box and the buttons; Left and Right go along the buttons; ENTER presses the button the keys are on, the main
-    /// one from the box.
+    /// name's box and the buttons; Left and Right go along the buttons; ENTER presses the button the keys are on, the
+    /// main one from the box.
     pub(crate) fn press(&mut self, key: Key) -> Option<AnswerButton> {
         match (key, self.place) {
             (Key::Up, _) => self.mark(self.marked.map_or(0, |row| row.saturating_sub(1))),

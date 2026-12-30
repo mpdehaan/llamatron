@@ -484,7 +484,7 @@ fn a_taken_name_is_refused_and_other_capitals_update_the_device() {
 }
 
 /// Another of the set's songs chosen in the songs' dropdown, by its name.
-fn choose_song(reader: &mut UiDescriptionReader, name: &str) {
+pub(super) fn choose_song(reader: &mut UiDescriptionReader, name: &str) {
     reader.send(choose(Command::Songs));
     assert!(reader.click_subwindow_row(name), "the dropdown lists {name}");
 }

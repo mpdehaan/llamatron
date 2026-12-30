@@ -115,7 +115,6 @@ impl ActionTitle {
     pub const GROUP: &'static str = "Group";
     pub const ADD: &'static str = "Add";
     pub const APPLY: &'static str = "Apply";
-    pub const FILE_SETTINGS: &'static str = "File settings";
     pub const HELP: &'static str = "Help";
     pub const OK: &'static str = "OK";
     pub const CANCEL: &'static str = "Cancel";
@@ -151,8 +150,6 @@ pub const MSG_WINDOW_ROW_COLUMN: &str = "{label} {value}";
 pub const MSG_WINDOW_ARRANGE_ADD: &str = "+";
 /// What the sidebar's filter box shows, dim, while it is empty.
 pub const MSG_WINDOW_FILTER_PLACEHOLDER: &str = "search";
-/// The last row of the set's page's choice of the current song, which adds a song.
-pub const MSG_WINDOW_NEW_SONG_ROW: &str = "+ New Song";
 /// The tabs of a pattern's page before its Details, each where it applies: a kit's grid, the piano roll and the steps.
 pub const MSG_WINDOW_KIT_TAB: &str = "Kit";
 pub const MSG_WINDOW_ROLL_TAB: &str = "Roll";

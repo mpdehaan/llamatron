@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The dialog that asks for a file or a folder described on the glass: the folder it shows with its files, the box its name
-//! is typed in, and its buttons; and the row of it under the pointer.
+//! The dialog that asks for a file or a folder described on the glass: the folder it shows with its files, the box its
+//! name is typed in, and its buttons; and the row of it under the pointer.
 
 use llamatron_core::editing::icon::Icon;
 use llamatron_document::folder::{Folder, FolderEntry, FolderRow};
@@ -118,8 +118,8 @@ fn changed(entry: &FolderEntry) -> String {
     entry.changed.map(file_text::changed_at).unwrap_or_default()
 }
 
-/// The place of the dialog under a press: the box of the name, or a row, which the second click of a double click opens;
-/// none off them.
+/// The place of the dialog under a press: the box of the name, or a row, which the second click of a double click
+/// opens; none off them.
 pub fn folder_spot(press: &UiPointerPress) -> Option<DialogSpot> {
     if UiTargetRange::TextBox.place_of(press.target).is_some() {
         return Some(DialogSpot::FileName);

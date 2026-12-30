@@ -4,32 +4,31 @@ A set is one file that can hold several songs. The songs share patterns,
 scales and grooves. This page covers the settings of the
 set and of each song.
 
-## Global Tab
+## Global Settings
 
-Press `Ctrl+F` for the settings page, which opens on the Global tab, followed by
-the [Set](#set-tab) and [Song](#song-tab) tabs. The gear in Arrange's top left
-corner opens the same page on its Song tab.
+Press `Ctrl+F`, or click the gear beside the set's file name at the top, to open
+the Global window. Press `Ctrl+F` or `ESC`, or click its X or anywhere outside
+it, to close it.
 
-![The Global tab of the settings page](screenshots/global.png)
+![The Audio tab of the Global window](screenshots/global_audio.png)
 
-The Global tab contains the settings that apply to every set. Its **Audio
-Output** group chooses where the sound comes out. See
-[Audio Output](#audio-output). On a Mac, its **MIDI Input** group sets up a MIDI
-keyboard plugged into the computer. See [MIDI Input](MIDI_INPUT.md). These
-settings are saved in `~/.llamatron/settings.yml`, never in a set's file, with
-the size of the type that `Ctrl++` and `Ctrl+-` choose. A change is saved at
-once, and Undo does not take it back. Saving the set leaves them alone, and
-quitting never asks about them.
+The Global window contains the settings that apply to every set. Its **Audio**
+tab chooses where the sound comes out. See [Audio Output](#audio-output). On a
+Mac, its **MIDI** tab sets up a MIDI keyboard plugged into the computer. See
+[MIDI Input](MIDI_INPUT.md). These settings are saved in
+`~/.llamatron/settings.yml`, never in a set's file, with the size of the type
+that `Ctrl++` and `Ctrl+-` choose. A change is saved at once, and Undo does not
+take it back. Saving the set leaves them alone, and quitting never asks about
+them.
 
 ### Audio Output
 
 To choose where llamatron's sound comes out, such as an audio interface or
 headphones:
 
-1. Press `Ctrl+F`, or click the gear in Arrange's top left corner and then the
-   Global tab.
-2. In the **Audio Output** group, set **Device** to the output. The picker lists
-   the computer's sound outputs as it opens. A song that is playing stops.
+1. Press `Ctrl+F`, or click the gear beside the set's file name at the top.
+2. On the **Audio** tab, set **Device** to the output. The picker lists the
+   computer's sound outputs as it opens. A song that is playing stops.
 3. Where the device has more than two outputs, set **Outputs** to the two that
    the speakers are plugged into.
 4. Press Play. Everything that llamatron plays comes out of the output chosen:
@@ -48,7 +47,7 @@ each other. If the device cannot do the size you choose, it does the nearest one
 that it can.
 
 While the chosen device is not connected, llamatron plays through the system
-default, and the message above the page says so. The choice stays saved: plug the
+default, and a message over the page says so. The choice stays saved: plug the
 device back in, and the next Play comes out of it.
 
 Two connected devices with the same name are listed with a number, such as
@@ -63,16 +62,16 @@ them, so check **Device** after you plug it back in.
 To play through another output for one run only, start llamatron with
 `--sound-output` and the output's name
 ([Starting llamatron](GETTING_STARTED.md#starting-llamatron)). It wins over the
-Global tab and changes nothing that is saved. A WAV export is the same whatever
+Global window and changes nothing that is saved. A WAV export is the same whatever
 output is chosen.
 
-## Set Tab
+## Set Info
 
-The Set tab holds the set's title, description and defaults.
+Click the gear in Arrange's top left corner to open the settings page of the set
+and its current song. Its tabs are Set Info, Set Defaults, Song Info and Song
+Settings, and it opens on Song Info.
 
-![The Set tab of the settings page](screenshots/set.png)
-
-**General**
+![The Set Info tab](screenshots/set_info.png)
 
 | Setting | What it does |
 | --- | --- |
@@ -80,7 +79,9 @@ The Set tab holds the set's title, description and defaults.
 | Description | What the set is, in any number of lines. See [Description](#description). |
 | Protected | Prevents the file from being saved over. The demos are protected. Saving one offers an unprotected copy instead. It is off by default for a new set. |
 
-**Defaults**
+## Set Defaults
+
+![The Set Defaults tab](screenshots/set_defaults.png)
 
 | Setting | What it does |
 | --- | --- |
@@ -88,9 +89,6 @@ The Set tab holds the set's title, description and defaults.
 | Drum octave | The octave a new drum note goes in. |
 | Octave | The octave a new note goes in. |
 | Step size | How long a step is, from 1/64 to 4 whole notes, with the triplet lengths 1/48, 1/24 and 1/12. Change it for one pattern on the pattern's Details tab. |
-
-Under the settings are the buttons **New**, **Open…**, **Save** and
-**Save As**, which does what Save does. See [Opening and Saving](GETTING_STARTED.md#opening-and-saving).
 
 ### Description
 
@@ -106,8 +104,7 @@ Middle C is C3, as in Live, and octaves run from -2 to 8.
 ## Songs
 
 The current song is the one Arrange and Draws edit and Export exports. Its
-name stands in the top bar. Click the `▾` beside it to drop down the set's
-songs.
+name is in the top bar. Click the name to drop down the set's songs.
 
 ![The songs dropped down from the top bar, with + Add under them](screenshots/songs_dropdown.png)
 
@@ -119,25 +116,27 @@ songs.
 | `Ctrl+C` | Copies the song, with its tracks, scenes and draws. A copy of `verse` is named `verse-2`, and the next copy `verse-3`. A copy of a name ending in a number counts the number up, so a copy of `main1` is named `main2`. |
 | `Bksp` | Deletes the song, after asking. A set needs at least one song. |
 
-Active song at the top of the [Song tab](#song-tab) also chooses the
-current song, and its last choice, `+ New Song`, adds one.
+## Song Info
 
-## Song Tab
+Click the gear in Arrange's top left corner. The tab describes the current
+song.
 
-Click the song's name in the top bar, or the gear in Arrange's top left
-corner. The tab shows the current song. Its box at the top has the song's
-Name, Description, Genre and Subgenre, which describe it. The box under it has
-the settings that change the music. The Delete button under the tab deletes
-the song shown, after asking. A set needs at least one song.
-
-![The Song tab of the settings page](screenshots/song.png)
+![The Song Info tab](screenshots/song_info.png)
 
 | Setting | What it does |
 | --- | --- |
-| Song | The current song. Choosing another shows its settings. |
 | Name | The song's name. `ENTER` renames it. |
 | Description | What the song is, in any number of lines. See [Description](#description). |
 | Genre, Subgenre | What kind of music the song is. [About Demos](DEMOS.md) groups the demos by genre. |
+
+## Song Settings
+
+The tab beside Song Info has the settings that change the current song's music.
+
+![The Song Settings tab](screenshots/song_settings.png)
+
+| Setting | What it does |
+| --- | --- |
 | Tempo | Beats per minute, from 20 to 999. A scene can set its own. |
 | Time signature | The beats in a bar, 4/4 by default. `[` and `]` step through common ones, and `ENTER` types another, such as 7/8. It sets where bars fall on screen, in live launches and in exports, and does not move any notes. A pattern can set its own on its Details tab. |
 | Grouping | How the beats of a bar gather into groups of 2 and 3, such as 2+2+3 or 3+2+2 in 7/8. By default it is the time signature's usual grouping. The pattern editor draws a heavy line at the start of each group. A pattern in the song's time signature plays the song's grouping unless it sets its own. See [Patterns](PATTERNS.md). |

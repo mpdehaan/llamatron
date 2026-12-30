@@ -23,18 +23,31 @@ pub struct Outcome {
     pub heard_note: Option<usize>,
 }
 
-/// What a person asked for that waits until the set is saved: the program quitting, or a new set started.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// What a person leaves the set for, which waits until the set is saved: the program quitting, a new set started, or a
+/// set file opened, by its path.
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum AfterSaving {
     Quit,
     NewSet,
+    Open(String),
+}
+
+impl AfterSaving {
+    /// The same asked of the program now.
+    pub fn into_request(self) -> ProgramRequest {
+        match self {
+            AfterSaving::Quit => ProgramRequest::Quit,
+            AfterSaving::NewSet => ProgramRequest::NewSet,
+            AfterSaving::Open(path) => ProgramRequest::Open(path),
+        }
+    }
 }
 
 /// What only the program can do, asked of it by an operation once applied: the dialog that asks for a file opened, for
 /// the file the set is saved in, a set file to open, a MIDI file to import, or what an export of a kind writes, by the
 /// kind's key; what that dialog is open for written at a path; the set written to its own file; the set marked saved,
-/// its file containing it as it is now; quitting, or a new set started, at once or once the set is saved; a song of the
-/// set turned to, by its name; a set file opened, by its path; and, asked by a command, the box switched off, the
+/// its file containing it as it is now; quitting, a new set started, or a set file opened, by its path, at once or once
+/// the set is saved; a song of the set turned to, by its name; and, asked by a command, the box switched off, the
 /// glass's next color, its type a size larger or smaller.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ProgramRequest {

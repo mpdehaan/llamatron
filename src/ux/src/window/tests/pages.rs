@@ -260,6 +260,7 @@ fn names_of(address: &PageAddress, arrange: &UiArrangeDescription) -> Vec<String
         PageAddress::Item { mode, name } => vec![Some((mode.list().label)(name).to_string())],
         PageAddress::Arrange
         | PageAddress::SetFile
+        | PageAddress::Global
         | PageAddress::OwnEditor(_)
         | PageAddress::StressTable => Vec::new(),
     };

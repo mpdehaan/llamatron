@@ -14,6 +14,8 @@ import {
 import { ICON_DRAWINGS, Icon } from '../icons';
 import { characters } from '../widgets/characters';
 
+/** The class of the legend. */
+export const LEGEND_LINE = 'page-legend';
 /** The class of the room a legend takes. */
 export const LEGEND_ROOM = 'page-legend-room';
 /** A character of a legend's room, one cell wide as each character of a legend is. */
@@ -36,7 +38,7 @@ export function Legend({ legend }: { legend: UiLegendDescription | null }) {
     return null;
   }
   return (
-    <div class="page-legend">
+    <div class={LEGEND_LINE}>
       {legend.rooms.map((keys, place) => (
         <div class={LEGEND_ROOM} aria-hidden={true} key={place}>
           {roomText(keys)}

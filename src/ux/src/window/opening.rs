@@ -107,8 +107,8 @@ mod tests {
         }
     }
 
-    /// Opening over a set with unsaved changes asks first: NO keeps the set open, YES opens the file; a file dropped
-    /// that does not open is refused in the status, the set open kept.
+    /// Opening over a set with unsaved changes asks first: Cancel leaves the set open, and "Open without saving" opens
+    /// the file; a file dropped that does not open is refused in the status, and the set stays open.
     #[test]
     fn opening_over_unsaved_changes_asks_first_and_a_missing_file_is_refused() {
         let mut window = UiWindow::on_set(None).expect("a new set opens");
@@ -117,16 +117,16 @@ mod tests {
         open_test_set(&mut window);
         assert!(window.session.prompt().is_some(), "unsaved changes are asked about first");
         window.answer_dialog(DialogAnswer::No);
-        assert_eq!(scene_names(&mut window), before, "NO keeps the set open");
+        assert_eq!(scene_names(&mut window), before, "Cancel leaves the set open");
         open_test_set(&mut window);
-        window.answer_dialog(DialogAnswer::Yes);
-        assert_ne!(scene_names(&mut window), before, "YES opens the file");
+        window.answer_dialog(DialogAnswer::Discard);
+        assert_ne!(scene_names(&mut window), before, "the file opens without saving");
         let opened = scene_names(&mut window);
         window.perform(UiUserInput::Dropped(UiDroppedFile { path: NO_SUCH_SET.to_string() }));
         assert!(
             window.session.status().is_refusal,
             "a missing file dropped is refused in the status"
         );
-        assert_eq!(scene_names(&mut window), opened, "the set open is kept");
+        assert_eq!(scene_names(&mut window), opened, "the set stays open");
     }
 }

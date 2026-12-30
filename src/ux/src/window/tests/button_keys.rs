@@ -4,7 +4,6 @@
 //! The keys the buttons under a page and under the sidebar's list name under the pointer: a button names its key only
 //! where pressing the key does what a click on the button does.
 
-use llamatron_model::commands::bars::SET_PAGE_BUTTONS;
 use llamatron_strings::text::legends::KeyName;
 use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_ACTION_HINT};
 use llamatron_strings::{fill, named};
@@ -46,10 +45,9 @@ fn hint(reader: &UiDescriptionReader, region: KeyRegion, command: Command) -> Op
     reader.button(region, command).map(|button| button.hint.clone())
 }
 
-/// Whether a button names a key, leaving out the set page's own, which ask the system for a file.
+/// Whether a button names a key.
 fn names_own_key(button: &UiBarButton) -> bool {
-    let is_set_page_button = SET_PAGE_BUTTONS.commands().any(|command| command == button.action);
-    !is_set_page_button && button.hint != crate::actions::title(button.action)
+    button.hint != crate::actions::title(button.action)
 }
 
 /// What a person sees and hears after an act: the page, the dialog open, whether something plays and the sidebar's

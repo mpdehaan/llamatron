@@ -737,6 +737,12 @@ impl UiDescriptionReader {
         self.top_bar.as_ref()
     }
 
+    /// The current song's name, as the top bar shows it.
+    #[expect(clippy::expect_used, reason = "every window has its top bar")]
+    pub fn song_name(&self) -> &str {
+        &self.top_bar().expect("the top bar is shown").song.name
+    }
+
     /// The sidebar as last shown.
     pub fn sidebar(&self) -> Option<&UiSidebarDescription> {
         self.sidebar.as_ref()
@@ -770,9 +776,15 @@ impl UiDescriptionReader {
         self.click_target(target, UiClickCount::Single)
     }
 
-    /// The page as last shown.
+    /// The page that the keys and the clicks reach, as last shown: the one in a window of settings, else the one on the
+    /// glass.
     pub fn page(&self) -> Option<&UiPageDescription> {
-        self.page.as_ref()
+        match &self.subwindow {
+            Some(UiSubwindowDescription::Open { look, .. }) if self.window.has_page_window() => {
+                Some(look)
+            }
+            _ => self.page.as_ref(),
+        }
     }
 
     /// The details page shown, where the page is one.

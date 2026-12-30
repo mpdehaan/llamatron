@@ -39,9 +39,10 @@ pub fn with_commands<R: Runtime>(builder: Builder<R>, session: UiSessionThread) 
     ])
 }
 
-/// The window, shown once the program has started under the program's name, with the menu bar and the files dropped on it,
-/// the first of which the window is told of, its close button asking the window first, and what the session thread's
-/// ticks ask of the engine carried out; in a build with the test door, off the visible screen with the door open.
+/// The window, shown once the program has started under the program's name, with the menu bar and the files dropped on
+/// it, the first of which the window is told of, its close button asking the window first, and what the session
+/// thread's ticks ask of the engine carried out; in a build with the test door, off the visible screen with the door
+/// open.
 pub fn with_window<R: Runtime>(builder: Builder<R>) -> Builder<R> {
     builder
         .on_menu_event(|app, event| choose_menu_item(app, &event))

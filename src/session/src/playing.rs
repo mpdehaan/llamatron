@@ -22,7 +22,6 @@ use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_playback::launches::Playback;
 use llamatron_playback::realtime::player::ClipLaunch;
 use llamatron_playback::realtime::preview::{PatternToHear, PreviewSource};
-use llamatron_strings::text::messages::MSG_STOPPED;
 
 use crate::navigation::focus::{FieldId, Focus};
 use crate::navigation::page_address::PageAddress;
@@ -53,7 +52,6 @@ impl SetSession {
     pub fn stop(&mut self) {
         self.playback.stop();
         self.playback.restart_key_words();
-        self.tell(MSG_STOPPED.to_string());
     }
 
     /// Plan what plays ahead between inputs, hearing the edits made meanwhile, and act on what the plugins said; what to
@@ -111,7 +109,7 @@ impl SetSession {
 
     /// The track whose Instrument page is shown; none on any other page.
     pub(crate) fn instrument_page_track(&self) -> Option<TrackId> {
-        match self.navigation.trail().top().address {
+        match self.navigation.trail().on_glass().address {
             PageAddress::Track { track, half: TrackHalf::Instrument } => Some(track),
             _ => None,
         }
@@ -143,7 +141,7 @@ impl SetSession {
     /// Whether the page shown has something of its own that L listens to: a clip's, a pattern's, a scale's, or a track's
     /// Instrument page with a sound of its own.
     pub fn is_listened_to(&self) -> bool {
-        self.page().address.is_listened_to() || self.has_own_sound()
+        self.navigation.trail().on_glass().address.is_listened_to() || self.has_own_sound()
     }
 
     /// Whether a request of what plays is on, its button lit and asking it again stopping what plays: Listen while a
@@ -164,7 +162,7 @@ impl SetSession {
     /// a clip, that clip looped; on a pattern's or a scale's page of its own, the pattern looped or the scale once; on a
     /// page reached from a track, the track's preview pattern; and on any other, the song from its first scene.
     pub fn play(&mut self) -> Started {
-        let visit = self.navigation.trail().top();
+        let visit = self.navigation.trail().on_glass();
         match (visit.address.clone(), visit.context.clone()) {
             (PageAddress::Arrange, _) => self.play_on_arrange(),
             (PageAddress::Scene { scene }, _) | (_, PageContext::Scene(scene)) => {
@@ -187,7 +185,7 @@ impl SetSession {
     /// Play by where Arrange's cursor is: the song from the scene it is on; the clip it is on, once on its own, and
     /// nothing on an empty cell; anywhere else, the song from its first scene.
     fn play_on_arrange(&mut self) -> Started {
-        match self.navigation.trail().top().cursor {
+        match self.navigation.trail().on_glass().cursor {
             Some(Focus::SceneHeader(scene)) => self.play_from_scene_of(scene),
             Some(Focus::Clip { track, scene }) => {
                 let index = self.document.song().clip_scene(scene, track)?;
@@ -206,7 +204,7 @@ impl SetSession {
             let tried = self.playback.try_sound(&self.document, &instrument, sound);
             return Some(tried.map(|()| String::new()));
         }
-        match self.navigation.trail().top().address.clone() {
+        match self.navigation.trail().on_glass().address.clone() {
             PageAddress::Clip { track, scene } => self.listen_to_clip(ClipId { scene, track }),
             PageAddress::Item { mode: SidebarMode::Patterns, .. } => self.listen_to_pattern_shown(),
             PageAddress::Item { mode: SidebarMode::Scales, name } => {
@@ -240,7 +238,7 @@ impl SetSession {
     fn listen_to_instrument_of(&mut self, track: TrackId) -> Started {
         let document = &self.document;
         let instrument = instrument_key(document.setlist(), document.current_song_name(), track)?;
-        match self.navigation.trail().top().shown_drum(document.scope()) {
+        match self.navigation.trail().on_glass().shown_drum(document.scope()) {
             Some(drum) => {
                 let struck = self.playback.listen_to_drum(document, &instrument, drum);
                 Some(struck.map(|()| String::new()))
@@ -269,7 +267,7 @@ impl SetSession {
     /// Loop what Arrange's cursor is on, as L does there (LOOP-1.1): the corner the song, a scene's name every clip of
     /// the scene together, a clip on its own, refused where its instrument cannot sound; nothing anywhere else.
     pub fn loop_here(&mut self) -> Started {
-        let visit = self.navigation.trail().top();
+        let visit = self.navigation.trail().on_glass();
         if visit.address != PageAddress::Arrange {
             return None;
         }
@@ -297,7 +295,7 @@ impl SetSession {
     /// did, as the text UI heard it: what its Listen, a note put on its roll and a kit voice's hit play through; none on
     /// any other page.
     pub fn pattern_to_hear(&self) -> Option<PatternToHear> {
-        let visit = self.navigation.trail().top();
+        let visit = self.navigation.trail().on_glass();
         let PageAddress::Item { mode: SidebarMode::Patterns, name } = &visit.address else {
             return None;
         };

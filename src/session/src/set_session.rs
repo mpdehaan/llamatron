@@ -76,11 +76,13 @@ impl SetSession {
         }
     }
 
-    /// Open a set in place of the one open, under the same global settings, whatever played of it stopped and the dialog
-    /// that asked for its file closed, the person back on Arrange of its first song.
+    /// Open a set in place of the one open, under the same global settings, whatever played of it stopped, the dialog
+    /// that asked for its file closed and what waited until it was saved given up, the person back on Arrange of its
+    /// first song.
     pub fn open_set(&mut self, mut document: Document) {
         self.playback.stop();
         self.close_file_dialog();
+        self.after_saving = None;
         document.copy_global_file_from(&self.document);
         self.document = document;
         self.navigation.start_over();

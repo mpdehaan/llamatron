@@ -17,12 +17,11 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::labels::{
-    MSG_ACTIVE_SONG_LABEL, MSG_DESCRIPTION_LABEL, MSG_DETAILS_TAB, MSG_NAME_LABEL,
-    MSG_OVER_RAMP_PART, MSG_TEMPO_LABEL, MSG_TEMPO_RAMPS_TAB, MSG_WORDS_LABEL,
+    MSG_DESCRIPTION_LABEL, MSG_DETAILS_TAB, MSG_NAME_LABEL, MSG_OVER_RAMP_PART,
+    MSG_SONG_SETTINGS_TAB, MSG_TEMPO_LABEL, MSG_TEMPO_RAMPS_TAB, MSG_WORDS_LABEL,
 };
-use llamatron_strings::messages::MSG_NEW_SONG_PROMPT;
-use llamatron_strings::text::window::MSG_WINDOW_NEW_SONG_ROW;
 
+use super::adding::ask_new_song;
 use super::exporting::{empty_folder, export_into, files_in};
 use super::saving_as::save_as;
 use super::set_page::saved_path;
@@ -127,11 +126,7 @@ fn a_name_typed_is_shown_and_saved_as_typed() {
         assert!(reader.move_to(MSG_NAME_LABEL));
         reader.press(Key::Enter);
         answer_box(&mut reader, &typed, &name);
-        assert_eq!(
-            reader.value(MSG_ACTIVE_SONG_LABEL),
-            Some(name.as_str()),
-            "the song's name is shown"
-        );
+        assert_eq!(reader.value(MSG_NAME_LABEL), Some(name.as_str()), "the song's name is shown");
         reader.press(Key::Escape);
         let opened = saved_and_opened(&mut reader, NAMES_SET);
         for shown in [&reader, &opened] {
@@ -147,23 +142,19 @@ fn a_name_typed_is_shown_and_saved_as_typed() {
 #[test]
 fn a_text_typed_in_a_dialog_is_taken_as_typed() {
     let mut reader = UiDescriptionReader::new();
-    open_song_tab(&mut reader);
     for (typed, name) in typed_names() {
-        let songs = reader.field_place(None, MSG_ACTIVE_SONG_LABEL);
-        assert!(reader.click_place(&songs, UiClickCount::Single), "the songs are listed");
-        assert!(reader.click_subwindow_row(MSG_WINDOW_NEW_SONG_ROW));
-        assert_eq!(reader.subwindow_title(), Some(MSG_NEW_SONG_PROMPT));
+        ask_new_song(&mut reader);
         answer_box(&mut reader, &typed, &name);
-        assert_eq!(reader.value(MSG_ACTIVE_SONG_LABEL), Some(name.as_str()));
+        assert_eq!(reader.song_name(), name);
     }
 }
 
-/// A song's Description, a text of several lines, holds each text with its line breaks.
+/// A song's Description, a text of several lines, shows each text with its line breaks.
 #[test]
 fn a_text_of_several_lines_is_shown_and_saved_as_typed() {
     let mut reader = UiDescriptionReader::new();
     open_song_tab(&mut reader);
-    // A set's file reads parts of sixty as one number, here one too large for a computer to hold.
+    // A set's file reads parts of sixty as one number, here one too large for a computer to store.
     let sixties = format!("1{}", ":00".repeat(LONGEST_LINE));
     let mut texts = typed_texts(VISIBLE_LINES, LONGEST_LINES);
     texts.push((sixties.clone(), sixties));
@@ -207,6 +198,7 @@ fn assert_refuses(reader: &mut UiDescriptionReader, label: &str, is_value: fn(&s
 fn a_text_that_is_no_number_is_refused_and_the_number_stays() {
     let mut reader = UiDescriptionReader::new();
     open_song_tab(&mut reader);
+    assert!(reader.click(MSG_SONG_SETTINGS_TAB, UiClickCount::Single), "the song has settings");
     assert_refuses(&mut reader, MSG_TEMPO_LABEL, is_taken_number);
     reader.press(Key::Enter);
     assert!(reader.type_in_box("9\u{0}6\u{200b}"));

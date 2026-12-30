@@ -4,16 +4,15 @@
 // The line over the page, the same height on every page: at its left the llama with its word, a button that shows
 // Arrange, lit while Arrange is shown; then a place for each kind of thing that can belong to the page,
 // always at the same spot, blank where the page has none; and at its right end the clock, which the lights' loop writes
-// (lights.ts). A message is drawn over the places at the clock's left until the next input.
-import { CONTEXT_BAR, CONTEXT_CELL, CONTEXT_PLACE, CLOCK_TIME, CLOCK_WHAT, CURSOR, STATUS } from '../classNames';
+// (lights.ts).
+import { CONTEXT_BAR, CONTEXT_CELL, CONTEXT_PLACE, CLOCK_TIME, CLOCK_WHAT, CURSOR } from '../classNames';
 import {
   KeyRegionValues,
-  type StatusMessage,
   type UiBarButton,
   type UiContextBarDescription,
   type UiContextCell,
 } from '../generated/descriptions';
-import { ICONS, ICON_DRAWINGS, Icon } from '../icons';
+import { ICON_DRAWINGS, Icon } from '../icons';
 import { CutText } from '../widgets/CutText';
 
 /** A thing's classes: whether its page is the page shown, and whether the keys' cursor is on it. */
@@ -47,16 +46,6 @@ function Cell({ cell, isUnderCursor }: { cell: UiContextCell; isUnderCursor: boo
   );
 }
 
-/** What the last input told, a refusal in reverse video with its mark. */
-function Status({ status }: { status: StatusMessage }) {
-  return (
-    <span class={status.is_refusal ? `${STATUS} refusal` : STATUS}>
-      {status.is_refusal && <Icon icon={ICONS.refusal} />}
-      <CutText text={status.text} />
-    </span>
-  );
-}
-
 /** The places of the line, one for each kind in the order given, the cursor counted over the llama and the filled ones. */
 function Places({ places, cursor }: Pick<UiContextBarDescription, 'places' | 'cursor'>) {
   const filled = places.filter((cell) => cell !== null);
@@ -67,9 +56,7 @@ function Places({ places, cursor }: Pick<UiContextBarDescription, 'places' | 'cu
   ));
 }
 
-type Line = { bar: UiContextBarDescription | null; status: StatusMessage | null };
-
-export function ContextBar({ bar, status }: Line) {
+export function ContextBar({ bar }: { bar: UiContextBarDescription | null }) {
   return (
     <nav class={CONTEXT_BAR} data-keys={KeyRegionValues.ContextBar}>
       {bar?.llama && (
@@ -85,7 +72,6 @@ export function ContextBar({ bar, status }: Line) {
         <span class={CLOCK_TIME} />
         <span class={CLOCK_WHAT} />
       </span>
-      {status?.text && <Status status={status} />}
     </nav>
   );
 }

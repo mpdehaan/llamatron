@@ -383,8 +383,8 @@ fn labels_by_kind(window: &UiWindow) -> Vec<(UiKindChanged, String)> {
 fn first_field_of_each_kind() -> BTreeMap<UiKindChanged, UiFirstField> {
     let mut window = test_window();
     let mut first = BTreeMap::new();
-    // The set's page starts with the program's own settings, whose changes are no steps of Undo.
-    let is_undone = |address: &PageAddress| !matches!(address, PageAddress::SetFile);
+    // A change of the program's own settings is no step of Undo.
+    let is_undone = |address: &PageAddress| !matches!(address, PageAddress::Global);
     for address in every_page_address().into_iter().filter(is_undone) {
         open_page(&mut window, &address);
         let tabs = details(&window).map(|page| page.tabs.labels).unwrap_or_default();

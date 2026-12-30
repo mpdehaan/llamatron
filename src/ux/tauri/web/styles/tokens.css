@@ -295,15 +295,15 @@
   --case-margin: 25px;
   --part-line: var(--heavy-line) solid var(--glass-ink);
   --part-line-inset: 10px;
-  /* The bar of buttons: its height; its buttons, which touch, their icons, and the gap between two groups; and the set's
-     file name's frame and the song's button, each one width, of whole pixels, so that nothing after them moves and the
-     icons are on whole pixels: the frame has room for a name such as "duck_blur.yml", and a longer one is cut
-     (3925 C). */
+  /* The bar of buttons: its height; its buttons, which touch, their icons, and the gap between two groups, one button
+     wide at least; and the set's file name's frame and the song's button, each one width, of whole pixels, so that
+     nothing after them moves and the icons are on whole pixels: the frame has room for a name such as "duck_blur.yml",
+     and a longer one is cut (3925 C). */
   --top-bar-height: 46px;
   --bar-button-width: 38px;
   --bar-button-height: 32px;
-  --bar-icon-size: 16px;
-  --bar-group-gap: 16px;
+  --bar-icon-size: 21px;
+  --bar-group-gap: var(--bar-button-width);
   --bar-word-room: 12px;
   /* The outline of Play's sign and Stop's, in the units their icons are drawn in; and the outline of what the keys'
      cursor is on in the frame, and how far it is from that. */
@@ -311,11 +311,11 @@
   --frame-cursor-line: 3px;
   --frame-cursor-gap: 2px;
   --set-name-width: 138px;
-  --song-button-width: 127px;
-  /* The line over the page: its height, the gap between two places, a place's height and its most width, the room at
-     its ends, its icon, and its two lines' type; the llama; the clock's type and the least room it takes; and the most
-     room of a message over the places. */
+  --song-button-width: 201px;
+  /* The most room across the glass of the box of a message. */
   --status-most-width: 60%;
+  /* The line over the page: its height, the gap between two places, a place's height and its most width, the room at
+     its ends, its icon, and its two lines' type; the llama; and the clock's type and the least room it takes. */
   --context-bar-height: 60px;
   --context-gap: 8px;
   --context-place-height: 44px;
@@ -371,14 +371,9 @@
   /* The circuit board under the glass, seen while the box turns on and off: its colors and contrast almost as drawn; the
      color under it; the silkscreen's weight; a lit segment of its red display. The unlit glass: its faint cool tint, the
      shadow its bezel casts onto the board below its edges with the bright rim of its top edge, and the room's light
-     reflected in it. The well the board lies in: how deep its walls show, and their colors, the top wall lit and
-     darkening into shade, the right wall in shade. The glass's sheen while the box is off: its band, its bright top edge,
-     how far it slides with the pointer and how fast it comes and goes. The Power button while the box is off: its ink,
-     what fills it and its glow; and how fast a status light flickers as the box turns off. */
-  --well-depth: 22px;
-  --well-lit: #4b5448;
-  --well-shade: #161a15;
-  --well-side: #2a3028;
+     reflected in it. The glass's sheen while the box is off: its band, its bright top edge, how far it slides with the
+     pointer and how fast it comes and goes. The Power button while the box is off: its ink, what fills it and its glow;
+     and how fast a status light flickers as the box turns off. */
   --sheen: linear-gradient(
     115deg,
     rgb(255 255 255 / 0%) 28%,
@@ -429,6 +424,8 @@
     --glass-size: calc(14px * var(--glass-scale));
     --glass-line: round(calc(20px * var(--glass-scale)), 1px);
     --chevron-margin: 14px;
+    /* The bar's buttons are square. */
+    --bar-button-width: var(--bar-button-height);
     --context-gap: 5px;
     --context-room: 5px;
     --context-icon-size: 19px;

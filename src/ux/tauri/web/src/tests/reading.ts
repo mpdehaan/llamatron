@@ -11,11 +11,13 @@ import {
   CONTEXT_CELL,
   CONTEXT_PLACE,
   CURSOR,
+  CUT_PATH,
   CUT_TEXT,
   DROPDOWN,
   FILTER,
   GLASS_STACK,
   LEAVING,
+  SET_NAME,
   SIDEBAR_HEADING,
   SIDEBAR_LIST,
   STATUS,
@@ -231,24 +233,29 @@ export async function settled(): Promise<void> {
 }
 
 /** The status over the page, none where nothing is told: its words, the whole of them under the pointer, whether it is
- * a refusal, whether its words are cut, how far it ends from the right end of the line over the page, and whether a
- * person sees its words, nothing over them. */
+ * a refusal, whether any of its words are cut, and whether a person sees it, nothing over it. */
 export function status(): object | null {
-  const line = document.querySelector(`.${CONTEXT_BAR}`);
-  const shown = line?.querySelector(`.${STATUS}`);
-  const words = shown?.querySelector<HTMLElement>(`.${CUT_TEXT}`);
-  if (!line || !shown || !words) {
+  const shown = document.querySelector<HTMLElement>(`.${WINDOW_GLASS} > .${STATUS}`);
+  const words = shown?.querySelector<HTMLElement>(`.${CUT_PATH}`);
+  if (!shown || !words) {
     return null;
   }
-  const box = words.getBoundingClientRect();
+  const parts = [...words.querySelectorAll<HTMLElement>(`.${CUT_TEXT}`)];
   return {
     text: words.textContent,
     title: words.title,
     is_refusal: shown.classList.contains('refusal'),
-    is_cut: words.scrollWidth > words.clientWidth,
-    room_after: line.getBoundingClientRect().right - shown.getBoundingClientRect().right,
-    is_seen: showsAtItsMiddle(words, box),
+    is_cut: parts.some((part) => part.scrollWidth > part.clientWidth),
+    is_seen: isDrawnOver(shown),
   };
+}
+
+/** Whether nothing is drawn over a thing that takes no press, which the web engine's hit test passes over: no dialog
+ * and no dropdown is over its middle. */
+function isDrawnOver(thing: HTMLElement): boolean {
+  const [x, y] = middle(thing);
+  const onTop = document.elementFromPoint(x, y);
+  return onTop?.closest(`.${DROPDOWN}`) === null;
 }
 
 /** The places of the line over the page from its left, a blank one none: the word of its thing's kind, the thing's name,
@@ -400,10 +407,9 @@ export function shown(): object {
   };
 }
 
-/** The top bar's things from left to right, each by its name (the set's file name, a button's or a part of the song's
- * button's action) with its box. */
+/** The top bar's things from left to right, each by its name (the set's file, or a button's action) with its box. */
 function topBar(): object[] {
-  const things = [...document.querySelectorAll<HTMLElement>(`.${TOP_BAR} :is(.set-name, [data-action])`)];
+  const things = [...document.querySelectorAll<HTMLElement>(`.${TOP_BAR} :is(.${SET_NAME}, [data-action])`)];
   // A thing without an action by its own class alone, not a mark such as the cursor that it carries for a while.
   const name = (thing: HTMLElement) => thing.dataset.action ?? thing.classList[0];
   const shown = things.filter((thing) => thing.getClientRects().length > 0);

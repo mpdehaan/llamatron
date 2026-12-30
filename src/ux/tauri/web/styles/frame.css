@@ -35,13 +35,24 @@
   margin-left: auto;
 }
 
-/* The set's file name in a frame that is no button, and the song's name in its button, each cut at its right, so that
-   nothing after them moves. */
+/* The set's file name in a frame that is no button, the gear joined to its right end, and the song's name in its
+   button, each name cut at its right, so that nothing after them moves. */
+.set-file {
+  display: flex;
+  flex: none;
+}
+
+.set-file > .button-bar {
+  margin-left: calc(-1 * var(--box-line));
+}
+
 .set-name,
 .song-button {
   display: flex;
+  align-items: center;
   min-width: 0;
   height: var(--bar-button-height);
+  padding: 0 var(--bar-word-room);
   box-sizing: border-box;
   border: var(--box-outline);
   font-family: var(--font-labels);
@@ -53,36 +64,24 @@
 }
 
 .set-name {
-  flex: 0 0 var(--set-name-width);
-  align-items: center;
-  padding: 0 var(--bar-word-room);
+  flex: none;
+  width: var(--set-name-width);
 }
 
-/* The song's button alone gives way where the bar has no room for all of it. */
+/* The song's button alone gives way where the bar has no room for all of it: its icon, the song's name, and its ▾
+   at its right end. */
 .song-button {
   flex: 0 1 var(--song-button-width);
+  gap: var(--gap);
   background: var(--button-fill);
-}
-
-.song-name,
-.song-list {
-  display: flex;
-  align-items: center;
   cursor: pointer;
 }
 
-.song-name {
+.song-button > .cut-text {
   flex: 1;
-  min-width: 0;
-  padding-left: var(--bar-word-room);
 }
 
-.song-list {
-  padding: 0 var(--bar-word-room) 0 var(--gap);
-}
-
-.song-name:hover,
-.song-list:hover {
+.song-button:hover {
   background: var(--hover-fill);
 }
 
@@ -107,7 +106,8 @@
   margin-left: var(--bar-group-gap);
 }
 
-.top-bar .bar-button .icon {
+.top-bar :is(.bar-button, .song-button) > .icon {
+  flex: none;
   width: var(--bar-icon-size);
   height: var(--bar-icon-size);
 }
@@ -261,32 +261,50 @@
   height: var(--clock-line);
 }
 
-/* What the last input told, over the places at the clock's left, on the glass's own ground, cut at its right where the
-   room is too narrow; a refusal in reverse video, with its mark, until the next input. */
+/* What the last input told, in a small box over the page at the bottom center of the glass, its foot where the page
+   puts it, taking no press; a refusal in reverse video, with its mark, until the next input. */
 .status {
   position: absolute;
-  right: calc(var(--chevron-margin) + var(--clock-width) + 2 * var(--context-gap));
+  right: 0;
+  bottom: var(--status-foot, 0);
+  left: 0;
   z-index: 2;
   display: flex;
   align-items: center;
   gap: var(--gap);
+  width: fit-content;
   max-width: var(--status-most-width);
   height: calc(var(--glass-line) + 2 * var(--gap));
-  padding: 0 calc(var(--gap) + var(--box-line));
+  margin-inline: auto;
+  padding: 0 calc(2 * var(--gap));
   box-sizing: border-box;
+  border: var(--box-outline);
   background: var(--glass-backlight);
+  box-shadow: var(--box-shadow);
   white-space: pre;
+  pointer-events: none;
 }
 
 .status.refusal {
   color: var(--light-ink);
 }
 
-/* A text too long for its place, cut at its right with "…". */
+/* A text too long for its place, cut at its right with "…"; and one with the path of a file, whose folders are cut
+   before the file's name is. */
 .cut-text {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.cut-path {
+  display: flex;
+  min-width: 0;
+}
+
+.cut-path > .cut-text:last-child {
+  flex: 0 0 auto;
+  max-width: 100%;
 }
 
 /* The sidebar beside the page while a list is open, its list starting under the llama's button. */

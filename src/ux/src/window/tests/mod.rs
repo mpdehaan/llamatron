@@ -28,7 +28,7 @@ mod exporting;
 mod fades;
 pub(super) mod fluidsynth_full;
 mod fracture;
-mod global_tab;
+mod global_window;
 mod guitar_presets;
 mod guitar_tab;
 mod guitar_tunings;
@@ -98,7 +98,6 @@ mod undoing_choices;
 use core::time::Duration;
 
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_core::editing::listing::ListActionKind;
 use llamatron_core::editing::refused::Refused;
 use llamatron_document::testing::fixtures;
 use llamatron_document::testing::found::{scene_named, track_named};
@@ -117,9 +116,10 @@ use llamatron_playback::sound_spec::sound_seed;
 use llamatron_session::file_dialog::{FileAction, FileDialog};
 use llamatron_session::input::key::Key;
 use llamatron_strings::errors::ERR_CANT_EXPORT_TITLE;
-use llamatron_strings::labels::MSG_ACTIVE_SONG_LABEL;
-use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_ADD_ROW, MSG_WINDOW_NEW_SONG_ROW};
+use llamatron_strings::labels::MSG_NAME_LABEL;
+use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_ADD_ROW};
 
+use self::adding::add_song;
 use super::*;
 use crate::description::arrange::{UiArrangeDescription, UiSceneRow};
 use crate::description::subwindow::UiDropdownAnchor;
@@ -143,8 +143,8 @@ pub(super) fn key(key: Key) -> UiUserInput {
     UiUserInput::Key(key_stroke(key))
 }
 
-/// Arrange's upper-left cell is its first place, and names the current song: the one a set opens on, the one another
-/// choice of Active song on the page the cell opens makes current, and after Undo the first again.
+/// Arrange's upper-left cell is its first place, and names the current song, whose page it opens: the one a set opens
+/// on, the one added from the songs' dropdown, and after Undo the first again.
 #[test]
 fn arranges_upper_left_cell_is_its_first_place_and_names_the_current_song() {
     let mut reader = UiDescriptionReader::new();
@@ -159,11 +159,8 @@ fn arranges_upper_left_cell_is_its_first_place_and_names_the_current_song() {
     let first = corner(&reader);
     assert_eq!(first, reader.window().session.document.current_song_name());
     assert!(reader.click_place(&Focus::Corner, UiClickCount::Double), "the song's page opens");
-    assert_eq!(reader.value(MSG_ACTIVE_SONG_LABEL), Some(first.as_str()));
-    assert!(reader.click(MSG_ACTIVE_SONG_LABEL, UiClickCount::Double), "the songs drop down");
-    assert!(reader.click_subwindow_row(MSG_WINDOW_NEW_SONG_ROW));
-    assert!(reader.type_in_box(NEW_SONG));
-    reader.press(Key::Enter);
+    assert_eq!(reader.value(MSG_NAME_LABEL), Some(first.as_str()));
+    add_song(&mut reader, NEW_SONG);
     reader.press(ARRANGE_KEY);
     assert_eq!(corner(&reader), NEW_SONG, "the cell names the song made current");
     reader.press(UNDO_KEY);
@@ -320,9 +317,10 @@ fn dropdown(window: &UiWindow) -> Option<(Vec<String>, UiDropdownAnchor)> {
 fn the_keys_go_up_to_the_top_bar_and_along_it_and_enter_presses() {
     let mut window = test_window();
     assert!(press_until(&mut window, Key::Up, KeyRegion::TopBar), "Up from the page's top");
-    assert_eq!(top_bar(&mut window).cursor, Some(Command::NewSet), "the bar's first button first");
-    let song = [Command::ImportMidi, Command::Open, Command::Save, Command::Export];
-    for action in song.into_iter().chain([Command::SongSettings]) {
+    let first = Some(Command::GlobalSettings);
+    assert_eq!(top_bar(&mut window).cursor, first, "the bar's first button first");
+    let set = [Command::NewSet, Command::ImportMidi, Command::Open, Command::Save, Command::Export];
+    for action in set.into_iter().chain([Command::Songs]) {
         window.perform(key(Key::Right));
         assert_eq!(top_bar(&mut window).cursor, Some(action));
     }
@@ -335,10 +333,10 @@ fn the_keys_go_up_to_the_top_bar_and_along_it_and_enter_presses() {
         window.perform(key(Key::Up));
     }
     let cursor = top_bar(&mut window).cursor;
-    assert_eq!(cursor, Some(Command::SongSettings), "Up returns to where the keys left");
+    assert_eq!(cursor, Some(Command::Songs), "Up returns to where the keys left");
     window.perform(key(Key::Enter));
-    assert_eq!(*window.page_address(), PageAddress::SetFile);
-    assert_eq!(window.key_scope(), KeyScope::Page, "the page opened takes the keys");
+    let (songs, _) = dropdown(&window).expect("ENTER drops the songs down");
+    assert!(songs.iter().any(|song| song == window.session.document.current_song_name()));
 }
 
 /// The power button is only a cosmetic simulation (3402 A): on a set with unsaved changes it asks nothing and only
@@ -844,30 +842,22 @@ fn confirmation(window: &UiWindow) -> Option<(String, Option<String>, Option<Com
     Some((title.clone(), text_box.as_ref().map(|text_box| text_box.text.clone()), *button_cursor))
 }
 
-/// Delete chosen on the set's page's Song tab, the keys on the page, stands for the current song: it refuses the set's
-/// last song in the status, and asks first, NO doing nothing. The sidebar's foot's Delete is its list's row's, never
-/// the page's song (5103).
+/// Backspace in the songs dropped down refuses the set's last song in the status, and asks first where there are more,
+/// NO doing nothing.
 #[test]
-fn delete_on_a_songs_page_asks_first_and_refuses_the_last_song() {
+fn backspace_on_a_song_asks_first_and_refuses_the_last_song() {
     let mut window = test_window();
-    window.perform(choose(Command::SongSettings));
-    let foots_delete_is_the_rows = |window: &mut UiWindow| {
-        let row_deletes = window.offers_on(window.list_row_item(), ListActionKind::Delete);
-        window.described.sidebar = None;
-        window.description().sidebar.is_some_and(|sidebar| {
-            sidebar.buttons.iter().any(|button| button.action == Command::Delete) == row_deletes
-        })
-    };
-    assert!(foots_delete_is_the_rows(&mut window), "the foot's Delete stands for the list's row");
-    window.perform(choose(Command::Delete));
-    assert_eq!(window.session.document.setlist().song_names().len(), 1, "the set holds one song");
-    let is_refused = window.session.status().is_refusal && !window.has_subwindow();
-    assert!(is_refused, "the last song is refused in the status");
+    window.perform(choose(Command::Songs));
+    window.perform(key(Key::Backspace));
+    let song_count = window.session.document.setlist().song_names().len();
+    assert_eq!(song_count, 1, "the set has one song");
+    assert!(window.session.status().is_refusal, "the last song is refused in the status");
+    window.perform(key(Key::Escape));
     window.add_song();
     type_and_answer(&mut window, TEST_TRACK);
-    window.perform(choose(Command::SongSettings));
+    window.perform(choose(Command::Songs));
     let song = window.session.document.current_song_name().to_string();
-    window.perform(choose(Command::Delete));
+    window.perform(key(Key::Backspace));
     let (title, text, cursor) = confirmation(&window).expect("Delete asks first");
     assert!(title.contains(&song), "{title} names the song");
     assert_eq!((text, cursor), (None, Some(Command::Yes)));
@@ -984,7 +974,6 @@ fn space_on_a_scene_plays_the_song_from_it_lights_it_and_space_again_stops_it() 
     window.perform(key(Key::Space));
     assert!(!window.is_playing());
     assert!(lit.iter().all(|light| light_state(&window, *light) == Some(UiLightState::Stopped)));
-    assert_eq!(window.session.status().text, llamatron_strings::text::messages::MSG_STOPPED);
     assert_eq!(window.lights().clock, None, "the clock is blank while nothing plays");
 }
 
@@ -1540,30 +1529,36 @@ fn button_cursor(window: &mut UiWindow) -> Option<Command> {
 }
 
 /// Down from a page's last row reaches the buttons under it, the cursor on the first: Right and Left move along them,
-/// stopping at either end, ENTER presses the one under the cursor, and Up gives the keys back to the page. The set's
-/// page, on its Set tab.
+/// stopping at either end, ENTER presses the one under the cursor, and Up gives the keys back to the page. The page of
+/// a scale of the set.
 #[test]
 fn down_from_a_pages_last_row_reaches_its_buttons_and_enter_presses_them() {
     let mut window = test_window();
-    window.perform(choose(Command::SetSettings));
-    window.session.navigation.trail_mut().top_mut().show_tab(Some(tabs::SET));
+    let scales =
+        |window: &UiWindow| window.session.document.setlist().names_of(SetSectionWords::SCALES);
+    let before = scales(&window);
+    let scale = PageAddress::Item { mode: SidebarMode::Scales, name: before[0].clone() };
+    assert!(window.open(scale.clone()), "the scale's page opens");
     assert!(press_until(&mut window, Key::Down, KeyRegion::PageButtons));
     assert_eq!(shown_details(&mut window).and_then(|page| page.cursor), None, "one cursor");
     let buttons = window.bar_actions(KeyRegion::PageButtons);
     window.perform(key(Key::Left));
-    assert_eq!(button_cursor(&mut window), Some(Command::NewSet), "Left stops at the first");
-    for button in buttons.iter().skip(1).chain([&Command::SaveAs]) {
+    assert_eq!(button_cursor(&mut window), Some(Command::Copy), "Left stops at the first");
+    for button in buttons.iter().skip(1).chain(buttons.last()) {
         window.perform(key(Key::Right));
         assert_eq!(button_cursor(&mut window), Some(*button), "Right stops at the last");
     }
-    window.perform(key(Key::Enter));
-    let asked = window.session.file_dialog().map(FileDialog::action);
-    assert_eq!(asked, Some(FileAction::Save), "ENTER on the last asks the file");
-    window.perform(key(Key::Escape));
     window.perform(key(Key::Up));
     assert_eq!(window.session.navigation.region(), KeyRegion::Page, "Up goes back to the page");
     let cursor = shown_details(&mut window).and_then(|page| page.cursor);
     assert!(cursor.is_some(), "the page shows its cursor again");
+    assert!(press_until(&mut window, Key::Down, KeyRegion::PageButtons));
+    while button_cursor(&mut window) != Some(Command::Copy) {
+        window.perform(key(Key::Left));
+    }
+    window.perform(key(Key::Enter));
+    assert_eq!(scales(&window).len(), before.len() + 1, "ENTER on the first copies the scale");
+    assert!(window.open(scale), "the scale's page opens");
     assert!(press_until(&mut window, Key::Down, KeyRegion::PageButtons));
     window.perform(choose(Command::BackToArrange));
     assert_eq!(

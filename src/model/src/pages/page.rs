@@ -9,25 +9,23 @@
 use std::cell::Cell;
 
 use llamatron_core::editing::tab_name::TabName;
-use llamatron_strings::utils::pairs::lookup;
 
 use crate::addresses::addressed::{SettingRows as _, SharedRows};
 use crate::addresses::generator_address::GeneratorAddress;
 use crate::addresses::scope::ReadScope;
-use crate::addresses::{GeneratorOwner, GlobalRef, SongRef};
-use crate::commands::bars::Bar;
-use crate::objects::global::GlobalSettings;
+use crate::addresses::{GeneratorOwner, SongRef};
+use crate::commands::bars::{Bar, PAGE_BUTTONS};
 use crate::objects::song::settings::SongContext;
 use crate::objects::song::Song;
 use crate::pages::artwork::PageArtwork;
 use crate::pages::page_kind::PageKind;
 use crate::pages::page_object::PageObject;
-use crate::pages::page_tab::{PageField, PageList, PageTab, TabHead};
+use crate::pages::page_tab::{PageField, PageList, PageTab};
 use crate::pages::sound_tabs::add_sound_tabs;
 use crate::pages::tab_builder::{TabBuilder, WantedTabs};
 use crate::pages::{
-    CLIP_PAGE, DRAW_PAGE, GROOVE_PAGE, INSTRUMENT_PAGE, MIXER_PAGE, PATTERN_PAGE, SCALE_PAGE,
-    SCENE_PAGE, SET_PAGE, SONG_ARTWORK, TRACK_PAGE,
+    CLIP_PAGE, DRAW_PAGE, GLOBAL_PAGE, GROOVE_PAGE, INSTRUMENT_PAGE, MIXER_PAGE, PATTERN_PAGE,
+    SCALE_PAGE, SCENE_PAGE, SET_PAGE, SONG_ARTWORK, TRACK_PAGE,
 };
 
 #[cfg(any(test, feature = "testing"))]
@@ -51,22 +49,21 @@ pub struct Page {
     artwork: Option<PageArtwork>,
 }
 
-/// Where a page's tabs come from, in order, and the groups they stand in, each group by the names of its tabs, a small
-/// gap drawn before each group but the first; a tab no group names is in the group of the tab before it. A tab the
-/// page names has buttons of its own under it in place of every page's. The page opens on the tab it names, else on its
-/// first.
+/// Where a page's tabs come from, in order, and the groups they are in, each group by the names of its tabs, a small
+/// gap drawn before each group but the first; a tab no group names is in the group of the tab before it. The bars of
+/// buttons are under every tab. The page opens on the tab it names, else on its first.
 #[derive(Clone, Copy)]
 pub struct PageTabs {
     sources: &'static [TabSource],
     groups: &'static [&'static [TabName]],
-    buttons: &'static [(TabName, &'static [&'static Bar])],
+    buttons: &'static [&'static Bar],
     opens_on: Option<TabName>,
 }
 
 impl PageTabs {
-    /// Tabs from their sources, in no groups.
+    /// Tabs from their sources, in no groups, over the buttons of an item's page.
     pub const fn new(sources: &'static [TabSource]) -> PageTabs {
-        PageTabs { sources, groups: &[], buttons: &[], opens_on: None }
+        PageTabs { sources, groups: &[], buttons: &PAGE_BUTTONS, opens_on: None }
     }
 
     /// The tabs of a page that opens on the one named.
@@ -79,26 +76,14 @@ impl PageTabs {
         PageTabs { groups, ..self }
     }
 
-    /// The buttons of their own some of the tabs have, each by its tab's name.
-    pub const fn with_buttons(
-        self,
-        buttons: &'static [(TabName, &'static [&'static Bar])],
-    ) -> PageTabs {
+    /// The tabs over other bars of buttons.
+    pub const fn with_buttons(self, buttons: &'static [&'static Bar]) -> PageTabs {
         PageTabs { buttons, ..self }
     }
 
     /// The names of the object's own tabs that a source of the page places on their own.
     fn names_placed_later(&self) -> Vec<TabName> {
         self.sources.iter().filter_map(TabSource::own_tab_name).collect()
-    }
-
-    /// Each tab the page names given the buttons of its own.
-    fn give_buttons(&self, tabs: &mut [PageTab]) {
-        for tab in tabs {
-            if let Some(buttons) = lookup(self.buttons, &tab.name) {
-                tab.buttons = *buttons;
-            }
-        }
     }
 
     /// The place among the groups of the group that names a tab; none where no group names it.
@@ -142,10 +127,24 @@ impl Page {
             PageObject::Groove(_) => &GROOVE_PAGE,
             PageObject::Mixer(_) => &MIXER_PAGE,
             PageObject::Set => &SET_PAGE,
+            PageObject::Global => &GLOBAL_PAGE,
         }
     }
 
-    /// The kind of thing the page shows; none for the page of the set, for which the line over the page has no place.
+    /// The title of the window of settings the page is shown in, over another page; none for a page on the glass.
+    pub fn window_title(&self) -> Option<&'static str> {
+        match self.head {
+            PageHead::WindowTitle(title) => Some(title),
+            PageHead::Nothing | PageHead::Name => None,
+        }
+    }
+
+    /// The bars of buttons under the page.
+    pub fn bars(&self) -> &'static [&'static Bar] {
+        self.tabs.buttons
+    }
+
+    /// The kind of thing the page shows; none for a page for which the line over the page has no place.
     pub fn kind(&self) -> Option<&'static PageKind> {
         self.kind
     }
@@ -201,10 +200,9 @@ impl Page {
         let first_shown = first_shown.and_then(|place| tabs.names().get(place).copied());
         let first_shown = first_shown.and_then(|name| tabs.tab_mut(name));
         if let (PageHead::Name, Some(first)) = (self.head, first_shown) {
-            first.head = object.own_name(scope).map(TabHead::Name);
+            first.typed_name = object.own_name(scope);
         }
         self.tabs.mark_group_starts(&mut tabs);
-        self.tabs.give_buttons(tabs.tabs_mut());
         tabs.into_tabs()
     }
 
@@ -240,24 +238,24 @@ impl Page {
     }
 }
 
-/// What is above a page's first tab that is not a drawing of its object: nothing, or the object's own name, typed in
-/// a field of its own.
+/// What is above a page's first tab that is not a drawing of its object: nothing; the object's own name, typed in a
+/// field of its own; or the title of the window of settings the page is shown in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PageHead {
     Nothing,
     Name,
+    WindowTitle(&'static str),
 }
 
 /// Where some of a page's tabs come from: the object's own tabs of its rows, as its type's layout places them, but
-/// those another source of the page places on their own; one of those tabs, where its source stands; the global
-/// settings' tabs; the current song's tabs, the choice of the current song above the first; the tabs of the parts of the
-/// sound that the object is, an instrument's or a mixer's; a tab for each generator built into the object; a list of the
-/// object's, on a tab of its own or joining an earlier one; or the tabs a front end draws the object on, as it is now.
+/// those another source of the page places on their own; one of those tabs, at its source's place; the current song's
+/// tabs, the song's name above the first; the tabs of the parts of the sound that the object is, an instrument's or a
+/// mixer's; a tab for each generator built into the object; a list of the object's, on a tab of its own or joining an
+/// earlier one; or the tabs a front end draws the object on, as it is now.
 #[derive(Clone, Copy)]
 pub enum TabSource {
     Own(fn(&SharedRows) -> Vec<PageTab>),
     OwnTab(OwnTab),
-    Global,
     CurrentSong,
     Sound,
     Generators,
@@ -339,13 +337,10 @@ impl TabSource {
                     add_sound_tabs(tabs, scope, owner);
                 }
             }
-            TabSource::Global => {
-                tabs.add_built(PageTab::all_placed::<GlobalSettings, ()>(&GlobalRef.shared()));
-            }
             TabSource::CurrentSong => {
                 let mut placed = PageTab::all_placed::<Song, SongContext<'_>>(&SongRef.shared());
                 if let Some(first) = placed.first_mut() {
-                    first.head = Some(TabHead::CurrentSong(scope.song_name().to_string()));
+                    first.typed_name = Some(scope.song_name().to_string());
                 }
                 tabs.add_built(placed);
             }

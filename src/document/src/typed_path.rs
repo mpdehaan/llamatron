@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The file or the folder that a text typed in the dialog that asks for a file names: a name in the folder shown, a path
-//! from it, or a whole path from the home folder or the computer's first folder.
+//! The file or the folder that a text typed in the dialog that asks for a file names: a name in the folder shown, a
+//! path from it, or a whole path from the home folder or the computer's first folder.
 
 use std::path::{Component, Path, PathBuf};
 

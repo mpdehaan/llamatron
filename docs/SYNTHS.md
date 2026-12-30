@@ -99,7 +99,7 @@ Env 2, and add more connections in the Mod Matrix.
 
 ## How the Sound Is Made
 
-The sound plays through the output chosen on the settings page's Global tab, the
+The sound plays through the output chosen in the Global window, the
 computer's default until one is chosen. See
 [Audio Output](MODEL.md#audio-output). llamatron is used mostly on macOS, so
 sound problems on Linux or Windows are most likely in the sound card's driver.
@@ -109,5 +109,5 @@ playing stops and a dialog says so. Play again to hear it from the computer's
 default output.
 
 Very loud sounds are limited to protect ears and speakers. A mix that stays far
-too loud silences the output, and the message above the page says so. `Ctrl+T` silences
+too loud silences the output, and a message over the page says so. `Ctrl+T` silences
 everything and brings the output back.

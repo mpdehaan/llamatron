@@ -13,8 +13,8 @@ use llamatron_model::file::set_file::{QUIT, SAVE};
 use crate::window::UiWindow;
 
 impl UiWindow {
-    /// Quit, asking first where the set has unsaved changes: save and then quit, or quit without saving; Cancel leaves the
-    /// window as it was.
+    /// Quit, asking first where the set has unsaved changes: save and then quit, or quit without saving; Cancel leaves
+    /// the window as it was.
     pub(crate) fn quit(&mut self) {
         self.run_on_set_file(&QUIT);
     }

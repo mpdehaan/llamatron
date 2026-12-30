@@ -33,10 +33,15 @@ fn shown_output(reading: &OutputReading) -> UiOutputReading {
 }
 
 impl UiWindow {
-    /// What moves at the screen's rate, once a frame: the drawing shown following the play head, then the lights,
-    /// which say whether the drawing scrolled or a picture of the page's arrived, so that the page asks for its
-    /// description again, and go on being asked for while a picture is still to arrive.
+    /// What moves at the screen's rate, once a frame, on the page on the glass: the drawing shown following the play
+    /// head, then the lights, which say whether the drawing scrolled or a picture of the page's arrived, so that the
+    /// page asks for its description again, and go on being asked for while a picture is still to arrive.
     pub fn frame(&mut self) -> UiLightReport {
+        self.on_glass(UiWindow::move_page)
+    }
+
+    /// The drawing of the page shown follows the play head, and what then moves on the page.
+    fn move_page(&mut self) -> UiLightReport {
         let is_scrolled = self.follow_play_head();
         let has_pictures = self.part_pictures.take_made();
         let reading = self.session.playback.output_reading();

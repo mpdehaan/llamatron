@@ -40,8 +40,8 @@ fn endings(extensions: &[&str]) -> String {
     listed(&extensions.iter().map(ending).collect::<Vec<_>>())
 }
 
-/// How many files a folder contains that are not of a kind, by the kind's name and the endings of its files' names; empty
-/// for none.
+/// How many files a folder contains that are not of a kind, by the kind's name and the endings of its files' names;
+/// empty for none.
 pub fn files_not_shown(count: usize, kind: &str, extensions: &[&str]) -> String {
     let words = match count {
         0 => return String::new(),

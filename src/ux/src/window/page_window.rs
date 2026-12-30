@@ -1,0 +1,69 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The page open in a window of settings over the page on the glass, as the window describes it, and what is read of the
+//! page under it.
+
+use llamatron_core::editing::tab_name::TabName;
+use llamatron_session::navigation::page_address::PageAddress;
+
+use crate::description::page::UiPageDescription;
+use crate::description::subwindow::UiSubwindowDescription;
+use crate::window::UiWindow;
+
+impl UiWindow {
+    /// What is read or done as if no page were open in a window of settings, the page on the glass then the one shown.
+    pub(super) fn on_glass<T>(&mut self, read: impl FnOnce(&mut UiWindow) -> T) -> T {
+        let Some(visit) = self.session.navigation.trail_mut().replace_window(None) else {
+            return read(self);
+        };
+        let context = self.described_context.take();
+        let done = read(self);
+        self.described_context = context;
+        self.session.navigation.trail_mut().replace_window(Some(visit));
+        done
+    }
+
+    /// Whether a page is open in a window of settings, over the page on the glass.
+    pub(crate) fn has_page_window(&self) -> bool {
+        self.session.page_in_window().is_some()
+    }
+
+    /// The window of settings that a page is open in: the page under the window's title, the looks of its other tabs giving
+    /// the window the size of the largest; none where no page is open in one.
+    pub(super) fn page_window(&self) -> Option<UiSubwindowDescription> {
+        let (_, title) = self.session.page_in_window()?;
+        let (page, cursor) = self.described_page();
+        let mut look = UiPageDescription::clone(&page);
+        look.set_cursor(cursor.target);
+        let others = self.other_tabs(&look).into_iter().map(|tab| self.page_on_tab(tab)).collect();
+        Some(UiSubwindowDescription::settings_window(title, look).with_tabs(Vec::new(), others))
+    }
+
+    /// The tabs of a page that it does not show.
+    fn other_tabs(&self, page: &UiPageDescription) -> Vec<TabName> {
+        let UiPageDescription::Details(details) = page else { return Vec::new() };
+        let others = details.tabs.labels.iter().filter(|tab| !tab.is_chosen);
+        others.filter_map(|tab| tab.name).collect()
+    }
+
+    /// The page shown as it is on another of its tabs, with no cursor.
+    fn page_on_tab(&self, tab: TabName) -> UiPageDescription {
+        let mut shown = self.shown_visit();
+        shown.visit.show_tab(Some(tab));
+        let mut page = self.build_page(&shown);
+        page.set_cursor(None);
+        page
+    }
+
+    /// Open the window Global over the page, in place of any window of settings open; close it where it is the one open.
+    pub(super) fn open_or_close_global(&mut self) {
+        let was_open = *self.page_address() == PageAddress::Global;
+        if self.session.has_settings_window() {
+            self.leave_dialog();
+        }
+        if !was_open {
+            self.open_with_keys(PageAddress::Global);
+        }
+    }
+}

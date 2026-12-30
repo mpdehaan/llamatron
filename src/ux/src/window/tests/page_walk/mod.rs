@@ -42,6 +42,7 @@ use crate::window::UiWindow;
 enum UiWalkedKind {
     Arrange,
     SetFile,
+    Global,
     Scene,
     Track(TrackType),
     Clip(TrackType),
@@ -53,6 +54,7 @@ impl UiWalkedKind {
         match address {
             PageAddress::Arrange => Some(UiWalkedKind::Arrange),
             PageAddress::SetFile => Some(UiWalkedKind::SetFile),
+            PageAddress::Global => Some(UiWalkedKind::Global),
             PageAddress::Scene { .. } => Some(UiWalkedKind::Scene),
             PageAddress::Track { track, .. } => Some(UiWalkedKind::Track(song.track_type(*track))),
             PageAddress::Clip { track, .. } => Some(UiWalkedKind::Clip(song.track_type(*track))),
@@ -63,7 +65,8 @@ impl UiWalkedKind {
 
     /// The addresses of the pages of the kind on a set.
     fn addresses(self, document: &Document) -> Vec<PageAddress> {
-        let every = [PageAddress::Arrange].into_iter().chain(live_addresses(document));
+        let beside_the_set = [PageAddress::Arrange, PageAddress::Global];
+        let every = beside_the_set.into_iter().chain(live_addresses(document));
         every.filter(|address| UiWalkedKind::of(address, document.song()) == Some(self)).collect()
     }
 }
@@ -187,8 +190,9 @@ fn every_kind_of_arrange_is_walked() {
 }
 
 #[test]
-fn every_kind_of_set_page_is_walked() {
+fn every_kind_of_set_page_and_of_global_settings_is_walked() {
     assert_walked(UiWalkedKind::SetFile);
+    assert_walked(UiWalkedKind::Global);
 }
 
 #[test]

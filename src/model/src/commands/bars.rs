@@ -45,23 +45,26 @@ pub static TOP_BAR_SET: Bar = Bar::new(&[&[
     Command::Export,
 ]]);
 
-/// The two parts of the top bar's song button: its main part, which opens the current song's settings page (the gear
-/// in Arrange's corner too), and its ▾, which drops down the set's songs.
-pub static TOP_BAR_SONG: Bar = Bar::new(&[&[Command::SongSettings, Command::Songs]]);
+/// The gear joined to the top bar's set's file name, which opens the window Global.
+pub static TOP_BAR_GLOBAL: Bar = Bar::new(&[&[Command::GlobalSettings]]);
 
-/// The top bar's buttons filling from its right, on every page: the glass's paint roller and the box's power key, then
+/// The top bar's song button, which has the current song's name and drops down the set's songs.
+pub static TOP_BAR_SONG: Bar = Bar::new(&[&[Command::Songs]]);
+
+/// The top bar's buttons filling from its right, on every page: the box's power key and the glass's paint roller, then
 /// those that play, in the corner.
 pub static TOP_BAR: Bar = Bar::new(&[
-    &[Command::GlassColor, Command::Power],
+    &[Command::Power, Command::GlassColor],
     &[Command::Play, Command::Stop, Command::Silence],
 ]);
 
 /// The top bar's buttons after the song's, one for each mode of the sidebar, which opens and closes its list.
 pub static TOP_BAR_LISTS: Bar = Bar::new(&[&SidebarMode::COMMANDS]);
 
-/// The top bar's buttons from its left, after the set's file name: the set's buttons, the song's button's two parts, the
+/// The top bar's buttons from its left, after the set's file name: the gear, the set's buttons, the song's button, the
 /// sidebar's lists', then those filling from its right.
-pub const TOP_BAR_ORDER: [Bar; 4] = [TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR_LISTS, TOP_BAR];
+pub const TOP_BAR_ORDER: [Bar; 5] =
+    [TOP_BAR_GLOBAL, TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR_LISTS, TOP_BAR];
 
 /// The squares at the bottom right of the glass, on every page: the keys list, then the one that shows and hides the
 /// legend, in the corner.
@@ -100,11 +103,6 @@ pub static NOTICE_BUTTONS: Bar = Bar::new(&[&[Command::CloseNotice]]);
 /// The button under an export's progress: Cancel, which cancels it as ESC does.
 pub static PROGRESS_BUTTONS: Bar = Bar::new(&[&[Command::Cancel]]);
 
-/// The buttons under the set's page's Set tab: New, Open and Save, as the top bar's, and Save As, which opens the dialog
-/// that Save opens.
-pub static SET_PAGE_BUTTONS: Bar =
-    Bar::new(&[&[Command::NewSet, Command::Open, Command::Save, Command::SaveAs]]);
-
 /// The answers under a dialog that asks to confirm: YES, then NO.
 pub static CONFIRM_BUTTONS: Bar = Bar::new(&[&[Command::Yes, Command::No]]);
 
@@ -137,10 +135,10 @@ pub static MIDI_DEVICE_BUTTONS: Bar =
 /// The button under the Latency of a MIDI device, which measures it.
 pub static LATENCY_BUTTONS: Bar = Bar::new(&[&[Command::MeasureLatency]]);
 
-/// The buttons under a page whose tab has none of its own: its item's, then its instrument's.
+/// The buttons under a page that names none of its own: its item's, then its instrument's.
 pub static PAGE_BUTTONS: [&Bar; 2] = [&ITEM_BUTTONS, &INSTRUMENT_BUTTONS];
 
 /// The buttons under a page that stands for an item of a list, acting on that item alone (3439): Copy, under a page a
 /// sidebar mode's row opened whose item its list copies, doing what the list's Copy does (3254, 3259); Delete, where
-/// the page's item can be deleted, the song on the song's page included.
+/// the page's item can be deleted.
 pub static ITEM_BUTTONS: Bar = Bar::new(&[&[Command::Copy, Command::Delete]]);

@@ -9,7 +9,7 @@ use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::tab_name::TabName;
 
 use crate::addresses::addressed::SharedRows;
-use crate::commands::bars::{Bar, PAGE_BUTTONS};
+use crate::commands::bars::Bar;
 use crate::commands::command::Command;
 use crate::pages::artwork::PageArtwork;
 use crate::pages::own_editors::EditedSetting;
@@ -109,14 +109,6 @@ pub struct PageList {
     pub rows: Vec<String>,
 }
 
-/// What stands above a tab's own rows, where anything does: the page's object's name, typed in a field of its own; or
-/// the current song, chosen among the set's, and its name.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum TabHead {
-    Name(String),
-    CurrentSong(String),
-}
-
 /// Where a tile is among a page's tiles: its row and its first column, from 0, and how many rows and columns it takes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "typescript", derive(serde::Serialize, serde::Deserialize, ts_rs::TS))]
@@ -193,15 +185,15 @@ pub struct TabSwitch {
 
 /// A tab of a page: its name, the title it shows in place of its name's label where its object names it, as a kit's
 /// drum, the tile it is chosen on where its page has tiles, the row of the setting that chooses what its part is, such as
-/// a filter's type, which its tile shows, the settings above the tabs, what is above its rows, its lines of fields side
-/// by side above everything else, as over a pattern's drawing, its rows above its columns, its columns in rows, the rows
-/// that its first column can have as the object's settings change, which it has room for, where it names them, its
-/// table under them, its list in their place, its remarks under everything, the bar of buttons of its own at the foot of
-/// its settings, where it has one, as a plugin's Open, the bars of buttons under the page, its mark where it has one,
-/// whether it starts a group of tabs, as a page's first tab always does, and the picture printed under the glass while
-/// it is shown, where there is one. Where it is one of several tabs of one part of the page, which all have the part's
-/// tile and title, it has what it is called among them, as the Guitar's Hardware, and its columns are placed as its
-/// layout places them, each with every row that it can show.
+/// a filter's type, which its tile shows, the settings above the tabs, the name typed in a field above its rows, where
+/// it shows one, its lines of fields side by side above everything else, as over a pattern's drawing, its rows above
+/// its columns, its columns in rows, the rows that its first column can have as the object's settings change, which it
+/// has room for, where it names them, its table under them, its list in their place, its remarks under everything, the
+/// bar of buttons of its own at the foot of its settings, where it has one, as a plugin's Open, its mark where it has
+/// one, whether it starts a group of tabs, as a page's first tab always does, and the picture printed under the glass
+/// while it is shown, where there is one. Where it is one of several tabs of one part of the page, which all have the
+/// part's tile and title, it has what it is called among them, as the Guitar's Hardware, and its columns are placed as
+/// its layout places them, each with every row that it can show.
 #[derive(Clone, Debug)]
 pub struct PageTab {
     pub name: TabName,
@@ -210,7 +202,7 @@ pub struct PageTab {
     pub tile: Option<TabTile>,
     pub type_row: Option<PageRow>,
     pub above_tabs: Vec<PageRow>,
-    pub head: Option<TabHead>,
+    pub typed_name: Option<String>,
     pub lines: Vec<Vec<PageField>>,
     pub top: Vec<PageRow>,
     pub columns: Vec<PageColumn>,
@@ -219,7 +211,6 @@ pub struct PageTab {
     pub list: Option<PageList>,
     pub remarks: &'static [&'static str],
     pub foot_bar: Option<&'static Bar>,
-    pub buttons: &'static [&'static Bar],
     pub switch: Option<TabSwitch>,
     pub is_group_start: bool,
     pub artwork: Option<PageArtwork>,
@@ -246,7 +237,7 @@ impl PageTab {
             tile: None,
             type_row: None,
             above_tabs: Vec::new(),
-            head: None,
+            typed_name: None,
             lines: Vec::new(),
             top: Vec::new(),
             columns: Vec::new(),
@@ -255,7 +246,6 @@ impl PageTab {
             list: None,
             remarks: &[],
             foot_bar: None,
-            buttons: &PAGE_BUTTONS,
             switch: None,
             is_group_start: false,
             artwork: None,

@@ -34,10 +34,10 @@ use llamatron_strings::labels::PageName;
 use crate::addresses::addressed::SettingRows as _;
 use crate::addresses::scope::ReadScope;
 use crate::addresses::GeneratorOwner;
-use crate::commands::bars::SET_PAGE_BUTTONS;
 use crate::constants::tabs;
 use crate::objects::clip::settings::ClipContext;
 use crate::objects::clip::ClipSlot;
+use crate::objects::global::GlobalSettings;
 use crate::objects::pattern::{
     Pattern, PatternContext, DIRECTION, ENTRY_SIZE, STEP_SIZE, TIME_SIGNATURE,
 };
@@ -152,21 +152,29 @@ pub static MIXER_PAGE: Page = Page::new(
     Some(PageArtwork::new(Artwork::SpeakerWaves, PageName::MIXERS)),
 );
 
-/// The set's: the global settings' tab first (3638 A), then its own tab, then the current song's, under the choice of
-/// the current song and its name.
+/// The set's: its own tabs, then, in a group apart, the current song's, the song's name above the first; with no
+/// buttons.
 pub static SET_PAGE: Page = Page::new(
     None,
     PageHead::Nothing,
-    PageTabs::new(&[
-        TabSource::Global,
-        TabSource::Own(PageTab::all_placed::<Setlist, ()>),
-        TabSource::CurrentSong,
-    ])
-    .with_buttons(&[(tabs::SET, &[&SET_PAGE_BUTTONS])]),
+    PageTabs::new(&[TabSource::Own(PageTab::all_placed::<Setlist, ()>), TabSource::CurrentSong])
+        .with_groups(&[
+            &[tabs::SET_INFO, tabs::SET_DEFAULTS],
+            &[tabs::SONG_INFO, tabs::SONG_SETTINGS],
+        ])
+        .with_buttons(&[]),
     None,
 );
 
-/// The current song's picture, which its tabs carry wherever they stand.
+/// The global settings', in a window of settings.
+pub static GLOBAL_PAGE: Page = Page::new(
+    None,
+    PageHead::WindowTitle(PageName::GLOBAL),
+    PageTabs::new(&[TabSource::Own(PageTab::all_placed::<GlobalSettings, ()>)]).with_buttons(&[]),
+    None,
+);
+
+/// The current song's picture, which its tabs have on any page.
 pub const SONG_ARTWORK: PageArtwork = PageArtwork::new(Artwork::Staff, PageName::SONG);
 
 /// The first column of a clip's Settings tab: the patterns it plays, in its list's order.

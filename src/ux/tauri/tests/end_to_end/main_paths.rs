@@ -340,7 +340,7 @@ pub(crate) fn show_pages_whole_at_every_size(tour: &mut UiTour) {
     every_part_stands_where_it_stood_once_the_type_is_changed_and_changed_back(&mut walk);
     walk.tour.at_least_size(the_top_bar_shows_every_button_whole_and_the_arrows_reach_each);
     if let Some(UiArrangeFirsts { clip, .. }) = UiArrangeFirsts::needed(&mut walk) {
-        status::every_message_is_read_beside_the_clock(walk.tour, clip.target);
+        status::every_message_is_read_over_the_page(walk.tour, clip.target);
     }
     an_instruments_tiles_show_whole_at_the_least_size_and_the_pictures(&mut walk);
     a_tracks_boxes_show_whole_at_the_least_size_and_the_pictures(&mut walk);
@@ -703,11 +703,6 @@ const PLACE_GRAIN: f64 = 0.05;
 const MOVED_NAMED: usize = 5;
 
 impl UiPagePart {
-    /// Whether this element is of a kind, by its first class.
-    pub(crate) fn is(&self, kind: &str) -> bool {
-        self.name.split(' ').next() == Some(kind)
-    }
-
     /// Whether this element is the one that stood there, in its place and of its size.
     pub(crate) fn stands_as(&self, before: &UiPagePart) -> bool {
         let (now, then) = (self.place, before.place);
@@ -1071,8 +1066,8 @@ fn the_export_dialog_lists_every_export_and_cancel_closes_it(walk: &mut UiMainPa
     walk.arrange_still_opens("the Export dialog");
 }
 
-/// Quit from the menu bar with unsaved changes asks first, and a click on "Quit without saving" quits: the click presses
-/// the button before it closes the dialog. The edit made for it is undone after.
+/// Quit from the menu bar with unsaved changes asks first, and a click on "Quit without saving" quits: the click
+/// presses the button before it closes the dialog. The edit made for it is undone after.
 fn a_click_on_quit_without_saving_quits(walk: &mut UiMainPaths<'_>) {
     walk.tour.door_window(|window| window.perform(chosen(Command::InsertScene)));
     let quits = walk.tour.door().quits();

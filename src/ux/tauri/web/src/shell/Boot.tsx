@@ -161,8 +161,6 @@ function Layer({ look, boot }: { look: BoardLook; boot: UiBootDescription }) {
         <div class="board-live" dangerouslySetInnerHTML={{ __html: liveArt }} />
       </div>
       <div class="boot-glass">
-        <div class="well-top" />
-        <div class="well-right" />
         <div class="boot-sheen" />
       </div>
     </div>

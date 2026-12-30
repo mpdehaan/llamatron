@@ -32,6 +32,7 @@ mod opening;
 pub mod own_editor_keys;
 pub mod page_lists;
 pub mod page_moves;
+mod page_window;
 mod part_pictures;
 pub mod pattern_edits;
 pub mod pattern_keys;
@@ -107,10 +108,10 @@ use llamatron_drawing::pattern::PatternScroll;
 use llamatron_model::addresses::listed_item::ListedItem;
 use llamatron_model::commands::availability::{Availability, CommandContext};
 use llamatron_model::commands::bars::{
-    Bar, ITEM_BUTTONS, ITEM_EDITS, TOP_BAR, TOP_BAR_LISTS, TOP_BAR_ORDER, TOP_BAR_SET, TOP_BAR_SONG,
+    Bar, ITEM_BUTTONS, ITEM_EDITS, TOP_BAR, TOP_BAR_GLOBAL, TOP_BAR_LISTS, TOP_BAR_ORDER,
+    TOP_BAR_SET, TOP_BAR_SONG,
 };
 use llamatron_model::commands::command::Command;
-use llamatron_model::commands::outcome::AfterSaving;
 use llamatron_model::constants::tabs;
 use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::objects::computer_devices::{
@@ -125,6 +126,7 @@ use llamatron_playback::realtime::keyboard::input_port_names;
 use llamatron_playback::realtime::sound_devices::{connected_inputs, connected_outputs};
 use llamatron_playback::realtime::sound_output::choose_sound_output;
 use llamatron_session::commands::dispatcher::KeyScope;
+use llamatron_session::commands::host::CommandHost as _;
 use llamatron_session::exporting::ProgressDialog;
 use llamatron_session::input::key::Key;
 use llamatron_session::launch::LaunchOptions;
@@ -200,11 +202,10 @@ pub enum UiPageInput {
 /// One window: the session, with where the person is; the room the glass has for a drawing, as the page measured it,
 /// the step of the pattern shown that sounded as the window last described it, and how far each pattern's page open
 /// has its drawing scrolled, by the page's address; the set's revision and the page shown as the piano roll was last
-/// laid out; Help's lists as Help last opened; what the status tells until the
-/// next input, what was last described of each
-/// region, the boot, until it is described, and whether the box's look is switched off; the facts of where the person
-/// is as the last description found them, until the next input; the way the page scrolls until it is described, and what
-/// an input asks of the display engine besides its action's own requests.
+/// laid out; Help's lists as Help last opened; what the status tells until the next input, what was last described of
+/// each region, the boot, until it is described, and whether the box's look is switched off; the facts of where the
+/// person is as the last description found them, until the next input; the way the page scrolls until it is described,
+/// and what an input asks of the display engine besides its action's own requests.
 pub struct UiWindow {
     session: SetSession,
     room: Option<UiGlassRoom>,
@@ -297,9 +298,8 @@ impl UiWindow {
         }
     }
 
-    /// What an input does: the window changes, and the engine is asked for what only it can do. A refusal shows until the
-    /// next input. While the box is switched off, only the power button chosen
-    /// again switches it back on.
+    /// What an input does: the window changes, and the engine is asked for what only it can do. A refusal shows until
+    /// the next input. While the box is switched off, only the power button chosen again switches it back on.
     pub fn perform(&mut self, input: UiUserInput) -> Vec<UiEngineRequest> {
         self.forget_context();
         self.perform_input(input);
@@ -307,10 +307,8 @@ impl UiWindow {
         // A pattern's page closed forgets its scroll, so that it opens again scrolled as a page newly opened.
         let trail = self.session.navigation.trail();
         self.pattern_scrolls.retain(|(visit, _)| trail.pages().any(|open| open.id == *visit));
-        match self.session.take_after_saving() {
-            Some(AfterSaving::Quit) => self.asked.push(UiEngineRequest::Quit),
-            Some(AfterSaving::NewSet) => self.start_new_set(),
-            None => {}
+        if let Some(after) = self.session.take_after_saving() {
+            self.carry_out(after.into_request());
         }
         let requests = self.take_asked();
         #[cfg(test)]
@@ -396,6 +394,24 @@ impl UiWindow {
     /// boot is described once, in the first.
     pub fn description(&mut self) -> UiWindowDescription {
         self.revision += 1;
+        let mut description = self.on_glass(UiWindow::describe_glass);
+        if self.session.page_in_window().is_some() {
+            self.store_context();
+        }
+        let subwindow = self.subwindow();
+        description.subwindow = changed(&mut self.described.subwindow, subwindow);
+        description.system_items_taken = system_items_taken(&self.dispatcher());
+        #[cfg(test)]
+        if !self.session.has_export() {
+            let lights = self.on_glass(|window| window.lights());
+            let pictures = self.part_pictures.requested_entries();
+            self.record.write_description(&description, pictures, &lights);
+        }
+        description
+    }
+
+    /// Every region but the dialog open over the page, and the system's items taken, as the person is on the page.
+    fn describe_glass(&mut self) -> UiWindowDescription {
         self.lay_out_roll();
         self.store_context();
         let (page, page_cursor) = self.described_page();
@@ -408,8 +424,6 @@ impl UiWindow {
         let context_bar = self.context_bar();
         let legend = self.legend();
         let status = self.status();
-        let subwindow = self.subwindow();
-        let taken = system_items_taken(&self.dispatcher());
         let described = &mut self.described;
         described.set_revision = self.session.document.revision();
         described.export_progress = self.session.shown_progress().cloned();
@@ -418,7 +432,7 @@ impl UiWindow {
         let (page, page_cursor) = changed_cursor_region(&mut described.page, &page, page_cursor);
         let (sidebar, sidebar_cursor) =
             changed_cursor_region(&mut described.sidebar, &sidebar, sidebar_cursor);
-        let description = UiWindowDescription {
+        UiWindowDescription {
             revision: self.revision,
             top_bar: changed(&mut described.top_bar, top_bar),
             sidebar,
@@ -429,21 +443,14 @@ impl UiWindow {
             part_pictures,
             page_cursor,
             legend: changed(&mut described.legend, legend),
-            subwindow: changed(&mut described.subwindow, subwindow),
+            subwindow: None,
             status: changed(&mut described.status, status),
-            system_items_taken: taken,
+            system_items_taken: Vec::new(),
             chord_keys: chord_keys(),
             boot: self.boot.take(),
             scroll: self.scroll.take(),
             drag,
-        };
-        #[cfg(test)]
-        if !self.session.has_export() {
-            let lights = self.lights();
-            let pictures = self.part_pictures.requested_entries();
-            self.record.write_description(&description, pictures, &lights);
         }
-        description
     }
 
     /// Whether the set, the status, an export's progress or which plugins are loading changed between inputs since the
@@ -621,15 +628,14 @@ impl UiWindow {
     /// of them while the keys are on the bar.
     fn top_bar(&self) -> UiTopBarDescription {
         let dispatcher = self.dispatcher();
-        let song_parts = bar_buttons(&dispatcher, &[TOP_BAR_SONG]);
         let song = UiSongButton {
             name: self.session.document.current_song_name().to_string(),
-            settings: song_parts.first().cloned(),
-            songs: song_parts.last().cloned(),
+            button: bar_buttons(&dispatcher, &[TOP_BAR_SONG]).pop(),
         };
         UiTopBarDescription {
             is_off: self.is_off,
             set_name: self.set_name(),
+            global_button: bar_buttons(&dispatcher, &[TOP_BAR_GLOBAL]).pop(),
             set_buttons: bar_buttons(&dispatcher, &[TOP_BAR_SET]),
             song,
             list_buttons: bar_buttons(&dispatcher, &[TOP_BAR_LISTS]),
@@ -642,8 +648,8 @@ impl UiWindow {
         }
     }
 
-    /// The bars of the page's own buttons under its tab box: those of the tab shown, or every page's where it has no
-    /// tabs, Copy and Delete only where the page is of an item that takes either.
+    /// The bars of the page's own buttons under its tab box, Copy and Delete only where the page is of an item that
+    /// takes either.
     fn page_bars(&self) -> Vec<Bar> {
         let is_edited = ITEM_EDITS.iter().any(|edit| self.page_offers(edit.kind));
         let is_used = |bar: &Bar| *bar != ITEM_BUTTONS || is_edited;
@@ -986,7 +992,7 @@ impl UiWindow {
     /// the arrow that leads to the page's own buttons to them, where it has any, Down off the end of the sidebar's list to
     /// its foot's buttons; and, pressed fresh, Left where the page's cursor has nothing to its left giving the keys back
     /// to the open sidebar where they were, and Right where the sidebar's has nothing to its right giving them to the page
-    /// (1454 A).
+    /// (1454 A). No arrow leaves a page in a window of settings.
     fn press(&mut self, key: Key, crossing: UiEdgeCrossing) {
         if let Some(command) = self.dispatcher().command_for(key) {
             return perform(self, command, Some(key));
@@ -1017,19 +1023,24 @@ impl UiWindow {
                 _ => {}
             },
             KeyScope::Page => {
-                let is_moved = self.press_on_page(key);
-                match key {
-                    Key::Up if !is_moved => self.enter_context_bar(),
-                    _ if !is_moved && self.is_toward_page_buttons(key) => {
-                        self.session.navigation.set_bar_cursor(KeyRegion::PageButtons, 0);
-                        self.session.navigation.give_keys(KeyRegion::PageButtons);
-                    }
-                    Key::Left if !is_moved && crossing == UiEdgeCrossing::Crosses => {
-                        self.return_to_sidebar();
-                    }
-                    _ => {}
+                if !self.press_on_page(key) && self.session.page_in_window().is_none() {
+                    self.leave_page(key, crossing);
                 }
             }
+        }
+    }
+
+    /// An arrow with nothing more that way on the page: Up gives the keys to the line over the page, the arrow that
+    /// leads to the page's own buttons to them, and Left, pressed fresh, to the open sidebar.
+    fn leave_page(&mut self, key: Key, crossing: UiEdgeCrossing) {
+        match key {
+            Key::Up => self.enter_context_bar(),
+            _ if self.is_toward_page_buttons(key) => {
+                self.session.navigation.set_bar_cursor(KeyRegion::PageButtons, 0);
+                self.session.navigation.give_keys(KeyRegion::PageButtons);
+            }
+            Key::Left if crossing == UiEdgeCrossing::Crosses => self.return_to_sidebar(),
+            _ => {}
         }
     }
 
@@ -1254,18 +1265,9 @@ impl UiWindow {
         }
     }
 
-    /// Open the set's page on its Song tab over the page shown.
+    /// Open the set's page on the current song's first tab over the page shown.
     pub(crate) fn open_song_settings(&mut self) {
-        self.open_set_page_on(tabs::SONG);
-    }
-
-    /// Open the set's page over the page shown; close it where it is the page shown.
-    pub(crate) fn open_or_close_set_settings(&mut self) {
-        if *self.page_address() == PageAddress::SetFile {
-            self.session.navigation.close_page();
-        } else {
-            self.open_with_keys(PageAddress::SetFile);
-        }
+        self.open_set_page_on(tabs::SONG_INFO);
     }
 
     /// Open a page, where the set has what it shows, the keys going to it.
@@ -1558,7 +1560,7 @@ fn with_cursor(page: &UiPageDescription, cursor: Option<&Focus>) -> UiPageDescri
 
 impl UiWindow {
     /// Make a song of the set current, by its place among the songs by name: Arrange shows it, and where the set's page
-    /// was shown, it stays, on its Song tab.
+    /// was shown, it stays, on the song's first tab.
     pub(crate) fn load_song(&mut self, row: usize) {
         if let Some(name) = songs_by_name(self.session.document.setlist()).get(row) {
             self.run_on_listed(&TURN_TO_SONG, ListedItem::song(name));
@@ -1572,7 +1574,7 @@ impl UiWindow {
     }
 
     /// Show the current song: every page of the song before closes, Arrange showing it, and where the set's page was
-    /// shown, it opens again on its Song tab.
+    /// shown, it opens again on the song's first tab.
     pub(in crate::window) fn show_arrange_of_song(&mut self) {
         let was_on_set_page = self.session.navigation.is_open(&PageAddress::SetFile);
         self.show_arrange();

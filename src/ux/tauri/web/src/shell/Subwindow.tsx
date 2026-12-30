@@ -8,8 +8,8 @@
 // or a dropdown, a box on the glass touching the thing it opened from, just below it, or above it where there is more
 // room there, the page under it left as it was, marked with the action that closes it once the pointer leaves both where
 // Rust says leaving closes it. A dialog's tabs not shown are drawn unseen under the one shown, so that the dialog's size
-// is its largest tab's. One at a time, but for the dropdown of a dialog's field, which is over its dialog, and a question
-// that a dialog asking for a file asks, which is over that one.
+// is its largest tab's. One at a time, but for the dropdown of a dialog's field, which is over its dialog, and a
+// question that a dialog asking for a file asks, which is over that one.
 import { DROPDOWN, GLASS_STACK, LEAVING, SONG_BUTTON, SUBWINDOW, WINDOW_GLASS } from '../classNames';
 import {
   type UiDropdownAnchor,
@@ -98,7 +98,7 @@ function Dialog({ dialog }: { dialog: UiOpenDialog }) {
   );
 }
 
-/** What a dialog shows between its title and its buttons: its tabs, its look and its box, or what one about files does. */
+/** What a dialog shows from its title to its buttons: its tabs, its look and its box, or what one about files does. */
 function Body({ dialog }: { dialog: UiOpenDialog }) {
   const { files, look, text_box: box } = dialog;
   if (files?.folder) {

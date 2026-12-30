@@ -19,11 +19,13 @@ import {
   GLASS_STACK,
   LEAVING,
   LEGEND_SQUARE,
+  SET_NAME,
   SIDEBAR_LIST,
   SONG_BUTTON,
   STATUS,
   SUBWINDOW,
   TOP_BAR,
+  WINDOW_GLASS,
 } from '../classNames';
 import { RoleValues, UiLightStateValues } from '../generated/descriptions';
 import { ARTWORK_CLASS } from '../widgets/Artwork';
@@ -31,7 +33,7 @@ import { LEGEND_ROOM } from '../shell/Legend';
 import { UNSEEN_TAB } from '../shell/Subwindow';
 import { characters } from '../widgets/characters';
 import { CELL_WIDTH_TOKEN, CENTERED_CELL_CLASS, SHAPES_CLASS, roleClass } from '../widgets/Drawing';
-import { shownGlass } from '../shell/shownGlass';
+import { isSeen, shownGlass } from '../shell/shownGlass';
 import { TEXT_LINES } from '../widgets/FieldRow';
 import { FOLD_MARK } from '../widgets/MarkedText';
 import { PANEL_HEAD, PART_PANEL } from '../widgets/PartPanel';
@@ -128,7 +130,7 @@ const RULE = {
   TableColumnsWholePixels: 41,
   SidebarEndsOnWholeRow: 43,
   TopBarIconsOneSize: 44,
-  StatusBesideClock: 45,
+  StatusOverNoButton: 45,
   TextLargeEnough: 47,
   TabsDrawnAsTabs: 48,
   RemarksOverLegend: 49,
@@ -271,7 +273,7 @@ function pickerMarksAlign(glass: HTMLElement): string[] {
 /** Rule 33: the set's name, the song's button and every other button of the top bar have one top and one bottom, so that
  * all are one height on one line. */
 function topBarButtonsLevel(bar: HTMLElement): string[] {
-  const buttons = all(bar, `.set-name, .bar-button, .${SONG_BUTTON}`);
+  const buttons = all(bar, `.${SET_NAME}, .bar-button, .${SONG_BUTTON}`);
   const first = buttons.at(0)?.getBoundingClientRect();
   if (!first) {
     return [];
@@ -290,7 +292,7 @@ const DOTS_A_PIXEL = 2;
 /** Rule 44: every icon of the top bar is as tall as the first, its top and its left on a whole dot, so that each is
  * drawn sharp. */
 function topBarIconsOneSize(bar: HTMLElement): string[] {
-  const icons = all(bar, '.bar-button .icon');
+  const icons = all(bar, '.icon');
   const tall = icons.at(0)?.getBoundingClientRect().height ?? 0;
   const isWhole = (edge: number) =>
     Math.abs(edge * DOTS_A_PIXEL - Math.round(edge * DOTS_A_PIXEL)) < LEAST_PART * DOTS_A_PIXEL;
@@ -651,7 +653,7 @@ function unevenEdges(edges: [string, number[]][]): string[] {
 
 /** Rule 13: the top bar's set name and the llama under it start on one edge. */
 function barsStartOnOneEdge(): string[] {
-  const [name, llama] = [boxShown(`.${TOP_BAR} .set-name`), boxShown('.llama')];
+  const [name, llama] = [boxShown(`.${TOP_BAR} .${SET_NAME}`), boxShown('.llama')];
   if (!name || !llama || isOneEdge(lookedAt(RULE.BarsStartOnOneEdge, [name.left, llama.left]))) {
     return [];
   }
@@ -687,21 +689,26 @@ function placesLineUp(): string[] {
   return [...problems, ...unfilled].map((problem) => `15: ${problem}`);
 }
 
-/** Rule 45: the status, where one is told, is on the line over the page, a gap before the clock, and is cut only where
- * it is as wide as it gets. */
-function statusBesideClock(): string[] {
-  const status = document.querySelector<HTMLElement>(`.${CONTEXT_BAR} > .${STATUS}`);
-  const [line, clock] = [boxShown(`.${CONTEXT_BAR}`), boxShown('.clock')];
-  if (!status || !line || !clock) {
+/** Rule 45: the status, where one is told, is in the middle of the page's part of the window, under the line over the
+ * page, covers no button, and is cut only where it is as wide as it gets. */
+function statusOverNoButton(): string[] {
+  const status = document.querySelector<HTMLElement>(`.${WINDOW_GLASS} > .${STATUS}`);
+  const [line, glass] = [boxShown(`.${CONTEXT_BAR}`), boxShown(`.${WINDOW_GLASS}`)];
+  if (!status || !line || !glass) {
     return [];
   }
-  lookedAt(RULE.StatusBesideClock, [status]);
+  lookedAt(RULE.StatusOverNoButton, [status]);
   const told = status.getBoundingClientRect();
-  const most = (line.width * parseFloat(getComputedStyle(status).maxWidth)) / PERCENT;
+  const under = new DOMRect(glass.left, line.bottom, glass.width, glass.bottom - line.bottom);
+  const covered = all(document.body, '[data-action]').filter(
+    (button) => isSeen(button) && overlaps(button.getBoundingClientRect(), told),
+  );
+  const most = (glass.width * parseFloat(getComputedStyle(status).maxWidth)) / PERCENT;
   const isCut = all(status, `.${CUT_TEXT}`).some((text) => text.scrollWidth > text.clientWidth + SAME_EDGE);
   const problems: [boolean, string][] = [
-    [!isInside(told, line), 'the status runs past the line over the page'],
-    [told.right >= clock.left, `the status ends at ${told.right}, the clock starting at ${clock.left}`],
+    [!isInside(told, under), 'the status runs past the room under the line over the page'],
+    [!isOneEdge([told.left - glass.left, glass.right - told.right]), 'the status is not in the middle of the glass'],
+    [covered.length > 0, `the status covers ${covered.map((button) => button.dataset.action).join(', ')}`],
     [isCut && told.width < most - SAME_EDGE, `the status is cut to ${told.width}, less than its most, ${most}`],
   ];
   return problems.filter(([isBroken]) => isBroken).map(([, problem]) => `45: ${problem}`);
@@ -1493,7 +1500,7 @@ export function brokenRules(): string[] {
     ...barsStartOnOneEdge(),
     ...barsEndOnOneEdge(),
     ...placesLineUp(),
-    ...statusBesideClock(),
+    ...statusOverNoButton(),
   ];
   return [
     ...rowsAlign(glass),

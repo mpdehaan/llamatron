@@ -10,12 +10,14 @@ MIDI keyboards work on a Mac only.
 
 ## Setting Up
 
+![The MIDI tab of the Global window](screenshots/global_midi.png)
+
 1. Plug in the keyboard.
-2. Press `Ctrl+F`, or click the gear in Arrange's top left corner and then the
-   [Global tab](MODEL.md#global-tab).
-3. In the **MIDI Input** group, set **Device** to the keyboard. The picker
-   lists the computer's MIDI inputs as it opens.
-4. Play a few keys. On every tab of the settings page the keys play a piano
+2. Press `Ctrl+F`, or click the gear beside the set's file name at the top, to
+   open the [Global window](MODEL.md#global-settings).
+3. On the **MIDI** tab, set **Device** to the keyboard. The picker lists the
+   computer's MIDI inputs as it opens.
+4. Play a few keys. While the Global window is open the keys play a piano
    through FluidSynth where it is installed, else the built-in synth's Basic
    sound, so the keyboard can be checked before going on. Nothing is written.
 5. Set **Recording** to the way keys write into a pattern. Recording is Off by
@@ -72,7 +74,7 @@ outside the scale is written with a sharp or a flat.
 With Chords enabled on, every key pressed from the first until all are let
 go is one chord, so C, then E, then G held together write a C major triad.
 The chord is written as the step's Degree, Chord and Inversion. A chord the
-Chord row cannot name is written as its lowest key, and the message above the page
+Chord row cannot name is written as its lowest key, and a message over the page
 says `chord not recognized`. With Chords enabled off, only the first key pressed
 is written. Every key held still sounds.
 

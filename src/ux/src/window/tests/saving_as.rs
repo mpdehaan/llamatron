@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Saving the set by another name: it asks before it writes over a file, a copy of a protected set is not protected, one
-//! that cannot be written changes nothing, a protected set's own file is known however its path is written, and Save on
-//! every demo refuses the demo's own file.
+//! Saving the set by another name: it asks before it writes over a file, a copy of a protected set is not protected,
+//! one that cannot be written changes nothing, a protected set's own file is known however its path is written, and
+//! Save on every demo refuses the demo's own file.
 
 use std::path::{Path, PathBuf};
 
@@ -140,8 +140,8 @@ fn a_copy_that_cannot_be_written_leaves_a_protected_set_protected() {
     assert_eq!(text_of(&original), before, "the protected file is as it was");
 }
 
-/// A protected set opened by one path is known by another: saving to the same file, named through the folder over it, is
-/// refused.
+/// A protected set opened by one path is known by another: saving to the same file, named through the folder over it,
+/// is refused.
 #[test]
 fn a_protected_sets_own_file_is_refused_however_its_path_is_written() {
     let file = protected_set(REWRITTEN_PATH_SET);

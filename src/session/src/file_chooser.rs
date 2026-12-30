@@ -35,8 +35,8 @@ const WORKING_FOLDER: &str = ".";
 /// What a new folder's name may contain: the longest name the system takes.
 const FOLDER_NAME_LIMIT: TextLimit = TextLimit::ONE_LINE.at_most(255);
 
-/// The folders the dialog that asks for a file opens in: the one an action last used a file of, and the one it starts in
-/// where the set has no file.
+/// The folders the dialog that asks for a file opens in: the one an action last used a file of, and the one it starts
+/// in where the set has no file.
 pub(crate) struct FileFolders {
     used: Vec<(FileAction, PathBuf)>,
     start: PathBuf,
@@ -275,8 +275,8 @@ impl SetSession {
         self.take_file_dialog();
     }
 
-    /// Make a folder of a name in the folder the dialog shows, and mark its row there; nothing for a name of nothing but
-    /// blanks.
+    /// Make a folder of a name in the folder the dialog shows, and mark its row there; nothing for a name of nothing
+    /// but blanks.
     pub(crate) fn make_folder(&mut self, name: &str) {
         let Some(OpenDialog::Files(dialog)) = self.dialog.as_mut() else { return };
         let name = name.trim();
@@ -335,14 +335,14 @@ impl SetSession {
         self.after_saving = Some(after);
     }
 
-    /// What waits until the set is saved, where something does: the set is then being left, and what is asked about it is
-    /// shown alone.
-    pub fn after_saving(&self) -> Option<AfterSaving> {
-        self.after_saving
+    /// What waits until the set is saved, where something does: the set is then being left, and what is asked about it
+    /// is shown alone.
+    pub fn after_saving(&self) -> Option<&AfterSaving> {
+        self.after_saving.as_ref()
     }
 
-    /// After an input: what waited until the set was saved, once it is saved. It is given up where saving stopped short,
-    /// with no dialog left open to answer.
+    /// After an input: what waited until the set was saved, once it is saved. It is given up where saving stopped
+    /// short, with no dialog left open to answer.
     pub fn take_after_saving(&mut self) -> Option<AfterSaving> {
         let is_saved = !self.document.is_dirty();
         let is_asking = self.dialog.is_some() || self.prompt.is_some();

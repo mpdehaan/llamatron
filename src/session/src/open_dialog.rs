@@ -190,9 +190,21 @@ impl SetSession {
         self.dialog = Some(dialog);
     }
 
-    /// Whether a window of settings is open.
+    /// Whether a window of settings is open and nothing over it: a dialog of its own, or a page shown in one.
     pub fn has_settings_window(&self) -> bool {
-        self.dialog.as_ref().is_some_and(OpenDialog::is_settings_window)
+        match &self.dialog {
+            Some(dialog) => dialog.is_settings_window(),
+            None => self.prompt.is_none() && self.navigation.trail().in_window().is_some(),
+        }
+    }
+
+    /// Close the window of settings open.
+    pub fn close_settings_window(&mut self) {
+        if self.dialog.is_some() {
+            self.close_dialog();
+        } else {
+            self.navigation.close_page();
+        }
     }
 
     /// Close the dialog of its own open. A window of settings cancels nothing: its changes are in the set already, and a
@@ -252,7 +264,7 @@ impl SetSession {
             return None;
         }
         if self.has_settings_window() {
-            self.close_dialog();
+            self.close_settings_window();
             return None;
         }
         self.go_back()
@@ -292,8 +304,7 @@ impl SetSession {
             self.close_prompt();
             self.stop_sound_trial_left(None);
         } else if !self.put_back_row() {
-            let below = self.navigation.trail().pages().count().saturating_sub(1);
-            self.navigation.show_page(below);
+            self.navigation.close_page();
         }
         None
     }
@@ -305,8 +316,8 @@ impl SetSession {
     }
 
     /// A key on the dialog shown: on Help, the keys that show another tab; on a window of settings, its own; on a settings
-    /// dialog, its own, an edit it refuses shown; on the one that asks for a file, its own; on the prompt's, its picker's
-    /// or its answer buttons' (`press_on_prompt`); nothing on a notice or an export's progress.
+    /// dialog, its own, an edit it refuses shown; on the one that asks for a file, its own; on the prompt's, its
+    /// picker's or its answer buttons' (`press_on_prompt`); nothing on a notice or an export's progress.
     fn press_on_dialog(&mut self, key: Key) -> Option<Reply> {
         match self.dialog.as_mut() {
             None => return self.press_on_prompt(key),
@@ -347,8 +358,8 @@ impl SetSession {
     }
 
     /// A key on the prompt's dialog: on its picker, one that types its search, else one that moves its cursor or
-    /// chooses; on a question or a box, Left and Right go along its buttons, and ENTER answers with the one reached; Tab
-    /// leaves a box of several lines with its text as typed, the cursor moving on to the next field (3502 A).
+    /// chooses; on a question or a box, Left and Right go along its buttons, and ENTER answers with the one reached;
+    /// Tab leaves a box of several lines with its text as typed, the cursor moving on to the next field (3502 A).
     fn press_on_prompt(&mut self, key: Key) -> Option<Reply> {
         let Some(choices) = self.prompt_choices() else {
             let state = self.prompt.as_mut()?;
@@ -431,8 +442,8 @@ impl SetSession {
         None
     }
 
-    /// An answer given the dialog shown by its button or its key: that of one of its buttons, or a picker's row under its
-    /// cursor chosen; a sound's trial on the picker stopped.
+    /// An answer given the dialog shown by its button or its key: that of one of its buttons, or a picker's row under
+    /// its cursor chosen; a sound's trial on the picker stopped.
     pub fn answer_dialog(&mut self, answer: DialogAnswer) -> Option<Reply> {
         let reply = match answer {
             DialogAnswer::Yes => self.answer_with(AnswerButton::Yes),
@@ -445,9 +456,9 @@ impl SetSession {
         self.stop_sound_trial_left(reply)
     }
 
-    /// The dialog shown answered with a button, which closes it: a settings dialog as `answer_settings` says; the one that
-    /// asks for a file as `answer_files` says; on the prompt's question or box NO refuses it and any other is the reply; a
-    /// picker and a dialog with no answers take no such answer.
+    /// The dialog shown answered with a button, which closes it: a settings dialog as `answer_settings` says; the one
+    /// that asks for a file as `answer_files` says; on the prompt's question or box NO refuses it and any other is the
+    /// reply; a picker and a dialog with no answers take no such answer.
     pub(crate) fn answer_with(&mut self, button: AnswerButton) -> Option<Reply> {
         match self.dialog.take() {
             Some(OpenDialog::Settings(dialog)) => return self.answer_settings(dialog, button),

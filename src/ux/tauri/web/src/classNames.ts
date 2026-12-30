@@ -4,6 +4,7 @@
 // The classes one file draws a thing with and another finds it by, each named once; the style sheets give each its look.
 export const WINDOW_GLASS = 'window-glass';
 export const TOP_BAR = 'top-bar';
+export const SET_NAME = 'set-name';
 export const SONG_BUTTON = 'song-button';
 export const CONTEXT_BAR = 'context-bar';
 export const CONTEXT_PLACE = 'context-place';
@@ -16,6 +17,7 @@ export const SIDEBAR_LIST = 'sidebar-list';
 export const FILTER = 'filter';
 export const STATUS = 'status';
 export const CUT_TEXT = 'cut-text';
+export const CUT_PATH = 'cut-path';
 export const LEGEND_SQUARE = 'legend-square';
 export const GLASS_STACK = 'glass-stack';
 export const GLASS_PAGE = 'glass-page';

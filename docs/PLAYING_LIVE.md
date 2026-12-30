@@ -65,7 +65,7 @@ as `synth 12%, 3 dropouts`.
 ## Live Editing
 
 Edits are heard while the song plays. Choose when with Live response on the
-[Song tab](MODEL.md#song-tab): at the next bar, at the clip's next
+[Song Settings](MODEL.md#song-settings) tab: at the next bar, at the clip's next
 repeat, or at once.
 
 An edit does not change random choices already made. A scene or clip that is

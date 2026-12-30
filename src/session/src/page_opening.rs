@@ -5,7 +5,9 @@
 //! shown.
 
 use llamatron_core::editing::tab_name::TabName;
+use llamatron_model::pages::page::Page;
 
+use crate::navigation::open_pages::PageVisit;
 use crate::navigation::page_address::PageAddress;
 use crate::navigation::KeyRegion;
 use crate::set_session::SetSession;
@@ -63,8 +65,8 @@ impl SetSession {
         is_shown
     }
 
-    /// Show a page opened, on its tab, or as a person left it from a cell of the line over the page, the keys going to it
-    /// where what opens it gives them.
+    /// Show a page opened, on its tab, in a window of settings where it is shown in one, or as a person left it from a
+    /// cell of the line over the page, the keys going to it where what opens it gives them.
     fn show_opened(&mut self, opening: PageOpening) {
         let PageOpening { address, tab, by } = opening;
         if by == PageOpener::Browsing && self.navigation.trail().top().is_row_opened() {
@@ -72,6 +74,9 @@ impl SetSession {
         }
         if by == PageOpener::ContextCell {
             self.navigation.show_named_page(address);
+        } else if self.window_title(&address).is_some() {
+            self.navigation.open_in_window(address);
+            self.navigation.trail_mut().top_mut().show_tab(tab);
         } else {
             self.navigation.open(address);
             self.navigation.trail_mut().top_mut().show_tab(tab);
@@ -79,5 +84,16 @@ impl SetSession {
         if by.is_giving_keys() {
             self.navigation.give_keys(KeyRegion::Page);
         }
+    }
+
+    /// The title of the window of settings that a page is shown in; none for a page shown on the glass.
+    fn window_title(&self, address: &PageAddress) -> Option<&'static str> {
+        Page::of(&address.page_object(self.document.scope())?).window_title()
+    }
+
+    /// The page open in a window of settings with the window's title; none where none is open.
+    pub fn page_in_window(&self) -> Option<(&PageVisit, &'static str)> {
+        let visit = self.navigation.trail().in_window()?;
+        Some((visit, self.window_title(&visit.address)?))
     }
 }

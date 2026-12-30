@@ -10,8 +10,7 @@ use llamatron_model::commands::availability::{Availability, CommandScope};
 use llamatron_model::commands::bars::{
     Bar, CANCEL_FIRST_BUTTONS, CONFIRM_BUTTONS, DIALOG_BUTTONS, INSTRUMENT_BUTTONS, ITEM_BUTTONS,
     LATENCY_BUTTONS, LEGEND_BUTTONS, MIDI_DEVICE_BUTTONS, NOTICE_BUTTONS, PLUGIN_BUTTONS,
-    PROGRESS_BUTTONS, SET_PAGE_BUTTONS, SIDEBAR_FOOT, TOP_BAR_ORDER, UNSAVED_SET_BUTTONS,
-    WRITE_FILE_BUTTONS,
+    PROGRESS_BUTTONS, SIDEBAR_FOOT, TOP_BAR_ORDER, UNSAVED_SET_BUTTONS, WRITE_FILE_BUTTONS,
 };
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::menus::{Menu, MenuEntry, SystemMenuItem, MENU_BAR};
@@ -25,6 +24,7 @@ use llamatron_strings::text::about::MSG_ABOUT_TITLE;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::labels::{
     PageName, MSG_EXISTING_PATTERN_CHOICE, MSG_GROOVE_LABEL, MSG_NEW_SET_BUTTON, MSG_REPEAT_LABEL,
+    MSG_SET_INFO_TAB,
 };
 use llamatron_strings::text::legends::{KeyName, LegendWord};
 use llamatron_strings::text::messages::{MSG_NEW_GROUP_PROMPT, MSG_NEW_PATTERN_PROMPT};
@@ -51,9 +51,8 @@ use crate::window::glass::UiGlassColor;
 use crate::window::input::{UiChosenAction, UiClickCount, UiUserInput};
 use crate::window::UiWindow;
 
-/// The keys that rename what a page shows and that open the set's page.
+/// The key that renames what a page shows.
 const RENAME_KEY: Key = Key::Character('n');
-const SETTINGS_KEY: Key = Key::Control('f');
 
 /// The window on one page of each kind, then with something playing on it, then with the keys list open over it, as
 /// `check` meets each, by its name.
@@ -74,7 +73,6 @@ fn all_bars() -> impl Iterator<Item = Bar> {
     let others = [
         SIDEBAR_FOOT,
         DIALOG_BUTTONS,
-        SET_PAGE_BUTTONS,
         CONFIRM_BUTTONS,
         CANCEL_FIRST_BUTTONS,
         WRITE_FILE_BUTTONS,
@@ -91,25 +89,26 @@ fn all_bars() -> impl Iterator<Item = Bar> {
     TOP_BAR_ORDER.into_iter().chain(others)
 }
 
-/// Every action a bar, the menu tree, the Export dialog or the pattern editor's marks list, as many times as it lists
-/// it.
+/// Every action a bar, the menu tree, the Export dialog, the pattern editor's marks or the corner of Arrange list, as
+/// many times as they list it.
 fn listed() -> Vec<Command> {
     let menus = MENU_BAR.iter().flat_map(Menu::commands);
     let exports = ExportKind::ALL.map(ExportKind::command);
     let marks = PATTERN_MARKS.iter().map(|mark| mark.command);
-    all_bars().flat_map(Bar::commands).chain(menus).chain(exports).chain(marks).collect()
+    let corner = [Command::SongSettings];
+    let bars = all_bars().flat_map(Bar::commands);
+    bars.chain(menus).chain(exports).chain(marks).chain(corner).collect()
 }
 
 /// Every action a bar or a menu lists is in the table, and listed once among the bars and once among the menus (the
-/// keys list is both the top bar's Keys button and the Help menu's item, 1269); the New, Open and Save under the set's
-/// page's Set tab repeat the top bar's on purpose, and the Copy and Delete under an item's page the sidebar's foot's,
-/// each acting on its own region's item (3439); Cancel is under an export's progress as in a dialog that asks; and the
-/// dialogs about files have the answers of a dialog that asks to confirm, each in its own order.
+/// keys list is both the top bar's Keys button and the Help menu's item, 1269); the Copy and Delete under an item's
+/// page repeat the sidebar's foot's on purpose, each acting on its own region's item (3439); Cancel is under an
+/// export's progress as in a dialog that asks; and the dialogs about files have the answers of a dialog that asks to
+/// confirm, each in its own order.
 #[test]
 fn every_action_a_bar_or_menu_lists_is_listed_once_and_every_other_has_a_key() {
     let listed = listed();
     let repeats = [
-        SET_PAGE_BUTTONS,
         ITEM_BUTTONS,
         PROGRESS_BUTTONS,
         CANCEL_FIRST_BUTTONS,
@@ -239,27 +238,29 @@ fn the_paint_roller_steps_the_glass_between_green_and_blue() {
     }
 }
 
-/// The buttons' Control keys: the glass color, the set's file settings and Export.
+/// The buttons' Control keys: the glass color, the global settings and Export.
 const GLASS_COLOR_KEY: Key = Key::Control('k');
-const FILE_SETTINGS_KEY: Key = Key::Control('f');
+const GLOBAL_KEY: Key = Key::Control('f');
 const EXPORT_KEY: Key = Key::Control('x');
 
 /// The buttons' Control keys do what the buttons do (3096, 3104 A): Ctrl+K lights the glass in the next color, Ctrl+F
-/// opens the set's file settings, and Ctrl+X opens Export's dialog; each button's hint names its key, as the button of
-/// each of the sidebar's lists does: "Patterns (Ctrl+P)".
+/// opens the window Global and closes it, and Ctrl+X opens Export's dialog; each button's hint names its key, as the
+/// button of each of the sidebar's lists does: "Patterns (Ctrl+P)".
 #[test]
 fn the_top_bars_control_keys_do_what_its_buttons_do_and_their_hints_name_them() {
     let mut reader = UiDescriptionReader::new();
     let color = |reader: &UiDescriptionReader| reader.top_bar().map(|bar| bar.glass_color);
     reader.press(GLASS_COLOR_KEY);
     assert_eq!(color(&reader), Some(UiGlassColor::Blue), "Ctrl+K");
-    reader.press(FILE_SETTINGS_KEY);
-    assert_eq!(*reader.window().page_address(), PageAddress::SetFile, "Ctrl+F");
+    reader.press(GLOBAL_KEY);
+    assert_eq!(reader.subwindow_title(), Some(PageName::GLOBAL), "Ctrl+F");
+    reader.press(GLOBAL_KEY);
+    assert_eq!(*reader.window().page_address(), PageAddress::Arrange, "Ctrl+F again");
     reader.press(EXPORT_KEY);
     assert!(reader.window().has_subwindow(), "Ctrl+X opens Export's dialog");
     let hints = [
         (Command::GlassColor, "Ctrl+K"),
-        (Command::SetSettings, "Ctrl+F"),
+        (Command::GlobalSettings, "Ctrl+F"),
         (Command::Export, "Ctrl+X"),
         (Command::PatternsMode, "Ctrl+P"),
         (Command::BackToArrange, "Ctrl+A"),
@@ -483,7 +484,7 @@ fn the_keys_list_names_the_editing_keys_of_a_page_of_values() {
 }
 
 /// F1's keys list names `N` Rename on a page that names what it shows, a track's, and Ctrl+N Add on a page's list, a
-/// clip's patterns; the set's own page, which names nothing, lists no Rename (4008).
+/// clip's patterns; the set's own tab, which names nothing, lists no Rename (4008).
 #[test]
 fn the_keys_list_names_rename_on_a_page_with_a_name_and_add_on_a_pages_list() {
     let rename = RENAME_KEY.shown().expect("the key shows");
@@ -497,7 +498,8 @@ fn the_keys_list_names_rename_on_a_page_with_a_name_and_add_on_a_pages_list() {
     let list = opened_keys_list(&mut clip);
     assert!(is_key_listed(&list, &add, ActionTitle::ADD), "a clip's patterns list Add");
     let mut set = UiDescriptionReader::new();
-    set.press(SETTINGS_KEY);
+    set.send(UiUserInput::Action(UiChosenAction { action: Command::SongSettings }));
+    assert!(set.click(MSG_SET_INFO_TAB, UiClickCount::Single), "the set's page has its tab");
     let list = opened_keys_list(&mut set);
     assert!(!is_key_listed(&list, &rename, ActionTitle::RENAME), "the set's page names nothing");
 }
@@ -603,7 +605,7 @@ fn the_keys_list_names_exactly_the_keys_of_the_screen() {
         PageName::GROOVES,
         ActionTitle::BACK_TO_ARRANGE,
         ActionTitle::BACK,
-        ActionTitle::FILE_SETTINGS,
+        PageName::GLOBAL,
         PageName::EXPORT,
         ActionTitle::GLASS_COLOR,
         ActionTitle::LARGER_TYPE,

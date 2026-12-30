@@ -16,7 +16,6 @@ use llamatron_strings::importing::{
     MSG_IMPORT_AS_TRACKS, MSG_IMPORT_CHORDS, MSG_IMPORT_LONGEST, MSG_IMPORT_SONG_NAME,
 };
 use llamatron_strings::labels;
-use llamatron_strings::text::window::MSG_WINDOW_NEW_SONG_ROW;
 
 use crate::testing::constants::{
     EVERY_DIALOG_FOLDER, JUMP_KEY, MANIPULATE_KEY, NEW_SONG, REDO_KEY, TEST_SCENE, TEST_TRACK,
@@ -25,9 +24,11 @@ use crate::testing::constants::{
 use crate::testing::live_pages::address_of_each_kind;
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
+use crate::window::tests::adding::add_song;
 use crate::window::tests::adding_groups::setlist;
 use crate::window::tests::choose;
 use crate::window::tests::import_midi::{dropped, move_to_field, open_import, STEP_UP};
+use crate::window::tests::midi_devices::choose_song;
 
 /// A MIDI file that is nowhere, whose import is refused in a notice.
 const NO_SUCH_MIDI: &str = "no_such_file.mid";
@@ -88,16 +89,17 @@ fn raise_tempo(reader: &mut UiDescriptionReader) {
     reader.press(STEP_UP);
 }
 
-/// A row of the list that the Song tab's choice of song opens chosen: a song of the set, or the row that adds one.
-fn choose_song(reader: &mut UiDescriptionReader, row: &str) {
-    assert!(reader.click(labels::MSG_ACTIVE_SONG_LABEL, UiClickCount::Single));
-    assert!(reader.click_subwindow_row(row), "the choice lists {row}");
+/// The current song's page on the tab that shows its tempo.
+fn show_song_settings(reader: &mut UiDescriptionReader) {
+    reader.send(choose(Command::SongSettings));
+    assert!(reader.click(labels::MSG_SONG_SETTINGS_TAB, UiClickCount::Single));
 }
 
-/// A song of the set opened from the Song tab's choice.
+/// A song of the set opened from the songs' dropdown, on the tab that shows its tempo.
 fn turn_to(reader: &mut UiDescriptionReader, song: &str) {
     choose_song(reader, song);
-    assert_eq!(value(reader, labels::MSG_ACTIVE_SONG_LABEL), song);
+    assert_eq!(reader.song_name(), song);
+    show_song_settings(reader);
 }
 
 /// An undo takes back one edit and shows the song it was made in: a tempo raised in a song opened after an edit of
@@ -106,17 +108,15 @@ fn turn_to(reader: &mut UiDescriptionReader, song: &str) {
 #[test]
 fn undo_takes_back_an_edit_in_the_song_it_was_made_in() {
     let mut reader = UiDescriptionReader::new();
-    reader.send(choose(Command::SongSettings));
-    let first = value(&reader, labels::MSG_ACTIVE_SONG_LABEL);
-    choose_song(&mut reader, MSG_WINDOW_NEW_SONG_ROW);
-    assert!(reader.type_in_box(NEW_SONG));
-    reader.press(Key::Enter);
+    let first = reader.song_name().to_string();
+    add_song(&mut reader, NEW_SONG);
+    show_song_settings(&mut reader);
     raise_tempo(&mut reader);
     turn_to(&mut reader, &first);
     let tempo = value(&reader, labels::MSG_TEMPO_LABEL);
     raise_tempo(&mut reader);
     reader.press(UNDO_KEY);
-    assert_eq!(value(&reader, labels::MSG_ACTIVE_SONG_LABEL), first, "the song edited stays open");
+    assert_eq!(reader.song_name(), first, "the song edited stays open");
     assert_eq!(value(&reader, labels::MSG_TEMPO_LABEL), tempo, "its tempo is taken back");
 
     turn_to(&mut reader, NEW_SONG);
@@ -135,7 +135,7 @@ fn undo_takes_back_an_edit_in_the_song_it_was_made_in() {
 #[test]
 fn digits_typed_after_an_undo_start_a_number_of_their_own() {
     let mut reader = changed_set();
-    reader.send(choose(Command::SongSettings));
+    show_song_settings(&mut reader);
     let tempo = labels::MSG_TEMPO_LABEL;
     raise_tempo(&mut reader);
     let raised = value(&reader, tempo);

@@ -331,7 +331,6 @@ impl UiFieldEditWalk {
 
 /// The first gauge of a long range on any page drawn from the set, on any of its tabs, that page and tab shown.
 fn find_gauge(window: &mut UiWindow) -> UiWalkedField {
-    // The set's page also shows the global settings, which no undo step stores.
     let addresses = live_addresses(&window.session.document);
     for address in addresses.into_iter().filter(|address| *address != PageAddress::SetFile) {
         window.show_arrange();
@@ -357,10 +356,9 @@ fn find_gauge(window: &mut UiWindow) -> UiWalkedField {
     panic!("a page of the set has a gauge of a long range");
 }
 
-/// The set's page shown on its Set tab, as Tab shows it from the Global tab the page opens on.
-fn show_set_tab(window: &mut UiWindow) {
+/// The set's page shown on the tab it opens on, Set Info.
+fn show_set_info(window: &mut UiWindow) {
     assert!(window.open(PageAddress::SetFile));
-    press_keys(window, &[Key::Tab]);
 }
 
 /// Two lines typed into the set's Description.
@@ -371,7 +369,7 @@ const TWO_LINES: &str = "A set for the walk.\nIts second line.";
 #[test]
 fn the_sets_description_is_an_area_typed_in_on_several_lines() {
     let (mut window, _) = on_track_page();
-    show_set_tab(&mut window);
+    show_set_info(&mut window);
     let field = field_named(&window, MSG_DESCRIPTION_LABEL);
     let page = window.live_page().expect("the File page is live");
     let shown = page.field(&field).expect("the page shows Description");
@@ -419,7 +417,7 @@ fn page_cursor(window: &UiWindow) -> Option<Focus> {
 #[test]
 fn tab_leaves_the_sets_description_keeping_the_lines_and_moves_to_the_next_field() {
     let (mut window, _) = on_track_page();
-    show_set_tab(&mut window);
+    show_set_info(&mut window);
     let field = field_named(&window, MSG_DESCRIPTION_LABEL);
     let next = field_named(&window, MSG_PROTECTED_LABEL);
     type_description(&mut window, &field, TWO_LINES);

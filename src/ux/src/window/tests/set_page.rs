@@ -1,9 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The set's page: its Set and Song tabs, the current song chosen and added on its Song tab, its Description there,
-//! Arrange's gear and the top bar's song opening it there, and Save under its Set tab, saving to a file and reading back
-//! the same.
+//! The set's page: the current song's name and Description on Song Info, which Arrange's gear opens; and the set
+//! started, saved to a file and read back the same, and left.
 
 use std::path::{Path, PathBuf};
 
@@ -15,18 +14,12 @@ use llamatron_model::commands::command::Command;
 use llamatron_model::file::constants::file_format::SET_EXTENSIONS;
 use llamatron_model::file::file_job::SET_FILES;
 use llamatron_model::objects::song;
-use llamatron_model::pages::lists::songs_by_name;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
-use llamatron_strings::labels::{
-    MSG_ACTIVE_SONG_LABEL, MSG_DESCRIPTION_LABEL, MSG_NAME_LABEL, MSG_SET_TAB, MSG_SONG_TAB,
-};
-use llamatron_strings::messages::{
-    MSG_CONVERTED, MSG_FILE_UNCHANGED, MSG_NEW_SONG_PROMPT, MSG_SAVED, MSG_STARTED_NEW,
-};
+use llamatron_strings::labels::{MSG_DESCRIPTION_LABEL, MSG_NAME_LABEL, MSG_SONG_INFO_TAB};
+use llamatron_strings::messages::{MSG_CONVERTED, MSG_FILE_UNCHANGED, MSG_SAVED, MSG_STARTED_NEW};
 use llamatron_strings::text::files::{ERR_SET_PROTECTED, MSG_QUIT_TITLE, MSG_SAVE_SET_TITLE};
-use llamatron_strings::text::window::MSG_WINDOW_NEW_SONG_ROW;
 use llamatron_strings::{fill, named};
 
 use crate::description::details::UiFieldControl;
@@ -40,67 +33,29 @@ use crate::window::input::{UiClickCount, UiUserInput};
 use crate::window::tests::choose;
 use crate::window::UiWindow;
 
-/// The reader on the set's page's Song tab, as Arrange's gear opens it.
-fn on_song_tab() -> UiDescriptionReader {
+/// The reader on Song Info, as Arrange's gear opens it.
+fn on_song_info() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
     assert!(reader.click_place(&Focus::Corner, UiClickCount::Single), "Arrange shows its gear");
     reader
 }
 
-/// Open the Song tab's choice of the current song, by a click on it.
-fn open_song_choice(reader: &mut UiDescriptionReader) {
-    let field = reader.field_place(None, MSG_ACTIVE_SONG_LABEL);
-    assert!(
-        reader.click_place(&field, UiClickCount::Single),
-        "the Song tab shows its choice of songs"
-    );
-}
-
-/// The set's page closed by the top bar's gear while the keys are on its Save button gives the keys to the page now
-/// shown, Arrange showing its cursor, as closing any page does.
+/// Arrange's gear opens the set's page on Song Info, with the current song's name, and ESC closes it.
 #[test]
-fn closing_the_sets_page_from_its_buttons_gives_the_keys_to_the_page_shown() {
-    let mut reader = UiDescriptionReader::new();
-    reader.send(choose(Command::SetSettings));
-    assert!(
-        reader.click(MSG_SET_TAB, UiClickCount::Single),
-        "the Set tab, whose buttons Save stands among"
-    );
-    let on_buttons = |reader: &UiDescriptionReader| {
-        reader.details().is_some_and(|details| details.button_cursor.is_some())
-    };
-    let most_downs = 50;
-    for _ in 0..most_downs {
-        if !on_buttons(&reader) {
-            reader.press(Key::Down);
-        }
-    }
-    assert!(on_buttons(&reader), "Down reaches the set's buttons");
-    reader.send(choose(Command::SetSettings));
-    assert!(matches!(reader.page(), Some(UiPageDescription::Arrange(_))));
-    assert!(reader.cursor().is_some(), "Arrange shows its cursor, the keys on it");
-}
-
-/// Arrange's gear and the top bar's song each open the set's page on its Song tab: the choice of the current song,
-/// then its name, then its settings, every one the song's own page showed.
-#[test]
-fn the_gear_and_the_top_bars_song_open_the_sets_page_on_its_song_tab() {
-    let mut reader = on_song_tab();
+fn the_gear_of_arrange_opens_the_sets_page_on_song_info() {
+    let mut reader = on_song_info();
     let current = test_window().session.document.current_song_name().to_string();
-    assert_eq!(reader.chosen_tab(), Some(MSG_SONG_TAB));
-    assert_eq!(reader.value(MSG_ACTIVE_SONG_LABEL), Some(current.as_str()));
+    assert_eq!(reader.chosen_tab(), Some(MSG_SONG_INFO_TAB));
     assert_eq!(reader.value(MSG_NAME_LABEL), Some(current.as_str()));
     reader.press(Key::Escape);
     assert!(matches!(reader.page(), Some(UiPageDescription::Arrange(_))));
-    reader.send(choose(Command::SongSettings));
-    assert_eq!(reader.chosen_tab(), Some(MSG_SONG_TAB));
 }
 
-/// The Song tab's Description stands right after its Name, an area of several lines: the lines typed into the box ENTER
-/// opens are stored on the current song and shown whole, and one undo takes them back.
+/// Song Info's Description is right after its Name, an area of several lines: the lines typed into the box ENTER opens
+/// are stored on the current song and shown whole, and one undo takes them back.
 #[test]
-fn the_song_tabs_description_follows_its_name_and_takes_several_lines() {
-    let mut reader = on_song_tab();
+fn the_songs_description_follows_its_name_and_takes_several_lines() {
+    let mut reader = on_song_info();
     let fields = reader.details().into_iter().flat_map(|page| page.fields());
     let labels: Vec<&str> = fields.map(|field| field.label.as_str()).collect();
     let name = labels.iter().position(|label| *label == MSG_NAME_LABEL).expect("Name is shown");
@@ -123,28 +78,6 @@ const SONG_LINES: &str = "A song for the walk.\nIts second line.";
 /// The current song's own Description.
 fn song_description(reader: &UiDescriptionReader) -> Option<String> {
     reader.window().session.document.song().own(&song::DESCRIPTION)
-}
-
-/// The Song tab's choice lists the set's songs by name, then "+ New Song", which asks the new song's name in a box on
-/// the glass, OK adding it and making it current, the page staying on its Song tab; a song chosen there is made
-/// current the same way.
-#[test]
-fn the_song_tabs_choice_makes_a_song_current_and_its_last_row_adds_one_by_the_name_asked() {
-    let mut reader = on_song_tab();
-    let songs = songs_by_name(test_window().session.document.setlist());
-    open_song_choice(&mut reader);
-    let listed = reader.subwindow_rows();
-    assert_eq!(listed, [songs.clone(), vec![MSG_WINDOW_NEW_SONG_ROW.to_string()]].concat());
-    assert!(reader.click_subwindow_row(MSG_WINDOW_NEW_SONG_ROW));
-    assert_eq!(reader.subwindow_title(), Some(MSG_NEW_SONG_PROMPT), "the name is asked");
-    assert!(reader.type_in_box(NEW_SONG));
-    reader.press(Key::Enter);
-    assert_eq!(reader.value(MSG_ACTIVE_SONG_LABEL), Some(NEW_SONG), "the new song is current");
-    assert_eq!(reader.chosen_tab(), Some(MSG_SONG_TAB), "the page stays on its Song tab");
-    open_song_choice(&mut reader);
-    let first = songs.first().expect("the tests' set has a song");
-    assert!(reader.click_subwindow_row(first));
-    assert_eq!(reader.value(MSG_ACTIVE_SONG_LABEL), Some(first.as_str()));
 }
 
 /// Where the tests save the set files they write, a file a test.

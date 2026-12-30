@@ -192,6 +192,13 @@ impl UiWindow {
         self.described_context.unwrap_or_else(|| self.command_context())
     }
 
+    /// Whether a dialog, a window of settings or a row picked up takes the keys.
+    fn are_keys_taken(&self) -> bool {
+        self.has_subwindow()
+            || self.session.page_in_window().is_some()
+            || self.session.is_carrying_row()
+    }
+
     /// The facts gathered once for a description, which everything it describes and the menu bar's greying after it
     /// read, until the next input.
     pub(super) fn store_context(&mut self) {
@@ -210,7 +217,7 @@ impl UiWindow {
                 (Fact::HasUnsavedChanges, self.session.document.is_dirty()),
                 (Fact::CanUndo, self.session.takes_history_step(HistoryDirection::Undo)),
                 (Fact::CanRedo, self.session.takes_history_step(HistoryDirection::Redo)),
-                (Fact::KeysTaken, self.has_subwindow() || self.session.is_carrying_row()),
+                (Fact::KeysTaken, self.are_keys_taken()),
                 (Fact::CarryingRow, self.session.is_carrying_row()),
                 (Fact::OnMovableRow, self.session.is_on_movable_row()),
                 (Fact::CanGoBack, self.can_go_back()),
@@ -226,7 +233,7 @@ impl UiWindow {
                 (Fact::OnInstrumentPage, self.session.is_on_instrument_page()),
                 (
                     Fact::OpenedFromClip,
-                    self.session.navigation.trail().top().context.clip().is_some(),
+                    self.session.navigation.trail().on_glass().context.clip().is_some(),
                 ),
                 (Fact::HasOwnSound, self.session.has_own_sound()),
                 (Fact::PlaysMidi, self.session.is_on_midi_instrument()),
@@ -260,10 +267,10 @@ impl UiWindow {
         self.session.file_dialog().or(asked_over)
     }
 
-    /// The facts of what plays, and of what the page shown can play.
+    /// The facts of what plays, and of what the page on the glass can play.
     fn playback_facts(&self) -> Vec<(Fact, bool)> {
-        let is_from_scene =
-            matches!(self.page_address(), PageAddress::Arrange | PageAddress::Scene { .. });
+        let on_glass = &self.session.navigation.trail().on_glass().address;
+        let is_from_scene = matches!(on_glass, PageAddress::Arrange | PageAddress::Scene { .. });
         vec![
             (Fact::Listens, self.session.is_listened_to()),
             (Fact::Listening, self.session.is_on(PlaybackRequest::Listen)),
@@ -304,6 +311,8 @@ impl UiWindow {
     fn dialog_facts(&self) -> Vec<(Fact, bool)> {
         let dialog = self.session.dialog();
         let has_picker = self.session.picker().is_some();
+        let is_on_page_in_window = !self.has_subwindow() && self.session.page_in_window().is_some();
+        let takes_history = dialog.is_some_and(OpenDialog::takes_history_steps);
         let question = self.session.prompt().filter(|_| dialog.is_none()).map(PromptState::dialog);
         let can_discard = question
             .and_then(|asked| asked.file.as_ref())
@@ -321,8 +330,9 @@ impl UiWindow {
             (Fact::PickerOpen, has_picker),
             (Fact::CanCancel, has_picker || self.session.shown_progress().is_some()),
             (Fact::NoticeOpen, self.session.notice().is_some()),
-            (Fact::OnDialogSettings, dialog.is_some_and(OpenDialog::takes_history_steps)),
+            (Fact::OnDialogSettings, takes_history || is_on_page_in_window),
             (Fact::SettingsWindowOpen, self.session.has_settings_window()),
+            (Fact::OnPageInWindow, is_on_page_in_window),
         ]
     }
 

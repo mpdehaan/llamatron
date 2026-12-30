@@ -37,15 +37,15 @@ pub struct SetFile {
 pub static WRITE_FILE: Operation =
     Operation::asks_once(PageName::SAVE, replacing_question, Change::Request(write_file));
 
-/// Save the set in its own file: asked first, of a file changed elsewhere, whether to write over it; then the set marked
-/// saved where its file already contains it, as the status says, or else written to its file. Where a set with no file,
-/// or with a protected one, goes is asked.
+/// Save the set in its own file: asked first, of a file changed elsewhere, whether to write over it; then the set
+/// marked saved where its file already contains it, as the status says, or else written to its file. Where a set with
+/// no file, or with a protected one, goes is asked.
 pub static SAVE: Operation =
     Operation::asks_once(PageName::SAVE, save_question, Change::Request(save));
 
-/// Open: asked first where the set has unsaved changes, then the set file opened.
+/// Open: asked first, where the set has unsaved changes, whether to save them; then the set file opened.
 pub static OPEN: Operation =
-    Operation::asks_once(PageName::OPEN, unsaved_question, Change::Request(open));
+    Operation::asks_once(PageName::OPEN, open_question, Change::Request(open));
 
 /// New: asked first, where the set has unsaved changes, whether to save them; then a new set started.
 pub static NEW_SET: Operation =
@@ -80,6 +80,14 @@ const NEW_SET_WORDS: LeavingWords = LeavingWords {
     discard: files::MSG_NEW_SET_WITHOUT_SAVING_BUTTON,
 };
 
+/// Open's words.
+const OPEN_WORDS: LeavingWords = LeavingWords {
+    title: files::MSG_OPEN_ANOTHER_SET_TITLE,
+    command: Command::Open,
+    save: files::MSG_SAVE_THEN_OPEN_BUTTON,
+    discard: files::MSG_OPEN_WITHOUT_SAVING_BUTTON,
+};
+
 /// The set's file a request acts on.
 fn set_file(target: &Target) -> Option<&SetFile> {
     match target {
@@ -94,7 +102,8 @@ fn name_at(path: &str) -> String {
     name.map_or_else(|| path.to_string(), |name| name.to_string_lossy().to_string())
 }
 
-/// Save's question, as the file is now: whether to write over one changed elsewhere; none where it saves without asking.
+/// Save's question, as the file is now: whether to write over one changed elsewhere; none where it saves without
+/// asking.
 fn save_question(_: ReadScope<'_>, target: &Target) -> Result<Option<Dialog>, Refused> {
     let Some(file) = set_file(target) else { return Ok(None) };
     let Some(path) = &file.path else { return Ok(None) };
@@ -113,8 +122,8 @@ fn replacing_file(path: &str, command: Command) -> FileQuestion {
     FileQuestion { icon: command.icon(), name: name_at(path), titles, discard: None }
 }
 
-/// Save, as the file is now: where a set with no file or a copy of a protected one goes asked; a file containing the set
-/// marked saved, the status saying so; else the set written to its file.
+/// Save, as the file is now: where a set with no file or a copy of a protected one goes asked; a file containing the
+/// set marked saved, the status saying so; else the set written to its file.
 fn save(request: &Request) -> Outcome {
     let Some(file) = set_file(&request.target) else { return Outcome::default() };
     match &file.path {
@@ -148,22 +157,6 @@ fn write_file(request: &Request) -> Outcome {
     Outcome::requesting(ProgramRequest::WriteTo(file.path.clone()))
 }
 
-/// Whether to go on where the set has unsaved changes, which would be lost; none where it has none.
-fn unsaved_question(_: ReadScope<'_>, target: &Target) -> Result<Option<Dialog>, Refused> {
-    let is_dirty = set_file(target).is_some_and(|file| file.is_dirty);
-    let question = Dialog::yes_no(
-        messages::MSG_UNSAVED_TITLE.to_string(),
-        vec![messages::MSG_UNSAVED_CONTINUE.to_string()],
-    );
-    Ok(is_dirty.then_some(question))
-}
-
-/// The set file of the request opened.
-fn open(request: &Request) -> Outcome {
-    let Target::Opening { path, .. } = &request.target else { return Outcome::default() };
-    Outcome::requesting(ProgramRequest::Open(path.clone()))
-}
-
 /// Whether to save a set with unsaved changes before it is left, naming its file; none where it has none.
 fn leaving_question(target: &Target, words: &LeavingWords) -> Option<Dialog> {
     let file = set_file(target).filter(|file| file.is_dirty)?;
@@ -185,18 +178,31 @@ fn quit_question(_: ReadScope<'_>, target: &Target) -> Result<Option<Dialog>, Re
     Ok(leaving_question(target, &QUIT_WORDS))
 }
 
-/// A new set started, once the set is saved where that was answered, else at once.
-fn new_set(request: &Request) -> Outcome {
+/// Open's question.
+fn open_question(_: ReadScope<'_>, target: &Target) -> Result<Option<Dialog>, Refused> {
+    Ok(leaving_question(target, &OPEN_WORDS))
+}
+
+/// The set left: once it is saved where that was answered, else at once.
+fn leave_set(request: &Request, after: AfterSaving) -> Outcome {
     Outcome::requesting(match request.answers.first() {
-        Some(Answer::Yes) => ProgramRequest::SaveThen(AfterSaving::NewSet),
-        _ => ProgramRequest::NewSet,
+        Some(Answer::Yes) => ProgramRequest::SaveThen(after),
+        _ => after.into_request(),
     })
 }
 
-/// Quitting, once the set is saved where that was answered, else at once.
+/// A new set started.
+fn new_set(request: &Request) -> Outcome {
+    leave_set(request, AfterSaving::NewSet)
+}
+
+/// Quitting.
 fn quit(request: &Request) -> Outcome {
-    Outcome::requesting(match request.answers.first() {
-        Some(Answer::Yes) => ProgramRequest::SaveThen(AfterSaving::Quit),
-        _ => ProgramRequest::Quit,
-    })
+    leave_set(request, AfterSaving::Quit)
+}
+
+/// The set file of the request opened.
+fn open(request: &Request) -> Outcome {
+    let Target::Opening { path, .. } = &request.target else { return Outcome::default() };
+    leave_set(request, AfterSaving::Open(path.clone()))
 }

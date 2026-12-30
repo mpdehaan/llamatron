@@ -43,6 +43,7 @@ fn thing_shown(address: &PageAddress) -> Option<String> {
     match address {
         PageAddress::Arrange | PageAddress::StressTable | PageAddress::OwnEditor(_) => None,
         PageAddress::SetFile => Some("the set".to_string()),
+        PageAddress::Global => Some("the global settings".to_string()),
         PageAddress::Scene { .. } => Some("a scene".to_string()),
         PageAddress::Clip { .. } => Some("a clip".to_string()),
         PageAddress::Track { half, .. } => Some(format!("{half:?}")),

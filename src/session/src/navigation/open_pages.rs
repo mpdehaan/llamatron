@@ -28,11 +28,13 @@ use crate::pattern_page::PatternView;
 /// Arrange's place among the pages open, the first.
 pub const ARRANGE_PLACE: usize = 0;
 
-/// Arrange, the pages open over it, the one a person looked at last on top, each with where its cursor is, and the id the
-/// last one opened was given. `ESC` closes the topmost, never Arrange.
+/// Arrange, the pages open over it, the one a person looked at last on top, the page open in a window of settings over
+/// them all, where one is, each with where its cursor is, and the id the last one opened was given. `ESC` closes the
+/// topmost, never Arrange.
 pub struct OpenPages {
     arrange: PageVisit,
     over: Vec<PageVisit>,
+    in_window: Option<PageVisit>,
     last_id: VisitId,
 }
 
@@ -173,12 +175,13 @@ impl PageVisit {
     }
 
     /// The item the page shows, which its Rename and Delete act on: a track, from either of its pages, a scene, the current
-    /// song on the set's page's Song tab, or an item of a sidebar mode's list by its name; none for any other page.
+    /// song on the tab of the set's page that has its name, or an item of a sidebar mode's list by its name; none for
+    /// any other page.
     pub fn item(&self, scope: ReadScope<'_>) -> Option<ListedItem> {
         match &self.address {
             PageAddress::Track { track, .. } => Some(ListedItem::Track(*track)),
             PageAddress::Scene { scene } => Some(ListedItem::Scene(*scene)),
-            PageAddress::SetFile if self.is_set_page_tab(scope, tabs::SONG) => {
+            PageAddress::SetFile if self.is_set_page_tab(scope, tabs::SONG_INFO) => {
                 Some(ListedItem::song(scope.song_name()))
             }
             PageAddress::Item { mode, name } => {
@@ -194,7 +197,7 @@ impl PageVisit {
 impl Default for OpenPages {
     fn default() -> OpenPages {
         let arrange = PageVisit::from_address(PageAddress::Arrange);
-        OpenPages { arrange, over: Vec::new(), last_id: VisitId::default() }
+        OpenPages { arrange, over: Vec::new(), in_window: None, last_id: VisitId::default() }
     }
 }
 
@@ -208,27 +211,57 @@ pub struct ContextCell {
 }
 
 impl OpenPages {
-    /// The page on top.
+    /// The page on top: the one in a window of settings where one is open, else the one on the glass.
     pub fn top(&self) -> &PageVisit {
-        self.over.last().unwrap_or(&self.arrange)
+        self.in_window.as_ref().unwrap_or_else(|| self.on_glass())
     }
 
     /// The page on top, to move its cursor.
     pub fn top_mut(&mut self) -> &mut PageVisit {
-        match self.over.last_mut() {
+        match self.in_window.as_mut().or(self.over.last_mut()) {
             Some(visit) => visit,
             None => &mut self.arrange,
         }
     }
 
-    /// The page on top, or, where it is a setting's own editor, the page the editor was opened from.
-    pub fn page_under_editor(&self) -> &PageVisit {
-        self.over.iter().rfind(|visit| !visit.is_own_editor()).unwrap_or(&self.arrange)
+    /// The page on the glass, under the one in a window of settings where one is open.
+    pub fn on_glass(&self) -> &PageVisit {
+        self.over.last().unwrap_or(&self.arrange)
     }
 
-    /// Show a page of a context on top: where it is open already, that one as a person left it, so that no page is open
-    /// twice, the editors opened from it closed; else a new one, on its first tab.
+    /// The page open in a window of settings; none where none is.
+    pub fn in_window(&self) -> Option<&PageVisit> {
+        self.in_window.as_ref()
+    }
+
+    /// The page open in a window of settings put in place of the one there, or none, giving back the one that was
+    /// there.
+    pub fn replace_window(&mut self, visit: Option<PageVisit>) -> Option<PageVisit> {
+        mem::replace(&mut self.in_window, visit)
+    }
+
+    /// Open a page in a window of settings over the page on the glass, on its first tab, in place of the one there.
+    pub(super) fn show_in_window(&mut self, address: PageAddress) {
+        self.in_window = Some(self.new_visit(address, PageContext::Nothing));
+    }
+
+    /// A page as it opens, with an id of its own.
+    fn new_visit(&mut self, address: PageAddress, context: PageContext) -> PageVisit {
+        self.last_id = VisitId(self.last_id.0 + 1);
+        PageVisit { id: self.last_id, context, ..PageVisit::from_address(address) }
+    }
+
+    /// The page on top, or, where it is a setting's own editor, the page the editor was opened from.
+    pub fn page_under_editor(&self) -> &PageVisit {
+        let on_glass = || self.over.iter().rfind(|visit| !visit.is_own_editor());
+        self.in_window.as_ref().or_else(on_glass).unwrap_or(&self.arrange)
+    }
+
+    /// Show a page of a context on the glass, the page in a window of settings closed: where it is open already, that
+    /// one as a person left it, so that no page is open twice, the editors opened from it closed; else a new one, on
+    /// its first tab.
     pub(super) fn show(&mut self, address: PageAddress, context: PageContext) {
+        self.in_window = None;
         let is_wanted = |visit: &PageVisit| visit.address == address && visit.context == context;
         let shown = match self.over.iter().position(is_wanted) {
             Some(at) => {
@@ -237,10 +270,7 @@ impl OpenPages {
                 self.over.drain(at..at + editors.count());
                 shown
             }
-            None => {
-                self.last_id = VisitId(self.last_id.0 + 1);
-                PageVisit { id: self.last_id, context, ..PageVisit::from_address(address) }
-            }
+            None => self.new_visit(address, context),
         };
         self.over.push(shown);
     }
@@ -277,12 +307,14 @@ impl OpenPages {
     /// Arrange alone, as it opens.
     pub(super) fn start_over(&mut self) {
         self.arrange = PageVisit::from_address(PageAddress::Arrange);
-        self.over.clear();
+        self.close_from(ARRANGE_PLACE);
     }
 
     /// Close the page on top, never Arrange.
     pub fn close(&mut self) {
-        self.over.pop();
+        if self.in_window.take().is_none() {
+            self.over.pop();
+        }
     }
 
     /// Every page open over Arrange, from the bottom.
@@ -303,8 +335,9 @@ impl OpenPages {
     }
 
     /// Close a page over Arrange by its place from the bottom, with every page over it: from a place of `visits`, every
-    /// page over the page there.
+    /// page over the page there; and the page in a window of settings.
     pub(super) fn close_from(&mut self, at: usize) {
+        self.in_window = None;
         self.over.truncate(at);
     }
 }

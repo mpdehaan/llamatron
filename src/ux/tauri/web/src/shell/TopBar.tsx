@@ -2,51 +2,33 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The bar of buttons across the top of the glass, from its left: the set's file name, in a frame of its own width cut at
-// its right with "…", the whole name under the pointer, so that nothing after it moves; the set's buttons, as the model
-// lists them (TOP_BAR_SET); the song's button, in two parts, the song's name, which opens the song's settings, and its
-// ▾, which drops down the set's songs; the buttons of the sidebar's lists (TOP_BAR_LISTS), that of the open list lit;
-// and at the bar's right end the buttons that play and the program's own (TOP_BAR). Each button is its icon alone, its
-// words under the pointer (the style sheet's). While the keys are on the bar, the button under their cursor has the
-// cursor's outline.
-import type { ComponentChildren } from 'preact';
-import { CURSOR, SONG_BUTTON, TOP_BAR } from '../classNames';
-import type { Command, UiBarButton, UiSongButton, UiTopBarDescription } from '../generated/descriptions';
+// its right with "…", the whole name under the pointer, so that nothing after it moves, with the gear joined to its
+// right end, which opens the global settings; the set's buttons, as the model lists them (TOP_BAR_SET); the song's
+// button, its icon, the song's name and its ▾, which drops down the set's songs wherever it is pressed; the buttons of
+// the sidebar's lists (TOP_BAR_LISTS), that of the open list lit; and at the bar's right end the program's own buttons
+// and those that play (TOP_BAR). Each button but the song's is its icon alone, its words under the pointer (the style
+// sheet's). While the keys are on the bar, the button under their cursor has the cursor's outline.
+import { CURSOR, SET_NAME, SONG_BUTTON, TOP_BAR } from '../classNames';
+import type { Command, UiSongButton, UiTopBarDescription } from '../generated/descriptions';
+import { ICON_DRAWINGS, Icon } from '../icons';
 import { ButtonBar } from '../widgets/ButtonBar';
 import { CutText } from '../widgets/CutText';
 
-/** One part of the song's button, with the cursor's outline while under the keys' cursor: its action, what it says under
- * the pointer, and what it shows. */
-function SongPart({
-  part,
-  own,
-  cursor,
-  children,
-}: {
-  part: UiBarButton | null;
-  own: string;
-  cursor: Command | null;
-  children: ComponentChildren;
-}) {
-  if (!part) {
-    return null;
-  }
-  return (
-    <span class={part.action === cursor ? `${own} ${CURSOR}` : own} data-action={part.action} title={part.hint}>
-      {children}
-    </span>
-  );
-}
-
+/** The song's button, with the cursor's outline while under the keys' cursor. */
 function Song({ song, cursor }: { song: UiSongButton; cursor: Command | null }) {
+  const { button, name } = song;
   return (
-    <span class={SONG_BUTTON}>
-      <SongPart part={song.settings} own="song-name" cursor={cursor}>
-        <CutText text={song.name} />
-      </SongPart>
-      <SongPart part={song.songs} own="song-list" cursor={cursor}>
+    button && (
+      <span
+        class={button.action === cursor ? `${SONG_BUTTON} ${CURSOR}` : SONG_BUTTON}
+        data-action={button.action}
+        title={button.hint}
+      >
+        {button.icon && <Icon icon={ICON_DRAWINGS[button.icon]} />}
+        <CutText text={name} />
         <span class="picker-mark" />
-      </SongPart>
-    </span>
+      </span>
+    )
   );
 }
 
@@ -55,8 +37,11 @@ export function TopBar({ bar }: { bar: UiTopBarDescription | null }) {
     <header class={TOP_BAR}>
       {bar && (
         <>
-          <span class="set-name">
-            <CutText text={bar.set_name} />
+          <span class="set-file">
+            <span class={SET_NAME}>
+              <CutText text={bar.set_name} />
+            </span>
+            {bar.global_button && <ButtonBar buttons={[bar.global_button]} cursor={bar.cursor} />}
           </span>
           <ButtonBar buttons={bar.set_buttons} cursor={bar.cursor} />
           <Song song={bar.song} cursor={bar.cursor} />

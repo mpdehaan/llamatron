@@ -7,7 +7,9 @@
 use llamatron_model::pages::artwork::Artwork;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
-use llamatron_strings::labels::{PageName, MSG_SONG_TAB};
+use llamatron_strings::labels::{
+    PageName, MSG_SET_DEFAULTS_TAB, MSG_SET_INFO_TAB, MSG_SONG_INFO_TAB, MSG_SONG_SETTINGS_TAB,
+};
 
 use crate::description::page::UiPageDescription;
 use crate::testing::live_pages::{every_tab, window_on_each_kind_of_page};
@@ -42,17 +44,20 @@ fn each_kind_of_page_shows_its_picture_and_its_kind_in_words_on_every_tab() {
     }
 }
 
-/// The set's page shows the current song's picture, a staff of sixteenth notes with "Song", on the Song tab the gear opens, and
-/// none on its Global tab, which is the set's own.
+/// The set's page shows the current song's picture, a staff of sixteenth notes with "Song", on the song's two tabs, the
+/// first of which the gear opens, and none on the set's own.
 #[test]
-fn the_sets_page_shows_the_songs_picture_on_the_song_tab_alone() {
+fn the_sets_page_shows_the_songs_picture_on_the_songs_tabs_alone() {
     let mut reader = UiDescriptionReader::new();
     assert!(reader.click_place(&Focus::Corner, UiClickCount::Single), "Arrange shows its gear");
-    assert_eq!(reader.chosen_tab(), Some(MSG_SONG_TAB));
-    let song = (Artwork::Staff, PageName::SONG.to_string());
-    assert_eq!(shown_artwork(reader.window()), Some(song));
-    let global =
-        reader.details().and_then(|page| page.tabs.labels.first()).map(|tab| tab.title.clone());
-    assert!(reader.click(&global.expect("the set's page has tabs"), UiClickCount::Single));
-    assert_eq!(shown_artwork(reader.window()), None, "the Global tab is the set's own");
+    let song = Some((Artwork::Staff, PageName::SONG.to_string()));
+    for (tab, picture) in [
+        (MSG_SONG_INFO_TAB, song.clone()),
+        (MSG_SONG_SETTINGS_TAB, song),
+        (MSG_SET_INFO_TAB, None),
+        (MSG_SET_DEFAULTS_TAB, None),
+    ] {
+        assert!(reader.click(tab, UiClickCount::Single), "the set's page has {tab}");
+        assert_eq!(shown_artwork(reader.window()), picture, "{tab}");
+    }
 }

@@ -70,7 +70,7 @@ impl CommandHost for UiWindow {
             Move::CarriedRow => self.session.carry_row(by),
             Move::ToArrange => self.session.navigation.show_page(ARRANGE_PLACE),
             Move::Jump => self.jump(),
-            Move::SetPage => self.open_or_close_set_settings(),
+            Move::Global => self.open_or_close_global(),
             Move::SongPage => self.open_song_settings(),
             Move::Mode(mode) => self.session.navigation.open_sidebar(mode),
             Move::PreviousMode => self.step_mode(BACK_ONE),

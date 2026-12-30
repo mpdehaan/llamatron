@@ -32,7 +32,7 @@ is fixed.
   Draws · `Ctrl+R` Grooves (a plain or Shift letter keeps its page's meaning; the digits choose
   no mode)
 - Wherever no dialog is open: `Ctrl+A` Back to Arrange, as a click on the llama does ·
-  `Ctrl+F` File settings ·
+  `Ctrl+F` the window Global, opened or closed (the gear at the end of the set's file name) ·
   `Ctrl+X` Export (the top bar's button); and `Ctrl+K` the next glass color (the paint roller) everywhere;
   a button's tooltip names its key where pressing the key does what the button does, such as "Patterns (Ctrl+P)";
   under a pattern's page Delete says "Delete" alone, since `Bksp` clears a note there, and under the sidebar's list
@@ -41,15 +41,14 @@ is fixed.
   page, a track's Instrument page) in place of the song where it plays, or Stop while a Listen plays; the Play button
   plays what the page shows, the song on Arrange, the song from its scene on a scene's page, and what `L` plays on a
   page that `L` plays; a click on it while it is lit also stops it
-- Buttons with no key: Song settings (the song's name), the songs' dropdown (`▾`), Power, a thing's place on the line
-  over the page, the square `L` that shows and hides the legend
+- Buttons with no key: the songs' dropdown (the song's name), Power, a thing's place on the line over the page, the
+  square `L` that shows and hides the legend
 
 ## Regions
 
 - The page: Left from its left edge goes to the sidebar's list while one is open; Up from its
-  top to the line over the page; Down from its bottom to the page's own buttons (the Set tab's New, Open…, Save, Save
-  As, and Copy and Delete). On an instrument's page they are at the top: Right from Preset goes to them, Left from the
-  first back, Down to the tiles.
+  top to the line over the page; Down from its bottom to the page's own buttons (Copy and Delete). On an
+  instrument's page they are at the top: Right from Preset goes to them, Left from the first back, Down to the tiles.
 - The line over the page (the llama and the places of the page's clip, scene, track, instrument and pattern): Left and
   Right move, `ENTER` shows the thing's page, Up goes to the top bar and Down to the page.
 - The sidebar's list, from the top: the search box, the list, the foot's buttons. Up and Down step between them,
@@ -109,15 +108,15 @@ is fixed.
   under its cursor, wherever the keys are
 - A row's page, where its list copies it: a Copy button under the page, and `Ctrl+C` there, copy what the page shows as
   the list's `Ctrl+C` does, the page staying and the list's cursor going to the copy
-- A page whose item can be deleted (a pattern's, a scale's, a groove's, the Song tab's song): a Delete
-  button under the page deletes what the page shows, as the list's `Bksp` does (the song always asking first); the
-  page's buttons never act on the sidebar's row,
+- A page whose item can be deleted (a pattern's, a scale's, a groove's): a Delete button under the page deletes what
+  the page shows, as the list's `Bksp` does; the page's buttons never act on the sidebar's row,
   nor the foot's on the page's item (3439)
 
 ## Settings Pages
 
-The pages of fields: the Global/File Settings page's Global, Set and Song tabs (MIDI keys there play a piano through
-FluidSynth, else Basic, writing nothing), a track's, a scene's and a clip's tabs, an instrument's
+The pages of fields: the window Global's tabs Audio and MIDI, and the tabs Set Info, Set Defaults, Song Info and Song
+Settings of the page that Arrange's corner opens (MIDI keys on both play a piano through FluidSynth, else Basic,
+writing nothing), a track's, a scene's and a clip's tabs, an instrument's
 tabs, a scale's, a draw's and a mixer's page, a pattern's Details tab.
 
 - Up and Down pick a field; Left and Right move along a line, then to the column beside it

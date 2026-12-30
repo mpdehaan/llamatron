@@ -15,7 +15,7 @@ list without exporting.
 ![The Export dialog over Arrange, listing each kind of export](screenshots/export_dialog.png)
 
 The current song is exported there. A dialog asks before a file of the same
-name, or stems of the same song, are replaced. The message above the page then
+name, or stems of the same song, are replaced. A message over the page then
 names the kind and the place, such as `exported stems to /Users/me/exports`.
 The kinds are named
 `stems`, `MIDI file`, `General MIDI file` and `WAV file`. A song with no track

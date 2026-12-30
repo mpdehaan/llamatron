@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The sound output that the Global tab chooses: what is played next comes out of it, what plays stops first, and it is
-//! chosen again the next time the program starts; while it is not connected, the computer's default output plays and the
-//! status says so, until it is back.
+//! The sound output that the window Global chooses: what is played next comes out of it, what plays stops first, and it
+//! is chosen again the next time the program starts; while it is not connected, the computer's default output plays and
+//! the status says so, until it is back.
 
 use std::path::{Path, PathBuf};
 
@@ -18,7 +18,7 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_strings::errors::ERR_CANT_PLAY_TITLE;
 use llamatron_strings::labels::{
-    MSG_AUDIO_OUTPUT_HEADING, MSG_BUFFER_LABEL, MSG_GLOBAL_TAB, MSG_NOT_CONNECTED,
+    MSG_AUDIO_OUTPUT_HEADING, MSG_AUDIO_TAB, MSG_BUFFER_LABEL, MSG_NOT_CONNECTED,
     MSG_OUTPUTS_LABEL, MSG_SYSTEM_DEFAULT_OUTPUT,
 };
 use llamatron_strings::synths::MSG_DEVICE_LABEL;
@@ -74,30 +74,30 @@ fn start(settings: &Path) -> UiDescriptionReader {
     UiDescriptionReader::of(window)
 }
 
-/// Show the settings page's Global tab, which the gear opens, and closes where it is shown.
-fn show_global_tab(reader: &mut UiDescriptionReader) {
-    if reader.chosen_tab() != Some(MSG_GLOBAL_TAB) {
-        reader.send(choose(Command::SetSettings));
+/// Show the window Global's Audio tab, on which the gear opens it, and closes it where it is shown.
+fn show_audio_settings(reader: &mut UiDescriptionReader) {
+    if reader.chosen_tab() != Some(MSG_AUDIO_TAB) {
+        reader.send(choose(Command::GlobalSettings));
     }
 }
 
-/// Open the picker of a field of the Global tab.
+/// Open the picker of a field of the Audio tab.
 fn open_picker(reader: &mut UiDescriptionReader, label: &str) {
-    show_global_tab(reader);
+    show_audio_settings(reader);
     let place = reader.field_place(Some(MSG_AUDIO_OUTPUT_HEADING), label);
     assert!(reader.click_place(&place, UiClickCount::Double), "{label} opens its picker");
 }
 
-/// Choose a row of the picker that a field of the Global tab opens.
-fn choose_on_global_tab(reader: &mut UiDescriptionReader, label: &str, row: &str) {
+/// Choose a row of the picker that a field of the Audio tab opens.
+fn choose_audio_setting(reader: &mut UiDescriptionReader, label: &str, row: &str) {
     open_picker(reader, label);
     assert!(reader.click_subwindow_row(row), "{label} offers {row}: {:?}", reader.subwindow_rows());
 }
 
 /// The value that a field of the Audio Output group shows.
 fn shown(reader: &mut UiDescriptionReader, label: &str) -> String {
-    show_global_tab(reader);
-    reader.value(label).expect("the Global tab shows the field").to_string()
+    show_audio_settings(reader);
+    reader.value(label).expect("the Audio tab shows the field").to_string()
 }
 
 /// Play the song: the name of the device it comes out of, none the computer's default, and the pair of its outputs from
@@ -125,22 +125,22 @@ fn on_interface(pair: usize) -> (Option<String>, usize) {
     (Some(INTERFACE.0.to_string()), pair)
 }
 
-/// The Global tab's Audio Output starts on the system default and its outputs 1 & 2, which play; a device chosen stops
-/// the song, and the next play comes out of it, then out of the outputs chosen; the next start has both chosen.
+/// The window Global's Audio Output starts on the system default and its outputs 1 & 2, which play; a device chosen
+/// stops the song, and the next play comes out of it, then out of the outputs chosen; the next start has both chosen.
 #[test]
-fn the_output_chosen_on_the_global_tab_plays_next_and_at_the_next_start() {
+fn the_output_chosen_in_the_window_global_plays_next_and_at_the_next_start() {
     let settings = fresh_settings("audio_output_chosen.yml");
     let mut reader = start(&settings);
     assert_eq!(shown(&mut reader, MSG_DEVICE_LABEL), MSG_SYSTEM_DEFAULT_OUTPUT);
     assert_eq!(shown(&mut reader, MSG_OUTPUTS_LABEL), FIRST_PAIR);
     assert_eq!(play(&mut reader), (None, 0), "the computer's default plays");
 
-    choose_on_global_tab(&mut reader, MSG_DEVICE_LABEL, INTERFACE.0);
+    choose_audio_setting(&mut reader, MSG_DEVICE_LABEL, INTERFACE.0);
     assert!(!reader.window().is_playing(), "the song stops");
     assert_eq!(shown(&mut reader, MSG_DEVICE_LABEL), INTERFACE.0);
     assert_eq!(play(&mut reader), on_interface(0));
 
-    choose_on_global_tab(&mut reader, MSG_OUTPUTS_LABEL, SECOND_PAIR);
+    choose_audio_setting(&mut reader, MSG_OUTPUTS_LABEL, SECOND_PAIR);
     assert!(!reader.window().is_playing(), "the song stops");
     assert_eq!(play(&mut reader), on_interface(SECOND_PAIR_PLACE));
     assert!(!reader.window().session.document.is_dirty(), "the set has no unsaved changes");
@@ -154,13 +154,13 @@ fn the_output_chosen_on_the_global_tab_plays_next_and_at_the_next_start() {
 /// Buffer starts at 256; another size chosen stops the song and leaves the output as it was, the next Play plays, and
 /// the next start has it chosen.
 #[test]
-fn the_buffer_chosen_on_the_global_tab_stops_the_song_and_is_there_at_the_next_start() {
+fn the_buffer_chosen_in_the_window_global_stops_the_song_and_is_there_at_the_next_start() {
     let settings = fresh_settings("audio_output_buffer.yml");
     let [_, starting, _, largest] = BUFFER_SIZES.map(|size| size.to_string());
     let mut reader = start(&settings);
     assert_eq!(shown(&mut reader, MSG_BUFFER_LABEL), starting);
     assert_eq!(play(&mut reader), (None, 0));
-    choose_on_global_tab(&mut reader, MSG_BUFFER_LABEL, &largest);
+    choose_audio_setting(&mut reader, MSG_BUFFER_LABEL, &largest);
     assert!(!reader.window().is_playing(), "the song stops");
     assert_eq!(play(&mut reader), (None, 0));
     let mut next = start(&settings);
@@ -203,7 +203,7 @@ fn a_device_chosen_before_another_of_its_name_was_connected_still_plays() {
     connect_test_outputs(&[SPEAKERS, USB_AUDIO]);
     let first = 1;
     let mut reader = start(&settings);
-    choose_on_global_tab(&mut reader, MSG_DEVICE_LABEL, USB_AUDIO.0);
+    choose_audio_setting(&mut reader, MSG_DEVICE_LABEL, USB_AUDIO.0);
     assert_eq!(shown(&mut reader, MSG_DEVICE_LABEL), USB_AUDIO.0);
 
     connect_test_outputs(&[SPEAKERS, USB_AUDIO, USB_AUDIO]);
@@ -220,7 +220,7 @@ fn a_device_chosen_before_another_of_its_name_was_connected_still_plays() {
 #[test]
 fn a_missing_device_plays_the_system_default_and_says_so_until_it_is_back() {
     let settings = fresh_settings("audio_output_missing.yml");
-    choose_on_global_tab(&mut start(&settings), MSG_DEVICE_LABEL, INTERFACE.0);
+    choose_audio_setting(&mut start(&settings), MSG_DEVICE_LABEL, INTERFACE.0);
     connect_test_outputs(&[SPEAKERS]);
     let mut reader = start(&settings);
     assert_eq!(shown(&mut reader, MSG_DEVICE_LABEL), MSG_NOT_CONNECTED);
@@ -239,7 +239,7 @@ fn a_missing_device_plays_the_system_default_and_says_so_until_it_is_back() {
 fn a_device_unplugged_while_it_plays_leaves_the_system_default_to_play() {
     let settings = fresh_settings("audio_output_unplugged.yml");
     let mut reader = start(&settings);
-    choose_on_global_tab(&mut reader, MSG_DEVICE_LABEL, INTERFACE.0);
+    choose_audio_setting(&mut reader, MSG_DEVICE_LABEL, INTERFACE.0);
     play(&mut reader);
     connect_test_outputs(&[SPEAKERS]);
     reader.window().session.playback.lose_output();
@@ -248,7 +248,7 @@ fn a_device_unplugged_while_it_plays_leaves_the_system_default_to_play() {
     reader.press(Key::Escape);
     assert_eq!(play(&mut reader), (None, 0));
     assert_eq!(status(&reader), Some(INTERFACE_MISSING_TOLD));
-    choose_on_global_tab(&mut reader, MSG_DEVICE_LABEL, SPEAKERS.0);
+    choose_audio_setting(&mut reader, MSG_DEVICE_LABEL, SPEAKERS.0);
     assert_eq!(play(&mut reader), (Some(SPEAKERS.0.to_string()), 0));
 }
 
@@ -257,7 +257,7 @@ fn a_device_unplugged_while_it_plays_leaves_the_system_default_to_play() {
 #[test]
 fn loop_listen_and_a_midi_key_say_that_the_output_chosen_is_missing() {
     let settings = fresh_settings("audio_output_listen.yml");
-    choose_on_global_tab(&mut start(&settings), MSG_DEVICE_LABEL, INTERFACE.0);
+    choose_audio_setting(&mut start(&settings), MSG_DEVICE_LABEL, INTERFACE.0);
     connect_test_outputs(&[SPEAKERS]);
 
     let mut looping = start(&settings);
@@ -273,7 +273,7 @@ fn loop_listen_and_a_midi_key_say_that_the_output_chosen_is_missing() {
     assert_eq!(status(&listening), Some(INTERFACE_MISSING_TOLD));
 
     let mut pressing = start(&settings);
-    pressing.send(choose(Command::SetSettings));
+    pressing.send(choose(Command::GlobalSettings));
     pressing.take_midi_key(KeyMessage::from_bytes(&PRESSED_KEY).expect("a key pressed"));
     pressing.read();
     assert_eq!(status(&pressing), Some(INTERFACE_MISSING_TOLD));
@@ -285,14 +285,15 @@ fn loop_listen_and_a_midi_key_say_that_the_output_chosen_is_missing() {
 fn outputs_that_the_device_lacks_play_nothing_and_a_dialog_says_why() {
     let settings = fresh_settings("audio_output_pair_missing.yml");
     let mut reader = start(&settings);
-    choose_on_global_tab(&mut reader, MSG_DEVICE_LABEL, INTERFACE.0);
-    choose_on_global_tab(&mut reader, MSG_OUTPUTS_LABEL, SECOND_PAIR);
+    choose_audio_setting(&mut reader, MSG_DEVICE_LABEL, INTERFACE.0);
+    choose_audio_setting(&mut reader, MSG_OUTPUTS_LABEL, SECOND_PAIR);
     connect_test_outputs(&[SPEAKERS, INTERFACE_WITH_TWO]);
     let mut reader = start(&settings);
     assert_eq!(shown(&mut reader, MSG_OUTPUTS_LABEL), SECOND_PAIR_MISSING);
     reader.take_midi_key(KeyMessage::from_bytes(&PRESSED_KEY).expect("a key pressed"));
     reader.read();
     assert_eq!(status(&reader), Some(SECOND_PAIR_MISSING_TOLD));
+    reader.press(Key::Escape);
     reader.send(choose(Command::Play));
     assert!(!reader.window().is_playing(), "nothing plays");
     assert_told(&mut reader, ERR_CANT_PLAY_TITLE, &[SECOND_PAIR_MISSING_TOLD]);

@@ -62,5 +62,6 @@ fn place_carried_row(tabs: &mut [PageTab], carried: CarriedRow) {
 pub fn object_page(object: &PageObject, document: &Document) -> Option<UiSourcedPage> {
     let scope = document.scope();
     let is_there = object.exists(scope);
-    is_there.then(|| UiSourcedPage { tabs: Page::of(object).tabs(object, scope) })
+    let page = Page::of(object);
+    is_there.then(|| UiSourcedPage { tabs: page.tabs(object, scope), bars: page.bars() })
 }

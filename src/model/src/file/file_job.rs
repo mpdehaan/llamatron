@@ -59,8 +59,8 @@ pub enum FileUse {
     Writes,
 }
 
-/// What a file or a folder is asked for: the command that asks, whose icon is in the title and whose button is lit while
-/// it asks; the title; the files listed; the title of the main button; and whether it reads or writes.
+/// What a file or a folder is asked for: the command that asks, whose icon is in the title and whose button is lit
+/// while it asks; the title; the files listed; the title of the main button; and whether it reads or writes.
 #[derive(Debug, PartialEq, Eq)]
 pub struct FileJob {
     pub command: Command,

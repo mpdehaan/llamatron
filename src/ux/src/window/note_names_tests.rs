@@ -23,7 +23,7 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::labels::{
-    PageName, MSG_DEFAULT_DRUM_OCTAVE_LABEL, MSG_OCTAVE_PATTERN_ROW_LABEL, MSG_SET_TAB,
+    PageName, MSG_DEFAULT_DRUM_OCTAVE_LABEL, MSG_OCTAVE_PATTERN_ROW_LABEL, MSG_SET_DEFAULTS_TAB,
 };
 use llamatron_strings::marks::MSG_DRUM_LETTER_ROW;
 use llamatron_strings::text::errors::ERR_CANT_PLAY_TITLE;
@@ -85,12 +85,12 @@ const LETTERS: &str = "CDEFGAB";
 const HIGHEST_OCTAVE: i64 = 8;
 const B_REFUSED: &str = "B8 is outside the MIDI range: its number would be 131";
 
-/// The window on a set, its Set tab open.
-fn on_set_tab(set: Setlist) -> UiDescriptionReader {
+/// The window on a set, its Set Defaults tab open.
+fn on_set_defaults(set: Setlist) -> UiDescriptionReader {
     let document = Document::new(set, None);
     let mut reader = UiDescriptionReader::of(UiWindow::new(SetSession::new(document)));
-    reader.send(choose(Command::SetSettings));
-    assert!(reader.click(MSG_SET_TAB, UiClickCount::Single), "the set's page has its Set tab");
+    reader.send(choose(Command::SongSettings));
+    assert!(reader.click(MSG_SET_DEFAULTS_TAB, UiClickCount::Single), "the set's page has the tab");
     reader
 }
 
@@ -164,7 +164,7 @@ fn assert_play_refused(reader: &mut UiDescriptionReader, refusal: &str) {
 /// the Roll, and 1 on the Grid's Octave row and as the set's Drum octave.
 #[test]
 fn midi_note_36_of_a_drum_voice_has_one_name_on_the_roll_under_it_and_on_the_grid() {
-    let mut reader = on_set_tab(read_set(DRUM_VOICES));
+    let mut reader = on_set_defaults(read_set(DRUM_VOICES));
     let kick_octave = KICK_OCTAVE.to_string();
     assert_eq!(reader.value(MSG_DEFAULT_DRUM_OCTAVE_LABEL), Some(kick_octave.as_str()));
     go_to_drawing(&mut reader, HIT_BEAT, MSG_WINDOW_ROLL_TAB);
@@ -214,7 +214,7 @@ fn on_tune_in(root: &str, kind: &str) -> UiDescriptionReader {
         scale.set(&ROOT, Some(root.to_string())).expect("a root");
         scale.set(&KIND, Some(kind.to_string())).expect("a kind");
     }
-    let mut reader = on_set_tab(set);
+    let mut reader = on_set_defaults(set);
     reader.send(UiUserInput::Room(TALL_ROOM));
     go_to_drawing(&mut reader, TUNE, MSG_WINDOW_ROLL_TAB);
     reader
@@ -287,7 +287,7 @@ fn a_note_outside_its_scale_is_a_flat_beside_flats_and_a_sharp_beside_sharps() {
 /// Grid shows it: a B typed on the Grid in the highest octave, 8, is B8.
 #[test]
 fn the_dialog_that_a_drums_note_cannot_play_names_it_in_the_octave_the_grid_shows() {
-    let mut reader = on_set_tab(read_set(DRUM_VOICES));
+    let mut reader = on_set_defaults(read_set(DRUM_VOICES));
     go_to_drawing(&mut reader, HIT_BEAT, MSG_WINDOW_GRID_TAB);
     reader.press(B_KEY);
     assert!(cursor_line(&reader).starts_with(&[MSG_DRUM_LETTER_ROW, B_LETTER]), "B is typed");
@@ -304,7 +304,7 @@ fn the_dialog_that_a_scales_root_cannot_play_names_it_in_the_octave_the_grid_sho
         let scale = set.named_scale_mut(&scale).expect("a scale of the set");
         scale.set(&ROOT, Some(B_LETTER.to_string())).expect("B is a root");
     }
-    let mut reader = on_set_tab(set);
+    let mut reader = on_set_defaults(set);
     go_to_drawing(&mut reader, TUNE, MSG_WINDOW_GRID_TAB);
     type_highest_octave(&mut reader, HIGHEST_OCTAVE);
     assert_play_refused(&mut reader, B_REFUSED);

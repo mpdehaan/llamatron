@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 // What a dialog about files shows between its title and its buttons: the folder's path over the box of its rows, the
-// line at the foot of that box, and the box a name is typed in beside its label; or, where the dialog is a question, the
-// line it says, the file's name in it underlined, and its box where it asks for a name.
+// line at the foot of that box, and the box a name is typed in beside its label; or, where the dialog is a question,
+// the line it says, the file's name in it underlined, and its box where it asks for a name.
 import type { UiFileLine, UiPageDescription, UiShownFolder, UiTextBox } from '../generated/descriptions';
 import { ICON_DRAWINGS, Icon } from '../icons';
 import { Look } from '../looks/Look';

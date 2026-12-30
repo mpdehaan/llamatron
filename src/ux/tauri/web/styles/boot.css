@@ -97,29 +97,6 @@
   opacity: var(--phosphor);
 }
 
-/* The well the board lies in, a few inches below the glass: its top wall, lit, darkening as it goes down, and its
-   right wall in shade, so that the eye sees down past the glass. */
-.well-top,
-.well-right {
-  position: absolute;
-  inset: 0;
-}
-
-.well-top {
-  background: linear-gradient(to bottom, var(--well-lit) 0, var(--well-shade) var(--well-depth));
-  clip-path: polygon(0 0, 100% 0, calc(100% - var(--well-depth)) var(--well-depth), 0 var(--well-depth));
-}
-
-.well-right {
-  background: linear-gradient(to left, var(--well-side) 0, var(--well-shade) var(--well-depth));
-  clip-path: polygon(
-    100% 0,
-    100% 100%,
-    calc(100% - var(--well-depth)) 100%,
-    calc(100% - var(--well-depth)) var(--well-depth)
-  );
-}
-
 /* The glass when the box is off: a glossy sheen across it and a bright line along its top edge, sliding a little with
    the pointer as a reflection does, so that it reads as glass over the board. */
 .boot-sheen {

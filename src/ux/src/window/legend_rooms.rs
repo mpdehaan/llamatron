@@ -187,7 +187,9 @@ impl UiWindow {
             }
             PageAddress::Item { mode: SidebarMode::Scales, .. } => vec![CLICKED_SETTING],
             PageAddress::SetFile | PageAddress::Item { .. } => vec![NAMED_SETTING],
-            PageAddress::OwnEditor(_) | PageAddress::StressTable => Vec::new(),
+            PageAddress::Global | PageAddress::OwnEditor(_) | PageAddress::StressTable => {
+                Vec::new()
+            }
         };
         places.into_iter().chain(tab).map(<[Fact]>::to_vec).collect()
     }

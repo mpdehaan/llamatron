@@ -8,8 +8,7 @@ use llamatron_core::editing::icon::Icon;
 use llamatron_strings::text::about::MSG_ABOUT_TITLE;
 use llamatron_strings::text::files::{MSG_NEW_FOLDER_BUTTON, MSG_QUIT_WITHOUT_SAVING_BUTTON};
 use llamatron_strings::text::labels::{
-    self, ExportLabel, PageName, MSG_NEW_SET_BUTTON, MSG_NO_BUTTON, MSG_SAVE_AS_BUTTON,
-    MSG_YES_BUTTON,
+    self, ExportLabel, PageName, MSG_NEW_SET_BUTTON, MSG_NO_BUTTON, MSG_YES_BUTTON,
 };
 use llamatron_strings::text::legends::LegendWord;
 use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_KEYS_EDIT};
@@ -25,8 +24,8 @@ use crate::commands::action::CommandAction::{
 use crate::commands::action::DialogAnswer::{Choose, Discard, NewFolder, No, Yes};
 use crate::commands::action::Modal::{self, Help, Songs};
 use crate::commands::action::Move::{
-    Back, CarriedRow, FirstStep, Home, Jump, Mode, NextMode, PreviousMode, Scroll, Section,
-    SetPage, SongPage, Tab, ToArrange,
+    Back, CarriedRow, FirstStep, Global, Home, Jump, Mode, NextMode, PreviousMode, Scroll, Section,
+    SongPage, Tab, ToArrange,
 };
 use crate::commands::action::PlaybackRequest::{Listen, Loop, OpenPlugin, Play, Silence, Stop};
 use crate::commands::action::TargetKind::{
@@ -133,10 +132,9 @@ pub enum Command {
     MoveRow,
     CarryRow,
     DropRow,
-    SetSettings,
+    GlobalSettings,
     Export,
     Songs,
-    SaveAs,
     NewSet,
     Yes,
     No,
@@ -273,14 +271,17 @@ const fn on_roll_offering(text: &'static str, icon: Option<Icon>, fact: Fact) ->
     on_roll(text, icon).when(OfferedWhen { shown: fact, enabled: Fact::OnRoll })
 }
 
-/// A command of a page of values whose key what the cursor is on takes, enabled where it takes it.
+/// A command of a page of values, in a window of settings too, whose key what the cursor is on takes, enabled where it
+/// takes it.
 const fn on_values(text: &'static str, takes: Fact) -> CommandDefinition {
-    CommandDefinition::new(text, None, Values, &PressHere).when(EnabledWhen(takes))
+    CommandDefinition::new(text, None, Values, &PressHere)
+        .when(EnabledWhen(takes))
+        .in_dialog_when(Fact::OnPageInWindow)
 }
 
 /// The one table of every command's definition, in the order a key is matched: by scope, and within one where two
 /// commands share a key, the one listed first (Toggle and Play both Space: on a switch, Toggle).
-static DEFINITIONS: [(Command, CommandDefinition); 105] = [
+static DEFINITIONS: [(Command, CommandDefinition); 104] = [
     (
         Command::About,
         everywhere(MSG_ABOUT_TITLE, None, &OpenModal(Help(ABOUT))).in_dialog_when(Fact::HelpOpen),
@@ -306,7 +307,6 @@ static DEFINITIONS: [(Command, CommandDefinition); 105] = [
         Command::NewSet,
         everywhere(MSG_NEW_SET_BUTTON, Some(Icon::Plus), &Operation(&NEW_SET, SetFile)),
     ),
-    (Command::SaveAs, everywhere(MSG_SAVE_AS_BUTTON, None, &HostRequest(ChooseSavePath))),
     (Command::ExportStems, everywhere(ExportLabel::STEMS, None, &HostRequest(Export(STEMS)))),
     (
         Command::ExportMultitrack,
@@ -318,8 +318,9 @@ static DEFINITIONS: [(Command, CommandDefinition); 105] = [
     ),
     (Command::ExportWav, everywhere(ExportLabel::WAV, None, &HostRequest(Export(WAV)))),
     (
-        Command::SetSettings,
-        everywhere(ActionTitle::FILE_SETTINGS, Some(Icon::Gear), &Navigate(SetPage)),
+        Command::GlobalSettings,
+        everywhere(PageName::GLOBAL, Some(Icon::Gear), &Navigate(Global))
+            .in_dialog_when(Fact::SettingsWindowOpen),
     ),
     (
         Command::Export,
@@ -329,7 +330,7 @@ static DEFINITIONS: [(Command, CommandDefinition); 105] = [
         Command::SongSettings,
         everywhere(ActionTitle::SONG_SETTINGS, Some(Icon::Gear), &Navigate(SongPage)),
     ),
-    (Command::Songs, everywhere(PageName::SONGS, None, &OpenModal(Songs))),
+    (Command::Songs, everywhere(PageName::SONGS, Some(Icon::Music), &OpenModal(Songs))),
     (
         Command::Yes,
         everywhere(MSG_YES_BUTTON, None, &Answer(Yes))
@@ -485,7 +486,8 @@ static DEFINITIONS: [(Command, CommandDefinition); 105] = [
         Command::Toggle,
         everywhere(ActionTitle::TOGGLE, None, &Edit(EditRequest::Toggle))
             .when(ShownWhen(Fact::OnToggle))
-            .keyed_when(Fact::ToggleKeyReaches),
+            .keyed_when(Fact::ToggleKeyReaches)
+            .in_dialog_when(Fact::OnPageInWindow),
     ),
     (
         Command::Play,
@@ -805,7 +807,8 @@ static DEFINITIONS: [(Command, CommandDefinition); 105] = [
     (
         Command::SwitchTab,
         CommandDefinition::new(ActionTitle::NEXT_TAB, None, Tabs, &Navigate(Tab))
-            .clicked_when(Fact::UnderTabs),
+            .clicked_when(Fact::UnderTabs)
+            .in_dialog_when(Fact::OnPageInWindow),
     ),
     // The common editing keys, which what the cursor is on takes: a field, a cell of a drawing or a step of a row.
     (
@@ -1050,8 +1053,8 @@ fn loops(context: &CommandContext) -> Availability {
 }
 
 /// Save's availability: always available, its key, button and menu item opening its dialog; only its look follows
-/// whether the set has unsaved changes, shown dim while it has none and in its own ink once it has some, so that Save is
-/// the one button shown dim that still acts (the user, 2026-12-18).
+/// whether the set has unsaved changes, shown dim while it has none and in its own ink once it has some, so that Save
+/// is the one button shown dim that still acts (the user, 2026-12-18).
 fn save(context: &CommandContext) -> Availability {
     if context.has(Fact::HasUnsavedChanges) {
         Availability::Enabled

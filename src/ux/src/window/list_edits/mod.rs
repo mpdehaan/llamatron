@@ -12,6 +12,7 @@ mod tests;
 
 use llamatron_core::editing::listing::ListActionKind;
 use llamatron_model::addresses::listed_item::{ListedItem, COPY, DELETE};
+use llamatron_model::commands::bars::ITEM_BUTTONS;
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::objects::groove::new_groove::ADD_GROOVE;
@@ -98,15 +99,20 @@ impl UiWindow {
         }
     }
 
-    /// The page's own item a list's edit of a kind acts on: Copy the item of a page a sidebar mode's row opened; any other
-    /// edit the item the page shows, the song on the song's page included.
+    /// The page's own item a list's edit of a kind acts on, where the page has the buttons of those edits: Copy the
+    /// item of a page a sidebar mode's row opened; any other edit the item the page shows.
     fn page_edited_item(&self, kind: ListActionKind) -> Option<ListedItem> {
         let is_listed = matches!(self.page_address(), PageAddress::Item { .. });
-        let item = self.page_item();
+        let item = self.page_item().filter(|_| self.has_item_buttons());
         match kind {
             ListActionKind::Copy => item.filter(|_| is_listed),
             _ => item,
         }
+    }
+
+    /// Whether the page shown has the bar of buttons that edit its item.
+    fn has_item_buttons(&self) -> bool {
+        self.laid_out_page().1.bars().iter().any(|bar| **bar == ITEM_BUTTONS)
     }
 
     /// Whether Copy copies here: the item it acts on, where the set's list copies it.

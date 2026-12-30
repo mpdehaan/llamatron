@@ -64,12 +64,6 @@ impl UiWindow {
         let Some(edit) = field.subject.clone() else {
             return;
         };
-        if id == FieldId::CurrentSong {
-            if let UiFieldInput::Step(by) = input {
-                self.step_song(by);
-            }
-            return;
-        }
         if id == FieldId::Size {
             return self.edit_size(input);
         }
@@ -90,9 +84,9 @@ impl UiWindow {
         }
     }
 
-    /// Store a field's answer: the choice of the row chosen in its dropdown, a song made current or added on the Song
-    /// field's and the songs' dropdown, where what is behind a piano roll's notes is from; or a text typed in its box, a
-    /// setting's value or the page's new name.
+    /// Store a field's answer: the choice of the row chosen in its dropdown, a song made current or added on the songs'
+    /// dropdown, where what is behind a piano roll's notes is from; or a text typed in its box, a setting's value or
+    /// the page's new name.
     pub(crate) fn answer_field(&mut self, id: &FieldId, answer: Answer) {
         let chosen = match &answer {
             Answer::Number(row) => usize::try_from(*row).ok(),
@@ -211,20 +205,6 @@ impl UiWindow {
             self.load_song(row);
         } else {
             self.add_song();
-        }
-    }
-
-    /// Make the song before or after the current one current, among the set's songs by name, stopping at either end.
-    fn step_song(&mut self, by: i64) {
-        let songs = songs_by_name(self.session.document.setlist());
-        let current = self.session.document.current_song_name();
-        let Some(at) = songs.iter().position(|name| name == current) else {
-            return;
-        };
-        let last = songs.len().saturating_sub(1);
-        let stepped = at.saturating_add_signed(isize::try_from(by).unwrap_or_default()).min(last);
-        if stepped != at {
-            self.load_song(stepped);
         }
     }
 

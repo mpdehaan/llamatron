@@ -26,6 +26,7 @@ import { forgetLights } from './lights';
 import { power } from './shell/Boot';
 import { ContextBar } from './shell/ContextBar';
 import { DragBlock } from './shell/DragBlock';
+import { MessageBox } from './shell/MessageBox';
 import { PageFrame } from './shell/PageFrame';
 import { Sidebar } from './shell/Sidebar';
 import { Dropdown } from './shell/Subwindow';
@@ -64,14 +65,15 @@ const ShownContextBar = memo(ContextBar);
 const ShownPageFrame = memo(PageFrame);
 const ShownDropdown = memo(Dropdown);
 
-/** The window: one glass, with the bar of buttons, the line over the page, and under them the sidebar beside the page. */
+/** The window: one glass, with the bar of buttons, the line over the page, and under them the sidebar beside the page;
+ * and over them the message told. */
 function Window({ regions, drag }: { regions: Regions; drag: UiDragDescription | null }) {
   const typeSize = regions.top_bar?.type_size_percent ?? DECLARED_TYPE_SIZE;
   return (
     <>
       <div class={WINDOW_GLASS}>
         <ShownTopBar bar={regions.top_bar} />
-        <ShownContextBar bar={regions.context_bar} status={regions.status} />
+        <ShownContextBar bar={regions.context_bar} />
         <div class="middle">
           <ShownSidebar sidebar={regions.sidebar} drag={drag} />
           <main class={GLASS_STACK} style={typeSizeStyle(typeSize)} data-keys={KeyRegionValues.Page}>
@@ -86,6 +88,7 @@ function Window({ regions, drag }: { regions: Regions; drag: UiDragDescription |
             />
           </main>
         </div>
+        <MessageBox status={regions.status} />
       </div>
       <ShownDropdown subwindow={regions.subwindow} />
       <DragBlock drag={drag} pictures={regions.clip_pictures} typeSize={typeSize} />

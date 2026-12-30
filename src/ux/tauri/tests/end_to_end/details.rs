@@ -3,23 +3,29 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A details page on the tour: the first track and clip of each kind and the first scene of Arrange open their own
 //! pages naming them, and a clip's pattern opens over it; a pattern dragged over a clip's patterns is drawn landing
-//! before the row under the pointer; every tab of both of a track's pages shows its own rows;
-//! a tab's columns move in blocks, never cut at the glass's edge; a click on another tab shows it in the same tab box,
-//! a drag on a gauge changes its value, a double click on a gauge or a stepped number opens its box, a stepped value
-//! moves no field, letters typed into a box are each drawn as themselves, a click where nothing is to be clicked gives the keys to the page or the sidebar clicked, and a tab
-//! box taller than the glass shows text arrows that scroll it a line. In the real window alone: a key pressed while
-//! the page slides in acts at once.
+//! before the row under the pointer; every tab of both of a track's pages shows its own rows; a tab's columns move in
+//! blocks, never cut at the glass's edge; a click on another tab shows it in the same tab box, a drag on a gauge
+//! changes its value, a double click on a gauge or a stepped number opens its box, a stepped value moves no field,
+//! letters typed into a box are each drawn as themselves, a click where nothing is to be clicked gives the keys to the
+//! page or the sidebar clicked, and a tab box taller than the glass shows text arrows that scroll it a line. In the
+//! real window alone: a key pressed while the page slides in acts at once.
 
 use std::collections::BTreeMap;
 
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
+use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::dragging::LandingKind;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
+use llamatron_strings::text::labels::{
+    MSG_DETAILS_TAB, MSG_DIRECTION_LABEL, MSG_SET_DEFAULTS_TAB, MSG_SET_INFO_TAB,
+    MSG_SONG_SETTINGS_TAB,
+};
 use llamatron_ux::description::details::UiDetailsDescription;
 use llamatron_ux::testing::constants::{ENGINE_FIELD, TEST_SCENE, TEST_TRACK};
+use llamatron_ux::testing::live_pages::every_page_address;
 use serde::Deserialize;
 
 use crate::arrange::UiDragShown;
@@ -30,7 +36,6 @@ use crate::constants::{
 use crate::dialog_tabs::problems_of_rule;
 use crate::every_page::open;
 use crate::lists::{cursor_after, UiSidebarShown};
-use crate::top_box::SONG_TAB;
 use crate::tour::{kind_of, UiTour};
 use crate::window::UiShown;
 use crate::{lists, menus, UiDoorStep, UiMarkScroll, UiPageDoor, UiScrolledPlace};
@@ -51,8 +56,6 @@ const PAST_THE_EDGE: &str = "Glide step";
 const SHOWN_WHOLE: [&str; 5] = ["Enabled", "Rush", "Drag", "Shorten", LAST_COLUMN];
 /// The layout rule that a chevron's arrow is in the part of its bar in view, by the start of its problems.
 const ARROWS_IN_VIEW_RULE: &str = "56:";
-/// The label of the last row of the Song tab.
-const LAST_SONG_ROW: &str = "Default Preview Instrument";
 /// Clicks of a row's chevron, more than its columns, so that the row is moved to its end.
 const CHEVRON_CLICKS: i32 = 5;
 /// The wide tab's columns before its last.
@@ -64,10 +67,10 @@ const GAUGE: &str = "Rush amount";
 const ENABLED: &str = "Enabled";
 /// Numbers of the set's page, each by its tab and label: the song's Tempo, stepped or typed, and the set's Octave, only
 /// stepped.
-const SET_PAGE_NUMBERS: [(&str, &str); 2] = [("Song", "Tempo"), ("Set", "Octave")];
-/// The set's page's tab holding the set's Description, a box of several lines, and a text typed into it holding each
-/// pair of letters a type joins into one sign: "ff", "fl" and "fi".
-const DESCRIPTION_TAB: &str = "Set";
+const SET_PAGE_NUMBERS: [(&str, &str); 2] =
+    [(MSG_SONG_SETTINGS_TAB, "Tempo"), (MSG_SET_DEFAULTS_TAB, "Octave")];
+/// The set's Description, a box of several lines, and a text typed into it that contains each pair of letters a type
+/// joins into one sign: "ff", "fl" and "fi".
 const DESCRIPTION: &str = "Description";
 const JOINED_LETTERS: &str = "Off, flat fifths";
 /// A switch on a track's page's first tab.
@@ -234,19 +237,22 @@ fn the_tab_boxs_scroll_mark_shows_only_where_it_is_taller_than_the_glass_and_its
     }
 }
 
-/// On the Song tab at the least size and the largest type: the box scrolled to its last row by the cursor stays
-/// scrolled there as the cursor goes on to the page's buttons.
+/// On the Details of the first pattern at the least size and the largest type: the box scrolled to its last row by the
+/// cursor stays scrolled there as the cursor goes on to the page's buttons.
 pub(crate) fn a_scrolled_box_stays_where_it_is_as_the_cursor_leaves_it(tour: &mut UiTour) {
-    open(tour, &PageAddress::SetFile);
+    let is_pattern =
+        |page: &PageAddress| matches!(page, PageAddress::Item { mode: SidebarMode::Patterns, .. });
+    let pattern = every_page_address().into_iter().find(is_pattern);
+    open(tour, &pattern.expect("the tests' set has a pattern"));
     tour.press(&[LARGER_TYPE; STEPS_TO_THE_LARGEST_TYPE]);
-    tour.click(SONG_TAB);
+    tour.click(MSG_DETAILS_TAB);
     // The click opens the row's picker, which ESC closes.
-    tour.click(LAST_SONG_ROW);
+    tour.click(MSG_DIRECTION_LABEL);
     tour.press(&[ESCAPE]);
     let with_cursor = tab_box_scrolled(tour);
     tour.press(&[UP, DOWN, DOWN]);
     let without = tab_box_scrolled(tour);
-    tour.expect(with_cursor > 0.0, "the Song tab's last row is in view without scrolling");
+    tour.expect(with_cursor > 0.0, "the last row of Details is in view without scrolling");
     tour.expect(
         (with_cursor - without).abs() < f64::EPSILON,
         format!("the box is scrolled {with_cursor}, and {without} once the cursor left it"),
@@ -385,7 +391,7 @@ struct UiTypedBox {
 /// are each drawn as themselves, and no element of the page joins them; ESC leaves the box with the text, which Undo
 /// takes out again.
 pub(crate) fn letters_typed_into_a_box_are_each_drawn_alone(tour: &mut UiTour) {
-    tour.click(DESCRIPTION_TAB);
+    tour.click(MSG_SET_INFO_TAB);
     tour.click(DESCRIPTION);
     tour.press(&[ENTER]);
     let typed: UiTypedBox = tour.ask(&UiDoorStep::TypeBox { text: JOINED_LETTERS.into() });

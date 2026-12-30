@@ -197,7 +197,7 @@ impl Navigation {
     /// does, and on Arrange to the clip its cursor is on: that clip's track is the one a pattern is heard through, and its
     /// scale the one a played key is written in.
     pub fn open(&mut self, address: PageAddress) {
-        let shown = self.open_pages.top();
+        let shown = self.open_pages.on_glass();
         let of_shown = || {
             let on_arrange = shown.cursor_clip().filter(|_| shown.address == PageAddress::Arrange);
             let context = on_arrange.map_or_else(|| shown.context.clone(), PageContext::Clip);
@@ -212,8 +212,13 @@ impl Navigation {
     /// Show a page that a cell of the line over the page names, as a person left it where it is open, the cells staying
     /// as they are.
     pub(crate) fn show_named_page(&mut self, address: PageAddress) {
-        let context = self.open_pages.top().context.clone();
+        let context = self.open_pages.on_glass().context.clone();
         self.open_pages.show(address, context);
+    }
+
+    /// Open a page in a window of settings over the page shown, on its first tab.
+    pub(crate) fn open_in_window(&mut self, address: PageAddress) {
+        self.open_pages.show_in_window(address);
     }
 
     /// Whether a page is open over Arrange.

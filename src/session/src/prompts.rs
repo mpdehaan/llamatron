@@ -84,10 +84,10 @@ pub enum CursorAfter {
     NextField,
 }
 
-/// A reply to the prompt shown: YES, with the text its box contains where it has one; the set's changes discarded; a box
-/// of several lines left by ESC or Tab, its text saved as YES does (3502 A), with where the cursor then goes; a choice
-/// of its picker by the key it stores, none for the choice that leaves a field's setting out; or a dialog of its own
-/// answered, its change applied, with the outcome to follow.
+/// A reply to the prompt shown: YES, with the text its box contains where it has one; the set's changes discarded; a
+/// box of several lines left by ESC or Tab, its text saved as YES does (3502 A), with where the cursor then goes; a
+/// choice of its picker by the key it stores, none for the choice that leaves a field's setting out; or a dialog of its
+/// own answered, its change applied, with the outcome to follow.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Reply {
     Yes,

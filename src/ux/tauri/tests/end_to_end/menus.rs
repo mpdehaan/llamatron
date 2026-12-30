@@ -21,10 +21,9 @@ use llamatron_ux::window::UiWindow;
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::constants::{DOWN, ENTER, LIT, RIGHT, SYSTEM_ITEM_EVENTS, TRACK_TABS, UNDO, UP};
+use crate::constants::{DOWN, ENTER, ESCAPE, LIT, RIGHT, SYSTEM_ITEM_EVENTS, TRACK_TABS, UNDO, UP};
 use crate::lists::{choose_mode, close_list, PATTERNS, PATTERNS_KEY};
 use crate::tour::UiTour;
-use crate::window::UiStopReport;
 use crate::{UiDoorStep, UiMarkScroll, UiPageDoor, UiScrolledPlace, UiSubwindowShown};
 
 /// The title of Help, whose first tab is the keys list.
@@ -224,9 +223,8 @@ fn hint_of(id: Command) -> String {
 }
 
 /// From Arrange: Up from the page's top and past the line over it gives the keys to the top bar, on its first button;
-/// Right moves along; Down gives them back and Up brings them to the button left; ENTER on the song's name opens its page,
-/// as a click on it does; the song's ▾ drops down the songs, the current one, then "+ Add", under the song's button;
-/// Export opens a dialog of every export.
+/// Right moves along; Down gives them back and Up brings them to the button left; ENTER on the song's button drops down
+/// the songs, as a click on it does, the current one, then "+ Add", under it; Export opens a dialog of every export.
 pub(crate) fn the_top_bars_buttons_answer_a_click_and_the_keys_from_the_page(tour: &mut UiTour) {
     let song = crate::current_song();
     let buttons: Vec<String> = tour
@@ -246,23 +244,21 @@ pub(crate) fn the_top_bars_buttons_answer_a_click_and_the_keys_from_the_page(tou
         again.as_ref() == buttons.get(1),
         format!("Up comes back to {again:?}, not where it was left"),
     );
-    let settings = format!("{:?}", Command::SongSettings);
-    let to_song = buttons.iter().position(|button| *button == settings).unwrap_or_default();
+    let songs = format!("{:?}", Command::Songs);
+    let to_song = buttons.iter().position(|button| *button == songs).unwrap_or_default();
     tour.press(&vec![RIGHT; to_song.saturating_sub(1)]);
-    tour.press(&["Enter"]);
-    let by_keys = tour.stop();
-    let is_song =
-        |opened: &UiStopReport| !opened.covering.is_on_arrange && opened.shown.text.contains(&song);
-    tour.expect(is_song(&by_keys), format!("ENTER on the song opens {:?}", by_keys.covering));
-    let _: Value = tour.ask(&UiDoorStep::Back);
-    let _: Value = tour.ask(&UiDoorStep::Button { hint: hint_of(Command::SongSettings) });
-    let opened = tour.walk_page(&song);
-    tour.expect(is_song(&opened), format!("the song clicked opens {:?}", opened.covering));
+    tour.press(&[ENTER]);
+    let by_keys: Option<UiSubwindowShown> = tour.ask(&UiDoorStep::Subwindow);
+    tour.expect(
+        by_keys.as_ref().is_some_and(|shown| shown.title == song),
+        format!("ENTER on the song's button opens {by_keys:?}"),
+    );
+    tour.press(&[ESCAPE]);
     the_songs_and_export_open_in_place(tour, &song);
 }
 
-/// The song's ▾ drops down the songs, the current one, then "+ Add", under the song's button; Export opens a dialog of
-/// every export inside the glass.
+/// The song's button drops down the songs, the current one, then "+ Add", under it; Export opens a dialog of every
+/// export inside the glass.
 fn the_songs_and_export_open_in_place(tour: &mut UiTour, song: &str) {
     let _: Value = tour.ask(&UiDoorStep::Button { hint: hint_of(Command::Songs) });
     let songs: Option<UiSubwindowShown> = tour.ask(&UiDoorStep::Subwindow);
@@ -271,9 +267,9 @@ fn the_songs_and_export_open_in_place(tour: &mut UiTour, song: &str) {
     tour.expect(is_song_then_add, format!("the songs, then the row that adds one: {songs:?}"));
     tour.expect(
         songs.is_some_and(|shown| shown.is_in_place && shown.title == song),
-        "the songs stand under the song",
+        "the songs are under the song's button",
     );
-    tour.press(&["Escape"]);
+    tour.press(&[ESCAPE]);
     a_song_of_the_longest_name_shows_whole_in_the_songs_dropdown(tour);
     let _: Value = tour.ask(&UiDoorStep::Button { hint: hint_of(Command::Export) });
     let exported: Option<UiSubwindowShown> = tour.ask(&UiDoorStep::Subwindow);
@@ -283,7 +279,7 @@ fn the_songs_and_export_open_in_place(tour: &mut UiTour, song: &str) {
         is_every_export && exported.is_some_and(|shown| shown.is_in_place),
         "Export opens a dialog of every export inside the glass",
     );
-    tour.press(&["Escape"]);
+    tour.press(&[ESCAPE]);
     tour.stop();
 }
 

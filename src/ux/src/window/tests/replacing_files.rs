@@ -13,6 +13,7 @@ use llamatron_session::input::key::Key;
 use llamatron_strings::synths::MSG_CHANNEL_LABEL;
 
 use super::exporting::{empty_folder, export_into, files_in, short_song_reader};
+use super::global_window::open_midi_settings;
 use super::saving_as::save_as;
 use super::set_page::{save_own_name, saved_path};
 use crate::testing::UiDescriptionReader;
@@ -98,8 +99,8 @@ fn a_file_written_over_stays_whole_until_the_new_one_takes_its_place() {
     let mut window = short_song_reader().into_window();
     window.session.document.use_global_file(GlobalFile::open(&settings));
     let mut reader = UiDescriptionReader::of(window);
-    reader.send(choose(Command::SetSettings));
-    assert!(reader.click(MSG_CHANNEL_LABEL, UiClickCount::Single), "the page shows Channel");
+    open_midi_settings(&mut reader);
+    assert!(reader.click(MSG_CHANNEL_LABEL, UiClickCount::Single), "the window shows Channel");
     reader.press(Key::Character(STEP_UP));
     assert_replaces_whole(&settings, || {
         reader.press(Key::Character(STEP_UP));

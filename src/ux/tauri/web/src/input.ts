@@ -100,8 +100,8 @@ const CLOSING_KEY = 'Escape';
 /** ENTER, which answers a dialog even while its box, such as a file's name, has the caret. */
 const ANSWERING_KEY = 'Enter';
 
-/** Tab, which leaves an area of several lines, where ENTER types a new line and the arrows move along the lines, and the
- * box of a file's name, sent to Rust as ESC is. */
+/** Tab, which leaves an area of several lines, where ENTER types a new line and the arrows move along the lines, and
+ * the box of a file's name, sent to Rust as ESC is. */
 const TAB_KEY = 'Tab';
 
 /** Whether an element is the box a file's name is typed in, whose caret comes and goes only as Rust says that the keys
@@ -341,7 +341,7 @@ function onPointerDown(event: PointerEvent): void {
   }
 }
 
-/** The web engine's own way of taking the caret from a box on a press elsewhere, stopped for the box of a file's name. */
+/** The web engine's own way of taking the caret from a box on a press elsewhere, stopped for a file's name's box. */
 function onMouseDown(event: MouseEvent): void {
   if (isNameBox(document.activeElement) && event.target !== document.activeElement) {
     event.preventDefault();

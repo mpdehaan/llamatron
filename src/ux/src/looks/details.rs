@@ -20,15 +20,13 @@ use llamatron_model::addresses::addressed::SharedRows;
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::bars::Bar;
 use llamatron_model::commands::command::Command;
-use llamatron_model::fields::picker::{FieldPicker, PickerChoice};
+use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::fields::shown_rows::{shown_row, ShownValue};
-use llamatron_model::pages::lists::songs_by_name;
 use llamatron_model::pages::page_tab::{
     PageColumn, PageField, PageList, PageRow, PageTab, PageTable, PageTableColumn, PageTableRow,
-    TabHead, TabSwitch,
+    TabSwitch,
 };
 use llamatron_session::navigation::focus::FieldId;
-use llamatron_strings::text::window::MSG_WINDOW_NEW_SONG_ROW;
 use llamatron_strings::{fill, labels, midi_devices, named, ValueText};
 
 use crate::description::button_bar::UiBarButton;
@@ -48,17 +46,6 @@ use crate::looks::part_panel::{panel_columns, panel_of, tile_columns};
 use crate::looks::part_tabs::part_tab_groups;
 use crate::window::targets::{UiTargetId, UiTargetRange};
 
-/// The set's songs by name, each stored by its name, the current one current, and last the row that adds a song,
-/// which stores nothing.
-fn song_choices(document: &Document) -> FieldPicker {
-    let songs = songs_by_name(document.setlist());
-    let current = songs.iter().position(|name| name == document.current_song_name());
-    let keys = songs.iter().cloned().map(Some).chain(std::iter::once(None)).collect();
-    let rows = songs.into_iter().chain(std::iter::once(MSG_WINDOW_NEW_SONG_ROW.to_string()));
-    let choices = rows.map(PickerChoice::from_name).collect();
-    FieldPicker { title: None, choices, current: current.unwrap_or_default(), keys, above: None }
-}
-
 /// How many place numbers the page has given out, from the first of its range.
 #[derive(Default)]
 pub(super) struct UiDetailsNumbers {
@@ -73,14 +60,15 @@ impl UiDetailsNumbers {
     }
 }
 
-/// A page of the model's tabs.
+/// A page of the model's tabs, and the bars of buttons under them.
 pub struct UiSourcedPage {
     pub tabs: Vec<PageTab>,
+    pub bars: &'static [&'static Bar],
 }
 
 /// The page as the open set shows it on the tab of a name, else on its first, the cursor on the tab shown, its tab box
-/// as tall as the longest of the tabs with the same buttons under them, so that those buttons are in one place from
-/// tab to tab, but on a page of tiles, whose buttons are above them; None for a page of no tabs.
+/// as tall as the longest of its tabs, so that the buttons under them are in one place from tab to tab, but on a page
+/// of tiles, whose buttons are above them; None for a page of no tabs.
 pub fn describe_sourced_page(
     page: &UiSourcedPage,
     name: Option<TabName>,
@@ -89,8 +77,7 @@ pub fn describe_sourced_page(
     let chosen = page.tabs.iter().position(|tab| Some(tab.name) == name).unwrap_or(0);
     let shown = page.tabs.get(chosen)?;
     let has_buttons_under = shown.above_tabs.is_empty();
-    let with_its_buttons = page.tabs.iter().filter(|tab| tab.buttons == shown.buttons);
-    let mut measured = with_its_buttons.filter(|_| has_buttons_under);
+    let mut measured = page.tabs.iter().filter(|_| has_buttons_under);
     let longest = measured.clone().map(|tab| lines_showing(tab, document)).max();
     let mut numbers = UiDetailsNumbers::default();
     let above_tabs = boxes_above_tabs(shown, document, &mut numbers);
@@ -118,7 +105,7 @@ pub fn describe_sourced_page(
         groups,
         tab_buttons,
         cursor,
-        bars: shown.buttons,
+        bars: page.bars,
         table,
         remarks: shown.remarks.iter().map(ToString::to_string).collect(),
         artwork: shown.artwork.clone(),
@@ -184,8 +171,8 @@ fn groups_above_columns(
 ) -> Vec<UiColumnGroupDescription> {
     let lines: Vec<_> = tab.lines.iter().map(|line| line_fields(line, document, numbers)).collect();
     let header = lines.iter().any(|line| !line.is_empty()).then(|| header_group(&lines));
-    let mut top =
-        tab.head.as_ref().map_or_else(Vec::new, |head| head_fields(head, document, numbers));
+    let name = tab.typed_name.as_ref().map(|name| name_field(name, numbers.target()));
+    let mut top: Vec<_> = name.into_iter().collect();
     top.extend(row_fields(&tab.top, document, numbers));
     let top = (!top.is_empty())
         .then(|| UiColumnGroupDescription::new(vec![column_of(None, top, UiColumnFrame::Unboxed)]));
@@ -350,10 +337,7 @@ fn line_rows(line: &[PageField]) -> Vec<PageRow> {
 /// fewest lines its columns take, its list among the first group of its columns; a blank line under each of them but a
 /// line of fields with another under it; and its table under them.
 fn lines_showing(tab: &PageTab, document: &Document) -> u32 {
-    let head = tab.head.as_ref().map_or(0, |head| {
-        let fields = head_fields(head, document, &mut UiDetailsNumbers::default());
-        fields.iter().map(UiFieldDescription::lines).sum()
-    });
+    let name_line = u32::from(tab.typed_name.is_some());
     let lines_of = |column: &&PageColumn| {
         let fewest = u32::try_from(column.fewest_lines).unwrap_or(u32::MAX);
         match row_lines(&column.rows, document) {
@@ -370,7 +354,7 @@ fn lines_showing(tab: &PageTab, document: &Document) -> u32 {
     }
     let line_count = |line: &Vec<PageField>| u32::from(row_lines(&line_rows(line), document) > 0);
     let lines = tab.lines.iter().map(line_count).sum();
-    let top = head + row_lines(&tab.top, document);
+    let top = name_line + row_lines(&tab.top, document);
     let groups = [lines, top].into_iter().chain(columns);
     let shown: Vec<u32> = groups.filter(|lines| *lines > 0).collect();
     let gaps = u32::try_from(shown.len().saturating_sub(1)).unwrap_or(u32::MAX);
@@ -467,25 +451,12 @@ fn tab_labels(
     page.tabs.iter().enumerate().zip(types).map(label).collect()
 }
 
-/// The fields of what stands first above a tab's columns: the current song's choice where the page offers it, then the
-/// page's name, typed in a field of its own.
-fn head_fields(
-    head: &TabHead,
-    document: &Document,
-    numbers: &mut UiDetailsNumbers,
-) -> Vec<UiFieldDescription> {
-    let (TabHead::Name(name) | TabHead::CurrentSong(name)) = head;
-    let mut named = |label: &str, control: UiFieldControl, id: FieldId| {
-        let subject = UiFieldSubject::of(id);
-        UiFieldDescription::edited(numbers.target(), label.to_string(), control, subject)
-            .with_value(name.clone())
-    };
-    let songs = matches!(head, TabHead::CurrentSong(_)).then(|| {
-        let control = UiFieldControl::Choice { choices: Some(song_choices(document)) };
-        named(labels::MSG_ACTIVE_SONG_LABEL, control, FieldId::CurrentSong)
-    });
-    let own = named(labels::MSG_NAME_LABEL, UiFieldControl::Typed, FieldId::Name);
-    songs.into_iter().chain([own]).collect()
+/// The field that the name of what a tab shows is typed in.
+fn name_field(name: &str, target: UiTargetId) -> UiFieldDescription {
+    let subject = UiFieldSubject::of(FieldId::Name);
+    let label = labels::MSG_NAME_LABEL.to_string();
+    UiFieldDescription::edited(target, label, UiFieldControl::Typed, subject)
+        .with_value(name.to_string())
 }
 
 /// The measure of a column of rows, whether each shows or not.

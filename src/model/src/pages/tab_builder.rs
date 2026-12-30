@@ -73,11 +73,6 @@ impl TabBuilder {
     }
 
     /// The tabs built, in order.
-    pub(crate) fn tabs_mut(&mut self) -> &mut [PageTab] {
-        &mut self.tabs
-    }
-
-    /// The tabs built, in order.
     pub fn into_tabs(self) -> Vec<PageTab> {
         self.tabs
     }

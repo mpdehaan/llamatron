@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The set's settings, each declared once, and where they stand: in the file's order, and on the Global/File Settings
-//! page's Set tab, its settings that describe the set apart from the defaults its patterns and clips take. The set
-//! stands on its own, so its rows need nothing around it.
+//! The set's settings, each declared once, and where they are placed: in the file's order, and on two tabs, those that
+//! describe the set separate from the defaults its patterns and clips take. The set is in nothing else, so its rows
+//! need nothing around it.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::control::{ControlKind, TextArea};
@@ -118,7 +118,8 @@ impl HasLayout for Setlist {
         Setlist { settings, sections: Vec::new() }
     }
 
-    /// The set's settings in the file's order, and its page's Set tab.
+    /// The set's settings in the file's order, and their tabs: what the set is, and what its patterns and clips take
+    /// where they say nothing.
     fn layout() -> ObjectLayout<Setlist> {
         let general = vec![TITLE.id(), AUTHOR.id(), DESCRIPTION.id(), PROTECTED.id()];
         let starting = vec![
@@ -140,10 +141,9 @@ impl HasLayout for Setlist {
             ObjectSetting::of(&EMPTY_PATTERN_GROUPS),
             ObjectSetting::of(&PROTECTED),
         ];
-        ObjectLayout::filed(entries).tab(
-            tabs::SET,
-            vec![(labels::MSG_GENERAL_HEADING, general), (labels::MSG_DEFAULTS_HEADING, starting)],
-        )
+        ObjectLayout::filed(entries)
+            .tab(tabs::SET_INFO, vec![(labels::MSG_GENERAL_HEADING, general)])
+            .tab(tabs::SET_DEFAULTS, vec![(labels::MSG_DEFAULTS_HEADING, starting)])
     }
 }
 

@@ -11,10 +11,12 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use llamatron_model::commands::bars::SIDEBAR_FOOT;
+use llamatron_model::commands::command::Command;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::dragging::LandingKind;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_tests::sets::every_set;
+use llamatron_ux::actions::hint;
 use llamatron_ux::description::arrange::UiArrangeDescription;
 use llamatron_ux::description::page::UiPageDescription;
 use llamatron_ux::testing::{window_of, UiDescriptionReader};
@@ -419,12 +421,11 @@ fn a_drop_between_two_places_lands_on_the_nearer(tour: &mut UiTour, shown: &str)
     );
 }
 
-/// A set file dropped on the window and opened, the question whether to go on without saving the set open answered
-/// with its first answer, Yes, where it asks.
+/// A set file dropped on the window and opened, without saving the changes of the set open where it has some.
 pub(crate) fn open_dropped(tour: &mut UiTour, set: &Path) {
     let _: Value = tour.ask(&UiDoorStep::DropFile { path: set.to_path_buf() });
     if tour.ask::<Option<Value>>(&UiDoorStep::Subwindow).is_some() {
-        tour.press(&[ENTER]);
+        let _: Value = tour.ask(&UiDoorStep::Button { hint: hint(Command::Discard) });
     }
 }
 

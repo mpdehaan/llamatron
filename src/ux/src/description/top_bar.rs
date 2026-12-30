@@ -10,15 +10,16 @@ use ts_rs::TS;
 use crate::description::button_bar::UiBarButton;
 use crate::window::glass::UiGlassColor;
 
-/// Whether the box's look is switched off by its power key, the bar's last; from the bar's left, the set's file name,
-/// the set's buttons, the song's button and the buttons of the sidebar's lists; and the buttons filling from the bar's
-/// right, the keys list and the power key last. The keys' cursor is on the button of an action while the keys are on the
-/// bar.
+/// Whether the box's look is switched off by its power key; from the bar's left, the set's file name with the button of
+/// the global settings joined to it, the set's buttons, the song's button and the buttons of the sidebar's lists; and
+/// the buttons filling from the bar's right, those that play last. The keys' cursor is on the button of an action while
+/// the keys are on the bar.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiTopBarDescription {
     pub is_off: bool,
     pub set_name: String,
+    pub global_button: Option<UiBarButton>,
     pub set_buttons: Vec<UiBarButton>,
     pub song: UiSongButton,
     pub list_buttons: Vec<UiBarButton>,
@@ -30,12 +31,10 @@ pub struct UiTopBarDescription {
     pub type_size_percent: i64,
 }
 
-/// The current song's button, split in two: its main part shows the song's name and opens the song's settings page;
-/// its ▾ drops down the set's songs.
+/// The current song's button: the song's name, and the button, which drops down the set's songs.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiSongButton {
     pub name: String,
-    pub settings: Option<UiBarButton>,
-    pub songs: Option<UiBarButton>,
+    pub button: Option<UiBarButton>,
 }

@@ -120,13 +120,13 @@ loads, a mark turns inside Open and in place of the track's light on Arrange,
 and the track plays through its old instrument. You can pick another plugin
 meanwhile. Once the plugin has loaded, the track plays through it and the
 plugin's own window opens; Undo takes the pick back. A plugin that turns out to
-be an effect is refused on the status line, and the Plugin field goes back to
+be an effect is refused in a message, and the Plugin field goes back to
 what it was; so is a plugin that cannot be loaded, as "Plugin cannot be loaded
 (Surge XT)".
 
 A plugin built only for Intel Macs also plays on a Mac with Apple Silicon. It
-needs Rosetta, Apple's program that runs Intel programs. Without Rosetta, the
-status line says so, as "Surge XT requires Rosetta", and nothing changes.
+needs Rosetta, Apple's program that runs Intel programs. Without Rosetta, a
+message says so, as "Surge XT requires Rosetta", and nothing changes.
 
 If you press Play while a plugin instrument or a
 [plugin effect](synths/EFFECTS.md#plugin-vst3) of the song is still loading,

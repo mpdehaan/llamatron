@@ -82,6 +82,7 @@ pub const MSG_NO_FILE_CRUMB: &str = "(unsaved set)";
 pub struct PageName;
 
 impl PageName {
+    pub const GLOBAL: &'static str = "Global";
     pub const SONGS: &'static str = "Songs";
     pub const PATTERNS: &'static str = "Patterns";
     pub const SCALES: &'static str = "Scales";
@@ -139,12 +140,14 @@ pub const MSG_STEP_SIZE_LABEL: &str = "Step size";
 pub const MSG_DEFAULT_OCTAVE_LABEL: &str = "Octave";
 pub const MSG_DEFAULT_DRUM_OCTAVE_LABEL: &str = "Drum octave";
 pub const MSG_NEW_SET_BUTTON: &str = "New";
-pub const MSG_SAVE_AS_BUTTON: &str = "Save As";
-pub const MSG_SET_TAB: &str = "Set";
-pub const MSG_GLOBAL_TAB: &str = "Global";
-pub const MSG_SONG_TAB: &str = "Song";
-/// The Song tab's choice of the song that Arrange and Draws edit.
-pub const MSG_ACTIVE_SONG_LABEL: &str = "Active song";
+/// The tabs of the page of the song: the set's two, then the song's two.
+pub const MSG_SET_INFO_TAB: &str = "Set Info";
+pub const MSG_SET_DEFAULTS_TAB: &str = "Set Defaults";
+pub const MSG_SONG_INFO_TAB: &str = "Song Info";
+pub const MSG_SONG_SETTINGS_TAB: &str = "Song Settings";
+/// The tabs of the window Global.
+pub const MSG_AUDIO_TAB: &str = "Audio";
+pub const MSG_MIDI_TAB: &str = "MIDI";
 pub const MSG_GENERAL_HEADING: &str = "General";
 pub const MSG_DEFAULTS_HEADING: &str = "Defaults";
 pub const MSG_PROTECTED_LABEL: &str = "Protected";
@@ -209,7 +212,7 @@ pub const MSG_MASTER_LABEL: &str = "Master";
 pub const MSG_VERSION_LABEL: &str = "Version";
 pub const MSG_REAL_TIME_LABEL: &str = "Real time";
 pub const MSG_EMPTY_PATTERN_GROUPS_LABEL: &str = "Empty pattern groups";
-/// The Global tab's group of where the sound comes out: the device, "System default" where none is chosen, and the pair
+/// The Audio tab's group of where the sound comes out: the device, "System default" where none is chosen, and the pair
 /// of its outputs, such as 3 & 4, with what follows a pair that the device does not have; and how many samples it takes
 /// at once.
 pub const MSG_AUDIO_OUTPUT_HEADING: &str = "Audio Output";
@@ -218,7 +221,7 @@ pub const MSG_OUTPUTS_LABEL: &str = "Outputs";
 pub const MSG_OUTPUT_PAIR: &str = "{first} & {other}";
 pub const MSG_OUTPUTS_NOT_CONNECTED: &str = "{name} (not connected)";
 pub const MSG_BUFFER_LABEL: &str = "Buffer";
-/// The Global tab's group of what a MIDI keyboard plugged into the computer does: the input it is, the channel it is
+/// The MIDI tab's group of what a MIDI keyboard plugged into the computer does: the input it is, the channel it is
 /// heard on, whether its keys write into a pattern, whether written notes sound, and how loud its keys sound.
 pub const MSG_MIDI_INPUT_HEADING: &str = "MIDI Input";
 pub const MSG_AUDITION_VELOCITY_LABEL: &str = "Audition velocity";

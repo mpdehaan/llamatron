@@ -2,10 +2,11 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The tour of every part the built-in synth offers, each chosen on a track's Instrument page as a person chooses it,
-//! with a stop showing its settings; and pictures of the songs dropped down, Help's keys list, the Export dialog and an
-//! export's progress, and stops on Arrange while the song plays. The parts are every kind's registry walked (the
-//! oscillator types, envelopes, filters, amps, effects, modulators and drum machines), each chosen in the first picker
-//! that offers it on a track of a kind: the tests' melodic track, and a track of each kind the drums' `+` offers, added.
+//! with a stop showing its settings; and pictures of the songs dropped down, the window Global, Help's keys list, the
+//! Export dialog and an export's progress, and stops on Arrange while the song plays. The parts are every kind's
+//! registry walked (the oscillator types, envelopes, filters, amps, effects, modulators and drum machines), each chosen
+//! in the first picker that offers it on a track of a kind: the tests' melodic track, and a track of each kind the
+//! drums' `+` offers, added.
 
 use std::collections::BTreeSet;
 use std::time::{Duration, Instant};
@@ -15,6 +16,7 @@ use llamatron_model::commands::command::Command;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::input::key::Key;
+use llamatron_strings::text::labels::{PageName, MSG_AUDIO_TAB, MSG_MIDI_TAB};
 use llamatron_synthesis::drums::machines;
 use llamatron_synthesis::effects;
 use llamatron_synthesis::synth::sound::NOT_A_NAME;
@@ -356,15 +358,21 @@ fn every_group_of_a_part_is_reached_in_the_least_window(tour: &mut UiTour, name:
     });
 }
 
-/// From Arrange: pictures of the songs dropped down, Help's keys list and the Export dialog, each closed by ESC; and
-/// on each glass color, stops on Arrange while the song plays, the cursor on the scene that plays and then on the next,
-/// stopped after.
+/// From Arrange: pictures of the songs dropped down, the Export dialog, each tab of the window Global and Help's keys
+/// list, each closed by ESC; and on each glass color, stops on Arrange while the song plays, the cursor on the scene
+/// that plays and then on the next, stopped after.
 fn the_top_bars_dropdown_and_dialogs_and_arrange_playing_show(tour: &mut UiTour) {
     for (command, name) in [(Command::Songs, SONGS_PICTURE), (Command::Export, EXPORT_PICTURE)] {
         let _: Value = tour.ask(&UiDoorStep::Button { hint: hint(command) });
         tour.picture_named(name);
         tour.press(&[ESCAPE]);
     }
+    let _: Value = tour.ask(&UiDoorStep::Button { hint: hint(Command::GlobalSettings) });
+    for tab in [MSG_AUDIO_TAB, MSG_MIDI_TAB] {
+        tour.click(tab);
+        tour.picture_named(&format!("{} {tab}", PageName::GLOBAL));
+    }
+    tour.press(&[ESCAPE]);
     tour.press(&[HELP_KEY]);
     tour.picture_named(KEYS_LIST_PICTURE);
     tour.press(&[ESCAPE]);

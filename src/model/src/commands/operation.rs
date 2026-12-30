@@ -37,11 +37,11 @@ use crate::pages::own_editors::EditedSetting;
 /// kind; a clip dragged from its cell onto another; the place of Arrange a pattern is dragged onto; a row of the list a
 /// target shows, counted from 0; the place of a new track, after a track or last, with whether it goes among the drums;
 /// the place of a new scene, after a scene or last; a part of a sound to put back; a kit's voice of a sound, counted
-/// from 1; an instrument, by its key; the set's file as the program knows it; a set file to open over it, by its path; a
-/// file, or a folder of files, to write at a path; a group of patterns by its name; the kinds of export the program
+/// from 1; an instrument, by its key; the set's file as the program knows it; a set file to open over it, by its path;
+/// a file, or a folder of files, to write at a path; a group of patterns by its name; the kinds of export the program
 /// offers; the note the piano roll's cursor is on; a note dragged on the piano roll; the hit a kit's grid's cursor is
-/// on; a step of a pattern with what is written to its rows; a setting edited on its own editor, or typed in a box where
-/// no page shows it; or an object a person fills in before it changes the set.
+/// on; a step of a pattern with what is written to its rows; a setting edited on its own editor, or typed in a box
+/// where no page shows it; or an object a person fills in before it changes the set.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Target {
     Song,

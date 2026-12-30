@@ -66,7 +66,7 @@ settings, and the last holds its [Fades](#fades). `Tab` shows the next tab,
 | --- | --- |
 | Name | Renames the pattern, with `ENTER` |
 | Size | The number of steps, from 1 to 4096 |
-| Step size | How long a step is. By default it is the set's, on the [Set tab](MODEL.md#set-tab), shown with `(from set)`. |
+| Step size | How long a step is. By default it is the set's, on the [Set Defaults](MODEL.md#set-defaults) tab, shown with `(from set)`. |
 | Time signature | The pattern's own time signature. By default it is the song's, shown with `(from song)`. |
 | Grouping | How the beats of a bar gather into groups of 2 and 3, such as 2+2+3 or 3+2+2 in 7/8. While the pattern plays in the song's time signature, it is by default the song's, shown with `(from song)`. In a time signature of its own, it is by default the meter's usual grouping. |
 | Entry size | How long a note placed on the roll is. By default it is the song's, shown with `(from song)`, else one step. |
@@ -298,7 +298,7 @@ draws, and the line under the roll gives no gate.
 
 The Roll opens with `C1` as its lowest row and as much of octave 1 above it as
 fits. The rows outside octave 1 are lightly shaded, and take notes as the
-others do. A set with another [Drum octave](MODEL.md#set-tab) opens and
+others do. A set with another [Drum octave](MODEL.md#set-defaults) opens and
 shades its drums' rolls by that octave.
 
 ## Grid
@@ -446,10 +446,10 @@ the play head again, so it scrolls away from the cursor once more.
 | --- | --- |
 | Opened from a clip | That clip's track |
 | Played by a track in the song | The first such track on Arrange, from the left |
-| Not played by any track | The [Default Preview Instrument](MODEL.md#song-tab), which by default is the Basic oscillators, a MechaDrum kick or a MechaDrum kit, by the pattern's kind |
+| Not played by any track | The [Default Preview Instrument](MODEL.md#song-settings), which by default is the Basic oscillators, a MechaDrum kick or a MechaDrum kit, by the pattern's kind |
 
 It plays in the scale of the first clip that uses it, or in the song's. If the
-instrument cannot sound, the message above the page says why.
+instrument cannot sound, a message over the page says why.
 
 ## Manipulate
 

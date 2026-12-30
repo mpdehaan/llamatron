@@ -98,7 +98,7 @@ fn play(window: &mut UiWindow, notes: &[u8]) {
     }
 }
 
-/// A global setting changed as a person's edit on the Global tab changes it.
+/// A global setting changed as a person's edit in the window Global changes it.
 fn set_global<K: ValueKind>(window: &mut UiWindow, setting: &'static Setting<K>, value: K::Value) {
     let edited = window.session.edit(|scope, _| Ok(scope.global.set(setting, Some(value))?));
     edited.expect("a value it takes");

@@ -22,13 +22,14 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_strings::text::errors::ERR_CANT_DELETE_TITLE;
 use llamatron_strings::text::labels::{
-    PageName, MSG_GROOVE_LABEL, MSG_NO_GROOVE_LABEL, MSG_SONG_OPTION,
+    PageName, MSG_GROOVE_LABEL, MSG_NO_GROOVE_LABEL, MSG_SONG_OPTION, MSG_SONG_SETTINGS_TAB,
 };
 use llamatron_strings::text::marks::MSG_SCENE_OR_SONG_GROOVE_SHOWN;
 
 use crate::description::list::UiListRow;
 use crate::looks::lists::shown_mode;
 use crate::testing::constants::{ADD_KEY, COPY_ITEM_KEY, TEST_SCENE, TEST_TRACK};
+use crate::testing::live_pages::click_tab;
 use crate::testing::{
     box_input, click_button, click_sidebar_row, item_names, key_stroke, press_keys,
     UiDescriptionReader,
@@ -371,6 +372,7 @@ fn the_groove_named_none_shows_as_no_groove_in_the_list_on_its_page_and_as_a_son
     assert_eq!(name.as_deref(), Some(MSG_NO_GROOVE_LABEL), "the groove's place on the line");
     window.show_arrange();
     window.open_song_settings();
+    click_tab(&mut window, MSG_SONG_SETTINGS_TAB);
     let page = window.describe_page();
     let UiPageDescription::Details(song) = &*page else { panic!("a song's page") };
     let groove = song.fields().find(|field| field.label == MSG_GROOVE_LABEL).expect("a Groove");
@@ -399,9 +401,16 @@ fn listed_grooves(reader: &mut UiDescriptionReader) -> Vec<String> {
 }
 
 /// What the picker of a page's Groove offers, by its labels, in its order: the page opened by a double click on a place
-/// of Arrange, the picker by a click on its Groove; the picker and the page closed after.
-fn offered_grooves(reader: &mut UiDescriptionReader, place: &Focus) -> Vec<String> {
+/// of Arrange, on a tab where the Groove is not on the first, the picker by a click on its Groove; the picker and the
+/// page closed after.
+fn offered_grooves(
+    reader: &mut UiDescriptionReader,
+    place: &Focus,
+    tab: Option<&str>,
+) -> Vec<String> {
     assert!(reader.click_place(place, UiClickCount::Double), "{place:?} opens its page");
+    let is_on_tab = tab.is_none_or(|tab| reader.click(tab, UiClickCount::Single));
+    assert!(is_on_tab, "the page of {place:?} has the tab {tab:?}");
     assert!(
         reader.click(MSG_GROOVE_LABEL, UiClickCount::Single),
         "the page of {place:?} shows a Groove"
@@ -423,14 +432,15 @@ fn a_groove_picker_offers_no_groove_once_then_the_grooves_by_name() {
     assert_eq!(listed.first().map(String::as_str), Some(MSG_NO_GROOVE_LABEL), "{listed:?}");
     let scene = reader.scene_header(TEST_SCENE).expect("Arrange shows the scene");
     let track = reader.track_header(TEST_TRACK).expect("Arrange shows the track");
-    for (place, from_above) in [
-        (Focus::Corner, None),
-        (scene, Some(MSG_SONG_OPTION)),
-        (track, Some(MSG_SCENE_OR_SONG_GROOVE_SHOWN)),
+    for (place, tab, from_above) in [
+        (Focus::Corner, Some(MSG_SONG_SETTINGS_TAB), None),
+        (scene, None, Some(MSG_SONG_OPTION)),
+        (track, None, Some(MSG_SCENE_OR_SONG_GROOVE_SHOWN)),
     ] {
         let above: Vec<String> = from_above.map(str::to_string).into_iter().collect();
         let expected = [above, listed.clone()].concat();
-        assert_eq!(offered_grooves(&mut reader, &place), expected, "the picker of {place:?}");
+        let offered = offered_grooves(&mut reader, &place, tab);
+        assert_eq!(offered, expected, "the picker of {place:?}");
     }
 }
 
@@ -529,33 +539,6 @@ fn the_pages_delete_deletes_the_pages_item_and_the_foots_the_lists_row() {
     click_button(&mut window, KeyRegion::Page, Command::Delete);
     assert!(!scales(&window).contains(page_scale), "the page's Delete deletes the page's scale");
     assert!(scales(&window).contains(&other), "and leaves the row's");
-}
-
-/// The song's page has its own Delete, which deletes the song it shows, asking first, one step of the history, the
-/// sidebar's row left as it is; the foot's Delete stays the row's.
-#[test]
-fn the_songs_page_deletes_its_song_by_its_own_delete() {
-    let mut window = wizard_window();
-    let songs = window.session.document.setlist().song_names().len();
-    window.add_song();
-    press_keys(&mut window, &[Key::Enter]);
-    let added = window.session.document.current_song_name().to_string();
-    assert_eq!(window.session.document.setlist().song_names().len(), songs + 1);
-    show_mode(&mut window, SidebarMode::Patterns);
-    let pattern = shown_names(&window).first().cloned().expect("the set has patterns");
-    click_sidebar_row(&mut window, &pattern);
-    window.perform(choose(Command::SongSettings));
-    assert!(page_buttons(&mut window).contains(&Command::Delete), "the song's page has Delete");
-    let before = setlist(&window);
-    click_button(&mut window, KeyRegion::Page, Command::Delete);
-    assert!(window.has_answer(), "Delete asks first");
-    press_keys(&mut window, &[Key::Enter]);
-    assert!(window.session.document.setlist().song(&added).is_none(), "YES deletes the song");
-    assert!(
-        window.session.document.setlist().pattern(&pattern).is_some(),
-        "the row's pattern stays"
-    );
-    assert_one_step(&mut window, &before, "deleting the song from its page");
 }
 
 /// The page of each sidebar mode's first row has a Copy button under it exactly where the list copies its item, a

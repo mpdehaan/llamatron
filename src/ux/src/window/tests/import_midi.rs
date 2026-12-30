@@ -142,7 +142,7 @@ fn ctrl_i_asks_for_a_midi_file_from_arrange_and_from_another_page() {
     reader.press(IMPORT_MIDI_KEY);
     assert!(asks_for_midi_file(&reader), "from Arrange");
     reader.press(Key::Escape);
-    reader.send(choose(Command::SetSettings));
+    reader.send(choose(Command::SongSettings));
     assert!(
         matches!(reader.page(), Some(UiPageDescription::Details(_))),
         "the set's page is shown"

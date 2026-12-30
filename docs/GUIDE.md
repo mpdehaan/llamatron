@@ -66,7 +66,7 @@ the page shown.
 | Object | Where to find it | Page |
 | --- | --- | --- |
 | Sets and songs | The gear in Arrange's top left corner, and the song's name at the top | [Model](MODEL.md) |
-| Where the sound comes out | The gear in Arrange's top left corner, on the Global tab | [Audio Output](MODEL.md#audio-output) |
+| Where the sound comes out | The gear beside the set's file name at the top | [Audio Output](MODEL.md#audio-output) |
 | The arrangement | Arrange, the page llamatron opens on | [Arrange](ARRANGE.md) |
 | Patterns | Patterns in the top bar, `Ctrl+P` | [Patterns](PATTERNS.md) |
 | Scenes | A scene's name on Arrange | [Scenes](SCENES.md) |

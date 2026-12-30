@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! An export written: the open set's current song played into clips from a seed drawn afresh, which its sound also
-//! takes, and written as a kind of export: the kind's one file at a path, or its several files into a folder, each named
-//! from the set's file and the song; a file of the same name written over.
+//! takes, and written as a kind of export: the kind's one file at a path, or its several files into a folder, each
+//! named from the set's file and the song; a file of the same name written over.
 
 use std::path::{Path, PathBuf};
 

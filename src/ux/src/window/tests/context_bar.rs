@@ -107,7 +107,7 @@ pub(super) fn on_sidebars_scale() -> UiDescriptionReader {
 /// The set's page.
 fn on_set_page() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
-    reader.send(choose(Command::SetSettings));
+    reader.send(choose(Command::SongSettings));
     reader
 }
 

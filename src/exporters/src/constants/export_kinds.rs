@@ -31,9 +31,9 @@ enum ExportSource {
     Sound,
 }
 
-/// A kind of export as the table stores it: its key, its command, the job its file or its folder is asked by, the file it
-/// writes, by the song's name, or its files' pattern where it writes several, the word the status names it by, and what
-/// it is made from.
+/// A kind of export as the table stores it: its key, its command, the job its file or its folder is asked by, the file
+/// it writes, by the song's name, or its files' pattern where it writes several, the word the status names it by, and
+/// what it is made from.
 struct ExportRow {
     key: &'static str,
     command: Command,

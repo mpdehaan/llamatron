@@ -254,7 +254,7 @@ impl CommandDispatcher {
             CommandAction::Navigate(Move::Back)
                 if key.is_none() && host.session().has_settings_window() =>
             {
-                host.session().close_dialog();
+                host.session().close_settings_window();
             }
             CommandAction::Navigate(to) => host.navigate(to, step_by(key)),
             CommandAction::Playback(request) if host.session().is_on(request) => {

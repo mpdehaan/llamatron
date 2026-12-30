@@ -78,7 +78,7 @@ static KEY_TABLE: [(Command, CommandKeys); 83] = [
     (Command::DrawsMode, CommandKeys::new(&[Key::Control('d')])),
     (Command::GroovesMode, CommandKeys::new(&[Key::Control('r')])),
     (Command::BackToArrange, CommandKeys::new(&[Key::Control('a')])),
-    (Command::SetSettings, CommandKeys::new(&[Key::Control('f')])),
+    (Command::GlobalSettings, CommandKeys::new(&[Key::Control('f')])),
     (Command::Export, CommandKeys::new(&[Key::Control('x')])),
     (Command::GlassColor, CommandKeys::new(&[Key::Control('k')])),
     (Command::InsertScene, CommandKeys::new(&[Key::Character('i')])),

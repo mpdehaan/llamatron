@@ -27,6 +27,11 @@ use crate::window::input::{UiOutsidePress, UiPointerPress};
 use crate::window::picker::{picker_row_at, UiPicker, UiPickerFrame};
 use crate::window::UiWindow;
 
+/// Whether a prompt asks whether to save the set before it is left.
+fn is_asked_on_leaving(prompt: &PromptState) -> bool {
+    prompt.dialog().file.as_ref().is_some_and(|file| file.discard.is_some())
+}
+
 impl UiWindow {
     /// Whether a dialog is shown over the page: one of the session's own, or the prompt waiting's.
     pub(crate) fn has_subwindow(&self) -> bool {
@@ -47,8 +52,8 @@ impl UiWindow {
         open.into_iter().filter(|is_open| *is_open).count()
     }
 
-    /// Whether the dialog shown takes an answer, YES or NO, OK or Cancel: one that fills in an object's settings, one that
-    /// asks for a file, or the prompt's question or box.
+    /// Whether the dialog shown takes an answer, YES or NO, OK or Cancel: one that fills in an object's settings, one
+    /// that asks for a file, or the prompt's question or box.
     pub(crate) fn has_answer(&self) -> bool {
         match self.session.dialog() {
             Some(dialog) => matches!(dialog, OpenDialog::Settings(_) | OpenDialog::Files(_)),
@@ -73,28 +78,28 @@ impl UiWindow {
             }
             (Some(OpenDialog::Progress(progress)), _) => Some(progress_subwindow(progress)),
             (Some(OpenDialog::Files(dialog)), _) => Some(folder_subwindow(dialog)),
-            (None, Some(prompt)) => {
-                self.prompt_subwindow(prompt).map(|asked| match prompt.file_dialog() {
+            (None, Some(prompt)) => self.prompt_subwindow(prompt).map(|asked| {
+                let folder = prompt.file_dialog().filter(|_| !is_asked_on_leaving(prompt));
+                match folder {
                     Some(dialog) => folder_subwindow(dialog).with_question(asked),
                     None => asked.with_alone(self.is_leaving_set(prompt)),
-                })
-            }
-            (None, None) => None,
+                }
+            }),
+            (None, None) => self.page_window(),
         };
         described.unwrap_or(UiSubwindowDescription::Closed)
     }
 
-    /// Whether a prompt is asked as a person leaves the set, by quitting or for a new one: whether to save it, or what
-    /// saving it asks first.
+    /// Whether a prompt is asked as a person leaves the set, by quitting, for a new one or for another: whether to save
+    /// it, or what saving it asks first.
     fn is_leaving_set(&self, prompt: &PromptState) -> bool {
-        let can_discard = prompt.dialog().file.as_ref().is_some_and(|file| file.discard.is_some());
-        can_discard || self.session.after_saving().is_some()
+        is_asked_on_leaving(prompt) || self.session.after_saving().is_some()
     }
 
     /// The prompt waiting described: a question under its title with its lines; a field asked by its picker, in a
-    /// dropdown under what it opened from, over its dialog where that is a dialog's field, or in a dialog titled as its
-    /// prompt; any other field by a box titled as its prompt, taking at most the characters its row declares. None where
-    /// a dropdown's field is not shown.
+    /// dropdown under what it opened from, over the dialog or the window of settings that the field is in, or in a
+    /// dialog titled as its prompt; any other field by a box titled as its prompt, taking at most the characters its
+    /// row declares. None where a dropdown's field is not shown.
     fn prompt_subwindow(&self, prompt: &PromptState) -> Option<UiSubwindowDescription> {
         let dialog = prompt.dialog();
         let Some(row) = self.session.prompted_row() else {
@@ -126,7 +131,11 @@ impl UiWindow {
             Some(Dropdown::DialogField(dialog)) => {
                 settings_subwindow(dialog, &self.session.document).with_dropdown(list)
             }
-            _ => list,
+            Some(Dropdown::Field(_) | Dropdown::Cell(_)) => match self.page_window() {
+                Some(window) => window.with_dropdown(list),
+                None => list,
+            },
+            Some(Dropdown::Songs) | None => list,
         })
     }
 
@@ -157,7 +166,7 @@ impl UiWindow {
     /// Open Help on a tab, over the page whose keys it lists; with any dialog shown, F1 or F3 pressed again, leave it
     /// instead.
     pub(crate) fn open_or_close_help(&mut self, tab: TabName) {
-        if self.has_subwindow() {
+        if self.has_subwindow() || self.session.has_settings_window() {
             return self.leave_dialog();
         }
         self.help_lists = Some(UiHelpDialog::of(self));

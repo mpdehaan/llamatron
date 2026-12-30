@@ -18,9 +18,9 @@ use llamatron_model::pages::track_half::TrackHalf;
 use crate::navigation::focus::Focus;
 
 /// A page, by what it shows: Arrange; a track's Track or Instrument page by the track's id and the half of its header
-/// that opens it, a scene's by its id, a clip's by its track's
-/// and scene's ids; the set's page; the page of a row of one of the sidebar's lists, by the list's mode and the row's
-/// name; the page a setting is edited on of its own, by the setting; and, for the speed harness alone, the stress table.
+/// that opens it, a scene's by its id, a clip's by its track's and scene's ids; the set's page; the global settings';
+/// the page of a row of one of the sidebar's lists, by the list's mode and the row's name; the page a setting is edited
+/// on of its own, by the setting; and, for the speed harness alone, the stress table.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PageAddress {
     Arrange,
@@ -28,6 +28,7 @@ pub enum PageAddress {
     Scene { scene: SceneId },
     Clip { track: TrackId, scene: SceneId },
     SetFile,
+    Global,
     Item { mode: SidebarMode, name: String },
     OwnEditor(EditedSetting),
     StressTable,
@@ -56,6 +57,7 @@ impl PageAddress {
         match self {
             PageAddress::Arrange | PageAddress::StressTable => None,
             PageAddress::SetFile => Some(PageObject::Set),
+            PageAddress::Global => Some(PageObject::Global),
             PageAddress::Item { mode, name } => item(mode, name),
             PageAddress::OwnEditor(edited) => PageObject::showing(scope, &edited.rows.address()),
             &PageAddress::Track { track, half } => Some(half.object(TrackRef { id: track })),

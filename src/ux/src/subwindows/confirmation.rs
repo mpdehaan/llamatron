@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The prompt waiting described on the glass as a confirmation, a question answered by its buttons or a text typed in its
-//! box; and a dialog that only tells something.
+//! The prompt waiting described on the glass as a confirmation, a question answered by its buttons or a text typed in
+//! its box; and a dialog that only tells something.
 
 use llamatron_core::editing::text_limit::TextLimit;
 use llamatron_model::commands::bars::CONFIRM_BUTTONS;
@@ -25,9 +25,9 @@ use crate::window::targets::{UiTargetId, UiTargetRange};
 const TYPING_ANSWERS: AnswerTitles =
     AnswerTitles { accept: ActionTitle::OK, refuse: ActionTitle::CANCEL };
 
-/// The prompt waiting in a confirmation: its title over its lines, the box containing the prompt's text where it has one,
-/// in the prompt's area, taking at most the characters its limit says, and YES and NO, or OK and Cancel
-/// under a box, the cursor on the prompt's answer button; one about a file as `file_question` draws it.
+/// The prompt waiting in a confirmation: its title over its lines, the box containing the prompt's text where it has
+/// one, in the prompt's area, taking at most the characters its limit says, and YES and NO, or OK and Cancel under
+/// a box, the cursor on the prompt's answer button; one about a file as `file_question` draws it.
 pub fn confirmation_subwindow(
     title: &str,
     lines: &[String],
@@ -59,8 +59,8 @@ fn plain_dialog(
     UiSubwindowDescription::dialog(title, UiSubwindowStyle::Plain, lines_look(lines), buttons)
 }
 
-/// A question about a file: its icon and its title in a dark title bar, its line with the file's name underlined, and its
-/// buttons under its own titles.
+/// A question about a file: its icon and its title in a dark title bar, its line with the file's name underlined, and
+/// its buttons under its own titles.
 fn file_question(dialog: &Dialog, file: &FileQuestion) -> UiSubwindowDescription {
     let mut buttons = enabled_buttons(dialog.buttons);
     title_answers(&mut buttons, file.titles);

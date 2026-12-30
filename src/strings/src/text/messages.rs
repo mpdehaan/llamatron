@@ -32,8 +32,6 @@ pub static MSG_GROUP_USED_IN_CLIPS: &[&str] =
     &["Warning: patterns are used in {count} clip", "Warning: patterns are used in {count} clips"];
 pub const MSG_ALSO_DELETES_CLIPS: &str = "This also deletes its {count} clip(s).";
 pub const MSG_SONG_SCALE_TITLE: &str = "Song scale";
-pub const MSG_UNSAVED_TITLE: &str = "Continue without saving?";
-pub const MSG_UNSAVED_CONTINUE: &str = "This set has unsaved changes, which will be lost.";
 pub const MSG_STARTED_NEW: &str = "started a new set";
 pub const MSG_SAVED: &str = "saved {path}";
 pub const MSG_FILE_UNCHANGED: &str = "no changes to save: {path} is up to date";
@@ -142,7 +140,6 @@ pub const MSG_LISTENING: &str = "listening to ({name}) through track ({track})";
 pub const MSG_LISTENING_IN_SCALE: &str = "listening to ({name}) in {scale}";
 pub const MSG_LISTENING_TO_PATTERN: &str = "listening to ({name})";
 pub const MSG_STARTS_AT_NEXT_BAR: &str = "{what} starts at the next bar";
-pub const MSG_STOPPED: &str = "stopped";
 pub const MSG_LIVE_EDIT_NOT_HEARD: &str = "the edit cannot be heard while playing: {problem}";
 /// What the status line says of a plugin picked or played: an effect where a synth is wanted, one that cannot be
 /// loaded, one built for Intel on a Mac without Rosetta, and one whose process stopped by itself (3990 A).

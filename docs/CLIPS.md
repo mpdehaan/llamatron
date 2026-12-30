@@ -137,7 +137,7 @@ Exports ignore it.
 | "Off" | Nothing starts, and the track is silent until something is launched. |
 
 By default it comes from Follow action on the
-[Set tab](MODEL.md#set-tab), shown as `With Scene (from set)`.
+[Set Defaults](MODEL.md#set-defaults) tab, shown as `With Scene (from set)`.
 
 A scene is done when every clip that does not loop has finished. A scene whose
 clips all loop plays until something else is launched. If the scene below has

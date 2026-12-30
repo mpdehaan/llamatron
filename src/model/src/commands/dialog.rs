@@ -31,8 +31,8 @@ pub struct Dialog {
     pub file: Option<FileQuestion>,
 }
 
-/// What a question about a file shows besides its lines: the icon in its title, the file's name, which its lines say, and
-/// the titles of its answers, with that of the answer that discards the set's changes where it has one.
+/// What a question about a file shows besides its lines: the icon in its title, the file's name, which its lines say,
+/// and the titles of its answers, with that of the answer that discards the set's changes where it has one.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FileQuestion {
     pub icon: Option<Icon>,

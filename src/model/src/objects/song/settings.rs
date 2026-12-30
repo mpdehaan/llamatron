@@ -129,8 +129,8 @@ impl<'a> HasLayout<SongContext<'a>> for Song {
         Song::from_settings(settings)
     }
 
-    /// The song's settings in the file's order, and its page's Song tab: under its name what describes it, its
-    /// description, genre and subgenre, over the settings that change the music.
+    /// The song's settings in the file's order, and their tabs: what describes it, its description, genre and subgenre,
+    /// and the settings that change the music.
     fn layout() -> ObjectLayout<Song, SongContext<'a>> {
         let music = vec![
             TEMPO.id(),
@@ -184,8 +184,9 @@ impl<'a> HasLayout<SongContext<'a>> for Song {
         ])
         .with_tab(SettingsTab {
             top: vec![DESCRIPTION.id(), GENRE.id(), SUBGENRE.id()],
-            ..SettingsTab::new(tabs::SONG, vec![(labels::MSG_PLAYING_HEADING, music)])
+            ..SettingsTab::new(tabs::SONG_INFO, Vec::new())
         })
+        .tab(tabs::SONG_SETTINGS, vec![(labels::MSG_PLAYING_HEADING, music)])
     }
 }
 

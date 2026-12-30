@@ -17,7 +17,7 @@ use llamatron_model::objects::instrument::{Instrument, SOUND_ENGINE};
 use llamatron_playback::plugins::{find_plugins_in, offer_installed_plugins};
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::KeyRegion;
-use llamatron_strings::labels::{MSG_ACTIVE_SONG_LABEL, MSG_NAME_LABEL, MSG_PLUGIN_LABEL};
+use llamatron_strings::labels::{MSG_NAME_LABEL, MSG_PLUGIN_LABEL};
 use llamatron_strings::marks::MSG_NONE_SHOWN;
 use llamatron_test_plugins::{
     load_count, make_bundle, pause_loading, received_notes, resume_loading, test_folder,
@@ -145,7 +145,7 @@ fn a_plugin_synth_plays_on_as_its_song_is_renamed() {
     rename_song(&mut reader);
     check_through_undo_and_redo(&mut reader, |reader, step| {
         let name = if step == "Undo" { old_name.as_str() } else { NEW_NAME };
-        assert_eq!(reader.value(MSG_ACTIVE_SONG_LABEL), Some(name), "the song's name, {step}");
+        assert_eq!(reader.value(MSG_NAME_LABEL), Some(name), "the song's name, {step}");
         check_synth_plays_on(reader, &folder, step);
     });
 }

@@ -55,17 +55,26 @@ fn walk_to(reader: &mut UiDescriptionReader, plus: &Focus) {
     panic!("{way:?} never reaches {plus:?}");
 }
 
+/// The box for a new song's name, opened by Ctrl+N in the songs' dropdown.
+pub(super) fn ask_new_song(reader: &mut UiDescriptionReader) {
+    reader.send(choose(Command::Songs));
+    reader.press(ADD_KEY);
+    assert_eq!(reader.subwindow_title(), Some(MSG_NEW_SONG_PROMPT));
+}
+
+/// A song of this name added from the songs' dropdown.
+pub(super) fn add_song(reader: &mut UiDescriptionReader, name: &str) {
+    ask_new_song(reader);
+    assert!(reader.type_in_box(name));
+    reader.press(Key::Enter);
+}
+
 /// In the songs' dropdown Ctrl+N asks a new song's name, as its last row does, and OK turns to the song.
 #[test]
 fn ctrl_n_in_the_songs_dropdown_adds_a_song() {
     let mut reader = UiDescriptionReader::new();
-    reader.send(choose(Command::Songs));
-    reader.press(ADD_KEY);
-    assert_eq!(reader.subwindow_title(), Some(MSG_NEW_SONG_PROMPT));
-    assert!(reader.type_in_box(NEW_SONG));
-    reader.press(Key::Enter);
-    let song = reader.top_bar().map(|bar| bar.song.name.clone());
-    assert_eq!(song.as_deref(), Some(NEW_SONG));
+    add_song(&mut reader, NEW_SONG);
+    assert_eq!(reader.song_name(), NEW_SONG);
 }
 
 /// In the sidebar's Scales a plain A adds nothing, and Ctrl+N adds a scale, the cursor on it.

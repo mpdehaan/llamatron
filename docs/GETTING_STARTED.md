@@ -14,7 +14,7 @@ Start llamatron from the project folder:
 ```
 
 llamatron plays through the computer's default sound output until you choose
-another on the settings page. See [Audio Output](MODEL.md#audio-output). To play
+another in the Global window. See [Audio Output](MODEL.md#audio-output). To play
 through another output for one run only, name it as llamatron starts:
 
 ```
@@ -186,7 +186,8 @@ also opens the clip's scene, track and instrument.
 ```mermaid
 flowchart TD
     ArrangePage["Arrange"]
-    SetPage["Global/File Settings: Global, Set and Song tabs"]
+    GlobalWindow["Global"]
+    SetPage["Settings: Set Info, Set Defaults, Song Info and Song Settings tabs"]
     ClipPage["Clip"]
     ScenePage["Scene"]
     TrackPage["Track"]
@@ -196,7 +197,8 @@ flowchart TD
     MixerPage["Mixer"]
     DrawPage["Draw"]
     GroovePage["Groove"]
-    ArrangePage -- "the gear, Ctrl+F, the song's name" --> SetPage
+    ArrangePage -- "the gear at the top, Ctrl+F" --> GlobalWindow
+    ArrangePage -- "the gear in the top left corner" --> SetPage
     ArrangePage -- "a clip" --> ClipPage
     ArrangePage -- "a scene's name" --> ScenePage
     ArrangePage -- "a track's header, upper half" --> TrackPage
@@ -237,7 +239,7 @@ Saving or exporting over another file asks first. Opening, starting a new set
 and quitting ask first when there are unsaved changes.
 
 The demos are protected and cannot be saved over. Type another name to save a
-copy. Protect any other set with the Protected setting on the Set tab.
+copy. Protect any other set with Protected on the Set Info tab.
 
 If another program changed the file since it was opened, saving asks first.
 A file that cannot be opened is refused in the message over the page, and the
@@ -250,10 +252,10 @@ set.
 
 ### 1. Check Song Settings
 
-Start `llamatron` with no file. Click the song's name, `song-1`, at the top,
-or the gear in Arrange's top left corner, to open the song's settings:
+Start `llamatron` with no file. Click the gear in Arrange's top left corner, and
+then the Song Settings tab, to open the song's settings:
 
-![A song's settings](screenshots/song.png)
+![A song's settings](screenshots/song_settings.png)
 
 By default, a new song is 120 BPM in C major. The picture shows a demo's
 song. Change the tempo with `[` and `]` on Tempo, or press `ENTER` and type a
