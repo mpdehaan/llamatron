@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page's tests, through its test door. The tours (`tour.rs`), tests side by side, each run the built page
 //! headless, with no window, in Playwright's WebKit (`src/ux/tauri/web/headless_page.mjs`), started once, its calls
-//! answered by the program's own calls on Tauri's test runtime: `make -f Makefile.dev test-page`. Those that need the real window open it, so
-//! they are ignored and run only by `make -f Makefile.dev test-window`, never in the check.
+//! answered by the program's own calls on Tauri's test runtime. The check runs them. Those that need the real window
+//! open it, so they are ignored and run only by `make -f Makefile.dev test-window`, never in the check.
 
 #[path = "../common/mod.rs"]
 mod common;
@@ -87,6 +87,8 @@ use llamatron_ux::description::drag::UiDragLook;
 use llamatron_ux::description::list::UiListRow;
 use llamatron_ux::description::page::UiPageDescription;
 use llamatron_ux::description::sidebar::UiSidebarDescription;
+#[cfg(test)]
+use llamatron_ux::lights::UiLightReport;
 use llamatron_ux::testing::constants::{ENGINE_FIELD, TEST_SCENE, TEST_TRACK};
 use llamatron_ux::testing::{test_window, UiDescriptionReader};
 use llamatron_ux::window::constants::STRESS_TABLE_OPTION;
@@ -100,11 +102,13 @@ use serde_json::{json, Value};
 use tauri::test::MockRuntime;
 use tauri::{App, Manager, WebviewWindow};
 
+#[cfg(test)]
+use crate::constants::LIGHTS_CALL;
 use crate::constants::{
     BROWSERS, BROWSERS_VARIABLE, BUILT_PAGE, HEADLESS_PAGE, NODE, PICTURES_WINDOW,
 };
 #[cfg(test)]
-use crate::pictures::UiPictures;
+use crate::pictures::{UiMotion, UiPictures};
 
 /// The window program's configuration, which declares the window's least size.
 const WINDOW_CONFIG: &str = include_str!("../../tauri.conf.json");
@@ -490,6 +494,7 @@ pub struct UiPageDoor {
     failing: Option<&'static str>,
     quits: usize,
     pictures: UiPictures,
+    motion: UiMotion,
 }
 
 #[cfg(test)]
@@ -537,7 +542,8 @@ impl UiPageDoor {
         let steps = program.stdin.take();
         let answers = BufReader::new(program.stdout.take().expect("its output")).lines();
         let pictures = UiPictures::from_environment();
-        UiPageDoor { program, steps, answers, calls, failing: None, quits: 0, pictures }
+        let motion = UiMotion::Still;
+        UiPageDoor { program, steps, answers, calls, failing: None, quits: 0, pictures, motion }
     }
 
     /// A line written to the page.
@@ -582,6 +588,9 @@ impl UiPageDoor {
             self.quits += 1;
             common::call(window, DESCRIBE_CALL, json!({}))
         });
+        if let (LIGHTS_CALL, Ok(lights)) = (call.cmd.as_str(), &answered) {
+            self.motion = motion_of(lights);
+        }
         let result = match answered {
             Ok(value) => json!({ "ok": value }),
             Err(failure) => json!({ "error": failure }),
@@ -596,10 +605,15 @@ impl UiPageDoor {
         self.ask(&UiDoorStep::Press { keys, count })
     }
 
-    /// The page pictured as it stands, where a record of the window is being made and the test has not pictured the
-    /// look yet, under the name of what it shows.
-    pub fn picture(&mut self, look: &str, name: &str) {
-        if let Some(path) = self.pictures.path_of_new(look, name) {
+    /// Whether anything on the page moved when it last asked for its lights.
+    pub(crate) fn motion(&self) -> UiMotion {
+        self.motion
+    }
+
+    /// The page pictured as it is now, where a record of the window is being made and the test has not pictured the
+    /// look yet, under the name of what it shows and whether that moves.
+    pub(crate) fn picture(&mut self, look: &str, name: &str, motion: UiMotion) {
+        if let Some(path) = self.pictures.path_of_new(look, name, motion) {
             let _: String = self.ask(&UiDoorStep::Picture { path });
         }
     }
@@ -616,6 +630,19 @@ impl UiPageDoor {
                     .unwrap_or_else(|_| panic!("the door's answer reads as expected: {answer}"));
             }
         }
+    }
+}
+
+/// Whether anything moves, by the page's lights as they were sent to it: something plays or blinks, or the page still
+/// shows the output of what last played.
+#[cfg(test)]
+fn motion_of(lights: &Value) -> UiMotion {
+    let lights =
+        UiLightReport::deserialize(lights).expect("the lights read as the page reads them");
+    if lights.is_moving || lights.output.is_some() {
+        UiMotion::Moving
+    } else {
+        UiMotion::Still
     }
 }
 

@@ -299,7 +299,8 @@ impl UiTour {
             vec![state.to_string(), kind_of(&report.covering.caption), tab.unwrap_or_default()],
             shown.labels.clone(),
         ];
-        self.door.picture(&look.concat().join(KEY_JOIN), &self.place);
+        let motion = self.door.motion();
+        self.door.picture(&look.concat().join(KEY_JOIN), &self.place, motion);
         report
     }
 
@@ -311,11 +312,12 @@ impl UiTour {
         report
     }
 
-    /// A dropdown or dialog standing open, named by what it shows: its picture in the record, once a tour, the rules of
-    /// the window as a whole, which hold with nothing open over the page, left to the stops.
+    /// An open dropdown or dialog, named by what it shows: its picture in the record, once a tour, the rules of the
+    /// window as a whole, which apply with nothing open over the page, left to the stops.
     pub(crate) fn picture_named(&mut self, name: &str) {
         self.place = name.to_string();
-        self.door.picture(name, name);
+        let motion = self.door.motion();
+        self.door.picture(name, name, motion);
     }
 
     /// What the page shows while it is listened to, pictured under its name on the first glass color, and on each

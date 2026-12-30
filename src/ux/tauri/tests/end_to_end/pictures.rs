@@ -9,9 +9,16 @@ use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::{env, fs, thread};
 
-use llamatron_ux::window::constants::PICTURES_VARIABLE;
+use llamatron_ux::window::constants::{MOVING_PICTURE_END, PICTURES_VARIABLE};
 
-use crate::constants::PICTURE_EXTENSION;
+use crate::constants::PICTURE_END;
+
+/// Whether what a picture shows moves by itself, as where a song plays, so that no two runs picture it the same.
+#[derive(Clone, Copy)]
+pub(crate) enum UiMotion {
+    Still,
+    Moving,
+}
 
 /// The pictures one test takes: its folder in the record being made, none in any other run, and the looks pictured.
 pub(crate) struct UiPictures {
@@ -27,9 +34,14 @@ impl UiPictures {
         UiPictures { folder, looks: BTreeSet::new() }
     }
 
-    /// Where the picture of a look is saved, by the name of what it shows; none where no record is being made or the
-    /// test has pictured the look already.
-    pub(crate) fn path_of_new(&mut self, look: &str, name: &str) -> Option<PathBuf> {
+    /// Where the picture of a look is saved, by the name of what it shows and whether that moves; none where no record
+    /// is being made or the test has pictured the look already.
+    pub(crate) fn path_of_new(
+        &mut self,
+        look: &str,
+        name: &str,
+        motion: UiMotion,
+    ) -> Option<PathBuf> {
         let folder = self.folder.as_ref()?;
         if !self.looks.insert(look.to_string()) {
             return None;
@@ -37,7 +49,11 @@ impl UiPictures {
         fs::create_dir_all(folder).expect("the test's folder of pictures is made");
         let file: String =
             name.chars().map(|c| if c.is_alphanumeric() { c } else { '_' }).collect();
-        let path = folder.join(file).with_extension(PICTURE_EXTENSION);
+        let end = match motion {
+            UiMotion::Still => PICTURE_END,
+            UiMotion::Moving => MOVING_PICTURE_END,
+        };
+        let path = folder.join(file + end);
         assert!(!path.exists(), "two looks are pictured under one name: {name}");
         Some(path)
     }

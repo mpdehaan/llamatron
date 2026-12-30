@@ -11,8 +11,6 @@ use std::process::{Command, ExitCode};
 use std::{env, fs};
 
 use llamatron_checks::command_line::MISUSED;
-use llamatron_strings::named;
-use llamatron_strings::text::fill;
 use llamatron_ux::window::constants::PICTURES_VARIABLE;
 
 use crate::constants::records::{
@@ -24,9 +22,7 @@ use crate::record_comparison::{compare_descriptions, compare_pictures};
 use crate::recorded_passes::forget_passes;
 use crate::shell_command::repository;
 use crate::test_times::{exit_code, problem_at};
-use crate::text::{
-    MSG_NO_PICTURES_OF_MAIN, MSG_NO_RECORD_OF_MAIN, MSG_PICTURES_OF_MAIN, MSG_WINDOW_SAME,
-};
+use crate::text::{MSG_NO_PICTURES_OF_MAIN, MSG_NO_RECORD_OF_MAIN, MSG_WINDOW_SAME};
 use crate::work_lanes::WorkLanes;
 
 /// The record of the window as the files are now: the digest of what its tests read, and, where the page itself has
@@ -170,14 +166,11 @@ impl MainRecord {
 
     /// Say which pictures of a record differ from main's, and of which commit main's are.
     fn compare_pictures(&self, own: &Path) {
-        let Some((_, commit)) = &self.pictures else {
-            println!("{MSG_NO_PICTURES_OF_MAIN}");
-            return;
-        };
-        let words = [(fill::NAME, commit.as_str().into())];
-        println!("{}", named(MSG_PICTURES_OF_MAIN, &words));
-        if let Some(mains) = self.pictures() {
-            compare_pictures(&mains, own);
+        match &self.pictures {
+            Some((folder, commit)) => {
+                compare_pictures((&records_folder().join(folder), commit), own);
+            }
+            None => println!("{MSG_NO_PICTURES_OF_MAIN}"),
         }
     }
 }

@@ -437,7 +437,7 @@ impl UiWindow {
             drag,
         };
         #[cfg(test)]
-        {
+        if !self.session.has_export() {
             let lights = self.lights();
             let pictures = self.part_pictures.requested_entries();
             self.record.write_description(&description, pictures, &lights);

@@ -23,9 +23,9 @@ pub(crate) const PICTURES_FOR_PROGRAM: &str = "scratch/pictures_for_program";
 pub(crate) const TAKEN_PICTURES: &str = "pictures";
 /// How the walks of the page run by themselves.
 pub(crate) const RUN_WALKS: [&str; 2] = [RUN, "walks"];
-/// How far apart the web engine draws one color from run to run, in steps of a pixel's red, green and blue: it rounds a
-/// tinted area's colors up in one run and down in the next.
-pub(crate) const ROUNDED_BY: u8 = 1;
+/// How far apart the web engine draws one color from run to run at most, in steps of a pixel's red, green and blue: it
+/// rounds a tinted area's colors up in one run and down in the next.
+pub(crate) const ROUNDED_BY: u8 = 2;
 /// The ending of the file of a test's descriptions, and the file of the threads with no name, whose entries interleave
 /// from run to run.
 pub(crate) const DESCRIPTION_END: &str = ".jsonl";
@@ -34,7 +34,7 @@ pub(crate) const UNNAMED: &str = "unnamed.jsonl";
 /// comparison reads in its place, so that records of two worktrees compare.
 pub(crate) const WORKTREES: &str = "scratch/worktrees/";
 pub(crate) const WORKTREE: &str = "WORKTREE";
-/// The path under which the comparison lists the number of a test's entries, and the most characters it prints of a
+/// What the comparison reads as a value that only one test shows, in the other, and the most characters it prints of a
 /// value.
-pub(crate) const ENTRIES: &str = "entries";
+pub(crate) const NOTHING: &str = "null";
 pub(crate) const SHOWN_LENGTH: usize = 90;

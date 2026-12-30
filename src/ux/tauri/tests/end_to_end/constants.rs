@@ -7,12 +7,12 @@
 pub(crate) const HEADLESS_PAGE: &str = "web/headless_page.mjs";
 pub(crate) const NODE: &str = "node";
 pub(crate) const BUILT_PAGE: &str = "web/dist";
-/// Where Playwright keeps its browsers, fetched by `make -f Makefile.dev test-page` into the scratch folder, and the
-/// variable that tells it so.
+/// The folder in the scratch folder that Playwright's browsers are in, fetched by `make -f Makefile.dev
+/// install-page-browser`, and the variable that tells it so.
 pub(crate) const BROWSERS: &str = "../../../scratch/playwright-browsers";
 pub(crate) const BROWSERS_VARIABLE: &str = "PLAYWRIGHT_BROWSERS_PATH";
-/// The kind of file a picture is saved as.
-pub(crate) const PICTURE_EXTENSION: &str = "png";
+/// How the file of a picture ends that shows nothing moving.
+pub(crate) const PICTURE_END: &str = ".png";
 /// The names the Roll's, the Grid's and the Kit's pictures on every glass color start with.
 pub(crate) const ROLL_PICTURES: &str = "roll";
 pub(crate) const GRID_PICTURES: &str = "grid";

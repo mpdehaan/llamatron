@@ -1,9 +1,10 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The record of the window's tests: while `RECORD_VARIABLE` names a folder, every description the window gives, its
-//! lights, the pictures of an instrument's parts and each list of what the engine was asked for are written there in
-//! order, one line an entry, one file a test, which the check compares with those of main.
+//! The record of the window's tests: while `RECORD_VARIABLE` names a folder, every description the window gives but
+//! those of an export under way, its lights, the pictures of an instrument's parts and each list of what the engine was
+//! asked for are written there in order, one line an entry, one file a test, which the check compares with those of
+//! main.
 
 use std::collections::BTreeSet;
 use std::fs::OpenOptions;
@@ -13,15 +14,16 @@ use std::path::{Path, PathBuf};
 
 use llamatron_drawing::part_drawing::PartDrawing;
 use llamatron_drawing::part_picture_request::{MadePartPictures, PartPictureRequest};
+use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
 use serde::Serialize;
 
 use crate::description::window::UiWindowDescription;
 use crate::lights::UiLightReport;
 use crate::testing::constants::{
-    DESCRIPTION_ENTRY, PICTURE_NAMES_ENTRY, RECORD_EXTENSION, REQUESTS_ENTRY, UNNAMED,
+    DESCRIPTION_ENTRY, LIGHTS_ENTRY, PICTURE_NAMES_ENTRY, RECORD_EXTENSION, REQUESTS_ENTRY, UNNAMED,
 };
-use crate::window::constants::{LIGHTS_ENTRY, PART_PICTURE_ENTRY, RECORD_VARIABLE};
+use crate::window::constants::{PART_PICTURE_ENTRY, RECORD_VARIABLE};
 use crate::window::engine_request::UiEngineRequest;
 
 /// What one window wrote to the record: the system's items of its last description, and the names of the pictures.
@@ -35,7 +37,8 @@ impl UiWindowRecord {
     /// A description and the lights beside it written to the record. The pictures that a thread draws are not written
     /// in it but once each, on a line of their own under a name for what they are made from, and the names of those
     /// that the instrument shown asks for are written after it. A description that brings nothing but such pictures is
-    /// not written, nor is a description's number.
+    /// not written, nor is a description's number, nor what follows the time: the lights while anything plays or
+    /// blinks, and that Play is lit, which ends when a note heard once does.
     pub(crate) fn write_description<'a>(
         &mut self,
         description: &UiWindowDescription,
@@ -48,6 +51,12 @@ impl UiWindowRecord {
         let names: Vec<String> = pictures.map(|entry| self.write_picture(entry)).collect();
         let mut described = UiWindowDescription { revision: 0, ..description.clone() };
         described.part_pictures.retain(|_, drawing| !matches!(drawing, PartDrawing::Pictures(_)));
+        let bar_buttons = described.top_bar.iter_mut().flat_map(|bar| &mut bar.buttons);
+        for play in bar_buttons.filter(|button| button.action == Command::Play) {
+            if play.availability == Availability::Active {
+                play.availability = Availability::Enabled;
+            }
+        }
         let nothing_new = UiWindowDescription {
             system_items_taken: self.system_items_taken.clone(),
             chord_keys: described.chord_keys.clone(),
@@ -60,7 +69,9 @@ impl UiWindowRecord {
         if !names.is_empty() {
             write_entry(PICTURE_NAMES_ENTRY, &as_json(&names));
         }
-        write_entry(LIGHTS_ENTRY, &as_json(lights));
+        if lights.clock.is_none() && !lights.is_moving {
+            write_entry(LIGHTS_ENTRY, &as_json(lights));
+        }
         self.system_items_taken = described.system_items_taken;
     }
 

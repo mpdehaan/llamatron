@@ -267,15 +267,12 @@ pub(crate) const MSG_NO_RECORD_OF_MAIN: &str =
     "the window is compared with nothing: main has no record of it before the next landing";
 pub(crate) const MSG_NO_PICTURES_OF_MAIN: &str =
     "the pictures of the window are compared with nothing: main has none before the next landing";
-pub(crate) const MSG_PICTURES_OF_MAIN: &str =
-    "the pictures of the window beside main's, which are of its commit {name}:";
 pub(crate) const MSG_RECORD_EMPTY: &str = "a record of the window contains no test's descriptions";
 pub(crate) const MSG_RECORD_DESCRIPTIONS_DIFFER: &str = "descriptions differ: {name}";
-pub(crate) const MSG_RECORD_LIGHTS_DIFFER: &str = "lights alone differ: {name}";
 pub(crate) const MSG_RECORD_ONLY_BEFORE: &str = "only before: {name}";
 pub(crate) const MSG_RECORD_ONLY_AFTER: &str = "only after: {name}";
-pub(crate) const MSG_RECORD_PICTURE_TIMES: &str =
-    "left out, differing only in when a picture of a sound's part arrived: {count} tests";
+pub(crate) const MSG_RECORD_MOMENTS_DIFFER: &str =
+    "tests that show the same at other moments, as where something plays: {count}: {name}";
 pub(crate) const MSG_RECORD_PLACES: &str =
     "where descriptions and requests differ, each with its tests and the first of them:";
 pub(crate) const MSG_RECORD_PLACE: &str =
@@ -286,7 +283,8 @@ pub(crate) const MSG_PICTURE_ONLY_AFTER: &str = "only after";
 pub(crate) const MSG_PICTURE_OF_ANOTHER_SIZE: &str = "another size";
 pub(crate) const MSG_PICTURE_PIXELS: &str =
     "{count} pixels, from {left} to {last} across and {start} to {end} down, by {most} at most";
-pub(crate) const MSG_RECORD_PICTURES_COMPARED: &str = "{count} of {total} pictures differ";
+pub(crate) const MSG_RECORD_PICTURES_COMPARED: &str =
+    "of {total} pictures, {count} differ from those of main's commit {name}, and {more} of something that moves";
 
 pub(crate) const MSG_TIME_TEST_ARGUMENTS: &str = "PROGRAM [ARGUMENT ...]";
 pub(crate) const MSG_TIME_TEST: &str =

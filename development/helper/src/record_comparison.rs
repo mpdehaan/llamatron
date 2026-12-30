@@ -4,24 +4,26 @@
 //! Two records of the window compared: which tests' descriptions and engine requests differ and at which values, and
 //! which pictures of the tours' stops differ and where on them.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_synthesis::dsp::threads::map_on_threads;
-use llamatron_ux::window::constants::{LIGHTS_ENTRY, PART_PICTURE_ENTRY};
+use llamatron_ux::window::constants::{MOVING_PICTURE_END, PART_PICTURE_ENTRY};
 use resvg::tiny_skia::Pixmap;
 use serde_json::Value;
 
-use crate::constants::records::{ENTRIES, ROUNDED_BY, SHOWN_LENGTH, UNNAMED, WORKTREE, WORKTREES};
+use crate::constants::records::{
+    DESCRIPTION_END, NOTHING, ROUNDED_BY, SHOWN_LENGTH, UNNAMED, WORKTREE, WORKTREES,
+};
 use crate::records::{file_names, pictures};
 use crate::text::{
     MSG_PICTURE_OF_ANOTHER_SIZE, MSG_PICTURE_ONLY_AFTER, MSG_PICTURE_ONLY_BEFORE,
-    MSG_PICTURE_PIXELS, MSG_RECORD_DESCRIPTIONS_DIFFER, MSG_RECORD_EMPTY, MSG_RECORD_LIGHTS_DIFFER,
-    MSG_RECORD_ONLY_AFTER, MSG_RECORD_ONLY_BEFORE, MSG_RECORD_PICTURES_COMPARED,
-    MSG_RECORD_PICTURE_DIFFERS, MSG_RECORD_PICTURE_TIMES, MSG_RECORD_PLACE, MSG_RECORD_PLACES,
+    MSG_PICTURE_PIXELS, MSG_RECORD_DESCRIPTIONS_DIFFER, MSG_RECORD_EMPTY,
+    MSG_RECORD_MOMENTS_DIFFER, MSG_RECORD_ONLY_AFTER, MSG_RECORD_ONLY_BEFORE,
+    MSG_RECORD_PICTURES_COMPARED, MSG_RECORD_PICTURE_DIFFERS, MSG_RECORD_PLACE, MSG_RECORD_PLACES,
 };
 
 /// The bytes of a picture's pixel.
@@ -38,15 +40,14 @@ struct ChangedValue {
 /// each path.
 type ChangedValues = BTreeMap<String, ChangedValue>;
 
-/// What two records of one test differ in: what is shown or asked for, at which values; the lights alone, which follow
-/// playback in real time; or only when the pictures of a sound's parts arrived, which a thread draws.
+/// What two records of one test differ in: one of them is missing; something that only one of them shows or asks for, at
+/// which values; or only when and how often the same was shown, as where something played.
 #[derive(Debug, PartialEq)]
 enum TestDifference {
     OnlyBefore,
     OnlyAfter,
     Values(ChangedValues),
-    Lights,
-    PictureTimes,
+    Moments,
 }
 
 /// Compares what the tests described and asked for in two folders, and prints what differs: whether every test shows
@@ -68,19 +69,18 @@ pub(crate) fn compare_descriptions(before: &Path, after: &Path) -> bool {
     print_test_differences(&tests, &differences)
 }
 
-/// Prints each test that differs, how many differ only in when a picture arrived, and each path that differs with how
-/// many tests differ there and the first of them; whether every test shows and asks for the same.
+/// Prints each test that differs, those that show the same at other moments on one line, and each path that differs with
+/// how many tests differ there and the first of them; whether every test shows and asks for the same.
 fn print_test_differences(tests: &[String], differences: &[Option<TestDifference>]) -> bool {
     let mut places: BTreeMap<&str, Vec<(&str, &ChangedValue)>> = BTreeMap::new();
-    let (mut is_same, mut picture_times) = (true, 0);
+    let (mut is_same, mut at_other_moments) = (true, Vec::new());
     for (test, difference) in tests.iter().zip(differences) {
         let message = match difference {
             None => continue,
-            Some(TestDifference::PictureTimes) => {
-                picture_times += 1;
+            Some(TestDifference::Moments) => {
+                at_other_moments.push(test.trim_end_matches(DESCRIPTION_END));
                 continue;
             }
-            Some(TestDifference::Lights) => MSG_RECORD_LIGHTS_DIFFER,
             Some(TestDifference::OnlyBefore) => MSG_RECORD_ONLY_BEFORE,
             Some(TestDifference::OnlyAfter) => MSG_RECORD_ONLY_AFTER,
             Some(TestDifference::Values(values)) => {
@@ -90,12 +90,15 @@ fn print_test_differences(tests: &[String], differences: &[Option<TestDifference
                 MSG_RECORD_DESCRIPTIONS_DIFFER
             }
         };
-        is_same &= message == MSG_RECORD_LIGHTS_DIFFER;
+        is_same = false;
         println!("{}", named(message, &[(fill::NAME, test.as_str().into())]));
     }
-    if picture_times > 0 {
-        let left_out = [(fill::COUNT, picture_times.into())];
-        println!("{}", named(MSG_RECORD_PICTURE_TIMES, &left_out));
+    if !at_other_moments.is_empty() {
+        let words = [
+            (fill::COUNT, at_other_moments.len().into()),
+            (fill::NAME, at_other_moments.join(", ").into()),
+        ];
+        println!("{}", named(MSG_RECORD_MOMENTS_DIFFER, &words));
     }
     print_places(places);
     is_same
@@ -124,40 +127,45 @@ fn print_places(places: BTreeMap<&str, Vec<(&str, &ChangedValue)>>) {
 
 /// What the two records of a test differ in; none where they are the same.
 fn test_difference(before: Option<&str>, after: Option<&str>) -> Option<TestDifference> {
-    let (before, after) = match (before, after) {
+    let (mut before, mut after) = match (before, after) {
         (Some(before), Some(after)) if before == after => return None,
         (Some(before), Some(after)) => (TestEntries::read(before), TestEntries::read(after)),
         (Some(_), None) => return Some(TestDifference::OnlyBefore),
         (None, _) => return Some(TestDifference::OnlyAfter),
     };
+    let names = first_names(&before, &after);
+    for (_, text) in before.shown.iter_mut().chain(&mut after.shown) {
+        if let Some(first) = names.get(text) {
+            text.clone_from(first);
+        }
+    }
     let mut values = ChangedValues::new();
-    compare_entries(&before.shown, &after.shown, &mut values);
+    compare_shown(&before.shown, &after.shown, &mut values);
     for (name, picture) in &before.part_pictures {
         let other = after.part_pictures.get(name);
         if let Some(other) = other.filter(|other| *other != picture) {
-            let part = name.split('.').next().unwrap_or_default();
             compare_texts(
-                &format!("{PART_PICTURE_ENTRY}.{part}"),
+                &format!("{PART_PICTURE_ENTRY}.{}", part_of(name)),
                 (picture, other),
                 &mut values,
             );
         }
     }
-    Some(if !values.is_empty() {
-        TestDifference::Values(values)
-    } else if before.lights != after.lights {
-        TestDifference::Lights
-    } else {
-        TestDifference::PictureTimes
-    })
+    if !values.is_empty() {
+        return Some(TestDifference::Values(values));
+    }
+    (before.shown != after.shown).then_some(TestDifference::Moments)
 }
 
+/// One thing that a test showed or asked for: a region of a description or another part of an entry, by its path from
+/// the word that the entry starts with, and its text.
+type Shown = (String, String);
+
 /// The entries of one test's record: what the window showed and asked for, in order, with each worktree's name read as
-/// one word; its lights; and the pictures of the sounds' parts, by the names of what they are made from.
+/// one word; and the pictures of the sounds' parts, by the names of what they are made from.
 #[derive(Default)]
 struct TestEntries<'a> {
-    shown: Vec<String>,
-    lights: Vec<&'a str>,
+    shown: Vec<Shown>,
     part_pictures: BTreeMap<&'a str, &'a str>,
 }
 
@@ -166,41 +174,78 @@ impl TestEntries<'_> {
         let mut entries = TestEntries::default();
         for line in record.lines() {
             match line.split_once(' ') {
-                Some((LIGHTS_ENTRY, lights)) => entries.lights.push(lights),
                 Some((PART_PICTURE_ENTRY, picture)) => {
                     entries.part_pictures.extend(picture.split_once(' '));
                 }
-                _ => entries.shown.push(without_worktree(line)),
+                Some((word, text)) => entries
+                    .shown
+                    .extend(parts_of(word, &without_worktree(text))),
+                None => entries.shown.push((line.to_string(), String::new())),
             }
         }
         entries
     }
 }
 
-/// The values at which two tests' entries differ. Where one test has more entries than the other, only the first pair
-/// that differs is read, since those after it are not of the same moment.
-fn compare_entries(before: &[String], after: &[String], found: &mut ChangedValues) {
-    let pairs = before.iter().zip(after);
-    let mut differing = pairs.filter(|(before, after)| before != after);
-    if before.len() != after.len() {
-        let [before, after] = [before, after].map(|entries| entries.len().to_string());
-        found.insert(ENTRIES.to_string(), ChangedValue { before, after });
-        if let Some(pair) = differing.next() {
-            compare_entry(pair, found);
+/// The parts of an entry: each value of a JSON object that is there, each item of a JSON list, or the entry whole where
+/// it is anything else.
+fn parts_of(word: &str, text: &str) -> Vec<Shown> {
+    match serde_json::from_str(text) {
+        Ok(Value::Object(parts)) => {
+            let parts = parts.into_iter().filter(|(_, part)| !part.is_null());
+            let shown = parts.map(|(key, part)| (format!("{word}.{key}"), part.to_string()));
+            shown.collect()
         }
-        return;
+        Ok(Value::Array(items)) => {
+            let shown = items
+                .iter()
+                .map(|item| (word.to_string(), item.to_string()));
+            shown.collect()
+        }
+        _ => vec![(word.to_string(), text.to_string())],
     }
-    differing.for_each(|pair| compare_entry(pair, found));
 }
 
-/// The values at which one entry differs from another, under the word that the entry starts with.
-fn compare_entry((before, after): (&String, &String), found: &mut ChangedValues) {
-    match (before.split_once(' '), after.split_once(' ')) {
-        (Some((word, before)), Some((other, after))) if word == other => {
-            compare_texts(word, (before, after), found);
-        }
-        _ => insert_values(ENTRIES, (before, after), found),
+/// The part that a picture is of, by the picture's name.
+fn part_of(name: &str) -> &str {
+    name.split('.').next().unwrap_or_default()
+}
+
+/// The names of the pictures of two records, as an entry lists them, each with the first name that the same picture of
+/// the same part goes by: a name is made from all of the part's data, what no picture shows included.
+fn first_names(before: &TestEntries<'_>, after: &TestEntries<'_>) -> BTreeMap<String, String> {
+    let mut firsts: BTreeMap<(&str, &str), &str> = BTreeMap::new();
+    let mut names = BTreeMap::new();
+    for (name, picture) in before.part_pictures.iter().chain(&after.part_pictures) {
+        let first = firsts.entry((part_of(name), picture)).or_insert(name);
+        let listed = |name: &str| Value::from(name).to_string();
+        names.entry(listed(name)).or_insert_with(|| listed(first));
     }
+    names
+}
+
+/// The values at which two tests differ by what only one of them shows: at each path, the first thing that only the one
+/// shows beside the first that only the other does, and so on. A thing that both show at some moment is no difference.
+fn compare_shown(before: &[Shown], after: &[Shown], found: &mut ChangedValues) {
+    let only = [only_in(before, after), only_in(after, before)];
+    let paths: BTreeSet<&str> = only.iter().flat_map(BTreeMap::keys).copied().collect();
+    for path in paths {
+        let [before, after] =
+            [0, 1].map(|record| only[record].get(path).map_or(&[NOTHING][..], Vec::as_slice));
+        for (before, after) in before.iter().zip(after) {
+            compare_texts(path, (before, after), found);
+        }
+    }
+}
+
+/// The texts that are in one test and not in the other, each once and in order, by their paths.
+fn only_in<'a>(one: &'a [Shown], other: &[Shown]) -> BTreeMap<&'a str, Vec<&'a str>> {
+    let mut passed_over: HashSet<&Shown> = other.iter().collect();
+    let mut only: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    for shown in one.iter().filter(|shown| passed_over.insert(shown)) {
+        only.entry(&shown.0).or_default().push(&shown.1);
+    }
+    only
 }
 
 /// The values at which two texts differ that are JSON, or the texts themselves where they are not or read as the same.
@@ -252,30 +297,52 @@ fn without_worktree(line: &str) -> String {
     read
 }
 
-/// Prints each picture of the tours' stops that differs between two folders, with where it does, and how many pictures
-/// were compared. Two records of one commit differ in the few pictures of something playing.
-pub(crate) fn compare_pictures(before: &Path, after: &Path) {
+/// Prints each picture of the tours' stops that differs between main's folder and another, with where it does, and how
+/// many differ, those of something that moved in either only by their number.
+pub(crate) fn compare_pictures((before, commit): (&Path, &str), after: &Path) {
     let (old, new) = (pictures(before), pictures(after));
     let every: Vec<_> = old.union(&new).collect();
     let differences = map_on_threads(&every, |picture| {
         let read = |record: &Path| fs::read(record.join(picture)).ok();
         picture_difference(read(before), read(after))
     });
+    let looks: BTreeSet<_> = every.iter().map(|picture| look_of(picture)).collect();
+    let moving = every.iter().filter(|picture| is_moving(picture));
+    let moving: BTreeSet<_> = moving.map(|picture| look_of(picture)).collect();
+    let (mut still_differing, mut moving_differing) = (BTreeSet::new(), BTreeSet::new());
     for (picture, difference) in every.iter().zip(&differences) {
-        if let Some(difference) = difference {
-            let words = [
-                (fill::NAME, picture.display().to_string().into()),
-                (fill::TEXT, difference.as_str().into()),
-            ];
-            println!("{}", named(MSG_RECORD_PICTURE_DIFFERS, &words));
+        let Some(difference) = difference else {
+            continue;
+        };
+        let look = look_of(picture);
+        if moving.contains(&look) {
+            moving_differing.insert(look);
+            continue;
         }
+        still_differing.insert(look);
+        let words = [
+            (fill::NAME, picture.display().to_string().into()),
+            (fill::TEXT, difference.as_str().into()),
+        ];
+        println!("{}", named(MSG_RECORD_PICTURE_DIFFERS, &words));
     }
-    let differing = differences.iter().flatten().count();
-    let counts = [
-        (fill::COUNT, differing.into()),
-        (fill::TOTAL, every.len().into()),
+    let words = [
+        (fill::COUNT, still_differing.len().into()),
+        (fill::TOTAL, looks.len().into()),
+        (fill::NAME, commit.into()),
+        (fill::MORE, moving_differing.len().into()),
     ];
-    println!("{}", named(MSG_RECORD_PICTURES_COMPARED, &counts));
+    println!("{}", named(MSG_RECORD_PICTURES_COMPARED, &words));
+}
+
+/// What a picture shows, by its path without the endings that say whether it moves.
+fn look_of(picture: &Path) -> PathBuf {
+    picture.with_extension("").with_extension("")
+}
+
+/// Whether what a picture shows moved when it was taken.
+fn is_moving(picture: &Path) -> bool {
+    picture.to_string_lossy().ends_with(MOVING_PICTURE_END)
 }
 
 /// How a picture differs between two records; none where it shows the same in both: as large, no pixel's red, green,
@@ -376,21 +443,15 @@ mod tests {
     }
 
     #[test]
-    fn a_picture_that_arrives_at_another_moment_differs_only_in_when_and_one_that_shows_another_curve_in_what(
+    fn a_picture_that_arrives_at_another_moment_is_the_same_and_one_that_shows_another_curve_differs(
     ) {
         let (described, asked) = ("described {\"page\":1}", "asked []");
         let picture = "part_picture filter.1a [{\"is_curved\":true}]";
         let early = [described, picture, asked].join("\n");
         let late = [described, asked, picture].join("\n");
         let never = [described, asked].join("\n");
-        assert_eq!(
-            difference(&early, &late),
-            Some(TestDifference::PictureTimes)
-        );
-        assert_eq!(
-            difference(&early, &never),
-            Some(TestDifference::PictureTimes)
-        );
+        assert_eq!(difference(&early, &late), None);
+        assert_eq!(difference(&early, &never), None);
         let (curved, flat) = ("true", "false");
         let found = difference(&early, &late.replace(curved, flat));
         let shown = values_at("part_picture.filter[].is_curved", curved, flat);
@@ -419,7 +480,7 @@ mod tests {
         for (other, said) in [
             (
                 picture(SIDE, darker),
-                "16 pixels, from 0 to 3 across and 0 to 3 down, by 2 at most",
+                "16 pixels, from 0 to 3 across and 0 to 3 down, by 3 at most",
             ),
             (picture(SIDE + 1, TINT), MSG_PICTURE_OF_ANOTHER_SIZE),
             (None, MSG_PICTURE_ONLY_BEFORE),

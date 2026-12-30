@@ -13,6 +13,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::constants::{BOOTING, DOWN, ENTER, OFF, PICTURES_A_STAGE, SHUTTING_DOWN};
+use crate::pictures::UiMotion;
 use crate::tour::UiTour;
 use crate::{UiDoorStep, UiPageDoor};
 
@@ -158,10 +159,12 @@ fn the_box_comes_back_as_before(tour: &mut UiTour, wake: &str, step: &UiDoorStep
     tour.expect(after == *before, problem);
 }
 
-/// A picture of the boot stopped at a time, named by what the boot does and the time; what the boot then does.
+/// A picture of the boot stopped at a time, named by what the boot does and the time; what the boot then does. The
+/// board's status lights, lit after the power light, go on blinking.
 fn picture_at(door: &mut UiPageDoor, name: &str, time: u32) -> UiBootReport {
     let report: UiBootReport = door.ask(&UiDoorStep::BootAt { time });
     let look = format!("{name} {time}");
-    door.picture(&look, &look);
+    let motion = if report.lights_lit > 1 { UiMotion::Moving } else { UiMotion::Still };
+    door.picture(&look, &look, motion);
     report
 }

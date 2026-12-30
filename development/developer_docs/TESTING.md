@@ -336,11 +336,19 @@ also take a picture of each look they stop at, once a tour, named by what it
 shows, and the check says which pictures differ from `main`'s and where. This
 takes about 50 seconds more. Any other change takes none: the page only draws
 what the window describes, so a picture then changes only where a description
-does. The comparison passes over
-the web engine's own rounding of a color, one step of 255 up in one run and down
-in the next. A picture of something playing, such as Arrange while a song plays,
-differs from one run to the next. The pictures of `main` are those of the last
-landing that changed the page, and the check names their commit.
+does. The comparison passes over the web engine's own rounding of a color, which
+differs by up to two steps of 255 between two runs. A picture of something that
+moves, such as Arrange while a song plays, looks different in each run. Its file
+ends in `.moving.png`, and the check says only how many of these differ. The
+pictures of `main` are those of the last landing that changed the page, and the
+check names their commit.
+
+What follows the time is not in the record: the lights and the clock while
+anything plays or blinks, that Play is lit, and what the window describes while
+an export runs. So a change of these alone, such as the words beside an export's
+progress, is not reported. Two records of a test are the same where both show the
+same things at some moment. Where only the moments or their number differ, as
+where a preview ended one key earlier, the check names the tests on one line.
 
 The files are in the main checkout's `scratch/records/`, the descriptions in a
 folder of their own and the pictures in another, each named for the files that its
@@ -353,8 +361,8 @@ each on a line of its own, `part_picture`, under a name for what it is made from
 (its part, and a digest of the part's data), and the names of those asked for
 after each description, on a line `part_picture_names`. Pictures of one name are
 compared with each other, whenever they arrived, and a picture that a test ended
-before is passed over. A test that differs only in when such pictures arrived is
-not listed: one line says how many such tests there are.
+before is passed over. Two names of one part whose pictures are the same count as
+one name.
 
 ## Screenshots
 
