@@ -244,11 +244,17 @@
   --button-mark-size: calc(16px * var(--glass-scale));
   --turn-time: 1.2s;
   --blue-solo: #5aa8ff;
-  /* Arrange's grid: each place a box with half the gap to the next round it. Its columns, a track's sharing the room
-     between a least and a most width; its rows, on whole pixels; and in each box the strip its play sign is in, the line of its
-     name, the room at its right, at its foot and beside its words. */
+  /* Arrange's grid: each place a box with half the gap to the next round it, that half in whole pixels round the whole
+     grid. Its columns, the scenes' with five characters of a name added for long names, and a track's sharing the room
+     between a least and a most width; its rows, on whole pixels; and in each box the strip its play sign is in, the line
+     of its name, the room at its right, at its foot and beside its words. */
   --arrange-margin: 4.5px;
-  --arrange-scene-width: round(calc(244px * var(--glass-scale) + 2 * var(--arrange-margin)), 1px);
+  --arrange-outer-room: round(down, var(--arrange-margin), 1px);
+  --arrange-scene-width: round(
+    calc(244px * var(--glass-scale) + var(--five-name-characters) + 2 * var(--arrange-margin)),
+    1px
+  );
+  --five-name-characters: calc(3 * var(--arrange-name-size));
   --arrange-track-least-width: calc(216px * var(--glass-scale) + 2 * var(--arrange-margin));
   --arrange-track-most-width: calc(300px * var(--glass-scale) + 2 * var(--arrange-margin));
   --arrange-add-width: round(calc(44px * var(--glass-scale) + 2 * var(--arrange-margin)), 1px);
@@ -461,7 +467,10 @@
     --page-legend-size: calc(14px * var(--glass-scale));
     --page-legend-gap: calc(14px * var(--glass-scale));
     --arrange-margin: 3px;
-    --arrange-scene-width: round(calc(176px * var(--glass-scale) + 2 * var(--arrange-margin)), 1px);
+    --arrange-scene-width: round(
+      calc(176px * var(--glass-scale) + var(--five-name-characters) + 2 * var(--arrange-margin)),
+      1px
+    );
     --arrange-track-least-width: calc(160px * var(--glass-scale) + 2 * var(--arrange-margin));
     --arrange-add-width: round(calc(28px * var(--glass-scale) + 2 * var(--arrange-margin)), 1px);
     --arrange-header-height: round(calc(74px * var(--glass-scale) + 2 * var(--arrange-margin)), 1px);
