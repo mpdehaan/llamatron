@@ -256,7 +256,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let mut clip = clip;
         // Each step is counted along all of the clip's generators for its seed, whether or not it runs.
         for (index, step) in steps.iter().enumerate() {
-            // A progression and a Follow Chords leave a drum pattern alone, since moving a drum note changes the drum.
+            // A Chords leaves a drum pattern alone, since moving a drum note changes the drum.
             if step.kind == GeneratorKind::Chords
                 && self.realizer.plays_drums(self.scene, self.track)
             {
@@ -284,7 +284,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                     )?,
                     _ => None,
                 };
-                Generator::Chords(settings.make_generator(bar, followed))
+                Generator::Chords(settings.make_generator(followed))
             }
             GeneratorKind::Accompaniment => self.accompaniment_of(step, index)?,
             GeneratorKind::Musician => self.musician_of(step, index, bar)?,

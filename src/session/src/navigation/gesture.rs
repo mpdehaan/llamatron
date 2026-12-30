@@ -5,7 +5,7 @@
 //! gauge, and what the digits typed on a page store from one input to the next.
 
 use llamatron_model::objects::pattern::hit_edits::KitPlace;
-use llamatron_model::pages::own_editors::{StepPlace, MINUS};
+use llamatron_model::pages::own_editors::MINUS;
 use llamatron_model::pages::pattern_cursor::PatternCursor;
 
 use crate::navigation::focus::Focus;
@@ -39,7 +39,7 @@ pub struct PlaceOnPage {
     pub(crate) visit: VisitId,
     pub(crate) focus: Focus,
     pub(crate) pattern_cell: PatternCursor,
-    pub(crate) editor_cell: StepPlace,
+    pub(crate) editor_step: usize,
 }
 
 impl PlaceOnPage {

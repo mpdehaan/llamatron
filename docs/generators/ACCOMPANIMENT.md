@@ -10,8 +10,7 @@ walking bass line. Any instrument can play the result.
 ## Applying the Generator
 
 Turn on the Accompaniment tab of a clip or a track, or add an Accompaniment to
-its Generators field. Write the chords in the clip, or put a [Chords](CHORDS.md)
-progression before it to play a whole song from one written chord.
+its Generators field. Write the chords in the clip.
 
 On a track that plays the built-in [Guitar](../synths/oscillators/GUITAR.md),
 the track's Accompaniment is always on, with no switch, and starts on the

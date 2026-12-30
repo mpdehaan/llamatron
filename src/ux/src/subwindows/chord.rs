@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Chord dialog of a pattern's step or a progression's chord, the session's (`ChordDialog`), drawn on the glass as
-//! the text UI draws it: its five lists side by side, the Borrow scale fly-out over them, the sentence and the
-//! keyboard, with OK and Cancel at its foot (1551 A); and the row a click on its drawing lands on (1552 A).
+//! The Chord dialog of a pattern's step, the session's (`ChordDialog`), drawn on the glass as the text UI draws it: its
+//! five lists side by side, the Borrow scale fly-out over them, the sentence and the keyboard, with OK and Cancel at
+//! its foot (1551 A); and the row a click on its drawing lands on (1552 A).
 
 use llamatron_document::Document;
 use llamatron_drawing::chord_dialog::{ChordDialogDrawing, VISIBLE_ROWS};
@@ -13,8 +13,8 @@ use llamatron_drawing::text::Text;
 use llamatron_model::objects::pattern::notes::{scale_half_steps, scale_root, scales_of_pattern};
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::pages::chord_lists::ChordList;
-use llamatron_session::chord_dialog::home::ChordHome;
 use llamatron_session::chord_dialog::open::ChordDialog;
+use llamatron_session::chord_dialog::step::ChordStep;
 use llamatron_session::chord_dialog::{ChordChoice, ChordPicker};
 use llamatron_session::open_dialog::DialogSpot;
 
@@ -32,13 +32,12 @@ const FLYOUT_LINES: usize = 1 + VISIBLE_ROWS + 1;
 fn drawing(picker: &ChordPicker) -> ChordDialogDrawing<'_> {
     let offer = picker.offer();
     ChordDialogDrawing {
-        lists: picker.lists(),
         list: picker.list(),
         chosen_rows: ChordList::ALL.map(|list| picker.chosen_row(list)),
         row_counts: ChordList::ALL.map(|list| picker.row_count(list)),
         quality_names: &offer.quality_names,
         inversions: &offer.inversions,
-        doublings: picker.doublings(),
+        doublings: &offer.doublings,
         picked: picker.picked(),
         kind: picker.kind(),
         flyout: picker.flyout(),
@@ -48,23 +47,21 @@ fn drawing(picker: &ChordPicker) -> ChordDialogDrawing<'_> {
 /// The dialog's lines: its lists, the sentences saying its choice, and the keyboard holding it where it has one.
 fn choice_lines(dialog: &ChordDialog, document: &Document) -> Vec<Text> {
     let choice = dialog.picker().choice();
-    let words = dialog.home().words(document, &choice);
-    let sentences = words.map(|words| words.sentences()).unwrap_or_default();
-    let keyboard = keyboard(dialog.home(), document, &choice);
+    let sentences = dialog.step().words(document, &choice).sentences();
+    let keyboard = keyboard(dialog.step(), document, &choice);
     drawing(dialog.picker()).lines(&sentences, keyboard)
 }
 
-/// The keyboard holding a choice of a step's chord, on a melodic pattern of one scale; none on any other, on a
-/// progression's chord, or where the choice names no notes.
-fn keyboard(home: &ChordHome, document: &Document, choice: &ChordChoice) -> Option<Vec<Text>> {
+/// The keyboard with the notes of a choice of a step's chord, on a melodic pattern of one scale; none on any other, or
+/// where the choice names no notes.
+fn keyboard(step: &ChordStep, document: &Document, choice: &ChordChoice) -> Option<Vec<Text>> {
     let setlist = document.setlist();
-    let pattern = home.pattern()?;
-    if setlist.pattern(pattern).is_none_or(Pattern::is_drum) {
+    if setlist.pattern(&step.pattern).is_none_or(Pattern::is_drum) {
         return None;
     }
-    let scales = scales_of_pattern(setlist, document.song(), pattern);
+    let scales = scales_of_pattern(setlist, document.song(), &step.pattern);
     let [scale]: [_; 1] = scales.try_into().ok()?;
-    let names = home.words(document, choice)?.note_names();
+    let names = step.words(document, choice).note_names();
     if names.is_empty() {
         return None;
     }

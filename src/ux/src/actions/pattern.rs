@@ -20,7 +20,7 @@ use llamatron_model::pages::own_editors::StepRowEdit;
 use crate::actions::UiUserAction;
 use crate::window::UiWindow;
 
-pub static ACTIONS: [UiUserAction; 16] = [
+pub static ACTIONS: [UiUserAction; 15] = [
     UiUserAction::new(Command::InsertStep).doing(|window| {
         if !window.edit_own_steps(StepRowEdit::Insert) {
             window.run_on_step(&INSERT_STEP);
@@ -35,7 +35,6 @@ pub static ACTIONS: [UiUserAction; 16] = [
         window.edit_own_steps(|_| StepRowEdit::NextCellLength);
     }),
     UiUserAction::new(Command::ReadyMade).doing(|window| window.pick_ready_made()),
-    UiUserAction::new(Command::PickProgression).doing(|window| window.pick_ready_made()),
     UiUserAction::new(Command::Size).doing(|window| window.run_on_pattern(&SIZE)),
     UiUserAction::new(Command::Manipulate).doing(|window| window.run_on_pattern(&MANIPULATE)),
     UiUserAction::new(Command::LoadOver).doing(|window| window.run_on_pattern(&LOAD_OVER)),

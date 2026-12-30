@@ -149,14 +149,14 @@ tabs, a scale's, a draw's and a mixer's page, a pattern's Details tab.
 
 ## Own Editors
 
-A row of steps edited on a page of its own: a Timing part's steps, an Arp's offsets, an Accompaniment's bar and a
-Chords generator's progression, opened by `ENTER` on their fields, a groove's page, its cells, and the row of slots
-under a draw's settings, where Down from Slots and a click on a slot go.
+A row of steps edited on a page of its own: a Timing part's steps, an Arp's offsets and an Accompaniment's bar, opened
+by `ENTER` on their fields, a groove's page, its cells, and the row of slots under a draw's settings, where Down from
+Slots and a click on a slot go.
 
 - Left and Right, `Home` and `End` move along the row, the cells shown scrolling sideways to keep the cursor's in view
 - `I` Insert step · `D` Remove step (never fewer than the row's fewest)
-- The steps of `[` and `]` through an offset, a slot, a groove's amount or a chord's Degree are one undo step until the
-  cursor leaves the cell or something else changes
+- The steps of `[` and `]` through an offset, a slot or a groove's amount are one undo step until the cursor leaves the
+  cell or something else changes
 - Switches: `Space` or `ENTER` flips · offsets: digits type a number, positive unless `-` is typed first, `-` after them
   turns its sign, `[` and `]` step it, `ENTER` or a double click asks it in a box, `Bksp` clears · a bar: `[` and `]`
   step a cell's stroke, `Space` or `ENTER` accents it, `S` Cell length (after the last the first), `R` Ready-made bar (a
@@ -164,12 +164,6 @@ under a draw's settings, where Down from Slots and a click on a slot go.
 - A draw's slots: as offsets, Insert step putting in an empty one
 - A groove's cells: `[`, `]`, digits, `-` and `ENTER` as on offsets · `S` Cell length, after the
   longest the shortest · `Bksp` puts the cell length back · a factory groove takes no edit
-- A Chords generator's progression (`ENTER` on Chords): Up and Down move between its lines (Degree, `#/b`, Quality,
-  Tens., Scale, Inv.) · `[` and `]` step the part (the accidental and the inversion round, the rest stopping) ·
-  digits type a degree or an inversion (`0` none) · `Space` steps the accidental, inversion, quality, tensions or scale on · `ENTER` on Quality,
-  Tens. or Scale opens the Chord dialog on the chord · `Bksp` clears a part · `H` Pick progression (a picker of the
-  named progressions in two tabs, Pop and rock and Blues, jazz, folk and more, the one chosen matched to the song's
-  scale)
 - More Generators tabs: `ENTER` opens the generator · `Ctrl+N` adds one of the set's · `Bksp` takes it out
 - A track's Instrument page: `R` Reset part (the box the cursor is in: a part of the sound, an envelope, effect,
   modulator, route or drum, or Volume alone) ·

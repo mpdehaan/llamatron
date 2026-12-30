@@ -1,53 +1,38 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Chords generator: a clip's notes moved through a progression, or along the chords
-//! another track plays, then voiced nearest the chord before where voice leading is on.
-//!
-//! A progression takes the clip's pattern as written over chord I. Each chord lasts every, a bar unless set, counted from the
-//! clip's start, and the progression loops. A plain degree moves every note that many scale steps up, less one; a degree
-//! with a sharp or flat moves every note by exact half steps. A chord may borrow a scale type on the clip's root, or name a
-//! quality or tensions, which set the figure's third, fifth, seventh and the notes between.
+//! The Chords generator: a clip's notes moved along the chords another track plays, or single notes made chords, then
+//! voiced nearest the chord before where voice leading is on.
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_math::Rational;
 use llamatron_midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
-use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::{ACCIDENTALS, TENSIONS};
-use llamatron_model::fundamentals::fixed_chords::fixed_chord;
 use llamatron_model::fundamentals::voice_leading;
 use llamatron_model::objects::generators::chords::{self, ChordsMode};
 use llamatron_model::objects::generators::{GeneratorSettings, CHORDS_FROM};
 use llamatron_model::objects::ids::TrackId;
-use llamatron_model::values::scale::{Scale, ScaleType};
+use llamatron_model::values::scale::Scale;
 use llamatron_music_theory::constants::units::{
-    HALF_STEPS_PER_OCTAVE, MAJOR_SECOND, MAJOR_SEVENTH, MAJOR_SIXTH, MAJOR_THIRD, MINOR_SEVENTH,
-    MINOR_SIXTH, MINOR_THIRD, PERFECT_FIFTH, PERFECT_FOURTH, TRITONE,
+    HALF_STEPS_PER_OCTAVE, MAJOR_SEVENTH, MAJOR_SIXTH, MAJOR_THIRD, MINOR_SEVENTH, MINOR_SIXTH,
+    MINOR_THIRD, PERFECT_FIFTH, TRITONE,
 };
-use llamatron_strings::errors;
-use llamatron_strings::utils::pairs::{lookup, put};
 
-use crate::chord_source::{pitch_classes, ChordSource, HeardChord};
+use crate::chord_source::{ChordSource, HeardChord};
 use crate::clip::Clip;
 use crate::error::Rendered;
 use crate::generators::auto_chord::AutoChord;
 use crate::sound::{along_scale, scale_place, NoteRangeError, NoteSound, Playable};
 
-/// A chord's places above its root, in a scale of seven notes: the 9th, 3rd, 11th, 5th, 13th and 7th.
-const ROOT_PLACE: i64 = 0;
-const NINTH_PLACE: i64 = 1;
+/// A chord's places above its root, in a scale of seven notes: the 3rd, 5th and 7th.
 const THIRD_PLACE: i64 = 2;
-const ELEVENTH_PLACE: i64 = 3;
 const FIFTH_PLACE: i64 = 4;
-const THIRTEENTH_PLACE: i64 = 5;
 const SEVENTH_PLACE: i64 = 6;
 const PLACED_SCALE_SIZE: usize = 7;
-const MAJOR_SHAPE: &[i64] = &[0, 2, 4, 5, 7, 9, 11];
 /// The octaves away a voicing is tried at, either way.
 const OCTAVES_TRIED: i64 = 4;
 
-/// What a Chords generator's settings make at a clip's place: its progression, its voicing and its Auto chord.
+/// What a Chords generator's settings make at a clip's place: what its Mode does to the notes, and its voicing.
 pub(crate) struct ChordsPlan<'a> {
     settings: &'a GeneratorSettings,
 }
@@ -66,44 +51,6 @@ impl<'a> ChordsPlan<'a> {
         chords::voices(self.settings)
     }
 
-    fn progression(&self, bar: Rational) -> Progression {
-        let every = chords::every(self.settings, bar);
-        let chords = chords::progression(self.settings);
-        let accidentals = chords
-            .iter()
-            .map(|chord| {
-                let name = chord.accidental.as_deref()?;
-                lookup(ACCIDENTALS, &name).copied()
-            })
-            .collect();
-        let inversions = chords.iter().map(|chord| chord.inversion).collect();
-        let scales =
-            chords.iter().map(|chord| chord.scale.as_deref().and_then(ScaleType::named)).collect();
-        let tension_names: Vec<Option<&[String]>> = chords
-            .iter()
-            .map(|chord| (!chord.tensions.is_empty()).then_some(chord.tensions.as_slice()))
-            .collect();
-        let tensions: Vec<Option<Vec<i64>>> =
-            tension_names.iter().map(|names| names.map(tensions_in_order)).collect();
-        let replaced: Vec<Vec<(i64, i64)>> = chords
-            .iter()
-            .zip(&tension_names)
-            .map(|(chord, added)| replaced_places(chord.quality.as_deref(), *added))
-            .collect();
-        let plain =
-            chords.iter().all(|chord| chord.scale.is_none()) && replaced.iter().all(Vec::is_empty);
-        Progression {
-            chords: chords.iter().map(|chord| chord.degree).collect(),
-            accidentals,
-            inversions,
-            scales,
-            tensions,
-            replaced,
-            plain,
-            every,
-        }
-    }
-
     fn voicing(&self) -> VoiceLeading {
         VoiceLeading {
             lowest_octave: self.settings.get(&chords::LOWEST_OCTAVE),
@@ -113,13 +60,8 @@ impl<'a> ChordsPlan<'a> {
     }
 
     /// The generator its settings make at a clip's place: what its Mode does to the notes, then its voicing.
-    pub(crate) fn make_generator(
-        &self,
-        bar: Rational,
-        followed: Option<ChordSource>,
-    ) -> ChordsGenerator {
+    pub(crate) fn make_generator(&self, followed: Option<ChordSource>) -> ChordsGenerator {
         let moving = match self.settings.get(&chords::MODE) {
-            ChordsMode::Progression => Some(ChordsAction::Progression(self.progression(bar))),
             ChordsMode::FollowProgression => Some(ChordsAction::Follow(followed)),
             ChordsMode::AutoChord => Some(ChordsAction::Auto(AutoChord {
                 chord: self.settings.get(&chords::AUTO_CHORD).word().to_string(),
@@ -132,69 +74,7 @@ impl<'a> ChordsPlan<'a> {
     }
 }
 
-/// The tensions a chord's value holds, in the order the tensions come, as half steps above the root.
-fn tensions_in_order(held: &[String]) -> Vec<i64> {
-    TENSIONS
-        .iter()
-        .filter(|(name, _)| held.iter().any(|found| found == name))
-        .map(|(_, steps)| *steps)
-        .collect()
-}
-
-/// The scale place a named quality's note takes, by its half steps above the root, with those half steps within an
-/// octave; None for the root itself.
-fn quality_place(half_steps: i64) -> Option<(i64, i64)> {
-    let within = half_steps.rem_euclid(HALF_STEPS_PER_OCTAVE);
-    if half_steps > HALF_STEPS_PER_OCTAVE {
-        let place = match within {
-            MAJOR_SECOND => NINTH_PLACE,
-            PERFECT_FOURTH => ELEVENTH_PLACE,
-            _ => THIRTEENTH_PLACE,
-        };
-        return Some((place, within));
-    }
-    if (MAJOR_SECOND..TRITONE).contains(&within) {
-        return Some((THIRD_PLACE, within));
-    }
-    if (TRITONE..MAJOR_SIXTH).contains(&within) {
-        return Some((FIFTH_PLACE, within));
-    }
-    if (MAJOR_SIXTH..HALF_STEPS_PER_OCTAVE).contains(&within) {
-        return Some((SEVENTH_PLACE, within));
-    }
-    None
-}
-
-/// The scale place a tension takes, by its name, with its half steps within an octave; None for a name no tension has.
-fn tension_place(name: &str) -> Option<(i64, i64)> {
-    let steps = lookup(TENSIONS, &name)?;
-    let place = match name {
-        file_format::Tension::FLAT_NINTH
-        | file_format::Tension::NINTH
-        | file_format::Tension::SHARP_NINTH => NINTH_PLACE,
-        file_format::Tension::ELEVENTH | file_format::Tension::SHARP_ELEVENTH => ELEVENTH_PLACE,
-        _ => THIRTEENTH_PLACE,
-    };
-    Some((place, steps.rem_euclid(HALF_STEPS_PER_OCTAVE)))
-}
-
-/// For a progression's chord, the half steps above its root that a figure's notes take at each place of the scale above the
-/// root: a named quality sets its third, fifth and seventh, and each tension the note between.
-fn replaced_places(symbol: Option<&str>, tensions: Option<&[String]>) -> Vec<(i64, i64)> {
-    let quality: Vec<(i64, i64)> = symbol
-        .and_then(fixed_chord)
-        .map(|shape| shape.iter().filter_map(|steps| quality_place(*steps)).collect())
-        .unwrap_or_default();
-    let added = tensions.unwrap_or(&[]).iter().filter_map(|name| tension_place(name));
-    let mut places = Vec::new();
-    for (place, half_steps) in quality.into_iter().chain(added) {
-        put(&mut places, place, half_steps);
-    }
-    places
-}
-
 pub(crate) enum ChordsAction {
-    Progression(Progression),
     Follow(Option<ChordSource>),
     Auto(AutoChord),
 }
@@ -211,7 +91,6 @@ impl ChordsGenerator {
         clip.sounds = clip.resolved_sounds()?;
         if let Some(moving) = &self.moving {
             clip = match moving {
-                ChordsAction::Progression(progression) => progression.generate(&clip)?,
                 ChordsAction::Follow(chords) => follow(&clip, chords.as_ref())?,
                 ChordsAction::Auto(auto_chord) => auto_chord.generate(&clip)?,
             };
@@ -228,159 +107,12 @@ fn remade(clip: &Clip, sounds: Vec<Playable>) -> Clip {
     Clip { sounds, ..clip.clone() }
 }
 
-pub(crate) struct Progression {
-    chords: Vec<i64>,
-    accidentals: Vec<Option<i64>>,
-    inversions: Vec<Option<i64>>,
-    scales: Vec<Option<ScaleType>>,
-    tensions: Vec<Option<Vec<i64>>>,
-    replaced: Vec<Vec<(i64, i64)>>,
-    plain: bool,
-    every: Rational,
-}
-
-impl Progression {
-    /// Which chord of the progression plays at a time from the clip's start, counted from 0.
-    fn chord_at(&self, time: Rational) -> usize {
-        (time / self.every).floor().rem_euclid(self.chords.len() as i128) as usize
-    }
-
-    fn generate(&self, clip: &Clip) -> Rendered<Clip> {
-        let scale = clip.scale.as_ref();
-        let mut now = Rational::ZERO;
-        let mut result = Vec::new();
-        for sound in clip.resolved_sounds()? {
-            result.push(self.moved(&sound, self.chord_at(now), scale));
-            now = now + sound.place();
-        }
-        Ok(remade(clip, result))
-    }
-
-    fn moved(&self, sound: &Playable, place: usize, scale: Option<&Scale>) -> Playable {
-        match sound {
-            Playable::Note(note) => Playable::Note(self.moved_note(*note, place, scale)),
-            Playable::Chord { notes, .. } => {
-                let mut moved: Vec<NoteSound> =
-                    notes.iter().map(|note| self.moved_note(*note, place, scale)).collect();
-                if let Some(tensions) =
-                    self.tensions[place].as_ref().filter(|tensions| !tensions.is_empty())
-                {
-                    moved = with_tensions(moved, tensions);
-                }
-                Playable::chord(moved).inverted(self.inversions[place])
-            }
-            Playable::Held { length, sound } => {
-                Playable::Held { length: *length, sound: Box::new(self.moved(sound, place, scale)) }
-            }
-            Playable::Phrase { length, parts } => Playable::Phrase {
-                length: *length,
-                parts: parts.iter().map(|part| self.moved(part, place, scale)).collect(),
-            },
-            rest @ Playable::Rest(_) => rest.clone(),
-        }
-    }
-
-    /// A note moved to a chord, or as it was where moving it would leave the MIDI range.
-    fn moved_note(&self, note: NoteSound, place: usize, scale: Option<&Scale>) -> NoteSound {
-        let moved = match scale.filter(|_| !self.plain) {
-            None => self.to_chord(note, place, scale),
-            Some(scale) => self.to_changed_chord(note, place, scale),
-        };
-        moved.unwrap_or(note)
-    }
-
-    fn to_chord(
-        &self,
-        note: NoteSound,
-        place: usize,
-        scale: Option<&Scale>,
-    ) -> Result<NoteSound, NoteRangeError> {
-        match self.accidentals[place] {
-            None => along_scale(note, self.chords[place] - 1, scale),
-            Some(accidental) => {
-                let steps = half_steps_to(self.chords[place], scale) + accidental;
-                note.half_step(steps).ok_or_else(|| {
-                    NoteRangeError(errors::ERR_CHORD_NOTE_LEAVES_MIDI_RANGE.to_string())
-                })
-            }
-        }
-    }
-
-    /// A note moved to a chord that borrows a scale or names its quality or tensions: carried first to the same place in the
-    /// chord's scale, then, where the chord names the note at its place above the root, made that many half steps.
-    fn to_changed_chord(
-        &self,
-        note: NoteSound,
-        place: usize,
-        scale: &Scale,
-    ) -> Result<NoteSound, NoteRangeError> {
-        let borrowed = self.scales[place].map(|kind| Scale::new(*scale.root(), kind));
-        let drawn_from = borrowed.as_ref().unwrap_or(scale);
-        let (above, extra) = place_in(note.midi, scale);
-        let note = match &borrowed {
-            Some(borrowed) => carried(note, scale, borrowed)?,
-            None => note,
-        };
-        let size = drawn_from.scale_type().shape().len();
-        let half_steps = lookup(&self.replaced[place], &above).copied();
-        let Some(half_steps) =
-            half_steps.filter(|_| extra == 0 && size == PLACED_SCALE_SIZE && above != ROOT_PLACE)
-        else {
-            return self.to_chord(note, place, Some(drawn_from));
-        };
-        let root =
-            self.to_chord(along_scale(note, -above, Some(drawn_from))?, place, Some(drawn_from))?;
-        root.half_step(half_steps)
-            .ok_or_else(|| NoteRangeError(errors::ERR_CHORD_NOTE_LEAVES_MIDI_RANGE.to_string()))
-    }
-}
-
 /// Which note of a scale's octave, counted from 0, a MIDI number is at or just above, and how many half steps above it.
 fn place_in(midi: i64, scale: &Scale) -> (i64, i64) {
     let shape = scale.scale_type().shape();
     let within = scale.half_steps_above_root(midi);
     let place = scale_place(shape, within);
     (place as i64, within - shape[place])
-}
-
-/// A note of one scale as the note at the same place of another on the same root, keeping its distance above a scale note.
-fn carried(
-    note: NoteSound,
-    scale: &Scale,
-    drawn_from: &Scale,
-) -> Result<NoteSound, NoteRangeError> {
-    let (place, _) = place_in(note.midi, scale);
-    let shape = scale.scale_type().shape();
-    let other = drawn_from.scale_type().shape();
-    let steps = other[place as usize % other.len()] - shape[place as usize];
-    note.half_step(steps)
-        .ok_or_else(|| NoteRangeError(errors::ERR_BORROWED_NOTE_LEAVES_MIDI_RANGE.to_string()))
-}
-
-/// A chord's notes with its tensions added above its lowest note, each left out where the chord has its pitch already.
-fn with_tensions(notes: Vec<NoteSound>, tensions: &[i64]) -> Vec<NoteSound> {
-    let Some(lowest) = notes.iter().copied().min_by_key(|note| note.midi) else {
-        return notes;
-    };
-    let held = pitch_classes(&notes);
-    let mut result = notes;
-    for tension in tensions {
-        if held.contains(&(lowest.midi + tension).rem_euclid(HALF_STEPS_PER_OCTAVE)) {
-            continue;
-        }
-        if let Some(added) = lowest.half_step(*tension) {
-            result.push(added);
-        }
-    }
-    result
-}
-
-/// How many half steps a degree of a scale is above its root, the major scale's without one.
-fn half_steps_to(degree: i64, scale: Option<&Scale>) -> i64 {
-    let shape = scale.map(|scale| scale.scale_type().shape()).unwrap_or(MAJOR_SHAPE);
-    let size = shape.len() as i64;
-    (degree - 1).div_euclid(size) * HALF_STEPS_PER_OCTAVE
-        + shape[(degree - 1).rem_euclid(size) as usize]
 }
 
 /// A clip's notes moved to the chord sounding on another track as each starts; before the first chord, or with no track to

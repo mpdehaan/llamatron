@@ -42,13 +42,11 @@ pub const FLYOUT_TITLE_LINES: usize = 2;
 /// A row the cursor is not on, which the cursor's mark leaves blank.
 const UNSELECTED: bool = false;
 
-/// The Chord dialog as its drawing reads it: the lists shown, in their order, and the one with the cursor; each list's
-/// chosen row and count of rows, by the list's place among every list; the qualities' names, the inversions and the
-/// doublings offered; the tensions picked; the scale type borrowed; and the Borrow scale row whose fly-out is open
-/// with the fly-out's row under its cursor. A type of the drawing's own, since the drawing sits below the session,
-/// whose dialog holds these.
+/// The Chord dialog as its drawing reads it: the list with the cursor; each list's chosen row and count of rows, by the
+/// list's place among every list; the qualities' names, the inversions and the doublings offered; the tensions picked;
+/// the scale type borrowed; and the Borrow scale row whose fly-out is open with the fly-out's row under its cursor. A
+/// type of the drawing's own, since the drawing is below the session, whose dialog has these.
 pub struct ChordDialogDrawing<'a> {
-    pub lists: &'a [ChordList],
     pub list: ChordList,
     pub chosen_rows: [usize; ChordList::ALL.len()],
     pub row_counts: [usize; ChordList::ALL.len()],
@@ -157,13 +155,13 @@ impl ChordDialogDrawing<'_> {
 
     fn heading_line(&self) -> Text {
         let mut line = Text::default();
-        for (index, list) in self.lists.iter().enumerate() {
+        for (index, list) in ChordList::ALL.iter().enumerate() {
             let text = fit(
                 &format!("{}{}", " ".repeat(cell_width(cursor_mark(UNSELECTED))), list.heading()),
                 LIST_WIDTHS[list.index()],
             );
             line.append(&text, if *list == self.list { Styles::BOLD } else { Styles::DIM });
-            if index < self.lists.len() - 1 {
+            if index < ChordList::ALL.len() - 1 {
                 line.append(&" ".repeat(LIST_GAP), Styles::PLAIN);
             }
         }
@@ -172,15 +170,13 @@ impl ChordDialogDrawing<'_> {
 
     /// The cells the lists take across, with the gaps between them.
     pub fn width(&self) -> usize {
-        let lists: usize = self.lists.iter().map(|list| LIST_WIDTHS[list.index()]).sum();
-        lists + LIST_GAP * self.lists.len().saturating_sub(1)
+        LIST_WIDTHS.iter().sum::<usize>() + LIST_GAP * (LIST_WIDTHS.len() - 1)
     }
 
     /// The lists under their headings, then a blank line, the sentences saying the chord and, where there is one, the
     /// keyboard holding it, as many lines whatever the sentences say.
     pub fn lines(&self, sentences: &[String], keyboard: Option<Vec<Text>>) -> Vec<Text> {
-        let columns: Vec<Vec<Text>> =
-            self.lists.iter().map(|list| self.list_lines(*list)).collect();
+        let columns = ChordList::ALL.map(|list| self.list_lines(list));
         let mut lines = vec![self.heading_line()];
         for row in 0..VISIBLE_ROWS {
             let mut line = Text::default();
@@ -226,10 +222,10 @@ impl ChordDialogDrawing<'_> {
     pub fn row_at(&self, line: usize, column: usize) -> Option<(ChordList, usize)> {
         let shown = line.checked_sub(HEADING_LINES).filter(|shown| *shown < VISIBLE_ROWS)?;
         let mut left = 0;
-        for list in self.lists {
+        for list in ChordList::ALL {
             let right = left + LIST_WIDTHS[list.index()];
             if (left..right).contains(&column) {
-                return self.shown_rows(*list).nth(shown).map(|row| (*list, row));
+                return self.shown_rows(list).nth(shown).map(|row| (list, row));
             }
             left = right + LIST_GAP;
         }
@@ -238,9 +234,8 @@ impl ChordDialogDrawing<'_> {
 
     /// Where the cursor's row of its list is drawn in `lines`: its line, its first column and its width.
     pub fn cursor_cell(&self) -> (usize, usize, usize) {
-        let place = self.lists.iter().position(|list| *list == self.list).unwrap_or(0);
-        let left: usize =
-            self.lists[..place].iter().map(|list| LIST_WIDTHS[list.index()] + LIST_GAP).sum();
+        let before = &LIST_WIDTHS[..self.list.index()];
+        let left: usize = before.iter().map(|width| width + LIST_GAP).sum();
         let shown = self.chosen_row(self.list) - self.shown_rows(self.list).start;
         (HEADING_LINES + shown, left, LIST_WIDTHS[self.list.index()])
     }

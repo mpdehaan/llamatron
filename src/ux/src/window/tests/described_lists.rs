@@ -24,10 +24,9 @@ const GIVING_WAY: [[&str; 2]; 4] = [
     [generators::PLAYS_IN_THE_GAPS, MSG_PLAYS_IN_THE_GAPS_SAID],
 ];
 /// Each mode of a Chords in its list's order, and what the list says beside it.
-const CHORDS_MODES: [[&str; 2]; 4] = [
+const CHORDS_MODES: [[&str; 2]; 3] = [
     [chords::MSG_AUTOCHORD_NAME, chords::MSG_AUTOCHORD_SAID],
     [chords::MSG_FOLLOW_PROGRESSION_NAME, chords::MSG_FOLLOW_PROGRESSION_SAID],
-    [chords::MSG_PROGRESSION_NAME, chords::MSG_PROGRESSION_SAID],
     [chords::MSG_VOICING_NAME, chords::MSG_VOICING_SAID],
 ];
 

@@ -13,7 +13,6 @@ use llamatron_model::objects::pattern::keyswitches::instrument_keyswitches;
 use llamatron_model::objects::pattern::notes::value;
 use llamatron_model::objects::{clip, scene};
 use llamatron_model::pages::lists::ListGroupKind;
-use llamatron_model::pages::own_editors::HeldSteps;
 use llamatron_playback::realtime::preview::PreviewSource;
 
 use crate::dragging::DragPlace;
@@ -22,7 +21,7 @@ use crate::keyswitch_map::{KeyswitchMap, MapPlace};
 use crate::open_dialog::OpenDialog;
 use crate::set_session::SetSession;
 use crate::testing::constants::{EFFECT, EFFECTS, NOTE_HEARD, TUNE};
-use crate::testing::places::{effect_owner, progression, scene_id, track_id, Place};
+use crate::testing::places::{effect_owner, scene_id, track_id, Place};
 use crate::testing::DropResult;
 
 /// What is between the names of several things read.
@@ -32,8 +31,7 @@ const JOIN: &str = " ";
 /// the cursor is on; the scenes, the tracks and the rows of the clip's page shown, by name in their order; the patterns
 /// that a cell's clip plays; a pattern's group; a scene's groove; a cell's scale; the instrument's effects, a slot each;
 /// the status; how many steps Undo has; whether the set has unsaved changes; whether a dialog is open, and whether its
-/// fly-out is; what a row of the tune's first step has, and its keyswitches; the quality of the progression's first
-/// chord; what is heard, a note or the pattern listened to; a slot of the instrument's keyswitch map; and, of the
+/// fly-out is; what a row of the tune's first step has, and its keyswitches; what is heard, a note or the pattern listened to; a slot of the instrument's keyswitch map; and, of the
 /// Keyswitch Map open, its cursor's place, the note its picker is on and the name typed.
 #[derive(Clone, Copy, Debug)]
 pub enum Read {
@@ -54,7 +52,6 @@ pub enum Read {
     FlyoutOpen(bool),
     Step(&'static str, &'static str),
     Keyswitches(&'static [i128]),
-    Quality(&'static str),
     Heard(&'static str),
     Slot(usize, &'static str),
     MapCursor(MapPlace),
@@ -89,7 +86,6 @@ impl Read {
             Read::DialogOpen(expected) => Found::new(&session.dialog().is_some(), &expected),
             Read::FlyoutOpen(expected) => Found::new(&has_flyout(session), &expected),
             Read::Keyswitches(expected) => Found::new(&keyswitches(session), &expected),
-            Read::Quality(expected) => text(first_quality(session), expected),
             Read::Heard(expected) => text(heard(session), expected),
             Read::MapCursor(expected) => {
                 Found::new(&map(session).map(KeyswitchMap::place), &Some(expected))
@@ -208,15 +204,6 @@ fn keyswitches(session: &SetSession) -> Vec<i128> {
     let tune = session.document.setlist().pattern(TUNE);
     let slots = tune.and_then(|tune| value(tune, PatternRowWords::KEYSWITCH, 0)?.as_list());
     slots.into_iter().flatten().filter_map(Data::as_whole).collect()
-}
-
-/// The quality of the progression's first chord; none where the chord has the scale's own.
-fn first_quality(session: &SetSession) -> Option<String> {
-    let edited = progression();
-    match edited.editor()?.held(&edited.rows, session.document.scope())? {
-        HeldSteps::Progression(held) => held.chords.first()?.quality.clone(),
-        _ => None,
-    }
 }
 
 /// What is listened to: a note, or a pattern by its name.

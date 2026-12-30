@@ -73,7 +73,7 @@ fn rush_steps(reader: &UiDescriptionReader) -> Option<Vec<bool>> {
 
 /// The step the editor's cursor is on.
 fn cursor_step(reader: &UiDescriptionReader) -> usize {
-    reader.window().session.navigation.trail().top().editor_place.step
+    reader.window().session.navigation.trail().top().editor_step
 }
 
 /// The editor's drawing's line of switches.

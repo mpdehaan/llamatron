@@ -11,6 +11,7 @@ use llamatron_model::fundamentals::tables::scale_shapes::MAJOR;
 use llamatron_model::values::note::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_model::values::tables::note::{FLAT_NAMES, ROOT_NAMES, SHARP_NAMES};
 use llamatron_music_theory::constants::characters;
+use llamatron_music_theory::constants::scales::ScaleTypeWords;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 
 use crate::compensated_sum;
@@ -50,7 +51,7 @@ pub(crate) fn pitch_class_of(name: &str) -> i64 {
 
 impl MusicalKey {
     pub(crate) fn half_steps(&self) -> &'static [i64] {
-        if self.kind == file_format::NamedProgressionWords::MINOR {
+        if self.kind == ScaleTypeWords::MINOR {
             &MINOR_STEPS
         } else {
             MAJOR
@@ -85,12 +86,8 @@ pub(crate) fn key_of_signature(text: &str) -> MusicalKey {
     }
     MusicalKey {
         root,
-        kind: if minor {
-            file_format::NamedProgressionWords::MINOR
-        } else {
-            file_format::ChordQualityWords::MAJOR
-        }
-        .to_string(),
+        kind: if minor { ScaleTypeWords::MINOR } else { file_format::ChordQualityWords::MAJOR }
+            .to_string(),
         flats,
     }
 }
@@ -133,12 +130,8 @@ pub(crate) fn key_of_notes(notes: &[PartNote]) -> MusicalKey {
     let root = if minor { MINOR_ROOTS[tonic] } else { MAJOR_ROOTS[tonic] };
     MusicalKey {
         root: root.to_string(),
-        kind: if minor {
-            file_format::NamedProgressionWords::MINOR
-        } else {
-            file_format::ChordQualityWords::MAJOR
-        }
-        .to_string(),
+        kind: if minor { ScaleTypeWords::MINOR } else { file_format::ChordQualityWords::MAJOR }
+            .to_string(),
         flats: root.ends_with(characters::FLAT_MARK),
     }
 }

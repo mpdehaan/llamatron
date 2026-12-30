@@ -1,19 +1,17 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A setting's own editor by keys and by the mouse: the arrows, Home and End move its cursor along the row and up and
-//! down its lines, stopping at either end, from where the keys go on as from a page's edge; the keys of the row's kind
-//! edit the cursor's step, a number's digits one undo step, and the steps of `[` and `]` through an amount one until the
-//! cursor leaves the cell; a click on a gauge's level sets the step there, and a drag up and down sets it where the
-//! pointer is, one undo step; a click on the step the cursor is on flips a switch, a right click does what `Bksp` does;
-//! ENTER or a double click on a number asks it in a box, and on a progression's chord's quality, tensions or scale opens
-//! the Chord dialog on the chord; Insert step and Remove step put in and take out the cursor's step. The session says
-//! what each does (session/own_editor.rs); any other change is one undo step, and a refusal is lit in the status.
+//! A setting's own editor by keys and by the mouse: the arrows, Home and End move its cursor along the row, stopping at
+//! either end, from where the keys go on as from a page's edge; the keys of the row's kind edit the cursor's step, a
+//! number's digits one undo step, and the steps of `[` and `]` through an amount one until the cursor leaves the cell; a
+//! click on a gauge's level sets the step there, and a drag up and down sets it where the pointer is, one undo step; a
+//! click on the step the cursor is on flips a switch, a right click does what `Bksp` does; ENTER or a double click on a
+//! number asks it in a box; Insert step and Remove step put in and take out the cursor's step. The session says what
+//! each does (session/own_editor.rs); any other change is one undo step, and a refusal is lit in the status.
 
-use llamatron_model::commands::command::Command;
 use llamatron_model::commands::dialog::Answer;
 use llamatron_model::commands::operation::{Request, Target};
-use llamatron_model::pages::own_editors::{EditedSetting, StepPlace, StepRowEdit};
+use llamatron_model::pages::own_editors::{EditedSetting, StepRowEdit};
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::gesture::GestureOwner;
@@ -21,7 +19,7 @@ use llamatron_session::navigation::grid::PointerPress;
 use llamatron_session::own_editor::{EditorAct, EditorPage};
 use llamatron_session::pattern_page::questions::PageQuestion;
 
-use crate::looks::own_editor::{level_toward, place_on_cell};
+use crate::looks::own_editor::{level_toward, step_on_cell};
 use crate::window::dragging::UiPressOrigin;
 use crate::window::input::{UiDragStep, UiPointerPress};
 use crate::window::pattern_keys::move_of;
@@ -47,8 +45,8 @@ impl UiWindow {
     /// Whether the step under the cursor of a setting's own editor takes a key.
     pub(crate) fn is_taken_by_step(&self, key: Key) -> bool {
         let Some(edited) = self.own_editor() else { return false };
-        let place = self.session.navigation.trail().top().editor_place;
-        let page = EditorPage { document: &self.session.document, edited: &edited, place };
+        let step = self.session.navigation.trail().top().editor_step;
+        let page = EditorPage { document: &self.session.document, edited: &edited, step };
         page.act(key, "").is_some()
     }
 
@@ -60,12 +58,12 @@ impl UiWindow {
         let page = EditorPage {
             document: &self.session.document,
             edited: &edited,
-            place: visit.editor_place,
+            step: visit.editor_step,
         };
         if let Some(way) = move_of(key) {
             let Some(moved) = page.moved(way) else { return false };
             let visit = self.session.navigation.trail_mut().top_mut();
-            visit.editor_place = moved;
+            visit.editor_step = moved;
             visit.typed = None;
             return true;
         }
@@ -87,13 +85,13 @@ impl UiWindow {
         let page = EditorPage {
             document: &self.session.document,
             edited: &edited,
-            place: visit.editor_place,
+            step: visit.editor_step,
         };
-        let found = press.cell.and_then(|cell| place_on_cell(&page, self.room, cell));
-        let Some((place, level)) = found else { return false };
-        let pressed = page.press(place, level, pointer_press(press));
+        let found = press.cell.and_then(|cell| step_on_cell(&page, self.room, cell));
+        let Some((step, level)) = found else { return false };
+        let pressed = page.press(step, level, pointer_press(press));
         let visit = self.session.navigation.trail_mut().top_mut();
-        visit.editor_place = pressed.place;
+        visit.editor_step = pressed.step;
         visit.cursor = Some(Focus::GridCell);
         visit.typed = None;
         if let Some(act) = pressed.act {
@@ -113,7 +111,7 @@ impl UiWindow {
         let page = EditorPage {
             document: &self.session.document,
             edited: &edited,
-            place: visit.editor_place,
+            step: visit.editor_step,
         };
         let Some(edit) = step
             .cell
@@ -142,21 +140,19 @@ impl UiWindow {
         edited.and_then(|edited| edited.editor()?.cell).is_some()
     }
 
-    /// Whether the setting's own editor on top offers a choice of ready-made rows by a command, such as an
-    /// Accompaniment's ready-made bars by Ready-made bar.
-    pub(crate) fn offers_ready_made(&self, command: Command) -> bool {
-        let ready_made = self.own_editor().and_then(|edited| edited.editor()?.ready_made);
-        ready_made.is_some_and(|ready_made| ready_made.command == command)
+    /// Whether the setting's own editor on top offers a choice of ready-made rows, such as an Accompaniment's ready-made
+    /// bars.
+    pub(crate) fn offers_ready_made(&self) -> bool {
+        self.own_editor().and_then(|edited| edited.editor()?.ready_made).is_some()
     }
 
-    /// The command of a setting's own editor that offers its choice of ready-made rows: the choice asked, the one
-    /// chosen written over the row.
+    /// Ready-made bar on a setting's own editor: the choice asked, the one chosen written over the row.
     pub(crate) fn pick_ready_made(&mut self) {
         let Some(edited) = self.own_editor() else { return };
         let Some(ready_made) = edited.editor().and_then(|editor| editor.ready_made) else {
             return;
         };
-        self.run_operation(ready_made.operation, Request::new(Target::Edited(edited)));
+        self.run_operation(ready_made, Request::new(Target::Edited(edited)));
     }
 
     /// Whether Remove step acts on a setting's own editor: where the row has more than its fewest steps.
@@ -171,18 +167,16 @@ impl UiWindow {
         edited: &EditedSetting,
         edit: fn(usize) -> StepRowEdit,
     ) -> Option<StepRowEdit> {
-        let place: StepPlace = self.session.navigation.trail().top().editor_place;
-        EditorPage { document: &self.session.document, edited, place }.step_edit(edit)
+        let step = self.session.navigation.trail().top().editor_step;
+        EditorPage { document: &self.session.document, edited, step }.step_edit(edit)
     }
 
-    /// A key's or a press's act on a setting's own editor: the Chord dialog opened on a progression's chord; a chord's
-    /// part asked among its choices in the list under its cell, or a step's number in a box; or the edit made, in the
-    /// undo step it belongs to.
+    /// A key's or a press's act on a setting's own editor: a step's number asked in a box; or the edit made, in the undo
+    /// step it belongs to.
     fn make_own_act(&mut self, edited: &EditedSetting, act: EditorAct) {
         match act {
-            EditorAct::Choose { home, opens_on } => self.session.pick_chord(home, opens_on),
-            EditorAct::Ask { place, dialog } => {
-                self.session.ask_on_page(PageQuestion::EditorStep(place), dialog);
+            EditorAct::Ask { step, dialog } => {
+                self.session.ask_on_page(PageQuestion::EditorStep(step), dialog);
             }
             EditorAct::Edit { edit, grouping } => {
                 self.change_cell(grouping, |window| window.edit_own(edited, edit));
@@ -190,11 +184,11 @@ impl UiWindow {
         }
     }
 
-    /// The answer to what a step of the setting's own editor on top asked, a number typed or a chord's part chosen,
-    /// written as one undo step; refused where it is no number.
-    pub(crate) fn answer_own_step(&mut self, place: StepPlace, answer: &Answer) {
+    /// The number typed for a step of the setting's own editor on top, written as one undo step; refused where it is no
+    /// number.
+    pub(crate) fn answer_own_step(&mut self, step: usize, answer: &Answer) {
         let Some(edited) = self.own_editor() else { return };
-        let page = EditorPage { document: &self.session.document, edited: &edited, place };
+        let page = EditorPage { document: &self.session.document, edited: &edited, step };
         match page.answered(answer) {
             Ok(Some(edit)) => self.edit_own(&edited, edit),
             Ok(None) => {}

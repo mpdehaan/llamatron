@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The labels the pages show beside their fields and over their columns; the built-in synths' are in synths.rs.
 
-
 pub const MSG_WITH_SCENE_ACTION: &str = "With Scene";
 pub const MSG_NEXT_ACTION: &str = "Next";
 pub const MSG_OFF_ACTION: &str = "Off";
@@ -205,12 +204,6 @@ pub const MSG_TEMPO_RAMPS_TAB: &str = "Tempo Ramps";
 pub const MSG_FADES_TAB: &str = "Fades";
 pub const MSG_ROUTING_HEADING: &str = "Routing";
 pub const MSG_ENABLED_LABEL: &str = "Enabled";
-pub const MSG_EVERY_LABEL: &str = "Every";
-pub const MSG_PROGRESSION_ACCIDENTAL_ROW_LABEL: &str = "#/b";
-pub const MSG_INVERSION_ROW_LABEL: &str = "Inv.";
-pub const MSG_PROGRESSION_SCALE_ROW_LABEL: &str = "Scale";
-pub const MSG_PROGRESSION_QUALITY_ROW_LABEL: &str = "Quality";
-pub const MSG_PROGRESSION_TENSIONS_ROW_LABEL: &str = "Tens.";
 pub const MSG_ACCENT_LABEL: &str = "Accent";
 pub const MSG_MUTE_LABEL: &str = "Mute";
 /// The settings of a track no page shows as one field: its solo and its built-in generators.
@@ -292,14 +285,6 @@ impl ManipulationTabLabel {
     pub const SPLICE: &'static str = "Splice";
 }
 
-/// Each tab of a Chords generator's Pick progression dialog, by its title.
-pub struct ProgressionGroupLabel;
-
-impl ProgressionGroupLabel {
-    pub const POP_AND_ROCK: &'static str = "Pop and rock";
-    pub const BLUES_JAZZ_FOLK_AND_MORE: &'static str = "Blues, jazz, folk and more";
-}
-
 /// Each manipulation's label in the pattern editor's Manipulate list.
 pub struct ManipulationLabel;
 
@@ -359,8 +344,154 @@ pub const MSG_SCALE_GROUP_JAZZ: &str = "JAZZ";
 pub const MSG_SCALE_GROUP_MIDDLE_EAST_AND_EUROPE: &str = "MIDDLE EAST & EUROPE";
 pub const MSG_SCALE_GROUP_EAST_ASIA: &str = "EAST ASIA";
 pub const MSG_SCALE_GROUP_INDIA: &str = "INDIA";
-pub static MSG_GM_SOUNDS: &[&str] = &["Acoustic Grand Piano", "Bright Acoustic Piano", "Electric Grand Piano", "Honky-tonk Piano", "Electric Piano 1", "Electric Piano 2", "Harpsichord", "Clavinet", "Celesta", "Glockenspiel", "Music Box", "Vibraphone", "Marimba", "Xylophone", "Tubular Bells", "Dulcimer", "Drawbar Organ", "Percussive Organ", "Rock Organ", "Church Organ", "Reed Organ", "Accordion", "Harmonica", "Tango Accordion", "Acoustic Guitar (nylon)", "Acoustic Guitar (steel)", "Electric Guitar (jazz)", "Electric Guitar (clean)", "Electric Guitar (muted)", "Overdriven Guitar", "Distortion Guitar", "Guitar Harmonics", "Acoustic Bass", "Electric Bass (finger)", "Electric Bass (pick)", "Fretless Bass", "Slap Bass 1", "Slap Bass 2", "Synth Bass 1", "Synth Bass 2", "Violin", "Viola", "Cello", "Contrabass", "Tremolo Strings", "Pizzicato Strings", "Orchestral Harp", "Timpani", "String Ensemble 1", "String Ensemble 2", "Synth Strings 1", "Synth Strings 2", "Choir Aahs", "Voice Oohs", "Synth Voice", "Orchestra Hit", "Trumpet", "Trombone", "Tuba", "Muted Trumpet", "French Horn", "Brass Section", "Synth Brass 1", "Synth Brass 2", "Soprano Sax", "Alto Sax", "Tenor Sax", "Baritone Sax", "Oboe", "English Horn", "Bassoon", "Clarinet", "Piccolo", "Flute", "Recorder", "Pan Flute", "Blown Bottle", "Shakuhachi", "Whistle", "Ocarina", "Lead 1 (square)", "Lead 2 (sawtooth)", "Lead 3 (calliope)", "Lead 4 (chiff)", "Lead 5 (charang)", "Lead 6 (voice)", "Lead 7 (fifths)", "Lead 8 (bass and lead)", "Pad 1 (new age)", "Pad 2 (warm)", "Pad 3 (polysynth)", "Pad 4 (choir)", "Pad 5 (bowed)", "Pad 6 (metallic)", "Pad 7 (halo)", "Pad 8 (sweep)", "FX 1 (rain)", "FX 2 (soundtrack)", "FX 3 (crystal)", "FX 4 (atmosphere)", "FX 5 (brightness)", "FX 6 (goblins)", "FX 7 (echoes)", "FX 8 (sci-fi)", "Sitar", "Banjo", "Shamisen", "Koto", "Kalimba", "Bagpipe", "Fiddle", "Shanai", "Tinkle Bell", "Agogo", "Steel Drums", "Woodblock", "Taiko Drum", "Melodic Tom", "Synth Drum", "Reverse Cymbal", "Guitar Fret Noise", "Breath Noise", "Seashore", "Bird Tweet", "Telephone Ring", "Helicopter", "Applause", "Gunshot"];
-pub static MSG_GM_FAMILIES: &[&str] = &["Piano", "Chromatic Percussion", "Organ", "Guitar", "Bass", "Strings", "Ensemble", "Brass", "Reed", "Pipe", "Synth Lead", "Synth Pad", "Synth Effects", "Ethnic", "Percussive", "Sound Effects"];
+pub static MSG_GM_SOUNDS: &[&str] = &[
+    "Acoustic Grand Piano",
+    "Bright Acoustic Piano",
+    "Electric Grand Piano",
+    "Honky-tonk Piano",
+    "Electric Piano 1",
+    "Electric Piano 2",
+    "Harpsichord",
+    "Clavinet",
+    "Celesta",
+    "Glockenspiel",
+    "Music Box",
+    "Vibraphone",
+    "Marimba",
+    "Xylophone",
+    "Tubular Bells",
+    "Dulcimer",
+    "Drawbar Organ",
+    "Percussive Organ",
+    "Rock Organ",
+    "Church Organ",
+    "Reed Organ",
+    "Accordion",
+    "Harmonica",
+    "Tango Accordion",
+    "Acoustic Guitar (nylon)",
+    "Acoustic Guitar (steel)",
+    "Electric Guitar (jazz)",
+    "Electric Guitar (clean)",
+    "Electric Guitar (muted)",
+    "Overdriven Guitar",
+    "Distortion Guitar",
+    "Guitar Harmonics",
+    "Acoustic Bass",
+    "Electric Bass (finger)",
+    "Electric Bass (pick)",
+    "Fretless Bass",
+    "Slap Bass 1",
+    "Slap Bass 2",
+    "Synth Bass 1",
+    "Synth Bass 2",
+    "Violin",
+    "Viola",
+    "Cello",
+    "Contrabass",
+    "Tremolo Strings",
+    "Pizzicato Strings",
+    "Orchestral Harp",
+    "Timpani",
+    "String Ensemble 1",
+    "String Ensemble 2",
+    "Synth Strings 1",
+    "Synth Strings 2",
+    "Choir Aahs",
+    "Voice Oohs",
+    "Synth Voice",
+    "Orchestra Hit",
+    "Trumpet",
+    "Trombone",
+    "Tuba",
+    "Muted Trumpet",
+    "French Horn",
+    "Brass Section",
+    "Synth Brass 1",
+    "Synth Brass 2",
+    "Soprano Sax",
+    "Alto Sax",
+    "Tenor Sax",
+    "Baritone Sax",
+    "Oboe",
+    "English Horn",
+    "Bassoon",
+    "Clarinet",
+    "Piccolo",
+    "Flute",
+    "Recorder",
+    "Pan Flute",
+    "Blown Bottle",
+    "Shakuhachi",
+    "Whistle",
+    "Ocarina",
+    "Lead 1 (square)",
+    "Lead 2 (sawtooth)",
+    "Lead 3 (calliope)",
+    "Lead 4 (chiff)",
+    "Lead 5 (charang)",
+    "Lead 6 (voice)",
+    "Lead 7 (fifths)",
+    "Lead 8 (bass and lead)",
+    "Pad 1 (new age)",
+    "Pad 2 (warm)",
+    "Pad 3 (polysynth)",
+    "Pad 4 (choir)",
+    "Pad 5 (bowed)",
+    "Pad 6 (metallic)",
+    "Pad 7 (halo)",
+    "Pad 8 (sweep)",
+    "FX 1 (rain)",
+    "FX 2 (soundtrack)",
+    "FX 3 (crystal)",
+    "FX 4 (atmosphere)",
+    "FX 5 (brightness)",
+    "FX 6 (goblins)",
+    "FX 7 (echoes)",
+    "FX 8 (sci-fi)",
+    "Sitar",
+    "Banjo",
+    "Shamisen",
+    "Koto",
+    "Kalimba",
+    "Bagpipe",
+    "Fiddle",
+    "Shanai",
+    "Tinkle Bell",
+    "Agogo",
+    "Steel Drums",
+    "Woodblock",
+    "Taiko Drum",
+    "Melodic Tom",
+    "Synth Drum",
+    "Reverse Cymbal",
+    "Guitar Fret Noise",
+    "Breath Noise",
+    "Seashore",
+    "Bird Tweet",
+    "Telephone Ring",
+    "Helicopter",
+    "Applause",
+    "Gunshot",
+];
+pub static MSG_GM_FAMILIES: &[&str] = &[
+    "Piano",
+    "Chromatic Percussion",
+    "Organ",
+    "Guitar",
+    "Bass",
+    "Strings",
+    "Ensemble",
+    "Brass",
+    "Reed",
+    "Pipe",
+    "Synth Lead",
+    "Synth Pad",
+    "Synth Effects",
+    "Ethnic",
+    "Percussive",
+    "Sound Effects",
+];
 pub const MSG_TRACK_LABEL: &str = "Track";
 pub const MSG_DEFAULT_VELOCITY_LABEL: &str = "Default velocity";
 /// The settings of an instrument no page shows as one field: its sound and a keyswitch's note.
@@ -430,12 +561,14 @@ pub const MSG_PLUGIN_ENGINE: &str = "Plugin (VST3)";
 pub const MSG_PLUGIN_LABEL: &str = "Plugin";
 pub const MSG_PLUGIN_NOT_INSTALLED: &str = "{name} (not installed)";
 /// Why each engine is drawn as its values, or not at all.
-pub const MSG_OFF_ENGINE_NOT_DRAWN: &str = "An instrument that is Off has no sound and no settings.";
+pub const MSG_OFF_ENGINE_NOT_DRAWN: &str =
+    "An instrument that is Off has no sound and no settings.";
 pub const MSG_MIDI_ENGINE_AS_VALUES: &str =
     "The sound is made outside the program, which knows only the Device and the Channel.";
 pub const MSG_FLUIDSYNTH_ENGINE_AS_VALUES: &str =
     "The sound is a recording in the sound font, which the program names and plays but whose samples it does not read.";
-pub const MSG_BUILT_IN_SYNTH_ENGINE_NOT_DRAWN: &str = "The built-in synth is drawn by each of its parts.";
+pub const MSG_BUILT_IN_SYNTH_ENGINE_NOT_DRAWN: &str =
+    "The built-in synth is drawn by each of its parts.";
 pub const MSG_OTHER_TRACK_ENGINE_AS_VALUES: &str =
     "The sound is the other track's, which is drawn on that track's own page.";
 pub const MSG_PLUGIN_ENGINE_AS_VALUES: &str =
@@ -510,7 +643,8 @@ pub const MSG_FADE_OUT_OVER_LABEL: &str = "Fade out over";
 pub const MSG_FADE_OUT_APPLY_LABEL: &str = "Fade out apply";
 pub const MSG_ONCE_FADE_APPLY: &str = "once";
 pub const MSG_EACH_TIME_FADE_APPLY: &str = "each time";
-pub const MSG_FADES_REMARK: &str = "Fade effects do not apply to MIDI exports or to MIDI devices without an audio input";
+pub const MSG_FADES_REMARK: &str =
+    "Fade effects do not apply to MIDI exports or to MIDI devices without an audio input";
 pub const MSG_MAJOR_CHORD_SAID: &str = "major";
 pub const MSG_MINOR_CHORD_SAID: &str = "minor";
 pub const MSG_SUS2_CHORD_SAID: &str = "sus2";

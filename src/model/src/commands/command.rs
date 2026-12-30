@@ -116,7 +116,6 @@ pub enum Command {
     RemoveStep,
     CellLength,
     ReadyMade,
-    PickProgression,
     Size,
     Manipulate,
     LoadOver,
@@ -279,7 +278,7 @@ const fn on_values(text: &'static str, takes: Fact) -> CommandDefinition {
 
 /// The one table of every command's definition, in the order a key is matched: by scope, and within one where two
 /// commands share a key, the one listed first (Toggle and Play both Space: on a switch, Toggle).
-static DEFINITIONS: [(Command, CommandDefinition); 105] = [
+static DEFINITIONS: [(Command, CommandDefinition); 104] = [
     (
         Command::About,
         everywhere(MSG_ABOUT_TITLE, None, &OpenModal(Help(ABOUT))).in_dialog_when(Fact::HelpOpen),
@@ -728,12 +727,6 @@ static DEFINITIONS: [(Command, CommandDefinition); 105] = [
         CommandDefinition::new(ActionTitle::READY_MADE_BAR, None, Steps, &NotBuilt)
             .when(ShownWhen(Fact::HasReadyMade))
             .keyed_when(Fact::HasReadyMade),
-    ),
-    (
-        Command::PickProgression,
-        CommandDefinition::new(ActionTitle::PICK_PROGRESSION, None, Steps, &NotBuilt)
-            .when(ShownWhen(Fact::HasReadyProgressions))
-            .keyed_when(Fact::HasReadyProgressions),
     ),
     (
         Command::Size,

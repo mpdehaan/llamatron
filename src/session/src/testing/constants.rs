@@ -23,8 +23,6 @@ pub(super) const EFFECTS: &str = "effects";
 pub(super) const EFFECT: &str = "effect";
 pub const CHORUS: &str = "chorus";
 pub const MULTITAP: &str = "multitap";
-/// The Chords generator that plays a progression.
-pub(super) const PROGRESSION_GENERATOR: &str = "chords-1";
 /// What the status says where a pattern dragged is refused.
 pub const KIT_REFUSED: &str = "drum kit patterns cannot be applied to melodic tracks";
 pub const MELODIC_REFUSED: &str = "melodic patterns cannot be applied to drum kit tracks";

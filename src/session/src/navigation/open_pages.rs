@@ -12,7 +12,6 @@ use llamatron_model::addresses::scope::ReadScope;
 use llamatron_model::addresses::sound_addresses::SoundOwner;
 use llamatron_model::constants::tabs;
 use llamatron_model::objects::ids::{ClipId, TrackId};
-use llamatron_model::pages::own_editors::StepPlace;
 use llamatron_model::pages::page::Page;
 use llamatron_model::pages::page_kind::ContextPlace;
 use llamatron_model::pages::page_object::PageObject;
@@ -45,7 +44,7 @@ pub struct VisitId(usize);
 
 /// One page open, its opening's id, the cursor's place on it, none until the page first puts it somewhere, the name
 /// of the tab it shows, none for its first, on a pattern's page the view it shows with its cursors and sections open,
-/// on a setting's own editor the place its cursor is on, the digits being typed into a field, or where along a gauge the pointer was as a drag of it began, where one is, the row
+/// on a setting's own editor the step its cursor is on, the digits being typed into a field, or where along a gauge the pointer was as a drag of it began, where one is, the row
 /// of its list picked up, where one is, and what the page was opened from.
 #[derive(Clone, PartialEq)]
 pub struct PageVisit {
@@ -54,7 +53,7 @@ pub struct PageVisit {
     pub cursor: Option<Focus>,
     pub tab: Option<TabName>,
     pub pattern: PatternView,
-    pub editor_place: StepPlace,
+    pub editor_step: usize,
     pub typed: Option<TypedDigits>,
     pub drag_start: Option<f64>,
     pub carried_row: Option<CarriedRow>,
@@ -70,7 +69,7 @@ impl PageVisit {
             cursor: None,
             tab: None,
             pattern: PatternView::default(),
-            editor_place: StepPlace::from_step(0),
+            editor_step: 0,
             typed: None,
             drag_start: None,
             carried_row: None,
@@ -85,7 +84,7 @@ impl PageVisit {
             visit: self.id,
             focus,
             pattern_cell: self.pattern.cursor(),
-            editor_cell: self.editor_place,
+            editor_step: self.editor_step,
         }
     }
 

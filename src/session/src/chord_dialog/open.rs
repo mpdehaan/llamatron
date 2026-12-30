@@ -10,25 +10,25 @@
 use llamatron_document::Document;
 use llamatron_model::pages::chord_lists::ChordList;
 
-use crate::chord_dialog::home::ChordHome;
+use crate::chord_dialog::step::ChordStep;
 use crate::chord_dialog::{ChordChoice, ChordPicker};
 use crate::input::key::Key;
 use crate::navigation::gesture::GestureOwner;
 use crate::open_dialog::AnswerButton;
 use crate::set_session::SetSession;
 
-/// The Chord dialog open on a step of a pattern or a chord of a progression.
+/// The Chord dialog open on a step of a pattern.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ChordDialog {
     picker: ChordPicker,
-    home: ChordHome,
+    step: ChordStep,
 }
 
 impl ChordDialog {
-    /// The dialog on a chord, its cursor on a list; none where the set holds no such chord.
-    pub fn of(document: &Document, home: ChordHome, opens_on: ChordList) -> Option<ChordDialog> {
-        let picker = home.picker(document, opens_on)?;
-        Some(ChordDialog { picker, home })
+    /// The dialog on a step's chord, its cursor on a list; none where the set has no such pattern.
+    pub fn of(document: &Document, step: ChordStep, opens_on: ChordList) -> Option<ChordDialog> {
+        let picker = step.picker(document, opens_on)?;
+        Some(ChordDialog { picker, step })
     }
 
     /// The dialog's lists, cursor and choice.
@@ -36,9 +36,9 @@ impl ChordDialog {
         &self.picker
     }
 
-    /// The chord the dialog picks.
-    pub fn home(&self) -> &ChordHome {
-        &self.home
+    /// The step whose chord the dialog picks.
+    pub fn step(&self) -> &ChordStep {
+        &self.step
     }
 
     /// A key: what it does to the dialog, which the chord follows; YES where it chooses the chord.
@@ -106,7 +106,7 @@ impl ChordDialog {
     /// Write a choice to the chord, as part of the dialog's one undo step.
     fn write(&self, session: &mut SetSession, choice: &ChordChoice) {
         session.resume_gesture(GestureOwner::ChordDialog);
-        self.home.write(session, choice);
+        self.step.write(session, choice);
         session.pause_gesture();
     }
 
@@ -136,7 +136,7 @@ impl ChordDialog {
 
     /// Whether the set has the chord as the dialog opened on it; so too where the chord is no longer in the set.
     fn is_put_back(&self, document: &Document) -> bool {
-        let now = self.home.picker(document, self.picker.list());
+        let now = self.step.picker(document, self.picker.list());
         now.is_none_or(|now| now.first() == self.picker.first())
     }
 }

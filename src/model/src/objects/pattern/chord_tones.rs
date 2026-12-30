@@ -211,7 +211,7 @@ fn tones_above(
         );
     }
     let scale = scale?;
-    let own_steps = own_half_steps(Some(scale), degree, Some(symbol), None);
+    let own_steps = own_half_steps(Some(scale), degree, Some(symbol));
     let own = own_steps.len();
     Some(
         with_tensions(own_steps, &tensions)

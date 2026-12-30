@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What a pattern's step has after what a person does in its Chord dialog or its Keyswitch dialog, and a progression's
-//! chord after its Chord dialog: the choice as one step of undo once answered OK, and what it had once left by ESC or
-//! Cancel, or by OK with the choice it opened on, the set and its undo steps as they were.
+//! What a pattern's step has after what a person does in its Chord dialog or its Keyswitch dialog: the choice as one
+//! step of undo once answered OK, and what it had once left by ESC or Cancel, or by OK with the choice it opened on, the
+//! set and its undo steps as they were.
 
 use llamatron_model::commands::action::DialogAnswer;
 use llamatron_model::file::constants::file_format::{ChordSymbol, PatternRowWords, Tension};
@@ -13,7 +13,7 @@ use crate::input::key::Key;
 use crate::open_dialog::DialogSpot::{ChordRow, FlyoutRow, Slot};
 use crate::testing::constants::{MAJOR_SCALE, MINOR_SCALE, NOTE_HEARD, TUNE};
 use crate::testing::reads::Read::{
-    DialogOpen, FlyoutOpen, Heard, Keyswitches, Quality, Scenes, Step, UndoSteps, Unsaved,
+    DialogOpen, FlyoutOpen, Heard, Keyswitches, Scenes, Step, UndoSteps, Unsaved,
 };
 use crate::testing::starts::CaseStart;
 use crate::testing::Act::{self, AddScene, Answer, Click, Listen, Press, Redo};
@@ -60,19 +60,6 @@ const CHORD_DIALOG: &[Case] = &[
     (&[COMMON_SCALES, Click(FlyoutRow(1))], &[FlyoutOpen(false), Step(SCALE, MAJOR_SCALE)]),
 ];
 
-/// The Chord dialog, open on the Quality list of a progression's chord that has the scale's own quality.
-const PROGRESSION_CHORD_DIALOG: &[Case] = &[
-    (&[DOWN], &[Quality(ChordSymbol::MAJOR)]),
-    (&[DOWN, OK], &[Quality(ChordSymbol::MAJOR), DialogOpen(false), UndoSteps(1)]),
-    (&[DOWN, ESC], &[Quality(""), DialogOpen(false), UndoSteps(0), Unsaved(false)]),
-    (&[DOWN, CANCEL], &[Quality(""), DialogOpen(false), UndoSteps(0), Unsaved(false)]),
-    (&[DOWN, ESC, Redo], &[Scenes(WITH_SCENE_REDONE)]),
-    (&[OK], &[Quality(""), DialogOpen(false), UndoSteps(0), Unsaved(false)]),
-    (&[OK, Redo], &[Scenes(WITH_SCENE_REDONE)]),
-    (&[DOWN, UP, OK], &[Quality(""), DialogOpen(false), UndoSteps(0), Unsaved(false)]),
-    (&[DOWN, UP, OK, Redo], &[Scenes(WITH_SCENE_REDONE)]),
-];
-
 /// The Keyswitch dialog, open on a step with no keyswitch.
 const KEYSWITCH_DIALOG: &[Case] = &[
     (&[SLOT, OK], &[Keyswitches(&[0]), DialogOpen(false), UndoSteps(1)]),
@@ -86,11 +73,6 @@ const KEYSWITCH_DIALOG: &[Case] = &[
 #[test]
 fn a_step_has_the_chord_chosen_in_its_chord_dialog() {
     run(CaseStart::ChordDialog, CHORD_DIALOG);
-}
-
-#[test]
-fn a_progressions_chord_has_the_quality_chosen_in_its_chord_dialog() {
-    run(CaseStart::ProgressionChordDialog, PROGRESSION_CHORD_DIALOG);
 }
 
 #[test]

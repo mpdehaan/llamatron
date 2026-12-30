@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The generators' names, their sections of a set, their settings and their settings' choices, as a set file writes them.
 
-pub const ACCIDENTALS: &str = "accidentals";
 pub const ACCOMPANIMENT: &str = "accompaniment";
 pub const ACCOMPANIMENTS: &str = "accompaniments";
 pub(crate) const ACTIVITY: &str = "activity";
@@ -27,7 +26,6 @@ pub const DOWNBEAT: &str = "downbeat";
 pub(crate) const DRAG_AMOUNT: &str = "drag_amount";
 pub(crate) const DRAG_STEP: &str = "drag_step";
 pub(crate) const DRAG_STEPS: &str = "drag_steps";
-pub(crate) const EVERY: &str = "every";
 pub(crate) const FOLLOW_PROGRESSION: &str = "follow_progression";
 pub const FROM_SCALE: &str = "from_scale";
 pub(crate) const GIVES_WAY: &str = "gives_way";
@@ -42,7 +40,6 @@ pub const HIGHEST_OCTAVE: &str = "highest_octave";
 pub const HITS: &str = "hits";
 pub const HOCKET: &str = "hocket";
 pub const HOCKETS: &str = "hockets";
-pub(crate) const INVERSIONS: &str = "inversions";
 pub const KEYS_BAND: &str = "keys_band";
 pub const LIGHT: &str = "light";
 pub(crate) const LINE_BARS: &str = "line_bars";
@@ -69,9 +66,7 @@ pub const PLAYER: &str = "player";
 pub(crate) const PLAYS: &str = "plays";
 pub const PLAYS_IN_THE_GAPS: &str = "plays in the gaps";
 pub const POWER: &str = "power";
-pub(crate) const PROGRESSION: &str = "progression";
 pub const PUSH: &str = "push";
-pub(crate) const QUALITIES: &str = "qualities";
 pub(crate) const QUICK: &str = "quick";
 pub(crate) const RANGE: &str = "range";
 pub(crate) const RISE_AND_FALL: &str = "rise_and_fall";
@@ -89,7 +84,6 @@ pub(crate) const SOURCE: &str = "source";
 pub const SPARSE: &str = "sparse";
 pub(crate) const STEP: &str = "step";
 pub(crate) const STRUM: &str = "strum";
-pub const TENSIONS: &str = "tensions";
 pub const THINNED: &str = "thinned";
 pub const TIMING: &str = "timing";
 pub const TIMINGS: &str = "timings";

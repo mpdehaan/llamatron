@@ -21,7 +21,7 @@ use crate::pattern::PatternDrawing;
 use crate::pattern_grid::{LabelKind, PatternGridWidths, RowLines, RuledLineKind, StepSpan};
 use crate::step_grid::{StepGrid, StepGridPart};
 use crate::text::{cell_width, Text};
-use crate::vertical_gauge::{GaugeFill, VerticalGauge};
+use crate::vertical_gauge::{rising_fills, GaugeFill};
 use crate::LABEL_GAP;
 
 /// The characters a cell's text takes, inside its borders.
@@ -109,7 +109,7 @@ impl StepsGrid<'_> {
     fn gauge_fills(&self, row: &RowName, step: usize) -> Option<Vec<GaugeFill>> {
         let is_gauge = *row == RowName::Row(PatternRowWords::DEGREE) && self.rows.has_gauge();
         let degree = self.rows.shown_degree(step).unwrap_or(0);
-        is_gauge.then(|| VerticalGauge::from_rows(degree, self.rows.gauge_rows()).fills())
+        is_gauge.then(|| rising_fills(degree, self.rows.gauge_rows()))
     }
 
     fn cell_lines(&self, row: &RowName, step: usize) -> Vec<String> {
@@ -388,7 +388,7 @@ impl PatternDrawing<'_> {
         let top = header.len() + grid.row_top(0)?;
         let gauge = i64::try_from(rows.gauge_rows()).ok()?;
         let from_top = i64::try_from(line).ok()? - i64::try_from(top).ok()?;
-        // The gauge's lines stand for the degrees from its count down to the first (VerticalGauge::from_rows).
+        // The gauge's lines stand for the degrees from its count down to the first (rising_fills).
         Some((gauge - from_top, gauge))
     }
 

@@ -32,8 +32,8 @@ pub struct ResolvedRow {
     pub number: Option<usize>,
     /// What the object itself holds; nothing where it leaves the setting out.
     pub own: PlainValue,
-    /// Whether the object sets the setting itself, also to a value that is no one plain value, such as a progression's
-    /// chords.
+    /// Whether the object sets the setting itself, also to a value that is no one plain value, such as a guitar's
+    /// bar.
     pub is_set: bool,
     /// The values the setting allows, each shown by its name; None for a setting that is not one of a list.
     pub choices: Option<Vec<LabeledChoice>>,

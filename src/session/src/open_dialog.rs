@@ -19,8 +19,8 @@ use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::objects::pattern::step_rows::WRITE_STEP;
 use llamatron_model::pages::chord_lists::ChordList;
 
-use crate::chord_dialog::home::ChordHome;
 use crate::chord_dialog::open::ChordDialog;
+use crate::chord_dialog::step::ChordStep;
 use crate::commands::dispatcher::{place_round, BACK_ONE, ON_ONE};
 use crate::exporting::ProgressDialog;
 use crate::input::key::Key;
@@ -361,10 +361,9 @@ impl SetSession {
         Some(done)
     }
 
-    /// Open the Chord dialog on a pattern's step or a progression's chord, its cursor on a list, where the set holds
-    /// that chord.
-    pub fn pick_chord(&mut self, home: ChordHome, opens_on: ChordList) {
-        if let Some(chord) = ChordDialog::of(&self.document, home, opens_on) {
+    /// Open the Chord dialog on a pattern's step, its cursor on a list, where the set has that pattern.
+    pub fn pick_chord(&mut self, step: ChordStep, opens_on: ChordList) {
+        if let Some(chord) = ChordDialog::of(&self.document, step, opens_on) {
             self.open_dialog(OpenDialog::Chord(Box::new(chord)));
         }
     }

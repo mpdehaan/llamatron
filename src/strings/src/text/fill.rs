@@ -85,7 +85,6 @@ pub const PLACE: &str = "place";
 pub(crate) const PLACES: &str = "places";
 pub const PRESET: &str = "preset";
 pub const PROBLEM: &str = "problem";
-pub const PROGRESSION: &str = "progression";
 pub(crate) const REPEAT: &str = "repeat";
 pub const ROOT: &str = "root";
 pub const ROW: &str = "row";

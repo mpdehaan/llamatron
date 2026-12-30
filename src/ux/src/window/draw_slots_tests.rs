@@ -105,7 +105,7 @@ fn first_slots(reader: &UiDescriptionReader) -> Vec<Option<i64>> {
 
 /// The slot the cursor is in, from 0.
 fn cursor_slot(reader: &UiDescriptionReader) -> usize {
-    reader.window().session.navigation.trail().top().editor_place.step
+    reader.window().session.navigation.trail().top().editor_step
 }
 
 #[test]

@@ -51,12 +51,6 @@ impl GeneratorKind {
     }
 }
 
-pub struct NamedProgressionWords;
-
-impl NamedProgressionWords {
-    pub const MINOR: &'static str = "minor";
-}
-
 pub(crate) struct StrumDirectionWords;
 
 impl StrumDirectionWords {

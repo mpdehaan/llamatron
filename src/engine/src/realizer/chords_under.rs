@@ -51,17 +51,16 @@ impl<'a> ClipSurroundings<'a> {
         ChordSource::of(&clip).ok()
     }
 
-    /// Whether the clip's own generators move its notes with chords, their own or another track's, so that the notes
-    /// written are not those heard over them.
+    /// Whether the clip's own generators move its notes with another track's chords, so that the notes written are not
+    /// those heard over them.
     fn follows_chords(&self) -> bool {
         let Ok(steps) = self.realizer.generator_steps(self.scene(), self.track) else {
             return false;
         };
         steps.iter().any(|step| match step.kind {
-            GeneratorKind::Chords => matches!(
-                step.settings.get(&chords::MODE),
-                ChordsMode::Progression | ChordsMode::FollowProgression
-            ),
+            GeneratorKind::Chords => {
+                step.settings.get(&chords::MODE) == ChordsMode::FollowProgression
+            }
             _ => step.settings.own(&CHORDS_FROM).is_some(),
         })
     }

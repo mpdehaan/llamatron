@@ -56,8 +56,6 @@ pub mod unsampled {
         "track",
         "sound",
     ];
-    pub const OF_CHORDS: [&str; 6] =
-        ["chords", "accidentals", "inversions", "scales", "qualities", "tensions"];
     pub const OF_AN_ACCOMPANIMENT: [&str; 2] = ["bar", "accents"];
     pub const OF_A_MUSICIAN: [&str; 1] = ["by_section"];
     pub const OF_TIMING: [&str; 4] = ["rush_steps", "drag_steps", "shorten_steps", "glide_steps"];

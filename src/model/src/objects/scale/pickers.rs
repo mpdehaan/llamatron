@@ -26,7 +26,7 @@ const KIND_PAGES: &[(&str, &[KindColumn])] = &[
                     scales::ScaleTypeWords::PHRYGIAN,
                     scales::ScaleTypeWords::LYDIAN,
                     scales::ScaleTypeWords::MIXOLYDIAN,
-                    file_format::NamedProgressionWords::MINOR,
+                    scales::ScaleTypeWords::MINOR,
                     scales::ScaleTypeWords::AEOLIAN,
                     scales::ScaleTypeWords::NATURAL_MINOR,
                     scales::ScaleTypeWords::LOCRIAN,

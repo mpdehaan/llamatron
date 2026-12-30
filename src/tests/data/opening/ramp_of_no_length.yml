@@ -1,4 +1,4 @@
-# A Chords generator whose Every is a text that is no length of time, which opens with its default.
+# A scene whose tempo ramp in is over a text that is no length of time, which opens with its default.
 scales:
   - { name: c_major, root: C, type: major }
 
@@ -6,9 +6,6 @@ patterns:
   - name: tune
     steps: 4
     degree: [1, 2, 3, 4]
-
-generators:
-  - { name: verse chords, kind: chords, mode: progression, chords: [1, 4], every: "(whole)" }
 
 songs:
   - name: song
@@ -18,7 +15,7 @@ songs:
       - { id: 1, name: lead }
 
     scenes:
-      - { id: 1, name: one }
+      - { id: 1, name: one, tempo_in_end: 90, tempo_in_over: "(whole)" }
 
     clips:
       - [1, 1, { patterns: [tune] }]

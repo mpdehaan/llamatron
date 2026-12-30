@@ -47,7 +47,7 @@ pub enum RowGridLine {
         selected: Option<usize>,
         bold: bool,
     },
-    /// A line of a gauge, unlabeled: how much of it each cell's bar fills, from the first cell.
+    /// A line of a gauge, unlabeled: whether each cell's bar fills it, from the first cell.
     Gauge(Vec<GaugeFill>),
 }
 
@@ -228,7 +228,7 @@ mod tests {
                     selected: Some(CURSOR_STEP),
                     bold: false,
                 },
-                RowGridLine::Gauge(vec![GaugeFill::Empty, GaugeFill::Full, GaugeFill::Half]),
+                RowGridLine::Gauge(vec![GaugeFill::Empty, GaugeFill::Full, GaugeFill::Empty]),
                 RowGridLine::Rule(RuledLineKind::Bottom),
             ],
             cell_width: CELL_WIDTH,
@@ -276,10 +276,9 @@ mod tests {
     fn a_gauges_line_fills_a_box_for_each_bar_on_it() {
         let grid = grid();
         let bars = grid.drawing(WIDTH).boxes_of(Role::Gauge);
-        let [full, half] = bars[..] else { panic!("two bars: {bars:?}") };
+        let [full] = bars[..] else { panic!("one bar: {bars:?}") };
         let full_place = 1;
         assert_eq!(full.left, grid.cell_left(full_place) as u32 * DOTS_ACROSS);
         assert_eq!((full.top, full.height), (GAUGE_LINE * DOTS_DOWN, DOTS_DOWN));
-        assert_eq!(half.height, DOTS_DOWN / 2, "a half fills the line's lower half");
     }
 }

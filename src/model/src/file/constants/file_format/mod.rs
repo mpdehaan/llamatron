@@ -28,8 +28,8 @@ pub use draws::{
     DRAW_VELOCITY_ROWS,
 };
 pub use generators::{
-    AccompanimentStyle, AccompanimentWords, ChordQualityWords, GeneratorKind,
-    NamedProgressionWords, ReadyBarWords, StrokeWords, GENERATOR_ENABLED,
+    AccompanimentStyle, AccompanimentWords, ChordQualityWords, GeneratorKind, ReadyBarWords,
+    StrokeWords, GENERATOR_ENABLED,
 };
 pub(crate) use generators::{
     AccompanimentStyleWords, ApproachWords, ChordColorWords, SingleNotesWords, StrumDirectionWords,

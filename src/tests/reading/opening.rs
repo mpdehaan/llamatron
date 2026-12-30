@@ -19,7 +19,6 @@ use llamatron_model::file::constants::file_format::{GeneratorKind, PatternRowWor
 use llamatron_model::objects::choices::morph_style::MorphStyle;
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
 use llamatron_model::objects::clip::{self, MORPH_STYLE, MORPH_TO};
-use llamatron_model::objects::generators::chords;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::instrument::{SOUND, SOUND_ENGINE};
 use llamatron_model::objects::pattern::roll::Roll;
@@ -46,11 +45,8 @@ const BORROWER: &str = "answer track";
 /// The two velocities rows_of_the_wrong_length.yml writes for its four-step pattern, whose Degree row counts up from 1.
 const WRITTEN_VELOCITIES: [i64; 2] = [90, 80];
 const PATTERN_STEPS: i64 = 4;
-/// The Chords generator of every_no_length.yml and the two of older_ramps.yml, whose Every is written as a number and in
-/// words; and the chords of each one's progression.
-const VERSE_CHORDS: &str = "verse chords";
-const CHORUS_CHORDS: &str = "chorus chords";
-const PROGRESSION: [i64; 2] = [1, 4];
+/// The tempo at the end of the ramp of ramp_of_no_length.yml.
+const RAMPED_TEMPO: i128 = 90;
 /// What routes_by_old_words.yml writes for what its bass's routes move, by lane, and the name shown for it.
 const OLD_WORDS: [(&str, &str); 5] = [
     (drone::SHAPE1, "Osc 1 / Shape"),
@@ -119,11 +115,10 @@ fn an_on_or_off_row_left_empty_opens_with_its_steps_off() {
 /// A setting whose value is nothing like an allowed one opens with its default, left out of the set.
 #[test]
 fn a_value_of_no_kind_opens_with_its_default() {
-    let setlist = opened("every_no_length.yml");
-    let verse = generator_data(&setlist, GeneratorKind::Chords, VERSE_CHORDS);
-    assert_eq!(verse.get(chords::EVERY.name()), None);
-    let progression = Data::List(PROGRESSION.map(Data::whole).to_vec());
-    assert_eq!(verse.get(chords::PROGRESSION.name()), Some(&progression));
+    let setlist = opened("ramp_of_no_length.yml");
+    let scene = &song_of(&setlist).scenes()[0];
+    assert_eq!(scene.own(&scene::TEMPO_IN.over), None);
+    assert_eq!(scene.own(&scene::TEMPO_IN.end), Some(Rational::whole(RAMPED_TEMPO)));
     assert!(Setlist::from_data(&setlist.to_data()).is_ok());
 }
 
@@ -299,8 +294,8 @@ fn ramp_lengths(setlist: &Setlist) -> Vec<Option<Rational>> {
 /// The version `older_ramps.yml` was written by, before 1.1.24.
 const OLDER_RAMPS_VERSION: &str = "1.0.20";
 
-/// A ramp's length a version before 1.1.24 wrote as a plain number of bars opens as that many bars, a scene's and a
-/// clip's alike, in 3/4 still 8 bars.
+/// A ramp's length a version before 1.1.24 wrote opens as its plain number of bars, a scene's written as a number, in 3/4
+/// still 8 bars, and a clip's written in words, such as "2 bars".
 #[test]
 fn a_ramps_length_written_before_1_1_24_opens_as_that_many_bars() {
     let (eight, two) = (8, 2);
@@ -309,29 +304,6 @@ fn a_ramps_length_written_before_1_1_24_opens_as_that_many_bars() {
         ramp_lengths(&older_ramps(OLDER_RAMPS_VERSION)),
         [Some(eight), Some(eight), Some(two)]
     );
-}
-
-/// The bars that the Every of each Chords generator of `older_ramps.yml` comes to in the set's first song, in 3/4.
-const EVERY_BARS: i64 = 2;
-
-/// A Chords' Every as the set writes it.
-fn every_of(setlist: &Setlist, name: &str) -> Option<Data> {
-    generator_data(setlist, GeneratorKind::Chords, name).get(chords::EVERY.name()).cloned()
-}
-
-/// A Chords' Every a version before 1.1.24 wrote in whole notes opens in bars of the set's first song: 3/2 whole notes
-/// in 3/4 as 2 bars.
-#[test]
-fn a_chords_every_in_whole_notes_written_before_1_1_24_opens_in_bars() {
-    let setlist = older_ramps(OLDER_RAMPS_VERSION);
-    assert_eq!(every_of(&setlist, VERSE_CHORDS), Some(Data::whole(EVERY_BARS)));
-}
-
-/// A length a version before 1.1.24 wrote in words, such as "2 bars", opens as its plain number of bars.
-#[test]
-fn a_length_written_in_words_opens_as_its_number_of_bars() {
-    let setlist = older_ramps(OLDER_RAMPS_VERSION);
-    assert_eq!(every_of(&setlist, CHORUS_CHORDS), Some(Data::whole(EVERY_BARS)));
 }
 
 /// A ramp's length set to a part of a bar is saved as a plain fraction and opens again as the same length.
@@ -348,15 +320,6 @@ fn a_ramps_length_in_part_of_a_bar_saved_opens_as_the_same_length() {
     let saved = Document::new(set.clone(), None).file_text();
     let again = Setlist::read_text(&saved).unwrap_or_else(|problem| panic!("{}", problem.message));
     assert_eq!(ramp_lengths(&again), ramp_lengths(&set));
-}
-
-/// A Chords' Every this version saves in a set whose first song is in 3/4 opens again as the same number of bars, never
-/// converted a second time as a file of an older version is.
-#[test]
-fn a_chords_every_saved_in_three_four_opens_as_the_same_bars() {
-    let saved = Document::new(older_ramps(OLDER_RAMPS_VERSION), None).file_text();
-    let again = Setlist::read_text(&saved).unwrap_or_else(|problem| panic!("{}", problem.message));
-    assert_eq!(every_of(&again, VERSE_CHORDS), Some(Data::whole(EVERY_BARS)));
 }
 
 /// A pattern a version before 1.0.30 wrote with octaves numbered as Live labels them opens with each two higher, its

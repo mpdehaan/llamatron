@@ -7,9 +7,8 @@
 
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::commands::availability::{CommandContext, Fact};
-use llamatron_model::commands::command::Command;
 use llamatron_model::constants::tabs;
-use llamatron_model::pages::own_editors::{EditedSetting, StepPlace};
+use llamatron_model::pages::own_editors::EditedSetting;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::commands::dispatcher::{CommandDispatcher, KeyScope};
@@ -110,7 +109,7 @@ const KIT_CELL: UiPlaceFacts =
 
 /// The facts that differ from one place of a page to another, from one of its tabs to another, or from one engine of an
 /// instrument to another, none of which the place the cursor is on gives to the others.
-const OF_PLACES: [Fact; 35] = [
+const OF_PLACES: [Fact; 34] = [
     Fact::ClickAdjusts,
     Fact::ClickClears,
     Fact::KeysTaken,
@@ -138,7 +137,6 @@ const OF_PLACES: [Fact; 35] = [
     Fact::CanRemoveStep,
     Fact::HasCellLength,
     Fact::HasReadyMade,
-    Fact::HasReadyProgressions,
     Fact::HasKitInstrument,
     Fact::CanAdjust,
     Fact::CanClear,
@@ -168,7 +166,7 @@ impl UiWindow {
     /// The facts the places of the page shown can have, a kind of place each.
     fn page_places(&self) -> Vec<Vec<Fact>> {
         if let Some(edited) = self.page_address().edited_setting() {
-            return self.row_places(&edited);
+            return vec![self.edited_row_place(&edited)];
         }
         let tab = self.has_other_tabs().then_some(TAB);
         let places: Vec<UiPlaceFacts> = match self.page_address() {
@@ -201,27 +199,18 @@ impl UiWindow {
         details.tabs.labels.iter().filter_map(|label| label.name).collect()
     }
 
-    /// The facts a step of a setting edited as a row can have, on each line of the row; one place with none where the
-    /// setting is locked.
-    fn row_places(&self, edited: &EditedSetting) -> Vec<Vec<Fact>> {
-        let document = &self.session.document;
-        let at = |place: StepPlace| EditorPage { document, edited, place };
-        let row = at(StepPlace::from_step(0));
-        let (Some(editor), None) = (edited.editor(), row.lock()) else { return vec![Vec::new()] };
-        let ready_made = editor.ready_made.as_ref().map(|ready_made| ready_made.command);
+    /// The facts a step of a setting edited as a row can have; none where the setting is locked.
+    fn edited_row_place(&self, edited: &EditedSetting) -> Vec<Fact> {
+        let row = EditorPage { document: &self.session.document, edited, step: 0 };
+        let (Some(editor), None) = (edited.editor(), row.lock()) else { return Vec::new() };
         let of_row = [
             (Fact::OnGrid, true),
             (Fact::CanRemoveStep, true),
             (Fact::HasCellLength, editor.cell.is_some()),
-            (Fact::HasReadyMade, ready_made == Some(Command::ReadyMade)),
-            (Fact::HasReadyProgressions, ready_made == Some(Command::PickProgression)),
+            (Fact::HasReadyMade, editor.ready_made.is_some()),
         ];
-        let on_line = |place: StepPlace| {
-            let facts =
-                of_row.into_iter().chain(taken_facts(|key| at(place).act(key, "").is_some()));
-            facts.filter_map(|(fact, is_true)| is_true.then_some(fact)).collect()
-        };
-        row.on_each_line().into_iter().map(on_line).collect()
+        let facts = of_row.into_iter().chain(taken_facts(|key| row.act(key, "").is_some()));
+        facts.filter_map(|(fact, is_true)| is_true.then_some(fact)).collect()
     }
 }
 

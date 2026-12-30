@@ -38,8 +38,8 @@ const TYPED_ON_MINUS_THREE: &[(&[char], i64)] =
 fn first_number(reader: &UiDescriptionReader) -> Option<i64> {
     let window = reader.window();
     let edited = window.own_editor()?;
-    let place = window.session.navigation.trail().top().editor_place;
-    let page = EditorPage { document: &window.session.document, edited: &edited, place };
+    let step = window.session.navigation.trail().top().editor_step;
+    let page = EditorPage { document: &window.session.document, edited: &edited, step };
     match page.held()? {
         HeldSteps::Numbers(numbers) => *numbers.first()?,
         HeldSteps::Slots(slots) => *slots.first()?,

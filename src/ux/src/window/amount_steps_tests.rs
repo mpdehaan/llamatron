@@ -12,7 +12,6 @@ use llamatron_session::input::key::Key;
 use crate::testing::constants::{INSERT_STEP_KEY, UNDO_KEY};
 use crate::testing::{UiDescriptionReader, UiReaderOpening};
 use crate::window::arpeggio_editor_tests::on_arpeggio;
-use crate::window::chords_editor_tests::on_progression;
 use crate::window::draw_slots_tests::in_slots;
 use crate::window::groove_editor_tests::on_new_groove;
 use crate::window::kit_keys_tests::on_kit;
@@ -27,7 +26,6 @@ const DRAWINGS: &[(&str, UiReaderOpening)] = &[
     ("the arpeggio", || with_a_second_step(on_arpeggio())),
     ("a draw's slots", in_slots),
     ("a pattern's Degree", || UiDescriptionReader::of(on_grid().0)),
-    ("a progression's Degree", || with_a_second_step(on_progression())),
     ("a kit's hits", on_two_hits),
     ("a kit's Velocity lane", || after_keys(on_two_hits(), &[Key::PageDown])),
 ];

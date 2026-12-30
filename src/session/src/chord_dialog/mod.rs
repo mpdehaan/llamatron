@@ -1,13 +1,10 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Chord dialog, which picks a chord's quality, inversion, tensions and borrowed scale, of a pattern's step or a
-//! progression's chord, and on a pattern's step the note that it doubles: its lists, its cursor and the Borrow scale
-//! fly-out, shared by every front end.
+//! The Chord dialog, which picks the quality, inversion, tensions and borrowed scale of a pattern's step's chord, and
+//! the note that it doubles: its lists, its cursor and the Borrow scale fly-out, shared by every front end.
 
-pub mod home;
 pub mod open;
-pub mod progression;
 pub mod step;
 
 use llamatron_model::file::constants::file_format::TENSIONS;
@@ -25,26 +22,23 @@ pub struct ChordChoice {
     pub doubling: Option<String>,
 }
 
-/// What the dialog offers: its title, the qualities with their names, the inversions, and the doublings where the
-/// chord is a step's.
+/// What the dialog offers: its title, the qualities with their names, the inversions and the doublings.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ChordOffer {
     pub title: String,
     pub qualities: Vec<Option<String>>,
     pub quality_names: Vec<String>,
     pub inversions: Vec<Option<i64>>,
-    pub doublings: Option<Vec<Option<String>>>,
+    pub doublings: Vec<Option<String>>,
 }
 
-/// The Chord dialog open: what it offers, the chord it opened on, the lists it shows, the row chosen on each, the
-/// tensions picked, the scale type borrowed, the list the cursor is on, the Borrow scale row whose fly-out is open with
-/// the fly-out's cursor, the chord last shown on the page under it, and whether the page has followed a change.
+/// The Chord dialog open: what it offers, the chord it opened on, the row chosen on each list, the tensions picked, the
+/// scale type borrowed, the list the cursor is on, the Borrow scale row whose fly-out is open with the fly-out's cursor,
+/// the chord last shown on the page under it, and whether the page has followed a change.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ChordPicker {
     offer: ChordOffer,
     first: ChordChoice,
-    doublings: Vec<Option<String>>,
-    lists: Vec<ChordList>,
     chosen_rows: [usize; ChordList::ALL.len()],
     picked: Vec<String>,
     kind: Option<String>,
@@ -67,22 +61,15 @@ fn moved(place: usize, count: usize, by: isize) -> usize {
 impl ChordPicker {
     /// The dialog on a chord, its cursor on a list.
     pub fn new(offer: ChordOffer, current: ChordChoice, opens_on: ChordList) -> ChordPicker {
-        let doublings = offer.doublings.clone().unwrap_or_else(|| vec![None]);
-        let lists = ChordList::ALL
-            .into_iter()
-            .filter(|list| *list != ChordList::Double || offer.doublings.is_some())
-            .collect();
         let position_or_first = |found: Option<usize>| found.unwrap_or(0);
         let chosen_rows = [
             position_or_first(offer.qualities.iter().position(|each| *each == current.quality)),
             position_or_first(offer.inversions.iter().position(|each| *each == current.inversion)),
-            position_or_first(doublings.iter().position(|each| *each == current.doubling)),
+            position_or_first(offer.doublings.iter().position(|each| *each == current.doubling)),
             0,
             row_of_scale_type(current.kind.as_deref()),
         ];
         ChordPicker {
-            doublings,
-            lists,
             chosen_rows,
             picked: current.tensions.clone().unwrap_or_default(),
             kind: current.kind.clone(),
@@ -104,11 +91,6 @@ impl ChordPicker {
     /// The list the cursor is on.
     pub fn list(&self) -> ChordList {
         self.list
-    }
-
-    /// The lists shown, in their order.
-    pub fn lists(&self) -> &[ChordList] {
-        &self.lists
     }
 
     /// Whether the Borrow scale fly-out is open.
@@ -134,11 +116,6 @@ impl ChordPicker {
     /// What the dialog offers.
     pub fn offer(&self) -> &ChordOffer {
         &self.offer
-    }
-
-    /// The doublings offered, none alone where the chord is no step's.
-    pub fn doublings(&self) -> &[Option<String>] {
-        &self.doublings
     }
 
     /// The tensions picked.
@@ -175,7 +152,7 @@ impl ChordPicker {
             inversion: self.offer.inversions[self.chosen_row(ChordList::Inversion)],
             tensions: (!tensions.is_empty()).then_some(tensions),
             kind: self.current_scale_type(),
-            doubling: self.doublings[self.chosen_row(ChordList::Double)].clone(),
+            doubling: self.offer.doublings[self.chosen_row(ChordList::Double)].clone(),
         }
     }
 
@@ -201,7 +178,7 @@ impl ChordPicker {
         match list {
             ChordList::Quality => self.offer.qualities.len(),
             ChordList::Inversion => self.offer.inversions.len(),
-            ChordList::Double => self.doublings.len(),
+            ChordList::Double => self.offer.doublings.len(),
             ChordList::Tension => TENSIONS.len(),
             ChordList::Scale => scale_row_count(),
         }
@@ -214,23 +191,19 @@ impl ChordPicker {
         *row = moved(*row, count, by);
     }
 
-    fn list_place(&self) -> usize {
-        self.lists.iter().position(|list| *list == self.list).unwrap_or(0)
-    }
-
     /// Left and Right: the cursor moved to the list some lists along, stopping at either end.
     pub fn move_list(&mut self, by: isize) {
-        self.list = self.lists[moved(self.list_place(), self.lists.len(), by)];
+        self.list = ChordList::ALL[moved(self.list.index(), ChordList::ALL.len(), by)];
     }
 
     /// Tab: the cursor on the next list, the first after the last.
     pub fn next_list(&mut self) {
-        self.list = self.lists[(self.list_place() + 1) % self.lists.len()];
+        self.list = ChordList::ALL[(self.list.index() + 1) % ChordList::ALL.len()];
     }
 
     /// A row of a list chosen, as the arrows would reach it.
     pub fn choose_row(&mut self, list: ChordList, row: usize) {
-        if self.lists.contains(&list) && row < self.row_count(list) {
+        if row < self.row_count(list) {
             self.list = list;
             self.chosen_rows[list.index()] = row;
         }

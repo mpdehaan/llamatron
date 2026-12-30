@@ -22,7 +22,7 @@ use llamatron_model::objects::pattern::whole_pattern::WholePattern;
 use llamatron_model::pages::is_pattern_drawing;
 use llamatron_model::pages::pattern_rows::edits::{RowEdit, RowQuestion};
 use llamatron_model::pages::undo_grouping::UndoGrouping;
-use llamatron_session::chord_dialog::home::ChordHome;
+use llamatron_session::chord_dialog::step::ChordStep;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::grid::GridMove;
@@ -269,8 +269,8 @@ impl UiWindow {
     /// Ask what a row asks before it changes, by the prompt it asks; a chord in the Chord dialog.
     fn ask_on_row(&mut self, at: &StepRowPlace, question: RowQuestion) {
         if let RowQuestion::Chord { opens_on } = question {
-            let home = ChordHome::Step { pattern: at.name.clone(), step: at.step };
-            return self.session.pick_chord(home, opens_on);
+            let step = ChordStep { pattern: at.name.clone(), step: at.step };
+            return self.session.pick_chord(step, opens_on);
         }
         if let Some(prompt) = question.prompt() {
             self.session.ask_on_page(

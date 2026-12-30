@@ -12,7 +12,6 @@ use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::{PatternRowWords, DRAW_NAMES};
 use llamatron_model::objects::generators::accompaniment::MSG_BAR_LABEL;
 use llamatron_model::objects::generators::arp::MSG_OFFSETS_LABEL;
-use llamatron_model::objects::generators::chords::{self, MSG_MODE_LABEL};
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::timing::{
     MSG_DRAG_STEPS_LABEL, MSG_GLIDE_STEPS_LABEL, MSG_RUSH_STEPS_LABEL, MSG_SHORTEN_STEPS_LABEL,
@@ -39,9 +38,8 @@ use crate::main_paths::DELETE;
 use crate::tour::{UiTour, STEPS_TAB};
 use crate::{UiDoorStep, UiSubwindowShown};
 
-/// The keys that step a value up and down.
+/// The key that steps a value up.
 const STEP_UP: &str = "]";
-const STEP_DOWN: &str = "[";
 /// The clicks that close an open section and open it again.
 const CLICKS_TO_OPEN_AGAIN: usize = 2;
 /// The key that shows the sidebar's grooves, by the web engine's name.
@@ -159,16 +157,6 @@ fn enter_field(tour: &mut UiTour, label: &str) {
     tour.press(&[ENTER]);
 }
 
-/// A Chords' progression, its Mode stepped to the one that plays it.
-fn open_progression(tour: &mut UiTour) {
-    open_item(tour, SidebarMode::Generators, added_generator_name(generators::CHORDS));
-    if !offers(tour, chords::MSG_LABEL) {
-        put_cursor_on(tour, MSG_MODE_LABEL);
-        tour.press(&[STEP_DOWN]);
-    }
-    enter_field(tour, chords::MSG_LABEL);
-}
-
 /// Whether the tab shows a field of a label.
 fn offers(tour: &UiTour, label: &str) -> bool {
     fields_shown(tour).iter().any(|field| field.label == label)
@@ -231,8 +219,6 @@ fn visit_every_row(tour: &mut UiTour, mut visit: impl FnMut(&mut UiTour, &'stati
         enter_field(tour, label);
         stop_at_row(tour);
     }
-    open_progression(tour);
-    stop_at_row(tour);
     open_arpeggio(tour);
     stop_at_row(tour);
     tour.press(&[GROOVES_KEY, ADD]);
@@ -302,7 +288,7 @@ fn a_cell_takes_a_value_by_the_pointer(
             let set = press_cell(tour, (line + NEXT_LEVEL, column)).lines;
             tour.expect(set != pressed, format!("a click on {name}'s gauge changes nothing"));
         }
-        EditedRow::Amounts(_) | EditedRow::Slots | EditedRow::Progression => {
+        EditedRow::Amounts(_) | EditedRow::Slots => {
             tour.press(&[&DIGIT.to_string()]);
             let typed = drawn(tour).lines;
             tour.expect(

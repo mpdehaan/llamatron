@@ -52,7 +52,7 @@ impl UiWindow {
     }
 
     /// A page's question of a step answered: the row's edit made, or refused; the number typed into the kit's lane; the
-    /// step of a setting's own editor set to the number typed or the choice made.
+    /// step of a setting's own editor set to the number typed.
     fn answer_on_page(&mut self, question: PageQuestion, answer: &Answer) {
         match (question, answer) {
             (PageQuestion::Row { at, question }, answer) => match question.answered(answer) {
@@ -60,7 +60,7 @@ impl UiWindow {
                 Err(refusal) => self.session.show_refusal(refusal),
             },
             (PageQuestion::Lane, Answer::Text(text)) => self.type_lane_number(text),
-            (PageQuestion::EditorStep(place), answer) => self.answer_own_step(place, answer),
+            (PageQuestion::EditorStep(step), answer) => self.answer_own_step(step, answer),
             (PageQuestion::Lane, _) => {}
         }
     }

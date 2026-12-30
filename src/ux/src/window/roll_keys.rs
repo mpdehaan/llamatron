@@ -15,7 +15,7 @@ use llamatron_model::objects::pattern::note_edits::{NotePlace, PLACE_NOTE, SHARP
 use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::pattern::ASK_ENTRY_SIZE;
 use llamatron_model::pages::chord_lists::ChordList;
-use llamatron_session::chord_dialog::home::ChordHome;
+use llamatron_session::chord_dialog::step::ChordStep;
 use llamatron_strings::text::errors::ERR_NO_NOTE_ON_STEP;
 
 use crate::window::UiWindow;
@@ -40,8 +40,8 @@ impl UiWindow {
             self.act_on_roll(&PLACE_NOTE);
         }
         if let Some(start) = covering(self) {
-            let home = ChordHome::Step { pattern: shown.name.clone(), step: start };
-            self.session.pick_chord(home, ChordList::Quality);
+            let step = ChordStep { pattern: shown.name.clone(), step: start };
+            self.session.pick_chord(step, ChordList::Quality);
         }
     }
 

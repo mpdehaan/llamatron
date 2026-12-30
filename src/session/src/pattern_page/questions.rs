@@ -7,18 +7,17 @@
 
 use llamatron_core::editing::text_limit::TextLimit;
 use llamatron_model::commands::dialog::{Check, Dialog};
-use llamatron_model::pages::own_editors::StepPlace;
 use llamatron_model::pages::pattern_rows::edits::RowQuestion;
 
 use crate::pattern_page::PatternPage;
 
 /// A question of a page of steps waiting on its prompt: a row of a pattern's step's, the number in the lane under a
-/// kit's cursor, or a step of a setting's own editor, its number or a chord's part among its choices, by its place.
+/// kit's cursor, or the number of a step of a setting's own editor, by the step's place from 0.
 #[derive(Clone, Debug, PartialEq)]
 pub enum PageQuestion {
     Row { at: StepRowPlace, question: Box<RowQuestion> },
     Lane,
-    EditorStep(StepPlace),
+    EditorStep(usize),
 }
 
 /// Where a row of a pattern's step stands: the pattern by name, the step, counted from 0, and the row by its word.

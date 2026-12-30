@@ -358,12 +358,11 @@ fn fixed_half_steps(symbol: Option<&str>) -> Option<&'static [i64]> {
 }
 
 /// The half steps above its root of a chord's own notes, past the root: a fixed chord's, else its symbol's scale notes
-/// above its degree, or above its own degree where it has one.
-pub fn own_half_steps(
+/// above its degree.
+pub(crate) fn own_half_steps(
     scale: Option<&ChordScale>,
     degree: i64,
     symbol: Option<&str>,
-    own_degree: Option<i64>,
 ) -> Vec<i64> {
     if let Some(half_steps) = fixed_half_steps(symbol) {
         return half_steps.to_vec();
@@ -371,7 +370,7 @@ pub fn own_half_steps(
     let wanted = symbol.unwrap_or(ChordSymbol::SCALE_TRIAD);
     let places: Vec<i64> = lookup(SCALE_CHORDS, &wanted)
         .map_or(Vec::new(), |places| places.iter().copied().filter(|place| *place != 0).collect());
-    scale_chord_half_steps(scale, own_degree.unwrap_or(degree), &places)
+    scale_chord_half_steps(scale, degree, &places)
 }
 
 /// A chord's half steps with the tensions written on it added, each once.
@@ -430,18 +429,15 @@ pub struct ChordInWords {
     pub degree: i64,
     pub accidental: Option<String>,
     pub kind: Option<String>,
+    /// The chord symbol; none where the step is one note.
     pub symbol: Option<String>,
     pub tensions: Vec<String>,
-    pub own_degree: Option<i64>,
-    /// If there is no chord symbol, a pattern's step is one note, but a progression's chord is the
-    /// scale's triad.
-    pub single_note: bool,
     pub doubling: Option<String>,
 }
 
 impl ChordInWords {
     fn is_one_note(&self) -> bool {
-        self.single_note && self.symbol.is_none()
+        self.symbol.is_none()
     }
 
     pub fn note_names(&self) -> Vec<String> {
@@ -512,7 +508,7 @@ impl ChordInWords {
         let source_scale = borrowed(self.scale.as_ref(), kind);
         let root = root_name(source_scale.as_ref(), self.degree, self.accidental.as_deref());
         let symbol = self.symbol.as_deref();
-        let own = own_half_steps(source_scale.as_ref(), self.degree, symbol, self.own_degree);
+        let own = own_half_steps(source_scale.as_ref(), self.degree, symbol);
         let found_symbol = if fixed_half_steps(symbol).is_some() {
             symbol
         } else {
@@ -550,38 +546,5 @@ impl ChordInWords {
             return self.name();
         }
         self.spelled(self.kind.as_deref()).notes.join(marks::MSG_NOTES_SEPARATOR)
-    }
-
-    /// The chord in one line after the place it stands, in the scale it is drawn from with its notes, and in the
-    /// scale it stands in where it borrows another's; nothing where no scale is known or it is one note.
-    pub fn summary(&self, place: &str) -> String {
-        let Some(scale) = self.scale.as_ref().filter(|_| !self.is_one_note()) else {
-            return String::new();
-        };
-        let source_scale =
-            borrowed(Some(scale), self.kind.as_deref()).unwrap_or_else(|| scale.clone());
-        let degree = degree_text(self.degree, self.accidental.as_deref());
-        let long_name = self.spelled(self.kind.as_deref()).long_name;
-        let mut text = named(
-            messages::MSG_CHORD_RESTING,
-            &[
-                (fill::WHERE, place.into()),
-                (fill::SCALE, scale_text(&source_scale).as_str().into()),
-                (fill::DEGREE, degree.as_str().into()),
-                (fill::NAME, long_name.as_str().into()),
-                (fill::NOTES, self.notes().as_str().into()),
-            ],
-        );
-        if self.kind.is_some() {
-            let own_name = self.spelled(None).long_name;
-            text.push_str(&named(
-                messages::MSG_CHORD_RESTING_OWN,
-                &[
-                    (fill::SCALE, scale_text(scale).as_str().into()),
-                    (fill::NAME, own_name.as_str().into()),
-                ],
-            ));
-        }
-        text
     }
 }

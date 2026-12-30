@@ -7,6 +7,7 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_document::Document;
+use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::file::constants::file_format::{PatternRowWords, CHORD_SYMBOLS};
 use llamatron_model::fundamentals::chord_text::{ChordInWords, ChordScale};
 use llamatron_model::objects::choices::note_doubling::NoteDoubling;
@@ -14,12 +15,13 @@ use llamatron_model::objects::choices::written_chord::chord_said;
 use llamatron_model::objects::pattern::chord_tones::{chord_symbol_data, value_text};
 use llamatron_model::objects::pattern::notes::{pattern_chord_scale, value};
 use llamatron_model::objects::pattern::rows::INVERSIONS;
-use llamatron_model::objects::pattern::step_rows::StepRows;
+use llamatron_model::objects::pattern::step_rows::{StepRows, StepWrite, WRITE_STEP};
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::pages::chord_lists::ChordList;
 use llamatron_strings::{fill, marks, messages, named};
 
 use crate::chord_dialog::{ChordChoice, ChordOffer, ChordPicker};
+use crate::set_session::SetSession;
 
 impl ChordChoice {
     /// The choice as written to a step's chord rows, each with its part of the choice.
@@ -38,6 +40,46 @@ impl ChordChoice {
         ];
         let writes = writes.into_iter().map(|(row, value)| (row.to_string(), value)).collect();
         StepRows { writes, ..StepRows::default() }
+    }
+}
+
+/// The step whose chord the Chord dialog picks, by its place from 0 in a pattern, by the pattern's name.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ChordStep {
+    pub pattern: String,
+    pub step: usize,
+}
+
+impl ChordStep {
+    /// The dialog on the step's chord, its cursor on a list; none where the set has no such pattern.
+    pub(super) fn picker(&self, document: &Document, opens_on: ChordList) -> Option<ChordPicker> {
+        let pattern = document.setlist().pattern(&self.pattern)?;
+        let offer = step_offer(&self.pattern, self.step);
+        Some(ChordPicker::new(offer, step_choice(pattern, self.step), opens_on))
+    }
+
+    /// A choice of the step's chord in words.
+    pub fn words(&self, document: &Document, choice: &ChordChoice) -> ChordInWords {
+        let pattern = document.setlist().pattern(&self.pattern);
+        let row = |row: &str| pattern.and_then(|pattern| value(pattern, row, self.step));
+        let degree = row(PatternRowWords::DEGREE).and_then(Data::as_whole);
+        let accidental = row(PatternRowWords::ACCIDENTAL).and_then(Data::as_str);
+        ChordInWords {
+            scale: known_chord_scale(document, &self.pattern).filter(|_| degree.is_some()),
+            degree: degree.unwrap_or(1) as i64,
+            accidental: accidental.map(str::to_string),
+            kind: choice.kind.clone(),
+            symbol: choice.quality.clone(),
+            tensions: choice.tensions.clone().unwrap_or_default(),
+            doubling: choice.doubling.clone(),
+        }
+    }
+
+    /// Write a choice to the step's chord rows. A choice the lists offer is one the step takes, so nothing is refused.
+    pub(super) fn write(&self, session: &mut SetSession, choice: &ChordChoice) {
+        let (name, step) = (self.pattern.clone(), self.step);
+        let write = StepWrite { name, step, rows: choice.step_rows() };
+        session.run(&WRITE_STEP, Request::new(Target::Step(write)));
     }
 }
 
@@ -67,7 +109,7 @@ fn step_offer(name: &str, step: usize) -> ChordOffer {
         qualities,
         quality_names,
         inversions,
-        doublings: Some(doublings),
+        doublings,
     }
 }
 
@@ -85,17 +127,6 @@ fn step_choice(pattern: &Pattern, step: usize) -> ChordChoice {
     }
 }
 
-/// The Chord dialog on a step of a pattern, its cursor on a list; none where the set holds no such pattern.
-pub fn step_chord_dialog(
-    document: &Document,
-    name: &str,
-    step: usize,
-    opens_on: ChordList,
-) -> Option<ChordPicker> {
-    let pattern = document.setlist().pattern(name)?;
-    Some(ChordPicker::new(step_offer(name, step), step_choice(pattern, step), opens_on))
-}
-
 /// The scale a melodic pattern's chords are spelled in, where it is known.
 fn known_chord_scale(document: &Document, name: &str) -> Option<ChordScale> {
     let setlist = document.setlist();
@@ -103,28 +134,4 @@ fn known_chord_scale(document: &Document, name: &str) -> Option<ChordScale> {
         return None;
     }
     pattern_chord_scale(setlist, document.song(), name)
-}
-
-/// A choice of a step's chord in words.
-pub fn step_chord_words(
-    document: &Document,
-    name: &str,
-    step: usize,
-    choice: &ChordChoice,
-) -> ChordInWords {
-    let pattern = document.setlist().pattern(name);
-    let row = |row: &str| pattern.and_then(|pattern| value(pattern, row, step));
-    let degree = row(PatternRowWords::DEGREE).and_then(Data::as_whole);
-    let accidental = row(PatternRowWords::ACCIDENTAL).and_then(Data::as_str).map(str::to_string);
-    ChordInWords {
-        scale: known_chord_scale(document, name).filter(|_| degree.is_some()),
-        degree: degree.unwrap_or(1) as i64,
-        accidental,
-        kind: choice.kind.clone(),
-        symbol: choice.quality.clone(),
-        tensions: choice.tensions.clone().unwrap_or_default(),
-        own_degree: None,
-        single_note: true,
-        doubling: choice.doubling.clone(),
-    }
 }

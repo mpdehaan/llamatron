@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Constants kept by hand, in the layout a generator first wrote them in.
 
-
 pub const MSG_NO_SCALE: &str = "no scale";
 pub const MSG_CHORD_NOT_RECOGNIZED: &str = "chord not recognized";
 pub const MSG_PATTERN_AT_MOST_STEPS: &str = "pattern is at its most steps ({steps})";
@@ -13,7 +12,8 @@ pub const MSG_DELETE_TRACK_QUESTION: &str = "Delete track ({name})?";
 pub const MSG_GRABBERS_STOP: &str = "{count} clip(s) that grab from it will stop grabbing.";
 pub const MSG_PATTERN_FOR_CLIP_TITLE: &str = "Pattern for this clip";
 pub const MSG_NEW_PATTERN_CHOICE: &str = "(new pattern)";
-pub const MSG_PASTED_WITHOUT_GRAB: &str = "pasted without its grab from {track}, which would go round in a circle here";
+pub const MSG_PASTED_WITHOUT_GRAB: &str =
+    "pasted without its grab from {track}, which would go round in a circle here";
 pub const MSG_SCENE_SCALE_TITLE: &str = "Scene scale";
 pub const MSG_CLIP_SCALE_TITLE: &str = "Clip scale";
 pub const MSG_CONVERTED: &str = "converted from an older format";
@@ -51,9 +51,11 @@ pub const MSG_RECORDING_DEVICES: &str = "Recording {names}";
 pub const MSG_OVERWRITE_FILE_TITLE: &str = "Overwrite the file?";
 pub const MSG_FILE_IS_THERE: &str = "{path} is there already.";
 pub const MSG_FILE_CHANGED_ELSEWHERE_TITLE: &str = "Write over the changed file?";
-pub const MSG_FILE_CHANGED_ELSEWHERE_QUESTION: &str = "{path} has changed since it was opened or saved here.";
+pub const MSG_FILE_CHANGED_ELSEWHERE_QUESTION: &str =
+    "{path} has changed since it was opened or saved here.";
 pub const MSG_PROTECTED_TITLE: &str = "Protected set";
-pub const MSG_PROTECTED_EXPLAINED: &str = "{path} is protected, so it is not written over. Protected on the Set tab turns that off.";
+pub const MSG_PROTECTED_EXPLAINED: &str =
+    "{path} is protected, so it is not written over. Protected on the Set tab turns that off.";
 pub const MSG_PROTECTED_SAVE_COPY_QUESTION: &str = "Save a copy under another name?";
 pub const MSG_PROTECTED_CHOOSE_ANOTHER_NAME: &str = "Choose another name for the copy.";
 pub const MSG_RENAME_SONG_PROMPT: &str = "Rename song ({name})";
@@ -87,7 +89,7 @@ pub const MSG_GATE_PROMPT: &str = "Gate";
 pub const MSG_DESCRIBE_EMPTY: &str = "Step {step}: empty";
 pub const MSG_HIT_VELOCITY_TITLE: &str = "Velocity";
 pub const MSG_HIT_CHANCE_TITLE: &str = "Chance, in percent";
-pub const MSG_DESCRIBE_TIED:&str = "Step {step}: tie, holding the note before it";
+pub const MSG_DESCRIBE_TIED: &str = "Step {step}: tie, holding the note before it";
 pub const MSG_DESCRIBE_NOTE: &str = "Step {step}: {sound}{under}{gate}{chord}";
 /// The chord that another track plays under a step, where the step's note is one of its notes.
 pub const MSG_DESCRIBE_CHORD_UNDER: &str = ", in the chord {chord}";
@@ -100,12 +102,14 @@ pub const MSG_KEYSWITCH_NOTE_TITLE: &str = "Note of slot {slot}";
 pub const MSG_KEYSWITCH_NOTE_NAMED_TITLE: &str = "Note of slot {slot}: {name}";
 pub const MSG_KEYSWITCH_PICKED_NOTE: &str = "Note    {note}";
 pub const MSG_KEYSWITCH_PICKED_OCTAVE: &str = "Octave  {octave}";
-pub const MSG_KEYSWITCH_LEAD_PROMPT: &str = "Keyswitch lead in milliseconds ({lowest} to {highest})";
+pub const MSG_KEYSWITCH_LEAD_PROMPT: &str =
+    "Keyswitch lead in milliseconds ({lowest} to {highest})";
 pub const MSG_LISTENING_TO_INSTRUMENT: &str = "listening to ({name}); L stops";
 /// The dialog that asks which MIDI CC a Mod Matrix slot reads.
 pub const MSG_MIDI_CC_TITLE: &str = "MIDI CC";
 pub const MSG_LATENCY_PROMPT: &str = "Latency in milliseconds ({lowest} to {highest})";
-pub const MSG_KEYSWITCH_SEVERAL_INSTRUMENTS: &str = "This pattern plays on more than one instrument.";
+pub const MSG_KEYSWITCH_SEVERAL_INSTRUMENTS: &str =
+    "This pattern plays on more than one instrument.";
 pub const MSG_KEYSWITCH_NO_INSTRUMENT: &str = "No instrument plays this pattern.";
 pub const MSG_GRABBED_SOUND: &str = "the grabbed note";
 pub const MSG_DESCRIBE_GATE_OVERRIDDEN: &str = " (the ties after it override it)";
@@ -129,14 +133,11 @@ pub const MSG_NUMBER_PROMPT: &str = "{row} ({low} to {high})";
 pub const MSG_LOAD_OVER_CHOICE_TITLE: &str = "Load over {name}";
 pub const MSG_LOAD_OVER_QUESTION: &str = "Replace everything in ({name}) with a copy of ({other})?";
 pub const MSG_STEPS_PROMPT: &str = "Number of steps";
-pub static MSG_SHORTEN_QUESTION: &[&str] = &["Remove 1 step that holds an item?", "Remove {count} steps that hold items?"];
+pub static MSG_SHORTEN_QUESTION: &[&str] =
+    &["Remove 1 step that holds an item?", "Remove {count} steps that hold items?"];
 pub const MSG_RENAME_PATTERN_PROMPT: &str = "Rename pattern ({name})";
 pub const MSG_CHORD_DIALOG_TITLE: &str = "Chord: {where}";
 pub const MSG_CHORD_OF_STEP: &str = "step {step} of {pattern}";
-pub const MSG_CHORD_OF_PROGRESSION: &str = "chord {chord} of {progression}";
-pub const MSG_QUALITY_FROM_SCALE: &str = "(the scale's own)";
-pub const MSG_CHORD_RESTING: &str = "{where}: in {scale}, the chord on {degree} is {name} ({notes})";
-pub const MSG_CHORD_RESTING_OWN: &str = "; in {scale} it is {name}";
 pub const MSG_QUALITY_SINGLE_NOTE: &str = "(single note)";
 pub const MSG_SCALE_NOT_BORROWED: &str = "(the clip's own)";
 pub const MSG_CHORD_SENTENCE: &str = "In {scale}, the chord on {degree} is {name}.";
@@ -160,18 +161,22 @@ pub const MSG_STOPPED: &str = "stopped";
 pub const MSG_LIVE_EDIT_NOT_HEARD: &str = "the edit cannot be heard while playing: {problem}";
 /// What the status line says of a plugin picked or played: an effect where a synth is wanted, one that cannot be
 /// loaded, one built for Intel on a Mac without Rosetta, and one whose process stopped by itself (3990 A).
-pub const MSG_PLUGIN_IS_AN_EFFECT: &str = "Instrument requires a synth plugin ({name} is an effect)";
+pub const MSG_PLUGIN_IS_AN_EFFECT: &str =
+    "Instrument requires a synth plugin ({name} is an effect)";
 pub const MSG_PLUGIN_IS_A_SYNTH: &str = "Effect requires an effect plugin ({name} is a synth)";
 pub const MSG_PLUGIN_NOT_LOADED: &str = "Plugin cannot be loaded ({name})";
 pub const MSG_PLUGIN_REQUIRES_ROSETTA: &str = "{name} requires Rosetta";
 pub const MSG_PLUGIN_STOPPED: &str = "Plugin stopped ({name} on {track})";
 /// The title of a plugin's own window: its track's name and the plugin's.
 pub const MSG_PLUGIN_WINDOW_TITLE: &str = "{track}: {name}";
-pub const MSG_LIVE_EDIT_NEEDS_A_DEVICE: &str = "the edit plays through a MIDI device not open yet, so it is heard from the next launch";
+pub const MSG_LIVE_EDIT_NEEDS_A_DEVICE: &str =
+    "the edit plays through a MIDI device not open yet, so it is heard from the next launch";
 pub const MSG_SILENCED: &str = "silenced {channels} channels on {devices} devices";
-pub const MSG_OUTPUT_SILENCED: &str = "the output was silenced because the mix was far too loud: Ctrl+T brings it back";
+pub const MSG_OUTPUT_SILENCED: &str =
+    "the output was silenced because the mix was far too loud: Ctrl+T brings it back";
 /// What the status says at a play while the chosen audio output is not connected.
-pub const MSG_AUDIO_OUTPUT_MISSING: &str = "Audio output is not connected: {device}. Playing through the system default.";
+pub const MSG_AUDIO_OUTPUT_MISSING: &str =
+    "Audio output is not connected: {device}. Playing through the system default.";
 pub const MSG_NOTHING_TO_SILENCE: &str = "no instrument has a connected device to silence";
 pub const MSG_GROOVE_NOTE: &str = "  Each cell is {cell} of a whole note. An amount is a percentage of a cell: + plays late, - plays early.";
 pub const MSG_GROOVE_REPEATS_NOTE: &str = "  The row repeats from the start of each scene, and a note takes the amount of the cell its time falls in.";

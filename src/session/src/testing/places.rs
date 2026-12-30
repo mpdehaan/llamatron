@@ -4,15 +4,10 @@
 //! The places of the tests' set a case drags from and onto, as a table's row names them.
 
 use llamatron_core::data::Data;
-use llamatron_model::addresses::addressed::SettingRows as _;
-use llamatron_model::addresses::generator_address::GeneratorAddress;
 use llamatron_model::addresses::sound_addresses::SoundOwner;
-use llamatron_model::objects::generators::chords::PROGRESSION;
-use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::song::clip_patterns::DropTrack;
 use llamatron_model::pages::lists::{ListGroupKind, ListRowId};
-use llamatron_model::pages::own_editors::EditedSetting;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_model::pages::sound_tabs::part_tabs::FX;
 use llamatron_model::pages::track_half::TrackHalf;
@@ -20,7 +15,6 @@ use llamatron_model::pages::track_half::TrackHalf;
 use crate::dragging::{Carried, DragPlace};
 use crate::navigation::focus::Focus;
 use crate::set_session::SetSession;
-use crate::testing::constants::PROGRESSION_GENERATOR;
 
 /// A place: a scene's or a track's header by its number, a cell by its track's and its scene's, the `+` that adds a
 /// scene, the `+` of the melodic tracks in the first scene's row, the row that adds a scene under a track or under that
@@ -56,13 +50,6 @@ pub(super) fn track_id(number: i64) -> Option<TrackId> {
 /// The instrument whose page is shown, whose effects a case reads and moves.
 pub(super) fn effect_owner(session: &SetSession) -> Option<SoundOwner> {
     session.sounding_instrument().map(SoundOwner::Instrument)
-}
-
-/// The progression of the set's Chords generator, as its own page edits it.
-pub(super) fn progression() -> EditedSetting {
-    let name = PROGRESSION_GENERATOR.to_string();
-    let generator = GeneratorAddress::Named { section: generators::CHORDS, name };
-    EditedSetting { rows: generator.shared(), setting: PROGRESSION.id() }
 }
 
 impl Place {

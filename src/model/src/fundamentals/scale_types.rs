@@ -14,7 +14,7 @@ pub static SCALE_TYPES_IN_ORDER: &[&str] = &[
     scales::ScaleTypeWords::PHRYGIAN,
     scales::ScaleTypeWords::LYDIAN,
     scales::ScaleTypeWords::MIXOLYDIAN,
-    file_format::NamedProgressionWords::MINOR,
+    scales::ScaleTypeWords::MINOR,
     scales::ScaleTypeWords::LOCRIAN,
     scales::ScaleTypeWords::HARMONIC_MINOR,
     scales::ScaleTypeWords::HARMONIC_MAJOR,
@@ -65,7 +65,7 @@ pub(crate) static MAJOR_SCALE_MODES: &[&str] = &[
     scales::ScaleTypeWords::PHRYGIAN,
     scales::ScaleTypeWords::LYDIAN,
     scales::ScaleTypeWords::MIXOLYDIAN,
-    file_format::NamedProgressionWords::MINOR,
+    scales::ScaleTypeWords::MINOR,
     scales::ScaleTypeWords::LOCRIAN,
 ];
 
@@ -74,7 +74,7 @@ pub static SCALE_CATEGORIES: &[(&str, &[&str])] = &[
     (
         "Common",
         &[
-            file_format::NamedProgressionWords::MINOR,
+            scales::ScaleTypeWords::MINOR,
             file_format::ChordQualityWords::MAJOR,
             scales::ScaleTypeWords::HARMONIC_MINOR,
             scales::ScaleTypeWords::MELODIC_MINOR,

@@ -1,7 +1,7 @@
 # Generators
 
 A generator changes how a clip's pattern plays. It can arpeggiate a chord,
-move a figure through a progression, strum or share notes between
+move a figure to another track's chords, strum or share notes between
 tracks. The pattern itself does not change, and other clips that play it are
 not affected.
 
@@ -26,7 +26,7 @@ the set has no generators to add: make one first, in the sidebar's Generators.
 | --- | --- | --- |
 | [Accompaniment](generators/ACCOMPANIMENT.md) | Turns chords into a guitarist's strums and picking, or a keyboard or band figure | `examples/learning/21_guitarify.yml` |
 | [Arpeggiator](generators/ARPEGGIATOR.md) | Plays a chord one note at a time | `examples/learning/11_sailor_arpeggiator.yml` |
-| [Chords](generators/CHORDS.md) | Moves a figure through a chord progression, follows another track's chords, and voices chords | `examples/learning/22_follow_chords.yml`, `examples/learning/05_voice_leading.yml` |
+| [Chords](generators/CHORDS.md) | Moves a figure to another track's chords, builds chords from single notes, and voices chords | `examples/learning/22_follow_chords.yml`, `examples/learning/05_voice_leading.yml` |
 | [Hocket](generators/HOCKET.md) | Shares one track's notes among several tracks | `examples/learning/17_hocket_shanty.yml` |
 | [Musician](generators/MUSICIAN.md) | Plays a part as a band member would | `examples/learning/24_musician.yml` |
 | [Phrasing](generators/PHRASING.md) | Plays a tune in lines, with breaths | `examples/learning/23_phrasing.yml` |

@@ -8,7 +8,7 @@
 use llamatron_document::Document;
 use llamatron_drawing::step_row::StepRowDrawing;
 use llamatron_model::pages::artwork::PageArtwork;
-use llamatron_model::pages::own_editors::{EditedSetting, StepPlace};
+use llamatron_model::pages::own_editors::EditedSetting;
 use llamatron_model::pages::page::Page;
 use llamatron_model::pages::page_object::PageObject;
 use llamatron_session::navigation::page_address::PageAddress;
@@ -45,7 +45,7 @@ pub fn describe_own_editor(
     })
 }
 
-/// The row a setting is edited as, its cursor on the place its visit has, drawn in the room the glass has, under a
+/// The row a setting is edited as, its cursor on the step its visit has, drawn in the room the glass has, under a
 /// target; none where the set has no such setting.
 pub fn edited_row(
     document: &Document,
@@ -53,7 +53,7 @@ pub fn edited_row(
     shown: &UiShownVisit,
     target: UiTargetId,
 ) -> Option<UiDrawing> {
-    let page = EditorPage { document, edited, place: shown.visit.editor_place };
+    let page = EditorPage { document, edited, step: shown.visit.editor_step };
     let drawing = with_drawing(&page, shown.room, |row| row.drawing())?;
     Some(UiDrawing::new(Some(target), drawing))
 }
@@ -65,16 +65,16 @@ fn body_artwork(object: &PageObject, address: &PageAddress) -> Option<PageArtwor
     Page::of(object).artwork().filter(|_| is_page_body).cloned()
 }
 
-/// The place of an editor's row drawn at a character of its drawing, and the level of its gauge there; none off the
+/// The step of an editor's row drawn at a character of its drawing, and the level of its gauge there; none off the
 /// row's cells.
-pub(crate) fn place_on_cell(
+pub(crate) fn step_on_cell(
     page: &EditorPage<'_>,
     room: Option<UiGlassRoom>,
     cell: UiGridCell,
-) -> Option<(StepPlace, Option<i64>)> {
+) -> Option<(usize, Option<i64>)> {
     let (line, column) = (cell.line as usize, cell.column as usize);
     let found = with_drawing(page, room, |drawing| {
-        Some((drawing.place_on_cell(line, column)?, drawing.level_on_line(line)))
+        Some((drawing.step_on_cell(line, column)?, drawing.level_on_line(line)))
     });
     found.flatten()
 }
@@ -100,5 +100,5 @@ fn with_drawing<T>(
     let held = page.held()?;
     let lock = page.lock();
     let width = drawing_room(room).width;
-    Some(read(&StepRowDrawing { editor, held: &held, place: page.cursor(), lock, width }))
+    Some(read(&StepRowDrawing { editor, held: &held, step: page.cursor(), lock, width }))
 }
