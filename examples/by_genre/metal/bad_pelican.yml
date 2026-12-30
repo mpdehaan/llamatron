@@ -304,7 +304,6 @@ songs:
   - name: bad_pelican
     tempo: 152
     scale: B Minor
-    genre: Metal
 
     tracks:
       - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }

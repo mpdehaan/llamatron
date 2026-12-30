@@ -98,7 +98,6 @@ songs:
   - name: phrasing
     tempo: 68
     scale: A Minor
-    genre: Pop
 
     tracks:
       - { id: 1, name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 54 } }

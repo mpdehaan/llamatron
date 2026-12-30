@@ -606,7 +606,6 @@ songs:
     tempo: 72
     time_signature: "2/4"
     scale: S01_C_major
-    genre: Ragtime
 
     tracks:
       - { id: 1, name: up a, cc: [7, ~, ~, ~], instrument: { sound_engine: fluidsynth, gm_sound: 1 } }

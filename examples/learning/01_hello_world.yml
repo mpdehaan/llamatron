@@ -36,7 +36,6 @@ patterns:
 songs:
   - name: hello_world
     scale: C Major
-    genre: Exercise
 
     tracks:
       - { id: 1, name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 1 } }

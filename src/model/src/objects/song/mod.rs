@@ -7,11 +7,8 @@
 
 pub mod clip_patterns;
 pub mod clipboard;
-pub mod constants;
 pub mod draw_settings;
 pub mod endless_scenes;
-#[rustfmt::skip]
-pub(crate) mod genres;
 mod grabs;
 pub mod settings;
 #[cfg(test)]
@@ -36,9 +33,8 @@ use llamatron_synthesis::mixers::{MixerChannel, MixerPlace};
 use llamatron_synthesis::song_mixers;
 
 pub use self::settings::{
-    SongContext, DEFAULT_SONG_VELOCITY, DEFAULT_VELOCITY, DESCRIPTION, ENTRY_SIZE, GENRE, GROOVE,
-    LIVE_RESPONSIVENESS, MASTER, MIXERS, PREVIEW_INSTRUMENT, SCALE, SUBGENRE, TEMPO,
-    TIME_SIGNATURE, WIZARD,
+    SongContext, DEFAULT_SONG_VELOCITY, DEFAULT_VELOCITY, DESCRIPTION, ENTRY_SIZE, GROOVE,
+    LIVE_RESPONSIVENESS, MASTER, MIXERS, PREVIEW_INSTRUMENT, SCALE, TEMPO, TIME_SIGNATURE, WIZARD,
 };
 use crate::addresses::scope::{EditScope, ReadScope};
 use crate::commands::dialog::{Answer, Dialog};
@@ -61,7 +57,6 @@ use crate::objects::scene::{self, Scene};
 use crate::objects::song::draw_settings::{
     draw_layout, MAX_DRAW_SLOTS, MIN_DRAW_SLOTS, SLOTS, STARTING_SLOTS,
 };
-use crate::objects::song::genres::{GENRES, MASHUP, MASHUP_SUFFIX, SUBGENRES};
 use crate::objects::track::{self, Track};
 use crate::objects::track_type::{TrackType, TRACK_TYPE};
 use crate::schema::validation::{refused_unless, KnownNames};
@@ -212,33 +207,6 @@ impl PartialEq for Song {
         (settings, draws, tracks, scenes)
             == (&other.settings, &other.draws, &other.tracks, &other.scenes)
     }
-}
-
-/// A text matching one of some choices without regard to capitals or the spaces around it, as the choice writes it.
-fn known(text: Option<&str>, choices: &[&'static str]) -> Option<&'static str> {
-    let wanted = text?.trim().to_lowercase();
-    choices.iter().find(|choice| choice.to_lowercase() == wanted).copied()
-}
-
-/// The entry of a genre table for a genre or a subgenre, where one is named and the table holds it.
-fn entry_for<T: Copy>(table: &[(&str, T)], key: Option<&str>) -> Option<T> {
-    lookup(table, &key?).copied()
-}
-
-/// A genre and subgenre made sensible, each as the program writes it, or nothing where it names nothing known; a genre
-/// written as a subgenre's mashup is the mashup genre and that subgenre.
-fn sensible_style(
-    genre: Option<&str>,
-    subgenre: Option<&str>,
-) -> (Option<&'static str>, Option<&'static str>) {
-    let mashup = genre.map(str::trim).and_then(|written| written.strip_suffix(MASHUP_SUFFIX));
-    let (genre, subgenre) = match mashup {
-        Some(mashed) => (Some(MASHUP), Some(mashed)),
-        None => (genre, subgenre),
-    };
-    let genre = known(genre, GENRES);
-    let subgenre = known(subgenre, entry_for(SUBGENRES, genre).unwrap_or(&[]));
-    (genre, subgenre)
 }
 
 impl Song {
@@ -412,8 +380,8 @@ impl Song {
     }
 
     /// A song read from its part of a set file, an empty one where the file gives nothing, refusing what is no song:
-    /// every setting taken by its declaration, a scale, groove or preview instrument the set and the song lack left out,
-    /// and its genre and subgenre made sensible; then its draws, tracks and scenes.
+    /// every setting taken by its declaration, a scale, groove or preview instrument the set and the song lack left out;
+    /// then its draws, tracks and scenes.
     pub(crate) fn from_data(data: &Data, set: &dyn KnownNames) -> Result<Song, NearestValueError> {
         let data = if data.is_null() { Data::Map(Vec::new()) } else { data.clone() };
         if !matches!(data, Data::Map(_)) {
@@ -439,8 +407,6 @@ impl Song {
         for clip in listed(&data, FileLayout::CLIPS) {
             song.read_clip(clip, &names)?;
         }
-        let (genre, subgenre) = (song.own(&GENRE), song.own(&SUBGENRE));
-        song.put_style(genre.as_deref(), subgenre.as_deref());
         song.share_plugin_states();
         Ok(song)
     }
@@ -826,26 +792,6 @@ impl Song {
         for track in users {
             track.instrument_mut().put(&TRACK, Some(heir));
         }
-    }
-
-    /// Stores the genre, as the program writes it, or nothing where it names no known genre; the subgenre stays only
-    /// where it belongs to the genre, and a genre written as a subgenre's mashup becomes the mashup genre and that
-    /// subgenre.
-    pub fn set_genre(&mut self, genre: Option<&str>) {
-        let subgenre = self.own(&SUBGENRE);
-        self.put_style(genre, subgenre.as_deref());
-    }
-
-    /// Stores the subgenre, as the program writes it, or nothing where the genre has no such subgenre.
-    pub fn set_subgenre(&mut self, subgenre: Option<&str>) {
-        let genre = self.own(&GENRE);
-        self.put_style(genre.as_deref(), subgenre);
-    }
-
-    fn put_style(&mut self, genre: Option<&str>, subgenre: Option<&str>) {
-        let (genre, subgenre) = sensible_style(genre, subgenre);
-        self.put(&GENRE, genre.map(str::to_string));
-        self.put(&SUBGENRE, subgenre.map(str::to_string));
     }
 
     pub fn track(&self, id: TrackId) -> Option<&Track> {

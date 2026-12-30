@@ -145,7 +145,6 @@ songs:
   - name: not_painless
     tempo: 90
     scale: G Minor
-    genre: TV Theme
 
     tracks:
       - { id: 1, name: rim, track_type: drum, instrument: { sound_engine: fluidsynth } }

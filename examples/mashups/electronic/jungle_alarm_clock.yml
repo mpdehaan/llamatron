@@ -556,8 +556,6 @@ songs:
   - name: jungle_alarm_clock
     tempo: 168
     scale: E Major
-    genre: Mashup
-    subgenre: Electronic
 
     tracks:
       - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }

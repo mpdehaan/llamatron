@@ -299,7 +299,6 @@ songs:
   - name: roll_d20
     tempo: 72
     scale: D Minor
-    genre: Electronic
 
     tracks:
       - { id: 1, name: timpani, track_type: drum, instrument: { sound_engine: fluidsynth } }

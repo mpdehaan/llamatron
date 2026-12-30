@@ -86,14 +86,13 @@ pub const EVERYTHING: &str = "--everything";
 /// and names").
 const CONSTANTS_FOLDER: &str = "/constants/";
 const CONSTANTS_FILE: &str = "/constants.rs";
-const DEFINING_PLACES: [&str; 12] = [
+const DEFINING_PLACES: [&str; 11] = [
     "src/midi/",
     "src/document/src/testing/test_names.rs",
     "src/tests/support/test_names.rs",
     "development/checks/src/rust_names.rs",
     "development/helper/src/workspace.rs",
     "src/strings/src/text/",
-    "src/model/src/objects/song/genres.rs",
     "src/model/src/objects/pattern/rows.rs",
     "src/model/src/objects/generators/registry.rs",
     "src/model/src/fundamentals/tables/",

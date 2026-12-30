@@ -257,7 +257,6 @@ songs:
   - name: rick_rolling
     tempo: 114
     scale: Bb Major
-    genre: Pop
 
     tracks:
       - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }

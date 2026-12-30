@@ -257,7 +257,6 @@ songs:
   - name: meeting_the_eye
     tempo: 138
     scale: D Minor
-    genre: TV Theme
 
     tracks:
       - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }

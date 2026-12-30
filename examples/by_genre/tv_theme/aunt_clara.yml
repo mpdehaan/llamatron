@@ -128,7 +128,6 @@ songs:
     tempo: 138
     scale: Bb Major
     groove: 8th swing 66
-    genre: TV Theme
 
     tracks:
       - { id: 1, name: ride, track_type: drum, instrument: { sound_engine: fluidsynth } }

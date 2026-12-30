@@ -187,7 +187,6 @@ songs:
   - name: tie
     tempo: 84
     scale: D Mixolydian
-    genre: Electronic
 
     draws:
       AD: { slots: [8, 16, 24, 32] }

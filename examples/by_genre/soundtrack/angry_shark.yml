@@ -173,7 +173,6 @@ songs:
   - name: angry_shark
     tempo: 150
     scale: D Minor
-    genre: Soundtrack
 
     tracks:
       - { id: 1, name: cymbal, track_type: drum, instrument: { sound_engine: fluidsynth } }

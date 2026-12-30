@@ -171,7 +171,6 @@ songs:
   - name: tumbleweeds
     tempo: 112
     scale: E Minor
-    genre: Soundtrack
 
     tracks:
       - { id: 1, name: toms, track_type: drum, instrument: { sound_engine: fluidsynth } }

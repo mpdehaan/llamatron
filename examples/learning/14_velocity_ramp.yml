@@ -113,7 +113,6 @@ songs:
     tempo: 72
     time_signature: "3/4"
     scale: C Major
-    genre: Classical
 
     tracks:
       - { id: 1, name: snare, track_type: drum, instrument: { sound_engine: fluidsynth } }

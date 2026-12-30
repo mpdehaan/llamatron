@@ -133,7 +133,6 @@ songs:
   - name: four_wheels_g
     tempo: 117
     scale: D Minor
-    genre: Soundtrack
 
     tracks:
       - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }

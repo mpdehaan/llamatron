@@ -599,8 +599,6 @@ songs:
   - name: beach_flick
     tempo: 160
     scale: G Minor
-    genre: Mashup
-    subgenre: Rock
 
     tracks:
       - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }

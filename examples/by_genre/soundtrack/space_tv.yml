@@ -212,7 +212,6 @@ songs:
   - name: space_tv
     tempo: 106
     scale: D Major
-    genre: Soundtrack
 
     tracks:
       - { id: 1, name: snare, track_type: drum, instrument: { sound_engine: fluidsynth } }

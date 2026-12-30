@@ -596,8 +596,6 @@ songs:
     tempo: 152
     scale: Bb Major
     groove: swing 58
-    genre: Mashup
-    subgenre: Jazz
 
     tracks:
       - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }

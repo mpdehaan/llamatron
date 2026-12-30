@@ -49,7 +49,6 @@ patterns:
 songs:
   - name: complex_gifts
     scale: A Major
-    genre: Folk
 
     tracks:
       - { id: 1, name: gifts, instrument: { sound_engine: fluidsynth, gm_sound: 74 } }

@@ -173,7 +173,6 @@ songs:
   - name: forgot_your_name
     tempo: 92
     scale: Eb Major
-    genre: TV Theme
 
     tracks:
       - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }

@@ -227,8 +227,6 @@ songs:
     tempo: 86
     scale: D Major
     groove: 8th swing 66
-    genre: Mashup
-    subgenre: Blues
 
     tracks:
       - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }

@@ -644,8 +644,6 @@ songs:
   - name: made by the wizard
     tempo: 124
     scale: E_major
-    genre: Rock
-    subgenre: arena rock
     mixers: [{}, { volume: 28 }, { volume: 32 }, {}]
     master: { volume: 84 }
 

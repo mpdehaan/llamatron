@@ -319,7 +319,6 @@ songs:
   - name: in_another_castle
     tempo: 100
     scale: G Major
-    genre: Video Game
 
     tracks:
       - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }

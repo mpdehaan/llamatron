@@ -16,7 +16,6 @@ use llamatron_core::editing::described::{
 };
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
-use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::plain::{AsPlain as _, PlainValue};
 use llamatron_core::editing::setting::Setting;
@@ -36,10 +35,9 @@ use crate::objects::choices::live_responsiveness::{LiveResponsiveness, LIVE_RESP
 use crate::objects::ids::TrackId;
 use crate::objects::pattern::settings::grouping_choices;
 pub use crate::objects::pattern::settings::{ENTRY_SIZE, GROUPING, TIME_SIGNATURE};
-use crate::objects::row_choices::{plain_choices, scale_choices, song_groove_choices};
+use crate::objects::row_choices::{scale_choices, song_groove_choices};
 use crate::objects::setlist::Setlist;
 pub use crate::objects::setlist::{AUTHOR, DESCRIPTION};
-use crate::objects::song::genres::{GENRES, SUBGENRES};
 use crate::schema::validation::{
     as_value_of, check_number, check_track_id, refused_unless, Blank, KnownNames, Lookup,
 };
@@ -84,14 +82,6 @@ pub static DEFAULT_VELOCITY: Setting<WholeKind> = Setting::new(
 .defaulting_to(DEFAULT_SONG_VELOCITY)
 .error_text(errors::ERR_BAD_DEFAULT_VELOCITY)
 .drawn(ControlKind::GAUGE);
-/// Its genre, as the program writes it; stored with its subgenre, which stays only where it belongs to the genre.
-pub static GENRE: Setting<TypedTextKind> =
-    Setting::optional(SongWords::GENRE, labels::MSG_GENRE_LABEL, TypedTextKind)
-        .drawn(ControlKind::Chosen);
-/// Its subgenre, one of its genre's.
-pub static SUBGENRE: Setting<TypedTextKind> =
-    Setting::optional(SongWords::SUBGENRE, labels::MSG_SUBGENRE_LABEL, TypedTextKind)
-        .drawn(ControlKind::Chosen);
 /// When an edit made while it plays is heard; at the next bar where it is left out.
 pub static LIVE_RESPONSIVENESS: Setting<ChoiceKind<LiveResponsiveness>> = Setting::new(
     SongWords::LIVE_RESPONSIVENESS,
@@ -130,8 +120,7 @@ impl<'a> HasLayout<SongContext<'a>> for Song {
         Song::from_settings(settings)
     }
 
-    /// The song's settings in the file's order, and their tabs: what describes it, its author, description, genre and
-    /// subgenre, and the settings that change the music.
+    /// The song's settings in the file's order, and their tabs: what describes it, and the settings that change the music.
     fn layout() -> ObjectLayout<Song, SongContext<'a>> {
         let timing = vec![TEMPO.id(), TIME_SIGNATURE.id(), GROUPING.id(), GROOVE.id()];
         let notes = vec![SCALE.id(), ENTRY_SIZE.id(), DEFAULT_VELOCITY.id()];
@@ -155,18 +144,6 @@ impl<'a> HasLayout<SongContext<'a>> for Song {
                 .titled(messages::MSG_SONG_GROOVE_TITLE.to_string())
                 .not_cleared(),
             ObjectSetting::of(&DEFAULT_VELOCITY),
-            ObjectSetting::through(&GENRE, |song: &mut Song, genre: Option<String>| {
-                song.set_genre(genre.as_deref());
-                Ok(())
-            })
-            .offering(genres)
-            .none_labeled(marks::MSG_NONE_SHOWN),
-            ObjectSetting::through(&SUBGENRE, |song: &mut Song, subgenre: Option<String>| {
-                song.set_subgenre(subgenre.as_deref());
-                Ok(())
-            })
-            .offering(subgenres)
-            .none_labeled(marks::MSG_NONE_SHOWN),
             ObjectSetting::of(&LIVE_RESPONSIVENESS),
             ObjectSetting::of(&PREVIEW_INSTRUMENT)
                 .offering(tracks)
@@ -177,7 +154,7 @@ impl<'a> HasLayout<SongContext<'a>> for Song {
             ObjectSetting::of(&MASTER),
         ])
         .with_tab(SettingsTab {
-            top: vec![AUTHOR.id(), DESCRIPTION.id(), GENRE.id(), SUBGENRE.id()],
+            top: vec![AUTHOR.id(), DESCRIPTION.id()],
             ..SettingsTab::new(tabs::SONG_INFO, Vec::new())
         })
         .tab(
@@ -219,17 +196,6 @@ fn scales(_song: &Song, around: &SongContext<'_>) -> Vec<LabeledChoice> {
 /// Every groove, in its place among the grooves.
 fn grooves(_song: &Song, around: &SongContext<'_>) -> Vec<LabeledChoice> {
     song_groove_choices(around.set)
-}
-
-fn genres(_song: &Song, _around: &SongContext<'_>) -> Vec<LabeledChoice> {
-    plain_choices(GENRES)
-}
-
-/// The subgenres of the song's genre; none where it names no genre or one with none.
-fn subgenres(song: &Song, _around: &SongContext<'_>) -> Vec<LabeledChoice> {
-    let genre = song.own(&GENRE);
-    let found = SUBGENRES.iter().find(|(found, _)| Some(*found) == genre.as_deref());
-    plain_choices(found.map_or(&[], |(_, subgenres)| subgenres))
 }
 
 /// The song's tracks, in Arrange's order.

@@ -137,7 +137,6 @@ songs:
   - name: eats_cats
     tempo: 128
     scale: D Major
-    genre: TV Theme
 
     tracks:
       - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }

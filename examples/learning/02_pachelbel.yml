@@ -77,7 +77,6 @@ songs:
   - name: pachelbel
     tempo: 44
     scale: D Major
-    genre: Classical
 
     tracks:
       - { id: 1, name: violin 1, instrument: { sound_engine: fluidsynth, gm_sound: 41 } }

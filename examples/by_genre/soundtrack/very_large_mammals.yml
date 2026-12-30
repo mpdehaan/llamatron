@@ -112,7 +112,6 @@ songs:
     tempo: 112
     scale: G Major
     groove: 8th swing 66
-    genre: Soundtrack
 
     tracks:
       - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }

@@ -162,7 +162,6 @@ songs:
     tempo: 126
     scale: A Major
     groove: 8th swing 58
-    genre: Blues
 
     tracks:
       - { id: 1, name: foot, track_type: drum, instrument: { sound_engine: fluidsynth } }

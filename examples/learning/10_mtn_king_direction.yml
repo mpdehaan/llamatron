@@ -114,7 +114,6 @@ songs:
   - name: mtn_king_direction
     tempo: 138
     scale: B Minor
-    genre: Electronic
 
     tracks:
       - { id: 1, name: theme, instrument: { sound_engine: fluidsynth, gm_sound: 13 } }

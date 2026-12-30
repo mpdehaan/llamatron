@@ -19,7 +19,7 @@ use crate::UiDoorStep;
 pub(crate) const NAME: &str = "Name";
 const DESCRIPTION: &str = "Description";
 /// The rows under a song's name in its box.
-const UNDER_A_SONGS_NAME: [&str; 4] = ["Author", DESCRIPTION, "Genre", "Subgenre"];
+const UNDER_A_SONGS_NAME: [&str; 2] = ["Author", DESCRIPTION];
 /// A song's Description longer than its box is wide.
 const LONG_DESCRIPTION: &str = "A slow song for the end of the night, which starts with the pads alone, \
     adds the drums at its second verse, and after its last chorus takes one part away in each scene, so that only the \

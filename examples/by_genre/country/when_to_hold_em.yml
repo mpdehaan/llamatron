@@ -134,7 +134,6 @@ songs:
   - name: when_to_hold_em
     tempo: 172
     scale: A Major
-    genre: Country
 
     tracks:
       - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }

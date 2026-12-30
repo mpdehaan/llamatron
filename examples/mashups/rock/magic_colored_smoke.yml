@@ -774,8 +774,6 @@ songs:
   - name: magic_colored_smoke
     tempo: 132
     scale: A Minor
-    genre: Mashup
-    subgenre: Rock
 
     tracks:
       - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }

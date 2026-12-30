@@ -119,7 +119,6 @@ songs:
   - name: fang_removal
     tempo: 150
     scale: E Minor
-    genre: Video Game
 
     tracks:
       - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }

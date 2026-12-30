@@ -619,8 +619,6 @@ songs:
     tempo: 172
     time_signature: "9/8"
     scale: B Minor
-    genre: Mashup
-    subgenre: Metal
 
     tracks:
       - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }

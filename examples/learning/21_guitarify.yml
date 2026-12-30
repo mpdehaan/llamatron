@@ -192,7 +192,6 @@ songs:
   - name: guitarify
     tempo: 104
     scale: G Major
-    genre: Exercise
 
     tracks:
       - { id: 1, name: nylon, instrument: { sound_engine: fluidsynth, gm_sound: 25 } }

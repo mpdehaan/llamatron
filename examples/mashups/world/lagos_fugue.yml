@@ -506,8 +506,6 @@ songs:
   - name: lagos_fugue
     tempo: 116
     scale: G Minor
-    genre: Mashup
-    subgenre: World
 
     tracks:
       - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }

@@ -459,8 +459,6 @@ songs:
     tempo: 200
     scale: A Minor
     groove: 8th swing 66
-    genre: Mashup
-    subgenre: Jazz
 
     tracks:
       - { id: 1, name: ride, track_type: drum, instrument: { sound_engine: fluidsynth } }

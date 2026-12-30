@@ -260,7 +260,6 @@ songs:
   - name: dangerous_to_go_alone
     tempo: 140
     scale: D Major
-    genre: Video Game
 
     tracks:
       - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }

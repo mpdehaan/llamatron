@@ -1359,8 +1359,6 @@ songs:
   - name: toccata_and_funk
     tempo: 100
     scale: D Minor
-    genre: Mashup
-    subgenre: Funk
 
     tracks:
       - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }

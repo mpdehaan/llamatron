@@ -153,7 +153,6 @@ patterns:
 songs:
   - name: pattern lists
     scale: E Minor
-    genre: Exercise
 
     tracks:
       - { id: 1, name: riff, built_in: { accompaniment: { enabled: true, single_notes: power_chord } }, instrument: { sound_engine: fluidsynth, gm_sound: 31 } }

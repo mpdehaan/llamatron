@@ -11,8 +11,6 @@ impl SongWords {
     pub const SCALE: &'static str = "scale";
     pub const GROOVE: &'static str = "groove";
     pub const DEFAULT_VELOCITY: &'static str = "default_velocity";
-    pub const GENRE: &'static str = "genre";
-    pub const SUBGENRE: &'static str = "subgenre";
     pub const LIVE_RESPONSIVENESS: &'static str = "live_responsiveness";
     pub const PREVIEW_INSTRUMENT: &'static str = "preview_instrument";
     pub const WIZARD: &'static str = "wizard";

@@ -34,11 +34,11 @@ pub const YML: &str = "yml";
 pub const Z: &str = "z";
 
 /// The keys of the settings no single value in the small set stands for: a list or a map of cells or names, an object of
-/// its own (a sound, a mixer, what is built into a clip), the name of a second pattern or track, a subgenre, which stands
-/// with its genre, and the version, which the program writes.
+/// its own (a sound, a mixer, what is built into a clip), the name of a second pattern or track, and the version, which
+/// the program writes.
 pub mod unsampled {
     pub const OF_THE_SET: [&str; 1] = ["version"];
-    pub const OF_A_SONG: [&str; 4] = ["subgenre", "wizard", "mixers", "master"];
+    pub const OF_A_SONG: [&str; 3] = ["wizard", "mixers", "master"];
     pub const OF_A_TRACK: [&str; 1] = ["built_in"];
     pub const OF_A_CLIP: [&str; 4] = ["patterns", "morph_to", "grab_track", "built_in"];
     // A plugin and a MIDI device are offered only from those on the computer, which no test has, and a plugin's state is

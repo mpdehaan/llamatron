@@ -164,7 +164,6 @@ songs:
   - name: mainstreet_hoedown
     tempo: 138
     scale: D Major
-    genre: Electronic
 
     tracks:
       - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }

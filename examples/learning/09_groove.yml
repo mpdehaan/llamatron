@@ -93,7 +93,6 @@ songs:
     tempo: 130
     scale: G Minor
     groove: 8th swing 66
-    genre: Blues
 
     tracks:
       - { id: 1, name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 67 } }

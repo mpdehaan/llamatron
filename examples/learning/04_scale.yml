@@ -106,7 +106,6 @@ patterns:
 songs:
   - name: scale
     scale: D Major / Ionian
-    genre: Exercise
 
     tracks:
       - { id: 1, name: scale, instrument: { sound_engine: fluidsynth, gm_sound: 1 } }

@@ -111,7 +111,6 @@ songs:
   - name: voice_leading
     tempo: 96
     scale: D Major
-    genre: Classical
 
     tracks:
       - { id: 1, name: right hand, instrument: { sound_engine: fluidsynth, gm_sound: 1 } }

@@ -135,7 +135,6 @@ songs:
   - name: arrangement_shanty
     tempo: 100
     scale: A Minor
-    genre: Folk
 
     draws:
       AD: { slots: [7] }

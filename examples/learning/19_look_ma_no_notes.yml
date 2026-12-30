@@ -138,7 +138,6 @@ songs:
     tempo: 76
     scale: Ab Major
     groove: 8th swing 66
-    genre: Gospel
 
     draws:
       AD: { slots: [7, 9, 11, 12, 11, 9, 11, 9, 7, 9, 7] }

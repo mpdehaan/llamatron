@@ -388,8 +388,6 @@ songs:
   - name: can_can_cant_stop
     tempo: 172
     scale: D Major
-    genre: Mashup
-    subgenre: Electronic
 
     tracks:
       - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }

@@ -188,7 +188,6 @@ songs:
   - name: aliens_counting
     tempo: 118
     scale: E Minor
-    genre: Rock
 
     tracks:
       - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }

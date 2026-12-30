@@ -156,7 +156,6 @@ songs:
   - name: get_the_traps_egon
     tempo: 116
     scale: G Mixolydian
-    genre: Soundtrack
 
     tracks:
       - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }

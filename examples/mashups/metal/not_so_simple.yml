@@ -758,8 +758,6 @@ songs:
   - name: not_so_simple
     tempo: 96
     scale: D Major
-    genre: Mashup
-    subgenre: Metal
 
     tracks:
       - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }

@@ -199,7 +199,6 @@ songs:
   - name: the_mineral
     tempo: 126
     scale: E Minor
-    genre: Electronic
 
     tracks:
       - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: built_in, sound: { volume: 60, oscillators: { type: drum, machine: kick, kick_model: hard } } } }

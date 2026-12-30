@@ -192,7 +192,6 @@ songs:
   - name: goodnight_world
     tempo: 126
     scale: D Minor
-    genre: Pop
 
     tracks:
       - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }

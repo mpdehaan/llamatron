@@ -159,7 +159,6 @@ songs:
   - name: uk_butler
     scale: D Major
     groove: 8th swing 66
-    genre: TV Theme
 
     tracks:
       - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }

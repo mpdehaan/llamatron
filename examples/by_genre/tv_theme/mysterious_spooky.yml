@@ -141,7 +141,6 @@ songs:
   - name: mysterious_spooky
     tempo: 132
     scale: G Major
-    genre: TV Theme
 
     tracks:
       - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }

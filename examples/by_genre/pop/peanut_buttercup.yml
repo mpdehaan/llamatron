@@ -232,7 +232,6 @@ songs:
     tempo: 134
     scale: Bb Major
     groove: 8th swing 58
-    genre: Pop
 
     tracks:
       - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }

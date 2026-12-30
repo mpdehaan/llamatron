@@ -45,7 +45,6 @@ songs:
   - name: sailor_arpeggiator
     tempo: 112
     scale: D Dorian
-    genre: Electronic
 
     tracks:
       - { id: 1, name: chords, instrument: { sound_engine: fluidsynth, gm_sound: 90 } }

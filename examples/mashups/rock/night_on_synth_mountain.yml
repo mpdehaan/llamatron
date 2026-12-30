@@ -618,8 +618,6 @@ songs:
   - name: night_on_synth_mountain
     tempo: 132
     scale: D Minor
-    genre: Mashup
-    subgenre: Rock
 
     tracks:
       - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }

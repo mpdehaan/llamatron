@@ -72,7 +72,6 @@ songs:
   - name: techno_morph
     tempo: 126
     scale: A Minor
-    genre: Electronic
 
     tracks:
       - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }

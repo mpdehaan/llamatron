@@ -44,7 +44,6 @@ songs:
   - name: mary_keychange
     tempo: 112
     scale: C Major
-    genre: "Children's"
 
     tracks:
       - { id: 1, name: tune, instrument: { sound_engine: fluidsynth, gm_sound: 11 } }

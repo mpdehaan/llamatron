@@ -419,8 +419,6 @@ songs:
     tempo: 80
     scale: D Minor
     groove: 8th swing 58
-    genre: Mashup
-    subgenre: Electronic
 
     tracks:
       - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }

@@ -187,7 +187,6 @@ songs:
   - name: guitarify plugin
     tempo: 104
     scale: G Major
-    genre: Exercise
 
     tracks:
       - { id: 1, name: neck, instrument: { sound_engine: built_in, sound: { volume: 80, oscillators: { type: guitar }, envelopes: [{ type: none }, { type: none }, { type: none }], filter: { type: none }, amp: { type: clean }, effects: [{ effect: reverb1, reverb1_program: small_hall, mix: 12 }] } } }
