@@ -24,6 +24,7 @@ use self::constants::{MIDI_SUFFIX, SET_SUFFIX};
 use self::matching::{difference, is_same};
 use self::stored::{ApprovedAnswers, StoredAnswer};
 use crate::constants::commands;
+use crate::shell_command::repository;
 use crate::steps::run_step;
 use crate::text::{
     ERR_ANSWERS_NOT_RECORDED, MSG_COMPARE_COUNT, MSG_COMPARE_COUNT_SKIPPING, MSG_COMPARE_DIFFERS,
@@ -92,19 +93,10 @@ impl ComparedSet {
     }
 }
 
-/// The repository's top folder, two above this crate's.
-fn top() -> PathBuf {
-    let crate_folder = Path::new(env!("CARGO_MANIFEST_DIR"));
-    crate_folder
-        .parent()
-        .and_then(Path::parent)
-        .map_or_else(|| crate_folder.to_path_buf(), Path::to_path_buf)
-}
-
 /// Run one comparison step over every set, printing each that differs and a count, and fail where anything differs or
 /// goes unheld.
 pub(crate) fn compare(step: &'static str, arguments: &[String]) -> ExitCode {
-    let top = top();
+    let top = repository();
     let request = ComparisonRequest::read(step, arguments);
     if let Some(file) = &request.printed {
         return print_answer(step, &top, file);
@@ -385,12 +377,13 @@ mod tests {
             record: false,
             printed: None,
         };
-        Comparison::new(request, top())
+        Comparison::new(request, repository())
     }
 
     #[test]
     fn a_set_with_a_recorded_answer_its_step_no_longer_applies_to_fails_the_comparison() {
-        let set = ComparedSet::read(&top(), top().join(WITH_WAV_ANSWER));
+        let top = repository();
+        let set = ComparedSet::read(&top, top.join(WITH_WAV_ANSWER));
         let mut comparison = wav_comparison(Some(WITH_WAV_ANSWER));
         comparison.count(&set, &ComparisonAnswer::NotApplicable);
         assert_eq!(comparison.unheld.len(), 1);

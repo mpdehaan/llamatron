@@ -63,7 +63,9 @@ make -f Makefile.dev                          # list every command, those of dev
 
 `make build` builds the application, `src/target/release/llamatron`, fully
 optimized, with the program that runs each plugin and `llamatron-helper`. It
-compiles only what changed since the last build. For quick work, `cargo build`
+compiles only what changed since the last build. After a landing
+(`make -f Makefile.dev land`) the same place has a quicker build of the code
+just landed, until the next `make build`. For quick work, `cargo build`
 and `cargo test` in `src/` work as in any Rust project.
 
 Every job of building and developing is a target of `Makefile` or

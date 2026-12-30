@@ -9,7 +9,7 @@ How llamatron is checked: what to run, and how each check works. The
 make -f Makefile.dev check                                 # before a commit: the functional tests that what changed since the branch left main needs
 make -f Makefile.dev check TESTS='gauge undo'              # the same, and each test whose name contains gauge or undo
 make -f Makefile.dev check TESTS=all                       # every test and comparison that a landing runs, without landing
-make -f Makefile.dev land                                  # the only way onto main, one landing at a time: the rebase, the integration tests, the fast-forward and the release build
+make -f Makefile.dev land                                  # the only way onto main, one landing at a time: the rebase, the integration tests, the fast-forward and a quick build of the program
 make -f Makefile.dev test                                  # the Rust's own tests
 make -f Makefile.dev compare STEP=render                   # one comparison step
 ```
@@ -127,15 +127,19 @@ with TypeScript, its lint with ESLint and typescript-eslint
 `make -f Makefile.dev land` lands one branch at a time: it is refused while
 another landing runs, and goes on where that one was killed. It rebases the
 branch onto `main`, then runs the integration tests on the result: every test,
-the page walk, every tour and main path, and every comparison. It then moves `main`
-forward to the branch and builds the release. If `main` moved while the tests
+the page walk, every tour and main path, and every comparison. Beside the tests
+it builds the program with the check's own settings, which are quick to build.
+It then moves `main` forward to the branch and puts that program in the place
+of `make build`'s, so that `./llamatron.sh` opens the code just landed. If
+`main` moved while the tests
 ran, it stops without landing and says so, and the landing is run again. On
 `main` itself the check runs the integration tests too. One test is run only
 by hand, with `make -f Makefile.dev test-boot-frames`: it times the frames of
 the window's boot, which any other work of the computer lengthens. No check,
 landing or push runs it. The check's build is
-as optimized as the release but quick to rebuild; `make build` always makes
-the full release. The check prints
+quick to rebuild, and its program is larger and most of its sound code a few
+percent slower than the full release, which `make build`, the push and
+`make -f Makefile.dev show-headroom` always build. The check prints
 each step's time, slowest first, and its exit code says whether everything
 passed. It fails where a file it reads changed while it ran.
 `make -f Makefile.dev push` runs no check and no test. It raises the version

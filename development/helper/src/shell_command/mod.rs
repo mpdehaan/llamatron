@@ -19,6 +19,8 @@ mod tests;
 mod worktree_place;
 
 use std::collections::VecDeque;
+use std::env::current_exe;
+use std::fs::canonicalize;
 use std::io::Read;
 use std::path::{Component, Path, PathBuf};
 use std::process::{Command, ExitCode};
@@ -49,6 +51,7 @@ use crate::text::{
     MSG_UNSAVED_SCRIPT, MSG_WRITES_INTO,
 };
 use crate::work_lanes::WorkLanes;
+use crate::workspace::{BUILD_OUTPUT, PROGRAM_SOURCE};
 
 /// When a forbidden command is refused: always, or only while no rebase is stopped in its repository, since a rebase
 /// stopped at a conflict is finished by staging the files resolved by hand (1969 A).
@@ -781,9 +784,15 @@ pub(crate) fn resolved(target: &str, folder: &Path) -> PathBuf {
     path
 }
 
-/// The repository's top folder, two above this crate's.
+/// The top folder of the copy of the repository whose build folder this program is in, wherever it was built.
 pub(crate) fn repository() -> PathBuf {
-    resolved("../..", Path::new(env!("CARGO_MANIFEST_DIR")))
+    let program = current_exe().and_then(canonicalize).unwrap_or_default();
+    let build_output = Path::new(PROGRAM_SOURCE).join(BUILD_OUTPUT);
+    let own_build = program
+        .ancestors()
+        .find(|folder| folder.ends_with(&build_output));
+    let top = own_build.and_then(Path::parent).and_then(Path::parent);
+    top.map(Path::to_path_buf).unwrap_or_default()
 }
 
 #[cfg(test)]

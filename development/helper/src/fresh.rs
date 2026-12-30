@@ -9,9 +9,10 @@ use std::time::SystemTime;
 
 use llamatron_checks::command_line::freshness::modified;
 
+use super::shell_command::repository;
 use super::workspace::{
     ANALYSIS, BUILD_OUTPUT, BUILD_STAMP, MANIFEST, PROGRAM_SOURCE, RELEASE, RUST_EXTENSION,
-    TESTING, TESTS, TESTS_FILE_END,
+    TESTING, TESTS, TESTS_FILE_END, TOOLS_SOURCE,
 };
 
 /// Folders the whole build is not from: the build's own output; the tests and what they share, which go into test
@@ -23,14 +24,13 @@ const HIDDEN_START: char = '.';
 /// The first file of the program's code or of the development tools changed after the last whole build started, as
 /// the stamp `make build` leaves records it; the stamp itself where there was no build.
 pub(super) fn newer_than_build() -> Option<PathBuf> {
-    let own_crate = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let tools_folder = own_crate.parent()?;
-    let program = tools_folder.parent()?.join(PROGRAM_SOURCE);
+    let top = repository();
+    let program = top.join(PROGRAM_SOURCE);
     let stamp = program.join(BUILD_OUTPUT).join(RELEASE).join(BUILD_STAMP);
     let Some(built) = modified(&stamp) else {
         return Some(stamp);
     };
-    newer_in(&program, built).or_else(|| newer_in(tools_folder, built))
+    newer_in(&program, built).or_else(|| newer_in(&top.join(TOOLS_SOURCE), built))
 }
 
 /// The first code file under a folder changed after a time, its folders searched in turn.

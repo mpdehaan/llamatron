@@ -19,7 +19,7 @@ use crate::constants::worktrees::{
     ADD, BRANCHES, BRANCH_IS_THERE, MAIN_BRANCH, NEW_BRANCH, QUIET, WORKTREE,
 };
 use crate::program_output::git;
-use crate::shell_command::is_in_copy;
+use crate::shell_command::{is_in_copy, repository};
 use crate::text::{
     MSG_LANE_CLOSED, MSG_LANE_NOT_A_NAME, MSG_LANE_OPEN, MSG_LANE_UNMADE, MSG_OTHER_LANE_OPEN,
 };
@@ -97,15 +97,16 @@ impl WorkLanes {
         WorkLanes { main }
     }
 
-    /// The lanes of the repository this program was built in, in its main checkout or in one of its worktrees.
+    /// The lanes of the repository whose build folder this program is in, in its main checkout or in one of its
+    /// worktrees.
     pub(crate) fn of_this_build() -> WorkLanes {
-        WorkLanes::new(main_checkout(Path::new(env!("CARGO_MANIFEST_DIR"))))
+        WorkLanes::new(main_checkout(&repository()))
     }
 
-    /// The lane whose worktree this program was built in, or main's name where it was built in the main checkout.
+    /// The lane whose worktree's build folder this program is in, or main's name where it is in the main checkout's.
     pub(crate) fn lane_of_this_build() -> String {
         let lanes = WorkLanes::of_this_build();
-        let own_lane = lanes.lane_of(Path::new(env!("CARGO_MANIFEST_DIR")));
+        let own_lane = lanes.lane_of(&repository());
         own_lane.unwrap_or_else(|| MAIN_BRANCH.to_string())
     }
 
@@ -206,17 +207,16 @@ impl WorkLanes {
     }
 }
 
-/// The main checkout of the repository a folder is in: the folder above the outermost scratch folder's worktrees,
-/// or, outside every worktree, the folder two above, which is the top folder for this crate's.
-fn main_checkout(own_crate: &Path) -> PathBuf {
+/// The main checkout of a copy of the repository, by its top folder: the folder above the outermost scratch folder's
+/// worktrees, or, outside every worktree, the copy itself.
+fn main_checkout(top: &Path) -> PathBuf {
     let worktrees = Path::new(SCRATCH).join(WORKTREES);
-    let outermost = own_crate
+    let outermost = top
         .ancestors()
         .filter(|folder| folder.ends_with(&worktrees))
         .last();
-    let below_top = outermost.unwrap_or(own_crate);
-    let top = below_top.parent().and_then(Path::parent);
-    top.unwrap_or(own_crate).to_path_buf()
+    let main = outermost.and_then(Path::parent).and_then(Path::parent);
+    main.unwrap_or(top).to_path_buf()
 }
 
 /// Whether a lane's name is the name of one folder: never empty, `..`, or a path of several folders.
@@ -250,9 +250,7 @@ pub(crate) mod testing {
     /// A main checkout a test makes anew in the scratch folder, under a folder name of its own, with a worktree for
     /// each lane and none open.
     pub(crate) fn test_lanes(name: &str) -> WorkLanes {
-        let top = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let top = top.canonicalize().expect("the top folder is there");
-        let main = top.join(SCRATCH).join(name);
+        let main = repository().join(SCRATCH).join(name);
         if main.exists() {
             fs::remove_dir_all(&main).expect("the last run's checkout is removed");
         }

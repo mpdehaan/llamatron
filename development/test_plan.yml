@@ -137,6 +137,13 @@ steps:
     stages: [commit, land]
     after: [tools, page_build]
     clock_seconds_limit: 400
+  # The program that a landing puts in the main checkout: the check's settings, without the tests' code, from the outside
+  # libraries that the build above compiled. It starts once the tests have started, so that they wait for no compiling.
+  merged_program:
+    command: make -f Makefile.dev build-merged-program
+    stages: [land]
+    after: [style_checks]
+    clock_seconds_limit: 300
   # The program that runs a plugin built for Intel, and the test plugins built for Intel, which the tests load.
   intel_plugin_host:
     command: sh development/scripts/build_intel_plugin_host.sh {profile} llamatron-test-plugins
@@ -199,7 +206,7 @@ steps:
     shows_lines_with: [sets differ, stops differ]
     clock_seconds_limit: 90
 
-  # The release, which a landing builds on main and the push sends. The push's steps run one after another.
+  # The fully optimized program, which the push builds. The push's steps run one after another.
   main_alone:
     command: >-
       test "$(git rev-parse --abbrev-ref HEAD)" = main ||
@@ -211,9 +218,8 @@ steps:
     after: [main_alone]
   release_build:
     command: make build
-    stages: [land, push]
+    stages: [push]
     after: [version]
-    runs_in_main_checkout: true
     clock_seconds_limit: 600
   diagram:
     command: make -f Makefile.dev commit-diagrams
@@ -231,6 +237,12 @@ steps:
     command: make -f Makefile.dev publish
     stages: [push]
     after: [send]
+  # The program of the merge, moved to where llamatron.sh opens it.
+  place_program:
+    command: make -f Makefile.dev place-merged-program
+    stages: [land]
+    runs_in_main_checkout: true
+    clock_seconds_limit: 15
   prune_builds:
     command: make -f Makefile.dev prune-builds
     stages: [push]

@@ -47,10 +47,41 @@ targets:
 
 ##@ Building and installing the development tools
 
-.PHONY: build-helper build-analysis install-check-tools build-check-helper build-tests build-test-page install-page-browser
+.PHONY: build-helper build-analysis install-check-tools build-check-helper build-tests build-test-page \
+	install-page-browser build-merged-program place-merged-program
 
-build-helper:  ## build llamatron-helper, the development tool; run with no arguments it lists its subcommands
-	@$(call timed,$@,$(CARGO) build $(MANIFEST) --release --quiet $(RELEASE_PACKAGES) --bin llamatron-helper,$(HELPER))
+# The programs that the last merge built, in the main checkout's build folder, and the commit they are of, once they are
+# in the place of make build's.
+MERGED := $(MAIN_CHECKOUT)src/target/merged
+MERGED_PROGRAMS := $(MERGED)/commit-check
+MERGED_COMMIT := $(MERGED)/commit
+# Whether llamatron-helper is the one that the last merge built and the code is still that merge's.
+IS_HELPER_MERGED = cmp -s $(MERGED_PROGRAMS)/llamatron-helper $(HELPER) && \
+	git diff --quiet "$$(cat $(MERGED_COMMIT) 2>/dev/null)" -- src development/checks development/helper 2>/dev/null
+
+build-helper:  ## build llamatron-helper, the development tool, unless the last merge built it from this code; run with no arguments it lists its subcommands
+	@{ $(IS_HELPER_MERGED); } || \
+		{ $(call timed,$@,$(CARGO) build $(MANIFEST) --release --quiet $(RELEASE_PACKAGES) --bin llamatron-helper,$(HELPER)); }
+
+# Built with the check's own settings, from the libraries that the check compiled, and written into the main checkout's
+# build folder, where place-merged-program takes them from. Only a Mac with Apple Silicon has a plugin program for Intel.
+build-merged-program: $(APP_PAGE)  ## build the programs that a merge puts in the place of make build's, quick to build and a little slower
+	$(CARGO) build $(MANIFEST) --profile commit-check --quiet $(RELEASE_PACKAGES) --target-dir $(MERGED) \
+		--config "build.build-dir='src/target'"
+	sh development/scripts/build_intel_plugin_host.sh commit-check
+	[ ! -f src/target/commit-check/llamatron-plugin-host-intel ] || \
+		cp src/target/commit-check/llamatron-plugin-host-intel $(MERGED_PROGRAMS)/
+
+# Each program is copied beside its place and then moved into it, so that one that runs goes on running. Where the main
+# checkout has changes that are not committed, which these programs do not have, the build stays older than the code.
+place-merged-program:  ## put the programs that build-merged-program built in the place of make build's, once main has the merge
+	mkdir -p $(RELEASE)
+	set -e; for program in llamatron llamatron-helper llamatron-plugin-host llamatron-plugin-host-intel; do \
+		[ -f $(MERGED_PROGRAMS)/$$program ] || continue; \
+		cp $(MERGED_PROGRAMS)/$$program $(RELEASE)/$$program.new; \
+		mv -f $(RELEASE)/$$program.new $(RELEASE)/$$program; done
+	git rev-parse HEAD > $(MERGED_COMMIT)
+	if git diff --quiet HEAD -- src development; then touch $(RELEASE)/built_at; fi
 
 # Built apart from the release's packages, since it uses the tests' code, which cargo would then build into them too.
 build-analysis:  ## build llamatron-analysis, which measures songs and sounds; run with no arguments it lists its subcommands
@@ -100,7 +131,7 @@ $(PAGE_BROWSER): $(PAGE_PACKAGES)
 check: build-check-helper  ## the commit check: lints, the tests that what changed needs and the comparisons of the exports; TESTS='gauge undo' adds tests by words of their names, TESTS=all runs every test
 	$(CHECK_HELPER) run commit
 
-land: build-check-helper  ## the only way onto main, one landing at a time: the branch rebased onto main, every test and comparison, main moved to it, the release built
+land: build-check-helper  ## the only way onto main, one landing at a time: the branch rebased onto main, every test and comparison, main moved to it, its quick build put in the place of make build's
 	$(CHECK_HELPER) run land
 
 commit:  ## commit the files in FILES=, with the message read from standard input, once the check has passed on them
@@ -194,7 +225,8 @@ $(ANALYSIS_COMMANDS): build-analysis
 	$(ANALYSIS) $@ $(ARGUMENTS)
 
 .PHONY: show-headroom show-pictures show-picture-times
-show-headroom:  ## how much of the time for one block of sound the built-in synths take; ARGUMENTS= effects, oscillators or all
+# Timed in the full build, whose sound code is faster than that of the programs a merge builds.
+show-headroom: build  ## how much of the time for one block of sound the built-in synths take; ARGUMENTS= effects, oscillators or all
 show-pictures:  ## an instrument as JSON, with the points of its pictures; ARGUMENTS= a type and a preset, or a set and a track
 show-picture-times:  ## how long each picture of the Instrument page takes to work out; ARGUMENTS= a set
 

@@ -43,6 +43,10 @@ fi
 # shellcheck disable=SC2086
 cargo build --manifest-path src/Cargo.toml --target "$INTEL" --profile "$profile" --quiet $packages
 mkdir -p "src/target/$folder"
-ln -f "src/target/$INTEL/$folder/$PROGRAM" "src/target/$folder/$PROGRAM-intel"
-# The linker signs only programs for Apple Silicon, and macOS signs no app that has an unsigned program inside it.
-codesign --force --sign - "src/target/$folder/$PROGRAM-intel"
+# The linker signs only programs for Apple Silicon, and macOS signs no app that has an unsigned program inside it. The
+# program is signed in a folder of its own and moved into its place whole, since a test may start it meanwhile.
+work=$(mktemp -d "src/target/$folder/intel.XXXXXX")
+trap 'rm -rf "$work"' EXIT
+cp "src/target/$INTEL/$folder/$PROGRAM" "$work/$PROGRAM-intel"
+codesign --force --sign - "$work/$PROGRAM-intel"
+mv -f "$work/$PROGRAM-intel" "src/target/$folder/$PROGRAM-intel"

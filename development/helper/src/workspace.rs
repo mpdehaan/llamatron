@@ -4,8 +4,10 @@
 //! The folders and files of llamatron's source, as the helper reads them to tell whether the last whole build was
 //! before the latest change.
 
-/// The folder of the program's crates, beside the folder of development tools this crate stands in.
+/// The folder of the program's crates, and the folder of the development tools, which this crate is in, both in the top
+/// folder.
 pub(crate) const PROGRAM_SOURCE: &str = "src";
+pub(crate) const TOOLS_SOURCE: &str = "development";
 /// The folder a build writes into, and each crate's folder of tests.
 pub(crate) const BUILD_OUTPUT: &str = "target";
 pub(crate) const TESTS: &str = "tests";
