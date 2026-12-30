@@ -132,17 +132,9 @@ impl<'a> HasLayout<SongContext<'a>> for Song {
     /// The song's settings in the file's order, and their tabs: what describes it, its description, genre and subgenre,
     /// and the settings that change the music.
     fn layout() -> ObjectLayout<Song, SongContext<'a>> {
-        let music = vec![
-            TEMPO.id(),
-            TIME_SIGNATURE.id(),
-            GROUPING.id(),
-            ENTRY_SIZE.id(),
-            SCALE.id(),
-            GROOVE.id(),
-            DEFAULT_VELOCITY.id(),
-            LIVE_RESPONSIVENESS.id(),
-            PREVIEW_INSTRUMENT.id(),
-        ];
+        let timing = vec![TEMPO.id(), TIME_SIGNATURE.id(), GROUPING.id(), GROOVE.id()];
+        let notes = vec![SCALE.id(), ENTRY_SIZE.id(), DEFAULT_VELOCITY.id()];
+        let performance = vec![LIVE_RESPONSIVENESS.id(), PREVIEW_INSTRUMENT.id()];
         ObjectLayout::filed(vec![
             ObjectSetting::of(&DESCRIPTION),
             ObjectSetting::of(&TEMPO).ranged(tempos),
@@ -186,7 +178,14 @@ impl<'a> HasLayout<SongContext<'a>> for Song {
             top: vec![DESCRIPTION.id(), GENRE.id(), SUBGENRE.id()],
             ..SettingsTab::new(tabs::SONG_INFO, Vec::new())
         })
-        .tab(tabs::SONG_SETTINGS, vec![(labels::MSG_PLAYING_HEADING, music)])
+        .tab(
+            tabs::SONG_SETTINGS,
+            vec![
+                (labels::MSG_TIMING_HEADING, timing),
+                (labels::MSG_NOTES_HEADING, notes),
+                (labels::MSG_PERFORMANCE_HEADING, performance),
+            ],
+        )
     }
 }
 

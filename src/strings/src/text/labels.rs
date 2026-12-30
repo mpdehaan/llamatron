@@ -171,6 +171,7 @@ pub const MSG_ORDER_HEADING: &str = "Order";
 pub const MSG_NOTES_HEADING: &str = "Notes";
 pub const MSG_PLAYING_HEADING: &str = "Playing";
 pub const MSG_TIMING_HEADING: &str = "Timing";
+pub const MSG_PERFORMANCE_HEADING: &str = "Performance";
 pub const MSG_SPEECH_HEADING: &str = "Speech";
 pub const MSG_LANES_HEADING: &str = "Lanes";
 pub const MSG_DRAWS_HEADING: &str = "Draws";

@@ -141,15 +141,27 @@ The tab beside Song Info has the settings that change the current song's music.
 
 ![The Song Settings tab](screenshots/song_settings.png)
 
+**Timing**
+
 | Setting | What it does |
 | --- | --- |
 | Tempo | Beats per minute, from 20 to 999. A scene can set its own. |
 | Time signature | The beats in a bar, 4/4 by default. `[` and `]` step through common ones, and `ENTER` types another, such as 7/8. It sets where bars fall on screen, in live launches and in exports, and does not move any notes. A pattern can set its own on its Details tab. |
 | Grouping | How the beats of a bar gather into groups of 2 and 3, such as 2+2+3 or 3+2+2 in 7/8. By default it is the time signature's usual grouping. The pattern editor draws a heavy line at the start of each group. A pattern in the song's time signature plays the song's grouping unless it sets its own. See [Patterns](PATTERNS.md). |
-| Entry size | How long a note placed on the piano roll is. By default it is `(one step)`. A pattern can set its own. |
-| Scale | The song's scale. A scene or a clip can use another. Patterns that use degrees need a scale to play. `Bksp` sets none. |
 | Groove | The groove every clip plays with, unless its scene or track sets another. The default, `(no groove)`, plays straight. |
+
+**Notes**
+
+| Setting | What it does |
+| --- | --- |
+| Scale | The song's scale. A scene or a clip can use another. Patterns that use degrees need a scale to play. `Bksp` sets none. |
+| Entry size | How long a note placed on the piano roll is. By default it is `(one step)`. A pattern can set its own. |
 | Default velocity | The velocity of a step that has none of its own, from 1 to 127. The default is 100, which leaves room above it for accents. |
+
+**Performance**
+
+| Setting | What it does |
+| --- | --- |
 | Live response | When an edit is heard during playback. "next bar" is the default, "clip restart" waits for each clip to start again, and "ASAP" is immediate. A deleted scene always stops at once. |
 | Default Preview Instrument | The track whose sound Listen uses for a pattern that no track plays. By default it is `(Basic)`, which uses the Basic oscillators, a MechaDrum kick or a MechaDrum kit, by the pattern's kind. A pattern needs a track of its kind here. |
 
