@@ -21,6 +21,7 @@ A *lane* is one agent at a time working in its own git worktree, `scratch/worktr
 - The coordinator MUST give each run a free range of numbers for its decisions, ten above the highest used in the conversation and the queue.
 - The coordinator MUST start a run with the Agent tool, in the background, with the brief below, every item, decision and gap written out in full.
 - On a hand-back, the coordinator MUST confirm what landed: `git log` on `main`, and `src/target/release/llamatron-helper check-stale-build` exiting 0.
+- When a run has finished all the work it was given, the coordinator MUST tell the user what is on the branch, give the command that opens it, and ask whether to merge. On the user's yes, a run merges the branch into `main` once, with `make -f Makefile.dev land`. Until then, the next work in the queue goes on top of it, and a yes that comes during that work is carried out when that work is finished.
 - The coordinator MUST record each run in the queue: what landed (commit ids), its decisions by number, its gaps, and what comes next.
 - The coordinator MUST report to the user in plain words: what landed and what it does, how it was proven, the decisions, rules broken, the answer to each question the user asked, and the open questions for the user.
 - When the user asks a question, the coordinator MUST answer it before starting or continuing any other work. The coordinator MUST start the next run while work remains that no open question for the user blocks, also while the user is away, and afterwards give the user all its open questions in one reply.
@@ -42,7 +43,7 @@ A *lane* is one agent at a time working in its own git worktree, `scratch/worktr
 - The check works out how many cores to use from the computer it runs on: every core up to 8, and on a larger computer all but 3, never fewer than 8. It passes that number to its jobs in `CARGO_BUILD_JOBS` and `NEXTEST_TEST_THREADS`. A run MUST NOT choose a number of its own.
 - A run MUST prove that each step changed nothing a person sees but what it requires: by every export comparison, byte for byte, where it changed a file that the exports are made from, and by comparing records of the window (`make -f Makefile.dev compare-window-records`) where it changed a file that the window is made from.
 - A run MUST name its worktree in every command, and MUST commit by calling its own worktree's `development/scripts/commit.sh` by its full path; the folder its shell happens to be in does not matter.
-- A feature's commits stay on its lane's branch until the whole feature is built and every test its change can affect passes. Then the run lands them onto `main` with `make -f Makefile.dev land`, which rebases the branch onto `main` and tests it there with the integration tests, so that the feature is tested on `main` with everything that reached it since.
+- Every commit stays on the lane's branch until the user says to merge.
 - A run MUST set aside an item a question for the user blocks, and go on with the next.
 - A run that stops before its item is done MUST commit what passed, leave unfinished work in the worktree as it is, and write in `scratch/reviews/{lane}_left.md` what is done, what is written but unchecked, which records still apply (their paths and commit), and the next command to run.
 - A run MUST continue from that file where it says a step is part done.
@@ -52,7 +53,7 @@ A *lane* is one agent at a time working in its own git worktree, `scratch/worktr
 
 **MUST NOT**
 - A run MUST NOT start agents of its own.
-- Part of a feature MUST NOT land onto `main`: a feature lands whole, with its documents.
+- A run or the coordinator MUST NOT merge without the user's yes to that merge.
 - A run MUST NOT have a topic of its own: every new fix and request joins the queue.
 
 ## The brief

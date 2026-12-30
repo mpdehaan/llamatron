@@ -147,7 +147,7 @@ This section comes before every rule but the section above.
 - Before writing a script for another job, Claude MUST look in `llamatron-helper` and `scratch/scripts/` for one that does it. When a job is needed a second time, Claude MUST NOT write another script for it or add a command to the helper before the user has answered; a lane's run goes on without it and brings the question in its hand-back.
 - A commit message MUST say only what the code does, with lines added and removed, and tests added and deleted.
 - Before a commit, Claude MUST look up each number and name in its message.
-- Before the user tests, the program MUST be built from the newest commit of `main`. A landing builds it. Where the change did not come from a landing, the lane MUST run `make build`.
+- Before the user tests, the program MUST be built from the newest commit of what they test: `main`, or the lane's branch where the work is not merged yet.
 - A change meant to leave the music alone MUST leave every export the same byte for byte; what no comparison covers is compared against the program built in the main checkout, which is the starting commit.
 - Claude MUST rewrite history only on the user's order, after a full mirror to the backup folder.
 - Outside the designs folder, Claude MUST show the user each change to a document or a rule file, and commit it only after the user's yes; a page of `docs/` or `development/developer_docs/` that changes with the code of the same commit goes in with that code. A commit of such files alone needs only `development/scripts/check_repository.sh`.
