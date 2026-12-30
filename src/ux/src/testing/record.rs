@@ -3,8 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The record of the window's tests: while `RECORD_VARIABLE` names a folder, every description the window gives, its
 //! lights, the pictures of an instrument's parts and each list of what the engine was asked for are written there in
-//! order, one line an entry, one file a test, for `llamatron-helper compare-window-records` to compare two records of
-//! the code.
+//! order, one line an entry, one file a test, which the check compares with those of main.
 
 use std::collections::BTreeSet;
 use std::fs::OpenOptions;

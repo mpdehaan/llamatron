@@ -19,7 +19,6 @@ mod pictures;
 mod players;
 mod program_output;
 mod record_comparison;
-mod record_folders;
 mod recorded_passes;
 mod records;
 mod renders;

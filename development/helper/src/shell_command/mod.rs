@@ -38,14 +38,16 @@ use self::substitutions::split_substitutions;
 use self::worktree_place::misplaced_worktree;
 use crate::constants::shell_command::{
     ALONE, ASSIGNMENT, BOTH_OUTPUTS, CHANGE_FOLDER, CLOSED_DESCRIPTOR, COMMAND, COMMAND_BREAKS,
-    COMMIT_SCRIPT, COMMIT_SCRIPT_PATH, DECISION, DENY, DOUBLE_QUOTE, ESCAPE, EVENT, FOLDER,
-    FOLDER_OPTION, FOLLOWERS, FORBIDDEN, GIT, GIT_PATH, GROUP_START, HEREDOC, HERE_STRING, HOME,
-    HOME_START, INLINE_OPTIONS, INTERPRETERS, IN_PLACE_EDITORS, IN_PLACE_OPTION, NOT_FILES,
-    NOT_IN_A_COMMIT, NOT_RULE_FILES, OPTION_START, OUTPUT, PIPE, PRE_TOOL_USE, PRINTERS,
-    READ_ONLY_OPTIONS, REASON, REBASE_FOLDERS, REDIRECT, REDIRECT_MARKS, RULE_COMMIT_CALL,
-    RULE_FILE, RULE_FOLDER, SCRATCH, SCRIPTS, SHELL, SINGLE_QUOTE, TABS_ALLOWED, TARGET_ENDS, TEE,
-    TEE_APPEND, THE_CHECK, TOOL_INPUT, VALUE_OPTIONS, WORD_AND_NEXT, WORKTREES, WRITES,
+    COMMIT_FILES, COMMIT_SCRIPT, COMMIT_TARGET, DECISION, DENY, DOUBLE_QUOTE, ESCAPE, EVENT,
+    FOLDER, FOLDER_OPTION, FOLLOWERS, FORBIDDEN, GIT, GIT_PATH, GROUP_START, HEREDOC, HERE_STRING,
+    HOME, HOME_START, INLINE_OPTIONS, INTERPRETERS, IN_PLACE_EDITORS, IN_PLACE_OPTION, MAKE_CALL,
+    MAKE_IN_FOLDER, MANIFEST_OPTION, NOT_FILES, NOT_IN_A_COMMIT, NOT_RULE_FILES, ONCE_PASSED,
+    OPTION_START, OUTPUT, PIPE, PRE_TOOL_USE, PRINTERS, READ_ONLY_OPTIONS, REASON, REBASE_FOLDERS,
+    REDIRECT, REDIRECT_MARKS, RULE_COMMIT_CALL, RULE_FILE, RULE_FOLDER, SCRATCH, SCRIPTS, SHELL,
+    SINGLE_QUOTE, TABS_ALLOWED, TARGET_ENDS, TEE, TEE_APPEND, THE_CHECK, TOOL_INPUT, TRIAL_FOLDERS,
+    VALUE_OPTIONS, WORD_AND_NEXT, WORKTREES, WRITES,
 };
+use crate::constants::worktrees::OPTIONS_END;
 use crate::text::{
     MSG_COMMIT_FORM, MSG_EDITS_IN_PLACE, MSG_FOLLOWED, MSG_INLINE_WRITES, MSG_PRINTED_INTO,
     MSG_UNSAVED_SCRIPT, MSG_WRITES_INTO,
@@ -53,12 +55,15 @@ use crate::text::{
 use crate::work_lanes::WorkLanes;
 use crate::workspace::{BUILD_OUTPUT, PROGRAM_SOURCE};
 
-/// When a forbidden command is refused: always, or only while no rebase is stopped in its repository, since a rebase
-/// stopped at a conflict is finished by staging the files resolved by hand (1969 A).
-#[derive(Clone, Copy, PartialEq)]
+/// When a forbidden command is refused: always; only while no rebase is stopped in its repository, since a rebase
+/// stopped at a conflict is finished by staging the files resolved by hand (1969 A); only where it is given a file or a
+/// folder; or only where the crate it works on is none of a trial's own.
+#[derive(Clone, Copy)]
 pub(crate) enum RefusedWhen {
     Always,
     OutsideRebase,
+    GivenAFile,
+    OutsideATrial,
 }
 
 /// A program as its words are read: its name without its path, and its options that take the word after them as their
@@ -116,11 +121,29 @@ impl ForbiddenCommand {
         }
     }
 
-    /// Whether one command's words, run from a folder, run this command where it is refused: always, or outside a
-    /// rebase stopped in the repository the command works in.
+    /// Whether one command's words, run from a folder, run this command where it is refused.
     fn is_refused(&self, words: &[String], folder: &Path) -> bool {
-        self.is_run_by(words)
-            && (self.when == RefusedWhen::Always || !is_rebasing(&command_folder(words, folder)))
+        if !self.is_run_by(words) {
+            return false;
+        }
+        let works_in = command_folder(words, folder);
+        match self.when {
+            RefusedWhen::Always => true,
+            RefusedWhen::OutsideRebase => !is_rebasing(&works_in),
+            RefusedWhen::GivenAFile => self.is_given_a_file(words, &works_in),
+            RefusedWhen::OutsideATrial => !is_in_a_trial(words, &works_in),
+        }
+    }
+
+    /// Whether a word after this command's own is the path of a file or folder from the folder the command works in, or
+    /// the mark that only paths follow.
+    fn is_given_a_file(&self, words: &[String], folder: &Path) -> bool {
+        let given = words
+            .iter()
+            .skip_while(|word| Some(word.as_str()) != self.word);
+        given
+            .skip(1)
+            .any(|word| word == OPTIONS_END || resolved(word, folder).exists())
     }
 
     /// Whether one command's words run this command: its program, by its name or its path, after any variables set for
@@ -138,10 +161,24 @@ impl ForbiddenCommand {
 
 /// The folder a command works in: the one its `-C` names, from the folder it runs in, or that folder.
 fn command_folder(words: &[String], folder: &Path) -> PathBuf {
-    let named = words
-        .windows(WORD_AND_NEXT)
-        .find(|pair| pair[0] == FOLDER_OPTION);
-    named.map_or_else(|| folder.to_path_buf(), |pair| resolved(&pair[1], folder))
+    path_after(FOLDER_OPTION, words, folder).unwrap_or_else(|| folder.to_path_buf())
+}
+
+/// The path that the word after an option names, from a folder; none where the option is not given.
+fn path_after(option: &str, words: &[String], folder: &Path) -> Option<PathBuf> {
+    let mut pairs = words.windows(WORD_AND_NEXT);
+    let given = pairs.find(|pair| pair[0] == option)?;
+    Some(resolved(&given[1], folder))
+}
+
+/// Whether cargo's words, run from a folder, work on a trial's own crate: by the manifest they name, or by the folder.
+fn is_in_a_trial(words: &[String], folder: &Path) -> bool {
+    let manifest = path_after(MANIFEST_OPTION, words, folder);
+    let crate_path = manifest.unwrap_or_else(|| folder.join(""));
+    let crate_path = crate_path.to_string_lossy();
+    TRIAL_FOLDERS
+        .iter()
+        .any(|trials| crate_path.contains(trials))
 }
 
 /// Whether a rebase stands stopped in the repository a folder lies in: its git folder holds one of the folders a
@@ -242,30 +279,30 @@ fn is_rule_file(path: &str) -> bool {
     !climbs && (path == RULE_FILE || is_rule_folders)
 }
 
-/// Why a line runs the commit script in another form than a call that starts with its path and has each file's path
-/// typed out, its message in a heredoc and nothing joined to it; None where it does not run it, or runs it so.
+/// Why a line commits in another form than a call of the commit target that has each file's path typed out, its message
+/// in a heredoc and nothing joined to it; None where it does not commit, or commits so.
 fn misformed_commit(line: &str) -> Option<String> {
-    run_at(&unquoted(line), COMMIT_SCRIPT)?;
-    (!is_commit_call(line)).then(|| MSG_COMMIT_FORM.to_string())
+    let bare = unquoted(line);
+    let commits = bare.contains(COMMIT_TARGET) || places_run(&bare, COMMIT_SCRIPT).next().is_some();
+    (commits && !is_commit_call(line)).then(|| MSG_COMMIT_FORM.to_string())
 }
 
-/// Whether a line is a call of the commit script in its one form: its path first, then nothing the shell would put
-/// something else in the place of, and no redirect but the one heredoc of the message.
+/// Whether a line is a call of the commit target in its one form: the target and its files first, in the copy of the
+/// repository that make's own option names or in the shell's folder, then nothing the shell would put something else in
+/// the place of, and no redirect but the one heredoc of the message.
 fn is_commit_call(line: &str) -> bool {
-    let Some((script, rest)) = line.trim().split_once(is_space) else {
+    let line = line.trim();
+    let in_a_folder = line
+        .strip_prefix(MAKE_IN_FOLDER)
+        .and_then(|rest| rest.split_once(is_space));
+    let given = in_a_folder
+        .map(|(_, given)| given)
+        .or_else(|| line.strip_prefix(MAKE_CALL));
+    let Some(files) = given.and_then(|given| given.strip_prefix(COMMIT_FILES)) else {
         return false;
     };
-    let typed_out = rest.replacen(HEREDOC, "", 1);
-    is_commit_script(script) && !typed_out.contains(NOT_IN_A_COMMIT)
-}
-
-/// Whether a path, as typed, names the commit script: by its path from the top folder, or by the full path of a
-/// worktree's own in the repository's scratch folder's worktrees.
-fn is_commit_script(script: &str) -> bool {
-    let path = Path::new(script);
-    let is_worktrees_own = worktree_of(path)
-        .is_some_and(|worktree| path.as_os_str() == worktree.join(COMMIT_SCRIPT_PATH).as_os_str());
-    script == COMMIT_SCRIPT_PATH || is_worktrees_own
+    let typed_out = files.replacen(HEREDOC, "", 1);
+    files.contains(HEREDOC) && !typed_out.contains(NOT_IN_A_COMMIT)
 }
 
 /// Why a line writes a file from the shell: by `echo`, `printf` or a heredoc anywhere, or into the repository by a
@@ -359,29 +396,30 @@ fn next_quote(quote: Option<char>, character: char) -> Option<char> {
     }
 }
 
-/// Why a build, the check, a format or a fix is followed by another command after any chaining separator
-/// (`;`, `&&`, `||`), or the check by a pipe; None where it is not. A pipe after anything but the check passes.
+/// Why what follows a build, the check or a push on a line hides whether it failed; None where nothing does. Another
+/// command may follow after `&&`, which runs it only where the one before it passed.
 fn followed(line: &str) -> Option<String> {
     let bare = unquoted(line);
-    let (alone, at) = ALONE
-        .iter()
-        .find_map(|alone| run_at(&bare, alone).map(|at| (*alone, at)))?;
-    let after = &bare[at + alone.len()..];
-    let chained = FOLLOWERS.iter().any(|follower| after.contains(follower));
-    let piped_check = THE_CHECK.contains(&alone) && after.contains(PIPE);
-    if !(chained || piped_check) {
-        return None;
-    }
-    Some(named(MSG_FOLLOWED, &[(fill::NAME, alone.into())]))
+    let hidden = ALONE.iter().find(|alone| {
+        let mut places = places_run(&bare, alone);
+        places.any(|at| is_failure_hidden(alone, &bare[at + alone.len()..]))
+    })?;
+    Some(named(MSG_FOLLOWED, &[(fill::NAME, (*hidden).into())]))
 }
 
-/// Where a command runs one of the commands that run alone, as a command and not as a word handed to another, such as
-/// a file `sed` reads; None where it does not.
-fn run_at(bare: &str, alone: &str) -> Option<usize> {
-    let mut found = bare.match_indices(alone);
-    found
-        .find(|(at, _)| starts_command(bare, *at))
-        .map(|(at, _)| at)
+/// Whether what follows a command on its line hides whether it failed: a command that runs in any case, or, of the
+/// check, a pipe that its own output goes into.
+fn is_failure_hidden(alone: &str, after: &str) -> bool {
+    let own = after.split(ONCE_PASSED).next().unwrap_or_default();
+    let is_piped_check = THE_CHECK.contains(&alone) && own.contains(PIPE);
+    is_piped_check || FOLLOWERS.iter().any(|follower| after.contains(follower))
+}
+
+/// Where a line runs one of the commands that run alone, as a command and not as a word handed to another, such as a
+/// file `sed` reads.
+fn places_run<'line>(bare: &'line str, alone: &'line str) -> impl Iterator<Item = usize> + 'line {
+    let found = bare.match_indices(alone).map(|(at, _)| at);
+    found.filter(|at| starts_command(bare, *at))
 }
 
 /// Whether the word at a byte starts a command: first on the line, or after a separator, an `sh`, or a variable set for

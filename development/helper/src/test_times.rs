@@ -17,15 +17,14 @@ use llamatron_math::Rational;
 use llamatron_strings::text::fill;
 use llamatron_strings::{named, template};
 use llamatron_synthesis::dsp::threads::cores_to_use;
+use llamatron_ux::window::constants::RECORD_VARIABLE;
 
 use crate::constants::test_plan::{DATE, TEST_THREADS, TIMED_STEP, TIMED_TEST};
-use crate::constants::worktrees::{MAIN_BRANCH, MOVES_OF_MAIN};
-use crate::program_output::{git, output_of};
+use crate::program_output::output_of;
 use crate::recorded_passes::RunningTest;
 use crate::records::file_names;
 use crate::text::{
-    ERR_NOT_DAYS, ERR_NOT_TEST_TIMES, ERR_NO_MOVE_OF_MAIN, ERR_NO_TEST_TIMES, MSG_COMPARED_TIMES,
-    MSG_COMPARED_TIMES_COLUMNS, MSG_RUN_TIMES, MSG_TIMED_AFTER, MSG_TIMED_BEFORE, MSG_TIMES,
+    ERR_NOT_DAYS, ERR_NOT_TEST_TIMES, ERR_NO_TEST_TIMES, MSG_RUN_TIMES, MSG_TIMES,
     MSG_TIMES_COLUMNS,
 };
 use crate::work_lanes::WorkLanes;
@@ -41,16 +40,15 @@ pub(crate) const CORES: &str = "LLAMATRON_CHECK_CORES";
 pub(crate) const TIME: &str = "/usr/bin/time";
 pub(crate) const TIMES_INTO: [&str; 2] = ["-p", "-o"];
 /// The seconds a test or a step is shown above; the shortest time measured, which a ratio takes for none; where a
-/// spread's middle and greatest times are; and where a row's greatest time by the clock is, after the spread of its
-/// processor seconds.
+/// spread's greatest time is; and where a row's greatest time by the clock is, after the spread of its processor
+/// seconds.
 const SHOWN_ABOVE: f64 = 1.0;
 const SHORTEST: f64 = 0.01;
-const MIDDLE: usize = 1;
 const GREATEST: usize = 2;
 const SPREAD: usize = 4;
 const GREATEST_BY_THE_CLOCK: usize = SPREAD + GREATEST;
-/// The last runs of a test that a comparison reads on each side of a change.
-const RUNS_COMPARED: usize = 5;
+/// The last days whose times say which tests are slow.
+const DAYS_READ_FOR_ORDER: usize = 2;
 
 /// One test's or step's times: the run of the check, the test program with the test, and its seconds.
 struct TestTime {
@@ -151,76 +149,20 @@ pub(crate) fn show_times(arguments: &[String]) -> ExitCode {
     }))
 }
 
-/// Show the processor seconds of each test whose name contains one of the words given, as the check recorded them
-/// before the code here left main and since.
-pub(crate) fn compare_test_times(words: &[String]) -> ExitCode {
-    if words.is_empty() {
-        return ExitCode::from(MISUSED);
-    }
-    let left_main = moment_left_main(Path::new("."));
-    let compared = left_main.and_then(|moment| {
-        let times = recorded_times(&times_folder(), usize::MAX)?;
-        compared_times(times, words, &moment)
-    });
-    exit_code(compared.map(|lines| {
-        println!("{}", lines.join("\n"));
-        ExitCode::SUCCESS
-    }))
-}
-
-/// When main came to the commit that the code in a folder started from, by git's record of where main was.
-fn moment_left_main(folder: &Path) -> Result<String, String> {
-    let start = git(folder, &["merge-base", "HEAD", MAIN_BRANCH])?;
-    let moves = git(folder, &MOVES_OF_MAIN)?;
-    let mut moves = moves.lines().filter_map(|line| line.split_once(' '));
-    let came = moves.find_map(|(commit, moment)| (commit == start).then_some(moment));
-    let moment = came.and_then(|moment| moment.split(['{', '}']).nth(1));
-    Ok(moment
-        .ok_or_else(|| problem_at(start)(ERR_NO_MOVE_OF_MAIN))?
-        .to_string())
-}
-
-/// The middle of the seconds of each test's last runs on either side of a moment, a line a test, then a line for each
-/// that has runs on one side alone.
-fn compared_times(
-    mut times: Vec<TestTime>,
-    words: &[String],
-    moment: &str,
-) -> Result<Vec<String>, String> {
-    times.retain(|time| words.iter().any(|word| time.test.contains(word)));
-    if times.is_empty() {
-        return Err(problem_at(words.join(" "))(ERR_NO_TEST_TIMES));
-    }
-    times.sort_by(|one, other| other.run.cmp(&one.run));
-    let mut tests: BTreeMap<String, (Vec<f64>, Vec<f64>)> = BTreeMap::new();
-    for time in times {
-        let is_before = time.run.as_str() < moment;
-        let (before, after) = tests.entry(time.test).or_default();
-        let seconds = if is_before { before } else { after };
-        if seconds.len() < RUNS_COMPARED {
-            seconds.push(time.processor);
-        }
-    }
-    let mut lines = vec![MSG_COMPARED_TIMES_COLUMNS.to_string()];
-    let mut one_side = Vec::new();
-    for (test, (before, after)) in tests {
-        if before.is_empty() || after.is_empty() {
-            let side = if after.is_empty() {
-                MSG_TIMED_BEFORE
-            } else {
-                MSG_TIMED_AFTER
-            };
-            one_side.push(named(side, &[(fill::NAME, test.into())]));
-            continue;
-        }
-        let runs = [&before, &after].map(|seconds| seconds.len() as f64);
-        let [before, after] = [before, after].map(|seconds| spread(seconds)[MIDDLE]);
-        let change = after.max(SHORTEST) / before.max(SHORTEST);
-        let numbers = [&[before, after, change], &runs[..]].concat();
-        lines.push(filled(MSG_COMPARED_TIMES, &test, &numbers));
-    }
-    lines.extend(one_side);
-    Ok(lines)
+/// The names of the tests that took over a second by the clock the last time each ran on the last days recorded, the
+/// slowest first; none where no times are recorded.
+pub(crate) fn last_slow_tests() -> Vec<String> {
+    let mut times = recorded_times(&times_folder(), DAYS_READ_FOR_ORDER).unwrap_or_default();
+    times.retain(|time| time.program != TIMED_STEP);
+    times.sort_by(|one, other| one.run.cmp(&other.run));
+    let last: BTreeMap<&str, f64> = times
+        .iter()
+        .filter_map(|time| Some((time.test.split_once(' ')?.1, time.clock)))
+        .collect();
+    let mut slow: Vec<(&str, f64)> = last.into_iter().collect();
+    slow.retain(|(_, clock)| *clock > SHOWN_ABOVE);
+    slow.sort_by(|(_, one), (_, other)| other.total_cmp(one));
+    slow.into_iter().map(|(test, _)| test.to_string()).collect()
 }
 
 /// The exit code of what a subcommand did, or of its failure once the problem is said.
@@ -247,9 +189,12 @@ fn run_test(program: &str, given: &[String]) -> Result<ExitCode, String> {
     let test = given.iter().skip_while(|word| *word != "--exact").nth(1);
     let test = test.map_or("", String::as_str);
     let running = RunningTest::from_variables(test);
-    if let Some(running) = running.as_ref().filter(|running| running.has_passed()) {
-        running.count_as_reused()?;
+    if running.as_ref().is_some_and(RunningTest::has_passed) {
         return Ok(ExitCode::SUCCESS);
+    }
+    let descriptions = running.as_ref().map(RunningTest::descriptions);
+    if let Some(folder) = descriptions.transpose()?.flatten() {
+        env::set_var(RECORD_VARIABLE, folder);
     }
     let code = time_one_test(program, test, given)?;
     if let Some(running) = running.filter(|_| code == 0) {

@@ -215,7 +215,7 @@ flowchart TD
 | Crate | Folder | What it holds | Modules |
 | --- | --- | --- | --- |
 | audio-thread | `src/audio_thread/` | Asks the system to run a thread that works out sound as it runs the sound card's own thread. |  |
-| checks | `development/checks/` | What the commit check's readers of the Rust source share: the walk of the source's files, and what they ask of an item. | `bool_parameters`, `chains`, `code_forms`, `code_lines`, `command_line`, `crate_lines`, `dead_code`, `duplicate_functions`, `error_types`, `import_groups`, `import_sorting`, `lint_limits`, `main_paths`, `named_values`, `object_privacy`, `preludes`, `rename_only`, `repeated_chains`, `repeated_closures`, `repeated_matches`, `retired_names`, `setting_keys`, `sound_outputs`, `touched_functions`, `type_names`, `unused_items` |
+| checks | `development/checks/` | What the commit check's readers of the Rust source share: the walk of the source's files, and what they ask of an item. | `bool_parameters`, `chains`, `code_forms`, `code_lines`, `command_line`, `crate_lines`, `dead_code`, `duplicate_functions`, `error_types`, `import_groups`, `import_sorting`, `lint_limits`, `named_values`, `object_privacy`, `rename_only`, `repeated_chains`, `repeated_closures`, `repeated_matches`, `retired_names`, `setting_keys`, `sound_outputs`, `touched_functions`, `type_names`, `unused_items` |
 | math | `src/math/` | llamatron's exact arithmetic and random sources, the bottom layer every other crate stands on: rationals for lengths and times, mixed numbers, and the random numbers the generators draw. | `constants`, `mersenne_twister`, `number`, `rational` |
 | midi | `src/midi/` | MIDI's numbers. | `control`, `drums`, `midi_file` |
 | music-theory | `src/music_theory/` | What the music theory notes state as rules a program runs: the intervals, the scales' kinds, the Roman numerals of a key's degrees, and how long a length lasts at a tempo. | `constants`, `numeral`, `tempo` |
@@ -685,20 +685,18 @@ format's names, its default, its description, which holds its check, the
 player or writer that uses it, the page that edits it, the guide, and a test,
 each a short, local change.
 
-The checks run the real program. Every example set is loaded, saved, edited,
-rendered, played and exported, and compared with llamatron's own recorded
-answers, through `make -f Makefile.dev compare STEP=...`. Its pages are checked
-by the application's tests. Its own tests
+The check, `make -f Makefile.dev check`, runs the real program. Every example set
+is loaded, saved, edited, rendered, played and exported, and compared with
+llamatron's own recorded answers. Its pages are checked by the application's tests. Its own tests
 sit beside the code they test, in each crate, and those of the program as a
 whole in `src/tests/`.
 
 Changing the sound engine follows the same rules, written in
 `CLAUDE.md`. In short:
 
-- `make -f Makefile.dev check` formats the code, lints it with every warning an
-  error, and runs the tests.
+- `make -f Makefile.dev check` checks the code's layout, lints it with every
+  warning an error, and runs the tests.
 - Nothing in the audio thread may allocate, lock or block.
 - `unsafe` is used only where the engine calls the operating system or
   FluidSynth's library. Each use has a comment that says why it is sound.
-- Each module's tests are at its end, in `mod tests`. Run them with
-  `make -f Makefile.dev test`.
+- Each module's tests are at its end, in `mod tests`.

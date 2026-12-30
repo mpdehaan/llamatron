@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The test plan as its file, development/test_plan.yml, says it: its stages, its steps, and the tests it names. A key
+//! The test plan as its file, development/test_plan.yml, says it: its stages, its steps, and what the tests read. A key
 //! it does not know, a value of another kind and a name of no stage or step are refused, with their place in the file.
 
 use std::fs;
@@ -20,20 +20,13 @@ use crate::text::{
 pub(super) struct Plan {
     /// The files the check reads.
     pub(super) checked_files: Vec<String>,
-    /// The features every build of the tests has.
+    /// The features and the profile that every build of the tests has.
     pub(super) features: String,
-    pub(super) stages: Vec<Stage>,
+    pub(super) profile: String,
+    pub(super) stages: Vec<String>,
     pub(super) steps: Vec<PlanStep>,
-    /// The tests that only some stages run: the starts of their names, and those stages.
-    pub(super) test_groups: Vec<TestGroup>,
-    /// The tests that share their work among threads, each its package and its name, and how many tests' places each
-    /// takes.
-    pub(super) sharing_threads: Vec<(String, String)>,
-    pub(super) places: i64,
     /// The tests that no stage runs, each its package and its name.
     pub(super) run_by_hand: Vec<(String, String)>,
-    /// Which tests a change of the code needs, a line a file or folder.
-    pub(super) tests_for_code: Vec<CodeTests>,
     /// What the tests read besides the files of their crates.
     pub(super) test_programs_read: Vec<ProgramReads>,
     /// The commands that say the versions of the tools that a step or a test uses.
@@ -45,35 +38,6 @@ pub(super) struct Plan {
 pub(super) struct ProgramReads {
     pub(super) program: String,
     pub(super) paths: Vec<String>,
-}
-
-/// The tests that a change of a file, or of what a folder contains, needs: by its path from the top folder, those whose
-/// names contain one of the words.
-pub(super) struct CodeTests {
-    pub(super) path: String,
-    pub(super) words: Vec<String>,
-}
-
-pub(super) struct Stage {
-    pub(super) name: String,
-    pub(super) profile: String,
-    pub(super) changed_files: ChangedFiles,
-    /// The stage that main runs in its place.
-    pub(super) on_main: Option<String>,
-    /// Whether its pass lets the files it checked be committed.
-    pub(super) lets_commit: bool,
-}
-
-/// Which of the checked files a stage takes as changed.
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum ChangedFiles {
-    SinceMain,
-    Every,
-}
-
-pub(super) struct TestGroup {
-    pub(super) tests: Vec<String>,
-    pub(super) stages: Vec<String>,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -89,15 +53,18 @@ pub(super) struct PlanStep {
     pub(super) reads: Vec<String>,
     pub(super) reads_crates: Vec<String>,
     pub(super) clock_seconds_limit: Option<i64>,
-    pub(super) tests_that_must_pass: Vec<String>,
     pub(super) compiles_nothing: bool,
-    pub(super) shows_lines_with: Vec<String>,
     pub(super) runs_in_main_checkout: bool,
 }
 
 impl PlanStep {
     pub(super) fn is_in(&self, stage: &str) -> bool {
         self.stages.iter().any(|name| name == stage)
+    }
+
+    /// Whether its command has a value that the helper works out, by the value's name.
+    pub(super) fn is_given(&self, name: &str) -> bool {
+        self.command.contains(&placeholder(name))
     }
 
     /// Whether a word of `after` names it, by its own name or by its group's.
@@ -120,29 +87,13 @@ impl Plan {
         for (name, step) in file.entries(keys::STEPS)? {
             steps.extend(read_steps(name, step)?);
         }
-        let sharing = file.get(keys::SHARING_THREADS).unwrap_or(&Data::Null);
-        let sharing = PlanEntry::new(keys::SHARING_THREADS, sharing, &keys::SHARING)?;
         let plan = Plan {
             checked_files: file.texts(keys::CHECKED_FILES)?,
             features: file.needed_text(keys::FEATURES)?,
-            stages: file.read_each(keys::STAGES, read_stage)?,
+            profile: file.needed_text(keys::PROFILE)?,
+            stages: file.texts(keys::STAGES)?,
             steps,
-            test_groups: file.read_each(keys::TEST_GROUPS, |name, group| {
-                let group = PlanEntry::new(name, group, &[keys::TESTS, keys::STAGES])?;
-                Ok(TestGroup {
-                    tests: group.texts(keys::TESTS)?,
-                    stages: group.texts(keys::STAGES)?,
-                })
-            })?,
-            sharing_threads: sharing.package_tests(keys::TESTS)?,
-            places: sharing.whole(keys::PLACES)?.unwrap_or(1),
             run_by_hand: file.package_tests(keys::RUN_BY_HAND)?,
-            tests_for_code: file.read_each(keys::TESTS_FOR_CODE, |path, words| {
-                Ok(CodeTests {
-                    path: path.to_string(),
-                    words: texts(path, words)?,
-                })
-            })?,
             test_programs_read: file.read_each(keys::TEST_PROGRAMS_READ, |program, paths| {
                 Ok(ProgramReads {
                     program: program.to_string(),
@@ -157,29 +108,15 @@ impl Plan {
 
     /// Refuse a stage or a step named where there is none of that name.
     fn refuse_unknown_names(&self) -> Result<(), String> {
-        let stages = self.steps.iter().map(|step| (&step.name, &step.stages));
-        let groups = self
-            .test_groups
-            .iter()
-            .map(|group| (&group.tests[0], &group.stages));
-        for (place, name) in stages
-            .chain(groups)
-            .flat_map(|(place, names)| names.iter().map(move |name| (place, name)))
-        {
-            self.stage(name)
-                .ok_or_else(|| format!("{place}: {ERR_PLAN_NAME}{name}"))?;
-        }
+        let is_no_stage = |name: &&String| !self.stages.contains(name);
+        let is_no_step = |name: &&String| !self.steps.iter().any(|other| other.is_named(name));
         for step in &self.steps {
-            let is_step = |name: &&String| self.steps.iter().any(|other| other.is_named(name));
-            if let Some(name) = step.after.iter().find(|name| !is_step(name)) {
+            let no_stage = step.stages.iter().find(is_no_stage);
+            if let Some(name) = no_stage.or_else(|| step.after.iter().find(is_no_step)) {
                 return Err(format!("{}: {ERR_PLAN_NAME}{name}", step.name));
             }
         }
         Ok(())
-    }
-
-    pub(super) fn stage(&self, name: &str) -> Option<&Stage> {
-        self.stages.iter().find(|stage| stage.name == name)
     }
 
     pub(super) fn steps_of(&self, stage: &str) -> Vec<&PlanStep> {
@@ -202,22 +139,6 @@ impl Plan {
     }
 }
 
-fn read_stage(name: &str, data: &Data) -> Result<Stage, String> {
-    let stage = PlanEntry::new(name, data, &keys::STAGE)?;
-    let changed_files = match stage.needed_text(keys::CHANGED_FILES)?.as_str() {
-        keys::SINCE_MAIN => ChangedFiles::SinceMain,
-        keys::EVERY => ChangedFiles::Every,
-        _ => return Err(stage.problem(keys::CHANGED_FILES, ERR_PLAN_VALUE)),
-    };
-    Ok(Stage {
-        name: name.to_string(),
-        profile: stage.needed_text(keys::PROFILE)?,
-        changed_files,
-        on_main: stage.text(keys::ON_MAIN)?,
-        lets_commit: stage.is_true(keys::LETS_COMMIT)?,
-    })
-}
-
 /// The steps of one entry of the file: itself, or one for each item of its `each`.
 fn read_steps(name: &str, data: &Data) -> Result<Vec<PlanStep>, String> {
     let entry = PlanEntry::new(name, data, &keys::STEP)?;
@@ -231,9 +152,7 @@ fn read_steps(name: &str, data: &Data) -> Result<Vec<PlanStep>, String> {
         reads: entry.texts(keys::READS)?,
         reads_crates: entry.texts(keys::READS_CRATES)?,
         clock_seconds_limit: entry.whole(keys::CLOCK_SECONDS_LIMIT)?,
-        tests_that_must_pass: entry.texts(keys::TESTS_THAT_MUST_PASS)?,
         compiles_nothing: entry.is_true(keys::COMPILES_NOTHING)?,
-        shows_lines_with: entry.texts(keys::SHOWS_LINES_WITH)?,
         runs_in_main_checkout: entry.is_true(keys::RUNS_IN_MAIN_CHECKOUT)?,
     };
     if entry.get(keys::EACH).is_none() {
@@ -362,13 +281,13 @@ fn texts(place: &str, data: &Data) -> Result<Vec<String>, String> {
 mod tests {
     use super::super::testing::{plan, PLAN};
     use super::*;
-    use crate::constants::test_plan::LAND;
+    use crate::constants::test_plan::CHECK;
 
     #[test]
     fn a_step_for_each_item_is_named_by_its_first_word_and_reads_what_its_entry_says() {
         let plan = plan();
         let mut read = Vec::new();
-        for step in plan.steps_of(LAND) {
+        for step in plan.steps_of(CHECK) {
             let reads: Vec<&str> = step.reads.iter().map(String::as_str).collect();
             read.push((step.name.as_str(), step.command.as_str(), reads));
         }
@@ -428,8 +347,8 @@ mod tests {
                 "by-itself: no stage or step has this name: merge",
             ),
             (
-                "after: [build-page], tests",
-                "after: [pages], tests",
+                "after: [build-page], in_turn",
+                "after: [pages], in_turn",
                 "one-tour: no stage or step has this name: pages",
             ),
         ] {

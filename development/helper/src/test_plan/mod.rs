@@ -1,18 +1,20 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The subcommands that run development/test_plan.yml: a stage of it (the check, a landing, the push) or one of its
-//! steps by hand; what a stage would run; whether a check passed on the files as they are now, which the commit script
-//! asks; and the check of the tests and the code the file names.
+//! The subcommands that run development/test_plan.yml: the check, the tests a person asks for, a landing, the push, or
+//! one of its steps by hand; what a stage would run; whether the check passed on the files as they are now, which the
+//! commit script asks on main; and the check of the tests the file names.
 
+mod changes;
 mod checked_files;
 mod landing;
-mod needed_tests;
 mod plan;
 mod read_digests;
+mod run_lock;
 mod selection;
 mod step_runs;
 mod test_names;
+mod test_order;
 mod workspace_crates;
 
 use std::path::Path;
@@ -20,94 +22,113 @@ use std::process::{Command, ExitCode};
 use std::{env, fs, io};
 
 use llamatron_checks::command_line::MISUSED;
-use llamatron_math::Rational;
 use llamatron_model::file::data::loading::load;
+use llamatron_strings::named;
+use llamatron_strings::text::fill;
 use llamatron_synthesis::dsp::threads::{cores_to_use, BUILD_JOBS};
 
+use self::changes::{said_changes, said_steps, windows_record};
 use self::checked_files::CheckedFiles;
-use self::needed_tests::{asked_words, has_asked_for_every};
-use self::plan::{Plan, PlanStep, Stage};
+use self::plan::{Plan, PlanStep};
 use self::read_digests::ReadDigests;
-use self::selection::{helper_of, write_nextest_config, StageRun, StepChoice};
-use self::step_runs::StepRuns;
+use self::run_lock::take_lock;
+use self::selection::{
+    asked_words, clean_left_folders, helper_of, StageRun, StepChoice, UsedPasses,
+};
+use self::step_runs::{RunEnd, StepRuns};
+use self::test_order::write_test_order;
 use crate::constants::shell_command::HOME;
 use crate::constants::subcommands::{CHECK_TEST_NAMES, RUN};
 use crate::constants::test_plan::{
-    ASKED_TESTS, BY_HAND, DIFF, LAND, LINE_COUNTS, MAKE, TEST_THREADS,
+    self as keys, ASKED_TESTS, ASKED_WORDS, BY_HAND, CHECK, CHECK_LOCK, DIFF, LAND, MAKE, PUSH,
+    TEST_THREADS,
 };
 use crate::constants::worktrees::MAIN_BRANCH;
 use crate::program_output::{git, run_shown};
-use crate::recorded_passes::{record_pass, record_test_passes, write_test_digests};
+use crate::recorded_passes::{
+    has_every_test_passed, record_every_test, record_pass, record_test_passes, recorded_pass,
+    write_test_digests,
+};
 use crate::shell_command::repository;
-use crate::test_times::{exit_code, problem_at, times_folder, RunTimes};
+use crate::test_times::{exit_code, problem_at, time_now, times_folder, RunTimes};
 use crate::text::{
-    ERR_CHECKED_FILE_CHANGED, ERR_NO_SUCH_STAGE, MSG_LEFT_OUT, MSG_PLAN_DIFFERS, MSG_RUNS,
-    MSG_TESTS_PASSED_BEFORE, MSG_WORD_UNKNOWN,
+    ERR_CHECKED_FILE_CHANGED, ERR_LAND_NO_PROGRAM, ERR_NO_SUCH_STAGE, MSG_CHECK_WAITS,
+    MSG_EVERYTHING_PASSED, MSG_LEFT_OUT, MSG_ONLY_ASKED, MSG_RUNS, MSG_WORD_UNKNOWN,
 };
 
 const PLAN_FILE: &str = "development/test_plan.yml";
-/// The word that runs a landing's steps alone.
-const WITHOUT_LANDING: &str = "--without-landing";
-/// The file that says how cargo-nextest runs the tests, and the one that names the last stage that passed with the
-/// files it checked.
+/// The file that says in which order cargo-nextest starts the tests.
 const NEXTEST_CONFIG: &str = "scratch/nextest.toml";
-const PASSED: &str = "scratch/check_passed_stamp";
 /// Where programs are looked for.
 const PATH: &str = "PATH";
 
 /// Run a stage of the test plan, or one of the steps run by hand.
 pub(crate) fn run(arguments: &[String]) -> ExitCode {
-    let words: Vec<&str> = arguments.iter().map(String::as_str).collect();
-    with_plan(|top, plan| match words[..] {
-        [LAND] => land(top, plan),
-        [LAND, WITHOUT_LANDING] => run_stage(top, plan, LAND),
-        [name] if name != BY_HAND && plan.stage(name).is_some() => run_stage(top, plan, name),
-        [name] => match plan.step_by_hand(name) {
-            Some(steps) => run_by_hand(top, plan, steps),
-            None => Err(no_such_stage(plan)),
-        },
-        _ => Ok(ExitCode::from(MISUSED)),
+    let [name] = arguments else {
+        return ExitCode::from(MISUSED);
+    };
+    with_plan(|top, plan| {
+        let has_passed = match name.as_str() {
+            CHECK => check(top, plan),
+            ASKED_TESTS => run_asked_tests(top, plan),
+            LAND => land(top, plan),
+            PUSH => run_and_report(&StageRun::new(plan, PUSH, top), plan.steps_of(PUSH)),
+            step => {
+                let steps = plan.step_by_hand(step).ok_or_else(|| no_such_stage(plan))?;
+                run_and_report(&StageRun::new(plan, BY_HAND, top), steps)
+            }
+        };
+        has_passed.map(ended)
     })
 }
 
 /// Say of each step of a stage which command it would run, or why it is left out, and run none.
 pub(crate) fn explain(arguments: &[String]) -> ExitCode {
-    let [name] = arguments else {
+    let [stage] = arguments else {
         return ExitCode::from(MISUSED);
     };
     with_plan(|top, plan| {
-        let stage = stage_here(plan, name, top, &asked_words())?;
-        let run = run_with_passes(plan, stage, top)?;
-        for StepChoice { step, command, .. } in run.choose(plan.steps_of(&stage.name))? {
+        if !plan.stages.contains(stage) {
+            return Err(no_such_stage(plan));
+        }
+        let mut run = StageRun::new(plan, stage, top);
+        if [CHECK, ASKED_TESTS].contains(&stage.as_str()) {
+            let digests = ReadDigests::new(plan, top)?;
+            let window = windows_record(plan, top, &digests)?;
+            run.passes = Some(UsedPasses { digests, window });
+        }
+        for StepChoice { step, command, .. } in run.choose(plan.steps_of(stage))? {
             match command {
                 Ok(command) => println!("{}{MSG_RUNS}{command}", step.name),
-                Err(why) => say_left_out(step, &why),
+                Err(why) => println!("{}{MSG_LEFT_OUT}{why}", step.name),
             }
         }
         Ok(ExitCode::SUCCESS)
     })
 }
 
-/// Say, by the exit code, whether a check passed on the checked files as they are now: on main, one of a stage that
-/// main itself runs.
+/// Say, by the exit code, whether the check passed on the files as they are now.
 pub(crate) fn passed(_: &[String]) -> ExitCode {
-    with_plan(|top, plan| has_passed(plan, top).map(ended))
+    with_plan(|top, plan| {
+        let everything = ReadDigests::new(plan, top)?.of_everything();
+        Ok(ended(recorded_pass(&everything).is_some()))
+    })
 }
 
 /// Check the tests the plan names, and the words of tests a person asks for, against the list cargo-nextest gives, as
-/// JSON, on the standard input, and the files and folders the plan names tests for against those there are.
+/// JSON, on the standard input.
 pub(crate) fn check_test_names(_: &[String]) -> ExitCode {
-    with_plan(|top, plan| {
+    with_plan(|_, plan| {
         let list = io::read_to_string(io::stdin()).map_err(problem_at(CHECK_TEST_NAMES))?;
         let list = load(&list).map_err(|problem| problem.0)?;
-        let problems = test_names::problems(plan, top, &list);
+        let problems = test_names::problems(plan, &list);
         for problem in &problems {
             println!("{PLAN_FILE}: {problem}");
         }
         let words = asked_words();
         let unknown = test_names::unknown_words(&words, &list);
         for word in &unknown {
-            println!("{ASKED_TESTS}: {MSG_WORD_UNKNOWN}{word}");
+            println!("{ASKED_WORDS}: {MSG_WORD_UNKNOWN}{word}");
         }
         Ok(ended(problems.is_empty() && unknown.is_empty()))
     })
@@ -135,79 +156,149 @@ fn set_cores_to_use() {
 }
 
 fn no_such_stage(plan: &Plan) -> String {
-    let stages = plan.stages.iter().map(|stage| &stage.name);
-    let steps = plan.steps_of(BY_HAND).into_iter().map(|step| &step.name);
-    let names: Vec<&str> = stages
-        .filter(|name| *name != BY_HAND)
-        .chain(steps)
-        .map(String::as_str)
-        .collect();
+    let mut names: Vec<&str> = plan.stages.iter().map(String::as_str).collect();
+    names.retain(|name| *name != BY_HAND);
+    names.extend(plan.steps_of(BY_HAND).iter().map(|step| step.name.as_str()));
     format!("{ERR_NO_SUCH_STAGE}{}", names.join(", "))
 }
 
-/// The stage of a name, or the one main runs in its place where main is checked out or the words of the tests a person
-/// asks for ask for every test.
-fn stage_here<'plan>(
-    plan: &'plan Plan,
-    name: &str,
-    top: &Path,
-    asked: &[String],
-) -> Result<&'plan Stage, String> {
-    let stage = stage_named(plan, name)?;
-    match &stage.on_main {
-        Some(on_main) if has_asked_for_every(asked) || is_on_main(top)? => {
-            stage_named(plan, on_main)
+/// The whole check of the files as they are now, unless it has passed on them already, and what it found the window to
+/// show that main's does not; whether it passed.
+fn check(top: &Path, plan: &Plan) -> Result<bool, String> {
+    let _lock = take_lock(top, CHECK_LOCK, MSG_CHECK_WAITS)?;
+    let passes = start_with_passes(top, plan)?;
+    let everything = passes.digests.of_everything();
+    if let Some(pass) = recorded_pass(&everything) {
+        let time = [(fill::TIME, time_of_pass(&pass)?.into())];
+        println!("{}", named(MSG_EVERYTHING_PASSED, &time));
+        return Ok(true);
+    }
+    println!("{}", said_changes(plan, top)?);
+    let mut run = StageRun::new(plan, CHECK, top);
+    let window = &run.passes.insert(passes).window;
+    window.make_folder()?;
+    let programs = run.needed_programs();
+    println!(
+        "{}",
+        said_steps(&run.choose(plan.steps_of(CHECK))?, &programs)
+    );
+    let end = run_steps(&run, plan.steps_of(CHECK))?;
+    if let Some(passes) = run.passes.as_ref().filter(|_| end.has_passed()) {
+        passes.window.compare_with_main()?;
+        if CheckedFiles::from_disk(plan, top)?.stamp == passes.digests.files().stamp {
+            record_pass(&everything)?;
         }
-        _ => Ok(stage),
     }
+    end.report();
+    delete_folder_of_passed(&run, &end)?;
+    Ok(end.has_passed())
 }
 
-fn stage_named<'plan>(plan: &'plan Plan, name: &str) -> Result<&'plan Stage, String> {
-    plan.stage(name).ok_or_else(|| no_such_stage(plan))
+/// When a pass was recorded: the hour and minute, after the day where it is not today.
+fn time_of_pass(pass: &str) -> Result<String, String> {
+    let (to_the_minute, _) = pass.rsplit_once(':').unwrap_or((pass, ""));
+    let now = time_now()?;
+    let today = now.split(' ').next().unwrap_or_default();
+    let time = to_the_minute.strip_prefix(today).unwrap_or(to_the_minute);
+    Ok(time.trim().to_string())
 }
 
-fn is_on_main(top: &Path) -> Result<bool, String> {
-    Ok(git(top, &["rev-parse", "--abbrev-ref", "HEAD"])? == MAIN_BRANCH)
+/// The tests and the walks whose names contain a word a person asks for, which is not the whole check; whether they
+/// passed.
+fn run_asked_tests(top: &Path, plan: &Plan) -> Result<bool, String> {
+    let _lock = take_lock(top, CHECK_LOCK, MSG_CHECK_WAITS)?;
+    let mut run = StageRun::new(plan, ASKED_TESTS, top);
+    let passes = run.passes.insert(start_with_passes(top, plan)?);
+    passes.window.make_folder()?;
+    println!("{MSG_ONLY_ASKED}{}", asked_words().join(" "));
+    run_and_report(&run, plan.steps_of(ASKED_TESTS))
 }
 
-/// Run the steps of a stage where they are; for a landing's stage, those that come before main moves.
-fn run_stage(top: &Path, plan: &Plan, name: &str) -> Result<ExitCode, String> {
-    say_plan_difference(top)?;
-    let stage = stage_here(plan, name, top, &asked_words())?;
-    let runs_here = |step: &&PlanStep| stage.name != LAND || !step.runs_in_main_checkout;
-    let steps = plan.steps_of(&stage.name).into_iter().filter(runs_here);
-    let run = run_with_passes(plan, stage, top)?;
-    let has_passed = run_steps(&run, steps.collect())?;
-    if let Some(digests) = run.digests.filter(|_| has_passed) {
-        let stamp = format!("{} {}\n", stage.name, digests.stamp());
-        fs::write(top.join(PASSED), stamp).map_err(problem_at(PASSED))?;
+/// What a run that starts now needs to use the passes recorded, once what the runs before it left is taken in.
+fn start_with_passes<'plan>(top: &Path, plan: &'plan Plan) -> Result<UsedPasses<'plan>, String> {
+    let digests = ReadDigests::new(plan, top)?;
+    clean_left_folders(top, &digests)?;
+    let window = windows_record(plan, top, &digests)?;
+    Ok(UsedPasses { digests, window })
+}
+
+/// Do some steps of a run and say how it went; whether every one passed.
+fn run_and_report<'plan>(
+    run: &StageRun<'plan>,
+    steps: Vec<&'plan PlanStep>,
+) -> Result<bool, String> {
+    let end = run_steps(run, steps)?;
+    end.report();
+    delete_folder_of_passed(run, &end)?;
+    Ok(end.has_passed())
+}
+
+/// Delete the folder of a run that passed. That of one that failed stays until the next check, for a person to read.
+fn delete_folder_of_passed(run: &StageRun<'_>, end: &RunEnd) -> Result<(), String> {
+    if end.has_passed() {
+        fs::remove_dir_all(&run.folder).map_err(problem_at(run.folder.display()))?;
     }
-    Ok(ended(has_passed))
+    Ok(())
 }
 
-/// A run of a stage that uses the passes recorded, where the stage's own pass lets the files it checked be committed.
-fn run_with_passes<'plan>(
-    plan: &'plan Plan,
-    stage: &'plan Stage,
-    top: &'plan Path,
-) -> Result<StageRun<'plan>, String> {
-    let mut run = StageRun::new(plan, stage, top);
-    if stage.lets_commit {
-        run.digests = Some(ReadDigests::new(plan, stage, top)?);
+/// Do some steps of a run, the tests that take the longest first, and record what passed.
+fn run_steps<'plan>(run: &StageRun<'plan>, steps: Vec<&'plan PlanStep>) -> Result<RunEnd, String> {
+    if let Some(passes) = &run.passes {
+        write_test_order(run.top)?;
+        write_test_digests(&run.folder, passes.digests.of_test_programs())?;
     }
-    Ok(run)
+    let choices = run.choose(steps)?;
+    let commands: Vec<(&PlanStep, String)> = choices
+        .iter()
+        .filter_map(|choice| Some((choice.step, choice.command.clone().ok()?)))
+        .collect();
+    let steps = StepRuns {
+        works_in: run.top,
+        folder: run.folder.clone(),
+        shows_output: run.stage == BY_HAND,
+        times: RunTimes::new(times_folder())?,
+    };
+    let end = steps.run(&commands)?;
+    if let Some(passes) = &run.passes {
+        record_passes(run, passes, (&choices, &end))?;
+    }
+    Ok(end)
 }
 
-/// Run a step by hand, after those it waits for.
-fn run_by_hand(top: &Path, plan: &Plan, steps: Vec<&PlanStep>) -> Result<ExitCode, String> {
-    say_plan_difference(top)?;
-    let stage = stage_named(plan, BY_HAND)?;
-    run_steps(&StageRun::new(plan, stage, top), steps).map(ended)
+/// Record the steps that passed, each with the digest of what it read, the tests that did, and the pictures that the
+/// walks took; an error where a checked file changed while they ran.
+fn record_passes(
+    run: &StageRun<'_>,
+    passes: &UsedPasses<'_>,
+    (choices, end): (&[StepChoice<'_>], &RunEnd),
+) -> Result<(), String> {
+    if CheckedFiles::from_disk(run.plan, run.top)?.files != passes.digests.files().files {
+        return Err(ERR_CHECKED_FILE_CHANGED.to_string());
+    }
+    let passed = choices
+        .iter()
+        .filter(|choice| end.is_passed(&choice.step.name));
+    for StepChoice { step, digest, .. } in passed {
+        if step.is_given(keys::TAKE_PICTURES) {
+            passes.window.take_pictures(&run.folder)?;
+        }
+        if step.is_given(keys::TESTS) && run.stage == CHECK {
+            let digests = passes.digests.of_test_programs().values();
+            digests
+                .filter(|digest| !has_every_test_passed(digest))
+                .try_for_each(|digest| record_every_test(digest))?;
+        }
+        if let Some(digest) = digest {
+            record_pass(digest)?;
+        }
+    }
+    record_test_passes(&run.folder, passes.digests.of_test_programs())
 }
 
-/// Land the branch: its landing's steps run by the helper as the rebased branch's own code builds it, and the steps of
-/// the main checkout once main has moved.
-fn land(top: &Path, plan: &Plan) -> Result<ExitCode, String> {
+/// Land the branch: the check of the branch as it will be on main, by the helper that this code builds, then the
+/// program that the merge puts in the main checkout, main moved to the branch, and the branch's record of the window
+/// made main's.
+fn land(top: &Path, plan: &Plan) -> Result<bool, String> {
     let check = || {
         let difference = git(top, &[DIFF, MAIN_BRANCH, "--", PLAN_FILE])?;
         if !difference.is_empty() {
@@ -217,67 +308,28 @@ fn land(top: &Path, plan: &Plan) -> Result<ExitCode, String> {
         build.args(["-f", "Makefile.dev", "build-check-helper"]);
         run_shown(build.current_dir(top))?;
         let plan = Plan::from_repository(top)?;
-        let helper = helper_of(stage_named(&plan, LAND)?);
-        run_shown(Command::new(top.join(helper)).args([RUN, LAND, WITHOUT_LANDING]))?;
-        Ok(plan)
+        run_shown(Command::new(top.join(helper_of(&plan))).args([RUN, CHECK]))?;
+        if !run_landing_steps(&plan, top, |step| !step.runs_in_main_checkout)? {
+            return Err(ERR_LAND_NO_PROGRAM.to_string());
+        }
+        let window = windows_record(&plan, top, &ReadDigests::new(&plan, top)?)?;
+        Ok((plan, window))
     };
     let landed = landing::land(top, plan, check)?;
-    let (plan, main) = (&landed.checked, &landed.main_checkout);
-    let stage = stage_named(plan, LAND)?;
+    let ((plan, window), main) = (&landed.checked, &landed.main_checkout);
+    window.save_as_mains(&git(main, &["rev-parse", "--short", "HEAD"])?)?;
+    run_landing_steps(plan, main, |step| step.runs_in_main_checkout)
+}
+
+/// Run in a folder the steps of a landing that belong there; whether they passed.
+fn run_landing_steps(
+    plan: &Plan,
+    folder: &Path,
+    runs_there: impl Fn(&PlanStep) -> bool,
+) -> Result<bool, String> {
     let mut steps = plan.steps_of(LAND);
-    steps.retain(|step| step.runs_in_main_checkout);
-    run_steps(&StageRun::new(plan, stage, main), steps).map(ended)
-}
-
-/// Do some steps of a run, saying which are left out and why, how cargo-nextest runs the tests written first; whether
-/// every one that ran passed. The output of those run by hand shows as it comes.
-fn run_steps<'plan>(run: &StageRun<'plan>, steps: Vec<&'plan PlanStep>) -> Result<bool, String> {
-    write_nextest_config(run.plan, run.top)?;
-    if let Some(digests) = &run.digests {
-        write_test_digests(&run.folder, &digests.of_test_programs()?)?;
-    }
-    let mut commands = Vec::new();
-    let mut read: Vec<(&PlanStep, String)> = Vec::new();
-    for choice in run.choose(steps)? {
-        match choice.command {
-            Ok(command) => commands.push((choice.step, command)),
-            Err(why) => say_left_out(choice.step, &why),
-        }
-        read.extend(choice.digest.map(|digest| (choice.step, digest)));
-    }
-    let steps = StepRuns {
-        works_in: run.top,
-        folder: run.folder.clone(),
-        shows_output: run.stage.name == BY_HAND,
-        times: RunTimes::new(times_folder())?,
-    };
-    let passed = steps.run(&commands)?;
-    read.retain(|(step, _)| passed.contains(&step.name));
-    record_passes(run, &read)?;
-    Ok(passed.len() == commands.len())
-}
-
-/// Record the steps that passed, each with the digest of what it read, and the tests that did, where the run uses the
-/// passes recorded; an error where a checked file changed while they ran.
-fn record_passes(run: &StageRun<'_>, passed: &[(&PlanStep, String)]) -> Result<(), String> {
-    let Some(digests) = &run.digests else {
-        return Ok(());
-    };
-    if CheckedFiles::from_disk(run.plan, run.top)?.stamp != digests.stamp() {
-        return Err(ERR_CHECKED_FILE_CHANGED.to_string());
-    }
-    for (_, digest) in passed {
-        record_pass(digest)?;
-    }
-    let reused = record_test_passes(&run.folder)?;
-    if reused > 0 {
-        println!("{reused}{MSG_TESTS_PASSED_BEFORE}");
-    }
-    Ok(())
-}
-
-fn say_left_out(step: &PlanStep, why: &str) {
-    println!("{}{MSG_LEFT_OUT}{why}", step.name);
+    steps.retain(|step| runs_there(step));
+    run_and_report(&StageRun::new(plan, LAND, folder), steps)
 }
 
 fn ended(has_passed: bool) -> ExitCode {
@@ -288,34 +340,6 @@ fn ended(has_passed: bool) -> ExitCode {
     }
 }
 
-/// Say by how many lines the plan differs from main's, where it does.
-fn say_plan_difference(top: &Path) -> Result<(), String> {
-    let changed = git(top, &[DIFF, "--numstat", MAIN_BRANCH, "--", PLAN_FILE])?;
-    let counts = changed.split_whitespace().take(LINE_COUNTS);
-    let lines: u32 = counts
-        .filter_map(|count| Rational::parse_whole::<u32>(count).ok())
-        .sum();
-    if lines > 0 {
-        println!("{MSG_PLAN_DIFFERS}{lines} lines changed");
-    }
-    Ok(())
-}
-
-/// Whether the last stage that passed lets the files be committed, was run on them as they are now, and is, on main,
-/// one main itself runs.
-fn has_passed(plan: &Plan, top: &Path) -> Result<bool, String> {
-    let recorded = fs::read_to_string(top.join(PASSED)).unwrap_or_default();
-    let Some((name, stamp)) = recorded.trim().split_once(' ') else {
-        return Ok(false);
-    };
-    let stage = plan.stage(name).filter(|stage| stage.lets_commit);
-    let Some(stage) = stage else {
-        return Ok(false);
-    };
-    let runs_here = stage.on_main.is_none() || !is_on_main(top)?;
-    Ok(runs_here && stamp == CheckedFiles::from_disk(plan, top)?.stamp)
-}
-
 #[cfg(test)]
 mod testing {
     use std::path::PathBuf;
@@ -323,32 +347,20 @@ mod testing {
     use super::*;
     use crate::constants::shell_command::SCRATCH;
 
-    /// A plan with a stage of each kind and a step of each kind of name.
+    /// A plan with a step of each kind of name.
     pub(super) const PLAN: &str = r#"
 checked_files: [src]
 features: none
-stages:
-  branch-check: {profile: quick, changed_files: since_main, on_main: land, lets_commit: true}
-  land: {profile: quick, changed_files: every, lets_commit: true}
-  release-check: {profile: release, changed_files: every}
-  by_hand: {profile: quick, changed_files: every}
+profile: quick
+stages: [check, by_hand]
 steps:
-  build-page: {command: make page, stages: [branch-check, land, by_hand]}
-  style: {command: "{helper} {each}", each: [check-names --all, check-types], stages: [land], after: [build-page]}
-  sounds: {command: "{each}", each: [low-notes, high-notes], stages: [land], reads: [src/low]}
-  one-tour: {command: tour, stages: [by_hand], after: [build-page], tests_that_must_pass: ["tour::arrange"]}
+  build-page: {command: make page, stages: [check, by_hand]}
+  style: {command: "{helper} {each}", each: [check-names --all, check-types], stages: [check], after: [build-page]}
+  sounds: {command: "{each}", each: [low-notes, high-notes], stages: [check], reads: [src/low]}
+  one-tour: {command: tour, stages: [by_hand], after: [build-page], in_turn: tours}
   by-itself: {command: alone, stages: [by_hand]}
-test_groups:
-  walks: {tests: ["walk::"], stages: [land]}
-tests_sharing_threads:
-  places: 2
-  tests: {llamatron-tests: ["notes::every"]}
 tests_run_by_hand:
   llamatron-tests: {"window::real": it opens the window}
-tests_for_code:
-  src: [notes]
-  src/high: ["tour::", walk]
-  src/high/text.md: []
 "#;
 
     pub(super) fn plan() -> Plan {
@@ -363,78 +375,5 @@ tests_for_code:
         }
         fs::create_dir_all(&folder).expect("the folder is made");
         folder
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::testing::plan;
-    use super::*;
-    use crate::constants::shell_command::SCRATCH;
-    use crate::constants::test_plan::EVERY_ASKED;
-    use crate::constants::worktrees::BRANCHES;
-    use crate::shell_command::testing::{commit_once, run_git, test_repository};
-    use crate::workspace::PROGRAM_SOURCE;
-
-    const BRANCH_CHECK: &str = "branch-check";
-
-    /// Put a repository on a branch at the commit it is at, its files as they are.
-    fn switch_to(top: &Path, branch: &str) {
-        let commit = run_git(top, &["rev-parse", "HEAD"]);
-        let branch = format!("{BRANCHES}{branch}");
-        run_git(top, &["update-ref", &branch, &commit]);
-        run_git(top, &["symbolic-ref", "HEAD", &branch]);
-    }
-
-    #[test]
-    fn a_pass_lets_the_files_it_checked_be_committed_and_on_main_only_one_of_the_stage_main_runs() {
-        let top = test_repository("test-plan-passed");
-        commit_once(&top);
-        switch_to(&top, "a-lane");
-        fs::create_dir(top.join(PROGRAM_SOURCE)).expect("the folder is made");
-        let file = top.join("src/lib.rs");
-        fs::write(&file, "one text").expect("the file is written");
-        fs::create_dir(top.join(SCRATCH)).expect("the folder is made");
-        let plan = plan();
-        let pass = |stage: &str| {
-            let files = CheckedFiles::from_disk(&plan, &top).expect("the files are read");
-            let pass = format!("{stage} {}\n", files.stamp);
-            fs::write(top.join(PASSED), pass).expect("the pass is written");
-        };
-        let is_passed = || has_passed(&plan, &top).expect("the repository is read");
-        assert!(!is_passed());
-        pass(BRANCH_CHECK);
-        assert!(is_passed());
-        fs::write(&file, "another text").expect("the file is written");
-        assert!(!is_passed());
-        pass("release-check");
-        assert!(!is_passed());
-        pass(BRANCH_CHECK);
-        switch_to(&top, MAIN_BRANCH);
-        assert!(!is_passed());
-        pass(LAND);
-        assert!(is_passed());
-    }
-
-    #[test]
-    fn main_and_a_check_asked_for_every_test_run_the_stage_that_takes_the_place_of_a_branchs_check()
-    {
-        let top = test_repository("test-plan-on-main");
-        commit_once(&top);
-        let plan = plan();
-        let name = |stage: &str, asked: &str| {
-            let asked: Vec<String> = asked.split(' ').map(str::to_string).collect();
-            let stage = stage_here(&plan, stage, &top, &asked)?;
-            Ok::<_, String>(stage.name.as_str())
-        };
-        assert_eq!(name(BRANCH_CHECK, "gauge undo"), Ok(LAND));
-        switch_to(&top, "a-lane");
-        assert_eq!(name(BRANCH_CHECK, "gauge undo"), Ok(BRANCH_CHECK));
-        assert_eq!(name(BRANCH_CHECK, EVERY_ASKED), Ok(LAND));
-        let unknown = name("no-stage", EVERY_ASKED).err().unwrap_or_default();
-        assert!(
-            unknown.ends_with("branch-check, land, release-check, build-page, one-tour, by-itself"),
-            "{unknown}"
-        );
     }
 }

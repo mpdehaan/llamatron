@@ -56,8 +56,7 @@ make build                                    # build llamatron after a change o
 make run SET=examples/learning/08_tie.yml     # the application on a set
 make build-site                               # the website
 make                                          # list every command for playing llamatron
-make -f Makefile.dev test                     # every crate's tests
-make -f Makefile.dev check                    # everything a change can affect, before a commit
+make -f Makefile.dev check                    # test everything that a change can affect
 make -f Makefile.dev                          # list every command, those of development too, in groups
 ```
 
@@ -65,13 +64,15 @@ make -f Makefile.dev                          # list every command, those of dev
 optimized, with the program that runs each plugin and `llamatron-helper`. It
 compiles only what changed since the last build. After a landing
 (`make -f Makefile.dev land`) the same place has a quicker build of the code
-just landed, until the next `make build`. For quick work, `cargo build`
-and `cargo test` in `src/` work as in any Rust project.
+just landed, until the next `make build`. To try something quickly,
+`make -f Makefile.dev check TESTS='gauge undo'` runs only the tests whose names
+contain one of the words. A plain `cargo build` or `cargo test` would compile
+everything a second time.
 
 Every job of building and developing is a target of `Makefile` or
 `Makefile.dev`, so the two lists show all there is. A target's name says what
 it does first: `build-` makes a file, `test-` runs tests, `check-` checks,
-`compare-` compares, `install-` installs, `record-` records and `show-` prints.
+`compare-` compares, `install-` installs and `show-` prints.
 A target can run a script, and lists the targets it needs built first. No
 script runs a target but `setup.sh`. A new script or command that is started by
 itself gets a target, with a line that says what it does.

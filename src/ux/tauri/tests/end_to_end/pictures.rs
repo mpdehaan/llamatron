@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The pictures of a record of the window (`llamatron-helper record-window`): where a record is being made, each look
-//! a test shows is pictured once, in a folder of the test's own, under the name of what it shows; any other run takes
-//! no picture, since the tests hold the page by what it says of itself.
+//! The pictures of the window: where `PICTURES_VARIABLE` names a folder, each look a test shows is pictured once, in a
+//! folder of the test's own there, under the name of what it shows; any other run takes no picture, since the tests
+//! check the page by what it says of itself.
 
 use std::collections::BTreeSet;
 use std::path::PathBuf;

@@ -20,16 +20,6 @@ pub(crate) const PLACING_VALUE_OPTIONS: [&str; 3] = [NEW_BRANCH, "-B", "--reason
 pub(crate) const OPTIONS_END: &str = "--";
 /// The branch a lane's new branch starts from.
 pub(crate) const MAIN_BRANCH: &str = "main";
-/// git's question whether main contains the commit of the folder it is asked in.
-pub(crate) const IS_ON_MAIN: [&str; 4] = ["merge-base", "--is-ancestor", "HEAD", MAIN_BRANCH];
 /// git's question whether a branch is there, and the start of a branch's full name.
 pub(crate) const BRANCH_IS_THERE: [&str; 3] = ["rev-parse", "--verify", "--quiet"];
 pub(crate) const BRANCHES: &str = "refs/heads/";
-/// git's record of where main was: each commit with when main came to it, as the test times write a moment.
-pub(crate) const MOVES_OF_MAIN: [&str; 5] = [
-    "log",
-    "-g",
-    "--format=%H %gd",
-    "--date=format-local:%Y-%m-%d %H:%M:%S",
-    MAIN_BRANCH,
-];

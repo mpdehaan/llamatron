@@ -1,69 +1,34 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The names a record of the window is made under: the folder of the records, a record's name, its folders and logs,
-//! the commands that run the tests it records, and what its comparison leaves aside.
+//! The names a record of the window is made under, and what its comparison leaves aside.
 
-use crate::constants::subcommands::{RECORD_WINDOW, RUN};
+use crate::constants::subcommands::RUN;
 
-/// The folder of the records in the main checkout.
+/// The folder of the records in the main checkout, and the file in it that names main's.
 pub(crate) const RECORDS: &str = "scratch/records";
-/// The words of a record's name: whose code it is of, that this code had changes that were not committed, and the start
-/// of the name of one that is being made.
-pub(crate) const OF_MAIN: &str = "main";
-pub(crate) const OF_BRANCH: &str = "branch";
-pub(crate) const CHANGED: &str = "changed";
-pub(crate) const UNFINISHED: &str = "unfinished";
-/// A file that the system's file browser leaves in a folder a person opened.
-pub(crate) const BROWSED: &str = ".DS_Store";
-/// git's question for the newest commit of a branch or of the folder it is asked in, as short as a record's name says
-/// it, and the name of the latter.
-pub(crate) const SHORT_COMMIT: [&str; 2] = ["rev-parse", "--short=9"];
-pub(crate) const HEAD: &str = "HEAD";
-/// The files a record is made from, as git's paths: the code, the sets and the makefiles, but no document.
-pub(crate) const RECORDED_FILES: [&str; 6] = [
-    "src",
-    "development",
-    "examples",
-    "Makefile",
-    "Makefile.dev",
-    ":!*.md",
-];
-/// What makes a record in another copy of the repository, by that copy's own makefile.
-pub(crate) const MAKE_RECORD: [&str; 3] = ["-f", "Makefile.dev", RECORD_WINDOW];
+pub(crate) const OF_MAIN: &str = "of_main";
+/// The starts of the names of a folder of descriptions and of one of pictures, before the digest of what the tests that
+/// made it read, and how much of the digest the name has.
+pub(crate) const DESCRIPTIONS: &str = "descriptions_";
+pub(crate) const PICTURES: &str = "pictures_";
+pub(crate) const DIGEST_LENGTH: usize = 16;
+/// The package whose tests write what the window describes, and the files of the page itself, whose change alone can
+/// change a picture and no description.
+pub(crate) const WINDOW_PACKAGE: &str = "llamatron-ux";
+pub(crate) const PAGE_FILES: &str = "src/ux/tauri";
 
-/// A record's folders of descriptions and of pictures, and the logs of its two runs.
-pub(crate) const DESCRIPTIONS: &str = "descriptions";
-pub(crate) const PICTURES: &str = "pictures";
-pub(crate) const TESTS_LOG: &str = "tests.log";
-pub(crate) const TOURS_LOG: &str = "tours.log";
-/// The window's tests, telling only of a failure, picked out of the whole workspace as the check runs its tests, so
-/// that every crate is built with the features the check turns on and the check's build serves the record.
-pub(crate) const CARGO: &str = "cargo";
-pub(crate) const WINDOW_TESTS: [&str; 16] = [
-    "nextest",
-    "run",
-    "--manifest-path",
-    "src/Cargo.toml",
-    "--workspace",
-    "--features",
-    "llamatron-ux-tauri/end-to-end",
-    "-E",
-    "package(llamatron-ux)",
-    "--cargo-profile",
-    "commit-check",
-    "--cargo-quiet",
-    "--status-level",
-    "fail",
-    "--final-status-level",
-    "fail",
-];
-/// The step of the test plan that runs the tours beside the main paths.
-pub(crate) const TOURS: [&str; 2] = [RUN, "tour_pictures"];
+/// The folder of the pictures made for one program, and the folder in it, or in a run's own, that the walks write into.
+pub(crate) const PICTURES_FOR_PROGRAM: &str = "scratch/pictures_for_program";
+pub(crate) const TAKEN_PICTURES: &str = "pictures";
+/// How the walks of the page run by themselves.
+pub(crate) const RUN_WALKS: [&str; 2] = [RUN, "walks"];
 /// How far apart the web engine draws one color from run to run, in steps of a pixel's red, green and blue: it rounds a
 /// tinted area's colors up in one run and down in the next.
 pub(crate) const ROUNDED_BY: u8 = 1;
-/// The file of the threads with no name, whose entries interleave from run to run.
+/// The ending of the file of a test's descriptions, and the file of the threads with no name, whose entries interleave
+/// from run to run.
+pub(crate) const DESCRIPTION_END: &str = ".jsonl";
 pub(crate) const UNNAMED: &str = "unnamed.jsonl";
 /// What a path in a description contains when the code ran in a worktree, up to the worktree's own name, and what the
 /// comparison reads in its place, so that records of two worktrees compare.

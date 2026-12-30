@@ -71,7 +71,6 @@ mod import_sorting;
 mod lint_limits;
 mod named_values;
 mod object_privacy;
-mod preludes;
 mod rename_only;
 mod repeated_code;
 mod retired_names;

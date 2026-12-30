@@ -2,13 +2,12 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The files the check reads as they are on disk, committed or not: the hash git gives each one's content, and the one
-//! it gives them all.
+//! it gives every file of the repository.
 
 use std::fs;
 use std::path::Path;
 use std::process::{self, Command};
 
-use super::needed_tests::is_under;
 use super::plan::Plan;
 use crate::constants::shell_command::{GIT, SCRATCH};
 use crate::constants::worktrees::ADD;
@@ -20,12 +19,13 @@ use crate::text::ERR_NO_CHECKED_FILE;
 const BEFORE_PATH: char = '\t';
 
 pub(super) struct CheckedFiles {
-    /// The hash of the tree that the files make.
+    /// The hash of the tree that every file of the repository makes, those the check does not read included.
     pub(super) stamp: String,
-    files: Vec<CheckedFile>,
+    pub(super) files: Vec<CheckedFile>,
 }
 
 /// A file by its path from the top folder, with its mode and the hash of its content.
+#[derive(PartialEq)]
 pub(super) struct CheckedFile {
     pub(super) path: String,
     pub(super) content: String,
@@ -34,7 +34,7 @@ pub(super) struct CheckedFile {
 impl CheckedFiles {
     /// The files as they are now.
     pub(super) fn from_disk(plan: &Plan, top: &Path) -> Result<CheckedFiles, String> {
-        let stamp = stamp_on_disk(plan, top)?;
+        let stamp = stamp_on_disk(top)?;
         let listed = git(
             top,
             &["-c", "core.quotePath=false", "ls-tree", "-r", &stamp],
@@ -46,7 +46,9 @@ impl CheckedFiles {
                 content: content.to_string(),
             })
         };
-        let files = listed.lines().filter_map(file).collect();
+        let checked = &plan.checked_files;
+        let mut files: Vec<CheckedFile> = listed.lines().filter_map(file).collect();
+        files.retain(|file| checked.iter().any(|folder| is_under(&file.path, folder)));
         Ok(CheckedFiles { stamp, files })
     }
 
@@ -67,21 +69,25 @@ impl CheckedFiles {
     }
 }
 
-/// The hash of the tree that the checked files on disk make, tracked or not, through an index of its own, so that the
-/// repository's index does not change.
-fn stamp_on_disk(plan: &Plan, top: &Path) -> Result<String, String> {
+/// Whether a path is a file or folder itself, or is in that folder.
+fn is_under(path: &str, folder: &str) -> bool {
+    path.strip_prefix(folder)
+        .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+}
+
+/// The hash of the tree that the files on disk make, tracked or not but for those that git ignores, through an index of
+/// its own, so that the repository's index does not change.
+fn stamp_on_disk(top: &Path) -> Result<String, String> {
     let index = top
         .join(SCRATCH)
         .join(format!("stamp_index_{}", process::id()));
     fs::create_dir_all(top.join(SCRATCH)).map_err(problem_at(SCRATCH))?;
-    let with_index = |arguments: &[&str], files: &[String]| {
+    let with_index = |arguments: &[&str]| {
         let mut command = Command::new(GIT);
-        command.args(arguments).args(files).current_dir(top);
+        command.args(arguments).current_dir(top);
         output_of(command.env("GIT_INDEX_FILE", &index))
     };
-    let add = [ADD, "--all", "--"];
-    let stamp =
-        with_index(&add, &plan.checked_files).and_then(|_| with_index(&["write-tree"], &[]));
+    let stamp = with_index(&[ADD, "--all"]).and_then(|_| with_index(&["write-tree"]));
     fs::remove_file(&index).map_err(problem_at(index.display()))?;
     stamp
 }

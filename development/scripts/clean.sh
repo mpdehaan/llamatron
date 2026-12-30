@@ -7,15 +7,15 @@
 # the tools' caches (.cache/, tests/.cache/), the comparison tools' scratch folders, the examples' exports, Python's
 # compiled files, the stray Python package folders an older install left in src/, the Finder's .DS_Store files, and
 # everything in the scratch folder, its git worktrees removed through git so that git forgets them, their branches
-# kept (3924 A); never output/, an older install's Python environment (.venv/) or a committed file. It refuses while a
-# landing holds the landing lock. The next build starts from nothing.
+# not deleted; never output/, an older install's Python environment (.venv/) or a committed file. It refuses while a
+# landing runs. The next build starts from nothing.
 
 set -eu
 # Run from the top folder, the one above this script's, wherever it is started from.
 cd "$(dirname "$0")/../.."
 
-if [ -e scratch/landing_lock ]; then
-    echo 'clean: a landing holds scratch/landing_lock; run again when it has finished' >&2
+if pgrep -f 'llamatron-helper run land' >/dev/null; then
+    echo 'clean: a landing runs; run again when it has finished' >&2
     exit 1
 fi
 git worktree list --porcelain | sed -n 's/^worktree //p' | while read -r tree; do

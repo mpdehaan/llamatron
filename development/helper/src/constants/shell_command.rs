@@ -7,13 +7,13 @@
 
 use crate::shell_command::{ForbiddenCommand, Program, RefusedWhen};
 use crate::text::{
-    MSG_COMMIT_FORM, MSG_GIT_ADD, MSG_GIT_PUSH, MSG_GIT_RESET, MSG_GIT_RM, MSG_PGREP,
-    MSG_PYTHON_INLINE,
+    MSG_CARGO, MSG_CARGO_FORMAT, MSG_COMMIT_FORM, MSG_GIT_ADD, MSG_GIT_PUSH, MSG_GIT_RESET,
+    MSG_GIT_RM, MSG_GIT_STASH, MSG_GIT_UNDO, MSG_PGREP, MSG_PYTHON_INLINE,
 };
 
 /// The commands refused anywhere on a line: a program, the word among its options or first after them that makes it the
 /// command, when it is refused, and why.
-pub(crate) const FORBIDDEN: [ForbiddenCommand; 7] = [
+pub(crate) const FORBIDDEN: [ForbiddenCommand; 15] = [
     ForbiddenCommand::new(
         GIT_PROGRAM,
         Some("add"),
@@ -33,6 +33,54 @@ pub(crate) const FORBIDDEN: [ForbiddenCommand; 7] = [
         Some("reset"),
         RefusedWhen::Always,
         MSG_GIT_RESET,
+    ),
+    ForbiddenCommand::new(
+        GIT_PROGRAM,
+        Some("stash"),
+        RefusedWhen::Always,
+        MSG_GIT_STASH,
+    ),
+    ForbiddenCommand::new(
+        GIT_PROGRAM,
+        Some("restore"),
+        RefusedWhen::Always,
+        MSG_GIT_UNDO,
+    ),
+    ForbiddenCommand::new(
+        GIT_PROGRAM,
+        Some("checkout"),
+        RefusedWhen::GivenAFile,
+        MSG_GIT_UNDO,
+    ),
+    ForbiddenCommand::new(
+        CARGO_PROGRAM,
+        Some("build"),
+        RefusedWhen::OutsideATrial,
+        MSG_CARGO,
+    ),
+    ForbiddenCommand::new(
+        CARGO_PROGRAM,
+        Some("test"),
+        RefusedWhen::OutsideATrial,
+        MSG_CARGO,
+    ),
+    ForbiddenCommand::new(
+        CARGO_PROGRAM,
+        Some("nextest"),
+        RefusedWhen::OutsideATrial,
+        MSG_CARGO,
+    ),
+    ForbiddenCommand::new(
+        CARGO_PROGRAM,
+        Some("clippy"),
+        RefusedWhen::OutsideATrial,
+        MSG_CARGO,
+    ),
+    ForbiddenCommand::new(
+        CARGO_PROGRAM,
+        Some("fmt"),
+        RefusedWhen::OutsideATrial,
+        MSG_CARGO_FORMAT,
     ),
     ForbiddenCommand::new(
         Program::new(PYTHON3, &VALUE_OPTIONS),
@@ -59,6 +107,12 @@ pub(crate) const GIT_VALUE_OPTIONS: [&str; 7] = [
     "--config-env",
     "--attr-source",
 ];
+/// cargo as the forbidden commands read it, its option that names the crate it works on, and what the path of a
+/// trial's own crate contains, which cargo builds in a build folder of its own.
+const CARGO_PROGRAM: Program =
+    Program::new("cargo", &[MANIFEST_OPTION, FOLDER_OPTION, "--config", "-Z"]);
+pub(crate) const MANIFEST_OPTION: &str = "--manifest-path";
+pub(crate) const TRIAL_FOLDERS: [&str; 2] = ["/scratch/trials/", "/scratch/throwaway/"];
 /// The program asked where a path is in a repository's git folder, and the folders a rebase leaves there while it is
 /// stopped.
 pub(crate) const GIT: &str = "git";
@@ -71,13 +125,9 @@ pub(crate) const FOLDER_OPTION: &str = "-C";
 pub(crate) const WORD_AND_NEXT: usize = 2;
 /// The commands that print, refused when they write into any file.
 pub(crate) const PRINTERS: [&str; 2] = ["echo", "printf"];
-/// The commands a build, the check, a format and a fix are, which run in a call of their own.
-pub(crate) const ALONE: [&str; 12] = [
+/// The commands a build, the check and a push are, whose failure no other command may hide.
+pub(crate) const ALONE: [&str; 8] = [
     "llamatron-helper run",
-    "cargo build",
-    "cargo fmt",
-    "cargo fix",
-    "cargo clippy",
     "make build",
     "make check",
     "make push",
@@ -86,12 +136,15 @@ pub(crate) const ALONE: [&str; 12] = [
     "make -f Makefile.dev push",
     "make -f Makefile.dev unused-code-scan",
 ];
-/// The commit script by its name and by its path from the top folder, which a call of it starts with, alone or after
-/// the full path of a worktree in the repository's scratch folder's worktrees; and the marks no call of it may hold, its
+/// The script that the commit target runs, never typed; the target with its makefile; what starts a call of it, alone or
+/// with the option that names the copy of the repository to commit in; and the marks no such call may contain, its
 /// heredoc's body apart: what a shell puts something else in the place of (a command's output, a variable, the files a
 /// pattern matches), what joins another command to it, and what sends its input or its output to a file.
 pub(crate) const COMMIT_SCRIPT: &str = "commit.sh";
-pub(crate) const COMMIT_SCRIPT_PATH: &str = "development/scripts/commit.sh";
+pub(crate) const COMMIT_TARGET: &str = "-f Makefile.dev commit ";
+pub(crate) const COMMIT_FILES: &str = "-f Makefile.dev commit FILES=";
+pub(crate) const MAKE_CALL: &str = "make ";
+pub(crate) const MAKE_IN_FOLDER: &str = "make -C ";
 /// The call that commits rule files alone, its message read from a heredoc on standard input (`CLAUDE.md`, "The check,
 /// commits and pushes"); and the rule files: `CLAUDE.md` and every file under `.claude/` but the two references that
 /// change in the commits of the scripts and keys they describe (`CLAUDE.md`, "The rules").
@@ -105,9 +158,10 @@ pub(crate) const NOT_RULE_FILES: [&str; 2] = [
 pub(crate) const NOT_IN_A_COMMIT: [char; 13] = [
     '$', '`', '*', '?', '[', '{', '~', ';', '&', '|', '<', '>', '\n',
 ];
-/// The separators that chain another command after one of them, none of which may follow it (2072). A pipe *may*
-/// follow, but for the check (CHK1).
-pub(crate) const FOLLOWERS: [&str; 3] = [";", "&&", "||"];
+/// The separators after which another command runs even where one of them failed, none of which may follow it (2072);
+/// the one after which it runs only where it passed, which may; and the pipe, which may follow all but the check (CHK1).
+pub(crate) const FOLLOWERS: [&str; 2] = [";", "||"];
+pub(crate) const ONCE_PASSED: &str = "&&";
 pub(crate) const PIPE: &str = "|";
 /// The commands the check is, whose output is never piped (CHK1).
 pub(crate) const THE_CHECK: [&str; 3] = [

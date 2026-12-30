@@ -9,7 +9,7 @@ use std::path::Path;
 use std::process::Command;
 
 use super::checked_files::{CheckedFile, CheckedFiles};
-use super::plan::{Plan, PlanStep, Stage};
+use super::plan::{Plan, PlanStep};
 use super::workspace_crates::WorkspaceCrates;
 use crate::constants::shell_command::SHELL;
 use crate::constants::test_plan::EVERY;
@@ -24,32 +24,37 @@ pub(super) struct ReadDigests<'plan> {
     crates: WorkspaceCrates,
     /// What every digest contains besides: the build's features and profile, and what each tool says of its version.
     built_with: Vec<String>,
+    test_programs: BTreeMap<String, String>,
 }
 
 impl<'plan> ReadDigests<'plan> {
-    /// The digests of a stage's steps and tests, by the files on disk now.
-    pub(super) fn new(
-        plan: &'plan Plan,
-        stage: &Stage,
-        top: &Path,
-    ) -> Result<ReadDigests<'plan>, String> {
-        let mut built_with = vec![plan.features.clone(), stage.profile.clone()];
+    /// The digests of the plan's steps and tests, by the files on disk now.
+    pub(super) fn new(plan: &'plan Plan, top: &Path) -> Result<ReadDigests<'plan>, String> {
+        let mut built_with = vec![plan.features.clone(), plan.profile.clone()];
         for command in &plan.tool_versions {
             let said = output_of(Command::new(SHELL).args(["-c", command]));
             // A tool that is not installed says so, which is as much a version as another.
             built_with.push(said.unwrap_or_else(|problem| problem));
         }
-        Ok(ReadDigests {
+        let mut digests = ReadDigests {
             plan,
             files: CheckedFiles::from_disk(plan, top)?,
             crates: WorkspaceCrates::from_cargo(top)?,
             built_with,
-        })
+            test_programs: BTreeMap::new(),
+        };
+        digests.test_programs = digests.read_test_programs()?;
+        Ok(digests)
     }
 
-    /// The hash of all the checked files.
-    pub(super) fn stamp(&self) -> &str {
-        &self.files.stamp
+    /// The files that the digests are of.
+    pub(super) fn files(&self) -> &CheckedFiles {
+        &self.files
+    }
+
+    /// The digest of every file of the repository.
+    pub(super) fn of_everything(&self) -> String {
+        self.digest(&self.files.stamp, &[])
     }
 
     /// The digest of a step; none where the plan does not say what it reads.
@@ -66,7 +71,11 @@ impl<'plan> ReadDigests<'plan> {
 
     /// The digest of the test programs of each package, by the package's name, and of each program that reads more, by
     /// the program's own.
-    pub(super) fn of_test_programs(&self) -> Result<BTreeMap<&str, String>, String> {
+    pub(super) fn of_test_programs(&self) -> &BTreeMap<String, String> {
+        &self.test_programs
+    }
+
+    fn read_test_programs(&self) -> Result<BTreeMap<String, String>, String> {
         let programs = &self.plan.test_programs_read;
         let paths_of = |name: &str| {
             let own = programs.iter().find(|reads| reads.program == name);
@@ -84,7 +93,7 @@ impl<'plan> ReadDigests<'plan> {
             for paths in [EVERY, package, name].map(paths_of) {
                 files.extend(self.at(paths)?);
             }
-            digests.insert(name, self.digest(name, &files));
+            digests.insert(name.to_string(), self.digest(name, &files));
         }
         Ok(digests)
     }

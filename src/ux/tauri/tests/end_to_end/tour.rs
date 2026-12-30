@@ -8,12 +8,9 @@
 //! found at. How a kind of thing works is tried on one of the kind: a value of each kind changed by the pointer
 //! (`edits.rs`), a drag of each kind made by the mouse (`drags.rs`). A record of the window (`pictures.rs`)
 //! pictures a look once a tour: each tab of a page walked whole, by its kind, tab and labels, and each stop or picture
-//! named for the state it shows; every other stop, and every stop of any other run, checks the rules alone. While
-//! iterating, `TOUR_PAGES=words make -f Makefile.dev test-page` walks whole only the pages whose names contain the
-//! words.
+//! named for the state it shows; every other stop, and every stop of any other run, checks the rules alone.
 
 use std::collections::BTreeSet;
-use std::env;
 use std::fmt::Display;
 
 use llamatron_model::pages::track_half::TrackHalf;
@@ -38,8 +35,6 @@ use crate::{
     UiPageDoor,
 };
 
-/// The variable whose words, while iterating, limit the pages walked whole to those whose names hold them.
-const ONLY_PAGES: &str = "TOUR_PAGES";
 /// The place the tour starts at, named as a stop.
 const ARRANGE: &str = "Arrange";
 /// The tab of a pattern's page that shows its steps, and the marks of an open and a closed section before its title.
@@ -341,7 +336,7 @@ impl UiTour {
     }
 
     /// The page just opened walked under its name: its stop; where it is the first page of its kind (pages of a kind
-    /// share their tabs, so every rule of a tab is held there once), the page walked whole; then Back to Arrange,
+    /// share their tabs, so every rule of a tab is checked there once), the page walked whole; then Back to Arrange,
     /// which goes straight to Arrange. The page opens with its cursor inside its tab box. The page's first stop is
     /// given back.
     pub(crate) fn walk_page(&mut self, name: &str) -> UiStopReport {
@@ -351,7 +346,7 @@ impl UiTour {
             opened.shown.is_cursor_seen,
             format!("the cursor on {name}'s page lies outside the glass"),
         );
-        if self.is_first_of_kind(name, &opened) {
+        if self.is_first_of_kind(&opened) {
             self.walk_whole(&opened);
         }
         let home: UiCovering = self.ask(&UiDoorStep::Back);
@@ -364,12 +359,10 @@ impl UiTour {
         opened
     }
 
-    /// Whether the page is the first of its kind (its caption's kind, and its tabs' titles) walked, among
-    /// the pages the tour walks whole: every page, or while iterating only those whose names hold `TOUR_PAGES`.
-    fn is_first_of_kind(&mut self, name: &str, opened: &UiStopReport) -> bool {
-        let is_walked = env::var(ONLY_PAGES).iter().all(|words| name.contains(words.as_str()));
+    /// Whether the page is the first of its kind (its caption's kind, and its tabs' titles) that the tour walks.
+    fn is_first_of_kind(&mut self, opened: &UiStopReport) -> bool {
         let kind = [&[kind_of(&opened.covering.caption)], &opened.tabs[..]].concat().join(KEY_JOIN);
-        is_walked && self.kinds.insert(kind)
+        self.kinds.insert(kind)
     }
 
     /// The page walked whole: each tab shown; a pattern's steps' sections each opened and closed.
@@ -439,8 +432,7 @@ impl UiTour {
     }
 }
 
-// The main paths a person takes, walked whole on every run and in the commit check, never filtered (main_paths.rs), by
-// four tests side by side, each on a headless page of its own.
+// The main paths a person takes (main_paths.rs), walked by four tests side by side, each on a headless page of its own.
 #[test]
 fn every_kind_of_page_opens_by_each_way_in_and_is_left_for_arrange() {
     let mut tour = UiTour::start();

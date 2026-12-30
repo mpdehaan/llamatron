@@ -44,32 +44,7 @@ pub(crate) const TYPE: &str = "type";
 pub(crate) const ORDINAL_ENDINGS: [&str; 4] = ["st", "nd", "rd", "th"];
 /// The family of licenses that `0BSD` names a member of.
 pub(crate) const LICENSE_FAMILY: &str = "BSD";
-pub(crate) const IGNORE: &str = "ignore";
 pub(crate) const TEST_NAMES: &str = "test_names";
-/// The tests that walk the window's main paths, the walk each runs, in the tests' order, and the walks' steps, which
-/// check-main-paths looks for.
-pub(crate) const MAIN_PATHS_TESTS: [&str; 4] = [
-    "every_kind_of_page_opens_by_each_way_in_and_is_left_for_arrange",
-    "every_region_of_the_window_is_reached_by_the_arrows_alone",
-    "a_patterns_drawings_the_top_bar_and_help_show_whole_at_every_size",
-    "a_patterns_page_takes_keys_and_clicks_on_its_drawings_and_in_its_dialogs",
-];
-pub(crate) const MAIN_PATHS_WALKS: [&str; 4] = [
-    "open_and_leave_every_kind_of_page",
-    "reach_every_region_by_the_arrows",
-    "show_pages_whole_at_every_size",
-    "edit_a_pattern_by_keys_and_clicks",
-];
-pub(crate) const MAIN_PATHS_STEPS: [&str; 8] = [
-    "the_export_dialog_lists_every_export_and_cancel_closes_it",
-    "the_window_opens_on_no_dialog",
-    "a_control_key_chooses_a_mode_from_the_glass_and_from_a_number_field",
-    "a_clips_pattern_opens_by_j_from_the_clips_page",
-    "every_top_bar_button_answers_and_arrange_still_opens",
-    "the_keys_list_opens_and_closes_and_arrange_still_opens",
-    "every_kind_of_page_the_set_leads_to_was_opened",
-    "sidebar_rows",
-];
 pub(crate) const GIT: &str = "git";
 /// git's subcommand that lists the lines of files.
 pub(crate) const GREP: &str = "grep";

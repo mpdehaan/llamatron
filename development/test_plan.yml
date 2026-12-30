@@ -8,60 +8,44 @@
 #
 # A step:
 #   command                 the command, run by sh from the top folder; {features} and {profile} are filled from this
-#                           file, {helper} is llamatron-helper as the stage's profile builds it, {tests} the tests
-#                           that tests_for_code names for the changed files and those that TESTS= asks for, or every
-#                           test for a file that no line covers, {time_each_test} what records each test's time, and
-#                           {nextest_config} the file written from tests_sharing_threads
+#                           file, {helper} is llamatron-helper as the check builds it, {tests} the tests of each program
+#                           that has one that has not passed on the files as they are now, or those that TESTS= asks
+#                           for, {time_each_test} what records each test's time, {nextest_config} the file that starts
+#                           the tests that took the longest first, and {take_pictures} what gives the walks of the page
+#                           a folder for their pictures, where a file of the page itself has changed
 #   each                    one step for each item, named by its first word, which fills {each}
 #   stages                  the stages that run it; one of by_hand runs by its name
 #   after                   the steps that must pass first, of those the stage runs
-#   in_turn                 the steps with the same word run one at a time, each also where the one before it failed
+#   in_turn                 the steps with the same word run one at a time
 #   reads                   the files and folders it reads: where it has passed on them as they are now, with the same
-#                           command, text here and tools, the check and a landing do not run it again
+#                           command, text here and tools, the check does not run it again
 #   reads_crates            the same for every file of these crates and of the workspace's crates that they use, as cargo
 #                           lists them; a step with neither line runs every time
 #   clock_seconds_limit     a step that takes longer fails the run, where its processor seconds are over the limit too
-#   tests_that_must_pass    it fails where its output does not say that each of these tests passed; they also fill
-#                           {tests_that_must_pass}
 #   compiles_nothing        it fails where its output says that a crate was compiled
-#   shows_lines_with        the lines of its output with one of these words are shown once the run has passed
 #   runs_in_main_checkout   a landing runs it in the main checkout, once main has moved to the branch
 
-# The files the check reads: a commit of one of them needs a check that passed on all of them as they are.
+# The files the check reads.
 checked_files: &checked_files [src, development, examples, .claude/core/CODE.md, Makefile, Makefile.dev]
-# The features the tests are built with, everywhere the same, so that no crate is compiled twice.
+# The features and the profile (src/Cargo.toml) that everything is built with, everywhere the same, so that no crate is
+# compiled twice.
 features: llamatron-ux-tauri/end-to-end
+profile: commit-check
 
-# A stage: its build's profile (src/Cargo.toml); whether {tests} names the tests that the files changed since the branch
-# left main need, committed or not, or every test; the stage that main itself runs in its place; and whether its pass
-# lets development/scripts/commit.sh commit the files as they are.
-stages:
-  commit:   # make -f Makefile.dev check
-    profile: commit-check
-    changed_files: since_main
-    on_main: land
-    lets_commit: true
-  land:     # make -f Makefile.dev land; `run land --without-landing` runs its steps alone
-    profile: commit-check
-    changed_files: every
-    lets_commit: true
-  push:     # make -f Makefile.dev push
-    profile: release
-    changed_files: every
-  by_hand:  # llamatron-helper run STEP
-    profile: commit-check
-    changed_files: every
+# check: make -f Makefile.dev check, everything that a change can affect; asked_tests: the same with TESTS='words';
+# land: what a landing does besides the check; push; by_hand: the steps that run by their names.
+stages: [check, asked_tests, land, push, by_hand]
 
 steps:
   repository:
     command: sh development/scripts/check_repository.sh
-    stages: [commit, land]
+    stages: [check]
     clock_seconds_limit: 15
   tools:
     command: >-
       { command -v cargo-deny && command -v cargo-machete && command -v cargo-nextest; } ||
       { echo 'the check needs its tools: run sh development/scripts/install_check_tools.sh'; exit 1; }
-    stages: [commit, land]
+    stages: [check, asked_tests]
     after: [repository]
 
   # The window's page, which the window's program contains once it is compiled.
@@ -69,36 +53,36 @@ steps:
     command: >-
       npm --prefix src/ux/tauri/web ls --silent > /dev/null 2>&1 ||
       npm --prefix src/ux/tauri/web ci --no-audit --no-fund --loglevel=error
-    stages: [commit, land]
+    stages: [check, asked_tests]
     after: [tools]
     clock_seconds_limit: 120
   page_build:
     command: make -f Makefile.dev build-test-page
-    stages: [commit, land, by_hand]
+    stages: [check, asked_tests, by_hand]
     after: [page_packages]
     clock_seconds_limit: 20
   page_browser:
     command: make -f Makefile.dev install-page-browser
-    stages: [commit, land, by_hand]
+    stages: [check, asked_tests, by_hand]
     after: [page_build]
     clock_seconds_limit: 300
   page_types:
     command: npm --prefix src/ux/tauri/web run --silent check
-    stages: [commit, land]
+    stages: [check]
     after: [page_build]
     in_turn: source
     reads: [src/ux/tauri/web]
     clock_seconds_limit: 30
   page_lint:
     command: npm --prefix src/ux/tauri/web run --silent lint
-    stages: [commit, land]
+    stages: [check]
     after: [page_build]
     in_turn: source
     reads: [src/ux/tauri/web]
     clock_seconds_limit: 90
   page_layout:
     command: npm --prefix src/ux/tauri/web run --silent format-check
-    stages: [commit, land]
+    stages: [check]
     after: [page_build]
     in_turn: source
     reads: [src/ux/tauri/web]
@@ -107,19 +91,19 @@ steps:
   # The Rust's source, and one build of every crate and every test program, which every step after it uses.
   rustfmt:
     command: cargo fmt --manifest-path src/Cargo.toml --all --check
-    stages: [commit, land]
+    stages: [check]
     after: [tools, page_build]
     in_turn: source
     clock_seconds_limit: 40
   licenses:
     command: cargo deny --manifest-path src/Cargo.toml --log-level error check licenses bans sources
-    stages: [commit, land]
+    stages: [check]
     after: [tools, page_build]
     in_turn: source
     clock_seconds_limit: 20
   unused_dependencies:
     command: cargo machete src development
-    stages: [commit, land]
+    stages: [check]
     after: [tools, page_build]
     in_turn: source
     clock_seconds_limit: 10
@@ -127,27 +111,20 @@ steps:
     command: >-
       cargo clippy --manifest-path src/Cargo.toml --workspace --profile {profile} --all-targets --features {features}
       --target-dir src/target/clippy --quiet -- -D warnings
-    stages: [commit, land]
+    stages: [check]
     after: [tools, page_build]
     clock_seconds_limit: 300
   build:
     command: >-
       cargo build --manifest-path src/Cargo.toml --workspace --all-targets --profile {profile} --features {features}
       --quiet
-    stages: [commit, land]
+    stages: [check, asked_tests]
     after: [tools, page_build]
     clock_seconds_limit: 400
-  # The program that a landing puts in the main checkout: the check's settings, without the tests' code, from the outside
-  # libraries that the build above compiled. It starts once the tests have started, so that they wait for no compiling.
-  merged_program:
-    command: make -f Makefile.dev build-merged-program
-    stages: [land]
-    after: [style_checks]
-    clock_seconds_limit: 300
   # The program that runs a plugin built for Intel, and the test plugins built for Intel, which the tests load.
   intel_plugin_host:
     command: sh development/scripts/build_intel_plugin_host.sh {profile} llamatron-test-plugins
-    stages: [commit, land]
+    stages: [check, asked_tests]
     after: [tools]
     clock_seconds_limit: 120
 
@@ -155,7 +132,7 @@ steps:
     command: >-
       cargo nextest list --manifest-path src/Cargo.toml --workspace --features {features} --cargo-profile {profile}
       --cargo-quiet --message-format json | {helper} check-test-names
-    stages: [commit, land]
+    stages: [check, asked_tests]
     after: [build]
     clock_seconds_limit: 60
   tests:
@@ -163,48 +140,52 @@ steps:
       env {time_each_test} cargo nextest run --manifest-path src/Cargo.toml --config-file {nextest_config} --workspace
       --features {features} -E "({tests}) - binary_id(llamatron-ux-tauri::end_to_end)" --cargo-profile {profile}
       --status-level fail --final-status-level fail --no-tests pass
-    stages: [commit, land]
+    stages: [check, asked_tests]
     after: [build, intel_plugin_host]
     compiles_nothing: true
-  window_main_paths:
+  # The walks of the window's page in a browser with no window. llamatron-helper record-window-for runs them by hand.
+  walks:
+    command: >-
+      env {take_pictures} cargo test --manifest-path src/Cargo.toml --workspace --features {features} --profile
+      {profile} --test end_to_end -- --skip tour::the_boot_left_alone_draws_each_frame_within_its_budget
+    stages: [check, by_hand]
+    after: [build, page_browser]
+    reads_crates: [llamatron-ux-tauri]
+    reads: [examples, src/tests/data]
+    clock_seconds_limit: 420
+  asked_walks:
     command: >-
       cargo test --manifest-path src/Cargo.toml --workspace --features {features} --profile {profile} --test end_to_end
-      -- {tests_that_must_pass} --skip tour::the_boot_left_alone_draws_each_frame_within_its_budget
-    stages: [commit]
+      -- $TESTS --skip tour::the_boot_left_alone_draws_each_frame_within_its_budget
+    stages: [asked_tests]
     after: [build, page_browser]
-    reads_crates: [llamatron-ux-tauri]
-    reads: [examples, src/tests/data]
-    tests_that_must_pass: &main_paths
-      - tour::every_kind_of_page_opens_by_each_way_in_and_is_left_for_arrange
-      - tour::every_region_of_the_window_is_reached_by_the_arrows_alone
-      - tour::a_patterns_drawings_the_top_bar_and_help_show_whole_at_every_size
-      - tour::a_patterns_page_takes_keys_and_clicks_on_its_drawings_and_in_its_dialogs
-    clock_seconds_limit: 120
-  window_tours:
-    command: &tours >-
-      cargo test --manifest-path src/Cargo.toml --workspace --features {features} --profile {profile} --test end_to_end
-      -- --skip tour::the_boot_left_alone_draws_each_frame_within_its_budget
-    stages: [land]
-    after: [build, page_browser]
-    reads_crates: [llamatron-ux-tauri]
-    reads: [examples, src/tests/data]
-    tests_that_must_pass: *main_paths
     clock_seconds_limit: 420
   style_checks:
     command: "{helper} check-style"
-    stages: [commit, land]
+    stages: [check]
     after: [build]
     clock_seconds_limit: 60
   comparisons:
     command: "{helper} compare-{each}"
     each: [load, layout, migrate, save, edits, pattern-edits, render, timeline, player, midi, import, wav]
-    stages: [commit, land]
+    stages: [check]
     after: [build]
     in_turn: helper
     reads_crates: [llamatron-helper]
     reads: [examples, development/comparisons]
-    shows_lines_with: [sets differ, stops differ]
     clock_seconds_limit: 90
+
+  # The program that a landing puts in the main checkout: the check's settings, without the tests' code, from the outside
+  # libraries that the check compiled; once main has moved, it goes to where llamatron.sh opens it.
+  merged_program:
+    command: make -f Makefile.dev build-merged-program
+    stages: [land]
+    clock_seconds_limit: 300
+  place_program:
+    command: make -f Makefile.dev place-merged-program
+    stages: [land]
+    runs_in_main_checkout: true
+    clock_seconds_limit: 15
 
   # The fully optimized program, which the push builds. The push's steps run one after another.
   main_alone:
@@ -237,39 +218,23 @@ steps:
     command: make -f Makefile.dev publish
     stages: [push]
     after: [send]
-  # The program of the merge, moved to where llamatron.sh opens it.
-  place_program:
-    command: make -f Makefile.dev place-merged-program
-    stages: [land]
-    runs_in_main_checkout: true
-    clock_seconds_limit: 15
   prune_builds:
     command: make -f Makefile.dev prune-builds
     stages: [push]
     after: [publish]
 
-  # Run by a person or a lane by its name, never by a stage above: the makefile's targets of the same names. While
-  # working on one page, TOUR_PAGES=words before test_page walks whole only the pages whose names contain the words.
-  test:
-    command: cargo nextest run --manifest-path src/Cargo.toml --config-file {nextest_config} --workspace
-    stages: [by_hand]
-  test_page:
+  # Run by a person by its name, never by a stage above: the makefile's targets of the same names, and new_answers by
+  # make -f Makefile.dev check RECORD='wav midi'.
+  new_answers:
     command: >-
-      cargo test --manifest-path src/Cargo.toml --workspace --features {features} --profile {profile} --test end_to_end
+      for step in $RECORD; do {helper} compare-$step --record-approved-export-change || exit 1; done
     stages: [by_hand]
-    after: [page_build, page_browser]
-  tour_pictures:   # llamatron-helper record-window runs it, which gives it the folder of its pictures
-    command: *tours
-    stages: [by_hand]
-    after: [page_build, page_browser]
-    tests_that_must_pass: *main_paths
   test_boot_frames:
     command: >-
       cargo test --manifest-path src/Cargo.toml --workspace --features {features} --profile {profile} --test end_to_end
-      {tests_that_must_pass} -- --exact --nocapture
+      tour::the_boot_left_alone_draws_each_frame_within_its_budget -- --exact --nocapture
     stages: [by_hand]
     after: [page_build, page_browser]
-    tests_that_must_pass: [tour::the_boot_left_alone_draws_each_frame_within_its_budget]
   test_window:
     command: >-
       cargo test --manifest-path src/Cargo.toml --workspace --features {features} --profile {profile} --test end_to_end
@@ -282,36 +247,6 @@ steps:
       -- --ignored --nocapture --test-threads=1 inside_the_budget
     stages: [by_hand]
     after: [page_build]
-
-# The tests that only some stages run, by the start of their names; every other test runs where a change needs it.
-test_groups:
-  # The walks of every page's fields, pickers and arrows, and of every note of every engine.
-  every_combination:
-    tests: ["window::tests::page_walk::", "synths::every_note::"]
-    stages: [land]
-
-# The tests that share their work among threads by themselves (src/synthesis/src/dsp/threads.rs), by their package: each
-# takes the places of several tests, and starts before the rest, so that no long test runs last by itself.
-tests_sharing_threads:
-  places: 2
-  tests:
-    llamatron-synthesis:
-      - synth::filters::ladder::sound::tests::a_ladder_solved_closely_sounds_the_same
-      - synth::filters::tests::every_filter_with_the_quick_curves_sounds_the_same
-    llamatron-tests:
-      - playing::every_set::every_set_opens_and_plays
-      - playing::loudness::every_engine_plays_as_loud_as_the_piano_and_every_effect_keeps_its_level
-    llamatron-ux:
-      - window::tests::page_walk::every_kind_of_drum_clips_page_is_walked
-      - window::tests::page_walk::every_kind_of_drum_tracks_page_is_walked
-      - window::tests::page_walk::every_kind_of_generator_page_is_walked
-      - window::tests::page_walk::every_kind_of_kit_clips_page_is_walked
-      - window::tests::page_walk::every_kind_of_kit_tracks_page_is_walked
-      - window::tests::page_walk::every_kind_of_melodic_clips_page_is_walked
-      - window::tests::page_walk::every_kind_of_melodic_tracks_page_is_walked
-      - window::tests::page_walk::every_kind_of_mixers_page_is_walked
-      - window::tests::page_walk::every_kind_of_scene_page_is_walked
-      - window::tests::page_walk::every_kind_of_set_page_is_walked
 
 # What a test reads while it runs besides the files of its own crate and of the workspace's crates that one uses, by its
 # package or its test program; every, for all of them. A test that has passed on all its files as they are now, with the
@@ -334,133 +269,3 @@ tests_run_by_hand:
     "menus::the_systems_cut_and_paste_act_on_the_filter_boxs_text": opens the real window and replaces the clipboard's text (test_window)
     "window::a_key_reaches_rust_and_its_answer_is_painted_inside_the_budget": opens the real window (measure_window)
     "window::one_key_on_the_stress_table_repaints_every_cell_inside_the_budget": opens the real window (measure_window)
-
-# Which tests a change needs before a commit; a merge runs every test.
-tests_for_code:
-  # The window, the session, the open set and what they show.
-  src/ux: &window
-    ["window::", "actions::", "description::", "keys::tests", "looks::", "subwindows::", a_button_pressed,
-     systems_chooser, regions_it_changed, input_cues, panic_inside, the_first_description, the_lights_give, "editing::",
-     "keyboard::", "launch::", "navigation::", dialog, "pattern_page::", program_start, "prompts::", "pages::",
-     "operations::", "drawn::", part_picture, "_grid::", route_flows, step_row, vertical_gauge, viewport, "text::",
-     "template::", "pairs::", registr, no_page_of, "global_file::", "saving::", in_every_step, through_an_address,
-     "reading::", "realtime::", export, midi_devices, "dragging_tests::", "keyswitch_map_tests::"]
-  src/ux/tauri: [a_button_pressed, systems_chooser, regions_it_changed, input_cues, panic_inside,
-                 the_first_description, the_lights_give, the_page_types, ctrl_c_cancels]
-  src/session: *window
-  src/document: *window
-  src/drawing: *window
-  src/strings: *window
-
-  # The set's objects and their settings.
-  src/core/src/editing: ["tests::", copy_names, defaults_left_out, fluidsynth_limit, generator, instrument, refusals,
-                         "operations::", pattern_, scale_names, set_items, yaml_scalars, "playing::", "reading::",
-                         registr, "controls::", "presets::"]
-  src/model: ["tests::", copy_names, defaults_left_out, fluidsynth_limit, generator, instrument, refusals,
-              "operations::", pattern_, scale_names, set_items, yaml_scalars, "playing::", "reading::", registr]
-  src/model/src/addresses: *window
-  src/model/src/commands: *window
-  src/model/src/objects/midi_devices: *window
-  src/model/src/pages: *window
-
-  # The songs played, and the files read and written.
-  src/engine: ["fades::", "generators::", "order::", "pattern_plays::", "playing::", "realtime::", "launches::",
-               "offline::", "window::", "looks::", held_keys, mark_sources, keyswitch, guitar, speech]
-  src/exporters: ["playing::", export, midi, wav_, "opening::", keyswitch, silent_tracks, saving, plugin,
-                  "audio_inputs::"]
-  src/importers: ["playing::", import, midi, registr, keyswitch, dialog]
-  src/playback: ["realtime::", "launches::", "offline::", "playing::", "window::", "looks::", held_keys,
-                 mark_sources, keyswitch, "presets::", "deleted_scenes_tests::", "app_files::", export]
-  src/playback/src/plugins.rs: &plugins
-    [plugin, "processors::", "shared_block::", "commands::tests", "found::", module_info, vst3, "engine::",
-     a_backend_that_goes_away, a_bundle_whose, a_new_delay, in_a_span, a_saved_state, a_span_with,
-     channel_volume, the_test_effect, the_test_synth, keyswitch, silenced]
-  src/playback/src/sound_spec.rs: ["synths::", "playing::", "realtime::", "offline::", "window::"]
-  src/plugin_host: *plugins
-  src/audio_thread: [a_thread_that_asks, plugin, "engine::"]
-
-  # What makes the sound.
-  src/backend: ["audio::", "daemon::", "engine::", instant_place, "instrument::", key_message, "mixers::", "sender::",
-                "realtime::", "launches::", "offline::", "playing::", "synths::", "window::", "input::", export]
-  src/backend/src/audio: &sending ["audio::", "daemon::", "engine::", instant_place, key_message, "sender::",
-                                   "realtime::", "launches::", "offline::", held_keys, plugin, fluidsynth, silenced,
-                                   wav_, midi, "audio_inputs::", "audio_outputs::"]
-  src/backend/src/daemon: *sending
-  src/backend/src/fluid: *sending
-  src/backend/src/plugin_process.rs: *plugins
-  src/backend/src/protocol: *sending
-  src/backend/src/sender: *sending
-  src/synthesis/src/drums: [drum, kit, registr, "controls::", "presets::", "random_keys::", loudness, "looks::"]
-  src/synthesis/src/dsp/testing: ["dsp::", "synth::", "effects::", "drums::", "engine::", "mixers::", loudness,
-                                  plugin_effects, wav_levels, words_lines, "drone::", guitar, "multitap::",
-                                  "presets::", speech]
-  src/synthesis/src/effects: ["effects::", effect, registr, "chorus::", "multitap::", "rotary::", "texture_space::",
-                              "chunk_lengths::", "controls::", "live_edits::", "matrix_offers::", "presets::",
-                              "sweeps::", loudness, "looks::", part_picture]
-  src/synthesis/src/pictures: [picture, drawn, "looks::", "window::"]
-  src/synthesis/src/synth: ["synth::", "synths::", registr, loudness, no_page_of, words_lines, "looks::", "window::"]
-  src/synthesis/src/synth/amp: ["amp::", "synth::sound::", a_gate_struck, registr, "controls::", "matrix_offers::",
-                                "presets::", "random_keys::", "smoothing::", loudness, "looks::"]
-  src/synthesis/src/synth/envelopes: [envelope, "synth::sound::", vactrol, acid_gate, a_gate_struck, registr, "amp::",
-                                      "controls::", "matrix_offers::", "presets::", "random_keys::", "smoothing::",
-                                      loudness, "looks::"]
-  src/synthesis/src/synth/filters: [filter, "synth::sound::", "growl::", registr, "controls::", "live_edits::",
-                                    "matrix_offers::", "presets::", "random_keys::", "smoothing::", "sweeps::",
-                                    loudness, "looks::"]
-  src/synthesis/src/synth/matrix: [matrix, "synth::sound::", route, registr, "mark_sources::", "controls::",
-                                   "live_edits::", "presets::", "smoothing::", "sweeps::", "looks::"]
-  src/synthesis/src/synth/modulators: ["modulators::", "synth::sound::", lfo, snail, registr, "controls::",
-                                       "live_edits::", "matrix_offers::", "presets::", "sweeps::", "looks::"]
-  src/synthesis/src/synth/oscillators: ["oscillators::", "synth::sound::", registr, "asheville::", "drone::",
-                                        glitch, grain, growl, guitar, kit, organ, "sid::", speech, stringy,
-                                        "chunk_lengths::", "controls::", "held_keys::", "live_edits::",
-                                        "mark_sources::", "matrix_offers::", "presets::", "random_keys::", "seeds::",
-                                        "smoothing::", "struck_notes::", "sweeps::", loudness, words_lines, "looks::"]
-  src/synthesis/src/synth/oscillators/drone: [drone, registr, "synth::sound::", "chunk_lengths::", "controls::",
-                                              "live_edits::", "matrix_offers::", "presets::", "random_keys::",
-                                              "seeds::", "smoothing::", "struck_notes::", "sweeps::", loudness,
-                                              "looks::"]
-  src/synthesis/tests: [no_page_of]
-
-  # The tests' own files, the sets they read, and the tools.
-  src/tests/item_tests/synths: ["synths::"]
-  src/tests/item_tests/synths/controls.rs: ["controls::"]
-  src/tests/item_tests/synths/every_note.rs: ["every_note::"]
-  src/tests/item_tests/synths/live_edits.rs: ["live_edits::"]
-  src/tests/item_tests/synths/mark_sources.rs: ["mark_sources::"]
-  src/tests/item_tests/synths/matrix_offers.rs: ["matrix_offers::", "presets::"]
-  src/tests/item_tests/synths/presets.rs: ["presets::"]
-  src/tests/item_tests/synths/random_keys.rs: ["random_keys::"]
-  src/tests/item_tests/synths/smoothing.rs: ["smoothing::"]
-  src/tests/item_tests/synths/struck_notes.rs: ["struck_notes::"]
-  src/tests/item_tests/synths/sweeps.rs: ["sweeps::"]
-  src/tests/item_tests/synths/texture_space.rs: ["texture_space::"]
-  src/tests/playing: ["playing::"]
-  src/tests/reading: ["reading::"]
-  src/tests/registries: [registr]
-  src/tests/synths: ["synths::"]
-  src/tests/synths/drone.rs: ["drone::"]
-  src/tests/synths/edited_effects.rs: ["edited_effects::", "multitap::"]
-  src/tests/synths/effect_slots.rs: ["effect_slots::", "edited_effects::"]
-  src/tests/synths/growl_oscillator.rs: ["growl_oscillator::"]
-  src/tests/synths/guitar.rs: ["guitar::"]
-  src/tests/synths/guitar_bass.rs: ["guitar_bass::"]
-  src/tests/synths/guitar_keyswitches.rs: ["guitar_keyswitches::"]
-  src/tests/synths/guitar_presets.rs: [guitar, "held_keys::"]
-  src/tests/synths/held_keys.rs: ["held_keys::"]
-  src/tests/synths/kits.rs: ["kits::"]
-  src/tests/synths/seeds.rs: ["seeds::"]
-  src/tests/synths/speech.rs: ["speech::"]
-  src/tests/data: ["playing::", "reading::", "window::", "actions::", "realtime::", "offline::", held_keys,
-                   "controls::"]
-  src/tests/test_plugins: *plugins
-  examples: ["playing::", "reading::", "window::", "actions::", "comparing::"]
-  development: ["comparing::", "designs_folder::", "fresh::", "freshness::", "record_comparison::", "shell_command::", "test_plan::", "notices::",
-                accepted_findings, changed_lines, "chains::", code_forms, "code_lines::", crate_lines,
-                dead_code, error_types, import_groups, "import_sorting::", lint_limits, main_paths, named_values,
-                object_privacy, "preludes::", rename_only, repeated_code, retired_names, setting_keys, sound_outputs,
-                touched_functions, type_names, unused_items]
-  development/comparisons: ["comparing::", "every_set::", "fixtures::"]
-  .claude/core/CODE.md: [crate_lines]
-  Makefile: ["test_plan::"]
-  Makefile.dev: ["test_plan::"]

@@ -1,21 +1,18 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The main paths a person takes through the window, each done as a person does it and held by what then shows,
-//! walked whole on every run by four tests side by side (tour.rs): no filter narrows them, and the commit check runs
-//! them on every change to the window and fails where one did not run (`development/test_plan.yml`, the helper's
-//! `check-main-paths`). Their paths come from what the window offers: Arrange's first track, scene and
-//! clip opened by a double-click, by ENTER and by J in turn, a clip's pattern by J from the clip's page, a step of its
-//! Grid edited by keys and undone; the first row of every sidebar mode, each opened one of those ways; a track's number
-//! field stepped, cleared, typed and left at its end; every button of the top bar but those that sound or ask the system
-//! for a file;
-//! the power button, the box switched off and woken by a click on a cell and by a key, the window then as before; the
-//! keys from a scene's header to the top bar's last button, and at every step one thing at most under the cursor and no
-//! button holding the web engine's focus; the keys list opened and closed, Help's two tabs whole at the least size and
-//! a large one, its keys list reached whole by its chevrons at the least size; the top bar whole at the least size,
-//! every button of it reached by the arrows there; a scale added from the sidebar, renamed and deleted. Each page is
-//! left by ESC or by the llama, in turn, back to Arrange; Arrange must open a track again after them.
-//! Every kind of page Arrange and the sidebar lead to must have been opened.
+//! The main paths a person takes through the window, each done as a person does it and checked by what then shows,
+//! walked by four tests side by side (tour.rs). Their paths come from what the window offers: Arrange's first track,
+//! scene and clip opened by a double-click, by ENTER and by J in turn, a clip's pattern by J from the clip's page, a
+//! step of its Grid edited by keys and undone; the first row of every sidebar mode, each opened one of those ways; a
+//! track's number field stepped, cleared, typed and left at its end; every button of the top bar but those that sound or
+//! ask the system for a file; the power button, the box switched off and woken by a click on a cell and by a key, the
+//! window then as before; the keys from a scene's header to the top bar's last button, and at every step one thing at
+//! most under the cursor and no button that has the web engine's focus; the keys list opened and closed, Help's two tabs
+//! whole at the least size and a large one, its keys list reached whole by its chevrons at the least size; the top bar
+//! whole at the least size, every button of it reached by the arrows there; a scale added from the sidebar, renamed and
+//! deleted. Each page is left by ESC or by the llama, in turn, back to Arrange; Arrange must open a track again after
+//! them. Every kind of page Arrange and the sidebar lead to must have been opened.
 
 use std::collections::BTreeSet;
 

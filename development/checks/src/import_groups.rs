@@ -7,8 +7,7 @@
 //! uses. rustfmt sorts the lines inside each block; this check holds the blocks, which rustfmt does not. Within a run,
 //! a module's names stand on one `use` line, so that a reader finds everything taken from a module in one place; a
 //! line under an attribute stands alone, since its attribute is its own. A file takes no name through its parent
-//! module that the parent only imports: it imports the name from where it is defined. A crate's prelude holds only
-//! names more than a quarter of its files use, and no file imports a prelude name by its own path (`preludes`).
+//! module that the parent only imports: it imports the name from where it is defined.
 //!
 //! Run with no arguments, it reads every Rust file of `src/`; with files named, each of them. It prints each place a
 //! block stands out of order or out of its run, and fails where it prints any.
@@ -20,7 +19,6 @@ use syn::spanned::Spanned;
 use syn::{Item, ItemUse, UseTree, Visibility};
 
 use crate::parent_imports::taken_through_parent;
-use crate::preludes::prelude_breaks;
 use crate::{every_rust_file, read_tree, rust_names, FAILED, REPORTED, RUST_SUFFIX, SAMPLES};
 
 /// The crates of the standard library, and the names of this crate's own paths.
@@ -216,15 +214,6 @@ pub fn run(arguments: &[String], report: &mut Vec<String>) -> ExitCode {
                 unreadable = true;
             }
         }
-    }
-    let read: Vec<String> = files
-        .iter()
-        .filter(|path| !path.starts_with(SAMPLES))
-        .cloned()
-        .collect();
-    for (path, line, why) in prelude_breaks(&read) {
-        report.push(format!("{path}:{line}: {why}"));
-        reported = true;
     }
     if unreadable {
         ExitCode::from(FAILED)

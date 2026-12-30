@@ -3,12 +3,11 @@
 # Copyright (C) 2026  Michael DeHaan
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-# What it does: commits the files named, and only those, with the message read from its input; where any of them is
-# one the commit check reads (checked_files in development/test_plan.yml), it refuses unless llamatron-helper says that
-# a check passed on the files exactly as they are now: the check or a landing's on a branch other than main, a
-# landing's on main. It commits in the copy of the repository it is in, so that a call by a worktree's full path, such
-# as scratch/worktrees/lane2/development/scripts/commit.sh from the main checkout's top folder, commits in that
-# worktree from any folder.
+# What it does: commits the files named, and only those, with the message read from its input, as the last part of make
+# -f Makefile.dev commit. On main, where any of them is one the check reads (checked_files in
+# development/test_plan.yml), it refuses unless llamatron-helper says that the whole check passed on the files exactly
+# as they are now. On another branch it refuses nothing, since a landing checks what reaches main. It commits in the
+# copy of the repository it is in, so that a call by a worktree's full path commits in that worktree from any folder.
 #
 #     development/scripts/commit.sh FILE... <<'MESSAGE'
 #     What the change does.
@@ -36,7 +35,8 @@ code=$(for file in "$@"; do
         esac
     done
 done)
-if [ -n "$code" ] && ! src/target/commit-check/llamatron-helper passed; then
+if [ -n "$code" ] && [ "$(git rev-parse --abbrev-ref HEAD)" = main ] &&
+    ! src/target/commit-check/llamatron-helper passed; then
     echo 'commit: the check has not passed on these files as they are now: run make -f Makefile.dev check' >&2
     exit 1
 fi

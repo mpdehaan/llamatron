@@ -13,7 +13,7 @@
 #
 #     sh development/scripts/make_screenshots.sh RECORD
 #
-# RECORD is a folder llamatron-helper record-window made: make -f Makefile.dev build-screenshots makes one and then runs this.
+# RECORD is the folder that llamatron-helper record-window-for gives: make -f Makefile.dev build-screenshots runs this so.
 # The plan is printed first, and nothing is written if a picture the table names is missing from the record.
 
 set -eu

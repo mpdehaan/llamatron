@@ -9,8 +9,9 @@ use super::testing::{run_git, test_repository};
 use super::*;
 use crate::constants::shell_command::PYTHON3;
 use crate::text::{
-    MSG_FOLDER_OUTSIDE_LANE, MSG_GIT_ADD, MSG_GIT_PUSH, MSG_GIT_RESET, MSG_GIT_RM,
-    MSG_LANE_NOT_OPEN, MSG_PGREP, MSG_PYTHON_INLINE, MSG_WORKTREE_OUTSIDE,
+    MSG_CARGO, MSG_CARGO_FORMAT, MSG_FOLDER_OUTSIDE_LANE, MSG_GIT_ADD, MSG_GIT_PUSH, MSG_GIT_RESET,
+    MSG_GIT_RM, MSG_GIT_STASH, MSG_GIT_UNDO, MSG_LANE_NOT_OPEN, MSG_PGREP, MSG_PYTHON_INLINE,
+    MSG_WORKTREE_OUTSIDE,
 };
 use crate::work_lanes::testing::{test_lanes, LANES};
 
@@ -31,12 +32,24 @@ type Refusal = (&'static str, Option<(&'static str, &'static str)>);
 const PUSH_REFUSED: Option<Refusal> = Some((MSG_GIT_PUSH, None));
 
 /// Each command, where it is typed, and the refusal it gets, or none where it passes.
-const ANSWERS: [(&str, TypedIn, Option<Refusal>); 69] = [
+const ANSWERS: [(&str, TypedIn, Option<Refusal>); 77] = [
     ("git add src/lib.rs", TopFolder, Some((MSG_GIT_ADD, None))),
     ("git add src/lib.rs", StoppedRebase, None),
     ("git rm src/lib.rs", TopFolder, Some((MSG_GIT_RM, None))),
     ("git reset --hard", TopFolder, Some((MSG_GIT_RESET, None))),
     ("git log --grep add", TopFolder, None),
+    ("git stash", TopFolder, Some((MSG_GIT_STASH, None))),
+    (
+        "git restore README.md",
+        TopFolder,
+        Some((MSG_GIT_UNDO, None)),
+    ),
+    (
+        "git checkout README.md",
+        TopFolder,
+        Some((MSG_GIT_UNDO, None)),
+    ),
+    ("git checkout main", TopFolder, None),
     (
         "git --git-dir .git reset --hard",
         TopFolder,
@@ -92,12 +105,12 @@ const ANSWERS: [(&str, TypedIn, Option<Refusal>); 69] = [
         None,
     ),
     (
-        "development/scripts/commit.sh src/lib.rs <<'M'\nRefuses `git push`; $(git push)\nM",
+        "make -f Makefile.dev commit FILES='src/lib.rs' <<'M'\nRefuses `git push`; $(git push)\nM",
         TopFolder,
         None,
     ),
     (
-        "echo \"$(cargo build)\"",
+        "echo \"$(make build)\"",
         ClosedLane,
         Some((MSG_LANE_NOT_OPEN, Some((fill::NAME, LANES[1])))),
     ),
@@ -123,14 +136,14 @@ const ANSWERS: [(&str, TypedIn, Option<Refusal>); 69] = [
         None,
     ),
     (
-        "development/scripts/commit.sh src/lib.rs < scratch/message.txt",
+        "make -f Makefile.dev commit FILES=src/lib.rs < scratch/message.txt",
         TopFolder,
         Some((MSG_COMMIT_FORM, None)),
     ),
     (
         "development/scripts/commit.sh src/lib.rs <<'M'\nText.\nM",
         TopFolder,
-        None,
+        Some((MSG_COMMIT_FORM, None)),
     ),
     (
         "git worktree add ../elsewhere",
@@ -148,17 +161,25 @@ const ANSWERS: [(&str, TypedIn, Option<Refusal>); 69] = [
         TopFolder,
         Some((MSG_FOLLOWED, Some((fill::NAME, "make build")))),
     ),
+    ("make build && git status", TopFolder, None),
     ("make build > scratch/build.log 2>&1", TopFolder, None),
     (
-        "make -f Makefile.dev check | tail -5",
+        "make build && make -f Makefile.dev check | tail -5",
         TopFolder,
         Some((
             MSG_FOLLOWED,
             Some((fill::NAME, "make -f Makefile.dev check")),
         )),
     ),
+    ("cargo build", TopFolder, Some((MSG_CARGO, None))),
+    ("cargo fmt --all", TopFolder, Some((MSG_CARGO_FORMAT, None))),
     (
-        "cargo build",
+        "cargo build --manifest-path scratch/trials/one/Cargo.toml",
+        TopFolder,
+        None,
+    ),
+    (
+        "make build",
         ClosedLane,
         Some((MSG_LANE_NOT_OPEN, Some((fill::NAME, LANES[1])))),
     ),

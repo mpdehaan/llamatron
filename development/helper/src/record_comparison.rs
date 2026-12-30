@@ -7,9 +7,7 @@
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
-use std::process::ExitCode;
 
-use llamatron_checks::command_line::MISUSED;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_synthesis::dsp::threads::map_on_threads;
@@ -17,19 +15,13 @@ use llamatron_ux::window::constants::{LIGHTS_ENTRY, PART_PICTURE_ENTRY};
 use resvg::tiny_skia::Pixmap;
 use serde_json::Value;
 
-use crate::constants::records::{
-    DESCRIPTIONS, ENTRIES, PICTURES, ROUNDED_BY, SHOWN_LENGTH, UNNAMED, WORKTREE, WORKTREES,
-};
-use crate::record_folders::RecordFolders;
-use crate::records::{file_names, pictures, sizes};
-use crate::test_times::exit_code;
+use crate::constants::records::{ENTRIES, ROUNDED_BY, SHOWN_LENGTH, UNNAMED, WORKTREE, WORKTREES};
+use crate::records::{file_names, pictures};
 use crate::text::{
-    ERR_NO_RECORD_OF_BRANCH, ERR_NO_RECORD_OF_MAIN, MSG_PICTURE_OF_ANOTHER_SIZE,
-    MSG_PICTURE_ONLY_AFTER, MSG_PICTURE_ONLY_BEFORE, MSG_PICTURE_PIXELS, MSG_RECORDS_COMPARED,
-    MSG_RECORD_DESCRIPTIONS_DIFFER, MSG_RECORD_DESCRIPTIONS_SAME, MSG_RECORD_EMPTY,
-    MSG_RECORD_LIGHTS_DIFFER, MSG_RECORD_ONLY_AFTER, MSG_RECORD_ONLY_BEFORE,
+    MSG_PICTURE_OF_ANOTHER_SIZE, MSG_PICTURE_ONLY_AFTER, MSG_PICTURE_ONLY_BEFORE,
+    MSG_PICTURE_PIXELS, MSG_RECORD_DESCRIPTIONS_DIFFER, MSG_RECORD_EMPTY, MSG_RECORD_LIGHTS_DIFFER,
+    MSG_RECORD_ONLY_AFTER, MSG_RECORD_ONLY_BEFORE, MSG_RECORD_PICTURES_COMPARED,
     MSG_RECORD_PICTURE_DIFFERS, MSG_RECORD_PICTURE_TIMES, MSG_RECORD_PLACE, MSG_RECORD_PLACES,
-    MSG_RECORD_SIZES,
 };
 
 /// The bytes of a picture's pixel.
@@ -57,53 +49,23 @@ enum TestDifference {
     PictureTimes,
 }
 
-/// Compares the record of main with that of the branch.
-pub(crate) fn compare_window_records(arguments: &[String]) -> ExitCode {
-    if !arguments.is_empty() {
-        return ExitCode::from(MISUSED);
+/// Compares what the tests described and asked for in two folders, and prints what differs: whether every test shows
+/// and asks for the same, which a folder with no test's descriptions never does.
+pub(crate) fn compare_descriptions(before: &Path, after: &Path) -> bool {
+    let [older, newer] = [before, after].map(file_names);
+    if older.is_empty() || newer.is_empty() {
+        println!("{MSG_RECORD_EMPTY}");
+        return false;
     }
-    let folders = RecordFolders::of_this_build();
-    let main = folders.of_main().ok_or(ERR_NO_RECORD_OF_MAIN);
-    let branch = folders.of_branch().ok_or(ERR_NO_RECORD_OF_BRANCH);
-    let compared = main.and_then(|main| Ok(compare_records(&main, &branch?)));
-    exit_code(compared.map_err(str::to_string))
-}
-
-/// Compares two records and prints what differs. It fails only where descriptions or requests differ.
-fn compare_records(before: &Path, after: &Path) -> ExitCode {
-    let [older, newer] = [before, after].map(|record| record.display().to_string());
-    let folders = [(fill::BEFORE, older.into()), (fill::AFTER, newer.into())];
-    println!("{}", named(MSG_RECORDS_COMPARED, &folders));
-    if let Some(empty) = [before, after]
-        .into_iter()
-        .find(|record| is_empty_record(record))
-    {
-        let folder = [(fill::FILE, empty.display().to_string().into())];
-        eprintln!("{}", named(MSG_RECORD_EMPTY, &folder));
-        return ExitCode::FAILURE;
-    }
-    let mut tests = file_names(&before.join(DESCRIPTIONS));
-    let count = tests.len();
-    tests.extend(file_names(&after.join(DESCRIPTIONS)));
+    let mut tests = older;
+    tests.extend(newer);
     tests.remove(UNNAMED);
     let tests: Vec<String> = tests.into_iter().collect();
     let differences = map_on_threads(&tests, |test| {
-        let read = |record: &Path| fs::read_to_string(record.join(DESCRIPTIONS).join(test)).ok();
+        let read = |record: &Path| fs::read_to_string(record.join(test)).ok();
         test_difference(read(before).as_deref(), read(after).as_deref())
     });
-    let is_same = print_test_differences(&tests, &differences);
-    let picture_count = print_picture_differences(before, after);
-    println!("{}", sizes(MSG_RECORD_SIZES, count, picture_count));
-    if !is_same {
-        return ExitCode::FAILURE;
-    }
-    println!("{MSG_RECORD_DESCRIPTIONS_SAME}");
-    ExitCode::SUCCESS
-}
-
-/// Whether a folder lacks what a record contains: a test's descriptions, or a picture.
-fn is_empty_record(record: &Path) -> bool {
-    file_names(&record.join(DESCRIPTIONS)).is_empty() || pictures(&record.join(PICTURES)).is_empty()
+    print_test_differences(&tests, &differences)
 }
 
 /// Prints each test that differs, how many differ only in when a picture arrived, and each path that differs with how
@@ -131,8 +93,10 @@ fn print_test_differences(tests: &[String], differences: &[Option<TestDifference
         is_same &= message == MSG_RECORD_LIGHTS_DIFFER;
         println!("{}", named(message, &[(fill::NAME, test.as_str().into())]));
     }
-    let left_out = [(fill::COUNT, picture_times.into())];
-    println!("{}", named(MSG_RECORD_PICTURE_TIMES, &left_out));
+    if picture_times > 0 {
+        let left_out = [(fill::COUNT, picture_times.into())];
+        println!("{}", named(MSG_RECORD_PICTURE_TIMES, &left_out));
+    }
     print_places(places);
     is_same
 }
@@ -288,28 +252,30 @@ fn without_worktree(line: &str) -> String {
     read
 }
 
-/// Prints each picture of the tours' stops that differs, with where it does; how many the first record contains. Two
-/// records of one commit differ in the few pictures of something playing.
-fn print_picture_differences(before: &Path, after: &Path) -> usize {
-    let (old, new) = (
-        pictures(&before.join(PICTURES)),
-        pictures(&after.join(PICTURES)),
-    );
+/// Prints each picture of the tours' stops that differs between two folders, with where it does, and how many pictures
+/// were compared. Two records of one commit differ in the few pictures of something playing.
+pub(crate) fn compare_pictures(before: &Path, after: &Path) {
+    let (old, new) = (pictures(before), pictures(after));
     let every: Vec<_> = old.union(&new).collect();
     let differences = map_on_threads(&every, |picture| {
-        let read = |record: &Path| fs::read(record.join(PICTURES).join(picture)).ok();
+        let read = |record: &Path| fs::read(record.join(picture)).ok();
         picture_difference(read(before), read(after))
     });
-    for (picture, difference) in every.iter().zip(differences) {
+    for (picture, difference) in every.iter().zip(&differences) {
         if let Some(difference) = difference {
             let words = [
                 (fill::NAME, picture.display().to_string().into()),
-                (fill::TEXT, difference.into()),
+                (fill::TEXT, difference.as_str().into()),
             ];
             println!("{}", named(MSG_RECORD_PICTURE_DIFFERS, &words));
         }
     }
-    old.len()
+    let differing = differences.iter().flatten().count();
+    let counts = [
+        (fill::COUNT, differing.into()),
+        (fill::TOTAL, every.len().into()),
+    ];
+    println!("{}", named(MSG_RECORD_PICTURES_COMPARED, &counts));
 }
 
 /// How a picture differs between two records; none where it shows the same in both: as large, no pixel's red, green,
@@ -406,8 +372,7 @@ mod tests {
     #[test]
     fn two_folders_with_no_record_do_not_compare_as_the_same() {
         let missing = Path::new("scratch/no record of the window");
-        let code = compare_records(missing, missing);
-        assert_eq!(format!("{code:?}"), format!("{:?}", ExitCode::FAILURE));
+        assert!(!compare_descriptions(missing, missing));
     }
 
     #[test]

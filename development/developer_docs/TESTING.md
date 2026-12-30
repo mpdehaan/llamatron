@@ -6,56 +6,51 @@ How llamatron is checked: what to run, and how each check works. The
 ## Running the Checks
 
 ```
-make -f Makefile.dev check                                 # before a commit: the functional tests that what changed since the branch left main needs
-make -f Makefile.dev check TESTS='gauge undo'              # the same, and each test whose name contains gauge or undo
-make -f Makefile.dev check TESTS=all                       # every test and comparison that a landing runs, without landing
-make -f Makefile.dev land                                  # the only way onto main, one landing at a time: the rebase, the integration tests, the fast-forward and a quick build of the program
-make -f Makefile.dev test                                  # the Rust's own tests
-make -f Makefile.dev compare STEP=render                   # one comparison step
+make -f Makefile.dev check                                 # everything that the changes can affect, and nothing that has passed on the same files
+make -f Makefile.dev check TESTS='gauge undo'              # only the tests and walks whose names contain gauge or undo
+make -f Makefile.dev check RECORD='wav midi'               # new answers of these comparisons of the exports, for a change of the music that was asked for
+make -f Makefile.dev commit FILES='a b' <<'MESSAGE'        # the repository's own check, a few seconds, then the commit
+make -f Makefile.dev land                                  # the only way onto main: the rebase, the check, and a quick build of the program
 ```
+
+The first is the one way to test, and there is nothing to choose: it finds by
+itself what the changes can affect. It stops at the first failure and says which
+test failed, what it printed, and the command that runs that test alone. Started
+again with nothing changed, it says that everything has passed, in about a second.
+Started twice in one folder, the second waits for the first. Stopped by Ctrl+C or
+by a computer that shuts down, it leaves nothing to clean up: the next one uses the
+tests that had passed.
 
 `development/test_plan.yml` says what each of these runs: every step with its
 command, the stages that run it, the steps it waits for, the files it reads,
-and how many seconds it may take.
-`llamatron-helper` runs the file. `make -f Makefile.dev` lists every command of
-this page:
+and how many seconds it may take. `llamatron-helper` runs the file.
+`make -f Makefile.dev show-test-plan ARGUMENTS=check` prints the command of each
+step for the files as they are now, or why it is left out, and starts none.
 
-```
-make -f Makefile.dev show-test-plan ARGUMENTS=commit      # what the check would run for the files changed now, each command, and why a step is left out
-make -f Makefile.dev show-test-plan ARGUMENTS=land        # the same of a landing
-make -f Makefile.dev test-page                            # one of the steps that are run by hand
-```
-
-A run saves each step's output, exit code and seconds in a folder of its own,
-`scratch/check_steps.*`. It fails where a step fails, where a step is over its
+A run saves what each step prints in a folder of its own, `scratch/check_steps.*`,
+which is deleted once the run has passed, or else by the next check. It fails
+where a step fails, where a step is over its
 `clock_seconds_limit` both by the clock and in processor seconds, where the
-tests step compiles a crate that the build should have compiled, where the file
-names a test that is not there, where a line of its `tests_for_code` names a file
-or folder that is not there or a word that no test's name contains, where
-`TESTS=` gives such a word, and where a test marked `#[ignore]` is missing from
-the file's `tests_run_by_hand`. A step over its limit by the clock alone
-waited for other programs: the run says that it was not judged and goes on. Where
-the file differs from `main`'s, a run says so on its first line, and a landing
-prints the difference before it starts.
+tests step compiles a crate that the build should have compiled, where `TESTS=`
+gives a word that no test's name contains, and where a test marked `#[ignore]` is
+missing from the file's `tests_run_by_hand`. A step over its limit by the clock
+alone waited for other programs: the run says that it was not judged and goes on.
+A landing prints how the file differs from `main`'s before it starts.
 
 `make -f Makefile.dev check` first runs the checks that take seconds. It then
 builds every crate and every test program once, with the tests' features and
-the window's test door, and that one build serves the tests, the window's
-main paths and tours, the helper's style checks and the comparisons. Clippy
+the window's test door, and that one build serves the tests, the walks of the
+window's page, the helper's style checks and the comparisons. Clippy
 builds into a folder of its own beside it. The short
 steps run one after another on one core beside the long ones: rustfmt, the
 licenses, the unused dependencies and the page's checks while the build
 runs. After the build, `llamatron-helper check-style` runs the checks of the
 code's style side by side on the computer's cores, among them the check that
 `docs/CREDITS.md` has the notices of every library in the Mac app, and the
-comparisons of the exports the changed crates can affect run one after another,
+comparisons of the exports run one after another,
 each sharing the example sets among the cores. The tests and the window's walks
-run meanwhile. Every run records each test's time in
-`src/target/nextest/default/junit.xml`. The plan's `tests_sharing_threads`
-lists, by hand, the tests that share their work among threads by
-themselves: each takes the place of two tests and starts before the rest, so
-that no long test runs last by itself. A new test of that kind goes into the
-list.
+run meanwhile. The tests that took the longest by the times recorded start first,
+so that no long test runs last by itself.
 
 The check, the landing and the push work out how many cores to use from the
 computer they run on: every core up to 8, and on a larger computer all but 3,
@@ -73,75 +68,57 @@ test is a line of fields parted by tabs: when the check started, the lane
 (`main` in the main checkout), the test program, the test, its seconds by the
 clock and of the processor, and how many tests ran side by side. Each step of
 the check, a landing or the push has a line too, with the word `step` in place
-of the test program, and so has each build, record of the window and comparison
-of two records that `Makefile.dev` runs.
+of the test program, and so has each build that `Makefile.dev` runs.
 `make -f Makefile.dev show-times ARGUMENTS=3` shows the last three days recorded,
 and with no number the last one: the least, middle and greatest seconds of each step over
 one second by the clock, the same of each test over
 one second of the processor, and the sum of each run of the check.
-`make -f Makefile.dev compare-test-times ARGUMENTS=page_walk` compares the
-seconds of each test whose name contains `page_walk` before and after the change in the folder it runs
-in: the middle of its last five times recorded before `main` came to the commit
-the change starts from, and the middle of the last five since. Both come from
-runs of the check, so that a test's neighbors slow it as much in both.
 
-On a branch other than `main` the check runs the functional tests: those that the
-files changed since the branch left `main` need. The plan's `tests_for_code`
-says which they are. Each line names a file or folder and parts of the names of
-its tests: `src/tests/synths: ["synths::"]` runs each test whose name contains
-`synths::` where a file in that folder changed. A file takes the nearest line
-above it, the one with the longest path, and no other. A file that no line
-covers, such as `src/Cargo.lock` or a file of `src/math`, runs every functional
-test. `TESTS='gauge undo'` adds the tests whose names contain one of those words
-and never leaves one out, and `TESTS=all` runs what a landing runs. A new file
-or folder whose tests differ from those of the folder it is in gets a line, and
-a renamed test its new word.
-
-What has passed does not run again on the same files. The check and a landing
-record each step and each test that passes, and a later run, in any lane, leaves
+What has passed does not run again on the same files. The check
+records each step and each test that passes, and a later run, in any lane, leaves
 it out where all that it reads is the same: the files it reads as they are on
 disk, committed or not, its command, how it is built, and the versions of Rust,
-Node and FluidSynth. So a landing right after a check of the same files runs
-only what the check left out. A test reads every file of its crate and of the
-workspace's crates that its crate uses, as cargo lists them, and the paths that
-the plan's `test_programs_read` names. A step reads what its lines `reads` and
-`reads_crates` name, and a step with neither line runs every time. A run says of
-each step it leaves out when it passed and in which lane, and how many tests it
-left out. The passes are in the main checkout's `scratch/check_passes/`, for 14
-days; deleting that folder makes the next run do everything. A step or a test
-run by hand always runs. A test that begins to read a file outside its crates
-needs a line in `test_programs_read`: without it, a change of that file alone
-does not run the test.
+Node and FluidSynth. So the check in a landing runs nothing again where it has
+passed on the branch and `main` has not moved. A test reads every file of its
+crate and of the workspace's crates that its crate uses, as cargo lists them, and
+the paths that the plan's `test_programs_read` names. A change of a crate low in
+the program, such as `src/math`, runs almost every test. A step reads what its
+lines `reads` and `reads_crates` name, and a step with neither line runs every
+time. The passes are in the main checkout's `scratch/check_passes/`, for 14
+days; deleting that folder makes the next run do everything. A step run by hand
+always runs. A test that begins to read a file outside its crates needs a line in
+`test_programs_read`: without it, a change of that file alone does not run the
+test.
 
-The walk of every engine's every note runs only in the integration tests: each
-engine at its defaults playing each note of its
-suggested range a quarter second, held to the level between neighboring
+The walk of every engine's every note plays each
+engine at its defaults, each note of its
+suggested range a quarter second, and checks the level between neighboring
 notes, its tuning, the energy folded back under a note and the pitch limits.
 The folded energy is read with the Filter slot empty, since a filter that
 saturates makes difference tones of its own from detuned oscillators.
-A change to the application
-walks its main paths and leaves the page walk and the tours to the integration
-tests. A change to the application also checks the page's TypeScript as the Rust is checked: its types
+The page's TypeScript is checked as the Rust is: its types
 with TypeScript, its lint with ESLint and typescript-eslint
 (`src/ux/tauri/web/eslint.config.js`), and its layout with Prettier.
-`make -f Makefile.dev land` lands one branch at a time: it is refused while
-another landing runs, and goes on where that one was killed. It rebases the
-branch onto `main`, then runs the integration tests on the result: every test,
-the page walk, every tour and main path, and every comparison. Beside the tests
-it builds the program with the check's own settings, which are quick to build.
-It then moves `main` forward to the branch and puts that program in the place
+
+`make -f Makefile.dev commit` runs `development/scripts/check_repository.sh` and
+then commits the files named. A commit on a branch needs no more, since nothing
+reaches `main` without a landing. On `main` itself it also needs a whole check
+that passed on the files as they are.
+
+`make -f Makefile.dev land` lands one branch at a time: a second landing waits
+for the first. It rebases the branch onto `main` and runs the check on the
+result. It then builds the program with the check's own settings, which are quick
+to build, moves `main` forward to the branch and puts that program in the place
 of `make build`'s, so that `./llamatron.sh` opens the code just landed. If
-`main` moved while the tests
-ran, it stops without landing and says so, and the landing is run again. On
-`main` itself the check runs the integration tests too. One test is run only
-by hand, with `make -f Makefile.dev test-boot-frames`: it times the frames of
-the window's boot, which any other work of the computer lengthens. No check,
-landing or push runs it. The check's build is
+`main` moved while the check
+ran, it stops without landing and says so, and the landing is run again. One test
+is run only by hand, with `make -f Makefile.dev test-boot-frames`: it times the
+frames of the window's boot, which any other work of the computer lengthens. No
+check, landing or push runs it. The check's build is
 quick to rebuild, and its program is larger and most of its sound code a few
 percent slower than the full release, which `make build`, the push and
-`make -f Makefile.dev show-headroom` always build. The check prints
-each step's time, slowest first, and its exit code says whether everything
-passed. It fails where a file it reads changed while it ran.
+`make -f Makefile.dev show-headroom` always build. The check's exit code says
+whether everything passed. It fails where a file it reads changed while it ran.
 `make -f Makefile.dev push` runs no check and no test. It raises the version
 where the Rust changed, builds the release, commits the architecture diagram
 where it changed, builds the website from the documents, pushes `main` as it is
@@ -235,7 +212,7 @@ out, since the page reads its error as a text. It also fails where one
 of one error into another that belongs in a `From` written once.
 
 Five checks report code written more than once, and fail nothing. They are run
-by hand and are no part of the commit check. `make -f Makefile.dev
+by hand and are no part of the check. `make -f Makefile.dev
 check-duplicate-functions` lists functions that are the same but for their
 names and literals. `check-repeated-matches` lists the places that group an
 enum's cases alike, `check-repeated-chains` the same calls in a row, and
@@ -258,10 +235,9 @@ An item left in on purpose is in
 
 ## The Comparisons
 
-Every example is held to llamatron's own recorded answers.
-`make -f Makefile.dev compare STEP=...` puts every example set through one
-step and compares what llamatron makes with the answer recorded for the same
-file:
+Every example is compared with llamatron's own recorded answers. Each step of the
+check puts every example set through one kind of work and compares what llamatron
+makes with the answer recorded for the same file:
 
 | Step | What is compared |
 | --- | --- |
@@ -271,7 +247,7 @@ file:
 | `timeline`, `player` | Real-time playback's events, played from the top and through launches, stops and edits made while playing. |
 | `midi` | Every MIDI file, byte for byte. |
 | `import` | Each MIDI export and each MIDI example imported again. |
-| `wav` | The WAV export of each song played only on the built-in synths, byte for byte, run when the synths, playback, the exporters or the examples change. |
+| `wav` | The WAV export of each song played only on the built-in synths, byte for byte. |
 
 Every comparison plays from a fixed seed, so that its answer is the same on
 every run. A person's play or export draws a fresh seed each time, which the
@@ -289,7 +265,8 @@ the variable is not set, and so do the tests that play much sound
 (`src/synthesis/src/dsp/threads.rs`). The screens are held
 by the application's tests, not by a comparison. The answers are committed in
 `development/comparisons/answers/` and changed only by
-`--record-approved-export-change`. One file there, `checksums.json`, names
+`make -f Makefile.dev check RECORD='STEP ...'`, which runs the subcommands of the
+steps named with `--record-approved-export-change`. One file there, `checksums.json`, names
 each set by its place and holds one checksum for each of its steps. An answer
 is stored in the smallest way that still holds it:
 
@@ -345,40 +322,30 @@ set has, by the model's own list of pages, and look at the middle of each place
 of it, at both window sizes: the place is on the glass there, with nothing over
 it.
 
-`make -f Makefile.dev record-window` records the application: each
-of those tests' lights and requests, and a picture of each look the tours
-stop at, once a tour, named by what it shows. No other run of the tours saves
-a picture. The target first builds all that the tests need, as the commit check
-builds it, so nothing is compiled twice. It records the code of the
-copy of the repository it runs in, which `make -C COPY` names from any folder.
+While they run in the check, the tests in `src/ux/` write down what the window
+describes, its lights and what it asks of the engine, one file a test. Once they
+have passed, the check compares these files with those of `main` and prints what
+differs, so that a change meant to change nothing a person sees can be shown to
+do so: each test that differs, and each value that differs by its path in the
+description (`described.page.tabs[].label`) with how many tests differ there, or
+"the window shows the same as main in every test". A difference does not fail the
+check, since only a person knows whether it was meant.
 
-The main checkout's `scratch/records/` contains one record of `main` and one of
-the branch, about 1 GB each. The command names a record's folder itself:
-`main_<commit>` where `main` contains the commit, `branch_<commit>` where it
-does not, and `branch_<commit>_changed` where files have changes that are not
-committed. A record is made in a folder of its own, `unfinished_<process>`. Once
-it is whole, it replaces the last one of `main` or of the branch, and the
-command deletes that one, every record of any other name, and what a record that
-failed or was stopped left. Where its tests fail, the last whole record stays. A
-folder is a record only where it contains a record's two folders,
-`descriptions` and `pictures`, and besides them nothing but its two logs, so no
-other file or folder is deleted.
-
-`make -f Makefile.dev record-main` gives `main`'s newest commit its record, once
-a commit. Where a landing has moved `main` to the very commit that the branch's
-record was made of, that folder is renamed and nothing is recorded. A record of
-changes that were not committed never becomes `main`'s. Else `main` is recorded
-in the main checkout, and the command refuses where code, a set or a makefile
-there has changes that are not committed. A changed document does not matter.
-
-`make -f Makefile.dev compare-window-records`
-prints what differs between the two records, so that a change meant to change
-nothing a person sees can be shown to do so: each test that differs, each value
-that differs by its path in the description (`described.page.tabs[].label`) with
-how many tests differ there, and each picture with where on it. It passes over
+Where a file of the page itself (`src/ux/tauri/`) differs from `main`'s, the walks
+also take a picture of each look they stop at, once a tour, named by what it
+shows, and the check says which pictures differ from `main`'s and where. This
+takes about 50 seconds more. Any other change takes none: the page only draws
+what the window describes, so a picture then changes only where a description
+does. The comparison passes over
 the web engine's own rounding of a color, one step of 255 up in one run and down
 in the next. A picture of something playing, such as Arrange while a song plays,
-differs from one record to the next.
+differs from one run to the next. The pictures of `main` are those of the last
+landing that changed the page, and the check names their commit.
+
+The files are in the main checkout's `scratch/records/`, the descriptions in a
+folder of their own and the pictures in another, each named for the files that its
+tests read. A landing makes the branch's folders `main`'s, and those that are
+neither `main`'s nor the last check's are deleted.
 
 The pictures of an instrument's parts are drawn by a thread and arrive in an
 earlier description in one run and in a later one in the next. The record writes
@@ -392,10 +359,10 @@ not listed: one line says how many such tests there are.
 ## Screenshots
 
 The user guide's screenshots are pictures of the tours' stops.
-`make -f Makefile.dev build-screenshots` makes `docs/screenshots/` from a new
-record, through the table (`development/scripts/docs_site/screenshots.txt`) of
-each picture and the screenshot it becomes, and then deletes that record. The
-records of `main` and of the branch stay. The website's build runs it first,
+`make -f Makefile.dev build-screenshots` makes `docs/screenshots/` from new
+pictures, through the table (`development/scripts/docs_site/screenshots.txt`) of
+each picture and the screenshot it becomes, and then deletes those pictures. The
+pictures that the check compares stay. The website's build runs it first,
 so the screenshots are never committed to `main`.
 
 ## Rules for Tests

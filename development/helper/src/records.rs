@@ -1,178 +1,225 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The record of the window, by which a change is shown to change nothing a person sees, made of the code in the
-//! folder the helper runs in: every window test's descriptions and engine requests, and the tours' picture of every
-//! stop.
+//! The record of the window, by which the check says what a change changes of what a person sees: what the window's
+//! tests described, and the pictures the walks of its page took, each in a folder named for the digest of what its
+//! tests read; and which of the folders are main's.
 
 use std::collections::BTreeSet;
-use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, ExitCode, Stdio};
+use std::process::{Command, ExitCode};
+use std::{env, fs};
 
 use llamatron_checks::command_line::MISUSED;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
-use llamatron_ux::window::constants::{PICTURES_VARIABLE, RECORD_VARIABLE};
+use llamatron_ux::window::constants::PICTURES_VARIABLE;
 
 use crate::constants::records::{
-    CARGO, DESCRIPTIONS, MAKE_RECORD, PICTURES, RECORDS, TESTS_LOG, TOURS, TOURS_LOG, WINDOW_TESTS,
+    DESCRIPTIONS, DIGEST_LENGTH, OF_MAIN, PICTURES, PICTURES_FOR_PROGRAM, RECORDS, RUN_WALKS,
+    TAKEN_PICTURES,
 };
-use crate::constants::test_plan::MAKE;
-use crate::constants::worktrees::MAIN_BRANCH;
 use crate::program_output::run_shown;
-use crate::record_folders::{delete_record, newest_commit, RecordFolders, RecordName};
+use crate::record_comparison::{compare_descriptions, compare_pictures};
+use crate::recorded_passes::forget_passes;
+use crate::shell_command::repository;
 use crate::test_times::{exit_code, problem_at};
 use crate::text::{
-    ERR_MAIN_CHANGED, ERR_NO_RECORD_OF_MAIN, MSG_RECORDED, MSG_RECORD_FAILED, MSG_RECORD_IS_IN,
+    MSG_NO_PICTURES_OF_MAIN, MSG_NO_RECORD_OF_MAIN, MSG_PICTURES_OF_MAIN, MSG_WINDOW_SAME,
 };
 use crate::work_lanes::WorkLanes;
 
-/// Record the code in the folder the helper runs in, as the record of main or of the branch, whichever it is.
-pub(crate) fn record_window(arguments: &[String]) -> ExitCode {
-    if !arguments.is_empty() {
-        return ExitCode::from(MISUSED);
-    }
-    let folders = RecordFolders::of_this_build();
-    let record = make_record(&folders, Path::new("."), run_window_tests);
-    exit_code(record.map(|record| print_place(&record)))
+/// The record of the window as the files are now: the digest of what its tests read, and, where the page itself has
+/// changed, the folder of its pictures.
+pub(crate) struct WindowRecord {
+    tests_digest: String,
+    pictures: Option<PathBuf>,
 }
 
-/// Record main's newest commit where neither main nor the branch has a record of it.
-pub(crate) fn record_main(arguments: &[String]) -> ExitCode {
-    if !arguments.is_empty() {
-        return ExitCode::from(MISUSED);
+impl WindowRecord {
+    /// The record by the digest of what the window's tests read, and by that of the walks, where it is to have
+    /// pictures.
+    pub(crate) fn new(tests_digest: &str, walks_digest: Option<&str>) -> WindowRecord {
+        WindowRecord {
+            tests_digest: tests_digest.to_string(),
+            pictures: walks_digest.map(|digest| record_folder(PICTURES, digest)),
+        }
     }
-    exit_code(record_of_main().map(|record| print_place(&record)))
+
+    /// Make the folder that the window's tests write into. Where it is not there, no test counts as passed, so that
+    /// each writes what it describes.
+    pub(crate) fn make_folder(&self) -> Result<(), String> {
+        let folder = descriptions_folder(&self.tests_digest);
+        if !folder.exists() {
+            forget_passes(&self.tests_digest)?;
+            fs::create_dir_all(&folder).map_err(problem_at(folder.display()))?;
+        }
+        Ok(())
+    }
+
+    /// Whether the record is to have pictures and has none yet.
+    pub(crate) fn lacks_pictures(&self) -> bool {
+        self.pictures
+            .as_ref()
+            .is_some_and(|folder| !folder.exists())
+    }
+
+    /// The variable, as a shell reads it, that gives the walks the folder in a run's own that they write pictures into.
+    pub(crate) fn picture_variable(&self, run_folder: &Path) -> String {
+        let folder = run_folder.join(TAKEN_PICTURES);
+        format!("'{PICTURES_VARIABLE}={}'", folder.display())
+    }
+
+    /// Move the pictures that the walks took in a run that passed into the record.
+    pub(crate) fn take_pictures(&self, run_folder: &Path) -> Result<(), String> {
+        let taken = run_folder.join(TAKEN_PICTURES);
+        match &self.pictures {
+            Some(folder) if taken.exists() => {
+                fs::rename(&taken, folder).map_err(problem_at(folder.display()))
+            }
+            _ => Ok(()),
+        }
+    }
+
+    /// Say what the window shows that main's does not, and delete the records that are neither main's nor this one.
+    pub(crate) fn compare_with_main(&self) -> Result<(), String> {
+        let Some(main) = MainRecord::read() else {
+            println!("{MSG_NO_RECORD_OF_MAIN}");
+            return Ok(());
+        };
+        let (mains, own) = (main.descriptions(), descriptions_folder(&self.tests_digest));
+        if mains == own || compare_descriptions(&mains, &own) {
+            println!("{MSG_WINDOW_SAME}");
+        }
+        if let Some(own) = &self.pictures {
+            main.compare_pictures(own);
+        }
+        self.delete_replaced(&main)
+    }
+
+    /// Delete the folders of every record but main's and this one.
+    fn delete_replaced(&self, main: &MainRecord) -> Result<(), String> {
+        let mut needed = vec![main.descriptions(), descriptions_folder(&self.tests_digest)];
+        needed.extend(main.pictures());
+        needed.extend(self.pictures.clone());
+        let records = records_folder();
+        for name in file_names(&records) {
+            let folder = records.join(&name);
+            let is_of_record = name.starts_with(DESCRIPTIONS) || name.starts_with(PICTURES);
+            if is_of_record && !needed.contains(&folder) {
+                fs::remove_dir_all(&folder).map_err(problem_at(folder.display()))?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Make this record main's, once main is the commit it was made of. Where it has no pictures, main's stay those of
+    /// the commit they were taken of.
+    pub(crate) fn save_as_mains(&self, commit: &str) -> Result<(), String> {
+        let name_of = |folder: &Path| {
+            let name = folder.file_name().unwrap_or_default();
+            name.to_string_lossy().into_owned()
+        };
+        let own = self.pictures.as_ref().filter(|folder| folder.exists());
+        let own = own.map(|folder| (name_of(folder), commit.to_string()));
+        let main = MainRecord {
+            descriptions: name_of(&descriptions_folder(&self.tests_digest)),
+            pictures: own.or_else(|| MainRecord::read()?.pictures),
+        };
+        main.write()
+    }
 }
 
-/// Make a record for a program alone: run the program with the record's folder after its arguments, then delete it.
+/// Which folders are main's: that of the descriptions, and that of the pictures with the commit they were taken of.
+struct MainRecord {
+    descriptions: String,
+    pictures: Option<(String, String)>,
+}
+
+impl MainRecord {
+    /// Main's record; none where none was made, or its descriptions are gone.
+    fn read() -> Option<MainRecord> {
+        let written = fs::read_to_string(records_folder().join(OF_MAIN)).ok()?;
+        let mut lines = written.lines();
+        let record = MainRecord {
+            descriptions: lines.next()?.to_string(),
+            pictures: lines
+                .next()
+                .and_then(|line| line.split_once(' '))
+                .map(|(folder, commit)| (folder.to_string(), commit.to_string())),
+        };
+        Some(record).filter(|record| record.descriptions().exists())
+    }
+
+    fn write(&self) -> Result<(), String> {
+        let line = |(folder, commit): &(String, String)| format!("{folder} {commit}\n");
+        let pictures = self.pictures.as_ref().map(line).unwrap_or_default();
+        let file = records_folder().join(OF_MAIN);
+        fs::write(&file, format!("{}\n{pictures}", self.descriptions))
+            .map_err(problem_at(file.display()))
+    }
+
+    fn descriptions(&self) -> PathBuf {
+        records_folder().join(&self.descriptions)
+    }
+
+    fn pictures(&self) -> Option<PathBuf> {
+        let (folder, _) = self.pictures.as_ref()?;
+        Some(records_folder().join(folder))
+    }
+
+    /// Say which pictures of a record differ from main's, and of which commit main's are.
+    fn compare_pictures(&self, own: &Path) {
+        let Some((_, commit)) = &self.pictures else {
+            println!("{MSG_NO_PICTURES_OF_MAIN}");
+            return;
+        };
+        let words = [(fill::NAME, commit.as_str().into())];
+        println!("{}", named(MSG_PICTURES_OF_MAIN, &words));
+        if let Some(mains) = self.pictures() {
+            compare_pictures(&mains, own);
+        }
+    }
+}
+
+/// Take the pictures of the walks for a program alone: run the program with the folder that contains them after its
+/// arguments, then delete it.
 pub(crate) fn record_window_for(arguments: &[String]) -> ExitCode {
     let [program, given @ ..] = arguments else {
         return ExitCode::from(MISUSED);
     };
     let make_and_use = || {
-        let record = RecordFolders::of_this_build().start();
-        let record = record.map_err(problem_at(RECORDS))?;
-        run_window_tests(&record)?;
+        let record = repository().join(PICTURES_FOR_PROGRAM);
+        if record.exists() {
+            fs::remove_dir_all(&record).map_err(problem_at(record.display()))?;
+        }
+        let helper = env::current_exe().map_err(problem_at(PICTURES_FOR_PROGRAM))?;
+        let mut walks = Command::new(helper);
+        run_shown(
+            walks
+                .args(RUN_WALKS)
+                .env(PICTURES_VARIABLE, record.join(TAKEN_PICTURES)),
+        )?;
         run_shown(Command::new(program).args(given).arg(&record))?;
-        delete_record(&record).map_err(problem_at(record.display()))?;
+        fs::remove_dir_all(&record).map_err(problem_at(record.display()))?;
         Ok(ExitCode::SUCCESS)
     };
     exit_code(make_and_use())
 }
 
-/// Print where a record is.
-fn print_place(record: &Path) -> ExitCode {
-    let path = [(fill::PATH, record.display().to_string().into())];
-    println!("{}", named(MSG_RECORD_IS_IN, &path));
-    ExitCode::SUCCESS
+/// The folder in the main checkout, which every worktree shares, of all the records.
+fn records_folder() -> PathBuf {
+    WorkLanes::of_this_build().main().join(RECORDS)
 }
 
-/// Make a record of the code in a folder by what runs its tests into the record's own folder, and let it replace the
-/// last one of main or of the branch; where the tests fail, every other record stays.
-fn make_record(
-    folders: &RecordFolders,
-    code: &Path,
-    run_tests: impl FnOnce(&Path) -> Result<(), String>,
-) -> Result<PathBuf, String> {
-    let main_commit = newest_commit(code, MAIN_BRANCH)?;
-    let reused = folders.of_main_at(&main_commit);
-    reused.map_err(problem_at(RECORDS))?;
-    let name = RecordName::from_code(code)?;
-    let started = folders.start().map_err(problem_at(RECORDS))?;
-    run_tests(&started)?;
-    let name = name.once_made(&RecordName::from_code(code)?);
-    let name = name.ok_or_else(|| main_changed(code))?;
-    let record = folders.finish(&started, &name);
-    record.map_err(problem_at(RECORDS))
+/// The folder that the window's tests write into while the files they read have a digest.
+pub(crate) fn descriptions_folder(tests_digest: &str) -> PathBuf {
+    record_folder(DESCRIPTIONS, tests_digest)
 }
 
-/// The record of main's newest commit: the one there is, the branch's where main is now its commit, or a new one, made
-/// in the main checkout by its own makefile, unless the code there is not main's.
-fn record_of_main() -> Result<PathBuf, String> {
-    let (lanes, folders) = (WorkLanes::of_this_build(), RecordFolders::of_this_build());
-    let main_checkout = lanes.main();
-    let commit = newest_commit(main_checkout, MAIN_BRANCH)?;
-    let record = || folders.of_main_at(&commit).map_err(problem_at(RECORDS));
-    if let Some(record) = record()? {
-        return Ok(record);
-    }
-    if !is_at_main(main_checkout)? {
-        return Err(main_changed(main_checkout));
-    }
-    let mut make = Command::new(MAKE);
-    run_shown(make.args(MAKE_RECORD).current_dir(main_checkout))?;
-    record()?.ok_or_else(|| ERR_NO_RECORD_OF_MAIN.to_string())
-}
-
-/// Whether a record of the code in a folder is one of main's newest commit.
-fn is_at_main(code: &Path) -> Result<bool, String> {
-    let main = RecordName::Main(newest_commit(code, MAIN_BRANCH)?);
-    Ok(RecordName::from_code(code)? == main)
-}
-
-/// Why the code in a folder makes no record of main.
-fn main_changed(code: &Path) -> String {
-    let path = [(fill::PATH, code.display().to_string().into())];
-    named(ERR_MAIN_CHANGED, &path)
-}
-
-/// Run the window's tests and its tours, which write a record into a folder, and say how much it contains; an error
-/// that names the log of those that failed.
-fn run_window_tests(record: &Path) -> Result<(), String> {
-    let failed = run_tests_and_tours(record);
-    if let Some(log) = failed.map_err(problem_at(record.display()))? {
-        let file = [(fill::FILE, log.display().to_string().into())];
-        return Err(named(MSG_RECORD_FAILED, &file));
-    }
-    let tests = file_names(&record.join(DESCRIPTIONS)).len();
-    let pictures = pictures(&record.join(PICTURES)).len();
-    println!("{}", sizes(MSG_RECORDED, tests, pictures));
-    Ok(())
-}
-
-/// Run the window's tests, then its tours; the log of the run that failed, none where both passed.
-fn run_tests_and_tours(folder: &Path) -> std::io::Result<Option<PathBuf>> {
-    let helper = std::env::current_exe()?;
-    let runs = [
-        (
-            Path::new(CARGO),
-            &WINDOW_TESTS[..],
-            RECORD_VARIABLE,
-            DESCRIPTIONS,
-            TESTS_LOG,
-        ),
-        (&helper, &TOURS[..], PICTURES_VARIABLE, PICTURES, TOURS_LOG),
-    ];
-    for (program, arguments, variable, part, log) in runs {
-        let log = folder.join(log);
-        let mut command = Command::new(program);
-        command.args(arguments).env(variable, folder.join(part));
-        if !is_recorded(&mut command, &log)? {
-            return Ok(Some(log));
-        }
-    }
-    Ok(None)
-}
-
-/// Whether a run of the tests passed, everything it printed written to its log.
-fn is_recorded(command: &mut Command, log: &Path) -> std::io::Result<bool> {
-    let file = fs::File::create(log)?;
-    let errors = file.try_clone()?;
-    let status = command
-        .stdout(Stdio::from(file))
-        .stderr(Stdio::from(errors))
-        .status()?;
-    Ok(status.success())
-}
-
-/// A message filled with a record's counts of tests and of pictures.
-pub(crate) fn sizes(template: &str, tests: usize, pictures: usize) -> String {
-    named(
-        template,
-        &[(fill::COUNT, tests.into()), (fill::TOTAL, pictures.into())],
-    )
+fn record_folder(start: &str, digest: &str) -> PathBuf {
+    let digest: String = digest.chars().take(DIGEST_LENGTH).collect();
+    records_folder().join(format!("{start}{digest}"))
 }
 
 /// The names of the files in a folder; none where it cannot be read.
@@ -196,149 +243,4 @@ pub(crate) fn pictures(folder: &Path) -> BTreeSet<PathBuf> {
                 .map(move |stop| Path::new(&tour).join(stop))
         })
         .collect()
-}
-
-#[cfg(test)]
-mod tests {
-    use std::os::unix::fs::symlink;
-
-    use super::*;
-    use crate::constants::records::HEAD;
-    use crate::constants::worktrees::BRANCHES;
-    use crate::shell_command::testing::{commit_once, run_git, test_repository};
-    use crate::workspace::PROGRAM_SOURCE;
-
-    /// The one file of a test's record of descriptions, and the two folders of every record.
-    const DESCRIBED: &str = "descriptions/a_test";
-    const FOLDERS: [&str; 2] = [DESCRIPTIONS, PICTURES];
-
-    /// A main checkout with main in it, on a branch that has one commit more, and the folders of its records.
-    struct Checkout {
-        top: PathBuf,
-        folders: RecordFolders,
-    }
-
-    impl Checkout {
-        fn new(name: &str) -> Checkout {
-            let top = test_repository(name);
-            fs::write(top.join(".git/info/exclude"), "scratch\n").expect("scratch/ is ignored");
-            commit_once(&top);
-            let to_a_new_branch = ["switch", "-q", "-c", "a-lane"];
-            run_git(&top, &to_a_new_branch);
-            commit_once(&top);
-            let folders = RecordFolders::new(&top);
-            Checkout { top, folders }
-        }
-
-        fn commit_of(&self, branch: &str) -> String {
-            newest_commit(&self.top, branch).expect("the branch has a commit")
-        }
-
-        /// Record the code as it is, a text in place of what the window's tests write; the name of the record's folder.
-        fn record(&self, text: &str) -> String {
-            let run_tests = |record: &Path| {
-                fs::write(record.join(DESCRIBED), text).map_err(problem_at(DESCRIBED))
-            };
-            let record = make_record(&self.folders, &self.top, run_tests);
-            let record = record.expect("the record is made");
-            let name = record.file_name().unwrap_or_default();
-            name.to_string_lossy().into_owned()
-        }
-
-        /// Make a folder among the records, with the folders named in it.
-        fn make_folder(&self, name: &str, folders: &[&str]) {
-            for folder in folders {
-                let folder = self.top.join(RECORDS).join(name).join(folder);
-                fs::create_dir_all(folder).expect("the folder is made");
-            }
-        }
-
-        /// What the folder of the records contains.
-        fn records(&self) -> Vec<String> {
-            let names = file_names(&self.top.join(RECORDS));
-            names.into_iter().collect()
-        }
-
-        /// The text that a record contains.
-        fn text_of(&self, record: &str) -> String {
-            let described = self.top.join(RECORDS).join(record).join(DESCRIBED);
-            fs::read_to_string(described).unwrap_or_default()
-        }
-
-        /// Move main to the branch's commit, as a landing does; main's record then.
-        fn land(&self) -> Option<PathBuf> {
-            let main = format!("{BRANCHES}{MAIN_BRANCH}");
-            run_git(&self.top, &["update-ref", &main, HEAD]);
-            let commit = self.commit_of(MAIN_BRANCH);
-            self.folders.of_main_at(&commit).expect("it is read")
-        }
-    }
-
-    #[test]
-    fn a_whole_record_deletes_the_last_of_the_branch_and_what_was_left_and_nothing_but_records() {
-        let checkout = Checkout::new("records-replaced");
-        let main = format!("main_{}", checkout.commit_of(MAIN_BRANCH));
-        // No process has a number as high as the last one's.
-        let replaced = ["branch_0a1b2c3d4", "lane_run339", "unfinished_999999999"];
-        let (noted, pictured, linked) = ("with_a_note", "pictures_alone", "branch_linked");
-        for record in [&main, noted].iter().chain(&replaced) {
-            checkout.make_folder(record, &FOLDERS);
-        }
-        checkout.make_folder(pictured, &[PICTURES]);
-        let records = checkout.top.join(RECORDS);
-        let log = "lane_check.log";
-        for file in ["with_a_note/note.txt", log] {
-            fs::write(records.join(file), "a note").expect("the file is written");
-        }
-        checkout.make_folder("../mockups", &FOLDERS);
-        let outside = checkout.top.join("scratch/mockups");
-        symlink(&outside, records.join(linked)).expect("the link is made");
-        let branch = checkout.record("the new one's");
-        assert_eq!(branch, format!("branch_{}", checkout.commit_of(HEAD)));
-        let stay = [&branch, linked, log, &main, pictured, noted];
-        assert_eq!(checkout.records(), stay);
-        assert_eq!(file_names(&outside).len(), FOLDERS.len());
-    }
-
-    #[test]
-    fn a_record_whose_tests_fail_leaves_the_last_one_and_the_next_whole_one_deletes_what_it_left() {
-        let checkout = Checkout::new("records-failed");
-        let (older, newer) = ("the older one's", "the newer one's");
-        let last = checkout.record(older);
-        let fail = |_: &Path| Err("the tests failed".to_string());
-        assert!(make_record(&checkout.folders, &checkout.top, fail).is_err());
-        assert_eq!(checkout.text_of(&last), older);
-        let next = checkout.record(newer);
-        assert_eq!(checkout.records(), [next.as_str()]);
-        assert_eq!(checkout.text_of(&next), newer);
-    }
-
-    #[test]
-    fn the_branchs_record_becomes_mains_once_main_is_its_commit_with_a_document_changed() {
-        let checkout = Checkout::new("records-reused");
-        let before = format!("main_{}", checkout.commit_of(MAIN_BRANCH));
-        checkout.make_folder(&before, &FOLDERS);
-        fs::write(checkout.top.join("README.md"), "a change").expect("the file is written");
-        let recorded = "the branch's";
-        checkout.record(recorded);
-        checkout.land();
-        let main = format!("main_{}", checkout.commit_of(HEAD));
-        assert_eq!(checkout.records(), [main.as_str()]);
-        assert_eq!(checkout.text_of(&main), recorded);
-        assert_eq!(is_at_main(&checkout.top), Ok(true));
-    }
-
-    #[test]
-    fn a_record_of_code_with_changes_never_becomes_mains() {
-        let checkout = Checkout::new("records-changed");
-        let source = checkout.top.join(PROGRAM_SOURCE);
-        fs::create_dir_all(&source).expect("the folder is made");
-        fs::write(source.join("lib.rs"), "a change").expect("the file is written");
-        let changed = checkout.record("the changed code's");
-        let commit = checkout.commit_of(HEAD);
-        assert_eq!(changed, format!("branch_{commit}_changed"));
-        assert_eq!(checkout.land(), None);
-        assert_eq!(checkout.records(), [changed]);
-        assert_eq!(is_at_main(&checkout.top), Ok(false));
-    }
 }

@@ -49,10 +49,6 @@ pub(crate) const MSG_CHECK_LINT_LIMITS_ARGUMENTS: &str = "[OLDER NEWER]";
 pub(crate) const MSG_CHECK_LINT_LIMITS: &str =
     "No crate's clippy.toml limits raised since the last commit, or NEWER's \
 against OLDER.";
-pub(crate) const MSG_CHECK_MAIN_PATHS: &str =
-    "The window's main paths walked on every commit to the window: their tests \
-never ignored or filtered, every step of the walks kept, and the commit check running them.";
-pub(crate) const MSG_NO_ARGUMENTS: &str = "";
 pub(crate) const MSG_CHECK_NAMED_VALUES_ARGUMENTS: &str = "[--everything] [FILE ...]";
 pub(crate) const MSG_CHECK_NAMED_VALUES: &str =
     "Every value typed in place where a named constant belongs: in the lines \
@@ -90,16 +86,16 @@ pub(crate) const MSG_SORT_RUST_IMPORTS: &str =
 line, and writes each file as rustfmt does; prints each file it changes.";
 pub(crate) const MSG_CHECK_SHELL_COMMAND: &str =
     "Claude Code's hook before every shell command: refuses a build, the \
-check or a format followed by ;, && or ||, the check piped, a commit in any form but a call that starts with the \
-commit script and each file's path typed out, git add outside a rebase stopped mid-way, git rm, \
-git reset, python3 -c and pgrep, \
+check or a push followed by ; or ||, the check piped, a commit in any form but a call of the commit target with each \
+file's path typed out, git add outside a rebase stopped mid-way, git rm, git reset, git stash, git restore and git \
+checkout of a file, cargo's build, test, nextest, clippy and fmt outside a trial's own crate, python3 -c and pgrep, \
 echo, printf or a heredoc writing into a file, a write into the repository from the shell, an edit in place of its \
 files, an inline script that writes files, and a build, a test, a check, a comparison or a landing started from the \
 worktree of a lane that is not open; reads the command as JSON on standard input.";
 /// Why the hook refuses each kind of command.
 pub(crate) const MSG_FOLLOWED: &str =
-    "'{name}' is followed by another command after ;, && or ||, or the \
-check by a pipe: run it in a call of its own";
+    "what follows '{name}' hides whether it failed: join the next command with \
+&&, which runs it only where this one passed, and send the check's output into no pipe";
 pub(crate) const MSG_WRITES_INTO: &str =
     "it writes {file} in the repository from the shell: edit it with the editing tool";
 pub(crate) const MSG_EDITS_IN_PLACE: &str =
@@ -113,17 +109,29 @@ pub(crate) const MSG_INLINE_WRITES: &str =
     "an inline script writes files: to change a file, use the \
 editing tool; a script in scratch/scripts/ may only read or measure";
 pub(crate) const MSG_GIT_ADD: &str =
-    "git add stages files outside a rebase stopped mid-way: name each file to the commit script, which stages it";
-pub(crate) const MSG_COMMIT_FORM: &str = "a commit is a call that starts with \
-development/scripts/commit.sh, or with git commit -F - -- for rule files alone, the path of each file typed out after \
-it with no $(...), variable or *, its message in a heredoc and nothing joined to it";
+    "git add stages files outside a rebase stopped mid-way: make -f Makefile.dev commit stages the files in FILES=";
+pub(crate) const MSG_COMMIT_FORM: &str = "a commit is make -f Makefile.dev commit FILES='FILE ...', or git commit -F \
+- -- FILE ... for rule files alone, the path of each file typed out with no $(...), variable or *, its message in a \
+heredoc and nothing joined to it";
+pub(crate) const MSG_GIT_STASH: &str =
+    "git stash puts work where every worktree sees it: commit it on the lane's \
+branch with make -f Makefile.dev commit";
+pub(crate) const MSG_GIT_UNDO: &str =
+    "git checkout and git restore undo an edit: change the file back with the \
+editing tool; git switch changes the branch";
+pub(crate) const MSG_CARGO: &str =
+    "cargo would build everything a second time, beside the check's own build: run \
+make -f Makefile.dev check, with TESTS='WORD ...' for some tests, or make build";
+pub(crate) const MSG_CARGO_FORMAT: &str =
+    "cargo fmt writes files that are not yours: run make -f Makefile.dev \
+sort-rust-imports ARGUMENTS='FILE ...', which writes each of them as rustfmt does";
 pub(crate) const MSG_GIT_PUSH: &str =
     "git push is never typed: a push is one of two targets, each run only when the \
 user asks for it: make -f Makefile.dev push for this repository, make -f Makefile.dev push-designs for the designs folder";
 pub(crate) const MSG_GIT_RM: &str =
     "git rm stages a removal: remove the file with rm on its exact path";
 pub(crate) const MSG_GIT_RESET: &str =
-    "git reset changes what is staged or undoes work: leave staging to the commit script";
+    "git reset changes what is staged or undoes work: make -f Makefile.dev commit stages the files in FILES=";
 pub(crate) const MSG_PYTHON_INLINE: &str =
     "python3 -c runs an inline script: to change a file, use the \
 editing tool; a script in scratch/scripts/ may only read or measure";
@@ -248,46 +256,20 @@ pub(crate) const MSG_COMPARE_ARGUMENTS: &str =
 pub(crate) const MSG_COMPARE_STEP: &str =
     "What llamatron makes of every example at the step the subcommand names, \
 held to llamatron's own recorded answers.";
-pub(crate) const MSG_COMPARE_ALL_ARGUMENTS: &str = "[--only TEXT]";
-pub(crate) const MSG_COMPARE_ALL: &str =
-    "Every compare- step in turn, stopping at the first that fails.";
 
-pub(crate) const MSG_RECORD_WINDOW: &str =
-    "The record of the window, made of the code in the folder it runs in (the shell's, or the one -C names): in \
-descriptions/, each window test's descriptions, lights and engine requests in order, one file a test; in pictures/, \
-the picture of each look the tours stop at, once a tour, one folder a tour; never committed. It goes into the main \
-checkout's scratch/records/, in a folder it names itself: main_COMMIT for a commit of main, branch_COMMIT for one that \
-main does not have, and branch_COMMIT_changed where files have changes that are not committed. Once it is whole, it \
-replaces the last record of main or of the branch, whichever it is of, which is deleted with every record of another \
-name and what a record that failed or was stopped left; where it fails, the last ones stay. Nothing but a record is \
-deleted.";
-pub(crate) const MSG_RECORD_MAIN: &str =
-    "The record of the window of main's newest commit, made once a commit; where main is now the commit that the branch's \
-record was made of, that record becomes main's and none is made. Else it is made in the main checkout, and refused \
-where code, a set or a makefile there has changes that are not committed; a changed document does not matter.";
 pub(crate) const MSG_RECORD_WINDOW_FOR_ARGUMENTS: &str = "PROGRAM [ARGUMENT ...]";
 pub(crate) const MSG_RECORD_WINDOW_FOR: &str =
-    "Makes a record of the window for one program, as record-window does, runs the program with the record's folder after \
-its arguments, and deletes the record; the records of main and of the branch stay.";
-pub(crate) const MSG_COMPARE_WINDOW_RECORDS: &str =
-    "What differs between the records of main and of the branch: each test whose descriptions or engine requests \
-differ, and one whose lights alone do, since they follow playback in real time; how many tests are left out because \
-they differ only in when a picture of a sound's part arrived; each value that differs, by its path, with how many tests \
-differ there and the first of them; and each look's picture, by its colors but for the web engine's own rounding of \
-them, with where on it. Two records of one commit differ in the few pictures of something playing. It fails only where \
-descriptions or requests differ, or one of the two is missing.";
-pub(crate) const MSG_RECORD_FAILED: &str = "the tests failed: {file}";
-pub(crate) const MSG_RECORD_EMPTY: &str = "no record of the window: {file}";
-pub(crate) const ERR_NO_RECORD_OF_MAIN: &str =
-    "main has no record of the window: run make -f Makefile.dev record-main";
-pub(crate) const ERR_NO_RECORD_OF_BRANCH: &str =
-    "the branch has no record of the window: run make -f Makefile.dev record-window";
-pub(crate) const ERR_MAIN_CHANGED: &str =
-    "main is not recorded: {path} is not at main's newest commit, or code, a set or a makefile there has changes that \
-are not committed";
-pub(crate) const MSG_RECORDED: &str = "recorded: {count} tests, {total} pictures";
-pub(crate) const MSG_RECORD_IS_IN: &str = "the record is in {path}";
-pub(crate) const MSG_RECORDS_COMPARED: &str = "{before} compared with {after}";
+    "Takes the pictures of the walks of the window for one program: runs the walks, then the program with the folder that \
+contains pictures/ after its arguments, and deletes the folder; the check's own pictures stay.";
+/// What the check says of the window beside main's.
+pub(crate) const MSG_WINDOW_SAME: &str = "the window shows the same as main in every test";
+pub(crate) const MSG_NO_RECORD_OF_MAIN: &str =
+    "the window is compared with nothing: main has no record of it before the next landing";
+pub(crate) const MSG_NO_PICTURES_OF_MAIN: &str =
+    "the pictures of the window are compared with nothing: main has none before the next landing";
+pub(crate) const MSG_PICTURES_OF_MAIN: &str =
+    "the pictures of the window beside main's, which are of its commit {name}:";
+pub(crate) const MSG_RECORD_EMPTY: &str = "a record of the window contains no test's descriptions";
 pub(crate) const MSG_RECORD_DESCRIPTIONS_DIFFER: &str = "descriptions differ: {name}";
 pub(crate) const MSG_RECORD_LIGHTS_DIFFER: &str = "lights alone differ: {name}";
 pub(crate) const MSG_RECORD_ONLY_BEFORE: &str = "only before: {name}";
@@ -304,8 +286,7 @@ pub(crate) const MSG_PICTURE_ONLY_AFTER: &str = "only after";
 pub(crate) const MSG_PICTURE_OF_ANOTHER_SIZE: &str = "another size";
 pub(crate) const MSG_PICTURE_PIXELS: &str =
     "{count} pixels, from {left} to {last} across and {start} to {end} down, by {most} at most";
-pub(crate) const MSG_RECORD_SIZES: &str = "descriptions: {count} tests; pictures: {total}";
-pub(crate) const MSG_RECORD_DESCRIPTIONS_SAME: &str = "descriptions identical";
+pub(crate) const MSG_RECORD_PICTURES_COMPARED: &str = "{count} of {total} pictures differ";
 
 pub(crate) const MSG_TIME_TEST_ARGUMENTS: &str = "PROGRAM [ARGUMENT ...]";
 pub(crate) const MSG_TIME_TEST: &str =
@@ -314,12 +295,12 @@ checkout's scratch/test_times/, as the check does for each test; given --list, i
 pub(crate) const MSG_SHOW_TIMES_ARGUMENTS: &str = "[DAYS]";
 pub(crate) const MSG_SHOW_TIMES: &str =
     "The times of the last DAYS days recorded, or of the last one: each step over one second by the clock (a build, a \
-record of the window, a comparison, a step of the check), then each test over one second of the processor, with its \
+comparison, a step of the check), then each test over one second of the processor, with its \
 least, middle and greatest seconds and their ratio, and each run of the check with the sum of its tests' seconds.";
 pub(crate) const MSG_RECORD_STEP_TIME_ARGUMENTS: &str = "STEP FILE";
 pub(crate) const MSG_RECORD_STEP_TIME: &str =
     "Records how long a step took beside the tests' times, from the FILE that /usr/bin/time -p -o FILE wrote, and \
-removes the file; make -f Makefile.dev runs it after each build, record of the window and comparison of two records.";
+removes the file; make -f Makefile.dev runs it after each build.";
 /// The head of a table of times, and a row of it, its numbers of the processor and by the clock.
 pub(crate) const MSG_TIMES_COLUMNS: &str = "\
 processor seconds                     clock seconds
@@ -337,61 +318,55 @@ pub(crate) const MSG_DRAW_MOCKUP_PICTURE: &str =
     "A mockup as a picture beside it, FILE.png, two pixels to a point, in the fonts of the window's page, drawn with \
 no window; run in a copy of the repository whose page's packages and browser make -f Makefile.dev check has fetched.";
 
-pub(crate) const MSG_COMPARE_TEST_TIMES_ARGUMENTS: &str = "TEST ...";
-pub(crate) const MSG_COMPARE_TEST_TIMES: &str =
-    "The processor seconds of each test whose name contains a TEST, before the change in the folder it runs in and \
-since: the middle of the last five times the check recorded before main came to the commit the change starts from, the \
-middle of the last five since, and how many times the first the second is. make -f Makefile.dev check TESTS='TEST' \
-records a run.";
-/// The head of the comparison of tests' times, a test's row, and a test that has times on one side alone.
-pub(crate) const MSG_COMPARED_TIMES_COLUMNS: &str = "\
-processor seconds
-  before    after   ratio   runs           test";
-pub(crate) const MSG_COMPARED_TIMES: &str =
-    "{:8.2f} {:8.2f}  {:6.1f}   {:.0f} and {:.0f} runs   {name}";
-pub(crate) const MSG_TIMED_BEFORE: &str = "only before the change: {name}";
-pub(crate) const MSG_TIMED_AFTER: &str = "only since the change: {name}";
-pub(crate) const ERR_NO_MOVE_OF_MAIN: &str = "git has no record of when main came to this commit";
-
-pub(crate) const MSG_RUN_ARGUMENTS: &str = "STAGE|STEP [--without-landing]";
+pub(crate) const MSG_RUN_ARGUMENTS: &str = "STAGE|STEP";
 pub(crate) const MSG_RUN: &str =
-    "Runs a stage of development/test_plan.yml: commit, the check; land, a landing on main, or with \
---without-landing its steps alone; push, on main; or one of the steps it lists as run by hand, by its name. The words \
-of the variable TESTS add to the check the tests whose names contain one of them; TESTS=all runs every test.";
+    "Runs a stage of development/test_plan.yml: check, everything that a change can affect; asked_tests, the tests \
+and walks whose names contain a word of the variable TESTS; land, a landing on main; push, on main; or one of the steps \
+it lists as run by hand, by its name.";
 pub(crate) const MSG_EXPLAIN_ARGUMENTS: &str = "STAGE";
 pub(crate) const MSG_EXPLAIN: &str =
-    "Says of each step of a stage of development/test_plan.yml which command it runs for the files changed now, or \
+    "Says of each step of a stage of development/test_plan.yml which command it runs for the files as they are now, or \
 why it is left out, and starts none.";
 pub(crate) const MSG_PASSED: &str =
-    "Says, by its exit code, whether a check passed on the files it reads as they are now, as the commit script asks.";
+    "Says, by its exit code, whether the whole check passed on the files as they are now, as the commit script asks on \
+main.";
 pub(crate) const MSG_CHECK_STYLE: &str =
     "Every check of the code's style that the commit check runs, over the whole program, side by side on the \
 computer's cores; each that fails is named above its findings.";
 pub(crate) const MSG_CHECK_TEST_NAMES: &str =
-    "Each test, each word of tests' names and each file or folder that development/test_plan.yml names is there, each \
-test marked #[ignore] is listed there as run by hand, and each word of the variable TESTS is in a test's name, by the \
-list of tests that cargo-nextest prints as JSON, read from the standard input.";
-/// What a run of the test plan says of itself and of a step, after the step's name.
-pub(crate) const MSG_PLAN_DIFFERS: &str = "the test plan differs from main: ";
+    "Each test marked #[ignore], and no other, is listed in development/test_plan.yml as run by hand, and each word of \
+the variable TESTS is in a test's name, by the list of tests that cargo-nextest prints as JSON, read from the standard \
+input.";
+/// What the list of a stage's steps says of one, after the step's name.
 pub(crate) const MSG_RUNS: &str = ": runs: ";
 pub(crate) const MSG_LEFT_OUT: &str = ": left out: ";
 pub(crate) const MSG_PASSED_BEFORE: &str = "passed on the same files: ";
-pub(crate) const MSG_NO_TEST_NEEDED: &str = "no test uses what changed";
-/// What a run says of the tests that it did not run again, after how many they are.
-pub(crate) const MSG_TESTS_PASSED_BEFORE: &str = " tests passed on the same files before";
-pub(crate) const MSG_CHECK_TIMES: &str = "check times: ";
-pub(crate) const MSG_STEP_FAILED: &str = " failed: ";
+pub(crate) const MSG_NO_TEST_NEEDED: &str = "every test has passed on the same files";
+/// What the check says before it runs its steps.
+pub(crate) const MSG_CHECK_WAITS: &str =
+    "another check runs in this folder: this one starts when it ends";
+pub(crate) const MSG_EVERYTHING_PASSED: &str = "Everything has passed on these files ({time})";
+pub(crate) const MSG_ONLY_ASKED: &str = "not the whole check: only the walks, and the tests that have not passed on these files yet, with one of these words in their names: ";
+pub(crate) const MSG_NOTHING_CHANGED: &str = "changed since main: nothing";
+pub(crate) const MSG_CHANGED_FILES: &str = "changed since main: {count} files in {name}";
+pub(crate) const MSG_RUN_STEPS: &str = "runs: ";
+pub(crate) const MSG_TESTS_OF_CRATES: &str = "the tests of {count} crates";
+pub(crate) const MSG_ONLY_LINTS: &str = "only the lints and the build";
+pub(crate) const MSG_STEPS_PASSED: &str = "; passed on these files before: ";
+/// What a run says of a step that failed, and how it ended.
+pub(crate) const MSG_STEP_FAILED: &str = "FAILED ";
 pub(crate) const MSG_STEP_EXIT_CODE: &str = "its exit code is ";
 pub(crate) const MSG_STEP_OVER_LIMIT: &str = "over its limit of ";
 pub(crate) const MSG_STEP_NOT_JUDGED: &str = ": not judged, the computer was busy";
 pub(crate) const MSG_STEP_COMPILED: &str = "it compiled what the build should have: ";
-pub(crate) const MSG_STEP_TEST_NOT_PASSED: &str = "it does not say that this test passed: ";
-pub(crate) const MSG_STEP_NOT_RUN: &str = "it was not run, as one of these did not pass: ";
-/// What is wrong with a test, a word of tests' names or a file the plan names, and with a test it does not.
-pub(crate) const MSG_TEST_UNKNOWN: &str = "no test has this name: ";
+pub(crate) const MSG_STEP_OUTPUT: &str = "all that it printed: ";
+pub(crate) const MSG_TESTS_AGAIN: &str = "again, alone: make -f Makefile.dev check TESTS='{name}'";
+pub(crate) const MSG_SLOWEST_STEPS: &str = "slowest: ";
+pub(crate) const MSG_STEPS_NOT_FINISHED: &str = "not finished: ";
+pub(crate) const MSG_RUN_PASSED: &str = "passed in {count} s";
+pub(crate) const MSG_RUN_FAILED: &str = "failed after {count} s";
+/// What is wrong with a word of tests' names, and with a test that is run by hand.
 pub(crate) const MSG_WORD_UNKNOWN: &str = "no test's name contains this: ";
-pub(crate) const MSG_CODE_MISSING: &str =
-    "tests are named for a file or folder that is not there: ";
 pub(crate) const MSG_TEST_NOT_IGNORED: &str =
     "listed as run by hand, but no test marked #[ignore]: ";
 pub(crate) const MSG_TEST_IGNORED: &str = "marked #[ignore], but not listed as run by hand: ";
@@ -410,10 +385,10 @@ pub(crate) const ERR_NO_SUCH_STAGE: &str = "no such stage or step run by hand; t
 pub(crate) const ERR_CHECKED_FILE_CHANGED: &str =
     "a checked file changed while the check ran: run it again";
 pub(crate) const ERR_PROGRAM_FAILED: &str = " failed";
-/// What a landing says of the lock, before the name of the landing that has it, and why it stops.
-pub(crate) const MSG_LAND_LOCK_TAKEN_OVER: &str =
-    "land: a landing was killed, and its lock is taken over: ";
-pub(crate) const ERR_LAND_LOCKED: &str = "land: a landing runs already; land once it has ended: ";
+/// What a landing says while another runs, and why it stops.
+pub(crate) const MSG_LAND_WAITS: &str = "land: another landing runs: this one starts when it ends";
+pub(crate) const ERR_LAND_NO_PROGRAM: &str =
+    "land: the program that the merge puts in the main checkout was not built, and main is as it was";
 pub(crate) const ERR_LAND_ON_MAIN: &str = "land: run on the branch to land, not on main";
 pub(crate) const ERR_LAND_NOT_COMMITTED: &str =
     "land: commit the code first: a landing checks what the branch has committed";
