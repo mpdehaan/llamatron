@@ -66,6 +66,12 @@ steps:
     stages: [check, asked_tests, by_hand]
     after: [page_build]
     clock_seconds_limit: 300
+  write_page_types:
+    command: >-
+      cargo test --manifest-path src/Cargo.toml --workspace --features {features} --profile {profile} --lib
+      description::tests::write_page_types -- --exact --ignored
+    stages: [by_hand]
+    after: [page_build]
   page_types:
     command: npm --prefix src/ux/tauri/web run --silent check
     stages: [check]

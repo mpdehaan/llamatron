@@ -152,8 +152,13 @@ This section comes before every rule but the section above.
 | push, when the user asks | `make -f Makefile.dev push` |
 | build the program | `make build` |
 | the designs folder | `make -f Makefile.dev commit-designs`, `push-designs`, `pull-designs` |
+| see whether the code compiles | `make -f Makefile.dev check-compiles` |
+| check or format the window's page alone | `make -f Makefile.dev check-page-types`, `check-page-lint`, `check-page-layout`, `format-page` |
+| write the page's generated types | `make -f Makefile.dev build-page-types` |
+| see the state of the lane and what may be done now | `make -f Makefile.dev show-lane` |
+| open the lane for the next work | `make -f Makefile.dev open-lane ARGUMENTS=lane` |
 
-The tools refuse every other way and name the right one.
+The tools refuse every other way and name the right one. Only the programs in the table `ALLOWED_PROGRAMS` run, and Claude MUST NOT add one without the user's yes.
 
 **MUST**
 - Before writing a script for another job, Claude MUST look in `llamatron-helper` and `scratch/scripts/` for one that does it. When a job is needed a second time, Claude MUST NOT write another script for it or add a command to the helper before the user has answered; a lane's run goes on without it and brings the question in its hand-back.

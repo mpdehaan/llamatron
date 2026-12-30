@@ -14,7 +14,7 @@ A *lane* is one agent at a time working in its own git worktree, `scratch/worktr
 - The coordinator MUST start an approved item of the queue without asking. Where the queue and the designs do not say enough, the coordinator MUST ask the user, and go on with the other items.
 - The coordinator MUST give all code work to runs: writing and changing code, testing, committing, landing, joining finished changes, and finding why a check or a landing failed. Work that comes while the lane is busy waits in the queue.
 - The coordinator MUST do only what the conversation needs: answer the user, read what an answer needs, write the queue, the ideas files and the designs, start runs and take in their hand-backs, and commit the rule changes the user agreed to.
-- The coordinator MUST have at most one lane open, open it with `llamatron-helper open-lane` before its run starts, and close it with `llamatron-helper close-lane` once its run has handed back. A lane that is paused MUST leave its commits and changed files in its worktree and write what remains in `scratch/reviews/{lane}_left.md`.
+- The coordinator MUST have at most one lane open, open it with `make -f Makefile.dev open-lane ARGUMENTS=lane` before its run starts, which closes the one that was open, and close it with `make -f Makefile.dev close-lane ARGUMENTS=lane` once its run has handed back. A lane that is paused MUST leave its commits and changed files in its worktree and write what remains in `scratch/reviews/{lane}_left.md`.
 - The coordinator MUST change its shell's folder only to start or resume a run: it goes to that lane's worktree, in a call of its own, because a new run starts in the folder the coordinator's shell is in at that moment. At every other time while any run is active, the coordinator MUST NOT change its shell's folder, and MUST write every path outside that folder as a full path from `/`.
 - The coordinator MUST see that a lane's last run has handed back and its task finished, stop (TaskStop) an older run still waiting on background work, and never message an older run once a newer exists, since a message starts it again.
 - The coordinator MUST give each run a whole job, a list of like changes being one job; where a run's context runs out, the lane's next run goes on from `scratch/reviews/{lane}_left.md`.
@@ -32,8 +32,8 @@ A *lane* is one agent at a time working in its own git worktree, `scratch/worktr
 - The coordinator MUST NOT run two runs in one worktree.
 - The coordinator MUST NOT run `make build`, cargo, the check or a landing, and MUST NOT edit a file under `src/`, `development/` or `examples/`.
 - The coordinator MUST NOT commit to `main` while a landing runs.
-- The coordinator MUST NOT make a worktree by hand: `llamatron-helper open-lane {lane}` makes a lane's worktree at `scratch/worktrees/{lane}` the first time the lane is opened, on the branch `{lane}` where it is there already and else on a new branch `{lane}` from `main`, and the hook refuses a `git worktree add` or `git worktree move` to anywhere but `scratch/worktrees/lane`.
-- The coordinator MUST NOT start a run with the Agent tool's own worktree option (`isolation: "worktree"`): a run works only in its lane's worktree, which `llamatron-helper open-lane` makes.
+- The coordinator MUST NOT make a worktree by hand: `make -f Makefile.dev open-lane ARGUMENTS=lane` makes a lane's worktree at `scratch/worktrees/{lane}` the first time the lane is opened, on the branch `{lane}` where it is there already and else on a new branch `{lane}` from `main`, and the hook refuses `git worktree`, but for a throwaway worktree in the lane's `scratch/throwaway/`.
+- The coordinator MUST NOT start a run with the Agent tool's own worktree option (`isolation: "worktree"`): a run works only in its lane's worktree, which `make -f Makefile.dev open-lane` makes.
 ## A run
 
 **MUST**
