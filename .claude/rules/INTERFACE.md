@@ -71,7 +71,7 @@ The conventions every page, dialog and message follows. What one page does is in
 - A window of settings MUST have its name in the title bar and an X, and no other button. Each change applies at once. ESC, the X or a click outside closes it, and that click still does its own work.
 - No dialog opens over another, except a question or a box for a name, which shows the dialog under it again when it closes.
 - A question that deletes something MUST name it and have the buttons Delete and Cancel.
-- A question asked before the program quits, starts a new set or opens another MUST be alone on a blank glass.
+- A question asked before the program quits MUST be alone on a blank glass. Any other question MUST show over the page or the dialog that it was asked from.
 - The window MUST save or export only when asked, ask before saving and before quitting with unsaved changes, and never change a file by opening it.
 
 ## Wording
