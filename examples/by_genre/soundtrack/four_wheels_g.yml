@@ -74,20 +74,35 @@ patterns:
     octave: [~, ~, ~, ~, 3, ~, ~, ~, ~, ~, ~, ~, 3, ~, ~, 3]
     velocity: [~, ~, ~, ~, 84, ~, ~, ~, ~, ~, ~, ~, 84, ~, ~, 84]
   - name: bass
-    steps: 16
+    steps: 64
     group: bass
     step_size: 1/16
-    degree: [1, ~, 1, 1, ~, 1, ~, 1, 1, ~, 7, 1, ~, 1, 1, ~]
-    octave: [2, ~, 2, 2, ~, 3, ~, 2, 2, ~, 1, 2, ~, 2, 3, ~]
-    velocity: [118, ~, 104, 111, ~, 101, ~, 101, 109, ~, 104, 111, ~, 101, 104, ~]
+    degree: [1, ~, 1, 1, ~, 1, ~, 1, 1, ~, 7, 1, ~, 1, 1, ~, 1, ~, 1, 1, ~, 1, ~, 1, 1, ~, 7, 1, ~, 1, 1, ~, 6, ~, 6, 6, ~, 6, ~, 6, 6, ~, 5, 6, ~, 6, 6, ~, 7, ~, 7, 7, ~, 7, ~, 7, 7, ~, 6, 7, ~, 7, 7, ~]
+    octave: [2, ~, 2, 2, ~, 3, ~, 2, 2, ~, 1, 2, ~, 2, 3, ~, 2, ~, 2, 2, ~, 3, ~, 2, 2, ~, 1, 2, ~, 2, 3, ~, 2, ~, 2, 2, ~, 3, ~, 2, 2, ~, 2, 2, ~, 2, 3, ~, 2, ~, 2, 2, ~, 3, ~, 2, 2, ~, 2, 2, ~, 2, 3, ~]
+    velocity: [118, ~, 104, 111, ~, 101, ~, 101, 109, ~, 104, 111, ~, 101, 104, ~, 118, ~, 104, 111, ~, 101, ~, 101, 109, ~, 104, 111, ~, 101, 104, ~, 118, ~, 104, 111, ~, 101, ~, 101, 109, ~, 104, 111, ~, 101, 104, ~, 118, ~, 104, 111, ~, 101, ~, 101, 109, ~, 104, 111, ~, 101, 104, ~]
+  - name: bass-2
+    steps: 64
+    group: bass
+    step_size: 1/16
+    degree: [4, ~, 4, 4, ~, 4, ~, 4, 4, ~, 3, 4, ~, 4, 4, ~, 1, ~, 1, 1, ~, 1, ~, 1, 1, ~, 7, 1, ~, 1, 1, ~, 4, ~, 4, 4, ~, 4, ~, 4, 4, ~, 3, 4, ~, 4, 4, ~, 5, ~, 5, 5, ~, 5, ~, 5, 5, ~, 4, 5, ~, 5, 5, ~]
+    octave: [2, ~, 2, 2, ~, 3, ~, 2, 2, ~, 2, 2, ~, 2, 3, ~, 2, ~, 2, 2, ~, 3, ~, 2, 2, ~, 1, 2, ~, 2, 3, ~, 2, ~, 2, 2, ~, 3, ~, 2, 2, ~, 2, 2, ~, 2, 3, ~, 2, ~, 2, 2, ~, 3, ~, 2, 2, ~, 2, 2, ~, 2, 3, ~]
+    velocity: [118, ~, 104, 111, ~, 101, ~, 101, 109, ~, 104, 111, ~, 101, 104, ~, 118, ~, 104, 111, ~, 101, ~, 101, 109, ~, 104, 111, ~, 101, 104, ~, 118, ~, 104, 111, ~, 101, ~, 101, 109, ~, 104, 111, ~, 101, 104, ~, 118, ~, 104, 111, ~, 101, ~, 101, 109, ~, 104, 111, ~, 101, 104, ~]
   - name: stab
-    steps: 8
+    steps: 32
     group: brass
     step_size: 1/8
-    degree: [~, ~, 1, ~, ~, ~, 1, ~]
-    octave: [~, ~, 4, ~, ~, ~, 4, ~]
-    chord: [~, ~, "3", ~, ~, ~, "3", ~]
-    velocity: [~, ~, 92, ~, ~, ~, 92, ~]
+    degree: [~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 1, ~, ~, ~, 1, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 5, ~, ~, ~, 5, ~]
+    octave: [~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~]
+    chord: [~, ~, "3", ~, ~, ~, "3", ~, ~, ~, "3", ~, ~, ~, "3", ~, ~, ~, "3", ~, ~, ~, "3", ~, ~, ~, M, ~, ~, ~, M, ~]
+    velocity: [~, ~, 92, ~, ~, ~, 92, ~, ~, ~, 92, ~, ~, ~, 92, ~, ~, ~, 92, ~, ~, ~, 92, ~, ~, ~, 92, ~, ~, ~, 92, ~]
+  - name: stab-2
+    steps: 32
+    group: brass
+    step_size: 1/8
+    degree: [~, ~, 1, ~, ~, ~, 1, ~, ~, ~, 1, ~, ~, ~, 1, ~, ~, ~, 6, ~, ~, ~, 6, ~, ~, ~, 7, ~, ~, ~, 7, ~]
+    octave: [~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~]
+    chord: [~, ~, "3", ~, ~, ~, "3", ~, ~, ~, "3", ~, ~, ~, "3", ~, ~, ~, "3", ~, ~, ~, "3", ~, ~, ~, "3", ~, ~, ~, "3", ~]
+    velocity: [~, ~, 92, ~, ~, ~, 92, ~, ~, ~, 92, ~, ~, ~, 92, ~, ~, ~, 92, ~, ~, ~, 92, ~, ~, ~, 92, ~, ~, ~, 92, ~]
   - name: hook
     steps: 64
     group: lead
@@ -154,55 +169,55 @@ songs:
       - [3, 2, { patterns: [snare], loop: true }]
       - [3, 3, { patterns: [hat], loop: true }]
       - [3, 4, { patterns: [clap], loop: true }]
-      - [3, 5, { patterns: [bass], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }]
+      - [3, 5, { patterns: [bass], loop: true }]
       - [3, 7, { patterns: [hook], loop: true }]
       - [4, 1, { patterns: [kick], repeat: 8 }]
       - [4, 2, { patterns: [snare], loop: true }]
       - [4, 3, { patterns: [hat], loop: true }]
       - [4, 4, { patterns: [clap], loop: true }]
-      - [4, 5, { patterns: [bass], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 1, 4, 5], qualities: [~, ~, ~, M] } } }]
-      - [4, 6, { patterns: [stab], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 1, 4, 5], qualities: [~, ~, ~, M] } } }]
+      - [4, 5, { patterns: [bass-2], loop: true }]
+      - [4, 6, { patterns: [stab], loop: true }]
       - [4, 8, { patterns: [second], loop: true }]
       - [5, 1, { patterns: [kick], repeat: 8 }]
       - [5, 2, { patterns: [snare], loop: true }]
       - [5, 3, { patterns: [hat], loop: true }]
       - [5, 4, { patterns: [clap], loop: true }]
-      - [5, 5, { patterns: [bass], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }]
-      - [5, 6, { patterns: [stab], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }]
+      - [5, 5, { patterns: [bass], loop: true }]
+      - [5, 6, { patterns: [stab-2], loop: true }]
       - [5, 7, { patterns: [hook], loop: true }]
       - [6, 1, { patterns: [kick], repeat: 16 }]
       - [6, 2, { patterns: [snare], loop: true }]
       - [6, 3, { patterns: [hat], loop: true }]
       - [6, 4, { patterns: [clap], loop: true }]
-      - [6, 5, { patterns: [bass], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }]
-      - [6, 6, { patterns: [stab], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }]
+      - [6, 5, { patterns: [bass], loop: true }]
+      - [6, 6, { patterns: [stab-2], loop: true }]
       - [6, 9, { patterns: [bells], loop: true }]
       - [6, 8, { patterns: [second], loop: true }]
       - [7, 1, { patterns: [kick], repeat: 8 }]
       - [7, 2, { patterns: [snare], loop: true }]
       - [7, 3, { patterns: [hat], loop: true }]
       - [7, 4, { patterns: [clap], loop: true }]
-      - [7, 5, { patterns: [bass], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }]
-      - [7, 6, { patterns: [stab], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }]
+      - [7, 5, { patterns: [bass], loop: true }]
+      - [7, 6, { patterns: [stab-2], loop: true }]
       - [7, 7, { patterns: [hook], loop: true }]
       - [8, 1, { patterns: [kick], repeat: 8 }]
       - [8, 2, { patterns: [snare], loop: true }]
       - [8, 3, { patterns: [hat], loop: true }]
       - [8, 4, { patterns: [clap], loop: true }]
-      - [8, 5, { patterns: [bass], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }]
+      - [8, 5, { patterns: [bass], loop: true }]
       - [9, 1, { patterns: [kick], repeat: 8 }]
       - [9, 2, { patterns: [snare], loop: true }]
       - [9, 3, { patterns: [hat], loop: true }]
       - [9, 4, { patterns: [clap], loop: true }]
-      - [9, 5, { patterns: [bass], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 1, 4, 5], qualities: [~, ~, ~, M] } } }]
-      - [9, 6, { patterns: [stab], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 1, 4, 5], qualities: [~, ~, ~, M] } } }]
+      - [9, 5, { patterns: [bass-2], loop: true }]
+      - [9, 6, { patterns: [stab], loop: true }]
       - [9, 8, { patterns: [second], loop: true }]
       - [9, 9, { patterns: [second], loop: true }]
       - [10, 1, { patterns: [kick], repeat: 12 }]
       - [10, 2, { patterns: [snare], loop: true }]
       - [10, 3, { patterns: [hat], loop: true }]
       - [10, 4, { patterns: [clap], loop: true }]
-      - [10, 5, { patterns: [bass], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }]
-      - [10, 6, { patterns: [stab], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }]
+      - [10, 5, { patterns: [bass], loop: true }]
+      - [10, 6, { patterns: [stab-2], loop: true }]
       - [10, 7, { patterns: [hook], loop: true }]
       - [10, 9, { patterns: [bells], loop: true }]

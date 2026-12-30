@@ -83,27 +83,60 @@ patterns:
     octave: [3, ~, ~, 3, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
     velocity: [86, ~, ~, 73, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
   - name: gallop
-    steps: 16
+    steps: 128
     group: bass
     step_size: 1/16
-    degree: [1, ~, 1, 1, 1, ~, 1, 1, 1, ~, 1, 1, 1, ~, 1, 1]
-    octave: [2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2]
-    velocity: [112, ~, 96, 93, 100, ~, 96, 93, 103, ~, 96, 93, 100, ~, 96, 93]
+    degree: [1, ~, 1, 1, 1, ~, 1, 1, 1, ~, 1, 1, 1, ~, 1, 1, 1, ~, 1, 1, 1, ~, 1, 1, 1, ~, 1, 1, 1, ~, 1, 1, 7, ~, 7, 7, 7, ~, 7, 7, 7, ~, 7, 7, 7, ~, 7, 7, 7, ~, 7, 7, 7, ~, 7, 7, 7, ~, 7, 7, 7, ~, 7, 7, 6, ~, 6, 6, 6, ~, 6, 6, 6, ~, 6, 6, 6, ~, 6, 6, 6, ~, 6, 6, 6, ~, 6, 6, 6, ~, 6, 6, 6, ~, 6, 6, 5, ~, 5, 5, 5, ~, 5, 5, 5, ~, 5, 5, 5, ~, 5, 5, 5, ~, 5, 5, 5, ~, 5, 5, 5, ~, 5, 5, 5, ~, 5, 5]
+    accidental: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, b, ~, b, b, b, ~, b, b, b, ~, b, b, b, ~, b, b, b, ~, b, b, b, ~, b, b, b, ~, b, b, b, ~, b, b, b, ~, b, b, b, ~, b, b, b, ~, b, b, b, ~, b, b, b, ~, b, b, b, ~, b, b, b, ~, b, b, b, ~, b, b, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
+    octave: [2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2]
+    velocity: [112, ~, 96, 93, 100, ~, 96, 93, 103, ~, 96, 93, 100, ~, 96, 93, 112, ~, 96, 93, 100, ~, 96, 93, 103, ~, 96, 93, 100, ~, 96, 93, 112, ~, 96, 93, 100, ~, 96, 93, 103, ~, 96, 93, 100, ~, 96, 93, 112, ~, 96, 93, 100, ~, 96, 93, 103, ~, 96, 93, 100, ~, 96, 93, 112, ~, 96, 93, 100, ~, 96, 93, 103, ~, 96, 93, 100, ~, 96, 93, 112, ~, 96, 93, 100, ~, 96, 93, 103, ~, 96, 93, 100, ~, 96, 93, 112, ~, 96, 93, 100, ~, 96, 93, 103, ~, 96, 93, 100, ~, 96, 93, 112, ~, 96, 93, 100, ~, 96, 93, 103, ~, 96, 93, 100, ~, 96, 93]
+  - name: gallop-2
+    steps: 128
+    group: bass
+    step_size: 1/16
+    degree: [4, ~, 4, 4, 4, ~, 4, 4, 4, ~, 4, 4, 4, ~, 4, 4, 4, ~, 4, 4, 4, ~, 4, 4, 4, ~, 4, 4, 4, ~, 4, 4, 1, ~, 1, 1, 1, ~, 1, 1, 1, ~, 1, 1, 1, ~, 1, 1, 1, ~, 1, 1, 1, ~, 1, 1, 1, ~, 1, 1, 1, ~, 1, 1, 4, ~, 4, 4, 4, ~, 4, 4, 4, ~, 4, 4, 4, ~, 4, 4, 4, ~, 4, 4, 4, ~, 4, 4, 4, ~, 4, 4, 4, ~, 4, 4, 5, ~, 5, 5, 5, ~, 5, 5, 5, ~, 5, 5, 5, ~, 5, 5, 5, ~, 5, 5, 5, ~, 5, 5, 5, ~, 5, 5, 5, ~, 5, 5]
+    octave: [2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2, 2, ~, 2, 2]
+    velocity: [112, ~, 96, 93, 100, ~, 96, 93, 103, ~, 96, 93, 100, ~, 96, 93, 112, ~, 96, 93, 100, ~, 96, 93, 103, ~, 96, 93, 100, ~, 96, 93, 112, ~, 96, 93, 100, ~, 96, 93, 103, ~, 96, 93, 100, ~, 96, 93, 112, ~, 96, 93, 100, ~, 96, 93, 103, ~, 96, 93, 100, ~, 96, 93, 112, ~, 96, 93, 100, ~, 96, 93, 103, ~, 96, 93, 100, ~, 96, 93, 112, ~, 96, 93, 100, ~, 96, 93, 103, ~, 96, 93, 100, ~, 96, 93, 112, ~, 96, 93, 100, ~, 96, 93, 103, ~, 96, 93, 100, ~, 96, 93, 112, ~, 96, 93, 100, ~, 96, 93, 103, ~, 96, 93, 100, ~, 96, 93]
   - name: chip
-    steps: 16
+    steps: 64
     group: chip
     step_size: 1/16
-    degree: [1, 3, 5, 1, 1, 3, 5, 1, 1, 3, 5, 1, 1, 3, 5, 1]
-    octave: [5, 5, 5, 6, 5, 5, 5, 6, 5, 5, 5, 6, 5, 5, 5, 6]
-    velocity: [70, 51, 54, 51, 58, 51, 54, 51, 61, 51, 54, 51, 58, 51, 54, 51]
+    degree: [1, 3, 5, 1, 1, 3, 5, 1, 1, 3, 5, 1, 1, 3, 5, 1, 7, 2, 4, 7, 7, 2, 4, 7, 7, 2, 4, 7, 7, 2, 4, 7, 6, 1, 3, 6, 6, 1, 3, 6, 6, 1, 3, 6, 6, 1, 3, 6, 5, 7, 2, 5, 5, 7, 2, 5, 5, 7, 2, 5, 5, 7, 2, 5]
+    accidental: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, b, ~, ~, b, b, ~, ~, b, b, ~, ~, b, b, ~, ~, b, b, ~, b, b, b, ~, b, b, b, ~, b, b, b, ~, b, b, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
+    octave: [5, 5, 5, 6, 5, 5, 5, 6, 5, 5, 5, 6, 5, 5, 5, 6, 5, 6, 6, 6, 5, 6, 6, 6, 5, 6, 6, 6, 5, 6, 6, 6, 5, 6, 6, 6, 5, 6, 6, 6, 5, 6, 6, 6, 5, 6, 6, 6, 5, 5, 6, 6, 5, 5, 6, 6, 5, 5, 6, 6, 5, 5, 6, 6]
+    velocity: [70, 51, 54, 51, 58, 51, 54, 51, 61, 51, 54, 51, 58, 51, 54, 51, 70, 51, 54, 51, 58, 51, 54, 51, 61, 51, 54, 51, 58, 51, 54, 51, 70, 51, 54, 51, 58, 51, 54, 51, 61, 51, 54, 51, 58, 51, 54, 51, 70, 51, 54, 51, 58, 51, 54, 51, 61, 51, 54, 51, 58, 51, 54, 51]
+  - name: chip-2
+    steps: 128
+    group: chip
+    step_size: 1/16
+    degree: [1, 3, 5, 1, 1, 3, 5, 1, 1, 3, 5, 1, 1, 3, 5, 1, 1, 3, 5, 1, 1, 3, 5, 1, 1, 3, 5, 1, 1, 3, 5, 1, 7, 2, 4, 7, 7, 2, 4, 7, 7, 2, 4, 7, 7, 2, 4, 7, 7, 2, 4, 7, 7, 2, 4, 7, 7, 2, 4, 7, 7, 2, 4, 7, 6, 1, 3, 6, 6, 1, 3, 6, 6, 1, 3, 6, 6, 1, 3, 6, 6, 1, 3, 6, 6, 1, 3, 6, 6, 1, 3, 6, 6, 1, 3, 6, 5, 7, 2, 5, 5, 7, 2, 5, 5, 7, 2, 5, 5, 7, 2, 5, 5, 7, 2, 5, 5, 7, 2, 5, 5, 7, 2, 5, 5, 7, 2, 5]
+    accidental: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, b, ~, ~, b, b, ~, ~, b, b, ~, ~, b, b, ~, ~, b, b, ~, ~, b, b, ~, ~, b, b, ~, ~, b, b, ~, ~, b, b, ~, b, b, b, ~, b, b, b, ~, b, b, b, ~, b, b, b, ~, b, b, b, ~, b, b, b, ~, b, b, b, ~, b, b, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
+    octave: [5, 5, 5, 6, 5, 5, 5, 6, 5, 5, 5, 6, 5, 5, 5, 6, 5, 5, 5, 6, 5, 5, 5, 6, 5, 5, 5, 6, 5, 5, 5, 6, 5, 6, 6, 6, 5, 6, 6, 6, 5, 6, 6, 6, 5, 6, 6, 6, 5, 6, 6, 6, 5, 6, 6, 6, 5, 6, 6, 6, 5, 6, 6, 6, 5, 6, 6, 6, 5, 6, 6, 6, 5, 6, 6, 6, 5, 6, 6, 6, 5, 6, 6, 6, 5, 6, 6, 6, 5, 6, 6, 6, 5, 6, 6, 6, 5, 5, 6, 6, 5, 5, 6, 6, 5, 5, 6, 6, 5, 5, 6, 6, 5, 5, 6, 6, 5, 5, 6, 6, 5, 5, 6, 6, 5, 5, 6, 6]
+    velocity: [70, 51, 54, 51, 58, 51, 54, 51, 61, 51, 54, 51, 58, 51, 54, 51, 70, 51, 54, 51, 58, 51, 54, 51, 61, 51, 54, 51, 58, 51, 54, 51, 70, 51, 54, 51, 58, 51, 54, 51, 61, 51, 54, 51, 58, 51, 54, 51, 70, 51, 54, 51, 58, 51, 54, 51, 61, 51, 54, 51, 58, 51, 54, 51, 70, 51, 54, 51, 58, 51, 54, 51, 61, 51, 54, 51, 58, 51, 54, 51, 70, 51, 54, 51, 58, 51, 54, 51, 61, 51, 54, 51, 58, 51, 54, 51, 70, 51, 54, 51, 58, 51, 54, 51, 61, 51, 54, 51, 58, 51, 54, 51, 70, 51, 54, 51, 58, 51, 54, 51, 61, 51, 54, 51, 58, 51, 54, 51]
+  - name: chip-3
+    steps: 128
+    group: chip
+    step_size: 1/16
+    degree: [4, 6, 1, 4, 4, 6, 1, 4, 4, 6, 1, 4, 4, 6, 1, 4, 4, 6, 1, 4, 4, 6, 1, 4, 4, 6, 1, 4, 4, 6, 1, 4, 1, 3, 5, 1, 1, 3, 5, 1, 1, 3, 5, 1, 1, 3, 5, 1, 1, 3, 5, 1, 1, 3, 5, 1, 1, 3, 5, 1, 1, 3, 5, 1, 4, 6, 1, 4, 4, 6, 1, 4, 4, 6, 1, 4, 4, 6, 1, 4, 4, 6, 1, 4, 4, 6, 1, 4, 4, 6, 1, 4, 4, 6, 1, 4, 5, 7, 2, 5, 5, 7, 2, 5, 5, 7, 2, 5, 5, 7, 2, 5, 5, 7, 2, 5, 5, 7, 2, 5, 5, 7, 2, 5, 5, 7, 2, 5]
+    octave: [5, 5, 6, 6, 5, 5, 6, 6, 5, 5, 6, 6, 5, 5, 6, 6, 5, 5, 6, 6, 5, 5, 6, 6, 5, 5, 6, 6, 5, 5, 6, 6, 5, 5, 5, 6, 5, 5, 5, 6, 5, 5, 5, 6, 5, 5, 5, 6, 5, 5, 5, 6, 5, 5, 5, 6, 5, 5, 5, 6, 5, 5, 5, 6, 5, 5, 6, 6, 5, 5, 6, 6, 5, 5, 6, 6, 5, 5, 6, 6, 5, 5, 6, 6, 5, 5, 6, 6, 5, 5, 6, 6, 5, 5, 6, 6, 5, 5, 6, 6, 5, 5, 6, 6, 5, 5, 6, 6, 5, 5, 6, 6, 5, 5, 6, 6, 5, 5, 6, 6, 5, 5, 6, 6, 5, 5, 6, 6]
+    velocity: [70, 51, 54, 51, 58, 51, 54, 51, 61, 51, 54, 51, 58, 51, 54, 51, 70, 51, 54, 51, 58, 51, 54, 51, 61, 51, 54, 51, 58, 51, 54, 51, 70, 51, 54, 51, 58, 51, 54, 51, 61, 51, 54, 51, 58, 51, 54, 51, 70, 51, 54, 51, 58, 51, 54, 51, 61, 51, 54, 51, 58, 51, 54, 51, 70, 51, 54, 51, 58, 51, 54, 51, 61, 51, 54, 51, 58, 51, 54, 51, 70, 51, 54, 51, 58, 51, 54, 51, 61, 51, 54, 51, 58, 51, 54, 51, 70, 51, 54, 51, 58, 51, 54, 51, 61, 51, 54, 51, 58, 51, 54, 51, 70, 51, 54, 51, 58, 51, 54, 51, 61, 51, 54, 51, 58, 51, 54, 51]
   - name: low
-    steps: 8
+    steps: 32
     group: bass
     step_size: 1/8
-    degree: [1, ~, ~, ~, ~, ~, ~, ~]
-    octave: [2, ~, ~, ~, ~, ~, ~, ~]
-    velocity: [98, ~, ~, ~, ~, ~, ~, ~]
-    tie: [false, true, true, true, true, true, true, true]
+    degree: [1, ~, ~, ~, ~, ~, ~, ~, 7, ~, ~, ~, ~, ~, ~, ~, 6, ~, ~, ~, ~, ~, ~, ~, 5, ~, ~, ~, ~, ~, ~, ~]
+    accidental: [~, ~, ~, ~, ~, ~, ~, ~, b, ~, ~, ~, ~, ~, ~, ~, b, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
+    octave: [2, ~, ~, ~, ~, ~, ~, ~, 2, ~, ~, ~, ~, ~, ~, ~, 2, ~, ~, ~, ~, ~, ~, ~, 2, ~, ~, ~, ~, ~, ~, ~]
+    velocity: [98, ~, ~, ~, ~, ~, ~, ~, 98, ~, ~, ~, ~, ~, ~, ~, 98, ~, ~, ~, ~, ~, ~, ~, 98, ~, ~, ~, ~, ~, ~, ~]
+    tie: [false, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true]
+  - name: low-2
+    steps: 32
+    group: bass
+    step_size: 1/8
+    degree: [1, ~, ~, ~, ~, ~, ~, ~, 7, ~, ~, ~, ~, ~, ~, ~, 6, ~, ~, ~, ~, ~, ~, ~, 5, ~, ~, ~, ~, ~, ~, ~]
+    octave: [2, ~, ~, ~, ~, ~, ~, ~, 2, ~, ~, ~, ~, ~, ~, ~, 2, ~, ~, ~, ~, ~, ~, ~, 2, ~, ~, ~, ~, ~, ~, ~]
+    velocity: [98, ~, ~, ~, ~, ~, ~, ~, 98, ~, ~, ~, ~, ~, ~, ~, 98, ~, ~, ~, ~, ~, ~, ~, 98, ~, ~, ~, ~, ~, ~, ~]
+    tie: [false, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true]
   - name: fanfare
     steps: 32
     group: lead
@@ -156,19 +189,21 @@ patterns:
     velocity: [92, ~, 80, ~, 83, ~, ~, 76, 92, ~, 80, ~, 83, ~, ~, ~, 92, ~, 80, ~, 83, ~, ~, 76, 92, ~, 80, ~, 83, ~, ~, ~, 92, ~, 80, ~, 83, ~, 80, ~, 92, ~, ~, 76, 83, ~, ~, ~, 92, ~, 80, ~, 83, ~, 80, ~, 92, ~, ~, ~, 83, ~, ~, ~]
     tie: [false, true, false, true, false, true, true, false, false, true, false, true, false, true, true, true, false, true, false, true, false, true, true, false, false, true, false, true, false, true, true, true, false, true, false, true, false, true, false, true, false, true, true, false, false, true, true, true, false, true, false, true, false, true, false, true, false, true, true, true, false, true, true, true]
   - name: figure
-    steps: 16
+    steps: 64
     group: pulse
     step_size: 1/16
-    degree: [1, 5, 3, 1, 5, 3, 5, 1, 3, 5, 1, 3, 1, 5, 3, 5]
-    octave: [4, 4, 4, 5, 4, 4, 4, 4, 4, 4, 5, 5, 5, 4, 4, 4]
-    velocity: [90, 71, 74, 71, 78, 71, 74, 71, 81, 71, 74, 71, 78, 71, 74, 71]
+    degree: [1, 5, 3, 1, 5, 3, 5, 1, 3, 5, 1, 3, 1, 5, 3, 5, 7, 4, 2, 7, 4, 2, 4, 7, 2, 4, 7, 2, 7, 4, 2, 4, 6, 3, 1, 6, 3, 1, 3, 6, 1, 3, 6, 1, 6, 3, 1, 3, 5, 2, 7, 5, 2, 7, 2, 5, 7, 2, 5, 7, 5, 2, 7, 2]
+    accidental: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, "#", ~, ~, "#", ~, ~, "#", ~, ~, "#", ~, ~, "#", ~]
+    octave: [4, 4, 4, 5, 4, 4, 4, 4, 4, 4, 5, 5, 5, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 6, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 6, 5, 5, 5, 5, 4, 5, 4, 5, 5, 4, 5, 4, 4, 5, 5, 5, 5, 5, 4, 5]
+    velocity: [90, 71, 74, 71, 78, 71, 74, 71, 81, 71, 74, 71, 78, 71, 74, 71, 90, 71, 74, 71, 78, 71, 74, 71, 81, 71, 74, 71, 78, 71, 74, 71, 90, 71, 74, 71, 78, 71, 74, 71, 81, 71, 74, 71, 78, 71, 74, 71, 90, 71, 74, 71, 78, 71, 74, 71, 81, 71, 74, 71, 78, 71, 74, 71]
   - name: figure high
-    steps: 16
+    steps: 64
     group: chip
     step_size: 1/16
-    degree: [1, 5, 3, 1, 5, 3, 5, 1, 3, 5, 1, 3, 1, 5, 3, 5]
-    octave: [5, 5, 5, 6, 5, 5, 5, 5, 5, 5, 6, 6, 6, 5, 5, 5]
-    velocity: [64, 45, 48, 45, 52, 45, 48, 45, 55, 45, 48, 45, 52, 45, 48, 45]
+    degree: [1, 5, 3, 1, 5, 3, 5, 1, 3, 5, 1, 3, 1, 5, 3, 5, 7, 4, 2, 7, 4, 2, 4, 7, 2, 4, 7, 2, 7, 4, 2, 4, 6, 3, 1, 6, 3, 1, 3, 6, 1, 3, 6, 1, 6, 3, 1, 3, 5, 2, 7, 5, 2, 7, 2, 5, 7, 2, 5, 7, 5, 2, 7, 2]
+    accidental: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, "#", ~, ~, "#", ~, ~, "#", ~, ~, "#", ~, ~, "#", ~]
+    octave: [5, 5, 5, 6, 5, 5, 5, 5, 5, 5, 6, 6, 6, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 5, 6, 6, 6, 7, 6, 6, 6, 6, 5, 6, 6, 6, 6, 6, 6, 5, 6, 6, 6, 7, 6, 6, 6, 6, 5, 6, 5, 6, 6, 5, 6, 5, 5, 6, 6, 6, 6, 6, 5, 6]
+    velocity: [64, 45, 48, 45, 52, 45, 48, 45, 55, 45, 48, 45, 52, 45, 48, 45, 64, 45, 48, 45, 52, 45, 48, 45, 55, 45, 48, 45, 52, 45, 48, 45, 64, 45, 48, 45, 52, 45, 48, 45, 55, 45, 48, 45, 52, 45, 48, 45, 64, 45, 48, 45, 52, 45, 48, 45, 55, 45, 48, 45, 52, 45, 48, 45]
   - name: deep
     steps: 64
     group: hollow
@@ -258,68 +293,68 @@ songs:
     clips:
       - [1, 5, { patterns: [fanfare] }]
       - [1, 6, { patterns: [fanfare low], loop: true }]
-      - [1, 7, { patterns: [chip], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5], accidentals: [~, b, b, ~] } } }]
-      - [1, 8, { patterns: [low], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5], accidentals: [~, b, b, ~] } } }]
+      - [1, 7, { patterns: [chip], loop: true }]
+      - [1, 8, { patterns: [low], loop: true }]
       - [1, 3, { patterns: [crash], loop: true }]
       - [2, 1, { patterns: [kick], repeat: 8 }]
       - [2, 2, { patterns: [march], loop: true }]
-      - [2, 8, { patterns: [gallop], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 7, 6, 6, 5, 5], accidentals: [~, ~, b, b, b, b, ~, ~] } } }]
+      - [2, 8, { patterns: [gallop], loop: true }]
       - [2, 5, { patterns: [march a], loop: true }]
       - [2, 3, { patterns: [crash], loop: true }]
       - [3, 1, { patterns: [kick], repeat: 8 }]
       - [3, 2, { patterns: [march], loop: true }]
-      - [3, 8, { patterns: [gallop], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 7, 6, 6, 5, 5], accidentals: [~, ~, b, b, b, b, ~, ~] } } }]
+      - [3, 8, { patterns: [gallop], loop: true }]
       - [3, 5, { patterns: [march a], loop: true }]
       - [3, 6, { patterns: [march a harmony], loop: true }]
-      - [3, 7, { patterns: [chip], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 7, 6, 6, 5, 5], accidentals: [~, ~, b, b, b, b, ~, ~] } } }]
+      - [3, 7, { patterns: [chip-2], loop: true }]
       - [3, 3, { patterns: [crash], loop: true }]
       - [4, 1, { patterns: [kick], repeat: 8 }]
       - [4, 2, { patterns: [march], loop: true }]
-      - [4, 8, { patterns: [gallop], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 4, 1, 1, 4, 4, 5, 5] } } }]
+      - [4, 8, { patterns: [gallop-2], loop: true }]
       - [4, 5, { patterns: [march b], loop: true }]
       - [4, 6, { patterns: [march b harmony], loop: true }]
       - [4, 3, { patterns: [crash], loop: true }]
       - [5, 1, { patterns: [kick], repeat: 8 }]
       - [5, 2, { patterns: [march], loop: true }]
-      - [5, 8, { patterns: [gallop], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 7, 6, 6, 5, 5], accidentals: [~, ~, b, b, b, b, ~, ~] } } }]
+      - [5, 8, { patterns: [gallop], loop: true }]
       - [5, 5, { patterns: [march a], loop: true }]
       - [5, 6, { patterns: [march a harmony], loop: true }]
-      - [5, 7, { patterns: [chip], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 7, 6, 6, 5, 5], accidentals: [~, ~, b, b, b, b, ~, ~] } } }]
+      - [5, 7, { patterns: [chip-2], loop: true }]
       - [5, 3, { patterns: [crash], loop: true }]
       - [6, 5, { patterns: [stairs] }]
-      - [7, 10, { patterns: [figure], repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5], qualities: [~, ~, ~, M] } } }]
-      - [7, 8, { patterns: [low], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5], qualities: [~, ~, ~, M] } } }]
-      - [8, 10, { patterns: [figure], repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5], qualities: [~, ~, ~, M] } } }]
-      - [8, 8, { patterns: [low], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5], qualities: [~, ~, ~, M] } } }]
+      - [7, 10, { patterns: [figure], repeat: 2 }]
+      - [7, 8, { patterns: [low-2], loop: true }]
+      - [8, 10, { patterns: [figure], repeat: 2 }]
+      - [8, 8, { patterns: [low-2], loop: true }]
       - [8, 9, { patterns: [deep], loop: true }]
       - [8, 4, { patterns: [heart], loop: true }]
-      - [9, 10, { patterns: [figure], repeat: 16, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5], qualities: [~, ~, ~, M] } } }]
-      - [9, 7, { patterns: [figure high], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5], qualities: [~, ~, ~, M] } } }]
-      - [9, 8, { patterns: [low], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5], qualities: [~, ~, ~, M] } } }]
+      - [9, 10, { patterns: [figure], repeat: 4 }]
+      - [9, 7, { patterns: [figure high], loop: true }]
+      - [9, 8, { patterns: [low-2], loop: true }]
       - [9, 9, { patterns: [deep], loop: true }]
       - [9, 6, { patterns: [deep high], loop: true }]
       - [9, 4, { patterns: [heart], loop: true }]
       - [10, 5, { patterns: [climb] }]
       - [11, 1, { patterns: [kick], repeat: 8 }]
       - [11, 2, { patterns: [march], loop: true }]
-      - [11, 8, { patterns: [gallop], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 7, 6, 6, 5, 5], accidentals: [~, ~, b, b, b, b, ~, ~] } } }]
+      - [11, 8, { patterns: [gallop], loop: true }]
       - [11, 5, { patterns: [march a], loop: true }]
       - [11, 6, { patterns: [march a harmony], loop: true }]
-      - [11, 7, { patterns: [chip], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 7, 6, 6, 5, 5], accidentals: [~, ~, b, b, b, b, ~, ~] } } }]
+      - [11, 7, { patterns: [chip-2], loop: true }]
       - [11, 3, { patterns: [crash], loop: true }]
       - [12, 1, { patterns: [kick], repeat: 8 }]
       - [12, 2, { patterns: [march], loop: true }]
-      - [12, 8, { patterns: [gallop], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 4, 1, 1, 4, 4, 5, 5] } } }]
+      - [12, 8, { patterns: [gallop-2], loop: true }]
       - [12, 5, { patterns: [march b], loop: true }]
       - [12, 6, { patterns: [march b harmony], loop: true }]
-      - [12, 7, { patterns: [chip], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 4, 1, 1, 4, 4, 5, 5] } } }]
+      - [12, 7, { patterns: [chip-3], loop: true }]
       - [12, 3, { patterns: [crash], loop: true }]
       - [13, 1, { patterns: [kick], repeat: 8 }]
       - [13, 2, { patterns: [march], loop: true }]
-      - [13, 8, { patterns: [gallop], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 7, 6, 6, 5, 5], accidentals: [~, ~, b, b, b, b, ~, ~] } } }]
+      - [13, 8, { patterns: [gallop], loop: true }]
       - [13, 5, { patterns: [march a], loop: true }]
       - [13, 6, { patterns: [march a harmony], loop: true }]
-      - [13, 7, { patterns: [chip], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 7, 6, 6, 5, 5], accidentals: [~, ~, b, b, b, b, ~, ~] } } }]
+      - [13, 7, { patterns: [chip-2], loop: true }]
       - [13, 3, { patterns: [crash], loop: true }]
       - [14, 5, { patterns: [last] }]
       - [14, 8, { patterns: [last bass], loop: true }]

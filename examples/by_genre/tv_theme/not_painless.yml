@@ -3,7 +3,7 @@ title: Not painless
 description: |-
   a gentle, wistful guitar theme
 
-  A verse on iv VII III i, twice, a progression moving one bar of picking; a refrain on VI VII v i, iv
+  A verse on iv VII III i, twice, under one bar of picking moved to each chord; a refrain on VI VII v i, iv
   VII i; the tune's lines each answered; about a minute, as a theme runs.
 
   Subgenre: a folk ballad of about 1970 used as a television theme, played without its words. Drums:
@@ -61,29 +61,53 @@ patterns:
     octave: [3, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
     velocity: [70, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
   - name: pick
-    steps: 8
+    steps: 32
     group: guitar
     step_size: 1/8
-    degree: [1, 5, 1, 3, 5, 1, 3, 1]
-    octave: [3, 3, 4, 4, 3, 4, 4, 4]
-    velocity: [92, 76, 80, 76, 83, 76, 80, 76]
+    degree: [4, 1, 4, 6, 1, 4, 6, 4, 7, 4, 7, 2, 4, 7, 2, 7, 3, 7, 3, 5, 7, 3, 5, 3, 1, 5, 1, 3, 5, 1, 3, 1]
+    octave: [3, 4, 4, 4, 4, 4, 4, 4, 3, 4, 4, 5, 4, 4, 5, 4, 3, 3, 4, 4, 3, 4, 4, 4, 3, 3, 4, 4, 3, 4, 4, 4]
+    velocity: [92, 76, 80, 76, 83, 76, 80, 76, 92, 76, 80, 76, 83, 76, 80, 76, 92, 76, 80, 76, 83, 76, 80, 76, 92, 76, 80, 76, 83, 76, 80, 76]
+  - name: pick-2
+    steps: 64
+    group: guitar
+    step_size: 1/8
+    degree: [6, 3, 6, 1, 3, 6, 1, 6, 7, 4, 7, 2, 4, 7, 2, 7, 5, 2, 5, 7, 2, 5, 7, 5, 1, 5, 1, 3, 5, 1, 3, 1, 4, 1, 4, 6, 1, 4, 6, 4, 7, 4, 7, 2, 4, 7, 2, 7, 1, 5, 1, 3, 5, 1, 3, 1, 1, 5, 1, 3, 5, 1, 3, 1]
+    octave: [3, 4, 4, 5, 4, 4, 5, 4, 3, 4, 4, 5, 4, 4, 5, 4, 3, 4, 4, 4, 4, 4, 4, 4, 3, 3, 4, 4, 3, 4, 4, 4, 3, 4, 4, 4, 4, 4, 4, 4, 3, 4, 4, 5, 4, 4, 5, 4, 3, 3, 4, 4, 3, 4, 4, 4, 3, 3, 4, 4, 3, 4, 4, 4]
+    velocity: [92, 76, 80, 76, 83, 76, 80, 76, 92, 76, 80, 76, 83, 76, 80, 76, 92, 76, 80, 76, 83, 76, 80, 76, 92, 76, 80, 76, 83, 76, 80, 76, 92, 76, 80, 76, 83, 76, 80, 76, 92, 76, 80, 76, 83, 76, 80, 76, 92, 76, 80, 76, 83, 76, 80, 76, 92, 76, 80, 76, 83, 76, 80, 76]
   - name: strum
-    steps: 8
+    steps: 32
     group: guitar 2
     step_size: 1/8
-    degree: [1, ~, ~, ~, ~, ~, ~, ~]
-    octave: [4, ~, ~, ~, ~, ~, ~, ~]
-    chord: ["3", ~, ~, ~, ~, ~, ~, ~]
-    velocity: [70, ~, ~, ~, ~, ~, ~, ~]
-    tie: [false, true, true, true, true, true, true, true]
+    degree: [4, ~, ~, ~, ~, ~, ~, ~, 7, ~, ~, ~, ~, ~, ~, ~, 3, ~, ~, ~, ~, ~, ~, ~, 1, ~, ~, ~, ~, ~, ~, ~]
+    octave: [4, ~, ~, ~, ~, ~, ~, ~, 4, ~, ~, ~, ~, ~, ~, ~, 4, ~, ~, ~, ~, ~, ~, ~, 4, ~, ~, ~, ~, ~, ~, ~]
+    chord: ["3", ~, ~, ~, ~, ~, ~, ~, "3", ~, ~, ~, ~, ~, ~, ~, "3", ~, ~, ~, ~, ~, ~, ~, "3", ~, ~, ~, ~, ~, ~, ~]
+    velocity: [70, ~, ~, ~, ~, ~, ~, ~, 70, ~, ~, ~, ~, ~, ~, ~, 70, ~, ~, ~, ~, ~, ~, ~, 70, ~, ~, ~, ~, ~, ~, ~]
+    tie: [false, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true]
+  - name: strum-2
+    steps: 64
+    group: guitar 2
+    step_size: 1/8
+    degree: [6, ~, ~, ~, ~, ~, ~, ~, 7, ~, ~, ~, ~, ~, ~, ~, 5, ~, ~, ~, ~, ~, ~, ~, 1, ~, ~, ~, ~, ~, ~, ~, 4, ~, ~, ~, ~, ~, ~, ~, 7, ~, ~, ~, ~, ~, ~, ~, 1, ~, ~, ~, ~, ~, ~, ~, 1, ~, ~, ~, ~, ~, ~, ~]
+    octave: [4, ~, ~, ~, ~, ~, ~, ~, 4, ~, ~, ~, ~, ~, ~, ~, 4, ~, ~, ~, ~, ~, ~, ~, 4, ~, ~, ~, ~, ~, ~, ~, 4, ~, ~, ~, ~, ~, ~, ~, 4, ~, ~, ~, ~, ~, ~, ~, 4, ~, ~, ~, ~, ~, ~, ~, 4, ~, ~, ~, ~, ~, ~, ~]
+    chord: ["3", ~, ~, ~, ~, ~, ~, ~, "3", ~, ~, ~, ~, ~, ~, ~, "3", ~, ~, ~, ~, ~, ~, ~, "3", ~, ~, ~, ~, ~, ~, ~, "3", ~, ~, ~, ~, ~, ~, ~, "3", ~, ~, ~, ~, ~, ~, ~, "3", ~, ~, ~, ~, ~, ~, ~, "3", ~, ~, ~, ~, ~, ~, ~]
+    velocity: [70, ~, ~, ~, ~, ~, ~, ~, 70, ~, ~, ~, ~, ~, ~, ~, 70, ~, ~, ~, ~, ~, ~, ~, 70, ~, ~, ~, ~, ~, ~, ~, 70, ~, ~, ~, ~, ~, ~, ~, 70, ~, ~, ~, ~, ~, ~, ~, 70, ~, ~, ~, ~, ~, ~, ~, 70, ~, ~, ~, ~, ~, ~, ~]
+    tie: [false, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true]
   - name: bass
-    steps: 8
+    steps: 64
     group: bass
     step_size: 1/8
-    degree: [1, ~, ~, ~, ~, 1, 5, ~]
-    octave: [3, ~, ~, ~, ~, 3, 2, ~]
-    velocity: [98, ~, ~, ~, ~, 82, 86, ~]
-    tie: [false, true, true, true, true, false, false, true]
+    degree: [6, ~, ~, ~, ~, 6, 3, ~, 7, ~, ~, ~, ~, 7, 4, ~, 5, ~, ~, ~, ~, 5, 2, ~, 1, ~, ~, ~, ~, 1, 5, ~, 4, ~, ~, ~, ~, 4, 1, ~, 7, ~, ~, ~, ~, 7, 4, ~, 1, ~, ~, ~, ~, 1, 5, ~, 1, ~, ~, ~, ~, 1, 5, ~]
+    octave: [3, ~, ~, ~, ~, 3, 3, ~, 3, ~, ~, ~, ~, 3, 3, ~, 3, ~, ~, ~, ~, 3, 3, ~, 3, ~, ~, ~, ~, 3, 2, ~, 3, ~, ~, ~, ~, 3, 3, ~, 3, ~, ~, ~, ~, 3, 3, ~, 3, ~, ~, ~, ~, 3, 2, ~, 3, ~, ~, ~, ~, 3, 2, ~]
+    velocity: [98, ~, ~, ~, ~, 82, 86, ~, 98, ~, ~, ~, ~, 82, 86, ~, 98, ~, ~, ~, ~, 82, 86, ~, 98, ~, ~, ~, ~, 82, 86, ~, 98, ~, ~, ~, ~, 82, 86, ~, 98, ~, ~, ~, ~, 82, 86, ~, 98, ~, ~, ~, ~, 82, 86, ~, 98, ~, ~, ~, ~, 82, 86, ~]
+    tie: [false, true, true, true, true, false, false, true, false, true, true, true, true, false, false, true, false, true, true, true, true, false, false, true, false, true, true, true, true, false, false, true, false, true, true, true, true, false, false, true, false, true, true, true, true, false, false, true, false, true, true, true, true, false, false, true, false, true, true, true, true, false, false, true]
+  - name: bass-2
+    steps: 32
+    group: bass
+    step_size: 1/8
+    degree: [4, ~, ~, ~, ~, 4, 1, ~, 7, ~, ~, ~, ~, 7, 4, ~, 3, ~, ~, ~, ~, 3, 7, ~, 1, ~, ~, ~, ~, 1, 5, ~]
+    octave: [3, ~, ~, ~, ~, 3, 3, ~, 3, ~, ~, ~, ~, 3, 3, ~, 3, ~, ~, ~, ~, 3, 2, ~, 3, ~, ~, ~, ~, 3, 2, ~]
+    velocity: [98, ~, ~, ~, ~, 82, 86, ~, 98, ~, ~, ~, ~, 82, 86, ~, 98, ~, ~, ~, ~, 82, 86, ~, 98, ~, ~, ~, ~, 82, 86, ~]
+    tie: [false, true, true, true, true, false, false, true, false, true, true, true, true, false, false, true, false, true, true, true, true, false, false, true, false, true, true, true, true, false, false, true]
   - name: verse
     steps: 64
     group: lead
@@ -140,24 +164,24 @@ songs:
       - { id: 4, name: outro }
 
     clips:
-      - [1, 4, { patterns: [pick], repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [4, 7, 3, 1] } } }]
-      - [1, 5, { patterns: [strum], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 7, 3, 1] }, accompaniment: { enabled: true, bar: [down, nothing, nothing, nothing, down, nothing, down, up], accents: [false, false, false, false, false, false, false, false], cell: 1/8, cell_unit: whole_notes, spread: 24 } } }]
+      - [1, 4, { patterns: [pick], repeat: 2 }]
+      - [1, 5, { patterns: [strum], loop: true, built_in: { accompaniment: { enabled: true, bar: [down, nothing, nothing, nothing, down, nothing, down, up], accents: [false, false, false, false, false, false, false, false], cell: 1/8, cell_unit: whole_notes, spread: 24 } } }]
       - [1, 7, { patterns: [verse], loop: true }]
-      - [2, 4, { patterns: [pick], repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 5, 1, 4, 7, 1, 1] } } }]
-      - [2, 5, { patterns: [strum], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 5, 1, 4, 7, 1, 1] }, accompaniment: { enabled: true, bar: [down, nothing, nothing, nothing, down, nothing, down, up], accents: [false, false, false, false, false, false, false, false], cell: 1/8, cell_unit: whole_notes, spread: 24 } } }]
+      - [2, 4, { patterns: [pick-2] }]
+      - [2, 5, { patterns: [strum-2], loop: true, built_in: { accompaniment: { enabled: true, bar: [down, nothing, nothing, nothing, down, nothing, down, up], accents: [false, false, false, false, false, false, false, false], cell: 1/8, cell_unit: whole_notes, spread: 24 } } }]
       - [2, 1, { patterns: [rim], loop: true }]
       - [2, 2, { patterns: [shaker], loop: true }]
       - [2, 3, { patterns: [kick], loop: true }]
-      - [2, 6, { patterns: [bass], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 5, 1, 4, 7, 1, 1] } } }]
+      - [2, 6, { patterns: [bass], loop: true }]
       - [2, 7, { patterns: [refrain], loop: true }]
       - [2, 8, { patterns: [echo], loop: true }]
-      - [3, 4, { patterns: [pick], repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [4, 7, 3, 1] } } }]
-      - [3, 5, { patterns: [strum], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 7, 3, 1] }, accompaniment: { enabled: true, bar: [down, nothing, nothing, nothing, down, nothing, down, up], accents: [false, false, false, false, false, false, false, false], cell: 1/8, cell_unit: whole_notes, spread: 24 } } }]
+      - [3, 4, { patterns: [pick] }]
+      - [3, 5, { patterns: [strum], loop: true, built_in: { accompaniment: { enabled: true, bar: [down, nothing, nothing, nothing, down, nothing, down, up], accents: [false, false, false, false, false, false, false, false], cell: 1/8, cell_unit: whole_notes, spread: 24 } } }]
       - [3, 1, { patterns: [rim], loop: true }]
       - [3, 2, { patterns: [shaker], loop: true }]
       - [3, 3, { patterns: [kick], loop: true }]
-      - [3, 6, { patterns: [bass], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 7, 3, 1] } } }]
+      - [3, 6, { patterns: [bass-2], loop: true }]
       - [3, 7, { patterns: [first line], loop: true }]
-      - [4, 4, { patterns: [pick], repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [4, 7, 3, 1] } } }]
-      - [4, 5, { patterns: [strum], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 7, 3, 1] }, accompaniment: { enabled: true, bar: [down, nothing, nothing, nothing, down, nothing, down, up], accents: [false, false, false, false, false, false, false, false], cell: 1/8, cell_unit: whole_notes, spread: 24 } } }]
+      - [4, 4, { patterns: [pick] }]
+      - [4, 5, { patterns: [strum], loop: true, built_in: { accompaniment: { enabled: true, bar: [down, nothing, nothing, nothing, down, nothing, down, up], accents: [false, false, false, false, false, false, false, false], cell: 1/8, cell_unit: whole_notes, spread: 24 } } }]
       - [4, 8, { patterns: [first line], loop: true }]

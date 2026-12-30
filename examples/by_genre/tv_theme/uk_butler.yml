@@ -61,50 +61,81 @@ patterns:
     octave: [3, ~, 3, ~, 3, ~, 3, ~, 3, ~, 3, ~, 3, ~, 3, ~]
     velocity: [48, ~, 60, ~, 42, ~, 60, ~, 45, ~, 60, ~, 42, ~, 60, ~]
   - name: two beat
-    steps: 8
+    steps: 64
     group: tuba
     step_size: 1/8
-    degree: [1, ~, ~, ~, 5, ~, ~, ~]
-    octave: [3, ~, ~, ~, 2, ~, ~, ~]
-    velocity: [96, ~, ~, ~, 87, ~, ~, ~]
+    degree: [1, ~, ~, ~, 5, ~, ~, ~, 3, ~, ~, ~, 7, ~, ~, ~, 6, ~, ~, ~, 3, ~, ~, ~, 6, ~, ~, ~, 3, ~, ~, ~, 2, ~, ~, ~, 6, ~, ~, ~, 5, ~, ~, ~, 2, ~, ~, ~, 1, ~, ~, ~, 5, ~, ~, ~, 5, ~, ~, ~, 2, ~, ~, ~]
+    octave: [3, ~, ~, ~, 2, ~, ~, ~, 3, ~, ~, ~, 2, ~, ~, ~, 3, ~, ~, ~, 3, ~, ~, ~, 3, ~, ~, ~, 3, ~, ~, ~, 3, ~, ~, ~, 2, ~, ~, ~, 3, ~, ~, ~, 3, ~, ~, ~, 3, ~, ~, ~, 2, ~, ~, ~, 3, ~, ~, ~, 3, ~, ~, ~]
+    velocity: [96, ~, ~, ~, 87, ~, ~, ~, 96, ~, ~, ~, 87, ~, ~, ~, 96, ~, ~, ~, 87, ~, ~, ~, 96, ~, ~, ~, 87, ~, ~, ~, 96, ~, ~, ~, 87, ~, ~, ~, 96, ~, ~, ~, 87, ~, ~, ~, 96, ~, ~, ~, 87, ~, ~, ~, 96, ~, ~, ~, 87, ~, ~, ~]
+  - name: two beat-2
+    steps: 64
+    group: tuba
+    step_size: 1/8
+    degree: [4, ~, ~, ~, 1, ~, ~, ~, 4, ~, ~, ~, 1, ~, ~, ~, 1, ~, ~, ~, 5, ~, ~, ~, 1, ~, ~, ~, 5, ~, ~, ~, 2, ~, ~, ~, 6, ~, ~, ~, 2, ~, ~, ~, 6, ~, ~, ~, 5, ~, ~, ~, 2, ~, ~, ~, 5, ~, ~, ~, 2, ~, ~, ~]
+    octave: [3, ~, ~, ~, 3, ~, ~, ~, 3, ~, ~, ~, 3, ~, ~, ~, 3, ~, ~, ~, 2, ~, ~, ~, 3, ~, ~, ~, 2, ~, ~, ~, 3, ~, ~, ~, 2, ~, ~, ~, 3, ~, ~, ~, 2, ~, ~, ~, 3, ~, ~, ~, 3, ~, ~, ~, 3, ~, ~, ~, 3, ~, ~, ~]
+    velocity: [96, ~, ~, ~, 87, ~, ~, ~, 96, ~, ~, ~, 87, ~, ~, ~, 96, ~, ~, ~, 87, ~, ~, ~, 96, ~, ~, ~, 87, ~, ~, ~, 96, ~, ~, ~, 87, ~, ~, ~, 96, ~, ~, ~, 87, ~, ~, ~, 96, ~, ~, ~, 87, ~, ~, ~, 96, ~, ~, ~, 87, ~, ~, ~]
   - name: oom
-    steps: 8
+    steps: 64
     group: piano low
     step_size: 1/8
-    degree: [1, ~, ~, ~, 5, ~, ~, ~]
-    octave: [4, ~, ~, ~, 3, ~, ~, ~]
-    velocity: [110, ~, ~, ~, 101, ~, ~, ~]
+    degree: [1, ~, ~, ~, 5, ~, ~, ~, 3, ~, ~, ~, 7, ~, ~, ~, 6, ~, ~, ~, 3, ~, ~, ~, 6, ~, ~, ~, 3, ~, ~, ~, 2, ~, ~, ~, 6, ~, ~, ~, 5, ~, ~, ~, 2, ~, ~, ~, 1, ~, ~, ~, 5, ~, ~, ~, 5, ~, ~, ~, 2, ~, ~, ~]
+    octave: [4, ~, ~, ~, 3, ~, ~, ~, 4, ~, ~, ~, 3, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 3, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 3, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~]
+    velocity: [110, ~, ~, ~, 101, ~, ~, ~, 110, ~, ~, ~, 101, ~, ~, ~, 110, ~, ~, ~, 101, ~, ~, ~, 110, ~, ~, ~, 101, ~, ~, ~, 110, ~, ~, ~, 101, ~, ~, ~, 110, ~, ~, ~, 101, ~, ~, ~, 110, ~, ~, ~, 101, ~, ~, ~, 110, ~, ~, ~, 101, ~, ~, ~]
+  - name: oom-2
+    steps: 64
+    group: piano low
+    step_size: 1/8
+    degree: [4, ~, ~, ~, 1, ~, ~, ~, 4, ~, ~, ~, 1, ~, ~, ~, 1, ~, ~, ~, 5, ~, ~, ~, 1, ~, ~, ~, 5, ~, ~, ~, 2, ~, ~, ~, 6, ~, ~, ~, 2, ~, ~, ~, 6, ~, ~, ~, 5, ~, ~, ~, 2, ~, ~, ~, 5, ~, ~, ~, 2, ~, ~, ~]
+    octave: [4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 3, ~, ~, ~, 4, ~, ~, ~, 3, ~, ~, ~, 4, ~, ~, ~, 3, ~, ~, ~, 4, ~, ~, ~, 3, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~]
+    velocity: [110, ~, ~, ~, 101, ~, ~, ~, 110, ~, ~, ~, 101, ~, ~, ~, 110, ~, ~, ~, 101, ~, ~, ~, 110, ~, ~, ~, 101, ~, ~, ~, 110, ~, ~, ~, 101, ~, ~, ~, 110, ~, ~, ~, 101, ~, ~, ~, 110, ~, ~, ~, 101, ~, ~, ~, 110, ~, ~, ~, 101, ~, ~, ~]
   - name: pah
-    steps: 8
+    steps: 64
     group: piano
     step_size: 1/8
-    degree: [~, ~, 1, ~, ~, ~, 1, ~]
-    octave: [~, ~, 4, ~, ~, ~, 4, ~]
-    chord: [~, ~, "3", ~, ~, ~, "3", ~]
-    velocity: [~, ~, 88, ~, ~, ~, 88, ~]
+    degree: [~, ~, 1, ~, ~, ~, 1, ~, ~, ~, 3, ~, ~, ~, 3, ~, ~, ~, 6, ~, ~, ~, 6, ~, ~, ~, 6, ~, ~, ~, 6, ~, ~, ~, 2, ~, ~, ~, 2, ~, ~, ~, 5, ~, ~, ~, 5, ~, ~, ~, 1, ~, ~, ~, 1, ~, ~, ~, 5, ~, ~, ~, 5, ~]
+    octave: [~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~]
+    chord: [~, ~, "3", ~, ~, ~, "3", ~, ~, ~, M, ~, ~, ~, M, ~, ~, ~, M, ~, ~, ~, M, ~, ~, ~, M, ~, ~, ~, M, ~, ~, ~, M, ~, ~, ~, M, ~, ~, ~, "3", ~, ~, ~, "3", ~, ~, ~, "3", ~, ~, ~, "3", ~, ~, ~, "3", ~, ~, ~, "3", ~]
+    velocity: [~, ~, 88, ~, ~, ~, 88, ~, ~, ~, 88, ~, ~, ~, 88, ~, ~, ~, 88, ~, ~, ~, 88, ~, ~, ~, 88, ~, ~, ~, 88, ~, ~, ~, 88, ~, ~, ~, 88, ~, ~, ~, 88, ~, ~, ~, 88, ~, ~, ~, 88, ~, ~, ~, 88, ~, ~, ~, 88, ~, ~, ~, 88, ~]
+  - name: pah-2
+    steps: 64
+    group: piano
+    step_size: 1/8
+    degree: [~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 1, ~, ~, ~, 1, ~, ~, ~, 1, ~, ~, ~, 1, ~, ~, ~, 2, ~, ~, ~, 2, ~, ~, ~, 2, ~, ~, ~, 2, ~, ~, ~, 5, ~, ~, ~, 5, ~, ~, ~, 5, ~, ~, ~, 5, ~]
+    octave: [~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~]
+    chord: [~, ~, "3", ~, ~, ~, "3", ~, ~, ~, "3", ~, ~, ~, "3", ~, ~, ~, "3", ~, ~, ~, "3", ~, ~, ~, "3", ~, ~, ~, "3", ~, ~, ~, M, ~, ~, ~, M, ~, ~, ~, M, ~, ~, ~, M, ~, ~, ~, "3", ~, ~, ~, "3", ~, ~, ~, "3", ~, ~, ~, "3", ~]
+    velocity: [~, ~, 88, ~, ~, ~, 88, ~, ~, ~, 88, ~, ~, ~, 88, ~, ~, ~, 88, ~, ~, ~, 88, ~, ~, ~, 88, ~, ~, ~, 88, ~, ~, ~, 88, ~, ~, ~, 88, ~, ~, ~, 88, ~, ~, ~, 88, ~, ~, ~, 88, ~, ~, ~, 88, ~, ~, ~, 88, ~, ~, ~, 88, ~]
   - name: rag
-    steps: 16
+    steps: 128
     group: piano high
     step_size: 1/16
-    degree: [3, 5, 1, ~, 5, 1, ~, 5, 3, 5, 1, ~, 5, 1, ~, ~]
-    octave: [5, 5, 6, ~, 5, 6, ~, 5, 5, 5, 6, ~, 5, 6, ~, ~]
-    velocity: [112, 93, 96, ~, 100, 93, ~, 93, 103, 93, 96, ~, 100, 93, ~, ~]
-    tie: [false, false, false, true, false, false, true, false, false, false, false, true, false, false, false, false]
+    degree: [3, 5, 1, ~, 5, 1, ~, 5, 3, 5, 1, ~, 5, 1, ~, ~, 5, 7, 3, ~, 7, 3, ~, 7, 5, 7, 3, ~, 7, 3, ~, ~, 1, 3, 6, ~, 3, 6, ~, 3, 1, 3, 6, ~, 3, 6, ~, ~, 1, 3, 6, ~, 3, 6, ~, 3, 1, 3, 6, ~, 3, 6, ~, ~, 4, 6, 2, ~, 6, 2, ~, 6, 4, 6, 2, ~, 6, 2, ~, ~, 7, 2, 5, ~, 2, 5, ~, 2, 7, 2, 5, ~, 2, 5, ~, ~, 3, 5, 1, ~, 5, 1, ~, 5, 3, 5, 1, ~, 5, 1, ~, ~, 7, 2, 5, ~, 2, 5, ~, 2, 7, 2, 5, ~, 2, 5, ~, ~]
+    accidental: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, "#", ~, ~, ~, ~, ~, ~, ~, "#", ~, ~, ~, ~, ~, ~, ~, "#", ~, ~, ~, ~, ~, ~, ~, "#", ~, ~, ~, ~, ~, ~, ~, "#", ~, ~, ~, ~, ~, ~, ~, "#", ~, ~, ~, ~, ~, ~, ~, "#", ~, ~, ~, ~, ~, ~, ~, "#", ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
+    octave: [5, 5, 6, ~, 5, 6, ~, 5, 5, 5, 6, ~, 5, 6, ~, ~, 5, 5, 6, ~, 5, 6, ~, 5, 5, 5, 6, ~, 5, 6, ~, ~, 6, 6, 6, ~, 6, 6, ~, 6, 6, 6, 6, ~, 6, 6, ~, ~, 6, 6, 6, ~, 6, 6, ~, 6, 6, 6, 6, ~, 6, 6, ~, ~, 5, 5, 6, ~, 5, 6, ~, 5, 5, 5, 6, ~, 5, 6, ~, ~, 5, 6, 6, ~, 6, 6, ~, 6, 5, 6, 6, ~, 6, 6, ~, ~, 5, 5, 6, ~, 5, 6, ~, 5, 5, 5, 6, ~, 5, 6, ~, ~, 5, 6, 6, ~, 6, 6, ~, 6, 5, 6, 6, ~, 6, 6, ~, ~]
+    velocity: [112, 93, 96, ~, 100, 93, ~, 93, 103, 93, 96, ~, 100, 93, ~, ~, 112, 93, 96, ~, 100, 93, ~, 93, 103, 93, 96, ~, 100, 93, ~, ~, 112, 93, 96, ~, 100, 93, ~, 93, 103, 93, 96, ~, 100, 93, ~, ~, 112, 93, 96, ~, 100, 93, ~, 93, 103, 93, 96, ~, 100, 93, ~, ~, 112, 93, 96, ~, 100, 93, ~, 93, 103, 93, 96, ~, 100, 93, ~, ~, 112, 93, 96, ~, 100, 93, ~, 93, 103, 93, 96, ~, 100, 93, ~, ~, 112, 93, 96, ~, 100, 93, ~, 93, 103, 93, 96, ~, 100, 93, ~, ~, 112, 93, 96, ~, 100, 93, ~, 93, 103, 93, 96, ~, 100, 93, ~, ~]
+    tie: [false, false, false, true, false, false, true, false, false, false, false, true, false, false, false, false, false, false, false, true, false, false, true, false, false, false, false, true, false, false, false, false, false, false, false, true, false, false, true, false, false, false, false, true, false, false, false, false, false, false, false, true, false, false, true, false, false, false, false, true, false, false, false, false, false, false, false, true, false, false, true, false, false, false, false, true, false, false, false, false, false, false, false, true, false, false, true, false, false, false, false, true, false, false, false, false, false, false, false, true, false, false, true, false, false, false, false, true, false, false, false, false, false, false, false, true, false, false, true, false, false, false, false, true, false, false, false, false]
   - name: fill
-    steps: 16
+    steps: 128
     group: piano high
     step_size: 1/16
-    degree: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 5, 6, 1, ~, 6, 5]
-    octave: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 5, 5, 6, ~, 5, 5]
-    velocity: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 86, 83, 90, ~, 86, 83]
-    tie: [false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false]
+    degree: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 5, 6, 1, ~, 6, 5, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 7, 1, 3, ~, 1, 7, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 3, 4, 6, ~, 4, 3, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 3, 4, 6, ~, 4, 3, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 6, 7, 2, ~, 7, 6, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 2, 3, 5, ~, 3, 2, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 5, 6, 1, ~, 6, 5, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 2, 3, 5, ~, 3, 2]
+    octave: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 5, 5, 6, ~, 5, 5, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 5, 6, 6, ~, 6, 5, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 6, 6, 6, ~, 6, 6, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 6, 6, 6, ~, 6, 6, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 5, 5, 6, ~, 5, 5, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 6, 6, 6, ~, 6, 6, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 5, 5, 6, ~, 5, 5, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 6, 6, 6, ~, 6, 6]
+    velocity: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 86, 83, 90, ~, 86, 83, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 86, 83, 90, ~, 86, 83, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 86, 83, 90, ~, 86, 83, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 86, 83, 90, ~, 86, 83, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 86, 83, 90, ~, 86, 83, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 86, 83, 90, ~, 86, 83, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 86, 83, 90, ~, 86, 83, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 86, 83, 90, ~, 86, 83]
+    tie: [false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false]
+  - name: fill-2
+    steps: 128
+    group: piano high
+    step_size: 1/16
+    degree: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 1, 2, 4, ~, 2, 1, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 1, 2, 4, ~, 2, 1, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 5, 6, 1, ~, 6, 5, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 5, 6, 1, ~, 6, 5, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 6, 7, 2, ~, 7, 6, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 6, 7, 2, ~, 7, 6, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 2, 3, 5, ~, 3, 2, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 2, 3, 5, ~, 3, 2]
+    octave: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 6, 6, 6, ~, 6, 6, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 6, 6, 6, ~, 6, 6, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 5, 5, 6, ~, 5, 5, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 5, 5, 6, ~, 5, 5, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 5, 5, 6, ~, 5, 5, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 5, 5, 6, ~, 5, 5, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 6, 6, 6, ~, 6, 6, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 6, 6, 6, ~, 6, 6]
+    velocity: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 86, 83, 90, ~, 86, 83, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 86, 83, 90, ~, 86, 83, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 86, 83, 90, ~, 86, 83, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 86, 83, 90, ~, 86, 83, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 86, 83, 90, ~, 86, 83, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 86, 83, 90, ~, 86, 83, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 86, 83, 90, ~, 86, 83, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 86, 83, 90, ~, 86, 83]
+    tie: [false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false]
   - name: lick
-    steps: 8
+    steps: 64
     group: clarinet
     step_size: 1/8
-    degree: [~, ~, ~, ~, ~, 5, 6, 1]
-    octave: [~, ~, ~, ~, ~, 5, 5, 6]
-    velocity: [~, ~, ~, ~, ~, 80, 84, 80]
+    degree: [~, ~, ~, ~, ~, 1, 2, 4, ~, ~, ~, ~, ~, 1, 2, 4, ~, ~, ~, ~, ~, 5, 6, 1, ~, ~, ~, ~, ~, 5, 6, 1, ~, ~, ~, ~, ~, 6, 7, 2, ~, ~, ~, ~, ~, 6, 7, 2, ~, ~, ~, ~, ~, 2, 3, 5, ~, ~, ~, ~, ~, 2, 3, 5]
+    octave: [~, ~, ~, ~, ~, 6, 6, 6, ~, ~, ~, ~, ~, 6, 6, 6, ~, ~, ~, ~, ~, 5, 5, 6, ~, ~, ~, ~, ~, 5, 5, 6, ~, ~, ~, ~, ~, 5, 5, 6, ~, ~, ~, ~, ~, 5, 5, 6, ~, ~, ~, ~, ~, 6, 6, 6, ~, ~, ~, ~, ~, 6, 6, 6]
+    velocity: [~, ~, ~, ~, ~, 80, 84, 80, ~, ~, ~, ~, ~, 80, 84, 80, ~, ~, ~, ~, ~, 80, 84, 80, ~, ~, ~, ~, ~, 80, 84, 80, ~, ~, ~, ~, ~, 80, 84, 80, ~, ~, ~, ~, ~, 80, 84, 80, ~, ~, ~, ~, ~, 80, 84, 80, ~, ~, ~, ~, ~, 80, 84, 80]
   - name: a
     steps: 64
     group: lead
@@ -149,29 +180,29 @@ songs:
     clips:
       - [1, 1, { patterns: [kick], repeat: 16 }]
       - [1, 2, { patterns: [brush], loop: true }]
-      - [1, 4, { patterns: [oom], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 3, 6, 6, 2, 5, 1, 5], qualities: [~, dom7, dom7, dom7, dom7, dom7, ~, dom7] } } }]
-      - [1, 5, { patterns: [pah], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 3, 6, 6, 2, 5, 1, 5], qualities: [~, dom7, dom7, dom7, dom7, dom7, ~, dom7] } } }]
-      - [1, 6, { patterns: [fill], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 3, 6, 6, 2, 5, 1, 5], qualities: [~, dom7, dom7, dom7, dom7, dom7, ~, dom7] } } }]
-      - [1, 3, { patterns: [two beat], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 3, 6, 6, 2, 5, 1, 5], qualities: [~, dom7, dom7, dom7, dom7, dom7, ~, dom7] } } }]
+      - [1, 4, { patterns: [oom], loop: true }]
+      - [1, 5, { patterns: [pah], loop: true }]
+      - [1, 6, { patterns: [fill], loop: true }]
+      - [1, 3, { patterns: [two beat], loop: true }]
       - [1, 8, { patterns: [a], loop: true }]
       - [2, 1, { patterns: [kick], repeat: 8 }]
       - [2, 2, { patterns: [brush], loop: true }]
-      - [2, 4, { patterns: [oom], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 4, 1, 1, 2, 2, 5, 5], qualities: [~, ~, ~, ~, dom7, dom7, dom7, dom7] } } }]
-      - [2, 5, { patterns: [pah], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 4, 1, 1, 2, 2, 5, 5], qualities: [~, ~, ~, ~, dom7, dom7, dom7, dom7] } } }]
-      - [2, 6, { patterns: [fill], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 4, 1, 1, 2, 2, 5, 5], qualities: [~, ~, ~, ~, dom7, dom7, dom7, dom7] } } }]
-      - [2, 3, { patterns: [two beat], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 4, 1, 1, 2, 2, 5, 5], qualities: [~, ~, ~, ~, dom7, dom7, dom7, dom7] } } }]
+      - [2, 4, { patterns: [oom-2], loop: true }]
+      - [2, 5, { patterns: [pah-2], loop: true }]
+      - [2, 6, { patterns: [fill-2], loop: true }]
+      - [2, 3, { patterns: [two beat-2], loop: true }]
       - [2, 8, { patterns: [b], loop: true }]
-      - [2, 7, { patterns: [lick], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 4, 1, 1, 2, 2, 5, 5], qualities: [~, ~, ~, ~, dom7, dom7, dom7, dom7] } } }]
+      - [2, 7, { patterns: [lick], loop: true }]
       - [3, 1, { patterns: [kick], repeat: 8 }]
       - [3, 2, { patterns: [brush], loop: true }]
-      - [3, 4, { patterns: [oom], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 3, 6, 6, 2, 5, 1, 5], qualities: [~, dom7, dom7, dom7, dom7, dom7, ~, dom7] } } }]
-      - [3, 5, { patterns: [pah], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 3, 6, 6, 2, 5, 1, 5], qualities: [~, dom7, dom7, dom7, dom7, dom7, ~, dom7] } } }]
-      - [3, 6, { patterns: [fill], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 3, 6, 6, 2, 5, 1, 5], qualities: [~, dom7, dom7, dom7, dom7, dom7, ~, dom7] } } }]
-      - [3, 3, { patterns: [two beat], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 3, 6, 6, 2, 5, 1, 5], qualities: [~, dom7, dom7, dom7, dom7, dom7, ~, dom7] } } }]
+      - [3, 4, { patterns: [oom], loop: true }]
+      - [3, 5, { patterns: [pah], loop: true }]
+      - [3, 6, { patterns: [fill], loop: true }]
+      - [3, 3, { patterns: [two beat], loop: true }]
       - [3, 8, { patterns: [a], loop: true }]
       - [4, 1, { patterns: [kick], repeat: 4 }]
       - [4, 2, { patterns: [brush], loop: true }]
-      - [4, 4, { patterns: [oom], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 3, 6, 6, 2, 5, 1, 5], qualities: [~, dom7, dom7, dom7, dom7, dom7, ~, dom7] } } }]
-      - [4, 5, { patterns: [pah], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 3, 6, 6, 2, 5, 1, 5], qualities: [~, dom7, dom7, dom7, dom7, dom7, ~, dom7] } } }]
-      - [4, 6, { patterns: [rag], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 3, 6, 6, 2, 5, 1, 5], qualities: [~, dom7, dom7, dom7, dom7, dom7, ~, dom7] } } }]
-      - [4, 3, { patterns: [two beat], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 3, 6, 6, 2, 5, 1, 5], qualities: [~, dom7, dom7, dom7, dom7, dom7, ~, dom7] } } }]
+      - [4, 4, { patterns: [oom], loop: true }]
+      - [4, 5, { patterns: [pah], loop: true }]
+      - [4, 6, { patterns: [rag], loop: true }]
+      - [4, 3, { patterns: [two beat], loop: true }]

@@ -130,7 +130,7 @@ fn a_line_crosses_the_overview_as_the_pattern_plays() {
 /// A pattern whose steps all fit has the frame around all of it (12).
 #[test]
 fn a_pattern_that_fits_whole_has_the_frame_around_all_of_it() {
-    let mut reader = on_clips_roll(test_window(), BASS, CHORUS);
+    let mut reader = on_clips_roll(window_with_bass_of_a_bar(), BASS, CHORUS);
     reader.send(UiUserInput::Room(NARROW_ROOM));
     let shown = roll(&reader);
     let overview = shown.overview().expect("the overview");

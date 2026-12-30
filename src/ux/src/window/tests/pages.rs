@@ -713,7 +713,7 @@ fn j_on_a_sidebar_row_opens_its_page() {
 fn a_click_and_the_arrows_move_the_sidebars_cursor() {
     let mut reader = UiDescriptionReader::new();
     // Two patterns of one group, the second under the first.
-    let (first, second) = ("bounce", "drive");
+    let (first, second) = ("bounce-3", "drive");
     assert_eq!(reader.sidebar_cursor(), None, "no row is chosen before a click or an arrow");
     assert!(reader.click(second, UiClickCount::Single));
     assert_eq!(reader.sidebar_cursor(), Some(Focus::Row(ListRowId::new(second))));

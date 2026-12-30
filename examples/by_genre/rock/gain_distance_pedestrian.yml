@@ -116,12 +116,20 @@ patterns:
     octave: [2, ~, ~, 2, ~, ~, 3, ~, ~, 2, ~, 2, ~, 2, 2, ~]
     velocity: [118, ~, ~, 111, ~, ~, 111, ~, ~, 101, ~, 111, ~, 101, 104, ~]
   - name: bass
-    steps: 16
+    steps: 128
     group: bass
     step_size: 1/16
-    degree: [1, ~, ~, 1, ~, ~, 1, ~, ~, 5, ~, 5, ~, 6, 5, ~]
-    octave: [2, ~, ~, 2, ~, ~, 3, ~, ~, 2, ~, 2, ~, 2, 2, ~]
-    velocity: [118, ~, ~, 111, ~, ~, 111, ~, ~, 101, ~, 111, ~, 101, 104, ~]
+    degree: [4, ~, ~, 4, ~, ~, 4, ~, ~, 1, ~, 1, ~, 2, 1, ~, 4, ~, ~, 4, ~, ~, 4, ~, ~, 1, ~, 1, ~, 2, 1, ~, 1, ~, ~, 1, ~, ~, 1, ~, ~, 5, ~, 5, ~, 6, 5, ~, 1, ~, ~, 1, ~, ~, 1, ~, ~, 5, ~, 5, ~, 6, 5, ~, 4, ~, ~, 4, ~, ~, 4, ~, ~, 1, ~, 1, ~, 2, 1, ~, 4, ~, ~, 4, ~, ~, 4, ~, ~, 1, ~, 1, ~, 2, 1, ~, 5, ~, ~, 5, ~, ~, 5, ~, ~, 2, ~, 2, ~, 3, 2, ~, 5, ~, ~, 5, ~, ~, 5, ~, ~, 2, ~, 2, ~, 3, 2, ~]
+    octave: [2, ~, ~, 2, ~, ~, 3, ~, ~, 3, ~, 3, ~, 3, 3, ~, 2, ~, ~, 2, ~, ~, 3, ~, ~, 3, ~, 3, ~, 3, 3, ~, 2, ~, ~, 2, ~, ~, 3, ~, ~, 2, ~, 2, ~, 2, 2, ~, 2, ~, ~, 2, ~, ~, 3, ~, ~, 2, ~, 2, ~, 2, 2, ~, 2, ~, ~, 2, ~, ~, 3, ~, ~, 3, ~, 3, ~, 3, 3, ~, 2, ~, ~, 2, ~, ~, 3, ~, ~, 3, ~, 3, ~, 3, 3, ~, 2, ~, ~, 2, ~, ~, 3, ~, ~, 3, ~, 3, ~, 3, 3, ~, 2, ~, ~, 2, ~, ~, 3, ~, ~, 3, ~, 3, ~, 3, 3, ~]
+    velocity: [118, ~, ~, 111, ~, ~, 111, ~, ~, 101, ~, 111, ~, 101, 104, ~, 118, ~, ~, 111, ~, ~, 111, ~, ~, 101, ~, 111, ~, 101, 104, ~, 118, ~, ~, 111, ~, ~, 111, ~, ~, 101, ~, 111, ~, 101, 104, ~, 118, ~, ~, 111, ~, ~, 111, ~, ~, 101, ~, 111, ~, 101, 104, ~, 118, ~, ~, 111, ~, ~, 111, ~, ~, 101, ~, 111, ~, 101, 104, ~, 118, ~, ~, 111, ~, ~, 111, ~, ~, 101, ~, 111, ~, 101, 104, ~, 118, ~, ~, 111, ~, ~, 111, ~, ~, 101, ~, 111, ~, 101, 104, ~, 118, ~, ~, 111, ~, ~, 111, ~, ~, 101, ~, 111, ~, 101, 104, ~]
+  - name: bass-2
+    steps: 64
+    group: bass
+    step_size: 1/16
+    degree: [7, ~, ~, 7, ~, ~, 7, ~, ~, 4, ~, 4, ~, 5, 4, ~, 4, ~, ~, 4, ~, ~, 4, ~, ~, 1, ~, 1, ~, 2, 1, ~, 1, ~, ~, 1, ~, ~, 1, ~, ~, 5, ~, 5, ~, 6, 5, ~, 1, ~, ~, 1, ~, ~, 1, ~, ~, 5, ~, 5, ~, 6, 5, ~]
+    accidental: [b, ~, ~, b, ~, ~, b, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
+    octave: [2, ~, ~, 2, ~, ~, 3, ~, ~, 3, ~, 3, ~, 3, 3, ~, 2, ~, ~, 2, ~, ~, 3, ~, ~, 3, ~, 3, ~, 3, 3, ~, 2, ~, ~, 2, ~, ~, 3, ~, ~, 2, ~, 2, ~, 2, 2, ~, 2, ~, ~, 2, ~, ~, 3, ~, ~, 2, ~, 2, ~, 2, 2, ~]
+    velocity: [118, ~, ~, 111, ~, ~, 111, ~, ~, 101, ~, 111, ~, 101, 104, ~, 118, ~, ~, 111, ~, ~, 111, ~, ~, 101, ~, 111, ~, 101, 104, ~, 118, ~, ~, 111, ~, ~, 111, ~, ~, 101, ~, 111, ~, 101, 104, ~, 118, ~, ~, 111, ~, ~, 111, ~, ~, 101, ~, 111, ~, 101, 104, ~]
   - name: scratch
     steps: 16
     group: scratch
@@ -130,15 +138,42 @@ patterns:
     octave: [~, 4, ~, 4, ~, ~, 4, ~, ~, 4, ~, 4, ~, ~, 4, ~]
     chord: [~, "3", ~, "3", ~, ~, "3", ~, ~, "3", ~, "3", ~, ~, "3", ~]
     velocity: [~, 64, ~, 75, ~, ~, 75, ~, ~, 64, ~, 75, ~, ~, 67, ~]
+  - name: scratch-2
+    steps: 128
+    group: scratch
+    step_size: 1/16
+    degree: [~, 4, ~, 4, ~, ~, 4, ~, ~, 4, ~, 4, ~, ~, 4, ~, ~, 4, ~, 4, ~, ~, 4, ~, ~, 4, ~, 4, ~, ~, 4, ~, ~, 1, ~, 1, ~, ~, 1, ~, ~, 1, ~, 1, ~, ~, 1, ~, ~, 1, ~, 1, ~, ~, 1, ~, ~, 1, ~, 1, ~, ~, 1, ~, ~, 4, ~, 4, ~, ~, 4, ~, ~, 4, ~, 4, ~, ~, 4, ~, ~, 4, ~, 4, ~, ~, 4, ~, ~, 4, ~, 4, ~, ~, 4, ~, ~, 5, ~, 5, ~, ~, 5, ~, ~, 5, ~, 5, ~, ~, 5, ~, ~, 5, ~, 5, ~, ~, 5, ~, ~, 5, ~, 5, ~, ~, 5, ~]
+    octave: [~, 4, ~, 4, ~, ~, 4, ~, ~, 4, ~, 4, ~, ~, 4, ~, ~, 4, ~, 4, ~, ~, 4, ~, ~, 4, ~, 4, ~, ~, 4, ~, ~, 4, ~, 4, ~, ~, 4, ~, ~, 4, ~, 4, ~, ~, 4, ~, ~, 4, ~, 4, ~, ~, 4, ~, ~, 4, ~, 4, ~, ~, 4, ~, ~, 4, ~, 4, ~, ~, 4, ~, ~, 4, ~, 4, ~, ~, 4, ~, ~, 4, ~, 4, ~, ~, 4, ~, ~, 4, ~, 4, ~, ~, 4, ~, ~, 4, ~, 4, ~, ~, 4, ~, ~, 4, ~, 4, ~, ~, 4, ~, ~, 4, ~, 4, ~, ~, 4, ~, ~, 4, ~, 4, ~, ~, 4, ~]
+    chord: [~, "3", ~, "3", ~, ~, "3", ~, ~, "3", ~, "3", ~, ~, "3", ~, ~, "3", ~, "3", ~, ~, "3", ~, ~, "3", ~, "3", ~, ~, "3", ~, ~, "3", ~, "3", ~, ~, "3", ~, ~, "3", ~, "3", ~, ~, "3", ~, ~, "3", ~, "3", ~, ~, "3", ~, ~, "3", ~, "3", ~, ~, "3", ~, ~, "3", ~, "3", ~, ~, "3", ~, ~, "3", ~, "3", ~, ~, "3", ~, ~, "3", ~, "3", ~, ~, "3", ~, ~, "3", ~, "3", ~, ~, "3", ~, ~, "3", ~, "3", ~, ~, "3", ~, ~, "3", ~, "3", ~, ~, "3", ~, ~, "3", ~, "3", ~, ~, "3", ~, ~, "3", ~, "3", ~, ~, "3", ~]
+    velocity: [~, 64, ~, 75, ~, ~, 75, ~, ~, 64, ~, 75, ~, ~, 67, ~, ~, 64, ~, 75, ~, ~, 75, ~, ~, 64, ~, 75, ~, ~, 67, ~, ~, 64, ~, 75, ~, ~, 75, ~, ~, 64, ~, 75, ~, ~, 67, ~, ~, 64, ~, 75, ~, ~, 75, ~, ~, 64, ~, 75, ~, ~, 67, ~, ~, 64, ~, 75, ~, ~, 75, ~, ~, 64, ~, 75, ~, ~, 67, ~, ~, 64, ~, 75, ~, ~, 75, ~, ~, 64, ~, 75, ~, ~, 67, ~, ~, 64, ~, 75, ~, ~, 75, ~, ~, 64, ~, 75, ~, ~, 67, ~, ~, 64, ~, 75, ~, ~, 75, ~, ~, 64, ~, 75, ~, ~, 67, ~]
+  - name: scratch-3
+    steps: 64
+    group: scratch
+    step_size: 1/16
+    degree: [~, 7, ~, 7, ~, ~, 7, ~, ~, 7, ~, 7, ~, ~, 7, ~, ~, 4, ~, 4, ~, ~, 4, ~, ~, 4, ~, 4, ~, ~, 4, ~, ~, 1, ~, 1, ~, ~, 1, ~, ~, 1, ~, 1, ~, ~, 1, ~, ~, 1, ~, 1, ~, ~, 1, ~, ~, 1, ~, 1, ~, ~, 1, ~]
+    accidental: [~, b, ~, b, ~, ~, b, ~, ~, b, ~, b, ~, ~, b, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
+    octave: [~, 4, ~, 4, ~, ~, 4, ~, ~, 4, ~, 4, ~, ~, 4, ~, ~, 4, ~, 4, ~, ~, 4, ~, ~, 4, ~, 4, ~, ~, 4, ~, ~, 4, ~, 4, ~, ~, 4, ~, ~, 4, ~, 4, ~, ~, 4, ~, ~, 4, ~, 4, ~, ~, 4, ~, ~, 4, ~, 4, ~, ~, 4, ~]
+    chord: [~, M, ~, M, ~, ~, M, ~, ~, M, ~, M, ~, ~, M, ~, ~, "3", ~, "3", ~, ~, "3", ~, ~, "3", ~, "3", ~, ~, "3", ~, ~, "3", ~, "3", ~, ~, "3", ~, ~, "3", ~, "3", ~, ~, "3", ~, ~, "3", ~, "3", ~, ~, "3", ~, ~, "3", ~, "3", ~, ~, "3", ~]
+    velocity: [~, 64, ~, 75, ~, ~, 75, ~, ~, 64, ~, 75, ~, ~, 67, ~, ~, 64, ~, 75, ~, ~, 75, ~, ~, 64, ~, 75, ~, ~, 67, ~, ~, 64, ~, 75, ~, ~, 75, ~, ~, 64, ~, 75, ~, ~, 67, ~, ~, 64, ~, 75, ~, ~, 75, ~, ~, 64, ~, 75, ~, ~, 67, ~]
   - name: chords
-    steps: 8
+    steps: 64
     group: guitar
     step_size: 1/8
-    degree: [1, ~, ~, ~, 1, ~, 1, ~]
-    octave: [3, ~, ~, ~, 3, ~, 3, ~]
-    chord: ["3", ~, ~, ~, "3", ~, "3", ~]
-    velocity: [108, ~, ~, ~, 102, ~, 105, ~]
-    tie: [false, true, true, false, false, false, false, true]
+    degree: [4, ~, ~, ~, 4, ~, 4, ~, 4, ~, ~, ~, 4, ~, 4, ~, 1, ~, ~, ~, 1, ~, 1, ~, 1, ~, ~, ~, 1, ~, 1, ~, 4, ~, ~, ~, 4, ~, 4, ~, 4, ~, ~, ~, 4, ~, 4, ~, 5, ~, ~, ~, 5, ~, 5, ~, 5, ~, ~, ~, 5, ~, 5, ~]
+    octave: [3, ~, ~, ~, 3, ~, 3, ~, 3, ~, ~, ~, 3, ~, 3, ~, 3, ~, ~, ~, 3, ~, 3, ~, 3, ~, ~, ~, 3, ~, 3, ~, 3, ~, ~, ~, 3, ~, 3, ~, 3, ~, ~, ~, 3, ~, 3, ~, 3, ~, ~, ~, 3, ~, 3, ~, 3, ~, ~, ~, 3, ~, 3, ~]
+    chord: ["3", ~, ~, ~, "3", ~, "3", ~, "3", ~, ~, ~, "3", ~, "3", ~, "3", ~, ~, ~, "3", ~, "3", ~, "3", ~, ~, ~, "3", ~, "3", ~, "3", ~, ~, ~, "3", ~, "3", ~, "3", ~, ~, ~, "3", ~, "3", ~, "3", ~, ~, ~, "3", ~, "3", ~, "3", ~, ~, ~, "3", ~, "3", ~]
+    velocity: [108, ~, ~, ~, 102, ~, 105, ~, 108, ~, ~, ~, 102, ~, 105, ~, 108, ~, ~, ~, 102, ~, 105, ~, 108, ~, ~, ~, 102, ~, 105, ~, 108, ~, ~, ~, 102, ~, 105, ~, 108, ~, ~, ~, 102, ~, 105, ~, 108, ~, ~, ~, 102, ~, 105, ~, 108, ~, ~, ~, 102, ~, 105, ~]
+    tie: [false, true, true, false, false, false, false, true, false, true, true, false, false, false, false, true, false, true, true, false, false, false, false, true, false, true, true, false, false, false, false, true, false, true, true, false, false, false, false, true, false, true, true, false, false, false, false, true, false, true, true, false, false, false, false, true, false, true, true, false, false, false, false, true]
+  - name: chords-2
+    steps: 32
+    group: guitar
+    step_size: 1/8
+    degree: [7, ~, ~, ~, 7, ~, 7, ~, 4, ~, ~, ~, 4, ~, 4, ~, 1, ~, ~, ~, 1, ~, 1, ~, 1, ~, ~, ~, 1, ~, 1, ~]
+    accidental: [b, ~, ~, ~, b, ~, b, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
+    octave: [3, ~, ~, ~, 3, ~, 3, ~, 3, ~, ~, ~, 3, ~, 3, ~, 3, ~, ~, ~, 3, ~, 3, ~, 3, ~, ~, ~, 3, ~, 3, ~]
+    chord: [M, ~, ~, ~, M, ~, M, ~, "3", ~, ~, ~, "3", ~, "3", ~, "3", ~, ~, ~, "3", ~, "3", ~, "3", ~, ~, ~, "3", ~, "3", ~]
+    velocity: [108, ~, ~, ~, 102, ~, 105, ~, 108, ~, ~, ~, 102, ~, 105, ~, 108, ~, ~, ~, 102, ~, 105, ~, 108, ~, ~, ~, 102, ~, 105, ~]
+    tie: [false, true, true, false, false, false, false, true, false, true, true, false, false, false, false, true, false, true, true, false, false, false, false, true, false, true, true, false, false, false, false, true]
   - name: verse tune
     steps: 64
     group: lead
@@ -247,9 +282,9 @@ songs:
       - [3, 4, { patterns: [open], loop: true }]
       - [3, 5, { patterns: [tamb], loop: true }]
       - [3, 6, { patterns: [crash], loop: true }]
-      - [3, 9, { patterns: [bass], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 4, 1, 1, 4, 4, 5, 5] } } }]
-      - [3, 7, { patterns: [chords], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 4, 1, 1, 4, 4, 5, 5] } } }]
-      - [3, 8, { patterns: [scratch], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 4, 1, 1, 4, 4, 5, 5] } } }]
+      - [3, 9, { patterns: [bass], loop: true }]
+      - [3, 7, { patterns: [chords], loop: true }]
+      - [3, 8, { patterns: [scratch-2], loop: true }]
       - [3, 10, { patterns: [chorus tune], loop: true }]
       - [3, 11, { patterns: [chorus below], loop: true }]
       - [4, 1, { patterns: [kick], repeat: 4 }]
@@ -273,9 +308,9 @@ songs:
       - [6, 4, { patterns: [open], loop: true }]
       - [6, 5, { patterns: [tamb], loop: true }]
       - [6, 6, { patterns: [crash], loop: true }]
-      - [6, 9, { patterns: [bass], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 4, 1, 1, 4, 4, 5, 5] } } }]
-      - [6, 7, { patterns: [chords], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 4, 1, 1, 4, 4, 5, 5] } } }]
-      - [6, 8, { patterns: [scratch], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 4, 1, 1, 4, 4, 5, 5] } } }]
+      - [6, 9, { patterns: [bass], loop: true }]
+      - [6, 7, { patterns: [chords], loop: true }]
+      - [6, 8, { patterns: [scratch-2], loop: true }]
       - [6, 10, { patterns: [chorus tune], loop: true }]
       - [6, 11, { patterns: [chorus below], loop: true }]
       - [7, 1, { patterns: [kick], repeat: 8 }]
@@ -292,9 +327,9 @@ songs:
       - [8, 4, { patterns: [open], loop: true }]
       - [8, 5, { patterns: [tamb], loop: true }]
       - [8, 6, { patterns: [crash], loop: true }]
-      - [8, 9, { patterns: [bass], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 4, 1, 1, 4, 4, 5, 5] } } }]
-      - [8, 7, { patterns: [chords], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 4, 1, 1, 4, 4, 5, 5] } } }]
-      - [8, 8, { patterns: [scratch], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 4, 1, 1, 4, 4, 5, 5] } } }]
+      - [8, 9, { patterns: [bass], loop: true }]
+      - [8, 7, { patterns: [chords], loop: true }]
+      - [8, 8, { patterns: [scratch-2], loop: true }]
       - [8, 10, { patterns: [chorus tune], loop: true }]
       - [8, 11, { patterns: [chorus below], loop: true }]
       - [9, 1, { patterns: [kick], repeat: 16 }]
@@ -302,9 +337,9 @@ songs:
       - [9, 3, { patterns: [hat], loop: true }]
       - [9, 4, { patterns: [open], loop: true }]
       - [9, 5, { patterns: [tamb], loop: true }]
-      - [9, 9, { patterns: [bass], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [7, 4, 1, 1], accidentals: [b, ~, ~, ~], qualities: [M, ~, ~, ~] } } }]
-      - [9, 7, { patterns: [chords], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [7, 4, 1, 1], accidentals: [b, ~, ~, ~], qualities: [M, ~, ~, ~] } } }]
-      - [9, 8, { patterns: [scratch], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [7, 4, 1, 1], accidentals: [b, ~, ~, ~], qualities: [M, ~, ~, ~] } } }]
+      - [9, 9, { patterns: [bass-2], loop: true }]
+      - [9, 7, { patterns: [chords-2], loop: true }]
+      - [9, 8, { patterns: [scratch-3], loop: true }]
       - [9, 12, { patterns: [slide], loop: true }]
       - [9, 13, { patterns: [slide above], loop: true }]
       - [10, 1, { patterns: [kick], repeat: 4 }]

@@ -1,18 +1,16 @@
 version: 1.0.591
 title: Blues chords
 description: |-
-  a twelve-bar shuffle blues in G from one-bar patterns
+  a twelve-bar shuffle blues in G
 
   Blues chords: a shuffle blues at 96 beats a minute in G, six choruses of twelve bars, where
-  the walking bass, the comping chords and the riff are each one bar long, written over chord I
-  and played through a twelve-bar Progression.
+  the walking bass, the comping chords and the riff each play one bar moved to every chord.
   Run it with: llamatron examples/learning/07_blues_chords.yml
 
   A blues needs a dominant seventh on I, IV and V, which no scale's own chords give. The comp
-  writes its chord as dom7 on G, G B D F, and the F, which isn't in G major, keeps its distance
-  from the scale note below it as the progression moves it: on IV the chord plays C E G Bb, C7,
-  and on V D F# A C, D7. The riff's blue note, Bb, a flat third, moves the same way, to Eb over
-  C and F over D. The song shuffles with the factory groove 8th swing 66.
+  writes each chord as dom7: on I it plays G B D F, G7, on IV C E G Bb, C7, and on V D F# A C, D7.
+  The riff's blue note, Bb, a flat third over G, moves with the chords, to Eb over C and F over D.
+  The song shuffles with the factory groove 8th swing 66.
 
   Scene 1: the drums, the bass and the comp, through the twelve-bar blues,
   I I I I - IV IV I I - V IV I V.
@@ -20,7 +18,7 @@ description: |-
   Scene 3: the quick-change blues, which goes to IV in the second bar: I IV I I - IV IV I I - V IV I V.
   Scene 4: the riff an octave up, written as a pattern of its own.
   Scene 5: the twelve-bar blues again, everything playing.
-  Scene 6: the last chorus, its progression ending on I instead of the turnaround's V.
+  Scene 6: the last chorus, ending on I instead of the turnaround's V.
 real_time: true
 protected: true
 
@@ -29,35 +27,79 @@ scales:
 
 patterns:
   - name: walk
-    steps: 4
+    steps: 48
     group: bass
     step_size: 1/4
-    degree: [1, 3, 5, 6]
-    octave: [2, 2, 2, 2]
+    degree: [1, 3, 5, 6, 1, 3, 5, 6, 1, 3, 5, 6, 1, 3, 5, 6, 4, 6, 1, 2, 4, 6, 1, 2, 1, 3, 5, 6, 1, 3, 5, 6, 5, 7, 2, 3, 4, 6, 1, 2, 1, 3, 5, 6, 5, 7, 2, 3]
+    octave: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 2, 2, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 2, 2, 3, 3, 2, 2, 2, 2, 2, 2, 3, 3]
+  - name: walk-2
+    steps: 48
+    group: bass
+    step_size: 1/4
+    degree: [1, 3, 5, 6, 4, 6, 1, 2, 1, 3, 5, 6, 1, 3, 5, 6, 4, 6, 1, 2, 4, 6, 1, 2, 1, 3, 5, 6, 1, 3, 5, 6, 5, 7, 2, 3, 4, 6, 1, 2, 1, 3, 5, 6, 5, 7, 2, 3]
+    octave: [2, 2, 2, 2, 2, 2, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 2, 2, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 2, 2, 3, 3, 2, 2, 2, 2, 2, 2, 3, 3]
+  - name: walk-3
+    steps: 48
+    group: bass
+    step_size: 1/4
+    degree: [1, 3, 5, 6, 1, 3, 5, 6, 1, 3, 5, 6, 1, 3, 5, 6, 4, 6, 1, 2, 4, 6, 1, 2, 1, 3, 5, 6, 1, 3, 5, 6, 5, 7, 2, 3, 4, 6, 1, 2, 1, 3, 5, 6, 1, 3, 5, 6]
+    octave: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 2, 2, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 2, 2, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2]
   - name: comp
-    steps: 8
+    steps: 96
     group: comp
     step_size: 1/8
-    degree: [~, ~, 1, ~, ~, ~, 1, ~]
-    octave: [~, ~, 4, ~, ~, ~, 4, ~]
-    chord: [~, ~, dom7, ~, ~, ~, dom7, ~]
-    velocity: [~, ~, 71, ~, ~, ~, 63, ~]
+    degree: [~, ~, 1, ~, ~, ~, 1, ~, ~, ~, 1, ~, ~, ~, 1, ~, ~, ~, 1, ~, ~, ~, 1, ~, ~, ~, 1, ~, ~, ~, 1, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 1, ~, ~, ~, 1, ~, ~, ~, 1, ~, ~, ~, 1, ~, ~, ~, 5, ~, ~, ~, 5, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 1, ~, ~, ~, 1, ~, ~, ~, 5, ~, ~, ~, 5, ~]
+    octave: [~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~]
+    chord: [~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~]
+    velocity: [~, ~, 71, ~, ~, ~, 63, ~, ~, ~, 71, ~, ~, ~, 63, ~, ~, ~, 71, ~, ~, ~, 63, ~, ~, ~, 71, ~, ~, ~, 63, ~, ~, ~, 71, ~, ~, ~, 63, ~, ~, ~, 71, ~, ~, ~, 63, ~, ~, ~, 71, ~, ~, ~, 63, ~, ~, ~, 71, ~, ~, ~, 63, ~, ~, ~, 71, ~, ~, ~, 63, ~, ~, ~, 71, ~, ~, ~, 63, ~, ~, ~, 71, ~, ~, ~, 63, ~, ~, ~, 71, ~, ~, ~, 63, ~]
+  - name: comp-2
+    steps: 96
+    group: comp
+    step_size: 1/8
+    degree: [~, ~, 1, ~, ~, ~, 1, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 1, ~, ~, ~, 1, ~, ~, ~, 1, ~, ~, ~, 1, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 1, ~, ~, ~, 1, ~, ~, ~, 1, ~, ~, ~, 1, ~, ~, ~, 5, ~, ~, ~, 5, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 1, ~, ~, ~, 1, ~, ~, ~, 5, ~, ~, ~, 5, ~]
+    octave: [~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~]
+    chord: [~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~]
+    velocity: [~, ~, 71, ~, ~, ~, 63, ~, ~, ~, 71, ~, ~, ~, 63, ~, ~, ~, 71, ~, ~, ~, 63, ~, ~, ~, 71, ~, ~, ~, 63, ~, ~, ~, 71, ~, ~, ~, 63, ~, ~, ~, 71, ~, ~, ~, 63, ~, ~, ~, 71, ~, ~, ~, 63, ~, ~, ~, 71, ~, ~, ~, 63, ~, ~, ~, 71, ~, ~, ~, 63, ~, ~, ~, 71, ~, ~, ~, 63, ~, ~, ~, 71, ~, ~, ~, 63, ~, ~, ~, 71, ~, ~, ~, 63, ~]
+  - name: comp-3
+    steps: 96
+    group: comp
+    step_size: 1/8
+    degree: [~, ~, 1, ~, ~, ~, 1, ~, ~, ~, 1, ~, ~, ~, 1, ~, ~, ~, 1, ~, ~, ~, 1, ~, ~, ~, 1, ~, ~, ~, 1, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 1, ~, ~, ~, 1, ~, ~, ~, 1, ~, ~, ~, 1, ~, ~, ~, 5, ~, ~, ~, 5, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 1, ~, ~, ~, 1, ~, ~, ~, 1, ~, ~, ~, 1, ~]
+    octave: [~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~]
+    chord: [~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~, ~, ~, dom7, ~]
+    velocity: [~, ~, 71, ~, ~, ~, 63, ~, ~, ~, 71, ~, ~, ~, 63, ~, ~, ~, 71, ~, ~, ~, 63, ~, ~, ~, 71, ~, ~, ~, 63, ~, ~, ~, 71, ~, ~, ~, 63, ~, ~, ~, 71, ~, ~, ~, 63, ~, ~, ~, 71, ~, ~, ~, 63, ~, ~, ~, 71, ~, ~, ~, 63, ~, ~, ~, 71, ~, ~, ~, 63, ~, ~, ~, 71, ~, ~, ~, 63, ~, ~, ~, 71, ~, ~, ~, 63, ~, ~, ~, 71, ~, ~, ~, 63, ~]
   - name: riff
-    steps: 8
+    steps: 96
     group: riff
     step_size: 1/8
-    degree: [1, 3, 3, 5, 6, 5, 3, ~]
-    accidental: [~, b, ~, ~, ~, ~, b, ~]
-    octave: [5, 5, 5, 5, 5, 5, 5, ~]
-    velocity: [79, 63, 71, 63, 75, 63, 67, ~]
+    degree: [1, 3, 3, 5, 6, 5, 3, ~, 1, 3, 3, 5, 6, 5, 3, ~, 1, 3, 3, 5, 6, 5, 3, ~, 1, 3, 3, 5, 6, 5, 3, ~, 4, 6, 6, 1, 2, 1, 6, ~, 4, 6, 6, 1, 2, 1, 6, ~, 1, 3, 3, 5, 6, 5, 3, ~, 1, 3, 3, 5, 6, 5, 3, ~, 5, 7, 7, 2, 3, 2, 7, ~, 4, 6, 6, 1, 2, 1, 6, ~, 1, 3, 3, 5, 6, 5, 3, ~, 5, 7, 7, 2, 3, 2, 7, ~]
+    accidental: [~, b, ~, ~, ~, ~, b, ~, ~, b, ~, ~, ~, ~, b, ~, ~, b, ~, ~, ~, ~, b, ~, ~, b, ~, ~, ~, ~, b, ~, ~, b, ~, ~, ~, ~, b, ~, ~, b, ~, ~, ~, ~, b, ~, ~, b, ~, ~, ~, ~, b, ~, ~, b, ~, ~, ~, ~, b, ~, ~, b, ~, ~, ~, ~, b, ~, ~, b, ~, ~, ~, ~, b, ~, ~, b, ~, ~, ~, ~, b, ~, ~, b, ~, ~, ~, ~, b, ~]
+    octave: [5, 5, 5, 5, 5, 5, 5, ~, 5, 5, 5, 5, 5, 5, 5, ~, 5, 5, 5, 5, 5, 5, 5, ~, 5, 5, 5, 5, 5, 5, 5, ~, 5, 5, 5, 6, 6, 6, 5, ~, 5, 5, 5, 6, 6, 6, 5, ~, 5, 5, 5, 5, 5, 5, 5, ~, 5, 5, 5, 5, 5, 5, 5, ~, 5, 5, 5, 6, 6, 6, 5, ~, 5, 5, 5, 6, 6, 6, 5, ~, 5, 5, 5, 5, 5, 5, 5, ~, 5, 5, 5, 6, 6, 6, 5, ~]
+    velocity: [79, 63, 71, 63, 75, 63, 67, ~, 79, 63, 71, 63, 75, 63, 67, ~, 79, 63, 71, 63, 75, 63, 67, ~, 79, 63, 71, 63, 75, 63, 67, ~, 79, 63, 71, 63, 75, 63, 67, ~, 79, 63, 71, 63, 75, 63, 67, ~, 79, 63, 71, 63, 75, 63, 67, ~, 79, 63, 71, 63, 75, 63, 67, ~, 79, 63, 71, 63, 75, 63, 67, ~, 79, 63, 71, 63, 75, 63, 67, ~, 79, 63, 71, 63, 75, 63, 67, ~, 79, 63, 71, 63, 75, 63, 67, ~]
+  - name: riff-2
+    steps: 96
+    group: riff
+    step_size: 1/8
+    degree: [1, 3, 3, 5, 6, 5, 3, ~, 4, 6, 6, 1, 2, 1, 6, ~, 1, 3, 3, 5, 6, 5, 3, ~, 1, 3, 3, 5, 6, 5, 3, ~, 4, 6, 6, 1, 2, 1, 6, ~, 4, 6, 6, 1, 2, 1, 6, ~, 1, 3, 3, 5, 6, 5, 3, ~, 1, 3, 3, 5, 6, 5, 3, ~, 5, 7, 7, 2, 3, 2, 7, ~, 4, 6, 6, 1, 2, 1, 6, ~, 1, 3, 3, 5, 6, 5, 3, ~, 5, 7, 7, 2, 3, 2, 7, ~]
+    accidental: [~, b, ~, ~, ~, ~, b, ~, ~, b, ~, ~, ~, ~, b, ~, ~, b, ~, ~, ~, ~, b, ~, ~, b, ~, ~, ~, ~, b, ~, ~, b, ~, ~, ~, ~, b, ~, ~, b, ~, ~, ~, ~, b, ~, ~, b, ~, ~, ~, ~, b, ~, ~, b, ~, ~, ~, ~, b, ~, ~, b, ~, ~, ~, ~, b, ~, ~, b, ~, ~, ~, ~, b, ~, ~, b, ~, ~, ~, ~, b, ~, ~, b, ~, ~, ~, ~, b, ~]
+    octave: [5, 5, 5, 5, 5, 5, 5, ~, 5, 5, 5, 6, 6, 6, 5, ~, 5, 5, 5, 5, 5, 5, 5, ~, 5, 5, 5, 5, 5, 5, 5, ~, 5, 5, 5, 6, 6, 6, 5, ~, 5, 5, 5, 6, 6, 6, 5, ~, 5, 5, 5, 5, 5, 5, 5, ~, 5, 5, 5, 5, 5, 5, 5, ~, 5, 5, 5, 6, 6, 6, 5, ~, 5, 5, 5, 6, 6, 6, 5, ~, 5, 5, 5, 5, 5, 5, 5, ~, 5, 5, 5, 6, 6, 6, 5, ~]
+    velocity: [79, 63, 71, 63, 75, 63, 67, ~, 79, 63, 71, 63, 75, 63, 67, ~, 79, 63, 71, 63, 75, 63, 67, ~, 79, 63, 71, 63, 75, 63, 67, ~, 79, 63, 71, 63, 75, 63, 67, ~, 79, 63, 71, 63, 75, 63, 67, ~, 79, 63, 71, 63, 75, 63, 67, ~, 79, 63, 71, 63, 75, 63, 67, ~, 79, 63, 71, 63, 75, 63, 67, ~, 79, 63, 71, 63, 75, 63, 67, ~, 79, 63, 71, 63, 75, 63, 67, ~, 79, 63, 71, 63, 75, 63, 67, ~]
+  - name: riff-3
+    steps: 96
+    group: riff
+    step_size: 1/8
+    degree: [1, 3, 3, 5, 6, 5, 3, ~, 1, 3, 3, 5, 6, 5, 3, ~, 1, 3, 3, 5, 6, 5, 3, ~, 1, 3, 3, 5, 6, 5, 3, ~, 4, 6, 6, 1, 2, 1, 6, ~, 4, 6, 6, 1, 2, 1, 6, ~, 1, 3, 3, 5, 6, 5, 3, ~, 1, 3, 3, 5, 6, 5, 3, ~, 5, 7, 7, 2, 3, 2, 7, ~, 4, 6, 6, 1, 2, 1, 6, ~, 1, 3, 3, 5, 6, 5, 3, ~, 1, 3, 3, 5, 6, 5, 3, ~]
+    accidental: [~, b, ~, ~, ~, ~, b, ~, ~, b, ~, ~, ~, ~, b, ~, ~, b, ~, ~, ~, ~, b, ~, ~, b, ~, ~, ~, ~, b, ~, ~, b, ~, ~, ~, ~, b, ~, ~, b, ~, ~, ~, ~, b, ~, ~, b, ~, ~, ~, ~, b, ~, ~, b, ~, ~, ~, ~, b, ~, ~, b, ~, ~, ~, ~, b, ~, ~, b, ~, ~, ~, ~, b, ~, ~, b, ~, ~, ~, ~, b, ~, ~, b, ~, ~, ~, ~, b, ~]
+    octave: [5, 5, 5, 5, 5, 5, 5, ~, 5, 5, 5, 5, 5, 5, 5, ~, 5, 5, 5, 5, 5, 5, 5, ~, 5, 5, 5, 5, 5, 5, 5, ~, 5, 5, 5, 6, 6, 6, 5, ~, 5, 5, 5, 6, 6, 6, 5, ~, 5, 5, 5, 5, 5, 5, 5, ~, 5, 5, 5, 5, 5, 5, 5, ~, 5, 5, 5, 6, 6, 6, 5, ~, 5, 5, 5, 6, 6, 6, 5, ~, 5, 5, 5, 5, 5, 5, 5, ~, 5, 5, 5, 5, 5, 5, 5, ~]
+    velocity: [79, 63, 71, 63, 75, 63, 67, ~, 79, 63, 71, 63, 75, 63, 67, ~, 79, 63, 71, 63, 75, 63, 67, ~, 79, 63, 71, 63, 75, 63, 67, ~, 79, 63, 71, 63, 75, 63, 67, ~, 79, 63, 71, 63, 75, 63, 67, ~, 79, 63, 71, 63, 75, 63, 67, ~, 79, 63, 71, 63, 75, 63, 67, ~, 79, 63, 71, 63, 75, 63, 67, ~, 79, 63, 71, 63, 75, 63, 67, ~, 79, 63, 71, 63, 75, 63, 67, ~, 79, 63, 71, 63, 75, 63, 67, ~]
   - name: riff high
-    steps: 8
+    steps: 96
     group: riff
     step_size: 1/8
-    degree: [1, 3, 3, 5, 6, 5, 3, ~]
-    accidental: [~, b, ~, ~, ~, ~, b, ~]
-    octave: [6, 6, 6, 6, 6, 6, 6, ~]
-    velocity: [79, 63, 71, 63, 75, 63, 67, ~]
+    degree: [1, 3, 3, 5, 6, 5, 3, ~, 1, 3, 3, 5, 6, 5, 3, ~, 1, 3, 3, 5, 6, 5, 3, ~, 1, 3, 3, 5, 6, 5, 3, ~, 4, 6, 6, 1, 2, 1, 6, ~, 4, 6, 6, 1, 2, 1, 6, ~, 1, 3, 3, 5, 6, 5, 3, ~, 1, 3, 3, 5, 6, 5, 3, ~, 5, 7, 7, 2, 3, 2, 7, ~, 4, 6, 6, 1, 2, 1, 6, ~, 1, 3, 3, 5, 6, 5, 3, ~, 5, 7, 7, 2, 3, 2, 7, ~]
+    accidental: [~, b, ~, ~, ~, ~, b, ~, ~, b, ~, ~, ~, ~, b, ~, ~, b, ~, ~, ~, ~, b, ~, ~, b, ~, ~, ~, ~, b, ~, ~, b, ~, ~, ~, ~, b, ~, ~, b, ~, ~, ~, ~, b, ~, ~, b, ~, ~, ~, ~, b, ~, ~, b, ~, ~, ~, ~, b, ~, ~, b, ~, ~, ~, ~, b, ~, ~, b, ~, ~, ~, ~, b, ~, ~, b, ~, ~, ~, ~, b, ~, ~, b, ~, ~, ~, ~, b, ~]
+    octave: [6, 6, 6, 6, 6, 6, 6, ~, 6, 6, 6, 6, 6, 6, 6, ~, 6, 6, 6, 6, 6, 6, 6, ~, 6, 6, 6, 6, 6, 6, 6, ~, 6, 6, 6, 7, 7, 7, 6, ~, 6, 6, 6, 7, 7, 7, 6, ~, 6, 6, 6, 6, 6, 6, 6, ~, 6, 6, 6, 6, 6, 6, 6, ~, 6, 6, 6, 7, 7, 7, 6, ~, 6, 6, 6, 7, 7, 7, 6, ~, 6, 6, 6, 6, 6, 6, 6, ~, 6, 6, 6, 7, 7, 7, 6, ~]
+    velocity: [79, 63, 71, 63, 75, 63, 67, ~, 79, 63, 71, 63, 75, 63, 67, ~, 79, 63, 71, 63, 75, 63, 67, ~, 79, 63, 71, 63, 75, 63, 67, ~, 79, 63, 71, 63, 75, 63, 67, ~, 79, 63, 71, 63, 75, 63, 67, ~, 79, 63, 71, 63, 75, 63, 67, ~, 79, 63, 71, 63, 75, 63, 67, ~, 79, 63, 71, 63, 75, 63, 67, ~, 79, 63, 71, 63, 75, 63, 67, ~, 79, 63, 71, 63, 75, 63, 67, ~, 79, 63, 71, 63, 75, 63, 67, ~]
   - name: kick
     steps: 4
     track_type: drum
@@ -110,36 +152,36 @@ songs:
       - [1, 1, { patterns: [kick], loop: true }]
       - [1, 2, { patterns: [snare], loop: true }]
       - [1, 3, { patterns: [hats], loop: true }]
-      - [1, 4, { patterns: [walk], repeat: 12, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }]
-      - [1, 5, { patterns: [comp], repeat: 12, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }]
+      - [1, 4, { patterns: [walk] }]
+      - [1, 5, { patterns: [comp] }]
       - [2, 1, { patterns: [kick], loop: true }]
       - [2, 2, { patterns: [snare], loop: true }]
       - [2, 3, { patterns: [hats], loop: true }]
-      - [2, 4, { patterns: [walk], repeat: 12, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }]
-      - [2, 5, { patterns: [comp], repeat: 12, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }]
-      - [2, 6, { patterns: [riff], repeat: 12, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }]
+      - [2, 4, { patterns: [walk] }]
+      - [2, 5, { patterns: [comp] }]
+      - [2, 6, { patterns: [riff] }]
       - [3, 1, { patterns: [kick], loop: true }]
       - [3, 2, { patterns: [snare], loop: true }]
       - [3, 3, { patterns: [hats], loop: true }]
-      - [3, 4, { patterns: [walk], repeat: 12, built_in: { chords: { enabled: true, mode: progression, chords: [1, 4, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }]
-      - [3, 5, { patterns: [comp], repeat: 12, built_in: { chords: { enabled: true, mode: progression, chords: [1, 4, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }]
-      - [3, 6, { patterns: [riff], repeat: 12, built_in: { chords: { enabled: true, mode: progression, chords: [1, 4, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }]
+      - [3, 4, { patterns: [walk-2] }]
+      - [3, 5, { patterns: [comp-2] }]
+      - [3, 6, { patterns: [riff-2] }]
       - [4, 1, { patterns: [kick], loop: true }]
       - [4, 2, { patterns: [snare], loop: true }]
       - [4, 3, { patterns: [hats], loop: true }]
-      - [4, 4, { patterns: [walk], repeat: 12, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }]
-      - [4, 5, { patterns: [comp], repeat: 12, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }]
-      - [4, 7, { patterns: [riff high], repeat: 12, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }]
+      - [4, 4, { patterns: [walk] }]
+      - [4, 5, { patterns: [comp] }]
+      - [4, 7, { patterns: [riff high] }]
       - [5, 1, { patterns: [kick], loop: true }]
       - [5, 2, { patterns: [snare], loop: true }]
       - [5, 3, { patterns: [hats], loop: true }]
-      - [5, 4, { patterns: [walk], repeat: 12, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }]
-      - [5, 5, { patterns: [comp], repeat: 12, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }]
-      - [5, 6, { patterns: [riff], repeat: 12, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }]
-      - [5, 7, { patterns: [riff high], repeat: 12, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }]
+      - [5, 4, { patterns: [walk] }]
+      - [5, 5, { patterns: [comp] }]
+      - [5, 6, { patterns: [riff] }]
+      - [5, 7, { patterns: [riff high] }]
       - [6, 1, { patterns: [kick], loop: true }]
       - [6, 2, { patterns: [snare], loop: true }]
       - [6, 3, { patterns: [hats], loop: true }]
-      - [6, 4, { patterns: [walk], repeat: 12, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 1] } } }]
-      - [6, 5, { patterns: [comp], repeat: 12, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 1] } } }]
-      - [6, 6, { patterns: [riff], repeat: 12, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 1] } } }]
+      - [6, 4, { patterns: [walk-3] }]
+      - [6, 5, { patterns: [comp-3] }]
+      - [6, 6, { patterns: [riff-3] }]

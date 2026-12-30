@@ -8,7 +8,6 @@ time. Learn them in order. [About Demos](../DEMOS.md) lists the other demos.
 - [Key Changes](#mary_keychange): `03_mary_keychange.yml`
 - [Scales](#scale): `04_scale.yml`
 - [Voice Leading](#voice_leading): `05_voice_leading.yml`
-- [Progressions](#chord_progression_generator): `06_chord_progression_generator.yml`
 - [Twelve-Bar Blues](#blues_chords): `07_blues_chords.yml`
 - [Ties](#tie): `08_tie.yml`
 - [Grooves](#groove): `09_groove.yml`
@@ -16,7 +15,7 @@ time. Learn them in order. [About Demos](../DEMOS.md) lists the other demos.
 - [Arpeggiator](#sailor_arpeggiator): `11_sailor_arpeggiator.yml`
 - [Glide and Shorten](#acid_glide): `12_acid_glide.yml`
 - [Velocity Ramp](#velocity_ramp): `14_velocity_ramp.yml`
-- [More Generators](#complex_gifts): `15_complex_gifts.yml`
+- [Complex Gifts](#complex_gifts): `15_complex_gifts.yml`
 - [Morphing](#techno_morph): `16_techno_morph.yml`
 - [Hocketing](#hocket_shanty): `17_hocket_shanty.yml`
 - [Few Patterns](#arrangement_shanty): `18_arrangement_shanty.yml`
@@ -107,52 +106,36 @@ sounds like. There is one scene for each, in the scale picker's order.
 ## Voice Leading: `05_voice_leading.yml`
 
 Piano chords over a bass in D major. Each of three progressions is played in
-root position, then inverted by hand with the chord editor's Inv. row, then
+root position, then inverted by hand with the pattern's Inversion row, then
 with Voice leading on a Chords generator. Voice leading plays each chord as
 close as possible to the last. The last scene leaves the root in the bass.
 
 [`examples/learning/05_voice_leading.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/05_voice_leading.yml)
 · D major · 96 BPM · 3:00 · 9 scenes · 2 tracks
 
-| FluidSynth | chords | "More Generators" | ties | progressions |
-| :---: | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../GENERATORS.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | ties |
+| :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
 
 **New Features Introduced**
 
-| "More Generators" | ties | progressions |
-| :---: | :---: | :---: |
-| [✓](../GENERATORS.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
-
-<a id="chord_progression_generator"></a>
-## Progressions: `06_chord_progression_generator.yml`
-
-A pop song in C major made from three one-bar patterns: an arpeggio, a bass and
-a pad, all written over chord I. Each scene plays them through another
-progression. The progressions are Pop, Fifties, Andalusian in A minor and
-Pachelbel's. The last two scenes play Pop with the pad inverted by hand, then
-with Voice leading.
-
-[`examples/learning/06_chord_progression_generator.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/06_chord_progression_generator.yml)
-· C major · 96 BPM · 3:00 · 6 scenes · 6 tracks
-
-| FluidSynth | chords | "More Generators" | ties | key changes | progressions |
-| :---: | :---: | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../GENERATORS.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
+| ties |
+| :---: |
+| [✓](../PATTERNS.md#ties) |
 
 <a id="blues_chords"></a>
 ## Twelve-Bar Blues: `07_blues_chords.yml`
 
-A shuffle blues in G. A one-bar walking bass, chords and riff play through the
-twelve-bar and quick-change progressions. Every chord is a dominant seventh,
+A shuffle blues in G. A walking bass, chords and a riff play the twelve-bar and
+quick-change blues. Every chord is a dominant seventh,
 and the riff's blue note moves with the chords.
 
 [`examples/learning/07_blues_chords.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/07_blues_chords.yml)
 · G major · 96 BPM · 3:00 · 6 scenes · 7 tracks
 
-| FluidSynth | chords | grooves | progressions |
-| :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../GROOVES.md) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | grooves |
+| :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../GROOVES.md) |
 
 **New Features Introduced**
 
@@ -268,17 +251,17 @@ instruments.
 | [✓](../SCENES.md#velocity-and-velocity-ramps) |
 
 <a id="complex_gifts"></a>
-## More Generators: `15_complex_gifts.yml`
+## Complex Gifts: `15_complex_gifts.yml`
 
 Simple Gifts on one track, going from the plain tune through fast arpeggios to
-triads, and back to the tune. Each scene lists the generators it runs, in order, in a clip's "More Generators" section.
+triads, and back to the tune. Each arpeggio is set on the clip's Arp tab.
 
 [`examples/learning/15_complex_gifts.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/15_complex_gifts.yml)
 · A major · 120 BPM · 2:24 · 9 scenes · 1 tracks
 
-| FluidSynth | chords | arps | ratchets | "More Generators" |
-| :---: | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../PATTERNS.md#advanced) | [✓](../GENERATORS.md) |
+| FluidSynth | chords | arps | ratchets |
+| :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../PATTERNS.md#advanced) |
 
 <a id="techno_morph"></a>
 ## Morphing: `16_techno_morph.yml`
@@ -303,9 +286,9 @@ two, then a flute, clarinet, oboe and violin.
 [`examples/learning/17_hocket_shanty.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/17_hocket_shanty.yml)
 · A minor · 100 BPM · 2:14 · 7 scenes · 5 tracks
 
-| FluidSynth | "More Generators" | hocket |
-| :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../GENERATORS.md) | [✓](../generators/HOCKET.md) |
+| FluidSynth | hocket |
+| :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../generators/HOCKET.md) |
 
 **New Features Introduced**
 
@@ -332,7 +315,7 @@ down. Changing a pattern changes every part that grabs it.
 ## Grabbed Parts: `19_look_ma_no_notes.yml`
 
 A gospel song in A flat whose bass, piano and lead have no notes written. The
-organ plays one chord a bar, moved by Chords generators. The other parts grab
+organ plays one chord a bar. The other parts grab
 its root. The bass plays it an octave down, the piano builds chords with its
 Chord row, and the lead uses a draw, an arpeggiator and ratchets. The last
 chorus goes up a half step, and every part follows.
@@ -340,9 +323,9 @@ chorus goes up a half step, and every part follows.
 [`examples/learning/19_look_ma_no_notes.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/19_look_ma_no_notes.yml)
 · Ab major · 76 BPM · 2:57 · 6 scenes · 7 tracks
 
-| FluidSynth | chords | arps | ratchets | grabs | ties | grooves | key changes | draws | progressions |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../PATTERNS.md#advanced) | [✓](../CLIPS.md#grabbing-notes) | [✓](../PATTERNS.md#ties) | [✓](../GROOVES.md) | [✓](../SCENES.md#scene-settings) | [✓](../DRAWS.md) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | arps | ratchets | grabs | ties | grooves | key changes | draws |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../PATTERNS.md#advanced) | [✓](../CLIPS.md#grabbing-notes) | [✓](../PATTERNS.md#ties) | [✓](../GROOVES.md) | [✓](../SCENES.md#scene-settings) | [✓](../DRAWS.md) |
 
 <a id="guitarify"></a>
 ## Guitarify: `21_guitarify.yml`
@@ -373,15 +356,15 @@ A song in A minor whose chords are written once, on a muted track called SILENT
 Chords. The bass, pad and arpeggio are one bar each. A Chords generator in
 Follow Progression mode moves them to that track's chords. The scenes play the
 chords alone, the band on one chord, the bass following, then everyone. Later
-scenes add a tune, change the chords, change them twice a bar, and follow a
-progression made by a generator.
+scenes add a tune, change the chords, change them twice a bar, and end on one
+more set of chords.
 
 [`examples/learning/22_follow_chords.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/22_follow_chords.yml)
 · A minor · 96 BPM · 2:40 · 8 scenes · 8 tracks
 
-| FluidSynth | chords | follow chords | ties | progressions |
-| :---: | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/CHORDS.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | follow chords | ties |
+| :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/CHORDS.md) | [✓](../PATTERNS.md#ties) |
 
 **New Features Introduced**
 
@@ -421,9 +404,9 @@ a bar and the rhythm guitar is muted.
 [`examples/learning/24_musician.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/24_musician.yml)
 · G major · 104 BPM · 2:09 · 7 scenes · 9 tracks
 
-| FluidSynth | chords | "More Generators" | follow chords | musician | ties |
-| :---: | :---: | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../GENERATORS.md) | [✓](../generators/CHORDS.md) | [✓](../generators/MUSICIAN.md) | [✓](../PATTERNS.md#ties) |
+| FluidSynth | chords | follow chords | musician | ties |
+| :---: | :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/CHORDS.md) | [✓](../generators/MUSICIAN.md) | [✓](../PATTERNS.md#ties) |
 
 **New Features Introduced**
 

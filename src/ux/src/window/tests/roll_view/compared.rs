@@ -37,8 +37,6 @@ const SPARE_NOTES: [(usize, i64, Option<&str>); 3] =
 const SPARE_OCTAVE: i64 = 6;
 /// Those notes as they are drawn behind the tune: the first from where the tune's own note ends.
 const SPARE_DRAWN: [(&str, usize, usize); 3] = [("G4", 9, 10), ("A#4", 3, 4), ("D5", 2, 2)];
-/// The steps of the bass's pattern, one bar, shorter than the tune.
-const BASS_STEPS: usize = 8;
 /// How many rows are over those of the tune's notes, which are higher than the bass's.
 const ROWS_OVER_THE_TUNE: u32 = 20;
 
@@ -86,7 +84,7 @@ fn pattern<'a>(reader: &'a UiDescriptionReader, name: &str) -> &'a Pattern {
 }
 
 /// Compare with starts on none. ENTER and a click each open the list of the set's patterns by name, none first, without
-/// the one shown and without kits'. With ten choices it is searched by typing (15).
+/// the one shown and without kits'. It is searched by typing (15).
 #[test]
 fn compare_with_starts_on_none_and_lists_the_sets_other_patterns_with_no_kits() {
     let mut reader = on_clips_roll(test_window(), TUNES, VERSE);
@@ -95,7 +93,6 @@ fn compare_with_starts_on_none_and_lists_the_sets_other_patterns_with_no_kits() 
     go_to_field(&mut reader, MSG_COMPARE_WITH_LABEL);
     reader.press(Key::Enter);
     assert_eq!(reader.subwindow_rows(), CHOICES, "ENTER opens the list");
-    assert!(reader.search_line().is_none(), "nine choices are not searched");
     reader.press(Key::Escape);
     assert!(reader.click(MSG_COMPARE_WITH_LABEL, UiClickCount::Single));
     assert_eq!(reader.subwindow_rows(), CHOICES, "so does a click");
@@ -104,7 +101,7 @@ fn compare_with_starts_on_none_and_lists_the_sets_other_patterns_with_no_kits() 
     go_to_field(&mut reader, MSG_COMPARE_WITH_LABEL);
     reader.press(Key::Enter);
     assert_eq!(reader.subwindow_rows().len(), CHOICES.len() + 1);
-    assert!(reader.search_line().is_some(), "ten choices are searched");
+    assert!(reader.search_line().is_some(), "ten choices or more are searched");
     for letter in SPARE_LETTERS.chars() {
         reader.press(Key::Character(letter));
     }
@@ -170,9 +167,9 @@ fn a_shorter_pattern_is_drawn_once_and_the_end_of_a_longer_one_is_not_drawn() {
     let reader = on_tune_compared();
     let last = behind(&reader).into_iter().map(|(_, _, last)| last).max();
     assert_eq!(last, Some(SPARE_DRAWN[0].2), "once");
-    let mut reader = on_clips_roll(test_window(), BASS, VERSE);
+    let mut reader = on_clips_roll(window_with_bass_of_a_bar(), BASS, VERSE);
     choose_in(&mut reader, MSG_COMPARE_WITH_LABEL, VERSE_TUNE);
-    assert_eq!(roll(&reader).steps().len(), BASS_STEPS, "the pattern is no longer than it was");
+    assert_eq!(roll(&reader).steps().len(), BAR_OF_EIGHTHS, "the pattern is no longer than it was");
     reader.send(UiUserInput::Room(TALL_ROOM));
     reader.send(UiUserInput::Rows(UiRowsScroll { first: ROWS_OVER_THE_TUNE }));
     let rows = roll(&reader).rows();

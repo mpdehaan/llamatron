@@ -3,8 +3,8 @@ title: Sandworm
 description: |-
   a late nineties trance anthem, its builds written as a roll and a riff that fill in
 
-  A saw lead hammers one note in sixteenths, the riff moved through i, iv, III and VII by a
-  Progression; a kick on every beat and a bass galloping on the offbeats; a snare roll and the riff
+  A saw lead hammers one note in sixteenths, the riff moved through i, iv, III and VII;
+  a kick on every beat and a bass galloping on the offbeats; a snare roll and the riff
   filling in before each drop; a long breakdown on the pad.
 
   Subgenre: trance of the late nineties, the hard, fast kind. Drums: a heavy kick on every beat, the
@@ -113,19 +113,40 @@ patterns:
     octave: [3, ~, 3, ~, 3, ~, 3, ~, 3, ~, 3, ~, 3, ~, 3, ~]
     velocity: [104, ~, 109, ~, 104, ~, 109, ~, 104, ~, 109, ~, 104, ~, 109, ~]
   - name: bass
-    steps: 16
+    steps: 128
     group: bass
     step_size: 1/16
-    degree: [~, ~, 1, 1, ~, ~, 1, 1, ~, ~, 1, 1, ~, ~, 1, 1]
-    octave: [~, ~, 2, 2, ~, ~, 2, 2, ~, ~, 2, 2, ~, ~, 2, 2]
-    velocity: [~, ~, 115, 117, ~, ~, 115, 117, ~, ~, 115, 117, ~, ~, 115, 107]
+    degree: [~, ~, 1, 1, ~, ~, 1, 1, ~, ~, 1, 1, ~, ~, 1, 1, ~, ~, 1, 1, ~, ~, 1, 1, ~, ~, 1, 1, ~, ~, 1, 1, ~, ~, 1, 1, ~, ~, 1, 1, ~, ~, 1, 1, ~, ~, 1, 1, ~, ~, 1, 1, ~, ~, 1, 1, ~, ~, 1, 1, ~, ~, 1, 1, ~, ~, 4, 4, ~, ~, 4, 4, ~, ~, 4, 4, ~, ~, 4, 4, ~, ~, 4, 4, ~, ~, 4, 4, ~, ~, 4, 4, ~, ~, 4, 4, ~, ~, 3, 3, ~, ~, 3, 3, ~, ~, 3, 3, ~, ~, 3, 3, ~, ~, 7, 7, ~, ~, 7, 7, ~, ~, 7, 7, ~, ~, 7, 7]
+    octave: [~, ~, 2, 2, ~, ~, 2, 2, ~, ~, 2, 2, ~, ~, 2, 2, ~, ~, 2, 2, ~, ~, 2, 2, ~, ~, 2, 2, ~, ~, 2, 2, ~, ~, 2, 2, ~, ~, 2, 2, ~, ~, 2, 2, ~, ~, 2, 2, ~, ~, 2, 2, ~, ~, 2, 2, ~, ~, 2, 2, ~, ~, 2, 2, ~, ~, 2, 2, ~, ~, 2, 2, ~, ~, 2, 2, ~, ~, 2, 2, ~, ~, 2, 2, ~, ~, 2, 2, ~, ~, 2, 2, ~, ~, 2, 2, ~, ~, 2, 2, ~, ~, 2, 2, ~, ~, 2, 2, ~, ~, 2, 2, ~, ~, 2, 2, ~, ~, 2, 2, ~, ~, 2, 2, ~, ~, 2, 2]
+    velocity: [~, ~, 115, 117, ~, ~, 115, 117, ~, ~, 115, 117, ~, ~, 115, 107, ~, ~, 115, 117, ~, ~, 115, 117, ~, ~, 115, 117, ~, ~, 115, 107, ~, ~, 115, 117, ~, ~, 115, 117, ~, ~, 115, 117, ~, ~, 115, 107, ~, ~, 115, 117, ~, ~, 115, 117, ~, ~, 115, 117, ~, ~, 115, 107, ~, ~, 115, 117, ~, ~, 115, 117, ~, ~, 115, 117, ~, ~, 115, 107, ~, ~, 115, 117, ~, ~, 115, 117, ~, ~, 115, 117, ~, ~, 115, 107, ~, ~, 115, 117, ~, ~, 115, 117, ~, ~, 115, 117, ~, ~, 115, 107, ~, ~, 115, 117, ~, ~, 115, 117, ~, ~, 115, 117, ~, ~, 115, 107]
   - name: riff
     steps: 16
     group: lead
     step_size: 1/16
-    degree: [1, 1, ~, 1, 1, ~, 1, 1, ~, 1, 1, ~, 1, 1, 7, 5]
-    octave: [4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 5, 4, 4]
+    degree: [4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 4, 3, 1]
+    octave: [4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 5, 5, 5]
     velocity: [119, 103, ~, 103, 108, ~, 106, 113, ~, 103, 106, ~, 108, 103, 106, 103]
+  - name: riff-2
+    steps: 16
+    group: lead
+    step_size: 1/16
+    degree: [3, 3, ~, 3, 3, ~, 3, 3, ~, 3, 3, ~, 3, 3, 2, 7]
+    octave: [4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 5, 5, 4]
+    velocity: [119, 103, ~, 103, 108, ~, 106, 113, ~, 103, 106, ~, 108, 103, 106, 103]
+  - name: riff-3
+    steps: 16
+    group: lead
+    step_size: 1/16
+    degree: [7, 7, ~, 7, 7, ~, 7, 7, ~, 7, 7, ~, 7, 7, 6, 4]
+    octave: [4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 5, 5, 5]
+    velocity: [119, 103, ~, 103, 108, ~, 106, 113, ~, 103, 106, ~, 108, 103, 106, 103]
+  - name: riff-4
+    steps: 128
+    group: lead
+    step_size: 1/16
+    degree: [1, 1, ~, 1, 1, ~, 1, 1, ~, 1, 1, ~, 1, 1, 7, 5, 1, 1, ~, 1, 1, ~, 1, 1, ~, 1, 1, ~, 1, 1, 7, 5, 1, 1, ~, 1, 1, ~, 1, 1, ~, 1, 1, ~, 1, 1, 7, 5, 1, 1, ~, 1, 1, ~, 1, 1, ~, 1, 1, ~, 1, 1, 7, 5, 4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 4, 3, 1, 4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 4, 3, 1, 3, 3, ~, 3, 3, ~, 3, 3, ~, 3, 3, ~, 3, 3, 2, 7, 7, 7, ~, 7, 7, ~, 7, 7, ~, 7, 7, ~, 7, 7, 6, 4]
+    octave: [4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 5, 4, 4, 4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 5, 4, 4, 4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 5, 4, 4, 4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 5, 4, 4, 4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 5, 5, 5, 4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 5, 5, 5, 4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 5, 5, 4, 4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 5, 5, 5]
+    velocity: [119, 103, ~, 103, 108, ~, 106, 113, ~, 103, 106, ~, 108, 103, 106, 103, 119, 103, ~, 103, 108, ~, 106, 113, ~, 103, 106, ~, 108, 103, 106, 103, 119, 103, ~, 103, 108, ~, 106, 113, ~, 103, 106, ~, 108, 103, 106, 103, 119, 103, ~, 103, 108, ~, 106, 113, ~, 103, 106, ~, 108, 103, 106, 103, 119, 103, ~, 103, 108, ~, 106, 113, ~, 103, 106, ~, 108, 103, 106, 103, 119, 103, ~, 103, 108, ~, 106, 113, ~, 103, 106, ~, 108, 103, 106, 103, 119, 103, ~, 103, 108, ~, 106, 113, ~, 103, 106, ~, 108, 103, 106, 103, 119, 103, ~, 103, 108, ~, 106, 113, ~, 103, 106, ~, 108, 103, 106, 103]
   - name: riff beats
     steps: 16
     group: lead
@@ -141,18 +162,39 @@ patterns:
     octave: [4, ~, ~, ~, 4, ~, 4, ~, ~, ~, 4, ~, 4, ~, 4, ~]
     velocity: [119, ~, ~, ~, 108, ~, 106, ~, ~, ~, 106, ~, 108, ~, 106, ~]
   - name: riff quiet
-    steps: 16
+    steps: 128
     group: lead
     step_size: 1/16
-    degree: [1, 1, ~, 1, 1, ~, 1, 1, ~, 1, 1, ~, 1, 1, 7, 5]
-    octave: [4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 5, 4, 4]
-    velocity: [81, 65, ~, 65, 70, ~, 68, 75, ~, 65, 68, ~, 70, 65, 68, 65]
+    degree: [1, 1, ~, 1, 1, ~, 1, 1, ~, 1, 1, ~, 1, 1, 7, 5, 1, 1, ~, 1, 1, ~, 1, 1, ~, 1, 1, ~, 1, 1, 7, 5, 1, 1, ~, 1, 1, ~, 1, 1, ~, 1, 1, ~, 1, 1, 7, 5, 1, 1, ~, 1, 1, ~, 1, 1, ~, 1, 1, ~, 1, 1, 7, 5, 4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 4, 3, 1, 4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 4, 3, 1, 3, 3, ~, 3, 3, ~, 3, 3, ~, 3, 3, ~, 3, 3, 2, 7, 7, 7, ~, 7, 7, ~, 7, 7, ~, 7, 7, ~, 7, 7, 6, 4]
+    octave: [4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 5, 4, 4, 4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 5, 4, 4, 4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 5, 4, 4, 4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 5, 4, 4, 4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 5, 5, 5, 4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 5, 5, 5, 4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 5, 5, 4, 4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 5, 5, 5]
+    velocity: [81, 65, ~, 65, 70, ~, 68, 75, ~, 65, 68, ~, 70, 65, 68, 65, 81, 65, ~, 65, 70, ~, 68, 75, ~, 65, 68, ~, 70, 65, 68, 65, 81, 65, ~, 65, 70, ~, 68, 75, ~, 65, 68, ~, 70, 65, 68, 65, 81, 65, ~, 65, 70, ~, 68, 75, ~, 65, 68, ~, 70, 65, 68, 65, 81, 65, ~, 65, 70, ~, 68, 75, ~, 65, 68, ~, 70, 65, 68, 65, 81, 65, ~, 65, 70, ~, 68, 75, ~, 65, 68, ~, 70, 65, 68, 65, 81, 65, ~, 65, 70, ~, 68, 75, ~, 65, 68, ~, 70, 65, 68, 65, 81, 65, ~, 65, 70, ~, 68, 75, ~, 65, 68, ~, 70, 65, 68, 65]
   - name: riff high
+    steps: 128
+    group: lead high
+    step_size: 1/16
+    degree: [1, 1, ~, 1, 1, ~, 1, 1, ~, 1, 1, ~, 1, 1, 7, 5, 1, 1, ~, 1, 1, ~, 1, 1, ~, 1, 1, ~, 1, 1, 7, 5, 1, 1, ~, 1, 1, ~, 1, 1, ~, 1, 1, ~, 1, 1, 7, 5, 1, 1, ~, 1, 1, ~, 1, 1, ~, 1, 1, ~, 1, 1, 7, 5, 4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 4, 3, 1, 4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 4, 3, 1, 3, 3, ~, 3, 3, ~, 3, 3, ~, 3, 3, ~, 3, 3, 2, 7, 7, 7, ~, 7, 7, ~, 7, 7, ~, 7, 7, ~, 7, 7, 6, 4]
+    octave: [5, 5, ~, 5, 5, ~, 5, 5, ~, 5, 5, ~, 5, 6, 5, 5, 5, 5, ~, 5, 5, ~, 5, 5, ~, 5, 5, ~, 5, 6, 5, 5, 5, 5, ~, 5, 5, ~, 5, 5, ~, 5, 5, ~, 5, 6, 5, 5, 5, 5, ~, 5, 5, ~, 5, 5, ~, 5, 5, ~, 5, 6, 5, 5, 5, 5, ~, 5, 5, ~, 5, 5, ~, 5, 5, ~, 5, 6, 6, 6, 5, 5, ~, 5, 5, ~, 5, 5, ~, 5, 5, ~, 5, 6, 6, 6, 5, 5, ~, 5, 5, ~, 5, 5, ~, 5, 5, ~, 5, 6, 6, 5, 5, 5, ~, 5, 5, ~, 5, 5, ~, 5, 5, ~, 5, 6, 6, 6]
+    velocity: [103, 87, ~, 87, 92, ~, 90, 97, ~, 87, 90, ~, 92, 87, 90, 87, 103, 87, ~, 87, 92, ~, 90, 97, ~, 87, 90, ~, 92, 87, 90, 87, 103, 87, ~, 87, 92, ~, 90, 97, ~, 87, 90, ~, 92, 87, 90, 87, 103, 87, ~, 87, 92, ~, 90, 97, ~, 87, 90, ~, 92, 87, 90, 87, 103, 87, ~, 87, 92, ~, 90, 97, ~, 87, 90, ~, 92, 87, 90, 87, 103, 87, ~, 87, 92, ~, 90, 97, ~, 87, 90, ~, 92, 87, 90, 87, 103, 87, ~, 87, 92, ~, 90, 97, ~, 87, 90, ~, 92, 87, 90, 87, 103, 87, ~, 87, 92, ~, 90, 97, ~, 87, 90, ~, 92, 87, 90, 87]
+  - name: riff high-2
     steps: 16
     group: lead high
     step_size: 1/16
-    degree: [1, 1, ~, 1, 1, ~, 1, 1, ~, 1, 1, ~, 1, 1, 7, 5]
-    octave: [5, 5, ~, 5, 5, ~, 5, 5, ~, 5, 5, ~, 5, 6, 5, 5]
+    degree: [4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 4, ~, 4, 4, 3, 1]
+    octave: [5, 5, ~, 5, 5, ~, 5, 5, ~, 5, 5, ~, 5, 6, 6, 6]
+    velocity: [103, 87, ~, 87, 92, ~, 90, 97, ~, 87, 90, ~, 92, 87, 90, 87]
+  - name: riff high-3
+    steps: 16
+    group: lead high
+    step_size: 1/16
+    degree: [3, 3, ~, 3, 3, ~, 3, 3, ~, 3, 3, ~, 3, 3, 2, 7]
+    octave: [5, 5, ~, 5, 5, ~, 5, 5, ~, 5, 5, ~, 5, 6, 6, 5]
+    velocity: [103, 87, ~, 87, 92, ~, 90, 97, ~, 87, 90, ~, 92, 87, 90, 87]
+  - name: riff high-4
+    steps: 16
+    group: lead high
+    step_size: 1/16
+    degree: [7, 7, ~, 7, 7, ~, 7, 7, ~, 7, 7, ~, 7, 7, 6, 4]
+    octave: [5, 5, ~, 5, 5, ~, 5, 5, ~, 5, 5, ~, 5, 6, 6, 6]
     velocity: [103, 87, ~, 87, 92, ~, 90, 97, ~, 87, 90, ~, 92, 87, 90, 87]
   - name: riff high beats
     steps: 16
@@ -169,17 +211,14 @@ patterns:
     octave: [5, ~, ~, ~, 5, ~, 5, ~, ~, ~, 5, ~, 5, ~, 5, ~]
     velocity: [103, ~, ~, ~, 92, ~, 90, ~, ~, ~, 90, ~, 92, ~, 90, ~]
   - name: held
-    steps: 8
+    steps: 64
     group: pad
     step_size: 1/8
-    degree: [1, ~, ~, ~, ~, ~, ~, ~]
-    octave: [5, ~, ~, ~, ~, ~, ~, ~]
-    chord: ["3", ~, ~, ~, ~, ~, ~, ~]
-    velocity: [78, ~, ~, ~, ~, ~, ~, ~]
-    tie: [false, true, true, true, true, true, true, true]
-
-generators:
-  - { name: loop, kind: chords, mode: progression, chords: [1, 1, 1, 1, 4, 4, 3, 7] }
+    degree: [1, ~, ~, ~, ~, ~, ~, ~, 1, ~, ~, ~, ~, ~, ~, ~, 1, ~, ~, ~, ~, ~, ~, ~, 1, ~, ~, ~, ~, ~, ~, ~, 4, ~, ~, ~, ~, ~, ~, ~, 4, ~, ~, ~, ~, ~, ~, ~, 3, ~, ~, ~, ~, ~, ~, ~, 7, ~, ~, ~, ~, ~, ~, ~]
+    octave: [5, ~, ~, ~, ~, ~, ~, ~, 5, ~, ~, ~, ~, ~, ~, ~, 5, ~, ~, ~, ~, ~, ~, ~, 5, ~, ~, ~, ~, ~, ~, ~, 5, ~, ~, ~, ~, ~, ~, ~, 5, ~, ~, ~, ~, ~, ~, ~, 5, ~, ~, ~, ~, ~, ~, ~, 5, ~, ~, ~, ~, ~, ~, ~]
+    chord: ["3", ~, ~, ~, ~, ~, ~, ~, "3", ~, ~, ~, ~, ~, ~, ~, "3", ~, ~, ~, ~, ~, ~, ~, "3", ~, ~, ~, ~, ~, ~, ~, "3", ~, ~, ~, ~, ~, ~, ~, "3", ~, ~, ~, ~, ~, ~, ~, "3", ~, ~, ~, ~, ~, ~, ~, "3", ~, ~, ~, ~, ~, ~, ~]
+    velocity: [78, ~, ~, ~, ~, ~, ~, ~, 78, ~, ~, ~, ~, ~, ~, ~, 78, ~, ~, ~, ~, ~, ~, ~, 78, ~, ~, ~, ~, ~, ~, ~, 78, ~, ~, ~, ~, ~, ~, ~, 78, ~, ~, ~, ~, ~, ~, ~, 78, ~, ~, ~, ~, ~, ~, ~, 78, ~, ~, ~, ~, ~, ~, ~]
+    tie: [false, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true]
 
 songs:
   - name: sandworm
@@ -219,47 +258,47 @@ songs:
       - [2, 2, { patterns: [clap], loop: true }]
       - [2, 3, { patterns: [open], loop: true }]
       - [2, 4, { patterns: [hat], loop: true }]
-      - [2, 7, { patterns: [bass], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 3, 7] } } }]
-      - [2, 8, { patterns: [riff quiet], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 3, 7] } } }]
-      - [3, 8, { patterns: [riff beats, riff beats, riff eighths, riff eighths, riff, riff, riff, riff], generators: [{ name: loop }] }]
+      - [2, 7, { patterns: [bass], loop: true }]
+      - [2, 8, { patterns: [riff quiet], loop: true }]
+      - [3, 8, { patterns: [riff beats, riff beats, riff eighths, riff eighths, riff, riff, riff-2, riff-3] }]
       - [3, 6, { patterns: [roll quarters, roll quarters, roll eighths, roll eighths, roll, roll, roll, roll] }]
-      - [3, 10, { patterns: [held], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 3, 7] } } }]
+      - [3, 10, { patterns: [held], loop: true }]
       - [4, 1, { patterns: [kick], repeat: 16 }]
       - [4, 2, { patterns: [clap], loop: true }]
       - [4, 3, { patterns: [open], loop: true }]
       - [4, 4, { patterns: [hat], loop: true }]
-      - [4, 7, { patterns: [bass], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 3, 7] } } }]
-      - [4, 8, { patterns: [riff], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 3, 7] } } }]
-      - [4, 9, { patterns: [riff high], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 3, 7] } } }]
+      - [4, 7, { patterns: [bass], loop: true }]
+      - [4, 8, { patterns: [riff-4], loop: true }]
+      - [4, 9, { patterns: [riff high], loop: true }]
       - [4, 5, { patterns: [crash], loop: true }]
-      - [5, 10, { patterns: [held], repeat: 16, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 3, 7] } } }]
-      - [5, 8, { patterns: [riff quiet], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 3, 7] } } }]
-      - [6, 8, { patterns: [riff beats, riff beats, riff eighths, riff eighths, riff, riff, riff, riff], generators: [{ name: loop }] }]
-      - [6, 9, { patterns: [riff high beats, riff high beats, riff high eighths, riff high eighths, riff high, riff high, riff high, riff high], generators: [{ name: loop }] }]
+      - [5, 10, { patterns: [held], repeat: 2 }]
+      - [5, 8, { patterns: [riff quiet], loop: true }]
+      - [6, 8, { patterns: [riff beats, riff beats, riff eighths, riff eighths, riff, riff, riff-2, riff-3] }]
+      - [6, 9, { patterns: [riff high beats, riff high beats, riff high eighths, riff high eighths, riff high-2, riff high-2, riff high-3, riff high-4] }]
       - [6, 6, { patterns: [roll quarters, roll quarters, roll eighths, roll eighths, roll, roll, roll, roll] }]
-      - [6, 10, { patterns: [held], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 3, 7] } } }]
+      - [6, 10, { patterns: [held], loop: true }]
       - [7, 1, { patterns: [kick], repeat: 16 }]
       - [7, 2, { patterns: [clap], loop: true }]
       - [7, 3, { patterns: [open], loop: true }]
       - [7, 4, { patterns: [hat], loop: true }]
-      - [7, 7, { patterns: [bass], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 3, 7] } } }]
-      - [7, 8, { patterns: [riff], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 3, 7] } } }]
-      - [7, 9, { patterns: [riff high], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 3, 7] } } }]
-      - [7, 10, { patterns: [held], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 3, 7] } } }]
+      - [7, 7, { patterns: [bass], loop: true }]
+      - [7, 8, { patterns: [riff-4], loop: true }]
+      - [7, 9, { patterns: [riff high], loop: true }]
+      - [7, 10, { patterns: [held], loop: true }]
       - [7, 5, { patterns: [crash], loop: true }]
       - [8, 1, { patterns: [kick], repeat: 8 }]
       - [8, 2, { patterns: [clap], loop: true }]
       - [8, 3, { patterns: [open], loop: true }]
       - [8, 4, { patterns: [hat], loop: true }]
-      - [8, 7, { patterns: [bass], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 3, 7] } } }]
+      - [8, 7, { patterns: [bass], loop: true }]
       - [9, 1, { patterns: [kick], repeat: 16 }]
       - [9, 2, { patterns: [clap], loop: true }]
       - [9, 3, { patterns: [open], loop: true }]
       - [9, 4, { patterns: [hat], loop: true }]
-      - [9, 7, { patterns: [bass], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 3, 7] } } }]
-      - [9, 8, { patterns: [riff], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 3, 7] } } }]
-      - [9, 9, { patterns: [riff high], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 3, 7] } } }]
-      - [9, 10, { patterns: [held], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 3, 7] } } }]
+      - [9, 7, { patterns: [bass], loop: true }]
+      - [9, 8, { patterns: [riff-4], loop: true }]
+      - [9, 9, { patterns: [riff high], loop: true }]
+      - [9, 10, { patterns: [held], loop: true }]
       - [9, 5, { patterns: [crash], loop: true }]
       - [10, 1, { patterns: [kick], repeat: 4 }]
       - [10, 4, { patterns: [hat], loop: true }]

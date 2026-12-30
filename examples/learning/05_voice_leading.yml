@@ -5,16 +5,14 @@ description: |-
 
   Voice leading: an original piece for piano at 96 beats a minute in D major, block chords over
   a bass, where three progressions are each played three ways, back to back, so that you hear
-  what voicing does: in root position, every chord jumping up from its root; with the chord
-  editor's Inv. row set by hand; and through a Chords generator's Voice leading, which plays each chord
-  in the inversion and octave nearest the chord before.
+  what voicing does: in root position, every chord jumping up from its root; with the
+  pattern's Inversion row set by hand; and through a Chords generator's Voice leading, which plays each
+  chord in the inversion and octave nearest the chord before.
   Run it with: llamatron examples/learning/05_voice_leading.yml
 
-  The chords are one pattern, a triad on degree 1 twice a bar, moved by a progression; the bass
-  plays the roots, which voice leading leaves alone, since one note has no inversion. The scenes in
-  root position and by hand set their progression on each clip's Chords tab. The voice-led scenes
-  use two generators in the "More Generators" section instead, the progression and then a Chords generator with
-  Voice leading on.
+  The chords are triads twice a bar; the bass plays the roots, which voice leading leaves alone,
+  since one note has no inversion. The voice-led scenes play the same pattern as the scenes in root
+  position, with Voice leading on the clip's Chords tab.
 
   Scenes 1 to 3: Pop, I-V-vi-IV, in root position, by hand (V and IV inverted), and voice-led.
   Scenes 4 to 6: Pachelbel's eight chords, the same three ways.
@@ -28,29 +26,86 @@ scales:
 
 patterns:
   - name: chords
-    steps: 4
+    steps: 16
     group: right hand
     step_size: 1/4
-    degree: [1, ~, 1, ~]
-    octave: [4, ~, 4, ~]
-    chord: [3, ~, 3, ~]
-    velocity: [80, ~, 70, ~]
-    tie: [false, true, false, true]
+    degree: [1, ~, 1, ~, 5, ~, 5, ~, 6, ~, 6, ~, 4, ~, 4, ~]
+    octave: [4, ~, 4, ~, 4, ~, 4, ~, 4, ~, 4, ~, 4, ~, 4, ~]
+    chord: [3, ~, 3, ~, 3, ~, 3, ~, 3, ~, 3, ~, 3, ~, 3, ~]
+    velocity: [80, ~, 70, ~, 80, ~, 70, ~, 80, ~, 70, ~, 80, ~, 70, ~]
+    tie: [false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true]
+  - name: chords-2
+    steps: 16
+    group: right hand
+    step_size: 1/4
+    degree: [1, ~, 1, ~, 5, ~, 5, ~, 6, ~, 6, ~, 4, ~, 4, ~]
+    octave: [4, ~, 4, ~, 4, ~, 4, ~, 4, ~, 4, ~, 4, ~, 4, ~]
+    chord: [3, ~, 3, ~, 3, ~, 3, ~, 3, ~, 3, ~, 3, ~, 3, ~]
+    inversion: [~, ~, ~, ~, 1, ~, 1, ~, ~, ~, ~, ~, 2, ~, 2, ~]
+    velocity: [80, ~, 70, ~, 80, ~, 70, ~, 80, ~, 70, ~, 80, ~, 70, ~]
+    tie: [false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true]
+  - name: chords-3
+    steps: 32
+    group: right hand
+    step_size: 1/4
+    degree: [1, ~, 1, ~, 5, ~, 5, ~, 6, ~, 6, ~, 3, ~, 3, ~, 4, ~, 4, ~, 1, ~, 1, ~, 4, ~, 4, ~, 5, ~, 5, ~]
+    octave: [4, ~, 4, ~, 4, ~, 4, ~, 4, ~, 4, ~, 4, ~, 4, ~, 4, ~, 4, ~, 4, ~, 4, ~, 4, ~, 4, ~, 4, ~, 4, ~]
+    chord: [3, ~, 3, ~, 3, ~, 3, ~, 3, ~, 3, ~, 3, ~, 3, ~, 3, ~, 3, ~, 3, ~, 3, ~, 3, ~, 3, ~, 3, ~, 3, ~]
+    velocity: [80, ~, 70, ~, 80, ~, 70, ~, 80, ~, 70, ~, 80, ~, 70, ~, 80, ~, 70, ~, 80, ~, 70, ~, 80, ~, 70, ~, 80, ~, 70, ~]
+    tie: [false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true]
+  - name: chords-4
+    steps: 32
+    group: right hand
+    step_size: 1/4
+    degree: [1, ~, 1, ~, 5, ~, 5, ~, 6, ~, 6, ~, 3, ~, 3, ~, 4, ~, 4, ~, 1, ~, 1, ~, 4, ~, 4, ~, 5, ~, 5, ~]
+    octave: [4, ~, 4, ~, 4, ~, 4, ~, 4, ~, 4, ~, 4, ~, 4, ~, 4, ~, 4, ~, 4, ~, 4, ~, 4, ~, 4, ~, 4, ~, 4, ~]
+    chord: [3, ~, 3, ~, 3, ~, 3, ~, 3, ~, 3, ~, 3, ~, 3, ~, 3, ~, 3, ~, 3, ~, 3, ~, 3, ~, 3, ~, 3, ~, 3, ~]
+    inversion: [~, ~, ~, ~, 1, ~, 1, ~, ~, ~, ~, ~, 1, ~, 1, ~, 2, ~, 2, ~, ~, ~, ~, ~, 2, ~, 2, ~, 1, ~, 1, ~]
+    velocity: [80, ~, 70, ~, 80, ~, 70, ~, 80, ~, 70, ~, 80, ~, 70, ~, 80, ~, 70, ~, 80, ~, 70, ~, 80, ~, 70, ~, 80, ~, 70, ~]
+    tie: [false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true]
+  - name: chords-5
+    steps: 16
+    group: right hand
+    step_size: 1/4
+    degree: [6, ~, 6, ~, 2, ~, 2, ~, 5, ~, 5, ~, 1, ~, 1, ~]
+    octave: [4, ~, 4, ~, 4, ~, 4, ~, 4, ~, 4, ~, 4, ~, 4, ~]
+    chord: [3, ~, 3, ~, 3, ~, 3, ~, 3, ~, 3, ~, 3, ~, 3, ~]
+    velocity: [80, ~, 70, ~, 80, ~, 70, ~, 80, ~, 70, ~, 80, ~, 70, ~]
+    tie: [false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true]
+  - name: chords-6
+    steps: 16
+    group: right hand
+    step_size: 1/4
+    degree: [6, ~, 6, ~, 2, ~, 2, ~, 5, ~, 5, ~, 1, ~, 1, ~]
+    octave: [4, ~, 4, ~, 4, ~, 4, ~, 4, ~, 4, ~, 4, ~, 4, ~]
+    chord: [3, ~, 3, ~, 3, ~, 3, ~, 3, ~, 3, ~, 3, ~, 3, ~]
+    inversion: [~, ~, ~, ~, 2, ~, 2, ~, 1, ~, 1, ~, ~, ~, ~, ~]
+    velocity: [80, ~, 70, ~, 80, ~, 70, ~, 80, ~, 70, ~, 80, ~, 70, ~]
+    tie: [false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true]
   - name: bass
-    steps: 4
+    steps: 16
     group: left hand
     step_size: 1/4
-    degree: [1, ~, ~, ~]
-    octave: [3, ~, ~, ~]
-    velocity: [90, ~, ~, ~]
-    tie: [false, true, true, true]
-
-generators:
-  - { name: pop, kind: chords, mode: progression, chords: [1, 5, 6, 4] }
-  - { name: pachelbel, kind: chords, mode: progression, chords: [1, 5, 6, 3, 4, 1, 4, 5] }
-  - { name: circle, kind: chords, mode: progression, chords: [6, 2, 5, 1] }
-  - { name: smooth, kind: chords }
-  - { name: over the bass, kind: chords, root_in_bass: true }
+    degree: [1, ~, ~, ~, 5, ~, ~, ~, 6, ~, ~, ~, 4, ~, ~, ~]
+    octave: [3, ~, ~, ~, 3, ~, ~, ~, 3, ~, ~, ~, 3, ~, ~, ~]
+    velocity: [90, ~, ~, ~, 90, ~, ~, ~, 90, ~, ~, ~, 90, ~, ~, ~]
+    tie: [false, true, true, true, false, true, true, true, false, true, true, true, false, true, true, true]
+  - name: bass-2
+    steps: 32
+    group: left hand
+    step_size: 1/4
+    degree: [1, ~, ~, ~, 5, ~, ~, ~, 6, ~, ~, ~, 3, ~, ~, ~, 4, ~, ~, ~, 1, ~, ~, ~, 4, ~, ~, ~, 5, ~, ~, ~]
+    octave: [3, ~, ~, ~, 3, ~, ~, ~, 3, ~, ~, ~, 3, ~, ~, ~, 3, ~, ~, ~, 3, ~, ~, ~, 3, ~, ~, ~, 3, ~, ~, ~]
+    velocity: [90, ~, ~, ~, 90, ~, ~, ~, 90, ~, ~, ~, 90, ~, ~, ~, 90, ~, ~, ~, 90, ~, ~, ~, 90, ~, ~, ~, 90, ~, ~, ~]
+    tie: [false, true, true, true, false, true, true, true, false, true, true, true, false, true, true, true, false, true, true, true, false, true, true, true, false, true, true, true, false, true, true, true]
+  - name: bass-3
+    steps: 16
+    group: left hand
+    step_size: 1/4
+    degree: [6, ~, ~, ~, 2, ~, ~, ~, 5, ~, ~, ~, 1, ~, ~, ~]
+    octave: [3, ~, ~, ~, 3, ~, ~, ~, 3, ~, ~, ~, 3, ~, ~, ~]
+    velocity: [90, ~, ~, ~, 90, ~, ~, ~, 90, ~, ~, ~, 90, ~, ~, ~]
+    tie: [false, true, true, true, false, true, true, true, false, true, true, true, false, true, true, true]
 
 songs:
   - name: voice_leading
@@ -74,21 +129,21 @@ songs:
       - { id: 9, name: "circle, over the bass" }
 
     clips:
-      - [1, 1, { patterns: [chords], repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 6, 4] } } }]
-      - [1, 2, { patterns: [bass], repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 6, 4] } } }]
-      - [2, 1, { patterns: [chords], repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 6, 4], inversions: [~, 1, ~, 2] } } }]
-      - [2, 2, { patterns: [bass], repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 6, 4] } } }]
-      - [3, 1, { patterns: [chords], generators: [{ name: pop }, { name: smooth }], repeat: 8 }]
-      - [3, 2, { patterns: [bass], repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 6, 4] } } }]
-      - [4, 1, { patterns: [chords], repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 6, 3, 4, 1, 4, 5] } } }]
-      - [4, 2, { patterns: [bass], repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 6, 3, 4, 1, 4, 5] } } }]
-      - [5, 1, { patterns: [chords], repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 6, 3, 4, 1, 4, 5], inversions: [~, 1, ~, 1, 2, ~, 2, 1] } } }]
-      - [5, 2, { patterns: [bass], repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 6, 3, 4, 1, 4, 5] } } }]
-      - [6, 1, { patterns: [chords], generators: [{ name: pachelbel }, { name: smooth }], repeat: 8 }]
-      - [6, 2, { patterns: [bass], repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 6, 3, 4, 1, 4, 5] } } }]
-      - [7, 1, { patterns: [chords], repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [6, 2, 5, 1] } } }]
-      - [7, 2, { patterns: [bass], repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [6, 2, 5, 1] } } }]
-      - [8, 1, { patterns: [chords], repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [6, 2, 5, 1], inversions: [~, 2, 1, ~] } } }]
-      - [8, 2, { patterns: [bass], repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [6, 2, 5, 1] } } }]
-      - [9, 1, { patterns: [chords], generators: [{ name: circle }, { name: over the bass }], repeat: 8 }]
-      - [9, 2, { patterns: [bass], repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [6, 2, 5, 1] } } }]
+      - [1, 1, { patterns: [chords], repeat: 2 }]
+      - [1, 2, { patterns: [bass], repeat: 2 }]
+      - [2, 1, { patterns: [chords-2], repeat: 2 }]
+      - [2, 2, { patterns: [bass], repeat: 2 }]
+      - [3, 1, { patterns: [chords], repeat: 2, built_in: { chords: { enabled: true } } }]
+      - [3, 2, { patterns: [bass], repeat: 2 }]
+      - [4, 1, { patterns: [chords-3] }]
+      - [4, 2, { patterns: [bass-2] }]
+      - [5, 1, { patterns: [chords-4] }]
+      - [5, 2, { patterns: [bass-2] }]
+      - [6, 1, { patterns: [chords-3], built_in: { chords: { enabled: true } } }]
+      - [6, 2, { patterns: [bass-2] }]
+      - [7, 1, { patterns: [chords-5], repeat: 2 }]
+      - [7, 2, { patterns: [bass-3], repeat: 2 }]
+      - [8, 1, { patterns: [chords-6], repeat: 2 }]
+      - [8, 2, { patterns: [bass-3], repeat: 2 }]
+      - [9, 1, { patterns: [chords-5], repeat: 2, built_in: { chords: { enabled: true, root_in_bass: true } } }]
+      - [9, 2, { patterns: [bass-3], repeat: 2 }]

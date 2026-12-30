@@ -23,7 +23,6 @@ Generators field.
 
 | Demo | What it shows |
 | --- | --- |
-| `examples/learning/06_chord_progression_generator.yml` | Three one-bar patterns through five progressions |
 | `examples/learning/07_blues_chords.yml` | A twelve-bar blues |
 | `examples/learning/05_voice_leading.yml` | The same chords in root position, inverted by hand and voice-led |
 | `examples/learning/22_follow_chords.yml` | A band following one muted chord track |

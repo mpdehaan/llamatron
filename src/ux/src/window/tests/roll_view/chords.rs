@@ -27,6 +27,8 @@ use crate::window::drum_roll_tests::HIT_BEAT;
 /// The steps of 1/16 in a bar of four beats, and in half of one.
 const BAR: usize = 16;
 const HALF_BAR: usize = 8;
+/// The verse's place among the scenes of the tests' set.
+const VERSE_INDEX: usize = 1;
 /// The bars of the chorus's tune.
 const CHORUS_BARS: usize = 8;
 /// The dots across half a character, by which a number of one digit and one of two in cells of the same width differ.
@@ -234,6 +236,7 @@ fn chords_from_starts_on_the_first_track_that_plays_chords_and_lists_the_scenes_
     go_to_field(&mut reader, MSG_CHORDS_FROM_LABEL);
     reader.press(Key::Enter);
     assert_eq!(reader.subwindow_rows(), [MSG_NONE_SHOWN, CHORDS_OF_CHORUS, BASS_OF_CHORUS]);
+    assert!(reader.search_line().is_none(), "three choices are not searched");
     assert_eq!(reader.list_cursor().as_deref(), Some(CHORDS_OF_CHORUS), "on the one chosen");
 }
 
@@ -261,20 +264,30 @@ fn another_track_chosen_in_chords_from_changes_the_shading_and_nothing_of_the_se
     assert_eq!(exported(&mut reader, CHORDS_EXPORT_FOLDER), before, "the export is the same");
 }
 
-/// A track whose clip has a Chords generator gives the chords it plays; with the generator off it gives those its
-/// pattern's notes are, the same in every bar (5).
+/// A track whose clip has a Chords generator gives the chords it plays: a pattern of single notes gives none, and the
+/// chords on those notes where AutoChord builds them (5).
 #[test]
 fn a_track_with_a_chords_generator_gives_the_chords_it_plays_not_its_patterns() {
-    let reader = on_chorus_tune();
-    assert_eq!(
-        roll(&reader).words_over(steps_of(SECOND_BAR)),
-        CHORUS_WORDS[1],
-        "the generator's chord"
-    );
-    let mut reader = on_clips_roll(window_of_written_chords(), TUNES, CHORUS);
-    reader.send(UiUserInput::Room(WIDE_ROOM));
-    let words = roll(&reader).words_over(steps_of(SECOND_BAR));
-    assert_eq!(words, "2 G G B D C C E G", "the pattern's own");
+    for is_on in [false, true] {
+        let mut window = window_of_written_chords();
+        let single = window.session.document.change_pattern(CHORDS_PATTERN, |pattern| {
+            for (step, _) in TWO_A_BAR {
+                pattern.set_value(PatternRowWords::CHORD, step, None)?;
+            }
+            Ok::<_, Refused>(())
+        });
+        single.expect("the pattern has single notes");
+        if is_on {
+            turn_on_chords(&mut window, TEST_TRACK, CHORUS_INDEX, ChordsMode::AutoChord);
+        }
+        let mut reader = on_clips_roll(window, TUNES, CHORUS);
+        reader.send(UiUserInput::Room(WIDE_ROOM));
+        if is_on {
+            assert_eq!(roll(&reader).words_over(steps_of(SECOND_BAR)), "2 G G B D C C E G");
+        } else {
+            assert_no_chords(&reader, "the pattern's own single notes");
+        }
+    }
 }
 
 /// Chords from starts on none on a pattern no clip plays, a drum's pattern, the chords' own pattern and a pattern whose
@@ -282,7 +295,9 @@ fn a_track_with_a_chords_generator_gives_the_chords_it_plays_not_its_patterns() 
 #[test]
 fn chords_from_starts_on_none_where_no_other_tracks_chords_sound_under_the_pattern() {
     assert_no_chords(&on_clips_roll(test_window(), TEST_TRACK, VERSE), "the chords' own pattern");
-    assert_no_chords(&on_clips_roll(test_window(), BASS, VERSE), "a clip that follows the chords");
+    let mut window = test_window();
+    turn_on_chords(&mut window, BASS, VERSE_INDEX, ChordsMode::FollowProgression);
+    assert_no_chords(&on_clips_roll(window, BASS, VERSE), "a clip that follows the chords");
 
     let mut window = test_window();
     let name = "unplayed tune";

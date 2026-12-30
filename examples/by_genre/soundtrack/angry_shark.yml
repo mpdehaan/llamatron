@@ -78,6 +78,14 @@ patterns:
     degree: [1, 2, 1, 3, 1, 2, 1, 7]
     octave: [2, 2, 2, 2, 2, 2, 2, 1]
     velocity: [124, 108, 112, 108, 115, 108, 112, 108]
+  - name: cell fast-2
+    steps: 32
+    group: basses
+    step_size: 1/8
+    degree: [1, 2, 1, 3, 1, 2, 1, 7, 6, 7, 6, 1, 6, 7, 6, 5, 4, 5, 4, 6, 4, 5, 4, 3, 5, 6, 5, 7, 5, 6, 5, 4]
+    accidental: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, "#", ~, ~, ~, ~]
+    octave: [2, 2, 2, 2, 2, 2, 2, 1, 2, 2, 2, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]
+    velocity: [124, 108, 112, 108, 115, 108, 112, 108, 124, 108, 112, 108, 115, 108, 112, 108, 124, 108, 112, 108, 115, 108, 112, 108, 124, 108, 112, 108, 115, 108, 112, 108]
   - name: cell fast high
     steps: 8
     group: cellos
@@ -109,33 +117,40 @@ patterns:
     degree: [1, ~, ~, ~, 1, ~, 5, ~]
     octave: [3, ~, ~, ~, 3, ~, 2, ~]
     velocity: [116, ~, ~, ~, 107, ~, 104, ~]
+  - name: timpani-2
+    steps: 32
+    group: timpani
+    step_size: 1/8
+    degree: [1, ~, ~, ~, 1, ~, 5, ~, 6, ~, ~, ~, 6, ~, 3, ~, 4, ~, ~, ~, 4, ~, 1, ~, 5, ~, ~, ~, 5, ~, 2, ~]
+    octave: [3, ~, ~, ~, 3, ~, 2, ~, 3, ~, ~, ~, 3, ~, 3, ~, 3, ~, ~, ~, 3, ~, 3, ~, 3, ~, ~, ~, 3, ~, 3, ~]
+    velocity: [116, ~, ~, ~, 107, ~, 104, ~, 116, ~, ~, ~, 107, ~, 104, ~, 116, ~, ~, ~, 107, ~, 104, ~, 116, ~, ~, ~, 107, ~, 104, ~]
   - name: stab
-    steps: 8
+    steps: 32
     group: strings
     step_size: 1/8
-    degree: [1, ~, 1, ~, 1, ~, ~, ~]
-    octave: [4, ~, 4, ~, 4, ~, ~, ~]
-    chord: ["3", ~, "3", ~, "3", ~, ~, ~]
-    velocity: [112, ~, 100, ~, 103, ~, ~, ~]
-    tie: [false, false, false, false, false, true, false, false]
+    degree: [1, ~, 1, ~, 1, ~, ~, ~, 6, ~, 6, ~, 6, ~, ~, ~, 4, ~, 4, ~, 4, ~, ~, ~, 5, ~, 5, ~, 5, ~, ~, ~]
+    octave: [4, ~, 4, ~, 4, ~, ~, ~, 4, ~, 4, ~, 4, ~, ~, ~, 4, ~, 4, ~, 4, ~, ~, ~, 4, ~, 4, ~, 4, ~, ~, ~]
+    chord: ["3", ~, "3", ~, "3", ~, ~, ~, "3", ~, "3", ~, "3", ~, ~, ~, "3", ~, "3", ~, "3", ~, ~, ~, M, ~, M, ~, M, ~, ~, ~]
+    velocity: [112, ~, 100, ~, 103, ~, ~, ~, 112, ~, 100, ~, 103, ~, ~, ~, 112, ~, 100, ~, 103, ~, ~, ~, 112, ~, 100, ~, 103, ~, ~, ~]
+    tie: [false, false, false, false, false, true, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, true, false, false]
   - name: held
-    steps: 8
+    steps: 32
     group: harp
     step_size: 1/8
-    degree: [1, ~, ~, ~, ~, ~, ~, ~]
-    octave: [4, ~, ~, ~, ~, ~, ~, ~]
-    chord: ["3", ~, ~, ~, ~, ~, ~, ~]
-    velocity: [86, ~, ~, ~, ~, ~, ~, ~]
-    tie: [false, true, true, true, true, true, true, true]
+    degree: [3, ~, ~, ~, ~, ~, ~, ~, 7, ~, ~, ~, ~, ~, ~, ~, 6, ~, ~, ~, ~, ~, ~, ~, 3, ~, ~, ~, ~, ~, ~, ~]
+    octave: [4, ~, ~, ~, ~, ~, ~, ~, 4, ~, ~, ~, ~, ~, ~, ~, 4, ~, ~, ~, ~, ~, ~, ~, 4, ~, ~, ~, ~, ~, ~, ~]
+    chord: ["3", ~, ~, ~, ~, ~, ~, ~, "3", ~, ~, ~, ~, ~, ~, ~, "3", ~, ~, ~, ~, ~, ~, ~, "3", ~, ~, ~, ~, ~, ~, ~]
+    velocity: [86, ~, ~, ~, ~, ~, ~, ~, 86, ~, ~, ~, ~, ~, ~, ~, 86, ~, ~, ~, ~, ~, ~, ~, 86, ~, ~, ~, ~, ~, ~, ~]
+    tie: [false, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true]
   - name: held high
-    steps: 8
+    steps: 32
     group: strings
     step_size: 1/8
-    degree: [1, ~, ~, ~, ~, ~, ~, ~]
-    octave: [5, ~, ~, ~, ~, ~, ~, ~]
-    chord: ["3", ~, ~, ~, ~, ~, ~, ~]
-    velocity: [78, ~, ~, ~, ~, ~, ~, ~]
-    tie: [false, true, true, true, true, true, true, true]
+    degree: [3, ~, ~, ~, ~, ~, ~, ~, 7, ~, ~, ~, ~, ~, ~, ~, 6, ~, ~, ~, ~, ~, ~, ~, 3, ~, ~, ~, ~, ~, ~, ~]
+    octave: [5, ~, ~, ~, ~, ~, ~, ~, 5, ~, ~, ~, ~, ~, ~, ~, 5, ~, ~, ~, ~, ~, ~, ~, 5, ~, ~, ~, ~, ~, ~, ~]
+    chord: ["3", ~, ~, ~, ~, ~, ~, ~, "3", ~, ~, ~, ~, ~, ~, ~, "3", ~, ~, ~, ~, ~, ~, ~, "3", ~, ~, ~, ~, ~, ~, ~]
+    velocity: [78, ~, ~, ~, ~, ~, ~, ~, 78, ~, ~, ~, ~, ~, ~, ~, 78, ~, ~, ~, ~, ~, ~, ~, 78, ~, ~, ~, ~, ~, ~, ~]
+    tie: [false, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true]
   - name: chase tune
     steps: 64
     group: horns
@@ -197,13 +212,13 @@ songs:
       - [4, 6, { patterns: [timpani], loop: true }]
       - [4, 2, { patterns: [snare], loop: true }]
       - [4, 1, { patterns: [cymbal], loop: true }]
-      - [5, 3, { patterns: [cell fast], repeat: 16, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 4, 5], qualities: [~, ~, ~, M] } } }]
-      - [5, 8, { patterns: [stab], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 4, 5], qualities: [~, ~, ~, M] } } }]
+      - [5, 3, { patterns: [cell fast-2], repeat: 4 }]
+      - [5, 8, { patterns: [stab], loop: true }]
       - [5, 7, { patterns: [chase tune], loop: true }]
-      - [5, 6, { patterns: [timpani], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 4, 5], qualities: [~, ~, ~, M] } } }]
+      - [5, 6, { patterns: [timpani-2], loop: true }]
       - [5, 2, { patterns: [snare], loop: true }]
-      - [6, 8, { patterns: [held high], repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [3, 7, 6, 3] } } }]
-      - [6, 9, { patterns: [held], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [3, 7, 6, 3] }, arp: { enabled: true, step: 1/8, step_unit: whole_notes, order: up, octave_range: 2 } } }]
+      - [6, 8, { patterns: [held high], repeat: 2 }]
+      - [6, 9, { patterns: [held], loop: true, built_in: { arp: { enabled: true, step: 1/8, step_unit: whole_notes, order: up, octave_range: 2 } } }]
       - [6, 10, { patterns: [calm tune], loop: true }]
       - [7, 3, { patterns: [cell slow], repeat: 2 }]
       - [7, 5, { patterns: [tuba tune], loop: true }]
@@ -213,6 +228,6 @@ songs:
       - [8, 6, { patterns: [timpani], loop: true }]
       - [8, 2, { patterns: [snare], loop: true }]
       - [8, 1, { patterns: [cymbal], loop: true }]
-      - [8, 8, { patterns: [stab], loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 4, 5], qualities: [~, ~, ~, M] } } }]
+      - [8, 8, { patterns: [stab], loop: true }]
       - [9, 3, { patterns: [cell slow], loop: true }]
       - [9, 1, { patterns: [cymbal] }]

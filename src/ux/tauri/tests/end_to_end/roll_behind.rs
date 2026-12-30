@@ -26,7 +26,7 @@ const STEPS_FIELD: &str = "Steps";
 const COMPARE_FIELD: &str = "Compare with";
 /// The pattern compared, and the rows of the list under (none) it is on.
 const COMPARED: &str = "lift tune";
-const ROWS_DOWN: usize = 6;
+const ROWS_DOWN: usize = 8;
 const NONE: &str = "(none)";
 /// The steps of the pattern as it opens, wider than the page, and a number of them narrower than it.
 const MANY_STEPS: i64 = 128;

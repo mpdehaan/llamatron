@@ -13,21 +13,24 @@ mod overview;
 use std::collections::BTreeSet;
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
 use llamatron_document::testing::found::track_named;
 use llamatron_drawing::drawn::{DotArea, Primitive, Role};
 use llamatron_exporters::constants::export_kinds::ExportKind;
-use llamatron_model::addresses::addressed::AddressedObject as _;
-use llamatron_model::addresses::ClipRef;
+use llamatron_model::addresses::generator_address::GeneratorAddress;
+use llamatron_model::addresses::{ClipRef, GeneratorOwner};
 use llamatron_model::file::constants::file_format::{ChordSymbol, PatternRowWords};
-use llamatron_model::objects::clip;
+use llamatron_model::objects::generators::chords::{self as chords_generator, ChordsMode};
+use llamatron_model::objects::generators::constants::generators;
+use llamatron_model::objects::generators::ENABLED;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::pattern_groups::BlankPattern;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 
-use self::constants::{BASS, CHORDS_PATTERN, CHORUS, PAIR, TUNES, VERSE};
+use self::constants::{BASS, BASS_PATTERNS, CHORDS_PATTERN, CHORUS, PAIR, TUNES, VERSE};
 use super::exporting::{empty_folder, export_into, files_in};
 use crate::testing::constants::{JUMP_KEY, TEST_TRACK};
 use crate::testing::roll::UiRollShown;
@@ -40,6 +43,8 @@ use crate::window::UiWindow;
 /// The tune played in the tests' set's verse, and the chorus's place among its scenes.
 const VERSE_TUNE: &str = "verse tune";
 const CHORUS_INDEX: usize = 3;
+/// The steps of 1/8 in a bar, the length the tests give the patterns of the chords and of the bass.
+const BAR_OF_EIGHTHS: usize = 8;
 /// The steps of the chords' pattern that start a chord in the tests, the bar's first and its middle.
 const FIRST_HALF: usize = 0;
 const SECOND_HALF: usize = 4;
@@ -133,8 +138,9 @@ fn exported(reader: &mut UiDescriptionReader, test: &str) -> Vec<Vec<u8>> {
 /// A chord written in a pattern: its step, the degree of the scale it is on, and its symbol.
 type UiWrittenChord = (usize, i64, &'static str);
 
-/// The pattern's notes replaced by chords.
+/// The pattern made one bar long and its notes replaced by chords.
 fn write_chords(pattern: &mut Pattern, chords: &[UiWrittenChord]) -> Result<(), Refused> {
+    pattern.set_steps(BAR_OF_EIGHTHS as i128)?;
     for step in 0..pattern.step_count() as usize {
         pattern.clear_sound(step)?;
     }
@@ -148,32 +154,54 @@ fn write_chords(pattern: &mut Pattern, chords: &[UiWrittenChord]) -> Result<(), 
 /// The chord of three notes of the scale on a step's degree.
 const DIATONIC_TRIAD: &str = ChordSymbol::SCALE_TRIAD;
 
-/// The tests' set, its chords' track in the chorus playing its pattern's notes as they are written, two chords a bar.
+/// The tests' set, its chords' track in the chorus playing two chords a bar.
 fn window_of_written_chords() -> UiWindow {
     window_with_triads(&TWO_A_BAR)
 }
 
-/// The tests' set, its chords' track in the chorus playing its pattern's notes as they are written, triads each on a
-/// step and a degree of the scale.
+/// The tests' set, its chords' track in the chorus playing triads each on a step and a degree of the scale.
 fn window_with_triads(triads: &[(usize, i64)]) -> UiWindow {
     let chord = |(step, degree): &(usize, i64)| (*step, *degree, DIATONIC_TRIAD);
     window_with_chords(&triads.iter().map(chord).collect::<Vec<_>>())
 }
 
-/// The tests' set, its chords' track in the chorus playing its pattern's notes as they are written, chords in place of
-/// them.
+/// The tests' set, its chords' track in the chorus playing a pattern of one bar of some chords.
 fn window_with_chords(chords: &[UiWrittenChord]) -> UiWindow {
     let mut window = test_window();
     let document = &mut window.session.document;
-    let track = track_named(document.song(), TEST_TRACK).expect("the chords' track");
-    let clip = ClipRef { scene: CHORUS_INDEX, track };
-    let written = document.change_whole_set(|scope, _| {
-        clip.write(scope, clip::BUILT_IN.id(), None)?;
-        Ok::<_, Refused>(())
-    });
-    written.expect("the clip's generator is taken out");
     let written = document.change_pattern(CHORDS_PATTERN, |pattern| write_chords(pattern, chords));
     written.expect("the chords are written");
     document.record_edit();
     window
+}
+
+/// The tests' set, the patterns its bass plays in the verse and the chorus cut to their first bar.
+fn window_with_bass_of_a_bar() -> UiWindow {
+    let mut window = test_window();
+    let document = &mut window.session.document;
+    for pattern in BASS_PATTERNS {
+        let cut = document.change_pattern(pattern, |bass| {
+            bass.set_steps(BAR_OF_EIGHTHS as i128)?;
+            Ok::<_, Refused>(())
+        });
+        cut.expect("the pattern has a bar");
+    }
+    document.record_edit();
+    window
+}
+
+/// The Chords generator of a track's clip in a scene turned on, in a mode.
+fn turn_on_chords(window: &mut UiWindow, track: &str, scene: usize, mode: ChordsMode) {
+    let document = &mut window.session.document;
+    let track = track_named(document.song(), track).expect("the track");
+    let holder = GeneratorOwner::Clip(ClipRef { scene, track });
+    let generator = GeneratorAddress::BuiltIn { holder, kind: generators::CHORDS };
+    let written = document.change_whole_set(|scope, _| {
+        generator.change_in(scope, |settings| {
+            settings.set(&ENABLED, Some(true))?;
+            settings.set(&chords_generator::MODE, Some(mode))
+        })
+    });
+    written.expect("the clip's generator is on");
+    document.record_edit();
 }

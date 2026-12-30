@@ -20,6 +20,8 @@ use crate::lists::{choose_mode, PATTERNS};
 use crate::tour::{UiTour, STEPS_TAB};
 use crate::UiDoorStep;
 
+/// The scene of the tests' set whose chords are all of the scale, by its place among the scenes from 0.
+const SCENE_IN_SCALE: usize = 2;
 const PAGE_DOWN: &str = "PageDown";
 const PAGE_UP: &str = "PageUp";
 const SPACE: &str = " ";
@@ -194,9 +196,10 @@ fn octaves_above(note: &str, by: i64) -> String {
     format!("{name}{}", octave + by)
 }
 
-/// The page of the first clip's pattern opened from Arrange, on its Roll.
+/// The page of the pattern of the first clip of a scene, whose Roll has the same rows in each octave, opened from
+/// Arrange, on its Roll.
 fn open_first_pattern(tour: &mut UiTour, arrange: &UiArrangeDescription) {
-    let clip = arrange.scenes[0].cells.iter().find(|cell| cell.clip.is_some());
+    let clip = arrange.scenes[SCENE_IN_SCALE].cells.iter().find(|cell| cell.clip.is_some());
     tour.press(&[ARRANGE_KEY]);
     tour.click_place(clip.expect("the tests' set has a clip").target, SINGLE_CLICK);
     tour.press(&[ENTER, JUMP]);

@@ -37,9 +37,9 @@ fifths, the middle is in the dominant key, and the last time is a step higher.
 
 [`examples/by_genre/electronic/mainstreet_hoedown.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/electronic/mainstreet_hoedown.yml) · D major · 138 BPM · 3:01 · 12 scenes · 7 tracks
 
-| Synth | FluidSynth | chords | ties | key changes | progressions |
-| :---: | :---: | :---: | :---: | :---: | :---: |
-| [✓](../SYNTHS.md) | [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
+| Synth | FluidSynth | chords | ties | key changes |
+| :---: | :---: | :---: | :---: | :---: |
+| [✓](../SYNTHS.md) | [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) |
 
 <a id="microwave_snacks"></a>
 ## Synthesizer Novelty Tune: `microwave_snacks.yml`
@@ -50,9 +50,9 @@ relative major with strings, and the last time is a step higher.
 
 [`examples/by_genre/electronic/microwave_snacks.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/electronic/microwave_snacks.yml) · A minor · 130 BPM · 2:54 · 10 scenes · 8 tracks
 
-| FluidSynth | chords | ties | key changes | progressions |
-| :---: | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | ties | key changes |
+| :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) |
 
 <a id="minimal_techno"></a>
 ## Minimal Techno: `minimal_techno.yml`
@@ -85,9 +85,9 @@ and a breakdown on the pad.
 
 [`examples/by_genre/electronic/nomore_nomore.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/electronic/nomore_nomore.yml) · D minor · 124 BPM · 3:02 · 10 scenes · 10 tracks
 
-| Synth | FluidSynth | chords | "More Generators" | ties | progressions |
-| :---: | :---: | :---: | :---: | :---: | :---: |
-| [✓](../SYNTHS.md) | [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../GENERATORS.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
+| Synth | FluidSynth | chords | ties |
+| :---: | :---: | :---: | :---: |
+| [✓](../SYNTHS.md) | [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
 
 <a id="roll_d20"></a>
 ## Dungeon Synth: `roll_d20.yml`
@@ -99,9 +99,9 @@ instrument, and ends on a bell.
 
 [`examples/by_genre/electronic/roll_d20.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/electronic/roll_d20.yml) · D minor · 72 BPM · 5:05 · 8 scenes · 13 tracks
 
-| Synth | FluidSynth | chords | "More Generators" | ties | tempo changes | velocity | progressions |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| [✓](../SYNTHS.md) | [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../GENERATORS.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../SCENES.md#velocity-and-velocity-ramps) | [✓](../generators/CHORDS.md) |
+| Synth | FluidSynth | chords | ties | tempo changes | velocity |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| [✓](../SYNTHS.md) | [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../SCENES.md#velocity-and-velocity-ramps) |
 
 <a id="sailor_arpeggiator"></a>
 ## Arpeggiator: `11_sailor_arpeggiator.yml`
@@ -118,15 +118,15 @@ Described in [Tutorial Demos](TUTORIAL.md#sailor_arpeggiator).
 ## Trance: `sandworm.yml`
 
 A late-nineties trance anthem. A saw lead repeats one note in sixteenths, moved
-through i, iv, III and VII by a progression. The bass gallops between the
+through i, iv, III and VII. The bass gallops between the
 kicks. Before each drop, a snare roll and the riff fill in from quarters to
 eighths to sixteenths, and a long breakdown plays on the pad.
 
 [`examples/by_genre/electronic/sandworm.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/electronic/sandworm.yml) · G minor · 136 BPM · 3:04 · 10 scenes · 10 tracks
 
-| Synth | FluidSynth | chords | "More Generators" | ties | progressions |
-| :---: | :---: | :---: | :---: | :---: | :---: |
-| [✓](../SYNTHS.md) | [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../GENERATORS.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
+| Synth | FluidSynth | chords | ties |
+| :---: | :---: | :---: | :---: |
+| [✓](../SYNTHS.md) | [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
 
 <a id="techno_morph"></a>
 ## Morphing: `16_techno_morph.yml`
@@ -146,9 +146,9 @@ A late-nineties big beat track.
 
 [`examples/by_genre/electronic/the_mineral.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/electronic/the_mineral.yml) · E minor · 126 BPM · 3:03 · 10 scenes · 14 tracks
 
-| Synth | FluidSynth | chords | arps | ties | progressions |
-| :---: | :---: | :---: | :---: | :---: | :---: |
-| [✓](../SYNTHS.md) | [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
+| Synth | FluidSynth | chords | arps | ties |
+| :---: | :---: | :---: | :---: | :---: |
+| [✓](../SYNTHS.md) | [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../PATTERNS.md#ties) |
 
 <a id="tie"></a>
 ## Ties: `08_tie.yml`

@@ -21,9 +21,7 @@ description: |-
   Scene 7, two chords a bar: Am, G, F and E, half a bar each. The E is a major chord, from outside
   A minor, and the tracks that follow take its G sharp.
   The pad holds one chord a bar, so the pad takes the first chord of each bar.
-  Scene 8, chords from a progression: the SILENT Chords track's pattern holds one chord, and a
-  Progression on that clip's Chords tab makes Am, G, F and G of it. What follows reads the chords as
-  they come out of the SILENT Chords track, so it never matters how they were written.
+  Scene 8, one more set of chords: the SILENT Chords track plays Am, G, F and G, and the band follows.
 
   Try it: open the pattern chords written, change a step's degree, and hear the bass, the pad and
   the arpeggio all move.
@@ -62,13 +60,13 @@ patterns:
     degree: [5, ~, 3, 4, 5, ~, ~, ~, 6, ~, 5, 3, 3, ~, ~, ~, 7, ~, 1, 7, 5, ~, ~, ~, 4, ~, 3, 2, 2, ~, ~, ~]
     octave: [5, ~, 5, 5, 5, ~, ~, ~, 5, ~, 5, 5, 5, ~, ~, ~, 5, ~, 6, 5, 5, ~, ~, ~, 5, ~, 5, 5, 5, ~, ~, ~]
     tie: [false, true, false, false, false, true, true, true, false, true, false, false, false, true, true, true, false, true, false, false, false, true, true, true, false, true, false, false, false, true, true, true]
-  - name: one chord
-    steps: 1
+  - name: chords falling
+    steps: 4
     group: SILENT Chords
     step_size: 1
-    degree: [1]
-    octave: [4]
-    chord: [3]
+    degree: [1, 7, 6, 7]
+    octave: [4, 4, 4, 4]
+    chord: [3, 3, 3, 3]
   - name: arpeggio
     steps: 8
     group: arpeggio
@@ -139,7 +137,7 @@ songs:
       - { id: 5, name: with a tune }
       - { id: 6, name: "new chords, same patterns" }
       - { id: 7, name: two chords a bar }
-      - { id: 8, name: chords from a Progression }
+      - { id: 8, name: "Am, G, F and G" }
 
     clips:
       - [1, 1, { patterns: [chords written], repeat: 2 }]
@@ -187,7 +185,7 @@ songs:
       - [7, 5, { patterns: [bass], repeat: 8, built_in: { chords: { enabled: true, mode: follow_progression, chords_from: 1 } } }]
       - [7, 6, { patterns: [pad], repeat: 8, built_in: { chords: { enabled: true, mode: follow_progression, chords_from: 1 } } }]
       - [7, 7, { patterns: [arpeggio], repeat: 8, built_in: { chords: { enabled: true, mode: follow_progression, chords_from: 1 } } }]
-      - [8, 1, { patterns: [one chord], repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 7] } } }]
+      - [8, 1, { patterns: [chords falling], repeat: 2 }]
       - [8, 2, { patterns: [kick], loop: true }]
       - [8, 3, { patterns: [snare], loop: true }]
       - [8, 4, { patterns: [hats], loop: true }]
