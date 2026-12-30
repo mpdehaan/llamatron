@@ -167,9 +167,7 @@ fn save_writes_a_set_converted_from_an_older_version_with_nothing_edited() {
 
 /// The top bar's Save button as it is shown; none where the bar has no Save.
 fn top_bar_save(reader: &UiDescriptionReader) -> Option<Availability> {
-    let save =
-        reader.top_bar()?.set_buttons.iter().find(|button| button.action == Command::Save)?;
-    Some(save.availability)
+    Some(reader.top_bar()?.save_button.as_ref()?.availability)
 }
 
 /// The top bar's Save is dim while the set has nothing unsaved and in its own ink once an edit leaves something

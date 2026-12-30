@@ -44,25 +44,28 @@ groove, tracks, draws and scenes.
 
 **The top bar.** From the left:
 
-- The set's file name. A set with no file yet shows `(unsaved set)`.
-- `+`, which starts a new set.
-- Import MIDI (`Ctrl+I`), Open… (`Ctrl+O`), Save (`Ctrl+S`) and Export
-  (`Ctrl+X`). Save is dim while everything is saved and lit once there are
-  unsaved changes. Save works even while it is dim.
-- The current song's name, with eighth notes before it. It opens the window
-  Songs, to choose another song, add one or delete one
-  ([Songs](MODEL.md#songs)).
+- `+`, which starts a new set, and Open… (`Ctrl+O`).
+- The set's file name, with Save (`Ctrl+S`) at its end. A set with no file yet
+  shows `(unsaved set)`. Save is dim while everything is saved and lit once
+  there are unsaved changes. Save works even while it is dim.
+- The gear (`Ctrl+F`), which opens the
+  [Global window](MODEL.md#global-settings).
+- Import MIDI (`Ctrl+I`) and Export (`Ctrl+X`).
+- The eighth notes, which open the page of the current song, with its tempo and
+  scale on the Song Settings tab ([Song Settings](MODEL.md#song-settings)).
+- The current song's name with a `▼`. Click it to open the window Songs, to
+  choose another song, add one or delete one ([Songs](MODEL.md#songs)).
 - Patterns (`Ctrl+P`), Scales (`Ctrl+L`), Mixers (`Ctrl+M`), Draws
   (`Ctrl+D`) and Grooves (`Ctrl+R`), each of which opens its list in the
   sidebar.
-
-At its right:
-
 - The paint roller, which changes the color of the display between green and
   blue, also with `Ctrl+K`.
 - The power button, which is only a cosmetic simulation. It darkens the
   display as if the box were switched off, while the program runs on and
   nothing is lost. Any key or click switches it back on.
+
+In the right corner:
+
 - Play, Stop, and Silence, the cross, which stops every sound at once.
   Play plays what the page shows: the song on Arrange, the song from its
   scene on a scene's page, and the clip, pattern, scale or instrument on its
@@ -201,7 +204,7 @@ flowchart TD
     DrawPage["Draw"]
     GroovePage["Groove"]
     ArrangePage -- "the gear at the top, Ctrl+F" --> GlobalWindow
-    ArrangePage -- "the eighth notes in the top left corner" --> SetPage
+    ArrangePage -- "the eighth notes at the top or in the top left corner" --> SetPage
     ArrangePage -- "a clip" --> ClipPage
     ArrangePage -- "a scene's name" --> ScenePage
     ArrangePage -- "a track's header" --> TrackPage
@@ -255,8 +258,9 @@ set.
 
 ### 1. Check Song Settings
 
-Start `llamatron` with no file. Click the eighth notes in Arrange's top left
-corner, and then the Song Settings tab, to open the song's settings:
+Start `llamatron` with no file. Click the eighth notes in the top bar, or those
+in Arrange's top left corner, and then the Song Settings tab, to open the song's
+settings:
 
 ![A song's settings](screenshots/song_settings.png)
 

@@ -108,8 +108,8 @@ use llamatron_drawing::clip_picture::ClipPicture;
 use llamatron_drawing::pattern::PatternScroll;
 use llamatron_model::commands::availability::{Availability, CommandContext};
 use llamatron_model::commands::bars::{
-    Bar, ITEM_BUTTONS, ITEM_EDITS, TOP_BAR, TOP_BAR_GLOBAL, TOP_BAR_LISTS, TOP_BAR_ORDER,
-    TOP_BAR_SET, TOP_BAR_SONG,
+    Bar, ITEM_BUTTONS, ITEM_EDITS, TOP_BAR_FILES, TOP_BAR_GLOBAL, TOP_BAR_LISTS, TOP_BAR_ORDER,
+    TOP_BAR_PLAY, TOP_BAR_PROGRAM, TOP_BAR_SAVE, TOP_BAR_SET, TOP_BAR_SONG,
 };
 use llamatron_model::commands::command::Command;
 use llamatron_model::constants::tabs;
@@ -155,7 +155,7 @@ use crate::description::menu_bar::system_items_taken;
 use crate::description::page::{UiPageCursor, UiPageDescription};
 use crate::description::sidebar::{UiSidebarCursor, UiSidebarDescription};
 use crate::description::subwindow::UiSubwindowDescription;
-use crate::description::top_bar::{UiSongButton, UiTopBarDescription};
+use crate::description::top_bar::{UiCurrentSong, UiTopBarDescription};
 use crate::description::window::{UiCursorRegion, UiScroll, UiWindowDescription};
 use crate::error::UiError;
 use crate::keys::key_names::{chord_keys, key_of};
@@ -618,27 +618,35 @@ impl UiWindow {
         pattern::shown_pattern(&self.session.document, self.session.navigation.trail().top())
     }
 
-    /// The top bar as it shows now, with the buttons where the person is, the keys' cursor on one
-    /// of them while the keys are on the bar.
     fn top_bar(&self) -> UiTopBarDescription {
         let dispatcher = self.dispatcher();
-        let song = UiSongButton {
-            name: self.session.document.current_song_name().to_string(),
-            button: bar_buttons(&dispatcher, &[TOP_BAR_SONG]).pop(),
-        };
+        let buttons_of = |bar: Bar| bar_buttons(&dispatcher, &[bar]);
         UiTopBarDescription {
             is_off: self.is_off,
+            set_buttons: buttons_of(TOP_BAR_SET),
             set_name: self.set_name(),
-            global_button: bar_buttons(&dispatcher, &[TOP_BAR_GLOBAL]).pop(),
-            set_buttons: bar_buttons(&dispatcher, &[TOP_BAR_SET]),
-            song,
-            list_buttons: bar_buttons(&dispatcher, &[TOP_BAR_LISTS]),
-            buttons: bar_buttons(&dispatcher, &[TOP_BAR]),
+            save_button: buttons_of(TOP_BAR_SAVE).pop(),
+            global_button: buttons_of(TOP_BAR_GLOBAL).pop(),
+            file_buttons: buttons_of(TOP_BAR_FILES),
+            song: self.current_song(buttons_of(TOP_BAR_SONG)),
+            list_buttons: buttons_of(TOP_BAR_LISTS),
+            program_buttons: buttons_of(TOP_BAR_PROGRAM),
+            play_buttons: buttons_of(TOP_BAR_PLAY),
             cursor: (self.session.navigation.region() == KeyRegion::TopBar)
                 .then(|| self.bar_action(KeyRegion::TopBar))
                 .flatten(),
             glass_color: self.glass_color,
             type_size_percent: self.type_size(),
+        }
+    }
+
+    fn current_song(&self, buttons: Vec<UiBarButton>) -> UiCurrentSong {
+        let (mut songs, mut page): (Vec<UiBarButton>, Vec<UiBarButton>) =
+            buttons.into_iter().partition(|button| button.action == Command::Songs);
+        UiCurrentSong {
+            page_button: page.pop(),
+            name: self.session.document.current_song_name().to_string(),
+            songs_button: songs.pop(),
         }
     }
 

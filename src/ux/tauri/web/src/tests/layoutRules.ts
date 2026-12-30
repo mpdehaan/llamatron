@@ -663,13 +663,13 @@ function unevenEdges(edges: [string, number[]][]): string[] {
   return edges.filter(([, both]) => !isOneEdge(both)).map(([problem, both]) => `${problem}: ${both.join(', ')}`);
 }
 
-/** Rule 13: the top bar's set name and the llama under it start on one edge. */
+/** Rule 13: the top bar's first button and the llama under it start on one edge. */
 function barsStartOnOneEdge(): string[] {
-  const [name, llama] = [boxShown(`.${TOP_BAR} .${SET_NAME}`), boxShown('.llama')];
-  if (!name || !llama || isOneEdge(lookedAt(RULE.BarsStartOnOneEdge, [name.left, llama.left]))) {
+  const [first, llama] = [boxShown(`.${TOP_BAR} > .button-bar:first-child`), boxShown('.llama')];
+  if (!first || !llama || isOneEdge(lookedAt(RULE.BarsStartOnOneEdge, [first.left, llama.left]))) {
     return [];
   }
-  return [`13: the set's name starts at ${name.left}, the llama at ${llama.left}`];
+  return [`13: the top bar's first button starts at ${first.left}, the llama at ${llama.left}`];
 }
 
 /** Rule 14: the top bar's last button and the clock under it end on one edge. */

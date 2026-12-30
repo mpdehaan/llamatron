@@ -325,7 +325,7 @@
   --frame-cursor-line: 3px;
   --frame-cursor-gap: 2px;
   --set-name-width: 138px;
-  --song-button-width: 201px;
+  --song-button-width: 192px;
   /* The line over the page: its height, the gap between two places, a place's height and its most width, the room at
      its ends, its icon, and its two lines' type; the llama; and the clock's type and the least room it takes. */
   --context-bar-height: 60px;

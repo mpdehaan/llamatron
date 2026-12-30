@@ -11,6 +11,7 @@
 use std::collections::BTreeSet;
 
 use llamatron_model::commands::bars::TOP_BAR_ORDER;
+use llamatron_model::commands::command::Command;
 use serde::Deserialize;
 
 use crate::constants::{DOWN, NAMES, RIGHT};
@@ -82,9 +83,10 @@ pub(crate) struct UiTopBarShown {
 }
 
 impl UiTopBarShown {
-    /// The names of the things shown, from the bar's left.
-    pub(crate) fn names(&self) -> Vec<String> {
-        self.things.iter().map(|thing| thing.name.clone()).collect()
+    /// The actions' names of the buttons shown, from the bar's left.
+    pub(crate) fn button_names(&self) -> Vec<String> {
+        let names = self.things.iter().map(|thing| thing.name.clone());
+        names.filter(|name| name != NAMES).collect()
     }
 }
 
@@ -179,11 +181,15 @@ impl UiStopReport {
     }
 }
 
-/// What is wrong with a top bar beside the first stop's: the set's file name, then every button, not in the order the
-/// model lists them, and anything moved.
+/// What is wrong with a top bar beside the first stop's: its buttons not in the order the model lists them, the set's
+/// file name before Save, and anything moved.
 fn top_bar_problems(things: &[UiTopBarThing], first: &[UiTopBarThing]) -> Vec<String> {
-    let buttons = TOP_BAR_ORDER.iter().flat_map(|bar| bar.commands()).map(|id| format!("{id:?}"));
-    let order: Vec<String> = std::iter::once(NAMES.to_string()).chain(buttons).collect();
+    let buttons = TOP_BAR_ORDER.iter().flat_map(|bar| bar.commands());
+    let named = |id: Command| {
+        let set_name = (id == Command::Save).then(|| NAMES.to_string());
+        set_name.into_iter().chain([format!("{id:?}")])
+    };
+    let order: Vec<String> = buttons.flat_map(named).collect();
     let shown: Vec<String> = things.iter().map(|thing| thing.name.clone()).collect();
     let is_in_order = shown == order;
     let misread = (!is_in_order).then(|| format!("the top bar reads {shown:?}, not {order:?}"));

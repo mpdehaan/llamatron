@@ -10,20 +10,21 @@ use ts_rs::TS;
 use crate::description::button_bar::UiBarButton;
 use crate::window::glass::UiGlassColor;
 
-/// Whether the box's look is switched off by its power key; from the bar's left, the set's file name with the button of
-/// the global settings joined to it, the set's buttons, the song's button and the buttons of the sidebar's lists; and
-/// the buttons filling from the bar's right, those that play last. The keys' cursor is on the button of an action while
-/// the keys are on the bar.
+/// Whether the box's look is switched off by its power key; and what is on the bar, from its left, those that play at
+/// its right end. The keys' cursor is on the button of an action while the keys are on the bar.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiTopBarDescription {
     pub is_off: bool,
-    pub set_name: String,
-    pub global_button: Option<UiBarButton>,
     pub set_buttons: Vec<UiBarButton>,
-    pub song: UiSongButton,
+    pub set_name: String,
+    pub save_button: Option<UiBarButton>,
+    pub global_button: Option<UiBarButton>,
+    pub file_buttons: Vec<UiBarButton>,
+    pub song: UiCurrentSong,
     pub list_buttons: Vec<UiBarButton>,
-    pub buttons: Vec<UiBarButton>,
+    pub program_buttons: Vec<UiBarButton>,
+    pub play_buttons: Vec<UiBarButton>,
     pub cursor: Option<Command>,
     pub glass_color: UiGlassColor,
     /// The size of the glass's type, as a percentage of the size its tokens declare.
@@ -31,10 +32,29 @@ pub struct UiTopBarDescription {
     pub type_size_percent: i64,
 }
 
-/// The current song's button: the song's name, and the button, which drops down the set's songs.
+/// The current song's two buttons: the one that opens its page, and the one with its name, which opens the window of the
+/// set's songs.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct UiSongButton {
+pub struct UiCurrentSong {
+    pub page_button: Option<UiBarButton>,
     pub name: String,
-    pub button: Option<UiBarButton>,
+    pub songs_button: Option<UiBarButton>,
+}
+
+impl UiTopBarDescription {
+    /// Every button of the bar, from its left.
+    pub fn buttons(&self) -> impl Iterator<Item = &UiBarButton> {
+        let song = &self.song;
+        let after_name = self.save_button.iter().chain(&self.global_button);
+        let of_song = song.page_button.iter().chain(&song.songs_button);
+        let after_song = self.list_buttons.iter().chain(&self.program_buttons);
+        self.set_buttons
+            .iter()
+            .chain(after_name)
+            .chain(&self.file_buttons)
+            .chain(of_song)
+            .chain(after_song)
+            .chain(&self.play_buttons)
+    }
 }

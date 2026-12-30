@@ -35,36 +35,36 @@ impl Bar {
     }
 }
 
-/// The top bar's set's buttons, right after the set's file name, on every page: New, Import MIDI, Open, Save and
-/// Export.
-pub static TOP_BAR_SET: Bar = Bar::new(&[&[
-    Command::NewSet,
-    Command::ImportMidi,
-    Command::Open,
-    Command::Save,
-    Command::Export,
-]]);
+pub static TOP_BAR_SET: Bar = Bar::new(&[&[Command::NewSet, Command::Open]]);
 
-/// The gear joined to the top bar's set's file name, which opens the window Global.
+/// Joined to the set's file name, which comes before it.
+pub static TOP_BAR_SAVE: Bar = Bar::new(&[&[Command::Save]]);
+
 pub static TOP_BAR_GLOBAL: Bar = Bar::new(&[&[Command::GlobalSettings]]);
 
-/// The top bar's song button, which has the current song's name and drops down the set's songs.
-pub static TOP_BAR_SONG: Bar = Bar::new(&[&[Command::Songs]]);
+pub static TOP_BAR_FILES: Bar = Bar::new(&[&[Command::ImportMidi, Command::Export]]);
 
-/// The top bar's buttons filling from its right, on every page: the box's power key and the glass's paint roller, then
-/// those that play, in the corner.
-pub static TOP_BAR: Bar = Bar::new(&[
-    &[Command::Power, Command::GlassColor],
-    &[Command::Play, Command::Stop, Command::Silence],
-]);
+/// The button that opens the page of the current song, and the one with the song's name, which opens the window of the
+/// set's songs.
+pub static TOP_BAR_SONG: Bar = Bar::new(&[&[Command::SongSettings, Command::Songs]]);
 
-/// The top bar's buttons after the song's, one for each mode of the sidebar, which opens and closes its list.
 pub static TOP_BAR_LISTS: Bar = Bar::new(&[&SidebarMode::COMMANDS]);
 
-/// The top bar's buttons from its left, after the set's file name: the gear, the set's buttons, the song's button, the
-/// sidebar's lists', then those filling from its right.
-pub const TOP_BAR_ORDER: [Bar; 5] =
-    [TOP_BAR_GLOBAL, TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR_LISTS, TOP_BAR];
+pub static TOP_BAR_PROGRAM: Bar = Bar::new(&[&[Command::GlassColor, Command::Power]]);
+
+pub static TOP_BAR_PLAY: Bar = Bar::new(&[&[Command::Play, Command::Stop, Command::Silence]]);
+
+/// The top bar's buttons, on every page, from its left.
+pub const TOP_BAR_ORDER: [Bar; 8] = [
+    TOP_BAR_SET,
+    TOP_BAR_SAVE,
+    TOP_BAR_GLOBAL,
+    TOP_BAR_FILES,
+    TOP_BAR_SONG,
+    TOP_BAR_LISTS,
+    TOP_BAR_PROGRAM,
+    TOP_BAR_PLAY,
+];
 
 /// The squares at the bottom right of the glass, on every page: the keys list, then the one that shows and hides the
 /// legend, in the corner.

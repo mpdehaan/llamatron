@@ -520,7 +520,9 @@ impl UiDescriptionReader {
     /// page's own; none in any other region.
     pub fn buttons(&self, region: KeyRegion) -> Vec<&UiBarButton> {
         match region {
-            KeyRegion::TopBar => self.top_bar().map(top_bar_buttons).unwrap_or_default(),
+            KeyRegion::TopBar => {
+                self.top_bar().into_iter().flat_map(UiTopBarDescription::buttons).collect()
+            }
             KeyRegion::ContextBar => {
                 self.context_bar().into_iter().flat_map(|bar| &bar.llama).collect()
             }
@@ -1511,11 +1513,6 @@ pub fn menu_items() -> impl Iterator<Item = UiMenuItem> {
         MenuEntry::Item(command) => Some(UiMenuItem::of(*command)),
         MenuEntry::System(_) => None,
     })
-}
-
-/// Every button of the top bar, from its left.
-fn top_bar_buttons(bar: &UiTopBarDescription) -> Vec<&UiBarButton> {
-    [&bar.set_buttons, &bar.list_buttons, &bar.buttons].into_iter().flatten().collect()
 }
 
 /// The key the web engine sends for a key the session names, held down.

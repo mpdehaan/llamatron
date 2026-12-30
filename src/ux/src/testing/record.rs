@@ -51,7 +51,7 @@ impl UiWindowRecord {
         let names: Vec<String> = pictures.map(|entry| self.write_picture(entry)).collect();
         let mut described = UiWindowDescription { revision: 0, ..description.clone() };
         described.part_pictures.retain(|_, drawing| !matches!(drawing, PartDrawing::Pictures(_)));
-        let bar_buttons = described.top_bar.iter_mut().flat_map(|bar| &mut bar.buttons);
+        let bar_buttons = described.top_bar.iter_mut().flat_map(|bar| &mut bar.play_buttons);
         for play in bar_buttons.filter(|button| button.action == Command::Play) {
             if play.availability == Availability::Active {
                 play.availability = Availability::Enabled;

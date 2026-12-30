@@ -40,7 +40,7 @@ pub(crate) const ARRANGE_KEY: &str = "Control+a";
 /// What the type of a part on its tile is clicked by, after the title of the part's tab
 /// (`src/ux/tauri/web/src/tests/reading.ts`).
 pub(crate) const TYPE_OF_TAB: &str = " type";
-/// The set's file name at the top bar's left, by its mark on the page (`src/ux/tauri/web/src/shell/TopBar.tsx`).
+/// The set's file name on the top bar, by its mark on the page (`src/ux/tauri/web/src/shell/TopBar.tsx`).
 pub(crate) const NAMES: &str = "set-name";
 /// The mark of a button lit on the page (`src/ux/tauri/web/src/widgets/ButtonBar.tsx`).
 pub(crate) const LIT: &str = "lit";

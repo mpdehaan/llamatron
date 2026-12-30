@@ -275,8 +275,8 @@ pub(super) fn top_bar(window: &mut UiWindow) -> UiTopBarDescription {
 /// The standing of the top bar's button for an action; none where the bar has no such button.
 fn top_button(window: &mut UiWindow, action: Command) -> Option<Availability> {
     let bar = top_bar(window);
-    let mut buttons = bar.set_buttons.iter().chain(&bar.buttons);
-    buttons.find(|button| button.action == action).map(|button| button.availability)
+    let button = bar.buttons().find(|button| button.action == action);
+    button.map(|button| button.availability)
 }
 
 /// The id of a track of the window's song, by the name a person sees it by.
@@ -305,10 +305,18 @@ fn is_on_arrange(reader: &UiDescriptionReader) -> bool {
 fn the_keys_go_up_to_the_top_bar_and_along_it_and_enter_presses() {
     let mut window = test_window();
     assert!(press_until(&mut window, Key::Up, KeyRegion::TopBar), "Up from the page's top");
-    let first = Some(Command::GlobalSettings);
+    let first = Some(Command::NewSet);
     assert_eq!(top_bar(&mut window).cursor, first, "the bar's first button first");
-    let set = [Command::NewSet, Command::ImportMidi, Command::Open, Command::Save, Command::Export];
-    for action in set.into_iter().chain([Command::Songs]) {
+    let after_first = [
+        Command::Open,
+        Command::Save,
+        Command::GlobalSettings,
+        Command::ImportMidi,
+        Command::Export,
+        Command::SongSettings,
+        Command::Songs,
+    ];
+    for action in after_first {
         window.perform(key(Key::Right));
         assert_eq!(top_bar(&mut window).cursor, Some(action));
     }

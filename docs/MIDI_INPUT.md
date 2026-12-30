@@ -13,8 +13,8 @@ MIDI keyboards work on a Mac only.
 ![The MIDI tab of the Global window](screenshots/global_midi.png)
 
 1. Plug in the keyboard.
-2. Press `Ctrl+F`, or click the gear beside the set's file name at the top, to
-   open the [Global window](MODEL.md#global-settings).
+2. Press `Ctrl+F`, or click the gear in the top bar, to open the
+   [Global window](MODEL.md#global-settings).
 3. On the **MIDI** tab, set **Device** to the keyboard. The picker lists the
    computer's MIDI inputs as it opens.
 4. Play a few keys. While the Global window is open the keys play a piano

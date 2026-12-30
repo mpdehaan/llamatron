@@ -35,14 +35,17 @@
   margin-left: auto;
 }
 
-/* The set's file name in a frame that is no button, the gear joined to its right end, and the song's name in its
-   button, each name cut at its right, so that nothing after them moves. */
-.set-file {
+/* A name and the button that touches it, one outline between the two. The song's alone gives way where the bar has no
+   room for all of it. */
+.joined {
   display: flex;
-  flex: none;
 }
 
-.set-file > .button-bar {
+.joined:has(> .song-button) {
+  min-width: 0;
+}
+
+.joined > :not(:first-child) {
   margin-left: calc(-1 * var(--box-line));
 }
 
@@ -68,9 +71,9 @@
   width: var(--set-name-width);
 }
 
-/* The song's button alone gives way where the bar has no room for all of it: its icon and the song's name. */
 .song-button {
-  flex: 0 1 var(--song-button-width);
+  flex: 0 1 auto;
+  width: var(--song-button-width);
   gap: var(--gap);
   background: var(--button-fill);
   cursor: pointer;
@@ -105,7 +108,7 @@
   margin-left: var(--bar-group-gap);
 }
 
-.top-bar :is(.bar-button, .song-button) > .icon {
+.top-bar .bar-button > .icon {
   flex: none;
   width: var(--bar-icon-size);
   height: var(--bar-icon-size);

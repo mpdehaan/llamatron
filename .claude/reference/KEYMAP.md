@@ -32,7 +32,7 @@ is fixed.
   Draws · `Ctrl+R` Grooves (a plain or Shift letter keeps its page's meaning; the digits choose
   no mode)
 - Wherever no dialog is open: `Ctrl+A` Back to Arrange, as a click on the llama does ·
-  `Ctrl+F` the window Global, opened or closed (the gear at the end of the set's file name) ·
+  `Ctrl+F` the window Global, opened or closed (the gear in the top bar) ·
   `Ctrl+X` Export (the top bar's button); and `Ctrl+K` the next glass color (the paint roller) everywhere;
   a button's tooltip names its key where pressing the key does what the button does, such as "Patterns (Ctrl+P)";
   under a pattern's page Delete says "Delete" alone, since `Bksp` clears a note there, and under the sidebar's list
@@ -41,7 +41,8 @@ is fixed.
   page, a track's Instrument page) in place of the song where it plays, or Stop while a Listen plays; the Play button
   plays what the page shows, the song on Arrange, the song from its scene on a scene's page, and what `L` plays on a
   page that `L` plays; a click on it while it is lit also stops it
-- Buttons with no key: the song's name, which opens and closes the window Songs, Power, a thing's
+- Buttons with no key: the eighth notes in the top bar, which open the song's page; the song's name beside them, which
+  opens and closes the window Songs; Power; a thing's
   place on the line over the page, the square `L` that shows and hides the legend
 
 ## Regions

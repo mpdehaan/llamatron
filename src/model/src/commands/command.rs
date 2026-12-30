@@ -322,7 +322,7 @@ static DEFINITIONS: [(Command, CommandDefinition); 100] = [
     ),
     (
         Command::Songs,
-        everywhere(PageName::SONGS, Some(Icon::Music), &OpenModal(Songs))
+        everywhere(PageName::SONGS, None, &OpenModal(Songs))
             .in_dialog_when(Fact::SettingsWindowOpen),
     ),
     (

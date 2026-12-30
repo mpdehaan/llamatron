@@ -6,9 +6,8 @@ set and of each song.
 
 ## Global Settings
 
-Press `Ctrl+F`, or click the gear beside the set's file name at the top, to open
-the Global window. Press `Ctrl+F` or `ESC`, or click its X or anywhere outside
-it, to close it.
+Press `Ctrl+F`, or click the gear in the top bar, to open the Global window.
+Press `Ctrl+F` or `ESC`, or click its X or anywhere outside it, to close it.
 
 ![The Audio tab of the Global window](screenshots/global_audio.png)
 
@@ -26,7 +25,7 @@ them.
 To choose where llamatron's sound comes out, such as an audio interface or
 headphones:
 
-1. Press `Ctrl+F`, or click the gear beside the set's file name at the top.
+1. Press `Ctrl+F`, or click the gear in the top bar.
 2. On the **Audio** tab, set **Device** to the output. The picker lists the
    computer's sound outputs as it opens. A song that is playing stops.
 3. Where the device has more than two outputs, set **Outputs** to the two that
@@ -67,9 +66,10 @@ output is chosen.
 
 ## Set Info
 
-Click the eighth notes in Arrange's top left corner to open the page of the set
-and its current song. Its tabs are Set Info, Set Defaults, Song Info and Song
-Settings, and it opens on Song Info.
+Click the eighth notes before the song's name in the top bar, or those in
+Arrange's top left corner, to open the page of the set and its current song. Its
+tabs are Set Info, Set Defaults, Song Info and Song Settings, and it opens on
+Song Info.
 
 ![The Set Info tab](screenshots/set_info.png)
 
@@ -104,9 +104,9 @@ Middle C is C3, as in Live, and octaves run from -2 to 8.
 ## Songs
 
 The current song is the one Arrange and Draws edit and Export exports. Its
-name is in the top bar. Click the name to open the window Songs, which lists the
-set's songs with the tempo, the scale, the number of scenes and the length of
-each. The current song is lighter.
+name is in the top bar. Click the name or its `▼` to open the window Songs,
+which lists the set's songs with the tempo, the scale, the number of scenes and
+the length of each. The current song is lighter.
 
 ![The window Songs, with + Song under the list](screenshots/songs.png)
 
@@ -124,8 +124,8 @@ X or a click outside closes the window.
 
 ## Song Info
 
-Click the eighth notes in Arrange's top left corner. The tab describes the current
-song.
+Click the eighth notes in the top bar or in Arrange's top left corner. The tab
+describes the current song.
 
 ![The Song Info tab](screenshots/song_info.png)
 

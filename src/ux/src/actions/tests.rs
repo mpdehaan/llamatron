@@ -91,15 +91,14 @@ fn all_bars() -> impl Iterator<Item = Bar> {
     TOP_BAR_ORDER.into_iter().chain(others)
 }
 
-/// Every action a bar, the menu tree, the Export dialog, the pattern editor's marks or the corner of Arrange list, as
-/// many times as they list it.
+/// Every action a bar, the menu tree, the Export dialog or the pattern editor's marks list, as many times as they list
+/// it.
 fn listed() -> Vec<Command> {
     let menus = MENU_BAR.iter().flat_map(Menu::commands);
     let exports = ExportKind::ALL.map(ExportKind::command);
     let marks = PATTERN_MARKS.iter().map(|mark| mark.command);
-    let corner = [Command::SongSettings];
     let bars = all_bars().flat_map(Bar::commands);
-    bars.chain(menus).chain(exports).chain(marks).chain(corner).collect()
+    bars.chain(menus).chain(exports).chain(marks).collect()
 }
 
 /// Every action a bar or a menu lists is in the table, and listed once among the bars and once among the menus (the

@@ -888,7 +888,7 @@ const WHOLE_TOP_BAR_RULES: [&str; 4] = [NOTHING_RUNS_PAST_RULE, "13:", "14:", "3
 fn the_top_bar_shows_every_button_whole_and_the_arrows_reach_each(tour: &mut UiTour) {
     let offered = top_bar_actions(tour);
     let shown: UiTopBarShown = tour.ask(&UiDoorStep::TopBar);
-    let drawn: Vec<String> = shown.names().into_iter().skip(1).collect();
+    let drawn = shown.button_names();
     tour.expect(drawn == offered, format!("the top bar shows {drawn:?} of {offered:?}"));
     let broken: Vec<String> =
         WHOLE_TOP_BAR_RULES.iter().flat_map(|rule| problems_of_rule(tour, rule)).collect();

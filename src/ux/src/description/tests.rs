@@ -62,7 +62,7 @@ use crate::description::subwindow::{
     UiDropdownAnchor, UiDropdownFoot, UiFileLine, UiFilesPart, UiSearchLine, UiShownFolder,
     UiSubwindowDescription, UiSubwindowStyle, UiTextBox,
 };
-use crate::description::top_bar::{UiSongButton, UiTopBarDescription};
+use crate::description::top_bar::{UiCurrentSong, UiTopBarDescription};
 use crate::description::window::{UiScroll, UiWindowDescription};
 use crate::lights::{
     UiClock, UiLightId, UiLightReading, UiLightReport, UiLightState, UiOutputReading, UiSceneTime,
@@ -100,7 +100,7 @@ const DECLARATIONS: [fn(&Config) -> String; 141] = [
     UiBootTimes::decl,
     UiShutdownTimes::decl,
     UiTopBarDescription::decl,
-    UiSongButton::decl,
+    UiCurrentSong::decl,
     UiGlassColor::decl,
     UiBarButton::decl,
     UiButtonFace::decl,
