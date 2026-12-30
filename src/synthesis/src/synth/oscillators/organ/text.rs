@@ -6,7 +6,6 @@
 use super::constants;
 
 pub(crate) const MSG_ORGAN_NAME: &str = "Organ";
-pub(crate) const MSG_DRAWBARS_HEADING: &str = "DRAWBARS";
 pub(crate) const MSG_PERCUSSION_HEADING: &str = "PERCUSSION";
 pub(crate) const MSG_TONE_HEADING: &str = "TONE";
 /// The drawbars' footages, 16' to 1'.

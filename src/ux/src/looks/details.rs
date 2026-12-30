@@ -221,7 +221,8 @@ fn align_graphed_boxes(groups: &mut [UiColumnGroupDescription]) {
 }
 
 /// The groups of columns of a tab, its places numbered on: a column that shows nothing left out, and no group where none
-/// shows, as on the Mod Matrix's tab, where an empty group would be above its table.
+/// shows, as on the Mod Matrix's tab, where an empty group would be above its table. A tile and its panel have the
+/// part's name as their title, so the first column, which is under that name, has no heading there.
 fn column_groups(
     tab: &PageTab,
     document: &Document,
@@ -233,8 +234,14 @@ fn column_groups(
     }
     let mut groups = Vec::new();
     for placed in placed_groups {
-        let described = |column: &PageColumn| described_column(column, document, numbers);
-        let columns: Vec<_> = placed.into_iter().filter_map(described).collect();
+        let described = |(place, column): (usize, &PageColumn)| {
+            let mut shown = described_column(column, document, numbers)?;
+            if tab.tile.is_some() && place == 0 {
+                shown.heading = None;
+            }
+            Some(shown)
+        };
+        let columns: Vec<_> = placed.into_iter().enumerate().filter_map(described).collect();
         if !columns.is_empty() {
             groups.push(group_of(tab, columns));
         }

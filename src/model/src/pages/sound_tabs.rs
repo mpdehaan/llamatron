@@ -7,7 +7,6 @@
 use std::cell::LazyCell;
 
 use llamatron_core::editing::block::TabBlock;
-use llamatron_core::editing::column::ColumnHeading;
 use llamatron_core::editing::described::{HasLayout as _, HasSettings as _};
 use llamatron_core::editing::edited::{ObjectRow, VisibleColumn};
 use llamatron_core::editing::listing::NamedObject;
@@ -585,28 +584,22 @@ impl SoundTabs<'_> {
         BlockItem { list: EFFECTS, number, rows: rows.shared(), is_chosen }
     }
 
-    /// The columns of an item of one of the sound's lists, as the item's object declares its block, while it contains
-    /// something chosen: the chosen thing's columns, the first under the block's heading filled with the item's number and
-    /// under its own heading where it has one, its buttons under the field that names its plugin, and the rows at its
-    /// foot.
     fn item_columns(&self, declared: &TabBlock, item: BlockItem) -> Vec<PageColumn> {
         let buttons = self.item_buttons(&item);
         let BlockItem { list, number, rows, is_chosen } = item;
         let heading = named(declared.heading(), &[(fill::NUMBER, number.into())]);
-        let mut first = PageColumn::new(heading, Vec::new());
-        let mut further = Vec::new();
-        if is_chosen {
-            let part = self.part(VoicePlace::Item { list, number });
-            further = part.page_columns(&first.heading);
-            let own = (!further.is_empty()).then(|| further.remove(0));
-            first.rows.extend(part.first_heading());
-            first.rows.extend(own.into_iter().flat_map(|column| column.rows));
-            let under = first.rows.iter().position(names_plugin);
-            let at = under.map_or(first.rows.len(), |under| under + 1);
-            first.rows.splice(at..at, buttons);
-            first.rows.extend(PageRow::settings(&rows, declared.foot()));
+        if !is_chosen {
+            return vec![PageColumn::new(heading, Vec::new())];
         }
-        std::iter::once(first).chain(further).collect()
+        let place = VoicePlace::Item { list, number };
+        let mut columns = self.part_boxes(&heading, Vec::new(), place);
+        if let Some(own) = columns.first_mut() {
+            let under = own.rows.iter().position(names_plugin);
+            let at = under.map_or(own.rows.len(), |under| under + 1);
+            own.rows.splice(at..at, buttons);
+            own.rows.extend(PageRow::settings(&rows, declared.foot()));
+        }
+        columns
     }
 
     /// The rows of some of the sound's own settings; none for a mixer's sound, which has no such rows.
@@ -699,14 +692,6 @@ impl ShownPart {
         let shown = PageColumn::new(column.heading.as_ref()?.text(heading), rows);
         let is_row_start = column.is_row_start;
         Some(PageColumn { fewest_lines: self.fewest_lines, is_row_start, ..shown })
-    }
-
-    /// The row of the first column's own heading; none where it has none.
-    fn first_heading(&self) -> Option<PageRow> {
-        match self.columns.first()?.heading.as_ref()? {
-            ColumnHeading::Own(text) => Some(PageRow::Heading(text.clone())),
-            ColumnHeading::OfPlace => None,
-        }
     }
 }
 

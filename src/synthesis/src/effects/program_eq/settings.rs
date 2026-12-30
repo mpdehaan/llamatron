@@ -5,7 +5,9 @@
 //! boost, bandwidth and attenuation, its shelf, and its block's Mix.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::described::{
+    HasLayout, HasSettings, ObjectLayout, ObjectSetting, SettingsTab,
+};
 use llamatron_core::editing::settings::Settings;
 
 use super::{
@@ -36,24 +38,23 @@ impl HasLayout for ProgramEqEffect {
     }
 
     fn layout() -> ObjectLayout<ProgramEqEffect> {
-        let low = vec![
+        let entries = vec![
             ObjectSetting::of(&LOW_FREQ),
             ObjectSetting::of(&LOW_BOOST),
             ObjectSetting::of(&LOW_ATTEN),
             ObjectSetting::of(&MIX),
-        ];
-        let high = vec![
             ObjectSetting::of(&HIGH_FREQ),
             ObjectSetting::of(&HIGH_BOOST),
             ObjectSetting::of(&BANDWIDTH),
             ObjectSetting::of(&HIGH_ATTEN),
             ObjectSetting::of(&SHELF),
         ];
-        ObjectLayout::columns(
-            tabs::FX,
-            vec![(text::MSG_LOW_HEADING, low), (text::MSG_HIGH_HEADING, high)],
-        )
-        .with_first(&[HIGH_FREQ.id(), SHELF.id()])
+        let low = vec![LOW_FREQ.id(), LOW_BOOST.id(), LOW_ATTEN.id()];
+        let high =
+            vec![HIGH_FREQ.id(), SHELF.id(), HIGH_BOOST.id(), BANDWIDTH.id(), HIGH_ATTEN.id()];
+        let columns = vec![(text::MSG_LOW_HEADING, low), (text::MSG_HIGH_HEADING, high)];
+        let tab = SettingsTab::new(tabs::FX, columns).with_first_column_of_place(vec![MIX.id()]);
+        ObjectLayout::filed(entries).with_tab(tab)
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

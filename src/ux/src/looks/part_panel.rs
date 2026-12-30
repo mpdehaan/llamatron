@@ -36,12 +36,8 @@ struct UiPanelColumn {
 /// The columns of a panel, filled one after another: a group is whole in one column where it is no longer than one, and
 /// a longer one goes on from column to column.
 pub(super) fn panel_columns(columns: Vec<UiColumnDescription>) -> Vec<UiColumnDescription> {
-    let mut groups: Vec<UiSettingsGroup> = columns.into_iter().flat_map(groups_of).collect();
-    if let Some(own) = groups.first_mut() {
-        own.heading = None;
-    }
     let mut filled: Vec<UiPanelColumn> = Vec::new();
-    for group in groups {
+    for group in columns.into_iter().flat_map(groups_of) {
         place_group(&mut filled, group);
     }
     filled.into_iter().map(UiPanelColumn::into_description).collect()
@@ -74,8 +70,7 @@ pub(super) fn panel_of(
     })
 }
 
-/// The names of a panel's groups, each with its first field: the name given to its first settings, where there is one,
-/// then each heading of its columns.
+/// The name given is that of the first settings where they have no heading of their own.
 fn named_groups(
     mut first_name: Option<String>,
     columns: &[&UiColumnDescription],
@@ -85,7 +80,8 @@ fn named_groups(
     for column in columns {
         for (at, field) in column.fields.iter().enumerate() {
             let heading = if at == 0 { &column.heading } else { &field.heading_above };
-            if let Some(name) = first_name.take().or_else(|| heading.clone()) {
+            let first_name = first_name.take();
+            if let Some(name) = heading.clone().or(first_name) {
                 groups.push(UiPanelGroup { name, target: next_target(), first: field.target });
             }
         }

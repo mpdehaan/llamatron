@@ -625,6 +625,13 @@ impl SettingsTab {
         SettingsTab { column_groups, ..SettingsTab::new(name, Vec::new()) }
     }
 
+    pub fn with_first_column_of_place(mut self, settings: Vec<SettingId>) -> SettingsTab {
+        if let Some(columns) = self.column_groups.first_mut() {
+            columns.insert(0, PlacedColumn::new(ColumnHeading::OfPlace, settings));
+        }
+        self
+    }
+
     /// Every column of the tab, its column groups one after another.
     pub fn columns(&self) -> impl Iterator<Item = &PlacedColumn> {
         self.column_groups.iter().flatten()

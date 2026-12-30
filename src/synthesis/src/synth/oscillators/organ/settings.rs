@@ -5,7 +5,9 @@
 //! and the vibrato scanner.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::described::{
+    HasLayout, HasSettings, ObjectLayout, ObjectSetting, SettingsTab,
+};
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::setting::Setting;
@@ -135,30 +137,27 @@ impl HasLayout for OrganOscillators {
         OrganOscillators { settings }
     }
 
-    /// Three columns: the drawbars, the percussion, and the tone.
+    /// The nine drawbars are under no heading of their own: a panel's column is nine rows high, and under a heading the
+    /// last would be in the next column.
     fn layout() -> ObjectLayout<OrganOscillators> {
-        let drawbars = DRAWBARS.iter().map(ObjectSetting::of).collect();
-        let percussion = vec![
+        let mut entries: Vec<_> = DRAWBARS.iter().map(ObjectSetting::of).collect();
+        entries.extend([
             ObjectSetting::of(&PERCUSSION),
             ObjectSetting::of(&HARMONIC),
             ObjectSetting::of(&DECAY),
             ObjectSetting::of(&VOLUME),
-        ];
-        let tone = vec![
             ObjectSetting::of(&KEY_CLICK),
             ObjectSetting::of(&LEAKAGE),
             ObjectSetting::of(&WHEEL_AGE),
             ObjectSetting::of(&VIBRATO),
-        ];
-        ObjectLayout::columns(
-            tabs::OSCILLATORS,
-            vec![
-                (text::MSG_DRAWBARS_HEADING, drawbars),
-                (text::MSG_PERCUSSION_HEADING, percussion),
-                (text::MSG_TONE_HEADING, tone),
-            ],
-        )
-        .with_first(&[VIBRATO.id()])
+        ]);
+        let drawbars = DRAWBARS.iter().map(Setting::id).collect();
+        let percussion = vec![PERCUSSION.id(), HARMONIC.id(), DECAY.id(), VOLUME.id()];
+        let tone = vec![VIBRATO.id(), KEY_CLICK.id(), LEAKAGE.id(), WHEEL_AGE.id()];
+        let columns =
+            vec![(text::MSG_PERCUSSION_HEADING, percussion), (text::MSG_TONE_HEADING, tone)];
+        let tab = SettingsTab::new(tabs::OSCILLATORS, columns).with_first_column_of_place(drawbars);
+        ObjectLayout::filed(entries).with_tab(tab)
     }
 
     fn heading() -> Vec<(&'static str, Data)> {
