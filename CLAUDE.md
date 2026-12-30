@@ -53,7 +53,8 @@ This section comes before every rule but the section above.
 - A file MAY contain, of trademarks and the names of products and makers, only these: (a) a file format llamatron reads or writes, even one named after a product; (b) llamatron's inspirations (Ableton's Session View, Elektron Monomachine, Sequentix Cirklon), only in `README.md`, the introduction of `docs/GUIDE.md`, `docs/WHY_LLAMATRON.md` and this file; (c) a program that opens llamatron's exports (GarageBand), where documents say so; (d) open-source projects; (e) General MIDI's own sound names; (f) a bundled font, by its name, on the credits page and in its files; (g) an owner's name in its trademark notice; (h) a product that `docs/WHY_LLAMATRON.md` names to compare it with llamatron or to say what llamatron does not do, its owner named under Trademarks in `docs/GUIDE.md`; (i) a standard of plugins that llamatron loads (VST3), its owner's notice on the credits page.
 
 **MUST NOT**
-- A design MUST NOT name a product or maker, except a name that the line "A file MAY contain" allows under (a), (c), (d) or (e). A design MUST NOT limit a sound to what historical equipment could do.
+- References to artists, products, makers, persons, or recordings are NOT to be added to the main repository without explicit approval. There are no such rules for the designs folder, which is not part of this project.
+- A design MUST NOT limit a sound to what historical equipment could do.
 
 ## The rules
 
