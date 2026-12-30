@@ -58,9 +58,9 @@ pub(super) struct StereoLevels {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct Swarm {
     voices: usize,
-    /// Each pair's distance from the first, in half steps, and the share of Detune added to it.
+    /// Each pair's distance from the first, in half steps, and the share of Tune added to it.
     pair_semitones: [f64; MOST_PAIRS],
-    detune_shares: [f64; MOST_PAIRS],
+    tune_shares: [f64; MOST_PAIRS],
     /// Each oscillator's offset of Szabo's in cents that Spread scales, none for the first pair's, and the widest of them,
     /// which takes the whole Spread; and how many times its own weather moves each oscillator.
     spread_offsets: [f64; MOST_VOICES],
@@ -115,14 +115,14 @@ impl Swarm {
                 DroneTuning::Just => SEMITONES_AN_OCTAVE * (PAIR as f64 * pair + 1.0).log2(),
             }
         });
-        let detune_shares = match tuning {
+        let tune_shares = match tuning {
             DroneTuning::Unison => [0.0, 1.0, classic[CLASSIC_FLAT] / classic[CLASSIC_SHARP]],
             _ => [0.0; MOST_PAIRS],
         };
         Swarm {
             voices,
             pair_semitones,
-            detune_shares,
+            tune_shares,
             spread_offsets,
             widest,
             drift_scales,
@@ -174,15 +174,15 @@ impl Swarm {
         }
     }
 
-    /// Each oscillator's distance from its place in the first pair in half steps, at a Detune and a Spread in cents: its
+    /// Each oscillator's distance from its place in the first pair in half steps, at a Tune and a Spread in cents: its
     /// pair's distance and its share of Spread, the widest offset taking all of it.
-    pub(super) fn semitones(&self, detune_cents: f64, spread_cents: f64) -> [f64; MOST_VOICES] {
+    pub(super) fn semitones(&self, tune_cents: f64, spread_cents: f64) -> [f64; MOST_VOICES] {
         std::array::from_fn(|oscillator| {
             let pair = pair(oscillator);
-            let detuned = self.detune_shares[pair] * detune_cents / CENTS_A_SEMITONE;
+            let tuned = self.tune_shares[pair] * tune_cents / CENTS_A_SEMITONE;
             let spread =
                 spread_cents * self.spread_offsets[oscillator] / self.widest / CENTS_A_SEMITONE;
-            self.pair_semitones[pair] + detuned + spread
+            self.pair_semitones[pair] + tuned + spread
         })
     }
 

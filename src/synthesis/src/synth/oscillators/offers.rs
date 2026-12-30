@@ -17,7 +17,7 @@ pub(crate) const EVERY_VOICE: MatrixOffers = MatrixOffers {
     sources: &[SourceOffer::new(spec::OSC, text::MSG_OSC_OFFER, Source::Oscillator)],
     destinations: &[
         DestinationOffer::new(spec::PITCH, text::MSG_PITCH_OFFER, Destination::Pitch),
-        DestinationOffer::new(spec::DETUNE, text::MSG_DETUNE_OFFER, Destination::Detune),
+        DestinationOffer::new(spec::TUNE, text::MSG_TUNE_OFFER, Destination::Tune),
         DestinationOffer::new(spec::FINE, text::MSG_FINE_OFFER, Destination::Fine),
     ],
 };
@@ -27,7 +27,7 @@ pub(crate) const ONE_OSCILLATOR: MatrixOffers = MatrixOffers {
     sources: &[SourceOffer::new(spec::OSC1, text::MSG_OSC1_OFFER, Source::Oscillator)],
     destinations: &[
         DestinationOffer::new(spec::OSC1_PITCH, text::MSG_OSC1_PITCH_OFFER, Destination::Pitch),
-        DestinationOffer::new(spec::OSC1_DETUNE, text::MSG_OSC1_DETUNE_OFFER, Destination::Detune),
+        DestinationOffer::new(spec::OSC1_TUNE, text::MSG_OSC1_TUNE_OFFER, Destination::Tune),
         DestinationOffer::new(spec::OSC1_FINE, text::MSG_OSC1_FINE_OFFER, Destination::Fine),
     ],
 };
@@ -41,20 +41,14 @@ pub(crate) const PULSE_WIDTH: DestinationOffer =
 /// The pitch and the tuning of Osc 1 and of Osc 2 alone, of a type whose oscillators are tuned one by one.
 pub(crate) const OSC1_PITCH: DestinationOffer =
     DestinationOffer::new(spec::OSC1_PITCH, text::MSG_OSC1_PITCH_OFFER, Destination::OscPitch(0));
-pub(crate) const OSC1_DETUNE: DestinationOffer = DestinationOffer::new(
-    spec::OSC1_DETUNE,
-    text::MSG_OSC1_DETUNE_OFFER,
-    Destination::OscDetune(0),
-);
+pub(crate) const OSC1_TUNE: DestinationOffer =
+    DestinationOffer::new(spec::OSC1_TUNE, text::MSG_OSC1_TUNE_OFFER, Destination::OscTune(0));
 pub(crate) const OSC1_FINE: DestinationOffer =
     DestinationOffer::new(spec::OSC1_FINE, text::MSG_OSC1_FINE_OFFER, Destination::OscFine(0));
 pub(crate) const OSC2_PITCH: DestinationOffer =
     DestinationOffer::new(spec::OSC2_PITCH, text::MSG_OSC2_PITCH_OFFER, Destination::OscPitch(1));
-pub(crate) const OSC2_DETUNE: DestinationOffer = DestinationOffer::new(
-    spec::OSC2_DETUNE,
-    text::MSG_OSC2_DETUNE_OFFER,
-    Destination::OscDetune(1),
-);
+pub(crate) const OSC2_TUNE: DestinationOffer =
+    DestinationOffer::new(spec::OSC2_TUNE, text::MSG_OSC2_TUNE_OFFER, Destination::OscTune(1));
 pub(crate) const OSC2_FINE: DestinationOffer =
     DestinationOffer::new(spec::OSC2_FINE, text::MSG_OSC2_FINE_OFFER, Destination::OscFine(1));
 pub(crate) const GRAIN: DestinationOffer = DestinationOffer::new(

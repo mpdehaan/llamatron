@@ -9,10 +9,9 @@ pub(crate) const MSG_BASIC_NAME: &str = "Basic";
 /// Basic's oscillators: each one's heading and labels, filled with its number, their short labels, and the names of
 /// its waves.
 pub const MSG_OSCILLATOR_HEADING: &str = "OSC {number}";
-pub(crate) const MSG_OSCILLATOR_DETUNE: &str = "OSC {number} detune";
+pub(crate) const MSG_OSCILLATOR_TUNE: &str = "OSC {number} tune";
 pub(crate) const MSG_OSCILLATOR_FINE: &str = "OSC {number} fine";
 pub(crate) const MSG_OSCILLATOR_LEVEL: &str = "OSC {number} level";
-pub(crate) const MSG_SHORT_DETUNE: &str = "Detune";
 pub(crate) const MSG_SHORT_LEVEL: &str = "Level";
 pub(crate) static MSG_WAVEFORM_NAMES: &[(&str, &str)] = &[
     (spec::OFF, "Off"),

@@ -6,12 +6,11 @@
 use crate::constants::file_format::ChipDirection;
 use crate::constants::spec;
 
-pub(crate) const MSG_DETUNE: &str = "Detune";
-pub(crate) const MSG_DETUNE_UNIT: &str = "{number:+d} c";
+pub(crate) const MSG_TUNE: &str = "Tune";
+pub(crate) const MSG_TUNE_UNIT: &str = "{number:+d} ct";
 pub(crate) const MSG_FINE: &str = "Fine";
 pub(crate) const MSG_MODEL: &str = "Model";
 pub(crate) const MSG_SHORT_WAVE: &str = "Wave";
-pub(crate) const MSG_SHORT_FINE: &str = "Fine";
 pub(crate) const MSG_DUTY: &str = "Duty";
 /// The chips' noises and sweep directions, beside the words the file writes.
 pub(crate) static MSG_NOISE_NAMES: &[(&str, &str)] =
@@ -33,18 +32,18 @@ pub(crate) const MSG_KNOB_LABELS: [&str; 5] = ["Pitch", "Decay", "Color", "Shape
 /// together, to read, and what is moved of all of them at once.
 pub(crate) const MSG_OSC_OFFER: &str = "Osc (All)";
 pub(crate) const MSG_PITCH_OFFER: &str = "Osc (All) / Pitch";
-pub(crate) const MSG_DETUNE_OFFER: &str = "Osc (All) / Detune";
+pub(crate) const MSG_TUNE_OFFER: &str = "Osc (All) / Tune";
 pub(crate) const MSG_FINE_OFFER: &str = "Osc (All) / Fine";
 pub(crate) const MSG_PULSE_WIDTH_OFFER: &str = "Osc (All) / Pulse Width";
 /// One oscillator alone, by its number, to read or to move.
 pub(crate) const MSG_OSC1_OFFER: &str = "Osc 1";
 pub(crate) const MSG_OSC1_PITCH_OFFER: &str = "Osc 1 / Pitch";
-pub(crate) const MSG_OSC1_DETUNE_OFFER: &str = "Osc 1 / Detune";
+pub(crate) const MSG_OSC1_TUNE_OFFER: &str = "Osc 1 / Tune";
 pub(crate) const MSG_OSC1_FINE_OFFER: &str = "Osc 1 / Fine";
 pub(crate) const MSG_OSC1_PULSE_WIDTH_OFFER: &str = "Osc 1 / Pulse Width";
 pub(crate) const MSG_OSC1_LEVEL_OFFER: &str = "Osc 1 / Level";
 pub(crate) const MSG_OSC2_PITCH_OFFER: &str = "Osc 2 / Pitch";
-pub(crate) const MSG_OSC2_DETUNE_OFFER: &str = "Osc 2 / Detune";
+pub(crate) const MSG_OSC2_TUNE_OFFER: &str = "Osc 2 / Tune";
 pub(crate) const MSG_OSC2_FINE_OFFER: &str = "Osc 2 / Fine";
 /// What moves a setting of the whole type.
 pub(crate) const MSG_GRAIN_OFFER: &str = "Osc / Grain";

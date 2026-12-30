@@ -147,7 +147,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                 Map(&[
                     (spec::TYPE, Text(spec::OH3)),
                     (spec::ACID_WAVE, Text(spec::SAW)),
-                    (spec::TUNING, Whole(12)),
+                    (spec::TUNE, Whole(1200)),
                 ]),
             ),
             (
@@ -281,7 +281,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                 Map(&[
                     (spec::TYPE, Text(spec::OH3)),
                     (spec::ACID_WAVE, Text(spec::SQUARE)),
-                    (spec::TUNING, Whole(12)),
+                    (spec::TUNE, Whole(1200)),
                 ]),
             ),
             (

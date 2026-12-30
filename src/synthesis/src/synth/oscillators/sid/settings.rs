@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The SID's settings as an object: its Wave, Pulse width, Ring and Sync, the Interval of its second oscillator, its
-//! Arpeggio, and its Detune and Fine.
+//! Arpeggio, and its Tune and Fine.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
@@ -14,7 +14,7 @@ use super::{ARPEGGIO, ARPEGGIO_SPEED, FRAME_RATE, INTERVAL, PULSE_WIDTH, RING_ON
 use crate::constants::spec;
 use crate::registry::part_heading;
 use crate::synth::oscillators::{
-    detuning, oscillators_layout, CompiledOscillators, OscillatorSettings, SidWave,
+    oscillators_layout, tuning, CompiledOscillators, OscillatorSettings, SidWave,
 };
 
 impl ClosedSet for SidWave {
@@ -45,7 +45,7 @@ impl HasLayout for SidOscillators {
     }
 
     /// One column: its Wave, its Arpeggio edited on a page of its own with its Frame rate and Speed, its Pulse width, its
-    /// Detune and Fine, then its Interval with the Ring and the Sync it is for.
+    /// Tune and Fine, then its Interval with the Ring and the Sync it is for.
     fn layout() -> ObjectLayout<SidOscillators> {
         let mut entries = vec![
             ObjectSetting::of(&WAVE),
@@ -57,7 +57,7 @@ impl HasLayout for SidOscillators {
             ObjectSetting::of(&ARPEGGIO_SPEED),
             ObjectSetting::of(&FRAME_RATE),
         ];
-        entries.extend(detuning::entries());
+        entries.extend(tuning::entries());
         let arpeggio = [ARPEGGIO.id(), FRAME_RATE.id(), ARPEGGIO_SPEED.id()];
         oscillators_layout(entries)
             .with_first(&[&[WAVE.id()], &arpeggio[..]].concat())
@@ -75,6 +75,6 @@ impl OscillatorSettings for SidOscillators {
     }
 
     fn tuning_cents(&self) -> f64 {
-        detuning::cents(self)
+        tuning::cents(self, &tuning::TUNE, &tuning::FINE)
     }
 }

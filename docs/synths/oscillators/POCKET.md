@@ -17,7 +17,7 @@ outside it also play.
 | Sweep pace | How often the pitch sweeps |
 | Sweep goes | Down or Up |
 | Sweep step | How far each sweep goes |
-| Detune | Tunes it in cents, for beating against another track |
+| Tune | Tunes it in cents, from -2400 to +2400. A few cents make it beat against another track. |
 | Fine | Tunes it in tenths of a cent |
 
 A sweep up that goes out of range stops the note. Each sweep moves the Wave

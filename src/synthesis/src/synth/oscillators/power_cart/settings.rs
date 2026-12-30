@@ -2,9 +2,9 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! PowerCart's settings as an object: its chip's Voice, the pulse's Duty, the noise's length, the chip's tuning and the
-//! console's tone, its Detune and Fine, and the pulse's sweep: its Pace, Direction, Step and Channel. Its file writes
-//! the Voice, Duty and Noise, then the sweep, then the tuning, the tone, the Detune and the Fine; its page shows the
-//! sweep in a column of its own.
+//! console's tone, its Tune and Fine, and the pulse's sweep: its Pace, Direction, Step and Channel. Its file writes the
+//! Voice, Duty and Noise, then the sweep, then the tuning, the tone, the Tune and the Fine; its page shows the sweep in
+//! a column of its own.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
@@ -16,7 +16,7 @@ use super::{text, CHANNEL, CHIP_TUNING, CONSOLE_TONE, DIRECTION, PACE, STEP, VOI
 use crate::constants::{spec, tabs};
 use crate::registry::part_heading;
 use crate::synth::oscillators::chip::{DUTY, NOISE};
-use crate::synth::oscillators::{detuning, CompiledOscillators, OscillatorSettings};
+use crate::synth::oscillators::{tuning, CompiledOscillators, OscillatorSettings};
 
 /// The console chip's voices.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -79,7 +79,7 @@ impl HasLayout for PowerCartOscillators {
             ObjectSetting::of(&CHANNEL).when(Cart::plays_pulse),
         ];
         let mut tone = vec![ObjectSetting::of(&CHIP_TUNING), ObjectSetting::of(&CONSOLE_TONE)];
-        tone.extend(detuning::entries());
+        tone.extend(tuning::entries());
         let ids = |entries: &[ObjectSetting<Cart>]| {
             entries.iter().map(ObjectSetting::id).collect::<Vec<_>>()
         };
@@ -105,6 +105,6 @@ impl OscillatorSettings for PowerCartOscillators {
     }
 
     fn tuning_cents(&self) -> f64 {
-        detuning::cents(self)
+        tuning::cents(self, &tuning::TUNE, &tuning::FINE)
     }
 }

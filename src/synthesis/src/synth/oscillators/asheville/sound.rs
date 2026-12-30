@@ -28,10 +28,10 @@ use super::{
 };
 use crate::dsp::blep::{pulse, saw, sine, triangle, WaveMix, NARROW_WIDTH};
 use crate::dsp::{
-    signed_draw, CENTS_A_SEMITONE, GOLDEN_GAMMA, HALF, NOISE_SEED_SCALE, PERCENT, TENTHS_A_CENT,
-    TWICE, UNIFORM_VARIANCE_DIVISOR,
+    signed_draw, CENTS_A_SEMITONE, GOLDEN_GAMMA, HALF, NOISE_SEED_SCALE, PERCENT, TWICE,
+    UNIFORM_VARIANCE_DIVISOR,
 };
-use crate::synth::oscillators::{frequency_of, OscillatorState, SampledNote};
+use crate::synth::oscillators::{frequency_of, tuning, OscillatorState, SampledNote};
 
 /// How many oscillators Asheville has, and the slow wanderings of each.
 pub(crate) const OSCILLATOR_COUNT: usize = 3;
@@ -184,7 +184,7 @@ fn oscillator(settings: &AshevilleOscillators, place: usize) -> Oscillator {
         .map_or(0.0, |(_, half_steps)| *half_steps);
     // At an LFO's Speed the oscillator runs at its Rate's hertz whatever the note.
     let hertz = settings.runs_as_lfo(place).then(|| settings.rate_hertz(place));
-    let cents = settings.get(&own.tune) as f64 + settings.get(&own.fine) as f64 / TENTHS_A_CENT;
+    let cents = tuning::cents(settings, &own.tune, &own.fine);
     Oscillator {
         range,
         wave: settings.get(&own.wave),

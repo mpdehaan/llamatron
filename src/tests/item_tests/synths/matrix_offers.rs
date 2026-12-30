@@ -292,10 +292,10 @@ fn every_route_a_part_offers_is_heard(trial: &RouteTrial) {
     assert!(is_heard, "{kind} offers it, and it is heard in no sound");
 }
 
-/// A sound of a type of oscillators has a route from its wave, to its pitch, its Detune and its Fine wherever the type
+/// A sound of a type of oscillators has a route from its wave, to its pitch, its Tune and its Fine wherever the type
 /// plays voices, whose pitch and wave are the voice's own, and nowhere else: a drum's and a kit's hits have neither.
 fn every_type_that_plays_voices_offers_its_wave_its_pitch_and_its_tuning() {
-    let tuned = [Destination::Pitch, Destination::Detune, Destination::Fine];
+    let tuned = [Destination::Pitch, Destination::Tune, Destination::Fine];
     let to_tuning = tuned.map(|moves| route(spec::VELOCITY, destination_word(moves), FULL_AMOUNT));
     let from_wave = route(source_word(Source::Oscillator), spec::CUTOFF, FULL_AMOUNT);
     for entry in oscillators::REGISTRY {
@@ -310,11 +310,12 @@ fn every_type_that_plays_voices_offers_its_wave_its_pitch_and_its_tuning() {
 /// A route's Source, Via and Moves.
 const ENDS: [SettingId; 3] = [SOURCE.id(), VIA.id(), DESTINATION.id()];
 /// The names of a type's oscillators together and of the first, the numbers an oscillator goes by, and the tuning of one
-/// that a route moves.
+/// that a route moves, each part of it with the names it goes by: Growl's Osc 2 has a Detune where the others have a
+/// Tune.
 const ALL_OSCILLATORS: &str = "Osc (All)";
 const FIRST_OSCILLATOR: &str = "Osc 1";
 const OSCILLATOR_NUMBERS: [usize; 3] = [1, 2, 3];
-const TUNING_NAMES: [&str; 3] = ["Pitch", "Detune", "Fine"];
+const TUNING_NAMES: [&[&str]; 3] = [&["Pitch"], &["Tune", "Detune"], &["Fine"]];
 /// How many oscillators Growl and Drone tune one by one.
 const PAIR: usize = 2;
 
@@ -342,12 +343,17 @@ impl OfferedNames {
         }
     }
 
-    /// Whether an oscillator's Pitch, Detune and Fine are offered, which are offered together or not at all.
+    /// The names of an oscillator's tuning that are offered: its Pitch, its Tune and its Fine together, or none.
+    fn tuning(&self, oscillator: &str) -> Vec<&'static str> {
+        let is_moved = |name: &&str| self.moved.contains(&format!("{oscillator} / {name}"));
+        let offered: Vec<&str> = TUNING_NAMES.concat().into_iter().filter(is_moved).collect();
+        let is_whole = offered.is_empty() || offered.len() == TUNING_NAMES.len();
+        assert!(is_whole, "{oscillator}: {:?}", self.moved);
+        offered
+    }
+
     fn has_tuning(&self, oscillator: &str) -> bool {
-        let offered =
-            TUNING_NAMES.map(|tuning| self.moved.contains(&format!("{oscillator} / {tuning}")));
-        assert!(offered.iter().all(|each| *each == offered[0]), "{oscillator}: {:?}", self.moved);
-        offered[0]
+        !self.tuning(oscillator).is_empty()
     }
 
     fn is_read(&self, oscillator: &str) -> bool {
@@ -361,7 +367,7 @@ impl OfferedNames {
     }
 }
 
-/// Every type that plays voices offers Osc (All) to read, and its Pitch, Detune and Fine to move. A type of one
+/// Every type that plays voices offers Osc (All) to read, and its Pitch, Tune and Fine to move. A type of one
 /// oscillator offers the same again as Osc 1, so that a route made to either goes on under it.
 fn every_type_offers_all_its_oscillators_and_the_only_one_as_osc_1() {
     for entry in oscillators::REGISTRY {
@@ -471,7 +477,7 @@ const TUNED_ALONE: [TunedAlone; 3] = [
             (drone::SUB, 0),
             (drone::VOICES, SIX_VOICES),
         ],
-        // In Unison Detune also spreads the further voices, Osc 1's among them.
+        // In Unison Tune also spreads the further voices, Osc 1's among them.
         further: &[(drone::TUNING, drone::OCTAVES)],
         silent: [&[(drone::BALANCE, OSC2_ALONE)], &[(drone::BALANCE, OSC1_ALONE)]],
     },
@@ -493,7 +499,7 @@ impl TunedAlone {
         with_setting(OSCILLATORS, sound(&typed.collect::<Vec<_>>()))
     }
 
-    /// Asserts that a route to one oscillator's Pitch, Detune or Fine is heard on that oscillator and leaves the other
+    /// Asserts that a route to one oscillator's Pitch, Tune or Fine is heard on that oscillator and leaves the other
     /// the same sample for sample.
     fn assert_only_one_moves(&self, moved: usize, tuning: &str) {
         let to_it = route(
@@ -513,13 +519,17 @@ impl TunedAlone {
     }
 }
 
-/// On Asheville, Drone and Growl a route to one oscillator's Pitch, Detune or Fine moves that oscillator and leaves the
-/// other where it is: Drone's further voices each follow the oscillator they play as.
+/// On Asheville, Drone and Growl a route to one oscillator's Pitch, Tune (Growl's Osc 2's Detune) or Fine moves that
+/// oscillator and leaves the other where it is: Drone's further voices each follow the oscillator they play as.
 fn a_route_to_one_oscillator_leaves_the_other_where_it_is() {
-    let moves = [0, 1].into_iter().flat_map(|moved| TUNING_NAMES.map(|tuning| (moved, tuning)));
-    for (moved, tuning) in moves {
-        for kind in &TUNED_ALONE {
-            kind.assert_only_one_moves(moved, tuning);
+    for tuned in &TUNED_ALONE {
+        let names = OfferedNames::of(tuned.kind);
+        for moved in 0..PAIR {
+            let tunings = names.tuning(&format!("Osc {}", moved + 1));
+            assert_eq!(tunings.len(), TUNING_NAMES.len(), "{}: {tunings:?}", tuned.kind);
+            for tuning in tunings {
+                tuned.assert_only_one_moves(moved, tuning);
+            }
         }
     }
 }

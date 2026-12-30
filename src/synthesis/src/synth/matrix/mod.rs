@@ -138,8 +138,8 @@ impl Source {
 pub enum Destination {
     Pitch,
     PulseWidth,
-    /// Every oscillator's Detune, in cents.
-    Detune,
+    /// Every oscillator's Tune, in cents.
+    Tune,
     /// Every oscillator's Fine, in cents: the tuning moved by tenths of a cent.
     Fine,
     /// The SID's Interval: how far its second oscillator stands from the note, in semitones.
@@ -150,14 +150,15 @@ pub enum Destination {
     Weight(usize, usize),
     /// A knob of an effect block's effect, by the block's place, moved through the newest note.
     Knob(usize, Knob),
-    /// One oscillator alone, by its place, of a type that plays them one by one: its pitch, its pulse width, its Detune and its Fine.
+    /// One oscillator alone, by its place, of a type that plays them one by one: its pitch, its pulse width, its Tune
+    /// and its Fine.
     OscPitch(usize),
     OscWidth(usize),
     /// One of Asheville's oscillators' Mix, its level in the mixer, by its place.
     OscMix(usize),
     /// The level of Basic's oscillator.
     Level,
-    OscDetune(usize),
+    OscTune(usize),
     OscFine(usize),
     /// A setting of the oscillator type's own, by its index in `type_move`.
     OfType(usize),
@@ -184,7 +185,7 @@ impl Destination {
         match self {
             Destination::Pitch | Destination::Interval | Destination::OscPitch(_) => PITCH_REACH,
             Destination::PulseWidth | Destination::OscWidth(_) => PULSE_WIDTH_REACH,
-            Destination::Detune | Destination::OscDetune(_) => DETUNE_REACH_CENTS,
+            Destination::Tune | Destination::OscTune(_) => TUNE_REACH_CENTS,
             Destination::Fine | Destination::OscFine(_) => FINE_REACH_CENTS,
             Destination::Rate(_) => RATE_OCTAVES,
             Destination::Cutoff => CUTOFF_REACH,
@@ -198,9 +199,9 @@ impl Destination {
 const PITCH_REACH: f64 = 24.0;
 const PULSE_WIDTH_REACH: f64 = 0.4;
 const CUTOFF_REACH: f64 = 6.0;
-/// How far Detune and Fine move every oscillator's tuning at their source's full value, in cents: a semitone, and a
-/// tenth of one.
-const DETUNE_REACH_CENTS: f64 = 100.0;
+/// How far Tune and Fine move every oscillator's tuning at their source's full value, in cents: a semitone, and a tenth
+/// of one.
+const TUNE_REACH_CENTS: f64 = 100.0;
 const FINE_REACH_CENTS: f64 = 10.0;
 /// How many octaves an LFO's rate moves at a route's full amount, up or down.
 const RATE_OCTAVES: f64 = 2.0;
@@ -491,11 +492,11 @@ impl SourceValues {
 pub struct DestinationSums {
     pub pitch: f64,
     pub pulse_width: f64,
-    pub detune: f64,
+    pub tune: f64,
     pub fine: f64,
     pub interval: f64,
     /// What one oscillator alone is moved by, of a type that plays them one by one: its pitch in semitones, its
-    /// Detune and Fine in cents, and its pulse width.
+    /// Tune and Fine in cents, and its pulse width.
     pub osc_pitch: [f64; OWN_OSCILLATORS],
     pub osc_cents: [f64; OWN_OSCILLATORS],
     pub osc_width: [f64; OWN_OSCILLATORS],
@@ -655,7 +656,7 @@ impl ModMatrix {
             match route.destination {
                 Destination::Pitch => moved.pitch += value,
                 Destination::PulseWidth => moved.pulse_width += value,
-                Destination::Detune => moved.detune += value,
+                Destination::Tune => moved.tune += value,
                 Destination::Fine => moved.fine += value,
                 Destination::Interval => moved.interval += value,
                 Destination::Weight(slot, circuit) => moved.weights[slot][circuit] += value,
@@ -664,7 +665,7 @@ impl ModMatrix {
                 Destination::OscWidth(place) => moved.osc_width[place] += value,
                 Destination::OscMix(place) => moved.osc_mix[place] += value,
                 Destination::Level => moved.level += value,
-                Destination::OscDetune(place) | Destination::OscFine(place) => {
+                Destination::OscTune(place) | Destination::OscFine(place) => {
                     moved.osc_cents[place] += value;
                 }
                 Destination::OfType(index) => moved.of_type[index] += value,

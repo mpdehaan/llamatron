@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Pocket's settings as an object: its chip's Voice, the pulse's Duty, the wave channel's Shape, the noise's
-//! length, the sweep's Pace, Direction and Step, and its Detune and Fine.
+//! length, the sweep's Pace, Direction and Step, and its Tune and Fine.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
@@ -15,7 +15,7 @@ use crate::constants::spec;
 use crate::registry::part_heading;
 use crate::synth::oscillators::chip::{DUTY, NOISE};
 use crate::synth::oscillators::{
-    detuning, oscillators_layout, ChipChannel, CompiledOscillators, OscillatorSettings,
+    oscillators_layout, tuning, ChipChannel, CompiledOscillators, OscillatorSettings,
 };
 
 impl ClosedSet for ChipChannel {
@@ -68,8 +68,7 @@ impl HasLayout for PocketOscillators {
         PocketOscillators { settings }
     }
 
-    /// One column: its Voice, Duty, Wave shape and Noise, its sweep's Direction, Pace and Step, then its Detune and
-    /// Fine.
+    /// One column: its Voice, Duty, Wave shape and Noise, its sweep's Direction, Pace and Step, then its Tune and Fine.
     fn layout() -> ObjectLayout<PocketOscillators> {
         let mut entries = vec![
             ObjectSetting::of(&CHIP_VOICE),
@@ -80,7 +79,7 @@ impl HasLayout for PocketOscillators {
             ObjectSetting::of(&SWEEP_DIRECTION),
             ObjectSetting::of(&SWEEP_STEP),
         ];
-        entries.extend(detuning::entries());
+        entries.extend(tuning::entries());
         let wave = [CHIP_VOICE.id(), DUTY.id(), WAVE_SHAPE.id(), NOISE.id()];
         oscillators_layout(entries).with_first(&[&wave[..], &[SWEEP_DIRECTION.id()]].concat())
     }
@@ -96,6 +95,6 @@ impl OscillatorSettings for PocketOscillators {
     }
 
     fn tuning_cents(&self) -> f64 {
-        detuning::cents(self)
+        tuning::cents(self, &tuning::TUNE, &tuning::FINE)
     }
 }

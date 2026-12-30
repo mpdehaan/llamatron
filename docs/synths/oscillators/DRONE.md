@@ -24,13 +24,14 @@ the panel, and a click on one goes to it.
 | Glide | How long the pitch takes to move to each new note, from 0 to 2000 ms. The pitch always glides, with no glide steps needed. |
 | Shape 1, Shape 2 | Each oscillator's wave. It morphs from a triangle at 0% through a saw at 33% and a square at 67% to a narrow pulse at 100%. Osc 1 plays the note. |
 | Interval | How far above Osc 1 Osc 2 plays, from -24 to +24 semitones |
-| Detune | How far Osc 2 is tuned off Interval, from -50 to +50 cents |
+| Tune | How far Osc 2 is tuned off Interval, from -2400 to +2400 cents |
+| Fine | The same in tenths of a cent, from -10.0 to +10.0 |
 | Balance | The mix from Osc 1 alone to Osc 2 alone |
 | Tangle | How far the two oscillators bend each other's pitch, cycle by cycle, from 0 to 100%. It adds metallic, clangorous tones that are not harmonics of the note, while the note stays in tune. With more Voices the oscillators bend each other in pairs, and at 3 or 5 Voices the last one has no partner and is not bent. By default it is 0%. |
 | Lean | Which oscillator Tangle bends harder. At 0 both bend alike, at -100% only Osc 1 is bent, and at +100% only Osc 2. |
 | Rasp | How rough each oscillator's cycles are, from 0 to 100%. Each cycle comes out a little longer or shorter and a little louder or softer than the last, as in a hoarse voice. By default it is 20%. |
 | Voices | How many oscillators play, from 2 to 6. The further ones take turns playing Osc 1's and Osc 2's wave and pitch, in pairs. More voices spread the sound wider between the speakers at the same loudness, out to both speakers at 6. |
-| Tuning | Where the further pairs sit. Unison keeps them on the same pitches, spread apart by Detune. Octaves puts each further pair an octave above the last, Fifths a fifth above, and Just on the note's third and fifth harmonics. |
+| Tuning | Where the further pairs sit. Unison keeps them on the same pitches, spread apart by Tune and Fine. Octaves puts each further pair an octave above the last, Fifths a fifth above, and Just on the note's third and fifth harmonics. |
 | Spread | How far the further oscillators stray from their pitches, from 0 to 50 cents, each by its own uneven amount, so that no two beat in step. More Spread also makes them drift further. It acts in every Tuning and has no effect at 2 Voices. |
 | Pull | How hard the oscillators pull each other's timing. Low and middle settings tug the oscillators so that their beating wavers without ever settling. Toward full, neighbors near unison or a fifth apart lock together, once Rasp and Drift are turned down. With more Voices each oscillator pulls its neighbors. |
 | Dirt type | The curve Dirt drives the oscillators through. Smooth rounds them off. Hard bends sharply just before full level, like a transistor driven into saturation. Rasp bends one side far sooner than the other, like a diode, and adds the most even harmonics. By default it is Hard. |
@@ -61,8 +62,8 @@ By default Osc 1 is a square and Osc 2 a triangle a fifth and 6 cents above,
 with Voices at 2, Spread at 20 cents, Pull at 35%, Dirt type Hard, Band
 Growl, Freq at 350 Hz, Speed at 4 seconds and Pulses at 4. Tangle, Spacing,
 Evolve, Bite and Talk are at 0 and Accent at None. Each setting can be
-changed on the Oscillators tile. Every one shown as a percentage, plus Detune,
-Spread and Freq, can be moved by the [Mod Matrix](../MOD_MATRIX.md). It can
+changed on the Oscillators tile. Every one shown as a percentage, plus Tune,
+Fine, Spread and Freq, can be moved by the [Mod Matrix](../MOD_MATRIX.md). It can
 also move the pitch of the whole drone or of Osc 1 or Osc 2 alone. With more
 Voices, 3 and 5 move with Osc 1, 4 and 6 with Osc 2, and the Sub with Osc 1.
 

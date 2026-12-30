@@ -51,7 +51,7 @@ trials:
       type: basic
       oscillators:
       - {waveform: saw, fine: 35}
-- name: basic detune
+- name: basic tune
   before:
     oscillators:
       type: basic
@@ -61,7 +61,7 @@ trials:
     oscillators:
       type: basic
       oscillators:
-      - {waveform: saw, detune: 15}
+      - {waveform: saw, tune: 15}
 - name: basic level
   before:
     oscillators:
@@ -324,21 +324,21 @@ trials:
     - {source: lfo1, via: none, destination: fine, amount: 80}
     lfos:
     - {'on': true}
-- name: matrix detune
+- name: matrix tune
   before:
     oscillators:
       type: basic
       oscillators:
-      - {waveform: saw, detune: 10}
+      - {waveform: saw, tune: 10}
     matrix:
-    - {source: env2, via: none, destination: detune, amount: 0}
+    - {source: env2, via: none, destination: tune, amount: 0}
   after:
     oscillators:
       type: basic
       oscillators:
-      - {waveform: saw, detune: 10}
+      - {waveform: saw, tune: 10}
     matrix:
-    - {source: env2, via: none, destination: detune, amount: 80}
+    - {source: env2, via: none, destination: tune, amount: 80}
 - name: filter ladder bass compensation
   before:
     filter: {type: ladder, cutoff: 400, resonance: 90, bass_compensation: 100}

@@ -20,8 +20,8 @@ use super::motion::{MotionSettings, MotionState, MotionValues};
 use super::settings::{DroneAccent, DroneOscillators};
 use super::swarm::{group, slot, StereoLevels, Swarm, COMPANION_SLOT, MOST_VOICES, OSC2_GROUP};
 use super::{
-    ACCENT, BAND, DIRT_TYPE, FREQ_HERTZ, INTERVAL, MOST_DETUNE, MOST_SPREAD, PULSES, SPREAD,
-    STARTING_PULL, SUB_OCTAVE, TUNING, VOICES,
+    ACCENT, BAND, DIRT_TYPE, FREQ_HERTZ, INTERVAL, MOST_SPREAD, PULSES, SPREAD, STARTING_PULL,
+    SUB_OCTAVE, TUNING, VOICES,
 };
 use crate::dsp::blep::{pulse, sine, WaveMix};
 use crate::dsp::one_pole::{OnePoleAllpass, OnePoleHighpass};
@@ -323,7 +323,6 @@ impl DroneSound {
 
     /// What the ring's own gauges come to over a span, their drift and Evolve's path included, and the sub's.
     fn ring_controls(&self, gauges: &DroneGauges<'_>, evolve: f64) -> Controls {
-        let detune_cents = gauges.signed_share(DroneGauge::Detune) * MOST_DETUNE as f64;
         let spread_cents = gauges.share(DroneGauge::Spread) * MOST_SPREAD as f64;
         let glide_seconds = gauges.time(DroneGauge::Glide);
         let shape = |gauge: DroneGauge| {
@@ -333,7 +332,7 @@ impl DroneSound {
         let tangle = (gauges.share(DroneGauge::Tangle) * (1.0 + evolve)).min(1.0);
         Controls {
             levels: self.swarm.levels(gauges.share(DroneGauge::Balance)),
-            semitones: self.semitones(detune_cents, spread_cents, &gauges.drifted),
+            semitones: self.semitones(gauges.tune_cents(), spread_cents, &gauges.drifted),
             waves: [shape(DroneGauge::Shape1), shape(DroneGauge::Shape2)],
             bends: bends(tangle, gauges.signed_share(DroneGauge::Lean)),
             nudge: nudge(gauges.share(DroneGauge::Pull)),
@@ -348,18 +347,18 @@ impl DroneSound {
         }
     }
 
-    /// Each oscillator's distance from the note in half steps: its place in the swarm, Interval and Detune where it
+    /// Each oscillator's distance from the note in half steps: its place in the swarm, Interval and Tune where it
     /// takes Osc 2's pitch, and its drift.
     fn semitones(
         &self,
-        detune_cents: f64,
+        tune_cents: f64,
         spread_cents: f64,
         drifted: &Drifted,
     ) -> [f64; MOST_VOICES] {
-        let mut semitones = self.swarm.semitones(detune_cents, spread_cents);
+        let mut semitones = self.swarm.semitones(tune_cents, spread_cents);
         for (oscillator, semitones) in semitones.iter_mut().enumerate() {
             if group(oscillator) == OSC2_GROUP {
-                *semitones += self.interval + detune_cents / CENTS_A_SEMITONE;
+                *semitones += self.interval + tune_cents / CENTS_A_SEMITONE;
             }
             *semitones += drifted.semitones[oscillator];
         }

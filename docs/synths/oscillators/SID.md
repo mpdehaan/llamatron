@@ -18,7 +18,7 @@ it also play.
 | Arpeggio | Semitone offsets played very fast, for chords on one voice. See [Arpeggio](#arpeggio). |
 | Speed | How many frames each step of the Arpeggio lasts, from 1 to 4. The default is 1. |
 | Frame rate | How many frames there are in a second: 50, 60, 100 or 200 Hz. The default is 50 Hz. |
-| Detune | Tunes it in cents |
+| Tune | Tunes it in cents, from -2400 to +2400 |
 | Fine | Tunes it in tenths of a cent |
 
 Ring and Sync can be used together.

@@ -10,7 +10,6 @@ pub const GLIDE: &str = "drone_glide";
 pub const SHAPE1: &str = "drone_shape1";
 pub const SHAPE2: &str = "drone_shape2";
 pub const INTERVAL: &str = "drone_interval";
-pub const DETUNE: &str = "drone_detune";
 pub const BALANCE: &str = "drone_balance";
 pub const PULL: &str = "drone_pull";
 pub const VOICES: &str = "drone_voices";

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Basic: one plain wave, its Wave, Detune, Fine and Level in a column of its own.
+//! Basic: one plain wave, its Wave, Tune, Fine and Level in a column of its own.
 
 pub(crate) mod oscillator;
 pub(crate) mod part_config;
@@ -18,7 +18,7 @@ use self::oscillator::OscillatorWave;
 pub(crate) use self::sound::*;
 use super::pictures::note;
 use super::{
-    detuning, no_techniques, offers, text as shared, untuned, Aliasing, GlideSupport,
+    no_techniques, offers, text as shared, tuning, untuned, Aliasing, GlideSupport,
     OscillatorCount, OscillatorEntry, Polyphony, Suitability, Tracking,
 };
 use crate::constants::spec;
@@ -40,10 +40,8 @@ pub(crate) static WAVEFORM: Setting<ChoiceKind<OscillatorWave>> = Setting::new(
     ChoiceKind::named(text::MSG_WAVEFORM_NAMES),
 )
 .short(shared::MSG_SHORT_WAVE);
-pub(crate) static DETUNE: Setting<WholeKind> =
-    detuning::detune(text::MSG_OSCILLATOR_DETUNE).short(text::MSG_SHORT_DETUNE);
-pub(crate) static FINE: Setting<WholeKind> =
-    detuning::fine(text::MSG_OSCILLATOR_FINE).short(shared::MSG_SHORT_FINE);
+pub(crate) static TUNE: Setting<WholeKind> = tuning::tune(spec::TUNE, text::MSG_OSCILLATOR_TUNE);
+pub(crate) static FINE: Setting<WholeKind> = tuning::fine(spec::FINE, text::MSG_OSCILLATOR_FINE);
 /// Each oscillator's Level in percent, full where it is left out.
 pub(crate) static LEVEL: Setting<WholeKind> =
     declared::percent(spec::LEVEL, text::MSG_OSCILLATOR_LEVEL, FULL_PERCENT)

@@ -716,9 +716,9 @@ impl Patch {
             };
             last_weights = moved.weights;
             last_knobs = moved.knobs;
-            // The Mod Matrix's Detune and Fine and the oscillators' own tuning move the pitch, in cents.
+            // The Mod Matrix's Tune and Fine and the oscillators' own tuning move the pitch, in cents.
             let mut bend =
-                moved.pitch + (moved.detune + moved.fine + modular.tuning_cents) / CENTS_A_SEMITONE;
+                moved.pitch + (moved.tune + moved.fine + modular.tuning_cents) / CENTS_A_SEMITONE;
             voice.gliding_pitch = voice.pitch;
             let mut slid = 0.0;
             if gliding {
@@ -727,7 +727,7 @@ impl Patch {
                 bend += slid;
                 voice.gliding_pitch += slid;
             }
-            // One oscillator alone, of a type that plays them one by one, its Detune and Fine in cents with its pitch.
+            // One oscillator alone, of a type that plays them one by one, its Tune and Fine in cents with its pitch.
             let osc_pitch: [f64; OWN_OSCILLATORS] = std::array::from_fn(|place| {
                 moved.osc_pitch[place] + moved.osc_cents[place] / CENTS_A_SEMITONE
             });

@@ -16,7 +16,6 @@ pub(crate) const MSG_GLIDE: &str = "Glide";
 pub(crate) const MSG_SHAPE1: &str = "Shape 1";
 pub(crate) const MSG_SHAPE2: &str = "Shape 2";
 pub(crate) const MSG_INTERVAL: &str = "Interval";
-pub(crate) const MSG_DETUNE: &str = "Detune";
 pub(crate) const MSG_BALANCE: &str = "Balance";
 pub(crate) const MSG_PULL: &str = "Pull";
 pub(crate) const MSG_VOICES: &str = "Voices";
@@ -49,7 +48,6 @@ pub(crate) const MSG_TALK: &str = "Talk";
 pub(crate) const MSG_ACCENT: &str = "Accent";
 /// A number of half steps and of cents, with its sign, and a spread of cents, which has none.
 pub(crate) const MSG_SEMITONES: &str = "{number:+} st";
-pub(crate) const MSG_CENTS: &str = "{number:+} ct";
 pub(crate) const MSG_SPREAD_CENTS: &str = "{number} ct";
 /// The choices, beside the words the file writes.
 pub(crate) static MSG_ACCENT_NAMES: &[(&str, &str)] = &[

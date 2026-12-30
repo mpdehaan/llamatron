@@ -21,7 +21,8 @@ outside it also play.
 | Crescendo | How long each key takes to swell in |
 | Sustain | How long each key takes to fade after it is let go |
 | Brightness | How open the strings' and the brass's tone is |
-| Detune | How far apart Stringy's two sets of tones are tuned, in cents. Higher swells faster, and every octave up swells twice as fast. |
+| Tune | How far apart Stringy's two sets of tones are tuned, in cents, from -2400 to +2400. A few more cents swell faster, and every octave up swells twice as fast. |
+| Fine | The same in tenths of a cent, from -10.0 to +10.0 |
 | Age | How worn the instrument is. Higher drifts slowly in pitch, wavers a little and clicks softly as a key opens. |
 
 Each section is in percent, by default Violin 80%, Viola 60%, Cello 40% and

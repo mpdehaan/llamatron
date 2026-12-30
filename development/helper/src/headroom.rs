@@ -72,7 +72,7 @@ const ROUTED_DESTINATIONS: [&str; 6] = [
     spec::PITCH,
     spec::RESONANCE,
     spec::PULSE_WIDTH,
-    spec::DETUNE,
+    spec::TUNE,
     spec::AMP,
 ];
 

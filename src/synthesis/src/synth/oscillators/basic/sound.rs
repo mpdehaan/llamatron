@@ -6,16 +6,16 @@
 use llamatron_core::editing::described::HasSettings;
 
 use super::settings::BasicOscillators;
-use super::{DETUNE, FINE, LEVEL, WAVEFORM};
+use super::{FINE, LEVEL, TUNE, WAVEFORM};
 use crate::dsp::smoother::GlidingValue;
 use crate::dsp::{CENTS_AN_OCTAVE, OCTAVE, PERCENT, SEMITONES_AN_OCTAVE};
 use crate::synth::oscillators::{
-    blep, detuning, frequency_of, CompiledOscillators, DetunedWave, OscillatorState, SampledNote,
+    blep, frequency_of, tuning, CompiledOscillators, OscillatorState, SampledNote, TunedWave,
     Waveform, A_FREQUENCY, HIGHEST_PITCH, LOWEST_PITCH, MIDDLE_A, MOST_OSCILLATORS, MOST_STEP,
     NARROWEST, PULSE_MIDDLE, WIDEST,
 };
 
-/// Basic's oscillator from its settings: each oscillator it plays its Wave, Detune, Fine and Level, one off sounding
+/// Basic's oscillator from its settings: each oscillator it plays its Wave, Tune, Fine and Level, one off sounding
 /// nothing.
 pub(crate) fn compiled(settings: &BasicOscillators) -> CompiledOscillators {
     let mut partials = Vec::new();
@@ -23,15 +23,15 @@ pub(crate) fn compiled(settings: &BasicOscillators) -> CompiledOscillators {
         let Some(waveform) = oscillator.get(&WAVEFORM).waveform() else {
             continue;
         };
-        let cents = detuning::cents_of(oscillator.get(&DETUNE), oscillator.get(&FINE));
+        let cents = tuning::cents(oscillator, &TUNE, &FINE);
         let level = oscillator.get(&LEVEL) as f64 / PERCENT;
-        partials.push(DetunedWave { waveform, cents, level: GlidingValue::new(level) });
+        partials.push(TunedWave { waveform, cents, level: GlidingValue::new(level) });
     }
     CompiledOscillators::Basic { partials }
 }
 
 pub(crate) fn basic_sample(
-    partials: &[DetunedWave],
+    partials: &[TunedWave],
     state: &mut OscillatorState,
     note: SampledNote,
 ) -> f64 {

@@ -149,12 +149,12 @@ mod tests {
     #[test]
     fn basics_settings_come_back_from_their_data_with_defaults_left_out() {
         let (cents, quieter) = (-7, 60);
-        let detuned_pulse = listed_part(vec![oscillator(vec![
+        let tuned_pulse = listed_part(vec![oscillator(vec![
             (spec::WAVEFORM, Data::text(spec::PULSE)),
-            (spec::DETUNE, Data::whole(cents)),
+            (spec::TUNE, Data::whole(cents)),
             (spec::LEVEL, Data::whole(quieter)),
         ])]);
-        assert_eq!(BasicOscillators::from_data(&detuned_pulse).to_data(), detuned_pulse);
+        assert_eq!(BasicOscillators::from_data(&tuned_pulse).to_data(), tuned_pulse);
         let full = 100;
         let starting_saw = listed_part(vec![oscillator(vec![
             (spec::WAVEFORM, Data::text(spec::SAW)),

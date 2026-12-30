@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Stringy's settings as an object: its six sections, each a level in percent, and its tone: the keys' Crescendo and
-//! Sustain, the formants' Brightness, the second master's Detune and the Age of its parts.
+//! Sustain, the formants' Brightness, the second master's Tune and Fine and the Age of its parts.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
@@ -11,12 +11,12 @@ use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 
 use super::{
-    constants, text, AGE, BASS, BRIGHTNESS, CELLO, CRESCENDO, DETUNE, HORN, SUSTAIN, TRUMPET,
-    VIOLA, VIOLIN,
+    constants, text, AGE, BASS, BRIGHTNESS, CELLO, CRESCENDO, HORN, SUSTAIN, TRUMPET, TUNE, VIOLA,
+    VIOLIN,
 };
 use crate::constants::tabs;
 use crate::registry::part_heading;
-use crate::synth::oscillators::{CompiledOscillators, OscillatorSettings};
+use crate::synth::oscillators::{tuning, CompiledOscillators, OscillatorSettings};
 use crate::FULL_PERCENT;
 
 /// The sections, in the order the page shows them.
@@ -57,7 +57,8 @@ impl HasLayout for StringyOscillators {
             ObjectSetting::of(&CRESCENDO),
             ObjectSetting::of(&SUSTAIN),
             ObjectSetting::of(&BRIGHTNESS),
-            ObjectSetting::of(&DETUNE),
+            ObjectSetting::of(&TUNE),
+            ObjectSetting::of(&tuning::FINE),
             ObjectSetting::of(&AGE),
         ];
         ObjectLayout::columns(

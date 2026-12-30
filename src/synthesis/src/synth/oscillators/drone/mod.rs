@@ -34,8 +34,8 @@ pub(crate) use self::gauges::MATRIX_GAUGES;
 use self::settings::{DroneAccent, DroneBand, DroneDirt, DroneTuning, SubOctaves};
 use super::pictures::long_note;
 use super::{
-    built, no_techniques, offers, text as shared, tuned, Aliasing, GlideSupport, OscillatorCount,
-    OscillatorEntry, Polyphony, Suitability, Tracking,
+    built, no_techniques, offers, text as shared, tuned, tuning, Aliasing, GlideSupport,
+    OscillatorCount, OscillatorEntry, Polyphony, Suitability, Tracking,
 };
 use crate::constants::file_format::SoundWords;
 use crate::constants::spec;
@@ -47,11 +47,10 @@ use crate::{declared, MatrixOffers, Part, PartConfig, Unit};
 /// The longest Glide, in milliseconds, and where it starts.
 pub(crate) const LONGEST_GLIDE_MS: i64 = 2000;
 const STARTING_GLIDE_MS: i64 = 250;
-/// Interval's and Detune's ends, in half steps and in cents.
+/// Interval's end either way and its start, in half steps, and where Tune starts, in cents.
 pub(crate) const MOST_INTERVAL: i64 = 24;
-pub(crate) const MOST_DETUNE: i64 = 50;
 const STARTING_INTERVAL: i64 = 7;
-const STARTING_DETUNE: i64 = 6;
+const STARTING_TUNE: i64 = 6;
 /// How far Spread sets the swarm's further oscillators about their pitches at most and at the start, in cents.
 pub(crate) const MOST_SPREAD: i64 = 50;
 const STARTING_SPREAD: i64 = 20;
@@ -106,13 +105,9 @@ pub(crate) static INTERVAL: Setting<WholeKind> = declared::bounded(
     text::MSG_SEMITONES,
 )
 .defaulting_to(STARTING_INTERVAL);
-pub(crate) static DETUNE: Setting<WholeKind> = declared::bounded(
-    constants::DETUNE,
-    text::MSG_DETUNE,
-    (-MOST_DETUNE, MOST_DETUNE),
-    text::MSG_CENTS,
-)
-.defaulting_to(STARTING_DETUNE);
+pub(crate) static TUNE: Setting<WholeKind> =
+    tuning::tune(spec::OSC2_TUNE, shared::MSG_TUNE).defaulting_to(STARTING_TUNE);
+pub(crate) static FINE: Setting<WholeKind> = tuning::fine(spec::OSC2_FINE, shared::MSG_FINE);
 pub(crate) static BALANCE: Setting<WholeKind> =
     declared::percent(constants::BALANCE, text::MSG_BALANCE, STARTING_BALANCE);
 pub(crate) static TANGLE: Setting<WholeKind> =
@@ -229,13 +224,13 @@ pub static DRONE: Part = Part {
         sources: &[SourceOffer::new(spec::OSC1, shared::MSG_OSC1_OFFER, Source::Osc(0))],
         destinations: &[
             offers::OSC1_PITCH,
-            offers::OSC1_DETUNE,
+            offers::OSC1_TUNE,
             offers::OSC1_FINE,
             offers::OSC2_PITCH,
             offers::OSC2_FINE,
             offer(spec::OSC1_SHAPE, text::MSG_SHAPE1_OFFER, DroneGauge::Shape1),
             offer(spec::OSC2_SHAPE, text::MSG_SHAPE2_OFFER, DroneGauge::Shape2),
-            offer(spec::OSC2_DETUNE, shared::MSG_OSC2_DETUNE_OFFER, DroneGauge::Detune),
+            offer(spec::OSC2_TUNE, shared::MSG_OSC2_TUNE_OFFER, DroneGauge::Tune),
             offer(spec::BALANCE, text::MSG_BALANCE_OFFER, DroneGauge::Balance),
             offer(spec::TANGLE, text::MSG_TANGLE_OFFER, DroneGauge::Tangle),
             offer(spec::LEAN, text::MSG_LEAN_OFFER, DroneGauge::Lean),

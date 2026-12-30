@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Oh3: the acid bass's one oscillator, a saw or its square, tuned in half steps.
+//! Oh3: the acid bass's one oscillator, a saw or its square.
 
 mod presets;
 pub(crate) mod settings;
@@ -10,9 +10,7 @@ pub(crate) mod text;
 
 use llamatron_core::editing::edited::SavedObjectAccess;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
-use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
-use llamatron_strings::marks;
 
 use self::settings::AcidWave;
 pub(crate) use self::sound::*;
@@ -23,10 +21,7 @@ use super::{
 };
 use crate::constants::spec;
 use crate::pictures::{MovedBy, PicturePlan};
-use crate::{declared, MatrixOffers, Part};
-
-/// How far the Tuning reaches either way, in half steps: an octave.
-const MOST_TUNING: i64 = 12;
+use crate::{MatrixOffers, Part};
 
 pub(crate) static ACID_WAVE: Setting<ChoiceKind<AcidWave>> = Setting::new(
     spec::ACID_WAVE,
@@ -34,12 +29,6 @@ pub(crate) static ACID_WAVE: Setting<ChoiceKind<AcidWave>> = Setting::new(
     ChoiceKind::named(text::MSG_ACID_ACID_WAVE_NAMES),
 )
 .defaulting_to(AcidWave::Saw);
-pub(crate) static TUNING: Setting<WholeKind> = declared::bounded(
-    spec::TUNING,
-    text::MSG_TUNING,
-    (-MOST_TUNING, MOST_TUNING),
-    marks::MSG_SEMITONES_SHOWN,
-);
 
 pub(crate) static ACID: Part = Part {
     name: spec::OH3,

@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The oscillator parts a voice's Oscillators slot holds, each making the raw sound before the filter and the amp:
 //!
-//! - Basic: up to three band-limited table oscillators, each a waveform, a detune in cents and a level.
+//! - Basic: up to three band-limited table oscillators, each a waveform, a tuning in cents and a level.
 //! - SID: one voice of the 1982 home computer's chip: a triangle, saw, pulse whose width can sweep, or noise clocked by
 //!   the pitch, ring modulated or synced by a second oscillator an interval away, an arpeggio stepped by its frames.
 //! - Pocket: one voice of the handheld's chip: a pulse of one of four duties, a drawn wave of 32 steps, or a shift
@@ -16,7 +16,6 @@
 pub mod asheville;
 pub mod basic;
 pub(crate) mod chip;
-pub(crate) mod detuning;
 pub mod drone;
 pub mod drum;
 pub mod drum_voice;
@@ -42,6 +41,7 @@ pub(crate) mod tables;
 #[cfg(test)]
 pub(crate) mod testing;
 pub mod text;
+pub(crate) mod tuning;
 pub mod ultrasawrus;
 pub(crate) mod wave_tables;
 
@@ -224,8 +224,8 @@ pub struct ComingNote {
     pub random: f64,
 }
 
-/// One of Basic's oscillators: its waveform, made every sample by voice/blep.rs, its detune in cents and its level.
-pub struct DetunedWave {
+/// One of Basic's oscillators: its waveform, made every sample by dsp/blep.rs, its tuning in cents and its level.
+pub struct TunedWave {
     waveform: Waveform,
     cents: f64,
     /// Its Level, gliding where an edit moves it.
@@ -237,7 +237,7 @@ pub enum CompiledOscillators {
     /// What a type no registry holds plays: nothing.
     Silent,
     Basic {
-        partials: Vec<DetunedWave>,
+        partials: Vec<TunedWave>,
     },
     Sid {
         wave: SidWave,
@@ -308,7 +308,7 @@ pub fn compiled(spec: &Data, rate: f64) -> CompiledOscillators {
 }
 
 /// How far the oscillators a spec describes move the voice's notes, in cents: an engine of one oscillator, such as the
-/// SID's, is tuned by its Detune and Fine; the engines of several tune each oscillator their own way and have neither.
+/// SID's, is tuned by its Tune and Fine; the engines of several tune each oscillator their own way and have neither.
 pub fn tuning_cents(spec: &Data) -> f64 {
     registry::entry(REGISTRY, &OSCILLATORS_TYPE.value_in(spec))
         .map_or(0.0, |entry| (entry.tuning)(spec))
@@ -803,15 +803,15 @@ pub(crate) fn free_phase(random: f64, place: usize) -> f64 {
     (bits >> SHARE_SHIFT) as f64 / (1u64 << SHARE_BITS) as f64
 }
 
-/// What moves the oscillators at one sample: semitones of pitch, the Mod Matrix's Detune and Fine among them, a share of
+/// What moves the oscillators at one sample: semitones of pitch, the Mod Matrix's Tune and Fine among them, a share of
 /// the pulse's width, and semitones added to the SID's Interval.
 #[derive(Clone, Copy, Default)]
 pub struct OscillatorModulation {
     pub pitch: f64,
     pub width: f64,
     pub interval: f64,
-    /// What the Mod Matrix moves one oscillator alone by, where the type plays them one by one: its pitch in semitones, its Detune and Fine
-    /// with it, and its pulse width.
+    /// What the Mod Matrix moves one oscillator alone by, where the type plays them one by one: its pitch in semitones,
+    /// its Tune and Fine with it, and its pulse width.
     pub osc_pitch: [f64; OWN_OSCILLATORS],
     pub osc_width: [f64; OWN_OSCILLATORS],
     /// What the Mod Matrix moves each of Asheville's oscillators' Mix by, and Basic's oscillator's Level, a share of
@@ -947,7 +947,7 @@ impl CompiledOscillators {
     }
 
     /// Ready a voice carried into this sound from another while it sounds: the read speeds it worked out from the old
-    /// sound's tuning (Basic's Detune and Fine, Oh3's) are worked out again at its next sample, so that a voice holds
+    /// sound's tuning (Basic's Tune and Fine, Oh3's) are worked out again at its next sample, so that a voice holds
     /// nothing of a setting; and the handheld chip's register, for the note's pitch, goes over to the new sound's clock.
     pub fn carry(&self, state: &mut OscillatorState, from: &CompiledOscillators, pitch: f64) {
         state.speeds_for = f64::NAN;

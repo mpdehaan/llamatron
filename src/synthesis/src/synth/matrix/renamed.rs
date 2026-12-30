@@ -13,10 +13,9 @@ use crate::synth::oscillators::growl::constants as growl;
 use crate::synth::oscillators::organ::constants::{DRAWBARS, MOVED_DRAWBARS};
 
 /// Each word stored before, the one its synth's setting is stored under, and the word stored now.
-pub(crate) const RENAMED: [(&str, &str); 41] = [
+pub(crate) const RENAMED: [(&str, &str); 40] = [
     (drone::SHAPE1, spec::OSC1_SHAPE),
     (drone::SHAPE2, spec::OSC2_SHAPE),
-    (drone::DETUNE, spec::OSC2_DETUNE),
     (drone::BALANCE, spec::BALANCE),
     (drone::TANGLE, spec::TANGLE),
     (drone::LEAN, spec::LEAN),

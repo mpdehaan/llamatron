@@ -35,7 +35,7 @@ drawbar is emptied. `Ctrl+Z` brings back the old part and its slots together.
 | A chip trill | The same with a Square shape and a large Amount |
 | Brighter hard notes | Velocity to `Filter / Cutoff` |
 | Brighter accents | Accent to `Filter / Cutoff`, or Env 2 to `Filter / Cutoff` with Accent as Via |
-| Slightly different notes | Per Note S&H to `Osc (All) / Detune` |
+| Slightly different notes | Per Note S&H to `Osc (All) / Tune` |
 | Vibrato only on loud notes | Mod 1 to `Osc (All) / Pitch`, with Velocity as Via |
 | Oscillator FM | Osc (All) to `Osc (All) / Pitch`, or an LFO at Very High speed |
 | Filter FM | Osc (All) to `Filter / Cutoff` |
@@ -84,9 +84,9 @@ either, only an accent's velocity.
 
 | Choice | What it is |
 | --- | --- |
-| `Osc (All) / Pitch`, `Osc (All) / Detune`, `Osc (All) / Fine` | The pitch of every oscillator, except on drums and kits. Detune moves up to a half step and Fine up to a tenth of one. |
+| `Osc (All) / Pitch`, `Osc (All) / Tune`, `Osc (All) / Fine` | The pitch of every oscillator, except on drums and kits. Tune moves up to a half step and Fine up to a tenth of one. |
 | `Osc (All) / Pulse Width` | The pulse's width, on Basic, SID and Asheville |
-| `Osc 1 / Pitch`, `Osc 2 / Detune` and so on | One oscillator. See [One Oscillator](#one-oscillator). |
+| `Osc 1 / Pitch`, `Osc 2 / Tune` and so on | One oscillator. See [One Oscillator](#one-oscillator). |
 | `Osc / Freq`, `Osc / Drift` and so on | A setting of the Oscillators tile. A slot goes on under another synth that lists the same name. |
 | `Osc / Interval` | The SID's second oscillator |
 | `Filter / Cutoff`, `Filter / Resonance` | The filter |

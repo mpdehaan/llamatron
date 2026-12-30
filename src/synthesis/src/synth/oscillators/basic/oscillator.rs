@@ -2,14 +2,14 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! One of Basic's oscillators as its object holds it, written once for all of them: its Wave, off where it is left out,
-//! its Detune and Fine, and its Level, each labeled by the number of the oscillator the page shows.
+//! its Tune and Fine, and its Level, each labeled by the number of the oscillator the page shows.
 
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
 
-use super::{DETUNE, FINE, LEVEL, SHOWN_NUMBER, WAVEFORM};
+use super::{FINE, LEVEL, SHOWN_NUMBER, TUNE, WAVEFORM};
 use crate::constants::{spec, tabs};
 use crate::synth::oscillators::tables::Waveform;
 
@@ -72,11 +72,11 @@ impl HasLayout for BasicOscillator {
         BasicOscillator { settings }
     }
 
-    /// One column: its Wave, Detune, Fine and Level.
+    /// One column: its Wave, Tune, Fine and Level.
     fn layout() -> ObjectLayout<BasicOscillator> {
         let entries = vec![
             ObjectSetting::of(&WAVEFORM),
-            ObjectSetting::of(&DETUNE),
+            ObjectSetting::of(&TUNE),
             ObjectSetting::of(&FINE),
             ObjectSetting::of(&LEVEL),
         ];

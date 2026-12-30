@@ -68,7 +68,7 @@ pub(crate) struct PartsVoice {
     pub(super) noted_weights: [[f64; WEIGHTED_COUNT]; LFO_COUNT],
     /// What the newest note's routes moved each effect block's knobs by at the end of its last chunk.
     pub(super) noted_knobs: KnobModulation,
-    /// The oscillators' own tuning in cents, an engine of one oscillator's Detune and Fine together.
+    /// The oscillators' own tuning in cents, an engine of one oscillator's Tune and Fine together.
     pub(super) tuning_cents: f64,
     pub(super) reads_env3: bool,
     pub(super) last_pitch: Option<f64>,

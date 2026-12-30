@@ -133,7 +133,7 @@ pub static ASHEVILLE: Part = Part {
                 shared::MSG_OSC1_PULSE_WIDTH_OFFER,
                 Destination::OscWidth(0),
             ),
-            offers::OSC1_DETUNE,
+            offers::OSC1_TUNE,
             offers::OSC1_FINE,
             offers::OSC2_PITCH,
             DestinationOffer::new(
@@ -141,7 +141,7 @@ pub static ASHEVILLE: Part = Part {
                 text::MSG_OSC2_PULSE_WIDTH_OFFER,
                 Destination::OscWidth(1),
             ),
-            offers::OSC2_DETUNE,
+            offers::OSC2_TUNE,
             offers::OSC2_FINE,
             DestinationOffer::new(
                 spec::OSC3_PITCH,
@@ -154,9 +154,9 @@ pub static ASHEVILLE: Part = Part {
                 Destination::OscWidth(2),
             ),
             DestinationOffer::new(
-                spec::OSC3_DETUNE,
-                text::MSG_OSC3_DETUNE_OFFER,
-                Destination::OscDetune(2),
+                spec::OSC3_TUNE,
+                text::MSG_OSC3_TUNE_OFFER,
+                Destination::OscTune(2),
             ),
             DestinationOffer::new(
                 spec::OSC3_FINE,

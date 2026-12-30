@@ -47,8 +47,6 @@ pub(crate) static MSG_ASHEVILLE_OSC3_WAVE_NAMES: &[(&str, &str)] = &[
 ];
 pub(crate) const MSG_OSC1_SHAPE: &str = "Osc 1 shape";
 pub(crate) const MSG_OSC1_TUNE: &str = "Osc 1 tune";
-pub(crate) const MSG_ASHEVILLE_TUNE_UNIT: &str = "{number:+d} ct";
-pub(crate) const MSG_SHORT_TUNE: &str = "Tune";
 pub(crate) const MSG_OSC1_FINE: &str = "Osc 1 fine";
 pub(crate) const MSG_OSC1_MIX: &str = "Osc 1 mix";
 pub(crate) const MSG_SHORT_MIX: &str = "Mix";
@@ -93,7 +91,7 @@ pub(crate) const MSG_OSC2_PULSE_WIDTH_OFFER: &str = "Osc 2 / Pulse Width";
 pub(crate) const MSG_OSC2_MIX_OFFER: &str = "Osc 2 / Mix";
 pub(crate) const MSG_OSC3_PITCH_OFFER: &str = "Osc 3 / Pitch";
 pub(crate) const MSG_OSC3_PULSE_WIDTH_OFFER: &str = "Osc 3 / Pulse Width";
-pub(crate) const MSG_OSC3_DETUNE_OFFER: &str = "Osc 3 / Detune";
+pub(crate) const MSG_OSC3_TUNE_OFFER: &str = "Osc 3 / Tune";
 pub(crate) const MSG_OSC3_FINE_OFFER: &str = "Osc 3 / Fine";
 pub(crate) const MSG_OSC3_MIX_OFFER: &str = "Osc 3 / Mix";
 

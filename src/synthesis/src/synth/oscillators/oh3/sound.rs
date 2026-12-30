@@ -8,7 +8,9 @@
 use llamatron_core::editing::described::HasSettings;
 
 use super::settings::{AcidWave, Oh3Oscillators};
-use super::{ACID_WAVE, TUNING};
+use super::ACID_WAVE;
+use crate::dsp::CENTS_A_SEMITONE;
+use crate::synth::oscillators::tuning::TUNE;
 use crate::synth::oscillators::wave_tables::WaveTables;
 use crate::synth::oscillators::{
     frequency_of, wrapped, CompiledOscillators, OnePoleHighpass, OscillatorState, TABLE_SIZE,
@@ -57,8 +59,8 @@ pub(crate) fn square_cycle(length: usize) -> Vec<f64> {
         .collect()
 }
 
-/// Oh3's oscillator from its settings: Open303's saw or its shaped square, as band-limited tables, and its tuning in half
-/// steps.
+/// Oh3's oscillator from its settings: Open303's saw or its shaped square, as band-limited tables, and its Tune in
+/// semitones.
 pub(crate) fn compiled(settings: &Oh3Oscillators, rate: f64) -> CompiledOscillators {
     let cycle = match settings.get(&ACID_WAVE) {
         AcidWave::Saw => saw_cycle(TABLE_SIZE),
@@ -66,7 +68,7 @@ pub(crate) fn compiled(settings: &Oh3Oscillators, rate: f64) -> CompiledOscillat
     };
     CompiledOscillators::Acid {
         tables: WaveTables::shared(cycle, rate),
-        tuning: settings.get(&TUNING) as f64,
+        tuning: settings.get(&TUNE) as f64 / CENTS_A_SEMITONE,
         rate,
     }
 }

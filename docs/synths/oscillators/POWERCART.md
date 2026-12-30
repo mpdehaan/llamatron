@@ -21,7 +21,7 @@ outside it also play.
 | Channel | 1 or 2, the chip's two pulses. They sweep up slightly differently. |
 | Chip tuning | Uses the chip's own pitches, so high notes are a little out of tune. Noise has 16 pitches. |
 | Console tone | Adds the console's output filters |
-| Detune | Tunes it in cents |
+| Tune | Tunes it in cents, from -2400 to +2400 |
 | Fine | Tunes it in tenths of a cent |
 
 PowerCart is designed to use the envelope

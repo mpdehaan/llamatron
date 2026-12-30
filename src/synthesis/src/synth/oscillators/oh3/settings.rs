@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Oh3's settings as an object: its Wave, its Tuning in half steps, and its Fine.
+//! Oh3's settings as an object: its Wave, its Tune and its Fine.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
@@ -9,11 +9,13 @@ use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
 
-use super::{ACID_WAVE, TUNING};
+use super::ACID_WAVE;
 use crate::constants::spec;
+use crate::dsp::TENTHS_A_CENT;
 use crate::registry::part_heading;
-use crate::synth::oscillators::detuning::{fine_cents, FINE};
-use crate::synth::oscillators::{oscillators_layout, CompiledOscillators, OscillatorSettings};
+use crate::synth::oscillators::{
+    oscillators_layout, tuning, CompiledOscillators, OscillatorSettings,
+};
 
 /// Oh3's waves: the saw, or the square shaped from it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -48,13 +50,11 @@ impl HasLayout for Oh3Oscillators {
         Oh3Oscillators { settings }
     }
 
-    /// One column: its Wave, its Tuning and its Fine.
+    /// One column: its Wave, its Tune and its Fine.
     fn layout() -> ObjectLayout<Oh3Oscillators> {
-        oscillators_layout(vec![
-            ObjectSetting::of(&ACID_WAVE),
-            ObjectSetting::of(&TUNING),
-            ObjectSetting::of(&FINE),
-        ])
+        let mut entries = vec![ObjectSetting::of(&ACID_WAVE)];
+        entries.extend(tuning::entries());
+        oscillators_layout(entries)
     }
 
     fn heading() -> Vec<(&'static str, Data)> {
@@ -67,7 +67,8 @@ impl OscillatorSettings for Oh3Oscillators {
         super::compiled(self, rate)
     }
 
+    /// Its Fine alone: its sound adds its Tune (sound.rs), under the table chosen for the note without it.
     fn tuning_cents(&self) -> f64 {
-        fine_cents(self.get(&FINE))
+        self.get(&tuning::FINE) as f64 / TENTHS_A_CENT
     }
 }

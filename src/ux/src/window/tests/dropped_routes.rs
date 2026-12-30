@@ -185,15 +185,15 @@ fn routes_to_osc_all_and_to_osc_1_go_on_from_sid_to_asheville_and_back() {
     assert_eq!(routes(&mut reader), [shown(MOD_1, all)]);
 }
 
-/// A route to Osc 2's Detune goes on from Asheville to Growl, whose picker shows that name once.
+/// A route to Osc 2's Fine goes on from Asheville to Growl, whose picker shows that name once.
 #[test]
-fn a_route_to_osc_2s_detune_goes_on_under_growl_which_lists_it_once() {
-    let detune = "Osc 2 / Detune";
-    let mut reader = with_route(ASHEVILLE, (MOD_1_CHOICE, detune));
+fn a_route_to_osc_2s_fine_goes_on_under_growl_which_lists_it_once() {
+    let fine = "Osc 2 / Fine";
+    let mut reader = with_route(ASHEVILLE, (MOD_1_CHOICE, fine));
     choose_type(&mut reader, MSG_OSCILLATORS_TAB, GROWL);
-    assert_eq!(routes(&mut reader), [shown(MOD_1, detune)]);
+    assert_eq!(routes(&mut reader), [shown(MOD_1, fine)]);
     let listed = offered(&mut reader, MOVES_COLUMN);
-    assert_eq!(listed.iter().filter(|name| *name == detune).count(), 1, "{listed:?}");
+    assert_eq!(listed.iter().filter(|name| *name == fine).count(), 1, "{listed:?}");
 }
 
 /// A route goes on from one type of oscillators to every other that shows the name of what it moves, and back.
@@ -204,7 +204,7 @@ fn a_route_goes_on_under_other_oscillators_that_show_the_name_it_moves() {
         (ULTRASAWRUS, DRONE, "Osc / Sub"),
         (DRONE, GROWL, "Osc / Drift"),
         (BASIC, GROWL, "Osc 1 / Level"),
-        (DRONE, GROWL, "Osc 2 / Detune"),
+        (ASHEVILLE, DRONE, "Osc 2 / Tune"),
     ];
     for (first, second, moves) in shown_by_both {
         for (before, after) in [(first, second), (second, first)] {
@@ -236,7 +236,7 @@ fn a_route_to_a_drawbar_leaves_with_the_organ_and_one_undo_brings_both_back() {
 }
 
 /// The pickers list all of the oscillators together right before Osc 1: Osc (All), then Osc 1, Osc 2 and Osc 3 to read,
-/// and Osc (All) / Detune, Fine, Pitch and Pulse Width before Osc 1 / Detune to move.
+/// and Osc (All) / Fine, Pitch, Pulse Width and Tune before Osc 1 / Fine to move.
 #[test]
 fn a_routes_pickers_list_all_the_oscillators_right_before_the_first() {
     let mut reader = with_route(ASHEVILLE, (MOD_1_CHOICE, CUTOFF));
@@ -248,11 +248,11 @@ fn a_routes_pickers_list_all_the_oscillators_right_before_the_first() {
     let read = ["Osc (All)", "Osc 1", "Osc 2", "Osc 3"];
     assert_eq!(listed_from_all(SOURCE_COLUMN, read.len()), read);
     let moved = [
-        "Osc (All) / Detune",
         "Osc (All) / Fine",
         "Osc (All) / Pitch",
         "Osc (All) / Pulse Width",
-        "Osc 1 / Detune",
+        "Osc (All) / Tune",
+        "Osc 1 / Fine",
     ];
     assert_eq!(listed_from_all(MOVES_COLUMN, moved.len()), moved);
 }

@@ -90,11 +90,11 @@ pub static GROWL: Part = Part {
         sources: &[SourceOffer::new(spec::OSC1, shared::MSG_OSC1_OFFER, Source::Osc(0))],
         destinations: &[
             offers::OSC1_PITCH,
-            offers::OSC1_DETUNE,
+            offers::OSC1_TUNE,
             offers::OSC1_FINE,
             offers::OSC2_PITCH,
             offers::OSC2_FINE,
-            offer(spec::OSC2_DETUNE, shared::MSG_OSC2_DETUNE_OFFER, type_move::GROWL_DETUNE),
+            offer(spec::OSC2_DETUNE, text::MSG_DETUNE_OFFER, type_move::GROWL_DETUNE),
             offer(spec::FM, text::MSG_FM_OFFER, type_move::GROWL_FM),
             offer(spec::OSC1_LEVEL, shared::MSG_OSC1_LEVEL_OFFER, type_move::GROWL_LEVEL1),
             offer(spec::OSC2_LEVEL, text::MSG_LEVEL2_OFFER, type_move::GROWL_LEVEL2),

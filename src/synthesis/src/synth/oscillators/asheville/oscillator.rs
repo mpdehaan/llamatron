@@ -17,16 +17,13 @@ use llamatron_strings::shown;
 use super::sound::Wave;
 use super::text;
 use crate::constants::spec;
+use crate::declared;
 use crate::synth::constants::part_values;
-use crate::synth::oscillators::text as shared;
+use crate::synth::oscillators::{text as shared, tuning};
 use crate::synth::text as synth_text;
-use crate::{declared, Unit};
 
 /// How many settings one oscillator has.
 const SETTINGS_AN_OSCILLATOR: usize = 11;
-/// How far an oscillator's Tune reaches either way, in cents: two octaves; and its Fine, in tenths of a cent.
-const MOST_TUNE_CENTS: i64 = 2400;
-const MOST_FINE_TENTHS: i64 = 100;
 /// The octaves a sub falls under its oscillator, none first.
 const SUB_OCTAVES: [i64; 3] = [NO_SUB, 1, 2];
 const NO_SUB: i64 = 0;
@@ -121,21 +118,8 @@ impl AshevilleOscillatorSettings {
                 .short(shared::MSG_SHORT_WAVE),
             shape: declared::percent(shape.0, shape.1, STARTING_SHAPE)
                 .short(synth_text::MSG_SHORT_SHAPE),
-            tune: declared::bounded(
-                tune.0,
-                tune.1,
-                (-MOST_TUNE_CENTS, MOST_TUNE_CENTS),
-                text::MSG_ASHEVILLE_TUNE_UNIT,
-            )
-            .defaulting_to(starting_tune)
-            .short(text::MSG_SHORT_TUNE),
-            fine: declared::gauge(
-                fine.0,
-                fine.1,
-                (-MOST_FINE_TENTHS, MOST_FINE_TENTHS),
-                Unit::TenthCents,
-            )
-            .short(shared::MSG_SHORT_FINE),
+            tune: tuning::tune(tune.0, tune.1).defaulting_to(starting_tune),
+            fine: tuning::fine(fine.0, fine.1),
             mix: declared::percent(mix.0, mix.1, starting_mix).short(text::MSG_SHORT_MIX),
             sub: declared::steps(sub.0, sub.1, &SUB_OCTAVES, shown::sub_octaves)
                 .defaulting_to(NO_SUB)

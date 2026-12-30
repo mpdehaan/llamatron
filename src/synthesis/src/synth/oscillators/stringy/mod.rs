@@ -19,7 +19,7 @@ use llamatron_core::editing::setting::Setting;
 pub(crate) use self::sound::*;
 use super::pictures::note;
 use super::{
-    built, no_techniques, text as shared, tuned, Aliasing, GlideSupport, OscillatorCount,
+    built, no_techniques, text as shared, tuned, tuning, Aliasing, GlideSupport, OscillatorCount,
     OscillatorEntry, Polyphony, Suitability, Tracking,
 };
 use crate::constants::file_format::SoundWords;
@@ -27,7 +27,7 @@ use crate::constants::spec;
 use crate::effects::chorus;
 use crate::pictures::{MovedBy, PicturePlan};
 use crate::synth::sound::settings::DISCONNECT_AMP;
-use crate::{declared, MatrixOffers, Part, PartConfig, Unit};
+use crate::{declared, MatrixOffers, Part, PartConfig};
 
 /// Where the sections start, in percent: the violins full, the violas and cellos under them, the rest silent.
 const STARTING_VIOLIN: i64 = 80;
@@ -39,9 +39,8 @@ const STARTING_CRESCENDO: i64 = 150;
 const LONGEST_SUSTAIN: i64 = 5000;
 const STARTING_SUSTAIN: i64 = 800;
 const SHORTEST_CONTOUR: i64 = 1;
-/// How far apart the two masters may be and where they start, in tenths of a cent.
-const MOST_DETUNE: i64 = 150;
-const STARTING_DETUNE: i64 = 30;
+/// How far the second master starts from the first, in cents.
+const STARTING_TUNE: i64 = 3;
 /// Where Brightness and Age start, in percent.
 const STARTING_BRIGHTNESS: i64 = 50;
 const STARTING_AGE: i64 = 25;
@@ -70,9 +69,8 @@ pub(crate) static SUSTAIN: Setting<WholeKind> = declared::milliseconds(
 .defaulting_to(STARTING_SUSTAIN);
 pub(crate) static BRIGHTNESS: Setting<WholeKind> =
     declared::percent(constants::BRIGHTNESS, text::MSG_BRIGHTNESS, STARTING_BRIGHTNESS);
-pub(crate) static DETUNE: Setting<WholeKind> =
-    declared::gauge(constants::DETUNE, shared::MSG_DETUNE, (0, MOST_DETUNE), Unit::TenthCents)
-        .defaulting_to(STARTING_DETUNE);
+pub(crate) static TUNE: Setting<WholeKind> =
+    tuning::tune(spec::TUNE, shared::MSG_TUNE).defaulting_to(STARTING_TUNE);
 pub(crate) static AGE: Setting<WholeKind> =
     declared::percent(constants::AGE, text::MSG_AGE, STARTING_AGE);
 

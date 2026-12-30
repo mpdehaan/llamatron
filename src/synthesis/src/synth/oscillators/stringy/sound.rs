@@ -7,8 +7,8 @@
 //! those is halved again and again by flip-flops for the octaves below, so that every key has a tone waiting and every
 //! C is the same wave counted down. A key's tone is a function of the master's count alone: the count of a pitch class
 //! started where the instrument's seed set it and has run since the song began, so that every key, held at any time,
-//! plays from the one shared source, and an export plays as the instrument does live. A second master a few cents away
-//! (Detune) gives every key a second tone, beating at a rate that doubles with every octave.
+//! plays from the one shared source, and an export plays as the instrument does live. A second master away from the
+//! first by Tune and Fine gives every key a second tone, beating at a rate that doubles with every octave.
 //!
 //! The dividers are worked out once a sample for the whole instrument, a span of samples at a time
 //! (`oscillators/source.rs`), each pitch class's halvings that the keys held read, so that a key adds only its gate and
@@ -27,14 +27,14 @@ use std::f64::consts::TAU;
 use llamatron_core::editing::described::HasSettings;
 
 use super::settings::{StringyOscillators, SECTIONS};
-use super::{AGE, BRIGHTNESS, CRESCENDO, DETUNE, SUSTAIN};
+use super::{AGE, BRIGHTNESS, CRESCENDO, SUSTAIN, TUNE};
 use crate::dsp::blep::pulse;
 use crate::dsp::svf::{integrator_gain, Svf, SvfCoefficients};
-use crate::dsp::{
-    signed_draw, Random, CENTS_AN_OCTAVE, MILLISECONDS_A_SECOND, OCTAVE, TENTHS_A_CENT,
-};
+use crate::dsp::{signed_draw, Random, CENTS_AN_OCTAVE, MILLISECONDS_A_SECOND, OCTAVE};
 use crate::synth::oscillators::source::{SourceClock, SourceSpan, SOURCE_SPAN};
-use crate::synth::oscillators::{OscillatorSample, OscillatorState, SampledNote};
+use crate::synth::oscillators::{
+    tuning, OscillatorSample, OscillatorState, SampledNote, MOST_STEP,
+};
 
 /// How many sections Stringy mixes.
 pub(crate) const SECTION_COUNT: usize = 6;
@@ -331,8 +331,8 @@ impl Stringy {
                 },
             }
         });
-        let detune_cents = settings.get(&DETUNE) as f64 / TENTHS_A_CENT;
-        let master_count = if detune_cents > 0.0 { MASTERS } else { 1 };
+        let tune_cents = tuning::cents(settings, &TUNE, &tuning::FINE);
+        let master_count = if tune_cents == 0.0 { 1 } else { MASTERS };
         let share = 1.0 / master_count as f64;
         let master = |ratio: f64| Master {
             ratio,
@@ -345,7 +345,7 @@ impl Stringy {
             1.0 - (-spans / (seconds * rate)).exp()
         };
         Stringy {
-            masters: [master(1.0), master(OCTAVE.powf(detune_cents / CENTS_AN_OCTAVE))],
+            masters: [master(1.0), master(OCTAVE.powf(tune_cents / CENTS_AN_OCTAVE))],
             master_count,
             sections,
             rise_share: contour_share(&CRESCENDO, RISE_SPANS),
@@ -424,9 +424,14 @@ impl Stringy {
             let top_step = DividedKey { top, halvings: 0 }.hertz(master.ratio) * now.step;
             for halving in (0..HALVINGS).filter(|halving| halvings[*halving]) {
                 let scale = self.dividers.scales[halving];
+                let step = top_step * scale;
+                // A tone that a high Tune puts over what the sample rate can play is silent.
+                if step > MOST_STEP {
+                    continue;
+                }
                 let phase = (cycles * scale).rem_euclid(1.0);
                 self.dividers.squares[top][halving][now.place] +=
-                    master.share * pulse(phase, top_step * scale, FLIP_FLOP_DUTY);
+                    master.share * pulse(phase, step, FLIP_FLOP_DUTY);
             }
         }
     }
@@ -530,6 +535,7 @@ mod tests {
 
     use super::super::pictures::{KEY_DOWN_SECONDS, SWELL};
     use super::*;
+    use crate::constants::spec;
     use crate::dsp::testing::{around, rms, span_of, QUARTER_SECOND, RATE, SECOND, TENTH_SECOND};
     use crate::dsp::SEMITONES_AN_OCTAVE;
     use crate::pictures::PictureInputs;
@@ -658,12 +664,12 @@ mod tests {
         }
     }
 
-    /// Detune's beat doubles with every octave: the second master a few cents away beats against the first at its
-    /// share of the note's frequency, about half a beat a second at middle C at 3 cents.
+    /// Tune's beat doubles with every octave: the second master a few cents away beats against the first at its share
+    /// of the note's frequency, about half a beat a second at middle C at 3 cents.
     #[test]
-    fn detunes_beat_doubles_every_octave() {
-        let tenths = 30;
-        let built = stringy(&[(super::super::constants::DETUNE, Data::whole(tenths))]);
+    fn tunes_beat_doubles_every_octave() {
+        let cents = 3;
+        let built = stringy(&[(spec::TUNE, Data::whole(cents))]);
         let beats = |pitch: i64| {
             let divided = DividedKey::of(pitch);
             divided.hertz(built.masters[1].ratio) - divided.hertz(built.masters[0].ratio)
@@ -694,7 +700,7 @@ mod tests {
     #[test]
     fn a_held_note_is_clean() {
         let mut built = stringy(&[
-            (super::super::constants::DETUNE, Data::whole(0)),
+            (spec::TUNE, Data::whole(0)),
             (super::super::constants::AGE, Data::whole(0)),
         ]);
         let heard = played(&mut built, &[Held::from(MIDDLE_A, 0)], 2 * SECOND);

@@ -52,9 +52,8 @@ const VERSE_CHORDS: &str = "verse chords";
 const CHORUS_CHORDS: &str = "chorus chords";
 const PROGRESSION: [i64; 2] = [1, 4];
 /// What routes_by_old_words.yml writes for what its bass's routes move, by lane, and the name shown for it.
-const OLD_WORDS: [(&str, &str); 6] = [
+const OLD_WORDS: [(&str, &str); 5] = [
     (drone::SHAPE1, "Osc 1 / Shape"),
-    (drone::DETUNE, "Osc 2 / Detune"),
     (drone::RASP, "Osc / Rasp"),
     (drone::SUB, "Osc / Sub"),
     (drone::SPREAD, "Osc / Spread"),

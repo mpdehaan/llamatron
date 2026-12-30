@@ -14,10 +14,10 @@ use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
 
 use super::{
-    constants, text, ACCENT, BALANCE, BAND, BITE, DETUNE, DIRT, DIRT_TYPE, DRIFT, ENV_AMOUNT,
-    ENV_LEAN, ENV_TIME, EVOLVE, FREQ, GLIDE, HOWL, INTERVAL, LEAN, PULL, PULSES, PULSE_AMOUNT,
-    RASP, RESO, SHAPE1, SHAPE2, SPACING, SPEED, SPREAD, SUB, SUB_OCTAVE, SWEEP, SWEEP_SHAPE, SWELL,
-    TALK, TANGLE, TUNING, VOICES,
+    constants, text, ACCENT, BALANCE, BAND, BITE, DIRT, DIRT_TYPE, DRIFT, ENV_AMOUNT, ENV_LEAN,
+    ENV_TIME, EVOLVE, FINE, FREQ, GLIDE, HOWL, INTERVAL, LEAN, PULL, PULSES, PULSE_AMOUNT, RASP,
+    RESO, SHAPE1, SHAPE2, SPACING, SPEED, SPREAD, SUB, SUB_OCTAVE, SWEEP, SWEEP_SHAPE, SWELL, TALK,
+    TANGLE, TUNE, TUNING, VOICES,
 };
 use crate::constants::tabs;
 use crate::registry::part_heading;
@@ -155,7 +155,8 @@ fn sound_columns() -> Vec<DroneColumn> {
         ObjectSetting::of(&SHAPE1),
         ObjectSetting::of(&SHAPE2),
         ObjectSetting::of(&INTERVAL),
-        ObjectSetting::of(&DETUNE),
+        ObjectSetting::of(&TUNE),
+        ObjectSetting::of(&FINE),
         ObjectSetting::of(&BALANCE),
         ObjectSetting::of(&TANGLE),
         ObjectSetting::of(&LEAN),

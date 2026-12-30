@@ -60,8 +60,8 @@ const TRIED_ENV_AMOUNT_PERCENT: i128 = 50;
 
 const TRIED_PITCH_AMOUNT_PERCENT: i128 = 20;
 
-/// The basic oscillator's detune, in cents, so that its tried pulse beats.
-const TRIED_DETUNE_CENTS: i128 = 7;
+/// The basic oscillator's Tune, in cents, so that its tried pulse beats.
+const TRIED_TUNE_CENTS: i128 = 7;
 
 /// A type of a voice's part whose settings are tried.
 pub struct TriedType {
@@ -135,7 +135,7 @@ fn oscillators_of(part_type: &str) -> Data {
 
 /// One of Basic's oscillators: a pulse, a little detuned.
 fn a_detuned_pulse() -> Data {
-    sound(&[(spec::WAVEFORM, text(spec::PULSE)), (spec::DETUNE, whole(TRIED_DETUNE_CENTS))])
+    sound(&[(spec::WAVEFORM, text(spec::PULSE)), (spec::TUNE, whole(TRIED_TUNE_CENTS))])
 }
 
 /// Basic's oscillators: one saw.

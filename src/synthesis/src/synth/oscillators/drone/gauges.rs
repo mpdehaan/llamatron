@@ -10,12 +10,12 @@ use llamatron_core::editing::setting::Setting;
 use super::drift::Drifted;
 use super::settings::DroneOscillators;
 use super::{
-    BALANCE, BITE, DETUNE, DIRT, DRIFT, ENV_AMOUNT, ENV_LEAN, ENV_TIME, EVOLVE, FREQ, FREQ_HERTZ,
-    GLIDE, HOWL, LEAN, MOST_DETUNE, MOST_SPREAD, PULL, PULSE_AMOUNT, RASP, RESO, SHAPE1, SHAPE2,
-    SPACING, SPEED, SPREAD, SUB, SWEEP, SWEEP_SHAPE, SWELL, TALK, TANGLE,
+    BALANCE, BITE, DIRT, DRIFT, ENV_AMOUNT, ENV_LEAN, ENV_TIME, EVOLVE, FINE, FREQ, FREQ_HERTZ,
+    GLIDE, HOWL, LEAN, MOST_SPREAD, PULL, PULSE_AMOUNT, RASP, RESO, SHAPE1, SHAPE2, SPACING, SPEED,
+    SPREAD, SUB, SWEEP, SWEEP_SHAPE, SWELL, TALK, TANGLE, TUNE,
 };
 use crate::dsp::{MILLISECONDS_A_SECOND, PERCENT, TWICE};
-use crate::synth::oscillators::type_move;
+use crate::synth::oscillators::{tuning, type_move};
 
 /// Every gauge that something moves while a note sounds: first those the Mod Matrix moves, each at its place among a
 /// type's moves (`OscillatorModulation::of_type`), then the times, which Drift alone moves.
@@ -23,7 +23,7 @@ use crate::synth::oscillators::type_move;
 pub(super) enum DroneGauge {
     Shape1,
     Shape2,
-    Detune,
+    Tune,
     Balance,
     Tangle,
     Lean,
@@ -57,13 +57,14 @@ pub(super) const GAUGES: usize = DroneGauge::Speed as usize + 1;
 
 /// Env time and Speed are set in tenths of a second.
 const TENTHS_A_SECOND: f64 = 10.0;
+/// How far the Mod Matrix and Drift move Tune at most, either way from where it is set, in cents.
+const TUNE_MOVE_CENTS: f64 = 50.0;
 
-/// Every gauge but Freq beside its setting and what divides the setting's number: a share's whole, or how many of a
-/// time's units make a second.
-static DIVIDED: [(DroneGauge, &Setting<WholeKind>, f64); GAUGES - 1] = [
+/// Every gauge but Tune and Freq beside its setting and what divides the setting's number: a share's whole, or how many
+/// of a time's units make a second.
+static DIVIDED: [(DroneGauge, &Setting<WholeKind>, f64); GAUGES - 2] = [
     (DroneGauge::Shape1, &SHAPE1, PERCENT),
     (DroneGauge::Shape2, &SHAPE2, PERCENT),
-    (DroneGauge::Detune, &DETUNE, MOST_DETUNE as f64),
     (DroneGauge::Balance, &BALANCE, PERCENT),
     (DroneGauge::Tangle, &TANGLE, PERCENT),
     (DroneGauge::Lean, &LEAN, PERCENT),
@@ -96,7 +97,7 @@ pub(super) fn freq_range_octaves() -> f64 {
 }
 
 /// Where the settings put every gauge: a share of its range from 0 to 1, or from -1 to 1 for one that goes either way,
-/// Freq's of its octaves; and a time in seconds.
+/// Freq's of its octaves; Tune with its Fine as a share of how far it is moved at most; and a time in seconds.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct GaugeValues([f64; GAUGES]);
 
@@ -106,6 +107,7 @@ impl GaugeValues {
         for (gauge, setting, divisor) in &DIVIDED {
             values[*gauge as usize] = settings.get(setting) as f64 / divisor;
         }
+        values[DroneGauge::Tune as usize] = tuning::cents(settings, &TUNE, &FINE) / TUNE_MOVE_CENTS;
         let freq = settings.get(&FREQ) as f64 / FREQ_HERTZ.0 as f64;
         values[DroneGauge::Freq as usize] = freq.log2() / freq_range_octaves();
         GaugeValues(values)
@@ -129,6 +131,12 @@ impl DroneGauges<'_> {
     /// A share either way, from -1 to 1, whose whole range runs from full one way to full the other.
     pub(super) fn signed_share(&self, gauge: DroneGauge) -> f64 {
         self.moved(gauge, TWICE).clamp(-1.0, 1.0)
+    }
+
+    /// Tune with its Fine in cents, moved at most `TUNE_MOVE_CENTS` either way from where the settings put it.
+    pub(super) fn tune_cents(&self) -> f64 {
+        let set = self.values.0[DroneGauge::Tune as usize];
+        self.moved(DroneGauge::Tune, TWICE).clamp(set - 1.0, set + 1.0) * TUNE_MOVE_CENTS
     }
 
     /// Freq in octaves above its lowest, moved past either end of its range where the moves ask it, as the sweep moves

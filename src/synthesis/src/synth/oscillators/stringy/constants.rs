@@ -15,5 +15,4 @@ pub(crate) const TRUMPET: &str = "stringy_trumpet";
 pub(crate) const CRESCENDO: &str = "stringy_crescendo";
 pub(crate) const SUSTAIN: &str = "stringy_sustain";
 pub(crate) const BRIGHTNESS: &str = "stringy_brightness";
-pub const DETUNE: &str = "stringy_detune";
 pub const AGE: &str = "stringy_age";

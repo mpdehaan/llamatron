@@ -175,7 +175,7 @@ fn is_heard_on_a_held_chord(before: &Data, after: &Data) -> bool {
     unedited[..edit] == edited[..edit] && differs(&unedited[edit..], &edited[edit..])
 }
 
-/// A voice caches nothing it worked out from a setting: Basic's Detune and Fine, which its oscillators' speeds are
+/// A voice caches nothing it worked out from a setting: Basic's Tune and Fine, which its oscillators' speeds are
 /// worked out from, and Drone's Voices and Spread, which its drift reads, are each heard on a chord already sounding.
 fn tuning_and_the_swarm_edited_on_a_held_chord_are_heard() {
     let (semitone, cents) = (1, 30);
@@ -185,8 +185,8 @@ fn tuning_and_the_swarm_edited_on_a_held_chord_are_heard() {
             sound(&[(spec::TYPE, text(spec::BASIC)), (OSCILLATORS, list(vec![oscillator]))]);
         sound(&[(OSCILLATORS, basic)])
     };
-    for setting in [spec::DETUNE, spec::FINE] {
-        let edited = if setting == spec::DETUNE { semitone } else { cents };
+    for setting in [spec::TUNE, spec::FINE] {
+        let edited = if setting == spec::TUNE { semitone } else { cents };
         let heard = is_heard_on_a_held_chord(&saw(setting, 0), &saw(setting, edited));
         assert!(heard, "Basic's {setting} is heard on a held chord");
     }
