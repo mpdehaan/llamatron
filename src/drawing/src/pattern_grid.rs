@@ -9,6 +9,7 @@ use std::ops::Range;
 
 use llamatron_math::Rational;
 use llamatron_model::objects::pattern::beat_steps::{BeatSteps, MeterPlace};
+use llamatron_model::objects::pattern::note_settings::NoteSettings;
 use llamatron_strings::{labels, marks};
 
 use crate::drawn::{
@@ -20,7 +21,7 @@ use crate::vertical_gauge::GaugeFill;
 use crate::{fit, Styles, SPACE};
 
 pub const CELL_WIDTH: usize = 5;
-pub const MARK_COLUMN: usize = CELL_WIDTH / 2;
+const MARK_COLUMN: usize = CELL_WIDTH / 2;
 pub const EDGE_WIDTH: usize = 1;
 /// The dots of glass left clear between the cursor's frame and what its cell holds.
 const FRAME_GAP_DOTS: u32 = 1;
@@ -326,16 +327,15 @@ impl StepColumns<'_> {
         Some(Primitive::Line { from, to, role: step_line_role(self.span.beats, step) })
     }
 
-    /// A box of a role filling a step's cell on a line, a dot short of the line's top and foot, so that boxes on lines
-    /// next to each other stand apart; none for a step off screen.
-    pub fn cell_box(&self, step: usize, line: u32, role: Role) -> Option<Primitive> {
-        let area = DotArea {
+    /// The area a bar in a step's cell on a line fills, a dot short of the line's top and foot, so that bars on lines
+    /// next to each other are apart; none for a step off screen.
+    pub fn cell_bar_area(&self, step: usize, line: u32) -> Option<DotArea> {
+        Some(DotArea {
             left: self.cell_dot(step)?,
             top: line * DOTS_DOWN + BOX_MARGIN_DOTS,
             width: self.cell_dots(),
             height: DOTS_DOWN - 2 * BOX_MARGIN_DOTS,
-        };
-        Some(Primitive::Box { area, role })
+        })
     }
 
     /// The dots across a step's cell; none for a step off screen.
@@ -510,8 +510,8 @@ pub struct RowLines {
     /// How much of each of the row's lines, from the top, each step's gauge bar fills; none on a row with no gauge. The
     /// rule under the gauge is where its last line ends.
     pub gauge: Vec<Vec<GaugeFill>>,
-    /// The steps whose cells on the row's first line a box fills, each with the box's role, such as a kit's hits.
-    pub filled: Vec<(usize, Role)>,
+    /// The steps whose cells on the row's first line a kit's hit fills with its bar, each with what the bar tells.
+    pub hits: Vec<(usize, NoteSettings)>,
 }
 
 impl RowLines {
@@ -571,7 +571,7 @@ pub enum CellKind {
 }
 
 impl CellKind {
-    /// The role of the box a note of this kind is drawn as; none for a cell without a note.
+    /// The role of the bar a note of this kind is drawn as; none for a cell without a note.
     pub fn note_role(self) -> Option<Role> {
         match self {
             CellKind::Note => Some(Role::Note),
@@ -582,13 +582,22 @@ impl CellKind {
     }
 }
 
-/// A cell of the piano roll: what it holds, the mark on a note's first cell, the step the note on it starts on, how
-/// many dots across of the cell the note fills, and whether the cursor is on it.
+/// The note that covers a cell of the piano roll: the step it starts on, what its bar tells of its settings, and
+/// whether the cell's step is tied to the one before it.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct CoveringNote {
+    pub start: usize,
+    pub settings: NoteSettings,
+    pub is_tied: bool,
+}
+
+/// A cell of the piano roll: what it contains, the mark on a note's first cell, the note on it, how many dots across of
+/// the cell the note fills, and whether the cursor is on it.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct RollCell {
     pub kind: CellKind,
     pub mark: Option<String>,
-    pub start: Option<usize>,
+    pub note: Option<CoveringNote>,
     pub dots: u32,
     pub selected: bool,
 }
@@ -598,7 +607,7 @@ pub const CELL_DOTS: u32 = CELL_WIDTH as u32 * DOTS_ACROSS;
 
 impl RollCell {
     pub fn of(kind: CellKind, selected: bool) -> RollCell {
-        RollCell { kind, mark: None, start: None, dots: CELL_DOTS, selected }
+        RollCell { kind, mark: None, note: None, dots: CELL_DOTS, selected }
     }
 
     /// The column in the cell its mark stands at: the middle, or the last column the note fills where it ends sooner.
@@ -667,19 +676,4 @@ pub fn roll_row_line(row: &RollRow, label_width: usize) -> Text {
     }
     line.append(SPACE, Styles::PLAIN);
     line
-}
-
-/// A line with one cell's character drawn as a mark in a style.
-fn marked_at(line: &Text, column: usize, mark: &str, style: &str) -> Text {
-    let mut changed = line.slice(0, column);
-    changed.append(mark, style);
-    changed.append_text(&line.slice(column + 1, line.len()));
-    changed
-}
-
-pub fn with_keyswitch_lights(line: &Text, columns: &[usize]) -> Text {
-    let mark = |line: Text, column: &usize| {
-        marked_at(&line, *column, marks::MSG_KEYSWITCH_LIGHT, Styles::KEYSWITCH_LIGHT)
-    };
-    columns.iter().fold(line.clone(), mark)
 }

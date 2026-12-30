@@ -235,8 +235,9 @@ cursor came to it.
 
 ### Drawing
 
-A held note is one unbroken bar. A note shorter than a step fills part of the
-cell. A note goes on for as long as it sounds, also where a later note starts
+Each note is a bar, darker the harder it plays. A note with no velocity of its
+own is as dark as the song's Default velocity. A note shorter than a step fills
+part of the cell. A note goes on for as long as it sounds, also where a later note starts
 on another row before it ends. A later note on the same row ends it. Each note
 of a chord ends on its own in the same way. A chord's hollow bar also ends the
 bar before it on its row, though the earlier note sounds on.
@@ -270,13 +271,18 @@ you let the button go. A chord's note that has no row shows only then.
 
 | Mark | Meaning |
 | --- | --- |
-| An outlined bar, lightly tinted | The other notes of a chord |
-| A hollow bar | The written note of a chord that has an inversion. Its root plays an octave higher. |
+| A hollow bar | Another note of a chord, or the written note of a chord that has an inversion, whose root plays an octave higher |
 | Lines down | The start of each step: heavy where a bar starts, thin where a beat starts, faint between |
 | A heavy line across | The boundary between two octaves, under each octave's lowest note, over shaded rows too |
 | A row such as `D#3` | A note outside the scale, a flat such as `Eb3` in a scale that has flats. The row shows only while a note uses it. |
 | A bar marked `G` | A note that grabs its pitch |
-| `◆` at the top | A step with keyswitches |
+| `>` in a circle at the upper left | An accent |
+| `k` in a circle at the upper right | A note with keyswitches |
+| Dice in a circle at the lower right | A note that uses a [draw](DRAWS.md) |
+| A bar of dots | A note with a Probability under 100 |
+| An arc under two bars | A [tie](#ties), with one bar a step |
+| A curved line to the next note | A glide |
+| Slanted cuts | A ratchet, one part a repeat |
 
 Set velocity, probability and other values on the [Grid](#grid). Insert and
 remove steps there also.
@@ -359,10 +365,10 @@ The rows are the voices of the track's
 at the top. When the track plays FluidSynth or a MIDI device, they are the
 drums of General MIDI, the lowest note at the bottom.
 
-A hit fills its cell with a box. A light box is a soft hit, a half-dark box a
-medium hit, and a solid box a hard hit. A hit added by `Space` plays at the
-song's Default velocity until its own velocity is set. Such a hit shows a
-solid box, and its Velocity lane shows `?`.
+A hit fills its cell with a box, darker the harder it plays. A `>` in a circle
+marks an accent, and a box of dots a hit that does not play every time. A hit
+added by `Space` plays at the song's Default velocity until its own velocity is
+set. Such a hit is as dark as that velocity, and its Velocity lane shows `?`.
 
 | Key | What it does |
 | --- | --- |

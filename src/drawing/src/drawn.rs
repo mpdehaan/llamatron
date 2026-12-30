@@ -4,6 +4,7 @@
 //! What a drawing is made of, for every front end: its text a character a cell, the role each run of text plays, and
 //! the lines, boxes and paths drawn over it, placed in dots.
 
+use llamatron_math::constants::units::PAIR;
 use llamatron_strings::text::marks::MSG_BLOCKED_CELL;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -49,7 +50,7 @@ pub enum Role {
     Inherited,
     /// A cell that can hold no value there.
     Blocked,
-    /// A note of the piano roll, as long as it sounds.
+    /// A note of the piano roll, as long as it sounds, or a kit's hit.
     Note,
     /// One of a chord's other notes.
     ChordNote,
@@ -88,10 +89,12 @@ pub enum Role {
     PartOnScreen,
     /// A gauge's bar, rising from its zero line or falling below it.
     Gauge,
-    /// A kit's hit, a box filling its cell, by how hard it is.
-    SoftHit,
-    MediumHit,
-    HardHit,
+    /// The arc under the place where two tied steps of a note meet.
+    Tie,
+    /// The line from the end of a note to the start of the one it glides into.
+    Glide,
+    /// A sign in a circle at a corner of a note's bar, for one of the note's settings.
+    CornerMark,
 }
 
 /// The dots a character cell holds across and down, the grid primitives are placed on.
@@ -183,6 +186,24 @@ pub struct CellSpan {
     pub width: u32,
 }
 
+/// How a note's bar is drawn: how dark it is, from 0, the glass, to 100, the ink; whether it is filled with dots; and
+/// how many slanted lines cut it into even parts.
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct BarLook {
+    pub darkness: u32,
+    pub is_dotted: bool,
+    pub cuts: u32,
+}
+
+/// The sign in a circle at a corner of a note's bar, by the setting it stands for.
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CornerSign {
+    Accent,
+    Keyswitch,
+    Draw,
+}
+
 /// A line, a box or a path drawn over a drawing's text, in dots, with the role it plays.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq, Eq)]
 #[serde(tag = "kind")]
@@ -210,6 +231,25 @@ pub enum Primitive {
         boxes: Vec<PictureBox>,
         role: Role,
     },
+    /// A note's bar, or a hit's.
+    Bar {
+        area: DotArea,
+        look: BarLook,
+        role: Role,
+    },
+    /// A smooth curve from a dot to a dot, leaving the first toward its first control and reaching the last from its
+    /// second.
+    Curve {
+        from: Dot,
+        controls: [Dot; PAIR],
+        to: Dot,
+        role: Role,
+    },
+    /// A sign in a circle, as large as fits an area.
+    Corner {
+        area: DotArea,
+        sign: CornerSign,
+    },
 }
 
 impl Primitive {
@@ -218,19 +258,30 @@ impl Primitive {
             Primitive::Line { role, .. }
             | Primitive::Box { role, .. }
             | Primitive::Path { role, .. }
-            | Primitive::Notes { role, .. } => *role,
+            | Primitive::Notes { role, .. }
+            | Primitive::Bar { role, .. }
+            | Primitive::Curve { role, .. } => *role,
             Primitive::Handle { .. } => Role::DragHandle,
+            Primitive::Corner { .. } => Role::CornerMark,
         }
     }
 
-    /// The rightmost dot across the primitive reaches.
+    /// The area of a box or of a note's bar; none of another primitive.
+    pub fn filled_area(&self) -> Option<DotArea> {
+        match self {
+            Primitive::Box { area, .. } | Primitive::Bar { area, .. } => Some(*area),
+            _ => None,
+        }
+    }
+
+    /// The rightmost dot across that the primitive gives its drawing room for: a curve or a sign may reach past the
+    /// drawing's side.
     fn right_dot(&self) -> u32 {
         match self {
             Primitive::Line { from, to, .. } => from.x.max(to.x),
-            Primitive::Box { area, .. }
-            | Primitive::Handle { area, .. }
-            | Primitive::Notes { area, .. } => area.left + area.width,
             Primitive::Path { points, .. } => points.iter().map(|dot| dot.x).max().unwrap_or(0),
+            Primitive::Handle { area } | Primitive::Notes { area, .. } => area.left + area.width,
+            _ => self.filled_area().map_or(0, |area| area.left + area.width),
         }
     }
 }
@@ -257,14 +308,11 @@ impl Drawing {
         lines.collect()
     }
 
-    /// The boxes of a role, as areas.
+    /// The boxes and the notes' bars of a role, as areas.
     #[cfg(test)]
     pub(crate) fn boxes_of(&self, wanted: Role) -> Vec<DotArea> {
-        let boxes = self.primitives.iter().filter_map(|primitive| match primitive {
-            Primitive::Box { area, role } if *role == wanted => Some(*area),
-            _ => None,
-        });
-        boxes.collect()
+        let of_role = self.primitives.iter().filter(|primitive| primitive.role() == wanted);
+        of_role.filter_map(Primitive::filled_area).collect()
     }
 }
 

@@ -14,6 +14,7 @@ import { memo } from 'preact/compat';
 import { CHARACTER_GRID, CURSOR } from '../classNames';
 import type {
   CellSpan,
+  Dot,
   Drawing as DrawingShown,
   LineKind,
   Primitive,
@@ -24,7 +25,8 @@ import type {
 } from '../generated/descriptions';
 import { PrimitiveKinds, RoleValues } from '../generated/descriptions';
 import { pictureView, shapeOf } from './ClipPicture';
-import { NOTE_HATCH, NoteHatch } from './NoteHatch';
+import { CornerSigns, NoteBar, type CornerShown } from './NoteBar';
+import { NOTE_HATCH, NoteFills } from './NoteFills';
 import { OVERVIEW_PLAY_HEAD, STEPS_PLAY_HEAD } from './PlayHead';
 import { SCROLL_AREA } from './scrolling';
 import { tokenOf } from './tokens';
@@ -109,15 +111,30 @@ export const OVER_HANDLE_CLASS = 'over-handle';
  * the line's role has a core, so that a bar line is two thin lines. */
 const LINE_CORE_CLASS = 'line-core';
 
-/** The role of a primitive, a drag handle's being its own. */
-const roleOf = (primitive: Primitive): Role =>
+/** A primitive drawn in the layer of shapes. */
+type ShapeShown = Exclude<Primitive, CornerShown>;
+
+/** Whether a primitive is a sign at a note's corner, which is in a layer of its own. */
+const isCorner = (primitive: Primitive): primitive is CornerShown => primitive.kind === PrimitiveKinds.Corner;
+
+/** The role of a shape, a drag handle's being its own. */
+const roleOf = (primitive: ShapeShown): Role =>
   primitive.kind === PrimitiveKinds.Handle ? RoleValues.DragHandle : primitive.role;
+
+/** A dot as a path writes it. */
+const written = (dot: Dot) => `${dot.x} ${dot.y}`;
 
 /** A primitive as its shape, in dots, with its role's class; a drag handle as its area, which the style sheet hides; a
  * note of a pattern compared filled with lines at 45 degrees. */
-function Shape({ primitive }: { primitive: Primitive }) {
+function Shape({ primitive }: { primitive: ShapeShown }) {
   const kind = roleClass(roleOf(primitive));
   switch (primitive.kind) {
+    case PrimitiveKinds.Bar:
+      return <NoteBar bar={primitive} kind={kind} />;
+    case PrimitiveKinds.Curve: {
+      const { from, controls, to } = primitive;
+      return <path class={kind} d={`M${written(from)}C${[...controls, to].map(written).join(' ')}`} />;
+    }
     case PrimitiveKinds.Handle:
     case PrimitiveKinds.Box: {
       const { left, top, width, height } = primitive.area;
@@ -147,6 +164,10 @@ function Shape({ primitive }: { primitive: Primitive }) {
   }
 }
 
+/** Whether a shape is a note filled with lines or with dots. */
+const hasNoteFill = (primitive: ShapeShown) =>
+  roleOf(primitive) === RoleValues.NoteBehind || (primitive.kind === PrimitiveKinds.Bar && primitive.look.is_dotted);
+
 /** A shape drawn again only when its primitive changes. */
 const ShownShape = memo(Shape);
 
@@ -154,11 +175,14 @@ const ShownShape = memo(Shape);
  * lines; where the line of the moment playing can stand down the drawing, its first and last dot down, which the tab
  * box's one play head reads. */
 function Shapes({ drawing, isCursorIn }: { drawing: DrawingShown; isCursorIn: boolean }) {
-  const shown = drawing.primitives.filter((primitive) => isCursorIn || !CURSOR_ROLES.includes(roleOf(primitive)));
+  const corners = drawing.primitives.filter(isCorner);
+  const shapes = drawing.primitives.filter((primitive) => !isCorner(primitive));
+  const shown = shapes.filter((primitive) => isCursorIn || !CURSOR_ROLES.includes(roleOf(primitive)));
   const columns = Math.max(0, ...drawing.lines.map((text) => Array.from(text).length));
   const lines = drawing.lines.length;
   const dots = cellDots();
-  const hasNotesBehind = shown.some((primitive) => roleOf(primitive) === RoleValues.NoteBehind);
+  const size = { across: columns * dots.across, down: lines * dots.down };
+  const place = { '--columns': columns, '--lines': lines };
   const [steps, overview] = [drawing.play_head, drawing.overview_play_head];
   const playHeads = {
     [STEPS_PLAY_HEAD.top]: steps?.top,
@@ -167,19 +191,24 @@ function Shapes({ drawing, isCursorIn }: { drawing: DrawingShown; isCursorIn: bo
     [OVERVIEW_PLAY_HEAD.bottom]: overview?.bottom,
   };
   return (
-    <svg
-      class={SHAPES_CLASS}
-      style={{ '--columns': columns, '--lines': lines }}
-      viewBox={`0 0 ${columns * dots.across} ${lines * dots.down}`}
-      preserveAspectRatio="none"
-      aria-hidden="true"
-      {...playHeads}
-    >
-      {hasNotesBehind && <NoteHatch />}
-      {shown.map((primitive) => (
-        <ShownShape primitive={primitive} />
-      ))}
-    </svg>
+    <>
+      <svg
+        class={SHAPES_CLASS}
+        style={place}
+        viewBox={`0 0 ${size.across} ${size.down}`}
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        {...playHeads}
+      >
+        {shown.some(hasNoteFill) && <NoteFills />}
+        {shown.map((primitive) => (
+          <ShownShape primitive={primitive} />
+        ))}
+      </svg>
+      {corners.length > 0 && (
+        <CornerSigns corners={corners} size={size} place={place} kind={roleClass(RoleValues.CornerMark)} />
+      )}
+    </>
   );
 }
 

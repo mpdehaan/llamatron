@@ -6,7 +6,7 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::testing::fixtures;
-use llamatron_drawing::drawn::{Primitive, Role};
+use llamatron_drawing::drawn::Role;
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::{Operation, Target};
 use llamatron_model::objects::pattern::hit_edits::{ERASE_HIT, PUT_OR_TAKE_HIT};
@@ -26,6 +26,7 @@ use super::tests::choose;
 use super::*;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::looks::bespoke::pattern::shown_pattern;
+use crate::testing::box_areas;
 use crate::window::tests::type_and_answer;
 
 /// The keys this file presses, each by what it does here.
@@ -243,17 +244,20 @@ fn enter_on_the_velocity_lane_asks_the_number_in_a_box_and_writes_it() {
     }
 }
 
-/// A hit put at the Default velocity under the cursor keeps the hard hit's box on its voice, the "?" of an inherited
-/// velocity standing only in the Velocity lane.
+/// Whether the kit's page shown draws a hit.
+fn is_hit_drawn(window: &UiWindow) -> bool {
+    let grid = window.live_page().and_then(|page| page.grid);
+    grid.is_some_and(|grid| !box_areas(&grid.drawing, Role::Note).is_empty())
+}
+
+/// A hit put at the Default velocity under the cursor is drawn as a bar on its voice, the "?" of an inherited velocity
+/// only in the Velocity lane.
 #[test]
-fn a_hit_at_the_default_velocity_under_the_cursor_shows_its_box_and_no_question_mark() {
+fn a_hit_at_the_default_velocity_under_the_cursor_shows_its_bar_and_no_question_mark() {
     let mut window = on_kit();
     press(&mut window, &[SPACE_KEY]);
     assert_eq!(hit(&window).map(|hit| hit.velocity), Some(HitVelocity::Default));
-    let page = window.live_page().expect("the pattern's page");
-    let mut roles =
-        page.grid.iter().flat_map(|grid| grid.drawing.primitives.iter().map(Primitive::role));
-    assert!(roles.any(|role| role == Role::HardHit), "the hit's box under the cursor");
+    assert!(is_hit_drawn(&window), "the hit's bar under the cursor");
     let velocity_lane = KitLane::Velocity.label();
     let marked: Vec<String> = kit_lines(&window)
         .into_iter()
@@ -266,34 +270,13 @@ fn a_hit_at_the_default_velocity_under_the_cursor_shows_its_box_and_no_question_
     assert_eq!(marked.len(), 1, "the Velocity lane shows the mark");
 }
 
-/// A hit of a velocity of its own under the cursor shows that velocity on its voice, as in the Velocity lane.
-#[test]
-fn a_hit_of_its_own_velocity_under_the_cursor_shows_the_number_on_its_voice() {
-    let mut window = on_kit();
-    press(&mut window, &[SPACE_KEY, Key::Character(']')]);
-    let Some(HitVelocity::Own(own)) = hit(&window).map(|hit| hit.velocity) else {
-        panic!("] gives the hit a velocity of its own");
-    };
-    let velocity_lane = KitLane::Velocity.label();
-    let number = own.to_string();
-    let lines = kit_lines(&window);
-    let on_voice = lines
-        .iter()
-        .filter(|line| !line.contains(&velocity_lane))
-        .any(|line| line.contains(&number));
-    assert!(on_voice, "the voice shows {number}: {lines:?}");
-}
-
-/// A hit at the Default velocity shows "?" in the Velocity lane and the hard hit's box on its voice; Space on the
+/// A hit at the Default velocity shows "?" in the Velocity lane and its bar on its voice; Space on the
 /// Velocity lane and on the Chance lane of a step with no hit puts one there, as Space on Accent puts an accented one.
 #[test]
 fn a_hit_at_the_default_velocity_shows_a_question_mark_and_space_on_a_lane_puts_one() {
     let mut window = on_kit();
     press(&mut window, &[SPACE_KEY, Key::Right]);
-    let page = window.live_page().expect("the pattern's page");
-    let mut roles =
-        page.grid.iter().flat_map(|grid| grid.drawing.primitives.iter().map(Primitive::role));
-    assert!(roles.any(|role| role == Role::HardHit), "a hard hit's box off the cursor");
+    assert!(is_hit_drawn(&window), "the hit's bar off the cursor");
     press(&mut window, &[Key::Left]);
     while window.session.navigation.trail().top().pattern.kit().lane().is_none() {
         press(&mut window, &[DOWN_KEY]);

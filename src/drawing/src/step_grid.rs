@@ -7,10 +7,12 @@
 use std::ops::Range;
 
 use llamatron_model::objects::pattern::beat_steps::BeatSteps;
+use llamatron_model::objects::pattern::note_settings::NoteSettings;
 
-use crate::drawn::{Drawing, PlayHeadSpan, ScrolledRows, DOTS_DOWN};
+use crate::drawn::{DotArea, Drawing, PlayHeadSpan, Role, ScrolledRows, DOTS_DOWN};
 use crate::geometry::{Size, WidgetArea};
 use crate::map::Map;
+use crate::note_bar::{corner_signs, note_bar};
 use crate::pattern_grid::{
     row_down, row_lines, step_numbers_line, LabelKind, PatternGridWidths, RowLines, RuledLineKind,
     StepColumns, StepSpan, EDGE_WIDTH,
@@ -182,14 +184,26 @@ impl StepGrid {
         for (line, part) in &placed {
             let StepGridPart::Row(row) = part else { continue };
             self.add_gauge(drawing, row, *line);
-            let filled =
-                row.filled.iter().filter_map(|(step, role)| columns.cell_box(*step, *line, *role));
-            drawing.primitives.extend(filled);
+            let hits = self.placed_hits(row, *line);
+            let bar =
+                |(area, settings): &(DotArea, NoteSettings)| note_bar(*area, settings, Role::Note);
+            drawing.primitives.extend(hits.iter().map(bar));
             let cursor = part.cursor_line(*line).map(row_down);
             let frame = cursor.map(|down| columns.cursor_frame(self.cursor_step, down));
             drawing.primitives.extend(frame.into_iter().flatten());
+            let signs = |(area, settings): &(DotArea, NoteSettings)| corner_signs(*area, settings);
+            drawing.primitives.extend(hits.iter().flat_map(signs));
         }
         drawing.widen_to_shapes();
+    }
+
+    /// The hits of a row on screen, its first line on a line of the drawing, each with the area of its bar.
+    fn placed_hits(&self, row: &RowLines, top: u32) -> Vec<(DotArea, NoteSettings)> {
+        let columns = self.columns();
+        row.hits
+            .iter()
+            .filter_map(|(step, settings)| Some((columns.cell_bar_area(*step, top)?, *settings)))
+            .collect()
     }
 
     /// The bars of a row's gauge, a box on each line a step's bar fills, and the rule under the gauge, where its last
@@ -319,7 +333,6 @@ mod tests {
     use std::collections::BTreeSet;
 
     use super::*;
-    use crate::drawn::Role;
     use crate::pattern_grid::line_middle;
 
     /// The roles of the lines a grid of steps draws down between its steps, from the lightest to the heaviest.
@@ -350,7 +363,7 @@ mod tests {
             blocked: Vec::new(),
             inherited: Vec::new(),
             gauge: Vec::new(),
-            filled: Vec::new(),
+            hits: Vec::new(),
         };
         let label_width = 10;
         StepGrid {
@@ -525,7 +538,7 @@ mod tests {
             blocked: Vec::new(),
             inherited: Vec::new(),
             gauge: Vec::new(),
-            filled: Vec::new(),
+            hits: Vec::new(),
         };
         let label_width = 16;
         let grid = StepGrid {

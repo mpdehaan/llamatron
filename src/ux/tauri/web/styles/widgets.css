@@ -1109,7 +1109,8 @@
   z-index: 0;
 }
 
-.drawing-shapes {
+.drawing-shapes,
+.drawing-signs {
   position: absolute;
   top: 0;
   left: 0;
@@ -1118,46 +1119,83 @@
   height: calc(var(--lines) * var(--grid-line));
   overflow: visible;
   pointer-events: none;
+}
+
+.drawing-shapes {
   shape-rendering: crispEdges;
 }
 
-.drawing-shapes * {
+.drawing-shapes *,
+.drawing-signs * {
   vector-effect: non-scaling-stroke;
   fill: none;
   stroke: none;
 }
 
-/* A note of the piano roll solid in the ink; one of a chord's other notes outlined with the ink's light tint inside;
-   a note whose chord's root is moved or left out outlined alone (3275 A); text on a note in the glass's own color. */
-/* A gauge's bar is solid in the ink as a note is, a line or half a line at a time. */
+/* A gauge's bar, and the notes of a whole pattern drawn small, solid in the ink. */
 .drawing-shapes .role-Note,
 .drawing-shapes .role-Gauge {
   fill: var(--glass-ink);
 }
 
-/* A kit's hit fills its cell: solid in the ink for a hard hit, the ink at half strength for a medium one, and the ink's
-   light tint for a soft one (4304 A). */
-.drawing-shapes .role-HardHit {
+/* A note's bar, as dark as its velocity makes it, from the glass's color to the ink: solid, or of dots inside its
+   outline where the note does not always play; one of a chord's other notes, and one whose chord's root is moved or
+   left out (3275 A), an outline alone; and the slanted cuts of a repeated note, in the glass's color on a solid bar. */
+.drawing-shapes .note-bar,
+.drawing-shapes .bar-outline {
+  --bar-ink: color-mix(in srgb, var(--glass-ink) var(--bar-darkness), var(--glass-backlight));
+}
+
+.drawing-shapes .note-bar.role-Note {
+  fill: var(--bar-ink);
+}
+
+.drawing-shapes .note-bar.role-ChordNote,
+.drawing-shapes .note-bar.role-HollowNote,
+.drawing-shapes .bar-outline {
+  stroke: var(--bar-ink);
+  stroke-width: var(--note-outline);
+}
+
+.drawing-shapes .around-dot {
+  fill: var(--glass-backlight);
+  shape-rendering: auto;
+}
+
+.drawing-shapes .bar-cut {
+  stroke: var(--glass-ink);
+  stroke-width: var(--bar-cut);
+  shape-rendering: auto;
+}
+
+.drawing-shapes .bar-cut.on-ink {
+  stroke: var(--glass-backlight);
+}
+
+/* The arc under two tied steps of a note, and the line from a note to the one it glides into. */
+.drawing-shapes .role-Tie,
+.drawing-shapes .role-Glide {
+  stroke: var(--glass-ink);
+  stroke-width: var(--note-curve);
+  shape-rendering: auto;
+}
+
+/* The signs at a note's corners: each in the ink on a circle of the glass's color with an outline. */
+.drawing-signs .role-CornerMark {
+  fill: var(--glass-backlight);
+  stroke: var(--glass-ink);
+  stroke-width: var(--sign-line);
+}
+
+.drawing-signs .sign-lines {
+  stroke: var(--glass-ink);
+  stroke-width: var(--sign-line);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.drawing-signs .sign-shape {
   fill: var(--glass-ink);
-}
-
-.drawing-shapes .role-MediumHit {
-  fill: color-mix(in srgb, var(--glass-ink) 50%, transparent);
-}
-
-.drawing-shapes .role-SoftHit {
-  fill: var(--glass-unlit);
-}
-
-.drawing-shapes .role-ChordNote {
-  fill: var(--glass-unlit);
-  stroke: var(--glass-ink);
-  stroke-width: var(--hairline);
-}
-
-.drawing-shapes .role-HollowNote {
-  stroke: var(--glass-ink);
-  stroke-width: var(--hairline);
 }
 
 /* A grid's frame, the rules between its rows and the lines between its steps, as the user's mockup draws them: a step

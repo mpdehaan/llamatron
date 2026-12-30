@@ -60,7 +60,6 @@ pub const MSG_MORE_AFTER: &str = " ›";
 pub const MSG_SCALE_SHOWN: &str = "{name}: {notes}";
 pub const MSG_ROLL_OCTAVE_ONLY: &str = "oct{octave}";
 pub const MSG_GRAB_NOTE_MARK: &str = "G";
-pub const MSG_KEYSWITCH_LIGHT: &str = "◆";
 pub const MSG_TOGGLE_ON: &str = "▣";
 pub const MSG_OVER_THE_TOP_MARK: &str = "▲";
 pub const MSG_UNDER_THE_BOTTOM_MARK: &str = "▼";

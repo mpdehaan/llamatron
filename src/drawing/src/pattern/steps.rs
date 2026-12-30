@@ -174,7 +174,7 @@ impl StepsGrid<'_> {
             blocked: Vec::new(),
             inherited: Vec::new(),
             gauge: Vec::new(),
-            filled: Vec::new(),
+            hits: Vec::new(),
         }
     }
 

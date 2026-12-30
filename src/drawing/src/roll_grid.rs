@@ -4,16 +4,18 @@
 //! Draws the pattern editor's piano roll: its rules, its row of bars and chords, its step numbers and its rows as text,
 //! and its lines, shaded rows, notes, drag handles, cursor and where the play head can be as shapes over the text.
 
+use llamatron_math::constants::units::PAIR;
 use llamatron_model::objects::pattern::beat_steps::{BeatSteps, MeterPlace};
+use llamatron_model::objects::pattern::note_settings::NoteSettings;
 
-use crate::drawn::{DotArea, Drawing, Primitive, Role, RoleRun, DOTS_ACROSS, DOTS_DOWN};
+use crate::drawn::{Dot, DotArea, Drawing, Primitive, Role, RoleRun, DOTS_ACROSS, DOTS_DOWN};
 use crate::geometry::{Size, WidgetArea};
 use crate::map::Map;
+use crate::note_bar::{corner_signs, glide_line, note_bar, tie_arc, tied_bar};
 use crate::pattern::chord_row::ChordRow;
 use crate::pattern_grid::{
-    line_middle, roll_row_line, row_down, spans_around, step_numbers_line, with_keyswitch_lights,
-    CellKind, PatternGridWidths, RollRow, RuledLineKind, StepColumns, StepSpan, CELL_DOTS,
-    CELL_WIDTH, MARK_COLUMN,
+    line_middle, roll_row_line, row_down, spans_around, step_numbers_line, CellKind, CoveringNote,
+    PatternGridWidths, RollRow, RuledLineKind, StepColumns, StepSpan, CELL_DOTS, CELL_WIDTH,
 };
 use crate::text::{cell_width, Text};
 use crate::SPACE;
@@ -24,30 +26,61 @@ const NOTE_INSET_DOTS: u32 = 1;
 /// The parts of a step a drag area reaches either side of a note's right edge: a quarter step each way (3288).
 const QUARTERS_OF_A_STEP: u32 = 4;
 
-/// A note as it stands on a row on screen: the step it starts on, its last step on screen, the dots across from the line
-/// at its first step's left to as far as it sounds, and the role of its box.
+/// A note as it is on a row on screen: the step it starts on, its last step on screen, the dots across from the line at
+/// its first step's left to as far as it sounds, the dots across where a tied step of it meets the step before, the
+/// role of its bars, and what they tell of its settings.
 struct RollNoteBox {
     start: usize,
     last: usize,
     left: u32,
     right: u32,
+    ties: Vec<u32>,
     role: Role,
+    settings: NoteSettings,
 }
 
-/// The box of a note from a dot across to another on a row drawn at a line, inset from its steps and its row.
+/// The area of a note from a dot across to another on a row drawn at a line, inset from its steps and its row, never
+/// less than a dot wide.
 fn note_area((left, right): (u32, u32), line: u32) -> DotArea {
     DotArea {
         left: left + NOTE_INSET_DOTS,
         top: line * DOTS_DOWN + NOTE_INSET_DOTS,
-        width: (right - left).saturating_sub(2 * NOTE_INSET_DOTS),
+        width: (right - left).saturating_sub(2 * NOTE_INSET_DOTS).max(1),
         height: DOTS_DOWN - 2 * NOTE_INSET_DOTS,
     }
 }
 
 impl RollNoteBox {
-    /// The note's box on a row drawn at a line.
-    fn area(&self, line: u32) -> DotArea {
-        note_area((self.left, self.right), line)
+    /// The areas of the note's bars on a row drawn at a line: one from its start to its first tied step, and one for each
+    /// tied step.
+    fn bar_areas(&self, line: u32) -> Vec<DotArea> {
+        let lefts = std::iter::once(self.left).chain(self.ties.iter().copied());
+        let rights = self.ties.iter().copied().chain(std::iter::once(self.right));
+        lefts.zip(rights).map(|across| note_area(across, line)).collect()
+    }
+
+    /// The note's bars on a row drawn at a line, the first with the cuts of its ratchet.
+    fn bars(&self, line: u32) -> Vec<Primitive> {
+        let bar = |(place, area)| match place {
+            0 => note_bar(area, &self.settings, self.role),
+            _ => tied_bar(area, &self.settings, self.role),
+        };
+        self.bar_areas(line).into_iter().enumerate().map(bar).collect()
+    }
+
+    /// The arcs under the places where the note's tied steps meet, on a row drawn at a line.
+    fn tie_arcs(&self, line: u32) -> Vec<Primitive> {
+        let areas = self.bar_areas(line);
+        areas.windows(PAIR).map(|pair| tie_arc(pair[0], pair[1])).collect()
+    }
+
+    /// The signs at the corners of the note on a row drawn at a line; none on one of a chord's other notes, whose
+    /// settings are its chord's.
+    fn signs(&self, line: u32) -> Vec<Primitive> {
+        match self.role {
+            Role::ChordNote => Vec::new(),
+            _ => corner_signs(note_area((self.left, self.right), line), &self.settings),
+        }
     }
 
     /// The dots across a drag of the note's length starts from: a reach either side of its right edge, inside the grid.
@@ -82,6 +115,13 @@ pub enum RollPart {
     Pitch(RollRow),
 }
 
+/// A note that glides into the next: the step each starts on and the row each is written on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RollGlide {
+    pub from: (usize, i64),
+    pub to: (usize, i64),
+}
+
 /// `first` to `last` are the steps on screen, and `first_row` the highest pitch row on screen of `row_count`.
 pub struct RollGrid {
     pub parts: Vec<RollPart>,
@@ -90,7 +130,7 @@ pub struct RollGrid {
     pub first_row: usize,
     pub row_count: usize,
     pub beats: BeatSteps,
-    pub keyswitched: Vec<usize>,
+    pub glides: Vec<RollGlide>,
     pub label_width: usize,
 }
 
@@ -169,10 +209,6 @@ impl RollGrid {
         self.columns().cell_column(step)
     }
 
-    fn mark_column(&self, step: usize) -> Option<usize> {
-        Some(self.cell_column(step)? + MARK_COLUMN)
-    }
-
     fn part_line(&self, part: &RollPart) -> Text {
         let columns = self.columns();
         match part {
@@ -183,12 +219,12 @@ impl RollGrid {
         }
     }
 
-    /// The notes of a row drawn at a line as boxes, each as long as it sounds on screen, and the role of each mark
-    /// standing on a solid note.
+    /// The notes of a row drawn at a line as bars, each note as long as it sounds on screen, and the role of each mark on
+    /// a solid note.
     fn add_notes(&self, drawing: &mut Drawing, line: u32, row: &RollRow) {
         let reach = self.drag_reach();
         for note in self.notes_of(row) {
-            drawing.primitives.push(Primitive::Box { area: note.area(line), role: note.role });
+            drawing.primitives.extend(note.bars(line));
             drawing.primitives.push(note.handle(line, reach));
         }
         for (step, _, cell) in &row.steps {
@@ -200,26 +236,63 @@ impl RollGrid {
         }
     }
 
-    /// The notes on a row as they stand on screen: each run of cells one note covers, from the line at its first
-    /// step's left to as far as it sounds in its last step.
+    /// The notes on a row as they are on screen: each run of cells one note covers, from the line at its first step's
+    /// left to as far as it sounds in its last step.
     fn notes_of(&self, row: &RollRow) -> Vec<RollNoteBox> {
         let columns = self.columns();
         let mut notes: Vec<RollNoteBox> = Vec::new();
         for (step, _, cell) in &row.steps {
-            let (Some(role), Some(start)) = (cell.kind.note_role(), cell.start) else { continue };
+            let (Some(role), Some(covering)) = (cell.kind.note_role(), cell.note) else { continue };
+            let CoveringNote { start, settings, is_tied } = covering;
             let Some(left) = columns.line_dot(*step) else { continue };
             let right = left + cell.dots * columns.step_dots() / CELL_DOTS;
             match notes.last_mut() {
                 Some(note) if note.start == start && note.role == role => {
                     note.right = right;
                     note.last = *step;
+                    note.ties.extend(is_tied.then_some(left));
                 }
                 _ => {
-                    notes.push(RollNoteBox { start, last: *step, left, right, role });
+                    let (last, ties) = (*step, Vec::new());
+                    notes.push(RollNoteBox { start, last, left, right, ties, role, settings });
                 }
             }
         }
         notes
+    }
+
+    /// The lines of the notes that glide into the next, from the end of the one to the start of the other, where both
+    /// start on screen; a note on a row out of view is taken to be at the row nearest to it.
+    fn glide_lines(&self, rows: &[(u32, &RollRow)]) -> Vec<Primitive> {
+        let columns = self.columns();
+        let line_of = |pitch: i64| {
+            let on_row = rows.iter().find(|(_, row)| row.pitch <= pitch).or(rows.last());
+            on_row.map(|(line, _)| *line)
+        };
+        let glide_line_of = |glide: &RollGlide| {
+            let (start, pitch) = glide.from;
+            let (line, row) = rows.iter().find(|(_, row)| row.pitch == pitch)?;
+            let note = self.notes_of(row).into_iter().find(|note| note.start == start)?;
+            let to = Dot {
+                x: columns.cell_column(glide.to.0).and(columns.line_dot(glide.to.0))?,
+                y: line_middle(line_of(glide.to.1)?),
+            };
+            Some(glide_line(note_area((note.left, note.right), *line), to))
+        };
+        self.glides.iter().filter_map(glide_line_of).collect()
+    }
+
+    /// What is drawn over every note: the arcs of ties, the lines of glides and the signs at the notes' corners.
+    fn add_note_marks(&self, drawing: &mut Drawing, rows: &[(u32, &RollRow)]) {
+        let of_rows = rows
+            .iter()
+            .flat_map(|(line, row)| self.notes_of(row).into_iter().map(move |note| (*line, note)));
+        let notes: Vec<(u32, RollNoteBox)> = of_rows.collect();
+        let arcs = notes.iter().flat_map(|(line, note)| note.tie_arcs(*line));
+        drawing.primitives.extend(arcs);
+        drawing.primitives.extend(self.glide_lines(rows));
+        let signs = notes.iter().flat_map(|(line, note)| note.signs(*line));
+        drawing.primitives.extend(signs);
     }
 
     /// The steps of the rows shaded over which each row's pitch is a note of the chord under the pattern.
@@ -360,8 +433,8 @@ impl RollGrid {
     }
 
     /// The grid's shapes over its text, which is in a drawing from a line: the rows shaded, the cursor's row's name and
-    /// its step's number lit, the rules, the notes as boxes with their drag handles, the cursor's frame, where the line of
-    /// the moment playing can be, and which rows are on screen.
+    /// its step's number lit, the rules, the notes as bars with their drag handles, the cursor's frame, the notes' ties,
+    /// glides and signs, where the line of the moment playing can be, and which rows are on screen.
     pub fn add_shapes(&self, drawing: &mut Drawing, top: usize) {
         let rows: Vec<(u32, &RollRow)> = (top as u32..)
             .zip(&self.parts)
@@ -385,6 +458,7 @@ impl RollGrid {
         }
         let frame = |(line, row): &(u32, &RollRow)| self.cursor_frame(row, row_down(*line));
         drawing.primitives.extend(rows.iter().flat_map(frame));
+        self.add_note_marks(drawing, &rows);
         drawing.widen_to_shapes();
     }
 
@@ -395,30 +469,18 @@ impl RollGrid {
             size: Size { width: CELL_WIDTH, height: 1 },
         })
     }
-
-    fn add_lights(&self, line: &Text) -> Text {
-        let columns: Vec<usize> =
-            self.keyswitched.iter().filter_map(|step| self.mark_column(*step)).collect();
-        with_keyswitch_lights(line, &columns)
-    }
 }
 
 impl RollGrid {
     pub fn draw(&self, map: &mut Map) -> Vec<Text> {
         let mut lines = Vec::new();
-        let mut lights_drawn = self.keyswitched.is_empty();
         for part in &self.parts {
-            let mut line = self.part_line(part);
             if let RollPart::Pitch(row) = part {
                 if let Some(area) = self.cursor_cell(row, lines.len()) {
                     map.mark_cursor(area);
                 }
-                if !lights_drawn {
-                    line = self.add_lights(&line);
-                    lights_drawn = true;
-                }
             }
-            lines.push(line);
+            lines.push(self.part_line(part));
         }
         lines
     }
@@ -453,11 +515,20 @@ mod tests {
     const PER_OCTAVE: i64 = 7;
     /// A grid frame's sides, at its left and its right.
     const SIDES: usize = 2;
+    /// What a note with no setting of its own tells.
+    const PLAIN_SETTINGS: NoteSettings = NoteSettings {
+        velocity: 100,
+        probability: 100,
+        ratchet: 1,
+        is_accented: false,
+        switches_keys: false,
+        uses_draw: false,
+    };
 
     /// A pitch row of the grid's four steps, its cells as given, the line before each cell inside a note covered.
     fn row_of(pitch: i64, cells: Vec<RollCell>) -> RollRow {
-        let edge = |cell: &RollCell, step: usize| match cell.start {
-            Some(start) if start < step => CellEdge::Covered,
+        let edge = |cell: &RollCell, step: usize| match cell.note {
+            Some(note) if note.start < step => CellEdge::Covered,
             _ => CellEdge::Divider,
         };
         let steps = (FIRST..LAST).zip(cells).map(|(step, cell)| (step, edge(&cell, step), cell));
@@ -485,7 +556,7 @@ mod tests {
             first_row: 0,
             row_count: 1,
             beats: BeatSteps::default(),
-            keyswitched: vec![FIRST],
+            glides: Vec::new(),
             label_width: LABEL_WIDTH,
         }
     }
@@ -602,7 +673,11 @@ mod tests {
         let note = RollCell {
             kind,
             mark: None,
-            start: Some(CURSOR_STEP),
+            note: Some(CoveringNote {
+                start: CURSOR_STEP,
+                settings: PLAIN_SETTINGS,
+                is_tied: false,
+            }),
             dots: CELL_DOTS,
             selected: true,
         };
@@ -713,9 +788,11 @@ mod tests {
     fn a_mark_on_a_note_is_text_on_the_note() {
         let mut cells = cells_with_note(CellKind::Note, CELL_DOTS);
         cells[CURSOR_STEP].mark = Some(marks::MSG_GRAB_NOTE_MARK.to_string());
+        let mark_column = cells[CURSOR_STEP].mark_column();
         let grid = roll_of(cells);
         let drawing = shapes_of(&grid);
-        let column = grid.mark_column(CURSOR_STEP).expect("the step on screen") as u32;
+        let cell_column = grid.cell_column(CURSOR_STEP).expect("the step on screen");
+        let column = (cell_column + mark_column) as u32;
         let on_note: Vec<&RoleRun> = drawing.runs_of(Role::OnNote).collect();
         assert_eq!(on_note.len(), 1);
         assert_eq!((on_note[0].line, on_note[0].column), (PITCH_LINE as u32, column));
@@ -782,14 +859,10 @@ mod tests {
     }
 
     #[test]
-    fn the_roll_lights_keyswitches_and_reports_the_cursors_cell() {
+    fn the_roll_reports_the_cursors_cell() {
         let grid = roll_of(empty_cells());
         let mut map = Map::default();
-        let lines = grid.draw(&mut map);
-        let light = marks::MSG_KEYSWITCH_LIGHT.chars().next();
-        let lit_column = grid.mark_column(grid.first);
-        let lit = lit_column.and_then(|column| lines[PITCH_LINE].text().chars().nth(column));
-        assert_eq!(lit, light);
+        grid.draw(&mut map);
         let cell = map.cursor().expect("the cursor's cell is reported");
         assert_eq!(cell.top, PITCH_LINE);
         assert_eq!(Some(cell.left), grid.cell_column(CURSOR_STEP));

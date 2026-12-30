@@ -20,6 +20,7 @@ pub mod manipulation_table;
 mod manipulations;
 pub mod note_edits;
 pub mod note_ends;
+pub mod note_settings;
 pub mod notes;
 pub mod played_keys;
 pub mod playing_clips;

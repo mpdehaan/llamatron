@@ -4,15 +4,17 @@
 //! Draws a kit pattern's grid, a row a voice over the lanes of the voice a hit was last put on, under the line of its
 //! steps and voices on screen; lays it out to keep the cursor in sight, and finds the row and step under a character.
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::pattern::beat_steps::BeatSteps;
-use llamatron_model::objects::pattern::kit_hits::{HitStrength, HitVelocity, KitHit};
+use llamatron_model::objects::pattern::kit_hits::KitHit;
 use llamatron_model::objects::pattern::kit_lanes::{KitLane, LANES};
 use llamatron_model::objects::pattern::kit_rows::{kit_rows, voice_line, KitRow};
+use llamatron_model::objects::pattern::note_settings::NoteSettings;
 use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::objects::song::DEFAULT_VELOCITY;
 use llamatron_model::pages::pattern_cursor::KitCursorRow;
 use llamatron_strings::marks;
 
-use crate::drawn::Role;
 use crate::geometry::Size;
 use crate::map::{Map, PageImage};
 use crate::pattern::header::{places_line, steps_shown_text, voices_shown_text};
@@ -59,27 +61,8 @@ fn row(label: &str, kind: LabelKind, steps: StepSpan<'_>, cells: Vec<String>) ->
         blocked: Vec::new(),
         inherited: Vec::new(),
         gauge: Vec::new(),
-        filled: Vec::new(),
+        hits: Vec::new(),
     }
-}
-
-/// The role of the box a hit fills its cell with, by how hard it is.
-fn hit_role(strength: HitStrength) -> Role {
-    match strength {
-        HitStrength::Soft => Role::SoftHit,
-        HitStrength::Medium => Role::MediumHit,
-        HitStrength::Hard => Role::HardHit,
-    }
-}
-
-/// A voice's row, its cells blank and each of its hits a box filling its cell.
-fn voice_row(voice: &KitRow, pattern: &Pattern, steps: StepSpan<'_>) -> RowLines {
-    let cells = vec![String::new(); steps.last - steps.first];
-    let mut drawn = row(&voice.name, LabelKind::Plain, steps, cells);
-    drawn.filled = (steps.first..steps.last)
-        .filter_map(|step| Some((step, hit_role(pattern.hits().at(voice.sound, step)?.strength()))))
-        .collect();
-    drawn
 }
 
 /// How many of a kit's voices fit in a height.
@@ -134,22 +117,29 @@ impl<'a> PatternDrawing<'a> {
         laid
     }
 
-    /// The row of the voice under the cursor, whose cell there says its hit's velocity of its own in place of a box; a
-    /// hit at the Default velocity keeps its box, the Velocity lane alone marking that velocity as inherited.
+    /// A voice's row, its cells blank and each of its hits a bar in its cell.
+    fn voice_row(&self, voice: &KitRow, pattern: &Pattern, steps: StepSpan<'_>) -> RowLines {
+        let cells = vec![String::new(); steps.last - steps.first];
+        let mut drawn = row(&voice.name, LabelKind::Plain, steps, cells);
+        let default_velocity = self.scope.song().get(&DEFAULT_VELOCITY);
+        drawn.hits = (steps.first..steps.last)
+            .filter_map(|step| {
+                let hit = pattern.hits().at(voice.sound, step)?;
+                Some((step, NoteSettings::from_hit(hit, default_velocity)))
+            })
+            .collect();
+        drawn
+    }
+
+    /// The row of the voice the cursor is on, or whose lanes it is on.
     fn chosen_voice_row(&self, voice: &KitRow, pattern: &Pattern, steps: StepSpan<'_>) -> RowLines {
-        let mut drawn = voice_row(voice, pattern, steps);
-        if let KitCursorRow::Lane { .. } = self.cursor.kit {
-            drawn.label_kinds = vec![LabelKind::Chosen];
-            return drawn;
-        }
-        drawn.label_kinds = vec![LabelKind::Cursor];
-        let step = self.cursor.step;
-        drawn.selected = Some(ROW_LINE);
-        let hit = pattern.hits().at(voice.sound, step);
-        if let Some(hit @ KitHit { velocity: HitVelocity::Own(_), .. }) = hit {
-            drawn.cells[step - steps.first] = vec![KitLane::Velocity.cell(hit)];
-            drawn.filled.retain(|(filled, _)| *filled != step);
-        }
+        let mut drawn = self.voice_row(voice, pattern, steps);
+        let (kind, selected) = match self.cursor.kit {
+            KitCursorRow::Lane { .. } => (LabelKind::Chosen, None),
+            KitCursorRow::Voice(_) => (LabelKind::Cursor, Some(ROW_LINE)),
+        };
+        drawn.label_kinds = vec![kind];
+        drawn.selected = selected;
         drawn
     }
 
@@ -184,7 +174,7 @@ impl<'a> PatternDrawing<'a> {
             let drawn = if place == chosen {
                 self.chosen_voice_row(voice, pattern, steps)
             } else {
-                voice_row(voice, pattern, steps)
+                self.voice_row(voice, pattern, steps)
             };
             parts.push(StepGridPart::Row(Box::new(drawn)));
         }

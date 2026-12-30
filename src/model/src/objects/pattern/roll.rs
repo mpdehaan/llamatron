@@ -9,6 +9,7 @@ use std::ops::Range;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::word::ClosedSet as _;
+use llamatron_math::constants::units::PAIR;
 use llamatron_math::Rational;
 use llamatron_midi::MAX_MIDI_NUMBER;
 use llamatron_music_theory::constants::characters;
@@ -595,6 +596,28 @@ impl<'a> Roll<'a> {
 
     pub fn starts_an_octave(&self, pitch: i64) -> bool {
         pitch.rem_euclid(self.context.per_octave) == 0
+    }
+
+    /// Whether a step is tied to the one before it, so that the note there goes on sounding through it.
+    pub fn is_tied_to_previous(&self, step: usize) -> bool {
+        self.plays_lengths()
+            && value(self.pattern, PatternRowWords::TIE, step).is_some_and(Data::is_true)
+    }
+
+    /// The notes that glide into the next one, which is of another pitch, each pair as the steps they start on with the
+    /// rows they are written on.
+    pub fn glides(&self) -> Vec<[(usize, i64); PAIR]> {
+        let written = |start: usize| Some((start, self.pitch_of(start)?));
+        let starts: Vec<(usize, i64)> =
+            notes::note_steps(self.pattern).into_iter().filter_map(written).collect();
+        let glides = |start: usize| {
+            value(self.pattern, PatternRowWords::GLIDE, start).is_some_and(Data::is_true)
+        };
+        starts
+            .array_windows()
+            .filter(|[from, to]| glides(from.0) && from.1 != to.1)
+            .copied()
+            .collect()
     }
 
     /// Whether a step sounds and switches its instrument's keys.

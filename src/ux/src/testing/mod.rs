@@ -1237,13 +1237,10 @@ impl Default for UiDescriptionReader {
     }
 }
 
-/// The areas of the boxes a drawing draws in a role.
+/// The areas of the boxes and bars a drawing draws in a role.
 pub fn box_areas(drawing: &Drawing, role: Role) -> Vec<DotArea> {
-    let boxes = drawing.primitives.iter().filter_map(|shape| match shape {
-        Primitive::Box { area, role: drawn } if *drawn == role => Some(*area),
-        _ => None,
-    });
-    boxes.collect()
+    let in_role = drawing.primitives.iter().filter(|shape| shape.role() == role);
+    in_role.filter_map(Primitive::filled_area).collect()
 }
 
 /// The line of a drawing's text the middle of its cursor's outline is on; none where the cursor is not in it.
