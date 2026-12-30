@@ -159,7 +159,7 @@ fn a_second_click_on_the_same_place_puts_an_envelopes_connection_back() {
             let first = reader.tab_fields_first().next().map(|field| field.label.as_str());
             assert_eq!(first, Some(switch), "{switch} is first on {synth}");
             assert_eq!(reader.is_on(switch), Some(expected), "{switch} of {synth}");
-            // The page follows a click on a switch's square with Toggle.
+            // The page follows a click on a switch with Toggle.
             assert!(reader.click_place(&place, UiClickCount::Single));
             reader.send(choose(Command::Toggle));
         }

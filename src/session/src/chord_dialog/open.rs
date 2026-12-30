@@ -1,11 +1,11 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Chord dialog open on its chord: its picker, the keys and clicks that change its choice, the chord following
-//! each change, and its answer. The arrows move along a list and between lists, Tab goes to the next list, Space flips
-//! a tension and opens a Borrow scale row, ENTER opens a Borrow scale row and chooses on any other list, and in the
-//! fly-out the arrows move, Left closes it and ENTER borrows the type under its cursor. OK saves the chord, as one undo
-//! step, and Cancel, or OK with the chord it opened on, puts it back, with no undo step.
+//! The Chord window, a window of settings, open on its chord: its picker, the keys and clicks that change its choice, and
+//! the chord following each change. The arrows move along a list and between lists, Tab goes to the next list, Space
+//! flips a tension and opens a Borrow scale row, ENTER opens a Borrow scale row and closes the window on any other list,
+//! and in the fly-out the arrows move, Left closes it and ENTER borrows the type under its cursor. Every change until the
+//! window closes is one undo step, and none is made where the chord is then the one it opened on.
 
 use llamatron_document::Document;
 use llamatron_model::pages::chord_lists::ChordList;
@@ -14,10 +14,10 @@ use crate::chord_dialog::step::ChordStep;
 use crate::chord_dialog::{ChordChoice, ChordPicker};
 use crate::input::key::Key;
 use crate::navigation::gesture::GestureOwner;
-use crate::open_dialog::AnswerButton;
+use crate::open_dialog::WindowAfterKey;
 use crate::set_session::SetSession;
 
-/// The Chord dialog open on a step of a pattern.
+/// The Chord window open on a step of a pattern.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ChordDialog {
     picker: ChordPicker,
@@ -25,24 +25,30 @@ pub struct ChordDialog {
 }
 
 impl ChordDialog {
-    /// The dialog on a step's chord, its cursor on a list; none where the set has no such pattern.
+    /// The window on a step's chord, its cursor on a list; none where the set has no such pattern.
     pub fn of(document: &Document, step: ChordStep, opens_on: ChordList) -> Option<ChordDialog> {
         let picker = step.picker(document, opens_on)?;
         Some(ChordDialog { picker, step })
     }
 
-    /// The dialog's lists, cursor and choice.
+    /// The window read again from the set, its cursor on the list it is on; none where its pattern is no longer in the
+    /// set.
+    pub(crate) fn reread(&self, document: &Document) -> Option<ChordDialog> {
+        ChordDialog::of(document, self.step.clone(), self.picker.list())
+    }
+
+    /// The window's lists, cursor and choice.
     pub fn picker(&self) -> &ChordPicker {
         &self.picker
     }
 
-    /// The step whose chord the dialog picks.
+    /// The step whose chord the window picks.
     pub fn step(&self) -> &ChordStep {
         &self.step
     }
 
-    /// A key: what it does to the dialog, which the chord follows; YES where it chooses the chord.
-    pub fn press(&mut self, session: &mut SetSession, key: Key) -> Option<AnswerButton> {
+    /// A key: what it does to the window, which the chord follows.
+    pub fn press(&mut self, session: &mut SetSession, key: Key) -> WindowAfterKey {
         let by = |key: Key| if key == Key::Up || key == Key::Left { -1 } else { 1 };
         let picker = &mut self.picker;
         match (picker.has_flyout(), picker.list(), key) {
@@ -55,11 +61,11 @@ impl ChordDialog {
             (false, _, Key::Tab) => picker.next_list(),
             (false, ChordList::Scale, Key::Enter | Key::Space) => picker.open_scale_row(),
             (false, ChordList::Tension, Key::Space) => picker.toggle_tension(),
-            (false, _, Key::Enter) => return Some(AnswerButton::Yes),
+            (false, _, Key::Enter) => return WindowAfterKey::Closes,
             _ => {}
         }
         self.follow(session);
-        None
+        WindowAfterKey::StaysOpen
     }
 
     /// A click on a row of a list: the cursor goes there, a tension flipping and a Borrow scale row opening; nothing
@@ -96,36 +102,33 @@ impl ChordDialog {
         was_open
     }
 
-    /// The chord follows a change of the choice, every change joining the dialog's one undo step.
+    /// The chord follows a change of the choice, every change joining the window's one undo step.
     fn follow(&mut self, session: &mut SetSession) {
         if let Some(now) = self.picker.shown_change() {
             self.write(session, &now);
         }
     }
 
-    /// Write a choice to the chord, as part of the dialog's one undo step.
+    /// Write a choice to the chord, as part of the window's one undo step.
     fn write(&self, session: &mut SetSession, choice: &ChordChoice) {
         session.resume_gesture(GestureOwner::ChordDialog);
         self.step.write(session, choice);
         session.pause_gesture();
     }
 
-    /// The dialog answered, which ends its undo step: YES writes the choice; NO, and YES with the choice the dialog
-    /// opened on, put the chord back as it was, where it followed a change.
-    pub fn answer(&self, session: &mut SetSession, answer: AnswerButton) {
-        match answer {
-            AnswerButton::Yes if !self.picker.is_on_first() => {
-                self.write(session, &self.picker.choice());
-            }
-            _ if self.picker.has_shown_change() => self.put_back(session),
-            _ => {}
+    /// The window closed, which ends its undo step; a fly-out open closes, nothing borrowed from it. A choice changed back
+    /// to the one the window opened on makes no undo step.
+    pub fn close(mut self, session: &mut SetSession) {
+        self.close_flyout(session);
+        if self.picker.has_shown_change() && self.picker.is_on_first() {
+            self.put_back(session);
         }
         session.end_gesture_of(&GestureOwner::ChordDialog);
     }
 
-    /// Put the chord back as the dialog opened on it: written, so that it is heard as every note written is, then the
-    /// dialog's undo step taken back, which leaves the set as it was before it. Where an edit that is not the dialog's,
-    /// such as a plugin's load, ended a step of the dialog's, the chord is written back as a step after that edit.
+    /// Put the chord back as the window opened on it: written, so that it is heard as every note written is, then the
+    /// window's undo step taken back, which leaves the set as it was before it. Where an edit that is not the window's,
+    /// such as a plugin's load, ended a step of the window's, the chord is written back as a step after that edit.
     fn put_back(&self, session: &mut SetSession) {
         self.write(session, self.picker.first());
         session.cancel_gesture_of(&GestureOwner::ChordDialog);
@@ -134,7 +137,7 @@ impl ChordDialog {
         }
     }
 
-    /// Whether the set has the chord as the dialog opened on it; so too where the chord is no longer in the set.
+    /// Whether the set has the chord as the window opened on it; so too where the chord is no longer in the set.
     fn is_put_back(&self, document: &Document) -> bool {
         let now = self.step.picker(document, self.picker.list());
         now.is_none_or(|now| now.first() == self.picker.first())

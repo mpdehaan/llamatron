@@ -1,11 +1,12 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The dialog the session shows over the page, as the window describes it: a dialog of its own (Help, a notice, a
-//! pattern's step dialog) or the prompt waiting, by its picker or as a confirmation; and the place of it under the
-//! pointer.
+//! The dialog the session shows over the page, as the window describes it: a dialog of its own (Help, a notice, a window
+//! of settings) or the prompt waiting, by its picker or as a confirmation; the place of it under the pointer; and a
+//! press outside a window of settings.
 
 use llamatron_core::editing::tab_name::TabName;
+use llamatron_model::commands::command::Command;
 use llamatron_model::fields::picker::FieldPicker;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::open_dialog::{DialogSpot, OpenDialog};
@@ -21,7 +22,7 @@ use crate::subwindows::keyswitch_map::keyswitch_map_subwindow;
 use crate::subwindows::progress::progress_subwindow;
 use crate::subwindows::settings_dialog::{cursor_target, settings_dialog_spot, settings_subwindow};
 use crate::subwindows::step_dialog::step_dialog_spot;
-use crate::window::input::UiPointerPress;
+use crate::window::input::{UiOutsidePress, UiPointerPress};
 use crate::window::picker::{picker_row_at, UiPicker, UiPickerFrame};
 use crate::window::UiWindow;
 
@@ -43,17 +44,11 @@ impl UiWindow {
         open.into_iter().filter(|is_open| *is_open).count()
     }
 
-    /// Whether the dialog shown takes an answer, YES or NO, OK or Cancel: a pattern's step dialog, or the prompt's
-    /// question or box.
+    /// Whether the dialog shown takes an answer, YES or NO, OK or Cancel: one that fills in an object's settings, or the
+    /// prompt's question or box.
     pub(crate) fn has_answer(&self) -> bool {
         match self.session.dialog() {
-            Some(dialog) => matches!(
-                dialog,
-                OpenDialog::Chord(_)
-                    | OpenDialog::Keyswitch(_)
-                    | OpenDialog::KeyswitchMap(_)
-                    | OpenDialog::Settings(_)
-            ),
+            Some(dialog) => matches!(dialog, OpenDialog::Settings(_)),
             None => self.session.prompt().is_some() && self.session.picker().is_none(),
         }
     }
@@ -131,6 +126,15 @@ impl UiWindow {
     pub(crate) fn leave_dialog(&mut self) {
         if let Some(reply) = self.session.leave_dialog() {
             self.answer_prompt(reply);
+        }
+    }
+
+    /// A press of the pointer outside the window of settings open closes it, before the press does its own work; not one on
+    /// a button whose command leaves it open.
+    pub(in crate::window) fn press_outside(&mut self, press: &UiOutsidePress) {
+        let is_closing = press.button_action.is_none_or(Command::closes_settings_window);
+        if self.session.has_settings_window() && is_closing {
+            self.leave_dialog();
         }
     }
 

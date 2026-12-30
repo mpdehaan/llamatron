@@ -683,14 +683,16 @@ pizzicato. Set up the slots in the instrument's
 
 On the Grid, each slot has a row in the Keyswitch section, which `Space` or
 `ENTER` turns on for a step. On the Roll, press `K` on a note for the
-Keyswitch dialog, which lists the slots:
+Keyswitches window, which lists the slots:
 
 | Key | What it does |
 | --- | --- |
 | Up, Down | Move between slots |
 | `Space`, or `0` to `9` | Turns a slot on or off |
-| `ENTER`, or OK | Writes the slots to the step |
-| `ESC`, or Cancel | Leaves the step as it was |
+| `ENTER`, `ESC` | Closes the window |
+
+A slot changes the step at once, and `Ctrl+Z` undoes it. The X, or a click
+outside the window, also closes it.
 
 Slots show by number only, when tracks with different instruments play the
 pattern. A slot with no note in the map sends nothing.
@@ -743,8 +745,7 @@ A direction does not change how long the pattern lasts.
 
 ## Chord Dialog
 
-The Chord dialog, titled with the step and its pattern, chooses the step's
-chord from lists. Open it with `ENTER` on
+The Chord dialog chooses the step's chord from lists. Open it with `ENTER` on
 the Grid's Chord, Tension or Scale row, or on the Roll with `H` or a double
 click on a note. On the Roll, `H` where there is no note puts one first. There
 are lists for the chord, its inversion, its doubling, its tensions and the
@@ -757,7 +758,8 @@ on the keyboard.
 | `Tab` | Goes to the next list |
 | `Space` on a tension | Turns it on or off |
 | `Space` or `ENTER` on a group of scales | Opens its list of scales. `ENTER` borrows a scale, and `ESC` or Left closes the list. |
-| `ENTER`, or OK | Writes the chord to the step |
-| `ESC`, or Cancel | Puts the chord back as it was |
+| `ENTER`, `ESC` | Closes the dialog |
 
-The pattern shows the chord as it is chosen.
+The step has the chord as soon as it is chosen, and the pattern shows it. The
+X, or a click outside the dialog, also closes it. One `Ctrl+Z` takes back every
+choice made since the dialog opened.

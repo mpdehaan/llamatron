@@ -1,15 +1,15 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The dialogs drawn as text, the Chord dialog, the Keyswitch dialog and the Keyswitch Map: the key that opens each, what
-//! a click on what each draws does, and what the view decides of how each looks.
+//! The windows of settings drawn as text, the Chord window, the Keyswitch window and the Keyswitch Map: the key that opens
+//! each, what a click on what each draws does, and what the view decides of how each looks.
 
 use llamatron_model::commands::command::Command;
 use llamatron_model::file::constants::file_format::{ChordSymbol, PatternRowWords, Tension};
 use llamatron_music_theory::constants::scales::ScaleTypeWords;
 use llamatron_session::input::key::Key;
 use llamatron_session::keyswitch_map::MapColumn::Note;
-use llamatron_session::keyswitch_map::MapPlace::Cell;
+use llamatron_session::keyswitch_map::MapPlace;
 use llamatron_session::testing::constants::{G_NOTE, LEGATO, MUTE};
 use llamatron_session::testing::reads::Read::{
     DialogOpen, FlyoutOpen, Keyswitches, MapCursor, PickedNote, Slot, Step, TypedName, UndoSteps,
@@ -72,10 +72,14 @@ const CASES: &[UiCase] = &[
     (KeyswitchDialog, &[K, ENTER], &[DialogOpen(false), UndoSteps(0), Unsaved(false)]),
     (
         KeyswitchMap,
-        &[K, RENAME, Type(LEGATO), ENTER, Click("(none)", 18, Single), DOWN, ENTER],
+        &[K, RENAME, Type(LEGATO), ENTER, Press(Key::Escape)],
         &[Slot(0, LEGATO), DialogOpen(false), UndoSteps(1)],
     ),
-    (KeyswitchMap, &[K, Click("(none)", 7, Single)], &[MapCursor(Cell(3, Note))]),
+    (
+        KeyswitchMap,
+        &[K, Click("(none)", 7, Single)],
+        &[MapCursor(MapPlace { slot: 3, column: Note })],
+    ),
     (KeyswitchMap, &[K, Click("(none)", 5, Double)], &[PickedNote(Some(0))]),
     (KeyswitchMap, &[K, Click("(none)", 4, Double), Type(MUTE)], &[TypedName(MUTE)]),
 ];
@@ -92,10 +96,10 @@ fn a_click_on_a_key_of_the_note_picker_takes_its_note() {
 }
 
 #[test]
-fn the_keyswitch_map_button_opens_the_map_titled_by_its_instrument() {
+fn the_keyswitch_map_button_opens_the_map() {
     let mut reader = reader_after(KeyswitchMap, &[]);
     reader.send(choose(Command::KeyswitchMap));
-    assert_eq!(reader.subwindow_title(), Some("Keyswitch Map: main1"));
+    assert_eq!(reader.subwindow_title(), Some("Keyswitch Map"));
 }
 
 /// The lines of the dialog open, and the characters of its widest.

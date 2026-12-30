@@ -6,8 +6,8 @@
 // when it opens, and the very same glass, nothing on it drawn again, slides away when it closes; the slide never delays
 // an input, since every input goes to Rust as it comes and the glass that leaves takes no pointer. Each glass shows its
 // page's legend at its foot, the one it had as it slides away, and is drawn again only where what it shows is another
-// than before. The squares beside the legend are over them all, at one spot. A dialog is boxed inside the glass over them
-// all, drawn on it, and may cover the legend and its squares (3537).
+// than before. The squares beside the legend are over them all, at one spot. A dialog is drawn over them all, centered on
+// the window, and may cover the legend and its squares (3537).
 import { memo } from 'preact/compat';
 import { useRef, useState } from 'preact/hooks';
 import { ARRIVING, GLASS_PAGE, LEAVING } from '../classNames';

@@ -9,8 +9,6 @@ pub mod places;
 pub mod reads;
 pub mod starts;
 
-use llamatron_model::commands::action::DialogAnswer;
-
 use crate::dragging::{DragPlace, LandingKind};
 use crate::history::HistoryDirection;
 use crate::input::key::Key;
@@ -43,8 +41,9 @@ impl DropResult {
 }
 
 /// One thing a person does: what the page shows listened to, a thing dragged from its place over another, let go there,
-/// a key pressed, a text typed in the open box, a place of the open dialog clicked, the dialog answered, or an edit
-/// undone made again; and an edit of the set that an open dialog does not make, as a plugin's load does: a scene added.
+/// a key pressed, a text typed in the open box, a place of the open dialog clicked, the dialog left by a click beside it,
+/// or an edit undone made again; and an edit of the set that an open dialog does not make, as a plugin's load does: a
+/// scene added.
 #[derive(Clone, Copy, Debug)]
 pub enum Act {
     Listen,
@@ -53,7 +52,7 @@ pub enum Act {
     Press(Key),
     Type(&'static str),
     Click(DialogSpot),
-    Answer(DialogAnswer),
+    Leave,
     Redo,
     AddScene,
 }
@@ -86,7 +85,7 @@ impl CaseRun {
             Act::Press(key) => press(session, key),
             Act::Type(text) => session.type_in_dialog(text),
             Act::Click(spot) => drop(session.click_in_dialog(Some(spot))),
-            Act::Answer(answer) => drop(session.answer_dialog(answer)),
+            Act::Leave => drop(session.leave_dialog()),
             Act::Redo => session.step_history(HistoryDirection::Redo),
             Act::AddScene => drop(add_scene(session)),
         }

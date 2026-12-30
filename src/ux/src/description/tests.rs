@@ -66,14 +66,13 @@ use crate::lights::{
 };
 use crate::looks::measures::{
     BOX_PADDINGS_CELLS, COLUMN_GAP_CELLS, GAUGE_CELLS, GAUGE_SEGMENTS, HEADER_GAP_CELLS,
-    HEADER_INDENT_CELLS, LABEL_GAP_CELLS, MARKS_CELLS, PANEL_GAUGE_CELLS, TOGGLE_CELLS,
-    VALUE_GAP_CELLS,
+    HEADER_INDENT_CELLS, LABEL_GAP_CELLS, MARKS_CELLS, PANEL_GAUGE_CELLS, VALUE_GAP_CELLS,
 };
 use crate::window::glass::UiGlassColor;
 use crate::window::input::{
     UiChosenAction, UiChosenPath, UiClickCount, UiDragPhase, UiDragStep, UiDroppedFile,
-    UiGlassRoom, UiGridCell, UiKeyStroke, UiModifiers, UiPointerButton, UiPointerPress,
-    UiRegionClick, UiRowsScroll, UiTextEntry, UiUserInput,
+    UiGlassRoom, UiGridCell, UiKeyStroke, UiModifiers, UiOutsidePress, UiPointerButton,
+    UiPointerPress, UiRegionClick, UiRowsScroll, UiTextEntry, UiUserInput,
 };
 use crate::window::targets::UiTargetId;
 
@@ -86,7 +85,7 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 131] = [
+const DECLARATIONS: [fn(&Config) -> String; 132] = [
     UiWindowDescription::decl,
     UiScroll::decl,
     UiDragDescription::decl,
@@ -206,6 +205,7 @@ const DECLARATIONS: [fn(&Config) -> String; 131] = [
     UiModifiers::decl,
     UiPointerPress::decl,
     UiGridCell::decl,
+    UiOutsidePress::decl,
     UiRegionClick::decl,
     KeyRegion::decl,
     UiPointerButton::decl,
@@ -317,7 +317,6 @@ fn measure_tokens() -> Vec<(&'static str, String)> {
         ("--marks-width", cells(MARKS_CELLS - VALUE_GAP_CELLS)),
         ("--header-indent", cells(HEADER_INDENT_CELLS)),
         ("--header-gap", cells(HEADER_GAP_CELLS)),
-        ("--toggle-size", cells(TOGGLE_CELLS)),
         ("--gauge-width", cells(GAUGE_CELLS)),
         ("--panel-gauge-width", cells(PANEL_GAUGE_CELLS)),
         ("--gauge-segments", GAUGE_SEGMENTS.to_string()),

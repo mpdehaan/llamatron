@@ -35,7 +35,7 @@ import { shownGlass } from '../shell/shownGlass';
 import { TEXT_LINES } from '../widgets/FieldRow';
 import { FOLD_MARK } from '../widgets/MarkedText';
 import { PANEL_HEAD, PART_PANEL } from '../widgets/PartPanel';
-import { IN_PANEL, PART_TILE, TILE_CELL, TILE_HEAD, TILE_LABEL, TILE_SETTINGS, TILE_TYPE } from '../widgets/PartTiles';
+import { PART_TILE, TILE_CELL, TILE_HEAD, TILE_LABEL, TILE_SETTINGS, TILE_TYPE } from '../widgets/PartTiles';
 import { FULL_CHANNEL, HALF, channelsOf } from '../widgets/sheet';
 import type { Channels } from '../widgets/sheet';
 import {
@@ -1764,18 +1764,15 @@ function remarksOverLegend(glass: HTMLElement): string[] {
 
 /** The bars that name a page's parts: that of the panel under its tiles, and that of each tab in a tile. */
 const PART_BARS = `.${PANEL_HEAD}, .${TILE_CELL} > :is(.${TILE_HEAD}, .${TILE_LABEL})`;
-/** The tab in a tile whose settings the panel shows, while the cursor is not on it. */
-const NAMED_IN_PANEL = `.${IN_PANEL}:not(.${CURSOR})`;
 
-/** Rule 59: the bars that are dark are the panel's own and that of the tab whose settings it shows, light while the cursor
- * is on it; none is on a page without that panel, as where the chosen tile shows its settings itself. A light bar's words
- * are in the ink of the glass. */
+/** Rule 59: the one dark bar is the panel's own; none is on a page without that panel, as where the chosen tile shows its
+ * settings itself. A light bar's words are in the ink of the box that it is on, dim in a tile that is dragged. */
 function darkBarsNameThePanel(glass: HTMLElement): string[] {
-  const ink = getComputedStyle(glass).color;
+  const inkOf = (element: Element) => getComputedStyle(element).color;
   return lookedAt(RULE.DarkBarsNameThePanel, all(glass, PART_BARS))
     .filter((bar) => {
-      const isDark = getComputedStyle(bar).color !== ink;
-      return isDark !== (bar.matches(`.${PANEL_HEAD}`) || bar.closest(NAMED_IN_PANEL) !== null);
+      const isDark = inkOf(bar) !== inkOf(bar.parentElement ?? glass);
+      return isDark !== bar.matches(`.${PANEL_HEAD}`);
     })
     .map((bar) => `59: the bar ${bar.textContent} is dark or light where it is to be the other`);
 }

@@ -1,18 +1,19 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The page's one listener for keys, one for pointers, one for the wheel and one for text typed. Each input goes to Rust as it is,
-// naming the target or the action found on the element; nothing here decides what an input means. A scroll arrow and
-// a chevron of tabs or of columns alone stay on the page, since how far an area is scrolled is the page's. A button on
-// a target, such as a switch's square, is pressed once the click has put the cursor on its target. A click
-// anywhere in the page or the sidebar gives that region the keys: Rust gives them on a target, and the region is sent
-// first anywhere else (the filter box, a blank place, or a button, whose region is told apart, since a press on it is
-// no press on the glass) but on a scroll arrow or chevron (1245). The web
-// engine's own handling of a key is stopped (moving focus, scrolling, going back), except a Command chord's, which the
-// menu bar acts on only when the page lets it go, and a key typed into a text box, which the box keeps, but for the keys
-// Rust says it takes with Control or Command wherever the caret is; a click elsewhere leaves the box. The system's Edit items Cut, Copy and Paste reach the page as the web engine's clipboard events: a
-// text box keeps them, and anywhere else each goes to Rust as llamatron's action of the same name, not greyed only
-// where Rust says that action applies. The system's Delete raises no event outside a text box. The pointer moving off
+// The page's one listener for keys, one for pointers, one for the wheel and one for text typed. Each input goes to Rust
+// as it is, naming the target or the action found on the element; nothing here decides what an input means. A scroll
+// arrow and a chevron of tabs or of columns alone stay on the page, since how far an area is scrolled is the page's. A
+// button on a target, such as a switch, is pressed once the click has put the cursor on its target. A click anywhere in
+// the page or the sidebar gives that region the keys: Rust gives them on a target, and the region is sent first anywhere
+// else (the filter box, a blank place, or a button, whose region is told apart, since a press on it is no press on the
+// glass) but on a scroll arrow or chevron (1245). A press outside a window of settings is told first of all, and then
+// does its own work. The web engine's own handling of a key is stopped (moving focus, scrolling, going back), except a
+// Command chord's, which the menu bar acts on only when the page lets it go, and a key typed into a text box, which goes
+// to the box, but for the keys Rust says it takes with Control or Command wherever the caret is; a click elsewhere
+// leaves the box. The system's Edit items Cut, Copy and Paste reach the page as the web engine's clipboard events: they
+// go to a text box, and anywhere else each goes to Rust as llamatron's action of the same name, not greyed only where
+// Rust says that action applies. The system's Delete raises no event outside a text box. The pointer moving off
 // both a dropdown marked to close so and the thing it opened from, the gap between them counted as on them, sends the
 // dropdown's closing action. The pointer's place during a press is where a drag's block is drawn.
 import { lastAnswer, send } from './bridge';
@@ -32,7 +33,7 @@ import {
   UiUserInputKinds,
 } from './generated/descriptions';
 import { followPointer, startAtPointer } from './shell/DragBlock';
-import { SHADE, anchorOf } from './shell/Subwindow';
+import { SETTINGS_WINDOW, SHADE, anchorOf } from './shell/Subwindow';
 import { gridCell, markPointerOverHandle } from './widgets/room';
 import { dragRowsBar, scrollRowsByWheel } from './widgets/RowsBar';
 import { dragScrollBlock, scrollByChevron } from './widgets/scrolling';
@@ -258,7 +259,17 @@ function sendRegion(event: PointerEvent, target: Element): void {
   }
 }
 
-/** Whether a press is on a button that stands on a target, such as a switch's square, pressed after its target. */
+/** A press outside the window of settings open told to Rust, with the action of the button it is on, before the press
+ * does its own work: Rust says whether the window closes. */
+function sendPressOutside(target: Element): void {
+  const open = document.querySelector(`.${SETTINGS_WINDOW}`);
+  if (open && !open.contains(target)) {
+    const action = pressedButton(target)?.dataset.action;
+    send({ kind: UiUserInputKinds.Outside, button_action: isNameOf(CommandValues, action) ? action : null });
+  }
+}
+
+/** Whether a press is on a button that is on a target, such as a switch, pressed after its target. */
 function isButtonOnTarget(event: PointerEvent, target: Element): boolean {
   const button = pressedButton(target);
   return event.button === MAIN_BUTTON && button !== null && (targetElement(target)?.contains(button) ?? false);
@@ -290,6 +301,7 @@ function onPointerDown(event: PointerEvent): void {
     return;
   }
   leaveTextBox(target);
+  sendPressOutside(target);
   if (dragRowsBar(event) || dragScrollBlock(event) || scrollByChevron(target)) {
     event.preventDefault();
     return;

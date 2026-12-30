@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // A list drawn as one table on the glass, as an LCD shows a table: a heading row where the columns have titles,
 // aligned columns each as wide as its measure in character cells and no wider, the one gap between columns, rows that
-// touch, the cursor's row inverted with its mark, the chosen row's dot where the cursor is elsewhere, each row's light,
+// touch, the cursor's row lit and outlined with its mark, the chosen row lit with its dot, each row's light,
 // each row's picture at the table's right edge, the table then as wide as its room, and the row that adds an item; a
 // group's heading, its rows under it, its mark a target of its own; the heading over the first of a picker's group of
 // rows, a line no cursor is on. A list of a page's own is in a box under its title, the box's heading, as a box

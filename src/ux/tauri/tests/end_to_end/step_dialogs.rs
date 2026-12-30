@@ -3,8 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The dialogs of a pattern's step, through the real page as a person's keys and pointer reach them, on a pattern's
 //! Roll: H opens the Chord dialog, a click on a quality picks it, a click on a tension flips it, a click on a Borrow
-//! scale row opens its fly-out, which ESC closes alone, and ENTER keeps the chord, which the dialog shows when opened
-//! again; K opens the Keyswitch dialog, a click on a slot flips it, and ENTER writes it. Each is taken back by Undo.
+//! scale row opens its fly-out, which ESC closes alone, and ENTER closes the dialog, which shows the chord when opened
+//! again; K opens the Keyswitch dialog, a click on a slot flips it, and the dialog opened again shows it. Each is taken
+//! back by Undo.
 
 use llamatron_model::pages::chord_lists::ChordList;
 use llamatron_model::pages::track_half::TrackHalf;
@@ -23,11 +24,11 @@ const ROWS_WALKED: usize = 14;
 const LARGER_TYPE: &str = "Control+=";
 const SMALLER_TYPE: &str = "Control+-";
 const TYPE_SIZES: [&[&str]; 3] = [&[], &[LARGER_TYPE], &[SMALLER_TYPE, SMALLER_TYPE]];
-/// The Chord dialog's title's start, and the Keyswitch dialog's.
-const CHORD_TITLE: &str = "Chord:";
-const KEYSWITCH_TITLE: &str = "Keyswitches:";
-/// The Keyswitch Map's title's start, and its note picker's title's start.
-const KEYSWITCH_MAP_TITLE: &str = "Keyswitch Map:";
+/// The titles of the Chord dialog and of the Keyswitch dialog.
+const CHORD_TITLE: &str = "Chord";
+const KEYSWITCH_TITLE: &str = "Keyswitches";
+/// The Keyswitch Map's title, and its note picker's title's start.
+const KEYSWITCH_MAP_TITLE: &str = "Keyswitch Map";
 const NOTE_PICKER_TITLE: &str = "Note of slot";
 /// The Keyswitch Map's first slot's line, under its headings; what an empty slot shows for its name and its note.
 const FIRST_SLOT_LINE: usize = 1;
@@ -95,13 +96,13 @@ fn dialog_title(tour: &mut UiTour) -> Option<String> {
     shown.map(|shown| shown.title)
 }
 
-/// Whether a dialog whose title begins so is open.
+/// Whether the dialog of a title is open.
 fn is_open(tour: &mut UiTour, title: &str) -> bool {
-    dialog_title(tour).is_some_and(|shown| shown.starts_with(title))
+    dialog_title(tour).is_some_and(|shown| shown == title)
 }
 
-/// On a pattern's Roll: the Chord dialog by keys and clicks, its chord kept by ENTER, then the Keyswitch dialog's slot
-/// flipped by a click and written by ENTER; both taken back.
+/// On a pattern's Roll: the Chord dialog by keys and clicks, closed by ENTER, then the Keyswitch dialog's slot flipped
+/// by a click, closed by ENTER; both taken back.
 pub(crate) fn the_rolls_chord_and_keyswitch_dialogs_take_keys_and_clicks(tour: &mut UiTour) {
     tour.press(&[CHORD_KEY]);
     let title = dialog_title(tour);
@@ -144,8 +145,8 @@ pub(crate) fn the_chord_dialog_keeps_its_height_down_every_list(tour: &mut UiTou
     walk_down_every_chord_list(tour, &["a large window"]);
 }
 
-/// H, then Down down each list of the Chord dialog, its height measured at every row; ESC after, which puts
-/// the chord back.
+/// H, then Down down each list of the Chord dialog, its height measured at every row; then ESC, and Undo, which puts the
+/// chord back.
 fn walk_down_every_chord_list(tour: &mut UiTour, sized_by: &[&str]) {
     tour.press(&[CHORD_KEY]);
     let Some(opened) = tour.ask::<Option<UiSubwindowShown>>(&UiDoorStep::Subwindow) else {
@@ -167,7 +168,7 @@ fn walk_down_every_chord_list(tour: &mut UiTour, sized_by: &[&str]) {
         }
         tour.press(&[TAB]);
     }
-    tour.press(&[ESCAPE_KEY]);
+    tour.press(&[ESCAPE_KEY, UNDO]);
 }
 
 /// Whether the cursor is on the Quality list's second row.
@@ -197,7 +198,7 @@ fn a_borrow_scale_row_clicked_opens_its_flyout_which_esc_closes_alone(
     tour.expect(found(&lines, FLYOUT_TITLE).is_none(), "ESC leaves the fly-out open");
 }
 
-/// K opens the Keyswitch dialog; a click flips a slot, ENTER writes it, and the dialog opened again shows it.
+/// K opens the Keyswitch dialog; a click flips a slot, ENTER closes it, and the dialog opened again shows the slot on.
 fn the_keyswitch_dialog_takes_a_click_and_enter(tour: &mut UiTour) {
     tour.press(&[KEYSWITCH_KEY]);
     let is_shown = is_open(tour, KEYSWITCH_TITLE);

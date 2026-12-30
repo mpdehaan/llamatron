@@ -4,6 +4,8 @@
 //! A subwindow: a frame over the page, or a dropdown under the thing it opened from; one at a time.
 
 use llamatron_core::editing::control::TextArea;
+use llamatron_core::editing::icon::Icon;
+use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
 use serde::Serialize;
 use ts_rs::TS;
@@ -14,15 +16,15 @@ use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::window::targets::UiTargetId;
 
-/// Whether a subwindow is open: a dialog with its title, the style of its margins, the action a click on the glass round it closes it by, the
-/// button in its upper right corner that closes it where it has one (Help's), its tabs where it has them, what it holds, in one of the looks, the looks of its other tabs, drawn unseen under it so
-/// that the dialog keeps the size of its largest tab, a box to type into where it asks for a text, such as Save As's
-/// file name, and the buttons under that, such as OK and Cancel, with the one the keys' cursor is on where it has one;
-/// a picker's with the line its search is typed on, over its list; and, where one is open, the dropdown of a field of
-/// the dialog, which alone takes the keys then; or a dropdown, a list touching the thing it opened from, just below it
-/// (or, with no room there, above it), the page under it as it was, with the
-/// action that closes it once the pointer leaves it and that thing, where leaving closes it, its title over its list
-/// and the text at its foot, where it has them.
+/// Whether a subwindow is open: a dialog with its title, its style, the action a click on the glass round it closes it
+/// by, the button in its upper right corner that closes it where it has one, its tabs where it has them, what it
+/// contains, in one of the looks, the looks of its other tabs, drawn unseen under it so that the dialog's size is that
+/// of its largest tab, a box to type into where it asks for a text, such as Save As's file name, and the buttons under
+/// that, such as OK and Cancel, with the one the keys' cursor is on where it has one; a picker's with the line its
+/// search is typed on, over its list; and, where one is open, the dropdown of a field of the dialog, which alone takes
+/// the keys then; or a dropdown, a list touching the thing it opened from, just below it (or, with no room there, above
+/// it), the page under it as it was, with the action that closes it once the pointer leaves it and that thing, where
+/// leaving closes it, its title over its list and the text at its foot, where it has them.
 #[derive(Serialize, TS, Clone, Debug, PartialEq)]
 #[serde(tag = "state")]
 pub enum UiSubwindowDescription {
@@ -66,8 +68,16 @@ pub struct UiDropdownFoot {
 }
 
 impl UiSubwindowDescription {
-    /// A dialog over the glass with its title and the style of its margins, holding a look, closed by Back (ESC) or a
-    /// click on the glass round it, and buttons under the look.
+    /// A window of settings, one style for them all: its name in its title bar with the X that closes it, over a look. It
+    /// has no other button, since each change in it applies at once; a click outside it closes it and does its own work.
+    pub fn settings_window(name: &str, look: UiPageDescription) -> UiSubwindowDescription {
+        UiSubwindowDescription::dialog(name, UiSubwindowStyle::Settings, look, Vec::new())
+            .closed_by_buttons_alone()
+            .with_close_button()
+    }
+
+    /// A dialog over the glass with its title and its style, containing a look, closed by Back (ESC) or a click on the
+    /// glass round it, and buttons under the look.
     pub fn dialog(
         title: &str,
         style: UiSubwindowStyle,
@@ -106,10 +116,21 @@ impl UiSubwindowDescription {
         self
     }
 
-    /// The dialog with a button in its upper right corner that closes it, where there is one, such as Help's X.
-    pub fn with_close_button(mut self, button: Option<UiBarButton>) -> UiSubwindowDescription {
+    /// The dialog with an X in its upper right corner that closes it.
+    pub fn with_close_button(mut self) -> UiSubwindowDescription {
         if let UiSubwindowDescription::Open { close_button, .. } = &mut self {
-            *close_button = button;
+            *close_button = Some(UiBarButton {
+                icon: Some(Icon::Cross),
+                ..UiBarButton::of(Command::Back, Availability::Enabled)
+            });
+        }
+        self
+    }
+
+    /// The dialog with a box to type a text into, where there is one.
+    pub fn with_text_box(mut self, typed_in: Option<UiTextBox>) -> UiSubwindowDescription {
+        if let UiSubwindowDescription::Open { text_box, .. } = &mut self {
+            *text_box = typed_in;
         }
         self
     }
@@ -134,11 +155,10 @@ impl UiSubwindowDescription {
         cursor: Command,
         text_box: Option<UiTextBox>,
     ) -> UiSubwindowDescription {
-        if let UiSubwindowDescription::Open { button_cursor, text_box: shown_box, .. } = &mut self {
+        if let UiSubwindowDescription::Open { button_cursor, .. } = &mut self {
             *button_cursor = Some(cursor);
-            *shown_box = text_box;
         }
-        self
+        self.with_text_box(text_box)
     }
 
     /// A dropdown under the thing it opened from; one under a top bar's control closes, as ESC does, once the pointer
@@ -182,12 +202,14 @@ pub struct UiSearchLine {
     pub hidden_rows: u32,
 }
 
-/// The room a dialog leaves at its left and right: every dialog's plain margins, or the wide ones Help's two tabs stand
-/// in (3098).
+/// How a dialog looks: with plain margins at its left and right, or with the wide ones that Help's two tabs are in
+/// (3098); or as a window of settings, its name centered in a dark title bar and a band of the glass's color around its
+/// outline.
 #[derive(Serialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UiSubwindowStyle {
     Plain,
     Wide,
+    Settings,
 }
 
 /// A box in a dialog to type a text into: its target, which the text typed names, its text now, its size where it is

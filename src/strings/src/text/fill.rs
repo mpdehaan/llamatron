@@ -126,7 +126,6 @@ pub const VELOCITY: &str = "velocity";
 pub const VERSION: &str = "version";
 pub const VOICE: &str = "voice";
 pub const WHAT: &str = "what";
-pub const WHERE: &str = "where";
 pub const YEAR: &str = "year";
 pub const ABOVE: &str = "above";
 pub const DENOMINATOR: &str = "denominator";

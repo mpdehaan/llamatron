@@ -21,6 +21,8 @@
 .tab-row {
   --tab-ink: var(--glass-ink);
   --tab-ground: var(--glass-backlight);
+  --tab-cursor-line: 0px;
+  --tab-right-line: 100%;
   position: relative;
 }
 
@@ -110,7 +112,8 @@
   white-space: pre;
 }
 
-/* Its upper left corner cut: the glass over the corner of its box, and its outline along the cut. */
+/* Its upper left corner cut: the glass over the corner of its box, and its outline along the cut, with the cursor's line
+   inside it. */
 .tab::before {
   content: '';
   position: absolute;
@@ -122,13 +125,14 @@
     to bottom right,
     var(--tab-ground) 0 calc(50% - var(--box-line)),
     var(--tab-ink) 0 50%,
+    var(--glass-ink) 0 calc(50% + var(--tab-cursor-line)),
     transparent 0
   );
 }
 
 /* A tab right before another continues into the corner cut from that one, as a card behind it does: its fill, the line
-   over it, the outline along the cut, and a press there. The mask gives all of it one edge along the cut, and the clip,
-   which decides where a press is the tab's, is just past it. */
+   over it, the outline along the cut, the cursor's line inside these, and a press there. The mask gives all of it one
+   edge along the cut, and the clip, which decides where a press is the tab's, is just past it. */
 .tab:has(+ .tab:not([hidden], .group-start))::after {
   content: '';
   position: absolute;
@@ -140,7 +144,21 @@
   height: var(--tab-cut);
   border-top: var(--box-outline);
   background-color: inherit;
-  background-image: linear-gradient(to bottom right, transparent 0 calc(50% - var(--box-line)), var(--tab-ink) 0);
+  background-image:
+    linear-gradient(
+      to bottom right,
+      transparent 0 calc(50% - var(--box-line) - var(--tab-cursor-line)),
+      var(--glass-ink) 0 calc(50% - var(--box-line)),
+      var(--tab-ink) 0
+    ),
+    linear-gradient(var(--glass-ink) 0 0);
+  background-position:
+    0 0,
+    0 var(--box-line);
+  background-size:
+    100% 100%,
+    100% var(--tab-cursor-line);
+  background-repeat: no-repeat;
   background-origin: border-box;
   mask-image: linear-gradient(to bottom right, var(--glass-ink) 0 50%, transparent 0);
   mask-origin: border-box;
@@ -152,24 +170,36 @@
   height: 1em;
 }
 
-.tab > .toggle {
-  --toggle-size: 1em;
-}
-
 .tab.group-start:not(:first-child) {
   margin-left: var(--tab-group-gap);
 }
 
 .tab:hover:not(.chosen, .cursor) {
-  background: var(--lit-fill);
+  background: var(--hover-fill);
 }
 
-.tab.chosen {
-  color: var(--pale-ink);
-}
-
+/* The keys' cursor's line follows the tab's cut corners: along its edges here, that at its right only under the corner
+   that it continues into, and along the cuts by the parts of the tab that draw them. */
 .tab.cursor {
-  color: var(--light-ink);
+  --tab-cursor-line: var(--cursor-outline);
+  background-image:
+    linear-gradient(var(--glass-ink) 0 0), linear-gradient(var(--glass-ink) 0 0), linear-gradient(var(--glass-ink) 0 0),
+    linear-gradient(var(--glass-ink) 0 0);
+  background-position:
+    top,
+    bottom,
+    left,
+    right bottom;
+  background-size:
+    100% var(--tab-cursor-line),
+    100% var(--tab-cursor-line),
+    var(--tab-cursor-line) 100%,
+    var(--tab-cursor-line) var(--tab-right-line);
+  background-repeat: no-repeat;
+}
+
+.tab.cursor:has(+ .tab:not([hidden], .group-start)) {
+  --tab-right-line: calc(100% - var(--tab-cut) + var(--box-line) + var(--tab-cursor-line));
 }
 
 /* A details page fills its glass: its tabs, then its tab box. */
@@ -403,16 +433,9 @@
   display: none;
 }
 
-/* The bar of the panel and that of the tile whose settings it shows, its head or its name in a tile that parts share,
-   filled dark; and the cursor on a tile, that bar filled nearly white. */
-.panel-head,
-.tile-cell.in-panel > :is(.tile-head, .tile-label) {
+/* The bar of the panel, a title bar, filled dark. */
+.panel-head {
   color: var(--pale-ink);
-}
-
-.tile-cell.cursor > :is(.tile-head, .tile-label) {
-  background: var(--light-ink);
-  color: var(--glass-ink);
 }
 
 /* On a small glass the titles are the shorter ones, and how many of a part's things are used is only in the panel. */
@@ -451,7 +474,7 @@
     padding-left: calc(var(--tile-padding) / 2);
   }
 
-  /* The most room for the names of a part's groups beside those of its tabs: its own name is on its tile's dark bar. */
+  /* The most room for the names of a part's groups beside those of its tabs: its own name is on its tile. */
   .part-panel:has(.column-row:is([data-more-before], [data-more-after])) .panel-head:has(> .tab-row) > .tile-title {
     display: none;
   }
@@ -514,7 +537,7 @@
 }
 
 .tile-cell:hover:not(.chosen) {
-  background: var(--lit-fill);
+  background: var(--hover-fill);
 }
 
 /* A part that nothing uses is pale. */
@@ -579,6 +602,10 @@
   font-size: var(--box-heading-size);
 }
 
+.part-canvas.on-lit-tile {
+  outline-color: var(--lit-fill);
+}
+
 /* The robot that a part stands for, a thin line, and the blocks made from the part's settings. */
 .part-figure {
   --artwork-ink: color-mix(in srgb, var(--glass-ink) 82%, transparent);
@@ -628,6 +655,8 @@
   --gauge-width: var(--panel-gauge-width);
   --gauge-pitch: round(down, calc(var(--gauge-width) / var(--gauge-segments)), 1px);
   --gauge-segment-gap: 1px;
+  --toggle-width: var(--panel-toggle-width);
+  --toggle-height: var(--panel-toggle-height);
   --chevron-margin: calc(2 * var(--tile-padding));
   font-size: var(--glass-size);
   line-height: calc(var(--glass-line) - var(--hairline));
@@ -717,14 +746,14 @@
   flex: none;
 }
 
-/* The names of a part's tabs in the bar, from its foot, light on its dark: the chosen one filled light, as the panel
-   under it is. */
+/* The names of a part's tabs in the bar, from its foot, light on its dark, but for the chosen one and the keys'
+   cursor's, which are lit as they are anywhere. */
 .panel-head > .tab-row {
   --tab-ink: var(--pale-ink);
   --tab-ground: var(--glass-ink);
   --box-outline: var(--box-line) solid var(--tab-ink);
   --button-fill: var(--tab-ground);
-  --lit-fill: color-mix(in srgb, var(--tab-ink) 22%, var(--tab-ground));
+  --hover-fill: color-mix(in srgb, var(--tab-ink) 22%, var(--tab-ground));
   --tab-size: var(--box-heading-size);
   --tab-line: round(calc(0.85 * var(--tile-head)), 1px);
   --tab-cut: calc(var(--tab-line) * var(--tab-cut-share));
@@ -734,17 +763,12 @@
   margin-left: var(--gap);
 }
 
-.panel-head .tab.chosen:not(.cursor) {
-  background: var(--tab-ink);
-  color: var(--tab-ground);
+.panel-head .tab:is(.chosen, .cursor) {
+  color: var(--glass-ink);
 }
 
-.panel-head .tab.cursor {
-  background: var(--light-ink);
-  color: var(--tab-ground);
-}
-
-/* The names of a panel's groups, where it has no room for all of them: those shown lit, the cursor's brightest. */
+/* The names of a panel's groups, where it has no room for all of them: those shown lighter than the bar, the cursor's
+   brightest, and one under the pointer between the bar and those shown. */
 .panel-groups {
   display: none;
   gap: 2px;
@@ -771,7 +795,10 @@
   cursor: pointer;
 }
 
-.panel-group:hover,
+.panel-group:hover {
+  background: color-mix(in srgb, var(--pale-ink) 11%, transparent);
+}
+
 .panel-group[data-shown] {
   background: color-mix(in srgb, var(--pale-ink) 22%, transparent);
 }
@@ -1267,6 +1294,20 @@
   stroke-width: var(--cursor-outline);
 }
 
+/* The lists of a window of settings are drawings, whose cursor is lit as every list's is. The room at their left and
+   right is for its outline, which a drawing otherwise cuts at its edge. */
+.settings-window .drawing-shapes .role-Cursor {
+  fill: var(--lit-fill);
+}
+
+.settings-window .character-grid[data-target] {
+  padding-inline: var(--cursor-outline);
+}
+
+.settings-window .drawing-shapes {
+  left: var(--cursor-outline);
+}
+
 .drawing-shapes .role-DragHandle {
   display: none;
 }
@@ -1345,7 +1386,7 @@
 /* The text UI's header over a pattern's drawing, its words where the text UI put them: each field its label and value
    a space apart in the drawing's type and lines, its columns lining up its lines' words after the header's indent,
    each column as wide as its measure and the mark of a field whose picker opens on it, with no rule or other mark, and
-   a blank line only over a field whose line is longer than the one over it; the cursor's field inverted. */
+   a blank line only over a field whose line is longer than the one over it. */
 .column-row.header {
   display: flow-root;
   padding-left: var(--header-indent);
@@ -1499,20 +1540,6 @@
   word-spacing: var(--label-word-spacing);
 }
 
-/* The cursor's row or cell, wherever it is on the glass: inverted, but in a box of settings filled nearly white, its
-   text in the ink; the sidebar's list's row and Arrange's box take the heavy outline instead (LCD.8). */
-.field.cursor,
-.table-row.cursor:not(.sidebar-list *),
-.field-cell.cursor,
-.character-grid .role-Cursor {
-  color: var(--light-ink);
-}
-
-:is(.box, .tile-settings, .part-panel) :is(.field, .field-cell).cursor {
-  background: var(--light-ink);
-  color: var(--glass-ink);
-}
-
 .field .value {
   display: flex;
   align-items: center;
@@ -1624,7 +1651,7 @@
 }
 
 /* The row chosen now, such as a picker's current choice, where the cursor is on another: a dot in the mark's cell; none
-   in the sidebar's list, whose chosen row is in reverse video. */
+   in the sidebar's list. */
 .chosen:not(.cursor, .sidebar-list *) > .cursor-mark {
   justify-self: center;
   width: var(--mark-size);
@@ -1640,19 +1667,36 @@
   border-right: calc(var(--picker-mark-size) / 2) solid transparent;
 }
 
-/* A toggle keeps its square in a row that runs short of room, as a tab's does among many tabs. */
+/* A toggle switch, round at both ends, one size in every row, however little room the row has: its knob at the left of
+   the ink while it is off, and at the right of a light fill while it is on. */
 .toggle {
-  display: inline-block;
+  display: inline-flex;
   flex-shrink: 0;
-  width: var(--toggle-size);
-  height: var(--toggle-size);
   box-sizing: border-box;
-  border: calc(var(--hairline) * 2) solid currentColor;
+  width: var(--toggle-width);
+  height: var(--toggle-height);
+  padding: var(--toggle-gap);
+  border: var(--heavy-line) solid currentColor;
+  border-radius: var(--toggle-height);
+  background: var(--glass-ink);
+  cursor: pointer;
+}
+
+.toggle::before {
+  content: '';
+  height: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--lit-fill);
 }
 
 .toggle.on {
-  padding: calc(var(--toggle-size) / 6);
-  background: currentColor content-box;
+  justify-content: flex-end;
+  background: var(--lit-fill);
+}
+
+.toggle.on::before {
+  background: var(--glass-ink);
 }
 
 /* A gauge, and the bar of an audio input's level: a row of segments in the light tint of the text beside it, those lit
@@ -1779,11 +1823,6 @@
 .section-heading::after {
   right: 0.5ch;
   translate: 50% 0;
-}
-
-/* The cursor on a heading inverts its marked title alone, as the tracker draws it, the box's sides left as they are. */
-.section-heading.cursor .cell {
-  color: var(--light-ink);
 }
 
 /* The mark before a heading that folds, ▾ open or ▸ folded, about as tall as the heading's capitals: the number type
@@ -2227,9 +2266,9 @@
   line-height: var(--arrange-word-line);
 }
 
-/* A track's header: two halves one over the other with a rule between them, each a place for the cursor, lit and
-   outlined under it: its light, its name and the music symbol over its instrument's name and its kind's symbol. The
-   light is over the clips' play buttons, and both names start where the clips' names do. */
+/* A track's header: two halves one over the other with a rule between them, each a place for the cursor: its light, its
+   name and the music symbol over its instrument's name and its kind's symbol. The light is over the clips' play buttons,
+   and both names start where the clips' names do. */
 .track-header {
   grid-template: 1fr 1fr / minmax(0, 1fr);
 }
@@ -2251,11 +2290,6 @@
   grid-area: 2 / 1;
   margin: 0 var(--box-line) var(--box-line);
   border-top: var(--box-rule);
-}
-
-.track-half.cursor {
-  background: var(--lit-fill);
-  box-shadow: var(--cursor-line);
 }
 
 .track-half > :is(.name, .instrument) {
@@ -2540,19 +2574,41 @@
 /* Everything filled dark is in this one list, which gives its fill, last of the sheets, so that
    no other background clears it; each one's own rule gives its text's color. */
 .chevron,
-.tab.chosen,
-.tab.cursor,
 .panel-head,
-.tile-cell.in-panel:not(.cursor) > :is(.tile-head, .tile-label),
-.field.cursor:not(.box *, .part-panel *, .tile-settings *),
-.table-row.cursor:not(.sidebar-list *),
-.field-cell.cursor:not(.box *, .part-panel *, .tile-settings *),
-.section-heading.cursor .cell,
-.character-grid .role-Cursor,
-.bar-button.cursor:not(.top-bar *),
+.settings-window > .subwindow-head,
 .page-legend-keys,
 .status.refusal {
   background: var(--glass-ink);
+}
+
+/* Everything on, open or chosen, and what the keys' cursor is on in a list, a box of settings, a table, a drawing's
+   text or a row of tabs or buttons, is lighter than the rest, in this one list; a box of Arrange takes the same fill
+   as its own. */
+.tab:is(.chosen, .cursor),
+.tile-cell:is(.in-panel, .cursor),
+.table-row:is(.chosen, .cursor),
+.field.cursor,
+.field-cell.cursor,
+.section-heading.cursor .cell,
+.character-grid .role-Cursor,
+.track-half.cursor,
+:is(.llama, .context-cell).shown,
+.bar-button.lit:not(.page-marks *),
+.bar-button.cursor:not(.top-bar *) {
+  background-color: var(--lit-fill);
+}
+
+/* The keys' cursor alone has the heavy outline too, inside the edge of what it is on; a tab draws it along its cut
+   corners itself. */
+.tile-cell.cursor,
+.table-row.cursor,
+.field.cursor,
+.field-cell.cursor,
+.section-heading.cursor .cell,
+.character-grid .role-Cursor,
+.track-half.cursor,
+.bar-button.cursor:not(.top-bar *) {
+  box-shadow: var(--cursor-line);
 }
 
 /* A drag under way, one look for every drag (3356 A), after the cursor's so that it stands over it: the box it came

@@ -232,8 +232,8 @@ fn esc_from_a_row_of_the_sidebar_shows_the_page_left_for_the_sidebar() {
     assert_eq!(reader.context(), OF_CLIP);
 }
 
-/// The row of the page shown is in reverse video in the sidebar only where the page was opened from there: a clip's own
-/// pattern leaves its row as it was.
+/// The row of the page shown is lit in the sidebar only where the page was opened from there: a clip's own pattern leaves
+/// its row as it was.
 #[test]
 fn a_row_of_the_sidebar_is_shown_open_only_where_its_page_was_opened_from_it() {
     let open_row = |reader: &UiDescriptionReader| -> Option<String> {

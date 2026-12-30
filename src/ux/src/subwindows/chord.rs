@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Chord dialog of a pattern's step, the session's (`ChordDialog`), drawn on the glass as the text UI draws it: its
-//! five lists side by side, the Borrow scale fly-out over them, the sentence and the keyboard, with OK and Cancel at
-//! its foot (1551 A); and the row a click on its drawing lands on (1552 A).
+//! The Chord window of a pattern's step, the session's (`ChordDialog`), drawn on the glass: its five lists side by side,
+//! the Borrow scale fly-out over them, the sentence and the keyboard (1551 A); and the row a click on its drawing lands
+//! on (1552 A).
 
 use llamatron_document::Document;
 use llamatron_drawing::chord_dialog::{ChordDialogDrawing, VISIBLE_ROWS};
@@ -17,10 +17,11 @@ use llamatron_session::chord_dialog::open::ChordDialog;
 use llamatron_session::chord_dialog::step::ChordStep;
 use llamatron_session::chord_dialog::{ChordChoice, ChordPicker};
 use llamatron_session::open_dialog::DialogSpot;
+use llamatron_strings::messages::MSG_CHORD_DIALOG_TITLE;
 
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::subwindows::step_dialog::{
-    drawing_dialog, lay_flyout_over, UiDrawnCursor, BOX_INDENT, BOX_SIDES, BOX_TOP, FLYOUT_SHIFT,
+    drawing_window, lay_flyout_over, UiDrawnCursor, BOX_INDENT, BOX_SIDES, BOX_TOP, FLYOUT_SHIFT,
 };
 use crate::window::input::UiGridCell;
 use crate::window::targets::{UiTargetId, UiTargetRange};
@@ -75,8 +76,8 @@ fn keyboard(step: &ChordStep, document: &Document, choice: &ChordChoice) -> Opti
     Some(KeyboardView { rows: keyboard.rows() }.lines())
 }
 
-/// The Chord dialog: its title over its drawing, with the fly-out drawn over the lists where it is open, the cursor
-/// marked on its row, and OK and Cancel.
+/// The Chord window: its drawing, with the fly-out drawn over the lists where it is open, and the cursor marked on its
+/// row.
 pub fn chord_subwindow(dialog: &ChordDialog, document: &Document) -> UiSubwindowDescription {
     let lines = choice_lines(dialog, document);
     let drawing = drawing(dialog.picker());
@@ -85,7 +86,7 @@ pub fn chord_subwindow(dialog: &ChordDialog, document: &Document) -> UiSubwindow
         None => Drawing::from_lines(&lines),
     };
     let target = UiTargetId(UiTargetRange::ChordDrawing.first());
-    drawing_dialog(dialog.picker().title(), drawn, target, Some(&drawn_cursor(&drawing)))
+    drawing_window(MSG_CHORD_DIALOG_TITLE, drawn, target, Some(&drawn_cursor(&drawing)))
 }
 
 /// Where the cursor is drawn: on the fly-out's row where it is open, else on its list's.

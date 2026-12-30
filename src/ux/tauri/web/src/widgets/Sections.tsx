@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 // A page's sections that open and close, as a pattern's steps': each its heading's line, its title with its mark open or
-// closed, the cursor's title inverted, the frame's sides at either end drawn by the style sheet; and under an open one
+// closed, the cursor's title lit and outlined, the frame's sides at either end drawn by the style sheet; and under an open one
 // its drawing.
 import { CURSOR } from '../classNames';
 import type { UiPageSection, UiTargetId } from '../generated/descriptions';

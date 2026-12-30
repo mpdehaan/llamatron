@@ -143,16 +143,28 @@
     var(--glass-lines-ink) var(--glass-lines-pitch)
   );
   /* A box on the glass, whatever is in it: its outline and its one small shadow; and what fills it, tints of the
-     backlight, lighter for a tab or a button, lightest for a button that is on, the place of the page shown, and a box
-     of Arrange that plays or is under the cursor. */
+     backlight, lighter for a tab or a button, a little lighter under the pointer, and lightest for what is on, open or
+     chosen, for what the keys' cursor is on, and for a box of Arrange that plays. */
   --box-line: 1.5px;
   --box-outline: var(--box-line) solid var(--glass-ink);
   --box-shadow: 0 2px 3px color-mix(in srgb, var(--glass-ink) 30%, transparent);
   --box-fill: color-mix(in srgb, white 8%, var(--glass-backlight));
   --button-fill: color-mix(in srgb, white 21%, var(--glass-backlight));
+  --hover-fill: color-mix(in srgb, white 35%, var(--glass-backlight));
   --lit-fill: color-mix(in srgb, white 55%, var(--glass-backlight));
-  /* What the cursor is on and what is shown now, such as the sidebar's row of the open page: the text, icons and
-     outlines of its reverse video, or its fill in a box of settings; the glass's own color, nearly white. */
+  /* A toggle switch: its width and its height, and the gap between its outline and its knob; and the first two on an
+     instrument's panel, whose rows are lower on a small glass. */
+  --toggle-width: round(calc(30px * var(--glass-scale)), 1px);
+  --toggle-height: round(calc(16px * var(--glass-scale)), 1px);
+  --toggle-gap: 1px;
+  --panel-toggle-width: var(--toggle-width);
+  --panel-toggle-height: var(--toggle-height);
+  /* The band of the plain color of the glass around the outline of a window of settings. */
+  --window-band: 6px;
+  /* The title bar of a window of settings, and the X at its right end. */
+  --window-title-height: round(calc(36px * var(--glass-scale)), 1px);
+  --window-close-size: round(calc(24px * var(--glass-scale)), 1px);
+  /* The words of a refusal, and in a part's picture what the cursor is on: the glass's own color, nearly white. */
   --light-ink: color-mix(in srgb, white 85%, var(--glass-backlight));
   /* Text and lines over what else is filled dark; the ink's tints: a rule inside a box and the light one between its
      rows, a heading's ground, the strip at a box's side, a bar's part not filled, and the words of what does not apply. */
@@ -173,7 +185,7 @@
   --page-legend-spacing: 0;
   /* One character cell of the type values and lists are in, the unit every measure from Rust counts in. The measures a
      box's parts take in cells (the room inside it, the gaps between its label and its value and between boxes, a
-     toggle's square, a gauge's width) are Rust's, in generated/measures.css. */
+     gauge's width) are Rust's, in generated/measures.css. */
   --glass-cell: 1ch;
   /* The cursor's mark before a list's row. */
   --cursor-mark-width: var(--glass-cell);
@@ -343,8 +355,8 @@
   --thin-rule-ink: color-mix(in srgb, var(--glass-ink) 35%, transparent);
   /* The scroll mark's block, standing across its track (LCD.8). */
   --scroll-block-width: 6px;
-  /* How far a dialog stands in from the page's glass. */
-  --subwindow-inset: var(--glass-padding);
+  /* The least room between a dialog and the window's edges: the case, and the glass's own margin inside it. */
+  --subwindow-inset: calc(var(--case-margin) + var(--glass-padding));
   /* A dropdown, touching the thing it opened from: its padding, and the most lines it shows before it scrolls. */
   --dropdown-padding: var(--gap);
   --dropdown-most-height: calc(var(--glass-line) * 12);
@@ -450,6 +462,8 @@
     --tile-padding: calc(6px * var(--glass-scale));
     --panel-gap: round(calc(8px * var(--glass-scale)), 1px);
     --panel-line: round(calc(16px * var(--glass-scale)), 1px);
+    --panel-toggle-width: round(calc(25px * var(--glass-scale)), 1px);
+    --panel-toggle-height: round(calc(13px * var(--glass-scale)), 1px);
   }
 
   /* Such a page's edges are nearer the glass's, and its legend set closer, so that its keys are on one line. */

@@ -1,10 +1,10 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The table of an instrument's keyswitch slots every keyswitch dialog draws, as the text UI draws it: the headings,
-//! then each slot after its lead with its name and its note; the Keyswitch dialog of a pattern's step, the session's
-//! (`KeyswitchPicker`), drawn on the glass with it under the line naming the instrument, each slot's lead saying whether
-//! the step presses it, with OK and Cancel at its foot; and the slot a click on its drawing lands on.
+//! The table of an instrument's keyswitch slots every keyswitch dialog draws: the headings, then each slot after its lead
+//! with its name and its note; the Keyswitch window of a pattern's step, the session's (`KeyswitchPicker`), drawn on the
+//! glass with it under the line naming the instrument, each slot's lead saying whether the step presses it; and the slot
+//! a click on its drawing lands on.
 
 use llamatron_drawing::drawn::Drawing;
 use llamatron_drawing::text::{cell_width, Text};
@@ -12,10 +12,10 @@ use llamatron_drawing::{fit, toggle_mark, Styles};
 use llamatron_session::keyswitch_dialog::KeyswitchPicker;
 use llamatron_session::open_dialog::DialogSpot;
 use llamatron_strings::labels::ColumnHeadings;
-use llamatron_strings::{fill, marks, named};
+use llamatron_strings::{fill, marks, messages, named};
 
 use crate::description::subwindow::UiSubwindowDescription;
-use crate::subwindows::step_dialog::{drawing_dialog, UiDrawnCursor};
+use crate::subwindows::step_dialog::{drawing_window, UiDrawnCursor};
 use crate::window::input::UiGridCell;
 use crate::window::targets::{UiTargetId, UiTargetRange};
 
@@ -84,8 +84,7 @@ fn slot_row(picker: &KeyswitchPicker, slot: usize) -> UiSlotRow {
     }
 }
 
-/// The Keyswitch dialog: its title over the instrument's line and the slots' table, the cursor marked on its slot, and
-/// OK and Cancel.
+/// The Keyswitch window: the instrument's line over the slots' table, the cursor marked on its slot.
 pub fn keyswitch_subwindow(picker: &KeyswitchPicker) -> UiSubwindowDescription {
     let rows: Vec<UiSlotRow> =
         (0..picker.slots().count()).map(|slot| slot_row(picker, slot)).collect();
@@ -95,8 +94,8 @@ pub fn keyswitch_subwindow(picker: &KeyswitchPicker) -> UiSubwindowDescription {
     let width = lines.iter().map(Text::cell_len).max().unwrap_or(0);
     let line = LINES_ABOVE_TABLE + HEADING_LINES + picker.cursor();
     let cursor = UiDrawnCursor { line, column: 0, width };
-    drawing_dialog(
-        picker.title(),
+    drawing_window(
+        messages::MSG_KEYSWITCH_DIALOG_TITLE,
         Drawing::from_lines(&lines),
         UiTargetId(UiTargetRange::KeyswitchDrawing.first()),
         Some(&cursor),

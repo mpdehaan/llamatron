@@ -4,16 +4,12 @@
 //! Help, a dialog on the glass with two tabs: Keyboard Navigation, the keys list of the page it was opened over, and
 //! About, the program's version, addresses and license, as the model words them, on the tab the session shows.
 
-use llamatron_core::editing::icon::Icon;
 use llamatron_core::editing::tab_name::TabName;
-use llamatron_model::commands::availability::Availability;
-use llamatron_model::commands::command::Command;
 use llamatron_model::constants::tabs::ABOUT;
 use llamatron_model::pages::about::about_lines;
 use llamatron_session::open_dialog::HELP_TABS;
 use llamatron_strings::text::window::ActionTitle;
 
-use crate::description::button_bar::UiBarButton;
 use crate::description::details::UiTabLabel;
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
@@ -57,11 +53,6 @@ impl UiHelpDialog {
             UiPageDescription::List(list),
             Vec::new(),
         );
-        dialog.with_tabs(tabs.collect(), vec![UiPageDescription::List(unseen)]).with_close_button(
-            Some(UiBarButton {
-                icon: Some(Icon::Cross),
-                ..UiBarButton::of(Command::Back, Availability::Enabled)
-            }),
-        )
+        dialog.with_tabs(tabs.collect(), vec![UiPageDescription::List(unseen)]).with_close_button()
     }
 }

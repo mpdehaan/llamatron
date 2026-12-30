@@ -54,8 +54,7 @@ impl ChordStep {
     /// The dialog on the step's chord, its cursor on a list; none where the set has no such pattern.
     pub(super) fn picker(&self, document: &Document, opens_on: ChordList) -> Option<ChordPicker> {
         let pattern = document.setlist().pattern(&self.pattern)?;
-        let offer = step_offer(&self.pattern, self.step);
-        Some(ChordPicker::new(offer, step_choice(pattern, self.step), opens_on))
+        Some(ChordPicker::new(step_offer(), step_choice(pattern, self.step), opens_on))
     }
 
     /// A choice of the step's chord in words.
@@ -83,9 +82,9 @@ impl ChordStep {
     }
 }
 
-/// What the dialog offers for a step of a pattern: every chord symbol after the single note, and every inversion and
-/// doubling after none.
-fn step_offer(name: &str, step: usize) -> ChordOffer {
+/// What the window offers for a step: every chord symbol after the single note, and every inversion and doubling after
+/// none.
+fn step_offer() -> ChordOffer {
     let mut qualities = vec![None];
     qualities.extend(CHORD_SYMBOLS.iter().map(|symbol| Some(symbol.to_string())));
     let mut quality_names = vec![messages::MSG_QUALITY_SINGLE_NOTE.to_string()];
@@ -100,20 +99,10 @@ fn step_offer(name: &str, step: usize) -> ChordOffer {
     inversions.extend(INVERSIONS.iter().map(|inversion| Some(*inversion)));
     let mut doublings = vec![None];
     doublings.extend(NoteDoubling::WORDS.iter().map(|doubling| Some(doubling.to_string())));
-    let where_ = named(
-        messages::MSG_CHORD_OF_STEP,
-        &[(fill::STEP, (step + 1).into()), (fill::PATTERN, name.into())],
-    );
-    ChordOffer {
-        title: named(messages::MSG_CHORD_DIALOG_TITLE, &[(fill::WHERE, where_.as_str().into())]),
-        qualities,
-        quality_names,
-        inversions,
-        doublings,
-    }
+    ChordOffer { qualities, quality_names, inversions, doublings }
 }
 
-/// The chord a step of a pattern holds.
+/// The chord a step of a pattern has.
 fn step_choice(pattern: &Pattern, step: usize) -> ChordChoice {
     let tensions = value(pattern, PatternRowWords::TENSION, step).and_then(Data::as_list);
     ChordChoice {

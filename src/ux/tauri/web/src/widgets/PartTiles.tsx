@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 // A page's tabs as tiles, each a part of an instrument where the page places it: its title at its left and what it is at
-// its right over its pictures, a part's type there a field of its own whose list opens under it; the bar with the name of
-// the one whose settings are in the panel under the tiles dark, as the panel's own bar is. Several tabs may share a tile,
+// its right over its pictures, a part's type there a field of its own whose list opens under it; the one whose settings
+// are in the panel under the tiles is lit. Several tabs may share a tile,
 // each in a cell of its own under the tile's head, by its own name, as a kit's drums do. A part with nothing chosen has a
 // "+" in place of pictures. A tile that shows its tab's settings shows them in place of pictures, with the buttons at
 // their foot: those of the chosen tab to work with, those of another tab to see only, a press there choosing the tile. A
@@ -162,6 +162,7 @@ function CellPictures({ tiled: { tab, tile }, pictures, isShared, chosen, cursor
           partKey={tile.part}
           drawing={drawing}
           isPlain={isShared}
+          isLit={tab.is_chosen || tab.target === cursor}
           isUnused={tile.is_unused}
           level={tile.level_percent}
           slot={slot}

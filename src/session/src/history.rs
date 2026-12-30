@@ -63,7 +63,7 @@ impl SetSession {
         }
     }
 
-    /// Step the set's history, the pages open following it.
+    /// Step the set's history, the pages open following it, and the window of settings open.
     fn step_set(&mut self, direction: HistoryDirection) {
         let was_live = self.live_pages();
         let stepped = match direction {
@@ -72,6 +72,7 @@ impl SetSession {
         };
         if let Some(renames) = stepped {
             self.follow_set_change(&was_live, &renames);
+            self.reread_settings_window();
         }
     }
 

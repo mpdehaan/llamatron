@@ -446,7 +446,7 @@ impl Instrument {
         (0..KEYSWITCH_SLOT_COUNT as usize).map(declared).collect()
     }
 
-    /// Its keyswitch map written whole from its slots, as the Keyswitch Map dialog answers it: an empty slot blank, and
+    /// Its keyswitch map written whole from its slots, as the Keyswitch Map gives them: an empty slot blank, and
     /// no map where the slots are those its engine declares, so that a map is saved only once edited.
     pub fn set_keyswitch_map(&mut self, slots: Vec<NamedKeyswitch>) -> Result<(), ValueError> {
         let slots: Vec<Option<NamedKeyswitch>> = slots

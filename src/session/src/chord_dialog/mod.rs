@@ -22,10 +22,9 @@ pub struct ChordChoice {
     pub doubling: Option<String>,
 }
 
-/// What the dialog offers: its title, the qualities with their names, the inversions and the doublings.
+/// What the window offers: the qualities with their names, the inversions and the doublings.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ChordOffer {
-    pub title: String,
     pub qualities: Vec<Option<String>>,
     pub quality_names: Vec<String>,
     pub inversions: Vec<Option<i64>>,
@@ -81,11 +80,6 @@ impl ChordPicker {
             first: current,
             offer,
         }
-    }
-
-    /// The dialog's title.
-    pub fn title(&self) -> &str {
-        &self.offer.title
     }
 
     /// The list the cursor is on.

@@ -229,7 +229,8 @@ impl CommandDispatcher {
     }
 
     /// Perform an action of a command, pressed with a key or chosen without one. A key of a mode of the sidebar goes to
-    /// its list, and its button opens the list or closes it.
+    /// its list, and its button opens the list or closes it; the key of Back closes what is topmost in a window of
+    /// settings, and its button, the window's X, the whole window.
     fn perform_action(
         host: &mut impl CommandHost,
         command: Command,
@@ -249,6 +250,11 @@ impl CommandDispatcher {
             }
             CommandAction::Navigate(Move::Mode(mode)) if key.is_none() => {
                 host.session().navigation.press_mode_button(mode);
+            }
+            CommandAction::Navigate(Move::Back)
+                if key.is_none() && host.session().has_settings_window() =>
+            {
+                host.session().close_dialog();
             }
             CommandAction::Navigate(to) => host.navigate(to, step_by(key)),
             CommandAction::Playback(request) if host.session().is_on(request) => {

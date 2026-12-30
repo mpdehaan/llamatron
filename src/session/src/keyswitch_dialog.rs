@@ -1,10 +1,10 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Keyswitch dialog, which picks the keyswitch slots a step of a pattern presses, shared by every front end: the
-//! slots of the instrument playing the pattern, each with its name and note as every keyswitch dialog lists them
-//! (`KeyswitchSlots`), those picked, and the cursor; the keys that move it and flip a slot, and the step it writes once
-//! answered YES.
+//! The Keyswitch window, a window of settings that picks the keyswitch slots a step of a pattern presses, shared by every
+//! front end: the slots of the instrument playing the pattern, each with its name and note as every keyswitch dialog
+//! lists them (`KeyswitchSlots`), those picked, and the cursor; the keys that move it and flip a slot, and the step
+//! written as each slot flips.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
@@ -18,10 +18,9 @@ use llamatron_model::objects::pattern::keyswitches::{
 };
 use llamatron_model::objects::pattern::notes::value;
 use llamatron_model::objects::pattern::step_rows::{StepRows, StepWrite};
-use llamatron_strings::{fill, messages, named};
 
 use crate::input::key::Key;
-use crate::open_dialog::AnswerButton;
+use crate::open_dialog::WindowAfterKey;
 
 /// An instrument's keyswitch slots as a keyswitch dialog lists them: each slot's name and its note's text, where it has
 /// them.
@@ -55,14 +54,12 @@ impl KeyswitchSlots {
     }
 }
 
-/// The Keyswitch dialog open on a step of a pattern: its title, the line naming the instrument, its slots, the slots
-/// picked as it opened and now, the slot the cursor is on, and the pattern and step it writes to.
+/// The Keyswitch window open on a step of a pattern: the line naming the instrument, its slots, the slots picked, the
+/// slot the cursor is on, and the pattern and step it writes to.
 #[derive(Clone, Debug, PartialEq)]
 pub struct KeyswitchPicker {
-    title: String,
     instrument_text: String,
     slots: KeyswitchSlots,
-    first: Vec<usize>,
     picked: Vec<usize>,
     cursor: usize,
     pattern: String,
@@ -70,13 +67,45 @@ pub struct KeyswitchPicker {
 }
 
 impl KeyswitchPicker {
-    /// A key: Up and Down move the cursor, Space flips its slot, a digit flips that slot; YES for ENTER.
-    pub fn press(&mut self, key: Key) -> Option<AnswerButton> {
+    /// The window on a step of a pattern: the slots of the instrument playing it, from the track it was opened from where
+    /// it was; those the step presses picked. None where the set has no such pattern.
+    pub fn of(
+        document: &Document,
+        pattern: &str,
+        opened_track: Option<TrackId>,
+        step: usize,
+    ) -> Option<KeyswitchPicker> {
+        let picked = pressed_slots(document, pattern, step)?;
+        let (instrument, instrument_text) =
+            keyswitch_instrument(document.scope(), pattern, opened_track);
+        let keyswitches = instrument_keyswitches(document.scope(), instrument.as_deref());
+        Some(KeyswitchPicker {
+            instrument_text,
+            slots: KeyswitchSlots::new(&keyswitches),
+            picked,
+            cursor: 0,
+            pattern: pattern.to_string(),
+            step,
+        })
+    }
+
+    /// The window read again from the set, its cursor where it is; none where its pattern is no longer in the set.
+    pub(crate) fn reread(
+        &self,
+        document: &Document,
+        opened_track: Option<TrackId>,
+    ) -> Option<KeyswitchPicker> {
+        let read = KeyswitchPicker::of(document, &self.pattern, opened_track, self.step)?;
+        Some(KeyswitchPicker { cursor: self.cursor, ..read })
+    }
+
+    /// A key: Up and Down move the cursor, Space flips its slot, a digit flips that slot; ENTER closes the window.
+    pub fn press(&mut self, key: Key) -> WindowAfterKey {
         match key {
             Key::Up => self.move_cursor(-1),
             Key::Down => self.move_cursor(1),
             Key::Space => self.toggle_slot(self.cursor),
-            Key::Enter => return Some(AnswerButton::Yes),
+            Key::Enter => return WindowAfterKey::Closes,
             _ => {
                 if let Some(slot) =
                     key.character().and_then(|digit| Rational::parse_whole(&digit.to_string()).ok())
@@ -85,20 +114,15 @@ impl KeyswitchPicker {
                 }
             }
         }
-        None
+        WindowAfterKey::StaysOpen
     }
 
-    /// The dialog answered: YES gives back the slots picked as written to its step; NO, and YES with the slots the
-    /// dialog opened with, leave the step as it was.
-    pub fn answer(&self, answer: AnswerButton) -> Option<StepWrite> {
+    /// The slots picked as they are written to the window's step; none where the step presses them already.
+    pub(crate) fn unwritten(&self, document: &Document) -> Option<StepWrite> {
+        let pressed = pressed_slots(document, &self.pattern, self.step)?;
         let rows = StepRows::from_slots(self.picked.clone());
-        let is_written =
-            answer == AnswerButton::Yes && rows != StepRows::from_slots(self.first.clone());
-        is_written.then(|| StepWrite { name: self.pattern.clone(), step: self.step, rows })
-    }
-
-    pub fn title(&self) -> &str {
-        &self.title
+        let is_written = rows == StepRows::from_slots(pressed);
+        (!is_written).then(|| StepWrite { name: self.pattern.clone(), step: self.step, rows })
     }
 
     /// The line naming the instrument whose slots are offered, or saying why none is known.
@@ -140,32 +164,11 @@ impl KeyswitchPicker {
     }
 }
 
-/// The Keyswitch dialog on a step of a pattern: the slots of the instrument playing it, from the track it was
-/// opened from where it was; those the step presses picked.
-pub fn step_keyswitch_dialog(
-    document: &Document,
-    pattern: &str,
-    opened_track: Option<TrackId>,
-    step: usize,
-) -> KeyswitchPicker {
-    let (instrument, instrument_text) =
-        keyswitch_instrument(document.scope(), pattern, opened_track);
-    let keyswitches = instrument_keyswitches(document.scope(), instrument.as_deref());
-    let written = document
-        .setlist()
-        .pattern(pattern)
-        .and_then(|held| value(held, PatternRowWords::KEYSWITCH, step).and_then(Data::as_list));
-    let picked: Vec<usize> = written.map_or(Vec::new(), |slots| {
+/// The keyswitch slots a step of a pattern presses; none where the set has no such pattern.
+fn pressed_slots(document: &Document, pattern: &str, step: usize) -> Option<Vec<usize>> {
+    let pattern = document.setlist().pattern(pattern)?;
+    let pressed = value(pattern, PatternRowWords::KEYSWITCH, step).and_then(Data::as_list);
+    Some(pressed.map_or(Vec::new(), |slots| {
         slots.iter().filter_map(|slot| slot.as_whole().map(|slot| slot as usize)).collect()
-    });
-    KeyswitchPicker {
-        title: named(messages::MSG_KEYSWITCH_DIALOG_TITLE, &[(fill::STEP, (step + 1).into())]),
-        instrument_text,
-        slots: KeyswitchSlots::new(&keyswitches),
-        first: picked.clone(),
-        picked,
-        cursor: 0,
-        pattern: pattern.to_string(),
-        step,
-    }
+    }))
 }

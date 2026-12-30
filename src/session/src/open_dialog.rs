@@ -2,8 +2,9 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The dialog shown over the page, the only one, and every input to it: a dialog of its own (Help on a tab, a notice, a
-//! pattern's step dialog) or else the prompt waiting; its keys, a click on the place of it the view found under the
-//! pointer, and its answers, ESC closing it one layer at a time; the reply to the prompt handed back to be answered.
+//! window of settings) or else the prompt waiting; its keys, a click on the place of it the view found under the
+//! pointer, and its answers, ESC closing it one layer at a time; the reply to the prompt handed back to be answered. A
+//! window of settings has no answers: each change in it is written to the set at once, and closing it cancels nothing.
 
 use std::ops::Range;
 
@@ -24,8 +25,8 @@ use crate::chord_dialog::step::ChordStep;
 use crate::commands::dispatcher::{place_round, BACK_ONE, ON_ONE};
 use crate::exporting::ProgressDialog;
 use crate::input::key::Key;
-use crate::keyswitch_dialog::{step_keyswitch_dialog, KeyswitchPicker};
-use crate::keyswitch_map::{KeyswitchMap, MapColumn};
+use crate::keyswitch_dialog::KeyswitchPicker;
+use crate::keyswitch_map::{KeyswitchMap, MapPlace};
 use crate::prompts::{CursorAfter, PromptState, Reply};
 use crate::set_session::SetSession;
 use crate::settings_dialog::SettingsDialog;
@@ -33,9 +34,9 @@ use crate::settings_dialog::SettingsDialog;
 /// Help's tabs in their order.
 pub const HELP_TABS: [TabName; 2] = [HELP_KEYS, ABOUT];
 
-/// A dialog open of its own, over the prompt's: Help on a tab, a notice, a pattern's step dialog, the Chord dialog or
-/// the Keyswitch dialog, an instrument's Keyswitch Map, a dialog of an object's settings, such as Import MIDI, or how
-/// far an export has got.
+/// A dialog open of its own, over the prompt's: Help on a tab, a notice, a window of settings (a pattern's step's Chord
+/// or Keyswitch, an instrument's Keyswitch Map), a dialog that fills in an object's settings, such as Import MIDI, or
+/// how far an export has got.
 #[derive(Clone, Debug, PartialEq)]
 pub enum OpenDialog {
     Help(TabName),
@@ -45,6 +46,37 @@ pub enum OpenDialog {
     KeyswitchMap(Box<KeyswitchMap>),
     Settings(Box<SettingsDialog>),
     Progress(ProgressDialog),
+}
+
+impl OpenDialog {
+    /// Whether it is a window of settings: each change in it applies at once, so that it has no OK and no Cancel, and
+    /// whatever closes it cancels nothing.
+    pub fn is_settings_window(&self) -> bool {
+        match self {
+            OpenDialog::Chord(_) | OpenDialog::Keyswitch(_) | OpenDialog::KeyswitchMap(_) => true,
+            OpenDialog::Help(_)
+            | OpenDialog::Notice(_)
+            | OpenDialog::Settings(_)
+            | OpenDialog::Progress(_) => false,
+        }
+    }
+
+    /// Whether Undo and Redo act while it is open: where it changes settings and none of its boxes is open, whose text
+    /// takes the keys as its own.
+    pub fn takes_history_steps(&self) -> bool {
+        match self {
+            OpenDialog::Settings(dialog) => dialog.typed().is_none(),
+            OpenDialog::KeyswitchMap(map) => map.typed_name().is_none(),
+            _ => self.is_settings_window(),
+        }
+    }
+}
+
+/// What a key does to a window of settings besides changing what is in it: the window stays open, or it closes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WindowAfterKey {
+    StaysOpen,
+    Closes,
 }
 
 /// An answer button of a dialog: YES (or OK) and NO (or Cancel).
@@ -65,7 +97,7 @@ impl AnswerButton {
 }
 
 /// A place of the dialog shown under the pointer, as the view found it: a tab of its row of tabs, a row of a picker, a
-/// row of a list of the Chord dialog or of its fly-out, a slot of the Keyswitch dialog, a slot's cell of the Keyswitch
+/// row of a list of the Chord window or of its fly-out, a slot of the Keyswitch window, a slot's cell of the Keyswitch
 /// Map clicked once or twice, a key of its note picker by its pitch class, a settings dialog's field by its setting
 /// clicked once or twice, or elsewhere on a drawn dialog's drawing.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -75,8 +107,8 @@ pub enum DialogSpot {
     ChordRow(ChordList, usize),
     FlyoutRow(usize),
     Slot(usize),
-    MapCell(usize, MapColumn),
-    OpenMapCell(usize, MapColumn),
+    MapCell(MapPlace),
+    OpenMapCell(MapPlace),
     NoteKey(i64),
     Field(SettingId),
     OpenField(SettingId),
@@ -123,27 +155,79 @@ impl SetSession {
         self.dialog = Some(dialog);
     }
 
-    /// Close the dialog of its own open; the Chord dialog puts its chord back, as NO does.
+    /// Whether a window of settings is open.
+    pub fn has_settings_window(&self) -> bool {
+        self.dialog.as_ref().is_some_and(OpenDialog::is_settings_window)
+    }
+
+    /// Close the dialog of its own open. A window of settings cancels nothing: its changes are in the set already, and a
+    /// name being typed in the Keyswitch Map is given to its slot.
     pub fn close_dialog(&mut self) {
+        if let Some(OpenDialog::KeyswitchMap(map)) = self.dialog.as_mut() {
+            map.take_name();
+        }
+        self.write_settings_window();
         if let Some(OpenDialog::Chord(chord)) = self.dialog.take() {
-            chord.answer(self, AnswerButton::No);
+            chord.close(self);
         }
     }
 
-    /// Leave the dialog shown other than by its buttons or ESC, as a click beside it and the key that opened it do: it
-    /// closes as ESC closes it, but for an export's progress, which stays, so that no export is cancelled by accident.
+    /// Write what the Keyswitch window or the Keyswitch Map has to the set, where the set has something else, as one undo
+    /// step. The Chord window writes its chord itself.
+    fn write_settings_window(&mut self) {
+        match &self.dialog {
+            Some(OpenDialog::Keyswitch(picker)) => {
+                if let Some(write) = picker.unwritten(&self.document) {
+                    self.run(&WRITE_STEP, Request::new(Target::Step(write)));
+                }
+            }
+            Some(OpenDialog::KeyswitchMap(map)) => {
+                if let Some((instrument, slots)) = map.unwritten(&self.document) {
+                    self.write_keyswitch_map(&instrument, slots);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// Read the window of settings open again from the set, as after an undo, its cursor where it is; it closes where the
+    /// set no longer has what it edits.
+    pub(crate) fn reread_settings_window(&mut self) {
+        let opened = self.navigation.trail().top().opened_track();
+        let (document, open) = (&self.document, self.dialog.take());
+        self.dialog = match open {
+            Some(OpenDialog::Chord(chord)) => {
+                chord.reread(document).map(|chord| OpenDialog::Chord(Box::new(chord)))
+            }
+            Some(OpenDialog::Keyswitch(picker)) => {
+                picker.reread(document, opened).map(OpenDialog::Keyswitch)
+            }
+            Some(OpenDialog::KeyswitchMap(map)) => {
+                map.reread(document).map(|map| OpenDialog::KeyswitchMap(Box::new(map)))
+            }
+            other => other,
+        };
+    }
+
+    /// Leave the dialog shown other than by its buttons or ESC, as a click beside it and the key that opened it do: a
+    /// window of settings closes whole; any other closes as ESC closes it, but for an export's progress, which stays, so
+    /// that no export is cancelled by accident.
     pub fn leave_dialog(&mut self) -> Option<Reply> {
         if self.shown_progress().is_some() {
+            return None;
+        }
+        if self.has_settings_window() {
+            self.close_dialog();
             return None;
         }
         self.go_back()
     }
 
     /// ESC: close the topmost thing, one layer at a time: a drag under way, put back; an export under way, cancelled; the
-    /// Chord dialog's fly-out, the Keyswitch Map's note picker or name's box, a settings dialog's box, a dialog; a box of several lines left keeping
-    /// what it holds, the reply that answers it handed back with the cursor staying on its field (3502 A); the prompt
-    /// waiting, refused (a sound's trial on its picker stopped), a row picked up on the page, put back, then the page on
-    /// top, never Arrange.
+    /// Chord window's fly-out, the Keyswitch Map's note picker or name's box, a settings dialog's box, a dialog; a box of
+    /// several lines left with its text as typed, the reply that answers it handed back with the cursor staying on its
+    /// field (3502 A); the prompt waiting, refused (a sound's trial on its picker stopped), a row picked up on the page,
+    /// put back, then the page on top, never Arrange.
     pub fn go_back(&mut self) -> Option<Reply> {
         if self.is_dragging() {
             self.cancel_drag();
@@ -162,6 +246,7 @@ impl SetSession {
             _ => false,
         };
         if is_layer_closed {
+            self.write_settings_window();
             return None;
         }
         if self.dialog.is_some() {
@@ -184,36 +269,47 @@ impl SetSession {
         self.stop_sound_trial_left(reply)
     }
 
-    /// A key on the dialog shown: on Help, the keys that show another tab; on a pattern's step dialog, its own, ENTER
-    /// answering YES; on a settings dialog, its own, an edit it refuses shown; on the prompt's, its picker's or its
-    /// answer buttons' (`press_on_prompt`); nothing on a notice or an export's progress.
+    /// A key on the dialog shown: on Help, the keys that show another tab; on a window of settings, its own; on a settings
+    /// dialog, its own, an edit it refuses shown; on the prompt's, its picker's or its answer buttons'
+    /// (`press_on_prompt`); nothing on a notice or an export's progress.
     fn press_on_dialog(&mut self, key: Key) -> Option<Reply> {
-        if let Some(OpenDialog::Settings(dialog)) = self.dialog.as_mut() {
-            let pressed = dialog.press(key, self.document.scope())?;
-            return self.follow_dialog_press(&pressed);
-        }
-        let answer = match self.dialog.as_mut() {
+        match self.dialog.as_mut() {
             None => return self.press_on_prompt(key),
+            Some(OpenDialog::Settings(dialog)) => {
+                let pressed = dialog.press(key, self.document.scope())?;
+                return self.follow_dialog_press(&pressed);
+            }
             Some(OpenDialog::Help(shown)) => {
                 let at = HELP_TABS.iter().position(|tab| tab == shown).unwrap_or_default();
                 *shown = *HELP_TABS.get(stepped_tab(key, at, HELP_TABS.len())?)?;
-                return None;
             }
-            Some(OpenDialog::Keyswitch(picker)) => picker.press(key)?,
-            Some(OpenDialog::KeyswitchMap(map)) => map.press(key)?,
-            Some(OpenDialog::Chord(_)) => {
-                self.with_chord(|chord, session| chord.press(session, key)).flatten()?
+            Some(_) => self.press_on_settings_window(key),
+        }
+        None
+    }
+
+    /// A key on the window of settings open: what it changes is written to the set, and the window closes where the key
+    /// closes it; nothing where none is open.
+    fn press_on_settings_window(&mut self, key: Key) {
+        let after = match self.dialog.as_mut() {
+            Some(OpenDialog::Keyswitch(picker)) => picker.press(key),
+            Some(OpenDialog::KeyswitchMap(map)) => {
+                map.press(key);
+                WindowAfterKey::StaysOpen
             }
-            Some(OpenDialog::Notice(_) | OpenDialog::Settings(_) | OpenDialog::Progress(_)) => {
-                return None
-            }
+            _ => self
+                .with_chord(|chord, session| chord.press(session, key))
+                .unwrap_or(WindowAfterKey::StaysOpen),
         };
-        self.answer_with(answer)
+        self.write_settings_window();
+        if after == WindowAfterKey::Closes {
+            self.close_dialog();
+        }
     }
 
     /// A key on the prompt's dialog: on its picker, one that types its search, else one that moves its cursor or
     /// chooses; on a question or a box, Left and Right put the cursor on YES and NO, and ENTER answers with it; Tab
-    /// leaves a box of several lines keeping what it holds, the cursor moving on to the next field (3502 A).
+    /// leaves a box of several lines with its text as typed, the cursor moving on to the next field (3502 A).
     fn press_on_prompt(&mut self, key: Key) -> Option<Reply> {
         let Some(choices) = self.prompt_choices() else {
             let state = self.prompt.as_mut()?;
@@ -245,9 +341,10 @@ impl SetSession {
     }
 
     /// A click on the place of the dialog shown the view found under the pointer: a tab shown, a picker's row chosen, a
-    /// slot flipped, a chord list's row or the fly-out's taken as the Chord dialog takes it, a Keyswitch Map's cell
-    /// stood on or opened, its note picker's key taken, or a settings dialog's field clicked as a settings page's is; a
-    /// click elsewhere, none, leaves the dialog (`leave_dialog`), as a click on the glass round it does (2559).
+    /// slot flipped, a chord list's row or the fly-out's taken as the Chord window takes it, the cursor put on a Keyswitch
+    /// Map's cell or the cell opened, its note picker's key taken, or a settings dialog's field clicked as a settings
+    /// page's is; what a click changes in a window of settings is written to the set; a click elsewhere, none, leaves the
+    /// dialog (`leave_dialog`), as a click on the glass round it does (2559).
     fn click_on_dialog(&mut self, spot: Option<DialogSpot>) -> Option<Reply> {
         let Some(spot) = spot else {
             return self.leave_dialog();
@@ -268,11 +365,11 @@ impl SetSession {
             (Some(OpenDialog::Keyswitch(picker)), DialogSpot::Slot(slot)) => {
                 picker.toggle_slot(slot);
             }
-            (Some(OpenDialog::KeyswitchMap(map)), DialogSpot::MapCell(slot, column)) => {
-                map.click_cell(slot, column);
+            (Some(OpenDialog::KeyswitchMap(map)), DialogSpot::MapCell(place)) => {
+                map.click_cell(place);
             }
-            (Some(OpenDialog::KeyswitchMap(map)), DialogSpot::OpenMapCell(slot, column)) => {
-                map.open_cell(slot, column);
+            (Some(OpenDialog::KeyswitchMap(map)), DialogSpot::OpenMapCell(place)) => {
+                map.open_cell(place);
             }
             (Some(OpenDialog::KeyswitchMap(map)), DialogSpot::NoteKey(pitch_class)) => {
                 map.click_note_key(pitch_class);
@@ -285,6 +382,7 @@ impl SetSession {
             }
             _ => {}
         }
+        self.write_settings_window();
         None
     }
 
@@ -300,24 +398,12 @@ impl SetSession {
         self.stop_sound_trial_left(reply)
     }
 
-    /// The dialog shown answered with a button, which closes it: the Chord dialog keeps its chord or puts it back; YES
-    /// on the Keyswitch dialog writes its slots to its step, OK on the Keyswitch Map its slots to its instrument, a
-    /// settings dialog's own as `answer_settings` says; on the prompt's question or box YES is the
-    /// reply and NO refuses it; a picker takes no such answer.
+    /// The dialog shown answered with a button, which closes it: a settings dialog as `answer_settings` says; on the
+    /// prompt's question or box YES is the reply and NO refuses it; a picker and a dialog with no answers take no such
+    /// answer.
     pub(crate) fn answer_with(&mut self, button: AnswerButton) -> Option<Reply> {
         match self.dialog.take() {
             Some(OpenDialog::Settings(dialog)) => return self.answer_settings(dialog, button),
-            Some(OpenDialog::Chord(chord)) => chord.answer(self, button),
-            Some(OpenDialog::Keyswitch(picker)) => {
-                if let Some(write) = picker.answer(button) {
-                    self.run(&WRITE_STEP, Request::new(Target::Step(write)));
-                }
-            }
-            Some(OpenDialog::KeyswitchMap(map)) => {
-                if let Some((instrument, slots)) = map.answer(button) {
-                    self.write_keyswitch_map(&instrument, slots);
-                }
-            }
             Some(other) => self.dialog = Some(other),
             None if self.prompt_choices().is_some() => {}
             None if button == AnswerButton::Yes => return self.prompt.as_ref().map(|_| Reply::Yes),
@@ -344,7 +430,7 @@ impl SetSession {
         Some(Reply::Applied(Box::new(outcome?)))
     }
 
-    /// Something done to the Chord dialog open with the session it writes its chord to; none where it is not open.
+    /// Something done to the Chord window open with the session it writes its chord to; none where it is not open.
     fn with_chord<T>(
         &mut self,
         act: impl FnOnce(&mut ChordDialog, &mut SetSession) -> T,
@@ -361,19 +447,20 @@ impl SetSession {
         Some(done)
     }
 
-    /// Open the Chord dialog on a pattern's step, its cursor on a list, where the set has that pattern.
+    /// Open the Chord window on a pattern's step, its cursor on a list, where the set has that pattern.
     pub fn pick_chord(&mut self, step: ChordStep, opens_on: ChordList) {
         if let Some(chord) = ChordDialog::of(&self.document, step, opens_on) {
             self.open_dialog(OpenDialog::Chord(Box::new(chord)));
         }
     }
 
-    /// Open the Keyswitch dialog on a step of a pattern, its slots those of the instrument of the track whose clip opened
-    /// the pattern's page, where one did, as the text UI found them.
+    /// Open the Keyswitch window on a step of a pattern, its slots those of the instrument of the track whose clip opened
+    /// the pattern's page, where one did; nothing where the set has no such pattern.
     pub fn pick_keyswitches(&mut self, pattern: &str, step: usize) {
         let opened = self.navigation.trail().top().opened_track();
-        let picker = step_keyswitch_dialog(&self.document, pattern, opened, step);
-        self.open_dialog(OpenDialog::Keyswitch(picker));
+        if let Some(picker) = KeyswitchPicker::of(&self.document, pattern, opened, step) {
+            self.open_dialog(OpenDialog::Keyswitch(picker));
+        }
     }
 
     /// A text typed or pasted into the box of the dialog shown: the Keyswitch Map's slot being renamed, a settings

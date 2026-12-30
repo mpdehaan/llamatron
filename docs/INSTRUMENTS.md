@@ -253,15 +253,16 @@ own map, or an empty one.
 
 | Key | What it does |
 | --- | --- |
-| Up, Down | Move over the ten slots, and down to OK and Cancel |
-| Left, Right | Move between a slot's name and its note, or between the buttons |
-| `N` | Types the slot's name in a box. `ENTER` takes the name, and `ESC` drops it. |
+| Up, Down | Move over the ten slots |
+| Left, Right | Move between a slot's name and its note |
+| `N` | Types the slot's name in a box. `ENTER` takes the name. |
 | `ENTER` | Opens the note picker on the slot. There Left and Right move a semitone, Up and Down an octave, and `ENTER` takes the note. |
 | `Bksp` | Empties the slot |
-| OK | Writes the map |
-| Cancel, `ESC` | Leaves the map as it was |
+| `ESC` | Closes the window |
 
 A click puts the cursor on a slot's name or note, and a double click opens it.
+Each change is made at once, and `Ctrl+Z` undoes it. The X, or a click outside
+the window, also closes it.
 
 ### How Keyswitches Play
 

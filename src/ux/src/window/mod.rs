@@ -356,6 +356,7 @@ impl UiWindow {
             UiUserInput::Action(chosen) => self.act(chosen.action),
             UiUserInput::SecondClick(chosen) => self.act_on_second_click(chosen.action),
             UiUserInput::Pointer(press) => self.point(&press),
+            UiUserInput::Outside(press) => self.press_outside(&press),
             UiUserInput::Region(UiRegionClick { region })
             | UiUserInput::ButtonRegion(UiRegionClick { region }) => self.click_region(region),
             UiUserInput::Drag(step) => self.drag(&step),
@@ -368,8 +369,12 @@ impl UiWindow {
         }
     }
 
-    /// A click on a region leaves what is open over the page, else gives the region the keys.
+    /// A click on a region leaves what is open over the page, else gives the region the keys; it does nothing over a window
+    /// of settings, which is still open only after a press on a button that leaves it so.
     fn click_region(&mut self, region: KeyRegion) {
+        if self.session.has_settings_window() {
+            return;
+        }
         if self.has_subwindow() {
             self.leave_dialog();
         } else if region.is_in_sidebar() {
@@ -590,8 +595,8 @@ impl UiWindow {
         }
     }
 
-    /// The sidebar's row whose page is the one on the glass, opened from the sidebar, which shows in reverse video wherever
-    /// the list's cursor is; none where the list shows no such row.
+    /// The sidebar's row whose page is the one on the glass, opened from the sidebar, which is lit wherever the list's
+    /// cursor is; none where the list shows no such row.
     fn shown_sidebar_row(&self, sidebar: &UiSidebarDescription) -> Option<UiTargetId> {
         let shown_page = self.session.navigation.trail().top();
         let PageAddress::Item { mode, name } = &shown_page.address else {

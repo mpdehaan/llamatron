@@ -83,7 +83,7 @@
 
 .song-name:hover,
 .song-list:hover {
-  background: var(--lit-fill);
+  background: var(--hover-fill);
 }
 
 /* The bar's buttons are their icons alone, their words under the pointer. Those of a group touch, one outline between
@@ -139,8 +139,12 @@
 }
 
 /* While something plays, Play's triangle glows, its button as Stop's beside it. */
-.top-bar .bar-button[data-action='Play'].lit:not(:hover) {
+.top-bar .bar-button[data-action='Play'].lit {
   background: var(--button-fill);
+}
+
+.top-bar .bar-button[data-action='Play'].lit:hover {
+  background: var(--hover-fill);
 }
 
 .top-bar .bar-button[data-action='Play'].lit .icon {
@@ -197,7 +201,7 @@
   height: var(--context-place-height);
 }
 
-/* A place filled, shaded as a clip of Arrange is; the one whose page is shown has the fill of a button that is on. */
+/* A place filled, shaded as a clip of Arrange is. */
 .context-cell {
   display: flex;
   align-items: center;
@@ -210,8 +214,8 @@
   cursor: pointer;
 }
 
-:is(.llama, .context-cell):is(:hover, .shown) {
-  background: var(--lit-fill);
+:is(.llama, .context-cell):hover:not(.shown) {
+  background: var(--hover-fill);
 }
 
 .context-cell > .icon {
@@ -324,7 +328,7 @@
 }
 
 /* The box the list is filtered by, as wide as the list in every mode, outlined in the glass's ink (LCD.8); while the
-   keys are in it, it takes the cursor's heavy outline inside its own, as the row under the keys' cursor does. */
+   keys are in it, it takes the cursor's heavy outline inside its own. */
 .filter {
   flex-shrink: 0;
   height: var(--filter-height);
@@ -338,8 +342,7 @@
   font: inherit;
 }
 
-.filter:focus,
-.sidebar-list .table-row.cursor {
+.filter:focus {
   box-shadow: var(--cursor-line);
 }
 
@@ -375,22 +378,14 @@
   padding: 0 var(--sidebar-row-room);
 }
 
-/* The row whose page was opened from the list, in reverse video; the keys' cursor on it has its outline in the color of
-   its words. */
-.sidebar-list .table-row.chosen {
-  background: var(--glass-ink);
-  color: var(--light-ink);
-}
-
-.sidebar-list .table-row.chosen.cursor {
-  box-shadow: inset 0 0 0 var(--cursor-outline) var(--light-ink);
-}
-
 /* A group's heading in the list, "▾ BEATS" open or "▸ TUNES" folded (LCD.8): its title in capitals from the row's left
    edge over the mark's cell, so that the group's rows are indented under it, shaded lighter than the glass. */
 .sidebar-list .table-row.group-heading {
-  background: var(--header-tint);
   text-transform: uppercase;
+}
+
+.sidebar-list .table-row.group-heading:not(.cursor) {
+  background: var(--header-tint);
 }
 
 /* Every heading after the first is a blank line under the group above it (the user, 2026-12-18), no more, so that every
@@ -475,5 +470,5 @@
 }
 
 .legend-square:hover {
-  background: var(--lit-fill);
+  background: var(--hover-fill);
 }

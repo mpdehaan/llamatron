@@ -26,8 +26,8 @@ pub const VALUE_GAP_CELLS: u32 = 1;
 /// The text UI's header over a pattern's drawing: its indent from the drawing's left, and the gap between its columns.
 pub const HEADER_INDENT_CELLS: u32 = 2;
 pub const HEADER_GAP_CELLS: u32 = 3;
-/// A toggle's square, large enough to click and to see its mark.
-pub const TOGGLE_CELLS: u32 = 2;
+/// The room of a toggle switch, which the page's style sheet draws in pixels, its width no more than these.
+pub const TOGGLE_CELLS: u32 = 4;
 /// The segments a gauge is drawn in, and the cells they take together.
 pub const GAUGE_SEGMENTS: u32 = 20;
 pub const GAUGE_CELLS: u32 = 15;

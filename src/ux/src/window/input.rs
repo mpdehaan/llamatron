@@ -11,17 +11,18 @@ use ts_rs::TS;
 
 use crate::window::targets::UiTargetId;
 
-/// One input: a key, a click or a drag on a target, a click on a region where nothing is to be clicked, the region of a
-/// button clicked, sent before the button's action, text typed into a target, an action chosen from the menu bar or a
-/// button, the second click of a double click on a button, its first having chosen its action, a file dropped on the
-/// window, a file chosen in the system's chooser, the room the page's glass has for a drawing, the rows of
-/// a drawing scrolled by the wheel or by its scroll bar, the top bar's buttons the window is too narrow to show, or the
-/// window's close button.
+/// One input: a key, a click or a drag on a target, a press outside the window of settings open, sent before what the
+/// press does itself, a click on a region where nothing is to be clicked, the region of a button clicked, sent before
+/// the button's action, text typed into a target, an action chosen from the menu bar or a button, the second click of a
+/// double click on a button, its first having chosen its action, a file dropped on the window, a file chosen in the
+/// system's chooser, the room the page's glass has for a drawing, the rows of a drawing scrolled by the wheel or by its
+/// scroll bar, or the window's close button.
 #[derive(Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(tag = "kind", deny_unknown_fields)]
 pub enum UiUserInput {
     Key(UiKeyStroke),
     Pointer(UiPointerPress),
+    Outside(UiOutsidePress),
     Region(UiRegionClick),
     ButtonRegion(UiRegionClick),
     Drag(UiDragStep),
@@ -74,6 +75,14 @@ pub struct UiRowsScroll {
 #[serde(deny_unknown_fields)]
 pub struct UiChosenAction {
     pub action: Command,
+}
+
+/// A press of the pointer outside the window of settings open, with the action of the button it is on, where it is on
+/// one.
+#[derive(Deserialize, TS, Clone, Copy, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct UiOutsidePress {
+    pub button_action: Option<Command>,
 }
 
 /// A key as the web engine names it, with the modifiers held, and whether it comes again from being held down.

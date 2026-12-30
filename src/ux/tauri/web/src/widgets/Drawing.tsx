@@ -5,7 +5,7 @@
 // than the room it has. Each run of its text takes the class of the role it plays, which the style sheet gives its look:
 // a cell that can hold no value filled, a value given from elsewhere in the unlit ink, dim text in
 // the ink at half strength; and while the page's cursor is in it, the drawing is the cursor's one place and the cells
-// its own cursor covers are inverted, as the tracker draws them. Its lines take the height of their kind: a line of text,
+// its own cursor covers are lit and outlined. Its lines take the height of their kind: a line of text,
 // or a taller row notes stand on as bars. A value the drawing names a cell for, such as a grid
 // step's, is centered across its cell's whole width, finer than a character. Its lines, boxes and paths, such as the piano roll's
 // notes and its cursor's outline, are a layer of shapes under the text, placed in dots, cell for cell.

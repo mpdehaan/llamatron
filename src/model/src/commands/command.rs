@@ -476,7 +476,8 @@ static DEFINITIONS: [(Command, CommandDefinition); 103] = [
         Command::Play,
         everywhere(ActionTitle::PLAY, Some(Icon::Play), &Playback(Play))
             .when(Decided(play))
-            .keyed_when(Fact::FromScene),
+            .keyed_when(Fact::FromScene)
+            .in_dialog_when(Fact::SettingsWindowOpen),
     ),
     (
         Command::Listen,
@@ -492,7 +493,8 @@ static DEFINITIONS: [(Command, CommandDefinition); 103] = [
     (
         Command::Stop,
         everywhere(ActionTitle::STOP, Some(Icon::Stop), &Playback(Stop))
-            .on_second_click(&Navigate(FirstStep)),
+            .on_second_click(&Navigate(FirstStep))
+            .in_dialog_when(Fact::SettingsWindowOpen),
     ),
     (
         Command::Silence,
@@ -936,11 +938,23 @@ impl Command {
         }
     }
 
-    /// Whether the command waits for the dialog open over the page to close, or the row picked up to be dropped: every one does that the dialog does not
-    /// offer and that does not act over every dialog, such as Silence.
+    /// The fact that lets the command act while a dialog is open over the page, where one does.
+    fn in_dialog_fact(self) -> Option<Fact> {
+        self.definition().and_then(|definition| definition.in_dialog)
+    }
+
+    /// Whether the command waits for the dialog open over the page to close, or the row picked up to be dropped: every
+    /// one does that the dialog does not offer and that does not act over every dialog, such as Silence.
     pub fn is_behind_dialog(self, context: &CommandContext) -> bool {
-        let in_dialog = self.definition().and_then(|definition| definition.in_dialog);
-        context.has(Fact::KeysTaken) && !in_dialog.is_some_and(|fact| context.has(fact))
+        let is_offered = self.in_dialog_fact().is_some_and(|fact| context.has(fact));
+        context.has(Fact::KeysTaken) && !is_offered
+    }
+
+    /// Whether a window of settings closes as the command's button, outside it, is pressed, before the command acts: not
+    /// for one that acts beside such a window, nor for Back, which closes the window itself.
+    pub fn closes_settings_window(self) -> bool {
+        let is_beside_window = self.in_dialog_fact() == Some(Fact::SettingsWindowOpen);
+        !is_beside_window && !matches!(self.action(), Some(Navigate(Back)))
     }
 
     /// Whether a click on the page does what the command does where the person is, as one on a dropdown does what

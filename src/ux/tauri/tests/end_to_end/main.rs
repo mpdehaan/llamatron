@@ -366,8 +366,8 @@ pub enum UiDoorStep {
 }
 
 /// What the subwindow shows: its title (a dropdown's, the words of what it opened from), its shown rows' words,
-/// whether it stands where it belongs (a dropdown next to what it opened from, a dialog boxed inside the page's glass),
-/// its size in the page's pixels, and the problems of each text it shows cut (layout rule 16).
+/// whether it is where it belongs (a dropdown next to what it opened from, a dialog centered on the window's glass), its
+/// size in the page's pixels, and the problems of each text it shows cut (layout rule 16).
 #[cfg(test)]
 #[derive(Deserialize, Debug)]
 pub struct UiSubwindowShown {

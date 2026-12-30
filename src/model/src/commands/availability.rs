@@ -48,6 +48,7 @@ pub enum Fact {
     CanCancel,
     NoticeOpen,
     OnDialogSettings,
+    SettingsWindowOpen,
     CanGoBack,
     LegendShown,
     HasJump,

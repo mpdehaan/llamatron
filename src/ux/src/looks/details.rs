@@ -693,7 +693,7 @@ fn control_of(row: &ResolvedRow, shown: ValueText) -> UiFieldControl {
 }
 
 /// The cells a field's value takes at its widest: its value with its source, or any of its picker's choices; an area of
-/// text its own columns, whatever its lines contain; a switch its square with its source; a gauge its segments, the room
+/// text its own columns, whatever its lines contain; a switch its room with its source; a gauge its segments, the room
 /// its column gives the texts beside its gauges, and its source.
 fn widest_value(field: &UiFieldDescription, gauge_text: UiGaugeTextCells) -> u32 {
     let shown = shown_value_cells(field);

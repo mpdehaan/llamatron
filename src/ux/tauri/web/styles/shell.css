@@ -45,7 +45,7 @@ body {
 }
 
 /* Every button on the glass, wherever it is, drawn exactly as a tab is: its word in the label type in a box a shade
-   lighter than the glass, lighter still under the pointer and in reverse video under the keys' cursor. */
+   lighter than the glass, a little lighter under the pointer, and lightest while it is on. */
 .bar-button {
   display: flex;
   align-items: center;
@@ -65,12 +65,7 @@ body {
 }
 
 .bar-button:hover:not(.greyed, .loading) {
-  background: var(--lit-fill);
-}
-
-/* A button that is on, as that of the sidebar's open list is, lighter than the others, in no reverse video. */
-.bar-button.lit {
-  background: var(--lit-fill);
+  background: var(--hover-fill);
 }
 
 /* A button that does not apply or is idle, its word and box in a light tint of the ink. */
@@ -82,10 +77,6 @@ body {
 
 .bar-button.greyed {
   cursor: default;
-}
-
-.bar-button.cursor:not(.top-bar *) {
-  color: var(--light-ink);
 }
 
 /* The scroll mark, the one way every area that scrolls shows it (LCD.8, 3387 A): at the area's right edge, or under it
@@ -156,11 +147,21 @@ body {
   min-width: 0;
 }
 
-/* The page's glass round a dialog boxed inside it, left as it is, a click on which closes the dialog. */
+/* The page's glass round a dialog, left as it is, a click on which closes the dialog; over what the line over the page
+   tells, as the dialog on it may cover that. */
 .subwindow-shade {
   position: absolute;
   inset: 0;
-  z-index: 1;
+  z-index: 2;
+}
+
+/* Round a window of settings a click reaches what it is on, which does its own work as the window closes. */
+.subwindow-shade:has(> .settings-window) {
+  pointer-events: none;
+}
+
+.settings-window {
+  pointer-events: auto;
 }
 
 /* A dialog under the dropdown of its field takes no click but on its fields: any other goes to the glass around it. Each
@@ -173,11 +174,13 @@ body {
   pointer-events: auto;
 }
 
-/* Every dialog is a box drawn on the glass itself, centered on it, with a box's outline and shadow, in the glass's own
-   backlight. It is centered across by its margins rather than moved by half its
-   width, so that it may take the glass's whole room: a box placed from the glass's middle would have only half. */
+/* Every dialog is a box drawn on the glass, centered on the window, with a box's outline and shadow, in the glass's own
+   backlight. It is centered across by its margins rather than moved by half its width, so that it may take the glass's
+   whole room: a box placed from the glass's middle would have only half. Its room at its left and right is three of the
+   glass's cells (2478 B), and eight in the wide style, Help's (3098). */
 .subwindow {
-  position: absolute;
+  --subwindow-side: max(calc(3 * var(--glass-cell)), var(--chevron-margin));
+  position: fixed;
   top: 50%;
   left: 0;
   right: 0;
@@ -189,8 +192,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: var(--gap);
-  /* Three of the glass's cells of room at its left and right (2478 B); eight in the wide style, Help's (3098). */
-  padding: var(--glass-padding) max(calc(3 * var(--glass-cell)), var(--chevron-margin));
+  padding: var(--glass-padding) var(--subwindow-side);
   box-sizing: border-box;
   background: var(--glass-backlight);
   border: var(--box-outline);
@@ -202,7 +204,42 @@ body {
 }
 
 .subwindow.wide {
-  padding-inline: calc(8 * var(--glass-cell));
+  --subwindow-side: calc(8 * var(--glass-cell));
+}
+
+/* A window of settings: the plain color of the glass in a band around its outline, and its name in the middle of its
+   title bar, which reaches its edges, the X at the bar's right end in the bar's pale ink. */
+.settings-window {
+  padding-top: 0;
+  box-shadow: 0 0 0 var(--window-band) var(--glass-backlight);
+}
+
+.settings-window > .subwindow-head {
+  position: relative;
+  flex: none;
+  justify-content: center;
+  height: var(--window-title-height);
+  margin-inline: calc(-1 * var(--subwindow-side));
+  margin-bottom: var(--gap);
+  color: var(--pale-ink);
+}
+
+.settings-window .close-corner {
+  position: absolute;
+  right: calc((var(--window-title-height) - var(--window-close-size)) / 2);
+}
+
+.settings-window .close-corner .bar-button {
+  justify-content: center;
+  width: var(--window-close-size);
+  height: var(--window-close-size);
+  padding: 0;
+}
+
+.settings-window .close-corner .bar-button:not(:hover) {
+  border-color: currentColor;
+  background: none;
+  color: inherit;
 }
 
 .subwindow .glass {
@@ -372,7 +409,7 @@ body {
    (3120); the anchor's box, the glass's edge and the placed edge come from where they are drawn. */
 .dropdown {
   position: fixed;
-  z-index: 1;
+  z-index: 2;
   width: max-content;
   min-width: var(--anchor-width);
   max-width: var(--anchor-glass-right);

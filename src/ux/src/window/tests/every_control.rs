@@ -320,7 +320,7 @@ const SWITCH: UiUsedControl = UiUsedControl {
             UiOutcome::Shows(UiControlValue::On(true)),
         ),
         (
-            "its square clicked, which follows the click with Toggle",
+            "its switch clicked, which follows the click with Toggle",
             |reader, label| {
                 assert!(reader.click(label, UiClickCount::Single));
                 reader.send(choose(Command::Toggle));

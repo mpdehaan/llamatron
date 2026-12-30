@@ -22,6 +22,7 @@ import {
   SUBWINDOW,
   TOGGLE,
   TOP_BAR,
+  WINDOW_GLASS,
 } from '../classNames';
 import { LandingKindValues, type Role, RoleValues } from '../generated/descriptions';
 import { targetElement } from '../input';
@@ -267,8 +268,8 @@ export function contextBar(): (object | null)[] {
   });
 }
 
-/** A field on the glass by its label: the value it shows, whether a switch's square is on, and whether the status
- * shows a refusal. */
+/** A field on the glass by its label: the value it shows, whether its switch is on, and whether the status shows a
+ * refusal. */
 export function field(label: string): object {
   const rows = [...(shownGlass()?.querySelectorAll('.field') ?? [])];
   const row = rows.find((each) => each.querySelector('.label')?.textContent === label);
@@ -543,10 +544,17 @@ function subwindowUnderKeys(): HTMLElement | null {
   return document.querySelector<HTMLElement>(`.${DROPDOWN}`) ?? document.querySelector<HTMLElement>(`.${SUBWINDOW}`);
 }
 
+/** Whether two boxes have one middle, across and down, to a pixel. */
+function hasSameMiddle(one: DOMRect, other: DOMRect): boolean {
+  const across = one.left + one.right - other.left - other.right;
+  const down = one.top + one.bottom - other.top - other.bottom;
+  return Math.abs(across) * HALF < 1 && Math.abs(down) * HALF < 1;
+}
+
 /** The subwindow over the page, a dialog or a dropdown: its title (a dropdown's is the words of the thing it opened
- * from), its shown rows' words, its size, what of it shows cut (layout rule 16), and whether it stands where it
- * belongs: a dropdown just below or just above the thing it opened from, less than that thing's height away, lined up
- * with it, and at least as wide; a dialog boxed inside the page's glass. None where no subwindow is open. */
+ * from), its shown rows' words, its size, what of it shows cut (layout rule 16), and whether it is where it belongs: a
+ * dropdown just below or just above the thing it opened from, less than that thing's height away, lined up with it, and
+ * at least as wide; a dialog inside the window's glass, its middle at the glass's. None where no subwindow is open. */
 export function subwindow(): SubwindowShown | null {
   const frame = subwindowUnderKeys();
   if (!frame) {
@@ -558,9 +566,10 @@ export function subwindow(): SubwindowShown | null {
   const shown = { rows, width: box.width, height: box.height, cut: dialogTabsWhole() };
   const anchor = frame.dataset.anchor ? anchorOf(frame.dataset.anchor) : null;
   if (!frame.dataset.anchor || !anchor) {
-    const stack = document.querySelector(`.${GLASS_STACK}`)?.getBoundingClientRect();
-    const isBoxed = !frame.dataset.anchor && !!stack && isInside(box, stack) && !!frame.closest(`.${SHADE}`);
-    return { title: frame.querySelector('.subwindow-title')?.textContent ?? '', is_in_place: isBoxed, ...shown };
+    const glass = document.querySelector(`.${WINDOW_GLASS}`)?.getBoundingClientRect();
+    const isCentered = !!glass && isInside(box, glass) && hasSameMiddle(box, glass);
+    const isInPlace = isCentered && !frame.dataset.anchor && !!frame.closest(`.${SHADE}`);
+    return { title: frame.querySelector('.subwindow-title')?.textContent ?? '', is_in_place: isInPlace, ...shown };
   }
   const under = anchor.getBoundingClientRect();
   const isWithin = (gap: number) => gap >= 0 && gap < under.height;

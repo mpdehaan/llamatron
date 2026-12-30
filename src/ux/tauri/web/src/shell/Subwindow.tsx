@@ -1,14 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// A subwindow: a dialog drawn on the page's glass, centered over it, as a text screen draws a box, so that the window
+// A subwindow: a dialog drawn on the glass, centered on the window, as a text screen draws a box, so that the window
 // stays one piece of hardware: its title above its tabs, where it has them (Help's), and one of the looks and its
-// buttons, such as OK and Cancel, under it, closed by ESC or by those buttons, and by the button in its upper right
-// corner where it has one (Help's X);
-// or a dropdown, a box on the glass touching the thing it opened from, just below it, or above it where there is more room there, the page under it left
-// as it was, marked with the action that closes it once the pointer leaves both where Rust says leaving closes it. A
-// dialog's tabs not shown are drawn unseen under the one shown, so that the dialog keeps its largest tab's size. One
-// at a time, but for the dropdown of a dialog's field, which is over its dialog.
+// buttons, such as OK and Cancel, under it, closed by ESC or by those buttons, and by the X in its upper right corner
+// where it has one; a window of settings is a dialog with that X alone, whose name is in its title bar;
+// or a dropdown, a box on the glass touching the thing it opened from, just below it, or above it where there is more
+// room there, the page under it left as it was, marked with the action that closes it once the pointer leaves both where
+// Rust says leaving closes it. A dialog's tabs not shown are drawn unseen under the one shown, so that the dialog's size
+// is its largest tab's. One at a time, but for the dropdown of a dialog's field, which is over its dialog.
 import { DROPDOWN, GLASS_STACK, LEAVING, SONG_BUTTON, SUBWINDOW, WINDOW_GLASS } from '../classNames';
 import {
   type UiDropdownAnchor,
@@ -35,18 +35,21 @@ import { AREA_END, SCROLL_AREA } from '../widgets/scrolling';
 export const SHADE = 'subwindow-shade';
 /** The same while a dropdown is open from a field of the dialog: a click on the dialog closes the dropdown alone. */
 const UNDER_DROPDOWN = 'under-dropdown';
-/** The upper right corner of a dialog's title line, where the button that closes it stands, its icon alone (Help's X). */
+/** The upper right corner of a dialog's title line, where the X that closes it is, its icon alone. */
 const CLOSE_CORNER = 'close-corner';
+/** A window of settings, whose title bar is dark and which a press outside it closes. */
+export const SETTINGS_WINDOW = 'settings-window';
 /** A tab's look drawn unseen under the one shown, holding the dialog to its largest tab's size. */
 export const UNSEEN_TAB = 'unseen-tab';
 /** A dialog's box standing on its drawing's last line. */
 const ON_LAST_LINE = 'on-last-line';
 /** The line over a picker's list its search is typed on. */
 export const SEARCH_LINE = 'search-line';
-/** A dialog's class for the style of its margins: every dialog's plain ones, or Help's wide ones. */
+/** A dialog's class for its style: with plain margins, with Help's wide ones, or a window of settings. */
 const STYLE_CLASSES: Record<UiSubwindowStyle, string> = {
   [UiSubwindowStyleValues.Plain]: SUBWINDOW,
   [UiSubwindowStyleValues.Wide]: `${SUBWINDOW} wide`,
+  [UiSubwindowStyleValues.Settings]: `${SUBWINDOW} ${SETTINGS_WINDOW}`,
 };
 /** A subwindow open as a dialog, and one open as a dropdown. */
 type UiOpenDialog = Extract<UiSubwindowDescription, { state: typeof UiSubwindowDescriptionStates.Open }>;

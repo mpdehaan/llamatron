@@ -380,14 +380,18 @@ Everything on the display is drawn in its own ink and tints, its scanlines
 showing through all of it: labels and headings in the label font, values and
 lists in the number font. A button, a tab, a box of settings, a clip, a dropdown
 and a dialog are flat boxes with square corners, one outline and at most one
-small shadow. The buttons of a group touch. What is chosen or shown is in
-reverse video, its text nearly white. In a box of settings and on the tiles of a
-sound's parts, the cursor is a fill of that same light tint. A button that is on
-is filled with a much lighter shade of the display. Play and Stop have their own
-colors, and Play's triangle glows while something plays. A dropdown opens
-touching the field it opened from. A dialog has no button of its own in its
-corner and closes by ESC or by its own buttons. The display has no raised button,
-smooth panel or dimming.
+small shadow. The buttons of a group touch. What is on, chosen or shown, a tab
+included, is filled with a much lighter shade of the display. The cursor of the
+keys is a heavy outline, and in a list, a box of settings, a table and Arrange
+what it is on has that light fill too. A setting that is on or off is a switch
+with round ends and a round knob: at the right and light is on, at the left and
+black is off. Play and Stop have their own colors, and Play's triangle glows
+while something plays. A dropdown opens touching the field it opened from. A
+dialog closes by ESC or by its own buttons. A window of settings, such as the
+Keyswitch Map, has its name in the middle of a dark title bar, an X in place of
+buttons, and a band of the display's plain color around its outline; each change
+in it applies at once, and a click outside it closes it and does its own work.
+The display has no raised button, smooth panel or dimming.
 
 A clip on Arrange shows a picture of its pattern
 (`src/drawing/src/clip_picture.rs`), one shape whatever the number of notes. The

@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The drawn dialogs, a pattern's step's Chord dialog and Keyswitch dialog and an instrument's Keyswitch Map, each drawn
-//! on the glass as the text UI draws it, its cursor marked, a fly-out laid over it where one is open, with OK and Cancel
-//! at its foot; and the place of its drawing under the pointer.
+//! The drawn windows of settings, a pattern's step's Chord and Keyswitch windows and an instrument's Keyswitch Map, each
+//! drawn on the glass with its cursor marked and a fly-out laid over it where one is open; and the place of its drawing
+//! under the pointer.
 
 use llamatron_drawing::drawn::{Drawing, DOTS_ACROSS};
 use llamatron_drawing::pattern_grid::{frame, outline};
@@ -14,9 +14,8 @@ use llamatron_session::open_dialog::{DialogSpot, OpenDialog};
 use crate::description::details::UiDetailsDescription;
 use crate::description::drawing::UiDrawing;
 use crate::description::page::UiPageDescription;
-use crate::description::subwindow::{UiSubwindowDescription, UiSubwindowStyle};
+use crate::description::subwindow::UiSubwindowDescription;
 use crate::subwindows::chord::chord_spot;
-use crate::subwindows::confirmation::ok_cancel_buttons;
 use crate::subwindows::keyswitch::keyswitch_spot;
 use crate::subwindows::keyswitch_map::keyswitch_map_spot;
 use crate::window::input::{UiClickCount, UiPointerPress};
@@ -81,30 +80,26 @@ pub struct UiDrawnCursor {
     pub width: usize,
 }
 
-/// A dialog of a title that contains a drawing, its target, the cursor's outline around where it is drawn on it, as on
-/// the pattern's grids, and OK and Cancel under it.
-pub fn drawing_dialog(
-    title: &str,
+/// A window of settings of a name that contains a drawing, its target, and the cursor's outline around where it is drawn
+/// on it, as on the pattern's grids. The drawing is as wide wherever its cursor is, so that the window's size does not
+/// change as it moves.
+pub fn drawing_window(
+    name: &str,
     mut drawing: Drawing,
     target: UiTargetId,
     cursor: Option<&UiDrawnCursor>,
 ) -> UiSubwindowDescription {
     let dots = |column: usize| to_u32(column) * DOTS_ACROSS;
+    drawing.widen_to_shapes();
     drawing.primitives.extend(cursor.map(|cursor| {
         outline((dots(cursor.column), dots(cursor.column + cursor.width)), to_u32(cursor.line))
     }));
-    drawing.widen_to_shapes();
     let page = UiDetailsDescription {
         grid: Some(UiDrawing::new(Some(target), drawing)),
         cursor: Some(target),
         ..UiDetailsDescription::default()
     };
-    UiSubwindowDescription::dialog(
-        title,
-        UiSubwindowStyle::Plain,
-        UiPageDescription::Details(Box::new(page)),
-        ok_cancel_buttons(),
-    )
+    UiSubwindowDescription::settings_window(name, UiPageDescription::Details(Box::new(page)))
 }
 
 /// The place of a pattern's step dialog under the pointer, on its drawing: a row of the Chord dialog or of its fly-out,

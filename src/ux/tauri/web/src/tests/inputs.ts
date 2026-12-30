@@ -99,13 +99,13 @@ export async function doubleClick(text: string): Promise<object> {
   return { is_box_focused: document.activeElement?.classList.contains('dialog-box') ?? false };
 }
 
-/** A click on the square of the named switch: the field as it then shows. */
+/** A click on the switch of the named setting: the field as it then shows. */
 export async function clickToggle(label: string): Promise<object> {
-  const square = named(label)?.querySelector(`.${TOGGLE}`);
-  if (!square) {
+  const toggle = named(label)?.querySelector(`.${TOGGLE}`);
+  if (!toggle) {
     return { error: `no switch is named ${label}` };
   }
-  clickOn(square);
+  clickOn(toggle);
   await lastAnswer;
   await painted();
   return field(label);

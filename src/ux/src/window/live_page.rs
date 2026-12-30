@@ -8,7 +8,7 @@
 //! Next tab's Tab and Shift+Tab show the tab after or before; ENTER and a click on a choice field open its picker where
 //! its choices are known; ENTER and a double click on a row of a clip's patterns open that pattern. On a field, `[` and
 //! `]` step it, `Bksp` clears it, digits type a number, a click with the secondary button does what `Bksp` does, ENTER,
-//! Space or a click on its square (the page's Toggle) flips a switch, ENTER and a double click on a gauge open the box a
+//! Space or a click on it (the page's Toggle) flips a switch, ENTER and a double click on a gauge open the box a
 //! value is typed in, and a drag moves a gauge (`field_edit`). The type of a part whose tile shows it, as a filter's, is
 //! a field too: a click on it shows the part's settings and opens its picker, the cursor on the tile, where the same keys
 //! change it. A click on a section's heading opens or closes it.

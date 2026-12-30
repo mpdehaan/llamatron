@@ -1,10 +1,10 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// A row of tabs drawn on the glass itself: the chosen one inverted, the others outlined, a gap before each group, each
-// with its icon, where it has one, before its name, and the toggle of a tab that switches something on. Tabs that do
-// not fit the glass never wrap: the row shows the run of whole tabs that fits, as a column group shows its columns,
-// each other tab hidden whole, never cut at either end, the tab under the cursor or else the chosen one kept in the run,
+// A row of tabs drawn on the glass itself: the chosen one lit, a gap before each group, each with its icon, where it has
+// one, before its name, and the toggle of a tab that switches something on. Tabs that do not fit the glass never wrap:
+// the row shows the run of whole tabs that fits, as a column group shows its columns, each other tab hidden whole, never
+// cut at either end, the tab under the cursor or else the chosen one always in the run,
 // with a chevron beside the row at each end that has tabs past it, a click on it showing the next tab that way.
 import { CURSOR } from '../classNames';
 import type { UiTabLabel, UiTabRow, UiTargetId } from '../generated/descriptions';

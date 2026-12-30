@@ -9,8 +9,9 @@ is fixed.
 ## Everywhere
 
 - `Ctrl+S`, `Cmd+S` Save · `Ctrl+O`, `Cmd+O` Open… · `Ctrl+I`, `Cmd+I` Import MIDI · `Cmd+N` New set · `Cmd+Q` Quit
-- `Ctrl+Z`, `Cmd+Z` Undo · `Ctrl+Y`, `Shift+Cmd+Z` Redo: the set's changes, on every page; in the
-  Import MIDI dialog, the choices made there; in any other dialog, nothing
+- `Ctrl+Z`, `Cmd+Z` Undo · `Ctrl+Y`, `Shift+Cmd+Z` Redo: the set's changes, on every page and in a window
+  of settings (Chord, Keyswitches, Keyswitch Map), but not while a slot's name is typed; in the Import MIDI dialog, the
+  choices made there; in any other dialog, nothing
 - `Ctrl+N` Add: a new one of what the cursor is on, wherever a person can make one (the sidebar's list, a page's list,
   the songs' dropdown, Arrange); `Cmd+N` is New set
 - `Ctrl+C` Copy, in the sidebar's list, in the songs' dropdown and on the page of the thing copied; `C` on Arrange (in a
@@ -128,7 +129,7 @@ tabs, a scale's, a draw's and a mixer's page, a pattern's Details tab.
   to its default or to the level above (clear)
 - `N` Rename, on a page that shows a name: the box that names what the page shows, wherever its cursor is
 - A click puts the cursor on a field; a click on a field of choices opens its picker; a right click does what `Bksp`
-  does; a gauge drags, Shift moving it a tenth as far; a click on the square after a generator's tab's name switches the
+  does; a gauge drags, Shift moving it a tenth as far; a click on the switch after a generator's tab's name turns the
   generator on or off
 - A clip's patterns, the first column of its Settings tab: Left and Right move between the list and the settings ·
   `ENTER` or `J` opens the pattern · `Ctrl+N` or `ENTER` on `+ Add` adds an existing pattern of
@@ -169,11 +170,10 @@ Slots and a click on a slot go.
   pattern, made the first time; `ESC` back), or for a Speech instrument Preview words (a box of several lines, what
   the keys and `L` say) · on the GM sound's picker, `L` tries the sound under the cursor once (C
   major up and down in eighths from the C below middle C), `L` again, a move, a choice or `ESC` stopping it · `K`
-  Keyswitch map (also its button): Up and Down move over the ten slots and down to OK and Cancel, Left and Right
-  between a slot's name and note or between the buttons · `N` types the slot's name in a box (`ENTER` takes it, `ESC`
-  drops it) · `ENTER` opens the note picker on the slot (Left and Right a semitone, Up and Down an octave, `ENTER`
-  takes, `ESC` closes) · `Bksp` empties the slot · OK writes the map, Cancel or `ESC` leaves it; a click puts the
-  cursor on a slot's name or note
+  Keyswitch map (also its button): Up and Down move over the ten slots, Left and Right between a slot's name and
+  note · `N` types the slot's name in a box (`ENTER` or `ESC` gives it to the slot) · `ENTER` opens the note picker on
+  the slot (Left and Right a semitone, Up and Down an octave, `ENTER` takes, `ESC` closes) · `Bksp` empties the slot ·
+  each change is written at once, as an undo step of its own; a click puts the cursor on a slot's name or note
 - A scale's page: `L` Listen (the scale once, upward)
 
 ## Pattern Page
@@ -243,11 +243,13 @@ dragged from the sidebar onto Compare with is chosen.
 - A notice, such as a titled refusal: `ENTER` or OK closes it · `ESC` closes it
 - The Import MIDI dialog: Up and Down pick a setting, changed by a settings page's keys and clicks · `Ctrl+Z` puts the
   last setting changed there back, and `Ctrl+Y` changes it again, but not while the box of the song's name is open
-- The Chord dialog: arrows move along a list and between lists · `Tab` the next list · `Space` flips a tension or
-  opens a Borrow scale row · `ENTER` opens a Borrow scale row, else chooses · in the fly-out, arrows move, Left or `ESC`
-  close it, `ENTER` borrows · OK keeps the chord, Cancel or `ESC` puts it back
-- The Keyswitch dialog: Up and Down move · `Space` or a digit flips a slot · `ENTER` or OK writes the slots · `ESC` or
-  Cancel leaves the step as it was
+- A window of settings (Chord and Keyswitches of a step, the Keyswitch Map): each change is applied at once · `ESC`, its
+  X or a click outside it closes it and cancels nothing, and what is clicked does its own work · Play and Stop leave it
+  open
+- Chord: arrows move along a list and between lists · `Tab` the next list · `Space` flips a tension or
+  opens a Borrow scale row · `ENTER` opens a Borrow scale row, else closes the window · in the fly-out, arrows move,
+  Left or `ESC` close it, `ENTER` borrows · its changes until it closes are one undo step
+- Keyswitches: Up and Down move · `Space` or a digit flips a slot · `ENTER` closes the window
 - Help: Left, Right, `Tab` and `Shift+Tab` change tab (Keyboard Navigation, About) · `ESC` or its X closes
 - An export's progress: `ESC` or Cancel cancels the export, leaves no file and silences stuck notes as `Ctrl+T` does ·
   no other key acts on it, and a click outside it does nothing

@@ -4,7 +4,7 @@
 // One field on the glass, a row of its box: its label at the left, then the value as its control draws it, every value of
 // a box starting at one left edge, with where a value from above comes from; and at the right, in one place down the box,
 // the marks beside it: a value from above, a locked row, a choice whose picker opens on it. A line of two fields has a
-// cell for each, its value and its picker's mark, the cursor's inverted, a longer second value cut with "…", and the
+// cell for each, its value and its picker's mark, the cursor's lit and outlined, a longer second value cut with "…", and the
 // source once at the line's end. The first field of a group is drawn under the group's heading, a blank line above it.
 // The numbers beside a box's gauges end at one edge, and their units start at one beside it.
 // The level of an audio input is a row of segments like a gauge's, which the lights light.

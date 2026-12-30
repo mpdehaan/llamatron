@@ -294,10 +294,6 @@ impl UiWindow {
     /// The facts of what is open over the page: which kind of dialog, dropdown or picker, and what it takes.
     fn dialog_facts(&self) -> Vec<(Fact, bool)> {
         let dialog = self.session.dialog();
-        let settings = match dialog {
-            Some(OpenDialog::Settings(settings)) => Some(settings),
-            _ => None,
-        };
         let has_picker = self.session.picker().is_some();
         vec![
             (Fact::HelpOpen, matches!(dialog, Some(OpenDialog::Help(_)))),
@@ -307,8 +303,8 @@ impl UiWindow {
             (Fact::PickerOpen, has_picker),
             (Fact::CanCancel, has_picker || self.session.shown_progress().is_some()),
             (Fact::NoticeOpen, self.session.notice().is_some()),
-            // The box of a field's text takes the keys as its own.
-            (Fact::OnDialogSettings, settings.is_some_and(|settings| settings.typed().is_none())),
+            (Fact::OnDialogSettings, dialog.is_some_and(OpenDialog::takes_history_steps)),
+            (Fact::SettingsWindowOpen, self.session.has_settings_window()),
         ]
     }
 

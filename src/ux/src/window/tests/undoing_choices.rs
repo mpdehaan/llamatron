@@ -202,9 +202,25 @@ fn open_pattern(reader: &mut UiDescriptionReader) {
     reader.press(JUMP_KEY);
 }
 
-/// Every kind of dialog: a question, a text's box, a field's dropdown, a picker, Help, a notice, the Chord dialog, the
-/// Keyswitch dialog, a Keyswitch Map, and an import with a choice made.
-const DIALOGS: [UiDialogOpening; 10] = [
+/// Every window of settings: a step's Chord and Keyswitches, and an instrument's Keyswitch Map.
+const SETTINGS_WINDOWS: [UiDialogOpening; 3] = [
+    ("the Chord window", |reader| {
+        open_pattern(reader);
+        reader.press(Key::Character('h'));
+    }),
+    ("the Keyswitch window", |reader| {
+        open_pattern(reader);
+        reader.press(Key::Character('k'));
+    }),
+    ("a Keyswitch Map", |reader| {
+        assert!(reader.open_instrument(TEST_TRACK));
+        reader.send(choose(Command::KeyswitchMap));
+    }),
+];
+
+/// Every other kind of dialog: a question, a text's box, a field's dropdown, a picker, Help, a notice, and an import
+/// with a choice made.
+const DIALOGS: [UiDialogOpening; 7] = [
     ("a question", |reader| {
         assert!(reader.click(TEST_SCENE, UiClickCount::Single));
         reader.press(Key::Backspace);
@@ -228,18 +244,6 @@ const DIALOGS: [UiDialogOpening; 10] = [
         reader.send(choose(Command::ImportMidi));
         reader.send(chosen(Path::new(TEST_SET)));
     }),
-    ("the Chord dialog", |reader| {
-        open_pattern(reader);
-        reader.press(Key::Character('h'));
-    }),
-    ("the Keyswitch dialog", |reader| {
-        open_pattern(reader);
-        reader.press(Key::Character('k'));
-    }),
-    ("a Keyswitch Map", |reader| {
-        assert!(reader.open_instrument(TEST_TRACK));
-        reader.send(choose(Command::KeyswitchMap));
-    }),
     ("an import", |reader| {
         open_import(reader, EVERY_DIALOG_FOLDER);
         move_to_field(reader, MSG_IMPORT_CHORDS);
@@ -247,9 +251,9 @@ const DIALOGS: [UiDialogOpening; 10] = [
     }),
 ];
 
-/// Ctrl+Z and Ctrl+Y after changes of the set made elsewhere: over every kind of dialog the set stays as it is; and on
-/// every kind of page drawn from the set it steps, the status saying nothing, and Arrange shows the scene that went or
-/// came back.
+/// Ctrl+Z and Ctrl+Y after changes of the set made elsewhere: over every kind of dialog the set stays as it is, but for a
+/// window of settings, over which it steps, the window still open; and on every kind of page drawn from the set it
+/// steps, the status saying nothing, and Arrange shows the scene that went or came back.
 #[test]
 fn undo_steps_the_set_on_its_own_pages_alone_and_says_nothing() {
     for (dialog, open) in DIALOGS {
@@ -260,6 +264,16 @@ fn undo_steps_the_set_on_its_own_pages_alone_and_says_nothing() {
         for key in [UNDO_KEY, REDO_KEY] {
             reader.press(key);
             assert_eq!(UiSetBehind::of(&reader), behind, "{key:?} over {dialog}");
+        }
+    }
+    for (settings, open) in SETTINGS_WINDOWS {
+        let mut reader = changed_set();
+        open(&mut reader);
+        for key in [UNDO_KEY, REDO_KEY] {
+            let before = setlist(&reader);
+            reader.press(key);
+            assert_ne!(setlist(&reader), before, "{key:?} over {settings} steps the set");
+            assert!(reader.is_subwindow_open(), "{settings} stays open");
         }
     }
     let changed = changed_set().into_window();
