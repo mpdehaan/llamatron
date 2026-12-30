@@ -48,5 +48,10 @@ pub(crate) fn cents(oscillators: &impl HasSettings) -> f64 {
 
 /// How far a Detune in cents with a Fine in tenths of a cent moves the notes, in cents.
 pub(crate) fn cents_of(detune: i64, fine: i64) -> f64 {
-    detune as f64 + fine as f64 / TENTHS_A_CENT
+    detune as f64 + fine_cents(fine)
+}
+
+/// How far a Fine in tenths of a cent moves the notes, in cents.
+pub(crate) fn fine_cents(fine: i64) -> f64 {
+    fine as f64 / TENTHS_A_CENT
 }

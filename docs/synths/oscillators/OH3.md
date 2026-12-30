@@ -16,7 +16,6 @@ Oh3 is designed to use the envelope
 | --- | --- |
 | Wave | Saw or square |
 | Tuning | Tunes it in half steps |
-| Detune | Tunes it in cents |
 | Fine | Tunes it in tenths of a cent |
 
 **Accents.** Turn on Accent for a step to accent it. It plays louder. To open

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Oh3's settings as an object: its Wave, its Tuning in half steps, and its Detune and Fine.
+//! Oh3's settings as an object: its Wave, its Tuning in half steps, and its Fine.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
@@ -12,9 +12,8 @@ use llamatron_core::editing::word::ClosedSet;
 use super::{ACID_WAVE, TUNING};
 use crate::constants::spec;
 use crate::registry::part_heading;
-use crate::synth::oscillators::{
-    detuning, oscillators_layout, CompiledOscillators, OscillatorSettings,
-};
+use crate::synth::oscillators::detuning::{fine_cents, FINE};
+use crate::synth::oscillators::{oscillators_layout, CompiledOscillators, OscillatorSettings};
 
 /// Oh3's waves: the saw, or the square shaped from it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -49,11 +48,13 @@ impl HasLayout for Oh3Oscillators {
         Oh3Oscillators { settings }
     }
 
-    /// One column: its Wave and Tuning, then its Detune and Fine.
+    /// One column: its Wave, its Tuning and its Fine.
     fn layout() -> ObjectLayout<Oh3Oscillators> {
-        let mut entries = vec![ObjectSetting::of(&ACID_WAVE), ObjectSetting::of(&TUNING)];
-        entries.extend(detuning::entries());
-        oscillators_layout(entries)
+        oscillators_layout(vec![
+            ObjectSetting::of(&ACID_WAVE),
+            ObjectSetting::of(&TUNING),
+            ObjectSetting::of(&FINE),
+        ])
     }
 
     fn heading() -> Vec<(&'static str, Data)> {
@@ -67,6 +68,6 @@ impl OscillatorSettings for Oh3Oscillators {
     }
 
     fn tuning_cents(&self) -> f64 {
-        detuning::cents(self)
+        fine_cents(self.get(&FINE))
     }
 }
