@@ -56,7 +56,7 @@ pub(crate) fn delete_replaced_builds(
     top: &Path,
     profile: Option<&str>,
 ) -> Result<Option<String>, String> {
-    let own = top.join(PROGRAM_SOURCE).join(BUILD_OUTPUT);
+    let own = own_builds(top);
     let of_trials = WorkLanes::of_this_build().main().join(TRIAL_BUILDS);
     let mut replaced = Vec::new();
     for folder in [own, of_trials]
@@ -78,6 +78,22 @@ pub(crate) fn delete_replaced_builds(
         "{MSG_BUILDS_DELETED}{}, {size}",
         replaced.len()
     )))
+}
+
+/// The folders of builds in a copy of the repository that can each be deleted alone, the programs that were built left
+/// where they are.
+pub(crate) fn deletable_folders(top: &Path) -> Vec<PathBuf> {
+    let built = [own_builds(top), top.join(TRIAL_BUILDS)];
+    let profiles = built
+        .iter()
+        .flat_map(|folder| profile_folders(folder, None));
+    profiles
+        .flat_map(|profile| [BUILDS, SAVED_FOR_NEXT].map(|name| profile.join(name)))
+        .collect()
+}
+
+fn own_builds(top: &Path) -> PathBuf {
+    top.join(PROGRAM_SOURCE).join(BUILD_OUTPUT)
 }
 
 /// The folders of a profile, or of every one, under the folder that cargo builds into: beside each other, and in the

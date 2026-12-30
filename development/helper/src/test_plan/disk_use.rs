@@ -14,29 +14,31 @@ use crate::constants::shell_command::SCRATCH;
 use crate::folder_sizes::{gigabytes, sizes, whole_size, GIGABYTE};
 use crate::made_paths::{is_listed, paths_where};
 use crate::records::file_names;
-use crate::text::{ERR_LAND_TOO_LARGE, MSG_LAND_FOLDER_SIZE, MSG_LAND_TRIALS_LEFT};
+use crate::replaced_builds::deletable_folders;
+use crate::text::{
+    ERR_LAND_TOO_LARGE, MSG_LAND_DELETE_BUILDS, MSG_LAND_FOLDER_SIZE, MSG_LAND_TRIALS_LEFT,
+};
 
-/// The most gigabytes with which a landing starts, twice what everything built once takes, and how many of the largest
-/// things a refusal names.
-const MOST_GIGABYTES: u64 = 28;
+/// Four times what everything built once takes.
+const MOST_GIGABYTES: u64 = 56;
 const LARGEST_NAMED: usize = 10;
 
-/// Refuse a landing where what was made in the main checkout and in the worktree of the branch takes too much, naming
-/// the largest things.
 pub(super) fn refuse_too_large(main: &Path, worktree: &Path) -> Result<(), String> {
-    let made = [main, worktree].map(made_in).concat();
-    let mut sizes = sizes(&made)?;
-    let whole = sizes.iter().map(|(_, bytes)| bytes).sum();
+    let whole = whole_size(&[main, worktree].map(made_in).concat())?;
     let most = MOST_GIGABYTES * GIGABYTE;
     if whole <= most {
         return Ok(());
     }
-    sizes.sort_by_key(|(_, bytes)| Reverse(*bytes));
-    let largest = sizes.iter().take(LARGEST_NAMED);
-    let lines = largest.map(|(path, bytes)| format!("\n{} {}", gigabytes(*bytes), path.display()));
+    let mut builds = sizes(&[main, worktree].map(deletable_folders).concat())?;
+    builds.sort_by_key(|(_, bytes)| Reverse(*bytes));
+    let largest = builds.iter().take(LARGEST_NAMED);
+    let named: String = largest
+        .map(|(path, bytes)| format!("\n{} {}", gigabytes(*bytes), path.display()))
+        .collect();
     let (whole, most) = (gigabytes(whole), gigabytes(most));
-    let named: String = lines.collect();
-    Err(format!("{ERR_LAND_TOO_LARGE}{whole} > {most}{named}"))
+    Err(format!(
+        "{ERR_LAND_TOO_LARGE}{whole} > {most}{MSG_LAND_DELETE_BUILDS}{named}"
+    ))
 }
 
 /// The paths of what the tools and Claude made in a copy of the repository: those of the list but the worktrees, the

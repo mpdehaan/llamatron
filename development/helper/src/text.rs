@@ -413,9 +413,11 @@ pub(crate) const ERR_LAND_CONFLICT: &str =
     "land: the rebase onto main meets a conflict: resolve it by hand, then land again";
 pub(crate) const ERR_LAND_MAIN_MOVED: &str =
     "land: main moved during the check, so what was checked is not what would land: land again";
-/// The start of the refusal of a landing by the size of what was made, before that size and the most it may be.
 pub(crate) const ERR_LAND_TOO_LARGE: &str =
-    "land: delete what is not needed first, such as with make clean; what was made takes ";
+    "land: what was made in the main checkout and the worktree takes too much: ";
+pub(crate) const MSG_LAND_DELETE_BUILDS: &str =
+    "\ndelete some of these folders of builds with rm, each by itself; the \
+next build makes again what it needs:";
 /// What a landing says at its end, before the names of the trials left and before the size of the whole folder.
 pub(crate) const MSG_LAND_TRIALS_LEFT: &str = "left in ";
 pub(crate) const MSG_LAND_FOLDER_SIZE: &str = "the whole folder of the repository takes ";
