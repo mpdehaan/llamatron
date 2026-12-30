@@ -112,6 +112,7 @@ A song needs at least one scene, so the last scene cannot be deleted.
 | A track's name | `ENTER` | Opens the Track page |
 | A `+` column | `ENTER` or `Ctrl+N` | Adds a track there |
 | A track's name | `I` or `Ctrl+N` | Adds a track after it |
+| The top left corner | `N` | Renames the song |
 | A track's name | `N` | Renames the track |
 | A track's name | `Ctrl+C` | Copies the track and its clips |
 | A track's name | `Ctrl+X` | Cuts the track. `Ctrl+V` on another track of its kind pastes it. |
@@ -128,6 +129,7 @@ A song needs at least one scene, so the last scene cannot be deleted.
 | The row after the scenes | `ENTER` or `Ctrl+N` | Adds a scene at the end |
 | An empty cell | `ENTER` or `Ctrl+N` | Adds a clip of a pattern chosen from a list, or of a new blank pattern, which then opens |
 | A clip | `ENTER` | Opens the clip page |
+| A clip | `N` | Renames this clip alone. With an empty name it shows the name of its pattern again. |
 | A clip | `J` | Opens the clip's pattern. When the clip plays several, opens the clip page. |
 | A clip | `Ctrl+C` | Copies the clip. `Ctrl+V` on another cell pastes it there. |
 | A clip | `Ctrl+X` | Cuts the clip. `Ctrl+V` on another cell moves it there. |

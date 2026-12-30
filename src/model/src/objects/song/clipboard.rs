@@ -95,12 +95,12 @@ impl CopiedPatterns {
 }
 
 impl ArrangePlace {
-    /// The scene or the track whose header the place is; none for a cell.
-    pub fn listed_item(self) -> Option<ListedItem> {
+    /// The scene or the track whose header the place is, or the clip of the cell.
+    pub fn listed_item(self) -> ListedItem {
         match self {
-            ArrangePlace::Scene(id) => Some(ListedItem::Scene(id)),
-            ArrangePlace::Track(id) => Some(ListedItem::Track(id)),
-            ArrangePlace::Cell { .. } => None,
+            ArrangePlace::Scene(id) => ListedItem::Scene(id),
+            ArrangePlace::Track(id) => ListedItem::Track(id),
+            ArrangePlace::Cell { scene, track } => ListedItem::Clip { scene, track },
         }
     }
 }
@@ -140,13 +140,12 @@ impl Song {
             }
             ListedItem::Track(id) => (self.track_clip_count(*id) > 0 && is_playing)
                 .then_some(errors::ERR_TRACK_PLAYING_SHOWN),
-            ListedItem::Named { .. } => None,
+            ListedItem::Named { .. } | ListedItem::Clip { .. } => None,
         }
     }
 
-    /// Takes the clip of a cell out of it; nothing for a header or an empty cell.
-    fn empty_cell(&mut self, place: ArrangePlace) {
-        let ArrangePlace::Cell { scene, track } = place else { return };
+    /// Takes the clip of a cell out of it, where it has one.
+    pub(crate) fn empty_cell(&mut self, scene: SceneId, track: TrackId) {
         if let Some(index) = self.scene_index(scene) {
             self.take_clip(index, track);
         }
@@ -278,16 +277,9 @@ pub(crate) fn take_out(
     is_playing: bool,
 ) -> Result<Outcome, Refused> {
     let Some(song) = scope.song() else { return Ok(Outcome::default()) };
-    match place.listed_item() {
-        Some(item) => {
-            check_deletable(song, &item, is_playing)?;
-            delete_item(scope, &item)
-        }
-        None => {
-            song.empty_cell(place);
-            Ok(Outcome::default())
-        }
-    }
+    let item = place.listed_item();
+    check_deletable(song, &item, is_playing)?;
+    delete_item(scope, &item)
 }
 
 /// What the clipboard holds put at the place: a scene after the scene, a track after the track, of its kind, a clip
@@ -423,8 +415,11 @@ impl Paste<'_> {
     /// The clip of a cell taken out of it and put in another; refused onto a track of another kind, and nothing where
     /// the other cell has a clip.
     fn moved_clip(&mut self, from: ArrangePlace, onto: ArrangePlace) -> Result<Outcome, Refused> {
-        let (Some(ArrangeItem::Clip(clip)), ArrangePlace::Cell { scene, track }) =
-            (ArrangeItem::of(self.song, from), onto)
+        let (
+            Some(ArrangeItem::Clip(clip)),
+            ArrangePlace::Cell { scene: from_scene, track: from_track },
+            ArrangePlace::Cell { scene, track },
+        ) = (ArrangeItem::of(self.song, from), from, onto)
         else {
             return Ok(Outcome::default());
         };
@@ -432,7 +427,7 @@ impl Paste<'_> {
         if ArrangeItem::of(self.song, onto).is_some() {
             return Ok(Outcome::default());
         }
-        self.song.empty_cell(from);
+        self.song.empty_cell(from_scene, from_track);
         self.clip(&clip, scene, track)
     }
 

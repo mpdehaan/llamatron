@@ -51,7 +51,7 @@ impl CommandHost for UiWindow {
             }
             TargetKind::NewScene => Some(Target::NewScene { after: self.scene_under_cursor() }),
             TargetKind::NewTrack => self.new_track_place(),
-            TargetKind::ArrangeHeader => Some(self.session.listed_target(self.cursor_item()?)),
+            TargetKind::ArrangedItem => Some(self.session.listed_target(self.cursor_item()?)),
             TargetKind::ListRow => Some(self.session.listed_target(self.listed_item()?)),
             TargetKind::GroupHeading => Some(Target::Group(self.group_under_cursor()?)),
             TargetKind::PartUnderCursor => self.reset_under_cursor().map(Target::Reset),

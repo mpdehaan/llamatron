@@ -29,8 +29,8 @@ use crate::commands::action::Move::{
 };
 use crate::commands::action::PlaybackRequest::{Listen, Loop, OpenPlugin, Play, Silence, Stop};
 use crate::commands::action::TargetKind::{
-    ArrangeHeader, Arranged, ArrangedClips, ArrangedTrack, Exports, GroupHeading, ListRow,
-    NewScene, NewTrack, PartUnderCursor, SetFile, ShownInstrument, Song,
+    Arranged, ArrangedClips, ArrangedItem, ArrangedTrack, Exports, GroupHeading, ListRow, NewScene,
+    NewTrack, PartUnderCursor, SetFile, ShownInstrument, Song,
 };
 use crate::commands::action::{CommandAction, EditRequest, PlaybackRequest};
 use crate::commands::availability::AvailabilityRule::{
@@ -163,6 +163,8 @@ pub enum Command {
     Solo,
     RenameTrack,
     RenameScene,
+    RenameClip,
+    RenameSong,
     BackToArrange,
     GlassColor,
     LargerType,
@@ -297,7 +299,7 @@ const fn on_note_picker(text: &'static str) -> CommandDefinition {
 
 /// The one table of every command's definition, in the order a key is matched: by scope, and within one where two
 /// commands share a key, the one listed first (Toggle and Play both Space: on a switch, Toggle).
-static DEFINITIONS: [(Command, CommandDefinition); 104] = [
+static DEFINITIONS: [(Command, CommandDefinition); 106] = [
     (
         Command::About,
         everywhere(MSG_ABOUT_TITLE, None, &OpenModal(Help(ABOUT))).in_dialog_when(Fact::HelpOpen),
@@ -659,7 +661,7 @@ static DEFINITIONS: [(Command, CommandDefinition); 104] = [
             ActionTitle::RENAME_TRACK,
             None,
             Arrange,
-            &Operation(&RENAME, ArrangeHeader),
+            &Operation(&RENAME, ArrangedItem),
         )
         .when(EnabledWhen(Fact::OnTrackHeading)),
     ),
@@ -669,9 +671,29 @@ static DEFINITIONS: [(Command, CommandDefinition); 104] = [
             ActionTitle::RENAME_SCENE,
             None,
             Arrange,
-            &Operation(&RENAME, ArrangeHeader),
+            &Operation(&RENAME, ArrangedItem),
         )
         .when(EnabledWhen(Fact::OnSceneHeading)),
+    ),
+    (
+        Command::RenameClip,
+        CommandDefinition::new(
+            ActionTitle::RENAME_CLIP,
+            None,
+            Arrange,
+            &Operation(&RENAME, ArrangedItem),
+        )
+        .when(EnabledWhen(Fact::OnClip)),
+    ),
+    (
+        Command::RenameSong,
+        CommandDefinition::new(
+            ActionTitle::RENAME_SONG,
+            None,
+            Arrange,
+            &Operation(&RENAME, ArrangedItem),
+        )
+        .when(EnabledWhen(Fact::OnCorner)),
     ),
     (
         Command::KeyswitchMap,

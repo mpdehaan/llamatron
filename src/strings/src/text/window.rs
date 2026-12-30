@@ -138,6 +138,8 @@ impl ActionTitle {
     pub const SOLO: &'static str = "Solo";
     pub const RENAME_TRACK: &'static str = "Rename track";
     pub const RENAME_SCENE: &'static str = "Rename scene";
+    pub const RENAME_CLIP: &'static str = "Rename clip";
+    pub const RENAME_SONG: &'static str = "Rename song";
     pub const BACK_TO_ARRANGE: &'static str = "Back to Arrange";
     /// The letter in the square that shows and hides the legend.
     pub const LEGEND: &'static str = "L";

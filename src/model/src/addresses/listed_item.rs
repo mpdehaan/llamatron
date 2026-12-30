@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The one Rename, Copy, Delete and Move of an item a list shows, which is an item of one of the set's sections by its
-//! name, or a track or a scene of the song by its id, each an operation: the box asking the new name, the question
-//! before a deletion or why it is refused, and where the focus goes after.
+//! name, or a track, a scene or a clip of the song by its id, each an operation: the box asking the new name, the
+//! question before a deletion or why it is refused, and where the focus goes after.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
@@ -16,7 +16,7 @@ use llamatron_strings::{errors, legends, messages, named};
 
 use crate::addresses::addressed::SettingRows as _;
 use crate::addresses::scope::{EditScope, ReadScope};
-use crate::addresses::SceneRef;
+use crate::addresses::{ClipRef, SceneRef};
 use crate::commands::dialog::{Answer, Check, Dialog};
 use crate::commands::operation::{Change, Operation, Request, Target};
 use crate::commands::outcome::{FocusAfter, Outcome, Renamed, Status};
@@ -35,6 +35,7 @@ pub enum ListedItem {
     Named { section: &'static str, name: String },
     Track(TrackId),
     Scene(SceneId),
+    Clip { scene: SceneId, track: TrackId },
 }
 
 impl ListedItem {
@@ -43,13 +44,17 @@ impl ListedItem {
         ListedItem::Named { section: SetSectionWords::SONGS, name: name.to_string() }
     }
 
-    /// The item's own name, as its rename's box first shows it; none where the song has no such track or scene.
+    /// The item's own name, as its rename's box first shows it, a clip's first pattern's where it has none; none where
+    /// the song has no such track, scene or clip.
     pub fn own_name(&self, scope: ReadScope<'_>) -> Option<String> {
         let song = scope.song();
         match self {
             ListedItem::Named { name, .. } => Some(name.clone()),
             ListedItem::Track(id) => song.track(*id).map(|_| song.track_own_name(*id)),
             ListedItem::Scene(id) => song.scene_index(*id).map(|at| song.scene_own_name(at)),
+            ListedItem::Clip { scene, track } => {
+                Some(clip_ref(song, *scene, *track)?.clip_in(song)?.first_name())
+            }
         }
     }
 
@@ -58,22 +63,25 @@ impl ListedItem {
         self.own_name(scope).as_deref() == Some(name)
     }
 
-    /// The name a person sees the item by: a track's or a scene's display name.
+    /// The name a person sees the item by: a track's, a scene's or a clip's display name.
     pub fn shown_name(&self, scope: ReadScope<'_>) -> Option<String> {
         let song = scope.song();
         match self {
             ListedItem::Named { name, .. } => Some(name.clone()),
             ListedItem::Track(id) => song.track(*id).map(|_| song.track_name(*id)),
             ListedItem::Scene(id) => song.scene_index(*id).map(|at| song.scene_name(at)),
+            ListedItem::Clip { scene, track } => {
+                Some(clip_ref(song, *scene, *track)?.clip_in(song)?.display_name())
+            }
         }
     }
 
-    /// The list's edits offered on the item as it is now: a named item's as its section offers them; none on a track or a
-    /// scene, which Arrange's headers rename and delete.
+    /// The list's edits offered on the item as it is now: a named item's as its section offers them; none on a track, a
+    /// scene or a clip, which Arrange renames and deletes.
     pub fn actions(&self, scope: ReadScope<'_>) -> Vec<ListActionKind> {
         match self {
             ListedItem::Named { section, name } => scope.setlist().actions_on(section, name),
-            ListedItem::Track(_) | ListedItem::Scene(_) => Vec::new(),
+            ListedItem::Track(_) | ListedItem::Scene(_) | ListedItem::Clip { .. } => Vec::new(),
         }
     }
 
@@ -83,13 +91,14 @@ impl ListedItem {
             ListedItem::Named { section, name } => {
                 scope.setlist().refusal(section, kind, Some(name)).is_some()
             }
-            ListedItem::Track(_) | ListedItem::Scene(_) => false,
+            ListedItem::Track(_) | ListedItem::Scene(_) | ListedItem::Clip { .. } => false,
         }
     }
 
     /// Renames the item, refused, nothing changed, where the name is: a named item's where it is empty, too long or
-    /// another's of its section; a track's or a scene's where its Name setting refuses it. A track's patterns grouped
-    /// under its name follow it, and so does the scope's song, renamed.
+    /// another's of its section; a track's, a scene's or a clip's where its Name setting refuses it. An empty name leaves
+    /// a clip with no name of its own, so that its pattern's shows. A track's patterns grouped under its name follow it,
+    /// and so does the scope's song, renamed.
     pub fn rename(&self, scope: &mut EditScope<'_>, new: &str) -> Result<(), Refused> {
         match self {
             ListedItem::Named { section, name } => {
@@ -110,6 +119,12 @@ impl ListedItem {
                     return Ok(());
                 };
                 SceneRef { index }.write(scope, scene::NAME.id(), Some(Data::text(new)))
+            }
+            ListedItem::Clip { scene, track } => {
+                let found = scope.read_scope().map(|read| clip_ref(read.song(), *scene, *track));
+                let Some(clip) = found.flatten() else { return Ok(()) };
+                let own = (!new.is_empty()).then(|| Data::text(new));
+                clip.write(scope, clip::NAME.id(), own)
             }
         }
     }
@@ -149,16 +164,22 @@ impl ListedItem {
                     song.remove_scene(index);
                 }
             }
+            ListedItem::Clip { scene, track } => {
+                if let Some(song) = scope.song() {
+                    song.empty_cell(*scene, *track);
+                }
+            }
         }
         Ok(())
     }
 
-    /// The header of Arrange a track or a scene is at, where the cursor goes after an edit of it; none for any other
+    /// Where a track, a scene or a clip is on Arrange, where the cursor goes after an edit of it; none for any other
     /// item.
-    fn header(&self) -> Option<FocusAfter> {
-        match self {
-            ListedItem::Track(id) => Some(FocusAfter::Track(*id)),
-            ListedItem::Scene(id) => Some(FocusAfter::Scene(*id)),
+    fn place_on_arrange(&self) -> Option<FocusAfter> {
+        match *self {
+            ListedItem::Track(id) => Some(FocusAfter::Track(id)),
+            ListedItem::Scene(id) => Some(FocusAfter::Scene(id)),
+            ListedItem::Clip { scene, track } => Some(FocusAfter::Clip { scene, track }),
             ListedItem::Named { .. } => None,
         }
     }
@@ -169,7 +190,7 @@ impl ListedItem {
         let place = |item: &ListedItem| match item {
             ListedItem::Scene(id) => song.scene_index(*id),
             ListedItem::Track(id) => song.track_ids().iter().position(|each| each == id),
-            ListedItem::Named { .. } => None,
+            ListedItem::Named { .. } | ListedItem::Clip { .. } => None,
         };
         place(self) < place(onto)
     }
@@ -191,7 +212,7 @@ impl ListedItem {
         if let Some(song) = scope.song() {
             self.move_in_song(song, onto)?;
         }
-        Ok(self.header().map_or_else(Outcome::default, Outcome::at))
+        Ok(self.place_on_arrange().map_or_else(Outcome::default, Outcome::at))
     }
 
     /// Moves a scene or a track of a song to the place of another of its kind.
@@ -239,12 +260,18 @@ fn listed(request: &Request) -> Option<(&ListedItem, bool)> {
     }
 }
 
+/// The address of the clip in a cell of the song; none where the cell is empty.
+fn clip_ref(song: &Song, scene: SceneId, track: TrackId) -> Option<ClipRef> {
+    Some(ClipRef { scene: song.clip_scene(scene, track)?, track })
+}
+
 /// The title of the box that renames an item, naming it by the name given, such as "Rename scale (minor)".
 pub fn rename_title(item: &ListedItem, name: &str) -> String {
     let title = match item {
         ListedItem::Named { section, .. } => section_words(section).0,
         ListedItem::Track(_) => messages::MSG_RENAME_TRACK_PROMPT.to_string(),
         ListedItem::Scene(_) => messages::MSG_RENAME_SCENE_PROMPT.to_string(),
+        ListedItem::Clip { .. } => messages::MSG_RENAME_CLIP_PROMPT.to_string(),
     };
     rename_prompt(&title, name)
 }
@@ -277,8 +304,8 @@ fn rename_box(scope: ReadScope<'_>, target: &Target) -> Result<Option<Dialog>, R
     Ok(Some(Dialog::text_input(title, own, Check::Name)))
 }
 
-/// The item renamed by the name typed, the cursor on it: a track's or a scene's header, or a list's row, every page
-/// open on it following; nothing for the name it has.
+/// The item renamed by the name typed, the cursor on it: a track's or a scene's header, a clip's cell, or a list's row,
+/// every page open on it following; nothing for the name it has.
 fn apply_rename(
     scope: &mut EditScope<'_>,
     request: &Request,
@@ -293,12 +320,12 @@ fn apply_rename(
         return Ok(Outcome::default());
     }
     item.rename(scope, new)?;
-    Ok(match (item, item.header()) {
+    Ok(match (item, item.place_on_arrange()) {
         (ListedItem::Named { section, name }, _) => Outcome {
             renamed: Some(Renamed { section, old: name.clone(), new: new.to_string() }),
             ..Outcome::at(FocusAfter::SidebarRow(new.to_string()))
         },
-        (_, header) => header.map_or_else(Outcome::default, Outcome::at),
+        (_, place) => place.map_or_else(Outcome::default, Outcome::at),
     })
 }
 
@@ -341,10 +368,9 @@ fn delete_question(scope: ReadScope<'_>, target: &Target) -> Result<Option<Dialo
             named_question(scope.setlist(), section, name)
         }
         Target::Listed { item, is_playing } => arranged_question(song, item, *is_playing),
-        Target::Arranged { place, is_playing } => match place.listed_item() {
-            Some(item) => arranged_question(song, &item, *is_playing),
-            None => Ok(None),
-        },
+        Target::Arranged { place, is_playing } => {
+            arranged_question(song, &place.listed_item(), *is_playing)
+        }
         _ => Ok(None),
     }
 }
@@ -368,7 +394,7 @@ pub(crate) fn check_deletable(
 }
 
 /// Refused where the scene or the track cannot go now; else the question, saying how many clips go with it and, for a
-/// track, how many clips stop grabbing it; none where neither happens, so that it goes without a question.
+/// track, how many clips stop grabbing it; none where neither happens, or of a clip, so that it goes without a question.
 fn arranged_question(
     song: &Song,
     item: &ListedItem,
@@ -394,7 +420,7 @@ fn arranged_question(
             }
             (messages::MSG_DELETE_TRACK_TITLE, what, lines)
         }
-        ListedItem::Named { .. } => return Ok(None),
+        ListedItem::Named { .. } | ListedItem::Clip { .. } => return Ok(None),
     };
     Ok((!effects.is_empty()).then(|| Dialog::deletion(title, &what, effects)))
 }
@@ -458,12 +484,12 @@ fn apply_delete(
 }
 
 /// An item deleted, and where the focus goes after: on the header now at a track's or a scene's place, the song's own
-/// cell where no track is left; nowhere for an item of a section.
+/// cell where no track is left; nowhere for a clip, whose cell stays, or an item of a section.
 pub fn delete_item(scope: &mut EditScope<'_>, item: &ListedItem) -> Result<Outcome, Refused> {
     let place = scope.read_scope().and_then(|read| match item {
         ListedItem::Track(id) => read.song().shown_place(*id),
         ListedItem::Scene(id) => read.song().scene_index(*id),
-        ListedItem::Named { .. } => None,
+        ListedItem::Named { .. } | ListedItem::Clip { .. } => None,
     });
     item.delete(scope)?;
     let (Some(at), Some(song)) = (place, scope.song()) else { return Ok(Outcome::default()) };

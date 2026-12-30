@@ -349,6 +349,8 @@ impl UiWindow {
             ),
             (Fact::OnTrackHeading, matches!(place, Some(Focus::TrackHeader { .. }))),
             (Fact::OnSceneHeading, matches!(place, Some(Focus::SceneHeader(_)))),
+            (Fact::OnClip, self.is_on_clip() == Some(true)),
+            (Fact::OnCorner, place == Some(Focus::Corner)),
             (Fact::OnEmptyCell, self.is_on_clip() == Some(false)),
             (
                 Fact::OnLoopable,

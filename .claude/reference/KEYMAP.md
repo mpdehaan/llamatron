@@ -64,13 +64,13 @@ is fixed.
 - **corner** (the song's square: a play triangle, the song's name and its tempo, and eighth notes): `ENTER` the song's
   page, on Song Info · `Space` play from the first scene ·
   `L` Loop the song
-  · `F` Fracture
+  · `N` Rename song · `F` Fracture
 - **track's name**: `ENTER` the track's page · `I` Insert track, `Ctrl+N` the same · `N` Rename track · `M` Mute · `S` Solo · `Ctrl+C`,
   `Ctrl+X`, `Ctrl+V`, `Bksp` · `Space` play from the first scene
 - **`+` column after a group of tracks, on any row**: `ENTER` or `Ctrl+N` Add track (a drum group's asks Drum voice or Drum kit)
 - **scene's name**: `ENTER` the scene's page · `Space` play from this scene · `L` Loop the scene's clips · `I` Insert
   scene, `Ctrl+N` the same · `N` Rename scene · `Ctrl+C`, `Ctrl+X`, `Ctrl+V`, `Bksp`
-- **clip**: `ENTER` the clip's page · `Space` play the clip once on its own · `L` Loop the clip · `J` · `M` Mute ·
+- **clip**: `ENTER` the clip's page · `Space` play the clip once on its own · `L` Loop the clip · `N` Rename clip · `J` · `M` Mute ·
   `S` Solo · `I` Insert scene, `Ctrl+N` the same · `Ctrl+C`, `Ctrl+X`, `Ctrl+V`, `Bksp`
 - **empty cell**: `ENTER` or `Ctrl+N` Add clip (a picker: a new blank pattern first, then the track's kind's; a new
   one's page opens) · `M`, `S` · `I` Insert scene · `Ctrl+V`

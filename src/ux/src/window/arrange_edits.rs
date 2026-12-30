@@ -89,9 +89,12 @@ impl UiWindow {
         }
     }
 
-    /// The track or scene whose header Arrange's cursor is on.
+    /// The track or the scene whose header Arrange's cursor is on, the clip of its cell, or on the corner the song.
     pub(crate) fn cursor_item(&self) -> Option<ListedItem> {
-        listed_item_of(&self.arrange_place()?)
+        match self.arrange_place()? {
+            Focus::Corner => Some(ListedItem::song(self.session.document.current_song_name())),
+            place => arranged(&place).map(|place| place.listed_item()),
+        }
     }
 
     /// Mute, or unmute, the track of the column the cursor is in, as its Mute field does.
@@ -100,9 +103,4 @@ impl UiWindow {
         let mute = UiFieldSubject::setting(&TrackRef { id }.shared(), track::MUTE.id());
         self.change_field(&mute, FieldEdit::Flip);
     }
-}
-
-/// The track or scene a header of Arrange stands for; none for any other place.
-pub(crate) fn listed_item_of(place: &Focus) -> Option<ListedItem> {
-    arranged(place)?.listed_item()
 }

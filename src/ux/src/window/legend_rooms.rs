@@ -26,7 +26,7 @@ type UiPlaceFacts = &'static [Fact];
 
 /// The places of Arrange: its corner, a track's header, a scene's, a clip, a cell without one, and the cells that add
 /// a track and a scene; while the song plays, Loop acts on each.
-const CORNER: UiPlaceFacts = &[Fact::OnLoopable, Fact::OnClips, Fact::Playing];
+const CORNER: UiPlaceFacts = &[Fact::OnCorner, Fact::OnLoopable, Fact::OnClips, Fact::Playing];
 const TRACK_HEADER: UiPlaceFacts = &[
     Fact::OnTrackHeading,
     Fact::OnTrack,
@@ -44,6 +44,7 @@ const SCENE_HEADER: UiPlaceFacts = &[
     Fact::AddKeyReaches,
 ];
 const CLIP: UiPlaceFacts = &[
+    Fact::OnClip,
     Fact::OnSceneOrClip,
     Fact::OnTrack,
     Fact::OnClips,
@@ -123,7 +124,7 @@ const KIT_CELL: UiPlaceFacts = &[
 
 /// The facts that differ from one place of a page to another, from one of its tabs to another, or from one engine of an
 /// instrument to another, none of which the place the cursor is on gives to the others.
-const OF_PLACES: [Fact; 34] = [
+const OF_PLACES: [Fact; 36] = [
     Fact::ClickAdjusts,
     Fact::ClickClears,
     Fact::KeysTaken,
@@ -133,6 +134,8 @@ const OF_PLACES: [Fact; 34] = [
     Fact::OnTrack,
     Fact::OnTrackHeading,
     Fact::OnSceneHeading,
+    Fact::OnClip,
+    Fact::OnCorner,
     Fact::OnSceneOrClip,
     Fact::OnEmptyCell,
     Fact::OnLoopable,

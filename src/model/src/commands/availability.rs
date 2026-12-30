@@ -75,6 +75,8 @@ pub enum Fact {
     OnSceneOrClip,
     OnTrackHeading,
     OnSceneHeading,
+    OnClip,
+    OnCorner,
     OnEmptyCell,
     OnLoopable,
     OnClips,
