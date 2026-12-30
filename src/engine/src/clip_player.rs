@@ -7,10 +7,12 @@
 use std::cell::OnceCell;
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::GeneratorKind;
+use llamatron_model::objects::choices::ramp::RampSettings;
 use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::generators::chords::{self, ChordsMode};
 use llamatron_model::objects::generators::CHORDS_FROM;
@@ -26,7 +28,7 @@ use llamatron_synthesis::synth::oscillators::speech::SpeechCue;
 
 use crate::chord_source::ChordSource;
 use crate::clip::{Clip, ControlChange, Glides};
-use crate::clip_loudness::{ClipLoudness, PlacedRamp, PlacedVelocity, StoredLoudness};
+use crate::clip_loudness::ClipVelocity;
 use crate::error::{refused, RenderError, Rendered};
 use crate::fades::{ClipFade, ClipSpan, FadePair};
 use crate::generators::accompaniment::guitar::{ChordedGuitar, Guitar, GuitarPlace};
@@ -134,17 +136,20 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let PlayedPasses { clip, keyswitches: switched, plays } =
             self.play_passes(&player, scale, fill)?;
         let controls = clip.controls.clone();
-        let clip =
-            if counting { clip } else { self.with_loudness(self.through_generators(clip)?)? };
-        let sounds = finished_sounds(&clip, looping, fill)?;
+        let clip = if counting { clip } else { self.through_generators(clip)? };
         // A looping clip is cut where its scene ends; one that doesn't loop sends all it played.
         let end = match fill {
             Some(fill) => fill,
             None => clip.total_length()?,
         };
+        let clip = if counting { clip } else { self.with_velocity(clip, end)? };
+        let sounds = finished_sounds(&clip, looping, fill)?;
         let controls = self.sent_controls(&controls, end)?;
         let keyswitches = self.switch_notes(&switched, end)?;
-        let fades = if counting { Vec::new() } else { self.fades(end)? };
+        let fades = match counting {
+            true => Vec::new(),
+            false => self.fades(&scene::FADE_IN, &scene::FADE_OUT, end)?.concat(),
+        };
         let mut finished = Clip {
             sounds,
             scale,
@@ -187,17 +192,21 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         Ok(line_cues(&clip.plays.0, clip_end, words_of, &cueing))
     }
 
-    /// The fades the clip plays with: its scene's across the scene's whole play, every repeat together, and its own
-    /// across all it plays, each fade's bars the song's.
-    fn fades(&self, clip_end: Rational) -> Rendered<Vec<ClipFade>> {
+    /// The fades that a scene and a clip declare of one thing, in and out, as the clip plays them: its scene's across the
+    /// scene's whole play, every repeat together, and its own across all it plays, each fade's bars the song's.
+    fn fades(
+        &self,
+        fade_in: &RampSettings<WholeKind>,
+        fade_out: &RampSettings<WholeKind>,
+        clip_end: Rational,
+    ) -> Rendered<Vec<Vec<ClipFade>>> {
         let bar = self.realizer.time_signature().bar_length();
-        let scene = FadePair::of(self.scene.scene, &scene::FADE_IN, &scene::FADE_OUT, bar);
-        let own = FadePair::of(self.clip_slot, &clip::FADE_IN, &clip::FADE_OUT, bar);
+        let scene = FadePair::of(self.scene.scene, fade_in, fade_out, bar);
+        let own = FadePair::of(self.clip_slot, fade_in, fade_out, bar);
         let scene_play = self.scene_play()?;
         let clip_play = ClipSpan { start: Rational::ZERO, end: clip_end };
-        let mut fades = scene.across(scene_play, scene_play.end.max(clip_end));
-        fades.extend(own.across(clip_play, clip_end));
-        Ok(fades)
+        let scene_fades = scene.across(scene_play, scene_play.end.max(clip_end));
+        Ok(vec![scene_fades, own.across(clip_play, clip_end)])
     }
 
     /// Where the scene's whole play, every repeat together, starts and ends, from the clip's start.
@@ -350,62 +359,21 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         self.realizer.chords_followed(self.scene, self.track, chords_from)
     }
 
-    /// The clip with its notes as loud as the clip, its scene and its track play them.
-    fn with_loudness(&self, clip: Clip) -> Rendered<Clip> {
-        let bar = self.realizer.time_signature().bar_length();
-        let clip_length = clip.total_length()?;
-        let scene_length = self.realizer.scene_length(self.scene)?;
-        let Some(velocity) = self.placed_velocity(clip_length, scene_length, bar)? else {
-            return Ok(clip);
+    /// The clip, which plays until a time, with its notes as loud as the clip, its scene and its track play them.
+    fn with_velocity(&self, clip: Clip, clip_end: Rational) -> Rendered<Clip> {
+        let velocity = ClipVelocity {
+            levels: vec![
+                self.realizer.track(self.track)?.own(&track::VELOCITY),
+                self.scene.scene.own(&scene::VELOCITY),
+                self.clip_slot.own(&clip::VELOCITY),
+            ],
+            fades: self.fades(&scene::VELOCITY_IN, &scene::VELOCITY_OUT, clip_end)?,
         };
+        if velocity.is_as_written() {
+            return Ok(clip);
+        }
         let sounds = velocity.applied_to(&clip.resolved_sounds()?);
         Ok(Clip { sounds, ..clip })
-    }
-
-    /// How loud the clip plays over its time, or None where every note plays as written: a ramp whose bars the scene gives
-    /// counted across the scene's whole play, every repeat together, and one whose bars the clip gives over the clip's own.
-    fn placed_velocity(
-        &self,
-        clip_length: Rational,
-        scene_length: Rational,
-        bar: Rational,
-    ) -> Rendered<Option<PlacedVelocity>> {
-        let track = self.realizer.track(self.track)?;
-        let percent = |value: i64| Rational::whole(i128::from(value));
-        let velocity = ClipLoudness::of(
-            &StoredLoudness::of(self.scene.scene, bar),
-            &StoredLoudness::of(self.clip_slot, bar),
-            track.own(&track::VELOCITY).map(percent),
-        );
-        if velocity.changes_nothing() {
-            return Ok(None);
-        }
-        let scene_play = self.scene_play()?;
-        let ramp_in = velocity.ramp_in.map(|ramp| PlacedRamp {
-            start: ramp.start,
-            end: ramp.end,
-            span: ramp.over,
-            begins: if ramp.of_clip { Rational::ZERO } else { scene_play.start },
-        });
-        let ramp_out = match velocity.ramp_out {
-            None => None,
-            Some(ramp) => {
-                let end = if !ramp.of_clip {
-                    scene_play.end
-                } else if self.clip_slot.get(&clip::LOOP) {
-                    scene_length
-                } else {
-                    clip_length
-                };
-                Some(PlacedRamp {
-                    start: ramp.start,
-                    end: ramp.end,
-                    span: ramp.over,
-                    begins: end - ramp.over,
-                })
-            }
-        };
-        Ok(Some(PlacedVelocity { level: velocity.level, ramp_in, ramp_out }))
     }
 
     /// The scene's tempo, or the song's where the scene sets none.

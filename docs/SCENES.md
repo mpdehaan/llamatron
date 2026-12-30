@@ -80,21 +80,19 @@ say.
 | Out: Over | How long it takes to get there, up to the end, set as In's Over is. Nothing fades out until this is set. |
 
 `Bksp` clears a setting. The bars under a graph are counted from 0, the start.
-A scene's fades run once across all of its repeats. A clip's volume fades each
-time the scene repeats. Where In and Out overlap, the two volumes multiply, and
-Velocity and Tempo use In.
+A scene's fades run once across all of its repeats, and a clip's each time the
+scene repeats. The volume and the velocity of a clip's fades multiply with its
+scene's, each over its own time: 50% and 50% play at 25%. Where In and Out
+overlap, the two volumes multiply, and Velocity and Tempo use In.
 
 Volume moves evenly in decibels, as a mixing engineer's fade does, and 0% is
-silence. A clip's volume multiplies with its scene's: 50% and 50% play at 25%.
-Volume fades are heard in live playback, Listen and the WAV export. They do not
+silence. Volume fades are heard in live playback, Listen and the WAV export. They do not
 apply to MIDI exports, nor to [MIDI devices](HARDWARE_SYNTHS.md) without an
 audio input, as the line under the boxes says.
 
-A Velocity setting on a clip replaces the scene's, and one left blank uses the
-scene's, shown as `50% (from scene)` and drawn with a dashed line. In an example
-scenario, a scene of 8 bars has its [Velocity](#velocity) at 80%. In has Start
-at 0% and Over at 2 bars. Out has End at 50% and Over at 1 bar. The scene fades
-in over 2 bars to 80%, then falls to 40% through the last bar. Open
+In an example scenario, a scene of 8 bars has its [Velocity](#velocity) at 80%.
+In has Start at 0% and Over at 2 bars. Out has End at 50% and Over at 1 bar. The
+scene fades in over 2 bars to 80%, then falls to 40% through the last bar. Open
 `examples/learning/14_velocity_ramp.yml` to hear one long crescendo made with
 Velocity.
 

@@ -71,7 +71,8 @@ Where some tabs do not fit, a black arrow at the right end of the row shows the
 next one with each click, and one at the left end the one before.
 
 The button Fades, under the settings, opens the window
-[Fades](SCENES.md#fades), which fades the clip in and out.
+[Fades](SCENES.md#fades), which fades the clip in and out, on top of its scene's
+fades.
 
 ## Pattern Lists
 

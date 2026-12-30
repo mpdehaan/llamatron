@@ -1641,10 +1641,6 @@
   stroke-width: var(--heavy-line);
 }
 
-.ramp-plot > svg > .ramp-line.dashed {
-  stroke-dasharray: 7 5;
-}
-
 .ramp-plot > span {
   position: absolute;
   white-space: pre;
@@ -1675,10 +1671,6 @@
   border: var(--heavy-line) solid var(--glass-ink);
   background: var(--glass-ink);
   transform: translate(-50%, -50%);
-}
-
-.ramp-square.hollow {
-  background: var(--box-fill);
 }
 
 .ramp-text {

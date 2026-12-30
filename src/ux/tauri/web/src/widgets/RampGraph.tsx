@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The graph of a ramp in and a ramp out beside their settings: its lines and the light shading under its line, drawn to
 // the size of its room, and over them its squares and its texts, each at its place in it.
-import type { RampPicture, RampPictureRun, RampPictureSquare, RampPictureText } from '../generated/descriptions';
+import type { RampPicture, RampPictureSquare, RampPictureText } from '../generated/descriptions';
 import { tokenOf } from './tokens';
 
 /** The style sheet's token of the parts that the graph's width and its height are counted in, written from the Rust. */
@@ -18,22 +18,13 @@ function placed(share: number, side: number): string {
   return `${(share / side) * WHOLE}%`;
 }
 
-/** The points of the line's runs as a shape's attribute writes them. */
-function pointsOf(run: RampPictureRun): string {
-  return run.points.map(([across, down]) => `${across},${down}`).join(' ');
-}
-
-/** The area under the line, down to the graph's foot. */
-function underLine(runs: RampPictureRun[], side: number): string {
-  return `0,${side} ${runs.map(pointsOf).join(' ')} ${side},${side}`;
-}
-
-/** The lines of the graph, in the parts its place numbers count. */
+/** The lines of the graph, in the parts its place numbers count, and the area under its line, down to its foot. */
 function Lines({ picture, side }: { picture: RampPicture; side: number }) {
-  const { levels, bars, beats, runs } = picture;
+  const { levels, bars, beats, line } = picture;
+  const points = line.map(([across, down]) => `${across},${down}`).join(' ');
   return (
     <svg viewBox={`0 0 ${side} ${side}`} preserveAspectRatio="none" aria-hidden="true">
-      {runs.length > 0 && <polygon class="ramp-shade" points={underLine(runs, side)} />}
+      {line.length > 0 && <polygon class="ramp-shade" points={`0,${side} ${points} ${side},${side}`} />}
       {levels.map(({ down, is_full: isFull }) => (
         <line class={isFull ? 'full-level' : 'level'} x1={0} x2={side} y1={down} y2={down} />
       ))}
@@ -43,16 +34,14 @@ function Lines({ picture, side }: { picture: RampPicture; side: number }) {
       {beats.map((across) => (
         <line class="beat-mark" x1={across} x2={across} y1={side * BEAT_TOP_SHARE} y2={side} />
       ))}
-      {runs.map((run) => (
-        <polyline class={run.is_dashed ? 'ramp-line dashed' : 'ramp-line'} points={pointsOf(run)} />
-      ))}
+      <polyline class="ramp-line" points={points} />
     </svg>
   );
 }
 
 function Square({ square, side }: { square: RampPictureSquare; side: number }) {
   const place = { left: placed(square.across, side), top: placed(square.down, side) };
-  return <span class={square.is_hollow ? 'ramp-square hollow' : 'ramp-square'} style={place} />;
+  return <span class="ramp-square" style={place} />;
 }
 
 function RampText({ shown, side }: { shown: RampPictureText; side: number }) {

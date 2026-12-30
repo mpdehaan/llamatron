@@ -33,7 +33,7 @@ use crate::kinds::checked::{CheckedDataKind, CheckedKind};
 use crate::objects::choices::follow_action::{FollowAction, FOLLOW_ACTION_NAMES};
 use crate::objects::choices::morph_style::MorphStyle;
 use crate::objects::choices::pattern_order::{PatternOrder, PATTERN_ORDER_NAMES};
-use crate::objects::choices::ramp::{fades_tab, RampSettings};
+use crate::objects::choices::ramp::fades_tab;
 use crate::objects::ids::TrackId;
 use crate::objects::naming::rename_prompt;
 use crate::objects::row_choices::{plain_choices, scale_choices};
@@ -190,8 +190,8 @@ impl<'a> HasLayout<ClipContext<'a>> for ClipSlot {
                 .inherited_from(InheritedFrom::Scene, scale_above),
             ObjectSetting::of(&VELOCITY),
         ];
-        entries.extend(ramp_from_scene::<RAMP_IN>());
-        entries.extend(ramp_from_scene::<RAMP_OUT>());
+        entries.extend(VELOCITY_IN.entries());
+        entries.extend(VELOCITY_OUT.entries());
         entries.extend(FADE_IN.entries());
         entries.extend(FADE_OUT.entries());
         entries.push(ObjectSetting::of(&BUILT_IN));
@@ -227,38 +227,6 @@ fn can_morph(clip: &ClipSlot, around: &ClipContext<'_>) -> bool {
 /// Whether the clip's track plays pitches, which a kit's patterns do not: no scale, and no step that grabs a note.
 fn plays_pitches(_: &ClipSlot, around: &ClipContext<'_>) -> bool {
     around.song.track_type(around.track) != TrackType::Kit
-}
-
-/// The clip's velocity ramps in and out, by their place.
-const VELOCITY_RAMPS: [&RampSettings<WholeKind>; 2] = [&VELOCITY_IN, &VELOCITY_OUT];
-const RAMP_IN: usize = 0;
-const RAMP_OUT: usize = 1;
-
-/// The entries of a velocity ramp of the clip, each part playing the scene's where the clip leaves it out.
-fn ramp_from_scene<'a, const RAMP: usize>() -> Vec<ObjectSetting<ClipSlot, ClipContext<'a>>> {
-    let ramp = VELOCITY_RAMPS[RAMP];
-    let from_scene = InheritedFrom::Scene;
-    vec![
-        ObjectSetting::of(&ramp.level).inherited_from(from_scene, scene_ramp_level::<RAMP>),
-        ramp.over_entry().inherited_from(from_scene, scene_ramp_over::<RAMP>),
-    ]
-}
-
-/// The scene's own level of one of its velocity ramps; nothing where it has none.
-fn scene_ramp_level<const RAMP: usize>(_clip: &ClipSlot, around: &ClipContext<'_>) -> PlainValue {
-    scene_own(around, &VELOCITY_RAMPS[RAMP].level)
-}
-
-/// The scene's own length of one of its velocity ramps; nothing where it has none.
-fn scene_ramp_over<const RAMP: usize>(_clip: &ClipSlot, around: &ClipContext<'_>) -> PlainValue {
-    scene_own(around, &VELOCITY_RAMPS[RAMP].over)
-}
-
-/// The clip's scene's own value of a setting; nothing where it has none.
-fn scene_own<K: ValueKind>(around: &ClipContext<'_>, setting: &'static Setting<K>) -> PlainValue {
-    let scene = around.song.scene(around.scene);
-    let own = scene.and_then(|scene| scene.own(setting));
-    own.map_or(PlainValue::Nothing, |value| setting.kind().to_plain(&value))
 }
 
 /// The patterns of the set of the same kind as the clip's first pattern that the clip does not play, in the set's

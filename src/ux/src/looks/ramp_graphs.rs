@@ -7,7 +7,6 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::format::Template;
-use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_core::editing::plain::AsPlain;
 use llamatron_core::editing::ramp_graph::{RampGraph, RampSettingIds};
 use llamatron_core::editing::setting::SettingId;
@@ -63,26 +62,21 @@ impl UiColumnFacts<'_> {
     /// A ramp by the values that its settings play; none where either has none, so that nothing ramps.
     fn ramp(&self, ids: &RampSettingIds, measured_as: Option<Template>) -> Option<GraphedRamp> {
         let (level, over) = (self.of(ids.level)?, self.of(ids.over)?);
-        let is_from_above = [level, over].iter().any(|facts| shown_row(facts).source.is_some());
         Some(GraphedRamp {
             percent: Rational::from_plain(level.played())?,
             over: Rational::from_plain(over.played())?,
-            is_from_above,
             text: level_text(level, measured_as),
         })
     }
 }
 
-/// What a graph calls a level: its setting's measure in its text, or its value as its setting shows it; with where it
-/// comes from.
+/// What a graph calls a level: its setting's measure in its text, or its value as its setting shows it.
 fn level_text(level: &ResolvedRow, measured_as: Option<Template>) -> String {
-    let shown = shown_row(level);
     let measured = measured_as.zip(level.measured).map(|(template, measured)| {
         let measured = exact_text(Rational::from_float(measured));
         named(template.text, &[(template.field, measured.as_str().into())])
     });
-    let text = measured.unwrap_or_else(|| shown.text.whole());
-    shown.source.and_then(|source: InheritedFrom| source.marked(&text)).unwrap_or(text)
+    measured.unwrap_or_else(|| shown_row(level).text.whole())
 }
 
 /// How many bars a scene, every repeat of it together, or a clip plays; none where it could not play.

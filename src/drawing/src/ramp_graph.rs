@@ -47,13 +47,11 @@ const HIGHEST_PERCENT: f64 = 115.0;
 const HIGHEST_DOUBLINGS: f64 = 2.3;
 const LOWEST_DOUBLINGS: f64 = -3.33;
 
-/// One ramp of a graph: the percent it ramps from or to, over how many bars, whether any of it comes from a level above,
-/// and the text of its percent.
+/// One ramp of a graph: the percent it ramps from or to, over how many bars, and the text of its percent.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GraphedRamp {
     pub percent: Rational,
     pub over: Rational,
-    pub is_from_above: bool,
     pub text: String,
 }
 
@@ -67,15 +65,15 @@ pub struct GraphedRamps {
     pub spacing: LevelSpacing,
 }
 
-/// A graph as it is drawn: the levels up its side; the bars and the beats along its foot; its line, run by run; its
-/// squares; and the texts beside them.
+/// A graph as it is drawn: the levels up its side; the bars and the beats along its foot; the points of its line, each
+/// a place from the left and one from the top; its squares; and the texts beside them.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct RampPicture {
     pub levels: Vec<RampPictureLevel>,
     pub bars: Vec<PartPictureMark>,
     pub beats: Vec<u16>,
-    pub runs: Vec<RampPictureRun>,
+    pub line: Vec<(u16, u16)>,
     pub squares: Vec<RampPictureSquare>,
     pub texts: Vec<RampPictureText>,
 }
@@ -89,22 +87,12 @@ pub struct RampPictureLevel {
     pub is_full: bool,
 }
 
-/// A part of a graph's line: its points, each a place from the left and one from the top, and whether it is dashed, as a
-/// ramp is that comes from a level above.
-#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq, Eq)]
-#[serde(deny_unknown_fields)]
-pub struct RampPictureRun {
-    pub points: Vec<(u16, u16)>,
-    pub is_dashed: bool,
-}
-
-/// A square at an end of a ramp, hollow where the ramp comes from a level above.
+/// The place of the square at an end of a ramp.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct RampPictureSquare {
     pub across: u16,
     pub down: u16,
-    pub is_hollow: bool,
 }
 
 /// The text beside a square, on no line: the place of its middle from the top, and of its near end from the left; it runs
@@ -123,12 +111,6 @@ pub struct RampPictureText {
 struct GraphPlace {
     along: f64,
     height: f64,
-}
-
-/// A part of the line as it is worked out, by its places.
-struct GraphRun {
-    places: Vec<GraphPlace>,
-    is_dashed: bool,
 }
 
 /// The room of a text on a graph, as shares of the graph.
@@ -221,19 +203,19 @@ impl GraphedRamps {
                 levels,
                 bars: Vec::new(),
                 beats: Vec::new(),
-                runs: Vec::new(),
+                line: Vec::new(),
                 squares: Vec::new(),
                 texts: Vec::new(),
             };
         }
-        let runs = self.runs();
+        let line = self.line();
         RampPicture {
             levels,
             bars: self.numbered_bars(),
             beats: self.beats(),
             squares: self.squares(),
-            texts: self.texts(&runs),
-            runs: runs.iter().map(GraphRun::picture).collect(),
+            texts: self.texts(&line),
+            line: line.iter().map(|place| place.placed()).collect(),
         }
     }
 
@@ -289,25 +271,22 @@ impl GraphedRamps {
         GraphPlace { along: (time / self.bars).to_float(), height }
     }
 
-    /// The line, a run from each start or end of a ramp to the next, each joined to the one before it.
-    fn runs(&self) -> Vec<GraphRun> {
+    /// The places of the line, from each start or end of a ramp to the next.
+    fn line(&self) -> Vec<GraphPlace> {
         let mut times: Vec<Rational> = self.ramps().flat_map(|ramp| [ramp.from, ramp.to]).collect();
         times.retain(|time| *time > Rational::ZERO && *time < self.bars);
         times.extend([Rational::ZERO, self.bars]);
         times.sort();
         times.dedup();
-        let mut runs: Vec<GraphRun> = Vec::new();
+        let mut line = Vec::new();
         for (from, to) in times.iter().zip(times.iter().skip(1)) {
             let ramps = self.ramps_between(*from, *to);
             let pieces = if ramps.is_empty() { 1 } else { PIECES };
             let time = |piece: i128| *from + (*to - *from) * Rational::new(piece, pieces);
-            let before = runs.last().and_then(|run| run.places.last().copied());
             let place = |piece| self.place(time(piece), self.height_at(&ramps, time(piece)));
-            let places = before.into_iter().chain((0..=pieces).map(place)).collect();
-            let is_dashed = ramps.iter().any(|ramp| ramp.ramp.is_from_above);
-            runs.push(GraphRun { places, is_dashed });
+            line.extend((0..=pieces).map(place));
         }
-        runs
+        line
     }
 
     /// The place of an end of a ramp on the line; none where the line does not show it, as before the start, or under
@@ -327,15 +306,14 @@ impl GraphedRamps {
         for ramp in self.ramps() {
             for place in [ramp.from, ramp.to].iter().filter_map(|time| self.end_of(&ramp, *time)) {
                 let (across, down) = place.placed();
-                let is_hollow = ramp.ramp.is_from_above;
-                squares.push(RampPictureSquare { across, down, is_hollow });
+                squares.push(RampPictureSquare { across, down });
             }
         }
         squares
     }
 
     /// The text beside the first square of the ramp in and the last of the ramp out, off the line and off each other.
-    fn texts(&self, runs: &[GraphRun]) -> Vec<RampPictureText> {
+    fn texts(&self, line: &[GraphPlace]) -> Vec<RampPictureText> {
         let mut taken: Vec<TextRoom> = Vec::new();
         let mut texts = Vec::new();
         for ramp in self.ramps() {
@@ -343,8 +321,7 @@ impl GraphedRamps {
             let Some(square) = self.end_of(&ramp, time) else { continue };
             let text = &ramp.ramp.text;
             let is_free = |room: &TextRoom| {
-                let is_off_line = !runs.iter().any(|run| run.meets(room));
-                is_off_line && !taken.iter().any(|other| other.meets(room))
+                !room.is_crossed_by(line) && !taken.iter().any(|other| other.meets(room))
             };
             let rooms = TextRoom::beside(square, cell_width(text), ramp.end);
             let Some(room) = rooms.into_iter().find(is_free) else { continue };
@@ -392,18 +369,10 @@ impl GraphedRamps {
     }
 }
 
-impl GraphRun {
-    fn picture(&self) -> RampPictureRun {
-        RampPictureRun {
-            points: self.places.iter().map(|place| place.placed()).collect(),
-            is_dashed: self.is_dashed,
-        }
-    }
-
-    /// Whether the run goes through a text's room.
-    fn meets(&self, room: &TextRoom) -> bool {
-        self.places.iter().zip(self.places.iter().skip(1)).any(|(from, to)| {
-            let (left, right) = (from.along.max(room.left), to.along.min(room.right));
+impl TextRoom {
+    fn is_crossed_by(&self, line: &[GraphPlace]) -> bool {
+        line.iter().zip(line.iter().skip(1)).any(|(from, to)| {
+            let (left, right) = (from.along.max(self.left), to.along.min(self.right));
             if left > right {
                 return false;
             }
@@ -413,12 +382,10 @@ impl GraphRun {
                 true => (height_at(left), height_at(right)),
                 false => (from.height, to.height),
             };
-            one.min(other) < room.top && one.max(other) > room.foot
+            one.min(other) < self.top && one.max(other) > self.foot
         })
     }
-}
 
-impl TextRoom {
     /// The rooms that a text of some columns may have beside a square, the closest first, under it before over it.
     fn beside(square: GraphPlace, columns: usize, end: GraphEnd) -> Vec<TextRoom> {
         let column = 1.0 / f64::from(RAMP_GRAPH_COLUMNS);

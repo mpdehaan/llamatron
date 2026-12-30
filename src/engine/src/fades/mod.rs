@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A clip's fades: the fade in and fade out of its scene and its own, placed along the clip, and the gain they come to at
-//! each moment.
+//! A clip's fades of its volume and of its velocity: the fade in and fade out of its scene and its own, placed along the
+//! clip, and the gain or the percentage of velocity that they come to at each moment.
 
 use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::kinds::whole::WholeKind;
@@ -19,7 +19,7 @@ const GAIN_STEP: (i128, i128) = (1, 128);
 const FULL_GAIN: f64 = 1.0;
 
 /// One fade placed on a clip, in whole notes from the clip's start: when it begins and how long it takes, the percents
-/// of full gain it goes from and to, and until when its end level lasts; outside that the clip plays at full gain.
+/// of full level it goes from and to, and until when its end level lasts; outside that the clip plays at full level.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ClipFade {
     pub begins: Rational,
@@ -30,13 +30,23 @@ pub struct ClipFade {
 }
 
 impl ClipFade {
-    /// The gain the fade sets at a moment: its curve, even in decibels from its start to its end percent, down to no
+    /// How far through the fade a moment is, from 0 to 1, and 1 until its end level lasts no longer; None outside it.
+    fn progress_at(&self, time: Rational) -> Option<Rational> {
+        let is_inside = time >= self.begins && time < self.lasts_until;
+        is_inside.then(|| ((time - self.begins) / self.span).min(Rational::whole(1)))
+    }
+
+    /// The percent a velocity fade sets at a moment, moving evenly from its start to its end percent; None outside it.
+    pub(crate) fn percent_at(&self, time: Rational) -> Option<Rational> {
+        self.progress_at(time).map(|progress| self.start + (self.end - self.start) * progress)
+    }
+
+    /// The gain a volume fade sets at a moment: its curve, even in decibels from its start to its end percent, down to no
     /// quieter than QUIETEST_FADE_DECIBELS, a 0% end silent; its end level until it lasts no longer; full outside.
     fn gain_at(&self, time: Rational) -> f64 {
-        if time < self.begins || time >= self.lasts_until {
+        let Some(progress) = self.progress_at(time).map(|progress| progress.to_float()) else {
             return FULL_GAIN;
-        }
-        let progress = ((time - self.begins) / self.span).to_float().min(1.0);
+        };
         let silent_at_start = progress == 0.0 && self.start == Rational::ZERO;
         let silent_at_end = progress == 1.0 && self.end == Rational::ZERO;
         if silent_at_start || silent_at_end {

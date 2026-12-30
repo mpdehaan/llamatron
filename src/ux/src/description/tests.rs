@@ -22,8 +22,8 @@ use llamatron_drawing::part_picture::{
 };
 use llamatron_drawing::pattern_grid::PatternGridWidths;
 use llamatron_drawing::ramp_graph::{
-    RampPicture, RampPictureLevel, RampPictureRun, RampPictureSquare, RampPictureText,
-    RAMP_GRAPH_COLUMNS, RAMP_GRAPH_LINES,
+    RampPicture, RampPictureLevel, RampPictureSquare, RampPictureText, RAMP_GRAPH_COLUMNS,
+    RAMP_GRAPH_LINES,
 };
 use llamatron_drawing::route_flows::{FlowEnd, RouteFlow, RouteFlows};
 use llamatron_model::commands::availability::Availability;
@@ -89,7 +89,7 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 143] = [
+const DECLARATIONS: [fn(&Config) -> String; 142] = [
     UiWindowDescription::decl,
     UiScroll::decl,
     UiDragDescription::decl,
@@ -131,7 +131,6 @@ const DECLARATIONS: [fn(&Config) -> String; 143] = [
     PartPictureMark::decl,
     RampPicture::decl,
     RampPictureLevel::decl,
-    RampPictureRun::decl,
     RampPictureSquare::decl,
     RampPictureText::decl,
     PartCurve::decl,
