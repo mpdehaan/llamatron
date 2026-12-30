@@ -8,7 +8,7 @@
 use llamatron_model::commands::operation::{Operation, Target};
 use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::objects::pattern::hit_edits::{
-    KitPlace, CLEAR_CHANCE, ERASE_HIT, FLIP_ACCENT, PUT_HIT,
+    KitPlace, CLEAR_CHANCE, ERASE_HIT, FLIP_ACCENT, PUT_HIT, RESET_VELOCITY,
 };
 use llamatron_model::objects::pattern::kit_lanes::{KitLane, LANES};
 use llamatron_model::objects::pattern::kit_rows::voice_line;
@@ -289,7 +289,8 @@ impl Grid for KitCells<'_> {
 
     /// `[` and `]` step the hit's velocity or the lane's number; on a voice Space and ENTER put a hit or take it away
     /// and `Bksp` erases it; on a lane Accent's Space and ENTER flip it, Velocity's and Probability's Space put a hit on
-    /// a step with none, Probability's `Bksp` clears it, and ENTER asks Velocity's and Probability's number.
+    /// a step with none, Velocity's `Bksp` gives the hit a new hit's and Probability's clears it, and ENTER asks
+    /// Velocity's and Probability's number.
     fn act(&self, key: Key, _typed: &str) -> Option<CellAct> {
         let hit = || Target::Hit(self.0.kit_place());
         let is_empty = self.0.hit().is_none();
@@ -302,6 +303,7 @@ impl Grid for KitCells<'_> {
             (Some(KitLane::Velocity | KitLane::Chance), Key::Space) if is_empty => {
                 CellAct::Edit(&PUT_HIT, hit())
             }
+            (Some(KitLane::Velocity), Key::Backspace) => CellAct::Edit(&RESET_VELOCITY, hit()),
             (Some(KitLane::Chance), Key::Backspace) => CellAct::Edit(&CLEAR_CHANCE, hit()),
             (Some(KitLane::Velocity | KitLane::Chance), Key::Enter) => CellAct::AskLaneNumber,
             _ => return None,

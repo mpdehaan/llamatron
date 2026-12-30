@@ -2,7 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A kit's grid's edits of the hit of one voice on one step: as operations, a hit put or taken away, put, taken away,
-//! its number in a lane typed, its accent flipped, or its chance cleared; and its number in a lane stepped.
+//! its number in a lane typed, its accent flipped, its velocity that of a new hit again, or its chance cleared; and its
+//! number in a lane stepped.
 
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::typed::WholeRange;
@@ -11,12 +12,12 @@ use crate::addresses::scope::EditScope;
 use crate::commands::dialog::Answer;
 use crate::commands::operation::{Operation, Request, Target};
 use crate::commands::outcome::Outcome;
-use crate::objects::pattern::kit_hits::{KitHit, NEW_HIT};
+use crate::objects::pattern::kit_hits::{KitHit, PLAIN_HIT};
 use crate::objects::pattern::kit_lanes::KitLane;
 use crate::objects::setlist::Setlist;
 
 /// The hit a kit's grid's cursor is on: the pattern, the voice's sound and the step, the lane `[`, `]` and a typed
-/// number change, and the velocity `[` and `]` step a hit at the Default velocity from (3350).
+/// number change, and the velocity a new hit has there.
 #[derive(Clone, Debug, PartialEq)]
 pub struct KitPlace {
     pub name: String,
@@ -29,29 +30,35 @@ pub struct KitPlace {
 /// What an edit leaves on the hit's step: a hit or none; or no change at all, such as a step of a hit not there.
 type HitChange = Option<Option<KitHit>>;
 
-/// Space or ENTER on the voices: a hit at the Default velocity put on the step, or the hit there taken away.
+/// Space or ENTER on the voices: a hit put on the step, or the hit there taken away.
 pub static PUT_OR_TAKE_HIT: Operation = Operation::on_cell(|scope, request, _| {
-    on_hit(scope, request, |hit, _| match hit {
+    on_hit(scope, request, |hit, place| match hit {
         Some(_) => Ok(Some(None)),
-        None => Ok(Some(Some(NEW_HIT))),
+        None => Ok(Some(Some(place.new_hit()))),
     })
 });
 
-/// Space on the Velocity or the Chance lane of a step with no hit: a hit at the Default velocity put there.
+/// Space on the Velocity or the Chance lane of a step with no hit: a hit put there.
 pub static PUT_HIT: Operation = Operation::on_cell(|scope, request, _| {
-    on_hit(scope, request, |hit, _| Ok(hit.is_none().then_some(Some(NEW_HIT))))
+    on_hit(scope, request, |hit, place| Ok(hit.is_none().then_some(Some(place.new_hit()))))
 });
 
 /// `Bksp` on the voices: the hit taken away.
 pub static ERASE_HIT: Operation =
     Operation::on_cell(|scope, request, _| on_hit(scope, request, |_, _| Ok(Some(None))));
 
-/// Space or ENTER on the Accent lane: the hit's accent flipped; on a step with no hit, an accented hit at the Default
-/// velocity put there (2570 A).
+/// Space or ENTER on the Accent lane: the hit's accent flipped; on a step with no hit, an accented hit put there.
 pub static FLIP_ACCENT: Operation = Operation::on_cell(|scope, request, _| {
-    on_hit(scope, request, |hit, _| {
-        let hit = hit.unwrap_or(NEW_HIT);
+    on_hit(scope, request, |hit, place| {
+        let hit = hit.unwrap_or(place.new_hit());
         Ok(Some(Some(KitHit { accent: !hit.accent, ..hit })))
+    })
+});
+
+/// `Bksp` on the Velocity lane: the hit's velocity that of a new hit again.
+pub static RESET_VELOCITY: Operation = Operation::on_cell(|scope, request, _| {
+    on_hit(scope, request, |hit, place| {
+        Ok(hit.map(|hit| Some(KitHit { velocity: place.velocity, ..hit })))
     })
 });
 
@@ -67,7 +74,7 @@ pub static TYPE_HIT_NUMBER: Operation = Operation::on_cell(|scope, request, _| {
         return Ok(Outcome::default());
     };
     on_hit(scope, request, |hit, place| {
-        let Some(hit) = place.lane.edited_hit(hit) else { return Ok(None) };
+        let Some(hit) = place.edited_hit(hit) else { return Ok(None) };
         let (lowest, highest) = place.lane.range();
         let number = WholeRange { lowest, highest }.whole(text)?;
         Ok(Some(Some(place.lane.with_number(hit, number))))
@@ -80,14 +87,27 @@ impl KitPlace {
         set.pattern(&self.name)?.hits().at(self.sound, self.step)
     }
 
-    /// The hit there after so many steps of `]` in the lane, of `[` where negative, limited to the lane's range, one at
-    /// the Default velocity, or put on a step with none, stepped from the place's velocity, which is its own where the
-    /// steps come back to it; none where the lane steps no hit.
+    /// A hit put where none was.
+    fn new_hit(&self) -> KitHit {
+        KitHit { velocity: self.velocity, ..PLAIN_HIT }
+    }
+
+    /// The hit a change of the lane's number acts on: the step's, or a new hit where a chance or a velocity set on a
+    /// step with none puts one; none for the Accent lane on a step with no hit.
+    fn edited_hit(&self, hit: Option<KitHit>) -> Option<KitHit> {
+        match self.lane {
+            KitLane::Velocity | KitLane::Chance => Some(hit.unwrap_or(self.new_hit())),
+            KitLane::Accent => hit,
+        }
+    }
+
+    /// The hit there after so many steps of `]` in the lane, of `[` where negative, limited to the lane's range, a new
+    /// hit's number stepped where the step has none; none where the lane steps no hit.
     pub fn stepped_hit(&self, hit: Option<KitHit>, steps: i64) -> Option<KitHit> {
-        let edited = self.lane.edited_hit(hit)?;
+        let edited = self.edited_hit(hit)?;
         let (lowest, highest) = self.lane.range();
-        let number = self.lane.number(edited).unwrap_or(self.velocity);
-        let number = (number + steps * self.lane.stride()).clamp(lowest, highest);
+        let number = self.lane.number(edited) + steps * self.lane.stride();
+        let number = number.clamp(lowest, highest);
         Some(self.lane.with_number(edited, number))
     }
 

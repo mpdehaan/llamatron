@@ -294,10 +294,12 @@ pub fn letter_name(letter: &Data, sign: &str) -> String {
     format!("{}{sign}", letter.as_written())
 }
 
-pub struct NoteSpan {
+/// Where a new note starts, how long it lasts, and the velocity that its step stores.
+pub struct NewNote {
     pub step: usize,
     pub length: Rational,
     pub step_size: Rational,
+    pub velocity: Option<Data>,
 }
 
 #[derive(Clone, Copy)]
@@ -358,8 +360,8 @@ pub(crate) fn starts_chord(pattern: &Pattern, step: usize) -> bool {
         && value(pattern, PatternRowWords::CHORD, step).is_some()
 }
 
-pub fn draw_note(pattern: &mut Pattern, note: StepNote, span: &NoteSpan) -> EditResult {
-    let NoteSpan { step, length, step_size } = *span;
+pub fn draw_note(pattern: &mut Pattern, note: StepNote, new: NewNote) -> EditResult {
+    let NewNote { step, length, step_size, velocity } = new;
     if starts_chord(pattern, step) {
         set_step_value(pattern, PatternRowWords::DEGREE, step, Some(note.degree))?;
         set_step_value(pattern, PatternRowWords::OCTAVE, step, Some(Data::whole(note.octave)))?;
@@ -377,7 +379,8 @@ pub fn draw_note(pattern: &mut Pattern, note: StepNote, span: &NoteSpan) -> Edit
         let step_count = round_down_to_steps(length, step_size);
         StepPlacement { step, step_count, step_size, gate: None }
     };
-    place_note(pattern, note, placement)
+    place_note(pattern, note, placement)?;
+    set_step_value(pattern, PatternRowWords::VELOCITY, step, velocity)
 }
 
 /// The parts of a step a note inside one step can last, shortest first.

@@ -11,7 +11,6 @@ pub mod shown;
 use std::cell::OnceCell;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::HasSettings as _;
 use llamatron_strings::reprs;
 use llamatron_strings::utils::pairs::lookup;
 
@@ -24,23 +23,20 @@ use crate::objects::pattern::keyswitches::{
     instrument_keyswitches, keyswitch_instrument, slot_name, slot_of_row, slot_rows, SLOT_ROWS,
 };
 use crate::objects::pattern::notes::{self, value};
-use crate::objects::pattern::rows::{Plain, RowDescription, ROW_DESCRIPTIONS};
+use crate::objects::pattern::rows::{copied_value, Plain, RowDescription, ROW_DESCRIPTIONS};
 use crate::objects::pattern::Pattern;
-use crate::objects::song;
 use crate::pages::opened_from::OpenedFrom;
 use crate::pages::row_sections::RowSection;
 
 /// The rows of the draws of a pattern's steps: a draw's note, its velocity and its reset, each by the draw's name.
 const DRAW_ROWS: [&[(&str, &str)]; 3] = [DRAW_NOTE_ROWS, DRAW_VELOCITY_ROWS, DRAW_RESET_ROWS];
 
-/// The settings of a pattern's steps, with the velocity that a step without its own plays at, and the keyswitch slots
-/// of the pattern's instrument with their names.
+/// The settings of a pattern's steps, with the keyswitch slots of the pattern's instrument with their names.
 pub struct PatternRows<'a> {
     scope: ReadScope<'a>,
     pattern: &'a Pattern,
     name: &'a str,
     opened_from: OpenedFrom,
-    default_velocity: i64,
     keyswitch_slots: Vec<usize>,
     slot_names: Vec<String>,
     players: OnceCell<Vec<(String, TrackId)>>,
@@ -53,6 +49,14 @@ pub struct PatternRows<'a> {
 pub fn described(row: &str) -> &'static RowDescription {
     let row = if slot_of_row(row).is_some() { PatternRowWords::KEYSWITCH } else { row };
     ROW_DESCRIPTIONS.iter().find(|found| found.name == row).expect("every row is described")
+}
+
+/// The number a blank step of a number row plays at, which stepping or typing it starts from: the row's default, else 0.
+fn blank_number(row: &str) -> i64 {
+    match described(row).default {
+        Some(Plain::Whole(whole)) => whole,
+        _ => 0,
+    }
 }
 
 pub fn data_text(value: &Data) -> String {
@@ -91,7 +95,6 @@ impl<'a> PatternRows<'a> {
             pattern,
             name,
             opened_from,
-            default_velocity: scope.song().get(&song::DEFAULT_VELOCITY),
             keyswitch_slots,
             slot_names,
             players: OnceCell::new(),
@@ -102,23 +105,9 @@ impl<'a> PatternRows<'a> {
         self.pattern
     }
 
-    /// The number a blank step of a number row plays at, which stepping or typing it starts from: the row's default; for
-    /// the row whose blank plays its song's value, Velocity, the song's Default velocity; else 0.
-    pub fn blank_number(&self, row: &str) -> i64 {
-        let described = described(row);
-        match described.default {
-            Some(Plain::Whole(whole)) => whole,
-            _ if described.inherited => self.default_velocity,
-            _ => 0,
-        }
-    }
-
-    /// Whether a step's cell on a row shows that it plays the value its song gives: a sounding step, or a rest on
-    /// a row that applies to rests, with no value of its own on a row whose blank plays it.
-    pub fn is_inherited(&self, name: &str, step: usize) -> bool {
-        described(name).inherited
-            && value(self.pattern, name, step).is_none()
-            && (self.is_note(step) || applies_to_rests(name))
+    /// The value that `Bksp` gives a step of a row: the song's that a new note copies, or none.
+    fn cleared_value(&self, row: &str) -> Option<Data> {
+        copied_value(row, self.scope.song())
     }
 
     /// The rows of the draws that the song has filled in, each draw's note, then its velocity, then its reset.

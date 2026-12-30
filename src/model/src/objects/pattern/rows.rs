@@ -4,13 +4,17 @@
 //! The rows a pattern has: how each keeps and writes its steps, and what the pattern editor says of each.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_midi::{MAX_CC_VALUE, MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_music_theory::constants::scales;
 use llamatron_strings::labels;
 
 use crate::file::constants::file_format;
+use crate::objects::song::{Song, DEFAULT_VELOCITY};
 use crate::values::note::{MAX_OCTAVE, MIN_OCTAVE};
 
+/// The velocity a step plays at where its row names none: ordinary playing, leaving room above it for accents.
+pub const DEFAULT_STEP_VELOCITY: i64 = 100;
 /// The least chance a step plays, as a percent.
 pub const MIN_PROBABILITY: i64 = 0;
 /// The most chance a step plays, as a percent.
@@ -61,8 +65,8 @@ pub(crate) enum RowStorage {
 }
 
 /// A row of a pattern: how the pattern stores and writes its steps, and what the pattern editor says of it, its lowest
-/// and highest number, its default, whether a blank step plays its track's value, whether a blank step is quiet, its
-/// choices, what a blank step has, and whether drum patterns have it.
+/// and highest number, its default, the song's value that a new note and `Bksp` copy to it, whether a blank step is
+/// quiet, its choices, what a blank step has, and whether drum patterns have it.
 #[derive(Debug)]
 pub struct RowDescription {
     pub name: &'static str,
@@ -74,8 +78,7 @@ pub struct RowDescription {
     pub lowest: Option<i64>,
     pub highest: Option<i64>,
     pub default: Option<Plain>,
-    /// Whether a blank step plays the value its track gives, else its song's, as Velocity plays the Default velocity.
-    pub inherited: bool,
+    pub(crate) copied_from: Option<fn(&Song) -> i64>,
     pub quiet: bool,
     pub choices: &'static [Plain],
     pub blank: Plain,
@@ -133,7 +136,7 @@ impl RowDescription {
             lowest: None,
             highest: None,
             default: None,
-            inherited: false,
+            copied_from: None,
             quiet: false,
             choices: &[],
             blank: Plain::Null,
@@ -412,7 +415,8 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
     RowDescription {
         lowest: Some(MIN_VELOCITY),
         highest: Some(MAX_VELOCITY),
-        inherited: true,
+        default: Some(Plain::Whole(DEFAULT_STEP_VELOCITY)),
+        copied_from: Some(|song| song.get(&DEFAULT_VELOCITY)),
         ..RowDescription::plain(
             file_format::PatternRowWords::VELOCITY,
             labels::MSG_VELOCITY_PATTERN_ROW_LABEL,
@@ -744,6 +748,14 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
         )
     },
 ];
+
+/// The value of the song that a step of a row copies, as the step stores it: none for the row's default, and on a row
+/// that copies nothing.
+pub(crate) fn copied_value(row: &str, song: &Song) -> Option<Data> {
+    let description = described(row)?;
+    let copied = Plain::Whole(description.copied_from?(song));
+    (description.default != Some(copied)).then(|| plain_data(&copied))
+}
 
 /// A row's description, by the row's name.
 pub(crate) fn described(row: &str) -> Option<&'static RowDescription> {

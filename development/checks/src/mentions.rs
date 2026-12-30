@@ -40,7 +40,7 @@ pub(crate) struct Mention {
 /// after `.`; else plainly.
 fn reach_at(tokens: &[TokenTree], place: usize) -> NameReach {
     let before = |back: usize| place.checked_sub(back);
-    if before(1).is_some_and(|at| is_punct_at(tokens, at, FIELD_READ)) {
+    if follows_a_dot(tokens, place) {
         return NameReach::Method;
     }
     if !before(1).is_some_and(|at| is_punct_at(tokens, at, PATH_MARK)) {
@@ -107,8 +107,17 @@ fn is_callable_at(tokens: &[TokenTree], place: usize) -> bool {
         if group.delimiter() == Delimiter::Parenthesis);
     let names_types = is_punct(place + 1, PATH_MARK) && is_turbofish(tokens, place + 1);
     let before_path = is_punct(place + 1, PATH_MARK) && !names_types;
-    let field_read = place > 0 && is_punct(place - 1, FIELD_READ) && !is_called && !names_types;
+    let field_read = follows_a_dot(tokens, place) && !is_called && !names_types;
     !before_path && !field_read
+}
+
+/// Whether the name at a place follows a dot that reads a field or calls a method, not the last dot of a range or of
+/// the value a struct takes its other fields from, `..BASE`.
+fn follows_a_dot(tokens: &[TokenTree], place: usize) -> bool {
+    let dots = (0..place)
+        .rev()
+        .take_while(|at| is_punct_at(tokens, *at, FIELD_READ));
+    dots.count() == 1
 }
 
 /// Whether the token at a place is a mark.

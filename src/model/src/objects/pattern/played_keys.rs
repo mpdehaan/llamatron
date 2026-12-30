@@ -18,8 +18,8 @@ use crate::commands::outcome::{Outcome, Status};
 use crate::file::constants::file_format::{PatternRowWords, INTERVAL_CHORDS};
 use crate::fundamentals::chord_text::{key_degree, ChordScale};
 use crate::fundamentals::fixed_chords::FIXED_CHORDS;
-use crate::objects::pattern::note_edits::note_sizes;
-use crate::objects::pattern::notes::{self, NoteSpan, StepNote};
+use crate::objects::pattern::note_edits::NoteDefaults;
+use crate::objects::pattern::notes::{self, StepNote};
 use crate::objects::pattern::{Pattern, MAX_STEPS};
 use crate::objects::setlist::shown::drum_key;
 
@@ -63,7 +63,7 @@ fn write_played_keys(scope: &mut EditScope<'_>, played: &PlayedKeys) -> Result<O
         true => StepNote::from_drum_key(drum_key(scope.setlist, root)),
         false => step_note(played.scale.as_ref(), root),
     };
-    let (Some(note), Some(sizes)) = (note, note_sizes(scope, &played.name)) else {
+    let (Some(note), Some(defaults)) = (note, NoteDefaults::of(scope, &played.name)) else {
         return Ok(Outcome::default());
     };
     let Some(pattern) = scope.setlist.pattern_mut(&played.name) else {
@@ -71,13 +71,12 @@ fn write_played_keys(scope: &mut EditScope<'_>, played: &PlayedKeys) -> Result<O
     };
     let grown = match played.grows {
         true => {
-            let written = notes::round_down_to_steps(sizes.entry, sizes.step);
+            let written = notes::round_down_to_steps(defaults.entry, defaults.step);
             grow(pattern, played.step + written)?
         }
         false => None,
     };
-    let span = NoteSpan { step: played.step, length: sizes.entry, step_size: sizes.step };
-    notes::draw_note(pattern, note, &span)?;
+    notes::draw_note(pattern, note, defaults.new_note(played.step))?;
     let symbol = chord.as_ref().map(|chord| Data::text(chord.symbol));
     let inversion = chord.map(|chord| chord.inversion).filter(|inversion| *inversion != 0);
     pattern.set_value(PatternRowWords::CHORD, played.step, symbol)?;

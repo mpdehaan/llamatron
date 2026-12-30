@@ -11,10 +11,11 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::Rational;
 use llamatron_model::addresses::scope::ReadScope;
 use llamatron_model::file::constants::file_format::PatternRowWords;
-use llamatron_model::objects::pattern::kit_hits::{HitStrength, HitVelocity, KitHit, NEW_HIT};
+use llamatron_model::objects::pattern::kit_hits::{HitStrength, KitHit, PLAIN_HIT};
 use llamatron_model::objects::pattern::notes::value;
 use llamatron_model::objects::pattern::playing_clips::PlayingClips;
 use llamatron_model::objects::pattern::roll::{Roll, RollContext};
+use llamatron_model::objects::pattern::rows::DEFAULT_STEP_VELOCITY;
 use llamatron_model::objects::pattern::{Pattern, TIME_SIGNATURE};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
@@ -209,12 +210,13 @@ fn melody_notes(roll: &Roll<'_>) -> Vec<PictureNote> {
 fn drum_strikes(roll: &Roll<'_>) -> Vec<PictureNote> {
     let velocity = |step| {
         let own = value(roll.pattern, PatternRowWords::VELOCITY, step).and_then(Data::as_i64);
-        own.map_or(HitVelocity::Default, HitVelocity::Own)
+        own.unwrap_or(DEFAULT_STEP_VELOCITY)
     };
     roll.notes()
         .map(|note| {
             let step = note.first_step();
-            PictureNote::strike(note.pitch(), step, KitHit { velocity: velocity(step), ..NEW_HIT })
+            let hit = KitHit { velocity: velocity(step), ..PLAIN_HIT };
+            PictureNote::strike(note.pitch(), step, hit)
         })
         .collect()
 }

@@ -7,10 +7,8 @@ pub mod edits;
 #[cfg(test)]
 mod hit_steps_tests;
 
-use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::pattern::kit_hits::KitHit;
 use llamatron_model::objects::pattern::kit_rows::{kit_rows, KitRow};
-use llamatron_model::objects::song::DEFAULT_VELOCITY;
 
 use crate::pattern_page::PatternPage;
 
@@ -35,10 +33,8 @@ impl PatternPage<'_> {
         self.kit_place().hit(self.document.setlist())
     }
 
-    /// The velocity H plays the cursor's voice at: its hit's own; the song's Default velocity, for a hit at it; the
-    /// velocity last stepped to, where no hit is.
+    /// The velocity H plays the cursor's voice at: its hit's, or a new hit's where the step has none.
     pub fn heard_velocity(&self) -> i64 {
-        let default = self.document.song().get(&DEFAULT_VELOCITY);
-        self.hit().map_or(self.view.velocity(), |hit| hit.velocity.or_default(default))
+        self.hit().map_or(self.kit_place().velocity, |hit| hit.velocity)
     }
 }

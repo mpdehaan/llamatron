@@ -240,12 +240,13 @@ cursor came to it.
 ### Drawing
 
 Each note is one bar from its start to its end, as long as you draw it, and
-darker the harder it plays. A note with no velocity of its
-own is as dark as the song's Default velocity. A note shorter than a step fills
-part of the cell. A note goes on for as long as it sounds, also where a later note starts
-on another row before it ends. A later note on the same row ends it. Each note
-of a chord ends on its own in the same way. A chord's hollow bar also ends the
-bar before it on its row, though the earlier note sounds on.
+darker the harder it plays. A new note copies its velocity from the song's
+Default velocity, and a later change there does not change the notes already
+drawn. A note shorter than a step fills part of the cell. A note goes on for as
+long as it sounds, also where a later note starts on another row before it ends.
+A later note on the same row ends it. Each note of a chord ends on its own in
+the same way. A chord's hollow bar also ends the bar before it on its row,
+though the earlier note sounds on.
 
 Where notes overlap, `C` works on the note under the cursor. `[`, `]` and `X`
 work on a chord from the row of its written note.
@@ -381,9 +382,9 @@ at the top. When the track plays FluidSynth or a MIDI device, they are the
 drums of General MIDI, the lowest note at the bottom.
 
 A hit fills its cell with a box, darker the harder it plays. A `>` in a circle
-marks an accent, and a box of dots a hit that does not play every time. A hit
-added by `Space` plays at the song's Default velocity until its own velocity is
-set. Such a hit is as dark as that velocity, and its Velocity lane shows `?`.
+marks an accent, and a box of dots a hit that does not play every time. A new
+hit copies its velocity from the song's Default velocity, as a new note of the
+roll does.
 
 | Key | What it does |
 | --- | --- |
@@ -412,15 +413,15 @@ over other drums does not change it.
 
 | Lane | What it does | Keys |
 | --- | --- | --- |
-| Velocity | How hard the hit is, from 1 to 127; `?` is the song's Default velocity | `[`, `]`, `ENTER` to type |
+| Velocity | How hard the hit is, from 1 to 127 | `[`, `]`, `ENTER` to type, `Bksp` for the song's Default velocity |
 | Accent | Adds the track's Accent to the velocity, and is a source of the [Mod Matrix](synths/MOD_MATRIX.md#accent-and-glide) | `Space` or `ENTER` |
 | Probability | How often the hit plays, in percent. Empty is always. | `[`, `]`, `ENTER` to type, `Bksp` for always |
 
 On a step with no hit, `Space` or a click on the Velocity or Probability lane
 adds a hit at the Default velocity, and a Velocity, an Accent or a Probability
 set there adds one with it. A double click on a lane's number types it. `H` plays
-the cursor's drum once, at the velocity of its hit on that step. A hit at the
-Default velocity plays at the song's Default velocity.
+the cursor's drum once, at the velocity of its hit on that step, or at the
+song's Default velocity where the step has no hit.
 
 ## Listen
 
@@ -504,7 +505,7 @@ These are the settings of a note. Its chord is in the
 
 | Setting | What it does |
 | --- | --- |
-| Velocity | How hard the note plays, from 1 to 127. With none of its own, it plays at the song's Default velocity, shown as `?` in the box. `Bksp` gives that back. |
+| Velocity | How hard the note plays, from 1 to 127. A new note copies it from the song's Default velocity, and `Bksp` copies it from there again. A step in a file that names no velocity plays at 100. |
 | Accent | Adds the track's Accent to the velocity ([Tracks](TRACKS.md)), and is a source of a built-in synth's [Mod Matrix](synths/MOD_MATRIX.md#accent-and-glide) |
 
 ### Timing

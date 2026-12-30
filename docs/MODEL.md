@@ -158,7 +158,7 @@ The tab beside Song Info has the settings that change the current song's music.
 | Setting | What it does |
 | --- | --- |
 | Scale | The song's scale. A scene or a clip can use another. Patterns that use degrees need a scale to play. `Bksp` sets none. |
-| Default velocity | The velocity of a step that has none of its own, from 1 to 127. The default is 100, which leaves room above it for accents. |
+| Default velocity | The velocity that a new note or hit starts with, from 1 to 127. A change here does not change the notes already in the patterns. The default is 100, which leaves room above it for accents. |
 
 **Performance**
 

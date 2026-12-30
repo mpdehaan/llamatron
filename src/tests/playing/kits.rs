@@ -12,9 +12,8 @@ use llamatron_math::rational::Rational;
 use llamatron_midi::drums::GmDrum;
 use llamatron_model::file::layout::as_file_layout;
 use llamatron_model::file::writing::dump_file_layout;
-use llamatron_model::objects::pattern::kit_hits::{KitHit, NEW_HIT};
+use llamatron_model::objects::pattern::kit_hits::{KitHit, PLAIN_HIT};
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::song::DEFAULT_VELOCITY;
 use llamatron_model::objects::track::ACCENT;
 use llamatron_tests::test_names::{GROOVE, KIT, SONG};
 use llamatron_tests::{read_set, track_id};
@@ -54,20 +53,18 @@ fn the_hits_of_a_step_sound_together_and_a_hit_with_no_chance_never_does() {
     );
 }
 
-/// A hit with no velocity of its own plays at the song's Default velocity, an accent adding the track's Accent to it; a
-/// saved set reads it back the same.
+/// A hit plays at its velocity, an accent adding the track's Accent to it; a saved set reads it back the same.
 #[test]
-fn a_hit_at_the_default_velocity_plays_at_its_songs_and_reads_back_the_same() {
+fn a_hit_plays_at_its_velocity_and_its_accent_and_reads_back_the_same() {
     let (empty_step, accented_step) = (1, 3);
     let mut setlist = read_set(A_KIT_PATTERN);
     let groove = setlist.pattern_mut(GROOVE).expect("the groove");
-    let accented = KitHit { accent: true, ..NEW_HIT };
-    for (step, hit) in [(empty_step, NEW_HIT), (accented_step, accented)] {
+    let accented = KitHit { accent: true, ..PLAIN_HIT };
+    for (step, hit) in [(empty_step, PLAIN_HIT), (accented_step, accented)] {
         groove.set_hit(GmDrum::KICK, step, Some(hit)).expect("the hit is put");
     }
     let song = setlist.song(SONG).expect("the song");
     let kit = track_id(song, KIT);
-    let default = song.get(&DEFAULT_VELOCITY);
     let accent = song.track(kit).map(|track| track.get(&ACCENT)).expect("the kit track");
     let at = |step: usize| Rational::new(step as i128, QUARTERS_A_WHOLE_NOTE);
     let kicks: Vec<(Rational, i64)> = exported_notes(&setlist)
@@ -75,11 +72,12 @@ fn a_hit_at_the_default_velocity_plays_at_its_songs_and_reads_back_the_same() {
         .filter(|(start, pitch, _)| *pitch == GmDrum::KICK && *start > Rational::ZERO)
         .map(|(start, _, velocity)| (start, velocity))
         .collect();
-    assert_eq!(kicks, [(at(empty_step), default), (at(accented_step), default + accent)]);
+    let velocity = PLAIN_HIT.velocity;
+    assert_eq!(kicks, [(at(empty_step), velocity), (at(accented_step), velocity + accent)]);
     let written = dump_file_layout(&as_file_layout(&setlist.to_data()));
     let read = Setlist::read_text(&written).expect("a saved set reads");
     let hits = |set: &Setlist, step: usize| set.pattern(GROOVE)?.hits().at(GmDrum::KICK, step);
-    assert_eq!(hits(&read, empty_step), Some(NEW_HIT));
+    assert_eq!(hits(&read, empty_step), Some(PLAIN_HIT));
     assert_eq!(hits(&read, accented_step), Some(accented));
 }
 

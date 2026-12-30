@@ -37,8 +37,7 @@ impl PatternPage<'_> {
     pub fn lane_prompt(&self) -> Option<Dialog> {
         let hit = self.hit()?;
         let lane = self.view.kit().stepped_lane();
-        let number = lane.number(hit).map_or(String::new(), |number| number.to_string());
         let check = Check::Text(TextLimit::ONE_LINE);
-        Some(Dialog::text_input(lane.title().to_string(), number, check))
+        Some(Dialog::text_input(lane.title().to_string(), lane.number(hit).to_string(), check))
     }
 }

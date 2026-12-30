@@ -71,8 +71,6 @@ pub const MSG_REGISTER_ADDS: &str = "+";
 pub const MSG_REGISTER_SUBTRACTS: &str = "-";
 pub const MSG_UNSET_MARK: &str = ".";
 pub const MSG_BLOCKED_CELL: &str = "/";
-/// A step's cell on a row whose blank plays the value its track or song gives, such as Velocity with none typed.
-pub const MSG_INHERITED_CELL: &str = "?";
 pub const MSG_PLAYING_CLOCK: &str = "▶ {at} / {total}";
 /// The clock while something loops by hand, naming it (LOOP-1.3).
 pub const MSG_LOOPING_CLOCK: &str = "↻ {what}";

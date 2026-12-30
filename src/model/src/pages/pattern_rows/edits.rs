@@ -13,7 +13,7 @@ use llamatron_math::Rational;
 use llamatron_midi::MAX_MIDI_NUMBER;
 use llamatron_strings::{fill, messages, named};
 
-use super::{described, PatternRows};
+use super::{blank_number, described, PatternRows};
 use crate::commands::dialog::{Answer, Check, ChoiceRow, Dialog};
 use crate::file::constants::file_format::PatternRowWords;
 use crate::objects::pattern::keyswitches::slot_of_row;
@@ -230,7 +230,7 @@ impl PatternRows<'_> {
             (_, RowAct::Toggle) => self.toggle(row, step),
             (RowKind::Toggle, RowAct::Clear) => RowEdit::write(row, Some(Data::Bool(false))),
             (RowKind::KeyswitchSlot, RowAct::Clear) => self.turn_slot_off(place),
-            (_, RowAct::Clear) => RowEdit::write(row, None),
+            (_, RowAct::Clear) => RowEdit::write(row, self.cleared_value(row)),
         }
     }
 
@@ -265,7 +265,7 @@ impl PatternRows<'_> {
     /// The number of a row's step, or the one a blank step plays at.
     fn number(&self, row: &str, step: usize) -> i64 {
         let whole = value(self.pattern(), row, step).and_then(Data::as_whole);
-        whole.map_or(self.blank_number(row), |whole| whole as i64)
+        whole.map_or(blank_number(row), |whole| whole as i64)
     }
 
     fn number_prompt(&self, place: RowCell<'_>) -> RowEdit {

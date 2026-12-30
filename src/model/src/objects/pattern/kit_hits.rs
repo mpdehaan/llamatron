@@ -13,46 +13,23 @@ use llamatron_synthesis::constants::file_format::KitVoiceWords;
 
 use crate::constants::problem_keys;
 use crate::file::constants::file_format::PatternRowWords;
+use crate::objects::pattern::rows::DEFAULT_STEP_VELOCITY;
 use crate::objects::pattern::step_checks::taken_step_at;
 
 /// A sound's rows are checked as a drum pattern's are.
 const ON_DRUMS: bool = true;
 
-/// How loud a hit plays: at the Default velocity its track inherits, or at a velocity of its own.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum HitVelocity {
-    Default,
-    Own(i64),
-}
-
-impl HitVelocity {
-    /// The velocity the hit plays at, the Default velocity given for a hit with none of its own.
-    pub fn or_default(self, default: i64) -> i64 {
-        match self {
-            HitVelocity::Default => default,
-            HitVelocity::Own(velocity) => velocity,
-        }
-    }
-
-    /// The velocity as a file writes it in the drum's place: `true` for the Default velocity, else its number.
-    fn to_data(self) -> Data {
-        match self {
-            HitVelocity::Default => Data::Bool(true),
-            HitVelocity::Own(velocity) => Data::whole(velocity),
-        }
-    }
-}
-
 /// One hit: its velocity, whether it is accented, and its chance of playing in percent, or None for always.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct KitHit {
-    pub velocity: HitVelocity,
+    pub velocity: i64,
     pub accent: bool,
     pub chance: Option<i64>,
 }
 
-/// A hit put where none was: at the Default velocity, unaccented, always playing.
-pub const NEW_HIT: KitHit = KitHit { velocity: HitVelocity::Default, accent: false, chance: None };
+/// A hit as a file writes it that names none of its settings: unaccented, always playing.
+pub const PLAIN_HIT: KitHit =
+    KitHit { velocity: DEFAULT_STEP_VELOCITY, accent: false, chance: None };
 
 /// How hard a hit is, by the third of the velocities its own is in, softest first.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -66,12 +43,9 @@ pub enum HitStrength {
 const STRENGTHS: [HitStrength; 3] = [HitStrength::Soft, HitStrength::Medium, HitStrength::Hard];
 
 impl KitHit {
-    /// How hard the hit is, by the third of the velocities its own is in; hard for a hit at the Default velocity,
-    /// whose lane's "?" tells it apart.
     pub fn strength(self) -> HitStrength {
-        let HitVelocity::Own(velocity) = self.velocity else { return HitStrength::Hard };
         let thirds = STRENGTHS.len() as i64;
-        let place = (velocity * thirds / (MAX_VELOCITY + 1)).clamp(0, thirds - 1);
+        let place = (self.velocity * thirds / (MAX_VELOCITY + 1)).clamp(0, thirds - 1);
         STRENGTHS[place as usize]
     }
 }
@@ -129,11 +103,12 @@ impl SoundHits {
         let velocities = taken_row(voice, PatternRowWords::VELOCITY, step_count)?;
         let accents = taken_row(voice, PatternRowWords::ACCENT, step_count)?;
         let chances = taken_row(voice, PatternRowWords::PROBABILITY, step_count)?;
+        // A file edited by hand writes `true` for a hit whose velocity it does not name.
         let velocity = |step: usize| {
             if value_at(written, step).is_some_and(Data::is_true) {
-                return Some(HitVelocity::Default);
+                return Some(DEFAULT_STEP_VELOCITY);
             }
-            value_at(velocities.as_deref(), step)?.as_i64().map(HitVelocity::Own)
+            value_at(velocities.as_deref(), step)?.as_i64()
         };
         let hit = |step: usize| {
             let velocity = velocity(step)?;
@@ -160,7 +135,7 @@ impl SoundHits {
     }
 
     fn to_data(&self) -> Data {
-        let velocities = self.row(|hit| hit.velocity.to_data(), &Data::Null);
+        let velocities = self.row(|hit| Data::whole(hit.velocity), &Data::Null);
         let mut pairs = vec![
             (KitVoiceWords::SOUND, Data::whole(self.sound)),
             (PatternRowWords::VELOCITY, velocities),
@@ -278,7 +253,7 @@ mod tests {
     use super::*;
 
     fn strength_at(velocity: i64) -> HitStrength {
-        KitHit { velocity: HitVelocity::Own(velocity), ..NEW_HIT }.strength()
+        KitHit { velocity, ..PLAIN_HIT }.strength()
     }
 
     #[test]
@@ -300,10 +275,5 @@ mod tests {
         let bottom_of_hard = 86;
         assert_eq!(strength_at(bottom_of_hard), HitStrength::Hard);
         assert_eq!(strength_at(MAX_VELOCITY), HitStrength::Hard);
-    }
-
-    #[test]
-    fn a_hit_at_the_default_velocity_is_hard() {
-        assert_eq!(NEW_HIT.strength(), HitStrength::Hard);
     }
 }

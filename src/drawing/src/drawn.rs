@@ -48,8 +48,6 @@ pub enum Role {
     Stock,
     GridFrame,
     GridLine,
-    /// A value shown where it comes from elsewhere, such as a step's velocity its track gives.
-    Inherited,
     /// A cell that can hold no value there.
     Blocked,
     /// A note of the piano roll, as long as it sounds, or a kit's hit.
@@ -350,8 +348,8 @@ pub struct DotArea {
 impl Drawing {
     /// Drawn lines as the glass shows them, a character a cell, each line's trailing blanks left out but those its
     /// cursor covers or fills; the cells drawn reversed, the drawing's cursor; those drawn in the read head's color,
-    /// playing; a cell the drawing marks blocked, its mark left out, blocked; one drawn in the inherited style,
-    /// inherited; and text drawn dim, a remark. Each line is a line of text.
+    /// playing; a cell the drawing marks blocked, its mark left out, blocked; and text drawn dim, a remark. Each line is
+    /// a line of text.
     pub fn from_lines(lines: &[Text]) -> Drawing {
         let mut drawing = Drawing {
             lines: Vec::new(),
@@ -418,14 +416,8 @@ fn is_blocked_mark(style: &Style, text: &str) -> bool {
 }
 
 /// The roles whose text is drawn in a style of their own.
-const STYLED_ROLES: [Role; 6] = [
-    Role::Inherited,
-    Role::ChordName,
-    Role::RootName,
-    Role::BeatNumber,
-    Role::OverSteps,
-    Role::Label,
-];
+const STYLED_ROLES: [Role; 5] =
+    [Role::ChordName, Role::RootName, Role::BeatNumber, Role::OverSteps, Role::Label];
 
 /// The role a run of text drawn in a style plays: reversed, the cursor; a blocked cell's mark, blocked;
 /// in a style of one role's own, that role; dim and not blank, a remark; else none.

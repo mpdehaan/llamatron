@@ -300,7 +300,6 @@ mod tests {
             first: 0,
             selected: true,
             blocked: Vec::new(),
-            inherited: Vec::new(),
             hits: Vec::new(),
         }))
     }

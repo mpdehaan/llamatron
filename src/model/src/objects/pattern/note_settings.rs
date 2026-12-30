@@ -14,7 +14,9 @@ use crate::file::constants::file_format::{
 use crate::objects::pattern::kit_hits::KitHit;
 use crate::objects::pattern::notes::value;
 use crate::objects::pattern::roll::Roll;
-use crate::objects::pattern::rows::{DEFAULT_PROBABILITY, DEFAULT_RATCHET, DEFAULT_RATCHET_OFFSET};
+use crate::objects::pattern::rows::{
+    DEFAULT_PROBABILITY, DEFAULT_RATCHET, DEFAULT_RATCHET_OFFSET, DEFAULT_STEP_VELOCITY,
+};
 use crate::objects::pattern::Pattern;
 
 /// The settings of a note or a hit that its drawing tells: the velocity it plays at, the chance in percent that it
@@ -46,11 +48,11 @@ impl NoteSettings {
         Rational::new(velocity.into(), MAX_VELOCITY.into())
     }
 
-    /// The settings of the note that starts on a step, playing at a velocity where it has none of its own.
-    pub fn from_step(roll: &Roll<'_>, step: usize, default_velocity: i64) -> NoteSettings {
+    /// The settings of the note that starts on a step.
+    pub fn from_step(roll: &Roll<'_>, step: usize) -> NoteSettings {
         let number = |row| value(roll.pattern, row, step).and_then(Data::as_i64);
         NoteSettings {
-            velocity: number(PatternRowWords::VELOCITY).unwrap_or(default_velocity),
+            velocity: number(PatternRowWords::VELOCITY).unwrap_or(DEFAULT_STEP_VELOCITY),
             probability: number(PatternRowWords::PROBABILITY).unwrap_or(DEFAULT_PROBABILITY),
             ratchet: number(PatternRowWords::RATCHET).unwrap_or(DEFAULT_RATCHET),
             ratchet_offset: number(PatternRowWords::RATCHET_OFFSET)
@@ -62,10 +64,9 @@ impl NoteSettings {
         }
     }
 
-    /// The settings of a kit's hit, playing at a velocity where it has none of its own.
-    pub fn from_hit(hit: KitHit, default_velocity: i64) -> NoteSettings {
+    pub fn from_hit(hit: KitHit) -> NoteSettings {
         NoteSettings {
-            velocity: hit.velocity.or_default(default_velocity),
+            velocity: hit.velocity,
             probability: hit.chance.unwrap_or(DEFAULT_PROBABILITY),
             ratchet: DEFAULT_RATCHET,
             ratchet_offset: DEFAULT_RATCHET_OFFSET,

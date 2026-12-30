@@ -9,7 +9,7 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::testing::fixtures::wizard_song;
 use llamatron_document::Document;
-use llamatron_drawing::drawn::{DotArea, Role, RoleRun, DOTS_ACROSS};
+use llamatron_drawing::drawn::{DotArea, Role, DOTS_ACROSS};
 use llamatron_engine::realizer::TEST_SEED;
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::Target;
@@ -17,11 +17,10 @@ use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::choices::step_order::StepOrder;
 use llamatron_model::objects::ids::ClipId;
 use llamatron_model::objects::pattern::playing_clips::PlayingClips;
-use llamatron_model::objects::pattern::rows::RowKind;
+use llamatron_model::objects::pattern::rows::{RowKind, DEFAULT_STEP_VELOCITY};
 use llamatron_model::objects::pattern::step_rows::{StepWrite, WRITE_STEP};
 use llamatron_model::objects::pattern::STEP_ORDER;
 use llamatron_model::objects::song::clip_patterns::patterns_for_track;
-use llamatron_model::objects::song::DEFAULT_VELOCITY;
 use llamatron_model::pages::pattern_rows::box_lines::BoxLine;
 use llamatron_model::pages::pattern_rows::edits::{RowAct, RowCell, RowInput};
 use llamatron_model::pages::row_sections::RowSection;
@@ -33,7 +32,6 @@ use llamatron_session::pattern_page::CursorGrid;
 use llamatron_strings::labels::{
     PageName, MSG_KIND_LABEL, MSG_STEPS_SHORT_LABEL, MSG_STEP_SIZE_LABEL, MSG_TIME_SHORT_LABEL,
 };
-use llamatron_strings::marks;
 
 use super::pattern_edits_tests::{
     down_into_drawing, melodic_pattern, on_pattern, operated, press, set,
@@ -47,7 +45,7 @@ use crate::testing::{box_areas, cursor_line, UiDescriptionReader};
 use crate::window::input::{
     UiClickCount, UiGridCell, UiPointerButton, UiPointerPress, UiUserInput,
 };
-use crate::window::kit_keys_tests::on_kit;
+use crate::window::kit_keys_tests::{on_kit, set_default_velocity, QUIETER};
 use crate::window::tests::type_and_answer;
 
 /// The keys this file presses, each by what it does here.
@@ -371,43 +369,30 @@ fn a_number_answered_past_either_end_of_its_row_takes_that_end() {
     }
 }
 
-/// The cells the page's drawing draws inherited, each a step showing the velocity its track or song gives.
-fn inherited_cells(window: &UiWindow) -> Vec<String> {
-    let page = window.live_page().expect("the pattern's page");
-    let Some(grid) = &page.grid else { return Vec::new() };
-    let text_of = |span: &RoleRun| {
-        let line: Vec<char> = grid.drawing.lines[span.line as usize].chars().collect();
-        let (from, to) = (span.column as usize, (span.column + span.width) as usize);
-        line[from..to].iter().collect::<String>().trim().to_string()
-    };
-    grid.drawing.runs_of(Role::Inherited).map(text_of).collect()
-}
-
-/// `]` on a blank velocity steps up from the velocity the step plays at, the song's Default velocity on a page opened
-/// from no track (1960).
+/// `]` on the velocity of a step whose file names none steps up from the velocity the step plays at, whatever the
+/// song's Default velocity.
 #[test]
-fn stepping_a_blank_velocity_starts_from_the_default_velocity() {
+fn stepping_a_velocity_the_file_does_not_name_starts_from_the_one_it_plays_at() {
     let (mut window, name, step) = on_velocity();
-    press(&mut window, &[Key::Backspace, MORE_KEY]);
-    let song = window.session.document.song();
-    let expected = song.get(&DEFAULT_VELOCITY) + 1;
-    assert_eq!(whole_at(&window, &name, PatternRowWords::VELOCITY, step), Some(expected));
+    press(&mut window, &[Key::Backspace]);
+    assert_eq!(whole_at(&window, &name, PatternRowWords::VELOCITY, step), None, "the file's");
+    set_default_velocity(&mut window, QUIETER);
+    press(&mut window, &[MORE_KEY]);
+    let stepped = whole_at(&window, &name, PatternRowWords::VELOCITY, step);
+    assert_eq!(stepped, Some(DEFAULT_STEP_VELOCITY + 1));
 }
 
-/// Bksp on a note's velocity blanks it, and the box then shows the step's cell as "?" in the inherited ink, the step
-/// playing its track's Default velocity, else the song's.
+/// Bksp on a note's velocity gives it the song's Default velocity of that moment, which the song's changed leaves as it
+/// is.
 #[test]
-fn bksp_on_a_velocity_blanks_it_and_its_box_shows_it_inherited() {
+fn bksp_on_a_velocity_gives_the_note_the_songs_default_velocity() {
     let (mut window, name, step) = on_velocity();
     press(&mut window, &TYPED_DIGITS);
-    press(&mut window, &[DOWN_KEY]);
-    let typed = inherited_cells(&window);
-    press(&mut window, &[UP_KEY, Key::Backspace]);
-    assert_eq!(whole_at(&window, &name, PatternRowWords::VELOCITY, step), None, "Bksp blanks it");
-    press(&mut window, &[DOWN_KEY]);
-    let blanked = inherited_cells(&window);
-    assert_eq!(blanked.len(), typed.len() + 1, "the blanked step's cell is drawn inherited");
-    assert!(blanked.iter().all(|cell| cell == marks::MSG_INHERITED_CELL), "{blanked:?}");
+    set_default_velocity(&mut window, QUIETER);
+    let velocity = |window: &UiWindow| whole_at(window, &name, PatternRowWords::VELOCITY, step);
+    assert_eq!(velocity(&window), Some(TYPED), "the song's changed leaves the note's");
+    press(&mut window, &[DOWN_KEY, UP_KEY, Key::Backspace]);
+    assert_eq!(velocity(&window), Some(QUIETER));
 }
 
 /// I puts a step in before the cursor's, and D takes the cursor's step out, in the notes of every kind of pattern and in

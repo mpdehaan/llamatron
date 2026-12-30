@@ -1,5 +1,6 @@
 # llamatron: a set for the effects' loudness match. A built-in saw holds a chord, then holds it again through one effect
-# at its defaults; the test writes each effect over the Drive. Each scene is four seconds.
+# at its defaults; the test writes each effect over the Drive. Each scene is four seconds. The match was measured at full
+# velocity.
 step_size: 1/4
 
 scales:
@@ -10,6 +11,7 @@ patterns:
     steps: 8
     step_size: 1/4
     degree: [1, ~, ~, ~, ~, ~, ~, ~]
+    velocity: [127, ~, ~, ~, ~, ~, ~, ~]
     gate: [8, ~, ~, ~, ~, ~, ~, ~]
     chord: [M, ~, ~, ~, ~, ~, ~, ~]
 
@@ -17,8 +19,6 @@ songs:
   - name: song
     tempo: 120
     scale: c_major
-    # The level match was measured with every step at full velocity.
-    default_velocity: 127
 
     tracks:
       - { id: 1, name: dry, instrument: { sound_engine: built_in, sound: { oscillators: { type: basic, oscillators: [{ waveform: saw }] } } } }

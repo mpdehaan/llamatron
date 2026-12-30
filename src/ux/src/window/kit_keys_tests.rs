@@ -9,14 +9,13 @@ use llamatron_document::testing::fixtures;
 use llamatron_drawing::drawn::Role;
 use llamatron_model::commands::operation::{Operation, Target};
 use llamatron_model::objects::pattern::hit_edits::{ERASE_HIT, PUT_OR_TAKE_HIT};
-use llamatron_model::objects::pattern::kit_hits::{HitVelocity, KitHit, NEW_HIT};
+use llamatron_model::objects::pattern::kit_hits::{KitHit, PLAIN_HIT};
 use llamatron_model::objects::pattern::kit_lanes::{KitLane, LANES};
 use llamatron_model::objects::song::DEFAULT_VELOCITY;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::pages::pattern_cursor::KitCursorRow;
 use llamatron_session::history::HistoryDirection;
 use llamatron_session::input::key::Key;
-use llamatron_strings::marks;
 
 use super::arrange_edits_tests::BLANK_PATTERN_KEYS;
 use super::pattern_edits_tests::{down_into_drawing, operated, press, set};
@@ -36,6 +35,9 @@ const UP_KEY: Key = Key::Up;
 const MOST_VOICES: usize = 128;
 /// How far below the highest velocity a hit is that one step of `]` takes to it.
 const LESS_THAN_A_STEP: i64 = 2;
+/// Two velocities a song's Default velocity is set to, each quieter than the one before.
+pub(super) const QUIETER: i64 = 64;
+const QUIETEST: i64 = 32;
 const SPACE_KEY: Key = Key::Space;
 const BACKSPACE_KEY: Key = Key::Backspace;
 
@@ -87,30 +89,35 @@ fn h_plays_the_voice() {
     assert!(!status.is_refusal, "H plays the voice: {}", status.text);
 }
 
-/// The velocity H plays at: a hit at the Default velocity at the song's, not the velocity last stepped to; a hit of its
-/// own velocity at it; no hit at the velocity last stepped to.
+/// Set the current song's Default velocity.
+pub(super) fn set_default_velocity(window: &mut UiWindow, velocity: i64) {
+    let song = window.session.document.current_song_name().to_string();
+    window.session.document.change_set(|set| {
+        let song = set.song_mut(&song).expect("the current song");
+        song.set(&DEFAULT_VELOCITY, Some(velocity)).expect("a velocity MIDI allows");
+    });
+}
+
+/// The velocity H plays at: a step with no hit at the song's Default velocity, and a hit at its own, which the song's
+/// changed leaves as it is.
 #[test]
-fn h_plays_a_hit_at_the_default_velocity_at_the_songs_default_velocity() {
+fn h_plays_a_hit_at_its_velocity_and_a_step_with_none_at_the_songs_default_velocity() {
     let mut window = on_kit();
     let heard = |window: &UiWindow| {
         let document = &window.session.document;
         let top = window.session.navigation.trail().top();
         shown_pattern(document, top).expect("a pattern's page").page(document).heard_velocity()
     };
-    let songs_default = window.session.document.song().get(&DEFAULT_VELOCITY);
-    let stepped = songs_default - KitLane::Velocity.stride();
-    window.session.navigation.trail_mut().top_mut().pattern.store_velocity(stepped);
-    assert_eq!(heard(&window), stepped, "no hit plays at the velocity last stepped to");
+    set_default_velocity(&mut window, QUIETER);
+    assert_eq!(heard(&window), QUIETER, "no hit plays at the song's");
     press(&mut window, &[SPACE_KEY]);
-    assert_eq!(heard(&window), songs_default, "a hit at the Default velocity plays at the song's");
-    press(&mut window, &[Key::Character(']')]);
-    let Some(HitVelocity::Own(own)) = hit(&window).map(|hit| hit.velocity) else {
-        panic!("] gives the hit a velocity of its own");
-    };
-    assert_eq!(heard(&window), own, "a hit of its own velocity plays at it");
+    set_default_velocity(&mut window, QUIETEST);
+    assert_eq!(heard(&window), QUIETER, "a hit plays at the velocity it was put at");
+    press(&mut window, &[BACKSPACE_KEY]);
+    assert_eq!(heard(&window), QUIETEST, "no hit plays at the song's as it is now");
 }
 
-/// `]` on the Velocity lane of a step with no hit puts a hit with a velocity of its own there (3256).
+/// `]` on the Velocity lane of a step with no hit puts a hit there, a step over the velocity of a new hit.
 #[test]
 fn a_velocity_stepped_on_a_step_with_no_hit_puts_one() {
     let mut window = on_kit();
@@ -120,10 +127,7 @@ fn a_velocity_stepped_on_a_step_with_no_hit_puts_one() {
     assert_eq!(hit(&window), None, "the step has no hit");
     press(&mut window, &[Key::Character(']')]);
     let velocity = hit(&window).map(|hit| hit.velocity);
-    assert!(
-        matches!(velocity, Some(HitVelocity::Own(_))),
-        "a hit of its own velocity: {velocity:?}"
-    );
+    assert!(velocity > Some(PLAIN_HIT.velocity), "a hit over a new one's velocity: {velocity:?}");
 }
 
 /// `[` after a `]` that stopped at the highest velocity gives the hit the velocity it had, as on a gauge.
@@ -140,8 +144,7 @@ fn a_velocity_stepped_to_the_highest_and_back_is_the_one_the_hit_had() {
     type_and_answer(&mut window, &first.to_string());
     for (key, velocity) in [(Key::Character(']'), highest), (Key::Character('['), first)] {
         press(&mut window, &[key]);
-        let shown = hit(&window).map(|hit| hit.velocity);
-        assert_eq!(shown, Some(HitVelocity::Own(velocity)), "after {key:?}");
+        assert_eq!(hit(&window).map(|hit| hit.velocity), Some(velocity), "after {key:?}");
     }
 }
 
@@ -204,9 +207,9 @@ fn hit(window: &UiWindow) -> Option<KitHit> {
     shown_pattern(document, window.session.navigation.trail().top())?.page(document).hit()
 }
 
-/// ENTER on the Velocity lane asks the hit's velocity in a box titled as the lane, empty for a hit at the Default
-/// velocity; a number in the lane's range is written to the hit as one undo step, and one past either end of it takes
-/// that end, with no refusal.
+/// ENTER on the Velocity lane asks the hit's velocity in a box titled as the lane, showing the velocity it has; a number
+/// in the lane's range is written to the hit as one undo step, and one past either end of it takes that end, with no
+/// refusal.
 #[test]
 fn enter_on_the_velocity_lane_asks_the_number_in_a_box_and_writes_it() {
     let mut window = on_kit();
@@ -214,25 +217,24 @@ fn enter_on_the_velocity_lane_asks_the_number_in_a_box_and_writes_it() {
     while window.session.navigation.trail().top().pattern.kit().lane().is_none() {
         press(&mut window, &[DOWN_KEY]);
     }
-    let held = hit(&window).expect("a hit").velocity;
-    assert_eq!(held, HitVelocity::Default, "Space puts a hit at the Default velocity");
+    let first = hit(&window).expect("a hit").velocity;
     press(&mut window, &[Key::Enter]);
     let UiSubwindowDescription::Open { title, text_box: Some(text_box), .. } = &window.subwindow()
     else {
         panic!("ENTER asks in a box");
     };
     assert_eq!(title, KitLane::Velocity.title());
-    assert_eq!(text_box.text, String::new(), "the hit has no velocity of its own");
+    assert_eq!(text_box.text, first.to_string(), "the hit's velocity");
     let (lowest, highest) = KitLane::Velocity.range();
     type_and_answer(&mut window, &lowest.to_string());
-    assert_eq!(hit(&window).expect("a hit").velocity, HitVelocity::Own(lowest));
+    assert_eq!(hit(&window).expect("a hit").velocity, lowest);
     window.session.step_history(HistoryDirection::Undo);
-    assert_eq!(hit(&window).expect("a hit").velocity, held, "the number is one undo step");
+    assert_eq!(hit(&window).expect("a hit").velocity, first, "the number is one undo step");
     for (past, limit) in [(highest + 1, highest), (lowest - 1, lowest)] {
         press(&mut window, &[Key::Enter]);
         type_and_answer(&mut window, &past.to_string());
         let velocity = hit(&window).expect("a hit").velocity;
-        assert_eq!(velocity, HitVelocity::Own(limit), "{past} takes the lane's nearer end");
+        assert_eq!(velocity, limit, "{past} takes the lane's nearer end");
         assert!(!window.session.status().is_refusal, "{past} shows no refusal");
     }
 }
@@ -243,32 +245,16 @@ fn is_hit_drawn(window: &UiWindow) -> bool {
     grid.is_some_and(|grid| !box_areas(&grid.drawing, Role::Note).is_empty())
 }
 
-/// A hit put at the Default velocity under the cursor is drawn as a bar on its voice, the "?" of an inherited velocity
-/// only in the Velocity lane.
+/// A hit put shows its bar on its voice, under the cursor and off it, and the song's Default velocity in the Velocity
+/// lane; Space on the Velocity lane and on the Chance lane of a step with no hit puts one there, as Space on Accent puts
+/// an accented one.
 #[test]
-fn a_hit_at_the_default_velocity_under_the_cursor_shows_its_bar_and_no_question_mark() {
+fn a_hit_shows_its_bar_and_its_velocity_and_space_on_a_lane_puts_one() {
     let mut window = on_kit();
+    set_default_velocity(&mut window, QUIETER);
     press(&mut window, &[SPACE_KEY]);
-    assert_eq!(hit(&window).map(|hit| hit.velocity), Some(HitVelocity::Default));
     assert!(is_hit_drawn(&window), "the hit's bar under the cursor");
-    let velocity_lane = KitLane::Velocity.label();
-    let marked: Vec<String> = kit_lines(&window)
-        .into_iter()
-        .filter(|line| line.contains(marks::MSG_INHERITED_CELL))
-        .collect();
-    assert!(
-        marked.iter().all(|line| line.contains(velocity_lane)),
-        "only the Velocity lane shows the mark: {marked:?}"
-    );
-    assert_eq!(marked.len(), 1, "the Velocity lane shows the mark");
-}
-
-/// A hit at the Default velocity shows "?" in the Velocity lane and its bar on its voice; Space on the
-/// Velocity lane and on the Chance lane of a step with no hit puts one there, as Space on Accent puts an accented one.
-#[test]
-fn a_hit_at_the_default_velocity_shows_a_question_mark_and_space_on_a_lane_puts_one() {
-    let mut window = on_kit();
-    press(&mut window, &[SPACE_KEY, Key::Right]);
+    press(&mut window, &[Key::Right]);
     assert!(is_hit_drawn(&window), "the hit's bar off the cursor");
     press(&mut window, &[Key::Left]);
     while window.session.navigation.trail().top().pattern.kit().lane().is_none() {
@@ -277,7 +263,7 @@ fn a_hit_at_the_default_velocity_shows_a_question_mark_and_space_on_a_lane_puts_
     let velocity_lane = KitLane::Velocity.label();
     let lane_line = kit_lines(&window).into_iter().find(|line| line.contains(velocity_lane));
     let lane_line = lane_line.expect("the Velocity lane");
-    assert!(lane_line.contains(marks::MSG_INHERITED_CELL), "{lane_line}");
+    assert!(lane_line.contains(&QUIETER.to_string()), "{lane_line}");
     for lane in LANES {
         while window.session.navigation.trail().top().pattern.kit().lane().is_some() {
             press(&mut window, &[UP_KEY]);
@@ -288,7 +274,8 @@ fn a_hit_at_the_default_velocity_shows_a_question_mark_and_space_on_a_lane_puts_
             press(&mut window, &[DOWN_KEY]);
         }
         press(&mut window, &[SPACE_KEY]);
-        let put = KitHit { accent: lane == KitLane::Accent, ..NEW_HIT };
+        let accent = lane == KitLane::Accent;
+        let put = KitHit { velocity: QUIETER, accent, ..PLAIN_HIT };
         assert_eq!(hit(&window), Some(put), "Space on {lane:?} puts a hit");
     }
 }

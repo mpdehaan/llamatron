@@ -7,7 +7,6 @@
 
 use std::ops::Range;
 
-use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::constants::units::HALVES;
 use llamatron_math::Rational;
 use llamatron_model::objects::pattern::beat_steps::BeatSteps;
@@ -16,7 +15,6 @@ use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::pattern::roll_notes::RollNote;
 use llamatron_model::objects::pattern::rows::DEFAULT_RATCHET;
 use llamatron_model::objects::pattern::step_description::step_description;
-use llamatron_model::objects::song::DEFAULT_VELOCITY;
 use llamatron_model::pages::pattern_rows::box_lines::BoxLine;
 use llamatron_model::pages::pattern_rows::PatternRows;
 use llamatron_strings::marks;
@@ -53,24 +51,20 @@ pub(crate) const LINES_AFTER_GRID: usize = 2;
 /// corners.
 const LEAST_MARKED_DOTS: u32 = 14;
 
-/// A cell of the roll: its pitch and step, the cursor's step where the cursor is on its row, and the velocity of a note
-/// with none of its own.
+/// A cell of the roll: its pitch and step, and the cursor's step where the cursor is on its row.
 #[derive(Clone, Copy)]
 struct RollStep {
     pitch: i64,
     step: usize,
     cursor_step: Option<usize>,
-    default_velocity: i64,
 }
 
-/// The steps on screen, from the first to before the last, the steps that start a beat, the cursor's pitch, and the
-/// velocity of a note with none of its own.
+/// The steps on screen, from the first to before the last, the steps that start a beat, and the cursor's pitch.
 struct VisibleSteps {
     first: usize,
     last: usize,
     beats: BeatSteps,
     cursor_pitch: i64,
-    default_velocity: i64,
 }
 
 /// The lines of the box open under the roll, and which of them are on screen.
@@ -299,8 +293,7 @@ impl<'a> PatternDrawing<'a> {
         let cursor_step = on_row.then_some(step);
         let steps = (first..last)
             .map(|each| {
-                let default_velocity = window.default_velocity;
-                let at = RollStep { pitch, step: each, cursor_step, default_velocity };
+                let at = RollStep { pitch, step: each, cursor_step };
                 let (edge, cell) = step_cell(roll, &at, first);
                 (each, edge, cell)
             })
@@ -353,13 +346,7 @@ impl<'a> PatternDrawing<'a> {
         let columns = (label_width, StepColumns { span, widths }.right_column());
         let overview =
             has_overview(roll, height).then(|| Overview::new(roll, &beats, first..last, columns));
-        let window = VisibleSteps {
-            first,
-            last,
-            beats: beats.clone(),
-            cursor_pitch: pitch,
-            default_velocity: self.scope.song().get(&DEFAULT_VELOCITY),
-        };
+        let window = VisibleSteps { first, last, beats: beats.clone(), cursor_pitch: pitch };
         let mut parts =
             vec![RollPart::Top, RollPart::Chords(ChordRow::new(roll, span)), RollPart::StepNumbers];
         parts.extend(pitches.iter().map(|each| self.pitch_row(roll, *each, &window)));
@@ -409,9 +396,9 @@ fn step_cell(roll: &Roll<'_>, at: &RollStep, first: usize) -> (CellEdge, RollCel
 
 /// A cell a note covers, drawn as its step's own note or as one of its chord's other notes.
 fn covered_cell(roll: &Roll<'_>, at: &RollStep, note: &RollNote) -> RollCell {
-    let RollStep { pitch, step, cursor_step, default_velocity } = *at;
+    let RollStep { pitch, step, cursor_step } = *at;
     let start = note.first_step();
-    let settings = NoteSettings::from_step(roll, start, default_velocity);
+    let settings = NoteSettings::from_step(roll, start);
     let covering =
         CoveringNote { start, settings, repeats_in_first_step: roll.is_long_by_ties(start) };
     let dots = note_dots(note, step);

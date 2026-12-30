@@ -211,17 +211,16 @@ dragged from the sidebar onto Compare with is chosen.
   or stretches. On a drum voice pattern no `C`; where the drum of a drum voice pattern rings out on its own, no `[`, `]`, `X`,
   drawing by a drag or stretching, each note one step long.
 - **A box under the Roll's notes**, by row: digits type a number; `[`, `]` step, the steps one undo step until the cursor
-  leaves the cell or something else changes; `Bksp` clears; a toggle or a keyswitch slot: `Space` or `ENTER` flips; a row
-  of choices: `Space` or `ENTER` steps on; a number: `ENTER` asks; Advanced's Grab track, one choice for the clip:
-  `Space` or `ENTER` opens its picker. Mouse: a click moves the cursor there, flips a toggle and opens a row of choices'
+  leaves the cell or something else changes; `Bksp` clears, and on Velocity gives the Default velocity; a toggle or a
+  keyswitch slot: `Space` or `ENTER` flips; a row of choices: `Space` or `ENTER` steps on; a number: `ENTER` asks;
+  Advanced's Grab track, one choice for the clip: `Space` or `ENTER` opens its picker. Mouse: a click moves the cursor there, flips a toggle and opens a row of choices'
   picker under the cell, or Grab track's; a double click on a number does what `ENTER` does; a right click does what
   `Bksp` does.
-- **Kit**: `Space` or `ENTER` puts a hit at the Default velocity or takes it · `[`, `]` softer, harder (a hit at the
-  Default velocity from the velocity last stepped to), the steps one undo step until the cursor leaves the hit or
-  something else changes · `Bksp` erases · on the lanes: Accent `Space` or `ENTER` flips,
-  putting an accented hit on a step with none; Velocity and Probability `Space` puts a hit on a step with none, `ENTER`
-  asks the number (a velocity or a probability on a step with none putting a hit, `[` and `]` too); Probability `Bksp`
-  clears · `H` Hear voice. Mouse: a click does what `Space`
+- **Kit**: `Space` or `ENTER` puts a hit at the Default velocity or takes it · `[`, `]` softer, harder, the steps one undo
+  step until the cursor leaves the hit or something else changes · `Bksp` erases · on the lanes: Accent `Space` or
+  `ENTER` flips, putting an accented hit on a step with none; Velocity and Probability `Space` puts a hit on a step with
+  none, `ENTER` asks the number (a velocity or a probability on a step with none putting a hit, `[` and `]` too);
+  Velocity `Bksp` gives the Default velocity, and Probability `Bksp` clears · `H` Hear voice. Mouse: a click does what `Space`
   does, a double click on a lane what `ENTER` does, a right click what `Bksp` does.
 - A click on an entry of the legend at the foot presses its key, of two keys the one that goes on: Adjust steps up, Next
   tab goes on, Scroll goes down. An entry names only the keys that act where the cursor is: on a tension of a chord

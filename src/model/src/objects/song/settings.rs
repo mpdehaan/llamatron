@@ -34,6 +34,7 @@ use crate::kinds::checked::{CheckedDataKind, CheckedKind};
 use crate::objects::choices::live_responsiveness::{LiveResponsiveness, LIVE_RESPONSIVENESS_NAMES};
 pub use crate::objects::clip::FOLLOW_ACTION;
 use crate::objects::ids::TrackId;
+use crate::objects::pattern::rows::DEFAULT_STEP_VELOCITY;
 use crate::objects::pattern::settings::grouping_choices;
 pub use crate::objects::pattern::settings::{GROUPING, TIME_SIGNATURE};
 use crate::objects::row_choices::{scale_choices, song_groove_choices};
@@ -50,9 +51,6 @@ pub const MIN_TEMPO: i64 = 20;
 pub const MAX_TEMPO: i64 = 999;
 /// The tempo a song plays at where it names none, in beats a minute.
 pub const DEFAULT_TEMPO: i64 = 120;
-/// The velocity a step with no velocity typed plays at where neither its track nor its song names one: ordinary
-/// playing, leaving room above it for accents (1530 A, 1572 A).
-pub const DEFAULT_SONG_VELOCITY: i64 = 100;
 
 /// Where a song stands: its set.
 pub struct SongContext<'a> {
@@ -74,13 +72,13 @@ pub static GROOVE: Setting<CheckedKind<String>> =
     Setting::new(SongWords::GROOVE, labels::MSG_GROOVE_LABEL, CheckedKind::by(check_groove))
         .defaulting_to(|| GrooveWords::NO_GROOVE.to_string())
         .drawn(ControlKind::Chosen);
-/// What a step with no velocity typed plays at on a track with no Default velocity of its own.
+/// The velocity that a new note has.
 pub static DEFAULT_VELOCITY: Setting<WholeKind> = Setting::new(
     SongWords::DEFAULT_VELOCITY,
     labels::MSG_DEFAULT_VELOCITY_LABEL,
     WholeKind::between(MIN_VELOCITY, MAX_VELOCITY),
 )
-.defaulting_to(DEFAULT_SONG_VELOCITY)
+.defaulting_to(DEFAULT_STEP_VELOCITY)
 .error_text(errors::ERR_BAD_DEFAULT_VELOCITY)
 .drawn(ControlKind::GAUGE);
 /// When an edit made while it plays is heard; at the next bar where it is left out.

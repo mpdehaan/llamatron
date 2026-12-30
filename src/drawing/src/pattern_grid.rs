@@ -516,8 +516,6 @@ pub struct StepGridRow {
     pub first: usize,
     pub selected: bool,
     pub blocked: Vec<usize>,
-    /// The steps whose cells show the value their track or song gives, having none of their own.
-    pub inherited: Vec<usize>,
     /// The steps whose cells a kit's hit fills with its bar, each with what the bar tells.
     pub hits: Vec<(usize, NoteSettings)>,
 }
@@ -528,13 +526,7 @@ pub fn row_line(row: &StepGridRow, widths: PatternGridWidths) -> Text {
     row.label_kind.append_label(&mut line, &row.label, widths.label);
     for (step, text) in (row.first..).zip(&row.cells) {
         line.append(SPACE, Styles::PLAIN);
-        let style = if row.blocked.contains(&step) {
-            Styles::DIM
-        } else if row.inherited.contains(&step) {
-            style_of(Role::Inherited)
-        } else {
-            Styles::PLAIN
-        };
+        let style = if row.blocked.contains(&step) { Styles::DIM } else { Styles::PLAIN };
         line.append_cell(text, widths.cell, style);
     }
     line.append(SPACE, Styles::PLAIN);

@@ -28,12 +28,12 @@ use llamatron_model::objects::choices::step_order::StepOrder;
 use llamatron_model::objects::pattern::gate_dots::dotted_gate;
 use llamatron_model::objects::pattern::notes::letter_name;
 use llamatron_model::objects::pattern::rows::{
-    DEFAULT_PROBABILITY, DEFAULT_RATCHET, MAX_PROBABILITY,
+    DEFAULT_PROBABILITY, DEFAULT_RATCHET, DEFAULT_STEP_VELOCITY, MAX_PROBABILITY,
 };
 use llamatron_model::objects::pattern::{Pattern, STEP_ORDER, STEP_SIZE};
 use llamatron_model::objects::setlist::shown::note_error_text;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::song::{self, Song};
+use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track::{self, Track};
 use llamatron_model::values::note::{NoteError, Spelling, MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_model::values::scale::Scale;
@@ -149,7 +149,6 @@ pub(crate) struct PatternPlayer<'a> {
     setlist: &'a Setlist,
     scene: &'a SceneRepeat<'a>,
     scale_name: Option<String>,
-    default_velocity: i64,
     accent: i64,
     kit_notes: KitNotes,
     // The clip's scale, rooted at its octave, which a grabbed note moves along and builds its chord in.
@@ -239,7 +238,6 @@ impl<'a> PatternPlayer<'a> {
             setlist,
             scene,
             scale_name,
-            default_velocity: song.get(&song::DEFAULT_VELOCITY),
             accent: track.get(&track::ACCENT),
             kit_notes: KitNotes::of(song, track),
         }
@@ -395,7 +393,6 @@ impl<'a> PatternPlayer<'a> {
     fn play_hits(&self, plan: &PassPlan<'_>, so_far: &mut PassSoFar<'_>, now: &StepNow<'_>) {
         let play = HitAdditions {
             length: plan.step_length.min(plan.pass_length - now.time),
-            default_velocity: self.default_velocity,
             accent: self.accent,
             counting: plan.counting,
         };
@@ -419,7 +416,7 @@ impl<'a> PatternPlayer<'a> {
             counting,
         } = *call;
         let octave = values.octave.unwrap_or(default_octave);
-        let velocity = (values.velocity.unwrap_or(self.default_velocity) + velocity_added)
+        let velocity = (values.velocity.unwrap_or(DEFAULT_STEP_VELOCITY) + velocity_added)
             .clamp(MIN_VELOCITY, MAX_VELOCITY);
         let ratchet = values.ratchet.filter(|ratchet| *ratchet != 0).unwrap_or(DEFAULT_RATCHET);
         let offset = values.ratchet_offset.unwrap_or(0);

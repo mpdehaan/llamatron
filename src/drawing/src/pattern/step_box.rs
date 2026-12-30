@@ -53,8 +53,7 @@ fn setting_row(
         cells: on_screen.clone().map(cell).collect(),
         first: steps.first,
         selected,
-        blocked: on_screen.clone().filter(|step| rows.blocked(name, *step)).collect(),
-        inherited: on_screen.filter(|step| rows.is_inherited(name, *step)).collect(),
+        blocked: on_screen.filter(|step| rows.blocked(name, *step)).collect(),
         hits: Vec::new(),
     }
 }

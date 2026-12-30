@@ -16,7 +16,7 @@ use llamatron_math::Rational;
 use llamatron_midi::drums::GmDrum;
 use llamatron_midi::NOTE_ON;
 use llamatron_model::file::constants::file_format::PatternRowWords;
-use llamatron_model::objects::pattern::kit_hits::{KitHit, NEW_HIT};
+use llamatron_model::objects::pattern::kit_hits::{KitHit, PLAIN_HIT};
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track::ACCENT;
@@ -101,7 +101,7 @@ fn accented_hit() -> Pattern {
     let mut pattern =
         Pattern::blank(STEPS as i64, None, TrackType::Kit, quarter).expect("a pattern");
     for (place, step) in PLAYED.into_iter().enumerate() {
-        let hit = KitHit { accent: place == MARKED, ..NEW_HIT };
+        let hit = KitHit { accent: place == MARKED, ..PLAIN_HIT };
         pattern.set_hit(GmDrum::SNARE, step, Some(hit)).expect("the hit");
     }
     pattern

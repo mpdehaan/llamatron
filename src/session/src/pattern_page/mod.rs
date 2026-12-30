@@ -24,19 +24,14 @@ use llamatron_model::pages::row_sections::RowSection;
 
 use crate::pattern_page::roll_behind::RollBehind;
 
-/// The velocity of the first hit that a person puts in a kit's grid.
-const STARTING_VELOCITY: i64 = 100;
-
 /// What a pattern's page stores while it is open: its cursor, the part of the pattern a person moved the view to, the
-/// velocity the next hit a person puts in a kit's grid starts at, the kit's voice a hit was last put on, the section
-/// whose box is open under the piano roll and whether the cursor is in it, the pitches of the piano roll's rows as the
-/// button went down on it, until it is let go, so that no row comes or goes under the pointer, none while it is not
-/// pressed; and what the roll shows behind its notes.
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// kit's voice a hit was last put on, the section whose box is open under the piano roll and whether the cursor is in
+/// it, the pitches of the piano roll's rows as the button went down on it, until it is let go, so that no row comes or
+/// goes under the pointer, none while it is not pressed; and what the roll shows behind its notes.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct PatternView {
     cursor: PatternCursor,
     moved: MovedView,
-    velocity: i64,
     put_voice: Option<usize>,
     open_box: Option<RowSection>,
     is_in_box: bool,
@@ -57,21 +52,6 @@ pub enum CursorGrid {
 pub struct CellPlace {
     pub cursor: PatternCursor,
     pub is_in_box: bool,
-}
-
-impl Default for PatternView {
-    fn default() -> PatternView {
-        PatternView {
-            cursor: PatternCursor::default(),
-            moved: MovedView::default(),
-            velocity: STARTING_VELOCITY,
-            put_voice: None,
-            open_box: None,
-            is_in_box: false,
-            fixed_rows: None,
-            behind: Arc::default(),
-        }
-    }
 }
 
 impl PatternView {
@@ -98,11 +78,6 @@ impl PatternView {
     /// The row of a kit's grid under the cursor.
     pub fn kit(&self) -> KitCursorRow {
         self.cursor.kit
-    }
-
-    /// The velocity a hit a person puts in starts at: the last one stepped to.
-    pub fn velocity(&self) -> i64 {
-        self.velocity
     }
 
     /// Put the cursor on a place of the page; where that moves it, the view shows the cursor again.
@@ -146,11 +121,6 @@ impl PatternView {
     /// Put what the piano roll shows behind its notes there, worked out for the set as it is now.
     pub(crate) fn put_behind(&mut self, behind: Arc<RollBehind>) {
         self.behind = behind;
-    }
-
-    /// Store a velocity stepped to for the next hit put in.
-    pub fn store_velocity(&mut self, velocity: i64) {
-        self.velocity = velocity;
     }
 
     /// The kit's voice whose hits its lanes show: the cursor's on a lane; else the voice a hit was last put on, or the

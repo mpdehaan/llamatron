@@ -29,7 +29,6 @@ pub fn style_of(role: Role) -> &'static str {
         Role::ChosenEdge => Styles::SELECTED_EDGE,
         Role::ValueError => Styles::REFUSAL,
         Role::Cursor => Styles::CURSOR,
-        Role::Inherited => Styles::INHERITED,
         Role::ChordName => Styles::CHORD_NAME,
         Role::BeatNumber => Styles::BEAT_NUMBER,
         Role::OverSteps => Styles::OVER_STEPS,

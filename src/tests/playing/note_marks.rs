@@ -19,7 +19,7 @@ use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
 use llamatron_model::objects::generators::timing::{set_part_steps, TimingPart};
 use llamatron_model::objects::generators::{accompaniment, GeneratorSettings};
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_model::objects::pattern::kit_hits::{KitHit, NEW_HIT};
+use llamatron_model::objects::pattern::kit_hits::{KitHit, PLAIN_HIT};
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
@@ -138,9 +138,9 @@ fn a_ratchets_slices_are_all_accented_and_only_its_last_glides() {
 #[test]
 fn a_kits_accented_hit_is_marked_and_its_others_are_not() {
     let mut bar = empty_bar(TrackType::Kit);
-    let accented = KitHit { accent: true, ..NEW_HIT };
+    let accented = KitHit { accent: true, ..PLAIN_HIT };
     bar.set_hit(GmDrum::KICK, 0, Some(accented)).expect("the accented hit");
-    bar.set_hit(GmDrum::SNARE, 1, Some(NEW_HIT)).expect("the plain hit");
+    bar.set_hit(GmDrum::SNARE, 1, Some(PLAIN_HIT)).expect("the plain hit");
     assert_eq!(marks_of(&song_playing(bar, TrackType::Kit, None)), [ACCENTED, PLAIN]);
 }
 

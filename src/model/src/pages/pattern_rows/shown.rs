@@ -20,12 +20,10 @@ fn toggle_text(is_on: bool) -> String {
     if is_on { marks::MSG_TOGGLE_ON } else { marks::MSG_TOGGLE_OFF }.to_string()
 }
 
-/// The text of a step's value on a row, as the cell shows it: the mark of a value its track gives, a number row's blank,
-/// the unset mark, or the value.
+/// The text of a step's value on a row, as the cell shows it: a number row's blank, the unset mark, or the value.
 fn value_text(name: &str, held: Option<&Data>) -> String {
     let description = described(name);
     match held {
-        None if description.inherited => marks::MSG_INHERITED_CELL.to_string(),
         None if description.lowest.is_some() && !description.quiet => {
             description.default.as_ref().map_or_else(|| 0.to_string(), plain_text)
         }

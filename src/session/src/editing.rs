@@ -12,7 +12,6 @@ use llamatron_model::addresses::scope::EditScope;
 use llamatron_model::commands::pending_object::SharedPending;
 use llamatron_model::fields::field_edits::{edited, Edited, FieldEdit};
 use llamatron_model::objects::pattern::hit_edits::KitPlace;
-use llamatron_model::objects::pattern::kit_hits::HitVelocity;
 
 use crate::history::shown_steps;
 use crate::navigation::gesture::{GestureOwner, GesturePhase, OpenGesture, TypedDigits};
@@ -150,8 +149,7 @@ impl SetSession {
     }
 
     /// Step a hit of a kit in its lane up or down by one, as part of an owner's gesture, as a gauge is stepped: a step
-    /// back after a step gives the number it was. A step that does not move the number is not one to step back from. The
-    /// velocity the hit then has is the one the page steps a hit at the Default velocity from next.
+    /// back after a step gives the number it was. A step that does not move the number is not one to step back from.
     pub fn step_hit(&mut self, owner: GestureOwner, place: &KitPlace, direction: i64) {
         let hit = place.hit(self.document.setlist());
         let first = self.gesture_of(&owner).and_then(|gesture| gesture.first_hit.clone());
@@ -167,9 +165,6 @@ impl SetSession {
                 session.edit(|scope, _| first.step_hit(scope, steps))
             });
         }
-        let stepped = place.hit(self.document.setlist()).map(|hit| hit.velocity);
-        let velocity = stepped.unwrap_or(HitVelocity::Default).or_default(first.velocity);
-        self.navigation.trail_mut().top_mut().pattern.store_velocity(velocity);
     }
 
     /// Move a gauge, as part of an owner's gesture, to where so many steps of `[` or `]` take it from the value it had as

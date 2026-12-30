@@ -6,6 +6,7 @@
 
 use std::ops::Range;
 
+use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
 use llamatron_math::mersenne_twister::MersenneTwister;
@@ -16,8 +17,10 @@ use llamatron_strings::text::window::ActionTitle;
 use crate::addresses::scope::EditScope;
 use crate::commands::operation::{Change, Operation, Request, Target};
 use crate::commands::outcome::Outcome;
-use crate::objects::pattern::notes::{self, NoteEnd, NoteMove, NoteSpan, StepNote};
+use crate::file::constants::file_format::PatternRowWords;
+use crate::objects::pattern::notes::{self, NewNote, NoteEnd, NoteMove, StepNote};
 use crate::objects::pattern::roll::{self, Roll};
+use crate::objects::pattern::rows::copied_value;
 use crate::objects::pattern::{Pattern, STEP_SIZE};
 
 /// Where the piano roll's cursor is on a pattern: its step, the start of the note whose row it is on, the start of the
@@ -56,12 +59,9 @@ pub enum DragShape {
 
 /// Space or ENTER: a note of the entry size put on the cursor's step, or the note the cursor is on taken away.
 pub static PLACE_NOTE: Operation = Operation::on_cell(|scope, request, _| {
-    on_note(scope, request, |pattern, place, sizes| match place.note_under_cursor {
+    on_note(scope, request, |pattern, place, defaults| match place.note_under_cursor {
         Some(start) => clear_sound(pattern, start),
-        None => {
-            let span = NoteSpan { step: place.step, length: sizes.entry, step_size: sizes.step };
-            notes::draw_note(pattern, place.note.clone(), &span)
-        }
+        None => notes::draw_note(pattern, place.note.clone(), defaults.new_note(place.step)),
     })
 });
 
@@ -77,8 +77,8 @@ pub static LENGTHEN_NOTE: Operation = Operation::immediate(
     Change::Edit(|scope, request, _| {
         let Target::Note(place) = &request.target else { return Ok(Outcome::default()) };
         let room = note_room(scope, &place.name, note_start(place)?);
-        on_note(scope, request, |pattern, _, sizes| {
-            let lengthen = |room| notes::lengthen_note(pattern, &room, sizes.step);
+        on_note(scope, request, |pattern, _, defaults| {
+            let lengthen = |room| notes::lengthen_note(pattern, &room, defaults.step);
             reshape(room.map_or(Ok(false), lengthen), errors::ERR_NO_ROOM_AFTER)
         })
     }),
@@ -89,8 +89,8 @@ pub static LENGTHEN_NOTE: Operation = Operation::immediate(
 pub static SHORTEN_NOTE: Operation = Operation::immediate(
     ActionTitle::ADJUST,
     Change::Edit(|scope, request, _| {
-        on_note(scope, request, |pattern, place, sizes| {
-            let changed = notes::shorten_note(pattern, note_start(place)?, sizes.step);
+        on_note(scope, request, |pattern, place, defaults| {
+            let changed = notes::shorten_note(pattern, note_start(place)?, defaults.step);
             reshape(changed, errors::ERR_NOTE_IS_SHORTEST)
         })
     }),
@@ -101,12 +101,12 @@ pub static SHORTEN_NOTE: Operation = Operation::immediate(
 pub static SPLIT_NOTE: Operation = Operation::immediate(
     ActionTitle::SPLIT,
     Change::Edit(|scope, request, _| {
-        on_note(scope, request, |pattern, place, sizes| {
+        on_note(scope, request, |pattern, place, defaults| {
             let started_before = place.note_under_cursor.filter(|start| *start != place.step);
             let Some(start) = started_before else {
                 return Err(Refused::said(errors::ERR_NOTHING_TO_SPLIT.to_string()));
             };
-            let split = notes::split_note(pattern, start, place.step, sizes.step);
+            let split = notes::split_note(pattern, start, place.step, defaults.step);
             reshape(split, errors::ERR_NOTHING_TO_SPLIT)
         })
     }),
@@ -125,20 +125,32 @@ pub static SHARP_OR_FLAT: Operation = Operation::immediate(
 /// A note dragged by the pointer; refused, the pattern as it was, where the note cannot go there.
 pub static DRAG_NOTE: Operation = Operation::on_cell(drag_note);
 
-/// The lengths a note of the roll is put and changed by: the pattern's step, and the entry size a new note lasts.
-pub(crate) struct NoteSizes {
+/// What a note of the roll is put and changed by: the pattern's step, the entry size a new note lasts, and the velocity
+/// that its step stores, copied from the song.
+pub(crate) struct NoteDefaults {
     pub(crate) step: Rational,
     pub(crate) entry: Rational,
+    velocity: Option<Data>,
 }
 
-/// The lengths a note of a pattern's roll is put and changed by, a note put one step long where its instrument's hit
-/// rings out on its own whatever its length; none where the set holds no such pattern.
-pub(crate) fn note_sizes(scope: &mut EditScope<'_>, name: &str) -> Option<NoteSizes> {
-    let held = scope.setlist.pattern(name)?;
-    let step = held.get(&STEP_SIZE);
-    let plays_lengths = scope.read_scope().is_none_or(|read| roll::plays_lengths(read, name));
-    let entry = if plays_lengths { held.entry_size() } else { step };
-    Some(NoteSizes { step, entry })
+impl NoteDefaults {
+    /// The defaults of a pattern, a note put one step long where its instrument's hit rings out on its own whatever its
+    /// length; none where the set has no such pattern.
+    pub(crate) fn of(scope: &EditScope<'_>, name: &str) -> Option<NoteDefaults> {
+        let pattern = scope.setlist.pattern(name)?;
+        let step = pattern.get(&STEP_SIZE);
+        let read = scope.read_scope();
+        let plays_lengths = read.is_none_or(|read| roll::plays_lengths(read, name));
+        let entry = if plays_lengths { pattern.entry_size() } else { step };
+        let velocity = read.and_then(|read| copied_value(PatternRowWords::VELOCITY, read.song()));
+        Some(NoteDefaults { step, entry, velocity })
+    }
+
+    /// A new note on a step.
+    pub(crate) fn new_note(&self, step: usize) -> NewNote {
+        let (length, velocity) = (self.entry, self.velocity.clone());
+        NewNote { step, length, step_size: self.step, velocity }
+    }
 }
 
 /// An edit of the pattern a request's note place names, through the pattern's own methods, the note the cursor is on,
@@ -147,15 +159,17 @@ pub(crate) fn note_sizes(scope: &mut EditScope<'_>, name: &str) -> Option<NoteSi
 fn on_note(
     scope: &mut EditScope<'_>,
     request: &Request,
-    edit: impl FnOnce(&mut Pattern, &NotePlace, NoteSizes) -> Result<(), Refused>,
+    edit: impl FnOnce(&mut Pattern, &NotePlace, NoteDefaults) -> Result<(), Refused>,
 ) -> Result<Outcome, Refused> {
     let Target::Note(place) = &request.target else { return Ok(Outcome::default()) };
-    let Some(sizes) = note_sizes(scope, &place.name) else { return Ok(Outcome::default()) };
+    let Some(defaults) = NoteDefaults::of(scope, &place.name) else {
+        return Ok(Outcome::default());
+    };
     let Some(pattern) = scope.setlist.pattern_mut(&place.name) else {
         return Ok(Outcome::default());
     };
     let start = place.note_under_cursor.unwrap_or(place.step);
-    pattern.edit_heard(start, |pattern| edit(pattern, place, sizes))
+    pattern.edit_heard(start, |pattern| edit(pattern, place, defaults))
 }
 
 /// A note dragged, made on the pattern as it stood when the drag began.
@@ -165,29 +179,29 @@ fn drag_note(
     _: &mut MersenneTwister,
 ) -> Result<Outcome, Refused> {
     let Target::NoteDrag(drag) = &request.target else { return Ok(Outcome::default()) };
-    let Some(sizes) = note_sizes(scope, &drag.name) else { return Ok(Outcome::default()) };
+    let Some(defaults) = NoteDefaults::of(scope, &drag.name) else { return Ok(Outcome::default()) };
     let Some(pattern) = scope.setlist.pattern_mut(&drag.name) else {
         return Ok(Outcome::default());
     };
     *pattern = drag.before.clone();
     match &drag.shape {
         DragShape::Move(moved) => {
-            notes::move_note(pattern, moved, sizes.step)?;
+            notes::move_note(pattern, moved, defaults.step)?;
             Ok(Outcome::hearing(drag.is_new_pitch.then_some(moved.to)))
         }
         DragShape::Stretch { start, end } => {
-            stretch_note(scope, (&drag.name, *start), *end, sizes.step)?;
+            stretch_note(scope, (&drag.name, *start), *end, defaults.step)?;
             Ok(Outcome::default())
         }
         DragShape::Draw { note, start, last } => {
-            let to_last = |last: usize| sizes.step * Rational::whole((last + 1 - start) as i128);
-            let length = last.map_or(sizes.entry, to_last);
-            let span = NoteSpan { step: *start, length, step_size: sizes.step };
-            notes::draw_note(pattern, note.clone(), &span)?;
+            let to_last = |last: usize| defaults.step * Rational::whole((last + 1 - start) as i128);
+            let length = last.map_or(defaults.entry, to_last);
+            let new = NewNote { length, ..defaults.new_note(*start) };
+            notes::draw_note(pattern, note.clone(), new)?;
             // A chord on the step takes the note's pitch and leaves its own length, which the drag then changes.
             if let Some(last) = *last {
                 let end = NoteEnd { step: last, across: Rational::whole(1) };
-                stretch_note(scope, (&drag.name, *start), end, sizes.step)?;
+                stretch_note(scope, (&drag.name, *start), end, defaults.step)?;
             }
             Ok(Outcome::default())
         }

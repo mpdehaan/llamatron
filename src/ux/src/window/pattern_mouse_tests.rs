@@ -23,7 +23,7 @@ use llamatron_model::constants::tabs;
 use llamatron_model::file::constants::file_format::{
     Accidental, ChordSymbol, DrawUse, GateModifier, PatternRowWords, DRAW_NOTE_ROWS,
 };
-use llamatron_model::objects::pattern::kit_hits::{KitHit, NEW_HIT};
+use llamatron_model::objects::pattern::kit_hits::{KitHit, PLAIN_HIT};
 use llamatron_model::objects::pattern::kit_lanes::KitLane;
 use llamatron_model::objects::pattern::notes::{note_span, value};
 use llamatron_model::objects::pattern::roll::Roll;
@@ -1424,7 +1424,7 @@ fn a_click_on_a_kits_empty_velocity_lane_puts_a_hit_at_the_default_velocity() {
     let (target, cell) = kit_cell(&mut window, lane);
     window.perform(pressed_by(target, cell, UiPointerButton::Main, UiClickCount::Single));
     window.perform(dragged(target, UiDragPhase::End, cell));
-    assert_eq!(cursor_hit(&window), Some(NEW_HIT));
+    assert_eq!(cursor_hit(&window), Some(PLAIN_HIT));
 }
 
 #[test]

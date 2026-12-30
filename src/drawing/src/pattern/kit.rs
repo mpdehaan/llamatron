@@ -5,7 +5,6 @@
 //! describes the cursor's step, and the lanes of the voice a hit was last put on; lays it out so that the cursor is on
 //! screen, and finds the row and step under a character.
 
-use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::pattern::beat_steps::BeatSteps;
 use llamatron_model::objects::pattern::kit_hits::KitHit;
 use llamatron_model::objects::pattern::kit_lanes::{KitLane, LANES};
@@ -13,7 +12,6 @@ use llamatron_model::objects::pattern::kit_rows::{kit_rows, voice_line, KitRow};
 use llamatron_model::objects::pattern::note_settings::NoteSettings;
 use llamatron_model::objects::pattern::step_description::hit_description;
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::objects::song::DEFAULT_VELOCITY;
 use llamatron_model::pages::pattern_cursor::KitCursorRow;
 use llamatron_strings::marks;
 
@@ -73,7 +71,6 @@ fn row(label: &str, kind: LabelKind, steps: StepSpan<'_>, cells: Vec<String>) ->
         first: steps.first,
         selected: false,
         blocked: Vec::new(),
-        inherited: Vec::new(),
         hits: Vec::new(),
     }
 }
@@ -132,16 +129,12 @@ impl<'a> PatternDrawing<'a> {
         laid
     }
 
-    /// What a hit's bar tells of it, its velocity the song's Default velocity where it has none of its own.
-    fn hit_settings(&self, hit: KitHit) -> NoteSettings {
-        NoteSettings::from_hit(hit, self.scope.song().get(&DEFAULT_VELOCITY))
-    }
-
     /// A voice's row, its cells blank and each of its hits a bar in its cell.
     fn voice_row(&self, voice: &KitRow, pattern: &Pattern, steps: StepSpan<'_>) -> StepGridRow {
         let cells = vec![String::new(); steps.last - steps.first];
         let mut drawn = row(&voice.name, LabelKind::Plain, steps, cells);
-        let hit_at = |step| Some((step, self.hit_settings(pattern.hits().at(voice.sound, step)?)));
+        let hit_at =
+            |step| Some((step, NoteSettings::from_hit(pattern.hits().at(voice.sound, step)?)));
         drawn.hits = (steps.first..steps.last).filter_map(hit_at).collect();
         drawn
     }
@@ -209,8 +202,7 @@ impl<'a> PatternDrawing<'a> {
         let voices = self.voices();
         let voice = &voices[self.cursor.kit.voice().min(voices.len() - 1)];
         let hit = pattern.hits().at(voice.sound, self.cursor.step);
-        let velocity = hit.map(|hit| self.hit_settings(hit).velocity);
-        hit_description((&voice.name, velocity), self.cursor.step)
+        hit_description((&voice.name, hit.map(|hit| hit.velocity)), self.cursor.step)
     }
 
     /// The kit's grid under the line of its steps and voices on screen in a body of a size, over the line of the cursor's
