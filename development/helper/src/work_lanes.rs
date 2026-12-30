@@ -291,6 +291,45 @@ fn names_in(folder: &Path) -> Vec<String> {
 }
 
 #[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::shell_command::testing::{commit_once, run_git, test_repository};
+
+    const NEXT_LANE: &str = testing::LANES[1];
+    const ADDED: &str = "added.txt";
+
+    /// A repository with the lane open, and beside it the worktree of another lane that can be opened.
+    fn open_lane_and_next(name: &str) -> WorkLanes {
+        let main = test_repository(name);
+        commit_once(&main);
+        let lanes = WorkLanes::new(main);
+        lanes.open(LANE).expect("the first lane opens");
+        let next = lanes.worktree(NEXT_LANE);
+        let place = next.to_string_lossy();
+        let add_worktree = [WORKTREE, ADD, QUIET, NEW_BRANCH, NEXT_LANE, &place];
+        run_git(lanes.main(), &add_worktree);
+        lanes
+    }
+
+    #[test]
+    fn a_lane_with_work_that_main_has_not_stays_open_until_main_has_it() {
+        let lanes = open_lane_and_next("lanes-opened");
+        let worktree = lanes.worktree(LANE);
+        fs::write(worktree.join(ADDED), LANE).expect("the file is written");
+        let not_committed = lanes.open(NEXT_LANE);
+        assert!(matches!(not_committed, Err(LaneError::Unmerged(_, 0, 1))));
+        run_git(&worktree, &[ADD, ADDED]);
+        commit_once(&worktree);
+        let not_merged = lanes.open(NEXT_LANE);
+        assert!(matches!(not_merged, Err(LaneError::Unmerged(_, 1, 0))));
+        assert!(lanes.is_open(LANE));
+        run_git(lanes.main(), &[&MOVE_FORWARD[..], &[LANE]].concat());
+        lanes.open(NEXT_LANE).expect("the next lane opens");
+        assert!(lanes.is_open(NEXT_LANE));
+    }
+}
+
+#[cfg(test)]
 pub(crate) mod testing {
     use super::*;
     use crate::shell_command::testing::tests_folder;
