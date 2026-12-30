@@ -27,7 +27,7 @@ use crate::chord_source::ChordSource;
 use crate::clip::{Clip, ControlChange, Glides};
 use crate::clip_loudness::{ClipLoudness, PlacedRamp, PlacedVelocity, StoredLoudness};
 use crate::error::{refused, RenderError, Rendered};
-use crate::fades::{pattern_fades, ClipFade, ClipSpan, FadePair, PatternFades};
+use crate::fades::{ClipFade, ClipSpan, FadePair};
 use crate::generators::accompaniment::guitar::{ChordedGuitar, Guitar, GuitarPlace};
 use crate::generators::accompaniment::keys_band::KeysBand;
 use crate::generators::accompaniment::Technique;
@@ -143,7 +143,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         };
         let controls = self.sent_controls(&controls, end)?;
         let keyswitches = self.switch_notes(&switched, end)?;
-        let fades = if counting { Vec::new() } else { self.fades(&plays, end)? };
+        let fades = if counting { Vec::new() } else { self.fades(end)? };
         let mut finished = Clip {
             sounds,
             scale,
@@ -186,17 +186,16 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         Ok(line_cues(&clip.plays.0, clip_end, words_of, &cueing))
     }
 
-    /// The fades the clip plays with: its scene's across the scene's whole play, every repeat together, and those of
-    /// the patterns it plays, each fade's bars the song's.
-    fn fades(&self, plays: &[PatternPlay], clip_end: Rational) -> Rendered<Vec<ClipFade>> {
+    /// The fades the clip plays with: its scene's across the scene's whole play, every repeat together, and its own
+    /// across all it plays, each fade's bars the song's.
+    fn fades(&self, clip_end: Rational) -> Rendered<Vec<ClipFade>> {
         let bar = self.realizer.time_signature().bar_length();
         let scene = FadePair::of(self.scene.scene, &scene::FADE_IN, &scene::FADE_OUT, bar);
-        let play = self.scene_play()?;
-        let mut fades = scene.across(play, play.end.max(clip_end));
-        let setlist = self.realizer.setlist();
-        let of_pattern =
-            |name: &str| setlist.pattern(name).map(|found| PatternFades::of(found, bar));
-        fades.extend(pattern_fades(plays, of_pattern));
+        let own = FadePair::of(self.clip_slot, &clip::FADE_IN, &clip::FADE_OUT, bar);
+        let scene_play = self.scene_play()?;
+        let clip_play = ClipSpan { start: Rational::ZERO, end: clip_end };
+        let mut fades = scene.across(scene_play, scene_play.end.max(clip_end));
+        fades.extend(own.across(clip_play, clip_end));
         Ok(fades)
     }
 

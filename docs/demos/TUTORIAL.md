@@ -231,7 +231,7 @@ rows of 5, 7 and 3 steps move the slides and short notes each bar.
 ## Velocity Ramp: `14_velocity_ramp.yml`
 
 An original piece in three, with one tune, one snare rhythm and a crescendo
-over nine scenes. Each scene's Velocity Ramp In starts where the last one
+over nine scenes. Each scene's Velocity fades in from where the last one
 ended, so no pattern's velocity changes. It needs velocity-sensitive
 instruments.
 
@@ -240,13 +240,13 @@ instruments.
 
 | FluidSynth | chords | ties | velocity |
 | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#velocity-and-velocity-ramps) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#velocity) |
 
 **New Features Introduced**
 
 | velocity |
 | :---: |
-| [✓](../SCENES.md#velocity-and-velocity-ramps) |
+| [✓](../SCENES.md#velocity) |
 
 <a id="complex_gifts"></a>
 ## Complex Gifts: `15_complex_gifts.yml`

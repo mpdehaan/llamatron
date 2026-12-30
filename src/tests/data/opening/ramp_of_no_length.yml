@@ -15,7 +15,7 @@ songs:
       - { id: 1, name: lead }
 
     scenes:
-      - { id: 1, name: one, tempo_in_end: 90, tempo_in_over: "(whole)" }
+      - { id: 1, name: one, tempo_in_start: 90, tempo_in_over: "(whole)" }
 
     clips:
       - [1, 1, { patterns: [tune] }]

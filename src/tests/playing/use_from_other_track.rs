@@ -13,10 +13,11 @@ use llamatron_document::Document;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
+use llamatron_model::objects::clip;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_model::objects::instrument::{Instrument, SOUND_ENGINE};
-use llamatron_model::objects::pattern::{Pattern, FADE_IN, FADE_OUT};
+use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track::{Track, MUTE, SOLO, VELOCITY};
 use llamatron_model::objects::track_type::TrackType;
@@ -54,9 +55,8 @@ const BOTH_TRACKS_NOTES: [Option<i64>; STEPS_A_BAR] = [Some(1), Some(3), Some(5)
 /// The velocity that every note is typed at, and a track's Velocity of half of it, in percent.
 const PLAYED: i64 = 100;
 const HALF: i64 = 50;
-/// A fade's two ends, in percent.
+/// The level that a fade is from or to, in percent.
 const SILENT: i64 = 0;
-const FULL: i64 = 100;
 /// Louder than this, a sample is heard.
 const HEARD: f64 = 1e-3;
 /// The rate the plugins load at, in samples a second, how long they may take, and how often they are asked meanwhile.
@@ -128,6 +128,19 @@ fn with_track(mut set: Setlist, name: &str, change: impl FnOnce(&mut Track)) -> 
     let song = set.song_mut(SONG).expect("the song");
     let track: TrackId = track_id(song, name);
     change(song.track_mut(track).expect("the track"));
+    set
+}
+
+/// The song with the clip of one of its tracks, by the track's name, fading in from silence and out to silence, each over
+/// a bar.
+fn with_faded_clip(mut set: Setlist, name: &str) -> Setlist {
+    let song = set.song_mut(SONG).expect("the song");
+    let track: TrackId = track_id(song, name);
+    let clip = song.scene_mut(0).and_then(|scene| scene.clip_slot_mut(track)).expect("the clip");
+    for fade in [&clip::FADE_IN, &clip::FADE_OUT] {
+        clip.set(&fade.level, Some(SILENT)).expect("the fade's level");
+        clip.set(&fade.over, Some(Rational::whole(1))).expect("the fade's length");
+    }
     set
 }
 
@@ -233,7 +246,7 @@ fn mute_solo_and_velocity_work_for_each_track_of_one_instrument() {
     }
 }
 
-/// A fade of one track's pattern fades the whole instrument, the other track's notes included: in from silence over the
+/// A fade of one track's clip fades the whole instrument, the other track's notes included: in from silence over the
 /// first bar, and out to silence over the last.
 #[test]
 fn a_fade_on_one_track_fades_the_other_tracks_notes_on_its_instrument() {
@@ -241,18 +254,11 @@ fn a_fade_on_one_track_fades_the_other_tracks_notes_on_its_instrument() {
     let steps = bars * STEPS_A_BAR;
     let rests = pattern_of(&vec![None; steps], &[]);
     let tune = || pattern_of(&vec![Some(1); steps], &[]);
-    let mut fading = rests.clone();
-    let (silent, full, a_bar) = (Some(SILENT), Some(FULL), Some(Rational::whole(1)));
-    fading.set(&FADE_IN.start, silent).expect("the fade in's start");
-    fading.set(&FADE_IN.end, full).expect("the fade in's end");
-    fading.set(&FADE_IN.over, a_bar).expect("the fade in's length");
-    fading.set(&FADE_OUT.start, full).expect("the fade out's start");
-    fading.set(&FADE_OUT.end, silent).expect("the fade out's end");
-    fading.set(&FADE_OUT.over, a_bar).expect("the fade out's length");
     let (faded_to, unchanged) = (0.1, 0.99);
     for (name, instrument) in instruments() {
-        let plain = exported(&together(&instrument, tune(), rests.clone()));
-        let faded = exported(&together(&instrument, tune(), fading.clone()));
+        let set = together(&instrument, tune(), rests.clone());
+        let plain = exported(&set);
+        let faded = exported(&with_faded_clip(set, test_names::TRIED));
         let share = |step: usize| {
             let span = step * SAMPLES_A_STEP..(step + 1) * SAMPLES_A_STEP;
             loudest_of(&faded[span.clone()]) / loudest_of(&plain[span])

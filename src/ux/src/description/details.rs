@@ -9,6 +9,7 @@ use llamatron_core::editing::control::TextArea;
 use llamatron_core::editing::icon::Icon;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::tab_name::TabName;
+use llamatron_drawing::ramp_graph::RampPicture;
 use llamatron_model::addresses::addressed::SharedRows;
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::bars::{Bar, PAGE_BUTTONS};
@@ -469,8 +470,8 @@ impl UiColumnGroupDescription {
 }
 
 /// A column of fields under its heading, none over the box at the top of a tab and over a pattern's drawing, with its
-/// measure; blank lines at its top, so that a field over a pattern's drawing is on its own line; and the box it is in,
-/// where it is in one.
+/// measure; blank lines at its top, so that a field over a pattern's drawing is on its own line; the graph of its ramps
+/// at its right, where it has one; and the box it is in, where it is in one.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiColumnDescription {
@@ -478,6 +479,9 @@ pub struct UiColumnDescription {
     pub measure: UiColumnMeasure,
     pub fields: Vec<UiFieldDescription>,
     pub blank_lines_above: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub graph: Option<RampPicture>,
     pub frame: UiColumnFrame,
 }
 
@@ -490,6 +494,17 @@ pub struct UiColumnMeasure {
     pub value_cells: u32,
     /// The room that the texts beside its gauges take.
     pub gauge_text: UiGaugeTextCells,
+}
+
+impl UiColumnMeasure {
+    /// The wider of two labels, of two values and of two texts beside a gauge.
+    pub fn max(self, other: UiColumnMeasure) -> UiColumnMeasure {
+        UiColumnMeasure {
+            label_cells: self.label_cells.max(other.label_cells),
+            value_cells: self.value_cells.max(other.value_cells),
+            gauge_text: self.gauge_text.max(other.gauge_text),
+        }
+    }
 }
 
 /// The widths in character cells of the widest number and of the widest unit that any gauge of a column or a table can
@@ -607,7 +622,8 @@ impl UiFieldDescription {
 pub enum UiFieldControl {
     /// Its lit segments, from the first of them to the one after the last, none where the two are one; the segment its
     /// mark at zero is drawn before, none where its range does not run either side of zero; its number and the unit after
-    /// it, empty where it has none; and the cells of the widest of both it can show, which its column measures.
+    /// it, empty where it has none; and, which its column measures, the cells of the widest of both it can show and those
+    /// of where its value comes from where a level above gives it, none where none can.
     Gauge {
         lit_from: u32,
         lit_to: u32,
@@ -616,6 +632,8 @@ pub enum UiFieldControl {
         unit: String,
         #[serde(skip)]
         widest: UiGaugeTextCells,
+        #[serde(skip)]
+        source_cells: u32,
     },
     Stepped,
     /// One of a list, chosen in its picker; its choices none where they could not be read, never sent, as the picker

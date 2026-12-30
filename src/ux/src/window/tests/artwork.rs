@@ -11,7 +11,7 @@ use llamatron_strings::labels::{
 };
 
 use crate::description::page::UiPageDescription;
-use crate::testing::live_pages::{every_tab, window_on_each_kind_of_page};
+use crate::testing::live_pages::{every_tab, is_on_glass, window_on_each_kind_of_page};
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
 use crate::window::tests::typed_texts::open_song_tab;
@@ -28,12 +28,14 @@ fn shown_artwork(window: &UiWindow) -> Option<(Artwork, String)> {
     }
 }
 
-/// Each kind of page an object of the tests' set opens, but the set's own, shows a picture under its glass with the
-/// page's kind in words on every tab, as the Track page shows its slippery-road sign with "Track" on each of its tabs.
+/// Each kind of page an object of the tests' set opens on the glass, but the set's own, shows a picture under its glass
+/// with the page's kind in words on every tab, as the Track page shows its slippery-road sign with "Track" on each of
+/// its tabs.
 #[test]
 fn each_kind_of_page_shows_its_picture_and_its_kind_in_words_on_every_tab() {
     let pages = window_on_each_kind_of_page().into_iter().filter(|(_, window)| {
-        !matches!(window.page_address(), PageAddress::Arrange | PageAddress::SetFile)
+        let address = window.page_address();
+        is_on_glass(address) && !matches!(address, PageAddress::Arrange | PageAddress::SetFile)
     });
     for (name, mut window) in pages {
         for tab in every_tab(&mut window) {

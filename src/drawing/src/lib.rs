@@ -17,6 +17,7 @@ pub mod part_picture;
 pub mod part_picture_request;
 pub mod pattern;
 pub mod pattern_grid;
+pub mod ramp_graph;
 pub mod roll_grid;
 pub mod route_flows;
 pub mod row_grid;

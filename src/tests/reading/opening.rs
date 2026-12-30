@@ -44,7 +44,7 @@ const BORROWER: &str = "answer track";
 /// The two velocities rows_of_the_wrong_length.yml writes for its four-step pattern, whose Degree row counts up from 1.
 const WRITTEN_VELOCITIES: [i64; 2] = [90, 80];
 const PATTERN_STEPS: i64 = 4;
-/// The tempo at the end of the ramp of ramp_of_no_length.yml.
+/// The percent of its tempo that the ramp of ramp_of_no_length.yml starts from.
 const RAMPED_TEMPO: i128 = 90;
 /// What routes_by_old_words.yml writes for what its bass's routes move, by lane, and the name shown for it.
 const OLD_WORDS: [(&str, &str); 5] = [
@@ -111,7 +111,7 @@ fn a_value_of_no_kind_opens_with_its_default() {
     let setlist = opened("ramp_of_no_length.yml");
     let scene = &song_of(&setlist).scenes()[0];
     assert_eq!(scene.own(&scene::TEMPO_IN.over), None);
-    assert_eq!(scene.own(&scene::TEMPO_IN.end), Some(Rational::whole(RAMPED_TEMPO)));
+    assert_eq!(scene.own(&scene::TEMPO_IN.level), Some(Rational::whole(RAMPED_TEMPO)));
     assert!(Setlist::from_data(&setlist.to_data()).is_ok());
 }
 

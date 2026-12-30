@@ -1,10 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A pattern's page, a tab a thing it shows: first Details, its name, its size and its settings as fields; then, where
-//! each applies, Kit (a kit's grid), Roll (the piano roll) and Grid (the steps, every section under its heading), each
-//! under the lines of the pattern's fields, its size first and on the Roll what is behind its notes last; then Fades,
-//! its fades' settings as fields.
+//! A pattern's page, a tab a thing it shows: where each applies, Kit (a kit's grid), Roll (the piano roll) and Grid (the
+//! steps, every section under its heading), each under the lines of the pattern's fields, its size first and on the Roll
+//! what is behind its notes last; then Details, its name, its size and its settings as fields.
 
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::Document;

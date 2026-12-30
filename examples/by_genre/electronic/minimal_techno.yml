@@ -101,10 +101,10 @@ songs:
       - { id: 1, name: floor }
       - { id: 2, name: ticks }
       - { id: 3, name: pulse }
-      - { id: 4, name: drift, repeat: 3, tempo_in_end: 102, tempo_in_over: 24 }
-      - { id: 5, name: turn, tempo: 102, tempo_in_end: 102, tempo_in_over: 24 }
-      - { id: 6, name: lift, scale: F Dorian, tempo: 103, tempo_in_end: 101, tempo_in_over: 8 }
-      - { id: 7, name: tumble, tempo: 104, tempo_in_end: 101, tempo_in_over: 8 }
+      - { id: 4, name: drift, repeat: 3, tempo: 102, tempo_in_start: 5000/51, tempo_in_over: 24 }
+      - { id: 5, name: turn, tempo: 2601/25, tempo_in_start: 5000/51, tempo_in_over: 24 }
+      - { id: 6, name: lift, scale: F Dorian, tempo: 10403/100, tempo_in_start: 10000/101, tempo_in_over: 8 }
+      - { id: 7, name: tumble, tempo: 2626/25, tempo_in_start: 10000/101, tempo_in_over: 8 }
       - { id: 8, name: strip, tempo: 105, tempo_out_end: 76, tempo_out_over: 2 }
 
     clips:

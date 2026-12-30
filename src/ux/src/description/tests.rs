@@ -21,6 +21,10 @@ use llamatron_drawing::part_picture::{
     PartPictureMoment, PartPicturePoint, PART_PICTURE_SIDE,
 };
 use llamatron_drawing::pattern_grid::PatternGridWidths;
+use llamatron_drawing::ramp_graph::{
+    RampPicture, RampPictureLevel, RampPictureRun, RampPictureSquare, RampPictureText,
+    RAMP_GRAPH_COLUMNS, RAMP_GRAPH_LINES,
+};
 use llamatron_drawing::route_flows::{FlowEnd, RouteFlow, RouteFlows};
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
@@ -85,7 +89,7 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 134] = [
+const DECLARATIONS: [fn(&Config) -> String; 139] = [
     UiWindowDescription::decl,
     UiScroll::decl,
     UiDragDescription::decl,
@@ -125,6 +129,11 @@ const DECLARATIONS: [fn(&Config) -> String; 134] = [
     PartPictureKind::decl,
     PartPicturePoint::decl,
     PartPictureMark::decl,
+    RampPicture::decl,
+    RampPictureLevel::decl,
+    RampPictureRun::decl,
+    RampPictureSquare::decl,
+    RampPictureText::decl,
     PartCurve::decl,
     PartCurveRole::decl,
     PartCurveShape::decl,
@@ -327,6 +336,8 @@ fn measure_tokens() -> Vec<(&'static str, String)> {
         ("--part-picture-side", PART_PICTURE_SIDE.to_string()),
         ("--picture-across", PICTURE_ACROSS.to_string()),
         ("--picture-down", PICTURE_DOWN.to_string()),
+        ("--ramp-graph-width", cells(RAMP_GRAPH_COLUMNS)),
+        ("--ramp-graph-lines", RAMP_GRAPH_LINES.to_string()),
         ("--step-cells", PatternGridWidths::with_label(ANY_LABEL).step_width().to_string()),
     ]
 }

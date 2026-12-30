@@ -74,7 +74,7 @@ iv v.
 
 | FluidSynth | chords | arps | ties | velocity |
 | :---: | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#velocity-and-velocity-ramps) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#velocity) |
 
 <a id="tumbleweeds"></a>
 ## Italian Western Theme: `tumbleweeds.yml`

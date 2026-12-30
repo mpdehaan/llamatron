@@ -31,45 +31,17 @@ the page plays the song from this scene.
 | Scale | A scale for this scene, in place of the song's. `Bksp` goes back to the song's. |
 | Groove | A groove for this scene, in place of the song's. `(no groove)` plays it straight. `Bksp` goes back to the song's. See [Choosing a Groove](GROOVES.md#choosing-a-groove). |
 | Tempo | A percentage of the song's tempo, from 10% to 400%, shown as `125% (150 BPM)`. A scene that sets none shows `100% (120 BPM)`. `Bksp` goes back to the song's. The result stays between 20 and 999 BPM. |
-| Velocity | How loud the scene is, from 0% to 200%. The default is 100%. See [Velocity and Velocity Ramps](#velocity-and-velocity-ramps). |
+| Velocity | How loud the scene is, from 0% to 200%. The default is 100%. See [Velocity](#velocity). |
 
 **Other tabs**
 
 | Tab | What it is for |
 | --- | --- |
-| Velocity Ramps | Fading the scene in and out. See [Velocity and Velocity Ramps](#velocity-and-velocity-ramps). |
-| Fades | Turning the scene's sound up and down. See [Fades](#fades). |
-| Tempo Ramps | Speeding up and slowing down. See [Tempo Ramps](#tempo-ramps). |
 | Reset Draws | The draws to start again. See [Draws](DRAWS.md#reset-draws-on-a-scene). |
 
-## Tempo Ramps
+The button Fades, under the settings, opens the window [Fades](#fades).
 
-Ramp In changes the tempo from the scene's first bar. Ramp Out changes it up
-to the scene's last bar.
-
-| Setting | What it does |
-| --- | --- |
-| Start | The tempo the ramp starts at, from 10% to 400% of the scene's tempo. The default is 100%. |
-| End | The tempo the ramp reaches. The default is 100%. |
-| Over | How long the ramp takes, from 1/64 to 64 bars, shown as a gauge whose bar grows with the length. `[` and `]` step to the next shorter or longer length. Another length can be typed as a number of bars, such as 3/8 (three eighths of a bar) or 100. There is no ramp until this is set. |
-
-`Bksp` clears a setting. The tempo changes smoothly, at every step.
-
-![A scene's Tempo Ramps tab](screenshots/scene_tempo_ramps.png)
-
-A ramp runs once across all of a scene's repeats. If the two overlap, Ramp In
-is used. The next scene starts at its own tempo, so set that scene's Tempo to
-stay at the tempo a ramp reached.
-
-In an example scenario, a song plays at 120 BPM and a scene is 8 bars long.
-Ramp In has Start at 50% and Over at 2 bars. Ramp Out has End at 75% and Over
-at 1 bar. The scene starts at 60 BPM, reaches 120 at bar 3, and slows to 90
-through bar 8.
-
-Open `examples/by_genre/electronic/minimal_techno.yml` to hear ramps that climb
-from 126 to 132 BPM, and slow to about 100 BPM at the end.
-
-## Velocity and Velocity Ramps
+## Velocity
 
 Velocity, on the Settings tab, sets how loud the scene is, as a percentage of
 each note's written velocity. At 100% notes play as written, at 50% they play
@@ -79,50 +51,57 @@ The velocities of the instrument, the track, the scene and the clip multiply.
 In an example scenario, a scene at 80% has a clip at 50%, so the clip plays at
 40%.
 
-The ramps are on the Velocity Ramps tab. Ramp In fades the scene in from its
-first bar. Ramp Out fades it up to its last bar.
-
-| Setting | What it does |
-| --- | --- |
-| Start | The level the ramp starts at, from 0% to 200%. The default is 100%. |
-| End | The level the ramp reaches. The default is 100%. |
-| Over | How long the ramp takes, from 1/64 to 64 bars, shown as a gauge whose bar grows with the length. `[` and `]` step to the next shorter or longer length. Another length can be typed as a number of bars, such as 3/8 (three eighths of a bar) or 100. There is no ramp until this is set. |
-
-In an example scenario, a scene of 8 bars has Velocity at 80%. Ramp In has
-Start at 0% and Over at 2 bars. Ramp Out has End at 50% and Over at 1 bar. The
-scene fades in over 2 bars to 80%, then falls to 40% through bar 8.
-
-A clip has the same settings. Its Velocity multiplies with the scene's. A ramp
-setting on the clip replaces the scene's, and one left blank uses the scene's,
-shown as `50% (from scene)`.
-
-Open `examples/learning/14_velocity_ramp.yml` to hear one long crescendo made
-this way.
-
-![A scene's Velocity Ramps tab](screenshots/scene_velocity_ramps.png)
-
-Some synth presets ignore velocity.
+Velocity can also fade in and out: see [Fades](#fades). Some synth presets
+ignore velocity.
 
 ## Fades
 
-A fade turns the sound itself up or down, as a mixer's fader does, where a
-velocity ramp changes how hard each note plays. Fade In turns the scene up
-from its first bar. Fade Out turns it down up to its last bar.
+The button Fades, on the page of a scene or of a clip, opens the window Fades.
+It has a box for each thing that can fade in and out, with a graph of it at the
+right:
+
+| Box | What fades |
+| --- | --- |
+| Volume | The sound itself, as a mixer's fader turns it up and down |
+| Velocity | How hard each note plays |
+| Tempo | The tempo, on a scene only |
+
+![The window Fades of a scene](screenshots/scene_fades.png)
+
+Each box has the same settings. In starts away from 100% and always reaches
+100%. Out leaves from 100%. Between them the scene plays as its other settings
+say.
 
 | Setting | What it does |
 | --- | --- |
-| Start | The level the fade starts at, from 0% to 200%. The default is 100%. |
-| End | The level the fade reaches. The default is 100%. |
-| Over | How long the fade takes, from 1/64 to 64 bars, set as a [tempo ramp's](#tempo-ramps) Over is. There is no fade until this is set. |
+| In: Start | The level at the first bar, from 0% to 100%, or a tempo from 10% to 400% of the scene's. The default is 100%. |
+| In: Over | How long it takes to reach 100%, from 1/64 to 64 bars, shown as a gauge whose bar grows with the length. `[` and `]` step to the next shorter or longer length. Another length can be typed as a number of bars, such as 3/8 (three eighths of a bar) or 100. Nothing fades in until this is set. |
+| Out: End | The level reached at the end of the last bar, with the same limits. The default is 100%. |
+| Out: Over | How long it takes to get there, up to the end, set as In's Over is. Nothing fades out until this is set. |
 
-A fade runs once across all of a scene's repeats. The level moves evenly in
-decibels, as a mixing engineer's fade does, and 0% ends in silence. A scene's
-fade and a pattern's multiply: 50% and 50% play at 25%. See
-[Fades](PATTERNS.md#fades) on a pattern.
+`Bksp` clears a setting. The bars under a graph are counted from 0, the start.
+A scene's fades run once across all of its repeats. A clip's volume fades each
+time the scene repeats. Where In and Out overlap, the two volumes multiply, and
+Velocity and Tempo use In.
 
-Fades are heard in live playback, Listen and the WAV export. They do not apply
-to MIDI exports, nor to
-[MIDI devices](HARDWARE_SYNTHS.md) without an audio input, as the line under the
-tab's settings says.
+Volume moves evenly in decibels, as a mixing engineer's fade does, and 0% is
+silence. A clip's volume multiplies with its scene's: 50% and 50% play at 25%.
+Volume fades are heard in live playback, Listen and the WAV export. They do not
+apply to MIDI exports, nor to [MIDI devices](HARDWARE_SYNTHS.md) without an
+audio input, as the line under the boxes says.
 
-![A scene's Fades tab](screenshots/scene_fades.png)
+A Velocity setting on a clip replaces the scene's, and one left blank uses the
+scene's, shown as `50% (from scene)` and drawn with a dashed line. In an example
+scenario, a scene of 8 bars has its [Velocity](#velocity) at 80%. In has Start
+at 0% and Over at 2 bars. Out has End at 50% and Over at 1 bar. The scene fades
+in over 2 bars to 80%, then falls to 40% through the last bar. Open
+`examples/learning/14_velocity_ramp.yml` to hear one long crescendo made with
+Velocity.
+
+The tempo changes smoothly, at every step. The next scene starts at its own
+tempo, so set that scene's Tempo to stay at the tempo that an Out reached. In an
+example scenario, a song plays at 120 BPM and a scene is 8 bars long. In has
+Start at 50% and Over at 2 bars. Out has End at 75% and Over at 1 bar. The scene
+starts at 60 BPM, reaches 120 after 2 bars, and slows to 90 through the last
+bar. Open `examples/by_genre/electronic/minimal_techno.yml` to hear a tempo that
+climbs from 126 to 132 BPM, and slows to about 100 BPM at the end.

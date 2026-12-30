@@ -55,6 +55,7 @@ use std::f64::consts::TAU;
 
 use llamatron_math::constants::units;
 use llamatron_math::constants::units::PAIR;
+use llamatron_math::Rational;
 use llamatron_midi::{MAX_CC_NUMBER, MAX_MIDI_NUMBER};
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 
@@ -91,6 +92,19 @@ pub(crate) const DECIBELS_A_POWER_DECADE: f64 = 10.0;
 pub fn decibel_gain(decibels: f64) -> f64 {
     DECIBEL_BASE.powf(decibels / DECIBELS_A_DECADE)
 }
+
+/// The quietest level a fade passes through, in decibels; a fade that reaches 0% stops to silence from there.
+pub const QUIETEST_FADE_DECIBELS: f64 = -60.0;
+
+/// A percent of full gain in decibels, no quieter than QUIETEST_FADE_DECIBELS.
+pub fn fade_decibels(percent: Rational) -> f64 {
+    let gain = percent.to_float() / PERCENT;
+    if gain <= 0.0 {
+        return QUIETEST_FADE_DECIBELS;
+    }
+    (DECIBELS_A_DECADE * gain.log10()).max(QUIETEST_FADE_DECIBELS)
+}
+
 /// A nanosecond's share of a second, and a millisecond's, and a millisecond's nanoseconds.
 pub const NANOSECONDS_A_SECOND: f64 = 1e9;
 pub const MILLISECONDS_A_SECOND: f64 = units::MILLISECONDS_A_SECOND as f64;

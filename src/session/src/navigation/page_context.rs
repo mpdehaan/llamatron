@@ -52,7 +52,8 @@ impl PageContext {
             PageAddress::Scene { .. }
             | PageAddress::Track { .. }
             | PageAddress::Item { .. }
-            | PageAddress::OwnEditor(_) => self.clone(),
+            | PageAddress::OwnEditor(_)
+            | PageAddress::Window { .. } => self.clone(),
             PageAddress::Arrange
             | PageAddress::SetFile
             | PageAddress::Global

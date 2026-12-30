@@ -83,7 +83,8 @@ pub enum PartPictureKind {
 }
 
 /// A mark along a picture's foot: where it is from the left, and what it says, empty for one that is only a line.
-#[derive(Serialize, TS, Clone, Debug, PartialEq, Eq)]
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
 pub struct PartPictureMark {
     pub across: u16,
     pub text: String,

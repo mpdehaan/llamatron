@@ -135,8 +135,11 @@ pub static MIDI_DEVICE_BUTTONS: Bar =
 /// The button under the Latency of a MIDI device, which measures it.
 pub static LATENCY_BUTTONS: Bar = Bar::new(&[&[Command::MeasureLatency]]);
 
-/// The buttons under a page that names none of its own: its item's, then its instrument's.
-pub static PAGE_BUTTONS: [&Bar; 2] = [&ITEM_BUTTONS, &INSTRUMENT_BUTTONS];
+/// The buttons that open a tab of the page's object in a window of settings, under a page that has such a window.
+pub static TAB_WINDOW_BUTTONS: Bar = Bar::new(&[&[Command::Fades]]);
+
+/// The buttons under a page that names none of its own: its item's, then its instrument's, then its windows'.
+pub static PAGE_BUTTONS: [&Bar; 3] = [&ITEM_BUTTONS, &INSTRUMENT_BUTTONS, &TAB_WINDOW_BUTTONS];
 
 /// The buttons under a page that stands for an item of a list, acting on that item alone (3439): Copy, under a page a
 /// sidebar mode's row opened whose item its list copies, doing what the list's Copy does (3254, 3259); Delete, where

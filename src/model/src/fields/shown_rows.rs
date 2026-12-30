@@ -88,8 +88,7 @@ fn choice_text(row: &ResolvedRow) -> ShownValue {
         return own_value(row.choice_text(&own));
     }
     if let Some((source, value)) = from_above(row) {
-        let key = value.choice_key().unwrap_or_default();
-        let text = ValueText::from_word(row.value_label(&key).unwrap_or(key));
+        let text = row.choice_text(&value.choice_key().unwrap_or_default());
         return ShownValue { text, source: Some(*source) };
     }
     if let Some(text) = unset_choice_text(row) {

@@ -16,5 +16,6 @@ pub mod own_editor;
 pub mod pages;
 pub mod part_panel;
 mod part_tabs;
+mod ramp_graphs;
 pub mod remarks;
 pub mod stress_table;

@@ -101,7 +101,7 @@ instrument, and ends on a bell.
 
 | Synth | FluidSynth | chords | ties | tempo changes | velocity |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| [✓](../SYNTHS.md) | [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../SCENES.md#velocity-and-velocity-ramps) |
+| [✓](../SYNTHS.md) | [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../SCENES.md#velocity) |
 
 <a id="sailor_arpeggiator"></a>
 ## Arpeggiator: `11_sailor_arpeggiator.yml`

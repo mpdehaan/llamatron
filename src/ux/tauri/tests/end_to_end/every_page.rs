@@ -10,7 +10,7 @@ use std::collections::BTreeSet;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::navigation::page_address::PageAddress;
-use llamatron_ux::testing::live_pages::{every_page_address, open_page};
+use llamatron_ux::testing::live_pages::{every_page_address, is_on_glass, open_page};
 
 use crate::constants::{LARGER_TYPE, NOTHING, SMALLER_TYPE, STEPS_TO_THE_LARGEST_TYPE};
 use crate::dialog_tabs::problems_of_rule;
@@ -24,8 +24,12 @@ const CHEVRONS_IN_THE_MARGIN_RULE: &str = "25:";
 /// What parts the words of a look.
 const LOOK_JOIN: &str = "|";
 
-/// A page opened by its address, the page shown answering a key that does nothing.
+/// A page opened by its address, the page shown answering a key that does nothing; a window of settings once the page it
+/// is over is shown, as a person opens it.
 fn show(tour: &mut UiTour, address: &PageAddress) {
+    if !is_on_glass(address) {
+        show(tour, address.on_glass());
+    }
     let opened = address.clone();
     tour.door_window(move |window| open_page(window, &opened));
     tour.press(&[NOTHING]);
@@ -48,12 +52,14 @@ fn thing_shown(address: &PageAddress) -> Option<String> {
         PageAddress::Clip { .. } => Some("a clip".to_string()),
         PageAddress::Track { half, .. } => Some(format!("{half:?}")),
         PageAddress::Item { mode, .. } => Some(format!("{mode:?}")),
+        PageAddress::Window { .. } => Some("a window of settings".to_string()),
     }
 }
 
 /// The kinds of thing a set's pages show, every sidebar mode's and a track's two pages among them.
 fn things() -> BTreeSet<String> {
-    let mut things: BTreeSet<String> = ["the set", "a scene", "a clip"].map(str::to_string).into();
+    let mut things: BTreeSet<String> =
+        ["the set", "a scene", "a clip", "a window of settings"].map(str::to_string).into();
     things.extend(TrackHalf::ALL.map(|half| format!("{half:?}")));
     things.extend(SidebarMode::ALL.map(|mode| format!("{mode:?}")));
     things

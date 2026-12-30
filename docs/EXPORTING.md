@@ -58,7 +58,7 @@ plays, so two WAV exports of a song never sound exactly alike.
 | An empty scene | Four beats of silence |
 | Time signature | Included |
 | Keyswitches | Included for tracks on a MIDI device or a VST3 plugin, except in General MIDI. In WAV, a plugin track's plugin plays them. A built-in synth's tracks include none. |
-| [Tempo ramps](SCENES.md#tempo-ramps) | Included |
+| Tempo [fades](SCENES.md#fades) | Included |
 | A track on a [plugin](INSTRUMENTS.md#plugin-instruments) | In WAV, its sound, through its effects and submixer, in time with the other tracks. In MIDI, its notes. |
 | A [plugin effect](synths/EFFECTS.md#plugin-vst3) in an effect slot | In WAV, its sound, in its place among the effects, in time with the other tracks. A MIDI file has the notes only, as with every effect. |
 

@@ -93,8 +93,8 @@ fn with_each_item(data: Data, key: &str, change: &impl Fn(&mut Data)) -> Data {
     moved
 }
 
-/// Every length counted in bars, which files saved before 1.1.24 may write in words, such as "8 bars": a ramp's and a
-/// fade's Over, a pattern's sharing the scene's keys.
+/// Every length counted in bars, which files saved before 1.1.24 may write in words, such as "8 bars": the Over of each
+/// ramp of a scene, a clip's having the scene's keys.
 static LENGTHS_IN_BARS: [&Setting<LengthKind>; 6] = [
     &scene::TEMPO_IN.over,
     &scene::TEMPO_OUT.over,
@@ -116,7 +116,7 @@ fn lengths_in_bars(data: Data) -> Data {
         let moved = with_each_item(song.clone(), SetSectionWords::SCENES, &in_bars);
         *song = with_each_item(moved, FileLayout::CLIPS, &in_clip);
     };
-    with_each_pattern(with_each_item(data, SetSectionWords::SONGS, &in_song), in_bars)
+    with_each_item(data, SetSectionWords::SONGS, &in_song)
 }
 
 /// An object's lengths counted in bars written as plain numbers of bars.

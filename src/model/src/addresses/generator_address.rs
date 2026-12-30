@@ -7,7 +7,8 @@
 use std::sync::Arc;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{HasSettings as _, PlacedColumn, SettingsTab};
+use llamatron_core::editing::column::PlacedColumn;
+use llamatron_core::editing::described::{HasSettings as _, SettingsTab};
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refused::Refused;
@@ -67,16 +68,15 @@ impl GeneratorAddress {
         let is_shown = |id: &SettingId| {
             layout.setting(*id).is_some_and(|row| row.is_visible(&settings, &context))
         };
-        let columns_holding =
-            |id: &SettingId| placed.columns().filter(|(_, ids)| ids.contains(id)).count();
-        let shows_its_own =
-            |ids: &[SettingId]| ids.iter().any(|id| is_shown(id) && columns_holding(id) == 1);
+        let columns_with = |id: &SettingId| {
+            placed.columns().filter(|column| column.settings().any(|each| each == id)).count()
+        };
+        let shows_its_own = |column: &PlacedColumn| {
+            column.settings().any(|id| is_shown(id) && columns_with(id) == 1)
+        };
         let shown = |group: &Vec<PlacedColumn>| {
-            let own = group.iter().filter(|(_, ids)| shows_its_own(ids));
-            own.map(|(heading, ids)| {
-                (heading.clone(), ids.iter().copied().filter(is_shown).collect())
-            })
-            .collect()
+            let own = group.iter().filter(|column| shows_its_own(column));
+            own.map(|column| column.clone().retaining(is_shown)).collect()
         };
         placed.column_groups = placed.column_groups.iter().map(shown).collect();
         let on_top = std::iter::once(ENABLED.id()).chain(placed.top);
@@ -92,9 +92,9 @@ impl GeneratorAddress {
         let always_shows =
             |id: &SettingId| layout.setting(*id).is_some_and(|setting| setting.is_always_visible());
         let mut first = Vec::new();
-        for (_, ids) in placed.columns() {
-            first.extend(ids);
-            if ids.iter().any(always_shows) {
+        for column in placed.columns() {
+            first.extend(column.settings());
+            if column.settings().any(always_shows) {
                 break;
             }
         }

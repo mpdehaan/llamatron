@@ -4,7 +4,9 @@
 //! A tab of a page as every front end shows it: its rows above its columns, its columns and its
 //! table under them, each row with the rows it is read and changed through.
 
+use llamatron_core::editing::column::PlacedGroup;
 use llamatron_core::editing::described::{HasLayout, SettingsTab};
+use llamatron_core::editing::ramp_graph::RampGraph;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::tab_name::TabName;
 
@@ -35,6 +37,12 @@ impl PageRow {
         settings.iter().map(row).collect()
     }
 
+    /// The rows of a group of settings that a tab places, under the group's heading where it has one.
+    fn group(rows: &SharedRows, group: &PlacedGroup) -> impl Iterator<Item = PageRow> {
+        let heading = group.heading.map(|heading| PageRow::Heading(heading.to_string()));
+        heading.into_iter().chain(PageRow::settings(rows, &group.settings))
+    }
+
     /// The buttons of a bar as rows, each acting on the object of some rows.
     pub fn buttons(rows: &SharedRows, bar: &Bar) -> Vec<PageRow> {
         bar.commands().map(|command| PageRow::Button { rows: rows.clone(), command }).collect()
@@ -48,19 +56,21 @@ pub struct PageField {
     pub row: PageRow,
 }
 
-/// A column of a tab: its heading, its rows, the fewest lines it takes, its heading's counted, so that a column whose
-/// rows come and go does not change its height, and whether it starts a new row of columns under the row before.
+/// A column of a tab: its heading, its rows, the graph beside them, where it has one, the fewest lines it takes, its
+/// heading's counted, so that a column whose rows come and go does not change its height, and whether it starts a new
+/// row of columns under the row before.
 #[derive(Clone, Debug)]
 pub struct PageColumn {
     pub heading: String,
     pub rows: Vec<PageRow>,
+    pub graph: Option<RampGraph>,
     pub fewest_lines: usize,
     pub is_row_start: bool,
 }
 
 impl PageColumn {
     pub fn new(heading: String, rows: Vec<PageRow>) -> PageColumn {
-        PageColumn { heading, rows, fewest_lines: 0, is_row_start: false }
+        PageColumn { heading, rows, graph: None, fewest_lines: 0, is_row_start: false }
     }
 
     /// The column's rows as a group of a longer column's, under its heading.
@@ -275,10 +285,12 @@ impl PageTab {
         let of_tab = placed.name.label();
         let mut columns = Vec::new();
         for (row, group) in placed.column_groups.into_iter().enumerate() {
-            for (at, (heading, settings)) in group.into_iter().enumerate() {
-                let rows = PageRow::settings(rows, &settings);
-                let column = PageColumn::new(heading.text(&of_tab), rows);
-                columns.push(PageColumn { is_row_start: row > 0 && at == 0, ..column });
+            for (at, placed) in group.into_iter().enumerate() {
+                let rows =
+                    placed.groups.iter().flat_map(|group| PageRow::group(rows, group)).collect();
+                let column = PageColumn::new(placed.heading.text(&of_tab), rows);
+                let is_row_start = row > 0 && at == 0;
+                columns.push(PageColumn { is_row_start, graph: placed.graph, ..column });
             }
         }
         PageTab {

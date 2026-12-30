@@ -23,8 +23,8 @@ const THIRD: usize = 2;
 /// Clock steps to a moment early in the first bar, and from it past the bar's end.
 const EARLY_IN_THE_BAR: usize = 3;
 const PAST_THE_BAR: usize = 16;
-/// The tempo the first scene ramps to, and the bars it takes.
-const RAMP_END: i64 = 240;
+/// The percent of its tempo that the first scene ramps from, and the bars it takes.
+const RAMP_START: i64 = 200;
 const RAMP_BARS: i64 = 4;
 /// A device the tests connect, and the Latencies they give it, none and that of a slow device, in milliseconds and in
 /// seconds.
@@ -71,8 +71,8 @@ fn a_scene_played_over_a_tempo_ramp_starts_on_the_bar() {
             edit(
                 window,
                 &FIRST_SCENE,
-                scene::TEMPO_IN.end.id(),
-                FieldEdit::Type(&RAMP_END.to_string()),
+                scene::TEMPO_IN.level.id(),
+                FieldEdit::Type(&RAMP_START.to_string()),
             );
             edit(
                 window,

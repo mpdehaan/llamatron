@@ -2,9 +2,11 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The object a page shows: a track or a clip, with the generators built into it; a scene; the instrument a track plays;
-//! a scale, a pattern or a groove the set names; one of the current song's draws or mixers; the set itself; or the
-//! global settings. Whether it exists, and how its rows, its names and the generators built into it are found.
+//! a scale, a pattern or a groove the set names; one of the current song's draws or mixers; the set itself; the global
+//! settings; or one tab of such an object, shown in a window. Whether it exists, and how its rows, its names and the
+//! generators built into it are found.
 
+use llamatron_core::editing::tab_name::TabName;
 use llamatron_synthesis::mixers::MixerPlace;
 
 use crate::addresses::addressed::{AddressedObject as _, SettingRows as _, SharedRows};
@@ -22,9 +24,11 @@ use crate::objects::instrument::owner::InstrumentOwner;
 use crate::objects::pattern::notes::shown_pattern_name;
 use crate::objects::song::draw_settings::slot_values_setting;
 use crate::pages::own_editors::EditedSetting;
+use crate::pages::page::Page;
 
 /// The object a page shows: a track or a clip; a scene; the instrument of a track, by the track; a scale, a pattern or a
-/// groove, by its name in the set; a draw; one of the current song's mixers; the set; or the global settings.
+/// groove, by its name in the set; a draw; one of the current song's mixers; the set; the global settings; or one of the
+/// tabs of such an object, by its name, which a window over the object's page shows.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PageObject {
     Holder(GeneratorOwner),
@@ -37,6 +41,7 @@ pub enum PageObject {
     Mixer(MixerPlace),
     Set,
     Global,
+    Window { of: Box<PageObject>, name: TabName },
 }
 
 impl PageObject {
@@ -71,9 +76,13 @@ impl PageObject {
         Some(PageObject::Instrument(TrackRef { id: of_song.track }))
     }
 
-    /// Whether the set has it, as its page needs it to.
+    /// Whether the set has it, as its page needs it to; a tab in a window, where the set has the object and the object's
+    /// page has such a window.
     pub fn exists(&self, scope: ReadScope<'_>) -> bool {
         match self {
+            PageObject::Window { of, name } => {
+                Page::of(of).windows().contains(name) && of.exists(scope)
+            }
             PageObject::Holder(holder) => holder.exists(scope.song()),
             PageObject::Scene(scene) => scene.scene_in(scope.song()).is_some(),
             PageObject::Instrument(track) => track.track_in(scope.song()).is_some(),
@@ -96,6 +105,7 @@ impl PageObject {
             PageObject::Groove(groove) => Some(groove.shared()),
             PageObject::Set => Some(SetRef.shared()),
             PageObject::Global => Some(GlobalRef.shared()),
+            PageObject::Window { of, .. } => of.rows(),
             PageObject::Instrument(_) | PageObject::Mixer(_) => None,
         }
     }
@@ -116,7 +126,8 @@ impl PageObject {
 
     /// Its own name, which its page renames: a track's, a clip's or a scene's as its song names it, a scale's or a
     /// pattern's as the set names it; None for an instrument, whose page shows no name of its own, a draw, a groove and a
-    /// mixer, whose pages rename nothing, the set, which names itself by its file, and the global settings.
+    /// mixer, whose pages rename nothing, the set, which names itself by its file, the global settings, and a tab in a
+    /// window.
     pub fn own_name(&self, scope: ReadScope<'_>) -> Option<String> {
         match self {
             PageObject::Holder(holder) => Some(holder.own_name(scope.song())),
@@ -129,13 +140,14 @@ impl PageObject {
             | PageObject::Groove(_)
             | PageObject::Mixer(_)
             | PageObject::Set
-            | PageObject::Global => None,
+            | PageObject::Global
+            | PageObject::Window { .. } => None,
         }
     }
 
     /// The name it is shown by: a track's, also for its instrument, or a scene's as Arrange shows it, a pattern's or a
-    /// groove's as the sidebar shows it, a mixer's, any other named thing's own; None for a clip, the set and the
-    /// global settings, which have none.
+    /// groove's as the sidebar shows it, a mixer's, any other named thing's own; None for a clip, the set, the global
+    /// settings and a tab in a window, which have none.
     pub fn shown_name(&self, scope: ReadScope<'_>) -> Option<String> {
         match self {
             PageObject::Holder(GeneratorOwner::Track(track)) | PageObject::Instrument(track) => {
@@ -150,9 +162,10 @@ impl PageObject {
             }
             PageObject::Groove(GrooveRef { name }) => Some(groove_label(name).to_string()),
             PageObject::Mixer(place) => Some(place.label()),
-            PageObject::Holder(GeneratorOwner::Clip(_)) | PageObject::Set | PageObject::Global => {
-                None
-            }
+            PageObject::Holder(GeneratorOwner::Clip(_))
+            | PageObject::Set
+            | PageObject::Global
+            | PageObject::Window { .. } => None,
         }
     }
 

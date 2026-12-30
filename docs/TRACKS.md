@@ -48,7 +48,7 @@ of the same kind. The tab lists the clips that do. See
 | Mute | Silences the track in playback and in the MIDI and WAV exports. Other tracks can still grab its notes. |
 | Groove | Plays the track's clips with a groove, in place of the scene's or the song's. `(no groove)` plays them straight. `Bksp` goes back to the scene's or the song's. See [Grooves](GROOVES.md). |
 | Accent | How much a step's Accent adds to its velocity, from 0 to 127. The default is `+15`. |
-| Velocity | How loud the track plays, from 0% to 200%. The default is 100%. It combines with the velocity of the scene and the clip. See [Velocity and Velocity Ramps](SCENES.md#velocity-and-velocity-ramps). |
+| Velocity | How loud the track plays, from 0% to 200%. The default is 100%. It combines with the velocity of the scene and the clip. See [Velocity](SCENES.md#velocity). |
 
 ## MIDI CCs
 

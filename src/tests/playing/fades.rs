@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A scene's and a pattern's fades as they sound: the WAV export's level measured along a fade in and a fade out, once
-//! and each time, two fades multiplying, the fade's end without a click, a FluidSynth track's fade heard whole, a
+//! A scene's and a clip's fades as they sound: the WAV export's level measured along a fade in and a fade out, two
+//! fades multiplying, the step after a fade without a click, a FluidSynth track's fade heard whole, a
 //! drum's first hit at a fade from silence heard at the fade's level from its attack; an external MIDI track's events
 //! and the MIDI export left as they were; and a clip played after one stopped mid-fade starting at full gain.
 
@@ -24,12 +24,12 @@ use llamatron_tests::{exported_track_id, set_text, test_names, track_id, with_re
 
 use super::midi_file;
 
-/// The scenario's set, and the lines the tests write fades into: the first scene's, which holds the drone, the
-/// drone's and the swell's.
+/// The scenario's set, and the lines the tests write fades into: the first scene's, which plays the drone, that of the
+/// clip of the drone, and that of the clip of the swell.
 const SCENARIO: &str = "playing/fades.yml";
 const DRONE_SCENE: &str = "{ name: held,";
-const DRONE: &str = "{ name: drone,";
-const SWELL: &str = "{ name: swell,";
+const DRONE_CLIP: &str = "- [1, 1, {";
+const SWELL_CLIP: &str = "- [2, 1, {";
 const LEAD: &str = test_names::LEAD;
 /// The set of a drum voice track's beat, and its scene's line, which the test writes a fade into.
 const DRUM_SCENARIO: &str = "playing/drum_fade.yml";
@@ -121,8 +121,7 @@ fn assert_levels(what: &str, moments: &[f64], measured: &[f64], expected: &[f64]
 /// quarter, a half and three quarters of the way through, 45, 30 and 15 dB down, and full between them.
 #[test]
 fn a_scenes_fade_in_and_fade_out_are_heard_even_in_decibels() {
-    let fades = "fade_in_start: 0, fade_in_end: 100, fade_in_over: 1, fade_out_start: 100, fade_out_end: 0, \
-                 fade_out_over: 1,";
+    let fades = "fade_in_start: 0, fade_in_over: 1, fade_out_end: 0, fade_out_over: 1,";
     let (quarter, half, three_quarters, middle) = (0.5, 1.0, 1.5, 4.0);
     let fade_out_starts = SECOND_SCENE - BAR_SECONDS;
     let moments = [
@@ -147,7 +146,7 @@ fn a_fluidsynth_tracks_fade_is_heard_whole() {
         eprintln!("FluidSynth is not installed here, so its WAV export cannot be heard");
         return;
     }
-    let fades = "fade_in_start: 0, fade_in_end: 100, fade_in_over: 1,";
+    let fades = "fade_in_start: 0, fade_in_over: 1,";
     let organ = with_replaced(set_text(SCENARIO), &[(BUILT_IN_LEAD, FLUIDSYNTH_ORGAN)]);
     let plain = with_fades(organ.clone(), &[]);
     let faded = with_fades(organ, &[(DRONE_SCENE, fades)]);
@@ -158,50 +157,42 @@ fn a_fluidsynth_tracks_fade_is_heard_whole() {
     assert_levels("a FluidSynth track's fade", &moments, &measured, &[thirty_down]);
 }
 
-/// The swell's fade in and fade out over a bar each, applied once, play over its first and last time in the clip;
-/// applied each time, over both times, so that the middle of the clip is 30 dB down where once leaves it full.
+/// The fades of the clip that plays the swell twice, over a bar each: the first and the last of its four bars are 30 dB
+/// down half way through, and the two between them are at full gain.
 #[test]
-fn a_patterns_fades_are_heard_once_or_each_time_it_plays() {
-    let fades = |apply: &str| {
-        format!(
-            "fade_in_start: 0, fade_in_end: 100, fade_in_over: 1, fade_in_apply: {apply}, fade_out_start: 100, \
-             fade_out_end: 0, fade_out_over: 1, fade_out_apply: {apply},"
-        )
-    };
+fn a_clips_fade_in_and_fade_out_are_heard_across_the_clip() {
+    let fades = "fade_in_start: 0, fade_in_over: 1, fade_out_end: 0, fade_out_over: 1,";
     let (middle_of_bar, bars) = (1.0, 4);
     let moments: Vec<f64> =
         (0..bars).map(|bar| SECOND_SCENE + f64::from(bar) * BAR_SECONDS + middle_of_bar).collect();
-    let (once, each_time) = ("once", "each_time");
     let (thirty_down, full) = (-30.0, 0.0);
-    let heard_once = decibels_from_plain(&[(SWELL, &fades(once))], &moments, WINDOW_SECONDS);
-    let expected_once = [thirty_down, full, full, thirty_down];
-    assert_levels("a pattern's fades once", &moments, &heard_once, &expected_once);
-    let heard_each_time =
-        decibels_from_plain(&[(SWELL, &fades(each_time))], &moments, WINDOW_SECONDS);
-    let expected_each_time = [thirty_down, thirty_down, thirty_down, thirty_down];
-    assert_levels("a pattern's fades each time", &moments, &heard_each_time, &expected_each_time);
+    let measured = decibels_from_plain(&[(SWELL_CLIP, fades)], &moments, WINDOW_SECONDS);
+    let expected = [thirty_down, full, full, thirty_down];
+    assert_levels("a clip's fades", &moments, &measured, &expected);
 }
 
-/// A scene's fade held at 50% and the drone's held at 50% multiply: 25% of full gain, about 12 dB down.
+/// A scene's fade out to 25% over its four bars is at 50% half way, and its clip's own at 50% there multiplies it: 25% of
+/// full gain, about 12 dB down.
 #[test]
-fn a_scenes_and_a_patterns_fades_multiply() {
-    let half = "fade_in_start: 50, fade_in_end: 50, fade_in_over: 4,";
+fn a_scenes_and_a_clips_fades_multiply() {
+    let to_a_quarter = "fade_out_end: 25, fade_out_over: 4,";
     let middle = 4.0;
     let moments = [middle];
-    let both = decibels_from_plain(&[(DRONE_SCENE, half), (DRONE, half)], &moments, WINDOW_SECONDS);
+    let fades = [(DRONE_SCENE, to_a_quarter), (DRONE_CLIP, to_a_quarter)];
+    let both = decibels_from_plain(&fades, &moments, WINDOW_SECONDS);
     let quarter_gain: f64 = 0.25;
     let quarter = DECIBELS_A_DECADE * quarter_gain.log10();
-    assert_levels("a scene's and a pattern's fades at 50%", &moments, &both, &[quarter]);
+    assert_levels("a scene's and a clip's fades at 50%", &moments, &both, &[quarter]);
 }
 
-/// A fade in to 50% returns to full gain where it ends, a step of 6 dB that never clicks: read a millisecond at a time
-/// against the plain export from just before the fade's end to just after, the level never moves by as much as a
-/// decibel from one millisecond to the next, where a step taken at once would move all 6 dB in one.
+/// A scene that fades out to 50% is followed at full gain by the next, a step of 6 dB that never clicks: read a
+/// millisecond at a time against the plain export from just before the fade's end to just after, the level never moves by
+/// as much as a decibel from one millisecond to the next, where a step taken at once would move all 6 dB in one.
 #[test]
-fn a_fades_end_never_clicks() {
-    let fades = "fade_in_start: 50, fade_in_end: 50, fade_in_over: 1,";
+fn the_step_up_after_a_fade_out_never_clicks() {
+    let fades = "fade_out_end: 50, fade_out_over: 1,";
     let (millisecond, milliseconds, before_the_end) = (0.001, 400, 0.1);
-    let from = BAR_SECONDS - before_the_end;
+    let from = SECOND_SCENE - before_the_end;
     let moments: Vec<f64> =
         (0..milliseconds).map(|place| from + f64::from(place) * millisecond).collect();
     let levels = decibels_from_plain(&[(DRONE_SCENE, fades)], &moments, millisecond);
@@ -223,7 +214,7 @@ fn a_fades_end_never_clicks() {
 /// quarter of the way through, is 45 dB down, as the fade's curve gives; each hit measured over its first milliseconds
 /// against the same hit with no fade.
 fn assert_drum_hits_follow_a_fade_from_silence(what: &str, drums: String) {
-    let fades = "fade_in_start: 0, fade_in_end: 100, fade_in_over: 1,";
+    let fades = "fade_in_start: 0, fade_in_over: 1,";
     let plain = with_fades(drums.clone(), &[]);
     let faded = with_fades(drums, &[(DRUM_SCENE, fades)]);
     let (attack, middle) = (0.01, 0.005);
@@ -261,8 +252,8 @@ fn a_fluidsynth_drum_hit_at_a_fades_start_is_heard_at_the_fades_level_from_its_a
 /// while a built-in track of the same song is sent the gain its fades set.
 #[test]
 fn an_external_midi_tracks_events_and_the_midi_export_are_unchanged_by_fades() {
-    let fades = "fade_in_start: 0, fade_in_end: 100, fade_in_over: 1,";
-    let set = faded(&[(DRONE_SCENE, fades), (SWELL, fades)]);
+    let fades = "fade_in_start: 0, fade_in_over: 1,";
+    let set = faded(&[(DRONE_SCENE, fades), (SWELL_CLIP, fades)]);
     let device = midi_device();
     let built_in = TrackOutput { sound: Some(LEAD.to_string()), ..device.clone() };
     let timeline = |set: &Setlist, route: &TrackOutput| {
@@ -281,7 +272,7 @@ fn an_external_midi_tracks_events_and_the_midi_export_are_unchanged_by_fades() {
 /// so that the first hit is silent and not at full gain.
 #[test]
 fn a_fade_in_from_silence_sends_its_gain_before_the_first_note() {
-    let fades = "fade_in_start: 0, fade_in_end: 100, fade_in_over: 4,";
+    let fades = "fade_in_start: 0, fade_in_over: 4,";
     let set = faded(&[(DRONE_SCENE, fades)]);
     let grid = rendered(&set);
     let lead = exported_track_id(&grid, LEAD);
@@ -321,7 +312,7 @@ impl Sender for EventRecorder {
 /// second scene then plays starts by setting the lead's gain to full.
 #[test]
 fn a_clip_played_after_one_stopped_mid_fade_starts_at_full_gain() {
-    let fades = "fade_out_start: 100, fade_out_end: 0, fade_out_over: 4,";
+    let fades = "fade_out_end: 0, fade_out_over: 4,";
     let document = Document::new(faded(&[(DRONE_SCENE, fades)]), None);
     let score =
         PlayableSong::new(document.setlist(), document.song(), &routes(&document), Some(TEST_SEED));

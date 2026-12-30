@@ -10,7 +10,7 @@ use std::rc::Rc;
 
 use crate::data::Data;
 use crate::editing::allowed::{AllowedValues, KindValues, LabeledChoice};
-use crate::editing::column::{Column, ColumnHeading};
+use crate::editing::column::{Column, ColumnHeading, PlacedColumn, PlacedGroup};
 use crate::editing::column_group::ColumnGroup;
 use crate::editing::control::ControlKind;
 use crate::editing::format::Format;
@@ -583,9 +583,6 @@ fn typed_value<K: ValueKind>(
     setting.kind().value_of(plain).map(Some).ok_or_else(ValueError::wrong_kind)
 }
 
-/// A column a tab places: what it is under, and the settings it shows, top to bottom.
-pub type PlacedColumn = (ColumnHeading, Vec<SettingId>);
-
 /// A page's tab as its settings are placed: its name, the settings it shows above its columns, its column groups, each a
 /// row of columns side by side and each after the first starting a new row under the one before, and its remarks, the
 /// lines under them.
@@ -601,7 +598,7 @@ impl SettingsTab {
     /// A tab of one column group, each column under a heading of its own, with nothing above it and no remarks.
     pub fn new(name: TabName, columns: Vec<(&'static str, Vec<SettingId>)>) -> SettingsTab {
         let placed = |(heading, settings): (&'static str, _)| {
-            (ColumnHeading::Own(heading.to_string()), settings)
+            PlacedColumn::new(ColumnHeading::Own(heading.to_string()), settings)
         };
         let column_groups = vec![columns.into_iter().map(placed).collect()];
         SettingsTab { name, top: Vec::new(), column_groups, remarks: &[] }
@@ -609,7 +606,7 @@ impl SettingsTab {
 
     /// A tab of one column under the heading of the place that shows the object.
     pub fn of_place(name: TabName, settings: Vec<SettingId>) -> SettingsTab {
-        let column_groups = vec![vec![(ColumnHeading::OfPlace, settings)]];
+        let column_groups = vec![vec![PlacedColumn::new(ColumnHeading::OfPlace, settings)]];
         SettingsTab { column_groups, ..SettingsTab::new(name, Vec::new()) }
     }
 
@@ -618,9 +615,16 @@ impl SettingsTab {
         self.column_groups.iter().flatten()
     }
 
-    /// Every column of the tab, its column groups one after another, to change.
-    pub fn columns_mut(&mut self) -> impl Iterator<Item = &mut PlacedColumn> {
-        self.column_groups.iter_mut().flatten()
+    /// The tab with only the settings of its columns that a question is true of, a column left with none taken out.
+    pub fn retaining(mut self, is_wanted: impl Fn(&SettingId) -> bool) -> SettingsTab {
+        for group in &mut self.column_groups {
+            *group = std::mem::take(group)
+                .into_iter()
+                .map(|column| column.retaining(&is_wanted))
+                .filter(|column| !column.groups.is_empty())
+                .collect();
+        }
+        self
     }
 }
 
@@ -676,17 +680,18 @@ impl<O: HasSettings, C> ObjectLayout<O, C> {
         self
     }
 
-    /// Places each column's settings again, given those of it that are named, in the order named, and its others, in
-    /// the order they had.
+    /// Places the settings of each group of each column again, given those of it that are named, in the order named, and
+    /// its others, in the order they had.
     fn arrange_columns(
         &mut self,
         named: &[SettingId],
         arranged: impl Fn(Vec<SettingId>, Vec<SettingId>) -> Vec<SettingId>,
     ) {
-        for (_, column) in self.tabs.iter_mut().flat_map(SettingsTab::columns_mut) {
-            let of_column = named.iter().copied().filter(|id| column.contains(id)).collect();
-            let others = column.iter().copied().filter(|id| !named.contains(id)).collect();
-            *column = arranged(of_column, others);
+        let columns = self.tabs.iter_mut().flat_map(|tab| tab.column_groups.iter_mut().flatten());
+        for PlacedGroup { settings, .. } in columns.flat_map(|column| &mut column.groups) {
+            let of_group = named.iter().copied().filter(|id| settings.contains(id)).collect();
+            let others = settings.iter().copied().filter(|id| !named.contains(id)).collect();
+            *settings = arranged(of_group, others);
         }
     }
 
@@ -739,9 +744,10 @@ impl<O: HasSettings, C> ObjectLayout<O, C> {
                 column_groups.push(ColumnGroup { columns, is_row_start: false });
             }
             for (at, placed) in place.column_groups.iter().enumerate() {
-                let columns = placed.iter().map(|(heading, ids)| Column {
-                    heading: Some(heading.clone()),
-                    groups: vec![take_placed(&mut entries, ids)],
+                let mut taken = |group: &PlacedGroup| take_placed(&mut entries, &group.settings);
+                let columns = placed.iter().map(|column| Column {
+                    heading: Some(column.heading.clone()),
+                    groups: column.groups.iter().map(&mut taken).collect(),
                 });
                 column_groups.push(ColumnGroup {
                     columns: columns.collect(),

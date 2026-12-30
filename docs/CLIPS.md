@@ -59,17 +59,19 @@ installed.
 | Follow action | What happens after the clip plays live. See [Follow Action](#follow-action). |
 | Scale | A scale for this clip, in place of the scene's. `Bksp` goes back to the scene's, shown as `A Minor (from scene)`. |
 | Grab track | A track to take notes from. See [Grabbing Notes](#grabbing-notes). `Bksp` sets none. |
-| Velocity | How loud the clip is, from 0% to 200%. The default is 100%. See [Velocity and Velocity Ramps](SCENES.md#velocity-and-velocity-ramps). |
+| Velocity | How loud the clip is, from 0% to 200%. The default is 100%. See [Velocity](SCENES.md#velocity). |
 
 **Other tabs**
 
 | Tab | What it is for |
 | --- | --- |
-| Velocity Ramps | Fading the clip in and out. See [Velocity and Velocity Ramps](SCENES.md#velocity-and-velocity-ramps). |
 | Chords, Arp, Style, Timing, Phrasing | Generators built into the clip, off by default. Turn one on with Enabled, or with a click on the switch after the name of its tab: right and light is on, and left and black is off. One that is on replaces the track's of the same kind. A drum track's clips have no Chords, Style or Phrasing tab, and a kit's no Arp. See [Generators](GENERATORS.md). |
 
 Where some tabs do not fit, a black arrow at the right end of the row shows the
 next one with each click, and one at the left end the one before.
+
+The button Fades, under the settings, opens the window
+[Fades](SCENES.md#fades), which fades the clip in and out.
 
 ## Pattern Lists
 

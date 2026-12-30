@@ -7,7 +7,6 @@
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::pages::page::Page;
 
-use crate::navigation::open_pages::PageVisit;
 use crate::navigation::page_address::PageAddress;
 use crate::navigation::KeyRegion;
 use crate::set_session::SetSession;
@@ -87,13 +86,20 @@ impl SetSession {
     }
 
     /// The title of the window of settings that a page is shown in; none for a page shown on the glass.
-    fn window_title(&self, address: &PageAddress) -> Option<&'static str> {
-        Page::of(&address.page_object(self.document.scope())?).window_title()
+    fn window_title(&self, address: &PageAddress) -> Option<String> {
+        Page::window_title(&address.page_object(self.document.scope())?)
     }
 
-    /// The page open in a window of settings with the window's title; none where none is open.
-    pub fn page_in_window(&self) -> Option<(&PageVisit, &'static str)> {
-        let visit = self.navigation.trail().in_window()?;
-        Some((visit, self.window_title(&visit.address)?))
+    /// The title of the window of settings that a page is open in; none where none is open.
+    pub fn page_window_title(&self) -> Option<String> {
+        self.window_title(&self.navigation.trail().in_window()?.address)
+    }
+
+    /// The window of a tab of what the page on the glass shows, by the tab's name; none where that page has no such
+    /// window.
+    pub fn tab_window(&self, tab: TabName) -> Option<PageAddress> {
+        let over = Box::new(self.navigation.trail().on_glass().address.clone());
+        let window = PageAddress::Window { over, tab };
+        window.is_live(self.document.scope()).then_some(window)
     }
 }

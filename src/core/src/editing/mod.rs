@@ -23,6 +23,7 @@ pub mod listing;
 pub(crate) mod most_lines;
 pub mod picker;
 pub mod plain;
+pub mod ramp_graph;
 pub mod refused;
 pub mod row;
 pub mod setting;

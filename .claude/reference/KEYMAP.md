@@ -179,7 +179,7 @@ Slots and a click on a slot go.
 
 ## Pattern Page
 
-Tabs: Roll and Grid (melodic and drum voice) or Kit (drum kit), then Details and Fades. `Tab` and `Shift+Tab` Next tab, as on
+Tabs: Roll and Grid (melodic and drum voice) or Kit (drum kit), then Details. `Tab` and `Shift+Tab` Next tab, as on
 every page with tabs. Down from the tab goes to the pattern's fields over the drawing (Steps, Step size, Kind, Step order over
 Time, Scale, Entry; on the Roll also Chords from and Compare with after Entry), each edited as on Details, and Down
 from their lower row into the drawing; Up from the drawing's top goes to the fields, from their upper row to the tab;

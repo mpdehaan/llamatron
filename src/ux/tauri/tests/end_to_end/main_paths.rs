@@ -331,8 +331,8 @@ pub(crate) fn reach_every_region_by_the_arrows(tour: &mut UiTour) {
     the_keys_leave_a_scene_for_silence_one_thing_under_the_cursor_at_each_step(&mut walk);
 }
 
-/// A pattern's drawings, the top bar, the status, an instrument's tiles, a track's boxes, a mixer's tiles and Help shown
-/// whole from the window's least size to its larger ones.
+/// A pattern's drawings, the top bar, the status, an instrument's tiles, a track's boxes, a mixer's tiles, a scene's
+/// window Fades and Help shown whole from the window's least size to its larger ones.
 pub(crate) fn show_pages_whole_at_every_size(tour: &mut UiTour) {
     let mut walk = UiMainPaths::new(tour);
     a_patterns_drawings_keep_their_rules_at_every_size_and_type_size(&mut walk);
@@ -344,6 +344,7 @@ pub(crate) fn show_pages_whole_at_every_size(tour: &mut UiTour) {
     an_instruments_tiles_show_whole_at_the_least_size_and_the_pictures(&mut walk);
     a_tracks_boxes_show_whole_at_the_least_size_and_the_pictures(&mut walk);
     a_mixers_tiles_show_whole_at_the_least_size_and_the_pictures(&mut walk);
+    a_scenes_fades_show_whole_at_the_least_size_and_the_pictures(&mut walk);
     helps_tabs_show_every_text_whole_at_the_least_size_and_a_large_one(&mut walk);
     helps_keys_list_is_reached_whole_by_its_chevrons_at_the_least_size(&mut walk);
     tour.expect_no_idle_rule();
@@ -932,6 +933,21 @@ fn a_mixers_tiles_show_whole_at_the_least_size_and_the_pictures(walk: &mut UiMai
 fn a_tracks_boxes_show_whole_at_the_least_size_and_the_pictures(walk: &mut UiMainPaths<'_>) {
     walk.tour.open_track_page(&first_track(), TrackHalf::Track);
     stop_at_both_sizes(walk, "a track's page");
+}
+
+/// The window Fades of the first scene follows every layout rule at the window's least size and at the pictures', where
+/// it is pictured.
+fn a_scenes_fades_show_whole_at_the_least_size_and_the_pictures(walk: &mut UiMainPaths<'_>) {
+    let Some(UiArrangeFirsts { scene, .. }) = UiArrangeFirsts::needed(walk) else { return };
+    walk.tour.click_place(scene.target, DOUBLE_CLICK);
+    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: hint(Command::Fades) });
+    walk.tour.at_least_size(|tour| {
+        tour.stop_in_any_size();
+    });
+    walk.tour.stop_in_any_size();
+    walk.tour.picture_named("a scene's Fades");
+    walk.tour.press(&[ESC]);
+    walk.leave();
 }
 
 /// The page open now checked against the layout's rules at the window's least size and at the pictures', then left.

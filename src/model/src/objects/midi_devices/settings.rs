@@ -4,7 +4,7 @@
 //! The settings of a MIDI device, each declared once, and how the page of a track that plays it groups them.
 
 use llamatron_core::editing::allowed::LabeledChoice;
-use llamatron_core::editing::column::ColumnHeading;
+use llamatron_core::editing::column::{ColumnHeading, PlacedColumn};
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{
     HasSettings as _, ObjectLayout, ObjectSetting, SettingsTab,
@@ -204,10 +204,10 @@ pub(super) fn midi_device_layout() -> ObjectLayout<MidiDevice> {
     let audio = vec![AUDIO_INPUT.id(), INPUTS.id(), FIRST_INPUT.id(), GAIN.id()];
     let audio_heading = ColumnHeading::Own(midi_devices::MSG_AUDIO_HEADING.to_string());
     let columns = vec![
-        (ColumnHeading::OfPlace, name),
-        (ColumnHeading::OfPlace, midi),
-        (ColumnHeading::OfPlace, vec![LATENCY.id()]),
-        (audio_heading, audio),
+        PlacedColumn::new(ColumnHeading::OfPlace, name),
+        PlacedColumn::new(ColumnHeading::OfPlace, midi),
+        PlacedColumn::new(ColumnHeading::OfPlace, vec![LATENCY.id()]),
+        PlacedColumn::new(audio_heading, audio),
     ];
     let tab =
         SettingsTab { column_groups: vec![columns], ..SettingsTab::new(tabs::MIDI, Vec::new()) };

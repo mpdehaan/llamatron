@@ -1,21 +1,22 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A ramp's Over on a scene's page as a person steps and types it: a gauge that `[` and `]` move through none and the
-//! lengths in order, stopping at none and the longest, and a typed length standing among them in its place.
+//! A ramp's Over in a scene's window Fades as a person steps and types it: a gauge that `[` and `]` move through none
+//! and the lengths in order, stopping at none and the longest, and a typed length in its place among them.
 
 use llamatron_math::Rational;
+use llamatron_model::commands::command::Command;
 use llamatron_model::objects::choices::time_lengths::LONGEST_BARS;
 use llamatron_session::input::key::Key;
-use llamatron_strings::labels::{
-    MSG_OVER_RAMP_PART, MSG_RAMP_IN_HEADING, MSG_TEMPO_RAMPS_TAB, MSG_VELOCITY_RAMPS_TAB,
-};
+use llamatron_session::navigation::focus::Focus;
+use llamatron_strings::labels::{MSG_OVER_RAMP_PART, MSG_VELOCITY_PERCENT_LABEL};
 use llamatron_strings::marks::MSG_NONE_SHOWN;
 use llamatron_strings::shown;
 
-use crate::description::details::UiFieldControl;
+use super::choose;
+use crate::description::details::{UiColumnDescription, UiFieldControl, UiFieldDescription};
 use crate::testing::constants::{TEST_SCENE, TEST_TRACK};
-use crate::testing::{field_named, UiDescriptionReader};
+use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
 
 /// The keys that step a value down and up.
@@ -37,25 +38,41 @@ fn bars(count: i64) -> String {
     shown::bars(Rational::whole(count.into()))
 }
 
-/// The reader on the test scene's Tempo tab with the cursor on its Ramp In's Over.
-fn on_tempo_ramp_in_over() -> UiDescriptionReader {
+/// The box Velocity in the window Fades of the page shown.
+fn velocity_box(reader: &UiDescriptionReader) -> &UiColumnDescription {
+    let details = reader.details().expect("the window shows its settings");
+    details
+        .groups
+        .iter()
+        .flat_map(|group| &group.columns)
+        .find(|column| column.heading.as_deref() == Some(MSG_VELOCITY_PERCENT_LABEL))
+        .expect("the window has a box Velocity")
+}
+
+/// The Over of the velocity's ramp in, in the window Fades of the page shown.
+fn over_field(reader: &UiDescriptionReader) -> &UiFieldDescription {
+    let over = velocity_box(reader).fields.iter().find(|field| field.label == MSG_OVER_RAMP_PART);
+    over.expect("the box Velocity has an Over")
+}
+
+/// Open the window Fades of the page shown, with the cursor on the Over of the velocity's ramp in.
+fn go_to_over(reader: &mut UiDescriptionReader) {
+    reader.send(choose(Command::Fades));
+    let over = Focus::Field(over_field(reader).id().expect("the Over is a setting").clone());
+    assert!(reader.click_place(&over, UiClickCount::Single));
+}
+
+/// The reader in the test scene's window Fades with the cursor on the Over of its velocity's ramp in.
+fn on_scenes_over() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
     assert!(reader.click(TEST_SCENE, UiClickCount::Double));
-    assert!(reader.click(MSG_TEMPO_RAMPS_TAB, UiClickCount::Single));
-    assert!(reader.move_to(MSG_OVER_RAMP_PART));
-    assert_eq!(
-        reader.cursor(),
-        Some(reader.field_place(Some(MSG_RAMP_IN_HEADING), MSG_OVER_RAMP_PART))
-    );
+    go_to_over(&mut reader);
     reader
 }
 
-/// The Ramp In's Over as its field shows it, and whether it is drawn as a gauge.
+/// The Over as its field shows it, and whether it is a gauge.
 fn over(reader: &UiDescriptionReader) -> (String, bool) {
-    let details = reader.details().expect("the scene's page shows its settings");
-    let id = field_named(details, Some(MSG_RAMP_IN_HEADING), MSG_OVER_RAMP_PART);
-    let field = details.fields().find(|field| field.id().is_some() && field.id() == id.as_ref());
-    let field = field.expect("the tab shows the Ramp In's Over");
+    let field = over_field(reader);
     (field.value_text.clone(), matches!(field.control, UiFieldControl::Gauge { .. }))
 }
 
@@ -70,8 +87,8 @@ fn typed(reader: &mut UiDescriptionReader, length: &str) {
 /// `]` from a half note goes on to one bar, and `]` stops at the longest, where `[` goes back to the bar before it.
 #[test]
 fn a_ramps_over_steps_through_the_lengths_in_order_and_stops_at_either_end() {
-    let mut reader = on_tempo_ramp_in_over();
-    assert!(over(&reader).1, "the Over is drawn as a gauge");
+    let mut reader = on_scenes_over();
+    assert!(over(&reader).1, "the Over is a gauge");
     reader.press(STEP_DOWN);
     assert_eq!(over(&reader).0, MSG_NONE_SHOWN, "none stops a step down");
     reader.press(STEP_UP);
@@ -92,7 +109,7 @@ fn a_ramps_over_steps_through_the_lengths_in_order_and_stops_at_either_end() {
 /// next longer length and `[` to the next shorter.
 #[test]
 fn a_typed_fraction_stands_among_the_lengths_in_its_place() {
-    let mut reader = on_tempo_ramp_in_over();
+    let mut reader = on_scenes_over();
     typed(&mut reader, THREE_EIGHTHS_TYPED);
     assert_eq!(over(&reader).0, THREE_EIGHTHS);
     reader.press(STEP_UP);
@@ -102,13 +119,10 @@ fn a_typed_fraction_stands_among_the_lengths_in_its_place() {
     assert_eq!(over(&reader).0, QUARTER);
 }
 
-/// The lit segments of the Ramp In's Over, from the first to the one after the last.
+/// The lit segments of the Over, from the first to the one after the last.
 fn segments(reader: &UiDescriptionReader) -> (u32, u32) {
-    let details = reader.details().expect("the page shows its settings");
-    let id = field_named(details, Some(MSG_RAMP_IN_HEADING), MSG_OVER_RAMP_PART);
-    let field = details.fields().find(|field| field.id().is_some() && field.id() == id.as_ref());
-    match field.map(|field| &field.control) {
-        Some(UiFieldControl::Gauge { lit_from, lit_to, .. }) => (*lit_from, *lit_to),
+    match &over_field(reader).control {
+        UiFieldControl::Gauge { lit_from, lit_to, .. } => (*lit_from, *lit_to),
         control => panic!("the Over is a gauge, not {control:?}"),
     }
 }
@@ -120,14 +134,14 @@ fn a_clips_own_over_is_drawn_at_its_own_length_over_its_scenes() {
         let mut reader = UiDescriptionReader::new();
         if let Some(length) = scene_over {
             assert!(reader.click(TEST_SCENE, UiClickCount::Double));
-            assert!(reader.click(MSG_VELOCITY_RAMPS_TAB, UiClickCount::Single));
-            assert!(reader.move_to(MSG_OVER_RAMP_PART));
+            go_to_over(&mut reader);
             typed(&mut reader, &length);
+            // The first ESC closes the window, and the second the scene's page.
+            reader.press(Key::Escape);
             reader.press(Key::Escape);
         }
         assert!(reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double));
-        assert!(reader.click(MSG_VELOCITY_RAMPS_TAB, UiClickCount::Single));
-        assert!(reader.move_to(MSG_OVER_RAMP_PART));
+        go_to_over(&mut reader);
         typed(&mut reader, HALF_TYPED);
         (over(&reader).0, segments(&reader))
     };

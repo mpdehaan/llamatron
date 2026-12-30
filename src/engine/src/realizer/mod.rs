@@ -12,6 +12,7 @@ pub(crate) mod generator_steps;
 pub mod grid;
 pub(crate) mod launches;
 pub mod lengths;
+pub mod played_bars;
 pub mod scene_notes;
 pub mod tempo;
 

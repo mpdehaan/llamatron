@@ -8,7 +8,7 @@ use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_math::Rational;
 use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
-use llamatron_model::objects::choices::ramp::RampSettings;
+use llamatron_model::objects::choices::ramp::{RampSettings, RampSide};
 use llamatron_model::objects::scene;
 
 use crate::sound::{NoteSound, Playable};
@@ -64,12 +64,11 @@ fn scaled(level: Rational, percent: Option<Rational>) -> Rational {
     }
 }
 
-/// One loudness ramp as a clip or a scene stores it: its ends as percentages and its length in whole notes, each blank
-/// where unset, and whether its length is the clip's own.
+/// One loudness ramp as a clip or a scene stores it: the percentage it ramps from or to and its length in whole notes,
+/// each blank where unset, and whether its length is the clip's own.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct StoredRampParts {
-    pub start: Option<Rational>,
-    pub end: Option<Rational>,
+    pub percent: Option<Rational>,
     pub over: Option<Rational>,
     pub(crate) of_clip: bool,
 }
@@ -78,25 +77,18 @@ impl StoredRampParts {
     /// The clip's parts where it gives them, else the scene's, part by part; the bars the clip's own where it gives them.
     fn over(&self, scene: &StoredRampParts) -> StoredRampParts {
         StoredRampParts {
-            start: self.start.or(scene.start),
-            end: self.end.or(scene.end),
+            percent: self.percent.or(scene.percent),
             over: self.over.or(scene.over),
             of_clip: self.over.is_some(),
         }
     }
 
-    /// The ramp at a level, or None where it has no bars or neither end.
-    fn placed_at(&self, level: Rational) -> Option<VelocityRamp> {
+    /// The ramp of a side at a level, which its other end is; None where it has no bars or no percentage.
+    fn placed_at(&self, side: RampSide, level: Rational) -> Option<VelocityRamp> {
         let over = self.over?;
-        if self.start.is_none() && self.end.is_none() {
-            return None;
-        }
-        Some(VelocityRamp {
-            start: scaled(level, self.start),
-            end: scaled(level, self.end),
-            over,
-            of_clip: self.of_clip,
-        })
+        let ramped = scaled(level, Some(self.percent?));
+        let (start, end) = side.ends(ramped, level);
+        Some(VelocityRamp { start, end, over, of_clip: self.of_clip })
     }
 }
 
@@ -114,8 +106,7 @@ impl StoredLoudness {
     pub fn of<O: HasSettings>(object: &O, bar: Rational) -> StoredLoudness {
         let percent = |value: Option<i64>| value.map(|value| Rational::whole(i128::from(value)));
         let ramp = |declared: &RampSettings<WholeKind>| StoredRampParts {
-            start: percent(object.own(&declared.start)),
-            end: percent(object.own(&declared.end)),
+            percent: percent(object.own(&declared.level)),
             over: object
                 .own(&declared.over)
                 .map(|over| declared.over.kind().to_whole_notes(over, bar)),
@@ -150,8 +141,8 @@ impl ClipLoudness {
         }
         ClipLoudness {
             level,
-            ramp_in: clip.ramp_in.over(&scene.ramp_in).placed_at(level),
-            ramp_out: clip.ramp_out.over(&scene.ramp_out).placed_at(level),
+            ramp_in: clip.ramp_in.over(&scene.ramp_in).placed_at(RampSide::In, level),
+            ramp_out: clip.ramp_out.over(&scene.ramp_out).placed_at(RampSide::Out, level),
         }
     }
 

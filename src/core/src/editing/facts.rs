@@ -225,11 +225,6 @@ impl ResolvedRow {
         *self.played() == PlainValue::Flag(true)
     }
 
-    /// The name a value shows by among the choices; None where no choice has the value.
-    pub fn value_label(&self, value: &str) -> Option<String> {
-        Some(self.choice(value)?.label.clone())
-    }
-
     /// A label of the row filled with its item's number where the row is one item's of several, such as a track's CC 2.
     pub fn label_with_number(&self, label: &str) -> String {
         match self.number {

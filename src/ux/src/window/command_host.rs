@@ -16,6 +16,7 @@ use llamatron_session::commands::host::CommandHost;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::FieldId;
 use llamatron_session::navigation::open_pages::ARRANGE_PLACE;
+use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::set_session::SetSession;
 
 use crate::description::window::UiScroll;
@@ -70,7 +71,8 @@ impl CommandHost for UiWindow {
             Move::CarriedRow => self.session.carry_row(by),
             Move::ToArrange => self.session.navigation.show_page(ARRANGE_PLACE),
             Move::Jump => self.jump(),
-            Move::Global => self.open_or_close_global(),
+            Move::Global => self.open_or_close_page_window(PageAddress::Global),
+            Move::Window(tab) => self.open_or_close_tab_window(tab),
             Move::SongPage => self.open_song_settings(),
             Move::Mode(mode) => self.session.navigation.open_sidebar(mode),
             Move::PreviousMode => self.step_mode(BACK_ONE),

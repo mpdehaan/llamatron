@@ -1,6 +1,6 @@
 # llamatron: a set for the tests of how fades sound. A built-in synth holds one note through the first scene, four bars
 # of 4/4 at 120 quarter notes a minute, two seconds a bar; in the second scene it holds the swell, two bars long, twice.
-# The tests write each scene's and each pattern's fades into the scene and pattern lines.
+# The tests write a scene's and a clip's fades into the scene and clip lines.
 scales:
   - { name: c_major, root: C, type: major }
 

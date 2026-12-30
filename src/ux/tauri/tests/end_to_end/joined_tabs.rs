@@ -23,15 +23,17 @@ struct UiChosenTab {
 }
 
 fn show_the_tabs(tour: &mut UiTour, size: &str) {
-    for tab in [tabs::ROLL, tabs::DETAILS, tabs::FADES] {
+    for tab in [tabs::ROLL, tabs::GRID, tabs::DETAILS] {
         let name = tab.label();
         tour.click(&name);
         tour.picture_named(&format!("Joined tabs {name}{size}"));
     }
-    let after: UiChosenTab = tour.ask(&UiDoorStep::ClickTabCorner { text: tabs::FADES.label() });
+    let after: UiChosenTab = tour.ask(&UiDoorStep::ClickTabCorner { text: tabs::DETAILS.label() });
     tour.expect(
-        after.chosen.as_deref() == Some(tabs::DETAILS.label().as_ref()),
-        format!("a click in the corner cut from Fades chooses the tab before it{size}: {after:?}"),
+        after.chosen.as_deref() == Some(tabs::GRID.label().as_ref()),
+        format!(
+            "a click in the corner cut from Details chooses the tab before it{size}: {after:?}"
+        ),
     );
 }
 

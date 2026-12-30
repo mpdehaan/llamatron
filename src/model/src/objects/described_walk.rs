@@ -7,6 +7,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::{AllowedValues, LabeledChoice};
+use llamatron_core::editing::column::PlacedColumn;
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::edited::SavedObject;
@@ -106,7 +107,7 @@ const ANY_TEXT: &str = "walked text";
 fn placed_settings<O: HasSettings, C>(layout: &ObjectLayout<O, C>) -> Vec<SettingId> {
     let tabs = layout.tab_placements();
     let columns =
-        tabs.iter().flat_map(|tab| tab.columns().flat_map(|(_, ids)| ids).chain(&tab.top));
+        tabs.iter().flat_map(|tab| tab.columns().flat_map(PlacedColumn::settings).chain(&tab.top));
     columns.copied().collect()
 }
 

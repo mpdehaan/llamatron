@@ -44,6 +44,7 @@ use crate::looks::measures::{
 };
 use crate::looks::part_panel::{panel_columns, panel_of, tile_columns};
 use crate::looks::part_tabs::part_tab_groups;
+use crate::looks::ramp_graphs::UiColumnFacts;
 use crate::window::targets::{UiTargetId, UiTargetRange};
 
 /// How many place numbers the page has given out, from the first of its range.
@@ -190,7 +191,8 @@ fn group_of(tab: &PageTab, columns: Vec<UiColumnDescription>) -> UiColumnGroupDe
 }
 
 /// The groups above the columns of the tab shown and those of its columns, its places numbered on: one of the several
-/// tabs of a part as its layout places it; any other tab with its first boxes as wide as each other.
+/// tabs of a part as its layout places it; any other tab with its first boxes as wide as each other, and its boxes with
+/// graphs too.
 fn placed_tab(
     tab: &PageTab,
     document: &Document,
@@ -203,7 +205,19 @@ fn placed_tab(
     let mut columns = column_groups(tab, document, numbers);
     let widest = measure_of_all(&tab.first_rows, document);
     align_first_boxes(&mut above, columns.first_mut(), widest);
+    align_graphed_boxes(&mut columns);
     (above, columns)
+}
+
+/// Each box with a graph beside its settings given the room of the widest of them, so that the graphs start in one line.
+fn align_graphed_boxes(groups: &mut [UiColumnGroupDescription]) {
+    let columns = groups.iter_mut().flat_map(|group| &mut group.columns);
+    let mut graphed: Vec<_> = columns.filter(|column| column.graph.is_some()).collect();
+    let measures = graphed.iter().map(|column| column.measure);
+    let Some(widest) = measures.reduce(UiColumnMeasure::max) else { return };
+    for column in &mut graphed {
+        column.measure = widest;
+    }
 }
 
 /// The groups of columns of a tab, its places numbered on: a column that shows nothing left out, and no group where none
@@ -319,12 +333,12 @@ fn header_measure(fields: &[UiFieldDescription]) -> UiColumnMeasure {
 
 /// The cells a field's value takes as it shows now, with where a value from above comes from.
 fn shown_value_cells(field: &UiFieldDescription) -> u32 {
-    cells(&field.value_text) + source_cells(field)
+    cells(&field.value_text) + source_cells(field.source_text.as_deref())
 }
 
-/// The cells of where a field's value comes from and the gap before it; none where it is the field's own.
-fn source_cells(field: &UiFieldDescription) -> u32 {
-    field.source_text.as_deref().map_or(0, |source| VALUE_GAP_CELLS + cells(source))
+/// The cells of the text of where a value comes from and the gap before it; none where there is no such text.
+pub(super) fn source_cells(source: Option<&str>) -> u32 {
+    source.map_or(0, |source| VALUE_GAP_CELLS + cells(source))
 }
 
 /// The rows of a line of fields, in order.
@@ -665,7 +679,7 @@ fn control_of(row: &ResolvedRow, shown: ValueText) -> UiFieldControl {
 
 /// The cells a field's value takes at its widest: its value with its source, or any of its picker's choices; an area of
 /// text its own columns, whatever its lines contain; a switch its room with its source; a gauge its segments, the room
-/// its column gives the texts beside its gauges, and its source.
+/// its column gives the texts beside its gauges, and its source, also while the value is the field's own.
 fn widest_value(field: &UiFieldDescription, gauge_text: UiGaugeTextCells) -> u32 {
     let shown = shown_value_cells(field);
     match &field.control {
@@ -674,8 +688,10 @@ fn widest_value(field: &UiFieldDescription, gauge_text: UiGaugeTextCells) -> u32
             shown.max(widest.unwrap_or(0))
         }
         UiFieldControl::TextArea(area) => area.columns,
-        UiFieldControl::Toggle { .. } => shown.max(TOGGLE_CELLS + source_cells(field)),
-        UiFieldControl::Gauge { .. } => gauge_cells(gauge_text) + source_cells(field),
+        UiFieldControl::Toggle { .. } => {
+            shown.max(TOGGLE_CELLS + source_cells(field.source_text.as_deref()))
+        }
+        UiFieldControl::Gauge { source_cells, .. } => gauge_cells(gauge_text) + source_cells,
         UiFieldControl::Level { .. } => GAUGE_CELLS,
         _ => shown,
     }
@@ -743,6 +759,7 @@ pub(crate) fn column_of(
         measure: column_measure(&fields, frame),
         fields,
         blank_lines_above: 0,
+        graph: None,
         frame,
     }
 }
@@ -760,8 +777,15 @@ fn described_column(
     numbers: &mut UiDetailsNumbers,
 ) -> Option<UiColumnDescription> {
     let fields = row_fields(&column.rows, document, numbers);
-    let has_fields = !fields.is_empty();
-    has_fields.then(|| column_of(Some(&column.heading), fields, UiColumnFrame::Unboxed))
+    if fields.is_empty() {
+        return None;
+    }
+    let graph = column.graph.as_ref().and_then(|graph| {
+        let facts = all_facts(&column.rows, document);
+        UiColumnFacts { rows: &column.rows, facts: &facts }.picture(graph, document)
+    });
+    let shown = column_of(Some(&column.heading), fields, UiColumnFrame::Unboxed);
+    Some(UiColumnDescription { graph, ..shown })
 }
 
 /// A tab's groups of columns, one above another, a new group at each column that starts a row.

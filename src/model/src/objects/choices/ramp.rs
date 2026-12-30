@@ -1,15 +1,16 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The ramps a clip's velocity, a scene's tempo and a scene's and a pattern's fades take in and out: a ramp's keys,
-//! their parts and the tab of a ramp in and a ramp out.
+//! The ramps that a scene's and a clip's volume and velocity and a scene's tempo take in and out: a ramp's keys, and the
+//! Fades tab, a box for each thing that ramps with its ramp in, its ramp out and their graph.
 
+use llamatron_core::editing::column::{ColumnHeading, PlacedColumn, PlacedGroup};
 use llamatron_core::editing::described::{HasSettings, ObjectSetting, SettingsTab};
-use llamatron_core::editing::format::Format;
+use llamatron_core::editing::format::{Format, Template};
 use llamatron_core::editing::kind::ValueKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::setting::{Setting, SettingId};
-use llamatron_core::editing::tab_name::TabName;
+use llamatron_core::editing::ramp_graph::{LevelSpacing, RampGraph, RampSettingIds};
+use llamatron_core::editing::setting::Setting;
 use llamatron_math::constants::units::UNCHANGED_PERCENT;
 use llamatron_strings::text::fill;
 use llamatron_strings::{labels, marks};
@@ -17,44 +18,63 @@ use llamatron_strings::{labels, marks};
 use crate::constants::tabs;
 use crate::kinds::length::LengthKind;
 use crate::objects::choices::time_lengths::{over, over_lengths};
-use crate::values::note::{MAX_VELOCITY_PERCENT, MIN_VELOCITY_PERCENT};
 
-/// A loudness as a percentage, a velocity's or a fade's.
-pub(crate) const LOUDNESS_PERCENT: WholeKind =
-    WholeKind::between(MIN_VELOCITY_PERCENT, MAX_VELOCITY_PERCENT);
+/// The level a volume or a velocity ramps from or to, as a percentage of its own, which it never passes.
+const RAMPED_LOUDNESS: WholeKind = WholeKind::between(0, UNCHANGED_PERCENT);
+/// A percentage as its row shows it.
 pub(crate) const PERCENT_SHOWN: Format = Format::filled(marks::MSG_PERCENT_SHOWN, fill::PERCENT);
 
-/// A tab's ramps: the ramp in and the ramp out.
-pub(crate) const RAMPS_IN_A_TAB: usize = 2;
-/// The headings of a tab's ramp in and ramp out.
-pub(crate) const RAMP_HEADINGS: [&str; RAMPS_IN_A_TAB] =
-    [labels::MSG_RAMP_IN_HEADING, labels::MSG_RAMP_OUT_HEADING];
-/// The headings of a Fades tab's fade in and fade out.
-const FADE_HEADINGS: [&str; RAMPS_IN_A_TAB] =
-    [labels::MSG_FADE_IN_HEADING, labels::MSG_FADE_OUT_HEADING];
 /// The lines under a Fades tab's settings.
 static FADES_REMARKS: [&str; 1] = [labels::MSG_FADES_REMARK];
 
-/// A ramp's three keys: the percent it starts and ends at, of a kind of its own, and how long it takes.
+/// Which end of what an object plays a ramp is at: its start, which it ramps in from a level, or its end, which it ramps
+/// out to one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RampSide {
+    In,
+    Out,
+}
+
+impl RampSide {
+    /// The levels a ramp of a level of its own starts and ends at, the other of them the full level.
+    pub fn ends<T>(self, level: T, full: T) -> (T, T) {
+        match self {
+            RampSide::In => (level, full),
+            RampSide::Out => (full, level),
+        }
+    }
+}
+
+/// A ramp's two keys: the percent it starts from, of a ramp in, or ends at, of a ramp out, of a kind of its own; and how
+/// long it takes. Its other end is the full level.
 pub struct RampSettings<K: ValueKind> {
-    pub start: Setting<K>,
-    pub end: Setting<K>,
+    pub side: RampSide,
+    pub level: Setting<K>,
     pub over: Setting<LengthKind>,
 }
 
 impl<K: ValueKind> RampSettings<K> {
-    /// The keys of its parts, in the file's order.
-    pub(crate) fn ids(&self) -> Vec<SettingId> {
-        vec![self.start.id(), self.end.id(), self.over.id()]
+    /// The keys of its parts.
+    fn ids(&self) -> RampSettingIds {
+        RampSettingIds { level: self.level.id(), over: self.over.id() }
+    }
+
+    /// Its settings in a box of a Fades tab, under its side.
+    fn placed(&self) -> PlacedGroup {
+        let heading = match self.side {
+            RampSide::In => labels::MSG_RAMP_IN_HEADING,
+            RampSide::Out => labels::MSG_RAMP_OUT_HEADING,
+        };
+        PlacedGroup { heading: Some(heading), settings: vec![self.level.id(), self.over.id()] }
     }
 
     /// The ramp's entries, in the file's order.
     pub(crate) fn entries<O: HasSettings, C>(&'static self) -> Vec<ObjectSetting<O, C>> {
-        vec![ObjectSetting::of(&self.start), ObjectSetting::of(&self.end), self.over_entry()]
+        vec![ObjectSetting::of(&self.level), self.over_entry()]
     }
 
-    /// The entry of how long the ramp takes, stepping through the lengths around the one it holds, from none, which
-    /// plays no ramp.
+    /// The entry of how long the ramp takes, stepping through the lengths around the one it has, from none, which plays
+    /// no ramp.
     pub(crate) fn over_entry<O: HasSettings, C>(&'static self) -> ObjectSetting<O, C> {
         ObjectSetting::of(&self.over)
             .offering_around(over_lengths)
@@ -67,25 +87,44 @@ pub(crate) const fn ramp_over(name: &'static str, label: &'static str) -> Settin
     over(name, label).short(labels::MSG_OVER_RAMP_PART)
 }
 
-/// An end of a loudness ramp, a velocity's or a fade's, as a percentage, unchanged while it is left out.
+/// The level of a volume's or a velocity's ramp, unchanged while it is left out.
 pub(crate) const fn loudness(name: &'static str, label: &'static str) -> Setting<WholeKind> {
-    Setting::optional(name, label, LOUDNESS_PERCENT)
+    Setting::optional(name, label, RAMPED_LOUDNESS)
         .with_unset_value(UNCHANGED_PERCENT)
         .formatted_as(PERCENT_SHOWN)
 }
 
-/// A tab of a ramp in and a ramp out, each a column of its keys under its heading.
-pub(crate) fn ramps_tab(
-    name: TabName,
-    headings: [&'static str; RAMPS_IN_A_TAB],
-    ramps: [Vec<SettingId>; RAMPS_IN_A_TAB],
-) -> SettingsTab {
-    SettingsTab::new(name, headings.into_iter().zip(ramps).collect())
+/// How a box's graph draws the levels of its ramps: how far apart they are, and the text its settings' measure is filled
+/// into in place of their values, where it is.
+#[derive(Clone, Copy)]
+pub(crate) struct RampLevels {
+    pub(crate) spacing: LevelSpacing,
+    pub(crate) measured_as: Option<Template>,
 }
 
-/// The Fades tab a scene and a pattern show: a column of the fade in's keys and one of the fade out's, and what fades
-/// leave alone under them.
-pub(crate) fn fades_tab(fades: [Vec<SettingId>; RAMPS_IN_A_TAB]) -> SettingsTab {
-    let tab = ramps_tab(tabs::FADES, FADE_HEADINGS, fades);
-    SettingsTab { remarks: &FADES_REMARKS, ..tab }
+/// A box of a Fades tab: what ramps, its ramp in over its ramp out, and the graph of both beside them.
+pub(crate) fn ramps_box<K: ValueKind>(
+    heading: &str,
+    ramp_in: &RampSettings<K>,
+    ramp_out: &RampSettings<K>,
+    levels: RampLevels,
+) -> PlacedColumn {
+    let RampLevels { spacing, measured_as } = levels;
+    let graph =
+        RampGraph { ramp_in: ramp_in.ids(), ramp_out: ramp_out.ids(), spacing, measured_as };
+    PlacedColumn {
+        heading: ColumnHeading::Own(heading.to_string()),
+        groups: vec![ramp_in.placed(), ramp_out.placed()],
+        graph: Some(graph),
+    }
+}
+
+/// The Fades tab of some boxes, one under the other, and what a fade of the volume does not reach under them.
+pub(crate) fn fades_tab(boxes: Vec<PlacedColumn>) -> SettingsTab {
+    let column_groups = boxes.into_iter().map(|placed| vec![placed]).collect();
+    SettingsTab {
+        column_groups,
+        remarks: &FADES_REMARKS,
+        ..SettingsTab::new(tabs::FADES, Vec::new())
+    }
 }

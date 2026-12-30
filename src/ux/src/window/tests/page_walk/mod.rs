@@ -37,7 +37,8 @@ use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
 use crate::window::UiWindow;
 
-/// The kinds of page the walk is split by, a test each: a track's and a clip's by the kind of track.
+/// The kinds of page the walk is split by, a test each: a track's and a clip's by the kind of track, and a page's windows
+/// of settings with it.
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum UiWalkedKind {
     Arrange,
@@ -59,6 +60,7 @@ impl UiWalkedKind {
             PageAddress::Track { track, .. } => Some(UiWalkedKind::Track(song.track_type(*track))),
             PageAddress::Clip { track, .. } => Some(UiWalkedKind::Clip(song.track_type(*track))),
             PageAddress::Item { mode, .. } => Some(UiWalkedKind::Item(*mode)),
+            PageAddress::Window { over, .. } => UiWalkedKind::of(over, song),
             PageAddress::OwnEditor(_) | PageAddress::StressTable => None,
         }
     }
@@ -128,7 +130,7 @@ fn page_faults(reader: &mut UiDescriptionReader, met: &mut BTreeSet<String>) -> 
 
 /// A pattern's page shows the tabs of its kind, opens on the first of them, and Tab shows each in turn, round to that
 /// one again: each tab the pattern is drawn on drawing it with the cursor in the drawing, as a click on the tab puts it
-/// too, and each tab of its settings (Details, Fades) showing its fields.
+/// too, and the tab of its settings, Details, showing its fields.
 fn pattern_tab_faults(reader: &mut UiDescriptionReader) -> Vec<String> {
     let address = reader.window().page_address().clone();
     let PageAddress::Item { mode: SidebarMode::Patterns, name } = address else {

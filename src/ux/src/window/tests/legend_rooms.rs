@@ -11,7 +11,7 @@ use llamatron_model::pages::track_half::TrackHalf;
 use super::*;
 use crate::description::legend::UiLegendKey;
 use crate::testing::constants::{ENGINE_FIELD, TEST_TRACK};
-use crate::testing::live_pages::{details, every_tab, live_addresses, open_page};
+use crate::testing::live_pages::{details, every_tab, is_on_glass, live_addresses, open_page};
 use crate::testing::{press_keys, test_window};
 
 /// The keys of a legend, each once, whatever its order.
@@ -111,7 +111,7 @@ fn every_page_of_a_sound_has_the_same_rooms() {
 fn every_page_has_room_for_the_longest_legend_of_its_places_and_no_more() {
     let mut window = test_window();
     let mut faults = Vec::new();
-    for address in live_addresses(&window.session.document) {
+    for address in live_addresses(&window.session.document).into_iter().filter(is_on_glass) {
         open_page(&mut window, &address);
         let legends = legends_on_page(&mut window);
         open_page(&mut window, &address);

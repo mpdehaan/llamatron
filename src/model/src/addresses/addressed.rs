@@ -194,16 +194,9 @@ pub trait SettingRows: std::fmt::Debug {
         }
     }
 
-    /// A tab as it stands for the object: each column of the settings that show, a column that shows none left out.
-    fn shown(&self, scope: ReadScope<'_>, mut tab: SettingsTab) -> SettingsTab {
-        let is_shown = |id: &SettingId| self.row(scope, *id).is_some_and(|row| row.is_visible);
-        for (_, ids) in tab.columns_mut() {
-            ids.retain(is_shown);
-        }
-        for group in &mut tab.column_groups {
-            group.retain(|(_, ids)| !ids.is_empty());
-        }
-        tab
+    /// A tab as it is for the object now: each column of the settings that show, a column that shows none left out.
+    fn shown(&self, scope: ReadScope<'_>, tab: SettingsTab) -> SettingsTab {
+        tab.retaining(|id| self.row(scope, *id).is_some_and(|row| row.is_visible))
     }
 }
 

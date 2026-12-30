@@ -508,8 +508,8 @@ mod tests {
     const HALF_A_BAR: f64 = 1.0;
     /// The repeats the looping clip is given, so that its scene lasts four of its passes.
     const REPEATS: i64 = 4;
-    /// The ramp the scene is given: to 240 quarter notes a minute over its one bar.
-    const RAMP_END: i64 = 240;
+    /// The ramp the scene is given: to 200% of its tempo over its one bar.
+    const RAMP_END: i64 = 200;
     const RAMP_BARS: i64 = 1;
 
     /// The new set's main track.
@@ -555,8 +555,9 @@ mod tests {
         let track = main_track(&document);
         let scene = SceneRef { index: SCENE };
         let edited = document.change_whole_set(|edited, _| {
-            scene.edit(edited, scene::TEMPO_IN.end.id(), FieldEdit::Type(&RAMP_END.to_string()))?;
-            scene.edit(edited, scene::TEMPO_IN.over.id(), FieldEdit::Type(&RAMP_BARS.to_string()))
+            let end = scene::TEMPO_OUT.level.id();
+            scene.edit(edited, end, FieldEdit::Type(&RAMP_END.to_string()))?;
+            scene.edit(edited, scene::TEMPO_OUT.over.id(), FieldEdit::Type(&RAMP_BARS.to_string()))
         });
         edited.expect("the scene takes the ramp");
         let score = score_of(&document);

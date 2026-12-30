@@ -18,13 +18,13 @@ use crate::realizer::{SceneRepeat, SongRealizer};
 
 /// The tempo a scene plays at where it changes the song's: the song's scaled by the scene's percentage.
 pub(super) fn own_tempo(scene: &Scene, song: &Song) -> Option<Rational> {
-    scaled_tempo(song.get(&song::TEMPO), scene.own(&scene::TEMPO)?)
+    Some(scaled_tempo(song.get(&song::TEMPO), scene.own(&scene::TEMPO)?))
 }
 
-/// A tempo scaled by a percentage, held to the tempos a set may hold.
-fn scaled_tempo(tempo: Rational, percent: Rational) -> Option<Rational> {
+/// A tempo scaled by a percentage, limited to the tempos a set may have.
+fn scaled_tempo(tempo: Rational, percent: Rational) -> Rational {
     let scaled = tempo.percent_of(percent);
-    Some(scaled.max(Rational::whole(MIN_TEMPO as i128)).min(Rational::whole(MAX_TEMPO as i128)))
+    scaled.max(Rational::whole(MIN_TEMPO as i128)).min(Rational::whole(MAX_TEMPO as i128))
 }
 
 /// The tempo a scene plays at: the song's, scaled by its own percentage where it has one.
@@ -37,12 +37,11 @@ fn rounded(value: f64, places: usize) -> f64 {
     Rational::parse(&format!("{value:.places$}")).map_or(value, |rounded| rounded.to_float())
 }
 
-/// A scene's tempo ramp one way, its ends tempos or None where blank and its length in its kind's unit, or None where it
-/// changes nothing.
+/// A scene's tempo ramp one way: the tempos it goes from and to, and its length in its kind's unit.
 #[derive(Clone, Copy)]
 struct TempoRamp {
-    start: Option<f64>,
-    end: Option<f64>,
+    start: f64,
+    end: f64,
     over: Rational,
     over_kind: LengthKind,
 }
@@ -52,26 +51,20 @@ pub fn ramps_tempo(scene: &Scene, song: &Song) -> bool {
     tempo_ramps(scene, tempo_in(scene, song)).iter().any(Option::is_some)
 }
 
-/// A scene's tempo ramps in and out, their ends percentages of the tempo it plays at, each None where it changes nothing.
+/// A scene's tempo ramps in and out, their levels percentages of the tempo it plays at, each None where it has no level or
+/// no length.
 fn tempo_ramps(scene: &Scene, base: Rational) -> [Option<TempoRamp>; PAIR] {
-    let scaled = |percent: Option<Rational>| Some(scaled_tempo(base, percent?)?.to_float());
     [&scene::TEMPO_IN, &scene::TEMPO_OUT].map(|declared| {
         let over = scene.own(&declared.over)?;
-        let (start, end) = (scene.own(&declared.start), scene.own(&declared.end));
-        (start.is_some() || end.is_some()).then(|| TempoRamp {
-            start: scaled(start),
-            end: scaled(end),
-            over,
-            over_kind: *declared.over.kind(),
-        })
+        let ramped = scaled_tempo(base, scene.own(&declared.level)?);
+        let (start, end) = declared.side.ends(ramped.to_float(), base.to_float());
+        Some(TempoRamp { start, end, over, over_kind: *declared.over.kind() })
     })
 }
 
-/// The tempo between a ramp's ends a share of the way along, a blank end being the tempo there would have been.
-fn between(ramp: &TempoRamp, base: f64, share: Rational) -> f64 {
-    let start = ramp.start.unwrap_or(base);
-    let end = ramp.end.unwrap_or(base);
-    rounded(start + (end - start) * share.to_float(), TEMPO_PLACES)
+/// The tempo between a ramp's ends a share of the way along.
+fn between(ramp: &TempoRamp, share: Rational) -> f64 {
+    rounded(ramp.start + (ramp.end - ramp.start) * share.to_float(), TEMPO_PLACES)
 }
 
 /// A scene's tempo across its whole play: its tempo, the ramps into and out of it, how long the play lasts, the
@@ -101,12 +94,11 @@ impl RampedPlay {
         let mut time = Rational::ZERO;
         while time < length || tempos.is_empty() {
             let tempo = match (&self.ramp_in, &self.ramp_out) {
-                (Some(ramp), _) if time < in_span => between(ramp, base_float, time / in_span),
-                (_, Some(ramp)) if time >= out_from => between(
-                    ramp,
-                    base_float,
-                    ((time - out_from + step) / out_span).min(Rational::whole(1)),
-                ),
+                (Some(ramp), _) if time < in_span => between(ramp, time / in_span),
+                (_, Some(ramp)) if time >= out_from => {
+                    let share = (time - out_from + step) / out_span;
+                    between(ramp, share.min(Rational::whole(1)))
+                }
                 _ => base_float,
             };
             if tempos.last().is_none_or(|(_, last)| *last != tempo) {

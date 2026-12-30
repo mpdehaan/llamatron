@@ -16,9 +16,10 @@ use llamatron_core::editing::value_error::{NearestValueError, ValueError};
 use llamatron_strings::utils::pairs::{lookup, lookup_mut, put};
 use llamatron_strings::{errors, fill, named};
 
+pub(crate) use self::settings::loudness_ramp_boxes;
 pub use self::settings::{
-    velocity_ramps_tab, SceneContext, FADE_IN, FADE_OUT, GROOVE, LAUNCH_TOGETHER, NAME, REPEAT,
-    RESET_DRAWS, SCALE, TEMPO, TEMPO_IN, TEMPO_OUT, VELOCITY, VELOCITY_IN, VELOCITY_OUT,
+    SceneContext, FADE_IN, FADE_OUT, GROOVE, LAUNCH_TOGETHER, NAME, REPEAT, RESET_DRAWS, SCALE,
+    TEMPO, TEMPO_IN, TEMPO_OUT, VELOCITY, VELOCITY_IN, VELOCITY_OUT,
 };
 use crate::file::constants::file_format::SetSectionWords;
 use crate::kinds::checked::leave_out_unnamed;

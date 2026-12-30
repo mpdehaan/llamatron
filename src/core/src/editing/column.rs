@@ -1,10 +1,12 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A column of a page: what it is under and groups of settings, a gap between each group and the next, its size the
-//! front end's.
+//! A column of a page: what it is under, groups of settings, a gap between each group and the next, and the graph beside
+//! them, its size the front end's.
 
 use crate::editing::described::ObjectSetting;
+use crate::editing::ramp_graph::RampGraph;
+use crate::editing::setting::SettingId;
 
 /// What a column is under: a heading of its own, or that of the place that shows its object, such as the FX slot an
 /// effect is in.
@@ -21,6 +23,44 @@ impl ColumnHeading {
             ColumnHeading::Own(text) => text.clone(),
             ColumnHeading::OfPlace => of_place.to_string(),
         }
+    }
+}
+
+/// Some settings of a column that a tab places, under a heading inside the column where they have one.
+#[derive(Clone, Debug)]
+pub struct PlacedGroup {
+    pub heading: Option<&'static str>,
+    pub settings: Vec<SettingId>,
+}
+
+/// A column that a tab places: what it is under, its groups of settings, top to bottom, and the graph beside them, where
+/// it has one.
+#[derive(Clone, Debug)]
+pub struct PlacedColumn {
+    pub heading: ColumnHeading,
+    pub groups: Vec<PlacedGroup>,
+    pub graph: Option<RampGraph>,
+}
+
+impl PlacedColumn {
+    /// A column of one group, with no heading inside it and no graph.
+    pub fn new(heading: ColumnHeading, settings: Vec<SettingId>) -> PlacedColumn {
+        let groups = vec![PlacedGroup { heading: None, settings }];
+        PlacedColumn { heading, groups, graph: None }
+    }
+
+    /// Every setting of the column, its groups in order.
+    pub fn settings(&self) -> impl Iterator<Item = &SettingId> {
+        self.groups.iter().flat_map(|group| &group.settings)
+    }
+
+    /// The column with only the settings that a question is true of, and only the groups that have any left.
+    pub fn retaining(mut self, is_wanted: impl Fn(&SettingId) -> bool) -> PlacedColumn {
+        for group in &mut self.groups {
+            group.settings.retain(&is_wanted);
+        }
+        self.groups.retain(|group| !group.settings.is_empty());
+        self
     }
 }
 

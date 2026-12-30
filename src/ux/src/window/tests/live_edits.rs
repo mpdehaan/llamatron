@@ -102,7 +102,7 @@ fn a_fade_taken_away_while_it_sounds_leaves_the_track_at_full_gain() {
         edit(
             window,
             &FIRST_SCENE,
-            scene::FADE_IN.start.id(),
+            scene::FADE_IN.level.id(),
             FieldEdit::Type(&SILENCE.to_string()),
         );
         edit(

@@ -10,7 +10,8 @@ use llamatron_model::commands::availability::{Availability, CommandScope};
 use llamatron_model::commands::bars::{
     Bar, CANCEL_FIRST_BUTTONS, CONFIRM_BUTTONS, DIALOG_BUTTONS, INSTRUMENT_BUTTONS, ITEM_BUTTONS,
     LATENCY_BUTTONS, LEGEND_BUTTONS, MIDI_DEVICE_BUTTONS, NOTICE_BUTTONS, PLUGIN_BUTTONS,
-    PROGRESS_BUTTONS, SIDEBAR_FOOT, TOP_BAR_ORDER, UNSAVED_SET_BUTTONS, WRITE_FILE_BUTTONS,
+    PROGRESS_BUTTONS, SIDEBAR_FOOT, TAB_WINDOW_BUTTONS, TOP_BAR_ORDER, UNSAVED_SET_BUTTONS,
+    WRITE_FILE_BUTTONS,
 };
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::menus::{Menu, MenuEntry, SystemMenuItem, MENU_BAR};
@@ -85,6 +86,7 @@ fn all_bars() -> impl Iterator<Item = Bar> {
         ITEM_BUTTONS,
         MIDI_DEVICE_BUTTONS,
         LATENCY_BUTTONS,
+        TAB_WINDOW_BUTTONS,
     ];
     TOP_BAR_ORDER.into_iter().chain(others)
 }

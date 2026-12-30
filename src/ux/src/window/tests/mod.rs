@@ -25,7 +25,6 @@ mod every_control;
 mod every_drag;
 mod export_progress;
 mod exporting;
-mod fades;
 pub(super) mod fluidsynth_full;
 mod fracture;
 mod global_window;

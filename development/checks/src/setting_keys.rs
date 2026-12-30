@@ -23,7 +23,7 @@ use syn::{ImplItemConst, ImplItemFn, ItemConst, ItemFn, ItemMod, ItemStatic, Ite
 use crate::mentions::{imported, is_module_file, mentions_in, Mention, NameReach};
 use crate::{exit_code, is_test_only, program_files, read_trees, rust_names};
 
-/// The types of a static that declares settings: one setting and a ramp's three.
+/// The types of a static that declares settings: one setting and a ramp's two.
 const DECLARATION_TYPES: [&str; 2] = ["Setting", "RampSettings"];
 /// The types whose naming in a function makes it code that lists settings: an object's entry and its layout.
 const LISTING_TYPES: [&str; 2] = ["ObjectSetting", "ObjectLayout"];

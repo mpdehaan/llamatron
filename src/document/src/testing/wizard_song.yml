@@ -667,10 +667,10 @@ songs:
     scenes:
       - { id: 1, name: intro 1, velocity: 113 }
       - { id: 2, name: verse 1, velocity: 115 }
-      - { id: 3, name: pre-chorus 1, velocity: 113, velocity_in_start: 90, velocity_in_end: 100, velocity_in_over: 4 }
+      - { id: 3, name: pre-chorus 1, velocity: 113, velocity_in_start: 90, velocity_in_over: 4 }
       - { id: 4, name: chorus 1, velocity: 104 }
       - { id: 5, name: verse 2, velocity: 108 }
-      - { id: 6, name: pre-chorus 2, velocity: 107, velocity_in_start: 90, velocity_in_end: 100, velocity_in_over: 4 }
+      - { id: 6, name: pre-chorus 2, velocity: 107, velocity_in_start: 90, velocity_in_over: 4 }
       - { id: 7, name: chorus 2, velocity: 102 }
       - { id: 8, name: bridge 1, velocity: 114 }
       - { id: 9, name: chorus 3, velocity: 107 }

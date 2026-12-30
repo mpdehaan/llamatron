@@ -64,9 +64,8 @@ use crate::objects::pattern::notes::{scales_of_pattern, shown_pattern_name, valu
 use crate::objects::pattern::rows::{described, plain_data, Plain, RowStorage};
 use crate::objects::pattern::settings::pattern_layout;
 pub use crate::objects::pattern::settings::{
-    entry_size_above, grouping_played, time_signature_played, PatternContext, ENTRY_SIZE, FADE_IN,
-    FADE_IN_APPLY, FADE_OUT, FADE_OUT_APPLY, GROUP, GROUPING, MAX_STEP_SIZE, STEP_ORDER, STEP_SIZE,
-    TIME_SIGNATURE, WORDS,
+    entry_size_above, grouping_played, time_signature_played, PatternContext, ENTRY_SIZE, GROUP,
+    GROUPING, MAX_STEP_SIZE, STEP_ORDER, STEP_SIZE, TIME_SIGNATURE, WORDS,
 };
 use crate::objects::pattern::step_checks::taken_step_at;
 use crate::objects::pattern::whole_pattern::{

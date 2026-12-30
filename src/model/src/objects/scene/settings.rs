@@ -1,23 +1,25 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The scene's settings, each declared once as a key, and where they stand: in the file's order, and on the scene
-//! page's Settings tab, with the choices the set offers and the scale the song gives where the scene leaves it out. A
-//! clip stores the scene's loudness under the same words, through these.
+//! The scene's settings, each declared once as a key, and where they are: in the file's order, and on the tabs of the
+//! scene's page and of its window Fades, with the choices the set offers and the scale the song gives where the scene
+//! leaves it out. A clip stores the scene's loudness under the same words, through these.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::LabeledChoice;
+use llamatron_core::editing::column::PlacedColumn;
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{
     HasLayout, HasSettings, ObjectLayout, ObjectSetting, SettingsTab,
 };
-use llamatron_core::editing::format::{Format, ReadoutKind};
+use llamatron_core::editing::format::{Format, ReadoutKind, Template};
 use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::picker::ResetChoice;
 use llamatron_core::editing::plain::{AsPlain as _, PlainValue};
+use llamatron_core::editing::ramp_graph::LevelSpacing;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::NearestValueError;
@@ -25,7 +27,7 @@ use llamatron_math::constants::units::UNCHANGED_PERCENT;
 use llamatron_math::rational::Rational;
 use llamatron_strings::shown::listed;
 use llamatron_strings::text::fill;
-use llamatron_strings::{errors, labels, marks, messages, named, TemplateValue};
+use llamatron_strings::{errors, labels, marks, messages, named, synths, TemplateValue};
 
 use super::Scene;
 use crate::constants::{problem_keys, tabs};
@@ -35,8 +37,7 @@ use crate::file::constants::file_format::{
 use crate::kinds::checked::CheckedKind;
 use crate::kinds::exact::ExactKind;
 use crate::objects::choices::ramp::{
-    fades_tab, loudness, ramp_over, ramps_tab, RampSettings, LOUDNESS_PERCENT, PERCENT_SHOWN,
-    RAMPS_IN_A_TAB, RAMP_HEADINGS,
+    fades_tab, loudness, ramp_over, ramps_box, RampLevels, RampSettings, RampSide, PERCENT_SHOWN,
 };
 use crate::objects::groove::choice::GrooveChoice;
 use crate::objects::ids::SceneId;
@@ -47,6 +48,7 @@ use crate::objects::song::{self, Song};
 use crate::schema::validation::{
     check_groove_choice, names_in, refused_unless, Blank, KnownNames, Lookup,
 };
+use crate::values::note::{MAX_VELOCITY_PERCENT, MIN_VELOCITY_PERCENT};
 
 /// How many times a scene plays where it names no repeat.
 pub const DEFAULT_REPEAT: i64 = 1;
@@ -105,16 +107,14 @@ pub static GROOVE: Setting<CheckedKind<GrooveChoice>> = Setting::optional(
 .drawn(ControlKind::Chosen);
 pub static TEMPO: Setting<ExactKind> = tempo(SceneWords::TEMPO, labels::MSG_TEMPO_LABEL);
 pub static TEMPO_IN: RampSettings<ExactKind> = RampSettings {
-    start: tempo(SceneWords::TEMPO_IN_START, labels::MSG_TEMPO_IN_START_LABEL)
+    side: RampSide::In,
+    level: tempo(SceneWords::TEMPO_IN_START, labels::MSG_TEMPO_IN_START_LABEL)
         .short(labels::MSG_START_RAMP_PART),
-    end: tempo(SceneWords::TEMPO_IN_END, labels::MSG_TEMPO_IN_END_LABEL)
-        .short(labels::MSG_END_RAMP_PART),
     over: ramp_over(SceneWords::TEMPO_IN_OVER, labels::MSG_TEMPO_IN_OVER_LABEL),
 };
 pub static TEMPO_OUT: RampSettings<ExactKind> = RampSettings {
-    start: tempo(SceneWords::TEMPO_OUT_START, labels::MSG_TEMPO_OUT_START_LABEL)
-        .short(labels::MSG_START_RAMP_PART),
-    end: tempo(SceneWords::TEMPO_OUT_END, labels::MSG_TEMPO_OUT_END_LABEL)
+    side: RampSide::Out,
+    level: tempo(SceneWords::TEMPO_OUT_END, labels::MSG_TEMPO_OUT_END_LABEL)
         .short(labels::MSG_END_RAMP_PART),
     over: ramp_over(SceneWords::TEMPO_OUT_OVER, labels::MSG_TEMPO_OUT_OVER_LABEL),
 };
@@ -139,37 +139,36 @@ fn check_reset_draws(
         ]
     })
 }
-pub static VELOCITY: Setting<WholeKind> =
-    Setting::optional(TrackWords::VELOCITY, labels::MSG_VELOCITY_PERCENT_LABEL, LOUDNESS_PERCENT)
-        .with_unset_value(UNCHANGED_PERCENT)
-        .formatted_as(PERCENT_SHOWN);
+pub static VELOCITY: Setting<WholeKind> = Setting::optional(
+    TrackWords::VELOCITY,
+    labels::MSG_VELOCITY_PERCENT_LABEL,
+    WholeKind::between(MIN_VELOCITY_PERCENT, MAX_VELOCITY_PERCENT),
+)
+.with_unset_value(UNCHANGED_PERCENT)
+.formatted_as(PERCENT_SHOWN);
 pub static VELOCITY_IN: RampSettings<WholeKind> = RampSettings {
-    start: loudness(VelocityWords::IN_START, labels::MSG_VELOCITY_IN_START_LABEL)
+    side: RampSide::In,
+    level: loudness(VelocityWords::IN_START, labels::MSG_VELOCITY_IN_START_LABEL)
         .short(labels::MSG_START_RAMP_PART),
-    end: loudness(VelocityWords::IN_END, labels::MSG_VELOCITY_IN_END_LABEL)
-        .short(labels::MSG_END_RAMP_PART),
     over: ramp_over(VelocityWords::IN_OVER, labels::MSG_VELOCITY_IN_OVER_LABEL),
 };
 pub static VELOCITY_OUT: RampSettings<WholeKind> = RampSettings {
-    start: loudness(VelocityWords::OUT_START, labels::MSG_VELOCITY_OUT_START_LABEL)
-        .short(labels::MSG_START_RAMP_PART),
-    end: loudness(VelocityWords::OUT_END, labels::MSG_VELOCITY_OUT_END_LABEL)
+    side: RampSide::Out,
+    level: loudness(VelocityWords::OUT_END, labels::MSG_VELOCITY_OUT_END_LABEL)
         .short(labels::MSG_END_RAMP_PART),
     over: ramp_over(VelocityWords::OUT_OVER, labels::MSG_VELOCITY_OUT_OVER_LABEL),
 };
-/// The scene's fade in, over the start of its play.
+/// The volume's fade in, over the start of what the scene or the clip plays.
 pub static FADE_IN: RampSettings<WholeKind> = RampSettings {
-    start: loudness(FadeWords::IN_START, labels::MSG_FADE_IN_START_LABEL)
+    side: RampSide::In,
+    level: loudness(FadeWords::IN_START, labels::MSG_FADE_IN_START_LABEL)
         .short(labels::MSG_START_RAMP_PART),
-    end: loudness(FadeWords::IN_END, labels::MSG_FADE_IN_END_LABEL)
-        .short(labels::MSG_END_RAMP_PART),
     over: ramp_over(FadeWords::IN_OVER, labels::MSG_FADE_IN_OVER_LABEL),
 };
-/// The scene's fade out, over the end of its play.
+/// The volume's fade out, over the end of what the scene or the clip plays.
 pub static FADE_OUT: RampSettings<WholeKind> = RampSettings {
-    start: loudness(FadeWords::OUT_START, labels::MSG_FADE_OUT_START_LABEL)
-        .short(labels::MSG_START_RAMP_PART),
-    end: loudness(FadeWords::OUT_END, labels::MSG_FADE_OUT_END_LABEL)
+    side: RampSide::Out,
+    level: loudness(FadeWords::OUT_END, labels::MSG_FADE_OUT_END_LABEL)
         .short(labels::MSG_END_RAMP_PART),
     over: ramp_over(FadeWords::OUT_OVER, labels::MSG_FADE_OUT_OVER_LABEL),
 };
@@ -183,9 +182,21 @@ const fn tempo(name: &'static str, label: &'static str) -> Setting<ExactKind> {
         .formatted_as(TEMPO_SHOWN)
 }
 
-/// The tab that a scene and a clip share of the loudness ramps in and out.
-pub fn velocity_ramps_tab() -> SettingsTab {
-    ramps_tab(tabs::VELOCITY_RAMPS, RAMP_HEADINGS, [VELOCITY_IN.ids(), VELOCITY_OUT.ids()])
+/// The boxes that a scene's and a clip's Fades share: the ramps of the volume, and those of the velocity.
+pub(crate) fn loudness_ramp_boxes() -> Vec<PlacedColumn> {
+    let volume = RampLevels { spacing: LevelSpacing::Decibels, measured_as: None };
+    let velocity = RampLevels { spacing: LevelSpacing::Percent, measured_as: None };
+    vec![
+        ramps_box(synths::MSG_VOLUME_LABEL, &FADE_IN, &FADE_OUT, volume),
+        ramps_box(labels::MSG_VELOCITY_PERCENT_LABEL, &VELOCITY_IN, &VELOCITY_OUT, velocity),
+    ]
+}
+
+/// The box of the scene's tempo ramps, each level called by the tempo that it comes to.
+fn tempo_ramps_box() -> PlacedColumn {
+    let tempo = Template { text: marks::MSG_TEMPO_SHOWN, field: fill::TEMPO };
+    let levels = RampLevels { spacing: LevelSpacing::Doublings, measured_as: Some(tempo) };
+    ramps_box(labels::MSG_TEMPO_LABEL, &TEMPO_IN, &TEMPO_OUT, levels)
 }
 
 /// The tab of the draws a scene starts again.
@@ -219,19 +230,16 @@ fn has_values(song: &Song, name: &str) -> bool {
 }
 
 /// The tempo ramps in and out, by their place.
-const TEMPO_RAMPS: [&RampSettings<ExactKind>; RAMPS_IN_A_TAB] = [&TEMPO_IN, &TEMPO_OUT];
+const TEMPO_RAMPS: [&RampSettings<ExactKind>; 2] = [&TEMPO_IN, &TEMPO_OUT];
 const RAMP_IN: usize = 0;
 const RAMP_OUT: usize = 1;
 
-/// The entries of a tempo ramp of the scene, each end measured by the tempo it comes to.
+/// The entries of a tempo ramp of the scene, its level measured by the tempo it comes to.
 fn tempo_ramp<'a, const RAMP: usize>() -> Vec<ObjectSetting<Scene, SceneContext<'a>>> {
     let ramp = TEMPO_RAMPS[RAMP];
     vec![
-        ObjectSetting::of(&ramp.start).measured(|scene, around| {
-            percent_tempo(played_tempo(scene, around), scene.own(&TEMPO_RAMPS[RAMP].start))
-        }),
-        ObjectSetting::of(&ramp.end).measured(|scene, around| {
-            percent_tempo(played_tempo(scene, around), scene.own(&TEMPO_RAMPS[RAMP].end))
+        ObjectSetting::of(&ramp.level).measured(|scene, around| {
+            percent_tempo(played_tempo(scene, around), scene.own(&TEMPO_RAMPS[RAMP].level))
         }),
         ramp.over_entry(),
     ]
@@ -264,7 +272,7 @@ impl<'a> HasLayout<SceneContext<'a>> for Scene {
         Scene { id: SceneId::default(), settings, clip_slots: Vec::new() }
     }
 
-    /// The scene's settings in the file's order, and its page's Settings tab.
+    /// The scene's settings in the file's order, and its tabs: its page's, then its window's, Fades.
     fn layout() -> ObjectLayout<Scene, SceneContext<'a>> {
         let mut entries = vec![
             ObjectSetting::of(&NAME)
@@ -315,15 +323,11 @@ impl<'a> HasLayout<SceneContext<'a>> for Scene {
             TEMPO.id(),
             VELOCITY.id(),
         ];
-        let fades = fades_tab([FADE_IN.ids(), FADE_OUT.ids()]);
-        let tempo_ramps =
-            ramps_tab(tabs::TEMPO_RAMPS, RAMP_HEADINGS, TEMPO_RAMPS.map(RampSettings::ids));
+        let ramps = loudness_ramp_boxes().into_iter().chain([tempo_ramps_box()]);
         ObjectLayout::filed(entries)
             .tab(tabs::SETTINGS, vec![(labels::MSG_PLAYING_HEADING, playing)])
-            .with_tab(velocity_ramps_tab())
-            .with_tab(fades)
-            .with_tab(tempo_ramps)
             .with_tab(reset_draws_tab())
+            .with_tab(fades_tab(ramps.collect()))
     }
 }
 

@@ -393,7 +393,7 @@ impl UiWindow {
     pub fn description(&mut self) -> UiWindowDescription {
         self.revision += 1;
         let mut description = self.on_glass(UiWindow::describe_glass);
-        if self.session.page_in_window().is_some() {
+        if self.has_page_window() {
             self.store_context();
         }
         let subwindow = self.subwindow();
@@ -1021,7 +1021,7 @@ impl UiWindow {
                 _ => {}
             },
             KeyScope::Page => {
-                if !self.press_on_page(key) && self.session.page_in_window().is_none() {
+                if !self.press_on_page(key) && !self.has_page_window() {
                     self.leave_page(key, crossing);
                 }
             }

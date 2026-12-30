@@ -33,8 +33,8 @@ impl Availability {
 
 /// A fact of where the person is that a command's availability reads: something that takes the keys as its own, a
 /// dialog open over the page or a row picked up on it, and which; what the page shown is, and whether it is in a window
-/// of settings; what its cursor is on; what the sidebar shows; what plays; whether the set has unsaved changes, and
-/// whether what is shown takes an undo and a redo.
+/// of settings; whether the page on the glass has a window of fades; what its cursor is on; what the sidebar shows; what
+/// plays; whether the set has unsaved changes, and whether what is shown takes an undo and a redo.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Fact {
     HasUnsavedChanges,
@@ -51,6 +51,7 @@ pub enum Fact {
     OnDialogSettings,
     SettingsWindowOpen,
     OnPageInWindow,
+    HasFades,
     CanGoBack,
     LegendShown,
     HasJump,

@@ -26,18 +26,18 @@ impl UiWindow {
 
     /// Whether a page is open in a window of settings, over the page on the glass.
     pub(crate) fn has_page_window(&self) -> bool {
-        self.session.page_in_window().is_some()
+        self.session.navigation.trail().in_window().is_some()
     }
 
     /// The window of settings that a page is open in: the page under the window's title, the looks of its other tabs giving
     /// the window the size of the largest; none where no page is open in one.
     pub(super) fn page_window(&self) -> Option<UiSubwindowDescription> {
-        let (_, title) = self.session.page_in_window()?;
+        let title = self.session.page_window_title()?;
         let (page, cursor) = self.described_page();
         let mut look = UiPageDescription::clone(&page);
         look.set_cursor(cursor.target);
         let others = self.other_tabs(&look).into_iter().map(|tab| self.page_on_tab(tab)).collect();
-        Some(UiSubwindowDescription::settings_window(title, look).with_tabs(Vec::new(), others))
+        Some(UiSubwindowDescription::settings_window(&title, look).with_tabs(Vec::new(), others))
     }
 
     /// The tabs of a page that it does not show.
@@ -56,12 +56,21 @@ impl UiWindow {
         page
     }
 
-    /// Open the window Global over the page, in place of any window of settings open; close it where it is the one open.
-    pub(super) fn open_or_close_global(&mut self) {
-        let was_open = *self.page_address() == PageAddress::Global;
+    /// Open a page that is shown in a window of settings, such as Global, over the page, in place of any window of
+    /// settings open; close it where it is the one open.
+    pub(super) fn open_or_close_page_window(&mut self, address: PageAddress) {
+        let was_open = *self.page_address() == address;
         self.leave_settings_window();
         if !was_open {
-            self.open_with_keys(PageAddress::Global);
+            self.open_with_keys(address);
+        }
+    }
+
+    /// Open the window of a tab of what the page on the glass shows, by the tab's name, or close it where it is open;
+    /// nothing where that page has no such window.
+    pub(super) fn open_or_close_tab_window(&mut self, tab: TabName) {
+        if let Some(address) = self.session.tab_window(tab) {
+            self.open_or_close_page_window(address);
         }
     }
 

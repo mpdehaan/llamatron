@@ -5,7 +5,7 @@
 //! note that plays it.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::column::ColumnHeading;
+use llamatron_core::editing::column::{ColumnHeading, PlacedColumn};
 use llamatron_core::editing::described::{
     HasLayout, HasSettings, ObjectLayout, ObjectSetting, SettingsTab,
 };
@@ -57,8 +57,9 @@ impl HasLayout for KitVoiceSettings {
             ObjectSetting::of(&PAN),
             ObjectSetting::of(&NOTE).not_cleared(),
         ]);
-        let mix = (ColumnHeading::Own(MSG_KIT_MIX_HEADING.to_string()), mix.to_vec());
-        let column_groups = vec![vec![(ColumnHeading::OfPlace, sound), mix]];
+        let mix_heading = ColumnHeading::Own(MSG_KIT_MIX_HEADING.to_string());
+        let mix = PlacedColumn::new(mix_heading, mix.to_vec());
+        let column_groups = vec![vec![PlacedColumn::new(ColumnHeading::OfPlace, sound), mix]];
         let tab = SettingsTab::new(tabs::OSCILLATORS, Vec::new());
         ObjectLayout::filed(entries).with_tab(SettingsTab { column_groups, ..tab })
     }

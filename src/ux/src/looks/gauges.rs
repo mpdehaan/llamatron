@@ -14,21 +14,30 @@ use llamatron_session::exporting::WHOLE_PERCENT;
 use llamatron_strings::{shown, ValueText};
 
 use crate::description::details::{UiFieldControl, UiFieldDescription, UiGaugeTextCells};
-use crate::looks::details::cells;
+use crate::looks::details::{cells, source_cells};
 use crate::looks::measures::{GAUGE_CELLS, GAUGE_SEGMENTS, VALUE_GAP_CELLS};
 
-/// What a gauge shows beside its segments, and the widest it can show there.
-pub(super) struct UiGaugeText {
-    pub(super) shown: ValueText,
-    pub(super) widest: UiGaugeTextCells,
+/// What a gauge shows beside its segments, the widest it can show there, and the cells of where its value comes from
+/// where a level above gives it.
+struct UiGaugeText {
+    shown: ValueText,
+    widest: UiGaugeTextCells,
+    source_cells: u32,
 }
 
 impl UiGaugeText {
-    /// A text beside a gauge that can show others.
-    pub(super) fn new(shown: ValueText, others: &[ValueText]) -> UiGaugeText {
+    /// A text beside a gauge that can show others, its value from no level above.
+    fn new(shown: ValueText, others: &[ValueText]) -> UiGaugeText {
         let widest = others.iter().map(text_cells).fold(text_cells(&shown), UiGaugeTextCells::max);
-        UiGaugeText { shown, widest }
+        UiGaugeText { shown, widest, source_cells: 0 }
     }
+}
+
+/// The cells of the text of where a row's value comes from where the level above gives it, whether it does so now or not;
+/// none where no level above can.
+fn source_cells_of(row: &ResolvedRow) -> u32 {
+    let source = row.inherited.as_ref().and_then(|(source, _)| source.source_text());
+    source_cells(source.as_deref())
 }
 
 /// The cells of a text's number and of its unit, the blank between them left to the gap that every column has there.
@@ -40,7 +49,9 @@ fn text_cells(text: &ValueText) -> UiGaugeTextCells {
 pub(super) fn gauge_of(row: &ResolvedRow, shown: ValueText) -> UiFieldControl {
     let growth = row.gauge().map_or(Growth::Even, |gauge| gauge.growth);
     let (number, range) = row.choice_place().unwrap_or_else(|| gauge_number(row));
-    gauge_at(growth, number, range, UiGaugeText::new(shown, &gauge_texts(row)))
+    let text = UiGaugeText::new(shown, &gauge_texts(row));
+    let source_cells = source_cells_of(row);
+    gauge_at(growth, number, range, UiGaugeText { source_cells, ..text })
 }
 
 /// A gauge of a share of a whole in percent, with room for its widest text.
@@ -64,9 +75,9 @@ fn gauge_at(growth: Growth, number: i64, range: (i64, i64), text: UiGaugeText) -
         Ordering::Equal => (start, start),
         Ordering::Greater => (start, (segments_to(number).ceil() as u32).max(start + 1)),
     };
-    let ValueText { number, unit } = text.shown;
+    let UiGaugeText { shown: ValueText { number, unit }, widest, source_cells } = text;
     let unit = unit.trim_start().to_string();
-    UiFieldControl::Gauge { lit_from, lit_to, zero_at, number, unit, widest: text.widest }
+    UiFieldControl::Gauge { lit_from, lit_to, zero_at, number, unit, widest, source_cells }
 }
 
 /// A gauge's number and its range: the number that plays, else what it shows while left out, else its lowest.

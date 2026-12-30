@@ -29,7 +29,7 @@ import {
 import { RoleValues, UiLightStateValues } from '../generated/descriptions';
 import { ARTWORK_CLASS } from '../widgets/Artwork';
 import { LEGEND_LINE, LEGEND_ROOM } from '../shell/Legend';
-import { UNSEEN_TAB } from '../shell/Subwindow';
+import { SETTINGS_WINDOW, UNSEEN_TAB } from '../shell/Subwindow';
 import { characters } from '../widgets/characters';
 import { CELL_WIDTH_TOKEN, CENTERED_CELL_CLASS, SHAPES_CLASS, roleClass } from '../widgets/Drawing';
 import { isSeen, shownGlass } from '../shell/shownGlass';
@@ -132,7 +132,7 @@ const RULE = {
   StatusOverNoButton: 45,
   TextLargeEnough: 47,
   TabsDrawnAsTabs: 48,
-  RemarksOverLegend: 49,
+  RemarksOverFoot: 49,
   ValuesWholeAcross: 50,
   DrawingsAsTallAsTheirLines: 52,
   PicturesInTheirRoom: 53,
@@ -1544,7 +1544,7 @@ export function brokenRules(): string[] {
     ...textLargeEnough(glass),
     ...artworkClearOfText(glass),
     ...tabsDrawnAsTabs(),
-    ...remarksOverLegend(glass),
+    ...remarksOverFoot(glass),
     ...darkBarsNameThePanel(glass),
     ...linesBetweenTilesAlike(glass),
     ...legendInPlace(glass),
@@ -1761,21 +1761,27 @@ function acrossMarkBetweenGridAndLegend(glass: HTMLElement): string[] {
     .map((gaps) => `55: the mark across the grid is ${gaps.join(' and ')} pixels from the grid and the legend's line`);
 }
 
-/** Rule 49: a page's remarks end one line of text over the legend's line, at the page's left edge, but in the panel under a
- * page's tiles, which has them under its settings. */
-function remarksOverLegend(glass: HTMLElement): string[] {
+/** Whether a page's remarks are in their place: one line of text over the foot of the window of settings they are in, at
+ * its left edge, or over the legend's line on the glass. */
+function areRemarksInPlace(remarks: HTMLElement, glass: HTMLElement): boolean {
+  const inWindow = remarks.closest(`.${SETTINGS_WINDOW} .tab-look`)?.getBoundingClientRect();
   const legend = glass.querySelector('.page-legend')?.getBoundingClientRect();
-  if (!legend) {
-    return [];
+  const foot = inWindow?.bottom ?? legend?.top;
+  const side = inWindow?.left ?? legend?.left;
+  if (foot === undefined || side === undefined) {
+    return true;
   }
-  return lookedAt(RULE.RemarksOverLegend, all(glass, `.page-remarks:not(.${PART_PANEL} *)`))
-    .filter((remarks) => remarks.textContent !== '')
-    .filter((remarks) => {
-      const { left, bottom } = remarks.getBoundingClientRect();
-      const isLineOver = isOneEdge([legend.top - bottom, lineOf(remarks)]);
-      return !isLineOver || !isOneEdge([left, legend.left]);
-    })
-    .map((remarks) => `49: the remark ${remarks.textContent} is not one line over the legend's line`);
+  const { left, bottom } = remarks.getBoundingClientRect();
+  return isOneEdge([foot - bottom, lineOf(remarks)]) && isOneEdge([left, side]);
+}
+
+/** Rule 49: a page's remarks end one line of text over the foot of what shows the page, at its left edge, but in the
+ * panel under a page's tiles, which has them under its settings. */
+function remarksOverFoot(glass: HTMLElement): string[] {
+  const inWindows = all(document.body, `.${SETTINGS_WINDOW} .page-remarks`);
+  return lookedAt(RULE.RemarksOverFoot, [...all(glass, `.page-remarks:not(.${PART_PANEL} *)`), ...inWindows])
+    .filter((remarks) => remarks.textContent !== '' && !areRemarksInPlace(remarks, glass))
+    .map((remarks) => `49: the remark ${remarks.textContent} is not one line over its foot`);
 }
 
 /** The bars that name a page's parts: that of the panel under its tiles, and that of each tab in a tile. */

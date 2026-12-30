@@ -20,5 +20,7 @@
   --part-picture-side: 2000;
   --picture-across: 4800;
   --picture-down: 240;
+  --ramp-graph-width: 30ch;
+  --ramp-graph-lines: 8;
   --step-cells: 6;
 }

@@ -415,7 +415,7 @@ fn shown_tabs(window: &mut UiWindow) -> (Vec<Option<TabName>>, Option<TabName>) 
 
 /// A new blank pattern put in an empty cell of a track of every kind, on a new set given a drum voice track by the drums' `+` and an empty
 /// scene by the scenes' `+`, opens the new pattern's page on its kind's first tab, whichever tab the last pattern's
-/// page showed: a kit's on its Kit, never on the Fades the drum voice's page was left on.
+/// page showed: a kit's on its Kit, never on the Details the drum voice's page was left on.
 #[test]
 fn a_blank_pattern_in_an_empty_cell_of_every_kind_of_track_opens_on_its_first_tab() {
     let mut window = UiWindow::new(SetSession::new(fixtures::empty_set()));

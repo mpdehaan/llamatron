@@ -8,6 +8,7 @@ use std::path::Path;
 
 use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_math::Rational;
+use llamatron_model::commands::command::Command;
 use llamatron_model::objects::choices::time_lengths::LONGEST_BARS;
 use llamatron_model::objects::generators::{accompaniment, timing};
 use llamatron_model::objects::ids::{SceneId, TrackId};
@@ -22,7 +23,7 @@ use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::labels::{
     PageName, MSG_DETAILS_TAB, MSG_ENTRY_SIZE_LABEL, MSG_NAME_LABEL, MSG_NO_DRAWS_CONFIGURED,
     MSG_OVER_RAMP_PART, MSG_PATTERN_ORDER_LABEL, MSG_RESET_DRAWS_TAB, MSG_STEP_SIZE_LABEL,
-    MSG_TIME_SIGNATURE_LABEL, MSG_TRACK_SETTINGS_TAB, MSG_VELOCITY_RAMPS_TAB,
+    MSG_TIME_SIGNATURE_LABEL, MSG_TRACK_SETTINGS_TAB,
 };
 use llamatron_strings::marks::MSG_CONFIGURE_STEPS;
 use llamatron_strings::messages::MSG_PATTERN_FOR_CLIP_TITLE;
@@ -31,6 +32,7 @@ use llamatron_strings::synths::MSG_OSCILLATORS_TAB;
 use llamatron_strings::text::labels::MSG_EXISTING_PATTERN_CHOICE;
 use llamatron_strings::text::window::MSG_WINDOW_ADD_ROW;
 
+use super::choose;
 use crate::description::arrange::UiArrangeDescription;
 use crate::description::details::UiFieldControl;
 use crate::description::list::UiListDescription;
@@ -262,7 +264,8 @@ fn names_of(address: &PageAddress, arrange: &UiArrangeDescription) -> Vec<String
         | PageAddress::SetFile
         | PageAddress::Global
         | PageAddress::OwnEditor(_)
-        | PageAddress::StressTable => Vec::new(),
+        | PageAddress::StressTable
+        | PageAddress::Window { .. } => Vec::new(),
     };
     names.into_iter().map(|name| name.unwrap_or_else(|| format!("{address:?}"))).collect()
 }
@@ -496,13 +499,13 @@ fn up_from_the_top_of_a_column_goes_to_the_field_standing_above_it_across_bands(
     assert_eq!(reader.cursor(), tab, "Up from the top field reaches the row of tabs");
 }
 
-/// A ramp's Over, on a scene's Velocity Ramps tab, steps from the length left out through the pattern's gate lengths up
+/// A ramp's Over, in a scene's window Fades, steps from the length left out through the pattern's gate lengths up
 /// to 4 bars, then each whole bar after them up to 64 bars (1503 B), and stops there (3312).
 #[test]
 fn a_ramps_over_steps_through_the_gate_lengths_then_each_bar_up_to_64_bars() {
     let mut reader = UiDescriptionReader::new();
     assert!(reader.click(TEST_SCENE, UiClickCount::Double));
-    assert!(reader.click(MSG_VELOCITY_RAMPS_TAB, UiClickCount::Single));
+    reader.send(choose(Command::Fades));
     assert!(reader.move_to(MSG_OVER_RAMP_PART));
     // From the length left out, `]` steps through each length to the longest.
     let offered = 2 * LONGEST_BARS;

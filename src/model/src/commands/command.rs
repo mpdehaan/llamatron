@@ -8,7 +8,7 @@ use llamatron_core::editing::icon::Icon;
 use llamatron_strings::text::about::MSG_ABOUT_TITLE;
 use llamatron_strings::text::files::{MSG_NEW_FOLDER_BUTTON, MSG_QUIT_WITHOUT_SAVING_BUTTON};
 use llamatron_strings::text::labels::{
-    self, ExportLabel, PageName, MSG_NEW_SET_BUTTON, MSG_NO_BUTTON, MSG_YES_BUTTON,
+    self, ExportLabel, PageName, MSG_FADES_TAB, MSG_NEW_SET_BUTTON, MSG_NO_BUTTON, MSG_YES_BUTTON,
 };
 use llamatron_strings::text::legends::LegendWord;
 use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_KEYS_EDIT};
@@ -25,7 +25,7 @@ use crate::commands::action::DialogAnswer::{Choose, Discard, NewFolder, No, Yes}
 use crate::commands::action::Modal::{self, Help, Songs};
 use crate::commands::action::Move::{
     Back, CarriedRow, FirstStep, Global, Home, Jump, Mode, NextMode, PreviousMode, Scroll, Section,
-    SongPage, Tab, ToArrange,
+    SongPage, Tab, ToArrange, Window,
 };
 use crate::commands::action::PlaybackRequest::{Listen, Loop, OpenPlugin, Play, Silence, Stop};
 use crate::commands::action::TargetKind::{
@@ -47,7 +47,7 @@ use crate::commands::outcome::ProgramRequest::{
     ChooseMidiFile, ChooseSavePath, ChooseSetFile, Export, LargerType, NextGlassColor, PowerOff,
     SmallerType,
 };
-use crate::constants::tabs::{ABOUT, HELP_KEYS};
+use crate::constants::tabs::{ABOUT, FADES, HELP_KEYS};
 use crate::file::constants::export_keys::{GENERAL_MIDI, MULTITRACK, STEMS, WAV};
 use crate::file::exports::EXPORT;
 use crate::file::set_file::{NEW_SET, QUIT};
@@ -102,6 +102,7 @@ pub enum Command {
     SceneView,
     SongSettings,
     KeyswitchMap,
+    Fades,
     OpenPlugin,
     MeasureLatency,
     NewDevice,
@@ -281,7 +282,7 @@ const fn on_values(text: &'static str, takes: Fact) -> CommandDefinition {
 
 /// The one table of every command's definition, in the order a key is matched: by scope, and within one where two
 /// commands share a key, the one listed first (Toggle and Play both Space: on a switch, Toggle).
-static DEFINITIONS: [(Command, CommandDefinition); 104] = [
+static DEFINITIONS: [(Command, CommandDefinition); 105] = [
     (
         Command::About,
         everywhere(MSG_ABOUT_TITLE, None, &OpenModal(Help(ABOUT))).in_dialog_when(Fact::HelpOpen),
@@ -657,6 +658,12 @@ static DEFINITIONS: [(Command, CommandDefinition); 104] = [
         )
         .when(Decided(keyswitch_map))
         .clicked_when(Fact::OnInstrumentPage),
+    ),
+    (
+        Command::Fades,
+        everywhere(MSG_FADES_TAB, Some(Icon::Volume), &Navigate(Window(FADES)))
+            .when(ShownWhen(Fact::HasFades))
+            .in_dialog_when(Fact::SettingsWindowOpen),
     ),
     (
         Command::OpenPlugin,

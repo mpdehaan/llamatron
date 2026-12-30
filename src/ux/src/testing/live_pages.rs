@@ -16,6 +16,7 @@ use llamatron_model::file::constants::file_format::{SetSectionWords, DRAW_NAMES}
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::pages::lists::ListedRow;
 use llamatron_model::pages::own_editors::OwnEditor;
+use llamatron_model::pages::page::Page;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::navigation::page_address::PageAddress;
@@ -38,8 +39,23 @@ pub fn details(window: &UiWindow) -> Option<UiDetailsDescription> {
     }
 }
 
+/// Whether a page is on the glass, with the legend under it and its picture in the corner, and not in a window of
+/// settings over another page.
+pub fn is_on_glass(address: &PageAddress) -> bool {
+    address.on_glass() == address
+}
+
+/// The windows of settings that a page opens over itself.
+fn window_addresses(page: &PageAddress, document: &Document) -> Vec<PageAddress> {
+    let object = page.page_object(document.scope());
+    let names = object.map(|object| Page::of(&object).windows().to_vec()).unwrap_or_default();
+    let window = |tab| PageAddress::Window { over: Box::new(page.clone()), tab };
+    names.into_iter().map(window).collect()
+}
+
 /// Every page drawn from the set a fixture has: the set's page, each scene's, each track's Track and Instrument
-/// pages, each clip's, each scale's, each groove's and each draw's, each mixer's and each pattern's.
+/// pages, each clip's, each scale's, each groove's and each draw's, each mixer's and each pattern's; then the windows of
+/// settings that they open.
 pub fn live_addresses(document: &Document) -> Vec<PageAddress> {
     let song = document.song();
     let tracks = song.track_ids();
@@ -66,6 +82,9 @@ pub fn live_addresses(document: &Document) -> Vec<PageAddress> {
     addresses.extend(mixers.into_iter().map(mixer));
     let patterns = document.setlist().names_of(SetSectionWords::PATTERNS);
     addresses.extend(patterns.iter().map(|name| PageAddress::pattern(name)));
+    let windows: Vec<PageAddress> =
+        addresses.iter().flat_map(|page| window_addresses(page, document)).collect();
+    addresses.extend(windows);
     addresses
 }
 
@@ -133,11 +152,13 @@ pub fn shown_editor(window: &UiWindow) -> Option<&'static OwnEditor> {
     window.page_address().edited_setting()?.editor()
 }
 
-/// Open Arrange, or a page of the window's set over it, the keys on it.
+/// Open Arrange, or a page of the window's set over it, a window of settings over the page it belongs to, the keys on it.
 pub fn open_page(window: &mut UiWindow, address: &PageAddress) {
     window.perform(UiUserInput::Action(UiChosenAction { action: Command::BackToArrange }));
-    let is_shown = window.page_address() == address || window.open(address.clone());
-    assert!(is_shown, "{address:?} opens");
+    for page in [address.on_glass(), address] {
+        let is_shown = window.page_address() == page || window.open(page.clone());
+        assert!(is_shown, "{page:?} opens");
+    }
     window.perform(UiUserInput::Region(UiRegionClick { region: KeyRegion::Page }));
 }
 

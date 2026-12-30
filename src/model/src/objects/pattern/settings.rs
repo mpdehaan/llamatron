@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The settings of a pattern, each declared once: its type (the track's own setting: notes, one drum or a kit), its
 //! group, how long a step is, its time signature and the grouping of its bars' beats, how far an entered note reaches,
-//! the order its steps play in, and its fades; its layout lists them in the file's order.
+//! and the order its steps play in; its layout lists them in the file's order.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::LabeledChoice;
@@ -14,7 +14,6 @@ use llamatron_core::editing::kind::ValueKind;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::kinds::text_lines::TextLinesKind;
-use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::plain::{AsPlain as _, PlainValue};
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::Setting;
@@ -25,11 +24,9 @@ use llamatron_synthesis::synth::oscillators::speech::line::Phrase;
 
 use crate::addresses::scope::ReadScope;
 use crate::constants::tabs;
-use crate::file::constants::file_format::{FadeWords, PatternWords, TIME_SIGNATURE_CHOICES};
+use crate::file::constants::file_format::{PatternWords, TIME_SIGNATURE_CHOICES};
 use crate::kinds::checked::CheckedKind;
 use crate::kinds::step_length::StepLengthKind;
-use crate::objects::choices::fade_apply::{FadeApply, FADE_APPLY_NAMES};
-use crate::objects::choices::ramp::{fades_tab, loudness, ramp_over, RampSettings};
 use crate::objects::choices::step_order::{StepOrder, STEP_ORDER_NAMES};
 use crate::objects::pattern::roll::plays_lengths;
 use crate::objects::pattern::Pattern;
@@ -100,35 +97,6 @@ pub(crate) fn words_refusal<O, C>(_: &O, _: &C, words: &PlainValue) -> Option<Re
 
 /// The area the words are typed in, in characters: a line a word or a phrase.
 pub(crate) const WORDS_AREA: TextArea = TextArea { rows: 8, columns: 30 };
-/// The pattern's fade in, over the first time it plays in a clip or each time.
-pub static FADE_IN: RampSettings<WholeKind> = RampSettings {
-    start: loudness(FadeWords::IN_START, labels::MSG_FADE_IN_START_LABEL)
-        .short(labels::MSG_START_RAMP_PART),
-    end: loudness(FadeWords::IN_END, labels::MSG_FADE_IN_END_LABEL)
-        .short(labels::MSG_END_RAMP_PART),
-    over: ramp_over(FadeWords::IN_OVER, labels::MSG_FADE_IN_OVER_LABEL),
-};
-/// The pattern's fade out, over the last time it plays in a clip or each time.
-pub static FADE_OUT: RampSettings<WholeKind> = RampSettings {
-    start: loudness(FadeWords::OUT_START, labels::MSG_FADE_OUT_START_LABEL)
-        .short(labels::MSG_START_RAMP_PART),
-    end: loudness(FadeWords::OUT_END, labels::MSG_FADE_OUT_END_LABEL)
-        .short(labels::MSG_END_RAMP_PART),
-    over: ramp_over(FadeWords::OUT_OVER, labels::MSG_FADE_OUT_OVER_LABEL),
-};
-/// Whether the fade in plays once in a clip or each time the pattern plays.
-pub static FADE_IN_APPLY: Setting<ChoiceKind<FadeApply>> =
-    fade_apply(FadeWords::IN_APPLY, labels::MSG_FADE_IN_APPLY_LABEL);
-/// Whether the fade out plays once in a clip or each time the pattern plays.
-pub static FADE_OUT_APPLY: Setting<ChoiceKind<FadeApply>> =
-    fade_apply(FadeWords::OUT_APPLY, labels::MSG_FADE_OUT_APPLY_LABEL);
-
-/// When a fade of the pattern plays, once where it is left out.
-const fn fade_apply(name: &'static str, label: &'static str) -> Setting<ChoiceKind<FadeApply>> {
-    Setting::new(name, label, ChoiceKind::named(FADE_APPLY_NAMES))
-        .error_text(errors::ERR_BAD_FADE_APPLY)
-        .short(labels::MSG_APPLY_RAMP_PART)
-}
 
 /// Where a pattern's page shows it: the pattern by its name in its set, and the current song, whose time signature and
 /// entry size it plays where it leaves its own out.
@@ -150,7 +118,7 @@ impl<'a> PatternContext<'a> {
 /// A pattern's settings in the file's order, each it may leave out taking its value from the set or the song; its
 /// page's Details tab shows those a person changes on the pattern.
 pub(crate) fn pattern_layout<'a>() -> ObjectLayout<Pattern, PatternContext<'a>> {
-    let mut entries = vec![
+    let entries = vec![
         ObjectSetting::of(&TRACK_TYPE).locked(type_lock),
         ObjectSetting::of(&GROUP),
         ObjectSetting::of(&STEP_SIZE).inherited_from(InheritedFrom::Set, set_step_size),
@@ -165,23 +133,12 @@ pub(crate) fn pattern_layout<'a>() -> ObjectLayout<Pattern, PatternContext<'a>> 
         ObjectSetting::of(&STEP_ORDER),
         ObjectSetting::of(&WORDS).refusing(words_refusal),
     ];
-    entries.extend(FADE_IN.entries());
-    entries.push(ObjectSetting::of(&FADE_IN_APPLY));
-    entries.extend(FADE_OUT.entries());
-    entries.push(ObjectSetting::of(&FADE_OUT_APPLY));
-    let fades =
-        [[FADE_IN.ids(), vec![FADE_IN_APPLY.id()]], [FADE_OUT.ids(), vec![FADE_OUT_APPLY.id()]]];
     let timing =
         vec![STEP_SIZE.id(), TIME_SIGNATURE.id(), GROUPING.id(), ENTRY_SIZE.id(), STEP_ORDER.id()];
-    ObjectLayout::filed(entries)
-        .tab(
-            tabs::DETAILS,
-            vec![
-                (labels::MSG_TIMING_HEADING, timing),
-                (labels::MSG_SPEECH_HEADING, vec![WORDS.id()]),
-            ],
-        )
-        .with_tab(fades_tab(fades.map(|ids| ids.concat())))
+    ObjectLayout::filed(entries).tab(
+        tabs::DETAILS,
+        vec![(labels::MSG_TIMING_HEADING, timing), (labels::MSG_SPEECH_HEADING, vec![WORDS.id()])],
+    )
 }
 
 /// Whether a pattern's page offers how long an entered note is: a kit's, and one whose notes sound for as long as they

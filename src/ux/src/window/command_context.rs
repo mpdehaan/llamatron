@@ -194,9 +194,7 @@ impl UiWindow {
 
     /// Whether a dialog, a window of settings or a row picked up takes the keys.
     fn are_keys_taken(&self) -> bool {
-        self.has_subwindow()
-            || self.session.page_in_window().is_some()
-            || self.session.is_carrying_row()
+        self.has_subwindow() || self.has_page_window() || self.session.is_carrying_row()
     }
 
     /// The facts gathered once for a description, which everything it describes and the menu bar's greying after it
@@ -314,7 +312,7 @@ impl UiWindow {
     fn dialog_facts(&self) -> Vec<(Fact, bool)> {
         let dialog = self.session.dialog();
         let has_picker = self.session.picker().is_some();
-        let is_on_page_in_window = !self.has_subwindow() && self.session.page_in_window().is_some();
+        let is_on_page_in_window = !self.has_subwindow() && self.has_page_window();
         let takes_history = dialog.is_some_and(OpenDialog::takes_history_steps);
         let question = self.session.prompt().filter(|_| dialog.is_none()).map(PromptState::dialog);
         let can_discard = question
@@ -336,6 +334,7 @@ impl UiWindow {
             (Fact::OnDialogSettings, takes_history || is_on_page_in_window),
             (Fact::SettingsWindowOpen, self.session.has_settings_window()),
             (Fact::OnPageInWindow, is_on_page_in_window),
+            (Fact::HasFades, self.session.tab_window(tabs::FADES).is_some()),
         ]
     }
 

@@ -22,9 +22,8 @@ use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_session::input::key::Key;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::text::labels::{
-    PageName, MSG_DETAILS_TAB, MSG_ENTRY_SIZE_LABEL, MSG_FADES_TAB, MSG_GROUPING_LABEL,
-    MSG_NAME_LABEL, MSG_STEP_HEADING, MSG_STEP_ORDER_LABEL, MSG_STEP_SIZE_LABEL,
-    MSG_TIME_SIGNATURE_LABEL,
+    PageName, MSG_DETAILS_TAB, MSG_ENTRY_SIZE_LABEL, MSG_GROUPING_LABEL, MSG_NAME_LABEL,
+    MSG_STEP_HEADING, MSG_STEP_ORDER_LABEL, MSG_STEP_SIZE_LABEL, MSG_TIME_SIGNATURE_LABEL,
 };
 use llamatron_strings::text::window::{
     MSG_WINDOW_GRID_TAB, MSG_WINDOW_KIT_TAB, MSG_WINDOW_ROLL_TAB,
@@ -65,7 +64,7 @@ fn melodic_pattern(document: &Document) -> String {
 }
 
 /// Every pattern's page, of every kind the song holds, opens on the first of the tabs it is drawn on, those tabs
-/// first, then Details, then Fades last: a melodic pattern's Roll, Grid, Details, Fades.
+/// first, then Details last: a melodic pattern's Roll, Grid, Details.
 #[test]
 fn a_patterns_page_opens_on_its_first_drawing_with_details_after_its_drawings() {
     let document = wizard_song();
@@ -76,7 +75,7 @@ fn a_patterns_page_opens_on_its_first_drawing_with_details_after_its_drawings() 
         let drawn: Vec<&str> =
             titles.iter().map(String::as_str).filter(|title| drawings.contains(title)).collect();
         assert!(!drawn.is_empty(), "{name} is drawn on a tab");
-        let order = [drawn.as_slice(), &[MSG_DETAILS_TAB, MSG_FADES_TAB]].concat();
+        let order = [drawn.as_slice(), &[MSG_DETAILS_TAB]].concat();
         assert_eq!(titles, order, "{name}'s tabs");
         assert_eq!(reader.chosen_tab(), Some(drawn[0]), "{name} opens on its first drawing");
     }

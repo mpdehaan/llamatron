@@ -54,8 +54,9 @@ function hasPlayHead(details: UiDetailsDescription): boolean {
   return drawings.some((drawing) => drawing?.drawing.play_head);
 }
 
-/** A page's remarks at its foot, a line or more each, the last always in one place over the legend; their room left on
- * each tab of a page where another has them, but on one whose drawing takes all the room. */
+/** A page's remarks at its foot, a line or more each, the last always in one place over the legend, or over the foot of
+ * the window of settings that shows the page; their room left on each tab of a page where another has them, but on one
+ * whose drawing takes all the room. */
 function Remarks({ details }: { details: UiDetailsDescription }) {
   const { remarks, table, cursor } = details;
   return (

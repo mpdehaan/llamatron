@@ -33,12 +33,12 @@ use crate::kinds::checked::{CheckedDataKind, CheckedKind};
 use crate::objects::choices::follow_action::{FollowAction, FOLLOW_ACTION_NAMES};
 use crate::objects::choices::morph_style::MorphStyle;
 use crate::objects::choices::pattern_order::{PatternOrder, PATTERN_ORDER_NAMES};
-use crate::objects::choices::ramp::RampSettings;
+use crate::objects::choices::ramp::{fades_tab, RampSettings};
 use crate::objects::ids::TrackId;
 use crate::objects::naming::rename_prompt;
 use crate::objects::row_choices::{plain_choices, scale_choices};
 use crate::objects::scene;
-pub use crate::objects::scene::{VELOCITY, VELOCITY_IN, VELOCITY_OUT};
+pub use crate::objects::scene::{FADE_IN, FADE_OUT, VELOCITY, VELOCITY_IN, VELOCITY_OUT};
 use crate::objects::setlist::{self, Setlist};
 use crate::objects::song::Song;
 use crate::objects::track_type::TrackType;
@@ -153,8 +153,8 @@ impl<'a> HasLayout<ClipContext<'a>> for ClipSlot {
         ClipSlot { settings }
     }
 
-    /// The clip's settings in the file's order, and its page's tabs, its name at the top of the first, which its page
-    /// shows in place of a name above its tabs.
+    /// The clip's settings in the file's order, and its tabs: its page's, with its name at the top, which its page shows
+    /// in place of a name above its tabs; then its window's, Fades.
     fn layout() -> ObjectLayout<ClipSlot, ClipContext<'a>> {
         let mut entries = vec![
             ObjectSetting::of(&NAME)
@@ -192,6 +192,8 @@ impl<'a> HasLayout<ClipContext<'a>> for ClipSlot {
         ];
         entries.extend(ramp_from_scene::<RAMP_IN>());
         entries.extend(ramp_from_scene::<RAMP_OUT>());
+        entries.extend(FADE_IN.entries());
+        entries.extend(FADE_OUT.entries());
         entries.push(ObjectSetting::of(&BUILT_IN));
         let order = vec![
             PATTERN_ORDER.id(),
@@ -211,7 +213,9 @@ impl<'a> HasLayout<ClipContext<'a>> for ClipSlot {
                 ],
             )
         };
-        ObjectLayout::filed(entries).with_tab(settings).with_tab(scene::velocity_ramps_tab())
+        ObjectLayout::filed(entries)
+            .with_tab(settings)
+            .with_tab(fades_tab(scene::loudness_ramp_boxes()))
     }
 }
 
@@ -225,36 +229,27 @@ fn plays_pitches(_: &ClipSlot, around: &ClipContext<'_>) -> bool {
     around.song.track_type(around.track) != TrackType::Kit
 }
 
-/// The clip's loudness ramps in and out, by their place.
+/// The clip's velocity ramps in and out, by their place.
 const VELOCITY_RAMPS: [&RampSettings<WholeKind>; 2] = [&VELOCITY_IN, &VELOCITY_OUT];
 const RAMP_IN: usize = 0;
 const RAMP_OUT: usize = 1;
-/// A ramp's ends, by their place in the file's order.
-const START_PART: usize = 0;
-const END_PART: usize = 1;
 
-/// The entries of a loudness ramp of the clip, each part playing the scene's where the clip leaves it out.
+/// The entries of a velocity ramp of the clip, each part playing the scene's where the clip leaves it out.
 fn ramp_from_scene<'a, const RAMP: usize>() -> Vec<ObjectSetting<ClipSlot, ClipContext<'a>>> {
     let ramp = VELOCITY_RAMPS[RAMP];
     let from_scene = InheritedFrom::Scene;
     vec![
-        ObjectSetting::of(&ramp.start)
-            .inherited_from(from_scene, scene_ramp_part::<RAMP, START_PART>),
-        ObjectSetting::of(&ramp.end).inherited_from(from_scene, scene_ramp_part::<RAMP, END_PART>),
+        ObjectSetting::of(&ramp.level).inherited_from(from_scene, scene_ramp_level::<RAMP>),
         ramp.over_entry().inherited_from(from_scene, scene_ramp_over::<RAMP>),
     ]
 }
 
-/// The scene's own value of an end of one of its loudness ramps, by its place; nothing where it has none.
-fn scene_ramp_part<const RAMP: usize, const PART: usize>(
-    _clip: &ClipSlot,
-    around: &ClipContext<'_>,
-) -> PlainValue {
-    let ramp = VELOCITY_RAMPS[RAMP];
-    scene_own(around, [&ramp.start, &ramp.end][PART])
+/// The scene's own level of one of its velocity ramps; nothing where it has none.
+fn scene_ramp_level<const RAMP: usize>(_clip: &ClipSlot, around: &ClipContext<'_>) -> PlainValue {
+    scene_own(around, &VELOCITY_RAMPS[RAMP].level)
 }
 
-/// The scene's own length of one of its loudness ramps; nothing where it has none.
+/// The scene's own length of one of its velocity ramps; nothing where it has none.
 fn scene_ramp_over<const RAMP: usize>(_clip: &ClipSlot, around: &ClipContext<'_>) -> PlainValue {
     scene_own(around, &VELOCITY_RAMPS[RAMP].over)
 }

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Which page is open, on which object.
 
+use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::history::Renames;
 use llamatron_model::addresses::scope::ReadScope;
 use llamatron_model::addresses::{
@@ -20,7 +21,8 @@ use crate::navigation::focus::Focus;
 /// A page, by what it shows: Arrange; a track's Track or Instrument page by the track's id and the half of its header
 /// that opens it, a scene's by its id, a clip's by its track's and scene's ids; the set's page; the global settings';
 /// the page of a row of one of the sidebar's lists, by the list's mode and the row's name; the page a setting is edited
-/// on of its own, by the setting; and, for the speed harness alone, the stress table.
+/// on of its own, by the setting; one tab of what another page shows, by its name, in a window over that page; and, for
+/// the speed harness alone, the stress table.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PageAddress {
     Arrange,
@@ -31,6 +33,7 @@ pub enum PageAddress {
     Global,
     Item { mode: SidebarMode, name: String },
     OwnEditor(EditedSetting),
+    Window { over: Box<PageAddress>, tab: TabName },
     StressTable,
 }
 
@@ -59,6 +62,9 @@ impl PageAddress {
             PageAddress::SetFile => Some(PageObject::Set),
             PageAddress::Global => Some(PageObject::Global),
             PageAddress::Item { mode, name } => item(mode, name),
+            PageAddress::Window { over, tab } => {
+                Some(PageObject::Window { of: Box::new(over.page_object(scope)?), name: *tab })
+            }
             PageAddress::OwnEditor(edited) => PageObject::showing(scope, &edited.rows.address()),
             &PageAddress::Track { track, half } => Some(half.object(TrackRef { id: track })),
             &PageAddress::Scene { scene } => {
@@ -71,7 +77,15 @@ impl PageAddress {
         }
     }
 
-    /// Whether the set as it now stands holds what the page shows, so that its page can stand; never on Arrange or the
+    /// The page on the glass: a window's, the page it is over; any other, itself.
+    pub fn on_glass(&self) -> &PageAddress {
+        match self {
+            PageAddress::Window { over, .. } => over.on_glass(),
+            _ => self,
+        }
+    }
+
+    /// Whether the set as it is now contains what the page shows, so that the page can be open; never on Arrange or the
     /// stress table.
     pub fn is_live(&self, scope: ReadScope<'_>) -> bool {
         self.page_object(scope).is_some_and(|object| object.exists(scope))
@@ -140,13 +154,17 @@ impl PageAddress {
         }
     }
 
-    /// The page on what it showed under its new name, where an edit or an undo renamed it; a track or a scene keeps its
-    /// id through a rename.
+    /// The page on what it showed under its new name, where an edit or an undo renamed it, a window's as the page it is
+    /// over; the id of a track or a scene does not change with its name.
     pub fn follow_renames(&mut self, renames: &Renames) {
-        if let PageAddress::Item { mode, name } = self {
-            if let Some(section) = mode.list().section {
-                renames.follow(name, section);
+        match self {
+            PageAddress::Item { mode, name } => {
+                if let Some(section) = mode.list().section {
+                    renames.follow(name, section);
+                }
             }
+            PageAddress::Window { over, .. } => over.follow_renames(renames),
+            _ => {}
         }
     }
 }

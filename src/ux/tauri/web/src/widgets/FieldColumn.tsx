@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// A column of fields, in a box of its own or in none: its heading and its fields, with the marks of the drag under way
-// on its rows; drawn one way wherever a column is, in a tab's box, above the tabs, or in a tile that shows its tab's
-// settings.
+// A column of fields, in a box of its own or in none: its heading, its fields, with the marks of the drag under way on
+// its rows, and at their right the graph of its ramps, where it has one; drawn one way wherever a column is, in a tab's
+// box, above the tabs, or in a tile that shows its tab's settings.
 import { memo } from 'preact/compat';
 import {
   type UiColumnDescription,
@@ -14,6 +14,7 @@ import {
 } from '../generated/descriptions';
 import { ColumnHeading, FieldRow } from './FieldRow';
 import { gaugeTextCells } from './Gauge';
+import { RampGraph } from './RampGraph';
 
 /** A column of fields, in a box of its own or in none, as over a pattern's drawing; and the drag under way that touches
  * it. */
@@ -45,11 +46,23 @@ function Column({ column, cursor, isBoxed, drag }: UiColumnShown) {
   };
   const rowDrag = isOfSlots(drag) ? null : drag;
   const field = (each: UiFieldDescription) => <FieldRow field={each} cursor={cursor} drag={rowDrag} />;
-  const { heading } = column;
+  const { heading, graph } = column;
+  const shownHeading = heading !== null && <ColumnHeading heading={heading} />;
+  if (graph !== undefined) {
+    return (
+      <div class="graphed-column box" style={cells}>
+        {shownHeading}
+        <div class="settings-and-graph">
+          <div class="column">{column.fields.map(field)}</div>
+          <RampGraph picture={graph} />
+        </div>
+      </div>
+    );
+  }
   const classes = ['column', isBoxed && 'box'].filter(Boolean);
   return (
     <div class={classes.join(' ')} style={cells}>
-      {heading !== null && <ColumnHeading heading={heading} />}
+      {shownHeading}
       {column.fields.map(field)}
     </div>
   );

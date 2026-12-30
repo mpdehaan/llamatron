@@ -50,7 +50,7 @@ use crate::objects::track::settings::TrackContext;
 use crate::objects::track::Track;
 use crate::objects::track_type::{TrackType, TRACK_TYPE};
 use crate::pages::artwork::{Artwork, PageArtwork};
-use crate::pages::page::{OwnTab, Page, PageHead, PageTabs, TabDrawings, TabList, TabSource};
+use crate::pages::page::{Page, PageHead, PageTabs, TabDrawings, TabList, TabSource};
 use crate::pages::page_object::PageObject;
 use crate::pages::page_tab::{PageField, PageRow, PageTab};
 use crate::pages::pattern_scale::shown_pattern_scale;
@@ -83,16 +83,17 @@ pub static INSTRUMENT_PAGE: Page = Page::new(
     Some(PageArtwork::new(Artwork::Chip, PageName::INSTRUMENT)),
 );
 
-/// A scene's: its name above its own tabs.
+/// A scene's: its name above its own tabs, its Fades in a window.
 pub static SCENE_PAGE: Page = Page::new(
     Some(&page_kind::SCENE),
     PageHead::Name,
-    PageTabs::new(&[TabSource::Own(PageTab::all_placed::<Scene, SceneContext<'static>>)]),
+    PageTabs::new(&[TabSource::Own(PageTab::all_placed::<Scene, SceneContext<'static>>)])
+        .with_windows(&[tabs::FADES]),
     Some(PageArtwork::new(Artwork::Mountains, PageName::SCENE)),
 );
 
 /// A clip's: its own tabs with its name at the top of the first, its Settings, whose first column is the patterns it
-/// plays, then the generators built into it.
+/// plays, then the generators built into it; its Fades in a window.
 pub static CLIP_PAGE: Page = Page::new(
     Some(&page_kind::CLIP),
     PageHead::Nothing,
@@ -100,7 +101,8 @@ pub static CLIP_PAGE: Page = Page::new(
         TabSource::Own(PageTab::all_placed::<ClipSlot, ClipContext<'static>>),
         TabSource::List(CLIP_PATTERNS),
         TabSource::Generators,
-    ]),
+    ])
+    .with_windows(&[tabs::FADES]),
     Some(PageArtwork::new(Artwork::Paperclip, PageName::CLIP)),
 );
 
@@ -121,17 +123,13 @@ pub static DRAW_PAGE: Page = Page::new(
 );
 
 /// A pattern's, which its row of the sidebar's Patterns opens on the first: the tabs it is drawn on, then its name above
-/// its Details, then its Fades.
+/// its Details.
 pub static PATTERN_PAGE: Page = Page::new(
     Some(&page_kind::PATTERN),
     PageHead::Name,
     PageTabs::new(&[
         TabSource::Drawings(TabDrawings { names: pattern_drawings, lines: pattern_lines }),
         TabSource::Own(PageTab::all_placed::<Pattern, PatternContext<'static>>),
-        TabSource::OwnTab(OwnTab {
-            placed: PageTab::all_placed::<Pattern, PatternContext<'static>>,
-            name: tabs::FADES,
-        }),
     ]),
     Some(PageArtwork::new(Artwork::Rectangles, PageName::PATTERN)),
 );
@@ -171,6 +169,14 @@ pub static GLOBAL_PAGE: Page = Page::new(
     None,
     PageHead::WindowTitle(PageName::GLOBAL),
     PageTabs::new(&[TabSource::Own(PageTab::all_placed::<GlobalSettings, ()>)]).with_buttons(&[]),
+    None,
+);
+
+/// One of an object's own tabs, in a window of settings over the object's page, with the tab's name as its title.
+pub static TAB_WINDOW: Page = Page::new(
+    None,
+    PageHead::Nothing,
+    PageTabs::new(&[TabSource::OfWindow]).with_buttons(&[]),
     None,
 );
 

@@ -1513,6 +1513,130 @@
   height: var(--setting-line);
 }
 
+/* A box of settings with a graph at their right, its heading over both: no wider than its room, where the graph gives up
+   its own. */
+.graphed-column {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.settings-and-graph {
+  display: flex;
+}
+
+.settings-and-graph > .column {
+  --box-outlines: 0px;
+}
+
+/* The blank line over a heading that is the first line of such a box is left out. */
+.settings-and-graph > .column > .column-blank:first-child {
+  display: none;
+}
+
+/* The graph of a ramp in and a ramp out: the numbers of its levels at its left and of its bars under it, each centered on
+   its line. */
+.ramp-graph {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: var(--glass-cell) calc(2 * var(--glass-cell)) calc(var(--glass-line) + var(--glass-cell) / 2)
+    calc(6 * var(--glass-cell));
+  border-left: var(--box-rule);
+}
+
+.ramp-plot {
+  position: relative;
+  flex: 0 1 var(--ramp-plot-width);
+  min-width: var(--ramp-graph-width);
+  min-height: calc(var(--ramp-graph-lines) * var(--glass-line));
+}
+
+.ramp-plot > svg {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.ramp-plot > svg > * {
+  fill: none;
+  stroke: var(--glass-ink);
+  stroke-width: var(--hairline);
+  vector-effect: non-scaling-stroke;
+}
+
+.ramp-plot > svg > .ramp-shade {
+  fill: var(--heading-tint);
+  stroke: none;
+}
+
+.ramp-plot > svg > :is(.level, .bar-line) {
+  stroke: var(--pitch-line-ink);
+}
+
+.ramp-plot > svg > .beat-mark {
+  stroke: var(--octave-line-ink);
+}
+
+.ramp-plot > svg > .full-level {
+  stroke: var(--octave-line-ink);
+  stroke-dasharray: 1 4;
+}
+
+.ramp-plot > svg > .ramp-line {
+  stroke-width: var(--heavy-line);
+}
+
+.ramp-plot > svg > .ramp-line.dashed {
+  stroke-dasharray: 7 5;
+}
+
+.ramp-plot > span {
+  position: absolute;
+  white-space: pre;
+}
+
+.level-mark {
+  right: calc(100% + var(--glass-cell));
+  transform: translateY(-50%);
+}
+
+.bar-mark {
+  top: 100%;
+  transform: translateX(-50%);
+}
+
+:is(.level-mark, .bar-mark) {
+  color: var(--over-steps-ink);
+}
+
+.level-mark.full {
+  color: var(--glass-ink);
+}
+
+.ramp-square {
+  box-sizing: border-box;
+  width: var(--glass-cell);
+  height: var(--glass-cell);
+  border: var(--heavy-line) solid var(--glass-ink);
+  background: var(--glass-ink);
+  transform: translate(-50%, -50%);
+}
+
+.ramp-square.hollow {
+  background: var(--box-fill);
+}
+
+.ramp-text {
+  transform: translateY(-50%);
+}
+
+.ramp-text.leftward {
+  transform: translate(-100%, -50%);
+}
+
 /* A setting's row: its label at the left, in the room of its box's longest, then its value, every one of a box starting
    at one left edge, and the marks beside it at the box's right. A label of many wide letters runs on into the gap
    before its value. */
