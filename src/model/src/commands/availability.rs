@@ -8,9 +8,9 @@ use crate::commands::command::Command;
 use crate::pages::sidebar_modes::SidebarMode;
 
 /// Whether a command can be used: it can; it is on already, shown lit and taking no key, such as Play while playing;
-/// it can, shown dim as a greyed one is because nothing waits for it, such as Save while nothing is unsaved; it cannot
-/// until what it acts on has loaded, a turning mark shown in place of its word, such as Open while a plugin loads; it
-/// is shown greyed; or it is no part of what is shown, and its button is not shown.
+/// it can, shown dim as a greyed one is because what it turns on is off, such as the MIDI mark while Recording is; it
+/// cannot until what it acts on has loaded, a turning mark shown in place of its word, such as Open while a plugin
+/// loads; it is shown greyed; or it is no part of what is shown, and its button is not shown.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "typescript", derive(serde::Serialize, serde::Deserialize, ts_rs::TS))]
 pub enum Availability {
@@ -34,10 +34,9 @@ impl Availability {
 /// A fact of where the person is that a command's availability reads: something that takes the keys as its own, a
 /// dialog open over the page or a row picked up on it, and which; what the page shown is, and whether it is in a window
 /// of settings; whether the page on the glass has a window of fades; what its cursor is on; what the sidebar shows; what
-/// plays; whether the set has unsaved changes, and whether what is shown takes an undo and a redo.
+/// plays; and whether what is shown takes an undo and a redo.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Fact {
-    HasUnsavedChanges,
     CanUndo,
     CanRedo,
     KeysTaken,

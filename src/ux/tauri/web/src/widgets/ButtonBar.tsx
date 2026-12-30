@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // A bar of buttons, each an action: its icon, where it has one, the face a pattern editor's mark shows in its place (an
 // icon and a text after it, the MIDI port's), and its title beside it; what it does and its key under the pointer;
-// greyed where it does not apply, dim in the greyed ink where it is idle yet still pressed as any other (Save while
-// nothing is unsaved), with a turning mark in place of its word while what it acts on loads, lit where it is on
+// greyed where it does not apply, dim in the greyed ink where it is idle yet still pressed as any other (the MIDI mark
+// while Recording is off), with a turning mark in place of its word while what it acts on loads, lit where it is on
 // already, ringed where the keys' cursor is on it; a gap before each group. A press sends the action, after putting the
 // cursor on the button where the button is a place of the page; whether it does anything is Rust's to say. Each
 // button's element is its action's own (its key), so that a button the top bar hides leaves no other hidden once the

@@ -213,7 +213,6 @@ impl UiWindow {
     fn command_context(&self) -> CommandContext {
         CommandContext::of(
             [
-                (Fact::HasUnsavedChanges, self.session.document.is_dirty()),
                 (Fact::CanUndo, self.session.takes_history_step(HistoryDirection::Undo)),
                 (Fact::CanRedo, self.session.takes_history_step(HistoryDirection::Redo)),
                 (Fact::KeysTaken, self.are_keys_taken()),

@@ -46,8 +46,7 @@ groove, tracks, draws and scenes.
 
 - `+`, which starts a new set, and Open… (`Ctrl+O`).
 - The set's file name, with Save (`Ctrl+S`) at its end. A set with no file yet
-  shows `(unsaved set)`. Save is dim while everything is saved and lit once
-  there are unsaved changes. Save works even while it is dim.
+  shows `(unsaved set)`. Save also saves a copy of a set that is saved already.
 - The gear (`Ctrl+F`), which opens the
   [Global window](MODEL.md#global-settings).
 - Import MIDI (`Ctrl+I`) and Export (`Ctrl+X`).

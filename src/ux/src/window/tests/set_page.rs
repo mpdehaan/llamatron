@@ -9,7 +9,6 @@ use std::path::{Path, PathBuf};
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::Document;
 use llamatron_model::addresses::listed_item::ListedItem;
-use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
 use llamatron_model::file::constants::file_format::SET_EXTENSIONS;
 use llamatron_model::file::file_job::SET_FILES;
@@ -24,7 +23,7 @@ use llamatron_strings::{fill, named};
 use crate::description::details::UiFieldControl;
 use crate::description::page::UiPageDescription;
 use crate::testing::constants::{
-    DIM_SAVE_FILE, GIVEN_UP_QUIT_FILE, NEW_SET_FILE, NEW_SONG, UNDO_KEY, WINDOW_TESTS_FOLDER,
+    GIVEN_UP_QUIT_FILE, NEW_SET_FILE, NEW_SONG, UNDO_KEY, WINDOW_TESTS_FOLDER,
 };
 use crate::testing::{test_window, UiDescriptionReader};
 use crate::window::engine_request::UiEngineRequest;
@@ -163,30 +162,6 @@ fn save_writes_a_set_converted_from_an_older_version_with_nothing_edited() {
     assert_eq!(again.note, None, "the file has nothing left to convert");
     save_own_name(&mut reader);
     assert_eq!(status(&reader), named(MSG_FILE_UNCHANGED, &[(fill::PATH, path.as_str().into())]));
-}
-
-/// The top bar's Save button as it is shown; none where the bar has no Save.
-fn top_bar_save(reader: &UiDescriptionReader) -> Option<Availability> {
-    Some(reader.top_bar()?.save_button.as_ref()?.availability)
-}
-
-/// The top bar's Save is dim while the set has nothing unsaved and in its own ink once an edit leaves something
-/// unsaved, and a click on it while dim still opens its dialog.
-#[test]
-fn save_is_dim_with_nothing_unsaved_lit_after_an_edit_and_a_click_on_it_while_dim_still_saves() {
-    let mut reader = on_new_set();
-    let idle = Some(Availability::Idle);
-    assert_eq!(top_bar_save(&reader), idle, "a new set has nothing unsaved");
-    reader.send(choose(Command::Save));
-    let typed = saved_path(DIM_SAVE_FILE);
-    let file = file_of_typed(&typed);
-    reader.choose_path(&typed);
-    assert!(file.exists(), "Save dim still saves");
-    assert_eq!(top_bar_save(&reader), idle, "a saved set has nothing unsaved");
-    reader.change_window(rename_song);
-    assert_eq!(top_bar_save(&reader), Some(Availability::Enabled), "an edit lights Save");
-    save_own_name(&mut reader);
-    assert_eq!(top_bar_save(&reader), idle, "Save leaves nothing unsaved");
 }
 
 /// Save on a protected set refuses its own name in the status and stays open, and another name saves a copy, which is

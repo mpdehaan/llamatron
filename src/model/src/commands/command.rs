@@ -297,11 +297,7 @@ static DEFINITIONS: [(Command, CommandDefinition); 100] = [
         Command::ImportMidi,
         everywhere(ActionTitle::IMPORT_MIDI, Some(Icon::FileImport), &HostRequest(ChooseMidiFile)),
     ),
-    (
-        Command::Save,
-        everywhere(PageName::SAVE, Some(Icon::Floppy), &HostRequest(ChooseSavePath))
-            .when(Decided(save)),
-    ),
+    (Command::Save, everywhere(PageName::SAVE, Some(Icon::Floppy), &HostRequest(ChooseSavePath))),
     (
         Command::NewSet,
         everywhere(MSG_NEW_SET_BUTTON, Some(Icon::Plus), &Operation(&NEW_SET, SetFile)),
@@ -1063,17 +1059,6 @@ fn loops(context: &CommandContext) -> Availability {
         Availability::Active
     } else {
         Availability::enabled_if(context.has(Fact::OnLoopable))
-    }
-}
-
-/// Save's availability: always available, its key, button and menu item opening its dialog; only its look follows
-/// whether the set has unsaved changes, shown dim while it has none and in its own ink once it has some, so that Save
-/// is the one button shown dim that still acts (the user, 2026-12-18).
-fn save(context: &CommandContext) -> Availability {
-    if context.has(Fact::HasUnsavedChanges) {
-        Availability::Enabled
-    } else {
-        Availability::Idle
     }
 }
 

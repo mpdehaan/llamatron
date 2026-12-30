@@ -109,9 +109,8 @@
   display: none;
 }
 
-/* A button of the bar that cannot be used, or that has nothing to do, as Save with nothing unsaved, has its outline and
-   its fill as the others, its icon in the dimmer ink. */
-.top-bar .bar-button:is(.greyed, .idle) {
+/* A button of the bar that cannot be used has its outline and its fill as the others, its icon in the dimmer ink. */
+.top-bar .bar-button.greyed {
   border-color: var(--glass-ink);
   background: var(--button-fill);
 }
